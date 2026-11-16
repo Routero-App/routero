@@ -13,7 +13,7 @@
         '<a class="btn btn-primario btn-grande" href="#/pos/nueva">' + ui.IC.mas + "Nueva venta</a>" +
         (LP.sync && LP.sync.activo && D.estadoSync() ? '<a class="btn" href="#/pedidos-hoja">Pedidos de la hoja</a>' : ""));
 
-      var ventasHoy = D.ventas().filter(function (v) { return v.tipo === "venta" && v.estado !== "anulada" && U.fechaClave(v.fecha) === hoy; });
+      var ventasHoy = LP.permisos.ventas().filter(function (v) { return v.tipo === "venta" && v.estado !== "anulada" && U.fechaClave(v.fecha) === hoy; });
       var totalHoy = ventasHoy.reduce(function (s, v) { return s + v.total; }, 0);
       var cajasHoy = ventasHoy.reduce(function (s, v) { return s + D.cajasVenta(v); }, 0);
       var cartera = 0, deudores = [];
@@ -25,7 +25,7 @@
       var bajos = D.faltantes();
 
       function resumenEntregas(fecha) {
-        var ventas = D.ventas().filter(function (v) { return v.tipo === "venta" && v.estado !== "anulada" && v.entrega && v.entrega.fecha === fecha; });
+        var ventas = LP.permisos.ventas().filter(function (v) { return v.tipo === "venta" && v.estado !== "anulada" && v.entrega && v.entrega.fecha === fecha; });
         var entregadas = ventas.filter(function (v) { return v.entrega.estado === "entregado"; }).length;
         var cams = (cfg.camiones || []).map(function (c) {
           var n = D.cajasCamion(c.id, fecha);
@@ -38,7 +38,7 @@
 
       var h = "";
       var ultimo = D.meta("ultimoRespaldo");
-      var hayDatos = D.ventas().length || D.pagos().length;
+      var hayDatos = LP.permisos.ventas().length || D.pagos().length;
       if (hayDatos && (!ultimo || U.diasDesde(ultimo) >= 7)) {
         h += '<div class="aviso-caja aviso mb">' + ui.IC.alerta + '<span style="flex:1">' +
           (ultimo ? "El último respaldo fue hace " + U.diasDesde(ultimo) + " días." : "Todavía no ha hecho un respaldo de los datos.") +
@@ -59,7 +59,7 @@
         "</div>";
 
       // Últimos tickets
-      var ult = D.ventas().slice().sort(function (a, b) { return a.fecha < b.fecha ? 1 : -1; }).slice(0, 8);
+      var ult = LP.permisos.ventas().slice().sort(function (a, b) { return a.fecha < b.fecha ? 1 : -1; }).slice(0, 8);
       h += '<div class="rejilla r2 mt"><div class="tarjeta"><div class="tarjeta-cab"><h3>Últimos tickets</h3><a class="btn btn-chico" href="#/ventas">Ver todas</a></div>' +
         (ult.length ? '<div class="lista-filas">' + ult.map(function (v) {
           var saldo = D.saldoVenta(v);

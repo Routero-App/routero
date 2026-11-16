@@ -453,3 +453,22 @@ button.fila-lista { width: 100%; background: transparent; border-left: 0; border
 .as-paso.hecho { background: var(--ok-suave); color: var(--ok-texto); }
 .as-pie { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 24px; }
 .as-opciones .opcion-var { min-height: 72px; }
+
+/* ---- Inicio de sesión y permisos (js/15-login.js, js/06-permisos.js) ---- */
+.sin-costos .col-costo { display: none !important; }
+.login { position: fixed; inset: 0; z-index: 3000; background: var(--barra); display: flex; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 24px 16px; }
+.login-caja { background: var(--sup); border-radius: var(--r3); width: 100%; max-width: 460px; padding: 28px 24px; margin: auto; display: flex; flex-direction: column; gap: 14px; }
+.login-marca { font-weight: 800; letter-spacing: .5px; color: var(--barra); font-size: 18px; }
+.login-titulo { font-size: 26px; line-height: 1.2; }
+.login input[type=text], .login input[type=email], .login input[type=password] { min-height: 56px; font-size: 18px; width: 100%; }
+.login .btn { min-height: 52px; }
+.login .btn-enorme { width: 100%; font-size: 20px; }
+.lg-clave { display: flex; gap: 8px; } .lg-clave input { flex: 1; } .lg-ver { min-width: 96px; }
+.lg-enlace { background: none; border: 0; color: var(--info); text-decoration: underline; min-height: 44px; font-size: 16px; cursor: pointer; }
+.login-error { color: var(--peligro-texto); font-weight: 600; min-height: 0; }
+.login-error:not(:empty) { background: var(--peligro-suave); padding: 10px 12px; border-radius: var(--r2); }
+.login-pie { display: flex; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--borde); padding-top: 14px; }
+.lg-empresas { display: grid; gap: 10px; }
+.lg-empresa { display: flex; justify-content: space-between; align-items: center; min-height: 64px; }
+.btn-salir { margin: 8px 12px 0; min-height: 44px; border: 1px solid rgba(255,255,255,.3); background: transparent; color: var(--barra-texto); border-radius: var(--r2); cursor: pointer; }
+.codigo-invitacion { font-family: ui-monospace, Menlo, monospace; font-size: 30px; font-weight: 800; letter-spacing: 3px; text-align: center; padding: 14px; background: var(--acento-suave); border-radius: var(--r2); user-select: all; }

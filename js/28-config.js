@@ -9,16 +9,21 @@
   var U = LP.util, ui = LP.ui, D = LP.datos, IC = LP.ui.IC;
   var SECCIONES = [["empresa", "Empresa y recibo"], ["impresora", "Impresora"], ["numeracion", "Numeración"], ["impuestos", "Impuestos"], ["inventario", "Inventario"],
     ["vendedores", "Vendedores"], ["zonas", "Zonas y días"], ["camiones", "Camiones"], ["precio", "Precio y mínimo"],
-    ["respaldo", "Respaldo"], ["demo", "Demostración"], ["borrar", "Borrar todo"], ["acerca", "Acerca de"]];
+    ["equipo", "Equipo"], ["respaldo", "Respaldo"], ["demo", "Demostración"], ["borrar", "Borrar todo"], ["acerca", "Acerca de"]];
+  /** Secciones que esta persona puede ver ("Equipo" solo existe con inicio de sesión). */
+  function seccionesVisibles() {
+    return SECCIONES.filter(function (s) { return (s[0] !== "equipo" || (LP.login && LP.login.activo && LP.permisos.actual())) && LP.permisos.puede("config:" + s[0]); });
+  }
 
   LP.pantallas.config = {
     render: function (el, args) {
+      var SEC = seccionesVisibles();
       if (args[0] === "importar-clientes") return LP.importar.clientes(el);
       if (args[0] === "importar-productos") return LP.importar.productos(el);
       ui.encabezado("Configuración", "Datos del negocio, impresora, respaldo y más");
-      el.innerHTML = '<div class="chips mb">' + SECCIONES.map(function (s) { return '<a class="chip" href="#/config/' + s[0] + '">' + esc(s[1]) + "</a>"; }).join("") + "</div>" +
-        '<div style="max-width:960px">' + SECCIONES.map(function (s) { return '<section class="tarjeta" id="sec-' + s[0] + '"></section>'; }).join("") + "</div>";
-      SECCIONES.forEach(function (s) { pintarSeccion(el, s[0]); });
+      el.innerHTML = '<div class="chips mb">' + SEC.map(function (s) { return '<a class="chip" href="#/config/' + s[0] + '">' + esc(s[1]) + "</a>"; }).join("") + "</div>" +
+        '<div style="max-width:960px">' + SEC.map(function (s) { return '<section class="tarjeta" id="sec-' + s[0] + '"></section>'; }).join("") + "</div>";
+      SEC.forEach(function (s) { pintarSeccion(el, s[0]); });
       if (args[0]) {
         var objetivo = el.querySelector("#sec-" + args[0]);
         if (objetivo) setTimeout(function () { objetivo.scrollIntoView({ block: "start" }); window.scrollBy(0, -90); }, 30);
@@ -43,6 +48,9 @@
   }
 
   var SECCIONES_FN = {
+    /* ---------------- Equipo (solo con inicio de sesión) ---------------- */
+    equipo: function (el) { LP.login.pintarEquipo(el); },
+
     /* ---------------- Empresa ---------------- */
     empresa: function (el, cfg) {
       var e = cfg.empresa, m = cfg.marca || {}, logo = m.logo || "";
@@ -112,6 +120,7 @@
         });
         guardarCfg(c);
         LP.marca.vistaPrevia(null);
+        if (LP.login && LP.login.activo) LP.login.subirMarca();
       };
     },
 

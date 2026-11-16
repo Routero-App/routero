@@ -10,9 +10,13 @@ LP.VERSION = "1.2.1-piloto";
   "use strict";
   function arrancar() {
     LP.sync.iniciar().then(LP.datos.iniciar).then(function (motor) {
+      // Modo Routero (opcional): espera el inicio de sesión; si está apagado, sigue de inmediato
+      return LP.login.iniciar().then(function () { return motor; });
+    }).then(function (motor) {
       LP.impresion.revisarRegreso();
       LP.marca.aplicar();
       LP.ui.iniciar();
+      LP.login.alMostrar();
       if (LP.asistente) LP.asistente.iniciar();
       document.body.classList.add("listo");
       if (motor === "memoria") {

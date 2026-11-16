@@ -1,0 +1,10 @@
+# Publicación en Netlify (sitio "routero" → https://routero.netlify.app)
+# Cada push a main publica; cada pull request genera una vista previa.
+# La semilla se reduce al cliente genérico SOLO en la copia de Netlify,
+# para que las fichas de clientes no queden públicas en el sitio.
+[build]
+  command = "node herramientas/semilla-privada.js && node build.js"
+  publish = "dist/sitio"
+
+[build.environment]
+  NODE_VERSION = "22"

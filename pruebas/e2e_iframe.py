@@ -15,6 +15,7 @@ def main():
     with sync_playwright() as p:
         nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
         ctx = nav.new_context(viewport={"width": 1194, "height": 834}, accept_downloads=True)
+        ctx.add_init_script("window.LP_SIN_ASISTENTE = true;")
         pg = ctx.new_page()
         pg.on("console", lambda m: errores.append(m.text) if m.type in ("error", "warning") else None)
         pg.on("pageerror", lambda e: errores.append(str(e)))
@@ -55,7 +56,7 @@ def main():
         f.evaluate("location.hash = '#/config/respaldo'")
         with pg.expect_download() as d:
             fr.locator("#sec-respaldo button[data-a=exportar]").click()
-        assert d.value.suggested_filename.startswith("lapopular-respaldo-")
+        assert d.value.suggested_filename.startswith("la-popular-respaldo-")
         print("  4. Exportar respaldo descarga", d.value.suggested_filename)
         ok = not errores
         print("  5. Errores de consola:", len(errores), errores[:3])

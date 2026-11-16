@@ -439,3 +439,17 @@ button.fila-lista { width: 100%; background: transparent; border-left: 0; border
 .chip.activo[aria-pressed], .chip[aria-pressed="true"] { background: var(--acento-suave); border-color: var(--acento); }
 .var-tarjeta.resaltada { outline: 3px solid var(--acento); background: var(--acento-suave); }
 @media (max-width: 700px) { .pos-lista .lista-plana { max-height: 40vh; } }
+#li-cats { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+#li-cats .chip { flex: none; }
+#li-filtros .chip { min-height: 44px; }
+@media (max-width: 700px) { #li-filtros { flex-wrap: nowrap; overflow-x: auto; } #li-filtros .chip { flex: none; } }
+
+/* ---- Marca y asistente de primera vez (js/05-marca.js, js/14-asistente.js) ---- */
+#marca-logo { display: block; max-width: 100%; max-height: 56px; margin-bottom: 8px; border-radius: 6px; object-fit: contain; }
+.asistente { max-width: 760px; margin: 0 auto; }
+.as-pasos { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+.as-paso { width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #EEF1F5; font-weight: 700; }
+.as-paso.activo { background: var(--acento); color: #fff; }
+.as-paso.hecho { background: var(--ok-suave); color: var(--ok-texto); }
+.as-pie { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 24px; }
+.as-opciones .opcion-var { min-height: 72px; }

@@ -111,7 +111,7 @@ LP.ui = (function () {
       var b = ev.target.closest ? ev.target.closest("[data-a]") : null;
       if (b) alClic(b, b.getAttribute("data-a"));
     } : null;
-    document.title = "La Popular · Ventas";   // nombre comercial fijo
+    document.title = LP.marca ? LP.marca.titulo(LP.datos.config()) : "Routero · Ventas";
     medirEncabezado();
   }
   /** Guarda el alto del encabezado en --alto-enc (lo usa la columna fija del Punto de Venta). */
@@ -356,7 +356,7 @@ LP.ui = (function () {
     window.addEventListener("hashchange", mostrar);
     window.addEventListener("online", pintarChip);
     window.addEventListener("offline", pintarChip);
-    LP.datos.alCambiar(function (tipo) { if (tipo === "estado") pintarChip(); });
+    LP.datos.alCambiar(function (tipo) { if (tipo === "estado") pintarChip(); else if (tipo === "datos" && LP.marca) LP.marca.aplicar(); });
     document.addEventListener("keydown", function (ev) {
       if (ev.key === "Escape" && pilaModales.length) pilaModales[pilaModales.length - 1].cerrar();
     });

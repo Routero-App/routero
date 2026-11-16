@@ -99,7 +99,7 @@ LP.datos = (function () {
         COLECCIONES.forEach(function (c) { sucias[c] = true; });
       }
       if (!valores[0]) {
-        sembrar();
+        if (window.LP_SIN_ASISTENTE || (LP.sync && LP.sync.activo && !window.LP_ASISTENTE)) sembrar(); else sembrarNueva();
       } else {
         COLECCIONES.forEach(function (c, i) { if (valores[i] !== undefined) db[c] = valores[i]; });
       }
@@ -210,7 +210,69 @@ LP.datos = (function () {
     }
     if (!c.camiones) c.camiones = [];
     if (!c.diasPorZona) c.diasPorZona = {};
+    completarMarca(c);
   }
+
+  /** "La Popular Distribuidora" → "La Popular" (nombre corto para la barra). */
+  function nombreCortoDe(nombre) {
+    var n = String(nombre || "").replace(/\s+(distribuidora|distribuidor|distribuciones|distributors?|inc\.?|llc|corp\.?)\s*$/i, "").trim();
+    return n || String(nombre || "");
+  }
+  /**
+   * config.marca = { nombre, nombreCorto, eslogan, logo, colorPrincipal, colorAcento, telefono, email, sitioWeb, ciudad, estado, logoEnRecibo }
+   * Lo que falte se toma de config.empresa y de los valores que La Popular tenía escritos a mano,
+   * para que las instalaciones que ya existen se vean exactamente igual.
+   */
+  function completarMarca(c) {
+    var e = c.empresa || {}, m = c.marca = c.marca && typeof c.marca === "object" ? c.marca : {};
+    function d(k, v) { if (m[k] === undefined || m[k] === null) m[k] = v; }
+    d("nombre", e.nombre || "Mi empresa");
+    d("nombreCorto", nombreCortoDe(m.nombre));
+    d("eslogan", "Distribuidor mayorista");
+    d("logo", "");
+    d("colorPrincipal", "#12263F");
+    d("colorAcento", "#F0761E");
+    d("telefono", e.telefono || "");
+    d("email", e.email || "");
+    d("sitioWeb", "");
+    d("ciudad", "Philadelphia");
+    d("estado", "PA");
+    d("logoEnRecibo", false);
+  }
+
+  /** Instalación nueva y vacía (la de una empresa que aún no ha elegido nada): se llena con el asistente. */
+  function sembrarNueva() {
+    var s = LP.semilla || {};
+    sembrar();
+    var c = db.config;
+    c.empresa = { nombre: "Mi empresa", telefono: "", email: "", avisoLegal: "", lineaSoda: "", pie1: "", pie2: "¡Gracias por su compra!" };
+    c.marca = { nombre: "Mi empresa", nombreCorto: "Mi empresa", eslogan: "", logo: "", colorPrincipal: "#12263F", colorAcento: "#F0761E",
+                telefono: "", email: "", sitioWeb: "", ciudad: "", estado: "", logoEnRecibo: false };
+    c.vendedores = []; c.vendedorActual = ""; c.zonas = []; c.camiones = []; c.diasPorZona = {};
+    c.categorias = ["General"]; c.margenPorCaja = 0; c.pedidoMinimoCajas = 0;
+    c.numeracion = { proximoTicket: 1001, proximoRecibo: 1001, proximoCliente: 1000, proximaCotizacion: 1 };
+    db.productos = [];
+    db.clientes = U.clonar((s.clientes || []).filter(function (x) { return x.id === "CL-0000"; }));
+    db.clientes.forEach(function (x) { x.ciudad = ""; x.estado = ""; });
+    db.meta.asistentePendiente = true;
+    db.meta.asistentePaso = 1;
+    // Lo de la semilla (catálogo de La Popular) se considera "ya visto": no se vuelve a agregar solo.
+  }
+  /** Agrega los productos de ejemplo (la semilla) a un catálogo vacío. */
+  function cargarCatalogoEjemplo() {
+    var s = LP.semilla || {}, n = 0;
+    (s.productos || []).forEach(function (sp) {
+      if (db.productos.some(function (p) { return p.id === sp.id; })) return;
+      db.productos.push(U.clonar(sp)); n++;
+    });
+    ((s.config && s.config.categorias) || []).forEach(function (cat) { if (db.config.categorias.indexOf(cat) < 0) db.config.categorias.push(cat); });
+    db.config.categorias = db.config.categorias.filter(function (cat) { return cat !== "General" || db.productos.some(function (p) { return p.categoria === "General"; }); });
+    cambiar(["productos", "config"]);
+    return n;
+  }
+  /** ¿Falta terminar el asistente de primera vez? */
+  function asistentePendiente() { return !sync && !!db.meta.asistentePendiente; }
+  function terminarAsistente() { delete db.meta.asistentePendiente; delete db.meta.asistentePaso; cambiar(["meta"]); }
 
   /** Migraciones de esquema. Agrega aquí un paso por cada versión nueva. */
   function migrar() {
@@ -992,7 +1054,7 @@ LP.datos = (function () {
      Respaldo
      ------------------------------------------------------------------ */
   function exportarTodo() {
-    return { app: "La Popular · Ventas", formato: 1, esquema: ESQUEMA, exportado: new Date().toISOString(),
+    return { app: "Routero", formato: 1, esquema: ESQUEMA, exportado: new Date().toISOString(),
              datos: { config: db.config, clientes: db.clientes, productos: db.productos, ventas: db.ventas,
                       pagos: db.pagos, movimientos: db.movimientos } };
   }
@@ -1000,7 +1062,7 @@ LP.datos = (function () {
 
   /** Revisa que un objeto sea un respaldo válido. Devuelve texto de error o "". */
   function validarRespaldo(o) {
-    if (!o || typeof o !== "object" || !o.datos) return "El archivo no es un respaldo de La Popular.";
+    if (!o || typeof o !== "object" || !o.datos) return "El archivo no es un respaldo de Routero.";
     var d = o.datos;
     if (!d.config || !Array.isArray(d.clientes) || !Array.isArray(d.productos) || !Array.isArray(d.ventas)) return "Al respaldo le faltan partes.";
     return "";
@@ -1138,7 +1200,7 @@ LP.datos = (function () {
     iniciar: iniciar, guardarAhora: guardarAhora, fusionarSemilla: fusionarSemilla,
     motor: function () { return motor; }, estado: function () { return estado; },
     alCambiar: function (fn) { oyentes.push(fn); },
-    config: config, guardarConfig: guardarConfig,
+    config: config, guardarConfig: guardarConfig, asistentePendiente: asistentePendiente, terminarAsistente: terminarAsistente, cargarCatalogoEjemplo: cargarCatalogoEjemplo,
     clientes: clientes, cliente: cliente, guardarCliente: guardarCliente, posiblesDuplicados: posiblesDuplicados,
     clienteTieneMovimientos: clienteTieneMovimientos,
     controlInventario: controlInventario, inventarioCargado: inventarioCargado, estadoStock: estadoStock, borrarCliente: borrarCliente,

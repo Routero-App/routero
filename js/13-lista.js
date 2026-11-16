@@ -161,9 +161,9 @@ LP.lista = (function () {
     el.innerHTML = '<div class="lista-barra">' +
       '<div class="fila fila-busqueda" style="flex-wrap:nowrap"><div class="buscador" style="flex:1">' + IC.buscar +
       '<input type="search" id="' + idQ + '" placeholder="' + esc(op.placeholder || "Buscar producto, tamaño, sabor o SKU…") + '" value="' + esc(est.q) + '" autocomplete="off" aria-label="Buscar"></div>' +
-      '<select class="chip" id="li-orden" aria-label="Ordenar por">' + ORDENES.map(function (o) { return '<option value="' + o[0] + '"' + (pr.orden === o[0] ? " selected" : "") + ">Ordenar: " + o[1] + "</option>"; }).join("") + "</select></div>" +
+      '</div>' +
       '<div class="chips mt-s" id="li-cats" role="group" aria-label="Categorías"></div>' +
-      '<div class="chips mt-s" id="li-filtros"><select class="chip" id="li-tam" aria-label="Tamaño"><option value="">Tamaño: todos</option>' +
+      '<div class="chips mt-s" id="li-filtros">' +       '<select class="chip" id="li-orden" aria-label="Ordenar por">' + ORDENES.map(function (o) { return '<option value="' + o[0] + '"' + (pr.orden === o[0] ? " selected" : "") + ">Ordenar: " + o[1] + "</option>"; }).join("") + "</select>" +'<select class="chip" id="li-tam" aria-label="Tamaño"><option value="">Tamaño: todos</option>' +
       tamanos().map(function (t) { return '<option value="' + esc(t) + '"' + (pr.tam === t ? " selected" : "") + ">" + esc(t) + "</option>"; }).join("") + "</select>" +
       '<button type="button" class="chip" id="li-stock" aria-pressed="false">Con existencias</button>' +
       '<button type="button" class="chip" id="li-agrupar" aria-pressed="false">Agrupar por producto</button>' +

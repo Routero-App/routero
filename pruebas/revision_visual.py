@@ -87,6 +87,7 @@ class Revision:
     def __init__(self, nav, ancho, alto):
         self.ancho, self.alto = ancho, alto
         self.ctx = nav.new_context(viewport={"width": ancho, "height": alto}, accept_downloads=True)
+        self.ctx.add_init_script("window.LP_SIN_ASISTENTE = true;")
         self.pg = self.ctx.new_page()
         self.errores_consola = []
         self.pg.on("console", lambda m: self.errores_consola.append("%s: %s" % (m.type, m.text)) if m.type == "error" else None)

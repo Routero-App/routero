@@ -17,7 +17,7 @@
 
   function clienteVacio() {
     return { id: "", nombre: "", contacto: "", cargoContacto: "", telefono: "", telefono2: "", email: "", direccion: "",
-      ciudad: "Philadelphia", estado: "PA", cp: "", zona: "", tipo: "", estadoCliente: "Nuevo", vendedor: D.config().vendedorActual || "",
+      ciudad: (D.config().marca || {}).ciudad || "", estado: (D.config().marca || {}).estado || "", cp: "", zona: "", tipo: "", estadoCliente: "Nuevo", vendedor: D.config().vendedorActual || "",
       diasFijos: [], frecuencia: "Semanal", horaLlamar: "", formaContacto: "Llamada", formaPago: "Cheque o efectivo",
       horaRecibir: "", avisoChofer: "", notas: "", preciosEspeciales: {} };
   }
@@ -62,7 +62,7 @@
       '<fieldset class="seccion"><legend>Ubicación</legend><div class="rejilla r2">' +
       campo("direccion", "Dirección", c.direccion, { ph: "528 W Butler St", auto: "street-address" }) +
       campo("ciudad", "Ciudad", c.ciudad) +
-      campo("estado", "Estado", c.estado, { ph: "PA" }) +
+      campo("estado", "Estado", c.estado, { ph: "Estado" }) +
       campo("cp", "Código postal", c.cp, { modo: "numeric", ph: "19140" }) +
       selector("zona", "Zona de reparto", cfg.zonas, c.zona, "— Elegir zona —") +
       "</div></fieldset>" +

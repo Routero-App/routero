@@ -1,0 +1,51 @@
+/* =====================================================================
+   css/ajustes.css — Ajustes de diseño del control de calidad.
+   Se carga DESPUÉS de css/app.css: estas reglas ganan a las de app.css.
+   Solo arreglos visuales/responsive (tamaño táctil, desbordes, avisos).
+   Cada bloque dice qué arregla. Lo escribe pruebas/revision_visual.py →
+   ver pruebas/REVISION.md.
+   ===================================================================== */
+
+/* 1. Avisos flotantes (toasts): estaban arriba al centro y tapaban el título,
+      el buscador del Punto de Venta y la cabecera de los modales. Ahora salen
+      ABAJO, en la zona de trabajo, sin tapar el botón COBRAR (que está a la derecha). */
+.toasts { top: auto; bottom: 24px; left: 264px; transform: none;
+  /* que terminen antes de la columna derecha del Punto de Venta (botón COBRAR) */
+  max-width: min(520px, calc((100vw - 240px) * 0.57 - 40px)); }
+/* Con un modal abierto, abajo están sus botones (Guardar, Imprimir…): el aviso va arriba */
+#capa-modales:not(:empty) ~ .toasts, #capa-modales:has(.modal) ~ .toasts {
+  top: 16px; bottom: auto; left: 50%; transform: translateX(-50%); max-width: min(560px, calc(100vw - 24px)); }
+@media (max-width: 1023px) {
+  /* iPad vertical y teléfono: encima de la barra inferior y del botón COBRAR flotante */
+  .toasts { left: 12px; right: 12px; max-width: none; bottom: calc(160px + env(safe-area-inset-bottom)); align-items: center; }
+  #capa-modales:not(:empty) ~ .toasts, #capa-modales:has(.modal) ~ .toasts { left: 12px; right: 12px; transform: none; max-width: none; top: 12px; bottom: auto; }
+  .toast { max-width: 560px; width: 100%; }
+}
+
+/* 2. Objetivo táctil ≥ 44 px (SPEC §0) en controles que medían 32–42 px. */
+.segmentado button { min-height: 44px !important; }                 /* Venta|Cotización, $|%, Papel 3″|4″ */
+.chip input[type="date"] { min-height: 44px !important; }           /* filtros Desde / Hasta (tenían 40 px en línea) */
+.chips-edit .chip-x { min-height: 44px; }
+.chips-edit .chip-x button { width: 44px; height: 44px; font-size: 18px; }   /* la "×" para quitar un tamaño o sabor */
+.tabla-variantes button[data-a="sugerido"] { min-height: 44px !important; }  /* "Usar precio sugerido" (36 px en línea) */
+a.nombre-fila { display: inline-flex; align-items: center; min-height: 44px; } /* nombres que son enlace (Pagos, Entregas) */
+.tabla td > a:not(.btn) { display: block; min-height: 44px; padding: 4px 0; } /* barras de camión en Inventario › Recursos */
+/* Casillas sueltas (tabla de días por zona, IVA, Soda Tax…): más grandes y fáciles de tocar */
+.casilla input[type="checkbox"], .tabla td input[type="checkbox"] { width: 30px !important; height: 30px !important; }
+
+/* 3. Ficha de producto en teléfono: la tabla de presentaciones empujaba toda la
+      página hacia la derecha (un <fieldset> no se encoge por defecto). */
+fieldset { min-width: 0; }
+
+/* 4. Tabla de presentaciones: en iPad las columnas se apretaban tanto que no se
+      leía el precio ("Por (") ni las onzas ("1:"). Ahora cada campo tiene un
+      ancho mínimo legible y la tabla se desliza de lado si no cabe. */
+.tabla-variantes .c-num input { min-width: 72px; }
+.tabla-variantes .c-dinero input { min-width: 104px; }
+.tabla-variantes .precio-por-definir { white-space: nowrap; }
+.tabla-variantes th { white-space: nowrap; }
+
+/* 5. Aviso de "sabores sugeridos" en la ficha de producto: en teléfono el texto
+      quedaba en una columna de una palabra y el botón "Quitar todos" se salía. */
+.aviso-caja { flex-wrap: wrap; }
+.aviso-caja > span { flex: 1 1 220px; min-width: 0; }

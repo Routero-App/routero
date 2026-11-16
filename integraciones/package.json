@@ -1,0 +1,14 @@
+{
+  "name": "lapopular-integraciones",
+  "version": "1.2.1",
+  "private": true,
+  "scripts": {
+    "start": "node worker.js"
+  },
+  "dependencies": {
+    "google-auth-library": "11.3.4",
+    "pg": "8.23.1",
+    "playwright": "1.65.0"
+  },
+  "engines": { "node": ">=22" }
+}

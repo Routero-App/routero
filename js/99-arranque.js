@@ -1,0 +1,37 @@
+/* =====================================================================
+   99-arranque.js — Arranque de la aplicación
+   1) carga los datos  2) revisa si volvemos de Star PassPRNT
+   3) dibuja la pantalla  4) registra el service worker (solo en http/https)
+   ===================================================================== */
+var LP = window.LP = window.LP || {};
+LP.VERSION = "1.2.1-piloto";
+
+(function () {
+  "use strict";
+  function arrancar() {
+    LP.sync.iniciar().then(LP.datos.iniciar).then(function (motor) {
+      LP.impresion.revisarRegreso();
+      LP.ui.iniciar();
+      document.body.classList.add("listo");
+      if (motor === "memoria") {
+        LP.ui.avisar("Este navegador no deja guardar datos (¿modo privado?). Lo que haga se perderá al cerrar. Abra la app en Safari normal o desde la pantalla de inicio.", "No se pueden guardar los datos");
+      }
+      registrarSW();
+      LP.sync.abrir().catch(function (e) { LP.ui.avisar(e.message, "Sincronización"); });
+    }).catch(function (e) {
+      document.getElementById("cargando").innerHTML = '<div class="cargando-logo">LA POPULAR</div><p>No se pudo iniciar: ' + LP.util.esc(e && e.message) + "</p>";
+      if (window.console) console.error(e);
+    });
+  }
+
+  /** PWA: funciona sin internet una vez abierta. No aplica a file:// ni a dist/index.html. */
+  function registrarSW() {
+    if (window.LP_SIN_SW) return;
+    if (!("serviceWorker" in navigator)) return;
+    if (!/^https?:$/.test(location.protocol)) return;
+    navigator.serviceWorker.register("sw.js").catch(function () { /* sin modo sin conexión: la app sigue funcionando */ });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", arrancar);
+  else arrancar();
+})();

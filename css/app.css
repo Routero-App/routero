@@ -430,3 +430,12 @@ button.fila-lista { width: 100%; background: transparent; border-left: 0; border
   .var-r1 { grid-template-columns: 1fr 1fr; }
   .var-r2 { grid-template-columns: 1fr 1fr; }
 }
+
+/* ---- Lista plana de presentaciones (js/13-lista.js) ---- */
+.renglon-var { width: 100%; text-align: left; min-height: 56px; }
+.lista-plana { max-height: none; }
+.pos-lista .lista-plana { max-height: 46vh; overflow-y: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--borde); border-radius: var(--r2); background: var(--sup); }
+.lista-barra .chips { gap: 6px; }
+.chip.activo[aria-pressed], .chip[aria-pressed="true"] { background: var(--acento-suave); border-color: var(--acento); }
+.var-tarjeta.resaltada { outline: 3px solid var(--acento); background: var(--acento-suave); }
+@media (max-width: 700px) { .pos-lista .lista-plana { max-height: 40vh; } }

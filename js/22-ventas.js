@@ -24,7 +24,7 @@
      Lista
      ------------------------------------------------------------------ */
   function filtrar() {
-    return D.ventas().filter(function (v) {
+    return LP.permisos.ventas().filter(function (v) {
       var dia = U.fechaClave(v.fecha);
       if (filtros.desde && dia < filtros.desde) return false;
       if (filtros.hasta && dia > filtros.hasta) return false;
@@ -42,8 +42,8 @@
 
   function lista(el) {
     var cfg = D.config();
-    var todas = D.ventas().filter(function (v) { return v.tipo === "venta" && v.estado !== "anulada"; });
-    ui.encabezado("Ventas", U.plural(todas.length, "ticket", "tickets") + " · " + U.plural(D.ventas().filter(function (v) { return v.tipo === "cotizacion"; }).length, "cotización", "cotizaciones"),
+    var todas = LP.permisos.ventas().filter(function (v) { return v.tipo === "venta" && v.estado !== "anulada"; });
+    ui.encabezado("Ventas", U.plural(todas.length, "ticket", "tickets") + " · " + U.plural(LP.permisos.ventas().filter(function (v) { return v.tipo === "cotizacion"; }).length, "cotización", "cotizaciones"),
       '<a class="btn btn-primario" href="#/pos/nueva">' + IC.mas + "Nueva venta</a>");
     el.innerHTML =
       '<div class="buscador">' + IC.buscar + '<input type="search" id="v-q" placeholder="Buscar por ticket, cliente o dirección…" value="' + esc(filtros.q) + '"></div>' +
@@ -76,8 +76,8 @@
             '<td class="ocultar-movil">' + esc(v.cliente.zona) + '</td><td class="ocultar-movil">' + esc(U.fechaCorta(v.fecha)) + '<div class="sub">' + esc(U.hora(v.fecha)) + "</div></td>" +
             '<td class="num negrita"' + (v.estado === "anulada" ? ' style="text-decoration:line-through"' : "") + ">" + U.dinero(v.total) + '</td><td class="num">' + estado + "</td></tr>";
         }).join("") + "</tbody></table></div>" + LP.comun.paginador(pagina, r.length, POR_PAGINA)
-        : ui.vacio(D.ventas().length ? "No hay ventas con esos filtros" : "Todavía no hay ventas",
-          D.ventas().length ? "Cambie o quite los filtros." : "Las ventas aparecen aquí al guardarlas en el Punto de Venta.",
+        : ui.vacio(LP.permisos.ventas().length ? "No hay ventas con esos filtros" : "Todavía no hay ventas",
+          LP.permisos.ventas().length ? "Cambie o quite los filtros." : "Las ventas aparecen aquí al guardarlas en el Punto de Venta.",
           '<a class="btn btn-primario" href="#/pos/nueva">Nueva venta</a>');
     }
     el.querySelector("#v-q").addEventListener("input", U.debounce(function (ev) { filtros.q = ev.target.value; pagina = 0; pintar(); }, 150));
@@ -135,7 +135,7 @@
 
   function pintarClientesSinPedido(el) {
     var ultimoPedido = new Map();
-    D.ventas().forEach(function (v) {
+    LP.permisos.ventas().forEach(function (v) {
       if (v.tipo !== "venta" || v.estado === "anulada" || v.demo || !v.clienteId || v.clienteId === "CL-0000") return;
       var dia = U.fechaClave(v.fecha);
       if (dia > (ultimoPedido.get(v.clienteId) || "")) ultimoPedido.set(v.clienteId, dia);

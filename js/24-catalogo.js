@@ -74,19 +74,20 @@
   }
 
   function lista(el, q) {
+    var editar = LP.permisos.puede("catalogo:editar");
     LP.lista.reiniciar("catalogo");
     var cfg = D.config(), todos = D.productos();
     var nVar = 0, nSin = 0, nSug = 0;
     todos.forEach(function (p) { p.variantes.forEach(function (v) { nVar++; if (v.activo !== false && v.sinPrecio) nSin++; if (v.activo !== false && v.sugerido) nSug++; }); });
     ui.encabezado("Catálogo", U.plural(todos.length, "producto", "productos") + " · " + U.plural(nVar, "presentación", "presentaciones") + " · " + nSin + " sin precio",
       '<button type="button" class="btn btn-secundario" data-a="copiar-lista">Copiar lista sin precios</button>' +
-      '<a class="btn btn-primario" href="#/catalogo/nuevo">' + IC.mas + "Nuevo producto</a>",
+      (editar ? '<a class="btn btn-primario" href="#/catalogo/nuevo">' + IC.mas + "Nuevo producto</a>" : ""),
       function (btn, a) { if (a === "copiar-lista") copiarLista(todos); });
     el.innerHTML = '<div id="k-montaje"></div>' +
-      '<div class="chips mt-s"><a class="chip" href="#/config/importar-productos">' + IC.subir + "Importar CSV</a></div>";
+      (editar ? '<div class="chips mt-s"><a class="chip" href="#/config/importar-productos">' + IC.subir + "Importar CSV</a></div>" : "");
     LP.lista.montar(el.querySelector("#k-montaje"), {
-      ctx: "catalogo", idQ: "k-q", especiales: true, verInactivos: true, mostrarSoda: true, esp: q && q.filtro ? q.filtro : undefined,
-      href: function (x) { return "#/catalogo/" + x.p.id + "?v=" + encodeURIComponent(x.v.id); },
+      ctx: "catalogo", idQ: "k-q", especiales: editar, verInactivos: true, mostrarSoda: true, esp: q && q.filtro ? q.filtro : undefined,
+      href: editar ? function (x) { return "#/catalogo/" + x.p.id + "?v=" + encodeURIComponent(x.v.id); } : undefined,
       vacioHtml: function () { return ui.vacio("No hay productos con esos filtros", "Cambie la búsqueda o agregue un producto nuevo.", '<a class="btn btn-primario" href="#/catalogo/nuevo">+ Nuevo producto</a>'); },
       htmlProducto: function (ps) {
         return '<div class="tarjeta mt-s"><div class="lista-filas">' + ps.map(function (g) {
@@ -95,9 +96,9 @@
           act.forEach(function (v) { if (v.tamano && tamanos.indexOf(v.tamano) < 0) tamanos.push(v.tamano); });
           var stock = act.reduce(function (s, v) { return s + (v.existencias || 0); }, 0);
           var cargado = D.controlInventario() && act.some(function (v) { return D.inventarioCargado(v.id); });
-          return '<a class="fila-lista" href="#/catalogo/' + esc(p.id) + '">' + fotoHtml(p, 56) + '<div class="crece"><div class="nombre-fila">' + esc(p.nombre) + '</div><div class="sub">' + esc(p.categoria) + " · " +
+          return '<' + (editar ? 'a href="#/catalogo/' + esc(p.id) + '"' : "div") + ' class="fila-lista">' + fotoHtml(p, 56) + '<div class="crece"><div class="nombre-fila">' + esc(p.nombre) + '</div><div class="sub">' + esc(p.categoria) + " · " +
             U.plural(act.length, "presentación", "presentaciones") + (tamanos.length ? " · " + esc(tamanos.slice(0, 4).join(", ")) + (tamanos.length > 4 ? "…" : "") : "") + "</div>" +
-            '<div class="mt-s">' + insigniasProducto(p) + '</div></div><div class="derecha"><div class="negrita">' + C.precioProductoHtml(p) + '</div><div class="sub">' + (cargado ? U.plural(stock, "caja", "cajas") : "") + "</div></div></a>";
+            '<div class="mt-s">' + insigniasProducto(p) + '</div></div><div class="derecha"><div class="negrita">' + C.precioProductoHtml(p) + '</div><div class="sub">' + (cargado ? U.plural(stock, "caja", "cajas") : "") + "</div></div></" + (editar ? "a" : "div") + ">";
         }).join("") + "</div></div>";
       }
     });
@@ -202,8 +203,8 @@
           campoVar(i, "precio", "Precio por caja", v.precio ? U.centavosATexto(v.precio) : "", { modo: "decimal", ph: "Por definir", resaltar: sinP,
             ayuda: sinP ? '<span class="precio-por-definir" style="font-size:12px">Precio por definir</span>' : "" }) +
           '<div class="campo"><span class="etiqueta">Desde</span><label class="casilla-celda"><input type="checkbox" data-i="' + i + '" data-k="desde"' + (v.desde ? " checked" : "") + ' aria-label="Precio desde"></label></div>' +
-          campoVar(i, "costo", "Costo por caja", v.costo !== null && v.costo !== undefined ? U.centavosATexto(v.costo) : "", { modo: "decimal",
-            ayuda: '<button type="button" class="btn btn-chico" data-a="sugerido" data-i="' + i + '">Usar precio sugerido</button>' }) +
+          (LP.permisos.puede("costos:ver") ? campoVar(i, "costo", "Costo por caja", v.costo !== null && v.costo !== undefined ? U.centavosATexto(v.costo) : "", { modo: "decimal",
+            ayuda: '<button type="button" class="btn btn-chico" data-a="sugerido" data-i="' + i + '">Usar precio sugerido</button>' }) : "") +
           (v._nueva ? campoVar(i, "_inicial", "Existencia inicial", v._inicial || "", { modo: "numeric" }) :
             '<div class="campo"><span class="etiqueta">Existencias</span><div class="valor-fijo num">' + (v.existencias || 0) + ' <span class="sub">(en Inventario)</span></div></div>') +
           campoVar(i, "minimo", "Mínimo", v.minimo || "", { modo: "numeric" }) +

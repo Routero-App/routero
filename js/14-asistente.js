@@ -106,6 +106,7 @@ LP.asistente = (function () {
         c.marca = Object.assign(c.marca || {}, { nombre: est.nombre, nombreCorto: est.nombre, telefono: est.tel, ciudad: est.ciudad, estado: est.estado,
           colorPrincipal: est.c1.toUpperCase(), colorAcento: est.c2.toUpperCase(), logo: est.logo, logoEnRecibo: !!est.logo });
         datos().guardarConfig(c); LP.marca.vistaPrevia(null);
+        if (LP.login && LP.login.activo) LP.login.subirMarca();
         est.paso = 2; irPaso();
       };
       vista();

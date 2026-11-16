@@ -73,6 +73,7 @@ def probar_sitio_http():
         with sync_playwright() as p:
             nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
             ctx = nav.new_context(viewport={"width": 1194, "height": 834})
+            ctx.add_init_script("window.LP_SIN_ASISTENTE = true;")
             # Sin Supabase en la prueba: la sincronización exige HTTPS y no se debe tocar el proyecto real
             ctx.route("**/js/supabase-config.js", lambda r: r.fulfill(status=200, content_type="text/javascript",
                                                                      body="window.LP_SUPABASE = {};"))
@@ -134,6 +135,7 @@ def main():
     with sync_playwright() as p:
         nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
         ctx = nav.new_context(viewport={"width": 1194, "height": 834})
+        ctx.add_init_script("window.LP_SIN_ASISTENTE = true;")
         pg = ctx.new_page()
         pg.on("console", lambda m: errores.append("consola %s: %s" % (m.type, m.text)) if m.type == "error" else None)
         pg.on("pageerror", lambda e: errores.append("error de página: %s" % e))

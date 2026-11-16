@@ -122,7 +122,7 @@
       '<div class="t-fila"><label for="pos-desc">Descuento</label><div class="fila" style="flex-wrap:nowrap;gap:6px"><div class="segmentado" style="padding:2px"><button type="button" data-dm="$" class="' + (b.descuentoModo !== "%" ? "activo" : "") + '">$</button><button type="button" data-dm="%" class="' + (b.descuentoModo === "%" ? "activo" : "") + '">%</button></div>' +
       '<input class="entrada" id="pos-desc" style="width:96px;text-align:right" inputmode="decimal" value="' + (b.descuentoValor ? (b.descuentoModo === "%" ? b.descuentoValor : U.centavosATexto(b.descuentoValor)) : "") + '" placeholder="0"></div></div>' +
       '<div class="t-fila"><span>IVA (' + esc(cfg.impuestos.ivaPct) + "%)" + (cfg.impuestos.ivaActivo ? "" : ' <span class="terc">· apagado</span>') + '</span><span class="monto" id="t-iva"></span></div>' +
-      '<div class="t-fila"><span>Soda Tax (' + esc(cfg.impuestos.sodaCentavosOz) + "¢/oz)" + (cfg.impuestos.sodaActivo ? "" : ' <span class="terc">· apagado</span>') + '</span><span class="monto" id="t-soda"></span></div>' +
+      '<div class="t-fila"><span>' + esc(LP.marca.nombreImpuesto(cfg)) + (cfg.impuestos.sodaActivo ? "" : ' <span class="terc">· apagado</span>') + '</span><span class="monto" id="t-soda"></span></div>' +
       '<div class="t-total"><span class="etq">TOTAL</span><span class="monto" id="t-total"></span></div>' +
       '<div class="saldo-linea" id="t-saldo"></div>' +
       '<div class="t-fila"><span>Total de cajas</span><span class="monto" id="t-cajas"></span></div><div id="t-minimo"></div>' +

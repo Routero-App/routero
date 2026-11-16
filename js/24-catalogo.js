@@ -49,7 +49,7 @@
       });
     });
     if (!lineas.length) { ui.avisar("No hay presentaciones activas para compartir.", "Lista para WhatsApp"); return; }
-    var texto = "La Popular · Lista de productos\n\n" + lineas.join("\n");
+    var texto = LP.marca.nombreCorto(D.config()) + " · Lista de productos\n\n" + lineas.join("\n");
     function copiaManual() {
       ui.modal({ titulo: "Lista para WhatsApp",
         html: '<div class="campo"><label for="k-whatsapp-texto">Seleccione y copie la lista</label><textarea id="k-whatsapp-texto" rows="10" readonly></textarea></div>',

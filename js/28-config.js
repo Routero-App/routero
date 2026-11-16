@@ -45,13 +45,57 @@
   var SECCIONES_FN = {
     /* ---------------- Empresa ---------------- */
     empresa: function (el, cfg) {
-      var e = cfg.empresa;
-      el.innerHTML = cab("Empresa y textos del recibo", "Así sale en cada recibo. No se imprime dirección física.") +
+      var e = cfg.empresa, m = cfg.marca || {}, logo = m.logo || "";
+      el.innerHTML = cab("Empresa y recibo", "Nombre, logo y colores de su negocio, y los textos que salen en cada recibo. No se imprime dirección física.") +
         '<div class="rejilla r3">' + inp("ce-nombre", "Nombre", e.nombre) + inp("ce-tel", "Teléfono", e.telefono, { modo: "tel" }) + inp("ce-email", "Correo", e.email, { tipo: "email" }) + "</div>" +
-        '<div class="pila mt">' + inp("ce-aviso", "Aviso legal (arriba del recibo)", e.avisoLegal, { area: 3 }) +
-        '<div class="rejilla r3">' + inp("ce-soda", "Línea del Soda Tax", e.lineaSoda) + inp("ce-pie1", "Pie 1", e.pie1) + inp("ce-pie2", "Pie 2", e.pie2) + "</div></div>" +
-        '<div class="fila mt" style="justify-content:flex-end"><button type="button" class="btn btn-primario" data-g>Guardar</button></div>';
+        '<h4 class="mt">Marca</h4><div class="rejilla r3 mt-s">' + inp("ce-corto", "Nombre corto (barra lateral)", m.nombreCorto || "") + inp("ce-eslogan", "Eslogan (opcional)", m.eslogan || "") + inp("ce-web", "Sitio web (opcional)", m.sitioWeb || "") + "</div>" +
+        '<div class="rejilla r3 mt-s">' + inp("ce-ciudad", "Ciudad (para clientes nuevos)", m.ciudad || "") + inp("ce-estado", "Estado", m.estado || "") + "</div>" +
+        '<div class="rejilla r2 mt"><div class="campo"><label for="ce-c1">Color principal (barra)</label><div class="fila" style="flex-wrap:nowrap"><input type="color" id="ce-c1p" value="' + esc(m.colorPrincipal || "#12263F") + '" style="width:56px;min-height:44px;padding:2px" aria-label="Elegir color principal"><input id="ce-c1" value="' + esc(m.colorPrincipal || "#12263F") + '" maxlength="7" autocomplete="off"></div></div>' +
+        '<div class="campo"><label for="ce-c2">Color de acento (botones)</label><div class="fila" style="flex-wrap:nowrap"><input type="color" id="ce-c2p" value="' + esc(m.colorAcento || "#F0761E") + '" style="width:56px;min-height:44px;padding:2px" aria-label="Elegir color de acento"><input id="ce-c2" value="' + esc(m.colorAcento || "#F0761E") + '" maxlength="7" autocomplete="off"></div></div></div>' +
+        '<div id="ce-avisos"></div>' +
+        '<div class="rejilla r2 mt"><div class="campo"><span class="etiqueta">Logo (PNG o JPEG)</span><div class="fila"><div id="ce-logo-vista"></div><label class="btn" for="ce-logo" style="cursor:pointer">Elegir imagen…</label><input type="file" id="ce-logo" accept="image/png,image/jpeg" class="oculto" aria-label="Elegir logo"><button type="button" class="btn btn-secundario" data-a="quitar-logo">Quitar logo</button></div><span class="ayuda">Se reduce solo a menos de 200 KB.</span></div>' +
+        '<div class="campo"><span class="etiqueta">Recibo</span><label class="casilla"><input type="checkbox" id="ce-logo-recibo"' + (m.logoEnRecibo ? " checked" : "") + "> Mostrar el logo arriba en el recibo</label></div></div>" +
+        '<h4 class="mt">Textos del recibo</h4><div class="pila mt-s">' + inp("ce-aviso", "Aviso legal (arriba del recibo)", e.avisoLegal, { area: 3 }) +
+        '<div class="rejilla r3">' + inp("ce-soda", "Línea del impuesto a bebidas", e.lineaSoda) + inp("ce-pie1", "Pie 1", e.pie1) + inp("ce-pie2", "Pie 2", e.pie2) + "</div></div>" +
+        '<div class="grupo-botones mt" style="justify-content:flex-end"><button type="button" class="btn" data-a="asistente">Abrir asistente de primera vez</button><button type="button" class="btn btn-primario" data-g>Guardar</button></div>';
+      var primero = el.querySelector("#ce-c1"), segundo = el.querySelector("#ce-c2");
+      function vista() {
+        var av = LP.marca.avisos(primero.value, segundo.value), caja = el.querySelector("#ce-avisos");
+        caja.innerHTML = av.map(function (a) {
+          return '<div class="aviso-caja aviso mt-s">' + IC.alerta + '<span style="flex:1">' + esc(a.mensaje) + "</span>" +
+            (a.sugerido ? '<button type="button" class="btn btn-chico" data-sug="' + a.campo + '" data-c="' + a.sugerido + '">Usar ' + a.sugerido + "</button>" : "") + "</div>";
+        }).join("");
+        if (LP.marca.hexValido(primero.value) && LP.marca.hexValido(segundo.value)) LP.marca.vistaPrevia({ colorPrincipal: primero.value, colorAcento: segundo.value, nombreCorto: el.querySelector("#ce-corto").value.trim() || undefined, eslogan: el.querySelector("#ce-eslogan").value.trim(), logo: logo });
+      }
+      function logoVista() {
+        el.querySelector("#ce-logo-vista").innerHTML = logo ? '<img src="' + esc(logo) + '" alt="Logo" style="max-height:48px;max-width:160px;background:#eee;border-radius:6px">' : '<span class="sub">Sin logo</span>';
+      }
+      logoVista();
+      [["#ce-c1", "#ce-c1p"], ["#ce-c2", "#ce-c2p"]].forEach(function (par) {
+        var t = el.querySelector(par[0]), p = el.querySelector(par[1]);
+        t.addEventListener("input", function () { if (LP.marca.hexValido(t.value)) p.value = t.value.toLowerCase(); vista(); });
+        p.addEventListener("input", function () { t.value = p.value.toUpperCase(); vista(); });
+      });
+      ["#ce-corto", "#ce-eslogan"].forEach(function (id) { el.querySelector(id).addEventListener("input", vista); });
+      function alIr() { window.removeEventListener("hashchange", alIr); LP.marca.vistaPrevia(null); }
+      window.addEventListener("hashchange", alIr);
+      el.querySelector("#ce-logo").addEventListener("change", function (ev) {
+        var f = ev.target.files && ev.target.files[0]; if (!f) return;
+        LP.marca.reducirLogo(f).then(function (d) { logo = d; logoVista(); vista(); ui.toast("Logo listo. Toque Guardar."); }, function (er) { ui.avisar(er.message, "Logo"); });
+        ev.target.value = "";
+      });
+      ui.al(el, "click", "[data-sug]", function (b) {
+        (b.getAttribute("data-sug") === "principal" ? primero : segundo).value = b.getAttribute("data-c");
+        (b.getAttribute("data-sug") === "principal" ? el.querySelector("#ce-c1p") : el.querySelector("#ce-c2p")).value = b.getAttribute("data-c").toLowerCase();
+        vista();
+      });
+      ui.al(el, "click", "[data-a]", function (b) {
+        var a = b.getAttribute("data-a");
+        if (a === "quitar-logo") { logo = ""; logoVista(); vista(); }
+        else if (a === "asistente" && LP.asistente) LP.asistente.abrir(1);
+      });
       el.querySelector("[data-g]").onclick = function () {
+        if (!LP.marca.hexValido(primero.value) || !LP.marca.hexValido(segundo.value)) { ui.toast("Escriba los colores como #RRGGBB.", { tipo: "aviso" }); return; }
         var c = D.config();
         c.empresa.nombre = el.querySelector("#ce-nombre").value.trim() || c.empresa.nombre;
         c.empresa.telefono = el.querySelector("#ce-tel").value.trim();
@@ -60,7 +104,14 @@
         c.empresa.lineaSoda = el.querySelector("#ce-soda").value.trim();
         c.empresa.pie1 = el.querySelector("#ce-pie1").value.trim();
         c.empresa.pie2 = el.querySelector("#ce-pie2").value.trim();
+        c.marca = Object.assign(c.marca || {}, {
+          nombre: c.empresa.nombre, nombreCorto: el.querySelector("#ce-corto").value.trim() || c.empresa.nombre, eslogan: el.querySelector("#ce-eslogan").value.trim(),
+          sitioWeb: el.querySelector("#ce-web").value.trim(), ciudad: el.querySelector("#ce-ciudad").value.trim(), estado: el.querySelector("#ce-estado").value.trim(),
+          telefono: c.empresa.telefono, email: c.empresa.email, colorPrincipal: primero.value.toUpperCase(), colorAcento: segundo.value.toUpperCase(),
+          logo: logo, logoEnRecibo: !!logo && el.querySelector("#ce-logo-recibo").checked
+        });
         guardarCfg(c);
+        LP.marca.vistaPrevia(null);
       };
     },
 
@@ -123,16 +174,16 @@
     /* ---------------- Impuestos ---------------- */
     impuestos: function (el, cfg) {
       var t = cfg.impuestos;
-      el.innerHTML = cab("Impuestos", "Ambos están apagados por defecto: La Popular no cobra el Soda Tax (el cliente lo paga a la ciudad).") +
+      el.innerHTML = cab("Impuestos", "Ambos vienen apagados: encienda solo el que su negocio cobre en el ticket.") +
         '<div class="rejilla r2"><div class="pila"><label class="casilla"><input type="checkbox" id="cx-iva"' + (t.ivaActivo ? " checked" : "") + "> Cobrar IVA</label>" + inp("cx-ivap", "Porcentaje de IVA", t.ivaPct, { modo: "decimal" }) + "</div>" +
-        '<div class="pila"><label class="casilla"><input type="checkbox" id="cx-soda"' + (t.sodaActivo ? " checked" : "") + "> Cobrar Soda Tax de Philadelphia</label>" + inp("cx-sodac", "Centavos por onza", t.sodaCentavosOz, { modo: "decimal", ayuda: "Por línea: onzas × unidades por caja × cajas × centavos. Solo productos marcados “Aplica Soda Tax”." }) + "</div></div>" +
+        '<div class="pila"><label class="casilla"><input type="checkbox" id="cx-soda"' + (t.sodaActivo ? " checked" : "") + "> Cobrar impuesto a bebidas por onza</label>" + inp("cx-sodan", "Nombre del impuesto (sale en el ticket y el recibo)", t.sodaNombre || "", { ayuda: "Si lo deja vacío se usa “Soda Tax (1.5¢/oz)”." }) + inp("cx-sodac", "Centavos por onza", t.sodaCentavosOz, { modo: "decimal", ayuda: "Por línea: onzas × unidades por caja × cajas × centavos. Solo productos marcados “Aplica Soda Tax”." }) + "</div></div>" +
         '<div class="fila mt" style="justify-content:flex-end"><button type="button" class="btn btn-primario" data-g>Guardar</button></div>';
       el.querySelector("[data-g]").onclick = function () {
         var p = parseFloat(el.querySelector("#cx-ivap").value), s = parseFloat(el.querySelector("#cx-sodac").value);
         if (!isFinite(p) || p < 0 || p > 30) { ui.toast("Porcentaje de IVA no válido.", { tipo: "aviso" }); return; }
         if (!isFinite(s) || s < 0 || s > 10) { ui.toast("Centavos por onza no válido.", { tipo: "aviso" }); return; }
         var c = D.config();
-        c.impuestos = { ivaPct: p, ivaActivo: el.querySelector("#cx-iva").checked, sodaCentavosOz: s, sodaActivo: el.querySelector("#cx-soda").checked };
+        c.impuestos = { ivaPct: p, ivaActivo: el.querySelector("#cx-iva").checked, sodaCentavosOz: s, sodaActivo: el.querySelector("#cx-soda").checked, sodaNombre: el.querySelector("#cx-sodan").value.trim() };
         guardarCfg(c, "Impuestos guardados");
       };
     },
@@ -276,7 +327,7 @@
         ["clientes", "productos", "ventas", "pagos"].map(function (k) { return '<button type="button" class="btn" data-csv="' + k + '">' + IC.descargar + esc(k.charAt(0).toUpperCase() + k.slice(1)) + "</button>"; }).join("") + "</div>" +
         '<p class="seccion-titulo mt">Importar desde CSV</p><div class="grupo-botones"><a class="btn" href="#/config/importar-clientes">' + IC.subir + 'Importar clientes</a><a class="btn" href="#/config/importar-productos">' + IC.subir + "Importar productos</a></div>";
       ui.al(el, "click", "[data-a]", function () {
-        var nombre = "lapopular-respaldo-" + U.hoy() + ".json";
+        var nombre = U.slug(LP.marca.nombreCorto(D.config())) + "-respaldo-" + U.hoy() + ".json";
         if (U.descargar(nombre, JSON.stringify(D.exportarTodo(), null, 1), "application/json")) {
           D.marcarRespaldo(); ui.toast("Respaldo descargado: " + nombre);
           var aviso = el.querySelector(".aviso-caja");
@@ -354,14 +405,14 @@
     },
 
     /* ---------------- Acerca de ---------------- */
-    acerca: function (el) {
+    acerca: function (el, cfg2) {
       var f = D.meta("ultimaFusion");
       var motor = { indexeddb: "IndexedDB (si falla, localStorage)", localstorage: "localStorage", memoria: "Solo memoria (¡no se guarda!)" }[D.motor()];
-      el.innerHTML = cab("Acerca de", "") + '<dl class="ficha-datos"><dt>Aplicación</dt><dd>La Popular · Ventas</dd><dt>Versión</dt><dd>' + esc(LP.VERSION) + "</dd>" +
+      el.innerHTML = cab("Acerca de", "") + '<dl class="ficha-datos"><dt>Aplicación</dt><dd>Routero</dd><dt>Versión</dt><dd>' + esc(LP.VERSION) + "</dd>" +
         "<dt>Dónde se guardan los datos</dt><dd>" + esc(motor) + " · en este dispositivo</dd>" +
         "<dt>Registros</dt><dd>" + U.plural(D.clientes().length, "cliente", "clientes") + " · " + U.plural(D.productos().length, "producto", "productos") + " · " + U.plural(D.ventas().length, "venta", "ventas") + " · " + U.plural(D.pagos().length, "pago", "pagos") + " · " + U.plural(D.movimientos().length, "movimiento", "movimientos") + "</dd>" +
         (f ? "<dt>Catálogo actualizado</dt><dd>" + esc(U.fechaHora(f.fecha)) + ": +" + U.plural(f.productos, "producto", "productos") + ", +" + U.plural(f.variantes, "presentación", "presentaciones") + ", +" + U.plural(f.clientes, "cliente", "clientes") + "</dd>" : "") +
-        "<dt>Soporte</dt><dd>Matías (ver LEEME.md)</dd></dl>";
+        "<dt>Empresa</dt><dd>" + esc(cfg2.empresa.nombre) + "</dd></dl>";
     }
   };
 
@@ -395,7 +446,7 @@
           return [p.recibo, U.fechaHora(p.fecha), p.cliente.nombre, U.centavosATexto(p.monto), p.metodo, p.referencia, p.aplicaciones.map(function (a) { return a.ticket + ":" + U.centavosATexto(a.monto); }).join(" "), p.nota, p.vendedor, p.anulado ? "Sí" : ""];
         }));
     }
-    U.descargar("lapopular-" + tipo + "-" + U.hoy() + ".csv", U.escribirCSV(filas), "text/csv;charset=utf-8");
+    U.descargar(U.slug(LP.marca.nombreCorto(D.config())) + "-" + tipo + "-" + U.hoy() + ".csv", U.escribirCSV(filas), "text/csv;charset=utf-8");
     ui.toast("Se descargó " + tipo + " (" + (filas.length - 1) + " filas)");
   }
 

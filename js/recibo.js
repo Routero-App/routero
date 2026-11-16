@@ -38,10 +38,10 @@
      ------------------------------------------------------------------ */
   var TEXTOS = {
     // Valores por defecto si config.empresa no trae el dato
-    empresaNombre: "La Popular Distribuidora",
-    avisoLegal: "La Popular Distribuidora is an Unregistered Wholesale/ Distributor of The Soda Tax. All Customers are Solely Responsible For The Remittance Of Any And All Taxes Directly To The City Of Phila",
-    lineaSoda: ".5cents per Once",
-    pie1: "Pay Your Taxes At www.phillybevtax.com",
+    empresaNombre: "Mi empresa",
+    avisoLegal: "",
+    lineaSoda: "",
+    pie1: "",
     pie2: "¡Gracias por su compra!",
 
     // Recibo de venta
@@ -117,6 +117,7 @@
     margenFraccion: 0.014,      // margen a cada lado = 1.4 % del ancho (576 px → 8 px)
     alturaRenglon: 1.22,        // alto de renglón = tamaño de letra × esto
     altoMaxPassPRNT: 8000,      // PassPRNT renderiza como imagen: máx. ≈ 8000 px de alto
+    altoLogoPx: 90,             // alto del logo en el encabezado del recibo
     altoFirmaPx: 120,           // alto de la firma si la Linea no lo trae
     papelMm: { "3": 80, "4": 112 },
     puntosPorDefecto: { "3": 576, "4": 832 },
@@ -360,8 +361,12 @@
     var saldo = ctx.saldo !== undefined ? ent(ctx.saldo) : total - pagado;
     var articulos = lineas.reduce(function (s, l) { return s + ent(l.cajas); }, 0);
 
-    // 1. Aviso legal a todo el ancho
+    // 0. Logo de la empresa (opcional: Configuración → Empresa y recibo)
+    var mk = cfg.marca || {};
+    if (mk.logoEnRecibo && typeof mk.logo === "string" && mk.logo.indexOf("data:image/") === 0) add({ tipo: "imagen", src: mk.logo, altoPx: AJUSTES.altoLogoPx, etiqueta: "[logo]" });
+    // 1. Aviso legal a todo el ancho (si no hay aviso, el nombre de la empresa abre el recibo)
     if (emp.avisoLegal) add(T(emp.avisoLegal, "izq"));
+    else add(T(emp.nombre, "cen", { negrita: true, dobleAncho: true }));
     // 2. Línea del Soda Tax, centrada
     if (emp.lineaSoda) add(T(emp.lineaSoda, "cen"));
     // 3. Teléfono, centrado
@@ -429,7 +434,7 @@
 
     // 10. Totales
     var etIva = TEXTOS.iva.replace("{pct}", txt(num(impuestos.ivaPct, 8)));
-    var etSoda = TEXTOS.soda.replace("{c}", txt(num(impuestos.sodaCentavosOz, 1.5)));
+    var etSoda = impuestos.sodaNombre ? txt(impuestos.sodaNombre) + ":" : TEXTOS.soda.replace("{c}", txt(num(impuestos.sodaCentavosOz, 1.5)));
     var montos = [dinero(subtotal), dinero(otros), dinero(-descuento), dinero(iva), dinero(soda), dinero(total), dinero(pagado), dinero(saldo), entero(articulos)];
     var wM = anchoMontos(montos, 12);
     add(parTotal(TEXTOS.subtotal, dinero(subtotal), cols, wM));
@@ -690,7 +695,7 @@
       }
       if (tipo === "imagen") {
         if (typeof l.src === "string" && /^data:image\//.test(l.src)) {
-          out.push({ tipo: "imagen", src: l.src, altoPx: Math.max(10, Math.floor(num(l.altoPx, AJUSTES.altoFirmaPx))) });
+          out.push({ tipo: "imagen", src: l.src, etiqueta: l.etiqueta === "[logo]" ? "[logo]" : "[firma]", altoPx: Math.max(10, Math.floor(num(l.altoPx, AJUSTES.altoFirmaPx))) });
         }
         return;
       }
@@ -711,7 +716,7 @@
     cols = Math.floor(num(cols, 42));
     var r = [];
     renglones(lineas, cols).forEach(function (x) {
-      if (x.tipo === "imagen") r.push(alinear("[firma]", cols, "cen"));
+      if (x.tipo === "imagen") r.push(alinear(x.etiqueta || "[firma]", cols, "cen"));
       else if (x.tipo === "texto") r.push(x.texto);
     });
     return r;

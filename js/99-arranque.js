@@ -11,7 +11,9 @@ LP.VERSION = "1.2.1-piloto";
   function arrancar() {
     LP.sync.iniciar().then(LP.datos.iniciar).then(function (motor) {
       LP.impresion.revisarRegreso();
+      LP.marca.aplicar();
       LP.ui.iniciar();
+      if (LP.asistente) LP.asistente.iniciar();
       document.body.classList.add("listo");
       if (motor === "memoria") {
         LP.ui.avisar("Este navegador no deja guardar datos (¿modo privado?). Lo que haga se perderá al cerrar. Abra la app en Safari normal o desde la pantalla de inicio.", "No se pueden guardar los datos");
@@ -19,7 +21,7 @@ LP.VERSION = "1.2.1-piloto";
       registrarSW();
       LP.sync.abrir().catch(function (e) { LP.ui.avisar(e.message, "Sincronización"); });
     }).catch(function (e) {
-      document.getElementById("cargando").innerHTML = '<div class="cargando-logo">LA POPULAR</div><p>No se pudo iniciar: ' + LP.util.esc(e && e.message) + "</p>";
+      document.getElementById("cargando").innerHTML = '<div class="cargando-logo">ROUTERO</div><p>No se pudo iniciar: ' + LP.util.esc(e && e.message) + "</p>";
       if (window.console) console.error(e);
     });
   }

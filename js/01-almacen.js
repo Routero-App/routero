@@ -385,6 +385,7 @@ LP.datos = (function () {
   }
   function guardarProducto(p) {
     if (!p.id) p.id = U.id("P-");
+    p.editado = new Date().toISOString();
     p.variantes.forEach(function (v) { if (!v.id) v.id = U.id("V-"); });
     var i = db.productos.findIndex(function (x) { return x.id === p.id; });
     if (i >= 0) db.productos[i] = p; else db.productos.push(p);

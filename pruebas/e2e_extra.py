@@ -44,10 +44,8 @@ def correr(nombre, url, nav):
             modal().locator("[data-id]").first.click()
         if tipo == "cotizacion":
             pg.click("[data-tipo=cotizacion]")
-        pg.fill("#pos-q", "coca cola"); pg.wait_for_timeout(250)
-        pg.locator(".tarjeta-producto", has_text="Coca-Cola").first.click()
-        modal().locator(".opcion-var[data-g]", has_text="Latas 12 oz").first.click()
-        modal().locator(".opcion-var[data-v]", has_text="Original").first.click()
+        pg.fill("#pos-q", "coca cola latas 12 oz original"); pg.wait_for_timeout(250)
+        pg.locator(".renglon-var", has_text="Coca-Cola").first.click()
         for k in cajas:
             modal().locator('.teclado button[data-k="%s"]' % k).click()
         boton("Agregar al ticket")
@@ -69,10 +67,8 @@ def correr(nombre, url, nav):
     ir("pos/nueva")
     pg.click("#pos-btn-cliente"); pg.fill("#bc-q", "Olney"); pg.wait_for_timeout(250)
     modal().locator("[data-id]").first.click()
-    pg.fill("#pos-q", "coca cola"); pg.wait_for_timeout(250)
-    pg.locator(".tarjeta-producto", has_text="Coca-Cola").first.click()
-    modal().locator(".opcion-var[data-g]", has_text="Latas 12 oz").first.click()
-    modal().locator(".opcion-var[data-v]", has_text="Original").first.click()
+    pg.fill("#pos-q", "coca cola latas 12 oz original"); pg.wait_for_timeout(250)
+    pg.locator(".renglon-var", has_text="Coca-Cola").first.click()
     assert modal().locator("#sv-precio").input_value() == "15.00"
     expect(modal()).to_contain_text("Precio especial")
     boton("Agregar al ticket")
@@ -192,7 +188,7 @@ def correr(nombre, url, nav):
     # 8) Sabores sugeridos: filtro, aceptar uno, quitar todos
     ir("catalogo")
     pg.click("[data-esp=sinprecio]"); pg.wait_for_timeout(200)
-    expect(pg.locator("#k-lista")).to_contain_text("Precio por definir")
+    expect(pg.locator("#li-res")).to_contain_text("Precio por definir")
     pg.click("[data-esp=sugeridos]"); pg.wait_for_timeout(200)
     pid = ev("() => LP.datos.productos().filter(p => p.variantes.some(v => v.sugerido && v.activo !== false))[0].id")
     if pid:
@@ -229,6 +225,60 @@ def correr(nombre, url, nav):
     pg.go_back(); pg.wait_for_timeout(200)
     assert pg.evaluate("location.hash") == "#/ventas"
     paso("Botón atrás funciona con la navegación por #")
+
+    # 12) Lista plana de presentaciones (Parte A)
+    ir("pos/nueva")
+    pg.wait_for_selector("#pos-resultados .renglon-var")
+    nren = pg.locator("#pos-resultados .renglon-var").count()
+    assert 0 < nren <= 60, "renglones en pantalla: %d" % nren
+    total = ev("() => LP.datos.productos().reduce((s, p) => s + p.variantes.filter(v => v.activo !== false && p.activo !== false).length, 0)")
+    cuenta = pg.locator("#li-cuenta").inner_text(); assert str(total) in cuenta, (cuenta, total)
+    paso("Lista plana: %d renglones en pantalla de %d presentaciones" % (nren, total))
+    pg.select_option("#li-orden", "precioAsc"); pg.wait_for_timeout(200)
+    precios = ev("() => [...document.querySelectorAll('#pos-resultados .renglon-var')].map(e => e.querySelector('.negrita').textContent)")
+    nums = [float(x.replace("$", "").replace(",", "").replace("Desde", "").strip()) for x in precios if x.replace("$", "").replace(",", "").replace("Desde", "").strip().replace(".", "").isdigit()]
+    assert nums == sorted(nums) and len(nums) > 5, nums[:10]
+    pg.select_option("#li-orden", "precioDesc"); pg.wait_for_timeout(200)
+    p2 = ev("() => [...document.querySelectorAll('#pos-resultados .renglon-var')].map(e => e.querySelector('.negrita').textContent)")
+    n2 = [float(x.replace("$", "").replace(",", "").replace("Desde", "").strip()) for x in p2 if x.replace("$", "").replace(",", "").replace("Desde", "").strip().replace(".", "").isdigit()]
+    assert n2 == sorted(n2, reverse=True) and n2[0] >= n2[-1]
+    paso("Orden por precio ascendente y descendente")
+    pg.select_option("#li-orden", "vendidos"); pg.wait_for_timeout(200)
+    primero = pg.locator("#pos-resultados .renglon-var").first
+    expect(primero).to_contain_text("en 30 días")
+    expect(primero).to_contain_text("Coca-Cola")
+    paso("Orden por más vendidos: arriba lo vendido en los últimos 30 días")
+    pg.select_option("#li-orden", "categoria")
+    pg.locator("#li-cats [data-cat]", has_text="Snacks").first.click() if pg.locator("#li-cats [data-cat]", has_text="Snacks").count() else pg.locator("#li-cats [data-cat]").nth(2).click()
+    pg.wait_for_timeout(200)
+    cat_sel = ev("() => document.querySelector('#li-cats .activo').textContent")
+    cats_vistas = set(ev("() => [...document.querySelectorAll('#pos-resultados .renglon-var .crece .sub')].map(e => e.textContent)"))
+    assert all(cat_sel in c for c in cats_vistas), (cat_sel, list(cats_vistas)[:3])
+    paso("Filtro por categoría (%s): solo renglones de esa categoría" % cat_sel)
+    pg.reload(); pg.wait_for_selector("body.listo"); ir("pos/nueva"); pg.wait_for_selector("#li-cats")
+    assert ev("() => document.querySelector('#li-cats .activo').textContent") == cat_sel
+    paso("El filtro se recuerda al recargar")
+    pg.locator("#li-cats [data-cat='']").click()
+    pg.locator("#li-agrupar").click(); pg.wait_for_timeout(200)
+    assert pg.locator("#pos-resultados .renglon-var").count() == 0
+    pg.fill("#pos-q", "coca cola"); pg.wait_for_timeout(300)
+    assert pg.locator("#pos-resultados .tarjeta-producto").count() >= 1
+    pg.locator("#pos-resultados .tarjeta-producto", has_text="Coca-Cola").first.click()
+    expect(modal()).to_contain_text("1. Tamaño"); boton("Cancelar")
+    paso("Agrupar por producto: vuelve la vista por producto (tamaño → sabor)")
+    pg.locator("#li-agrupar").click(); pg.fill("#pos-q", ""); pg.wait_for_timeout(300)
+    assert pg.locator("#pos-resultados .renglon-var").count() > 0
+    paso("Desagrupar: vuelve la lista plana")
+    ir("catalogo"); pg.wait_for_selector("#k-q")
+    if pg.locator("[data-esp].activo").count(): pg.locator("[data-esp].activo").click()   # el filtro especial se recuerda
+    pg.wait_for_selector("#k-montaje .renglon-var")
+    pg.fill("#k-q", "coca cola latas 12 original"); pg.wait_for_timeout(300)
+    pg.locator("#k-montaje .renglon-var").first.click(); pg.wait_for_timeout(400)
+    expect(pg.locator(".var-tarjeta.resaltada")).to_have_count(1)
+    paso("Catálogo: tocar un renglón abre el editor con esa presentación resaltada")
+    t0 = ev("() => { LP.lista.invalidar(); const t = performance.now(); LP.lista.filas(Object.assign(LP.lista.leerPrefs('x'), {orden:'az'}), 'coca'); return performance.now() - t }")
+    assert t0 < 100, t0
+    paso("Filtrado y orden: %.0f ms" % t0)
 
     assert not errores, "Errores de consola: %s" % errores
     paso("0 errores de consola")

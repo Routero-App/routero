@@ -8,14 +8,11 @@
 (function () {
   "use strict";
   var U = LP.util, ui = LP.ui, D = LP.datos, IC = LP.ui.IC, C = LP.comun;
-  var POR_PAGINA = 40;
-  var filtros = { q: "", cat: "", especial: "" };
-  var pagina = 0;
-
+  
   LP.pantallas.catalogo = {
     render: function (el, args, q) {
       if (args[0] === "nuevo") return editor(el, null, q.de);
-      if (args[0]) return editor(el, D.producto(args[0]));
+      if (args[0]) return editor(el, D.producto(args[0]), undefined, q.v);
       lista(el, q);
     }
   };
@@ -77,7 +74,7 @@
   }
 
   function lista(el, q) {
-    if (q && q.filtro) { filtros.especial = q.filtro; pagina = 0; }
+    LP.lista.reiniciar("catalogo");
     var cfg = D.config(), todos = D.productos();
     var nVar = 0, nSin = 0, nSug = 0;
     todos.forEach(function (p) { p.variantes.forEach(function (v) { nVar++; if (v.activo !== false && v.sinPrecio) nSin++; if (v.activo !== false && v.sugerido) nSug++; }); });
@@ -85,52 +82,25 @@
       '<button type="button" class="btn btn-secundario" data-a="copiar-lista">Copiar lista sin precios</button>' +
       '<a class="btn btn-primario" href="#/catalogo/nuevo">' + IC.mas + "Nuevo producto</a>",
       function (btn, a) { if (a === "copiar-lista") copiarLista(todos); });
-    el.innerHTML = '<div class="buscador">' + IC.buscar + '<input type="search" id="k-q" placeholder="Buscar producto, tamaño, sabor o SKU…" value="' + esc(filtros.q) + '"></div>' +
-      '<div class="chips mt-s" id="k-filtros"><select class="chip" data-f="cat" aria-label="Categoría">' + ui.opciones(cfg.categorias, filtros.cat, "Categoría: todas") + "</select>" +
-      [["sinprecio", "Sin precio (" + nSin + ")"], ["sugeridos", "Sugeridos (" + nSug + ")"], ["desde", "Precio “Desde”"], ["bajo", "Stock bajo / agotado"], ["soda", "Soda Tax"], ["inactivos", "Inactivos"]].map(function (f) {
-        return '<button type="button" class="chip' + (filtros.especial === f[0] ? " activo" : "") + '" data-esp="' + f[0] + '">' + esc(f[1]) + "</button>";
-      }).join("") + '<a class="chip" href="#/config/importar-productos">' + IC.subir + "Importar CSV</a></div>" +
-      '<div class="tarjeta mt" id="k-lista"></div>';
-    function cumple(p) {
-      var act = p.variantes.filter(function (v) { return v.activo !== false; });
-      switch (filtros.especial) {
-        case "sinprecio": return act.some(function (v) { return v.sinPrecio; });
-        case "sugeridos": return act.some(function (v) { return v.sugerido; });
-        case "desde": return act.some(function (v) { return v.desde; });
-        case "bajo": return act.some(function (v) { var st = D.estadoStock(v); return st === "bajo" || st === "agotado" || st === "negativo"; });
-        case "soda": return p.aplicaSodaTax;
-        case "inactivos": return p.activo === false || p.variantes.some(function (v) { return v.activo === false; });
-        default: return p.activo !== false || filtros.q;
-      }
-    }
-    function pintar() {
-      var r = todos.filter(function (p) {
-        return (!filtros.cat || p.categoria === filtros.cat) && cumple(p) && (!filtros.q || U.coincide(C.textoBuscable(p), filtros.q));
-      });
-      var trozo = r.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA);
-      el.querySelector("#k-lista").innerHTML = r.length ? '<p class="sub mb">' + U.plural(r.length, "producto", "productos") + '</p><div class="lista-filas">' +
-        trozo.map(function (p) {
-          var act = p.variantes.filter(function (v) { return v.activo !== false; });
-          var tamanos = [], sabores = 0;
-          act.forEach(function (v) { if (v.tamano && tamanos.indexOf(v.tamano) < 0) tamanos.push(v.tamano); if (v.sabor) sabores++; });
+    el.innerHTML = '<div id="k-montaje"></div>' +
+      '<div class="chips mt-s"><a class="chip" href="#/config/importar-productos">' + IC.subir + "Importar CSV</a></div>";
+    LP.lista.montar(el.querySelector("#k-montaje"), {
+      ctx: "catalogo", idQ: "k-q", especiales: true, verInactivos: true, mostrarSoda: true, esp: q && q.filtro ? q.filtro : undefined,
+      href: function (x) { return "#/catalogo/" + x.p.id + "?v=" + encodeURIComponent(x.v.id); },
+      vacioHtml: function () { return ui.vacio("No hay productos con esos filtros", "Cambie la búsqueda o agregue un producto nuevo.", '<a class="btn btn-primario" href="#/catalogo/nuevo">+ Nuevo producto</a>'); },
+      htmlProducto: function (ps) {
+        return '<div class="tarjeta mt-s"><div class="lista-filas">' + ps.map(function (g) {
+          var p = g.p, act = g.vars.filter(function (v) { return v.activo !== false; });
+          var tamanos = [];
+          act.forEach(function (v) { if (v.tamano && tamanos.indexOf(v.tamano) < 0) tamanos.push(v.tamano); });
           var stock = act.reduce(function (s, v) { return s + (v.existencias || 0); }, 0);
           var cargado = D.controlInventario() && act.some(function (v) { return D.inventarioCargado(v.id); });
           return '<a class="fila-lista" href="#/catalogo/' + esc(p.id) + '">' + fotoHtml(p, 56) + '<div class="crece"><div class="nombre-fila">' + esc(p.nombre) + '</div><div class="sub">' + esc(p.categoria) + " · " +
             U.plural(act.length, "presentación", "presentaciones") + (tamanos.length ? " · " + esc(tamanos.slice(0, 4).join(", ")) + (tamanos.length > 4 ? "…" : "") : "") + "</div>" +
             '<div class="mt-s">' + insigniasProducto(p) + '</div></div><div class="derecha"><div class="negrita">' + C.precioProductoHtml(p) + '</div><div class="sub">' + (cargado ? U.plural(stock, "caja", "cajas") : "") + "</div></div></a>";
-        }).join("") + "</div>" + C.paginador(pagina, r.length, POR_PAGINA)
-        : ui.vacio("No hay productos con esos filtros", "Cambie la búsqueda o agregue un producto nuevo.", '<a class="btn btn-primario" href="#/catalogo/nuevo">+ Nuevo producto</a>');
-    }
-    el.querySelector("#k-q").addEventListener("input", U.debounce(function (ev) { filtros.q = ev.target.value; pagina = 0; pintar(); }, 150));
-    el.querySelector("#k-filtros").addEventListener("change", function (ev) { if (ev.target.getAttribute("data-f")) { filtros.cat = ev.target.value; pagina = 0; pintar(); } });
-    ui.al(el, "click", "[data-esp]", function (b) {
-      var f = b.getAttribute("data-esp");
-      filtros.especial = filtros.especial === f ? "" : f; pagina = 0;
-      el.querySelectorAll("[data-esp]").forEach(function (x) { x.classList.toggle("activo", x.getAttribute("data-esp") === filtros.especial); });
-      pintar();
+        }).join("") + "</div></div>";
+      }
     });
-    ui.al(el, "click", "[data-pagina]", function (b) { pagina = +b.getAttribute("data-pagina"); pintar(); window.scrollTo(0, 0); });
-    pintar();
   }
 
   /* ---------------- Editor de producto ---------------- */
@@ -139,7 +109,7 @@
              costo: null, existencias: 0, minimo: 0, activo: true, _nueva: true, _inicial: 0 };
   }
 
-  function editor(el, original, deId) {
+  function editor(el, original, deId, resaltarV) {
     var cfg = D.config();
     var nuevo = !original;
     var p;
@@ -220,7 +190,7 @@
       el.querySelector("#pf-nvar").textContent = p.variantes.length;
       tb.innerHTML = p.variantes.length ? p.variantes.map(function (v, i) {
         var sinP = !v.precio;
-        return '<div class="var-tarjeta' + (v.activo === false ? " inactiva" : "") + '" data-fila="' + i + '">' +
+        return '<div class="var-tarjeta' + (v.activo === false ? " inactiva" : "") + (resaltarV && v.id === resaltarV ? " resaltada" : "") + '" data-fila="' + i + '">' +
           (v.sugerido ? '<div class="fila mb" style="gap:8px">' + C.insigniaSugerido() + '<button type="button" class="btn btn-chico btn-ok" data-a="aceptar" data-i="' + i + '">Aceptar</button><button type="button" class="btn btn-chico btn-peligro-borde" data-a="quitar-sug" data-i="' + i + '">Quitar</button></div>' : "") +
           '<div class="var-r1">' +
           campoVar(i, "tamano", "Tamaño", v.tamano, { ph: "Ej.: Latas 12 oz" }) +
@@ -351,5 +321,7 @@
       });
     }
     pintarVariantes();
+    var rv = el.querySelector(".var-tarjeta.resaltada");
+    if (rv && rv.scrollIntoView) setTimeout(function () { rv.scrollIntoView({ block: "center" }); }, 50);
   }
 })();

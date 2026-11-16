@@ -1,0 +1,472 @@
+# Catálogo real de La Popular (hoja "Productos" de Google Sheets, 12 nov 2026). Precio = por CAJA.
+# Formato: una línea "@Categoría / Tamaño" abre un grupo; luego "Producto|Precio|Unidades por caja|Notas" (unidades y notas opcionales).
+@Sodas / Latas 12 oz
+7 Up|14.99
+A&W Root Beer|14.99
+Canada Dry|14.99
+Coca-Cola|16.19|24
+Coca-Cola|18.00|35
+Coco Rico|15.89
+Country Club|25.89
+Crush|17.15
+Days|11.59
+Dr Pepper|16.19|24
+Dr Pepper|18.00|35
+Fanta Berry (Azul)|17.39
+Fanta Crimson Strawberry|16.89
+Fanta Grape|17.39
+Fanta Orange|16.19
+Fanta Peach|17.39
+Fanta Pineapple|17.39
+Fanta Strawberry|16.89
+Hawaiian Punch|14.99
+Kola Champagne|16.89
+Mountain Dew|17.15|24
+Mountain Dew|16.89|36
+Mug Root Beer|17.15
+Pepsi|17.15|24
+Pepsi|19.99|36
+Schweppes Ginger Ale|17.15
+Seagram's Ginger Ale|16.19
+Sprite|16.19|24
+Sprite|18.00|35
+Starry|17.15
+Sunkist|14.99
+Tahitian Treat|14.99
+Welch's Soda|14.99
+@Sodas / Botellas 16 oz
+7 Up|18.99
+A&W Root Beer|18.99
+Canada Dry|18.99
+Coca-Cola|18.89
+Crush|20.25
+Pepsi|20.25
+Schweppes Ginger Ale|20.25
+Sprite|18.89
+Sunkist|18.99
+@Sodas / Botellas 20 oz
+7 Up|26.39
+A&W Root Beer|26.39
+Canada Dry|26.39
+Coca-Cola|29.95
+Coco Rico|24.50
+Crush|28.25
+Dr Pepper|29.95
+Fanta|29.95
+Hawaiian Punch|26.39
+Kola Champagne|24.39
+Mountain Dew|28.25
+Mug Root Beer|28.25
+Pepsi|28.25
+Schweppes Ginger Ale|28.25
+Seagram's Ginger Ale|29.95
+Sprite|29.95
+Starry|28.25
+Sunkist|26.39
+Tahitian Treat|26.39
+Welch's Soda|26.39
+@Sodas / Botellas 24 oz
+Days|16.99
+@Sodas / Botellas 32 oz (1 L)
+Canada Dry|19.49
+Coca-Cola|23.69
+Mountain Dew|20.89
+Pepsi|20.89
+Sprite|23.69
+Sunkist|19.49
+@Sodas / Botellas 64 oz (2 L)
+7 Up|18.15
+A&W Root Beer|18.15
+Canada Dry|14.69|6
+Canada Dry|18.15|8
+Coca-Cola|19.99
+Coco Rico|12.89
+Country Club|18.19
+Crush|17.99
+Days|11.39|8
+Dr Pepper|19.99
+Fanta|19.99
+Hawaiian Punch|14.69|6
+Hawaiian Punch|18.15|8
+Kola Champagne|12.89
+Mountain Dew|17.99
+Mug Root Beer|17.99
+Pepsi|17.99
+Schweppes Ginger Ale|17.99
+Seagram's Ginger Ale|19.99
+Sprite|19.99
+Starry|17.99
+Sunkist|14.69|6
+Sunkist|18.15|8
+Tahitian Treat|14.69|6
+Tahitian Treat|18.15|8
+Welch's Soda|18.15
+@Sodas / 1.5 L
+Jarritos|14.89
+Jarritos Agua Mineral|17.99
+@Sodas / Vidrio
+Canada Dry|20.75
+Coca-Cola|38.25
+Fanta|35.99
+Jarritos|27.49
+Pepsi|26.00
+Sprite|35.99
+@Jugos y tés / Pequeños (6 – 11 oz)
+Best Guava / Fruit Punch 8 oz|21.19
+Best Mango 8 oz|23.59
+Capri Sun|12.89|40
+Dole Lata 6 oz|13.89
+Dole Lata 8 oz|17.89
+Kool-Aid Jammers|11.39|40
+Little Hug|11.39|40
+Martinelli's Apple 10 oz|36.89
+Rica 200 ml|17.24
+Rica 330 ml|21.39
+Sunny D 6.75 oz|8.89
+Sunny D 11.3 oz|17.59
+Tropicana 10 oz|19.15
+Tropicana 11 oz|19.49
+@Jugos y tés / Latas 12 oz
+Brisk|17.15|24
+Brisk|16.89|36
+Clamato|14.00
+Minute Maid Juice|33.79
+Minute Maid Lata|16.14
+V8 Tomate|19.39
+@Jugos y tés / Botellas 16 – 22 oz
+Aloevine 16.9 oz|23.75
+Arizona 20 oz|17.39
+Arizona Lata 22 oz|18.39
+Big Burst 16 oz|11.89
+Big Hug 16 oz|11.89
+Brisk 16 oz|20.25
+Brisk 20 oz|28.25
+Calypso 20 oz|18.89
+Clear Fruit 20 oz|17.29
+Dole Lemonade 20 oz|26.49
+Everfresh 16 oz|18.49
+Gold Peak 18.5 oz|18.49
+Guzzler 20 oz|12.89
+Minute Maid 20 oz|29.95
+Mistic 16 oz|16.19
+Nantucket 17.5 oz|17.79
+Rica 500 ml|24.39
+Snapple 16 oz|23.89
+Thirst Burst 16 oz|12.39
+Tropicana 16 oz|16.89
+Turkey Hill 18.5 oz|8.69
+V8 Splash 16 oz|12.69
+Vitamin Water 20 oz|18.69
+Welch's Juice 16 oz|19.39
+@Jugos y tés / 32 – 34 oz (1 L)
+Arizona 34 oz|15.39
+Best 32 oz|16.89
+Brisk 32 oz|18.99
+Clamato 32 oz|32.00
+Everfresh 32 oz|33.89
+Rica 1 L|24.75
+Tropicana 32 oz|30.39
+@Jugos y tés / Grandes (46 oz – Galón)
+Aloevine 50.7 oz|33.39
+Arizona Galón|13.39
+Brisk 64 oz|17.99
+Dole Lata 46 oz|34.99
+Everfresh 64 oz|23.89
+Minute Maid 64 oz|18.99
+Welch's Juice 64 oz|18.15
+@Jugos y tés / Otros jugos
+Clamato Vidrio|19.00
+Coconut Water Foco Grande|31.49
+Coconut Water Foco Pequeño|25.49
+Coconut Water Goya Grande|37.39
+Coconut Water Goya Pequeño|32.89
+Country Time Pink Lemonade|12.25
+Fruit Splash|13.39
+Juice Skittles|16.89
+Oldtyme|20.49
+Pure Leaf|24.99
+Salutti Aloe|21.39
+Tropical Fantasy|18.89
+Twister|12.89
+@Lácteos y café / Pequeños (6 – 9.5 oz)
+Starbucks Frappuccino 9.5 oz|26.39
+Yoo-hoo 6 oz|12.99
+@Lácteos y café / 12 oz
+Nutrament|23.49
+Yoo-hoo|16.39
+@Lácteos y café / 13.7 – 16 oz
+Dunkin' Iced Coffee 13.7 oz|29.25
+Nesquik 14 oz|19.39
+Starbucks Frappuccino 13.7 oz|37.69
+Yoo-hoo 16 oz|23.19
+@Lácteos y café / Otros
+Café Bustelo Grande|11.89
+Ensure|38.75
+Nestlé Coffee Creamer 56 oz|6.89
+@Energéticas y deportivas / 8 oz
+Red Bull|39.99
+@Energéticas y deportivas / 12 oz
+Alani|22.39
+Celsius Sparkling|21.25
+Prime Energy|25.89
+Red Bull|58.39
+@Energéticas y deportivas / 16 oz
+Bang|24.50
+Body Armor|21.49
+C4|22.19
+Monster|44.59
+Monster Green|42.89
+Red Bull|42.89
+Rip It|30.49
+@Energéticas y deportivas / 20 – 28 oz
+Electrolit 21 oz|26.25
+Gatorade 20 oz|24.49
+Gatorade 28 oz|29.19
+Powerade 20 oz|19.89
+Powerade 28 oz|20.49
+Raptor 20 oz|26.89
+Red Bull 20 oz|49.39
+@Maltas / 7 oz
+Malta Goya|22.89
+Malta India|18.29
+@Maltas / 12 oz
+Malta Goya|20.89
+Malta India|21.49
+@Aguas / Pequeñas (8 – 16.9 oz)
+Dasani|6.89|32
+Deer Park|6.49|32
+Deer Park / Poland Spring 8 oz|9.99
+Deer Park / Poland Spring 16.9 oz|8.99
+Fiji 16 oz|25.89
+Perrier Vidrio 11 oz|26.39
+Perrier 16.9 oz|26.89
+San Pellegrino Vidrio|24.49
+@Aguas / 20 – 24 oz
+Core 20 oz|29.09
+Core 23.9 oz|17.49
+Deer Park / Poland Spring 24 oz|13.49
+Essentia 20 oz|23.00
+Essentia 24 oz|28.75
+Fiji Sport 700 ml|21.39
+Smart Water 20 oz|30.79
+Smart Water 23.7 oz|31.19
+@Aguas / 1 L
+Core|20.65
+Deer Park / Poland Spring|12.35
+Essentia|19.75
+Fiji|24.39
+Smart Water|20.19
+@Aguas / 1.5 L
+Deer Park / Poland Spring|13.99
+Essentia|21.99
+Fiji|25.89
+Smart Water|24.59
+@Aguas / Galón
+Deer Park / Poland Spring|10.89
+Glacier Lakes|7.89
+Philly Water|10.89
+Pure Life Baby|11.99
+@Snacks / Chips
+Cheetos|20.39
+Cheez-It|17.89
+Chester's Hot Fries|20.39
+Doritos|20.39
+Fritos|21.49
+Funyuns|20.39
+Herr's|21.69
+Herr's Pretzels|13.25
+Lay's|21.49
+Pop Corn|20.39
+Regal Fried Potatoes|33.25
+Ruffles|20.39
+@Snacks / Pequeño
+David Semillas|5.99
+Pringles|9.99
+Slim Jim|20.99
+Takis 2 oz|31.39
+@Snacks / Mediano
+Pringles|14.99
+Takis|31.39
+@Snacks / Grande
+David Semillas|13.19
+Pringles|31.99
+Slim Jim Giant|18.99
+Takis 9 oz|49.89
+@Snacks / Galletas, cereal y sopas
+Cereal Cup|8.39|6
+Chips Ahoy|8.49
+Cup of Noodles|9.00
+Goldfish|15.39
+Mrs. Freshley's|4.75
+Oreo 10 ct|13.19|10
+Oreo 30 ct|15.89|30
+Original Beef Sticks|47.50
+Pop Tarts|6.00
+Sopa Bowl|15.89
+Top Ramen|9.99|48
+@Dulces y chicles /
+3 Musketeers 36 ct|36.99|36
+5th Avenue|19.25
+Airheads Bites|17.19
+Airheads Xtremes|18.25
+Almond Joy 24 ct|21.89|24
+Baby Ruth|25.25
+Big Red 40 ct|12.79|40
+Big Slice Pops|6.99
+Blow Pop Charms|11.25
+Boston Baked Beans|5.15
+Butterfinger|37.29
+Caramel Creams|10.15
+Chewy Lemonhead / Applehead|4.99
+Chunky|26.89
+Colombina Mint Balls|3.79
+Crunch 36 ct|37.29|36
+Doublemint 40 ct|12.79|40
+Extra Gum|13.69
+Fast Break 18 ct|19.39|18
+Fruit by the Foot|15.89
+Fruit Gushers|14.89
+Fruit Roll-Ups|16.39
+Fruit Slice Pops|4.00
+Frunas|3.15
+Grapehead|5.50
+Gummy Bears|9.19
+Gummy Worms|7.99
+Halls|15.39
+Hershey's|24.89
+Hershey's Cookies & Creme|26.89
+Hi-Chew|14.59
+Jolly Rancher 360 ct|11.25|360
+Juicy Fruit 40 ct|12.79|40
+Kit Kat|18.69
+Kit Kat White|24.19
+Laffy Taffy|8.00
+Lifesavers Gummies|28.89
+Lindens Butter Crunch|12.39
+M&M 24 ct (Caramel / Minis / Peanut Butter)|29.25|24
+M&M 24 ct (Pretzel / Crispy / White)|23.39|24
+M&M Milk Chocolate 36 ct|38.25|36
+M&M Peanut|47.99
+Mamba|23.39
+Mentos|14.79
+Mike and Ike|7.39
+Milky Way 36 ct|33.29|36
+Mini Burger Gummy|7.00
+Mounds 24 ct|21.89|24
+Mr. Goodbar 36 ct|33.39|36
+Nerds|20.99
+Now and Later|7.39
+Payday|23.29
+Peanut Chews|19.25
+Pizza Gummi|9.00
+Reese's 36 ct|24.89|36
+Ring Pop|14.25
+Skittles 24 ct|29.89|24
+Skittles 36 ct|33.39|36
+Snickers 48 ct|42.89|48
+Sour Patch Kids|21.89
+Sour Power|23.69
+Sour Punch|21.79
+Spearmint 40 ct|12.79|40
+Starburst 24 ct|29.89|24
+Starburst 36 ct|33.89|36
+Super Blow Pop|10.75
+Swedish Fish Mini 24 ct|21.89|24
+Sweet Stripes|6.25
+Tic Tac|12.39
+Trident|13.99
+Twix 20 ct|19.65|20
+Twix 36 ct|33.89|36
+Twizzlers|16.89
+Twizzlers Suelto|7.95
+Whatchamacallit 36 ct|33.39|36
+Winterfresh 40 ct|12.79|40
+@Medicinas /
+Advil|12.69
+Advil Liqui-Gels|15.39
+Advil PM|15.89
+Aleve|10.50
+Alka-Seltzer Plus|15.50
+Benadryl|10.50
+Claritin 20 ct|21.50|20
+Excedrin|11.50
+Motrin|13.50
+NyQuil|30.75
+Tylenol|13.99
+@Grocery /
+9 Lives|18.00
+Aceite Mazola|47.50
+Aceite Superchef 35 lb|38.25
+Arnold's Smoked Sausage|22.50
+Azúcar Domino 25 lb|21.50
+Carmela Vienna Sausage|41.50
+Friskies|22.99
+Goya Adobo|44.99
+Goya Sazón|47.50
+Grape Jelly Krasdale|24.50
+Ketchup 114 oz|34.99
+Maggi Chicken|46.50
+Mayo Hellmann's|33.50||Desde
+Meow Mix|21.50
+Pasta de Tomate|59.00|6
+Peanut Butter|24.50
+Sal para Nieve 25 lb|6.00
+Sal para Nieve 50 lb|15.00
+Salsa|25.89
+Sweet Ray BBQ Sauce|51.99
+@Limpieza y papel /
+Ajax|19.75
+Bleach Genérico|21.50|6
+Bolsas de Basura|15.25||Desde
+Bounty|24.89
+Clorox Galón|26.99
+Clorox Medio Galón|21.99
+Dawn|66.50
+Dermassage 12 oz|22.89
+Guantes Nitrilo Azul|37.99
+Guantes Nitrilo Negro|43.99
+Guantes Vinil|21.99
+Marcal Bath|15.00
+Mistolín|19.49
+Palmolive|24.50
+Papel Higiénico|15.89
+Plenty|18.29
+Red & White Paper Towel|13.89
+Scott 36 ct|29.25|36
+Scott 45 ct|32.89|45
+@Desechables / Vasos
+Clear Cup 9 oz|33.00
+Clear Cup 10 oz|41.55
+Clear Cup 12 oz|47.99
+Clear Cup 16 oz|48.99
+Clear Cup 20 oz|39.99
+Clear Cup 24 oz|41.99
+Clear Cup 32 oz|31.00
+Coffee Cups|37.99||Desde
+Hot Paper Cup 16 oz|51.59
+Tapas Clear Cup|15.00||Desde
+Tapas Dart|30.00||Desde
+@Desechables / Contenedores
+Aluminum Container|10.99||Desde
+Clear Container|40.50||Desde
+Deli Container|21.99||Desde
+Foam Container|22.00||Desde
+Hoagie Container XL|35.89
+Plastic Bowl|20.99||Desde
+Plastic Container|17.99||Desde
+Souffle Cups|20.50||Desde
+@Desechables / Otros
+Cubiertos|8.50||Desde
+Forks / Spoons|10.99
+Papel Aluminio|11.99
+Papel Térmico|24.99||Desde
+Paper Bags|10.99||Desde
+Paper Plate 9"|21.75
+Pitillos|4.99
+Servilletas|23.99||Desde
+Shop Bags|17.99
+Wax Paper|16.99||Desde
+@Encendedores /
+Bic Lighter 50 ct|44.89|50
+Bic Mini Lighter 50 ct|38.89|50
+Liberty Lighter 50 ct|6.39|50|Revisar precio en la app

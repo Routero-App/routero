@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="theme-color" content="#12263F">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="La Popular">
+  <title>La Popular · Ventas</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="iconos/icono-192.png">
+  <link rel="apple-touch-icon" href="iconos/icono-180.png">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/ajustes.css">
+</head>
+<body>
+  <!-- Pantalla mientras se cargan los datos -->
+  <div id="cargando" class="cargando"><div class="cargando-logo">LA POPULAR</div><p>Cargando datos…</p></div>
+
+  <div id="app" class="app">
+    <!-- Barra lateral (en iPad horizontal) / cajón (en pantallas angostas) -->
+    <aside id="barra" class="barra" aria-label="Menú principal">
+      <div class="marca">
+        <div class="marca-nombre">LA POPULAR</div>
+        <div class="marca-sub">DISTRIBUIDOR MAYORISTA</div>
+      </div>
+      <nav id="nav-lateral" class="nav-lateral"></nav>
+      <button type="button" id="vendedor-actual" class="vendedor-actual" aria-label="Cambiar vendedor"></button>
+    </aside>
+    <div id="cajon-fondo" class="cajon-fondo"></div>
+
+    <main id="principal" class="principal">
+      <header class="encabezado">
+        <div class="enc-textos">
+          <h1 id="titulo">La Popular</h1>
+          <p id="subtitulo" class="sub"></p>
+        </div>
+        <div class="enc-derecha">
+          <div id="acciones-encabezado" class="acciones-encabezado"></div>
+          <div id="chip-estado" class="chip-estado"></div>
+        </div>
+      </header>
+      <div id="contenido" class="contenido"></div>
+    </main>
+
+    <!-- Barra inferior (teléfono / iPad vertical) -->
+    <nav id="barra-inferior" class="barra-inferior" aria-label="Menú rápido"></nav>
+  </div>
+
+  <div id="capa-modales"></div>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <noscript>Esta aplicación necesita JavaScript activado.</noscript>
+
+  <!-- Orden de carga: utilidades → semilla → datos → recibos → interfaz → pantallas → arranque -->
+  <script src="js/02-util.js"></script>
+  <script src="js/00-datos-semilla.js"></script>
+  <script src="js/01-almacen.js"></script>
+  <script src="js/recibo.js"></script>
+  <script src="js/10-app.js"></script>
+  <script src="js/11-comunes.js"></script>
+  <script src="js/12-impresion.js"></script>
+  <script src="js/20-inicio.js"></script>
+  <script src="js/21-pos.js"></script>
+  <script src="js/22-ventas.js"></script>
+  <script src="js/23-clientes.js"></script>
+  <script src="js/24-catalogo.js"></script>
+  <script src="js/25-inventario.js"></script>
+  <script src="js/26-entregas.js"></script>
+  <script src="js/27-pagos.js"></script>
+  <script src="js/28-config.js"></script>
+  <script src="js/29-importar.js"></script>
+  <script src="js/vendor/supabase.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/03-sync.js"></script>
+  <script src="js/99-arranque.js"></script>
+</body>
+</html>

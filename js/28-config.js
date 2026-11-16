@@ -1,0 +1,418 @@
+/* =====================================================================
+   28-config.js — Configuración
+   Ruta: #/config/<seccion>  (empresa, impresora, numeracion, impuestos,
+   vendedores, zonas, camiones, precio, respaldo, demo, borrar, acerca)
+   Cada tarjeta guarda por separado con su botón "Guardar".
+   ===================================================================== */
+(function () {
+  "use strict";
+  var U = LP.util, ui = LP.ui, D = LP.datos, IC = LP.ui.IC;
+  var SECCIONES = [["empresa", "Empresa y recibo"], ["impresora", "Impresora"], ["numeracion", "Numeración"], ["impuestos", "Impuestos"], ["inventario", "Inventario"],
+    ["vendedores", "Vendedores"], ["zonas", "Zonas y días"], ["camiones", "Camiones"], ["precio", "Precio y mínimo"],
+    ["respaldo", "Respaldo"], ["demo", "Demostración"], ["borrar", "Borrar todo"], ["acerca", "Acerca de"]];
+
+  LP.pantallas.config = {
+    render: function (el, args) {
+      if (args[0] === "importar-clientes") return LP.importar.clientes(el);
+      if (args[0] === "importar-productos") return LP.importar.productos(el);
+      ui.encabezado("Configuración", "Datos del negocio, impresora, respaldo y más");
+      el.innerHTML = '<div class="chips mb">' + SECCIONES.map(function (s) { return '<a class="chip" href="#/config/' + s[0] + '">' + esc(s[1]) + "</a>"; }).join("") + "</div>" +
+        '<div style="max-width:960px">' + SECCIONES.map(function (s) { return '<section class="tarjeta" id="sec-' + s[0] + '"></section>'; }).join("") + "</div>";
+      SECCIONES.forEach(function (s) { pintarSeccion(el, s[0]); });
+      if (args[0]) {
+        var objetivo = el.querySelector("#sec-" + args[0]);
+        if (objetivo) setTimeout(function () { objetivo.scrollIntoView({ block: "start" }); window.scrollBy(0, -90); }, 30);
+      }
+    }
+  };
+
+  function cab(titulo, sub) { return '<div class="tarjeta-cab"><div><h3>' + esc(titulo) + "</h3>" + (sub ? '<p class="sub">' + esc(sub) + "</p>" : "") + "</div></div>"; }
+  function inp(id, etq, val, extra) {
+    extra = extra || {};
+    return '<div class="campo"><label for="' + id + '">' + esc(etq) + "</label>" + (extra.area ?
+      '<textarea id="' + id + '" rows="' + (extra.area || 3) + '">' + esc(val) + "</textarea>" :
+      '<input id="' + id + '" value="' + esc(val) + '"' + (extra.modo ? ' inputmode="' + extra.modo + '"' : "") + (extra.tipo ? ' type="' + extra.tipo + '"' : "") + ">") +
+      (extra.ayuda ? '<span class="ayuda">' + esc(extra.ayuda) + "</span>" : "") + "</div>";
+  }
+  function guardarCfg(cfg, msg) { D.guardarConfig(cfg); ui.toast(msg || "Configuración guardada"); }
+
+  function pintarSeccion(raiz, id) {
+    var el = raiz.querySelector("#sec-" + id), cfg = D.config();
+    var f = SECCIONES_FN[id];
+    if (f) f(el, cfg);
+  }
+
+  var SECCIONES_FN = {
+    /* ---------------- Empresa ---------------- */
+    empresa: function (el, cfg) {
+      var e = cfg.empresa;
+      el.innerHTML = cab("Empresa y textos del recibo", "Así sale en cada recibo. No se imprime dirección física.") +
+        '<div class="rejilla r3">' + inp("ce-nombre", "Nombre", e.nombre) + inp("ce-tel", "Teléfono", e.telefono, { modo: "tel" }) + inp("ce-email", "Correo", e.email, { tipo: "email" }) + "</div>" +
+        '<div class="pila mt">' + inp("ce-aviso", "Aviso legal (arriba del recibo)", e.avisoLegal, { area: 3 }) +
+        '<div class="rejilla r3">' + inp("ce-soda", "Línea del Soda Tax", e.lineaSoda) + inp("ce-pie1", "Pie 1", e.pie1) + inp("ce-pie2", "Pie 2", e.pie2) + "</div></div>" +
+        '<div class="fila mt" style="justify-content:flex-end"><button type="button" class="btn btn-primario" data-g>Guardar</button></div>';
+      el.querySelector("[data-g]").onclick = function () {
+        var c = D.config();
+        c.empresa.nombre = el.querySelector("#ce-nombre").value.trim() || c.empresa.nombre;
+        c.empresa.telefono = el.querySelector("#ce-tel").value.trim();
+        c.empresa.email = el.querySelector("#ce-email").value.trim();
+        c.empresa.avisoLegal = el.querySelector("#ce-aviso").value.trim();
+        c.empresa.lineaSoda = el.querySelector("#ce-soda").value.trim();
+        c.empresa.pie1 = el.querySelector("#ce-pie1").value.trim();
+        c.empresa.pie2 = el.querySelector("#ce-pie2").value.trim();
+        guardarCfg(c);
+      };
+    },
+
+    /* ---------------- Impresora ---------------- */
+    impresora: function (el, cfg) {
+      var im = cfg.impresion;
+      el.innerHTML = cab("Impresora", "Star Micronics (SM-T300i 3″, SM-T400i 4″, mC-Print3, TSP…) con la app gratis Star PassPRNT, o cualquier impresora desde el navegador.") +
+        '<div class="rejilla r2"><div class="campo"><span class="etiqueta">Cómo imprimir</span>' +
+        '<label class="casilla"><input type="radio" name="ci-metodo" value="passprnt"' + (im.metodo !== "navegador" ? " checked" : "") + "> Star PassPRNT (recomendado en el iPad)</label>" +
+        '<label class="casilla"><input type="radio" name="ci-metodo" value="navegador"' + (im.metodo === "navegador" ? " checked" : "") + "> Desde el navegador (AirPrint / computadora)</label></div>" +
+        '<div class="campo"><span class="etiqueta">Papel</span><div class="segmentado" id="ci-papel"><button type="button" data-p="3" class="' + (im.papel !== "4" ? "activo" : "") + '">3 pulgadas (80 mm)</button><button type="button" data-p="4" class="' + (im.papel === "4" ? "activo" : "") + '">4 pulgadas (112 mm)</button></div></div></div>' +
+        '<div class="rejilla r3 mt"><div class="campo"><label for="ci-copias">Copias</label><select id="ci-copias">' + ui.opciones([1, 2, 3, 4, 5], im.copias) + "</select></div>" +
+        '<div class="campo"><label for="ci-corte">Corte del papel</label><select id="ci-corte">' + ui.opciones([{ v: "partial", t: "Parcial" }, { v: "full", t: "Completo" }, { v: "tearbar", t: "Barra para arrancar" }, { v: "nocut", t: "Sin corte" }], im.corte) + "</select></div>" +
+        '<div class="campo"><span class="etiqueta">Firma</span><label class="casilla"><input type="checkbox" id="ci-firma"' + (im.mostrarFirma !== false ? " checked" : "") + "> Línea de firma en el recibo</label></div></div>" +
+        '<details class="mt"><summary class="negrita" style="min-height:44px;display:flex;align-items:center;cursor:pointer">Opciones avanzadas (columnas y puntos)</summary><div class="rejilla r4 mt-s">' +
+        inp("ci-c3", "Columnas 3″", im.columnas["3"], { modo: "numeric" }) + inp("ci-c4", "Columnas 4″", im.columnas["4"], { modo: "numeric" }) +
+        inp("ci-p3", "Puntos 3″", im.puntos["3"], { modo: "numeric", ayuda: "120–832" }) + inp("ci-p4", "Puntos 4″", im.puntos["4"], { modo: "numeric", ayuda: "120–832" }) + "</div></details>" +
+        '<div class="grupo-botones mt" style="justify-content:flex-end"><button type="button" class="btn" data-a="guia">Guía Star PassPRNT</button><button type="button" class="btn" data-a="prueba">' + IC.imprimir + 'Imprimir prueba</button><button type="button" class="btn btn-primario" data-a="guardar">Guardar</button></div>';
+      var papel = im.papel || "3";
+      ui.al(el, "click", "[data-p]", function (b) { papel = b.getAttribute("data-p"); el.querySelectorAll("[data-p]").forEach(function (x) { x.classList.toggle("activo", x === b); }); });
+      function leer() {
+        var c = D.config(), i = c.impresion;
+        i.metodo = el.querySelector('input[name="ci-metodo"]:checked').value;
+        i.papel = papel; i.copias = +el.querySelector("#ci-copias").value; i.corte = el.querySelector("#ci-corte").value;
+        i.mostrarFirma = el.querySelector("#ci-firma").checked;
+        var c3 = U.aEntero(el.querySelector("#ci-c3").value), c4 = U.aEntero(el.querySelector("#ci-c4").value);
+        var p3 = U.aEntero(el.querySelector("#ci-p3").value), p4 = U.aEntero(el.querySelector("#ci-p4").value);
+        if (!c3 || c3 < 20 || c3 > 80 || !c4 || c4 < 20 || c4 > 100) { ui.toast("Columnas fuera de rango (20–100).", { tipo: "aviso" }); return null; }
+        if (!p3 || p3 < 120 || p3 > 832 || !p4 || p4 < 120 || p4 > 832) { ui.toast("Puntos fuera de rango (120–832).", { tipo: "aviso" }); return null; }
+        i.columnas = { "3": c3, "4": c4 }; i.puntos = { "3": p3, "4": p4 };
+        return c;
+      }
+      ui.al(el, "click", "[data-a]", function (b) {
+        var a = b.getAttribute("data-a");
+        if (a === "guardar") { var c = leer(); if (c) guardarCfg(c, "Impresora guardada"); }
+        else if (a === "prueba") { var c2 = leer(); if (c2) { D.guardarConfig(c2); LP.impresion.vistaPrevia({ tipo: "prueba" }, { titulo: "Página de prueba" }); } }
+        else if (a === "guia") guiaPassPRNT();
+      });
+    },
+
+    /* ---------------- Numeración ---------------- */
+    numeracion: function (el, cfg) {
+      var n = cfg.numeracion, ut = D.ultimoTicket(), ur = D.ultimoRecibo();
+      el.innerHTML = cab("Numeración", "El número se asigna al GUARDAR la venta. Nunca se repite ni se salta.") +
+        '<div class="rejilla r2">' + inp("cn-ticket", "Próximo ticket", Math.max(n.proximoTicket, ut + 1), { modo: "numeric", ayuda: ut ? "Último usado: #" + ut : "Todavía no se ha usado ninguno." }) +
+        inp("cn-recibo", "Próximo recibo de pago (REC-…)", Math.max(n.proximoRecibo, ur + 1), { modo: "numeric", ayuda: ur ? "Último usado: REC-" + U.ceros(ur, 5) : "Todavía no se ha usado ninguno." }) + "</div>" +
+        '<p class="sub mt-s">Invoice = INV-año-ticket · Clientes: próximo CL-' + n.proximoCliente + " · Cotizaciones: próxima COT-" + U.ceros(n.proximaCotizacion, 4) + "</p>" +
+        '<div class="fila mt" style="justify-content:flex-end"><button type="button" class="btn btn-primario" data-g>Guardar</button></div>';
+      el.querySelector("[data-g]").onclick = function () {
+        ui.limpiarErrores(el);
+        var t = U.aEntero(el.querySelector("#cn-ticket").value), r = U.aEntero(el.querySelector("#cn-recibo").value);
+        if (!t || t < 1 || t > 9999999) { ui.toast("Escriba un número de ticket válido.", { tipo: "aviso" }); return; }
+        if (t <= ut) { ui.avisar("El próximo ticket no puede ser " + t + ": el último usado es #" + ut + ". Use " + (ut + 1) + " o más.", "Numeración"); return; }
+        if (!r || r < 1 || r > 99999) { ui.toast("Escriba un número de recibo válido (1–99999).", { tipo: "aviso" }); return; }
+        if (r <= ur) { ui.avisar("El próximo recibo no puede ser " + r + ": el último usado es " + ur + ".", "Numeración"); return; }
+        var c = D.config(); c.numeracion.proximoTicket = t; c.numeracion.proximoRecibo = r; guardarCfg(c, "Numeración guardada");
+      };
+    },
+
+    /* ---------------- Impuestos ---------------- */
+    impuestos: function (el, cfg) {
+      var t = cfg.impuestos;
+      el.innerHTML = cab("Impuestos", "Ambos están apagados por defecto: La Popular no cobra el Soda Tax (el cliente lo paga a la ciudad).") +
+        '<div class="rejilla r2"><div class="pila"><label class="casilla"><input type="checkbox" id="cx-iva"' + (t.ivaActivo ? " checked" : "") + "> Cobrar IVA</label>" + inp("cx-ivap", "Porcentaje de IVA", t.ivaPct, { modo: "decimal" }) + "</div>" +
+        '<div class="pila"><label class="casilla"><input type="checkbox" id="cx-soda"' + (t.sodaActivo ? " checked" : "") + "> Cobrar Soda Tax de Philadelphia</label>" + inp("cx-sodac", "Centavos por onza", t.sodaCentavosOz, { modo: "decimal", ayuda: "Por línea: onzas × unidades por caja × cajas × centavos. Solo productos marcados “Aplica Soda Tax”." }) + "</div></div>" +
+        '<div class="fila mt" style="justify-content:flex-end"><button type="button" class="btn btn-primario" data-g>Guardar</button></div>';
+      el.querySelector("[data-g]").onclick = function () {
+        var p = parseFloat(el.querySelector("#cx-ivap").value), s = parseFloat(el.querySelector("#cx-sodac").value);
+        if (!isFinite(p) || p < 0 || p > 30) { ui.toast("Porcentaje de IVA no válido.", { tipo: "aviso" }); return; }
+        if (!isFinite(s) || s < 0 || s > 10) { ui.toast("Centavos por onza no válido.", { tipo: "aviso" }); return; }
+        var c = D.config();
+        c.impuestos = { ivaPct: p, ivaActivo: el.querySelector("#cx-iva").checked, sodaCentavosOz: s, sodaActivo: el.querySelector("#cx-soda").checked };
+        guardarCfg(c, "Impuestos guardados");
+      };
+    },
+
+    /* ---------------- Inventario ---------------- */
+    inventario: function (el, cfg) {
+      var on = cfg.controlarInventario !== false;
+      el.innerHTML = cab("Inventario", "Encendido: cada venta descuenta cajas y la app avisa de faltantes. Apagado: solo se factura (no se descuenta ni se avisa).") +
+        '<label class="casilla"><input type="checkbox" id="cinv-on"' + (on ? " checked" : "") + "> Controlar inventario</label>" +
+        '<p class="sub mt-s">Las presentaciones a las que nunca se les cargó mercancía salen como “Sin inventario cargado” (no como agotadas).</p>' +
+        '<div class="fila mt" style="justify-content:flex-end"><button type="button" class="btn btn-primario" data-g>Guardar</button></div>';
+      el.querySelector("[data-g]").onclick = function () {
+        var c = D.config(); c.controlarInventario = el.querySelector("#cinv-on").checked;
+        guardarCfg(c, c.controlarInventario ? "Control de inventario encendido" : "Control de inventario apagado");
+      };
+    },
+
+    /* ---------------- Vendedores ---------------- */
+    vendedores: function (el, cfg) {
+      el.innerHTML = cab("Vendedores", "Toque la × para quitar. El vendedor actual sale en cada ticket.") +
+        '<div class="lista-filas">' + cfg.vendedores.map(function (v, i) {
+          return '<div class="fila-lista"><span class="crece negrita">' + esc(v) + (v === cfg.vendedorActual ? " " + ui.insignia("Actual", "naranja") : "") + "</span>" +
+            (v !== cfg.vendedorActual ? '<button type="button" class="btn btn-chico" data-actual="' + i + '">Hacer actual</button>' : "") +
+            '<button type="button" class="btn-icono peligro" data-quitar="' + i + '" aria-label="Quitar ' + esc(v) + '">' + IC.cerrar + "</button></div>";
+        }).join("") + "</div>" +
+        '<div class="fila mt" style="flex-wrap:nowrap"><input class="entrada" id="cv-nuevo" placeholder="Nombre del vendedor nuevo"><button type="button" class="btn btn-primario" data-agregar>Agregar</button></div>';
+      var raiz = el.closest(".contenido") || document;
+      el.querySelector("[data-agregar]").onclick = function () {
+        var n = el.querySelector("#cv-nuevo").value.trim(), c = D.config();
+        if (!n) return;
+        if (c.vendedores.indexOf(n) >= 0) { ui.toast("Ya existe.", { tipo: "aviso" }); return; }
+        c.vendedores.push(n); guardarCfg(c, "Vendedor agregado"); pintarSeccion(raiz, "vendedores");
+      };
+      ui.al(el, "click", "[data-actual]", function (b) { var c = D.config(); c.vendedorActual = c.vendedores[+b.getAttribute("data-actual")]; guardarCfg(c, "Vendedor actual: " + c.vendedorActual); ui.refrescar(); });
+      ui.al(el, "click", "[data-quitar]", function (b) {
+        var c = D.config(), i = +b.getAttribute("data-quitar"), n = c.vendedores[i];
+        if (c.vendedores.length === 1) { ui.toast("Debe quedar al menos un vendedor.", { tipo: "aviso" }); return; }
+        ui.confirmar("Se quitará a " + n + " de la lista (sus ventas pasadas no cambian).", { titulo: "Quitar vendedor", textoSi: "Quitar", peligro: true }).then(function (si) {
+          if (!si) return;
+          c.vendedores.splice(i, 1);
+          if (c.vendedorActual === n) c.vendedorActual = c.vendedores[0];
+          guardarCfg(c, "Vendedor quitado"); ui.refrescar();
+        });
+      });
+    },
+
+    /* ---------------- Zonas y días ---------------- */
+    zonas: function (el, cfg) {
+      el.innerHTML = cab("Zonas y días de reparto", "Marque qué días sale cada zona. No se reparte sábado ni domingo.") +
+        '<div class="tabla-env"><table class="tabla"><thead><tr><th>Zona</th>' + [1, 2, 3, 4, 5].map(function (d) { return '<th class="centro">' + U.nombreDiaCorto(d) + "</th>"; }).join("") + "<th></th></tr></thead><tbody>" +
+        cfg.zonas.map(function (z, i) {
+          var dias = cfg.diasPorZona[z] || [];
+          return '<tr><td class="negrita">' + esc(z) + "</td>" + [1, 2, 3, 4, 5].map(function (d) {
+            return '<td class="centro"><label class="casilla-celda"><input type="checkbox" data-z="' + i + '" data-d="' + d + '"' + (dias.indexOf(d) >= 0 ? " checked" : "") + ' aria-label="' + esc(z) + " " + U.nombreDia(d) + '"></label></td>';
+          }).join("") + '<td><button type="button" class="btn-icono peligro" data-quitar="' + i + '" aria-label="Quitar zona ' + esc(z) + '">' + IC.cerrar + "</button></td></tr>";
+        }).join("") + "</tbody></table></div>" +
+        '<div class="fila mt" style="flex-wrap:nowrap"><input class="entrada" id="cz-nueva" placeholder="Zona nueva"><button type="button" class="btn" data-agregar>Agregar zona</button></div>' +
+        '<div class="fila mt" style="justify-content:flex-end"><button type="button" class="btn btn-primario" data-g>Guardar días</button></div>';
+      var raiz = el.closest(".contenido") || document;
+      el.querySelector("[data-g]").onclick = function () {
+        var c = D.config(), nuevo = {};
+        c.zonas.forEach(function (z, i) {
+          nuevo[z] = [];
+          el.querySelectorAll('[data-z="' + i + '"]').forEach(function (x) { if (x.checked) nuevo[z].push(+x.getAttribute("data-d")); });
+        });
+        c.diasPorZona = nuevo; guardarCfg(c, "Días de reparto guardados");
+      };
+      el.querySelector("[data-agregar]").onclick = function () {
+        var n = el.querySelector("#cz-nueva").value.trim(), c = D.config();
+        if (!n || c.zonas.indexOf(n) >= 0) return;
+        c.zonas.push(n); c.diasPorZona[n] = [1, 2, 3, 4, 5]; guardarCfg(c, "Zona agregada"); pintarSeccion(raiz, "zonas");
+      };
+      ui.al(el, "click", "[data-quitar]", function (b) {
+        var c = D.config(), z = c.zonas[+b.getAttribute("data-quitar")];
+        var usan = D.clientes().filter(function (x) { return x.zona === z; }).length;
+        ui.confirmar("Se quitará la zona " + z + "." + (usan ? " " + U.plural(usan, "cliente la tiene:", "clientes la tienen:") + " quedarán con esa zona escrita hasta que los edite." : ""), { titulo: "Quitar zona", textoSi: "Quitar", peligro: true })
+          .then(function (si) { if (si) { c.zonas = c.zonas.filter(function (x) { return x !== z; }); delete c.diasPorZona[z]; guardarCfg(c, "Zona quitada"); pintarSeccion(raiz, "zonas"); } });
+      });
+    },
+
+    /* ---------------- Camiones ---------------- */
+    camiones: function (el, cfg) {
+      el.innerHTML = cab("Camiones", "Nombre y capacidad en cajas.") +
+        '<div class="pila" id="cc-lista">' + (cfg.camiones || []).map(function (c, i) {
+          return '<div class="fila" style="flex-wrap:nowrap"><input class="entrada" data-n="' + i + '" value="' + esc(c.nombre) + '" aria-label="Nombre del camión"><input class="entrada" data-c="' + i + '" value="' + c.capacidad + '" inputmode="numeric" style="width:120px" aria-label="Capacidad"><span class="sub">cajas</span>' +
+            '<button type="button" class="btn-icono peligro" data-quitar="' + i + '" aria-label="Quitar camión">' + IC.cerrar + "</button></div>";
+        }).join("") + "</div>" +
+        '<div class="grupo-botones mt" style="justify-content:flex-end"><button type="button" class="btn" data-agregar>' + IC.mas + 'Agregar camión</button><button type="button" class="btn btn-primario" data-g>Guardar camiones</button></div>';
+      var raiz = el.closest(".contenido") || document;
+      function leer() {
+        var c = D.config();
+        var ok = true;
+        c.camiones.forEach(function (cam, i) {
+          var n = el.querySelector('[data-n="' + i + '"]').value.trim(), cap = U.aEntero(el.querySelector('[data-c="' + i + '"]').value);
+          if (!n || !cap || cap < 1) ok = false; else { cam.nombre = n; cam.capacidad = cap; }
+        });
+        if (!ok) { ui.toast("Cada camión necesita nombre y capacidad.", { tipo: "aviso" }); return null; }
+        return c;
+      }
+      el.querySelector("[data-g]").onclick = function () { var c = leer(); if (c) guardarCfg(c, "Camiones guardados"); };
+      el.querySelector("[data-agregar]").onclick = function () {
+        var c = leer() || D.config();
+        c.camiones.push({ id: U.id("CAM-"), nombre: "Camión " + (c.camiones.length + 1), capacidad: 450 });
+        guardarCfg(c, "Camión agregado"); pintarSeccion(raiz, "camiones");
+      };
+      ui.al(el, "click", "[data-quitar]", function (b) {
+        var c = D.config(), cam = c.camiones[+b.getAttribute("data-quitar")];
+        var pend = D.ventas().filter(function (v) { return v.entrega && v.entrega.camionId === cam.id && v.estado !== "anulada" && v.entrega.estado !== "entregado"; }).length;
+        ui.confirmar("Se quitará " + cam.nombre + "." + (pend ? " Tiene " + U.plural(pend, "entrega pendiente: pasará", "entregas pendientes: pasarán") + " a “Sin asignar”." : ""), { titulo: "Quitar camión", textoSi: "Quitar", peligro: true })
+          .then(function (si) {
+            if (!si) return;
+            D.ventas().forEach(function (v) { if (v.entrega && v.entrega.camionId === cam.id && v.entrega.estado !== "entregado") D.actualizarEntrega(v.id, { camionId: "" }); });
+            c.camiones = c.camiones.filter(function (x) { return x.id !== cam.id; });
+            guardarCfg(c, "Camión quitado"); pintarSeccion(raiz, "camiones");
+          });
+      });
+    },
+
+    /* ---------------- Precio y pedido mínimo ---------------- */
+    precio: function (el, cfg) {
+      el.innerHTML = cab("Precio sugerido y pedido mínimo", "Precio sugerido = costo del proveedor (Sun Wholesale) + margen por caja.") +
+        '<div class="rejilla r2">' + inp("cp-margen", "Margen por caja ($)", U.centavosATexto(cfg.margenPorCaja), { modo: "decimal" }) +
+        inp("cp-min", "Pedido mínimo (cajas)", cfg.pedidoMinimoCajas, { modo: "numeric", ayuda: "Solo avisa; no impide guardar." }) + "</div>" +
+        '<div class="fila mt" style="justify-content:flex-end"><button type="button" class="btn btn-primario" data-g>Guardar</button></div>';
+      el.querySelector("[data-g]").onclick = function () {
+        var m = U.aCentavos(el.querySelector("#cp-margen").value), n = U.aEntero(el.querySelector("#cp-min").value);
+        if (m === null || m < 0) { ui.toast("Margen no válido.", { tipo: "aviso" }); return; }
+        if (n === null || n < 0) { ui.toast("Pedido mínimo no válido.", { tipo: "aviso" }); return; }
+        var c = D.config(); c.margenPorCaja = m; c.pedidoMinimoCajas = n; guardarCfg(c);
+      };
+    },
+
+    /* ---------------- Respaldo ---------------- */
+    respaldo: function (el) {
+      var ult = D.meta("ultimoRespaldo");
+      el.innerHTML = cab("Respaldo", "Los datos viven en este iPad. Descargue un respaldo cada semana y guárdelo en Archivos / iCloud / correo.") +
+        '<div class="aviso-caja ' + (ult && U.diasDesde(ult) < 7 ? "ok" : "aviso") + ' mb">' + (ult ? "Último respaldo: " + esc(U.fechaHora(ult)) + " (hace " + U.diasDesde(ult) + " días)" : "Todavía no se ha hecho ningún respaldo.") + "</div>" +
+        '<div class="grupo-botones"><button type="button" class="btn btn-primario" data-a="exportar">' + IC.descargar + 'Descargar respaldo completo (.json)</button>' +
+        '<label class="btn" style="position:relative">' + IC.subir + 'Restaurar respaldo…<input type="file" id="cr-archivo" accept=".json,application/json" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label></div>' +
+        '<p class="seccion-titulo mt">Exportar a CSV (Excel / Google Sheets)</p><div class="grupo-botones">' +
+        ["clientes", "productos", "ventas", "pagos"].map(function (k) { return '<button type="button" class="btn" data-csv="' + k + '">' + IC.descargar + esc(k.charAt(0).toUpperCase() + k.slice(1)) + "</button>"; }).join("") + "</div>" +
+        '<p class="seccion-titulo mt">Importar desde CSV</p><div class="grupo-botones"><a class="btn" href="#/config/importar-clientes">' + IC.subir + 'Importar clientes</a><a class="btn" href="#/config/importar-productos">' + IC.subir + "Importar productos</a></div>";
+      ui.al(el, "click", "[data-a]", function () {
+        var nombre = "lapopular-respaldo-" + U.hoy() + ".json";
+        if (U.descargar(nombre, JSON.stringify(D.exportarTodo(), null, 1), "application/json")) {
+          D.marcarRespaldo(); ui.toast("Respaldo descargado: " + nombre);
+          var aviso = el.querySelector(".aviso-caja");
+          if (aviso) { aviso.className = "aviso-caja ok mb"; aviso.textContent = "Último respaldo: " + U.fechaHora(new Date().toISOString()) + " (hoy)"; }
+        } else ui.avisar("No se pudo descargar el archivo en este navegador.", "Respaldo");
+      });
+      ui.al(el, "click", "[data-csv]", function (b) { exportarCSV(b.getAttribute("data-csv")); });
+      el.querySelector("#cr-archivo").addEventListener("change", function (ev) {
+        var f = ev.target.files && ev.target.files[0]; if (!f) return;
+        U.leerArchivo(f).then(function (txt) {
+          var o;
+          try { o = JSON.parse(txt); } catch (e) { ui.avisar("El archivo no es un respaldo válido (JSON).", "Restaurar"); return; }
+          var err = D.validarRespaldo(o);
+          if (err) { ui.avisar(err, "Restaurar"); return; }
+          var d = o.datos;
+          ui.modal({
+            titulo: "Restaurar respaldo",
+            html: '<p>Respaldo del <b>' + esc(U.fechaHora(o.exportado)) + "</b>: " + d.clientes.length + " clientes, " + d.productos.length + " productos, " + d.ventas.length + " ventas, " + (d.pagos || []).length + " pagos.</p>" +
+              '<div class="lista-opciones mt"><label class="opcion-grande"><input type="radio" name="modo-imp" value="combinar" checked style="width:22px;height:22px"> <span>Combinar: agregar lo que no tengo (no borra nada)</span></label>' +
+              '<label class="opcion-grande"><input type="radio" name="modo-imp" value="reemplazar" style="width:22px;height:22px"> <span>Reemplazar: dejar todo exactamente como en el respaldo</span></label></div>',
+            botones: [{ texto: "Cancelar" }, { texto: "Restaurar", clase: "btn-primario", accion: function (m) {
+              var modo = m.querySelector('input[name="modo-imp"]:checked').value;
+              ui.confirmar(modo === "reemplazar" ? "Se BORRARÁN los datos actuales de este iPad y quedarán los del respaldo." : "Se agregarán los registros del respaldo que no existen aquí.",
+                { titulo: "Confirmar", textoSi: modo === "reemplazar" ? "Sí, reemplazar" : "Sí, combinar", peligro: modo === "reemplazar" })
+                .then(function (si) {
+                  if (!si) return;
+                  try {
+                    var r = D.importarTodo(o, modo);
+                    ui.toast("Restaurado: " + U.plural(r.clientes, "cliente", "clientes") + ", " + U.plural(r.productos, "producto", "productos") + ", " + U.plural(r.ventas, "venta", "ventas") + ", " + U.plural(r.pagos, "pago", "pagos"));
+                    ui.refrescar();
+                  } catch (e) { ui.avisar(e.message, "Restaurar"); }
+                });
+            } }]
+          });
+        });
+        ev.target.value = "";
+      });
+    },
+
+    /* ---------------- Demostración ---------------- */
+    demo: function (el) {
+      var hay = D.hayDemo();
+      el.innerHTML = cab("Datos de demostración", "Para practicar: crea 6 ventas, 3 pagos, existencias y entregas de ejemplo, marcadas DEMO (tickets 90001+, no usan la numeración real).") +
+        '<div class="grupo-botones"><button type="button" class="btn" data-a="cargar"' + (hay ? " disabled" : "") + ">Cargar datos de demostración</button>" +
+        '<button type="button" class="btn btn-peligro-borde" data-a="borrar"' + (hay ? "" : " disabled") + ">Borrar datos de demostración</button></div>";
+      ui.al(el, "click", "[data-a]", function (b) {
+        if (b.getAttribute("data-a") === "cargar") {
+          if (D.cargarDemo()) { ui.toast("Datos de demostración cargados"); ui.refrescar(); } else ui.avisar("No se pudieron cargar (¿ya hay datos DEMO?).", "Demostración");
+        } else ui.confirmar("Se borrarán todas las ventas, pagos y movimientos marcados DEMO (y se revierten sus existencias). Lo demás no se toca.", { titulo: "Borrar demostración", textoSi: "Borrar DEMO", peligro: true })
+          .then(function (si) { if (si) { D.borrarDemo(); ui.toast("Datos DEMO borrados"); ui.refrescar(); } });
+      });
+    },
+
+    /* ---------------- Borrar todo ---------------- */
+    borrar: function (el) {
+      el.innerHTML = cab("Borrar todo", "Deja la app como nueva: catálogo y clientes de fábrica, sin ventas ni pagos. Haga un respaldo antes.") +
+        '<button type="button" class="btn btn-peligro" data-a="borrar">Borrar todos los datos de este dispositivo</button>';
+      el.querySelector("[data-a]").onclick = function () {
+        ui.confirmar("Se borrarán TODAS las ventas, pagos, clientes nuevos, cambios del catálogo e inventario de este iPad.", { titulo: "Borrar todo (1 de 2)", textoSi: "Continuar", peligro: true })
+          .then(function (si) {
+            if (!si) return;
+            return ui.confirmar("Para confirmar, escriba BORRAR en el recuadro.", { titulo: "Borrar todo (2 de 2)", textoSi: "Borrar todo", peligro: true,
+              extraHtml: '<div class="campo mt"><input id="bt-confirma" autocomplete="off" autocapitalize="characters" placeholder="BORRAR" aria-label="Escriba BORRAR"></div>',
+              validar: function (m) {
+                if (m.querySelector("#bt-confirma").value.trim().toUpperCase() !== "BORRAR") { ui.toast("Escriba BORRAR para confirmar.", { tipo: "aviso" }); return false; }
+                return true;
+              } }).then(function (ok) {
+              if (!ok) return;
+              if (D.borrarTodo() === false) { ui.avisar("Este iPad está vinculado. La base compartida sigue en uso.", "Borrar todo"); return; }
+              ui.toast("Se borraron todos los datos.");
+              ui.ir("inicio");
+            });
+          });
+      };
+    },
+
+    /* ---------------- Acerca de ---------------- */
+    acerca: function (el) {
+      var f = D.meta("ultimaFusion");
+      var motor = { indexeddb: "IndexedDB (si falla, localStorage)", localstorage: "localStorage", memoria: "Solo memoria (¡no se guarda!)" }[D.motor()];
+      el.innerHTML = cab("Acerca de", "") + '<dl class="ficha-datos"><dt>Aplicación</dt><dd>La Popular · Ventas</dd><dt>Versión</dt><dd>' + esc(LP.VERSION) + "</dd>" +
+        "<dt>Dónde se guardan los datos</dt><dd>" + esc(motor) + " · en este dispositivo</dd>" +
+        "<dt>Registros</dt><dd>" + U.plural(D.clientes().length, "cliente", "clientes") + " · " + U.plural(D.productos().length, "producto", "productos") + " · " + U.plural(D.ventas().length, "venta", "ventas") + " · " + U.plural(D.pagos().length, "pago", "pagos") + " · " + U.plural(D.movimientos().length, "movimiento", "movimientos") + "</dd>" +
+        (f ? "<dt>Catálogo actualizado</dt><dd>" + esc(U.fechaHora(f.fecha)) + ": +" + U.plural(f.productos, "producto", "productos") + ", +" + U.plural(f.variantes, "presentación", "presentaciones") + ", +" + U.plural(f.clientes, "cliente", "clientes") + "</dd>" : "") +
+        "<dt>Soporte</dt><dd>Matías (ver LEEME.md)</dd></dl>";
+    }
+  };
+
+  /* ---------------- Exportar CSV ---------------- */
+  function exportarCSV(tipo) {
+    var filas;
+    if (tipo === "clientes") {
+      filas = [["ID", "Nombre", "Contacto", "Cargo", "Teléfono", "Teléfono 2", "Correo", "Dirección", "Ciudad", "Estado", "CP", "Zona", "Tipo", "Estado cliente", "Vendedor", "Días fijos", "Frecuencia", "Hora para llamar", "Forma de contacto", "Forma de pago", "Hora para recibir", "Aviso chofer", "Notas", "Saldo"]]
+        .concat(D.clientes().map(function (c) {
+          return [c.id, c.nombre, c.contacto, c.cargoContacto, c.telefono, c.telefono2, c.email, c.direccion, c.ciudad, c.estado, c.cp, c.zona, c.tipo, c.estadoCliente, c.vendedor,
+            (c.diasFijos || []).map(U.nombreDia).join(" "), c.frecuencia, c.horaLlamar, c.formaContacto, c.formaPago, c.horaRecibir, c.avisoChofer, c.notas, U.centavosATexto(D.saldoCliente(c.id))];
+        }));
+    } else if (tipo === "productos") {
+      filas = [["Categoría", "Producto", "Tamaño", "Sabor", "Unidades", "Oz", "SKU", "Precio", "Desde", "Sin precio", "Sugerido", "Costo", "Existencias", "Mínimo", "Activo", "Soda Tax", "ID variante"]];
+      D.productos().forEach(function (p) {
+        p.variantes.forEach(function (v) {
+          filas.push([p.categoria, p.nombre, v.tamano, v.sabor, v.unidades || "", v.oz || "", v.sku, v.sinPrecio ? "" : U.centavosATexto(v.precio), v.desde ? "Sí" : "", v.sinPrecio ? "Sí" : "",
+            v.sugerido ? "Sí" : "", v.costo !== null && v.costo !== undefined ? U.centavosATexto(v.costo) : "", v.existencias || 0, v.minimo || 0, v.activo !== false && p.activo !== false ? "Sí" : "No", p.aplicaSodaTax ? "Sí" : "No", v.id]);
+        });
+      });
+    } else if (tipo === "ventas") {
+      filas = [["Tipo", "Ticket", "Invoice", "Fecha", "Cliente", "Dirección", "Zona", "Vendedor", "Cajas", "Subtotal", "Otros", "Descuento", "IVA", "Soda Tax", "Total", "Pagado", "Saldo", "Estado", "Entrega", "Camión", "Estado entrega"]]
+        .concat(D.ventas().map(function (v) {
+          return [v.tipo, v.ticket || v.cotizacion, v.invoice || "", U.fechaHora(v.fecha), v.cliente.nombre, v.cliente.direccion, v.cliente.zona, v.vendedor, D.cajasVenta(v),
+            U.centavosATexto(v.subtotal), U.centavosATexto(v.otrosCargos), U.centavosATexto(v.descuento), U.centavosATexto(v.iva), U.centavosATexto(v.sodaTax), U.centavosATexto(v.total),
+            U.centavosATexto(D.pagadoVenta(v.id)), U.centavosATexto(D.saldoVenta(v)), v.estado, v.entrega ? U.fechaCorta(v.entrega.fecha) : "", v.entrega ? ui.nombreCamion(v.entrega.camionId) : "", v.entrega ? v.entrega.estado : ""];
+        }));
+    } else {
+      filas = [["Recibo", "Fecha", "Cliente", "Monto", "Método", "Referencia", "Tickets", "Nota", "Vendedor", "Anulado"]]
+        .concat(D.pagos().map(function (p) {
+          return [p.recibo, U.fechaHora(p.fecha), p.cliente.nombre, U.centavosATexto(p.monto), p.metodo, p.referencia, p.aplicaciones.map(function (a) { return a.ticket + ":" + U.centavosATexto(a.monto); }).join(" "), p.nota, p.vendedor, p.anulado ? "Sí" : ""];
+        }));
+    }
+    U.descargar("lapopular-" + tipo + "-" + U.hoy() + ".csv", U.escribirCSV(filas), "text/csv;charset=utf-8");
+    ui.toast("Se descargó " + tipo + " (" + (filas.length - 1) + " filas)");
+  }
+
+  /* ---------------- Guía Star PassPRNT ---------------- */
+  function guiaPassPRNT() {
+    var pasos = [
+      ["Instale la app", "En el iPad abra el App Store, busque “Star PassPRNT” (de Star Micronics) e instálela. Es gratis."],
+      ["Empareje la impresora", "Encienda la impresora Star. En el iPad: Configuración → Bluetooth → toque la impresora (ej.: “Star Micronics”). Si pide código, suele ser 1234."],
+      ["Elija la impresora en PassPRNT", "Abra Star PassPRNT → Printer → elija su impresora. Toque “Print test” para comprobar."],
+      ["Ponga el papel", "En PassPRNT elija el ancho de papel igual al de aquí (3″ = 80 mm, 4″ = 112 mm). Aquí, en Configuración → Impresora, elija el mismo papel."],
+      ["Pruebe desde esta app", "Toque “Imprimir prueba”. El iPad abre PassPRNT, imprime y vuelve solo a esta app mostrando “Impreso ✓” o el problema (sin papel, tapa abierta…)."],
+      ["Si no imprime", "Revise que la impresora esté encendida, con papel y tapa cerrada. Si PassPRNT no abre, cambie aquí a “Desde el navegador” y use AirPrint."]
+    ];
+    ui.modal({
+      titulo: "Cómo configurar Star PassPRNT", tam: "grande",
+      html: '<ol style="padding-left:20px;margin:0">' + pasos.map(function (p) { return '<li style="margin-bottom:14px"><b>' + esc(p[0]) + '</b><div class="sub" style="font-size:15px">' + esc(p[1]) + "</div></li>"; }).join("") + "</ol>",
+      botones: [{ texto: "Entendido", clase: "btn-primario" }]
+    });
+  }
+})();

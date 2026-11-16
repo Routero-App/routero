@@ -1,0 +1,14 @@
+"use strict";
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const file = path.join(__dirname, "../js/00-datos-semilla.js");
+const source = fs.readFileSync(file, "utf8");
+const context = { window: {} };
+vm.runInNewContext(source, context);
+const seed = context.window.LP.semilla;
+const generic = seed.clientes.find(client => client.id === "CL-0000");
+if (!generic) throw new Error("Falta el cliente genérico de la semilla.");
+seed.clientes = [generic];
+fs.writeFileSync(file, "var LP = window.LP = window.LP || {};\nLP.semilla = " + JSON.stringify(seed, null, 2) + ";\n");
+console.log("Semilla de publicación reducida al cliente genérico.");

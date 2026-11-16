@@ -1,0 +1,254 @@
+/* =====================================================================
+   02-util.js — Utilidades generales (sin dependencias)
+   Todo vive en LP.util. Dinero SIEMPRE en centavos enteros.
+   ===================================================================== */
+var LP = window.LP = window.LP || {};
+
+LP.util = (function () {
+  "use strict";
+
+  /** Identificador único corto (no se usa para tickets: esos son correlativos). */
+  function id(prefijo) {
+    var t = Date.now().toString(36);
+    var r = Math.random().toString(36).slice(2, 8);
+    return (prefijo || "") + t + r;
+  }
+
+  /** Escapa texto para meterlo en HTML. Úsalo SIEMPRE con datos del usuario. */
+  function esc(v) {
+    if (v === null || v === undefined) return "";
+    return String(v)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  /* ---------------- Dinero ---------------- */
+
+  /** 123456 → "$1,234.56"; negativos "-$1.00". */
+  function dinero(centavos) {
+    var c = Math.round(Number(centavos) || 0);
+    var neg = c < 0;
+    c = Math.abs(c);
+    var enteros = Math.floor(c / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    var dec = (c % 100).toString();
+    if (dec.length < 2) dec = "0" + dec;
+    return (neg ? "-$" : "$") + enteros + "." + dec;
+  }
+
+  /** Centavos → "1234.56" (para poner en un campo de texto). */
+  function centavosATexto(centavos) {
+    var c = Math.round(Number(centavos) || 0);
+    var neg = c < 0; c = Math.abs(c);
+    var dec = (c % 100).toString(); if (dec.length < 2) dec = "0" + dec;
+    return (neg ? "-" : "") + Math.floor(c / 100) + "." + dec;
+  }
+
+  /**
+   * Texto escrito por la persona → centavos enteros, sin pasar por coma flotante.
+   * Acepta "$1,234.5", "12", ".5", "-3.25". Devuelve null si no es un número.
+   */
+  function aCentavos(texto) {
+    if (typeof texto === "number") return Math.round(texto * 100);
+    var s = String(texto || "").replace(/[$,\s]/g, "");
+    if (s === "") return null;
+    var m = /^(-)?(\d*)(?:\.(\d*))?$/.exec(s);
+    if (!m || (m[2] === "" && (m[3] === undefined || m[3] === ""))) return null;
+    var enteros = parseInt(m[2] || "0", 10);
+    var dec = (m[3] || "") + "00";
+    var cent = enteros * 100 + parseInt(dec.slice(0, 2), 10);
+    // redondeo del tercer decimal (12.345 → 12.35)
+    if (dec.length > 2 && parseInt(dec.charAt(2), 10) >= 5) cent += 1;
+    return m[1] ? -cent : cent;
+  }
+
+  /** Entero ≥ 0 desde texto ("12" → 12). Devuelve null si no es entero. */
+  function aEntero(texto) {
+    var s = String(texto === undefined || texto === null ? "" : texto).trim();
+    if (!/^-?\d+$/.test(s)) return null;
+    return parseInt(s, 10);
+  }
+
+  /* ---------------- Texto / búsqueda ---------------- */
+
+  /** Minúsculas y sin acentos, para buscar sin importar tildes ni mayúsculas. */
+  function normalizar(s) {
+    return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+  }
+
+  /** ¿El texto contiene todas las palabras de la consulta? */
+  function coincide(texto, consulta) {
+    var q = normalizar(consulta);
+    if (!q) return true;
+    var t = normalizar(texto);
+    return q.split(/\s+/).every(function (p) { return t.indexOf(p) >= 0; });
+  }
+
+  /** "2155550142" / "+1 (215) 555-0142" → "215-555-0142". Si no son 10 dígitos lo deja igual. */
+  function formatoTelefono(s) {
+    var d = String(s || "").replace(/\D/g, "");
+    if (d.length === 11 && d.charAt(0) === "1") d = d.slice(1);
+    if (d.length !== 10) return String(s || "").trim();
+    return d.slice(0, 3) + "-" + d.slice(3, 6) + "-" + d.slice(6);
+  }
+  function soloDigitos(s) { return String(s || "").replace(/\D/g, ""); }
+
+  /* ---------------- Fechas ----------------
+     Las ventas guardan la fecha en ISO (con hora). Las entregas guardan
+     "YYYY-MM-DD" en hora local (el día del reparto). */
+
+  function dos(n) { return n < 10 ? "0" + n : "" + n; }
+
+  /** Date → "YYYY-MM-DD" (hora local). */
+  function fechaClave(d) {
+    d = d ? new Date(d) : new Date();
+    return d.getFullYear() + "-" + dos(d.getMonth() + 1) + "-" + dos(d.getDate());
+  }
+  function hoy() { return fechaClave(new Date()); }
+
+  /** "YYYY-MM-DD" → Date a mediodía local (evita saltos por horario de verano). */
+  function deClave(clave) {
+    var p = String(clave).split("-");
+    return new Date(+p[0], +p[1] - 1, +p[2], 12, 0, 0);
+  }
+
+  function sumarDias(clave, n) {
+    var d = deClave(clave); d.setDate(d.getDate() + n); return fechaClave(d);
+  }
+
+  /** 1 = lunes … 7 = domingo. */
+  function diaSemana(clave) {
+    var g = deClave(clave).getDay(); return g === 0 ? 7 : g;
+  }
+
+  /** Próximo día hábil (lunes a viernes) DESPUÉS de la fecha dada. vie/sáb/dom → lunes. */
+  function proximoDiaHabil(clave) {
+    var c = sumarDias(clave || hoy(), 1);
+    while (diaSemana(c) > 5) c = sumarDias(c, 1);
+    return c;
+  }
+
+  var DIAS = ["", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+  var DIAS_CORTOS = ["", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+  function nombreDia(n) { return DIAS[n] || ""; }
+  function nombreDiaCorto(n) { return DIAS_CORTOS[n] || ""; }
+
+  /** "YYYY-MM-DD" → "11/12/2026" */
+  function fechaCorta(claveOIso) {
+    if (!claveOIso) return "";
+    var d = /^\d{4}-\d{2}-\d{2}$/.test(claveOIso) ? deClave(claveOIso) : new Date(claveOIso);
+    if (isNaN(d)) return "";
+    return dos(d.getMonth() + 1) + "/" + dos(d.getDate()) + "/" + d.getFullYear();
+  }
+  /** ISO → "5:35 p.m." */
+  function hora(iso) {
+    var d = new Date(iso); if (isNaN(d)) return "";
+    var h = d.getHours(), m = d.getMinutes();
+    var pm = h >= 12; h = h % 12; if (h === 0) h = 12;
+    return h + ":" + dos(m) + (pm ? " p.m." : " a.m.");
+  }
+  /** ISO → "11/12/2026 5:35 p.m." */
+  function fechaHora(iso) { return fechaCorta(iso) + " " + hora(iso); }
+
+  /** "YYYY-MM-DD" → "Jueves 11/13/2026" */
+  function fechaLarga(clave) { return nombreDia(diaSemana(clave)) + " " + fechaCorta(clave); }
+
+  /** Días completos entre una fecha ISO y hoy. */
+  function diasDesde(iso) {
+    var a = deClave(fechaClave(new Date(iso))), b = deClave(hoy());
+    return Math.max(0, Math.round((b - a) / 86400000));
+  }
+
+  /* ---------------- CSV ---------------- */
+
+  /** Convierte texto CSV a filas (arreglos). Detecta separador , ; o tabulador. */
+  function leerCSV(texto) {
+    texto = String(texto || "").replace(/^﻿/, "");
+    var primera = texto.split(/\r?\n/)[0] || "";
+    var sep = ",";
+    var cuenta = function (c) { return primera.split(c).length; };
+    if (cuenta("\t") > cuenta(sep)) sep = "\t";
+    if (cuenta(";") > cuenta(sep)) sep = ";";
+    var filas = [], fila = [], campo = "", comillas = false;
+    for (var i = 0; i < texto.length; i++) {
+      var ch = texto.charAt(i);
+      if (comillas) {
+        if (ch === '"') {
+          if (texto.charAt(i + 1) === '"') { campo += '"'; i++; } else comillas = false;
+        } else campo += ch;
+      } else if (ch === '"') comillas = true;
+      else if (ch === sep) { fila.push(campo); campo = ""; }
+      else if (ch === "\n" || ch === "\r") {
+        if (ch === "\r" && texto.charAt(i + 1) === "\n") i++;
+        fila.push(campo); campo = "";
+        if (fila.some(function (x) { return x.trim() !== ""; })) filas.push(fila);
+        fila = [];
+      } else campo += ch;
+    }
+    fila.push(campo);
+    if (fila.some(function (x) { return x.trim() !== ""; })) filas.push(fila);
+    return filas;
+  }
+
+  /** Filas (arreglos) → texto CSV con comillas donde haga falta. */
+  function escribirCSV(filas) {
+    return "﻿" + filas.map(function (f) {
+      return f.map(function (v) {
+        var s = v === null || v === undefined ? "" : String(v);
+        return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+      }).join(",");
+    }).join("\r\n");
+  }
+
+  /** Descarga un archivo generado (funciona en Safari de iPad 13+). */
+  function descargar(nombre, contenido, tipo) {
+    try {
+      var blob = new Blob([contenido], { type: tipo || "text/plain;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = nombre; a.rel = "noopener";
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1500);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /** Lee un archivo elegido por la persona como texto (Promise). */
+  function leerArchivo(archivo) {
+    return new Promise(function (ok, mal) {
+      var fr = new FileReader();
+      fr.onload = function () { ok(String(fr.result || "")); };
+      fr.onerror = function () { mal(fr.error); };
+      fr.readAsText(archivo);
+    });
+  }
+
+  function clonar(o) { return o === undefined ? undefined : JSON.parse(JSON.stringify(o)); }
+
+  function debounce(fn, ms) {
+    var t; return function () { var a = arguments, s = this; clearTimeout(t); t = setTimeout(function () { fn.apply(s, a); }, ms); };
+  }
+
+  /** "Coca-Cola" → "coca-cola" (para ids estables del catálogo) */
+  function slug(s) {
+    return normalizar(s).replace(/&/g, "y").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  }
+
+  /** plural(1, "parada", "paradas") → "1 parada"; plural(3, …) → "3 paradas" */
+  function plural(n, uno, varios) { return n + " " + (n === 1 ? uno : varios); }
+
+  /** Rellena con ceros: (1001, 5) → "01001" */
+  function ceros(n, largo) { var s = String(n); while (s.length < largo) s = "0" + s; return s; }
+
+  return {
+    id: id, esc: esc, dinero: dinero, centavosATexto: centavosATexto, aCentavos: aCentavos, aEntero: aEntero,
+    normalizar: normalizar, coincide: coincide, formatoTelefono: formatoTelefono, soloDigitos: soloDigitos,
+    fechaClave: fechaClave, hoy: hoy, deClave: deClave, sumarDias: sumarDias, diaSemana: diaSemana,
+    proximoDiaHabil: proximoDiaHabil, nombreDia: nombreDia, nombreDiaCorto: nombreDiaCorto,
+    fechaCorta: fechaCorta, hora: hora, fechaHora: fechaHora, fechaLarga: fechaLarga, diasDesde: diasDesde,
+    leerCSV: leerCSV, escribirCSV: escribirCSV, descargar: descargar, leerArchivo: leerArchivo,
+    clonar: clonar, debounce: debounce, slug: slug, ceros: ceros, plural: plural
+  };
+})();
+
+/** Atajo global para escapar (se usa muchísimo en las plantillas). */
+var esc = LP.util.esc;

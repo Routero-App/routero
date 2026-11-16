@@ -1,0 +1,401 @@
+/* =====================================================================
+   11-comunes.js — Piezas reutilizables entre pantallas (LP.comun)
+   - elegirCliente(): buscador de clientes con "+ Cliente nuevo"
+   - elegirVariante(): buscador de producto/variante (inventario, precios especiales)
+   - selectorVariante(): tamaño → sabor → cantidad → precio (Punto de Venta)
+   - firma(): lienzo táctil para firmar
+   - textos de precio ("Precio por definir", "Desde $X")
+   ===================================================================== */
+var LP = window.LP = window.LP || {};
+
+LP.comun = (function () {
+  "use strict";
+  var U = LP.util, ui = LP.ui, IC = LP.ui.IC;
+
+  /* ---------------- Textos de variante/precio ---------------- */
+
+  /** Etiqueta de las variantes "sugeridas" (sabores extra que aún no confirma el jefe). */
+  function insigniaSugerido() { return '<span class="insignia info">Nuevo · sugerido</span>'; }
+
+  /** "Latas 12 oz · Cherry" */
+  function etiquetaVariante(v) {
+    var t = [v.tamano, v.sabor].filter(Boolean).join(" · ");
+    return t || "Presentación única";
+  }
+  /** HTML del precio: ámbar si falta, "Desde" si aplica. */
+  function precioHtml(v, precio) {
+    if (v.sinPrecio && !precio) return '<span class="precio-por-definir">Precio por definir</span>';
+    var p = precio !== undefined ? precio : v.precio;
+    return (v.desde ? '<span class="ambar">Desde </span>' : "") + '<span class="num">' + U.dinero(p) + "</span>";
+  }
+  /** Texto plano del precio de un producto (el más bajo de sus variantes). */
+  function precioProductoHtml(p) {
+    var vs = p.variantes.filter(function (v) { return v.activo !== false; });
+    var conPrecio = vs.filter(function (v) { return !v.sinPrecio; });
+    if (!conPrecio.length) return '<span class="precio-por-definir">Precio por definir</span>';
+    var min = Math.min.apply(null, conPrecio.map(function (v) { return v.precio; }));
+    var varios = conPrecio.some(function (v) { return v.precio !== min; }) || conPrecio.some(function (v) { return v.desde; });
+    return (varios ? '<span class="sub">Desde </span>' : "") + '<span class="num">' + U.dinero(min) + "</span>";
+  }
+  /** Texto de existencias según el estado (LP.datos.estadoStock). */
+  function textoExistencias(v) {
+    var e = v.existencias || 0;
+    switch (LP.datos.estadoStock(v)) {
+      case "apagado": return '<span class="terc">Inventario apagado</span>';
+      case "sincargar": return '<span class="terc">Sin inventario cargado</span>';
+      case "negativo": return '<span class="rojo">' + e + " cajas (negativo)</span>";
+      case "agotado": return '<span class="rojo">Agotado</span>';
+      case "bajo": return '<span class="ambar">' + e + " cajas · stock bajo</span>";
+      default: return LP.util.plural(e, "caja", "cajas");
+    }
+  }
+  /** Insignia de estado de existencias (siempre con texto). */
+  function insigniaStock(v) {
+    var st = LP.datos.estadoStock(v);
+    return st === "negativo" ? LP.ui.insignia("Negativo", "peligro") : st === "agotado" ? LP.ui.insignia("Agotado", "peligro") :
+      st === "bajo" ? LP.ui.insignia("Stock bajo", "aviso") : st === "ok" ? LP.ui.insignia("OK", "ok") :
+      st === "apagado" ? LP.ui.insignia("No se controla", "neutro") : LP.ui.insignia("Sin inventario cargado", "neutro");
+  }
+  function textoBuscable(p) {
+    return p.nombre + " " + p.categoria + " " + p.variantes.map(function (v) { return v.tamano + " " + v.sabor + " " + v.sku; }).join(" ");
+  }
+
+  /* ---------------- Elegir cliente ---------------- */
+  /**
+   * Modal buscador de clientes.
+   * op = { titulo, alElegir(cliente), permitirNuevo:true, incluirPublico:true }
+   */
+  function elegirCliente(op) {
+    op = op || {};
+    var m = ui.modal({
+      titulo: op.titulo || "Elegir cliente", tam: "grande",
+      html:
+        '<div class="fila" style="flex-wrap:nowrap">' +
+        '<div class="buscador" style="flex:1">' + IC.buscar + '<input type="search" id="bc-q" placeholder="Nombre, dirección o teléfono…" autocomplete="off" data-autofocus></div>' +
+        (op.permitirNuevo !== false ? '<button type="button" class="btn btn-primario" id="bc-nuevo">' + IC.mas + "Cliente nuevo</button>" : "") +
+        '</div><div id="bc-lista" class="lista-filas mt"></div>',
+      botones: [{ texto: "Cancelar" }]
+    });
+    var lista = m.el.querySelector("#bc-lista");
+    function pintar() {
+      var q = m.el.querySelector("#bc-q").value;
+      var r = LP.datos.clientes().filter(function (c) {
+        if (c.estadoCliente === "Inactivo" && !q) return false;
+        if (c.id === "CL-0000" && op.incluirPublico === false) return false;
+        return U.coincide(c.nombre + " " + c.direccion + " " + c.telefono + " " + c.telefono2 + " " + c.contacto + " " + c.zona + " " + c.id, q);
+      }).sort(function (a, b) {
+        if (a.id === "CL-0000") return -1; if (b.id === "CL-0000") return 1;
+        return a.nombre.localeCompare(b.nombre);
+      });
+      var total = r.length;
+      r = r.slice(0, 60);
+      lista.innerHTML = r.length ? r.map(function (c) {
+        var s = LP.datos.saldoCliente(c.id);
+        return '<button type="button" class="fila-lista" data-id="' + esc(c.id) + '">' +
+          '<div class="crece"><div class="nombre-fila">' + esc(c.nombre) + "</div>" +
+          '<div class="sub">' + esc([c.direccion, c.zona, c.telefono].filter(Boolean).join(" · ") || c.id) + "</div></div>" +
+          (c.estadoCliente === "Inactivo" ? ui.insignia("Inactivo", "neutro") : "") +
+          (s > 0 ? '<span class="rojo negrita num">Debe ' + U.dinero(s) + "</span>" : "") +
+          "</button>";
+      }).join("") + (total > 60 ? '<p class="sub centro mt-s">Mostrando 60 de ' + total + ". Escriba para buscar.</p>" : "")
+        : ui.vacio("No hay clientes con ese nombre", "Revise lo escrito o agregue el cliente nuevo.");
+    }
+    m.el.querySelector("#bc-q").addEventListener("input", U.debounce(pintar, 120));
+    ui.al(lista, "click", "[data-id]", function (b) {
+      var c = LP.datos.cliente(b.getAttribute("data-id"));
+      m.cerrar();
+      if (op.alElegir) op.alElegir(c);
+    });
+    var bn = m.el.querySelector("#bc-nuevo");
+    if (bn) bn.onclick = function () {
+      LP.clientesUI.formularioModal(null, function (c) { m.cerrar(); if (op.alElegir) op.alElegir(c); },
+        { nombre: m.el.querySelector("#bc-q").value });
+    };
+    pintar();
+    return m;
+  }
+
+  /* ---------------- Elegir variante (buscador plano, por páginas) ---------------- */
+  /**
+   * op = { titulo, alElegir({producto, variante}), filtro(p, v) → bool, multiple:false }
+   */
+  function elegirVariante(op) {
+    op = op || {};
+    var POR_PAGINA = 40, pagina = 0;
+    var m = ui.modal({
+      titulo: op.titulo || "Elegir producto", tam: "grande",
+      html: '<div class="fila fila-busqueda" style="flex-wrap:nowrap"><div class="buscador" style="flex:1">' + IC.buscar +
+        '<input type="search" id="ev-q" placeholder="Producto, tamaño o sabor…" autocomplete="off" data-autofocus></div>' +
+        '<select class="chip" id="ev-cat" aria-label="Categoría">' + ui.opciones(LP.datos.config().categorias, "", "Todas") + "</select></div>" +
+        '<div id="ev-lista" class="lista-filas mt"></div><div id="ev-pag" class="paginador"></div>',
+      botones: [{ texto: "Cancelar" }]
+    });
+    function filas() {
+      var q = m.el.querySelector("#ev-q").value, cat = m.el.querySelector("#ev-cat").value, r = [];
+      LP.datos.productos().forEach(function (p) {
+        if (cat && p.categoria !== cat) return;
+        p.variantes.forEach(function (v) {
+          if (op.filtro && !op.filtro(p, v)) return;
+          if (q && !U.coincide(p.nombre + " " + v.tamano + " " + v.sabor + " " + v.sku + " " + p.categoria, q)) return;
+          r.push({ producto: p, variante: v });
+        });
+      });
+      return r;
+    }
+    function pintar() {
+      var r = filas();
+      var paginas = Math.max(1, Math.ceil(r.length / POR_PAGINA));
+      if (pagina >= paginas) pagina = paginas - 1;
+      var trozo = r.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA);
+      m.el.querySelector("#ev-lista").innerHTML = trozo.length ? trozo.map(function (x) {
+        return '<button type="button" class="fila-lista" data-v="' + esc(x.variante.id) + '">' +
+          '<div class="crece"><div class="nombre-fila">' + esc(x.producto.nombre) + "</div>" +
+          '<div class="sub">' + (x.variante.sugerido ? insigniaSugerido() + " " : "") + esc(etiquetaVariante(x.variante)) + (x.variante.unidades ? " · " + x.variante.unidades + " u" : "") + " · " + esc(x.producto.categoria) + "</div></div>" +
+          '<div class="derecha"><div>' + precioHtml(x.variante) + '</div><div class="sub">' + textoExistencias(x.variante) + "</div></div></button>";
+      }).join("") : ui.vacio("No se encontró", "Pruebe con otra palabra o elija otra categoría.");
+      m.el.querySelector("#ev-pag").innerHTML = paginas > 1 ?
+        '<button type="button" class="btn btn-chico" data-p="-1"' + (pagina === 0 ? " disabled" : "") + ">Anterior</button>" +
+        '<span class="sub">Página ' + (pagina + 1) + " de " + paginas + " · " + r.length + " resultados</span>" +
+        '<button type="button" class="btn btn-chico" data-p="1"' + (pagina >= paginas - 1 ? " disabled" : "") + ">Siguiente</button>" : "";
+    }
+    m.el.querySelector("#ev-q").addEventListener("input", U.debounce(function () { pagina = 0; pintar(); }, 120));
+    m.el.querySelector("#ev-cat").addEventListener("change", function () { pagina = 0; pintar(); });
+    ui.al(m.el, "click", "[data-p]", function (b) { pagina += +b.getAttribute("data-p"); pintar(); m.el.querySelector(".modal-cuerpo").scrollTop = 0; });
+    ui.al(m.el, "click", "[data-v]", function (b) {
+      var x = LP.datos.variante(b.getAttribute("data-v"));
+      m.cerrar();
+      if (op.alElegir) op.alElegir(x);
+    });
+    pintar();
+    return m;
+  }
+
+  /* ---------------- Selector del Punto de Venta: tamaño → sabor → cantidad ---------------- */
+  /**
+   * op = { clienteId, alAgregar({producto, variante, cajas, precio, especial}) }
+   * Si la variante no tiene precio (sinPrecio) obliga a escribirlo.
+   * Si el precio es "Desde" lo resalta para que se confirme.
+   */
+  function selectorVariante(p, op) {
+    var activas = p.variantes.filter(function (v) { return v.activo !== false; });
+    if (!activas.length) { ui.avisar("Este producto no tiene presentaciones activas.", p.nombre); return; }
+    // Agrupar por tamaño (si hay el mismo tamaño con distintas unidades por caja, se separan)
+    var grupos = [], porClave = {};
+    activas.forEach(function (v) {
+      var dupUnidades = activas.some(function (o) { return o !== v && o.tamano === v.tamano && o.sabor === v.sabor && o.unidades !== v.unidades; });
+      var clave = v.tamano + "|" + (dupUnidades ? v.unidades : "");
+      if (!porClave[clave]) {
+        porClave[clave] = { clave: clave, etiqueta: (v.tamano || "Presentación única") + (dupUnidades && v.unidades ? " · " + v.unidades + " u" : ""), variantes: [] };
+        grupos.push(porClave[clave]);
+      }
+      porClave[clave].variantes.push(v);
+    });
+    var grupoSel = grupos.length === 1 ? grupos[0] : null;
+    var varSel = grupoSel && grupoSel.variantes.length === 1 ? grupoSel.variantes[0] : null;
+    var cajas = 1;
+
+    var m = ui.modal({
+      titulo: p.nombre, tam: "grande",
+      html: '<div id="sv-cuerpo"></div>',
+      botones: [
+        { texto: "Cancelar" },
+        { texto: "Agregar al ticket", clase: "btn-primario btn-grande", id: "sv-agregar", accion: function (el) { return agregar(el); } }
+      ]
+    });
+    var cuerpo = m.el.querySelector("#sv-cuerpo");
+
+    function precioActual() {
+      if (!varSel) return null;
+      return LP.datos.precioPara(op.clienteId, varSel.id);
+    }
+
+    function pintar() {
+      var h = "";
+      h += '<p class="seccion-titulo">1. Tamaño</p><div class="opciones-variante">' + grupos.map(function (g, i) {
+        var precios = g.variantes.filter(function (v) { return !v.sinPrecio; }).map(function (v) { return v.precio; });
+        var det = precios.length ? U.dinero(Math.min.apply(null, precios)) : "Precio por definir";
+        return '<button type="button" class="opcion-var' + (g === grupoSel ? " activo" : "") + '" data-g="' + i + '">' +
+          '<span class="ov-nombre">' + esc(g.etiqueta) + '</span><span class="ov-det">' +
+          (g.variantes.length > 1 ? LP.util.plural(g.variantes.length, "sabor", "sabores") + " · " : "") + esc(det) + "</span></button>";
+      }).join("") + "</div>";
+      if (grupoSel && (grupoSel.variantes.length > 1 || grupoSel.variantes[0].sabor)) {
+        h += '<p class="seccion-titulo mt">2. Sabor</p><div class="opciones-variante">' + grupoSel.variantes.map(function (v) {
+          var pp = LP.datos.precioPara(op.clienteId, v.id);
+          return '<button type="button" class="opcion-var' + (v === varSel ? " activo" : "") + '" data-v="' + esc(v.id) + '">' +
+            '<span class="ov-nombre">' + esc(v.sabor || "Original") + "</span>" + (v.sugerido ? "<span>" + insigniaSugerido() + "</span>" : "") +
+            '<span class="ov-det">' + precioHtml(v, pp.especial ? pp.precio : undefined) +
+            " · " + textoExistencias(v) + "</span></button>";
+        }).join("") + "</div>";
+      }
+      if (varSel) {
+        var pa = precioActual();
+        var falta = varSel.sinPrecio && !pa.especial;
+        h += '<div class="rejilla r2 mt">' +
+          '<div><p class="seccion-titulo">Cajas</p>' +
+          '<div class="cant-grande"><button type="button" data-c="-1" aria-label="Una caja menos">' + IC.menos + '</button>' +
+          '<input type="text" inputmode="numeric" pattern="[0-9]*" id="sv-cajas" value="' + cajas + '" aria-label="Cajas">' +
+          '<button type="button" data-c="1" aria-label="Una caja más">' + IC.mas + "</button></div>" +
+          '<div class="teclado mt-s">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, "Borrar", 0, "+10"].map(function (k) {
+            return '<button type="button" data-k="' + k + '"' + (k === "Borrar" ? ' style="font-size:16px"' : "") + ">" + k + "</button>";
+          }).join("") + "</div></div>" +
+          '<div><p class="seccion-titulo">Precio por caja</p>' +
+          '<div class="campo"><div class="entrada-dinero' + (falta || varSel.desde ? " resaltar-precio" : "") + '">' +
+          '<input type="text" inputmode="decimal" id="sv-precio" value="' + (falta ? "" : U.centavosATexto(pa.precio)) + '" placeholder="0.00" aria-label="Precio por caja"></div>' +
+          (falta ? '<div class="aviso-caja aviso mt-s">' + IC.alerta + "<span>Este producto no tiene precio. Escriba el precio por caja para poder venderlo.</span></div>" : "") +
+          (!falta && varSel.desde ? '<div class="aviso-caja aviso mt-s">' + IC.alerta + "<span>Precio \"Desde\": confirme el precio de esta presentación.</span></div>" : "") +
+          (pa.especial ? '<div class="aviso-caja info mt-s">Precio especial de este cliente.</div>' : "") +
+          "</div>" +
+          '<div class="mt"><div class="sub">Presentación elegida</div><div class="negrita">' + esc(LP.datos.descripcion(p, varSel)) + "</div>" +
+          '<div class="sub">Existencias: ' + textoExistencias(varSel) + "</div></div>" +
+          '<div class="mt"><div class="sub">Subtotal</div><div id="sv-sub" class="negrita azul num" style="font-size:24px"></div></div>' +
+          "</div></div>";
+      } else {
+        h += '<p class="sub mt">Toque ' + (grupoSel ? "un sabor" : "un tamaño") + " para seguir.</p>";
+      }
+      cuerpo.innerHTML = h;
+      var btn = m.el.querySelector("#sv-agregar");
+      if (btn) btn.disabled = !varSel;
+      actualizarSub();
+    }
+    function actualizarSub() {
+      var s = cuerpo.querySelector("#sv-sub"); if (!s) return;
+      var pr = U.aCentavos(cuerpo.querySelector("#sv-precio").value);
+      var n = U.aEntero(cuerpo.querySelector("#sv-cajas").value) || 0;
+      s.textContent = pr === null ? "—" : U.dinero(pr * n);
+    }
+    function ponerCajas(n) {
+      cajas = Math.max(0, Math.min(99999, n));
+      var i = cuerpo.querySelector("#sv-cajas"); if (i) i.value = cajas;
+      actualizarSub();
+    }
+    ui.al(cuerpo, "click", "[data-g]", function (b) {
+      grupoSel = grupos[+b.getAttribute("data-g")];
+      varSel = grupoSel.variantes.length === 1 ? grupoSel.variantes[0] : null;
+      pintar();
+    });
+    ui.al(cuerpo, "click", "[data-v]", function (b) {
+      varSel = grupoSel.variantes.filter(function (v) { return v.id === b.getAttribute("data-v"); })[0];
+      pintar();
+      var pr = cuerpo.querySelector("#sv-precio");
+      if (pr && !pr.value) pr.focus();
+    });
+    ui.al(cuerpo, "click", "[data-c]", function (b) { ponerCajas((U.aEntero(cuerpo.querySelector("#sv-cajas").value) || 0) + +b.getAttribute("data-c")); });
+    var recienAbierto = true;
+    ui.al(cuerpo, "click", "[data-k]", function (b) {
+      var k = b.getAttribute("data-k"), act = String(cuerpo.querySelector("#sv-cajas").value || "");
+      if (k === "Borrar") { ponerCajas(U.aEntero(act.slice(0, -1)) || 0); recienAbierto = false; return; }
+      if (k === "+10") { ponerCajas((U.aEntero(act) || 0) + 10); recienAbierto = false; return; }
+      // el primer número que se toca reemplaza el 1 inicial
+      ponerCajas(U.aEntero((recienAbierto ? "" : act) + k) || 0);
+      recienAbierto = false;
+    });
+    cuerpo.addEventListener("input", function (ev) {
+      if (ev.target.id === "sv-cajas") { cajas = U.aEntero(ev.target.value) || 0; recienAbierto = false; }
+      actualizarSub();
+    });
+
+    function agregar(el) {
+      if (!varSel) return false;
+      ui.limpiarErrores(el);
+      var n = U.aEntero(cuerpo.querySelector("#sv-cajas").value);
+      if (!n || n < 1) { ui.toast("Escriba cuántas cajas (1 o más).", { tipo: "aviso" }); return false; }
+      var precio = U.aCentavos(cuerpo.querySelector("#sv-precio").value);
+      if (precio === null || precio <= 0) {
+        var c = cuerpo.querySelector("#sv-precio");
+        c.focus();
+        ui.toast("Escriba el precio por caja.", { tipo: "aviso" });
+        return false;
+      }
+      var pa = precioActual();
+      op.alAgregar({ producto: p, variante: varSel, cajas: n, precio: precio, especial: pa.especial && precio === pa.precio, precioLista: varSel.precio });
+    }
+    pintar();
+    return m;
+  }
+
+  /* ---------------- Firma ---------------- */
+  /**
+   * Lienzo grande para firmar con el dedo.
+   * op = { titulo, nombre, alConfirmar(dataURL, nombre) }
+   * Se guarda como PNG pequeño (máx. 400 px de ancho) en blanco y negro.
+   */
+  function firma(op) {
+    op = op || {};
+    var trazos = 0;
+    var m = ui.modal({
+      titulo: op.titulo || "Firma del cliente", tam: "completo", fijo: true,
+      html: '<div class="campo mb"><label for="fi-nombre">Nombre de quien firma</label><input id="fi-nombre" type="text" value="' + esc(op.nombre || "") + '" autocomplete="off"></div>' +
+        '<canvas class="firma-lienzo" id="fi-lienzo" aria-label="Espacio para firmar"></canvas>' +
+        '<p class="sub mt-s centro">Firme con el dedo dentro del recuadro.</p>',
+      botones: [
+        { texto: "Cancelar" },
+        { texto: "Borrar", accion: function () { limpiar(); return false; } },
+        { texto: "Confirmar firma", clase: "btn-primario", id: "fi-ok", accion: function (el) {
+          if (!trazos) { ui.toast("Falta la firma.", { tipo: "aviso" }); return false; }
+          op.alConfirmar(exportar(), el.querySelector("#fi-nombre").value.trim());
+        } }
+      ]
+    });
+    var cv = m.el.querySelector("#fi-lienzo"), ctx = cv.getContext("2d");
+    function ajustar() {
+      var r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+      cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#000";
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, r.width, r.height);
+    }
+    function limpiar() { trazos = 0; ajustar(); }
+    var dibujando = false, ult = null;
+    function pos(ev) { var r = cv.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; }
+    cv.addEventListener("pointerdown", function (ev) {
+      ev.preventDefault(); dibujando = true; ult = pos(ev); trazos++;
+      try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* nada */ }
+      ctx.beginPath(); ctx.arc(ult.x, ult.y, 1.5, 0, Math.PI * 2); ctx.fillStyle = "#000"; ctx.fill();
+    });
+    cv.addEventListener("pointermove", function (ev) {
+      if (!dibujando) return;
+      ev.preventDefault();
+      var p = pos(ev);
+      ctx.beginPath(); ctx.moveTo(ult.x, ult.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+      ult = p;
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (t) { cv.addEventListener(t, function () { dibujando = false; }); });
+    function exportar() {
+      var r = cv.getBoundingClientRect();
+      var ancho = Math.min(400, Math.round(r.width)), alto = Math.round(ancho * r.height / r.width);
+      var c2 = document.createElement("canvas"); c2.width = ancho; c2.height = alto;
+      var x = c2.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, ancho, alto);
+      x.drawImage(cv, 0, 0, ancho, alto);
+      return c2.toDataURL("image/png");
+    }
+    setTimeout(ajustar, 30);
+    return m;
+  }
+
+  /* ---------------- Paginador sencillo ---------------- */
+  function paginador(pagina, total, porPagina) {
+    var paginas = Math.ceil(total / porPagina);
+    if (paginas <= 1) return "";
+    return '<div class="paginador"><button type="button" class="btn btn-chico" data-pagina="' + (pagina - 1) + '"' + (pagina <= 0 ? " disabled" : "") + ">Anterior</button>" +
+      '<span class="sub">Página ' + (pagina + 1) + " de " + paginas + " · " + total + "</span>" +
+      '<button type="button" class="btn btn-chico" data-pagina="' + (pagina + 1) + '"' + (pagina >= paginas - 1 ? " disabled" : "") + ">Siguiente</button></div>";
+  }
+
+  /** Enlaces externos de un cliente */
+  function urlMapa(c) {
+    var d = [c.direccion, c.ciudad, c.estado, c.cp].filter(Boolean).join(", ");
+    return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(d);
+  }
+  function urlWhatsApp(tel) {
+    var d = U.soloDigitos(tel);
+    if (d.length === 10) d = "1" + d;
+    return "https://wa.me/" + d;
+  }
+
+  return {
+    etiquetaVariante: etiquetaVariante, insigniaSugerido: insigniaSugerido, precioHtml: precioHtml, precioProductoHtml: precioProductoHtml,
+    textoExistencias: textoExistencias, insigniaStock: insigniaStock, textoBuscable: textoBuscable,
+    elegirCliente: elegirCliente, elegirVariante: elegirVariante, selectorVariante: selectorVariante,
+    firma: firma, paginador: paginador, urlMapa: urlMapa, urlWhatsApp: urlWhatsApp
+  };
+})();

@@ -32,6 +32,8 @@ class Prueba:
         self.nombre, self.url = nombre, url
         self.errores, self.pasos = [], 0
         self.ctx = navegador.new_context(viewport={"width": 1194, "height": 834}, accept_downloads=True)
+        # Desde la 1.2 la sincronización exige HTTPS: en file:// la apagamos para probar la app sola
+        self.ctx.add_init_script("window.LP_SIN_SW = true;")
         self.pg = self.ctx.new_page()
         self.pg.on("console", lambda m: self.errores.append("consola %s: %s" % (m.type, m.text)) if m.type in ("error", "warning") else None)
         self.pg.on("pageerror", lambda e: self.errores.append("error de página: %s" % e))

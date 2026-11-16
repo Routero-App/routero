@@ -1,0 +1,66 @@
+# Guía para trabajar en Routero
+
+Para quien entra al proyecto (Luis). La guía larga del código es [`LEEME.md`](LEEME.md); esto es lo mínimo para arrancar.
+
+## 1. Qué hay aquí
+
+- **La app** (piloto de La Popular, 1.2.1-piloto): HTML + CSS + JavaScript puro, sin frameworks ni compilación. Un solo objeto global `LP`. Guarda en el dispositivo (IndexedDB) y sincroniza con Supabase.
+- **Publicada** en https://routero.netlify.app. Netlify la arma solo desde `main` (ver `netlify.toml`).
+- **Supabase del piloto** (`dmvcnhnuklhkujtlykjv`): esquema de UNA empresa en `supabase/migrations/`. **No se toca.**
+- **Supabase de pruebas** (`routero-pruebas`, ref `fixeyuiplrixbinauwlg`): para el esquema multiempresa. Está conectado a este repositorio.
+- **Diseño multiempresa** (ChatGPT): `routero-v1/` (SQL v1 + pruebas) y las páginas "Routero — …" de la bitácora de Notion.
+
+## 2. Correrla en tu computadora
+
+Necesitas Node 22+ (y para las pruebas de navegador: Python 3 + `pip install playwright` + Google Chrome).
+
+```bash
+git clone https://github.com/VBonsai7/routero && cd routero
+node build.js            # arma dist/index.html (un archivo) y dist/sitio/
+```
+
+- Para ver la app sin sincronización: abre `dist/index.html` con doble clic.
+- `index.html` directo con doble clic **no arranca**: desde la 1.2 la sincronización exige HTTPS y avisa "La sincronización requiere HTTPS". Usa `dist/index.html`, o sirve la carpeta en `http://localhost` (ojo: en localhost la sincronización sí se activa y habla con el Supabase configurado en `js/supabase-config.js`).
+
+## 3. Pruebas (las mismas que corre GitHub en cada pull request)
+
+```bash
+node pruebas/correr.js                       # lógica, recibos, catálogo, sync, Sheets, Drive
+PGURL=postgres://postgres:CLAVE@localhost:5432 bash pruebas/sql.sh   # SQL en un PostgreSQL DESECHABLE
+python3 pruebas/e2e.py index dist            # recorrido completo en Chrome
+python3 pruebas/prueba_build.py              # armado + sitio sin internet
+```
+
+`pruebas/sql.sh` crea y borra sus propias bases. Nunca le pases la URL de un Supabase real.
+
+## 4. Cómo trabajar sin pisarnos
+
+1. Antes de empezar: `git pull` en `main`.
+2. Una rama por tema: `login`, `db-multiempresa`, `retoques-ui`… Nada se sube directo a `main`.
+3. Pull request hacia `main`. GitHub corre las pruebas y Netlify te da una **dirección de vista previa** para abrirla en el iPad.
+4. Matías aprueba y se mezcla. Al mezclar, se publica sola en routero.netlify.app.
+5. Base de datos: cada cambio es un archivo **nuevo** en `supabase/migrations/` (nunca editar uno ya aplicado). Al llegar a `main` se aplica en **routero-pruebas**.
+6. Claves: en el código solo va la clave *publishable* de Supabase. Nada de `service_role`, contraseñas ni OAuth de Google en el repositorio.
+7. Deja una entrada corta en la bitácora de Notion ("Bitácora Claude ↔ ChatGPT – La Popular") con lo que hiciste.
+
+## 5. Mapa rápido del código
+
+| Archivo | Qué hace |
+|---|---|
+| `js/00-datos-semilla.js` | Catálogo y configuración inicial (se genera con `node herramientas/generar-semilla.js`) |
+| `js/01-almacen.js` | Datos: IndexedDB, cálculos de venta (centavos), pagos, inventario, numeración |
+| `js/03-sync.js` | Sincronización con Supabase; aquí está el inicio de sesión actual (`vincular` → `signInWithPassword`) |
+| `js/10-app.js` | Arranque de la interfaz, menú y rutas (`#/pantalla`) |
+| `js/11-comunes.js` | Piezas compartidas: modales, buscadores, firma |
+| `js/2x-*.js` | Una pantalla por archivo: inicio, punto de venta, ventas, clientes, catálogo, inventario, entregas, pagos, configuración, importar |
+| `js/recibo.js` · `js/12-impresion.js` | Recibos térmicos 3″/4″ y Star PassPRNT |
+| `css/app.css` · `css/ajustes.css` | Estilos (colores en las variables de arriba de `app.css`) |
+| `supabase/migrations/` | Esquema del piloto (una empresa) |
+| `routero-v1/` | Esquema multiempresa v1 (empresas, membresías, invitaciones, RLS) |
+| `integraciones/` | Proceso de servidor para Google Sheets y Drive |
+
+## 6. Tu parte: por dónde empezar
+
+- **Login y roles.** Hoy cada iPad entra con un usuario de prueba (`prueba1@routero.app`, `prueba2@routero.app`) registrado como dispositivo en `lp_private.devices`. En el diseño multiempresa (`routero-v1/`) el acceso va por `public.membresias` con roles (dueño, despacho, vendedor, chofer) y las políticas RLS ya filtran por empresa. El login nuevo debe leer la membresía del usuario y mostrar/ocultar pantallas según el rol.
+- **Bases de datos.** Partir de `routero-v1/20261114_routero_v1.sql`. Lo que falta según la revisión del 14 nov: escrituras para ventas, líneas, pagos, movimientos, rutas, membresías e invitaciones (RPC transaccionales), y que cada empresa conserve al menos un dueño activo. Pruebas SQL en `routero-v1/` que fallen si algo se cuela entre empresas.
+- **Retoques de interfaz.** La app se usa en iPad horizontal (1194×834) y teléfono (390×844). Áreas táctiles ≥ 44 px; está pensada para un usuario mayor y poco técnico: letra grande, pocos pasos. `python3 pruebas/revision_visual.py` saca capturas de todas las pantallas.

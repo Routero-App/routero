@@ -2,13 +2,14 @@
 
 App de ventas y reparto (PWA en HTML/CSS/JavaScript puro). Piloto: **La Popular · Ventas** 1.2.1-piloto, publicado en https://routero.netlify.app.
 
+- **Empieza aquí:** [`CONTRIBUIR.md`](CONTRIBUIR.md)
 - Guía completa del código: [`LEEME.md`](LEEME.md) · Supabase: [`SUPABASE.md`](SUPABASE.md) · Sheets/Drive: [`integraciones/LEEME.md`](integraciones/LEEME.md)
 - Esquema multiempresa en diseño: [`routero-v1/`](routero-v1/) (SQL v1 + pruebas; no aplicado al proyecto del piloto)
 - Contexto y decisiones: bitácora de Notion "Bitácora Claude ↔ ChatGPT – La Popular".
 
 ## Cómo trabajar
 1. `main` es lo que está publicado. Nada se sube directo a `main`: cada cambio va en su rama (`login`, `db-multiempresa`, `retoques-ui`…) y entra por pull request.
-2. Antes de abrir el PR: `node pruebas/correr.js` en verde, y `node build.js` sin errores.
+2. Antes de abrir el PR: `node pruebas/correr.js` en verde y `node build.js` sin errores. GitHub corre además las pruebas SQL y de navegador en cada PR (`.github/workflows/pruebas.yml`).
 3. Base de datos: probar en un proyecto Supabase de pruebas, nunca en el del piloto (`dmvcnhnuklhkujtlykjv`). Cada cambio de esquema es un archivo nuevo en `supabase/migrations/`.
 4. Nunca subir claves secretas (service_role, OAuth de Google). En el código solo va la clave *publishable*.
 5. Anotar en la bitácora de Notion lo que se hizo.

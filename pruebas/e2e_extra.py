@@ -18,6 +18,8 @@ CAP = os.path.join(RAIZ, "pruebas", "capturas")
 def correr(nombre, url, nav):
     errores, n = [], [0]
     ctx = nav.new_context(viewport={"width": 1194, "height": 834})
+    # Desde la 1.2 la sincronización exige HTTPS: en file:// la apagamos para probar la app sola
+    ctx.add_init_script("window.LP_SIN_SW = true;")
     pg = ctx.new_page()
     pg.on("console", lambda m: errores.append(m.text) if m.type in ("error", "warning") else None)
     pg.on("pageerror", lambda e: errores.append(str(e)))

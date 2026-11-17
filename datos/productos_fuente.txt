@@ -1,4 +1,4 @@
-# Catálogo real de La Popular (hoja "Productos" de Google Sheets, 12 nov 2026). Precio = por CAJA.
+# Catálogo real de La Popular (hoja "Productos" de Google Sheets, 12 nov 2026; precios de energéticas, Starbucks lata y Joe Tea actualizados el 17 nov 2026). Precio = por CAJA.
 # Formato: una línea "@Categoría / Tamaño" abre un grupo; luego "Producto|Precio|Unidades por caja|Notas" (unidades y notas opcionales).
 @Sodas / Latas 12 oz
 7 Up|14.99
@@ -188,6 +188,7 @@ Pure Leaf|24.99
 Salutti Aloe|21.39
 Tropical Fantasy|18.89
 Twister|12.89
+Joe Tea|17.75
 @Lácteos y café / Pequeños (6 – 9.5 oz)
 Starbucks Frappuccino 9.5 oz|26.39
 Yoo-hoo 6 oz|12.99
@@ -203,21 +204,28 @@ Yoo-hoo 16 oz|23.19
 Café Bustelo Grande|11.89
 Ensure|38.75
 Nestlé Coffee Creamer 56 oz|6.89
+Starbucks Lata Espresso|44.75
+Starbucks Lata|36.60
 @Energéticas y deportivas / 8 oz
 Red Bull|39.99
 @Energéticas y deportivas / 12 oz
-Alani|22.39
+Alani|20.50
 Celsius Sparkling|21.25
 Prime Energy|25.89
 Red Bull|58.39
 @Energéticas y deportivas / 16 oz
-Bang|24.50
+Bang|21.00
 Body Armor|21.49
-C4|22.19
+C4|20.25
 Monster|44.59
+NOS|35.00
 Monster Green|42.89
 Red Bull|42.89
 Rip It|30.49
+@Energéticas y deportivas / Otros
+Bloom Energy|20.50
+Ghost Energy|21.00
+Reign|21.00
 @Energéticas y deportivas / 20 – 28 oz
 Electrolit 21 oz|26.25
 Gatorade 20 oz|24.49

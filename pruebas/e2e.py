@@ -32,6 +32,8 @@ class Prueba:
         self.nombre, self.url = nombre, url
         self.errores, self.pasos = [], 0
         self.ctx = navegador.new_context(viewport={"width": 1194, "height": 834}, accept_downloads=True)
+        # Desde la 1.2 la sincronización exige HTTPS: en file:// la apagamos para probar la app sola
+        self.ctx.add_init_script("window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_LOGIN = true;")
         self.pg = self.ctx.new_page()
         self.pg.on("console", lambda m: self.errores.append("consola %s: %s" % (m.type, m.text)) if m.type in ("error", "warning") else None)
         self.pg.on("pageerror", lambda e: self.errores.append("error de página: %s" % e))
@@ -153,14 +155,11 @@ class Prueba:
         expect(pg.locator("#pos-cliente")).to_contain_text("Bodega Prueba E2E")
 
         def agregar(buscar, nombre, tamano=None, sabor=None, teclas=None, precio=None):
-            pg.fill("#pos-q", buscar)
+            # lista plana: un renglón por presentación, se busca por nombre + tamaño + sabor
+            pg.fill("#pos-q", " ".join(x for x in [buscar, tamano, sabor] if x))
             pg.wait_for_timeout(300)
-            pg.locator(".tarjeta-producto", has_text=nombre).first.click()
+            pg.locator(".renglon-var", has_text=nombre).first.click()
             m = self.modal()
-            if tamano:
-                m.locator(".opcion-var[data-g]", has_text=tamano).first.click()
-            if sabor:
-                m.locator(".opcion-var[data-v]", has_text=sabor).first.click()
             for t in (teclas or []):
                 m.locator('.teclado button[data-k="%s"]' % t).click()
             if precio:
@@ -175,7 +174,7 @@ class Prueba:
         assert sin_precio, "hay algún producto sin precio en el catálogo"
         pg.fill("#pos-q", sin_precio)
         pg.wait_for_timeout(300)
-        pg.locator(".tarjeta-producto", has_text=sin_precio).first.click()
+        pg.locator(".renglon-var", has_text=sin_precio).first.click()
         expect(self.modal()).to_contain_text("no tiene precio")
         self.captura("07-pos-sin-precio")
         self.boton_modal("Agregar al ticket")       # sin precio: no debe agregar
@@ -278,11 +277,9 @@ class Prueba:
         # 7) Otra venta y anularla → inventario vuelve
         antes = self.existencias(coca)
         self.ir("pos/nueva")
-        pg.fill("#pos-q", "coca cola")
+        pg.fill("#pos-q", "coca cola latas 12 oz original")
         pg.wait_for_timeout(300)
-        pg.locator(".tarjeta-producto", has_text="Coca-Cola").first.click()
-        self.modal().locator(".opcion-var[data-g]", has_text="Latas 12 oz").first.click()
-        self.modal().locator(".opcion-var[data-v]", has_text="Original").first.click()
+        pg.locator(".renglon-var", has_text="Coca-Cola").first.click()
         self.modal().locator('.teclado button[data-k="7"]').click()
         self.boton_modal("Agregar al ticket")
         pg.locator("#pos-metodos [data-m=Crédito]").click()
@@ -423,8 +420,8 @@ class Prueba:
             self.ir("pos")
             pg.fill("#pos-q", "coca")
             pg.wait_for_timeout(300)
-            pg.locator(".tarjeta-producto", has_text="Coca-Cola").first.click()
-            self.modal().locator(".opcion-var[data-g]").first.click()
+            pg.locator(".renglon-var", has_text="Coca-Cola").first.click()
+            self.modal().locator("#sv-cajas").wait_for()
             pg.screenshot(path=os.path.join(CAPTURAS, "%s-%s-pos_selector.png" % (self.nombre, vista)))
             self.modal().locator(".modal-x").click()
             self.ir("ventas/" + venta["id"] + "?recibo=1")

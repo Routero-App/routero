@@ -59,19 +59,21 @@ LP.ui = (function () {
   var INFERIOR = [["inicio", "Inicio"], ["pos", "Vender"], ["ventas", "Ventas"], ["clientes", "Clientes"]];
 
   function pintarMenu(actual) {
-    var nav = document.getElementById("nav-lateral");
-    nav.innerHTML = MENU.map(function (m) {
+    var nav = document.getElementById("nav-lateral"), P = LP.permisos;
+    nav.innerHTML = MENU.filter(function (m) { return P.puede("ver:" + m[0]); }).map(function (m) {
       return '<a href="#/' + m[0] + '" class="nav-item' + (m[0] === actual ? " activo" : "") + '"' +
         (m[0] === actual ? ' aria-current="page"' : "") + ">" + IC[m[2]] + "<span>" + esc(m[1]) + "</span></a>";
     }).join("");
     var inf = document.getElementById("barra-inferior");
     var enInferior = INFERIOR.some(function (x) { return x[0] === actual; });
-    inf.innerHTML = INFERIOR.map(function (m) {
+    inf.innerHTML = INFERIOR.filter(function (m) { return P.puede("ver:" + m[0]); }).map(function (m) {
       return '<a href="#/' + m[0] + '" class="inf-item' + (m[0] === actual ? " activo" : "") + '">' + IC[m[0]] + "<span>" + esc(m[1]) + "</span></a>";
     }).join("") + '<button type="button" class="inf-item' + (enInferior ? "" : " activo") + '" id="btn-mas-menu">' + IC.menu + "<span>Más</span></button>";
     document.getElementById("btn-mas-menu").onclick = abrirCajon;
     var cfg = LP.datos.config();
-    document.getElementById("vendedor-actual").innerHTML =
+    var ses = P.actual();
+    document.getElementById("vendedor-actual").innerHTML = ses ?
+      '<span class="vend-nombre">' + esc(ses.nombre) + "</span>" + '<span class="vend-sub">' + esc(ses.empresa) + " · tocar para ver mi sesión</span>" :
       '<span class="vend-nombre">' + esc(cfg.vendedorActual || "Sin vendedor") + "</span>" +
       '<span class="vend-sub">Vendedor · tocar para cambiar</span>';
   }
@@ -111,7 +113,7 @@ LP.ui = (function () {
       var b = ev.target.closest ? ev.target.closest("[data-a]") : null;
       if (b) alClic(b, b.getAttribute("data-a"));
     } : null;
-    document.title = "La Popular · Ventas";   // nombre comercial fijo
+    document.title = LP.marca ? LP.marca.titulo(LP.datos.config()) : "Routero · Ventas";
     medirEncabezado();
   }
   /** Guarda el alto del encabezado en --alto-enc (lo usa la columna fija del Punto de Venta). */
@@ -272,6 +274,13 @@ LP.ui = (function () {
     var r = leerHash();
     var p = LP.pantallas[r.nombre];
     if (!p) { r = { nombre: "inicio", args: [], query: {} }; p = LP.pantallas.inicio; }
+    if (!LP.permisos.puedeRuta(r)) {
+      // ruta prohibida para este rol: aviso y de vuelta a su pantalla
+      var destino = LP.permisos.puede("ver:" + r.nombre) ? r.nombre : LP.permisos.inicio();
+      toast("No tiene permiso para abrir esa pantalla.", { tipo: "aviso" });
+      if (location.hash === "#/" + destino) { r = { nombre: destino.split("/")[0], args: destino.split("/").slice(1), query: {} }; p = LP.pantallas[r.nombre]; }
+      else { location.replace("#/" + destino); return; }
+    }
     rutaActual = r;
     pintarMenu(p.menu || r.nombre);
     var cont = document.getElementById("contenido");
@@ -356,7 +365,7 @@ LP.ui = (function () {
     window.addEventListener("hashchange", mostrar);
     window.addEventListener("online", pintarChip);
     window.addEventListener("offline", pintarChip);
-    LP.datos.alCambiar(function (tipo) { if (tipo === "estado") pintarChip(); });
+    LP.datos.alCambiar(function (tipo) { if (tipo === "estado") pintarChip(); else if (tipo === "datos" && LP.marca) LP.marca.aplicar(); });
     document.addEventListener("keydown", function (ev) {
       if (ev.key === "Escape" && pilaModales.length) pilaModales[pilaModales.length - 1].cerrar();
     });

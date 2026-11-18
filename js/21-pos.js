@@ -12,11 +12,9 @@
   "use strict";
   var U = LP.util, ui = LP.ui, D = LP.datos, IC = LP.ui.IC;
   var METODOS = ["Efectivo", "Cheque", "Zelle", "Tarjeta", "Crédito"];
-  var MAX_RESULTADOS = 24;
 
   var b = null;          // borrador en curso
   var raiz = null;       // contenedor de la pantalla
-  var mostrarResultados = MAX_RESULTADOS;
 
   function borradorVacio(clienteId) {
     var fecha = U.proximoDiaHabil(U.hoy());
@@ -58,6 +56,7 @@
   /* ------------------------------------------------------------------ */
   LP.pantallas.pos = {
     render: function (el, args, q) {
+      LP.lista.reiniciar("pos");
       raiz = el;
       var accion = args[0];
       b = D.meta("borradorPOS") || null;
@@ -107,10 +106,7 @@
     var h = '<div class="pos">' +
       /* ---- Columna izquierda: productos y líneas ---- */
       '<div class="pos-col">' +
-      '<div class="fila fila-busqueda" style="flex-wrap:nowrap"><div class="buscador" style="flex:1">' + IC.buscar +
-      '<input type="search" id="pos-q" placeholder="Buscar producto…" autocomplete="off" aria-label="Buscar productos"></div>' +
-      '<select class="chip" id="pos-cat" aria-label="Categoría">' + ui.opciones(cfg.categorias, "", "Todas las categorías") + "</select></div>" +
-      '<div id="pos-resultados"></div>' +
+      '<div id="pos-resultados" class="pos-lista"></div>' +
       '<div class="tarjeta mt"><div class="fila-entre mb"><div class="segmentado" role="group" aria-label="Tipo de documento">' +
       '<button type="button" data-tipo="venta" class="' + (vta ? "activo" : "") + '">Venta</button>' +
       '<button type="button" data-tipo="cotizacion" class="' + (!vta ? "activo" : "") + '"' + (b.editandoId ? " disabled" : "") + ">Cotización</button></div>" +
@@ -126,7 +122,7 @@
       '<div class="t-fila"><label for="pos-desc">Descuento</label><div class="fila" style="flex-wrap:nowrap;gap:6px"><div class="segmentado" style="padding:2px"><button type="button" data-dm="$" class="' + (b.descuentoModo !== "%" ? "activo" : "") + '">$</button><button type="button" data-dm="%" class="' + (b.descuentoModo === "%" ? "activo" : "") + '">%</button></div>' +
       '<input class="entrada" id="pos-desc" style="width:96px;text-align:right" inputmode="decimal" value="' + (b.descuentoValor ? (b.descuentoModo === "%" ? b.descuentoValor : U.centavosATexto(b.descuentoValor)) : "") + '" placeholder="0"></div></div>' +
       '<div class="t-fila"><span>IVA (' + esc(cfg.impuestos.ivaPct) + "%)" + (cfg.impuestos.ivaActivo ? "" : ' <span class="terc">· apagado</span>') + '</span><span class="monto" id="t-iva"></span></div>' +
-      '<div class="t-fila"><span>Soda Tax (' + esc(cfg.impuestos.sodaCentavosOz) + "¢/oz)" + (cfg.impuestos.sodaActivo ? "" : ' <span class="terc">· apagado</span>') + '</span><span class="monto" id="t-soda"></span></div>' +
+      '<div class="t-fila"><span>' + esc(LP.marca.nombreImpuesto(cfg)) + (cfg.impuestos.sodaActivo ? "" : ' <span class="terc">· apagado</span>') + '</span><span class="monto" id="t-soda"></span></div>' +
       '<div class="t-total"><span class="etq">TOTAL</span><span class="monto" id="t-total"></span></div>' +
       '<div class="saldo-linea" id="t-saldo"></div>' +
       '<div class="t-fila"><span>Total de cajas</span><span class="monto" id="t-cajas"></span></div><div id="t-minimo"></div>' +
@@ -217,22 +213,23 @@
 
   function pintarResultados() {
     var el = raiz.querySelector("#pos-resultados");
-    var q = raiz.querySelector("#pos-q").value, cat = raiz.querySelector("#pos-cat").value;
-    if (!q && !cat) { el.innerHTML = ""; return; }
-    var r = D.productos().filter(function (p) {
-      return p.activo !== false && (!cat || p.categoria === cat) && (!q || U.coincide(LP.comun.textoBuscable(p), q));
+    LP.lista.montar(el, {
+      ctx: "pos", idQ: "pos-q", placeholder: "Buscar producto, tamaño, sabor o SKU…", clienteId: b.clienteId, mostrarSinBuscar: false,
+      alElegir: function (x) { LP.comun.selectorVariante(x.producto, { variante: x.variante, clienteId: b.clienteId, alAgregar: agregarLinea }); },
+      alElegirProducto: function (p) { LP.comun.selectorVariante(p, { clienteId: b.clienteId, alAgregar: agregarLinea }); },
+      vacioHtml: function (q) { return ui.vacio(q ? "No hay productos con “" + q + "”" : "No hay productos", "Revise lo escrito o agregue el producto en Catálogo.", '<a class="btn" href="#/catalogo/nuevo">+ Nuevo producto</a>'); },
+      htmlProducto: function (ps) {
+        return '<div class="resultados-productos">' + ps.map(function (g) {
+          var p = g.p, act = g.vars;
+          var stock = act.reduce(function (s, v) { return s + (v.existencias || 0); }, 0);
+          var cargado = D.controlInventario() && act.some(function (v) { return D.inventarioCargado(v.id); });
+          return '<button type="button" class="tarjeta-producto" data-p="' + esc(p.id) + '"><span class="tp-nombre">' + esc(p.nombre) + "</span>" +
+            '<span class="tp-det">' + esc(p.categoria) + " · " + U.plural(act.length, "presentación", "presentaciones") + "</span>" +
+            (cargado ? '<span class="tp-det">' + (stock > 0 ? U.plural(stock, "caja", "cajas") + " en stock" : "Agotado") + "</span>" : "") +
+            '<span class="tp-precio">' + LP.comun.precioProductoHtml(p) + "</span></button>";
+        }).join("") + "</div>";
+      }
     });
-    var trozo = r.slice(0, mostrarResultados);
-    el.innerHTML = (trozo.length ? '<div class="resultados-productos">' + trozo.map(function (p) {
-      var act = p.variantes.filter(function (v) { return v.activo !== false; });
-      var stock = act.reduce(function (s, v) { return s + (v.existencias || 0); }, 0);
-      var cargado = D.controlInventario() && act.some(function (v) { return D.inventarioCargado(v.id); });
-      return '<button type="button" class="tarjeta-producto" data-p="' + esc(p.id) + '"><span class="tp-nombre">' + esc(p.nombre) + "</span>" +
-        '<span class="tp-det">' + esc(p.categoria) + " · " + U.plural(act.length, "presentación", "presentaciones") + "</span>" +
-        (cargado ? '<span class="tp-det">' + (stock > 0 ? U.plural(stock, "caja", "cajas") + " en stock" : "Agotado") + "</span>" : "") +
-        '<span class="tp-precio">' + LP.comun.precioProductoHtml(p) + "</span></button>";
-    }).join("") + "</div>" : '<div class="tarjeta mt-s">' + ui.vacio("No hay productos con “" + q + "”", "Revise lo escrito o agregue el producto en Catálogo.", '<a class="btn" href="#/catalogo/nuevo">+ Nuevo producto</a>') + "</div>") +
-      (r.length > trozo.length ? '<div class="paginador"><button type="button" class="btn" data-a="mas-resultados">Ver más (' + (r.length - trozo.length) + ")</button></div>" : "");
   }
 
   /** Actualiza solo los textos de totales (no redibuja los campos que se están escribiendo). */
@@ -294,10 +291,6 @@
   function enlazarUnaVez() {
     if (raiz._enlazado) return;
     raiz._enlazado = true;
-    ui.al(raiz, "click", "[data-p]", function (btn) {
-      var p = D.producto(btn.getAttribute("data-p"));
-      LP.comun.selectorVariante(p, { clienteId: b.clienteId, alAgregar: agregarLinea });
-    });
     ui.al(raiz, "click", "[data-tipo]", function (btn) {
       if (btn.disabled) return;
       b.tipo = btn.getAttribute("data-tipo"); cambio(); pintar();
@@ -326,16 +319,12 @@
       else if (a === "cliente") LP.comun.elegirCliente({ alElegir: ponerCliente });
       else if (a === "vaciar") vaciar();
       else if (a === "cobrar") cobrar();
-      else if (a === "mas-resultados") { mostrarResultados += MAX_RESULTADOS; pintarResultados(); }
       else if (a === "usar-fecha") { b.entrega.fecha = btn.getAttribute("data-f"); raiz.querySelector("#pos-fecha").value = b.entrega.fecha; cambio(); pintarCamiones(); }
     });
   }
 
   function enlazar() {
     enlazarUnaVez();
-    var q = raiz.querySelector("#pos-q");
-    q.addEventListener("input", U.debounce(function () { mostrarResultados = MAX_RESULTADOS; pintarResultados(); }, 120));
-    raiz.querySelector("#pos-cat").addEventListener("change", function () { mostrarResultados = MAX_RESULTADOS; pintarResultados(); });
 
     // Campos de las líneas
     raiz.querySelector("#pos-lineas").addEventListener("input", function (ev) {

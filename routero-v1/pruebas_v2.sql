@@ -337,18 +337,26 @@ begin
   perform pg_temp.como(pg_temp.u(2));
   c := public.routero_cambios_desde(ea, 0, 500);
   if not exists (select 1 from jsonb_array_elements(c->'cambios') e where e->>'entidad' = 'rutas') then raise exception '7k despacho'; end if;
-  -- chofer 2 (nuevo chofer): solo su ruta y sus paradas, nada de ventas ni clientes
+  -- chofer 2 (nuevo chofer). v2: solo su ruta y sus paradas. Con 20261118000200 (catálogo y chofer) además las ventas, líneas,
+  -- cobros y clientes de esas paradas (pruebas_catalogo_chofer.sql lo prueba a fondo); nunca inventario, catálogo ni camiones.
   perform pg_temp.como(pg_temp.u(6));
   c := public.routero_cambios_desde(ea, 0, 500);
-  if exists (select 1 from jsonb_array_elements(c->'cambios') e where e->>'entidad' not in ('rutas','paradas'))
-     or (select count(*) from jsonb_array_elements(c->'cambios') e where e->>'entidad' = 'rutas' and not (e->>'baja')::boolean) <> 1
+  if to_regprocedure('public.routero_variante_guardar(uuid,uuid,integer,jsonb)') is null then
+    if exists (select 1 from jsonb_array_elements(c->'cambios') e where e->>'entidad' not in ('rutas','paradas')) then raise exception '7l chofer nuevo: %', c; end if;
+  elsif exists (select 1 from jsonb_array_elements(c->'cambios') e where e->>'entidad' not in ('rutas','paradas','ventas','lineas_venta','pagos','clientes')) then
+    raise exception '7l chofer nuevo (con catalogo y chofer): %', c;
+  end if;
+  if (select count(*) from jsonb_array_elements(c->'cambios') e where e->>'entidad' = 'rutas' and not (e->>'baja')::boolean) <> 1
      or (select count(*) from jsonb_array_elements(c->'cambios') e where e->>'entidad' = 'paradas' and not (e->>'baja')::boolean) <> 2 then raise exception '7l chofer nuevo: %', c; end if;
   -- chofer 1 (anterior): sus avisos de baja de la ruta reasignada
   perform pg_temp.como(pg_temp.u(5));
   c := public.routero_cambios_desde(ea, 0, 500);
-  if exists (select 1 from jsonb_array_elements(c->'cambios') e where e->>'entidad' not in ('rutas','paradas'))
-     or not exists (select 1 from jsonb_array_elements(c->'cambios') e where e->>'entidad' = 'rutas' and (e->>'baja')::boolean)
-     then raise exception '7m chofer anterior: %', c; end if;
+  if to_regprocedure('public.routero_variante_guardar(uuid,uuid,integer,jsonb)') is null then
+    if exists (select 1 from jsonb_array_elements(c->'cambios') e where e->>'entidad' not in ('rutas','paradas')) then raise exception '7m chofer anterior: %', c; end if;
+  elsif exists (select 1 from jsonb_array_elements(c->'cambios') e where not (e->>'baja')::boolean and e->>'entidad' not in ('rutas','paradas','ventas','lineas_venta','pagos','clientes')) then
+    raise exception '7m chofer anterior (con catalogo y chofer): %', c;
+  end if;
+  if not exists (select 1 from jsonb_array_elements(c->'cambios') e where e->>'entidad' = 'rutas' and (e->>'baja')::boolean) then raise exception '7m chofer anterior: %', c; end if;
   -- aislamiento: el dueño de B solo ve su empresa
   perform pg_temp.como(pg_temp.u(7));
   c := public.routero_cambios_desde(eb, 0, 500);

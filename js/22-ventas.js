@@ -70,7 +70,7 @@
           var saldo = D.saldoVenta(v);
           var estado = v.estado === "anulada" ? ui.insignia("Anulada", "neutro") : v.tipo === "cotizacion" ? ui.insignia(v.convertidaA ? "Convertida" : "Cotización", "info") :
             saldo > 0 ? '<span class="rojo negrita">' + U.dinero(saldo) + "</span>" : '<span class="insignia ok">Pagado</span>';
-          var num = (v.tipo === "cotizacion" ? esc(v.cotizacion) : "#" + v.ticket) + (v.demo ? ' <span class="insignia neutro">DEMO</span>' : "");
+          var num = (v.tipo === "cotizacion" ? esc(v.cotizacion) : "#" + v.ticket + ui.provisional(v.ticketProvisional)) + (v.demo ? ' <span class="insignia neutro">DEMO</span>' : "");
           return '<tr class="clic" data-id="' + esc(v.id) + '"><td class="negrita tabular ocultar-movil">' + num + "</td>" +
             '<td><div class="negrita solo-movil">' + num + '</div><div class="nombre-fila">' + esc(v.cliente.nombre) + '</div><div class="sub">' + esc(v.cliente.direccion) + '</div><div class="sub solo-movil">' + esc(U.fechaHora(v.fecha)) + "</div></td>" +
             '<td class="ocultar-movil">' + esc(v.cliente.zona) + '</td><td class="ocultar-movil">' + esc(U.fechaCorta(v.fecha)) + '<div class="sub">' + esc(U.hora(v.fecha)) + "</div></td>" +
@@ -179,6 +179,7 @@
     var h = "";
     if (v.estado === "anulada") h += '<div class="aviso-caja peligro mb">' + IC.alerta + "<span>ANULADA el " + esc(U.fechaHora(v.anuladaEn)) + (v.motivoAnulacion ? " · Motivo: " + esc(v.motivoAnulacion) : "") + ". El inventario se devolvió; el número no se vuelve a usar.</span></div>";
     if (esCot && v.convertidaA) { var cv = D.venta(v.convertidaA); h += '<div class="aviso-caja info mb">Convertida en ' + (cv ? '<a href="#/ventas/' + esc(cv.id) + '">ticket #' + cv.ticket + "</a>" : "venta") + ".</div>"; }
+    if (v.ticketProvisional && !esCot) h += '<div class="aviso-caja aviso mb">' + IC.alerta + "<span>Ticket provisional: este número es de este dispositivo. Routero asigna el definitivo cuando haya conexión; el recibo impreso ahora dice “provisional”.</span></div>";
     h += '<div class="grupo-botones mb">' + acc.join("") + "</div>";
     h += '<div class="rejilla r3">' +
       '<div class="tarjeta indicador"><span class="etq">Total</span><span class="valor">' + U.dinero(v.total) + '</span><span class="det">' + D.cajasVenta(v) + " cajas</span></div>" +

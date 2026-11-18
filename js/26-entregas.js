@@ -94,7 +94,7 @@
     if (e === "pendiente" || e === "en_camino") botones += '<button type="button" class="btn btn-chico btn-ok" data-a="entregado">' + IC.check + 'Entregado</button><button type="button" class="btn btn-chico btn-peligro-borde" data-a="no-entregado">No entregado</button>';
     if (e === "entregado") botones += (modoChofer ? "" : '<button type="button" class="btn btn-chico" data-a="estado" data-e="pendiente">Deshacer entrega</button>') + (saldo > 0 ? '<button type="button" class="btn btn-chico btn-ok" data-a="cobrar">Cobrar ' + U.dinero(saldo) + "</button>" : "");
     if (!modoChofer && e === "no_entregado") botones += '<button type="button" class="btn btn-chico btn-azul" data-a="reponer">Reponer otro día</button>';
-    var nombre = "#" + esc(v.ticket) + " · " + esc(v.cliente.nombre);
+    var nombre = "#" + esc(v.ticket) + ui.provisional(v.ticketProvisional) + " · " + esc(v.cliente.nombre);
     return '<div class="parada ' + esc(e) + '" data-v="' + esc(v.id) + '"><div class="fila" style="flex-wrap:nowrap;align-items:flex-start">' +
       '<span class="parada-num">' + (i + 1) + '</span><div style="flex:1;min-width:0"><div class="fila-entre">' +
       (modoChofer ? '<strong>' + nombre + '</strong>' : '<a class="nombre-fila" href="#/ventas/' + esc(v.id) + '">' + nombre + "</a>") +

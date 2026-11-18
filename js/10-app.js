@@ -315,6 +315,10 @@ LP.ui = (function () {
   /* ---------------- Ayudas de plantillas ---------------- */
   /** Insignia de estado: SIEMPRE con texto (nunca solo color). */
   function insignia(texto, tipo) { return '<span class="insignia ' + (tipo || "neutro") + '">' + esc(texto) + "</span>"; }
+  /** Marca "provisional" para un ticket o recibo cuyo número definitivo todavía no llegó del servidor (vacío si ya es definitivo). */
+  function provisional(esProvisional) {
+    return esProvisional ? ' <span class="insignia aviso" title="Número provisional: Routero confirma el definitivo cuando haya conexión">provisional</span>' : "";
+  }
   function insigniaPago(estado) {
     if (estado === "Pagado") return insignia("Pagado", "ok");
     if (estado === "Parcial") return insignia("Parcial", "aviso");
@@ -385,7 +389,7 @@ LP.ui = (function () {
   return {
     IC: IC, al: al, modal: modal, cerrarModales: cerrarModales, confirmar: confirmar, avisar: avisar, toast: toast,
     ir: ir, mostrar: mostrar, refrescar: refrescar, ruta: function () { return rutaActual; },
-    encabezado: encabezado, pintarChip: pintarChip, insignia: insignia, insigniaPago: insigniaPago,
+    encabezado: encabezado, pintarChip: pintarChip, insignia: insignia, provisional: provisional, insigniaPago: insigniaPago,
     insigniaEntrega: insigniaEntrega, ESTADOS_ENTREGA: ESTADOS_ENTREGA, vacio: vacio, opciones: opciones,
     nombreCamion: nombreCamion, leerForm: leerForm, errorCampo: errorCampo, limpiarErrores: limpiarErrores,
     elegirVendedor: elegirVendedor, iniciar: iniciar

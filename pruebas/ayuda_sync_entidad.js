@@ -66,7 +66,7 @@ function nuevoMundo(opc) {
   vm.createContext(ctx);
   function cargar(f) { vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f }); }
   cargar("js/02-util.js"); cargar("js/00-datos-semilla.js"); cargar("js/01-almacen.js");
-  var sb = srv.cliente();
+  var sb = srv.cliente(m.sesion);
   ctx.LP.login = { activo: opc.loginInactivo ? false : true, sesion: function () { return m.sesion; }, cliente: function () { return sb; } };
   cargar("js/04-sync-entidad.js");
   m.ctx = ctx; m.LP = ctx.LP; m.D = ctx.LP.datos; m.S = ctx.LP.syncEntidad;

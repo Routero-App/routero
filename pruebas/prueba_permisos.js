@@ -31,6 +31,12 @@ prueba("Despacho no edita el catálogo: sin 'catalogo:editar', sin alta, sin fic
   igual(P.puedeRuta({ nombre: "catalogo", args: ["un-producto"] }), false);
   igual(P.puedeRuta({ nombre: "config", args: ["importar-productos"] }), false);
 });
+prueba("Despacho entra a cobros y ve ventas de cualquier vendedor, igual que el dueno", function () {
+  ["despacho", "dueno"].forEach(function (rol) {
+    var P = permisos(rol);
+    igual([P.puede("ver:pagos"), P.puedeRuta({ nombre: "pagos", args: [] }), P.puede("ventas:todas")], [true, true, true]);
+  });
+});
 prueba("El dueño sí edita el catálogo, importa productos y ve costos", function () {
   var P = permisos("dueno");
   igual([P.puede("catalogo:editar"), P.puede("costos:ver"), P.puedeRuta({ nombre: "catalogo", args: ["nuevo"] }), P.puedeRuta({ nombre: "config", args: ["importar-productos"] })], [true, true, true, true]);
@@ -50,3 +56,4 @@ prueba("Sin sesión (modo de siempre) se puede todo", function () {
   Promise.resolve().then(cola[i][1]).then(function () { ok++; console.log("✓ " + cola[i][0]); }, function (e) { mal++; console.log("✗ " + cola[i][0] + "\n    → " + (e && e.message)); })
     .then(function () { siguiente(i + 1); });
 })(0);
+

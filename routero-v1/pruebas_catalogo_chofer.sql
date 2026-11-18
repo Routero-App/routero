@@ -536,7 +536,9 @@ begin
      or pg_temp.q('select count(*) from public.variantes where id='''||pg_temp.id('d2',96)||'''') <> 0 then raise exception '6f el despacho altero el catalogo'; end if;
   -- el producto tampoco se escribe por routero_aplicar (v2: solo el dueño)
   perform pg_temp.falla(format($f$select public.routero_aplicar(%L,%L,'productos',%L,0,%L)$f$, ea, pg_temp.id('0c',100), p1, jsonb_build_object('nombre','x')), '42501');
-  -- y el abono suelto sigue sin ser suyo
-  perform pg_temp.falla(format($f$select public.routero_abono_registrar(%L,%L,%L)$f$, ea, pg_temp.id('0e',95), jsonb_build_object('id', pg_temp.id('a4',96), 'venta_id', pg_temp.id('e2',95), 'monto_centavos', 1)), '42501');
+  -- despacho cobra abonos posteriores, ademas del pago inicial (20261118000400)
+  x := public.routero_abono_registrar(ea, pg_temp.id('0e',95), jsonb_build_object('id', pg_temp.id('a4',96), 'venta_id', pg_temp.id('e2',95), 'monto_centavos', 1));
+  if x->>'estado' <> 'aplicada' or (x->>'saldo_centavos')::int <> 4999 then raise exception '6g despacho cobra abono: %', x; end if;
 end $$;
 rollback;
+

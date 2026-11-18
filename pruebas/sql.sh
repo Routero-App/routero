@@ -6,6 +6,7 @@
 #   - lp_routero: boot + routero-v1/20261114_routero_v1.sql + pruebas de ChatGPT y de Claude
 #   - lp_login  : boot + migraciones 20261116* (v1 + login) + pruebas de ChatGPT, de Claude y pruebas_login.sql
 #   - lp_v2     : boot + migraciones 20261116* + 20261118000100 (esquema v2) + routero-v1/pruebas_v2.sql
+#   - lp_sync_entidad_<pid>: las mismas migraciones + el cliente de sincronización por entidad (pruebas/prueba_sync_entidad_pg.js)
 # Nunca apuntar PGURL a un Supabase real.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -88,3 +89,7 @@ recibos=$(psqlq -t -A "$PGURL/lp_v2" -c "select count(*)||'/'||count(distinct re
 revs=$(psqlq -t -A "$PGURL/lp_v2" -c "select count(*)=count(distinct revision) from public.movimientos where empresa_id='e0000000-0000-0000-0000-0000000000c1'")
 [ "$revs" = "t" ] || { echo "✗ revisiones repetidas bajo concurrencia"; exit 1; }
 echo "✓ concurrencia: 9 ventas (8 distintas + 1 op repetido 4 veces) -> tickets 1-9 y recibos 1-9 sin repetir"
+
+echo "== Routero v2: el cliente real (js/01-almacen.js + js/04-sync-entidad.js) contra estas mismas RPC"
+# crea y borra su propia base (lp_sync_entidad_<pid>); necesita Node 20 o más nuevo
+node pruebas/prueba_sync_entidad_pg.js

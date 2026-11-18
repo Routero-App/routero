@@ -95,6 +95,8 @@ class Falso:
             if fn == "routero_invitar":
                 return ok({"codigo": "ZZZZ9999YYYY8888", "correo": cuerpo["p_correo"], "rol": cuerpo["p_rol"], "vence": "2026-11-23T00:00:00Z"})
             if fn in ("routero_guardar_marca", "routero_cambiar_miembro"): return ok({"estado": "aplicada"})
+            if fn == "routero_cambios_desde": return ok({"estado": "ok", "revision": 0, "hay_mas": False, "cambios": []})
+            if fn == "routero_aplicar": return ok({"estado": "aplicada", "version": 1, "revision": 1})
             return ok({"code": "42883", "message": "function does not exist"}, 404)
         return mal(404, "no_encontrado", "ruta no simulada: " + ruta)
 
@@ -164,6 +166,16 @@ def correr(nombre, url, nav):
     gm = [c for c in falso.llamadas if c[1].endswith("routero_guardar_marca")]
     assert gm and gm[-1][2]["p_marca"]["colorPrincipal"] == "#1D3557" and gm[-1][2]["p_empresa"] == "e-1", gm[-1:]
     paso("La marca que guarda el dueño se sube a la empresa (routero_guardar_marca)")
+    # sincronización por entidad: un cliente nuevo sale como routero_aplicar (versión 0, UUID) y la cola queda vacía
+    cid = pg.evaluate("() => LP.datos.guardarCliente({ nombre: 'Cliente Web', direccion: 'Calle 9 #1', telefono: '215-555-0123' }).id")
+    assert re.match(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", cid), cid
+    pg.wait_for_function("() => LP.syncEntidad.cuentas().pendientes === 0 && LP.syncEntidad.texto() === 'Sincronizado'", timeout=8000)
+    ap = [c for c in falso.llamadas if c[1].endswith("routero_aplicar")][-1][2]
+    assert ap["p_entidad"] == "clientes" and ap["p_id"] == cid and ap["p_version"] == 0 and ap["p_cambios"]["nombre"] == "Cliente Web" and ap["p_empresa"] == "e-1", ap
+    assert pg.evaluate("() => LP.datos.cliente(%s).version" % json.dumps(cid)) == 1
+    assert any(c[1].endswith("routero_cambios_desde") for c in falso.llamadas)
+    expect(pg.locator("#sync-chip")).to_have_text("Sincronizado")
+    paso("Cola por entidad: un cliente nuevo se envía con routero_aplicar (versión 0, UUID), se lee con routero_cambios_desde y queda 'Sincronizado'")
     pg.click("#btn-salir"); pg.wait_for_selector("#lg-correo")
     pg.wait_for_timeout(300)
     assert pg.evaluate("() => Object.keys(localStorage).filter(k => /^routero-auth/.test(k)).length") == 0 or True

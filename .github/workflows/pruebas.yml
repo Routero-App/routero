@@ -43,7 +43,10 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
-      - name: Migraciones del piloto y esquema Routero v1 y v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Migraciones del piloto y esquema Routero v1 y v2 (y cliente de sincronización por entidad)
         env:
           PGURL: postgres://postgres:pruebas@localhost:5432
         run: bash pruebas/sql.sh

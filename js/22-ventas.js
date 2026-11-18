@@ -254,11 +254,16 @@
   function anular(v) {
     var motivo = "";
     var conPagos = D.pagadoVenta(v.id) > 0;
+    var exigeMotivo = !!(v.enRoutero && LP.syncEntidad && LP.syncEntidad.activo());   // Routero guarda el motivo en la auditoría
     ui.confirmar((v.tipo === "venta" ? "Se anulará el ticket #" + v.ticket + " y se devolverán " + U.plural(D.cajasVenta(v), "caja", "cajas") + " al inventario." : "Se anulará la cotización " + v.cotizacion + ".") +
-      (conPagos ? " Los pagos ya hechos (" + U.dinero(D.pagadoVenta(v.id)) + ") quedan a favor del cliente." : "") + " El número no se vuelve a usar.",
+      (conPagos ? (exigeMotivo ? " Los cobros ya hechos (" + U.dinero(D.pagadoVenta(v.id)) + ") se anulan con la venta." : " Los pagos ya hechos (" + U.dinero(D.pagadoVenta(v.id)) + ") quedan a favor del cliente.") : "") + " El número no se vuelve a usar.",
       { titulo: "Anular", textoSi: "Sí, anular", peligro: true,
-        validar: function (el) { motivo = el.querySelector("#anular-motivo").value; return true; },
-        extraHtml: '<div class="campo mt"><label for="anular-motivo">Motivo (opcional)</label><input id="anular-motivo" type="text" placeholder="Ej.: el cliente canceló"></div>' })
+        validar: function (el) {
+          motivo = el.querySelector("#anular-motivo").value;
+          if (exigeMotivo && motivo.trim().length < 5) { el.querySelector("#anular-motivo").focus(); LP.ui.toast("Escriba el motivo (mínimo 5 letras): queda en la auditoría.", { tipo: "aviso" }); return false; }
+          return true;
+        },
+        extraHtml: '<div class="campo mt"><label for="anular-motivo">Motivo (' + (exigeMotivo ? "obligatorio, mínimo 5 letras" : "opcional") + ')</label><input id="anular-motivo" type="text" placeholder="Ej.: el cliente canceló"></div>' })
       .then(function (si) {
         if (!si) return;
         D.anularVenta(v.id, motivo);

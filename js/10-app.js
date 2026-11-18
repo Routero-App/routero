@@ -150,6 +150,15 @@ LP.ui = (function () {
       boton.id = "sync-chip";
       boton.onclick = LP.sync.panel;
       chip.appendChild(boton);
+    } else if (LP.syncEntidad && LP.syncEntidad.activo()) {
+      // Modo Routero: cola por entidad (pendientes, conflictos, rechazos)
+      var b2 = document.createElement("button");
+      b2.type = "button";
+      b2.className = "btn";
+      b2.textContent = LP.syncEntidad.texto();
+      b2.id = "sync-chip";
+      b2.onclick = LP.syncEntidad.panel;
+      chip.appendChild(b2);
     }
   }
 

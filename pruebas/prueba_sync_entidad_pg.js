@@ -323,6 +323,36 @@ prueba("Camión: el dueño asigna un chofer de la lista del equipo; la ruta futu
   x = await rpc(DESP, "routero_camion_guardar", { p_empresa: EMP, p_op: A.randomUUID(), p_version: 2, p_camion: { id: CAM, chofer_id: CHOF } }); assert.equal(x.data.estado, "aplicada");
 });
 
+prueba("Despacho cobra offline una venta ajena y reintenta sin duplicar pago ni recibo", async function () {
+  var cli = D2.D.guardarCliente({ nombre: "Abono de despacho", direccion: "Prueba", telefono: "" });
+  var venta = A.ventaDe(D2, 2, { clienteId: cli.id }).venta;
+  await A.asentar(D2); await D2.S.sincronizar();
+  assert.equal(ops(D2).length, 0);
+  var DD = await A.arrancar(dispositivo(DESP, "despacho"));
+  assert.ok(DD.D.venta(venta.id), "despacho recibe la venta del vendedor");
+  var antes = await numero("select coalesce(max(recibo),0) from public.pagos");
+  DD.srv.desconectado = true;
+  var pago = DD.D.registrarPago({ clienteId: cli.id, monto: 500, metodo: "Efectivo" });
+  await A.asentar(DD);
+  assert.equal(ops(DD).length, 1);
+  assert.equal(ops(DD)[0].accion, "abono.registrar");
+  DD.srv.desconectado = false;
+  DD.srv.perderRespuesta = 1;
+  await DD.S.sincronizar();
+  await DD.S.sincronizar();
+  await A.asentar(DD);
+  assert.equal(ops(DD).length, 0, JSON.stringify(ops(DD)));
+  assert.equal(await numero("select count(*) from public.pagos where venta_id='" + venta.id + "'"), 1);
+  assert.equal(await consulta("select usuario_id from public.pagos where venta_id='" + venta.id + "'"), DESP);
+  assert.equal(await numero("select recibo from public.pagos where venta_id='" + venta.id + "'"), antes + 1);
+  assert.equal(await numero("select pagado_centavos from public.ventas where id='" + venta.id + "'"), 500);
+  await D1.S.sincronizar(); await D2.S.sincronizar();
+  assert.equal(DD.D.pagadoVenta(venta.id), 500);
+  assert.equal(D1.D.pagadoVenta(venta.id), 500);
+  assert.equal(D2.D.pagadoVenta(venta.id), 500);
+  assert.equal(DD.D.pago(pago.id).recibo, "REC-" + String(antes + 1).padStart(5, "0"));
+});
+
 prueba("Al final los tres dispositivos y el servidor coinciden", async function () {
   await D1.S.sincronizar(); await D2.S.sincronizar();
   var tot = await numero("select coalesce(sum(total_centavos),0) from public.ventas where estado='activa'");
@@ -347,3 +377,4 @@ prueba("Al final los tres dispositivos y el servidor coinciden", async function 
   console.log(ok + " ✓   " + mal + " ✗");
   process.exit(mal ? 1 : 0);
 })();
+

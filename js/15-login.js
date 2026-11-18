@@ -358,5 +358,5 @@ LP.login = (function () {
     }).catch(function (e) { el.innerHTML = cab() + '<div class="login-error">' + esc(msgError(e)) + "</div>"; });
   }
 
-  return { activo: activo, iniciar: iniciar, alMostrar: alMostrar, salir: salir, subirMarca: subirMarca, pintarEquipo: pintarEquipo, msgError: msgError, sesion: function () { return sesion; } };
+  return { activo: activo, iniciar: iniciar, alMostrar: alMostrar, salir: salir, subirMarca: subirMarca, pintarEquipo: pintarEquipo, msgError: msgError, sesion: function () { return sesion; }, cliente: function () { return cliente; } };
 })();

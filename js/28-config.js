@@ -275,19 +275,41 @@
 
     /* ---------------- Camiones ---------------- */
     camiones: function (el, cfg) {
-      el.innerHTML = cab("Camiones", "Nombre y capacidad en cajas.") +
+      var rt = !!(LP.syncEntidad && LP.syncEntidad.activo());      // modo Routero: el camión tiene chofer y se guarda en el servidor
+      var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      function opcionesChofer(lista, actual) {
+        var hay = lista.some(function (x) { return x.usuario_id === actual; });
+        return '<option value="">Sin chofer</option>' + lista.map(function (x) {
+          return '<option value="' + esc(x.usuario_id) + '"' + (x.usuario_id === actual ? " selected" : "") + ">" + esc(x.correo || x.usuario_id) + "</option>";
+        }).join("") + (actual && !hay ? '<option value="' + esc(actual) + '" selected>(chofer que ya no está activo)</option>' : "");
+      }
+      el.innerHTML = cab("Camiones", rt ? "Nombre, capacidad en cajas y el chofer que lo maneja. El chofer ve en su teléfono las rutas y entregas de su camión." : "Nombre y capacidad en cajas.") +
         '<div class="pila" id="cc-lista">' + (cfg.camiones || []).map(function (c, i) {
-          return '<div class="fila" style="flex-wrap:nowrap"><input class="entrada" data-n="' + i + '" value="' + esc(c.nombre) + '" aria-label="Nombre del camión"><input class="entrada" data-c="' + i + '" value="' + c.capacidad + '" inputmode="numeric" style="width:120px" aria-label="Capacidad"><span class="sub">cajas</span>' +
+          var chofer = "";
+          if (rt) chofer = UUID.test(c.id) ?
+            '<select class="entrada" data-ch="' + i + '" aria-label="Chofer de ' + esc(c.nombre) + '" style="min-width:180px">' + opcionesChofer([], c.choferId || "") + "</select>" :
+            '<button type="button" class="btn btn-chico" data-activar="' + i + '" title="Este camión es de antes de Routero: actívelo para asignarle un chofer y compartirlo con su equipo">Activar en Routero</button>';
+          return '<div class="fila" style="flex-wrap:wrap"><input class="entrada" data-n="' + i + '" value="' + esc(c.nombre) + '" aria-label="Nombre del camión"><input class="entrada" data-c="' + i + '" value="' + c.capacidad + '" inputmode="numeric" style="width:120px" aria-label="Capacidad"><span class="sub">cajas</span>' + chofer +
             '<button type="button" class="btn-icono peligro" data-quitar="' + i + '" aria-label="Quitar camión">' + IC.cerrar + "</button></div>";
         }).join("") + "</div>" +
         '<div class="grupo-botones mt" style="justify-content:flex-end"><button type="button" class="btn" data-agregar>' + IC.mas + 'Agregar camión</button><button type="button" class="btn btn-primario" data-g>Guardar camiones</button></div>';
       var raiz = el.closest(".contenido") || document;
+      // la lista de choferes viene de Routero (dueño y despacho); sin conexión se usa la última que se conoció
+      if (rt) LP.syncEntidad.choferes().then(function (lista) {
+        (cfg.camiones || []).forEach(function (c, i) {
+          var sel = el.querySelector('[data-ch="' + i + '"]');
+          if (sel) sel.innerHTML = opcionesChofer(lista, sel.value || c.choferId || "");
+        });
+        if (!lista.length) { var cl = el.querySelector("#cc-lista"); if (cl && cfg.camiones && cfg.camiones.length) cl.insertAdjacentHTML("afterend", '<p class="sub mt">No hay choferes en su equipo todavía. Invítelos en Configuración → Equipo con el rol Chofer.</p>'); }
+      });
       function leer() {
         var c = D.config();
         var ok = true;
         c.camiones.forEach(function (cam, i) {
           var n = el.querySelector('[data-n="' + i + '"]').value.trim(), cap = U.aEntero(el.querySelector('[data-c="' + i + '"]').value);
           if (!n || !cap || cap < 1) ok = false; else { cam.nombre = n; cam.capacidad = cap; }
+          var sel = el.querySelector('[data-ch="' + i + '"]');
+          if (sel) cam.choferId = sel.value;
         });
         if (!ok) { ui.toast("Cada camión necesita nombre y capacidad.", { tipo: "aviso" }); return null; }
         return c;
@@ -295,9 +317,15 @@
       el.querySelector("[data-g]").onclick = function () { var c = leer(); if (c) guardarCfg(c, "Camiones guardados"); };
       el.querySelector("[data-agregar]").onclick = function () {
         var c = leer() || D.config();
-        c.camiones.push({ id: U.id("CAM-"), nombre: "Camión " + (c.camiones.length + 1), capacidad: 450 });
+        c.camiones.push({ id: D.nuevoId("CAM-"), nombre: "Camión " + (c.camiones.length + 1), capacidad: 450 });
         guardarCfg(c, "Camión agregado"); pintarSeccion(raiz, "camiones");
       };
+      ui.al(el, "click", "[data-activar]", function (b) {
+        var c = leer(); if (!c) return;
+        var cam = c.camiones[+b.getAttribute("data-activar")];
+        D.renombrarCamion(cam.id, D.nuevoId("CAM-"));
+        ui.toast("Camión activado en Routero"); pintarSeccion(raiz, "camiones");
+      });
       ui.al(el, "click", "[data-quitar]", function (b) {
         var c = D.config(), cam = c.camiones[+b.getAttribute("data-quitar")];
         var pend = D.ventas().filter(function (v) { return v.entrega && v.entrega.camionId === cam.id && v.estado !== "anulada" && v.entrega.estado !== "entregado"; }).length;

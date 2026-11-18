@@ -4,7 +4,8 @@
    Sin PGURL se omite (correr.js la salta). NUNCA apuntar PGURL a un Supabase real: crea y borra una base.
    Los archivos reales js/01-almacen.js y js/04-sync-entidad.js hablan con las funciones SQL de verdad
    (routero_venta_confirmar, routero_abono_registrar, routero_venta_anular, routero_ruta_guardar,
-   routero_aplicar y routero_cambios_desde) a través de psql, con el rol "authenticated" y el usuario del
+   routero_aplicar, routero_variante_guardar, routero_inventario_registrar, routero_camion_guardar, routero_choferes
+   y routero_cambios_desde) a través de psql, con el rol "authenticated" y el usuario del
    dispositivo en request.jwt.claim.sub. Varios dispositivos (dueño, vendedor, chofer) con su IndexedDB falso.
    ===================================================================== */
 "use strict";
@@ -14,7 +15,7 @@ var cp = require("node:child_process"), fs = require("node:fs"), path = require(
 var A = require("./ayuda_sync_entidad.js");
 var RAIZ = path.join(__dirname, ".."), BD = "lp_sync_entidad_" + process.pid;
 var EMP = A.EMP, P1 = A.P1, V1 = A.V1, C1 = A.C1, CAM = A.CAM, USR = A.USR;
-var VEND = "a0000000-0000-4000-8000-000000000002", CHOF = A.CHO;
+var VEND = "a0000000-0000-4000-8000-000000000002", CHOF = A.CHO, CHOF2 = "a0000000-0000-4000-8000-0000000000c6", DESP = "a0000000-0000-4000-8000-0000000000d2";
 
 /* ---------------- psql ---------------- */
 function psql(url, sql, vars, entrada) {
@@ -38,7 +39,11 @@ var FIRMAS = {
   routero_abono_registrar: { p_empresa: "uuid", p_op: "uuid", p_abono: "jsonb" },
   routero_venta_anular: { p_empresa: "uuid", p_op: "uuid", p_venta: "uuid", p_motivo: "text" },
   routero_ruta_guardar: { p_empresa: "uuid", p_op: "uuid", p_version: "integer", p_ruta: "jsonb" },
-  routero_cambios_desde: { p_empresa: "uuid", p_revision: "bigint", p_limite: "integer" }
+  routero_cambios_desde: { p_empresa: "uuid", p_revision: "bigint", p_limite: "integer" },
+  routero_variante_guardar: { p_empresa: "uuid", p_op: "uuid", p_version: "integer", p_variante: "jsonb" },
+  routero_inventario_registrar: { p_empresa: "uuid", p_op: "uuid", p_mov: "jsonb" },
+  routero_camion_guardar: { p_empresa: "uuid", p_op: "uuid", p_version: "integer", p_camion: "jsonb" },
+  routero_choferes: { p_empresa: "uuid" }
 };
 /** Servidor de un dispositivo: cada RPC corre en una sesión psql con rol authenticated y ese usuario. */
 function servidor(usuario) {
@@ -82,9 +87,9 @@ async function preparar() {
   for (var f of migs) await psql(baseUrl(BD), fs.readFileSync(path.join(RAIZ, "supabase/migrations", f), "utf8"));
   var u = function (x) { return "'" + x + "'"; };
   await psql(baseUrl(BD), [
-    "insert into auth.users(id,email) values (" + u(USR) + ",'dueno@x.com'),(" + u(VEND) + ",'vend@x.com'),(" + u(CHOF) + ",'chofer@x.com');",
+    "insert into auth.users(id,email) values (" + u(USR) + ",'dueno@x.com'),(" + u(VEND) + ",'vend@x.com'),(" + u(CHOF) + ",'chofer@x.com'),(" + u(CHOF2) + ",'chofer2@x.com'),(" + u(DESP) + ",'despacho@x.com');",
     "insert into public.empresas(id,nombre) values (" + u(EMP) + ",'Empresa A');",
-    "insert into public.membresias(empresa_id,usuario_id,rol,activa) values (" + u(EMP) + "," + u(USR) + ",'dueno',true),(" + u(EMP) + "," + u(VEND) + ",'vendedor',true),(" + u(EMP) + "," + u(CHOF) + ",'chofer',true);",
+    "insert into public.membresias(empresa_id,usuario_id,rol,activa) values (" + u(EMP) + "," + u(USR) + ",'dueno',true),(" + u(EMP) + "," + u(VEND) + ",'vendedor',true),(" + u(EMP) + "," + u(CHOF) + ",'chofer',true),(" + u(EMP) + "," + u(CHOF2) + ",'chofer',true),(" + u(EMP) + "," + u(DESP) + ",'despacho',true);",
     "insert into public.productos(empresa_id,id,datos) values (" + u(EMP) + "," + u(P1) + ",'{\"nombre\":\"Coca-Cola\",\"activo\":true}');",
     "insert into public.variantes(empresa_id,id,producto_id,datos) values (" + u(EMP) + "," + u(V1) + "," + u(P1) + ",'{\"tamano\":\"12 oz\",\"sabor\":\"Original\",\"unidades\":24,\"precio\":1000}');",
     "insert into public.clientes(empresa_id,id,datos) values (" + u(EMP) + "," + u(C1) + ",'{\"nombre\":\"Tienda Uno\",\"direccion\":\"Calle 1\",\"telefono\":\"2155550100\"}');",
@@ -194,19 +199,128 @@ prueba("Conflicto real: dos dispositivos editan la misma ficha; el que llega tar
   assert.equal(ops(D1).length, 0);
 });
 
-prueba("Chofer: solo recibe su ruta y paradas (nada de ventas, clientes ni inventario) y ve la baja al quitarle una parada", async function () {
+prueba("Variante: el dueño edita precio y atributos; el vendedor lo recibe; el servidor no deja editar a quien no es dueño", async function () {
+  var p = D1.LP.util.clonar(D1.D.producto(P1)), v = p.variantes.filter(function (x) { return x.id === V1; })[0];
+  v.precio = 1250; v.minimo = 6; v.sabor = "Clásica"; v.costo = 700;
+  D1.D.guardarProducto(p); await A.asentar(D1); await D1.S.sincronizar();
+  assert.equal(ops(D1).length, 0, JSON.stringify(ops(D1).map(function (o) { return [o.accion, o.estado, o.error]; })));
+  assert.equal(await numero("select precio_centavos from public.variantes where id='" + V1 + "'"), 1250);
+  assert.equal(await consulta("select datos->>'sabor' || '/' || (datos->>'minimo') from public.variantes where id='" + V1 + "'"), "Clásica/6");
+  assert.equal(await numero("select costo_centavos from routero_private.costos where variante_id='" + V1 + "'"), 700);
+  assert.equal(await numero("select version from public.variantes where id='" + V1 + "'"), 2);
+  assert.equal(D1.D.variante(V1).variante.version, 2);
+  await D2.S.sincronizar();
+  var vv = D2.D.variante(V1).variante;
+  assert.equal(vv.precio, 1250); assert.equal(vv.minimo, 6); assert.equal(vv.sabor, "Clásica"); assert.ok(vv.costo === undefined, "el vendedor no recibe el costo");
+  // el dueño que lee desde cero recibe también el costo
+  assert.equal(D1.D.variante(V1).variante.costo, 700);
+  // presentación nueva con producto nuevo: alta de ambas y una venta que la usa
+  D1.srv.desconectado = true;
+  var np = D1.D.guardarProducto({ nombre: "Agua", categoria: "General", variantes: [{ tamano: "16 oz", sabor: "", precio: 500, unidades: 24, minimo: 2, existencias: 0 }] });
+  var nv = np.variantes[0].id;
+  D1.D.recibirMercancia([{ varianteId: nv, cajas: 30 }], "Existencia inicial");
+  var rr = A.ventaDe(D1, 4, { clienteId: C1, varianteId: nv });
+  await A.asentar(D1); D1.srv.desconectado = false; await D1.S.sincronizar(); await D1.S.sincronizar();
+  assert.equal(ops(D1).length, 0, JSON.stringify(ops(D1).map(function (o) { return [o.accion, o.estado, o.error]; })));
+  assert.equal(await numero("select precio_centavos from public.variantes where id='" + nv + "'"), 500);
+  assert.equal(await numero("select coalesce(sum(unidades),0) from public.movimientos where variante_id='" + nv + "'"), 26);
+  assert.equal(D1.D.variante(nv).variante.existencias, 26); assert.ok(D1.D.venta(rr.venta.id).ticket > 0 && !D1.D.venta(rr.venta.id).ticketProvisional);
+  // permisos del servidor (llamada directa, sin pasar por el cliente): vendedor y chofer no escriben variantes ni inventario
+  var rpc = function (usuario, nombre, args) { return servidor(usuario).cliente().rpc(nombre, args).abortSignal(); };
+  var r = await rpc(VEND, "routero_variante_guardar", { p_empresa: EMP, p_op: A.randomUUID(), p_version: 2, p_variante: { id: V1, precio_centavos: 1 } });
+  assert.equal(r.error.code, "42501");
+  r = await rpc(VEND, "routero_inventario_registrar", { p_empresa: EMP, p_op: A.randomUUID(), p_mov: { tipo: "entrada", lineas: [{ id: A.randomUUID(), variante_id: V1, unidades: 1 }] } });
+  assert.equal(r.error.code, "42501");
+  r = await rpc(CHOF, "routero_choferes", { p_empresa: EMP }); assert.equal(r.error.code, "42501");
+  assert.equal(await numero("select precio_centavos from public.variantes where id='" + V1 + "'"), 1250);
+});
+
+prueba("Inventario: la entrada y el conteo físico del despacho se aplican en el servidor y llegan al dueño y al vendedor sin contarse dos veces", async function () {
+  var DD = await A.arrancar(dispositivo(DESP, "despacho"));
+  assert.equal(DD.D.variante(V1).variante.existencias, await existenciasServidor());
+  DD.D.recibirMercancia([{ varianteId: V1, cajas: 20 }], "Camión de proveedor"); await A.asentar(DD);
+  assert.equal(ops(DD).length, 0, JSON.stringify(ops(DD).map(function (o) { return [o.accion, o.estado, o.error]; })));
+  var antes = await existenciasServidor();
+  assert.equal(await numero("select count(*) from public.movimientos where tipo='entrada' and variante_id='" + V1 + "' and unidades=20 and usuario_id='" + DESP + "'"), 1);
+  assert.equal(DD.D.variante(V1).variante.existencias, antes, "su existencia local coincide con la del servidor");
+  var conteo = antes - 7;
+  DD.D.ajustarExistencia(V1, conteo, "Conteo de la tarde"); await A.asentar(DD); await DD.S.sincronizar();
+  assert.equal(await existenciasServidor(), conteo);
+  assert.equal(await numero("select count(*) from public.movimientos where tipo='ajuste' and unidades=-7 and (datos->>'conteo')::int=" + conteo), 1);
+  assert.equal(await numero("select count(*) from routero_private.auditoria where accion='inventario.ajuste' and usuario_id='" + DESP + "'"), 1);
+  assert.equal(DD.D.variante(V1).variante.existencias, conteo, "el eco del servidor no cuenta el ajuste dos veces");
+  await D1.S.sincronizar(); await D2.S.sincronizar();
+  assert.equal(D1.D.variante(V1).variante.existencias, conteo); assert.equal(D2.D.variante(V1).variante.existencias, conteo);
+  // el vendedor no sube movimientos: queda solo local, sin llamada
+  var n = D2.srv.llamadas.length;
+  D2.D.recibirMercancia([{ varianteId: V1, cajas: 3 }], "no debe subir"); await A.asentar(D2);
+  assert.equal(D2.srv.llamadas.slice(n).filter(function (l) { return l.nombre === "routero_inventario_registrar"; }).length, 0);
+  assert.equal(await existenciasServidor(), conteo);
+  D2.D.ajustarExistencia(V1, conteo, "volver al valor del servidor"); await A.asentar(D2);          // deja el local cerca del servidor
+});
+
+prueba("Chofer: recibe las ventas (líneas y cobros) y los clientes de las paradas de SU ruta y nada de inventario; las lápidas llegan al quitarle una parada", async function () {
   D3 = await A.arrancar(dispositivo(CHOF, "chofer"));
   var c = D3.D.cola();
   assert.equal(Object.keys(c.rutas).length, 1); assert.equal(Object.keys(c.paradas).length, 1);
-  assert.equal(D3.D.ventas().length, 0); assert.equal(D3.D.pagos().length, 0); assert.equal(D3.D.movimientos().length, 0);
-  assert.ok(!D3.D.cliente(C1), "el chofer no recibe fichas de clientes");
-  // el dueño quita la parada: el chofer recibe la lápida
-  var v = D1.D.venta(vtA.id); D1.D.actualizarEntrega(v.id, { camionId: "" });
-  await A.asentar(D1); await D1.S.sincronizar();
-  assert.equal(await numero("select count(*) from public.paradas where venta_id='" + vtA.id + "'"), 0);
+  assert.equal(D3.D.ventas().length, 1); assert.equal(D3.D.ventas()[0].id, vtA.id); assert.equal(D3.D.venta(vtA.id).lineas.length, 1);
+  assert.equal(D3.D.pagadoVenta(vtA.id), 3000, "sus cobros llegaron"); assert.equal(D3.D.venta(vtA.id).ticket, D1.D.venta(vtA.id).ticket);
+  assert.equal(D3.D.movimientos().length, 0, "nada de inventario");
+  assert.ok(!D3.D.cliente(C1), "no recibe fichas de clientes que no están en su ruta"); assert.equal(D3.D.clientes().filter(function (x) { return x.nombre === "Bodega Dos"; }).length, 1);
+  assert.ok(!D3.D.ventas().some(function (v) { return v.id === vtB.id; }), "ni las ventas de otras rutas");
+  // lo que ve por la API de tablas (RLS) es lo mismo: su venta, sus cobros y su cliente; nada de movimientos ni catálogo
+  var rls = async function (t) { return numero("set role authenticated; select set_config('request.jwt.claim.sub','" + CHOF + "',false); select count(*) from public." + t); };
+  var ver = async function (t) { return Number((await psql(baseUrl(BD), "set role authenticated;\nselect set_config('request.jwt.claim.sub','" + CHOF + "',false) \\g /dev/null\nselect count(*) from public." + t + ";\n")).trim().split("\n").pop()); };
+  assert.equal(await ver("ventas"), 1); assert.equal(await ver("movimientos"), 0); assert.equal(await ver("variantes"), 0); assert.equal(await ver("clientes"), 1);
+  void rls;
+  // el chofer marca la entrega y cobra el saldo: el servidor lo acepta (es su ruta) y el dueño lo recibe
+  D3.D.actualizarEntrega(vtA.id, { estado: "entregado", recibidoPor: "Luis" }); await A.asentar(D3);
+  assert.equal(ops(D3).length, 0, JSON.stringify(ops(D3).map(function (o) { return [o.accion, o.estado, o.error]; })));
+  assert.equal(await consulta("select estado from public.paradas where venta_id='" + vtA.id + "'"), "entregada");
+  // otra venta del mismo cliente en su ruta: llega; el dueño le quita la parada y el chofer recibe las lápidas de la parada, la venta y sus líneas (el cliente se queda: sigue en otra parada)
+  var rc = A.ventaDe(D1, 1, { clienteId: D1.D.clientes().filter(function (x) { return x.nombre === "Bodega Dos"; })[0].id, entrega: { fecha: "2026-11-19", camionId: CAM } });
+  await A.asentar(D1); await D1.S.sincronizar(); await D3.S.sincronizar();
+  assert.equal(D3.D.ventas().length, 2); assert.equal(Object.keys(D3.D.cola().paradas).length, 2);
+  D1.D.actualizarEntrega(rc.venta.id, { camionId: "" }); await A.asentar(D1); await D1.S.sincronizar();
+  assert.equal(await numero("select count(*) from public.paradas where venta_id='" + rc.venta.id + "'"), 0);
   await D3.S.sincronizar();
-  assert.equal(Object.keys(D3.D.cola().paradas).length, 0, "la baja llegó al chofer");
+  assert.equal(Object.keys(D3.D.cola().paradas).length, 1, "la baja de la parada llegó al chofer");
+  assert.equal(D3.D.ventas().length, 1, "la venta que ya no es de su ruta desapareció de su teléfono"); assert.equal(D3.D.ventas()[0].id, vtA.id);
+  assert.deepEqual(D3.D.clientes().map(function (x) { return x.nombre; }).filter(function (n) { return n !== "Público en general"; }), ["Bodega Dos"], "el cliente sigue: la otra parada lo necesita");
   assert.equal(D3.idb.kv.get("cola").cursores[EMP + "|" + CHOF], await numero("select revision from public.routero_senal where empresa_id='" + EMP + "'"));
+  assert.equal(await numero("select count(*) from public.ventas where id='" + rc.venta.id + "'"), 1, "la venta sigue en el servidor para el dueño");
+});
+
+prueba("Camión: el dueño asigna un chofer de la lista del equipo; la ruta futura pasa al chofer nuevo; el anterior recibe las lápidas y el nuevo las ventas", async function () {
+  var lista = await D1.S.choferes();
+  assert.deepEqual(lista.map(function (x) { return x.correo; }).sort(), ["chofer2@x.com", "chofer@x.com"]);
+  // ruta futura con una venta y su cobro, del chofer 1
+  var fecha = D1.LP.util.sumarDias(D1.LP.util.hoy(), 2);
+  var cli = D1.D.guardarCliente({ nombre: "Tienda Tres", direccion: "Av 3", telefono: "215-555-0103", ciudad: "", estado: "", cp: "", zona: "" });
+  var r = A.ventaDe(D1, 2, { clienteId: cli.id, pago: { metodo: "Efectivo", recibido: 600 }, entrega: { fecha: fecha, camionId: CAM } });
+  await A.asentar(D1); await D1.S.sincronizar();
+  assert.equal(ops(D1).length, 0, JSON.stringify(ops(D1).map(function (o) { return [o.accion, o.estado, o.error]; })));
+  var ruta = await consulta("select chofer_id from public.rutas where fecha='" + fecha + "'");
+  assert.equal(ruta, CHOF);
+  var D4 = await A.arrancar(dispositivo(CHOF2, "chofer")), D5 = await A.arrancar(dispositivo(CHOF, "chofer"));
+  assert.equal(D5.D.ventas().length, 2, "el chofer 1 tiene la venta de su ruta (y la de la ruta del 19)"); assert.equal(D4.D.ventas().length, 0);
+  var cfg = D1.D.config(), cam = cfg.camiones.filter(function (x) { return x.id === CAM; })[0];
+  cam.choferId = CHOF2; D1.D.guardarConfig(cfg); await A.asentar(D1); await D1.S.sincronizar();
+  assert.equal(ops(D1).length, 0, JSON.stringify(ops(D1).map(function (o) { return [o.accion, o.estado, o.error]; })));
+  assert.equal(await consulta("select datos->>'chofer_id' from public.camiones where id='" + CAM + "'"), CHOF2);
+  assert.equal(await consulta("select chofer_id from public.rutas where fecha='" + fecha + "'"), CHOF2, "la ruta de esa fecha pasó al chofer nuevo");
+  await D4.S.sincronizar(); await D5.S.sincronizar();
+  assert.equal(D4.D.ventas().length, 2, "(la ruta del 19 también pasó a él) el chofer nuevo recibe la venta, su cobro y su cliente aunque esas filas sean más viejas que su cursor");
+  assert.equal(D4.D.venta(r.venta.id).lineas.length, 1); assert.equal(D4.D.pagadoVenta(r.venta.id), D1.D.pagadoVenta(r.venta.id)); assert.ok(D4.D.cliente(cli.id));
+  assert.equal(D4.D.paradas(fecha, CAM).length, 1);
+  assert.equal(D5.D.ventas().length, 0, "el chofer anterior ya no la tiene"); assert.equal(D5.D.clientes().filter(function (x) { return x.nombre !== "Público en general"; }).length, 0); assert.equal(Object.keys(D5.D.cola().paradas).length, 0);
+  // las otras personas del equipo siguen viendo todo
+  await D2.S.sincronizar(); assert.ok(D2.D.venta(r.venta.id));
+  // despacho puede asignar; el vendedor no genera operaciones de camión; un chofer que no existe en el equipo no se acepta
+  var rpc = function (usuario, nombre, args) { return servidor(usuario).cliente().rpc(nombre, args).abortSignal(); };
+  var x = await rpc(VEND, "routero_camion_guardar", { p_empresa: EMP, p_op: A.randomUUID(), p_version: 2, p_camion: { id: CAM, capacidad: 10 } }); assert.equal(x.error.code, "42501");
+  x = await rpc(DESP, "routero_camion_guardar", { p_empresa: EMP, p_op: A.randomUUID(), p_version: 2, p_camion: { id: CAM, chofer_id: VEND } }); assert.equal(x.error.code, "22023");
+  x = await rpc(DESP, "routero_camion_guardar", { p_empresa: EMP, p_op: A.randomUUID(), p_version: 2, p_camion: { id: CAM, chofer_id: CHOF } }); assert.equal(x.data.estado, "aplicada");
 });
 
 prueba("Al final los tres dispositivos y el servidor coinciden", async function () {

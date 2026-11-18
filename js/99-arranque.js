@@ -9,7 +9,7 @@ LP.VERSION = "1.2.1-piloto";
 (function () {
   "use strict";
   function arrancar() {
-    LP.sync.iniciar().then(LP.datos.iniciar).then(function (motor) {
+    LP.sync.iniciar().then(LP.syncEntidad.iniciar).then(LP.datos.iniciar).then(function (motor) {
       // Modo Routero (opcional): espera el inicio de sesión; si está apagado, sigue de inmediato
       return LP.login.iniciar().then(function () { return motor; });
     }).then(function (motor) {
@@ -24,6 +24,7 @@ LP.VERSION = "1.2.1-piloto";
       }
       registrarSW();
       LP.sync.abrir().catch(function (e) { LP.ui.avisar(e.message, "Sincronización"); });
+      LP.syncEntidad.abrir().catch(function (e) { LP.ui.avisar(e.message, "Sincronización"); });
     }).catch(function (e) {
       document.getElementById("cargando").innerHTML = '<div class="cargando-logo">ROUTERO</div><p>No se pudo iniciar: ' + LP.util.esc(e && e.message) + "</p>";
       if (window.console) console.error(e);

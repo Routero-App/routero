@@ -15,9 +15,11 @@ LP.datos = (function () {
   var U = LP.util;
   var ESQUEMA = 1;
   var COLECCIONES = ["config", "clientes", "productos", "ventas", "pagos", "movimientos", "meta"];
+  // Claves extra del mismo almacén: la cola de operaciones del modo Routero (js/04-sync-entidad.js). No van en respaldos.
+  var EXTRAS = ["cola"];
   var PREFIJO_LS = "lapopular:";
 
-  var db = { config: null, clientes: [], productos: [], ventas: [], pagos: [], movimientos: [], meta: {} };
+  var db = { config: null, clientes: [], productos: [], ventas: [], pagos: [], movimientos: [], meta: {}, cola: null };
   var motor = "memoria";          // "indexeddb" | "localstorage" | "memoria"
   var idb = null;
   var sync = null;
@@ -87,7 +89,7 @@ LP.datos = (function () {
   function iniciar() {
     return abrirIDB().then(function (base) {
       idb = base; motor = "indexeddb";
-      return Promise.all(COLECCIONES.map(function (c) { return leerIDB(c); }));
+      return Promise.all(COLECCIONES.concat(EXTRAS).map(function (c) { return leerIDB(c); }));
     }).catch(function () {
       idb = null;
       motor = lsDisponible() ? "localstorage" : "memoria";
@@ -103,6 +105,7 @@ LP.datos = (function () {
       } else {
         COLECCIONES.forEach(function (c, i) { if (valores[i] !== undefined) db[c] = valores[i]; });
       }
+      db.cola = normalizarCola(valores[COLECCIONES.length]);
       sync = LP.sync && LP.sync.activo && db.meta.sync || null;
       completarConfig();
       migrar();
@@ -288,8 +291,39 @@ LP.datos = (function () {
     if (sync && colecciones.some(function (c) { return c !== "meta"; })) {
       LP.sync.encolar(copiaSync());
       guardarSync().then(LP.sync.sincronizar);
+    } else if (modoRoutero() && colecciones.some(function (c) { return c !== "meta"; })) {
+      // Modo Routero: la mutación y sus operaciones (sucias.cola, ya marcada por encolarOp) se escriben en UNA transacción
+      guardarAhora().then(LP.syncEntidad.sincronizar);
     } else programarGuardado();
     avisar();
+  }
+
+  /* ------------------------------------------------------------------
+     Modo Routero (sincronización por entidad, js/04-sync-entidad.js)
+     Solo cuando hay inicio de sesión de Routero y empresa elegida. El piloto (sync) nunca entra aquí.
+     ------------------------------------------------------------------ */
+  function modoRoutero() { return !sync && !!(LP.syncEntidad && LP.syncEntidad.activo()); }
+  function normalizarCola(c) {
+    c = c && typeof c === "object" ? c : {};
+    c.empresaId = c.empresaId || null; c.usuarioId = c.usuarioId || null;
+    ["ops", "avisos"].forEach(function (k) { if (!Array.isArray(c[k])) c[k] = []; });
+    ["cursores", "mapa", "versiones", "rutas", "paradas", "rutaIds", "soloLocal", "huerfanas"].forEach(function (k) { if (!c[k] || typeof c[k] !== "object") c[k] = {}; });
+    return c;
+  }
+  /** Id de un registro nuevo: UUID en modo Routero (el servidor exige UUID); en el piloto y sin sesión, el de siempre. */
+  function nuevoId(prefijo) { return modoRoutero() && window.crypto && crypto.randomUUID ? crypto.randomUUID() : U.id(prefijo); }
+  /** Agrega una operación a la cola. Se guarda junto con la mutación local (misma transacción de guardarAhora). */
+  function encolarOp(op) { db.cola.ops.push(op); sucias.cola = true; return op; }
+  /** Marca la cola como cambiada (estados, mapas, cursores). */
+  function colaCambio() { sucias.cola = true; }
+  /** Guarda cambios que vienen del servidor (filas aplicadas + cursor) en una sola transacción, sin encolar nada. */
+  function remotoAplicado(colecciones) {
+    (colecciones || []).forEach(function (c) { sucias[c] = true; });
+    sucias.cola = true;
+    invalidar();
+    var p = guardarAhora();
+    avisar();
+    return p;
   }
 
   function copiaSync() {
@@ -333,11 +367,12 @@ LP.datos = (function () {
     var nombres = Object.keys(sucias);
     if (!nombres.length) return promesaGuardado;
     sucias = {};
-    var pares = nombres.map(function (c) { return [c, sync ? U.clonar(db[c]) : db[c]]; });
+    var instantanea = !!(sync || modoRoutero());   // con cola de operaciones se guarda una copia exacta del momento
+    var pares = nombres.map(function (c) { return [c, instantanea ? U.clonar(db[c]) : db[c]]; });
     promesaGuardado = promesaGuardado.then(function () {
       if (motor === "indexeddb") {
         return escribirIDB(pares).catch(function () {
-          if (sync) throw new Error("No se guardó la cola en IndexedDB");
+          if (instantanea) throw new Error("No se guardó la cola en IndexedDB");
           motor = lsDisponible() ? "localstorage" : "memoria";
           COLECCIONES.forEach(function (c) { sucias[c] = true; });
           setTimeout(guardarAhora, 0);
@@ -379,7 +414,10 @@ LP.datos = (function () {
      Configuración
      ------------------------------------------------------------------ */
   function config() { return db.config; }
-  function guardarConfig(c) { db.config = c; cambiar(["config"]); }
+  function guardarConfig(c) {
+    if (modoRoutero()) LP.syncEntidad.opConfig(c);
+    db.config = c; cambiar(["config"]);
+  }
 
   /* ------------------------------------------------------------------
      Clientes
@@ -393,6 +431,15 @@ LP.datos = (function () {
     var ahora = new Date().toISOString();
     c.actualizado = ahora;
     if (!c.id) {
+      if (modoRoutero()) {
+        c.id = nuevoId("CL-");     // Routero: UUID, sin contador local
+        c.creado = ahora;
+        if (!c.preciosEspeciales) c.preciosEspeciales = {};
+        LP.syncEntidad.opCliente(c, true);
+        db.clientes.push(c);
+        cambiar(["clientes"]);
+        return c;
+      }
       var n = db.config.numeracion.proximoCliente;
       while (cliente("CL-" + n)) n++;
       c.id = "CL-" + n;
@@ -402,6 +449,7 @@ LP.datos = (function () {
       db.clientes.push(c);
       cambiar(["clientes", "config"]);
     } else {
+      if (modoRoutero()) LP.syncEntidad.opCliente(c, false);
       var i = db.clientes.findIndex(function (x) { return x.id === c.id; });
       if (i >= 0) db.clientes[i] = c; else db.clientes.push(c);
       cambiar(["clientes"]);
@@ -424,6 +472,7 @@ LP.datos = (function () {
   }
   function borrarCliente(id) {
     if (id === "CL-0000" || clienteTieneMovimientos(id)) return false;
+    if (modoRoutero()) LP.syncEntidad.opClienteBaja(cliente(id));
     db.clientes = db.clientes.filter(function (c) { return c.id !== id; });
     cambiar(["clientes"]);
     return true;
@@ -446,13 +495,15 @@ LP.datos = (function () {
     return cacheVariantes[vid] || null;
   }
   function guardarProducto(p) {
-    if (!p.id) p.id = U.id("P-");
+    if (!p.id) p.id = nuevoId("P-");
     p.editado = new Date().toISOString();
-    p.variantes.forEach(function (v) { if (!v.id) v.id = U.id("V-"); });
+    p.variantes.forEach(function (v) { if (!v.id) v.id = nuevoId("V-"); });
+    if (modoRoutero()) LP.syncEntidad.opProducto(p);
     var i = db.productos.findIndex(function (x) { return x.id === p.id; });
     if (i >= 0) db.productos[i] = p; else db.productos.push(p);
-    if (db.config.categorias.indexOf(p.categoria) < 0) { db.config.categorias.push(p.categoria); cambiar(["config"]); }
-    cambiar(["productos"]);
+    var categoriaNueva = db.config.categorias.indexOf(p.categoria) < 0;
+    if (categoriaNueva) db.config.categorias.push(p.categoria);
+    cambiar(categoriaNueva ? ["config", "productos"] : ["productos"]);   // una sola escritura: producto, categoría y operación juntos
     return p;
   }
   /** "Coca-Cola Latas 12 oz Cherry 24 ct" — descripción completa de una variante. */
@@ -497,6 +548,7 @@ LP.datos = (function () {
   }
   /** Entrada de mercancía: lineas = [{varianteId, cajas, costo?}] */
   function recibirMercancia(lineas, nota) {
+    if (modoRoutero()) LP.syncEntidad.soloLocal("inventario");
     lineas.forEach(function (l) {
       if (!l.cajas) return;
       moverInventario(l.varianteId, "entrada", l.cajas, nota);
@@ -507,12 +559,14 @@ LP.datos = (function () {
   /** Conteo físico: fija la existencia y guarda la diferencia. */
   function ajustarExistencia(vid, conteo, nota) {
     var x = variante(vid); if (!x) return null;
+    if (modoRoutero()) LP.syncEntidad.soloLocal("inventario");
     var dif = conteo - (x.variante.existencias || 0);
     var m = moverInventario(vid, "ajuste", dif, (nota ? nota + " · " : "") + "Conteo físico: " + conteo);
     cambiar(["productos", "movimientos"]);
     return m;
   }
   function devolucion(vid, cajas, nota, ref) {
+    if (modoRoutero()) LP.syncEntidad.soloLocal("inventario");
     var m = moverInventario(vid, "devolucion", cajas, nota, ref);
     cambiar(["productos", "movimientos"]);
     return m;
@@ -733,13 +787,15 @@ LP.datos = (function () {
   function armarVenta(b) {
     var c = cliente(b.clienteId) || cliente("CL-0000");
     var v = {
-      id: U.id("VT-"), tipo: b.tipo === "cotizacion" ? "cotizacion" : "venta", ticket: null, invoice: null,
+      id: nuevoId("VT-"), tipo: b.tipo === "cotizacion" ? "cotizacion" : "venta", ticket: null, invoice: null,
       fecha: new Date().toISOString(), clienteId: c ? c.id : "CL-0000", cliente: copiaCliente(c),
       vendedor: db.config.vendedorActual || "",
       lineas: b.lineas.map(function (l) {
-        return { productoId: l.productoId, varianteId: l.varianteId, descripcion: l.descripcion, cajas: l.cajas,
+        var linea = { productoId: l.productoId, varianteId: l.varianteId, descripcion: l.descripcion, cajas: l.cajas,
                  precio: l.precio, unidades: l.unidades || null, oz: l.oz || null, aplicaSodaTax: !!l.aplicaSodaTax,
                  especial: !!l.especial, sku: l.sku || "" };
+        if (modoRoutero()) linea.id = nuevoId("L-");   // el servidor identifica cada línea por UUID
+        return linea;
       }),
       otrosCargos: b.otrosCargos || 0, descuento: 0, descuentoModo: b.descuentoModo || "$", descuentoValor: b.descuentoValor || 0,
       subtotal: 0, iva: 0, sodaTax: 0, total: 0, estado: "abierta", notas: b.notas || "", firma: null, firmaNombre: "",
@@ -778,6 +834,7 @@ LP.datos = (function () {
     }
     v.ticket = tomarTicket();
     v.invoice = "INV-" + new Date(v.fecha).getFullYear() + "-" + v.ticket;
+    if (modoRoutero()) v.ticketProvisional = true;   // el número definitivo lo asigna el servidor
     if (b.deCotizacionId) {
       v.deCotizacion = b.deCotizacionId;
       var cot = venta(b.deCotizacionId);
@@ -786,6 +843,7 @@ LP.datos = (function () {
     db.ventas.push(v);
     avisos = descontarInventario(v);
     var pago = pagoDeVenta(v, pagoInfo);
+    if (modoRoutero()) LP.syncEntidad.opVenta(v, pago);
     cambiar(["ventas", "productos", "movimientos", "config", "pagos"]);
     return { venta: v, pago: pago, avisos: avisos };
   }
@@ -809,11 +867,12 @@ LP.datos = (function () {
     var monto = Math.min(info.recibido, v.total);
     if (monto <= 0) return null;
     var p = {
-      id: U.id("PG-"), recibo: tomarRecibo(), fecha: new Date().toISOString(), clienteId: v.clienteId,
+      id: nuevoId("PG-"), recibo: tomarRecibo(), fecha: new Date().toISOString(), clienteId: v.clienteId,
       cliente: { nombre: v.cliente.nombre, direccion: v.cliente.direccion }, monto: monto, metodo: info.metodo,
       referencia: info.referencia || "", nota: "Pago con ticket #" + v.ticket, vendedor: v.vendedor,
       aplicaciones: [{ ventaId: v.id, ticket: v.ticket, monto: monto }], anulado: false
     };
+    if (modoRoutero()) p.reciboProvisional = true;
     if (info.metodo === "Efectivo" && info.recibido > monto) { p.recibido = info.recibido; p.cambio = info.recibido - monto; }
     db.pagos.push(p);
     return p;
@@ -823,6 +882,7 @@ LP.datos = (function () {
   function editarVenta(id, b, pagoInfo) {
     var vieja = venta(id);
     if (!vieja || !sePuedeEditar(vieja)) throw new Error("Esta venta ya no se puede editar.");
+    if (modoRoutero() && vieja.enRoutero) throw new Error("Una venta ya enviada a Routero no se puede editar. Anúlela y haga una nueva.");
     if (vieja.inventarioDescontado !== false) vieja.lineas.forEach(function (l) {
       moverInventario(l.varianteId, "anulacion", l.cajas, "Edición ticket #" + vieja.ticket + " (se devuelve lo anterior)", vieja.id);
     });
@@ -853,6 +913,7 @@ LP.datos = (function () {
   function anularVenta(id, motivo) {
     var v = venta(id);
     if (!v || v.estado === "anulada") return null;
+    if (modoRoutero() && v.enRoutero) { LP.syncEntidad.opAnular(v, motivo); v.anuladaAqui = true; }
     v.estado = "anulada";
     v.anuladaEn = new Date().toISOString();
     v.motivoAnulacion = motivo || "";
@@ -875,10 +936,12 @@ LP.datos = (function () {
     if (!v) return null;
     v.entrega = v.entrega || { fecha: U.proximoDiaHabil(U.hoy()), camionId: "", orden: 1, estado: "pendiente", entregadoEn: null, recibidoPor: "", nota: "" };
     var moverA = (cambios.fecha && cambios.fecha !== v.entrega.fecha) || (cambios.camionId !== undefined && cambios.camionId !== v.entrega.camionId);
+    var rutaAntes = { fecha: v.entrega.fecha, camionId: v.entrega.camionId };
     Object.keys(cambios).forEach(function (k) { v.entrega[k] = cambios[k]; });
     if (moverA && cambios.orden === undefined) v.entrega.orden = siguienteOrden(v.entrega.fecha, v.entrega.camionId) ;
     if (cambios.estado === "entregado" && !v.entrega.entregadoEn) v.entrega.entregadoEn = new Date().toISOString();
     if (cambios.estado && cambios.estado !== "entregado") v.entrega.entregadoEn = null;
+    if (modoRoutero()) LP.syncEntidad.opEntrega(v, rutaAntes, cambios);
     cambiar(["ventas"]);
     return v;
   }
@@ -890,6 +953,7 @@ LP.datos = (function () {
     if (j < 0 || j >= lista.length) return;
     var tmp = lista[i]; lista[i] = lista[j]; lista[j] = tmp;
     lista.forEach(function (x, k) { x.entrega.orden = k + 1; });
+    if (modoRoutero()) LP.syncEntidad.opRuta(v.entrega.fecha, v.entrega.camionId);
     cambiar(["ventas"]);
   }
   /** Ventas a repartir un día en un camión ("" = sin asignar), ordenadas. */
@@ -992,11 +1056,12 @@ LP.datos = (function () {
     if (d.monto > aplicado && !d.aFavor) throw new Error("El monto es mayor que lo que debe. Confirme que quede a favor del cliente.");
     var saldoAnterior = saldoCliente(c.id);
     var p = {
-      id: U.id("PG-"), recibo: tomarRecibo(), fecha: new Date().toISOString(), clienteId: c.id,
+      id: nuevoId("PG-"), recibo: tomarRecibo(), fecha: new Date().toISOString(), clienteId: c.id,
       cliente: { nombre: c.nombre, direccion: c.direccion }, monto: d.monto, metodo: d.metodo || "Efectivo",
       referencia: d.referencia || "", nota: d.nota || "", vendedor: db.config.vendedorActual || "",
       aplicaciones: apps, anulado: false, saldoAnterior: saldoAnterior
     };
+    if (modoRoutero()) { p.reciboProvisional = true; LP.syncEntidad.opAbonos(p); }
     db.pagos.push(p);
     cambiar(["pagos", "config"]);
     p.saldoPosterior = saldoCliente(c.id);
@@ -1009,6 +1074,7 @@ LP.datos = (function () {
    */
   function aplicarAFavor(clienteId) {
     var total = 0;
+    if (modoRoutero()) return 0;   // el servidor no reasigna cobros: en Routero un cobro solo se corrige anulando la venta
     var lista = db.pagos.filter(function (p) { return !p.anulado && p.clienteId === clienteId; })
       .sort(function (a, b) { return a.fecha < b.fecha ? -1 : 1; });
     lista.forEach(function (p) {
@@ -1039,6 +1105,7 @@ LP.datos = (function () {
   function anularPago(id, motivo) {
     var p = pago(id);
     if (!p || p.anulado) return null;
+    if (modoRoutero() && p.enRoutero) throw new Error("Un cobro enviado a Routero solo se corrige anulando la venta.");
     p.anulado = true; p.anuladoEn = new Date().toISOString(); p.motivoAnulacion = motivo || "";
     cambiar(["pagos"]);
     return p;
@@ -1069,7 +1136,7 @@ LP.datos = (function () {
   }
   /** modo "reemplazar": todo como en el archivo. "combinar": agrega lo que no existe (por id). */
   function importarTodo(o, modo) {
-    if (sync) throw new Error("Restaure respaldos en una copia local antes de la conciliación.");
+    if (sync || modoRoutero()) throw new Error("Restaure respaldos en una copia local antes de la conciliación.");
     var err = validarRespaldo(o);
     if (err) throw new Error(err);
     var d = o.datos;
@@ -1095,7 +1162,7 @@ LP.datos = (function () {
 
   /** Borra todo y vuelve a los datos de fábrica. */
   function borrarTodo() {
-    if (sync) return false;
+    if (sync || modoRoutero()) return false;
     sembrar(); completarConfig(); invalidar();
     try { COLECCIONES.forEach(function (c) { localStorage.removeItem(PREFIJO_LS + c); }); } catch (e) { /* nada */ }
     programarGuardado(); avisar();
@@ -1107,7 +1174,7 @@ LP.datos = (function () {
   function hayDemo() { return db.ventas.some(function (v) { return v.demo; }) || db.movimientos.some(function (m) { return m.demo; }); }
 
   function cargarDemo() {
-    if (sync) return false;
+    if (sync || modoRoutero()) return false;
     if (hayDemo()) return false;
     // variantes reales con precio (se buscan por nombre para no depender de ids)
     function buscar(nombre, tamano, sabor) {
@@ -1197,6 +1264,7 @@ LP.datos = (function () {
     copiaSync: copiaSync, aplicarSync: aplicarSync, vincularSync: vincularSync, guardarSync: guardarSync,
     quedanEnRango: quedanEnRango, agregarRango: agregarRango, verProximo: verProximo, usaRangos: usaRangos,
     huboSinRango: function () { var s = sinRango; sinRango = false; return s; },
+    cola: function () { return db.cola; }, encolarOp: encolarOp, colaCambio: colaCambio, remotoAplicado: remotoAplicado, nuevoId: nuevoId,
     iniciar: iniciar, guardarAhora: guardarAhora, fusionarSemilla: fusionarSemilla,
     motor: function () { return motor; }, estado: function () { return estado; },
     alCambiar: function (fn) { oyentes.push(fn); },

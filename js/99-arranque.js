@@ -4,7 +4,7 @@
    3) dibuja la pantalla  4) registra el service worker (solo en http/https)
    ===================================================================== */
 var LP = window.LP = window.LP || {};
-LP.VERSION = "1.2.1-piloto";
+LP.VERSION = "1.3.0-piloto";
 
 (function () {
   "use strict";

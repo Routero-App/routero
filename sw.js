@@ -3,7 +3,7 @@
    Al publicar una versión nueva, CAMBIE el número de VERSION para que los
    iPads descarguen los archivos nuevos.
    ===================================================================== */
-var VERSION = "lapopular-v1.2.1-piloto";
+var VERSION = "lapopular-v1.3.0-piloto";
 var ARCHIVOS = [
   "./", "index.html", "manifest.webmanifest", "css/app.css", "css/ajustes.css",
   "js/02-util.js", "js/00-datos-semilla.js", "js/01-almacen.js", "js/05-marca.js", "js/06-permisos.js", "js/recibo.js", "js/10-app.js", "js/11-comunes.js",

@@ -6,17 +6,20 @@
 #   - lp_routero: boot + routero-v1/20261114_routero_v1.sql + pruebas de ChatGPT y de Claude
 #   - lp_login  : boot + migraciones 20261116* (v1 + login) + pruebas de ChatGPT, de Claude y pruebas_login.sql
 #   - lp_v2     : boot + migraciones 20261116* + 20261118000100 (esquema v2) + routero-v1/pruebas_v2.sql
+#   - lp_cc     : boot + todas las migraciones de Routero (incluye 20261118000200: catálogo, inventario, camiones, contadores,
+#                 chofer; y 20261118000300: el despacho también vende) + routero-v1/pruebas_v2.sql (regresión) + routero-v1/pruebas_catalogo_chofer.sql
 #   - lp_sync_entidad_<pid>: las mismas migraciones + el cliente de sincronización por entidad (pruebas/prueba_sync_entidad_pg.js)
 # Nunca apuntar PGURL a un Supabase real.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${PGURL:?Falta PGURL (servidor PostgreSQL desechable)}"
 psqlq() { psql -v ON_ERROR_STOP=1 -q -X "$@"; }
-for db in lp_piloto lp_routero lp_login lp_v2; do psqlq "$PGURL/postgres" -c "drop database if exists $db" -c "create database $db"; done
-trap 'for db in lp_piloto lp_routero lp_login lp_v2; do psql -q -X "$PGURL/postgres" -c "drop database if exists $db" >/dev/null 2>&1 || true; done' EXIT
+for db in lp_piloto lp_routero lp_login lp_v2 lp_cc; do psqlq "$PGURL/postgres" -c "drop database if exists $db" -c "create database $db"; done
+trap 'for db in lp_piloto lp_routero lp_login lp_v2 lp_cc; do psql -q -X "$PGURL/postgres" -c "drop database if exists $db" >/dev/null 2>&1 || true; done' EXIT
 # Los roles anon/authenticated son globales: crearlos solo si faltan
 psqlq "$PGURL/postgres" -c "do \$\$ begin create role anon; exception when duplicate_object then null; end \$\$;" \
-                        -c "do \$\$ begin create role authenticated; exception when duplicate_object then null; end \$\$;"
+                        -c "do \$\$ begin create role authenticated; exception when duplicate_object then null; end \$\$;" \
+                        -c "do \$\$ begin create role service_role; exception when duplicate_object then null; end \$\$;"
 boot() { grep -v '^create role' routero-v1/boot.sql | psqlq "$PGURL/$1"; }
 
 echo "== Piloto (esquema de una empresa)"
@@ -51,9 +54,17 @@ echo "✓ routero v1 + login: migraciones + pruebas (aislamiento, roles, invitac
 
 echo "== Routero v2 (RPC transaccionales: venta, abono, anulación, rutas, cambios_desde)"
 boot lp_v2
-for m in supabase/migrations/20261116*.sql supabase/migrations/20261118*.sql; do psqlq "$PGURL/lp_v2" -f "$m"; done
+for m in supabase/migrations/20261116*.sql supabase/migrations/20261118000100_*.sql; do psqlq "$PGURL/lp_v2" -f "$m"; done
 psqlq "$PGURL/lp_v2" -f routero-v1/pruebas_v2.sql
 echo "✓ routero v2: migraciones + pruebas (idempotencia, numeración, permisos, anulación, rutas, cambios)"
+
+echo "== Routero v2 + catálogo/chofer (20261118000200): variantes, inventario, camiones, contadores iniciales, visibilidad del chofer"
+boot lp_cc
+for m in supabase/migrations/20261116*.sql supabase/migrations/20261118*.sql; do psqlq "$PGURL/lp_cc" -f "$m"; done
+psqlq "$PGURL/lp_cc" -f routero-v1/pruebas_v2.sql                 # regresión: v2 sigue pasando con la migración nueva encima
+psqlq "$PGURL/lp_cc" -f routero-v1/pruebas_catalogo_chofer.sql
+psqlq "$PGURL/lp_cc" -f routero-v1/pruebas_despacho_abonos.sql
+echo "✓ routero catálogo/chofer: migración + pruebas (permisos, aislamiento, idempotencia, contadores, chofer, lápidas)"
 
 echo "== Routero v2: concurrencia real (sesiones psql en paralelo sobre la misma empresa)"
 psqlq "$PGURL/lp_v2" <<'SQL'
@@ -93,3 +104,4 @@ echo "✓ concurrencia: 9 ventas (8 distintas + 1 op repetido 4 veces) -> ticket
 echo "== Routero v2: el cliente real (js/01-almacen.js + js/04-sync-entidad.js) contra estas mismas RPC"
 # crea y borra su propia base (lp_sync_entidad_<pid>); necesita Node 20 o más nuevo
 node pruebas/prueba_sync_entidad_pg.js
+

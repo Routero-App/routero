@@ -180,14 +180,71 @@ LP.syncEntidad = (function () {
     return { nombre: String(p.nombre || ""), activo: p.activo !== false, foto_url: String(p.fotoUrl || "") };
   }
   function opProducto(p) {
-    var campos = camposProducto(p);
     if (!UUID.test(p.id)) return soloLocal("producto");
+    var campos = camposProducto(p);
     var prev = ultimaOp("productos", p.id);
-    if (!p.version && !prev) { crearOp("aplicar", "productos", p.id, 0, campos, []); p.remoto = campos; return; }
-    var dif = difCampos(campos, p.remoto, ["nombre", "activo", "foto_url"]);
-    if (!dif) return;
-    crearOp("aplicar", "productos", p.id, prev ? null : p.version, dif, [idOp(prev)]);
-    p.remoto = Object.assign({}, p.remoto || {}, dif);
+    if (!p.version && !prev) { crearOp("aplicar", "productos", p.id, 0, campos, []); p.remoto = campos; }
+    else {
+      var dif = difCampos(campos, p.remoto, ["nombre", "activo", "foto_url"]);
+      if (dif) {
+        crearOp("aplicar", "productos", p.id, prev ? null : p.version, dif, [idOp(prev)]);
+        p.remoto = Object.assign({}, p.remoto || {}, dif);
+      }
+    }
+    opVariantes(p);
+  }
+
+  /* ---- variantes: alta/edición de presentaciones, precio por caja y costo (solo dueño; routero_variante_guardar) ---- */
+  var CAMPOS_VARIANTE = ["activo", "precio_centavos", "costo_centavos", "tamano", "sabor", "unidades", "oz", "sku", "minimo", "desde", "sugerido"];
+  function numeroONulo(n) { return n === null || n === undefined || n === "" || isNaN(Number(n)) ? null : Number(n); }
+  /** La variante local como campos planos comparables. El costo solo lo conoce (y lo manda) el dueño. */
+  function planoVariante(v, conCosto) {
+    var pl = { activo: v.activo !== false, precio_centavos: v.sinPrecio || numeroONulo(v.precio) === null ? null : entero(v.precio),
+               tamano: recortar(v.tamano, 120), sabor: recortar(v.sabor, 120), unidades: v.unidades ? entero(v.unidades) : null,
+               oz: numeroONulo(v.oz), sku: recortar(v.sku, 120), minimo: entero(v.minimo), desde: !!v.desde, sugerido: !!v.sugerido };
+    if (conCosto && numeroONulo(v.costo) !== null) pl.costo_centavos = entero(v.costo);
+    return pl;
+  }
+  /** Campos planos → forma de la RPC: activo, precio y costo van sueltos; el resto, dentro de datos. */
+  function cambiosVariante(plano, id, productoId) {
+    var c = { id: id }, datos = {}, hay = false;
+    if (productoId) c.producto_id = productoId;
+    Object.keys(plano).forEach(function (k) {
+      if (k === "activo" || k === "precio_centavos" || k === "costo_centavos") c[k] = plano[k];
+      else { datos[k] = plano[k]; hay = true; }
+    });
+    if (hay) c.datos = datos;
+    return c;
+  }
+  function opVariantes(p) {
+    var s = sesion(), antes = D().producto(p.id), ids = {};
+    var lista = (p.variantes || []).filter(function (v) { ids[v.id] = true; return true; });
+    // presentaciones que ya existían en Routero y ya no están: se desactivan (la venta y el inventario las siguen referenciando)
+    var quitadas = antes && antes !== p ? antes.variantes.filter(function (v) { return !ids[v.id] && v.remota && UUID.test(v.id); }) : [];
+    var hayTrabajo = quitadas.length || lista.some(function (v) {
+      var pl = planoVariante(v, s.rol === "dueno");
+      return UUID.test(v.id) && (!(v.remota || ultimaOp("variantes", v.id)) || difCampos(pl, v.remoto, Object.keys(pl)));
+    });
+    if (!hayTrabajo) return;
+    if (s.rol !== "dueno") return soloLocal("variante", "Solo el dueño puede cambiar presentaciones y precios en Routero: este cambio quedó solo en este dispositivo.");
+    var depProducto = idOp(ultimaOp("productos", p.id));
+    quitadas.forEach(function (v) {
+      var prev = ultimaOp("variantes", v.id);
+      crearOp("variante.guardar", "variantes", v.id, prev ? null : (v.version || 0), { id: v.id, activo: false }, [idOp(prev)]);
+    });
+    lista.forEach(function (v) {
+      if (!UUID.test(v.id)) return soloLocal("variante");
+      var plano = planoVariante(v, true), prev = ultimaOp("variantes", v.id);
+      if (!v.remota && !prev) {                                     // alta: depende de que exista el producto
+        crearOp("variante.guardar", "variantes", v.id, 0, cambiosVariante(plano, v.id, p.id), [depProducto]);
+        v.remoto = plano;
+        return;
+      }
+      var dif = difCampos(plano, v.remoto, Object.keys(plano));
+      if (!dif) return;
+      crearOp("variante.guardar", "variantes", v.id, prev ? null : (v.version || 0), cambiosVariante(dif, v.id, null), [idOp(prev)]);
+      v.remoto = Object.assign({}, v.remoto || {}, dif);
+    });
   }
 
   /* ---- configuración de la empresa (zona horaria y moneda) ---- */
@@ -197,17 +254,93 @@ LP.syncEntidad = (function () {
     if (typeof c.zonaHoraria === "string" && c.zonaHoraria) campos.zona_horaria = c.zonaHoraria;
     if (typeof c.moneda === "string" && c.moneda) campos.moneda = c.moneda;
     var dif = difCampos(campos, v.configRemoto || {}, Object.keys(campos));
-    if (!dif) return;
-    var prev = ultimaOp("config", emp);
-    crearOp("aplicar", "config", emp, prev ? null : (v.config || 0), dif, [idOp(prev)]);
-    v.configRemoto = Object.assign({}, v.configRemoto || {}, dif);
+    if (dif) {
+      var prev = ultimaOp("config", emp);
+      crearOp("aplicar", "config", emp, prev ? null : (v.config || 0), dif, [idOp(prev)]);
+      v.configRemoto = Object.assign({}, v.configRemoto || {}, dif);
+      D().colaCambio();
+    }
+    opCamiones(c);
+  }
+
+  /* ---- camiones: nombre, capacidad, chofer asignado y baja (routero_camion_guardar; dueño y despacho) ---- */
+  function camposCamion(cam) {
+    return { nombre: String(cam.nombre || ""), capacidad: entero(cam.capacidad), chofer_id: UUID.test(cam.choferId || "") ? cam.choferId : null, activo: true };
+  }
+  /** Versiones de camiones conocidas por el servidor (para dar de baja uno que ya no está en la lista local). */
+  function camionesConocidos() {
+    var m = cola().mapa[sesion().empresaId] = cola().mapa[sesion().empresaId] || {};
+    return (m.camiones = m.camiones || {});
+  }
+  function opCamiones(c) {
+    var s = sesion(), conocidos = camionesConocidos(), lista = c.camiones || [];
+    if (!lista.length && !Object.keys(conocidos).length) return;
+    if (s.rol !== "dueno" && s.rol !== "despacho") return;
+    var cambiaChofer = {};
+    lista.forEach(function (cam) {
+      if (!UUID.test(cam.id)) return;                         // camión de antes: se activa desde Configuración → Camiones
+      var campos = camposCamion(cam), prev = ultimaOp("camiones", cam.id);
+      if (!(cam.id in conocidos) && !prev) {
+        crearOp("camion.guardar", "camiones", cam.id, 0, Object.assign({ id: cam.id }, campos), []);
+        cam.remoto = campos; conocidos[cam.id] = 0;
+        return;
+      }
+      var dif = difCampos(campos, cam.remoto, Object.keys(campos));
+      if (!dif) return;
+      crearOp("camion.guardar", "camiones", cam.id, prev ? null : (conocidos[cam.id] || 0), Object.assign({ id: cam.id }, dif), [idOp(prev)]);
+      if ("chofer_id" in dif) cambiaChofer[cam.id] = cam;
+      cam.remoto = Object.assign({}, cam.remoto || {}, dif);
+    });
+    Object.keys(conocidos).forEach(function (id) {            // quitados de la lista: se desactivan en Routero
+      if (lista.some(function (x) { return x.id === id; })) return;
+      var prev = ultimaOp("camiones", id);
+      crearOp("camion.guardar", "camiones", id, prev ? null : (conocidos[id] || 0), { id: id, activo: false }, [idOp(prev)]);
+      delete conocidos[id];
+    });
+    // las rutas de hoy en adelante de un camión cuyo chofer cambió pasan al chofer nuevo (el servidor reasigna ruta por ruta)
+    var hoy = LP.util && LP.util.hoy ? LP.util.hoy() : ahora().slice(0, 10), ids = rutasEmpresa();
+    Object.keys(ids).forEach(function (clave) {
+      var partes = clave.split("|"), cam = cambiaChofer[partes[1]];
+      if (cam && partes[0] >= hoy) opRuta(partes[0], cam.id, cam);
+    });
     D().colaCambio();
   }
 
+  /** Choferes activos de la empresa para elegir el del camión. Sin conexión: la última lista conocida. */
+  async function choferes() {
+    var c = ctx(), m = cola() && sesion() ? (cola().mapa[sesion().empresaId] = cola().mapa[sesion().empresaId] || {}) : null;
+    if (!c) return m && m.choferes ? m.choferes : [];
+    try {
+      var l = await rpc(c, "routero_choferes", { p_empresa: c.empresaId });
+      if (Array.isArray(l)) { m.choferes = l; D().colaCambio(); await D().guardarAhora(); }
+    } catch (e) { /* sin conexión: queda la última lista */ }
+    return m.choferes || [];
+  }
+
+  /* ---- inventario: entradas, ajustes y devoluciones (routero_inventario_registrar; dueño y despacho) ---- */
+  /** movs = movimientos locales ya creados (con UUID). Todo o nada: si alguna presentación no existe en Routero queda solo local. */
+  function opInventario(tipo, movs, nota, conteos) {
+    var s = sesion(), lineas = [], dep = [];
+    if (s.rol !== "dueno" && s.rol !== "despacho") return soloLocal("inventario");
+    for (var i = 0; i < movs.length; i++) {
+      var m = movs[i], u = entero(m.cajas);
+      if (!UUID.test(m.id) || !varianteRemota(m.varianteId)) return soloLocal("inventario");
+      if (!u) continue;                                         // un ajuste sin diferencia no mueve nada
+      var l = { id: m.id, variante_id: m.varianteId, unidades: u };
+      if (conteos && conteos[m.id] !== undefined) l.conteo = entero(conteos[m.id]);
+      lineas.push(l); dep.push(idOp(ultimaOp("variantes", m.varianteId)));
+    }
+    if (!lineas.length) return;
+    var cambios = { tipo: tipo, lineas: lineas };
+    if (nota) cambios.nota = recortar(nota, 300);
+    crearOp("inventario.registrar", "movimientos", lineas[0].id, 0, cambios, dep);
+  }
+
   /* ---- ventas, cobros y anulaciones ---- */
+  /** ¿La variante existe en Routero o su alta va en la cola (la venta o el inventario esperan a esa alta)? */
   function varianteRemota(id) {
     var x = D().variante(id);
-    return !!(x && x.variante.remota && UUID.test(id));
+    return !!(x && UUID.test(id) && (x.variante.remota || ultimaOp("variantes", id)));
   }
   function recortar(t, n) { t = String(t || ""); return t.length > n ? t.slice(0, n) : t; }
 
@@ -218,10 +351,11 @@ LP.syncEntidad = (function () {
     if (!UUID.test(v.id)) return soloLocal("venta", AVISO);
     var cliente = D().cliente(v.clienteId), cr = clienteRemoto(cliente);
     if (!cr) return soloLocal("venta", AVISO);
-    var lineas = [];
+    var lineas = [], depVar = [];
     for (var i = 0; i < v.lineas.length; i++) {
       var l = v.lineas[i], cant = entero(l.cajas), precio = entero(l.precio);
       if (!UUID.test(l.id || "") || !varianteRemota(l.varianteId) || cant < 1 || precio < 0) return soloLocal("venta", AVISO);
+      depVar.push(idOp(ultimaOp("variantes", l.varianteId)));      // una presentación nueva espera a que exista en Routero
       lineas.push({ id: l.id, variante_id: l.varianteId, cantidad: cant, precio_centavos: precio,
         datos: { productoId: l.productoId, descripcion: recortar(l.descripcion, 300), unidades: l.unidades || null, oz: l.oz || null,
                  aplicaSodaTax: !!l.aplicaSodaTax, especial: !!l.especial, sku: recortar(l.sku, 60) } });
@@ -237,7 +371,7 @@ LP.syncEntidad = (function () {
                  recibido: pago.recibido || null, cambio: pago.cambio || null } };
       pago.enRoutero = true;
     }
-    crearOp("venta.confirmar", "ventas", v.id, 0, cambios, [cr.dep]);
+    crearOp("venta.confirmar", "ventas", v.id, 0, cambios, [cr.dep].concat(depVar));
     v.enRoutero = true;
     if (v.entrega && v.entrega.camionId) opRuta(v.entrega.fecha, v.entrega.camionId);
   }
@@ -280,8 +414,8 @@ LP.syncEntidad = (function () {
   }
 
   /** La lista ordenada de paradas de (fecha, camión) → routero_ruta_guardar. Sin camión/chofer de Routero queda local. */
-  function opRuta(fecha, camionId) {
-    var cam = camionId ? camion(camionId) : null;
+  function opRuta(fecha, camionId, camObj) {
+    var cam = camionId ? (camObj || camion(camionId)) : null;
     if (!cam || !UUID.test(cam.id) || !UUID.test(cam.choferId || "")) return;   // sin camión o chofer de Routero: la ruta queda local
     var ids = rutasEmpresa(), clave = claveRuta(fecha, camionId);
     var rutaId = ids[clave] = ids[clave] || uuid();
@@ -330,7 +464,10 @@ LP.syncEntidad = (function () {
     "venta.confirmar": function (op) { return ["routero_venta_confirmar", { p_empresa: op.empresa_id, p_op: op.op_id, p_venta: op.cambios }]; },
     "abono.registrar": function (op) { return ["routero_abono_registrar", { p_empresa: op.empresa_id, p_op: op.op_id, p_abono: op.cambios }]; },
     "venta.anular": function (op) { return ["routero_venta_anular", { p_empresa: op.empresa_id, p_op: op.op_id, p_venta: op.id, p_motivo: op.cambios.motivo }]; },
-    "ruta.guardar": function (op) { return ["routero_ruta_guardar", { p_empresa: op.empresa_id, p_op: op.op_id, p_version: op.version_base, p_ruta: op.cambios }]; }
+    "ruta.guardar": function (op) { return ["routero_ruta_guardar", { p_empresa: op.empresa_id, p_op: op.op_id, p_version: op.version_base, p_ruta: op.cambios }]; },
+    "variante.guardar": function (op) { return ["routero_variante_guardar", { p_empresa: op.empresa_id, p_op: op.op_id, p_version: op.version_base, p_variante: op.cambios }]; },
+    "camion.guardar": function (op) { return ["routero_camion_guardar", { p_empresa: op.empresa_id, p_op: op.op_id, p_version: op.version_base, p_camion: op.cambios }]; },
+    "inventario.registrar": function (op) { return ["routero_inventario_registrar", { p_empresa: op.empresa_id, p_op: op.op_id, p_mov: op.cambios }]; }
   };
 
   async function rpc(c, nombre, args) {
@@ -359,6 +496,8 @@ LP.syncEntidad = (function () {
     if (op.entidad === "config") { return (c.versiones[emp] || {}).config; }
     if (op.entidad === "paradas") { return (c.paradas[op.id] || {}).version; }
     if (op.entidad === "rutas") { return (c.rutas[op.id] || {}).version; }
+    if (op.entidad === "variantes") { var x = D().variante(op.id); return x && x.variante.version; }
+    if (op.entidad === "camiones") { var k = ((c.mapa[emp] || {}).camiones || {})[op.id]; return typeof k === "number" && k > 0 ? k : undefined; }
     return undefined;
   }
 
@@ -460,6 +599,17 @@ LP.syncEntidad = (function () {
       var c = cola(), reg = c.rutas[op.id] = c.rutas[op.id] || {};
       reg.version = r.version; reg.camionId = op.cambios.camion_id; reg.choferId = op.cambios.chofer_id; reg.fecha = op.cambios.fecha;
     },
+    "variante.guardar": function (op, r, T) {
+      var x = D().variante(op.id);
+      if (x) { x.variante.remota = true; x.variante.version = r.version; T.productos = true; }
+    },
+    "camion.guardar": function (op, r, T) {
+      var conocidos = camionesConocidos();
+      if (op.cambios.activo === false) delete conocidos[op.id]; else conocidos[op.id] = r.version;
+      var cam = camion(op.id);
+      if (cam) { cam.version = r.version; T.config = true; }
+    },
+    "inventario.registrar": function () { /* los movimientos locales ya tienen el UUID del servidor: la lectura no los cuenta dos veces */ },
     "aplicar": function (op, r, T) {
       var c = cola(), emp = op.empresa_id;
       if (op.entidad === "clientes") { var cl = D().cliente(clienteLocal(op.id)); if (cl) { cl.version = r.version; T.clientes = true; } }
@@ -519,20 +669,39 @@ LP.syncEntidad = (function () {
       T.productos = true;
     },
     variantes: function (f, T) {
-      var d = f.fila.datos || {}, p = D().producto(f.fila.producto_id);
-      if (!p) { p = { id: f.fila.producto_id, nombre: "(producto)", categoria: "General", variantes: [], stub: true }; D().productos().push(p); }
+      var pend = pendientesDe("variantes", f.id);
+      if (pend.length) return guardarAparte(pend, f.fila);
+      var fila = f.fila, d = fila.datos || {}, p = D().producto(fila.producto_id);
+      if (!p) { p = { id: fila.producto_id, nombre: "(producto)", categoria: "General", variantes: [], stub: true }; D().productos().push(p); }
       var v = p.variantes.filter(function (x) { return x.id === f.id; })[0];
       if (!v) { v = { id: f.id, existencias: 0 }; p.variantes.push(v); }
       Object.keys(d).forEach(function (k) { if (k !== "existencias" && k !== "id") v[k] = d[k]; });
-      v.remota = true; v.version = f.fila.version;
+      // precio y activo son columnas desde 20261118000200; las filas anteriores traían el precio dentro de datos
+      if (fila.precio_centavos !== undefined && fila.precio_centavos !== null) { v.precio = fila.precio_centavos; v.sinPrecio = false; }
+      else if (fila.precio_centavos === null && d.precio === undefined) { v.precio = 0; v.sinPrecio = true; }
+      if (fila.activo !== undefined) v.activo = fila.activo !== false;
+      if (fila.costo_centavos !== undefined && fila.costo_centavos !== null) v.costo = fila.costo_centavos;
+      v.remota = true; v.version = fila.version;
+      v.remoto = planoVariante(v, fila.costo_centavos !== undefined);
       T.productos = true;
     },
     camiones: function (f, T) {
+      var pend = pendientesDe("camiones", f.id);
+      if (pend.length) return guardarAparte(pend, f.fila);
       var d = f.fila.datos || {}, lista = D().config().camiones = D().config().camiones || [];
       var cam = lista.filter(function (x) { return x.id === f.id; })[0];
+      var conocidos = camionesConocidos();
+      if (d.activo === false) {                                   // desactivado en Routero: sale de la lista local
+        if (cam) { lista.splice(lista.indexOf(cam), 1); T.config = true; }
+        delete conocidos[f.id];
+        return;
+      }
+      conocidos[f.id] = f.fila.version;
       if (!cam) { cam = { id: f.id }; lista.push(cam); }
       cam.nombre = d.nombre || cam.nombre || "Camión"; cam.capacidad = d.capacidad || cam.capacidad || 450;
-      if (d.chofer_id || d.choferId) cam.choferId = d.chofer_id || d.choferId;
+      if ("chofer_id" in d || "choferId" in d) cam.choferId = d.chofer_id || d.choferId || "";   // null = sin chofer
+      cam.version = f.fila.version; cam.remoto = camposCamion(cam);
+      D().colaCambio();
       T.config = true;
     },
     config: function (f, T) {
@@ -680,15 +849,44 @@ LP.syncEntidad = (function () {
       var c = cola(); delete c.rutas[f.id];
       Object.keys(c.rutaIds).forEach(function (e) { Object.keys(c.rutaIds[e]).forEach(function (k) { if (c.rutaIds[e][k] === f.id) delete c.rutaIds[e][k]; }); });
     },
-    clientes: function (f, T) { if (!pendientesDe("clientes", f.id).length) FILAS.clientes({ id: f.id, fila: { version: 0, datos: { activo: false } } }, T); }
+    clientes: function (f, T) { if (!pendientesDe("clientes", f.id).length) FILAS.clientes({ id: f.id, fila: { version: 0, datos: { activo: false } } }, T); },
+    // Lápidas que recibe un chofer cuando la parada que hacía visible una venta se quita o la ruta pasa a otro chofer.
+    // Solo se borra lo que vino del servidor y no tiene nada pendiente en la cola: lo hecho en este dispositivo no se pierde.
+    ventas: function (f, T) {
+      var l = D().ventas(), i = l.findIndex(function (v) { return v.id === f.id; });
+      if (i < 0 || l[i].origen !== "servidor" || pendientesDe("ventas", f.id).length) return;
+      l.splice(i, 1);
+      D().pagos().filter(function (p) { return p.aplicaciones.every(function (a) { return a.ventaId === f.id; }); }).forEach(function (p) { D().pagos().splice(D().pagos().indexOf(p), 1); });
+      var h = cola().huerfanas;
+      if (h.lineas) delete h.lineas[f.id];
+      if (h.pagos) delete h.pagos[f.id];
+      T.ventas = true; T.pagos = true; D().colaCambio();
+    },
+    lineas_venta: function (f, T) {
+      D().ventas().forEach(function (v) {
+        if (v.origen !== "servidor") return;
+        var n = (v.lineas || []).length;
+        v.lineas = (v.lineas || []).filter(function (l) { return l.id !== f.id; });
+        if (v.lineas.length !== n) T.ventas = true;
+      });
+    },
+    pagos: function (f, T) {
+      var p = pagoDeId(f.id);
+      if (p && p.origen === "servidor") { D().pagos().splice(D().pagos().indexOf(p), 1); T.pagos = true; }
+    }
   };
 
   function aplicarCambios(cambios, T) {
     var ix = { movimientos: {}, ventas: {} };
     D().movimientos().forEach(function (m) { ix.movimientos[m.id] = true; });
-    cambios.forEach(function (f) {
+    // filas con la misma revisión llegan ordenadas por nombre de entidad: los movimientos van al final para que la
+    // presentación (y su venta) ya exista cuando se suman a la existencia
+    var ordenados = cambios.filter(function (f) { return f.baja || f.entidad !== "movimientos"; })
+      .concat(cambios.filter(function (f) { return !f.baja && f.entidad === "movimientos"; }));
+    ordenados.forEach(function (f) {
       var h = f.baja ? BAJAS[f.entidad] : FILAS[f.entidad];
       if (h) h(f, T, ix);
+      if (f.entidad === "productos" || f.entidad === "variantes") D().invalidar();   // el índice de presentaciones se rehace con la nueva
     });
   }
 
@@ -761,6 +959,8 @@ LP.syncEntidad = (function () {
      Conciliación manual
      ------------------------------------------------------------------ */
   /** Quita una operación y todo lo que dependía de ella. Devuelve cuántas se quitaron. */
+  /** Acciones que se pueden reenviar con la versión vigente y un op_id nuevo (el servidor responde "conflicto" con la fila). */
+  var REENVIABLE = { "aplicar": true, "ruta.guardar": true, "variante.guardar": true, "camion.guardar": true };
   function descartar(opId) {
     var c = cola(), n = 0, fuera = [opId], cambio = true;
     while (cambio) {
@@ -781,7 +981,7 @@ LP.syncEntidad = (function () {
     var c = cola(), op = c.ops.filter(function (o) { return o.op_id === opId; })[0];
     if (!op) return false;
     var T = {}, ix = { movimientos: {}, ventas: {} }, servidor = op.servidor;
-    if (como === "mio" && op.estado === "conflicto" && servidor && (op.accion === "aplicar" || op.accion === "ruta.guardar")) {
+    if (como === "mio" && op.estado === "conflicto" && servidor && REENVIABLE[op.accion]) {
       var nuevo = uuid(), viejo = op.op_id;
       op.op_id = nuevo; op.version_base = servidor.version; op.estado = "pendiente"; op.intentos = 0; delete op.respuesta; delete op.error; delete op.servidor;
       c.ops.forEach(function (o) { o.depende_de = o.depende_de.map(function (d) { return d === viejo ? nuevo : d; }); });
@@ -840,7 +1040,8 @@ LP.syncEntidad = (function () {
   /* ------------------------------------------------------------------
      Panel (conflictos y pendientes)
      ------------------------------------------------------------------ */
-  var NOMBRE_ACCION = { "venta.confirmar": "Venta", "abono.registrar": "Cobro", "venta.anular": "Anulación", "ruta.guardar": "Ruta", "aplicar": "Cambio" };
+  var NOMBRE_ACCION = { "venta.confirmar": "Venta", "abono.registrar": "Cobro", "venta.anular": "Anulación", "ruta.guardar": "Ruta", "aplicar": "Cambio",
+                        "variante.guardar": "Presentación", "camion.guardar": "Camión", "inventario.registrar": "Inventario" };
   function panel() {
     if (!LP.ui || !sesion()) return;
     var esc = LP.util.esc, c = cola(), s = sesion();
@@ -848,7 +1049,7 @@ LP.syncEntidad = (function () {
     function fila(o) {
       var estado = o.estado === "conflicto" ? "Conflicto: otra persona cambió esto antes" : o.estado === "rechazada" ? "Rechazado: " + esc(o.error || "") : (bloqueada(o) ? "Espera a otro cambio" : "Pendiente" + (o.error ? " · " + esc(o.error) : ""));
       var botones = "";
-      if (o.estado === "conflicto" && o.servidor && (o.accion === "aplicar" || o.accion === "ruta.guardar")) botones += '<button type="button" class="btn btn-chico" data-r="servidor" data-op="' + o.op_id + '">Usar lo de Routero</button><button type="button" class="btn btn-chico" data-r="mio" data-op="' + o.op_id + '">Enviar el mío otra vez</button>';
+      if (o.estado === "conflicto" && o.servidor && REENVIABLE[o.accion]) botones += '<button type="button" class="btn btn-chico" data-r="servidor" data-op="' + o.op_id + '">Usar lo de Routero</button><button type="button" class="btn btn-chico" data-r="mio" data-op="' + o.op_id + '">Enviar el mío otra vez</button>';
       if (o.estado !== "pendiente") botones += '<button type="button" class="btn btn-chico" data-r="descartar" data-op="' + o.op_id + '">Descartar</button>';
       return '<div class="fila-lista"><div class="crece"><div class="nombre-fila">' + esc(NOMBRE_ACCION[o.accion] || o.accion) + " · " + esc(o.entidad) + '</div><div class="sub">' + estado + "</div></div>" + botones + "</div>";
     }
@@ -868,5 +1069,5 @@ LP.syncEntidad = (function () {
   return { activo: activo, iniciar: iniciar, abrir: abrir, sincronizar: sincronizar, texto: function () { texto = calcularTexto(); return texto; },
     panel: panel, resolver: resolver, descartar: descartar, cuentas: cuentas, soloLocal: soloLocal,
     opVenta: opVenta, opAbonos: opAbonos, opAnular: opAnular, opCliente: opCliente, opClienteBaja: opClienteBaja, opProducto: opProducto,
-    opConfig: opConfig, opRuta: opRuta, opEntrega: opEntrega };
+    opConfig: opConfig, opRuta: opRuta, opEntrega: opEntrega, opInventario: opInventario, choferes: choferes };
 })();

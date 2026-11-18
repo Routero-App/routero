@@ -411,5 +411,18 @@ prueba("imprimir() passprnt: navega a la URL, N copias en un solo HTML, aviso > 
   } finally { delete global.window; }
 });
 
+prueba("Números provisionales: el ticket y el recibo lo dicen; el definitivo no lleva la marca", function () {
+  var prov = textoDe(R.lineasVenta(venta({ ticketProvisional: true }), { config: CONFIG, pagos: [] }), 42);
+  cierto(/25370 \(provisional\)/.test(prov), "ticket provisional: " + prov);
+  cierto(!/provisional/.test(textoDe(R.lineasVenta(venta(), { config: CONFIG, pagos: [] }), 42)), "el definitivo no dice provisional");
+  var p = pagoEjemplo(); p.reciboProvisional = true;
+  var tp = textoDe(R.lineasPago(p, { config: CONFIG, saldoAnterior: 0, saldoActual: 0, ticketsProvisionales: { v2: true } }), 42);
+  cierto(/REC-01001 \(provisional\)/.test(tp), "recibo provisional: " + tp);
+  cierto(/25371 \(prov\.\)/.test(tp) && !/25370 \(prov/.test(tp), "solo el ticket aplicado provisional lleva marca: " + tp);
+  cierto(!/provisional/.test(textoDe(R.lineasPago(pagoEjemplo(), { config: CONFIG, saldoAnterior: 0, saldoActual: 0 }), 42)), "recibo definitivo sin marca");
+  verificarAncho(R.lineasPago(p, { config: CONFIG, saldoAnterior: 0, saldoActual: 0, ticketsProvisionales: { v1: true, v2: true } }), 32, "pago prov");
+  verificarAncho(R.lineasVenta(venta({ ticketProvisional: true }), { config: CONFIG, pagos: [] }), 32, "venta prov");
+});
+
 console.log("\n" + ok + " ✓   " + mal + " ✗");
 process.exit(mal ? 1 : 0);

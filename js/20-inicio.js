@@ -64,7 +64,7 @@
         (ult.length ? '<div class="lista-filas">' + ult.map(function (v) {
           var saldo = D.saldoVenta(v);
           return '<a class="fila-lista" href="#/ventas/' + esc(v.id) + '"><div class="crece"><div class="nombre-fila">' +
-            (v.tipo === "cotizacion" ? esc(v.cotizacion || "Cotización") : "#" + v.ticket) + " · " + esc(v.cliente.nombre) + '</div><div class="sub">' +
+            (v.tipo === "cotizacion" ? esc(v.cotizacion || "Cotización") : "#" + v.ticket + ui.provisional(v.ticketProvisional)) + " · " + esc(v.cliente.nombre) + '</div><div class="sub">' +
             esc(U.fechaHora(v.fecha)) + (v.demo ? " · DEMO" : "") + '</div></div><div class="derecha"><div class="negrita num">' + U.dinero(v.total) + "</div>" +
             (v.estado === "anulada" ? ui.insignia("Anulada", "neutro") : v.tipo === "cotizacion" ? ui.insignia("Cotización", "info") :
               saldo > 0 ? '<div class="rojo sub num">Saldo ' + U.dinero(saldo) + "</div>" : ui.insignia("Pagado", "ok")) + "</div></a>";

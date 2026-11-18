@@ -138,10 +138,8 @@ begin
   if (x->>'ticket')::int <> 4 then raise exception '3e ticket tras rechazos: %', x; end if;
 
   -- ===== 4. ABONO =====
-  -- permisos: otro vendedor, despacho y chofer sin parada no pueden
+  -- permisos: otro vendedor y chofer sin parada no pueden; despacho se prueba en pruebas_despacho_abonos.sql
   perform pg_temp.como(pg_temp.u(4));
-  perform pg_temp.falla(format($f$select public.routero_abono_registrar(%L,%L,%L)$f$, ea, pg_temp.id('0e',1), pg_temp.ab(1,v1,100)), '42501');
-  perform pg_temp.como(pg_temp.u(2));
   perform pg_temp.falla(format($f$select public.routero_abono_registrar(%L,%L,%L)$f$, ea, pg_temp.id('0e',1), pg_temp.ab(1,v1,100)), '42501');
   perform pg_temp.como(pg_temp.u(5));
   perform pg_temp.falla(format($f$select public.routero_abono_registrar(%L,%L,%L)$f$, ea, pg_temp.id('0e',1), pg_temp.ab(1,v1,100)), '42501');
@@ -435,7 +433,7 @@ end $$;
 
 -- ===== 9. DESPACHO Y VENTA: con 20261118000300_despacho_vende el despacho vende (incluido el cobro inicial); sin ella, no =====
 -- Esta prueba corre en dos cadenas (v2 sola, en lp_v2, y la cadena completa, en lp_cc): se detecta si la migración está aplicada.
--- El chofer nunca vende. El abono suelto sigue siendo de dueño/vendedor/chofer en las dos cadenas.
+-- El chofer nunca vende. El despacho puede vender según la migración; los abonos del despacho se prueban en pruebas_despacho_abonos.sql.
 do $$
 declare
   ea uuid := pg_temp.id('e0',1);
@@ -473,7 +471,6 @@ begin
     if not exists (select 1 from jsonb_array_elements(public.routero_cambios_desde(ea, 0, 500)->'cambios') e
                    where e->>'entidad' = 'ventas' and e->>'id' = pg_temp.id('e1',91)::text) then raise exception '9d el despacho no ve su venta'; end if;
   end if;
-  -- el abono suelto no es del despacho en ninguna cadena (regla de v2)
-  perform pg_temp.falla(format($f$select public.routero_abono_registrar(%L,%L,%L)$f$, ea, pg_temp.id('0e',91), pg_temp.ab(91,pg_temp.id('e1',2),1)), '42501');
 end $$;
 rollback;
+

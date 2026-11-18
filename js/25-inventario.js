@@ -37,7 +37,7 @@
     var valorTotal = 0, cajasTotal = 0;
     D.productos().forEach(function (p) { p.variantes.forEach(function (v) { var e = v.existencias || 0; if (e > 0) { cajasTotal += e; if (v.costo) valorTotal += e * v.costo; } }); });
     el.innerHTML = (D.controlInventario() ? "" : '<div class="aviso-caja info mb">El control de inventario está apagado (Configuración › Inventario): las ventas no descuentan existencias.</div>') + '<div class="rejilla r3 mb"><div class="tarjeta indicador"><span class="etq">Cajas en bodega</span><span class="valor">' + cajasTotal + "</span></div>" +
-      '<div class="tarjeta indicador"><span class="etq">Valor al costo</span><span class="valor">' + U.dinero(valorTotal) + '</span><span class="det">Solo presentaciones con costo</span></div>' +
+      '<div class="tarjeta indicador col-costo"><span class="etq">Valor al costo</span><span class="valor">' + U.dinero(valorTotal) + '</span><span class="det">Solo presentaciones con costo</span></div>' +
       '<a class="tarjeta indicador" href="#/inventario/faltantes"><span class="etq">Bajo mínimo o negativas</span><span class="valor' + (D.faltantes().length ? " ambar" : "") + '">' + D.faltantes().length + "</span></a></div>" +
       '<div class="fila" style="flex-wrap:nowrap"><div class="buscador" style="flex:1">' + IC.buscar + '<input type="search" id="ix-q" placeholder="Buscar producto, tamaño o sabor…" value="' + esc(fx.q) + '"></div></div>' +
       '<div class="chips mt-s" id="ix-f"><select class="chip" data-f="cat" aria-label="Categoría">' + ui.opciones(cfg.categorias, fx.cat, "Categoría: todas") + "</select>" +
@@ -59,7 +59,7 @@
         });
       });
       var trozo = r.slice(pagX * POR_PAGINA, (pagX + 1) * POR_PAGINA);
-      el.querySelector("#ix-tabla").innerHTML = r.length ? '<p class="sub mb">' + U.plural(r.length, "presentación", "presentaciones") + '</p><div class="tabla-env"><table class="tabla"><thead><tr><th>Producto</th><th class="num">Existencias</th><th class="num ocultar-movil">Mínimo</th><th class="num ocultar-movil">Costo</th><th class="num ocultar-movil">Valor</th><th>Estado</th><th></th></tr></thead><tbody>' +
+      el.querySelector("#ix-tabla").innerHTML = r.length ? '<p class="sub mb">' + U.plural(r.length, "presentación", "presentaciones") + '</p><div class="tabla-env"><table class="tabla"><thead><tr><th>Producto</th><th class="num">Existencias</th><th class="num ocultar-movil">Mínimo</th><th class="num ocultar-movil col-costo">Costo</th><th class="num ocultar-movil col-costo">Valor</th><th>Estado</th><th></th></tr></thead><tbody>' +
         trozo.map(function (x) {
           var e = x.v.existencias || 0;
           var est = C.insigniaStock(x.v);
@@ -95,12 +95,12 @@
     });
     function pintar() {
       var c = m.el.querySelector("#rm-lineas");
-      c.innerHTML = lineas.length ? '<div class="tabla-env"><table class="tabla tabla-variantes"><thead><tr><th>Producto</th><th>Cajas</th><th>Costo/caja (opcional)</th><th></th></tr></thead><tbody>' +
+      c.innerHTML = lineas.length ? '<div class="tabla-env"><table class="tabla tabla-variantes"><thead><tr><th>Producto</th><th>Cajas</th><th class="col-costo">Costo/caja (opcional)</th><th></th></tr></thead><tbody>' +
         lineas.map(function (l, i) {
           var x = D.variante(l.varianteId);
           return '<tr><td><div class="nombre-fila">' + esc(x.producto.nombre) + '</div><div class="sub">' + esc(C.etiquetaVariante(x.variante)) + " · hay " + (x.variante.existencias || 0) + "</div></td>" +
             '<td class="c-num"><input data-i="' + i + '" data-k="cajas" inputmode="numeric" value="' + (l.cajas || "") + '" aria-label="Cajas"></td>' +
-            '<td class="c-dinero"><input data-i="' + i + '" data-k="costo" inputmode="decimal" value="' + (l.costo !== null && l.costo !== undefined ? U.centavosATexto(l.costo) : "") + '" aria-label="Costo"></td>' +
+            '<td class="c-dinero col-costo"><input data-i="' + i + '" data-k="costo" inputmode="decimal" value="' + (l.costo !== null && l.costo !== undefined ? U.centavosATexto(l.costo) : "") + '" aria-label="Costo"></td>' +
             '<td><button type="button" class="btn-icono peligro" data-q="' + i + '" aria-label="Quitar">' + IC.basura + "</button></td></tr>";
         }).join("") + "</tbody></table></div>" : '<p class="sub">Toque “Agregar producto” por cada producto que llegó.</p>';
     }

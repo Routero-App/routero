@@ -87,6 +87,7 @@ class Revision:
     def __init__(self, nav, ancho, alto):
         self.ancho, self.alto = ancho, alto
         self.ctx = nav.new_context(viewport={"width": ancho, "height": alto}, accept_downloads=True)
+        self.ctx.add_init_script("window.LP_SIN_ASISTENTE = true; window.LP_SIN_LOGIN = true;")
         self.pg = self.ctx.new_page()
         self.errores_consola = []
         self.pg.on("console", lambda m: self.errores_consola.append("%s: %s" % (m.type, m.text)) if m.type == "error" else None)
@@ -169,24 +170,17 @@ class Revision:
 
         def pos_selector():
             pg.fill("#pos-q", "coca cola"); pg.wait_for_timeout(350)
-            pg.locator(".tarjeta-producto", has_text="Coca-Cola").first.click()
-            pg.wait_for_selector(".modal .opcion-var")
+            pg.locator(".renglon-var", has_text="Coca-Cola").first.click()
             self.revisar("pos-tamano")
-            self.modal().locator(".opcion-var[data-g]", has_text="Latas 12 oz").first.click(); pg.wait_for_timeout(200)
             self.revisar("pos-sabor")
-            self.modal().locator(".opcion-var[data-v]", has_text="Original").first.click()
             for k in "10":
                 self.modal().locator('.teclado button[data-k="%s"]' % k).click()
             self.revisar("pos-cantidad")
             self.boton_modal("Agregar al ticket")
             for q, nombre in [("takis", "Takis"), ("pepsi", "Pepsi")]:
                 pg.fill("#pos-q", q); pg.wait_for_timeout(300)
-                pg.locator(".tarjeta-producto", has_text=nombre).first.click(); pg.wait_for_timeout(200)
+                pg.locator(".renglon-var", has_text=nombre).first.click(); pg.wait_for_timeout(200)
                 m = self.modal()
-                if m.locator(".opcion-var[data-g]").count():
-                    m.locator(".opcion-var[data-g]").first.click(); pg.wait_for_timeout(150)
-                if m.locator(".opcion-var[data-v]").count():
-                    m.locator(".opcion-var[data-v]").first.click()
                 m.locator('.teclado button[data-k="5"]').click()
                 self.boton_modal("Agregar al ticket")
             pg.fill("#pos-q", ""); pg.wait_for_timeout(200)
@@ -351,10 +345,8 @@ class Revision:
         pg.click("#pos-btn-cliente"); pg.fill("#bc-q", "Revisión Deli"); pg.wait_for_timeout(300)
         self.modal().locator("[data-id]").first.click(); pg.wait_for_timeout(200)
         pg.fill("#pos-q", "Refresco QA"); pg.wait_for_timeout(300)
-        pg.locator(".tarjeta-producto", has_text="Refresco QA").first.click(); pg.wait_for_timeout(200)
+        pg.locator(".renglon-var", has_text="Refresco QA").first.click(); pg.wait_for_timeout(200)
         m = self.modal()
-        m.locator(".opcion-var[data-g]").first.click(); pg.wait_for_timeout(150)
-        m.locator(".opcion-var[data-v]").first.click()
         m.locator('.teclado button[data-k="4"]').click()
         self.boton_modal("Agregar al ticket")
         pg.locator("#pos-metodos [data-m=Efectivo]").click()

@@ -76,6 +76,7 @@ var TAMANO_GRUPO = {
   "Lácteos y café|13.7 – 16 oz": "",
   "Lácteos y café|Otros": "",
   "Energéticas y deportivas|20 – 28 oz": "",
+  "Energéticas y deportivas|Otros": "",
   "Aguas|Pequeñas (8 – 16.9 oz)": "",
   "Aguas|20 – 24 oz": "",
   "Snacks|Chips": "",
@@ -127,6 +128,9 @@ var TAMANO_POR_MARCA = {
    Si una entrada no encuentra su fila, el script se DETIENE (así nadie la pierde).
    --------------------------------------------------------------------- */
 var FILAS = [
+  /* ===== Agregados el 17 nov 2026 (lista enviada por La Popular) ===== */
+  { cat: "Lácteos y café", fila: "Starbucks Lata Espresso", producto: "Starbucks Lata", tamano: "Lata pequeña", sabor: "Espresso" },
+  { cat: "Lácteos y café", fila: "Starbucks Lata", producto: "Starbucks Lata", tamano: "Lata" },
   /* ===== SODAS · Latas 12 oz / 24 pk (catálogo pág. 2 + hoja de 1 pág.) ===== */
   { cat: "Sodas", grupo: "Latas 12 oz", fila: "Coca-Cola", sabores: ["Original", "Zero", "Diet", "Cherry", "Vanilla"] },
   { cat: "Sodas", grupo: "Latas 12 oz", fila: "Dr Pepper", sabores: ["Original", "Diet", "Strawberries & Cream"] },

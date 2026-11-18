@@ -192,10 +192,13 @@ LP.comun = (function () {
     });
     var grupoSel = grupos.length === 1 ? grupos[0] : null;
     var varSel = grupoSel && grupoSel.variantes.length === 1 ? grupoSel.variantes[0] : null;
+    // Lista plana: la presentación ya viene elegida, solo se piden cajas y precio
+    var fija = !!(op.variante && activas.indexOf(op.variante) >= 0);
+    if (fija) { varSel = op.variante; grupoSel = grupos.filter(function (g) { return g.variantes.indexOf(varSel) >= 0; })[0]; }
     var cajas = 1;
 
     var m = ui.modal({
-      titulo: p.nombre, tam: "grande",
+      titulo: fija ? [p.nombre, varSel.tamano, varSel.sabor].filter(Boolean).join(" · ") : p.nombre, tam: "grande",
       html: '<div id="sv-cuerpo"></div>',
       botones: [
         { texto: "Cancelar" },
@@ -211,14 +214,14 @@ LP.comun = (function () {
 
     function pintar() {
       var h = "";
-      h += '<p class="seccion-titulo">1. Tamaño</p><div class="opciones-variante">' + grupos.map(function (g, i) {
+      if (!fija) h += '<p class="seccion-titulo">1. Tamaño</p><div class="opciones-variante">' + grupos.map(function (g, i) {
         var precios = g.variantes.filter(function (v) { return !v.sinPrecio; }).map(function (v) { return v.precio; });
         var det = precios.length ? U.dinero(Math.min.apply(null, precios)) : "Precio por definir";
         return '<button type="button" class="opcion-var' + (g === grupoSel ? " activo" : "") + '" data-g="' + i + '">' +
           '<span class="ov-nombre">' + esc(g.etiqueta) + '</span><span class="ov-det">' +
           (g.variantes.length > 1 ? LP.util.plural(g.variantes.length, "sabor", "sabores") + " · " : "") + esc(det) + "</span></button>";
       }).join("") + "</div>";
-      if (grupoSel && (grupoSel.variantes.length > 1 || grupoSel.variantes[0].sabor)) {
+      if (!fija && grupoSel && (grupoSel.variantes.length > 1 || grupoSel.variantes[0].sabor)) {
         h += '<p class="seccion-titulo mt">2. Sabor</p><div class="opciones-variante">' + grupoSel.variantes.map(function (v) {
           var pp = LP.datos.precioPara(op.clienteId, v.id);
           return '<button type="button" class="opcion-var' + (v === varSel ? " activo" : "") + '" data-v="' + esc(v.id) + '">' +
@@ -310,6 +313,7 @@ LP.comun = (function () {
       op.alAgregar({ producto: p, variante: varSel, cajas: n, precio: precio, especial: pa.especial && precio === pa.precio, precioLista: varSel.precio });
     }
     pintar();
+    if (fija) { var pf = cuerpo.querySelector("#sv-precio"); if (pf && !pf.value) pf.focus(); }
     return m;
   }
 

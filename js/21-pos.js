@@ -462,7 +462,7 @@
         var aplicado = D.aplicarAFavor(res.venta.clienteId);
         if (aplicado) ui.toast("Saldo a favor aplicado: " + U.dinero(aplicado));
       }
-      ui.toast(res.venta.tipo === "cotizacion" ? "Cotización guardada: " + res.venta.cotizacion : "Venta guardada: ticket #" + res.venta.ticket);
+      ui.toast(res.venta.tipo === "cotizacion" ? "Cotización guardada: " + res.venta.cotizacion : "Venta guardada: ticket #" + res.venta.ticket + (res.venta.ticketProvisional ? " (provisional)" : ""));
       ui.ir("ventas/" + res.venta.id + "?recibo=1");
     });
   }

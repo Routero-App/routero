@@ -77,7 +77,7 @@ LP.impresion = (function () {
       var v = D.venta(doc.id);
       if (!v) throw new Error("No se encontró la venta.");
       return { cfg: cfg, lineas: LP.recibo.lineasVenta(v, ctxVenta(v, cfg)),
-               titulo: v.tipo === "cotizacion" ? "Cotización " + (v.cotizacion || "") : "Ticket #" + v.ticket };
+               titulo: v.tipo === "cotizacion" ? "Cotización " + (v.cotizacion || "") : "Ticket #" + v.ticket + (v.ticketProvisional ? " (provisional)" : "") };
     }
     if (doc.tipo === "pago") {
       var p = D.pago(doc.id);
@@ -85,8 +85,10 @@ LP.impresion = (function () {
       var actual = D.saldoCliente(p.clienteId);
       var anterior = p.saldoAnterior !== undefined ? p.saldoAnterior : actual + p.monto;
       var posterior = p.saldoPosterior !== undefined ? p.saldoPosterior : actual;
-      return { cfg: cfg, lineas: LP.recibo.lineasPago(p, { config: cfg, saldoAnterior: anterior, saldoActual: posterior, cols: cols }),
-               titulo: "Recibo de pago " + p.recibo };
+      var provisionales = {};
+      p.aplicaciones.forEach(function (a) { var vt = D.venta(a.ventaId); if (vt && vt.ticketProvisional) provisionales[a.ventaId] = true; });
+      return { cfg: cfg, lineas: LP.recibo.lineasPago(p, { config: cfg, saldoAnterior: anterior, saldoActual: posterior, cols: cols, ticketsProvisionales: provisionales }),
+               titulo: "Recibo de pago " + p.recibo + (p.reciboProvisional ? " (provisional)" : "") };
     }
     if (doc.tipo === "ruta") {
       return { cfg: cfg, lineas: LP.recibo.lineasRuta(datosRuta(doc.fecha, doc.camionId), { config: cfg, cols: cols }),

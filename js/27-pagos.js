@@ -184,7 +184,7 @@
       var trozo = r.slice(pagH * POR_PAGINA, (pagH + 1) * POR_PAGINA);
       el.querySelector("#ph-lista").innerHTML = r.length ? '<div class="tabla-env"><table class="tabla"><thead><tr><th>Recibo</th><th>Cliente</th><th class="ocultar-movil">Fecha</th><th>Método</th><th class="num">Monto</th></tr></thead><tbody>' +
         trozo.map(function (p) {
-          return '<tr class="clic" data-pago="' + esc(p.id) + '"><td class="negrita">' + esc(p.recibo) + (p.demo ? ' <span class="insignia neutro">DEMO</span>' : "") + '</td><td><div class="nombre-fila">' + esc(p.cliente.nombre) + '</div><div class="sub">' +
+          return '<tr class="clic" data-pago="' + esc(p.id) + '"><td class="negrita">' + esc(p.recibo) + ui.provisional(p.reciboProvisional) + (p.demo ? ' <span class="insignia neutro">DEMO</span>' : "") + '</td><td><div class="nombre-fila">' + esc(p.cliente.nombre) + '</div><div class="sub">' +
             esc(p.aplicaciones.map(function (a) { return "#" + a.ticket; }).join(", ")) + '</div></td><td class="ocultar-movil">' + esc(U.fechaHora(p.fecha)) + "</td><td>" + esc(p.metodo) + (p.referencia ? '<div class="sub">' + esc(p.referencia) + "</div>" : "") + "</td>" +
             '<td class="num">' + (p.anulado ? ui.insignia("Anulado", "neutro") + ' <s class="terc">' + U.dinero(p.monto) + "</s>" : '<span class="verde negrita">' + U.dinero(p.monto) + "</span>") + "</td></tr>";
         }).join("") + "</tbody></table></div>" + LP.comun.paginador(pagH, r.length, POR_PAGINA) : ui.vacio("Sin pagos", "Los pagos registrados aparecen aquí.");
@@ -210,7 +210,7 @@
     var p = D.pago(id);
     if (!p) { ui.encabezado("Recibo", ""); el.innerHTML = '<div class="tarjeta">' + ui.vacio("No se encontró el pago", "", '<a class="btn" href="#/pagos">Volver</a>') + "</div>"; return; }
     ui.encabezado("Recibo " + p.recibo, U.fechaHora(p.fecha) + " · " + p.metodo + (p.anulado ? " · ANULADO" : ""), '<a class="btn btn-secundario" href="#/pagos">' + IC.atras + "Pagos</a>");
-    el.innerHTML = (p.anulado ? '<div class="aviso-caja peligro mb">' + IC.alerta + "<span>Pago ANULADO el " + esc(U.fechaHora(p.anuladoEn)) + (p.motivoAnulacion ? " · " + esc(p.motivoAnulacion) : "") + ". Los tickets volvieron a deber ese monto.</span></div>" : "") +
+    el.innerHTML = (p.reciboProvisional ? '<div class="aviso-caja aviso mb">' + IC.alerta + "<span>Recibo provisional: este número es de este dispositivo. Routero asigna el definitivo cuando haya conexión; el recibo impreso ahora dice “provisional”.</span></div>" : "") + (p.anulado ? '<div class="aviso-caja peligro mb">' + IC.alerta + "<span>Pago ANULADO el " + esc(U.fechaHora(p.anuladoEn)) + (p.motivoAnulacion ? " · " + esc(p.motivoAnulacion) : "") + ". Los tickets volvieron a deber ese monto.</span></div>" : "") +
       '<div class="grupo-botones mb"><button type="button" class="btn btn-primario" data-a="ver">' + IC.imprimir + "Ver / imprimir recibo</button>" +
       (!p.anulado ? '<button type="button" class="btn btn-peligro-borde" data-a="anular">Anular pago</button>' : "") + "</div>" +
       '<div class="rejilla r2"><div class="tarjeta"><div class="indicador" style="min-height:0"><span class="etq">Monto</span><span class="valor verde">' + U.dinero(p.monto) + "</span></div>" +
@@ -218,7 +218,7 @@
       (p.referencia ? "<dt>Referencia</dt><dd>" + esc(p.referencia) + "</dd>" : "") + (p.nota ? "<dt>Nota</dt><dd>" + esc(p.nota) + "</dd>" : "") +
       "<dt>Vendedor</dt><dd>" + esc(p.vendedor || "—") + "</dd>" + (p.cambio ? "<dt>Recibido / cambio</dt><dd>" + U.dinero(p.recibido) + " / " + U.dinero(p.cambio) + "</dd>" : "") + "</dl></div>" +
       '<div class="tarjeta"><h3>Aplicado a</h3><div class="lista-filas mt-s">' + (p.aplicaciones.length ? p.aplicaciones.map(function (a) {
-        return '<a class="fila-lista" href="#/ventas/' + esc(a.ventaId) + '"><span class="crece negrita">Ticket #' + a.ticket + '</span><span class="num negrita">' + U.dinero(a.monto) + "</span></a>";
+        return '<a class="fila-lista" href="#/ventas/' + esc(a.ventaId) + '"><span class="crece negrita">Ticket #' + a.ticket + ui.provisional((D.venta(a.ventaId) || {}).ticketProvisional) + '</span><span class="num negrita">' + U.dinero(a.monto) + "</span></a>";
       }).join("") : '<p class="sub">Sin tickets (a favor del cliente).</p>') + "</div>" +
       (p.monto > p.aplicaciones.reduce(function (s, a) { return s + a.monto; }, 0) ? '<p class="verde negrita mt-s">A favor: ' + U.dinero(p.monto - p.aplicaciones.reduce(function (s, a) { return s + a.monto; }, 0)) + "</p>" : "") + "</div></div>";
     ui.al(el, "click", "[data-a]", function (b) {

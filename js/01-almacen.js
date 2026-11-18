@@ -418,6 +418,16 @@ LP.datos = (function () {
     if (modoRoutero()) LP.syncEntidad.opConfig(c);
     db.config = c; cambiar(["config"]);
   }
+  /** Pasa un camión de antes ("CAM-1") a un id nuevo (UUID de Routero) y cambia también las entregas que lo usan. */
+  function renombrarCamion(viejo, nuevo) {
+    var lista = db.config.camiones || [], cam = lista.filter(function (x) { return x.id === viejo; })[0];
+    if (!cam || lista.some(function (x) { return x.id === nuevo; })) return false;
+    cam.id = nuevo;
+    db.ventas.forEach(function (v) { if (v.entrega && v.entrega.camionId === viejo) v.entrega.camionId = nuevo; });
+    if (modoRoutero()) LP.syncEntidad.opConfig(db.config);
+    cambiar(["config", "ventas"]);
+    return true;
+  }
 
   /* ------------------------------------------------------------------
      Clientes
@@ -539,7 +549,7 @@ LP.datos = (function () {
   function moverInventario(vid, tipo, cajas, nota, ref, extra) {
     var x = variante(vid);
     if (!x) return null;
-    var m = { id: U.id("M-"), fecha: new Date().toISOString(), productoId: x.producto.id, varianteId: vid,
+    var m = { id: nuevoId("M-"), fecha: new Date().toISOString(), productoId: x.producto.id, varianteId: vid,
               tipo: tipo, cajas: cajas, nota: nota || "", ref: ref || "" };
     if (extra) Object.keys(extra).forEach(function (k) { m[k] = extra[k]; });
     x.variante.existencias = (x.variante.existencias || 0) + cajas;
@@ -548,26 +558,34 @@ LP.datos = (function () {
   }
   /** Entrada de mercancía: lineas = [{varianteId, cajas, costo?}] */
   function recibirMercancia(lineas, nota) {
-    if (modoRoutero()) LP.syncEntidad.soloLocal("inventario");
+    var movs = [], productosConCosto = [];
     lineas.forEach(function (l) {
       if (!l.cajas) return;
-      moverInventario(l.varianteId, "entrada", l.cajas, nota);
-      if (l.costo !== null && l.costo !== undefined) variante(l.varianteId).variante.costo = l.costo;
+      var m = moverInventario(l.varianteId, "entrada", l.cajas, nota);
+      if (m) movs.push(m);
+      if (l.costo !== null && l.costo !== undefined) {
+        variante(l.varianteId).variante.costo = l.costo;
+        if (productosConCosto.indexOf(variante(l.varianteId).producto) < 0) productosConCosto.push(variante(l.varianteId).producto);
+      }
     });
+    if (modoRoutero()) {
+      LP.syncEntidad.opInventario("entrada", movs, nota);          // el costo nuevo de una presentación sale como cambio de variante
+      productosConCosto.forEach(function (p) { LP.syncEntidad.opProducto(p); });
+    }
     cambiar(["productos", "movimientos"]);
   }
   /** Conteo físico: fija la existencia y guarda la diferencia. */
   function ajustarExistencia(vid, conteo, nota) {
     var x = variante(vid); if (!x) return null;
-    if (modoRoutero()) LP.syncEntidad.soloLocal("inventario");
     var dif = conteo - (x.variante.existencias || 0);
     var m = moverInventario(vid, "ajuste", dif, (nota ? nota + " · " : "") + "Conteo físico: " + conteo);
+    if (modoRoutero()) { var conteos = {}; conteos[m.id] = conteo; LP.syncEntidad.opInventario("ajuste", [m], nota, conteos); }
     cambiar(["productos", "movimientos"]);
     return m;
   }
   function devolucion(vid, cajas, nota, ref) {
-    if (modoRoutero()) LP.syncEntidad.soloLocal("inventario");
     var m = moverInventario(vid, "devolucion", cajas, nota, ref);
+    if (m && modoRoutero()) LP.syncEntidad.opInventario("devolucion", [m], nota);
     cambiar(["productos", "movimientos"]);
     return m;
   }
@@ -1268,13 +1286,13 @@ LP.datos = (function () {
     iniciar: iniciar, guardarAhora: guardarAhora, fusionarSemilla: fusionarSemilla,
     motor: function () { return motor; }, estado: function () { return estado; },
     alCambiar: function (fn) { oyentes.push(fn); },
-    config: config, guardarConfig: guardarConfig, asistentePendiente: asistentePendiente, terminarAsistente: terminarAsistente, cargarCatalogoEjemplo: cargarCatalogoEjemplo,
+    config: config, guardarConfig: guardarConfig, renombrarCamion: renombrarCamion, asistentePendiente: asistentePendiente, terminarAsistente: terminarAsistente, cargarCatalogoEjemplo: cargarCatalogoEjemplo,
     clientes: clientes, cliente: cliente, guardarCliente: guardarCliente, posiblesDuplicados: posiblesDuplicados,
     clienteTieneMovimientos: clienteTieneMovimientos,
     controlInventario: controlInventario, inventarioCargado: inventarioCargado, estadoStock: estadoStock, borrarCliente: borrarCliente,
     productos: productos, producto: producto, variante: variante, guardarProducto: guardarProducto,
     descripcion: descripcion, varianteUsada: varianteUsada, precioSugerido: precioSugerido, precioPara: precioPara,
-    movimientos: movimientos, recibirMercancia: recibirMercancia, ajustarExistencia: ajustarExistencia,
+    invalidar: invalidar, movimientos: movimientos, recibirMercancia: recibirMercancia, ajustarExistencia: ajustarExistencia,
     devolucion: devolucion, faltantes: faltantes,
     calcularVenta: calcularVenta, ventas: ventas, venta: venta, ventaPorTicket: ventaPorTicket,
     ultimoTicket: ultimoTicket, ultimoRecibo: ultimoRecibo, cajasVenta: cajasVenta,

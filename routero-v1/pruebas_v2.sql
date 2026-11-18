@@ -138,10 +138,8 @@ begin
   if (x->>'ticket')::int <> 4 then raise exception '3e ticket tras rechazos: %', x; end if;
 
   -- ===== 4. ABONO =====
-  -- permisos: otro vendedor, despacho y chofer sin parada no pueden
+  -- permisos: otro vendedor y chofer sin parada no pueden; despacho se prueba en pruebas_despacho_abonos.sql
   perform pg_temp.como(pg_temp.u(4));
-  perform pg_temp.falla(format($f$select public.routero_abono_registrar(%L,%L,%L)$f$, ea, pg_temp.id('0e',1), pg_temp.ab(1,v1,100)), '42501');
-  perform pg_temp.como(pg_temp.u(2));
   perform pg_temp.falla(format($f$select public.routero_abono_registrar(%L,%L,%L)$f$, ea, pg_temp.id('0e',1), pg_temp.ab(1,v1,100)), '42501');
   perform pg_temp.como(pg_temp.u(5));
   perform pg_temp.falla(format($f$select public.routero_abono_registrar(%L,%L,%L)$f$, ea, pg_temp.id('0e',1), pg_temp.ab(1,v1,100)), '42501');
@@ -337,18 +335,26 @@ begin
   perform pg_temp.como(pg_temp.u(2));
   c := public.routero_cambios_desde(ea, 0, 500);
   if not exists (select 1 from jsonb_array_elements(c->'cambios') e where e->>'entidad' = 'rutas') then raise exception '7k despacho'; end if;
-  -- chofer 2 (nuevo chofer): solo su ruta y sus paradas, nada de ventas ni clientes
+  -- chofer 2 (nuevo chofer). v2: solo su ruta y sus paradas. Con 20261118000200 (catálogo y chofer) además las ventas, líneas,
+  -- cobros y clientes de esas paradas (pruebas_catalogo_chofer.sql lo prueba a fondo); nunca inventario, catálogo ni camiones.
   perform pg_temp.como(pg_temp.u(6));
   c := public.routero_cambios_desde(ea, 0, 500);
-  if exists (select 1 from jsonb_array_elements(c->'cambios') e where e->>'entidad' not in ('rutas','paradas'))
-     or (select count(*) from jsonb_array_elements(c->'cambios') e where e->>'entidad' = 'rutas' and not (e->>'baja')::boolean) <> 1
+  if to_regprocedure('public.routero_variante_guardar(uuid,uuid,integer,jsonb)') is null then
+    if exists (select 1 from jsonb_array_elements(c->'cambios') e where e->>'entidad' not in ('rutas','paradas')) then raise exception '7l chofer nuevo: %', c; end if;
+  elsif exists (select 1 from jsonb_array_elements(c->'cambios') e where e->>'entidad' not in ('rutas','paradas','ventas','lineas_venta','pagos','clientes')) then
+    raise exception '7l chofer nuevo (con catalogo y chofer): %', c;
+  end if;
+  if (select count(*) from jsonb_array_elements(c->'cambios') e where e->>'entidad' = 'rutas' and not (e->>'baja')::boolean) <> 1
      or (select count(*) from jsonb_array_elements(c->'cambios') e where e->>'entidad' = 'paradas' and not (e->>'baja')::boolean) <> 2 then raise exception '7l chofer nuevo: %', c; end if;
   -- chofer 1 (anterior): sus avisos de baja de la ruta reasignada
   perform pg_temp.como(pg_temp.u(5));
   c := public.routero_cambios_desde(ea, 0, 500);
-  if exists (select 1 from jsonb_array_elements(c->'cambios') e where e->>'entidad' not in ('rutas','paradas'))
-     or not exists (select 1 from jsonb_array_elements(c->'cambios') e where e->>'entidad' = 'rutas' and (e->>'baja')::boolean)
-     then raise exception '7m chofer anterior: %', c; end if;
+  if to_regprocedure('public.routero_variante_guardar(uuid,uuid,integer,jsonb)') is null then
+    if exists (select 1 from jsonb_array_elements(c->'cambios') e where e->>'entidad' not in ('rutas','paradas')) then raise exception '7m chofer anterior: %', c; end if;
+  elsif exists (select 1 from jsonb_array_elements(c->'cambios') e where not (e->>'baja')::boolean and e->>'entidad' not in ('rutas','paradas','ventas','lineas_venta','pagos','clientes')) then
+    raise exception '7m chofer anterior (con catalogo y chofer): %', c;
+  end if;
+  if not exists (select 1 from jsonb_array_elements(c->'cambios') e where e->>'entidad' = 'rutas' and (e->>'baja')::boolean) then raise exception '7m chofer anterior: %', c; end if;
   -- aislamiento: el dueño de B solo ve su empresa
   perform pg_temp.como(pg_temp.u(7));
   c := public.routero_cambios_desde(eb, 0, 500);
@@ -424,4 +430,47 @@ begin
      or pg_temp.q('select ultimo from routero_private.contadores where tipo=''ticket'' and empresa_id='''||eb||'''') <> 1
      or pg_temp.q('select count(distinct ticket) from public.ventas where empresa_id='''||ea||'''') <> 4 then raise exception '8z contadores'; end if;
 end $$;
+
+-- ===== 9. DESPACHO Y VENTA: con 20261118000300_despacho_vende el despacho vende (incluido el cobro inicial); sin ella, no =====
+-- Esta prueba corre en dos cadenas (v2 sola, en lp_v2, y la cadena completa, en lp_cc): se detecta si la migración está aplicada.
+-- El chofer nunca vende. El despacho puede vender según la migración; los abonos del despacho se prueban en pruebas_despacho_abonos.sql.
+do $$
+declare
+  ea uuid := pg_temp.id('e0',1);
+  vende boolean; t0 bigint; r0 bigint; x jsonb;
+begin
+  reset role;
+  select prosrc like '%''despacho''%' into vende from pg_proc where oid = 'routero_private.venta_confirmar(uuid,uuid,jsonb)'::regprocedure;
+  set local role authenticated;
+  t0 := pg_temp.q('select max(ticket) from public.ventas where empresa_id='''||ea||'''');
+  r0 := pg_temp.q('select max(recibo) from public.pagos where empresa_id='''||ea||'''');
+  perform pg_temp.como(pg_temp.u(5));      -- chofer: no vende en ninguna cadena
+  perform pg_temp.falla(format($f$select public.routero_venta_confirmar(%L,%L,%L)$f$, ea, pg_temp.id('0f',90),
+    pg_temp.v(90, pg_temp.id('c1',1), jsonb_build_array(pg_temp.l(90,pg_temp.id('d1',1),1,1000)))), '42501');
+  perform pg_temp.como(pg_temp.u(2));      -- despacho
+  if not vende then
+    perform pg_temp.falla(format($f$select public.routero_venta_confirmar(%L,%L,%L)$f$, ea, pg_temp.id('0f',91),
+      pg_temp.v(91, pg_temp.id('c1',1), jsonb_build_array(pg_temp.l(91,pg_temp.id('d1',1),1,1000)))), '42501');
+  else
+    x := public.routero_venta_confirmar(ea, pg_temp.id('0f',91), pg_temp.v(91, pg_temp.id('c1',1),
+           jsonb_build_array(pg_temp.l(91,pg_temp.id('d1',1),2,1000)),
+           jsonb_build_object('pago', jsonb_build_object('id', pg_temp.id('a3',91), 'monto_centavos', 500))));
+    if x->>'estado' <> 'aplicada' or (x->>'ticket')::bigint <> t0 + 1 or (x#>>'{pago,recibo}')::bigint <> r0 + 1
+       or (x->>'saldo_centavos')::int <> 1500 then raise exception '9a despacho vende (ticket y recibo consecutivos): %', x; end if;
+    if public.routero_venta_confirmar(ea, pg_temp.id('0f',91), pg_temp.v(91, pg_temp.id('c1',1),
+           jsonb_build_array(pg_temp.l(91,pg_temp.id('d1',1),2,1000)),
+           jsonb_build_object('pago', jsonb_build_object('id', pg_temp.id('a3',91), 'monto_centavos', 500)))) <> x then raise exception '9b reintento del despacho'; end if;
+    if pg_temp.q('select count(*) from public.ventas where creada_por='''||pg_temp.u(2)||''' and ticket='||(t0+1)||' and empresa_id='''||ea||'''') <> 1 then
+      raise exception '9b2 creada_por'; end if;
+    -- la siguiente venta de otro usuario sigue la misma secuencia
+    perform pg_temp.como(pg_temp.u(1));
+    x := public.routero_venta_confirmar(ea, pg_temp.id('0f',92), pg_temp.v(92, pg_temp.id('c1',2), jsonb_build_array(pg_temp.l(92,pg_temp.id('d1',2),1,700))));
+    if (x->>'ticket')::bigint <> t0 + 2 then raise exception '9c ticket tras la venta del despacho: %', x; end if;
+    perform pg_temp.como(pg_temp.u(2));
+    -- el despacho ve su venta por cambios_desde
+    if not exists (select 1 from jsonb_array_elements(public.routero_cambios_desde(ea, 0, 500)->'cambios') e
+                   where e->>'entidad' = 'ventas' and e->>'id' = pg_temp.id('e1',91)::text) then raise exception '9d el despacho no ve su venta'; end if;
+  end if;
+end $$;
 rollback;
+

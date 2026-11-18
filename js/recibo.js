@@ -47,6 +47,8 @@
     // Recibo de venta
     invoice: "Invoice #:",
     ticket: "Ticket #:",
+    provisional: "(provisional)",          // número local: el servidor confirma el definitivo cuando hay conexión
+    provisionalCorto: "(prov.)",
     cotizacionNum: "Cotizacion #:",
     fecha: "Fecha:",
     vendedor: "Vendedor:",
@@ -383,7 +385,7 @@
       add(par(TEXTOS.cotizacionNum, venta.cotizacion || venta.numero || venta.invoice || venta.id || "", cols));
     } else {
       if (venta.invoice) add(par(TEXTOS.invoice, venta.invoice, cols));
-      if (venta.ticket !== null && venta.ticket !== undefined) add(par(TEXTOS.ticket, venta.ticket, cols));
+      if (venta.ticket !== null && venta.ticket !== undefined) add(par(TEXTOS.ticket, venta.ticket + (venta.ticketProvisional ? " " + TEXTOS.provisional : ""), cols));
     }
     add(par(TEXTOS.fecha, fechaRecibo(venta.fecha), cols));
     if (venta.vendedor) add(par(TEXTOS.vendedor, venta.vendedor, cols));
@@ -522,7 +524,7 @@
     add(T(TEXTOS.reciboPago, "cen", { negrita: true, dobleAncho: true }));
     add(E(1));
     if (pago.anulado) { add(T(TEXTOS.anulado, "cen", { inverso: true, negrita: true, dobleAlto: true })); add(E(1)); }
-    add(par(TEXTOS.reciboNum, pago.recibo || "", cols));
+    add(par(TEXTOS.reciboNum, (pago.recibo || "") + (pago.reciboProvisional ? " " + TEXTOS.provisional : ""), cols));
     add(par(TEXTOS.fecha, fechaRecibo(pago.fecha), cols));
     if (pago.vendedor) add(par(TEXTOS.vendedor, pago.vendedor, cols));
     add(E(1));
@@ -536,7 +538,8 @@
     add(E(1));
     // Tabla "Aplicado a": ticket | monto
     add(par(TEXTOS.aplicadoA + " (ticket)", TEXTOS.colMonto, cols, { inverso: true, negrita: true }));
-    aplic.forEach(function (a) { add(par("Ticket " + txt(a.ticket), dinero(a.monto), cols)); });
+    var provTickets = ctx.ticketsProvisionales || {};
+    aplic.forEach(function (a) { add(par("Ticket " + txt(a.ticket) + (provTickets[a.ventaId] ? " " + TEXTOS.provisionalCorto : ""), dinero(a.monto), cols)); });
     if (aFavor > 0) add(par(TEXTOS.aFavor, dinero(aFavor), cols));
     add(R("-"));
     if (ctx.saldoAnterior !== undefined) add(parTotal(TEXTOS.saldoAnterior, dinero(ctx.saldoAnterior), cols, wM));

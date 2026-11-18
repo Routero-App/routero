@@ -43,7 +43,7 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
-      - name: Migraciones del piloto y esquema Routero v1
+      - name: Migraciones del piloto y esquema Routero v1 y v2
         env:
           PGURL: postgres://postgres:pruebas@localhost:5432
         run: bash pruebas/sql.sh
@@ -67,6 +67,8 @@ jobs:
         run: python pruebas/prueba_build.py && python pruebas/e2e.py dist
       - name: Recorrido extra y dentro de un iframe
         run: python pruebas/e2e_extra.py && python pruebas/e2e_iframe.py
+      - name: Login y marca por empresa
+        run: python pruebas/e2e_login.py && python pruebas/e2e_marca.py
       - name: Guardar capturas si algo falla
         if: failure()
         uses: actions/upload-artifact@v4

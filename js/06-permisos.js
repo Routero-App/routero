@@ -24,7 +24,7 @@ LP.permisos = (function () {
     "ver:config": [D, DE],
     "ver:pedidos-hoja": [D, DE],
     "ventas:todas": [D, DE],            // vendedor: solo las suyas
-    "catalogo:editar": [D, DE],         // vendedor: solo mirar
+    "catalogo:editar": [D],             // despacho y vendedor: solo mirar (productos, presentaciones y precios son del dueño)
     "costos:ver": [D],                  // costos de los productos
     "config:empresa": [D, DE], "config:impresora": [D, DE], "config:numeracion": [D, DE], "config:impuestos": [D, DE],
     "config:inventario": [D, DE], "config:vendedores": [D, DE], "config:zonas": [D, DE], "config:camiones": [D, DE],
@@ -44,6 +44,7 @@ LP.permisos = (function () {
   /** r = { nombre, args } de la ruta */
   function puedeRuta(r) {
     if (!sesion) return true;
+    if (r.nombre === "config" && r.args && r.args[0] === "importar-productos" && !puede("catalogo:editar")) return false;   // importar productos es editar el catálogo
     if (r.nombre === "config" && r.args && r.args[0]) {
       var a = /^importar-/.test(r.args[0]) ? "importar" : r.args[0];
       return puede("ver:config") && puede("config:" + a);

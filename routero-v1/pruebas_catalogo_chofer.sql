@@ -498,4 +498,45 @@ begin
   -- y un chofer no puede cobrar una venta que no está en sus rutas (regla de v2, sigue en pie)
   perform pg_temp.falla(format($f$select public.routero_abono_registrar(%L,%L,%L)$f$, ea, pg_temp.id('0e',22), jsonb_build_object('id', pg_temp.id('a4',22), 'venta_id', vb, 'monto_centavos', 1)), '42501');
 end $$;
+
+-- ===== 6. DESPACHO: vende (20261118000300) pero no edita el catálogo =====
+do $$
+declare
+  ea uuid := pg_temp.id('e0',1); p1 uuid := pg_temp.id('b2',1); dv uuid := pg_temp.id('d2',95);
+  t0 bigint; r0 bigint; x jsonb; y jsonb; c jsonb;
+begin
+  perform pg_temp.como(pg_temp.u(1));
+  x := pg_temp.fx(ea, 95, jsonb_build_object('id', dv, 'producto_id', p1, 'precio_centavos', 2000, 'datos', jsonb_build_object('tamano','Caja despacho')));
+  if x->>'estado' <> 'aplicada' then raise exception '6a variante del dueño: %', x; end if;
+  t0 := pg_temp.q('select max(ticket) from public.ventas where empresa_id='''||ea||'''');
+  r0 := pg_temp.q('select coalesce(max(recibo),0) from public.pagos where empresa_id='''||ea||'''');
+  perform pg_temp.como(pg_temp.u(2));
+  -- vende con cobro inicial: ticket y recibo consecutivos de la empresa
+  x := public.routero_venta_confirmar(ea, pg_temp.id('0f',95), pg_temp.v(95, pg_temp.id('c2',1), jsonb_build_array(pg_temp.l(95,dv,3,2000)),
+         jsonb_build_object('pago', jsonb_build_object('id', pg_temp.id('a4',95), 'monto_centavos', 1000))));
+  if x->>'estado' <> 'aplicada' or (x->>'ticket')::bigint <> t0 + 1 or (x#>>'{pago,recibo}')::bigint <> r0 + 1
+     or (x->>'total_centavos')::int <> 6000 or (x->>'saldo_centavos')::int <> 5000 then raise exception '6b despacho vende: %', x; end if;
+  y := public.routero_venta_confirmar(ea, pg_temp.id('0f',95), pg_temp.v(95, pg_temp.id('c2',1), jsonb_build_array(pg_temp.l(95,dv,3,2000)),
+         jsonb_build_object('pago', jsonb_build_object('id', pg_temp.id('a4',95), 'monto_centavos', 1000))));
+  if y <> x then raise exception '6c reintento idempotente'; end if;
+  -- el ticket que sigue (de otro usuario) continúa la secuencia
+  perform pg_temp.como(pg_temp.u(3));
+  y := public.routero_venta_confirmar(ea, pg_temp.id('0f',96), pg_temp.v(96, pg_temp.id('c2',2), jsonb_build_array(pg_temp.l(96,dv,1,2000))));
+  if (y->>'ticket')::bigint <> t0 + 2 then raise exception '6d ticket consecutivo: %', y; end if;
+  -- el despacho ve su venta, sus líneas, su cobro y el descuento de inventario por cambios_desde
+  perform pg_temp.como(pg_temp.u(2));
+  c := public.routero_cambios_desde(ea, 0, 1000);
+  if not pg_temp.tiene(c,'ventas',pg_temp.id('e2',95)) or not pg_temp.tiene(c,'lineas_venta',pg_temp.id('1b',95)) or not pg_temp.tiene(c,'pagos',pg_temp.id('a4',95))
+     or exists (select 1 from jsonb_array_elements(c->'cambios') e where e->'fila' ? 'costo_centavos') then raise exception '6e el despacho ve su venta (sin costos)'; end if;
+  -- ...pero NO edita el catálogo: ni alta ni edición ni baja de variantes
+  perform pg_temp.falla(format($f$select public.routero_variante_guardar(%L,%L,0,%L)$f$, ea, pg_temp.id('0c',97), jsonb_build_object('id', pg_temp.id('d2',96), 'producto_id', p1)), '42501');
+  perform pg_temp.falla(format($f$select public.routero_variante_guardar(%L,%L,1,%L)$f$, ea, pg_temp.id('0c',98), jsonb_build_object('id', dv, 'precio_centavos', 1)), '42501');
+  perform pg_temp.falla(format($f$select public.routero_variante_guardar(%L,%L,1,%L)$f$, ea, pg_temp.id('0c',99), jsonb_build_object('id', dv, 'activo', false)), '42501');
+  if pg_temp.q('select count(*) from public.variantes where id='''||dv||''' and precio_centavos = 2000') <> 1
+     or pg_temp.q('select count(*) from public.variantes where id='''||pg_temp.id('d2',96)||'''') <> 0 then raise exception '6f el despacho altero el catalogo'; end if;
+  -- el producto tampoco se escribe por routero_aplicar (v2: solo el dueño)
+  perform pg_temp.falla(format($f$select public.routero_aplicar(%L,%L,'productos',%L,0,%L)$f$, ea, pg_temp.id('0c',100), p1, jsonb_build_object('nombre','x')), '42501');
+  -- y el abono suelto sigue sin ser suyo
+  perform pg_temp.falla(format($f$select public.routero_abono_registrar(%L,%L,%L)$f$, ea, pg_temp.id('0e',95), jsonb_build_object('id', pg_temp.id('a4',96), 'venta_id', pg_temp.id('e2',95), 'monto_centavos', 1)), '42501');
+end $$;
 rollback;

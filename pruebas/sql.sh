@@ -7,7 +7,7 @@
 #   - lp_login  : boot + migraciones 20261116* (v1 + login) + pruebas de ChatGPT, de Claude y pruebas_login.sql
 #   - lp_v2     : boot + migraciones 20261116* + 20261118000100 (esquema v2) + routero-v1/pruebas_v2.sql
 #   - lp_cc     : boot + todas las migraciones de Routero (incluye 20261118000200: catálogo, inventario, camiones, contadores,
-#                 chofer) + routero-v1/pruebas_v2.sql (regresión) + routero-v1/pruebas_catalogo_chofer.sql
+#                 chofer; y 20261118000300: el despacho también vende) + routero-v1/pruebas_v2.sql (regresión) + routero-v1/pruebas_catalogo_chofer.sql
 #   - lp_sync_entidad_<pid>: las mismas migraciones + el cliente de sincronización por entidad (pruebas/prueba_sync_entidad_pg.js)
 # Nunca apuntar PGURL a un Supabase real.
 set -euo pipefail

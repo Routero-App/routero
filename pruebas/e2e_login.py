@@ -241,9 +241,18 @@ def correr(nombre, url, nav):
             pg.evaluate("() => { location.hash = '#/config' }"); pg.wait_for_selector("#sec-empresa")
             secs = pg.evaluate("() => [...document.querySelectorAll('#contenido .chips a.chip')].map(e => e.textContent)")
             assert "Equipo" not in secs and "Respaldo" not in secs and "Borrar todo" not in secs and "Impresora" in secs, secs
+            # despacho vende pero NO edita el catálogo: lo mira sin "Nuevo producto" ni renglones editables, y la ficha del producto lo devuelve al catálogo
+            pg.evaluate("() => { location.hash = '#/catalogo' }"); pg.wait_for_selector("#li-res .renglon-var")
+            assert pg.locator("#contenido a[href='#/catalogo/nuevo']").count() == 0 and pg.locator("#li-res a.renglon-var").count() == 0
+            assert pg.locator("#contenido a[href='#/config/importar-productos']").count() == 0
             pid = pg.evaluate("() => LP.datos.productos()[0].id")
-            pg.evaluate("p => { location.hash = '#/catalogo/' + p }", pid); pg.wait_for_selector("#pf-var .var-tarjeta")
-            assert pg.locator('#pf-var [data-k="costo"]').count() == 0 and pg.locator('#pf-var [data-k="precio"]').count() > 0
+            for ruta in ["#/catalogo/" + pid, "#/catalogo/nuevo", "#/config/importar-productos"]:
+                pg.evaluate("r => { location.hash = r }", ruta); pg.wait_for_timeout(350)
+                assert pg.evaluate("() => location.hash") in ("#/catalogo", "#/config"), (ruta, pg.evaluate("() => location.hash"))
+            assert pg.locator("#pf-var").count() == 0
+            # ...pero sí vende: entra al punto de venta
+            pg.evaluate("() => { location.hash = '#/pos' }"); pg.wait_for_timeout(350)
+            assert pg.evaluate("() => location.hash") == "#/pos"
             pg.evaluate("() => { location.hash = '#/inventario' }"); pg.wait_for_selector("#ix-tabla")
             assert not pg.locator(".col-costo").first.is_visible()
         if c == "vende@x.com":

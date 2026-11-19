@@ -440,7 +440,7 @@ declare
   vende boolean; t0 bigint; r0 bigint; x jsonb;
 begin
   reset role;
-  select prosrc like '%''despacho''%' into vende from pg_proc where oid = 'routero_private.venta_confirmar(uuid,uuid,jsonb)'::regprocedure;
+  vende := true;      -- desde 20261119 decide el permiso venta:crear del perfil (el perfil Despacho de ejemplo lo tiene), no una lista de roles en el código
   set local role authenticated;
   t0 := pg_temp.q('select max(ticket) from public.ventas where empresa_id='''||ea||'''');
   r0 := pg_temp.q('select max(recibo) from public.pagos where empresa_id='''||ea||'''');

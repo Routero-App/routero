@@ -241,6 +241,60 @@
 
     /* ---------------- Zonas y días ---------------- */
     zonas: function (el, cfg) {
+      var general = U.normalizarDiasReparto(cfg.diasReparto), TODOS = [1, 2, 3, 4, 5, 6, 7];
+      function oculta(d) { return general.indexOf(d) < 0 ? ' hidden style="display:none"' : ""; }
+      el.innerHTML = cab("Zonas y días de reparto", "Elija los días en que su empresa reparte y, abajo, qué días sale cada zona.") +
+        '<div class="tarjeta mb"><div class="tarjeta-cab"><h3>Días de reparto de la empresa</h3></div><div class="fila" id="cz-general" style="flex-wrap:wrap;gap:14px">' +
+        TODOS.map(function (d) {
+          return '<label class="casilla-celda" style="gap:8px;min-height:44px"><input type="checkbox" data-g-dia="' + d + '"' + (general.indexOf(d) >= 0 ? " checked" : "") + '> ' + U.nombreDia(d) + "</label>";
+        }).join("") + '</div><p class="ayuda mt-s">Por defecto de lunes a sábado. El domingo es opcional.</p></div>' +
+        '<div class="tabla-env"><table class="tabla"><thead><tr><th>Zona</th>' + TODOS.map(function (d) { return '<th class="centro" data-col="' + d + '"' + oculta(d) + ">" + U.nombreDiaCorto(d) + "</th>"; }).join("") + "<th></th></tr></thead><tbody>" +
+        cfg.zonas.map(function (z, i) {
+          var dias = cfg.diasPorZona[z] || [];
+          return '<tr><td class="negrita">' + esc(z) + "</td>" + TODOS.map(function (d) {
+            return '<td class="centro" data-col="' + d + '"' + oculta(d) + '><label class="casilla-celda"><input type="checkbox" data-z="' + i + '" data-d="' + d + '"' + (dias.indexOf(d) >= 0 ? " checked" : "") + ' aria-label="' + esc(z) + " " + U.nombreDia(d) + '"></label></td>';
+          }).join("") + '<td><button type="button" class="btn-icono peligro" data-quitar="' + i + '" aria-label="Quitar zona ' + esc(z) + '">' + IC.cerrar + "</button></td></tr>";
+        }).join("") + "</tbody></table></div>" +
+        '<div class="fila mt" style="flex-wrap:nowrap"><input class="entrada" id="cz-nueva" placeholder="Zona nueva"><button type="button" class="btn" data-agregar>Agregar zona</button></div>' +
+        '<div class="fila mt" style="justify-content:flex-end"><button type="button" class="btn btn-primario" data-g>Guardar días</button></div>';
+      var raiz = el.closest(".contenido") || document;
+      // Al marcar o quitar un día general, aparece o se esconde su columna en la tabla de zonas.
+      ui.al(el, "change", "[data-g-dia]", function (x) {
+        var d = x.getAttribute("data-g-dia"), ver = x.checked;
+        el.querySelectorAll('[data-col="' + d + '"]').forEach(function (n) { if (ver) { n.removeAttribute("hidden"); n.style.display = ""; } else { n.setAttribute("hidden", ""); n.style.display = "none"; } });
+      });
+      el.querySelector("[data-g]").onclick = function () {
+        var c = D.config(), nuevo = {}, dg = [];
+        el.querySelectorAll("[data-g-dia]").forEach(function (x) { if (x.checked) dg.push(+x.getAttribute("data-g-dia")); });
+        if (!dg.length) { ui.avisar("Marque al menos un día de reparto para la empresa."); return; }
+        c.diasReparto = dg;
+        c.zonas.forEach(function (z, i) {
+          nuevo[z] = [];
+          el.querySelectorAll('[data-z="' + i + '"]').forEach(function (x) { var d = +x.getAttribute("data-d"); if (x.checked && dg.indexOf(d) >= 0) nuevo[z].push(d); });
+        });
+        c.diasPorZona = nuevo; guardarCfg(c, "Días de reparto guardados");
+      };
+      el.querySelector("[data-agregar]").onclick = function () {
+        var n = el.querySelector("#cv-nuevo").value.trim(), c = D.config();
+        if (!n) return;
+        if (c.vendedores.indexOf(n) >= 0) { ui.toast("Ya existe.", { tipo: "aviso" }); return; }
+        c.vendedores.push(n); guardarCfg(c, "Vendedor agregado"); pintarSeccion(raiz, "vendedores");
+      };
+      ui.al(el, "click", "[data-actual]", function (b) { var c = D.config(); c.vendedorActual = c.vendedores[+b.getAttribute("data-actual")]; guardarCfg(c, "Vendedor actual: " + c.vendedorActual); ui.refrescar(); });
+      ui.al(el, "click", "[data-quitar]", function (b) {
+        var c = D.config(), i = +b.getAttribute("data-quitar"), n = c.vendedores[i];
+        if (c.vendedores.length === 1) { ui.toast("Debe quedar al menos un vendedor.", { tipo: "aviso" }); return; }
+        ui.confirmar("Se quitará a " + n + " de la lista (sus ventas pasadas no cambian).", { titulo: "Quitar vendedor", textoSi: "Quitar", peligro: true }).then(function (si) {
+          if (!si) return;
+          c.vendedores.splice(i, 1);
+          if (c.vendedorActual === n) c.vendedorActual = c.vendedores[0];
+          guardarCfg(c, "Vendedor quitado"); ui.refrescar();
+        });
+      });
+    },
+
+    /* ---------------- Zonas y días ---------------- */
+    zonas: function (el, cfg) {
       el.innerHTML = cab("Zonas y días de reparto", "Marque qué días sale cada zona. No se reparte sábado ni domingo.") +
         '<div class="tabla-env"><table class="tabla"><thead><tr><th>Zona</th>' + [1, 2, 3, 4, 5].map(function (d) { return '<th class="centro">' + U.nombreDiaCorto(d) + "</th>"; }).join("") + "<th></th></tr></thead><tbody>" +
         cfg.zonas.map(function (z, i) {
@@ -263,7 +317,7 @@
       el.querySelector("[data-agregar]").onclick = function () {
         var n = el.querySelector("#cz-nueva").value.trim(), c = D.config();
         if (!n || c.zonas.indexOf(n) >= 0) return;
-        c.zonas.push(n); c.diasPorZona[n] = [1, 2, 3, 4, 5]; guardarCfg(c, "Zona agregada"); pintarSeccion(raiz, "zonas");
+        c.zonas.push(n); c.diasPorZona[n] = U.normalizarDiasReparto(c.diasReparto); guardarCfg(c, "Zona agregada"); pintarSeccion(raiz, "zonas");
       };
       ui.al(el, "click", "[data-quitar]", function (b) {
         var c = D.config(), z = c.zonas[+b.getAttribute("data-quitar")];

@@ -26,6 +26,7 @@ LP.fotos = (function () {
     if (typeof valor !== "string") return "";
     var v = valor.trim();
     if (!v || v.length > 90000) return "";
+    if (LP.fotosStorage && LP.fotosStorage.esReferencia(v)) return v;
     if (RUTA.test(v)) return v;
     if (v.slice(0, 11) === "data:image/") return DATOS.test(v) && bytesDataURL(v) <= MAX_BYTES ? v : "";
     try { var u = new URL(v); return u.protocol === "https:" && !u.username && !u.password ? u.href : ""; } catch (e) { return ""; }
@@ -47,6 +48,7 @@ LP.fotos = (function () {
   function miniaturaHtml(p, v, tam) {
     tam = tam || 48;
     var src = fuente(p, v), est = ' style="width:' + tam + "px;height:" + tam + 'px"';
+    if (LP.fotosStorage && LP.fotosStorage.esReferencia(src)) return LP.fotosStorage.miniaturaHtml(src, p ? p.nombre : "", tam);
     if (!src) return '<span class="foto-mini sin-foto"' + est + ">" + ICONO + "</span>";
     return '<span class="foto-mini" data-ver-foto="1" data-titulo="' + esc(p ? p.nombre : "") + '"' + est + '><img class="foto-img" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(src) +
       '" alt="" width="' + tam + '" height="' + tam + '"></span>';
@@ -131,3 +133,4 @@ LP.fotos = (function () {
   return { validar: validar, usable: usable, fuente: fuente, tieneFotoPropia: tieneFotoPropia, miniaturaHtml: miniaturaHtml, ver: ver, enlazar: enlazar,
     reducir: reducir, elegir: elegir, puedeEditar: puedeEditar, bytesDataURL: bytesDataURL, ICONO: ICONO, MAX_BYTES: MAX_BYTES, LADO: LADO };
 })();
+

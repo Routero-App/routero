@@ -3,12 +3,14 @@
    Al publicar una versión nueva, CAMBIE el número de VERSION para que los
    iPads descarguen los archivos nuevos.
    ===================================================================== */
-var VERSION = "routero-v1.4.2-fotos-storage";
+var VERSION = "routero-v1.4.3-legal";
 /* Las fotos de referencia (datos-empresas/<empresa>/fotos/) NO se precargan: se guardan al vuelo, la primera vez que se piden (cache-first). */
 var CACHE_FOTOS = "fotos-referencia-v1";
 var RUTA_FOTO = /\/datos-empresas\/[a-z0-9-]+\/fotos\/[A-Za-z0-9._-]+\.(?:webp|jpe?g|png)$/;
 var ARCHIVOS = [
-  "./", "index.html", "manifest.webmanifest", "css/app.css", "css/ajustes.css",
+  "./", "index.html", "manifest.webmanifest", "css/app.css", "css/ajustes.css", "css/legal.css",
+  "js/09-legal-documentos.js", "js/09-legal.js",
+  "legal/terminos.html", "legal/privacidad.html", "legal/cookies.html", "legal/reembolsos.html",
   "js/02-util.js", "js/00-datos-semilla.js", "js/01-almacen.js", "js/05-marca.js", "js/06-permisos.js", "js/07-fotos.js", "js/08-fotos-storage.js", "js/recibo.js", "js/10-app.js", "js/11-comunes.js",
   "js/12-impresion.js", "js/13-lista.js", "js/14-asistente.js", "js/20-inicio.js", "js/21-pos.js", "js/22-ventas.js", "js/23-clientes.js", "js/24-catalogo.js",
   "js/25-inventario.js", "js/26-entregas.js", "js/27-pagos.js", "js/28-config.js", "js/29-importar.js", "js/99-arranque.js",
@@ -48,4 +50,3 @@ self.addEventListener("fetch", function (ev) {
     });
   }).catch(function () { return caches.match("index.html"); }));
 });
-

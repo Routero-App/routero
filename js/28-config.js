@@ -509,7 +509,7 @@
         "<dt>Dónde se guardan los datos</dt><dd>" + esc(motor) + " · en este dispositivo</dd>" +
         "<dt>Registros</dt><dd>" + U.plural(D.clientes().length, "cliente", "clientes") + " · " + U.plural(D.productos().length, "producto", "productos") + " · " + U.plural(D.ventas().length, "venta", "ventas") + " · " + U.plural(D.pagos().length, "pago", "pagos") + " · " + U.plural(D.movimientos().length, "movimiento", "movimientos") + "</dd>" +
         (f ? "<dt>Catálogo actualizado</dt><dd>" + esc(U.fechaHora(f.fecha)) + ": +" + U.plural(f.productos, "producto", "productos") + ", +" + U.plural(f.variantes, "presentación", "presentaciones") + ", +" + U.plural(f.clientes, "cliente", "clientes") + "</dd>" : "") +
-        "<dt>Empresa</dt><dd>" + esc(cfg2.empresa.nombre) + "</dd></dl>";
+        "<dt>Empresa</dt><dd>" + esc(cfg2.empresa.nombre) + "</dd></dl>" + (LP.legal ? LP.legal.enlacesHtml() : "");
     }
   };
 
@@ -564,3 +564,4 @@
     });
   }
 })();
+

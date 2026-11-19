@@ -120,10 +120,28 @@ LP.util = (function () {
     var g = deClave(clave).getDay(); return g === 0 ? 7 : g;
   }
 
-  /** Próximo día hábil (lunes a viernes) DESPUÉS de la fecha dada. vie/sáb/dom → lunes. */
-  function proximoDiaHabil(clave) {
+  /* Días de reparto/laborales de la empresa (1 = lunes … 7 = domingo). Los fija LP.datos desde config.diasReparto. */
+  var DIAS_REPARTO_DEF = [1, 2, 3, 4, 5, 6];
+  var diasRepartoAct = DIAS_REPARTO_DEF.slice();
+  /** Limpia una lista de días: enteros 1–7, sin repetir, ordenados. Lista vacía o inválida → lunes a sábado. */
+  function normalizarDiasReparto(lista) {
+    var r = [];
+    (Array.isArray(lista) ? lista : []).forEach(function (d) { d = +d; if (d >= 1 && d <= 7 && Math.round(d) === d && r.indexOf(d) < 0) r.push(d); });
+    r.sort(function (a, b) { return a - b; });
+    return r.length ? r : DIAS_REPARTO_DEF.slice();
+  }
+  function setDiasReparto(lista) { diasRepartoAct = normalizarDiasReparto(lista); return diasRepartoAct.slice(); }
+  function diasReparto() { return diasRepartoAct.slice(); }
+  /** ¿Es día de reparto de la empresa? (lista opcional; si no, la configurada) */
+  function esDiaReparto(clave, lista) {
+    return (lista ? normalizarDiasReparto(lista) : diasRepartoAct).indexOf(diaSemana(clave)) >= 0;
+  }
+
+  /** Próximo día hábil (según los días de reparto de la empresa; por defecto lunes a sábado) DESPUÉS de la fecha dada. */
+  function proximoDiaHabil(clave, lista) {
+    var dias = lista ? normalizarDiasReparto(lista) : diasRepartoAct;
     var c = sumarDias(clave || hoy(), 1);
-    while (diaSemana(c) > 5) c = sumarDias(c, 1);
+    for (var i = 0; i < 8 && dias.indexOf(diaSemana(c)) < 0; i++) c = sumarDias(c, 1);
     return c;
   }
 
@@ -243,7 +261,7 @@ LP.util = (function () {
     id: id, esc: esc, dinero: dinero, centavosATexto: centavosATexto, aCentavos: aCentavos, aEntero: aEntero,
     normalizar: normalizar, coincide: coincide, formatoTelefono: formatoTelefono, soloDigitos: soloDigitos,
     fechaClave: fechaClave, hoy: hoy, deClave: deClave, sumarDias: sumarDias, diaSemana: diaSemana,
-    proximoDiaHabil: proximoDiaHabil, nombreDia: nombreDia, nombreDiaCorto: nombreDiaCorto,
+    proximoDiaHabil: proximoDiaHabil, diasReparto: diasReparto, setDiasReparto: setDiasReparto, normalizarDiasReparto: normalizarDiasReparto, esDiaReparto: esDiaReparto, nombreDia: nombreDia, nombreDiaCorto: nombreDiaCorto,
     fechaCorta: fechaCorta, hora: hora, fechaHora: fechaHora, fechaLarga: fechaLarga, diasDesde: diasDesde,
     leerCSV: leerCSV, escribirCSV: escribirCSV, descargar: descargar, leerArchivo: leerArchivo,
     clonar: clonar, debounce: debounce, slug: slug, ceros: ceros, plural: plural

@@ -26,6 +26,7 @@ LP.VERSION = "1.4.0-perfiles";
       LP.sync.abrir().catch(function (e) { LP.ui.avisar(e.message, "Sincronización"); });
       LP.syncEntidad.abrir().catch(function (e) { LP.ui.avisar(e.message, "Sincronización"); });
     }).catch(function (e) {
+      document.body.classList.add("error-arranque");
       document.getElementById("cargando").innerHTML = '<div class="cargando-logo">ROUTERO</div><p>No se pudo iniciar: ' + LP.util.esc(e && e.message) + "</p>";
       if (window.console) console.error(e);
     });

@@ -30,7 +30,7 @@
     var entregadas = todas.filter(function (v) { return v.entrega.estado === "entregado"; }).length;
     var zonasDia = cfg.zonas.filter(function (z) { return D.zonaSaleEseDia(z, fecha); });
     ui.encabezado("Entregas", U.fechaLarga(fecha) + " · " + U.plural(todas.length, "pedido", "pedidos") + " · " + U.plural(entregadas, "entregado", "entregados") +
-      (U.diaSemana(fecha) > 5 ? " · No se reparte fin de semana" : " · Zonas del día: " + (zonasDia.join(", ") || "ninguna")));
+      (!U.esDiaReparto(fecha) ? " · No se reparte este día" : " · Zonas del día: " + (zonasDia.join(", ") || "ninguna")));
     var hoy = U.hoy();
     var h = '<div class="fila mb">' +
       '<button type="button" class="btn" data-a="dia" data-d="-1" aria-label="Día anterior">' + IC.atras + "</button>" +
@@ -139,7 +139,7 @@
       var v = id ? D.venta(id) : null;
       if (a === "dia") {
         var d = +b.getAttribute("data-d"), f = U.sumarDias(fecha, d);
-        while (U.diaSemana(f) > 5) f = U.sumarDias(f, d);
+        for (var g = 0; g < 8 && !U.esDiaReparto(f); g++) f = U.sumarDias(f, d);
         fecha = f; pintar(el);
       } else if (a === "hoy") { fecha = U.hoy(); pintar(el); }
       else if (a === "proximo") { fecha = U.proximoDiaHabil(U.hoy()); pintar(el); }

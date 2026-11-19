@@ -819,6 +819,32 @@ var config = {
 };
 
 /* =====================================================================
+   6b) FOTOS DE REFERENCIA (paquete de datos de la empresa)
+   datos-empresas/la-popular/fotos.json = { productos: {id: ruta}, variantes: {id: ruta} }, lo escribe
+   herramientas/emparejar-fotos.py. Las fotos son datos de ESTA empresa (como su catálogo), no de la app:
+   viajan en su semilla como campo opcional `foto` (producto o variante) y las demás empresas no las tienen.
+   ===================================================================== */
+var MANIFIESTO_FOTOS = path.join(RAIZ, "datos-empresas", "la-popular", "fotos.json");
+var fotosAplicadas = { productos: 0, variantes: 0 };
+if (fs.existsSync(MANIFIESTO_FOTOS)) {
+  var mf = JSON.parse(fs.readFileSync(MANIFIESTO_FOTOS, "utf8"));
+  var RUTA_FOTO = /^datos-empresas\/[a-z0-9-]+\/fotos\/[A-Za-z0-9._-]+\.(webp|jpe?g|png)$/;
+  productos.forEach(function (p) {
+    var f = (mf.productos || {})[p.id];
+    if (f) { if (!RUTA_FOTO.test(f) || !fs.existsSync(path.join(RAIZ, f))) throw new Error("Foto inválida o inexistente: " + f); p.foto = f; fotosAplicadas.productos++; }
+    p.variantes.forEach(function (v) {
+      var g = (mf.variantes || {})[v.id];
+      if (g) { if (!RUTA_FOTO.test(g) || !fs.existsSync(path.join(RAIZ, g))) throw new Error("Foto inválida o inexistente: " + g); v.foto = g; fotosAplicadas.variantes++; }
+    });
+  });
+  var idsConocidos = {};
+  productos.forEach(function (p) { idsConocidos[p.id] = 1; p.variantes.forEach(function (v) { idsConocidos[v.id] = 1; }); });
+  Object.keys(mf.productos || {}).concat(Object.keys(mf.variantes || {})).forEach(function (id) {
+    if (!idsConocidos[id]) { console.error("Foto para un id que ya no existe en el catálogo: " + id); process.exitCode = 1; }
+  });
+}
+
+/* =====================================================================
    7) ESCRIBIR ARCHIVO Y RESUMEN
    ===================================================================== */
 var totalVariantes = 0, totalSinPrecio = 0, totalDesde = 0, porCategoria = {};
@@ -840,6 +866,7 @@ var salida =
   "   Catálogo real: " + totalFuente + " filas fuente, " + excluidas.length + " excluidas (latas 12 oz de 35/36 u.),\n" +
   "   " + productos.length + " productos con " + totalVariantes + " variantes (" + totalSinPrecio + " sin precio, " +
   totalDesde + " con precio \"Desde\", " + resumenSugeridos.length + " sabores sugeridos). Precios en centavos POR CAJA.\n" +
+  "   Fotos de referencia: " + fotosAplicadas.productos + " productos y " + fotosAplicadas.variantes + " presentaciones (campo `foto`, rutas en datos-empresas/<empresa>/fotos/).\n" +
   "   Estos datos solo se usan la PRIMERA vez (o al borrar todo); después mandan los datos guardados.\n" +
   "   ===================================================================== */\n" +
   "var LP = window.LP = window.LP || {};\n" +
@@ -869,5 +896,6 @@ resumenSugeridos.forEach(function (r) {
   (porMarcaTam[k] = porMarcaTam[k] || []).push(r.sabor);
 });
 Object.keys(porMarcaTam).forEach(function (k) { console.log("  " + k + ": " + porMarcaTam[k].join(", ")); });
+console.log("Fotos de referencia: " + fotosAplicadas.productos + " productos, " + fotosAplicadas.variantes + " presentaciones");
 console.log("Escrito: " + path.relative(RAIZ, DESTINO));
 if (noUsadas.some(function (f) { return excluidas.indexOf(f) < 0; })) process.exitCode = 1;

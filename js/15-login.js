@@ -52,8 +52,22 @@ LP.login = (function () {
     return capa;
   }
   function pantalla(titulo, cuerpo, pie) {
+    if (capa && capa._legalCaptura) capa.removeEventListener("click",capa._legalCaptura,true);
     montar().innerHTML = '<div class="login-caja" role="main"><div class="login-marca">ROUTERO</div>' +
-      '<h1 class="login-titulo">' + esc(titulo) + "</h1>" + cuerpo + '<div id="lg-error" class="login-error" role="alert" aria-live="assertive"></div>' + (pie || "") + "</div>";
+      '<h1 class="login-titulo">' + esc(titulo) + "</h1>" + cuerpo + '<div id="lg-error" class="login-error" role="alert" aria-live="assertive"></div>' + (pie || "") + (LP.legal ? LP.legal.enlacesHtml() : "") + "</div>";
+    if (LP.legal && capa.querySelector("input")) {
+      var contextos = { "Entrar":"login", "Crear mi empresa":"registro", "Tengo una invitación":"invitacion", "Todavía no tiene empresa":"empresa", "Olvidé mi contraseña":"recuperacion", "Cree su contraseña nueva":"recuperacion" };
+      var contexto = contextos[titulo];
+      if (contexto) {
+        var b0 = capa.querySelector("[data-enviar], #lg-crear-ok");
+        if (b0) b0.insertAdjacentHTML("beforebegin", LP.legal.casillasHtml(contexto, contexto === "recuperacion"));
+        capa._legalCaptura = function (ev) {
+          var b = ev.target.closest && ev.target.closest("[data-enviar], #lg-crear-ok, #lg-unir");
+          if (b && !LP.legal.validar(capa)) { ev.preventDefault(); ev.stopImmediatePropagation(); }
+        };
+        capa.addEventListener("click",capa._legalCaptura,true);
+      }
+    }
     var primero = capa.querySelector("[data-foco]"); if (primero) setTimeout(function () { try { primero.focus(); } catch (e) { /* nada */ } }, 30);
     return capa;
   }
@@ -138,7 +152,7 @@ LP.login = (function () {
   }
   /** Registro (correo nuevo). Devuelve Promise<session|null>. */
   function registrar(correo, clave, nombre) {
-    return cliente.auth.signUp({ email: correo, password: clave, options: { data: { nombre: nombre } } }).then(function (r) {
+    return cliente.auth.signUp({ email: correo, password: clave, options: { data: Object.assign({ nombre: nombre }, LP.legal ? LP.legal.metadatosRegistro() : {}) } }).then(function (r) {
       if (r.error) throw r.error;
       if (r.data.user && r.data.user.identities && r.data.user.identities.length === 0) throw { message: "User already registered" };
       return r.data.session || null;
@@ -149,7 +163,7 @@ LP.login = (function () {
     capa.querySelector("#lg-volver").onclick = function () { pEntrar(); };
   }
   function pCrear() {
-    var el = pantalla("Crear mi empresa", campo("lg-empresa", "Nombre de su empresa", "text", "", { foco: true, max: 120 }) + campo("lg-nombre", "Su nombre", "text", "", { auto: "name", max: 80 }) +
+    var el = pantalla("Crear mi empresa", campo("lg-empresa", "Nombre de su empresa", "text", "", { foco: true, max: 120 }) + campo("lg-nombre", "Nombre visible (opcional)", "text", "", { auto: "nickname", max: 80 }) +
       campo("lg-correo", "Correo", "email", "", { auto: "username" }) + campo("lg-clave", "Contraseña (mínimo 8 letras o números)", "password", "", { nueva: true }) +
       '<button type="button" class="btn btn-primario btn-enorme" id="lg-crear-ok" data-enviar>Crear mi empresa</button>', '<div class="login-pie"><button type="button" class="btn" id="lg-volver">Volver</button></div>');
     enlazarComun(el);
@@ -157,19 +171,21 @@ LP.login = (function () {
     el.querySelector("#lg-crear-ok").onclick = function () {
       var emp = valor("lg-empresa"), nom = valor("lg-nombre"), c = valor("lg-correo").toLowerCase(), k = el.querySelector("#lg-clave").value;
       if (!emp) return error("Escriba el nombre de su empresa.");
-      if (!nom) return error("Escriba su nombre.");
       if (!valida(c)) return error("Escriba su correo, por ejemplo nombre@correo.com.");
       if (k.length < 8) return error("La contraseña debe tener al menos 8 caracteres.");
       var b = el.querySelector("#lg-crear-ok"); error(""); ocupado(b, true, "Creando…");
       registrar(c, k, nom).then(function (ses) {
         if (!ses) { try { localStorage.setItem("routero:empresa-pendiente", emp); } catch (e) { /* nada */ } return pRevise("Le enviamos un mensaje a " + c + ". Toque el enlace para confirmar su cuenta y luego entre con su correo y contraseña: su empresa se crea en ese momento."); }
         sesionAuth = ses;
-        return cliente.rpc("routero_crear_empresa", { p_nombre: emp }).then(function (r) { if (r.error) throw r.error; return conSesion(ses); });
+        return (LP.legal ? LP.legal.antesDeSesion(cliente,ses.user.id) : Promise.resolve(true)).then(function (si) {
+          if (!si) return salir();
+          return cliente.rpc("routero_crear_empresa", { p_nombre: emp }).then(function (r) { if (r.error) throw r.error; return conSesion(ses); });
+        });
       }).catch(function (e) { error(msgError(e)); ocupado(b, false, "Crear mi empresa"); });
     };
   }
   function pInvitacion(codigoInicial) {
-    var el = pantalla("Tengo una invitación", '<p class="sub mb">Escriba el código que le dio el dueño y cree su contraseña.</p>' + campo("lg-codigo", "Código de invitación", "text", codigoInicial || "", { foco: !codigoInicial, max: 30 }) + campo("lg-nombre", "Su nombre", "text", "", { auto: "name", max: 80 }) +
+    var el = pantalla("Tengo una invitación", '<p class="sub mb">Escriba el código que le dio el dueño y cree su contraseña.</p>' + campo("lg-codigo", "Código de invitación", "text", codigoInicial || "", { foco: !codigoInicial, max: 30 }) + campo("lg-nombre", "Nombre visible (opcional)", "text", "", { auto: "nickname", max: 80 }) +
       campo("lg-correo", "Correo (el mismo al que le llegó la invitación)", "email", "", { auto: "username" }) + campo("lg-clave", "Contraseña (mínimo 8 letras o números)", "password", "", { nueva: true }) +
       '<label class="casilla"><input type="checkbox" id="lg-ya"> Ya tengo cuenta: solo entrar</label>' +
       '<button type="button" class="btn btn-primario btn-enorme" id="lg-unir" data-enviar>Unirme a la empresa</button>', '<div class="login-pie"><button type="button" class="btn" id="lg-volver">Volver</button></div>');
@@ -178,7 +194,6 @@ LP.login = (function () {
     el.querySelector("#lg-unir").onclick = function () {
       var cod = valor("lg-codigo"), nom = valor("lg-nombre"), c = valor("lg-correo").toLowerCase(), k = el.querySelector("#lg-clave").value, ya = el.querySelector("#lg-ya").checked;
       if (!cod) return error("Escriba el código de invitación.");
-      if (!ya && !nom) return error("Escriba su nombre.");
       if (!valida(c)) return error("Escriba su correo, por ejemplo nombre@correo.com.");
       if (!ya && k.length < 8) return error("La contraseña debe tener al menos 8 caracteres.");
       if (ya && !k) return error("Escriba su contraseña.");
@@ -187,7 +202,10 @@ LP.login = (function () {
       p.then(function (ses) {
         if (!ses) return pRevise("Le enviamos un mensaje a " + c + ". Confirme su cuenta, entre con su correo y contraseña y use “Tengo un código” para unirse. Su código sigue vigente.");
         sesionAuth = ses;
-        return cliente.rpc("routero_aceptar_invitacion", { p_codigo: cod }).then(function (r) { if (r.error) throw r.error; return conSesion(ses); });
+        return (LP.legal ? LP.legal.antesDeSesion(cliente,ses.user.id) : Promise.resolve(true)).then(function (si) {
+          if (!si) return salir();
+          return cliente.rpc("routero_aceptar_invitacion", { p_codigo: cod }).then(function (r) { if (r.error) throw r.error; return conSesion(ses); });
+        });
       }).catch(function (e) { error(msgError(e)); ocupado(b, false, "Unirme a la empresa"); });
     };
   }
@@ -222,7 +240,11 @@ LP.login = (function () {
     if (!ses) return pEntrar();
     sesionAuth = ses;
     pantalla("Un momento…", '<p class="sub">Buscando sus empresas…</p>');
-    return cliente.rpc("routero_mis_membresias").then(function (r) {
+    return (LP.legal ? LP.legal.antesDeSesion(cliente,ses.user.id) : Promise.resolve(true)).then(function (si) {
+      if (!si) { salir(); return null; }
+      return cliente.rpc("routero_mis_membresias");
+    }).then(function (r) {
+      if (!r) return;
       if (r.error) {
         if (/jwt|expired|401/i.test(String(r.error.message) + r.error.code)) return cliente.auth.signOut().then(function () { pEntrar("Su sesión venció. Vuelva a entrar."); });
         throw r.error;
@@ -339,6 +361,7 @@ LP.login = (function () {
         '<h4>Invitar a una persona</h4><div class="rejilla r3"><div class="campo"><label for="eq-correo">Correo de la persona</label><input id="eq-correo" type="email" inputmode="email" autocapitalize="off" autocomplete="off"></div>' +
         '<div class="campo"><label for="eq-perfil">Perfil</label><select id="eq-perfil">' + opciones("") + '</select></div>' +
         '<div class="campo"><label>&nbsp;</label><button type="button" class="btn btn-primario" id="eq-invitar">Crear invitación</button></div></div>' +
+        (LP.legal ? LP.legal.casillasHtml("equipo_invitar") : "") +
         '<div id="eq-error" class="login-error" role="alert"></div>' +
         '<h4 class="mt">Personas (' + e.miembros.length + ')</h4><div class="lista-filas" id="eq-miembros">' + e.miembros.map(function (m) {
           return '<div class="fila-lista" data-u="' + esc(m.usuario_id) + '"><div class="crece"><div class="nombre-fila">' + esc(m.correo || m.usuario_id) + (m.usuario_id === sesion.usuarioId ? " (usted)" : "") + '</div><div class="sub">' + (m.activa ? "Activo" : "Dado de baja") + "</div></div>" +
@@ -350,18 +373,26 @@ LP.login = (function () {
           return '<div class="fila-lista"><div class="crece"><div class="nombre-fila">' + esc(i.correo) + '</div><div class="sub">' + esc(i.perfil || ROLES[i.rol] || i.rol || "") + " · vence " + esc(U.fechaHora(i.vence)) + "</div></div></div>";
         }).join("") + "</div>" : "");
       function msg(t) { el.querySelector("#eq-error").textContent = t || ""; }
-      el.querySelector("#eq-invitar").onclick = function () {
+      el.querySelector("#eq-invitar").onclick = async function () {
         var c = el.querySelector("#eq-correo").value.trim().toLowerCase(); msg("");
         if (!valida(c)) return msg("Escriba un correo válido.");
+        var actor = LP.login.sesion();
+        if (!actor || !LP.permisos.puede("equipo:gestionar")) return msg("Solo quien gestiona el equipo puede crear invitaciones.");
+        if (LP.legal && !LP.legal.validar(el)) return;
         var sel = el.querySelector("#eq-perfil"), nombre = sel.options[sel.selectedIndex].text;
-        cliente.rpc("routero_invitar_perfil", { p_empresa: sesion.empresaId, p_correo: c, p_perfil: sel.value }).then(function (r2) {
+        var boton = el.querySelector("#eq-invitar"); boton.disabled = true;
+        try {
+          if (LP.legal) await LP.legal.registrarActual("equipo_invitar");
+          var actual = LP.login.sesion();
+          if (!actual || actual.usuarioId !== actor.usuarioId || actual.empresaId !== actor.empresaId || !LP.permisos.puede("equipo:gestionar")) throw new Error("La sesi�n cambi�. Vuelva a intentarlo.");
+          var r2 = await cliente.rpc("routero_invitar_perfil", { p_empresa: actor.empresaId, p_correo: c, p_perfil: sel.value });
           if (r2.error) throw r2.error;
           var inv = r2.data, enlace = location.origin + location.pathname + "#/invitacion/" + inv.codigo;
           LP.ui.modal({ titulo: "Invitación lista", html: '<p>Dele este código a <b>' + esc(inv.correo) + "</b> (perfil " + esc(nombre) + "). Sirve una sola vez y vence en 7 días. Solo se muestra ahora.</p>" +
             '<div class="codigo-invitacion" id="eq-codigo">' + esc(inv.codigo) + '</div><p class="sub mt-s">Enlace: <span id="eq-enlace">' + esc(enlace) + "</span></p>",
             botones: [{ texto: "Copiar enlace", clase: "btn-primario", accion: function () { try { navigator.clipboard.writeText(enlace); LP.ui.toast("Enlace copiado"); } catch (er) { /* nada */ } return false; } }, { texto: "Cerrar" }],
             alCerrar: function () { pintarPersonas(el, raiz); } });
-        }).catch(function (er) { msg(msgError(er)); });
+        } catch (er) { msg(msgError(er)); boton.disabled = false; }
       };
       el.onclick = function (ev) {      // se asigna (no se suma) para no duplicar el manejador cada vez que se vuelve a pintar
         var b = ev.target.closest ? ev.target.closest("[data-guardar],[data-baja]") : null;
@@ -379,3 +410,4 @@ LP.login = (function () {
 
   return { activo: activo, iniciar: iniciar, alMostrar: alMostrar, salir: salir, subirMarca: subirMarca, pintarEquipo: pintarEquipo, msgError: msgError, sesion: function () { return sesion; }, cliente: function () { return cliente; } };
 })();
+

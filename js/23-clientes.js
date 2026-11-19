@@ -86,12 +86,13 @@
       choferPreferido(c, cfg) +
       "</div></fieldset>" +
       '<fieldset class="seccion"><legend>Notas</legend><div class="campo"><label for="cf-notas">Notas</label><textarea id="cf-notas" name="notas" rows="3">' + esc(c.notas) + "</textarea></div></fieldset>" +
-      "</form>";
+      (LP.legal && LP.login && LP.login.activo ? LP.legal.casillasHtml("cliente_guardar") : "") + "</form>";
   }
 
   /** Lee y valida. Devuelve el cliente listo o null (y marca los errores). */
   function leer(el, base) {
     ui.limpiarErrores(el);
+    if (LP.legal && !LP.legal.validar(el)) return null;
     var f = ui.leerForm(el);
     var c = U.clonar(base);
     Object.keys(f).forEach(function (k) { c[k] = typeof f[k] === "string" ? f[k].trim() : f[k]; });
@@ -114,7 +115,11 @@
     var dups = D.posiblesDuplicados(c);
     var paso = dups.length ? ui.confirmar("Parece que este cliente ya existe: " + dups.map(function (d) { return d.nombre + " (" + (d.direccion || d.telefono || d.id) + ")"; }).join(", ") + ". ¿Guardar de todas formas?",
       { titulo: "Posible duplicado", textoSi: "Guardar igual", textoNo: "Revisar" }) : Promise.resolve(true);
-    return paso.then(function (si) { return si ? D.guardarCliente(c) : null; });
+    return paso.then(async function (si) {
+      if (!si) return null;
+      if (LP.legal && LP.login && LP.login.activo) await LP.legal.registrarActual("cliente_guardar");
+      return D.guardarCliente(c);
+    });
   }
 
   /** Formulario en ventana (lo usa el Punto de Venta para "+ Cliente nuevo" sin salir). */
@@ -347,3 +352,4 @@
     });
   }
 })();
+

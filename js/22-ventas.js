@@ -6,14 +6,14 @@
   "use strict";
   var U = LP.util, ui = LP.ui, D = LP.datos, IC = LP.ui.IC, esc = LP.util.esc;
   var POR_PAGINA = 50;
-  var filtros = { q: "", desde: "", hasta: "", zona: "", vendedor: "", pago: "", tipo: "" };
+  var filtros = { q: "", desde: "", hasta: "", zona: "", vendedor: "", pago: "", tipo: "", precio: "" };
   var pagina = 0;
 
   LP.pantallas.ventas = {
     render: function (el, args, q) {
       if (args[0]) return detalle(el, args[0], q);
       if (q.desde !== undefined || q.cliente !== undefined) {
-        filtros = { q: q.cliente || "", desde: q.desde || "", hasta: q.hasta || "", zona: "", vendedor: "", pago: "", tipo: "" };
+        filtros = { q: q.cliente || "", desde: q.desde || "", hasta: q.hasta || "", zona: "", vendedor: "", pago: "", tipo: "", precio: "" };
         pagina = 0;
       }
       lista(el);
@@ -31,6 +31,7 @@
       if (filtros.zona && v.cliente.zona !== filtros.zona) return false;
       if (filtros.vendedor && v.vendedor !== filtros.vendedor) return false;
       if (filtros.tipo && v.tipo !== filtros.tipo) return false;
+      if (filtros.precio === "bajo" && !v.bajoLista) return false;
       if (filtros.pago) {
         if (filtros.pago === "Anulada") { if (v.estado !== "anulada") return false; }
         else if (D.estadoPago(v) !== filtros.pago) return false;
@@ -54,6 +55,7 @@
       '<select class="chip" data-f="vendedor" aria-label="Vendedor">' + ui.opciones(cfg.vendedores, filtros.vendedor, "Vendedor: todos") + "</select>" +
       '<select class="chip" data-f="pago" aria-label="Estado de pago">' + ui.opciones(["Pendiente", "Parcial", "Pagado", "Anulada"], filtros.pago, "Pago: todos") + "</select>" +
       '<select class="chip" data-f="tipo" aria-label="Tipo">' + ui.opciones([{ v: "venta", t: "Ventas" }, { v: "cotizacion", t: "Cotizaciones" }], filtros.tipo, "Tipo: todos") + "</select>" +
+      (LP.permisos.puede("ventas:todas") ? '<select class="chip" data-f="precio" aria-label="Precio">' + ui.opciones([{ v: "bajo", t: "Ventas bajo precio de lista" }], filtros.precio, "Precio: todos") + "</select>" : "") +
       '<button type="button" class="chip" id="v-limpiar">Quitar filtros</button></div>' +
       '<details class="tarjeta mt" id="v-reporte"><summary>Reporte de ventas</summary><div id="v-totales"></div>' +
       '<h3 class="mt">Clientes que dejaron de pedir</h3><p class="sub">Clientes con compras anteriores y sin pedidos en los últimos 30 días. Usa todo el historial.</p><div id="v-inactivos"></div></details>' +
@@ -70,7 +72,7 @@
           var saldo = D.saldoVenta(v);
           var estado = v.estado === "anulada" ? ui.insignia("Anulada", "neutro") : v.tipo === "cotizacion" ? ui.insignia(v.convertidaA ? "Convertida" : "Cotización", "info") :
             saldo > 0 ? '<span class="rojo negrita">' + U.dinero(saldo) + "</span>" : '<span class="insignia ok">Pagado</span>';
-          var num = (v.tipo === "cotizacion" ? esc(v.cotizacion) : "#" + v.ticket + ui.provisional(v.ticketProvisional)) + (v.demo ? ' <span class="insignia neutro">DEMO</span>' : "");
+          var num = (v.tipo === "cotizacion" ? esc(v.cotizacion) : "#" + v.ticket + ui.provisional(v.ticketProvisional)) + (v.demo ? ' <span class="insignia neutro">DEMO</span>' : "") + (v.bajoLista ? ' <span class="insignia aviso" title="Se vendió por debajo del precio de lista">Bajo lista</span>' : "");
           return '<tr class="clic" data-id="' + esc(v.id) + '"><td class="negrita tabular ocultar-movil">' + num + "</td>" +
             '<td><div class="negrita solo-movil">' + num + '</div><div class="nombre-fila">' + esc(v.cliente.nombre) + '</div><div class="sub">' + esc(v.cliente.direccion) + '</div><div class="sub solo-movil">' + esc(U.fechaHora(v.fecha)) + "</div></td>" +
             '<td class="ocultar-movil">' + esc(v.cliente.zona) + '</td><td class="ocultar-movil">' + esc(U.fechaCorta(v.fecha)) + '<div class="sub">' + esc(U.hora(v.fecha)) + "</div></td>" +
@@ -85,7 +87,7 @@
       var f = ev.target.getAttribute("data-f"); if (!f) return;
       filtros[f] = ev.target.value; pagina = 0; pintar();
     });
-    el.querySelector("#v-limpiar").onclick = function () { filtros = { q: "", desde: "", hasta: "", zona: "", vendedor: "", pago: "", tipo: "" }; pagina = 0; ui.refrescar(); };
+    el.querySelector("#v-limpiar").onclick = function () { filtros = { q: "", desde: "", hasta: "", zona: "", vendedor: "", pago: "", tipo: "", precio: "" }; pagina = 0; ui.refrescar(); };
     el.querySelector("#v-reporte").addEventListener("toggle", function (ev) {
       if (ev.target.open) {
         pintarReporte(el, filtrar());
@@ -167,16 +169,17 @@
       '<a class="btn btn-secundario" href="#/ventas">' + IC.atras + "Ventas</a>");
     var acc = [];
     acc.push('<button type="button" class="btn btn-primario" data-a="recibo">' + IC.imprimir + (esCot ? "Ver / imprimir" : "Reimprimir") + "</button>");
-    if (!esCot && v.estado !== "anulada" && saldo > 0) acc.push('<button type="button" class="btn btn-ok" data-a="pago">' + IC.pagos + "Registrar pago</button>");
+    if (!esCot && v.estado !== "anulada" && saldo > 0 && LP.permisos.puedeCobrar(v)) acc.push('<button type="button" class="btn btn-ok" data-a="pago">' + IC.pagos + "Registrar pago</button>");
     if (v.estado !== "anulada") acc.push('<button type="button" class="btn" data-a="firma">' + IC.firma + (v.firma ? "Cambiar firma" : "Firma") + "</button>");
     if (!esCot && D.sePuedeEditar(v)) acc.push('<a class="btn" href="#/pos/editar/' + esc(v.id) + '">' + IC.lapiz + "Editar</a>");
     if (esCot && v.estado !== "anulada") acc.push('<a class="btn btn-azul" href="#/pos/convertir/' + esc(v.id) + '">Convertir en venta</a>');
     acc.push('<a class="btn" href="#/pos/duplicar/' + esc(v.id) + '">Duplicar como venta nueva</a>');
-    if (v.estado !== "anulada") acc.push('<button type="button" class="btn btn-peligro-borde" data-a="anular">' + IC.basura + "Anular</button>");
+    if (v.estado !== "anulada" && LP.permisos.puedeAnular()) acc.push('<button type="button" class="btn btn-peligro-borde" data-a="anular">' + IC.basura + "Anular</button>");
 
     var c = D.cliente(v.clienteId);
     var pagos = D.pagosDeVenta(v.id);
     var h = "";
+    if (v.bajoLista) h += '<div class="aviso-caja aviso mb" data-bajo-lista>' + IC.alerta + "<span>Vendida por debajo del precio de lista (precio o descuento distinto al de la lista).</span></div>";
     if (v.estado === "anulada") h += '<div class="aviso-caja peligro mb">' + IC.alerta + "<span>ANULADA el " + esc(U.fechaHora(v.anuladaEn)) + (v.motivoAnulacion ? " · Motivo: " + esc(v.motivoAnulacion) : "") + ". El inventario se devolvió; el número no se vuelve a usar.</span></div>";
     if (esCot && v.convertidaA) { var cv = D.venta(v.convertidaA); h += '<div class="aviso-caja info mb">Convertida en ' + (cv ? '<a href="#/ventas/' + esc(cv.id) + '">ticket #' + cv.ticket + "</a>" : "venta") + ".</div>"; }
     if (v.ticketProvisional && !esCot) h += '<div class="aviso-caja aviso mb">' + IC.alerta + "<span>Ticket provisional: este número es de este dispositivo. Routero asigna el definitivo cuando haya conexión; el recibo impreso ahora dice “provisional”.</span></div>";

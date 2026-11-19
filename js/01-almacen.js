@@ -775,9 +775,14 @@ LP.datos = (function () {
    * Camión sugerido: el que ya lleva clientes de la misma zona ese día;
    * si ninguno, el que tenga más espacio libre.
    */
-  function sugerirCamion(fecha, zona) {
+  function sugerirCamion(fecha, zona, clienteId) {
     var cams = db.config.camiones || [];
     if (!cams.length) return "";
+    // "chofer fijo por cliente": si el cliente tiene chofer preferido, va en el camión de ese chofer (si lo tiene)
+    if (db.config.asignacionChofer === "fijo_por_cliente" && clienteId) {
+      var cl = cliente(clienteId), fijo = cl && cl.choferPreferido ? cams.filter(function (c) { return c.choferId === cl.choferPreferido; })[0] : null;
+      if (fijo) return fijo.id;
+    }
     var mejor = null, mejorN = 0;
     cams.forEach(function (c) {
       var n = db.ventas.filter(function (v) {
@@ -802,12 +807,18 @@ LP.datos = (function () {
   function cajasVenta(v) { return v.lineas.reduce(function (s, l) { return s + (l.cajas || 0); }, 0); }
 
   /** Arma la venta (sin guardar) a partir del borrador del Punto de Venta. */
+  /** Id de la persona con sesión (la que crea la venta; el alcance de ventas se decide por ella, nunca por el nombre). */
+  function usuarioActual() {
+    var s = LP.permisos && LP.permisos.actual ? LP.permisos.actual() : null;
+    return s ? s.usuarioId || "" : "";
+  }
+  function permiso(p) { return !LP.permisos || !LP.permisos.puede || LP.permisos.puede(p); }
   function armarVenta(b) {
     var c = cliente(b.clienteId) || cliente("CL-0000");
     var v = {
       id: nuevoId("VT-"), tipo: b.tipo === "cotizacion" ? "cotizacion" : "venta", ticket: null, invoice: null,
       fecha: new Date().toISOString(), clienteId: c ? c.id : "CL-0000", cliente: copiaCliente(c),
-      vendedor: db.config.vendedorActual || "",
+      vendedor: db.config.vendedorActual || "", creadaPor: usuarioActual(),
       lineas: b.lineas.map(function (l) {
         var linea = { productoId: l.productoId, varianteId: l.varianteId, descripcion: l.descripcion, cajas: l.cajas,
                  precio: l.precio, unidades: l.unidades || null, oz: l.oz || null, aplicaSodaTax: !!l.aplicaSodaTax,
@@ -824,7 +835,7 @@ LP.datos = (function () {
     if (v.tipo === "venta") {
       if (b.pedidoHojaId) v.pedidoHojaId = b.pedidoHojaId;
       var fecha = (b.entrega && b.entrega.fecha) || U.proximoDiaHabil(U.hoy());
-      var cam = b.entrega && b.entrega.camionId !== undefined ? b.entrega.camionId : sugerirCamion(fecha, v.cliente.zona);
+      var cam = b.entrega && b.entrega.camionId !== undefined ? b.entrega.camionId : sugerirCamion(fecha, v.cliente.zona, c ? c.id : "");
       v.entrega = { fecha: fecha, camionId: cam || "", orden: siguienteOrden(fecha, cam || ""), estado: "pendiente",
                     entregadoEn: null, recibidoPor: "", nota: "" };
     }
@@ -900,7 +911,7 @@ LP.datos = (function () {
   function editarVenta(id, b, pagoInfo) {
     var vieja = venta(id);
     if (!vieja || !sePuedeEditar(vieja)) throw new Error("Esta venta ya no se puede editar.");
-    if (modoRoutero() && vieja.enRoutero) throw new Error("Una venta ya enviada a Routero no se puede editar. Anúlela y haga una nueva.");
+    if (modoRoutero() && vieja.enRoutero) throw new Error(permiso("venta:anular") ? "Una venta ya enviada a Routero no se puede editar. Anúlela y haga una nueva." : "Una venta ya enviada a Routero no se puede editar. Pida a quien pueda anular ventas que la anule, y haga una nueva.");
     if (vieja.inventarioDescontado !== false) vieja.lineas.forEach(function (l) {
       moverInventario(l.varianteId, "anulacion", l.cajas, "Edición ticket #" + vieja.ticket + " (se devuelve lo anterior)", vieja.id);
     });
@@ -931,7 +942,11 @@ LP.datos = (function () {
   function anularVenta(id, motivo) {
     var v = venta(id);
     if (!v || v.estado === "anulada") return null;
+    if (!permiso("venta:anular")) throw new Error("Su perfil no puede anular ventas.");
+    // lo que había antes: si Routero rechaza la anulación (sin permiso, o fuera de su alcance) se devuelve tal cual
+    v.previaAnulacion = { estado: v.estado, anuladaEn: v.anuladaEn || null, motivoAnulacion: v.motivoAnulacion || "" };
     if (modoRoutero() && v.enRoutero) { LP.syncEntidad.opAnular(v, motivo); v.anuladaAqui = true; }
+    else delete v.previaAnulacion;
     v.estado = "anulada";
     v.anuladaEn = new Date().toISOString();
     v.motivoAnulacion = motivo || "";
@@ -940,6 +955,25 @@ LP.datos = (function () {
     }
     cambiar(["ventas", "productos", "movimientos"]);
     return v;
+  }
+
+  /**
+   * Routero rechazó la anulación de esta venta: se deshace lo que se hizo aquí (estado, motivo e inventario devuelto).
+   * Devuelve true si había algo que deshacer.
+   */
+  function revertirAnulacion(id) {
+    var v = venta(id);
+    if (!v || v.estado !== "anulada" || !v.anuladaAqui || !v.previaAnulacion) return false;
+    var pre = v.previaAnulacion;
+    v.estado = pre.estado;
+    if (pre.anuladaEn) v.anuladaEn = pre.anuladaEn; else delete v.anuladaEn;
+    if (pre.motivoAnulacion) v.motivoAnulacion = pre.motivoAnulacion; else delete v.motivoAnulacion;
+    delete v.anuladaAqui; delete v.previaAnulacion;
+    if (v.tipo === "venta" && v.inventarioDescontado !== false) {
+      v.lineas.forEach(function (l) { moverInventario(l.varianteId, "venta", -l.cajas, "Anulación rechazada · Ticket #" + v.ticket, v.id); });
+    }
+    cambiar(["ventas", "productos", "movimientos"]);
+    return true;
   }
 
   function guardarVenta(v) {
@@ -1022,6 +1056,15 @@ LP.datos = (function () {
     return db.ventas.filter(function (v) { return v.clienteId === clienteId && saldoVenta(v) > 0; })
       .sort(function (a, b) { return a.fecha < b.fecha ? -1 : 1; });
   }
+  /**
+   * Ventas con saldo de un cliente que ESTA persona puede cobrar: las de su alcance de ventas (o, si es chofer, las de sus rutas).
+   * El servidor rechaza el cobro de cualquier otra, así que un pago desde la ficha del cliente solo se reparte entre estas.
+   */
+  function ventasCobrables(clienteId) {
+    var l = ventasConSaldo(clienteId);
+    if (!LP.permisos || !LP.permisos.puedeCobrar) return l;
+    return l.filter(function (v) { return LP.permisos.puedeCobrar(v); });
+  }
   /** Dinero a favor del cliente: pagos (no anulados) que no quedaron aplicados a tickets abiertos. */
   function aFavorCliente(clienteId) {
     var s = 0;
@@ -1047,7 +1090,7 @@ LP.datos = (function () {
   /** Reparte un monto entre los tickets más viejos primero. */
   function distribuirPago(clienteId, monto) {
     var resto = monto, apps = [];
-    ventasConSaldo(clienteId).forEach(function (v) {
+    ventasCobrables(clienteId).forEach(function (v) {
       if (resto <= 0) return;
       var m = Math.min(resto, saldoVenta(v));
       apps.push({ ventaId: v.id, ticket: v.ticket, monto: m });
@@ -1063,6 +1106,7 @@ LP.datos = (function () {
     var c = cliente(d.clienteId);
     if (!c) throw new Error("Elija un cliente.");
     if (!d.monto || d.monto <= 0) throw new Error("Escriba un monto mayor que cero.");
+    if (!permiso("cobro:registrar")) throw new Error("Su perfil no puede registrar cobros.");
     var apps = d.aplicaciones || distribuirPago(d.clienteId, d.monto).aplicaciones;
     apps = apps.filter(function (a) { return a.monto > 0; });
     var aplicado = apps.reduce(function (s, a) { return s + a.monto; }, 0);
@@ -1070,6 +1114,7 @@ LP.datos = (function () {
     apps.forEach(function (a) {
       var v = venta(a.ventaId);
       if (!v || a.monto > saldoVenta(v)) throw new Error("El monto aplicado al ticket #" + (v ? v.ticket : "?") + " es mayor que su saldo.");
+      if (LP.permisos && LP.permisos.puedeCobrar && !LP.permisos.puedeCobrar(v)) throw new Error("Su perfil no puede cobrar el ticket #" + v.ticket + ".");
     });
     if (d.monto > aplicado && !d.aFavor) throw new Error("El monto es mayor que lo que debe. Confirme que quede a favor del cliente.");
     var saldoAnterior = saldoCliente(c.id);
@@ -1301,7 +1346,7 @@ LP.datos = (function () {
     zonaSaleEseDia: zonaSaleEseDia, proximoRepartoZona: proximoRepartoZona, sugerirCamion: sugerirCamion,
     cajasCamion: cajasCamion, actualizarEntrega: actualizarEntrega, moverParada: moverParada, paradas: paradas,
     pagos: pagos, pago: pago, pagadoVenta: pagadoVenta, saldoVenta: saldoVenta, pagosDeVenta: pagosDeVenta,
-    estadoPago: estadoPago, ventasConSaldo: ventasConSaldo, saldoCliente: saldoCliente, aFavorCliente: aFavorCliente,
+    estadoPago: estadoPago, ventasConSaldo: ventasConSaldo, ventasCobrables: ventasCobrables, revertirAnulacion: revertirAnulacion, saldoCliente: saldoCliente, aFavorCliente: aFavorCliente,
     antiguedadCliente: antiguedadCliente, distribuirPago: distribuirPago, registrarPago: registrarPago, anularPago: anularPago, aplicarAFavor: aplicarAFavor,
     meta: meta, guardarMeta: guardarMeta,
     exportarTodo: exportarTodo, marcarRespaldo: marcarRespaldo, validarRespaldo: validarRespaldo, importarTodo: importarTodo,

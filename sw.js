@@ -3,13 +3,13 @@
    Al publicar una versión nueva, CAMBIE el número de VERSION para que los
    iPads descarguen los archivos nuevos.
    ===================================================================== */
-var VERSION = "lapopular-v1.3.0-piloto";
+var VERSION = "lapopular-v1.4.0-perfiles";
 var ARCHIVOS = [
   "./", "index.html", "manifest.webmanifest", "css/app.css", "css/ajustes.css",
   "js/02-util.js", "js/00-datos-semilla.js", "js/01-almacen.js", "js/05-marca.js", "js/06-permisos.js", "js/recibo.js", "js/10-app.js", "js/11-comunes.js",
   "js/12-impresion.js", "js/13-lista.js", "js/14-asistente.js", "js/20-inicio.js", "js/21-pos.js", "js/22-ventas.js", "js/23-clientes.js", "js/24-catalogo.js",
   "js/25-inventario.js", "js/26-entregas.js", "js/27-pagos.js", "js/28-config.js", "js/29-importar.js", "js/99-arranque.js",
-  "js/vendor/supabase.js", "js/supabase-config.js", "js/03-sync.js", "js/routero-config.js", "js/15-login.js", "js/04-sync-entidad.js",
+  "js/vendor/supabase.js", "js/supabase-config.js", "js/03-sync.js", "js/routero-config.js", "js/15-login.js", "js/16-perfiles.js", "js/04-sync-entidad.js",
   "iconos/icono-180.png", "iconos/icono-192.png", "iconos/icono-512.png"
 ];
 

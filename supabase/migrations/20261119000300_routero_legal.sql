@@ -102,16 +102,16 @@ create function public.routero_legal_aceptar(
 declare u uuid:=auth.uid(); confirmado boolean;
 begin
  if u is null then raise exception 'requiere sesion' using errcode='42501'; end if;
- if p_usuario_esperado is distinct from u then raise exception 'la sesion cambio' using errcode='42501';end if;
+ if p_usuario_esperado is distinct from u then raise exception 'la sesion cambio' using errcode='PT401';end if;
  select email_confirmed_at is not null into confirmado from auth.users where id=u;
- if not coalesce(confirmado,false) then raise exception 'correo sin confirmar' using errcode='42501'; end if;
+ if not coalesce(confirmado,false) then raise exception 'correo sin confirmar' using errcode='PT401'; end if;
  if p_empresa is not null and not exists(select 1 from public.membresias m where empresa_id=p_empresa and usuario_id=u and activa) then
   raise exception 'empresa inaccesible' using errcode='42501'; end if;
  return routero_private.legal_guardar(u,p_evento,p_empresa,p_contexto,p_documentos,p_terminos,p_privacidad,p_ocurrida_cliente,'formulario',true);
 end $$;
 create function public.routero_legal_estado() returns jsonb
 language sql stable security definer set search_path='' as $$
- select jsonb_build_object('habilitado',v.habilitado,'vigente',not v.habilitado or exists(
+ select jsonb_build_object('usuario_id',auth.uid(),'habilitado',v.habilitado,'vigente',not v.habilitado or exists(
    select 1 from public.legal_aceptaciones a where a.usuario_id=auth.uid() and a.correo_confirmado
     and a.terminos_id=v.terminos_id and a.privacidad_id=v.privacidad_id
     and a.documentos->'cookies'->>'id'=v.cookies_id and a.documentos->'reembolsos'->>'id'=v.reembolsos_id),

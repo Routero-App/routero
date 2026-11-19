@@ -57,7 +57,7 @@ class FalsoLegal(e2e_login.Falso):
             if not correo:
                 return ok({"code": "42501", "message": "authenticated session required"}, 401)
             if fn == "routero_legal_estado":
-                return ok({"habilitado": True, "vigente": True, "terminos_id": DOCS["terminos"]["id"], "privacidad_id": DOCS["privacidad"]["id"],
+                return ok({"usuario_id": e2e_login.uid(correo), "habilitado": True, "vigente": True, "terminos_id": DOCS["terminos"]["id"], "privacidad_id": DOCS["privacidad"]["id"],
                            "cookies_id": DOCS["cookies"]["id"], "reembolsos_id": DOCS["reembolsos"]["id"]})
             if fn == "routero_legal_aceptar":
                 if cuerpo.get("p_usuario_esperado") != e2e_login.uid(correo):

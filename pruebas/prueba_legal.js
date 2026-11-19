@@ -2,13 +2,15 @@
 var fs=require("fs"),path=require("path"),vm=require("vm"),assert=require("node:assert/strict"),crypto=require("crypto"),cp=require("child_process");
 var raiz=path.join(__dirname,"..");
 async function main(){
- var estado="guardado",meta={},llamadas=[],fallar=true,sesion={empresaId:"e1",usuarioId:"u1"};
+ var estado="guardado",meta={},llamadas=[],fallar=true,sesion={empresaId:"e1",usuarioId:"u1"},estadoUsuario="u1",tokenCambio=false;
  var ctx={console:console,crypto:crypto.webcrypto,Date:Date,Promise:Promise,setTimeout:setTimeout,
   document:{addEventListener:function(){}},LP:{util:{esc:function(s){return String(s);}},
    datos:{meta:function(k){return meta[k];},guardarMeta:function(k,v){meta[k]=v;},guardarAhora:async function(){},estado:function(){return estado;}},
    ui:{toast:function(){}},
    login:{sesion:function(){return sesion;},cliente:function(){return {rpc:async function(n,a){
      llamadas.push({n:n,a:a});
+     if(n==="routero_legal_estado")return {data:{usuario_id:estadoUsuario,habilitado:false,vigente:true}};
+     if(tokenCambio)return {error:{code:"PT401",message:"la sesion cambio"}};
      if(a.p_evento==="rechazo")return {error:{code:"42501",message:"sin permiso"}};
      return fallar?{error:{message:"sin red"}}:{data:{id:a.p_evento,fecha_servidor:"2026-11-19T20:00:00Z"}};
    }}}
@@ -48,6 +50,12 @@ async function main(){
  meta.legalPendientes=[a,b];await F.sincronizarPendientes();
  assert.equal(meta.legalPendientes.length,1,"un rechazo no impide enviar la evidencia independiente");
  assert.equal(meta.legalPendientes[0].id,"rechazo");assert.equal(F.cuentas().rechazadas,1);
+ b.id="cambio-token";meta.legalPendientes=[b];tokenCambio=true;
+ await assert.rejects(F.sincronizarPendientes(),function(e){return e.code==="PT401";});
+ assert.equal(meta.legalPendientes[0].estado,undefined,"un cambio temporal de token no rechaza la evidencia");
+ tokenCambio=false;await F.sincronizarPendientes();assert.equal(meta.legalPendientes.length,0);
+ F.abandonar();estadoUsuario="u2";
+ await assert.rejects(F.antesDeSesion(ctx.LP.login.cliente(),"u1","uno@test.invalid"),/cuenta cambió/);
  var ver=require("../herramientas/verificar-lanzamiento.js");
  assert(ver.pendientes(JSON.parse(fs.readFileSync(path.join(raiz,"legal/config.json"),"utf8"))).includes("operador"));
  var r=cp.spawnSync(process.execPath,["herramientas/verificar-lanzamiento.js"],{cwd:raiz,encoding:"utf8"});

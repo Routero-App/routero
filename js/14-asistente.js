@@ -148,7 +148,7 @@ LP.asistente = (function () {
         if (guardar) {
           var v = lineas(cuerpo.querySelector("#as-vend").value), z = lineas(cuerpo.querySelector("#as-zonas").value), k = lineas(cuerpo.querySelector("#as-cams").value);
           c.vendedores = v; c.vendedorActual = v[0] || "";
-          c.zonas = z; c.diasPorZona = {}; z.forEach(function (n) { c.diasPorZona[n] = [1, 2, 3, 4, 5]; });
+          c.zonas = z; c.diasPorZona = {}; z.forEach(function (n) { c.diasPorZona[n] = (c.diasReparto && c.diasReparto.length ? c.diasReparto.slice() : [1, 2, 3, 4, 5, 6]); });
           c.camiones = k.map(function (n, i) { return { id: "CAM-" + (i + 1), nombre: n, capacidad: 400 }; });
           datos().guardarConfig(c);
         }

@@ -231,6 +231,7 @@ LP.datos = (function () {
     }
     if (!c.camiones) c.camiones = [];
     if (!c.diasPorZona) c.diasPorZona = {};
+    c.diasReparto = U.setDiasReparto(c.diasReparto);       // días de reparto de la empresa (por defecto lunes a sábado)
     completarMarca(c);
   }
 
@@ -434,6 +435,7 @@ LP.datos = (function () {
   function config() { return db.config; }
   function guardarConfig(c) {
     if (modoRoutero()) LP.syncEntidad.opConfig(c);
+    c.diasReparto = U.setDiasReparto(c.diasReparto);
     db.config = c; cambiar(["config"]);
   }
   /** Pasa un camión de antes ("CAM-1") a un id nuevo (UUID de Routero) y cambia también las entregas que lo usan. */

@@ -29,9 +29,11 @@
       return;
     }
     var c = D.cliente(op.clienteId);
-    var tickets = D.ventasConSaldo(c.id);
+    if (LP.permisos && !LP.permisos.puede("cobro:registrar")) { ui.toast("Su perfil no puede registrar cobros.", { tipo: "aviso" }); return; }
+    var tickets = D.ventasCobrables(c.id);     // solo los tickets que esta persona puede cobrar (el servidor rechaza los demás)
     if (op.ventaId) tickets.sort(function (a, b) { return a.id === op.ventaId ? -1 : b.id === op.ventaId ? 1 : 0; });
-    var saldoTotal = D.saldoCliente(c.id);
+    var saldoTotal = tickets.length === D.ventasConSaldo(c.id).length ? D.saldoCliente(c.id)
+      : tickets.reduce(function (s, v) { return s + D.saldoVenta(v); }, 0);      // sin poder cobrarlo todo, "Debe" es solo lo que sí puede cobrar
     var st = { monto: null, metodo: "Efectivo", manual: false, apps: {} };   // apps: ventaId → centavos
 
     function repartir() {
@@ -146,7 +148,7 @@
       if (f > 0) { afavor += f; conFavor.push({ c: c, f: f, abiertos: D.ventasConSaldo(c.id).length }); }
     });
     deudores.sort(function (a, b) { return b.d - a.d || b.s - a.s; });
-    ui.encabezado("Pagos y Cobros", deudores.length + " clientes con saldo", '<button type="button" class="btn btn-primario" data-a="registrar">' + IC.pagos + "Registrar pago</button>",
+    ui.encabezado("Pagos y Cobros", deudores.length + " clientes con saldo", LP.permisos.puede("cobro:registrar") ? '<button type="button" class="btn btn-primario" data-a="registrar">' + IC.pagos + "Registrar pago</button>" : "",
       function (b, a) { if (a === "registrar") registrar({}); });
     var vencido = deudores.filter(function (x) { return x.d > 30; }).reduce(function (s, x) { return s + x.s; }, 0);
     var h = '<div class="rejilla r3"><div class="tarjeta indicador"><span class="etq">Cartera total (por cobrar)</span><span class="valor rojo">' + U.dinero(cartera) + '</span><span class="det">' + deudores.length + " clientes</span></div>" +
@@ -155,7 +157,7 @@
     h += '<div class="tarjeta mt"><div class="tarjeta-cab"><h3>Clientes con saldo (más viejo primero)</h3><span class="sub">Verde &lt; 7 días · Ámbar 7–30 · Rojo &gt; 30</span></div>' +
       (deudores.length ? '<div class="lista-filas">' + deudores.map(function (x) {
         return '<div class="fila-lista"><div class="crece"><a class="nombre-fila" href="#/clientes/' + esc(x.c.id) + '">' + esc(x.c.nombre) + '</a><div class="sub">' + esc(x.c.direccion) + " · " + U.plural(x.n, "ticket", "tickets") + "</div>" + semaforo(x.d) + "</div>" +
-          '<span class="rojo negrita num" style="font-size:18px">' + U.dinero(x.s) + '</span><button type="button" class="btn btn-ok" data-cobrar="' + esc(x.c.id) + '">Cobrar</button></div>';
+          '<span class="rojo negrita num" style="font-size:18px">' + U.dinero(x.s) + '</span>' + (LP.permisos.puede("cobro:registrar") && D.ventasCobrables(x.c.id).length ? '<button type="button" class="btn btn-ok" data-cobrar="' + esc(x.c.id) + '">Cobrar</button>' : "") + '</div>';
       }).join("") + "</div>" : ui.vacio("Nadie debe", "Cuando una venta quede con saldo, el cliente aparecerá aquí.")) + "</div>";
     if (conFavor.length) {
       h += '<div class="tarjeta mt"><div class="tarjeta-cab"><h3>Clientes con saldo a favor</h3><span class="sub">Pagos sin aplicar o de tickets anulados</span></div><div class="lista-filas">' +

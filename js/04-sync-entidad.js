@@ -122,10 +122,10 @@ LP.syncEntidad = (function () {
   function idOp(o) { return o ? o.op_id : null; }
 
   /* ---- clientes ---- */
-  var CAMPOS_CLIENTE = ["nombre", "direccion", "telefono", "activo"];
+  var CAMPOS_CLIENTE = ["nombre", "direccion", "telefono", "activo", "chofer_preferido"];
   function camposCliente(c) {
     return { nombre: String(c.nombre || ""), direccion: String(c.direccion || ""), telefono: String(c.telefono || ""),
-             activo: c.estadoCliente !== "Inactivo" };
+             activo: c.estadoCliente !== "Inactivo", chofer_preferido: UUID.test(c.choferPreferido || "") ? c.choferPreferido : null };
   }
   function difCampos(actual, base, claves) {
     var d = {}, n = 0;
@@ -253,6 +253,7 @@ LP.syncEntidad = (function () {
     var campos = {};
     if (typeof c.zonaHoraria === "string" && c.zonaHoraria) campos.zona_horaria = c.zonaHoraria;
     if (typeof c.moneda === "string" && c.moneda) campos.moneda = c.moneda;
+    if (c.asignacionChofer === "ruta_diaria" || c.asignacionChofer === "fijo_por_cliente") campos.asignacion_chofer = c.asignacionChofer;
     var dif = difCampos(campos, v.configRemoto || {}, Object.keys(campos));
     if (dif) {
       var prev = ultimaOp("config", emp);
@@ -371,9 +372,17 @@ LP.syncEntidad = (function () {
                  recibido: pago.recibido || null, cambio: pago.cambio || null } };
       pago.enRoutero = true;
     }
+    // La parada va DENTRO de la venta (no hace falta ruta:editar: el vendedor también asigna su camión): el servidor busca la ruta
+    // de ese camión y día (o la crea) y agrega la parada al final. Sin camión o chofer de Routero, la entrega queda local.
+    var cam = v.entrega && v.entrega.camionId ? camion(v.entrega.camionId) : null;
+    if (cam && UUID.test(cam.id) && UUID.test(cam.choferId || "")) {
+      var ids = rutasEmpresa(), clave = claveRuta(v.entrega.fecha, cam.id);
+      var rutaId = ids[clave] = ids[clave] || uuid();
+      var pid = v.entrega.paradaId = uuid();
+      cambios.asignar = { ruta_id: rutaId, camion_id: cam.id, chofer_id: cam.choferId, fecha: v.entrega.fecha, parada_id: pid };
+    }
     crearOp("venta.confirmar", "ventas", v.id, 0, cambios, [cr.dep].concat(depVar));
     v.enRoutero = true;
-    if (v.entrega && v.entrega.camionId) opRuta(v.entrega.fecha, v.entrega.camionId);
   }
 
   /** Cobro de saldo → una operación routero_abono_registrar por cada ticket al que se aplica. */
@@ -414,12 +423,13 @@ LP.syncEntidad = (function () {
   }
 
   /** La lista ordenada de paradas de (fecha, camión) → routero_ruta_guardar. Sin camión/chofer de Routero queda local. */
-  function opRuta(fecha, camionId, camObj) {
+  function opRuta(fecha, camionId, camObj, despuesDe) {
+    if (LP.permisos && LP.permisos.puede && !LP.permisos.puede("ruta:editar")) return;   // armar rutas es de quien tiene ruta:editar; el servidor lo rechazaría
     var cam = camionId ? (camObj || camion(camionId)) : null;
     if (!cam || !UUID.test(cam.id) || !UUID.test(cam.choferId || "")) return;   // sin camión o chofer de Routero: la ruta queda local
-    var ids = rutasEmpresa(), clave = claveRuta(fecha, camionId);
+    var ids = rutasEmpresa(), clave = claveRuta(fecha, camionId), conocida = !!ids[clave];
     var rutaId = ids[clave] = ids[clave] || uuid();
-    var paradas = [], dep = [];
+    var paradas = [], dep = (despuesDe || []).slice();
     D().paradas(fecha, camionId).forEach(function (v) {
       if (!v.enRoutero || !v.entrega) return;
       var pid = v.entrega.paradaId, reg = pid && cola().paradas[pid];
@@ -437,15 +447,21 @@ LP.syncEntidad = (function () {
       return;
     }
     dep.push(idOp(prev));
-    crearOp("ruta.guardar", "rutas", rutaId, prev ? null : (reg0 ? reg0.version : 0), cambios, dep);
+    // una ruta que ya se conocía pero cuya versión aún no llegó (la creó una venta con asignación) espera la lectura
+    crearOp("ruta.guardar", "rutas", rutaId, prev ? null : (reg0 ? reg0.version : (conocida ? null : 0)), cambios, dep);
   }
   /** Cambio de una entrega: la ruta (si cambió de día/camión/orden) y el estado de la parada. */
   function opEntrega(v, antes, cambios) {
     if (!v.enRoutero || !v.entrega) return;
     var e = v.entrega;
     if (e.fecha !== antes.fecha || e.camionId !== antes.camionId || cambios.orden !== undefined) {
-      opRuta(e.fecha, e.camionId);
-      if (antes.camionId && (e.fecha !== antes.fecha || e.camionId !== antes.camionId)) opRuta(antes.fecha, antes.camionId);
+      // primero se SACA de la ruta vieja y después se mete en la nueva (una venta está en una sola parada pendiente)
+      var salio = null;
+      if (antes.camionId && (e.fecha !== antes.fecha || e.camionId !== antes.camionId)) {
+        opRuta(antes.fecha, antes.camionId);
+        salio = ultimaOp("rutas", rutasEmpresa()[claveRuta(antes.fecha, antes.camionId)]);
+      }
+      opRuta(e.fecha, e.camionId, null, salio ? [salio.op_id] : []);
     }
     if (cambios.estado !== undefined && e.paradaId) {
       var estado = ESTADO_PARADA[cambios.estado];
@@ -521,7 +537,7 @@ LP.syncEntidad = (function () {
       try {
         r = await rpc(c, pet[0], pet[1]);
       } catch (e) {
-        if (esRechazo(e)) { op.estado = "rechazada"; op.error = e.message; D().colaCambio(); await guardarOk(); avisoUsuario("Routero rechazó un cambio: " + e.message); continue; }
+        if (esRechazo(e)) { op.estado = "rechazada"; op.error = e.message; revertir(op); D().colaCambio(); await guardarOk(); avisoUsuario("Routero rechazó un cambio: " + e.message); continue; }
         op.error = e.message; D().colaCambio();
         if (esRed(e)) { sinRed = true; throw e; }   // sin conexión: se corta y se reintenta con el mismo op_id
         ultimoError = e.message;
@@ -538,7 +554,7 @@ LP.syncEntidad = (function () {
   async function aplicarRespuesta(op, r) {
     if (!r || typeof r !== "object") { op.estado = "rechazada"; op.error = "Respuesta inesperada"; D().colaCambio(); return guardarOk(); }
     if (r.estado === "conflicto" || r.estado === "conflicto_o_inaccesible") {
-      op.estado = "conflicto"; op.respuesta = r; D().colaCambio();
+      op.estado = "conflicto"; op.respuesta = r; revertir(op); D().colaCambio();
       avisoUsuario("Un cambio chocó con otra persona y quedó por revisar.");
       return guardarOk();
     }
@@ -550,6 +566,18 @@ LP.syncEntidad = (function () {
     await D().remotoAplicado(Object.keys(tocadas));
     if (D().estado() !== "guardado") throw new Error("No se guardó la confirmación");
   }
+
+  /**
+   * Lo que el servidor NO aceptó se deshace en este dispositivo: así nunca queda una venta "anulada" aquí y viva en Routero
+   * (con el inventario devuelto de más).
+   */
+  var REVERTIR = {
+    "venta.anular": function (op) {
+      var v = D().venta(op.id), t = v ? v.ticket : "";
+      if (D().revertirAnulacion && D().revertirAnulacion(op.id)) avisoUsuario("Routero no aceptó anular el ticket #" + t + ": la venta sigue vigente y el inventario quedó como estaba.");
+    }
+  };
+  function revertir(op) { if (REVERTIR[op.accion]) REVERTIR[op.accion](op); }
 
   function reciboTexto(r) { return r && r.recibo_texto ? r.recibo_texto : null; }
   /** El servidor renumeró el ticket: se corrige en la venta, sus cobros y la factura. */
@@ -576,6 +604,14 @@ LP.syncEntidad = (function () {
         ponerTicket(v, r.ticket, T);
         if (typeof r.total_centavos === "number" && r.total_centavos !== v.total) avisar("venta", v.id, "El total de la venta #" + v.ticket + " en Routero (" + r.total_centavos + " centavos) no coincide con el de este dispositivo (" + v.total + ").");
       }
+      if (v && r.bajo_lista) v.bajoLista = true;
+      if (r.ruta_id && op.cambios.asignar) {     // la parada ya existe en Routero (la ruta puede ser otra de la que se pidió: la de ese camión y día)
+        var a = op.cambios.asignar, c = cola();
+        rutasEmpresa()[claveRuta(a.fecha, a.camion_id)] = r.ruta_id;
+        c.paradas[a.parada_id] = c.paradas[a.parada_id] || { rutaId: r.ruta_id, ventaId: op.id, orden: 0, estado: "pendiente", version: 1 };
+        if (v && v.entrega) v.entrega.paradaId = a.parada_id;
+        D().colaCambio();
+      }
       if (r.pago && r.pago.id) {
         var p = pagoDeId(r.pago.id);
         if (p) { p.recibo = reciboTexto(r.pago); delete p.reciboProvisional; T.pagos = true; }
@@ -593,7 +629,7 @@ LP.syncEntidad = (function () {
     },
     "venta.anular": function (op, r, T) {
       var v = D().venta(op.id);
-      if (v) { v.version = r.version; T.ventas = true; }
+      if (v) { v.version = r.version; delete v.previaAnulacion; T.ventas = true; }
     },
     "ruta.guardar": function (op, r) {
       var c = cola(), reg = c.rutas[op.id] = c.rutas[op.id] || {};
@@ -642,7 +678,8 @@ LP.syncEntidad = (function () {
       var rid = f.id, localId = clienteLocal(rid), d = f.fila.datos || {};
       var pend = pendientesDe("clientes", rid);
       if (pend.length) return guardarAparte(pend, f.fila);
-      var base = { nombre: String(d.nombre || ""), direccion: String(d.direccion || ""), telefono: String(d.telefono || ""), activo: d.activo !== false };
+      var base = { nombre: String(d.nombre || ""), direccion: String(d.direccion || ""), telefono: String(d.telefono || ""), activo: d.activo !== false,
+                   chofer_preferido: UUID.test(d.chofer_preferido || "") ? d.chofer_preferido : null };
       var c = D().cliente(localId);
       if (!c) {
         if (!base.activo) return;
@@ -652,7 +689,7 @@ LP.syncEntidad = (function () {
       } else if (!base.activo && !D().ventas().some(function (v) { return v.clienteId === c.id; }) && !D().pagos().some(function (p) { return p.clienteId === c.id; })) {
         D().clientes().splice(D().clientes().indexOf(c), 1); T.clientes = true; return;
       }
-      c.nombre = base.nombre; c.direccion = base.direccion; c.telefono = base.telefono;
+      c.nombre = base.nombre; c.direccion = base.direccion; c.telefono = base.telefono; c.choferPreferido = base.chofer_preferido || "";
       if (!base.activo) c.estadoCliente = "Inactivo"; else if (c.estadoCliente === "Inactivo") c.estadoCliente = "Activo";
       c.version = f.fila.version; c.remoto = base;
       T.clientes = true;
@@ -710,7 +747,8 @@ LP.syncEntidad = (function () {
       if (pend.length) return guardarAparte(pend, f.fila);
       if (d.zona_horaria) D().config().zonaHoraria = d.zona_horaria;
       if (d.moneda) D().config().moneda = d.moneda;
-      v.config = f.fila.version; v.configRemoto = { zona_horaria: d.zona_horaria, moneda: d.moneda };
+      if (d.asignacion_chofer) D().config().asignacionChofer = d.asignacion_chofer;
+      v.config = f.fila.version; v.configRemoto = { zona_horaria: d.zona_horaria, moneda: d.moneda, asignacion_chofer: d.asignacion_chofer };
       T.config = true;
     },
     ventas: function (f, T, ix) {
@@ -721,13 +759,15 @@ LP.syncEntidad = (function () {
               cliente: d.cliente || {}, vendedor: d.vendedor || "", lineas: [], otrosCargos: d.otrosCargos || 0, descuento: fila.descuento_centavos || 0,
               descuentoModo: d.descuentoModo || "$", descuentoValor: d.descuentoValor || 0, subtotal: fila.subtotal_centavos || 0,
               iva: d.iva || 0, sodaTax: d.sodaTax || 0, total: fila.total_centavos || 0, estado: "abierta", notas: d.notas || "",
-              firma: null, firmaNombre: "", entrega: null, inventarioDescontado: true, enRoutero: true, origen: "servidor" };
+              firma: null, firmaNombre: "", entrega: null, inventarioDescontado: true, enRoutero: true, origen: "servidor", creadaPor: fila.creada_por || "" };
         v.invoice = "INV-" + new Date(v.fecha).getFullYear() + "-" + v.ticket;
         D().ventas().push(v); ix.ventas[v.id] = v;
       } else if (v.origen !== "servidor" && v.ticketProvisional && fila.ticket) {
         ponerTicket(v, fila.ticket, T);
       }
       v.version = fila.version;
+      if (fila.creada_por && !v.creadaPor) v.creadaPor = fila.creada_por;
+      v.bajoLista = !!fila.bajo_lista;
       if (fila.ticket && v.ticket !== fila.ticket && v.origen === "servidor") { v.ticket = fila.ticket; }
       soltarHuerfanas(v, T);
       if (fila.estado === "anulada" && v.estado !== "anulada") {
@@ -792,7 +832,9 @@ LP.syncEntidad = (function () {
     rutas: function (f, T) {
       var c = cola(), fila = f.fila;
       var pend = pendientesDe("rutas", f.id);
-      if (pend.length) return guardarAparte(pend, fila);
+      // lo local pendiente no se pisa. Si todo lo pendiente solo esperaba esta versión (la ruta la creó una venta con asignación), esta fila la define.
+      var fijas = pend.filter(function (o) { return o.version_base !== null; });
+      if (fijas.length) return guardarAparte(fijas, fila);
       c.rutas[f.id] = { camionId: fila.camion_id, choferId: fila.chofer_id, fecha: fila.fecha, version: fila.version };
       var ids = rutasEmpresa(); ids[claveRuta(fila.fecha, fila.camion_id)] = f.id;
       Object.keys(c.paradas).forEach(function (pid) { if (c.paradas[pid].rutaId === f.id) aplicarParada(pid, T); });
@@ -903,6 +945,12 @@ LP.syncEntidad = (function () {
         continue;
       }
       if (r.estado !== "ok" || !Array.isArray(r.cambios)) throw new Error("Respuesta inesperada de cambios_desde");
+      // el perfil de esta persona viaja con cada lectura: un cambio de permisos o de alcance llega a todos sus equipos. Si cambió lo que
+      // puede ver, se vuelve a leer desde el principio (conservando la cola) para que el dispositivo quede con lo que su perfil permite.
+      if (LP.permisos && LP.permisos.actualizar && LP.permisos.actualizar(r.perfil, r.empresa) && cursor > 0 && !reinicio) {
+        reinicio = true; cl.cursores[clave] = 0; D().colaCambio(); avisoUsuario("Su perfil cambió. Se actualizó lo que puede ver y hacer."); refrescarPerfil();
+        continue;
+      }
       var T = {};
       aplicarCambios(r.cambios, T);
       aplicados += r.cambios.length;
@@ -917,6 +965,9 @@ LP.syncEntidad = (function () {
     return aplicados;
   }
 
+  function refrescarPerfil() {
+    try { if (LP.ui && LP.ui.refrescarMenu) LP.ui.refrescarMenu(); } catch (e) { /* nada */ }
+  }
   function refrescarPantalla() {
     try {
       if (typeof document === "undefined" || !LP.ui || !LP.ui.ruta) return;

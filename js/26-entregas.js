@@ -92,7 +92,7 @@
     var botones = "";
     if (e === "pendiente") botones += '<button type="button" class="btn btn-chico btn-azul" data-a="estado" data-e="en_camino">En camino</button>';
     if (e === "pendiente" || e === "en_camino") botones += '<button type="button" class="btn btn-chico btn-ok" data-a="entregado">' + IC.check + 'Entregado</button><button type="button" class="btn btn-chico btn-peligro-borde" data-a="no-entregado">No entregado</button>';
-    if (e === "entregado") botones += (modoChofer ? "" : '<button type="button" class="btn btn-chico" data-a="estado" data-e="pendiente">Deshacer entrega</button>') + (saldo > 0 ? '<button type="button" class="btn btn-chico btn-ok" data-a="cobrar">Cobrar ' + U.dinero(saldo) + "</button>" : "");
+    if (e === "entregado") botones += (modoChofer ? "" : '<button type="button" class="btn btn-chico" data-a="estado" data-e="pendiente">Deshacer entrega</button>') + (saldo > 0 && LP.permisos.puedeCobrar(v) ? '<button type="button" class="btn btn-chico btn-ok" data-a="cobrar">Cobrar ' + U.dinero(saldo) + "</button>" : "");
     if (!modoChofer && e === "no_entregado") botones += '<button type="button" class="btn btn-chico btn-azul" data-a="reponer">Reponer otro día</button>';
     var nombre = "#" + esc(v.ticket) + ui.provisional(v.ticketProvisional) + " · " + esc(v.cliente.nombre);
     return '<div class="parada ' + esc(e) + '" data-v="' + esc(v.id) + '"><div class="fila" style="flex-wrap:nowrap;align-items:flex-start">' +
@@ -168,7 +168,7 @@
       if (cobrar) setTimeout(function () { LP.pagosUI.registrar({ clienteId: v.clienteId, ventaId: v.id, alTerminar: function () { pintar(el); } }); }, 30);
     }
     var botones = [{ texto: "Cancelar" }, { texto: "Marcar entregado", clase: saldo > 0 ? "" : "btn-ok", accion: function (m) { confirmarEntrega(m, false); } }];
-    if (saldo > 0) botones.push({ texto: "Entregado y cobrar ahora", clase: "btn-ok", accion: function (m) { confirmarEntrega(m, true); } });
+    if (saldo > 0 && LP.permisos.puedeCobrar(v)) botones.push({ texto: "Entregado y cobrar ahora", clase: "btn-ok", accion: function (m) { confirmarEntrega(m, true); } });
     var md = ui.modal({
       titulo: "Entregar ticket #" + v.ticket,
       html: '<p class="negrita">' + esc(v.cliente.nombre) + '</p><p class="sub">' + esc(v.cliente.direccion) + " · " + U.plural(D.cajasVenta(v), "caja", "cajas") + " · " + (saldo > 0 ? "A cobrar " + U.dinero(saldo) : "Pagado") + "</p>" +

@@ -16,6 +16,8 @@ LP.login = (function () {
   var MARCA_CLAVES = ["nombre", "nombreCorto", "eslogan", "logo", "colorPrincipal", "colorAcento", "telefono", "email", "sitioWeb", "ciudad", "estado", "logoEnRecibo"];
   var cliente = null, capa = null, alListo = null, sesionAuth = null, membresias = [], sesion = null, recuperando = false;
 
+  function nombrePerfil(m) { return (m.perfil && m.perfil.nombre) || ROLES[m.rol] || m.rol || "Sin perfil"; }
+
   /* ---------- errores en español ---------- */
   function msgError(e) {
     var t = String((e && (e.message || e.error_description || e.msg)) || e || ""), c = String((e && (e.code || e.error_code)) || "");
@@ -28,7 +30,14 @@ LP.login = (function () {
     if (/nombre invalido/i.test(t)) return "Escriba el nombre de la empresa.";
     if (/demasiadas empresas/i.test(t)) return "Esta cuenta ya tiene el máximo de empresas.";
     if (/sin permiso|42501|permission denied/i.test(t + c)) return "No tiene permiso para hacer eso.";
-    if (/debe quedar al menos un dueno/i.test(t)) return "Debe quedar al menos un dueño activo en la empresa.";
+    if (/correo sin confirmar/i.test(t)) return "Falta confirmar su correo. Abra el mensaje que le enviamos y toque el enlace; después vuelva a usar el código.";
+    if (/el creador de la empresa conserva/i.test(t)) return "El creador de la empresa siempre conserva ese permiso. No se puede quitar.";
+    if (/debe quedar al menos un miembro activo con equipo:gestionar/i.test(t)) return "Debe quedar al menos una persona activa que pueda gestionar el equipo.";
+    if (/debe quedar al menos un miembro activo con perfiles:editar/i.test(t)) return "Debe quedar al menos una persona activa que pueda editar perfiles.";
+    if (/debe quedar al menos un miembro/i.test(t)) return "Debe quedar al menos una persona activa con ese permiso.";
+    if (/perfil en uso/i.test(t)) return "Ese perfil lo tiene alguien (o una invitación pendiente). Cambie primero el perfil de esas personas.";
+    if (/ya hay un perfil con ese nombre/i.test(t)) return "Ya hay un perfil con ese nombre. Elija otro.";
+    if (/perfil invalido|permiso desconocido|campo invalido/i.test(t)) return "El perfil tiene un dato no válido. Revise el nombre, el color y la pantalla inicial.";
     if (/jwt|token.*expired|not authenticated/i.test(t)) return "Su sesión venció. Vuelva a entrar.";
     if (/failed to fetch|networkerror|load failed|network/i.test(t)) return "No hay conexión con Routero. Revise su internet e intente otra vez.";
     if (/valid email|email address.*invalid|invalid.*email/i.test(t)) return "Ese correo no es válido.";
@@ -202,7 +211,7 @@ LP.login = (function () {
   }
   function pElegir() {
     var el = pantalla("¿A qué empresa entra?", '<div class="lg-empresas">' + membresias.map(function (m, i) {
-      return '<button type="button" class="opcion-grande lg-empresa" data-i="' + i + '"><span>' + esc(m.empresa) + '</span><span class="sub">' + esc(ROLES[m.rol] || m.rol) + "</span></button>";
+      return '<button type="button" class="opcion-grande lg-empresa" data-i="' + i + '"><span>' + esc(m.empresa) + '</span><span class="sub">' + esc(nombrePerfil(m)) + "</span></button>";
     }).join("") + "</div>", '<div class="login-pie"><button type="button" class="btn" id="lg-salir">Cerrar sesión</button></div>');
     el.querySelector("#lg-salir").onclick = salir;
     el.querySelectorAll(".lg-empresa").forEach(function (b) { b.onclick = function () { elegir(membresias[+b.getAttribute("data-i")]); }; });
@@ -234,10 +243,10 @@ LP.login = (function () {
   }
   function elegir(m) {
     var user = sesionAuth.user;
-    sesion = { rol: m.rol, empresaId: m.empresa_id, empresa: m.empresa, usuarioId: user.id, correo: user.email, nombre: nombreDe(user) };
+    sesion = { rol: m.rol, perfil: m.perfil || null, empresaId: m.empresa_id, empresa: m.empresa, usuarioId: user.id, correo: user.email, nombre: nombreDe(user) };
     LP.permisos.poner(sesion);
     aplicarMarcaServidor(m);
-    if (m.rol !== "dueno" && LP.datos.asistentePendiente()) LP.datos.terminarAsistente();
+    if (!LP.permisos.puede("config:empresa") && LP.datos.asistentePendiente()) LP.datos.terminarAsistente();
     if (capa && capa.parentNode) capa.parentNode.removeChild(capa);
     capa = null;
     if (alListo) { var f = alListo; alListo = null; f(); }
@@ -258,10 +267,10 @@ LP.login = (function () {
     if (JSON.stringify([c.marca, c.vendedorActual, c.empresa.nombre]) !== antes) LP.datos.guardarConfig(c);
     LP.marca.aplicar();
     // empresa nueva (el servidor solo tiene el nombre) y quien entra es el dueño: se sube lo que ya hay en este dispositivo
-    if (m.rol === "dueno" && !marca.colorPrincipal) setTimeout(subirMarca, 0);
+    if (LP.permisos.puede("config:empresa") && !marca.colorPrincipal) setTimeout(subirMarca, 0);
   }
   function subirMarca() {
-    if (!activo || !sesion || sesion.rol !== "dueno" || !cliente) return Promise.resolve();
+    if (!activo || !sesion || !LP.permisos.puede("config:empresa") || !cliente) return Promise.resolve();
     var src = LP.datos.config().marca || {}, marca = {};
     MARCA_CLAVES.forEach(function (k) { if (src[k] !== undefined) marca[k] = src[k]; });
     return cliente.rpc("routero_guardar_marca", { p_empresa: sesion.empresaId, p_marca: marca }).then(function (r) {
@@ -307,55 +316,65 @@ LP.login = (function () {
   function menuUsuario() {
     document.body.classList.remove("cajon-abierto");
     var botones = [{ texto: "Cerrar" }];
-    LP.ui.modal({ titulo: "Mi sesión", html: '<dl class="ficha-datos"><dt>Persona</dt><dd>' + esc(sesion.nombre) + "</dd><dt>Correo</dt><dd>" + esc(sesion.correo || "") + "</dd><dt>Empresa</dt><dd>" + esc(sesion.empresa) + "</dd><dt>Rol</dt><dd>" + esc(ROLES[sesion.rol] || sesion.rol) + "</dd></dl>",
+    LP.ui.modal({ titulo: "Mi sesión", html: '<dl class="ficha-datos"><dt>Persona</dt><dd>' + esc(sesion.nombre) + "</dd><dt>Correo</dt><dd>" + esc(sesion.correo || "") + "</dd><dt>Empresa</dt><dd>" + esc(sesion.empresa) + "</dd><dt>Perfil</dt><dd>" + esc(LP.permisos.perfil().nombre) + "</dd></dl>",
       botones: [{ texto: "Cerrar sesión", clase: "btn-peligro", accion: function () { salir(); return false; } }].concat(botones) });
   }
 
-  /* ---------- Configuración → Equipo (solo dueño) ---------- */
+  /* ---------- Configuración → Equipo (quien tiene equipo:gestionar o perfiles:editar) ---------- */
   function pintarEquipo(el) {
-    function cab() { return '<div class="tarjeta-cab"><div><h3>Equipo</h3><p class="sub">Quién puede entrar a su empresa y qué puede hacer. Invite por correo: la persona recibe un código y crea su contraseña.</p></div></div>'; }
-    el.innerHTML = cab() + '<p class="sub">Cargando…</p>';
-    cliente.rpc("routero_equipo", { p_empresa: sesion.empresaId }).then(function (r) {
-      if (r.error) throw r.error;
-      var e = r.data || { miembros: [], invitaciones: [] };
-      var roles = Object.keys(ROLES);
-      el.innerHTML = cab() +
-        '<div class="rejilla r3"><div class="campo"><label for="eq-correo">Correo de la persona</label><input id="eq-correo" type="email" inputmode="email" autocapitalize="off" autocomplete="off"></div>' +
-        '<div class="campo"><label for="eq-rol">Rol</label><select id="eq-rol">' + roles.filter(function (x) { return x !== "dueno"; }).concat(["dueno"]).map(function (x) { return '<option value="' + x + '">' + ROLES[x] + "</option>"; }).join("") + '</select></div>' +
+    var P = LP.permisos, gestiona = P.puede("equipo:gestionar");
+    el.innerHTML = '<div class="tarjeta-cab"><div><h3>Equipo</h3><p class="sub">Quién puede entrar a su empresa y qué puede hacer cada perfil. Invite por correo: la persona recibe un código y crea su contraseña.</p></div></div>' +
+      (gestiona ? '<div id="eq-personas"></div>' : "") + '<div id="eq-perfiles"' + (gestiona ? ' class="mt"' : "") + "></div>";
+    if (gestiona) pintarPersonas(el.querySelector("#eq-personas"), el);
+    if (LP.perfilesUI) LP.perfilesUI.pintar(el.querySelector("#eq-perfiles"), { alCambiar: function () { if (gestiona) pintarPersonas(el.querySelector("#eq-personas"), el); } });
+  }
+  function pintarPersonas(el, raiz) {
+    el.innerHTML = '<h4>Personas</h4><p class="sub">Cargando…</p>';
+    Promise.all([cliente.rpc("routero_equipo", { p_empresa: sesion.empresaId }), cliente.rpc("routero_perfiles", { p_empresa: sesion.empresaId })]).then(function (rs) {
+      if (rs[0].error) throw rs[0].error;
+      if (rs[1].error) throw rs[1].error;
+      var e = rs[0].data || { miembros: [], invitaciones: [] }, perfiles = rs[1].data || [];
+      function opciones(sel) { return perfiles.map(function (p) { return '<option value="' + esc(p.id) + '"' + (p.id === sel ? " selected" : "") + ">" + esc(p.nombre) + "</option>"; }).join(""); }
+      el.innerHTML =
+        '<h4>Invitar a una persona</h4><div class="rejilla r3"><div class="campo"><label for="eq-correo">Correo de la persona</label><input id="eq-correo" type="email" inputmode="email" autocapitalize="off" autocomplete="off"></div>' +
+        '<div class="campo"><label for="eq-perfil">Perfil</label><select id="eq-perfil">' + opciones("") + '</select></div>' +
         '<div class="campo"><label>&nbsp;</label><button type="button" class="btn btn-primario" id="eq-invitar">Crear invitación</button></div></div>' +
         '<div id="eq-error" class="login-error" role="alert"></div>' +
-        '<h4 class="mt">Personas (' + e.miembros.length + ')</h4><div class="lista-filas" id="eq-miembros">' + e.miembros.map(function (m, i) {
+        '<h4 class="mt">Personas (' + e.miembros.length + ')</h4><div class="lista-filas" id="eq-miembros">' + e.miembros.map(function (m) {
           return '<div class="fila-lista" data-u="' + esc(m.usuario_id) + '"><div class="crece"><div class="nombre-fila">' + esc(m.correo || m.usuario_id) + (m.usuario_id === sesion.usuarioId ? " (usted)" : "") + '</div><div class="sub">' + (m.activa ? "Activo" : "Dado de baja") + "</div></div>" +
-            '<select class="chip" data-rol aria-label="Rol de ' + esc(m.correo || "") + '">' + roles.map(function (x) { return '<option value="' + x + '"' + (x === m.rol ? " selected" : "") + ">" + ROLES[x] + "</option>"; }).join("") + "</select>" +
-            '<button type="button" class="btn btn-chico" data-guardar>Guardar rol</button>' +
+            '<select class="chip" data-perfil aria-label="Perfil de ' + esc(m.correo || "") + '">' + opciones(m.perfil_id) + "</select>" +
+            '<button type="button" class="btn btn-chico" data-guardar>Guardar perfil</button>' +
             '<button type="button" class="btn btn-chico ' + (m.activa ? "btn-peligro-borde" : "") + '" data-baja="' + (m.activa ? "1" : "0") + '">' + (m.activa ? "Dar de baja" : "Reactivar") + "</button></div>";
         }).join("") + "</div>" +
         (e.invitaciones.length ? '<h4 class="mt">Invitaciones pendientes</h4><div class="lista-filas">' + e.invitaciones.map(function (i) {
-          return '<div class="fila-lista"><div class="crece"><div class="nombre-fila">' + esc(i.correo) + '</div><div class="sub">' + esc(ROLES[i.rol] || i.rol) + " · vence " + esc(U.fechaHora(i.vence)) + "</div></div></div>";
+          return '<div class="fila-lista"><div class="crece"><div class="nombre-fila">' + esc(i.correo) + '</div><div class="sub">' + esc(i.perfil || ROLES[i.rol] || i.rol || "") + " · vence " + esc(U.fechaHora(i.vence)) + "</div></div></div>";
         }).join("") + "</div>" : "");
       function msg(t) { el.querySelector("#eq-error").textContent = t || ""; }
       el.querySelector("#eq-invitar").onclick = function () {
         var c = el.querySelector("#eq-correo").value.trim().toLowerCase(); msg("");
         if (!valida(c)) return msg("Escriba un correo válido.");
-        cliente.rpc("routero_invitar", { p_empresa: sesion.empresaId, p_correo: c, p_rol: el.querySelector("#eq-rol").value }).then(function (r2) {
+        var sel = el.querySelector("#eq-perfil"), nombre = sel.options[sel.selectedIndex].text;
+        cliente.rpc("routero_invitar_perfil", { p_empresa: sesion.empresaId, p_correo: c, p_perfil: sel.value }).then(function (r2) {
           if (r2.error) throw r2.error;
           var inv = r2.data, enlace = location.origin + location.pathname + "#/invitacion/" + inv.codigo;
-          LP.ui.modal({ titulo: "Invitación lista", html: '<p>Dele este código a <b>' + esc(inv.correo) + "</b> (" + esc(ROLES[inv.rol]) + "). Sirve una sola vez y vence en 7 días. Solo se muestra ahora.</p>" +
+          LP.ui.modal({ titulo: "Invitación lista", html: '<p>Dele este código a <b>' + esc(inv.correo) + "</b> (perfil " + esc(nombre) + "). Sirve una sola vez y vence en 7 días. Solo se muestra ahora.</p>" +
             '<div class="codigo-invitacion" id="eq-codigo">' + esc(inv.codigo) + '</div><p class="sub mt-s">Enlace: <span id="eq-enlace">' + esc(enlace) + "</span></p>",
             botones: [{ texto: "Copiar enlace", clase: "btn-primario", accion: function () { try { navigator.clipboard.writeText(enlace); LP.ui.toast("Enlace copiado"); } catch (er) { /* nada */ } return false; } }, { texto: "Cerrar" }],
-            alCerrar: function () { pintarEquipo(el); } });
+            alCerrar: function () { pintarPersonas(el, raiz); } });
         }).catch(function (er) { msg(msgError(er)); });
       };
-      LP.ui.al(el, "click", "[data-guardar],[data-baja]", function (b) {
-        var fila = b.closest("[data-u]"), u = fila.getAttribute("data-u"), rol = fila.querySelector("[data-rol]").value, activa = true;
+      el.onclick = function (ev) {      // se asigna (no se suma) para no duplicar el manejador cada vez que se vuelve a pintar
+        var b = ev.target.closest ? ev.target.closest("[data-guardar],[data-baja]") : null;
+        if (!b) return;
+        var fila = b.closest("[data-u]"), u = fila.getAttribute("data-u"), perfil = fila.querySelector("[data-perfil]").value, activa = true;
         if (b.hasAttribute("data-baja")) activa = b.getAttribute("data-baja") === "0";
         msg("");
-        cliente.rpc("routero_cambiar_miembro", { p_empresa: sesion.empresaId, p_usuario: u, p_rol: rol, p_activa: activa }).then(function (r3) {
+        cliente.rpc("routero_asignar_perfil", { p_empresa: sesion.empresaId, p_usuario: u, p_perfil: perfil, p_activa: activa }).then(function (r3) {
           if (r3.error) throw r3.error;
-          LP.ui.toast("Listo"); pintarEquipo(el);
+          LP.ui.toast("Listo"); pintarPersonas(el, raiz);
         }).catch(function (er) { msg(msgError(er)); });
-      });
-    }).catch(function (e) { el.innerHTML = cab() + '<div class="login-error">' + esc(msgError(e)) + "</div>"; });
+      };
+    }).catch(function (e) { el.innerHTML = '<div class="login-error">' + esc(msgError(e)) + "</div>"; });
   }
 
   return { activo: activo, iniciar: iniciar, alMostrar: alMostrar, salir: salir, subirMarca: subirMarca, pintarEquipo: pintarEquipo, msgError: msgError, sesion: function () { return sesion; }, cliente: function () { return cliente; } };

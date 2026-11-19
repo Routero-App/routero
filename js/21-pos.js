@@ -28,6 +28,8 @@
   function guardarBorrador() { D.guardarMeta("borradorPOS", b); }
   function cambio() { guardarBorrador(); }
 
+  /** Sin venta:cambiar_precio el servidor cobra el precio de lista: no se ofrece cambiarlo ni dar descuento. */
+  function puedePrecio() { return LP.permisos.puede("venta:cambiar_precio"); }
   function cliente() { return D.cliente(b.clienteId) || D.cliente("CL-0000"); }
   function totales() { return D.calcularVenta(b); }
 
@@ -95,6 +97,8 @@
     var cfg = D.config();
     var vta = b.tipo === "venta";
     var titulo = b.editandoId ? "Editar ticket #" + (D.venta(b.editandoId) || {}).ticket : vta ? "Nueva venta" : "Nueva cotización";
+    var pp = puedePrecio();
+    if (!pp) b.descuentoValor = 0;
     var reservado = D.verProximo ? D.verProximo("ticket") : null;
     var proximo = reservado || Math.max(cfg.numeracion.proximoTicket, D.ultimoTicket() + 1);
     var aviso = D.usaRangos && D.usaRangos() && !reservado ? " — provisional: conecte el iPad para reservar números" : " (se asigna al guardar)";
@@ -119,8 +123,8 @@
       '<div class="tarjeta mt-s totales" id="pos-totales">' +
       '<div class="t-fila"><span>Subtotal</span><span class="monto" id="t-sub"></span></div>' +
       '<div class="t-fila"><label for="pos-otros">Otros cargos</label><div class="entrada-dinero" style="width:130px"><input class="entrada" id="pos-otros" inputmode="decimal" value="' + (b.otrosCargos ? U.centavosATexto(b.otrosCargos) : "") + '" placeholder="0.00"></div></div>' +
-      '<div class="t-fila"><label for="pos-desc">Descuento</label><div class="fila" style="flex-wrap:nowrap;gap:6px"><div class="segmentado" style="padding:2px"><button type="button" data-dm="$" class="' + (b.descuentoModo !== "%" ? "activo" : "") + '">$</button><button type="button" data-dm="%" class="' + (b.descuentoModo === "%" ? "activo" : "") + '">%</button></div>' +
-      '<input class="entrada" id="pos-desc" style="width:96px;text-align:right" inputmode="decimal" value="' + (b.descuentoValor ? (b.descuentoModo === "%" ? b.descuentoValor : U.centavosATexto(b.descuentoValor)) : "") + '" placeholder="0"></div></div>' +
+      (!pp ? "" : '<div class="t-fila"><label for="pos-desc">Descuento</label><div class="fila" style="flex-wrap:nowrap;gap:6px"><div class="segmentado" style="padding:2px"><button type="button" data-dm="$" class="' + (b.descuentoModo !== "%" ? "activo" : "") + '">$</button><button type="button" data-dm="%" class="' + (b.descuentoModo === "%" ? "activo" : "") + '">%</button></div>' +
+      '<input class="entrada" id="pos-desc" style="width:96px;text-align:right" inputmode="decimal" value="' + (b.descuentoValor ? (b.descuentoModo === "%" ? b.descuentoValor : U.centavosATexto(b.descuentoValor)) : "") + '" placeholder="0"></div></div>') +
       '<div class="t-fila"><span>IVA (' + esc(cfg.impuestos.ivaPct) + "%)" + (cfg.impuestos.ivaActivo ? "" : ' <span class="terc">· apagado</span>') + '</span><span class="monto" id="t-iva"></span></div>' +
       '<div class="t-fila"><span>' + esc(LP.marca.nombreImpuesto(cfg)) + (cfg.impuestos.sodaActivo ? "" : ' <span class="terc">· apagado</span>') + '</span><span class="monto" id="t-soda"></span></div>' +
       '<div class="t-total"><span class="etq">TOTAL</span><span class="monto" id="t-total"></span></div>' +
@@ -203,7 +207,7 @@
             '<div class="cantidad"><button type="button" data-a="menos" aria-label="Una caja menos">' + IC.menos + "</button>" +
             '<input type="text" inputmode="numeric" pattern="[0-9]*" data-campo="cajas" value="' + l.cajas + '" aria-label="Cajas">' +
             '<button type="button" data-a="mas" aria-label="Una caja más">' + IC.mas + "</button></div>" +
-            '<div class="precio-linea entrada-dinero' + (l.especial ? " especial" : "") + (sinPrecio || (x && x.variante.desde && !l.manual) ? " resaltar-precio" : "") + '"><input type="text" inputmode="decimal" data-campo="precio" value="' + (l.precio ? U.centavosATexto(l.precio) : "") + '" placeholder="Precio" aria-label="Precio unitario"></div>' +
+            (!puedePrecio() && l.precio > 0 ? '<div class="precio-linea" data-precio-fijo>' + U.dinero(l.precio) + "</div>" : '<div class="precio-linea entrada-dinero' + (l.especial ? " especial" : "") + (sinPrecio || (x && x.variante.desde && !l.manual) ? " resaltar-precio" : "") + '"><input type="text" inputmode="decimal" data-campo="precio" value="' + (l.precio ? U.centavosATexto(l.precio) : "") + '" placeholder="Precio" aria-label="Precio unitario"></div>') +
             '<div class="lt-sub" data-sub="' + i + '">' + U.dinero(l.cajas * l.precio) + "</div>" +
             '<button type="button" class="btn-icono peligro" data-a="quitar" aria-label="Quitar ' + esc(l.descripcion) + '">' + IC.basura + "</button></div>";
         }).join("");
@@ -297,7 +301,7 @@
     });
     ui.al(raiz, "click", "[data-dm]", function (btn) {
       b.descuentoModo = btn.getAttribute("data-dm"); b.descuentoValor = 0;
-      raiz.querySelector("#pos-desc").value = "";
+      if (raiz.querySelector("#pos-desc")) raiz.querySelector("#pos-desc").value = "";
       raiz.querySelectorAll("[data-dm]").forEach(function (x) { x.classList.toggle("activo", x === btn); });
       cambio(); pintarTotales();
     });
@@ -356,7 +360,7 @@
     raiz.querySelector("#pos-otros").addEventListener("input", function (ev) {
       var c = U.aCentavos(ev.target.value); b.otrosCargos = c && c > 0 ? c : 0; cambio(); pintarTotales();
     });
-    raiz.querySelector("#pos-desc").addEventListener("input", function (ev) {
+    if (raiz.querySelector("#pos-desc")) raiz.querySelector("#pos-desc").addEventListener("input", function (ev) {
       if (b.descuentoModo === "%") { var n = parseFloat(ev.target.value); b.descuentoValor = isFinite(n) && n > 0 ? Math.min(n, 100) : 0; }
       else { var c = U.aCentavos(ev.target.value); b.descuentoValor = c && c > 0 ? c : 0; }
       cambio(); pintarTotales();

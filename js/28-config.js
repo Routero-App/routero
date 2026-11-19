@@ -283,8 +283,13 @@
           return '<option value="' + esc(x.usuario_id) + '"' + (x.usuario_id === actual ? " selected" : "") + ">" + esc(x.correo || x.usuario_id) + "</option>";
         }).join("") + (actual && !hay ? '<option value="' + esc(actual) + '" selected>(chofer que ya no está activo)</option>' : "");
       }
+      var opcionAsignacion = rt && LP.permisos.puede("config:camiones") ?
+        '<div class="campo mb"><label for="cc-asig">¿Cómo se asigna el chofer?</label><select id="cc-asig">' +
+        [["ruta_diaria", "Por ruta diaria: el chofer es el del camión de ese día (lo normal)"], ["fijo_por_cliente", "Fijo por cliente: cada cliente tiene su chofer preferido y sus ventas se sugieren en su camión"]].map(function (o) {
+          return '<option value="' + o[0] + '"' + ((cfg.asignacionChofer || "ruta_diaria") === o[0] ? " selected" : "") + ">" + esc(o[1]) + "</option>";
+        }).join("") + "</select></div>" : "";
       el.innerHTML = cab("Camiones", rt ? "Nombre, capacidad en cajas y el chofer que lo maneja. El chofer ve en su teléfono las rutas y entregas de su camión." : "Nombre y capacidad en cajas.") +
-        '<div class="pila" id="cc-lista">' + (cfg.camiones || []).map(function (c, i) {
+        opcionAsignacion + '<div class="pila" id="cc-lista">' + (cfg.camiones || []).map(function (c, i) {
           var chofer = "";
           if (rt) chofer = UUID.test(c.id) ?
             '<select class="entrada" data-ch="' + i + '" aria-label="Chofer de ' + esc(c.nombre) + '" style="min-width:180px">' + opcionesChofer([], c.choferId || "") + "</select>" :
@@ -312,6 +317,7 @@
           if (sel) cam.choferId = sel.value;
         });
         if (!ok) { ui.toast("Cada camión necesita nombre y capacidad.", { tipo: "aviso" }); return null; }
+        var asig = el.querySelector("#cc-asig"); if (asig) c.asignacionChofer = asig.value;
         return c;
       }
       el.querySelector("[data-g]").onclick = function () { var c = leer(); if (c) guardarCfg(c, "Camiones guardados"); };

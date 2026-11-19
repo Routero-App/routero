@@ -28,6 +28,7 @@ node build.js            # arma dist/index.html (un archivo) y dist/sitio/
 node pruebas/correr.js                       # lógica, recibos, catálogo, sync, Sheets, Drive
 PGURL=postgres://postgres:CLAVE@localhost:5432 bash pruebas/sql.sh   # SQL en un PostgreSQL DESECHABLE
 python3 pruebas/e2e.py index dist            # recorrido completo en Chrome
+python3 pruebas/e2e_login.py && python3 pruebas/e2e_perfiles.py   # login, perfiles y botones por permiso (Supabase simulado)
 python3 pruebas/prueba_build.py              # armado + sitio sin internet
 ```
 
@@ -56,7 +57,8 @@ python3 pruebas/prueba_build.py              # armado + sitio sin internet
 | `js/2x-*.js` | Una pantalla por archivo: inicio, punto de venta, ventas, clientes, catálogo, inventario, entregas, pagos, configuración, importar |
 | `js/recibo.js` · `js/12-impresion.js` | Recibos térmicos 3″/4″ y Star PassPRNT |
 | `css/app.css` · `css/ajustes.css` | Estilos (colores en las variables de arriba de `app.css`) |
-| `supabase/migrations/` | Esquema del piloto (una empresa) |
+| `js/06-permisos.js` · `js/16-perfiles.js` | Perfiles y permisos: catálogo de permisos (el MISMO que el servidor), perfil de la sesión, alcance de ventas; y la pantalla Configuración → Equipo → Perfiles |
+| `supabase/migrations/` | **Mezcla dos cosas** (ver el aviso de abajo): migraciones del piloto y migraciones de Routero |
 | `routero-v1/` | Esquema multiempresa v1 (empresas, membresías, invitaciones, RLS) |
 | `integraciones/` | Proceso de servidor para Google Sheets y Drive |
 
@@ -65,3 +67,28 @@ python3 pruebas/prueba_build.py              # armado + sitio sin internet
 - **Login y roles.** Hoy cada iPad entra con un usuario de prueba (`prueba1@routero.app`, `prueba2@routero.app`) registrado como dispositivo en `lp_private.devices`. En el diseño multiempresa (`routero-v1/`) el acceso va por `public.membresias` con roles (dueño, despacho, vendedor, chofer) y las políticas RLS ya filtran por empresa. El login nuevo debe leer la membresía del usuario y mostrar/ocultar pantallas según el rol.
 - **Bases de datos.** Partir de `routero-v1/20261114_routero_v1.sql`. Lo que falta según la revisión del 14 nov: escrituras para ventas, líneas, pagos, movimientos, rutas, membresías e invitaciones (RPC transaccionales), y que cada empresa conserve al menos un dueño activo. Pruebas SQL en `routero-v1/` que fallen si algo se cuela entre empresas.
 - **Retoques de interfaz.** La app se usa en iPad horizontal (1194×834) y teléfono (390×844). Áreas táctiles ≥ 44 px; está pensada para un usuario mayor y poco técnico: letra grande, pocos pasos. `python3 pruebas/revision_visual.py` saca capturas de todas las pantallas.
+
+## 7. Aviso importante: `supabase/migrations/` mezcla el piloto y Routero
+
+La carpeta tiene dos familias de archivos que van a **proyectos Supabase distintos**:
+
+| Archivos | Qué son | Dónde se aplican |
+|---|---|---|
+| `20261113…` a `20261114…` (`sync`, `google_outbox`, `drive_payload`, `sheets_inbox`, `numeracion*`) | Esquema del **piloto** (una empresa, La Popular) | Ya están en el proyecto del piloto (`dmvcnhnuklhkujtlykjv`) |
+| `20261116…` en adelante (`routero_v1`, `routero_login`, `routero_v2`, `catalogo_chofer`, `despacho_*`, `routero_perfiles`) | Esquema **Routero** multiempresa | Solo en **routero-pruebas** (y más adelante en el de producción de Routero) |
+
+**NUNCA se hace `supabase db push` (ni `db reset`, ni se pega una migración a mano) contra el proyecto del piloto.**
+Las migraciones de Routero crean el esquema `routero_private`, cambian las tablas `public.*` y borran/reemplazan funciones: en el piloto
+estropearían la sincronización que usa La Popular hoy. Si dudas de a qué proyecto apunta tu CLI, no apliques nada y pregunta.
+Las migraciones se prueban en una base desechable con `pruebas/sql.sh`.
+
+## 8. Perfiles y permisos (cómo agregar un permiso nuevo)
+
+Cada persona tiene un **perfil** de su empresa (tabla `perfiles`): una lista de permisos, un alcance de ventas (`propias_dia`,
+`propias`, `todas`) y una pantalla inicial. La seguridad real está en el servidor (`routero_private.puede(empresa, permiso)` en las
+políticas RLS y en las funciones RPC); el cliente solo oculta lo que no se puede hacer.
+
+Para agregar un permiso: (1) una migración NUEVA que lo inserte en `routero_private.permisos_catalogo` y lo exija donde corresponda;
+(2) agregarlo a `CATALOGO` en `js/06-permisos.js` (misma clave, mismo orden: `pruebas/prueba_perfiles.js` falla si se desalinean);
+(3) ocultar en la pantalla el botón o la ruta con `LP.permisos.puede("clave")`; (4) una prueba que falle sin el cambio.
+Nunca se decide por el nombre del rol ni por el nombre del vendedor: las ventas se filtran por la PERSONA que las creó (`creada_por`).

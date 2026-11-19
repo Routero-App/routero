@@ -24,7 +24,7 @@ trap 'for db in lp_piloto lp_routero lp_login lp_v2 lp_cc lp_hallazgos lp_perfil
 psqlq "$PGURL/postgres" -c "do \$\$ begin create role anon; exception when duplicate_object then null; end \$\$;" \
                         -c "do \$\$ begin create role authenticated; exception when duplicate_object then null; end \$\$;" \
                         -c "do \$\$ begin create role service_role; exception when duplicate_object then null; end \$\$;"
-boot() { grep -v '^create role' routero-v1/boot.sql | psqlq "$PGURL/$1"; }
+boot() { grep -v '^create role' routero-v1/boot.sql | psqlq "$PGURL/$1"; psqlq "$PGURL/$1" -f pruebas/storage_boot.sql; }
 
 echo "== Piloto (esquema de una empresa)"
 boot lp_piloto
@@ -121,6 +121,7 @@ echo "✓ hallazgo 8 sin el arreglo: venta_anular toma la venta ANTES que la se�
 echo "== Routero con perfiles (20261119): regresión de las pruebas anteriores + hallazgos + perfiles"
 boot lp_perfiles
 for m in supabase/migrations/20261116*.sql supabase/migrations/20261118*.sql supabase/migrations/20261119*.sql; do psqlq "$PGURL/lp_perfiles" -f "$m"; done
+psqlq "$PGURL/lp_perfiles" -f routero-v1/pruebas_fotos_storage.sql
 psqlq "$PGURL/lp_perfiles" -f routero-v1/pruebas_legal.sql
 psqlq "$PGURL/lp_perfiles" -f routero-v1/pruebas_v2.sql
 psqlq "$PGURL/lp_perfiles" -f routero-v1/pruebas_catalogo_chofer.sql

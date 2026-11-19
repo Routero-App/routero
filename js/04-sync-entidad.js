@@ -177,7 +177,7 @@ LP.syncEntidad = (function () {
 
   /* ---- productos ---- */
   function camposProducto(p) {
-    return { nombre: String(p.nombre || ""), activo: p.activo !== false, foto_url: String(p.fotoUrl || "") };
+    return { nombre: String(p.nombre || ""), activo: p.activo !== false, foto_url: String(p.fotoUrl || ""), foto: String(p.foto || "") };
   }
   function opProducto(p) {
     if (!UUID.test(p.id)) return soloLocal("producto");
@@ -185,7 +185,7 @@ LP.syncEntidad = (function () {
     var prev = ultimaOp("productos", p.id);
     if (!p.version && !prev) { crearOp("aplicar", "productos", p.id, 0, campos, []); p.remoto = campos; }
     else {
-      var dif = difCampos(campos, p.remoto, ["nombre", "activo", "foto_url"]);
+      var dif = difCampos(campos, p.remoto, ["nombre", "activo", "foto_url", "foto"]);
       if (dif) {
         crearOp("aplicar", "productos", p.id, prev ? null : p.version, dif, [idOp(prev)]);
         p.remoto = Object.assign({}, p.remoto || {}, dif);
@@ -195,13 +195,13 @@ LP.syncEntidad = (function () {
   }
 
   /* ---- variantes: alta/edición de presentaciones, precio por caja y costo (solo dueño; routero_variante_guardar) ---- */
-  var CAMPOS_VARIANTE = ["activo", "precio_centavos", "costo_centavos", "tamano", "sabor", "unidades", "oz", "sku", "minimo", "desde", "sugerido"];
+  var CAMPOS_VARIANTE = ["activo", "precio_centavos", "costo_centavos", "tamano", "sabor", "unidades", "oz", "sku", "minimo", "desde", "sugerido", "foto"];
   function numeroONulo(n) { return n === null || n === undefined || n === "" || isNaN(Number(n)) ? null : Number(n); }
   /** La variante local como campos planos comparables. El costo solo lo conoce (y lo manda) el dueño. */
   function planoVariante(v, conCosto) {
     var pl = { activo: v.activo !== false, precio_centavos: v.sinPrecio || numeroONulo(v.precio) === null ? null : entero(v.precio),
                tamano: recortar(v.tamano, 120), sabor: recortar(v.sabor, 120), unidades: v.unidades ? entero(v.unidades) : null,
-               oz: numeroONulo(v.oz), sku: recortar(v.sku, 120), minimo: entero(v.minimo), desde: !!v.desde, sugerido: !!v.sugerido };
+               oz: numeroONulo(v.oz), sku: recortar(v.sku, 120), minimo: entero(v.minimo), desde: !!v.desde, sugerido: !!v.sugerido, foto: String(v.foto || "") };
     if (conCosto && numeroONulo(v.costo) !== null) pl.costo_centavos = entero(v.costo);
     return pl;
   }
@@ -226,7 +226,7 @@ LP.syncEntidad = (function () {
       return UUID.test(v.id) && (!(v.remota || ultimaOp("variantes", v.id)) || difCampos(pl, v.remoto, Object.keys(pl)));
     });
     if (!hayTrabajo) return;
-    if (s.rol !== "dueno") return soloLocal("variante", "Solo el dueño puede cambiar presentaciones y precios en Routero: este cambio quedó solo en este dispositivo.");
+    if (!(LP.permisos ? LP.permisos.puede("catalogo:editar") : s.rol === "dueno")) return soloLocal("variante", "No tiene permiso para editar el catálogo en Routero: este cambio quedó solo en este dispositivo.");
     var depProducto = idOp(ultimaOp("productos", p.id));
     quitadas.forEach(function (v) {
       var prev = ultimaOp("variantes", v.id);
@@ -532,9 +532,13 @@ LP.syncEntidad = (function () {
         D().colaCambio();
       }
       await guardarOk();                       // la operación ya está guardada antes de salir
-      var pet = ACCIONES[op.accion](op), r;
+      var pet, r;
       op.intentos++;
       try {
+        if (LP.fotosStorage) await LP.fotosStorage.prepararOperacion(c, op);
+        var actual = ctx();
+        if (!actual || actual.empresaId !== c.empresaId || actual.usuarioId !== c.usuarioId) throw new Error("La sesión cambió.");
+        pet = ACCIONES[op.accion](op);
         r = await rpc(c, pet[0], pet[1]);
       } catch (e) {
         if (esRechazo(e)) { op.estado = "rechazada"; op.error = e.message; revertir(op); D().colaCambio(); await guardarOk(); avisoUsuario("Routero rechazó un cambio: " + e.message); continue; }
@@ -702,7 +706,8 @@ LP.syncEntidad = (function () {
       var cats = D().config().categorias = D().config().categorias || [];
       if (cats.indexOf(p.categoria) < 0) { cats.push(p.categoria); T.config = true; }
       p.nombre = String(d.nombre || p.nombre || ""); p.activo = d.activo !== false; p.fotoUrl = String(d.foto_url || "");
-      p.version = f.fila.version; p.remoto = { nombre: p.nombre, activo: p.activo, foto_url: p.fotoUrl }; delete p.stub;
+      p.foto = String(d.foto || "");
+      p.version = f.fila.version; p.remoto = { nombre: p.nombre, activo: p.activo, foto_url: p.fotoUrl, foto: p.foto }; delete p.stub;
       T.productos = true;
     },
     variantes: function (f, T) {
@@ -1123,3 +1128,4 @@ LP.syncEntidad = (function () {
     opVenta: opVenta, opAbonos: opAbonos, opAnular: opAnular, opCliente: opCliente, opClienteBaja: opClienteBaja, opProducto: opProducto,
     opConfig: opConfig, opRuta: opRuta, opEntrega: opEntrega, opInventario: opInventario, choferes: choferes };
 })();
+

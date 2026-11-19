@@ -442,7 +442,7 @@ prueba("Producto y presentación nuevos: alta de producto, de variante (precio, 
   assert.ok(ops(m)[2].depende_de.indexOf(ops(m)[1].op_id) >= 0, "la venta espera a la presentación");
   var cv = ops(m)[1].cambios;
   assert.equal(cv.producto_id, p.id); assert.equal(cv.precio_centavos, 500); assert.equal(cv.costo_centavos, 300); assert.equal(cv.activo, true);
-  eq(cv.datos, { tamano: "16 oz", sabor: "", unidades: 24, oz: null, sku: "", minimo: 3, desde: false, sugerido: false });
+  eq(cv.datos, { tamano: "16 oz", sabor: "", unidades: 24, oz: null, sku: "", minimo: 3, desde: false, sugerido: false, foto: "" });
   assert.equal(ops(m)[1].version_base, 0); assert.ok(!m.D.cola().soloLocal.venta, "la venta ya no queda solo local");
   m.srv.desconectado = false; await m.S.sincronizar();
   assert.equal(ops(m).length, 0, JSON.stringify(ops(m).map(function (o) { return [o.accion, o.estado, o.error]; })));
@@ -811,3 +811,4 @@ prueba("Disparadores: Realtime, reconexión y visibilidad llaman a sincronizar; 
   console.log(ok + " ✓   " + mal + " ✗");
   process.exit(mal ? 1 : 0);
 })();
+

@@ -73,7 +73,7 @@ LP.ui = (function () {
     var cfg = LP.datos.config();
     var ses = P.actual();
     document.getElementById("vendedor-actual").innerHTML = ses ?
-      '<span class="vend-nombre">' + esc(ses.nombre) + "</span>" + '<span class="vend-sub">' + esc(ses.empresa) + " · tocar para ver mi sesión</span>" :
+      '<span class="vend-nombre">' + esc(ses.nombre) + "</span>" + '<span class="vend-sub">' + esc(ses.empresa) + " · " + esc(P.perfil().nombre) + " · tocar para ver mi sesión</span>" :
       '<span class="vend-nombre">' + esc(cfg.vendedorActual || "Sin vendedor") + "</span>" +
       '<span class="vend-sub">Vendedor · tocar para cambiar</span>';
   }
@@ -388,7 +388,7 @@ LP.ui = (function () {
 
   return {
     IC: IC, al: al, modal: modal, cerrarModales: cerrarModales, confirmar: confirmar, avisar: avisar, toast: toast,
-    ir: ir, mostrar: mostrar, refrescar: refrescar, ruta: function () { return rutaActual; },
+    ir: ir, mostrar: mostrar, refrescar: refrescar, refrescarMenu: function () { if (rutaActual) mostrar(); }, ruta: function () { return rutaActual; },
     encabezado: encabezado, pintarChip: pintarChip, insignia: insignia, provisional: provisional, insigniaPago: insigniaPago,
     insigniaEntrega: insigniaEntrega, ESTADOS_ENTREGA: ESTADOS_ENTREGA, vacio: vacio, opciones: opciones,
     nombreCamion: nombreCamion, leerForm: leerForm, errorCampo: errorCampo, limpiarErrores: limpiarErrores,

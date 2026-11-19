@@ -72,7 +72,7 @@ LP.comun = (function () {
       html:
         '<div class="fila" style="flex-wrap:nowrap">' +
         '<div class="buscador" style="flex:1">' + IC.buscar + '<input type="search" id="bc-q" placeholder="Nombre, dirección o teléfono…" autocomplete="off" data-autofocus></div>' +
-        (op.permitirNuevo !== false ? '<button type="button" class="btn btn-primario" id="bc-nuevo">' + IC.mas + "Cliente nuevo</button>" : "") +
+        (op.permitirNuevo !== false && LP.permisos.puede("clientes:editar") ? '<button type="button" class="btn btn-primario" id="bc-nuevo">' + IC.mas + "Cliente nuevo</button>" : "") +
         '</div><div id="bc-lista" class="lista-filas mt"></div>',
       botones: [{ texto: "Cancelar" }]
     });

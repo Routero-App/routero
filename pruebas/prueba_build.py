@@ -121,7 +121,7 @@ def main():
     chequeo("sin <link rel=\"manifest\">", not re.search(r"<link[^>]+rel=[\"']?manifest", marcado, re.I))
     chequeo("service worker desactivado (window.LP_SIN_SW = true antes de los scripts)",
             marcado.find("<script>") >= 0 and html.find("window.LP_SIN_SW = true") < html.find("/* js/"))
-    css_remoto = re.findall(r"url\(\s*[\"']?(?!data:)([^\"')]+)", html)
+    css_remoto = re.findall(r"url\(\s*[\"']?(?!data:|#)([^\"')]+)", html)
     chequeo("CSS sin url() a archivos", not css_remoto, css_remoto[:5])
     index = open(os.path.join(RAIZ, "index.html"), encoding="utf-8").read()
     n_scripts = len(re.findall(r"<script\b[^>]*\bsrc=", index, re.I))

@@ -78,6 +78,7 @@ LP.legal = (function () {
     identidad={usuarioId:usuario};
     var r = await sb.rpc("routero_legal_estado", {});
     if (r.error) throw r.error;
+    if(!r.data || r.data.usuario_id!==usuario)throw new Error("La cuenta cambió. Vuelva a entrar.");
     if(r.data && r.data.habilitado) {
       var ds=documentos();
       if(Object.keys(ds).some(function(k){return r.data[k+"_id"]!==ds[k].id;}))
@@ -113,6 +114,8 @@ LP.legal = (function () {
         if(c.estado==="rechazada")continue;
         try { await registrar(sb,c.empresaId,c,c.usuarioId); }
         catch(e){
+          var ahora=LP.login.sesion();
+          if(!ahora || ahora.usuarioId!==s.usuarioId || ahora.empresaId!==s.empresaId)return;
           if(e.code==="42501" || e.code==="P0001" || /^(22|23)\d{3}$/.test(e.code||"")){
             var guardadas=LP.datos.meta("legalPendientes") || [];
             var rechazada=guardadas.filter(function(x){return x.id===c.id;})[0];

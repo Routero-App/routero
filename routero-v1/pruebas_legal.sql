@@ -44,7 +44,7 @@ select pg_temp.falla($q$select routero_private.crear_empresa('Bypass')$q$,'42501
 select pg_temp.falla($q$select pg_temp.aceptar(gen_random_uuid(),null,'login',pg_temp.docs(),true,false)$q$,'22023');
 select pg_temp.falla($q$select pg_temp.aceptar(gen_random_uuid(),'e9100000-0000-4000-8000-000000000002','login',pg_temp.docs(),true,true)$q$,'42501');
 select pg_temp.falla($q$select pg_temp.aceptar(gen_random_uuid(),null,'login',jsonb_set(pg_temp.docs(),'{terminos,sha256}','"mala"'),true,true)$q$,'22023');
-select pg_temp.falla($q$select public.routero_legal_aceptar(gen_random_uuid(),null,'login',pg_temp.docs(),true,true,null,'a9100000-0000-4000-8000-000000000002')$q$,'42501');
+select pg_temp.falla($q$select public.routero_legal_aceptar(gen_random_uuid(),null,'login',pg_temp.docs(),true,true,null,'a9100000-0000-4000-8000-000000000002')$q$,'PT401');
 select pg_temp.aceptar('f9100000-0000-4000-8000-000000000001','e9100000-0000-4000-8000-000000000001','login',pg_temp.docs(),true,true,'2000-01-01T00:00:00Z');
 select pg_temp.aceptar('f9100000-0000-4000-8000-000000000001','e9100000-0000-4000-8000-000000000001','login',pg_temp.docs(),true,true,'2000-01-01T00:00:00Z');
 do $$begin

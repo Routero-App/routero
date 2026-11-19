@@ -163,9 +163,13 @@ prueba("Vendedor (otro dispositivo): recibe lo del dueño una sola vez, vende y 
 
 prueba("Anular (dueño): el servidor revierte inventario y cobros; el vendedor lo ve al leer; el vendedor no puede anular", async function () {
   assert.throws(function () { D2.D.anularVenta(vtB.id, "no"); }, /motivo/);
+  var antesInv = D2.D.variante(V1).variante.existencias;
   D2.D.anularVenta(vtB.id, "Anulada por el vendedor");
   await A.asentar(D2);
-  var op = null;
+  // hallazgo 5: Routero rechazó la anulación, así que aquí NO queda anulada ni con el inventario devuelto de más
+  assert.equal(D2.D.venta(vtB.id).estado, "abierta", "la anulación rechazada se revierte en este dispositivo");
+  assert.equal(D2.D.variante(V1).variante.existencias, antesInv, "el inventario quedó como estaba");
+  assert.ok(!D2.D.venta(vtB.id).anuladaAqui); var op = null;
   assert.equal(await numero("select count(*) from public.ventas where id='" + vtB.id + "' and estado='anulada'"), 0, "sin permiso de dueño no se anula");
   var rechazada = ops(D2).filter(function (o) { return o.accion === "venta.anular"; })[0];
   assert.equal(rechazada.estado, "rechazada"); assert.match(rechazada.error, /sin permiso/);

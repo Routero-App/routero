@@ -60,18 +60,10 @@
     navigator.clipboard.writeText(texto).then(function () { ui.toast("Lista copiada para WhatsApp"); }, copiaManual);
   }
 
-  function urlFoto(valor) {
-    try {
-      var url = new URL(valor);
-      return url.protocol === "https:" && !url.username && !url.password ? url.href : "";
-    } catch (e) { return ""; }
-  }
-
-  function fotoHtml(p, tamano) {
-    var url = urlFoto(p.fotoUrl);
-    return url ? '<img loading="lazy" referrerpolicy="no-referrer" src="' + esc(url) + '" alt="' + esc(p.nombre) +
-      '" width="' + tamano + '" height="' + tamano + '" style="object-fit:contain">' : "";
-  }
+  var urlFoto = function (valor) {
+    try { var url = new URL(valor); return url.protocol === "https:" && !url.username && !url.password ? url.href : ""; } catch (e) { return ""; }
+  };
+  function fotoHtml(p, tamano) { return LP.fotos.miniaturaHtml(p, null, tamano); }
 
   function lista(el, q) {
     var editar = LP.permisos.puede("catalogo:editar");
@@ -135,7 +127,10 @@
       '<div class="campo"><label for="pf-cat" class="obligatorio">Categoría</label><select id="pf-cat" name="categoria">' + ui.opciones(cfg.categorias, p.categoria) +
       '<option value="__nueva">+ Nueva categoría…</option></select><input id="pf-cat-nueva" class="entrada oculto mt-s" placeholder="Nombre de la nueva categoría"></div>' +
       '<div class="campo"><label for="pf-notas">Notas</label><input id="pf-notas" name="notas" value="' + esc(p.notas) + '"></div>' +
-      '<div class="campo"><label for="pf-foto">Enlace HTTPS de la foto</label><input type="url" id="pf-foto" name="fotoUrl" value="' + esc(p.fotoUrl) + '">' + fotoHtml(p, 120) + '</div>' +
+      '<div class="campo"><label for="pf-foto">Enlace HTTPS de la foto</label><input type="url" id="pf-foto" name="fotoUrl" value="' + esc(p.fotoUrl) + '"></div>' +
+      '<div class="campo"><span class="etiqueta">Foto de referencia</span><div class="fila"><span id="pf-foto-vista"></span>' +
+      (LP.fotos.puedeEditar() ? '<button type="button" class="btn" data-a="foto-producto">Tomar o elegir foto</button><button type="button" class="btn btn-secundario" data-a="quitar-foto-producto">Quitar foto</button>' : "") +
+      '</div><span class="ayuda">Se reduce sola (300 px, unos 20 KB). Sirve para reconocer el producto al hacer la orden.</span></div>' +
       '<div class="campo"><span class="etiqueta">Impuesto</span><label class="casilla"><input type="checkbox" id="pf-soda"' + (p.aplicaSodaTax ? " checked" : "") + '> Aplica Soda Tax (bebidas azucaradas)</label></div>' +
       "</div></fieldset>" +
       '<fieldset class="seccion"><legend>Crear presentaciones</legend><p class="sub mb">Escriba cada tamaño y toque Enter; lo mismo con los sabores. Luego toque “Crear combinaciones”.</p><div class="rejilla r2">' +
@@ -175,6 +170,11 @@
     chips(el.querySelector("#pf-tamanos"), tamanos);
     chips(el.querySelector("#pf-sabores"), sabores);
 
+    /* --- foto del producto --- */
+    function vistaFotoProducto() { el.querySelector("#pf-foto-vista").innerHTML = LP.fotos.miniaturaHtml(p, null, 96); }
+    LP.fotos.enlazar(el);
+    vistaFotoProducto();
+
     /* --- tabla de variantes --- */
     var tb = el.querySelector("#pf-var");
     /** Campo con etiqueta visible para la tarjeta de una presentación. */
@@ -210,7 +210,11 @@
           campoVar(i, "minimo", "Mínimo", v.minimo || "", { modo: "numeric" }) +
           '<div class="campo"><span class="etiqueta">Activa</span><label class="casilla-celda"><input type="checkbox" data-i="' + i + '" data-k="activo"' + (v.activo !== false ? " checked" : "") + ' aria-label="Activa"></label></div>' +
           '<div class="campo"><span class="etiqueta">&nbsp;</span><button type="button" class="btn-icono peligro" data-a="borrar-var" data-i="' + i + '" aria-label="Quitar presentación">' + IC.basura + "</button></div>" +
-          "</div></div>";
+          "</div>" + (LP.fotos.puedeEditar() ?
+            '<div class="var-foto fila mt-s"><span class="etiqueta">Foto</span>' + LP.fotos.miniaturaHtml(p, v, 48) +
+            '<button type="button" class="btn btn-chico" data-a="foto-var" data-i="' + i + '">Tomar o elegir foto</button>' +
+            '<button type="button" class="btn btn-chico btn-secundario" data-a="quitar-foto-var" data-i="' + i + '">Quitar foto</button>' +
+            '<span class="sub">' + (LP.fotos.validar(v.foto) ? "Foto propia de esta presentación" : "Usa la foto del producto") + "</span></div>" : "") + "</div>";
       }).join("") : ui.vacio("Sin presentaciones", "Escriba tamaños (y sabores) arriba y toque “Crear combinaciones”, o “Agregar una presentación”.");
     }
     tb.addEventListener("input", function (ev) {
@@ -261,6 +265,18 @@
           ui.confirmar("Esta presentación ya tiene ventas o movimientos: no se puede borrar. ¿Desactivarla? (deja de salir en el Punto de Venta)", { titulo: "Quitar presentación", textoSi: "Desactivar" })
             .then(function (si) { if (si) { vb.activo = false; pintarVariantes(); } });
         } else { p.variantes.splice(i, 1); pintarVariantes(); }
+      } else if (a === "foto-producto" || a === "foto-var" || a === "quitar-foto-producto" || a === "quitar-foto-var") {
+        if (!LP.fotos.puedeEditar()) return;
+        var dueno = /var$/.test(a) ? p.variantes[i] : p;
+        var refrescar = function () { if (dueno === p) vistaFotoProducto(); else pintarVariantes(); };
+        if (/^quitar/.test(a)) {
+          dueno.foto = ""; dueno.fotoQuitada = true;        // fotoQuitada: la fusión de la semilla no la vuelve a poner
+          if (dueno === p) { p.fotoUrl = ""; el.querySelector("#pf-foto").value = ""; }
+          refrescar(); ui.toast("Foto quitada. Toque Guardar producto.");
+        } else {
+          LP.fotos.elegir(function (d) { dueno.foto = d; delete dueno.fotoQuitada; refrescar(); ui.toast("Foto lista. Toque Guardar producto."); },
+            function (e) { ui.avisar(e.message, "Foto"); });
+        }
       } else if (a === "aceptar") { cambioRapido([p.variantes[i].id], function (v) { delete v.sugerido; }); pintarVariantes(); ui.toast("Sabor aceptado"); }
       else if (a === "quitar-sug") { cambioRapido([p.variantes[i].id], function (v) { v.activo = false; }); pintarVariantes(); ui.toast("Sabor quitado (desactivado)"); }
       else if (a === "aceptar-todos" || a === "quitar-todos") {
@@ -291,6 +307,8 @@
       var foto = el.querySelector("#pf-foto").value.trim();
       if (foto && !urlFoto(foto)) { ui.errorCampo(el, "fotoUrl", "Escriba un enlace HTTPS válido."); return; }
       p.fotoUrl = urlFoto(foto);
+      if (p.foto) p.foto = LP.fotos.validar(p.foto);
+      p.variantes.forEach(function (v) { if (v.foto) v.foto = LP.fotos.validar(v.foto); });
       p.aplicaSodaTax = el.querySelector("#pf-soda").checked;
       if (!p.nombre) { ui.errorCampo(el, "nombre", "Escriba el nombre del producto."); return; }
       if (!p.categoria) { ui.errorCampo(el, "categoria", "Elija o escriba la categoría."); return; }

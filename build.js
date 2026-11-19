@@ -100,7 +100,8 @@ function construirUnArchivo(original) {
 
   // <script src="..."></script> locales en línea, en el mismo orden.
   // Antes del primero se pone window.LP_SIN_SW = true: 99-arranque.js no registra
-  // el service worker (en un archivo suelto no aplica).
+  // el service worker (en un archivo suelto no aplica). También LP_SIN_FOTOS = true: las fotos de
+  // referencia de datos-empresas/*/fotos/ no viajan en el archivo único (se ve el marcador neutro).
   var primero = true;
   html = html.replace(/<script\b([^>]*)>\s*<\/script>/gi, function (etq, attrs) {
     var src = atributo(etq, "src");
@@ -109,7 +110,7 @@ function construirUnArchivo(original) {
     var ruta = limpiarRuta(src);
     if (!existe(ruta)) throw new Error("index.html carga " + src + " pero el archivo no existe");
     js++;
-    var pre = primero ? "<script>window.LP_SIN_SW = true;</script>\n  " : "";
+    var pre = primero ? "<script>window.LP_SIN_SW = true; window.LP_SIN_FOTOS = true;</script>\n  " : "";
     primero = false;
     return pre + "<script>/* " + ruta + " */\n" + seguroJS(leerTexto(ruta)) + "\n</script>";
   });
@@ -174,6 +175,15 @@ function construirSitio(original) {
   var n = 0;
   ["index.html", "sw.js", "manifest.webmanifest"].forEach(function (f) { if (existe(f)) { copiarArchivo(f, SITIO); n++; } else avisar("Falta " + f); });
   ["css", "js", "iconos"].forEach(function (d) { n += copiarCarpeta(d, SITIO); });
+  // Fotos de referencia de cada empresa: datos-empresas/<empresa>/fotos/* (solo las fotos; manifiestos y notas se quedan en el repo)
+  var fotos = 0;
+  if (fs.existsSync(path.join(RAIZ, "datos-empresas"))) {
+    fs.readdirSync(path.join(RAIZ, "datos-empresas"), { withFileTypes: true }).forEach(function (e) {
+      if (e.isDirectory()) fotos += copiarCarpeta("datos-empresas/" + e.name + "/fotos", SITIO);
+    });
+  }
+  n += fotos;
+  if (fotos) console.log("  fotos de referencia copiadas a dist/sitio: " + fotos);
   fs.writeFileSync(path.join(SITIO, ".nojekyll"), "");   // GitHub Pages: servir tal cual
 
   // Todo lo que pide index.html debe estar en el sitio

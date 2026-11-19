@@ -472,3 +472,13 @@ button.fila-lista { width: 100%; background: transparent; border-left: 0; border
 .lg-empresa { display: flex; justify-content: space-between; align-items: center; min-height: 64px; }
 .btn-salir { margin: 8px 12px 0; min-height: 44px; border: 1px solid rgba(255,255,255,.3); background: transparent; color: var(--barra-texto); border-radius: var(--r2); cursor: pointer; }
 .codigo-invitacion { font-family: ui-monospace, Menlo, monospace; font-size: 30px; font-weight: 800; letter-spacing: 3px; text-align: center; padding: 14px; background: var(--acento-suave); border-radius: var(--r2); user-select: all; }
+
+/* ---------- Fotos de referencia (miniatura fija, visor, marcador neutro) ---------- */
+.foto-mini { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 8px; background: #F3F5F7; border: 1px solid var(--borde); overflow: hidden; box-sizing: border-box; }
+.foto-mini img { width: 100%; height: 100%; object-fit: contain; display: block; background: #fff; }
+.foto-mini[data-ver-foto] { cursor: zoom-in; }
+.foto-mini.sin-foto { color: #A7B0BB; }
+.foto-visor { display: flex; justify-content: center; padding: 8px; }
+.foto-visor img { max-width: 100%; max-height: 60vh; object-fit: contain; border-radius: 8px; background: #fff; }
+.var-foto { align-items: center; gap: 10px; flex-wrap: wrap; }
+.var-foto .etiqueta { margin: 0; }

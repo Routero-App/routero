@@ -145,15 +145,31 @@ LP.datos = (function () {
   }
   /** Huella corta de la semilla (cambia si cambian los ids). */
   function firmaSemilla() {
-    var ids = idsDeSemilla(), h = 0, t = ids.join("|");
+    var ids = idsDeSemilla(), h = 0, t = ids.join("|") + "#" + fotosDeSemilla().join("|");   // si cambian las fotos de la semilla, se vuelve a fusionar
     for (var i = 0; i < t.length; i++) { h = ((h << 5) - h + t.charCodeAt(i)) | 0; }
     return ids.length + ":" + (h >>> 0).toString(36);
   }
-  /** Devuelve el resumen { productos, variantes, clientes } agregados. */
+  /** "id=ruta" de cada foto de la semilla (producto o presentación). */
+  function fotosDeSemilla() {
+    var r = [];
+    ((LP.semilla || {}).productos || []).forEach(function (p) {
+      if (p.foto) r.push(p.id + "=" + p.foto);
+      (p.variantes || []).forEach(function (v) { if (v.foto) r.push(v.id + "=" + v.foto); });
+    });
+    return r;
+  }
+  /** Completa la foto de la semilla SOLO si el producto/presentación no tiene foto propia ni la quitó a propósito. */
+  function completarFoto(actual, deSemilla) {
+    if (!deSemilla.foto || actual.foto || actual.fotoQuitada) return false;
+    if (actual.fotoUrl) return false;
+    actual.foto = deSemilla.foto;
+    return true;
+  }
+  /** Devuelve el resumen { productos, variantes, clientes, fotos } agregados. */
   function fusionarSemilla() {
     var s = LP.semilla || {};
     var firma = firmaSemilla();
-    var res = { productos: 0, variantes: 0, clientes: 0 };
+    var res = { productos: 0, variantes: 0, clientes: 0, fotos: 0 };
     if (db.meta.firmaSemilla === firma) return res;
     var vistos = {};
     // Si no hay registro de ids vistos (datos de antes de esta función) se toman los que ya existen.
@@ -170,8 +186,10 @@ LP.datos = (function () {
         db.productos.push(nuevo); res.productos++; res.variantes += nuevo.variantes.length;
         return;
       }
+      if (completarFoto(p, sp)) res.fotos++;
       sp.variantes.forEach(function (sv) {
-        if (existentes[sv.id] || vistos[sv.id]) return;
+        if (existentes[sv.id]) { if (completarFoto(existentes[sv.id], sv)) res.fotos++; return; }
+        if (vistos[sv.id]) return;
         p.variantes.push(U.clonar(sv)); res.variantes++;
       });
     });
@@ -184,9 +202,9 @@ LP.datos = (function () {
     (db.meta.idsSemilla || []).concat(idsDeSemilla()).forEach(function (id) { todos[id] = 1; });
     db.meta.idsSemilla = Object.keys(todos);
     db.meta.firmaSemilla = firma;
-    db.meta.ultimaFusion = { fecha: new Date().toISOString(), productos: res.productos, variantes: res.variantes, clientes: res.clientes };
+    db.meta.ultimaFusion = { fecha: new Date().toISOString(), productos: res.productos, variantes: res.variantes, clientes: res.clientes, fotos: res.fotos };
     sucias.meta = true;
-    if (res.productos || res.variantes) sucias.productos = true;
+    if (res.productos || res.variantes || res.fotos) sucias.productos = true;
     if (res.clientes) sucias.clientes = true;
     sucias.config = true;
     return res;

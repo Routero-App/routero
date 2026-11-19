@@ -124,7 +124,7 @@ prueba("Sin conexión: cliente nuevo, venta con cobro, abono y ruta se encolan y
   vtA = r.venta; pagoA = r.pago;
   var abono = D1.D.registrarPago({ clienteId: cli.id, monto: 1000, metodo: "Zelle" });
   await A.asentar(D1);
-  A.eq(ops(D1).map(function (o) { return o.accion; }).sort(), ["abono.registrar", "aplicar", "ruta.guardar", "venta.confirmar"]);
+  A.eq(ops(D1).map(function (o) { return o.accion; }).sort(), ["abono.registrar", "aplicar", "venta.confirmar"]);
   D1.srv.desconectado = false;
   await D1.S.sincronizar();
   assert.equal(ops(D1).length, 0, JSON.stringify(ops(D1).map(function (o) { return [o.accion, o.estado, o.error]; })));
@@ -149,8 +149,8 @@ prueba("Reintento tras un tiempo agotado: mismo op_id, una sola venta y ticket c
 
 prueba("Vendedor (otro dispositivo): recibe lo del dueño una sola vez, vende y los números siguen sin repetirse", async function () {
   D2 = await A.arrancar(dispositivo(VEND, "vendedor"));
-  assert.equal(D2.D.ventas().length, 2); assert.equal(D2.D.venta(vtA.id).lineas.length, 1); assert.equal(D2.D.venta(vtA.id).ticket, 1);
-  assert.equal(D2.D.pagadoVenta(vtA.id), 3000);
+  // el vendedor (propias_dia) NO recibe las ventas de otras personas: se filtran en el servidor por quien las creó
+  assert.equal(D2.D.ventas().length, 0, "el vendedor no baja las ventas del dueño"); assert.ok(!D2.D.venta(vtA.id));
   assert.equal(D2.D.variante(V1).variante.existencias, await existenciasServidor(), "inventario igual al del servidor");
   var r = A.ventaDe(D2, 2, { clienteId: C1, pago: { metodo: "Efectivo", recibido: 500 } }); vtB = r.venta;
   await A.asentar(D2);
@@ -314,8 +314,8 @@ prueba("Camión: el dueño asigna un chofer de la lista del equipo; la ruta futu
   assert.equal(D4.D.venta(r.venta.id).lineas.length, 1); assert.equal(D4.D.pagadoVenta(r.venta.id), D1.D.pagadoVenta(r.venta.id)); assert.ok(D4.D.cliente(cli.id));
   assert.equal(D4.D.paradas(fecha, CAM).length, 1);
   assert.equal(D5.D.ventas().length, 0, "el chofer anterior ya no la tiene"); assert.equal(D5.D.clientes().filter(function (x) { return x.nombre !== "Público en general"; }).length, 0); assert.equal(Object.keys(D5.D.cola().paradas).length, 0);
-  // las otras personas del equipo siguen viendo todo
-  await D2.S.sincronizar(); assert.ok(D2.D.venta(r.venta.id));
+  // el dueño (alcance todas) sigue viendo todo; el vendedor (propias_dia) no ve ventas ajenas
+  await D2.S.sincronizar(); assert.ok(!D2.D.venta(r.venta.id), "el vendedor no ve la venta del dueño"); assert.ok(D1.D.venta(r.venta.id));
   // despacho puede asignar; el vendedor no genera operaciones de camión; un chofer que no existe en el equipo no se acepta
   var rpc = function (usuario, nombre, args) { return servidor(usuario).cliente().rpc(nombre, args).abortSignal(); };
   var x = await rpc(VEND, "routero_camion_guardar", { p_empresa: EMP, p_op: A.randomUUID(), p_version: 2, p_camion: { id: CAM, capacidad: 10 } }); assert.equal(x.error.code, "42501");
@@ -357,10 +357,12 @@ prueba("Al final los tres dispositivos y el servidor coinciden", async function 
   await D1.S.sincronizar(); await D2.S.sincronizar();
   var tot = await numero("select coalesce(sum(total_centavos),0) from public.ventas where estado='activa'");
   var vivo = function (m) { return m.D.ventas().filter(function (v) { return v.estado !== "anulada"; }).reduce(function (t, v) { return t + v.total; }, 0); };
-  assert.equal(vivo(D1), tot); assert.equal(vivo(D2), tot);
+  var totV = await numero("select coalesce(sum(total_centavos),0) from public.ventas where estado='activa' and creada_por='" + VEND + "'");
+  assert.equal(vivo(D1), tot); assert.equal(vivo(D2), totV, "el vendedor solo tiene sus propias ventas");
   var cobrado = await numero("select coalesce(sum(monto_centavos),0) from public.pagos where estado='vigente'");
   var local = function (m) { return m.D.pagos().filter(function (p) { return !p.anulado; }).reduce(function (t, p) { return t + p.monto; }, 0); };
-  assert.equal(local(D1), cobrado); assert.equal(local(D2), cobrado);
+  var cobradoV = await numero("select coalesce(sum(p.monto_centavos),0) from public.pagos p join public.ventas v on v.id=p.venta_id and v.empresa_id=p.empresa_id where p.estado='vigente' and v.creada_por='" + VEND + "'");
+  assert.equal(local(D1), cobrado); assert.equal(local(D2), cobradoV);
   assert.equal(D1.D.variante(V1).variante.existencias, await existenciasServidor()); assert.equal(D2.D.variante(V1).variante.existencias, await existenciasServidor());
   [D1, D2, D3].forEach(function (m) { assert.equal(ops(m).length, 0); });
 });

@@ -83,7 +83,7 @@ async function preparar() {
   await psql(admin, "do $$ begin create role anon; exception when duplicate_object then null; end $$;\ndo $$ begin create role authenticated; exception when duplicate_object then null; end $$;\n");
   var boot = fs.readFileSync(path.join(RAIZ, "routero-v1/boot.sql"), "utf8").split("\n").filter(function (l) { return !/^create role/.test(l); }).join("\n");
   await psql(baseUrl(BD), boot);
-  var migs = fs.readdirSync(path.join(RAIZ, "supabase/migrations")).filter(function (f) { return /^2026111[68]/.test(f); }).sort();
+  var migs = fs.readdirSync(path.join(RAIZ, "supabase/migrations")).filter(function (f) { return /^2026111[689]/.test(f); }).sort();
   for (var f of migs) await psql(baseUrl(BD), fs.readFileSync(path.join(RAIZ, "supabase/migrations", f), "utf8"));
   var u = function (x) { return "'" + x + "'"; };
   await psql(baseUrl(BD), [

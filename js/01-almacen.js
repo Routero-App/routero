@@ -555,7 +555,8 @@ LP.datos = (function () {
   function precioPara(clienteId, vid) {
     var c = cliente(clienteId), x = variante(vid);
     if (!x) return { precio: 0, especial: false };
-    if (c && c.preciosEspeciales && c.preciosEspeciales[vid] !== undefined) return { precio: c.preciosEspeciales[vid], especial: true };
+    // los precios especiales son un precio distinto al de lista: el servidor solo los acepta de quien tiene venta:cambiar_precio
+    if (c && c.preciosEspeciales && c.preciosEspeciales[vid] !== undefined && permiso("venta:cambiar_precio")) return { precio: c.preciosEspeciales[vid], especial: true };
     return { precio: x.variante.precio, especial: false };
   }
 

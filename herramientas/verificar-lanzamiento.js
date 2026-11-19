@@ -12,6 +12,10 @@ function pendientes(c) {
 }
 function verificar() {
   var c = JSON.parse(fs.readFileSync(path.join(raiz,"legal/config.json"),"utf8")), r = pendientes(c);
+  var inventario=JSON.parse(fs.readFileSync(path.join(raiz,"auditoria/imagenes.json"),"utf8"));
+  inventario.imagenes.filter(function(i){return i.archivo.indexOf("datos-empresas/")!==0;}).forEach(function(i){
+    if(!i.licenciaComercialVerificada || !String(i.pruebaLicencia||"").trim())r.push("prueba de derechos: "+i.archivo);
+  });
   var archivos = ["terminos","privacidad","cookies","reembolsos"];
   archivos.forEach(function(k){if(/PENDIENTE|BORRADOR|borrador/i.test(fs.readFileSync(path.join(raiz,"legal",k+".html"),"utf8")))r.push("finalizar "+k);});
   if (r.length) throw new Error("Lanzamiento comercial bloqueado: "+r.join(", "));

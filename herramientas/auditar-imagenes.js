@@ -1,7 +1,10 @@
 "use strict";
 var fs=require("fs"),path=require("path"),crypto=require("crypto"),raiz=path.join(__dirname,"..");
-var prueba=path.join(raiz,"datos-empresas/la-popular/fotos.json");
-var origen=fs.existsSync(prueba)?JSON.parse(fs.readFileSync(prueba,"utf8")).origen:{};
+var empresas=path.join(raiz,"datos-empresas"),origen={};
+if(fs.existsSync(empresas))fs.readdirSync(empresas,{withFileTypes:true}).forEach(function(e){
+ var p=path.join(empresas,e.name,"fotos.json");
+ if(e.isDirectory() && fs.existsSync(p))Object.assign(origen,JSON.parse(fs.readFileSync(p,"utf8")).origen||{});
+});
 var lista=[];
 function recorrer(rel){
  var dir=path.join(raiz,rel);if(!fs.existsSync(dir))return;

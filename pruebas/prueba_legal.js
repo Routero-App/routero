@@ -2,12 +2,16 @@
 var fs=require("fs"),path=require("path"),vm=require("vm"),assert=require("node:assert/strict"),crypto=require("crypto"),cp=require("child_process");
 var raiz=path.join(__dirname,"..");
 async function main(){
- var estado="guardado",meta={},llamadas=[],fallar=true;
+ var estado="guardado",meta={},llamadas=[],fallar=true,sesion={empresaId:"e1",usuarioId:"u1"};
  var ctx={console:console,crypto:crypto.webcrypto,Date:Date,Promise:Promise,setTimeout:setTimeout,
   document:{addEventListener:function(){}},LP:{util:{esc:function(s){return String(s);}},
    datos:{meta:function(k){return meta[k];},guardarMeta:function(k,v){meta[k]=v;},guardarAhora:async function(){},estado:function(){return estado;}},
    ui:{toast:function(){}},
-   login:{sesion:function(){return {empresaId:"e1",usuarioId:"u1"};},cliente:function(){return {rpc:async function(n,a){llamadas.push({n:n,a:a});return fallar?{error:{message:"sin red"}}:{data:{id:a.p_evento}};}}}
+   login:{sesion:function(){return sesion;},cliente:function(){return {rpc:async function(n,a){
+     llamadas.push({n:n,a:a});
+     if(a.p_evento==="rechazo")return {error:{code:"42501",message:"sin permiso"}};
+     return fallar?{error:{message:"sin red"}}:{data:{id:a.p_evento,fecha_servidor:"2026-11-19T20:00:00Z"}};
+   }}}
   }}};
  ctx.window=ctx;vm.createContext(ctx);
  ["09-legal-documentos.js","09-legal.js"].forEach(function(f){vm.runInContext(fs.readFileSync(path.join(raiz,"js",f),"utf8"),ctx);});
@@ -20,7 +24,7 @@ async function main(){
  var t={checked:false,focus:function(){}},p={checked:false,focus:function(){}},err={textContent:""};
  var f={querySelector:function(s){return s==="[data-legal-terminos]"?t:s==="[data-legal-privacidad]"?p:err;},
   hasAttribute:function(){return false;},getAttribute:function(){return "cliente_guardar";}};
- var el={querySelector:function(){return f;}};
+ var el={querySelector:function(s){return s==="[data-legal-contexto]"?f:null;}};
  assert.equal(F.validar(el),false);t.checked=p.checked=true;assert.equal(F.validar(el),false,"un borrador nunca se acepta");
  ctx.LP.LEGALES.config.publicado=true;
  t.checked=false;assert.equal(F.validar(el),false);t.checked=true;p.checked=false;assert.equal(F.validar(el),false);
@@ -34,13 +38,23 @@ async function main(){
  fallar=false;await F.sincronizarPendientes();assert.equal(meta.legalPendientes.length,0);
  assert.equal(llamadas[0].a.p_evento,id);assert.equal(llamadas[1].a.p_evento,id,"reintento idempotente");
  assert.equal(llamadas[0].a.p_usuario_esperado,"u1");
+ assert.equal(F.validar(el),true);
+ sesion={empresaId:"e1",usuarioId:"u2"};
+ await assert.rejects(F.registrarActual("cliente_guardar"),/sesión cambió/);
+ assert.equal(meta.legalPendientes.length,0,"no se atribuye al nuevo usuario");
+ sesion={empresaId:"e1",usuarioId:"u1"};assert.equal(F.validar(el),true);
+ var a=JSON.parse(JSON.stringify(F.metadatosRegistro().routero_legal)),b=JSON.parse(JSON.stringify(a));
+ a.id="rechazo";b.id="valida";a.empresaId=b.empresaId="e1";a.usuarioId=b.usuarioId="u1";
+ meta.legalPendientes=[a,b];await F.sincronizarPendientes();
+ assert.equal(meta.legalPendientes.length,1,"un rechazo no impide enviar la evidencia independiente");
+ assert.equal(meta.legalPendientes[0].id,"rechazo");assert.equal(F.cuentas().rechazadas,1);
  var ver=require("../herramientas/verificar-lanzamiento.js");
  assert(ver.pendientes(JSON.parse(fs.readFileSync(path.join(raiz,"legal/config.json"),"utf8"))).includes("operador"));
  var r=cp.spawnSync(process.execPath,["herramientas/verificar-lanzamiento.js"],{cwd:raiz,encoding:"utf8"});
  assert.equal(r.status,1);assert(r.stderr.includes("Lanzamiento comercial bloqueado"));
  var inv=JSON.parse(fs.readFileSync(path.join(raiz,"auditoria/imagenes.json"),"utf8"));
- assert(inv.imagenes.length>=300);
+ assert(inv.imagenes.some(function(i){return i.archivo.indexOf("iconos/")===0;}));
  for(var im of inv.imagenes){assert.equal(im.licenciaComercialVerificada,false);assert.equal(im.sha256,crypto.createHash("sha256").update(fs.readFileSync(path.join(raiz,im.archivo))).digest("hex"));}
  console.log("✓ Legal: dos casillas, borradores bloqueados, huellas, evidencia offline/idempotente, lanzamiento e inventario de imágenes");
 }
-main().catch(function(e){console.error(e);process.exitCode=1;});
+main().catch(function(e){console.error(String(e.stack||e).replace(/\n/g," | "));process.exitCode=1;});

@@ -108,7 +108,7 @@ class Falso:
 
 def nuevo(nav, falso, extra_init="", sin_login=False):
     ctx = nav.new_context(viewport={"width": 1194, "height": 834})
-    ctx.add_init_script("window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true;" + extra_init)
+    ctx.add_init_script("window.LP_SIN_LEGAL = true; window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true;" + extra_init)
     # lo que no sea el servidor falso, bloqueado y contado
     def bloquear(route, req):
         falso.externas.append(req.url); route.abort()
@@ -374,3 +374,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

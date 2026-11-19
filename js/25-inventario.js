@@ -225,8 +225,8 @@
   function recursos(el) {
     var cfg = D.config();
     var dias = [], f = U.hoy();
-    if (U.diaSemana(f) > 5) f = U.proximoDiaHabil(f);
-    for (var i = 0; i < 5; i++) { dias.push(f); f = U.proximoDiaHabil(f); }
+    if (!U.esDiaReparto(f)) f = U.proximoDiaHabil(f);
+    for (var i = 0, nd = Math.max(5, U.diasReparto().length); i < nd; i++) { dias.push(f); f = U.proximoDiaHabil(f); }
     var h = '<div class="tarjeta"><div class="tarjeta-cab"><h3>Camiones: cajas asignadas vs capacidad</h3><a class="btn btn-chico" href="#/config/camiones">Editar camiones</a></div>' +
       ((cfg.camiones || []).length ? '<div class="tabla-env"><table class="tabla"><thead><tr><th>Camión</th>' + dias.map(function (d) { return "<th>" + esc(U.nombreDiaCorto(U.diaSemana(d)) + " " + U.fechaCorta(d).slice(0, 5)) + "</th>"; }).join("") + "</tr></thead><tbody>" +
         cfg.camiones.map(function (c) {

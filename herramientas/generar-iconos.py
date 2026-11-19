@@ -1,24 +1,38 @@
-"""Genera los íconos PNG de la app: fondo azul marino #12263F con "LP" en naranja #F0761E, sin franja.
-Uso: python3 herramientas/generar-iconos.py"""
-import os
-from PIL import Image, ImageDraw, ImageFont
+"""Genera los íconos PNG de la app a partir de iconos/routero.svg (el logo de Routero: una "R" de piezas de rompecabezas).
+Necesita rsvg-convert (paquete librsvg2-bin). Uso: python3 herramientas/generar-iconos.py
 
-RAIZ = os.path.join(os.path.dirname(__file__), "..", "iconos")
-os.makedirs(RAIZ, exist_ok=True)
+  icono-180.png   iPad / iPhone (apple-touch-icon): cuadrado completo, iOS le pone las esquinas
+  icono-192.png, icono-512.png, icono-1024.png   esquinas redondeadas, fondo transparente
+  icono-maskable-512.png   cuadrado completo con el dibujo dentro de la zona segura (círculo del 80 %)
 
-def fuente(tam):
-    for f in ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"]:
-        if os.path.exists(f):
-            return ImageFont.truetype(f, tam)
-    return ImageFont.load_default()
+Ojo: este es el ícono de la APP instalada (Routero). La marca de cada empresa (logo y colores en config.marca)
+no se toca aquí."""
+import os, re, subprocess, math
 
-for lado in (180, 192, 512):
-    g = lado * 4                                   # se dibuja a 4x y se reduce (bordes suaves)
-    im = Image.new("RGB", (g, g), "#12263F")
-    d = ImageDraw.Draw(im)
-    f = fuente(int(g * 0.40))                      # la letra queda dentro del 80 % central (ícono "maskable")
-    caja = d.textbbox((0, 0), "LP", font=f)
-    w, h = caja[2] - caja[0], caja[3] - caja[1]
-    d.text(((g - w) / 2 - caja[0], (g - h) / 2 - caja[1]), "LP", font=f, fill="#F0761E")
-    im.resize((lado, lado), Image.LANCZOS).save(os.path.join(RAIZ, "icono-%d.png" % lado), optimize=True)
-print("Íconos listos en iconos/")
+RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "iconos")
+SVG = os.path.join(RAIZ, "routero.svg")
+fuente = open(SVG, encoding="utf-8").read()
+
+def exportar(svg, lado, salida):
+    ruta = salida + ".tmp.svg"
+    open(ruta, "w", encoding="utf-8").write(svg)
+    subprocess.check_call(["rsvg-convert", "-w", str(lado), "-h", str(lado), ruta, "-o", salida])
+    os.remove(ruta)
+
+def cuadrado(svg):
+    """Mismo logo pero con el fondo a sangre (sin esquinas redondeadas)."""
+    return svg.replace('rx="140"', 'rx="0"')
+
+def maskable(svg, escala):
+    """Fondo a sangre y el dibujo reducido hacia el centro (360,360): queda dentro de la zona segura."""
+    svg = cuadrado(svg)
+    return svg.replace('<g id="r-arte" transform="translate(-10,0)">',
+                       '<g transform="translate(360 360) scale(%s) translate(-360 -360)"><g id="r-arte" transform="translate(-10,0)">' % escala
+                       ).replace('<!--/ARTE-->', '</g><!--/ARTE-->')
+
+ESCALA_MASKABLE = 0.62
+exportar(cuadrado(fuente), 180, os.path.join(RAIZ, "icono-180.png"))
+for lado in (192, 512, 1024):
+    exportar(fuente, lado, os.path.join(RAIZ, "icono-%d.png" % lado))
+exportar(maskable(fuente, ESCALA_MASKABLE), 512, os.path.join(RAIZ, "icono-maskable-512.png"))
+print("Íconos listos en iconos/ (fuente: routero.svg)")

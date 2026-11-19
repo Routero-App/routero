@@ -982,6 +982,7 @@ LP.syncEntidad = (function () {
     var c = ctx();
     if (!c) return;
     try {
+      if (LP.legal) await LP.legal.sincronizarPendientes();
       for (var vuelta = 0; vuelta < 2; vuelta++) {
         var esperan = await enviar(c);
         var n = await traer(c);

@@ -28,7 +28,7 @@ def correr(nombre, url, nav):
 
     def pagina(vista=(1194, 834), init="window.LP_SIN_SW = true; window.LP_SIN_LOGIN = true; window.LP_SIN_ASISTENTE = true;", **k):
         ctx = nav.new_context(viewport={"width": vista[0], "height": vista[1]}, **k)
-        ctx.add_init_script(init)
+        ctx.add_init_script("window.LP_SIN_LEGAL = true;" + init)
         pg = ctx.new_page()
         pg.on("console", lambda m: errores.append(m.text) if m.type in ("error", "warning") else None)
         pg.on("pageerror", lambda e: errores.append(str(e)))
@@ -133,3 +133,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

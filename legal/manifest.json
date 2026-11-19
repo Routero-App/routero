@@ -1,0 +1,22 @@
+[
+  {
+    "tipo": "terminos",
+    "id": "terminos-2026-11-19-borrador-1",
+    "sha256": "14669ab3270f4ee4497ed617d2dbf5250457cf6f797a479a612dfa1a012a8b4e"
+  },
+  {
+    "tipo": "privacidad",
+    "id": "privacidad-2026-11-19-borrador-1",
+    "sha256": "42cc2057289953c496d50382e0808ceeaa0c7eca78fe8c0e3cfc5629ade51fbd"
+  },
+  {
+    "tipo": "cookies",
+    "id": "cookies-2026-11-19-borrador-1",
+    "sha256": "3d3a5c5f805935280fff7bd2b2774f177982945ef7682ed4a7153b972b0e4b23"
+  },
+  {
+    "tipo": "reembolsos",
+    "id": "reembolsos-2026-11-19-borrador-1",
+    "sha256": "0bf60d0f4fb5a5530b20c08a78a3dc17ab59959b5f395b050ff386f78eaca8fa"
+  }
+]

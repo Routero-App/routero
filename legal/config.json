@@ -1,0 +1,17 @@
+{
+  "version": "2026-11-19-borrador-1",
+  "publicado": false,
+  "operador": "",
+  "correoPrivacidad": "",
+  "direccionComercial": "",
+  "estadoOperador": "",
+  "mercadosIniciales": ["US-NJ", "US-NY", "US-PA"],
+  "retencionAprobada": false,
+  "reembolsosAprobados": false,
+  "derechosImagenesVerificados": false,
+  "proveedoresVerificados": false,
+  "seguridadRevisada": false,
+  "pagosHabilitados": false,
+  "analiticaHabilitada": false,
+  "publicidadHabilitada": false
+}

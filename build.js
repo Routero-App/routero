@@ -175,6 +175,7 @@ function construirSitio(original) {
   var n = 0;
   ["index.html", "sw.js", "manifest.webmanifest"].forEach(function (f) { if (existe(f)) { copiarArchivo(f, SITIO); n++; } else avisar("Falta " + f); });
   ["css", "js", "iconos"].forEach(function (d) { n += copiarCarpeta(d, SITIO); });
+  ["terminos", "privacidad", "cookies", "reembolsos"].forEach(function(k) { copiarArchivo("legal/" + k + ".html",SITIO); n++; });
   // Fotos de referencia de cada empresa: datos-empresas/<empresa>/fotos/* (solo las fotos; manifiestos y notas se quedan en el repo)
   var fotos = 0;
   if (fs.existsSync(path.join(RAIZ, "datos-empresas"))) {
@@ -214,6 +215,8 @@ function construirSitio(original) {
 
 /* --------------------------------------------------------------------- */
 function principal() {
+  require("./herramientas/generar-legales.js")();
+  if (process.env.ROUTERO_COMERCIAL === "1") require("./herramientas/verificar-lanzamiento.js").verificar();
   var original = leerTexto("index.html");
   fs.mkdirSync(DIST, { recursive: true });
 
@@ -233,3 +236,4 @@ function principal() {
 }
 
 try { principal(); } catch (e) { console.error("✗ build falló: " + e.message); process.exit(1); }
+

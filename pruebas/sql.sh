@@ -121,6 +121,7 @@ echo "✓ hallazgo 8 sin el arreglo: venta_anular toma la venta ANTES que la se�
 echo "== Routero con perfiles (20261119): regresión de las pruebas anteriores + hallazgos + perfiles"
 boot lp_perfiles
 for m in supabase/migrations/20261116*.sql supabase/migrations/20261118*.sql supabase/migrations/20261119*.sql; do psqlq "$PGURL/lp_perfiles" -f "$m"; done
+psqlq "$PGURL/lp_perfiles" -f routero-v1/pruebas_legal.sql
 psqlq "$PGURL/lp_perfiles" -f routero-v1/pruebas_v2.sql
 psqlq "$PGURL/lp_perfiles" -f routero-v1/pruebas_catalogo_chofer.sql
 psqlq "$PGURL/lp_perfiles" -f routero-v1/pruebas_despacho_abonos.sql

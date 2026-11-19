@@ -120,13 +120,8 @@ LP.lista = (function () {
 
   /* ---------- textos ---------- */
   function nombreRenglon(p, v) { return [p.nombre, v.tamano, v.sabor].filter(Boolean).join(" · "); }
-  function fotoUrl(valor) {
-    try { var u = new URL(valor); return u.protocol === "https:" && !u.username && !u.password ? u.href : ""; } catch (e) { return ""; }
-  }
-  function fotoHtml(p) {
-    var u = fotoUrl(p.fotoUrl);
-    return u ? '<img loading="lazy" referrerpolicy="no-referrer" src="' + esc(u) + '" alt="" width="48" height="48" style="object-fit:contain">' : "";
-  }
+  /** Miniatura de 48 px (foto de la presentación → del producto → marcador neutro). Ver js/07-fotos.js */
+  function fotoHtml(p, v) { return LP.fotos.miniaturaHtml(p, v, 48); }
   function existenciasHtml(v) {
     var st = datos().estadoStock(v);
     return st === "apagado" || st === "sincargar" ? "" : LP.comun.textoExistencias(v);
@@ -138,7 +133,7 @@ LP.lista = (function () {
     var insig = (p.activo === false || v.activo === false ? ui.insignia("Inactivo", "neutro") + " " : "") + (v.sugerido ? c.insigniaSugerido() + " " : "") +
       (p.aplicaSodaTax && op && op.mostrarSoda ? ui.insignia("Soda Tax", "naranja") + " " : "");
     var sub = insig + esc(p.categoria) + (v.unidades ? " · " + v.unidades + " u/caja" : "") + (x.vend ? " · " + U.plural(x.vend, "caja", "cajas") + " en 30 días" : "");
-    var cuerpo = fotoHtml(p) + '<div class="crece"><div class="nombre-fila">' + esc(nombreRenglon(p, v)) + '</div><div class="sub">' + sub + "</div></div>" +
+    var cuerpo = fotoHtml(p, v) + '<div class="crece"><div class="nombre-fila">' + esc(nombreRenglon(p, v)) + '</div><div class="sub">' + sub + "</div></div>" +
       '<div class="derecha"><div class="negrita">' + c.precioHtml(v, pp && pp.especial ? pp.precio : undefined) + '</div><div class="sub">' + existenciasHtml(v) + "</div></div>";
     if (op && op.href) return '<a class="fila-lista renglon-var" data-v="' + esc(v.id) + '" href="' + esc(op.href(x)) + '">' + cuerpo + "</a>";
     return '<button type="button" class="fila-lista renglon-var" data-v="' + esc(v.id) + '">' + cuerpo + "</button>";
@@ -171,6 +166,7 @@ LP.lista = (function () {
       (op.extrasHtml || "") + "</div></div>" +
       '<div id="li-res"></div>';
     var res = el.querySelector("#li-res"), qEl = el.querySelector("#" + idQ);
+    LP.fotos.enlazar(el);          // tocar una miniatura abre el visor sin tocar el renglón
 
     function pintarCats() {
       var h = '<button type="button" class="chip' + (!pr.cat ? " activo" : "") + '" data-cat="">Todas</button>' +

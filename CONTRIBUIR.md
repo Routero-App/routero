@@ -50,6 +50,7 @@ python3 pruebas/prueba_build.py              # armado + sitio sin internet
 | `js/00-datos-semilla.js` | Catálogo y configuración inicial (se genera con `node herramientas/generar-semilla.js`) |
 | `js/01-almacen.js` | Datos: IndexedDB, cálculos de venta (centavos), pagos, inventario, numeración |
 | `js/03-sync.js` | Sincronización con Supabase; aquí está el inicio de sesión actual (`vincular` → `signInWithPassword`) |
+| `js/07-fotos.js` | Fotos de referencia de productos: validación segura, miniaturas, visor y reducción de fotos propias. Las fotos de una empresa son datos suyos en `datos-empresas/<empresa>/` |
 | `js/10-app.js` | Arranque de la interfaz, menú y rutas (`#/pantalla`) |
 | `js/11-comunes.js` | Piezas compartidas: modales, buscadores, firma |
 | `js/2x-*.js` | Una pantalla por archivo: inicio, punto de venta, ventas, clientes, catálogo, inventario, entregas, pagos, configuración, importar |

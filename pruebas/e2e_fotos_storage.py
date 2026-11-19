@@ -98,6 +98,7 @@ def main():
             assert p2.evaluate("id=>LP.datos.variante(id).variante.foto", ids["v"]).startswith("storage:")
             p2.evaluate("""id=>{
               const p=LP.datos.producto(id), el=document.createElement('div');el.id='prueba-foto';
+              el.style.cssText='position:fixed;right:40px;top:180px;z-index:90';
               el.innerHTML=LP.fotos.miniaturaHtml(p,null,48);document.body.appendChild(el);LP.fotos.enlazar(el);
             }""", ids["p"])
             p2.wait_for_function("()=>document.querySelector('#prueba-foto img')?.naturalWidth>0")

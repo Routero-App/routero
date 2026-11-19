@@ -60,8 +60,17 @@ function crearServidor() {
           poner("movimientos", "m-" + l.id, { version: 1, datos: { linea_id: l.id, ticket: ticket }, variante_id: l.variante_id, unidades: -l.cantidad, tipo: "venta", venta_id: v.id, creado_en: "2026-11-18T10:00:00Z" });
         });
         if (v.pago) poner("pagos", v.pago.id, { version: 1, datos: v.pago.datos || {}, venta_id: v.id, monto_centavos: monto, recibo: recibo, estado: "vigente", creado_en: "2026-11-18T10:00:00Z" });
+        // la parada va dentro de la venta (como el servidor real): la ruta de ese camión y día, o una nueva, y la parada al final
+        var rutaId = null, paradaId = null;
+        if (v.asignar) {
+          var asig = v.asignar, rt = Object.keys(s.t.rutas).map(function (k) { return s.t.rutas[k]; }).filter(function (x) { return x.camion_id === asig.camion_id && x.fecha === asig.fecha; })[0];
+          if (!rt) rt = poner("rutas", asig.ruta_id, { version: 1, camion_id: asig.camion_id, chofer_id: asig.chofer_id, fecha: asig.fecha });
+          var orden = Object.keys(s.t.paradas).filter(function (k) { return s.t.paradas[k].ruta_id === rt.id; }).length + 1;
+          poner("paradas", asig.parada_id, { version: 1, ruta_id: rt.id, venta_id: v.id, orden: orden, estado: "pendiente", datos: {} });
+          rutaId = rt.id; paradaId = asig.parada_id;
+        }
         return { data: { estado: "aplicada", venta_id: v.id, version: 1, revision: s.rev, ticket: ticket, subtotal_centavos: sub, total_centavos: total, pagado_centavos: monto, saldo_centavos: total - monto,
-          pago: v.pago ? { id: v.pago.id, recibo: recibo, recibo_texto: "REC-" + String(recibo).padStart(5, "0") } : null } };
+          pago: v.pago ? { id: v.pago.id, recibo: recibo, recibo_texto: "REC-" + String(recibo).padStart(5, "0") } : null, ruta_id: rutaId, parada_id: paradaId, bajo_lista: false } };
       });
     },
     routero_abono_registrar: function (a) {
@@ -698,32 +707,34 @@ prueba("Rutas: una ruta por camión y día, espera a las ventas y las ediciones 
   var a = ventaDe(m, 1, { entrega: { fecha: "2026-11-19", camionId: CAM } }), b = ventaDe(m, 1, { entrega: { fecha: "2026-11-19", camionId: CAM } });
   await asentar(m);
   var opVenta = function (v) { return ops(m).filter(function (o) { return o.accion === "venta.confirmar" && o.id === v.venta.id; })[0].op_id; };
-  var rutas = ops(m).filter(function (o) { return o.accion === "ruta.guardar"; });
-  assert.equal(rutas.length, 1, "las ediciones sin enviar se juntan en una");
-  assert.equal(rutas[0].cambios.camion_id, CAM); assert.equal(rutas[0].cambios.chofer_id, CHO);
-  eq(rutas[0].cambios.paradas.map(function (p) { return p.venta_id; }), [a.venta.id, b.venta.id]);
-  assert.ok(rutas[0].depende_de.indexOf(opVenta(a)) >= 0 && rutas[0].depende_de.indexOf(opVenta(b)) >= 0, "espera a las dos ventas");
+  // la parada viaja DENTRO de cada venta (asignar): no hay operación de ruta aparte, y el vendedor sin ruta:editar también asigna su camión
+  assert.equal(ops(m).filter(function (o) { return o.accion === "ruta.guardar"; }).length, 0, "ninguna operación de ruta: la parada va dentro de la venta");
+  var asa = ops(m).filter(function (o) { return o.accion === "venta.confirmar" && o.id === a.venta.id; })[0].cambios.asignar, asb = ops(m).filter(function (o) { return o.accion === "venta.confirmar" && o.id === b.venta.id; })[0].cambios.asignar;
+  assert.equal(asa.camion_id, CAM); assert.equal(asa.chofer_id, CHO); assert.equal(asa.fecha, "2026-11-19");
+  assert.equal(asa.ruta_id, asb.ruta_id, "una ruta por camión y día"); assert.notEqual(asa.parada_id, asb.parada_id);
   m.D.moverParada(b.venta.id, -1); m.srv.desconectado = true; await asentar(m);
-  assert.equal(ops(m).filter(function (o) { return o.accion === "ruta.guardar"; }).length, 1);
+  assert.equal(ops(m).filter(function (o) { return o.accion === "ruta.guardar"; }).length, 1, "reordenar sí es una edición de ruta");
+  assert.ok(ops(m).filter(function (o) { return o.accion === "ruta.guardar"; })[0].depende_de.indexOf(opVenta(a)) >= 0, "espera a la venta");
   eq(ops(m).filter(function (o) { return o.accion === "ruta.guardar"; })[0].cambios.paradas.map(function (p) { return p.venta_id; }), [b.venta.id, a.venta.id]);
   m.srv.desconectado = false;
   await m.S.sincronizar(); await m.S.sincronizar();
-  assert.equal(ops(m).length, 0);
+  assert.equal(ops(m).length, 0, JSON.stringify(ops(m).map(function (o) { return [o.accion, o.estado, o.error, o.version_base]; })));
   var rid = Object.keys(m.srv.t.rutas)[0];
-  assert.equal(Object.keys(m.srv.t.paradas).length, 2); assert.equal(m.D.cola().rutas[rid].version, 1);
+  assert.equal(Object.keys(m.srv.t.paradas).length, 2); assert.equal(m.D.cola().rutas[rid].version, 2);
+  eq(Object.keys(m.srv.t.paradas).map(function (k) { return [m.srv.t.paradas[k].venta_id, m.srv.t.paradas[k].orden]; }).sort(), [[a.venta.id, 2], [b.venta.id, 1]].sort());
   // estado de la parada: entregada
   m.srv.desconectado = true;
   m.D.actualizarEntrega(a.venta.id, { estado: "entregado", recibidoPor: "Luis" });
   await asentar(m); m.srv.desconectado = false;
   var op = ops(m).filter(function (o) { return o.entidad === "paradas"; })[0];
-  eq(op.cambios, { estado: "entregada" }); assert.equal(op.version_base, 1);
+  eq(op.cambios, { estado: "entregada" }); assert.equal(op.version_base, m.srv.t.paradas[m.D.venta(a.venta.id).entrega.paradaId].version);
   await m.S.sincronizar();
   assert.equal(ops(m).length, 0); assert.equal(m.srv.t.paradas[m.D.venta(a.venta.id).entrega.paradaId].estado, "entregada");
   // conflicto de ruta: otra persona la cambió
   m.srv.poner("rutas", rid, { version: 5 });
   m.srv.desconectado = true; m.D.moverParada(a.venta.id, -1); await asentar(m); m.srv.desconectado = false;
   var rc = ops(m).filter(function (o) { return o.accion === "ruta.guardar"; })[0];
-  assert.equal(rc.version_base, 1);
+  assert.equal(rc.version_base, 2);
   await m.S.sincronizar();
   rc = ops(m).filter(function (o) { return o.accion === "ruta.guardar"; })[0];
   assert.equal(rc.estado, "conflicto", "la ruta cambió en el servidor: queda para conciliar");

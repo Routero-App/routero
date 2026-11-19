@@ -91,7 +91,12 @@ class Falso:
                 self.membresias.setdefault(c, []).append({"empresa_id": inv["empresa_id"], "empresa": inv["empresa"], "rol": inv["rol"], "marca": {}})
                 return ok({"empresa_id": inv["empresa_id"], "rol": inv["rol"]})
             if fn == "routero_equipo":
-                return ok({"miembros": [{"usuario_id": uid(c), "correo": c, "rol": "dueno", "activa": True}, {"usuario_id": "u-2", "correo": "vende@x.com", "rol": "vendedor", "activa": True}], "invitaciones": []})
+                return ok({"miembros": [{"usuario_id": uid(c), "correo": c, "rol": "dueno", "perfil_id": "p-dueno", "perfil": "Dueño", "activa": True}, {"usuario_id": "u-2", "correo": "vende@x.com", "rol": "vendedor", "perfil_id": "p-vendedor", "perfil": "Vendedor", "activa": True}], "invitaciones": []})
+            if fn == "routero_perfiles":
+                return ok([{"id": "p-" + k, "version": 1, "nombre": n, "color": "#336699", "permisos": [], "alcance_ventas": "todas", "pantalla_inicial": "inicio", "plantilla": k, "en_uso": 1}
+                           for k, n in (("dueno", "Dueño"), ("despacho", "Despacho"), ("vendedor", "Vendedor"), ("chofer", "Chofer"))])
+            if fn == "routero_invitar_perfil":
+                return ok({"codigo": "ZZZZ9999YYYY8888", "correo": cuerpo["p_correo"], "perfil_id": cuerpo["p_perfil"], "vence": "2026-11-23T00:00:00Z"})
             if fn == "routero_invitar":
                 return ok({"codigo": "ZZZZ9999YYYY8888", "correo": cuerpo["p_correo"], "rol": cuerpo["p_rol"], "vence": "2026-11-23T00:00:00Z"})
             if fn in ("routero_guardar_marca", "routero_cambiar_miembro"): return ok({"estado": "aplicada"})
@@ -154,12 +159,12 @@ def correr(nombre, url, nav):
     assert pg.locator("#login").count() == 0 and pg.locator("#nav-lateral .nav-item").count() == 9
     paso("La sesión se recuerda en el dispositivo (recargar no pide contraseña)")
     pg.evaluate("() => { location.hash = '#/config/equipo' }"); pg.wait_for_selector("#eq-invitar")
-    pg.fill("#eq-correo", "alguien@x.com"); pg.select_option("#eq-rol", "chofer"); pg.click("#eq-invitar")
+    pg.fill("#eq-correo", "alguien@x.com"); pg.select_option("#eq-perfil", "p-chofer"); pg.click("#eq-invitar")
     pg.wait_for_selector("#eq-codigo"); assert pg.inner_text("#eq-codigo") == "ZZZZ9999YYYY8888"
-    inv = [c for c in falso.llamadas if c[1].endswith("routero_invitar")][-1][2]
-    assert inv == {"p_empresa": "e-1", "p_correo": "alguien@x.com", "p_rol": "chofer"}, inv
+    inv = [c for c in falso.llamadas if c[1].endswith("routero_invitar_perfil")][-1][2]
+    assert inv == {"p_empresa": "e-1", "p_correo": "alguien@x.com", "p_perfil": "p-chofer"}, inv
     pg.locator(".modal .modal-pie button", has_text="Cerrar").click()
-    paso("Configuración → Equipo (solo dueño): crea una invitación y muestra el código una vez")
+    paso("Configuración → Equipo (solo quien tiene equipo:gestionar): crea una invitación con un perfil y muestra el código una vez")
     # marca: el dueño la guarda y se sube a la empresa
     pg.evaluate("() => { location.hash = '#/config/empresa' }"); pg.wait_for_selector("#ce-c1")
     pg.fill("#ce-c1", "#1D3557"); pg.locator("#sec-empresa [data-g]").click(); pg.wait_for_timeout(500)
@@ -273,16 +278,17 @@ def correr(nombre, url, nav):
     # ---- 6) vendedor: solo sus ventas ----
     ctx, pg = nuevo(nav, falso)
     entrar(pg, url, "vende@x.com", "clave1234"); pg.wait_for_selector("body.listo")
-    mk = """(nombre) => { const D = LP.datos, p = D.productos().filter(p => p.variantes.some(v => !v.sinPrecio && v.precio > 0))[0], v = p.variantes.filter(v => !v.sinPrecio && v.precio > 0)[0];
+    mk = """([nombre, usuario]) => { const D = LP.datos, p = D.productos().filter(p => p.variantes.some(v => !v.sinPrecio && v.precio > 0))[0], v = p.variantes.filter(v => !v.sinPrecio && v.precio > 0)[0];
       const c = D.config(); const ant = c.vendedorActual; c.vendedorActual = nombre; D.guardarConfig(c);
       D.registrarVenta({ tipo: 'venta', clienteId: 'CL-0000', lineas: [{ productoId: p.id, varianteId: v.id, descripcion: 'x', cajas: 1, precio: v.precio }] }, { metodo: 'Crédito' });
+      if (usuario) D.ventas()[D.ventas().length - 1].creadaPor = usuario;      // el alcance es por PERSONA (creadaPor), no por el nombre del vendedor
       c.vendedorActual = ant; D.guardarConfig(c); }"""
-    pg.evaluate(mk, "Vera Vendedora"); pg.evaluate(mk, "Otra Persona")
-    assert pg.evaluate("() => LP.datos.ventas().length") == 2 and pg.evaluate("() => LP.permisos.ventas().length") == 1
+    pg.evaluate(mk, ["Vera Vendedora", None]); pg.evaluate(mk, ["Otra Persona", "u-otra"]); pg.evaluate(mk, ["Vera Vendedora", "u-otra"])
+    assert pg.evaluate("() => LP.datos.ventas().length") == 3 and pg.evaluate("() => LP.permisos.ventas().length") == 1
     pg.evaluate("() => { location.hash = '#/ventas' }"); pg.wait_for_timeout(400)
     assert pg.locator("#contenido tr[data-id], #contenido .fila-lista").count() >= 1
     assert "Otra Persona" not in pg.locator("#contenido").inner_text()
-    paso("Vendedor: Ventas solo muestra las suyas (1 de 2 en el dispositivo)")
+    paso("Vendedor: Ventas solo muestra las suyas (1 de 3 en el dispositivo; una ajena con su mismo nombre tampoco)")
     # ---- 7) rutas prohibidas ----
     for ruta, destino in [("#/inventario", "#/inicio"), ("#/config", "#/inicio"), ("#/config/equipo", "#/inicio"), ("#/entregas", "#/inicio"), ("#/catalogo/nuevo", "#/catalogo")]:
         pg.evaluate("r => { location.hash = r }", ruta); pg.wait_for_timeout(350)

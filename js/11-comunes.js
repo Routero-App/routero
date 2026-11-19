@@ -72,7 +72,7 @@ LP.comun = (function () {
       html:
         '<div class="fila" style="flex-wrap:nowrap">' +
         '<div class="buscador" style="flex:1">' + IC.buscar + '<input type="search" id="bc-q" placeholder="Nombre, dirección o teléfono…" autocomplete="off" data-autofocus></div>' +
-        (op.permitirNuevo !== false ? '<button type="button" class="btn btn-primario" id="bc-nuevo">' + IC.mas + "Cliente nuevo</button>" : "") +
+        (op.permitirNuevo !== false && LP.permisos.puede("clientes:editar") ? '<button type="button" class="btn btn-primario" id="bc-nuevo">' + IC.mas + "Cliente nuevo</button>" : "") +
         '</div><div id="bc-lista" class="lista-filas mt"></div>',
       botones: [{ texto: "Cancelar" }]
     });
@@ -243,7 +243,8 @@ LP.comun = (function () {
           }).join("") + "</div></div>" +
           '<div><p class="seccion-titulo">Precio por caja</p>' +
           '<div class="campo"><div class="entrada-dinero' + (falta || varSel.desde ? " resaltar-precio" : "") + '">' +
-          '<input type="text" inputmode="decimal" id="sv-precio" value="' + (falta ? "" : U.centavosATexto(pa.precio)) + '" placeholder="0.00" aria-label="Precio por caja"></div>' +
+          '<input type="text" inputmode="decimal" id="sv-precio" value="' + (falta ? "" : U.centavosATexto(pa.precio)) + '" placeholder="0.00" aria-label="Precio por caja"' +
+          (!falta && !LP.permisos.puede("venta:cambiar_precio") ? ' readonly data-precio-fijo title="Su perfil vende al precio de lista"' : "") + "></div>" +
           (falta ? '<div class="aviso-caja aviso mt-s">' + IC.alerta + "<span>Este producto no tiene precio. Escriba el precio por caja para poder venderlo.</span></div>" : "") +
           (!falta && varSel.desde ? '<div class="aviso-caja aviso mt-s">' + IC.alerta + "<span>Precio \"Desde\": confirme el precio de esta presentación.</span></div>" : "") +
           (pa.especial ? '<div class="aviso-caja info mt-s">Precio especial de este cliente.</div>' : "") +

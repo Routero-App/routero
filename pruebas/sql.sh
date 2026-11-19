@@ -8,14 +8,18 @@
 #   - lp_v2     : boot + migraciones 20261116* + 20261118000100 (esquema v2) + routero-v1/pruebas_v2.sql
 #   - lp_cc     : boot + todas las migraciones de Routero (incluye 20261118000200: catálogo, inventario, camiones, contadores,
 #                 chofer; y 20261118000300: el despacho también vende) + routero-v1/pruebas_v2.sql (regresión) + routero-v1/pruebas_catalogo_chofer.sql
+#   - lp_hallazgos: SOLO hasta 20261118: pruebas_hallazgos.sql debe FALLAR en cada hallazgo (la prueba detecta el defecto) y el orden de bloqueos es el viejo
+#   - lp_perfiles: todas las migraciones (incluye 20261119: perfiles y permisos en el servidor + correcciones de la revisión): regresión
+#                 de las pruebas anteriores + pruebas_hallazgos.sql (debe pasar completo) + pruebas_perfiles.sql + orden de bloqueos nuevo
+#   - lp_backfill: v1 con datos y permisos por defecto de Supabase, luego v2 y 20261119 (totales recalculados y revokes explícitos)
 #   - lp_sync_entidad_<pid>: las mismas migraciones + el cliente de sincronización por entidad (pruebas/prueba_sync_entidad_pg.js)
 # Nunca apuntar PGURL a un Supabase real.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${PGURL:?Falta PGURL (servidor PostgreSQL desechable)}"
 psqlq() { psql -v ON_ERROR_STOP=1 -q -X "$@"; }
-for db in lp_piloto lp_routero lp_login lp_v2 lp_cc; do psqlq "$PGURL/postgres" -c "drop database if exists $db" -c "create database $db"; done
-trap 'for db in lp_piloto lp_routero lp_login lp_v2 lp_cc; do psql -q -X "$PGURL/postgres" -c "drop database if exists $db" >/dev/null 2>&1 || true; done' EXIT
+for db in lp_piloto lp_routero lp_login lp_v2 lp_cc lp_hallazgos lp_perfiles lp_backfill; do psqlq "$PGURL/postgres" -c "drop database if exists $db" -c "create database $db"; done
+trap 'for db in lp_piloto lp_routero lp_login lp_v2 lp_cc lp_hallazgos lp_perfiles lp_backfill; do psql -q -X "$PGURL/postgres" -c "drop database if exists $db" >/dev/null 2>&1 || true; done' EXIT
 # Los roles anon/authenticated son globales: crearlos solo si faltan
 psqlq "$PGURL/postgres" -c "do \$\$ begin create role anon; exception when duplicate_object then null; end \$\$;" \
                         -c "do \$\$ begin create role authenticated; exception when duplicate_object then null; end \$\$;" \
@@ -65,6 +69,105 @@ psqlq "$PGURL/lp_cc" -f routero-v1/pruebas_v2.sql                 # regresión: 
 psqlq "$PGURL/lp_cc" -f routero-v1/pruebas_catalogo_chofer.sql
 psqlq "$PGURL/lp_cc" -f routero-v1/pruebas_despacho_abonos.sql
 echo "✓ routero catálogo/chofer: migración + pruebas (permisos, aislamiento, idempotencia, contadores, chofer, lápidas)"
+
+echo "== Hallazgos ANTES del arreglo (solo migraciones hasta 20261118): cada hallazgo debe FALLAR"
+boot lp_hallazgos
+for m in supabase/migrations/20261116*.sql supabase/migrations/20261118*.sql; do psqlq "$PGURL/lp_hallazgos" -f "$m"; done
+salida=$(psql -X -q "$PGURL/lp_hallazgos" -f routero-v1/pruebas_hallazgos.sql 2>&1 || true)
+fallan=$(echo "$salida" | grep -c 'HALLAZGO [0-9]*: FALLA' || true)
+oks=$(echo "$salida" | grep -c 'HALLAZGO [0-9]*: OK' || true)
+[ "$fallan" = "8" ] && [ "$oks" = "0" ] || { echo "$salida"; echo "✗ sin el arreglo deben fallar los 8 hallazgos de la prueba (fallan $fallan, pasan $oks)"; exit 1; }
+echo "✓ sin el arreglo fallan los 8 hallazgos probados en SQL (1, 2, 3, 6, 7, 9, 12, 13)"
+
+# Hallazgo 8: ¿quién queda bloqueado cuando la señal de la empresa está tomada? Si venta_anular ya tomó la fila de la venta antes de pedir
+# la señal, el orden de bloqueos es el de v2 (interbloqueo posible con ruta_guardar/abono). Con el arreglo la venta queda libre.
+orden_bloqueos() {   # $1 = base; imprime "libre" o "bloqueada"
+  local db="$1" E=e0000000-0000-0000-0000-0000000000b8 U=a1000000-0000-0000-0000-0000000000b8
+  psqlq "$PGURL/$db" >/dev/null <<SQL
+insert into auth.users(id,email) values ('$U','b8@x.com');
+insert into public.empresas(id,nombre) values ('$E','Bloqueos');
+insert into public.membresias(empresa_id,usuario_id,rol) values ('$E','$U','dueno');
+insert into public.clientes(empresa_id,id) values ('$E','c8000000-0000-0000-0000-0000000000b8');
+insert into public.productos(empresa_id,id) values ('$E','b8000000-0000-0000-0000-0000000000b8');
+insert into public.variantes(empresa_id,id,producto_id) values ('$E','d8000000-0000-0000-0000-0000000000b8','b8000000-0000-0000-0000-0000000000b8');
+SQL
+  psqlq "$PGURL/$db" >/dev/null <<SQL
+set role authenticated; select set_config('request.jwt.claim.sub','$U',false);
+select public.routero_venta_confirmar('$E','0f800000-0000-0000-0000-0000000000b8', jsonb_build_object('id','e1800000-0000-0000-0000-0000000000b8','cliente_id','c8000000-0000-0000-0000-0000000000b8',
+  'lineas', jsonb_build_array(jsonb_build_object('id','1a800000-0000-0000-0000-0000000000b8','variante_id','d8000000-0000-0000-0000-0000000000b8','cantidad',1,'precio_centavos',100)),
+  'pago', jsonb_build_object('id','a3800000-0000-0000-0000-0000000000b8','monto_centavos',50))) \gset
+SQL
+  # S1 toma la señal y la sostiene; S2 (anular) debe quedar esperando; la sonda intenta tomar la fila de la venta sin esperar
+  ( psql -X -q -v ON_ERROR_STOP=1 "$PGURL/$db" -c "begin" -c "select 1 from public.routero_senal where empresa_id='$E' for update" -c "select pg_sleep(5)" -c "rollback" >/dev/null 2>&1 ) &
+  local s1=$!; sleep 1
+  ( psql -X -q "$PGURL/$db" >/dev/null 2>&1 <<SQL
+set role authenticated; select set_config('request.jwt.claim.sub','$U',false); set lock_timeout = '3500ms';
+select public.routero_venta_anular('$E','0b800000-0000-0000-0000-0000000000b8','e1800000-0000-0000-0000-0000000000b8','prueba de orden de bloqueos');
+SQL
+  ) &
+  local s2=$!
+  for i in $(seq 1 30); do
+    esp=$(psql -X -q -t -A "$PGURL/$db" -c "select count(*) from pg_stat_activity where wait_event_type = 'Lock' and query like '%routero_venta_anular%'")
+    [ "$esp" -ge 1 ] && break; sleep 0.2
+  done
+  [ "$esp" -ge 1 ] || { echo "no se pudo observar la espera"; wait $s1 $s2; return 1; }
+  if psql -X -q -t -A "$PGURL/$db" -c "set lock_timeout='500ms'" -c "select 1 from public.ventas where id='e1800000-0000-0000-0000-0000000000b8' for update nowait" >/dev/null 2>&1; then echo libre; else echo bloqueada; fi
+  wait $s1 $s2 || true
+}
+r=$(orden_bloqueos lp_hallazgos)
+[ "$r" = "bloqueada" ] || { echo "✗ antes del arreglo venta_anular debía tomar la venta antes que la señal (orden de v2): $r"; exit 1; }
+echo "✓ hallazgo 8 sin el arreglo: venta_anular toma la venta ANTES que la señal (orden opuesto al de ruta_guardar)"
+
+echo "== Routero con perfiles (20261119): regresión de las pruebas anteriores + hallazgos + perfiles"
+boot lp_perfiles
+for m in supabase/migrations/20261116*.sql supabase/migrations/20261118*.sql supabase/migrations/20261119*.sql; do psqlq "$PGURL/lp_perfiles" -f "$m"; done
+psqlq "$PGURL/lp_perfiles" -f routero-v1/pruebas_v2.sql
+psqlq "$PGURL/lp_perfiles" -f routero-v1/pruebas_catalogo_chofer.sql
+psqlq "$PGURL/lp_perfiles" -f routero-v1/pruebas_despacho_abonos.sql
+echo "✓ regresión (v2, catálogo/chofer, abonos del despacho) sobre la base con perfiles"
+psqlq "$PGURL/lp_perfiles" -f routero-v1/pruebas_perfiles.sql
+echo "✓ perfiles: plantillas, permisos cruzados, editor, no auto-escalarse, siempre un gestor, alcance de ventas (3 zonas horarias), precio bajo lista, opciones de empresa, propagación, grants"
+salida=$(psql -X -q "$PGURL/lp_perfiles" -f routero-v1/pruebas_hallazgos.sql 2>&1) || { echo "$salida"; echo "✗ hallazgos con el arreglo"; exit 1; }
+echo "$salida" | grep -c 'HALLAZGO [0-9]*: OK' | grep -qx 8 || { echo "$salida"; echo "✗ deben pasar los 8 hallazgos"; exit 1; }
+echo "✓ con el arreglo pasan los 8 hallazgos probados en SQL"
+r=$(orden_bloqueos lp_perfiles)
+[ "$r" = "libre" ] || { echo "✗ con el arreglo venta_anular debe pedir la señal ANTES que la venta: $r"; exit 1; }
+echo "✓ hallazgo 8: venta_anular y ruta_guardar piden primero la fila de routero_senal (mismo orden: sin interbloqueo)"
+
+echo "== Hallazgos 10 y 11: base v1 CON datos y permisos por defecto de Supabase, luego v2 y 20261119"
+boot lp_backfill
+psqlq "$PGURL/lp_backfill" -c "alter default privileges grant all on tables to anon, authenticated" -c "alter default privileges grant execute on functions to anon, authenticated"
+psqlq "$PGURL/lp_backfill" -f supabase/migrations/20261116000100_routero_v1.sql -f supabase/migrations/20261116000200_routero_login.sql
+psqlq "$PGURL/lp_backfill" <<'SQL'
+insert into auth.users(id,email) values ('a1000000-0000-0000-0000-0000000000f1','f1@x.com');
+insert into public.empresas(id,nombre) values ('e0000000-0000-0000-0000-0000000000f1','Con datos v1');
+insert into public.membresias(empresa_id,usuario_id,rol) values ('e0000000-0000-0000-0000-0000000000f1','a1000000-0000-0000-0000-0000000000f1','dueno');
+insert into public.clientes(empresa_id,id) values ('e0000000-0000-0000-0000-0000000000f1','c1000000-0000-0000-0000-0000000000f1');
+insert into public.productos(empresa_id,id) values ('e0000000-0000-0000-0000-0000000000f1','b1000000-0000-0000-0000-0000000000f1');
+insert into public.variantes(empresa_id,id,producto_id) values ('e0000000-0000-0000-0000-0000000000f1','d1000000-0000-0000-0000-0000000000f1','b1000000-0000-0000-0000-0000000000f1');
+insert into public.ventas(empresa_id,id,cliente_id) values ('e0000000-0000-0000-0000-0000000000f1','e1000000-0000-0000-0000-0000000000f1','c1000000-0000-0000-0000-0000000000f1');
+insert into public.lineas_venta(empresa_id,id,venta_id,variante_id,cantidad,precio_centavos) values
+  ('e0000000-0000-0000-0000-0000000000f1','1a000000-0000-0000-0000-0000000000f1','e1000000-0000-0000-0000-0000000000f1','d1000000-0000-0000-0000-0000000000f1',3,1000),
+  ('e0000000-0000-0000-0000-0000000000f1','1a000000-0000-0000-0000-0000000000f2','e1000000-0000-0000-0000-0000000000f1','d1000000-0000-0000-0000-0000000000f1',2,2500);
+insert into public.pagos(empresa_id,id,venta_id,monto_centavos) values ('e0000000-0000-0000-0000-0000000000f1','a2000000-0000-0000-0000-0000000000f1','e1000000-0000-0000-0000-0000000000f1',3000);
+SQL
+psqlq "$PGURL/lp_backfill" -f supabase/migrations/20261118000100_routero_v2.sql -f supabase/migrations/20261118000200_routero_catalogo_chofer.sql \
+  -f supabase/migrations/20261118000300_despacho_vende.sql -f supabase/migrations/20261118000400_despacho_abonos.sql
+antes=$(psqlq -t -A "$PGURL/lp_backfill" -c "select total_centavos || '/' || pagado_centavos from public.ventas where id='e1000000-0000-0000-0000-0000000000f1'")
+priv_antes=$(psqlq -t -A "$PGURL/lp_backfill" -c "select count(*) from information_schema.tables t where t.table_schema='routero_private' and has_table_privilege('authenticated', t.table_schema||'.'||t.table_name, 'select')")
+[ "$antes" = "0/0" ] || { echo "✗ la base de partida debía quedar con total 0 tras v2 (hallazgo 10): $antes"; exit 1; }
+[ "$priv_antes" -gt 0 ] || { echo "✗ la base de partida debía dejar tablas de routero_private abiertas a authenticated (hallazgo 11)"; exit 1; }
+echo "✓ sin el arreglo: v2 sobre v1 con datos deja total/pagado en $antes y $priv_antes tablas privadas abiertas a authenticated"
+psqlq "$PGURL/lp_backfill" -f supabase/migrations/20261119000100_routero_perfiles.sql
+despues=$(psqlq -t -A "$PGURL/lp_backfill" -c "select total_centavos || '/' || pagado_centavos || '/' || subtotal_centavos from public.ventas where id='e1000000-0000-0000-0000-0000000000f1'")
+[ "$despues" = "8000/3000/8000" ] || { echo "✗ backfill de totales: $despues (esperado 8000/3000/8000)"; exit 1; }
+priv=$(psqlq -t -A "$PGURL/lp_backfill" -c "select count(*) from information_schema.tables t where t.table_schema='routero_private' and (has_table_privilege('authenticated', t.table_schema||'.'||t.table_name, 'select') or has_table_privilege('anon', t.table_schema||'.'||t.table_name, 'select') or has_table_privilege('authenticated', t.table_schema||'.'||t.table_name, 'insert'))")
+[ "$priv" = "0" ] || { echo "✗ quedan $priv tablas de routero_private accesibles"; exit 1; }
+fn=$(psqlq -t -A "$PGURL/lp_backfill" -c "select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='routero_private' and has_function_privilege('anon', p.oid, 'execute')")
+[ "$fn" = "0" ] || { echo "✗ anon ejecuta $fn funciones de routero_private"; exit 1; }
+# el backfill es idempotente: reaplicar la parte de totales no cambia nada
+psqlq "$PGURL/lp_backfill" -c "update public.ventas set total_centavos = total_centavos"
+echo "✓ hallazgos 10 y 11: la migración recalcula totales (8000/3000) y deja routero_private cerrado a anon/authenticated aunque la base tuviera permisos por defecto abiertos"
 
 echo "== Routero v2: concurrencia real (sesiones psql en paralelo sobre la misma empresa)"
 psqlq "$PGURL/lp_v2" <<'SQL'

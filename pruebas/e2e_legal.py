@@ -57,13 +57,13 @@ class FalsoLegal(e2e_login.Falso):
             if not correo:
                 return ok({"code": "42501", "message": "authenticated session required"}, 401)
             if fn == "routero_legal_estado":
-                return ok({"vigente": True, "terminos_id": DOCS["terminos"]["id"], "privacidad_id": DOCS["privacidad"]["id"],
+                return ok({"habilitado": True, "vigente": True, "terminos_id": DOCS["terminos"]["id"], "privacidad_id": DOCS["privacidad"]["id"],
                            "cookies_id": DOCS["cookies"]["id"], "reembolsos_id": DOCS["reembolsos"]["id"]})
             if fn == "routero_legal_aceptar":
                 if cuerpo.get("p_usuario_esperado") != e2e_login.uid(correo):
                     return ok({"code": "22023", "message": "expected user mismatch"}, 400)
                 self.eventos_legales.append({"correo_auth": correo, **cuerpo})
-                return ok({"evento": cuerpo.get("p_evento"), "registrado": True})
+                return ok({"id": cuerpo.get("p_evento"), "fecha_servidor": "2026-11-19T20:00:00Z", "registrado": True})
             return ok({"code": "42883", "message": "function does not exist"}, 404)
         return super().manejar(route, req)
 
@@ -84,6 +84,12 @@ def fake_and_page(nav, usuarios=None, membresias=None, final=False):
 
 def activar(pg):
     pg.evaluate(final_docs_script())
+
+
+def aceptar_login(pg):
+    cajas = pg.locator("#login .legal-casillas input[type=checkbox]")
+    assert cajas.count() == 2 and not cajas.nth(0).is_checked() and not cajas.nth(1).is_checked()
+    cajas.nth(0).check(); cajas.nth(1).check()
 
 
 def crear_form(pg, nombre=""):
@@ -125,8 +131,9 @@ def test_registro_y_registro_de_evidencia(nav, url):
     assert cajas.count() == 2 and not cajas.nth(0).is_checked() and not cajas.nth(1).is_checked()
     # Los enlaces muestran el documento conservando los datos ingresados.
     for tipo, titulo in (("terminos", "Términos de prueba"), ("privacidad", "Privacidad de prueba")):
-        pg.locator('[data-legal-doc="%s"]' % tipo).first.click()
+        pg.locator('#login .legal-casillas [data-legal-doc="%s"]' % tipo).click()
         expect(pg.locator(".legal-documento")).to_contain_text(titulo)
+        expect(pg.locator("[data-descargar-documento]")).to_be_visible()
         assert pg.locator("#lg-empresa").input_value() == "Empresa Legal"
         assert pg.locator("#lg-correo").input_value() == "alta@x.com"
         pg.click("[data-cerrar-documento]")
@@ -146,6 +153,9 @@ def test_registro_y_registro_de_evidencia(nav, url):
     assert set(meta.get("documentos", {})) == {"terminos", "privacidad", "cookies", "reembolsos"}
     assert "marketing" not in json.dumps(meta).lower() and "cookies_consent" not in json.dumps(meta).lower()
     assert len(fake.eventos_legales) == 1
+    estado_i = [i for i, c in enumerate(fake.llamadas) if c[1].endswith("routero_legal_estado")]
+    legal_i = [i for i, c in enumerate(fake.llamadas) if c[1].endswith("routero_legal_aceptar")]
+    assert estado_i and len(legal_i) == 1 and estado_i[0] < legal_i[0]
     ev = fake.eventos_legales[0]
     assert ev["correo_auth"] == "alta@x.com" and ev["p_contexto"] == "registro"
     assert ev["p_empresa"] is None and re.fullmatch(r"[0-9a-f-]{36}", ev["p_evento"])
@@ -162,8 +172,10 @@ def test_invitacion_por_gestor(nav, url):
     pg.goto(url)
     pg.wait_for_selector("#lg-correo")
     activar(pg)
-    pg.fill("#lg-correo", "dueno@x.com"); pg.fill("#lg-clave", "clave1234"); pg.click("#lg-entrar")
+    pg.fill("#lg-correo", "dueno@x.com"); pg.fill("#lg-clave", "clave1234"); aceptar_login(pg); pg.click("#lg-entrar")
     pg.wait_for_selector("body.listo")
+    assert len([e for e in fake.eventos_legales if e["p_contexto"] == "login"]) == 1
+    eventos_antes_invitar = len(fake.eventos_legales)
     pg.evaluate("() => { location.hash = '#/config/equipo' }")
     pg.wait_for_selector("#eq-invitar")
     boxes = pg.locator("#eq-personas .legal-casillas input[type=checkbox]")
@@ -172,14 +184,15 @@ def test_invitacion_por_gestor(nav, url):
     pg.click("#eq-invitar")
     expect(pg.locator("#eq-personas .legal-error")).to_contain_text("por separado")
     assert not any(c[1].endswith("routero_invitar_perfil") for c in fake.llamadas)
+    assert len(fake.eventos_legales) == eventos_antes_invitar
     boxes.nth(0).check(); boxes.nth(1).check()
     pg.click("#eq-invitar")
     pg.wait_for_selector("#eq-codigo")
     calls = [(i, c) for i, c in enumerate(fake.llamadas)]
-    legal_i = [i for i, c in calls if c[1].endswith("routero_legal_aceptar")]
+    legal_i = [i for i, c in calls if c[1].endswith("routero_legal_aceptar") and c[2].get("p_contexto") == "equipo_invitar"]
     invite_i = [i for i, c in calls if c[1].endswith("routero_invitar_perfil")]
     assert len(legal_i) == 1 and len(invite_i) == 1 and legal_i[0] < invite_i[0]
-    event = fake.eventos_legales[-1]
+    event = [e for e in fake.eventos_legales if e["p_contexto"] == "equipo_invitar"][-1]
     assert event["correo_auth"] == "dueno@x.com" and event["p_usuario_esperado"] == e2e_login.uid("dueno@x.com")
     assert event["p_contexto"] == "equipo_invitar" and event["p_empresa"] == "e-1"
     assert event["p_documentos"]["terminos"]["id"] == DOCS["terminos"]["id"]
@@ -205,9 +218,41 @@ def test_recuperacion_no_condicionada(nav, url):
     ctx.close()
 
 
+def test_ficha_cliente_no_es_consentimiento_tercero(nav, url):
+    fake, ctx, pg, errors = fake_and_page(nav, final=True)
+    pg.goto(url)
+    pg.wait_for_selector("#lg-correo")
+    activar(pg)
+    pg.fill("#lg-correo", "dueno@x.com"); pg.fill("#lg-clave", "clave1234"); aceptar_login(pg); pg.click("#lg-entrar")
+    pg.wait_for_selector("body.listo")
+    assert len([e for e in fake.eventos_legales if e["p_contexto"] == "login"]) == 1
+    eventos_antes_cliente = len(fake.eventos_legales)
+    pg.evaluate("() => { location.hash = '#/clientes/nuevo' }")
+    pg.wait_for_selector("#cf-guardar")
+    boxes = pg.locator("#contenido .legal-casillas input[type=checkbox]")
+    assert boxes.count() == 2 and not boxes.nth(0).is_checked() and not boxes.nth(1).is_checked()
+    pg.fill("#cf-nombre", "Cliente Tercero")
+    pg.fill("#cf-direccion", "Calle 8")
+    pg.click("#cf-guardar")
+    expect(pg.locator("#contenido .legal-error")).to_contain_text("por separado")
+    assert len(fake.eventos_legales) == eventos_antes_cliente
+    boxes.nth(0).check(); boxes.nth(1).check()
+    pg.click("#cf-guardar")
+    pg.wait_for_function("() => location.hash.startsWith('#/clientes/') && location.hash !== '#/clientes/nuevo'")
+    cliente_events = [e for e in fake.eventos_legales if e["p_contexto"] == "cliente_guardar"]
+    assert len(cliente_events) == 1
+    event = cliente_events[0]
+    assert event["correo_auth"] == "dueno@x.com" and event["p_usuario_esperado"] == e2e_login.uid("dueno@x.com")
+    assert event["p_contexto"] == "cliente_guardar" and event["p_empresa"] == "e-1"
+    assert "Cliente Tercero" not in json.dumps(event)
+    assert not errors, errors
+    ctx.close()
+
+
 def correr(nombre, url, nav):
     tests = [test_borrador_bloquea, test_registro_y_registro_de_evidencia,
-             test_invitacion_por_gestor, test_recuperacion_no_condicionada]
+             test_invitacion_por_gestor, test_recuperacion_no_condicionada,
+             test_ficha_cliente_no_es_consentimiento_tercero]
     fallas = 0
     for test in tests:
         print("  - " + test.__name__, flush=True)

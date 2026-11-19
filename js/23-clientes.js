@@ -112,12 +112,19 @@
 
   /** Guarda con aviso de posible duplicado. Devuelve Promise<cliente|null>. */
   function guardarConDuplicados(c) {
+    var s=LP.login && LP.login.sesion(),actor=s?{usuarioId:s.usuarioId,empresaId:s.empresaId}:null;
+    function mismaPersona(){
+      var actual=LP.login && LP.login.sesion();
+      if(actor && (!actual || actual.usuarioId!==actor.usuarioId || actual.empresaId!==actor.empresaId))throw new Error("La sesión cambió. Vuelva a guardar el formulario.");
+    }
     var dups = D.posiblesDuplicados(c);
     var paso = dups.length ? ui.confirmar("Parece que este cliente ya existe: " + dups.map(function (d) { return d.nombre + " (" + (d.direccion || d.telefono || d.id) + ")"; }).join(", ") + ". ¿Guardar de todas formas?",
       { titulo: "Posible duplicado", textoSi: "Guardar igual", textoNo: "Revisar" }) : Promise.resolve(true);
     return paso.then(async function (si) {
       if (!si) return null;
+      mismaPersona();
       if (LP.legal && LP.login && LP.login.activo) await LP.legal.registrarActual("cliente_guardar");
+      mismaPersona();
       return D.guardarCliente(c);
     });
   }

@@ -3,7 +3,7 @@
 var LP = window.LP = window.LP || {};
 LP.legal = (function () {
   "use strict";
-  var ultima = null, enviando = null;
+  var ultima = null, enviando = null, identidad = null;
   function omitido() { return !!window.LP_SIN_LEGAL; } // pruebas locales; el servidor nunca confía en esta bandera
   function listo() { return !!(LP.LEGALES && LP.LEGALES.config.publicado); }
   function esc(s) { return LP.util.esc(s); }
@@ -37,14 +37,20 @@ LP.legal = (function () {
     if (msg) { f.querySelector(!t ? "[data-legal-terminos]" : "[data-legal-privacidad]").focus(); return false; }
     ultima = { id:crypto.randomUUID(), contexto:f.getAttribute("data-legal-contexto"), documentos:documentos(), terminos:true, privacidad:true,
       ocurridaCliente:new Date().toISOString() };
+    var s=LP.login && LP.login.sesion(), correo=el.querySelector("#lg-correo");
+    ultima.actor=s ? {usuarioId:s.usuarioId,empresaId:s.empresaId} : identidad ? {usuarioId:identidad.usuarioId} : null;
+    ultima.correoEsperado=correo ? correo.value.trim().toLowerCase() : "";
     return true;
   }
-  function metadatosRegistro() { return !omitido() && ultima ? { routero_legal:JSON.parse(JSON.stringify(ultima)) } : {}; }
+  function publica(c){return {id:c.id,contexto:c.contexto,documentos:c.documentos,terminos:c.terminos,privacidad:c.privacidad,ocurridaCliente:c.ocurridaCliente};}
+  function metadatosRegistro() { return !omitido() && ultima ? { routero_legal:JSON.parse(JSON.stringify(publica(ultima))) } : {}; }
   async function registrar(sb, empresa, captura, usuario) {
     var r = await sb.rpc("routero_legal_aceptar", { p_evento:captura.id, p_empresa:empresa || null, p_contexto:captura.contexto,
       p_documentos:captura.documentos, p_terminos:captura.terminos, p_privacidad:captura.privacidad, p_ocurrida_cliente:captura.ocurridaCliente,
       p_usuario_esperado:usuario });
     if (r.error) throw r.error;
+    if(!r.data || r.data.id!==captura.id || !r.data.fecha_servidor || isNaN(Date.parse(r.data.fecha_servidor)))
+      throw new Error("No se recibió un comprobante válido de aceptación.");
     return r.data;
   }
   function pedir(sb, usuario) {
@@ -64,8 +70,12 @@ LP.legal = (function () {
       caja.querySelector("input").focus();
     });
   }
-  async function antesDeSesion(sb,usuario) {
+  async function antesDeSesion(sb,usuario,correo) {
     if (omitido() || !listo()) return true;
+    if(ultima && ((ultima.actor && ultima.actor.usuarioId!==usuario) ||
+       (ultima.correoEsperado && ultima.correoEsperado!==String(correo||"").toLowerCase())))
+      throw new Error("La cuenta cambió. Vuelva a marcar las dos casillas.");
+    identidad={usuarioId:usuario};
     var r = await sb.rpc("routero_legal_estado", {});
     if (r.error) throw r.error;
     if(r.data && r.data.habilitado) {
@@ -80,7 +90,9 @@ LP.legal = (function () {
     if (omitido() || !listo()) return;
     var s = LP.login && LP.login.sesion();
     if (!s || !ultima || ultima.contexto !== contexto) throw new Error("Falta la aceptación de este formulario.");
-    var captura = ultima; ultima=null;
+    if(!ultima.actor || ultima.actor.usuarioId!==s.usuarioId || ultima.actor.empresaId!==s.empresaId)
+      throw new Error("La sesión cambió. Vuelva a aceptar este formulario.");
+    var captura = publica(ultima); ultima=null;
     captura.empresaId=s.empresaId; captura.usuarioId=s.usuarioId;
     var l = (LP.datos.meta("legalPendientes") || []).slice(); l.push(captura);
     LP.datos.guardarMeta("legalPendientes",l);
@@ -98,7 +110,21 @@ LP.legal = (function () {
       for(var i=0;i<l.length;i++){
         var c=l[i]; if(c.empresaId!==s.empresaId || c.usuarioId!==s.usuarioId)continue;
         var ses=LP.login.sesion();if(!ses || ses.usuarioId!==s.usuarioId || ses.empresaId!==s.empresaId)return;
-        await registrar(sb,c.empresaId,c,c.usuarioId);
+        if(c.estado==="rechazada")continue;
+        try { await registrar(sb,c.empresaId,c,c.usuarioId); }
+        catch(e){
+          if(e.code==="42501" || e.code==="P0001" || /^(22|23)\d{3}$/.test(e.code||"")){
+            var guardadas=LP.datos.meta("legalPendientes") || [];
+            var rechazada=guardadas.filter(function(x){return x.id===c.id;})[0];
+            if(rechazada){rechazada.estado="rechazada";rechazada.codigoError=String(e.code);}
+            LP.datos.guardarMeta("legalPendientes",guardadas);
+            await LP.datos.guardarAhora();
+            if(LP.datos.estado()!=="guardado")throw new Error("No se guardó el estado de la evidencia.");
+            if(LP.ui)LP.ui.toast("Hay una aceptación rechazada por revisar.",{tipo:"aviso"});
+            continue;
+          }
+          throw e;
+        }
         ses=LP.login.sesion();if(!ses || ses.usuarioId!==s.usuarioId || ses.empresaId!==s.empresaId)return;
         var actual=LP.datos.meta("legalPendientes") || [];
         LP.datos.guardarMeta("legalPendientes",actual.filter(function(x){return x.id!==c.id;}));
@@ -123,6 +149,13 @@ LP.legal = (function () {
     });
     capa.querySelector("button").focus();
   }
+  function cuentas(){
+    var s=LP.login && LP.login.sesion(),l=LP.datos && LP.datos.meta("legalPendientes") || [],r={pendientes:0,rechazadas:0};
+    l.forEach(function(c){if(s && c.usuarioId===s.usuarioId && c.empresaId===s.empresaId)r[c.estado==="rechazada"?"rechazadas":"pendientes"]++;});
+    return r;
+  }
+  function abandonar(){ultima=null;}
+  function cerrarSesion(){ultima=null;identidad=null;}
   async function exportar() {
     var sb=LP.login && LP.login.cliente(), cursor=null,hasta=null,eventos=[],docs={};
     if(!sb)return;
@@ -143,5 +176,6 @@ LP.legal = (function () {
     });
   }
   return { enlacesHtml:enlacesHtml,casillasHtml:casillasHtml,validar:validar,metadatosRegistro:metadatosRegistro,antesDeSesion:antesDeSesion,
-    registrarActual:registrarActual,sincronizarPendientes:sincronizarPendientes,documentos:documentos,listo:listo };
+    registrarActual:registrarActual,sincronizarPendientes:sincronizarPendientes,documentos:documentos,listo:listo,
+    cuentas:cuentas,abandonar:abandonar,cerrarSesion:cerrarSesion };
 })();

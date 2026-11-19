@@ -65,6 +65,17 @@ evaluar por separado si se atienden titulares u operaciones sujetos a Colombia.
 
 ## Publicación y límites de esta entrega
 
+Inspección HTTP puntual de la página raíz pública el 19 nov: respuesta 200,
+HTTPS/HSTS y sin cabecera Set-Cookie en ESA respuesta. Esto no evalúa todas las
+peticiones de Auth/integraciones ni equivale a una auditoría de cookies completa.
+Se agregan en Netlify no-referrer, nosniff y restricciones de APIs que la app no
+requiere (micrófono/geolocalización); cámara solo del propio origen.
+
+Revisión técnica posterior: las capturas se vinculan al actor al marcar, se
+revalidan tras esperas/modales y no se atribuyen a otra cuenta. El formulario sin
+empresa registra su aceptación antes de crear/unirse. Los rechazos permanentes
+de evidencia se conservan y se muestran, sin bloquear cambios independientes.
+
 Cada documento se puede guardar en texto antes de aceptar. La exportación de
 evidencias incorpora los cuatro textos exactos: términos, privacidad y los anexos
 de cookies/reembolsos. El aviso de cookies se conserva como información; no se

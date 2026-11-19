@@ -82,6 +82,11 @@ LP.syncEntidad = (function () {
     if (c.rechazadas) partes.push(c.rechazadas + (c.rechazadas === 1 ? " rechazo" : " rechazos") + " por revisar");
     if (c.pendientes) partes.push("pendientes: " + c.pendientes);
     if (c.ajenas) partes.push(c.ajenas + " de otra cuenta");
+    if(LP.legal && LP.legal.cuentas){
+      var le=LP.legal.cuentas();
+      if(le.pendientes)partes.push("aceptaciones pendientes: "+le.pendientes);
+      if(le.rechazadas)partes.push("aceptaciones rechazadas por revisar: "+le.rechazadas);
+    }
     if (sinRed || ultimoError) partes.unshift("Sin sincronizar");
     return partes.length ? partes.join(" · ") : "Sincronizado";
   }

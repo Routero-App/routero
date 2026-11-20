@@ -802,6 +802,51 @@ prueba("Disparadores: Realtime, reconexión y visibilidad llaman a sincronizar; 
   assert.ok(m.D.clientes().some(function (c) { return c.nombre === "Por intervalo"; }));
 });
 
+prueba("Sesión ausente: no envía ni rechaza la cola; al entrar conserva el op_id", async function () {
+  var m = await arrancar(nuevoMundo()); m.srv.desconectado = true;
+  m.D.guardarCliente({ nombre: "Pendiente", direccion: "Av 1" }); await asentar(m);
+  var id = ops(m)[0].op_id, pedidas = 0, auth = null;
+  m.LP.login.cliente().auth = { getSession: async function () { return { data: { session: auth } }; } };
+  m.LP.login.reautenticar = function () { pedidas++; };
+  m.srv.desconectado = false; m.srv.llamadas.length = 0; await m.S.sincronizar();
+  assert(pedidas > 0); assert.equal(m.srv.llamadas.length, 0);
+  assert.equal(ops(m)[0].estado, "pendiente"); assert.equal(ops(m)[0].op_id, id);
+  auth = { user: { id: USR } }; await m.S.sincronizar(); assert.equal(ops(m).length, 0);
+});
+
+prueba("42501 sin sesión y 401 revocado no convierten el cambio en rechazo definitivo", async function () {
+  for (var estado of [403, 401]) {
+    var m = await arrancar(nuevoMundo()), sb = m.LP.login.cliente(), rpcOriginal = sb.rpc, perdida = false, pedidas = 0;
+    m.srv.desconectado = true; m.D.guardarCliente({ nombre: "Sin perder", direccion: "Av 2" }); await asentar(m); m.srv.desconectado = false;
+    sb.auth = { getSession: async function () { return { data: { session: perdida ? null : { user: { id: USR } } } }; } };
+    m.LP.login.reautenticar = function () { pedidas++; };
+    sb.rpc = function (fn, args) {
+      if (fn === "routero_aplicar") return { abortSignal: async function () {
+        perdida = estado === 403;
+        return { error: { code: "42501", message: "permission denied" }, status: estado };
+      } };
+      return rpcOriginal(fn, args);
+    };
+    await m.S.sincronizar();
+    assert(pedidas > 0); assert.equal(ops(m)[0].estado, "pendiente");
+  }
+});
+
+prueba("Foto rechazada no bloquea un cambio independiente y 42501 con sesión sí es rechazo", async function () {
+  var m = await arrancar(nuevoMundo()); m.srv.desconectado = true;
+  m.D.guardarCliente({ nombre: "Foto mala", direccion: "Av 3" });
+  m.D.guardarCliente({ nombre: "Independiente", direccion: "Av 4" }); await asentar(m);
+  var mala = ops(m)[0].op_id;
+  m.LP.fotosStorage = { prepararOperacion: async function (c, op) { if (op.op_id === mala) { var e = new Error("Foto ilegible"); e.code = "22023"; throw e; } } };
+  m.srv.desconectado = false; await m.S.sincronizar();
+  assert.equal(ops(m).length, 1); assert.equal(ops(m)[0].estado, "rechazada");
+  assert(Object.values(m.srv.t.clientes).some(function (c) { return c.datos.nombre === "Independiente"; }));
+  m.LP.fotosStorage.prepararOperacion = async function () { var e = new Error("Sin permiso"); e.code = "42501"; throw e; };
+  m.LP.login.cliente().auth = { getSession: async function () { return { data: { session: { user: { id: USR } } } }; } };
+  m.D.guardarCliente({ nombre: "Rechazo real", direccion: "Av 5" }); await asentar(m);
+  assert.equal(ops(m).filter(function (o) { return o.estado === "rechazada"; }).length, 2);
+});
+
 (async function () {
   var ok = 0, mal = 0;
   for (var i = 0; i < cola.length; i++) {

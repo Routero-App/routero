@@ -49,7 +49,7 @@ LP.fotosStorage = (function () {
   }
   function dataURL(blob) {
     return new Promise(function (ok, mal) {
-      var r = new FileReader(); r.onerror = function () { mal(error("No se pudo leer la foto.")); };
+      var r = new FileReader(); r.onerror = function () { mal(error("No se pudo leer la foto.", "22023")); };
       r.onload = function () {
         var v = LP.fotos.validar(r.result);
         if (!v || v.indexOf("data:image/") !== 0) mal(error("Foto inválida.", "22023")); else ok(v);
@@ -105,8 +105,16 @@ LP.fotosStorage = (function () {
     // Los enlaces HTTPS existentes siguen como enlaces. Solo se suben fotos propias o del paquete local.
     if (/^https:/.test(limpia)) return;
     if (!misma(c)) throw error("La sesión cambió.");
-    var resp = await fetch(limpia, { signal: AbortSignal.timeout(15000) });
-    if (!resp.ok) throw error("No se pudo leer la foto para subirla.");
+    var resp;
+    try { resp = await fetch(limpia, { signal: AbortSignal.timeout(15000) }); }
+    catch (e) {
+      if (/^data:/.test(limpia)) throw error("No se pudo leer la foto para subirla.", "22023");
+      throw e;
+    }
+    if (!resp.ok) {
+      var lectura = error("No se pudo leer la foto para subirla.", resp.status >= 400 && resp.status < 500 && resp.status !== 408 && resp.status !== 429 ? "22023" : "");
+      lectura.status = resp.status; throw lectura;
+    }
     var blob = await resp.blob();
     if (blob.size > MAX || !/^image\/(webp|jpeg|png)$/.test(blob.type)) throw error("Foto inválida.", "22023");
     var ext = blob.type.split("/")[1], ruta = c.empresaId + "/" + op.entidad + "/" + op.id + "/" + op.op_id + "." + ext;
@@ -115,7 +123,10 @@ LP.fotosStorage = (function () {
     var r = await limitar(c.sb.storage.from(BUCKET).upload(ruta, blob, { contentType: blob.type, upsert: false, cacheControl: "31536000" }));
     if (r.error && !(/already.?exists|duplicate/i.test(String(r.error.message) + r.error.code) || Number(r.error.statusCode) === 409)) {
       var e = error(r.error.message || "No se pudo subir la foto.");
-      if (Number(r.error.statusCode) === 403) e.code = "42501";
+      e.status = Number(r.error.statusCode || r.error.status) || 0;
+      if (e.status === 403) e.code = "42501";
+      else if (e.status === 401) e.code = "AUTH_REQUIRED";
+      else if (e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429) e.code = "22023";
       throw e;
     }
     if (!misma(c)) throw error("La sesión cambió.");

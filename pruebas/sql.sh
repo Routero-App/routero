@@ -11,6 +11,7 @@
 #   - lp_hallazgos: SOLO hasta 20261118: pruebas_hallazgos.sql debe FALLAR en cada hallazgo (la prueba detecta el defecto) y el orden de bloqueos es el viejo
 #   - lp_perfiles: todas las migraciones (incluye 20261119: perfiles y permisos en el servidor + correcciones de la revisión): regresión
 #                 de las pruebas anteriores + pruebas_hallazgos.sql (debe pasar completo) + pruebas_perfiles.sql + orden de bloqueos nuevo
+#   - lp_pers: todas las migraciones (incluye 20261120: personalización por empresa) + regresión de perfiles + pruebas_personalizacion.sql
 #   - lp_backfill: v1 con datos y permisos por defecto de Supabase, luego v2 y 20261119 (totales recalculados y revokes explícitos)
 #   - lp_sync_entidad_<pid>: las mismas migraciones + el cliente de sincronización por entidad (pruebas/prueba_sync_entidad_pg.js)
 # Nunca apuntar PGURL a un Supabase real.
@@ -18,8 +19,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${PGURL:?Falta PGURL (servidor PostgreSQL desechable)}"
 psqlq() { psql -v ON_ERROR_STOP=1 -q -X "$@"; }
-for db in lp_piloto lp_routero lp_login lp_v2 lp_cc lp_hallazgos lp_perfiles lp_backfill; do psqlq "$PGURL/postgres" -c "drop database if exists $db" -c "create database $db"; done
-trap 'for db in lp_piloto lp_routero lp_login lp_v2 lp_cc lp_hallazgos lp_perfiles lp_backfill; do psql -q -X "$PGURL/postgres" -c "drop database if exists $db" >/dev/null 2>&1 || true; done' EXIT
+for db in lp_piloto lp_routero lp_login lp_v2 lp_cc lp_hallazgos lp_perfiles lp_pers lp_backfill; do psqlq "$PGURL/postgres" -c "drop database if exists $db" -c "create database $db"; done
+trap 'for db in lp_piloto lp_routero lp_login lp_v2 lp_cc lp_hallazgos lp_perfiles lp_pers lp_backfill; do psql -q -X "$PGURL/postgres" -c "drop database if exists $db" >/dev/null 2>&1 || true; done' EXIT
 # Los roles anon/authenticated son globales: crearlos solo si faltan
 psqlq "$PGURL/postgres" -c "do \$\$ begin create role anon; exception when duplicate_object then null; end \$\$;" \
                         -c "do \$\$ begin create role authenticated; exception when duplicate_object then null; end \$\$;" \
@@ -135,6 +136,13 @@ echo "✓ con el arreglo pasan los 8 hallazgos probados en SQL"
 r=$(orden_bloqueos lp_perfiles)
 [ "$r" = "libre" ] || { echo "✗ con el arreglo venta_anular debe pedir la señal ANTES que la venta: $r"; exit 1; }
 echo "✓ hallazgo 8: venta_anular y ruta_guardar piden primero la fila de routero_senal (mismo orden: sin interbloqueo)"
+
+echo "== Routero con personalización (20261120): perfiles en regresión + pruebas de la personalización por empresa"
+boot lp_pers
+for m in supabase/migrations/20261116*.sql supabase/migrations/20261118*.sql supabase/migrations/20261119*.sql supabase/migrations/20261120*.sql; do psqlq "$PGURL/lp_pers" -f "$m"; done
+psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_perfiles.sql
+psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_personalizacion.sql
+echo "✓ personalización: solo config:empresa guarda, validación estricta (claves, tipos, valores, tamaño), versión, aislamiento entre empresas, mis_membresias, sin escritura directa, permisos de las funciones"
 
 echo "== Hallazgos 10 y 11: base v1 CON datos y permisos por defecto de Supabase, luego v2 y 20261119"
 boot lp_backfill

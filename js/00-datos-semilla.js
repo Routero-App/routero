@@ -20,6 +20,13 @@ LP.semilla = {
       "pie1": "Pay Your Taxes At www.phillybevtax.com",
       "pie2": "¡Gracias por su compra!"
     },
+    "marca": {
+      "eslogan": "Distribuidor mayorista",
+      "colorPrincipal": "#12263F",
+      "colorAcento": "#F0761E",
+      "ciudad": "Philadelphia",
+      "estado": "PA"
+    },
     "impresion": {
       "metodo": "passprnt",
       "papel": "3",

@@ -71,16 +71,16 @@
     var cfg = D.config(), todos = D.productos();
     var nVar = 0, nSin = 0, nSug = 0;
     todos.forEach(function (p) { p.variantes.forEach(function (v) { nVar++; if (v.activo !== false && v.sinPrecio) nSin++; if (v.activo !== false && v.sugerido) nSug++; }); });
-    ui.encabezado("Catálogo", U.plural(todos.length, "producto", "productos") + " · " + U.plural(nVar, "presentación", "presentaciones") + " · " + nSin + " sin precio",
+    ui.encabezado("Catálogo", U.plural(todos.length, LP.voc("producto"), LP.voc("producto", { plural: true })) + " · " + U.plural(nVar, "presentación", "presentaciones") + " · " + nSin + " sin precio",
       '<button type="button" class="btn btn-secundario" data-a="copiar-lista">Copiar lista sin precios</button>' +
-      (editar ? '<a class="btn btn-primario" href="#/catalogo/nuevo">' + IC.mas + "Nuevo producto</a>" : ""),
+      (editar ? '<a class="btn btn-primario" href="#/catalogo/nuevo">' + IC.mas + esc(LP.voc.nuevo("producto")) + "</a>" : ""),
       function (btn, a) { if (a === "copiar-lista") copiarLista(todos); });
     el.innerHTML = '<div id="k-montaje"></div>' +
-      (editar ? '<div class="chips mt-s"><a class="chip" href="#/config/importar-productos">' + IC.subir + "Importar CSV</a></div>" : "");
+      (editar && LP.pers.modulo("importar") ? '<div class="chips mt-s"><a class="chip" href="#/config/importar-productos">' + IC.subir + "Importar CSV</a></div>" : "");
     LP.lista.montar(el.querySelector("#k-montaje"), {
       ctx: "catalogo", idQ: "k-q", especiales: editar, verInactivos: true, mostrarSoda: true, esp: q && q.filtro ? q.filtro : undefined,
       href: editar ? function (x) { return "#/catalogo/" + x.p.id + "?v=" + encodeURIComponent(x.v.id); } : undefined,
-      vacioHtml: function () { return ui.vacio("No hay productos con esos filtros", "Cambie la búsqueda o agregue un producto nuevo.", '<a class="btn btn-primario" href="#/catalogo/nuevo">+ Nuevo producto</a>'); },
+      vacioHtml: function () { return ui.vacio("No hay " + LP.voc("producto", { plural: true }) + " con esos filtros", "Cambie la búsqueda o agregue " + LP.voc("producto", { art: "un" }) + " nuevo.", '<a class="btn btn-primario" href="#/catalogo/nuevo">+ ' + esc(LP.voc.nuevo("producto")) + "</a>"); },
       htmlProducto: function (ps) {
         return '<div class="tarjeta mt-s"><div class="lista-filas">' + ps.map(function (g) {
           var p = g.p, act = g.vars.filter(function (v) { return v.activo !== false; });
@@ -90,7 +90,7 @@
           var cargado = D.controlInventario() && act.some(function (v) { return D.inventarioCargado(v.id); });
           return '<' + (editar ? 'a href="#/catalogo/' + esc(p.id) + '"' : "div") + ' class="fila-lista">' + fotoHtml(p, 56) + '<div class="crece"><div class="nombre-fila">' + esc(p.nombre) + '</div><div class="sub">' + esc(p.categoria) + " · " +
             U.plural(act.length, "presentación", "presentaciones") + (tamanos.length ? " · " + esc(tamanos.slice(0, 4).join(", ")) + (tamanos.length > 4 ? "…" : "") : "") + "</div>" +
-            '<div class="mt-s">' + insigniasProducto(p) + '</div></div><div class="derecha"><div class="negrita">' + C.precioProductoHtml(p) + '</div><div class="sub">' + (cargado ? U.plural(stock, "caja", "cajas") : "") + "</div></div></" + (editar ? "a" : "div") + ">";
+            '<div class="mt-s">' + insigniasProducto(p) + '</div></div><div class="derecha"><div class="negrita">' + C.precioProductoHtml(p) + '</div><div class="sub">' + (cargado && LP.pers.modulo("inventario") ? U.plural(stock, LP.voc("unidad"), LP.voc("unidad", { plural: true })) : "") + "</div></div></" + (editar ? "a" : "div") + ">";
         }).join("") + "</div></div>";
       }
     });
@@ -114,7 +114,7 @@
     } else p = { id: "", nombre: "", categoria: cfg.categorias[0] || "", aplicaSodaTax: false, notas: "", activo: true, variantes: [] };
     var tamanos = [], sabores = [];
 
-    ui.encabezado(nuevo ? (deId ? "Duplicar producto" : "Nuevo producto") : p.nombre, nuevo ? "Nombre, categoría y sus presentaciones (tamaños × sabores)" : p.categoria + " · " + U.plural(p.variantes.length, "presentación", "presentaciones"),
+    ui.encabezado(nuevo ? (deId ? "Duplicar " + LP.voc("producto") : LP.voc.nuevo("producto")) : p.nombre, nuevo ? "Nombre, categoría y sus presentaciones (tamaños × sabores)" : p.categoria + " · " + U.plural(p.variantes.length, "presentación", "presentaciones"),
       '<a class="btn btn-secundario" href="#/catalogo">' + IC.atras + "Catálogo</a>");
     var sug = p.variantes.filter(function (v) { return v.sugerido && v.activo !== false; }).length;
     el.innerHTML =
@@ -123,7 +123,7 @@
       (sug ? '<div class="aviso-caja info mb"><span style="flex:1">Este producto tiene ' + U.plural(sug, "sabor", "sabores") + " <b>Nuevo · sugerido</b>: revíselos y acéptelos o quítelos.</span>" +
         '<button type="button" class="btn btn-chico" data-a="aceptar-todos">Aceptar todos</button><button type="button" class="btn btn-chico btn-peligro-borde" data-a="quitar-todos">Quitar todos los sugeridos</button></div>' : "") +
       '<fieldset class="seccion"><legend>Producto</legend><div class="rejilla r2">' +
-      '<div class="campo"><label for="pf-nombre" class="obligatorio">Nombre</label><input id="pf-nombre" name="nombre" value="' + esc(p.nombre) + '"' + (nuevo ? " data-autofocus" : "") + ' placeholder="Ej.: Coca-Cola"></div>' +
+      '<div class="campo"><label for="pf-nombre" class="obligatorio">Nombre</label><input id="pf-nombre" name="nombre" value="' + esc(p.nombre) + '"' + (nuevo ? " data-autofocus" : "") + ' placeholder="Ej.: nombre de la marca"></div>' +
       '<div class="campo"><label for="pf-cat" class="obligatorio">Categoría</label><select id="pf-cat" name="categoria">' + ui.opciones(cfg.categorias, p.categoria) +
       '<option value="__nueva">+ Nueva categoría…</option></select><input id="pf-cat-nueva" class="entrada oculto mt-s" placeholder="Nombre de la nueva categoría"></div>' +
       '<div class="campo"><label for="pf-notas">Notas</label><input id="pf-notas" name="notas" value="' + esc(p.notas) + '"></div>' +

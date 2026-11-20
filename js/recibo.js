@@ -1,7 +1,7 @@
 /* =====================================================================
    js/recibo.js — Recibos térmicos e impresión (Star Micronics / navegador)
    ---------------------------------------------------------------------
-   La Popular · Ventas. Script clásico (sin módulos, sin dependencias).
+   Routero · Ventas. Script clásico (sin módulos, sin dependencias).
    En el navegador queda en  window.LP.recibo ; en Node se carga con
    require("./js/recibo.js") para las pruebas (no toca window/document al cargar).
 
@@ -345,6 +345,11 @@
     venta = venta || {}; ctx = ctx || {};
     var cfg = ctx.config || {}, emp = empresa(ctx), cols = colsDe(ctx);
     var imp = cfg.impresion || {}, impuestos = cfg.impuestos || {};
+    // Personalización de la empresa (config.personalizacion: ver js/05-personalizar.js). Sin ella, todo sale como siempre.
+    var pers = cfg.personalizacion || {}, persRec = pers.recibo || {}, persMod = pers.modulos || {};
+    function opc(campo) { return persRec[campo] !== false; }
+    function vocR(clave, def) { var e = pers.vocabulario && pers.vocabulario[clave]; var s = e && typeof e.s === "string" ? e.s.replace(/\s+/g, " ").trim() : ""; return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : def; }
+    var conImpuestos = persMod.impuestos !== false;
     var esCotizacion = venta.tipo === "cotizacion";
     var anulada = venta.estado === "anulada";
     var lineas = venta.lineas || [];
@@ -372,7 +377,7 @@
     // 2. Línea del Soda Tax, centrada
     if (emp.lineaSoda) add(T(emp.lineaSoda, "cen"));
     // 3. Teléfono, centrado
-    if (emp.telefono) add(T(emp.telefono, "cen"));
+    if (emp.telefono && opc("telefonoEmpresa")) add(T(emp.telefono, "cen"));
     // 4. Renglón en blanco
     add(E(1));
 
@@ -388,9 +393,9 @@
       if (venta.ticket !== null && venta.ticket !== undefined) add(par(TEXTOS.ticket, venta.ticket + (venta.ticketProvisional ? " " + TEXTOS.provisional : ""), cols));
     }
     add(par(TEXTOS.fecha, fechaRecibo(venta.fecha), cols));
-    if (venta.vendedor) add(par(TEXTOS.vendedor, venta.vendedor, cols));
-    if (cli.zona) add(par(TEXTOS.zona, cli.zona, cols));
-    if (venta.entrega && venta.entrega.fecha && !esCotizacion) {
+    if (venta.vendedor && opc("vendedor")) add(par(vocR("vendedor", "Vendedor") + ":", venta.vendedor, cols));
+    if (cli.zona && opc("zona")) add(par(TEXTOS.zona, cli.zona, cols));
+    if (venta.entrega && venta.entrega.fecha && !esCotizacion && opc("entrega") && persMod.entregas !== false) {
       var ent_ = fechaCorta(venta.entrega.fecha);
       var cam = venta.entrega.camionId ? nombreCamion(cfg, venta.entrega.camionId) : "";
       add(par(TEXTOS.entrega, ent_ + (cam ? "  " + cam : ""), cols));
@@ -398,11 +403,11 @@
     add(E(1));
 
     // 6. Cliente
-    add(T(TEXTOS.cliente));
-    if (cli.zona) add(T(cli.zona));
+    add(T(vocR("cliente", "Cliente") + ":"));
+    if (cli.zona && opc("zona")) add(T(cli.zona));
     var nombreDir = txt(cli.nombre) + (cli.direccion ? " (" + cli.direccion + ")" : "");
     if (nombreDir) add(T(nombreDir));
-    if (cli.telefono) add(T(cli.telefono));
+    if (cli.telefono && opc("telefonoCliente")) add(T(cli.telefono));
     add(E(1));
 
     // 7–8. Tabla de productos
@@ -442,8 +447,10 @@
     add(parTotal(TEXTOS.subtotal, dinero(subtotal), cols, wM));
     if (otros) add(parTotal(TEXTOS.otrosCargos, dinero(otros), cols, wM));
     if (descuento) add(parTotal(TEXTOS.descuento, dinero(-descuento), cols, wM));
-    add(parTotal(etIva, dinero(iva), cols, wM));
-    add(parTotal(etSoda, dinero(soda), cols, wM));
+    if (conImpuestos) {
+      add(parTotal(etIva, dinero(iva), cols, wM));
+      add(parTotal(etSoda, dinero(soda), cols, wM));
+    }
     add(parTotal(TEXTOS.total, dinero(total), cols, wM, { negrita: true, dobleAlto: true }));
     add(E(1));
 
@@ -455,7 +462,7 @@
     add(parTotal(TEXTOS.articulos, entero(articulos), cols, wM));
 
     // 12. Desglose de pagos (fecha, método, referencia, monto) + Recibido / Cambio
-    if (!esCotizacion && pagos.length) {
+    if (!esCotizacion && pagos.length && opc("desglosePagos")) {
       add(E(1));
       add(T(TEXTOS.pagos));
       pagos.forEach(function (p) {
@@ -477,11 +484,11 @@
     if (anulada) { add(E(1)); add(T(TEXTOS.anulado, "cen", { inverso: true, negrita: true, dobleAlto: true })); }
 
     // (extra) Notas de la venta, si hay
-    if (txt(venta.notas).trim()) { add(E(1)); add(T(TEXTOS.notas + " " + txt(venta.notas).trim())); }
+    if (txt(venta.notas).trim() && opc("notas")) { add(E(1)); add(T(TEXTOS.notas + " " + txt(venta.notas).trim())); }
 
     // 14. Firma: imagen (o espacio), raya y "Firma del cliente"
     var hayFirma = typeof venta.firma === "string" && venta.firma.indexOf("data:image/") === 0;
-    if (hayFirma || imp.mostrarFirma !== false) {
+    if ((hayFirma || imp.mostrarFirma !== false) && opc("firma")) {
       add(E(1));
       if (hayFirma) add({ tipo: "imagen", src: venta.firma, altoPx: AJUSTES.altoFirmaPx });
       else add(E(3));
@@ -510,6 +517,8 @@
     pago = pago || {}; ctx = ctx || {};
     var emp = empresa(ctx), cols = colsDe(ctx);
     var cli = pago.cliente || {}, L = [];
+    var persP = (ctx.config && ctx.config.personalizacion) || {};
+    function vocP(clave, def) { var e = persP.vocabulario && persP.vocabulario[clave]; var s = e && typeof e.s === "string" ? e.s.replace(/\s+/g, " ").trim() : ""; return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : def; }
     function add(x) { if (Array.isArray(x)) L.push.apply(L, x); else L.push(x); }
     var aplic = pago.aplicaciones || [];
     var aplicado = aplic.reduce(function (s, a) { return s + ent(a.monto); }, 0);
@@ -526,9 +535,9 @@
     if (pago.anulado) { add(T(TEXTOS.anulado, "cen", { inverso: true, negrita: true, dobleAlto: true })); add(E(1)); }
     add(par(TEXTOS.reciboNum, (pago.recibo || "") + (pago.reciboProvisional ? " " + TEXTOS.provisional : ""), cols));
     add(par(TEXTOS.fecha, fechaRecibo(pago.fecha), cols));
-    if (pago.vendedor) add(par(TEXTOS.vendedor, pago.vendedor, cols));
+    if (pago.vendedor) add(par(vocP("vendedor", "Vendedor") + ":", pago.vendedor, cols));
     add(E(1));
-    add(T(TEXTOS.cliente));
+    add(T(vocP("cliente", "Cliente") + ":"));
     add(T(txt(cli.nombre) + (cli.direccion ? " (" + cli.direccion + ")" : "")));
     add(E(1));
     add(par(TEXTOS.montoRecibido, dinero(pago.monto), cols, { negrita: true, dobleAlto: true }));

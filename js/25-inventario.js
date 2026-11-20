@@ -15,7 +15,7 @@
   LP.pantallas.inventario = {
     render: function (el, args) {
       var tab = args[0] || "existencias";
-      ui.encabezado("Inventario", "Existencias en cajas · entradas, ajustes, devoluciones, faltantes y recursos",
+      ui.encabezado("Inventario", "Existencias en " + LP.voc("unidad", { plural: true }) + " · entradas, ajustes, devoluciones, faltantes y recursos",
         '<button type="button" class="btn btn-primario" data-a="recibir">' + IC.descargar + "Recibir mercancía</button>" +
         '<button type="button" class="btn" data-a="ajuste">Ajuste (conteo)</button><button type="button" class="btn" data-a="devolucion">Devolución</button>',
         function (b, a) { if (a === "recibir") recibir(); else if (a === "ajuste") ajuste(); else if (a === "devolucion") devolucion(); });
@@ -82,7 +82,7 @@
     var lineas = [];
     var m = ui.modal({
       titulo: "Recibir mercancía", tam: "grande",
-      html: '<div class="campo"><label for="rm-nota">Nota / proveedor</label><input id="rm-nota" placeholder="Sun Wholesale, carrito #…" value="Sun Wholesale"></div>' +
+      html: '<div class="campo"><label for="rm-nota">Nota / proveedor</label><input id="rm-nota" placeholder="Proveedor, carrito #…" value=""></div>' +
         '<div class="fila-entre mt"><p class="seccion-titulo" style="margin:0">Productos recibidos</p><button type="button" class="btn btn-azul" id="rm-agregar">' + IC.mas + "Agregar producto</button></div>" +
         '<div id="rm-lineas" class="mt-s"></div>',
       botones: [{ texto: "Cancelar" }, { texto: "Guardar entrada", clase: "btn-primario", id: "rm-guardar", accion: function (el) {

@@ -97,7 +97,7 @@
   function clientes(el) {
     var cfg = D.config();
     importador(el, {
-      titulo: "Importar clientes", sub: "Desde la hoja “Clientes La Popular” (CSV)", volver: "#/clientes",
+      titulo: "Importar " + LP.voc("cliente", { plural: true }), sub: "Desde la hoja de " + LP.voc("cliente", { plural: true }) + " de su empresa (CSV)", volver: "#/clientes",
       ayuda: "En Google Sheets: Archivo → Descargar → Valores separados por comas (.csv). Columnas esperadas: Nombre, Dirección, Teléfono, CP, Zona, Último pedido, Días sin pedir, Día fijo, Estado, Frecuencia, Hora para llamar, Forma de contacto.",
       campos: [
         { k: "nombre", t: "Nombre", alias: ["Cliente", "Negocio", "Compañía"], oblig: true }, { k: "direccion", t: "Dirección", alias: ["Direccion", "Address"] },

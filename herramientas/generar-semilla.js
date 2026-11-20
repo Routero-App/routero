@@ -799,6 +799,8 @@ var config = {
     avisoLegal: "La Popular Distribuidora is an Unregistered Wholesale/ Distributor of The Soda Tax. All Customers are Solely Responsible For The Remittance Of Any And All Taxes Directly To The City Of Phila",
     lineaSoda: ".5cents per Once", pie1: "Pay Your Taxes At www.phillybevtax.com", pie2: "¡Gracias por su compra!"
   },
+  // Marca de esta empresa (la app solo trae valores neutros: lo propio de cada empresa vive en su paquete de datos)
+  marca: { eslogan: "Distribuidor mayorista", colorPrincipal: "#12263F", colorAcento: "#F0761E", ciudad: "Philadelphia", estado: "PA" },
   impresion: { metodo: "passprnt", papel: "3", copias: 1, corte: "partial",
     puntos: { "3": 576, "4": 832 }, columnas: { "3": 42, "4": 60 }, mostrarFirma: true },
   numeracion: { proximoTicket: 25370, proximoRecibo: 1001, proximoCliente: 1000 + CLIENTES.length, proximaCotizacion: 1 },

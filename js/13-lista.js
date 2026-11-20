@@ -130,7 +130,7 @@ LP.lista = (function () {
   function renglonHtml(x, op) {
     var p = x.p, v = x.v, c = LP.comun;
     var pp = op && op.clienteId ? datos().precioPara(op.clienteId, v.id) : null;
-    var insig = (p.activo === false || v.activo === false ? ui.insignia("Inactivo", "neutro") + " " : "") + (v.sugerido ? c.insigniaSugerido() + " " : "") +
+    var insig = (p.demo ? ui.insignia("Prueba", "neutro") + " " : "") + (p.activo === false || v.activo === false ? ui.insignia("Inactivo", "neutro") + " " : "") + (v.sugerido ? c.insigniaSugerido() + " " : "") +
       (p.aplicaSodaTax && op && op.mostrarSoda ? ui.insignia("Soda Tax", "naranja") + " " : "");
     var sub = insig + esc(p.categoria) + (v.unidades ? " · " + v.unidades + " u/caja" : "") + (x.vend ? " · " + U.plural(x.vend, "caja", "cajas") + " en 30 días" : "");
     var cuerpo = fotoHtml(p, v) + '<div class="crece"><div class="nombre-fila">' + esc(nombreRenglon(p, v)) + '</div><div class="sub">' + sub + "</div></div>" +

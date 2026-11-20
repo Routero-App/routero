@@ -470,9 +470,9 @@
       el.innerHTML = cab("Material de prueba", routero
         ? "Para practicar sin riesgo: carga productos, clientes, ventas, cobros y entregas inventados, marcados “Prueba”. Viven solo en este dispositivo: no se envían a Routero, no usan sus números de ticket y no cuentan como ventas reales. Se borran con un toque."
         : "Para practicar: crea ventas, pagos, existencias y entregas de ejemplo, marcadas Prueba (tickets 90001+, no usan la numeración real).") +
-        '<div class="grupo-botones"><button type="button" class="btn" data-mp="cargar"' + (hay ? " disabled" : "") + ">Cargar material de prueba</button>" +
-        '<button type="button" class="btn btn-peligro-borde" data-mp="borrar"' + (hay ? "" : " disabled") + ">Borrar material de prueba</button></div>";
-      LP.comun.enlazarPrueba(el);
+        '<div class="grupo-botones"><button type="button" class="btn" data-a="cargar"' + (hay ? " disabled" : "") + ">Cargar material de prueba</button>" +
+        '<button type="button" class="btn btn-peligro-borde" data-a="borrar"' + (hay ? "" : " disabled") + ">Borrar material de prueba</button></div>";
+      ui.al(el, "click", "[data-a]", function (b) { LP.comun.accionPrueba(b.getAttribute("data-a")); });
     },
 
     /* ---------------- Borrar todo ---------------- */

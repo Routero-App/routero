@@ -81,7 +81,7 @@ LP.syncEntidad = (function () {
     if (c.conflictos) partes.push(c.conflictos + (c.conflictos === 1 ? " conflicto" : " conflictos") + " por revisar");
     if (c.rechazadas) partes.push(c.rechazadas + (c.rechazadas === 1 ? " rechazo" : " rechazos") + " por revisar");
     if (c.pendientes) partes.push("pendientes: " + c.pendientes);
-    if (c.ajenas) partes.push(c.ajenas + " de otra cuenta");
+    if (c.ajenas) partes.push(c.ajenas + " cambios sin enviar de otra cuenta: entre con la cuenta que los creó para sincronizarlos");
     if(LP.legal && LP.legal.cuentas){
       var le=LP.legal.cuentas();
       if(le.pendientes)partes.push("aceptaciones pendientes: "+le.pendientes);
@@ -499,6 +499,23 @@ LP.syncEntidad = (function () {
   /** Rechazo definitivo del servidor (regla de negocio, permisos, forma): no se reintenta. */
   function esRechazo(e) { return /^(22|23)\d{3}$/.test(e.code) || e.code === "42501" || e.code === "P0001"; }
   function esRed(e) { return !e.code || e.status >= 500; }
+  function pedirSesion() {
+    if (LP.login && LP.login.reautenticar) LP.login.reautenticar();
+    var e = new Error("Su sesión venció. Vuelva a entrar; los cambios siguen pendientes.");
+    e.code = "AUTH_REQUIRED"; return e;
+  }
+  async function verificarSesion(c) {
+    // Clientes simulados antiguos no tienen Auth; el cliente de producción siempre lo incluye.
+    if (!c.sb.auth || !c.sb.auth.getSession) return;
+    var r = await c.sb.auth.getSession(), s = r.data && r.data.session;
+    if (r.error) {
+      if (r.error.status >= 400 && r.error.status < 500 && r.error.status !== 429) throw pedirSesion();
+      throw r.error;
+    }
+    if (!s || !s.user || s.user.id !== c.usuarioId) throw pedirSesion();
+    var actual = ctx();
+    if (!actual || actual.empresaId !== c.empresaId || actual.usuarioId !== c.usuarioId) throw pedirSesion();
+  }
 
   async function guardarOk() {
     await D().guardarAhora();
@@ -540,12 +557,15 @@ LP.syncEntidad = (function () {
       var pet, r;
       op.intentos++;
       try {
+        await verificarSesion(c);
         if (LP.fotosStorage) await LP.fotosStorage.prepararOperacion(c, op);
         var actual = ctx();
         if (!actual || actual.empresaId !== c.empresaId || actual.usuarioId !== c.usuarioId) throw new Error("La sesión cambió.");
         pet = ACCIONES[op.accion](op);
         r = await rpc(c, pet[0], pet[1]);
       } catch (e) {
+        if (e.code === "AUTH_REQUIRED" || e.status === 401 || /^PGRST30[12]$/.test(e.code)) throw pedirSesion();
+        if (e.code === "42501") await verificarSesion(c);
         if (esRechazo(e)) { op.estado = "rechazada"; op.error = e.message; revertir(op); D().colaCambio(); await guardarOk(); avisoUsuario("Routero rechazó un cambio: " + e.message); continue; }
         op.error = e.message; D().colaCambio();
         if (esRed(e)) { sinRed = true; throw e; }   // sin conexión: se corta y se reintenta con el mismo op_id
@@ -992,6 +1012,7 @@ LP.syncEntidad = (function () {
     var c = ctx();
     if (!c) return;
     try {
+      await verificarSesion(c);
       if (LP.legal) await LP.legal.sincronizarPendientes();
       for (var vuelta = 0; vuelta < 2; vuelta++) {
         var esperan = await enviar(c);
@@ -1001,6 +1022,7 @@ LP.syncEntidad = (function () {
         if (!esperan || !n) break;
       }
     } catch (e) {
+      if (e.status === 401 || /^PGRST30[12]$/.test(e.code)) pedirSesion();
       ultimoError = e.message;
     } finally {
       mostrar();
@@ -1118,7 +1140,8 @@ LP.syncEntidad = (function () {
     var sl = Object.keys(c.soloLocal).map(function (k) { return c.soloLocal[k] + " de " + k; }).join(", ");
     var m = LP.ui.modal({ titulo: "Sincronización con Routero",
       html: '<p role="status" id="sync-status">' + esc(texto) + "</p>" +
-        (propias.length ? '<div class="lista-filas">' + propias.map(fila).join("") + "</div>" : '<p class="sub">No hay cambios esperando.</p>') +
+        (propias.length ? '<div class="lista-filas">' + propias.map(fila).join("") + "</div>" : '<p class="sub">No hay cambios de su cuenta esperando.</p>') +
+        (cuentas().ajenas ? '<p class="aviso-caja aviso">Hay cambios sin enviar de otra cuenta. Cierre sesión y entre con la cuenta que los creó para sincronizarlos. No se enviarán con su identidad.</p>' : "") +
         (sl ? '<p class="sub mt">Solo en este dispositivo (Routero todavía no los guarda): ' + esc(sl) + ".</p>" : "") +
         (c.avisos.length ? '<h4 class="mt">Diferencias</h4><ul>' + c.avisos.slice(-5).map(function (a) { return "<li>" + esc(a.texto) + "</li>"; }).join("") + "</ul>" : ""),
       botones: [{ texto: "Revisar ahora", accion: function () { sincronizar(); return false; } }, { texto: "Cerrar" }] });

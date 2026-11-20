@@ -3,7 +3,7 @@
    Al publicar una versión nueva, CAMBIE el número de VERSION para que los
    iPads descarguen los archivos nuevos.
    ===================================================================== */
-var VERSION = "routero-v1.4.3-legal";
+var VERSION = "routero-v1.4.4-login";
 /* Las fotos de referencia (datos-empresas/<empresa>/fotos/) NO se precargan: se guardan al vuelo, la primera vez que se piden (cache-first). */
 var CACHE_FOTOS = "fotos-referencia-v1";
 var RUTA_FOTO = /\/datos-empresas\/[a-z0-9-]+\/fotos\/[A-Za-z0-9._-]+\.(?:webp|jpe?g|png)$/;

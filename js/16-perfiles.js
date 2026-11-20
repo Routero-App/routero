@@ -54,7 +54,10 @@ LP.perfilesUI = (function () {
     function editor(base, esNuevo) {
       var p = base ? JSON.parse(JSON.stringify(base)) : { nombre: "", color: "#4b5563", permisos: ["ver:inicio"], alcance_ventas: "propias_dia", pantalla_inicial: "inicio" };
       var grupos = [], porGrupo = {};
-      LP.permisos.CATALOGO.forEach(function (c) { if (!porGrupo[c[2]]) { porGrupo[c[2]] = []; grupos.push(c[2]); } porGrupo[c[2]].push(c); });
+      // Los permisos de un módulo apagado (Configuración → Personalizar) no se ofrecen aquí, pero el perfil los conserva tal cual.
+      var visibles = LP.permisos.catalogoVisible(), clavesVisibles = visibles.map(function (c) { return c[0]; });
+      var ocultos = p.permisos.filter(function (c) { return clavesVisibles.indexOf(c) < 0; });
+      visibles.forEach(function (c) { if (!porGrupo[c[2]]) { porGrupo[c[2]] = []; grupos.push(c[2]); } porGrupo[c[2]].push(c); });
       var html = '<div class="rejilla r2"><div class="campo"><label for="pf-nombre">Nombre del perfil</label><input id="pf-nombre" maxlength="40" value="' + esc(p.nombre) + '" data-autofocus></div>' +
         '<div class="campo"><label for="pf-color">Color</label><input id="pf-color" type="color" value="' + esc(p.color || "#4b5563") + '"></div></div>' +
         '<div class="rejilla r2 mt-s"><div class="campo"><label for="pf-alcance">Ventas que puede ver y cobrar</label><select id="pf-alcance">' +
@@ -73,7 +76,7 @@ LP.perfilesUI = (function () {
           var err = m.querySelector("#pf-error-m"); err.textContent = "";
           var nombre = m.querySelector("#pf-nombre").value.trim();
           if (!nombre) { err.textContent = "Escriba el nombre del perfil."; return false; }
-          var permisos = [].map.call(m.querySelectorAll("[data-p]:checked"), function (x) { return x.getAttribute("data-p"); });
+          var permisos = [].map.call(m.querySelectorAll("[data-p]:checked"), function (x) { return x.getAttribute("data-p"); }).concat(ocultos);
           var inicio = m.querySelector("#pf-inicio").value;
           var datos = { nombre: nombre, color: m.querySelector("#pf-color").value, permisos: permisos, alcance_ventas: m.querySelector("#pf-alcance").value, pantalla_inicial: inicio };
           if (!esNuevo) { datos.id = p.id; datos.version = p.version; }
@@ -86,7 +89,7 @@ LP.perfilesUI = (function () {
         } }],
         alMontar: function (m) {
           function pantallasPosibles() {
-            var marcadas = [].map.call(m.querySelectorAll("[data-p]:checked"), function (x) { return x.getAttribute("data-p"); });
+            var marcadas = [].map.call(m.querySelectorAll("[data-p]:checked"), function (x) { return x.getAttribute("data-p"); }).concat(ocultos);
             var sel = m.querySelector("#pf-inicio"), actual = sel.value || p.pantalla_inicial;
             var validas = PANTALLAS.filter(function (x) { return marcadas.indexOf("ver:" + x[0].split("/")[0]) >= 0; });
             sel.innerHTML = validas.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === actual ? " selected" : "") + ">" + esc(x[1]) + "</option>"; }).join("");

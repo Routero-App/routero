@@ -49,3 +49,51 @@ fieldset { min-width: 0; }
       quedaba en una columna de una palabra y el botón "Quitar todos" se salía. */
 .aviso-caja { flex-wrap: wrap; }
 .aviso-caja > span { flex: 1 1 220px; min-width: 0; }
+
+/* ---- Personalización por empresa (js/05-personalizar.js, Configuración → Personalizar) ---- */
+/* Vista "Cuadrícula con fotos" del Punto de Venta */
+.lista-cuadricula { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 8px; max-height: 46vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.lista-cuadricula .tarjeta-var { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 10px; min-height: 48px;
+  border: 1px solid var(--borde); border-radius: var(--r2); background: var(--sup); cursor: pointer; }
+.lista-cuadricula .tarjeta-var:hover { border-color: var(--acento); }
+.lista-cuadricula .tarjeta-var .nombre-fila { font-size: 14px; line-height: 1.25; }
+/* Vista "Por categorías": encabezado de cada categoría dentro de la lista */
+.lista-cat-titulo { position: sticky; top: 0; z-index: 1; padding: 6px 12px; font-size: 12px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase;
+  color: var(--texto-2); background: var(--fondo); border-bottom: 1px solid var(--borde); }
+/* Editor de Personalizar */
+.pers-grupo { border: 1px solid var(--borde); border-radius: var(--r2); padding: 8px 14px 12px; margin: 12px 0 0; }
+.pers-grupo legend { font-weight: 700; padding: 0 6px; }
+.pers-voc { display: grid; grid-template-columns: minmax(110px, 1fr) repeat(3, minmax(100px, 2fr)); gap: 8px; align-items: end; margin-top: 8px; }
+@media (max-width: 700px) { .pers-voc { grid-template-columns: 1fr 1fr; } }
+.pers-tarjetas .fila-lista { min-height: 48px; }
+.pers-previa { margin-top: 10px; }
+
+/* Tipografía (Aspecto → Tipografía) */
+:root[data-fuente="grande"] body { font-size: 17px; line-height: 1.45; }
+:root[data-fuente="grande"] .sub { font-size: 15px; }
+:root[data-fuente="clasica"] { --fuente: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif; }
+
+/* Tema oscuro (Aspecto → Tema): cambia las variables y los pocos fondos claros escritos a mano */
+:root[data-tema="oscuro"] {
+  --fondo: #0F151C; --sup: #182029; --borde: #2B3541;
+  --texto: #E8EDF2; --texto-2: #A9B4C0; --texto-3: #7B8794;
+  --ok-suave: #12301F; --ok-texto: #6EE7A0; --aviso-suave: #3A2C0B; --aviso-texto: #FCD34D;
+  --peligro-suave: #3B1616; --peligro-texto: #FCA5A5; --info-suave: #14284A; --info-texto: #93C5FD; --info: #7DB2FF;
+  --acento-suave: #2E2113; color-scheme: dark;
+}
+:root[data-tema="oscuro"] .segmentado, :root[data-tema="oscuro"] .insignia.neutro, :root[data-tema="oscuro"] .barra-progreso,
+:root[data-tema="oscuro"] .chips-edit .chip-x, :root[data-tema="oscuro"] .as-paso { background: #26303B; }
+:root[data-tema="oscuro"] .cantidad button, :root[data-tema="oscuro"] .cant-grande button, :root[data-tema="oscuro"] .foto-mini { background: #26303B; }
+:root[data-tema="oscuro"] .var-tarjeta, :root[data-tema="oscuro"] .tabla tr.clic:hover td, :root[data-tema="oscuro"] .fila-lista:hover { background: #1E2832; }
+:root[data-tema="oscuro"] .chip.activo, :root[data-tema="oscuro"] .insignia.naranja { color: #FDBA74; border-color: #7A4A1C; }
+:root[data-tema="oscuro"] .btn-secundario:hover { border-color: #46546A; }
+:root[data-tema="oscuro"] .btn-peligro-borde { border-color: #7F2D2D; }
+:root[data-tema="oscuro"] .parada.entregado { background: #12301F; }
+:root[data-tema="oscuro"] .parada.no_entregado { background: #3B1616; }
+:root[data-tema="oscuro"] .toast { background: #2B3541; }
+:root[data-tema="oscuro"] .vista-recibo { background: #0B1016; }
+:root[data-tema="oscuro"] input, :root[data-tema="oscuro"] select, :root[data-tema="oscuro"] textarea { background: var(--sup); }
+
+/* Personalizar: los cinco apartados caben en un teléfono (pasan a otra línea en vez de ensanchar la pantalla) */
+.segmentado.pz-apartados { display: flex; flex-wrap: wrap; max-width: 100%; }
+.segmentado.pz-apartados button { flex: 1 1 auto; padding: 0 12px; }

@@ -148,7 +148,7 @@
       if (f > 0) { afavor += f; conFavor.push({ c: c, f: f, abiertos: D.ventasConSaldo(c.id).length }); }
     });
     deudores.sort(function (a, b) { return b.d - a.d || b.s - a.s; });
-    ui.encabezado("Pagos y Cobros", deudores.length + " clientes con saldo", LP.permisos.puede("cobro:registrar") ? '<button type="button" class="btn btn-primario" data-a="registrar">' + IC.pagos + "Registrar pago</button>" : "",
+    ui.encabezado("Pagos y Cobros", deudores.length + " " + LP.voc("cliente", { plural: true }) + " con saldo", LP.permisos.puede("cobro:registrar") ? '<button type="button" class="btn btn-primario" data-a="registrar">' + IC.pagos + "Registrar pago</button>" : "",
       function (b, a) { if (a === "registrar") registrar({}); });
     var vencido = deudores.filter(function (x) { return x.d > 30; }).reduce(function (s, x) { return s + x.s; }, 0);
     var h = '<div class="rejilla r3"><div class="tarjeta indicador"><span class="etq">Cartera total (por cobrar)</span><span class="valor rojo">' + U.dinero(cartera) + '</span><span class="det">' + deudores.length + " clientes</span></div>" +

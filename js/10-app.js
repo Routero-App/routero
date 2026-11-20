@@ -53,29 +53,30 @@ LP.ui = (function () {
   /* ---------------- Menú ---------------- */
   var MENU = [
     ["inicio", "Inicio", "inicio"], ["pos", "Punto de Venta", "pos"], ["ventas", "Ventas", "ventas"],
-    ["clientes", "Clientes", "clientes"], ["catalogo", "Catálogo", "catalogo"], ["inventario", "Inventario", "inventario"],
+    ["clientes", "Clientes", "clientes", "cliente"], ["catalogo", "Catálogo", "catalogo"], ["inventario", "Inventario", "inventario"],
     ["entregas", "Entregas", "entregas"], ["pagos", "Pagos y Cobros", "pagos"], ["config", "Configuración", "config"]
   ];
-  var INFERIOR = [["inicio", "Inicio"], ["pos", "Vender"], ["ventas", "Ventas"], ["clientes", "Clientes"]];
+  var INFERIOR = [["inicio", "Inicio"], ["pos", "Vender"], ["ventas", "Ventas"], ["clientes", "Clientes", "cliente"]];
+  // 4.º dato del menú (3.º en el inferior): concepto del vocabulario; si lo trae se usa el nombre que la empresa eligió.
 
   function pintarMenu(actual) {
     var nav = document.getElementById("nav-lateral"), P = LP.permisos;
     nav.innerHTML = MENU.filter(function (m) { return P.puede("ver:" + m[0]); }).map(function (m) {
       return '<a href="#/' + m[0] + '" class="nav-item' + (m[0] === actual ? " activo" : "") + '"' +
-        (m[0] === actual ? ' aria-current="page"' : "") + ">" + IC[m[2]] + "<span>" + esc(m[1]) + "</span></a>";
+        (m[0] === actual ? ' aria-current="page"' : "") + ">" + IC[m[2]] + "<span>" + esc(m[3] ? LP.voc(m[3], { plural: true, mayus: true }) : m[1]) + "</span></a>";
     }).join("");
     var inf = document.getElementById("barra-inferior");
     var enInferior = INFERIOR.some(function (x) { return x[0] === actual; });
     inf.innerHTML = INFERIOR.filter(function (m) { return P.puede("ver:" + m[0]); }).map(function (m) {
-      return '<a href="#/' + m[0] + '" class="inf-item' + (m[0] === actual ? " activo" : "") + '">' + IC[m[0]] + "<span>" + esc(m[1]) + "</span></a>";
+      return '<a href="#/' + m[0] + '" class="inf-item' + (m[0] === actual ? " activo" : "") + '">' + IC[m[0]] + "<span>" + esc(m[2] ? LP.voc(m[2], { plural: true, mayus: true }) : m[1]) + "</span></a>";
     }).join("") + '<button type="button" class="inf-item' + (enInferior ? "" : " activo") + '" id="btn-mas-menu">' + IC.menu + "<span>Más</span></button>";
     document.getElementById("btn-mas-menu").onclick = abrirCajon;
     var cfg = LP.datos.config();
     var ses = P.actual();
     document.getElementById("vendedor-actual").innerHTML = ses ?
       '<span class="vend-nombre">' + esc(ses.nombre) + "</span>" + '<span class="vend-sub">' + esc(ses.empresa) + " · " + esc(P.perfil().nombre) + " · tocar para ver mi sesión</span>" :
-      '<span class="vend-nombre">' + esc(cfg.vendedorActual || "Sin vendedor") + "</span>" +
-      '<span class="vend-sub">Vendedor · tocar para cambiar</span>';
+      '<span class="vend-nombre">' + esc(cfg.vendedorActual || "Sin " + LP.voc("vendedor")) + "</span>" +
+      '<span class="vend-sub">' + esc(LP.voc("vendedor", { mayus: true })) + " · tocar para cambiar</span>";
   }
 
   function abrirCajon() { document.body.classList.add("cajon-abierto"); }
@@ -98,7 +99,7 @@ LP.ui = (function () {
       LP.datos.guardarConfig(cfg);
       m.cerrar();
       pintarMenu(rutaActual.nombre);
-      toast("Vendedor: " + cfg.vendedorActual);
+      toast(LP.voc("vendedor", { mayus: true }) + ": " + cfg.vendedorActual);
     });
   }
 
@@ -378,7 +379,7 @@ LP.ui = (function () {
     window.addEventListener("hashchange", mostrar);
     window.addEventListener("online", pintarChip);
     window.addEventListener("offline", pintarChip);
-    LP.datos.alCambiar(function (tipo) { if (tipo === "estado") pintarChip(); else if (tipo === "datos" && LP.marca) LP.marca.aplicar(); });
+    LP.datos.alCambiar(function (tipo) { if (tipo === "estado") pintarChip(); else if (tipo === "datos") { if (LP.marca) LP.marca.aplicar(); if (LP.pers) LP.pers.refrescar(); } });
     document.addEventListener("keydown", function (ev) {
       if (ev.key === "Escape" && pilaModales.length) pilaModales[pilaModales.length - 1].cerrar();
     });

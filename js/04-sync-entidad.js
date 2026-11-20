@@ -2,7 +2,7 @@
    04-sync-entidad.js — Sincronización por entidad del modo Routero (LP.syncEntidad)
 
    Solo funciona con inicio de sesión de Routero (js/15-login.js) y una empresa elegida. El piloto de
-   La Popular sigue con js/03-sync.js (lp_commit / lp_snapshot) y este módulo no lo toca.
+   una sola empresa sigue con js/03-sync.js (lp_commit / lp_snapshot) y este módulo no lo toca.
 
    Diseño (protocolo "Routero — Protocolo de sincronización por entidad"):
    - COLA: cada escritura local crea una operación { op_id, empresa_id, usuario_id, accion, entidad, id,

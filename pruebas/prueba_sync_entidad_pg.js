@@ -121,7 +121,7 @@ prueba("Dueño: baja el catálogo, el cliente y las existencias con cambios_desd
 prueba("Sin conexión: cliente nuevo, venta con cobro, abono y ruta se encolan y al volver se aplican en orden con números del servidor", async function () {
   D1.srv.desconectado = true;
   var cli = D1.D.guardarCliente({ nombre: "Bodega Dos", direccion: "Av 2", telefono: "215-555-0102", ciudad: "", estado: "", cp: "", zona: "" });
-  var r = A.ventaDe(D1, 5, { clienteId: cli.id, pago: { metodo: "Efectivo", recibido: 2000 }, entrega: { fecha: "2026-11-19", camionId: CAM } });
+  var r = A.ventaDe(D1, 5, { clienteId: cli.id, pago: { metodo: "Efectivo", recibido: 2000 }, entrega: { fecha: D1.LP.util.sumarDias(D1.LP.util.hoy(), 1), camionId: CAM } });
   vtA = r.venta; pagoA = r.pago;
   var abono = D1.D.registrarPago({ clienteId: cli.id, monto: 1000, metodo: "Zelle" });
   await A.asentar(D1);
@@ -283,7 +283,7 @@ prueba("Chofer: recibe las ventas (líneas y cobros) y los clientes de las parad
   assert.equal(ops(D3).length, 0, JSON.stringify(ops(D3).map(function (o) { return [o.accion, o.estado, o.error]; })));
   assert.equal(await consulta("select estado from public.paradas where venta_id='" + vtA.id + "'"), "entregada");
   // otra venta del mismo cliente en su ruta: llega; el dueño le quita la parada y el chofer recibe las lápidas de la parada, la venta y sus líneas (el cliente se queda: sigue en otra parada)
-  var rc = A.ventaDe(D1, 1, { clienteId: D1.D.clientes().filter(function (x) { return x.nombre === "Bodega Dos"; })[0].id, entrega: { fecha: "2026-11-19", camionId: CAM } });
+  var rc = A.ventaDe(D1, 1, { clienteId: D1.D.clientes().filter(function (x) { return x.nombre === "Bodega Dos"; })[0].id, entrega: { fecha: D1.LP.util.sumarDias(D1.LP.util.hoy(), 1), camionId: CAM } });
   await A.asentar(D1); await D1.S.sincronizar(); await D3.S.sincronizar();
   assert.equal(D3.D.ventas().length, 2); assert.equal(Object.keys(D3.D.cola().paradas).length, 2);
   D1.D.actualizarEntrega(rc.venta.id, { camionId: "" }); await A.asentar(D1); await D1.S.sincronizar();
@@ -308,14 +308,14 @@ prueba("Camión: el dueño asigna un chofer de la lista del equipo; la ruta futu
   var ruta = await consulta("select chofer_id from public.rutas where fecha='" + fecha + "'");
   assert.equal(ruta, CHOF);
   var D4 = await A.arrancar(dispositivo(CHOF2, "chofer")), D5 = await A.arrancar(dispositivo(CHOF, "chofer"));
-  assert.equal(D5.D.ventas().length, 2, "el chofer 1 tiene la venta de su ruta (y la de la ruta del 19)"); assert.equal(D4.D.ventas().length, 0);
+  assert.equal(D5.D.ventas().length, 2, "el chofer 1 tiene la venta de su ruta (y la de la ruta de mañana)"); assert.equal(D4.D.ventas().length, 0);
   var cfg = D1.D.config(), cam = cfg.camiones.filter(function (x) { return x.id === CAM; })[0];
   cam.choferId = CHOF2; D1.D.guardarConfig(cfg); await A.asentar(D1); await D1.S.sincronizar();
   assert.equal(ops(D1).length, 0, JSON.stringify(ops(D1).map(function (o) { return [o.accion, o.estado, o.error]; })));
   assert.equal(await consulta("select datos->>'chofer_id' from public.camiones where id='" + CAM + "'"), CHOF2);
   assert.equal(await consulta("select chofer_id from public.rutas where fecha='" + fecha + "'"), CHOF2, "la ruta de esa fecha pasó al chofer nuevo");
   await D4.S.sincronizar(); await D5.S.sincronizar();
-  assert.equal(D4.D.ventas().length, 2, "(la ruta del 19 también pasó a él) el chofer nuevo recibe la venta, su cobro y su cliente aunque esas filas sean más viejas que su cursor");
+  assert.equal(D4.D.ventas().length, 2, "(la ruta de mañana también pasó a él) el chofer nuevo recibe la venta, su cobro y su cliente aunque esas filas sean más viejas que su cursor");
   assert.equal(D4.D.venta(r.venta.id).lineas.length, 1); assert.equal(D4.D.pagadoVenta(r.venta.id), D1.D.pagadoVenta(r.venta.id)); assert.ok(D4.D.cliente(cli.id));
   assert.equal(D4.D.paradas(fecha, CAM).length, 1);
   assert.equal(D5.D.ventas().length, 0, "el chofer anterior ya no la tiene"); assert.equal(D5.D.clientes().filter(function (x) { return x.nombre !== "Público en general"; }).length, 0); assert.equal(Object.keys(D5.D.cola().paradas).length, 0);

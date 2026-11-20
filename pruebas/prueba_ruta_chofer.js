@@ -1,0 +1,59 @@
+/* Render real de Entregas; configuración y datos aislados, sin navegador ni red. */
+"use strict";
+var assert = require("node:assert/strict"), fs = require("node:fs"), vm = require("node:vm"), path = require("node:path");
+function mundo() {
+  var m = { config: { zonas: ["Sur", "Norte"], camiones: [{ id: "cam1", nombre: "Camión 1" }] }, entregas: [], lecturas: [] };
+  function venta(id, zona, orden) {
+    return { id: id, ticket: orden, clienteId: id, cliente: { nombre: "Cliente " + id, zona: zona, direccion: "Calle secreta " + id, telefono: "215555" + id },
+      entrega: { estado: "entregado", fecha: "2026-11-20", camionId: "cam1", orden: orden, nota: "Nota " + id },
+      lineas: [{ descripcion: "Producto <especial>", cajas: 2, precio: 98765 }] };
+  }
+  m.entregas = [venta("a", "Norte", 1), venta("b", "Sur", 2), venta("c", "Norte", 3), venta("d", "", 4)];
+  var ui = { IC: {}, encabezado: function () {}, opciones: function () { return ""; }, insigniaEntrega: function () { return ""; },
+    provisional: function () { return ""; }, vacio: function (t) { return t; }, al: function () {} };
+  var ctx = { console: console, Date: Date, setTimeout: setTimeout, LP: { ui: ui, pantallas: {}, comun: { urlMapa: function () { return "https://mapa.invalid"; } },
+    permisos: { puedeCobrar: function () { return m.cobrar !== false; } },
+    datos: { config: function () { return m.config; },
+      paradas: function (f, c) { m.lecturas.push([f, c]); return m.entregas; },
+      cliente: function () { return { avisoChofer: "Cuidado", horaRecibir: "8 AM" }; },
+      saldoVenta: function () { return 12345; }, cajasVenta: function () { return 2; } }
+  } };
+  ctx.window = ctx; vm.createContext(ctx);
+  ["02-util.js", "26-entregas.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(__dirname, "../js", f), "utf8"), ctx); });
+  m.render = function (fecha) {
+    var nodos = {}, el = { addEventListener: function () {}, querySelector: function (s) {
+      return nodos[s] || (nodos[s] = { addEventListener: function () {} });
+    } };
+    ctx.LP.pantallas.entregas.render(el, ["chofer"], fecha ? { fecha: fecha } : {});
+    return el.innerHTML;
+  };
+  return m;
+}
+function orden(h) { return Array.from(h.matchAll(/data-v="([^"]+)"/g), function (m) { return m[1]; }); }
+var m = mundo(), antes = JSON.stringify(m.entregas), h = m.render("2026-11-20");
+assert.deepEqual(orden(h), ["a", "b", "c", "d"]);
+assert(h.includes("Calle secreta a") && h.includes("215555a") && h.includes("$123.45") && h.includes("Cuidado"));
+assert(!h.includes("data-ruta-productos")); assert(h.includes('data-ruta-vista="lista"'));
+assert.deepEqual(m.lecturas[0], ["2026-11-20", "cam1"]);
+console.log("✓ Ruta por defecto conserva orden, datos y filtro diario/camión");
+
+m.config.vistas = { ruta: { modo: "zona" } }; h = m.render("2026-11-20");
+assert.deepEqual(orden(h), ["b", "a", "c", "d"]);
+assert(h.indexOf(">Sur</h3>") < h.indexOf(">Norte</h3>")); assert(h.includes("Sin zona</h3>"));
+assert.equal(JSON.stringify(m.entregas), antes);
+console.log("✓ Agrupa por zonas de la empresa y conserva orden dentro de cada zona sin modificar la ruta");
+
+m.config.vistas.ruta = { modo: "lista", campos: { direccion: false, telefono: false, saldo: false, notas: false, productos: true } };
+h = m.render("2026-11-20");
+["Calle secreta", "215555", "$123.45", "A cobrar:", "Cuidado", "8 AM", "Nota a", ">Mapa</a>"].forEach(function (s) { assert(!h.includes(s), s); });
+assert(h.includes("Producto &lt;especial&gt;")); assert(h.includes("2 cajas")); assert(!h.includes("98765")); assert(!h.includes("Producto <especial>"));
+assert(h.includes('data-a="cobrar"')); // visibilidad del saldo no concede ni revoca el permiso de cobro
+m.cobrar = false; assert(!m.render().includes('data-a="cobrar"'));
+console.log("✓ Campos opcionales se ocultan, productos escapan HTML y no revelan precios; cobro respeta permisos");
+
+m.config.vistas.ruta = { modo: "mapa", campos: { direccion: "false", productos: "true" } }; h = m.render();
+assert(h.includes('data-ruta-vista="lista"')); assert(h.includes("Calle secreta")); assert(!h.includes("data-ruta-productos"));
+m.config.vistas.ruta = null; assert(m.render().includes('data-ruta-vista="lista"'));
+m.entregas = []; assert(m.render().includes("Sin paradas asignadas"));
+m.config.camiones = []; assert(m.render().includes("Sin camiones"));
+console.log("✓ Configuración parcial o inválida usa defaults; sin paradas o camiones conserva el estado vacío");

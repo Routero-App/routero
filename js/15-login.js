@@ -282,12 +282,15 @@ LP.login = (function () {
     var user = sesionAuth.user;
     sesion = { rol: m.rol, perfil: m.perfil || null, empresaId: m.empresa_id, empresa: m.empresa, usuarioId: user.id, correo: user.email, nombre: nombreDe(user) };
     LP.permisos.poner(sesion);
-    aplicarMarcaServidor(m);
-    if (!LP.permisos.puede("config:empresa") && LP.datos.asistentePendiente()) LP.datos.terminarAsistente();
-    if (capa && capa.parentNode) capa.parentNode.removeChild(capa);
-    capa = null;
-    if (alListo) { var f = alListo; alListo = null; f(); }
-    else if (LP.ui) { LP.marca.aplicar(); LP.ui.ir(LP.permisos.inicio()); }
+    // Los datos locales son de ESTA empresa: base propia por empresa_id (nunca se ve nada de otra empresa ni del piloto)
+    return LP.datos.iniciar({ empresaId: m.empresa_id, nombre: m.empresa }).then(function () {
+      aplicarMarcaServidor(m);
+      if (!LP.permisos.puede("config:empresa") && LP.datos.asistentePendiente()) LP.datos.terminarAsistente();
+      if (capa && capa.parentNode) capa.parentNode.removeChild(capa);
+      capa = null;
+      if (alListo) { var f = alListo; alListo = null; f(); }
+      else if (LP.ui) { LP.marca.aplicar(); LP.ui.ir(LP.permisos.inicio()); }
+    });
   }
   /** La marca de la empresa (servidor) manda en todos sus dispositivos. */
   function aplicarMarcaServidor(m) {
@@ -316,6 +319,7 @@ LP.login = (function () {
   }
   function salir() {
     if(LP.legal)LP.legal.cerrarSesion();
+    try { localStorage.removeItem("routero:empresa-pendiente"); localStorage.removeItem("lapopular:marca-cache"); } catch (e) { /* nada */ }   // nada de esta cuenta queda a la vista de la siguiente
     var fin = function () { LP.permisos.poner(null); location.reload(); };
     (cliente ? cliente.auth.signOut() : Promise.resolve()).then(fin, fin);
   }
@@ -324,6 +328,7 @@ LP.login = (function () {
   function iniciar() {
     if (!activo) return Promise.resolve();
     if (!window.supabase || !window.supabase.createClient) return Promise.resolve();
+    try { localStorage.removeItem("lapopular:marca-cache"); } catch (e) { /* nada */ }   // antes de entrar se ve "Routero", no la empresa de la vez anterior
     cliente = window.supabase.createClient(cfg.url, cfg.publishableKey, { auth: { storageKey: "routero-auth", persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
     var codigo = "", h = location.hash.match(/^#\/invitacion\/([A-Za-z0-9-]+)/) || location.search.match(/[?&]invitacion=([A-Za-z0-9-]+)/);
     if (h) { codigo = h[1]; try { history.replaceState(null, "", location.pathname); } catch (e) { /* nada */ } }

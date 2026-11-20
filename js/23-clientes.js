@@ -195,7 +195,7 @@
         '<div class="tabla-env"><table class="tabla"><thead><tr><th>Compañía</th><th class="ocultar-movil">Tipo</th><th class="ocultar-movil">Zona</th><th class="ocultar-movil">Vendedor</th><th>Estado</th><th class="num ocultar-movil">Ventas sem.</th><th class="num">Saldo</th></tr></thead><tbody>' +
         trozo.map(function (c) {
           var s = D.saldoCliente(c.id);
-          return '<tr class="clic" data-id="' + esc(c.id) + '"><td><div class="nombre-fila">' + esc(c.nombre) + '</div><div class="sub">' + esc(c.direccion || c.telefono || c.id) + "</div></td>" +
+          return '<tr class="clic" data-id="' + esc(c.id) + '"><td><div class="nombre-fila">' + esc(c.nombre) + LP.comun.insigniaPrueba(c) + '</div><div class="sub">' + esc(c.direccion || c.telefono || c.id) + "</div></td>" +
             '<td class="ocultar-movil">' + esc(c.tipo || "—") + '</td><td class="ocultar-movil">' + esc(c.zona || "—") + '</td><td class="ocultar-movil">' + esc(c.vendedor || "—") + "</td>" +
             "<td>" + insigniaEstado(c.estadoCliente) + '</td><td class="num negrita ocultar-movil">' + U.dinero(semana[c.id] || 0) + "</td>" +
             '<td class="num ' + (s > 0 ? "rojo negrita" : "terc") + '">' + (s > 0 ? U.dinero(s) : s < 0 ? '<span class="verde">A favor ' + U.dinero(-s) + "</span>" : "—") + "</td></tr>";
@@ -240,7 +240,7 @@
     var c = D.cliente(id);
     if (!c) { ui.encabezado("Cliente", ""); el.innerHTML = '<div class="tarjeta">' + ui.vacio("No se encontró el cliente", "", '<a class="btn" href="#/clientes">Volver</a>') + "</div>"; return; }
     var saldo = D.saldoCliente(c.id), dias = D.antiguedadCliente(c.id);
-    ui.encabezado(c.nombre, c.id + " · " + (c.zona ? "Zona " + c.zona : "Sin zona") + " · " + (c.estadoCliente || ""),
+    ui.encabezado(c.nombre, (c.demo ? "Prueba · " : "") + c.id + " · " + (c.zona ? "Zona " + c.zona : "Sin zona") + " · " + (c.estadoCliente || ""),
       '<a class="btn btn-secundario" href="#/clientes">' + IC.atras + "Clientes</a>");
     var ventas = LP.permisos.ventas().filter(function (v) { return v.clienteId === c.id; }).sort(function (a, b) {
       return a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : (b.ticket || 0) - (a.ticket || 0);

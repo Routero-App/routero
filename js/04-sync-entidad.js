@@ -82,6 +82,7 @@ LP.syncEntidad = (function () {
     if (c.rechazadas) partes.push(c.rechazadas + (c.rechazadas === 1 ? " rechazo" : " rechazos") + " por revisar");
     if (c.pendientes) partes.push("pendientes: " + c.pendientes);
     if (c.ajenas) partes.push(c.ajenas + " de otra cuenta");
+    if (c.soloLocal) partes.push("solo en este dispositivo: " + c.soloLocal);   // cambios que Routero aún no guarda: no se dice "Sincronizado"
     if(LP.legal && LP.legal.cuentas){
       var le=LP.legal.cuentas();
       if(le.pendientes)partes.push("aceptaciones pendientes: "+le.pendientes);

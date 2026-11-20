@@ -3,7 +3,7 @@
    Nombre, logo y colores salen de config.marca (ver completarMarca en
    01-almacen.js). Aquí: contraste AA, colores derivados, aplicarlos a la
    pantalla en tiempo de ejecución y reducir el logo en el dispositivo.
-   Los colores de La Popular (#12263F / #F0761E) son los de fábrica: con
+   Los colores de fábrica (#12263F / #F0761E) son los de siempre: con
    ellos no se toca ninguna variable CSS (se ve exactamente igual que antes).
    ===================================================================== */
 var LP = window.LP = window.LP || {};
@@ -14,6 +14,7 @@ LP.marca = (function () {
   var CLAVE_CACHE = "lapopular:marca-cache";      // mismo prefijo del almacén (no cambia, ver CONTRIBUIR.md)
   var MAX_LOGO = 200 * 1024;
   var firmaAplicada = null;
+  var neutral = false;      // antes de iniciar sesión en modo Routero: sin la marca de ninguna empresa
 
   /* ---------- color ---------- */
   function hexValido(h) { return /^#[0-9a-f]{6}$/i.test(String(h || "")); }
@@ -109,7 +110,7 @@ LP.marca = (function () {
   }
   /** Aplica config.marca. Es barato: no hace nada si no cambió. */
   function aplicar() {
-    if (!LP.datos || !LP.datos.config) return;
+    if (neutral || !LP.datos || !LP.datos.config) return;
     var m = marcaDe(LP.datos.config());
     var firma = [m.nombre, m.nombreCorto, m.eslogan, m.colorPrincipal, m.colorAcento, (m.logo || "").length].join("|");
     if (firma === firmaAplicada) return;
@@ -125,9 +126,18 @@ LP.marca = (function () {
     firmaAplicada = null;
     aplicarBasico(mezcla);
   }
+  /** Pantalla de entrada del modo Routero: "Routero" y colores de fábrica, sin la marca guardada en este dispositivo.
+      La de la empresa se aplica al entrar (liberar). */
+  function neutro() {
+    neutral = true; firmaAplicada = null;
+    if (typeof document !== "undefined") aplicarBasico({});
+  }
+  function liberar() { neutral = false; firmaAplicada = null; }
+  /** Modo Routero con inicio de sesión: ¿esta pantalla todavía no sabe de qué empresa es? */
+  function esperaLogin() { return typeof window !== "undefined" && !!(window.ROUTERO && window.ROUTERO.url && window.ROUTERO.publishableKey) && !window.LP_SIN_LOGIN; }
   /** Antes de que carguen los datos: nombre y colores de la última vez (evita el parpadeo). */
   function aplicarCache() {
-    if (typeof document === "undefined") return;
+    if (typeof document === "undefined" || esperaLogin()) return;
     try {
       var t = localStorage.getItem(CLAVE_CACHE);
       if (t) aplicarBasico(JSON.parse(t));
@@ -172,6 +182,6 @@ LP.marca = (function () {
     DEFECTO: DEF, MAX_LOGO: MAX_LOGO,
     hexValido: hexValido, luminancia: luminancia, contraste: contraste, mezclar: mezclar, sugerirOscuro: sugerirOscuro,
     avisos: avisos, derivados: derivados, nombreCorto: nombreCorto, titulo: titulo, nombreImpuesto: nombreImpuesto,
-    aplicar: aplicar, vistaPrevia: vistaPrevia, aplicarCache: aplicarCache, reducirLogo: reducirLogo, bytesDataURL: bytesDataURL
+    aplicar: aplicar, neutro: neutro, liberar: liberar, vistaPrevia: vistaPrevia, aplicarCache: aplicarCache, reducirLogo: reducirLogo, bytesDataURL: bytesDataURL
   };
 })();

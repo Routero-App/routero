@@ -100,6 +100,7 @@ class Falso:
             if fn == "routero_invitar":
                 return ok({"codigo": "ZZZZ9999YYYY8888", "correo": cuerpo["p_correo"], "rol": cuerpo["p_rol"], "vence": "2026-11-23T00:00:00Z"})
             if fn in ("routero_guardar_marca", "routero_cambiar_miembro"): return ok({"estado": "aplicada"})
+            if fn in ("routero_variante_guardar", "routero_inventario_registrar", "routero_camion_guardar", "routero_venta_confirmar", "routero_abono_registrar", "routero_ruta_guardar"): return ok({"estado": "aplicada", "version": 1, "revision": 1})
             if fn == "routero_cambios_desde": return ok({"estado": "ok", "revision": 0, "hay_mas": False, "cambios": []})
             if fn == "routero_aplicar": return ok({"estado": "aplicada", "version": 1, "revision": 1})
             return ok({"code": "42883", "message": "function does not exist"}, 404)
@@ -129,6 +130,12 @@ def menu(pg):
 def entrar(pg, url, correo, clave):
     pg.goto(url); pg.wait_for_selector("#lg-correo")
     pg.fill("#lg-correo", correo); pg.fill("#lg-clave", clave); pg.click("#lg-entrar")
+
+
+def producto_real(pg, nombre="Producto de la empresa"):
+    """Una empresa nueva nace vacía: la prueba crea su propio producto (con UUID, como lo haría la persona en Catálogo)."""
+    return pg.evaluate("""(n) => LP.datos.guardarProducto({ nombre: n, categoria: 'General', aplicaSodaTax: false, activo: true,
+        variantes: [{ tamano: 'Unidad', sabor: '', unidades: 1, precio: 1500, existencias: 0, minimo: 0, activo: true, sinPrecio: false }] }).id""", nombre)
 
 
 def correr(nombre, url, nav):
@@ -241,6 +248,7 @@ def correr(nombre, url, nav):
         ctx, pg = nuevo(nav, falso)
         entrar(pg, url, c, "clave1234"); pg.wait_for_selector("body.listo"); pg.wait_for_selector("#nav-lateral .nav-item")
         assert menu(pg) == esp, (c, menu(pg))
+        if c in ("desp@x.com", "vende@x.com"): producto_real(pg)
         if c == "chofer@x.com": assert pg.evaluate("() => location.hash") == "#/entregas/chofer", pg.evaluate("() => location.hash")
         if c == "desp@x.com":
             pg.evaluate("() => { location.hash = '#/config' }"); pg.wait_for_selector("#sec-empresa")
@@ -268,7 +276,7 @@ def correr(nombre, url, nav):
         todos_errores += pg.errores; ctx.close()
     ctx, pg = nuevo(nav, falso)
     entrar(pg, url, "dueno@x.com", "clave1234"); pg.wait_for_selector("body.listo")
-    pid = pg.evaluate("() => LP.datos.productos()[0].id")
+    pid = producto_real(pg)
     pg.evaluate("p => { location.hash = '#/catalogo/' + p }", pid); pg.wait_for_selector("#pf-var .var-tarjeta")
     assert pg.locator('#pf-var [data-k="costo"]').count() > 0
     pg.evaluate("() => { location.hash = '#/config' }"); pg.wait_for_selector("#sec-equipo")
@@ -278,6 +286,7 @@ def correr(nombre, url, nav):
     # ---- 6) vendedor: solo sus ventas ----
     ctx, pg = nuevo(nav, falso)
     entrar(pg, url, "vende@x.com", "clave1234"); pg.wait_for_selector("body.listo")
+    producto_real(pg)
     mk = """([nombre, usuario]) => { const D = LP.datos, p = D.productos().filter(p => p.variantes.some(v => !v.sinPrecio && v.precio > 0))[0], v = p.variantes.filter(v => !v.sinPrecio && v.precio > 0)[0];
       const c = D.config(); const ant = c.vendedorActual; c.vendedorActual = nombre; D.guardarConfig(c);
       D.registrarVenta({ tipo: 'venta', clienteId: 'CL-0000', lineas: [{ productoId: p.id, varianteId: v.id, descripcion: 'x', cajas: 1, precio: v.precio }] }, { metodo: 'Crédito' });

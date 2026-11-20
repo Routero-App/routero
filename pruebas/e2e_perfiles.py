@@ -141,6 +141,7 @@ def correr(nombre, url, nav):
 
     # ---------- 2) botones por permiso ----------
     def venta_local(pg):
+        L.producto_real(pg)
         return pg.evaluate("""() => { const D = LP.datos, p = D.productos().filter(p => p.variantes.some(v => !v.sinPrecio && v.precio > 0))[0], v = p.variantes.filter(v => !v.sinPrecio && v.precio > 0)[0];
           const r = D.registrarVenta({ tipo: 'venta', clienteId: 'CL-0000', lineas: [{ productoId: p.id, varianteId: v.id, descripcion: 'x', cajas: 1, precio: v.precio }] }, { metodo: 'Crédito' });
           return r.venta.id; }""")

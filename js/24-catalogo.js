@@ -26,6 +26,7 @@
   function insigniasProducto(p) {
     var act = p.variantes.filter(function (v) { return v.activo !== false; });
     var r = [];
+    if (p.demo) r.push(ui.insignia("Prueba", "neutro"));
     if (p.activo === false) r.push(ui.insignia("Inactivo", "neutro"));
     if (p.aplicaSodaTax) r.push(ui.insignia("Soda Tax", "naranja"));
     var sp = act.filter(function (v) { return v.sinPrecio; }).length;

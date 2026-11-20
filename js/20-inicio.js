@@ -44,6 +44,7 @@
           (ultimo ? "El último respaldo fue hace " + U.diasDesde(ultimo) + " días." : "Todavía no ha hecho un respaldo de los datos.") +
           ' Los datos viven solo en este iPad: haga un respaldo cada semana.</span><a class="btn btn-chico" href="#/config/respaldo">Hacer respaldo</a></div>';
       }
+      h += LP.comun.bloquePrueba();
       h += '<div class="rejilla r4">' +
         '<a class="tarjeta indicador" href="#/ventas?desde=' + hoy + '&hasta=' + hoy + '"><span class="etq">Ventas de hoy</span><span class="valor">' + U.dinero(totalHoy) + '</span><span class="det">' + U.plural(ventasHoy.length, "ticket", "tickets") + "</span></a>" +
         '<div class="tarjeta indicador"><span class="etq">Cajas vendidas hoy</span><span class="valor">' + cajasHoy + '</span><span class="det">Pedido mínimo: ' + cfg.pedidoMinimoCajas + " cajas</span></div>" +
@@ -65,7 +66,7 @@
           var saldo = D.saldoVenta(v);
           return '<a class="fila-lista" href="#/ventas/' + esc(v.id) + '"><div class="crece"><div class="nombre-fila">' +
             (v.tipo === "cotizacion" ? esc(v.cotizacion || "Cotización") : "#" + v.ticket + ui.provisional(v.ticketProvisional)) + " · " + esc(v.cliente.nombre) + '</div><div class="sub">' +
-            esc(U.fechaHora(v.fecha)) + (v.demo ? " · DEMO" : "") + '</div></div><div class="derecha"><div class="negrita num">' + U.dinero(v.total) + "</div>" +
+            esc(U.fechaHora(v.fecha)) + (v.demo ? " · Prueba" : "") + '</div></div><div class="derecha"><div class="negrita num">' + U.dinero(v.total) + "</div>" +
             (v.estado === "anulada" ? ui.insignia("Anulada", "neutro") : v.tipo === "cotizacion" ? ui.insignia("Cotización", "info") :
               saldo > 0 ? '<div class="rojo sub num">Saldo ' + U.dinero(saldo) + "</div>" : ui.insignia("Pagado", "ok")) + "</div></a>";
         }).join("") + "</div>" : ui.vacio("Todavía no hay ventas", "Toque “Nueva venta” para hacer el primer ticket.", '<a class="btn btn-primario" href="#/pos/nueva">Nueva venta</a>')) +
@@ -86,6 +87,7 @@
           }).join("") + "</div></div>";
       }
       el.innerHTML = h;
+      LP.comun.enlazarPrueba(el);
     }
   };
 })();

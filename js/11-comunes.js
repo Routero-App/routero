@@ -397,7 +397,42 @@ LP.comun = (function () {
     return "https://wa.me/" + d;
   }
 
+  /* ---------------- Material de prueba (Routero: genérico, solo del dispositivo) ---------------- */
+  /** Insignia "Prueba" para una venta, cobro, producto o cliente con demo:true. */
+  function insigniaPrueba(x) {
+    return x && x.demo ? ' <span class="insignia neutro" title="Material de prueba: solo vive en este dispositivo y no se envía a Routero">Prueba</span>' : "";
+  }
+  /** Inicio: "su empresa está vacía" (con el botón de material de prueba) o el aviso de que se está viendo material de prueba. Solo en empresas de Routero. */
+  function bloquePrueba() {
+    var D = LP.datos;
+    if (!D.empresaEspacio || !D.empresaEspacio() || (LP.permisos && !LP.permisos.puede("config:demo"))) return "";
+    if (D.hayDemo()) {
+      return '<div class="aviso-caja aviso mb" id="mp-aviso">' + LP.ui.IC.alerta + '<span style="flex:1"><b>Está viendo material de prueba.</b> Es solo de este dispositivo: no se envía a Routero. Las cifras y listas lo incluyen hasta que lo borre.</span>' +
+        '<button type="button" class="btn btn-chico" data-mp="borrar">Borrar material de prueba</button></div>';
+    }
+    var vacia = !D.productos().length && !D.ventas().length && D.clientes().every(function (c) { return c.id === "CL-0000"; });
+    if (!vacia) return "";
+    return '<div class="tarjeta mb" id="mp-vacia"><h3>Su empresa está vacía</h3><p class="sub">Empiece agregando sus productos y clientes. Si primero quiere practicar, cargue material de prueba: productos, clientes y ventas inventados que usted puede borrar con un toque.</p>' +
+      '<div class="grupo-botones">' + (LP.permisos.puede("catalogo:editar") ? '<a class="btn btn-primario" href="#/catalogo/nuevo">Agregar un producto</a>' : "") +
+      (LP.permisos.puede("clientes:editar") ? '<a class="btn" href="#/clientes/nuevo">Agregar un cliente</a>' : "") +
+      '<button type="button" class="btn" data-mp="cargar">Cargar material de prueba</button></div></div>';
+  }
+  /** Acciones de los botones de bloquePrueba() y de Configuración. */
+  function accionPrueba(que) {
+    var D = LP.datos, ui = LP.ui;
+    if (que === "cargar") {
+      if (D.cargarDemo()) { ui.toast("Material de prueba cargado"); ui.refrescar(); } else ui.avisar("No se pudo cargar el material de prueba (¿ya está cargado?).", "Material de prueba");
+      return Promise.resolve();
+    }
+    return ui.confirmar("Se borran los productos, clientes, ventas, cobros y movimientos de inventario de prueba. Lo que usted creó de verdad no se toca.", { titulo: "Borrar material de prueba", textoSi: "Borrar material de prueba", peligro: true })
+      .then(function (si) { if (si) { D.borrarDemo(); ui.toast("Material de prueba borrado"); ui.refrescar(); } });
+  }
+  function enlazarPrueba(el) {
+    LP.ui.al(el, "click", "[data-mp]", function (b) { accionPrueba(b.getAttribute("data-mp")); });
+  }
+
   return {
+    insigniaPrueba: insigniaPrueba, bloquePrueba: bloquePrueba, accionPrueba: accionPrueba, enlazarPrueba: enlazarPrueba,
     etiquetaVariante: etiquetaVariante, insigniaSugerido: insigniaSugerido, precioHtml: precioHtml, precioProductoHtml: precioProductoHtml,
     textoExistencias: textoExistencias, insigniaStock: insigniaStock, textoBuscable: textoBuscable,
     elegirCliente: elegirCliente, elegirVariante: elegirVariante, selectorVariante: selectorVariante,

@@ -270,12 +270,64 @@ LP.syncEntidad = (function () {
       v.configRemoto = Object.assign({}, v.configRemoto || {}, dif);
       D().colaCambio();
     }
+    opBases(c);          // primero las bases: un camión que las elige depende de su alta
     opCamiones(c);
+  }
+
+  /* ---- bases de la empresa: salida y estacionamiento (routero_base_guardar; config:empresa o camiones:editar). Sin borrado: se desactivan ---- */
+  function camposBase(b) {
+    return { nombre: String(b.nombre || ""), tipos: (b.tipos || []).slice(), direccion: String(b.direccion || ""), notas: String(b.notas || ""),
+             lat: typeof b.lat === "number" ? b.lat : null, lng: typeof b.lng === "number" ? b.lng : null, activo: b.activo !== false,
+             defecto_salida: !!b.defectoSalida, defecto_estacionamiento: !!b.defectoEstacionamiento };
+  }
+  function basesConocidas() {
+    var m = cola().mapa[sesion().empresaId] = cola().mapa[sesion().empresaId] || {};
+    return (m.bases = m.bases || {});
+  }
+  function puedeBases() {
+    if (LP.permisos && LP.permisos.puede) return LP.permisos.puede("camiones:editar") || LP.permisos.puede("config:empresa");
+    return sesion().rol === "dueno" || sesion().rol === "despacho";
+  }
+  function opBases(c) {
+    var conocidas = basesConocidas(), lista = c.bases || [];
+    if (!lista.length && !Object.keys(conocidas).length) return;
+    if (!puedeBases()) return;
+    lista.forEach(function (b) {                       // base de antes del inicio de sesión (id local): recibe su UUID y los camiones que la usan la siguen
+      if (UUID.test(b.id)) return;
+      var nuevo = uuid();
+      (c.camiones || []).forEach(function (cam) {
+        if (cam.baseSalidaId === b.id) cam.baseSalidaId = nuevo;
+        if (cam.baseEstacionamientoId === b.id) cam.baseEstacionamientoId = nuevo;
+      });
+      b.id = nuevo;
+    });
+    var cambios = [];
+    lista.forEach(function (b) {
+      var campos = camposBase(b), nueva = !(b.id in conocidas) && !ultimaOp("bases", b.id);
+      var dif = nueva ? campos : difCampos(campos, b.remoto, Object.keys(campos));
+      if (dif) cambios.push({ b: b, campos: campos, dif: dif, nueva: nueva });
+    });
+    // las que sueltan una predeterminada van primero: el servidor la quita sola a la anterior cuando otra la toma
+    var suelta = function (x) { return x.dif.defecto_salida === false || x.dif.defecto_estacionamiento === false ? 0 : 1; };
+    cambios.sort(function (x, y) { return suelta(x) - suelta(y); });
+    cambios.forEach(function (x) {
+      var b = x.b, prev = ultimaOp("bases", b.id);
+      if (x.nueva) { crearOp("base.guardar", "bases", b.id, 0, Object.assign({ id: b.id }, x.campos), []); b.remoto = x.campos; conocidas[b.id] = 0; return; }
+      crearOp("base.guardar", "bases", b.id, prev ? null : (conocidas[b.id] || 0), Object.assign({ id: b.id }, x.dif), [idOp(prev)]);
+      b.remoto = Object.assign({}, b.remoto || {}, x.dif);
+    });
+    if (cambios.length) D().colaCambio();
   }
 
   /* ---- camiones: nombre, capacidad, chofer asignado y baja (routero_camion_guardar; dueño y despacho) ---- */
   function camposCamion(cam) {
-    return { nombre: String(cam.nombre || ""), capacidad: entero(cam.capacidad), chofer_id: UUID.test(cam.choferId || "") ? cam.choferId : null, activo: true };
+    var r = { nombre: String(cam.nombre || ""), capacidad: entero(cam.capacidad), chofer_id: UUID.test(cam.choferId || "") ? cam.choferId : null, activo: true };
+    // bases de salida y estacionamiento (null = la predeterminada de la empresa). Solo viajan si hay una elegida o si había una y se quitó
+    [["base_salida_id", "baseSalidaId"], ["base_estacionamiento_id", "baseEstacionamientoId"]].forEach(function (k) {
+      var v = UUID.test(cam[k[1]] || "") ? cam[k[1]] : null;
+      if (v || (cam.remoto && cam.remoto[k[0]])) r[k[0]] = v;
+    });
+    return r;
   }
   /** Versiones de camiones conocidas por el servidor (para dar de baja uno que ya no está en la lista local). */
   function camionesConocidos() {
@@ -290,14 +342,15 @@ LP.syncEntidad = (function () {
     lista.forEach(function (cam) {
       if (!UUID.test(cam.id)) return;                         // camión de antes: se activa desde Configuración → Camiones
       var campos = camposCamion(cam), prev = ultimaOp("camiones", cam.id);
+      var deBases = [campos.base_salida_id, campos.base_estacionamiento_id].map(function (b) { return b ? idOp(ultimaOp("bases", b)) : null; });
       if (!(cam.id in conocidos) && !prev) {
-        crearOp("camion.guardar", "camiones", cam.id, 0, Object.assign({ id: cam.id }, campos), []);
+        crearOp("camion.guardar", "camiones", cam.id, 0, Object.assign({ id: cam.id }, campos), deBases);
         cam.remoto = campos; conocidos[cam.id] = 0;
         return;
       }
       var dif = difCampos(campos, cam.remoto, Object.keys(campos));
       if (!dif) return;
-      crearOp("camion.guardar", "camiones", cam.id, prev ? null : (conocidos[cam.id] || 0), Object.assign({ id: cam.id }, dif), [idOp(prev)]);
+      crearOp("camion.guardar", "camiones", cam.id, prev ? null : (conocidos[cam.id] || 0), Object.assign({ id: cam.id }, dif), [idOp(prev)].concat(deBases));
       if ("chofer_id" in dif) cambiaChofer[cam.id] = cam;
       cam.remoto = Object.assign({}, cam.remoto || {}, dif);
     });
@@ -491,6 +544,7 @@ LP.syncEntidad = (function () {
     "venta.anular": function (op) { return ["routero_venta_anular", { p_empresa: op.empresa_id, p_op: op.op_id, p_venta: op.id, p_motivo: op.cambios.motivo }]; },
     "ruta.guardar": function (op) { return ["routero_ruta_guardar", { p_empresa: op.empresa_id, p_op: op.op_id, p_version: op.version_base, p_ruta: op.cambios }]; },
     "variante.guardar": function (op) { return ["routero_variante_guardar", { p_empresa: op.empresa_id, p_op: op.op_id, p_version: op.version_base, p_variante: op.cambios }]; },
+    "base.guardar": function (op) { return ["routero_base_guardar", { p_empresa: op.empresa_id, p_op: op.op_id, p_version: op.version_base, p_base: op.cambios }]; },
     "camion.guardar": function (op) { return ["routero_camion_guardar", { p_empresa: op.empresa_id, p_op: op.op_id, p_version: op.version_base, p_camion: op.cambios }]; },
     "inventario.registrar": function (op) { return ["routero_inventario_registrar", { p_empresa: op.empresa_id, p_op: op.op_id, p_mov: op.cambios }]; }
   };
@@ -539,6 +593,7 @@ LP.syncEntidad = (function () {
     if (op.entidad === "paradas") { return (c.paradas[op.id] || {}).version; }
     if (op.entidad === "rutas") { return (c.rutas[op.id] || {}).version; }
     if (op.entidad === "variantes") { var x = D().variante(op.id); return x && x.variante.version; }
+    if (op.entidad === "bases") { var kb = ((c.mapa[emp] || {}).bases || {})[op.id]; return typeof kb === "number" && kb > 0 ? kb : undefined; }
     if (op.entidad === "camiones") { var k = ((c.mapa[emp] || {}).camiones || {})[op.id]; return typeof k === "number" && k > 0 ? k : undefined; }
     return undefined;
   }
@@ -676,6 +731,11 @@ LP.syncEntidad = (function () {
       var x = D().variante(op.id);
       if (x) { x.variante.remota = true; x.variante.version = r.version; T.productos = true; }
     },
+    "base.guardar": function (op, r, T) {
+      basesConocidas()[op.id] = r.version;
+      var b = ((D().config().bases) || []).filter(function (x) { return x.id === op.id; })[0];
+      if (b) { b.version = r.version; T.config = true; }
+    },
     "camion.guardar": function (op, r, T) {
       var conocidos = camionesConocidos();
       if (op.cambios.activo === false) delete conocidos[op.id]; else conocidos[op.id] = r.version;
@@ -777,7 +837,24 @@ LP.syncEntidad = (function () {
       if (!cam) { cam = { id: f.id }; lista.push(cam); }
       cam.nombre = d.nombre || cam.nombre || "Camión"; cam.capacidad = d.capacidad || cam.capacidad || 450;
       if ("chofer_id" in d || "choferId" in d) cam.choferId = d.chofer_id || d.choferId || "";   // null = sin chofer
+      cam.baseSalidaId = UUID.test(d.base_salida_id || "") ? d.base_salida_id : "";                // "" = la predeterminada de la empresa
+      cam.baseEstacionamientoId = UUID.test(d.base_estacionamiento_id || "") ? d.base_estacionamiento_id : "";
       cam.version = f.fila.version; cam.remoto = camposCamion(cam);
+      D().colaCambio();
+      T.config = true;
+    },
+    bases: function (f, T) {
+      var pend = pendientesDe("bases", f.id);
+      if (pend.length) return guardarAparte(pend, f.fila);
+      var d = f.fila.datos || {}, cfg = D().config(), lista = cfg.bases = cfg.bases || [];
+      var b = lista.filter(function (x) { return x.id === f.id; })[0];
+      if (!b) { b = { id: f.id }; lista.push(b); }
+      b.nombre = String(d.nombre || ""); b.tipos = Array.isArray(d.tipos) ? d.tipos.filter(function (x) { return x === "salida" || x === "estacionamiento"; }) : [];
+      b.direccion = String(d.direccion || ""); b.notas = String(d.notas || "");
+      b.lat = typeof d.lat === "number" ? d.lat : null; b.lng = typeof d.lng === "number" ? d.lng : null; b.activo = d.activo !== false;
+      b.defectoSalida = d.defecto_salida === true; b.defectoEstacionamiento = d.defecto_estacionamiento === true;
+      b.version = f.fila.version; b.remoto = camposBase(b);
+      basesConocidas()[f.id] = f.fila.version;
       D().colaCambio();
       T.config = true;
     },
@@ -1056,7 +1133,7 @@ LP.syncEntidad = (function () {
      ------------------------------------------------------------------ */
   /** Quita una operación y todo lo que dependía de ella. Devuelve cuántas se quitaron. */
   /** Acciones que se pueden reenviar con la versión vigente y un op_id nuevo (el servidor responde "conflicto" con la fila). */
-  var REENVIABLE = { "aplicar": true, "ruta.guardar": true, "variante.guardar": true, "camion.guardar": true };
+  var REENVIABLE = { "aplicar": true, "ruta.guardar": true, "variante.guardar": true, "camion.guardar": true, "base.guardar": true };
   function descartar(opId) {
     var c = cola(), n = 0, fuera = [opId], cambio = true;
     while (cambio) {
@@ -1137,7 +1214,7 @@ LP.syncEntidad = (function () {
      Panel (conflictos y pendientes)
      ------------------------------------------------------------------ */
   var NOMBRE_ACCION = { "venta.confirmar": "Venta", "abono.registrar": "Cobro", "venta.anular": "Anulación", "ruta.guardar": "Ruta", "aplicar": "Cambio",
-                        "variante.guardar": "Presentación", "camion.guardar": "Camión", "inventario.registrar": "Inventario" };
+                        "variante.guardar": "Presentación", "camion.guardar": "Camión", "base.guardar": "Base", "inventario.registrar": "Inventario" };
   function panel() {
     if (!LP.ui || !sesion()) return;
     var esc = LP.util.esc, c = cola(), s = sesion();

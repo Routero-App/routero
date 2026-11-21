@@ -87,7 +87,8 @@
     var fechaRuta = el.fechaChofer;
     if (!camiones.some(function (c) { return c.id === camionChofer; })) camionChofer = camiones.length ? camiones[0].id : "";
     var paradas = camionChofer ? D.paradas(fechaRuta, camionChofer) : [];
-    var vista = vistaRuta();
+    var vista = vistaRuta(), cfg = D.config();
+    var camionActual = camiones.filter(function (c) { return c.id === camionChofer; })[0] || null;      // para las bases de salida y estacionamiento
     paradas = listaChofer(paradas, vista);
     var entregadas = paradas.filter(function (v) { return v.entrega.estado === "entregado"; }).length;
     ui.encabezado("Modo " + LP.voc("chofer"), U.fechaLarga(fechaRuta) + " · " + entregadas + " de " + U.plural(paradas.length, "parada entregada", "paradas entregadas"));
@@ -96,11 +97,11 @@
       '<a class="btn' + (fechaRuta === U.hoy() ? " btn-azul" : "") + '" href="#/entregas/chofer">Hoy</a>' +
       '<select class="chip" id="en-camion-chofer" aria-label="' + esc(LP.voc("vehiculo", { mayus: true })) + '"' + (camiones.length ? "" : " disabled") + '>' +
       ui.opciones(camiones.map(function (c) { return { v: c.id, t: c.nombre }; }), camionChofer, camiones.length ? undefined : "Sin " + LP.voc("vehiculo", { plural: true })) + '</select></div>' +
-      '<div class="tarjeta" data-ruta-vista="' + vista.modo + '">' + (paradas.length ? paradas.map(function (v, i) {
+      '<div class="tarjeta" data-ruta-vista="' + vista.modo + '">' + (paradas.length && LP.bases ? LP.bases.tarjetaRuta(cfg, camionActual, "salida") : "") + (paradas.length ? paradas.map(function (v, i) {
         var z = String(v.cliente.zona || ""), anterior = i ? String(paradas[i - 1].cliente.zona || "") : null;
         var cabecera = vista.modo === "zona" && z !== anterior ? '<h3 class="mt" data-ruta-zona>' + esc(z || "Sin zona") + "</h3>" : "";
         return cabecera + parada(v, i, paradas.length, true);
-      }).join("") :
+      }).join("") + (LP.bases ? LP.bases.tarjetaRuta(cfg, camionActual, "estacionamiento") : "") :
         ui.vacio(camiones.length ? "Sin paradas asignadas" : "Sin camiones", camiones.length ?
           "Elija otro día o camión para ver sus paradas." : "Agregue " + LP.voc("vehiculo", { art: "un" }) + " en Configuración.")) + "</div>";
   }

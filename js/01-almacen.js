@@ -161,7 +161,7 @@ LP.datos = (function () {
       impresion: imp ? U.clonar(imp) : { metodo: "passprnt", papel: "3", copias: 1, corte: "partial", puntos: { "3": 576, "4": 832 }, columnas: { "3": 42, "4": 60 }, mostrarFirma: true },
       numeracion: { proximoTicket: 1001, proximoRecibo: 1001, proximoCliente: 1000, proximaCotizacion: 1 },
       impuestos: { ivaPct: 0, ivaActivo: false, sodaCentavosOz: 0, sodaActivo: false },
-      vendedores: [], vendedorActual: "", zonas: [], camiones: [], diasPorZona: {}, margenPorCaja: 0, pedidoMinimoCajas: 0,
+      vendedores: [], vendedorActual: "", zonas: [], camiones: [], bases: [], diasPorZona: {}, margenPorCaja: 0, pedidoMinimoCajas: 0,
       tiposCliente: ["Tienda", "Restaurante", "Cafetería", "Oficina", "Otro"], categorias: ["General"] };
   }
   /** Empresa nueva de Routero: nombre propio, sin productos, sin clientes (solo el "Público en general" que usa el punto de venta), sin ventas. */
@@ -289,6 +289,7 @@ LP.datos = (function () {
       c.margenPorCaja = Math.round(c.margenPorCaja * 100);
     }
     if (!c.camiones) c.camiones = [];
+    if (!Array.isArray(c.bases)) c.bases = [];                  // bases de salida y estacionamiento (js/27-bases.js)
     if (!c.diasPorZona) c.diasPorZona = {};
     c.diasReparto = U.setDiasReparto(c.diasReparto);       // días de reparto de la empresa (por defecto lunes a sábado)
     completarMarca(c, neutro);

@@ -28,7 +28,7 @@
   function guardarBorrador() { D.guardarMeta("borradorPOS", b); }
   function cambio() { guardarBorrador(); }
 
-  /** Sin venta:cambiar_precio el servidor cobra el precio de lista: no se ofrece cambiarlo ni dar descuento. */
+  /** Sin venta:cambiar_precio se aplica el acuerdo del cliente o la lista: no se ofrece cambiarlo ni dar descuento. */
   function puedePrecio() { return LP.permisos.puede("venta:cambiar_precio"); }
   var voc = LP.voc, mod = function (m) { return LP.pers.modulo(m); };
   /** Unidades (cajas) de esa presentación que ya hay en el ticket, sin contar la línea `salvo`. */
@@ -52,10 +52,10 @@
   function borradorDesdeVenta(v, modo) {
     var n = borradorVacio(v.clienteId);
     n.lineas = v.lineas.map(function (l) {
-      var x = D.variante(l.varianteId);
+      var x = D.variante(l.varianteId), pe = D.precioPara(v.clienteId, l.varianteId);
       return { productoId: l.productoId, varianteId: l.varianteId, descripcion: l.descripcion, cajas: l.cajas,
-               precio: modo === "duplicar" && x && !x.variante.sinPrecio ? D.precioPara(v.clienteId, l.varianteId).precio : l.precio,
-               unidades: l.unidades, oz: l.oz, aplicaSodaTax: l.aplicaSodaTax, sku: l.sku || "", especial: !!l.especial, manual: modo !== "duplicar" };
+               precio: modo === "duplicar" && x && (!x.variante.sinPrecio || pe.especial) ? pe.precio : l.precio,
+               unidades: l.unidades, oz: l.oz, aplicaSodaTax: l.aplicaSodaTax, sku: l.sku || "", especial: modo === "duplicar" ? pe.especial : !!l.especial, manual: modo !== "duplicar" && !l.especial };
     });
     n.otrosCargos = v.otrosCargos || 0;
     n.descuentoModo = v.descuentoModo || "$";

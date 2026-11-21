@@ -19,6 +19,7 @@ insert into public.productos(empresa_id,id) values (pg_temp.id('e0',1),pg_temp.i
 insert into public.variantes(empresa_id,id,producto_id,precio_centavos) values
  (pg_temp.id('e0',1),pg_temp.id('d1',1),pg_temp.id('b1',1),1000),(pg_temp.id('e0',1),pg_temp.id('d1',3),pg_temp.id('b1',1),null);
 insert into public.camiones(empresa_id,id,datos) values (pg_temp.id('e0',1),pg_temp.id('f1',1),'{"activo":true}');
+insert into public.bases(empresa_id,id,datos) values (pg_temp.id('e0',1),pg_temp.id('b1',1),'{"nombre":"Base","tipos":["salida"],"direccion":"X","activo":true}');
 
 set local role authenticated;
 create function pg_temp.como(u uuid) returns void language sql as $$ select set_config('request.jwt.claim.sub', u::text, true) $$;
@@ -135,6 +136,7 @@ begin
  if pg_temp.q(format('select count(*) from public.empresas where id=%L',ea))<>0 or
     pg_temp.q(format('select count(*) from public.ventas where empresa_id=%L',ea))<>0 or
     pg_temp.q(format('select count(*) from routero_private.bajas where empresa_id=%L',ea))<>0 or
+    pg_temp.q(format('select count(*) from public.bases where empresa_id=%L',ea))<>0 or
     pg_temp.q(format('select count(*) from auth.users where id=%L',pg_temp.u(2)))<>1 then raise exception 'Dependencias de empresa';end if;
  -- Vencimiento: el mantenimiento no requiere que haya trabajos pendientes.
  perform pg_temp.x('update routero_private.evidencia_retenida set vence=now()-interval ''1 second''');set local role service_role;

@@ -5,9 +5,9 @@ Version: {{version}}. Effective date: {{fechaVigencia}}.
 ## English
 
 ### 1. Who we are
-Routero is a sales, delivery and collections app for distributors and other businesses. Routero is developed and operated by **{{operador}}**, an individual (sole proprietor), not a company. In this policy, "Routero", "we" and "us" mean {{operador}}.
+Routero is a sales, delivery and collections app for distributors and other businesses. Routero is developed and operated by **{{operador}}**, an individual (sole proprietor) based in {{estadoOperador}}, not a company. In this policy, "Routero", "we" and "us" mean {{operador}}.
 
-- Mailing address: {{direccionComercial}}, {{estadoOperador}}, United States.
+- Mailing address: {{direccionComercial}}, United States.
 - Privacy and support contact: {{correoPrivacidad}}
 
 This policy covers the Routero website, the web app and the Routero apps for iOS and Android.
@@ -103,16 +103,16 @@ Routero is operated from the United States, and our providers store data in the 
 If we make important changes, we will tell you in the app or by email before they take effect, and we will ask you to accept again when required. Previous versions are kept on record.
 
 ### 14. Contact
-{{operador}}, {{direccionComercial}}, {{estadoOperador}}, United States. Email: {{correoPrivacidad}}
+{{operador}}, {{direccionComercial}}, United States. Email: {{correoPrivacidad}}
 
 ## Español
 
 *Traducción para su comodidad. Si hay diferencias, rige la versión en inglés.*
 
 ### 1. Quiénes somos
-Routero es una aplicación de ventas, reparto y cobros para distribuidoras y otros negocios. Routero lo desarrolla y opera **{{operador}}**, una persona natural (comerciante individual), no una empresa. En esta política, "Routero", "nosotros" y "nos" se refieren a {{operador}}.
+Routero es una aplicación de ventas, reparto y cobros para distribuidoras y otros negocios. Routero lo desarrolla y opera **{{operador}}**, una persona natural (comerciante individual) con sede en {{estadoOperador}}, no una empresa. En esta política, "Routero", "nosotros" y "nos" se refieren a {{operador}}.
 
-- Dirección postal: {{direccionComercial}}, {{estadoOperador}}, Estados Unidos.
+- Dirección postal: {{direccionComercial}}, Estados Unidos.
 - Contacto de privacidad y soporte: {{correoPrivacidad}}
 
 Esta política cubre el sitio web de Routero, la aplicación web y las aplicaciones de Routero para iOS y Android.
@@ -208,4 +208,4 @@ Routero se opera desde Estados Unidos y nuestros proveedores guardan los datos e
 Si hacemos cambios importantes, se lo avisaremos en la app o por correo antes de que entren en vigor y le pediremos aceptarlos de nuevo cuando sea necesario. Las versiones anteriores quedan archivadas.
 
 ### 14. Contacto
-{{operador}}, {{direccionComercial}}, {{estadoOperador}}, Estados Unidos. Correo: {{correoPrivacidad}}
+{{operador}}, {{direccionComercial}}, Estados Unidos. Correo: {{correoPrivacidad}}

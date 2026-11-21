@@ -13,6 +13,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="iconos/icono-192.png">
   <link rel="apple-touch-icon" href="iconos/icono-180.png">
+  <!-- Accesibilidad por usuario: va primero para aplicar los ajustes guardados antes de pintar (sin parpadeo) -->
+  <script src="js/18-accesibilidad.js"></script>
   <style>
     /* Pantalla de arranque (Routero): se pinta antes que los scripts. Pura CSS/SVG. */
     #splash { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 5000; background: #f6fcfb;
@@ -50,12 +52,17 @@
       .sp-nombre { -webkit-animation: none; animation: none; }
       #splash { -webkit-animation: sp-aparece .2s ease-out both; animation: sp-aparece .2s ease-out both; transition-duration: .15s; }
     }
+    /* Lo mismo cuando la persona encendió "Reducir movimiento" en Accesibilidad (js/18-accesibilidad.js pone data-a11y-movimiento en <html>) */
+    html[data-a11y-movimiento] .sp-logo, html[data-a11y-movimiento] .sp-p { -webkit-animation: none; animation: none; }
+    html[data-a11y-movimiento] .sp-nombre { -webkit-animation: none; animation: none; }
+    html[data-a11y-movimiento] #splash { -webkit-animation: none; animation: none; transition-duration: .01s; }
     @-webkit-keyframes sp-aparece { from { opacity: 0; } to { opacity: 1; } }
     @keyframes sp-aparece { from { opacity: 0; } to { opacity: 1; } }
   </style>
   <link rel="stylesheet" href="css/app.css">
   <link rel="stylesheet" href="css/ajustes.css">
   <link rel="stylesheet" href="css/legal.css">
+  <link rel="stylesheet" href="css/accesibilidad.css">
 </head>
 <body>
   <!-- Pantalla de arranque con el logo de Routero (la quita el script de abajo) -->
@@ -98,7 +105,7 @@
       if (!el) return;
       if (window.LP_SIN_SPLASH) { el.parentNode.removeChild(el); return; }
       var quieto = false;
-      try { quieto = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { /* nada */ }
+      try { quieto = (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) || document.documentElement.hasAttribute("data-a11y-movimiento"); } catch (e) { /* nada */ }
       var MIN = quieto ? 350 : 1500, MAX = 6000, t0 = Date.now(), fin = false, reloj;
       function irse() {
         if (fin) return; fin = true; clearInterval(reloj);
@@ -129,7 +136,7 @@
         <div class="marca-sub"></div>
       </div>
       <nav id="nav-lateral" class="nav-lateral"></nav>
-      <button type="button" id="vendedor-actual" class="vendedor-actual" aria-label="Cambiar vendedor"></button>
+      <button type="button" id="vendedor-actual" class="vendedor-actual"></button>
     </aside>
     <div id="cajon-fondo" class="cajon-fondo"></div>
 
@@ -144,7 +151,7 @@
           <div id="chip-estado" class="chip-estado"></div>
         </div>
       </header>
-      <div id="contenido" class="contenido"></div>
+      <div id="contenido" class="contenido" tabindex="-1"></div>
       <footer class="legal-footer" aria-label="Documentos de Routero">
         <a href="legal/terminos.html" target="_blank" rel="noopener" data-legal-doc="terminos">Términos</a> ·
         <a href="legal/privacidad.html" target="_blank" rel="noopener" data-legal-doc="privacidad">Privacidad</a> ·
@@ -158,7 +165,7 @@
   </div>
 
   <div id="capa-modales"></div>
-  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false" aria-relevant="additions"></div>
   <noscript>Esta aplicación necesita JavaScript activado.</noscript>
 
   <!-- Orden de carga: utilidades → semilla → datos → recibos → interfaz → pantallas → arranque -->

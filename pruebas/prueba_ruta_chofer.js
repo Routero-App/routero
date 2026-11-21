@@ -57,3 +57,16 @@ m.config.vistas.ruta = null; assert(m.render().includes('data-ruta-vista="lista"
 m.entregas = []; assert(m.render().includes("Sin paradas asignadas"));
 m.config.camiones = []; assert(m.render().includes("Sin camiones"));
 console.log("✓ Configuración parcial o inválida usa defaults; sin paradas o camiones conserva el estado vacío");
+
+m = mundo(); m.cobrar = true;
+// Misma vista desde la personalización de la empresa (config.personalizacion.vistas.ruta); manda sobre config.vistas.ruta
+m.config.vistas = { ruta: { modo: "zona", campos: { telefono: false } } };
+m.config.personalizacion = { vistas: { ruta: { modo: "lista", campos: { telefono: false, direccion: false, productos: true } } } };
+h = m.render("2026-11-20");
+assert(h.includes('data-ruta-vista="lista"')); assert.deepEqual(orden(h), ["a", "b", "c", "d"]);
+assert(!h.includes("215555") && !h.includes("Calle secreta")); assert(h.includes("$123.45") && h.includes("Cuidado")); assert(h.includes("Producto &lt;especial&gt;"));
+m.config.personalizacion = { vistas: { ruta: { modo: "zona" } } }; h = m.render("2026-11-20");
+assert.deepEqual(orden(h), ["b", "a", "c", "d"]); assert(h.includes("215555a") && !h.includes("Producto &lt;"));
+m.config.personalizacion = { vistas: { ruta: { modo: "mapa", campos: { saldo: "no" } } } }; h = m.render("2026-11-20");
+assert(h.includes('data-ruta-vista="lista"') && h.includes("$123.45"));
+console.log("✓ La ruta sale de la personalización de la empresa (por zona, campos ocultos, valores inválidos a defaults) y manda sobre config.vistas.ruta");

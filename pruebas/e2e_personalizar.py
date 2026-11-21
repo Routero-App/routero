@@ -80,6 +80,42 @@ def correr(nombre, url, nav):
     paso("POS en cuadrícula: los productos salen como tarjetas (%d)" % pg.locator(".lista-cuadricula > *").count())
     pg.screenshot(path=os.path.join(CAP, "%s-pers-cuadricula.png" % nombre))
 
+    # Ruta del chofer: por zona y sin teléfono (hay dos paradas en zonas distintas, la segunda en la zona que va primero)
+    vista0 = pg.evaluate("() => LP.pers.vistaRuta()")
+    assert vista0["modo"] == "lista" and vista0["campos"]["telefono"] is True and vista0["campos"]["productos"] is False, vista0
+    pg.evaluate("""() => {
+      var f = LP.util.hoy(), cam = LP.datos.config().camiones[0].id, zs = LP.datos.config().zonas, cl = LP.datos.clientes();
+      var p = LP.datos.productos()[0], v = p.variantes[0];
+      [[cl[0], zs[zs.length - 1], 1], [cl[1], zs[0], 2]].forEach(function (x) {
+        x[0].zona = x[1]; x[0].telefono = "2155550" + x[2] + "00";
+        LP.datos.registrarVenta({ tipo: "venta", clienteId: x[0].id, lineas: [{ productoId: p.id, varianteId: v.id, descripcion: "Refresco de prueba", cajas: 2, precio: v.precio, unidades: v.unidades, oz: v.oz }],
+          entrega: { fecha: f, camionId: cam } }, null);
+      });
+    }""")
+    pg.evaluate("() => { location.hash = '#/entregas/chofer' }"); pg.wait_for_selector('[data-ruta-vista]')
+    assert pg.locator('[data-ruta-vista="lista"]').count() == 1 and pg.locator("[data-ruta-zona]").count() == 0
+    assert pg.locator("body").inner_text().count("2155550") >= 2, "de fábrica el chofer ve los teléfonos"
+    abrir_editor(pg, "vistas")
+    assert pg.locator("#pz-ruta-modo").input_value() == "lista" and pg.locator("#pz-ruta-telefono").is_checked() and not pg.locator("#pz-ruta-productos").is_checked()
+    pg.select_option("#pz-ruta-modo", "zona"); pg.uncheck("#pz-ruta-telefono"); pg.check("#pz-ruta-productos"); pg.click("#pz-guardar"); pg.wait_for_timeout(300)
+    pg.evaluate("() => { location.hash = '#/entregas/chofer' }"); pg.wait_for_selector('[data-ruta-vista="zona"]')
+    zonas = pg.evaluate("() => LP.datos.config().zonas")
+    cab = pg.locator("[data-ruta-zona]").all_inner_texts()
+    assert cab == [zonas[0], zonas[-1]], cab
+    cuerpo = pg.locator("body").inner_text()
+    assert "2155550" not in cuerpo, "el teléfono debe estar oculto"
+    assert "Refresco de prueba" in cuerpo, "los productos se activaron"
+    assert pg.evaluate("() => LP.datos.config().personalizacion.vistas.ruta.modo") == "zona"
+    paso("Ruta del chofer: Por zona + sin teléfono + con productos desde Personalizar; el chofer ve las zonas agrupadas %s, sin teléfono y con productos" % cab)
+    pg.screenshot(path=os.path.join(CAP, "%s-pers-ruta.png" % nombre))
+    abrir_editor(pg, "modulos")
+    pg.uncheck("#pz-mod-entregas"); pg.click('[data-pz-tab="vistas"]')
+    assert pg.locator("#pz-ruta-modo").count() == 0, "sin el módulo Entregas no se ofrece la ruta del chofer"
+    pg.click('[data-pz-tab="modulos"]'); pg.check("#pz-mod-entregas"); pg.click('[data-pz-tab="vistas"]')
+    assert pg.locator("#pz-ruta-modo").input_value() == "zona" and not pg.locator("#pz-ruta-telefono").is_checked()
+    paso("Sin el módulo Entregas el editor no ofrece la ruta del chofer; al volver a encenderlo conserva lo elegido")
+    pg.click("#pz-guardar"); pg.wait_for_timeout(300)
+
     abrir_editor(pg, "aspecto")
     pg.select_option("#pz-tema", "oscuro"); pg.select_option("#pz-fuente", "grande"); pg.click("#pz-guardar"); pg.wait_for_timeout(300)
     assert pg.evaluate("() => document.documentElement.getAttribute('data-tema')") == "oscuro"
@@ -99,6 +135,9 @@ def correr(nombre, url, nav):
     assert ev_menu(pg) == antes, ev_menu(pg)
     assert pg.evaluate("() => document.documentElement.getAttribute('data-tema')") is None
     assert pg.evaluate("() => LP.pers.vistaPos().vista") == "lista"
+    assert pg.evaluate("() => JSON.stringify(LP.pers.vistaRuta())") == '{"modo":"lista","campos":{"direccion":true,"telefono":true,"saldo":true,"productos":false,"notas":true}}'
+    pg.evaluate("() => { location.hash = '#/entregas/chofer' }"); pg.wait_for_selector('[data-ruta-vista="lista"]')
+    assert pg.locator("[data-ruta-zona]").count() == 0 and "2155550" in pg.locator("body").inner_text()
     paso("Volver a lo de fábrica: el menú, el tema y el POS son otra vez los de siempre")
     ctx.close()
 

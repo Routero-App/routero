@@ -289,8 +289,12 @@ begin
   x := public.routero_venta_confirmar(ea, pg_temp.id('0f',703), pg_temp.venta(703, pg_temp.id('c1',1), pg_temp.id('d1',3), 1, 777));         -- sin precio de lista: se acepta el enviado
   if (x->>'total_centavos')::bigint <> 777 or (x->>'bajo_lista')::boolean then raise exception '7f sin precio de lista: %', x; end if;
   perform pg_temp.como(pg_temp.u(2));    -- despacho: NO cambia precio ni da descuento
-  x := public.routero_venta_confirmar(ea, pg_temp.id('0f',704), pg_temp.venta(704, pg_temp.id('c1',1), pg_temp.id('d1',1), 1, 500));
-  if (x->>'total_centavos')::bigint <> 1000 or (x->>'bajo_lista')::boolean then raise exception '7g despacho usa la lista: %', x; end if;
+  if pg_temp.q($q$select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='routero_private' and p.proname='precio_especial'$q$) = 0 then
+    x := public.routero_venta_confirmar(ea, pg_temp.id('0f',704), pg_temp.venta(704, pg_temp.id('c1',1), pg_temp.id('d1',1), 1, 500));
+    if (x->>'total_centavos')::bigint <> 1000 or (x->>'bajo_lista')::boolean then raise exception '7g despacho usa la lista: %', x; end if;
+  else
+    perform pg_temp.falla(format($f$select public.routero_venta_confirmar(%L,%L,%L)$f$, ea, pg_temp.id('0f',704), pg_temp.venta(704, pg_temp.id('c1',1), pg_temp.id('d1',1), 1, 500)), '42501');
+  end if;
   perform pg_temp.falla(format($f$select public.routero_venta_confirmar(%L,%L,%L)$f$, ea, pg_temp.id('0f',705), pg_temp.venta(705, pg_temp.id('c1',1), pg_temp.id('d1',1), 1, 1000, '{"descuento_centavos":100}')), '42501');
   -- tope de cargos configurable por la empresa (config.cargos_max_pct); el dueño ve las ventas bajo lista
   perform pg_temp.como(pg_temp.u(1));

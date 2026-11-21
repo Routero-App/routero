@@ -438,7 +438,7 @@
     b.clienteId = c.id;
     // re-precio de las líneas que no se cambiaron a mano (precio especial del nuevo cliente)
     b.lineas.forEach(function (l) {
-      if (l.manual) return;
+      if (l.manual && !l.especial) return;
       var pe = D.precioPara(c.id, l.varianteId);
       if (pe.precio) { l.precio = pe.precio; l.especial = pe.especial; }
     });

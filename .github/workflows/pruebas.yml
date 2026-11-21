@@ -89,6 +89,15 @@ jobs:
         run: python pruebas/e2e_eliminar_cuenta.py
       - name: Suscripciones y operador (Supabase simulado)
         run: python pruebas/e2e_suscripciones.py
+      - name: Billing preview (simulated Supabase, en/es, mobile/native)
+        run: python pruebas/e2e_facturacion.py
+      - name: Billing screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: facturacion-vistas
+          path: pruebas/capturas/billing-*
+          retention-days: 7
       - name: Recorrido sobre index.html
         run: python pruebas/e2e.py index
       - name: Armado y recorrido sobre dist/index.html

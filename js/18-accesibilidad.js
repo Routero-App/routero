@@ -13,10 +13,7 @@
    foco al título al cambiar de pantalla, niveles de encabezado coherentes y el atributo lang.
 
    --- Para quien integre el idioma (LP.t / LP.i18n) ---
-   Los textos nuevos de este archivo están en TXT = { en:{…}, es:{…} } con claves "a11y.*".
-   t(clave) usa LP.t si ya tiene la clave; si no, TXT[idioma]. Si existe LP.i18n.agregar, aquí mismo se
-   registran con LP.i18n.agregar("a11y", TXT) para que el módulo de idioma los absorba en sus diccionarios
-   (js/i18n/en.js y es.js) y luego se pueda borrar TXT.
+   Los textos están en js/i18n/en.js y es.js con claves "a11y.*"; t(clave) es LP.t(clave).
    Para mantener <html lang> al día: LP.a11y.sincronizarIdioma() (se llama al arrancar) o
    document.dispatchEvent(new Event("lp:idioma")) cuando cambie el idioma.
    ===================================================================== */
@@ -30,71 +27,9 @@ LP.a11y = (function () {
   var hayDoc = typeof document !== "undefined";
 
   /* ---------------- Textos (inglés primero; español como opción) ---------------- */
-  var TXT = {
-    en: {
-      "a11y.title": "Accessibility",
-      "a11y.open": "Accessibility settings",
-      "a11y.done": "Done",
-      "a11y.skip": "Skip to main content",
-      "a11y.nav": "Main sections",
-      "a11y.intro": "These settings are saved on this device only. They change how Routero looks and behaves for you, and do not affect other people or your company's settings.",
-      "a11y.text": "Text size",
-      "a11y.text.help": "Makes all text larger. Buttons and lists grow with it.",
-      "a11y.sample": "Sample: Order 1042 · 12 cases · Total $184.50",
-      "a11y.contrast": "High contrast",
-      "a11y.contrast.help": "Black and white with strong borders. While it is on, it replaces your company's brand colors.",
-      "a11y.motion": "Reduce motion",
-      "a11y.motion.help": "Turns off animations and transitions, including the start-up animation.",
-      "a11y.motion.device": "Your device is already asking apps to reduce motion, so animations are off even if this switch is off.",
-      "a11y.touch": "Bigger touch targets",
-      "a11y.touch.help": "Every button and field is at least 48 by 48 px. Helpful with gloves or in a moving truck.",
-      "a11y.bold": "Bolder text",
-      "a11y.bold.help": "Heavier letters are easier to see in bright light.",
-      "a11y.spacing": "More space between text",
-      "a11y.spacing.help": "Adds space between lines, letters and words, which helps with dyslexia and tired eyes.",
-      "a11y.font": "Easy-to-read font",
-      "a11y.font.help": "Uses a wide, clear font that is already on your device (nothing is downloaded).",
-      "a11y.status": "Status symbols and color-blind colors",
-      "a11y.status.help": "Adds a symbol to every status (Paid, Pending, Overdue…) and uses colors that are easier to tell apart.",
-      "a11y.reset": "Reset to defaults",
-      "a11y.saved": "Saved on this device.",
-      "a11y.reset.done": "Accessibility settings were reset.",
-      "a11y.actions": "Actions"
-    },
-    es: {
-      "a11y.title": "Accesibilidad",
-      "a11y.open": "Ajustes de accesibilidad",
-      "a11y.done": "Listo",
-      "a11y.skip": "Saltar al contenido principal",
-      "a11y.nav": "Secciones principales",
-      "a11y.intro": "Estos ajustes se guardan solo en este dispositivo. Cambian cómo se ve y se comporta Routero para usted; no afectan a otras personas ni a la configuración de su empresa.",
-      "a11y.text": "Tamaño del texto",
-      "a11y.text.help": "Agranda todo el texto. Los botones y las listas crecen con él.",
-      "a11y.sample": "Ejemplo: Pedido 1042 · 12 cajas · Total $184.50",
-      "a11y.contrast": "Contraste alto",
-      "a11y.contrast.help": "Blanco y negro con bordes marcados. Mientras esté encendido reemplaza los colores de marca de su empresa.",
-      "a11y.motion": "Reducir movimiento",
-      "a11y.motion.help": "Apaga las animaciones y transiciones, incluida la de arranque.",
-      "a11y.motion.device": "Su dispositivo ya pide a las apps reducir el movimiento, así que no hay animaciones aunque este interruptor esté apagado.",
-      "a11y.touch": "Botones más grandes",
-      "a11y.touch.help": "Todo botón y campo mide al menos 48 por 48 px. Sirve con guantes o en un camión en marcha.",
-      "a11y.bold": "Texto más grueso",
-      "a11y.bold.help": "Las letras más gruesas se ven mejor con mucha luz.",
-      "a11y.spacing": "Más espacio entre el texto",
-      "a11y.spacing.help": "Agrega espacio entre líneas, letras y palabras; ayuda con la dislexia y la vista cansada.",
-      "a11y.font": "Letra fácil de leer",
-      "a11y.font.help": "Usa una letra ancha y clara que ya está en su dispositivo (no se descarga nada).",
-      "a11y.status": "Símbolos de estado y colores para daltonismo",
-      "a11y.status.help": "Agrega un símbolo a cada estado (Pagado, Pendiente, Vencido…) y usa colores más fáciles de distinguir.",
-      "a11y.reset": "Restablecer",
-      "a11y.saved": "Guardado en este dispositivo.",
-      "a11y.reset.done": "Se restablecieron los ajustes de accesibilidad.",
-      "a11y.actions": "Acciones"
-    }
-  };
+  /* Los textos están en js/i18n/en.js y es.js (claves "a11y.*"). LP.i18n.agregar("a11y", { en: {…}, es: {…} }) sigue sirviendo para módulos nuevos. */
   /** Texto en el idioma actual: LP.t si ya conoce la clave, si no el diccionario de aquí (inglés por defecto). */
-  function t(k) { return (LP.t && LP.t.tiene && LP.t.tiene(k)) ? LP.t(k) : (TXT[(LP.i18n && LP.i18n.idioma && LP.i18n.idioma()) || "en"] || TXT.en)[k] || TXT.en[k] || k; }
-  if (LP.i18n && LP.i18n.agregar) LP.i18n.agregar("a11y", TXT);
+  function t(k) { return LP.t(k); }
 
   /* ---------------- Ajustes: normalizar, leer, guardar, aplicar ---------------- */
   function fabrica() {
@@ -316,6 +251,14 @@ LP.a11y = (function () {
     if (l && document.documentElement.getAttribute("lang") !== l) document.documentElement.setAttribute("lang", l);
   }
 
+  /* Las piezas que montar() crea una sola vez llevan texto: al cambiar de idioma se vuelven a rotular. */
+  function retraducirPiezas() {
+    var a = por("a11y-saltar"); if (a) a.textContent = t("a11y.skip");
+    var nav = por("nav-lateral"); if (nav) nav.setAttribute("aria-label", t("a11y.nav"));
+    var b = por("a11y-abrir"), sp = b && b.querySelector("span"); if (sp) sp.textContent = t("a11y.title");
+    var f = por("a11y-login-boton"); if (f) f.setAttribute("aria-label", t("a11y.open"));
+  }
+
   /* ---------- Piezas fijas de la página ---------- */
   function montar() {
     var app = por("app");
@@ -373,7 +316,7 @@ LP.a11y = (function () {
         if (h) { h.setAttribute("tabindex", "-1"); try { h.focus({ preventScroll: true }); } catch (e) { /* nada */ } }
       }, 0);
     });
-    document.addEventListener("lp:idioma", sincronizarIdioma);
+    document.addEventListener("lp:idioma", function () { sincronizarIdioma(); retraducirPiezas(); });
     sincronizarIdioma(); sincronizarCapas(); pedirNiveles();
   }
   if (hayDoc) {
@@ -382,7 +325,7 @@ LP.a11y = (function () {
   }
 
   return {
-    CLAVE: CLAVE, PASOS: PASOS, TXT: TXT, t: t,
+    CLAVE: CLAVE, PASOS: PASOS, t: t,
     fabrica: fabrica, normalizar: normalizar, leer: leer, guardar: guardar, aplicar: aplicar,
     actual: dar, poner: poner, reiniciar: reiniciar, alCambiar: alCambiar,
     movimientoReducido: movimientoReducido, tiempoAviso: tiempoAviso,

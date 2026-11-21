@@ -22,7 +22,7 @@ function nuevoContexto(semillaMod, almacen) {
     setItem: function (k, v) { almacen[k] = String(v); }, removeItem: function (k) { delete almacen[k]; }
   };
   ctx.window = ctx; ctx.LP_SIN_ASISTENTE = true;
-  vm.createContext(ctx);
+  vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
   ["js/02-util.js", "js/00-datos-semilla.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f }); });
   if (semillaMod) semillaMod(ctx.LP.semilla);
   vm.runInContext(fs.readFileSync(path.join(RAIZ, "js/01-almacen.js"), "utf8"), ctx, { filename: "01-almacen.js" });

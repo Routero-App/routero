@@ -27,7 +27,7 @@ function contexto(op) {
   };
   if (op.reducido !== undefined) ctx.matchMedia = function (q) { return { matches: /reduced-motion/.test(q) && op.reducido }; };
   if (op.LP) Object.keys(op.LP).forEach(function (k) { (ctx.LP = ctx.LP || {})[k] = op.LP[k]; });
-  ctx.window = ctx; vm.createContext(ctx);
+  ctx.window = ctx; vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx, "en");
   vm.runInContext(fs.readFileSync(path.join(RAIZ, "js/18-accesibilidad.js"), "utf8"), ctx, { filename: "js/18-accesibilidad.js" });
   return ctx.LP.a11y;
 }
@@ -116,31 +116,19 @@ prueba("tiempoAviso: el doble de tiempo si hay alguna ayuda encendida", function
   A.reiniciar(); A.poner({ fuente: true }); igual(A.tiempoAviso(6000), 12000);
 });
 
-prueba("textos: inglés por defecto, español si el idioma lo pide, y los mismos ids en los dos", function () {
+function diccionarios() {
+  var vm2 = require("vm"), c = {}; vm2.createContext(c); require("./ayuda_i18n").preparar(c, "en");
+  return c;
+}
+prueba("textos: inglés por defecto, español si el idioma lo pide, y las mismas claves a11y.* en los dos diccionarios", function () {
   var A = contexto({ almacen: {} });
   igual(A.t("a11y.title"), "Accessibility");
-  igual(Object.keys(A.TXT.en).sort(), Object.keys(A.TXT.es).sort(), "cada texto está en inglés y en español");
   igual(A.t("a11y.no-existe"), "a11y.no-existe", "una clave desconocida se devuelve tal cual");
-  var E = contexto({ almacen: {}, LP: { i18n: { idioma: function () { return "es"; } } } });
-  igual(E.t("a11y.title"), "Accesibilidad");
-  var F = contexto({ almacen: {}, LP: { i18n: { idioma: function () { return "fr"; } } } });
-  igual(F.t("a11y.title"), "Accessibility", "idioma sin diccionario → inglés");
-});
-
-prueba("si existe LP.t con la clave, manda LP.t; si no la tiene, se usa el diccionario local", function () {
-  var tt = function (k) { return "[" + k + "]"; };
-  tt.tiene = function (k) { return k === "a11y.title"; };
-  var A = contexto({ almacen: {}, LP: { t: tt } });
-  igual(A.t("a11y.title"), "[a11y.title]");
-  igual(A.t("a11y.done"), "Done");
-});
-
-prueba("si existe LP.i18n.agregar, los textos se registran con el prefijo a11y", function () {
-  var pedidos = [];
-  var A = contexto({ almacen: {}, LP: { i18n: { agregar: function (ns, dic) { pedidos.push([ns, Object.keys(dic)]); } } } });
-  igual(pedidos.length, 1);
-  igual(pedidos[0], ["a11y", ["en", "es"]]);
-  cierto(Object.keys(A.TXT.en).every(function (k) { return k.indexOf("a11y.") === 0; }), "todas las claves empiezan con a11y.");
+  var c = diccionarios(), I = c.LP.i18n;
+  var en = Object.keys(I.diccionario("en")).filter(function (k) { return k.indexOf("a11y.") === 0; }).sort();
+  var es = Object.keys(I.diccionario("es")).filter(function (k) { return k.indexOf("a11y.") === 0; }).sort();
+  cierto(en.length > 20); igual(en, es, "cada texto está en inglés y en español");
+  I.cambiar("es"); igual(c.LP.t("a11y.title"), "Accesibilidad");
 });
 
 (function correr(i) {

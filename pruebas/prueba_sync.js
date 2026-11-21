@@ -35,7 +35,8 @@ async function prueba() {
     } }
   };
   ctx.window = ctx;
-  vm.runInNewContext(fs.readFileSync(require.resolve("../js/03-sync.js"), "utf8"), ctx);
+  vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
+  vm.runInContext(fs.readFileSync(require.resolve("../js/03-sync.js"), "utf8"), ctx);
   await ctx.LP.sync.abrir();
   await new Promise(setImmediate);
   ctx.LP.sync.encolar({ ventas: [{ id: "venta" }] });

@@ -19,7 +19,7 @@ function lanza(fn, texto) { try { fn(); } catch (e) { if (texto && e.message.ind
 async function mundo() {
   var ctx = { console: console, setTimeout: setTimeout, clearTimeout: clearTimeout, Promise: Promise, Date: Date, Math: Math, JSON: JSON, Intl: Intl,
     document: { body: { classList: { toggle: function () {} } } } };
-  ctx.window = ctx; ctx.LP_SIN_ASISTENTE = true; vm.createContext(ctx);
+  ctx.window = ctx; ctx.LP_SIN_ASISTENTE = true; vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
   ["js/02-util.js", "js/00-datos-semilla.js", "js/01-almacen.js", "js/06-permisos.js"].forEach(function (f) {
     vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f });
   });

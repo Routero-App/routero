@@ -14,64 +14,64 @@ LP.permisos = (function () {
   "use strict";
 
   /** [clave, etiqueta, grupo]. "ver:<pantalla>" = entrar a la pantalla; "config:<sección>" = sección de Configuración. */
-  var CATALOGO = [
-    ["ver:inicio", "Ver Inicio", "Pantallas"],
-    ["ver:pos", "Ver Punto de venta", "Pantallas"],
-    ["ver:ventas", "Ver Ventas", "Pantallas"],
-    ["ver:clientes", "Ver Clientes", "Pantallas"],
-    ["ver:catalogo", "Ver Catálogo", "Pantallas"],
-    ["ver:inventario", "Ver Inventario", "Pantallas"],
-    ["ver:entregas", "Ver Entregas", "Pantallas"],
-    ["ver:pagos", "Ver Cobros", "Pantallas"],
-    ["ver:config", "Ver Configuración", "Pantallas"],
-    ["ver:pedidos-hoja", "Ver Hoja de pedidos", "Pantallas"],
-    ["clientes:editar", "Crear y editar clientes (e importarlos)", "Clientes"],
-    ["catalogo:editar", "Editar productos, presentaciones y precios", "Catálogo"],
-    ["costos:ver", "Ver y editar costos", "Catálogo"],
-    ["venta:crear", "Crear ventas", "Ventas"],
-    ["venta:cambiar_precio", "Cambiar el precio o dar descuento al vender", "Ventas"],
-    ["venta:anular", "Anular ventas", "Ventas"],
-    ["cobro:registrar", "Registrar cobros (según el alcance de ventas)", "Cobros"],
-    ["ruta:editar", "Armar y editar rutas de cualquier chofer", "Entregas"],
-    ["ruta:ver_propias", "Chofer: ver y cobrar solo lo de sus rutas", "Entregas"],
-    ["inventario:registrar", "Registrar entradas, ajustes y devoluciones", "Inventario"],
-    ["camiones:editar", "Crear y editar camiones", "Entregas"],
-    ["config:empresa", "Configurar empresa y recibo", "Configuración"],
-    ["config:impresora", "Configurar impresora", "Configuración"],
-    ["config:numeracion", "Configurar numeración", "Configuración"],
-    ["config:impuestos", "Configurar impuestos", "Configuración"],
-    ["config:inventario", "Configurar inventario", "Configuración"],
-    ["config:vendedores", "Configurar vendedores", "Configuración"],
-    ["config:zonas", "Configurar zonas y días", "Configuración"],
-    ["config:camiones", "Configurar camiones", "Configuración"],
-    ["config:precio", "Configurar precio y mínimo", "Configuración"],
-    ["config:acerca", "Ver Acerca de", "Configuración"],
-    ["config:importar", "Importar datos", "Configuración"],
-    ["config:respaldo", "Respaldo de datos", "Configuración"],
-    ["config:demo", "Datos de demostración", "Configuración"],
-    ["config:borrar", "Borrar todo", "Configuración"],
-    ["equipo:gestionar", "Gestionar el equipo (invitar, dar de baja, asignar perfil)", "Equipo"],
-    ["perfiles:editar", "Crear y editar perfiles y sus permisos", "Equipo"]
-  ];
+  var CATALOGO = LP.i18n.vivo(function () { return [
+    ["ver:inicio", LP.t("perm.1"), LP.t("perm.2")],
+    ["ver:pos", LP.t("perm.3"), LP.t("perm.2")],
+    ["ver:ventas", LP.t("perm.4"), LP.t("perm.2")],
+    ["ver:clientes", LP.t("perm.5"), LP.t("perm.2")],
+    ["ver:catalogo", LP.t("perm.6"), LP.t("perm.2")],
+    ["ver:inventario", LP.t("perm.7"), LP.t("perm.2")],
+    ["ver:entregas", LP.t("perm.8"), LP.t("perm.2")],
+    ["ver:pagos", LP.t("perm.9"), LP.t("perm.2")],
+    ["ver:config", LP.t("perm.a"), LP.t("perm.2")],
+    ["ver:pedidos-hoja", LP.t("perm.b"), LP.t("perm.2")],
+    ["clientes:editar", LP.t("perm.c"), LP.t("pers.2")],
+    ["catalogo:editar", LP.t("perm.d"), LP.t("perm.e")],
+    ["costos:ver", LP.t("perm.f"), LP.t("perm.e")],
+    ["venta:crear", LP.t("perm.g"), LP.t("perm.h")],
+    ["venta:cambiar_precio", LP.t("perm.i"), LP.t("perm.h")],
+    ["venta:anular", LP.t("perm.j"), LP.t("perm.h")],
+    ["cobro:registrar", LP.t("perm.k"), LP.t("perm.l")],
+    ["ruta:editar", LP.t("perm.m"), LP.t("perm.n")],
+    ["ruta:ver_propias", LP.t("perm.o"), LP.t("perm.n")],
+    ["inventario:registrar", LP.t("perm.p"), LP.t("sy.12")],
+    ["camiones:editar", LP.t("perm.q"), LP.t("perm.n")],
+    ["config:empresa", LP.t("perm.r"), LP.t("perm.s")],
+    ["config:impresora", LP.t("perm.t"), LP.t("perm.s")],
+    ["config:numeracion", LP.t("perm.u"), LP.t("perm.s")],
+    ["config:impuestos", LP.t("perm.v"), LP.t("perm.s")],
+    ["config:inventario", LP.t("perm.w"), LP.t("perm.s")],
+    ["config:vendedores", LP.t("perm.x"), LP.t("perm.s")],
+    ["config:zonas", LP.t("perm.y"), LP.t("perm.s")],
+    ["config:camiones", LP.t("perm.z"), LP.t("perm.s")],
+    ["config:precio", LP.t("perm.10"), LP.t("perm.s")],
+    ["config:acerca", LP.t("perm.11"), LP.t("perm.s")],
+    ["config:importar", LP.t("perm.12"), LP.t("perm.s")],
+    ["config:respaldo", LP.t("perm.13"), LP.t("perm.s")],
+    ["config:demo", LP.t("perm.14"), LP.t("perm.s")],
+    ["config:borrar", LP.t("perm.15"), LP.t("perm.s")],
+    ["equipo:gestionar", LP.t("perm.16"), LP.t("perm.17")],
+    ["perfiles:editar", LP.t("perm.18"), LP.t("perm.17")]
+  ] });
   var CLAVES = CATALOGO.map(function (c) { return c[0]; });
 
-  var ALCANCES = [
-    ["todas", "Todas las ventas"],
-    ["propias", "Solo las ventas que hizo la persona"],
-    ["propias_dia", "Solo las ventas que hizo la persona hoy"]
-  ];
+  var ALCANCES = LP.i18n.vivo(function () { return [
+    ["todas", LP.t("perm.19")],
+    ["propias", LP.t("perm.1a")],
+    ["propias_dia", LP.t("perm.1b")]
+  ] });
 
   /** Perfiles de ejemplo (los mismos que crea el servidor para cada empresa). Sirven de respaldo si el servidor aún no mandó el perfil. */
-  var PLANTILLAS = {
-    dueno: { nombre: "Dueño", color: "#1f6f5c", alcance_ventas: "todas", pantalla_inicial: "inicio",
+  var PLANTILLAS = LP.i18n.vivo(function () { return {
+    dueno: { nombre: LP.t("perm.1c"), color: "#1f6f5c", alcance_ventas: "todas", pantalla_inicial: "inicio",
       permisos: CLAVES.filter(function (c) { return c !== "ruta:ver_propias"; }) },
-    despacho: { nombre: "Despacho", color: "#2b5f9e", alcance_ventas: "todas", pantalla_inicial: "inicio",
+    despacho: { nombre: LP.t("perm.1d"), color: "#2b5f9e", alcance_ventas: "todas", pantalla_inicial: "inicio",
       permisos: ["ver:inicio", "ver:pos", "ver:ventas", "ver:clientes", "ver:catalogo", "ver:inventario", "ver:entregas", "ver:pagos", "ver:config", "ver:pedidos-hoja", "clientes:editar", "venta:crear", "cobro:registrar", "ruta:editar", "inventario:registrar", "camiones:editar", "config:empresa", "config:impresora", "config:impuestos", "config:inventario", "config:vendedores", "config:zonas", "config:camiones", "config:precio", "config:acerca", "config:importar"] },
-    vendedor: { nombre: "Vendedor", color: "#b5651d", alcance_ventas: "propias_dia", pantalla_inicial: "inicio",
+    vendedor: { nombre: LP.t("pers.a"), color: "#b5651d", alcance_ventas: "propias_dia", pantalla_inicial: "inicio",
       permisos: ["ver:inicio", "ver:pos", "ver:ventas", "ver:clientes", "ver:catalogo", "clientes:editar", "venta:crear", "venta:cambiar_precio", "cobro:registrar"] },
-    chofer: { nombre: "Chofer", color: "#6b4c9a", alcance_ventas: "propias_dia", pantalla_inicial: "entregas/chofer",
+    chofer: { nombre: LP.t("pers.8"), color: "#6b4c9a", alcance_ventas: "propias_dia", pantalla_inicial: "entregas/chofer",
       permisos: ["ver:entregas", "ver:pagos", "ruta:ver_propias", "cobro:registrar"] }
-  };
+  } });
 
   /**
    * Módulos que la empresa puede apagar (LP.pers.modulo, Configuración → Personalizar → Módulos).
@@ -98,7 +98,7 @@ LP.permisos = (function () {
   function perfilDe(s) {
     if (!s) return null;
     if (s.perfil && Array.isArray(s.perfil.permisos)) return s.perfil;
-    return PLANTILLAS[s.rol] || { nombre: "Sin perfil", permisos: [], alcance_ventas: "propias_dia", pantalla_inicial: "inicio" };
+    return PLANTILLAS[s.rol] || { nombre: LP.t("perm.1e"), permisos: [], alcance_ventas: "propias_dia", pantalla_inicial: "inicio" };
   }
 
   function poner(s) {

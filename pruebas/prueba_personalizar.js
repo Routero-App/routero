@@ -16,7 +16,7 @@ function cargar(pers, rol) {
   var attrs = {}, cfg = { personalizacion: pers };
   var ctx = { console: console, localStorage: { getItem: function () { return null; }, setItem: function () {} } };
   ctx.document = { body: { classList: { toggle: function () {} } }, documentElement: { setAttribute: function (k, v) { attrs[k] = v; }, removeAttribute: function (k) { delete attrs[k]; }, style: {} } };
-  ctx.window = ctx; vm.createContext(ctx);
+  ctx.window = ctx; vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
   ctx.LP = { datos: { config: function () { return cfg; } } };
   ["js/05-personalizar.js", "js/06-permisos.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f }); });
   ctx.LP.pers.refrescar();
@@ -115,7 +115,7 @@ prueba("Módulos: nunca conceden permisos (un vendedor con inventario encendido 
 });
 prueba("Módulos: sin LP.pers cargado (otras pruebas, otras páginas) los permisos funcionan como siempre", function () {
   var ctx = { console: console, document: { body: { classList: { toggle: function () {} } } } };
-  ctx.window = ctx; vm.createContext(ctx);
+  ctx.window = ctx; vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
   vm.runInContext(fs.readFileSync(path.join(RAIZ, "js/06-permisos.js"), "utf8"), ctx);
   ctx.LP.permisos.poner({ rol: "dueno", empresaId: "e", usuarioId: "u", nombre: "N" });
   igual(ctx.LP.permisos.puede("ver:inventario"), true);

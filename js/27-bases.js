@@ -15,45 +15,8 @@ LP.bases = (function () {
   var TIPOS = ["salida", "estacionamiento"];
   var MAX = { nombre: 80, direccion: 300, notas: 500, bases: 100 };
 
-  var TXT = {
-    en: {
-      "bases.titulo": "Bases", "bases.subtitulo": "Where your {vehiculos} depart from and where they are parked. Drivers see them at the start and end of their route.",
-      "bases.vacio": "No bases yet. Add where your {vehiculos} load and where they are kept overnight.",
-      "bases.agregar": "Add base", "bases.guardar": "Save bases", "bases.guardadas": "Bases saved", "bases.nueva": "New base",
-      "bases.nombre": "Name", "bases.direccion": "Address", "bases.notas": "Notes (gate code, hours)", "bases.lat": "Latitude (optional)", "bases.lng": "Longitude (optional)",
-      "bases.ayudaCoord": "Only if you want a precise pin. Type them yourself: Routero never reads your device's location.",
-      "bases.tipoSalida": "Departure (where {vehiculos} load and leave)", "bases.tipoEstac": "Parking (where {vehiculos} are kept overnight)",
-      "bases.activa": "Active", "bases.defSalida": "Default departure", "bases.defEstac": "Default parking",
-      "bases.salidaDe": "Depart from", "bases.estacionaEn": "Park at", "bases.abrirMapa": "Open in Maps",
-      "bases.camSalida": "Departs from", "bases.camEstac": "Parks at", "bases.predet": "Company default", "bases.ninguna": "None",
-      "bases.errNombre": "Each base needs a name (up to {n} letters).", "bases.errDireccion": "Each base needs an address (up to {n} letters).",
-      "bases.errNotas": "Notes can have up to {n} letters.", "bases.errTipos": "Choose at least one type: departure or parking.",
-      "bases.errCoord": "Latitude and longitude go together: type both or leave both empty.", "bases.errRango": "Latitude must be between -90 and 90 and longitude between -180 and 180.",
-      "bases.errMax": "A company can have up to {n} bases.", "bases.inactiva": "inactive"
-    },
-    es: {
-      "bases.titulo": "Bases", "bases.subtitulo": "De dónde salen y dónde se estacionan sus {vehiculos}. El chofer las ve al inicio y al final de su ruta.",
-      "bases.vacio": "Todavía no hay bases. Agregue dónde cargan sus {vehiculos} y dónde pasan la noche.",
-      "bases.agregar": "Agregar base", "bases.guardar": "Guardar bases", "bases.guardadas": "Bases guardadas", "bases.nueva": "Base nueva",
-      "bases.nombre": "Nombre", "bases.direccion": "Dirección", "bases.notas": "Notas (código del portón, horario)", "bases.lat": "Latitud (opcional)", "bases.lng": "Longitud (opcional)",
-      "bases.ayudaCoord": "Solo si quiere un punto exacto. Escríbalas usted: Routero nunca lee la ubicación del aparato.",
-      "bases.tipoSalida": "Salida (donde los {vehiculos} cargan y salen)", "bases.tipoEstac": "Estacionamiento (donde pasan la noche los {vehiculos})",
-      "bases.activa": "Activa", "bases.defSalida": "Salida predeterminada", "bases.defEstac": "Estacionamiento predeterminado",
-      "bases.salidaDe": "Salir de", "bases.estacionaEn": "Estacionar en", "bases.abrirMapa": "Abrir en Mapas",
-      "bases.camSalida": "Sale de", "bases.camEstac": "Se estaciona en", "bases.predet": "La predeterminada de la empresa", "bases.ninguna": "Ninguna",
-      "bases.errNombre": "Cada base necesita un nombre (hasta {n} letras).", "bases.errDireccion": "Cada base necesita una dirección (hasta {n} letras).",
-      "bases.errNotas": "Las notas pueden tener hasta {n} letras.", "bases.errTipos": "Elija al menos un tipo: salida o estacionamiento.",
-      "bases.errCoord": "Latitud y longitud van juntas: escriba las dos o deje las dos vacías.", "bases.errRango": "La latitud va de -90 a 90 y la longitud de -180 a 180.",
-      "bases.errMax": "Una empresa puede tener hasta {n} bases.", "bases.inactiva": "inactiva"
-    }
-  };
-  function t(k, p) {
-    if (LP.t && LP.t.tiene && LP.t.tiene(k)) return LP.t(k, p);
-    var d = (TXT[(LP.i18n && LP.i18n.idioma && LP.i18n.idioma()) || 'en'] || TXT.en);
-    var s = d[k] || TXT.en[k] || k;
-    return p ? s.replace(/\{(\w+)\}/g, function (_, x) { return p[x] != null ? p[x] : ''; }) : s;
-  }
-  if (LP.i18n && LP.i18n.agregar) LP.i18n.agregar('bases', TXT);
+  /* Los textos están en js/i18n/en.js y es.js (claves "bases.*"). LP.i18n.agregar("bases", { en: {…}, es: {…} }) sigue sirviendo para módulos nuevos. */
+  function t(k, p) { return LP.t(k, p); }
 
   function esc(v) { return LP.util && LP.util.esc ? LP.util.esc(v) : String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function vehiculos() { return LP.voc ? LP.voc("vehiculo", { plural: true }) : "trucks"; }
@@ -236,7 +199,7 @@ LP.bases = (function () {
     dibujar();
   }
 
-  return { TIPOS: TIPOS, MAX: MAX, TXT: TXT, t: t, normalizar: normalizar, validar: validar, vacia: vacia, lista: lista, activas: activas, porId: porId,
+  return { TIPOS: TIPOS, MAX: MAX, t: t, normalizar: normalizar, validar: validar, vacia: vacia, lista: lista, activas: activas, porId: porId,
     coherentes: coherentes, predeterminada: predeterminada, deCamion: deCamion, urlMapa: urlMapa, tarjetaRuta: tarjetaRuta, selectoresCamion: selectoresCamion,
     resumenCamion: resumenCamion, pintar: pintar };
 })();

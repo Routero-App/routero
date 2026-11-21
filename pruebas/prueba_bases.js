@@ -27,7 +27,7 @@ function mundo(extra) {
       permisos: { puedeCobrar: function () { return true; } },
       datos: { config: function () { return m.config; }, paradas: function () { return m.entregas; }, cliente: function () { return {}; }, saldoVenta: function () { return 0; }, cajasVenta: function () { return 1; },
         nuevoId: function (p) { return p + "1"; }, guardarConfig: function (c) { m.config = c; m.guardado = c; } } } };
-  ctx.window = ctx; vm.createContext(ctx);
+  ctx.window = ctx; vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx, "en");
   ["02-util.js", "05-personalizar.js", "27-bases.js", "26-entregas.js"].forEach(function (f) { cargar(ctx, f); });
   m.ctx = ctx; m.B = ctx.LP.bases;
   m.render = function () {
@@ -137,7 +137,7 @@ prueba("Selectores del camión: solo si hay bases; ofrecen solo las activas del 
 
 prueba("Permisos: la sección Bases la ve quien tiene config:empresa o camiones:editar (y solo con el módulo de camiones)", function () {
   function P(rol, mods) {
-    var ctx = { console: console, document: { body: { classList: { toggle: function () {} } } } }; ctx.window = ctx; vm.createContext(ctx);
+    var ctx = { console: console, document: { body: { classList: { toggle: function () {} } } } }; ctx.window = ctx; vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx, "en");
     cargar(ctx, "06-permisos.js");
     if (mods) ctx.LP.pers = { modulo: function (k) { return mods[k] !== false; } };
     ctx.LP.permisos.poner({ rol: rol, empresaId: "e", usuarioId: "u", nombre: "N" }); return ctx.LP.permisos;
@@ -150,13 +150,12 @@ prueba("Permisos: la sección Bases la ve quien tiene config:empresa o camiones:
 });
 
 prueba("Textos: inglés por defecto, español completo con las mismas claves, y se usa el vocabulario de la empresa", function () {
-  var m = mundo(), B = m.B, en = Object.keys(B.TXT.en), es = Object.keys(B.TXT.es);
-  assert.deepEqual(en.sort(), es.sort()); en.forEach(function (k) { assert(/^bases\./.test(k), k); assert(B.TXT.en[k] && B.TXT.es[k], k); });
+  var m = mundo(), B = m.B, I = m.ctx.LP.i18n;
+  var en = Object.keys(I.diccionario("en")).filter(function (k) { return /^bases\./.test(k); }).sort(), es = Object.keys(I.diccionario("es")).filter(function (k) { return /^bases\./.test(k); }).sort();
+  assert(en.length > 30); assert.deepEqual(en, es);
   assert.equal(B.t("bases.salidaDe"), "Depart from"); assert.equal(B.t("bases.estacionaEn"), "Park at");
-  m.ctx.LP.i18n = { idioma: function () { return "es"; } }; assert.equal(B.t("bases.salidaDe"), "Salir de");
-  m.ctx.LP.i18n = null; assert.equal(B.t("bases.errNombre", { n: 80 }), "Each base needs a name (up to 80 letters).");
-  var usado = false; m.ctx.LP.t = Object.assign(function (k) { usado = true; return "T:" + k; }, { tiene: function (k) { return k === "bases.salidaDe"; } });
-  assert.equal(B.t("bases.salidaDe"), "T:bases.salidaDe"); assert(usado); assert.equal(B.t("bases.estacionaEn"), "Park at", "sin la clave en LP.t cae al diccionario local");
+  assert.equal(B.t("bases.errNombre", { n: 80 }), "Each base needs a name (up to 80 letters).");
+  I.cambiar("es"); assert.equal(B.t("bases.salidaDe"), "Salir de");
   var m2 = mundo(); m2.ctx.LP.voc = function () { return "van"; }; m2.config.bases = []; assert(/van/.test(m2.B.t("bases.vacio", { vehiculos: "van" })));
 });
 

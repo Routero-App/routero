@@ -10,6 +10,7 @@ sin costos para despacho · vendedor solo ve sus ventas · apagado con LP_SUPABA
 """
 import os, sys, re, json, time, base64, hashlib
 from playwright.sync_api import sync_playwright, expect
+from idioma_es import IDIOMA_ES
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 CAP = os.path.join(RAIZ, "pruebas", "capturas"); os.makedirs(CAP, exist_ok=True)
@@ -124,7 +125,7 @@ class Falso:
 
 def nuevo(nav, falso, extra_init="", sin_login=False):
     ctx = nav.new_context(viewport={"width": 1194, "height": 834})
-    ctx.add_init_script("window.LP_SIN_LEGAL = true; window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true;" + extra_init)
+    ctx.add_init_script(IDIOMA_ES + "window.LP_SIN_LEGAL = true; window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true;" + extra_init)
     # lo que no sea el servidor falso, bloqueado y contado
     def bloquear(route, req):
         falso.externas.append(req.url); route.abort()
@@ -377,7 +378,7 @@ def correr(nombre, url, nav):
         srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Silencioso, directory=RAIZ))
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         ctx = nav.new_context(viewport={"width": 1194, "height": 834})
-        ctx.add_init_script("window.LP_SIN_ASISTENTE = true;")
+        ctx.add_init_script(IDIOMA_ES + "window.LP_SIN_ASISTENTE = true;")
         ctx.route(re.compile(r"^https?://(?!localhost)"), lambda r, q: r.abort())
         pg = ctx.new_page()
         pg.goto("http://localhost:%d/index.html" % srv.server_address[1]); pg.wait_for_selector("body.listo", timeout=15000)

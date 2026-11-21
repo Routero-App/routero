@@ -63,7 +63,7 @@ function nuevoMundo(opc) {
   };
   ctx.window = ctx; ctx.LP_SIN_ASISTENTE = false;
   if (opc.pagina) ctx.ROUTERO_PAGINA = opc.pagina;   // páginas chicas para probar la paginación
-  vm.createContext(ctx);
+  vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
   function cargar(f) { vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f }); }
   cargar("js/02-util.js"); cargar("js/00-datos-semilla.js"); cargar("js/01-almacen.js");
   var sb = srv.cliente(m.sesion);

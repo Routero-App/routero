@@ -32,15 +32,17 @@ class Suscripciones(L.Falso):
         else:data=d
         return route.fulfill(status=status,headers=dict(L.CORS,**{"content-type":"application/json"}),body=json.dumps(data))
 
+EN="window.LP_IDIOMA_INICIAL=\"en\";"  # esta prueba corre en inglés (idioma por defecto)
+
 def correr(nombre,url,nav):
-    falso=Suscripciones();ctx,pg=L.nuevo(nav,falso)
+    falso=Suscripciones();ctx,pg=L.nuevo(nav,falso,EN)
     L.entrar(pg,url,"dueno@x.com","clave1234");pg.wait_for_selector("body.listo")
     pg.evaluate("location.hash='#/plan'");expect(pg.locator("#contenido")).to_contain_text("support@example.com")
     expect(pg.locator('a[href="#/operador"]')).to_be_visible()
     pg.click('a[href="#/operador"]');expect(pg.locator("#op-results")).to_contain_text("Example <company>")
     pg.click('[data-edit="0"]');pg.select_option("#sub-status","suspendida");pg.fill("#sub-reason","Test suspension")
     pg.get_by_role("button",name="Confirm change",exact=True).click()
-    expect(pg.locator("#op-results")).to_contain_text("suspendida")
+    expect(pg.locator("#op-results")).to_contain_text("Suspended")
     assert len(falso.cambios)==1 and falso.cambios[0]["p_version"]==1
     assert falso.cambios[0]["p_op"]
     pg.wait_for_function("() => LP.suscripciones.soloLectura()")
@@ -53,7 +55,7 @@ def correr(nombre,url,nav):
     assert not pg.errores,pg.errores
     assert not falso.externas,falso.externas
     ctx.close()
-    falso=Suscripciones(False);ctx,pg=L.nuevo(nav,falso)
+    falso=Suscripciones(False);ctx,pg=L.nuevo(nav,falso,EN)
     L.entrar(pg,url,"dueno@x.com","clave1234");pg.wait_for_selector("body.listo")
     pg.evaluate("location.hash='#/operador'");expect(pg.locator("#op-status")).to_contain_text("Operator access required")
     assert not falso.cambios

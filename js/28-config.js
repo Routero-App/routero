@@ -7,9 +7,9 @@
 (function () {
   "use strict";
   var U = LP.util, ui = LP.ui, D = LP.datos, IC = LP.ui.IC, voc = LP.voc;
-  var SECCIONES = [["plan", "My plan"], ["cuenta", "Mi cuenta"], ["empresa", "Empresa y recibo"], ["personalizar", "Personalizar"], ["accesibilidad", "Accessibility"], ["impresora", "Impresora"], ["numeracion", "Numeración"], ["impuestos", "Impuestos"], ["inventario", "Inventario"],
-    ["vendedores", "Vendedores"], ["zonas", "Zonas y días"], ["camiones", "Camiones"], ["bases", "Bases"], ["precio", "Precio y mínimo"],
-    ["equipo", "Equipo"], ["traer-piloto", "Traer datos del piloto"], ["respaldo", "Respaldo"], ["demo", "Material de prueba"], ["borrar", "Borrar todo"], ["acerca", "Acerca de"]];
+  var SECCIONES = LP.i18n.vivo(function () { return [["plan", LP.t("plan.menu")], ["cuenta", LP.t("cuenta.menu")], ["empresa", LP.t("cfg.1")], ["personalizar", LP.t("cfg.2")], ["accesibilidad", LP.t("a11y.title")], ["impresora", LP.t("imp.f")], ["numeracion", LP.t("cfg.3")], ["impuestos", LP.t("pers.k")], ["inventario", LP.t("sy.12")],
+    ["vendedores", LP.t("pers.b")], ["zonas", LP.t("pers.w")], ["camiones", LP.t("pers.3")], ["bases", LP.t("bases.titulo")], ["precio", LP.t("cfg.4")],
+    ["equipo", LP.t("perm.17")], ["traer-piloto", LP.t("cfg.5")], ["respaldo", LP.t("cfg.6")], ["demo", LP.t("com.1v")], ["borrar", LP.t("perm.15")], ["idioma", LP.t("idioma.rot")], ["acerca", LP.t("cfg.7")]] });
   /** Nombre de la sección en el menú de Configuración: vendedores y camiones usan el vocabulario de la empresa. */
   function nombreSeccion(s) {
     if (s[0] === "vendedores") return LP.voc("vendedor", { plural: true, mayus: true });
@@ -20,7 +20,7 @@
   }
   /** Secciones que esta persona puede ver ("Equipo" solo existe con inicio de sesión). */
   function seccionesVisibles() {
-    return SECCIONES.filter(function (s) { return ((s[0] !== "equipo" && s[0] !== "traer-piloto") || (LP.login && LP.login.activo && LP.permisos.actual())) && LP.permisos.puede("config:" + s[0]); });
+    return SECCIONES.filter(function (s) { return s[0] === "idioma" || (((s[0] !== "equipo" && s[0] !== "traer-piloto") || (LP.login && LP.login.activo && LP.permisos.actual())) && LP.permisos.puede("config:" + s[0])); });   // el idioma es de este dispositivo: lo puede cambiar cualquiera
   }
 
   LP.pantallas.config = {
@@ -29,7 +29,7 @@
       if (args[0] === "traer-piloto" && LP.login && LP.login.activo) return LP.traerPiloto.pantalla(el);
       if (args[0] === "importar-clientes") return LP.importar.clientes(el);
       if (args[0] === "importar-productos") return LP.importar.productos(el);
-      ui.encabezado("Configuración", "Datos del negocio, impresora, respaldo y más");
+      ui.encabezado(LP.t("perm.s"), LP.t("cfg.8"));
       el.innerHTML = '<div class="chips mb">' + SEC.map(function (s) { return '<a class="chip" href="#/config/' + s[0] + '">' + esc(nombreSeccion(s)) + "</a>"; }).join("") + "</div>" +
         '<div style="max-width:960px">' + SEC.map(function (s) { return '<section class="tarjeta" id="sec-' + s[0] + '"></section>'; }).join("") + "</div>";
       SEC.forEach(function (s) { pintarSeccion(el, s[0]); });
@@ -48,7 +48,7 @@
       '<input id="' + id + '" value="' + esc(val) + '"' + (extra.modo ? ' inputmode="' + extra.modo + '"' : "") + (extra.tipo ? ' type="' + extra.tipo + '"' : "") + ">") +
       (extra.ayuda ? '<span class="ayuda">' + esc(extra.ayuda) + "</span>" : "") + "</div>";
   }
-  function guardarCfg(cfg, msg) { D.guardarConfig(cfg); ui.toast(msg || "Configuración guardada"); }
+  function guardarCfg(cfg, msg) { D.guardarConfig(cfg); ui.toast(msg || LP.t("cfg.9")); }
 
   function pintarSeccion(raiz, id) {
     var el = raiz.querySelector("#sec-" + id), cfg = D.config();
@@ -57,7 +57,7 @@
   }
 
   var SECCIONES_FN = {
-    plan: function (el) { el.innerHTML = '<h3>My plan</h3><a class="btn" href="#/plan">View subscription and limits</a>'; },
+    plan: function (el) { el.innerHTML = '<h3>' + LP.util.esc(LP.t("plan.titulo")) + '</h3><a class="btn" href="#/plan">' + LP.util.esc(LP.t("plan.ver")) + '</a>'; },
     cuenta: function (el) { LP.cuenta.pintar(el); },
     /* ---------------- Personalizar: vocabulario, módulos, vistas, recibo y aspecto (js/28-personalizar.js) ---------------- */
     personalizar: function (el) { LP.personalizarUI.pintar(el); },
@@ -74,29 +74,29 @@
     /* ---------------- Empresa ---------------- */
     empresa: function (el, cfg) {
       var e = cfg.empresa, m = cfg.marca || {}, logo = m.logo || "";
-      el.innerHTML = cab("Empresa y recibo", "Nombre, logo y colores de su negocio, y los textos que salen en cada recibo. No se imprime dirección física.") +
-        '<div class="rejilla r3">' + inp("ce-nombre", "Nombre", e.nombre) + inp("ce-tel", "Teléfono", e.telefono, { modo: "tel" }) + inp("ce-email", "Correo", e.email, { tipo: "email" }) + "</div>" +
-        '<h4 class="mt">Marca</h4><div class="rejilla r3 mt-s">' + inp("ce-corto", "Nombre corto (barra lateral)", m.nombreCorto || "") + inp("ce-eslogan", "Eslogan (opcional)", m.eslogan || "") + inp("ce-web", "Sitio web (opcional)", m.sitioWeb || "") + "</div>" +
-        '<div class="rejilla r3 mt-s">' + inp("ce-ciudad", "Ciudad (para clientes nuevos)", m.ciudad || "") + inp("ce-estado", "Estado", m.estado || "") + "</div>" +
-        '<div class="rejilla r2 mt"><div class="campo"><label for="ce-c1">Color principal (barra)</label><div class="fila" style="flex-wrap:nowrap"><input type="color" id="ce-c1p" value="' + esc(m.colorPrincipal || "#12263F") + '" style="width:56px;min-height:44px;padding:2px" aria-label="Elegir color principal"><input id="ce-c1" value="' + esc(m.colorPrincipal || "#12263F") + '" maxlength="7" autocomplete="off"></div></div>' +
-        '<div class="campo"><label for="ce-c2">Color de acento (botones)</label><div class="fila" style="flex-wrap:nowrap"><input type="color" id="ce-c2p" value="' + esc(m.colorAcento || "#F0761E") + '" style="width:56px;min-height:44px;padding:2px" aria-label="Elegir color de acento"><input id="ce-c2" value="' + esc(m.colorAcento || "#F0761E") + '" maxlength="7" autocomplete="off"></div></div></div>' +
+      el.innerHTML = cab(LP.t("cfg.1"), LP.t("cfg.a")) +
+        '<div class="rejilla r3">' + inp("ce-nombre", LP.t("cli.g"), e.nombre) + inp("ce-tel", LP.t("pers.1k"), e.telefono, { modo: "tel" }) + inp("ce-email", LP.t("login.s"), e.email, { tipo: "email" }) + "</div>" +
+        '<h4 class="mt">' + LP.t("cfg.b") + '</h4><div class="rejilla r3 mt-s">' + inp("ce-corto", LP.t("cfg.c"), m.nombreCorto || "") + inp("ce-eslogan", LP.t("cfg.d"), m.eslogan || "") + inp("ce-web", LP.t("cfg.e"), m.sitioWeb || "") + "</div>" +
+        '<div class="rejilla r3 mt-s">' + inp("ce-ciudad", LP.t("cfg.f"), m.ciudad || "") + inp("ce-estado", LP.t("asis.f"), m.estado || "") + "</div>" +
+        '<div class="rejilla r2 mt"><div class="campo"><label for="ce-c1">' + LP.t("asis.g") + '</label><div class="fila" style="flex-wrap:nowrap"><input type="color" id="ce-c1p" value="' + esc(m.colorPrincipal || "#12263F") + '" style="width:56px;min-height:44px;padding:2px" aria-label="' + esc(LP.t("asis.pick1")) + '"><input id="ce-c1" value="' + esc(m.colorPrincipal || "#12263F") + '" maxlength="7" autocomplete="off"></div></div>' +
+        '<div class="campo"><label for="ce-c2">' + LP.t("asis.h") + '</label><div class="fila" style="flex-wrap:nowrap"><input type="color" id="ce-c2p" value="' + esc(m.colorAcento || "#F0761E") + '" style="width:56px;min-height:44px;padding:2px" aria-label="' + esc(LP.t("asis.pick2")) + '"><input id="ce-c2" value="' + esc(m.colorAcento || "#F0761E") + '" maxlength="7" autocomplete="off"></div></div></div>' +
         '<div id="ce-avisos"></div>' +
-        '<div class="rejilla r2 mt"><div class="campo"><span class="etiqueta">Logo (PNG o JPEG)</span><div class="fila"><div id="ce-logo-vista"></div><label class="btn" for="ce-logo" style="cursor:pointer">Elegir imagen…</label><input type="file" id="ce-logo" accept="image/png,image/jpeg" class="oculto" aria-label="Elegir logo"><button type="button" class="btn btn-secundario" data-a="quitar-logo">Quitar logo</button></div><span class="ayuda">Se reduce solo a menos de 200 KB.</span></div>' +
-        '<div class="campo"><span class="etiqueta">Recibo</span><label class="casilla"><input type="checkbox" id="ce-logo-recibo"' + (m.logoEnRecibo ? " checked" : "") + "> Mostrar el logo arriba en el recibo</label></div></div>" +
-        '<h4 class="mt">Textos del recibo</h4><div class="pila mt-s">' + inp("ce-aviso", "Aviso legal (arriba del recibo)", e.avisoLegal, { area: 3 }) +
-        '<div class="rejilla r3">' + inp("ce-soda", "Línea del impuesto a bebidas", e.lineaSoda) + inp("ce-pie1", "Pie 1", e.pie1) + inp("ce-pie2", "Pie 2", e.pie2) + "</div></div>" +
-        '<div class="grupo-botones mt" style="justify-content:flex-end"><button type="button" class="btn" data-a="asistente">Abrir asistente de primera vez</button><button type="button" class="btn btn-primario" data-g>Guardar</button></div>';
+        '<div class="rejilla r2 mt"><div class="campo"><span class="etiqueta">' + LP.t("cfg.g") + '</span><div class="fila"><div id="ce-logo-vista"></div><label class="btn" for="ce-logo" style="cursor:pointer">' + LP.t("asis.j") + '</label><input type="file" id="ce-logo" accept="image/png,image/jpeg" class="oculto" aria-label="' + esc(LP.t("asis.k")) + '"><button type="button" class="btn btn-secundario" data-a="quitar-logo">' + LP.t("cfg.h") + '</button></div><span class="ayuda">' + LP.t("cfg.i") + '</span></div>' +
+        '<div class="campo"><span class="etiqueta">' + LP.t("pag.14") + '</span><label class="casilla"><input type="checkbox" id="ce-logo-recibo"' + (m.logoEnRecibo ? " checked" : "") + "> " + LP.t("cfg.j") + "</label></div></div>" +
+        '<h4 class="mt">' + LP.t("cfg.k") + '</h4><div class="pila mt-s">' + inp("ce-aviso", LP.t("cfg.l"), e.avisoLegal, { area: 3 }) +
+        '<div class="rejilla r3">' + inp("ce-soda", LP.t("cfg.m"), e.lineaSoda) + inp("ce-pie1", LP.t("cfg.n"), e.pie1) + inp("ce-pie2", LP.t("cfg.o"), e.pie2) + "</div></div>" +
+        '<div class="grupo-botones mt" style="justify-content:flex-end"><button type="button" class="btn" data-a="asistente">' + LP.t("cfg.p") + '</button><button type="button" class="btn btn-primario" data-g>' + LP.t("cli.1o") + '</button></div>';
       var primero = el.querySelector("#ce-c1"), segundo = el.querySelector("#ce-c2");
       function vista() {
         var av = LP.marca.avisos(primero.value, segundo.value), caja = el.querySelector("#ce-avisos");
         caja.innerHTML = av.map(function (a) {
           return '<div class="aviso-caja aviso mt-s">' + IC.alerta + '<span style="flex:1">' + esc(a.mensaje) + "</span>" +
-            (a.sugerido ? '<button type="button" class="btn btn-chico" data-sug="' + a.campo + '" data-c="' + a.sugerido + '">Usar ' + a.sugerido + "</button>" : "") + "</div>";
+            (a.sugerido ? '<button type="button" class="btn btn-chico" data-sug="' + a.campo + '" data-c="' + a.sugerido + '">' + LP.t("asis.n") + ' ' + a.sugerido + "</button>" : "") + "</div>";
         }).join("");
         if (LP.marca.hexValido(primero.value) && LP.marca.hexValido(segundo.value)) LP.marca.vistaPrevia({ colorPrincipal: primero.value, colorAcento: segundo.value, nombreCorto: el.querySelector("#ce-corto").value.trim() || undefined, eslogan: el.querySelector("#ce-eslogan").value.trim(), logo: logo });
       }
       function logoVista() {
-        el.querySelector("#ce-logo-vista").innerHTML = logo ? '<img src="' + esc(logo) + '" alt="Logo" style="max-height:48px;max-width:160px;background:#eee;border-radius:6px">' : '<span class="sub">Sin logo</span>';
+        el.querySelector("#ce-logo-vista").innerHTML = logo ? '<img src="' + esc(logo) + '" alt="' + esc(LP.t("asis.p")) + '" style="max-height:48px;max-width:160px;background:#eee;border-radius:6px">' : '<span class="sub">' + LP.t("asis.o") + '</span>';
       }
       logoVista();
       [["#ce-c1", "#ce-c1p"], ["#ce-c2", "#ce-c2p"]].forEach(function (par) {
@@ -109,7 +109,7 @@
       window.addEventListener("hashchange", alIr);
       el.querySelector("#ce-logo").addEventListener("change", function (ev) {
         var f = ev.target.files && ev.target.files[0]; if (!f) return;
-        LP.marca.reducirLogo(f).then(function (d) { logo = d; logoVista(); vista(); ui.toast("Logo listo. Toque Guardar."); }, function (er) { ui.avisar(er.message, "Logo"); });
+        LP.marca.reducirLogo(f).then(function (d) { logo = d; logoVista(); vista(); ui.toast(LP.t("cfg.q")); }, function (er) { ui.avisar(er.message, LP.t("asis.p")); });
         ev.target.value = "";
       });
       ui.al(el, "click", "[data-sug]", function (b) {
@@ -123,7 +123,7 @@
         else if (a === "asistente" && LP.asistente) LP.asistente.abrir(1);
       });
       el.querySelector("[data-g]").onclick = function () {
-        if (!LP.marca.hexValido(primero.value) || !LP.marca.hexValido(segundo.value)) { ui.toast("Escriba los colores como #RRGGBB.", { tipo: "aviso" }); return; }
+        if (!LP.marca.hexValido(primero.value) || !LP.marca.hexValido(segundo.value)) { ui.toast(LP.t("asis.r"), { tipo: "aviso" }); return; }
         var c = D.config();
         c.empresa.nombre = el.querySelector("#ce-nombre").value.trim() || c.empresa.nombre;
         c.empresa.telefono = el.querySelector("#ce-tel").value.trim();
@@ -147,18 +147,18 @@
     /* ---------------- Impresora ---------------- */
     impresora: function (el, cfg) {
       var im = cfg.impresion;
-      el.innerHTML = cab("Impresora", "Star Micronics (SM-T300i 3″, SM-T400i 4″, mC-Print3, TSP…) con la app gratis Star PassPRNT, o cualquier impresora desde el navegador.") +
-        '<div class="rejilla r2"><div class="campo"><span class="etiqueta">Cómo imprimir</span>' +
-        '<label class="casilla"><input type="radio" name="ci-metodo" value="passprnt"' + (im.metodo !== "navegador" ? " checked" : "") + "> Star PassPRNT (recomendado en el iPad)</label>" +
-        '<label class="casilla"><input type="radio" name="ci-metodo" value="navegador"' + (im.metodo === "navegador" ? " checked" : "") + "> Desde el navegador (AirPrint / computadora)</label></div>" +
-        '<div class="campo"><span class="etiqueta">Papel</span><div class="segmentado" id="ci-papel"><button type="button" data-p="3" class="' + (im.papel !== "4" ? "activo" : "") + '">3 pulgadas (80 mm)</button><button type="button" data-p="4" class="' + (im.papel === "4" ? "activo" : "") + '">4 pulgadas (112 mm)</button></div></div></div>' +
-        '<div class="rejilla r3 mt"><div class="campo"><label for="ci-copias">Copias</label><select id="ci-copias">' + ui.opciones([1, 2, 3, 4, 5], im.copias) + "</select></div>" +
-        '<div class="campo"><label for="ci-corte">Corte del papel</label><select id="ci-corte">' + ui.opciones([{ v: "partial", t: "Parcial" }, { v: "full", t: "Completo" }, { v: "tearbar", t: "Barra para arrancar" }, { v: "nocut", t: "Sin corte" }], im.corte) + "</select></div>" +
-        '<div class="campo"><span class="etiqueta">Firma</span><label class="casilla"><input type="checkbox" id="ci-firma"' + (im.mostrarFirma !== false ? " checked" : "") + "> Línea de firma en el recibo</label></div></div>" +
-        '<details class="mt"><summary class="negrita" style="min-height:44px;display:flex;align-items:center;cursor:pointer">Opciones avanzadas (columnas y puntos)</summary><div class="rejilla r4 mt-s">' +
-        inp("ci-c3", "Columnas 3″", im.columnas["3"], { modo: "numeric" }) + inp("ci-c4", "Columnas 4″", im.columnas["4"], { modo: "numeric" }) +
-        inp("ci-p3", "Puntos 3″", im.puntos["3"], { modo: "numeric", ayuda: "120–832" }) + inp("ci-p4", "Puntos 4″", im.puntos["4"], { modo: "numeric", ayuda: "120–832" }) + "</div></details>" +
-        '<div class="grupo-botones mt" style="justify-content:flex-end"><button type="button" class="btn" data-a="guia">Guía Star PassPRNT</button><button type="button" class="btn" data-a="prueba">' + IC.imprimir + 'Imprimir prueba</button><button type="button" class="btn btn-primario" data-a="guardar">Guardar</button></div>';
+      el.innerHTML = cab(LP.t("imp.f"), LP.t("cfg.r")) +
+        '<div class="rejilla r2"><div class="campo"><span class="etiqueta">' + LP.t("cfg.s") + '</span>' +
+        '<label class="casilla"><input type="radio" name="ci-metodo" value="passprnt"' + (im.metodo !== "navegador" ? " checked" : "") + "> " + LP.t("cfg.t") + "</label>" +
+        '<label class="casilla"><input type="radio" name="ci-metodo" value="navegador"' + (im.metodo === "navegador" ? " checked" : "") + "> " + LP.t("cfg.u") + "</label></div>" +
+        '<div class="campo"><span class="etiqueta">' + LP.t("imp.i") + '</span><div class="segmentado" id="ci-papel"><button type="button" data-p="3" class="' + (im.papel !== "4" ? "activo" : "") + '">' + LP.t("cfg.v") + '</button><button type="button" data-p="4" class="' + (im.papel === "4" ? "activo" : "") + '">' + LP.t("cfg.w") + '</button></div></div></div>' +
+        '<div class="rejilla r3 mt"><div class="campo"><label for="ci-copias">' + LP.t("cfg.x") + '</label><select id="ci-copias">' + ui.opciones([1, 2, 3, 4, 5], im.copias) + "</select></div>" +
+        '<div class="campo"><label for="ci-corte">' + LP.t("cfg.y") + '</label><select id="ci-corte">' + ui.opciones([{ v: "partial", t: "Parcial" }, { v: "full", t: LP.t("cfg.z") }, { v: "tearbar", t: LP.t("cfg.10") }, { v: "nocut", t: LP.t("cfg.11") }], im.corte) + "</select></div>" +
+        '<div class="campo"><span class="etiqueta">' + LP.t("ven.13") + '</span><label class="casilla"><input type="checkbox" id="ci-firma"' + (im.mostrarFirma !== false ? " checked" : "") + "> " + LP.t("cfg.12") + "</label></div></div>" +
+        '<details class="mt"><summary class="negrita" style="min-height:44px;display:flex;align-items:center;cursor:pointer">' + LP.t("cfg.13") + '</summary><div class="rejilla r4 mt-s">' +
+        inp("ci-c3", LP.t("cfg.14"), im.columnas["3"], { modo: "numeric" }) + inp("ci-c4", LP.t("cfg.15"), im.columnas["4"], { modo: "numeric" }) +
+        inp("ci-p3", LP.t("cfg.16"), im.puntos["3"], { modo: "numeric", ayuda: "120–832" }) + inp("ci-p4", LP.t("cfg.17"), im.puntos["4"], { modo: "numeric", ayuda: "120–832" }) + "</div></details>" +
+        '<div class="grupo-botones mt" style="justify-content:flex-end"><button type="button" class="btn" data-a="guia">' + LP.t("cfg.18") + '</button><button type="button" class="btn" data-a="prueba">' + IC.imprimir + LP.t("cfg.19") + '</button><button type="button" class="btn btn-primario" data-a="guardar">' + LP.t("cli.1o") + '</button></div>';
       var papel = im.papel || "3";
       ui.al(el, "click", "[data-p]", function (b) { papel = b.getAttribute("data-p"); el.querySelectorAll("[data-p]").forEach(function (x) { x.classList.toggle("activo", x === b); }); });
       function leer() {
@@ -168,15 +168,15 @@
         i.mostrarFirma = el.querySelector("#ci-firma").checked;
         var c3 = U.aEntero(el.querySelector("#ci-c3").value), c4 = U.aEntero(el.querySelector("#ci-c4").value);
         var p3 = U.aEntero(el.querySelector("#ci-p3").value), p4 = U.aEntero(el.querySelector("#ci-p4").value);
-        if (!c3 || c3 < 20 || c3 > 80 || !c4 || c4 < 20 || c4 > 100) { ui.toast("Columnas fuera de rango (20–100).", { tipo: "aviso" }); return null; }
-        if (!p3 || p3 < 120 || p3 > 832 || !p4 || p4 < 120 || p4 > 832) { ui.toast("Puntos fuera de rango (120–832).", { tipo: "aviso" }); return null; }
+        if (!c3 || c3 < 20 || c3 > 80 || !c4 || c4 < 20 || c4 > 100) { ui.toast(LP.t("cfg.1a"), { tipo: "aviso" }); return null; }
+        if (!p3 || p3 < 120 || p3 > 832 || !p4 || p4 < 120 || p4 > 832) { ui.toast(LP.t("cfg.1b"), { tipo: "aviso" }); return null; }
         i.columnas = { "3": c3, "4": c4 }; i.puntos = { "3": p3, "4": p4 };
         return c;
       }
       ui.al(el, "click", "[data-a]", function (b) {
         var a = b.getAttribute("data-a");
-        if (a === "guardar") { var c = leer(); if (c) guardarCfg(c, "Impresora guardada"); }
-        else if (a === "prueba") { var c2 = leer(); if (c2) { D.guardarConfig(c2); LP.impresion.vistaPrevia({ tipo: "prueba" }, { titulo: "Página de prueba" }); } }
+        if (a === "guardar") { var c = leer(); if (c) guardarCfg(c, LP.t("cfg.1c")); }
+        else if (a === "prueba") { var c2 = leer(); if (c2) { D.guardarConfig(c2); LP.impresion.vistaPrevia({ tipo: "prueba" }, { titulo: LP.t("imp.8") }); } }
         else if (a === "guia") guiaPassPRNT();
       });
     },
@@ -184,77 +184,77 @@
     /* ---------------- Numeración ---------------- */
     numeracion: function (el, cfg) {
       var n = cfg.numeracion, ut = D.ultimoTicket(), ur = D.ultimoRecibo();
-      el.innerHTML = cab("Numeración", "El número se asigna al GUARDAR la venta. Nunca se repite ni se salta.") +
-        '<div class="rejilla r2">' + inp("cn-ticket", "Próximo ticket", Math.max(n.proximoTicket, ut + 1), { modo: "numeric", ayuda: ut ? "Último usado: #" + ut : "Todavía no se ha usado ninguno." }) +
-        inp("cn-recibo", "Próximo recibo de pago (REC-…)", Math.max(n.proximoRecibo, ur + 1), { modo: "numeric", ayuda: ur ? "Último usado: REC-" + U.ceros(ur, 5) : "Todavía no se ha usado ninguno." }) + "</div>" +
-        '<p class="sub mt-s">Invoice = INV-año-ticket · Clientes: próximo CL-' + n.proximoCliente + " · Cotizaciones: próxima COT-" + U.ceros(n.proximaCotizacion, 4) + "</p>" +
-        '<div class="fila mt" style="justify-content:flex-end"><button type="button" class="btn btn-primario" data-g>Guardar</button></div>';
+      el.innerHTML = cab(LP.t("cfg.3"), LP.t("cfg.1d")) +
+        '<div class="rejilla r2">' + inp("cn-ticket", LP.t("cfg.1e"), Math.max(n.proximoTicket, ut + 1), { modo: "numeric", ayuda: ut ? LP.t("cfg.1f") + ut : LP.t("cfg.1g") }) +
+        inp("cn-recibo", LP.t("cfg.1h"), Math.max(n.proximoRecibo, ur + 1), { modo: "numeric", ayuda: ur ? LP.t("cfg.1i") + U.ceros(ur, 5) : LP.t("cfg.1g") }) + "</div>" +
+        '<p class="sub mt-s">' + LP.t("cfg.1j") + n.proximoCliente + " " + LP.t("cfg.1k") + U.ceros(n.proximaCotizacion, 4) + "</p>" +
+        '<div class="fila mt" style="justify-content:flex-end"><button type="button" class="btn btn-primario" data-g>' + LP.t("cli.1o") + '</button></div>';
       el.querySelector("[data-g]").onclick = function () {
         ui.limpiarErrores(el);
         var t = U.aEntero(el.querySelector("#cn-ticket").value), r = U.aEntero(el.querySelector("#cn-recibo").value);
-        if (!t || t < 1 || t > 9999999) { ui.toast("Escriba un número de ticket válido.", { tipo: "aviso" }); return; }
-        if (t <= ut) { ui.avisar("El próximo ticket no puede ser " + t + ": el último usado es #" + ut + ". Use " + (ut + 1) + " o más.", "Numeración"); return; }
-        if (!r || r < 1 || r > 99999) { ui.toast("Escriba un número de recibo válido (1–99999).", { tipo: "aviso" }); return; }
-        if (r <= ur) { ui.avisar("El próximo recibo no puede ser " + r + ": el último usado es " + ur + ".", "Numeración"); return; }
-        var c = D.config(); c.numeracion.proximoTicket = t; c.numeracion.proximoRecibo = r; guardarCfg(c, "Numeración guardada");
+        if (!t || t < 1 || t > 9999999) { ui.toast(LP.t("cfg.1l"), { tipo: "aviso" }); return; }
+        if (t <= ut) { ui.avisar(LP.t("cfg.1m") + " " + t + LP.t("cfg.1n") + ut + LP.t("cfg.1o") + " " + (ut + 1) + " " + LP.t("cfg.1p"), LP.t("cfg.3")); return; }
+        if (!r || r < 1 || r > 99999) { ui.toast(LP.t("cfg.1q"), { tipo: "aviso" }); return; }
+        if (r <= ur) { ui.avisar(LP.t("cfg.1r") + " " + r + LP.t("cfg.1s") + " " + ur + ".", LP.t("cfg.3")); return; }
+        var c = D.config(); c.numeracion.proximoTicket = t; c.numeracion.proximoRecibo = r; guardarCfg(c, LP.t("cfg.1t"));
       };
     },
 
     /* ---------------- Impuestos ---------------- */
     impuestos: function (el, cfg) {
       var t = cfg.impuestos;
-      el.innerHTML = cab("Impuestos", "Ambos vienen apagados: encienda solo el que su negocio cobre en el ticket.") +
-        '<div class="rejilla r2"><div class="pila"><label class="casilla"><input type="checkbox" id="cx-iva"' + (t.ivaActivo ? " checked" : "") + "> Cobrar IVA</label>" + inp("cx-ivap", "Porcentaje de IVA", t.ivaPct, { modo: "decimal" }) + "</div>" +
-        '<div class="pila"><label class="casilla"><input type="checkbox" id="cx-soda"' + (t.sodaActivo ? " checked" : "") + "> Cobrar impuesto a bebidas por onza</label>" + inp("cx-sodan", "Nombre del impuesto (sale en el ticket y el recibo)", t.sodaNombre || "", { ayuda: "Si lo deja vacío se usa “Soda Tax (1.5¢/oz)”." }) + inp("cx-sodac", "Centavos por onza", t.sodaCentavosOz, { modo: "decimal", ayuda: "Por línea: onzas × unidades por caja × cajas × centavos. Solo productos marcados “Aplica Soda Tax”." }) + "</div></div>" +
-        '<div class="fila mt" style="justify-content:flex-end"><button type="button" class="btn btn-primario" data-g>Guardar</button></div>';
+      el.innerHTML = cab(LP.t("pers.k"), LP.t("cfg.1u")) +
+        '<div class="rejilla r2"><div class="pila"><label class="casilla"><input type="checkbox" id="cx-iva"' + (t.ivaActivo ? " checked" : "") + "> " + LP.t("cfg.1v") + "</label>" + inp("cx-ivap", LP.t("cfg.1w"), t.ivaPct, { modo: "decimal" }) + "</div>" +
+        '<div class="pila"><label class="casilla"><input type="checkbox" id="cx-soda"' + (t.sodaActivo ? " checked" : "") + "> " + LP.t("cfg.1x") + "</label>" + inp("cx-sodan", LP.t("cfg.1y"), t.sodaNombre || "", { ayuda: LP.t("cfg.1z") }) + inp("cx-sodac", LP.t("cfg.20"), t.sodaCentavosOz, { modo: "decimal", ayuda: LP.t("cfg.21") }) + "</div></div>" +
+        '<div class="fila mt" style="justify-content:flex-end"><button type="button" class="btn btn-primario" data-g>' + LP.t("cli.1o") + '</button></div>';
       el.querySelector("[data-g]").onclick = function () {
         var p = parseFloat(el.querySelector("#cx-ivap").value), s = parseFloat(el.querySelector("#cx-sodac").value);
-        if (!isFinite(p) || p < 0 || p > 30) { ui.toast("Porcentaje de IVA no válido.", { tipo: "aviso" }); return; }
-        if (!isFinite(s) || s < 0 || s > 10) { ui.toast("Centavos por onza no válido.", { tipo: "aviso" }); return; }
+        if (!isFinite(p) || p < 0 || p > 30) { ui.toast(LP.t("cfg.22"), { tipo: "aviso" }); return; }
+        if (!isFinite(s) || s < 0 || s > 10) { ui.toast(LP.t("cfg.23"), { tipo: "aviso" }); return; }
         var c = D.config();
         c.impuestos = { ivaPct: p, ivaActivo: el.querySelector("#cx-iva").checked, sodaCentavosOz: s, sodaActivo: el.querySelector("#cx-soda").checked, sodaNombre: el.querySelector("#cx-sodan").value.trim() };
-        guardarCfg(c, "Impuestos guardados");
+        guardarCfg(c, LP.t("cfg.24"));
       };
     },
 
     /* ---------------- Inventario ---------------- */
     inventario: function (el, cfg) {
       var on = cfg.controlarInventario !== false;
-      el.innerHTML = cab("Inventario", "Encendido: cada venta descuenta cajas y la app avisa de faltantes. Apagado: solo se factura (no se descuenta ni se avisa).") +
-        '<label class="casilla"><input type="checkbox" id="cinv-on"' + (on ? " checked" : "") + "> Controlar inventario</label>" +
-        '<p class="sub mt-s">Las presentaciones a las que nunca se les cargó mercancía salen como “Sin inventario cargado” (no como agotadas).</p>' +
-        '<div class="fila mt" style="justify-content:flex-end"><button type="button" class="btn btn-primario" data-g>Guardar</button></div>';
+      el.innerHTML = cab(LP.t("sy.12"), LP.t("cfg.25")) +
+        '<label class="casilla"><input type="checkbox" id="cinv-on"' + (on ? " checked" : "") + "> " + LP.t("cfg.26") + "</label>" +
+        '<p class="sub mt-s">' + LP.t("cfg.27") + '</p>' +
+        '<div class="fila mt" style="justify-content:flex-end"><button type="button" class="btn btn-primario" data-g>' + LP.t("cli.1o") + '</button></div>';
       el.querySelector("[data-g]").onclick = function () {
         var c = D.config(); c.controlarInventario = el.querySelector("#cinv-on").checked;
-        guardarCfg(c, c.controlarInventario ? "Control de inventario encendido" : "Control de inventario apagado");
+        guardarCfg(c, c.controlarInventario ? LP.t("cfg.28") : LP.t("cfg.29"));
       };
     },
 
     /* ---------------- Vendedores ---------------- */
     vendedores: function (el, cfg) {
-      el.innerHTML = cab("Vendedores", "Toque la × para quitar. El vendedor actual sale en cada ticket.") +
+      el.innerHTML = cab(LP.t("pers.b"), LP.t("cfg.2a")) +
         '<div class="lista-filas">' + cfg.vendedores.map(function (v, i) {
-          return '<div class="fila-lista"><span class="crece negrita">' + esc(v) + (v === cfg.vendedorActual ? " " + ui.insignia("Actual", "naranja") : "") + "</span>" +
-            (v !== cfg.vendedorActual ? '<button type="button" class="btn btn-chico" data-actual="' + i + '">Hacer actual</button>' : "") +
-            '<button type="button" class="btn-icono peligro" data-quitar="' + i + '" aria-label="Quitar ' + esc(v) + '">' + IC.cerrar + "</button></div>";
+          return '<div class="fila-lista"><span class="crece negrita">' + esc(v) + (v === cfg.vendedorActual ? " " + ui.insignia(LP.t("inv.24"), "naranja") : "") + "</span>" +
+            (v !== cfg.vendedorActual ? '<button type="button" class="btn btn-chico" data-actual="' + i + '">' + LP.t("cfg.2b") + '</button>' : "") +
+            '<button type="button" class="btn-icono peligro" data-quitar="' + i + '" aria-label="' + esc(LP.t("com.quitar", { x: v })) + '">' + IC.cerrar + "</button></div>";
         }).join("") + "</div>" +
-        '<div class="fila mt" style="flex-wrap:nowrap"><input class="entrada" id="cv-nuevo" placeholder="Nombre del vendedor nuevo"><button type="button" class="btn btn-primario" data-agregar>Agregar</button></div>';
+        '<div class="fila mt" style="flex-wrap:nowrap"><input class="entrada" id="cv-nuevo" placeholder="' + esc(LP.t("cfg.2c")) + '"><button type="button" class="btn btn-primario" data-agregar>' + LP.t("com.1r") + '</button></div>';
       var raiz = el.closest(".contenido") || document;
       el.querySelector("[data-agregar]").onclick = function () {
         var n = el.querySelector("#cv-nuevo").value.trim(), c = D.config();
         if (!n) return;
-        if (c.vendedores.indexOf(n) >= 0) { ui.toast("Ya existe.", { tipo: "aviso" }); return; }
-        c.vendedores.push(n); guardarCfg(c, "Vendedor agregado"); pintarSeccion(raiz, "vendedores");
+        if (c.vendedores.indexOf(n) >= 0) { ui.toast(LP.t("cfg.2d"), { tipo: "aviso" }); return; }
+        c.vendedores.push(n); guardarCfg(c, LP.t("cfg.2e")); pintarSeccion(raiz, "vendedores");
       };
-      ui.al(el, "click", "[data-actual]", function (b) { var c = D.config(); c.vendedorActual = c.vendedores[+b.getAttribute("data-actual")]; guardarCfg(c, "Vendedor actual: " + c.vendedorActual); ui.refrescar(); });
+      ui.al(el, "click", "[data-actual]", function (b) { var c = D.config(); c.vendedorActual = c.vendedores[+b.getAttribute("data-actual")]; guardarCfg(c, LP.t("cfg.2f") + " " + c.vendedorActual); ui.refrescar(); });
       ui.al(el, "click", "[data-quitar]", function (b) {
         var c = D.config(), i = +b.getAttribute("data-quitar"), n = c.vendedores[i];
-        if (c.vendedores.length === 1) { ui.toast("Debe quedar al menos un vendedor.", { tipo: "aviso" }); return; }
-        ui.confirmar("Se quitará a " + n + " de la lista (sus ventas pasadas no cambian).", { titulo: "Quitar vendedor", textoSi: "Quitar", peligro: true }).then(function (si) {
+        if (c.vendedores.length === 1) { ui.toast(LP.t("cfg.2g"), { tipo: "aviso" }); return; }
+        ui.confirmar(LP.t("cfg.2h") + " " + n + " " + LP.t("cfg.2i"), { titulo: LP.t("cfg.2j"), textoSi: LP.t("asis.l"), peligro: true }).then(function (si) {
           if (!si) return;
           c.vendedores.splice(i, 1);
           if (c.vendedorActual === n) c.vendedorActual = c.vendedores[0];
-          guardarCfg(c, "Vendedor quitado"); ui.refrescar();
+          guardarCfg(c, LP.t("cfg.2k")); ui.refrescar();
         });
       });
     },
@@ -263,20 +263,20 @@
     zonas: function (el, cfg) {
       var general = U.normalizarDiasReparto(cfg.diasReparto), TODOS = [1, 2, 3, 4, 5, 6, 7];
       function oculta(d) { return general.indexOf(d) < 0 ? ' hidden style="display:none"' : ""; }
-      el.innerHTML = cab("Zonas y días de reparto", "Elija los días en que su empresa reparte y, abajo, qué días sale cada zona.") +
-        '<div class="tarjeta mb"><div class="tarjeta-cab"><h3>Días de reparto de la empresa</h3></div><div class="fila" id="cz-general" style="flex-wrap:wrap;gap:14px">' +
+      el.innerHTML = cab(LP.t("cfg.2l"), LP.t("cfg.2m")) +
+        '<div class="tarjeta mb"><div class="tarjeta-cab"><h3>' + LP.t("cfg.2n") + '</h3></div><div class="fila" id="cz-general" style="flex-wrap:wrap;gap:14px">' +
         TODOS.map(function (d) {
           return '<label class="casilla-celda" style="gap:8px;min-height:44px"><input type="checkbox" data-g-dia="' + d + '"' + (general.indexOf(d) >= 0 ? " checked" : "") + '> ' + U.nombreDia(d) + "</label>";
-        }).join("") + '</div><p class="ayuda mt-s">Por defecto de lunes a sábado. El domingo es opcional.</p></div>' +
-        '<div class="tabla-env"><table class="tabla"><thead><tr><th>Zona</th>' + TODOS.map(function (d) { return '<th class="centro" data-col="' + d + '"' + oculta(d) + ">" + U.nombreDiaCorto(d) + "</th>"; }).join("") + "<th></th></tr></thead><tbody>" +
+        }).join("") + '</div><p class="ayuda mt-s">' + LP.t("cfg.2o") + '</p></div>' +
+        '<div class="tabla-env"><table class="tabla"><thead><tr><th>' + LP.t("imp.y") + '</th>' + TODOS.map(function (d) { return '<th class="centro" data-col="' + d + '"' + oculta(d) + ">" + U.nombreDiaCorto(d) + "</th>"; }).join("") + "<th></th></tr></thead><tbody>" +
         cfg.zonas.map(function (z, i) {
           var dias = cfg.diasPorZona[z] || [];
           return '<tr><td class="negrita">' + esc(z) + "</td>" + TODOS.map(function (d) {
             return '<td class="centro" data-col="' + d + '"' + oculta(d) + '><label class="casilla-celda"><input type="checkbox" data-z="' + i + '" data-d="' + d + '"' + (dias.indexOf(d) >= 0 ? " checked" : "") + ' aria-label="' + esc(z) + " " + U.nombreDia(d) + '"></label></td>';
-          }).join("") + '<td><button type="button" class="btn-icono peligro" data-quitar="' + i + '" aria-label="Quitar zona ' + esc(z) + '">' + IC.cerrar + "</button></td></tr>";
+          }).join("") + '<td><button type="button" class="btn-icono peligro" data-quitar="' + i + '" aria-label="' + esc(LP.t("cfg.qz", { x: z })) + '">' + IC.cerrar + "</button></td></tr>";
         }).join("") + "</tbody></table></div>" +
-        '<div class="fila mt" style="flex-wrap:nowrap"><input class="entrada" id="cz-nueva" placeholder="Zona nueva"><button type="button" class="btn" data-agregar>Agregar zona</button></div>' +
-        '<div class="fila mt" style="justify-content:flex-end"><button type="button" class="btn btn-primario" data-g>Guardar días</button></div>';
+        '<div class="fila mt" style="flex-wrap:nowrap"><input class="entrada" id="cz-nueva" placeholder="' + esc(LP.t("cfg.2p")) + '"><button type="button" class="btn" data-agregar>' + LP.t("cfg.2q") + '</button></div>' +
+        '<div class="fila mt" style="justify-content:flex-end"><button type="button" class="btn btn-primario" data-g>' + LP.t("cfg.2r") + '</button></div>';
       var raiz = el.closest(".contenido") || document;
       // Al marcar o quitar un día general, aparece o se esconde su columna en la tabla de zonas.
       ui.al(el, "change", "[data-g-dia]", function (x) {
@@ -286,45 +286,45 @@
       el.querySelector("[data-g]").onclick = function () {
         var c = D.config(), nuevo = {}, dg = [];
         el.querySelectorAll("[data-g-dia]").forEach(function (x) { if (x.checked) dg.push(+x.getAttribute("data-g-dia")); });
-        if (!dg.length) { ui.avisar("Marque al menos un día de reparto para la empresa."); return; }
+        if (!dg.length) { ui.avisar(LP.t("cfg.2s")); return; }
         c.diasReparto = dg;
         c.zonas.forEach(function (z, i) {
           nuevo[z] = [];
           el.querySelectorAll('[data-z="' + i + '"]').forEach(function (x) { var d = +x.getAttribute("data-d"); if (x.checked && dg.indexOf(d) >= 0) nuevo[z].push(d); });
         });
-        c.diasPorZona = nuevo; guardarCfg(c, "Días de reparto guardados");
+        c.diasPorZona = nuevo; guardarCfg(c, LP.t("cfg.2t"));
       };
       el.querySelector("[data-agregar]").onclick = function () {
         var n = el.querySelector("#cv-nuevo").value.trim(), c = D.config();
         if (!n) return;
-        if (c.vendedores.indexOf(n) >= 0) { ui.toast("Ya existe.", { tipo: "aviso" }); return; }
-        c.vendedores.push(n); guardarCfg(c, "Vendedor agregado"); pintarSeccion(raiz, "vendedores");
+        if (c.vendedores.indexOf(n) >= 0) { ui.toast(LP.t("cfg.2d"), { tipo: "aviso" }); return; }
+        c.vendedores.push(n); guardarCfg(c, LP.t("cfg.2e")); pintarSeccion(raiz, "vendedores");
       };
-      ui.al(el, "click", "[data-actual]", function (b) { var c = D.config(); c.vendedorActual = c.vendedores[+b.getAttribute("data-actual")]; guardarCfg(c, "Vendedor actual: " + c.vendedorActual); ui.refrescar(); });
+      ui.al(el, "click", "[data-actual]", function (b) { var c = D.config(); c.vendedorActual = c.vendedores[+b.getAttribute("data-actual")]; guardarCfg(c, LP.t("cfg.2f") + " " + c.vendedorActual); ui.refrescar(); });
       ui.al(el, "click", "[data-quitar]", function (b) {
         var c = D.config(), i = +b.getAttribute("data-quitar"), n = c.vendedores[i];
-        if (c.vendedores.length === 1) { ui.toast("Debe quedar al menos un vendedor.", { tipo: "aviso" }); return; }
-        ui.confirmar("Se quitará a " + n + " de la lista (sus ventas pasadas no cambian).", { titulo: "Quitar vendedor", textoSi: "Quitar", peligro: true }).then(function (si) {
+        if (c.vendedores.length === 1) { ui.toast(LP.t("cfg.2g"), { tipo: "aviso" }); return; }
+        ui.confirmar(LP.t("cfg.2h") + " " + n + " " + LP.t("cfg.2i"), { titulo: LP.t("cfg.2j"), textoSi: LP.t("asis.l"), peligro: true }).then(function (si) {
           if (!si) return;
           c.vendedores.splice(i, 1);
           if (c.vendedorActual === n) c.vendedorActual = c.vendedores[0];
-          guardarCfg(c, "Vendedor quitado"); ui.refrescar();
+          guardarCfg(c, LP.t("cfg.2k")); ui.refrescar();
         });
       });
     },
 
     /* ---------------- Zonas y días ---------------- */
     zonas: function (el, cfg) {
-      el.innerHTML = cab("Zonas y días de reparto", "Marque qué días sale cada zona. No se reparte sábado ni domingo.") +
-        '<div class="tabla-env"><table class="tabla"><thead><tr><th>Zona</th>' + [1, 2, 3, 4, 5].map(function (d) { return '<th class="centro">' + U.nombreDiaCorto(d) + "</th>"; }).join("") + "<th></th></tr></thead><tbody>" +
+      el.innerHTML = cab(LP.t("cfg.2l"), LP.t("cfg.2u")) +
+        '<div class="tabla-env"><table class="tabla"><thead><tr><th>' + LP.t("imp.y") + '</th>' + [1, 2, 3, 4, 5].map(function (d) { return '<th class="centro">' + U.nombreDiaCorto(d) + "</th>"; }).join("") + "<th></th></tr></thead><tbody>" +
         cfg.zonas.map(function (z, i) {
           var dias = cfg.diasPorZona[z] || [];
           return '<tr><td class="negrita">' + esc(z) + "</td>" + [1, 2, 3, 4, 5].map(function (d) {
             return '<td class="centro"><label class="casilla-celda"><input type="checkbox" data-z="' + i + '" data-d="' + d + '"' + (dias.indexOf(d) >= 0 ? " checked" : "") + ' aria-label="' + esc(z) + " " + U.nombreDia(d) + '"></label></td>';
-          }).join("") + '<td><button type="button" class="btn-icono peligro" data-quitar="' + i + '" aria-label="Quitar zona ' + esc(z) + '">' + IC.cerrar + "</button></td></tr>";
+          }).join("") + '<td><button type="button" class="btn-icono peligro" data-quitar="' + i + '" aria-label="' + esc(LP.t("cfg.qz", { x: z })) + '">' + IC.cerrar + "</button></td></tr>";
         }).join("") + "</tbody></table></div>" +
-        '<div class="fila mt" style="flex-wrap:nowrap"><input class="entrada" id="cz-nueva" placeholder="Zona nueva"><button type="button" class="btn" data-agregar>Agregar zona</button></div>' +
-        '<div class="fila mt" style="justify-content:flex-end"><button type="button" class="btn btn-primario" data-g>Guardar días</button></div>';
+        '<div class="fila mt" style="flex-wrap:nowrap"><input class="entrada" id="cz-nueva" placeholder="' + esc(LP.t("cfg.2p")) + '"><button type="button" class="btn" data-agregar>' + LP.t("cfg.2q") + '</button></div>' +
+        '<div class="fila mt" style="justify-content:flex-end"><button type="button" class="btn btn-primario" data-g>' + LP.t("cfg.2r") + '</button></div>';
       var raiz = el.closest(".contenido") || document;
       el.querySelector("[data-g]").onclick = function () {
         var c = D.config(), nuevo = {};
@@ -332,18 +332,18 @@
           nuevo[z] = [];
           el.querySelectorAll('[data-z="' + i + '"]').forEach(function (x) { if (x.checked) nuevo[z].push(+x.getAttribute("data-d")); });
         });
-        c.diasPorZona = nuevo; guardarCfg(c, "Días de reparto guardados");
+        c.diasPorZona = nuevo; guardarCfg(c, LP.t("cfg.2t"));
       };
       el.querySelector("[data-agregar]").onclick = function () {
         var n = el.querySelector("#cz-nueva").value.trim(), c = D.config();
         if (!n || c.zonas.indexOf(n) >= 0) return;
-        c.zonas.push(n); c.diasPorZona[n] = U.normalizarDiasReparto(c.diasReparto); guardarCfg(c, "Zona agregada"); pintarSeccion(raiz, "zonas");
+        c.zonas.push(n); c.diasPorZona[n] = U.normalizarDiasReparto(c.diasReparto); guardarCfg(c, LP.t("cfg.2v")); pintarSeccion(raiz, "zonas");
       };
       ui.al(el, "click", "[data-quitar]", function (b) {
         var c = D.config(), z = c.zonas[+b.getAttribute("data-quitar")];
         var usan = D.clientes().filter(function (x) { return x.zona === z; }).length;
-        ui.confirmar("Se quitará la zona " + z + "." + (usan ? " " + U.plural(usan, "cliente la tiene:", "clientes la tienen:") + " quedarán con esa zona escrita hasta que los edite." : ""), { titulo: "Quitar zona", textoSi: "Quitar", peligro: true })
-          .then(function (si) { if (si) { c.zonas = c.zonas.filter(function (x) { return x !== z; }); delete c.diasPorZona[z]; guardarCfg(c, "Zona quitada"); pintarSeccion(raiz, "zonas"); } });
+        ui.confirmar(LP.t("cfg.2w") + " " + z + "." + (usan ? " " + U.plural(usan, LP.t("cfg.2x"), LP.t("cfg.2y")) + " " + LP.t("cfg.2z") : ""), { titulo: LP.t("cfg.30"), textoSi: LP.t("asis.l"), peligro: true })
+          .then(function (si) { if (si) { c.zonas = c.zonas.filter(function (x) { return x !== z; }); delete c.diasPorZona[z]; guardarCfg(c, LP.t("cfg.31")); pintarSeccion(raiz, "zonas"); } });
       });
     },
 
@@ -353,25 +353,25 @@
       var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
       function opcionesChofer(lista, actual) {
         var hay = lista.some(function (x) { return x.usuario_id === actual; });
-        return '<option value="">Sin chofer</option>' + lista.map(function (x) {
+        return '<option value="">' + LP.t("cfg.32") + '</option>' + lista.map(function (x) {
           return '<option value="' + esc(x.usuario_id) + '"' + (x.usuario_id === actual ? " selected" : "") + ">" + esc(x.correo || x.usuario_id) + "</option>";
-        }).join("") + (actual && !hay ? '<option value="' + esc(actual) + '" selected>(chofer que ya no está activo)</option>' : "");
+        }).join("") + (actual && !hay ? '<option value="' + esc(actual) + '" selected>' + LP.t("cfg.5o") + '</option>' : "");
       }
       var opcionAsignacion = rt && LP.permisos.puede("config:camiones") ?
-        '<div class="campo mb"><label for="cc-asig">¿Cómo se asigna el chofer?</label><select id="cc-asig">' +
-        [["ruta_diaria", "Por ruta diaria: el chofer es el del camión de ese día (lo normal)"], ["fijo_por_cliente", "Fijo por cliente: cada cliente tiene su chofer preferido y sus ventas se sugieren en su camión"]].map(function (o) {
+        '<div class="campo mb"><label for="cc-asig">' + LP.t("cfg.33") + '</label><select id="cc-asig">' +
+        [["ruta_diaria", LP.t("cfg.34")], ["fijo_por_cliente", LP.t("cfg.35")]].map(function (o) {
           return '<option value="' + o[0] + '"' + ((cfg.asignacionChofer || "ruta_diaria") === o[0] ? " selected" : "") + ">" + esc(o[1]) + "</option>";
         }).join("") + "</select></div>" : "";
-      el.innerHTML = cab("Camiones", rt ? "Nombre, capacidad en cajas y el chofer que lo maneja. El chofer ve en su teléfono las rutas y entregas de su camión." : "Nombre y capacidad en cajas.") +
+      el.innerHTML = cab(LP.t("pers.3"), rt ? LP.t("cfg.36") : LP.t("cfg.37")) +
         opcionAsignacion + '<div class="pila" id="cc-lista">' + (cfg.camiones || []).map(function (c, i) {
           var chofer = "";
           if (rt) chofer = UUID.test(c.id) ?
-            '<select class="entrada" data-ch="' + i + '" aria-label="Chofer de ' + esc(c.nombre) + '" style="min-width:180px">' + opcionesChofer([], c.choferId || "") + "</select>" :
-            '<button type="button" class="btn btn-chico" data-activar="' + i + '" title="Este camión es de antes de Routero: actívelo para asignarle un chofer y compartirlo con su equipo">Activar en Routero</button>';
-          return '<div class="fila" style="flex-wrap:wrap"><input class="entrada" data-n="' + i + '" value="' + esc(c.nombre) + '" aria-label="Nombre del camión"><input class="entrada" data-c="' + i + '" value="' + c.capacidad + '" inputmode="numeric" style="width:120px" aria-label="Capacidad"><span class="sub">cajas</span>' + chofer + LP.bases.selectoresCamion(cfg, c, i) +
-            '<button type="button" class="btn-icono peligro" data-quitar="' + i + '" aria-label="Quitar camión">' + IC.cerrar + "</button></div>";
+            '<select class="entrada" data-ch="' + i + '" aria-label="' + esc(LP.t("cfg.chof", { x: c.nombre })) + '" style="min-width:180px">' + opcionesChofer([], c.choferId || "") + "</select>" :
+            '<button type="button" class="btn btn-chico" data-activar="' + i + '" title="' + esc(LP.t("cfg.ant")) + '">' + LP.t("cfg.38") + '</button>';
+          return '<div class="fila" style="flex-wrap:wrap"><input class="entrada" data-n="' + i + '" value="' + esc(c.nombre) + '" aria-label="' + esc(LP.t("cfg.ncam")) + '"><input class="entrada" data-c="' + i + '" value="' + c.capacidad + '" inputmode="numeric" style="width:120px" aria-label="' + esc(LP.t("cfg.cap")) + '"><span class="sub">' + LP.t("pl.cajas") + '</span>' + chofer + LP.bases.selectoresCamion(cfg, c, i) +
+            '<button type="button" class="btn-icono peligro" data-quitar="' + i + '" aria-label="' + esc(LP.t("cfg.qcam")) + '">' + IC.cerrar + "</button></div>";
         }).join("") + "</div>" +
-        '<div class="grupo-botones mt" style="justify-content:flex-end"><button type="button" class="btn" data-agregar>' + IC.mas + 'Agregar camión</button><button type="button" class="btn btn-primario" data-g>Guardar camiones</button></div>';
+        '<div class="grupo-botones mt" style="justify-content:flex-end"><button type="button" class="btn" data-agregar>' + IC.mas + LP.t("cfg.39") + '</button><button type="button" class="btn btn-primario" data-g>' + LP.t("cfg.3a") + '</button></div>';
       var raiz = el.closest(".contenido") || document;
       // la lista de choferes viene de Routero (dueño y despacho); sin conexión se usa la última que se conoció
       if (rt) LP.syncEntidad.choferes().then(function (lista) {
@@ -379,7 +379,7 @@
           var sel = el.querySelector('[data-ch="' + i + '"]');
           if (sel) sel.innerHTML = opcionesChofer(lista, sel.value || c.choferId || "");
         });
-        if (!lista.length) { var cl = el.querySelector("#cc-lista"); if (cl && cfg.camiones && cfg.camiones.length) cl.insertAdjacentHTML("afterend", '<p class="sub mt">No hay choferes en su equipo todavía. Invítelos en Configuración → Equipo con el rol Chofer.</p>'); }
+        if (!lista.length) { var cl = el.querySelector("#cc-lista"); if (cl && cfg.camiones && cfg.camiones.length) cl.insertAdjacentHTML("afterend", '<p class="sub mt">' + LP.t("cfg.3b") + '</p>'); }
       });
       function leer() {
         var c = D.config();
@@ -393,31 +393,31 @@
           if (bs) cam.baseSalidaId = bs.value;
           if (bp) cam.baseEstacionamientoId = bp.value;
         });
-        if (!ok) { ui.toast("Cada camión necesita nombre y capacidad.", { tipo: "aviso" }); return null; }
+        if (!ok) { ui.toast(LP.t("cfg.3c"), { tipo: "aviso" }); return null; }
         var asig = el.querySelector("#cc-asig"); if (asig) c.asignacionChofer = asig.value;
         return c;
       }
-      el.querySelector("[data-g]").onclick = function () { var c = leer(); if (c) guardarCfg(c, "Camiones guardados"); };
+      el.querySelector("[data-g]").onclick = function () { var c = leer(); if (c) guardarCfg(c, LP.t("cfg.3d")); };
       el.querySelector("[data-agregar]").onclick = function () {
         var c = leer() || D.config();
-        c.camiones.push({ id: D.nuevoId("CAM-"), nombre: "Camión " + (c.camiones.length + 1), capacidad: 450 });
-        guardarCfg(c, "Camión agregado"); pintarSeccion(raiz, "camiones");
+        c.camiones.push({ id: D.nuevoId("CAM-"), nombre: LP.t("sy.o") + " " + (c.camiones.length + 1), capacidad: 450 });
+        guardarCfg(c, LP.t("cfg.3e")); pintarSeccion(raiz, "camiones");
       };
       ui.al(el, "click", "[data-activar]", function (b) {
         var c = leer(); if (!c) return;
         var cam = c.camiones[+b.getAttribute("data-activar")];
         D.renombrarCamion(cam.id, D.nuevoId("CAM-"));
-        ui.toast("Camión activado en Routero"); pintarSeccion(raiz, "camiones");
+        ui.toast(LP.t("cfg.3f")); pintarSeccion(raiz, "camiones");
       });
       ui.al(el, "click", "[data-quitar]", function (b) {
         var c = D.config(), cam = c.camiones[+b.getAttribute("data-quitar")];
         var pend = D.ventas().filter(function (v) { return v.entrega && v.entrega.camionId === cam.id && v.estado !== "anulada" && v.entrega.estado !== "entregado"; }).length;
-        ui.confirmar("Se quitará " + cam.nombre + "." + (pend ? " Tiene " + U.plural(pend, "entrega pendiente: pasará", "entregas pendientes: pasarán") + " a “Sin asignar”." : ""), { titulo: "Quitar camión", textoSi: "Quitar", peligro: true })
+        ui.confirmar(LP.t("cfg.3g") + " " + cam.nombre + "." + (pend ? " " + LP.t("cli.1x") + " " + U.plural(pend, LP.t("cfg.3h"), LP.t("cfg.3i")) + " " + LP.t("cfg.3j") : ""), { titulo: LP.t("cfg.3k"), textoSi: LP.t("asis.l"), peligro: true })
           .then(function (si) {
             if (!si) return;
             D.ventas().forEach(function (v) { if (v.entrega && v.entrega.camionId === cam.id && v.entrega.estado !== "entregado") D.actualizarEntrega(v.id, { camionId: "" }); });
             c.camiones = c.camiones.filter(function (x) { return x.id !== cam.id; });
-            guardarCfg(c, "Camión quitado"); pintarSeccion(raiz, "camiones");
+            guardarCfg(c, LP.t("cfg.3l")); pintarSeccion(raiz, "camiones");
           });
       });
     },
@@ -427,14 +427,14 @@
 
     /* ---------------- Precio y pedido mínimo ---------------- */
     precio: function (el, cfg) {
-      el.innerHTML = cab("Precio sugerido y pedido mínimo", "Precio sugerido = costo del proveedor + margen por " + voc("unidad") + ".") +
-        '<div class="rejilla r2">' + inp("cp-margen", "Margen por " + voc("unidad") + " ($)", U.centavosATexto(cfg.margenPorCaja), { modo: "decimal" }) +
-        (LP.pers.modulo("pedidoMinimo") ? inp("cp-min", voc("pedido", { mayus: true }) + " mínimo (" + voc("unidad", { plural: true }) + ")", cfg.pedidoMinimoCajas, { modo: "numeric", ayuda: "Solo avisa; no impide guardar." }) : "") + "</div>" +
-        '<div class="fila mt" style="justify-content:flex-end"><button type="button" class="btn btn-primario" data-g>Guardar</button></div>';
+      el.innerHTML = cab(LP.t("cfg.3m"), LP.t("cfg.3n") + " " + voc("unidad") + ".") +
+        '<div class="rejilla r2">' + inp("cp-margen", LP.t("cfg.3o") + " " + voc("unidad") + " ($)", U.centavosATexto(cfg.margenPorCaja), { modo: "decimal" }) +
+        (LP.pers.modulo("pedidoMinimo") ? inp("cp-min", voc("pedido", { mayus: true }) + " " + LP.t("cfg.3p") + voc("unidad", { plural: true }) + ")", cfg.pedidoMinimoCajas, { modo: "numeric", ayuda: LP.t("cfg.3q") }) : "") + "</div>" +
+        '<div class="fila mt" style="justify-content:flex-end"><button type="button" class="btn btn-primario" data-g>' + LP.t("cli.1o") + '</button></div>';
       el.querySelector("[data-g]").onclick = function () {
         var m = U.aCentavos(el.querySelector("#cp-margen").value), campoMin = el.querySelector("#cp-min"), n = campoMin ? U.aEntero(campoMin.value) : cfg.pedidoMinimoCajas;
-        if (m === null || m < 0) { ui.toast("Margen no válido.", { tipo: "aviso" }); return; }
-        if (n === null || n < 0) { ui.toast("Pedido mínimo no válido.", { tipo: "aviso" }); return; }
+        if (m === null || m < 0) { ui.toast(LP.t("cfg.3r"), { tipo: "aviso" }); return; }
+        if (n === null || n < 0) { ui.toast(LP.t("cfg.3s"), { tipo: "aviso" }); return; }
         var c = D.config(); c.margenPorCaja = m; c.pedidoMinimoCajas = n; guardarCfg(c);
       };
     },
@@ -442,46 +442,46 @@
     /* ---------------- Respaldo ---------------- */
     respaldo: function (el) {
       var ult = D.meta("ultimoRespaldo");
-      el.innerHTML = cab("Respaldo", "Los datos viven en este iPad. Descargue un respaldo cada semana y guárdelo en Archivos / iCloud / correo.") +
-        '<div class="aviso-caja ' + (ult && U.diasDesde(ult) < 7 ? "ok" : "aviso") + ' mb">' + (ult ? "Último respaldo: " + esc(U.fechaHora(ult)) + " (hace " + U.diasDesde(ult) + " días)" : "Todavía no se ha hecho ningún respaldo.") + "</div>" +
-        '<div class="grupo-botones"><button type="button" class="btn btn-primario" data-a="exportar">' + IC.descargar + 'Descargar respaldo completo (.json)</button>' +
-        '<label class="btn" style="position:relative">' + IC.subir + 'Restaurar respaldo…<input type="file" id="cr-archivo" accept=".json,application/json" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label></div>' +
-        (LP.pers.modulo("reportes") ? '<p class="seccion-titulo mt">Exportar a CSV (Excel / Google Sheets)</p><div class="grupo-botones">' +
+      el.innerHTML = cab(LP.t("cfg.6"), LP.t("cfg.3t")) +
+        '<div class="aviso-caja ' + (ult && U.diasDesde(ult) < 7 ? "ok" : "aviso") + ' mb">' + (ult ? LP.t("cfg.3u") + " " + esc(U.fechaHora(ult)) + " (hace " + U.diasDesde(ult) + " " + LP.t("cfg.3v") : LP.t("cfg.3w")) + "</div>" +
+        '<div class="grupo-botones"><button type="button" class="btn btn-primario" data-a="exportar">' + IC.descargar + LP.t("cfg.3x") + '</button>' +
+        '<label class="btn" style="position:relative">' + IC.subir + LP.t("cfg.3y") + '<input type="file" id="cr-archivo" accept=".json,application/json" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label></div>' +
+        (LP.pers.modulo("reportes") ? '<p class="seccion-titulo mt">' + LP.t("cfg.3z") + '</p><div class="grupo-botones">' +
         ["clientes", "productos", "ventas", "pagos"].map(function (k) { return '<button type="button" class="btn" data-csv="' + k + '">' + IC.descargar + esc(k.charAt(0).toUpperCase() + k.slice(1)) + "</button>"; }).join("") + "</div>" : "") +
-        (LP.pers.modulo("importar") ? '<p class="seccion-titulo mt">Importar desde CSV</p><div class="grupo-botones"><a class="btn" href="#/config/importar-clientes">' + IC.subir + 'Importar ' + esc(voc("cliente", { plural: true })) + '</a><a class="btn" href="#/config/importar-productos">' + IC.subir + "Importar " + esc(voc("producto", { plural: true })) + "</a></div>" : "");
+        (LP.pers.modulo("importar") ? '<p class="seccion-titulo mt">' + LP.t("cfg.40") + '</p><div class="grupo-botones"><a class="btn" href="#/config/importar-clientes">' + IC.subir + LP.t("cfg.41") + ' ' + esc(voc("cliente", { plural: true })) + '</a><a class="btn" href="#/config/importar-productos">' + IC.subir + LP.t("cfg.41") + " " + esc(voc("producto", { plural: true })) + "</a></div>" : "");
       ui.al(el, "click", "[data-a]", function () {
         var nombre = U.slug(LP.marca.nombreCorto(D.config())) + "-respaldo-" + U.hoy() + ".json";
         if (U.descargar(nombre, JSON.stringify(D.exportarTodo(), null, 1), "application/json")) {
-          D.marcarRespaldo(); ui.toast("Respaldo descargado: " + nombre);
+          D.marcarRespaldo(); ui.toast(LP.t("cfg.42") + " " + nombre);
           var aviso = el.querySelector(".aviso-caja");
-          if (aviso) { aviso.className = "aviso-caja ok mb"; aviso.textContent = "Último respaldo: " + U.fechaHora(new Date().toISOString()) + " (hoy)"; }
-        } else ui.avisar("No se pudo descargar el archivo en este navegador.", "Respaldo");
+          if (aviso) { aviso.className = "aviso-caja ok mb"; aviso.textContent = LP.t("cfg.3u") + " " + U.fechaHora(new Date().toISOString()) + " " + LP.t("cfg.hoy"); }
+        } else ui.avisar(LP.t("cfg.43"), LP.t("cfg.6"));
       });
       ui.al(el, "click", "[data-csv]", function (b) { exportarCSV(b.getAttribute("data-csv")); });
       el.querySelector("#cr-archivo").addEventListener("change", function (ev) {
         var f = ev.target.files && ev.target.files[0]; if (!f) return;
         U.leerArchivo(f).then(function (txt) {
           var o;
-          try { o = JSON.parse(txt); } catch (e) { ui.avisar("El archivo no es un respaldo válido (JSON).", "Restaurar"); return; }
+          try { o = JSON.parse(txt); } catch (e) { ui.avisar(LP.t("cfg.44"), LP.t("cfg.45")); return; }
           var err = D.validarRespaldo(o);
-          if (err) { ui.avisar(err, "Restaurar"); return; }
+          if (err) { ui.avisar(err, LP.t("cfg.45")); return; }
           var d = o.datos;
           ui.modal({
-            titulo: "Restaurar respaldo",
-            html: '<p>Respaldo del <b>' + esc(U.fechaHora(o.exportado)) + "</b>: " + d.clientes.length + " clientes, " + d.productos.length + " productos, " + d.ventas.length + " ventas, " + (d.pagos || []).length + " pagos.</p>" +
-              '<div class="lista-opciones mt"><label class="opcion-grande"><input type="radio" name="modo-imp" value="combinar" checked style="width:22px;height:22px"> <span>Combinar: agregar lo que no tengo (no borra nada)</span></label>' +
-              '<label class="opcion-grande"><input type="radio" name="modo-imp" value="reemplazar" style="width:22px;height:22px"> <span>Reemplazar: dejar todo exactamente como en el respaldo</span></label></div>',
-            botones: [{ texto: "Cancelar" }, { texto: "Restaurar", clase: "btn-primario", accion: function (m) {
+            titulo: LP.t("cfg.46"),
+            html: '<p>' + LP.t("cfg.47") + ' <b>' + esc(U.fechaHora(o.exportado)) + "</b>: " + LP.t("cfg.resum", { c: d.clientes.length, p: d.productos.length, v: d.ventas.length, g: (d.pagos || []).length }) + "</p>" +
+              '<div class="lista-opciones mt"><label class="opcion-grande"><input type="radio" name="modo-imp" value="combinar" checked style="width:22px;height:22px"> <span>' + LP.t("cfg.48") + '</span></label>' +
+              '<label class="opcion-grande"><input type="radio" name="modo-imp" value="reemplazar" style="width:22px;height:22px"> <span>' + LP.t("cfg.49") + '</span></label></div>',
+            botones: [{ texto: LP.t("app.a") }, { texto: LP.t("cfg.45"), clase: "btn-primario", accion: function (m) {
               var modo = m.querySelector('input[name="modo-imp"]:checked').value;
-              ui.confirmar(modo === "reemplazar" ? "Se BORRARÁN los datos actuales de este iPad y quedarán los del respaldo." : "Se agregarán los registros del respaldo que no existen aquí.",
-                { titulo: "Confirmar", textoSi: modo === "reemplazar" ? "Sí, reemplazar" : "Sí, combinar", peligro: modo === "reemplazar" })
+              ui.confirmar(modo === "reemplazar" ? LP.t("cfg.4a") : LP.t("cfg.4b"),
+                { titulo: LP.t("cfg.4c"), textoSi: modo === "reemplazar" ? LP.t("cfg.4d") : LP.t("cfg.4e"), peligro: modo === "reemplazar" })
                 .then(function (si) {
                   if (!si) return;
                   try {
                     var r = D.importarTodo(o, modo);
-                    ui.toast("Restaurado: " + U.plural(r.clientes, "cliente", "clientes") + ", " + U.plural(r.productos, "producto", "productos") + ", " + U.plural(r.ventas, "venta", "ventas") + ", " + U.plural(r.pagos, "pago", "pagos"));
+                    ui.toast(LP.t("cfg.4f") + " " + U.plural(r.clientes, LP.t("pl.cliente"), LP.t("pl.clientes")) + ", " + U.plural(r.productos, LP.t("pl.producto"), LP.t("pl.productos")) + ", " + U.plural(r.ventas, "venta", "ventas") + ", " + U.plural(r.pagos, "pago", "pagos"));
                     ui.refrescar();
-                  } catch (e) { ui.avisar(e.message, "Restaurar"); }
+                  } catch (e) { ui.avisar(e.message, LP.t("cfg.45")); }
                 });
             } }]
           });
@@ -493,46 +493,56 @@
     /* ---------------- Demostración ---------------- */
     demo: function (el) {
       var hay = D.hayDemo(), routero = !!(D.empresaEspacio && D.empresaEspacio());
-      el.innerHTML = cab("Material de prueba", routero
-        ? "Para practicar sin riesgo: carga productos, clientes, ventas, cobros y entregas inventados, marcados “Prueba”. Viven solo en este dispositivo: no se envían a Routero, no usan sus números de ticket y no cuentan como ventas reales. Se borran con un toque."
-        : "Para practicar: crea ventas, pagos, existencias y entregas de ejemplo, marcadas Prueba (tickets 90001+, no usan la numeración real).") +
-        '<div class="grupo-botones"><button type="button" class="btn" data-a="cargar"' + (hay ? " disabled" : "") + ">Cargar material de prueba</button>" +
-        '<button type="button" class="btn btn-peligro-borde" data-a="borrar"' + (hay ? "" : " disabled") + ">Borrar material de prueba</button></div>";
+      el.innerHTML = cab(LP.t("com.1v"), routero
+        ? LP.t("cfg.4g")
+        : LP.t("cfg.4h")) +
+        '<div class="grupo-botones"><button type="button" class="btn" data-a="cargar"' + (hay ? " disabled" : "") + ">" + LP.t("com.1s") + "</button>" +
+        '<button type="button" class="btn btn-peligro-borde" data-a="borrar"' + (hay ? "" : " disabled") + ">" + LP.t("com.1o") + "</button></div>";
       ui.al(el, "click", "[data-a]", function (b) { LP.comun.accionPrueba(b.getAttribute("data-a")); });
     },
 
     /* ---------------- Borrar todo ---------------- */
     borrar: function (el) {
-      el.innerHTML = cab("Borrar todo", "Deja la app como nueva: catálogo y clientes de fábrica, sin ventas ni pagos. Haga un respaldo antes.") +
-        '<button type="button" class="btn btn-peligro" data-a="borrar">Borrar todos los datos de este dispositivo</button>';
+      el.innerHTML = cab(LP.t("perm.15"), LP.t("cfg.4i")) +
+        '<button type="button" class="btn btn-peligro" data-a="borrar">' + LP.t("cfg.4j") + '</button>';
       el.querySelector("[data-a]").onclick = function () {
-        ui.confirmar("Se borrarán TODAS las ventas, pagos, clientes nuevos, cambios del catálogo e inventario de este iPad.", { titulo: "Borrar todo (1 de 2)", textoSi: "Continuar", peligro: true })
+        ui.confirmar(LP.t("cfg.4k"), { titulo: LP.t("cfg.4l"), textoSi: LP.t("leg.h"), peligro: true })
           .then(function (si) {
             if (!si) return;
-            return ui.confirmar("Para confirmar, escriba BORRAR en el recuadro.", { titulo: "Borrar todo (2 de 2)", textoSi: "Borrar todo", peligro: true,
-              extraHtml: '<div class="campo mt"><input id="bt-confirma" autocomplete="off" autocapitalize="characters" placeholder="BORRAR" aria-label="Escriba BORRAR"></div>',
+            return ui.confirmar(LP.t("cfg.4m"), { titulo: LP.t("cfg.4n"), textoSi: LP.t("perm.15"), peligro: true,
+              extraHtml: '<div class="campo mt"><input id="bt-confirma" autocomplete="off" autocapitalize="characters" placeholder="' + esc(LP.t("cfg.palb")) + '" aria-label="' + esc(LP.t("cfg.4o")) + '"></div>',
               validar: function (m) {
-                if (m.querySelector("#bt-confirma").value.trim().toUpperCase() !== "BORRAR") { ui.toast("Escriba BORRAR para confirmar.", { tipo: "aviso" }); return false; }
+                if (m.querySelector("#bt-confirma").value.trim().toUpperCase() !== LP.t("cfg.palb")) { ui.toast(LP.t("cfg.4p"), { tipo: "aviso" }); return false; }
                 return true;
               } }).then(function (ok) {
               if (!ok) return;
-              if (D.borrarTodo() === false) { ui.avisar("Este iPad está vinculado. La base compartida sigue en uso.", "Borrar todo"); return; }
-              ui.toast("Se borraron todos los datos.");
+              if (D.borrarTodo() === false) { ui.avisar(LP.t("cfg.4q"), LP.t("perm.15")); return; }
+              ui.toast(LP.t("cfg.4r"));
               ui.ir("inicio");
             });
           });
       };
     },
 
+    /* ---------------- Idioma (de este dispositivo; no se guarda en la empresa) ---------------- */
+    idioma: function (el) {
+      var cur = LP.i18n.idioma();
+      el.innerHTML = cab(LP.t("idioma.rot"), LP.t("idioma.ayuda")) +
+        '<div class="campo" style="max-width:320px"><label for="ci-idioma">' + esc(LP.t("idioma.rot")) + '</label><select id="ci-idioma" class="entrada">' +
+        LP.i18n.disponibles().map(function (d) { return '<option value="' + esc(d.code) + '"' + (d.code === cur ? " selected" : "") + ">" + esc(d.nombre) + "</option>"; }).join("") + "</select></div>" +
+        '<p class="sub mt-s">' + esc(LP.t("idioma.nota")) + "</p>";
+      el.querySelector("#ci-idioma").onchange = function () { LP.i18n.cambiar(this.value); };
+    },
+
     /* ---------------- Acerca de ---------------- */
     acerca: function (el, cfg2) {
       var f = D.meta("ultimaFusion");
-      var motor = { indexeddb: "IndexedDB (si falla, localStorage)", localstorage: "localStorage", memoria: "Solo memoria (¡no se guarda!)" }[D.motor()];
-      el.innerHTML = cab("Acerca de", "") + '<dl class="ficha-datos"><dt>Aplicación</dt><dd>Routero</dd><dt>Versión</dt><dd>' + esc(LP.VERSION) + "</dd>" +
-        "<dt>Dónde se guardan los datos</dt><dd>" + esc(motor) + " · en este dispositivo</dd>" +
-        "<dt>Registros</dt><dd>" + U.plural(D.clientes().length, "cliente", "clientes") + " · " + U.plural(D.productos().length, "producto", "productos") + " · " + U.plural(D.ventas().length, "venta", "ventas") + " · " + U.plural(D.pagos().length, "pago", "pagos") + " · " + U.plural(D.movimientos().length, "movimiento", "movimientos") + "</dd>" +
-        (f ? "<dt>Catálogo actualizado</dt><dd>" + esc(U.fechaHora(f.fecha)) + ": +" + U.plural(f.productos, "producto", "productos") + ", +" + U.plural(f.variantes, "presentación", "presentaciones") + ", +" + U.plural(f.clientes, "cliente", "clientes") + "</dd>" : "") +
-        "<dt>Empresa</dt><dd>" + esc(cfg2.empresa.nombre) + "</dd></dl>" + (LP.legal ? LP.legal.enlacesHtml() : "");
+      var motor = { indexeddb: LP.t("cfg.4s"), localstorage: "localStorage", memoria: LP.t("cfg.4t") }[D.motor()];
+      el.innerHTML = cab(LP.t("cfg.7"), "") + '<dl class="ficha-datos"><dt>' + LP.t("cfg.4u") + '</dt><dd>Routero</dd><dt>' + LP.t("leg.w") + '</dt><dd>' + esc(LP.VERSION) + "</dd>" +
+        "<dt>" + LP.t("cfg.4v") + "</dt><dd>" + esc(motor) + " " + LP.t("cfg.4w") + "</dd>" +
+        "<dt>" + LP.t("cfg.4x") + "</dt><dd>" + U.plural(D.clientes().length, LP.t("pl.cliente"), LP.t("pl.clientes")) + " · " + U.plural(D.productos().length, LP.t("pl.producto"), LP.t("pl.productos")) + " · " + U.plural(D.ventas().length, "venta", "ventas") + " · " + U.plural(D.pagos().length, "pago", "pagos") + " · " + U.plural(D.movimientos().length, "movimiento", "movimientos") + "</dd>" +
+        (f ? "<dt>" + LP.t("cfg.4y") + "</dt><dd>" + esc(U.fechaHora(f.fecha)) + ": +" + U.plural(f.productos, LP.t("pl.producto"), LP.t("pl.productos")) + ", +" + U.plural(f.variantes, LP.t("lista.p"), LP.t("pl.presentaciones")) + ", +" + U.plural(f.clientes, LP.t("pl.cliente"), LP.t("pl.clientes")) + "</dd>" : "") +
+        "<dt>" + LP.t("login.29") + "</dt><dd>" + esc(cfg2.empresa.nombre) + "</dd></dl>" + (LP.legal ? LP.legal.enlacesHtml() : "");
     }
   };
 
@@ -540,50 +550,50 @@
   function exportarCSV(tipo) {
     var filas;
     if (tipo === "clientes") {
-      filas = [["ID", "Nombre", "Contacto", "Cargo", "Teléfono", "Teléfono 2", "Correo", "Dirección", "Ciudad", "Estado", "CP", "Zona", "Tipo", "Estado cliente", "Vendedor", "Días fijos", "Frecuencia", "Hora para llamar", "Forma de contacto", "Forma de pago", "Hora para recibir", "Aviso chofer", "Notas", "Saldo"]]
+      filas = [["ID", LP.t("cli.g"), LP.t("cli.e"), LP.t("cli.h"), LP.t("pers.1k"), LP.t("cli.k"), LP.t("login.s"), LP.t("cli.p"), LP.t("asis.e"), LP.t("asis.f"), "CP", LP.t("imp.y"), LP.t("ven.7"), LP.t("cfg.4z"), LP.t("pers.a"), LP.t("cli.24"), LP.t("cli.23"), LP.t("cli.m"), LP.t("cli.l"), LP.t("cli.v"), LP.t("cli.y"), LP.t("cfg.50"), LP.t("pos.u"), LP.t("ini.f")]]
         .concat(D.clientes().map(function (c) {
           return [c.id, c.nombre, c.contacto, c.cargoContacto, c.telefono, c.telefono2, c.email, c.direccion, c.ciudad, c.estado, c.cp, c.zona, c.tipo, c.estadoCliente, c.vendedor,
             (c.diasFijos || []).map(U.nombreDia).join(" "), c.frecuencia, c.horaLlamar, c.formaContacto, c.formaPago, c.horaRecibir, c.avisoChofer, c.notas, U.centavosATexto(D.saldoCliente(c.id))];
         }));
     } else if (tipo === "productos") {
-      filas = [["Categoría", "Producto", "Tamaño", "Sabor", "Unidades", "Oz", "SKU", "Precio", "Desde", "Sin precio", "Sugerido", "Costo", "Existencias", "Mínimo", "Activo", "Soda Tax", "ID variante"]];
+      filas = [[LP.t("com.l"), LP.t("pers.c"), LP.t("lista.l"), LP.t("cat.14"), LP.t("cfg.51"), LP.t("cfg.52"), "SKU", LP.t("ven.9"), LP.t("com.4"), LP.t("lista.9"), LP.t("cfg.53"), LP.t("inv.l"), LP.t("cat.1b"), LP.t("ini.p"), "Activo", LP.t("lista.d"), LP.t("cfg.54")]];
       D.productos().forEach(function (p) {
         p.variantes.forEach(function (v) {
-          filas.push([p.categoria, p.nombre, v.tamano, v.sabor, v.unidades || "", v.oz || "", v.sku, v.sinPrecio ? "" : U.centavosATexto(v.precio), v.desde ? "Sí" : "", v.sinPrecio ? "Sí" : "",
-            v.sugerido ? "Sí" : "", v.costo !== null && v.costo !== undefined ? U.centavosATexto(v.costo) : "", v.existencias || 0, v.minimo || 0, v.activo !== false && p.activo !== false ? "Sí" : "No", p.aplicaSodaTax ? "Sí" : "No", v.id]);
+          filas.push([p.categoria, p.nombre, v.tamano, v.sabor, v.unidades || "", v.oz || "", v.sku, v.sinPrecio ? "" : U.centavosATexto(v.precio), v.desde ? LP.t("cfg.55") : "", v.sinPrecio ? LP.t("cfg.55") : "",
+            v.sugerido ? LP.t("cfg.55") : "", v.costo !== null && v.costo !== undefined ? U.centavosATexto(v.costo) : "", v.existencias || 0, v.minimo || 0, v.activo !== false && p.activo !== false ? LP.t("cfg.55") : LP.t("cfg.56"), p.aplicaSodaTax ? LP.t("cfg.55") : LP.t("cfg.56"), v.id]);
         });
       });
     } else if (tipo === "ventas") {
-      filas = [["Tipo", "Ticket", "Invoice", "Fecha", "Cliente", "Dirección", "Zona", "Vendedor", "Cajas", "Subtotal", "Otros", "Descuento", "IVA", "Soda Tax", "Total", "Pagado", "Saldo", "Estado", "Entrega", "Camión", "Estado entrega"]]
+      filas = [[LP.t("ven.7"), LP.t("imp.w"), LP.t("cfg.57"), LP.t("pos.q"), LP.t("pers.1"), LP.t("cli.p"), LP.t("imp.y"), LP.t("pers.a"), LP.t("pers.5"), LP.t("com.17"), LP.t("cfg.58"), LP.t("pos.l"), "IVA", LP.t("lista.d"), LP.t("imp.15"), "Pagado", LP.t("ini.f"), LP.t("asis.f"), LP.t("pos.p"), LP.t("sy.o"), LP.t("cfg.59")]]
         .concat(D.ventas().map(function (v) {
           return [v.tipo, v.ticket || v.cotizacion, v.invoice || "", U.fechaHora(v.fecha), v.cliente.nombre, v.cliente.direccion, v.cliente.zona, v.vendedor, D.cajasVenta(v),
             U.centavosATexto(v.subtotal), U.centavosATexto(v.otrosCargos), U.centavosATexto(v.descuento), U.centavosATexto(v.iva), U.centavosATexto(v.sodaTax), U.centavosATexto(v.total),
             U.centavosATexto(D.pagadoVenta(v.id)), U.centavosATexto(D.saldoVenta(v)), v.estado, v.entrega ? U.fechaCorta(v.entrega.fecha) : "", v.entrega ? ui.nombreCamion(v.entrega.camionId) : "", v.entrega ? v.entrega.estado : ""];
         }));
     } else {
-      filas = [["Recibo", "Fecha", "Cliente", "Monto", "Método", "Referencia", "Tickets", "Nota", "Vendedor", "Anulado"]]
+      filas = [[LP.t("pag.14"), LP.t("pos.q"), LP.t("pers.1"), LP.t("pag.15"), LP.t("pag.9"), LP.t("pos.t"), LP.t("cli.1z"), LP.t("inv.15"), LP.t("pers.a"), LP.t("cli.2f")]]
         .concat(D.pagos().map(function (p) {
-          return [p.recibo, U.fechaHora(p.fecha), p.cliente.nombre, U.centavosATexto(p.monto), p.metodo, p.referencia, p.aplicaciones.map(function (a) { return a.ticket + ":" + U.centavosATexto(a.monto); }).join(" "), p.nota, p.vendedor, p.anulado ? "Sí" : ""];
+          return [p.recibo, U.fechaHora(p.fecha), p.cliente.nombre, U.centavosATexto(p.monto), LP.t.val(p.metodo), p.referencia, p.aplicaciones.map(function (a) { return a.ticket + ":" + U.centavosATexto(a.monto); }).join(" "), p.nota, p.vendedor, p.anulado ? LP.t("cfg.55") : ""];
         }));
     }
     U.descargar(U.slug(LP.marca.nombreCorto(D.config())) + "-" + tipo + "-" + U.hoy() + ".csv", U.escribirCSV(filas), "text/csv;charset=utf-8");
-    ui.toast("Se descargó " + tipo + " (" + (filas.length - 1) + " filas)");
+    ui.toast(LP.t("cfg.5a") + " " + tipo + " (" + (filas.length - 1) + " filas)");
   }
 
   /* ---------------- Guía Star PassPRNT ---------------- */
   function guiaPassPRNT() {
     var pasos = [
-      ["Instale la app", "En el iPad abra el App Store, busque “Star PassPRNT” (de Star Micronics) e instálela. Es gratis."],
-      ["Empareje la impresora", "Encienda la impresora Star. En el iPad: Configuración → Bluetooth → toque la impresora (ej.: “Star Micronics”). Si pide código, suele ser 1234."],
-      ["Elija la impresora en PassPRNT", "Abra Star PassPRNT → Printer → elija su impresora. Toque “Print test” para comprobar."],
-      ["Ponga el papel", "En PassPRNT elija el ancho de papel igual al de aquí (3″ = 80 mm, 4″ = 112 mm). Aquí, en Configuración → Impresora, elija el mismo papel."],
-      ["Pruebe desde esta app", "Toque “Imprimir prueba”. El iPad abre PassPRNT, imprime y vuelve solo a esta app mostrando “Impreso ✓” o el problema (sin papel, tapa abierta…)."],
-      ["Si no imprime", "Revise que la impresora esté encendida, con papel y tapa cerrada. Si PassPRNT no abre, cambie aquí a “Desde el navegador” y use AirPrint."]
+      [LP.t("cfg.5b"), LP.t("cfg.5c")],
+      [LP.t("cfg.5d"), LP.t("cfg.5e")],
+      [LP.t("cfg.5f"), LP.t("cfg.5g")],
+      [LP.t("cfg.5h"), LP.t("cfg.5i")],
+      [LP.t("cfg.5j"), LP.t("cfg.5k")],
+      [LP.t("cfg.5l"), LP.t("cfg.5m")]
     ];
     ui.modal({
-      titulo: "Cómo configurar Star PassPRNT", tam: "grande",
+      titulo: LP.t("cfg.5n"), tam: "grande",
       html: '<ol style="padding-left:20px;margin:0">' + pasos.map(function (p) { return '<li style="margin-bottom:14px"><b>' + esc(p[0]) + '</b><div class="sub" style="font-size:0.9375rem">' + esc(p[1]) + "</div></li>"; }).join("") + "</ol>",
-      botones: [{ texto: "Entendido", clase: "btn-primario" }]
+      botones: [{ texto: LP.t("app.j"), clase: "btn-primario" }]
     });
   }
 })();

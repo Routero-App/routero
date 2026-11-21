@@ -51,12 +51,12 @@ LP.ui = (function () {
   };
 
   /* ---------------- Menú ---------------- */
-  var MENU = [
-    ["inicio", "Inicio", "inicio"], ["pos", "Punto de Venta", "pos"], ["ventas", "Ventas", "ventas"],
-    ["clientes", "Clientes", "clientes", "cliente"], ["catalogo", "Catálogo", "catalogo"], ["inventario", "Inventario", "inventario"],
-    ["entregas", "Entregas", "entregas"], ["pagos", "Pagos y Cobros", "pagos"], ["config", "Configuración", "config"]
-  ];
-  var INFERIOR = [["inicio", "Inicio"], ["pos", "Vender"], ["ventas", "Ventas"], ["clientes", "Clientes", "cliente"]];
+  var MENU = LP.i18n.vivo(function () { return [
+    ["inicio", LP.t("app.1"), "inicio"], ["pos", LP.t("app.2"), "pos"], ["ventas", LP.t("perm.h"), "ventas"],
+    ["clientes", LP.t("pers.2"), "clientes", "cliente"], ["catalogo", LP.t("perm.e"), "catalogo"], ["inventario", LP.t("sy.12"), "inventario"],
+    ["entregas", LP.t("perm.n"), "entregas"], ["pagos", LP.t("app.3"), "pagos"], ["config", LP.t("perm.s"), "config"]
+  ] });
+  var INFERIOR = LP.i18n.vivo(function () { return [["inicio", LP.t("app.1")], ["pos", LP.t("app.4")], ["ventas", LP.t("perm.h")], ["clientes", LP.t("pers.2"), "cliente"]] });
   // 4.º dato del menú (3.º en el inferior): concepto del vocabulario; si lo trae se usa el nombre que la empresa eligió.
 
   function pintarMenu(actual) {
@@ -69,14 +69,14 @@ LP.ui = (function () {
     var enInferior = INFERIOR.some(function (x) { return x[0] === actual; });
     inf.innerHTML = INFERIOR.filter(function (m) { return P.puede("ver:" + m[0]); }).map(function (m) {
       return '<a href="#/' + m[0] + '" class="inf-item' + (m[0] === actual ? " activo" : "") + '">' + IC[m[0]] + "<span>" + esc(m[2] ? LP.voc(m[2], { plural: true, mayus: true }) : m[1]) + "</span></a>";
-    }).join("") + '<button type="button" class="inf-item' + (enInferior ? "" : " activo") + '" id="btn-mas-menu">' + IC.menu + "<span>Más</span></button>";
+    }).join("") + '<button type="button" class="inf-item' + (enInferior ? "" : " activo") + '" id="btn-mas-menu">' + IC.menu + "<span>" + LP.t("app.5") + "</span></button>";
     document.getElementById("btn-mas-menu").onclick = abrirCajon;
     var cfg = LP.datos.config();
     var ses = P.actual();
     document.getElementById("vendedor-actual").innerHTML = ses ?
-      '<span class="vend-nombre">' + esc(ses.nombre) + "</span>" + '<span class="vend-sub">' + esc(ses.empresa) + " · " + esc(P.perfil().nombre) + " · tocar para ver mi sesión</span>" :
-      '<span class="vend-nombre">' + esc(cfg.vendedorActual || "Sin " + LP.voc("vendedor")) + "</span>" +
-      '<span class="vend-sub">' + esc(LP.voc("vendedor", { mayus: true })) + " · tocar para cambiar</span>";
+      '<span class="vend-nombre">' + esc(ses.nombre) + "</span>" + '<span class="vend-sub">' + esc(ses.empresa) + " · " + esc(P.perfil().nombre) + " " + LP.t("app.6") + "</span>" :
+      '<span class="vend-nombre">' + esc(cfg.vendedorActual || LP.t("app.7") + " " + LP.voc("vendedor")) + "</span>" +
+      '<span class="vend-sub">' + esc(LP.voc("vendedor", { mayus: true })) + " " + LP.t("app.8") + "</span>";
   }
 
   function abrirCajon() { document.body.classList.add("cajon-abierto"); }
@@ -87,12 +87,12 @@ LP.ui = (function () {
     cerrarCajon();
     var cfg = LP.datos.config();
     var m = modal({
-      titulo: "¿Quién está vendiendo?",
+      titulo: LP.t("app.9"),
       html: '<div class="lista-opciones">' + cfg.vendedores.map(function (v) {
         return '<button type="button" class="opcion-grande' + (v === cfg.vendedorActual ? " activo" : "") + '" data-v="' + esc(v) + '">' +
           IC.persona + "<span>" + esc(v) + "</span></button>";
       }).join("") + "</div>",
-      botones: [{ texto: "Cancelar" }]
+      botones: [{ texto: LP.t("app.a") }]
     });
     al(m.el, "click", "[data-v]", function (b) {
       cfg.vendedorActual = b.getAttribute("data-v");
@@ -114,7 +114,7 @@ LP.ui = (function () {
       var b = ev.target.closest ? ev.target.closest("[data-a]") : null;
       if (b) alClic(b, b.getAttribute("data-a"));
     } : null;
-    document.title = LP.marca ? LP.marca.titulo(LP.datos.config()) : "Routero · Ventas";
+    document.title = LP.marca ? LP.marca.titulo(LP.datos.config()) : LP.t("app.b");
     medirEncabezado();
   }
   /** Guarda el alto del encabezado en --alto-enc (lo usa la columna fija del Punto de Venta). */
@@ -136,12 +136,12 @@ LP.ui = (function () {
     var st = LP.datos.estado(), motor = LP.datos.motor(), textoSync = "";
     var enLinea = navigator.onLine !== false;
     var texto, clase;
-    if (motor === "memoria" || st === "error") { texto = "No se pudo guardar · haga un respaldo"; clase = "peligro"; }
-    else if (st === "guardando") { texto = "Guardando…"; clase = "info"; }
-    else { texto = "Datos guardados en este dispositivo"; clase = "ok"; }
+    if (motor === "memoria" || st === "error") { texto = LP.t("app.c"); clase = "peligro"; }
+    else if (st === "guardando") { texto = LP.t("app.d"); clase = "info"; }
+    else { texto = LP.t("app.e"); clase = "ok"; }
     chip.className = "chip-estado " + clase;
     chip.innerHTML = '<span class="punto"></span><span>' + esc(texto) + "</span>" +
-      (enLinea ? "" : '<span class="sin-conexion">· Sin conexión</span>');
+      (enLinea ? "" : '<span class="sin-conexion">' + LP.t("app.f") + '</span>');
     chip.setAttribute("data-estado", st);
     if (LP.sync && LP.sync.activo) {
       var boton = document.createElement("button");
@@ -185,7 +185,7 @@ LP.ui = (function () {
     capa.innerHTML =
       '<div class="modal modal-' + (op.tam || "normal") + '" role="dialog" aria-modal="true" aria-labelledby="' + idTit + '">' +
       '<div class="modal-cab"><h2 id="' + idTit + '">' + esc(op.titulo || "") + "</h2>" +
-      '<button type="button" class="btn-icono modal-x" aria-label="Cerrar">' + IC.cerrar + "</button></div>" +
+      '<button type="button" class="btn-icono modal-x" aria-label="' + esc(LP.t("sync.12")) + '">' + IC.cerrar + "</button></div>" +
       '<div class="modal-cuerpo">' + (op.html || "") + "</div>" +
       ((op.botones && op.botones.length) ? '<div class="modal-pie">' + op.botones.map(function (b, i) {
         return '<button type="button" class="btn ' + (b.clase || "btn-secundario") + '" data-boton="' + i + '"' +
@@ -230,11 +230,11 @@ LP.ui = (function () {
     return new Promise(function (ok) {
       var respondido = false;
       modal({
-        titulo: op.titulo || "¿Está seguro?",
+        titulo: op.titulo || LP.t("app.g"),
         html: '<p class="texto-confirmar">' + esc(texto) + "</p>" + (op.extraHtml || ""),
         botones: [
-          { texto: op.textoNo || "Cancelar", accion: function () { respondido = true; ok(false); } },
-          { texto: op.textoSi || "Sí, continuar", clase: op.peligro ? "btn-peligro" : "btn-primario",
+          { texto: op.textoNo || LP.t("app.a"), accion: function () { respondido = true; ok(false); } },
+          { texto: op.textoSi || LP.t("app.h"), clase: op.peligro ? "btn-peligro" : "btn-primario",
             accion: function (el) {
               if (op.validar && !op.validar(el)) return false;
               respondido = true; ok(true);
@@ -247,8 +247,8 @@ LP.ui = (function () {
   /** Aviso informativo con un solo botón. */
   function avisar(texto, titulo) {
     return new Promise(function (ok) {
-      modal({ titulo: titulo || "Aviso", html: '<p class="texto-confirmar">' + esc(texto) + "</p>",
-              botones: [{ texto: "Entendido", clase: "btn-primario" }], alCerrar: ok });
+      modal({ titulo: titulo || LP.t("app.i"), html: '<p class="texto-confirmar">' + esc(texto) + "</p>",
+              botones: [{ texto: LP.t("app.j"), clase: "btn-primario" }], alCerrar: ok });
     });
   }
 
@@ -260,7 +260,7 @@ LP.ui = (function () {
     t.className = "toast " + (op.tipo || "ok");
     t.setAttribute("role", op.tipo === "peligro" ? "alert" : "status");
     t.innerHTML = (op.tipo === "peligro" || op.tipo === "aviso" ? IC.alerta : IC.check) + '<span class="toast-texto">' + esc(texto) + "</span>" +
-      (op.deshacer ? '<button type="button" class="toast-deshacer">Deshacer</button>' : "");
+      (op.deshacer ? '<button type="button" class="toast-deshacer">' + LP.t("app.k") + '</button>' : "");
     cont.appendChild(t);
     while (cont.children.length > 3) cont.removeChild(cont.firstChild);   // máximo 3 avisos a la vez
     var quitar = function () { if (t.parentNode) t.parentNode.removeChild(t); };
@@ -293,7 +293,7 @@ LP.ui = (function () {
     if (!LP.permisos.puedeRuta(r)) {
       // ruta prohibida para este rol: aviso y de vuelta a su pantalla
       var destino = LP.permisos.puede("ver:" + r.nombre) ? r.nombre : LP.permisos.inicio();
-      toast("No tiene permiso para abrir esa pantalla.", { tipo: "aviso" });
+      toast(LP.t("app.l"), { tipo: "aviso" });
       if (location.hash === "#/" + destino) { r = { nombre: destino.split("/")[0], args: destino.split("/").slice(1), query: {} }; p = LP.pantallas[r.nombre]; }
       else { location.replace("#/" + destino); return; }
     }
@@ -306,7 +306,7 @@ LP.ui = (function () {
     try {
       p.render(nuevo, r.args, r.query);
     } catch (e) {
-      nuevo.innerHTML = '<div class="tarjeta vacio"><h3>Algo salió mal al abrir esta pantalla</h3><p class="sub">' + esc(e.message) + "</p></div>";
+      nuevo.innerHTML = '<div class="tarjeta vacio"><h3>' + LP.t("app.m") + '</h3><p class="sub">' + esc(e.message) + "</p></div>";
       if (window.console) console.error(e);
     }
     document.getElementById("principal").scrollTop = 0;
@@ -324,15 +324,15 @@ LP.ui = (function () {
   function insignia(texto, tipo) { return '<span class="insignia ' + (tipo || "neutro") + '">' + esc(texto) + "</span>"; }
   /** Marca "provisional" para un ticket o recibo cuyo número definitivo todavía no llegó del servidor (vacío si ya es definitivo). */
   function provisional(esProvisional) {
-    return esProvisional ? ' <span class="insignia aviso" title="Número provisional: Routero confirma el definitivo cuando haya conexión">provisional</span>' : "";
+    return esProvisional ? ' <span class="insignia aviso" title="' + esc(LP.t("app.n")) + '">' + LP.t("app.s") + '</span>' : "";
   }
   function insigniaPago(estado) {
-    if (estado === "Pagado") return insignia("Pagado", "ok");
-    if (estado === "Parcial") return insignia("Parcial", "aviso");
-    if (estado === "Pendiente") return insignia("Pendiente", "peligro");
+    if (estado === "Pagado") return insignia(LP.t.val("Pagado"), "ok");
+    if (estado === "Parcial") return insignia(LP.t.val("Parcial"), "aviso");
+    if (estado === "Pendiente") return insignia(LP.t.val("Pendiente"), "peligro");
     return "";
   }
-  var ESTADOS_ENTREGA = { pendiente: ["Pendiente", "neutro"], en_camino: ["En camino", "info"], entregado: ["Entregado", "ok"], no_entregado: ["No entregado", "peligro"] };
+  var ESTADOS_ENTREGA = LP.i18n.vivo(function () { return { pendiente: [LP.t.val("Pendiente"), "neutro"], en_camino: [LP.t("app.o"), "info"], entregado: [LP.t("app.p"), "ok"], no_entregado: [LP.t("app.q"), "peligro"] } });
   function insigniaEntrega(e) { var x = ESTADOS_ENTREGA[e] || ["—", "neutro"]; return insignia(x[0], x[1]); }
 
   function vacio(titulo, texto, botonHtml) {
@@ -348,7 +348,7 @@ LP.ui = (function () {
   }
   function nombreCamion(id) {
     var c = (LP.datos.config().camiones || []).find(function (x) { return x.id === id; });
-    return c ? c.nombre : "Sin asignar";
+    return c ? c.nombre : LP.t("app.r");
   }
   /** Lee un formulario: { name: valor } */
   function leerForm(el) {

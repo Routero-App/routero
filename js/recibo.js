@@ -32,83 +32,91 @@
 
   var LP = (raiz.LP = raiz.LP || {});
 
+  /* En Node (pruebas, integración con Drive) no hay index.html que cargue el núcleo de idiomas: se carga aquí, en español
+     (el idioma de siempre de esos recibos) salvo que quien llama ponga LP_IDIOMA_INICIAL antes. En el navegador ya está cargado. */
+  if (!LP.i18n && typeof module !== "undefined" && typeof require === "function") {
+    var fsI = require("fs"), paI = require("path");
+    if (!raiz.LP_IDIOMA_INICIAL) raiz.LP_IDIOMA_INICIAL = "es";
+    ["03-i18n.js", "i18n/en.js", "i18n/es.js"].forEach(function (f) { new Function("window", "LP", fsI.readFileSync(paI.join(__dirname, f), "utf8"))(raiz, LP); });
+  }
+
   /* ------------------------------------------------------------------
      1. TEXTOS QUE SALEN EN LOS RECIBOS  (editar aquí; sin acentos raros
         no hace falta: se imprime como imagen, UTF-8 completo permitido)
      ------------------------------------------------------------------ */
-  var TEXTOS = {
+  var TEXTOS = LP.i18n.vivo(function () { return {
     // Valores por defecto si config.empresa no trae el dato
     empresaNombre: "Mi empresa",
     avisoLegal: "",
     lineaSoda: "",
     pie1: "",
-    pie2: "¡Gracias por su compra!",
+    pie2: LP.t("alm.6"),
 
     // Recibo de venta
-    invoice: "Invoice #:",
-    ticket: "Ticket #:",
+    invoice: LP.t("rec.1"),
+    ticket: LP.t("rec.2"),
     provisional: "(provisional)",          // número local: el servidor confirma el definitivo cuando hay conexión
     provisionalCorto: "(prov.)",
-    cotizacionNum: "Cotizacion #:",
-    fecha: "Fecha:",
-    vendedor: "Vendedor:",
-    zona: "Zona:",
-    entrega: "Entrega:",
-    cliente: "Cliente:",
+    cotizacionNum: LP.t("rec.3"),
+    fecha: LP.t("rec.4"),
+    vendedor: LP.t("rec.5"),
+    zona: LP.t("rec.6"),
+    entrega: LP.t("rec.7"),
+    cliente: LP.t("rec.8"),
     colSku: "SKU",
-    colCant: "Cant.",
-    colPrecio: "Precio Unit.",
-    colPrecioCorto: "P.Unit.",   // se usa si el papel es muy angosto
-    colTotal: "Total",
-    subtotal: "Subtotal:",
-    otrosCargos: "Otros cargos:",
-    descuento: "Descuento:",
-    iva: "IVA ({pct}%):",
-    soda: "Soda Tax ({c}c/oz):",
-    total: "Total:",
-    pagos: "Pagos:",
-    saldo: "Saldo:",
-    articulos: "Total de articulos:",
-    recibido: "Recibido:",
-    cambio: "Cambio:",
-    referencia: "Ref:",
-    referenciaLarga: "Referencia:",
-    notas: "Notas:",
-    pagado: "PAGADO",
-    cotizacion: "COTIZACION - NO ES UNA FACTURA",
-    anulado: "*** ANULADO ***",
-    prueba: "*** PRUEBA - SIN VALOR ***",
-    firmaCliente: "Firma del cliente",
+    colCant: LP.t("rec.9"),
+    colPrecio: LP.t("rec.a"),
+    colPrecioCorto: LP.t("rec.b"),   // se usa si el papel es muy angosto
+    colTotal: LP.t("imp.15"),
+    subtotal: LP.t("rec.c"),
+    otrosCargos: LP.t("rec.d"),
+    descuento: LP.t("rec.e"),
+    iva: LP.t("rec.f"),
+    soda: LP.t("rec.g"),
+    total: LP.t("rec.h"),
+    pagos: LP.t("rec.i"),
+    saldo: LP.t("rec.j"),
+    articulos: LP.t("rec.k"),
+    recibido: LP.t("rec.l"),
+    cambio: LP.t("pos.1z"),
+    referencia: LP.t("rec.m"),
+    referenciaLarga: LP.t("rec.n"),
+    notas: LP.t("ven.1l"),
+    pagado: LP.t("rec.pag"),
+    cotizacion: LP.t("rec.o"),
+    anulado: LP.t("rec.p"),
+    prueba: LP.t("rec.q"),
+    firmaCliente: LP.t("com.1e"),
 
     // Recibo de pago
-    reciboPago: "RECIBO DE PAGO",
-    reciboNum: "Recibo #:",
-    montoRecibido: "Monto recibido:",
-    metodo: "Metodo:",
-    aplicadoA: "Aplicado a",
-    colMonto: "Monto",
-    aFavor: "A favor del cliente:",
-    saldoAnterior: "Saldo anterior:",
-    saldoActual: "Saldo actual:",
-    recibidoPor: "Recibido por",
+    reciboPago: LP.t("rec.r"),
+    reciboNum: LP.t("rec.s"),
+    montoRecibido: LP.t("rec.t"),
+    metodo: LP.t("rec.u"),
+    aplicadoA: LP.t("pag.1g"),
+    colMonto: LP.t("pag.15"),
+    aFavor: LP.t("rec.v"),
+    saldoAnterior: LP.t("rec.w"),
+    saldoActual: LP.t("rec.x"),
+    recibidoPor: LP.t("rec.y"),
 
     // Hoja de ruta y lista de carga
-    hojaRuta: "HOJA DE RUTA",
-    listaCarga: "LISTA DE CARGA",
-    camion: "Camion:",
-    paradas: "Paradas:",
-    cajas: "Cajas:",
-    cobrar: "Cobrar:",
-    totalCajas: "Total de cajas:",
-    totalCobrar: "Total a cobrar:",
-    capacidad: "Capacidad:",
-    colProducto: "Producto",
-    colCajas: "Cajas",
-    entregadoCasilla: "[ ] Entregado   [ ] No entregado",
+    hojaRuta: LP.t("rec.z"),
+    listaCarga: LP.t("rec.10"),
+    camion: LP.t("rec.11"),
+    paradas: LP.t("rec.12"),
+    cajas: LP.t("ent.7"),
+    cobrar: LP.t("ent.9"),
+    totalCajas: LP.t("rec.13"),
+    totalCobrar: LP.t("rec.14"),
+    capacidad: LP.t("rec.15"),
+    colProducto: LP.t("pers.c"),
+    colCajas: LP.t("pers.5"),
+    entregadoCasilla: LP.t("rec.16"),
 
     // Página de prueba
-    prueba: "PAGINA DE PRUEBA"
-  };
+    prueba: LP.t("rec.17")
+  } });
 
   /* ------------------------------------------------------------------
      2. AJUSTES DE DIBUJO
@@ -130,8 +138,12 @@
   /* ------------------------------------------------------------------
      3. UTILIDADES
      ------------------------------------------------------------------ */
-  var MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-  var DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+  /* Nombres de mes y día según el idioma del recibo (Intl con el locale; "nov 12, 2026" / "Nov 12, 2026"). */
+  function nombreIntl(d, opc) {
+    try { return new Intl.DateTimeFormat(LP.i18n.locale(), opc).format(d); } catch (e) { return ""; }
+  }
+  function mesCorto(d) { return nombreIntl(d, { month: "short" }).replace(/\.$/, ""); }
+  function nombreDia(d) { return nombreIntl(d, { weekday: "long" }); }
 
   function txt(v) { return v === null || v === undefined ? "" : String(v); }
   function num(v, porDefecto) { var n = Number(v); return isFinite(n) ? n : porDefecto; }
@@ -194,7 +206,13 @@
     return isNaN(d) ? null : d;
   }
   function dos(n) { return n < 10 ? "0" + n : String(n); }
+  var fmtHora = {};
   function hora12(d) {
+    try {
+      var loc = LP.i18n.locale();
+      if (!fmtHora[loc]) fmtHora[loc] = new Intl.DateTimeFormat(loc, { hour: "numeric", minute: "2-digit" });
+      return fmtHora[loc].format(d);
+    } catch (e) { /* sin Intl: a mano */ }
     var h = d.getHours(), ampm = h < 12 ? "a.m." : "p.m.";
     return (h % 12 || 12) + ":" + dos(d.getMinutes()) + " " + ampm;
   }
@@ -202,7 +220,7 @@
   function fechaRecibo(v) {
     var d = aFecha(v); if (!d) return txt(v);
     var soloFecha = /^\d{4}-\d{2}-\d{2}$/.test(txt(v));   // "YYYY-MM-DD" no trae hora
-    return MESES[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear() + (soloFecha ? "" : "  " + hora12(d));
+    return mesCorto(d) + " " + d.getDate() + ", " + d.getFullYear() + (soloFecha ? "" : "  " + hora12(d));
   }
   // "11/12/2026"
   function fechaCorta(v) {
@@ -212,7 +230,7 @@
   // "jueves 11/13/2026"
   function fechaDia(v) {
     var d = aFecha(v); if (!d) return txt(v);
-    return DIAS[d.getDay()] + " " + fechaCorta(d);
+    return nombreDia(d) + " " + fechaCorta(d);
   }
 
   function esc(s) {
@@ -333,7 +351,7 @@
     var d = normalizar(l.descripcion || "").trim();
     // Agrega "24 ct" si la descripción no trae ya las unidades por caja
     if (l.unidades && !/\b\d+\s*ct\b/i.test(d)) d = (d ? d + " " : "") + ent(l.unidades) + " ct";
-    return d || "(sin descripcion)";
+    return d || LP.t("rec.sd");
   }
 
   /**
@@ -395,7 +413,7 @@
       if (venta.ticket !== null && venta.ticket !== undefined) add(par(TEXTOS.ticket, venta.ticket + (venta.ticketProvisional ? " " + TEXTOS.provisional : ""), cols));
     }
     add(par(TEXTOS.fecha, fechaRecibo(venta.fecha), cols));
-    if (venta.vendedor && opc("vendedor")) add(par(vocR("vendedor", "Vendedor") + ":", venta.vendedor, cols));
+    if (venta.vendedor && opc("vendedor")) add(par(vocR("vendedor", LP.t("pers.a")) + ":", venta.vendedor, cols));
     if (cli.zona && opc("zona")) add(par(TEXTOS.zona, cli.zona, cols));
     if (venta.entrega && venta.entrega.fecha && !esCotizacion && opc("entrega") && persMod.entregas !== false) {
       var ent_ = fechaCorta(venta.entrega.fecha);
@@ -405,7 +423,7 @@
     add(E(1));
 
     // 6. Cliente
-    add(T(vocR("cliente", "Cliente") + ":"));
+    add(T(vocR("cliente", LP.t("pers.1")) + ":"));
     if (cli.zona && opc("zona")) add(T(cli.zona));
     var nombreDir = txt(cli.nombre) + (cli.direccion ? " (" + cli.direccion + ")" : "");
     if (nombreDir) add(T(nombreDir));
@@ -468,7 +486,7 @@
       add(E(1));
       add(T(TEXTOS.pagos));
       pagos.forEach(function (p) {
-        add(par(fechaCorta(p.fecha) + " " + txt(p.metodo), dinero(p.monto), cols));
+        add(par(fechaCorta(p.fecha) + " " + txt(LP.t.val(p.metodo)), dinero(p.monto), cols));
         if (p.referencia) add(T("  " + TEXTOS.referencia + " " + txt(p.referencia)));
         var recibido = ent(p.recibido);
         if (p.recibido !== undefined && p.recibido !== null && recibido > ent(p.monto)) {
@@ -538,20 +556,20 @@
     if (pago.demo) { add(T(TEXTOS.prueba, "cen", { inverso: true, negrita: true })); add(E(1)); }
     add(par(TEXTOS.reciboNum, (pago.recibo || "") + (pago.reciboProvisional ? " " + TEXTOS.provisional : ""), cols));
     add(par(TEXTOS.fecha, fechaRecibo(pago.fecha), cols));
-    if (pago.vendedor) add(par(vocP("vendedor", "Vendedor") + ":", pago.vendedor, cols));
+    if (pago.vendedor) add(par(vocP("vendedor", LP.t("pers.a")) + ":", pago.vendedor, cols));
     add(E(1));
-    add(T(vocP("cliente", "Cliente") + ":"));
+    add(T(vocP("cliente", LP.t("pers.1")) + ":"));
     add(T(txt(cli.nombre) + (cli.direccion ? " (" + cli.direccion + ")" : "")));
     add(E(1));
     add(par(TEXTOS.montoRecibido, dinero(pago.monto), cols, { negrita: true, dobleAlto: true }));
-    if (pago.metodo) add(par(TEXTOS.metodo, pago.metodo, cols));
+    if (pago.metodo) add(par(TEXTOS.metodo, LP.t.val(pago.metodo), cols));
     if (pago.referencia) add(par(TEXTOS.referenciaLarga, pago.referencia, cols));
     if (pago.nota) add(T(TEXTOS.notas + " " + pago.nota));
     add(E(1));
     // Tabla "Aplicado a": ticket | monto
-    add(par(TEXTOS.aplicadoA + " (ticket)", TEXTOS.colMonto, cols, { inverso: true, negrita: true }));
+    add(par(TEXTOS.aplicadoA + " " + LP.t("rec.tk"), TEXTOS.colMonto, cols, { inverso: true, negrita: true }));
     var provTickets = ctx.ticketsProvisionales || {};
-    aplic.forEach(function (a) { add(par("Ticket " + txt(a.ticket) + (provTickets[a.ventaId] ? " " + TEXTOS.provisionalCorto : ""), dinero(a.monto), cols)); });
+    aplic.forEach(function (a) { add(par(LP.t("imp.w") + " " + txt(a.ticket) + (provTickets[a.ventaId] ? " " + TEXTOS.provisionalCorto : ""), dinero(a.monto), cols)); });
     if (aFavor > 0) add(par(TEXTOS.aFavor, dinero(aFavor), cols));
     add(R("-"));
     if (ctx.saldoAnterior !== undefined) add(parTotal(TEXTOS.saldoAnterior, dinero(ctx.saldoAnterior), cols, wM));
@@ -584,18 +602,18 @@
     add(par(TEXTOS.paradas, String(paradas.length), cols));
     add(par(TEXTOS.cajas, entero(totalCajas) + (cam.capacidad ? " / " + entero(cam.capacidad) : ""), cols));
     if (cam.capacidad && totalCajas > ent(cam.capacidad)) {
-      add(T("EXCEDE LA CAPACIDAD POR " + entero(totalCajas - ent(cam.capacidad)) + " CAJAS", "cen", { inverso: true, negrita: true }));
+      add(T(LP.t("rec.18") + " " + entero(totalCajas - ent(cam.capacidad)) + " " + LP.t("pl.cajas").toUpperCase(), "cen", { inverso: true, negrita: true }));
     }
     add(R("="));
     paradas.forEach(function (p, i) {
       var izq = "#" + txt(p.orden !== undefined && p.orden !== null ? p.orden : i + 1);
-      add(par(izq, p.ticket ? "Ticket " + txt(p.ticket) : "", cols, { negrita: true, inverso: true }));
+      add(par(izq, p.ticket ? LP.t("imp.w") + " " + txt(p.ticket) : "", cols, { negrita: true, inverso: true }));
       add(T(txt(p.cliente), "izq", { negrita: true }));
       if (p.direccion) add(T(p.direccion));
       var zt = [txt(p.zona), txt(p.telefono)].filter(Boolean).join("  Tel ");
       if (zt) add(T(zt));
       add(par(TEXTOS.cajas + " " + entero(p.cajas), TEXTOS.cobrar + " " + dinero(p.cobrar), cols, { negrita: true }));
-      if (p.aviso) add(T("Aviso: " + txt(p.aviso)));
+      if (p.aviso) add(T(LP.t("rec.19") + " " + txt(p.aviso)));
       add(T(TEXTOS.entregadoCasilla));
       add(R("-"));
     });
@@ -638,7 +656,7 @@
     if (cam.capacidad) {
       var cap = ent(cam.capacidad);
       add(parTotal(TEXTOS.capacidad, entero(cap), cols, wC));
-      if (total > cap) add(T("EXCEDE POR " + entero(total - cap) + " CAJAS", "cen", { inverso: true, negrita: true }));
+      if (total > cap) add(T(LP.t("rec.1a") + " " + entero(total - cap) + " " + LP.t("pl.cajas").toUpperCase(), "cen", { inverso: true, negrita: true }));
     }
     add(E(3));
     return L;
@@ -658,28 +676,28 @@
     add(E(1));
     add(T(emp.nombre, "cen"));
     add(par(TEXTOS.fecha, fechaRecibo(new Date()), cols));
-    add(par("Papel:", papel + " pulgadas", cols));
-    add(par("Puntos:", String(pts), cols));
-    add(par("Columnas:", String(cols), cols));
-    add(par("Metodo:", metodo === "navegador" ? "Navegador" : "Star PassPRNT", cols));
+    add(par(LP.t("rec.1b"), papel + " pulgadas", cols));
+    add(par(LP.t("rec.1c"), String(pts), cols));
+    add(par(LP.t("rec.1d"), String(cols), cols));
+    add(par(LP.t("rec.u"), metodo === "navegador" ? LP.t("imp.n") : "Star PassPRNT", cols));
     add(E(1));
-    add(T("Regla de columnas (debe caber en UN renglon):"));
+    add(T(LP.t("rec.1e")));
     add(T(decenas));
     add(T(unidades));
     add(R("-"));
-    add(T("Izquierda", "izq"));
-    add(T("Centro", "cen"));
-    add(T("Derecha", "der"));
-    add(T("Texto en negrita", "izq", { negrita: true }));
-    add(T("Doble alto", "izq", { dobleAlto: true }));
-    add(T("Doble ancho", "izq", { dobleAncho: true }));
-    add(T("Doble alto y ancho", "cen", { dobleAlto: true, dobleAncho: true, negrita: true }));
-    add(T("Video inverso", "cen", { inverso: true, negrita: true }));
+    add(T(LP.t("rec.1f"), "izq"));
+    add(T(LP.t("rec.1g"), "cen"));
+    add(T(LP.t("rec.1h"), "der"));
+    add(T(LP.t("rec.1i"), "izq", { negrita: true }));
+    add(T(LP.t("rec.1j"), "izq", { dobleAlto: true }));
+    add(T(LP.t("rec.1k"), "izq", { dobleAncho: true }));
+    add(T(LP.t("rec.1l"), "cen", { dobleAlto: true, dobleAncho: true, negrita: true }));
+    add(T(LP.t("rec.1m"), "cen", { inverso: true, negrita: true }));
     add(R("="));
-    add(T("Acentos: áéíóú ÁÉÍÓÚ ñÑ ü ¡¿ $1,234.56"));
+    add(T(LP.t("rec.ac") + " áéíóú ÁÉÍÓÚ ñÑ ü ¡¿ $1,234.56"));
     add(parTotal(TEXTOS.total, dinero(12345678), cols, 14, { negrita: true, dobleAlto: true }));
     add(E(1));
-    add(T("Si la regla 1234567890 cabe completa en un renglon y la barra negra llega de borde a borde, el ancho esta bien configurado.", "izq"));
+    add(T(LP.t("rec.1n"), "izq"));
     add(E(1));
     add(T(emp.pie2, "cen"));
     add(E(3));
@@ -821,7 +839,7 @@
     o = o || {};
     var pts = Math.floor(num(o.puntos, 576)); if (!(pts >= 120 && pts <= 2000)) pts = 576;
     var cols = Math.floor(num(o.cols, 0)); if (!(cols >= 8)) cols = pts >= 800 ? 60 : 42;
-    return { puntos: pts, cols: cols, paraImprimir: o.paraImprimir !== false, papelMm: num(o.papelMm, pts >= 700 ? AJUSTES.papelMm["4"] : AJUSTES.papelMm["3"]), titulo: o.titulo || "Recibo" };
+    return { puntos: pts, cols: cols, paraImprimir: o.paraImprimir !== false, papelMm: num(o.papelMm, pts >= 700 ? AJUSTES.papelMm["4"] : AJUSTES.papelMm["3"]), titulo: o.titulo || LP.t("pag.14") };
   }
 
   /**
@@ -856,7 +874,7 @@
       "s.style.cssText='position:absolute;visibility:hidden;white-space:pre';s.textContent=new Array(" + (o.cols + 1) + ").join('0');" +
       "p.appendChild(s);var w=s.getBoundingClientRect().width;p.removeChild(s);" +
       "if(w>" + m.area + "){p.style.fontSize=(" + m.fuente + "*" + m.area + "/w*0.995)+'px';}}catch(e){}})();<\/script>";
-    return "<!DOCTYPE html><html lang=\"es\"><head><meta charset=\"utf-8\">" +
+    return "<!DOCTYPE html><html lang=\"" + LP.i18n.idioma() + "\"><head><meta charset=\"utf-8\">" +
       "<meta name=\"viewport\" content=\"width=" + m.puntos + "\">" +
       "<meta name=\"format-detection\" content=\"telephone=no\">" +
       "<title>" + esc(o.titulo) + "</title><style>" + estilo + "</style></head>" +
@@ -886,7 +904,7 @@
     estilo.textContent = css(id, m) + "#" + id + "{box-shadow:0 1px 4px rgba(0,0,0,.18);border:1px solid #E5E9EF;transform-origin:0 0;-webkit-transform-origin:0 0}";
     var papel = document.createElement("div");
     papel.id = id;
-    papel.setAttribute("aria-label", "Vista previa del recibo");
+    papel.setAttribute("aria-label", LP.t("rec.1o"));
     papel.innerHTML = marcado(renglones(lineas, o.cols), m);   // todo el texto va escapado con esc()
     marco.appendChild(estilo);
     marco.appendChild(papel);
@@ -968,11 +986,11 @@
     if (metodo === "passprnt") {
       var max = AJUSTES.altoMaxPassPRNT;
       if (alto1 > max) {
-        res.aviso = "El recibo es muy largo (≈" + alto1 + " px; PassPRNT admite ≈" + max + " px). Puede salir cortado: pruebe con papel de 4 pulgadas o divida la venta.";
+        res.aviso = LP.t("rec.1p") + alto1 + " " + LP.t("rec.1q") + max + " " + LP.t("rec.1r");
         copias = 1;
       } else if (copias > 1 && alto1 * copias + altoSep * (copias - 1) > max) {
         var caben = Math.max(1, Math.floor((max + altoSep) / (alto1 + altoSep)));
-        res.aviso = "El recibo es largo: en una impresión solo caben " + caben + " de " + copias + " copias. Vuelva a imprimir para las demás.";
+        res.aviso = LP.t("rec.1s") + " " + caben + " de " + copias + " " + LP.t("rec.1t");
         copias = caben;
       }
       var todas = [];
@@ -986,7 +1004,7 @@
       var url = urlPassPRNT(html(todas, { puntos: pts, cols: cols, paraImprimir: false }),
         { puntos: pts, back: opciones.back, corte: imp.corte || "partial" });
       res.url = url;
-      if (typeof window === "undefined") { res.error = "Sin navegador."; return res; }
+      if (typeof window === "undefined") { res.error = LP.t("rec.1u"); return res; }
       // Si la app corre dentro de un iframe, se navega la ventana de arriba
       var destino = window;
       try { if (window.top && window.top !== window && window.top.location.href) destino = window.top; } catch (e) { destino = window; }
@@ -994,7 +1012,7 @@
         destino.location.href = url;
         res.ok = true;
       } catch (e2) {
-        res.error = "No se pudo abrir la app Star PassPRNT. Use \"Imprimir desde el navegador\" en Configuración → Impresora.";
+        res.error = LP.t("rec.1v");
         res.sugerirNavegador = true;
         return res;
       }
@@ -1009,7 +1027,7 @@
         setTimeout(function () {
           try { window.removeEventListener("pagehide", marcar); window.removeEventListener("blur", marcar); } catch (e4) { /* nada */ }
           if (!salio && document.visibilityState !== "hidden") {
-            opciones.alNoAbrio({ mensaje: "No se abrió Star PassPRNT. ¿Está instalada? Es gratis en el App Store. También puede imprimir desde el navegador.", sugerirNavegador: true });
+            opciones.alNoAbrio({ mensaje: LP.t("rec.1w"), sugerirNavegador: true });
           }
         }, 2500);
       }
@@ -1023,7 +1041,7 @@
       conSaltos = conSaltos.concat(lineas || []);
     }
     res.altoPx = alto1 * copias;
-    if (typeof document === "undefined") { res.error = "Sin navegador."; return res; }
+    if (typeof document === "undefined") { res.error = LP.t("rec.1u"); return res; }
     try {
       var doc = html(conSaltos, { puntos: pts, cols: cols, paraImprimir: true, papelMm: AJUSTES.papelMm[papel] });
       var viejo = document.getElementById("lp-recibo-iframe");
@@ -1042,7 +1060,7 @@
           w.focus();
           w.print();
         } catch (e5) {
-          if (typeof console !== "undefined") console.error("[LP.recibo] Error al imprimir:", e5);
+          if (typeof console !== "undefined") console.error(LP.t("rec.1x"), e5);
         }
         try { w.addEventListener("afterprint", function () { setTimeout(quitar, 500); }); } catch (e6) { /* nada */ }
         setTimeout(quitar, 120000);   // por si no llega afterprint
@@ -1059,23 +1077,23 @@
       }
       res.ok = true;
     } catch (e7) {
-      res.error = "No se pudo preparar la impresión: " + (e7 && e7.message ? e7.message : e7);
+      res.error = LP.t("rec.1y") + " " + (e7 && e7.message ? e7.message : e7);
     }
     return res;
   }
 
   // Mensajes en español para los códigos de regreso de PassPRNT
-  var MENSAJES_PASSPRNT = {
-    0: "Impreso correctamente.",
-    3: "El recibo es demasiado largo para imprimirlo de una vez. Imprima menos copias o use papel de 4 pulgadas.",
-    4: "No se pudo conectar con la impresora. Revise que esté encendida y conectada al iPad por Bluetooth.",
-    5: "La impresora está fuera de línea: revise que la tapa esté cerrada y que tenga papel.",
-    6: "La impresora tardó demasiado en responder. Revise que esté encendida y cerca, y vuelva a intentar.",
-    7: "La impresora está fuera de línea: tapa abierta o sin papel. Revísela y vuelva a intentar.",
-    8: "No se encontró la impresora (puerto). Abra la app Star PassPRNT y elija la impresora de nuevo.",
-    9: "No llegaron datos para imprimir. Vuelva a intentar desde la app.",
-    12: "La impresora se quedó sin memoria. Imprima menos copias o un recibo más corto."
-  };
+  var MENSAJES_PASSPRNT = LP.i18n.vivo(function () { return {
+    0: LP.t("rec.1z"),
+    3: LP.t("rec.20"),
+    4: LP.t("rec.21"),
+    5: LP.t("rec.22"),
+    6: LP.t("rec.23"),
+    7: LP.t("rec.24"),
+    8: LP.t("rec.25"),
+    9: LP.t("rec.26"),
+    12: LP.t("rec.27")
+  } });
 
   /**
    * Lee passprnt_code / passprnt_message de la URL de regreso.
@@ -1093,7 +1111,7 @@
     var original = mm ? dec(mm[1]) : "";
     if (isNaN(codigo)) codigo = -1;
     var mensaje = MENSAJES_PASSPRNT[codigo] ||
-      ("No se pudo imprimir (código " + codigo + (original ? ": " + original : "") + "). Revise la impresora y vuelva a intentar.");
+      (LP.t("rec.28") + " " + codigo + (original ? ": " + original : "") + LP.t("rec.29"));
     return { ok: codigo === 0, codigo: codigo, mensaje: mensaje, mensajeOriginal: original };
   }
 

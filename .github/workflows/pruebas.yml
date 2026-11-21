@@ -23,11 +23,17 @@ jobs:
         run: node pruebas/correr.js
       - name: Armar el sitio igual que Netlify
         run: node herramientas/semilla-privada.js && node build.js
-      - name: El sitio publicado no lleva fichas de clientes
+      - name: El sitio publicado no lleva datos de La Popular (clientes, productos, precios ni datos de la empresa)
         run: |
-          n=$(grep -oE '"id": ?"CL-[0-9]+"' dist/sitio/js/00-datos-semilla.js | grep -vc 'CL-0000' || true)
+          f=dist/sitio/js/00-datos-semilla.js
+          n=$(grep -oE '"id": ?"CL-[0-9]+"' $f | grep -vc 'CL-0000' || true)
           echo "clientes en la semilla publicada (sin contar el genérico): $n"
           test "$n" -eq 0
+          p=$(grep -oE '"precio": ?[0-9]+' $f | wc -l)
+          echo "precios en la semilla publicada: $p"
+          test "$p" -eq 0
+          grep -q '"productos":\[\]' $f
+          ! grep -rliE 'La Popular Distribuidora|thepopulardistributor|267 ?304|phillybevtax|Unregistered Wholesale' dist/sitio --include='*.js' --include='*.html'
       - name: App nativa (Capacitor) sin SDKs - configuración, www y proyectos Android/iOS generados
         run: |
           cd app-nativa

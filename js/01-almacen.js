@@ -1373,11 +1373,12 @@ LP.datos = (function () {
   }
 
   /**
-   * Material de prueba genérico (LP.ejemplo, js/00-datos-ejemplo.js): productos y clientes de ejemplo, todos con demo:true.
+   * Material de prueba genérico y aleatorio (LP.ejemplo, js/00-datos-ejemplo.js): productos y clientes inventados, todos con demo:true.
    * Es solo de este dispositivo: no se encola nada para el servidor. Devuelve { surtido, clientes } o null.
    */
   function sembrarEjemplo() {
-    var ej = LP.ejemplo;
+    // Cada carga sale distinta (negocios, productos y precios inventados al azar) y se inclina al tipo de negocio elegido.
+    var ej = LP.ejemplo && LP.ejemplo.generar ? LP.ejemplo.generar({ tipo: (db.config.personalizacion || {}).plantilla || "", semilla: window.LP_SEMILLA_EJEMPLO }) : null;
     if (!ej || !ej.productos || !ej.clientes) return null;
     var surtido = [], ahora = new Date().toISOString(), nuevasCat = [];
     ej.productos.forEach(function (sp) {

@@ -11,7 +11,7 @@
                                                        solo duplicaría la copia y dejaría versiones viejas guardadas)
    Ojo: la semilla pública (solo el cliente genérico) NO la hace este script porque reescribe un archivo fuente:
    en Codemagic se corre antes `node herramientas/semilla-privada.js` (ver codemagic.yaml). Con --produccion se comprueba
-   que la semilla no lleve fichas de clientes. */
+   que la semilla no lleve fichas de clientes, productos ni precios de La Popular. */
 "use strict";
 const fs = require("node:fs");
 const path = require("node:path");
@@ -39,6 +39,8 @@ if (produccion) {
   const semilla = fs.readFileSync(path.join(SITIO, "js", "00-datos-semilla.js"), "utf8");
   const ids = (semilla.match(/"id": ?"CL-[0-9]+"/g) || []).filter((x) => !/CL-0000/.test(x));
   if (ids.length) { console.error("✗ La semilla lleva " + ids.length + " fichas de clientes: corra antes node herramientas/semilla-privada.js"); process.exit(1); }
+  const precios = (semilla.match(/"precio": ?[0-9]+/g) || []).length;
+  if (precios || /thepopulardistributor|phillybevtax|La Popular Distribuidora/i.test(semilla)) { console.error("✗ La semilla lleva datos de La Popular (" + precios + " precios): corra antes node herramientas/semilla-privada.js"); process.exit(1); }
 }
 
 fs.rmSync(WWW, { recursive: true, force: true });

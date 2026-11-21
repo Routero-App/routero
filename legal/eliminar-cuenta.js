@@ -17,7 +17,9 @@
      "La política de conservación aún no está configurada. La solicitud no se ejecutará hasta que soporte la complete.";
  }).catch(function(){document.getElementById("politica").textContent="No se pudo consultar la política. Revise su conexión.";});
  async function limpiar(){
-   try{await LP.borradoLocal(trabajo);retry.hidden=true;await sb.auth.signOut({scope:"local"});estado.textContent="Solicitud aceptada. El servidor terminará el borrado; la copia local de este dispositivo ya se limpió.";}
+   try{await LP.borradoLocal(trabajo);retry.hidden=true;await sb.auth.stopAutoRefresh();await sb.auth.signOut({scope:"local"});
+     localStorage.removeItem("routero-auth");localStorage.removeItem("routero-auth-code-verifier");localStorage.removeItem("routero-auth-user");
+     estado.textContent="Solicitud aceptada. El servidor terminará el borrado; la copia local de este dispositivo ya se limpió.";}
    catch(e){estado.textContent=e.message+" La solicitud sigue aceptada.";retry.hidden=false;}
  }
  retry.onclick=limpiar;

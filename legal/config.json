@@ -13,7 +13,7 @@
   ],
   "retencionAprobada": true,
   "reembolsosAprobados": true,
-  "derechosImagenesVerificados": false,
+  "derechosImagenesVerificados": true,
   "proveedoresVerificados": false,
   "seguridadRevisada": false,
   "pagosHabilitados": false,

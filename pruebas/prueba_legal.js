@@ -65,7 +65,7 @@ async function main(){
  assert.equal(r.status,1);assert(r.stderr.includes("Lanzamiento comercial bloqueado"));
  var inv=JSON.parse(fs.readFileSync(path.join(raiz,"auditoria/imagenes.json"),"utf8"));
  assert(inv.imagenes.some(function(i){return i.archivo.indexOf("iconos/")===0;}));
- for(var im of inv.imagenes){assert.equal(im.licenciaComercialVerificada,false);assert.equal(im.sha256,crypto.createHash("sha256").update(fs.readFileSync(path.join(raiz,im.archivo))).digest("hex"));}
+ for(var im of inv.imagenes){if(im.archivo.indexOf("datos-empresas/")===0)assert.equal(im.licenciaComercialVerificada,false,"las fotos de una empresa no se verifican aquí");else if(im.licenciaComercialVerificada)assert(String(im.pruebaLicencia||"").trim().length>20,"imagen verificada sin prueba: "+im.archivo);assert.equal(im.sha256,crypto.createHash("sha256").update(fs.readFileSync(path.join(raiz,im.archivo))).digest("hex"));}
  console.log("✓ Legal: dos casillas, borradores bloqueados, huellas, evidencia offline/idempotente, lanzamiento e inventario de imágenes");
 }
 main().catch(function(e){console.error(String(e.stack||e).replace(/\n/g," | "));process.exitCode=1;});

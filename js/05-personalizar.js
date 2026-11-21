@@ -98,6 +98,7 @@ LP.pers = (function () {
   function normalizar(raw) {
     var d = defecto();
     if (!esObj(raw)) return d;
+    if (["bebidas", "abarrotes", "panaderia", "desechables", "generica"].indexOf(raw.plantilla) >= 0) d.plantilla = raw.plantilla;
     var voc = esObj(raw.vocabulario) ? raw.vocabulario : {};
     VOCABULARIO.forEach(function (x) {
       var e = voc[x[0]];
@@ -127,6 +128,7 @@ LP.pers = (function () {
   /** Mezcla un cambio parcial encima de lo actual y devuelve el objeto completo y válido. */
   function fusionar(base, cambio) {
     var b = normalizar(base), c = esObj(cambio) ? cambio : {}, r = JSON.parse(JSON.stringify(b));
+    if (c.plantilla !== undefined) r.plantilla = c.plantilla;
     ["vocabulario", "modulos", "recibo", "aspecto"].forEach(function (sec) {
       if (esObj(c[sec])) Object.keys(c[sec]).forEach(function (k) {
         if (esObj(r[sec][k]) && esObj(c[sec][k])) r[sec][k] = Object.assign({}, r[sec][k], c[sec][k]);

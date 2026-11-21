@@ -1,0 +1,53 @@
+{
+  "id": "bebidas",
+  "nombre": "Distribuidora de bebidas",
+  "personalizacion": {
+    "v": 1,
+    "plantilla": "bebidas",
+    "vocabulario": {
+      "unidad": {
+        "s": "Caja",
+        "p": "Cajas",
+        "g": "f"
+      }
+    },
+    "modulos": {
+      "inventario": true,
+      "bloquearSinExistencias": false,
+      "entregas": true,
+      "cobros": true,
+      "impuestos": true,
+      "pedidoMinimo": true,
+      "preciosCliente": true,
+      "cotizaciones": true,
+      "impresion": true,
+      "fotos": true,
+      "zonas": true,
+      "camiones": true,
+      "reportes": true,
+      "importar": true,
+      "sheets": false
+    },
+    "vistas": {
+      "pos": {
+        "vista": "lista"
+      }
+    },
+    "aspecto": {
+      "tema": "claro",
+      "fuente": "estandar"
+    }
+  },
+  "categorias": [
+    "Agua",
+    "Refrescos",
+    "Jugos",
+    "Otras bebidas"
+  ],
+  "perfilesSugeridos": [
+    "Administración",
+    "Ventas",
+    "Despacho",
+    "Reparto"
+  ]
+}

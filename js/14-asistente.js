@@ -1,9 +1,8 @@
 /* =====================================================================
    14-asistente.js — Asistente de primera vez (LP.asistente)
    Solo aparece en una instalación nueva y vacía (ver sembrarNueva en
-   01-almacen.js). Tres pasos: 1) empresa (nombre, logo, colores, teléfono,
-   ciudad) · 2) catálogo (vacío, CSV o de ejemplo) · 3) zonas, camiones y
-   vendedores. Se puede volver a abrir desde Configuración → Empresa y recibo.
+   01-almacen.js). Cuatro pasos: tipo de negocio, marca, módulos y productos.
+   Se puede volver a abrir desde Configuración → Empresa y recibo.
    ===================================================================== */
 var LP = window.LP = window.LP || {};
 
@@ -19,10 +18,13 @@ LP.asistente = (function () {
   }
 
   function abrir(paso) {
-    if (abierto) return;
-    var cfg = datos().config(), m = cfg.marca || {};
+    if (abierto || (LP.login && LP.login.activo && !LP.permisos.puede("config:empresa"))) return;
+    var cfg = datos().config(), m = cfg.marca || {}, borrador = datos().meta("asistentePlantilla") || {};
+    var tipo = borrador.tipo || (cfg.personalizacion || {}).plantilla || "generica";
+    if (!LP.plantillas.buscar(tipo)) tipo = "generica";
     var est = {
-      paso: paso || 1, nombre: cfg.empresa.nombre === "Mi empresa" ? "" : cfg.empresa.nombre, logo: m.logo || "",
+      tipo: tipo, modulos: borrador.modulos || ((cfg.personalizacion || {}).plantilla ? LP.pers.normalizar(cfg.personalizacion).modulos : LP.plantillas.preferencias(tipo).modulos),
+      paso: Math.max(1, Math.min(4, paso || 1)), nombre: cfg.empresa.nombre === "Mi empresa" ? "" : cfg.empresa.nombre, logo: m.logo || "",
       c1: m.colorPrincipal || "#12263F", c2: m.colorAcento || "#F0761E", tel: cfg.empresa.telefono || "", ciudad: m.ciudad || "", estado: m.estado || "",
       catalogo: "vacio",
       vendedores: (cfg.vendedores && cfg.vendedores.length ? cfg.vendedores : ["Vendedor 1"]).join("\n"),
@@ -42,9 +44,9 @@ LP.asistente = (function () {
     var cuerpo = m_.el.querySelector("#as-cuerpo");
 
     function puntos() {
-      return '<div class="as-pasos" aria-label="Paso ' + est.paso + ' de 3">' + [1, 2, 3].map(function (n) {
+      return '<div class="as-pasos" aria-label="Paso ' + est.paso + ' de 4">' + [1, 2, 3, 4].map(function (n) {
         return '<span class="as-paso' + (n === est.paso ? " activo" : n < est.paso ? " hecho" : "") + '">' + n + "</span>";
-      }).join("") + '<span class="sub">Paso ' + est.paso + " de 3</span></div>";
+      }).join("") + '<span class="sub">Paso ' + est.paso + " de 4</span></div>";
     }
     function pie(textoSig, extra) {
       return '<div class="as-pie">' + '<button type="button" class="btn btn-secundario" id="as-omitir">Omitir por ahora</button>' +
@@ -52,7 +54,7 @@ LP.asistente = (function () {
         '<button type="button" class="btn btn-primario btn-grande" id="as-sig">' + esc(textoSig) + "</button></div>";
     }
 
-    function paso1() {
+    function paso2() {
       cuerpo.innerHTML = puntos() + "<h3>Su empresa</h3><p class='sub mb'>Así se verá la aplicación y los recibos. Todo se puede cambiar después en Configuración.</p>" +
         '<div class="rejilla r2">' +
         '<div class="campo"><label for="as-nombre" class="obligatorio">Nombre de su empresa</label><input id="as-nombre" value="' + esc(est.nombre) + '" placeholder="Ej.: Distribuidora Sol" autocomplete="off" data-autofocus></div>' +
@@ -107,63 +109,74 @@ LP.asistente = (function () {
           colorPrincipal: est.c1.toUpperCase(), colorAcento: est.c2.toUpperCase(), logo: est.logo, logoEnRecibo: !!est.logo });
         datos().guardarConfig(c); LP.marca.vistaPrevia(null);
         if (LP.login && LP.login.activo) LP.login.subirMarca();
-        est.paso = 2; irPaso();
+        est.paso = 3; irPaso();
       };
       vista();
     }
 
-    function paso2() {
-      var ops = [["vacio", "Empezar vacío", "Agrego mis productos uno por uno en Catálogo."],
-                 ["csv", "Importar mi lista (CSV)", "Tengo una hoja de Excel o Google Sheets con mis productos."],
-                 ["ejemplo", "Usar catálogo de ejemplo", "Para probar la aplicación con productos ya cargados (bebidas y snacks)."]];
-      if (datos().empresaEspacio && datos().empresaEspacio()) ops.pop();   // Routero: el catálogo de La Popular no se ofrece; para practicar, Configuración → "Cargar material de prueba"
-      cuerpo.innerHTML = puntos() + "<h3>Su catálogo de productos</h3><p class='sub mb'>¿Cómo quiere empezar?</p>" +
-        '<div class="opciones-variante as-opciones">' + ops.map(function (o) {
-          return '<button type="button" class="opcion-var' + (est.catalogo === o[0] ? " activo" : "") + '" data-op="' + o[0] + '" id="as-op-' + o[0] + '"><span class="ov-nombre">' + esc(o[1]) + '</span><span class="ov-det">' + esc(o[2]) + "</span></button>";
-        }).join("") + "</div>" + pie("Siguiente");
-      ui.al(cuerpo, "click", "[data-op]", function (b) {
-        est.catalogo = b.getAttribute("data-op");
-        cuerpo.querySelectorAll("[data-op]").forEach(function (x) { x.classList.toggle("activo", x === b); });
+    function paso1() {
+      cuerpo.innerHTML = puntos() + '<h3>Tipo de negocio</h3><p class="sub mb">Elija un punto de partida. Después puede cambiar todos los nombres, módulos y vistas en Configuración → Personalizar.</p>' +
+        '<div class="opciones-variante as-opciones">' + LP.plantillas.lista().map(function (p) {
+          return '<button type="button" class="opcion-var' + (est.tipo === p.id ? ' activo' : '') + '" data-tipo="' + esc(p.id) + '" id="as-tipo-' + esc(p.id) + '" aria-pressed="' + (est.tipo === p.id) + '"><span class="ov-nombre">' + esc(p.nombre) + '</span><span class="ov-det">' + esc(p.categorias.join(' · ')) + '</span></button>';
+        }).join('') + '</div>' + pie('Siguiente');
+      ui.al(cuerpo, 'click', '[data-tipo]', function (b) {
+        var id = b.getAttribute('data-tipo');
+        if (id !== est.tipo) { est.tipo = id; est.modulos = LP.plantillas.preferencias(id).modulos; }
+        irPaso();
       });
-      cuerpo.querySelector("#as-sig").onclick = function () {
-        if (est.catalogo === "ejemplo") { var n = datos().cargarCatalogoEjemplo(); ui.toast("Catálogo de ejemplo cargado: " + U.plural(n, "producto", "productos") + "."); }
-        if (est.catalogo === "csv") {
-          datos().guardarMeta("asistentePaso", 3);
-          terminando = true; m_.cerrar();
-          ui.toast("Importe su lista. Al terminar, vuelva a Inicio para seguir con la configuración.", { tipo: "aviso" });
-          ui.ir("config/importar-productos");
-          return;
-        }
-        est.paso = 3; irPaso();
+      cuerpo.querySelector('#as-sig').onclick = function () { est.paso = 2; irPaso(); };
+    }
+    function paso3() {
+      var plantilla = LP.plantillas.buscar(est.tipo);
+      cuerpo.innerHTML = puntos() + '<h3>Módulos de su negocio</h3><p class="sub mb">La plantilla propone estas opciones. Activarlas no concede permisos a su equipo.</p>' +
+        LP.pers.MODULOS.map(function (m) {
+          return '<label class="casilla"><input type="checkbox" data-modulo="' + esc(m[0]) + '"' + (est.modulos[m[0]] ? ' checked' : '') + '> <span>' + esc(m[1]) + '</span></label>';
+        }).join('') + '<p class="sub mt">Perfiles sugeridos: ' + esc(plantilla.perfilesSugeridos.join(', ')) + '. Puede crearlos y ajustar sus permisos en Configuración → Equipo.</p>' + pie('Siguiente');
+      cuerpo.querySelector('#as-sig').onclick = function () {
+        cuerpo.querySelectorAll('[data-modulo]').forEach(function (i) { est.modulos[i.getAttribute('data-modulo')] = i.checked; });
+        if (!est.modulos.entregas) est.modulos.camiones = false;
+        if (!est.modulos.inventario) est.modulos.bloquearSinExistencias = false;
+        est.paso = 4; irPaso();
       };
     }
-
-    function paso3() {
-      cuerpo.innerHTML = puntos() + "<h3>Zonas, camiones y vendedores</h3><p class='sub mb'>Un nombre por renglón. Son solo ejemplos: cámbielos o bórrelos. Puede saltar este paso.</p>" +
-        '<div class="rejilla r3"><div class="campo"><label for="as-vend">Vendedores</label><textarea id="as-vend" rows="5">' + esc(est.vendedores) + "</textarea></div>" +
-        '<div class="campo"><label for="as-zonas">Zonas de reparto</label><textarea id="as-zonas" rows="5">' + esc(est.zonas) + "</textarea></div>" +
-        '<div class="campo"><label for="as-cams">Camiones</label><textarea id="as-cams" rows="5">' + esc(est.camiones) + "</textarea></div></div>" +
-        pie("Terminar", '<button type="button" class="btn" id="as-saltar3">Saltar este paso</button>');
-      function fin(guardar) {
-        var c = datos().config();
-        if (guardar) {
-          var v = lineas(cuerpo.querySelector("#as-vend").value), z = lineas(cuerpo.querySelector("#as-zonas").value), k = lineas(cuerpo.querySelector("#as-cams").value);
-          c.vendedores = v; c.vendedorActual = v[0] || "";
-          c.zonas = z; c.diasPorZona = {}; z.forEach(function (n) { c.diasPorZona[n] = (c.diasReparto && c.diasReparto.length ? c.diasReparto.slice() : [1, 2, 3, 4, 5, 6]); });
-          c.camiones = k.map(function (n, i) { return { id: "CAM-" + (i + 1), nombre: n, capacidad: 400 }; });
-          datos().guardarConfig(c);
-        }
-        terminando = true; datos().terminarAsistente(); m_.cerrar(); LP.marca.aplicar();
-        ui.toast("¡Listo! Ya puede empezar a vender.");
-        ui.ir("inicio");
-      }
-      cuerpo.querySelector("#as-sig").onclick = function () { fin(true); };
-      cuerpo.querySelector("#as-saltar3").onclick = function () { fin(false); };
+    function paso4() {
+      var ops = [['vacio', 'Empezar vacío', 'Agregue sus productos en Catálogo. No se crean productos ni clientes.'],
+        ['csv', 'Importar mi lista (CSV)', 'Use su archivo de Excel o Google Sheets exportado a CSV.'],
+        ['ejemplo', 'Cargar material de prueba', 'Productos y clientes genéricos marcados Prueba, solo en este dispositivo.']];
+      cuerpo.innerHTML = puntos() + '<h3>Sus productos</h3><p class="sub mb">¿Cómo quiere empezar?</p><div class="opciones-variante as-opciones">' + ops.map(function (o) {
+        return '<button type="button" class="opcion-var' + (est.catalogo === o[0] ? ' activo' : '') + '" data-op="' + o[0] + '" id="as-op-' + o[0] + '"><span class="ov-nombre">' + esc(o[1]) + '</span><span class="ov-det">' + esc(o[2]) + '</span></button>';
+      }).join('') + '</div>' + pie('Terminar');
+      ui.al(cuerpo, 'click', '[data-op]', function (b) {
+        est.catalogo = b.getAttribute('data-op');
+        cuerpo.querySelectorAll('[data-op]').forEach(function (x) { x.classList.toggle('activo', x === b); });
+      });
+      cuerpo.querySelector('#as-sig').onclick = async function () {
+        var boton = cuerpo.querySelector('#as-sig'), actor = LP.login && LP.login.activo && LP.login.sesion(); boton.disabled = true;
+        try {
+          if (est.catalogo === 'csv') {
+            // Solo se habilita el módulo; el permiso real del perfil continúa siendo obligatorio.
+            if (LP.login && LP.login.activo && !LP.permisos.perfil().permisos.includes('config:importar')) throw new Error('Su perfil no puede importar productos.');
+            est.modulos.importar = true;
+          }
+          if (est.catalogo === 'ejemplo' && LP.login && LP.login.activo && !LP.permisos.puede('config:demo')) throw new Error('Su perfil no puede cargar material de prueba.');
+          await LP.plantillas.aplicar(est.tipo, est.modulos);
+          var actual = LP.login && LP.login.activo && LP.login.sesion();
+          if (actor && (!actual || actual.usuarioId !== actor.usuarioId || actual.empresaId !== actor.empresaId)) throw new Error("La sesión cambió. Vuelva a abrir el asistente.");
+          if (est.catalogo === 'ejemplo' && !datos().hayDemo()) datos().cargarDemo();
+          datos().guardarMeta('asistentePlantilla', null);
+          datos().terminarAsistente(); await datos().guardarAhora();
+          if (datos().estado() !== 'guardado') throw new Error('No se guardó la configuración en este dispositivo. Intente otra vez.');
+          terminando = true; m_.cerrar(); LP.marca.aplicar();
+          ui.toast('Configuración guardada. Puede cambiarla después en Personalizar.');
+          ui.ir(est.catalogo === 'csv' ? 'config/importar-productos' : 'inicio');
+        } catch (e) { ui.toast(e.message, { tipo: 'aviso' }); boton.disabled = false; }
+      };
     }
 
     function irPaso() {
       datos().guardarMeta("asistentePaso", est.paso);
-      (est.paso === 1 ? paso1 : est.paso === 2 ? paso2 : paso3)();
+      datos().guardarMeta('asistentePlantilla', { tipo: est.tipo, modulos: est.modulos });
+      [null, paso1, paso2, paso3, paso4][est.paso]();
       var at = cuerpo.querySelector("#as-atras"); if (at) at.onclick = function () { est.paso--; irPaso(); };
       cuerpo.querySelector("#as-omitir").onclick = function () {
         terminando = true; datos().terminarAsistente(); m_.cerrar(); LP.marca.vistaPrevia(null);
@@ -175,6 +188,14 @@ LP.asistente = (function () {
 
   /** Al arrancar: abre el asistente si la instalación es nueva y quedó pendiente. */
   function iniciar() {
+    var s = LP.login && LP.login.activo && LP.login.sesion(), c = datos().config();
+    // El espacio nuevo de Routero nace vacío sin el indicador del asistente local antiguo.
+    if (!window.LP_SIN_ASISTENTE && s && LP.permisos.puede("config:empresa") &&
+        !(c.personalizacion || {}).plantilla && !((c.personalizacionMeta || {}).version > 0) &&
+        !datos().meta("plantillasIniciado") && !datos().productos().length && !datos().ventas().length) {
+      datos().guardarMeta("plantillasIniciado", true);
+      datos().guardarMeta("asistentePendiente", true);
+    }
     if (!enlazado) {
       enlazado = true;
       window.addEventListener("hashchange", function () {

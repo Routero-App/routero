@@ -11,12 +11,15 @@ var ARCHIVOS = [
   "./", "index.html", "manifest.webmanifest", "css/app.css", "css/ajustes.css", "css/legal.css",
   "js/09-legal-documentos.js", "js/09-legal.js",
   "legal/terminos.html", "legal/privacidad.html", "legal/cookies.html", "legal/reembolsos.html",
-  "js/02-util.js", "js/00-datos-semilla.js", "js/00-datos-ejemplo.js", "js/01-almacen.js", "js/05-marca.js", "js/05-personalizar.js", "js/06-permisos.js", "js/07-fotos.js", "js/08-fotos-storage.js", "js/recibo.js", "js/10-app.js", "js/11-comunes.js",
+  "js/02-util.js", "js/00-datos-semilla.js", "js/00-datos-ejemplo.js", "js/01-almacen.js", "js/05-marca.js", "js/05-personalizar.js", "js/00-plantillas-datos.js", "js/05-plantillas.js", "js/06-permisos.js", "js/07-fotos.js", "js/08-fotos-storage.js", "js/recibo.js", "js/10-app.js", "js/11-comunes.js",
   "js/12-impresion.js", "js/13-lista.js", "js/14-asistente.js", "js/20-inicio.js", "js/21-pos.js", "js/22-ventas.js", "js/23-clientes.js", "js/24-catalogo.js",
   "js/25-inventario.js", "js/26-entregas.js", "js/27-pagos.js", "js/28-config.js", "js/28-personalizar.js", "js/29-importar.js", "js/99-arranque.js",
   "js/vendor/supabase.js", "js/supabase-config.js", "js/03-sync.js", "js/routero-config.js", "js/15-login.js", "js/16-perfiles.js", "js/04-sync-entidad.js",
   "iconos/icono-180.png", "iconos/icono-192.png", "iconos/icono-512.png", "iconos/icono-maskable-512.png"
 ];
+
+// El sufijo conserva las actualizaciones independientes de la versión base.
+VERSION += "-plantillas-v1";
 
 self.addEventListener("install", function (ev) {
   ev.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(ARCHIVOS); }).then(function () { return self.skipWaiting(); }));

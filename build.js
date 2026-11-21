@@ -17,6 +17,7 @@
    renombra un .js/.css basta con ponerlo en index.html.
    ===================================================================== */
 "use strict";
+require("./herramientas/generar-plantillas.js");
 var fs = require("fs");
 var path = require("path");
 

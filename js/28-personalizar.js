@@ -33,6 +33,7 @@ LP.personalizarUI = (function () {
       return;
     }
     var P = LP.pers, b = P.normalizar(cfg.personalizacion), m = cfg.marca || {};
+    if (!(cfg.personalizacion && cfg.personalizacion.vistas && cfg.personalizacion.vistas.ruta)) b.vistas.ruta = P.vistaRuta();   // la de antes (config.vistas.ruta) se ve y se conserva al guardar
     var logoRecibo = !!m.logoEnRecibo, hayLogo = !!m.logo, apartado = "vocabulario";
     // inicio: lista completa en orden (las ocultas al final, en su orden de fábrica) + cuáles se ven
     var visibles = b.vistas.inicio.slice(), todasTarjetas = visibles.concat(P.TARJETAS.map(function (t) { return t[0]; }).filter(function (id) { return visibles.indexOf(id) < 0; }));
@@ -64,7 +65,17 @@ LP.personalizarUI = (function () {
         '<div class="pila mt-s">' + [["foto", "Mostrar la foto"], ["existencias", "Mostrar las existencias"], ["precio", "Mostrar el precio"], ["sku", "Mostrar el SKU"]].map(function (x) {
           return '<label class="casilla"><input type="checkbox" id="pz-pos-' + x[0] + '" data-pos="' + x[0] + '"' + (v[x[0]] ? " checked" : "") + "> " + x[1] + "</label>";
         }).join("") + "</div>" +
+        rutaHtml() +
         '<h4 class="mt">Inicio</h4><p class="sub">Marque las tarjetas que quiere ver y cámbielas de lugar con las flechas. Las de un módulo apagado no salen.</p><div class="lista-filas pers-tarjetas" id="pz-inicio">' + tarjetasHtml() + "</div>";
+    }
+    function rutaHtml() {
+      if (!b.modulos.entregas) return "";      // sin el módulo Entregas no hay vista del chofer
+      var r = b.vistas.ruta;
+      return '<h4 class="mt">Ruta ' + esc(LP.voc("chofer", { art: "del" })) + '</h4><p class="sub">Cómo ve su día quien reparte: en el orden de la ruta o agrupado por zona, y qué datos trae cada parada.</p>' +
+        '<div class="rejilla r2 mt-s"><div class="campo"><label for="pz-ruta-modo">Orden de las paradas</label><select id="pz-ruta-modo">' + opciones(P.MODOS_RUTA, r.modo) + "</select></div></div>" +
+        '<div class="pila mt-s">' + P.CAMPOS_RUTA.map(function (x) {
+          return '<label class="casilla"><input type="checkbox" id="pz-ruta-' + x[0] + '" data-ruta="' + x[0] + '"' + (r.campos[x[0]] ? " checked" : "") + "> " + esc(x[1]) + "</label>";
+        }).join("") + "</div>";
     }
     function tarjetasHtml() {
       return todasTarjetas.map(function (id, i) {
@@ -138,6 +149,8 @@ LP.personalizarUI = (function () {
         }
       } else if (t.id === "pz-pos-vista") b.vistas.pos.vista = t.value;
       else if (t.id === "pz-pos-orden") b.vistas.pos.orden = t.value;
+      else if (t.id === "pz-ruta-modo") b.vistas.ruta.modo = t.value === "zona" ? "zona" : "lista";
+      else if (t.hasAttribute("data-ruta")) b.vistas.ruta.campos[t.getAttribute("data-ruta")] = t.checked;
       else if (t.hasAttribute("data-pos")) b.vistas.pos[t.getAttribute("data-pos")] = t.checked;
       else if (t.hasAttribute("data-tv")) {
         var id = t.getAttribute("data-tv"), ix = visibles.indexOf(id);

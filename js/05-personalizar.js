@@ -6,7 +6,8 @@
        vocabulario: { cliente: { s, p, g }, vehiculo, unidad, pedido, chofer, vendedor, producto, ruta },
        modulos:     { inventario, bloquearSinExistencias, entregas, cobros, impuestos, pedidoMinimo, preciosCliente,
                       cotizaciones, impresion, fotos, zonas, camiones, reportes, importar, sheets },
-       vistas:      { pos: { vista, orden, foto, existencias, precio, sku }, inicio: [ids de tarjetas, en orden] },
+       vistas:      { pos: { vista, orden, foto, existencias, precio, sku }, inicio: [ids de tarjetas, en orden],
+                      ruta: { modo: "lista"|"zona", campos: { direccion, telefono, saldo, productos, notas } } },
        recibo:      { vendedor, zona, entrega, telefonoCliente, telefonoEmpresa, notas, desglosePagos, firma },
        aspecto:     { tema, fuente } }
    Lo que falte se completa con los valores de fábrica, que son EXACTAMENTE lo que la app hacía antes
@@ -52,6 +53,9 @@ LP.pers = (function () {
   ];
   var VISTAS_POS = [["lista", "Lista"], ["cuadricula", "Cuadrícula con fotos"], ["categorias", "Por categorías"]];
   var ORDENES_POS = ["categoria", "az", "za", "precioAsc", "precioDesc", "vendidos", "existencias", "recientes"];
+  var MODOS_RUTA = [["lista", "Lista (en el orden de la ruta)"], ["zona", "Por zona"]];
+  /** [clave, nombre] — qué datos de cada parada ve el chofer. De fábrica todos menos los productos. */
+  var CAMPOS_RUTA = [["direccion", "Dirección y mapa"], ["telefono", "Teléfono"], ["saldo", "Saldo por cobrar"], ["productos", "Productos del pedido"], ["notas", "Avisos y notas"]];
   var CAMPOS_RECIBO = [
     ["vendedor", "Nombre del vendedor"], ["zona", "Zona del cliente"], ["entrega", "Fecha y camión de entrega"], ["telefonoCliente", "Teléfono del cliente"],
     ["telefonoEmpresa", "Teléfono de la empresa"], ["notas", "Notas de la venta"], ["desglosePagos", "Detalle de los pagos"], ["firma", "Espacio para la firma"]
@@ -61,12 +65,13 @@ LP.pers = (function () {
 
   /* ---------- valores de fábrica ---------- */
   function defecto() {
-    var d = { v: VERSION, vocabulario: {}, modulos: {}, vistas: { pos: { vista: "lista", orden: "categoria", foto: true, existencias: true, precio: true, sku: false }, inicio: [] },
+    var d = { v: VERSION, vocabulario: {}, modulos: {}, vistas: { pos: { vista: "lista", orden: "categoria", foto: true, existencias: true, precio: true, sku: false }, inicio: [], ruta: { modo: "lista", campos: {} } },
       recibo: {}, aspecto: { tema: "claro", fuente: "estandar" } };
     VOCABULARIO.forEach(function (x) { d.vocabulario[x[0]] = { s: x[1], p: x[2], g: x[3] }; });
     MODULOS.forEach(function (x) { d.modulos[x[0]] = true; });
     d.modulos.bloquearSinExistencias = false;
     TARJETAS.forEach(function (x) { d.vistas.inicio.push(x[0]); });
+    CAMPOS_RUTA.forEach(function (x) { d.vistas.ruta.campos[x[0]] = x[0] !== "productos"; });
     CAMPOS_RECIBO.forEach(function (x) { d.recibo[x[0]] = true; });
     return d;
   }
@@ -95,6 +100,15 @@ LP.pers = (function () {
 
   /* ---------- normalizar: lo guardado (parcial, desconocido o dañado) → objeto completo ---------- */
   function esObj(x) { return !!x && typeof x === "object" && !Array.isArray(x); }
+  /** Vista del chofer: lo guardado (parcial o dañado) → { modo, campos } completo. También sirve para el config.vistas.ruta de antes. */
+  function normalizarRuta(raw) {
+    var r = defecto().vistas.ruta;
+    if (!esObj(raw)) return r;
+    if (MODOS_RUTA.some(function (x) { return x[0] === raw.modo; })) r.modo = raw.modo;
+    var c = esObj(raw.campos) ? raw.campos : {};
+    CAMPOS_RUTA.forEach(function (x) { if (typeof c[x[0]] === "boolean") r.campos[x[0]] = c[x[0]]; });
+    return r;
+  }
   function normalizar(raw) {
     var d = defecto();
     if (!esObj(raw)) return d;
@@ -112,6 +126,7 @@ LP.pers = (function () {
     if (VISTAS_POS.some(function (x) { return x[0] === pos.vista; })) d.vistas.pos.vista = pos.vista;
     if (ORDENES_POS.indexOf(pos.orden) >= 0) d.vistas.pos.orden = pos.orden;
     ["foto", "existencias", "precio", "sku"].forEach(function (k) { if (typeof pos[k] === "boolean") d.vistas.pos[k] = pos[k]; });
+    d.vistas.ruta = normalizarRuta(vi.ruta);
     if (Array.isArray(vi.inicio)) {                    // las tarjetas elegidas, en el orden elegido; sin repetir ni inventar
       var vistas = [];
       vi.inicio.forEach(function (id) { if (TARJETAS.some(function (t) { return t[0] === id; }) && vistas.indexOf(id) < 0) vistas.push(id); });
@@ -135,6 +150,7 @@ LP.pers = (function () {
     });
     if (esObj(c.vistas)) {
       if (esObj(c.vistas.pos)) r.vistas.pos = Object.assign({}, r.vistas.pos, c.vistas.pos);
+      if (esObj(c.vistas.ruta)) r.vistas.ruta = Object.assign({}, r.vistas.ruta, c.vistas.ruta, { campos: Object.assign({}, r.vistas.ruta.campos, esObj(c.vistas.ruta.campos) ? c.vistas.ruta.campos : {}) });
       if (Array.isArray(c.vistas.inicio)) r.vistas.inicio = c.vistas.inicio.slice();
     }
     return normalizar(r);
@@ -196,6 +212,16 @@ LP.pers = (function () {
   function modulo(clave) { return modulosDe[clave] !== false; }
   function bloqueaSinExistencias() { return modulosDe.bloquearSinExistencias === true; }
   function vistaPos() { return actualObj.vistas.pos; }
+  /**
+   * Vista del chofer. Manda config.personalizacion.vistas.ruta; si la empresa nunca la personalizó pero tiene el config.vistas.ruta
+   * de antes (PR #17), se respeta; si no hay ninguno, lo de fábrica. Se devuelve una copia: quien la reciba no altera lo guardado.
+   */
+  function vistaRuta() {
+    var cfg = LP.datos && LP.datos.config ? LP.datos.config() : {}, pz = cfg && cfg.personalizacion, pv = esObj(pz) && esObj(pz.vistas) ? pz.vistas : null;
+    if (pv && esObj(pv.ruta)) return normalizarRuta(pv.ruta);
+    if (cfg && esObj(cfg.vistas) && esObj(cfg.vistas.ruta)) return normalizarRuta(cfg.vistas.ruta);
+    return normalizarRuta(null);
+  }
   function tarjetasInicio() { return actualObj.vistas.inicio.slice(); }
   function recibo(campo) { return actualObj.recibo[campo] !== false; }
 
@@ -225,11 +251,11 @@ LP.pers = (function () {
   aplicarCache();
 
   return {
-    VERSION: VERSION, VOCABULARIO: VOCABULARIO, MODULOS: MODULOS, TARJETAS: TARJETAS, VISTAS_POS: VISTAS_POS, ORDENES_POS: ORDENES_POS,
+    VERSION: VERSION, VOCABULARIO: VOCABULARIO, MODULOS: MODULOS, TARJETAS: TARJETAS, VISTAS_POS: VISTAS_POS, ORDENES_POS: ORDENES_POS, MODOS_RUTA: MODOS_RUTA, CAMPOS_RUTA: CAMPOS_RUTA,
     CAMPOS_RECIBO: CAMPOS_RECIBO, TEMAS: TEMAS, FUENTES: FUENTES, FABRICA: FABRICA, MAX_PALABRA: MAX_PALABRA,
     defecto: defecto, normalizar: normalizar, fusionar: fusionar, esDeFabrica: esDeFabrica, pluralizar: pluralizar,
     refrescar: refrescar, reiniciar: reiniciar, actual: function () { return actualObj; }, aplicarCache: aplicarCache, aplicarAspecto: aplicarAspecto, vistaPreviaAspecto: vistaPreviaAspecto,
-    modulo: modulo, bloqueaSinExistencias: bloqueaSinExistencias, vistaPos: vistaPos, tarjetasInicio: tarjetasInicio, recibo: recibo,
+    modulo: modulo, bloqueaSinExistencias: bloqueaSinExistencias, vistaPos: vistaPos, vistaRuta: vistaRuta, normalizarRuta: normalizarRuta, tarjetasInicio: tarjetasInicio, recibo: recibo,
     voc: voc, nuevo: nuevo, genero: conGenero
   };
 })();

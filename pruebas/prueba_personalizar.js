@@ -50,12 +50,40 @@ prueba("normalizar completa lo que falte, descarta claves y valores desconocidos
 prueba("El resultado de normalizar solo trae las claves que el servidor acepta (mismas del validador SQL)", function () {
   var n = cargar().LP.pers.normalizar({});
   igual(Object.keys(n).sort(), ["aspecto", "modulos", "recibo", "v", "vistas", "vocabulario"]);
-  igual(Object.keys(n.vistas).sort(), ["inicio", "pos"]);
+  igual(Object.keys(n.vistas).sort(), ["inicio", "pos", "ruta"]);
+  igual(Object.keys(n.vistas.ruta).sort(), ["campos", "modo"]);
+  igual(Object.keys(n.vistas.ruta.campos).sort(), ["direccion", "notas", "productos", "saldo", "telefono"]);
   igual(Object.keys(n.vistas.pos).sort(), ["existencias", "foto", "orden", "precio", "sku", "vista"]);
-  var sql = fs.readFileSync(path.join(RAIZ, "supabase/migrations/20261120000100_routero_personalizacion.sql"), "utf8");
+  // El validador vigente es el de la migración más reciente que lo redefine (la 20261120000200 amplió la 20261120000100)
+  var sql = fs.readFileSync(path.join(RAIZ, "supabase/migrations/20261120000200_routero_personalizacion_ruta.sql"), "utf8");
+  Object.keys(n.vistas.pos).forEach(function (k) { igual(sql.indexOf("'" + k + "'") >= 0, true, "vista del POS " + k + " en el validador"); });
+  Object.keys(n.vistas.ruta.campos).concat(["lista", "zona", "ruta", "modo", "campos"]).forEach(function (k) { igual(sql.indexOf("'" + k + "'") >= 0, true, "ruta " + k + " en el validador"); });
+  var modosRuta = cargar().LP.pers.MODOS_RUTA.map(function (x) { return x[0]; });
+  igual(modosRuta, ["lista", "zona"]);
   Object.keys(n.modulos).forEach(function (k) { igual(sql.indexOf("'" + k + "'") >= 0, true, "módulo " + k + " en el validador"); });
   Object.keys(n.recibo).forEach(function (k) { igual(sql.indexOf("'" + k + "'") >= 0, true, "recibo " + k + " en el validador"); });
   n.vistas.inicio.forEach(function (k) { igual(sql.indexOf("'" + k + "'") >= 0, true, "tarjeta " + k + " en el validador"); });
+});
+prueba("Ruta del chofer: de fábrica igual que antes (lista; todo menos productos) y se normaliza lo dañado", function () {
+  var P = cargar().LP.pers;
+  igual(P.vistaRuta(), { modo: "lista", campos: { direccion: true, telefono: true, saldo: true, productos: false, notas: true } });
+  igual(P.esDeFabrica({ vistas: { ruta: { modo: "lista", campos: { productos: false } } } }), true);
+  igual(P.esDeFabrica({ vistas: { ruta: { modo: "zona" } } }), false);
+  var n = P.normalizar({ vistas: { ruta: { modo: "mapa", campos: { telefono: false, saldo: "no", productos: true, precio: false } } } }).vistas.ruta;
+  igual(n, { modo: "lista", campos: { direccion: true, telefono: false, saldo: true, productos: true, notas: true } });
+  igual(P.normalizar({ vistas: { ruta: "zona" } }).vistas.ruta.modo, "lista");
+  igual(P.normalizar({ vistas: { ruta: { modo: "zona", campos: [] } } }).vistas.ruta, { modo: "zona", campos: P.defecto().vistas.ruta.campos });
+  var f = P.fusionar({ vistas: { ruta: { modo: "zona", campos: { telefono: false } } } }, { vistas: { ruta: { campos: { saldo: false } } } }).vistas.ruta;
+  igual(f, { modo: "zona", campos: { direccion: true, telefono: false, saldo: false, productos: false, notas: true } });
+});
+prueba("Ruta del chofer: manda la personalización; el config.vistas.ruta de antes solo vale si no hay otra", function () {
+  var c = cargar({ vistas: { ruta: { modo: "zona", campos: { telefono: false } } } });
+  igual(c.LP.pers.vistaRuta().modo, "zona"); igual(c.LP.pers.vistaRuta().campos.telefono, false);
+  c.cfg.vistas = { ruta: { modo: "lista", campos: { telefono: true, productos: true } } };       // lo viejo no pisa lo nuevo
+  igual(c.LP.pers.vistaRuta().modo, "zona"); igual(c.LP.pers.vistaRuta().campos.productos, false);
+  var v = cargar(); v.cfg.vistas = { ruta: { modo: "zona", campos: { saldo: false, productos: true } } };
+  igual(v.LP.pers.vistaRuta(), { modo: "zona", campos: { direccion: true, telefono: true, saldo: false, productos: true, notas: true } });
+  var copia = v.LP.pers.vistaRuta(); copia.modo = "lista"; igual(v.LP.pers.vistaRuta().modo, "zona", "es una copia");
 });
 prueba("voc: plural, mayúscula, todo en mayúsculas y artículo con el género y número correctos", function () {
   var P = cargar({ vocabulario: { cliente: { s: "Tienda", p: "Tiendas", g: "f" }, vehiculo: { s: "Moto", p: "Motos", g: "f" } } }).LP.pers;

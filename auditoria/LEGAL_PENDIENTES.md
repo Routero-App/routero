@@ -100,3 +100,9 @@ registrarse como contratos definitivos. No se ejecutan migraciones remotas.
 Este documento es una revisión de producto y técnica con fuentes oficiales,
 no una certificación de cumplimiento de todas las leyes ni sustituto de una
 revisión jurídica de hechos, contratos y operación real.
+
+## Eliminación de cuenta/empresa preparada (21 nov)
+
+Ver ELIMINAR_CUENTA.md: confirmación escrita, último gestor, proceso recuperable Storage/Auth y limpieza local. No hay plazo legal por omisión: se exige configurar evidencia_dias y fundamento aprobados antes de aceptar solicitudes. La evidencia mínima se separa del uso ordinario y vence; el mantenimiento programado elimina la vencida. Se conserva un registro operativo mínimo de la solicitud completada durante 30 días (plazo técnico declarado).
+
+Siguen pendientes: aprobar qué categorías justifican retención y por cuánto tiempo; ciclo de respaldos/restauraciones; atención de derechos sobre datos de otros negocios/texto libre; canal de privacidad. No se habilita ni certifica el lanzamiento por añadir esta función. No se ejecutaron borrados reales en esta entrega.

@@ -263,6 +263,7 @@ LP.login = (function () {
       campo("lg-codigo", LP.t("login.1u"), "text", "", { max: 30 }) + '<button type="button" class="btn btn-enorme" id="lg-unir">' + LP.t("login.1v") + '</button>',
       '<div class="login-pie"><button type="button" class="btn" id="lg-salir">' + LP.t("leg.i") + '</button></div>');
     enlazarComun(el);
+    var cuenta = document.createElement("a"); cuenta.href = "legal/eliminar-cuenta.html"; cuenta.className = "btn"; cuenta.textContent = LP.t("cuenta.bcuenta"); el.appendChild(cuenta);
     el.querySelector("#lg-salir").onclick = salir;
     function seguir(accion, b, t) {
       var actor=sesionAuth.user.id,correo=sesionAuth.user.email;error("");ocupado(b,true,LP.t("login.1w"));
@@ -449,7 +450,11 @@ LP.login = (function () {
   function salir() {
     if(LP.legal)LP.legal.cerrarSesion();
     try { localStorage.removeItem("routero:empresa-pendiente"); localStorage.removeItem("lapopular:marca-cache"); localStorage.removeItem("lapopular:pers-cache"); } catch (e) { /* nada */ }   // nada de esta cuenta queda a la vista de la siguiente
-    var fin = function () { LP.permisos.poner(null); location.reload(); };
+    var fin = function () {
+      // Incluso si Auth no responde, no dejar credenciales de Routero en el equipo compartido.
+      try { localStorage.removeItem("routero-auth"); localStorage.removeItem("routero-auth-code-verifier"); localStorage.removeItem("routero-auth-user"); } catch (e) { /* almacenamiento no disponible */ }
+      LP.permisos.poner(null); location.reload();
+    };
     (cliente ? cliente.auth.signOut() : Promise.resolve()).then(fin, fin);
   }
 
@@ -499,7 +504,7 @@ LP.login = (function () {
     document.body.classList.remove("cajon-abierto");
     var botones = [{ texto: LP.t("sync.12") }];
     LP.ui.modal({ titulo: LP.t("login.27"), html: '<dl class="ficha-datos"><dt>' + LP.t("login.28") + '</dt><dd>' + esc(sesion.nombre) + "</dd><dt>" + LP.t("login.s") + "</dt><dd>" + esc(sesion.correo || "") + "</dd><dt>" + LP.t("login.29") + "</dt><dd>" + esc(sesion.empresa) + "</dd><dt>" + LP.t("login.2a") + "</dt><dd>" + esc(LP.permisos.perfil().nombre) + "</dd></dl>",
-      botones: [{ texto: LP.t("leg.i"), clase: "btn-peligro", accion: function () { salir(); return false; } }].concat(botones) });
+      botones: [{ texto: LP.t("cuenta.menu"), accion: function () { location.hash = "#/cuenta"; } }, { texto: LP.t("leg.i"), clase: "btn-peligro", accion: function () { salir(); return false; } }].concat(botones) });
   }
 
   /* ---------- Configuración → Equipo (quien tiene equipo:gestionar o perfiles:editar) ---------- */

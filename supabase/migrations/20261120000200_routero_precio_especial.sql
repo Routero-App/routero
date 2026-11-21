@@ -86,7 +86,7 @@ begin
     if not found then raise exception 'variante invalida' using errcode = '22023'; end if;
     if not v_activa then raise exception 'variante inactiva' using errcode = '22023'; end if;
     v_especial := routero_private.precio_especial(p_empresa, v_cliente, v_var);
-    if v_lista is not null and v_precio <> v_lista and v_precio is distinct from v_especial and not v_cambia then
+    if (v_lista is null or v_precio <> v_lista) and v_precio is distinct from v_especial and not v_cambia then
       raise exception 'sin permiso para cambiar precio' using errcode = '42501';
     end if;
     v_origen := case when v_precio = v_especial then 'especial' when v_precio = v_lista then 'lista' else 'manual' end;

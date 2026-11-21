@@ -11,7 +11,17 @@ LP.suscripciones = (function () {
   function t(k) { return LP.t && LP.t.tiene && LP.t.tiene("subscriptions." + k) ? LP.t("subscriptions." + k) : EN[k] || k; }
   function s() { return LP.login && LP.login.sesion(); }
   function key(x) { return x ? x.usuarioId + "/" + x.empresaId : ""; }
-  function actual() { return acceso && acceso.key === key(s()) ? acceso.datos : null; }
+  function cacheKey(x) { return "routero:emp:" + x.empresaId + ":plan:" + x.usuarioId; }
+  function actual() {
+    var x = s(), scope = key(x);
+    if (!x) return null;
+    if (acceso && acceso.key === scope) return acceso.datos;
+    try {
+      var guardado = JSON.parse(localStorage.getItem(cacheKey(x)) || "null");
+      if (guardado && guardado.key === scope && guardado.datos && typeof guardado.datos.solo_lectura === "boolean") { acceso = guardado; return guardado.datos; }
+    } catch (e) { /* Storage unavailable; the server still enforces every write. */ }
+    return null;
+  }
   function soloLectura() {
     var d = actual();
     if (!d) return false;
@@ -39,8 +49,10 @@ LP.suscripciones = (function () {
     try {
       var d = await rpc("routero_acceso_plan", { p_empresa: x.empresaId });
       if (rev !== revision || actor !== key(s()) || !d || typeof d.solo_lectura !== "boolean") return actual();
-      acceso = { key: actor, datos: d }; aviso(); return d;
-    } catch (e) { return actual(); } // Keep the last restriction on network failure. Server remains authoritative.
+      acceso = { key: actor, datos: d };
+      try { localStorage.setItem(cacheKey(x), JSON.stringify(acceso)); } catch (e) { /* Keep in memory. */ }
+      aviso(); return d;
+    } catch (e) { aviso(); return actual(); } // Keep the last restriction on network failure. Server remains authoritative.
   }
   function fecha(v) { return v ? String(v).replace("T", " ").slice(0, 16) : "—"; }
   function valor(v) { return v === null || v === undefined ? t("unpriced") : String(v); }

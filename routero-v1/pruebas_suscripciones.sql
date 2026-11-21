@@ -39,6 +39,7 @@ select pg_temp.falla($q$select public.routero_operador_pago('ef000000-0000-0000-
 select pg_temp.actor(1);
 select pg_temp.check_((public.routero_acceso_plan('ef000000-0000-0000-0000-000000000001')->>'solo_lectura')::boolean,'Suspended immediately read-only');
 select pg_temp.falla($q$select public.routero_guardar_personalizacion('ef000000-0000-0000-0000-000000000001','{}')$q$,'P0402');
+select pg_temp.falla($q$select routero_private.exigir_alguno('ef000000-0000-0000-0000-000000000001',array['config:empresa','camiones:editar'])$q$,'P0402');
 -- Existing read RPC and account deletion entry points remain accessible (without a retention policy deletion safely refuses).
 select pg_temp.check_(jsonb_array_length(public.routero_mis_membresias())=1,'Read membership while suspended');
 select pg_temp.falla($q$select public.routero_solicitar_borrado('cuenta','ELIMINAR MI CUENTA')$q$,'55000');

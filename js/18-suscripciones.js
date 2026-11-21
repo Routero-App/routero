@@ -66,7 +66,8 @@ LP.suscripciones = (function () {
       var d = await rpc("routero_mi_plan", { p_empresa: s().empresaId });
       if (!vigente(el, actor)) return;
       el.innerHTML = '<section class="tarjeta">' + limites(d) + (d.solo_lectura ? '<p role="status">' + esc(t("readonly")) + '</p>' : '') +
-        '<p>' + esc(t("contact")) + '</p><p>' + esc(d.contacto || "routero.support@gmail.com") + '</p><button class="btn" id="plan-refresh">' + esc(t("refresh")) + '</button></section><div id="plan-admin"></div>';
+        '<p>' + esc(t("contact")) + '</p><p>' + esc(d.contacto || "routero.support@gmail.com") + '</p><button class="btn" id="plan-refresh">' + esc(t("refresh")) + '</button>' +
+        (!(LP.nativo && LP.nativo.activo) ? ' <a class="btn btn-primario" href="#/plan/billing">' + esc(LP.t("bill.compare")) + '</a>' : '') + '</section><div id="plan-admin"></div>';
       el.querySelector("#plan-refresh").onclick = function () { miPlan(el); };
       var op = await rpc("routero_soy_operador");
       if (op === true && vigente(el, actor)) el.querySelector("#plan-admin").innerHTML = '<a class="btn" href="#/operador">' + esc(t("admin")) + '</a>';
@@ -112,6 +113,7 @@ LP.suscripciones = (function () {
     var html = '<p>' + esc(LP.t("subs.planinfo")) + '</p>' +
       campo("pl-id", LP.t("subs.planid"), p.id) + campo("pl-name", LP.t("subs.name"), p.nombre) + campo("pl-setup", LP.t("subs.setup"), p.alta_centavos, "number") + campo("pl-month", LP.t("subs.monthly"), p.mensual_centavos, "number") + campo("pl-currency", LP.t("subs.currency"), p.moneda) + campo("pl-users", LP.t("subs.ulimit"), p.usuarios, "number") + campo("pl-devices", LP.t("subs.dlimit"), p.dispositivos, "number") + campo("pl-grace", LP.t("subs.grace"), p.gracia_dias, "number") + campo("pl-contact", LP.t("subs.ctext"), p.contacto) +
       campo("pl-modules", LP.t("subs.modkeys"), p.modulos.join(",")) + '<label><input id="pl-active" type="checkbox"' + (p.activo ? ' checked' : '') + '> ' + esc(LP.t("subs.avail")) + '</label>';
+    html += campo("pl-assisted", LP.t("bill.operatorAssisted"), p.asistencia_centavos, "number") + '<label><input id="pl-visible" type="checkbox"' + (p.visible_en_web ? ' checked' : '') + '> ' + esc(LP.t("bill.operatorVisible")) + '</label>';
     dialogo(LP.t("subs.plansettings"), html, async function (el) {
       if (actor !== key(s())) throw new Error(LP.t("subs.sesion2"));
       var id = el.querySelector("#pl-id").value;
@@ -119,7 +121,7 @@ LP.suscripciones = (function () {
       await rpc("routero_operador_guardar_plan", { p_version: nuevo ? 0 : p.version, p_plan: { id: id, nombre: el.querySelector("#pl-name").value,
         alta_centavos: decimal(el.querySelector("#pl-setup").value, true), mensual_centavos: decimal(el.querySelector("#pl-month").value, true), moneda: el.querySelector("#pl-currency").value,
         usuarios: decimal(el.querySelector("#pl-users").value, true), dispositivos: decimal(el.querySelector("#pl-devices").value, true), gracia_dias: decimal(el.querySelector("#pl-grace").value),
-        contacto: el.querySelector("#pl-contact").value, modulos: el.querySelector("#pl-modules").value.split(",").map(function (x) { return x.trim(); }).filter(Boolean), activo: el.querySelector("#pl-active").checked } });
+        contacto: el.querySelector("#pl-contact").value, modulos: el.querySelector("#pl-modules").value.split(",").map(function (x) { return x.trim(); }).filter(Boolean), activo: el.querySelector("#pl-active").checked, visible_en_web: el.querySelector("#pl-visible").checked, asistencia_centavos: decimal(el.querySelector("#pl-assisted").value, true) } });
       await refrescar();
     });
   }
@@ -166,7 +168,10 @@ LP.suscripciones = (function () {
     el.querySelector("#op-search").onsubmit = function (ev) { ev.preventDefault(); offset = 0; buscar = el.querySelector("#op-query").value; cargar(); };
     await cargar();
   }
-  LP.pantallas.plan = { menu: "config", render: miPlan };
+  LP.pantallas.plan = { menu: "config", render: function (el, args) {
+    if (args && args[0] === "billing" && !(LP.nativo && LP.nativo.activo)) return LP.facturacionUI.pintar(el);
+    return miPlan(el);
+  } };
   LP.pantallas.operador = { menu: "config", render: operador };
   // Protect local optimistic mutations too; reads, exports, auth and deletion do not use these methods.
   ["registrarVenta","anularVenta","guardarCliente","borrarCliente","guardarProducto","recibirMercancia","ajustarExistencia","devolucion","registrarPago","anularPago","aplicarAFavor","actualizarEntrega","moverParada","importarTodo","cargarCatalogoEjemplo","cargarDemo"].forEach(function (nombre) {

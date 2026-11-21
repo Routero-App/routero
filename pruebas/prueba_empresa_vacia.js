@@ -249,7 +249,7 @@ prueba("Piloto (sin empresa): igual que antes — semilla de La Popular, fusión
   var antes = JSON.stringify(D.productos());
   assert.equal(D.cargarDemo(), true);
   assert.equal(D.ventas().length, 6); assert.equal(D.pagos().length, 3); assert.equal(D.productos().length, JSON.parse(antes).length, "no agrega productos");
-  assert.ok(D.movimientos().some(function (x) { return /Sun Wholesale/.test(x.nota); }));
+  assert.ok(D.movimientos().some(function (x) { return /Proveedor/.test(x.nota); }));
   D.borrarDemo(); assert.equal(D.ventas().length, 0); assert.equal(JSON.stringify(D.productos()), antes);
   assert.equal(D.config().numeracion.proximoTicket, 25370);
 });

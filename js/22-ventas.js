@@ -44,21 +44,21 @@
   function lista(el) {
     var cfg = D.config();
     var todas = LP.permisos.ventas().filter(function (v) { return v.tipo === "venta" && v.estado !== "anulada"; });
-    ui.encabezado("Ventas", U.plural(todas.length, "ticket", "tickets") + " · " + U.plural(LP.permisos.ventas().filter(function (v) { return v.tipo === "cotizacion"; }).length, "cotización", "cotizaciones"),
+    ui.encabezado("Ventas", U.plural(todas.length, "ticket", "tickets") + (LP.pers.modulo("cotizaciones") ? " · " + U.plural(LP.permisos.ventas().filter(function (v) { return v.tipo === "cotizacion"; }).length, "cotización", "cotizaciones") : ""),
       '<a class="btn btn-primario" href="#/pos/nueva">' + IC.mas + "Nueva venta</a>");
     el.innerHTML =
-      '<div class="buscador">' + IC.buscar + '<input type="search" id="v-q" placeholder="Buscar por ticket, cliente o dirección…" value="' + esc(filtros.q) + '"></div>' +
+      '<div class="buscador">' + IC.buscar + '<input type="search" id="v-q" placeholder="Buscar por ticket, ' + esc(LP.voc("cliente")) + ' o dirección…" value="' + esc(filtros.q) + '"></div>' +
       '<div class="chips mt-s" id="v-filtros">' +
       '<label class="chip">Desde <input type="date" data-f="desde" value="' + esc(filtros.desde) + '" style="border:0;background:transparent;min-height:40px"></label>' +
       '<label class="chip">Hasta <input type="date" data-f="hasta" value="' + esc(filtros.hasta) + '" style="border:0;background:transparent;min-height:40px"></label>' +
-      '<select class="chip" data-f="zona" aria-label="Zona">' + ui.opciones(cfg.zonas, filtros.zona, "Zona: todas") + "</select>" +
-      '<select class="chip" data-f="vendedor" aria-label="Vendedor">' + ui.opciones(cfg.vendedores, filtros.vendedor, "Vendedor: todos") + "</select>" +
+      (LP.pers.modulo("zonas") ? '<select class="chip" data-f="zona" aria-label="Zona">' + ui.opciones(cfg.zonas, filtros.zona, "Zona: todas") + "</select>" : "") +
+      '<select class="chip" data-f="vendedor" aria-label="' + esc(LP.voc("vendedor", { mayus: true })) + '">' + ui.opciones(cfg.vendedores, filtros.vendedor, LP.voc("vendedor", { mayus: true }) + ": todos") + "</select>" +
       '<select class="chip" data-f="pago" aria-label="Estado de pago">' + ui.opciones(["Pendiente", "Parcial", "Pagado", "Anulada"], filtros.pago, "Pago: todos") + "</select>" +
-      '<select class="chip" data-f="tipo" aria-label="Tipo">' + ui.opciones([{ v: "venta", t: "Ventas" }, { v: "cotizacion", t: "Cotizaciones" }], filtros.tipo, "Tipo: todos") + "</select>" +
+      (LP.pers.modulo("cotizaciones") ? '<select class="chip" data-f="tipo" aria-label="Tipo">' + ui.opciones([{ v: "venta", t: "Ventas" }, { v: "cotizacion", t: "Cotizaciones" }], filtros.tipo, "Tipo: todos") + "</select>" : "") +
       (LP.permisos.puede("ventas:todas") ? '<select class="chip" data-f="precio" aria-label="Precio">' + ui.opciones([{ v: "bajo", t: "Ventas bajo precio de lista" }], filtros.precio, "Precio: todos") + "</select>" : "") +
       '<button type="button" class="chip" id="v-limpiar">Quitar filtros</button></div>' +
-      '<details class="tarjeta mt" id="v-reporte"><summary>Reporte de ventas</summary><div id="v-totales"></div>' +
-      '<h3 class="mt">Clientes que dejaron de pedir</h3><p class="sub">Clientes con compras anteriores y sin pedidos en los últimos 30 días. Usa todo el historial.</p><div id="v-inactivos"></div></details>' +
+      '<details class="tarjeta mt' + (LP.pers.modulo("reportes") ? "" : " oculto") + '" id="v-reporte"><summary>Reporte de ventas</summary><div id="v-totales"></div>' +
+      '<h3 class="mt">' + esc(LP.voc("cliente", { plural: true, mayus: true })) + ' que dejaron de pedir</h3><p class="sub">' + esc(LP.voc("cliente", { plural: true, mayus: true })) + ' con compras anteriores y sin ' + esc(LP.voc("pedido", { plural: true })) + ' en los últimos 30 días. Usa todo el historial.</p><div id="v-inactivos"></div></details>' +
       '<div class="tarjeta mt" id="v-tabla"></div>';
     function pintar() {
       var r = filtrar();

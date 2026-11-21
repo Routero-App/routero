@@ -6,10 +6,16 @@
    ===================================================================== */
 (function () {
   "use strict";
-  var U = LP.util, ui = LP.ui, D = LP.datos, IC = LP.ui.IC;
-  var SECCIONES = [["empresa", "Empresa y recibo"], ["impresora", "Impresora"], ["numeracion", "Numeración"], ["impuestos", "Impuestos"], ["inventario", "Inventario"],
+  var U = LP.util, ui = LP.ui, D = LP.datos, IC = LP.ui.IC, voc = LP.voc;
+  var SECCIONES = [["empresa", "Empresa y recibo"], ["personalizar", "Personalizar"], ["impresora", "Impresora"], ["numeracion", "Numeración"], ["impuestos", "Impuestos"], ["inventario", "Inventario"],
     ["vendedores", "Vendedores"], ["zonas", "Zonas y días"], ["camiones", "Camiones"], ["precio", "Precio y mínimo"],
     ["equipo", "Equipo"], ["respaldo", "Respaldo"], ["demo", "Material de prueba"], ["borrar", "Borrar todo"], ["acerca", "Acerca de"]];
+  /** Nombre de la sección en el menú de Configuración: vendedores y camiones usan el vocabulario de la empresa. */
+  function nombreSeccion(s) {
+    if (s[0] === "vendedores") return LP.voc("vendedor", { plural: true, mayus: true });
+    if (s[0] === "camiones") return LP.voc("vehiculo", { plural: true, mayus: true });
+    return s[1];
+  }
   /** Secciones que esta persona puede ver ("Equipo" solo existe con inicio de sesión). */
   function seccionesVisibles() {
     return SECCIONES.filter(function (s) { return (s[0] !== "equipo" || (LP.login && LP.login.activo && LP.permisos.actual())) && LP.permisos.puede("config:" + s[0]); });
@@ -21,7 +27,7 @@
       if (args[0] === "importar-clientes") return LP.importar.clientes(el);
       if (args[0] === "importar-productos") return LP.importar.productos(el);
       ui.encabezado("Configuración", "Datos del negocio, impresora, respaldo y más");
-      el.innerHTML = '<div class="chips mb">' + SEC.map(function (s) { return '<a class="chip" href="#/config/' + s[0] + '">' + esc(s[1]) + "</a>"; }).join("") + "</div>" +
+      el.innerHTML = '<div class="chips mb">' + SEC.map(function (s) { return '<a class="chip" href="#/config/' + s[0] + '">' + esc(nombreSeccion(s)) + "</a>"; }).join("") + "</div>" +
         '<div style="max-width:960px">' + SEC.map(function (s) { return '<section class="tarjeta" id="sec-' + s[0] + '"></section>'; }).join("") + "</div>";
       SEC.forEach(function (s) { pintarSeccion(el, s[0]); });
       if (args[0]) {
@@ -48,6 +54,9 @@
   }
 
   var SECCIONES_FN = {
+    /* ---------------- Personalizar: vocabulario, módulos, vistas, recibo y aspecto (js/28-personalizar.js) ---------------- */
+    personalizar: function (el) { LP.personalizarUI.pintar(el); },
+
     /* ---------------- Equipo (solo con inicio de sesión) ---------------- */
     equipo: function (el) { LP.login.pintarEquipo(el); },
 
@@ -401,12 +410,12 @@
 
     /* ---------------- Precio y pedido mínimo ---------------- */
     precio: function (el, cfg) {
-      el.innerHTML = cab("Precio sugerido y pedido mínimo", "Precio sugerido = costo del proveedor (Sun Wholesale) + margen por caja.") +
-        '<div class="rejilla r2">' + inp("cp-margen", "Margen por caja ($)", U.centavosATexto(cfg.margenPorCaja), { modo: "decimal" }) +
-        inp("cp-min", "Pedido mínimo (cajas)", cfg.pedidoMinimoCajas, { modo: "numeric", ayuda: "Solo avisa; no impide guardar." }) + "</div>" +
+      el.innerHTML = cab("Precio sugerido y pedido mínimo", "Precio sugerido = costo del proveedor + margen por " + voc("unidad") + ".") +
+        '<div class="rejilla r2">' + inp("cp-margen", "Margen por " + voc("unidad") + " ($)", U.centavosATexto(cfg.margenPorCaja), { modo: "decimal" }) +
+        (LP.pers.modulo("pedidoMinimo") ? inp("cp-min", voc("pedido", { mayus: true }) + " mínimo (" + voc("unidad", { plural: true }) + ")", cfg.pedidoMinimoCajas, { modo: "numeric", ayuda: "Solo avisa; no impide guardar." }) : "") + "</div>" +
         '<div class="fila mt" style="justify-content:flex-end"><button type="button" class="btn btn-primario" data-g>Guardar</button></div>';
       el.querySelector("[data-g]").onclick = function () {
-        var m = U.aCentavos(el.querySelector("#cp-margen").value), n = U.aEntero(el.querySelector("#cp-min").value);
+        var m = U.aCentavos(el.querySelector("#cp-margen").value), campoMin = el.querySelector("#cp-min"), n = campoMin ? U.aEntero(campoMin.value) : cfg.pedidoMinimoCajas;
         if (m === null || m < 0) { ui.toast("Margen no válido.", { tipo: "aviso" }); return; }
         if (n === null || n < 0) { ui.toast("Pedido mínimo no válido.", { tipo: "aviso" }); return; }
         var c = D.config(); c.margenPorCaja = m; c.pedidoMinimoCajas = n; guardarCfg(c);
@@ -420,9 +429,9 @@
         '<div class="aviso-caja ' + (ult && U.diasDesde(ult) < 7 ? "ok" : "aviso") + ' mb">' + (ult ? "Último respaldo: " + esc(U.fechaHora(ult)) + " (hace " + U.diasDesde(ult) + " días)" : "Todavía no se ha hecho ningún respaldo.") + "</div>" +
         '<div class="grupo-botones"><button type="button" class="btn btn-primario" data-a="exportar">' + IC.descargar + 'Descargar respaldo completo (.json)</button>' +
         '<label class="btn" style="position:relative">' + IC.subir + 'Restaurar respaldo…<input type="file" id="cr-archivo" accept=".json,application/json" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label></div>' +
-        '<p class="seccion-titulo mt">Exportar a CSV (Excel / Google Sheets)</p><div class="grupo-botones">' +
-        ["clientes", "productos", "ventas", "pagos"].map(function (k) { return '<button type="button" class="btn" data-csv="' + k + '">' + IC.descargar + esc(k.charAt(0).toUpperCase() + k.slice(1)) + "</button>"; }).join("") + "</div>" +
-        '<p class="seccion-titulo mt">Importar desde CSV</p><div class="grupo-botones"><a class="btn" href="#/config/importar-clientes">' + IC.subir + 'Importar clientes</a><a class="btn" href="#/config/importar-productos">' + IC.subir + "Importar productos</a></div>";
+        (LP.pers.modulo("reportes") ? '<p class="seccion-titulo mt">Exportar a CSV (Excel / Google Sheets)</p><div class="grupo-botones">' +
+        ["clientes", "productos", "ventas", "pagos"].map(function (k) { return '<button type="button" class="btn" data-csv="' + k + '">' + IC.descargar + esc(k.charAt(0).toUpperCase() + k.slice(1)) + "</button>"; }).join("") + "</div>" : "") +
+        (LP.pers.modulo("importar") ? '<p class="seccion-titulo mt">Importar desde CSV</p><div class="grupo-botones"><a class="btn" href="#/config/importar-clientes">' + IC.subir + 'Importar ' + esc(voc("cliente", { plural: true })) + '</a><a class="btn" href="#/config/importar-productos">' + IC.subir + "Importar " + esc(voc("producto", { plural: true })) + "</a></div>" : "");
       ui.al(el, "click", "[data-a]", function () {
         var nombre = U.slug(LP.marca.nombreCorto(D.config())) + "-respaldo-" + U.hoy() + ".json";
         if (U.descargar(nombre, JSON.stringify(D.exportarTodo(), null, 1), "application/json")) {

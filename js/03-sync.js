@@ -19,7 +19,7 @@ LP.sync = (function () {
     if (!navigator.locks || !crypto.randomUUID || !AbortSignal.timeout) throw new Error("Abra el sitio con una versión reciente de Safari.");
     await new Promise(function (ok, mal) {
       navigator.locks.request("lapopular-sync", { ifAvailable: true }, function (lock) {
-        if (!lock) return mal(new Error("La Popular ya está abierta en otra ventana."));
+        if (!lock) return mal(new Error("La aplicación ya está abierta en otra ventana."));
         ok();
         return new Promise(function () {});
       }).catch(mal);

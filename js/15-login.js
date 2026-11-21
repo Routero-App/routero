@@ -244,6 +244,7 @@ LP.login = (function () {
       campo("lg-codigo", "O escriba un código de invitación", "text", "", { max: 30 }) + '<button type="button" class="btn btn-enorme" id="lg-unir">Unirme con el código</button>',
       '<div class="login-pie"><button type="button" class="btn" id="lg-salir">Cerrar sesión</button></div>');
     enlazarComun(el);
+    var cuenta = document.createElement("a"); cuenta.href = "legal/eliminar-cuenta.html"; cuenta.className = "btn"; cuenta.textContent = "Eliminar mi cuenta"; el.appendChild(cuenta);
     el.querySelector("#lg-salir").onclick = salir;
     function seguir(accion, b, t) {
       var actor=sesionAuth.user.id,correo=sesionAuth.user.email;error("");ocupado(b,true,"Un momento…");
@@ -478,7 +479,7 @@ LP.login = (function () {
     document.body.classList.remove("cajon-abierto");
     var botones = [{ texto: "Cerrar" }];
     LP.ui.modal({ titulo: "Mi sesión", html: '<dl class="ficha-datos"><dt>Persona</dt><dd>' + esc(sesion.nombre) + "</dd><dt>Correo</dt><dd>" + esc(sesion.correo || "") + "</dd><dt>Empresa</dt><dd>" + esc(sesion.empresa) + "</dd><dt>Perfil</dt><dd>" + esc(LP.permisos.perfil().nombre) + "</dd></dl>",
-      botones: [{ texto: "Cerrar sesión", clase: "btn-peligro", accion: function () { salir(); return false; } }].concat(botones) });
+      botones: [{ texto: "Mi cuenta", accion: function () { location.hash = "#/cuenta"; } }, { texto: "Cerrar sesión", clase: "btn-peligro", accion: function () { salir(); return false; } }].concat(botones) });
   }
 
   /* ---------- Configuración → Equipo (quien tiene equipo:gestionar o perfiles:editar) ---------- */

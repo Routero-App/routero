@@ -222,7 +222,7 @@ LP.datos = (function () {
     });
     c.numeracion = c.numeracion || {};
     if (!c.numeracion.proximaCotizacion) c.numeracion.proximaCotizacion = 1;
-    if (!c.numeracion.proximoTicket) c.numeracion.proximoTicket = 25370;
+    if (!c.numeracion.proximoTicket) c.numeracion.proximoTicket = 1001;
     if (!c.numeracion.proximoRecibo) c.numeracion.proximoRecibo = 1001;
     if (!c.numeracion.proximoCliente) c.numeracion.proximoCliente = 1000;
     // margen: la semilla lo guarda en centavos (189). Si viniera en dólares (1.89) se convierte.
@@ -235,14 +235,14 @@ LP.datos = (function () {
     completarMarca(c);
   }
 
-  /** "La Popular Distribuidora" → "La Popular" (nombre corto para la barra). */
+  /** "Mi Empresa Distribuidora" → "Mi Empresa" (nombre corto para la barra). */
   function nombreCortoDe(nombre) {
     var n = String(nombre || "").replace(/\s+(distribuidora|distribuidor|distribuciones|distributors?|inc\.?|llc|corp\.?)\s*$/i, "").trim();
     return n || String(nombre || "");
   }
   /**
    * config.marca = { nombre, nombreCorto, eslogan, logo, colorPrincipal, colorAcento, telefono, email, sitioWeb, ciudad, estado, logoEnRecibo }
-   * Lo que falte se toma de config.empresa y de los valores que La Popular tenía escritos a mano,
+   * Lo que falte se toma de config.empresa y, si la hay, de la marca del paquete de datos de la empresa (semilla),
    * para que las instalaciones que ya existen se vean exactamente igual.
    */
   function completarMarca(c) {
@@ -250,15 +250,15 @@ LP.datos = (function () {
     function d(k, v) { if (m[k] === undefined || m[k] === null) m[k] = v; }
     d("nombre", e.nombre || "Mi empresa");
     d("nombreCorto", nombreCortoDe(m.nombre));
-    d("eslogan", "Distribuidor mayorista");
+    d("eslogan", "");
     d("logo", "");
     d("colorPrincipal", "#12263F");
     d("colorAcento", "#F0761E");
     d("telefono", e.telefono || "");
     d("email", e.email || "");
     d("sitioWeb", "");
-    d("ciudad", "Philadelphia");
-    d("estado", "PA");
+    d("ciudad", "");
+    d("estado", "");
     d("logoEnRecibo", false);
   }
 
@@ -278,7 +278,7 @@ LP.datos = (function () {
     db.clientes.forEach(function (x) { x.ciudad = ""; x.estado = ""; });
     db.meta.asistentePendiente = true;
     db.meta.asistentePaso = 1;
-    // Lo de la semilla (catálogo de La Popular) se considera "ya visto": no se vuelve a agregar solo.
+    // Lo de la semilla (el catálogo del paquete de datos de la empresa) se considera "ya visto": no se vuelve a agregar solo.
   }
   /** Agrega los productos de ejemplo (la semilla) a un catálogo vacío. */
   function cargarCatalogoEjemplo() {
@@ -558,7 +558,7 @@ LP.datos = (function () {
     var c = cliente(clienteId), x = variante(vid);
     if (!x) return { precio: 0, especial: false };
     // los precios especiales son un precio distinto al de lista: el servidor solo los acepta de quien tiene venta:cambiar_precio
-    if (c && c.preciosEspeciales && c.preciosEspeciales[vid] !== undefined && permiso("venta:cambiar_precio")) return { precio: c.preciosEspeciales[vid], especial: true };
+    if (c && c.preciosEspeciales && c.preciosEspeciales[vid] !== undefined && permiso("venta:cambiar_precio") && !(LP.pers && !LP.pers.modulo("preciosCliente"))) return { precio: c.preciosEspeciales[vid], especial: true };
     return { precio: x.variante.precio, especial: false };
   }
 
@@ -664,7 +664,7 @@ LP.datos = (function () {
    */
   function calcularVenta(venta, cfg) {
     cfg = cfg || db.config;
-    var imp = cfg.impuestos || {};
+    var imp = LP.pers && !LP.pers.modulo("impuestos") ? {} : cfg.impuestos || {};     // módulo Impuestos apagado (Personalizar): no se cobra ni IVA ni impuesto a bebidas
     var subtotal = 0, soda = 0, cajas = 0;
     (venta.lineas || []).forEach(function (l) {
       var n = Math.round(l.cajas || 0);
@@ -1277,7 +1277,7 @@ LP.datos = (function () {
     if (surtido.length < 4) return false;
     // existencias de ejemplo
     surtido.forEach(function (x) {
-      moverInventario(x.v.id, "entrada", 80, "DEMO · Sun Wholesale", "", { demo: true });
+      moverInventario(x.v.id, "entrada", 80, "DEMO · Proveedor", "", { demo: true });
       if (!x.v.minimo) { x.v.minimo = 10; x.v._minimoDemo = true; }
     });
     var clientesDemo = db.clientes.filter(function (c) { return c.id !== "CL-0000"; });

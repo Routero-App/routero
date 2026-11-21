@@ -177,7 +177,7 @@ LP.impresion = (function () {
     op = op || {};
     var papel = String(D.config().impresion.papel || "3");
     var x0 = preparar(doc, papel);
-    var botones = [{ texto: "Cerrar" }].concat(op.botones || []).concat([
+    var botones = [{ texto: "Cerrar" }].concat(op.botones || []).concat(!LP.pers.modulo("impresion") ? [] : [      // módulo Impresión apagado (Personalizar): el recibo se ve en pantalla, sin botón de imprimir
       { texto: "Imprimir", clase: "btn-primario", id: "vp-imprimir", accion: function () { imprimir(doc, papel); return false; } }
     ]);
     var m = ui.modal({

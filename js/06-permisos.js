@@ -73,6 +73,25 @@ LP.permisos = (function () {
       permisos: ["ver:entregas", "ver:pagos", "ruta:ver_propias", "cobro:registrar"] }
   };
 
+  /**
+   * Módulos que la empresa puede apagar (LP.pers.modulo, Configuración → Personalizar → Módulos).
+   * Apagar un módulo OCULTA sus permisos (puede() da false, el menú y la matriz de perfiles no los ofrecen): nunca borra datos
+   * ni perfiles guardados en el servidor, y nunca concede un permiso que el perfil no tenga.
+   */
+  var MODULO_DE = {
+    "ver:inventario": "inventario", "inventario:registrar": "inventario", "config:inventario": "inventario",
+    "ver:entregas": "entregas", "ruta:editar": "entregas", "ruta:ver_propias": "entregas",
+    "camiones:editar": "camiones", "config:camiones": "camiones", "config:zonas": "zonas",
+    "ver:pagos": "cobros", "cobro:registrar": "cobros", "config:impuestos": "impuestos", "config:importar": "importar",
+    "ver:pedidos-hoja": "sheets", "config:impresora": "impresion"
+  };
+  function moduloActivo(accion) {
+    var m = MODULO_DE[accion];
+    return !m || !LP.pers || LP.pers.modulo(m);
+  }
+  /** Permisos del catálogo que la empresa tiene a la vista (los de módulos apagados no se ofrecen). */
+  function catalogoVisible() { return CATALOGO.filter(function (c) { return moduloActivo(c[0]); }); }
+
   var CLAVE_PERFIL = "routero:perfil:";
   var sesion = null;     // { rol, empresaId, usuarioId, nombre, perfil:{...}, empresaCfg:{ zona_horaria, asignacion_chofer, cargos_max_pct } }
 
@@ -122,6 +141,8 @@ LP.permisos = (function () {
   function alcance() { var p = perfilDe(sesion); return p ? p.alcance_ventas || "propias_dia" : "todas"; }
 
   function puede(accion) {
+    if (accion === "config:personalizar") accion = "config:empresa";      // Personalizar lo edita quien configura la empresa
+    if (!moduloActivo(accion)) return false;
     if (!sesion) return true;
     var p = perfilDe(sesion);
     if (accion === "ventas:todas") return alcance() === "todas";
@@ -130,7 +151,10 @@ LP.permisos = (function () {
   }
   /** r = { nombre, args } de la ruta */
   function puedeRuta(r) {
-    if (!sesion) return true;
+    if (!sesion) {      // sin inicio de sesión se puede todo, salvo lo que la empresa apagó
+      if (!puede("ver:" + r.nombre)) return false;
+      return !(r.nombre === "config" && r.args && r.args[0]) || puede("config:" + (/^importar-/.test(r.args[0]) ? "importar" : r.args[0]));
+    }
     if (r.nombre === "config" && r.args && r.args[0] === "importar-productos" && !puede("catalogo:editar")) return false;   // importar productos es editar el catálogo
     if (r.nombre === "config" && r.args && r.args[0] === "importar-clientes" && !puede("clientes:editar")) return false;
     if (r.nombre === "config" && r.args && r.args[0]) {
@@ -186,7 +210,7 @@ LP.permisos = (function () {
   }
   function puedeAnular() { return puede("venta:anular"); }
 
-  return { CATALOGO: CATALOGO, ALCANCES: ALCANCES, PLANTILLAS: PLANTILLAS, poner: poner, actual: actual, perfil: perfil, actualizar: actualizar,
+  return { CATALOGO: CATALOGO, MODULO_DE: MODULO_DE, catalogoVisible: catalogoVisible, moduloActivo: moduloActivo, ALCANCES: ALCANCES, PLANTILLAS: PLANTILLAS, poner: poner, actual: actual, perfil: perfil, actualizar: actualizar,
     puede: puede, puedeRuta: puedeRuta, inicio: inicio, ventas: ventas, veVenta: veVenta, puedeCobrar: puedeCobrar, puedeAnular: puedeAnular,
     alcance: alcance, zonaEmpresa: zonaEmpresa, diaEn: diaEn };
 })();

@@ -337,7 +337,9 @@ LP.login = (function () {
     var user = sesionAuth.user;
     sesion = { rol: m.rol, perfil: m.perfil || null, empresaId: m.empresa_id, empresa: m.empresa, usuarioId: user.id, correo: user.email, nombre: nombreDe(user) };
     LP.permisos.poner(sesion);
+    if (LP.marca.liberar) LP.marca.liberar();
     aplicarMarcaServidor(m);
+    aplicarPersonalizacionServidor(m);
     if (!LP.permisos.puede("config:empresa") && LP.datos.asistentePendiente()) LP.datos.terminarAsistente();
     if (capa && capa.parentNode) capa.parentNode.removeChild(capa);
     capa = null;
@@ -369,6 +371,54 @@ LP.login = (function () {
       if (r.error) LP.ui.toast("No se pudo guardar la marca en Routero: " + msgError(r.error), { tipo: "aviso" });
     }, function (e) { LP.ui.toast("No se pudo guardar la marca en Routero: " + msgError(e), { tipo: "aviso" }); });
   }
+  /* ---------- personalización de la empresa (vocabulario, módulos, vistas, recibo, aspecto) ----------
+     El servidor guarda UN objeto versionado por empresa. En el dispositivo vive en config.personalizacion y su "cuenta"
+     (de qué empresa es, qué versión del servidor es y si hay un cambio sin subir) en config.personalizacionMeta. */
+  function metaPers(c, empresaId) { var x = c.personalizacionMeta; return x && x.empresaId === empresaId ? x : null; }
+  function aplicarPersonalizacionServidor(m) {
+    if (!LP.pers) return;
+    var c = LP.datos.config(), id = sesion.empresaId, meta = metaPers(c, id), antes = JSON.stringify([c.personalizacion, c.personalizacionMeta]);
+    var ver = Number(m.personalizacion_version) || 0, srv = m.personalizacion && typeof m.personalizacion === "object" ? m.personalizacion : {};
+    var subir = false;
+    if (ver > 0 && !(meta && meta.pendiente)) {                                  // lo del servidor manda
+      c.personalizacion = LP.pers.normalizar(srv); c.personalizacionMeta = { empresaId: id, version: ver };
+    } else if (ver > 0) {                                                       // hay un cambio local sin subir: se conserva y se reintenta
+      subir = true;
+    } else {                                                                    // el servidor todavía no tiene nada
+      if (c.personalizacionMeta && c.personalizacionMeta.empresaId !== id) { delete c.personalizacion; c.personalizacionMeta = { empresaId: id, version: 0 }; }   // era de otra empresa
+      else { c.personalizacionMeta = { empresaId: id, version: 0, pendiente: !!(meta && meta.pendiente) || (!!c.personalizacion && !LP.pers.esDeFabrica(c.personalizacion)) }; subir = !!c.personalizacionMeta.pendiente; }
+    }
+    if (JSON.stringify([c.personalizacion, c.personalizacionMeta]) !== antes) LP.datos.guardarConfig(c);
+    LP.pers.refrescar();
+    if (subir && LP.permisos.puede("config:empresa")) setTimeout(subirPersonalizacion, 0);
+  }
+  /** Sube la personalización de este dispositivo a la empresa (solo con config:empresa). Promesa: true si quedó guardada o no hacía falta. */
+  function subirPersonalizacion(forzar) {
+    if (!activo || !sesion || !cliente || !LP.pers || !LP.permisos.puede("config:empresa")) return Promise.resolve(true);
+    var c = LP.datos.config(), meta = metaPers(c, sesion.empresaId) || { empresaId: sesion.empresaId, version: 0 };
+    if (!forzar && !meta.pendiente) return Promise.resolve(true);
+    meta.pendiente = true; c.personalizacionMeta = meta; LP.datos.guardarConfig(c);     // si se corta la red, se reintenta al volver
+    return cliente.rpc("routero_guardar_personalizacion", { p_empresa: sesion.empresaId, p_personalizacion: LP.pers.normalizar(c.personalizacion) }).then(function (r) {
+      if (r.error) { LP.ui.toast("No se pudo guardar la personalización en Routero: " + msgError(r.error), { tipo: "aviso" }); return false; }
+      var c2 = LP.datos.config(); c2.personalizacionMeta = { empresaId: sesion.empresaId, version: Number(r.data && r.data.version) || 0 }; LP.datos.guardarConfig(c2);
+      return true;
+    }, function (e) { LP.ui.toast("No se pudo guardar la personalización en Routero: " + msgError(e), { tipo: "aviso" }); return false; });
+  }
+  /** Trae lo último del servidor (otro dispositivo pudo cambiarlo). Se llama al volver a la app o recuperar la red. */
+  function traerPersonalizacion() {
+    if (!activo || !sesion || !cliente || !LP.pers || (typeof navigator !== "undefined" && navigator.onLine === false)) return Promise.resolve();
+    var c = LP.datos.config(), meta = metaPers(c, sesion.empresaId);
+    if (meta && meta.pendiente) return subirPersonalizacion();
+    return cliente.rpc("routero_personalizacion", { p_empresa: sesion.empresaId }).then(function (r) {
+      var d = r && r.data; if (!d || !(Number(d.version) > ((meta && meta.version) || 0))) return;
+      var c2 = LP.datos.config(); c2.personalizacion = LP.pers.normalizar(d.datos || {}); c2.personalizacionMeta = { empresaId: sesion.empresaId, version: Number(d.version) };
+      LP.datos.guardarConfig(c2);
+      LP.pers.refrescar();      // (guardarConfig ya lo hace al avisar; aquí por si no)
+      if (LP.ui && LP.ui.refrescar) LP.ui.refrescar();       // vuelve a dibujar el menú y la pantalla con los nombres nuevos
+    }, function () { /* sin red: se vuelve a intentar luego */ });
+  }
+  if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("visibilitychange", function () { if (!document.hidden) traerPersonalizacion(); });
+  if (typeof window !== "undefined" && window.addEventListener) window.addEventListener("online", function () { traerPersonalizacion(); });
   function salir() {
     if(LP.legal)LP.legal.cerrarSesion();
     var fin = function () { LP.permisos.poner(null); location.reload(); };
@@ -379,6 +429,7 @@ LP.login = (function () {
   function iniciar() {
     if (!activo) return Promise.resolve();
     if (!window.supabase || !window.supabase.createClient) return Promise.resolve();
+    if (LP.marca && LP.marca.neutro) LP.marca.neutro();       // antes de entrar no se sabe de qué empresa es: "Routero"
     recuperando = /(?:^#|[&?])type=recovery(?:&|$)/.test(location.hash);
     cliente = window.supabase.createClient(cfg.url, cfg.publishableKey, { auth: { storageKey: "routero-auth", persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
     var codigo = "", h = location.hash.match(/^#\/invitacion\/([A-Za-z0-9-]+)/) || location.search.match(/[?&]invitacion=([A-Za-z0-9-]+)/);
@@ -487,6 +538,6 @@ LP.login = (function () {
     }).catch(function (e) { el.innerHTML = '<div class="login-error">' + esc(msgError(e)) + "</div>"; });
   }
 
-  return { activo: activo, iniciar: iniciar, alMostrar: alMostrar, salir: salir, reautenticar: reautenticar, subirMarca: subirMarca, pintarEquipo: pintarEquipo, msgError: msgError, sesion: function () { return sesion; }, cliente: function () { return cliente; } };
+  return { activo: activo, iniciar: iniciar, alMostrar: alMostrar, salir: salir, reautenticar: reautenticar, subirMarca: subirMarca, subirPersonalizacion: subirPersonalizacion, traerPersonalizacion: traerPersonalizacion, pintarEquipo: pintarEquipo, msgError: msgError, sesion: function () { return sesion; }, cliente: function () { return cliente; } };
 })();
 

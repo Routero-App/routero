@@ -100,6 +100,21 @@ class Falso:
             if fn == "routero_invitar":
                 return ok({"codigo": "ZZZZ9999YYYY8888", "correo": cuerpo["p_correo"], "rol": cuerpo["p_rol"], "vence": "2026-11-23T00:00:00Z"})
             if fn in ("routero_guardar_marca", "routero_cambiar_miembro"): return ok({"estado": "aplicada"})
+            if fn == "routero_guardar_personalizacion":
+                # igual que el servidor: sube la versión y todas las membresías de esa empresa pasan a verla
+                ver = 0
+                for lista in self.membresias.values():
+                    for m in lista:
+                        if m["empresa_id"] == cuerpo["p_empresa"]:
+                            ver = m.get("personalizacion_version", 0) + 1
+                            m["personalizacion"], m["personalizacion_version"] = cuerpo["p_personalizacion"], ver
+                return ok({"estado": "aplicada", "version": ver})
+            if fn == "routero_personalizacion":
+                for lista in self.membresias.values():
+                    for m in lista:
+                        if m["empresa_id"] == cuerpo["p_empresa"]:
+                            return ok({"version": m.get("personalizacion_version", 0), "datos": m.get("personalizacion", {})})
+                return ok(None)
             if fn == "routero_cambios_desde": return ok({"estado": "ok", "revision": 0, "hay_mas": False, "cambios": []})
             if fn == "routero_aplicar": return ok({"estado": "aplicada", "version": 1, "revision": 1})
             return ok({"code": "42883", "message": "function does not exist"}, 404)
@@ -143,6 +158,17 @@ def correr(nombre, url, nav):
     falso = Falso(usuarios, membresias)
     todos_errores = []
 
+    # ---- 0) antes de entrar: "Routero" neutro, aunque este dispositivo recuerde la marca de otra empresa ----
+    ctx, pg = nuevo(nav, falso, "localStorage.setItem('lapopular:marca-cache', JSON.stringify({nombreCorto:'LA POPULAR', nombre:'La Popular', eslogan:'Distribuidora', colorPrincipal:'#7A1020', colorAcento:'#C2410C'}));")
+    pg.goto(url); pg.wait_for_selector("#lg-correo")
+    assert pg.title().startswith("Routero") and "popular" not in pg.title().lower(), pg.title()
+    cuerpo = pg.evaluate("() => document.body.innerText.toLowerCase()")
+    assert "popular" not in cuerpo, "la pantalla de entrada muestra la marca guardada"
+    assert pg.evaluate("() => document.querySelector('.cargando-logo').textContent") == "ROUTERO"
+    assert pg.evaluate("() => document.documentElement.style.getPropertyValue('--barra')") == ""
+    paso("Antes de entrar (modo Routero) la pantalla y el título dicen Routero, no la marca guardada en el dispositivo")
+    ctx.close()
+
     # ---- 1) entrar ok (dueño) + sesión recordada + cerrar sesión ----
     ctx, pg = nuevo(nav, falso)
     entrar(pg, url, "dueno@x.com", "clave1234")
@@ -150,6 +176,7 @@ def correr(nombre, url, nav):
     assert pg.locator("#login").count() == 0
     assert menu(pg) == ["Inicio", "Punto de Venta", "Ventas", "Clientes", "Catálogo", "Inventario", "Entregas", "Pagos y Cobros", "Configuración"], menu(pg)
     expect(pg.locator("#vendedor-actual")).to_contain_text("Dora Dueña")
+    assert "Empresa Uno" in pg.title(), pg.title()
     assert pg.evaluate("() => LP.datos.config().vendedorActual") == "Dora Dueña"
     assert pg.evaluate("() => LP.permisos.actual().rol") == "dueno"
     paso("Entrar con correo y contraseña: dueño ve las 9 pantallas, vendedorActual = su nombre")

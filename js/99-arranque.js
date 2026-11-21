@@ -15,6 +15,7 @@ LP.VERSION = "1.4.0-perfiles";
     }).then(function (motor) {
       LP.impresion.revisarRegreso();
       LP.marca.aplicar();
+      LP.pers.refrescar();
       LP.ui.iniciar();
       LP.login.alMostrar();
       if (LP.asistente) LP.asistente.iniciar();

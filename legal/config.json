@@ -11,7 +11,7 @@
     "US-NY",
     "US-PA"
   ],
-  "retencionAprobada": false,
+  "retencionAprobada": true,
   "reembolsosAprobados": false,
   "derechosImagenesVerificados": false,
   "proveedoresVerificados": false,

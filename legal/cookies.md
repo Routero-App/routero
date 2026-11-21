@@ -1,26 +1,69 @@
-# Cookies y almacenamiento / Cookies and storage
+# Cookie Notice / Aviso de cookies
 
-Versión: {{version}}. BORRADOR. Contacto: {{correoPrivacidad}}.
-
-## Español
-
-### Qué utiliza esta versión
-El código de Routero revisado no instala cookies de analítica ni publicidad. Usa tecnologías equivalentes necesarias para la app: Supabase Auth conserva sesión y recuperación de acceso; localStorage conserva preferencias y datos de sesión/perfil; IndexedDB conserva datos de negocio y operaciones pendientes; el service worker conserva los archivos de la app y fotos vistas para trabajar sin conexión. Algunos nombres técnicos heredados del piloto permanecen por compatibilidad y no implican seguimiento publicitario.
-
-### Duración y terceros
-La sesión termina al cerrar sesión o al vencer/revocarse sus credenciales según la configuración de Auth. Preferencias, datos offline y cachés pueden persistir hasta que se reemplacen o borren; cerrar sesión no garantiza eliminar registros comerciales de un dispositivo compartido. No borre almacenamiento con ventas pendientes sin respaldar o sincronizar. Los proveedores de hosting y autenticación pueden aplicar medidas técnicas de seguridad; sus configuraciones deben revisarse en el entorno de producción. Una imagen externa o un servicio abierto voluntariamente puede aplicar su propia política.
-
-### Consentimiento y control
-Para el uso inicial en Estados Unidos, esta versión no activa un banner de “aceptar todo”: solo habilita almacenamiento funcional para el servicio y no incorpora seguimiento opcional. Esta es una decisión basada en las funciones revisadas, no una exención general de las leyes estatales. Leer privacidad o aceptar términos no autoriza cookies opcionales. Antes de añadir analítica, publicidad o tecnologías no esenciales se revisarán los estados y países atendidos y se implementarán opciones independientes de aceptación y rechazo, sin activación previa cuando corresponda.
-
-Puede administrar o borrar cookies y almacenamiento en su navegador; algunas funciones, el inicio de sesión y el trabajo offline dejarán de funcionar. No hay categorías opcionales activas para aceptar ni datos vendidos por medio de ellas. Las señales de privacidad exigibles deberán respetarse si se introduce un tratamiento relevante.
+Version: {{version}}. Effective date: {{fechaVigencia}}.
 
 ## English
 
-The reviewed Routero code does not install analytics or advertising cookies. Functional equivalents support the service: Supabase authentication/session recovery, localStorage preferences and permissions, IndexedDB business records and pending operations, and service-worker app/image caches for offline use. Legacy storage names are compatibility identifiers, not advertising tracking.
+### 1. The short version
+Routero uses only **strictly necessary** storage to make the app work. We do not use analytics, advertising or third-party tracking cookies or similar technologies. Because nothing optional is used, we do not show a cookie consent banner.
 
-Session duration depends on logout, expiry, revocation and Auth settings. Preferences, offline data and caches may persist until replaced or removed; logout does not guarantee business records are erased from a shared device. Do not clear pending transactions without backup or synchronization. Hosting/authentication security settings require production verification. External images and voluntarily opened third-party services have their own policies.
+### 2. What Routero stores on your device
+- **Sign-in session.** Our authentication provider (Supabase) keeps your session and account-recovery tokens, in your browser's local storage (localStorage).
+- **Preferences.** Settings such as language and accessibility options, and basic profile and permission data used to show the right screens.
+- **Offline data.** A local copy of your business data and a queue of changes not yet synced, kept in your browser's IndexedDB, so the app works without internet.
+- **App cache.** A service worker stores the app's files and photos you have viewed so the app loads and works offline.
 
-For this initial US-only feature set, no “accept all” banner is enabled because optional tracking is not enabled. This is a feature-based assessment, not a blanket legal exemption. Terms acceptance and privacy acknowledgement never authorize optional tracking. Before adding analytics, advertising or nonessential storage, review applicable jurisdictions and provide independent choices and prior consent where required.
+These items are needed to deliver the service you asked for. Some storage names carry older internal names; they are technical labels and do not mean tracking.
 
-Browser controls can remove or block storage, affecting login and offline work. There are no active optional categories to accept. Legally required privacy signals must be honored if relevant processing is introduced. Contact: {{correoPrivacidad}}.
+### 3. Cookies from our providers
+Our website itself does not set cookies. Our hosting provider (Netlify) and database and authentication provider (Supabase) receive technical data, such as your IP address and request logs, when your device connects, and may use technical measures to deliver and protect the service. They do not use it to advertise to you. See the Privacy Policy for details.
+
+If you open a link to a third-party service (for example WhatsApp, maps or Google Drive), that service applies its own cookie and privacy policies.
+
+### 4. How long it stays and how to clear it
+- The sign-in session ends when you sign out or when it expires or is revoked.
+- Preferences, offline data and caches stay on your device until they are replaced or you remove them. Signing out does not always remove business records from a shared device, so avoid using Routero on shared devices without signing out and clearing site data.
+- To clear everything: delete the app, or clear the site data for Routero in your browser settings (cookies and site data). Then Routero will not work offline and you will need to sign in again.
+- **Before clearing, sync your pending changes.** Clearing storage deletes unsynced sales and receipts stored only on your device.
+
+### 5. Consent and your choices
+We use no optional cookies, so there is nothing to accept or reject. If we ever add analytics, advertising or other optional technologies, we will update this notice and ask for your consent **before** using them. Accepting the Terms or reading the Privacy Policy will never count as consent to optional tracking.
+
+We honor Global Privacy Control signals. Since we do not sell personal data or share it for targeted advertising, the signal changes nothing today, and it will be respected if that ever changes.
+
+### 6. Contact
+Questions: {{correoPrivacidad}}
+
+## Español
+
+*Traducción para su comodidad. Si hay diferencias, rige la versión en inglés.*
+
+### 1. En resumen
+Routero usa solo almacenamiento **estrictamente necesario** para que la app funcione. No usamos cookies ni tecnologías similares de analítica, publicidad ni seguimiento de terceros. Como no usamos nada opcional, no mostramos un banner de consentimiento de cookies.
+
+### 2. Qué guarda Routero en su dispositivo
+- **Sesión de inicio de sesión.** Nuestro proveedor de autenticación (Supabase) guarda su sesión y los tokens de recuperación de la cuenta en el almacenamiento local de su navegador (localStorage).
+- **Preferencias.** Ajustes como el idioma y la accesibilidad, y datos básicos de perfil y permisos para mostrar las pantallas correctas.
+- **Datos sin conexión.** Una copia local de los datos de su negocio y una cola de cambios aún no sincronizados, guardadas en IndexedDB de su navegador, para que la app funcione sin internet.
+- **Caché de la app.** Un service worker guarda los archivos de la app y las fotos que ha visto para que cargue y funcione sin conexión.
+
+Estos elementos son necesarios para prestar el servicio que usted pidió. Algunos nombres de almacenamiento conservan nombres internos antiguos; son etiquetas técnicas y no implican seguimiento.
+
+### 3. Cookies de nuestros proveedores
+Nuestro sitio web no instala cookies. Nuestro proveedor de alojamiento (Netlify) y el de base de datos y autenticación (Supabase) reciben datos técnicos, como su dirección IP y registros de solicitudes, cuando su dispositivo se conecta, y pueden usar medidas técnicas para prestar y proteger el servicio. No los usan para mostrarle publicidad. Vea la Política de privacidad para más detalles.
+
+Si abre un enlace a un servicio de terceros (por ejemplo WhatsApp, mapas o Google Drive), ese servicio aplica sus propias políticas de cookies y privacidad.
+
+### 4. Cuánto dura y cómo borrarlo
+- La sesión termina cuando cierra sesión o cuando vence o se revoca.
+- Las preferencias, los datos sin conexión y las cachés quedan en su dispositivo hasta que se reemplacen o usted los elimine. Cerrar sesión no siempre borra los registros del negocio de un dispositivo compartido; evite usar Routero en dispositivos compartidos sin cerrar sesión y borrar los datos del sitio.
+- Para borrar todo: elimine la app o borre los datos del sitio de Routero en la configuración de su navegador (cookies y datos del sitio). Luego Routero no funcionará sin conexión y deberá iniciar sesión de nuevo.
+- **Antes de borrar, sincronice sus cambios pendientes.** Borrar el almacenamiento elimina las ventas y recibos sin sincronizar que solo están en su dispositivo.
+
+### 5. Consentimiento y sus opciones
+No usamos cookies opcionales, así que no hay nada que aceptar ni rechazar. Si algún día añadimos analítica, publicidad u otras tecnologías opcionales, actualizaremos este aviso y le pediremos su consentimiento **antes** de usarlas. Aceptar los Términos o leer la Política de privacidad nunca contará como consentimiento para seguimiento opcional.
+
+Respetamos las señales de Global Privacy Control. Como no vendemos datos personales ni los compartimos para publicidad dirigida, hoy la señal no cambia nada, y se respetará si eso cambia.
+
+### 6. Contacto
+Preguntas: {{correoPrivacidad}}

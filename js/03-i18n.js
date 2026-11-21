@@ -143,6 +143,7 @@ LP.i18n = (function () {
     lsSet(codigo);
     aplicarDOM();
     if (cambio) {
+      try { if (typeof document !== "undefined" && typeof CustomEvent === "function") document.dispatchEvent(new CustomEvent("lp:idioma", { detail: { idioma: codigo } })); } catch (e) { /* sin DOM */ }
       oyentes.slice().forEach(function (f) { try { f(codigo); } catch (e) { /* un oyente roto no frena a los demás */ } });
       try { if (LP.ui && LP.ui.refrescar && document.getElementById("principal")) LP.ui.refrescar(); } catch (e) { /* aún sin pantalla */ }
     }

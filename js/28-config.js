@@ -7,13 +7,15 @@
 (function () {
   "use strict";
   var U = LP.util, ui = LP.ui, D = LP.datos, IC = LP.ui.IC, voc = LP.voc;
-  var SECCIONES = LP.i18n.vivo(function () { return [["cuenta", LP.t("cuenta.menu")], ["empresa", LP.t("cfg.1")], ["personalizar", LP.t("cfg.2")], ["impresora", LP.t("imp.f")], ["numeracion", LP.t("cfg.3")], ["impuestos", LP.t("pers.k")], ["inventario", LP.t("sy.12")],
-    ["vendedores", LP.t("pers.b")], ["zonas", LP.t("pers.w")], ["camiones", LP.t("pers.3")], ["precio", LP.t("cfg.4")],
+  var SECCIONES = LP.i18n.vivo(function () { return [["cuenta", LP.t("cuenta.menu")], ["empresa", LP.t("cfg.1")], ["personalizar", LP.t("cfg.2")], ["accesibilidad", LP.t("a11y.title")], ["impresora", LP.t("imp.f")], ["numeracion", LP.t("cfg.3")], ["impuestos", LP.t("pers.k")], ["inventario", LP.t("sy.12")],
+    ["vendedores", LP.t("pers.b")], ["zonas", LP.t("pers.w")], ["camiones", LP.t("pers.3")], ["bases", LP.t("bases.titulo")], ["precio", LP.t("cfg.4")],
     ["equipo", LP.t("perm.17")], ["traer-piloto", LP.t("cfg.5")], ["respaldo", LP.t("cfg.6")], ["demo", LP.t("com.1v")], ["borrar", LP.t("perm.15")], ["idioma", LP.t("idioma.rot")], ["acerca", LP.t("cfg.7")]] });
   /** Nombre de la sección en el menú de Configuración: vendedores y camiones usan el vocabulario de la empresa. */
   function nombreSeccion(s) {
     if (s[0] === "vendedores") return LP.voc("vendedor", { plural: true, mayus: true });
     if (s[0] === "camiones") return LP.voc("vehiculo", { plural: true, mayus: true });
+    if (s[0] === "bases") return LP.bases.t("bases.titulo");
+    if (s[0] === "accesibilidad" && LP.a11y) return LP.a11y.t("a11y.title");
     return s[1];
   }
   /** Secciones que esta persona puede ver ("Equipo" solo existe con inicio de sesión). */
@@ -58,6 +60,9 @@
     cuenta: function (el) { LP.cuenta.pintar(el); },
     /* ---------------- Personalizar: vocabulario, módulos, vistas, recibo y aspecto (js/28-personalizar.js) ---------------- */
     personalizar: function (el) { LP.personalizarUI.pintar(el); },
+
+    /* ---------------- Accesibilidad: de cada persona y dispositivo, no de la empresa (js/18-accesibilidad.js) ---------------- */
+    accesibilidad: function (el) { LP.a11y.pintar(el); },
 
     /* ---------------- Traer datos del piloto (solo con inicio de sesión; js/29-traer-piloto.js) ---------------- */
     "traer-piloto": function (el) { LP.traerPiloto.tarjeta(el); },
@@ -362,7 +367,7 @@
           if (rt) chofer = UUID.test(c.id) ?
             '<select class="entrada" data-ch="' + i + '" aria-label="' + esc(LP.t("cfg.chof", { x: c.nombre })) + '" style="min-width:180px">' + opcionesChofer([], c.choferId || "") + "</select>" :
             '<button type="button" class="btn btn-chico" data-activar="' + i + '" title="' + esc(LP.t("cfg.ant")) + '">' + LP.t("cfg.38") + '</button>';
-          return '<div class="fila" style="flex-wrap:wrap"><input class="entrada" data-n="' + i + '" value="' + esc(c.nombre) + '" aria-label="' + esc(LP.t("cfg.ncam")) + '"><input class="entrada" data-c="' + i + '" value="' + c.capacidad + '" inputmode="numeric" style="width:120px" aria-label="' + esc(LP.t("cfg.cap")) + '"><span class="sub">' + LP.t("pl.cajas") + '</span>' + chofer +
+          return '<div class="fila" style="flex-wrap:wrap"><input class="entrada" data-n="' + i + '" value="' + esc(c.nombre) + '" aria-label="' + esc(LP.t("cfg.ncam")) + '"><input class="entrada" data-c="' + i + '" value="' + c.capacidad + '" inputmode="numeric" style="width:120px" aria-label="' + esc(LP.t("cfg.cap")) + '"><span class="sub">' + LP.t("pl.cajas") + '</span>' + chofer + LP.bases.selectoresCamion(cfg, c, i) +
             '<button type="button" class="btn-icono peligro" data-quitar="' + i + '" aria-label="' + esc(LP.t("cfg.qcam")) + '">' + IC.cerrar + "</button></div>";
         }).join("") + "</div>" +
         '<div class="grupo-botones mt" style="justify-content:flex-end"><button type="button" class="btn" data-agregar>' + IC.mas + LP.t("cfg.39") + '</button><button type="button" class="btn btn-primario" data-g>' + LP.t("cfg.3a") + '</button></div>';
@@ -383,6 +388,9 @@
           if (!n || !cap || cap < 1) ok = false; else { cam.nombre = n; cam.capacidad = cap; }
           var sel = el.querySelector('[data-ch="' + i + '"]');
           if (sel) cam.choferId = sel.value;
+          var bs = el.querySelector('[data-bsal="' + i + '"]'), bp = el.querySelector('[data-bpar="' + i + '"]');
+          if (bs) cam.baseSalidaId = bs.value;
+          if (bp) cam.baseEstacionamientoId = bp.value;
         });
         if (!ok) { ui.toast(LP.t("cfg.3c"), { tipo: "aviso" }); return null; }
         var asig = el.querySelector("#cc-asig"); if (asig) c.asignacionChofer = asig.value;
@@ -412,6 +420,9 @@
           });
       });
     },
+
+    /* ---------------- Bases: de dónde salen y dónde se estacionan los camiones (js/27-bases.js) ---------------- */
+    bases: function (el) { LP.bases.pintar(el, function () { var r = el.closest(".contenido") || document, c = r.querySelector("#sec-camiones"); if (c) pintarSeccion(r, "camiones"); }); },
 
     /* ---------------- Precio y pedido mínimo ---------------- */
     precio: function (el, cfg) {
@@ -580,7 +591,7 @@
     ];
     ui.modal({
       titulo: LP.t("cfg.5n"), tam: "grande",
-      html: '<ol style="padding-left:20px;margin:0">' + pasos.map(function (p) { return '<li style="margin-bottom:14px"><b>' + esc(p[0]) + '</b><div class="sub" style="font-size:15px">' + esc(p[1]) + "</div></li>"; }).join("") + "</ol>",
+      html: '<ol style="padding-left:20px;margin:0">' + pasos.map(function (p) { return '<li style="margin-bottom:14px"><b>' + esc(p[0]) + '</b><div class="sub" style="font-size:0.9375rem">' + esc(p[1]) + "</div></li>"; }).join("") + "</ol>",
       botones: [{ texto: LP.t("app.j"), clase: "btn-primario" }]
     });
   }

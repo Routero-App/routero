@@ -168,7 +168,7 @@ def correr(nombre, url, nav):
     assert ev("() => document.querySelector('.marca-sub').textContent") == "DISTRIBUIDOR MAYORISTA"
     assert ev("() => document.title") == "La Popular · Ventas"
     assert ev("() => document.documentElement.style.cssText") == "" or "--barra" not in ev("() => document.documentElement.style.cssText")
-    assert ev("() => getComputedStyle(document.documentElement).getPropertyValue('--acento').trim()") == "#F0761E"
+    assert ev("() => getComputedStyle(document.documentElement).getPropertyValue('--acento').trim()") == "#C0520A"   # naranja de fábrica oscurecido por accesibilidad (texto blanco ≥ 4.5:1); el de marca #F0761E sigue en la configuración
     assert ev("() => LP.datos.config().empresa.nombre") == "La Popular Distribuidora"
     assert ev("() => LP.datos.productos().length") > 100
     assert pg.locator("#marca-logo").count() == 0

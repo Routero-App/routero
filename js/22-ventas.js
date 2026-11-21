@@ -186,10 +186,10 @@
     h += '<div class="grupo-botones mb">' + acc.join("") + "</div>";
     h += '<div class="rejilla r3">' +
       '<div class="tarjeta indicador"><span class="etq">' + LP.t("imp.15") + '</span><span class="valor">' + U.dinero(v.total) + '</span><span class="det">' + D.cajasVenta(v) + " " + LP.t("pl.cajas") + "</span></div>" +
-      (esCot ? '<div class="tarjeta indicador"><span class="etq">' + LP.t("ven.7") + '</span><span class="valor" style="font-size:24px">' + LP.t("imp.3") + '</span><span class="det">' + LP.t("ven.1h") + '</span></div>' :
+      (esCot ? '<div class="tarjeta indicador"><span class="etq">' + LP.t("ven.7") + '</span><span class="valor" style="font-size:1.5rem">' + LP.t("imp.3") + '</span><span class="det">' + LP.t("ven.1h") + '</span></div>' :
         '<div class="tarjeta indicador"><span class="etq">' + LP.t.val("Pagado") + '</span><span class="valor verde">' + U.dinero(pagado) + '</span><span class="det">' + (pagos.length === 0 ? LP.t("ven.1i") : U.plural(pagos.length, "pago", "pagos")) + "</span></div>" +
         '<div class="tarjeta indicador"><span class="etq">' + LP.t("ini.f") + '</span><span class="valor' + (saldo > 0 ? " rojo" : " verde") + '">' + (saldo > 0 ? U.dinero(saldo) : v.estado === "anulada" ? "—" : "Pagado") + '</span><span class="det">' + esc(D.estadoPago(v)) + "</span></div>") +
-      (esCot ? '<div class="tarjeta indicador"><span class="etq">' + LP.t("ven.1j") + '</span><span class="valor" style="font-size:24px">' + esc(v.cotizacion) + "</span></div>" : "") +
+      (esCot ? '<div class="tarjeta indicador"><span class="etq">' + LP.t("ven.1j") + '</span><span class="valor" style="font-size:1.5rem">' + esc(v.cotizacion) + "</span></div>" : "") +
       "</div>";
 
     h += '<div class="rejilla r2 mt"><div class="tarjeta"><div class="tarjeta-cab"><h3>' + LP.t("pers.1") + '</h3>' + (c ? '<a class="btn btn-chico" href="#/clientes/' + esc(c.id) + '">' + LP.t("ven.1k") + '</a>' : "") + "</div>" +
@@ -215,7 +215,7 @@
       (v.descuento ? '<div class="t-fila"><span>' + LP.t("pos.l") + '</span><span class="monto">-' + U.dinero(v.descuento) + "</span></div>" : "") +
       '<div class="t-fila"><span>' + LP.t("ven.2b") + '</span><span class="monto">' + U.dinero(v.iva) + "</span></div>" +
       '<div class="t-fila"><span>' + LP.t("lista.d") + '</span><span class="monto">' + U.dinero(v.sodaTax) + "</span></div>" +
-      '<div class="t-total"><span class="etq">' + LP.t("pos.34") + '</span><span class="monto" style="font-size:28px">' + U.dinero(v.total) + "</span></div></div></div>";
+      '<div class="t-total"><span class="etq">' + LP.t("pos.34") + '</span><span class="monto" style="font-size:1.75rem">' + U.dinero(v.total) + "</span></div></div></div>";
 
     if (!esCot) {
       h += '<div class="rejilla r2 mt"><div class="tarjeta"><div class="tarjeta-cab"><h3>' + LP.t("ven.1r") + '</h3></div>' +

@@ -266,7 +266,7 @@
       (D.aFavorCliente(c.id) > 0 && D.ventasConSaldo(c.id).length ? '<button type="button" class="btn btn-azul mt-s" data-a="afavor">' + LP.t("pos.10") + U.dinero(D.aFavorCliente(c.id)) + ")</button>" : "") + "</div>" +
       '<div class="tarjeta indicador"><span class="etq">' + LP.t("cli.1z") + '</span><span class="valor">' + compras.length + '</span><span class="det">' +
       (ultima ? LP.t("cli.20") + " " + U.fechaCorta(ultima.fecha) : LP.t("cli.21")) + "</span></div>" +
-      '<div class="tarjeta indicador"><span class="etq">' + LP.t("cli.v") + '</span><span class="valor" style="font-size:22px">' + esc(c.formaPago ? LP.t.val(c.formaPago) : "—") + "</span>" +
+      '<div class="tarjeta indicador"><span class="etq">' + LP.t("cli.v") + '</span><span class="valor" style="font-size:1.375rem">' + esc(c.formaPago ? LP.t.val(c.formaPago) : "—") + "</span>" +
       (c.formaPago === "Solo efectivo" ? ui.insignia(LP.t("pos.y"), "peligro") : "") + "</div></div>";
 
     function dato(t, v) { return v ? "<dt>" + esc(t) + "</dt><dd>" + esc(v) + "</dd>" : ""; }

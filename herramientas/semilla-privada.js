@@ -10,5 +10,5 @@ const seed = context.window.LP.semilla;
 const generic = seed.clientes.find(client => client.id === "CL-0000");
 if (!generic) throw new Error("Falta el cliente genérico de la semilla.");
 seed.clientes = [generic];
-fs.writeFileSync(file, "var LP = window.LP = window.LP || {};\nLP.semilla = " + JSON.stringify(seed, null, 2) + ";\n");
+fs.writeFileSync(file, "var LP = window.LP = window.LP || {};\nLP.semilla = " + JSON.stringify(seed) + ";\n");
 console.log("Semilla de publicación reducida al cliente genérico.");

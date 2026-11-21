@@ -179,7 +179,7 @@
     var c = D.cliente(v.clienteId);
     var pagos = D.pagosDeVenta(v.id);
     var h = "";
-    if (v.bajoLista) h += '<div class="aviso-caja aviso mb" data-bajo-lista>' + IC.alerta + "<span>Vendida por debajo del precio de lista (precio o descuento distinto al de la lista).</span></div>";
+    if (v.bajoLista) h += '<div class="aviso-caja aviso mb" data-bajo-lista>' + IC.alerta + "<span>Vendida por debajo del precio de lista. " + (v.precioEspecialAplicado ? "Incluye precio especial acordado con el cliente. " : "") + (v.cambioManualPrecio ? "Incluye cambio manual de precio o descuento. " : "") + (!v.precioEspecialAplicado && !v.cambioManualPrecio ? "Consulte el detalle de precios de esta venta." : "") + "</span></div>";
     if (v.estado === "anulada") h += '<div class="aviso-caja peligro mb">' + IC.alerta + "<span>ANULADA el " + esc(U.fechaHora(v.anuladaEn)) + (v.motivoAnulacion ? " · Motivo: " + esc(v.motivoAnulacion) : "") + ". El inventario se devolvió; el número no se vuelve a usar.</span></div>";
     if (esCot && v.convertidaA) { var cv = D.venta(v.convertidaA); h += '<div class="aviso-caja info mb">Convertida en ' + (cv ? '<a href="#/ventas/' + esc(cv.id) + '">ticket #' + cv.ticket + "</a>" : "venta") + ".</div>"; }
     if (v.ticketProvisional && !esCot) h += '<div class="aviso-caja aviso mb">' + IC.alerta + "<span>Ticket provisional: este número es de este dispositivo. Routero asigna el definitivo cuando haya conexión; el recibo impreso ahora dice “provisional”.</span></div>";

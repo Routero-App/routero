@@ -284,13 +284,13 @@
       "</div>";
     // Precios especiales
     var esp = Object.keys(c.preciosEspeciales || {});
-    h += (!LP.pers.modulo("preciosCliente") ? "" : '<div class="tarjeta"><div class="tarjeta-cab"><h3>Precios especiales</h3>' + (LP.permisos.puede("clientes:editar") ? '<button type="button" class="btn btn-chico" data-a="precio">' + IC.mas + "Agregar</button>" : "") + "</div>" +
+    h += (!LP.pers.modulo("preciosCliente") ? "" : '<div class="tarjeta"><div class="tarjeta-cab"><h3>Precios especiales</h3>' + (LP.permisos.puede("config:empresa") ? '<button type="button" class="btn btn-chico" data-a="precio">' + IC.mas + "Agregar</button>" : "") + "</div>" +
       (esp.length ? '<div class="lista-filas">' + esp.map(function (vid) {
         var x = D.variante(vid);
         if (!x) return "";
         return '<div class="fila-lista"><div class="crece"><div class="nombre-fila">' + esc(x.producto.nombre) + '</div><div class="sub">' + esc(LP.comun.etiquetaVariante(x.variante)) +
           " · Lista: " + (x.variante.sinPrecio ? "por definir" : U.dinero(x.variante.precio)) + '</div></div><span class="negrita azul num">' + U.dinero(c.preciosEspeciales[vid]) + "</span>" +
-          (LP.permisos.puede("clientes:editar") ? '<button type="button" class="btn-icono" data-a="editar-precio" data-v="' + esc(vid) + '" aria-label="Cambiar precio">' + IC.lapiz + "</button>" +
+          (LP.permisos.puede("config:empresa") ? '<button type="button" class="btn-icono" data-a="editar-precio" data-v="' + esc(vid) + '" aria-label="Cambiar precio">' + IC.lapiz + "</button>" +
           '<button type="button" class="btn-icono peligro" data-a="quitar-precio" data-v="' + esc(vid) + '" aria-label="Quitar precio especial">' + IC.basura + "</button>" : "") + "</div>";
       }).join("") + "</div>" : '<p class="sub">Este ' + esc(LP.voc("cliente")) + ' paga el precio de lista. Agregue un precio especial para ' + esc(LP.voc("producto", { art: "un" })) + ' y saldrá solo en el Punto de Venta.</p>') +
       "</div>") + "</div>";
@@ -329,11 +329,11 @@
       } else if (a === "borrar") {
         ui.confirmar("Se borrará “" + c.nombre + "”. No tiene ventas ni pagos.", { titulo: "Borrar cliente", textoSi: "Borrar", peligro: true })
           .then(function (si) { if (si && D.borrarCliente(c.id)) { ui.toast("Cliente borrado"); ui.ir("clientes"); } });
-      } else if (a === "precio") {
+      } else if (a === "precio" && LP.permisos.puede("config:empresa")) {
         LP.comun.elegirVariante({ titulo: "Precio especial: elegir producto", alElegir: function (x) { pedirPrecio(c, x); } });
-      } else if (a === "editar-precio") {
+      } else if (a === "editar-precio" && LP.permisos.puede("config:empresa")) {
         pedirPrecio(c, D.variante(b.getAttribute("data-v")));
-      } else if (a === "quitar-precio") {
+      } else if (a === "quitar-precio" && LP.permisos.puede("config:empresa")) {
         var vid = b.getAttribute("data-v"), antes = c.preciosEspeciales[vid];
         delete c.preciosEspeciales[vid]; D.guardarCliente(c); ui.refrescar();
         ui.toast("Precio especial quitado", { deshacer: function () { c.preciosEspeciales[vid] = antes; D.guardarCliente(c); ui.refrescar(); } });
@@ -342,7 +342,7 @@
   }
 
   function pedirPrecio(c, x) {
-    if (!x) return;
+    if (!x || !LP.permisos.puede("config:empresa")) return;
     var actual = c.preciosEspeciales[x.variante.id];
     ui.modal({
       titulo: "Precio especial",

@@ -415,7 +415,7 @@
     else b.lineas.push({
       productoId: p.id, varianteId: v.id, descripcion: D.descripcion(p, v), cajas: x.cajas, precio: x.precio,
       unidades: v.unidades || null, oz: v.oz || null, aplicaSodaTax: !!p.aplicaSodaTax, sku: v.sku || "",
-      especial: !!x.especial, manual: x.precio !== x.precioLista
+      especial: !!x.especial, manual: !x.especial && x.precio !== x.precioLista
     });
     cambio(); pintarLineas();
     ui.toast("Agregado: " + x.cajas + " × " + D.descripcion(p, v));

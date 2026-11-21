@@ -79,7 +79,7 @@ declare
 begin
  if u is null or not exists(select 1 from auth.users where id=u) then raise exception 'requiere sesion' using errcode='42501'; end if;
  if p_tipo is null or p_tipo not in ('cuenta','empresa') or p_confirmacion is distinct from
-   case p_tipo when 'cuenta' then 'ELIMINAR MI CUENTA' else 'ELIMINAR EMPRESA' end then
+   (case p_tipo when 'cuenta' then 'ELIMINAR MI CUENTA' else 'ELIMINAR EMPRESA' end) then
    raise exception 'escriba la confirmacion exacta' using errcode='22023';
  end if;
  if (p_tipo='cuenta' and p_empresa is not null) or (p_tipo='empresa' and p_empresa is null) then
@@ -126,7 +126,7 @@ begin
  -- Los archivos de otras empresas siguen perteneciendo al negocio: el worker les quita la propiedad Auth,
  -- por API de Storage (copy/remove/move), sin modificar las tablas de Storage con SQL.
  select coalesce(jsonb_agg(jsonb_build_object('bucket',o.bucket_id,'name',o.name)),'[]') into objetos
- from storage.objects o where p_tipo='cuenta' and coalesce(to_jsonb(o)->>'owner_id',to_jsonb(o)->>'owner')=u::text
+ from storage.objects o where p_tipo='cuenta' and coalesce(nullif(to_jsonb(o)->>'owner_id',''),to_jsonb(o)->>'owner')=u::text
    and not(split_part(o.name,'/',1)=any(array(select x::text from unnest(empresas)x)));
  if exists(select 1 from jsonb_array_elements(objetos) x where x->>'bucket'<>'routero-fotos') then
    raise exception 'hay archivos fuera de Routero; soporte debe resolver su propiedad antes del borrado' using errcode='55000'; end if;

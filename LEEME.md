@@ -121,9 +121,9 @@ Para probar a mano en la computadora, abra `index.html` con doble clic o use un 
 node build.js
 ```
 
-- **`dist/index.html`**: toda la app en **un solo archivo**. Lleva el CSS, el JS y los íconos en línea, sin manifest y sin service worker (antes de los scripts va `window.LP_SIN_SW = true`). Debe pesar menos de 1.5 MB. Sirve para abrirlo con doble clic en una computadora o para guardarlo como copia. Arriba trae un comentario con versión y fecha de build. **No lo edite**: se regenera.
+- **`dist/index.html`**: toda la app en **un solo archivo**. Lleva el CSS, el JS y los íconos en línea, sin manifest y sin service worker (antes de los scripts va `window.LP_SIN_SW = true`). Debe pesar menos de 2 MB. Sirve para abrirlo con doble clic en una computadora o para guardarlo como copia. Arriba trae un comentario con versión y fecha de build. **No lo edite**: se regenera.
 - **`dist/sitio/`**: la versión multiarchivo (index.html, css/, js/, sw.js, manifest, iconos/, `.nojekyll`). **Esta carpeta es la que se sube a un hosting.**
-- `build.js` avisa si `index.html` pide un archivo que no existe, si `sw.js` no lista algún JS/CSS, o si el archivo único pasa de 1.5 MB.
+- `build.js` avisa si `index.html` pide un archivo que no existe, si `sw.js` no lista algún JS/CSS, o si el archivo único pasa de 2 MB.
 - `python3 pruebas/prueba_build.py` comprueba todo esto:
   - que `dist/index.html` abre por `file://`, que se navega por las 9 secciones, que no pide ningún otro archivo y que no hay errores de consola;
   - que `dist/sitio/` servido por http instala el service worker y vuelve a abrir **sin internet**.

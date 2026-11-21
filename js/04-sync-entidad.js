@@ -132,7 +132,7 @@ LP.syncEntidad = (function () {
   function camposCliente(c) {
     var r = { nombre: String(c.nombre || ""), direccion: String(c.direccion || ""), telefono: String(c.telefono || ""),
              activo: c.estadoCliente !== "Inactivo", chofer_preferido: UUID.test(c.choferPreferido || "") ? c.choferPreferido : null };
-    if (LP.permisos ? LP.permisos.puede("config:empresa") : sesion().rol === "dueno") r.precios_especiales = JSON.parse(JSON.stringify(c.preciosEspeciales || {}));
+    if (LP.permisos ? LP.permisos.puede("catalogo:editar") : sesion().rol === "dueno") r.precios_especiales = JSON.parse(JSON.stringify(c.preciosEspeciales || {}));
     return r;
   }
   function difCampos(actual, base, claves) {

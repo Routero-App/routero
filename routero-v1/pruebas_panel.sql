@@ -80,7 +80,8 @@ begin
   if x#>>'{resumen,entregadas}'<>'0' or x#>>'{resumen,pendientes}'<>'1' or x#>>'{resumen,incidencias}'<>'1'
     or x#>>'{choferes,0,total_centavos}'<>'6000' then raise exception 'Rutas deduplicadas: %',x; end if;
   if x#>>'{vendedores,0,nombre}'<>'Persona <segura>' or x#>>'{vendedores,0,precio_especial}'<>'1'
-    or x#>>'{vendedores,0,cambio_manual}'<>'1' or x::text like '%@p.com%' then raise exception 'Nombre/precios/correos: %',x; end if;
+    or x#>>'{vendedores,0,cambio_manual}'<>'1' or x#>>'{vendedores,0,pendientes}'<>'1'
+    or x#>>'{choferes,0,precio_especial}'<>'2' or x#>>'{choferes,0,cambio_manual}'<>'2' or x::text like '%@p.com%' then raise exception 'Nombre/precios/correos: %',x; end if;
   if rev <> pg_temp.q('select revision from public.routero_senal where empresa_id='''||ea||'''') then raise exception 'Panel escribió datos'; end if;
   if x->>'zona'<>'Pacific/Kiritimati' then raise exception 'Zona'; end if;
   x:=public.routero_panel(ea,'semana');
@@ -106,7 +107,7 @@ begin
   x:=public.routero_panel(ea);
   if x#>'{resumen,cobrado_centavos}'<>'null'::jsonb or x#>'{resumen,saldo_centavos}'<>'null'::jsonb
     or x#>'{vendedores,0,cobrado_centavos}'<>'null'::jsonb or x->'choferes'<>'[]'::jsonb
-    or x#>'{resumen,pendientes}'<>'null'::jsonb then raise exception 'Módulos filtran datos en servidor: %',x; end if;
+    or x#>'{resumen,pendientes}'<>'null'::jsonb or x#>'{vendedores,0,pendientes}'<>'null'::jsonb then raise exception 'Módulos filtran datos en servidor: %',x; end if;
   perform pg_temp.x(format('update public.empresas set personalizacion=%L where id=%L','{"modulos":{"reportes":false}}',ea));
   perform pg_temp.falla(format('select public.routero_panel(%L)',ea),'42501');
   perform pg_temp.falla(format('select routero_private.panel(%L,''hoy'')',ea),'42501');

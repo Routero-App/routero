@@ -39,7 +39,16 @@ begin
     from public.ventas v left join unidades u on u.venta_id=v.id
     where v.empresa_id=p_empresa and v.estado='activa'
   ),
-  periodo as (select * from ventas where creada_en>=desde and creada_en<hasta),
+  ultima_entrega as (
+    select distinct on (p.venta_id) p.venta_id,p.estado
+    from public.paradas p join public.rutas r on r.empresa_id=p.empresa_id and r.id=p.ruta_id
+    where entregas and p.empresa_id=p_empresa
+    order by p.venta_id,r.fecha desc,p.revision desc,p.id
+  ),
+  periodo as (
+    select v.*,u.estado as estado_entrega from ventas v left join ultima_entrega u on u.venta_id=v.id
+    where v.creada_en>=desde and v.creada_en<hasta
+  ),
   vendedores as (
     select v.creada_por as usuario_id,
       coalesce(nullif(max(a.raw_user_meta_data->>'nombre'),''),'Usuario '||left(v.creada_por::text,8),'Sin asignar') as nombre,
@@ -48,7 +57,10 @@ begin
       case when cobros then sum(v.total_centavos-v.pagado_centavos) end as saldo_centavos,
       count(*) filter(where v.bajo_lista) as bajo_lista,
       count(*) filter(where v.bajo_lista and v.datos->>'precio_especial_aplicado'='true') as precio_especial,
-      count(*) filter(where v.bajo_lista and v.datos->>'cambio_manual_precio'='true') as cambio_manual
+      count(*) filter(where v.bajo_lista and v.datos->>'cambio_manual_precio'='true') as cambio_manual,
+      case when entregas then count(*) filter(where v.estado_entrega='entregada') end as entregadas,
+      case when entregas then count(*) filter(where v.estado_entrega='pendiente' or v.estado_entrega is null) end as pendientes,
+      case when entregas then count(*) filter(where v.estado_entrega='incidencia') end as incidencias
     from periodo v left join auth.users a on a.id=v.creada_por group by v.creada_por
   ),
   -- Una venta se cuenta una vez: su última parada del periodo. No suma pagos x líneas x paradas.
@@ -67,7 +79,10 @@ begin
       case when cobros then sum(v.total_centavos-v.pagado_centavos) end as saldo_centavos,
       count(*) filter(where v.estado_parada='entregada') as entregadas,
       count(*) filter(where v.estado_parada='pendiente') as pendientes,
-      count(*) filter(where v.estado_parada='incidencia') as incidencias
+      count(*) filter(where v.estado_parada='incidencia') as incidencias,
+      count(*) filter(where v.bajo_lista) as bajo_lista,
+      count(*) filter(where v.bajo_lista and v.datos->>'precio_especial_aplicado'='true') as precio_especial,
+      count(*) filter(where v.bajo_lista and v.datos->>'cambio_manual_precio'='true') as cambio_manual
     from asignadas v left join auth.users a on a.id=v.chofer_id group by v.chofer_id
   ),
   cobrado as (

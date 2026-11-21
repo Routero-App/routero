@@ -1984,7 +1984,6 @@ LP.i18n.registrar("es", "Español", {
   "idx.titulo": "Routero · Ventas",
   "idx.carga": "Cargando datos…",
   "idx.menu": "Menú principal",
-  "idx.vend": "Cambiar vendedor",
   "idx.docs": "Documentos de Routero",
   "idx.term": "Términos",
   "idx.priv": "Privacidad",

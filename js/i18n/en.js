@@ -1984,7 +1984,6 @@ LP.i18n.registrar("en", "English", {
   "idx.titulo": "Routero · Sales",
   "idx.carga": "Loading data…",
   "idx.menu": "Main menu",
-  "idx.vend": "Change sales rep",
   "idx.docs": "Routero documents",
   "idx.term": "Terms",
   "idx.priv": "Privacy",

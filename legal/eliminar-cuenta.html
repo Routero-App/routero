@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Eliminar mi cuenta · Routero</title>
+<link rel="stylesheet" href="../css/app.css"><style>main{max-width:720px;margin:32px auto;padding:20px}label{display:block;margin-top:16px}input{width:100%;min-height:44px}button{margin-top:20px;min-height:44px}</style></head>
+<body><main><h1>Eliminar mi cuenta de Routero</h1>
+<p>Puede solicitarlo desde esta página sin instalar la app ni aceptar condiciones nuevas. Inicie sesión para comprobar su identidad. Si olvidó la contraseña, use <a href="../index.html">Olvidé mi contraseña en Routero</a>.</p>
+<p>Se eliminarán su acceso y perfil. Si es el único miembro de una empresa, esa empresa y todos sus clientes, productos, ventas, cobros, rutas y fotos también se eliminarán. En empresas compartidas debe quedar otra persona con permisos de gestión; asigne esos permisos en Equipo antes de solicitar el borrado. El historial comercial de otros negocios se conserva sin su identidad de cuenta.</p>
+<p>El proceso empieza al aceptar la solicitud y puede reintentarse si el servidor falla; aceptar no significa que el borrado haya terminado. La evidencia legal mínima se separa de los datos de uso ordinario y se elimina al vencer la política aprobada. Las copias de seguridad del proveedor tienen un ciclo separado, pendiente de documentar antes del lanzamiento.</p>
+<p id="politica" role="status">Consultando política de conservación…</p>
+<p>En este dispositivo se borrarán todas las copias locales de empresas Routero y los cambios sin enviar, también los de otras cuentas. Guarde antes los respaldos que necesite. Otros dispositivos deberán cerrar sesión y limpiar sus copias locales.</p>
+<form id="borrado-form"><label for="correo">Correo de su cuenta</label><input id="correo" type="email" autocomplete="username" required>
+<label for="clave">Contraseña</label><input id="clave" type="password" autocomplete="current-password" required>
+<label for="confirmacion">Escriba ELIMINAR MI CUENTA</label><input id="confirmacion" autocomplete="off" spellcheck="false" required>
+<button class="btn btn-peligro" id="solicitar" type="submit">Solicitar eliminación</button></form>
+<p id="resultado" role="status" aria-live="polite"></p><button class="btn" id="limpiar" hidden>Reintentar limpieza del dispositivo</button>
+<p><a href="privacidad.html">Política de privacidad</a> · <a href="../index.html">Volver a Routero</a></p></main>
+<script src="../js/vendor/supabase.js"></script><script src="../js/routero-config.js"></script><script src="../js/17-borrado-local.js"></script><script src="eliminar-cuenta.js"></script></body></html>

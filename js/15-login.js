@@ -129,15 +129,22 @@ LP.login = (function () {
   function valor(id) { var i = capa.querySelector("#" + id); return i ? i.value.trim() : ""; }
   function valida(correo) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo); }
 
+  /* Pestañas "Iniciar sesión | Crear cuenta": al abrir la página se ven las dos opciones a la vez. */
+  function pestanas(cual) {
+    function b(id, clave, activa) { return '<button type="button" role="tab" id="' + id + '" class="' + (activa ? "activo" : "") + '" aria-selected="' + activa + '">' + LP.t(clave) + "</button>"; }
+    return '<div class="pestanas lg-pestanas" role="tablist">' + b("lg-tab-entrar", "login.r", cual === "entrar") +
+      b(cual === "entrar" ? "lg-crear" : "lg-tab-crear", "login.tabCrear", cual === "crear") + "</div>";
+  }
+
   /* ---------- pantallas ---------- */
   function pEntrar(mensaje, correo) {
     redib = function () { pEntrar(mensaje, capa && capa.querySelector("#lg-correo") ? capa.querySelector("#lg-correo").value : correo); };
     if(LP.legal)LP.legal.abandonar();
-    var el = pantalla(LP.t("login.r"),
+    var el = pantalla(LP.t("login.r"), pestanas("entrar") +
       campo("lg-correo", LP.t("login.s"), "email", correo, { auto: "username", foco: true }) + campo("lg-clave", LP.t("login.t"), "password", "") +
       '<button type="button" class="btn btn-primario btn-enorme" id="lg-entrar" data-enviar>' + LP.t("login.r") + '</button>' +
       '<button type="button" class="lg-enlace" id="lg-olvide">' + LP.t("login.u") + '</button>',
-      '<div class="login-pie"><button type="button" class="btn" id="lg-crear">' + LP.t("login.v") + '</button><button type="button" class="btn" id="lg-invitacion">' + LP.t("login.w") + '</button></div>');
+      '<div class="login-pie"><button type="button" class="btn" id="lg-invitacion">' + LP.t("login.w") + '</button></div>');
     enlazarComun(el); if (mensaje) error(mensaje);
     el.querySelector("#lg-entrar").onclick = function () {
       var c = valor("lg-correo").toLowerCase(), k = el.querySelector("#lg-clave").value;
@@ -204,11 +211,12 @@ LP.login = (function () {
   function pCrear() {
     redib = function () { pCrear(); };
     if(LP.legal)LP.legal.abandonar();
-    var el = pantalla(LP.t("login.v"), campo("lg-empresa", LP.t("asis.d"), "text", "", { foco: true, max: 120 }) + campo("lg-nombre", LP.t("login.1d"), "text", "", { auto: "nickname", max: 80 }) +
+    var el = pantalla(LP.t("login.v"), pestanas("crear") + '<p class="sub">' + LP.t("login.crearNota") + "</p>" + campo("lg-empresa", LP.t("asis.d"), "text", "", { foco: true, max: 120 }) + campo("lg-nombre", LP.t("login.1d"), "text", "", { auto: "nickname", max: 80 }) +
       campo("lg-correo", LP.t("login.s"), "email", "", { auto: "username" }) + campo("lg-clave", LP.t("login.1e"), "password", "", { nueva: true }) +
       '<button type="button" class="btn btn-primario btn-enorme" id="lg-crear-ok" data-enviar>' + LP.t("login.v") + '</button>', '<div class="login-pie"><button type="button" class="btn" id="lg-volver">' + LP.t("login.12") + '</button></div>');
     enlazarComun(el);
     el.querySelector("#lg-volver").onclick = function () { pEntrar(); };
+    el.querySelector("#lg-tab-entrar").onclick = function () { pEntrar(); };
     el.querySelector("#lg-crear-ok").onclick = function () {
       var emp = valor("lg-empresa"), nom = valor("lg-nombre"), c = valor("lg-correo").toLowerCase(), k = el.querySelector("#lg-clave").value;
       if (!emp) return error(LP.t("asis.q"));

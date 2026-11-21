@@ -160,8 +160,8 @@ prueba("Material de prueba: genérico, local, marcado demo, sin operaciones ni n
   var m = await abrirEmpresa(crearDisco(), EA, "Alfa"), D = m.D;
   assert.equal(D.cargarDemo(), true);
   assert.equal(D.hayDemo(), true); assert.equal(D.cargarDemo(), false, "no se carga dos veces");
-  assert.equal(D.productos().length, 6); assert.ok(D.productos().every(function (p) { return p.demo && p.variantes.every(function (v) { return v.demo; }); }));
-  var ctes = clientesReales(D); assert.equal(ctes.length, 5); assert.ok(ctes.every(function (c) { return c.demo; }));
+  var nProd = D.productos().length; assert.ok(nProd >= 6 && nProd <= 8, "6 a 8 productos al azar: " + nProd); assert.ok(D.productos().every(function (p) { return p.demo && p.variantes.every(function (v) { return v.demo; }); }));
+  var ctes = clientesReales(D); assert.ok(ctes.length >= 5 && ctes.length <= 7, "5 a 7 negocios inventados: " + ctes.length); assert.ok(ctes.every(function (c) { return c.demo; }));
   assert.equal(D.ventas().length, 6); assert.ok(D.ventas().every(function (v) { return v.demo && v.ticket >= 90001 && /^INV-DEMO-/.test(v.invoice) && !v.ticketProvisional; }));
   assert.ok(D.pagos().length >= 3 && D.pagos().every(function (p) { return p.demo && /^REC-DEMO/.test(p.recibo); }));
   assert.ok(D.movimientos().length > 6 && D.movimientos().every(function (x) { return x.demo; }));
@@ -192,6 +192,28 @@ prueba("Material de prueba: genérico, local, marcado demo, sin operaciones ni n
   assert.equal(D.ventas().length, 7, "la venta rechazada no dejó nada");
 });
 
+prueba("Material de prueba ALEATORIO: cambia en cada carga, precios inventados, la semilla lo repite y se inclina al tipo de negocio", async function () {
+  var m = await abrirEmpresa(crearDisco(), EA, "Alfa"), E = m.LP.ejemplo;
+  var vistos = {}, nombres = {};
+  for (var i = 0; i < 12; i++) {
+    var g = E.generar();
+    vistos[g.productos.map(function (p) { return p.id; }).join(",") + "|" + g.clientes.map(function (c) { return c.nombre; }).join(",")] = 1;
+    g.productos.forEach(function (p) {
+      p.variantes.forEach(function (v) { assert.ok(v.precio > 0 && v.precio % 25 === 24, "precio inventado terminado en 9: " + v.precio); assert.ok(v.costo > 0 && v.costo < v.precio); });
+    });
+    g.clientes.forEach(function (c) { nombres[c.nombre] = 1; assert.ok(/^555-01\d\d$/.test(c.telefono), "teléfono de ficción"); });
+    assert.equal(new Set(g.clientes.map(function (c) { return c.nombre; })).size, g.clientes.length, "sin negocios repetidos");
+  }
+  assert.ok(Object.keys(vistos).length >= 10, "cada carga sale distinta");
+  assert.ok(Object.keys(nombres).length >= 12, "hay variedad de negocios");
+  assert.deepEqual(json(E.generar({ semilla: 42 })), json(E.generar({ semilla: 42 })), "la misma semilla da lo mismo");
+  var pan = E.generar({ tipo: "panaderia", semilla: 5 }).productos.map(function (p) { return p.id.replace("P-demo-", ""); });
+  var afines = E.SURTIDO.filter(function (p) { return p.tipos.indexOf("panaderia") >= 0; }).map(function (p) { return p.k; });
+  assert.ok(pan.every(function (k) { return afines.indexOf(k) >= 0; }), "una panadería ve productos de panadería: " + pan);
+  var todo = JSON.stringify(json(E.generar({ semilla: 1 })));
+  assert.ok(!/coca|pepsi|popular|takis|lay's|goya|deer park|sprite/i.test(todo), "nada de marcas ni datos de La Popular");
+});
+
 prueba("Material de prueba: lo real creado antes y después no se afecta, y \"Borrar\" lo deja todo limpio (inventario incluido)", async function () {
   var m = await abrirEmpresa(crearDisco(), EA, "Alfa"), D = m.D;
   var cli = D.guardarCliente({ nombre: "Cliente Real", direccion: "Calle Real 1", telefono: "555-9" });
@@ -202,7 +224,7 @@ prueba("Material de prueba: lo real creado antes y después no se afecta, y \"Bo
   var opsAntes = D.cola().ops.length; assert.ok(opsAntes >= 4);
   var antes = json({ p: D.productos(), c: D.clientes(), v: D.ventas(), pg: D.pagos(), mv: D.movimientos(), cat: D.config().categorias, num: D.config().numeracion });
   D.cargarDemo();
-  assert.equal(D.productos().length, 7); assert.equal(D.cola().ops.length, opsAntes, "cargar el material no encola nada");
+  assert.ok(D.productos().length >= 7 && D.productos().length <= 9); assert.equal(D.cola().ops.length, opsAntes, "cargar el material no encola nada");
   // venta real con producto real a cliente real, con el material de prueba presente
   var real2 = D.registrarVenta({ clienteId: cli.id, lineas: [{ productoId: p.id, varianteId: vid, descripcion: "Producto Real", cajas: 1, precio: 2000 }], entrega: { fecha: "2030-01-01", camionId: "" } }, null);
   assert.equal(real2.venta.ticket, 1002, "el material de prueba no consume números reales"); assert.ok(!real2.venta.demo);
@@ -230,8 +252,8 @@ prueba("Material de prueba: lo real creado antes y después no se afecta, y \"Bo
 
 prueba("Material de prueba y borrado se guardan en el disco de ESA empresa y se recuperan al reabrir", async function () {
   var disco = crearDisco();
-  var a = await abrirEmpresa(disco, EA, "Alfa"); a.D.cargarDemo(); await a.D.guardarAhora();
-  var a2 = await abrirEmpresa(disco, EA, "Alfa"); assert.equal(a2.D.productos().length, 6); assert.equal(a2.D.hayDemo(), true);
+  var a = await abrirEmpresa(disco, EA, "Alfa"); a.D.cargarDemo(); var nA = a.D.productos().length; await a.D.guardarAhora();
+  var a2 = await abrirEmpresa(disco, EA, "Alfa"); assert.equal(a2.D.productos().length, nA); assert.equal(a2.D.hayDemo(), true);
   var b = await abrirEmpresa(disco, EB, "Beta"); assert.equal(b.D.productos().length, 0); assert.equal(b.D.hayDemo(), false);
   a2.D.borrarDemo(); await a2.D.guardarAhora();
   var a3 = await abrirEmpresa(disco, EA, "Alfa"); assert.equal(a3.D.productos().length, 0); assert.equal(a3.D.ventas().length, 0);

@@ -244,8 +244,8 @@ LP.comun = (function () {
           '<div><p class="seccion-titulo">Precio por ' + esc(LP.voc("unidad")) + "</p>" +
           '<div class="campo"><div class="entrada-dinero' + (falta || varSel.desde ? " resaltar-precio" : "") + '">' +
           '<input type="text" inputmode="decimal" id="sv-precio" value="' + (falta ? "" : U.centavosATexto(pa.precio)) + '" placeholder="0.00" aria-label="Precio por ' + esc(LP.voc("unidad")) + '"' +
-          (!falta && !LP.permisos.puede("venta:cambiar_precio") ? ' readonly data-precio-fijo title="Su perfil vende al precio de lista"' : "") + "></div>" +
-          (falta ? '<div class="aviso-caja aviso mt-s">' + IC.alerta + "<span>Este " + LP.voc("producto") + " no tiene precio. Escriba el precio por " + LP.voc("unidad") + " para poder venderlo.</span></div>" : "") +
+          (!LP.permisos.puede("venta:cambiar_precio") ? ' readonly data-precio-fijo title="Su perfil usa el precio acordado o de lista"' : "") + "></div>" +
+          (falta ? '<div class="aviso-caja aviso mt-s">' + IC.alerta + "<span>Este " + LP.voc("producto") + " no tiene precio. " + (LP.permisos.puede("venta:cambiar_precio") ? "Escriba el precio por " + LP.voc("unidad") + " para poder venderlo." : "Pida al dueño que defina un precio de lista o especial.") + "</span></div>" : "") +
           (!falta && varSel.desde ? '<div class="aviso-caja aviso mt-s">' + IC.alerta + "<span>Precio \"Desde\": confirme el precio de esta presentación.</span></div>" : "") +
           (pa.especial ? '<div class="aviso-caja info mt-s">Precio especial de este ' + esc(LP.voc("cliente")) + ".</div>" : "") +
           "</div>" +

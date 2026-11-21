@@ -617,8 +617,9 @@ LP.datos = (function () {
   function precioPara(clienteId, vid) {
     var c = cliente(clienteId), x = variante(vid);
     if (!x) return { precio: 0, especial: false };
-    // los precios especiales son un precio distinto al de lista: el servidor solo los acepta de quien tiene venta:cambiar_precio
-    if (c && c.preciosEspeciales && c.preciosEspeciales[vid] !== undefined && permiso("venta:cambiar_precio") && !(LP.pers && !LP.pers.modulo("preciosCliente"))) return { precio: c.preciosEspeciales[vid], especial: true };
+    // Precio acordado por la empresa: se aplica aunque no se permita editar el precio manualmente.
+    var especial = c && c.preciosEspeciales && c.preciosEspeciales[vid];
+    if (Number.isInteger(especial) && especial > 0 && especial <= 10000000000) return { precio: especial, especial: true };
     return { precio: x.variante.precio, especial: false };
   }
 

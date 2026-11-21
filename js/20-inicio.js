@@ -65,7 +65,7 @@
             var saldo = D.saldoVenta(v);
             return '<a class="fila-lista" href="#/ventas/' + esc(v.id) + '"><div class="crece"><div class="nombre-fila">' +
               (v.tipo === "cotizacion" ? esc(v.cotizacion || "Cotización") : "#" + v.ticket + ui.provisional(v.ticketProvisional)) + " · " + esc(v.cliente.nombre) + '</div><div class="sub">' +
-              esc(U.fechaHora(v.fecha)) + (v.demo ? " · DEMO" : "") + '</div></div><div class="derecha"><div class="negrita num">' + U.dinero(v.total) + "</div>" +
+              esc(U.fechaHora(v.fecha)) + (v.demo ? " · Prueba" : "") + '</div></div><div class="derecha"><div class="negrita num">' + U.dinero(v.total) + "</div>" +
               (v.estado === "anulada" ? ui.insignia("Anulada", "neutro") : v.tipo === "cotizacion" ? ui.insignia("Cotización", "info") :
                 saldo > 0 ? '<div class="rojo sub num">Saldo ' + U.dinero(saldo) + "</div>" : ui.insignia("Pagado", "ok")) + "</div></a>";
           }).join("") + "</div>" : ui.vacio("Todavía no hay ventas", "Toque “Nueva venta” para hacer el primer ticket.", '<a class="btn btn-primario" href="#/pos/nueva">Nueva venta</a>')) +
@@ -90,6 +90,7 @@
         if (!g || g.tipo !== tipo || tipo === "ancho" || (tipo === "dos" && g.items.length >= 2) || (tipo === "ind" && g.items.length >= 4)) grupos.push(g = { tipo: tipo, items: [] });
         g.items.push(T[id][1]);
       });
+      h += LP.comun.bloquePrueba();      // empresa vacía / material de prueba cargado (solo empresas de Routero)
       grupos.forEach(function (g, i) {
         var cuerpo = g.items.join("");
         if (g.tipo === "ancho") h += cuerpo;
@@ -98,6 +99,7 @@
       });
       if (!orden.length) h += ui.vacio("Inicio sin tarjetas", "Puede elegir qué tarjetas mostrar en Configuración → Personalizar → Vistas.");
       el.innerHTML = h;
+      LP.comun.enlazarPrueba(el);
     }
   };
 })();

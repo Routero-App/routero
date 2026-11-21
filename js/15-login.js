@@ -86,7 +86,9 @@ LP.login = (function () {
         capa.addEventListener("click",capa._legalCaptura,true);
       }
     }
-    var primero = capa.querySelector("[data-foco]"); if (primero) setTimeout(function () { try { primero.focus(); } catch (e) { /* nada */ } }, 30);
+    var primero = capa.querySelector("[data-foco]");
+    // el foco inicial va al primer campo, pero NUNCA le quita el foco a quien ya empezó a escribir en otro campo de esta pantalla
+    if (primero) setTimeout(function () { try { var ya = document.activeElement; if (!ya || ya === document.body || !capa.contains(ya)) primero.focus(); } catch (e) { /* nada */ } }, 30);
     return capa;
   }
   function error(t) { var e = capa && capa.querySelector("#lg-error"); if (e) e.textContent = t || ""; }
@@ -337,14 +339,18 @@ LP.login = (function () {
     var user = sesionAuth.user;
     sesion = { rol: m.rol, perfil: m.perfil || null, empresaId: m.empresa_id, empresa: m.empresa, usuarioId: user.id, correo: user.email, nombre: nombreDe(user) };
     LP.permisos.poner(sesion);
-    if (LP.marca.liberar) LP.marca.liberar();
-    aplicarMarcaServidor(m);
-    aplicarPersonalizacionServidor(m);
-    if (!LP.permisos.puede("config:empresa") && LP.datos.asistentePendiente()) LP.datos.terminarAsistente();
-    if (capa && capa.parentNode) capa.parentNode.removeChild(capa);
-    capa = null;
-    if (alListo) { var f = alListo; alListo = null; f(); }
-    else if (LP.ui) { LP.marca.aplicar(); LP.ui.ir(LP.permisos.inicio()); }
+    // Los datos locales son de ESTA empresa: base propia por empresa_id (nunca se ve nada de otra empresa ni del piloto)
+    return LP.datos.iniciar({ empresaId: m.empresa_id, nombre: m.empresa }).then(function () {
+      if (LP.pers && LP.pers.reiniciar) LP.pers.reiniciar();      // nada de la personalización de otra empresa
+      if (LP.marca.liberar) LP.marca.liberar();
+      aplicarMarcaServidor(m);
+      aplicarPersonalizacionServidor(m);
+      if (!LP.permisos.puede("config:empresa") && LP.datos.asistentePendiente()) LP.datos.terminarAsistente();
+      if (capa && capa.parentNode) capa.parentNode.removeChild(capa);
+      capa = null;
+      if (alListo) { var f = alListo; alListo = null; f(); }
+      else if (LP.ui) { LP.marca.aplicar(); LP.ui.ir(LP.permisos.inicio()); }
+    });
   }
   /** La marca de la empresa (servidor) manda en todos sus dispositivos. */
   function aplicarMarcaServidor(m) {
@@ -421,6 +427,7 @@ LP.login = (function () {
   if (typeof window !== "undefined" && window.addEventListener) window.addEventListener("online", function () { traerPersonalizacion(); });
   function salir() {
     if(LP.legal)LP.legal.cerrarSesion();
+    try { localStorage.removeItem("routero:empresa-pendiente"); localStorage.removeItem("lapopular:marca-cache"); localStorage.removeItem("lapopular:pers-cache"); } catch (e) { /* nada */ }   // nada de esta cuenta queda a la vista de la siguiente
     var fin = function () { LP.permisos.poner(null); location.reload(); };
     (cliente ? cliente.auth.signOut() : Promise.resolve()).then(fin, fin);
   }
@@ -429,6 +436,8 @@ LP.login = (function () {
   function iniciar() {
     if (!activo) return Promise.resolve();
     if (!window.supabase || !window.supabase.createClient) return Promise.resolve();
+    try { localStorage.removeItem("lapopular:marca-cache"); localStorage.removeItem("lapopular:pers-cache"); } catch (e) { /* nada */ }   // antes de entrar se ve "Routero", no la empresa de la vez anterior
+    if (LP.pers && LP.pers.reiniciar) LP.pers.reiniciar();
     if (LP.marca && LP.marca.neutro) LP.marca.neutro();       // antes de entrar no se sabe de qué empresa es: "Routero"
     recuperando = /(?:^#|[&?])type=recovery(?:&|$)/.test(location.hash);
     cliente = window.supabase.createClient(cfg.url, cfg.publishableKey, { auth: { storageKey: "routero-auth", persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });

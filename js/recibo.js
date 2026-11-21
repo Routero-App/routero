@@ -77,6 +77,7 @@
     pagado: "PAGADO",
     cotizacion: "COTIZACION - NO ES UNA FACTURA",
     anulado: "*** ANULADO ***",
+    prueba: "*** PRUEBA - SIN VALOR ***",
     firmaCliente: "Firma del cliente",
 
     // Recibo de pago
@@ -384,6 +385,7 @@
     // Marcas especiales arriba
     if (esCotizacion) { add(T(TEXTOS.cotizacion, "cen", { inverso: true, negrita: true })); add(E(1)); }
     if (anulada) { add(T(TEXTOS.anulado, "cen", { inverso: true, negrita: true, dobleAlto: true })); add(E(1)); }
+    if (venta.demo) { add(T(TEXTOS.prueba, "cen", { inverso: true, negrita: true })); add(E(1)); }
 
     // 5. Pares etiqueta / valor
     if (esCotizacion) {
@@ -533,6 +535,7 @@
     add(T(TEXTOS.reciboPago, "cen", { negrita: true, dobleAncho: true }));
     add(E(1));
     if (pago.anulado) { add(T(TEXTOS.anulado, "cen", { inverso: true, negrita: true, dobleAlto: true })); add(E(1)); }
+    if (pago.demo) { add(T(TEXTOS.prueba, "cen", { inverso: true, negrita: true })); add(E(1)); }
     add(par(TEXTOS.reciboNum, (pago.recibo || "") + (pago.reciboProvisional ? " " + TEXTOS.provisional : ""), cols));
     add(par(TEXTOS.fecha, fechaRecibo(pago.fecha), cols));
     if (pago.vendedor) add(par(vocP("vendedor", "Vendedor") + ":", pago.vendedor, cols));

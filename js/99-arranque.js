@@ -9,9 +9,12 @@ LP.VERSION = "1.4.0-perfiles";
 (function () {
   "use strict";
   function arrancar() {
-    LP.sync.iniciar().then(LP.syncEntidad.iniciar).then(LP.datos.iniciar).then(function (motor) {
+    LP.sync.iniciar().then(LP.syncEntidad.iniciar).then(function () {
+      // Modo Routero: los datos locales son de cada empresa y se abren al elegirla (js/15-login.js); antes de eso no hay nada cargado
+      return LP.login.activo ? LP.datos.iniciarSinEmpresa() : LP.datos.iniciar();
+    }).then(function (motor) {
       // Modo Routero (opcional): espera el inicio de sesión; si está apagado, sigue de inmediato
-      return LP.login.iniciar().then(function () { return motor; });
+      return LP.login.iniciar().then(function () { return LP.login.activo ? LP.datos.motor() : motor; });
     }).then(function (motor) {
       LP.impresion.revisarRegreso();
       LP.marca.aplicar();

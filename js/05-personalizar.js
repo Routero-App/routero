@@ -156,7 +156,7 @@ LP.pers = (function () {
   }
   armar(normalizar(null));
 
-  function persistirCache() { try { if (typeof localStorage !== "undefined") localStorage.setItem(CLAVE_CACHE, JSON.stringify(actualObj)); } catch (e) { /* nada */ } }
+  function persistirCache() { if (LP.login && LP.login.activo) return; try { if (typeof localStorage !== "undefined") localStorage.setItem(CLAVE_CACHE, JSON.stringify(actualObj)); } catch (e) { /* nada */ } }
   function leerCache() {
     try { var t = typeof localStorage !== "undefined" ? localStorage.getItem(CLAVE_CACHE) : null; return t ? JSON.parse(t) : null; } catch (e) { return null; }
   }
@@ -170,6 +170,8 @@ LP.pers = (function () {
     persistirCache(); aplicarAspecto();
     return true;
   }
+  /** Vuelve a la personalización de fábrica (al entrar a otra empresa no puede quedar nada de la anterior). */
+  function reiniciar() { firma = null; armar(normalizar(null)); aplicarAspecto(); }
   /** Antes de que carguen los datos: lo de la última vez (evita el parpadeo del tema). */
   function aplicarCache() {
     var c = leerCache();
@@ -226,7 +228,7 @@ LP.pers = (function () {
     VERSION: VERSION, VOCABULARIO: VOCABULARIO, MODULOS: MODULOS, TARJETAS: TARJETAS, VISTAS_POS: VISTAS_POS, ORDENES_POS: ORDENES_POS,
     CAMPOS_RECIBO: CAMPOS_RECIBO, TEMAS: TEMAS, FUENTES: FUENTES, FABRICA: FABRICA, MAX_PALABRA: MAX_PALABRA,
     defecto: defecto, normalizar: normalizar, fusionar: fusionar, esDeFabrica: esDeFabrica, pluralizar: pluralizar,
-    refrescar: refrescar, actual: function () { return actualObj; }, aplicarCache: aplicarCache, aplicarAspecto: aplicarAspecto, vistaPreviaAspecto: vistaPreviaAspecto,
+    refrescar: refrescar, reiniciar: reiniciar, actual: function () { return actualObj; }, aplicarCache: aplicarCache, aplicarAspecto: aplicarAspecto, vistaPreviaAspecto: vistaPreviaAspecto,
     modulo: modulo, bloqueaSinExistencias: bloqueaSinExistencias, vistaPos: vistaPos, tarjetasInicio: tarjetasInicio, recibo: recibo,
     voc: voc, nuevo: nuevo, genero: conGenero
   };

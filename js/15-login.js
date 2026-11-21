@@ -86,7 +86,9 @@ LP.login = (function () {
         capa.addEventListener("click",capa._legalCaptura,true);
       }
     }
-    var primero = capa.querySelector("[data-foco]"); if (primero) setTimeout(function () { try { primero.focus(); } catch (e) { /* nada */ } }, 30);
+    var primero = capa.querySelector("[data-foco]");
+    // el foco inicial va al primer campo, pero NUNCA le quita el foco a quien ya empezó a escribir en otro campo de esta pantalla
+    if (primero) setTimeout(function () { try { var ya = document.activeElement; if (!ya || ya === document.body || !capa.contains(ya)) primero.focus(); } catch (e) { /* nada */ } }, 30);
     return capa;
   }
   function error(t) { var e = capa && capa.querySelector("#lg-error"); if (e) e.textContent = t || ""; }

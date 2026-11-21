@@ -22,6 +22,9 @@ def enviadas(falso):
 
 def crear_empresa(pg, url, empresa, correo):
     pg.goto(url); pg.wait_for_selector("#lg-crear"); pg.click("#lg-crear"); pg.wait_for_selector("#lg-empresa")
+    # regresión: el foco inicial diferido de la pantalla no debe robarle el foco a un campo en el que ya se está escribiendo
+    pg.focus("#lg-clave"); pg.wait_for_timeout(120)
+    assert pg.evaluate("() => document.activeElement.id") == "lg-clave"
     pg.fill("#lg-empresa", empresa); pg.fill("#lg-correo", correo); pg.fill("#lg-clave", "clave1234"); pg.click("#lg-crear-ok")
     pg.wait_for_selector("body.listo"); pg.wait_for_selector("#nav-lateral .nav-item")
 

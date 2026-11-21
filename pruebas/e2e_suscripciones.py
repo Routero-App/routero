@@ -32,7 +32,7 @@ class Suscripciones(L.Falso):
         else:data=d
         return route.fulfill(status=status,headers=dict(L.CORS,**{"content-type":"application/json"}),body=json.dumps(data))
 
-EN="localStorage.setItem(\"routero:idioma\",\"en\");"  # esta prueba corre en inglés (idioma por defecto)
+EN="window.LP_IDIOMA_INICIAL=\"en\";"  # esta prueba corre en inglés (idioma por defecto)
 
 def correr(nombre,url,nav):
     falso=Suscripciones();ctx,pg=L.nuevo(nav,falso,EN)

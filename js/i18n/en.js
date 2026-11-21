@@ -1993,5 +1993,6 @@ LP.i18n.registrar("en", "English", {
   "idx.rapido": "Quick menu",
   "idioma.rot": "Language / Idioma",
   "idioma.ayuda": "Choose the language of the app on this device. Each person can use a different language on their own device.",
-  "idioma.nota": "Names you customized under Customize (customer, truck, case…) stay exactly as you wrote them."
+  "idioma.nota": "Names you customized under Customize (customer, truck, case…) stay exactly as you wrote them.",
+  "rec.pag": "PAID"
 });

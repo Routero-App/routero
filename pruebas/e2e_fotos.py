@@ -16,6 +16,7 @@ B) dist/index.html (archivo único): se ve bien sin las fotos del paquete (marca
 """
 import functools, http.server, os, struct, sys, tempfile, threading, zlib
 from playwright.sync_api import sync_playwright, expect
+from idioma_es import IDIOMA_ES
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 SITIO = os.path.join(RAIZ, "dist", "sitio")
@@ -41,7 +42,7 @@ def png(ruta, w=900, h=700):
 
 def contexto(nav, errores, url_http=False):
     ctx = nav.new_context(viewport={"width": 1194, "height": 834}, accept_downloads=False)
-    ctx.add_init_script("window.LP_SIN_SPLASH = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_LOGIN = true;" + ("" if url_http else " window.LP_SIN_SW = true;"))
+    ctx.add_init_script(IDIOMA_ES + "window.LP_SIN_SPLASH = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_LOGIN = true;" + ("" if url_http else " window.LP_SIN_SW = true;"))
     ctx.route("**/js/supabase-config.js", lambda r: r.fulfill(status=200, content_type="text/javascript", body="window.LP_SUPABASE = {};"))
     pg = ctx.new_page()
     pg.on("console", lambda m: errores.append("consola: %s" % m.text) if m.type in ("error", "warning") else None)

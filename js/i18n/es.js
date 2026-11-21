@@ -1993,5 +1993,6 @@ LP.i18n.registrar("es", "Español", {
   "idx.rapido": "Menú rápido",
   "idioma.rot": "Language / Idioma",
   "idioma.ayuda": "Elija el idioma de la aplicación en este dispositivo. Cada persona puede usar un idioma distinto en el suyo.",
-  "idioma.nota": "Los nombres que personalizó en Personalizar (cliente, camión, caja…) se quedan tal como los escribió."
+  "idioma.nota": "Los nombres que personalizó en Personalizar (cliente, camión, caja…) se quedan tal como los escribió.",
+  "rec.pag": "PAGADO"
 });

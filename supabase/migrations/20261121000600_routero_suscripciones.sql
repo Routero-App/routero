@@ -183,7 +183,7 @@ begin
  insert into routero_private.suscripcion_pagos(empresa_id,id,monto_centavos,moneda,fecha,referencia,actor)
  values(p_empresa,p_id,p_centavos,p_moneda,p_fecha,p_referencia,auth.uid()) returning * into r;
  insert into routero_private.suscripcion_historial(empresa_id,actor,accion,despues,motivo,op_id)
- values(p_empresa,auth.uid(),'manual_payment',to_jsonb(r),'Manual payment record; no charge made',p_id);
+ values(p_empresa,auth.uid(),'manual_payment',to_jsonb(r)-'actor','Manual payment record; no charge made',p_id);
  return to_jsonb(r);
 end $$;
 create function public.routero_operador_historial(p_empresa uuid) returns jsonb language plpgsql stable security definer set search_path='' as $$

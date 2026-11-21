@@ -7,6 +7,7 @@ exportar respaldo funciona · 0 errores de consola.   Uso: python3 pruebas/e2e_i
 """
 import os, sys
 from playwright.sync_api import sync_playwright, expect
+from idioma_es import IDIOMA_ES
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
@@ -15,7 +16,7 @@ def main():
     with sync_playwright() as p:
         nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
         ctx = nav.new_context(viewport={"width": 1194, "height": 834}, accept_downloads=True)
-        ctx.add_init_script("window.LP_SIN_ASISTENTE = true; window.LP_SIN_LOGIN = true;")
+        ctx.add_init_script(IDIOMA_ES + "window.LP_SIN_ASISTENTE = true; window.LP_SIN_LOGIN = true;")
         pg = ctx.new_page()
         pg.on("console", lambda m: errores.append(m.text) if m.type in ("error", "warning") else None)
         pg.on("pageerror", lambda e: errores.append(str(e)))

@@ -82,7 +82,7 @@
     referencia: LP.t("rec.m"),
     referenciaLarga: LP.t("rec.n"),
     notas: LP.t("ven.1l"),
-    pagado: "PAGADO",
+    pagado: LP.t("rec.pag"),
     cotizacion: LP.t("rec.o"),
     anulado: LP.t("rec.p"),
     prueba: LP.t("rec.q"),

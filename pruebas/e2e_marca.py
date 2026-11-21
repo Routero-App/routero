@@ -9,6 +9,7 @@ Uso: python3 pruebas/e2e_marca.py [index|dist]
 """
 import os, sys, struct, zlib, tempfile
 from playwright.sync_api import sync_playwright, expect
+from idioma_es import IDIOMA_ES
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 CAP = os.path.join(RAIZ, "pruebas", "capturas")
@@ -26,7 +27,7 @@ def png(ruta, w=300, h=100, color=(200, 30, 30)):
 
 def nuevo(nav, con_asistente, errores):
     ctx = nav.new_context(viewport={"width": 1194, "height": 834})
-    ctx.add_init_script("window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_LOGIN = true;" + ("" if con_asistente else " window.LP_SIN_ASISTENTE = true;"))
+    ctx.add_init_script(IDIOMA_ES + "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_LOGIN = true;" + ("" if con_asistente else " window.LP_SIN_ASISTENTE = true;"))
     pg = ctx.new_page()
     pg.on("console", lambda m: errores.append(m.text) if m.type in ("error", "warning") else None)
     pg.on("pageerror", lambda e: errores.append(str(e)))

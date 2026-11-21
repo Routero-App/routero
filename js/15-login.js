@@ -148,7 +148,7 @@ LP.login = (function () {
     el.querySelector("#lg-enviar").onclick = function () {
       var c = valor("lg-correo").toLowerCase(); if (!valida(c)) return error("Escriba su correo, por ejemplo nombre@correo.com.");
       var b = el.querySelector("#lg-enviar"); error(""); ocupado(b, true, "Enviando…");
-      cliente.auth.resetPasswordForEmail(c, { redirectTo: location.origin + location.pathname }).then(function (r) {
+      cliente.auth.resetPasswordForEmail(c, { redirectTo: (LP.nativo && LP.nativo.urlVuelta("auth")) || location.origin + location.pathname }).then(function (r) {
         if (r.error) throw r.error;
         pantalla("Revise su correo", '<p class="texto-confirmar">Si ese correo tiene cuenta, le llegará un enlace para crear una contraseña nueva. Puede tardar un par de minutos.</p>' +
           '<button type="button" class="btn btn-primario btn-enorme" id="lg-volver">Volver a entrar</button>');
@@ -175,7 +175,7 @@ LP.login = (function () {
   }
   /** Registro (correo nuevo). Devuelve Promise<session|null>. */
   function registrar(correo, clave, nombre) {
-    return cliente.auth.signUp({ email: correo, password: clave, options: { emailRedirectTo: location.origin + location.pathname + (codigoPendiente ? "?invitacion=" + encodeURIComponent(codigoPendiente) : ""), data: Object.assign({ nombre: nombre }, LP.legal ? LP.legal.metadatosRegistro() : {}) } }).then(function (r) {
+    return cliente.auth.signUp({ email: correo, password: clave, options: { emailRedirectTo: ((LP.nativo && LP.nativo.urlVuelta("auth")) || location.origin + location.pathname) + (codigoPendiente ? "?invitacion=" + encodeURIComponent(codigoPendiente) : ""), data: Object.assign({ nombre: nombre }, LP.legal ? LP.legal.metadatosRegistro() : {}) } }).then(function (r) {
       if (r.error) throw r.error;
       if (r.data.user && r.data.user.identities && r.data.user.identities.length === 0) throw { message: "User already registered" };
       return r.data.session || null;

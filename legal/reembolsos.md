@@ -4,7 +4,6 @@ Version: {{version}}. Effective date: {{fechaVigencia}}.
 
 ## English
 
-*Proposed terms pending the operator's final approval.*
 
 ### 1. Where things stand
 Online payments are not yet available. For now, payments are arranged directly with {{operador}}, and this policy applies to those arrangements. Prices and plans are shown in your order or plan before you pay. When online payments are added, they will be processed by a payment processor on our website, not inside the iOS or Android apps, and we will update this policy first.
@@ -37,7 +36,6 @@ Routero currently has no in-app purchases. If purchases are ever made through th
 
 *Traducción para su comodidad. Si hay diferencias, rige la versión en inglés.*
 
-*Condiciones propuestas, pendientes de la aprobación final del operador.*
 
 ### 1. Situación actual
 Los pagos en línea aún no están disponibles. Por ahora los pagos se acuerdan directamente con {{operador}}, y esta política se aplica a esos acuerdos. Los precios y planes se muestran en su pedido o plan antes de pagar. Cuando se agreguen pagos en línea, los procesará un procesador de pagos en nuestro sitio web, no dentro de las apps de iOS o Android, y antes actualizaremos esta política.

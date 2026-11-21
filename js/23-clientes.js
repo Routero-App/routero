@@ -134,14 +134,14 @@
     var base = c ? U.clonar(c) : clienteVacio();
     if (preset) Object.keys(preset).forEach(function (k) { if (preset[k]) base[k] = preset[k]; });
     ui.modal({
-      titulo: c ? "Editar cliente" : "Cliente nuevo", tam: "grande",
+      titulo: c ? "Editar " + LP.voc("cliente") : LP.voc("cliente", { mayus: true }) + " nuevo", tam: "grande",
       html: formHtml(base),
       botones: [{ texto: "Cancelar" }, { texto: "Guardar cliente", clase: "btn-primario", accion: function (el) {
         var x = leer(el, base);
         if (!x) return false;
         return guardarConDuplicados(x).then(function (g) {
           if (!g) return false;
-          ui.toast("Cliente guardado: " + g.nombre);
+          ui.toast(LP.voc("cliente", { mayus: true }) + " guardado: " + g.nombre);
           if (alGuardar) alGuardar(g);
         });
       } }]
@@ -164,8 +164,8 @@
   function lista(el) {
     var cfg = D.config(), todos = D.clientes();
     var activos = todos.filter(function (c) { return c.estadoCliente === "Activo" || c.estadoCliente === "Nuevo"; }).length;
-    ui.encabezado("Clientes", U.plural(todos.length, "cliente", "clientes") + " · " + U.plural(activos, "activo", "activos") + " · " + (todos.length - activos) + " en pausa o inactivos",
-      LP.permisos.puede("clientes:editar") ? '<a class="btn btn-primario" href="#/clientes/nuevo">' + IC.mas + "Nuevo cliente</a>" : "");
+    ui.encabezado(LP.voc("cliente", { plural: true, mayus: true }), U.plural(todos.length, LP.voc("cliente"), LP.voc("cliente", { plural: true })) + " · " + U.plural(activos, "activo", "activos") + " · " + (todos.length - activos) + " en pausa o inactivos",
+      LP.permisos.puede("clientes:editar") ? '<a class="btn btn-primario" href="#/clientes/nuevo">' + IC.mas + esc(LP.voc.nuevo("cliente")) + "</a>" : "");
     el.innerHTML = '<div class="buscador">' + IC.buscar + '<input type="search" id="c-q" placeholder="Buscar por nombre, contacto, dirección o teléfono…" value="' + esc(filtros.q) + '"></div>' +
       '<div class="chips mt-s" id="c-filtros">' +
       '<select class="chip" data-f="estado" aria-label="Estado">' + ui.opciones(ESTADOS, filtros.estado, "Estado: todos") + "</select>" +
@@ -173,7 +173,7 @@
       '<select class="chip" data-f="zona" aria-label="Zona">' + ui.opciones(cfg.zonas, filtros.zona, "Zona: todas") + "</select>" +
       '<select class="chip" data-f="vendedor" aria-label="Vendedor">' + ui.opciones(cfg.vendedores, filtros.vendedor, "Vendedor: todos") + "</select>" +
       '<button type="button" class="chip' + (filtros.conSaldo ? " activo" : "") + '" id="c-saldo">Con saldo</button>' +
-      '<a class="chip" href="#/config/importar-clientes">' + IC.subir + "Importar CSV</a></div>" +
+      (LP.pers.modulo("importar") ? '<a class="chip" href="#/config/importar-clientes">' + IC.subir + "Importar CSV</a>" : "") + "</div>" +
       '<div class="tarjeta mt" id="c-tabla"></div>';
     var hace7 = U.sumarDias(U.hoy(), -6);
     function pintar() {
@@ -191,7 +191,7 @@
       });
       var trozo = r.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA);
       el.querySelector("#c-tabla").innerHTML = r.length ?
-        '<p class="sub mb">' + U.plural(r.length, "cliente", "clientes") + "</p>" +
+        '<p class="sub mb">' + U.plural(r.length, LP.voc("cliente"), LP.voc("cliente", { plural: true })) + "</p>" +
         '<div class="tabla-env"><table class="tabla"><thead><tr><th>Compañía</th><th class="ocultar-movil">Tipo</th><th class="ocultar-movil">Zona</th><th class="ocultar-movil">Vendedor</th><th>Estado</th><th class="num ocultar-movil">Ventas sem.</th><th class="num">Saldo</th></tr></thead><tbody>' +
         trozo.map(function (c) {
           var s = D.saldoCliente(c.id);
@@ -200,7 +200,7 @@
             "<td>" + insigniaEstado(c.estadoCliente) + '</td><td class="num negrita ocultar-movil">' + U.dinero(semana[c.id] || 0) + "</td>" +
             '<td class="num ' + (s > 0 ? "rojo negrita" : "terc") + '">' + (s > 0 ? U.dinero(s) : s < 0 ? '<span class="verde">A favor ' + U.dinero(-s) + "</span>" : "—") + "</td></tr>";
         }).join("") + "</tbody></table></div>" + LP.comun.paginador(pagina, r.length, POR_PAGINA)
-        : ui.vacio("No hay clientes con esos filtros", "Cambie la búsqueda o agregue un cliente nuevo.", LP.permisos.puede("clientes:editar") ? '<a class="btn btn-primario" href="#/clientes/nuevo">+ Nuevo cliente</a>' : "");
+        : ui.vacio("No hay " + LP.voc("cliente", { plural: true }) + " con esos filtros", "Cambie la búsqueda o agregue " + LP.voc("cliente", { art: "un" }) + " nuevo.", LP.permisos.puede("clientes:editar") ? '<a class="btn btn-primario" href="#/clientes/nuevo">+ ' + esc(LP.voc.nuevo("cliente")) + "</a>" : "");
     }
     el.querySelector("#c-q").addEventListener("input", U.debounce(function (ev) { filtros.q = ev.target.value; pagina = 0; pintar(); }, 150));
     el.querySelector("#c-filtros").addEventListener("change", function (ev) {
@@ -215,11 +215,11 @@
   /* ---------------- Formulario en página ---------------- */
   function pagFormulario(el, c) {
     var base = c ? U.clonar(c) : clienteVacio();
-    ui.encabezado(c ? "Editar cliente" : "Nuevo cliente", c ? c.nombre + " · " + c.id : "Campos con * son obligatorios. Se necesita dirección o teléfono.",
+    ui.encabezado(c ? "Editar " + LP.voc("cliente") : LP.voc.nuevo("cliente"), c ? c.nombre + " · " + c.id : "Campos con * son obligatorios. Se necesita dirección o teléfono.",
       '<a class="btn btn-secundario" href="' + (c ? "#/clientes/" + esc(c.id) : "#/clientes") + '">Cancelar</a>');
     el.innerHTML = '<div style="max-width:880px">' + formHtml(base) +
       '<div class="fila" style="justify-content:flex-end"><a class="btn btn-grande" href="' + (c ? "#/clientes/" + esc(c.id) : "#/clientes") + '">Cancelar</a>' +
-      '<button type="button" class="btn btn-primario btn-grande" id="cf-guardar">Guardar cliente</button></div></div>';
+      '<button type="button" class="btn btn-primario btn-grande" id="cf-guardar">Guardar ' + esc(LP.voc("cliente")) + "</button></div></div>";
     // el teléfono se formatea al salir del campo
     ["telefono", "telefono2"].forEach(function (n) {
       el.querySelector('[name="' + n + '"]').addEventListener("blur", function (ev) { ev.target.value = U.formatoTelefono(ev.target.value); });
@@ -229,7 +229,7 @@
       if (!x) return;
       guardarConDuplicados(x).then(function (g) {
         if (!g) return;
-        ui.toast("Cliente guardado: " + g.nombre);
+        ui.toast(LP.voc("cliente", { mayus: true }) + " guardado: " + g.nombre);
         ui.ir("clientes/" + g.id);
       });
     };
@@ -241,7 +241,7 @@
     if (!c) { ui.encabezado("Cliente", ""); el.innerHTML = '<div class="tarjeta">' + ui.vacio("No se encontró el cliente", "", '<a class="btn" href="#/clientes">Volver</a>') + "</div>"; return; }
     var saldo = D.saldoCliente(c.id), dias = D.antiguedadCliente(c.id);
     ui.encabezado(c.nombre, (c.demo ? "Prueba · " : "") + c.id + " · " + (c.zona ? "Zona " + c.zona : "Sin zona") + " · " + (c.estadoCliente || ""),
-      '<a class="btn btn-secundario" href="#/clientes">' + IC.atras + "Clientes</a>");
+      '<a class="btn btn-secundario" href="#/clientes">' + IC.atras + esc(LP.voc("cliente", { plural: true, mayus: true })) + "</a>");
     var ventas = LP.permisos.ventas().filter(function (v) { return v.clienteId === c.id; }).sort(function (a, b) {
       return a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : (b.ticket || 0) - (a.ticket || 0);
     });
@@ -273,18 +273,18 @@
       dato("Dirección", [c.direccion, c.ciudad, c.estado, c.cp].filter(Boolean).join(", ")) + dato("Zona", c.zona) +
       dato("Teléfono", c.telefono) + dato("Teléfono 2", c.telefono2) + dato("Correo", c.email) +
       dato("Contacto", [c.contacto, c.cargoContacto].filter(Boolean).join(" · ")) + dato("Forma de contacto", c.formaContacto) +
-      dato("Hora para llamar", c.horaLlamar) + dato("Tipo", c.tipo) + dato("Vendedor", c.vendedor) + dato("Frecuencia", c.frecuencia) +
+      dato("Hora para llamar", c.horaLlamar) + dato("Tipo", c.tipo) + dato(LP.voc("vendedor", { mayus: true }), c.vendedor) + dato("Frecuencia", c.frecuencia) +
       dato("Días fijos", (c.diasFijos || []).map(U.nombreDia).join(", ")) + dato("Hora para recibir", c.horaRecibir) +
-      dato("Aviso al chofer", c.avisoChofer) + dato("Notas", c.notas) + dato("Cliente desde", c.creado ? U.fechaCorta(c.creado) : "") +
+      dato("Aviso al chofer", c.avisoChofer) + dato("Notas", c.notas) + dato(LP.voc("cliente", { mayus: true }) + " desde", c.creado ? U.fechaCorta(c.creado) : "") +
       "</dl>" +
       (c.id !== "CL-0000" && LP.permisos.puede("clientes:editar") ? '<div class="grupo-botones mt">' + (c.estadoCliente !== "Inactivo" ?
         '<button type="button" class="btn btn-chico btn-peligro-borde" data-a="inactivo">Pasar a Inactivo</button>' :
         '<button type="button" class="btn btn-chico" data-a="reactivar">Reactivar</button>') +
-        (!D.clienteTieneMovimientos(c.id) ? '<button type="button" class="btn btn-chico btn-peligro-borde" data-a="borrar">Borrar cliente</button>' : "") + "</div>" : "") +
+        (!D.clienteTieneMovimientos(c.id) ? '<button type="button" class="btn btn-chico btn-peligro-borde" data-a="borrar">Borrar ' + esc(LP.voc("cliente")) + "</button>" : "") + "</div>" : "") +
       "</div>";
     // Precios especiales
     var esp = Object.keys(c.preciosEspeciales || {});
-    h += '<div class="tarjeta"><div class="tarjeta-cab"><h3>Precios especiales</h3>' + (LP.permisos.puede("clientes:editar") ? '<button type="button" class="btn btn-chico" data-a="precio">' + IC.mas + "Agregar</button>" : "") + "</div>" +
+    h += (!LP.pers.modulo("preciosCliente") ? "" : '<div class="tarjeta"><div class="tarjeta-cab"><h3>Precios especiales</h3>' + (LP.permisos.puede("clientes:editar") ? '<button type="button" class="btn btn-chico" data-a="precio">' + IC.mas + "Agregar</button>" : "") + "</div>" +
       (esp.length ? '<div class="lista-filas">' + esp.map(function (vid) {
         var x = D.variante(vid);
         if (!x) return "";
@@ -292,8 +292,8 @@
           " · Lista: " + (x.variante.sinPrecio ? "por definir" : U.dinero(x.variante.precio)) + '</div></div><span class="negrita azul num">' + U.dinero(c.preciosEspeciales[vid]) + "</span>" +
           (LP.permisos.puede("clientes:editar") ? '<button type="button" class="btn-icono" data-a="editar-precio" data-v="' + esc(vid) + '" aria-label="Cambiar precio">' + IC.lapiz + "</button>" +
           '<button type="button" class="btn-icono peligro" data-a="quitar-precio" data-v="' + esc(vid) + '" aria-label="Quitar precio especial">' + IC.basura + "</button>" : "") + "</div>";
-      }).join("") + "</div>" : '<p class="sub">Este cliente paga el precio de lista. Agregue un precio especial para un producto y saldrá solo en el Punto de Venta.</p>') +
-      "</div></div>";
+      }).join("") + "</div>" : '<p class="sub">Este ' + esc(LP.voc("cliente")) + ' paga el precio de lista. Agregue un precio especial para ' + esc(LP.voc("producto", { art: "un" })) + ' y saldrá solo en el Punto de Venta.</p>') +
+      "</div>") + "</div>";
     // Historial
     h += '<div class="rejilla r2 mt"><div class="tarjeta"><div class="tarjeta-cab"><h3>Tickets</h3>' + (ventas.length ? '<a class="btn btn-chico" href="#/ventas?cliente=' + encodeURIComponent(c.nombre) + '">Ver en Ventas</a>' : "") + "</div>" +
       (ventas.length ? '<div class="lista-filas">' + ventas.slice(0, 15).map(function (v) {

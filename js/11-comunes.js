@@ -43,10 +43,10 @@ LP.comun = (function () {
     switch (LP.datos.estadoStock(v)) {
       case "apagado": return '<span class="terc">Inventario apagado</span>';
       case "sincargar": return '<span class="terc">Sin inventario cargado</span>';
-      case "negativo": return '<span class="rojo">' + e + " cajas (negativo)</span>";
+      case "negativo": return '<span class="rojo">' + e + " " + LP.voc("unidad", { plural: true }) + " (negativo)</span>";
       case "agotado": return '<span class="rojo">Agotado</span>';
-      case "bajo": return '<span class="ambar">' + e + " cajas · stock bajo</span>";
-      default: return LP.util.plural(e, "caja", "cajas");
+      case "bajo": return '<span class="ambar">' + e + " " + LP.voc("unidad", { plural: true }) + " · stock bajo</span>";
+      default: return LP.util.plural(e, LP.voc("unidad"), LP.voc("unidad", { plural: true }));
     }
   }
   /** Insignia de estado de existencias (siempre con texto). */
@@ -68,11 +68,11 @@ LP.comun = (function () {
   function elegirCliente(op) {
     op = op || {};
     var m = ui.modal({
-      titulo: op.titulo || "Elegir cliente", tam: "grande",
+      titulo: op.titulo || "Elegir " + LP.voc("cliente"), tam: "grande",
       html:
         '<div class="fila" style="flex-wrap:nowrap">' +
         '<div class="buscador" style="flex:1">' + IC.buscar + '<input type="search" id="bc-q" placeholder="Nombre, dirección o teléfono…" autocomplete="off" data-autofocus></div>' +
-        (op.permitirNuevo !== false && LP.permisos.puede("clientes:editar") ? '<button type="button" class="btn btn-primario" id="bc-nuevo">' + IC.mas + "Cliente nuevo</button>" : "") +
+        (op.permitirNuevo !== false && LP.permisos.puede("clientes:editar") ? '<button type="button" class="btn btn-primario" id="bc-nuevo">' + IC.mas + esc(LP.voc("cliente", { mayus: true })) + " nuevo</button>" : "") +
         '</div><div id="bc-lista" class="lista-filas mt"></div>',
       botones: [{ texto: "Cancelar" }]
     });
@@ -98,7 +98,7 @@ LP.comun = (function () {
           (s > 0 ? '<span class="rojo negrita num">Debe ' + U.dinero(s) + "</span>" : "") +
           "</button>";
       }).join("") + (total > 60 ? '<p class="sub centro mt-s">Mostrando 60 de ' + total + ". Escriba para buscar.</p>" : "")
-        : ui.vacio("No hay clientes con ese nombre", "Revise lo escrito o agregue el cliente nuevo.");
+        : ui.vacio("No hay " + LP.voc("cliente", { plural: true }) + " con ese nombre", "Revise lo escrito o agregue " + LP.voc("cliente", { art: "un" }) + " nuevo.");
     }
     m.el.querySelector("#bc-q").addEventListener("input", U.debounce(pintar, 120));
     ui.al(lista, "click", "[data-id]", function (b) {
@@ -123,7 +123,7 @@ LP.comun = (function () {
     op = op || {};
     var POR_PAGINA = 40, pagina = 0;
     var m = ui.modal({
-      titulo: op.titulo || "Elegir producto", tam: "grande",
+      titulo: op.titulo || "Elegir " + LP.voc("producto"), tam: "grande",
       html: '<div class="fila fila-busqueda" style="flex-wrap:nowrap"><div class="buscador" style="flex:1">' + IC.buscar +
         '<input type="search" id="ev-q" placeholder="Producto, tamaño o sabor…" autocomplete="off" data-autofocus></div>' +
         '<select class="chip" id="ev-cat" aria-label="Categoría">' + ui.opciones(LP.datos.config().categorias, "", "Todas") + "</select></div>" +
@@ -178,7 +178,7 @@ LP.comun = (function () {
    */
   function selectorVariante(p, op) {
     var activas = p.variantes.filter(function (v) { return v.activo !== false; });
-    if (!activas.length) { ui.avisar("Este producto no tiene presentaciones activas.", p.nombre); return; }
+    if (!activas.length) { ui.avisar("Este " + LP.voc("producto") + " no tiene presentaciones activas.", p.nombre); return; }
     // Agrupar por tamaño (si hay el mismo tamaño con distintas unidades por caja, se separan)
     var grupos = [], porClave = {};
     activas.forEach(function (v) {
@@ -234,23 +234,23 @@ LP.comun = (function () {
         var pa = precioActual();
         var falta = varSel.sinPrecio && !pa.especial;
         h += '<div class="rejilla r2 mt">' +
-          '<div><p class="seccion-titulo">Cajas</p>' +
-          '<div class="cant-grande"><button type="button" data-c="-1" aria-label="Una caja menos">' + IC.menos + '</button>' +
-          '<input type="text" inputmode="numeric" pattern="[0-9]*" id="sv-cajas" value="' + cajas + '" aria-label="Cajas">' +
-          '<button type="button" data-c="1" aria-label="Una caja más">' + IC.mas + "</button></div>" +
+          '<div><p class="seccion-titulo">' + esc(LP.voc("unidad", { plural: true, mayus: true })) + "</p>" +
+          '<div class="cant-grande"><button type="button" data-c="-1" aria-label="Una ' + esc(LP.voc("unidad")) + ' menos">' + IC.menos + '</button>' +
+          '<input type="text" inputmode="numeric" pattern="[0-9]*" id="sv-cajas" value="' + cajas + '" aria-label="' + esc(LP.voc("unidad", { plural: true, mayus: true })) + '">' +
+          '<button type="button" data-c="1" aria-label="Una ' + esc(LP.voc("unidad")) + ' más">' + IC.mas + "</button></div>" +
           '<div class="teclado mt-s">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, "Borrar", 0, "+10"].map(function (k) {
             return '<button type="button" data-k="' + k + '"' + (k === "Borrar" ? ' style="font-size:16px"' : "") + ">" + k + "</button>";
           }).join("") + "</div></div>" +
-          '<div><p class="seccion-titulo">Precio por caja</p>' +
+          '<div><p class="seccion-titulo">Precio por ' + esc(LP.voc("unidad")) + "</p>" +
           '<div class="campo"><div class="entrada-dinero' + (falta || varSel.desde ? " resaltar-precio" : "") + '">' +
-          '<input type="text" inputmode="decimal" id="sv-precio" value="' + (falta ? "" : U.centavosATexto(pa.precio)) + '" placeholder="0.00" aria-label="Precio por caja"' +
+          '<input type="text" inputmode="decimal" id="sv-precio" value="' + (falta ? "" : U.centavosATexto(pa.precio)) + '" placeholder="0.00" aria-label="Precio por ' + esc(LP.voc("unidad")) + '"' +
           (!falta && !LP.permisos.puede("venta:cambiar_precio") ? ' readonly data-precio-fijo title="Su perfil vende al precio de lista"' : "") + "></div>" +
-          (falta ? '<div class="aviso-caja aviso mt-s">' + IC.alerta + "<span>Este producto no tiene precio. Escriba el precio por caja para poder venderlo.</span></div>" : "") +
+          (falta ? '<div class="aviso-caja aviso mt-s">' + IC.alerta + "<span>Este " + LP.voc("producto") + " no tiene precio. Escriba el precio por " + LP.voc("unidad") + " para poder venderlo.</span></div>" : "") +
           (!falta && varSel.desde ? '<div class="aviso-caja aviso mt-s">' + IC.alerta + "<span>Precio \"Desde\": confirme el precio de esta presentación.</span></div>" : "") +
-          (pa.especial ? '<div class="aviso-caja info mt-s">Precio especial de este cliente.</div>' : "") +
+          (pa.especial ? '<div class="aviso-caja info mt-s">Precio especial de este ' + esc(LP.voc("cliente")) + ".</div>" : "") +
           "</div>" +
           '<div class="mt"><div class="sub">Presentación elegida</div><div class="negrita">' + esc(LP.datos.descripcion(p, varSel)) + "</div>" +
-          '<div class="sub">Existencias: ' + textoExistencias(varSel) + "</div></div>" +
+          (LP.pers.modulo("inventario") ? '<div class="sub">Existencias: ' + textoExistencias(varSel) + "</div>" : "") + "</div>" +
           '<div class="mt"><div class="sub">Subtotal</div><div id="sv-sub" class="negrita azul num" style="font-size:24px"></div></div>' +
           "</div></div>";
       } else {
@@ -302,12 +302,12 @@ LP.comun = (function () {
       if (!varSel) return false;
       ui.limpiarErrores(el);
       var n = U.aEntero(cuerpo.querySelector("#sv-cajas").value);
-      if (!n || n < 1) { ui.toast("Escriba cuántas cajas (1 o más).", { tipo: "aviso" }); return false; }
+      if (!n || n < 1) { ui.toast("Escriba cuántas " + LP.voc("unidad", { plural: true }) + " (1 o más).", { tipo: "aviso" }); return false; }
       var precio = U.aCentavos(cuerpo.querySelector("#sv-precio").value);
       if (precio === null || precio <= 0) {
         var c = cuerpo.querySelector("#sv-precio");
         c.focus();
-        ui.toast("Escriba el precio por caja.", { tipo: "aviso" });
+        ui.toast("Escriba el precio por " + LP.voc("unidad") + ".", { tipo: "aviso" });
         return false;
       }
       var pa = precioActual();
@@ -413,8 +413,8 @@ LP.comun = (function () {
     var vacia = !D.productos().length && !D.ventas().length && D.clientes().every(function (c) { return c.id === "CL-0000"; });
     if (!vacia) return "";
     return '<div class="tarjeta mb" id="mp-vacia"><h3>Su empresa está vacía</h3><p class="sub">Empiece agregando sus productos y clientes. Si primero quiere practicar, cargue material de prueba: productos, clientes y ventas inventados que usted puede borrar con un toque.</p>' +
-      '<div class="grupo-botones">' + (LP.permisos.puede("catalogo:editar") ? '<a class="btn btn-primario" href="#/catalogo/nuevo">Agregar un producto</a>' : "") +
-      (LP.permisos.puede("clientes:editar") ? '<a class="btn" href="#/clientes/nuevo">Agregar un cliente</a>' : "") +
+      '<div class="grupo-botones">' + (LP.permisos.puede("catalogo:editar") ? '<a class="btn btn-primario" href="#/catalogo/nuevo">Agregar ' + LP.util.esc(LP.voc("producto", { art: "un" })) + "</a>" : "") +
+      (LP.permisos.puede("clientes:editar") ? '<a class="btn" href="#/clientes/nuevo">Agregar ' + LP.util.esc(LP.voc("cliente", { art: "un" })) + "</a>" : "") +
       '<button type="button" class="btn" data-mp="cargar">Cargar material de prueba</button></div></div>';
   }
   /** Acciones de los botones de bloquePrueba() y de Configuración. */

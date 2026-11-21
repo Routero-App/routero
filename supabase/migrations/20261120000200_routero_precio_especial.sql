@@ -15,7 +15,7 @@ begin
   perform routero_private.validar_cambios_sin_especiales(p_empresa,p_entidad,
     case when p_entidad='clientes' then p_cambios-'precios_especiales' else p_cambios end);
   if p_entidad='clientes' and p_cambios ? 'precios_especiales' then
-    perform routero_private.exigir_permiso(p_empresa,'config:empresa');
+    perform routero_private.exigir_permiso(p_empresa,'catalogo:editar');
     v:=p_cambios->'precios_especiales';
     if jsonb_typeof(v) is distinct from 'object' then raise exception 'precios especiales invalidos' using errcode='22023'; end if;
     if (select count(*) from jsonb_object_keys(v)) > 2000 then raise exception 'demasiados precios especiales' using errcode='22023'; end if;

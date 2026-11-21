@@ -11,9 +11,9 @@ var ctx={console:console,setTimeout:setTimeout,clearTimeout:clearTimeout,Promise
  delete c.preciosEspeciales[v.id];assert.equal(D.precioPara(c.id,v.id).precio,v.precio);
  [null,-1,'123',NaN,1.5].forEach(function(n){c.preciosEspeciales[v.id]=n;assert.equal(D.precioPara(c.id,v.id).especial,false);});
  console.log('✓ Especial se aplica sin permiso y con módulo oculto; datos inválidos no sustituyen la lista');
- // La cola real transporta acuerdos solo con config:empresa; otro perfil no los sobrescribe.
+ // La cola real transporta acuerdos solo con catalogo:editar; otro perfil no los sobrescribe.
  var A=require('./ayuda_sync_entidad'),m=A.nuevoMundo({srv:{cliente:function(){return {};}}});await m.D.iniciar();
- m.LP.permisos={puede:function(k){return k==='config:empresa';}};
+ m.LP.permisos={puede:function(k){return k==='catalogo:editar';}};
  var cli=m.D.guardarCliente({nombre:'Acuerdo',direccion:'Uno',preciosEspeciales:{[A.V1]:600}});
  assert.equal(m.D.cola().ops[0].cambios.precios_especiales[A.V1],600);
  m.D.cola().ops=[];cli.version=1;m.LP.permisos.puede=function(){return false;};cli.telefono='123';m.D.guardarCliente(cli);

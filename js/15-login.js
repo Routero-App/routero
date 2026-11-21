@@ -15,6 +15,24 @@ LP.login = (function () {
   var ROLES = { dueno: "Dueño", despacho: "Despacho", vendedor: "Vendedor", chofer: "Chofer" };
   var MARCA_CLAVES = ["nombre", "nombreCorto", "eslogan", "logo", "colorPrincipal", "colorAcento", "telefono", "email", "sitioWeb", "ciudad", "estado", "logoEnRecibo"];
   var cliente = null, capa = null, alListo = null, sesionAuth = null, membresias = [], sesion = null, recuperando = false;
+  var codigoPendiente = "", revisionSesion = 0;
+  function esRed(e) { return !!e && !e.status && !e.code && /fetch|network|load failed|offline|conexi[oó]n/i.test(String(e.message || e)); }
+  function cacheMembresias(usuario, valor) {
+    var clave = "routero:membresias:" + usuario;
+    try {
+      var legal = JSON.stringify(LP.legal && LP.legal.documentos ? LP.legal.documentos() : null);
+      if (valor !== undefined) localStorage.setItem(clave, JSON.stringify({ lista: valor, legal: legal }));
+      var registro = JSON.parse(localStorage.getItem(clave) || "null");
+      var lista = registro && registro.legal === legal ? registro.lista : null;
+      return Array.isArray(lista) ? lista.filter(function (m) { return m && m.empresa_id && m.empresa && m.rol; }) : null;
+    } catch (e) { return null; }
+  }
+  function reautenticar() {
+    revisionSesion++; recuperando = false; sesionAuth = null; sesion = null; membresias = [];
+    LP.permisos.poner(null);
+    if (LP.legal) LP.legal.cerrarSesion();
+    pEntrar("Su sesión venció o se cerró. Vuelva a entrar; sus cambios pendientes siguen guardados.");
+  }
 
   function nombrePerfil(m) { return (m.perfil && m.perfil.nombre) || ROLES[m.rol] || m.rol || "Sin perfil"; }
 
@@ -155,7 +173,7 @@ LP.login = (function () {
   }
   /** Registro (correo nuevo). Devuelve Promise<session|null>. */
   function registrar(correo, clave, nombre) {
-    return cliente.auth.signUp({ email: correo, password: clave, options: { data: Object.assign({ nombre: nombre }, LP.legal ? LP.legal.metadatosRegistro() : {}) } }).then(function (r) {
+    return cliente.auth.signUp({ email: correo, password: clave, options: { emailRedirectTo: location.origin + location.pathname + (codigoPendiente ? "?invitacion=" + encodeURIComponent(codigoPendiente) : ""), data: Object.assign({ nombre: nombre }, LP.legal ? LP.legal.metadatosRegistro() : {}) } }).then(function (r) {
       if (r.error) throw r.error;
       if (r.data.user && r.data.user.identities && r.data.user.identities.length === 0) throw { message: "User already registered" };
       return r.data.session || null;
@@ -189,6 +207,8 @@ LP.login = (function () {
     };
   }
   function pInvitacion(codigoInicial) {
+    codigoPendiente = codigoInicial || codigoPendiente;
+    codigoInicial = codigoPendiente;
     if(LP.legal)LP.legal.abandonar();
     var el = pantalla("Tengo una invitación", '<p class="sub mb">Escriba el código que le dio el dueño y cree su contraseña.</p>' + campo("lg-codigo", "Código de invitación", "text", codigoInicial || "", { foco: !codigoInicial, max: 30 }) + campo("lg-nombre", "Nombre visible (opcional)", "text", "", { auto: "nickname", max: 80 }) +
       campo("lg-correo", "Correo (el mismo al que le llegó la invitación)", "email", "", { auto: "username" }) + campo("lg-clave", "Contraseña (mínimo 8 letras o números)", "password", "", { nueva: true }) +
@@ -202,6 +222,7 @@ LP.login = (function () {
       if (!valida(c)) return error("Escriba su correo, por ejemplo nombre@correo.com.");
       if (!ya && k.length < 8) return error("La contraseña debe tener al menos 8 caracteres.");
       if (ya && !k) return error("Escriba su contraseña.");
+      codigoPendiente = cod;
       var b = el.querySelector("#lg-unir"); error(""); ocupado(b, true, "Uniéndome…");
       var p = ya ? cliente.auth.signInWithPassword({ email: c, password: k }).then(function (r) { if (r.error) throw r.error; return r.data.session; }) : registrar(c, k, nom);
       p.then(function (ses) {
@@ -209,7 +230,7 @@ LP.login = (function () {
         sesionAuth = ses;
         return (LP.legal ? LP.legal.antesDeSesion(cliente,ses.user.id,ses.user.email) : Promise.resolve(true)).then(function (si) {
           if (!si) return salir();
-          return cliente.rpc("routero_aceptar_invitacion", { p_codigo: cod }).then(function (r) { if (r.error) throw r.error; return conSesion(ses); });
+          return cliente.rpc("routero_aceptar_invitacion", { p_codigo: cod }).then(function (r) { if (r.error) throw r.error; codigoPendiente = ""; return conSesion(ses); });
         });
       }).catch(function (e) { error(msgError(e)); ocupado(b, false, "Unirme a la empresa"); });
     };
@@ -252,14 +273,30 @@ LP.login = (function () {
 
   /* ---------- sesión y empresa ---------- */
   function conSesion(ses) {
+    if (recuperando) return Promise.resolve();
     if (!ses) return pEntrar();
+    var revision = ++revisionSesion;
+    function vigente() { return revision === revisionSesion && !recuperando && sesionAuth === ses; }
     sesionAuth = ses;
     pantalla("Un momento…", '<p class="sub">Buscando sus empresas…</p>');
-    return (LP.legal ? LP.legal.antesDeSesion(cliente,ses.user.id,ses.user.email) : Promise.resolve(true)).then(function (si) {
+    return (LP.legal ? LP.legal.antesDeSesion(cliente,ses.user.id,ses.user.email) : Promise.resolve(true)).catch(function (e) {
+      if (esRed(e) && cacheMembresias(ses.user.id)) return true;
+      throw e;
+    }).then(function (si) {
+      if (!vigente()) return null;
       if (!si) { salir(); return null; }
-      return cliente.rpc("routero_mis_membresias");
+      if (codigoPendiente) { pCodigoConSesion(); return null; }
+      return cliente.rpc("routero_mis_membresias").then(function (r) {
+        if (r.error) throw r.error;
+        if (vigente()) cacheMembresias(ses.user.id, r.data || []);
+        return r;
+      }).catch(function (e) {
+        var guardadas = esRed(e) && cacheMembresias(ses.user.id);
+        if (guardadas && guardadas.length) return { data: guardadas };
+        throw e;
+      });
     }).then(function (r) {
-      if (!r) return;
+      if (!r || !vigente()) return;
       if (r.error) {
         if (/jwt|expired|401/i.test(String(r.error.message) + r.error.code)) return cliente.auth.signOut().then(function () { pEntrar("Su sesión venció. Vuelva a entrar."); });
         throw r.error;
@@ -269,16 +306,34 @@ LP.login = (function () {
       if (membresias.length === 1) return elegir(membresias[0]);
       pElegir();
     }).catch(function (e) {
+      if (!vigente()) return;
+      if (/jwt|expired|401|PGRST30[12]/i.test(String(e.message) + e.code + e.status)) return reautenticar();
       pantalla("No se pudo entrar", '<p class="texto-confirmar">' + esc(msgError(e)) + '</p><button type="button" class="btn btn-primario btn-enorme" id="lg-reint">Reintentar</button>', '<div class="login-pie"><button type="button" class="btn" id="lg-salir">Cerrar sesión</button></div>');
       capa.querySelector("#lg-reint").onclick = function () { conSesion(ses); };
       capa.querySelector("#lg-salir").onclick = salir;
     });
+  }
+  function pCodigoConSesion() {
+    var el = pantalla("Aceptar invitación", '<p class="sub">Va a usar el código ' + esc(codigoPendiente) + ' con la cuenta ' + esc(sesionAuth.user.email) + '.</p><button type="button" class="btn btn-primario btn-enorme" id="lg-aceptar">Unirme a la empresa</button>',
+      '<div class="login-pie"><button type="button" class="btn" id="lg-cancelar">Cancelar</button><button type="button" class="btn" id="lg-salir">Usar otra cuenta</button></div>');
+    el.querySelector("#lg-cancelar").onclick = function () { codigoPendiente = ""; conSesion(sesionAuth); };
+    el.querySelector("#lg-salir").onclick = function () { pInvitacion(codigoPendiente); };
+    el.querySelector("#lg-aceptar").onclick = function () {
+      var actor = sesionAuth, codigo = codigoPendiente, b = el.querySelector("#lg-aceptar");
+      ocupado(b, true);
+      cliente.rpc("routero_aceptar_invitacion", { p_codigo: codigo }).then(function (r) {
+        if (sesionAuth !== actor || recuperando) return;
+        if (r.error) throw r.error;
+        codigoPendiente = ""; return conSesion(actor);
+      }).catch(function (e) { error(msgError(e)); ocupado(b, false); });
+    };
   }
   function nombreDe(user) {
     var m = (user && user.user_metadata) || {};
     return String(m.nombre || (user && user.email ? user.email.split("@")[0] : "Usuario"));
   }
   function elegir(m) {
+    if (recuperando || !sesionAuth) return;
     var user = sesionAuth.user;
     sesion = { rol: m.rol, perfil: m.perfil || null, empresaId: m.empresa_id, empresa: m.empresa, usuarioId: user.id, correo: user.email, nombre: nombreDe(user) };
     LP.permisos.poner(sesion);
@@ -329,20 +384,28 @@ LP.login = (function () {
     if (!activo) return Promise.resolve();
     if (!window.supabase || !window.supabase.createClient) return Promise.resolve();
     try { localStorage.removeItem("lapopular:marca-cache"); } catch (e) { /* nada */ }   // antes de entrar se ve "Routero", no la empresa de la vez anterior
+    recuperando = /(?:^#|[&?])type=recovery(?:&|$)/.test(location.hash);
     cliente = window.supabase.createClient(cfg.url, cfg.publishableKey, { auth: { storageKey: "routero-auth", persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
     var codigo = "", h = location.hash.match(/^#\/invitacion\/([A-Za-z0-9-]+)/) || location.search.match(/[?&]invitacion=([A-Za-z0-9-]+)/);
     if (h) { codigo = h[1]; try { history.replaceState(null, "", location.pathname); } catch (e) { /* nada */ } }
+    codigoPendiente = codigo;
+    if (recuperando) pNuevaClave();
     return new Promise(function (listo) {
       alListo = listo;
       cliente.auth.onAuthStateChange(function (ev) {
-        if (ev === "PASSWORD_RECOVERY") setTimeout(pNuevaClave, 0);
+        if (ev === "PASSWORD_RECOVERY") {
+          recuperando = true; revisionSesion++;
+          setTimeout(function () { if (!capa || !capa.querySelector("#lg-k1")) pNuevaClave(); }, 0);
+        }
+        if (ev === "SIGNED_OUT") { revisionSesion++; setTimeout(reautenticar, 0); }
       });
+      var revisionArranque = revisionSesion;
       cliente.auth.getSession().then(function (r) {
-        if (recuperando) return;
+        if (recuperando || revisionArranque !== revisionSesion) return;
         if (r.data && r.data.session) conSesion(r.data.session);
         else if (codigo) pInvitacion(codigo);
         else pEntrar();
-      }, function () { pEntrar(); });
+      }, function () { if (!recuperando && revisionArranque === revisionSesion) pEntrar(); });
     });
   }
 
@@ -405,7 +468,7 @@ LP.login = (function () {
         try {
           if (LP.legal) await LP.legal.registrarActual("equipo_invitar");
           var actual = LP.login.sesion();
-          if (!actual || actual.usuarioId !== actor.usuarioId || actual.empresaId !== actor.empresaId || !LP.permisos.puede("equipo:gestionar")) throw new Error("La sesi�n cambi�. Vuelva a intentarlo.");
+          if (!actual || actual.usuarioId !== actor.usuarioId || actual.empresaId !== actor.empresaId || !LP.permisos.puede("equipo:gestionar")) throw new Error("La sesión cambió. Vuelva a intentarlo.");
           var r2 = await cliente.rpc("routero_invitar_perfil", { p_empresa: actor.empresaId, p_correo: c, p_perfil: sel.value });
           if (r2.error) throw r2.error;
           var inv = r2.data, enlace = location.origin + location.pathname + "#/invitacion/" + inv.codigo;
@@ -429,6 +492,6 @@ LP.login = (function () {
     }).catch(function (e) { el.innerHTML = '<div class="login-error">' + esc(msgError(e)) + "</div>"; });
   }
 
-  return { activo: activo, iniciar: iniciar, alMostrar: alMostrar, salir: salir, subirMarca: subirMarca, pintarEquipo: pintarEquipo, msgError: msgError, sesion: function () { return sesion; }, cliente: function () { return cliente; } };
+  return { activo: activo, iniciar: iniciar, alMostrar: alMostrar, salir: salir, reautenticar: reautenticar, subirMarca: subirMarca, pintarEquipo: pintarEquipo, msgError: msgError, sesion: function () { return sesion; }, cliente: function () { return cliente; } };
 })();
 

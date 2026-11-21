@@ -8,12 +8,13 @@
   "use strict";
   var U = LP.util, ui = LP.ui, D = LP.datos, IC = LP.ui.IC, voc = LP.voc;
   var SECCIONES = [["cuenta", "Mi cuenta"], ["empresa", "Empresa y recibo"], ["personalizar", "Personalizar"], ["impresora", "Impresora"], ["numeracion", "Numeración"], ["impuestos", "Impuestos"], ["inventario", "Inventario"],
-    ["vendedores", "Vendedores"], ["zonas", "Zonas y días"], ["camiones", "Camiones"], ["precio", "Precio y mínimo"],
+    ["vendedores", "Vendedores"], ["zonas", "Zonas y días"], ["camiones", "Camiones"], ["bases", "Bases"], ["precio", "Precio y mínimo"],
     ["equipo", "Equipo"], ["traer-piloto", "Traer datos del piloto"], ["respaldo", "Respaldo"], ["demo", "Material de prueba"], ["borrar", "Borrar todo"], ["acerca", "Acerca de"]];
   /** Nombre de la sección en el menú de Configuración: vendedores y camiones usan el vocabulario de la empresa. */
   function nombreSeccion(s) {
     if (s[0] === "vendedores") return LP.voc("vendedor", { plural: true, mayus: true });
     if (s[0] === "camiones") return LP.voc("vehiculo", { plural: true, mayus: true });
+    if (s[0] === "bases") return LP.bases.t("bases.titulo");
     return s[1];
   }
   /** Secciones que esta persona puede ver ("Equipo" solo existe con inicio de sesión). */
@@ -362,7 +363,7 @@
           if (rt) chofer = UUID.test(c.id) ?
             '<select class="entrada" data-ch="' + i + '" aria-label="Chofer de ' + esc(c.nombre) + '" style="min-width:180px">' + opcionesChofer([], c.choferId || "") + "</select>" :
             '<button type="button" class="btn btn-chico" data-activar="' + i + '" title="Este camión es de antes de Routero: actívelo para asignarle un chofer y compartirlo con su equipo">Activar en Routero</button>';
-          return '<div class="fila" style="flex-wrap:wrap"><input class="entrada" data-n="' + i + '" value="' + esc(c.nombre) + '" aria-label="Nombre del camión"><input class="entrada" data-c="' + i + '" value="' + c.capacidad + '" inputmode="numeric" style="width:120px" aria-label="Capacidad"><span class="sub">cajas</span>' + chofer +
+          return '<div class="fila" style="flex-wrap:wrap"><input class="entrada" data-n="' + i + '" value="' + esc(c.nombre) + '" aria-label="Nombre del camión"><input class="entrada" data-c="' + i + '" value="' + c.capacidad + '" inputmode="numeric" style="width:120px" aria-label="Capacidad"><span class="sub">cajas</span>' + chofer + LP.bases.selectoresCamion(cfg, c, i) +
             '<button type="button" class="btn-icono peligro" data-quitar="' + i + '" aria-label="Quitar camión">' + IC.cerrar + "</button></div>";
         }).join("") + "</div>" +
         '<div class="grupo-botones mt" style="justify-content:flex-end"><button type="button" class="btn" data-agregar>' + IC.mas + 'Agregar camión</button><button type="button" class="btn btn-primario" data-g>Guardar camiones</button></div>';
@@ -383,6 +384,9 @@
           if (!n || !cap || cap < 1) ok = false; else { cam.nombre = n; cam.capacidad = cap; }
           var sel = el.querySelector('[data-ch="' + i + '"]');
           if (sel) cam.choferId = sel.value;
+          var bs = el.querySelector('[data-bsal="' + i + '"]'), bp = el.querySelector('[data-bpar="' + i + '"]');
+          if (bs) cam.baseSalidaId = bs.value;
+          if (bp) cam.baseEstacionamientoId = bp.value;
         });
         if (!ok) { ui.toast("Cada camión necesita nombre y capacidad.", { tipo: "aviso" }); return null; }
         var asig = el.querySelector("#cc-asig"); if (asig) c.asignacionChofer = asig.value;
@@ -412,6 +416,9 @@
           });
       });
     },
+
+    /* ---------------- Bases: de dónde salen y dónde se estacionan los camiones (js/27-bases.js) ---------------- */
+    bases: function (el) { LP.bases.pintar(el, function () { var r = el.closest(".contenido") || document, c = r.querySelector("#sec-camiones"); if (c) pintarSeccion(r, "camiones"); }); },
 
     /* ---------------- Precio y pedido mínimo ---------------- */
     precio: function (el, cfg) {

@@ -144,6 +144,7 @@ psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_perfiles.sql
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_personalizacion.sql
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_precio_especial.sql
 echo "✓ personalización: solo config:empresa guarda, validación estricta (claves, tipos, valores, tamaño), versión, aislamiento entre empresas, mis_membresias, sin escritura directa, permisos de las funciones"
+PLANTILLAS_PGURL="$PGURL/lp_pers" node pruebas/prueba_plantillas_sql.js
 
 echo "== Hallazgos 10 y 11: base v1 CON datos y permisos por defecto de Supabase, luego v2 y 20261119"
 boot lp_backfill

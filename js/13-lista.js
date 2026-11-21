@@ -12,13 +12,18 @@ LP.lista = (function () {
   "use strict";
   var U = LP.util, ui = LP.ui, IC = LP.ui.IC, esc = U.esc, D = null;
   var POR_PAGINA = 50;
-  var ORDENES = [
-    ["categoria", "Categoría (A–Z)"], ["az", "Nombre A–Z"], ["za", "Nombre Z–A"], ["precioAsc", "Precio: menor a mayor"],
-    ["precioDesc", "Precio: mayor a menor"], ["vendidos", "Más vendidos (30 días)"], ["existencias", "Existencias (menos primero)"],
-    ["recientes", "Recientes"]
-  ];
-  var ESPECIALES = [["sinprecio", "Sin precio"], ["sugeridos", "Sugeridos"], ["desde", "Precio “Desde”"], ["bajo", "Stock bajo / agotado"], ["soda", "Soda Tax"], ["inactivos", "Inactivos"]];
-  var colador = (typeof Intl !== "undefined" && Intl.Collator) ? new Intl.Collator("es", { numeric: true, sensitivity: "base" }) : { compare: function (a, b) { return a < b ? -1 : a > b ? 1 : 0; } };
+  var ORDENES = LP.i18n.vivo(function () { return [
+    ["categoria", LP.t("lista.1")], ["az", LP.t("lista.2")], ["za", LP.t("lista.3")], ["precioAsc", LP.t("lista.4")],
+    ["precioDesc", LP.t("lista.5")], ["vendidos", LP.t("lista.6")], ["existencias", LP.t("lista.7")],
+    ["recientes", LP.t("lista.8")]
+  ] });
+  var ESPECIALES = LP.i18n.vivo(function () { return [["sinprecio", LP.t("lista.9")], ["sugeridos", LP.t("lista.a")], ["desde", LP.t("lista.b")], ["bajo", LP.t("lista.c")], ["soda", LP.t("lista.d")], ["inactivos", LP.t("lista.e")]] });
+  var coladores = {};
+  var colador = { compare: function (a, b) {                 // ordena según el idioma actual
+    if (typeof Intl === "undefined" || !Intl.Collator) return a < b ? -1 : a > b ? 1 : 0;
+    var loc = LP.i18n.locale();
+    return (coladores[loc] || (coladores[loc] = new Intl.Collator(loc, { numeric: true, sensitivity: "base" }))).compare(a, b);
+  } };
   var cache = null, cacheVend = null, estados = {};
 
   function datos() { return D || (D = LP.datos); }
@@ -146,10 +151,10 @@ LP.lista = (function () {
   function renglonHtml(x, op) {
     var p = x.p, v = x.v, c = LP.comun, m = que(op);
     var pp = op && op.clienteId ? datos().precioPara(op.clienteId, v.id) : null;
-    var insig = (p.demo ? ui.insignia("Prueba", "neutro") + " " : "") + (p.activo === false || v.activo === false ? ui.insignia("Inactivo", "neutro") + " " : "") + (v.sugerido ? c.insigniaSugerido() + " " : "") +
-      (p.aplicaSodaTax && op && op.mostrarSoda ? ui.insignia("Soda Tax", "naranja") + " " : "");
-    var sub = insig + esc(p.categoria) + (m.sku && v.sku ? " · SKU " + esc(v.sku) : "") + (v.unidades ? " · " + v.unidades + " u/" + esc(LP.voc("unidad")) : "") +
-      (x.vend ? " · " + U.plural(x.vend, LP.voc("unidad"), LP.voc("unidad", { plural: true })) + " en 30 días" : "");
+    var insig = (p.demo ? ui.insignia(LP.t("com.1l"), "neutro") + " " : "") + (p.activo === false || v.activo === false ? ui.insignia("Inactivo", "neutro") + " " : "") + (v.sugerido ? c.insigniaSugerido() + " " : "") +
+      (p.aplicaSodaTax && op && op.mostrarSoda ? ui.insignia(LP.t("lista.d"), "naranja") + " " : "");
+    var sub = insig + esc(p.categoria) + (m.sku && v.sku ? " " + LP.t("lista.f") + " " + esc(v.sku) : "") + (v.unidades ? " · " + v.unidades + " u/" + esc(LP.voc("unidad")) : "") +
+      (x.vend ? " · " + U.plural(x.vend, LP.voc("unidad"), LP.voc("unidad", { plural: true })) + " " + LP.t("lista.g") : "");
     var cuerpo = (m.foto ? fotoHtml(p, v) : "") + '<div class="crece"><div class="nombre-fila">' + esc(nombreRenglon(p, v)) + '</div><div class="sub">' + sub + "</div></div>" +
       '<div class="derecha">' + (m.precio ? '<div class="negrita">' + c.precioHtml(v, pp && pp.especial ? pp.precio : undefined) + "</div>" : "") + (m.existencias ? '<div class="sub">' + existenciasHtml(v) + "</div>" : "") + "</div>";
     if (op && op.href) return '<a class="fila-lista renglon-var" data-v="' + esc(v.id) + '" href="' + esc(op.href(x)) + '">' + cuerpo + "</a>";
@@ -172,13 +177,13 @@ LP.lista = (function () {
     var cats = datos().config().categorias || [];
     el.innerHTML = '<div class="lista-barra">' +
       '<div class="fila fila-busqueda" style="flex-wrap:nowrap"><div class="buscador" style="flex:1">' + IC.buscar +
-      '<input type="search" id="' + idQ + '" placeholder="' + esc(op.placeholder || "Buscar producto, tamaño, sabor o SKU…") + '" value="' + esc(est.q) + '" autocomplete="off" aria-label="Buscar"></div>' +
+      '<input type="search" id="' + idQ + '" placeholder="' + esc(op.placeholder || LP.t("lista.h")) + '" value="' + esc(est.q) + '" autocomplete="off" aria-label="' + esc(LP.t("pos.1k")) + '"></div>' +
       '</div>' +
-      '<div class="chips mt-s" id="li-cats" role="group" aria-label="Categorías"></div>' +
-      '<div class="chips mt-s" id="li-filtros">' +       '<select class="chip" id="li-orden" aria-label="Ordenar por">' + ORDENES.filter(function (o) { return o[0] !== "existencias" || LP.pers.modulo("inventario"); }).map(function (o) { return '<option value="' + o[0] + '"' + (pr.orden === o[0] ? " selected" : "") + ">Ordenar: " + o[1] + "</option>"; }).join("") + "</select>" +'<select class="chip" id="li-tam" aria-label="Tamaño"><option value="">Tamaño: todos</option>' +
+      '<div class="chips mt-s" id="li-cats" role="group" aria-label="' + esc(LP.t("lista.i")) + '"></div>' +
+      '<div class="chips mt-s" id="li-filtros">' +       '<select class="chip" id="li-orden" aria-label="' + esc(LP.t("lista.j")) + '">' + ORDENES.filter(function (o) { return o[0] !== "existencias" || LP.pers.modulo("inventario"); }).map(function (o) { return '<option value="' + o[0] + '"' + (pr.orden === o[0] ? " selected" : "") + ">" + LP.t("lista.k") + " " + o[1] + "</option>"; }).join("") + "</select>" +'<select class="chip" id="li-tam" aria-label="' + esc(LP.t("lista.l")) + '"><option value="">' + LP.t("lista.m") + '</option>' +
       tamanos().map(function (t) { return '<option value="' + esc(t) + '"' + (pr.tam === t ? " selected" : "") + ">" + esc(t) + "</option>"; }).join("") + "</select>" +
-      (LP.pers.modulo("inventario") ? '<button type="button" class="chip" id="li-stock" aria-pressed="false">Con existencias</button>' : "") +
-      '<button type="button" class="chip" id="li-agrupar" aria-pressed="false">Agrupar por producto</button>' +
+      (LP.pers.modulo("inventario") ? '<button type="button" class="chip" id="li-stock" aria-pressed="false">' + LP.t("lista.n") + '</button>' : "") +
+      '<button type="button" class="chip" id="li-agrupar" aria-pressed="false">' + LP.t("lista.o") + '</button>' +
       (op.especiales ? ESPECIALES.filter(function (f) { return (f[0] !== "bajo" || LP.pers.modulo("inventario")) && (f[0] !== "soda" || LP.pers.modulo("impuestos")); }).map(function (f) { return '<button type="button" class="chip" data-esp="' + f[0] + '">' + esc(f[1]) + "</button>"; }).join("") : "") +
       (op.extrasHtml || "") + "</div></div>" +
       '<div id="li-res"></div>';
@@ -186,7 +191,7 @@ LP.lista = (function () {
     LP.fotos.enlazar(el);          // tocar una miniatura abre el visor sin tocar el renglón
 
     function pintarCats() {
-      var h = '<button type="button" class="chip' + (!pr.cat ? " activo" : "") + '" data-cat="">Todas</button>' +
+      var h = '<button type="button" class="chip' + (!pr.cat ? " activo" : "") + '" data-cat="">' + LP.t("com.m") + '</button>' +
         cats.map(function (c, i) { return '<button type="button" class="chip' + (pr.cat === c ? " activo" : "") + '" data-cat="' + i + '">' + esc(c) + "</button>"; }).join("");
       el.querySelector("#li-cats").innerHTML = h;
       var bs = el.querySelector("#li-stock");
@@ -206,12 +211,12 @@ LP.lista = (function () {
         var vistos = {}, grupos = [];
         r.forEach(function (x) { if (!vistos[x.p.id]) { vistos[x.p.id] = { p: x.p, vars: [] }; grupos.push(vistos[x.p.id]); } vistos[x.p.id].vars.push(x.v); });
         items = grupos; total = grupos.length; unidad = [LP.voc("producto"), LP.voc("producto", { plural: true })];
-      } else { items = r; total = r.length; unidad = ["presentación", "presentaciones"]; }
+      } else { items = r; total = r.length; unidad = [LP.t("lista.p"), "presentaciones"]; }
       var paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
       if (est.pagina >= paginas) est.pagina = paginas - 1;
       var trozo = items.slice(est.pagina * POR_PAGINA, (est.pagina + 1) * POR_PAGINA), h;
       if (!trozo.length) {
-        h = '<div class="tarjeta mt-s">' + (op.vacioHtml ? op.vacioHtml(est.q) : ui.vacio("No se encontró nada", "Cambie la búsqueda o quite algún filtro.")) + "</div>";
+        h = '<div class="tarjeta mt-s">' + (op.vacioHtml ? op.vacioHtml(est.q) : ui.vacio(LP.t("lista.q"), LP.t("lista.r"))) + "</div>";
       } else if (pr.agrupar) {
         h = '<p class="sub mt-s">' + U.plural(total, unidad[0], unidad[1]) + "</p>" + op.htmlProducto(trozo);
       } else if (op.vista === "cuadricula") {
@@ -221,7 +226,7 @@ LP.lista = (function () {
         // por categorías: un encabezado cada vez que cambia la categoría (el orden por categoría las junta; con otro orden se repiten)
         var cat = null, partes = [];
         trozo.forEach(function (x) {
-          if (x.p.categoria !== cat) { cat = x.p.categoria; partes.push('<div class="lista-cat-titulo">' + esc(cat || "Sin categoría") + "</div>"); }
+          if (x.p.categoria !== cat) { cat = x.p.categoria; partes.push('<div class="lista-cat-titulo">' + esc(cat || LP.t("lista.s")) + "</div>"); }
           partes.push(renglonHtml(x, op));
         });
         h = '<p class="sub mt-s" id="li-cuenta">' + U.plural(total, unidad[0], unidad[1]) + '</p><div class="lista-filas lista-plana lista-por-categorias">' + partes.join("") + "</div>";

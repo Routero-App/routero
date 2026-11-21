@@ -11,6 +11,7 @@ Casos:
 """
 import os, sys
 from playwright.sync_api import sync_playwright, expect
+from idioma_es import IDIOMA_ES
 sys.path.insert(0, os.path.dirname(__file__))
 import e2e_login as L
 
@@ -34,7 +35,7 @@ def correr(nombre, url, nav):
 
     # ---------- 1) un solo dispositivo, sin login ----------
     ctx = nav.new_context(viewport={"width": 1194, "height": 834})
-    ctx.add_init_script("window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_LOGIN = true; window.LP_SIN_ASISTENTE = true;")
+    ctx.add_init_script(IDIOMA_ES + "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_LOGIN = true; window.LP_SIN_ASISTENTE = true;")
     pg = ctx.new_page()
     pg.on("console", lambda m: errores.append(m.text) if m.type in ("error", "warning") else None)
     pg.on("pageerror", lambda e: errores.append(str(e)))

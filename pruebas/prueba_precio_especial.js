@@ -1,6 +1,6 @@
 "use strict";
 var assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm'),path=require('path');
-var ctx={console:console,setTimeout:setTimeout,clearTimeout:clearTimeout,Promise:Promise};ctx.window=ctx;ctx.LP_SIN_ASISTENTE=true;vm.createContext(ctx);
+var ctx={console:console,setTimeout:setTimeout,clearTimeout:clearTimeout,Promise:Promise};ctx.window=ctx;ctx.LP_SIN_ASISTENTE=true;vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
 ['02-util.js','00-datos-semilla.js','01-almacen.js'].forEach(function(f){vm.runInContext(fs.readFileSync(path.join(__dirname,'../js',f),'utf8'),ctx);});
 (async function(){
  var LP=ctx.LP,D=LP.datos;await D.iniciar();

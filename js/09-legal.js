@@ -12,18 +12,18 @@ LP.legal = (function () {
     var r={}; Object.keys(d).forEach(function(k){r[k]={id:d[k].id,sha256:d[k].sha256};}); return r;
   }
   function enlacesHtml() {
-    return '<nav class="legal-enlaces" aria-label="Documentos legales">' + Object.keys(LP.LEGALES.documentos).map(function (k) {
+    return '<nav class="legal-enlaces" aria-label="' + esc(LP.t("leg.1")) + '">' + Object.keys(LP.LEGALES.documentos).map(function (k) {
       return '<a href="legal/' + k + '.html" target="_blank" rel="noopener" data-legal-doc="' + k + '">' + esc(LP.LEGALES.documentos[k].titulo) + '</a>';
-    }).join(" · ") + '</nav>' + (LP.login && LP.login.sesion() ? '<button type="button" class="btn" data-legal-exportar>Descargar mis aceptaciones</button>' : "");
+    }).join(" · ") + '</nav>' + (LP.login && LP.login.sesion() ? '<button type="button" class="btn" data-legal-exportar>' + LP.t("leg.2") + '</button>' : "");
   }
   function casillasHtml(contexto, opcional) {
     if (omitido()) return "";
-    return '<fieldset class="legal-casillas" data-legal-contexto="' + esc(contexto) + '"' + (opcional ? ' data-legal-opcional="1"' : "") + '><legend>Condiciones y privacidad</legend>' +
-      '<label class="casilla"><input type="checkbox" data-legal-terminos> <span>Acepto los <a href="legal/terminos.html" target="_blank" rel="noopener" data-legal-doc="terminos">Términos y condiciones</a>.</span></label>' +
-      '<label class="casilla"><input type="checkbox" data-legal-privacidad> <span>He leído la <a href="legal/privacidad.html" target="_blank" rel="noopener" data-legal-doc="privacidad">Política de privacidad</a>.</span></label>' +
-      '<p class="sub">Son dos decisiones separadas. No autorizan publicidad ni cargos. ' +
-      (opcional ? 'No es necesario marcarlas para recuperar el acceso o ejercer sus derechos.' : 'La aceptación corresponde a quien usa Routero; no sustituye permisos de sus clientes.') + '</p>' +
-      (!listo() ? '<p class="legal-borrador">Documentos en preparación. La contratación comercial aún no está habilitada.</p>' : '') +
+    return '<fieldset class="legal-casillas" data-legal-contexto="' + esc(contexto) + '"' + (opcional ? ' data-legal-opcional="1"' : "") + '><legend>' + LP.t("leg.3") + '</legend>' +
+      '<label class="casilla"><input type="checkbox" data-legal-terminos> <span>' + LP.t("leg.4") + ' <a href="legal/terminos.html" target="_blank" rel="noopener" data-legal-doc="terminos">' + LP.t("leg.5") + '</a>.</span></label>' +
+      '<label class="casilla"><input type="checkbox" data-legal-privacidad> <span>' + LP.t("leg.6") + ' <a href="legal/privacidad.html" target="_blank" rel="noopener" data-legal-doc="privacidad">' + LP.t("leg.7") + '</a>.</span></label>' +
+      '<p class="sub">' + LP.t("leg.8") + ' ' +
+      (opcional ? LP.t("leg.9") : LP.t("leg.a")) + '</p>' +
+      (!listo() ? '<p class="legal-borrador">' + LP.t("leg.b") + '</p>' : '') +
       '<p class="legal-error" role="alert"></p></fieldset>';
   }
   function validar(el) {
@@ -31,8 +31,8 @@ LP.legal = (function () {
     var f = el.querySelector("[data-legal-contexto]"); if (!f) return true;
     var t = f.querySelector("[data-legal-terminos]").checked, p = f.querySelector("[data-legal-privacidad]").checked;
     if (f.hasAttribute("data-legal-opcional")) return true;
-    var msg = !listo() ? "Los documentos están en preparación. Todavía no se puede contratar Routero." :
-      !t || !p ? "Marque por separado Términos y condiciones y Política de privacidad." : "";
+    var msg = !listo() ? LP.t("leg.c") :
+      !t || !p ? LP.t("leg.d") : "";
     f.querySelector(".legal-error").textContent = msg;
     if (msg) { f.querySelector(!t ? "[data-legal-terminos]" : "[data-legal-privacidad]").focus(); return false; }
     ultima = { id:crypto.randomUUID(), contexto:f.getAttribute("data-legal-contexto"), documentos:documentos(), terminos:true, privacidad:true,
@@ -50,22 +50,22 @@ LP.legal = (function () {
       p_usuario_esperado:usuario });
     if (r.error) throw r.error;
     if(!r.data || r.data.id!==captura.id || !r.data.fecha_servidor || isNaN(Date.parse(r.data.fecha_servidor)))
-      throw new Error("No se recibió un comprobante válido de aceptación.");
+      throw new Error(LP.t("leg.e"));
     return r.data;
   }
   function pedir(sb, usuario) {
     return new Promise(function (ok, mal) {
       var caja = document.createElement("div"); caja.className = "legal-capa"; caja.setAttribute("role","dialog"); caja.setAttribute("aria-modal","true");
-      caja.setAttribute("aria-label","Términos y privacidad de Routero");
-      caja.innerHTML = '<section class="legal-caja"><h2>Antes de continuar</h2>' + casillasHtml("sesion") +
-        '<button type="button" class="btn btn-primario" data-legal-continuar>Continuar</button><button type="button" class="btn" data-legal-salir>Cerrar sesión</button></section>';
+      caja.setAttribute("aria-label",LP.t("leg.f"));
+      caja.innerHTML = '<section class="legal-caja"><h2>' + LP.t("leg.g") + '</h2>' + casillasHtml("sesion") +
+        '<button type="button" class="btn btn-primario" data-legal-continuar>' + LP.t("leg.h") + '</button><button type="button" class="btn" data-legal-salir>' + LP.t("leg.i") + '</button></section>';
       document.body.appendChild(caja);
       caja.querySelector("[data-legal-salir]").onclick = function () { caja.remove(); ok(false); };
       caja.querySelector("[data-legal-continuar]").onclick = async function () {
         if (!validar(caja)) return;
         this.disabled = true;
         try { await registrar(sb,null,ultima,usuario); ultima=null; caja.remove(); ok(true); }
-        catch(e) { caja.querySelector(".legal-error").textContent = "No se pudo guardar la aceptación. Revise la conexión e intente otra vez."; this.disabled=false; }
+        catch(e) { caja.querySelector(".legal-error").textContent = LP.t("leg.j"); this.disabled=false; }
       };
       caja.querySelector("input").focus();
     });
@@ -74,15 +74,15 @@ LP.legal = (function () {
     if (omitido() || !listo()) return true;
     if(ultima && ((ultima.actor && ultima.actor.usuarioId!==usuario) ||
        (ultima.correoEsperado && ultima.correoEsperado!==String(correo||"").toLowerCase())))
-      throw new Error("La cuenta cambió. Vuelva a marcar las dos casillas.");
+      throw new Error(LP.t("leg.k"));
     identidad={usuarioId:usuario};
     var r = await sb.rpc("routero_legal_estado", {});
     if (r.error) throw r.error;
-    if(!r.data || r.data.usuario_id!==usuario)throw new Error("La cuenta cambió. Vuelva a entrar.");
+    if(!r.data || r.data.usuario_id!==usuario)throw new Error(LP.t("leg.l"));
     if(r.data && r.data.habilitado) {
       var ds=documentos();
       if(Object.keys(ds).some(function(k){return r.data[k+"_id"]!==ds[k].id;}))
-        throw new Error("Hay documentos nuevos. Actualice Routero antes de continuar.");
+        throw new Error(LP.t("leg.m"));
     }
     if (ultima) { await registrar(sb,null,ultima,usuario); ultima=null; return true; }
     return r.data && r.data.vigente ? true : pedir(sb,usuario);
@@ -90,17 +90,17 @@ LP.legal = (function () {
   async function registrarActual(contexto) {
     if (omitido() || !listo()) return;
     var s = LP.login && LP.login.sesion();
-    if (!s || !ultima || ultima.contexto !== contexto) throw new Error("Falta la aceptación de este formulario.");
+    if (!s || !ultima || ultima.contexto !== contexto) throw new Error(LP.t("leg.n"));
     if(!ultima.actor || ultima.actor.usuarioId!==s.usuarioId || ultima.actor.empresaId!==s.empresaId)
-      throw new Error("La sesión cambió. Vuelva a aceptar este formulario.");
+      throw new Error(LP.t("leg.o"));
     var captura = publica(ultima); ultima=null;
     captura.empresaId=s.empresaId; captura.usuarioId=s.usuarioId;
     var l = (LP.datos.meta("legalPendientes") || []).slice(); l.push(captura);
     LP.datos.guardarMeta("legalPendientes",l);
     await LP.datos.guardarAhora();
-    if (LP.datos.estado() !== "guardado") throw new Error("No se guardó la aceptación en este dispositivo.");
+    if (LP.datos.estado() !== "guardado") throw new Error(LP.t("leg.p"));
     // La operación comercial puede continuar offline: se conserva fecha declarada y se distingue de la fecha del servidor.
-    try { await sincronizarPendientes(); } catch(e) { if(LP.ui)LP.ui.toast("Aceptación pendiente de sincronizar.",{tipo:"aviso"}); }
+    try { await sincronizarPendientes(); } catch(e) { if(LP.ui)LP.ui.toast(LP.t("leg.q"),{tipo:"aviso"}); }
   }
   function sincronizarPendientes() {
     if (omitido() || !listo()) return Promise.resolve();
@@ -122,8 +122,8 @@ LP.legal = (function () {
             if(rechazada){rechazada.estado="rechazada";rechazada.codigoError=String(e.code);}
             LP.datos.guardarMeta("legalPendientes",guardadas);
             await LP.datos.guardarAhora();
-            if(LP.datos.estado()!=="guardado")throw new Error("No se guardó el estado de la evidencia.");
-            if(LP.ui)LP.ui.toast("Hay una aceptación rechazada por revisar.",{tipo:"aviso"});
+            if(LP.datos.estado()!=="guardado")throw new Error(LP.t("leg.r"));
+            if(LP.ui)LP.ui.toast(LP.t("leg.s"),{tipo:"aviso"});
             continue;
           }
           throw e;
@@ -132,7 +132,7 @@ LP.legal = (function () {
         var actual=LP.datos.meta("legalPendientes") || [];
         LP.datos.guardarMeta("legalPendientes",actual.filter(function(x){return x.id!==c.id;}));
         await LP.datos.guardarAhora();
-        if(LP.datos.estado()!=="guardado")throw new Error("No se guardó el recibo de aceptación.");
+        if(LP.datos.estado()!=="guardado")throw new Error(LP.t("leg.t"));
       }
     })().finally(function(){enviando=null;});
     return enviando;
@@ -141,7 +141,7 @@ LP.legal = (function () {
     var d=LP.LEGALES.documentos[tipo]; if(!d)return;
     var anterior=document.activeElement, capa=document.createElement("div");
     capa.className="legal-capa legal-documento"; capa.setAttribute("role","dialog"); capa.setAttribute("aria-modal","true"); capa.setAttribute("aria-label",d.titulo);
-    capa.innerHTML='<article class="legal-caja"><button type="button" class="btn" data-cerrar-documento>Cerrar documento</button><button type="button" class="btn" data-descargar-documento>Guardar copia</button>'+d.html+'<small>Versión '+esc(d.id)+' · SHA-256 '+esc(d.sha256)+'</small></article>';
+    capa.innerHTML='<article class="legal-caja"><button type="button" class="btn" data-cerrar-documento>' + LP.t("leg.u") + '</button><button type="button" class="btn" data-descargar-documento>' + LP.t("leg.v") + '</button>'+d.html+'<small>' + LP.t("leg.w") + ' '+esc(d.id)+' · SHA-256 '+esc(d.sha256)+'</small></article>';
     document.body.appendChild(capa);
     function cerrar(){capa.remove();if(anterior && anterior.isConnected)anterior.focus();}
     capa.querySelector("[data-cerrar-documento]").onclick=cerrar;
@@ -166,7 +166,7 @@ LP.legal = (function () {
       var r=await sb.rpc("routero_legal_evidencias",{p_empresa:null,p_cursor:cursor,p_hasta:hasta});
       if(r.error)throw r.error;
       var d=r.data; eventos=eventos.concat(d.eventos); d.documentos.forEach(function(x){docs[x.id]=x;});
-      if(d.hay_mas && (!d.cursor || d.cursor===cursor))throw new Error("La exportación no avanzó.");
+      if(d.hay_mas && (!d.cursor || d.cursor===cursor))throw new Error(LP.t("leg.x"));
       cursor=d.cursor;hasta=d.hasta;
     } while(d.hay_mas);
     LP.util.descargar("routero-aceptaciones.json",JSON.stringify({hasta:hasta,eventos:eventos,documentos:Object.keys(docs).map(function(k){return docs[k];})},null,2),"application/json");
@@ -175,7 +175,7 @@ LP.legal = (function () {
     document.addEventListener("click",function(e){
       var a=e.target.closest && e.target.closest("[data-legal-doc]");if(a){e.preventDefault();verDocumento(a.getAttribute("data-legal-doc"));}
       var b=e.target.closest && e.target.closest("[data-legal-exportar]");
-      if(b){b.disabled=true;exportar().catch(function(){LP.ui.toast("No se pudo descargar el registro. Revise la conexión.",{tipo:"aviso"});}).finally(function(){b.disabled=false;});}
+      if(b){b.disabled=true;exportar().catch(function(){LP.ui.toast(LP.t("leg.y"),{tipo:"aviso"});}).finally(function(){b.disabled=false;});}
     });
   }
   return { enlacesHtml:enlacesHtml,casillasHtml:casillasHtml,validar:validar,metadatosRegistro:metadatosRegistro,antesDeSesion:antesDeSesion,

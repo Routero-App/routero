@@ -10,6 +10,7 @@ numeración · cambiar vendedor · 0 errores de consola.
 """
 import os, sys
 from playwright.sync_api import sync_playwright, expect
+from idioma_es import IDIOMA_ES
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 CAP = os.path.join(RAIZ, "pruebas", "capturas")
@@ -19,7 +20,7 @@ def correr(nombre, url, nav):
     errores, n = [], [0]
     ctx = nav.new_context(viewport={"width": 1194, "height": 834})
     # Desde la 1.2 la sincronización exige HTTPS: en file:// la apagamos para probar la app sola
-    ctx.add_init_script("window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_LOGIN = true;")
+    ctx.add_init_script(IDIOMA_ES + "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_LOGIN = true;")
     pg = ctx.new_page()
     pg.on("console", lambda m: errores.append(m.text) if m.type in ("error", "warning") else None)
     pg.on("pageerror", lambda e: errores.append(str(e)))

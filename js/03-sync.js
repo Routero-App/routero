@@ -5,7 +5,7 @@ LP.sync = (function () {
   var config = window.LP_SUPABASE || {};
   var activo = !!(config.url && config.publishableKey && !window.LP_SIN_SW);
   var cliente, sesion, ocupado = false, canal, conflicto = false;
-  var texto = "Sincronización sin configurar";
+  var texto = LP.t("sync.1");
   var estado;
   var proyecto;
 
@@ -13,13 +13,13 @@ LP.sync = (function () {
     if (!activo) return;
     var url = new URL(config.url);
     if (url.protocol !== "https:" || !config.publishableKey.startsWith("sb_publishable_"))
-      throw new Error("Use la URL HTTPS del proyecto y su clave publishable.");
+      throw new Error(LP.t("sync.2"));
     proyecto = url.origin;
-    if (location.protocol !== "https:" && location.hostname !== "localhost") throw new Error("La sincronización requiere HTTPS.");
-    if (!navigator.locks || !crypto.randomUUID || !AbortSignal.timeout) throw new Error("Abra el sitio con una versión reciente de Safari.");
+    if (location.protocol !== "https:" && location.hostname !== "localhost") throw new Error(LP.t("sync.3"));
+    if (!navigator.locks || !crypto.randomUUID || !AbortSignal.timeout) throw new Error(LP.t("sync.4"));
     await new Promise(function (ok, mal) {
       navigator.locks.request("lapopular-sync", { ifAvailable: true }, function (lock) {
-        if (!lock) return mal(new Error("La aplicación ya está abierta en otra ventana."));
+        if (!lock) return mal(new Error(LP.t("sync.5")));
         ok();
         return new Promise(function () {});
       }).catch(mal);
@@ -46,20 +46,20 @@ LP.sync = (function () {
     try {
       while (estado.pendientes.length) {
         await LP.datos.guardarAhora();
-        if (LP.datos.estado() !== "guardado") throw new Error("No se guardó la cola en el iPad");
+        if (LP.datos.estado() !== "guardado") throw new Error(LP.t("sync.6"));
         var op = estado.pendientes[0];
         var r = await rpc("lp_commit", { p_id: op.id, p_base: estado.revision, p_data: op.datos });
         if (r.status === "conflict") {
           conflicto = true;
-          mostrar("Conflicto con otro iPad. Descargue el respaldo local y contacte al encargado.");
+          mostrar(LP.t("sync.7"));
           return;
         }
-        if (r.status !== "applied") throw new Error("Respuesta inesperada");
+        if (r.status !== "applied") throw new Error(LP.t("sync.8"));
         conflicto = false;
         estado.revision = r.revision;
         estado.pendientes.shift();
         await LP.datos.guardarSync();
-        if (LP.datos.estado() !== "guardado") throw new Error("No se guardó la confirmación");
+        if (LP.datos.estado() !== "guardado") throw new Error(LP.t("sync.9"));
       }
       var remoto = await rpc("lp_snapshot");
       if (estado.pendientes.length) return;
@@ -67,18 +67,18 @@ LP.sync = (function () {
         estado.revision = remoto.revision;
         LP.datos.aplicarSync(remoto.data);
         await LP.datos.guardarSync();
-        if (LP.datos.estado() !== "guardado") throw new Error("No se guardaron los cambios recibidos");
+        if (LP.datos.estado() !== "guardado") throw new Error(LP.t("sync.a"));
         // No cerrar un formulario ni sobrescribir el borrador del punto de venta.
         var ruta = LP.ui.ruta();
         if (ruta && /^(inicio|ventas|entregas)$/.test(ruta.nombre) &&
             !document.querySelector("#capa-modales [role=dialog]") &&
             !document.activeElement?.matches("input, select, textarea, [contenteditable]")) LP.ui.refrescar();
-        else LP.ui.toast("Cambios recibidos. Vuelva a abrir la pantalla para verlos.");
+        else LP.ui.toast(LP.t("sync.b"));
       }
       await reservarNumeros();
-      mostrar(estado.pendientes.length ? "Cambios pendientes de sincronizar" : "Sincronizado");
+      mostrar(estado.pendientes.length ? LP.t("sync.c") : LP.t("sync.d"));
     } catch (e) {
-      mostrar("Sin sincronizar · " + e.message + " · pendientes: " + estado.pendientes.length);
+      mostrar(LP.t("sync.e") + " " + e.message + " " + LP.t("sync.f") + " " + estado.pendientes.length);
     } finally {
       ocupado = false;
     }
@@ -97,7 +97,7 @@ LP.sync = (function () {
     }
     if (cambio) {
       await LP.datos.guardarSync();
-      if (LP.datos.estado() !== "guardado") throw new Error("No se guardaron los números reservados");
+      if (LP.datos.estado() !== "guardado") throw new Error(LP.t("sync.g"));
     }
   }
 
@@ -115,7 +115,7 @@ LP.sync = (function () {
     proyecto = new URL(config.url).origin;
     estado = LP.datos.estadoSync();
     if (LP.datos.motor() !== "indexeddb") {
-      mostrar("La sincronización requiere almacenamiento local persistente.");
+      mostrar(LP.t("sync.h"));
       return;
     }
     cliente = window.supabase.createClient(config.url, config.publishableKey, {
@@ -126,7 +126,7 @@ LP.sync = (function () {
     if (estado && estado.usuario !== (sesion && sesion.user.id)) sesion = null;
     if (estado && estado.proyecto !== proyecto) {
       sesion = null;
-      mostrar("Este iPad está vinculado a otro proyecto. Conserve el respaldo local.");
+      mostrar(LP.t("sync.i"));
       return;
     }
     if (sesion && estado) escuchar();
@@ -134,7 +134,7 @@ LP.sync = (function () {
       if (evento === "SIGNED_OUT") sesion = null;
       if (nueva && estado && nueva.user.id === estado.usuario) sesion = nueva;
     });
-    mostrar(estado ? "Pendientes: " + estado.pendientes.length : "Vincule este iPad con Supabase");
+    mostrar(estado ? LP.t("sync.j") + " " + estado.pendientes.length : LP.t("sync.k"));
     window.addEventListener("online", sincronizar);
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "visible") sincronizar();
@@ -144,9 +144,9 @@ LP.sync = (function () {
   }
 
   async function vincular(email, password, publicarInicial, aceptarReemplazo) {
-    if (ocupado) throw new Error("Espere a que termine la sincronización.");
-    if (estado && estado.proyecto !== proyecto) throw new Error("Este iPad está vinculado a otro proyecto.");
-    if (!cliente) throw new Error("Abra la app con IndexedDB habilitada.");
+    if (ocupado) throw new Error(LP.t("sync.l"));
+    if (estado && estado.proyecto !== proyecto) throw new Error(LP.t("sync.m"));
+    if (!cliente) throw new Error(LP.t("sync.n"));
     if (!sesion || sesion.user.email.toLowerCase() !== email.toLowerCase()) {
       var r = await cliente.auth.signInWithPassword({ email: email, password: password });
       if (r.error) throw new Error(r.error.message);
@@ -154,20 +154,20 @@ LP.sync = (function () {
     }
     if (estado && estado.usuario !== sesion.user.id) {
       sesion = null;
-      throw new Error("Use la cuenta de dispositivo vinculada a este iPad.");
+      throw new Error(LP.t("sync.o"));
     }
     var remoto = await rpc("lp_snapshot");
     if (!estado) {
       if (publicarInicial !== (remoto.data === null)) throw new Error(
-        remoto.data ? "Ya existe una base compartida. Desmarque la publicación inicial." : "La base está vacía. Publique primero el respaldo conciliado."
+        remoto.data ? LP.t("sync.p") : LP.t("sync.q")
       );
-      if (publicarInicial && LP.datos.hayDemo()) throw new Error("Quite los datos DEMO antes de publicar.");
-      if (!publicarInicial && !aceptarReemplazo) throw new Error("Descargue el respaldo local y confirme el reemplazo de este iPad.");
+      if (publicarInicial && LP.datos.hayDemo()) throw new Error(LP.t("sync.r"));
+      if (!publicarInicial && !aceptarReemplazo) throw new Error(LP.t("sync.s"));
       estado = { proyecto: proyecto, usuario: sesion.user.id, revision: remoto.revision, pendientes: [] };
       LP.datos.vincularSync(estado, remoto.data);
       if (publicarInicial) encolar(LP.datos.copiaSync());
       await LP.datos.guardarSync();
-      if (LP.datos.estado() !== "guardado") throw new Error("No se guardó la vinculación en este iPad.");
+      if (LP.datos.estado() !== "guardado") throw new Error(LP.t("sync.t"));
     }
     escuchar();
     await sincronizar();
@@ -176,31 +176,31 @@ LP.sync = (function () {
   function encolar(datos) {
     if (!estado) return;
     estado.pendientes.push({ id: crypto.randomUUID(), datos: datos });
-    if (!conflicto) mostrar("Cambios pendientes: " + estado.pendientes.length);
+    if (!conflicto) mostrar(LP.t("sync.u") + " " + estado.pendientes.length);
   }
 
   function pedidosHoja() {
-    if (!sesion || !estado) return Promise.reject(new Error("Vincule este iPad y vuelva a conectar."));
+    if (!sesion || !estado) return Promise.reject(new Error(LP.t("sync.v")));
     return rpc("lp_sheet_orders");
   }
 
   function panel() {
     if (!activo) return;
     LP.ui.modal({
-      titulo: "Sincronización con Supabase",
+      titulo: LP.t("sync.w"),
       html: '<p role="status" id="sync-status">' + LP.util.esc(texto) + '</p>' +
-        '<form id="sync-form"><label>Correo del dispositivo <input type="email" name="email" autocomplete="username" required></label>' +
-        '<label>Contraseña del dispositivo <input type="password" name="password" autocomplete="current-password"></label>' +
-        (estado ? '' : '<label><input type="checkbox" name="inicial"> Publicar los datos de este iPad como base inicial</label>' +
-          '<label><input type="checkbox" name="reemplazar"> Ya guardé el respaldo. Usar los datos de Supabase en este iPad</label>') +
-        '<button class="btn btn-primario" type="submit">Vincular o volver a conectar</button></form>',
-      botones: [{ texto: "Cerrar" }].concat(conflicto ? [{
-        texto: "Guardar copia del conflicto", accion: function () {
+        '<form id="sync-form"><label>' + LP.t("sync.x") + ' <input type="email" name="email" autocomplete="username" required></label>' +
+        '<label>' + LP.t("sync.y") + ' <input type="password" name="password" autocomplete="current-password"></label>' +
+        (estado ? '' : '<label><input type="checkbox" name="inicial"> ' + LP.t("sync.z") + '</label>' +
+          '<label><input type="checkbox" name="reemplazar"> ' + LP.t("sync.10") + '</label>') +
+        '<button class="btn btn-primario" type="submit">' + LP.t("sync.11") + '</button></form>',
+      botones: [{ texto: LP.t("sync.12") }].concat(conflicto ? [{
+        texto: LP.t("sync.13"), accion: function () {
           var respaldo = LP.datos.exportarTodo();
           respaldo.sync = estado;
           var ok = LP.util.descargar("lapopular-conflicto-" + LP.util.hoy() + ".json",
             JSON.stringify(respaldo), "application/json");
-          mostrar(ok ? "Copia descargada. Concilie con el encargado antes de volver a vincular." : "No se pudo descargar la copia.");
+          mostrar(ok ? LP.t("sync.14") : LP.t("sync.15"));
           return false;
         }
       }] : [])

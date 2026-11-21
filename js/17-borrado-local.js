@@ -18,18 +18,18 @@ LP.borradoLocal = async function (t) {
   else await new Promise(function (ok,mal) {
     var r=indexedDB.open("routero-fotos",1);
     r.onupgradeneeded=function(){r.result.createObjectStore("fotos");};
-    r.onerror=function(){mal(new Error("No se pudo limpiar las fotos locales."));};
+    r.onerror=function(){mal(new Error(LP.t("bl.fotos")));};
     r.onsuccess=function(){
       var db=r.result,tx=db.transaction("fotos","readwrite"),c=tx.objectStore("fotos").openCursor();
       c.onsuccess=function(){var fila=c.result;if(!fila)return;if(ids.some(function(id){return String(fila.key).indexOf(id+"|")===0;}))fila.delete();fila.continue();};
-      tx.oncomplete=function(){db.close();ok();};tx.onerror=tx.onabort=function(){db.close();mal(new Error("No se pudo limpiar las fotos."));};
+      tx.oncomplete=function(){db.close();ok();};tx.onerror=tx.onabort=function(){db.close();mal(new Error(LP.t("bl.fotos2")));};
     };
   });
   for (var id of ids) {
     await new Promise(function(ok,mal){
       var r=indexedDB.deleteDatabase("routero-emp-"+id);
-      r.onsuccess=ok;r.onerror=function(){mal(new Error("No se pudo borrar la copia local."));};
-      r.onblocked=function(){mal(new Error("Cierre las otras pestañas de Routero y reintente la limpieza."));};
+      r.onsuccess=ok;r.onerror=function(){mal(new Error(LP.t("bl.copia")));};
+      r.onblocked=function(){mal(new Error(LP.t("bl.pest")));};
     });
   }
   var quitar=[];

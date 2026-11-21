@@ -22,6 +22,7 @@ Sale con código ≠ 0 si algo falla. El detalle queda en pruebas/capturas/rev_r
 """
 import os, sys, json, re
 from playwright.sync_api import sync_playwright
+from idioma_es import IDIOMA_ES
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 CAPT = os.path.join(RAIZ, "pruebas", "capturas")
@@ -87,7 +88,7 @@ class Revision:
     def __init__(self, nav, ancho, alto):
         self.ancho, self.alto = ancho, alto
         self.ctx = nav.new_context(viewport={"width": ancho, "height": alto}, accept_downloads=True)
-        self.ctx.add_init_script("window.LP_SIN_ASISTENTE = true; window.LP_SIN_LOGIN = true;")
+        self.ctx.add_init_script(IDIOMA_ES + "window.LP_SIN_ASISTENTE = true; window.LP_SIN_LOGIN = true;")
         self.pg = self.ctx.new_page()
         self.errores_consola = []
         self.pg.on("console", lambda m: self.errores_consola.append("%s: %s" % (m.type, m.text)) if m.type == "error" else None)

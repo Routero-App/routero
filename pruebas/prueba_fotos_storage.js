@@ -33,7 +33,7 @@ function mundo() {
       readAsDataURL(blob) { blob.arrayBuffer().then((b) => { this.result = "data:" + blob.type + ";base64," + Buffer.from(b).toString("base64"); this.onload(); }); }
     }
   };
-  ctx.window = ctx; vm.createContext(ctx);
+  ctx.window = ctx; vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
   ctx.LP = {
     util: { esc: function (s) { return String(s).replace(/"/g, "&quot;"); } },
     login: { activo: true, sesion: function () { return m.sesion; }, cliente: function () { return cliente; } },

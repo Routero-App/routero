@@ -24,9 +24,22 @@ LP.util = (function () {
 
   /* ---------------- Dinero ---------------- */
 
+  /* Formateadores de Intl (uno por locale: es-US y en-US dan "$1,234.56" y "-$1.00"; si Intl no está, queda el armado a mano). */
+  var cacheIntl = {};
+  function intl(tipo, opc) {
+    if (typeof Intl === "undefined") return null;
+    var loc = LP.i18n.locale(), k = tipo + "|" + loc;
+    if (cacheIntl[k] === undefined) {
+      try { cacheIntl[k] = tipo === "dinero" ? new Intl.NumberFormat(loc, { style: "currency", currency: "USD" }) : new Intl.DateTimeFormat(loc, opc); } catch (e) { cacheIntl[k] = null; }
+    }
+    return cacheIntl[k];
+  }
+  function formatoDinero() { return intl("dinero"); }
   /** 123456 → "$1,234.56"; negativos "-$1.00". */
   function dinero(centavos) {
     var c = Math.round(Number(centavos) || 0);
+    var fmt = formatoDinero();
+    if (fmt) { var r = fmt.format(c / 100); return r === "-$0.00" ? "$0.00" : r; }
     var neg = c < 0;
     c = Math.abs(c);
     var enteros = Math.floor(c / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
@@ -145,8 +158,8 @@ LP.util = (function () {
     return c;
   }
 
-  var DIAS = ["", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
-  var DIAS_CORTOS = ["", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+  var DIAS = LP.i18n.vivo(function () { return ["", LP.t("util.1"), LP.t("util.2"), LP.t("util.3"), LP.t("util.4"), LP.t("util.5"), LP.t("util.6"), LP.t("util.7")] });
+  var DIAS_CORTOS = LP.i18n.vivo(function () { return ["", LP.t("util.8"), LP.t("util.9"), LP.t("util.a"), LP.t("util.b"), LP.t("util.c"), LP.t("util.d"), LP.t("util.e")] });
   function nombreDia(n) { return DIAS[n] || ""; }
   function nombreDiaCorto(n) { return DIAS_CORTOS[n] || ""; }
 
@@ -160,6 +173,8 @@ LP.util = (function () {
   /** ISO → "5:35 p.m." */
   function hora(iso) {
     var d = new Date(iso); if (isNaN(d)) return "";
+    var fh = intl("hora", { hour: "numeric", minute: "2-digit" });
+    if (fh) return fh.format(d);
     var h = d.getHours(), m = d.getMinutes();
     var pm = h >= 12; h = h % 12; if (h === 0) h = 12;
     return h + ":" + dos(m) + (pm ? " p.m." : " a.m.");

@@ -12,7 +12,7 @@ function igual(a, b, m) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new
 
 function permisos(rol) {
   var ctx = { console: console, document: { body: { classList: { toggle: function () {} } } } };
-  ctx.window = ctx; vm.createContext(ctx);
+  ctx.window = ctx; vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
   vm.runInContext(fs.readFileSync(path.join(RAIZ, "js/06-permisos.js"), "utf8"), ctx, { filename: "js/06-permisos.js" });
   if (rol) ctx.LP.permisos.poner({ rol: rol, empresaId: "e", usuarioId: "u", nombre: "N" });
   return ctx.LP.permisos;

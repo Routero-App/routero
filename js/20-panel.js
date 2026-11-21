@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var ui = LP.ui, esc = LP.util.esc, activo = null;
-  function numero(n) { return Number(n || 0).toLocaleString("es"); }
+  function numero(n) { return Number(n || 0).toLocaleString(LP.i18n.locale()); }
   function dinero(n) { return LP.util.dinero(Number(n || 0)); }
   function modulo(k, datos) {
     return (!LP.pers || LP.pers.modulo(k)) && (!datos.modulos || datos.modulos[k] !== false);
@@ -10,12 +10,12 @@
   function tarjeta(t, v) { return '<div class="tarjeta"><div class="sub">' + esc(t) + '</div><div class="num">' + esc(v) + '</div></div>'; }
   function tabla(filas, clave, d) {
     var cobra = modulo("cobros", d), entrega = modulo("entregas", d);
-    var h = '<h2>Por ' + esc(LP.voc(clave)) + '</h2>';
-    if (!filas.length) return h + '<p class="sub">Sin movimientos en este periodo.</p>';
-    h += '<div style="overflow-x:auto;max-width:100%" tabindex="0" role="region" aria-label="Resultados por ' + esc(LP.voc(clave)) + '"><table class="tabla"><thead><tr>' +
-      '<th>' + esc(LP.voc(clave, { mayus: true })) + '</th><th>Ventas</th><th>Total</th><th>' + esc(LP.voc("unidad", { plural: true, mayus: true })) + '</th>' +
-      (cobra ? '<th>Cobrado de estas ventas</th><th>Saldo actual</th>' : '') +
-      (entrega ? '<th>Entregadas</th><th>Pendientes</th><th>Incidencias</th>' : '') + '<th>Bajo lista</th><th>Con precio especial</th><th>Con cambio manual</th>' + '</tr></thead><tbody>';
+    var h = '<h2>' + LP.t("panel.1") + ' ' + esc(LP.voc(clave)) + '</h2>';
+    if (!filas.length) return h + '<p class="sub">' + LP.t("panel.2") + '</p>';
+    h += '<div style="overflow-x:auto;max-width:100%" tabindex="0" role="region" aria-label="' + esc(LP.t("panel.res", { x: LP.voc(clave) })) + '"><table class="tabla"><thead><tr>' +
+      '<th>' + esc(LP.voc(clave, { mayus: true })) + '</th><th>' + LP.t("perm.h") + '</th><th>' + LP.t("imp.15") + '</th><th>' + esc(LP.voc("unidad", { plural: true, mayus: true })) + '</th>' +
+      (cobra ? '<th>' + LP.t("panel.3") + '</th><th>' + LP.t("panel.4") + '</th>' : '') +
+      (entrega ? '<th>' + LP.t("panel.5") + '</th><th>' + LP.t("panel.6") + '</th><th>' + LP.t("panel.7") + '</th>' : '') + '<th>' + LP.t("panel.8") + '</th><th>' + LP.t("panel.9") + '</th><th>' + LP.t("panel.a") + '</th>' + '</tr></thead><tbody>';
     filas.forEach(function (f) {
       h += '<tr><td>' + esc(f.nombre) + '</td><td>' + numero(f.ventas) + '</td><td>' + esc(dinero(f.total_centavos)) + '</td><td>' + numero(f.unidades) + '</td>' +
         (cobra ? '<td>' + esc(dinero(f.cobrado_centavos)) + '</td><td>' + esc(dinero(f.saldo_centavos)) + '</td>' : '') +
@@ -26,18 +26,18 @@
   }
   function html(d) {
     var r = d.resumen, h = '<p class="sub">' + esc(d.desde) + ' a ' + esc(d.hasta) + ' · ' + esc(d.zona) + '</p><div class="rejilla r3">' +
-      tarjeta("Ventas", numero(r.ventas)) + tarjeta("Total vendido", dinero(r.total_centavos)) +
+      tarjeta(LP.t("perm.h"), numero(r.ventas)) + tarjeta(LP.t("panel.b"), dinero(r.total_centavos)) +
       tarjeta(LP.voc("unidad", { plural: true, mayus: true }), numero(r.unidades));
-    if (modulo("cobros", d)) h += tarjeta("Cobrado de estas ventas", dinero(r.cobrado_centavos)) +
-      tarjeta("Saldo actual de estas ventas", dinero(r.saldo_centavos)) + tarjeta("Cobros registrados en el periodo", dinero(r.cobros_periodo_centavos));
-    if (modulo("entregas", d)) h += tarjeta("Entregadas", numero(r.entregadas)) + tarjeta("Pendientes", numero(r.pendientes)) + tarjeta("Incidencias", numero(r.incidencias));
-    h += '</div><p class="sub mt-s">Ventas activas por fecha de emisión, desde el inicio del periodo hasta hoy.' +
-      (modulo("cobros", d) ? ' Los cobros del periodo incluyen abonos a ventas anteriores; el saldo es el pendiente actual de las ventas emitidas en el periodo.' : '') + '</p>' +
+    if (modulo("cobros", d)) h += tarjeta(LP.t("panel.3"), dinero(r.cobrado_centavos)) +
+      tarjeta(LP.t("panel.c"), dinero(r.saldo_centavos)) + tarjeta(LP.t("panel.d"), dinero(r.cobros_periodo_centavos));
+    if (modulo("entregas", d)) h += tarjeta(LP.t("panel.5"), numero(r.entregadas)) + tarjeta(LP.t("panel.6"), numero(r.pendientes)) + tarjeta(LP.t("panel.7"), numero(r.incidencias));
+    h += '</div><p class="sub mt-s">' + LP.t("panel.e") +
+      (modulo("cobros", d) ? ' ' + LP.t("panel.f") : '') + '</p>' +
       tabla(d.vendedores || [], "vendedor", d) +
-      '<p class="sub">Bajo lista cuenta ventas. Una venta puede incluir precio especial y cambio manual; las columnas pueden coincidir. Ventas antiguas pueden carecer del detalle del origen.' +
-      (modulo("entregas", d) ? ' En ventas por ' + esc(LP.voc("vendedor")) + ', la entrega es su estado actual en la última ruta; pendientes incluye ventas sin ruta.' : '') + '</p>';
+      '<p class="sub">' + LP.t("panel.g") +
+      (modulo("entregas", d) ? ' ' + LP.t("panel.h") + ' ' + esc(LP.voc("vendedor")) + LP.t("panel.i") : '') + '</p>';
     if (modulo("entregas", d)) h += tabla(d.choferes || [], "chofer", d) +
-      '<p class="sub">Por fecha de ruta: cada venta aparece en su última parada del periodo, aunque se haya emitido antes.' + (modulo("cobros", d) ? ' Cobrado y saldo corresponden a esas ventas; no identifican quién recibió el dinero.' : '') + '</p>';
+      '<p class="sub">' + LP.t("panel.j") + (modulo("cobros", d) ? ' ' + LP.t("panel.k") : '') + '</p>';
     return h;
   }
   function sesion() { return LP.login && LP.login.sesion(); }
@@ -58,29 +58,29 @@
   function render(el) {
     cerrar();
     var s = sesion(), cliente = LP.login && LP.login.cliente();
-    ui.encabezado("Panel del dueño", "Ventas, cobros y entregas", '<a class="btn" href="#/inicio">Inicio</a>');
+    ui.encabezado(LP.t("panel.l"), LP.t("panel.m"), '<a class="btn" href="#/inicio">' + LP.t("app.1") + '</a>');
     if (!s || !cliente || !LP.permisos.puede("ver:panel")) {
-      el.innerHTML = '<p role="alert">Necesita una sesión con acceso a todas las ventas.</p>'; return;
+      el.innerHTML = '<p role="alert">' + LP.t("panel.n") + '</p>'; return;
     }
     var a = activo = { el: el, cliente: cliente, empresa: s.empresaId, usuario: s.usuarioId, periodo: "hoy", revision: 0 };
-    el.innerHTML = '<div class="fila"><label>Periodo <select id="panel-periodo"><option value="hoy">Hoy</option><option value="semana">Semana actual</option><option value="mes">Mes actual</option></select></label>' +
-      '<button type="button" class="btn" id="panel-refrescar">Actualizar</button></div><p id="panel-estado" role="status" aria-live="polite"></p><div id="panel-cifras"></div>';
+    el.innerHTML = '<div class="fila"><label>' + LP.t("panel.o") + ' <select id="panel-periodo"><option value="hoy">' + LP.t("panel.p") + '</option><option value="semana">' + LP.t("panel.q") + '</option><option value="mes">' + LP.t("panel.r") + '</option></select></label>' +
+      '<button type="button" class="btn" id="panel-refrescar">' + LP.t("panel.s") + '</button></div><p id="panel-estado" role="status" aria-live="polite"></p><div id="panel-cifras"></div>';
     var estado = el.querySelector("#panel-estado"), cifras = el.querySelector("#panel-cifras");
     a.cargar = function () {
       if (!misma(a)) { if (activo === a) cerrar(); return; }
       var revision = ++a.revision;
       // No presentar como vigentes cifras que aún no se han vuelto a comprobar.
-      cifras.innerHTML = ""; estado.textContent = "Consultando cifras…";
+      cifras.innerHTML = ""; estado.textContent = LP.t("panel.t");
       cliente.rpc("routero_panel", { p_empresa: a.empresa, p_periodo: a.periodo }).then(function (r) {
         if (!misma(a) || a.revision !== revision) return;
         if (r.error) throw r.error;
         if (!r.data || !r.data.resumen) throw new Error("respuesta incompleta");
         cifras.innerHTML = html(r.data);
-        estado.textContent = "Actualizado " + new Date().toLocaleTimeString("es");
+        estado.textContent = LP.t("panel.u") + " " + new Date().toLocaleTimeString(LP.i18n.locale());
       }).catch(function () {
         if (!misma(a) || a.revision !== revision) return;
         cifras.innerHTML = "";
-        estado.textContent = "No se pudo consultar el panel. Revise su conexión y sus permisos, y pulse Actualizar.";
+        estado.textContent = LP.t("panel.v");
       });
     };
     a.refrescar = function () { clearTimeout(a.reloj); a.reloj = setTimeout(a.cargar, 200); };

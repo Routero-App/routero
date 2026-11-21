@@ -47,7 +47,7 @@ async function main(){
  var local={get length(){return Object.keys(datos).length;},key:i=>Object.keys(datos)[i],removeItem:k=>{delete datos[k];},setItem:(k,v)=>{datos[k]=v;},getItem:k=>datos[k]||null};
  var ctx={console:console,localStorage:local,indexedDB:{deleteDatabase:function(n){borradas.push(n);var r={};setTimeout(()=>r.onsuccess(),0);return r;}},
  LP:{pantallas:{},ui:{},util:{esc:s=>String(s)},permisos:{},syncEntidad:{detener:function(){llamadas.push("detener");}},datos:{cerrarParaBorrado:async()=>{llamadas.push("cerrar");}},fotosStorage:{borrarDeEmpresas:async function(ids){assert.deepStrictEqual(Array.from(ids),["e"]);}}}};
- ctx.window=ctx;vm.createContext(ctx);
+ ctx.window=ctx;vm.createContext(ctx);require("./ayuda_i18n").preparar(ctx);
  vm.runInContext(fs.readFileSync(path.join(raiz,"js/17-borrado-local.js"),"utf8"),ctx);
  await ctx.LP.borradoLocal({locales:["e"],usuario:"u",tipo:"empresa"});
  assert.deepStrictEqual(borradas,["routero-emp-e"]);assert(datos["lapopular:clientes"]);assert(datos["routero:emp:otra:cola"]);assert(!datos["routero:emp:e:config"]);

@@ -113,7 +113,9 @@ function construirUnArchivo(original) {
     js++;
     var pre = primero ? "<script>window.LP_SIN_SW = true; window.LP_SIN_FOTOS = true;</script>\n  " : "";
     primero = false;
-    return pre + "<script>/* " + ruta + " */\n" + seguroJS(leerTexto(ruta)) + "\n</script>";
+    var fuente = leerTexto(ruta);
+    if (!/^js\/vendor\//.test(ruta)) fuente = sinComentarios(fuente);
+    return pre + "<script>/* " + ruta + " */\n" + seguroJS(fuente) + "\n</script>";
   });
 
   // Cabecera con versión y fecha (después del DOCTYPE para no activar el "modo quirks")
@@ -138,6 +140,41 @@ function construirUnArchivo(original) {
   if (restos.length) throw new Error("Quedaron referencias a archivos en dist/index.html:\n  " + restos.join("\n  "));
 
   return { html: html, css: css, js: js, iconos: iconos, version: version };
+}
+
+
+// Quita los comentarios que ocupan líneas enteras (// y /* */) para que dist/index.html entre en el tope de 1.5 MB con los dos idiomas.
+// Recorre el código de verdad (cadenas, plantillas y expresiones regulares no se tocan). Los comentarios al final de una línea de código se dejan.
+function sinComentarios(js) {
+  var out = "", i = 0, n = js.length, ult = "", ini = 0;   // ini: inicio de la línea actual en out
+  function inicioLineaVacio() { var k = out.length - 1; while (k >= 0 && out[k] !== "\n" && /[ \t]/.test(out[k])) k--; return k < 0 || out[k] === "\n" ? k + 1 : -1; }
+  while (i < n) {
+    var c = js[i], d = js[i + 1];
+    if (c === "/" && d === "/") {
+      var f = js.indexOf("\n", i); if (f < 0) f = n;
+      var k0 = inicioLineaVacio();
+      if (k0 >= 0) { out = out.slice(0, k0); i = f + 1; continue; }
+      out += js.slice(i, f); i = f; continue;
+    }
+    if (c === "/" && d === "*" && js[i + 2] !== "!") {
+      var f2 = js.indexOf("*/", i + 2); if (f2 < 0) { out += js.slice(i); break; } f2 += 2;
+      var k1 = inicioLineaVacio(), resto = /^[ \t]*(\r?\n|$)/.exec(js.slice(f2));
+      if (k1 >= 0 && resto) { out = out.slice(0, k1); i = f2 + resto[0].length; continue; }
+      out += js.slice(i, f2); i = f2; continue;
+    }
+    if (c === '"' || c === "'") { var j = i + 1; while (j < n && js[j] !== c) { if (js[j] === "\\") j++; j++; } out += js.slice(i, j + 1); i = j + 1; ult = "s"; continue; }
+    if (c === "`") { var j2 = i + 1, prof = 0; while (j2 < n) { if (js[j2] === "\\") { j2 += 2; continue; } if (js[j2] === "`" && !prof) break; if (js[j2] === "$" && js[j2 + 1] === "{") { prof++; j2 += 2; continue; } if (js[j2] === "}" && prof) prof--; j2++; } out += js.slice(i, j2 + 1); i = j2 + 1; ult = "s"; continue; }
+    if (c === "/" && (/[(,=:\[!&|?{};+\-*%<>~^]$/.test(ult) || ult === "" || /(^|[^\w$])(return|typeof|case|in|of|void|delete)$/.test(ult))) {
+      var k = i + 1, cl = false;
+      while (k < n && (js[k] !== "/" || cl) && js[k] !== "\n") { if (js[k] === "\\") k++; else if (js[k] === "[") cl = true; else if (js[k] === "]") cl = false; k++; }
+      k++; while (/[a-z]/.test(js[k] || "")) k++;
+      out += js.slice(i, k); i = k; ult = "r"; continue;
+    }
+    out += c; i++;
+    if (/[\w$]/.test(c)) { var m = /[\w$]+$/.exec(out.slice(-12)); ult = m ? m[0] : c; }
+    else if (!/\s/.test(c)) ult = c;
+  }
+  return out.replace(/\n{3,}/g, "\n\n");
 }
 
 function leerScriptsJuntos(html) {

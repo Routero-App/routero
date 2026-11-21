@@ -1,4 +1,4 @@
--- Pruebas de la migración 20261121000200 (traer los datos del piloto): productos.categoria.
+-- Pruebas de la migración 20261121000300 (traer los datos del piloto): productos.categoria.
 -- Corre sobre todas las migraciones de Routero. Cualquier fallo lanza una excepción y detiene el script. Todo en una transacción que se revierte.
 begin;
 insert into auth.users(id,email,email_confirmed_at)

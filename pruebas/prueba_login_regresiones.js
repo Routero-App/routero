@@ -43,7 +43,7 @@ function mundo(opc) {
       datos: { asistentePendiente: function () { return false; }, config: function () { return { empresa: {}, marca: {} }; }, guardarConfig: function () {} },
       marca: { aplicar: function () {} }, ui: { ir: function () {}, toast: function () {} }
     } };
-  ctx.window = ctx; vm.createContext(ctx);
+  ctx.window = ctx; vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../js/15-login.js"), "utf8"), ctx);
   m.L = ctx.LP.login; m.ctx = ctx; m.sb = sb;
   m.capa = function () { return body.querySelector("#login"); };

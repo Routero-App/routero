@@ -18,7 +18,7 @@ function mundo() {
       cliente: function () { return { avisoChofer: "Cuidado", horaRecibir: "8 AM" }; },
       saldoVenta: function () { return 12345; }, cajasVenta: function () { return 2; } }
   } };
-  ctx.window = ctx; vm.createContext(ctx);
+  ctx.window = ctx; vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
   ["02-util.js", "05-personalizar.js", "26-entregas.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(__dirname, "../js", f), "utf8"), ctx); });
   m.render = function (fecha) {
     var nodos = {}, el = { addEventListener: function () {}, querySelector: function (s) {

@@ -13,7 +13,7 @@ var ctx={console:console,setTimeout:setTimeout,clearTimeout:clearTimeout,locatio
  addEventListener:function(n,f){eventos[n]=f;},document:{hidden:false,addEventListener:function(n,f){docEventos[n]=f;},body:{classList:{toggle:function(){}}}},
  LP:{pantallas:{},ui:{encabezado:function(){}},pers:{modulo:function(k){return modulos[k]!==false;}},
  voc:function(k,o){return k==="unidad"?"Piezas":k;},login:{sesion:function(){return sesion;},cliente:function(){return cliente;}}}};
-ctx.window=ctx;vm.createContext(ctx);
+ctx.window=ctx;vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
 ["02-util.js","06-permisos.js","20-panel.js"].forEach(function(p){vm.runInContext(fs.readFileSync(path.join(__dirname,"../js",p),"utf8"),ctx,{filename:p});});
 var P=ctx.LP.permisos;
 var d={desde:"2026-11-21",hasta:"2026-11-21",zona:"America/New_York",modulos:{cobros:true,entregas:true},

@@ -113,7 +113,7 @@ def correr(nombre, url, nav):
     ctx, pg2 = L.nuevo(nav, falso)
     pg2.goto(url); pg2.wait_for_selector("#lg-correo")
     # L.nuevo() pone español por defecto (como los demás recorridos): aquí se parte de inglés, el valor por defecto de la app
-    pg2.evaluate("() => localStorage.setItem('routero:idioma', 'en')"); pg2.reload(); pg2.wait_for_selector("#lg-correo")
+    pg2.evaluate("() => localStorage.setItem('routero:idioma', 'en')"); pg2.reload(); pg2.wait_for_function("() => document.querySelector('.login-titulo') && document.querySelector('.login-titulo').textContent === 'Sign in'")
     assert pg2.evaluate("() => document.querySelector('.login-titulo').textContent") == "Sign in"
     assert pg2.evaluate("() => [...document.querySelectorAll('#lg-idioma option')].map(o => o.value)") == ["en", "es"]
     assert pg2.title().endswith("Sales")

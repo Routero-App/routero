@@ -48,6 +48,7 @@ jobs:
           node-version: 22
       - name: Migraciones del piloto y esquema Routero v1 y v2 (y cliente de sincronización por entidad)
         env:
+          PGTZ: UTC
           PGURL: postgres://postgres:pruebas@localhost:5432
         run: bash pruebas/sql.sh
 
@@ -71,7 +72,7 @@ jobs:
       - name: Recorrido extra y dentro de un iframe
         run: python pruebas/e2e_extra.py && python pruebas/e2e_iframe.py
       - name: Login y marca por empresa
-        run: python pruebas/e2e_login.py && python pruebas/e2e_legal.py && python pruebas/e2e_marca.py && python pruebas/e2e_perfiles.py && python pruebas/e2e_personalizar.py && python pruebas/e2e_splash.py && python pruebas/e2e_empresa_vacia.py
+        run: python pruebas/e2e_login.py && python pruebas/e2e_legal.py && python pruebas/e2e_marca.py && python pruebas/e2e_perfiles.py && python pruebas/e2e_personalizar.py && python pruebas/e2e_splash.py && python pruebas/e2e_empresa_vacia.py && python pruebas/e2e_plantillas.py
       - name: Fotos de referencia (miniaturas, visor, subida y caché)
         run: python pruebas/prueba_emparejar.py && python pruebas/e2e_fotos.py && python pruebas/e2e_fotos_storage.py
       - name: Guardar capturas si algo falla

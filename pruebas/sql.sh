@@ -142,6 +142,7 @@ boot lp_pers
 for m in supabase/migrations/20261116*.sql supabase/migrations/20261118*.sql supabase/migrations/20261119*.sql supabase/migrations/20261120*.sql; do psqlq "$PGURL/lp_pers" -f "$m"; done
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_perfiles.sql
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_personalizacion.sql
+PLANTILLAS_PGURL="$PGURL/lp_pers" node pruebas/prueba_plantillas_sql.js
 echo "✓ personalización: solo config:empresa guarda, validación estricta (claves, tipos, valores, tamaño), versión, aislamiento entre empresas, mis_membresias, sin escritura directa, permisos de las funciones"
 
 echo "== Hallazgos 10 y 11: base v1 CON datos y permisos por defecto de Supabase, luego v2 y 20261119"

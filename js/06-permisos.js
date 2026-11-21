@@ -143,6 +143,7 @@ LP.permisos = (function () {
   function puede(accion) {
     if (accion === "config:personalizar" || accion === "config:traer-piloto") accion = "config:empresa";      // Personalizar lo edita quien configura la empresa
     if (!moduloActivo(accion)) return false;
+    if (accion === "ver:panel") return !!sesion && puede("ver:ventas") && alcance() === "todas" && (!LP.pers || LP.pers.modulo("reportes"));
     if (!sesion) return true;
     var p = perfilDe(sesion);
     if (accion === "ventas:todas") return alcance() === "todas";

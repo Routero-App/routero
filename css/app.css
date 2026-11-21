@@ -458,6 +458,7 @@ button.fila-lista { width: 100%; background: transparent; border-left: 0; border
 .sin-costos .col-costo { display: none !important; }
 .login { position: fixed; inset: 0; z-index: 3000; background: var(--barra); display: flex; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 24px 16px; }
 .login-caja { background: var(--sup); border-radius: var(--r3); width: 100%; max-width: 460px; padding: 28px 24px; margin: auto; display: flex; flex-direction: column; gap: 14px; }
+.lg-idioma { display: flex; justify-content: flex-end; } .lg-idioma select { width: auto; min-height: 40px; }
 .login-marca { font-weight: 800; letter-spacing: .5px; color: var(--barra); font-size: 18px; }
 .login-titulo { font-size: 26px; line-height: 1.2; }
 .login input[type=text], .login input[type=email], .login input[type=password] { min-height: 56px; font-size: 18px; width: 100%; }

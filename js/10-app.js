@@ -133,7 +133,7 @@ LP.ui = (function () {
   function pintarChip() {
     var chip = document.getElementById("chip-estado");
     if (!chip) return;
-    var st = LP.datos.estado(), motor = LP.datos.motor();
+    var st = LP.datos.estado(), motor = LP.datos.motor(), textoSync = "";
     var enLinea = navigator.onLine !== false;
     var texto, clase;
     if (motor === "memoria" || st === "error") { texto = "No se pudo guardar · haga un respaldo"; clase = "peligro"; }
@@ -150,7 +150,7 @@ LP.ui = (function () {
       boton.textContent = LP.sync.texto();
       boton.id = "sync-chip";
       boton.onclick = LP.sync.panel;
-      chip.appendChild(boton);
+      chip.appendChild(boton); textoSync = boton.textContent;
     } else if (LP.syncEntidad && LP.syncEntidad.activo()) {
       // Modo Routero: cola por entidad (pendientes, conflictos, rechazos)
       var b2 = document.createElement("button");
@@ -159,8 +159,9 @@ LP.ui = (function () {
       b2.textContent = LP.syncEntidad.texto();
       b2.id = "sync-chip";
       b2.onclick = LP.syncEntidad.panel;
-      chip.appendChild(b2);
+      chip.appendChild(b2); textoSync = b2.textContent;
     }
+    if (LP.a11y) LP.a11y.estado({ clase: clase, enLinea: enLinea, sync: textoSync, texto: chip.textContent });   // aviso para lectores de pantalla solo cuando algo importante cambia
   }
 
   /* ---------------- Delegación de eventos ---------------- */
@@ -173,17 +174,17 @@ LP.ui = (function () {
   }
 
   /* ---------------- Modales ---------------- */
-  var pilaModales = [];
+  var pilaModales = [], nModal = 0;
   /**
    * modal({ titulo, html, botones:[{texto, clase, accion(el) → false para no cerrar}], tam:"normal"|"grande"|"completo",
    *         alMontar(el), alCerrar() })
    */
   function modal(op) {
-    var capa = document.createElement("div");
+    var capa = document.createElement("div"), idTit = "modal-titulo-" + (++nModal);
     capa.className = "modal-capa";
     capa.innerHTML =
-      '<div class="modal modal-' + (op.tam || "normal") + '" role="dialog" aria-modal="true" aria-label="' + esc(op.titulo || "") + '">' +
-      '<div class="modal-cab"><h2>' + esc(op.titulo || "") + "</h2>" +
+      '<div class="modal modal-' + (op.tam || "normal") + '" role="dialog" aria-modal="true" aria-labelledby="' + idTit + '">' +
+      '<div class="modal-cab"><h2 id="' + idTit + '">' + esc(op.titulo || "") + "</h2>" +
       '<button type="button" class="btn-icono modal-x" aria-label="Cerrar">' + IC.cerrar + "</button></div>" +
       '<div class="modal-cuerpo">' + (op.html || "") + "</div>" +
       ((op.botones && op.botones.length) ? '<div class="modal-pie">' + op.botones.map(function (b, i) {
@@ -218,6 +219,10 @@ LP.ui = (function () {
     return api;
   }
   function cerrarModales() { pilaModales.slice().forEach(function (m) { m.cerrar(); }); }
+  /* Escape cierra el diálogo de arriba. Se registra al cargar (no en iniciar) para que también sirva antes de iniciar sesión (ventana de Accesibilidad). */
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape" && pilaModales.length) pilaModales[pilaModales.length - 1].cerrar();
+  });
 
   /** Confirmación propia. Devuelve Promise<boolean>. */
   function confirmar(texto, op) {
@@ -253,14 +258,15 @@ LP.ui = (function () {
     var cont = document.getElementById("toasts");
     var t = document.createElement("div");
     t.className = "toast " + (op.tipo || "ok");
-    t.setAttribute("role", "status");
+    t.setAttribute("role", op.tipo === "peligro" ? "alert" : "status");
     t.innerHTML = (op.tipo === "peligro" || op.tipo === "aviso" ? IC.alerta : IC.check) + '<span class="toast-texto">' + esc(texto) + "</span>" +
       (op.deshacer ? '<button type="button" class="toast-deshacer">Deshacer</button>' : "");
     cont.appendChild(t);
     while (cont.children.length > 3) cont.removeChild(cont.firstChild);   // máximo 3 avisos a la vez
     var quitar = function () { if (t.parentNode) t.parentNode.removeChild(t); };
     if (op.deshacer) t.querySelector(".toast-deshacer").onclick = function () { quitar(); op.deshacer(); };
-    setTimeout(quitar, op.ms || (op.deshacer ? 6000 : 3000));
+    var dura = op.ms || (op.deshacer ? 6000 : 3000);
+    setTimeout(quitar, LP.a11y ? LP.a11y.tiempoAviso(dura) : dura);    // con ayudas de accesibilidad encendidas dura el doble
   }
 
   /* ---------------- Router ---------------- */
@@ -380,9 +386,6 @@ LP.ui = (function () {
     window.addEventListener("online", pintarChip);
     window.addEventListener("offline", pintarChip);
     LP.datos.alCambiar(function (tipo) { if (tipo === "estado") pintarChip(); else if (tipo === "datos") { if (LP.marca) LP.marca.aplicar(); if (LP.pers) LP.pers.refrescar(); } });
-    document.addEventListener("keydown", function (ev) {
-      if (ev.key === "Escape" && pilaModales.length) pilaModales[pilaModales.length - 1].cerrar();
-    });
     pintarChip();
     mostrar();
   }

@@ -244,6 +244,7 @@ LP.login = (function () {
       campo("lg-codigo", "O escriba un código de invitación", "text", "", { max: 30 }) + '<button type="button" class="btn btn-enorme" id="lg-unir">Unirme con el código</button>',
       '<div class="login-pie"><button type="button" class="btn" id="lg-salir">Cerrar sesión</button></div>');
     enlazarComun(el);
+    var cuenta = document.createElement("a"); cuenta.href = "legal/eliminar-cuenta.html"; cuenta.className = "btn"; cuenta.textContent = "Eliminar mi cuenta"; el.appendChild(cuenta);
     el.querySelector("#lg-salir").onclick = salir;
     function seguir(accion, b, t) {
       var actor=sesionAuth.user.id,correo=sesionAuth.user.email;error("");ocupado(b,true,"Un momento…");
@@ -428,7 +429,11 @@ LP.login = (function () {
   function salir() {
     if(LP.legal)LP.legal.cerrarSesion();
     try { localStorage.removeItem("routero:empresa-pendiente"); localStorage.removeItem("lapopular:marca-cache"); localStorage.removeItem("lapopular:pers-cache"); } catch (e) { /* nada */ }   // nada de esta cuenta queda a la vista de la siguiente
-    var fin = function () { LP.permisos.poner(null); location.reload(); };
+    var fin = function () {
+      // Incluso si Auth no responde, no dejar credenciales de Routero en el equipo compartido.
+      try { localStorage.removeItem("routero-auth"); localStorage.removeItem("routero-auth-code-verifier"); localStorage.removeItem("routero-auth-user"); } catch (e) { /* almacenamiento no disponible */ }
+      LP.permisos.poner(null); location.reload();
+    };
     (cliente ? cliente.auth.signOut() : Promise.resolve()).then(fin, fin);
   }
 
@@ -478,7 +483,7 @@ LP.login = (function () {
     document.body.classList.remove("cajon-abierto");
     var botones = [{ texto: "Cerrar" }];
     LP.ui.modal({ titulo: "Mi sesión", html: '<dl class="ficha-datos"><dt>Persona</dt><dd>' + esc(sesion.nombre) + "</dd><dt>Correo</dt><dd>" + esc(sesion.correo || "") + "</dd><dt>Empresa</dt><dd>" + esc(sesion.empresa) + "</dd><dt>Perfil</dt><dd>" + esc(LP.permisos.perfil().nombre) + "</dd></dl>",
-      botones: [{ texto: "Cerrar sesión", clase: "btn-peligro", accion: function () { salir(); return false; } }].concat(botones) });
+      botones: [{ texto: "Mi cuenta", accion: function () { location.hash = "#/cuenta"; } }, { texto: "Cerrar sesión", clase: "btn-peligro", accion: function () { salir(); return false; } }].concat(botones) });
   }
 
   /* ---------- Configuración → Equipo (quien tiene equipo:gestionar o perfiles:editar) ---------- */

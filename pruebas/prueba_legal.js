@@ -57,7 +57,10 @@ async function main(){
  F.abandonar();estadoUsuario="u2";
  await assert.rejects(F.antesDeSesion(ctx.LP.login.cliente(),"u1","uno@test.invalid"),/cuenta cambió/);
  var ver=require("../herramientas/verificar-lanzamiento.js");
- assert(ver.pendientes(JSON.parse(fs.readFileSync(path.join(raiz,"legal/config.json"),"utf8"))).includes("operador"));
+ var cfgReal=JSON.parse(fs.readFileSync(path.join(raiz,"legal/config.json"),"utf8"));
+ var cfgVacia=Object.assign({},cfgReal,{operador:"",correoPrivacidad:"",direccionComercial:"",estadoOperador:"",fechaVigencia:""});
+ ["operador","correoPrivacidad","direccionComercial","estadoOperador","fechaVigencia"].forEach(function(k){assert(ver.pendientes(cfgVacia).includes(k),"sin "+k+" debe bloquear");});
+ assert(ver.pendientes(Object.assign({},cfgVacia,{correoPrivacidad:"no-es-correo"})).includes("correoPrivacidad válido"));
  var r=cp.spawnSync(process.execPath,["herramientas/verificar-lanzamiento.js"],{cwd:raiz,encoding:"utf8"});
  assert.equal(r.status,1);assert(r.stderr.includes("Lanzamiento comercial bloqueado"));
  var inv=JSON.parse(fs.readFileSync(path.join(raiz,"auditoria/imagenes.json"),"utf8"));

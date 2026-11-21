@@ -177,6 +177,7 @@ function construirSitio(original) {
   ["index.html", "sw.js", "manifest.webmanifest"].forEach(function (f) { if (existe(f)) { copiarArchivo(f, SITIO); n++; } else avisar("Falta " + f); });
   ["css", "js", "iconos"].forEach(function (d) { n += copiarCarpeta(d, SITIO); });
   ["terminos", "privacidad", "cookies", "reembolsos"].forEach(function(k) { copiarArchivo("legal/" + k + ".html",SITIO); n++; });
+  ["legal/eliminar-cuenta.html", "legal/eliminar-cuenta.js"].forEach(function (p) { copiarArchivo(p, SITIO); n++; });
   // Fotos de referencia de cada empresa: datos-empresas/<empresa>/fotos/* (solo las fotos; manifiestos y notas se quedan en el repo)
   var fotos = 0;
   if (fs.existsSync(path.join(RAIZ, "datos-empresas"))) {

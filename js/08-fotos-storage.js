@@ -148,6 +148,18 @@ LP.fotosStorage = (function () {
     window.addEventListener("online", cargarVisibles);
     window.addEventListener("routero:sesion", function () { memoria = {}; });
   }
-  return { esReferencia: esReferencia, miniaturaHtml: miniaturaHtml, cargar: cargar,
+  async function borrarDeEmpresas(ids) {
+    var db = await abrir();
+    function quitar(k) { return ids.some(function (id) { return String(k).indexOf(id + "|") === 0; }); }
+    Object.keys(memoria).forEach(function (k) { if (quitar(k)) delete memoria[k]; });
+    if (!db) return;
+    await new Promise(function (ok, mal) {
+      var tx = db.transaction("fotos", "readwrite"), r = tx.objectStore("fotos").openCursor();
+      r.onsuccess = function () { var c = r.result; if (!c) return; if (quitar(c.key)) c.delete(); c.continue(); };
+      tx.oncomplete = ok; tx.onerror = tx.onabort = function () { mal(new Error("No se pudo limpiar la caché privada de fotos.")); };
+    });
+    db.close(); bd = null;
+  }
+  return { borrarDeEmpresas: borrarDeEmpresas, esReferencia: esReferencia, miniaturaHtml: miniaturaHtml, cargar: cargar,
     cargarVisibles: cargarVisibles, prepararOperacion: prepararOperacion, BUCKET: BUCKET };
 })();

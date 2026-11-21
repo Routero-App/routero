@@ -9,6 +9,8 @@ class Falso(L.Falso):
   self.borrados=[];self.bloquear=False
  def manejar(self,route,req):
   if req.method=="OPTIONS":return route.fulfill(status=204,headers=L.CORS)
+  # La red puede fallar al cerrar sesión: igual se deben borrar las credenciales locales.
+  if "/auth/v1/logout" in req.url:return route.fulfill(status=503,headers=dict(L.CORS,**{"content-type":"application/json"}),body='{"message":"sin red al salir"}')
   if "/rpc/routero_politica_borrado" in req.url:return route.fulfill(headers=dict(L.CORS,**{"content-type":"application/json"}),body=json.dumps({"configurada":True,"evidencia_dias":2,"fundamento":"Solo una prueba"}))
   if "/functions/v1/eliminar-cuenta" in req.url:
    b=json.loads(req.post_data or "{}");self.borrados.append(b)
@@ -34,6 +36,7 @@ def correr(nombre,url,nav):
  falso.bloquear=False
  pg.get_by_role("button",name="Solicitar eliminación",exact=True).click()
  pg.wait_for_selector("#lg-correo")
+ assert pg.evaluate("() => localStorage.getItem(\'routero-auth\')") is None
  assert falso.borrados[-1]["tipo"]=="cuenta"
  assert pg.evaluate("async() => (await indexedDB.databases()).filter(d=>d.name==='routero-emp-e-1').length")==0
  assert not falso.externas,falso.externas

@@ -1,0 +1,19 @@
+{
+  "name": "routero-app-nativa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Envoltorio Capacitor (Android + iOS) de la PWA de Routero",
+  "engines": { "node": ">=22.0.0" },
+  "dependencies": {
+    "@capacitor/android": "8.6.2",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.6.2",
+    "@capacitor/ios": "8.6.2",
+    "@capacitor/splash-screen": "8.0.2",
+    "@capacitor/status-bar": "8.0.4"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "4.0.0",
+    "@capacitor/cli": "8.6.2"
+  }
+}

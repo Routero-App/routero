@@ -1,0 +1,92 @@
+#!/usr/bin/env node
+/* verificar.js — Comprobaciones SIN SDKs (corren en cualquier computadora y en GitHub/Codemagic).
+   Uso (desde app-nativa/):  node scripts/verificar.js [--www] [--nativo]
+     (sin banderas)  identidad.json, capacitor.config.js, package.json con versiones fijas, .gitignore sin secretos
+     --www           además: www/ existe, trae index.html y todo lo que index.html pide, y NO trae sw.js
+     --nativo        además: android/ e ios/ (si existen) usan el mismo appId, esquema, permisos y llaves de firma por variables
+   Devuelve la lista de problemas; sale con código 1 si hay alguno. También lo usa pruebas/prueba_nativo.js. */
+"use strict";
+const fs = require("node:fs");
+const path = require("node:path");
+
+const APP = path.join(__dirname, "..");
+const rel = (...p) => path.join(APP, ...p);
+const leer = (...p) => fs.readFileSync(rel(...p), "utf8");
+
+function verificar(op) {
+  op = op || {};
+  const m = [];
+  const mal = (t) => m.push(t);
+
+  // identidad
+  let id;
+  try { id = JSON.parse(leer("identidad.json")); } catch (e) { mal("identidad.json no se puede leer: " + e.message); return m; }
+  if (!/^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*)+$/.test(id.appId || "")) mal("identidad.json: appId no válido (minúsculas, números y puntos; 2+ partes)");
+  if (!id.appName || id.appName.length > 30) mal("identidad.json: appName vacío o de más de 30 letras");
+
+  // capacitor.config.js
+  let cfg;
+  try { delete require.cache[rel("capacitor.config.js")]; cfg = require(rel("capacitor.config.js")); } catch (e) { mal("capacitor.config.js no carga: " + e.message); return m; }
+  if (cfg.appId !== id.appId) mal("capacitor.config.js: appId distinto al de identidad.json");
+  if (cfg.appName !== id.appName) mal("capacitor.config.js: appName distinto al de identidad.json");
+  if (cfg.webDir !== "www") mal("capacitor.config.js: webDir debe ser \"www\"");
+  if (cfg.server && cfg.server.url) mal("capacitor.config.js: server.url no es para producción (la app debe llevar sus archivos)");
+  if (cfg.server && cfg.server.cleartext) mal("capacitor.config.js: server.cleartext no debe usarse");
+
+  // package.json: versiones fijas, todas las de @capacitor en la misma versión mayor.menor.parche donde corresponde
+  const pk = JSON.parse(leer("package.json"));
+  const todas = Object.assign({}, pk.dependencies, pk.devDependencies);
+  Object.keys(todas).forEach((k) => { if (!/^\d+\.\d+\.\d+$/.test(todas[k])) mal("package.json: " + k + " debe llevar versión exacta (sin ^ ni ~): " + todas[k]); });
+  ["core", "android", "ios"].forEach((k) => { if (todas["@capacitor/cli"] !== todas["@capacitor/" + k]) mal("package.json: @capacitor/" + k + " y @capacitor/cli deben ser la misma versión"); });
+  if (!fs.existsSync(rel("package-lock.json"))) mal("falta package-lock.json (Codemagic usa npm ci)");
+
+  // nada secreto en el repositorio
+  const gi = leer(".gitignore");
+  ["*.keystore", "*.jks", "*.p8", "*.p12", "*.mobileprovision", "android/", "ios/", "www/"].forEach((x) => { if (!gi.includes(x)) mal(".gitignore de app-nativa no excluye " + x); });
+
+  // imágenes fuente
+  ["icon-only", "icon-foreground", "icon-background", "splash", "splash-dark"].forEach((n) => { if (!fs.existsSync(rel("assets", n + ".png"))) mal("falta assets/" + n + ".png (node scripts/generar-recursos.js)"); });
+
+  if (op.www) {
+    const www = rel("www");
+    if (!fs.existsSync(path.join(www, "index.html"))) mal("www/index.html no existe: corra npm run web");
+    else {
+      if (fs.existsSync(path.join(www, "sw.js"))) mal("www/sw.js no debe existir dentro de la app");
+      const html = fs.readFileSync(path.join(www, "index.html"), "utf8");
+      const pedidos = [];
+      html.replace(/\b(?:src|href)\s*=\s*["']([^"']+)["']/gi, (_, u) => { if (!/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(u)) pedidos.push(decodeURIComponent(u.split(/[?#]/)[0]).replace(/^\.\//, "")); return _; });
+      pedidos.forEach((p) => { if (!fs.existsSync(path.join(www, p))) mal("www no tiene " + p + " (lo pide index.html)"); });
+      if (!pedidos.includes("js/17-nativo.js")) mal("index.html no carga js/17-nativo.js");
+      const sup = path.join(www, "js", "supabase-config.js");
+      if (!fs.existsSync(sup) || !/LP_SUPABASE = null/.test(fs.readFileSync(sup, "utf8"))) mal("www no tiene la configuración con inicio de sesión de Routero (herramientas/sitio-con-login.js)");
+      ["legal/privacidad.html", "legal/terminos.html"].forEach((p) => { if (!fs.existsSync(path.join(www, p))) mal("www no tiene " + p); });
+    }
+  }
+
+  if (op.nativo) {
+    const man = rel("android/app/src/main/AndroidManifest.xml"), grd = rel("android/app/build.gradle");
+    if (fs.existsSync(man)) {
+      const t = fs.readFileSync(man, "utf8"), g = fs.readFileSync(grd, "utf8");
+      if (!t.includes('<data android:scheme="' + id.appId + '" />')) mal("AndroidManifest: falta el esquema " + id.appId + " (node scripts/preparar-nativo.js)");
+      if (!t.includes('android:scheme="starpassprnt"')) mal("AndroidManifest: falta <queries> de starpassprnt");
+      if (!g.includes('applicationId "' + id.appId + '"')) mal("build.gradle: applicationId distinto de identidad.json");
+      if (!/CM_KEYSTORE_PATH/.test(g)) mal("build.gradle: sin firma de release por variables de Codemagic");
+      if (/storePassword\s+["'][^$]/.test(g)) mal("build.gradle: hay una contraseña escrita en el archivo");
+    }
+    const plist = rel("ios/App/App/Info.plist");
+    if (fs.existsSync(plist)) {
+      const t = fs.readFileSync(plist, "utf8");
+      ["NSCameraUsageDescription", "NSPhotoLibraryUsageDescription", "LSApplicationQueriesSchemes", "CFBundleURLSchemes", "ITSAppUsesNonExemptEncryption"].forEach((k) => { if (!t.includes(k)) mal("Info.plist: falta " + k + " (node scripts/preparar-nativo.js)"); });
+      if (!t.includes("<string>" + id.appId + "</string>")) mal("Info.plist: el esquema de URL no es " + id.appId);
+    }
+  }
+  return m;
+}
+
+module.exports = { verificar };
+if (require.main === module) {
+  const a = process.argv.slice(2);
+  const problemas = verificar({ www: a.includes("--www"), nativo: a.includes("--nativo") });
+  if (problemas.length) { problemas.forEach((p) => console.error("✗ " + p)); process.exit(1); }
+  console.log("✓ app-nativa verificada" + (a.length ? " (" + a.join(" ") + ")" : ""));
+}

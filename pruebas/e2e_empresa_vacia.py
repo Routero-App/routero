@@ -75,16 +75,16 @@ def correr(nombre, url, nav):
     ir(pg, "#/inicio", "#mp-vacia"); pg.click("#mp-vacia [data-mp=cargar]"); pg.wait_for_selector("#mp-aviso")
     expect(pg.locator("#mp-aviso")).to_contain_text("material de prueba"); assert pg.locator("#mp-vacia").count() == 0
     cat = texto_catalogo(pg)
-    assert "Agua purificada" in cat and "Refresco de cola" in cat and cat.count("Prueba") >= 6, cat[:300]
+    assert cat.count("Prueba") >= 6 and "Coca" not in cat, cat[:300]
     nombres = filas_clientes(pg)
-    assert len(nombres) == 6 and sum(1 for x in nombres if x == "Público en general") == 1, nombres
+    assert 6 <= len(nombres) <= 8 and sum(1 for x in nombres if x == "Público en general") == 1, nombres
     assert pg.evaluate("() => document.querySelectorAll('#c-tabla .insignia').length") >= 5 and "Prueba" in pg.inner_text("#c-tabla")
     ir(pg, "#/ventas", "#contenido"); pg.wait_for_timeout(300)
     v = pg.inner_text("#contenido"); assert "#90001" in v and "Prueba" in v, v[:300]
     pg.screenshot(path=os.path.join(CAP, "%s-vacia-ventas-prueba.png" % nombre))
     assert pg.evaluate("() => LP.datos.cola().ops.length") == 0 and not enviadas(falso), enviadas(falso)
     assert pg.evaluate("() => LP.datos.ventas().every(v => v.demo && v.ticket >= 90001) && LP.datos.config().numeracion.proximoTicket") == 1001
-    paso("Cargar material de prueba: 6 productos, 5 clientes, ventas y cobros marcados Prueba; 0 operaciones y 0 llamadas de escritura al servidor; no usa la numeración")
+    paso("Cargar material de prueba: 6-8 productos y 5-7 negocios inventados al azar, ventas y cobros marcados Prueba; 0 operaciones y 0 llamadas de escritura al servidor; no usa la numeración")
     # Configuración también lo ofrece
     ir(pg, "#/config/demo", "#sec-demo [data-a]")
     expect(pg.locator("#sec-demo [data-a=borrar]")).to_be_enabled(); expect(pg.locator("#sec-demo [data-a=cargar]")).to_be_disabled()

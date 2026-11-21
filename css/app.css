@@ -470,6 +470,7 @@ button.fila-lista { width: 100%; background: transparent; border-left: 0; border
 .login-error { color: var(--peligro-texto); font-weight: 600; min-height: 0; }
 .login-error:not(:empty) { background: var(--peligro-suave); padding: 10px 12px; border-radius: var(--r2); }
 .login-pie { display: flex; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--borde); padding-top: 14px; }
+.lg-pestanas { margin-bottom: 0; } .lg-pestanas button { flex: 1; font-size: 1.0625rem; }
 .lg-empresas { display: grid; gap: 10px; }
 .lg-empresa { display: flex; justify-content: space-between; align-items: center; min-height: 64px; }
 .btn-salir { margin: 8px 12px 0; min-height: 44px; border: 1px solid rgba(255,255,255,.3); background: transparent; color: var(--barra-texto); border-radius: var(--r2); cursor: pointer; }

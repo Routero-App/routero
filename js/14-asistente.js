@@ -13,6 +13,9 @@ LP.asistente = (function () {
 
   function datos() { return D || (D = LP.datos); }
 
+  /** ¿Puede esta persona cargar el material de prueba? (sin sesión de Routero: sí; con sesión: permiso config:demo) */
+  function puedeEjemplo() { return !(LP.login && LP.login.activo) || LP.permisos.puede("config:demo"); }
+
   function lineas(t) {
     return String(t || "").split(/\n/).map(function (x) { return x.trim(); }).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
   }
@@ -49,7 +52,7 @@ LP.asistente = (function () {
       }).join("") + '<span class="sub">' + LP.t("asis.7") + ' ' + est.paso + " " + LP.t("asis.8") + "</span></div>";
     }
     function pie(textoSig, extra) {
-      return '<div class="as-pie">' + '<button type="button" class="btn btn-secundario" id="as-omitir">' + LP.t("asis.9") + '</button>' +
+      return '<div class="as-pie">' + '<button type="button" class="btn btn-secundario" id="as-omitir">' + LP.t(puedeEjemplo() && !datos().productos().length && !datos().hayDemo() ? "asis.saltar" : "asis.9") + '</button>' +
         '<span class="crece"></span>' + (est.paso > 1 ? '<button type="button" class="btn" id="as-atras">' + LP.t("asis.a") + '</button>' : "") + (extra || "") +
         '<button type="button" class="btn btn-primario btn-grande" id="as-sig">' + esc(textoSig) + "</button></div>";
     }
@@ -116,6 +119,7 @@ LP.asistente = (function () {
 
     function paso1() {
       cuerpo.innerHTML = puntos() + '<h3>' + LP.t("asis.s") + '</h3><p class="sub mb">' + LP.t("asis.t") + '</p>' +
+        (puedeEjemplo() && !datos().productos().length && !datos().hayDemo() ? '<p class="sub mb" id="as-nota-saltar">' + LP.t("asis.saltarNota") + '</p>' : '') +
         '<div class="opciones-variante as-opciones">' + LP.plantillas.lista().map(function (p) {
           return '<button type="button" class="opcion-var' + (est.tipo === p.id ? ' activo' : '') + '" data-tipo="' + esc(p.id) + '" id="as-tipo-' + esc(p.id) + '" aria-pressed="' + (est.tipo === p.id) + '"><span class="ov-nombre">' + esc(p.nombre) + '</span><span class="ov-det">' + esc(p.categorias.join(' · ')) + '</span></button>';
         }).join('') + '</div>' + pie(LP.t("com.r"));
@@ -178,9 +182,16 @@ LP.asistente = (function () {
       datos().guardarMeta('asistentePlantilla', { tipo: est.tipo, modulos: est.modulos });
       [null, paso1, paso2, paso3, paso4][est.paso]();
       var at = cuerpo.querySelector("#as-atras"); if (at) at.onclick = function () { est.paso--; irPaso(); };
-      cuerpo.querySelector("#as-omitir").onclick = function () {
-        terminando = true; datos().terminarAsistente(); m_.cerrar(); LP.marca.vistaPrevia(null);
-        ui.toast(LP.t("asis.1b"));
+      cuerpo.querySelector("#as-omitir").onclick = async function () {
+        // Omitir en una empresa todavía vacía: se llena con material de prueba ALEATORIO (negocios y precios inventados,
+        // marcado "Prueba", solo en este dispositivo) para poder recorrer la app. Se borra en Configuración → Material de prueba.
+        var b = cuerpo.querySelector("#as-omitir"); if (b) b.disabled = true;
+        var conEjemplo = puedeEjemplo() && !datos().productos().length && !datos().hayDemo();
+        terminando = true; datos().terminarAsistente();
+        if (conEjemplo && datos().cargarDemo()) { await datos().guardarAhora(); conEjemplo = true; } else conEjemplo = false;
+        m_.cerrar(); LP.marca.vistaPrevia(null);
+        if (conEjemplo) { ui.toast(LP.t("asis.saltoEj")); ui.ir("inicio"); if (LP.ui.refrescar) LP.ui.refrescar(); }
+        else ui.toast(LP.t("asis.1b"));
       };
     }
     irPaso();

@@ -54,8 +54,8 @@ prueba("El resultado de normalizar solo trae las claves que el servidor acepta (
   igual(Object.keys(n.vistas.ruta).sort(), ["campos", "modo"]);
   igual(Object.keys(n.vistas.ruta.campos).sort(), ["direccion", "notas", "productos", "saldo", "telefono"]);
   igual(Object.keys(n.vistas.pos).sort(), ["existencias", "foto", "orden", "precio", "sku", "vista"]);
-  // El validador vigente es el de la migración más reciente que lo redefine (la 20261120000200 amplió la 20261120000100)
-  var sql = fs.readFileSync(path.join(RAIZ, "supabase/migrations/20261120000200_routero_personalizacion_ruta.sql"), "utf8");
+  // El validador vigente es el de la migración más reciente que lo redefine (la 20261121000100 amplió la 20261120000100; la 20261120000300 solo la envuelve para la plantilla)
+  var sql = fs.readFileSync(path.join(RAIZ, "supabase/migrations/20261121000100_routero_personalizacion_ruta.sql"), "utf8");
   Object.keys(n.vistas.pos).forEach(function (k) { igual(sql.indexOf("'" + k + "'") >= 0, true, "vista del POS " + k + " en el validador"); });
   Object.keys(n.vistas.ruta.campos).concat(["lista", "zona", "ruta", "modo", "campos"]).forEach(function (k) { igual(sql.indexOf("'" + k + "'") >= 0, true, "ruta " + k + " en el validador"); });
   var modosRuta = cargar().LP.pers.MODOS_RUTA.map(function (x) { return x[0]; });

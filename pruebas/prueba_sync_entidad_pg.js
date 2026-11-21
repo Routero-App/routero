@@ -84,7 +84,7 @@ async function preparar() {
   var boot = fs.readFileSync(path.join(RAIZ, "routero-v1/boot.sql"), "utf8").split("\n").filter(function (l) { return !/^create role/.test(l); }).join("\n");
   await psql(baseUrl(BD), boot);
   await psql(baseUrl(BD), fs.readFileSync(path.join(RAIZ, "pruebas/storage_boot.sql"), "utf8"));
-  var migs = fs.readdirSync(path.join(RAIZ, "supabase/migrations")).filter(function (f) { return /^2026111[689]/.test(f); }).sort();
+  var migs = fs.readdirSync(path.join(RAIZ, "supabase/migrations")).filter(function (f) { return /\.sql$/.test(f) && f >= "20261116000100"; }).sort();
   for (var f of migs) await psql(baseUrl(BD), fs.readFileSync(path.join(RAIZ, "supabase/migrations", f), "utf8"));
   var u = function (x) { return "'" + x + "'"; };
   await psql(baseUrl(BD), [

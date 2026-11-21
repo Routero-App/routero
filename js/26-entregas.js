@@ -67,10 +67,34 @@
     enlazar(el);
   }
 
+  // Preferencias de presentación: no conceden permisos ni cambian el orden guardado.
+  function vistaRuta() {
+    var cfg = D.config(), v = cfg.vistas && cfg.vistas.ruta, campos = {};
+    v = v && typeof v === "object" ? v : {};
+    var src = v.campos && typeof v.campos === "object" ? v.campos : {};
+    ["direccion", "telefono", "saldo", "productos", "notas"].forEach(function (k) {
+      campos[k] = typeof src[k] === "boolean" ? src[k] : k !== "productos";
+    });
+    return { modo: v.modo === "zona" ? "zona" : "lista", campos: campos };
+  }
+  function campoRuta(modoChofer, k) { return !modoChofer || vistaRuta().campos[k]; }
+  function listaChofer(paradas, vista) {
+    if (vista.modo !== "zona") return paradas;
+    var zonas = D.config().zonas || [];
+    // El orden de zonas de la empresa manda; zonas desconocidas al final, sin alterar las paradas de cada zona.
+    return paradas.map(function (v, i) { return { venta: v, orden: i, zona: String(v.cliente.zona || "") }; }).sort(function (a, b) {
+      var ai = zonas.indexOf(a.zona), bi = zonas.indexOf(b.zona);
+      if (ai < 0) ai = zonas.length;
+      if (bi < 0) bi = zonas.length;
+      return ai - bi || a.zona.localeCompare(b.zona) || a.orden - b.orden;
+    }).map(function (x) { return x.venta; });
+  }
   function pintarChofer(el, camiones) {
     var fechaRuta = el.fechaChofer;
     if (!camiones.some(function (c) { return c.id === camionChofer; })) camionChofer = camiones.length ? camiones[0].id : "";
     var paradas = camionChofer ? D.paradas(fechaRuta, camionChofer) : [];
+    var vista = vistaRuta();
+    paradas = listaChofer(paradas, vista);
     var entregadas = paradas.filter(function (v) { return v.entrega.estado === "entregado"; }).length;
     ui.encabezado("Modo chofer", U.fechaLarga(fechaRuta) + " · " + entregadas + " de " + U.plural(paradas.length, "parada entregada", "paradas entregadas"));
     el.innerHTML = '<div class="fila mb"><a class="btn" href="#/entregas">' + IC.atras + 'Entregas</a>' +
@@ -78,7 +102,11 @@
       '<a class="btn' + (fechaRuta === U.hoy() ? " btn-azul" : "") + '" href="#/entregas/chofer">Hoy</a>' +
       '<select class="chip" id="en-camion-chofer" aria-label="Camión"' + (camiones.length ? "" : " disabled") + '>' +
       ui.opciones(camiones.map(function (c) { return { v: c.id, t: c.nombre }; }), camionChofer, camiones.length ? undefined : "Sin camiones") + '</select></div>' +
-      '<div class="tarjeta">' + (paradas.length ? paradas.map(function (v, i) { return parada(v, i, paradas.length, true); }).join("") :
+      '<div class="tarjeta" data-ruta-vista="' + vista.modo + '">' + (paradas.length ? paradas.map(function (v, i) {
+        var z = String(v.cliente.zona || ""), anterior = i ? String(paradas[i - 1].cliente.zona || "") : null;
+        var cabecera = vista.modo === "zona" && z !== anterior ? '<h3 class="mt" data-ruta-zona>' + esc(z || "Sin zona") + "</h3>" : "";
+        return cabecera + parada(v, i, paradas.length, true);
+      }).join("") :
         ui.vacio(camiones.length ? "Sin paradas asignadas" : "Sin camiones", camiones.length ?
           "Elija otro día o camión para ver sus paradas." : "Agregue un camión en Configuración.")) + "</div>";
   }
@@ -88,20 +116,27 @@
     var saldo = Math.max(0, D.saldoVenta(v));
     var e = v.entrega.estado;
     var avisos = [c.avisoChofer, c.horaRecibir ? "Recibe: " + c.horaRecibir : "", v.entrega.nota].filter(Boolean);
-    var mapa = v.cliente.direccion ? '<a class="btn btn-chico" target="_blank" rel="noopener" href="' + esc(LP.comun.urlMapa(v.cliente)) + '">' + IC.mapa + "Mapa</a>" : "";
+    var mapa = campoRuta(modoChofer, "direccion") && v.cliente.direccion ? '<a class="btn btn-chico" target="_blank" rel="noopener" href="' + esc(LP.comun.urlMapa(v.cliente)) + '">' + IC.mapa + "Mapa</a>" : "";
     var botones = "";
     if (e === "pendiente") botones += '<button type="button" class="btn btn-chico btn-azul" data-a="estado" data-e="en_camino">En camino</button>';
     if (e === "pendiente" || e === "en_camino") botones += '<button type="button" class="btn btn-chico btn-ok" data-a="entregado">' + IC.check + 'Entregado</button><button type="button" class="btn btn-chico btn-peligro-borde" data-a="no-entregado">No entregado</button>';
-    if (e === "entregado") botones += (modoChofer ? "" : '<button type="button" class="btn btn-chico" data-a="estado" data-e="pendiente">Deshacer entrega</button>') + (saldo > 0 && LP.permisos.puedeCobrar(v) ? '<button type="button" class="btn btn-chico btn-ok" data-a="cobrar">Cobrar ' + U.dinero(saldo) + "</button>" : "");
+    if (e === "entregado") botones += (modoChofer ? "" : '<button type="button" class="btn btn-chico" data-a="estado" data-e="pendiente">Deshacer entrega</button>') + (saldo > 0 && LP.permisos.puedeCobrar(v) ? '<button type="button" class="btn btn-chico btn-ok" data-a="cobrar">Cobrar ' + (campoRuta(modoChofer, "saldo") ? U.dinero(saldo) : "") + "</button>" : "");
     if (!modoChofer && e === "no_entregado") botones += '<button type="button" class="btn btn-chico btn-azul" data-a="reponer">Reponer otro día</button>';
     var nombre = "#" + esc(v.ticket) + ui.provisional(v.ticketProvisional) + " · " + esc(v.cliente.nombre);
     return '<div class="parada ' + esc(e) + '" data-v="' + esc(v.id) + '"><div class="fila" style="flex-wrap:nowrap;align-items:flex-start">' +
       '<span class="parada-num">' + (i + 1) + '</span><div style="flex:1;min-width:0"><div class="fila-entre">' +
       (modoChofer ? '<strong>' + nombre + '</strong>' : '<a class="nombre-fila" href="#/ventas/' + esc(v.id) + '">' + nombre + "</a>") +
       ui.insigniaEntrega(e) + "</div>" +
-      '<div class="sub">' + esc(v.cliente.direccion) + (v.cliente.zona ? " · " + esc(v.cliente.zona) : "") + (v.cliente.telefono ? " · " + esc(v.cliente.telefono) : "") + "</div>" +
-      '<div class="fila mt-s"><span><b class="num">' + D.cajasVenta(v) + "</b> cajas</span><span>A cobrar: <b class=\"num" + (saldo > 0 ? " rojo" : " verde") + '">' + (saldo > 0 ? U.dinero(saldo) : "Pagado") + "</b></span></div>" +
-      (avisos.length ? '<div class="aviso-caja aviso mt-s" style="padding:8px 10px">' + IC.alerta + "<span>" + esc(avisos.join(" · ")) + "</span></div>" : "") +
+      '<div class="sub">' + [
+        campoRuta(modoChofer, "direccion") ? v.cliente.direccion : "",
+        v.cliente.zona,
+        campoRuta(modoChofer, "telefono") ? v.cliente.telefono : ""
+      ].filter(Boolean).map(esc).join(" · ") + "</div>" +
+      '<div class="fila mt-s"><span><b class="num">' + D.cajasVenta(v) + "</b> cajas</span>" + (campoRuta(modoChofer, "saldo") ? '<span>A cobrar: <b class="num' + (saldo > 0 ? " rojo" : " verde") + '">' + (saldo > 0 ? U.dinero(saldo) : "Pagado") + "</b></span>" : "") + "</div>" +
+      (modoChofer && campoRuta(true, "productos") ? '<ul class="sub mt-s" data-ruta-productos>' + (v.lineas || []).map(function (l) {
+        return "<li>" + esc(l.descripcion || "Producto") + " · " + esc(U.plural(l.cajas, "caja", "cajas")) + "</li>";
+      }).join("") + "</ul>" : "") +
+      (campoRuta(modoChofer, "notas") && avisos.length ? '<div class="aviso-caja aviso mt-s" style="padding:8px 10px">' + IC.alerta + "<span>" + esc(avisos.join(" · ")) + "</span></div>" : "") +
       (v.entrega.recibidoPor ? '<div class="sub mt-s">Recibió: ' + esc(v.entrega.recibidoPor) + (v.entrega.entregadoEn ? " · " + esc(U.hora(v.entrega.entregadoEn)) : "") + "</div>" : "") +
       "</div></div>" +
       '<div class="grupo-botones mt-s">' + (modoChofer ? mapa : "") + botones + "</div>" +
@@ -171,7 +206,10 @@
     if (saldo > 0 && LP.permisos.puedeCobrar(v)) botones.push({ texto: "Entregado y cobrar ahora", clase: "btn-ok", accion: function (m) { confirmarEntrega(m, true); } });
     var md = ui.modal({
       titulo: "Entregar ticket #" + v.ticket,
-      html: '<p class="negrita">' + esc(v.cliente.nombre) + '</p><p class="sub">' + esc(v.cliente.direccion) + " · " + U.plural(D.cajasVenta(v), "caja", "cajas") + " · " + (saldo > 0 ? "A cobrar " + U.dinero(saldo) : "Pagado") + "</p>" +
+      html: '<p class="negrita">' + esc(v.cliente.nombre) + '</p><p class="sub">' +
+        (campoRuta(el.modoChofer, "direccion") ? esc(v.cliente.direccion) + " · " : "") +
+        U.plural(D.cajasVenta(v), "caja", "cajas") +
+        (campoRuta(el.modoChofer, "saldo") ? " · " + (saldo > 0 ? "A cobrar " + U.dinero(saldo) : "Pagado") : "") + "</p>" +
         '<div class="campo mt"><label for="me-quien">¿Quién recibió?</label><input id="me-quien" data-autofocus placeholder="Nombre"></div>' +
         '<div class="fila mt"><button type="button" class="btn" id="me-firma">' + IC.firma + 'Firma (opcional)</button><span class="sub" id="me-firma-ok">' + (v.firma ? "Ya tiene firma" : "") + "</span></div>",
       botones: botones

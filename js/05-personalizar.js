@@ -1,0 +1,237 @@
+/* =====================================================================
+   05-personalizar.js — Personalización por empresa (LP.pers y LP.voc)
+   Un solo objeto versionado, config.personalizacion (se guarda con la configuración y, en modo Routero,
+   se sube a la empresa para que lo vean todos sus dispositivos; ver js/15-login.js):
+     { v: 1,
+       vocabulario: { cliente: { s, p, g }, vehiculo, unidad, pedido, chofer, vendedor, producto, ruta },
+       modulos:     { inventario, bloquearSinExistencias, entregas, cobros, impuestos, pedidoMinimo, preciosCliente,
+                      cotizaciones, impresion, fotos, zonas, camiones, reportes, importar, sheets },
+       vistas:      { pos: { vista, orden, foto, existencias, precio, sku }, inicio: [ids de tarjetas, en orden] },
+       recibo:      { vendedor, zona, entrega, telefonoCliente, telefonoEmpresa, notas, desglosePagos, firma },
+       aspecto:     { tema, fuente } }
+   Lo que falte se completa con los valores de fábrica, que son EXACTAMENTE lo que la app hacía antes
+   (los mismos nombres en español y todo encendido): sin cambios en la config, la app se ve igual.
+   Se lee UNA vez (refrescar) y queda en memoria: voc() y modulo() solo consultan tablas ya armadas,
+   nunca recalculan por renglón. Aquí no hay datos de ninguna empresa: son los valores genéricos de Routero.
+   ===================================================================== */
+var LP = window.LP = window.LP || {};
+
+LP.pers = (function () {
+  "use strict";
+  var VERSION = 1;
+  var CLAVE_CACHE = "lapopular:pers-cache";      // mismo prefijo del almacén (no cambia, ver CONTRIBUIR.md)
+  var MAX_PALABRA = 30;
+
+  /** [clave, singular, plural, género (m/f)] — los nombres de fábrica son los que la app usaba antes. */
+  var VOCABULARIO = [
+    ["cliente", "Cliente", "Clientes", "m"], ["vehiculo", "Camión", "Camiones", "m"], ["unidad", "Caja", "Cajas", "f"],
+    ["pedido", "Pedido", "Pedidos", "m"], ["chofer", "Chofer", "Choferes", "m"], ["vendedor", "Vendedor", "Vendedores", "m"],
+    ["producto", "Producto", "Productos", "m"], ["ruta", "Ruta", "Rutas", "f"]
+  ];
+  /** [clave, nombre, ayuda, depende de] */
+  var MODULOS = [
+    ["inventario", "Inventario", "Existencias, entradas, ajustes y faltantes."],
+    ["entregas", "Entregas y rutas", "Entrega a domicilio: fecha, rutas y vista del chofer."],
+    ["cobros", "Cobros y crédito", "Pagos de saldos, cartera y clientes que deben."],
+    ["impuestos", "Impuestos", "IVA y el impuesto especial a bebidas."],
+    ["pedidoMinimo", "Pedido mínimo", "Aviso cuando el pedido no llega al mínimo."],
+    ["preciosCliente", "Precios por cliente", "Precio especial para un cliente en particular."],
+    ["cotizaciones", "Cotizaciones", "Presupuestos que no son una venta."],
+    ["impresion", "Impresión", "Imprimir recibos y tickets."],
+    ["fotos", "Fotos de productos", "Foto de referencia de cada producto."],
+    ["zonas", "Zonas y días", "Zonas de reparto y los días en que sale cada una."],
+    ["camiones", "Camiones", "Vehículos y su capacidad (necesita Entregas).", "entregas"],
+    ["reportes", "Reportes", "Descarga de reportes en CSV.", ""],
+    ["importar", "Importar CSV", "Cargar clientes y productos desde un archivo."],
+    ["sheets", "Google Sheets", "Pedidos que llegan desde la hoja de cálculo."]
+  ];
+  var TARJETAS = [
+    ["ventasHoy", "Ventas de hoy"], ["cajasHoy", "Unidades vendidas hoy"], ["cartera", "Por cobrar (cartera)"], ["stockBajo", "Stock bajo o agotado"],
+    ["entregasHoy", "Entregas de hoy"], ["entregasManana", "Entregas del próximo día"], ["ultimosTickets", "Últimos tickets"],
+    ["deudores", "Clientes que deben"], ["productosBajos", "Productos con stock bajo"]
+  ];
+  var VISTAS_POS = [["lista", "Lista"], ["cuadricula", "Cuadrícula con fotos"], ["categorias", "Por categorías"]];
+  var ORDENES_POS = ["categoria", "az", "za", "precioAsc", "precioDesc", "vendidos", "existencias", "recientes"];
+  var CAMPOS_RECIBO = [
+    ["vendedor", "Nombre del vendedor"], ["zona", "Zona del cliente"], ["entrega", "Fecha y camión de entrega"], ["telefonoCliente", "Teléfono del cliente"],
+    ["telefonoEmpresa", "Teléfono de la empresa"], ["notas", "Notas de la venta"], ["desglosePagos", "Detalle de los pagos"], ["firma", "Espacio para la firma"]
+  ];
+  var TEMAS = [["claro", "Claro"], ["oscuro", "Oscuro"], ["auto", "Como el dispositivo"]];
+  var FUENTES = [["estandar", "Estándar"], ["grande", "Grande (más fácil de leer)"], ["clasica", "Clásica (con serifa)"]];
+
+  /* ---------- valores de fábrica ---------- */
+  function defecto() {
+    var d = { v: VERSION, vocabulario: {}, modulos: {}, vistas: { pos: { vista: "lista", orden: "categoria", foto: true, existencias: true, precio: true, sku: false }, inicio: [] },
+      recibo: {}, aspecto: { tema: "claro", fuente: "estandar" } };
+    VOCABULARIO.forEach(function (x) { d.vocabulario[x[0]] = { s: x[1], p: x[2], g: x[3] }; });
+    MODULOS.forEach(function (x) { d.modulos[x[0]] = true; });
+    d.modulos.bloquearSinExistencias = false;
+    TARJETAS.forEach(function (x) { d.vistas.inicio.push(x[0]); });
+    CAMPOS_RECIBO.forEach(function (x) { d.recibo[x[0]] = true; });
+    return d;
+  }
+  var FABRICA = defecto();
+
+  /* ---------- textos ---------- */
+  function limpiar(t) {
+    return String(t === undefined || t === null ? "" : t).replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, MAX_PALABRA).trim();
+  }
+  function minus(t) { return t.toLowerCase(); }
+  function inicial(t) { return t ? t.charAt(0).toUpperCase() + t.slice(1) : t; }
+  /** Plural sencillo en español de la primera palabra ("Punto de venta" → "Puntos de venta"). */
+  function pluralizar(texto) {
+    var t = limpiar(texto), i = t.indexOf(" "), w = i < 0 ? t : t.slice(0, i), resto = i < 0 ? "" : t.slice(i), p;
+    if (!w) return t;
+    if (/[aeiouáéíóú]$/i.test(w)) p = w + "s";
+    else if (/ión$/i.test(w) || /ón$/i.test(w)) p = w.replace(/ión$/i, "iones").replace(/ón$/i, "ones");
+    else if (/z$/i.test(w)) p = w.slice(0, -1) + "ces";
+    else if (/s$/i.test(w)) p = w;
+    else p = w + "es";
+    return p + resto;
+  }
+
+  /** Género probable de una palabra nueva (se puede corregir en el editor). */
+  function generoProbable(s) { var w = minus(s.split(" ")[0]); return /(a|ción|sión|dad|tud|umbre)$/.test(w) && !/^(día|mapa|sistema|tema)$/.test(w) ? "f" : "m"; }
+
+  /* ---------- normalizar: lo guardado (parcial, desconocido o dañado) → objeto completo ---------- */
+  function esObj(x) { return !!x && typeof x === "object" && !Array.isArray(x); }
+  function normalizar(raw) {
+    var d = defecto();
+    if (!esObj(raw)) return d;
+    var voc = esObj(raw.vocabulario) ? raw.vocabulario : {};
+    VOCABULARIO.forEach(function (x) {
+      var e = voc[x[0]];
+      if (!esObj(e)) return;
+      var s = limpiar(e.s), p = limpiar(e.p), g = e.g === "f" || e.g === "m" ? e.g : null;
+      if (!s) return;                                  // sin singular: queda el de fábrica
+      d.vocabulario[x[0]] = { s: s, p: p || (s === x[1] ? x[2] : pluralizar(s)), g: g || (s === x[1] ? x[3] : generoProbable(s)) };
+    });
+    var mod = esObj(raw.modulos) ? raw.modulos : {};
+    Object.keys(d.modulos).forEach(function (k) { if (typeof mod[k] === "boolean") d.modulos[k] = mod[k]; });
+    var vi = esObj(raw.vistas) ? raw.vistas : {}, pos = esObj(vi.pos) ? vi.pos : {};
+    if (VISTAS_POS.some(function (x) { return x[0] === pos.vista; })) d.vistas.pos.vista = pos.vista;
+    if (ORDENES_POS.indexOf(pos.orden) >= 0) d.vistas.pos.orden = pos.orden;
+    ["foto", "existencias", "precio", "sku"].forEach(function (k) { if (typeof pos[k] === "boolean") d.vistas.pos[k] = pos[k]; });
+    if (Array.isArray(vi.inicio)) {                    // las tarjetas elegidas, en el orden elegido; sin repetir ni inventar
+      var vistas = [];
+      vi.inicio.forEach(function (id) { if (TARJETAS.some(function (t) { return t[0] === id; }) && vistas.indexOf(id) < 0) vistas.push(id); });
+      d.vistas.inicio = vistas;
+    }
+    var rc = esObj(raw.recibo) ? raw.recibo : {};
+    Object.keys(d.recibo).forEach(function (k) { if (typeof rc[k] === "boolean") d.recibo[k] = rc[k]; });
+    var a = esObj(raw.aspecto) ? raw.aspecto : {};
+    if (TEMAS.some(function (x) { return x[0] === a.tema; })) d.aspecto.tema = a.tema;
+    if (FUENTES.some(function (x) { return x[0] === a.fuente; })) d.aspecto.fuente = a.fuente;
+    return d;
+  }
+  /** Mezcla un cambio parcial encima de lo actual y devuelve el objeto completo y válido. */
+  function fusionar(base, cambio) {
+    var b = normalizar(base), c = esObj(cambio) ? cambio : {}, r = JSON.parse(JSON.stringify(b));
+    ["vocabulario", "modulos", "recibo", "aspecto"].forEach(function (sec) {
+      if (esObj(c[sec])) Object.keys(c[sec]).forEach(function (k) {
+        if (esObj(r[sec][k]) && esObj(c[sec][k])) r[sec][k] = Object.assign({}, r[sec][k], c[sec][k]);
+        else r[sec][k] = c[sec][k];
+      });
+    });
+    if (esObj(c.vistas)) {
+      if (esObj(c.vistas.pos)) r.vistas.pos = Object.assign({}, r.vistas.pos, c.vistas.pos);
+      if (Array.isArray(c.vistas.inicio)) r.vistas.inicio = c.vistas.inicio.slice();
+    }
+    return normalizar(r);
+  }
+  /** ¿Es lo de fábrica? (para no subir al servidor una empresa que nunca personalizó nada) */
+  function esDeFabrica(raw) { return JSON.stringify(normalizar(raw)) === JSON.stringify(FABRICA); }
+
+  /* ---------- estado en memoria: se arma una vez ---------- */
+  var actualObj = null, formas = {}, firma = "", modulosDe = {};
+  function armar(obj) {
+    actualObj = obj; formas = {}; modulosDe = {};
+    VOCABULARIO.forEach(function (x) {
+      var e = obj.vocabulario[x[0]], s = e.s, p = e.p;
+      formas[x[0]] = { s: minus(s), S: inicial(minus(s)), SS: s.toUpperCase(), p: minus(p), P: inicial(minus(p)), PP: p.toUpperCase(), g: e.g };
+    });
+    Object.keys(obj.modulos).forEach(function (k) { modulosDe[k] = obj.modulos[k] === true; });
+    if (!modulosDe.entregas) modulosDe.camiones = false;      // un camión solo tiene sentido con entregas
+    if (!modulosDe.inventario) modulosDe.bloquearSinExistencias = false;
+  }
+  armar(normalizar(null));
+
+  function persistirCache() { try { if (typeof localStorage !== "undefined") localStorage.setItem(CLAVE_CACHE, JSON.stringify(actualObj)); } catch (e) { /* nada */ } }
+  function leerCache() {
+    try { var t = typeof localStorage !== "undefined" ? localStorage.getItem(CLAVE_CACHE) : null; return t ? JSON.parse(t) : null; } catch (e) { return null; }
+  }
+
+  /** Vuelve a leer config.personalizacion. Barato: si no cambió no hace nada. Devuelve true si cambió. */
+  function refrescar() {
+    var raw = LP.datos && LP.datos.config ? LP.datos.config().personalizacion : undefined, f = JSON.stringify(raw === undefined ? null : raw);
+    if (f === firma) return false;
+    firma = f;
+    armar(normalizar(raw));
+    persistirCache(); aplicarAspecto();
+    return true;
+  }
+  /** Antes de que carguen los datos: lo de la última vez (evita el parpadeo del tema). */
+  function aplicarCache() {
+    var c = leerCache();
+    if (c) { armar(normalizar(c)); }
+    aplicarAspecto();
+  }
+
+  /** Tema y tipografía en <html> (las reglas están en css/ajustes.css). */
+  function aplicarAspecto(a) {
+    if (typeof document === "undefined" || !document.documentElement) return;
+    a = a || actualObj.aspecto;
+    var tema = a.tema;
+    if (tema === "auto") { try { tema = typeof matchMedia !== "undefined" && matchMedia("(prefers-color-scheme: dark)").matches ? "oscuro" : "claro"; } catch (e) { tema = "claro"; } }
+    var h = document.documentElement;
+    if (tema === "oscuro") h.setAttribute("data-tema", "oscuro"); else h.removeAttribute("data-tema");
+    if (a.fuente && a.fuente !== "estandar") h.setAttribute("data-fuente", a.fuente); else h.removeAttribute("data-fuente");
+  }
+  /** Vista previa en vivo (sin guardar). Pasar null para volver a lo guardado. */
+  function vistaPreviaAspecto(a) { aplicarAspecto(a || undefined); }
+
+  /* ---------- consultas (rápidas: solo leen tablas) ---------- */
+  function modulo(clave) { return modulosDe[clave] !== false; }
+  function bloqueaSinExistencias() { return modulosDe.bloquearSinExistencias === true; }
+  function vistaPos() { return actualObj.vistas.pos; }
+  function tarjetasInicio() { return actualObj.vistas.inicio.slice(); }
+  function recibo(campo) { return actualObj.recibo[campo] !== false; }
+
+  /**
+   * Nombre de un concepto del negocio. Sin opciones: singular en minúscula ("cliente").
+   *   plural: true → "clientes"; mayus: true → "Cliente" (inicial), "todo" → "CLIENTE";
+   *   art: "el" | "un" | "del" → "el cliente", "una tienda", "de la tienda" (concuerda en género y número).
+   */
+  function voc(clave, o) {
+    var f = formas[clave];
+    if (!f) return String(clave);
+    o = o || {};
+    var pl = !!o.plural, t = o.mayus === "todo" ? (pl ? f.PP : f.SS) : o.mayus ? (pl ? f.P : f.S) : (pl ? f.p : f.s);
+    if (!o.art) return t;
+    var fem = f.g === "f", art = o.art === "un" ? (pl ? (fem ? "unas" : "unos") : (fem ? "una" : "un")) :
+      o.art === "del" ? (pl ? (fem ? "de las" : "de los") : (fem ? "de la" : "del")) : (pl ? (fem ? "las" : "los") : (fem ? "la" : "el"));
+    var r = art + " " + t;
+    return o.mayus === true || o.mayus === "todo" ? (o.mayus === "todo" ? r.toUpperCase() : inicial(r)) : r;
+  }
+  /** "Nuevo cliente" / "Nueva tienda" (el adjetivo concuerda). */
+  function nuevo(clave, o) {
+    var f = formas[clave]; o = o || {};
+    return (o.mayus === false ? "nuevo" : "Nuevo").replace(/o$/, f && f.g === "f" ? "a" : "o") + " " + voc(clave);
+  }
+  function conGenero(clave) { return formas[clave] ? formas[clave].g : "m"; }
+
+  aplicarCache();
+
+  return {
+    VERSION: VERSION, VOCABULARIO: VOCABULARIO, MODULOS: MODULOS, TARJETAS: TARJETAS, VISTAS_POS: VISTAS_POS, ORDENES_POS: ORDENES_POS,
+    CAMPOS_RECIBO: CAMPOS_RECIBO, TEMAS: TEMAS, FUENTES: FUENTES, FABRICA: FABRICA, MAX_PALABRA: MAX_PALABRA,
+    defecto: defecto, normalizar: normalizar, fusionar: fusionar, esDeFabrica: esDeFabrica, pluralizar: pluralizar,
+    refrescar: refrescar, actual: function () { return actualObj; }, aplicarCache: aplicarCache, aplicarAspecto: aplicarAspecto, vistaPreviaAspecto: vistaPreviaAspecto,
+    modulo: modulo, bloqueaSinExistencias: bloqueaSinExistencias, vistaPos: vistaPos, tarjetasInicio: tarjetasInicio, recibo: recibo,
+    voc: voc, nuevo: nuevo, genero: conGenero
+  };
+})();
+
+/** LP.voc("cliente") · LP.voc("cliente", { plural: true, mayus: true }) · LP.voc("ruta", { art: "la" }) — ver LP.pers.voc */
+LP.voc = LP.pers.voc;
+LP.voc.nuevo = LP.pers.nuevo;

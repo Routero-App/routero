@@ -29,7 +29,7 @@
     var todas = D.ventas().filter(function (v) { return v.tipo === "venta" && v.estado !== "anulada" && v.entrega && v.entrega.fecha === fecha; });
     var entregadas = todas.filter(function (v) { return v.entrega.estado === "entregado"; }).length;
     var zonasDia = cfg.zonas.filter(function (z) { return D.zonaSaleEseDia(z, fecha); });
-    ui.encabezado("Entregas", U.fechaLarga(fecha) + " · " + U.plural(todas.length, "pedido", "pedidos") + " · " + U.plural(entregadas, "entregado", "entregados") +
+    ui.encabezado("Entregas", U.fechaLarga(fecha) + " · " + U.plural(todas.length, LP.voc("pedido"), LP.voc("pedido", { plural: true })) + " · " + U.plural(entregadas, "entregado", "entregados") +
       (!U.esDiaReparto(fecha) ? " · No se reparte este día" : " · Zonas del día: " + (zonasDia.join(", ") || "ninguna")));
     var hoy = U.hoy();
     var h = '<div class="fila mb">' +
@@ -39,7 +39,7 @@
       '<button type="button" class="btn' + (fecha === hoy ? " btn-azul" : "") + '" data-a="hoy">Hoy</button>' +
       '<button type="button" class="btn' + (fecha === U.proximoDiaHabil(hoy) ? " btn-azul" : "") + '" data-a="proximo">Próximo reparto</button>' +
       '<select class="chip" id="en-zona" aria-label="Zona">' + ui.opciones(cfg.zonas, zona, "Zona: todas") + '</select>' +
-      '<a class="btn" href="#/entregas/chofer">' + IC.camion + 'Modo chofer</a></div>';
+      '<a class="btn" href="#/entregas/chofer">' + IC.camion + "Modo " + esc(LP.voc("chofer")) + "</a></div>";
 
     var grupos = (cfg.camiones || []).map(function (c) { return { id: c.id, nombre: c.nombre, capacidad: c.capacidad }; });
     grupos.push({ id: "", nombre: "Sin asignar", capacidad: 0 });
@@ -96,19 +96,19 @@
     var vista = vistaRuta();
     paradas = listaChofer(paradas, vista);
     var entregadas = paradas.filter(function (v) { return v.entrega.estado === "entregado"; }).length;
-    ui.encabezado("Modo chofer", U.fechaLarga(fechaRuta) + " · " + entregadas + " de " + U.plural(paradas.length, "parada entregada", "paradas entregadas"));
+    ui.encabezado("Modo " + LP.voc("chofer"), U.fechaLarga(fechaRuta) + " · " + entregadas + " de " + U.plural(paradas.length, "parada entregada", "paradas entregadas"));
     el.innerHTML = '<div class="fila mb"><a class="btn" href="#/entregas">' + IC.atras + 'Entregas</a>' +
       '<input type="date" class="entrada" id="en-fecha" value="' + esc(fechaRuta) + '" style="width:auto" aria-label="Fecha de reparto">' +
       '<a class="btn' + (fechaRuta === U.hoy() ? " btn-azul" : "") + '" href="#/entregas/chofer">Hoy</a>' +
-      '<select class="chip" id="en-camion-chofer" aria-label="Camión"' + (camiones.length ? "" : " disabled") + '>' +
-      ui.opciones(camiones.map(function (c) { return { v: c.id, t: c.nombre }; }), camionChofer, camiones.length ? undefined : "Sin camiones") + '</select></div>' +
+      '<select class="chip" id="en-camion-chofer" aria-label="' + esc(LP.voc("vehiculo", { mayus: true })) + '"' + (camiones.length ? "" : " disabled") + '>' +
+      ui.opciones(camiones.map(function (c) { return { v: c.id, t: c.nombre }; }), camionChofer, camiones.length ? undefined : "Sin " + LP.voc("vehiculo", { plural: true })) + '</select></div>' +
       '<div class="tarjeta" data-ruta-vista="' + vista.modo + '">' + (paradas.length ? paradas.map(function (v, i) {
         var z = String(v.cliente.zona || ""), anterior = i ? String(paradas[i - 1].cliente.zona || "") : null;
         var cabecera = vista.modo === "zona" && z !== anterior ? '<h3 class="mt" data-ruta-zona>' + esc(z || "Sin zona") + "</h3>" : "";
         return cabecera + parada(v, i, paradas.length, true);
       }).join("") :
         ui.vacio(camiones.length ? "Sin paradas asignadas" : "Sin camiones", camiones.length ?
-          "Elija otro día o camión para ver sus paradas." : "Agregue un camión en Configuración.")) + "</div>";
+          "Elija otro día o camión para ver sus paradas." : "Agregue " + LP.voc("vehiculo", { art: "un" }) + " en Configuración.")) + "</div>";
   }
 
   function parada(v, i, n, modoChofer) {
@@ -142,7 +142,7 @@
       '<div class="grupo-botones mt-s">' + (modoChofer ? mapa : "") + botones + "</div>" +
       (modoChofer ? "" : '<div class="fila mt-s"><button type="button" class="btn-icono" data-a="subir" aria-label="Subir parada"' + (i === 0 ? " disabled" : "") + ">" + IC.arriba + "</button>" +
       '<button type="button" class="btn-icono" data-a="bajar" aria-label="Bajar parada"' + (i === n - 1 ? " disabled" : "") + ">" + IC.abajo + "</button>" +
-      '<select class="chip" data-a-cambio="camion" aria-label="Mover de camión" style="min-height:44px">' + ui.opciones([{ v: "", t: "Sin asignar" }].concat((D.config().camiones || []).map(function (c) { return { v: c.id, t: c.nombre }; })), v.entrega.camionId || "") + "</select>" +
+      '<select class="chip" data-a-cambio="camion" aria-label="Mover de ' + esc(LP.voc("vehiculo")) + '" style="min-height:44px">' + ui.opciones([{ v: "", t: "Sin asignar" }].concat((D.config().camiones || []).map(function (c) { return { v: c.id, t: c.nombre }; })), v.entrega.camionId || "") + "</select>" +
       '<button type="button" class="btn btn-chico" data-a="fecha">Cambiar fecha</button>' +
       mapa + "</div>") + "</div>";
   }

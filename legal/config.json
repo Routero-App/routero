@@ -1,11 +1,16 @@
 {
-  "version": "2026-11-19-borrador-1",
+  "version": "2026-11-21-borrador-2",
+  "fechaVigencia": "",
   "publicado": false,
-  "operador": "",
-  "correoPrivacidad": "",
-  "direccionComercial": "",
-  "estadoOperador": "",
-  "mercadosIniciales": ["US-NJ", "US-NY", "US-PA"],
+  "operador": "Matias Velasquez Marulanda",
+  "correoPrivacidad": "routero.support@gmail.com",
+  "direccionComercial": "Camden, NJ 08105",
+  "estadoOperador": "New Jersey",
+  "mercadosIniciales": [
+    "US-NJ",
+    "US-NY",
+    "US-PA"
+  ],
   "retencionAprobada": false,
   "reembolsosAprobados": false,
   "derechosImagenesVerificados": false,

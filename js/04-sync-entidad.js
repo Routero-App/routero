@@ -1165,7 +1165,8 @@ LP.syncEntidad = (function () {
     });
   }
 
-  return { activo: activo, iniciar: iniciar, abrir: abrir, sincronizar: sincronizar, texto: function () { texto = calcularTexto(); return texto; },
+  return { detener: function () { bloqueado = true; if (canal) { canal.unsubscribe(); canal = null; } },
+    activo: activo, iniciar: iniciar, abrir: abrir, sincronizar: sincronizar, texto: function () { texto = calcularTexto(); return texto; },
     panel: panel, resolver: resolver, descartar: descartar, cuentas: cuentas, soloLocal: soloLocal,
     opVenta: opVenta, opAbonos: opAbonos, opAnular: opAnular, opCliente: opCliente, opClienteBaja: opClienteBaja, opProducto: opProducto,
     opConfig: opConfig, opRuta: opRuta, opEntrega: opEntrega, opInventario: opInventario, choferes: choferes };

@@ -1,0 +1,60 @@
+# Eliminar cuenta y empresa
+
+Implementación en `js/17-cuenta.js`, `js/17-borrado-local.js`, función Edge `eliminar-cuenta` y migración NUEVA `20261121000400_routero_eliminar_cuenta.sql`. No se han desplegado funciones ni ejecutado borrados remotos como parte de esta entrega.
+
+## Uso
+
+Configuración → Mi cuenta; cualquier perfil también entra desde el botón de su sesión → Mi cuenta, aunque no tenga Configuración. Sin empresa, el acceso está en el formulario de sesión. Página pública: https://routero.netlify.app/legal/eliminar-cuenta.html (para el campo de eliminación en Google Play; se publica con el sitio). No exige aceptar condiciones para ejercer el derecho.
+
+Confirmaciones exactas e independientes: ELIMINAR MI CUENTA / ELIMINAR EMPRESA. La primera afecta todas las empresas del usuario; las de un solo miembro también se eliminan. En empresas compartidas deben quedar gestores activos de equipo y perfiles. Si sale el creador, la propiedad pasa a otro miembro activo que ya tenga ambos permisos; si no existe, se bloquea y se indica asignarlos antes en Equipo. La segunda exige ser el creador/propietario actual y tener equipo:gestionar; no basta llamarse “dueño”.
+
+La cuenta elimina Auth, membresías, invitaciones a su correo e identificadores estructurados de su actividad. El negocio compartido conserva sus ventas/rutas con referencias de autor nulas. Sus fotos compartidas siguen siendo del negocio: el worker crea una copia con propiedad de servicio, borra la original y la devuelve a la misma ruta mediante API de Storage. El manifiesto y el temporal permiten reintentar si falla un paso. No se modifica la tabla Storage por SQL. Texto libre/documentos que otro negocio haya aportado pueden requerir una revisión de derechos separada; no se promete borrar cualquier mención de una persona en datos de terceros.
+
+Eliminar empresa borra sus tablas de negocio y fotos, perfiles, membresías, invitaciones, cola e integraciones de Routero; conserva las cuentas Auth de los demás miembros. No borra archivos externos en Google Drive/Sheets: su titular debe gestionarlos y revocar credenciales externas.
+
+## Estados y seguridad
+
+Solicitud autenticada por getUser en el servidor, JWT capturado del actor y confirmación escrita. La identidad no llega como parámetro confiable. La RPC comprueba de nuevo permisos y propietario. Bloqueos de empresa/membresías/perfiles protegen el último gestor. Se congelan los accesos afectados después de persistir el trabajo; una cuenta en eliminación no puede crear/reabrir membresías.
+
+pendiente → procesando → datos_borrados → completo. Un 202 solo significa **solicitud aceptada**. Lease de diez minutos, progreso por foto, idempotencia y tarea programada para recuperarse de fallos/interrupciones. Un error de Storage impide borrar los datos; un error de Auth impide marcar completo. Una migración futura con otra dependencia FK hará fallar y revertir el paso SQL completo en lugar de saltarse la tabla silenciosamente.
+
+Las RPC de tomar/progreso/datos/completar son exclusivas de service_role; las tablas de trabajos y evidencia no son accesibles al cliente. Los logs solo indican el id opaco de trabajo; no cuerpos, JWT, credenciales ni nombres de fotos. Vigilar solicitudes no completadas, errores y cron en operación.
+
+## Despliegue (solo routero-pruebas; nunca el piloto)
+
+1. Dejar que la integración aplique la migración a **routero-pruebas** al llegar a main.
+2. En Secrets del proyecto de pruebas, crear ROUTERO_BORRADO_WORKER_TOKEN con un valor aleatorio fuerte, independiente de JWT y claves de servicio. SUPABASE_URL, SUPABASE_ANON_KEY y SUPABASE_SERVICE_ROLE_KEY son las variables de servidor. Nunca copiarlas a JavaScript, archivos versionados o esta bitácora.
+3. Desplegar con `supabase functions deploy eliminar-cuenta --project-ref fixeyuiplrixbinauwlg --no-verify-jwt`. El gateway no verifica JWT porque el worker usa un secreto distinto; el handler verifica getUser para toda petición de usuario y exige el secreto para procesar.
+4. Guardar el mismo secreto en Vault con nombre routero_borrado_worker. Habilitar pg_cron y pg_net en **pruebas** y programar:
+
+```sql
+select cron.schedule('routero-borrados','* * * * *', $cron$
+ select net.http_post(
+   url := 'https://fixeyuiplrixbinauwlg.supabase.co/functions/v1/eliminar-cuenta',
+   headers := jsonb_build_object('Content-Type','application/json',
+     'x-routero-worker',(select decrypted_secret from vault.decrypted_secrets where name='routero_borrado_worker')),
+   body := '{"accion":"procesar"}'::jsonb
+ );
+$cron$);
+```
+
+5. **Antes de habilitar solicitudes**, acordar la política con el responsable/asesor legal. Configurar desde SQL administrativo la fila de routero_private.politica_borrado: unico=true, evidencia_dias = plazo aprobado (0 si no debe retenerse), fundamento = explicación pública aprobada. No hay valor por omisión ni plazo legal inventado. Sin esta fila, las solicitudes se rechazan sin congelar ni borrar datos. No usar el plazo de dos días de las pruebas.
+6. Verificar en un proyecto desechable todos los pasos: Auth eliminado, fotos borradas/conservadas según destino, fallos de Storage/Auth y recuperación por cron. No crear cuentas de prueba en el Supabase del piloto ni usar cuentas reales para esta verificación.
+7. Completar documentos legales, canal de privacidad y ciclo de respaldos antes de publicar como producto definitivo. Ver auditoria/LEGAL_PENDIENTES.md y app-nativa/TIENDAS.md.
+
+No basta mezclar el PR para activar el proceso: requiere desplegar la función, secreto/cron y política aprobada.
+
+## Qué se conserva y cuánto
+
+- Historial comercial de empresas compartidas: permanece para ese negocio, sin la identidad de la cuenta eliminada en referencias/atributos estructurados de autor. Sus plazos y bases legales deben acordarse en los contratos de tratamiento; la eliminación de la empresa sí elimina esos datos del servicio activo.
+- Evidencia de aceptación: solo si la política aprobada requiere un plazo mayor que cero. Se traslada a routero_private.evidencia_retenida: identificador pseudónimo, empresa/contexto, decisiones, versiones/huellas de documentos, método y fechas ya existentes, sin añadir correo/IP/documentos de identidad. Vence a los días aprobados desde la solicitud. La ejecución periódica la elimina; no se usa para prestar el servicio ni se expone a usuarios. Documentos contractuales públicos sin información personal permanecen versionados.
+- Trabajo de borrado: identificadores mínimos, alcance y fechas durante el proceso; al completar se vacía el manifiesto de objetos y el registro se elimina a los 30 días para recuperación/idempotencia operativa. Ese plazo es técnico y está declarado, no una obligación legal.
+- Contraseña, tokens y perfil Auth: borrado duro por Auth Admin, no desactivación ni soft delete. Supabase puede mantener un JWT hasta su expiración; las membresías congeladas y el bloqueo de nuevas membresías impiden acceso al negocio durante ese tiempo.
+- Copias de respaldo del proveedor: plazo/rotación todavía pendiente de decisión; no se afirma que desaparezcan inmediatamente. Si se restaura un respaldo, deben reaplicarse las eliminaciones antes de abrir acceso. La configuración comercial sigue bloqueada por los pendientes legales.
+- Dispositivo actual: eliminación de sus bases de empresa y caché privada de fotos. Al eliminar cuenta se limpian todas las copias Routero del dispositivo compartido (se advierte), sin tocar la base del piloto. Otros dispositivos deben limpiar sus copias cuando se revoque la sesión; no hay borrado remoto garantizado de equipos desconectados ni de respaldos descargados por el cliente.
+
+## Pruebas
+
+Node: núcleo Edge simulado, orden Storage → datos → Auth, recuperación, autenticación, token del actor y limpieza local. SQL: propietario/último gestor, aislamiento, evidencia con vencimiento, lease, datos con dependencias y separación empresa/cuenta. Chrome: index/dist, página pública, confirmaciones/cancelación, bloqueo del último gestor, vendedor con acceso a su cuenta y limpieza IndexedDB; Auth y Edge siempre simulados.
+
+Fuentes técnicas: https://supabase.com/docs/guides/auth/managing-user-data · https://supabase.com/docs/reference/javascript/auth-admin-deleteuser · https://supabase.com/docs/reference/javascript/storage-from-copy · https://supabase.com/docs/reference/javascript/storage-from-move · https://supabase.com/docs/reference/javascript/storage-from-remove .

@@ -103,5 +103,9 @@
   "<script>(function(){try{var p=document.getElementById('",
   "s.style.cssText='position:absolute;visibility:hidden;white-space:pre';s.textContent=new Array(",
   "[LP.recibo]"
+ ],
+ "17-cuenta.js": [
+  "ELIMINAR MI CUENTA",
+  "ELIMINAR EMPRESA"
  ]
 }

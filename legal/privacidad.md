@@ -1,44 +1,211 @@
-# Política de privacidad / Privacy notice
+# Privacy Policy / Política de privacidad
 
-Versión: {{version}}. BORRADOR: faltan datos del responsable, plazos y validación operativa. No se presenta como política definitiva.
-
-## Español
-
-### Quién trata los datos
-Operador de Routero: {{operador}}, {{direccionComercial}}, {{estadoOperador}}. Correo para privacidad y soporte: {{correoPrivacidad}}. Routero decide el tratamiento de cuentas, seguridad, contratación y soporte. En los registros comerciales que una empresa carga, esa empresa normalmente decide los fines y Routero actúa como proveedor o encargado según el contrato y las leyes aplicables.
-
-### Datos y finalidades
-Para la cuenta se usan correo, credenciales administradas por Supabase Auth, identificador de usuario, nombre visible opcional y empresa/perfil. El nombre legal o identificación fiscal de una persona no son requisitos del registro básico. La app maneja clientes, contactos, direcciones de reparto, pedidos, ventas, abonos, rutas y contenido que el negocio decide cargar para su operación. Los campos de contacto adicionales son opcionales salvo los necesarios para identificar al cliente y contactar o entregar un pedido. Las firmas de entrega y fotos solo se usan cuando el negocio activa esas funciones.
-
-El navegador conserva sesión, permisos, preferencias y registros offline mediante almacenamiento local, IndexedDB y cachés del service worker. Los servidores y proveedores pueden procesar datos técnicos de conexión, incluida IP, para prestar y proteger el servicio. El registro de aceptación guarda usuario autenticado, empresa si corresponde, documentos y versiones exactas, huella de su contenido, dos decisiones separadas, formulario, método y fecha del servidor. Routero no añade huella digital del dispositivo, IP ni agente de navegador a ese registro.
-
-### Servicios y comunicaciones externas
-La infraestructura actual usa Netlify para servir la web y Supabase para autenticación y datos. Las funciones de Google Sheets/Drive requieren configuración y autorización específicas. Una acción del usuario puede abrir WhatsApp, correo, impresión o mapas; esos servicios aplican sus condiciones y pueden recibir los datos que se compartan. Los enlaces de imágenes externos pueden revelar datos de conexión a su proveedor. No hay analítica publicitaria ni publicidad comportamental habilitada en esta versión. No se autoriza venta de datos, marketing ni tratamiento sensible mediante la casilla de lectura de esta política. Proveedores, contratos, regiones y transferencias deben validarse antes del lanzamiento; no se promete que todos los datos permanezcan en un estado concreto.
-
-### Bases, seguridad y conservación
-Los tratamientos necesarios se realizan para prestar el servicio solicitado, gestionar seguridad y cumplir obligaciones aplicables; un consentimiento específico se pedirá cuando la ley y la finalidad lo requieran. Se usan controles por empresa y permisos, autenticación y conexiones cifradas. Ningún sistema es infalible. Los dispositivos y respaldos requieren protección adicional del negocio. Los periodos de conservación, eliminación tras cierre, respaldos y evidencia contractual están PENDIENTES de aprobación y deben fijarse antes de publicar. No se promete borrado inmediato de todas las copias.
-
-### Solicitudes y derechos
-Solicite información, acceso, corrección, exportación o eliminación a {{correoPrivacidad}}. Indique la cuenta o empresa y el derecho solicitado; no envíe documentos sensibles ni contraseñas. Se verificará la identidad de forma proporcionada. Los derechos y excepciones dependen del estado, el contexto comercial o de consumidor y los umbrales legales. Si los datos los administra un negocio cliente, dirija primero la solicitud a ese negocio; Routero le asistirá conforme a sus obligaciones. Las solicitudes válidas de representantes autorizados y las apelaciones que exija la ley se atenderán por el canal publicado. No se cobrarán ni negarán derechos por no autorizar publicidad.
-
-### Niños, señales y cambios
-Routero no está dirigido a menores ni requiere fecha de nacimiento completa; la cuenta comercial se reserva a mayores de 18 años. Si se detectan datos de menores o sensibles innecesarios, se evaluará su retirada y las obligaciones aplicables. No se usan datos para publicidad dirigida, venta ni perfiles con efectos jurídicos. Se respetarán las señales de exclusión exigibles cuando exista un tratamiento al que apliquen; no hay una exclusión de publicidad que activar en esta versión porque ese tratamiento está deshabilitado. Los cambios materiales se notificarán. Las versiones previas se conservarán como evidencia.
+Version: {{version}}. Effective date: {{fechaVigencia}}.
 
 ## English
 
-### Roles, data and purposes
-Operator: {{operador}}, {{direccionComercial}}, {{estadoOperador}}. Privacy/support: {{correoPrivacidad}}. Routero determines account, security, contracting and support processing. Business customers normally determine purposes for their customer and transaction records; Routero acts as their service provider or processor under the applicable agreement.
+### 1. Who we are
+Routero is a sales, delivery and collections app for distributors and other businesses. Routero is developed and operated by **{{operador}}**, an individual (sole proprietor) based in {{estadoOperador}}, not a company. In this policy, "Routero", "we" and "us" mean {{operador}}.
 
-Account data includes email, Supabase-managed authentication credentials, user ID, optional display name, business and permissions. Basic registration does not require legal identity documents or tax IDs. Businesses upload customer/contact/delivery details, orders, sales, payments, routes and their own content. Additional contact fields are optional unless needed for identification, contact or delivery. Signatures and photos depend on enabled features. Avoid unnecessary sensitive information.
+- Mailing address: {{direccionComercial}}, United States.
+- Privacy and support contact: {{correoPrivacidad}}
 
-Local storage, IndexedDB and service-worker caches support authentication, preferences and offline work. Infrastructure providers may process connection metadata, including IP addresses, for service and security. Acceptance evidence includes authenticated user, applicable business, exact document versions and content hashes, separate checkbox decisions, form/method and server timestamp. That ledger adds no device fingerprint, IP address or browser user agent.
+This policy covers the Routero website, the web app and the Routero apps for iOS and Android.
 
-### Providers and disclosures
-Current providers include Netlify hosting and Supabase authentication/data. Google integrations require specific configuration/authorization. User actions may share selected data with WhatsApp, email, printing or map providers. External images may disclose connection metadata to their host. Advertising analytics and behavioral advertising are disabled. The privacy checkbox does not authorize marketing, data sales or sensitive processing. Provider contracts, locations and transfers require final validation; state-only storage is not promised.
+### 2. Two kinds of data, two roles
+- **Account data.** When you create a Routero account, we decide how that data is used. For account data, we are the "controller".
+- **Business data.** A business that uses Routero (our "customer") loads its own records: its customers, their contact details and delivery addresses, products, prices, orders, sales, payments, routes and photos. The business decides why and how those records are used. We process them only on its behalf and on its instructions, as its "processor" or "service provider". If you are a customer of a business that uses Routero and want to exercise your privacy rights, please contact that business first. We will help it respond.
 
-### Security, retention and rights
-Processing serves the requested service, security and legal obligations; specific consent will be requested where required. Controls include tenant separation, permissions, authentication and encrypted connections, without guaranteeing perfect security. Retention for accounts, business records, backups and contractual evidence remains PENDING and must be finalized before publication.
+### 3. What we collect
+**From you, when you use an account:**
+- Email address and password. Passwords are handled by our authentication provider and are never visible to us.
+- Optional display name.
+- The business you belong to, your profile (role) and your permissions.
+- Your choices on the legal documents (see section 6).
+- Messages you send to support.
 
-Contact {{correoPrivacidad}} for information, access, correction, export or deletion without sending passwords or sensitive IDs. Proportionate verification applies. State law, thresholds, business context and exceptions affect rights. For business-controlled records, contact that business first; Routero assists as required. Legally required authorized-agent requests and appeals will be supported. No marketing consent is required to exercise rights.
+**Business data you or your team enter:**
+- Customer names, contact people, phone numbers, addresses, ZIP codes and notes.
+- Products, presentations, prices (including customer special prices), costs, stock and photos you choose to upload.
+- Orders, sales, receipts, payments, balances, delivery routes and delivery status.
+- Who created or changed each record and when (for audit and to show each user their own sales).
 
-The service is for business account holders aged 18 or older and is not directed to children. No full date of birth is required. No sale, targeted advertising or legally significant profiling is enabled. Applicable opt-out signals must be honored if relevant processing is introduced. Material changes will be communicated and previous versions preserved.
+**Automatically:**
+- Data stored on your device so the app works offline: your session, preferences (including language and accessibility settings), a local copy of your business data and a queue of pending changes.
+- Technical data our hosting and database providers receive when your device connects, such as IP address, device and browser type, and request logs. They use it to deliver and protect the service.
+
+**Subscription data:** your business's plan, status and dates. Routero does not currently collect card or bank details. If online payments are added, they will be handled by a payment processor and this policy will be updated before that starts.
+
+**What we do not collect:** precise location (GPS), contacts from your phone, microphone, advertising identifiers, or biometric data. Routero does not use analytics or advertising trackers.
+
+### 4. How we use data
+- To create and secure your account and sign you in.
+- To provide the app: sales, receipts, inventory, deliveries, collections, reports and syncing across your team's devices.
+- To apply permissions, so each person only sees and does what their business allows.
+- To manage your business's plan and subscription.
+- To answer support requests and send service messages (for example, password resets or important changes). We do not send marketing emails without your consent.
+- To keep the service secure, prevent abuse, fix errors and keep required records.
+- To comply with the law.
+
+We do **not** sell personal data, share it for targeted advertising, or use it for profiling that produces legal or similarly significant effects.
+
+### 5. Who we share data with
+We share data only with providers that help us run Routero, under contracts that limit their use of it:
+- **Supabase** (database, sign-in and file storage). Servers in the United States.
+- **Netlify** (website and web app hosting).
+- **Apple** and **Google**, when you download the mobile app from their stores, under their own privacy policies.
+
+Data also leaves Routero when you or your business choose to:
+- **Google Sheets / Google Drive**, if your business connects them.
+- **WhatsApp, email, phone, maps or your printer app** (for example, Star PassPRNT), when you tap an action that opens them. Those services receive only what you send and apply their own policies.
+
+We may disclose data if the law requires it, to protect people's safety or our rights, or as part of a transfer of the Routero service. If Routero is transferred, this policy will continue to protect your data.
+
+### 6. Records of your acceptance
+When you accept the Terms and this Policy, we keep: your user ID, your business (if any), the exact versions of the documents and a fingerprint (hash) of their text, each of your two decisions, the screen and method used, and the server time. We keep this to show what you agreed to. It does not include your IP address, device fingerprint or browser details.
+
+### 7. How long we keep data
+- **Account data:** while your account is active. When you delete your account, we delete or anonymize it within 30 days.
+- **Business data:** while the business account is active. When the owner deletes the business, we delete its data within 30 days.
+- **Backups:** copies in backups are overwritten within 30 more days.
+- **Acceptance records and records we must keep by law:** up to 6 years after the account ends, then deleted.
+- **Data on your device:** stays until you sign out, delete the account or remove the app. Delete the app or clear the site data to remove it from your device.
+
+### 8. Deleting your account
+- **In the app:** Settings → My account → Delete my account. A business owner can also delete the whole business there.
+- **Without the app:** email {{correoPrivacidad}} from your account email and write "Delete my account".
+
+We confirm when deletion is complete. Some records may be kept as described in section 7.
+
+### 9. Your rights
+Depending on where you live, you may have the right to:
+- Know what data we have about you and get a copy in a portable format.
+- Correct inaccurate data.
+- Delete your data.
+- Opt out of sale, targeted advertising and certain profiling. We do none of these.
+- Withdraw consent where we rely on it.
+- Appeal if we deny your request.
+
+To make a request, email {{correoPrivacidad}}. We will verify your identity in a reasonable way, for example by asking you to write from your account email. We do not need your password or identity documents. We respond within 45 days; if we need more time (up to 45 more days), we will tell you why. If we deny your request, you can appeal by replying with "Appeal". We will answer your appeal within 60 days and, if you are a New Jersey resident and still disagree, you may contact the New Jersey Division of Consumer Affairs. You may use an authorized agent. We will never treat you differently for exercising your rights.
+
+**Global Privacy Control and Do Not Track:** we honor Global Privacy Control signals as a request to opt out of sale and targeted advertising, although we do neither. Routero does not track you across other websites, so it responds the same way to Do Not Track signals.
+
+### 10. Security
+We use encrypted connections (HTTPS), per-business data separation enforced on the server, role-based permissions and our providers' secure sign-in. No system is completely secure. Protect your devices and passwords and tell us right away at {{correoPrivacidad}} if you think your account was compromised. If a breach affects your personal data, we will notify you and the authorities as required by law.
+
+### 11. Children
+Routero is a business tool for adults. It is not directed to children and we do not knowingly collect data from anyone under 18. If you believe a child gave us personal data, contact us and we will delete it.
+
+### 12. Location of data
+Routero is operated from the United States, and our providers store data in the United States. If you use Routero from another country, your data will be transferred to and processed in the United States.
+
+### 13. Changes to this policy
+If we make important changes, we will tell you in the app or by email before they take effect, and we will ask you to accept again when required. Previous versions are kept on record.
+
+### 14. Contact
+{{operador}}, {{direccionComercial}}, United States. Email: {{correoPrivacidad}}
+
+## Español
+
+*Traducción para su comodidad. Si hay diferencias, rige la versión en inglés.*
+
+### 1. Quiénes somos
+Routero es una aplicación de ventas, reparto y cobros para distribuidoras y otros negocios. Routero lo desarrolla y opera **{{operador}}**, una persona natural (comerciante individual) con sede en {{estadoOperador}}, no una empresa. En esta política, "Routero", "nosotros" y "nos" se refieren a {{operador}}.
+
+- Dirección postal: {{direccionComercial}}, Estados Unidos.
+- Contacto de privacidad y soporte: {{correoPrivacidad}}
+
+Esta política cubre el sitio web de Routero, la aplicación web y las aplicaciones de Routero para iOS y Android.
+
+### 2. Dos tipos de datos, dos papeles
+- **Datos de la cuenta.** Cuando usted crea una cuenta de Routero, nosotros decidimos cómo se usan esos datos. Para ellos somos el "responsable".
+- **Datos del negocio.** Un negocio que usa Routero (nuestro "cliente") carga sus propios registros: sus clientes, sus datos de contacto y direcciones de entrega, productos, precios, pedidos, ventas, cobros, rutas y fotos. El negocio decide para qué y cómo se usan. Nosotros solo los tratamos en su nombre y según sus instrucciones, como "encargado" o "proveedor de servicios". Si usted es cliente de un negocio que usa Routero y quiere ejercer sus derechos, contacte primero a ese negocio. Nosotros le ayudaremos a responder.
+
+### 3. Qué datos recopilamos
+**De usted, cuando usa una cuenta:**
+- Correo electrónico y contraseña. Las contraseñas las maneja nuestro proveedor de inicio de sesión y nunca las vemos.
+- Nombre visible, opcional.
+- El negocio al que pertenece, su perfil (función) y sus permisos.
+- Sus decisiones sobre los documentos legales (vea la sección 6).
+- Los mensajes que envía a soporte.
+
+**Datos del negocio que usted o su equipo ingresan:**
+- Nombres de clientes, personas de contacto, teléfonos, direcciones, códigos postales y notas.
+- Productos, presentaciones, precios (incluidos los precios especiales por cliente), costos, existencias y las fotos que decida subir.
+- Pedidos, ventas, recibos, cobros, saldos, rutas de reparto y estado de las entregas.
+- Quién creó o cambió cada registro y cuándo (para auditoría y para que cada usuario vea sus propias ventas).
+
+**De forma automática:**
+- Datos guardados en su dispositivo para que la app funcione sin conexión: su sesión, sus preferencias (incluidos idioma y accesibilidad), una copia local de los datos del negocio y una cola de cambios pendientes.
+- Datos técnicos que reciben nuestros proveedores de alojamiento y base de datos cuando su dispositivo se conecta, como dirección IP, tipo de dispositivo y navegador, y registros de solicitudes. Los usan para prestar y proteger el servicio.
+
+**Datos de suscripción:** el plan, el estado y las fechas de su negocio. Routero no recopila por ahora datos de tarjetas ni de cuentas bancarias. Si se agregan pagos en línea, los manejará un procesador de pagos y actualizaremos esta política antes de empezar.
+
+**Lo que no recopilamos:** ubicación precisa (GPS), contactos del teléfono, micrófono, identificadores publicitarios ni datos biométricos. Routero no usa analítica ni rastreadores publicitarios.
+
+### 4. Para qué usamos los datos
+- Para crear y proteger su cuenta e iniciar sesión.
+- Para prestar la app: ventas, recibos, inventario, entregas, cobros, reportes y sincronización entre los dispositivos de su equipo.
+- Para aplicar permisos, de modo que cada persona solo vea y haga lo que su negocio permite.
+- Para administrar el plan y la suscripción de su negocio.
+- Para responder a soporte y enviar mensajes del servicio (por ejemplo, restablecer la contraseña o avisar cambios importantes). No enviamos correos de mercadeo sin su consentimiento.
+- Para mantener el servicio seguro, evitar abusos, corregir errores y conservar los registros obligatorios.
+- Para cumplir la ley.
+
+**No** vendemos datos personales, no los compartimos para publicidad dirigida y no los usamos para perfiles con efectos legales o igual de importantes.
+
+### 5. Con quién compartimos datos
+Solo con proveedores que nos ayudan a operar Routero, con contratos que limitan su uso:
+- **Supabase** (base de datos, inicio de sesión y almacenamiento de archivos). Servidores en Estados Unidos.
+- **Netlify** (alojamiento del sitio y de la aplicación web).
+- **Apple** y **Google**, cuando descarga la app desde sus tiendas, según sus propias políticas.
+
+Los datos también salen de Routero cuando usted o su negocio lo eligen:
+- **Google Sheets / Google Drive**, si su negocio los conecta.
+- **WhatsApp, correo, teléfono, mapas o la app de su impresora** (por ejemplo, Star PassPRNT), cuando toca una acción que los abre. Esos servicios reciben solo lo que usted envía y aplican sus propias políticas.
+
+Podemos revelar datos si la ley lo exige, para proteger la seguridad de las personas o nuestros derechos, o como parte de un traspaso del servicio Routero. Si Routero se traspasa, esta política seguirá protegiendo sus datos.
+
+### 6. Registro de su aceptación
+Cuando acepta los Términos y esta Política, guardamos: su identificador de usuario, su negocio (si corresponde), las versiones exactas de los documentos y una huella (hash) de su texto, cada una de sus dos decisiones, la pantalla y el método usados, y la hora del servidor. Lo guardamos para demostrar lo que aceptó. No incluye su dirección IP, una huella del dispositivo ni datos del navegador.
+
+### 7. Cuánto tiempo guardamos los datos
+- **Datos de la cuenta:** mientras la cuenta esté activa. Cuando usted elimina su cuenta, los borramos o anonimizamos dentro de 30 días.
+- **Datos del negocio:** mientras la cuenta del negocio esté activa. Cuando el dueño elimina el negocio, borramos sus datos dentro de 30 días.
+- **Copias de respaldo:** se sobrescriben dentro de otros 30 días.
+- **Registros de aceptación y registros que la ley nos obliga a guardar:** hasta 6 años después de terminada la cuenta; luego se borran.
+- **Datos en su dispositivo:** quedan hasta que cierre sesión, elimine la cuenta o borre la app. Para quitarlos de su dispositivo, elimine la app o borre los datos del sitio.
+
+### 8. Eliminar su cuenta
+- **En la app:** Configuración → Mi cuenta → Eliminar mi cuenta. El dueño de un negocio también puede eliminar ahí el negocio completo.
+- **Sin la app:** escriba a {{correoPrivacidad}} desde el correo de su cuenta con el texto "Eliminar mi cuenta".
+
+Le confirmaremos cuando la eliminación termine. Algunos registros pueden conservarse según la sección 7.
+
+### 9. Sus derechos
+Según dónde viva, puede tener derecho a:
+- Saber qué datos tenemos sobre usted y recibir una copia en un formato portable.
+- Corregir datos inexactos.
+- Borrar sus datos.
+- Excluirse de la venta, la publicidad dirigida y ciertos perfiles. No hacemos ninguna de estas cosas.
+- Retirar su consentimiento cuando nos basemos en él.
+- Apelar si rechazamos su solicitud.
+
+Para hacer una solicitud, escriba a {{correoPrivacidad}}. Verificaremos su identidad de forma razonable, por ejemplo pidiéndole que escriba desde el correo de su cuenta. No necesitamos su contraseña ni documentos de identidad. Respondemos dentro de 45 días; si necesitamos más tiempo (hasta 45 días más), le diremos por qué. Si rechazamos su solicitud, puede apelar respondiendo con la palabra "Apelación". Responderemos la apelación dentro de 60 días y, si vive en Nueva Jersey y sigue en desacuerdo, puede acudir a la División de Asuntos del Consumidor de Nueva Jersey. Puede usar un representante autorizado. Nunca le trataremos de forma distinta por ejercer sus derechos.
+
+**Global Privacy Control y Do Not Track:** respetamos las señales de Global Privacy Control como una solicitud de exclusión de la venta y la publicidad dirigida, aunque no hacemos ninguna de las dos. Routero no le rastrea en otros sitios web, así que responde igual a las señales de Do Not Track.
+
+### 10. Seguridad
+Usamos conexiones cifradas (HTTPS), separación de los datos de cada negocio controlada en el servidor, permisos por función y el inicio de sesión seguro de nuestros proveedores. Ningún sistema es completamente seguro. Proteja sus dispositivos y contraseñas y avísenos de inmediato a {{correoPrivacidad}} si cree que su cuenta fue comprometida. Si una filtración afecta sus datos personales, le avisaremos a usted y a las autoridades según lo exija la ley.
+
+### 11. Menores de edad
+Routero es una herramienta de trabajo para adultos. No está dirigida a menores y no recopilamos a sabiendas datos de menores de 18 años. Si cree que un menor nos dio datos personales, contáctenos y los borraremos.
+
+### 12. Ubicación de los datos
+Routero se opera desde Estados Unidos y nuestros proveedores guardan los datos en Estados Unidos. Si usa Routero desde otro país, sus datos se transfieren y se tratan en Estados Unidos.
+
+### 13. Cambios a esta política
+Si hacemos cambios importantes, se lo avisaremos en la app o por correo antes de que entren en vigor y le pediremos aceptarlos de nuevo cuando sea necesario. Las versiones anteriores quedan archivadas.
+
+### 14. Contacto
+{{operador}}, {{direccionComercial}}, Estados Unidos. Correo: {{correoPrivacidad}}

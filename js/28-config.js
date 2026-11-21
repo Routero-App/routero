@@ -7,7 +7,7 @@
 (function () {
   "use strict";
   var U = LP.util, ui = LP.ui, D = LP.datos, IC = LP.ui.IC, voc = LP.voc;
-  var SECCIONES = LP.i18n.vivo(function () { return [["empresa", LP.t("cfg.1")], ["personalizar", LP.t("cfg.2")], ["impresora", LP.t("imp.f")], ["numeracion", LP.t("cfg.3")], ["impuestos", LP.t("pers.k")], ["inventario", LP.t("sy.12")],
+  var SECCIONES = LP.i18n.vivo(function () { return [["cuenta", LP.t("cuenta.menu")], ["empresa", LP.t("cfg.1")], ["personalizar", LP.t("cfg.2")], ["impresora", LP.t("imp.f")], ["numeracion", LP.t("cfg.3")], ["impuestos", LP.t("pers.k")], ["inventario", LP.t("sy.12")],
     ["vendedores", LP.t("pers.b")], ["zonas", LP.t("pers.w")], ["camiones", LP.t("pers.3")], ["precio", LP.t("cfg.4")],
     ["equipo", LP.t("perm.17")], ["traer-piloto", LP.t("cfg.5")], ["respaldo", LP.t("cfg.6")], ["demo", LP.t("com.1v")], ["borrar", LP.t("perm.15")], ["idioma", LP.t("idioma.rot")], ["acerca", LP.t("cfg.7")]] });
   /** Nombre de la sección en el menú de Configuración: vendedores y camiones usan el vocabulario de la empresa. */
@@ -55,6 +55,7 @@
   }
 
   var SECCIONES_FN = {
+    cuenta: function (el) { LP.cuenta.pintar(el); },
     /* ---------------- Personalizar: vocabulario, módulos, vistas, recibo y aspecto (js/28-personalizar.js) ---------------- */
     personalizar: function (el) { LP.personalizarUI.pintar(el); },
 

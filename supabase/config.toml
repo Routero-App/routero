@@ -1,0 +1,4 @@
+
+# La función verifica getUser en servidor; el worker exige un secreto independiente.
+[functions.eliminar-cuenta]
+verify_jwt = false

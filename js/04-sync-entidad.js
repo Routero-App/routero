@@ -185,7 +185,8 @@ LP.syncEntidad = (function () {
 
   /* ---- productos ---- */
   function camposProducto(p) {
-    return { nombre: String(p.nombre || ""), activo: p.activo !== false, foto_url: String(p.fotoUrl || ""), foto: String(p.foto || "") };
+    return { nombre: String(p.nombre || ""), activo: p.activo !== false, foto_url: String(p.fotoUrl || ""), foto: String(p.foto || ""),
+             categoria: recortar(p.categoria || "General", 120) };
   }
   function opProducto(p) {
     if (!UUID.test(p.id)) return soloLocal("producto");
@@ -193,7 +194,7 @@ LP.syncEntidad = (function () {
     var prev = ultimaOp("productos", p.id);
     if (!p.version && !prev) { crearOp("aplicar", "productos", p.id, 0, campos, []); p.remoto = campos; }
     else {
-      var dif = difCampos(campos, p.remoto, ["nombre", "activo", "foto_url", "foto"]);
+      var dif = difCampos(campos, p.remoto, ["nombre", "activo", "foto_url", "foto", "categoria"]);
       if (dif) {
         crearOp("aplicar", "productos", p.id, prev ? null : p.version, dif, [idOp(prev)]);
         p.remoto = Object.assign({}, p.remoto || {}, dif);
@@ -736,11 +737,12 @@ LP.syncEntidad = (function () {
       if (pend.length) return guardarAparte(pend, f.fila);
       var d = f.fila.datos || {}, p = D().producto(f.id);
       if (!p) { p = { id: f.id, nombre: "", categoria: "General", variantes: [] }; D().productos().push(p); }
+      if (typeof d.categoria === "string" && d.categoria) p.categoria = d.categoria;      // filas anteriores a la categoría: queda la local
       var cats = D().config().categorias = D().config().categorias || [];
       if (cats.indexOf(p.categoria) < 0) { cats.push(p.categoria); T.config = true; }
       p.nombre = String(d.nombre || p.nombre || ""); p.activo = d.activo !== false; p.fotoUrl = String(d.foto_url || "");
       p.foto = String(d.foto || "");
-      p.version = f.fila.version; p.remoto = { nombre: p.nombre, activo: p.activo, foto_url: p.fotoUrl, foto: p.foto }; delete p.stub;
+      p.version = f.fila.version; p.remoto = { nombre: p.nombre, activo: p.activo, foto_url: p.fotoUrl, foto: p.foto, categoria: recortar(p.categoria || "General", 120) }; delete p.stub;
       T.productos = true;
     },
     variantes: function (f, T) {

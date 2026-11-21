@@ -11,7 +11,8 @@
 #   - lp_hallazgos: SOLO hasta 20261118: pruebas_hallazgos.sql debe FALLAR en cada hallazgo (la prueba detecta el defecto) y el orden de bloqueos es el viejo
 #   - lp_perfiles: todas las migraciones (incluye 20261119: perfiles y permisos en el servidor + correcciones de la revisión): regresión
 #                 de las pruebas anteriores + pruebas_hallazgos.sql (debe pasar completo) + pruebas_perfiles.sql + orden de bloqueos nuevo
-#   - lp_pers: todas las migraciones (incluye 20261120: personalización por empresa) + regresión de perfiles + pruebas_personalizacion.sql
+#   - lp_pers: todas las migraciones (incluye 20261120: personalización por empresa y traer datos del piloto) + regresión de perfiles + pruebas_personalizacion.sql
+#             + pruebas_importar_piloto.sql (productos.categoria)
 #   - lp_backfill: v1 con datos y permisos por defecto de Supabase, luego v2 y 20261119 (totales recalculados y revokes explícitos)
 #   - lp_sync_entidad_<pid>: las mismas migraciones + el cliente de sincronización por entidad (pruebas/prueba_sync_entidad_pg.js)
 # Nunca apuntar PGURL a un Supabase real.
@@ -144,6 +145,8 @@ psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_perfiles.sql
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_personalizacion.sql
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_precio_especial.sql
 echo "✓ personalización: solo config:empresa guarda, validación estricta (claves, tipos, valores, tamaño), versión, aislamiento entre empresas, mis_membresias, sin escritura directa, permisos de las funciones"
+psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_importar_piloto.sql
+echo "✓ traer datos del piloto: categoría del producto (forma, permisos, tamaños, aislamiento, funciones cerradas)"
 PLANTILLAS_PGURL="$PGURL/lp_pers" node pruebas/prueba_plantillas_sql.js
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_personalizacion_ruta.sql
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_panel.sql

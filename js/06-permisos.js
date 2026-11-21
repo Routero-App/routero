@@ -141,7 +141,7 @@ LP.permisos = (function () {
   function alcance() { var p = perfilDe(sesion); return p ? p.alcance_ventas || "propias_dia" : "todas"; }
 
   function puede(accion) {
-    if (accion === "config:personalizar") accion = "config:empresa";      // Personalizar lo edita quien configura la empresa
+    if (accion === "config:personalizar" || accion === "config:traer-piloto") accion = "config:empresa";      // Personalizar lo edita quien configura la empresa
     if (!moduloActivo(accion)) return false;
     if (accion === "ver:panel") return !!sesion && puede("ver:ventas") && alcance() === "todas" && (!LP.pers || LP.pers.modulo("reportes"));
     if (!sesion) return true;

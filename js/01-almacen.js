@@ -30,7 +30,7 @@ LP.datos = (function () {
 
   var db = { config: null, clientes: [], productos: [], ventas: [], pagos: [], movimientos: [], meta: {}, cola: null };
   var motor = "memoria";          // "indexeddb" | "localstorage" | "memoria"
-  var idb = null;
+  var idb = null, borrando = false;
   var sync = null;
   var compartidas = COLECCIONES.filter(function (c) { return c !== "meta"; });
   var sucias = {};
@@ -96,6 +96,7 @@ LP.datos = (function () {
 
   /** Inicia el almacén: abre el motor, carga o siembra los datos, migra. */
   function iniciar(opc) {
+    borrando = false;
     opc = opc || {};
     var cierre = Promise.resolve();
     if (idb) {          // ya había un espacio abierto (otra empresa): se guarda y se cierra antes de abrir el nuevo
@@ -444,6 +445,7 @@ LP.datos = (function () {
   }
 
   function programarGuardado() {
+    if (borrando) return;
     ponerEstado("guardando");
     clearTimeout(temporizador);
     temporizador = setTimeout(guardarAhora, 150);
@@ -451,6 +453,7 @@ LP.datos = (function () {
 
   /** Escribe ya lo pendiente. Devuelve una promesa. */
   function guardarAhora() {
+    if (borrando) return Promise.resolve();
     clearTimeout(temporizador);
     var nombres = Object.keys(sucias);
     if (!nombres.length) return promesaGuardado;
@@ -1507,6 +1510,13 @@ LP.datos = (function () {
     quedanEnRango: quedanEnRango, agregarRango: agregarRango, verProximo: verProximo, usaRangos: usaRangos,
     huboSinRango: function () { var s = sinRango; sinRango = false; return s; },
     cola: function () { return db.cola; }, encolarOp: encolarOp, colaCambio: colaCambio, remotoAplicado: remotoAplicado, guardarLote: guardarLote, nuevoId: nuevoId,
+    cerrarParaBorrado: async function () {
+      borrando = true; clearTimeout(temporizador);
+      await promesaGuardado.catch(function () {});
+      if (idb) { idb.close(); idb = null; }
+      sucias = {}; sync = null; motor = "memoria";
+      return iniciarSinEmpresa();
+    },
     iniciar: iniciar, iniciarSinEmpresa: iniciarSinEmpresa, empresaEspacio: function () { return espacio.empresaId; }, nombreBase: function () { return espacio.idb; }, guardarAhora: guardarAhora, fusionarSemilla: fusionarSemilla,
     motor: function () { return motor; }, estado: function () { return estado; },
     alCambiar: function (fn) { oyentes.push(fn); },

@@ -35,7 +35,14 @@ LP.i18n = (function () {
   var PRINCIPAL = "en";
   var dics = {}, nombres = {}, actual = PRINCIPAL, oyentes = [], reglas = {};
 
-  function lsGet() { try { return typeof localStorage !== "undefined" ? localStorage.getItem(CLAVE) : null; } catch (e) { return null; } }
+  /* Gancho de pruebas (como LP_SIN_SW): window.LP_IDIOMA_INICIAL vale solo mientras el dispositivo no haya elegido idioma. Los recorridos
+     de navegador lo usan en vez de escribir localStorage desde un script de inicio, porque ese acceso al arrancar un documento recargado
+     hacía que Chromium devolviera el almacenamiento vacío en ~1 de cada 4 recargas (sin sesión, body.listo nunca llegaba). */
+  function lsGet() {
+    var v = null;
+    try { v = typeof localStorage !== "undefined" ? localStorage.getItem(CLAVE) : null; } catch (e) { v = null; }
+    return v || (typeof window !== "undefined" && window.LP_IDIOMA_INICIAL) || null;
+  }
   function lsSet(v) { try { if (typeof localStorage !== "undefined") localStorage.setItem(CLAVE, v); } catch (e) { /* sin almacenamiento: vale para esta sesión */ } }
 
   function registrar(codigo, nombre, dic) {

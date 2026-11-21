@@ -23,7 +23,7 @@ var path = require("path");
 
 var RAIZ = __dirname;
 var DIST = path.join(RAIZ, "dist");
-var LIMITE = 1.5 * 1024 * 1024;   // dist/index.html debe pesar menos de 1.5 MB
+var LIMITE = 2 * 1024 * 1024;   // dist/index.html debe pesar menos de 2 MB. Era 1.5 MB cuando el piloto se abría como un solo archivo; el sitio y la app nativa cargan dist/sitio (archivos separados y en caché), así que este archivo único solo es la copia para abrir sin servidor.
 
 var avisos = [];
 function avisar(m) { avisos.push(m); console.warn("⚠ " + m); }
@@ -228,7 +228,7 @@ function principal() {
   var bytes = fs.statSync(destino).size;
   console.log("dist/index.html listo: " + (bytes / 1024).toFixed(0) + " KB (" + r.js + " scripts, " + r.css + " hojas de estilo, " +
     r.iconos + " íconos en línea; versión " + r.version + ")");
-  if (bytes >= LIMITE) avisar("dist/index.html pesa " + (bytes / 1048576).toFixed(2) + " MB: pasa del límite de 1.5 MB");
+  if (bytes >= LIMITE) avisar("dist/index.html pesa " + (bytes / 1048576).toFixed(2) + " MB: pasa del límite de 2 MB");
 
   var n = construirSitio(original);
   console.log("dist/sitio/ listo: " + n + " archivos (para subir a GitHub Pages / Netlify / Cloudflare Pages)");

@@ -112,7 +112,7 @@ LP.impresion = (function () {
   }
   /** URL de regreso para PassPRNT: la app + qué se imprimió + a qué pantalla volver. */
   function urlRegreso(doc, papel) {
-    var base = location.href.split("#")[0].split("?")[0];
+    var base = (LP.nativo && LP.nativo.urlVuelta("imprimir")) || location.href.split("#")[0].split("?")[0];     // en la app nativa: <appId>://imprimir
     return base + "?lp_doc=" + encodeURIComponent(marcaDoc(doc)) + "&lp_papel=" + encodeURIComponent(papel || "") +
       "&lp_volver=" + encodeURIComponent((location.hash || "#/inicio").replace(/^#/, ""));
   }

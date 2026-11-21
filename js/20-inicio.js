@@ -11,6 +11,7 @@
       var manana = U.proximoDiaHabil(hoy);
       ui.encabezado("Inicio", U.nombreDia(U.diaSemana(hoy)) + " " + U.fechaCorta(hoy) + " · " + LP.voc("vendedor", { mayus: true }) + ": " + (cfg.vendedorActual || "—"),
         '<a class="btn btn-primario btn-grande" href="#/pos/nueva">' + ui.IC.mas + "Nueva venta</a>" +
+        (LP.permisos.puede("ver:panel") ? '<a class="btn" href="#/panel">Panel</a>' : "") +
         (LP.sync && LP.sync.activo && D.estadoSync() ? '<a class="btn" href="#/pedidos-hoja">' + esc(LP.voc("pedido", { plural: true, mayus: true })) + " de la hoja</a>" : ""));
 
       var ventasHoy = LP.permisos.ventas().filter(function (v) { return v.tipo === "venta" && v.estado !== "anulada" && U.fechaClave(v.fecha) === hoy; });

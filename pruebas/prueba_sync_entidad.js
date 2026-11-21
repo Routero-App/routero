@@ -847,6 +847,24 @@ prueba("Foto rechazada no bloquea un cambio independiente y 42501 con sesión s�
   assert.equal(ops(m).filter(function (o) { return o.estado === "rechazada"; }).length, 2);
 });
 
+prueba("Subscription restriction preserves operation ID and pending data, continues reads and retries after reactivation", async function () {
+  var m = await arrancar(nuevoMundo()), sb = m.LP.login.cliente(), original = sb.rpc, limitado = true, descargas = 0;
+  m.srv.desconectado = true;
+  m.D.guardarCliente({ nombre: "Keep subscription pending", direccion: "Av pending" }); await asentar(m);
+  var id = ops(m)[0].op_id;
+  m.srv.desconectado = false;
+  sb.rpc = function (fn, args) {
+    if (fn === "routero_cambios_desde") descargas++;
+    if (fn === "routero_aplicar" && limitado) return { abortSignal: async function () { return { error: { code: "P0402", message: "Subscription is read-only" } }; } };
+    return original(fn, args);
+  };
+  await m.S.sincronizar();
+  assert.equal(ops(m).length,1); assert.equal(ops(m)[0].op_id,id); assert.equal(ops(m)[0].estado,"pendiente");
+  assert(m.D.clientes().some(function (c) { return c.nombre === "Keep subscription pending"; }));
+  assert(descargas>0,"reads continue while writes are restricted");
+  limitado = false; await m.S.sincronizar(); assert.equal(ops(m).length,0);
+});
+
 (async function () {
   var ok = 0, mal = 0;
   for (var i = 0; i < cola.length; i++) {
@@ -856,4 +874,5 @@ prueba("Foto rechazada no bloquea un cambio independiente y 42501 con sesión s�
   console.log(ok + " ✓   " + mal + " ✗");
   process.exit(mal ? 1 : 0);
 })();
+
 

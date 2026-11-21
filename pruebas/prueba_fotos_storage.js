@@ -12,6 +12,7 @@ function mundo() {
       upload: async function (ruta, blob, opts) {
         m.subidas++; m.eventos.push("subir"); assert.equal(opts.upsert, false);
         if (m.fallo === "permiso") return { error: { statusCode: 403, message: "sin permiso" } };
+        if (typeof m.fallo === "number") return { error: { statusCode: m.fallo, message: "Storage rechazó" } };
         if (m.archivos.has(ruta)) return { error: { statusCode: 400, message: "Asset already exists" } };
         m.archivos.set(ruta, blob);
         if (m.fallo === "respuesta") { m.fallo = ""; throw new Error("respuesta perdida"); }
@@ -84,6 +85,16 @@ async function main() {
   await assert.rejects(m.F.prepararOperacion(m.c, m.op), /No se guardó/);
   m = mundo(); m.op.cambios.foto = "";
   await m.F.prepararOperacion(m.c, m.op); assert.equal(m.subidas, 0);
-  console.log("✓ Fotos privadas: subida, reintentos, persistencia, presentación, aislamiento y cambio de sesión");
+  for (var status of [400, 401, 403, 404, 413, 429, 503]) {
+    m = mundo(); m.fallo = status;
+    await assert.rejects(m.F.prepararOperacion(m.c, m.op), function (e) {
+      return e.status === status && e.code === (status === 403 ? "42501" : status === 401 ? "AUTH_REQUIRED" : status === 429 || status === 503 ? undefined : "22023");
+    });
+  }
+  m = mundo(); m.ctx.fetch = async function () { return { ok: false, status: 404 }; };
+  await assert.rejects(m.F.prepararOperacion(m.c, m.op), function (e) { return e.code === "22023"; });
+  m = mundo(); m.ctx.fetch = async function () { throw new TypeError("Failed to fetch"); };
+  await assert.rejects(m.F.prepararOperacion(m.c, m.op), function (e) { return e.code === "22023"; });
+  console.log("✓ Fotos privadas: subida, reintentos, persistencia, aislamiento, errores permanentes y transitorios");
 }
 main().catch(function (e) { console.error(e); process.exitCode = 1; });

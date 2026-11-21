@@ -308,14 +308,14 @@ prueba("Camión: el dueño asigna un chofer de la lista del equipo; la ruta futu
   var ruta = await consulta("select chofer_id from public.rutas where fecha='" + fecha + "'");
   assert.equal(ruta, CHOF);
   var D4 = await A.arrancar(dispositivo(CHOF2, "chofer")), D5 = await A.arrancar(dispositivo(CHOF, "chofer"));
-  assert.equal(D5.D.ventas().length, 2, "el chofer 1 tiene la venta de su ruta (y la de la ruta del 19)"); assert.equal(D4.D.ventas().length, 0);
+  assert.equal(D5.D.ventas().length, 2, "el chofer 1 tiene la venta de su ruta (y la de la ruta de mañana)"); assert.equal(D4.D.ventas().length, 0);
   var cfg = D1.D.config(), cam = cfg.camiones.filter(function (x) { return x.id === CAM; })[0];
   cam.choferId = CHOF2; D1.D.guardarConfig(cfg); await A.asentar(D1); await D1.S.sincronizar();
   assert.equal(ops(D1).length, 0, JSON.stringify(ops(D1).map(function (o) { return [o.accion, o.estado, o.error]; })));
   assert.equal(await consulta("select datos->>'chofer_id' from public.camiones where id='" + CAM + "'"), CHOF2);
   assert.equal(await consulta("select chofer_id from public.rutas where fecha='" + fecha + "'"), CHOF2, "la ruta de esa fecha pasó al chofer nuevo");
   await D4.S.sincronizar(); await D5.S.sincronizar();
-  assert.equal(D4.D.ventas().length, 2, "(la ruta del 19 también pasó a él) el chofer nuevo recibe la venta, su cobro y su cliente aunque esas filas sean más viejas que su cursor");
+  assert.equal(D4.D.ventas().length, 2, "(la ruta de mañana también pasó a él) el chofer nuevo recibe la venta, su cobro y su cliente aunque esas filas sean más viejas que su cursor");
   assert.equal(D4.D.venta(r.venta.id).lineas.length, 1); assert.equal(D4.D.pagadoVenta(r.venta.id), D1.D.pagadoVenta(r.venta.id)); assert.ok(D4.D.cliente(cli.id));
   assert.equal(D4.D.paradas(fecha, CAM).length, 1);
   assert.equal(D5.D.ventas().length, 0, "el chofer anterior ya no la tiene"); assert.equal(D5.D.clientes().filter(function (x) { return x.nombre !== "Público en general"; }).length, 0); assert.equal(Object.keys(D5.D.cola().paradas).length, 0);

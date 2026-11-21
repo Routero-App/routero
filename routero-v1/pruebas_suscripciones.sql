@@ -78,4 +78,16 @@ delete from routero_private.suscripcion_historial where empresa_id='ef000000-000
 delete from routero_private.suscripcion_pagos where empresa_id='ef000000-0000-0000-0000-000000000001';
 select pg_temp.check_(not has_function_privilege('anon','public.routero_operador_empresas(text,integer)','execute'),'Anonymous RPC denied');
 select pg_temp.check_(not has_table_privilege('authenticated','routero_private.operadores','select'),'Private operator list');
+select pg_temp.check_((select count(*) from routero_private.plan_historial where plan_id='limited')=1,'Plan definitions are audited');
+set local role authenticated;
+select pg_temp.actor(1);
+select pg_temp.falla($q$select public.routero_panel('ef000000-0000-0000-0000-000000000001')$q$,'42501');
+select pg_temp.actor(2);
+select public.routero_operador_cambiar('ef000000-0000-0000-0000-000000000001',5,'0f000000-0000-0000-0000-000000000007','{"plan_id":"prueba"}','Reports plan');
+reset role;
+update routero_private.planes set modulos=array['reportes'] where id='prueba';
+set local role authenticated;
+select pg_temp.actor(1);
+select pg_temp.check_((public.routero_panel('ef000000-0000-0000-0000-000000000001')->'modulos'->>'cobros')='false','Server filters excluded collections module');
+select pg_temp.check_(not (public.routero_panel('ef000000-0000-0000-0000-000000000001')->'resumen' ? 'saldo_centavos'),'Server omits excluded payment totals');
 rollback;

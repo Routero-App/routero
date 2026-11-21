@@ -230,7 +230,7 @@ begin
  if tg_table_name='empresas' and tg_op='UPDATE' and to_jsonb(new)-'creador_id'=to_jsonb(old)-'creador_id' then return new; end if;
  perform routero_private.comprobar_suscripcion(e);
  r:=routero_private.estado_suscripcion(e);
- modulo:=case tg_table_name when 'rutas' then 'entregas' when 'paradas' then 'entregas' when 'pagos' then 'cobros' when 'camiones' then 'camiones' end;
+ modulo:=case tg_table_name when 'rutas' then 'entregas' when 'paradas' then 'entregas' when 'pagos' then 'cobros' when 'camiones' then 'camiones' when 'bases' then 'camiones' when 'integraciones_google' then 'sheets' end;
  if modulo is not null and not (r->'modulos' ? modulo) then raise exception 'Module is not included in this plan' using errcode='P0402'; end if;
  if tg_table_name='empresas' and tg_op='UPDATE' then
  for modulo in select jsonb_object_keys(coalesce(new.personalizacion->'modulos','{}')) loop
@@ -272,6 +272,27 @@ begin
 end $$;
 revoke all on function routero_private.exigir_permiso(uuid,text) from public,anon;
 grant execute on function routero_private.exigir_permiso(uuid,text) to authenticated;
+-- Read-only does not remove reporting access, but excluded report/payment/delivery modules still apply in the server response.
+create or replace function public.routero_panel(p_empresa uuid,p_periodo text default 'hoy') returns jsonb
+language plpgsql stable security definer set search_path='' as $$
+declare r jsonb; p jsonb; quitar text[]:='{}'; grupo text;
+begin
+ if not routero_private.es_miembro(p_empresa) then raise exception 'Membership required' using errcode='42501'; end if;
+ p:=routero_private.estado_suscripcion(p_empresa);
+ if not (p->'modulos' ? 'reportes') then raise exception 'Reports are not included in this plan' using errcode='42501'; end if;
+ r:=routero_private.panel(p_empresa,p_periodo); -- Original permission, scope and company module checks.
+ if not (p->'modulos' ? 'cobros') then
+ quitar:=quitar||array['cobrado_centavos','saldo_centavos','cobros_periodo_centavos'];
+ r:=jsonb_set(r,'{modulos,cobros}','false'); end if;
+ if not (p->'modulos' ? 'entregas') then
+ quitar:=quitar||array['entregadas','pendientes','incidencias'];
+ r:=jsonb_set(jsonb_set(r,'{modulos,entregas}','false'),'{choferes}','[]'); end if;
+ r:=jsonb_set(r,'{resumen}',(r->'resumen')-quitar);
+ foreach grupo in array array['vendedores','choferes'] loop
+ r:=jsonb_set(r,array[grupo],coalesce((select jsonb_agg(x-quitar) from jsonb_array_elements(r->grupo)x),'[]'));
+ end loop;
+ return r;
+end $$;
 -- Storage uploads are also writes; preserve existing path/permission validation.
 alter function routero_private.foto_acceso(text,boolean) rename to foto_acceso_sin_plan;
 create function routero_private.foto_acceso(p_nombre text,p_escribir boolean) returns boolean language plpgsql volatile security definer set search_path='' as $$

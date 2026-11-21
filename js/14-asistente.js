@@ -188,6 +188,14 @@ LP.asistente = (function () {
 
   /** Al arrancar: abre el asistente si la instalación es nueva y quedó pendiente. */
   function iniciar() {
+    var s = LP.login && LP.login.activo && LP.login.sesion(), c = datos().config();
+    // El espacio nuevo de Routero nace vacío sin el indicador del asistente local antiguo.
+    if (!window.LP_SIN_ASISTENTE && s && LP.permisos.puede("config:empresa") &&
+        !(c.personalizacion || {}).plantilla && !((c.personalizacionMeta || {}).version > 0) &&
+        !datos().meta("plantillasIniciado") && !datos().productos().length && !datos().ventas().length) {
+      datos().guardarMeta("plantillasIniciado", true);
+      datos().guardarMeta("asistentePendiente", true);
+    }
     if (!enlazado) {
       enlazado = true;
       window.addEventListener("hashchange", function () {

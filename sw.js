@@ -3,7 +3,7 @@
    Al publicar una versión nueva, CAMBIE el número de VERSION para que los
    iPads descarguen los archivos nuevos.
    ===================================================================== */
-var VERSION = "routero-v1.6.0-plantillas";
+var VERSION = "routero-v1.5.1-vacia";
 /* Las fotos de referencia (datos-empresas/<empresa>/fotos/) NO se precargan: se guardan al vuelo, la primera vez que se piden (cache-first). */
 var CACHE_FOTOS = "fotos-referencia-v1";
 var RUTA_FOTO = /\/datos-empresas\/[a-z0-9-]+\/fotos\/[A-Za-z0-9._-]+\.(?:webp|jpe?g|png)$/;
@@ -17,6 +17,9 @@ var ARCHIVOS = [
   "js/vendor/supabase.js", "js/supabase-config.js", "js/03-sync.js", "js/routero-config.js", "js/15-login.js", "js/16-perfiles.js", "js/04-sync-entidad.js",
   "iconos/icono-180.png", "iconos/icono-192.png", "iconos/icono-512.png", "iconos/icono-maskable-512.png"
 ];
+
+// El sufijo conserva las actualizaciones independientes de la versión base.
+VERSION += "-plantillas-v1";
 
 self.addEventListener("install", function (ev) {
   ev.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(ARCHIVOS); }).then(function () { return self.skipWaiting(); }));

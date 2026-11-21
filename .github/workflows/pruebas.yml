@@ -48,6 +48,7 @@ jobs:
           node-version: 22
       - name: Migraciones del piloto y esquema Routero v1 y v2 (y cliente de sincronización por entidad)
         env:
+          PGTZ: UTC
           PGURL: postgres://postgres:pruebas@localhost:5432
         run: bash pruebas/sql.sh
 
@@ -64,6 +65,8 @@ jobs:
           python-version: "3.12"
       - name: Instalar Playwright (usa el Chrome del sistema)
         run: pip install playwright==1.63.0
+      - name: Plantillas de negocio (Supabase simulado)
+        run: node build.js && python pruebas/e2e_plantillas.py
       - name: Recorrido sobre index.html
         run: python pruebas/e2e.py index
       - name: Armado y recorrido sobre dist/index.html

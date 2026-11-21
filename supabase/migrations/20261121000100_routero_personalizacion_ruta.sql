@@ -1,10 +1,11 @@
+-- Va después de 20261120000300 (plantillas), que envolvió el validador: aquí se amplía el validador interno (_sin_plantilla) y el envoltorio de la plantilla queda igual.
 -- Personalización: la vista del chofer (Entregas → Modo chofer) entra al modelo, en vistas.ruta:
 --   { modo: 'lista' | 'zona', campos: { direccion, telefono, saldo, productos, notas: boolean } }
 -- Solo reemplaza el validador (create or replace; la migración 20261120000100 ya aplicada no se toca). Sigue siendo estricto:
 -- claves conocidas, tipos y valores permitidos; todo lo demás se rechaza con 22023.
 begin;
 
-create or replace function routero_private.validar_personalizacion(p jsonb) returns void
+create or replace function routero_private.validar_personalizacion_sin_plantilla(p jsonb) returns void
 language plpgsql set search_path = '' as $$
 declare
   k text; k2 text; v jsonb; w jsonb; e jsonb;
@@ -89,5 +90,5 @@ begin
   end if;
 end $$;
 
-revoke all on function routero_private.validar_personalizacion(jsonb) from public, anon;
+revoke all on function routero_private.validar_personalizacion_sin_plantilla(jsonb) from public, anon;
 commit;

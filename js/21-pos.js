@@ -28,7 +28,7 @@
   function guardarBorrador() { D.guardarMeta("borradorPOS", b); }
   function cambio() { guardarBorrador(); }
 
-  /** Sin venta:cambiar_precio el servidor cobra el precio de lista: no se ofrece cambiarlo ni dar descuento. */
+  /** Sin venta:cambiar_precio se aplica el acuerdo del cliente o la lista: no se ofrece cambiarlo ni dar descuento. */
   function puedePrecio() { return LP.permisos.puede("venta:cambiar_precio"); }
   var voc = LP.voc, mod = function (m) { return LP.pers.modulo(m); };
   /** Unidades (cajas) de esa presentación que ya hay en el ticket, sin contar la línea `salvo`. */
@@ -52,10 +52,10 @@
   function borradorDesdeVenta(v, modo) {
     var n = borradorVacio(v.clienteId);
     n.lineas = v.lineas.map(function (l) {
-      var x = D.variante(l.varianteId);
+      var x = D.variante(l.varianteId), pe = D.precioPara(v.clienteId, l.varianteId);
       return { productoId: l.productoId, varianteId: l.varianteId, descripcion: l.descripcion, cajas: l.cajas,
-               precio: modo === "duplicar" && x && !x.variante.sinPrecio ? D.precioPara(v.clienteId, l.varianteId).precio : l.precio,
-               unidades: l.unidades, oz: l.oz, aplicaSodaTax: l.aplicaSodaTax, sku: l.sku || "", especial: !!l.especial, manual: modo !== "duplicar" };
+               precio: modo === "duplicar" && x && (!x.variante.sinPrecio || pe.especial) ? pe.precio : l.precio,
+               unidades: l.unidades, oz: l.oz, aplicaSodaTax: l.aplicaSodaTax, sku: l.sku || "", especial: modo === "duplicar" ? pe.especial : !!l.especial, manual: modo !== "duplicar" && !l.especial };
     });
     n.otrosCargos = v.otrosCargos || 0;
     n.descuentoModo = v.descuentoModo || "$";
@@ -224,7 +224,7 @@
             '<div class="cantidad"><button type="button" data-a="menos" aria-label="Una ' + esc(voc("unidad")) + ' menos">' + IC.menos + "</button>" +
             '<input type="text" inputmode="numeric" pattern="[0-9]*" data-campo="cajas" value="' + l.cajas + '" aria-label="' + esc(voc("unidad", { plural: true, mayus: true })) + '">' +
             '<button type="button" data-a="mas" aria-label="Una ' + esc(voc("unidad")) + ' más">' + IC.mas + "</button></div>" +
-            (!puedePrecio() && l.precio > 0 ? '<div class="precio-linea" data-precio-fijo>' + U.dinero(l.precio) + "</div>" : '<div class="precio-linea entrada-dinero' + (l.especial ? " especial" : "") + (sinPrecio || (x && x.variante.desde && !l.manual) ? " resaltar-precio" : "") + '"><input type="text" inputmode="decimal" data-campo="precio" value="' + (l.precio ? U.centavosATexto(l.precio) : "") + '" placeholder="Precio" aria-label="Precio unitario"></div>') +
+            (!puedePrecio() ? '<div class="precio-linea' + (l.especial ? " especial" : "") + '" data-precio-fijo>' + U.dinero(l.precio) + (l.especial ? ' <span class="insignia info">Especial</span>' : "") + "</div>" : '<div class="precio-linea entrada-dinero' + (l.especial ? " especial" : "") + (sinPrecio || (x && x.variante.desde && !l.manual) ? " resaltar-precio" : "") + '"><input type="text" inputmode="decimal" data-campo="precio" value="' + (l.precio ? U.centavosATexto(l.precio) : "") + '" placeholder="Precio" aria-label="Precio unitario"></div>') +
             '<div class="lt-sub" data-sub="' + i + '">' + U.dinero(l.cajas * l.precio) + "</div>" +
             '<button type="button" class="btn-icono peligro" data-a="quitar" aria-label="Quitar ' + esc(l.descripcion) + '">' + IC.basura + "</button></div>";
         }).join("");
@@ -415,7 +415,7 @@
     else b.lineas.push({
       productoId: p.id, varianteId: v.id, descripcion: D.descripcion(p, v), cajas: x.cajas, precio: x.precio,
       unidades: v.unidades || null, oz: v.oz || null, aplicaSodaTax: !!p.aplicaSodaTax, sku: v.sku || "",
-      especial: !!x.especial, manual: x.precio !== x.precioLista
+      especial: !!x.especial, manual: !x.especial && x.precio !== x.precioLista
     });
     cambio(); pintarLineas();
     ui.toast("Agregado: " + x.cajas + " × " + D.descripcion(p, v));
@@ -438,7 +438,7 @@
     b.clienteId = c.id;
     // re-precio de las líneas que no se cambiaron a mano (precio especial del nuevo cliente)
     b.lineas.forEach(function (l) {
-      if (l.manual) return;
+      if (l.manual && !l.especial) return;
       var pe = D.precioPara(c.id, l.varianteId);
       if (pe.precio) { l.precio = pe.precio; l.especial = pe.especial; }
     });

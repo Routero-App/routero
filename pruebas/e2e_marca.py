@@ -50,6 +50,7 @@ def correr(nombre, url, nav):
     def modal():
         return pg.locator(".modal").last
     pg.goto(url); pg.wait_for_selector("body.listo")
+    pg.wait_for_selector("#as-tipo-generica"); pg.click("#as-tipo-generica"); pg.click("#as-sig")
     pg.wait_for_selector("#as-nombre")
     assert ev("() => LP.datos.productos().length") == 0
     texto = pg.locator("body").inner_text()
@@ -76,21 +77,18 @@ def correr(nombre, url, nav):
     paso("Aviso de contraste AA con sugerencia (%s) y vuelta al color elegido" % sug)
     pg.click("#as-sig")
 
+    pg.wait_for_selector("[data-modulo]"); pg.click("#as-sig")
     pg.wait_for_selector("#as-op-vacio")
     pg.screenshot(path=os.path.join(CAP, "%s-marca-asistente-2.png" % nombre))
     pg.click("#as-op-vacio"); pg.click("#as-sig")
-    pg.wait_for_selector("#as-vend")
-    assert pg.input_value("#as-vend") == "Vendedor 1"
-    pg.fill("#as-vend", "Ana\nLuis"); pg.fill("#as-zonas", "Centro"); pg.fill("#as-cams", "Camión Azul")
-    pg.click("#as-sig")
     pg.wait_for_selector(".modal", state="detached")
     c = ev("() => LP.datos.config()")
     assert c["empresa"]["nombre"] == "Distribuidora Sol" and c["marca"]["colorPrincipal"] == "#0B3D2E" and c["marca"]["ciudad"] == "Miami"
-    assert c["vendedores"] == ["Ana", "Luis"] and c["zonas"] == ["Centro"] and c["camiones"][0]["nombre"] == "Camión Azul"
+    assert c["vendedores"] == [] and c["zonas"] == [] and c["camiones"] == []
     assert c["marca"]["logo"].startswith("data:image/") and c["marca"]["logoEnRecibo"] is True
     assert ev("() => LP.datos.asistentePendiente()") is False
     assert ev("() => document.title") == "Distribuidora Sol · Ventas"
-    paso("Pasos 2 y 3: catálogo vacío; vendedores, zona y camión guardados; el asistente termina")
+    paso("Cuatro pasos: marca, módulos y catálogo vacío; no se crean vendedores, zonas ni camiones")
     pg.screenshot(path=os.path.join(CAP, "%s-marca-inicio.png" % nombre))
 
     # no vuelve a aparecer al recargar

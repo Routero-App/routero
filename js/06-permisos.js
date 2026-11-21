@@ -144,6 +144,7 @@ LP.permisos = (function () {
     if (accion === "ver:plan" || accion === "config:plan") return !!sesion && puede("config:empresa");
     if (accion === "ver:operador") return !!sesion; // Server RPC verifies the private operator table.
     if (LP.suscripciones && LP.suscripciones.soloLectura() && /^(ver:pos|venta:|cobro:|clientes:editar|catalogo:editar|inventario:registrar|ruta:editar|camiones:editar)/.test(accion)) return false;
+    if (accion === "config:accesibilidad") return true;      // la accesibilidad es de cada persona: nunca depende del perfil
     if (accion === "ver:cuenta" || accion === "config:cuenta") return !!sesion;
     if (accion === "config:personalizar" || accion === "config:traer-piloto") accion = "config:empresa";      // Personalizar lo edita quien configura la empresa
     if (!moduloActivo(accion)) return false;
@@ -221,4 +222,3 @@ LP.permisos = (function () {
     puede: puede, puedeRuta: puedeRuta, inicio: inicio, ventas: ventas, veVenta: veVenta, puedeCobrar: puedeCobrar, puedeAnular: puedeAnular,
     alcance: alcance, zonaEmpresa: zonaEmpresa, diaEn: diaEn };
 })();
-

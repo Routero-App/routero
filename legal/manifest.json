@@ -2,7 +2,7 @@
   {
     "tipo": "terminos",
     "id": "terminos-2026-11-21-borrador-2",
-    "sha256": "e057ba660f5b93968ad95c8cb2609f1627d4162aa026a415da42fef6adced1ff"
+    "sha256": "bd8bee174d7fde3a00d59e460f912e4ef5d5984b7435bbdb5ffb1946b7fba10d"
   },
   {
     "tipo": "privacidad",
@@ -12,11 +12,11 @@
   {
     "tipo": "cookies",
     "id": "cookies-2026-11-21-borrador-2",
-    "sha256": "99f2fc85074dcfdf26e14da37edc75c0b8514211885f66f9a59427970164e9c9"
+    "sha256": "e0296009e7d0c8e5ac63d565466a4373bc0a197e28be277f1bec9ff9030b0f42"
   },
   {
     "tipo": "reembolsos",
     "id": "reembolsos-2026-11-21-borrador-2",
-    "sha256": "734ff8a6151b4ba81e43a5203f62cd1829c83e61048fd6548d476850940adb05"
+    "sha256": "35c9804d2ec6f2ac85abc75e6ab00e6383a3d84b8e851c8c0d4927ac6a7d7988"
   }
 ]

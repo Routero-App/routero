@@ -88,7 +88,7 @@ jobs:
       - name: Recorrido extra y dentro de un iframe
         run: python pruebas/e2e_extra.py && python pruebas/e2e_iframe.py
       - name: Login y marca por empresa
-        run: python pruebas/e2e_login.py && python pruebas/e2e_legal.py && python pruebas/e2e_marca.py && python pruebas/e2e_perfiles.py && python pruebas/e2e_personalizar.py && python pruebas/e2e_splash.py && python pruebas/e2e_empresa_vacia.py && python pruebas/e2e_traer_piloto.py
+        run: python pruebas/e2e_login.py && python pruebas/e2e_legal.py && python pruebas/e2e_marca.py && python pruebas/e2e_perfiles.py && python pruebas/e2e_personalizar.py && python pruebas/e2e_splash.py && python pruebas/e2e_empresa_vacia.py && python pruebas/e2e_traer_piloto.py && python pruebas/e2e_bases.py
       - name: Accesibilidad (axe-core, texto al 150 %, movimiento reducido, botones grandes) sobre index.html y dist/index.html
         run: node build.js && python pruebas/e2e_accesibilidad.py index dist
       - name: Fotos de referencia (miniaturas, visor, subida y caché)

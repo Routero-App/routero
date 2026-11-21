@@ -74,9 +74,6 @@ select pg_temp.check_(jsonb_array_length(public.routero_operador_empresas('Subsc
 reset role;
 select pg_temp.check_((select count(*) from routero_private.suscripcion_pagos)=1,'Manual payment idempotency');
 select pg_temp.check_((select count(*) from routero_private.suscripciones)=2,'Both subscriptions retained');
--- New company dependencies cascade through the existing explicit deletion worker.
-delete from routero_private.suscripcion_historial where empresa_id='ef000000-0000-0000-0000-000000000001';
-delete from routero_private.suscripcion_pagos where empresa_id='ef000000-0000-0000-0000-000000000001';
 select pg_temp.check_(not has_function_privilege('anon','public.routero_operador_empresas(text,integer)','execute'),'Anonymous RPC denied');
 select pg_temp.check_(not has_table_privilege('authenticated','routero_private.operadores','select'),'Private operator list');
 select pg_temp.check_((select count(*) from routero_private.plan_historial where plan_id='limited')=1,'Plan definitions are audited');
@@ -91,4 +88,20 @@ set local role authenticated;
 select pg_temp.actor(1);
 select pg_temp.check_((public.routero_panel('ef000000-0000-0000-0000-000000000001')->'modulos'->>'cobros')='false','Server filters excluded collections module');
 select pg_temp.check_(not (public.routero_panel('ef000000-0000-0000-0000-000000000001')->'resumen' ? 'saldo_centavos'),'Server omits excluded payment totals');
+reset role;
+delete from auth.users where id='af000000-0000-0000-0000-000000000002';
+select pg_temp.check_(not exists(select 1 from routero_private.suscripcion_historial h where to_jsonb(h)::text like '%af000000-0000-0000-0000-000000000002%'),'Deleting operator Auth removes structured author identity from audit');
+select pg_temp.check_(not exists(select 1 from routero_private.plan_historial h where to_jsonb(h)::text like '%af000000-0000-0000-0000-000000000002%'),'Plan audit has no leftover author copy');
+-- Real deletion RPC + worker in this rolled-back disposable transaction, while subscription remains cancelled.
+insert into routero_private.politica_borrado(unico,evidencia_dias,fundamento) values(true,0,'Disposable subscription test; no legal retention decision');
+do $$ declare b jsonb; j jsonb; begin
+ b:=public.routero_solicitar_borrado('empresa','ELIMINAR EMPRESA','ef000000-0000-0000-0000-000000000001');
+ j:=public.routero_borrado_tomar((b->>'id')::uuid);
+ perform public.routero_borrado_datos((j->>'id')::uuid,(j->>'lease')::uuid);
+ perform public.routero_borrado_completar((j->>'id')::uuid,(j->>'lease')::uuid);
+end $$;
+select pg_temp.check_(not exists(select 1 from routero_private.suscripciones where empresa_id='ef000000-0000-0000-0000-000000000001'),'Deletion worker cascades subscription');
+select pg_temp.check_(not exists(select 1 from routero_private.suscripcion_historial where empresa_id='ef000000-0000-0000-0000-000000000001'),'Deletion worker cascades subscription history');
+select pg_temp.check_((select count(*) from routero_private.suscripcion_pagos)=0,'Deletion worker cascades manual payments');
+select pg_temp.check_((select count(*) from routero_private.suscripcion_dispositivos)=0,'Deletion worker cascades device slots');
 rollback;

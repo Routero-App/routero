@@ -24,44 +24,53 @@ LP.pers = (function () {
   var MAX_PALABRA = 30;
 
   /** [clave, singular, plural, género (m/f)] — los nombres de fábrica son los que la app usaba antes. */
-  var VOCABULARIO = [
-    ["cliente", "Cliente", "Clientes", "m"], ["vehiculo", "Camión", "Camiones", "m"], ["unidad", "Caja", "Cajas", "f"],
-    ["pedido", "Pedido", "Pedidos", "m"], ["chofer", "Chofer", "Choferes", "m"], ["vendedor", "Vendedor", "Vendedores", "m"],
-    ["producto", "Producto", "Productos", "m"], ["ruta", "Ruta", "Rutas", "f"]
-  ];
+  var VOC_CLAVES = { cliente: ["pers.1", "pers.2"], vehiculo: ["sy.o", "pers.3"], unidad: ["pers.4", "pers.5"], pedido: ["pers.6", "pers.7"],
+    chofer: ["pers.8", "pers.9"], vendedor: ["pers.a", "pers.b"], producto: ["pers.c", "pers.d"], ruta: ["sy.z", "pers.e"] };
+  var GENERO_ES = { unidad: "f", ruta: "f" };       // el género gramatical solo importa en español; en inglés todo es "m"
+  function esEs() { return LP.i18n.idioma() === "es"; }
+  var VOCABULARIO = LP.i18n.vivo(function () {
+    return ["cliente", "vehiculo", "unidad", "pedido", "chofer", "vendedor", "producto", "ruta"].map(function (k) {
+      return [k, LP.t(VOC_CLAVES[k][0]), LP.t(VOC_CLAVES[k][1]), esEs() ? (GENERO_ES[k] || "m") : "m"];
+    });
+  });
+  /** ¿Es "texto" el nombre de fábrica de esa palabra en cualquier idioma? (así lo guardado sin personalizar sigue el idioma del dispositivo) */
+  function esNombreDeFabrica(clave, texto, i) {
+    var t = String(texto).toLowerCase();
+    return LP.i18n.variantes(VOC_CLAVES[clave][i]).some(function (v) { return v.toLowerCase() === t; });
+  }
   /** [clave, nombre, ayuda, depende de] */
-  var MODULOS = [
-    ["inventario", "Inventario", "Existencias, entradas, ajustes y faltantes."],
-    ["entregas", "Entregas y rutas", "Entrega a domicilio: fecha, rutas y vista del chofer."],
-    ["cobros", "Cobros y crédito", "Pagos de saldos, cartera y clientes que deben."],
-    ["impuestos", "Impuestos", "IVA y el impuesto especial a bebidas."],
-    ["pedidoMinimo", "Pedido mínimo", "Aviso cuando el pedido no llega al mínimo."],
-    ["preciosCliente", "Precios por cliente", "Precio especial para un cliente en particular."],
-    ["cotizaciones", "Cotizaciones", "Presupuestos que no son una venta."],
-    ["impresion", "Impresión", "Imprimir recibos y tickets."],
-    ["fotos", "Fotos de productos", "Foto de referencia de cada producto."],
-    ["zonas", "Zonas y días", "Zonas de reparto y los días en que sale cada una."],
-    ["camiones", "Camiones", "Vehículos y su capacidad (necesita Entregas).", "entregas"],
-    ["reportes", "Reportes", "Descarga de reportes en CSV.", ""],
-    ["importar", "Importar CSV", "Cargar clientes y productos desde un archivo."],
-    ["sheets", "Google Sheets", "Pedidos que llegan desde la hoja de cálculo."]
-  ];
-  var TARJETAS = [
-    ["ventasHoy", "Ventas de hoy"], ["cajasHoy", "Unidades vendidas hoy"], ["cartera", "Por cobrar (cartera)"], ["stockBajo", "Stock bajo o agotado"],
-    ["entregasHoy", "Entregas de hoy"], ["entregasManana", "Entregas del próximo día"], ["ultimosTickets", "Últimos tickets"],
-    ["deudores", "Clientes que deben"], ["productosBajos", "Productos con stock bajo"]
-  ];
-  var VISTAS_POS = [["lista", "Lista"], ["cuadricula", "Cuadrícula con fotos"], ["categorias", "Por categorías"]];
+  var MODULOS = LP.i18n.vivo(function () { return [
+    ["inventario", LP.t("sy.12"), LP.t("pers.f")],
+    ["entregas", LP.t("pers.g"), LP.t("pers.h")],
+    ["cobros", LP.t("pers.i"), LP.t("pers.j")],
+    ["impuestos", LP.t("pers.k"), LP.t("pers.l")],
+    ["pedidoMinimo", LP.t("pers.m"), LP.t("pers.n")],
+    ["preciosCliente", LP.t("pers.o"), LP.t("pers.p")],
+    ["cotizaciones", LP.t("pers.q"), LP.t("pers.r")],
+    ["impresion", LP.t("pers.s"), LP.t("pers.t")],
+    ["fotos", LP.t("pers.u"), LP.t("pers.v")],
+    ["zonas", LP.t("pers.w"), LP.t("pers.x")],
+    ["camiones", LP.t("pers.3"), LP.t("pers.y"), "entregas"],
+    ["reportes", LP.t("pers.z"), LP.t("pers.10"), ""],
+    ["importar", LP.t("pers.11"), LP.t("pers.12")],
+    ["sheets", LP.t("pers.13"), LP.t("pers.14")]
+  ] });
+  var TARJETAS = LP.i18n.vivo(function () { return [
+    ["ventasHoy", LP.t("pers.15")], ["cajasHoy", LP.t("pers.16")], ["cartera", LP.t("pers.17")], ["stockBajo", LP.t("pers.18")],
+    ["entregasHoy", LP.t("pers.19")], ["entregasManana", LP.t("pers.1a")], ["ultimosTickets", LP.t("pers.1b")],
+    ["deudores", LP.t("pers.1c")], ["productosBajos", LP.t("pers.1d")]
+  ] });
+  var VISTAS_POS = LP.i18n.vivo(function () { return [["lista", LP.t("pers.1e")], ["cuadricula", LP.t("pers.1f")], ["categorias", LP.t("pers.1g")]] });
   var ORDENES_POS = ["categoria", "az", "za", "precioAsc", "precioDesc", "vendidos", "existencias", "recientes"];
-  var MODOS_RUTA = [["lista", "Lista (en el orden de la ruta)"], ["zona", "Por zona"]];
+  var MODOS_RUTA = LP.i18n.vivo(function () { return [["lista", LP.t("pers.1h")], ["zona", LP.t("pers.1i")]] });
   /** [clave, nombre] — qué datos de cada parada ve el chofer. De fábrica todos menos los productos. */
-  var CAMPOS_RUTA = [["direccion", "Dirección y mapa"], ["telefono", "Teléfono"], ["saldo", "Saldo por cobrar"], ["productos", "Productos del pedido"], ["notas", "Avisos y notas"]];
-  var CAMPOS_RECIBO = [
-    ["vendedor", "Nombre del vendedor"], ["zona", "Zona del cliente"], ["entrega", "Fecha y camión de entrega"], ["telefonoCliente", "Teléfono del cliente"],
-    ["telefonoEmpresa", "Teléfono de la empresa"], ["notas", "Notas de la venta"], ["desglosePagos", "Detalle de los pagos"], ["firma", "Espacio para la firma"]
-  ];
-  var TEMAS = [["claro", "Claro"], ["oscuro", "Oscuro"], ["auto", "Como el dispositivo"]];
-  var FUENTES = [["estandar", "Estándar"], ["grande", "Grande (más fácil de leer)"], ["clasica", "Clásica (con serifa)"]];
+  var CAMPOS_RUTA = LP.i18n.vivo(function () { return [["direccion", LP.t("pers.1j")], ["telefono", LP.t("pers.1k")], ["saldo", LP.t("pers.1l")], ["productos", LP.t("pers.1m")], ["notas", LP.t("pers.1n")]] });
+  var CAMPOS_RECIBO = LP.i18n.vivo(function () { return [
+    ["vendedor", LP.t("pers.1o")], ["zona", LP.t("pers.1p")], ["entrega", LP.t("pers.1q")], ["telefonoCliente", LP.t("pers.1r")],
+    ["telefonoEmpresa", LP.t("pers.1s")], ["notas", LP.t("pers.1t")], ["desglosePagos", LP.t("pers.1u")], ["firma", LP.t("pers.1v")]
+  ] });
+  var TEMAS = LP.i18n.vivo(function () { return [["claro", LP.t("pers.1w")], ["oscuro", LP.t("pers.1x")], ["auto", LP.t("pers.1y")]] });
+  var FUENTES = LP.i18n.vivo(function () { return [["estandar", LP.t("pers.1z")], ["grande", LP.t("pers.20")], ["clasica", LP.t("pers.21")]] });
 
   /* ---------- valores de fábrica ---------- */
   function defecto() {
@@ -76,6 +85,7 @@ LP.pers = (function () {
     return d;
   }
   var FABRICA = defecto();
+  LP.i18n.alCambiar(function () { FABRICA = defecto(); LP.pers.FABRICA = FABRICA; });
 
   /* ---------- textos ---------- */
   function limpiar(t) {
@@ -87,6 +97,12 @@ LP.pers = (function () {
   function pluralizar(texto) {
     var t = limpiar(texto), i = t.indexOf(" "), w = i < 0 ? t : t.slice(0, i), resto = i < 0 ? "" : t.slice(i), p;
     if (!w) return t;
+    if (!esEs()) {                                   // inglés (y cualquier otro idioma: regla sencilla en -s)
+      if (/[^aeiou]y$/i.test(w)) p = w.slice(0, -1) + "ies";
+      else if (/(s|x|z|ch|sh)$/i.test(w)) p = w + "es";
+      else p = w + "s";
+      return p + resto;
+    }
     if (/[aeiouáéíóú]$/i.test(w)) p = w + "s";
     else if (/ión$/i.test(w) || /ón$/i.test(w)) p = w.replace(/ión$/i, "iones").replace(/ón$/i, "ones");
     else if (/z$/i.test(w)) p = w.slice(0, -1) + "ces";
@@ -96,7 +112,7 @@ LP.pers = (function () {
   }
 
   /** Género probable de una palabra nueva (se puede corregir en el editor). */
-  function generoProbable(s) { var w = minus(s.split(" ")[0]); return /(a|ción|sión|dad|tud|umbre)$/.test(w) && !/^(día|mapa|sistema|tema)$/.test(w) ? "f" : "m"; }
+  function generoProbable(s) { if (!esEs()) return "m"; var w = minus(s.split(" ")[0]); return /(a|ción|sión|dad|tud|umbre)$/.test(w) && !/^(día|mapa|sistema|tema)$/.test(w) ? "f" : "m"; }
 
   /* ---------- normalizar: lo guardado (parcial, desconocido o dañado) → objeto completo ---------- */
   function esObj(x) { return !!x && typeof x === "object" && !Array.isArray(x); }
@@ -119,6 +135,7 @@ LP.pers = (function () {
       if (!esObj(e)) return;
       var s = limpiar(e.s), p = limpiar(e.p), g = e.g === "f" || e.g === "m" ? e.g : null;
       if (!s) return;                                  // sin singular: queda el de fábrica
+      if (esNombreDeFabrica(x[0], s, 0) && (!p || esNombreDeFabrica(x[0], p, 1))) return;   // el de fábrica (en cualquier idioma) sigue el idioma actual
       d.vocabulario[x[0]] = { s: s, p: p || (s === x[1] ? x[2] : pluralizar(s)), g: g || (s === x[1] ? x[3] : generoProbable(s)) };
     });
     var mod = esObj(raw.modulos) ? raw.modulos : {};
@@ -238,7 +255,14 @@ LP.pers = (function () {
     o = o || {};
     var pl = !!o.plural, t = o.mayus === "todo" ? (pl ? f.PP : f.SS) : o.mayus ? (pl ? f.P : f.S) : (pl ? f.p : f.s);
     if (!o.art) return t;
-    var fem = f.g === "f", art = o.art === "un" ? (pl ? (fem ? "unas" : "unos") : (fem ? "una" : "un")) :
+    var art;
+    if (!esEs()) {
+      t = pl ? f.p : f.s;
+      art = o.art === "un" ? (pl ? "" : (/^[aeiou]/i.test(t) ? "an" : "a")) : o.art === "del" ? "of the" : "the";
+      var re = art ? art + " " + t : t;
+      return o.mayus === true || o.mayus === "todo" ? (o.mayus === "todo" ? re.toUpperCase() : inicial(re)) : re;
+    }
+    var fem = f.g === "f"; art = o.art === "un" ? (pl ? (fem ? "unas" : "unos") : (fem ? "una" : "un")) :
       o.art === "del" ? (pl ? (fem ? "de las" : "de los") : (fem ? "de la" : "del")) : (pl ? (fem ? "las" : "los") : (fem ? "la" : "el"));
     var r = art + " " + t;
     return o.mayus === true || o.mayus === "todo" ? (o.mayus === "todo" ? r.toUpperCase() : inicial(r)) : r;
@@ -246,6 +270,7 @@ LP.pers = (function () {
   /** "Nuevo cliente" / "Nueva tienda" (el adjetivo concuerda). */
   function nuevo(clave, o) {
     var f = formas[clave]; o = o || {};
+    if (!esEs()) return (o.mayus === false ? "new " : "New ") + voc(clave);
     return (o.mayus === false ? "nuevo" : "Nuevo").replace(/o$/, f && f.g === "f" ? "a" : "o") + " " + voc(clave);
   }
   function conGenero(clave) { return formas[clave] ? formas[clave].g : "m"; }

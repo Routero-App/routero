@@ -20,7 +20,7 @@ LP.fotosStorage = (function () {
   function limitar(p) {
     var t;
     return Promise.race([p, new Promise(function (ok, mal) {
-      t = setTimeout(function () { mal(error("La conexión de fotos tardó demasiado.")); }, 15000);
+      t = setTimeout(function () { mal(error(LP.t("fst.1"))); }, 15000);
     })]).finally(function () { clearTimeout(t); });
   }
   function abrir() {
@@ -49,10 +49,10 @@ LP.fotosStorage = (function () {
   }
   function dataURL(blob) {
     return new Promise(function (ok, mal) {
-      var r = new FileReader(); r.onerror = function () { mal(error("No se pudo leer la foto.", "22023")); };
+      var r = new FileReader(); r.onerror = function () { mal(error(LP.t("fst.2"), "22023")); };
       r.onload = function () {
         var v = LP.fotos.validar(r.result);
-        if (!v || v.indexOf("data:image/") !== 0) mal(error("Foto inválida.", "22023")); else ok(v);
+        if (!v || v.indexOf("data:image/") !== 0) mal(error(LP.t("fst.3"), "22023")); else ok(v);
       };
       r.readAsDataURL(blob);
     });
@@ -67,7 +67,7 @@ LP.fotosStorage = (function () {
       if (!d) {
         var r = await limitar(c.sb.storage.from(BUCKET).download(ref.slice(8)));
         if (r.error) throw r.error;
-        if (!r.data || r.data.size > MAX || !/^image\/(webp|jpeg|png)$/.test(r.data.type)) throw error("Foto inválida.");
+        if (!r.data || r.data.size > MAX || !/^image\/(webp|jpeg|png)$/.test(r.data.type)) throw error(LP.t("fst.3"));
         d = await dataURL(r.data);
         if (!misma(c)) return "";
         await cache(k, d); // falta de espacio no impide ver la foto
@@ -101,35 +101,35 @@ LP.fotosStorage = (function () {
       op.entidad === "variantes" && op.accion === "variante.guardar" ? op.cambios.datos : null;
     if (!v || !v.foto || esReferencia(v.foto)) return;
     var original = v.foto, limpia = LP.fotos.validar(original);
-    if (!limpia) throw error("Foto inválida.", "22023");
+    if (!limpia) throw error(LP.t("fst.3"), "22023");
     // Los enlaces HTTPS existentes siguen como enlaces. Solo se suben fotos propias o del paquete local.
     if (/^https:/.test(limpia)) return;
-    if (!misma(c)) throw error("La sesión cambió.");
+    if (!misma(c)) throw error(LP.t("sy.f"));
     var resp;
     try { resp = await fetch(limpia, { signal: AbortSignal.timeout(15000) }); }
     catch (e) {
-      if (/^data:/.test(limpia)) throw error("No se pudo leer la foto para subirla.", "22023");
+      if (/^data:/.test(limpia)) throw error(LP.t("fst.4"), "22023");
       throw e;
     }
     if (!resp.ok) {
-      var lectura = error("No se pudo leer la foto para subirla.", resp.status >= 400 && resp.status < 500 && resp.status !== 408 && resp.status !== 429 ? "22023" : "");
+      var lectura = error(LP.t("fst.4"), resp.status >= 400 && resp.status < 500 && resp.status !== 408 && resp.status !== 429 ? "22023" : "");
       lectura.status = resp.status; throw lectura;
     }
     var blob = await resp.blob();
-    if (blob.size > MAX || !/^image\/(webp|jpeg|png)$/.test(blob.type)) throw error("Foto inválida.", "22023");
+    if (blob.size > MAX || !/^image\/(webp|jpeg|png)$/.test(blob.type)) throw error(LP.t("fst.3"), "22023");
     var ext = blob.type.split("/")[1], ruta = c.empresaId + "/" + op.entidad + "/" + op.id + "/" + op.op_id + "." + ext;
     var ref = "storage:" + ruta;
-    if (!esReferencia(ref)) throw error("Referencia de foto inválida.", "22023");
+    if (!esReferencia(ref)) throw error(LP.t("fst.5"), "22023");
     var r = await limitar(c.sb.storage.from(BUCKET).upload(ruta, blob, { contentType: blob.type, upsert: false, cacheControl: "31536000" }));
     if (r.error && !(/already.?exists|duplicate/i.test(String(r.error.message) + r.error.code) || Number(r.error.statusCode) === 409)) {
-      var e = error(r.error.message || "No se pudo subir la foto.");
+      var e = error(r.error.message || LP.t("fst.6"));
       e.status = Number(r.error.statusCode || r.error.status) || 0;
       if (e.status === 403) e.code = "42501";
       else if (e.status === 401) e.code = "AUTH_REQUIRED";
       else if (e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429) e.code = "22023";
       throw e;
     }
-    if (!misma(c)) throw error("La sesión cambió.");
+    if (!misma(c)) throw error(LP.t("sy.f"));
     // Idempotencia: persistir la referencia ANTES de la RPC. Un archivo repetido usa la misma ruta.
     v.foto = ref;
     var x = op.entidad === "productos" ? LP.datos.producto(op.id) : LP.datos.variante(op.id);
@@ -138,11 +138,11 @@ LP.fotosStorage = (function () {
     if (obj && obj.remoto && obj.remoto.foto === original) obj.remoto.foto = ref;
     LP.datos.colaCambio();
     await LP.datos.remotoAplicado(["productos"]);
-    if (LP.datos.estado() !== "guardado") throw error("No se guardó la referencia de la foto.");
+    if (LP.datos.estado() !== "guardado") throw error(LP.t("fst.7"));
     // La copia local sirve inmediatamente; la referencia es lo único que viaja en la RPC.
     var d = await dataURL(blob);
     if (misma(c)) { memoria[clave(c, ref)] = d; await cache(clave(c, ref), d); }
-    if (!misma(c)) throw error("La sesión cambió.");
+    if (!misma(c)) throw error(LP.t("sy.f"));
   }
   if (typeof window.addEventListener === "function") {
     window.addEventListener("online", cargarVisibles);

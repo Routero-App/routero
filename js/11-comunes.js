@@ -15,46 +15,46 @@ LP.comun = (function () {
   /* ---------------- Textos de variante/precio ---------------- */
 
   /** Etiqueta de las variantes "sugeridas" (sabores extra que aún no confirma el jefe). */
-  function insigniaSugerido() { return '<span class="insignia info">Nuevo · sugerido</span>'; }
+  function insigniaSugerido() { return '<span class="insignia info">' + LP.t("com.1") + '</span>'; }
 
   /** "Latas 12 oz · Cherry" */
   function etiquetaVariante(v) {
     var t = [v.tamano, v.sabor].filter(Boolean).join(" · ");
-    return t || "Presentación única";
+    return t || LP.t("com.2");
   }
   /** HTML del precio: ámbar si falta, "Desde" si aplica. */
   function precioHtml(v, precio) {
-    if (v.sinPrecio && !precio) return '<span class="precio-por-definir">Precio por definir</span>';
+    if (v.sinPrecio && !precio) return '<span class="precio-por-definir">' + LP.t("com.3") + '</span>';
     var p = precio !== undefined ? precio : v.precio;
-    return (v.desde ? '<span class="ambar">Desde </span>' : "") + '<span class="num">' + U.dinero(p) + "</span>";
+    return (v.desde ? '<span class="ambar">' + LP.t("com.4") + ' </span>' : "") + '<span class="num">' + U.dinero(p) + "</span>";
   }
   /** Texto plano del precio de un producto (el más bajo de sus variantes). */
   function precioProductoHtml(p) {
     var vs = p.variantes.filter(function (v) { return v.activo !== false; });
     var conPrecio = vs.filter(function (v) { return !v.sinPrecio; });
-    if (!conPrecio.length) return '<span class="precio-por-definir">Precio por definir</span>';
+    if (!conPrecio.length) return '<span class="precio-por-definir">' + LP.t("com.3") + '</span>';
     var min = Math.min.apply(null, conPrecio.map(function (v) { return v.precio; }));
     var varios = conPrecio.some(function (v) { return v.precio !== min; }) || conPrecio.some(function (v) { return v.desde; });
-    return (varios ? '<span class="sub">Desde </span>' : "") + '<span class="num">' + U.dinero(min) + "</span>";
+    return (varios ? '<span class="sub">' + LP.t("com.4") + ' </span>' : "") + '<span class="num">' + U.dinero(min) + "</span>";
   }
   /** Texto de existencias según el estado (LP.datos.estadoStock). */
   function textoExistencias(v) {
     var e = v.existencias || 0;
     switch (LP.datos.estadoStock(v)) {
-      case "apagado": return '<span class="terc">Inventario apagado</span>';
-      case "sincargar": return '<span class="terc">Sin inventario cargado</span>';
-      case "negativo": return '<span class="rojo">' + e + " " + LP.voc("unidad", { plural: true }) + " (negativo)</span>";
-      case "agotado": return '<span class="rojo">Agotado</span>';
-      case "bajo": return '<span class="ambar">' + e + " " + LP.voc("unidad", { plural: true }) + " · stock bajo</span>";
+      case "apagado": return '<span class="terc">' + LP.t("com.5") + '</span>';
+      case "sincargar": return '<span class="terc">' + LP.t("com.6") + '</span>';
+      case "negativo": return '<span class="rojo">' + e + " " + LP.voc("unidad", { plural: true }) + " " + LP.t("com.1y") + "</span>";
+      case "agotado": return '<span class="rojo">' + LP.t("com.7") + '</span>';
+      case "bajo": return '<span class="ambar">' + e + " " + LP.voc("unidad", { plural: true }) + " " + LP.t("com.8") + "</span>";
       default: return LP.util.plural(e, LP.voc("unidad"), LP.voc("unidad", { plural: true }));
     }
   }
   /** Insignia de estado de existencias (siempre con texto). */
   function insigniaStock(v) {
     var st = LP.datos.estadoStock(v);
-    return st === "negativo" ? LP.ui.insignia("Negativo", "peligro") : st === "agotado" ? LP.ui.insignia("Agotado", "peligro") :
-      st === "bajo" ? LP.ui.insignia("Stock bajo", "aviso") : st === "ok" ? LP.ui.insignia("OK", "ok") :
-      st === "apagado" ? LP.ui.insignia("No se controla", "neutro") : LP.ui.insignia("Sin inventario cargado", "neutro");
+    return st === "negativo" ? LP.ui.insignia(LP.t("com.9"), "peligro") : st === "agotado" ? LP.ui.insignia(LP.t("com.7"), "peligro") :
+      st === "bajo" ? LP.ui.insignia(LP.t("com.a"), "aviso") : st === "ok" ? LP.ui.insignia("OK", "ok") :
+      st === "apagado" ? LP.ui.insignia(LP.t("com.b"), "neutro") : LP.ui.insignia(LP.t("com.6"), "neutro");
   }
   function textoBuscable(p) {
     return p.nombre + " " + p.categoria + " " + p.variantes.map(function (v) { return v.tamano + " " + v.sabor + " " + v.sku; }).join(" ");
@@ -68,13 +68,13 @@ LP.comun = (function () {
   function elegirCliente(op) {
     op = op || {};
     var m = ui.modal({
-      titulo: op.titulo || "Elegir " + LP.voc("cliente"), tam: "grande",
+      titulo: op.titulo || LP.t("com.c") + " " + LP.voc("cliente"), tam: "grande",
       html:
         '<div class="fila" style="flex-wrap:nowrap">' +
-        '<div class="buscador" style="flex:1">' + IC.buscar + '<input type="search" id="bc-q" placeholder="Nombre, dirección o teléfono…" autocomplete="off" data-autofocus></div>' +
-        (op.permitirNuevo !== false && LP.permisos.puede("clientes:editar") ? '<button type="button" class="btn btn-primario" id="bc-nuevo">' + IC.mas + esc(LP.voc("cliente", { mayus: true })) + " nuevo</button>" : "") +
+        '<div class="buscador" style="flex:1">' + IC.buscar + '<input type="search" id="bc-q" placeholder="' + esc(LP.t("com.d")) + '" autocomplete="off" data-autofocus></div>' +
+        (op.permitirNuevo !== false && LP.permisos.puede("clientes:editar") ? '<button type="button" class="btn btn-primario" id="bc-nuevo">' + IC.mas + esc(LP.voc.nuevo("cliente")) + "</button>" : "") +
         '</div><div id="bc-lista" class="lista-filas mt"></div>',
-      botones: [{ texto: "Cancelar" }]
+      botones: [{ texto: LP.t("app.a") }]
     });
     var lista = m.el.querySelector("#bc-lista");
     function pintar() {
@@ -94,11 +94,11 @@ LP.comun = (function () {
         return '<button type="button" class="fila-lista" data-id="' + esc(c.id) + '">' +
           '<div class="crece"><div class="nombre-fila">' + esc(c.nombre) + "</div>" +
           '<div class="sub">' + esc([c.direccion, c.zona, c.telefono].filter(Boolean).join(" · ") || c.id) + "</div></div>" +
-          (c.estadoCliente === "Inactivo" ? ui.insignia("Inactivo", "neutro") : "") +
-          (s > 0 ? '<span class="rojo negrita num">Debe ' + U.dinero(s) + "</span>" : "") +
+          (c.estadoCliente === "Inactivo" ? ui.insignia(LP.t.val("Inactivo"), "neutro") : "") +
+          (s > 0 ? '<span class="rojo negrita num">' + LP.t("com.e") + ' ' + U.dinero(s) + "</span>" : "") +
           "</button>";
-      }).join("") + (total > 60 ? '<p class="sub centro mt-s">Mostrando 60 de ' + total + ". Escriba para buscar.</p>" : "")
-        : ui.vacio("No hay " + LP.voc("cliente", { plural: true }) + " con ese nombre", "Revise lo escrito o agregue " + LP.voc("cliente", { art: "un" }) + " nuevo.");
+      }).join("") + (total > 60 ? '<p class="sub centro mt-s">' + LP.t("com.f") + ' ' + total + LP.t("com.g") + "</p>" : "")
+        : ui.vacio(LP.t("com.sinres", { x: LP.voc("cliente", { plural: true }) }), LP.t("com.sinres2", { y: LP.voc("cliente", { art: "un" }) }));
     }
     m.el.querySelector("#bc-q").addEventListener("input", U.debounce(pintar, 120));
     ui.al(lista, "click", "[data-id]", function (b) {
@@ -123,12 +123,12 @@ LP.comun = (function () {
     op = op || {};
     var POR_PAGINA = 40, pagina = 0;
     var m = ui.modal({
-      titulo: op.titulo || "Elegir " + LP.voc("producto"), tam: "grande",
+      titulo: op.titulo || LP.t("com.c") + " " + LP.voc("producto"), tam: "grande",
       html: '<div class="fila fila-busqueda" style="flex-wrap:nowrap"><div class="buscador" style="flex:1">' + IC.buscar +
-        '<input type="search" id="ev-q" placeholder="Producto, tamaño o sabor…" autocomplete="off" data-autofocus></div>' +
-        '<select class="chip" id="ev-cat" aria-label="Categoría">' + ui.opciones(LP.datos.config().categorias, "", "Todas") + "</select></div>" +
+        '<input type="search" id="ev-q" placeholder="' + esc(LP.t("com.k")) + '" autocomplete="off" data-autofocus></div>' +
+        '<select class="chip" id="ev-cat" aria-label="' + esc(LP.t("com.l")) + '">' + ui.opciones(LP.datos.config().categorias, "", LP.t("com.m")) + "</select></div>" +
         '<div id="ev-lista" class="lista-filas mt"></div><div id="ev-pag" class="paginador"></div>',
-      botones: [{ texto: "Cancelar" }]
+      botones: [{ texto: LP.t("app.a") }]
     });
     function filas() {
       var q = m.el.querySelector("#ev-q").value, cat = m.el.querySelector("#ev-cat").value, r = [];
@@ -152,11 +152,11 @@ LP.comun = (function () {
           '<div class="crece"><div class="nombre-fila">' + esc(x.producto.nombre) + "</div>" +
           '<div class="sub">' + (x.variante.sugerido ? insigniaSugerido() + " " : "") + esc(etiquetaVariante(x.variante)) + (x.variante.unidades ? " · " + x.variante.unidades + " u" : "") + " · " + esc(x.producto.categoria) + "</div></div>" +
           '<div class="derecha"><div>' + precioHtml(x.variante) + '</div><div class="sub">' + textoExistencias(x.variante) + "</div></div></button>";
-      }).join("") : ui.vacio("No se encontró", "Pruebe con otra palabra o elija otra categoría.");
+      }).join("") : ui.vacio(LP.t("com.n"), LP.t("com.o"));
       m.el.querySelector("#ev-pag").innerHTML = paginas > 1 ?
-        '<button type="button" class="btn btn-chico" data-p="-1"' + (pagina === 0 ? " disabled" : "") + ">Anterior</button>" +
-        '<span class="sub">Página ' + (pagina + 1) + " de " + paginas + " · " + r.length + " resultados</span>" +
-        '<button type="button" class="btn btn-chico" data-p="1"' + (pagina >= paginas - 1 ? " disabled" : "") + ">Siguiente</button>" : "";
+        '<button type="button" class="btn btn-chico" data-p="-1"' + (pagina === 0 ? " disabled" : "") + ">" + LP.t("com.p") + "</button>" +
+        '<span class="sub">' + LP.t("com.q") + ' ' + (pagina + 1) + " de " + paginas + " · " + r.length + " " + LP.t("com.1z") + "</span>" +
+        '<button type="button" class="btn btn-chico" data-p="1"' + (pagina >= paginas - 1 ? " disabled" : "") + ">" + LP.t("com.r") + "</button>" : "";
     }
     m.el.querySelector("#ev-q").addEventListener("input", U.debounce(function () { pagina = 0; pintar(); }, 120));
     m.el.querySelector("#ev-cat").addEventListener("change", function () { pagina = 0; pintar(); });
@@ -178,14 +178,14 @@ LP.comun = (function () {
    */
   function selectorVariante(p, op) {
     var activas = p.variantes.filter(function (v) { return v.activo !== false; });
-    if (!activas.length) { ui.avisar("Este " + LP.voc("producto") + " no tiene presentaciones activas.", p.nombre); return; }
+    if (!activas.length) { ui.avisar(LP.t("com.s") + " " + LP.voc("producto") + " " + LP.t("com.t"), p.nombre); return; }
     // Agrupar por tamaño (si hay el mismo tamaño con distintas unidades por caja, se separan)
     var grupos = [], porClave = {};
     activas.forEach(function (v) {
       var dupUnidades = activas.some(function (o) { return o !== v && o.tamano === v.tamano && o.sabor === v.sabor && o.unidades !== v.unidades; });
       var clave = v.tamano + "|" + (dupUnidades ? v.unidades : "");
       if (!porClave[clave]) {
-        porClave[clave] = { clave: clave, etiqueta: (v.tamano || "Presentación única") + (dupUnidades && v.unidades ? " · " + v.unidades + " u" : ""), variantes: [] };
+        porClave[clave] = { clave: clave, etiqueta: (v.tamano || LP.t("com.2")) + (dupUnidades && v.unidades ? " · " + v.unidades + " u" : ""), variantes: [] };
         grupos.push(porClave[clave]);
       }
       porClave[clave].variantes.push(v);
@@ -201,8 +201,8 @@ LP.comun = (function () {
       titulo: fija ? [p.nombre, varSel.tamano, varSel.sabor].filter(Boolean).join(" · ") : p.nombre, tam: "grande",
       html: '<div id="sv-cuerpo"></div>',
       botones: [
-        { texto: "Cancelar" },
-        { texto: "Agregar al ticket", clase: "btn-primario btn-grande", id: "sv-agregar", accion: function (el) { return agregar(el); } }
+        { texto: LP.t("app.a") },
+        { texto: LP.t("com.u"), clase: "btn-primario btn-grande", id: "sv-agregar", accion: function (el) { return agregar(el); } }
       ]
     });
     var cuerpo = m.el.querySelector("#sv-cuerpo");
@@ -214,18 +214,18 @@ LP.comun = (function () {
 
     function pintar() {
       var h = "";
-      if (!fija) h += '<p class="seccion-titulo">1. Tamaño</p><div class="opciones-variante">' + grupos.map(function (g, i) {
+      if (!fija) h += '<p class="seccion-titulo">' + LP.t("com.v") + '</p><div class="opciones-variante">' + grupos.map(function (g, i) {
         var precios = g.variantes.filter(function (v) { return !v.sinPrecio; }).map(function (v) { return v.precio; });
-        var det = precios.length ? U.dinero(Math.min.apply(null, precios)) : "Precio por definir";
+        var det = precios.length ? U.dinero(Math.min.apply(null, precios)) : LP.t("com.3");
         return '<button type="button" class="opcion-var' + (g === grupoSel ? " activo" : "") + '" data-g="' + i + '">' +
           '<span class="ov-nombre">' + esc(g.etiqueta) + '</span><span class="ov-det">' +
           (g.variantes.length > 1 ? LP.util.plural(g.variantes.length, "sabor", "sabores") + " · " : "") + esc(det) + "</span></button>";
       }).join("") + "</div>";
       if (!fija && grupoSel && (grupoSel.variantes.length > 1 || grupoSel.variantes[0].sabor)) {
-        h += '<p class="seccion-titulo mt">2. Sabor</p><div class="opciones-variante">' + grupoSel.variantes.map(function (v) {
+        h += '<p class="seccion-titulo mt">' + LP.t("com.w") + '</p><div class="opciones-variante">' + grupoSel.variantes.map(function (v) {
           var pp = LP.datos.precioPara(op.clienteId, v.id);
           return '<button type="button" class="opcion-var' + (v === varSel ? " activo" : "") + '" data-v="' + esc(v.id) + '">' +
-            '<span class="ov-nombre">' + esc(v.sabor || "Original") + "</span>" + (v.sugerido ? "<span>" + insigniaSugerido() + "</span>" : "") +
+            '<span class="ov-nombre">' + esc(v.sabor || LP.t("alm.1d")) + "</span>" + (v.sugerido ? "<span>" + insigniaSugerido() + "</span>" : "") +
             '<span class="ov-det">' + precioHtml(v, pp.especial ? pp.precio : undefined) +
             " · " + textoExistencias(v) + "</span></button>";
         }).join("") + "</div>";
@@ -235,26 +235,26 @@ LP.comun = (function () {
         var falta = varSel.sinPrecio && !pa.especial;
         h += '<div class="rejilla r2 mt">' +
           '<div><p class="seccion-titulo">' + esc(LP.voc("unidad", { plural: true, mayus: true })) + "</p>" +
-          '<div class="cant-grande"><button type="button" data-c="-1" aria-label="Una ' + esc(LP.voc("unidad")) + ' menos">' + IC.menos + '</button>' +
+          '<div class="cant-grande"><button type="button" data-c="-1" aria-label="' + esc(LP.t("com.menos", { u: LP.voc("unidad") })) + '">' + IC.menos + '</button>' +
           '<input type="text" inputmode="numeric" pattern="[0-9]*" id="sv-cajas" value="' + cajas + '" aria-label="' + esc(LP.voc("unidad", { plural: true, mayus: true })) + '">' +
-          '<button type="button" data-c="1" aria-label="Una ' + esc(LP.voc("unidad")) + ' más">' + IC.mas + "</button></div>" +
-          '<div class="teclado mt-s">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, "Borrar", 0, "+10"].map(function (k) {
-            return '<button type="button" data-k="' + k + '"' + (k === "Borrar" ? ' style="font-size:16px"' : "") + ">" + k + "</button>";
+          '<button type="button" data-c="1" aria-label="' + esc(LP.t("com.mas", { u: LP.voc("unidad") })) + '">' + IC.mas + "</button></div>" +
+          '<div class="teclado mt-s">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, "borrar", 0, "+10"].map(function (k) {
+            return '<button type="button" data-k="' + k + '"' + (k === "borrar" ? ' style="font-size:16px"' : "") + ">" + (k === "borrar" ? esc(LP.t("com.borrar")) : k) + "</button>";
           }).join("") + "</div></div>" +
-          '<div><p class="seccion-titulo">Precio por ' + esc(LP.voc("unidad")) + "</p>" +
+          '<div><p class="seccion-titulo">' + LP.t("com.y") + ' ' + esc(LP.voc("unidad")) + "</p>" +
           '<div class="campo"><div class="entrada-dinero' + (falta || varSel.desde ? " resaltar-precio" : "") + '">' +
-          '<input type="text" inputmode="decimal" id="sv-precio" value="' + (falta ? "" : U.centavosATexto(pa.precio)) + '" placeholder="0.00" aria-label="Precio por ' + esc(LP.voc("unidad")) + '"' +
-          (!LP.permisos.puede("venta:cambiar_precio") ? ' readonly data-precio-fijo title="Su perfil usa el precio acordado o de lista"' : "") + "></div>" +
-          (falta ? '<div class="aviso-caja aviso mt-s">' + IC.alerta + "<span>Este " + LP.voc("producto") + " no tiene precio. " + (LP.permisos.puede("venta:cambiar_precio") ? "Escriba el precio por " + LP.voc("unidad") + " para poder venderlo." : "Pida al dueño que defina un precio de lista o especial.") + "</span></div>" : "") +
-          (!falta && varSel.desde ? '<div class="aviso-caja aviso mt-s">' + IC.alerta + "<span>Precio \"Desde\": confirme el precio de esta presentación.</span></div>" : "") +
-          (pa.especial ? '<div class="aviso-caja info mt-s">Precio especial de este ' + esc(LP.voc("cliente")) + ".</div>" : "") +
+          '<input type="text" inputmode="decimal" id="sv-precio" value="' + (falta ? "" : U.centavosATexto(pa.precio)) + '" placeholder="0.00" aria-label="' + esc(LP.t("com.pxu", { u: LP.voc("unidad") })) + '"' +
+          (!LP.permisos.puede("venta:cambiar_precio") ? ' readonly data-precio-fijo title="' + esc(LP.t("com.pfijo")) + '"' : "") + "></div>" +
+          (falta ? '<div class="aviso-caja aviso mt-s">' + IC.alerta + "<span>" + LP.t("com.s") + " " + LP.voc("producto") + " " + LP.t("com.z") + " " + (LP.permisos.puede("venta:cambiar_precio") ? LP.t("com.10") + " " + LP.voc("unidad") + " " + LP.t("com.11") : LP.t("com.12")) + "</span></div>" : "") +
+          (!falta && varSel.desde ? '<div class="aviso-caja aviso mt-s">' + IC.alerta + "<span>" + LP.t("com.13") + "</span></div>" : "") +
+          (pa.especial ? '<div class="aviso-caja info mt-s">' + LP.t("com.14") + ' ' + esc(LP.voc("cliente")) + ".</div>" : "") +
           "</div>" +
-          '<div class="mt"><div class="sub">Presentación elegida</div><div class="negrita">' + esc(LP.datos.descripcion(p, varSel)) + "</div>" +
-          (LP.pers.modulo("inventario") ? '<div class="sub">Existencias: ' + textoExistencias(varSel) + "</div>" : "") + "</div>" +
-          '<div class="mt"><div class="sub">Subtotal</div><div id="sv-sub" class="negrita azul num" style="font-size:24px"></div></div>' +
+          '<div class="mt"><div class="sub">' + LP.t("com.15") + '</div><div class="negrita">' + esc(LP.datos.descripcion(p, varSel)) + "</div>" +
+          (LP.pers.modulo("inventario") ? '<div class="sub">' + LP.t("com.16") + ' ' + textoExistencias(varSel) + "</div>" : "") + "</div>" +
+          '<div class="mt"><div class="sub">' + LP.t("com.17") + '</div><div id="sv-sub" class="negrita azul num" style="font-size:24px"></div></div>' +
           "</div></div>";
       } else {
-        h += '<p class="sub mt">Toque ' + (grupoSel ? "un sabor" : "un tamaño") + " para seguir.</p>";
+        h += '<p class="sub mt">' + LP.t("com.18") + ' ' + (grupoSel ? LP.t("com.19") : LP.t("com.1a")) + " " + LP.t("com.1b") + "</p>";
       }
       cuerpo.innerHTML = h;
       var btn = m.el.querySelector("#sv-agregar");
@@ -287,7 +287,7 @@ LP.comun = (function () {
     var recienAbierto = true;
     ui.al(cuerpo, "click", "[data-k]", function (b) {
       var k = b.getAttribute("data-k"), act = String(cuerpo.querySelector("#sv-cajas").value || "");
-      if (k === "Borrar") { ponerCajas(U.aEntero(act.slice(0, -1)) || 0); recienAbierto = false; return; }
+      if (k === "borrar") { ponerCajas(U.aEntero(act.slice(0, -1)) || 0); recienAbierto = false; return; }
       if (k === "+10") { ponerCajas((U.aEntero(act) || 0) + 10); recienAbierto = false; return; }
       // el primer número que se toca reemplaza el 1 inicial
       ponerCajas(U.aEntero((recienAbierto ? "" : act) + k) || 0);
@@ -302,12 +302,12 @@ LP.comun = (function () {
       if (!varSel) return false;
       ui.limpiarErrores(el);
       var n = U.aEntero(cuerpo.querySelector("#sv-cajas").value);
-      if (!n || n < 1) { ui.toast("Escriba cuántas " + LP.voc("unidad", { plural: true }) + " (1 o más).", { tipo: "aviso" }); return false; }
+      if (!n || n < 1) { ui.toast(LP.t("com.1c") + " " + LP.voc("unidad", { plural: true }) + " " + LP.t("com.1d"), { tipo: "aviso" }); return false; }
       var precio = U.aCentavos(cuerpo.querySelector("#sv-precio").value);
       if (precio === null || precio <= 0) {
         var c = cuerpo.querySelector("#sv-precio");
         c.focus();
-        ui.toast("Escriba el precio por " + LP.voc("unidad") + ".", { tipo: "aviso" });
+        ui.toast(LP.t("com.10") + " " + LP.voc("unidad") + ".", { tipo: "aviso" });
         return false;
       }
       var pa = precioActual();
@@ -328,15 +328,15 @@ LP.comun = (function () {
     op = op || {};
     var trazos = 0;
     var m = ui.modal({
-      titulo: op.titulo || "Firma del cliente", tam: "completo", fijo: true,
-      html: '<div class="campo mb"><label for="fi-nombre">Nombre de quien firma</label><input id="fi-nombre" type="text" value="' + esc(op.nombre || "") + '" autocomplete="off"></div>' +
-        '<canvas class="firma-lienzo" id="fi-lienzo" aria-label="Espacio para firmar"></canvas>' +
-        '<p class="sub mt-s centro">Firme con el dedo dentro del recuadro.</p>',
+      titulo: op.titulo || LP.t("com.1e"), tam: "completo", fijo: true,
+      html: '<div class="campo mb"><label for="fi-nombre">' + LP.t("com.1f") + '</label><input id="fi-nombre" type="text" value="' + esc(op.nombre || "") + '" autocomplete="off"></div>' +
+        '<canvas class="firma-lienzo" id="fi-lienzo" aria-label="' + esc(LP.t("com.1g")) + '"></canvas>' +
+        '<p class="sub mt-s centro">' + LP.t("com.1h") + '</p>',
       botones: [
-        { texto: "Cancelar" },
-        { texto: "Borrar", accion: function () { limpiar(); return false; } },
-        { texto: "Confirmar firma", clase: "btn-primario", id: "fi-ok", accion: function (el) {
-          if (!trazos) { ui.toast("Falta la firma.", { tipo: "aviso" }); return false; }
+        { texto: LP.t("app.a") },
+        { texto: LP.t("com.borrar"), accion: function () { limpiar(); return false; } },
+        { texto: LP.t("com.1i"), clase: "btn-primario", id: "fi-ok", accion: function (el) {
+          if (!trazos) { ui.toast(LP.t("com.1j"), { tipo: "aviso" }); return false; }
           op.alConfirmar(exportar(), el.querySelector("#fi-nombre").value.trim());
         } }
       ]
@@ -381,9 +381,9 @@ LP.comun = (function () {
   function paginador(pagina, total, porPagina) {
     var paginas = Math.ceil(total / porPagina);
     if (paginas <= 1) return "";
-    return '<div class="paginador"><button type="button" class="btn btn-chico" data-pagina="' + (pagina - 1) + '"' + (pagina <= 0 ? " disabled" : "") + ">Anterior</button>" +
-      '<span class="sub">Página ' + (pagina + 1) + " de " + paginas + " · " + total + "</span>" +
-      '<button type="button" class="btn btn-chico" data-pagina="' + (pagina + 1) + '"' + (pagina >= paginas - 1 ? " disabled" : "") + ">Siguiente</button></div>";
+    return '<div class="paginador"><button type="button" class="btn btn-chico" data-pagina="' + (pagina - 1) + '"' + (pagina <= 0 ? " disabled" : "") + ">" + LP.t("com.p") + "</button>" +
+      '<span class="sub">' + LP.t("com.q") + ' ' + (pagina + 1) + " de " + paginas + " · " + total + "</span>" +
+      '<button type="button" class="btn btn-chico" data-pagina="' + (pagina + 1) + '"' + (pagina >= paginas - 1 ? " disabled" : "") + ">" + LP.t("com.r") + "</button></div>";
   }
 
   /** Enlaces externos de un cliente */
@@ -400,32 +400,32 @@ LP.comun = (function () {
   /* ---------------- Material de prueba (Routero: genérico, solo del dispositivo) ---------------- */
   /** Insignia "Prueba" para una venta, cobro, producto o cliente con demo:true. */
   function insigniaPrueba(x) {
-    return x && x.demo ? ' <span class="insignia neutro" title="Material de prueba: solo vive en este dispositivo y no se envía a Routero">Prueba</span>' : "";
+    return x && x.demo ? ' <span class="insignia neutro" title="' + esc(LP.t("com.1k")) + '">' + LP.t("com.1l") + '</span>' : "";
   }
   /** Inicio: "su empresa está vacía" (con el botón de material de prueba) o el aviso de que se está viendo material de prueba. Solo en empresas de Routero. */
   function bloquePrueba() {
     var D = LP.datos;
     if (!D.empresaEspacio || !D.empresaEspacio() || (LP.permisos && !LP.permisos.puede("config:demo"))) return "";
     if (D.hayDemo()) {
-      return '<div class="aviso-caja aviso mb" id="mp-aviso">' + LP.ui.IC.alerta + '<span style="flex:1"><b>Está viendo material de prueba.</b> Es solo de este dispositivo: no se envía a Routero. Las cifras y listas lo incluyen hasta que lo borre.</span>' +
-        '<button type="button" class="btn btn-chico" data-mp="borrar">Borrar material de prueba</button></div>';
+      return '<div class="aviso-caja aviso mb" id="mp-aviso">' + LP.ui.IC.alerta + '<span style="flex:1"><b>' + LP.t("com.1m") + '</b> ' + LP.t("com.1n") + '</span>' +
+        '<button type="button" class="btn btn-chico" data-mp="borrar">' + LP.t("com.1o") + '</button></div>';
     }
     var vacia = !D.productos().length && !D.ventas().length && D.clientes().every(function (c) { return c.id === "CL-0000"; });
     if (!vacia) return "";
-    return '<div class="tarjeta mb" id="mp-vacia"><h3>Su empresa está vacía</h3><p class="sub">Empiece agregando sus productos y clientes. Si primero quiere practicar, cargue material de prueba: productos, clientes y ventas inventados que usted puede borrar con un toque.</p>' +
-      '<div class="grupo-botones">' + (LP.permisos.puede("catalogo:editar") ? '<a class="btn btn-primario" href="#/catalogo/nuevo">Agregar ' + LP.util.esc(LP.voc("producto", { art: "un" })) + "</a>" : "") +
-      (LP.permisos.puede("clientes:editar") ? '<a class="btn" href="#/clientes/nuevo">Agregar ' + LP.util.esc(LP.voc("cliente", { art: "un" })) + "</a>" : "") +
-      '<button type="button" class="btn" data-mp="cargar">Cargar material de prueba</button></div></div>';
+    return '<div class="tarjeta mb" id="mp-vacia"><h3>' + LP.t("com.1p") + '</h3><p class="sub">' + LP.t("com.1q") + '</p>' +
+      '<div class="grupo-botones">' + (LP.permisos.puede("catalogo:editar") ? '<a class="btn btn-primario" href="#/catalogo/nuevo">' + LP.t("com.1r") + ' ' + LP.util.esc(LP.voc("producto", { art: "un" })) + "</a>" : "") +
+      (LP.permisos.puede("clientes:editar") ? '<a class="btn" href="#/clientes/nuevo">' + LP.t("com.1r") + ' ' + LP.util.esc(LP.voc("cliente", { art: "un" })) + "</a>" : "") +
+      '<button type="button" class="btn" data-mp="cargar">' + LP.t("com.1s") + '</button></div></div>';
   }
   /** Acciones de los botones de bloquePrueba() y de Configuración. */
   function accionPrueba(que) {
     var D = LP.datos, ui = LP.ui;
     if (que === "cargar") {
-      if (D.cargarDemo()) { ui.toast("Material de prueba cargado"); ui.refrescar(); } else ui.avisar("No se pudo cargar el material de prueba (¿ya está cargado?).", "Material de prueba");
+      if (D.cargarDemo()) { ui.toast(LP.t("com.1t")); ui.refrescar(); } else ui.avisar(LP.t("com.1u"), LP.t("com.1v"));
       return Promise.resolve();
     }
-    return ui.confirmar("Se borran los productos, clientes, ventas, cobros y movimientos de inventario de prueba. Lo que usted creó de verdad no se toca.", { titulo: "Borrar material de prueba", textoSi: "Borrar material de prueba", peligro: true })
-      .then(function (si) { if (si) { D.borrarDemo(); ui.toast("Material de prueba borrado"); ui.refrescar(); } });
+    return ui.confirmar(LP.t("com.1w"), { titulo: LP.t("com.1o"), textoSi: LP.t("com.1o"), peligro: true })
+      .then(function (si) { if (si) { D.borrarDemo(); ui.toast(LP.t("com.1x")); ui.refrescar(); } });
   }
   function enlazarPrueba(el) {
     LP.ui.al(el, "click", "[data-mp]", function (b) { accionPrueba(b.getAttribute("data-mp")); });

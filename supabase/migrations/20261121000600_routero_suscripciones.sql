@@ -272,6 +272,23 @@ begin
 end $$;
 revoke all on function routero_private.exigir_permiso(uuid,text) from public,anon;
 grant execute on function routero_private.exigir_permiso(uuid,text) to authenticated;
+-- The bases RPC in #31 may be deployed after this migration. Guard its shared authorization helper too,
+-- so ordering cannot leave base writes available in a suspended company.
+alter function routero_private.exigir_alguno(uuid,text[]) rename to exigir_alguno_sin_plan;
+create function routero_private.exigir_alguno(p_empresa uuid,p_permisos text[]) returns public.perfiles
+language plpgsql security definer set search_path='' as $$
+declare p public.perfiles%rowtype; r jsonb;
+begin
+ p:=routero_private.exigir_alguno_sin_plan(p_empresa,p_permisos);
+ if p_permisos @> array['config:empresa','camiones:editar'] then
+ perform routero_private.comprobar_suscripcion(p_empresa);
+ r:=routero_private.estado_suscripcion(p_empresa);
+ if not (r->'modulos' ? 'camiones') then raise exception 'Truck bases are not included in this plan' using errcode='P0402'; end if;
+ end if;
+ return p;
+end $$;
+revoke all on function routero_private.exigir_alguno(uuid,text[]) from public,anon;
+grant execute on function routero_private.exigir_alguno(uuid,text[]) to authenticated;
 -- Read-only does not remove reporting access, but excluded report/payment/delivery modules still apply in the server response.
 create or replace function public.routero_panel(p_empresa uuid,p_periodo text default 'hoy') returns jsonb
 language plpgsql stable security definer set search_path='' as $$

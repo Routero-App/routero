@@ -1,0 +1,53 @@
+{
+  "id": "panaderia",
+  "nombre": "Panadería / repostería",
+  "personalizacion": {
+    "v": 1,
+    "plantilla": "panaderia",
+    "vocabulario": {
+      "unidad": {
+        "s": "Pieza",
+        "p": "Piezas",
+        "g": "f"
+      }
+    },
+    "modulos": {
+      "inventario": true,
+      "bloquearSinExistencias": false,
+      "entregas": true,
+      "cobros": true,
+      "impuestos": true,
+      "pedidoMinimo": false,
+      "preciosCliente": false,
+      "cotizaciones": true,
+      "impresion": true,
+      "fotos": true,
+      "zonas": true,
+      "camiones": false,
+      "reportes": true,
+      "importar": true,
+      "sheets": false
+    },
+    "vistas": {
+      "pos": {
+        "vista": "categorias"
+      }
+    },
+    "aspecto": {
+      "tema": "claro",
+      "fuente": "estandar"
+    }
+  },
+  "categorias": [
+    "Panes",
+    "Pasteles",
+    "Postres",
+    "Otros"
+  ],
+  "perfilesSugeridos": [
+    "Administración",
+    "Mostrador",
+    "Producción",
+    "Reparto"
+  ]
+}

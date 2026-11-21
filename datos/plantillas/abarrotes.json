@@ -1,0 +1,53 @@
+{
+  "id": "abarrotes",
+  "nombre": "Abarrotes / grocery",
+  "personalizacion": {
+    "v": 1,
+    "plantilla": "abarrotes",
+    "vocabulario": {
+      "unidad": {
+        "s": "Unidad",
+        "p": "Unidades",
+        "g": "f"
+      }
+    },
+    "modulos": {
+      "inventario": true,
+      "bloquearSinExistencias": false,
+      "entregas": true,
+      "cobros": true,
+      "impuestos": true,
+      "pedidoMinimo": true,
+      "preciosCliente": true,
+      "cotizaciones": true,
+      "impresion": true,
+      "fotos": true,
+      "zonas": true,
+      "camiones": true,
+      "reportes": true,
+      "importar": true,
+      "sheets": false
+    },
+    "vistas": {
+      "pos": {
+        "vista": "categorias"
+      }
+    },
+    "aspecto": {
+      "tema": "claro",
+      "fuente": "estandar"
+    }
+  },
+  "categorias": [
+    "Alimentos",
+    "Bebidas",
+    "Limpieza",
+    "Otros"
+  ],
+  "perfilesSugeridos": [
+    "Administración",
+    "Caja",
+    "Ventas",
+    "Reparto"
+  ]
+}

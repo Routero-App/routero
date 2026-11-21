@@ -429,7 +429,11 @@ LP.login = (function () {
   function salir() {
     if(LP.legal)LP.legal.cerrarSesion();
     try { localStorage.removeItem("routero:empresa-pendiente"); localStorage.removeItem("lapopular:marca-cache"); localStorage.removeItem("lapopular:pers-cache"); } catch (e) { /* nada */ }   // nada de esta cuenta queda a la vista de la siguiente
-    var fin = function () { LP.permisos.poner(null); location.reload(); };
+    var fin = function () {
+      // Incluso si Auth no responde, no dejar credenciales de Routero en el equipo compartido.
+      try { localStorage.removeItem("routero-auth"); localStorage.removeItem("routero-auth-code-verifier"); localStorage.removeItem("routero-auth-user"); } catch (e) { /* almacenamiento no disponible */ }
+      LP.permisos.poner(null); location.reload();
+    };
     (cliente ? cliente.auth.signOut() : Promise.resolve()).then(fin, fin);
   }
 

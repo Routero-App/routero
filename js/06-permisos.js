@@ -141,6 +141,7 @@ LP.permisos = (function () {
   function alcance() { var p = perfilDe(sesion); return p ? p.alcance_ventas || "propias_dia" : "todas"; }
 
   function puede(accion) {
+    if (accion === "config:accesibilidad") return true;      // la accesibilidad es de cada persona: nunca depende del perfil
     if (accion === "ver:cuenta" || accion === "config:cuenta") return !!sesion;
     if (accion === "config:personalizar" || accion === "config:traer-piloto") accion = "config:empresa";      // Personalizar lo edita quien configura la empresa
     if (!moduloActivo(accion)) return false;

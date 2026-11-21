@@ -44,11 +44,11 @@
     var m = ui.modal({
       titulo: "Registrar pago", tam: "grande",
       html:
-        '<div class="fila-entre"><div><div class="nombre-fila" style="font-size:18px">' + esc(c.nombre) + '</div><div class="sub">' + esc(c.direccion || c.id) + "</div></div>" +
-        '<div class="derecha"><div class="sub">Debe</div><div class="negrita num ' + (saldoTotal > 0 ? "rojo" : "verde") + '" style="font-size:24px">' + U.dinero(Math.max(0, saldoTotal)) + "</div></div></div>" +
+        '<div class="fila-entre"><div><div class="nombre-fila" style="font-size:1.125rem">' + esc(c.nombre) + '</div><div class="sub">' + esc(c.direccion || c.id) + "</div></div>" +
+        '<div class="derecha"><div class="sub">Debe</div><div class="negrita num ' + (saldoTotal > 0 ? "rojo" : "verde") + '" style="font-size:1.5rem">' + U.dinero(Math.max(0, saldoTotal)) + "</div></div></div>" +
         (c.formaPago === "Solo efectivo" ? '<div class="aviso-caja peligro mt-s">' + IC.alerta + "<span>Cliente SOLO EFECTIVO.</span></div>" : "") +
         (D.aFavorCliente(c.id) > 0 && tickets.length ? '<div class="aviso-caja info mt-s"><span>Tiene ' + U.dinero(D.aFavorCliente(c.id)) + ' a favor sin usar.</span><button type="button" class="btn btn-chico" id="rp-afavor">Aplicar a sus tickets</button></div>' : "") +
-        '<div class="rejilla r2 mt"><div class="campo"><label for="rp-monto">Monto recibido</label><div class="entrada-dinero"><input id="rp-monto" inputmode="decimal" placeholder="0.00" style="font-size:24px;font-weight:800;min-height:60px" data-autofocus></div>' +
+        '<div class="rejilla r2 mt"><div class="campo"><label for="rp-monto">Monto recibido</label><div class="entrada-dinero"><input id="rp-monto" inputmode="decimal" placeholder="0.00" style="font-size:1.5rem;font-weight:800;min-height:60px" data-autofocus></div>' +
         '<div class="grupo-botones mt-s"><button type="button" class="btn btn-chico" data-monto="saldo"' + (saldoTotal > 0 ? "" : " disabled") + '>Saldo completo</button><button type="button" class="btn btn-chico" data-monto="10000">$100</button><button type="button" class="btn btn-chico" data-monto="50000">$500</button></div></div>' +
         '<div class="campo"><span class="etiqueta">Método</span><div class="metodos" id="rp-metodos" style="grid-template-columns:repeat(2,1fr)">' + METODOS.map(function (x) { return '<button type="button" data-met="' + x + '" class="' + (x === "Efectivo" ? "activo" : "") + '">' + x + "</button>"; }).join("") + "</div></div></div>" +
         '<div class="rejilla r2 mt"><div class="campo" id="rp-ref-c"><label for="rp-ref">Referencia</label><input id="rp-ref" placeholder="Nº de cheque o confirmación Zelle"></div>' +
@@ -157,13 +157,13 @@
     h += '<div class="tarjeta mt"><div class="tarjeta-cab"><h3>Clientes con saldo (más viejo primero)</h3><span class="sub">Verde &lt; 7 días · Ámbar 7–30 · Rojo &gt; 30</span></div>' +
       (deudores.length ? '<div class="lista-filas">' + deudores.map(function (x) {
         return '<div class="fila-lista"><div class="crece"><a class="nombre-fila" href="#/clientes/' + esc(x.c.id) + '">' + esc(x.c.nombre) + '</a><div class="sub">' + esc(x.c.direccion) + " · " + U.plural(x.n, "ticket", "tickets") + "</div>" + semaforo(x.d) + "</div>" +
-          '<span class="rojo negrita num" style="font-size:18px">' + U.dinero(x.s) + '</span>' + (LP.permisos.puede("cobro:registrar") && D.ventasCobrables(x.c.id).length ? '<button type="button" class="btn btn-ok" data-cobrar="' + esc(x.c.id) + '">Cobrar</button>' : "") + '</div>';
+          '<span class="rojo negrita num" style="font-size:1.125rem">' + U.dinero(x.s) + '</span>' + (LP.permisos.puede("cobro:registrar") && D.ventasCobrables(x.c.id).length ? '<button type="button" class="btn btn-ok" data-cobrar="' + esc(x.c.id) + '">Cobrar</button>' : "") + '</div>';
       }).join("") + "</div>" : ui.vacio("Nadie debe", "Cuando una venta quede con saldo, el cliente aparecerá aquí.")) + "</div>";
     if (conFavor.length) {
       h += '<div class="tarjeta mt"><div class="tarjeta-cab"><h3>Clientes con saldo a favor</h3><span class="sub">Pagos sin aplicar o de tickets anulados</span></div><div class="lista-filas">' +
         conFavor.map(function (x) {
           return '<div class="fila-lista"><div class="crece"><a class="nombre-fila" href="#/clientes/' + esc(x.c.id) + '">' + esc(x.c.nombre) + '</a><div class="sub">' +
-            (x.abiertos ? U.plural(x.abiertos, "ticket abierto", "tickets abiertos") : "Sin tickets abiertos") + '</div></div><span class="verde negrita num" style="font-size:18px">A favor ' + U.dinero(x.f) + "</span>" +
+            (x.abiertos ? U.plural(x.abiertos, "ticket abierto", "tickets abiertos") : "Sin tickets abiertos") + '</div></div><span class="verde negrita num" style="font-size:1.125rem">A favor ' + U.dinero(x.f) + "</span>" +
             (x.abiertos ? '<button type="button" class="btn btn-azul" data-afavor="' + esc(x.c.id) + '">Aplicar</button>' : "") + "</div>";
         }).join("") + "</div></div>";
     }

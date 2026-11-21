@@ -265,7 +265,7 @@
       (D.aFavorCliente(c.id) > 0 && D.ventasConSaldo(c.id).length ? '<button type="button" class="btn btn-azul mt-s" data-a="afavor">Aplicar saldo a favor (' + U.dinero(D.aFavorCliente(c.id)) + ")</button>" : "") + "</div>" +
       '<div class="tarjeta indicador"><span class="etq">Tickets</span><span class="valor">' + compras.length + '</span><span class="det">' +
       (ultima ? "Último: " + U.fechaCorta(ultima.fecha) : "Sin compras todavía") + "</span></div>" +
-      '<div class="tarjeta indicador"><span class="etq">Forma de pago</span><span class="valor" style="font-size:22px">' + esc(c.formaPago || "—") + "</span>" +
+      '<div class="tarjeta indicador"><span class="etq">Forma de pago</span><span class="valor" style="font-size:1.375rem">' + esc(c.formaPago || "—") + "</span>" +
       (c.formaPago === "Solo efectivo" ? ui.insignia("SOLO EFECTIVO", "peligro") : "") + "</div></div>";
 
     function dato(t, v) { return v ? "<dt>" + esc(t) + "</dt><dd>" + esc(v) + "</dd>" : ""; }

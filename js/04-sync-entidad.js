@@ -71,31 +71,33 @@ LP.syncEntidad = (function () {
     Object.keys(c.soloLocal).forEach(function (k) { r.soloLocal += c.soloLocal[k]; });
     return r;
   }
+  var hayPeligro = false;
   function calcularTexto() {
     var s = sesion(), c = cuentas();
     if (!s) return "";
-    if (bloqueado) return "Sincronización apagada: " + bloqueado;
+    if (bloqueado) return LP.t("sy.1") + " " + bloqueado;
     var cola0 = cola();
-    if (cola0 && cola0.empresaId && cola0.empresaId !== s.empresaId) return "Este dispositivo guarda datos de otra empresa: no se sincroniza";
+    if (cola0 && cola0.empresaId && cola0.empresaId !== s.empresaId) return LP.t("sy.2");
     var partes = [];
-    if (c.conflictos) partes.push(c.conflictos + (c.conflictos === 1 ? " conflicto" : " conflictos") + " por revisar");
-    if (c.rechazadas) partes.push(c.rechazadas + (c.rechazadas === 1 ? " rechazo" : " rechazos") + " por revisar");
-    if (c.pendientes) partes.push("pendientes: " + c.pendientes);
-    if (c.ajenas) partes.push(c.ajenas + " cambios sin enviar de otra cuenta: entre con la cuenta que los creó para sincronizarlos");
-    if (c.soloLocal) partes.push("solo en este dispositivo: " + c.soloLocal);   // cambios que Routero aún no guarda: no se dice "Sincronizado"
+    hayPeligro = !!(c.conflictos || c.rechazadas);
+    if (c.conflictos) partes.push(LP.t.plural("sy.conf", c.conflictos) + " " + LP.t("sy.3"));
+    if (c.rechazadas) partes.push(LP.t.plural("sy.rech", c.rechazadas) + " " + LP.t("sy.3"));
+    if (c.pendientes) partes.push(LP.t("sy.pend", { n: c.pendientes }));
+    if (c.ajenas) partes.push(c.ajenas + " " + LP.t("sy.4"));
+    if (c.soloLocal) partes.push(LP.t("sy.5") + " " + c.soloLocal);   // cambios que Routero aún no guarda: no se dice "Sincronizado"
     if(LP.legal && LP.legal.cuentas){
       var le=LP.legal.cuentas();
-      if(le.pendientes)partes.push("aceptaciones pendientes: "+le.pendientes);
-      if(le.rechazadas)partes.push("aceptaciones rechazadas por revisar: "+le.rechazadas);
+      if(le.pendientes)partes.push(LP.t("sy.6") + " "+le.pendientes);
+      if(le.rechazadas)partes.push(LP.t("sy.7") + " "+le.rechazadas);
     }
-    if (sinRed || ultimoError) partes.unshift("Sin sincronizar");
-    return partes.length ? partes.join(" · ") : "Sincronizado";
+    if (sinRed || ultimoError) partes.unshift(LP.t("sy.8"));
+    return partes.length ? partes.join(" · ") : LP.t("sync.d");
   }
   function mostrar() {
     texto = calcularTexto();
     if (typeof document === "undefined") return;
     var boton = document.getElementById("sync-chip"), salida = document.getElementById("sync-status");
-    if (boton) { boton.textContent = texto; boton.classList.toggle("peligro", /conflicto|rechazo/.test(texto)); }
+    if (boton) { boton.textContent = texto; boton.classList.toggle("peligro", hayPeligro); }
     if (salida) salida.textContent = texto + (ultimoError ? " · " + ultimoError : "");
   }
 
@@ -235,7 +237,7 @@ LP.syncEntidad = (function () {
       return UUID.test(v.id) && (!(v.remota || ultimaOp("variantes", v.id)) || difCampos(pl, v.remoto, Object.keys(pl)));
     });
     if (!hayTrabajo) return;
-    if (!(LP.permisos ? LP.permisos.puede("catalogo:editar") : s.rol === "dueno")) return soloLocal("variante", "No tiene permiso para editar el catálogo en Routero: este cambio quedó solo en este dispositivo.");
+    if (!(LP.permisos ? LP.permisos.puede("catalogo:editar") : s.rol === "dueno")) return soloLocal("variante", LP.t("sy.9"));
     var depProducto = idOp(ultimaOp("productos", p.id));
     quitadas.forEach(function (v) {
       var prev = ultimaOp("variantes", v.id);
@@ -356,7 +358,7 @@ LP.syncEntidad = (function () {
 
   /** Venta confirmada en el POS → routero_venta_confirmar (cabecera + líneas + inventario + cobro inicial). */
   function opVenta(v, pago) {
-    var AVISO = "Esta venta se guardó solo en este dispositivo: sus productos todavía no existen en Routero.";
+    var AVISO = LP.t("sy.a");
     if (v.tipo !== "venta") return soloLocal("cotizacion");
     if (!UUID.test(v.id)) return soloLocal("venta", AVISO);
     var cliente = D().cliente(v.clienteId), cr = clienteRemoto(cliente);
@@ -414,7 +416,7 @@ LP.syncEntidad = (function () {
 
   function opAnular(v, motivo) {
     var m = String(motivo || "").trim();
-    if (m.length < 5) throw new Error("Escriba el motivo de la anulación (mínimo 5 letras): Routero lo guarda en la auditoría.");
+    if (m.length < 5) throw new Error(LP.t("sy.b"));
     // la anulación espera a la venta y a sus cobros que todavía no se hayan enviado
     var dep = [idOp(ultimaOp("ventas", v.id, "venta.confirmar"))];
     cola().ops.forEach(function (o) { if (o.accion === "abono.registrar" && o.cambios.venta_id === v.id) dep.push(o.op_id); });
@@ -497,7 +499,7 @@ LP.syncEntidad = (function () {
 
   async function rpc(c, nombre, args) {
     var r = await c.sb.rpc(nombre, args).abortSignal(AbortSignal.timeout(TIEMPO));
-    if (r && r.error) { var e = new Error(r.error.message || "Error del servidor"); e.code = r.error.code || ""; e.status = r.status || 0; throw e; }
+    if (r && r.error) { var e = new Error(r.error.message || LP.t("sy.c")); e.code = r.error.code || ""; e.status = r.status || 0; throw e; }
     return r ? r.data : null;
   }
   /** Rechazo definitivo del servidor (regla de negocio, permisos, forma): no se reintenta. */
@@ -505,7 +507,7 @@ LP.syncEntidad = (function () {
   function esRed(e) { return !e.code || e.status >= 500; }
   function pedirSesion() {
     if (LP.login && LP.login.reautenticar) LP.login.reautenticar();
-    var e = new Error("Su sesión venció. Vuelva a entrar; los cambios siguen pendientes.");
+    var e = new Error(LP.t("sy.d"));
     e.code = "AUTH_REQUIRED"; return e;
   }
   async function verificarSesion(c) {
@@ -523,7 +525,7 @@ LP.syncEntidad = (function () {
 
   async function guardarOk() {
     await D().guardarAhora();
-    if (D().estado() !== "guardado") throw new Error("No se guardó la cola en este dispositivo");
+    if (D().estado() !== "guardado") throw new Error(LP.t("sy.e"));
   }
 
   function bloqueada(op) {
@@ -564,13 +566,13 @@ LP.syncEntidad = (function () {
         await verificarSesion(c);
         if (LP.fotosStorage) await LP.fotosStorage.prepararOperacion(c, op);
         var actual = ctx();
-        if (!actual || actual.empresaId !== c.empresaId || actual.usuarioId !== c.usuarioId) throw new Error("La sesión cambió.");
+        if (!actual || actual.empresaId !== c.empresaId || actual.usuarioId !== c.usuarioId) throw new Error(LP.t("sy.f"));
         pet = ACCIONES[op.accion](op);
         r = await rpc(c, pet[0], pet[1]);
       } catch (e) {
         if (e.code === "AUTH_REQUIRED" || e.status === 401 || /^PGRST30[12]$/.test(e.code)) throw pedirSesion();
         if (e.code === "42501") await verificarSesion(c);
-        if (esRechazo(e)) { op.estado = "rechazada"; op.error = e.message; revertir(op); D().colaCambio(); await guardarOk(); avisoUsuario("Routero rechazó un cambio: " + e.message); continue; }
+        if (esRechazo(e)) { op.estado = "rechazada"; op.error = e.message; revertir(op); D().colaCambio(); await guardarOk(); avisoUsuario(LP.t("sy.g") + " " + e.message); continue; }
         op.error = e.message; D().colaCambio();
         if (esRed(e)) { sinRed = true; throw e; }   // sin conexión: se corta y se reintenta con el mismo op_id
         ultimoError = e.message;
@@ -585,19 +587,19 @@ LP.syncEntidad = (function () {
   function quitarOp(op) { var c = cola(); c.ops.splice(c.ops.indexOf(op), 1); }
 
   async function aplicarRespuesta(op, r) {
-    if (!r || typeof r !== "object") { op.estado = "rechazada"; op.error = "Respuesta inesperada"; D().colaCambio(); return guardarOk(); }
+    if (!r || typeof r !== "object") { op.estado = "rechazada"; op.error = LP.t("sync.8"); D().colaCambio(); return guardarOk(); }
     if (r.estado === "conflicto" || r.estado === "conflicto_o_inaccesible") {
       op.estado = "conflicto"; op.respuesta = r; revertir(op); D().colaCambio();
-      avisoUsuario("Un cambio chocó con otra persona y quedó por revisar.");
+      avisoUsuario(LP.t("sy.h"));
       return guardarOk();
     }
-    if (r.estado !== "aplicada") { op.estado = "rechazada"; op.error = "Estado desconocido: " + r.estado; D().colaCambio(); return guardarOk(); }
+    if (r.estado !== "aplicada") { op.estado = "rechazada"; op.error = LP.t("sy.i") + " " + r.estado; D().colaCambio(); return guardarOk(); }
     var tocadas = {};
     var f = RESPUESTAS[op.accion];
     if (f) f(op, r, tocadas);
     quitarOp(op);
     await D().remotoAplicado(Object.keys(tocadas));
-    if (D().estado() !== "guardado") throw new Error("No se guardó la confirmación");
+    if (D().estado() !== "guardado") throw new Error(LP.t("sync.9"));
   }
 
   /**
@@ -607,7 +609,7 @@ LP.syncEntidad = (function () {
   var REVERTIR = {
     "venta.anular": function (op) {
       var v = D().venta(op.id), t = v ? v.ticket : "";
-      if (D().revertirAnulacion && D().revertirAnulacion(op.id)) avisoUsuario("Routero no aceptó anular el ticket #" + t + ": la venta sigue vigente y el inventario quedó como estaba.");
+      if (D().revertirAnulacion && D().revertirAnulacion(op.id)) avisoUsuario(LP.t("sy.j") + t + LP.t("sy.k"));
     }
   };
   function revertir(op) { if (REVERTIR[op.accion]) REVERTIR[op.accion](op); }
@@ -635,7 +637,7 @@ LP.syncEntidad = (function () {
       if (v) {
         v.version = r.version;
         ponerTicket(v, r.ticket, T);
-        if (typeof r.total_centavos === "number" && r.total_centavos !== v.total) avisar("venta", v.id, "El total de la venta #" + v.ticket + " en Routero (" + r.total_centavos + " centavos) no coincide con el de este dispositivo (" + v.total + ").");
+        if (typeof r.total_centavos === "number" && r.total_centavos !== v.total) avisar("venta", v.id, LP.t("sy.l") + v.ticket + " " + LP.t("sy.m") + r.total_centavos + " " + LP.t("sy.n") + v.total + ").");
       }
       if (v) {
         v.bajoLista = !!r.bajo_lista; v.precioEspecialAplicado = !!r.precio_especial_aplicado; v.cambioManualPrecio = !!r.cambio_manual_precio;
@@ -749,7 +751,7 @@ LP.syncEntidad = (function () {
       var pend = pendientesDe("variantes", f.id);
       if (pend.length) return guardarAparte(pend, f.fila);
       var fila = f.fila, d = fila.datos || {}, p = D().producto(fila.producto_id);
-      if (!p) { p = { id: fila.producto_id, nombre: "(producto)", categoria: "General", variantes: [], stub: true }; D().productos().push(p); }
+      if (!p) { p = { id: fila.producto_id, nombre: LP.t("sy.stub"), categoria: "General", variantes: [], stub: true }; D().productos().push(p); }
       var v = p.variantes.filter(function (x) { return x.id === f.id; })[0];
       if (!v) { v = { id: f.id, existencias: 0 }; p.variantes.push(v); }
       Object.keys(d).forEach(function (k) { if (k !== "existencias" && k !== "id") v[k] = d[k]; });
@@ -775,7 +777,7 @@ LP.syncEntidad = (function () {
       }
       conocidos[f.id] = f.fila.version;
       if (!cam) { cam = { id: f.id }; lista.push(cam); }
-      cam.nombre = d.nombre || cam.nombre || "Camión"; cam.capacidad = d.capacidad || cam.capacidad || 450;
+      cam.nombre = d.nombre || cam.nombre || LP.t("sy.o"); cam.capacidad = d.capacidad || cam.capacidad || 450;
       if ("chofer_id" in d || "choferId" in d) cam.choferId = d.chofer_id || d.choferId || "";   // null = sin chofer
       cam.version = f.fila.version; cam.remoto = camposCamion(cam);
       D().colaCambio();
@@ -815,7 +817,7 @@ LP.syncEntidad = (function () {
         v.estado = "anulada"; v.anuladaEn = fila.anulada_en; v.motivoAnulacion = fila.motivo_anulacion || "";
       }
       if (v.total !== fila.total_centavos && v.origen !== "servidor" && !ultimaOp("ventas", v.id, "venta.confirmar")) {
-        avisar("venta", v.id, "El total de la venta #" + v.ticket + " en Routero (" + fila.total_centavos + ") no coincide con el local (" + v.total + ").");
+        avisar("venta", v.id, LP.t("sy.l") + v.ticket + " " + LP.t("sy.m") + fila.total_centavos + LP.t("sy.p") + v.total + ").");
       }
       T.ventas = true;
     },
@@ -867,7 +869,7 @@ LP.syncEntidad = (function () {
       var x = D().variante(fila.variante_id);
       if (x) x.variante.existencias = (x.variante.existencias || 0) + fila.unidades;
       var m = { id: f.id, fecha: fila.creado_en, productoId: x ? x.producto.id : "", varianteId: fila.variante_id, tipo: fila.tipo || "ajuste",
-                cajas: fila.unidades, nota: (fila.datos && fila.datos.ticket) ? "Ticket #" + fila.datos.ticket : "", ref: fila.venta_id || "", remoto: true };
+                cajas: fila.unidades, nota: (fila.datos && fila.datos.ticket) ? LP.t("alm.n") + fila.datos.ticket : "", ref: fila.venta_id || "", remoto: true };
       D().movimientos().push(m); ix.movimientos[f.id] = true;
       T.movimientos = true; T.productos = true;
     },
@@ -979,18 +981,18 @@ LP.syncEntidad = (function () {
     for (var pagina = 0; pagina < MAX_PAGINAS; pagina++) {
       var cursor = cl.cursores[clave] || 0;
       var r = await rpc(c, "routero_cambios_desde", { p_empresa: c.empresaId, p_revision: cursor, p_limite: Math.max(1, Number(window.ROUTERO_PAGINA) || PAGINA) });
-      if (!r || typeof r !== "object") throw new Error("Respuesta inesperada de cambios_desde");
+      if (!r || typeof r !== "object") throw new Error(LP.t("sy.q"));
       if (r.estado === "cursor_invalido") {
         // el cursor quedó por delante del servidor: se baja otra vista completa conservando la cola
-        if (reinicio || cursor === 0) throw new Error("El servidor rechazó el cursor de lectura");
+        if (reinicio || cursor === 0) throw new Error(LP.t("sy.r"));
         reinicio = true; cl.cursores[clave] = 0; D().colaCambio();
         continue;
       }
-      if (r.estado !== "ok" || !Array.isArray(r.cambios)) throw new Error("Respuesta inesperada de cambios_desde");
+      if (r.estado !== "ok" || !Array.isArray(r.cambios)) throw new Error(LP.t("sy.q"));
       // el perfil de esta persona viaja con cada lectura: un cambio de permisos o de alcance llega a todos sus equipos. Si cambió lo que
       // puede ver, se vuelve a leer desde el principio (conservando la cola) para que el dispositivo quede con lo que su perfil permite.
       if (LP.permisos && LP.permisos.actualizar && LP.permisos.actualizar(r.perfil, r.empresa) && cursor > 0 && !reinicio) {
-        reinicio = true; cl.cursores[clave] = 0; D().colaCambio(); avisoUsuario("Su perfil cambió. Se actualizó lo que puede ver y hacer."); refrescarPerfil();
+        reinicio = true; cl.cursores[clave] = 0; D().colaCambio(); avisoUsuario(LP.t("sy.s")); refrescarPerfil();
         continue;
       }
       var T = {};
@@ -1000,7 +1002,7 @@ LP.syncEntidad = (function () {
       if (nuevo >= cursor) cl.cursores[clave] = nuevo;
       // filas y cursor en una sola transacción: el cursor solo avanza si lo recibido ya quedó aplicado
       await D().remotoAplicado(Object.keys(T));
-      if (D().estado() !== "guardado") throw new Error("No se guardaron los cambios recibidos");
+      if (D().estado() !== "guardado") throw new Error(LP.t("sync.a"));
       if (!r.hay_mas) break;
       if (nuevo <= cursor) break;           // sin avance: evita un ciclo infinito
     }
@@ -1097,11 +1099,11 @@ LP.syncEntidad = (function () {
      ------------------------------------------------------------------ */
   async function iniciar() {
     if (!LP.login || !LP.login.activo) return;
-    if (!window.crypto || !window.crypto.randomUUID) { bloqueado = "este navegador no genera identificadores únicos (use una versión reciente de Safari)"; return; }
-    if (!navigator.locks) { bloqueado = "este navegador no permite garantizar una sola ventana"; return; }   // sin cerrojo no se sincroniza
+    if (!window.crypto || !window.crypto.randomUUID) { bloqueado = LP.t("sy.t"); return; }
+    if (!navigator.locks) { bloqueado = LP.t("sy.u"); return; }   // sin cerrojo no se sincroniza
     await new Promise(function (ok, mal) {
       navigator.locks.request("routero-sync", { ifAvailable: true }, function (lock) {
-        if (!lock) return mal(new Error("Routero ya está abierto en otra ventana."));
+        if (!lock) return mal(new Error(LP.t("sy.v")));
         ok();
         return new Promise(function () {});
       }).catch(mal);
@@ -1136,27 +1138,27 @@ LP.syncEntidad = (function () {
   /* ------------------------------------------------------------------
      Panel (conflictos y pendientes)
      ------------------------------------------------------------------ */
-  var NOMBRE_ACCION = { "venta.confirmar": "Venta", "abono.registrar": "Cobro", "venta.anular": "Anulación", "ruta.guardar": "Ruta", "aplicar": "Cambio",
-                        "variante.guardar": "Presentación", "camion.guardar": "Camión", "inventario.registrar": "Inventario" };
+  var NOMBRE_ACCION = LP.i18n.vivo(function () { return { "venta.confirmar": LP.t("sy.w"), "abono.registrar": LP.t("sy.x"), "venta.anular": LP.t("sy.y"), "ruta.guardar": LP.t("sy.z"), "aplicar": LP.t("sy.10"),
+                        "variante.guardar": LP.t("sy.11"), "camion.guardar": LP.t("sy.o"), "inventario.registrar": LP.t("sy.12") } });
   function panel() {
     if (!LP.ui || !sesion()) return;
     var esc = LP.util.esc, c = cola(), s = sesion();
     var propias = c.ops.filter(function (o) { return o.empresa_id === s.empresaId && o.usuario_id === s.usuarioId; });
     function fila(o) {
-      var estado = o.estado === "conflicto" ? "Conflicto: otra persona cambió esto antes" : o.estado === "rechazada" ? "Rechazado: " + esc(o.error || "") : (bloqueada(o) ? "Espera a otro cambio" : "Pendiente" + (o.error ? " · " + esc(o.error) : ""));
+      var estado = o.estado === "conflicto" ? LP.t("sy.13") : o.estado === "rechazada" ? LP.t("sy.14") + " " + esc(o.error || "") : (bloqueada(o) ? LP.t("sy.15") : LP.t.val("Pendiente") + (o.error ? " · " + esc(o.error) : ""));
       var botones = "";
-      if (o.estado === "conflicto" && o.servidor && REENVIABLE[o.accion]) botones += '<button type="button" class="btn btn-chico" data-r="servidor" data-op="' + o.op_id + '">Usar lo de Routero</button><button type="button" class="btn btn-chico" data-r="mio" data-op="' + o.op_id + '">Enviar el mío otra vez</button>';
-      if (o.estado !== "pendiente") botones += '<button type="button" class="btn btn-chico" data-r="descartar" data-op="' + o.op_id + '">Descartar</button>';
+      if (o.estado === "conflicto" && o.servidor && REENVIABLE[o.accion]) botones += '<button type="button" class="btn btn-chico" data-r="servidor" data-op="' + o.op_id + '">' + LP.t("sy.16") + '</button><button type="button" class="btn btn-chico" data-r="mio" data-op="' + o.op_id + '">' + LP.t("sy.17") + '</button>';
+      if (o.estado !== "pendiente") botones += '<button type="button" class="btn btn-chico" data-r="descartar" data-op="' + o.op_id + '">' + LP.t("sy.18") + '</button>';
       return '<div class="fila-lista"><div class="crece"><div class="nombre-fila">' + esc(NOMBRE_ACCION[o.accion] || o.accion) + " · " + esc(o.entidad) + '</div><div class="sub">' + estado + "</div></div>" + botones + "</div>";
     }
     var sl = Object.keys(c.soloLocal).map(function (k) { return c.soloLocal[k] + " de " + k; }).join(", ");
-    var m = LP.ui.modal({ titulo: "Sincronización con Routero",
+    var m = LP.ui.modal({ titulo: LP.t("sy.19"),
       html: '<p role="status" id="sync-status">' + esc(texto) + "</p>" +
-        (propias.length ? '<div class="lista-filas">' + propias.map(fila).join("") + "</div>" : '<p class="sub">No hay cambios de su cuenta esperando.</p>') +
-        (cuentas().ajenas ? '<p class="aviso-caja aviso">Hay cambios sin enviar de otra cuenta. Cierre sesión y entre con la cuenta que los creó para sincronizarlos. No se enviarán con su identidad.</p>' : "") +
-        (sl ? '<p class="sub mt">Solo en este dispositivo (Routero todavía no los guarda): ' + esc(sl) + ".</p>" : "") +
-        (c.avisos.length ? '<h4 class="mt">Diferencias</h4><ul>' + c.avisos.slice(-5).map(function (a) { return "<li>" + esc(a.texto) + "</li>"; }).join("") + "</ul>" : ""),
-      botones: [{ texto: "Revisar ahora", accion: function () { sincronizar(); return false; } }, { texto: "Cerrar" }] });
+        (propias.length ? '<div class="lista-filas">' + propias.map(fila).join("") + "</div>" : '<p class="sub">' + LP.t("sy.1a") + '</p>') +
+        (cuentas().ajenas ? '<p class="aviso-caja aviso">' + LP.t("sy.1b") + '</p>' : "") +
+        (sl ? '<p class="sub mt">' + LP.t("sy.1c") + ' ' + esc(sl) + ".</p>" : "") +
+        (c.avisos.length ? '<h4 class="mt">' + LP.t("sy.1d") + '</h4><ul>' + c.avisos.slice(-5).map(function (a) { return "<li>" + esc(a.texto) + "</li>"; }).join("") + "</ul>" : ""),
+      botones: [{ texto: LP.t("sy.1e"), accion: function () { sincronizar(); return false; } }, { texto: LP.t("sync.12") }] });
     LP.ui.al(m.el, "click", "[data-r]", function (b) {
       var id = b.getAttribute("data-op"), como = b.getAttribute("data-r");
       Promise.resolve(como === "descartar" ? (descartar(id), D().guardarAhora()) : resolver(id, como)).then(function () { m.cerrar(); mostrar(); panel(); });

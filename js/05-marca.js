@@ -47,15 +47,15 @@ LP.marca = (function () {
   /** Avisos de contraste (AA). Devuelve [{campo, mensaje, sugerido}]. Los colores de fábrica no avisan. */
   function avisos(principal, acento) {
     var r = [];
-    if (!hexValido(principal) || !hexValido(acento)) return [{ campo: "formato", mensaje: "Escriba el color como #RRGGBB (por ejemplo #12263F).", sugerido: "" }];
+    if (!hexValido(principal) || !hexValido(acento)) return [{ campo: "formato", mensaje: LP.t("marca.1"), sugerido: "" }];
     if (esPorDefecto(principal, acento)) return r;
     if (principal.toUpperCase() !== DEF.principal && contraste(principal, "#FFFFFF") < 4.5) {
       r.push({ campo: "principal", sugerido: sugerirOscuro(principal, 4.5),
-        mensaje: "El texto blanco casi no se lee sobre ese color de barra (contraste " + contraste(principal, "#FFFFFF").toFixed(1) + ", mínimo 4.5)." });
+        mensaje: LP.t("marca.2") + " " + contraste(principal, "#FFFFFF").toFixed(1) + LP.t("marca.3") });
     }
     if (acento.toUpperCase() !== DEF.acento && contraste(acento, "#FFFFFF") < 3) {
       r.push({ campo: "acento", sugerido: sugerirOscuro(acento, 3),
-        mensaje: "El texto blanco de los botones casi no se lee sobre ese color (contraste " + contraste(acento, "#FFFFFF").toFixed(1) + ", mínimo 3)." });
+        mensaje: LP.t("marca.4") + " " + contraste(acento, "#FFFFFF").toFixed(1) + LP.t("marca.5") });
     }
     return r;
   }
@@ -73,11 +73,11 @@ LP.marca = (function () {
   /* ---------- textos ---------- */
   function marcaDe(cfg) { return (cfg && cfg.marca) || {}; }
   function nombreCorto(cfg) { var m = marcaDe(cfg); return m.nombreCorto || m.nombre || "Routero"; }
-  function titulo(cfg) { return nombreCorto(cfg) + " · Ventas"; }
+  function titulo(cfg) { return nombreCorto(cfg) + " " + LP.t("marca.6"); }
   /** "Soda Tax (1.5¢/oz)" salvo que la empresa le haya puesto otro nombre. */
   function nombreImpuesto(cfg) {
     var t = (cfg && cfg.impuestos) || {};
-    return t.sodaNombre ? String(t.sodaNombre) : "Soda Tax (" + (t.sodaCentavosOz === undefined ? 1.5 : t.sodaCentavosOz) + "¢/oz)";
+    return t.sodaNombre ? String(t.sodaNombre) : LP.t("marca.7") + (t.sodaCentavosOz === undefined ? 1.5 : t.sodaCentavosOz) + "¢/oz)";
   }
 
   /* ---------- aplicar a la pantalla ---------- */
@@ -94,7 +94,7 @@ LP.marca = (function () {
     var tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute("content", p.toUpperCase());
     var corto = m.nombreCorto || m.nombre || "Routero";
     var mt = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (mt) mt.setAttribute("content", corto);
-    document.title = corto + " · Ventas";
+    document.title = corto + " " + LP.t("marca.6");
     var cl = document.querySelector(".cargando-logo"); if (cl) cl.textContent = corto.toUpperCase();
     var mn = document.querySelector(".marca-nombre"); if (mn) mn.textContent = corto.toUpperCase();
     var ms = document.querySelector(".marca-sub"); if (ms) { ms.textContent = String(m.eslogan || "").toUpperCase(); ms.style.display = m.eslogan ? "" : "none"; }
@@ -149,12 +149,12 @@ LP.marca = (function () {
   /** Reduce una imagen (File) a PNG/JPEG ≤ 200 KB, máx. 400 × 160 px. Promesa de dataURL. */
   function reducirLogo(archivo) {
     return new Promise(function (ok, mal) {
-      if (!archivo || !/^image\/(png|jpeg)$/.test(archivo.type)) { mal(new Error("Use una imagen PNG o JPEG.")); return; }
+      if (!archivo || !/^image\/(png|jpeg)$/.test(archivo.type)) { mal(new Error(LP.t("marca.8"))); return; }
       var lector = new FileReader();
-      lector.onerror = function () { mal(new Error("No se pudo leer la imagen.")); };
+      lector.onerror = function () { mal(new Error(LP.t("marca.9"))); };
       lector.onload = function () {
         var img = new Image();
-        img.onerror = function () { mal(new Error("La imagen no se pudo abrir.")); };
+        img.onerror = function () { mal(new Error(LP.t("marca.a"))); };
         img.onload = function () {
           var esc = Math.min(1, 400 / img.width, 160 / img.height);
           var w = Math.max(1, Math.round(img.width * esc)), h = Math.max(1, Math.round(img.height * esc));
@@ -168,7 +168,7 @@ LP.marca = (function () {
             var d = cv.toDataURL(intentos[i][0], intentos[i][1]);
             if (bytesDataURL(d) <= MAX_LOGO) { ok(d); return; }
           }
-          mal(new Error("La imagen es demasiado pesada. Pruebe con una más sencilla."));
+          mal(new Error(LP.t("marca.b")));
         };
         img.src = lector.result;
       };

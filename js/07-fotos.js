@@ -58,8 +58,8 @@ LP.fotos = (function () {
   function ver(src, titulo) {
     var s = validar(src);
     if (!s || !LP.ui) return;
-    LP.ui.modal({ titulo: titulo || "Foto", tam: "normal", html: '<div class="foto-visor"><img src="' + esc(s) + '" alt="' + esc(titulo || "Foto del producto") + '" referrerpolicy="no-referrer"></div>',
-      botones: [{ texto: "Cerrar", clase: "btn-primario" }] });
+    LP.ui.modal({ titulo: titulo || LP.t("fotos.1"), tam: "normal", html: '<div class="foto-visor"><img src="' + esc(s) + '" alt="' + esc(titulo || LP.t("fotos.2")) + '" referrerpolicy="no-referrer"></div>',
+      botones: [{ texto: LP.t("sync.12"), clase: "btn-primario" }] });
   }
   /** Tocar una miniatura abre el visor y NO dispara el renglón (agregar al pedido, abrir ficha…). */
   function enlazar(el) {
@@ -84,12 +84,12 @@ LP.fotos = (function () {
   /** Reduce una imagen (File) a ≤ 300 px y ~20 KB: WebP si el navegador lo sabe codificar, si no JPEG. Promesa de data URL. */
   function reducir(archivo) {
     return new Promise(function (ok, mal) {
-      if (!archivo || !/^image\//.test(archivo.type || "")) { mal(new Error("Elija una imagen (foto).")); return; }
+      if (!archivo || !/^image\//.test(archivo.type || "")) { mal(new Error(LP.t("fotos.3"))); return; }
       var lector = new FileReader();
-      lector.onerror = function () { mal(new Error("No se pudo leer la imagen.")); };
+      lector.onerror = function () { mal(new Error(LP.t("marca.9"))); };
       lector.onload = function () {
         var img = new Image();
-        img.onerror = function () { mal(new Error("La imagen no se pudo abrir.")); };
+        img.onerror = function () { mal(new Error(LP.t("marca.a"))); };
         img.onload = function () {
           var esc0 = Math.min(1, LADO / img.width, LADO / img.height);
           var w = Math.max(1, Math.round(img.width * esc0)), h = Math.max(1, Math.round(img.height * esc0));
@@ -107,7 +107,7 @@ LP.fotos = (function () {
             mejor = d;
             if (bytesDataURL(d) <= 24 * 1024) break;
           }
-          if (mejor) ok(mejor); else mal(new Error("La foto es demasiado pesada. Pruebe con otra."));
+          if (mejor) ok(mejor); else mal(new Error(LP.t("fotos.4")));
         };
         img.src = lector.result;
       };

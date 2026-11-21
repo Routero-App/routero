@@ -13,17 +13,17 @@
    *         importar(objs, opciones) → resumen texto, volver, opcionesHtml }
    */
   function importador(el, def) {
-    ui.encabezado(def.titulo, def.sub, '<a class="btn btn-secundario" href="' + def.volver + '">' + IC.atras + "Volver</a>");
+    ui.encabezado(def.titulo, def.sub, '<a class="btn btn-secundario" href="' + def.volver + '">' + IC.atras + LP.t("login.12") + "</a>");
     var filas = null, cabecera = [], mapa = {};
-    el.innerHTML = '<div style="max-width:1000px"><div class="tarjeta"><h3>1. Elegir el archivo CSV</h3><p class="sub mt-s">' + esc(def.ayuda) + "</p>" +
-      '<label class="btn btn-primario mt" style="position:relative">' + IC.subir + 'Elegir archivo…<input type="file" id="im-archivo" accept=".csv,text/csv,.txt" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label>' +
+    el.innerHTML = '<div style="max-width:1000px"><div class="tarjeta"><h3>' + LP.t("imr.1") + '</h3><p class="sub mt-s">' + esc(def.ayuda) + "</p>" +
+      '<label class="btn btn-primario mt" style="position:relative">' + IC.subir + LP.t("imr.2") + '<input type="file" id="im-archivo" accept=".csv,text/csv,.txt" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label>' +
       '<span class="sub" id="im-nombre" style="margin-left:12px"></span></div><div id="im-paso2"></div><div id="im-paso3"></div></div>';
     el.querySelector("#im-archivo").addEventListener("change", function (ev) {
       var f = ev.target.files && ev.target.files[0]; if (!f) return;
       el.querySelector("#im-nombre").textContent = f.name;
       U.leerArchivo(f).then(function (txt) {
         var todas = U.leerCSV(txt);
-        if (todas.length < 2) { ui.avisar("El archivo está vacío o solo tiene encabezados.", "Importar"); return; }
+        if (todas.length < 2) { ui.avisar(LP.t("imr.3"), LP.t("cfg.41")); return; }
         cabecera = todas[0].map(function (h) { return h.trim(); });
         filas = todas.slice(1);
         adivinar(); pintarMapa(); pintarVista();
@@ -40,10 +40,10 @@
       });
     }
     function pintarMapa() {
-      el.querySelector("#im-paso2").innerHTML = '<div class="tarjeta"><h3>2. ¿Qué columna es cada dato?</h3><p class="sub mt-s">Ya se eligieron solas las que coinciden. Revise y corrija.</p><div class="rejilla r3 mt">' +
+      el.querySelector("#im-paso2").innerHTML = '<div class="tarjeta"><h3>' + LP.t("imr.4") + '</h3><p class="sub mt-s">' + LP.t("imr.5") + '</p><div class="rejilla r3 mt">' +
         def.campos.map(function (c) {
           return '<div class="campo"><label for="map-' + c.k + '"' + (c.oblig ? ' class="obligatorio"' : "") + ">" + esc(c.t) + '</label><select id="map-' + c.k + '" data-k="' + c.k + '">' +
-            '<option value="-1">— No importar —</option>' + cabecera.map(function (h, i) { return '<option value="' + i + '"' + (mapa[c.k] === i ? " selected" : "") + ">" + esc(h || "Columna " + (i + 1)) + "</option>"; }).join("") + "</select></div>";
+            '<option value="-1">' + LP.t("imr.6") + '</option>' + cabecera.map(function (h, i) { return '<option value="' + i + '"' + (mapa[c.k] === i ? " selected" : "") + ">" + esc(h || LP.t("imr.7") + " " + (i + 1)) + "</option>"; }).join("") + "</select></div>";
         }).join("") + "</div>" + (def.opcionesHtml || "") + "</div>";
       el.querySelector("#im-paso2").addEventListener("change", function (ev) {
         var k = ev.target.getAttribute("data-k"); if (k) { mapa[k] = +ev.target.value; }
@@ -72,17 +72,17 @@
     function pintarVista() {
       var faltan = def.campos.filter(function (c) { return c.oblig && !(mapa[c.k] >= 0); });
       var p3 = el.querySelector("#im-paso3");
-      if (faltan.length) { p3.innerHTML = '<div class="tarjeta"><div class="aviso-caja aviso">Elija la columna de: ' + esc(faltan.map(function (c) { return c.t; }).join(", ")) + "</div></div>"; return; }
+      if (faltan.length) { p3.innerHTML = '<div class="tarjeta"><div class="aviso-caja aviso">' + LP.t("imr.8") + ' ' + esc(faltan.map(function (c) { return c.t; }).join(", ")) + "</div></div>"; return; }
       var lista = objetos();
       var nuevos = lista.filter(function (r) { return !r.error && !r.dup; }), dups = lista.filter(function (r) { return !r.error && r.dup; }), errs = lista.filter(function (r) { return r.error; });
-      p3.innerHTML = '<div class="tarjeta"><h3>3. Vista previa</h3><div class="fila mt-s">' + ui.insignia(nuevos.length + " nuevos", "ok") + ui.insignia(dups.length + " duplicados (se saltan)", "aviso") + ui.insignia(errs.length + " con error (se saltan)", "peligro") + "</div>" +
-        '<div class="tabla-env mt"><table class="tabla"><thead><tr><th>Fila</th><th>Dato</th><th>Resultado</th></tr></thead><tbody>' +
+      p3.innerHTML = '<div class="tarjeta"><h3>' + LP.t("imr.9") + '</h3><div class="fila mt-s">' + ui.insignia(nuevos.length + " " + LP.t("pl.nuevos"), "ok") + ui.insignia(dups.length + " " + LP.t("imr.a"), "aviso") + ui.insignia(errs.length + " " + LP.t("imr.b"), "peligro") + "</div>" +
+        '<div class="tabla-env mt"><table class="tabla"><thead><tr><th>' + LP.t("imr.c") + '</th><th>' + LP.t("imr.d") + '</th><th>' + LP.t("imr.e") + '</th></tr></thead><tbody>' +
         lista.slice(0, 200).map(function (r) {
-          return "<tr><td class=\"num\">" + r.n + "</td><td>" + esc(r.resumen || "") + "</td><td>" + (r.error ? ui.insignia(r.error, "peligro") : r.dup ? ui.insignia("Duplicado: " + r.dup, "aviso") : ui.insignia("Nuevo", "ok")) + "</td></tr>";
-        }).join("") + "</tbody></table></div>" + (lista.length > 200 ? '<p class="sub mt-s">Se muestran 200 de ' + lista.length + " filas.</p>" : "") +
-        '<div class="fila mt" style="justify-content:flex-end"><button type="button" class="btn btn-primario btn-grande" id="im-importar"' + (nuevos.length ? "" : " disabled") + ">Importar " + nuevos.length + "</button></div></div>";
+          return "<tr><td class=\"num\">" + r.n + "</td><td>" + esc(r.resumen || "") + "</td><td>" + (r.error ? ui.insignia(r.error, "peligro") : r.dup ? ui.insignia(LP.t("imr.f") + " " + r.dup, "aviso") : ui.insignia(LP.t.val("Nuevo"), "ok")) + "</td></tr>";
+        }).join("") + "</tbody></table></div>" + (lista.length > 200 ? '<p class="sub mt-s">' + LP.t("imr.g") + ' ' + lista.length + " " + LP.t("imr.14") + "</p>" : "") +
+        '<div class="fila mt" style="justify-content:flex-end"><button type="button" class="btn btn-primario btn-grande" id="im-importar"' + (nuevos.length ? "" : " disabled") + ">" + LP.t("cfg.41") + " " + nuevos.length + "</button></div></div>";
       p3.querySelector("#im-importar").onclick = function () {
-        ui.confirmar("Se agregarán " + nuevos.length + " registros. Los duplicados y los que tienen error se saltan.", { titulo: "Importar", textoSi: "Importar" }).then(function (si) {
+        ui.confirmar(LP.t("imr.h") + " " + nuevos.length + " " + LP.t("imr.i"), { titulo: LP.t("cfg.41"), textoSi: LP.t("cfg.41") }).then(function (si) {
           if (!si) return;
           var res = def.importar(nuevos.map(function (r) { return r.obj; }), opciones());
           ui.toast(res, { ms: 5000 });
@@ -93,49 +93,54 @@
   }
 
   /* ---------------- Clientes ---------------- */
-  var DIAS = { lunes: 1, lun: 1, martes: 2, mar: 2, miercoles: 3, mie: 3, jueves: 4, jue: 4, viernes: 5, vie: 5 };
+  // un valor de datos en español ("Semanal") se reconoce escrito en cualquier idioma (val.<valor> en cada diccionario)
+  function coincideValor(valor, texto, exacto) {
+    var q = U.normalizar(texto);
+    return [valor].concat(LP.i18n.variantes("val." + U.slug(valor).replace(/-/g, "_"))).some(function (x) { var n = U.normalizar(x); return exacto ? n === q : q.indexOf(n) >= 0; });
+  }
+  var DIAS = { lunes: 1, lun: 1, martes: 2, mar: 2, miercoles: 3, mie: 3, jueves: 4, jue: 4, viernes: 5, vie: 5, monday: 1, mon: 1, tuesday: 2, tue: 2, wednesday: 3, wed: 3, thursday: 4, thu: 4, friday: 5, fri: 5 };
   function clientes(el) {
     var cfg = D.config();
     importador(el, {
-      titulo: "Importar " + LP.voc("cliente", { plural: true }), sub: "Desde la hoja de " + LP.voc("cliente", { plural: true }) + " de su empresa (CSV)", volver: "#/clientes",
-      ayuda: "En Google Sheets: Archivo → Descargar → Valores separados por comas (.csv). Columnas esperadas: Nombre, Dirección, Teléfono, CP, Zona, Último pedido, Días sin pedir, Día fijo, Estado, Frecuencia, Hora para llamar, Forma de contacto.",
+      titulo: LP.t("cfg.41") + " " + LP.voc("cliente", { plural: true }), sub: LP.t("imr.j") + " " + LP.voc("cliente", { plural: true }) + " " + LP.t("imr.k"), volver: "#/clientes",
+      ayuda: LP.t("imr.l"),
       campos: [
-        { k: "nombre", t: "Nombre", alias: ["Cliente", "Negocio", "Compañía"], oblig: true }, { k: "direccion", t: "Dirección", alias: ["Direccion", "Address"] },
-        { k: "telefono", t: "Teléfono", alias: ["Telefono", "Tel", "Phone"] }, { k: "cp", t: "CP", alias: ["Código postal", "Zip"] }, { k: "zona", t: "Zona", alias: ["Ruta"] },
-        { k: "ultimo", t: "Último pedido", alias: ["Ultimo pedido"] }, { k: "diasSin", t: "Días sin pedir", alias: ["Dias sin pedir"] }, { k: "diaFijo", t: "Día fijo", alias: ["Dia fijo", "Días fijos"] },
-        { k: "estado", t: "Estado" }, { k: "frecuencia", t: "Frecuencia" }, { k: "horaLlamar", t: "Hora para llamar" }, { k: "formaContacto", t: "Forma de contacto" },
-        { k: "contacto", t: "Contacto", alias: ["Persona de contacto"] }, { k: "email", t: "Correo", alias: ["Email"] }, { k: "notas", t: "Notas" }
+        { k: "nombre", t: LP.t("cli.g"), alias: ["Cliente", "Negocio", "Compañía"], oblig: true }, { k: "direccion", t: LP.t("cli.p"), alias: ["Direccion", "Address"] },
+        { k: "telefono", t: LP.t("pers.1k"), alias: ["Telefono", "Tel", "Phone"] }, { k: "cp", t: "CP", alias: ["Código postal", "Zip"] }, { k: "zona", t: LP.t("imp.y"), alias: ["Ruta"] },
+        { k: "ultimo", t: LP.t("imr.m"), alias: ["Ultimo pedido"] }, { k: "diasSin", t: LP.t("imr.n"), alias: ["Dias sin pedir"] }, { k: "diaFijo", t: LP.t("imr.o"), alias: ["Dia fijo", "Días fijos"] },
+        { k: "estado", t: LP.t("asis.f") }, { k: "frecuencia", t: LP.t("cli.23") }, { k: "horaLlamar", t: LP.t("cli.m") }, { k: "formaContacto", t: LP.t("cli.l") },
+        { k: "contacto", t: LP.t("cli.e"), alias: ["Persona de contacto"] }, { k: "email", t: LP.t("login.s"), alias: ["Email"] }, { k: "notas", t: LP.t("pos.u") }
       ],
       preparar: function (o) {
-        if (!o.nombre) return { error: "Sin nombre", resumen: o.direccion };
+        if (!o.nombre) return { error: LP.t("imr.p"), resumen: o.direccion };
         var c = LP.clientesUI.clienteVacio();
         c.nombre = o.nombre; c.direccion = o.direccion; c.telefono = U.formatoTelefono(o.telefono);
         c.cp = /^\d{5}/.test(o.cp) ? o.cp.slice(0, 5) : "";
         var zona = cfg.zonas.filter(function (z) { return U.normalizar(z) === U.normalizar(o.zona); })[0];
         c.zona = zona || o.zona;
         c.diasFijos = U.normalizar(o.diaFijo).split(/[^a-z]+/).map(function (d) { return DIAS[d]; }).filter(Boolean);
-        var est = ["Activo", "Nuevo", "En Pausa", "Inactivo"].filter(function (e) { return U.normalizar(e) === U.normalizar(o.estado); })[0];
+        var est = ["Activo", "Nuevo", "En Pausa", "Inactivo"].filter(function (e) { return coincideValor(e, o.estado, true); })[0];
         c.estadoCliente = est || "Activo";
-        var fr = ["Semanal", "Dos veces por semana", "Cada dos semanas", "Cada tres semanas"].filter(function (e) { return U.normalizar(e) === U.normalizar(o.frecuencia); })[0];
+        var fr = ["Semanal", "Dos veces por semana", "Cada dos semanas", "Cada tres semanas"].filter(function (e) { return coincideValor(e, o.frecuencia, true); })[0];
         if (fr) c.frecuencia = fr;
         c.horaLlamar = o.horaLlamar;
-        var fc = ["Llamada", "WhatsApp", "Mensaje"].filter(function (e) { return U.normalizar(o.formaContacto).indexOf(U.normalizar(e)) >= 0; })[0];
+        var fc = ["Llamada", "WhatsApp", "Mensaje"].filter(function (e) { return coincideValor(e, o.formaContacto, false); })[0];
         if (fc) c.formaContacto = fc;
         c.contacto = o.contacto; c.email = o.email;
-        c.notas = [o.notas, o.ultimo ? "Último pedido (hoja): " + o.ultimo : "", o.diasSin ? "Días sin pedir (hoja): " + o.diasSin : ""].filter(Boolean).join(" · ");
-        if (!c.direccion && !c.telefono) return { error: "Sin dirección ni teléfono", resumen: c.nombre };
+        c.notas = [o.notas, o.ultimo ? LP.t("imr.q") + " " + o.ultimo : "", o.diasSin ? LP.t("imr.r") + " " + o.diasSin : ""].filter(Boolean).join(" · ");
+        if (!c.direccion && !c.telefono) return { error: LP.t("imr.s"), resumen: c.nombre };
         return { obj: c, resumen: c.nombre + " · " + [c.direccion, c.zona, c.telefono].filter(Boolean).join(" · ") };
       },
       esDuplicado: function (c, anteriores) {
         var clave = U.normalizar(c.nombre) + "|" + U.normalizar(c.direccion);
         var ex = D.clientes().filter(function (x) { return U.normalizar(x.nombre) + "|" + U.normalizar(x.direccion) === clave; })[0];
         if (ex) return ex.nombre + " (" + ex.id + ")";
-        if (anteriores.some(function (x) { return U.normalizar(x.nombre) + "|" + U.normalizar(x.direccion) === clave; })) return "repetido en el archivo";
+        if (anteriores.some(function (x) { return U.normalizar(x.nombre) + "|" + U.normalizar(x.direccion) === clave; })) return LP.t("imr.t");
         return "";
       },
       importar: function (lista) {
         lista.forEach(function (c) { D.guardarCliente(c); });
-        return "Se importaron " + U.plural(lista.length, "cliente", "clientes") + ".";
+        return LP.t("imr.u") + " " + U.plural(lista.length, LP.t("pl.cliente"), LP.t("pl.clientes")) + ".";
       }
     });
   }
@@ -143,29 +148,29 @@
   /* ---------------- Productos ---------------- */
   function productos(el) {
     importador(el, {
-      titulo: "Importar productos", sub: "Columnas: Categoría, Producto, Tamaño, Unidades, Precio, Notas (Sabor opcional)", volver: "#/catalogo",
-      ayuda: "Una fila por presentación. Si el producto ya existe (mismo nombre y categoría) se le agrega la presentación. Precio por caja; vacío = “Precio por definir”. Notas “Desde” = precio desde.",
-      opcionesHtml: '<label class="casilla mt"><input type="checkbox" data-opcion="actualizar"> Si la presentación ya existe, actualizar su precio</label>',
+      titulo: LP.t("imr.v"), sub: LP.t("imr.w"), volver: "#/catalogo",
+      ayuda: LP.t("imr.x"),
+      opcionesHtml: '<label class="casilla mt"><input type="checkbox" data-opcion="actualizar"> ' + LP.t("imr.y") + '</label>',
       campos: [
-        { k: "categoria", t: "Categoría", alias: ["Categoria"], oblig: true }, { k: "producto", t: "Producto", alias: ["Nombre"], oblig: true },
-        { k: "tamano", t: "Tamaño", alias: ["Tamano", "Size"] }, { k: "sabor", t: "Sabor", alias: ["Flavor"] }, { k: "unidades", t: "Unidades", alias: ["Unidades por caja", "Pack"] },
-        { k: "precio", t: "Precio", alias: ["Precio por caja"] }, { k: "notas", t: "Notas" }
+        { k: "categoria", t: LP.t("com.l"), alias: ["Categoria"], oblig: true }, { k: "producto", t: LP.t("pers.c"), alias: ["Nombre"], oblig: true },
+        { k: "tamano", t: LP.t("lista.l"), alias: ["Tamano", "Size"] }, { k: "sabor", t: LP.t("cat.14"), alias: ["Flavor"] }, { k: "unidades", t: LP.t("cfg.51"), alias: ["Unidades por caja", "Pack"] },
+        { k: "precio", t: LP.t("ven.9"), alias: ["Precio por caja"] }, { k: "notas", t: LP.t("pos.u") }
       ],
       preparar: function (o) {
-        if (!o.producto) return { error: "Sin producto", resumen: o.categoria };
-        if (!o.categoria) return { error: "Sin categoría", resumen: o.producto };
+        if (!o.producto) return { error: LP.t("imr.z"), resumen: o.categoria };
+        if (!o.categoria) return { error: LP.t("lista.s"), resumen: o.producto };
         var precio = o.precio ? U.aCentavos(o.precio) : 0;
-        if (precio === null || precio < 0) return { error: "Precio no válido", resumen: o.producto };
+        if (precio === null || precio < 0) return { error: LP.t("imr.10"), resumen: o.producto };
         var u = o.unidades ? U.aEntero(o.unidades) : null;
         var oz = /(\d+(?:\.\d+)?)\s*oz/i.exec(o.tamano);
         return { obj: { categoria: o.categoria, producto: o.producto, tamano: o.tamano, sabor: o.sabor, unidades: u, precio: precio, desde: /desde/i.test(o.notas), notas: /desde/i.test(o.notas) ? "" : o.notas, oz: oz ? parseFloat(oz[1]) : null },
-                 resumen: [o.categoria, o.producto, o.tamano, o.sabor, o.precio ? "$" + o.precio : "sin precio"].filter(Boolean).join(" · ") };
+                 resumen: [o.categoria, o.producto, o.tamano, o.sabor, o.precio ? "$" + o.precio : LP.t("cat.1")].filter(Boolean).join(" · ") };
       },
       esDuplicado: function (x, anteriores, op) {
         var p = D.productos().filter(function (pp) { return U.normalizar(pp.nombre) === U.normalizar(x.producto) && pp.categoria === x.categoria; })[0];
         var v = p && p.variantes.filter(function (vv) { return U.normalizar(vv.tamano) === U.normalizar(x.tamano) && U.normalizar(vv.sabor) === U.normalizar(x.sabor); })[0];
-        if (v && !op.actualizar) return "ya existe en el catálogo";
-        if (anteriores.some(function (a) { return a.categoria === x.categoria && U.normalizar(a.producto) === U.normalizar(x.producto) && U.normalizar(a.tamano) === U.normalizar(x.tamano) && U.normalizar(a.sabor) === U.normalizar(x.sabor); })) return "repetido en el archivo";
+        if (v && !op.actualizar) return LP.t("imr.11");
+        if (anteriores.some(function (a) { return a.categoria === x.categoria && U.normalizar(a.producto) === U.normalizar(x.producto) && U.normalizar(a.tamano) === U.normalizar(x.tamano) && U.normalizar(a.sabor) === U.normalizar(x.sabor); })) return LP.t("imr.t");
         return "";
       },
       importar: function (lista, op) {
@@ -188,7 +193,7 @@
           tocados[p.id] = p;
         });
         Object.keys(tocados).forEach(function (k) { D.guardarProducto(tocados[k]); });
-        return "Importado: " + U.plural(nP, "producto nuevo", "productos nuevos") + ", " + U.plural(nV, "presentación nueva", "presentaciones nuevas") + (nA ? ", " + nA + " precios actualizados" : "") + ".";
+        return LP.t("imr.12") + " " + U.plural(nP, LP.t("pl.producto_nuevo"), LP.t("pl.productos_nuevos")) + ", " + U.plural(nV, LP.t("imr.13"), LP.t("imr.pnuevas")) + (nA ? ", " + LP.t("imr.pact", { n: nA }) : "") + ".";
       }
     });
   }

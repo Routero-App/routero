@@ -9,6 +9,7 @@ LP.VERSION = "1.4.0-perfiles";
 (function () {
   "use strict";
   function arrancar() {
+    LP.i18n.aplicarDOM();                // textos estáticos de index.html en el idioma del dispositivo
     LP.sync.iniciar().then(LP.syncEntidad.iniciar).then(function () {
       // Modo Routero: los datos locales son de cada empresa y se abren al elegirla (js/15-login.js); antes de eso no hay nada cargado
       return LP.login.activo ? LP.datos.iniciarSinEmpresa() : LP.datos.iniciar();
@@ -24,14 +25,14 @@ LP.VERSION = "1.4.0-perfiles";
       if (LP.asistente) LP.asistente.iniciar();
       document.body.classList.add("listo");
       if (motor === "memoria") {
-        LP.ui.avisar("Este navegador no deja guardar datos (¿modo privado?). Lo que haga se perderá al cerrar. Abra la app en Safari normal o desde la pantalla de inicio.", "No se pueden guardar los datos");
+        LP.ui.avisar(LP.t("arr.1"), LP.t("arr.2"));
       }
       registrarSW();
-      LP.sync.abrir().catch(function (e) { LP.ui.avisar(e.message, "Sincronización"); });
-      LP.syncEntidad.abrir().catch(function (e) { LP.ui.avisar(e.message, "Sincronización"); });
+      LP.sync.abrir().catch(function (e) { LP.ui.avisar(e.message, LP.t("arr.3")); });
+      LP.syncEntidad.abrir().catch(function (e) { LP.ui.avisar(e.message, LP.t("arr.3")); });
     }).catch(function (e) {
       document.body.classList.add("error-arranque");
-      document.getElementById("cargando").innerHTML = '<div class="cargando-logo">ROUTERO</div><p>No se pudo iniciar: ' + LP.util.esc(e && e.message) + "</p>";
+      document.getElementById("cargando").innerHTML = '<div class="cargando-logo">ROUTERO</div><p>' + LP.t("arr.4") + ' ' + LP.util.esc(e && e.message) + "</p>";
       if (window.console) console.error(e);
     });
   }

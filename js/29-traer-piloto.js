@@ -31,7 +31,7 @@ LP.traerPiloto = (function () {
   var MAX_EXISTENCIA = 1000000;
   var MAX_PRECIOS = 2000;                      // tope de precios especiales por cliente en el servidor
   var MAX_LOGO = 250000;                       // el servidor acepta una marca de hasta 300 000 letras
-  var NOTA_EXISTENCIAS = "Existencias iniciales traídas del piloto";
+  function NOTA_EXISTENCIAS() { return LP.t("pil.1"); }
   var corriendo = false;
 
   function D() { return LP.datos; }
@@ -153,10 +153,10 @@ LP.traerPiloto = (function () {
   /** Respaldo .json (el que descarga Configuración → Respaldo). Lanza un error claro si no sirve. */
   function leerRespaldo(txt) {
     var o;
-    try { o = JSON.parse(txt); } catch (e) { throw error("El archivo no es un respaldo válido (no se pudo leer como JSON).", "json"); }
-    if (!o || typeof o !== "object" || !o.datos || typeof o.datos !== "object") throw error("El archivo no es un respaldo de Routero (le falta la parte de datos).", "formato");
+    try { o = JSON.parse(txt); } catch (e) { throw error(LP.t("pil.2"), "json"); }
+    if (!o || typeof o !== "object" || !o.datos || typeof o.datos !== "object") throw error(LP.t("pil.3"), "formato");
     var d = o.datos;
-    if (!d.config || typeof d.config !== "object" || !Array.isArray(d.productos) || !Array.isArray(d.clientes)) throw error("Al respaldo le faltan partes (configuración, productos o clientes).", "partes");
+    if (!d.config || typeof d.config !== "object" || !Array.isArray(d.productos) || !Array.isArray(d.clientes)) throw error(LP.t("pil.4"), "partes");
     return normalizarOrigen(d, "archivo", o.exportado || "");
   }
 
@@ -301,15 +301,15 @@ LP.traerPiloto = (function () {
   /** Comprobaciones antes de empezar: mensajes claros de lo que falta. */
   function verificar(sel) {
     var s = sesion();
-    if (!s || !LP.syncEntidad || !LP.syncEntidad.activo()) throw error("Entre con su cuenta de Routero: traer los datos del piloto solo funciona con una empresa elegida y la sincronización activa.", "sesion");
+    if (!s || !LP.syncEntidad || !LP.syncEntidad.activo()) throw error(LP.t("pil.5"), "sesion");
     var p = permisos();
-    if (!p.empresa) throw error("Solo quien configura la empresa puede traer los datos del piloto.", "permiso");
+    if (!p.empresa) throw error(LP.t("pil.6"), "permiso");
     var faltan = [];
-    if (sel.catalogo && !p.catalogo) faltan.push("editar el catálogo");
-    if (sel.clientes && !p.clientes) faltan.push("editar clientes");
+    if (sel.catalogo && !p.catalogo) faltan.push(LP.t("pil.7"));
+    if (sel.clientes && !p.clientes) faltan.push(LP.t("pil.edcli"));
     if (sel.existencias && !p.inventario) faltan.push("registrar inventario");
-    if (faltan.length) throw error("Su perfil no puede " + faltan.join(" ni ") + ": quite esa parte de la lista o pida otro perfil.", "permiso");
-    if (D().motor() !== "indexeddb") throw error("Este navegador no permite guardar un volumen grande de datos con seguridad (IndexedDB no está disponible).", "almacen");
+    if (faltan.length) throw error(LP.t("pil.8") + " " + faltan.join(" ni ") + LP.t("pil.9"), "permiso");
+    if (D().motor() !== "indexeddb") throw error(LP.t("pil.a"), "almacen");
     return s;
   }
 
@@ -352,7 +352,7 @@ LP.traerPiloto = (function () {
   }
   async function guardarLote(colecciones) {
     await D().guardarLote(colecciones);
-    if (D().estado() !== "guardado") throw error("No se pudo guardar en este dispositivo (¿falta espacio?). Lo que ya se trajo quedó guardado: vuelva a intentarlo y continuará donde se quedó.", "guardado");
+    if (D().estado() !== "guardado") throw error(LP.t("pil.b"), "guardado");
   }
   function varianteNueva(v, id) {
     var x = { id: id, tamano: v.tamano, sabor: v.sabor, unidades: v.unidades, oz: v.oz, sku: v.sku, precio: v.precio, sinPrecio: v.sinPrecio, desde: v.desde, sugerido: v.sugerido,
@@ -458,12 +458,12 @@ LP.traerPiloto = (function () {
         var vu = t.ids.variantes[e.varianteId] || uuidDe(emp, "variantes", e.varianteId), x = D().variante(vu), mid = uuidDe(emp, "movimientos", e.varianteId);
         if (t.stock[e.varianteId] || D().movimientos().some(function (m) { return m.id === mid; })) { res.existencias.omitidas++; return; }
         if (!x) { res.existencias.sinPresentacion++; return; }          // la presentación no está en el catálogo de esta empresa
-        var m = { id: mid, fecha: ahora, productoId: x.producto.id, varianteId: vu, tipo: "ajuste", cajas: e.cajas, nota: NOTA_EXISTENCIAS, ref: "", origen: "piloto" };
+        var m = { id: mid, fecha: ahora, productoId: x.producto.id, varianteId: vu, tipo: "ajuste", cajas: e.cajas, nota: NOTA_EXISTENCIAS(), ref: "", origen: "piloto" };
         x.variante.existencias = (x.variante.existencias || 0) + e.cajas;
         D().movimientos().push(m); conteos[mid] = x.variante.existencias;
         movs.push(m); t.stock[e.varianteId] = mid; res.existencias.nuevas++;
       });
-      if (movs.length) LP.syncEntidad.opInventario("ajuste", movs, NOTA_EXISTENCIAS, conteos);
+      if (movs.length) LP.syncEntidad.opInventario("ajuste", movs, NOTA_EXISTENCIAS(), conteos);
       res.lotes++;
       await guardarLote(["productos", "movimientos"]);
       await avanzar(ctx, "existencias", Math.min(i + LOTES.existencias, lista.length), lista.length);
@@ -482,7 +482,7 @@ LP.traerPiloto = (function () {
     await guardarLote(["config"]);
     try { if (LP.marca && LP.marca.aplicar) LP.marca.aplicar(); } catch (e) { /* nada */ }
     var cl = LP.login && LP.login.cliente ? LP.login.cliente() : null;
-    if (!cl) { res.marca = "solo-local"; res.avisos.push("La marca quedó en este dispositivo: no se pudo guardar para toda la empresa."); return; }
+    if (!cl) { res.marca = "solo-local"; res.avisos.push(LP.t("pil.c")); return; }
     try {
       var envio = {}; MARCA_CLAVES.forEach(function (k) { if (cfg.marca[k] !== undefined) envio[k] = cfg.marca[k]; });
       var r = await cl.rpc("routero_guardar_marca", { p_empresa: ctx.emp, p_marca: envio });
@@ -490,7 +490,7 @@ LP.traerPiloto = (function () {
       res.marca = "aplicada";
     } catch (e) {
       res.marca = "solo-local";
-      res.avisos.push("La marca se aplicó en este dispositivo pero no se pudo guardar para toda la empresa: " + (LP.login && LP.login.msgError ? LP.login.msgError(e) : (e && e.message) || "error") + ". Vuelva a traerla para reintentar.");
+      res.avisos.push(LP.t("pil.d") + " " + (LP.login && LP.login.msgError ? LP.login.msgError(e) : (e && e.message) || "error") + LP.t("pil.e"));
     }
   }
 
@@ -508,11 +508,11 @@ LP.traerPiloto = (function () {
    * Devuelve el resumen. Se puede repetir o reanudar: lo ya traído se omite.
    */
   async function importar(datos, sel, opc, alProgreso, cancelar) {
-    if (corriendo) throw error("Ya hay una importación en curso.", "ocupado");
+    if (corriendo) throw error(LP.t("pil.f"), "ocupado");
     sel = sel || {};
     var s = verificar(sel);
     var plan = preparar(datos, opc);
-    if (sel.clientes && plan.conteos.preciosEspeciales && !permisos().catalogo) throw error("Los precios especiales de los clientes necesitan el permiso de editar el catálogo, que su perfil no tiene.", "permiso");
+    if (sel.clientes && plan.conteos.preciosEspeciales && !permisos().catalogo) throw error(LP.t("pil.g"), "permiso");
     corriendo = true;
     var res = nuevoResultado();
     try {
@@ -549,17 +549,17 @@ LP.traerPiloto = (function () {
   }
   function agregarAvisos(res, plan) {
     var a = plan.avisos;
-    if (a.fotosInvalidas) res.avisos.push(a.fotosInvalidas + " foto(s) no válida(s) o demasiado pesada(s) se dejaron sin foto.");
-    if (a.fotosSinPaquete) res.avisos.push(a.fotosSinPaquete + " foto(s) del paquete de la empresa no viajan en esta versión de la app: se dejaron sin foto.");
-    if (a.sinNombre) res.avisos.push(a.sinNombre + " registro(s) sin nombre se omitieron.");
-    if (a.sinId || a.repetidos) res.avisos.push((a.sinId + a.repetidos) + " registro(s) sin id o repetido(s) se omitieron.");
-    if (a.preciosInvalidos) res.avisos.push(a.preciosInvalidos + " precio(s) especial(es) en cero o inválido(s) se omitieron (el servidor pide al menos 1 centavo).");
-    if (a.preciosDeMas) res.avisos.push(a.preciosDeMas + " precio(s) especial(es) pasaban del máximo de " + MAX_PRECIOS + " por cliente: se omitieron.");
-    if (a.preciosSinPresentacion) res.avisos.push(a.preciosSinPresentacion + " precio(s) especial(es) apuntaban a presentaciones que no están en el catálogo: se omitieron.");
-    if (a.existenciasFueraDeRango) res.avisos.push(a.existenciasFueraDeRango + " existencia(s) fuera de rango (más de un millón) se omitieron.");
-    if (a.logoInvalido) res.avisos.push("El logo del piloto no es una imagen válida o pesa demasiado: se dejó el actual.");
-    if (res.presentaciones.omitidas && !res.presentaciones.nuevas) res.avisos.push("Las presentaciones ya estaban traídas: no se duplicó nada.");
-    if (res.existencias.sinPresentacion) res.avisos.push(res.existencias.sinPresentacion + " existencia(s) no se trajeron porque su presentación no está en el catálogo de esta empresa.");
+    if (a.fotosInvalidas) res.avisos.push(a.fotosInvalidas + " " + LP.t("pil.h"));
+    if (a.fotosSinPaquete) res.avisos.push(a.fotosSinPaquete + " " + LP.t("pil.i"));
+    if (a.sinNombre) res.avisos.push(a.sinNombre + " " + LP.t("pil.j"));
+    if (a.sinId || a.repetidos) res.avisos.push((a.sinId + a.repetidos) + " " + LP.t("pil.k"));
+    if (a.preciosInvalidos) res.avisos.push(a.preciosInvalidos + " " + LP.t("pil.l"));
+    if (a.preciosDeMas) res.avisos.push(a.preciosDeMas + " " + LP.t("pil.m") + " " + MAX_PRECIOS + " " + LP.t("pil.n"));
+    if (a.preciosSinPresentacion) res.avisos.push(a.preciosSinPresentacion + " " + LP.t("pil.o"));
+    if (a.existenciasFueraDeRango) res.avisos.push(a.existenciasFueraDeRango + " " + LP.t("pil.p"));
+    if (a.logoInvalido) res.avisos.push(LP.t("pil.q"));
+    if (res.presentaciones.omitidas && !res.presentaciones.nuevas) res.avisos.push(LP.t("pil.r"));
+    if (res.existencias.sinPresentacion) res.avisos.push(res.existencias.sinPresentacion + " " + LP.t("pil.s"));
   }
 
   /* ------------------------------------------------------------------
@@ -582,19 +582,19 @@ LP.traerPiloto = (function () {
     var E = LP.util.escribirCSV;
     if (tipo === "ventas") {
       var pag = pagadoPorTicket(pagos);
-      return E([["Tipo", "Ticket", "Fecha", "Cliente", "Dirección", "Vendedor", "Cajas", "Subtotal", "Descuento", "Total", "Pagado", "Estado", "Notas"]].concat(ventas.map(function (v) {
+      return E([[LP.t("ven.7"), LP.t("imp.w"), LP.t("pos.q"), LP.t("pers.1"), LP.t("cli.p"), LP.t("pers.a"), LP.t("pers.5"), LP.t("com.17"), LP.t("pos.l"), LP.t("imp.15"), "Pagado", LP.t("asis.f"), LP.t("pos.u")]].concat(ventas.map(function (v) {
         var cl = v.cliente || {};
         return [v.tipo || "", v.ticket || v.cotizacion || "", fecha(v.fecha), cl.nombre || "", cl.direccion || "", v.vendedor || "",
           (v.lineas || []).reduce(function (t, l) { return t + (Number(l.cajas) || 0); }, 0), dinero(v.subtotal), dinero(v.descuento), dinero(v.total), dinero(pag[v.id]), v.estado || "", v.notas || ""];
       })));
     }
     if (tipo === "pagos") {
-      return E([["Recibo", "Fecha", "Cliente", "Monto", "Método", "Referencia", "Tickets", "Nota", "Vendedor", "Anulado"]].concat(pagos.map(function (p) {
-        return [p.recibo || "", fecha(p.fecha), (p.cliente || {}).nombre || "", dinero(p.monto), p.metodo || "", p.referencia || "",
-          (p.aplicaciones || []).map(function (a) { return a.ticket + ":" + dinero(a.monto); }).join(" "), p.nota || "", p.vendedor || "", p.anulado ? "Sí" : ""];
+      return E([[LP.t("pag.14"), LP.t("pos.q"), LP.t("pers.1"), LP.t("pag.15"), LP.t("pag.9"), LP.t("pos.t"), LP.t("cli.1z"), LP.t("inv.15"), LP.t("pers.a"), LP.t("cli.2f")]].concat(pagos.map(function (p) {
+        return [p.recibo || "", fecha(p.fecha), (p.cliente || {}).nombre || "", dinero(p.monto), LP.t.val(p.metodo || ""), p.referencia || "",
+          (p.aplicaciones || []).map(function (a) { return a.ticket + ":" + dinero(a.monto); }).join(" "), p.nota || "", p.vendedor || "", p.anulado ? LP.t("cfg.55") : ""];
       })));
     }
-    throw error("Tipo de historial desconocido: " + tipo);
+    throw error(LP.t("pil.t") + " " + tipo);
   }
   function descargarHistorial(datos, tipo) {
     var nom = "historial-piloto-" + (tipo === "json" ? "completo" : tipo) + "-" + LP.util.hoy() + (tipo === "json" ? ".json" : ".csv");
@@ -607,23 +607,23 @@ LP.traerPiloto = (function () {
   function pantalla(el) {
     var U = LP.util, ui = LP.ui, esc = U.esc, IC = ui.IC;
     var origen = null, sel = { catalogo: true, clientes: true, existencias: true, marca: false }, opc = { fotos: true, inactivos: false }, cancelado = false;
-    ui.encabezado("Traer datos del piloto", "Catálogo, clientes y existencias de la versión anterior", '<a class="btn btn-secundario" href="#/config">' + IC.atras + "Volver</a>");
+    ui.encabezado(LP.t("cfg.5"), LP.t("pil.u"), '<a class="btn btn-secundario" href="#/config">' + IC.atras + LP.t("login.12") + "</a>");
     el.innerHTML = '<div style="max-width:900px"><div id="tp-aviso"></div><div id="tp-origen"></div><div id="tp-previa"></div><div id="tp-avance"></div><div id="tp-fin"></div></div>';
     var $ = function (q) { return el.querySelector(q); };
 
     function pintarOrigen(hayAqui) {
       var st = estado(), pend = st && st.pendiente;
-      $("#tp-aviso").innerHTML = pend ? '<div class="aviso-caja aviso mb" role="status">Quedó una importación a medias (' + pend.hechos + " de " + pend.total + '). Elija otra vez el origen y pulse “Traer datos”: lo que ya se trajo no se repite y continúa donde se quedó.</div>' : "";
-      $("#tp-origen").innerHTML = '<div class="tarjeta"><h3>1. ¿De dónde traer los datos?</h3>' +
-        '<p class="sub mt-s">Los datos del piloto no se modifican ni se borran: solo se leen. Lo que traiga llegará al servidor y al resto del equipo.</p>' +
-        (hayAqui ? '<div class="aviso-caja ok mt" role="status">Se encontraron datos del piloto en este dispositivo.</div><button type="button" class="btn btn-primario mt" id="tp-leer">' + IC.subir + "Leer los datos de este dispositivo</button>" : "") +
-        '<label class="btn mt" style="position:relative">' + IC.subir + "Desde un archivo de respaldo (.json)…" +
-        '<input type="file" id="tp-archivo" accept=".json,application/json" style="position:absolute;inset:0;opacity:0;cursor:pointer" aria-label="Elegir un archivo de respaldo del piloto"></label>' +
+      $("#tp-aviso").innerHTML = pend ? '<div class="aviso-caja aviso mb" role="status">' + LP.t("pil.v") + pend.hechos + " de " + pend.total + LP.t("pil.w") + '</div>' : "";
+      $("#tp-origen").innerHTML = '<div class="tarjeta"><h3>' + LP.t("pil.x") + '</h3>' +
+        '<p class="sub mt-s">' + LP.t("pil.y") + '</p>' +
+        (hayAqui ? '<div class="aviso-caja ok mt" role="status">' + LP.t("pil.z") + '</div><button type="button" class="btn btn-primario mt" id="tp-leer">' + IC.subir + LP.t("pil.10") + "</button>" : "") +
+        '<label class="btn mt" style="position:relative">' + IC.subir + LP.t("pil.11") +
+        '<input type="file" id="tp-archivo" accept=".json,application/json" style="position:absolute;inset:0;opacity:0;cursor:pointer" aria-label="' + esc(LP.t("pil.12")) + '"></label>' +
         '<p class="sub mt-s" id="tp-error" role="alert"></p></div>';
       var leer = $("#tp-leer");
       if (leer) leer.onclick = function () {
         leer.disabled = true;
-        leerDispositivo().then(function (d) { if (!d) throw error("No se encontraron datos del piloto en este dispositivo."); cargar(d); })
+        leerDispositivo().then(function (d) { if (!d) throw error(LP.t("pil.13")); cargar(d); })
           .catch(function (e) { $("#tp-error").textContent = e.message; }).then(function () { leer.disabled = false; });
       };
       $("#tp-archivo").addEventListener("change", function (ev) {
@@ -639,31 +639,31 @@ LP.traerPiloto = (function () {
       function fila(id, marcada, titulo, detalle, deshabilitada) {
         return '<label class="opcion-grande"><input type="checkbox" id="' + id + '" style="width:22px;height:22px"' + (marcada ? " checked" : "") + (deshabilitada ? " disabled" : "") + '> <span><b>' + esc(titulo) + "</b><span class=\"sub\" style=\"display:block\">" + detalle + "</span></span></label>";
       }
-      var yaTexto = function (n, total) { return n ? " · " + n + " de " + total + " ya estaban traídos (se omiten)" : ""; };
+      var yaTexto = function (n, total) { return n ? " · " + n + " de " + total + " " + LP.t("pil.14") : ""; };
       var avisos = [];
-      if (a.fotosInvalidas) avisos.push(a.fotosInvalidas + " foto(s) no válida(s) se dejarán sin foto.");
-      if (a.fotosSinPaquete) avisos.push(a.fotosSinPaquete + " foto(s) del paquete no viajan en esta versión de la app.");
-      if (a.preciosInvalidos) avisos.push(a.preciosInvalidos + " precio(s) especial(es) en cero o inválido(s) se omitirán.");
-      if (a.preciosSinPresentacion) avisos.push(a.preciosSinPresentacion + " precio(s) especial(es) apuntan a presentaciones inexistentes: se omitirán.");
-      if (a.sinNombre) avisos.push(a.sinNombre + " registro(s) sin nombre se omitirán.");
-      if (a.sinId || a.repetidos) avisos.push((a.sinId + a.repetidos) + " registro(s) sin id o repetido(s) se omitirán.");
-      if (a.existenciasFueraDeRango) avisos.push(a.existenciasFueraDeRango + " existencia(s) fuera de rango se omitirán.");
-      if (a.demo) avisos.push(a.demo + " registro(s) de material de prueba no se traen.");
-      if (pv.posiblesDuplicados) avisos.push(pv.posiblesDuplicados + " cliente(s) parecen ya existir en esta empresa (mismo nombre y dirección): se traerán igual; revíselos después.");
+      if (a.fotosInvalidas) avisos.push(a.fotosInvalidas + " " + LP.t("pil.15"));
+      if (a.fotosSinPaquete) avisos.push(a.fotosSinPaquete + " " + LP.t("pil.16"));
+      if (a.preciosInvalidos) avisos.push(a.preciosInvalidos + " " + LP.t("pil.17"));
+      if (a.preciosSinPresentacion) avisos.push(a.preciosSinPresentacion + " " + LP.t("pil.18"));
+      if (a.sinNombre) avisos.push(a.sinNombre + " " + LP.t("pil.19"));
+      if (a.sinId || a.repetidos) avisos.push((a.sinId + a.repetidos) + " " + LP.t("pil.1a"));
+      if (a.existenciasFueraDeRango) avisos.push(a.existenciasFueraDeRango + " " + LP.t("pil.1b"));
+      if (a.demo) avisos.push(a.demo + " " + LP.t("pil.1c"));
+      if (pv.posiblesDuplicados) avisos.push(pv.posiblesDuplicados + " " + LP.t("pil.1d"));
       if (!p.catalogo && sel.catalogo) sel.catalogo = false;
-      $("#tp-previa").innerHTML = '<div class="tarjeta mt"><h3>2. Vista previa</h3>' +
-        '<p class="sub mt-s">Origen: ' + (origen.origen === "archivo" ? "archivo de respaldo" + (origen.exportado ? " del " + esc(U.fechaHora(origen.exportado)) : "") : "este dispositivo") + ". Marque lo que quiere traer.</p>" +
+      $("#tp-previa").innerHTML = '<div class="tarjeta mt"><h3>' + LP.t("pil.1e") + '</h3>' +
+        '<p class="sub mt-s">' + LP.t("pil.1f") + ' ' + (origen.origen === "archivo" ? LP.t("pil.1g") + (origen.exportado ? " " + LP.t("pil.del", { x: U.fechaHora(origen.exportado) }) : "") : LP.t("pil.estedisp")) + LP.t("pil.1h") + "</p>" +
         '<div class="lista-opciones mt">' +
-        fila("tp-catalogo", sel.catalogo, "Catálogo", c.productos + " productos · " + c.presentaciones + " presentaciones · " + c.categorias + " categorías (con precios y costos)" + yaTexto(ya.productos, c.productos) + (p.catalogo ? "" : " · su perfil no puede editar el catálogo"), !p.catalogo) +
-        fila("tp-fotos", opc.fotos, "Fotos de referencia", c.fotos + " foto(s) (se suben a la empresa al sincronizar)", !p.catalogo || !sel.catalogo) +
-        fila("tp-clientes", sel.clientes, "Clientes", c.clientes + " clientes · " + c.preciosEspeciales + " precios especiales" + yaTexto(ya.clientes, c.clientes) + (pv.plan.inactivosOmitidos ? " · " + pv.plan.inactivosOmitidos + " inactivos aparte" : "") + (p.clientes ? "" : " · su perfil no puede editar clientes"), !p.clientes) +
-        fila("tp-inactivos", opc.inactivos, "Incluir clientes inactivos", "Los inactivos del piloto llegan marcados como inactivos", !p.clientes || !sel.clientes) +
-        fila("tp-existencias", sel.existencias, "Existencias", c.existencias + " presentaciones con existencia (" + c.unidades + " en total), como ajuste de inventario inicial" + yaTexto(ya.existencias, c.existencias) + (p.inventario ? "" : " · su perfil no puede registrar inventario"), !p.inventario) +
-        fila("tp-marca", sel.marca, "Marca, logo y contacto de la empresa", pv.plan.marca ? "Nombre, colores, " + (pv.plan.marca.marca.logo ? "logo, " : "") + "teléfono y correo. REEMPLAZA los actuales de la empresa" : "El piloto no tiene marca que traer", !pv.plan.marca) +
+        fila("tp-catalogo", sel.catalogo, LP.t("perm.e"), c.productos + " " + LP.t("pil.1i") + " " + c.presentaciones + " " + LP.t("pil.1j") + " " + c.categorias + " " + LP.t("pil.1k") + yaTexto(ya.productos, c.productos) + (p.catalogo ? "" : " " + LP.t("pil.1l")), !p.catalogo) +
+        fila("tp-fotos", opc.fotos, LP.t("pil.1m"), c.fotos + " " + LP.t("pil.1n"), !p.catalogo || !sel.catalogo) +
+        fila("tp-clientes", sel.clientes, LP.t("pers.2"), c.clientes + " " + LP.t("pil.1o") + " " + c.preciosEspeciales + " " + LP.t("pl.precios_especiales") + yaTexto(ya.clientes, c.clientes) + (pv.plan.inactivosOmitidos ? " · " + LP.t("pil.inact", { n: pv.plan.inactivosOmitidos }) : "") + (p.clientes ? "" : " " + LP.t("pil.1p")), !p.clientes) +
+        fila("tp-inactivos", opc.inactivos, LP.t("pil.1q"), LP.t("pil.1r"), !p.clientes || !sel.clientes) +
+        fila("tp-existencias", sel.existencias, LP.t("cat.1b"), c.existencias + " " + LP.t("pil.1s") + c.unidades + " " + LP.t("pil.1t") + yaTexto(ya.existencias, c.existencias) + (p.inventario ? "" : " " + LP.t("pil.1u")), !p.inventario) +
+        fila("tp-marca", sel.marca, LP.t("pil.1v"), pv.plan.marca ? LP.t("pil.1w") + " " + (pv.plan.marca.marca.logo ? "logo, " : "") + LP.t("pil.1x") : LP.t("pil.1y"), !pv.plan.marca) +
         "</div>" + (avisos.length ? '<ul class="mt sub">' + avisos.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "") +
-        '<div class="aviso-caja mt"><b>Historial:</b> ' + c.ventas + " ventas y " + c.pagos + " cobros del piloto no se vuelven a crear (el servidor numera los tickets). Descárguelos para guardarlos:" +
-        '<div class="grupo-botones mt-s"><button type="button" class="btn btn-chico" data-h="json">' + IC.descargar + 'Historial completo (JSON)</button><button type="button" class="btn btn-chico" data-h="ventas">' + IC.descargar + 'Ventas (CSV)</button><button type="button" class="btn btn-chico" data-h="pagos">' + IC.descargar + "Cobros (CSV)</button></div></div>" +
-        '<div class="grupo-botones mt"><button type="button" class="btn btn-primario" id="tp-traer">Traer datos</button></div></div>';
+        '<div class="aviso-caja mt"><b>' + LP.t("pil.1z") + '</b> ' + LP.t("pil.vyp", { v: c.ventas, p: c.pagos }) + " " + LP.t("pil.20") +
+        '<div class="grupo-botones mt-s"><button type="button" class="btn btn-chico" data-h="json">' + IC.descargar + LP.t("pil.21") + '</button><button type="button" class="btn btn-chico" data-h="ventas">' + IC.descargar + LP.t("pil.22") + '</button><button type="button" class="btn btn-chico" data-h="pagos">' + IC.descargar + LP.t("pil.23") + "</button></div></div>" +
+        '<div class="grupo-botones mt"><button type="button" class="btn btn-primario" id="tp-traer">' + LP.t("pil.24") + '</button></div></div>';
       var ids = { "tp-catalogo": ["sel", "catalogo"], "tp-clientes": ["sel", "clientes"], "tp-existencias": ["sel", "existencias"], "tp-marca": ["sel", "marca"], "tp-fotos": ["opc", "fotos"], "tp-inactivos": ["opc", "inactivos"] };
       Object.keys(ids).forEach(function (id) {
         $("#" + id).addEventListener("change", function (ev) {
@@ -671,22 +671,22 @@ LP.traerPiloto = (function () {
           if (id === "tp-fotos" || id === "tp-inactivos" || id === "tp-catalogo" || id === "tp-clientes") pintarPrevia();
         });
       });
-      ui.al(el, "click", "[data-h]", function (b) { if (!descargarHistorial(origen, b.getAttribute("data-h"))) ui.avisar("No se pudo descargar el archivo en este navegador.", "Historial"); });
+      ui.al(el, "click", "[data-h]", function (b) { if (!descargarHistorial(origen, b.getAttribute("data-h"))) ui.avisar(LP.t("cfg.43"), LP.t("pil.25")); });
       $("#tp-traer").onclick = traer;
     }
 
     async function traer() {
-      if (!sel.catalogo && !sel.clientes && !sel.existencias && !sel.marca) { ui.toast("Marque al menos una parte para traer.", { tipo: "aviso" }); return; }
+      if (!sel.catalogo && !sel.clientes && !sel.existencias && !sel.marca) { ui.toast(LP.t("pil.26"), { tipo: "aviso" }); return; }
       $("#tp-error").textContent = "";
-      var ok = await ui.confirmar("Se traerán los datos marcados a esta empresa y se enviarán al servidor y a todo el equipo. Es seguro repetirlo: lo que ya se trajo no se duplica.", { titulo: "Traer datos del piloto", textoSi: "Traer datos" });
+      var ok = await ui.confirmar(LP.t("pil.27"), { titulo: LP.t("cfg.5"), textoSi: LP.t("pil.24") });
       if (!ok) return;
       cancelado = false;
       $("#tp-previa").style.display = "none"; $("#tp-origen").style.display = "none"; $("#tp-fin").innerHTML = "";
-      $("#tp-avance").innerHTML = '<div class="tarjeta"><h3>Trayendo datos…</h3><p class="sub mt-s" id="tp-texto" role="status" aria-live="polite">Preparando…</p>' +
-        '<progress id="tp-barra" max="100" value="0" style="width:100%;height:18px" aria-label="Avance de la importación"></progress>' +
-        '<div class="grupo-botones mt"><button type="button" class="btn" id="tp-cancelar">Cancelar</button></div></div>';
-      $("#tp-cancelar").onclick = function () { cancelado = true; $("#tp-texto").textContent = "Cancelando al terminar este lote…"; };
-      var NOMBRES = { catalogo: "Catálogo", clientes: "Clientes", existencias: "Existencias" };
+      $("#tp-avance").innerHTML = '<div class="tarjeta"><h3>' + LP.t("pil.28") + '</h3><p class="sub mt-s" id="tp-texto" role="status" aria-live="polite">' + LP.t("pil.29") + '</p>' +
+        '<progress id="tp-barra" max="100" value="0" style="width:100%;height:18px" aria-label="' + esc(LP.t("pil.2a")) + '"></progress>' +
+        '<div class="grupo-botones mt"><button type="button" class="btn" id="tp-cancelar">' + LP.t("app.a") + '</button></div></div>';
+      $("#tp-cancelar").onclick = function () { cancelado = true; $("#tp-texto").textContent = LP.t("pil.2b"); };
+      var NOMBRES = { catalogo: LP.t("perm.e"), clientes: LP.t("pers.2"), existencias: LP.t("cat.1b") };
       try {
         var res = await importar(origen, sel, opc, function (p) {
           var barra = $("#tp-barra"), t = $("#tp-texto");
@@ -697,21 +697,21 @@ LP.traerPiloto = (function () {
         $("#tp-fin").innerHTML = resultadoHtml(res);
       } catch (e) {
         $("#tp-avance").innerHTML = "";
-        $("#tp-fin").innerHTML = '<div class="tarjeta"><h3>No se pudo terminar</h3><div class="aviso-caja peligro mt" role="alert">' + esc(e.message) + '</div><p class="sub mt-s">Lo que ya se trajo quedó guardado. Vuelva a elegir el origen y pulse “Traer datos”: continúa donde se quedó.</p></div>';
+        $("#tp-fin").innerHTML = '<div class="tarjeta"><h3>' + LP.t("pil.2c") + '</h3><div class="aviso-caja peligro mt" role="alert">' + esc(e.message) + '</div><p class="sub mt-s">' + LP.t("pil.2d") + '</p></div>';
       }
       $("#tp-origen").style.display = ""; pintarOrigen(origen !== null || false); if (origen) cargarSinBorrarFin();
     }
     function cargarSinBorrarFin() { $("#tp-previa").style.display = ""; pintarPrevia(); }
     function resultadoHtml(r) {
       var f = [];
-      f.push("<li><b>Catálogo:</b> " + U.plural(r.productos.nuevos, "producto nuevo", "productos nuevos") + ", " + U.plural(r.presentaciones.nuevas, "presentación", "presentaciones") + (r.productos.omitidos ? " (" + r.productos.omitidos + " ya estaban)" : "") + "</li>");
-      f.push("<li><b>Clientes:</b> " + U.plural(r.clientes.nuevos, "nuevo", "nuevos") + ", " + U.plural(r.preciosEspeciales.nuevos, "precio especial", "precios especiales") + (r.clientes.omitidos ? " (" + r.clientes.omitidos + " ya estaban)" : "") + "</li>");
-      f.push("<li><b>Existencias:</b> " + U.plural(r.existencias.nuevas, "presentación con ajuste inicial", "presentaciones con ajuste inicial") + (r.existencias.omitidas ? " (" + r.existencias.omitidas + " ya estaban)" : "") + "</li>");
-      if (r.marca) f.push("<li><b>Marca y contacto:</b> " + (r.marca === "aplicada" ? "guardados para toda la empresa" : r.marca === "solo-local" ? "solo en este dispositivo (ver aviso)" : "el piloto no tenía") + "</li>");
-      return '<div class="tarjeta"><h3>' + (r.cancelada ? "Importación cancelada" : "Listo") + '</h3><div class="aviso-caja ' + (r.cancelada ? "aviso" : "ok") + ' mt" role="status">' +
-        (r.cancelada ? "Se detuvo al terminar un lote: lo traído hasta ahora quedó guardado. Puede continuar cuando quiera." : "Los datos ya están en esta empresa y se están enviando al servidor (" + r.operaciones + " cambios en cola). Revise el indicador de sincronización.") + "</div>" +
-        '<ul class="mt">' + f.join("") + "</ul>" + (r.avisos.length ? '<h4 class="mt">Avisos</h4><ul>' + r.avisos.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "") +
-        '<div class="grupo-botones mt"><a class="btn btn-primario" href="#/catalogo">Ver el catálogo</a><a class="btn" href="#/clientes">Ver clientes</a></div></div>';
+      f.push("<li><b>" + LP.t("pil.2e") + "</b> " + U.plural(r.productos.nuevos, LP.t("pl.producto_nuevo"), LP.t("pl.productos_nuevos")) + ", " + U.plural(r.presentaciones.nuevas, LP.t("lista.p"), LP.t("pl.presentaciones")) + (r.productos.omitidos ? " (" + r.productos.omitidos + " " + LP.t("pil.2f") : "") + "</li>");
+      f.push("<li><b>" + LP.t("pil.2g") + "</b> " + U.plural(r.clientes.nuevos, LP.t("pl.nuevo"), LP.t("pl.nuevos")) + ", " + U.plural(r.preciosEspeciales.nuevos, LP.t("pl.precio_especial"), LP.t("pl.precios_especiales")) + (r.clientes.omitidos ? " (" + r.clientes.omitidos + " " + LP.t("pil.2f") : "") + "</li>");
+      f.push("<li><b>" + LP.t("com.16") + "</b> " + U.plural(r.existencias.nuevas, LP.t("pil.2h"), LP.t("pil.2i")) + (r.existencias.omitidas ? " (" + r.existencias.omitidas + " " + LP.t("pil.2f") : "") + "</li>");
+      if (r.marca) f.push("<li><b>" + LP.t("pil.2j") + "</b> " + (r.marca === "aplicada" ? LP.t("pil.2k") : r.marca === "solo-local" ? LP.t("pil.2l") : LP.t("pil.2m")) + "</li>");
+      return '<div class="tarjeta"><h3>' + (r.cancelada ? LP.t("pil.2n") : LP.t("login.2x")) + '</h3><div class="aviso-caja ' + (r.cancelada ? "aviso" : "ok") + ' mt" role="status">' +
+        (r.cancelada ? LP.t("pil.2o") : LP.t("pil.2p") + r.operaciones + " " + LP.t("pil.2q")) + "</div>" +
+        '<ul class="mt">' + f.join("") + "</ul>" + (r.avisos.length ? '<h4 class="mt">' + LP.t("imp.10") + '</h4><ul>' + r.avisos.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "") +
+        '<div class="grupo-botones mt"><a class="btn btn-primario" href="#/catalogo">' + LP.t("pil.2r") + '</a><a class="btn" href="#/clientes">' + LP.t("pil.2s") + '</a></div></div>';
     }
 
     pintarOrigen(false);
@@ -722,10 +722,10 @@ LP.traerPiloto = (function () {
   function tarjeta(el) {
     var esc = LP.util.esc, st = estado(), IC = LP.ui.IC;
     var ultima = st && st.corridas.length ? st.corridas[st.corridas.length - 1] : null;
-    el.innerHTML = '<div class="tarjeta-cab"><div><h3>Traer datos del piloto</h3><p class="sub">Si usó la versión anterior (sin cuenta), traiga su catálogo, clientes y existencias a esta empresa. Los datos del piloto no se modifican ni se borran.</p></div></div>' +
-      (st && st.pendiente ? '<div class="aviso-caja aviso mb" role="status">Hay una importación a medias (' + st.pendiente.hechos + " de " + st.pendiente.total + "). Puede continuarla.</div>" : "") +
-      (ultima ? '<p class="sub mb">Última vez: ' + esc(LP.util.fechaHora(ultima.fecha)) + " · " + ultima.productos + " productos, " + ultima.clientes + " clientes.</p>" : "") +
-      '<a class="btn btn-primario" href="#/config/traer-piloto" id="tp-abrir">' + IC.subir + "Traer datos del piloto…</a>";
+    el.innerHTML = '<div class="tarjeta-cab"><div><h3>' + LP.t("cfg.5") + '</h3><p class="sub">' + LP.t("pil.2t") + '</p></div></div>' +
+      (st && st.pendiente ? '<div class="aviso-caja aviso mb" role="status">' + LP.t("pil.2u") + st.pendiente.hechos + " de " + st.pendiente.total + LP.t("pil.2v") + "</div>" : "") +
+      (ultima ? '<p class="sub mb">' + LP.t("pil.2w") + ' ' + esc(LP.util.fechaHora(ultima.fecha)) + " · " + ultima.productos + " productos, " + ultima.clientes + " " + LP.t("pil.2y") + "</p>" : "") +
+      '<a class="btn btn-primario" href="#/config/traer-piloto" id="tp-abrir">' + IC.subir + LP.t("pil.2x") + "</a>";
   }
 
   return { uuidDe: uuidDe, sha1hex: sha1hex, leerDispositivo: leerDispositivo, hayPilotoAqui: hayPilotoAqui, leerRespaldo: leerRespaldo, preparar: preparar, previa: previa,

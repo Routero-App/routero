@@ -23,7 +23,7 @@ LP.datos = (function () {
   var espacio = { empresaId: null, idb: "lapopular", ls: PREFIJO_LS };
   function fijarEspacio(empresaId, nombre) {
     var id = empresaId ? String(empresaId).replace(/[^A-Za-z0-9_-]/g, "") : "";
-    if (empresaId && !id) throw new Error("Empresa inválida");
+    if (empresaId && !id) throw new Error(LP.t("alm.1"));
     espacio = id ? { empresaId: id, idb: "routero-emp-" + id, ls: "routero:emp:" + id + ":", nombre: String(nombre || "") }
                  : { empresaId: null, idb: "lapopular", ls: PREFIJO_LS };
   }
@@ -48,15 +48,15 @@ LP.datos = (function () {
   function abrirIDB() {
     return new Promise(function (ok, mal) {
       try {
-        if (!window.indexedDB) return mal(new Error("Sin IndexedDB"));
+        if (!window.indexedDB) return mal(new Error(LP.t("alm.2")));
         var pet = indexedDB.open(espacio.idb, 1);
         pet.onupgradeneeded = function () {
           if (!pet.result.objectStoreNames.contains("kv")) pet.result.createObjectStore("kv");
         };
         pet.onsuccess = function () { ok(pet.result); };
         pet.onerror = function () { mal(pet.error); };
-        pet.onblocked = function () { mal(new Error("IndexedDB bloqueada")); };
-        setTimeout(function () { mal(new Error("IndexedDB no respondió")); }, 4000);
+        pet.onblocked = function () { mal(new Error(LP.t("alm.3"))); };
+        setTimeout(function () { mal(new Error(LP.t("alm.4"))); }, 4000);
       } catch (e) { mal(e); }
     });
   }
@@ -80,7 +80,7 @@ LP.datos = (function () {
         pares.forEach(function (p) { st.put(p[1], p[0]); });
         tx.oncomplete = function () { ok(); };
         tx.onerror = function () { mal(tx.error); };
-        tx.onabort = function () { mal(tx.error || new Error("Transacción abortada")); };
+        tx.onabort = function () { mal(tx.error || new Error(LP.t("alm.5"))); };
       } catch (e) { mal(e); }
     });
   }
@@ -154,21 +154,21 @@ LP.datos = (function () {
     var imp = ((LP.semilla || {}).config || {}).impresion;
     var n = String(nombre || "");
     return { esquema: ESQUEMA,
-      empresa: { nombre: n || "Mi empresa", telefono: "", email: "", avisoLegal: "", lineaSoda: "", pie1: "", pie2: "¡Gracias por su compra!" },
+      empresa: { nombre: n || "Mi empresa", telefono: "", email: "", avisoLegal: "", lineaSoda: "", pie1: "", pie2: LP.t("alm.6") },
       marca: { nombre: n || "Mi empresa", nombreCorto: nombreCortoDe(n) || "Mi empresa", eslogan: "", logo: "", colorPrincipal: "#12263F", colorAcento: "#F0761E",
                telefono: "", email: "", sitioWeb: "", ciudad: "", estado: "", logoEnRecibo: false },
       impresion: imp ? U.clonar(imp) : { metodo: "passprnt", papel: "3", copias: 1, corte: "partial", puntos: { "3": 576, "4": 832 }, columnas: { "3": 42, "4": 60 }, mostrarFirma: true },
       numeracion: { proximoTicket: 1001, proximoRecibo: 1001, proximoCliente: 1000, proximaCotizacion: 1 },
       impuestos: { ivaPct: 0, ivaActivo: false, sodaCentavosOz: 0, sodaActivo: false },
       vendedores: [], vendedorActual: "", zonas: [], camiones: [], diasPorZona: {}, margenPorCaja: 0, pedidoMinimoCajas: 0,
-      tiposCliente: ["Tienda", "Restaurante", "Cafetería", "Oficina", "Otro"], categorias: ["General"] };
+      tiposCliente: [LP.t("alm.7"), LP.t("alm.8"), LP.t("alm.9"), LP.t("alm.a"), LP.t("alm.b")], categorias: ["General"] };
   }
   /** Empresa nueva de Routero: nombre propio, sin productos, sin clientes (solo el "Público en general" que usa el punto de venta), sin ventas. */
   function sembrarEmpresa(nombre) {
     db.config = configNeutra(nombre);
-    db.clientes = [{ id: "CL-0000", nombre: "Público en general", contacto: "", cargoContacto: "", telefono: "", telefono2: "", email: "", direccion: "", ciudad: "", estado: "", cp: "",
+    db.clientes = [{ id: "CL-0000", nombre: LP.t("alm.c"), contacto: "", cargoContacto: "", telefono: "", telefono2: "", email: "", direccion: "", ciudad: "", estado: "", cp: "",
       zona: "", tipo: "", estadoCliente: "Activo", vendedor: "", diasFijos: [], frecuencia: "Semanal", horaLlamar: "", formaContacto: "Llamada", formaPago: "", horaRecibir: "",
-      avisoChofer: "", notas: "Cliente de mostrador (ventas sin cliente registrado).", preciosEspeciales: {}, creado: new Date().toISOString(), actualizado: new Date().toISOString(), especial: true }];
+      avisoChofer: "", notas: LP.t("alm.f"), preciosEspeciales: {}, creado: new Date().toISOString(), actualizado: new Date().toISOString(), especial: true }];
     db.productos = []; db.ventas = []; db.pagos = []; db.movimientos = [];
     db.meta = { esquema: ESQUEMA, creado: new Date().toISOString(), empresaId: espacio.empresaId, nueva: true };
     COLECCIONES.forEach(function (c) { sucias[c] = true; });
@@ -325,7 +325,7 @@ LP.datos = (function () {
     var s = LP.semilla || {};
     sembrar();
     var c = db.config;
-    c.empresa = { nombre: "Mi empresa", telefono: "", email: "", avisoLegal: "", lineaSoda: "", pie1: "", pie2: "¡Gracias por su compra!" };
+    c.empresa = { nombre: "Mi empresa", telefono: "", email: "", avisoLegal: "", lineaSoda: "", pie1: "", pie2: LP.t("alm.6") };
     c.marca = { nombre: "Mi empresa", nombreCorto: "Mi empresa", eslogan: "", logo: "", colorPrincipal: "#12263F", colorAcento: "#F0761E",
                 telefono: "", email: "", sitioWeb: "", ciudad: "", estado: "", logoEnRecibo: false };
     c.vendedores = []; c.vendedorActual = ""; c.zonas = []; c.camiones = []; c.diasPorZona = {};
@@ -460,11 +460,11 @@ LP.datos = (function () {
     promesaGuardado = promesaGuardado.then(function () {
       if (motor === "indexeddb") {
         return escribirIDB(pares).catch(function () {
-          if (instantanea) throw new Error("No se guardó la cola en IndexedDB");
+          if (instantanea) throw new Error(LP.t("alm.g"));
           motor = lsDisponible() ? "localstorage" : "memoria";
           COLECCIONES.forEach(function (c) { sucias[c] = true; });
           setTimeout(guardarAhora, 0);
-          throw new Error("Reintentando guardado local");
+          throw new Error(LP.t("alm.h"));
         });
       }
       if (motor === "localstorage") {
@@ -472,7 +472,7 @@ LP.datos = (function () {
           pares.forEach(function (p) { localStorage.setItem(espacio.ls + p[0], JSON.stringify(p[1])); });
         } catch (e) { motor = "memoria"; throw e; }
       }
-      if (motor === "memoria") throw new Error("Sin almacenamiento");
+      if (motor === "memoria") throw new Error(LP.t("alm.i"));
     }).then(function () {
       ponerEstado("guardado");
     }).catch(function () {
@@ -671,7 +671,7 @@ LP.datos = (function () {
   function ajustarExistencia(vid, conteo, nota) {
     var x = variante(vid); if (!x) return null;
     var dif = conteo - (x.variante.existencias || 0);
-    var m = moverInventario(vid, "ajuste", dif, (nota ? nota + " · " : "") + "Conteo físico: " + conteo);
+    var m = moverInventario(vid, "ajuste", dif, (nota ? nota + " · " : "") + LP.t("alm.j") + " " + conteo);
     if (modoRoutero() && !m.demo) { var conteos = {}; conteos[m.id] = conteo; LP.syncEntidad.opInventario("ajuste", [m], nota, conteos); }
     cambiar(["productos", "movimientos"]);
     return m;
@@ -829,7 +829,7 @@ LP.datos = (function () {
     return n;
   }
   function agregarRango(tipo, r) {
-    if (!r || !(r.desde > 0) || !(r.hasta >= r.desde)) throw new Error("Reserva de números inválida");
+    if (!r || !(r.desde > 0) || !(r.hasta >= r.desde)) throw new Error(LP.t("alm.k"));
     rangos()[tipo].push({ desde: r.desde, hasta: r.hasta, siguiente: r.desde });
     sucias.meta = true;
   }
@@ -912,7 +912,7 @@ LP.datos = (function () {
    */
   function ventaEsDemo(b) {
     var c = cliente(b.clienteId), lineaDemo = (b.lineas || []).some(function (l) { var x = variante(l.varianteId); return x && x.producto.demo; });
-    if (lineaDemo && c && !c.demo && c.id !== "CL-0000") throw new Error("Los productos de prueba solo se pueden vender al Público en general o a clientes de prueba.");
+    if (lineaDemo && c && !c.demo && c.id !== "CL-0000") throw new Error(LP.t("alm.l"));
     return !!(lineaDemo || (c && c.demo));
   }
   function siguienteTicketDemo() {
@@ -971,7 +971,7 @@ LP.datos = (function () {
     b.demo = ventaEsDemo(b);
     var v = armarVenta(b);
     if (v.pedidoHojaId && db.ventas.some(function (otra) { return otra.pedidoHojaId === v.pedidoHojaId; })) {
-      throw new Error("Este pedido de la hoja ya tiene una venta.");
+      throw new Error(LP.t("alm.m"));
     }
     if (v.tipo === "cotizacion") {
       if (v.demo) v.cotizacion = "COT-DEMO-" + (db.ventas.filter(function (x) { return x.demo && x.tipo === "cotizacion"; }).length + 1);
@@ -1006,9 +1006,9 @@ LP.datos = (function () {
     v.inventarioDescontado = true;
     cacheCargadas = null;
     lineasDeInventario(v).forEach(function (l) {
-      var m = moverInventario(l.varianteId, "venta", -l.cajas, "Ticket #" + v.ticket, v.id, v.demo ? { demo: true } : null);
+      var m = moverInventario(l.varianteId, "venta", -l.cajas, LP.t("alm.n") + v.ticket, v.id, v.demo ? { demo: true } : null);
       var x = variante(l.varianteId);
-      if (m && x && x.variante.existencias < 0 && inventarioCargado(l.varianteId)) avisos.push(l.descripcion + ": quedan " + x.variante.existencias + " cajas (negativo)");
+      if (m && x && x.variante.existencias < 0 && inventarioCargado(l.varianteId)) avisos.push(l.descripcion + LP.t("alm.o") + " " + x.variante.existencias + " " + LP.t("alm.p"));
     });
     return avisos;
   }
@@ -1034,10 +1034,10 @@ LP.datos = (function () {
   /** Edita una venta sin pagos ni entrega: devuelve el inventario viejo y descuenta el nuevo. Mantiene el número. */
   function editarVenta(id, b, pagoInfo) {
     var vieja = venta(id);
-    if (!vieja || !sePuedeEditar(vieja)) throw new Error("Esta venta ya no se puede editar.");
-    if (modoRoutero() && vieja.enRoutero) throw new Error(permiso("venta:anular") ? "Una venta ya enviada a Routero no se puede editar. Anúlela y haga una nueva." : "Una venta ya enviada a Routero no se puede editar. Pida a quien pueda anular ventas que la anule, y haga una nueva.");
+    if (!vieja || !sePuedeEditar(vieja)) throw new Error(LP.t("alm.q"));
+    if (modoRoutero() && vieja.enRoutero) throw new Error(permiso("venta:anular") ? LP.t("alm.r") : LP.t("alm.s"));
     if (vieja.inventarioDescontado !== false) lineasDeInventario(vieja).forEach(function (l) {
-      moverInventario(l.varianteId, "anulacion", l.cajas, "Edición ticket #" + vieja.ticket + " (se devuelve lo anterior)", vieja.id, vieja.demo ? { demo: true } : null);
+      moverInventario(l.varianteId, "anulacion", l.cajas, LP.t("alm.t") + vieja.ticket + " " + LP.t("alm.dev"), vieja.id, vieja.demo ? { demo: true } : null);
     });
     if (vieja.demo) b.demo = true; else b.demo = ventaEsDemo(b);
     var nueva = armarVenta(b);
@@ -1067,7 +1067,7 @@ LP.datos = (function () {
   function anularVenta(id, motivo) {
     var v = venta(id);
     if (!v || v.estado === "anulada") return null;
-    if (!permiso("venta:anular")) throw new Error("Su perfil no puede anular ventas.");
+    if (!permiso("venta:anular")) throw new Error(LP.t("alm.u"));
     // lo que había antes: si Routero rechaza la anulación (sin permiso, o fuera de su alcance) se devuelve tal cual
     v.previaAnulacion = { estado: v.estado, anuladaEn: v.anuladaEn || null, motivoAnulacion: v.motivoAnulacion || "" };
     if (modoRoutero() && v.enRoutero) { LP.syncEntidad.opAnular(v, motivo); v.anuladaAqui = true; }
@@ -1076,7 +1076,7 @@ LP.datos = (function () {
     v.anuladaEn = new Date().toISOString();
     v.motivoAnulacion = motivo || "";
     if (v.tipo === "venta" && v.inventarioDescontado !== false) {
-      lineasDeInventario(v).forEach(function (l) { moverInventario(l.varianteId, "anulacion", l.cajas, "Anulación ticket #" + v.ticket, v.id, v.demo ? { demo: true } : null); });
+      lineasDeInventario(v).forEach(function (l) { moverInventario(l.varianteId, "anulacion", l.cajas, LP.t("alm.v") + v.ticket, v.id, v.demo ? { demo: true } : null); });
     }
     cambiar(["ventas", "productos", "movimientos"]);
     return v;
@@ -1095,7 +1095,7 @@ LP.datos = (function () {
     if (pre.motivoAnulacion) v.motivoAnulacion = pre.motivoAnulacion; else delete v.motivoAnulacion;
     delete v.anuladaAqui; delete v.previaAnulacion;
     if (v.tipo === "venta" && v.inventarioDescontado !== false) {
-      lineasDeInventario(v).forEach(function (l) { moverInventario(l.varianteId, "venta", -l.cajas, "Anulación rechazada · Ticket #" + v.ticket, v.id, v.demo ? { demo: true } : null); });
+      lineasDeInventario(v).forEach(function (l) { moverInventario(l.varianteId, "venta", -l.cajas, LP.t("alm.w") + v.ticket, v.id, v.demo ? { demo: true } : null); });
     }
     cambiar(["ventas", "productos", "movimientos"]);
     return true;
@@ -1229,22 +1229,22 @@ LP.datos = (function () {
    */
   function registrarPago(d) {
     var c = cliente(d.clienteId);
-    if (!c) throw new Error("Elija un cliente.");
-    if (!d.monto || d.monto <= 0) throw new Error("Escriba un monto mayor que cero.");
-    if (!permiso("cobro:registrar")) throw new Error("Su perfil no puede registrar cobros.");
+    if (!c) throw new Error(LP.t("alm.x"));
+    if (!d.monto || d.monto <= 0) throw new Error(LP.t("alm.y"));
+    if (!permiso("cobro:registrar")) throw new Error(LP.t("alm.z"));
     var apps = d.aplicaciones || distribuirPago(d.clienteId, d.monto).aplicaciones;
     apps = apps.filter(function (a) { return a.monto > 0; });
     var aplicado = apps.reduce(function (s, a) { return s + a.monto; }, 0);
-    if (aplicado > d.monto) throw new Error("Lo aplicado a los tickets es mayor que el monto.");
+    if (aplicado > d.monto) throw new Error(LP.t("alm.10"));
     apps.forEach(function (a) {
       var v = venta(a.ventaId);
-      if (!v || a.monto > saldoVenta(v)) throw new Error("El monto aplicado al ticket #" + (v ? v.ticket : "?") + " es mayor que su saldo.");
-      if (LP.permisos && LP.permisos.puedeCobrar && !LP.permisos.puedeCobrar(v)) throw new Error("Su perfil no puede cobrar el ticket #" + v.ticket + ".");
+      if (!v || a.monto > saldoVenta(v)) throw new Error(LP.t("alm.11") + (v ? v.ticket : "?") + " " + LP.t("alm.12"));
+      if (LP.permisos && LP.permisos.puedeCobrar && !LP.permisos.puedeCobrar(v)) throw new Error(LP.t("alm.13") + v.ticket + ".");
     });
-    if (d.monto > aplicado && !d.aFavor) throw new Error("El monto es mayor que lo que debe. Confirme que quede a favor del cliente.");
+    if (d.monto > aplicado && !d.aFavor) throw new Error(LP.t("alm.14"));
     var saldoAnterior = saldoCliente(c.id);
     var nDemo = apps.filter(function (a) { var v = venta(a.ventaId); return v && v.demo; }).length;
-    if (nDemo && nDemo !== apps.length) throw new Error("No mezcle en un mismo cobro tickets de prueba con tickets reales.");
+    if (nDemo && nDemo !== apps.length) throw new Error(LP.t("alm.15"));
     var demo = c.demo || nDemo > 0;
     var p = {
       id: nuevoId("PG-"), recibo: demo ? siguienteReciboDemo() : tomarRecibo(), fecha: new Date().toISOString(), clienteId: c.id,
@@ -1287,7 +1287,7 @@ LP.datos = (function () {
         if (ya) ya.monto += m; else p.aplicaciones.push({ ventaId: v.id, ticket: v.ticket, monto: m });
         libre -= m; total += m;
       });
-      p.nota = (p.nota ? p.nota + " · " : "") + "Saldo a favor aplicado el " + U.fechaCorta(new Date().toISOString());
+      p.nota = (p.nota ? p.nota + " · " : "") + LP.t("alm.16") + " " + U.fechaCorta(new Date().toISOString());
       cachePagado = null;
     });
     if (total) cambiar(["pagos"]);
@@ -1297,7 +1297,7 @@ LP.datos = (function () {
   function anularPago(id, motivo) {
     var p = pago(id);
     if (!p || p.anulado) return null;
-    if (modoRoutero() && p.enRoutero) throw new Error("Un cobro enviado a Routero solo se corrige anulando la venta.");
+    if (modoRoutero() && p.enRoutero) throw new Error(LP.t("alm.17"));
     p.anulado = true; p.anuladoEn = new Date().toISOString(); p.motivoAnulacion = motivo || "";
     cambiar(["pagos"]);
     return p;
@@ -1321,14 +1321,14 @@ LP.datos = (function () {
 
   /** Revisa que un objeto sea un respaldo válido. Devuelve texto de error o "". */
   function validarRespaldo(o) {
-    if (!o || typeof o !== "object" || !o.datos) return "El archivo no es un respaldo de Routero.";
+    if (!o || typeof o !== "object" || !o.datos) return LP.t("alm.18");
     var d = o.datos;
-    if (!d.config || !Array.isArray(d.clientes) || !Array.isArray(d.productos) || !Array.isArray(d.ventas)) return "Al respaldo le faltan partes.";
+    if (!d.config || !Array.isArray(d.clientes) || !Array.isArray(d.productos) || !Array.isArray(d.ventas)) return LP.t("alm.19");
     return "";
   }
   /** modo "reemplazar": todo como en el archivo. "combinar": agrega lo que no existe (por id). */
   function importarTodo(o, modo) {
-    if (sync || modoRoutero()) throw new Error("Restaure respaldos en una copia local antes de la conciliación.");
+    if (sync || modoRoutero()) throw new Error(LP.t("alm.1a"));
     var err = validarRespaldo(o);
     if (err) throw new Error(err);
     var d = o.datos;
@@ -1427,7 +1427,7 @@ LP.datos = (function () {
     }
     // existencias de ejemplo
     surtido.forEach(function (x) {
-      moverInventario(x.v.id, "entrada", 80, generico ? "Prueba · entrada de ejemplo" : "DEMO · Proveedor", "", { demo: true });
+      moverInventario(x.v.id, "entrada", 80, generico ? LP.t("alm.1q") : LP.t("alm.1r"), "", { demo: true });
       if (!x.v.minimo) { x.v.minimo = 10; x.v._minimoDemo = true; }
     });
     var clientesDemo = generico ? ejemplo.clientes : db.clientes.filter(function (c) { return c.id !== "CL-0000"; });
@@ -1455,7 +1455,7 @@ LP.datos = (function () {
       v.notas = "DEMO";
       if (pl.dias < 0) { v.entrega.estado = "entregado"; v.entrega.entregadoEn = f.toISOString(); v.entrega.recibidoPor = "DEMO"; }
       db.ventas.push(v);
-      v.lineas.forEach(function (l) { moverInventario(l.varianteId, "venta", -l.cajas, "DEMO · Ticket #" + v.ticket, v.id, { demo: true }); });
+      v.lineas.forEach(function (l) { moverInventario(l.varianteId, "venta", -l.cajas, LP.t("alm.1s") + v.ticket, v.id, { demo: true }); });
       if (pl.pago > 0) {
         var monto = Math.round(v.total * pl.pago);
         db.pagos.push({ id: U.id("PG-"), recibo: "REC-DEMO" + (k + 1), fecha: f.toISOString(), clienteId: c.id,

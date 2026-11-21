@@ -128,14 +128,16 @@ LP.syncEntidad = (function () {
   function idOp(o) { return o ? o.op_id : null; }
 
   /* ---- clientes ---- */
-  var CAMPOS_CLIENTE = ["nombre", "direccion", "telefono", "activo", "chofer_preferido"];
+  var CAMPOS_CLIENTE = ["nombre", "direccion", "telefono", "activo", "chofer_preferido", "precios_especiales"];
   function camposCliente(c) {
-    return { nombre: String(c.nombre || ""), direccion: String(c.direccion || ""), telefono: String(c.telefono || ""),
+    var r = { nombre: String(c.nombre || ""), direccion: String(c.direccion || ""), telefono: String(c.telefono || ""),
              activo: c.estadoCliente !== "Inactivo", chofer_preferido: UUID.test(c.choferPreferido || "") ? c.choferPreferido : null };
+    if (LP.permisos ? LP.permisos.puede("config:empresa") : sesion().rol === "dueno") r.precios_especiales = JSON.parse(JSON.stringify(c.preciosEspeciales || {}));
+    return r;
   }
   function difCampos(actual, base, claves) {
     var d = {}, n = 0;
-    claves.forEach(function (k) { if (!base || actual[k] !== base[k]) { d[k] = actual[k]; n++; } });
+    claves.forEach(function (k) { if (actual[k] !== undefined && (!base || JSON.stringify(actual[k]) !== JSON.stringify(base[k]))) { d[k] = actual[k]; n++; } });
     return n ? d : null;
   }
   function mapaClientes() {
@@ -634,7 +636,11 @@ LP.syncEntidad = (function () {
         ponerTicket(v, r.ticket, T);
         if (typeof r.total_centavos === "number" && r.total_centavos !== v.total) avisar("venta", v.id, "El total de la venta #" + v.ticket + " en Routero (" + r.total_centavos + " centavos) no coincide con el de este dispositivo (" + v.total + ").");
       }
-      if (v && r.bajo_lista) v.bajoLista = true;
+      if (v) {
+        v.bajoLista = !!r.bajo_lista; v.precioEspecialAplicado = !!r.precio_especial_aplicado; v.cambioManualPrecio = !!r.cambio_manual_precio;
+        (r.precios_lineas || []).forEach(function (a) { var l = v.lineas.find(function (x) { return x.id === a.id; });
+          if (l) { l.origenPrecio = a.origen; l.especial = a.origen === "especial"; l.precioLista = a.lista; } });
+      }
       if (r.ruta_id && op.cambios.asignar) {     // la parada ya existe en Routero (la ruta puede ser otra de la que se pidió: la de ese camión y día)
         var a = op.cambios.asignar, c = cola();
         rutasEmpresa()[claveRuta(a.fecha, a.camion_id)] = r.ruta_id;
@@ -709,7 +715,7 @@ LP.syncEntidad = (function () {
       var pend = pendientesDe("clientes", rid);
       if (pend.length) return guardarAparte(pend, f.fila);
       var base = { nombre: String(d.nombre || ""), direccion: String(d.direccion || ""), telefono: String(d.telefono || ""), activo: d.activo !== false,
-                   chofer_preferido: UUID.test(d.chofer_preferido || "") ? d.chofer_preferido : null };
+                   chofer_preferido: UUID.test(d.chofer_preferido || "") ? d.chofer_preferido : null, precios_especiales: d.precios_especiales || {} };
       var c = D().cliente(localId);
       if (!c) {
         if (!base.activo) return;
@@ -720,6 +726,7 @@ LP.syncEntidad = (function () {
         D().clientes().splice(D().clientes().indexOf(c), 1); T.clientes = true; return;
       }
       c.nombre = base.nombre; c.direccion = base.direccion; c.telefono = base.telefono; c.choferPreferido = base.chofer_preferido || "";
+      c.preciosEspeciales = JSON.parse(JSON.stringify(base.precios_especiales));
       if (!base.activo) c.estadoCliente = "Inactivo"; else if (c.estadoCliente === "Inactivo") c.estadoCliente = "Activo";
       c.version = f.fila.version; c.remoto = base;
       T.clientes = true;
@@ -799,6 +806,7 @@ LP.syncEntidad = (function () {
       v.version = fila.version;
       if (fila.creada_por && !v.creadaPor) v.creadaPor = fila.creada_por;
       v.bajoLista = !!fila.bajo_lista;
+      v.precioEspecialAplicado = !!d.precio_especial_aplicado; v.cambioManualPrecio = !!d.cambio_manual_precio;
       if (fila.ticket && v.ticket !== fila.ticket && v.origen === "servidor") { v.ticket = fila.ticket; }
       soltarHuerfanas(v, T);
       if (fila.estado === "anulada" && v.estado !== "anulada") {
@@ -816,7 +824,8 @@ LP.syncEntidad = (function () {
       var d = fila.datos || {}, x = D().variante(fila.variante_id);
       v.lineas.push({ id: f.id, productoId: d.productoId || (x ? x.producto.id : ""), varianteId: fila.variante_id, descripcion: d.descripcion || "",
         cajas: fila.cantidad, precio: fila.precio_centavos, unidades: d.unidades || null, oz: d.oz || null,
-        aplicaSodaTax: !!d.aplicaSodaTax, especial: !!d.especial, sku: d.sku || "" });
+        aplicaSodaTax: !!d.aplicaSodaTax, especial: d.origen_precio ? d.origen_precio === "especial" : !!d.especial,
+        origenPrecio: d.origen_precio || "", precioLista: fila.precio_lista_centavos, sku: d.sku || "" });
       T.ventas = true;
     },
     pagos: function (f, T) {

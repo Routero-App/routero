@@ -69,13 +69,7 @@
 
   // Preferencias de presentación: no conceden permisos ni cambian el orden guardado.
   function vistaRuta() {
-    var cfg = D.config(), v = cfg.vistas && cfg.vistas.ruta, campos = {};
-    v = v && typeof v === "object" ? v : {};
-    var src = v.campos && typeof v.campos === "object" ? v.campos : {};
-    ["direccion", "telefono", "saldo", "productos", "notas"].forEach(function (k) {
-      campos[k] = typeof src[k] === "boolean" ? src[k] : k !== "productos";
-    });
-    return { modo: v.modo === "zona" ? "zona" : "lista", campos: campos };
+    return LP.pers.vistaRuta();       // personalización de la empresa; con config.vistas.ruta de antes como respaldo
   }
   function campoRuta(modoChofer, k) { return !modoChofer || vistaRuta().campos[k]; }
   function listaChofer(paradas, vista) {

@@ -164,13 +164,13 @@ begin
 end $$;
 
 create function public.routero_borrado_objeto_listo(p_id uuid,p_lease uuid,p_nombre text) returns void
-language plpgsql security definer set search_path='' as $
+language plpgsql security definer set search_path='' as $$
 begin
  update routero_private.borrados b set objetos_compartidos=coalesce((
    select jsonb_agg(x) from jsonb_array_elements(b.objetos_compartidos)x where x->>'name'<>p_nombre
  ),'[]') where b.id=p_id and b.lease=p_lease and b.lease_hasta>now();
  if not found then raise exception 'lease invalido' using errcode='42501';end if;
-end $;
+end $$;
 revoke all on function public.routero_borrado_objeto_listo(uuid,uuid,text) from public,anon,authenticated;
 grant execute on function public.routero_borrado_objeto_listo(uuid,uuid,text) to service_role;
 
@@ -243,10 +243,10 @@ end $$;
 revoke all on function public.routero_borrado_tomar(uuid),public.routero_borrado_datos(uuid,uuid),public.routero_borrado_completar(uuid,uuid) from public,anon,authenticated;
 grant execute on function public.routero_borrado_tomar(uuid),public.routero_borrado_datos(uuid,uuid),public.routero_borrado_completar(uuid,uuid) to service_role;
 create function public.routero_politica_borrado() returns jsonb
-language sql stable security definer set search_path='' as $
+language sql stable security definer set search_path='' as $$
  select coalesce((select jsonb_build_object('configurada',true,'evidencia_dias',evidencia_dias,'fundamento',fundamento)
  from routero_private.politica_borrado where unico),jsonb_build_object('configurada',false))
-$;
+$$;
 revoke all on function public.routero_politica_borrado() from public;
 grant execute on function public.routero_politica_borrado() to anon,authenticated;
 commit;

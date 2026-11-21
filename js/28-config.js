@@ -9,7 +9,7 @@
   var U = LP.util, ui = LP.ui, D = LP.datos, IC = LP.ui.IC, voc = LP.voc;
   var SECCIONES = [["empresa", "Empresa y recibo"], ["personalizar", "Personalizar"], ["impresora", "Impresora"], ["numeracion", "Numeración"], ["impuestos", "Impuestos"], ["inventario", "Inventario"],
     ["vendedores", "Vendedores"], ["zonas", "Zonas y días"], ["camiones", "Camiones"], ["precio", "Precio y mínimo"],
-    ["equipo", "Equipo"], ["respaldo", "Respaldo"], ["demo", "Material de prueba"], ["borrar", "Borrar todo"], ["acerca", "Acerca de"]];
+    ["equipo", "Equipo"], ["traer-piloto", "Traer datos del piloto"], ["respaldo", "Respaldo"], ["demo", "Material de prueba"], ["borrar", "Borrar todo"], ["acerca", "Acerca de"]];
   /** Nombre de la sección en el menú de Configuración: vendedores y camiones usan el vocabulario de la empresa. */
   function nombreSeccion(s) {
     if (s[0] === "vendedores") return LP.voc("vendedor", { plural: true, mayus: true });
@@ -18,12 +18,13 @@
   }
   /** Secciones que esta persona puede ver ("Equipo" solo existe con inicio de sesión). */
   function seccionesVisibles() {
-    return SECCIONES.filter(function (s) { return (s[0] !== "equipo" || (LP.login && LP.login.activo && LP.permisos.actual())) && LP.permisos.puede("config:" + s[0]); });
+    return SECCIONES.filter(function (s) { return ((s[0] !== "equipo" && s[0] !== "traer-piloto") || (LP.login && LP.login.activo && LP.permisos.actual())) && LP.permisos.puede("config:" + s[0]); });
   }
 
   LP.pantallas.config = {
     render: function (el, args) {
       var SEC = seccionesVisibles();
+      if (args[0] === "traer-piloto" && LP.login && LP.login.activo) return LP.traerPiloto.pantalla(el);
       if (args[0] === "importar-clientes") return LP.importar.clientes(el);
       if (args[0] === "importar-productos") return LP.importar.productos(el);
       ui.encabezado("Configuración", "Datos del negocio, impresora, respaldo y más");
@@ -56,6 +57,9 @@
   var SECCIONES_FN = {
     /* ---------------- Personalizar: vocabulario, módulos, vistas, recibo y aspecto (js/28-personalizar.js) ---------------- */
     personalizar: function (el) { LP.personalizarUI.pintar(el); },
+
+    /* ---------------- Traer datos del piloto (solo con inicio de sesión; js/29-traer-piloto.js) ---------------- */
+    "traer-piloto": function (el) { LP.traerPiloto.tarjeta(el); },
 
     /* ---------------- Equipo (solo con inicio de sesión) ---------------- */
     equipo: function (el) { LP.login.pintarEquipo(el); },

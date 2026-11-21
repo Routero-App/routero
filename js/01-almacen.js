@@ -404,6 +404,16 @@ LP.datos = (function () {
     return p;
   }
 
+  /** Guarda un lote de cambios locales con sus operaciones (importaciones grandes) en UNA transacción, sin lanzar la sincronización. */
+  function guardarLote(colecciones) {
+    (colecciones || []).forEach(function (c) { sucias[c] = true; });
+    sucias.cola = true;
+    invalidar();
+    var p = guardarAhora();
+    avisar();
+    return p;
+  }
+
   function copiaSync() {
     var copia = U.clonar(exportarTodo().datos);
     delete copia.config.impresion;
@@ -1496,7 +1506,7 @@ LP.datos = (function () {
     copiaSync: copiaSync, aplicarSync: aplicarSync, vincularSync: vincularSync, guardarSync: guardarSync,
     quedanEnRango: quedanEnRango, agregarRango: agregarRango, verProximo: verProximo, usaRangos: usaRangos,
     huboSinRango: function () { var s = sinRango; sinRango = false; return s; },
-    cola: function () { return db.cola; }, encolarOp: encolarOp, colaCambio: colaCambio, remotoAplicado: remotoAplicado, nuevoId: nuevoId,
+    cola: function () { return db.cola; }, encolarOp: encolarOp, colaCambio: colaCambio, remotoAplicado: remotoAplicado, guardarLote: guardarLote, nuevoId: nuevoId,
     iniciar: iniciar, iniciarSinEmpresa: iniciarSinEmpresa, empresaEspacio: function () { return espacio.empresaId; }, nombreBase: function () { return espacio.idb; }, guardarAhora: guardarAhora, fusionarSemilla: fusionarSemilla,
     motor: function () { return motor; }, estado: function () { return estado; },
     alCambiar: function (fn) { oyentes.push(fn); },

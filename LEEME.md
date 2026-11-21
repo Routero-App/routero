@@ -47,6 +47,7 @@ lapopular-app/
   js/28-config.js         Configuración (empresa, impresora, numeración, impuestos, vendedores, zonas,
                           camiones, precio, respaldo, demostración, borrar todo, acerca de)
   js/29-importar.js       Importar clientes/productos desde CSV (mapeo de columnas, vista previa, duplicados)
+  js/29-traer-piloto.js   Configuración → Traer datos del piloto: lee la base "lapopular" (solo lectura) o un respaldo .json y trae catálogo, clientes (con precios especiales), existencias y marca a la empresa por la cola normal; ids deterministas, tabla de correspondencias, lotes, reanudable
   js/99-arranque.js       Arranque: carga datos → revisa regreso de PassPRNT → dibuja → registra el service worker
   sw.js                   Service worker (modo sin internet cuando se publica en un hosting)
   manifest.webmanifest    Nombre, colores e íconos para "Agregar a pantalla de inicio"

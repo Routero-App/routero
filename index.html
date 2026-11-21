@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -9,7 +9,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Routero">
-  <title>Routero · Ventas</title>
+  <title data-i18n="idx.titulo">Routero · Sales</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="iconos/icono-192.png">
   <link rel="apple-touch-icon" href="iconos/icono-180.png">
@@ -119,17 +119,17 @@
   </script>
 
   <!-- Pantalla mientras se cargan los datos -->
-  <div id="cargando" class="cargando"><div class="cargando-logo">ROUTERO</div><p>Cargando datos…</p></div>
+  <div id="cargando" class="cargando"><div class="cargando-logo">ROUTERO</div><p data-i18n="idx.carga">Loading data…</p></div>
 
   <div id="app" class="app">
     <!-- Barra lateral (en iPad horizontal) / cajón (en pantallas angostas) -->
-    <aside id="barra" class="barra" aria-label="Menú principal">
+    <aside id="barra" class="barra" aria-label="Main menu" data-i18n-attr="aria-label:idx.menu">
       <div class="marca">
         <div class="marca-nombre">ROUTERO</div>
         <div class="marca-sub"></div>
       </div>
       <nav id="nav-lateral" class="nav-lateral"></nav>
-      <button type="button" id="vendedor-actual" class="vendedor-actual" aria-label="Cambiar vendedor"></button>
+      <button type="button" id="vendedor-actual" class="vendedor-actual" aria-label="Change sales rep" data-i18n-attr="aria-label:idx.vend"></button>
     </aside>
     <div id="cajon-fondo" class="cajon-fondo"></div>
 
@@ -145,24 +145,27 @@
         </div>
       </header>
       <div id="contenido" class="contenido"></div>
-      <footer class="legal-footer" aria-label="Documentos de Routero">
-        <a href="legal/terminos.html" target="_blank" rel="noopener" data-legal-doc="terminos">Términos</a> ·
-        <a href="legal/privacidad.html" target="_blank" rel="noopener" data-legal-doc="privacidad">Privacidad</a> ·
-        <a href="legal/cookies.html" target="_blank" rel="noopener" data-legal-doc="cookies">Cookies</a> ·
-        <a href="legal/reembolsos.html" target="_blank" rel="noopener" data-legal-doc="reembolsos">Reembolsos</a>
+      <footer class="legal-footer" aria-label="Routero documents" data-i18n-attr="aria-label:idx.docs">
+        <a href="legal/terminos.html" target="_blank" rel="noopener" data-legal-doc="terminos" data-i18n="idx.term">Terms</a> ·
+        <a href="legal/privacidad.html" target="_blank" rel="noopener" data-legal-doc="privacidad" data-i18n="idx.priv">Privacy</a> ·
+        <a href="legal/cookies.html" target="_blank" rel="noopener" data-legal-doc="cookies" data-i18n="idx.cook">Cookies</a> ·
+        <a href="legal/reembolsos.html" target="_blank" rel="noopener" data-legal-doc="reembolsos" data-i18n="idx.reem">Refunds</a>
       </footer>
     </main>
 
     <!-- Barra inferior (teléfono / iPad vertical) -->
-    <nav id="barra-inferior" class="barra-inferior" aria-label="Menú rápido"></nav>
+    <nav id="barra-inferior" class="barra-inferior" aria-label="Quick menu" data-i18n-attr="aria-label:idx.rapido"></nav>
   </div>
 
   <div id="capa-modales"></div>
   <div id="toasts" class="toasts" aria-live="polite"></div>
-  <noscript>Esta aplicación necesita JavaScript activado.</noscript>
+  <noscript>This app needs JavaScript enabled.</noscript>
 
   <!-- Orden de carga: utilidades → semilla → datos → recibos → interfaz → pantallas → arranque -->
   <script src="js/02-util.js"></script>
+  <script src="js/03-i18n.js"></script>
+  <script src="js/i18n/en.js"></script>
+  <script src="js/i18n/es.js"></script>
   <script src="js/00-datos-semilla.js"></script>
   <script src="js/00-datos-ejemplo.js"></script>
   <script src="js/01-almacen.js"></script>

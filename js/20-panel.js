@@ -9,18 +9,18 @@
   }
   function tarjeta(t, v) { return '<div class="tarjeta"><div class="sub">' + esc(t) + '</div><div class="num">' + esc(v) + '</div></div>'; }
   function tabla(filas, clave, d) {
-    var cobra = modulo("cobros", d), chofer = clave === "chofer";
+    var cobra = modulo("cobros", d), entrega = modulo("entregas", d);
     var h = '<h2>Por ' + esc(LP.voc(clave)) + '</h2>';
     if (!filas.length) return h + '<p class="sub">Sin movimientos en este periodo.</p>';
     h += '<div style="overflow-x:auto;max-width:100%" tabindex="0" role="region" aria-label="Resultados por ' + esc(LP.voc(clave)) + '"><table class="tabla"><thead><tr>' +
       '<th>' + esc(LP.voc(clave, { mayus: true })) + '</th><th>Ventas</th><th>Total</th><th>' + esc(LP.voc("unidad", { plural: true, mayus: true })) + '</th>' +
       (cobra ? '<th>Cobrado de estas ventas</th><th>Saldo actual</th>' : '') +
-      (chofer ? '<th>Entregadas</th><th>Pendientes</th><th>Incidencias</th>' : '<th>Bajo lista</th><th>Con precio especial</th><th>Con cambio manual</th>') + '</tr></thead><tbody>';
+      (entrega ? '<th>Entregadas</th><th>Pendientes</th><th>Incidencias</th>' : '') + '<th>Bajo lista</th><th>Con precio especial</th><th>Con cambio manual</th>' + '</tr></thead><tbody>';
     filas.forEach(function (f) {
       h += '<tr><td>' + esc(f.nombre) + '</td><td>' + numero(f.ventas) + '</td><td>' + esc(dinero(f.total_centavos)) + '</td><td>' + numero(f.unidades) + '</td>' +
         (cobra ? '<td>' + esc(dinero(f.cobrado_centavos)) + '</td><td>' + esc(dinero(f.saldo_centavos)) + '</td>' : '') +
-        (chofer ? '<td>' + numero(f.entregadas) + '</td><td>' + numero(f.pendientes) + '</td><td>' + numero(f.incidencias) + '</td>' :
-          '<td>' + numero(f.bajo_lista) + '</td><td>' + numero(f.precio_especial) + '</td><td>' + numero(f.cambio_manual) + '</td>') + '</tr>';
+        (entrega ? '<td>' + numero(f.entregadas) + '</td><td>' + numero(f.pendientes) + '</td><td>' + numero(f.incidencias) + '</td>' : '') +
+          '<td>' + numero(f.bajo_lista) + '</td><td>' + numero(f.precio_especial) + '</td><td>' + numero(f.cambio_manual) + '</td>' + '</tr>';
     });
     return h + '</tbody></table></div>';
   }
@@ -34,7 +34,8 @@
     h += '</div><p class="sub mt-s">Ventas activas por fecha de emisión, desde el inicio del periodo hasta hoy.' +
       (modulo("cobros", d) ? ' Los cobros del periodo incluyen abonos a ventas anteriores; el saldo es el pendiente actual de las ventas emitidas en el periodo.' : '') + '</p>' +
       tabla(d.vendedores || [], "vendedor", d) +
-      '<p class="sub">Bajo lista cuenta ventas. Una venta puede incluir precio especial y cambio manual; las columnas pueden coincidir. Ventas antiguas pueden carecer del detalle del origen.</p>';
+      '<p class="sub">Bajo lista cuenta ventas. Una venta puede incluir precio especial y cambio manual; las columnas pueden coincidir. Ventas antiguas pueden carecer del detalle del origen.' +
+      (modulo("entregas", d) ? ' En ventas por ' + esc(LP.voc("vendedor")) + ', la entrega es su estado actual en la última ruta; pendientes incluye ventas sin ruta.' : '') + '</p>';
     if (modulo("entregas", d)) h += tabla(d.choferes || [], "chofer", d) +
       '<p class="sub">Por fecha de ruta: cada venta aparece en su última parada del periodo, aunque se haya emitido antes.' + (modulo("cobros", d) ? ' Cobrado y saldo corresponden a esas ventas; no identifican quién recibió el dinero.' : '') + '</p>';
     return h;

@@ -417,10 +417,8 @@ LP.login = (function () {
       if (LP.ui && LP.ui.refrescar) LP.ui.refrescar();       // vuelve a dibujar el menú y la pantalla con los nombres nuevos
     }, function () { /* sin red: se vuelve a intentar luego */ });
   }
-  if (typeof document !== "undefined") {
-    document.addEventListener("visibilitychange", function () { if (!document.hidden) traerPersonalizacion(); });
-    window.addEventListener("online", function () { traerPersonalizacion(); });
-  }
+  if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("visibilitychange", function () { if (!document.hidden) traerPersonalizacion(); });
+  if (typeof window !== "undefined" && window.addEventListener) window.addEventListener("online", function () { traerPersonalizacion(); });
   function salir() {
     if(LP.legal)LP.legal.cerrarSesion();
     var fin = function () { LP.permisos.poner(null); location.reload(); };

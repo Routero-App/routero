@@ -72,7 +72,7 @@
           var saldo = D.saldoVenta(v);
           var estado = v.estado === "anulada" ? ui.insignia("Anulada", "neutro") : v.tipo === "cotizacion" ? ui.insignia(v.convertidaA ? "Convertida" : "Cotización", "info") :
             saldo > 0 ? '<span class="rojo negrita">' + U.dinero(saldo) + "</span>" : '<span class="insignia ok">Pagado</span>';
-          var num = (v.tipo === "cotizacion" ? esc(v.cotizacion) : "#" + v.ticket + ui.provisional(v.ticketProvisional)) + (v.demo ? ' <span class="insignia neutro">DEMO</span>' : "") + (v.bajoLista ? ' <span class="insignia aviso" title="Se vendió por debajo del precio de lista">Bajo lista</span>' : "");
+          var num = (v.tipo === "cotizacion" ? esc(v.cotizacion) : "#" + v.ticket + ui.provisional(v.ticketProvisional)) + LP.comun.insigniaPrueba(v) + (v.bajoLista ? ' <span class="insignia aviso" title="Se vendió por debajo del precio de lista">Bajo lista</span>' : "");
           return '<tr class="clic" data-id="' + esc(v.id) + '"><td class="negrita tabular ocultar-movil">' + num + "</td>" +
             '<td><div class="negrita solo-movil">' + num + '</div><div class="nombre-fila">' + esc(v.cliente.nombre) + '</div><div class="sub">' + esc(v.cliente.direccion) + '</div><div class="sub solo-movil">' + esc(U.fechaHora(v.fecha)) + "</div></td>" +
             '<td class="ocultar-movil">' + esc(v.cliente.zona) + '</td><td class="ocultar-movil">' + esc(U.fechaCorta(v.fecha)) + '<div class="sub">' + esc(U.hora(v.fecha)) + "</div></td>" +
@@ -165,7 +165,7 @@
     var esCot = v.tipo === "cotizacion";
     var saldo = D.saldoVenta(v), pagado = D.pagadoVenta(v.id);
     var titulo = esCot ? "Cotización " + (v.cotizacion || "") : "Ticket #" + v.ticket;
-    ui.encabezado(titulo, (esCot ? "" : (v.invoice || "") + " · ") + U.fechaHora(v.fecha) + " · " + (v.vendedor || "") + (v.demo ? " · DEMO" : ""),
+    ui.encabezado(titulo, (esCot ? "" : (v.invoice || "") + " · ") + U.fechaHora(v.fecha) + " · " + (v.vendedor || "") + (v.demo ? " · Prueba" : ""),
       '<a class="btn btn-secundario" href="#/ventas">' + IC.atras + "Ventas</a>");
     var acc = [];
     acc.push('<button type="button" class="btn btn-primario" data-a="recibo">' + IC.imprimir + (esCot ? "Ver / imprimir" : "Reimprimir") + "</button>");

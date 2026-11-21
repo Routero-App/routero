@@ -9,7 +9,7 @@
   var U = LP.util, ui = LP.ui, D = LP.datos, IC = LP.ui.IC, voc = LP.voc;
   var SECCIONES = [["empresa", "Empresa y recibo"], ["personalizar", "Personalizar"], ["impresora", "Impresora"], ["numeracion", "Numeración"], ["impuestos", "Impuestos"], ["inventario", "Inventario"],
     ["vendedores", "Vendedores"], ["zonas", "Zonas y días"], ["camiones", "Camiones"], ["precio", "Precio y mínimo"],
-    ["equipo", "Equipo"], ["respaldo", "Respaldo"], ["demo", "Demostración"], ["borrar", "Borrar todo"], ["acerca", "Acerca de"]];
+    ["equipo", "Equipo"], ["respaldo", "Respaldo"], ["demo", "Material de prueba"], ["borrar", "Borrar todo"], ["acerca", "Acerca de"]];
   /** Nombre de la sección en el menú de Configuración: vendedores y camiones usan el vocabulario de la empresa. */
   function nombreSeccion(s) {
     if (s[0] === "vendedores") return LP.voc("vendedor", { plural: true, mayus: true });
@@ -475,16 +475,13 @@
 
     /* ---------------- Demostración ---------------- */
     demo: function (el) {
-      var hay = D.hayDemo();
-      el.innerHTML = cab("Datos de demostración", "Para practicar: crea 6 ventas, 3 pagos, existencias y entregas de ejemplo, marcadas DEMO (tickets 90001+, no usan la numeración real).") +
-        '<div class="grupo-botones"><button type="button" class="btn" data-a="cargar"' + (hay ? " disabled" : "") + ">Cargar datos de demostración</button>" +
-        '<button type="button" class="btn btn-peligro-borde" data-a="borrar"' + (hay ? "" : " disabled") + ">Borrar datos de demostración</button></div>";
-      ui.al(el, "click", "[data-a]", function (b) {
-        if (b.getAttribute("data-a") === "cargar") {
-          if (D.cargarDemo()) { ui.toast("Datos de demostración cargados"); ui.refrescar(); } else ui.avisar("No se pudieron cargar (¿ya hay datos DEMO?).", "Demostración");
-        } else ui.confirmar("Se borrarán todas las ventas, pagos y movimientos marcados DEMO (y se revierten sus existencias). Lo demás no se toca.", { titulo: "Borrar demostración", textoSi: "Borrar DEMO", peligro: true })
-          .then(function (si) { if (si) { D.borrarDemo(); ui.toast("Datos DEMO borrados"); ui.refrescar(); } });
-      });
+      var hay = D.hayDemo(), routero = !!(D.empresaEspacio && D.empresaEspacio());
+      el.innerHTML = cab("Material de prueba", routero
+        ? "Para practicar sin riesgo: carga productos, clientes, ventas, cobros y entregas inventados, marcados “Prueba”. Viven solo en este dispositivo: no se envían a Routero, no usan sus números de ticket y no cuentan como ventas reales. Se borran con un toque."
+        : "Para practicar: crea ventas, pagos, existencias y entregas de ejemplo, marcadas Prueba (tickets 90001+, no usan la numeración real).") +
+        '<div class="grupo-botones"><button type="button" class="btn" data-a="cargar"' + (hay ? " disabled" : "") + ">Cargar material de prueba</button>" +
+        '<button type="button" class="btn btn-peligro-borde" data-a="borrar"' + (hay ? "" : " disabled") + ">Borrar material de prueba</button></div>";
+      ui.al(el, "click", "[data-a]", function (b) { LP.comun.accionPrueba(b.getAttribute("data-a")); });
     },
 
     /* ---------------- Borrar todo ---------------- */

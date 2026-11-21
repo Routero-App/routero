@@ -186,7 +186,7 @@
       var trozo = r.slice(pagH * POR_PAGINA, (pagH + 1) * POR_PAGINA);
       el.querySelector("#ph-lista").innerHTML = r.length ? '<div class="tabla-env"><table class="tabla"><thead><tr><th>Recibo</th><th>Cliente</th><th class="ocultar-movil">Fecha</th><th>Método</th><th class="num">Monto</th></tr></thead><tbody>' +
         trozo.map(function (p) {
-          return '<tr class="clic" data-pago="' + esc(p.id) + '"><td class="negrita">' + esc(p.recibo) + ui.provisional(p.reciboProvisional) + (p.demo ? ' <span class="insignia neutro">DEMO</span>' : "") + '</td><td><div class="nombre-fila">' + esc(p.cliente.nombre) + '</div><div class="sub">' +
+          return '<tr class="clic" data-pago="' + esc(p.id) + '"><td class="negrita">' + esc(p.recibo) + ui.provisional(p.reciboProvisional) + LP.comun.insigniaPrueba(p) + '</td><td><div class="nombre-fila">' + esc(p.cliente.nombre) + '</div><div class="sub">' +
             esc(p.aplicaciones.map(function (a) { return "#" + a.ticket; }).join(", ")) + '</div></td><td class="ocultar-movil">' + esc(U.fechaHora(p.fecha)) + "</td><td>" + esc(p.metodo) + (p.referencia ? '<div class="sub">' + esc(p.referencia) + "</div>" : "") + "</td>" +
             '<td class="num">' + (p.anulado ? ui.insignia("Anulado", "neutro") + ' <s class="terc">' + U.dinero(p.monto) + "</s>" : '<span class="verde negrita">' + U.dinero(p.monto) + "</span>") + "</td></tr>";
         }).join("") + "</tbody></table></div>" + LP.comun.paginador(pagH, r.length, POR_PAGINA) : ui.vacio("Sin pagos", "Los pagos registrados aparecen aquí.");

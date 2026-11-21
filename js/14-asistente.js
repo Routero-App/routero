@@ -116,6 +116,7 @@ LP.asistente = (function () {
       var ops = [["vacio", "Empezar vacío", "Agrego mis productos uno por uno en Catálogo."],
                  ["csv", "Importar mi lista (CSV)", "Tengo una hoja de Excel o Google Sheets con mis productos."],
                  ["ejemplo", "Usar catálogo de ejemplo", "Para probar la aplicación con productos ya cargados (bebidas y snacks)."]];
+      if (datos().empresaEspacio && datos().empresaEspacio()) ops.pop();   // Routero: el catálogo de La Popular no se ofrece; para practicar, Configuración → "Cargar material de prueba"
       cuerpo.innerHTML = puntos() + "<h3>Su catálogo de productos</h3><p class='sub mb'>¿Cómo quiere empezar?</p>" +
         '<div class="opciones-variante as-opciones">' + ops.map(function (o) {
           return '<button type="button" class="opcion-var' + (est.catalogo === o[0] ? " activo" : "") + '" data-op="' + o[0] + '" id="as-op-' + o[0] + '"><span class="ov-nombre">' + esc(o[1]) + '</span><span class="ov-det">' + esc(o[2]) + "</span></button>";

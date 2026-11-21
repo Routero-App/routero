@@ -116,7 +116,7 @@ LP.marca = (function () {
     if (firma === firmaAplicada) return;
     firmaAplicada = firma;
     aplicarBasico(m);
-    try { localStorage.setItem(CLAVE_CACHE, JSON.stringify({ nombreCorto: m.nombreCorto, nombre: m.nombre, eslogan: m.eslogan || "",  colorPrincipal: m.colorPrincipal, colorAcento: m.colorAcento })); } catch (e) { /* nada */ }
+    if (!(LP.login && LP.login.activo)) try { localStorage.setItem(CLAVE_CACHE, JSON.stringify({ nombreCorto: m.nombreCorto, nombre: m.nombre, eslogan: m.eslogan || "",  colorPrincipal: m.colorPrincipal, colorAcento: m.colorAcento })); } catch (e) { /* nada */ }
   }
   /** Vista previa en vivo (sin guardar). Pasar null para volver a lo guardado. */
   function vistaPrevia(m) {

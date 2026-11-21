@@ -1,0 +1,12 @@
+node_modules/
+www/
+android/
+ios/
+resources/
+*.keystore
+*.jks
+*.p12
+*.p8
+*.mobileprovision
+*.cer
+local.properties

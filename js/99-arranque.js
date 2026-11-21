@@ -39,6 +39,7 @@ LP.VERSION = "1.4.0-perfiles";
   /** PWA: funciona sin internet una vez abierta. No aplica a file:// ni a dist/index.html. */
   function registrarSW() {
     if (window.LP_SIN_SW) return;
+    if (LP.nativo && LP.nativo.activo) return;      // app de las tiendas: los archivos ya van dentro del paquete (ver 17-nativo.js)
     if (!("serviceWorker" in navigator)) return;
     if (!/^https?:$/.test(location.protocol)) return;
     navigator.serviceWorker.register("sw.js").catch(function () { /* sin modo sin conexión: la app sigue funcionando */ });

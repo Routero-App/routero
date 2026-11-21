@@ -28,6 +28,16 @@ jobs:
           n=$(grep -oE '"id": ?"CL-[0-9]+"' dist/sitio/js/00-datos-semilla.js | grep -vc 'CL-0000' || true)
           echo "clientes en la semilla publicada (sin contar el genérico): $n"
           test "$n" -eq 0
+      - name: App nativa (Capacitor) sin SDKs - configuración, www y proyectos Android/iOS generados
+        run: |
+          cd app-nativa
+          npm ci
+          node scripts/preparar-web.js --sin-build
+          node scripts/verificar.js --www
+          npx cap add android && npx cap add ios
+          node scripts/generar-recursos.js --nativo
+          node scripts/preparar-nativo.js
+          node scripts/verificar.js --www --nativo
 
   sql:
     name: Base de datos (PostgreSQL)

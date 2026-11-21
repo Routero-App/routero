@@ -7,7 +7,7 @@
 (function () {
   "use strict";
   var U = LP.util, ui = LP.ui, D = LP.datos, IC = LP.ui.IC, voc = LP.voc;
-  var SECCIONES = [["empresa", "Empresa y recibo"], ["personalizar", "Personalizar"], ["impresora", "Impresora"], ["numeracion", "Numeración"], ["impuestos", "Impuestos"], ["inventario", "Inventario"],
+  var SECCIONES = [["cuenta", "Mi cuenta"], ["empresa", "Empresa y recibo"], ["personalizar", "Personalizar"], ["impresora", "Impresora"], ["numeracion", "Numeración"], ["impuestos", "Impuestos"], ["inventario", "Inventario"],
     ["vendedores", "Vendedores"], ["zonas", "Zonas y días"], ["camiones", "Camiones"], ["precio", "Precio y mínimo"],
     ["equipo", "Equipo"], ["traer-piloto", "Traer datos del piloto"], ["respaldo", "Respaldo"], ["demo", "Material de prueba"], ["borrar", "Borrar todo"], ["acerca", "Acerca de"]];
   /** Nombre de la sección en el menú de Configuración: vendedores y camiones usan el vocabulario de la empresa. */
@@ -55,6 +55,7 @@
   }
 
   var SECCIONES_FN = {
+    cuenta: function (el) { LP.cuenta.pintar(el); },
     /* ---------------- Personalizar: vocabulario, módulos, vistas, recibo y aspecto (js/28-personalizar.js) ---------------- */
     personalizar: function (el) { LP.personalizarUI.pintar(el); },
 

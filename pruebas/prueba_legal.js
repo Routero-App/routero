@@ -15,7 +15,7 @@ async function main(){
      return fallar?{error:{message:"sin red"}}:{data:{id:a.p_evento,fecha_servidor:"2026-11-19T20:00:00Z"}};
    }}}
   }}};
- ctx.window=ctx;vm.createContext(ctx);
+ ctx.window=ctx;vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
  ["09-legal-documentos.js","09-legal.js"].forEach(function(f){vm.runInContext(fs.readFileSync(path.join(raiz,"js",f),"utf8"),ctx);});
  var docs=ctx.LP.LEGALES.documentos;
  Object.keys(docs).forEach(function(k){assert.equal(docs[k].sha256,crypto.createHash("sha256").update(docs[k].texto).digest("hex"));});

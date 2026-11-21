@@ -18,7 +18,7 @@ function contexto(op) {
   op = op || {};
   var ctx = { console: console, setTimeout: setTimeout, clearTimeout: clearTimeout, Promise: Promise, Date: Date, Math: Math, JSON: JSON, URL: URL };
   if (op.sinFotos) ctx.LP_SIN_FOTOS = true;
-  ctx.window = ctx; ctx.LP_SIN_ASISTENTE = true; vm.createContext(ctx);
+  ctx.window = ctx; ctx.LP_SIN_ASISTENTE = true; vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
   var archivos = ["js/02-util.js", "js/00-datos-semilla.js"];
   if (op.semilla) archivos.splice(1, 1);
   archivos.forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f }); });

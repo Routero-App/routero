@@ -20,7 +20,7 @@ function cargarNativo(capacitor, info) {
   if (capacitor) {
     ctx.Capacitor = capacitor(listeners, info);
   }
-  ctx.window = ctx; vm.createContext(ctx);
+  ctx.window = ctx; vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
   vm.runInContext(leer("js/17-nativo.js"), ctx, { filename: "js/17-nativo.js" });
   return { LP: ctx.LP, recargas: recargas, listeners: listeners };
 }

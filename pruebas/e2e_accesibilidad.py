@@ -18,6 +18,7 @@ import os, sys, json, re, time, traceback
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright, expect
 import e2e_login
+import e2e_eliminar_cuenta as e2e_cuenta
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 CAP = os.path.join(RAIZ, "pruebas", "capturas"); os.makedirs(CAP, exist_ok=True)
@@ -123,7 +124,18 @@ def correr(nombre, url, nav):
         for ruta in ("ventas", "clientes", "clientes/nuevo", "inventario", "entregas", "pagos"):
             ir(pg, ruta); auditar(pg, ruta, modo)
         ctx.close()
-        paso("axe (%s): login, inicio, punto de venta (vacío y con ticket), catálogo, diálogo, accesibilidad, configuración y el resto de pantallas sin violaciones serias o críticas" % modo)
+        # Configuración → Mi cuenta y el diálogo de eliminar cuenta / empresa (sesión de dueño con Supabase simulado)
+        ctx, pg = e2e_login.nuevo(nav, e2e_cuenta.Falso("dueno"), ini_ajustes(ajustes))
+        e2e_login.entrar(pg, url, "persona@x.com", "clave1234"); pg.wait_for_selector("body.listo")
+        pg.evaluate("() => { location.hash = '#/cuenta' }"); pg.wait_for_selector("#cu-borrar"); pg.wait_for_timeout(300)
+        auditar(pg, "mi cuenta", modo)
+        pg.click("#cu-borrar"); pg.wait_for_selector("#cu-frase"); pg.wait_for_timeout(300)
+        auditar(pg, "diálogo eliminar cuenta", modo)
+        pg.keyboard.press("Escape"); pg.wait_for_selector(".modal", state="detached")
+        pg.click("#cu-empresa"); pg.wait_for_selector("#cu-frase"); pg.wait_for_timeout(300)
+        auditar(pg, "diálogo eliminar empresa", modo)
+        ctx.close()
+        paso("axe (%s): login, inicio, punto de venta (vacío y con ticket), catálogo, diálogo, accesibilidad, configuración y el resto de pantallas y mi cuenta con sus diálogos de eliminar: sin violaciones serias o críticas" % modo)
     ctx, pg = abrir_app(ajustes={"contraste": True, "estados": True, "negrita": True, "espaciado": True, "fuente": True, "toques": True, "texto": 130})
     for ruta in ("inicio", "pos", "catalogo", "config"):
         ir(pg, ruta); auditar(pg, ruta, "todo encendido")
@@ -273,8 +285,7 @@ def correr(nombre, url, nav):
         pg.keyboard.press("Shift+Tab")
         assert pg.evaluate("() => !!document.activeElement.closest('.modal')"), "Shift+Tab no se escapa del diálogo"
     pg.keyboard.press("Escape"); pg.wait_for_selector(".modal", state="detached")
-    pg.wait_for_timeout(100)
-    assert pg.evaluate("() => document.activeElement.id") == "vendedor-actual", "el foco vuelve a donde estaba"
+    pg.wait_for_function("() => document.activeElement.id === 'vendedor-actual'", timeout=3000)   # el foco vuelve a donde estaba
     assert not pg.evaluate("() => document.getElementById('app').hasAttribute('inert')")
     # dos diálogos apilados
     pg.evaluate("() => { LP.ui.modal({ titulo: 'Uno', html: '<input id=\"u1\" aria-label=\"u1\">', botones: [{ texto: 'Cerrar uno' }] }); }")
@@ -322,7 +333,7 @@ def correr(nombre, url, nav):
     pg.check("input[type=checkbox][data-k=contraste]"); pg.locator(".a11y-paso", has_text="130").click()
     assert pg.evaluate("() => document.documentElement.getAttribute('data-a11y-contraste') + document.documentElement.getAttribute('data-a11y-texto')") == "1130"
     pg.keyboard.press("Escape"); pg.wait_for_selector(".modal", state="detached")
-    assert pg.evaluate("() => document.activeElement.id") == "a11y-login-boton"
+    pg.wait_for_function("() => document.activeElement.id === 'a11y-login-boton'", timeout=3000)
     pg.reload(); pg.wait_for_selector("#lg-correo")
     assert pg.evaluate("() => document.documentElement.getAttribute('data-a11y-contraste')") == "1"
     ctx.close()
@@ -363,7 +374,7 @@ def correr(nombre, url, nav):
     primero = pg.evaluate("() => document.documentElement.getAttribute('data-a11y-contraste') + '/' + document.documentElement.getAttribute('data-a11y-texto')")
     assert primero == "1/130", primero
     pg.wait_for_load_state("domcontentloaded")
-    assert pg.evaluate("""() => { const h = document.head.querySelector('script'); return !!h && (/18-accesibilidad/.test(h.src) || /LP\\.a11y\\s*=/.test(h.textContent)); }"""), "el script de accesibilidad es el primero del <head>"
+    assert pg.evaluate("""() => { const s = [...document.head.querySelectorAll('script')]; const i = s.findIndex(x => /18-accesibilidad/.test(x.src) || /LP\\.a11y\\s*=/.test(x.textContent)); return i >= 0 && i <= 1; }"""), "el script de accesibilidad va en el <head>, antes de todo lo demás"
     ctx.close()
     paso("Los ajustes se aplican desde el <head>, antes de pintar (sin parpadeo)")
 

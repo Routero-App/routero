@@ -544,6 +544,7 @@ LP.syncEntidad = (function () {
   }
 
   async function enviar(c) {
+    if (LP.suscripciones && LP.suscripciones.soloLectura()) return 0;
     var vistas = {}, esperan = 0;
     while (true) {
       var op = cola().ops.filter(function (o) {
@@ -568,6 +569,7 @@ LP.syncEntidad = (function () {
         pet = ACCIONES[op.accion](op);
         r = await rpc(c, pet[0], pet[1]);
       } catch (e) {
+        if (e.code === "P0402") { op.error = e.message; D().colaCambio(); await guardarOk(); if (LP.suscripciones) await LP.suscripciones.actualizar(); ultimoError = e.message; break; }
         if (e.code === "AUTH_REQUIRED" || e.status === 401 || /^PGRST30[12]$/.test(e.code)) throw pedirSesion();
         if (e.code === "42501") await verificarSesion(c);
         if (esRechazo(e)) { op.estado = "rechazada"; op.error = e.message; revertir(op); D().colaCambio(); await guardarOk(); avisoUsuario("Routero rechazó un cambio: " + e.message); continue; }
@@ -1026,6 +1028,7 @@ LP.syncEntidad = (function () {
     try {
       await verificarSesion(c);
       if (LP.legal) await LP.legal.sincronizarPendientes();
+      if (LP.suscripciones) await LP.suscripciones.actualizar();
       for (var vuelta = 0; vuelta < 2; vuelta++) {
         var esperan = await enviar(c);
         var n = await traer(c);
@@ -1169,4 +1172,5 @@ LP.syncEntidad = (function () {
     opVenta: opVenta, opAbonos: opAbonos, opAnular: opAnular, opCliente: opCliente, opClienteBaja: opClienteBaja, opProducto: opProducto,
     opConfig: opConfig, opRuta: opRuta, opEntrega: opEntrega, opInventario: opInventario, choferes: choferes };
 })();
+
 

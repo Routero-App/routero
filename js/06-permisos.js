@@ -141,6 +141,9 @@ LP.permisos = (function () {
   function alcance() { var p = perfilDe(sesion); return p ? p.alcance_ventas || "propias_dia" : "todas"; }
 
   function puede(accion) {
+    if (accion === "ver:plan" || accion === "config:plan") return !!sesion && puede("config:empresa");
+    if (accion === "ver:operador") return !!sesion; // Server RPC verifies the private operator table.
+    if (LP.suscripciones && LP.suscripciones.soloLectura() && /^(ver:pos|venta:|cobro:|clientes:editar|catalogo:editar|inventario:registrar|ruta:editar|camiones:editar)/.test(accion)) return false;
     if (accion === "ver:cuenta" || accion === "config:cuenta") return !!sesion;
     if (accion === "config:personalizar" || accion === "config:traer-piloto") accion = "config:empresa";      // Personalizar lo edita quien configura la empresa
     if (!moduloActivo(accion)) return false;
@@ -153,6 +156,7 @@ LP.permisos = (function () {
   }
   /** r = { nombre, args } de la ruta */
   function puedeRuta(r) {
+    if (r.nombre === "plan" || r.nombre === "operador") return puede("ver:" + r.nombre);
     if (r.nombre === "config" && r.args && r.args[0] === "cuenta") return !!sesion;
     if (!sesion) {      // sin inicio de sesión se puede todo, salvo lo que la empresa apagó
       if (!puede("ver:" + r.nombre)) return false;
@@ -217,3 +221,4 @@ LP.permisos = (function () {
     puede: puede, puedeRuta: puedeRuta, inicio: inicio, ventas: ventas, veVenta: veVenta, puedeCobrar: puedeCobrar, puedeAnular: puedeAnular,
     alcance: alcance, zonaEmpresa: zonaEmpresa, diaEn: diaEn };
 })();
+

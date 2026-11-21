@@ -211,7 +211,10 @@ LP.pers = (function () {
   function vistaPreviaAspecto(a) { aplicarAspecto(a || undefined); }
 
   /* ---------- consultas (rápidas: solo leen tablas) ---------- */
-  function modulo(clave) { return modulosDe[clave] !== false; }
+  function modulo(clave) {
+    var plan = LP.suscripciones && LP.suscripciones.actual();
+    return modulosDe[clave] !== false && (!plan || !Array.isArray(plan.modulos) || plan.modulos.indexOf(clave) >= 0);
+  }
   function bloqueaSinExistencias() { return modulosDe.bloquearSinExistencias === true; }
   function vistaPos() { return actualObj.vistas.pos; }
   /**
@@ -265,3 +268,4 @@ LP.pers = (function () {
 /** LP.voc("cliente") · LP.voc("cliente", { plural: true, mayus: true }) · LP.voc("ruta", { art: "la" }) — ver LP.pers.voc */
 LP.voc = LP.pers.voc;
 LP.voc.nuevo = LP.pers.nuevo;
+

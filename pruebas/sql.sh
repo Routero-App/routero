@@ -151,6 +151,7 @@ PLANTILLAS_PGURL="$PGURL/lp_pers" node pruebas/prueba_plantillas_sql.js
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_personalizacion_ruta.sql
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_panel.sql
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_eliminar_cuenta.sql
+psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_suscripciones.sql
 echo "✓ eliminación: propietario, último gestor, aislamiento, Storage/Auth, reintentos y retención"
 echo "✓ panel: permisos, aislamiento, periodos, cobros, rutas y módulos"
 echo "✓ personalización de la ruta del chofer (20261121000100): vistas.ruta (modo lista/zona y cinco campos booleanos) se acepta y se guarda; modos, campos, claves y tipos inválidos se rechazan con 22023 sin cambiar la versión; la plantilla sigue validándose"
@@ -228,4 +229,5 @@ echo "✓ concurrencia: 9 ventas (8 distintas + 1 op repetido 4 veces) -> ticket
 echo "== Routero v2: el cliente real (js/01-almacen.js + js/04-sync-entidad.js) contra estas mismas RPC"
 # crea y borra su propia base (lp_sync_entidad_<pid>); necesita Node 20 o más nuevo
 node pruebas/prueba_sync_entidad_pg.js
+
 

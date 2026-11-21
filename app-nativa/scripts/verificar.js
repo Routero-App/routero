@@ -47,6 +47,14 @@ function verificar(op) {
   // imágenes fuente
   ["icon-only", "icon-foreground", "icon-background", "splash", "splash-dark"].forEach((n) => { if (!fs.existsSync(rel("assets", n + ".png"))) mal("falta assets/" + n + ".png (node scripts/generar-recursos.js)"); });
 
+  // codemagic.yaml (en la raíz del repositorio) debe usar el mismo appId y no llevar secretos
+  const cmPath = path.join(APP, "..", "codemagic.yaml");
+  if (fs.existsSync(cmPath)) {
+    const cm = fs.readFileSync(cmPath, "utf8");
+    if (!cm.includes("bundle_identifier: " + id.appId)) mal("codemagic.yaml: bundle_identifier debe ser " + id.appId + " (igual que identidad.json)");
+    if (/BEGIN (RSA |EC |)PRIVATE KEY|-----BEGIN|AIza[0-9A-Za-z_-]{20}/.test(cm)) mal("codemagic.yaml parece llevar una llave o secreto escrito");
+  }
+
   if (op.www) {
     const www = rel("www");
     if (!fs.existsSync(path.join(www, "index.html"))) mal("www/index.html no existe: corra npm run web");

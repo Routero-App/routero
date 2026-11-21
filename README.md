@@ -4,6 +4,7 @@ App de ventas y reparto (PWA en HTML/CSS/JavaScript puro). Piloto: **La Popular 
 
 - **Empieza aquí:** [`CONTRIBUIR.md`](CONTRIBUIR.md)
 - Guía completa del código: [`LEEME.md`](LEEME.md) · Supabase: [`SUPABASE.md`](SUPABASE.md) · Sheets/Drive: [`integraciones/LEEME.md`](integraciones/LEEME.md)
+- Apps de Google Play / App Store (Capacitor + Codemagic): [`app-nativa/TIENDAS.md`](app-nativa/TIENDAS.md)
 - Esquema multiempresa en diseño: [`routero-v1/`](routero-v1/) (SQL v1 + pruebas; no aplicado al proyecto del piloto)
 - Contexto y decisiones: bitácora de Notion "Bitácora Claude ↔ ChatGPT – La Popular".
 

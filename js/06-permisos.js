@@ -142,6 +142,7 @@ LP.permisos = (function () {
 
   function puede(accion) {
     if (accion === "config:accesibilidad") return true;      // la accesibilidad es de cada persona: nunca depende del perfil
+    if (accion === "ver:cuenta" || accion === "config:cuenta") return !!sesion;
     if (accion === "config:personalizar" || accion === "config:traer-piloto") accion = "config:empresa";      // Personalizar lo edita quien configura la empresa
     if (!moduloActivo(accion)) return false;
     if (accion === "ver:panel") return !!sesion && puede("ver:ventas") && alcance() === "todas" && (!LP.pers || LP.pers.modulo("reportes"));
@@ -153,6 +154,7 @@ LP.permisos = (function () {
   }
   /** r = { nombre, args } de la ruta */
   function puedeRuta(r) {
+    if (r.nombre === "config" && r.args && r.args[0] === "cuenta") return !!sesion;
     if (!sesion) {      // sin inicio de sesión se puede todo, salvo lo que la empresa apagó
       if (!puede("ver:" + r.nombre)) return false;
       return !(r.nombre === "config" && r.args && r.args[0]) || puede("config:" + (/^importar-/.test(r.args[0]) ? "importar" : r.args[0]));

@@ -103,15 +103,13 @@ Cifrado en tránsito: sí (HTTPS). Eliminación: hoy **no hay** (Bloqueo A).
 
 La guía 4.2 dice que la app debe tener funciones, contenido y diseño que la hagan algo más que "un sitio web empaquetado". Routero ayuda porque es una **herramienta de trabajo** con: funcionamiento **sin internet** (base de datos local y cola de sincronización), **impresión en impresoras térmicas Bluetooth** vía Star PassPRNT, fotos con cámara/biblioteca, regreso desde otras apps (enlaces propios), perfiles y permisos por rol, pantalla de arranque y diseño propio para teléfono/iPad. Lo que **todavía es débil**: casi todo es web dentro de un WebView. Recomendaciones (cuanto más, mejor): (a) en las notas de revisión explicar el flujo offline y la impresora con claridad; (b) agregar 1–2 funciones realmente nativas pequeñas (por ejemplo compartir recibo con la hoja de compartir del sistema, o vibración al cobrar) si hay tiempo; (c) tener una cuenta de prueba con datos (sección 9); (d) enviar **temprano** (≥10 días antes de la meta) para poder reaccionar a un rechazo. No es seguro que lo rechacen, pero tampoco está garantizado que lo aprueben.
 
-## 8. Bloqueo A — Eliminar cuenta (no existe hoy)
+## 8. Eliminar cuenta: implementación y activación
 
-Revisé el código: no hay botón ni función para eliminar la cuenta o la empresa (`js/15-login.js`, `js/28-config.js`, migraciones de `supabase/`). Lo que sí existe: las llaves "quién lo hizo" apuntan a `auth.users` con `on delete set null`, así que borrar un usuario no rompe las ventas.
-**Requisitos:** Apple 5.1.1(v): si se puede crear cuenta, se debe poder **eliminar dentro de la app**. Google: una ruta **dentro de la app** **y** un **enlace web** donde pedirlo (campo en Play Console, sin tener que reinstalar la app).
-**Propuesta (aprox. 1,5–2 días, no hecha aquí por tocar la base de datos):**
-1. Migración nueva en `supabase/migrations/`: función `routero_eliminar_mi_cuenta()` (SECURITY DEFINER) que borra la membresía y el usuario de `auth.users` del que llama. Si es el **único dueño** de la empresa: o se bloquea con el mensaje "Transfiera la empresa a otra persona", o (opción explícita con confirmación escrita) se borra la empresa y todos sus datos. Para borrar de `auth.users` desde SQL hay que probar los permisos del rol, y si no alcanza usar una Edge Function con la llave de servicio (esa llave **nunca** en el repositorio).
-2. En la app: Configuración → Cuenta → **Eliminar mi cuenta** (pedir la contraseña o escribir ELIMINAR; explicar qué se borra y qué se conserva por obligación legal).
-3. Página web pública `eliminar-cuenta.html` (en `legal/`) con las instrucciones y el correo de privacidad, y su URL en Play Console. La política de privacidad debe explicar plazos de borrado y copias de respaldo.
-4. Prueba SQL en `routero-v1/` y una de navegador.
+Preparado en la web/app: Configuración → Mi cuenta, acceso desde Mi sesión para cualquier perfil y página pública `legal/eliminar-cuenta.html` sin instalar. Cuenta/empresa tienen confirmaciones separadas y el servidor protege el último gestor.
+
+**El bloqueo sigue abierto hasta activar y verificar el servidor.** La migración se aplica por GitHub, pero la función Edge, secreto/cron y política de retención aprobada requieren despliegue: lea [ELIMINAR_CUENTA.md](../ELIMINAR_CUENTA.md). No basta con que aparezca el botón.
+
+Para Google Play, enlace web: https://routero.netlify.app/legal/eliminar-cuenta.html . Complete la política de privacidad y el ciclo de respaldos; pruebe también el flujo en un dispositivo antes de enviar a revisión.
 
 ## 9. Cuenta de demostración para los revisores
 

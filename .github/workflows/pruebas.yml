@@ -79,6 +79,8 @@ jobs:
         run: node build.js && python pruebas/e2e_plantillas.py
       - name: Panel del dueño (Supabase simulado)
         run: python pruebas/e2e_panel.py
+      - name: Eliminar cuenta y empresa (Supabase simulado)
+        run: python pruebas/e2e_eliminar_cuenta.py
       - name: Recorrido sobre index.html
         run: python pruebas/e2e.py index
       - name: Armado y recorrido sobre dist/index.html

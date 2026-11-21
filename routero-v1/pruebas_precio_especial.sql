@@ -59,6 +59,7 @@ begin
   perform pg_temp.falla(format('select public.routero_venta_confirmar(%L,%L,%L)',e,pg_temp.id('0f',901),pg_temp.venta(901,c,v,1,500)),'42501');
   perform pg_temp.falla(format('select public.routero_venta_confirmar(%L,%L,%L)',e,pg_temp.id('0f',902),pg_temp.venta(902,pg_temp.id('c1',2),v,1,600)),'42501');
   perform pg_temp.falla(format('select public.routero_venta_confirmar(%L,%L,%L)',e,pg_temp.id('0f',903),pg_temp.venta(903,c,v,1,600,'{"descuento_centavos":1}')),'42501');
+  perform pg_temp.falla(format('select public.routero_venta_confirmar(%L,%L,%L)',e,pg_temp.id('0f',909),pg_temp.venta(909,c,pg_temp.id('d1',3),1,777)),'42501');
   r:=public.routero_venta_confirmar(e,pg_temp.id('0f',904),pg_temp.venta(904,c,v,1,1000));
   if (r->>'total_centavos')::bigint<>1000 or (r->>'precio_especial_aplicado')::boolean then raise exception 'lista no respetada'; end if;
   perform pg_temp.falla(format('select public.routero_aplicar(%L,%L,''clientes'',%L,2,%L)',e,pg_temp.id('0a',901),c,jsonb_build_object('precios_especiales',jsonb_build_object(v::text,1))),'42501');

@@ -7,13 +7,14 @@
 (function () {
   "use strict";
   var U = LP.util, ui = LP.ui, D = LP.datos, IC = LP.ui.IC, voc = LP.voc;
-  var SECCIONES = [["empresa", "Empresa y recibo"], ["personalizar", "Personalizar"], ["impresora", "Impresora"], ["numeracion", "Numeración"], ["impuestos", "Impuestos"], ["inventario", "Inventario"],
+  var SECCIONES = [["empresa", "Empresa y recibo"], ["personalizar", "Personalizar"], ["accesibilidad", "Accessibility"], ["impresora", "Impresora"], ["numeracion", "Numeración"], ["impuestos", "Impuestos"], ["inventario", "Inventario"],
     ["vendedores", "Vendedores"], ["zonas", "Zonas y días"], ["camiones", "Camiones"], ["precio", "Precio y mínimo"],
     ["equipo", "Equipo"], ["traer-piloto", "Traer datos del piloto"], ["respaldo", "Respaldo"], ["demo", "Material de prueba"], ["borrar", "Borrar todo"], ["acerca", "Acerca de"]];
   /** Nombre de la sección en el menú de Configuración: vendedores y camiones usan el vocabulario de la empresa. */
   function nombreSeccion(s) {
     if (s[0] === "vendedores") return LP.voc("vendedor", { plural: true, mayus: true });
     if (s[0] === "camiones") return LP.voc("vehiculo", { plural: true, mayus: true });
+    if (s[0] === "accesibilidad" && LP.a11y) return LP.a11y.t("a11y.title");
     return s[1];
   }
   /** Secciones que esta persona puede ver ("Equipo" solo existe con inicio de sesión). */
@@ -57,6 +58,9 @@
   var SECCIONES_FN = {
     /* ---------------- Personalizar: vocabulario, módulos, vistas, recibo y aspecto (js/28-personalizar.js) ---------------- */
     personalizar: function (el) { LP.personalizarUI.pintar(el); },
+
+    /* ---------------- Accesibilidad: de cada persona y dispositivo, no de la empresa (js/18-accesibilidad.js) ---------------- */
+    accesibilidad: function (el) { LP.a11y.pintar(el); },
 
     /* ---------------- Traer datos del piloto (solo con inicio de sesión; js/29-traer-piloto.js) ---------------- */
     "traer-piloto": function (el) { LP.traerPiloto.tarjeta(el); },
@@ -569,7 +573,7 @@
     ];
     ui.modal({
       titulo: "Cómo configurar Star PassPRNT", tam: "grande",
-      html: '<ol style="padding-left:20px;margin:0">' + pasos.map(function (p) { return '<li style="margin-bottom:14px"><b>' + esc(p[0]) + '</b><div class="sub" style="font-size:15px">' + esc(p[1]) + "</div></li>"; }).join("") + "</ol>",
+      html: '<ol style="padding-left:20px;margin:0">' + pasos.map(function (p) { return '<li style="margin-bottom:14px"><b>' + esc(p[0]) + '</b><div class="sub" style="font-size:0.9375rem">' + esc(p[1]) + "</div></li>"; }).join("") + "</ol>",
       botones: [{ texto: "Entendido", clase: "btn-primario" }]
     });
   }

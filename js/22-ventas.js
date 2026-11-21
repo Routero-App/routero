@@ -186,10 +186,10 @@
     h += '<div class="grupo-botones mb">' + acc.join("") + "</div>";
     h += '<div class="rejilla r3">' +
       '<div class="tarjeta indicador"><span class="etq">Total</span><span class="valor">' + U.dinero(v.total) + '</span><span class="det">' + D.cajasVenta(v) + " cajas</span></div>" +
-      (esCot ? '<div class="tarjeta indicador"><span class="etq">Tipo</span><span class="valor" style="font-size:24px">Cotización</span><span class="det">No toca inventario ni saldo</span></div>' :
+      (esCot ? '<div class="tarjeta indicador"><span class="etq">Tipo</span><span class="valor" style="font-size:1.5rem">Cotización</span><span class="det">No toca inventario ni saldo</span></div>' :
         '<div class="tarjeta indicador"><span class="etq">Pagado</span><span class="valor verde">' + U.dinero(pagado) + '</span><span class="det">' + (pagos.length === 0 ? "Ningún pago" : U.plural(pagos.length, "pago", "pagos")) + "</span></div>" +
         '<div class="tarjeta indicador"><span class="etq">Saldo</span><span class="valor' + (saldo > 0 ? " rojo" : " verde") + '">' + (saldo > 0 ? U.dinero(saldo) : v.estado === "anulada" ? "—" : "Pagado") + '</span><span class="det">' + esc(D.estadoPago(v)) + "</span></div>") +
-      (esCot ? '<div class="tarjeta indicador"><span class="etq">Número</span><span class="valor" style="font-size:24px">' + esc(v.cotizacion) + "</span></div>" : "") +
+      (esCot ? '<div class="tarjeta indicador"><span class="etq">Número</span><span class="valor" style="font-size:1.5rem">' + esc(v.cotizacion) + "</span></div>" : "") +
       "</div>";
 
     h += '<div class="rejilla r2 mt"><div class="tarjeta"><div class="tarjeta-cab"><h3>Cliente</h3>' + (c ? '<a class="btn btn-chico" href="#/clientes/' + esc(c.id) + '">Ver ficha</a>' : "") + "</div>" +
@@ -215,7 +215,7 @@
       (v.descuento ? '<div class="t-fila"><span>Descuento</span><span class="monto">-' + U.dinero(v.descuento) + "</span></div>" : "") +
       '<div class="t-fila"><span>IVA</span><span class="monto">' + U.dinero(v.iva) + "</span></div>" +
       '<div class="t-fila"><span>Soda Tax</span><span class="monto">' + U.dinero(v.sodaTax) + "</span></div>" +
-      '<div class="t-total"><span class="etq">TOTAL</span><span class="monto" style="font-size:28px">' + U.dinero(v.total) + "</span></div></div></div>";
+      '<div class="t-total"><span class="etq">TOTAL</span><span class="monto" style="font-size:1.75rem">' + U.dinero(v.total) + "</span></div></div></div>";
 
     if (!esCot) {
       h += '<div class="rejilla r2 mt"><div class="tarjeta"><div class="tarjeta-cab"><h3>Pagos aplicados</h3></div>' +

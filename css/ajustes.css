@@ -9,9 +9,9 @@
 /* 1. Avisos flotantes (toasts): estaban arriba al centro y tapaban el título,
       el buscador del Punto de Venta y la cabecera de los modales. Ahora salen
       ABAJO, en la zona de trabajo, sin tapar el botón COBRAR (que está a la derecha). */
-.toasts { top: auto; bottom: 24px; left: 264px; transform: none;
+.toasts { top: auto; bottom: 24px; left: calc(var(--ancho-barra) + 24px); transform: none;
   /* que terminen antes de la columna derecha del Punto de Venta (botón COBRAR) */
-  max-width: min(520px, calc((100vw - 240px) * 0.57 - 40px)); }
+  max-width: min(520px, calc((100vw - var(--ancho-barra)) * 0.57 - 40px)); }
 /* Con un modal abierto, abajo están sus botones (Guardar, Imprimir…): el aviso va arriba */
 #capa-modales:not(:empty) ~ .toasts, #capa-modales:has(.modal) ~ .toasts {
   top: 16px; bottom: auto; left: 50%; transform: translateX(-50%); max-width: min(560px, calc(100vw - 24px)); }
@@ -26,7 +26,7 @@
 .segmentado button { min-height: 44px !important; }                 /* Venta|Cotización, $|%, Papel 3″|4″ */
 .chip input[type="date"] { min-height: 44px !important; }           /* filtros Desde / Hasta (tenían 40 px en línea) */
 .chips-edit .chip-x { min-height: 44px; }
-.chips-edit .chip-x button { width: 44px; height: 44px; font-size: 18px; }   /* la "×" para quitar un tamaño o sabor */
+.chips-edit .chip-x button { width: 44px; height: 44px; font-size: 1.125rem; }   /* la "×" para quitar un tamaño o sabor */
 .tabla-variantes button[data-a="sugerido"] { min-height: 44px !important; }  /* "Usar precio sugerido" (36 px en línea) */
 a.nombre-fila { display: inline-flex; align-items: center; min-height: 44px; } /* nombres que son enlace (Pagos, Entregas) */
 .tabla td > a:not(.btn) { display: block; min-height: 44px; padding: 4px 0; } /* barras de camión en Inventario › Recursos */
@@ -56,9 +56,9 @@ fieldset { min-width: 0; }
 .lista-cuadricula .tarjeta-var { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 10px; min-height: 48px;
   border: 1px solid var(--borde); border-radius: var(--r2); background: var(--sup); cursor: pointer; }
 .lista-cuadricula .tarjeta-var:hover { border-color: var(--acento); }
-.lista-cuadricula .tarjeta-var .nombre-fila { font-size: 14px; line-height: 1.25; }
+.lista-cuadricula .tarjeta-var .nombre-fila { font-size: 0.875rem; line-height: 1.25; }
 /* Vista "Por categorías": encabezado de cada categoría dentro de la lista */
-.lista-cat-titulo { position: sticky; top: 0; z-index: 1; padding: 6px 12px; font-size: 12px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase;
+.lista-cat-titulo { position: sticky; top: 0; z-index: 1; padding: 6px 12px; font-size: 0.75rem; font-weight: 700; letter-spacing: .6px; text-transform: uppercase;
   color: var(--texto-2); background: var(--fondo); border-bottom: 1px solid var(--borde); }
 /* Editor de Personalizar */
 .pers-grupo { border: 1px solid var(--borde); border-radius: var(--r2); padding: 8px 14px 12px; margin: 12px 0 0; }
@@ -69,14 +69,14 @@ fieldset { min-width: 0; }
 .pers-previa { margin-top: 10px; }
 
 /* Tipografía (Aspecto → Tipografía) */
-:root[data-fuente="grande"] body { font-size: 17px; line-height: 1.45; }
-:root[data-fuente="grande"] .sub { font-size: 15px; }
+:root[data-fuente="grande"] body { font-size: 1.0625rem; line-height: 1.45; }
+:root[data-fuente="grande"] .sub { font-size: 0.9375rem; }
 :root[data-fuente="clasica"] { --fuente: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif; }
 
 /* Tema oscuro (Aspecto → Tema): cambia las variables y los pocos fondos claros escritos a mano */
 :root[data-tema="oscuro"] {
   --fondo: #0F151C; --sup: #182029; --borde: #2B3541;
-  --texto: #E8EDF2; --texto-2: #A9B4C0; --texto-3: #7B8794;
+  --texto: #E8EDF2; --texto-2: #A9B4C0; --texto-3: #8794A1; --foco: #8AB4F8;
   --ok-suave: #12301F; --ok-texto: #6EE7A0; --aviso-suave: #3A2C0B; --aviso-texto: #FCD34D;
   --peligro-suave: #3B1616; --peligro-texto: #FCA5A5; --info-suave: #14284A; --info-texto: #93C5FD; --info: #7DB2FF;
   --acento-suave: #2E2113; color-scheme: dark;

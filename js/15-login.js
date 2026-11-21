@@ -483,7 +483,7 @@ LP.login = (function () {
     document.body.classList.remove("cajon-abierto");
     var botones = [{ texto: "Cerrar" }];
     LP.ui.modal({ titulo: "Mi sesión", html: '<dl class="ficha-datos"><dt>Persona</dt><dd>' + esc(sesion.nombre) + "</dd><dt>Correo</dt><dd>" + esc(sesion.correo || "") + "</dd><dt>Empresa</dt><dd>" + esc(sesion.empresa) + "</dd><dt>Perfil</dt><dd>" + esc(LP.permisos.perfil().nombre) + "</dd></dl>",
-      botones: [{ texto: "Mi cuenta", accion: function () { location.hash = "#/cuenta"; } }, { texto: "Cerrar sesión", clase: "btn-peligro", accion: function () { salir(); return false; } }].concat(botones) });
+      botones: [{ texto: "Mi cuenta", accion: function () { location.hash = "#/cuenta"; } }, { texto: "Routero admin", accion: function () { location.hash = "#/operador"; } }, { texto: "Cerrar sesión", clase: "btn-peligro", accion: function () { salir(); return false; } }].concat(botones) });
   }
 
   /* ---------- Configuración → Equipo (quien tiene equipo:gestionar o perfiles:editar) ---------- */
@@ -554,4 +554,5 @@ LP.login = (function () {
 
   return { activo: activo, iniciar: iniciar, alMostrar: alMostrar, salir: salir, reautenticar: reautenticar, subirMarca: subirMarca, subirPersonalizacion: subirPersonalizacion, traerPersonalizacion: traerPersonalizacion, pintarEquipo: pintarEquipo, msgError: msgError, sesion: function () { return sesion; }, cliente: function () { return cliente; } };
 })();
+
 

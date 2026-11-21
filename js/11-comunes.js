@@ -239,7 +239,7 @@ LP.comun = (function () {
           '<input type="text" inputmode="numeric" pattern="[0-9]*" id="sv-cajas" value="' + cajas + '" aria-label="' + esc(LP.voc("unidad", { plural: true, mayus: true })) + '">' +
           '<button type="button" data-c="1" aria-label="' + esc(LP.t("com.mas", { u: LP.voc("unidad") })) + '">' + IC.mas + "</button></div>" +
           '<div class="teclado mt-s">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, "borrar", 0, "+10"].map(function (k) {
-            return '<button type="button" data-k="' + k + '"' + (k === "borrar" ? ' style="font-size:16px"' : "") + ">" + (k === "borrar" ? esc(LP.t("com.borrar")) : k) + "</button>";
+            return '<button type="button" data-k="' + k + '"' + (k === "borrar" ? ' style="font-size:1rem"' : "") + ">" + (k === "borrar" ? esc(LP.t("com.borrar")) : k) + "</button>";
           }).join("") + "</div></div>" +
           '<div><p class="seccion-titulo">' + LP.t("com.y") + ' ' + esc(LP.voc("unidad")) + "</p>" +
           '<div class="campo"><div class="entrada-dinero' + (falta || varSel.desde ? " resaltar-precio" : "") + '">' +
@@ -251,7 +251,7 @@ LP.comun = (function () {
           "</div>" +
           '<div class="mt"><div class="sub">' + LP.t("com.15") + '</div><div class="negrita">' + esc(LP.datos.descripcion(p, varSel)) + "</div>" +
           (LP.pers.modulo("inventario") ? '<div class="sub">' + LP.t("com.16") + ' ' + textoExistencias(varSel) + "</div>" : "") + "</div>" +
-          '<div class="mt"><div class="sub">' + LP.t("com.17") + '</div><div id="sv-sub" class="negrita azul num" style="font-size:24px"></div></div>' +
+          '<div class="mt"><div class="sub">' + LP.t("com.17") + '</div><div id="sv-sub" class="negrita azul num" style="font-size:1.5rem"></div></div>' +
           "</div></div>";
       } else {
         h += '<p class="sub mt">' + LP.t("com.18") + ' ' + (grupoSel ? LP.t("com.19") : LP.t("com.1a")) + " " + LP.t("com.1b") + "</p>";

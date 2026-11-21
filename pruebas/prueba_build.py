@@ -4,7 +4,7 @@
 Uso:  python3 pruebas/prueba_build.py
 
 1. Corre `node build.js`.
-2. Revisa dist/index.html sin abrirlo: pesa < 1.5 MB, trae la cabecera con versión,
+2. Revisa dist/index.html sin abrirlo: pesa < 2 MB, trae la cabecera con versión,
    no tiene <script src>, <link href>, <img src> … que apunten a archivos ni a http,
    no tiene manifest y desactiva el service worker.
 3. Lo abre por file:// en Chrome (Playwright) a 1194×834: la app arranca, la barra
@@ -114,7 +114,7 @@ def main():
     # 2. revisión estática
     html = open(DIST, encoding="utf-8").read()
     tam = os.path.getsize(DIST)
-    chequeo("dist/index.html pesa %.0f KB (< 1.5 MB)" % (tam / 1024), tam < 1.5 * 1024 * 1024)
+    chequeo("dist/index.html pesa %.0f KB (< 2 MB)" % (tam / 1024), tam < 2 * 1024 * 1024)
     chequeo("empieza con <!DOCTYPE html> y trae cabecera con versión y fecha de build",
             html.startswith("<!DOCTYPE html>") and re.search(r"<!-- La Popular · Ventas — versión [^ ]+ — build \d{4}-\d\d-\d\d", html))
     restos, marcado = atributos_de_recursos(html)

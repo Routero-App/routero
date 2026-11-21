@@ -81,7 +81,7 @@ LP.permisos = (function () {
   var MODULO_DE = {
     "ver:inventario": "inventario", "inventario:registrar": "inventario", "config:inventario": "inventario",
     "ver:entregas": "entregas", "ruta:editar": "entregas", "ruta:ver_propias": "entregas",
-    "camiones:editar": "camiones", "config:camiones": "camiones", "config:zonas": "zonas",
+    "camiones:editar": "camiones", "config:camiones": "camiones", "config:bases": "camiones", "config:zonas": "zonas",
     "ver:pagos": "cobros", "cobro:registrar": "cobros", "config:impuestos": "impuestos", "config:importar": "importar",
     "ver:pedidos-hoja": "sheets", "config:impresora": "impresion"
   };
@@ -141,9 +141,11 @@ LP.permisos = (function () {
   function alcance() { var p = perfilDe(sesion); return p ? p.alcance_ventas || "propias_dia" : "todas"; }
 
   function puede(accion) {
+    if (accion === "config:accesibilidad") return true;      // la accesibilidad es de cada persona: nunca depende del perfil
     if (accion === "ver:cuenta" || accion === "config:cuenta") return !!sesion;
     if (accion === "config:personalizar" || accion === "config:traer-piloto") accion = "config:empresa";      // Personalizar lo edita quien configura la empresa
     if (!moduloActivo(accion)) return false;
+    if (accion === "config:bases") return puede("config:empresa") || puede("camiones:editar");      // las bases las edita quien configura la empresa o edita camiones
     if (accion === "ver:panel") return !!sesion && puede("ver:ventas") && alcance() === "todas" && (!LP.pers || LP.pers.modulo("reportes"));
     if (!sesion) return true;
     var p = perfilDe(sesion);

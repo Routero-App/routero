@@ -44,11 +44,11 @@
     var m = ui.modal({
       titulo: LP.t("ven.11"), tam: "grande",
       html:
-        '<div class="fila-entre"><div><div class="nombre-fila" style="font-size:18px">' + esc(c.nombre) + '</div><div class="sub">' + esc(c.direccion || c.id) + "</div></div>" +
-        '<div class="derecha"><div class="sub">' + LP.t("com.e") + '</div><div class="negrita num ' + (saldoTotal > 0 ? "rojo" : "verde") + '" style="font-size:24px">' + U.dinero(Math.max(0, saldoTotal)) + "</div></div></div>" +
+        '<div class="fila-entre"><div><div class="nombre-fila" style="font-size:1.125rem">' + esc(c.nombre) + '</div><div class="sub">' + esc(c.direccion || c.id) + "</div></div>" +
+        '<div class="derecha"><div class="sub">' + LP.t("com.e") + '</div><div class="negrita num ' + (saldoTotal > 0 ? "rojo" : "verde") + '" style="font-size:1.5rem">' + U.dinero(Math.max(0, saldoTotal)) + "</div></div></div>" +
         (c.formaPago === "Solo efectivo" ? '<div class="aviso-caja peligro mt-s">' + IC.alerta + "<span>" + LP.t("pag.5") + "</span></div>" : "") +
         (D.aFavorCliente(c.id) > 0 && tickets.length ? '<div class="aviso-caja info mt-s"><span>' + LP.t("cli.1x") + ' ' + U.dinero(D.aFavorCliente(c.id)) + ' ' + LP.t("pag.6") + '</span><button type="button" class="btn btn-chico" id="rp-afavor">' + LP.t("pag.7") + '</button></div>' : "") +
-        '<div class="rejilla r2 mt"><div class="campo"><label for="rp-monto">' + LP.t("pos.s") + '</label><div class="entrada-dinero"><input id="rp-monto" inputmode="decimal" placeholder="0.00" style="font-size:24px;font-weight:800;min-height:60px" data-autofocus></div>' +
+        '<div class="rejilla r2 mt"><div class="campo"><label for="rp-monto">' + LP.t("pos.s") + '</label><div class="entrada-dinero"><input id="rp-monto" inputmode="decimal" placeholder="0.00" style="font-size:1.5rem;font-weight:800;min-height:60px" data-autofocus></div>' +
         '<div class="grupo-botones mt-s"><button type="button" class="btn btn-chico" data-monto="saldo"' + (saldoTotal > 0 ? "" : " disabled") + '>' + LP.t("pag.8") + '</button><button type="button" class="btn btn-chico" data-monto="10000">$100</button><button type="button" class="btn btn-chico" data-monto="50000">$500</button></div></div>' +
         '<div class="campo"><span class="etiqueta">' + LP.t("pag.9") + '</span><div class="metodos" id="rp-metodos" style="grid-template-columns:repeat(2,1fr)">' + METODOS.map(function (x) { return '<button type="button" data-met="' + x + '" class="' + (x === "Efectivo" ? "activo" : "") + '">' + esc(LP.t.val(x)) + "</button>"; }).join("") + "</div></div></div>" +
         '<div class="rejilla r2 mt"><div class="campo" id="rp-ref-c"><label for="rp-ref">' + LP.t("pos.t") + '</label><input id="rp-ref" placeholder="' + esc(LP.t("pag.a")) + '"></div>' +
@@ -157,13 +157,13 @@
     h += '<div class="tarjeta mt"><div class="tarjeta-cab"><h3>' + LP.t("pag.t") + '</h3><span class="sub">' + LP.t("pag.u") + '</span></div>' +
       (deudores.length ? '<div class="lista-filas">' + deudores.map(function (x) {
         return '<div class="fila-lista"><div class="crece"><a class="nombre-fila" href="#/clientes/' + esc(x.c.id) + '">' + esc(x.c.nombre) + '</a><div class="sub">' + esc(x.c.direccion) + " · " + U.plural(x.n, "ticket", "tickets") + "</div>" + semaforo(x.d) + "</div>" +
-          '<span class="rojo negrita num" style="font-size:18px">' + U.dinero(x.s) + '</span>' + (LP.permisos.puede("cobro:registrar") && D.ventasCobrables(x.c.id).length ? '<button type="button" class="btn btn-ok" data-cobrar="' + esc(x.c.id) + '">' + LP.t("imp.z") + '</button>' : "") + '</div>';
+          '<span class="rojo negrita num" style="font-size:1.125rem">' + U.dinero(x.s) + '</span>' + (LP.permisos.puede("cobro:registrar") && D.ventasCobrables(x.c.id).length ? '<button type="button" class="btn btn-ok" data-cobrar="' + esc(x.c.id) + '">' + LP.t("imp.z") + '</button>' : "") + '</div>';
       }).join("") + "</div>" : ui.vacio(LP.t("pag.v"), LP.t("pag.w"))) + "</div>";
     if (conFavor.length) {
       h += '<div class="tarjeta mt"><div class="tarjeta-cab"><h3>' + LP.t("pag.x") + '</h3><span class="sub">' + LP.t("pag.y") + '</span></div><div class="lista-filas">' +
         conFavor.map(function (x) {
           return '<div class="fila-lista"><div class="crece"><a class="nombre-fila" href="#/clientes/' + esc(x.c.id) + '">' + esc(x.c.nombre) + '</a><div class="sub">' +
-            (x.abiertos ? U.plural(x.abiertos, LP.t("pl.ticket_abierto"), LP.t("pl.tickets_abiertos")) : LP.t("pag.z")) + '</div></div><span class="verde negrita num" style="font-size:18px">' + LP.t("pos.x") + ' ' + U.dinero(x.f) + "</span>" +
+            (x.abiertos ? U.plural(x.abiertos, LP.t("pl.ticket_abierto"), LP.t("pl.tickets_abiertos")) : LP.t("pag.z")) + '</div></div><span class="verde negrita num" style="font-size:1.125rem">' + LP.t("pos.x") + ' ' + U.dinero(x.f) + "</span>" +
             (x.abiertos ? '<button type="button" class="btn btn-azul" data-afavor="' + esc(x.c.id) + '">' + LP.t("cli.2l") + '</button>' : "") + "</div>";
         }).join("") + "</div></div>";
     }

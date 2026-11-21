@@ -107,5 +107,13 @@
  "17-cuenta.js": [
   "ELIMINAR MI CUENTA",
   "ELIMINAR EMPRESA"
+ ],
+ "18-accesibilidad.js": [
+  "texto\" value=\"",
+  "texto-ayuda\">",
+  "-ayuda\">",
+  "input[type=\"radio\"]",
+  "input[type=\"checkbox\"]",
+  "a[href], button:not([disabled]), input:not([disabled]):not([type=\"hidden\"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex=\"-1\"])"
  ]
 }

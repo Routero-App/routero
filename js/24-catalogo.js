@@ -202,7 +202,7 @@
           campoVar(i, "sku", "SKU", v.sku) + "</div>" +
           '<div class="var-r2">' +
           campoVar(i, "precio", LP.t("cat.16"), v.precio ? U.centavosATexto(v.precio) : "", { modo: "decimal", ph: LP.t("cat.17"), resaltar: sinP,
-            ayuda: sinP ? '<span class="precio-por-definir" style="font-size:12px">' + LP.t("com.3") + '</span>' : "" }) +
+            ayuda: sinP ? '<span class="precio-por-definir" style="font-size:0.75rem">' + LP.t("com.3") + '</span>' : "" }) +
           '<div class="campo"><span class="etiqueta">' + LP.t("com.4") + '</span><label class="casilla-celda"><input type="checkbox" data-i="' + i + '" data-k="desde"' + (v.desde ? " checked" : "") + ' aria-label="' + esc(LP.t("cat.desde")) + '"></label></div>' +
           (LP.permisos.puede("costos:ver") ? campoVar(i, "costo", LP.t("cat.18"), v.costo !== null && v.costo !== undefined ? U.centavosATexto(v.costo) : "", { modo: "decimal",
             ayuda: '<button type="button" class="btn btn-chico" data-a="sugerido" data-i="' + i + '">' + LP.t("cat.19") + '</button>' }) : "") +

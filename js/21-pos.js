@@ -289,7 +289,7 @@
       var cam = raiz.querySelector("#pos-cambio");
       if (cam) {
         if (b.pago.metodo === "Crédito") cam.innerHTML = '<div class="aviso-caja info">' + LP.t("pos.1y") + '</div>';
-        else if (b.pago.metodo === "Efectivo" && recibido > t.total && t.total > 0) cam.innerHTML = '<div class="aviso-caja ok" style="font-size:20px;font-weight:800">' + LP.t("pos.1z") + ' ' + U.dinero(recibido - t.total) + "</div>";
+        else if (b.pago.metodo === "Efectivo" && recibido > t.total && t.total > 0) cam.innerHTML = '<div class="aviso-caja ok" style="font-size:1.25rem;font-weight:800">' + LP.t("pos.1z") + ' ' + U.dinero(recibido - t.total) + "</div>";
         else if (recibido > t.total) cam.innerHTML = '<div class="aviso-caja aviso">' + LP.t("pos.20") + U.dinero(t.total) + ").</div>";
         else if (recibido < t.total && recibido > 0) cam.innerHTML = '<div class="aviso-caja aviso">' + LP.t("pos.21") + ' ' + U.dinero(t.total - recibido) + ".</div>";
         else cam.innerHTML = "";

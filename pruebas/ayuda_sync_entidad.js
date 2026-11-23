@@ -53,7 +53,7 @@ function nuevoMundo(opc) {
   var m = { idb: idb, srv: srv, sesion: sesion, intervalos: [], cerrojo: cerrojo };
   var ctx = {
     console: console, Promise: Promise, Date: Date, Math: Math, JSON: JSON, Object: Object, Array: Array, Number: Number, String: String, Error: Error, Set: Set, Map: Map,
-    AbortSignal: AbortSignal, URL: URL, structuredClone: structuredClone, parseInt: parseInt,
+    AbortSignal: AbortSignal, URL: URL, structuredClone: structuredClone, parseInt: parseInt, atob: atob,
     setTimeout: function (f, ms) { var t = setTimeout(f, ms); if (ms >= 1000 && t.unref) t.unref(); return t; }, clearTimeout: clearTimeout,
     setInterval: function (f) { m.intervalos.push(f); return m.intervalos.length; },
     indexedDB: idb.api, crypto: { randomUUID: randomUUID },
@@ -90,3 +90,4 @@ function ventaDe(m, cajas, opciones) {
 
 module.exports = { EMP: EMP, USR: USR, P1: P1, V1: V1, V2: V2, C1: C1, CAM: CAM, CHO: CHO, eq: eq, pausa: pausa, crearIDB: crearIDB, nuevoMundo: nuevoMundo,
   arrancar: arrancar, asentar: asentar, reposo: reposo, ops: ops, ventaDe: ventaDe, randomUUID: randomUUID };
+

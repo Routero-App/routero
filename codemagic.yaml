@@ -3,7 +3,8 @@
 #   https://docs.codemagic.io/yaml-code-signing/signing-ios/   https://docs.codemagic.io/yaml-publishing/app-store-connect/
 #   https://docs.codemagic.io/yaml-quick-start/first-signed-build/   https://capacitorjs.com/docs/getting-started/environment-setup
 # AQUÍ NO HAY SECRETOS. Todo lo secreto vive en Codemagic (Team settings → Code signing identities / Integrations) o en
-# "grupos de variables" (Environment variables) marcadas como Secure. Los nombres entre <MAYÚSCULAS> son para que usted los cambie.
+# "grupos de variables" (Environment variables) marcadas como Secure. Los nombres de abajo (routero_upload_keystore, routero_asc_key, routero_android, routero_ios, Internal testers) son los que hay que crear
+# en Codemagic / App Store Connect, o cambiarlos aquí para que coincidan.
 #
 # Antes de la primera compilación:
 #   1) identidad.json (appId) definitivo, y el MISMO appId en `bundle_identifier` de abajo (lo revisa app-nativa/scripts/verificar.js).
@@ -19,9 +20,9 @@ workflows:
     max_build_duration: 45
     environment:
       groups:
-        - routero_android            # <NOMBRE_GRUPO_ANDROID> (opcional: GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS si activa la subida automática)
+        - routero_android            # grupo de variables Secure (opcional: GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS si activa la subida automática)
       android_signing:
-        - routero_upload_keystore    # <NOMBRE_KEYSTORE>: el nombre que le puso en Codemagic → Team settings → Code signing identities → Android keystores
+        - routero_upload_keystore    # el nombre que le puso en Codemagic → Team settings → Code signing identities → Android keystores
       node: 22
       java: 21
       vars:
@@ -50,9 +51,16 @@ workflows:
           ./gradlew bundleRelease
     artifacts:
       - app-nativa/android/app/build/outputs/bundle/release/*.aab
+    publishing:
+      email:
+        recipients:
+          - routero.support@gmail.com
+        notify:
+          success: true
+          failure: true
     # Subida automática a la pestaña "Pruebas internas" de Google Play. ACTÍVELA solo DESPUÉS de subir a mano el primer AAB
     # y de crear la cuenta de servicio (TIENDAS.md, sección 5). Mientras la app no esté publicada, deje submit_as_draft: true.
-    # publishing:
+    #   (para subir a Google Play agregue aquí, bajo `publishing:`)
     #   google_play:
     #     credentials: $GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS
     #     track: internal
@@ -63,14 +71,14 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 60
     integrations:
-      app_store_connect: <NOMBRE_LLAVE_APP_STORE_CONNECT>   # el nombre de la llave en Codemagic → Team integrations → Developer Portal → Manage keys
+      app_store_connect: routero_asc_key   # el nombre de la llave en Codemagic → Team integrations → Developer Portal → Manage keys
     environment:
       groups:
-        - routero_ios                # <NOMBRE_GRUPO_IOS> (opcional; puede estar vacío)
+        - routero_ios                # grupo de variables Secure (opcional; puede estar vacío)
       ios_signing:
         distribution_type: app_store           # firma automática: Codemagic crea certificado y perfil con la llave de App Store Connect
         bundle_identifier: app.routero         # CAMBIAR igual que appId en app-nativa/identidad.json
-      xcode: latest                  # Apple exige Xcode 26 o superior desde el 28-abr-2026 (developer.apple.com/news/upcoming-requirements)
+      xcode: latest                  # Apple exige SDK de iOS 26 / Xcode 26 o superior desde el 28-abr-2026; `latest` o `26.x`
       node: 22
       vars:
         ROUTERO_PRODUCCION: "0"
@@ -107,4 +115,4 @@ workflows:
         auth: integration            # usa la llave de la sección `integrations` (rol App Manager)
         submit_to_testflight: true   # sube a TestFlight (no envía a revisión de la App Store; eso se hace a mano en App Store Connect)
         beta_groups:
-          - <NOMBRE_GRUPO_TESTFLIGHT>   # grupo de probadores internos creado en App Store Connect → TestFlight
+          - Internal testers   # grupo de probadores internos creado en App Store Connect → TestFlight

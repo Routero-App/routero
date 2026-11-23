@@ -93,6 +93,7 @@ LP.i18n.registrar("es", "Español", {
   "alm.k": "Reserva de números inválida",
   "alm.l": "Los productos de prueba solo se pueden vender al Público en general o a clientes de prueba.",
   "alm.m": "Este pedido de la hoja ya tiene una venta.",
+  "ent.entregadoToast": "Ticket #{ticket} entregado",
   "alm.n": "Ticket #",
   "alm.o": ": quedan",
   "alm.p": "cajas (negativo)",
@@ -2197,6 +2198,8 @@ LP.i18n.registrar("es", "Español", {
   "subs.error": "No se pudo cargar. Revise su conexión e intente de nuevo.",
   "subs.readonly": "Su empresa está en modo de solo lectura. Puede ver y exportar datos y pedir la eliminación de la cuenta o de la empresa. Los cambios pendientes se conservan.",
   "subs.expired": "Su suscripción venció. El servidor aplica el periodo de gracia del plan antes del modo de solo lectura.",
+  "subs.notrial.account": "Esta cuenta ya usó su prueba gratis, así que esta empresa no tiene prueba. Elija un plan para volver a editar; mientras tanto es de solo lectura.",
+  "subs.notrial.network": "Esta red ya llegó al límite de pruebas gratis, así que esta empresa no tiene prueba. Escriba a soporte para iniciar una prueba o elija un plan; mientras tanto es de solo lectura.",
   "subs.contact": "Comuníquese con soporte para hablar de su plan. Aquí no se ofrecen compras ni enlaces de pago.",
   "subs.unpriced": "Sin configurar",
   "subs.save": "Guardar",
@@ -2273,5 +2276,8 @@ LP.i18n.registrar("es", "Español", {
   "plan.menu": "Mi plan",
   "adm.menu": "Administración de Routero",
   "plan.titulo": "Mi plan",
-  "plan.ver": "Ver suscripción y límites"
+  "plan.ver": "Ver suscripción y límites",
+  "ent.ver_firma": "Ver firma de entrega",
+  "ent.evidencia_error": "No se pudo guardar la entrega. Revisa el nombre y la firma."
 });
+

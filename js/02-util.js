@@ -222,11 +222,17 @@ LP.util = (function () {
     return filas;
   }
 
+  /** Inyección de fórmulas (CSV injection): una celda que empieza con = + - @ (o tabulador / retorno) se ejecuta como fórmula en Excel y
+      Sheets. Un cliente llamado «=HYPERLINK(...)» creado por un vendedor no debe ejecutarse en la computadora del dueño al abrir el CSV.
+      Se antepone una comilla simple (el estándar de OWASP). Números y teléfonos (solo dígitos, espacios, paréntesis y guiones, con +/- inicial) quedan igual. */
+  function celdaSegura(s) {
+    return /^[=+\-@\t\r]/.test(s) && !/^[+-]?[\d\s().-]+$/.test(s) ? "'" + s : s;
+  }
   /** Filas (arreglos) → texto CSV con comillas donde haga falta. */
   function escribirCSV(filas) {
     return "﻿" + filas.map(function (f) {
       return f.map(function (v) {
-        var s = v === null || v === undefined ? "" : String(v);
+        var s = celdaSegura(v === null || v === undefined ? "" : String(v));
         return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
       }).join(",");
     }).join("\r\n");

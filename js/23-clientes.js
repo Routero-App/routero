@@ -48,10 +48,12 @@
     var lista = (cfg.camiones || []).filter(function (x) { return UUID.test(x.choferId || ""); }).map(function (x) { return { v: x.choferId, t: LP.t("cli.6") + " " + x.nombre }; });
     return selector("choferPreferido", LP.t("cli.7"), lista, c.choferPreferido || "", LP.t("cli.8"));
   }
+  // Enter dentro del formulario no debe enviarlo (antes: onsubmit="return false" en línea; la política de seguridad no permite manejadores en línea).
+  if (typeof document !== "undefined") document.addEventListener("submit", function (ev) { if (ev.target && ev.target.classList && ev.target.classList.contains("form-cliente")) ev.preventDefault(); });
   function formHtml(c) {
     var cfg = D.config();
     var dias = [1, 2, 3, 4, 5];
-    return '<form class="form-cliente" autocomplete="off" onsubmit="return false">' +
+    return '<form class="form-cliente" autocomplete="off">' +
       '<fieldset class="seccion"><legend>' + LP.t("cli.9") + '</legend><div class="rejilla r2">' +
       campo("nombre", LP.t("cli.a"), c.nombre, { obligatorio: true, foco: !c.id, ph: LP.t("cli.b") }) +
       selector("tipo", LP.t("asis.s"), cfg.tiposCliente || [], c.tipo, LP.t("cli.c")) +

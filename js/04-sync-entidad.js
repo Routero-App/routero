@@ -532,7 +532,13 @@ LP.syncEntidad = (function () {
       if (!estado) return;
       var pid = e.paradaId, prev = ultimaOp("paradas", pid), rutaOp = null;
       cola().ops.forEach(function (o) { if (o.accion === "ruta.guardar" && o.cambios.paradas.some(function (p) { return p.id === pid; })) rutaOp = o; });
-      crearOp("aplicar", "paradas", pid, null, { estado: estado }, [idOp(prev), idOp(rutaOp)]);
+      var datos = { estado: estado };
+      if (estado === "entregada" && cambios.recibidoPor !== undefined) {
+        datos.recibido_por = cambios.recibidoPor;
+        datos.entregado_en = e.entregadoEn;
+        if (cambios.firma !== undefined) { datos.firma = cambios.firma; datos.firma_nombre = cambios.firma ? (cambios.firmaNombre || cambios.recibidoPor) : ""; }
+      }
+      crearOp("aplicar", "paradas", pid, null, datos, [idOp(prev), idOp(rutaOp)]);
     }
   }
 
@@ -970,11 +976,11 @@ LP.syncEntidad = (function () {
         // lo local pendiente no se pisa. Si todo lo pendiente esperaba su versión (dependía de otra operación nuestra), esta fila la define.
         var fijas = pend.filter(function (o) { return o.version_base !== null; });
         if (fijas.length) return guardarAparte(fijas, fila);
-        c.paradas[f.id] = { rutaId: fila.ruta_id, ventaId: fila.venta_id, orden: fila.orden, estado: fila.estado, version: fila.version };
+        c.paradas[f.id] = { rutaId: fila.ruta_id, ventaId: fila.venta_id, orden: fila.orden, estado: fila.estado, version: fila.version, datos: fila.datos || {} };
         D().colaCambio();
         return;
       }
-      c.paradas[f.id] = { rutaId: fila.ruta_id, ventaId: fila.venta_id, orden: fila.orden, estado: fila.estado, version: fila.version };
+      c.paradas[f.id] = { rutaId: fila.ruta_id, ventaId: fila.venta_id, orden: fila.orden, estado: fila.estado, version: fila.version, datos: fila.datos || {} };
       aplicarParada(f.id, T);
     }
   };
@@ -1000,6 +1006,12 @@ LP.syncEntidad = (function () {
     e.fecha = r.fecha; e.camionId = r.camionId; e.orden = p.orden; e.paradaId = pid;
     var est = ESTADO_LOCAL[p.estado] || "pendiente";
     if (e.estado !== est) { e.estado = est; e.entregadoEn = est === "entregado" ? (e.entregadoEn || ahora()) : null; }
+    var evidencia = p.datos || {};
+    if (Object.prototype.hasOwnProperty.call(evidencia, "recibido_por")) e.recibidoPor = evidencia.recibido_por;
+    if (Object.prototype.hasOwnProperty.call(evidencia, "firma")) e.firma = evidencia.firma;
+    if (Object.prototype.hasOwnProperty.call(evidencia, "firma_nombre")) e.firmaNombre = evidencia.firma_nombre;
+    if (est === "entregado" && evidencia.entregado_en) e.entregadoEn = evidencia.entregado_en;
+    if (evidencia.registrado_en_servidor) e.registradoEnServidor = evidencia.registrado_en_servidor;
     T.ventas = true;
   }
   var BAJAS = {
@@ -1251,4 +1263,5 @@ LP.syncEntidad = (function () {
     opVenta: opVenta, opAbonos: opAbonos, opAnular: opAnular, opCliente: opCliente, opClienteBaja: opClienteBaja, opProducto: opProducto,
     opConfig: opConfig, opRuta: opRuta, opEntrega: opEntrega, opInventario: opInventario, choferes: choferes };
 })();
+
 

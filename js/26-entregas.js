@@ -116,6 +116,7 @@
     if (e === "pendiente") botones += '<button type="button" class="btn btn-chico btn-azul" data-a="estado" data-e="en_camino">' + LP.t("app.o") + '</button>';
     if (e === "pendiente" || e === "en_camino") botones += '<button type="button" class="btn btn-chico btn-ok" data-a="entregado">' + IC.check + LP.t("app.p") + '</button><button type="button" class="btn btn-chico btn-peligro-borde" data-a="no-entregado">' + LP.t("app.q") + '</button>';
     if (e === "entregado") botones += (modoChofer ? "" : '<button type="button" class="btn btn-chico" data-a="estado" data-e="pendiente">' + LP.t("ent.m") + '</button>') + (saldo > 0 && LP.permisos.puedeCobrar(v) ? '<button type="button" class="btn btn-chico btn-ok" data-a="cobrar">' + LP.t("imp.z") + ' ' + (campoRuta(modoChofer, "saldo") ? U.dinero(saldo) : "") + "</button>" : "");
+    if (e === "entregado" && v.entrega.firma) botones += '<button type="button" class="btn btn-chico" data-a="ver-firma">' + LP.t("ent.ver_firma") + '</button>';
     if (!modoChofer && e === "no_entregado") botones += '<button type="button" class="btn btn-chico btn-azul" data-a="reponer">' + LP.t("ent.n") + '</button>';
     var nombre = "#" + esc(v.ticket) + ui.provisional(v.ticketProvisional) + " · " + esc(v.cliente.nombre);
     return '<div class="parada ' + esc(e) + '" data-v="' + esc(v.id) + '"><div class="fila" style="flex-wrap:nowrap;align-items:flex-start">' +
@@ -180,6 +181,9 @@
       else if (a === "subir" || a === "bajar") { D.moverParada(id, a === "subir" ? -1 : 1); pintar(el); }
       else if (a === "estado") { D.actualizarEntrega(id, { estado: b.getAttribute("data-e") }); ui.toast(ui.ESTADOS_ENTREGA[b.getAttribute("data-e")][0]); pintar(el); }
       else if (a === "entregado") marcarEntregado(el, v);
+      else if (a === "ver-firma" && v && /^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/.test(v.entrega.firma || "")) {
+        ui.modal({ titulo: LP.t("com.1e"), html: '<p>' + esc(v.entrega.firmaNombre || v.entrega.recibidoPor || "") + '</p><img alt="' + esc(LP.t("com.1e")) + '" style="max-width:100%" src="' + esc(v.entrega.firma) + '">', botones: [{ texto: LP.t("app.a") }] });
+      }
       else if (a === "no-entregado") noEntregado(el, v);
       else if (a === "reponer" || a === "fecha") cambiarFecha(el, v, a === "reponer");
       else if (a === "cobrar") LP.pagosUI.registrar({ clienteId: v.clienteId, ventaId: v.id, alTerminar: function () { pintar(el); } });
@@ -191,14 +195,18 @@
     var firmaNueva = null, nombreFirma = "";
     function confirmarEntrega(modalEl, cobrar) {
       var quien = modalEl.querySelector("#me-quien").value.trim();
-      D.actualizarEntrega(v.id, { estado: "entregado", recibidoPor: quien });
-      if (firmaNueva) { v.firma = firmaNueva; v.firmaNombre = nombreFirma || quien; D.guardarVenta(v); }
-      ui.toast(LP.t("alm.n") + v.ticket + " entregado");
-      pintar(el);
-      if (cobrar) setTimeout(function () { LP.pagosUI.registrar({ clienteId: v.clienteId, ventaId: v.id, alTerminar: function () { pintar(el); } }); }, 30);
+      var cambios = { estado: "entregado", recibidoPor: quien };
+      if (firmaNueva) { cambios.firma = firmaNueva; cambios.firmaNombre = nombreFirma || quien; }
+      try { D.actualizarEntrega(v.id, cambios); }
+      catch (err) { ui.toast(LP.t("ent.evidencia_error"), { tipo: "aviso" }); return false; }
+      return D.guardarAhora().then(function () {
+        ui.toast(LP.t("alm.n") + v.ticket + " entregado");
+        pintar(el);
+        if (cobrar) setTimeout(function () { LP.pagosUI.registrar({ clienteId: v.clienteId, ventaId: v.id, alTerminar: function () { pintar(el); } }); }, 30);
+      }).catch(function () { ui.toast(LP.t("ent.evidencia_error"), { tipo: "aviso" }); return false; });
     }
-    var botones = [{ texto: LP.t("app.a") }, { texto: LP.t("ent.u"), clase: saldo > 0 ? "" : "btn-ok", accion: function (m) { confirmarEntrega(m, false); } }];
-    if (saldo > 0 && LP.permisos.puedeCobrar(v)) botones.push({ texto: LP.t("ent.v"), clase: "btn-ok", accion: function (m) { confirmarEntrega(m, true); } });
+    var botones = [{ texto: LP.t("app.a") }, { texto: LP.t("ent.u"), clase: saldo > 0 ? "" : "btn-ok", accion: function (m) { return confirmarEntrega(m, false); } }];
+    if (saldo > 0 && LP.permisos.puedeCobrar(v)) botones.push({ texto: LP.t("ent.v"), clase: "btn-ok", accion: function (m) { return confirmarEntrega(m, true); } });
     var md = ui.modal({
       titulo: LP.t("ent.w") + v.ticket,
       html: '<p class="negrita">' + esc(v.cliente.nombre) + '</p><p class="sub">' +
@@ -206,7 +214,7 @@
         U.plural(D.cajasVenta(v), LP.t("pl.caja"), LP.t("pl.cajas")) +
         (campoRuta(el.modoChofer, "saldo") ? " · " + (saldo > 0 ? LP.t("ent.x") + " " + U.dinero(saldo) : LP.t.val("Pagado")) : "") + "</p>" +
         '<div class="campo mt"><label for="me-quien">' + LP.t("ent.y") + '</label><input id="me-quien" data-autofocus placeholder="' + esc(LP.t("cli.g")) + '"></div>' +
-        '<div class="fila mt"><button type="button" class="btn" id="me-firma">' + IC.firma + LP.t("ent.z") + '</button><span class="sub" id="me-firma-ok">' + (v.firma ? LP.t("ent.10") : "") + "</span></div>",
+        '<div class="fila mt"><button type="button" class="btn" id="me-firma">' + IC.firma + LP.t("ent.z") + '</button><span class="sub" id="me-firma-ok">' + (v.entrega.firma ? LP.t("ent.10") : "") + "</span></div>",
       botones: botones
     });
     md.el.querySelector("#me-firma").onclick = function () {
@@ -250,3 +258,4 @@
     });
   }
 })();
+

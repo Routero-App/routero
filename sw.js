@@ -20,6 +20,7 @@ var ARCHIVOS = [
 
 // El sufijo conserva las actualizaciones independientes de la versión base.
 VERSION += "-plantillas-v1";
+VERSION += "-entrega-evidencia-v1";
 
 self.addEventListener("install", function (ev) {
   ev.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(ARCHIVOS); }).then(function () { return self.skipWaiting(); }));

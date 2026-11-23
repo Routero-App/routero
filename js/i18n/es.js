@@ -2273,5 +2273,8 @@ LP.i18n.registrar("es", "Español", {
   "plan.menu": "Mi plan",
   "adm.menu": "Administración de Routero",
   "plan.titulo": "Mi plan",
-  "plan.ver": "Ver suscripción y límites"
+  "plan.ver": "Ver suscripción y límites",
+  "ent.ver_firma": "Ver firma de entrega",
+  "ent.evidencia_error": "No se pudo guardar la entrega. Revisa el nombre y la firma."
 });
+

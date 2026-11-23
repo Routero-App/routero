@@ -63,12 +63,12 @@ begin
     end if;
 
     v_tipo := v_definicion->>'tipo';
-    if case v_tipo
+    if (case v_tipo
          when 'texto' then jsonb_typeof(v_valor) is distinct from 'string'
          when 'numero' then jsonb_typeof(v_valor) is distinct from 'number'
          when 'sino' then jsonb_typeof(v_valor) is distinct from 'boolean'
          else true
-       end then
+       end) then
       raise exception 'invalid custom-field type for %', v_clave using errcode = '22023';
     end if;
   end loop;

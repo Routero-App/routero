@@ -25,6 +25,7 @@ VERSION += "-entrega-evidencia-v1-crear1";   // crear1: ?crear=1 abre Crear cuen
 VERSION += "-reportes1";   // reportes1: pantalla Reports (js/30-reportes.js)
 VERSION += "-impresion-sistema1";   // system printing (js/12-impresion-sistema.js)
 VERSION += "-textos-ingles1";   // English UI text fixes
+VERSION += "-dispositivo1";   // "device" instead of "iPad", backup warning only when not synced
 VERSION += "-campos1";   // custom fields for customers and products (js/28-campos.js)
 VERSION += "-importar1";   // CSV import: templates, row errors, update mode, batches, undo (js/29-importar.js)
 

@@ -1,7 +1,8 @@
--- Pruebas de los CAMPOS PERSONALIZADOS de clientes y productos en el servidor (20261123000500). Corre sobre todas las migraciones de Routero.
+-- Pruebas de los CAMPOS PERSONALIZADOS de clientes y productos en el servidor (20261123000500 y 20261123000600). Corre sobre todas las migraciones de Routero.
 -- Cualquier fallo lanza una excepción y detiene el script. Todo dentro de una transacción que se revierte.
 --   1. La definición viaja en la personalización: solo config:empresa la guarda; se valida estructura, tipos y tamaños
 --   2. Los valores viven en datos.campos de la fila: clientes:editar / catalogo:editar siguen mandando; se validan clave, tipo y tamaño
+--   4. Los campos de PRODUCTOS además exigen catalogo:editar al guardar la personalización (20261123000600); clientes siguen con config:empresa
 --   3. Una edición posterior (otro campo del cliente) conserva los valores; lo anterior sin "campos" sigue igual; funciones cerradas
 begin;
 insert into auth.users(id,email,email_confirmed_at)
@@ -138,5 +139,53 @@ begin
      or has_function_privilege('authenticated', 'routero_private.validar_cambios_sin_campos(uuid,text,jsonb)', 'execute')
      or has_function_privilege('anon', 'routero_private.validar_personalizacion_sin_campos(jsonb)', 'execute')
      or has_function_privilege('authenticated', 'routero_private.validar_personalizacion(jsonb)', 'execute') then raise exception '3c las funciones del validador siguen cerradas'; end if;
+end $$;
+
+-- ===== 4. Campos de productos: cambiar la lista exige catalogo:editar además de config:empresa (20261123000600)
+do $$
+declare e uuid := pg_temp.id('e3',1); r jsonb; prod jsonb; cli jsonb; v0 integer;
+begin
+  prod := jsonb_build_array(pg_temp.campo('fprod1', 'Shelf life (days)', 'numero'));
+  cli  := jsonb_build_array(pg_temp.campo('fabcd1', 'Birthday'));
+  -- partimos de una empresa sin campos de productos
+  perform pg_temp.como(pg_temp.u(1));
+  perform pg_temp.guardar(jsonb_build_object('campos', jsonb_build_object('clientes', cli)));
+  -- el despacho (config:empresa, sin catalogo:editar)
+  perform pg_temp.como(pg_temp.u(2));
+  r := pg_temp.guardar(jsonb_build_object('campos', jsonb_build_object('clientes', cli || jsonb_build_array(pg_temp.campo('fabcd2', 'Nickname')))));
+  if r->>'estado' <> 'aplicada' then raise exception '4a el despacho guarda campos de clientes sin tocar productos: %', r; end if;
+  r := pg_temp.guardar(jsonb_build_object('campos', jsonb_build_object('clientes', cli, 'productos', '[]'::jsonb)));
+  if r->>'estado' <> 'aplicada' then raise exception '4b productos vacío = ausente: %', r; end if;
+  v0 := (public.routero_personalizacion(e)->>'version')::int;
+  perform pg_temp.falla(format('select pg_temp.guardar(%L::jsonb)', jsonb_build_object('campos', jsonb_build_object('clientes', cli, 'productos', prod))::text), '42501');  -- agregar
+  perform pg_temp.falla(format('select pg_temp.guardar(%L::jsonb)', jsonb_build_object('campos', jsonb_build_object('productos', prod))::text), '42501');
+  if (public.routero_personalizacion(e)->>'version')::int <> v0 then raise exception '4c un rechazo no cambia la versión'; end if;
+  -- el dueño (catalogo:editar) sí
+  perform pg_temp.como(pg_temp.u(1));
+  r := pg_temp.guardar(jsonb_build_object('campos', jsonb_build_object('clientes', cli, 'productos', prod)));
+  if r->>'estado' <> 'aplicada' then raise exception '4d el dueño agrega un campo de producto: %', r; end if;
+  -- ya guardada: el despacho puede repetirla tal cual (junto a cambios de clientes), no renombrar, reordenar, desactivar ni quitar
+  perform pg_temp.como(pg_temp.u(2));
+  r := pg_temp.guardar(jsonb_build_object('campos', jsonb_build_object('clientes', cli || jsonb_build_array(pg_temp.campo('fabcd3', 'Otro')), 'productos', prod)));
+  if r->>'estado' <> 'aplicada' then raise exception '4e repetir productos igual vale: %', r; end if;
+  perform pg_temp.falla(format('select pg_temp.guardar(%L::jsonb)', jsonb_build_object('campos', jsonb_build_object('productos', jsonb_build_array(pg_temp.campo('fprod1', 'Renombrado', 'numero'))))::text), '42501');
+  perform pg_temp.falla(format('select pg_temp.guardar(%L::jsonb)', jsonb_build_object('campos', jsonb_build_object('productos', jsonb_build_array(pg_temp.campo('fprod1', 'Shelf life (days)', 'numero', '{"activo":false}'))))::text), '42501');
+  perform pg_temp.falla(format('select pg_temp.guardar(%L::jsonb)', jsonb_build_object('campos', jsonb_build_object('productos', jsonb_build_array(prod->0, pg_temp.campo('fprod2', 'Otro'))))::text), '42501');
+  perform pg_temp.falla(format('select pg_temp.guardar(%L::jsonb)', jsonb_build_object('campos', jsonb_build_object('productos', '[]'::jsonb))::text), '42501');   -- quitar todos
+  perform pg_temp.falla(format('select pg_temp.guardar(%L::jsonb)', '{"v":1}'), '42501');                                                                           -- sin la clave = vaciar
+  -- reordenar exige el permiso; el dueño sí puede
+  perform pg_temp.como(pg_temp.u(1));
+  perform pg_temp.guardar(jsonb_build_object('campos', jsonb_build_object('productos', jsonb_build_array(prod->0, pg_temp.campo('fprod2', 'Segundo')))));
+  perform pg_temp.como(pg_temp.u(2));
+  perform pg_temp.falla(format('select pg_temp.guardar(%L::jsonb)', jsonb_build_object('campos', jsonb_build_object('productos', jsonb_build_array(pg_temp.campo('fprod2', 'Segundo'), prod->0)))::text), '42501');
+  -- los demás siguen como antes: el vendedor (sin config:empresa) y un dueño ajeno, 42501; el dueño, validación 22023
+  perform pg_temp.como(pg_temp.u(3));
+  perform pg_temp.falla(format('select pg_temp.guardar(%L::jsonb)', jsonb_build_object('campos', jsonb_build_object('clientes', cli))::text), '42501');
+  perform pg_temp.como(pg_temp.u(5));
+  perform pg_temp.falla(format('select pg_temp.guardar(%L::jsonb)', jsonb_build_object('campos', jsonb_build_object('productos', prod))::text), '42501');
+  perform pg_temp.como(pg_temp.u(1));
+  perform pg_temp.falla(format('select pg_temp.guardar(%L::jsonb)', jsonb_build_object('campos', jsonb_build_object('productos', '"x"'::jsonb))::text), '22023');
+  if has_function_privilege('authenticated', 'routero_private.guardar_personalizacion_sin_catalogo(uuid,jsonb)', 'execute') then raise exception '4f la función interna sigue cerrada'; end if;
+  if not has_function_privilege('authenticated', 'routero_private.guardar_personalizacion(uuid,jsonb)', 'execute') then raise exception '4g el envoltorio sigue abierto a authenticated'; end if;
 end $$;
 rollback;

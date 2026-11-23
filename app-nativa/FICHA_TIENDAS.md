@@ -5,12 +5,12 @@ Regla de esta ficha: **solo se menciona lo que la app hace hoy** (comprobado en 
 a la fecha de esta guía (Apple: nombre 30, subtítulo 30, palabras clave 100, texto promocional 170, descripción 4000; Google: nombre 30, descripción corta 80, completa 4000);
 **confírmelos en el formulario al pegar**.
 
-> **Decisión pendiente de Matías (afecta toda la ficha): modelo "solo consumo" en las apps nativas.** Apple 3.1.1 exige compra dentro de la app (IAP) para desbloquear
-> suscripciones; 3.1.3(c) deja usar otro método de pago solo si se vende a organizaciones para sus empleados. Google Play exige Play Billing para software de productividad
-> empresarial, salvo apps de solo consumo. Recomendación: en las apps nativas **no hay precios, planes ni botones/enlaces de pago**; el cliente inicia sesión con una cuenta
-> contratada fuera de la app. Ya es así: `pagosHabilitados: false` y la pantalla de comparación de planes se oculta dentro de la app nativa (`js/18-suscripciones.js`,
-> `js/19-facturacion.js`). Las descripciones de abajo cumplen esto: no dicen precio, "gratis", "prueba gratuita" ni cómo pagar. Si Matías prefiere vender dentro de la app,
-> hay que implementar IAP / Play Billing (trabajo grande) y rehacer la ficha.
+> **DECIDED by Matías (Nov 23, 2026): payments happen ONLY on the website (https://routerodispatch.com). No Apple or Google commissions.**
+> The iOS and Android apps are "consumption only": no prices, plans, upgrade prompts, or buttons/links to buy anywhere in the native apps; customers sign in with an
+> account they paid for on the website. This avoids Apple IAP (Guideline 3.1.1) and Google Play Billing, which are only required when purchases happen inside the app.
+> Already enforced in code: `pagosHabilitados: false` and the plan comparison / billing screens are hidden inside the native app (`js/18-suscripciones.js`,
+> `js/19-facturacion.js`). The store descriptions below must never mention price, "free", "free trial", or how to pay. Any new screen that mentions plans or payment
+> must also be hidden when `LP.nativo.activo` is true.
 
 ---
 

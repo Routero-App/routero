@@ -173,7 +173,7 @@
     var saldo = D.saldoCliente(c.id), favor = D.aFavorCliente(c.id);
     var el = raiz.querySelector("#pos-cliente");
     el.innerHTML = '<button type="button" class="cliente-sel" data-a="cliente" id="pos-btn-cliente">' + IC.persona +
-      '<div class="crece"><div class="cs-nombre">' + esc(c.nombre) + '</div><div class="sub">' + esc([c.direccion, c.zona, c.id].filter(Boolean).join(" · ")) + "</div>" +
+      '<div class="crece"><div class="cs-nombre">' + esc(LP.t.val(c.nombre)) + '</div><div class="sub">' + esc([c.direccion, c.zona, c.id].filter(Boolean).join(" · ")) + "</div>" +
       (!mod("cobros") ? "" : saldo > 0 ? '<div class="rojo negrita sub">' + LP.t("com.e") + ' ' + U.dinero(saldo) + " " + LP.t("pos.w") + "</div>" : saldo < 0 ? '<div class="verde negrita sub">' + LP.t("pos.x") + ' ' + U.dinero(-saldo) + "</div>" : "") +
       (c.formaPago === "Solo efectivo" ? '<div class="mt-s">' + ui.insignia(LP.t("pos.y"), "peligro") + "</div>" : "") +
       '</div><span class="sub">' + LP.t("pos.z") + '</span></button>' +
@@ -276,7 +276,7 @@
       var queda = Math.max(0, t.total - recibido);
       saldoEl.innerHTML = queda > 0 ? '<span class="rojo">' + LP.t("pos.1s") + ' ' + U.dinero(queda) + "</span>" : t.total > 0 ? '<span class="verde">' + LP.t("pos.1t") + '</span>' : "";
       boton.textContent = b.pago.metodo === "Crédito" || recibido <= 0 ? LP.t("pos.1u") + " " + U.dinero(t.total) :
-        recibido < t.total ? "COBRAR " + U.dinero(recibido) + " " + LP.t("pos.1v") : "COBRAR " + U.dinero(t.total);
+        recibido < t.total ? LP.t("fx.cobrar", { monto: U.dinero(recibido) }) + " " + LP.t("pos.1v") : LP.t("fx.cobrar", { monto: U.dinero(t.total) });
       // Campo de monto: si la persona no lo tocó, sigue al total
       var inp = raiz.querySelector("#pos-recibido");
       if (inp && b.pago.recibido === null && document.activeElement !== inp) inp.value = b.pago.metodo === "Crédito" ? "" : U.centavosATexto(t.total);
@@ -531,7 +531,7 @@
         el.innerHTML = pedidos.length ? '<div class="tarjeta lista-filas">' + pedidos.map(function (p, i) {
           var clientePedido = D.cliente(p.clienteId);
           return '<div class="fila-lista"><div class="crece"><div class="nombre-fila">' + U.esc(clientePedido ? clientePedido.nombre : p.clienteId) +
-            '</div><div class="sub">' + U.esc(U.fechaCorta(p.fecha)) + (p.cajas ? " · " + U.esc(p.cajas) + " cajas" : "") +
+            '</div><div class="sub">' + U.esc(U.fechaCorta(p.fecha)) + (p.cajas ? " · " + U.esc(U.plural(p.cajas, LP.t("pl.caja"), LP.t("pl.cajas"))) : "") +
             '</div></div><button type="button" class="btn" data-pedido="' + i + '">' + LP.t("pos.30") + '</button></div>';
         }).join("") + "</div>" : '<p role="status">' + LP.t("pos.31") + '</p>';
         ui.al(el, "click", "[data-pedido]", function (boton) {

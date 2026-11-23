@@ -443,12 +443,12 @@
     respaldo: function (el) {
       var ult = D.meta("ultimoRespaldo");
       el.innerHTML = cab(LP.t("cfg.6"), LP.t("cfg.3t")) +
-        '<div class="aviso-caja ' + (ult && U.diasDesde(ult) < 7 ? "ok" : "aviso") + ' mb">' + (ult ? LP.t("cfg.3u") + " " + esc(U.fechaHora(ult)) + " (hace " + U.diasDesde(ult) + " " + LP.t("cfg.3v") : LP.t("cfg.3w")) + "</div>" +
+        '<div class="aviso-caja ' + (ult && U.diasDesde(ult) < 7 ? "ok" : "aviso") + ' mb">' + (ult ? LP.t("cfg.3u") + " " + esc(U.fechaHora(ult)) + " " + LP.t.plural("fx.hace", U.diasDesde(ult)) : LP.t("cfg.3w")) + "</div>" +
         '<div class="grupo-botones"><button type="button" class="btn btn-primario" data-a="exportar">' + IC.descargar + LP.t("cfg.3x") + '</button>' +
         '<label class="btn" style="position:relative">' + IC.subir + LP.t("cfg.3y") + '<input type="file" id="cr-archivo" accept=".json,application/json" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label></div>' +
         (LP.pers.modulo("reportes") ? '<p class="seccion-titulo mt">' + LP.t("cfg.3z") + '</p><div class="grupo-botones">' +
         (LP.permisos.puede("ver:reportes") ? '<a class="btn btn-primario" href="#/reportes" id="cfg-reportes">' + LP.t("rep.abrir") + "</a>" : "") +
-        ["clientes", "productos", "ventas", "pagos"].map(function (k) { return '<button type="button" class="btn" data-csv="' + k + '">' + IC.descargar + esc(k.charAt(0).toUpperCase() + k.slice(1)) + "</button>"; }).join("") + "</div>" : "") +
+        ["clientes", "productos", "ventas", "pagos"].map(function (k) { return '<button type="button" class="btn" data-csv="' + k + '">' + IC.descargar + esc(LP.t("fx.csv." + k)) + "</button>"; }).join("") + "</div>" : "") +
         (LP.pers.modulo("importar") ? '<p class="seccion-titulo mt">' + LP.t("cfg.40") + '</p><div class="grupo-botones"><a class="btn" href="#/config/importar-clientes">' + IC.subir + LP.t("cfg.41") + ' ' + esc(voc("cliente", { plural: true })) + '</a><a class="btn" href="#/config/importar-productos">' + IC.subir + LP.t("cfg.41") + " " + esc(voc("producto", { plural: true })) + "</a></div>" : "");
       ui.al(el, "click", "[data-a]", function () {
         var nombre = U.slug(LP.marca.nombreCorto(D.config())) + "-respaldo-" + U.hoy() + ".json";
@@ -480,7 +480,7 @@
                   if (!si) return;
                   try {
                     var r = D.importarTodo(o, modo);
-                    ui.toast(LP.t("cfg.4f") + " " + U.plural(r.clientes, LP.t("pl.cliente"), LP.t("pl.clientes")) + ", " + U.plural(r.productos, LP.t("pl.producto"), LP.t("pl.productos")) + ", " + U.plural(r.ventas, "venta", "ventas") + ", " + U.plural(r.pagos, "pago", "pagos"));
+                    ui.toast(LP.t("cfg.4f") + " " + U.plural(r.clientes, LP.t("pl.cliente"), LP.t("pl.clientes")) + ", " + U.plural(r.productos, LP.t("pl.producto"), LP.t("pl.productos")) + ", " + U.plural(r.ventas, LP.t("fx.venta"), LP.t("fx.ventas")) + ", " + U.plural(r.pagos, LP.t("fx.pago"), LP.t("fx.pagos")));
                     ui.refrescar();
                   } catch (e) { ui.avisar(e.message, LP.t("cfg.45")); }
                 });
@@ -541,7 +541,7 @@
       var motor = { indexeddb: LP.t("cfg.4s"), localstorage: "localStorage", memoria: LP.t("cfg.4t") }[D.motor()];
       el.innerHTML = cab(LP.t("cfg.7"), "") + '<dl class="ficha-datos"><dt>' + LP.t("cfg.4u") + '</dt><dd>Routero</dd><dt>' + LP.t("leg.w") + '</dt><dd>' + esc(LP.VERSION) + "</dd>" +
         "<dt>" + LP.t("cfg.4v") + "</dt><dd>" + esc(motor) + " " + LP.t("cfg.4w") + "</dd>" +
-        "<dt>" + LP.t("cfg.4x") + "</dt><dd>" + U.plural(D.clientes().length, LP.t("pl.cliente"), LP.t("pl.clientes")) + " · " + U.plural(D.productos().length, LP.t("pl.producto"), LP.t("pl.productos")) + " · " + U.plural(D.ventas().length, "venta", "ventas") + " · " + U.plural(D.pagos().length, "pago", "pagos") + " · " + U.plural(D.movimientos().length, "movimiento", "movimientos") + "</dd>" +
+        "<dt>" + LP.t("cfg.4x") + "</dt><dd>" + U.plural(D.clientes().length, LP.t("pl.cliente"), LP.t("pl.clientes")) + " · " + U.plural(D.productos().length, LP.t("pl.producto"), LP.t("pl.productos")) + " · " + U.plural(D.ventas().length, LP.t("fx.venta"), LP.t("fx.ventas")) + " · " + U.plural(D.pagos().length, LP.t("fx.pago"), LP.t("fx.pagos")) + " · " + U.plural(D.movimientos().length, LP.t("fx.movimiento"), LP.t("fx.movimientos")) + "</dd>" +
         (f ? "<dt>" + LP.t("cfg.4y") + "</dt><dd>" + esc(U.fechaHora(f.fecha)) + ": +" + U.plural(f.productos, LP.t("pl.producto"), LP.t("pl.productos")) + ", +" + U.plural(f.variantes, LP.t("lista.p"), LP.t("pl.presentaciones")) + ", +" + U.plural(f.clientes, LP.t("pl.cliente"), LP.t("pl.clientes")) + "</dd>" : "") +
         "<dt>" + LP.t("login.29") + "</dt><dd>" + esc(cfg2.empresa.nombre) + "</dd></dl>" + (LP.legal ? LP.legal.enlacesHtml() : "");
     }
@@ -578,7 +578,7 @@
         }));
     }
     U.descargar(U.slug(LP.marca.nombreCorto(D.config())) + "-" + tipo + "-" + U.hoy() + ".csv", U.escribirCSV(filas), "text/csv;charset=utf-8");
-    ui.toast(LP.t("cfg.5a") + " " + tipo + " (" + (filas.length - 1) + " filas)");
+    ui.toast(LP.t("cfg.5a") + " " + tipo + " " + LP.t("fx.filas", { n: filas.length - 1 }));
   }
 
   /* ---------------- Guía Star PassPRNT ---------------- */

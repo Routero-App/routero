@@ -44,7 +44,7 @@
     var m = ui.modal({
       titulo: LP.t("ven.11"), tam: "grande",
       html:
-        '<div class="fila-entre"><div><div class="nombre-fila" style="font-size:1.125rem">' + esc(c.nombre) + '</div><div class="sub">' + esc(c.direccion || c.id) + "</div></div>" +
+        '<div class="fila-entre"><div><div class="nombre-fila" style="font-size:1.125rem">' + esc(LP.t.val(c.nombre)) + '</div><div class="sub">' + esc(c.direccion || c.id) + "</div></div>" +
         '<div class="derecha"><div class="sub">' + LP.t("com.e") + '</div><div class="negrita num ' + (saldoTotal > 0 ? "rojo" : "verde") + '" style="font-size:1.5rem">' + U.dinero(Math.max(0, saldoTotal)) + "</div></div></div>" +
         (c.formaPago === "Solo efectivo" ? '<div class="aviso-caja peligro mt-s">' + IC.alerta + "<span>" + LP.t("pag.5") + "</span></div>" : "") +
         (D.aFavorCliente(c.id) > 0 && tickets.length ? '<div class="aviso-caja info mt-s"><span>' + LP.t("cli.1x") + ' ' + U.dinero(D.aFavorCliente(c.id)) + ' ' + LP.t("pag.6") + '</span><button type="button" class="btn btn-chico" id="rp-afavor">' + LP.t("pag.7") + '</button></div>' : "") +
@@ -156,13 +156,13 @@
       '<div class="tarjeta indicador"><span class="etq">' + LP.t("pag.s") + '</span><span class="valor verde">' + U.dinero(afavor) + "</span></div></div>";
     h += '<div class="tarjeta mt"><div class="tarjeta-cab"><h3>' + LP.t("pag.t") + '</h3><span class="sub">' + LP.t("pag.u") + '</span></div>' +
       (deudores.length ? '<div class="lista-filas">' + deudores.map(function (x) {
-        return '<div class="fila-lista"><div class="crece"><a class="nombre-fila" href="#/clientes/' + esc(x.c.id) + '">' + esc(x.c.nombre) + '</a><div class="sub">' + esc(x.c.direccion) + " · " + U.plural(x.n, "ticket", "tickets") + "</div>" + semaforo(x.d) + "</div>" +
+        return '<div class="fila-lista"><div class="crece"><a class="nombre-fila" href="#/clientes/' + esc(x.c.id) + '">' + esc(LP.t.val(x.c.nombre)) + '</a><div class="sub">' + esc(x.c.direccion) + " · " + U.plural(x.n, LP.t("fx.ticket"), LP.t("fx.tickets")) + "</div>" + semaforo(x.d) + "</div>" +
           '<span class="rojo negrita num" style="font-size:1.125rem">' + U.dinero(x.s) + '</span>' + (LP.permisos.puede("cobro:registrar") && D.ventasCobrables(x.c.id).length ? '<button type="button" class="btn btn-ok" data-cobrar="' + esc(x.c.id) + '">' + LP.t("imp.z") + '</button>' : "") + '</div>';
       }).join("") + "</div>" : ui.vacio(LP.t("pag.v"), LP.t("pag.w"))) + "</div>";
     if (conFavor.length) {
       h += '<div class="tarjeta mt"><div class="tarjeta-cab"><h3>' + LP.t("pag.x") + '</h3><span class="sub">' + LP.t("pag.y") + '</span></div><div class="lista-filas">' +
         conFavor.map(function (x) {
-          return '<div class="fila-lista"><div class="crece"><a class="nombre-fila" href="#/clientes/' + esc(x.c.id) + '">' + esc(x.c.nombre) + '</a><div class="sub">' +
+          return '<div class="fila-lista"><div class="crece"><a class="nombre-fila" href="#/clientes/' + esc(x.c.id) + '">' + esc(LP.t.val(x.c.nombre)) + '</a><div class="sub">' +
             (x.abiertos ? U.plural(x.abiertos, LP.t("pl.ticket_abierto"), LP.t("pl.tickets_abiertos")) : LP.t("pag.z")) + '</div></div><span class="verde negrita num" style="font-size:1.125rem">' + LP.t("pos.x") + ' ' + U.dinero(x.f) + "</span>" +
             (x.abiertos ? '<button type="button" class="btn btn-azul" data-afavor="' + esc(x.c.id) + '">' + LP.t("cli.2l") + '</button>' : "") + "</div>";
         }).join("") + "</div></div>";
@@ -186,7 +186,7 @@
       var trozo = r.slice(pagH * POR_PAGINA, (pagH + 1) * POR_PAGINA);
       el.querySelector("#ph-lista").innerHTML = r.length ? '<div class="tabla-env"><table class="tabla"><thead><tr><th>' + LP.t("pag.14") + '</th><th>' + LP.t("pers.1") + '</th><th class="ocultar-movil">' + LP.t("pos.q") + '</th><th>' + LP.t("pag.9") + '</th><th class="num">' + LP.t("pag.15") + '</th></tr></thead><tbody>' +
         trozo.map(function (p) {
-          return '<tr class="clic" data-pago="' + esc(p.id) + '"><td class="negrita">' + esc(p.recibo) + ui.provisional(p.reciboProvisional) + LP.comun.insigniaPrueba(p) + '</td><td><div class="nombre-fila">' + esc(p.cliente.nombre) + '</div><div class="sub">' +
+          return '<tr class="clic" data-pago="' + esc(p.id) + '"><td class="negrita">' + esc(p.recibo) + ui.provisional(p.reciboProvisional) + LP.comun.insigniaPrueba(p) + '</td><td><div class="nombre-fila">' + esc(LP.t.val(p.cliente.nombre)) + '</div><div class="sub">' +
             esc(p.aplicaciones.map(function (a) { return "#" + a.ticket; }).join(", ")) + '</div></td><td class="ocultar-movil">' + esc(U.fechaHora(p.fecha)) + "</td><td>" + esc(LP.t.val(p.metodo)) + (p.referencia ? '<div class="sub">' + esc(p.referencia) + "</div>" : "") + "</td>" +
             '<td class="num">' + (p.anulado ? ui.insignia(LP.t("cli.2f"), "neutro") + ' <s class="terc">' + U.dinero(p.monto) + "</s>" : '<span class="verde negrita">' + U.dinero(p.monto) + "</span>") + "</td></tr>";
         }).join("") + "</tbody></table></div>" + LP.comun.paginador(pagH, r.length, POR_PAGINA) : ui.vacio(LP.t("pag.16"), LP.t("pag.17"));
@@ -216,7 +216,7 @@
       '<div class="grupo-botones mb"><button type="button" class="btn btn-primario" data-a="ver">' + IC.imprimir + LP.t("pag.1d") + "</button>" +
       (!p.anulado ? '<button type="button" class="btn btn-peligro-borde" data-a="anular">' + LP.t("pag.1e") + '</button>' : "") + "</div>" +
       '<div class="rejilla r2"><div class="tarjeta"><div class="indicador" style="min-height:0"><span class="etq">' + LP.t("pag.15") + '</span><span class="valor verde">' + U.dinero(p.monto) + "</span></div>" +
-      '<dl class="ficha-datos mt"><dt>' + LP.t("pers.1") + '</dt><dd><a href="#/clientes/' + esc(p.clienteId) + '">' + esc(p.cliente.nombre) + "</a></dd><dt>" + LP.t("pag.9") + "</dt><dd>" + esc(LP.t.val(p.metodo)) + "</dd>" +
+      '<dl class="ficha-datos mt"><dt>' + LP.t("pers.1") + '</dt><dd><a href="#/clientes/' + esc(p.clienteId) + '">' + esc(LP.t.val(p.cliente.nombre)) + "</a></dd><dt>" + LP.t("pag.9") + "</dt><dd>" + esc(LP.t.val(p.metodo)) + "</dd>" +
       (p.referencia ? "<dt>" + LP.t("pos.t") + "</dt><dd>" + esc(p.referencia) + "</dd>" : "") + (p.nota ? "<dt>" + LP.t("inv.15") + "</dt><dd>" + esc(p.nota) + "</dd>" : "") +
       "<dt>" + LP.t("pers.a") + "</dt><dd>" + esc(p.vendedor || "—") + "</dd>" + (p.cambio ? "<dt>" + LP.t("pag.1f") + "</dt><dd>" + U.dinero(p.recibido) + " / " + U.dinero(p.cambio) + "</dd>" : "") + "</dl></div>" +
       '<div class="tarjeta"><h3>' + LP.t("pag.1g") + '</h3><div class="lista-filas mt-s">' + (p.aplicaciones.length ? p.aplicaciones.map(function (a) {
@@ -225,7 +225,7 @@
       (p.monto > p.aplicaciones.reduce(function (s, a) { return s + a.monto; }, 0) ? '<p class="verde negrita mt-s">' + LP.t("pag.1i") + ' ' + U.dinero(p.monto - p.aplicaciones.reduce(function (s, a) { return s + a.monto; }, 0)) + "</p>" : "") + "</div></div>";
     ui.al(el, "click", "[data-a]", function (b) {
       if (b.getAttribute("data-a") === "ver") LP.impresion.vistaPrevia({ tipo: "pago", id: p.id });
-      else ui.confirmar(LP.t("pag.1j") + " " + p.recibo + " de " + U.dinero(p.monto) + LP.t("pag.1k"), { titulo: LP.t("pag.1e"), textoSi: LP.t("ven.25"), peligro: true })
+      else ui.confirmar(LP.t("pag.1j") + " " + LP.t("fx.pagoDe", { recibo: p.recibo, monto: U.dinero(p.monto) }) + LP.t("pag.1k"), { titulo: LP.t("pag.1e"), textoSi: LP.t("ven.25"), peligro: true })
         .then(function (si) { if (si) { D.anularPago(p.id); ui.toast(LP.t("pag.1l")); ui.refrescar(); } });
     });
   }

@@ -72,7 +72,7 @@
     var cfg = D.config(), todos = D.productos();
     var nVar = 0, nSin = 0, nSug = 0;
     todos.forEach(function (p) { p.variantes.forEach(function (v) { nVar++; if (v.activo !== false && v.sinPrecio) nSin++; if (v.activo !== false && v.sugerido) nSug++; }); });
-    ui.encabezado(LP.t("perm.e"), U.plural(todos.length, LP.voc(LP.t("pl.producto")), LP.voc(LP.t("pl.producto"), { plural: true })) + " · " + U.plural(nVar, LP.t("lista.p"), LP.t("pl.presentaciones")) + " · " + nSin + " " + LP.t("cat.1"),
+    ui.encabezado(LP.t("perm.e"), U.plural(todos.length, LP.voc("producto"), LP.voc("producto", { plural: true })) + " · " + U.plural(nVar, LP.t("lista.p"), LP.t("pl.presentaciones")) + " · " + nSin + " " + LP.t("cat.1"),
       '<button type="button" class="btn btn-secundario" data-a="copiar-lista">' + LP.t("cat.7") + '</button>' +
       (editar ? '<a class="btn btn-primario" href="#/catalogo/nuevo">' + IC.mas + esc(LP.voc.nuevo("producto")) + "</a>" : ""),
       function (btn, a) { if (a === "copiar-lista") copiarLista(todos); });
@@ -81,7 +81,7 @@
     LP.lista.montar(el.querySelector("#k-montaje"), {
       ctx: "catalogo", idQ: "k-q", especiales: editar, verInactivos: true, mostrarSoda: true, esp: q && q.filtro ? q.filtro : undefined,
       href: editar ? function (x) { return "#/catalogo/" + x.p.id + "?v=" + encodeURIComponent(x.v.id); } : undefined,
-      vacioHtml: function () { return ui.vacio(LP.t("com.h") + " " + LP.voc("producto", { plural: true }) + " " + LP.t("cli.1l"), LP.t("cli.1m") + " " + LP.voc("producto", { art: "un" }) + " nuevo.", '<a class="btn btn-primario" href="#/catalogo/nuevo">+ ' + esc(LP.voc.nuevo("producto")) + "</a>"); },
+      vacioHtml: function () { return ui.vacio(LP.t("com.h") + " " + LP.voc("producto", { plural: true }) + " " + LP.t("cli.1l"), LP.t("fx.cambieBusqueda", { x: LP.voc("producto", { art: "un" }) }), '<a class="btn btn-primario" href="#/catalogo/nuevo">+ ' + esc(LP.voc.nuevo("producto")) + "</a>"); },
       htmlProducto: function (ps) {
         return '<div class="tarjeta mt-s"><div class="lista-filas">' + ps.map(function (g) {
           var p = g.p, act = g.vars.filter(function (v) { return v.activo !== false; });
@@ -110,7 +110,7 @@
     if (original) p = U.clonar(original);
     else if (deId && D.producto(deId)) {
       p = U.clonar(D.producto(deId));
-      p.id = ""; p.nombre += " (copia)";
+      p.id = ""; p.nombre += " " + LP.t("fx.copia");
       p.variantes.forEach(function (v) { v.id = ""; v.existencias = 0; v._nueva = true; v._inicial = 0; delete v.sugerido; });
     } else p = { id: "", nombre: "", categoria: cfg.categorias[0] || "", aplicaSodaTax: false, notas: "", activo: true, variantes: [] };
     var tamanos = [], sabores = [];
@@ -282,7 +282,7 @@
       else if (a === "quitar-sug") { cambioRapido([p.variantes[i].id], function (v) { v.activo = false; }); pintarVariantes(); ui.toast(LP.t("cat.1s")); }
       else if (a === "aceptar-todos" || a === "quitar-todos") {
         var ids = p.variantes.filter(function (v) { return v.sugerido && v.activo !== false; }).map(function (v) { return v.id; });
-        ui.confirmar((a === "aceptar-todos" ? LP.t("cat.1t") + " " : LP.t("cat.1u") + " ") + U.plural(ids.length, LP.t("pl.sabor_sugerido"), LP.t("pl.sabores_sugeridos")) + " de " + p.nombre + ".",
+        ui.confirmar((a === "aceptar-todos" ? LP.t("cat.1t") + " " : LP.t("cat.1u") + " ") + LP.t("fx.xDeNombre", { x: U.plural(ids.length, LP.t("pl.sabor_sugerido"), LP.t("pl.sabores_sugeridos")), nombre: p.nombre }),
           { titulo: a === "aceptar-todos" ? LP.t("cat.1v") : LP.t("cat.1w"), textoSi: a === "aceptar-todos" ? LP.t("cat.d") : LP.t("cat.1x"), peligro: a !== "aceptar-todos" })
           .then(function (si) {
             if (!si) return;

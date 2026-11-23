@@ -92,7 +92,7 @@ LP.comun = (function () {
       lista.innerHTML = r.length ? r.map(function (c) {
         var s = LP.datos.saldoCliente(c.id);
         return '<button type="button" class="fila-lista" data-id="' + esc(c.id) + '">' +
-          '<div class="crece"><div class="nombre-fila">' + esc(c.nombre) + "</div>" +
+          '<div class="crece"><div class="nombre-fila">' + esc(LP.t.val(c.nombre)) + "</div>" +
           '<div class="sub">' + esc([c.direccion, c.zona, c.telefono].filter(Boolean).join(" · ") || c.id) + "</div></div>" +
           (c.estadoCliente === "Inactivo" ? ui.insignia(LP.t.val("Inactivo"), "neutro") : "") +
           (s > 0 ? '<span class="rojo negrita num">' + LP.t("com.e") + ' ' + U.dinero(s) + "</span>" : "") +
@@ -155,7 +155,7 @@ LP.comun = (function () {
       }).join("") : ui.vacio(LP.t("com.n"), LP.t("com.o"));
       m.el.querySelector("#ev-pag").innerHTML = paginas > 1 ?
         '<button type="button" class="btn btn-chico" data-p="-1"' + (pagina === 0 ? " disabled" : "") + ">" + LP.t("com.p") + "</button>" +
-        '<span class="sub">' + LP.t("com.q") + ' ' + (pagina + 1) + " de " + paginas + " · " + r.length + " " + LP.t("com.1z") + "</span>" +
+        '<span class="sub">' + LP.t("fx.pagina", { a: pagina + 1, b: paginas }) + " · " + r.length + " " + LP.t("com.1z") + "</span>" +
         '<button type="button" class="btn btn-chico" data-p="1"' + (pagina >= paginas - 1 ? " disabled" : "") + ">" + LP.t("com.r") + "</button>" : "";
     }
     m.el.querySelector("#ev-q").addEventListener("input", U.debounce(function () { pagina = 0; pintar(); }, 120));
@@ -219,7 +219,7 @@ LP.comun = (function () {
         var det = precios.length ? U.dinero(Math.min.apply(null, precios)) : LP.t("com.3");
         return '<button type="button" class="opcion-var' + (g === grupoSel ? " activo" : "") + '" data-g="' + i + '">' +
           '<span class="ov-nombre">' + esc(g.etiqueta) + '</span><span class="ov-det">' +
-          (g.variantes.length > 1 ? LP.util.plural(g.variantes.length, "sabor", "sabores") + " · " : "") + esc(det) + "</span></button>";
+          (g.variantes.length > 1 ? LP.util.plural(g.variantes.length, LP.t("pl.sabor"), LP.t("pl.sabores")) + " · " : "") + esc(det) + "</span></button>";
       }).join("") + "</div>";
       if (!fija && grupoSel && (grupoSel.variantes.length > 1 || grupoSel.variantes[0].sabor)) {
         h += '<p class="seccion-titulo mt">' + LP.t("com.w") + '</p><div class="opciones-variante">' + grupoSel.variantes.map(function (v) {
@@ -382,7 +382,7 @@ LP.comun = (function () {
     var paginas = Math.ceil(total / porPagina);
     if (paginas <= 1) return "";
     return '<div class="paginador"><button type="button" class="btn btn-chico" data-pagina="' + (pagina - 1) + '"' + (pagina <= 0 ? " disabled" : "") + ">" + LP.t("com.p") + "</button>" +
-      '<span class="sub">' + LP.t("com.q") + ' ' + (pagina + 1) + " de " + paginas + " · " + total + "</span>" +
+      '<span class="sub">' + LP.t("fx.pagina", { a: pagina + 1, b: paginas }) + " · " + total + "</span>" +
       '<button type="button" class="btn btn-chico" data-pagina="' + (pagina + 1) + '"' + (pagina >= paginas - 1 ? " disabled" : "") + ">" + LP.t("com.r") + "</button></div>";
   }
 

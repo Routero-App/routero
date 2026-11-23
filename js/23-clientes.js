@@ -137,14 +137,14 @@
     var base = c ? U.clonar(c) : clienteVacio();
     if (preset) Object.keys(preset).forEach(function (k) { if (preset[k]) base[k] = preset[k]; });
     ui.modal({
-      titulo: c ? LP.t("perf.6") + " " + LP.voc("cliente") : LP.voc("cliente", { mayus: true }) + " nuevo", tam: "grande",
+      titulo: c ? LP.t("perf.6") + " " + LP.voc("cliente") : LP.voc.nuevo("cliente"), tam: "grande",
       html: formHtml(base),
       botones: [{ texto: LP.t("app.a") }, { texto: LP.t("cli.1d"), clase: "btn-primario", accion: function (el) {
         var x = leer(el, base);
         if (!x) return false;
         return guardarConDuplicados(x).then(function (g) {
           if (!g) return false;
-          ui.toast(LP.voc("cliente", { mayus: true }) + " guardado: " + g.nombre);
+          ui.toast(LP.t("fx.guardado", { x: LP.voc("cliente", { mayus: true }), nombre: g.nombre }));
           if (alGuardar) alGuardar(g);
         });
       } }]
@@ -167,7 +167,7 @@
   function lista(el) {
     var cfg = D.config(), todos = D.clientes();
     var activos = todos.filter(function (c) { return c.estadoCliente === "Activo" || c.estadoCliente === "Nuevo"; }).length;
-    ui.encabezado(LP.voc("cliente", { plural: true, mayus: true }), U.plural(todos.length, LP.voc(LP.t("pl.cliente")), LP.voc(LP.t("pl.cliente"), { plural: true })) + " · " + U.plural(activos, "activo", "activos") + " · " + (todos.length - activos) + " " + LP.t("cli.1e"),
+    ui.encabezado(LP.voc("cliente", { plural: true, mayus: true }), U.plural(todos.length, LP.voc("cliente"), LP.voc("cliente", { plural: true })) + " · " + U.plural(activos, LP.t("fx.activo"), LP.t("fx.activos")) + " · " + (todos.length - activos) + " " + LP.t("cli.1e"),
       LP.permisos.puede("clientes:editar") ? '<a class="btn btn-primario" href="#/clientes/nuevo">' + IC.mas + esc(LP.voc.nuevo("cliente")) + "</a>" : "");
     el.innerHTML = '<div class="buscador">' + IC.buscar + '<input type="search" id="c-q" placeholder="' + esc(LP.t("cli.1f")) + '" value="' + esc(filtros.q) + '"></div>' +
       '<div class="chips mt-s" id="c-filtros">' +
@@ -194,16 +194,16 @@
       });
       var trozo = r.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA);
       el.querySelector("#c-tabla").innerHTML = r.length ?
-        '<p class="sub mb">' + U.plural(r.length, LP.voc(LP.t("pl.cliente")), LP.voc(LP.t("pl.cliente"), { plural: true })) + "</p>" +
+        '<p class="sub mb">' + U.plural(r.length, LP.voc("cliente"), LP.voc("cliente", { plural: true })) + "</p>" +
         '<div class="tabla-env"><table class="tabla"><thead><tr><th>' + LP.t("cli.1j") + '</th><th class="ocultar-movil">' + LP.t("ven.7") + '</th><th class="ocultar-movil">' + LP.t("imp.y") + '</th><th class="ocultar-movil">' + LP.t("pers.a") + '</th><th>' + LP.t("asis.f") + '</th><th class="num ocultar-movil">' + LP.t("cli.1k") + '</th><th class="num">' + LP.t("ini.f") + '</th></tr></thead><tbody>' +
         trozo.map(function (c) {
           var s = D.saldoCliente(c.id);
-          return '<tr class="clic" data-id="' + esc(c.id) + '"><td><div class="nombre-fila">' + esc(c.nombre) + LP.comun.insigniaPrueba(c) + '</div><div class="sub">' + esc(c.direccion || c.telefono || c.id) + "</div></td>" +
+          return '<tr class="clic" data-id="' + esc(c.id) + '"><td><div class="nombre-fila">' + esc(LP.t.val(c.nombre)) + LP.comun.insigniaPrueba(c) + '</div><div class="sub">' + esc(c.direccion || c.telefono || c.id) + "</div></td>" +
             '<td class="ocultar-movil">' + esc(c.tipo || "—") + '</td><td class="ocultar-movil">' + esc(c.zona || "—") + '</td><td class="ocultar-movil">' + esc(c.vendedor || "—") + "</td>" +
             "<td>" + insigniaEstado(c.estadoCliente) + '</td><td class="num negrita ocultar-movil">' + U.dinero(semana[c.id] || 0) + "</td>" +
             '<td class="num ' + (s > 0 ? "rojo negrita" : "terc") + '">' + (s > 0 ? U.dinero(s) : s < 0 ? '<span class="verde">' + LP.t("pos.x") + ' ' + U.dinero(-s) + "</span>" : "—") + "</td></tr>";
         }).join("") + "</tbody></table></div>" + LP.comun.paginador(pagina, r.length, POR_PAGINA)
-        : ui.vacio(LP.t("com.h") + " " + LP.voc("cliente", { plural: true }) + " " + LP.t("cli.1l"), LP.t("cli.1m") + " " + LP.voc("cliente", { art: "un" }) + " nuevo.", LP.permisos.puede("clientes:editar") ? '<a class="btn btn-primario" href="#/clientes/nuevo">+ ' + esc(LP.voc.nuevo("cliente")) + "</a>" : "");
+        : ui.vacio(LP.t("com.h") + " " + LP.voc("cliente", { plural: true }) + " " + LP.t("cli.1l"), LP.t("fx.cambieBusqueda", { x: LP.voc("cliente", { art: "un" }) }), LP.permisos.puede("clientes:editar") ? '<a class="btn btn-primario" href="#/clientes/nuevo">+ ' + esc(LP.voc.nuevo("cliente")) + "</a>" : "");
     }
     el.querySelector("#c-q").addEventListener("input", U.debounce(function (ev) { filtros.q = ev.target.value; pagina = 0; pintar(); }, 150));
     el.querySelector("#c-filtros").addEventListener("change", function (ev) {
@@ -218,7 +218,7 @@
   /* ---------------- Formulario en página ---------------- */
   function pagFormulario(el, c) {
     var base = c ? U.clonar(c) : clienteVacio();
-    ui.encabezado(c ? LP.t("perf.6") + " " + LP.voc("cliente") : LP.voc.nuevo("cliente"), c ? c.nombre + " · " + c.id : LP.t("cli.1n"),
+    ui.encabezado(c ? LP.t("perf.6") + " " + LP.voc("cliente") : LP.voc.nuevo("cliente"), c ? LP.t.val(c.nombre) + " · " + c.id : LP.t("cli.1n"),
       '<a class="btn btn-secundario" href="' + (c ? "#/clientes/" + esc(c.id) : "#/clientes") + '">' + LP.t("app.a") + '</a>');
     el.innerHTML = '<div style="max-width:880px">' + formHtml(base) +
       '<div class="fila" style="justify-content:flex-end"><a class="btn btn-grande" href="' + (c ? "#/clientes/" + esc(c.id) : "#/clientes") + '">' + LP.t("app.a") + '</a>' +
@@ -232,7 +232,7 @@
       if (!x) return;
       guardarConDuplicados(x).then(function (g) {
         if (!g) return;
-        ui.toast(LP.voc("cliente", { mayus: true }) + " guardado: " + g.nombre);
+        ui.toast(LP.t("fx.guardado", { x: LP.voc("cliente", { mayus: true }), nombre: g.nombre }));
         ui.ir("clientes/" + g.id);
       });
     };
@@ -243,7 +243,7 @@
     var c = D.cliente(id);
     if (!c) { ui.encabezado(LP.t("pers.1"), ""); el.innerHTML = '<div class="tarjeta">' + ui.vacio(LP.t("cli.1p"), "", '<a class="btn" href="#/clientes">' + LP.t("login.12") + '</a>') + "</div>"; return; }
     var saldo = D.saldoCliente(c.id), dias = D.antiguedadCliente(c.id);
-    ui.encabezado(c.nombre, (c.demo ? LP.t("cli.1q") + " " : "") + c.id + " · " + (c.zona ? LP.t("imp.y") + " " + c.zona : LP.t("ven.o")) + " · " + LP.t.val(c.estadoCliente || ""),
+    ui.encabezado(LP.t.val(c.nombre), (c.demo ? LP.t("cli.1q") + " " : "") + c.id + " · " + (c.zona ? LP.t("imp.y") + " " + c.zona : LP.t("ven.o")) + " · " + LP.t.val(c.estadoCliente || ""),
       '<a class="btn btn-secundario" href="#/clientes">' + IC.atras + esc(LP.voc("cliente", { plural: true, mayus: true })) + "</a>");
     var ventas = LP.permisos.ventas().filter(function (v) { return v.clienteId === c.id; }).sort(function (a, b) {
       return a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : (b.ticket || 0) - (a.ticket || 0);
@@ -278,7 +278,7 @@
       dato(LP.t("cli.e"), [c.contacto, c.cargoContacto].filter(Boolean).join(" · ")) + dato(LP.t("cli.l"), LP.t.val(c.formaContacto)) +
       dato(LP.t("cli.m"), c.horaLlamar) + dato(LP.t("ven.7"), c.tipo) + dato(LP.voc("vendedor", { mayus: true }), c.vendedor) + dato(LP.t("cli.23"), LP.t.val(c.frecuencia)) +
       dato(LP.t("cli.24"), (c.diasFijos || []).map(U.nombreDia).join(", ")) + dato(LP.t("cli.y"), c.horaRecibir) +
-      dato(LP.t("cli.25"), c.avisoChofer) + dato(LP.t("pos.u"), c.notas) + dato(LP.voc("cliente", { mayus: true }) + " desde", c.creado ? U.fechaCorta(c.creado) : "") +
+      dato(LP.t("cli.25"), c.avisoChofer) + dato(LP.t("pos.u"), LP.t.val(c.notas)) + dato(LP.t("fx.desde", { x: LP.voc("cliente", { mayus: true }) }), c.creado ? U.fechaCorta(c.creado) : "") +
       "</dl>" +
       (c.id !== "CL-0000" && LP.permisos.puede("clientes:editar") ? '<div class="grupo-botones mt">' + (c.estadoCliente !== "Inactivo" ?
         '<button type="button" class="btn btn-chico btn-peligro-borde" data-a="inactivo">' + LP.t("cli.26") + '</button>' :

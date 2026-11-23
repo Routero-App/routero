@@ -34,6 +34,14 @@ jobs:
           test "$p" -eq 0
           grep -q '"productos":\[\]' $f
           ! grep -rliE 'La Popular Distribuidora|thepopulardistributor|267 ?304|phillybevtax|Unregistered Wholesale' dist/sitio --include='*.js' --include='*.html'
+      - name: Lo publicado - mismo comando de Netlify; CSP y cabeceras de netlify.toml; sin claves ni URL del piloto, sin archivos internos ni source maps, sin scripts en línea
+        run: |
+          cmd=$(sed -n 's/^ *command *= *"\(.*\)"$/\1/p' netlify.toml)
+          echo "Comando de Netlify: $cmd"
+          bash -c "$cmd"
+          node herramientas/verificar-sitio-publicado.js
+          ! grep -rlE 'dmvcnhnuklhkujtlykjv|sb_publishable_rzHzMgkmntjtmC' dist/sitio
+          find dist/sitio -name '*.map' | grep . && exit 1 || true
       - name: App nativa (Capacitor) sin SDKs - configuración, www y proyectos Android/iOS generados
         run: |
           cd app-nativa
@@ -102,6 +110,8 @@ jobs:
         run: python pruebas/e2e.py index
       - name: Armado y recorrido sobre dist/index.html
         run: python pruebas/prueba_build.py && python pruebas/e2e.py dist
+      - name: Sitio publicado servido con la CSP y las cabeceras reales de netlify.toml (arranque, service worker, registro, fotos, punto de venta, impresión; 0 violaciones)
+        run: python pruebas/e2e_csp.py
       - name: Recorrido extra y dentro de un iframe
         run: python pruebas/e2e_extra.py && python pruebas/e2e_iframe.py
       - name: Login y marca por empresa

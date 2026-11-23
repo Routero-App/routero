@@ -8,7 +8,7 @@ var VERSION = "routero-v1.10.0-facturacion";
 var CACHE_FOTOS = "fotos-referencia-v1";
 var RUTA_FOTO = /\/datos-empresas\/[a-z0-9-]+\/fotos\/[A-Za-z0-9._-]+\.(?:webp|jpe?g|png)$/;
 var ARCHIVOS = [
-  "./", "index.html", "manifest.webmanifest", "css/app.css", "css/ajustes.css", "css/legal.css", "css/accesibilidad.css", "js/18-accesibilidad.js",
+  "./", "index.html", "manifest.webmanifest", "css/app.css", "css/ajustes.css", "css/legal.css", "css/accesibilidad.css", "js/18-accesibilidad.js", "js/00-splash.js",
   "js/09-legal-documentos.js", "js/09-legal.js", "js/18-suscripciones.js", "js/19-facturacion.js", "css/facturacion.css",
   "legal/terminos.html", "legal/privacidad.html", "legal/cookies.html", "legal/reembolsos.html", "legal/eliminar-cuenta.html", "legal/eliminar-cuenta.js",
   "js/02-util.js", "js/03-i18n.js", "js/i18n/en.js", "js/i18n/es.js", "js/00-datos-semilla.js", "js/00-datos-ejemplo.js", "js/01-almacen.js", "js/05-marca.js", "js/05-personalizar.js", "js/00-plantillas-datos.js", "js/05-plantillas.js", "js/06-permisos.js", "js/07-fotos.js", "js/08-fotos-storage.js", "js/recibo.js", "js/10-app.js", "js/11-comunes.js",
@@ -19,7 +19,7 @@ var ARCHIVOS = [
 ];
 
 // El sufijo conserva las actualizaciones independientes de la versión base.
-VERSION += "-plantillas-v1-seg1";   // seg1: CSV sin fórmulas (revisión de seguridad 23 nov)
+VERSION += "-plantillas-v1-seg2";   // seg1: CSV sin fórmulas (revisión de seguridad 23 nov); seg2: splash en archivo aparte (política de seguridad de contenido)
 
 self.addEventListener("install", function (ev) {
   ev.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(ARCHIVOS); }).then(function () { return self.skipWaiting(); }));

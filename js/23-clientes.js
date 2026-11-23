@@ -89,6 +89,7 @@
       choferPreferido(c, cfg) +
       "</div></fieldset>" +
       '<fieldset class="seccion"><legend>' + LP.t("pos.u") + '</legend><div class="campo"><label for="cf-notas">' + LP.t("pos.u") + '</label><textarea id="cf-notas" name="notas" rows="3">' + esc(c.notas) + "</textarea></div></fieldset>" +
+      LP.campos.formHtml("clientes", c.campos, { deshabilitado: !LP.permisos.puede("clientes:editar") }) +
       (LP.legal && LP.login && LP.login.activo ? LP.legal.casillasHtml("cliente_guardar") : "") + "</form>";
   }
 
@@ -110,6 +111,10 @@
     if (ok && c.telefono2 && U.soloDigitos(c.telefono2).length < 10) { ui.errorCampo(el, "telefono2", LP.t("cli.15")); ok = false; }
     if (ok && c.cp && !/^\d{5}$/.test(c.cp)) { ui.errorCampo(el, "cp", LP.t("cli.16")); ok = false; }
     if (ok && c.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.email)) { ui.errorCampo(el, "email", LP.t("cli.17")); ok = false; }
+    if (ok) {                                                       // campos personalizados (valores por id del campo; ver js/28-campos.js)
+      var cp = LP.campos.leer(el, "clientes", base.campos);
+      if (cp.error) ok = false; else if (Object.keys(cp.valores).length || base.campos) c.campos = cp.valores;
+    }
     return ok ? c : null;
   }
 
@@ -279,6 +284,7 @@
       dato(LP.t("cli.m"), c.horaLlamar) + dato(LP.t("ven.7"), c.tipo) + dato(LP.voc("vendedor", { mayus: true }), c.vendedor) + dato(LP.t("cli.23"), LP.t.val(c.frecuencia)) +
       dato(LP.t("cli.24"), (c.diasFijos || []).map(U.nombreDia).join(", ")) + dato(LP.t("cli.y"), c.horaRecibir) +
       dato(LP.t("cli.25"), c.avisoChofer) + dato(LP.t("pos.u"), LP.t.val(c.notas)) + dato(LP.t("fx.desde", { x: LP.voc("cliente", { mayus: true }) }), c.creado ? U.fechaCorta(c.creado) : "") +
+      LP.campos.datosHtml("clientes", c.campos) +
       "</dl>" +
       (c.id !== "CL-0000" && LP.permisos.puede("clientes:editar") ? '<div class="grupo-botones mt">' + (c.estadoCliente !== "Inactivo" ?
         '<button type="button" class="btn btn-chico btn-peligro-borde" data-a="inactivo">' + LP.t("cli.26") + '</button>' :

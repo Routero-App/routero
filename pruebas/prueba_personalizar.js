@@ -49,7 +49,7 @@ prueba("normalizar completa lo que falte, descarta claves y valores desconocidos
 });
 prueba("El resultado de normalizar solo trae las claves que el servidor acepta (mismas del validador SQL)", function () {
   var n = cargar().LP.pers.normalizar({});
-  igual(Object.keys(n).sort(), ["aspecto", "modulos", "recibo", "v", "vistas", "vocabulario"]);
+  igual(Object.keys(n).sort(), ["aspecto", "campos", "modulos", "recibo", "v", "vistas", "vocabulario"]);   // "campos": ver 20261123000500 y pruebas/prueba_campos.js
   igual(Object.keys(n.vistas).sort(), ["inicio", "pos", "ruta"]);
   igual(Object.keys(n.vistas.ruta).sort(), ["campos", "modo"]);
   igual(Object.keys(n.vistas.ruta.campos).sort(), ["direccion", "notas", "productos", "saldo", "telefono"]);

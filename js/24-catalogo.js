@@ -134,6 +134,7 @@
       '</div><span class="ayuda">' + LP.t("cat.l") + '</span></div>' +
       '<div class="campo"><span class="etiqueta">' + LP.t("cat.m") + '</span><label class="casilla"><input type="checkbox" id="pf-soda"' + (p.aplicaSodaTax ? " checked" : "") + '> ' + LP.t("cat.n") + '</label></div>' +
       "</div></fieldset>" +
+      LP.campos.formHtml("productos", p.campos, { deshabilitado: !LP.permisos.puede("catalogo:editar") }) +
       '<fieldset class="seccion"><legend>' + LP.t("cat.o") + '</legend><p class="sub mb">' + LP.t("cat.p") + '</p><div class="rejilla r2">' +
       '<div class="campo"><span class="etiqueta">' + LP.t("cat.q") + '</span><div class="chips-edit" id="pf-tamanos"></div></div>' +
       '<div class="campo"><span class="etiqueta">' + LP.t("cat.r") + '</span><div class="chips-edit" id="pf-sabores"></div></div></div>' +
@@ -313,6 +314,9 @@
       p.aplicaSodaTax = el.querySelector("#pf-soda").checked;
       if (!p.nombre) { ui.errorCampo(el, "nombre", LP.t("cat.21")); return; }
       if (!p.categoria) { ui.errorCampo(el, "categoria", LP.t("cat.22")); return; }
+      var cp = LP.campos.leer(el, "productos", p.campos);        // campos personalizados (valores por id del campo; ver js/28-campos.js)
+      if (cp.error) return;
+      if (Object.keys(cp.valores).length || p.campos) p.campos = cp.valores;
       if (!p.variantes.length) { ui.avisar(LP.t("cat.23"), LP.t("cat.24")); return; }
       var claves = {};
       for (var i = 0; i < p.variantes.length; i++) {

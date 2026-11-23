@@ -891,6 +891,36 @@ prueba("Subscription restriction preserves operation ID and pending data, contin
   limitado = false; await m.S.sincronizar(); assert.equal(ops(m).length,0);
 });
 
+prueba("Campos personalizados: los valores (por id del campo) viajan con el cliente y el producto solo cuando existen, y el otro dispositivo los recibe", async function () {
+  var m = await arrancar(nuevoMundo()); m.srv.sembrar(); await m.S.sincronizar(); await reposo(m);
+  // sin valores: ni el alta ni una edición mandan "campos" (la empresa que no los usa sincroniza lo de siempre)
+  var c = m.D.cliente(C1); c.telefono = "215-555-0001"; m.D.guardarCliente(c); await asentar(m);
+  assert.ok(!("campos" in m.srv.t.clientes[C1].datos), "sin valores no hay clave campos");
+  // con valores: viajan completos y solo cuando cambian
+  c = m.D.cliente(C1); c.campos = { fabcd1: "May 3", fabcd2: 12.5, fabcd3: true }; m.D.guardarCliente(c);
+  m.srv.desconectado = true; await asentar(m);
+  eq(ops(m)[0].cambios, { campos: { fabcd1: "May 3", fabcd2: 12.5, fabcd3: true } });
+  m.srv.desconectado = false; await m.S.sincronizar(); await reposo(m);
+  eq(m.srv.t.clientes[C1].datos.campos, { fabcd1: "May 3", fabcd2: 12.5, fabcd3: true });
+  c = m.D.cliente(C1); c.nombre = "Tienda Uno SA"; m.D.guardarCliente(c);
+  m.srv.desconectado = true; await asentar(m);
+  assert.ok(!("campos" in ops(m)[0].cambios), "una edición de otro campo no reenvía los valores");
+  m.srv.desconectado = false; await m.S.sincronizar(); await reposo(m);
+  // borrar todos los valores también se sincroniza ({} porque ya había)
+  c = m.D.cliente(C1); c.campos = {}; m.D.guardarCliente(c); await asentar(m);
+  eq(m.srv.t.clientes[C1].datos.campos, {});
+  // producto
+  var p = m.D.producto(P1); p.campos = { fprod1: 30 }; m.D.guardarProducto(p); await asentar(m);
+  eq(m.srv.t.productos[P1].datos.campos, { fprod1: 30 });
+  // lectura: otro dispositivo editó los valores del cliente y del producto
+  var v = m.srv.t.clientes[C1].version, vp = m.srv.t.productos[P1].version;
+  m.srv.poner("clientes", C1, { version: v + 1, datos: Object.assign({}, m.srv.t.clientes[C1].datos, { campos: { fabcd1: "Jun 9" } }) });
+  m.srv.poner("productos", P1, { version: vp + 1, datos: Object.assign({}, m.srv.t.productos[P1].datos, { campos: { fprod1: 45 } }) });
+  await m.S.sincronizar(); await reposo(m);
+  eq(m.D.cliente(C1).campos, { fabcd1: "Jun 9" }); eq(m.D.producto(P1).campos, { fprod1: 45 });
+  assert.equal(ops(m).length, 0, "recibir valores no genera operaciones de vuelta");
+});
+
 (async function () {
   var ok = 0, mal = 0;
   for (var i = 0; i < cola.length; i++) {

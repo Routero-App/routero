@@ -2,12 +2,12 @@
   {
     "tipo": "terminos",
     "id": "terminos-2026-11-21-borrador-2",
-    "sha256": "bd8bee174d7fde3a00d59e460f912e4ef5d5984b7435bbdb5ffb1946b7fba10d"
+    "sha256": "c5d6304f83c0e6e49609dd99f286befcb93625623dcd48fe59e30ad135281a6f"
   },
   {
     "tipo": "privacidad",
     "id": "privacidad-2026-11-21-borrador-2",
-    "sha256": "47764e0a7ab53eded133f5b2d087f363b953bfd2ef2ebc250f0cfde7076f8684"
+    "sha256": "d5a5084c7123bcd2b38bea4d272f70376abfaa3cd7850cbb413999ab1b7eea7b"
   },
   {
     "tipo": "cookies",

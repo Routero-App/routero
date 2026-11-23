@@ -166,6 +166,48 @@ prueba("Editor de Configuración: sin permiso solo muestra el aviso; con permiso
   igual(/<label for="cpe-clientes/.test(el2.innerHTML), false, "sin campos aún no hay filas");
 });
 
+prueba("Editor con despacho (config:empresa sin catalogo:editar): el grupo de productos es de solo lectura con su aviso; el de clientes se edita; guardar no toca la lista de productos guardada", function () {
+  var PROD = [campo("fprod1", "Shelf life", "numero"), { id: "fprod2", etiqueta: "Legacy", tipo: "texto" }];     // el segundo, sin requerido/activo: se conserva TAL CUAL
+  function montar(rol) {
+    var C = cargar({ clientes: [campo("fabcd1", "Birthday", "texto")], productos: JSON.parse(JSON.stringify(PROD)) }, rol), oyentes = [];
+    var el = { innerHTML: "", addEventListener: function (t, f) { oyentes.push([t, f]); }, querySelector: function () { return null; } };
+    C.LP.campos.pintar(el);
+    C.el = el; C.disparar = function (tipo, ev) { oyentes.forEach(function (o) { if (o[0] === tipo) o[1](ev); }); };
+    return C;
+  }
+  var D = montar("despacho"), html = D.el.innerHTML, grupos = html.split('data-grupo="productos"');
+  igual(D.LP.permisos.puede("config:empresa") && !D.LP.permisos.puede("catalogo:editar"), true, "despacho: config:empresa sin catalogo:editar");
+  igual(grupos.length, 2, "hay grupo de productos"); var prod = grupos[1].split("</fieldset>")[0], cli = grupos[0].split('data-grupo="clientes"')[1];
+  igual(/data-solo-lectura="1"/.test(html), true); igual(prod.indexOf("role=\"note\"") > 0, true, "con su aviso");
+  igual(/permission to edit the catalog|permiso para editar el cat/.test(prod), true);
+  igual(/<(input|select|button)\b(?![^>]*\bdisabled)[^>]*>/.test(prod), false, "ningún control de productos queda habilitado");
+  igual(/<(input|select|button)\b(?![^>]*\bdisabled)[^>]*>/.test(cli), true, "los de clientes siguen habilitados");
+  igual(/data-a="agregar" disabled/.test(prod) || /data-a="agregar"[^>]*disabled/.test(prod), true, "agregar deshabilitado");
+  // el dueño: nada deshabilitado ni aviso
+  var O = montar("dueno"); igual(/data-solo-lectura|campos-guardar"[^>]*disabled/.test(O.el.innerHTML), false);
+  igual(/<(input|select|button)\b(?![^>]*\bdisabled)[^>]*>/.test(O.el.innerHTML.split('data-grupo="productos"')[1].split("</fieldset>")[0]), true);
+  // el despacho agrega un campo de clientes y guarda: clientes cambia, productos queda exactamente como estaba
+  var li = { getAttribute: function () { return "fnuevo1"; } }, g = { getAttribute: function () { return "clientes"; } };
+  var antes = D.cfg().personalizacion.campos.clientes.length;
+  D.disparar("click", { target: { closest: function (s) { return s === "[data-a]" ? { disabled: false, getAttribute: function () { return "agregar"; }, closest: function () { return g; } } : null; } } });
+  var nuevo = D.el.innerHTML.match(/cpe-clientes-(f[a-z0-9]{8})-name/); igual(!!nuevo, true, "se dibujó la fila nueva");
+  var fila = { getAttribute: function () { return nuevo[1]; } };
+  D.disparar("input", { target: { value: "Nickname", getAttribute: function () { return "etiqueta"; }, closest: function (s) { return s === "li.campo-fila" ? fila : s === "[data-grupo]" ? g : null; } } });
+  D.disparar("click", { target: { closest: function (s) { return s === "#campos-guardar" ? {} : null; } } });
+  var c = D.cfg().personalizacion.campos;
+  igual(c.clientes.length, antes + 1); igual(c.clientes[c.clientes.length - 1].etiqueta, "Nickname");
+  igual(c.productos, PROD, "la lista de productos guardada no cambió (ni normalizada)");
+  // un intento de cambiar productos por el borrador tampoco prospera: lo guardado manda
+  var D2 = montar("despacho"), g2 = { getAttribute: function () { return "productos"; } };
+  D2.disparar("click", { target: { closest: function (s) { return s === "[data-a]" ? { disabled: true, getAttribute: function () { return "agregar"; }, closest: function () { return g2; } } : null; } } });
+  D2.disparar("click", { target: { closest: function (s) { return s === "#campos-guardar" ? {} : null; } } });
+  igual(D2.cfg().personalizacion.campos.productos, PROD);
+  // sin campos de productos guardados, queda la lista vacía
+  var D3 = cargar({ clientes: [campo("fabcd1", "Birthday", "texto")] }, "despacho"), op3 = [], el3 = { innerHTML: "", addEventListener: function (t, f) { op3.push([t, f]); }, querySelector: function () { return null; } };
+  D3.LP.campos.pintar(el3); op3.forEach(function (o) { if (o[0] === "click") o[1]({ target: { closest: function (s) { return s === "#campos-guardar" ? {} : null; } } }); });
+  igual(D3.cfg().personalizacion.campos.productos, []);
+});
+
 (function siguiente(i) {
   if (i >= cola.length) { console.log("\n" + ok + " ✓   " + mal + " ✗"); process.exit(mal ? 1 : 0); }
   Promise.resolve().then(cola[i][1]).then(function () { ok++; console.log("✓ " + cola[i][0]); }, function (e) { mal++; console.log("✗ " + cola[i][0] + "\n    → " + (e && e.message)); })

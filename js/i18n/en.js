@@ -2417,6 +2417,7 @@ LP.i18n.registrar("en", "English", {
   "campos.titulo": "Custom fields",
   "campos.sub": "Add your own fields to customers and products. They appear in the forms, the detail screens and the CSV export. A field you turn off is hidden but keeps its saved values.",
   "campos.sinPermiso": "Only the person who configures the company can change custom fields.",
+  "campos.productosSinCatalogo": "Changing product fields also requires permission to edit the catalog. You can view them here but not change them.",
   "campos.etiqueta": "Field name",
   "campos.tipo": "Type",
   "campos.tipo.texto": "Text",

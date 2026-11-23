@@ -47,6 +47,6 @@ El PNG se limita a 400 × 1200 píxeles y 200.022 caracteres de data URL; los no
 
 ### Orden de despliegue
 
-Aplicar primero `20261123000200_routero_entrega_evidencia.sql` al entorno Routero correspondiente; después publicar el cliente. Nunca aplicar esta migración al Supabase del piloto. Un servidor anterior rechaza las claves nuevas: no considerar finalizada una entrega entre dispositivos hasta comprobar la cola vacía y la lectura en el segundo dispositivo.
+Aplicar primero `20261123000400_routero_entrega_evidencia.sql` al entorno Routero correspondiente; después publicar el cliente. Nunca aplicar esta migración al Supabase del piloto. Un servidor anterior rechaza las claves nuevas: no considerar finalizada una entrega entre dispositivos hasta comprobar la cola vacía y la lectura en el segundo dispositivo.
 
 Validación adicional: `pruebas/prueba_sync_entidad.js` cubre cola offline, transacción local, reconexión, preservación de firma previa y lectura en otro dispositivo. `routero-v1/pruebas_entrega_evidencia.sql` se ejecuta en PostgreSQL desechable desde `pruebas/sql.sh`.

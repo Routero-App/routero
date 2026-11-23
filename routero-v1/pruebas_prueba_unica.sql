@@ -1,4 +1,4 @@
--- S-03: una sola prueba gratis por cuenta y máximo 2 por IP cada 180 días (supabase/migrations/20261123000200_routero_prueba_unica.sql).
+-- S-03: una sola prueba gratis por cuenta y máximo 2 por IP cada 180 días (supabase/migrations/20261123000300_routero_prueba_unica.sql).
 -- Solo en un PostgreSQL desechable: todo se deshace al final.
 begin;
 do $$ begin create role service_role; exception when duplicate_object then null; end $$;

@@ -29,7 +29,7 @@ Quién: **M** = Matías · **C** = Claude/Codex (técnico). `[x]` hecho · `[ ]`
 2. [ ] **M — Abrir la cuenta de Google Play (personal, USD 25) HOY** y **empezar la prueba cerrada: ≥ 12 probadores activos 14 días seguidos** antes de pedir Producción (+ hasta ~7 días de revisión). Es lo que más tarda (~3 semanas en total): sin empezar antes del ~1 dic, Android no sale el 18 dic.
 3. [ ] **M — Abrir la cuenta de Apple Developer (individual, USD 99/año)**; verificación de identidad puede tardar varios días.
 4. [ ] **M — Decidir el `appId` definitivo** (`app.routero` es provisional; no se cambia tras la primera subida) y avisarme para cambiarlo en `identidad.json` y `codemagic.yaml`.
-5. [ ] **M — Comprar el dominio `routerodispatch.com`** (hoy `routero.netlify.app`). Con el dominio: C actualiza las URL de las fichas, `legal/config.json`, el sitio de soporte y los Redirect URLs de Supabase.
+5. [x] **M — Dominio `routerodispatch.com`** comprado (app en `app.routerodispatch.com`). Las URL de las fichas ya apuntan ahí; falta M: Site URL y Redirect URLs de Supabase (ver `DOMINIO.md`).
 6. [ ] **M — Cuenta de Codemagic** y conectar el repositorio; subir el keystore Android (sec. 5) y la llave de App Store Connect (`.p8` + Key ID + Issuer ID) como integración; crear los grupos de variables. Plan gratuito de cuenta personal: ~500 min/mes en Mac M2 (cada compilación iOS gasta minutos; las pruebas con muchas compilaciones pueden agotarlos).
 7. [ ] **M — Redirect URL de Supabase**: agregar `<appId>://**` (sec. 2).
 8. [ ] **C + M — Primera compilación `android-aab`** y prueba en un teléfono Android real; subir el AAB a Prueba cerrada. **C + M — primera `ios-testflight`** y prueba en iPhone/iPad reales **con impresora Star real** (no probado todavía).
@@ -163,7 +163,7 @@ Preparado en la web/app: Configuración → Mi cuenta, acceso desde Mi sesión p
 
 **El bloqueo sigue abierto hasta activar y verificar el servidor.** La migración se aplica por GitHub, pero la función Edge, secreto/cron y política de retención aprobada requieren despliegue: lea [ELIMINAR_CUENTA.md](../ELIMINAR_CUENTA.md). No basta con que aparezca el botón.
 
-Para Google Play, enlace web: https://routero.netlify.app/legal/eliminar-cuenta.html . Complete la política de privacidad y el ciclo de respaldos; pruebe también el flujo en un dispositivo antes de enviar a revisión.
+Para Google Play, enlace web: https://app.routerodispatch.com/legal/eliminar-cuenta.html . Complete la política de privacidad y el ciclo de respaldos; pruebe también el flujo en un dispositivo antes de enviar a revisión.
 
 ## 9. Cuenta de demostración para los revisores
 

@@ -1,0 +1,132 @@
+#!/usr/bin/env node
+"use strict";
+/* Revisa lo que se PUBLICA (dist/sitio armado con el comando de netlify.toml) y las cabeceras de netlify.toml (S-04 y S-12 de la
+   auditoría del 23 nov 2026). Falla (código 1) si:
+     - netlify.toml no publica dist/sitio, o su Content-Security-Policy/cabeceras no cumplen lo exigido (ver revisarCabeceras);
+     - dist/sitio lleva archivos fuera de la lista permitida (auditoria/, routero-v1/, supabase/, pruebas/, herramientas/, .md, .sql,
+       .py, .env, source maps…) o datos-empresas/ con algo distinto de fotos;
+     - index.html/páginas llevan <script> o manejadores (onclick=…) en línea, o scripts externos;
+     - aparece cualquier clave o URL que no sea la publicable de Routero (la del piloto, service_role, sb_secret_, JWT, llaves
+       privadas, tokens de Google/GitHub…), o js/supabase-config.js no es el neutro (LP_SUPABASE = null).
+   Uso: node herramientas/verificar-sitio-publicado.js [carpeta=dist/sitio]      Como módulo: { revisarCabeceras, revisarSitio }. */
+const fs = require("node:fs"), path = require("node:path");
+const RAIZ = path.join(__dirname, "..");
+
+function leerToml(ruta) {
+  const t = fs.readFileSync(ruta || path.join(RAIZ, "netlify.toml"), "utf8");
+  const cabeceras = {}, mp = /\[\[headers\]\]([\s\S]*?)(?=\n\[\[|\n\[(?!\[)|$)/g;
+  let m;
+  while ((m = mp.exec(t))) {
+    if (!/for\s*=\s*"\/\*"/.test(m[1])) continue;
+    m[1].replace(/^\s*([A-Za-z-]+)\s*=\s*"((?:[^"\\]|\\.)*)"\s*$/gm, (_, k, v) => { cabeceras[k] = v; });
+  }
+  return { texto: t, cabeceras, publish: (/^\s*publish\s*=\s*"([^"]+)"/m.exec(t) || [])[1], comando: (/^\s*command\s*=\s*"([^"]+)"/m.exec(t) || [])[1] };
+}
+
+function directivas(csp) {
+  const d = {};
+  String(csp || "").split(";").map(x => x.trim()).filter(Boolean).forEach(x => { const [n, ...v] = x.split(/\s+/); d[n.toLowerCase()] = v; });
+  return d;
+}
+
+/* Devuelve la lista de problemas (vacía = bien). */
+function revisarCabeceras(toml) {
+  const mal = [], h = toml.cabeceras, d = directivas(h["Content-Security-Policy"]);
+  if (toml.publish !== "dist/sitio") mal.push("netlify.toml debe publicar dist/sitio (publica: " + toml.publish + ")");
+  if (!h["Content-Security-Policy"]) return mal.concat("falta Content-Security-Policy");
+  const tiene = (dir, v) => (d[dir] || []).includes(v);
+  const exacto = (dir, esperado) => JSON.stringify(d[dir]) === JSON.stringify(esperado);
+  if (!exacto("default-src", ["'self'"])) mal.push("default-src debe ser 'self'");
+  if (!exacto("script-src", ["'self'"])) mal.push("script-src debe ser exactamente 'self' (sin 'unsafe-inline', 'unsafe-eval', hashes ni orígenes)");
+  if (Object.values(d).some(v => v.includes("'unsafe-eval'"))) mal.push("ninguna directiva puede llevar 'unsafe-eval'");
+  if (Object.entries(d).some(([k, v]) => v.includes("'unsafe-inline'") && !/^style-src(-attr|-elem)?$/.test(k))) mal.push("'unsafe-inline' solo se tolera en style-src (ver el comentario de netlify.toml)");
+  if (Object.entries(d).some(([k, v]) => v.includes("*") || v.includes("https:") || v.includes("http:") || v.includes("data:") && k !== "img-src")) mal.push("comodines o esquemas completos (*, https:, http:) y data: fuera de img-src no están permitidos");
+  ["connect-src", "img-src"].forEach(k => (d[k] || []).forEach(v => { if (/^https?:\/\//.test(v) && !/^https:\/\/\*\.supabase\.co$/.test(v)) mal.push(k + " permite un origen que no es Supabase: " + v); }));
+  if (!(d["connect-src"] || []).includes("https://*.supabase.co") || !(d["connect-src"] || []).includes("wss://*.supabase.co")) mal.push("connect-src debe permitir Supabase (https y wss)");
+  if (!exacto("object-src", ["'none'"])) mal.push("object-src debe ser 'none'");
+  if (!exacto("base-uri", ["'self'"])) mal.push("base-uri debe ser 'self'");
+  if (!exacto("form-action", ["'self'"])) mal.push("form-action debe ser 'self'");
+  if (!exacto("frame-ancestors", ["'none'"])) mal.push("frame-ancestors debe ser 'none'");
+  if (!tiene("img-src", "blob:") || !tiene("img-src", "data:")) mal.push("img-src debe permitir data: y blob: (fotos propias)");
+  if (h["X-Content-Type-Options"] !== "nosniff") mal.push("falta X-Content-Type-Options: nosniff");
+  if (h["Referrer-Policy"] !== "strict-origin-when-cross-origin") mal.push("Referrer-Policy debe ser strict-origin-when-cross-origin");
+  if (!/^max-age=\d{7,}/.test(h["Strict-Transport-Security"] || "")) mal.push("falta Strict-Transport-Security con max-age de al menos un año");
+  if (!/camera=\(self\)/.test(h["Permissions-Policy"] || "") || !/microphone=\(\)/.test(h["Permissions-Policy"] || "") || !/geolocation=\(\)/.test(h["Permissions-Policy"] || "")) mal.push("Permissions-Policy debe permitir solo la cámara propia y cerrar micrófono y geolocalización");
+  if (!/^(DENY|SAMEORIGIN)$/.test(h["X-Frame-Options"] || "")) mal.push("falta X-Frame-Options");
+  return mal;
+}
+
+const TOPE = ["css", "iconos", "js", "legal", "datos-empresas", "index.html", "sw.js", "manifest.webmanifest", ".nojekyll"];
+const PROHIBIDO = /(^|\/)(auditoria|routero-v1|supabase|pruebas|herramientas|integraciones|app-nativa|datos|node_modules|\.git|\.github)(\/|$)|\.(map|sql|md|py|env|pem|key|p12|jks|keystore|log|bak|orig|zip|tgz|sh)$|(^|\/)\.env|codemagic|package(-lock)?\.json$/i;
+const EXT_OK = { css: /\.css$/, iconos: /\.(png|svg|ico)$/, js: /\.(js|txt)$/, legal: /\.(html|js)$/ };
+const SECRETOS = [
+  [/sb_secret_[A-Za-z0-9_-]{8,}/, "clave sb_secret_"],
+  [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, "llave privada"],
+  [/service_role['"]?\s*[:=]\s*['"][^'"\s]{20,}/, "service_role con valor"],
+  [/eyJ[A-Za-z0-9_-]{15,}\.eyJ[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{10,}/, "JWT (anon/service_role)"],
+  [/AIza[0-9A-Za-z_-]{30,}/, "clave de API de Google"],
+  [/GOCSPX-[0-9A-Za-z_-]{10,}|ya29\.[0-9A-Za-z_-]{20,}/, "secreto o token OAuth de Google"],
+  [/gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}/, "token de GitHub"],
+  [/xox[bpas]-[A-Za-z0-9-]{10,}/, "token de Slack"],
+  [/sb_publishable_rzHzMgkmntjtmC_H4a7RXg__Ynl4zgG|dmvcnhnuklhkujtlykjv/, "URL o clave del proyecto del PILOTO (La Popular)"],
+];
+
+function recorrer(dir, base, salida) {
+  fs.readdirSync(dir, { withFileTypes: true }).forEach(e => {
+    const rel = path.posix.join(base, e.name);
+    if (e.isDirectory()) recorrer(path.join(dir, e.name), rel, salida); else salida.push(rel);
+  });
+  return salida;
+}
+
+function revisarSitio(carpeta) {
+  const mal = [];
+  if (!fs.existsSync(carpeta)) return ["no existe " + carpeta + " (corra el comando de build de netlify.toml)"];
+  const archivos = recorrer(carpeta, "", []).map(f => f.replace(/^\//, ""));
+  archivos.forEach(f => {
+    const top = f.split("/")[0];
+    if (!TOPE.includes(top)) mal.push("archivo no permitido en lo publicado: " + f);
+    else if (PROHIBIDO.test(f)) mal.push("archivo interno o sensible en lo publicado: " + f);
+    else if (EXT_OK[top] && !EXT_OK[top].test(f)) mal.push("tipo de archivo inesperado en " + top + "/: " + f);
+    else if (top === "datos-empresas" && !/^datos-empresas\/[a-z0-9-]+\/fotos\/[A-Za-z0-9._-]+\.(webp|jpe?g|png)$/.test(f)) mal.push("datos-empresas solo puede publicar fotos: " + f);
+    else if (top === "js" && f.split("/").length > 2 && !/^js\/(i18n|vendor)\//.test(f)) mal.push("carpeta inesperada en js/: " + f);
+    else if (top === "legal" && f.split("/").length > 2) mal.push("carpeta inesperada en legal/: " + f);
+  });
+  ["index.html", "sw.js", "manifest.webmanifest", "js/supabase-config.js", "js/routero-config.js"].forEach(f => { if (!archivos.includes(f)) mal.push("falta " + f); });
+  // La clave del piloto: el sitio publicado no la lleva (el comando de build la reemplaza por LP_SUPABASE = null)
+  try {
+    const c = fs.readFileSync(path.join(carpeta, "js/supabase-config.js"), "utf8");
+    if (!/window\.LP_SUPABASE\s*=\s*null\s*;/.test(c) || /https?:\/\//.test(c)) mal.push("js/supabase-config.js publicado debe ser el neutro (LP_SUPABASE = null, sin URL ni clave)");
+  } catch (e) { /* ya avisado arriba */ }
+  // Texto: secretos, URLs de Supabase, source maps, scripts y manejadores en línea
+  const publicables = [];
+  archivos.forEach(f => {
+    if (!/\.(js|css|html|webmanifest|txt|json)$/.test(f)) return;
+    const t = fs.readFileSync(path.join(carpeta, f), "utf8");
+    SECRETOS.forEach(([re, que]) => { if (re.test(t)) mal.push(f + ": " + que); });
+    if (/[#@]\s*sourceMappingURL\s*=/.test(t)) mal.push(f + ": referencia a un source map");
+    (t.match(/sb_publishable_[A-Za-z0-9_-]+/g) || []).forEach(k => publicables.push([f, k]));
+    if (f !== "js/vendor/supabase.js") (t.match(/https?:\/\/[A-Za-z0-9-]+\.supabase\.(co|in)\b/g) || []).forEach(u => { if (f !== "js/routero-config.js") mal.push(f + ": URL de Supabase fuera de js/routero-config.js: " + u); });
+    if (/\.html$/.test(f)) {
+      const sinScripts = t.replace(/<script\b[^>]*\bsrc\s*=\s*"[^"]+"[^>]*>\s*<\/script>/gi, "");
+      if (/<script\b/i.test(sinScripts)) mal.push(f + ": <script> en línea (la CSP no lo permite)");
+      if (/<script\b[^>]*\bsrc\s*=\s*"(?:https?:)?\/\//i.test(t)) mal.push(f + ": script de otro origen");
+      if (/<[a-z][^>]*\s(on[a-z]+)\s*=\s*["']/i.test(t.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ""))) mal.push(f + ": manejador en línea (onclick=…) que la CSP bloquea");
+      if (/<(link|img|iframe|source|video|audio|embed|object)\b[^>]*\s(?:src|href|data)\s*=\s*"(?:https?:)?\/\//i.test(t)) mal.push(f + ": carga un recurso de otro origen");
+    }
+  });
+  const claves = new Set(publicables.filter(([f]) => f === "js/routero-config.js").map(([, k]) => k));
+  publicables.forEach(([f, k]) => { if (f !== "js/routero-config.js") mal.push(f + ": clave publicable fuera de js/routero-config.js"); });
+  if (claves.size !== 1) mal.push("js/routero-config.js debe llevar exactamente una clave publicable (lleva " + claves.size + ")");
+  return mal;
+}
+
+module.exports = { leerToml, directivas, revisarCabeceras, revisarSitio };
+
+if (require.main === module) {
+  const carpeta = path.resolve(process.argv[2] || path.join(RAIZ, "dist", "sitio"));
+  const toml = leerToml();
+  const mal = revisarCabeceras(toml).map(m => "netlify.toml: " + m).concat(revisarSitio(carpeta));
+  if (mal.length) { console.error("✗ Lo publicado no cumple (" + mal.length + "):\n  - " + mal.join("\n  - ")); process.exit(1); }
+  console.log("✓ Lo publicado (" + path.relative(RAIZ, carpeta) + ") y las cabeceras de netlify.toml cumplen: CSP estricta, sin claves ni URL del piloto, sin archivos internos ni source maps, sin scripts ni manejadores en línea");
+}

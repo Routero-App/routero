@@ -70,3 +70,9 @@ assert.deepEqual(orden(h), ["b", "a", "c", "d"]); assert(h.includes("215555a") &
 m.config.personalizacion = { vistas: { ruta: { modo: "mapa", campos: { saldo: "no" } } } }; h = m.render("2026-11-20");
 assert(h.includes('data-ruta-vista="lista"') && h.includes("$123.45"));
 console.log("✓ La ruta sale de la personalización de la empresa (por zona, campos ocultos, valores inválidos a defaults) y manda sobre config.vistas.ruta");
+
+m = mundo();
+m.entregas[0].firma = "firma-de-venta";
+assert(!m.render().includes('data-a="ver-firma"'), "una firma de venta no se presenta como entrega");
+m.entregas[0].entrega.firma = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLttAAAAABJRU5ErkJggg==";
+assert(m.render().includes('data-a="ver-firma"'), "la firma de entrega recibida puede abrirse");

@@ -33,7 +33,7 @@ Use Routero lawfully. Do not:
 
 ### 5. Plans, trial and fees
 - **Plans.** Routero is offered in plans with different features and limits. The plan, the one-time setup fee (if any), the recurring fee, currency, taxes, billing frequency and renewal terms are shown in your order or plan at signup, before you pay.
-- **Trial.** A trial period, if offered, has no charge. It does not turn into a paid plan unless you separately and expressly agree.
+- **Trial.** A trial period, if offered, has no charge. It does not turn into a paid plan unless you separately and expressly agree. Each account is eligible for one free trial in its lifetime (deleting a business or creating another does not renew it), and the number of trials from the same network is limited. A business created without a trial is read-only until you choose a plan; contact support if you think this is a mistake.
 - **No charge without consent.** Accepting these Terms or the Privacy Policy does not authorize any charge or renewal. We charge only what you expressly agree to, and renewal terms are disclosed before you buy.
 - **Taxes.** Fees do not include sales, use or similar taxes unless stated; you pay applicable taxes.
 - **Price changes.** We may change prices for future periods with at least 30 days' notice. You can cancel before the new price applies.
@@ -123,7 +123,7 @@ Use Routero de forma lícita. No debe:
 
 ### 5. Planes, prueba y tarifas
 - **Planes.** Routero se ofrece en planes con distintas funciones y límites. El plan, la tarifa única de alta (si la hay), la tarifa recurrente, la moneda, los impuestos, la frecuencia de cobro y las condiciones de renovación se muestran en su pedido o plan al registrarse, antes de pagar.
-- **Prueba.** Un periodo de prueba, si se ofrece, no tiene costo. No se convierte en un plan de pago salvo que usted lo acepte por separado y de forma expresa.
+- **Prueba.** Un periodo de prueba, si se ofrece, no tiene costo. No se convierte en un plan de pago salvo que usted lo acepte por separado y de forma expresa. Cada cuenta tiene derecho a una prueba gratuita en toda su vida (eliminar un negocio o crear otro no la renueva) y el número de pruebas desde una misma red es limitado. Un negocio creado sin prueba queda en solo lectura hasta que elija un plan; escriba a soporte si cree que es un error.
 - **Ningún cobro sin consentimiento.** Aceptar estos Términos o la Política de privacidad no autoriza ningún cobro ni renovación. Solo cobramos lo que usted acepta expresamente, y las condiciones de renovación se le informan antes de comprar.
 - **Impuestos.** Las tarifas no incluyen impuestos de ventas, de uso o similares salvo que se indique; usted paga los impuestos aplicables.
 - **Cambios de precio.** Podemos cambiar los precios de periodos futuros con al menos 30 días de aviso. Puede cancelar antes de que se aplique el nuevo precio.

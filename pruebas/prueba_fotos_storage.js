@@ -26,7 +26,7 @@ function mundo() {
       }
     };
   } } };
-  var ctx = { console: console, URL: URL, Blob: Blob, fetch: fetch, AbortSignal: AbortSignal,
+  var ctx = { console: console, URL: URL, Blob: Blob, fetch: fetch, AbortSignal: AbortSignal, atob: atob,
     setTimeout: setTimeout, clearTimeout: clearTimeout, Promise: Promise,
     document: { querySelectorAll: function () { return []; }, addEventListener: function () {} },
     FileReader: class {
@@ -91,10 +91,16 @@ async function main() {
       return e.status === status && e.code === (status === 403 ? "42501" : status === 401 ? "AUTH_REQUIRED" : status === 429 || status === 503 ? undefined : "22023");
     });
   }
-  m = mundo(); m.ctx.fetch = async function () { return { ok: false, status: 404 }; };
+  // Foto del paquete local (ruta relativa): se pide con fetch al mismo origen; un 404 es permanente.
+  var LOCAL = "datos-empresas/la-popular/fotos/prueba.webp";
+  m = mundo(); m.op.cambios.foto = LOCAL; m.ctx.fetch = async function () { return { ok: false, status: 404 }; };
   await assert.rejects(m.F.prepararOperacion(m.c, m.op), function (e) { return e.code === "22023"; });
-  m = mundo(); m.ctx.fetch = async function () { throw new TypeError("Failed to fetch"); };
-  await assert.rejects(m.F.prepararOperacion(m.c, m.op), function (e) { return e.code === "22023"; });
+  m = mundo(); m.op.cambios.foto = LOCAL; m.ctx.fetch = async function () { throw new TypeError("Failed to fetch"); };
+  await assert.rejects(m.F.prepararOperacion(m.c, m.op), function (e) { return e instanceof TypeError; });
+  // Foto propia (data URL): se convierte a Blob sin fetch (la CSP del sitio no permite fetch de data:), también sin red.
+  m = mundo(); m.ctx.fetch = async function () { throw new Error("fetch no debe usarse con data:"); };
+  await m.F.prepararOperacion(m.c, m.op); assert.equal(m.subidas, 1); assert(m.op.cambios.foto.startsWith("storage:"));
+  assert.equal(m.archivos.values().next().value.type, "image/png");
   console.log("✓ Fotos privadas: subida, reintentos, persistencia, aislamiento, errores permanentes y transitorios");
 }
 main().catch(function (e) { console.error(e); process.exitCode = 1; });

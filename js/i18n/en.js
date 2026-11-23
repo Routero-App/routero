@@ -93,6 +93,7 @@ LP.i18n.registrar("en", "English", {
   "alm.k": "Invalid number reservation",
   "alm.l": "Test products can only be sold to the General public or to test customers.",
   "alm.m": "This order from the sheet already has a sale.",
+  "ent.entregadoToast": "Ticket #{ticket} delivered",
   "alm.n": "Ticket #",
   "alm.o": ": left",
   "alm.p": "cases (negative)",
@@ -2197,6 +2198,8 @@ LP.i18n.registrar("en", "English", {
   "subs.error": "Unable to load. Check your connection and try again.",
   "subs.readonly": "Your company is read-only. You can view and export data and request account or company deletion. Pending changes are preserved.",
   "subs.expired": "Your subscription has expired. The server applies the plan's grace period before read-only mode.",
+  "subs.notrial.account": "This account has already used its free trial, so this company has no trial. Choose a plan to edit again; until then it is read-only.",
+  "subs.notrial.network": "Free trials from this network have reached their limit, so this company has no trial. Contact support to start a trial or choose a plan; until then it is read-only.",
   "subs.contact": "Contact support to discuss your plan. No purchases or payment links are offered here.",
   "subs.unpriced": "Not configured",
   "subs.save": "Save",
@@ -2273,5 +2276,8 @@ LP.i18n.registrar("en", "English", {
   "plan.menu": "My plan",
   "adm.menu": "Routero admin",
   "plan.titulo": "My plan",
-  "plan.ver": "View subscription and limits"
+  "plan.ver": "View subscription and limits",
+  "ent.ver_firma": "View delivery signature",
+  "ent.evidencia_error": "Could not save delivery. Check the recipient and signature."
 });
+

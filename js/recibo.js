@@ -839,7 +839,7 @@
     o = o || {};
     var pts = Math.floor(num(o.puntos, 576)); if (!(pts >= 120 && pts <= 2000)) pts = 576;
     var cols = Math.floor(num(o.cols, 0)); if (!(cols >= 8)) cols = pts >= 800 ? 60 : 42;
-    return { puntos: pts, cols: cols, paraImprimir: o.paraImprimir !== false, papelMm: num(o.papelMm, pts >= 700 ? AJUSTES.papelMm["4"] : AJUSTES.papelMm["3"]), titulo: o.titulo || LP.t("pag.14") };
+    return { puntos: pts, cols: cols, paraImprimir: o.paraImprimir !== false, papelMm: num(o.papelMm, pts >= 700 ? AJUSTES.papelMm["4"] : AJUSTES.papelMm["3"]), titulo: o.titulo || LP.t("pag.14"), sinScript: o.sinScript === true };
   }
 
   /**
@@ -870,7 +870,9 @@
     }
     // Ajuste fino al abrir: si la fuente real es más ancha de lo calculado,
     // achica la letra para que quepan las `cols` columnas (nunca la agranda).
-    var ajuste = "<script>(function(){try{var p=document.getElementById('" + id + "');var s=document.createElement('span');" +
+    // Con sinScript el documento no lleva ningún <script> (la política de seguridad del sitio no los permite en la hoja que se imprime):
+    // quien imprime aplica el mismo ajuste desde la página con ajustarAncho(). El texto de PassPRNT conserva el script (lo abre otra app).
+    var ajuste = o.sinScript ? "" : "<script>(function(){try{var p=document.getElementById('" + id + "');var s=document.createElement('span');" +
       "s.style.cssText='position:absolute;visibility:hidden;white-space:pre';s.textContent=new Array(" + (o.cols + 1) + ").join('0');" +
       "p.appendChild(s);var w=s.getBoundingClientRect().width;p.removeChild(s);" +
       "if(w>" + m.area + "){p.style.fontSize=(" + m.fuente + "*" + m.area + "/w*0.995)+'px';}}catch(e){}})();<\/script>";
@@ -879,6 +881,22 @@
       "<meta name=\"format-detection\" content=\"telephone=no\">" +
       "<title>" + esc(o.titulo) + "</title><style>" + estilo + "</style></head>" +
       "<body><div id=\"" + id + "\">" + marcado(rens, m) + "</div>" + ajuste + "</body></html>";
+  }
+
+  /** Mismo ajuste fino que el script de html(), aplicado desde la página sobre un documento ya escrito (iframe de impresión). */
+  function ajustarAncho(doc, opciones) {
+    try {
+      var o = opcionesHtml(opciones), m = medidas(o.puntos, o.cols), p = doc.getElementById("lp-recibo");
+      if (!p) return false;
+      var sp = doc.createElement("span");
+      sp.style.cssText = "position:absolute;visibility:hidden;white-space:pre";
+      sp.textContent = new Array(o.cols + 1).join("0");
+      p.appendChild(sp);
+      var w = sp.getBoundingClientRect().width;
+      p.removeChild(sp);
+      if (w > m.area) p.style.fontSize = (m.fuente * m.area / w * 0.995) + "px";
+      return true;
+    } catch (e) { return false; }
   }
 
   /** Alto aproximado en px (a esos puntos) de unas líneas. opciones = { puntos, cols } */
@@ -1043,7 +1061,7 @@
     res.altoPx = alto1 * copias;
     if (typeof document === "undefined") { res.error = LP.t("rec.1u"); return res; }
     try {
-      var doc = html(conSaltos, { puntos: pts, cols: cols, paraImprimir: true, papelMm: AJUSTES.papelMm[papel] });
+      var doc = html(conSaltos, { puntos: pts, cols: cols, paraImprimir: true, papelMm: AJUSTES.papelMm[papel], sinScript: true });
       var viejo = document.getElementById("lp-recibo-iframe");
       if (viejo && viejo.parentNode) viejo.parentNode.removeChild(viejo);
       var fr = document.createElement("iframe");
@@ -1054,6 +1072,7 @@
       document.body.appendChild(fr);
       var w = fr.contentWindow, d = w.document;
       d.open(); d.write(doc); d.close();
+      ajustarAncho(d, { puntos: pts, cols: cols });
       var quitar = function () { if (fr.parentNode) fr.parentNode.removeChild(fr); };
       var lanzar = function () {
         try {

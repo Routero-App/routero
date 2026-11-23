@@ -9,7 +9,8 @@
        vistas:      { pos: { vista, orden, foto, existencias, precio, sku }, inicio: [ids de tarjetas, en orden],
                       ruta: { modo: "lista"|"zona", campos: { direccion, telefono, saldo, productos, notas } } },
        recibo:      { vendedor, zona, entrega, telefonoCliente, telefonoEmpresa, notas, desglosePagos, firma },
-       aspecto:     { tema, fuente } }
+       aspecto:     { tema, fuente },
+       campos:      { clientes: [campo], productos: [campo] }   // campos personalizados; campo = { id, etiqueta, tipo: "texto"|"numero"|"sino", requerido, activo } (ver js/28-campos.js) }
    Lo que falte se completa con los valores de fábrica, que son EXACTAMENTE lo que la app hacía antes
    (los mismos nombres en español y todo encendido): sin cambios en la config, la app se ve igual.
    Se lee UNA vez (refrescar) y queda en memoria: voc() y modulo() solo consultan tablas ya armadas,
@@ -75,7 +76,7 @@ LP.pers = (function () {
   /* ---------- valores de fábrica ---------- */
   function defecto() {
     var d = { v: VERSION, vocabulario: {}, modulos: {}, vistas: { pos: { vista: "lista", orden: "categoria", foto: true, existencias: true, precio: true, sku: false }, inicio: [], ruta: { modo: "lista", campos: {} } },
-      recibo: {}, aspecto: { tema: "claro", fuente: "estandar" } };
+      recibo: {}, aspecto: { tema: "claro", fuente: "estandar" }, campos: { clientes: [], productos: [] } };
     VOCABULARIO.forEach(function (x) { d.vocabulario[x[0]] = { s: x[1], p: x[2], g: x[3] }; });
     MODULOS.forEach(function (x) { d.modulos[x[0]] = true; });
     d.modulos.bloquearSinExistencias = false;
@@ -125,6 +126,31 @@ LP.pers = (function () {
     CAMPOS_RUTA.forEach(function (x) { if (typeof c[x[0]] === "boolean") r.campos[x[0]] = c[x[0]]; });
     return r;
   }
+  /* ---------- campos personalizados de clientes y productos ---------- */
+  var TIPOS_CAMPO = ["texto", "numero", "sino"], ENTIDADES_CAMPO = ["clientes", "productos"], MAX_CAMPOS = 20, MAX_ETIQUETA = 40, ID_CAMPO = /^f[a-z0-9]{3,15}$/;
+  function limpiarEtiqueta(t) { return String(t === undefined || t === null ? "" : t).replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, MAX_ETIQUETA).trim(); }
+  /** Lo guardado (parcial o dañado) → { clientes: [...], productos: [...] } válido: ids únicos, etiqueta y tipo conocidos, hasta MAX_CAMPOS por lista. El orden del arreglo es el orden en los formularios. */
+  function normalizarCampos(raw) {
+    var r = { clientes: [], productos: [] };
+    ENTIDADES_CAMPO.forEach(function (ent) {
+      var lista = esObj(raw) && Array.isArray(raw[ent]) ? raw[ent] : [], vistos = {};
+      lista.forEach(function (x) {
+        if (!esObj(x) || r[ent].length >= MAX_CAMPOS) return;
+        var id = typeof x.id === "string" ? x.id : "", etq = limpiarEtiqueta(x.etiqueta);
+        if (!ID_CAMPO.test(id) || vistos[id] || !etq || TIPOS_CAMPO.indexOf(x.tipo) < 0) return;
+        vistos[id] = true;
+        r[ent].push({ id: id, etiqueta: etq, tipo: x.tipo, requerido: x.requerido === true, activo: x.activo !== false });
+      });
+    });
+    return r;
+  }
+  /** Lo que se manda al servidor: sin "campos" cuando no hay ninguno (así una empresa que no los usa sube lo mismo de siempre). */
+  function paraServidor(obj) {
+    var o = JSON.parse(JSON.stringify(normalizar(obj)));
+    if (!o.campos.clientes.length && !o.campos.productos.length) delete o.campos;
+    return o;
+  }
+
   function normalizar(raw) {
     var d = defecto();
     if (!esObj(raw)) return d;
@@ -155,6 +181,7 @@ LP.pers = (function () {
     var a = esObj(raw.aspecto) ? raw.aspecto : {};
     if (TEMAS.some(function (x) { return x[0] === a.tema; })) d.aspecto.tema = a.tema;
     if (FUENTES.some(function (x) { return x[0] === a.fuente; })) d.aspecto.fuente = a.fuente;
+    d.campos = normalizarCampos(raw.campos);
     return d;
   }
   /** Mezcla un cambio parcial encima de lo actual y devuelve el objeto completo y válido. */
@@ -283,6 +310,7 @@ LP.pers = (function () {
   return {
     VERSION: VERSION, VOCABULARIO: VOCABULARIO, MODULOS: MODULOS, TARJETAS: TARJETAS, VISTAS_POS: VISTAS_POS, ORDENES_POS: ORDENES_POS, MODOS_RUTA: MODOS_RUTA, CAMPOS_RUTA: CAMPOS_RUTA,
     CAMPOS_RECIBO: CAMPOS_RECIBO, TEMAS: TEMAS, FUENTES: FUENTES, FABRICA: FABRICA, MAX_PALABRA: MAX_PALABRA,
+    TIPOS_CAMPO: TIPOS_CAMPO, MAX_CAMPOS: MAX_CAMPOS, MAX_ETIQUETA: MAX_ETIQUETA, normalizarCampos: normalizarCampos, limpiarEtiqueta: limpiarEtiqueta, paraServidor: paraServidor, campos: function (ent) { return actualObj.campos[ent] || []; },
     defecto: defecto, normalizar: normalizar, fusionar: fusionar, esDeFabrica: esDeFabrica, pluralizar: pluralizar,
     refrescar: refrescar, reiniciar: reiniciar, actual: function () { return actualObj; }, aplicarCache: aplicarCache, aplicarAspecto: aplicarAspecto, vistaPreviaAspecto: vistaPreviaAspecto,
     modulo: modulo, bloqueaSinExistencias: bloqueaSinExistencias, vistaPos: vistaPos, vistaRuta: vistaRuta, normalizarRuta: normalizarRuta, tarjetasInicio: tarjetasInicio, recibo: recibo,

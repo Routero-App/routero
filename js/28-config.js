@@ -7,7 +7,7 @@
 (function () {
   "use strict";
   var U = LP.util, ui = LP.ui, D = LP.datos, IC = LP.ui.IC, voc = LP.voc;
-  var SECCIONES = LP.i18n.vivo(function () { return [["plan", LP.t("plan.menu")], ["cuenta", LP.t("cuenta.menu")], ["empresa", LP.t("cfg.1")], ["personalizar", LP.t("cfg.2")], ["accesibilidad", LP.t("a11y.title")], ["impresora", LP.t("imp.f")], ["numeracion", LP.t("cfg.3")], ["impuestos", LP.t("pers.k")], ["inventario", LP.t("sy.12")],
+  var SECCIONES = LP.i18n.vivo(function () { return [["plan", LP.t("plan.menu")], ["cuenta", LP.t("cuenta.menu")], ["empresa", LP.t("cfg.1")], ["personalizar", LP.t("cfg.2")], ["campos", LP.t("campos.menu")], ["accesibilidad", LP.t("a11y.title")], ["impresora", LP.t("imp.f")], ["numeracion", LP.t("cfg.3")], ["impuestos", LP.t("pers.k")], ["inventario", LP.t("sy.12")],
     ["vendedores", LP.t("pers.b")], ["zonas", LP.t("pers.w")], ["camiones", LP.t("pers.3")], ["bases", LP.t("bases.titulo")], ["precio", LP.t("cfg.4")],
     ["equipo", LP.t("perm.17")], ["traer-piloto", LP.t("cfg.5")], ["respaldo", LP.t("cfg.6")], ["demo", LP.t("com.1v")], ["borrar", LP.t("perm.15")], ["idioma", LP.t("idioma.rot")], ["acerca", LP.t("cfg.7")]] });
   /** Nombre de la sección en el menú de Configuración: vendedores y camiones usan el vocabulario de la empresa. */
@@ -61,6 +61,8 @@
     cuenta: function (el) { LP.cuenta.pintar(el); },
     /* ---------------- Personalizar: vocabulario, módulos, vistas, recibo y aspecto (js/28-personalizar.js) ---------------- */
     personalizar: function (el) { LP.personalizarUI.pintar(el); },
+    /* ---------------- Campos personalizados de clientes y productos (js/28-campos.js) ---------------- */
+    campos: function (el) { LP.campos.pintar(el); },
 
     /* ---------------- Accesibilidad: de cada persona y dispositivo, no de la empresa (js/18-accesibilidad.js) ---------------- */
     accesibilidad: function (el) { LP.a11y.pintar(el); },
@@ -559,17 +561,17 @@
   function exportarCSV(tipo) {
     var filas;
     if (tipo === "clientes") {
-      filas = [["ID", LP.t("cli.g"), LP.t("cli.e"), LP.t("cli.h"), LP.t("pers.1k"), LP.t("cli.k"), LP.t("login.s"), LP.t("cli.p"), LP.t("asis.e"), LP.t("asis.f"), "CP", LP.t("imp.y"), LP.t("ven.7"), LP.t("cfg.4z"), LP.t("pers.a"), LP.t("cli.24"), LP.t("cli.23"), LP.t("cli.m"), LP.t("cli.l"), LP.t("cli.v"), LP.t("cli.y"), LP.t("cfg.50"), LP.t("pos.u"), LP.t("ini.f")]]
+      filas = [["ID", LP.t("cli.g"), LP.t("cli.e"), LP.t("cli.h"), LP.t("pers.1k"), LP.t("cli.k"), LP.t("login.s"), LP.t("cli.p"), LP.t("asis.e"), LP.t("asis.f"), "CP", LP.t("imp.y"), LP.t("ven.7"), LP.t("cfg.4z"), LP.t("pers.a"), LP.t("cli.24"), LP.t("cli.23"), LP.t("cli.m"), LP.t("cli.l"), LP.t("cli.v"), LP.t("cli.y"), LP.t("cfg.50"), LP.t("pos.u"), LP.t("ini.f")].concat(LP.campos.columnas("clientes"))]
         .concat(D.clientes().map(function (c) {
           return [c.id, c.nombre, c.contacto, c.cargoContacto, c.telefono, c.telefono2, c.email, c.direccion, c.ciudad, c.estado, c.cp, c.zona, c.tipo, c.estadoCliente, c.vendedor,
-            (c.diasFijos || []).map(U.nombreDia).join(" "), c.frecuencia, c.horaLlamar, c.formaContacto, c.formaPago, c.horaRecibir, c.avisoChofer, c.notas, U.centavosATexto(D.saldoCliente(c.id))];
+            (c.diasFijos || []).map(U.nombreDia).join(" "), c.frecuencia, c.horaLlamar, c.formaContacto, c.formaPago, c.horaRecibir, c.avisoChofer, c.notas, U.centavosATexto(D.saldoCliente(c.id))].concat(LP.campos.celdas("clientes", c.campos));
         }));
     } else if (tipo === "productos") {
-      filas = [[LP.t("com.l"), LP.t("pers.c"), LP.t("lista.l"), LP.t("cat.14"), LP.t("cfg.51"), LP.t("cfg.52"), "SKU", LP.t("ven.9"), LP.t("com.4"), LP.t("lista.9"), LP.t("cfg.53"), LP.t("inv.l"), LP.t("cat.1b"), LP.t("ini.p"), "Activo", LP.t("lista.d"), LP.t("cfg.54")]];
+      filas = [[LP.t("com.l"), LP.t("pers.c"), LP.t("lista.l"), LP.t("cat.14"), LP.t("cfg.51"), LP.t("cfg.52"), "SKU", LP.t("ven.9"), LP.t("com.4"), LP.t("lista.9"), LP.t("cfg.53"), LP.t("inv.l"), LP.t("cat.1b"), LP.t("ini.p"), "Activo", LP.t("lista.d"), LP.t("cfg.54")].concat(LP.campos.columnas("productos"))];
       D.productos().forEach(function (p) {
         p.variantes.forEach(function (v) {
           filas.push([p.categoria, p.nombre, v.tamano, v.sabor, v.unidades || "", v.oz || "", v.sku, v.sinPrecio ? "" : U.centavosATexto(v.precio), v.desde ? LP.t("cfg.55") : "", v.sinPrecio ? LP.t("cfg.55") : "",
-            v.sugerido ? LP.t("cfg.55") : "", v.costo !== null && v.costo !== undefined ? U.centavosATexto(v.costo) : "", v.existencias || 0, v.minimo || 0, v.activo !== false && p.activo !== false ? LP.t("cfg.55") : LP.t("cfg.56"), p.aplicaSodaTax ? LP.t("cfg.55") : LP.t("cfg.56"), v.id]);
+            v.sugerido ? LP.t("cfg.55") : "", v.costo !== null && v.costo !== undefined ? U.centavosATexto(v.costo) : "", v.existencias || 0, v.minimo || 0, v.activo !== false && p.activo !== false ? LP.t("cfg.55") : LP.t("cfg.56"), p.aplicaSodaTax ? LP.t("cfg.55") : LP.t("cfg.56"), v.id].concat(LP.campos.celdas("productos", p.campos)));
         });
       });
     } else if (tipo === "ventas") {

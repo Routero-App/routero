@@ -434,7 +434,7 @@ LP.login = (function () {
     var c = LP.datos.config(), meta = metaPers(c, sesion.empresaId) || { empresaId: sesion.empresaId, version: 0 };
     if (!forzar && !meta.pendiente) return Promise.resolve(true);
     meta.pendiente = true; c.personalizacionMeta = meta; LP.datos.guardarConfig(c);     // si se corta la red, se reintenta al volver
-    return cliente.rpc("routero_guardar_personalizacion", { p_empresa: sesion.empresaId, p_personalizacion: LP.pers.normalizar(c.personalizacion) }).then(function (r) {
+    return cliente.rpc("routero_guardar_personalizacion", { p_empresa: sesion.empresaId, p_personalizacion: LP.pers.paraServidor(c.personalizacion) }).then(function (r) {
       if (r.error) { LP.ui.toast(LP.t("login.26") + " " + msgError(r.error), { tipo: "aviso" }); return false; }
       var c2 = LP.datos.config(); c2.personalizacionMeta = { empresaId: sesion.empresaId, version: Number(r.data && r.data.version) || 0 }; LP.datos.guardarConfig(c2);
       return true;

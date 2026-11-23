@@ -873,6 +873,32 @@ prueba("Foto rechazada no bloquea un cambio independiente y 42501 con sesi√≥n s√
   assert.equal(ops(m).filter(function (o) { return o.estado === "rechazada"; }).length, 2);
 });
 
+prueba("A rejected offline custom field retains its queued payload without automatic retry", async function () {
+  var m = await arrancar(nuevoMundo()), sb = m.LP.login.cliente(), original = sb.rpc;
+  m.srv.desconectado = true;
+  m.D.guardarCliente({ nombre: "Offline custom field", direccion: "Example", campos: { fnew1: "keep this value" } });
+  await asentar(m);
+  var operationId = ops(m)[0].op_id;
+  var attempts = 0;
+  sb.rpc = function (name, args) {
+    if (name === "routero_aplicar") {
+      attempts++;
+      return { abortSignal: async function () { return { error: { code: "22023", message: "undefined custom-field id" } }; } };
+    }
+    return original.apply(this, arguments);
+  };
+  m.srv.desconectado = false;
+  await m.S.sincronizar();
+  var rejected = ops(m).find(function (op) { return op.op_id === operationId; });
+  assert(rejected); assert.equal(rejected.estado, "rechazada");
+  assert.equal(rejected.cambios.campos.fnew1, "keep this value");
+  assert.equal(m.idb.kv.get("cola").ops.find(function (op) { return op.op_id === operationId; }).cambios.campos.fnew1, "keep this value");
+  sb.rpc = original;
+  await m.S.sincronizar();
+  assert.equal(attempts, 1);
+  assert.equal(ops(m).find(function (op) { return op.op_id === operationId; }).estado, "rechazada");
+  assert(!Object.values(m.srv.t.clientes).some(function (c) { return c.datos.nombre === "Offline custom field"; }));
+});
 prueba("Subscription restriction preserves operation ID and pending data, continues reads and retries after reactivation", async function () {
   var m = await arrancar(nuevoMundo()), sb = m.LP.login.cliente(), original = sb.rpc, limitado = true, descargas = 0;
   m.srv.desconectado = true;

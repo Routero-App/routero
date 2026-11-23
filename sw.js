@@ -24,6 +24,7 @@ VERSION += "-plantillas-v1-seg2";   // seg1: CSV sin fórmulas (revisión de seg
 VERSION += "-entrega-evidencia-v1-crear1";   // crear1: ?crear=1 abre Crear cuenta (web de venta)
 VERSION += "-reportes1";   // reportes1: pantalla Reports (js/30-reportes.js)
 VERSION += "-impresion-sistema1";   // system printing (js/12-impresion-sistema.js)
+VERSION += "-textos-ingles1";   // English UI text fixes
 
 self.addEventListener("install", function (ev) {
   ev.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(ARCHIVOS); }).then(function () { return self.skipWaiting(); }));

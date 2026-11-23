@@ -19,7 +19,7 @@ var ARCHIVOS = [
 ];
 
 // El sufijo conserva las actualizaciones independientes de la versión base.
-VERSION += "-plantillas-v1";
+VERSION += "-plantillas-v1-seg1";   // seg1: CSV sin fórmulas (revisión de seguridad 23 nov)
 
 self.addEventListener("install", function (ev) {
   ev.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(ARCHIVOS); }).then(function () { return self.skipWaiting(); }));

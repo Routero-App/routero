@@ -7,6 +7,9 @@
             WebView, firma de release leyendo las variables de Codemagic (CM_KEYSTORE_PATH…), versionCode/versionName.
    iOS:     esquema de URL <appId>://, LSApplicationQueriesSchemes (starpassprnt), textos de permisos de cámara y fotos,
             ITSAppUsesNonExemptEncryption=false, número de versión y de compilación.
+   Bluetooth: NO se declara ningún permiso ni NSBluetoothAlwaysUsageDescription a propósito. La app no habla con la impresora: abre la app
+            Star PassPRNT (esquema starpassprnt://) y esa app maneja el Bluetooth. Si algún día se agrega un plugin Bluetooth propio,
+            hay que agregar NSBluetoothAlwaysUsageDescription (iOS) y BLUETOOTH_CONNECT/BLUETOOTH_SCAN con neverForLocation (Android 12+).
    Variables opcionales: ROUTERO_VERSION_NAME (por omisión la de package.json) y ROUTERO_BUILD_NUMBER (por omisión 1). */
 "use strict";
 const fs = require("node:fs");
@@ -98,8 +101,8 @@ function ios() {
       '\t<key>CFBundleURLTypes</key>\n\t<array>\n\t\t<dict>\n\t\t\t<key>CFBundleURLName</key>\n\t\t\t<string>' + identidad.appId + '</string>\n' +
       '\t\t\t<key>CFBundleURLSchemes</key>\n\t\t\t<array>\n\t\t\t\t<string>' + identidad.appId + '</string>\n\t\t\t</array>\n\t\t</dict>\n\t</array>\n' +
       '\t<key>LSApplicationQueriesSchemes</key>\n\t<array>\n\t\t<string>starpassprnt</string>\n\t</array>\n' +
-      '\t<key>NSCameraUsageDescription</key>\n\t<string>Routero usa la cámara solo cuando usted toma una foto de un producto o del logo de su empresa.</string>\n' +
-      '\t<key>NSPhotoLibraryUsageDescription</key>\n\t<string>Routero usa sus fotos solo cuando usted elige una imagen para un producto o para el logo de su empresa.</string>\n' +
+      '\t<key>NSCameraUsageDescription</key>\n\t<string>Routero uses the camera only when you take a photo of a product or your company logo. / Routero usa la cámara solo cuando usted toma una foto de un producto o del logo de su empresa.</string>\n' +
+      '\t<key>NSPhotoLibraryUsageDescription</key>\n\t<string>Routero uses your photos only when you choose an image for a product or your company logo. / Routero usa sus fotos solo cuando usted elige una imagen para un producto o para el logo de su empresa.</string>\n' +
       '\t<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>\n', plist);
     escribir(plist, p);
   }

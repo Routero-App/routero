@@ -429,16 +429,35 @@ LP.login = (function () {
     if (subir && LP.permisos.puede("config:empresa")) setTimeout(subirPersonalizacion, 0);
   }
   /** Sube la personalización de este dispositivo a la empresa (solo con config:empresa). Promesa: true si quedó guardada o no hacía falta. */
-  function subirPersonalizacion(forzar) {
+  var subiendoPers = null;
+  /** Avisa a la cola de sincronización que las definiciones de la empresa cambiaron (reintenta lo rechazado por campos personalizados). */
+  function definicionesCambiaron() {
+    if (LP.syncEntidad && LP.syncEntidad.definicionesCambiaron) Promise.resolve(LP.syncEntidad.definicionesCambiaron()).catch(function () { /* se reintenta en el siguiente cambio */ });
+  }
+  function subirPersonalizacion(forzar, silencioso) {
     if (!activo || !sesion || !cliente || !LP.pers || !LP.permisos.puede("config:empresa")) return Promise.resolve(true);
+    if (subiendoPers) return subiendoPers;                                               // una sola subida a la vez
     var c = LP.datos.config(), meta = metaPers(c, sesion.empresaId) || { empresaId: sesion.empresaId, version: 0 };
     if (!forzar && !meta.pendiente) return Promise.resolve(true);
     meta.pendiente = true; c.personalizacionMeta = meta; LP.datos.guardarConfig(c);     // si se corta la red, se reintenta al volver
-    return cliente.rpc("routero_guardar_personalizacion", { p_empresa: sesion.empresaId, p_personalizacion: LP.pers.paraServidor(c.personalizacion) }).then(function (r) {
-      if (r.error) { LP.ui.toast(LP.t("login.26") + " " + msgError(r.error), { tipo: "aviso" }); return false; }
+    function fallo(e) { if (!silencioso) LP.ui.toast(LP.t("login.26") + " " + msgError(e), { tipo: "aviso" }); return false; }
+    var p = Promise.resolve().then(function () {
+      return cliente.rpc("routero_guardar_personalizacion", { p_empresa: sesion.empresaId, p_personalizacion: LP.pers.paraServidor(c.personalizacion) });
+    }).then(function (r) {
+      if (r.error) return fallo(r.error);
       var c2 = LP.datos.config(); c2.personalizacionMeta = { empresaId: sesion.empresaId, version: Number(r.data && r.data.version) || 0 }; LP.datos.guardarConfig(c2);
+      definicionesCambiaron();
       return true;
-    }, function (e) { LP.ui.toast(LP.t("login.26") + " " + msgError(e), { tipo: "aviso" }); return false; });
+    }, fallo).then(function (ok) { subiendoPers = null; return ok; });
+    subiendoPers = p;
+    return p;
+  }
+  /** Antes de enviar valores de campos personalizados: sube la personalización pendiente de este dispositivo. true si ya está al día; false si no se pudo (se reintenta en la siguiente sincronización). */
+  function personalizacionLista() {
+    if (!activo || !sesion || !LP.pers) return Promise.resolve(true);
+    var meta = metaPers(LP.datos.config(), sesion.empresaId);
+    if (!meta || !meta.pendiente) return Promise.resolve(true);
+    return subirPersonalizacion(false, true);
   }
   /** Trae lo último del servidor (otro dispositivo pudo cambiarlo). Se llama al volver a la app o recuperar la red. */
   function traerPersonalizacion() {
@@ -450,6 +469,7 @@ LP.login = (function () {
       var c2 = LP.datos.config(); c2.personalizacion = LP.pers.normalizar(d.datos || {}); c2.personalizacionMeta = { empresaId: sesion.empresaId, version: Number(d.version) };
       LP.datos.guardarConfig(c2);
       LP.pers.refrescar();      // (guardarConfig ya lo hace al avisar; aquí por si no)
+      definicionesCambiaron();
       if (LP.ui && LP.ui.refrescar) LP.ui.refrescar();       // vuelve a dibujar el menú y la pantalla con los nombres nuevos
     }, function () { /* sin red: se vuelve a intentar luego */ });
   }
@@ -587,7 +607,7 @@ LP.login = (function () {
     }).catch(function (e) { el.innerHTML = '<div class="login-error">' + esc(msgError(e)) + "</div>"; });
   }
 
-  return { activo: activo, iniciar: iniciar, alMostrar: alMostrar, salir: salir, reautenticar: reautenticar, subirMarca: subirMarca, subirPersonalizacion: subirPersonalizacion, traerPersonalizacion: traerPersonalizacion, pintarEquipo: pintarEquipo, msgError: msgError, sesion: function () { return sesion; }, cliente: function () { return cliente; } };
+  return { activo: activo, iniciar: iniciar, alMostrar: alMostrar, salir: salir, reautenticar: reautenticar, subirMarca: subirMarca, subirPersonalizacion: subirPersonalizacion, personalizacionLista: personalizacionLista, traerPersonalizacion: traerPersonalizacion, pintarEquipo: pintarEquipo, msgError: msgError, sesion: function () { return sesion; }, cliente: function () { return cliente; } };
 })();
 
 

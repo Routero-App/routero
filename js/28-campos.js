@@ -120,15 +120,6 @@ LP.campos = (function () {
     }
     return { valores: valores };
   }
-  /** Ids de los campos ACTIVOS de texto o número (los de sí/no no se buscan). */
-  function idsBuscables(ent) { return lista(ent).filter(function (c) { return c.tipo !== "sino"; }).map(function (c) { return c.id; }); }
-  /** Valores (texto/número) de esos ids, unidos con espacios, para la búsqueda de la lista. */
-  function textoBusqueda(ids, valores) {
-    if (!valores) return "";
-    var r = "";
-    for (var i = 0; i < ids.length; i++) { var v = valores[ids[i]]; if (typeof v === "string" || typeof v === "number") r += " " + v; }
-    return r;
-  }
   /** Para el detalle: <dt>etiqueta</dt><dd>valor</dd> de los campos activos que tienen valor. */
   function datosHtml(ent, valores) {
     valores = valores || {};
@@ -268,6 +259,5 @@ LP.campos = (function () {
   }
 
   return { lista: lista, todos: todos, formHtml: formHtml, leer: leer, datosHtml: datosHtml, columnas: columnas, celdas: celdas, camposImportar: camposImportar,
-           idsBuscables: idsBuscables, textoBusqueda: textoBusqueda,
            desdeTexto: desdeTexto, mostrar: mostrar, leerNumero: leerNumero, nuevoId: nuevoId, pintar: pintar, MAX_TEXTO: MAX_TEXTO };
 })();

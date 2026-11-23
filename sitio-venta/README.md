@@ -23,7 +23,7 @@ sitio-venta/
   img/                 Capturas (app-*-en/es.webp), og.png, favicon.ico
   datos/planes.json    Planes y precios GENERADOS de las migraciones (no editar a mano)
   herramientas/        generar-planes.js, capturas.py, og.py
-  netlify.toml         Para publicarla como segundo sitio de Netlify
+  netlify.toml         Obsoleto (Netlify); hoy se publica en Cloudflare Pages, ver ../DESPLIEGUE.md
   COBROS.md            Diseño del cobro con Stripe Checkout (no implementado)
   capturas-revision/   Capturas de la página para revisión (las genera la prueba con --capturas)
 ```
@@ -58,14 +58,13 @@ Salen de `datos/planes.json`, generado por `herramientas/generar-planes.js` desd
 
 `_headers` (generado) pone una CSP estricta (`default-src 'none'`, sin scripts, estilos solo propios, sin conexiones), `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, HSTS. No hay cookies, analítica ni peticiones a terceros (ni siquiera fuentes: viajan en `/fonts`). Las capturas usan solo datos inventados.
 
-## Publicarla como segundo sitio de Netlify (dominio raíz)
+## Publicarla (Cloudflare Pages, proyecto `routero-venta`, dominio raíz)
 
-1. Netlify -> **Add new site -> Import from Git** -> el mismo repositorio. Nombre sugerido: `routero-venta`.
-2. **Base directory:** `sitio-venta`. Netlify leerá `sitio-venta/netlify.toml` (build `node build.js --salida dist`, publish `dist`) y **no** el `netlify.toml` de la app. Rama de producción: `main`.
-3. Domain management -> **Add a domain** -> `routerodispatch.com` (dominio principal) y `www.routerodispatch.com` (redirige al principal). En el registrador, apuntar el dominio raíz y `www` a Netlify (Netlify DNS o registros A/ALIAS y CNAME que indique). HTTPS lo emite Netlify.
-4. En `sitio-venta/netlify.toml` (o en Site settings -> Environment variables) los valores por defecto ya están en `config.json` (`SITE_URL=https://routerodispatch.com`, `APP_URL=https://app.routerodispatch.com`); las variables de entorno `SITE_URL` y `APP_URL` solo hacen falta para pisarlos.
-5. En la app: añadir el dominio `app.routerodispatch.com` al sitio de la app en Netlify; en Supabase (Authentication -> URL Configuration) poner esa dirección como *Site URL* y en *Redirect URLs* (ver `DOMINIO.md`).
-6. Cada pull request genera una vista previa de la web de venta en Netlify; revisar ahí antes de mezclar.
+Se publica en Cloudflare Pages (Netlify quedó en pausa; `sitio-venta/netlify.toml` es obsoleto). La configuración exacta está en
+[`../DESPLIEGUE.md`](../DESPLIEGUE.md): raíz = repositorio, build `node herramientas/build-pages.js venta`, salida `sitio-venta/dist`,
+variables `NODE_VERSION=22`, `APP_URL=https://app.routerodispatch.com`, `SITE_URL=https://routerodispatch.com`.
+Además: en Supabase (Authentication -> URL Configuration) agregar `https://app.routerodispatch.com` a *Site URL / Redirect URLs*, y
+actualizar el enlace de eliminar cuenta que usan las tiendas cuando cambie la dirección de la app.
 
 ## Pruebas y CI
 

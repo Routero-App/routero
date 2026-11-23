@@ -1,3 +1,5 @@
+# OBSOLETO: la web de venta se publica ahora en Cloudflare Pages (proyecto "routero-venta"); ver ../DESPLIEGUE.md.
+# Se conserva solo por si hubiera que volver a Netlify. Su _headers lo escribe build.js (sirve igual en Pages y en Netlify).
 # Segundo sitio de Netlify: la web de VENTA (dominio raíz). No es la app (esa es el netlify.toml de la raíz del repositorio).
 # En Netlify: New site from Git -> este repositorio -> "Base directory" = sitio-venta. Así Netlify lee ESTE archivo y no el de la app.
 # "publish" es relativo al Base directory. Las cabeceras (CSP estricta) viajan en _headers, que build.js copia a la carpeta publicada.

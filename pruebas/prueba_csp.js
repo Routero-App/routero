@@ -1,22 +1,57 @@
 "use strict";
-/* Content-Security-Policy y cabeceras de netlify.toml (S-04) + lo que se publica (S-12). Sin navegador: el recorrido real con las
-   cabeceras puestas es pruebas/e2e_csp.py. Aquí: la política exigida, que el código fuente no necesite 'unsafe-inline' para scripts
-   y que el verificador de lo publicado detecte cada tipo de problema (se prueba con sitios armados a propósito). */
-var assert = require("node:assert/strict"), fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+/* Content-Security-Policy y cabeceras (S-04) + lo que se publica (S-12). Fuente única: herramientas/cabeceras.js, que el build de
+   Cloudflare Pages escribe en dist/sitio/_headers. Sin navegador: el recorrido real con las cabeceras puestas es pruebas/e2e_csp.py.
+   Aquí: la política exigida, que _headers sea válido para Pages y salga de la fuente, que netlify.toml (obsoleto) no lleve una copia
+   que se desincronice, que el código fuente no necesite 'unsafe-inline' para scripts y que el verificador de lo publicado detecte cada
+   tipo de problema (se prueba con sitios armados a propósito). */
+var assert = require("node:assert/strict"), fs = require("node:fs"), os = require("node:os"), path = require("node:path"), cp = require("node:child_process");
 var V = require("../herramientas/verificar-sitio-publicado.js");
+var C = require("../herramientas/cabeceras.js");
 var RAIZ = path.join(__dirname, "..");
-var toml = V.leerToml();
 
 // 1) La política real cumple lo exigido
-assert.deepEqual(V.revisarCabeceras(toml), []);
-var d = V.directivas(toml.cabeceras["Content-Security-Policy"]);
+assert.deepEqual(V.revisarCabeceras(C.CABECERAS), []);
+var d = V.directivas(C.CABECERAS["Content-Security-Policy"]);
 assert.deepEqual(d["script-src"], ["'self'"]);
 assert.deepEqual(d["frame-ancestors"], ["'none'"]);
-assert.equal(toml.publish, "dist/sitio");
+assert.equal(C.CARPETA, "dist/sitio");
+
+// 1b) _headers: el texto generado es válido para Cloudflare Pages y al leerlo devuelve exactamente la fuente
+var leido = C.leerHeaders(C.textoHeaders());
+assert.deepEqual(leido.errores, []);
+assert.deepEqual(leido.reglas, C.REGLAS);
+assert(C.textoHeaders().split("\n").every(function (l) { return l.length <= 2000; }));
+assert(C.leerHeaders("/*\nX-Sin-Sangria: 1\n").errores.length > 0, "cabecera sin sangría = ruta inválida");
+assert(C.leerHeaders("  X-A: 1\n").errores.length > 0, "cabecera sin ruta");
+assert(C.leerHeaders("/*\n  X-A: " + "a".repeat(2000) + "\n").errores.length > 0, "cabecera de más de 2000 caracteres");
+assert(C.leerHeaders(Array.from({ length: 101 }, function (_, i) { return "/r" + i + "\n  X-A: 1\n"; }).join("")).errores.length > 0, "más de 100 reglas");
+
+// 1c) netlify.toml (obsoleto) no lleva cabeceras propias y, si alguien lo usa, corre el MISMO build que Cloudflare Pages
+var toml = fs.readFileSync(path.join(RAIZ, "netlify.toml"), "utf8");
+assert.equal(/^\s*\[\[headers\]\]/m.test(toml), false, "netlify.toml no debe llevar [[headers]]: la fuente es herramientas/cabeceras.js");
+assert.equal((/^\s*command\s*=\s*"([^"]+)"/m.exec(toml) || [])[1], "node herramientas/build-pages.js app");
+assert.equal((/^\s*publish\s*=\s*"([^"]+)"/m.exec(toml) || [])[1], C.CARPETA);
+assert.equal(/^\s*\[\[redirects\]\]/m.test(toml), false, "si se agrega un [[redirects]], va en _redirects para Cloudflare Pages");
+assert.equal(fs.readFileSync(path.join(RAIZ, ".node-version"), "utf8").trim(), "22");
+var B = require("../herramientas/build-pages.js");
+assert.deepEqual(B.PASOS.app.map(function (p) { return p[0]; }).slice(-2), ["herramientas/escribir-cabeceras.js", "herramientas/verificar-sitio-publicado.js"], "el build de la app escribe _headers y verifica lo publicado");
+assert.deepEqual(B.PASOS.venta[B.PASOS.venta.length - 1], ["sitio-venta/build.js", "--salida", "sitio-venta/dist"]);
+
+// 1d) El _headers de la web de venta también es válido para Cloudflare Pages
+(function () {
+  var dir = fs.mkdtempSync(path.join(os.tmpdir(), "venta-"));
+  try {
+    cp.execFileSync(process.execPath, [path.join(RAIZ, "sitio-venta", "build.js"), "--salida", dir], { stdio: "ignore" });
+    var v = C.leerHeaders(fs.readFileSync(path.join(dir, "_headers"), "utf8"));
+    assert.deepEqual(v.errores, [], "sitio-venta _headers");
+    assert(/script-src 'none'/.test(v.reglas["/*"]["Content-Security-Policy"]) && v.reglas["/*"]["X-Frame-Options"] === "DENY");
+    assert(fs.existsSync(path.join(dir, "404.html")), "Cloudflare Pages sirve 404.html para lo que no existe");
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+})();
 
 // 2) El verificador rechaza políticas flojas (cada cambio debe producir al menos un problema)
-function con(cambio) { var t = JSON.parse(JSON.stringify(toml)); cambio(t.cabeceras, t); return V.revisarCabeceras(t); }
-var CSP = toml.cabeceras["Content-Security-Policy"];
+function con(cambio) { var h = JSON.parse(JSON.stringify(C.CABECERAS)); cambio(h); return V.revisarCabeceras(h); }
+var CSP = C.CABECERAS["Content-Security-Policy"];
 [
   function (h) { h["Content-Security-Policy"] = CSP.replace("script-src 'self'", "script-src 'self' 'unsafe-inline'"); },
   function (h) { h["Content-Security-Policy"] = CSP.replace("script-src 'self'", "script-src 'self' 'unsafe-eval'"); },
@@ -30,8 +65,7 @@ var CSP = toml.cabeceras["Content-Security-Policy"];
   function (h) { delete h["X-Content-Type-Options"]; },
   function (h) { h["Referrer-Policy"] = "no-referrer-when-downgrade"; },
   function (h) { delete h["Strict-Transport-Security"]; },
-  function (h) { h["Permissions-Policy"] = "camera=*, microphone=*"; },
-  function (h, t) { t.publish = "dist"; }
+  function (h) { h["Permissions-Policy"] = "camera=*, microphone=*"; }
 ].forEach(function (c, i) { assert(con(c).length > 0, "la política floja #" + i + " debe rechazarse"); });
 
 // 3) El código fuente no necesita scripts ni manejadores en línea
@@ -54,10 +88,12 @@ function sitio(extra) {
   w("sw.js", "var x=1;"); w("manifest.webmanifest", "{}"); w("js/a.js", "var a=1;");
   w("js/supabase-config.js", "window.LP_SUPABASE = null;\n");
   w("js/routero-config.js", 'window.ROUTERO = { url: "https://fixeyuiplrixbinauwlg.supabase.co", publishableKey: "sb_publishable_vL4KkOAM7xsUJTQt7Z_JLA_nKoOGi4D" };');
-  if (extra) extra(w);
+  w("_headers", C.textoHeaders());
+  if (extra) extra(w, dir);
   return dir;
 }
 assert.deepEqual(V.revisarSitio(sitio()), [], "el sitio mínimo correcto debe pasar");
+assert.deepEqual(V.revisarSitio(sitio(function (w) { w("_redirects", "/viejo / 301\n"); })), [], "_redirects es un archivo permitido");
 [
   ["clave del piloto", function (w) { w("js/supabase-config.js", 'window.LP_SUPABASE = { url: "https://dmvcnhnuklhkujtlykjv.supabase.co", publishableKey: "sb_publishable_rzHzMgkmntjtmC_H4a7RXg__Ynl4zgG" };'); }],
   ["piloto dentro de otro archivo", function (w) { w("js/b.js", "var u='https://dmvcnhnuklhkujtlykjv.supabase.co'"); }],
@@ -81,10 +117,15 @@ assert.deepEqual(V.revisarSitio(sitio()), [], "el sitio mínimo correcto debe pa
   ["manejador en línea", function (w) { w("legal/a.html", '<!DOCTYPE html><a href="#" onclick="x()">a</a>'); }],
   ["script de otro origen", function (w) { w("index.html", '<!DOCTYPE html><script src="https://cdn.example.com/a.js"></script>'); }],
   ["supabase-config con URL", function (w) { w("js/supabase-config.js", "window.LP_SUPABASE = null; // https://x.example"); }],
-  ["sin clave publicable", function (w) { w("js/routero-config.js", "window.ROUTERO = null;"); }]
+  ["sin clave publicable", function (w) { w("js/routero-config.js", "window.ROUTERO = null;"); }],
+  ["sin _headers", function (w, dir) { fs.rmSync(path.join(dir, "_headers")); }],
+  ["_headers distinto de la fuente", function (w) { w("_headers", C.textoHeaders().replace("X-Frame-Options: DENY", "X-Frame-Options: SAMEORIGIN")); }],
+  ["_headers con CSP floja", function (w) { w("_headers", C.textoHeaders().replace("script-src 'self'", "script-src 'self' 'unsafe-inline'")); }],
+  ["_headers mal formado", function (w) { w("_headers", C.textoHeaders() + "Cabecera-Sin-Ruta\n"); }],
+  ["otro archivo con guion bajo", function (w) { w("_worker.js", "export default {}"); }]
 ].forEach(function (c) {
   var r = V.revisarSitio(sitio(c[1]));
   assert(r.length > 0, "debe detectarse: " + c[0]);
 });
 
-console.log("✓ CSP y cabeceras de netlify.toml (estricta, sin 'unsafe-inline' en scripts), el código no usa scripts ni manejadores en línea, y el verificador detecta claves del piloto, secretos, source maps, archivos internos y scripts en línea");
+console.log("✓ CSP y cabeceras de herramientas/cabeceras.js → dist/sitio/_headers (válido para Cloudflare Pages; estricta, sin 'unsafe-inline' en scripts), el código no usa scripts ni manejadores en línea, y el verificador detecta claves del piloto, secretos, source maps, archivos internos y scripts en línea");

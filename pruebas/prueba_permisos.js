@@ -46,6 +46,17 @@ prueba("Vendedor: vende y mira el catálogo; no lo edita; chofer no vende", func
   igual([V.puede("ver:pos"), V.puede("catalogo:editar"), V.puedeRuta({ nombre: "catalogo", args: ["nuevo"] })], [true, false, false]);
   igual([C.puede("ver:pos"), C.puede("catalogo:editar")], [false, false]);
 });
+prueba("Importar CSV y Deshacer la última importación: clientes con config:importar + clientes:editar, productos además con catalogo:editar", function () {
+  var D = permisos("despacho"), O = permisos("dueno"), V = permisos("vendedor");
+  igual([D.puedeRuta({ nombre: "config", args: ["importar-clientes"] }), D.puedeRuta({ nombre: "config", args: ["importar-productos"] })], [true, false], "despacho: clientes sí, productos no");
+  igual([O.puedeRuta({ nombre: "config", args: ["importar-clientes"] }), O.puedeRuta({ nombre: "config", args: ["importar-productos"] })], [true, true]);
+  igual([V.puede("config:importar"), V.puedeRuta({ nombre: "config", args: ["importar-clientes"] })], [false, false], "el vendedor no importa ni deshace");
+  // las mismas reglas que usa LP.importar.puedeDeshacer (js/29-importar.js)
+  function puedeDeshacer(P, entidad) { return P.puede("config:importar") && P.puede(entidad === "clientes" ? "clientes:editar" : "catalogo:editar"); }
+  igual([puedeDeshacer(D, "clientes"), puedeDeshacer(D, "productos"), puedeDeshacer(O, "productos"), puedeDeshacer(V, "clientes")], [true, false, true, false]);
+  var src = fs.readFileSync(path.join(RAIZ, "js/29-importar.js"), "utf8");
+  igual(/config:importar/.test(src) && /clientes:editar/.test(src) && /catalogo:editar/.test(src), true, "el código usa esos permisos");
+});
 prueba("Sin sesión (modo de siempre) se puede todo", function () {
   var P = permisos(null);
   igual([P.puede("catalogo:editar"), P.puedeRuta({ nombre: "catalogo", args: ["nuevo"] })], [true, true]);

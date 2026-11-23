@@ -131,11 +131,11 @@ prueba("Idioma: etiquetas del formulario y mensajes salen en inglés cuando el i
 prueba("Importación: los campos se mapean por el encabezado (etiqueta), el número y el sí/no se interpretan en ambos idiomas y un valor malo marca la fila", function () {
   var K = cargar({ clientes: CLIENTES, productos: [campo("fprod1", "Shelf life", "numero")] }).LP.campos;
   igual(K.camposImportar("clientes"), [{ k: "cp:fabcd1", t: "Birthday" }, { k: "cp:fabcd2", t: "Credit limit" }, { k: "cp:fabcd3", t: "Tax exempt" }]);
-  igual(K.desdeTexto("clientes", { "cp:fabcd1": "x", "cp:fabcd2": "2,5", "cp:fabcd3": "Sí" }), { valores: { fabcd1: "x", fabcd2: 2.5, fabcd3: true }, error: "" });
+  igual(K.desdeTexto("clientes", { "cp:fabcd1": "x", "cp:fabcd2": "2,5", "cp:fabcd3": "Sí" }), { valores: { fabcd1: "x", fabcd2: 2.5, fabcd3: true }, error: "", faltantes: [] });
   igual(K.desdeTexto("clientes", { "cp:fabcd3": "yes" }).valores.fabcd3, true); igual(K.desdeTexto("clientes", { "cp:fabcd3": "no" }).valores.fabcd3, false);
   igual(K.desdeTexto("clientes", { "cp:fabcd2": "mucho" }).error, "Credit limit");
   igual(K.desdeTexto("clientes", { "cp:fabcd3": "quizá" }).error, "Tax exempt");
-  igual(K.desdeTexto("clientes", {}), { valores: {}, error: "" }, "columnas ausentes: sin valores y sin error");
+  igual(K.desdeTexto("clientes", {}), { valores: {}, error: "", faltantes: ["Credit limit"] }, "columnas ausentes: sin valores y sin error; el obligatorio se informa en faltantes");
   igual(K.desdeTexto("productos", { "cp:fprod1": "30" }).valores, { fprod1: 30 });
   // el importador usa estas funciones y deja el mapeo genérico intacto
   var imp = fs.readFileSync(path.join(RAIZ, "js/29-importar.js"), "utf8");

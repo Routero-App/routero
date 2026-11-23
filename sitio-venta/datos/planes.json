@@ -1,0 +1,99 @@
+{
+  "definitivo": false,
+  "aviso": "Datos provisionales: precios y límites son editables en el servidor (panel del operador) y no son definitivos. Generado por sitio-venta/herramientas/generar-planes.js; no editar a mano.",
+  "fuentes": [
+    "supabase/migrations/20261121000700_routero_planes_membresia.sql",
+    "supabase/migrations/20261121000800_routero_vista_facturacion.sql"
+  ],
+  "prueba": {
+    "dias": 14,
+    "plan": "distribucion",
+    "tarjeta": false
+  },
+  "planes": [
+    {
+      "id": "esencial",
+      "nombre": "Essential",
+      "moneda": "USD",
+      "mensual_centavos": 3900,
+      "alta_centavos": 0,
+      "usuarios": 3,
+      "dispositivos": null,
+      "modulos": [
+        "inventario",
+        "bloquearSinExistencias",
+        "cobros",
+        "impuestos",
+        "pedidoMinimo",
+        "preciosCliente",
+        "cotizaciones",
+        "impresion",
+        "fotos",
+        "reportes",
+        "importar"
+      ],
+      "gracia_dias": 7,
+      "persona_extra_centavos": 1000,
+      "asistencia_centavos": 9900,
+      "soporte_prioritario": false
+    },
+    {
+      "id": "distribucion",
+      "nombre": "Distribution",
+      "moneda": "USD",
+      "mensual_centavos": 6900,
+      "alta_centavos": 0,
+      "usuarios": 7,
+      "dispositivos": null,
+      "modulos": [
+        "inventario",
+        "bloquearSinExistencias",
+        "entregas",
+        "cobros",
+        "impuestos",
+        "pedidoMinimo",
+        "preciosCliente",
+        "cotizaciones",
+        "impresion",
+        "fotos",
+        "zonas",
+        "camiones",
+        "reportes",
+        "importar"
+      ],
+      "gracia_dias": 7,
+      "persona_extra_centavos": 1000,
+      "asistencia_centavos": 9900,
+      "soporte_prioritario": false
+    },
+    {
+      "id": "business",
+      "nombre": "Business",
+      "moneda": "USD",
+      "mensual_centavos": 11900,
+      "alta_centavos": 0,
+      "usuarios": 15,
+      "dispositivos": null,
+      "modulos": [
+        "inventario",
+        "bloquearSinExistencias",
+        "entregas",
+        "cobros",
+        "impuestos",
+        "pedidoMinimo",
+        "preciosCliente",
+        "cotizaciones",
+        "impresion",
+        "fotos",
+        "zonas",
+        "camiones",
+        "reportes",
+        "importar"
+      ],
+      "gracia_dias": 7,
+      "persona_extra_centavos": 1000,
+      "asistencia_centavos": 9900,
+      "soporte_prioritario": true
+    }
+  ]
+}

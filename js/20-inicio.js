@@ -12,6 +12,7 @@
       ui.encabezado(LP.t("app.1"), U.nombreDia(U.diaSemana(hoy)) + " " + U.fechaCorta(hoy) + " · " + LP.voc("vendedor", { mayus: true }) + ": " + (cfg.vendedorActual || "—"),
         '<a class="btn btn-primario btn-grande" href="#/pos/nueva">' + ui.IC.mas + LP.t("ini.1") + "</a>" +
         (LP.permisos.puede("ver:panel") ? '<a class="btn" href="#/panel">' + LP.t("ini.2") + '</a>' : "") +
+        (LP.permisos.puede("ver:reportes") ? '<a class="btn" href="#/reportes" id="ini-reportes">' + LP.t("rep.titulo") + '</a>' : "") +
         (LP.sync && LP.sync.activo && D.estadoSync() ? '<a class="btn" href="#/pedidos-hoja">' + esc(LP.voc("pedido", { plural: true, mayus: true })) + " " + LP.t("ini.3") + "</a>" : ""));
 
       var ventasHoy = LP.permisos.ventas().filter(function (v) { return v.tipo === "venta" && v.estado !== "anulada" && U.fechaClave(v.fecha) === hoy; });

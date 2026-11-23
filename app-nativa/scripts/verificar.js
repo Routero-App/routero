@@ -77,6 +77,8 @@ function verificar(op) {
       const t = fs.readFileSync(man, "utf8"), g = fs.readFileSync(grd, "utf8");
       if (!t.includes('<data android:scheme="' + id.appId + '" />')) mal("AndroidManifest: falta el esquema " + id.appId + " (node scripts/preparar-nativo.js)");
       if (!t.includes('android:scheme="starpassprnt"')) mal("AndroidManifest: falta <queries> de starpassprnt");
+      const vg = path.join(APP, 'android', 'variables.gradle');
+      if (fs.existsSync(vg)) { const v = fs.readFileSync(vg, 'utf8'); [/targetSdkVersion\s*=\s*(\d+)/, /compileSdkVersion\s*=\s*(\d+)/].forEach((re) => { const m2 = re.exec(v); if (!m2 || +m2[1] < 36) mal('android/variables.gradle: targetSdk y compileSdk deben ser 36 o más (Google Play, apps nuevas desde 31-ago-2026)'); }); }
       if (!g.includes('applicationId "' + id.appId + '"')) mal("build.gradle: applicationId distinto de identidad.json");
       if (!/CM_KEYSTORE_PATH/.test(g)) mal("build.gradle: sin firma de release por variables de Codemagic");
       if (/storePassword\s+["'][^$]/.test(g)) mal("build.gradle: hay una contraseña escrita en el archivo");

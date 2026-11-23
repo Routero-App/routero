@@ -191,6 +191,13 @@ def correr(nombre, url, nav):
     f = csv("clientes"); assert f[0].lstrip("﻿").split(",")[-2:] == ["Limit", "Birthday"], f[0]
     paso("Desactivar oculta el campo del formulario, el detalle y el CSV sin perder el valor; renombrar conserva los valores")
 
+    # ---- 6b) a deactivated field is no longer searchable (main's search test covers active fields) ----
+    ir(pg, "#/clientes", "#c-q")
+    pg.fill("#c-q", "false"); pg.wait_for_timeout(400)
+    assert "Tienda Prueba" not in pg.inner_text("#c-tabla"), "deactivated field value is not searched"
+    pg.fill("#c-q", "")
+    paso("Customer search ignores values of deactivated custom fields")
+
     # ---- 7) importar: la columna se mapea por su etiqueta ----
     ir(pg, "#/config/importar-clientes", "#im-archivo")
     pg.set_input_files("#im-archivo", files=[{"name": "c.csv", "mimeType": "text/csv", "buffer": "Name,Phone,Limit,Birthday\nImportada SA,215-555-0188,\"2,000\",Jan 9\nMala SA,215-555-0189,mucho,Feb 1\n".encode()}])

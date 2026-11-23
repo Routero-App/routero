@@ -67,6 +67,22 @@ prueba("Parser: BOM, CRLF y retorno suelto; separador ; o tabulador por el encab
   assert.equal(U.separadorCSV('\n\n"x, y";z\n'), ";", "salta líneas en blanco antes del encabezado");
   assert.equal(U.separadorCSV("solo"), ",");
 });
+prueba("Parser: una comilla en MEDIO de una celda es texto literal (Plate 12\"); solo abre comillas al inicio del campo", async function () {
+  var m = await mundo(), U = m.U;
+  var r = U.leerCSVDetallado('Name,Price\nPlate 12",5.00\nCup,1.00\nBowl 8" deep,2.50\n');
+  assert.equal(r.error, null);
+  eq(r.filas, [["Name", "Price"], ['Plate 12"', "5.00"], ["Cup", "1.00"], ['Bowl 8" deep', "2.50"]]);
+  eq(r.lineas, [1, 2, 3, 4]);
+  // un campo bien entrecomillado sigue funcionando (coma, salto y comilla doble dentro)
+  r = U.leerCSVDetallado('Name,Note\n"Plate, 12""",x\n"a\nb",y\nCup,"say ""hi"""\n');
+  assert.equal(r.error, null);
+  eq(r.filas, [["Name", "Note"], ['Plate, 12"', "x"], ["a\nb", "y"], ["Cup", 'say "hi"']]);
+  // el separador se decide igual con una comilla literal en el encabezado; una comilla suelta no se come el resto del archivo
+  assert.equal(U.separadorCSV('Size 12",Price\nA,1\n'), ",");
+  r = U.leerCSVDetallado('Name;Size\nPlate 12";5\nCup;6\n');
+  eq(r.filas, [["Name", "Size"], ['Plate 12"', "5"], ["Cup", "6"]]);
+});
+
 prueba("Parser: número de línea FÍSICA de cada registro (líneas en blanco y comillas multilínea)", async function () {
   var m = await mundo(), U = m.U;
   var t = "a,b\n\n1,2\n\n\n\"x\ny\",3\n4,5\n";

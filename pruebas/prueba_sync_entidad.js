@@ -895,9 +895,91 @@ prueba("A rejected offline custom field retains its queued payload without autom
   assert.equal(m.idb.kv.get("cola").ops.find(function (op) { return op.op_id === operationId; }).cambios.campos.fnew1, "keep this value");
   sb.rpc = original;
   await m.S.sincronizar();
-  assert.equal(attempts, 1);
+  assert.equal(attempts, 1, "definitions unchanged: no automatic retry");
   assert.equal(ops(m).find(function (op) { return op.op_id === operationId; }).estado, "rechazada");
+  assert.equal(ops(m).find(function (op) { return op.op_id === operationId; }).op_id, operationId, "same op id, retained");
   assert(!Object.values(m.srv.t.clientes).some(function (c) { return c.datos.nombre === "Offline custom field"; }));
+});
+
+/* Custom-field ordering and recovery (migration 000700 rejects values whose id is not defined for the company). */
+function conValidacionCampos(m, defs) {
+  var sb = m.LP.login.cliente(), original = sb.rpc, estado = { aplicar: 0, orden: [] };
+  sb.rpc = function (name, args) {
+    if (name === "routero_aplicar" && args.p_cambios && args.p_cambios.campos && !m.srv.desconectado) {
+      estado.aplicar++;
+      var mal = Object.keys(args.p_cambios.campos).filter(function (k) { return !defs[k]; });
+      if (mal.length) { estado.orden.push("rechazo"); return { abortSignal: async function () { return { error: { code: "22023", message: "undefined custom-field id for " + args.p_entidad } }; } }; }
+      estado.orden.push("valor");
+    }
+    return original.apply(this, arguments);
+  };
+  return estado;
+}
+function loginConPersonalizacion(m, defs, estado, pend) {
+  var L = m.LP.login; L.pendiente = pend; L.subidas = 0; L.sinRed = false;
+  L.personalizacionLista = async function () {
+    if (!L.pendiente) return true;
+    if (L.sinRed) return false;
+    L.subidas++; estado.orden.push("personalizacion"); defs.fnew1 = true; L.pendiente = false;
+    await m.S.definicionesCambiaron();                 // lo que hace subirPersonalizacion al terminar bien
+    return true;
+  };
+}
+prueba("Offline owner defines a field and saves a value: personalization goes up before the value and the op is applied", async function () {
+  var m = await arrancar(nuevoMundo()), defs = {}, estado = conValidacionCampos(m, defs);
+  loginConPersonalizacion(m, defs, estado, true);
+  m.srv.desconectado = true;
+  m.D.guardarCliente({ nombre: "Offline owner", direccion: "Av 1", campos: { fnew1: "kept" } });
+  m.D.guardarCliente({ nombre: "No fields", direccion: "Av 2" }); await asentar(m);
+  m.srv.desconectado = false; await m.S.sincronizar();
+  assert.deepEqual(estado.orden, ["personalizacion", "valor"], JSON.stringify(estado.orden));
+  assert.equal(m.LP.login.subidas, 1);
+  assert.equal(ops(m).length, 0, "nothing rejected or left in the queue");
+  var c = Object.values(m.srv.t.clientes).find(function (x) { return x.datos.nombre === "Offline owner"; });
+  assert.deepEqual(c.datos.campos, { fnew1: "kept" });
+  assert(Object.values(m.srv.t.clientes).some(function (x) { return x.datos.nombre === "No fields"; }));
+});
+prueba("A failed personalization upload leaves value ops pending (not sent); ops without campos are not delayed; retried next sync", async function () {
+  var m = await arrancar(nuevoMundo()), defs = {}, estado = conValidacionCampos(m, defs);
+  loginConPersonalizacion(m, defs, estado, true); m.LP.login.sinRed = true;
+  m.D.guardarCliente({ nombre: "Waits", direccion: "Av 1", campos: { fnew1: "v" } });
+  m.D.guardarCliente({ nombre: "Free", direccion: "Av 2" }); await asentar(m);
+  await m.S.sincronizar();
+  assert.equal(estado.aplicar, 0, "the value op was not sent");
+  assert(Object.values(m.srv.t.clientes).some(function (x) { return x.datos.nombre === "Free"; }), "an op without campos is not delayed");
+  assert.equal(ops(m).length, 1); assert.equal(ops(m)[0].estado, "pendiente");
+  m.LP.login.sinRed = false; await m.S.sincronizar();
+  assert.equal(ops(m).length, 0);
+  assert(Object.values(m.srv.t.clientes).some(function (x) { return x.datos.nombre === "Waits" && x.datos.campos.fnew1 === "v"; }));
+});
+prueba("An op rejected for custom fields is retried (new op id) after the definitions arrive and then applies", async function () {
+  var m = await arrancar(nuevoMundo()), defs = {}, estado = conValidacionCampos(m, defs);
+  m.D.guardarCliente({ nombre: "Rejected first", direccion: "Av 1", campos: { fnew1: "x" } }); await asentar(m);
+  var id0 = ops(m)[0] && ops(m)[0].op_id;
+  await m.S.sincronizar();
+  assert.equal(ops(m)[0].estado, "rechazada"); assert.equal(ops(m)[0].op_id, id0);
+  await m.S.sincronizar(); assert.equal(estado.aplicar, 1, "no automatic retry while definitions are unchanged");
+  defs.fnew1 = true;                                         // the definitions reach this device (fetch or upload)
+  assert.equal(await m.S.definicionesCambiaron(), 1);
+  await reposo(m);
+  assert.equal(ops(m).length, 0, "applied and removed from the queue");
+  assert.deepEqual(Object.values(m.srv.t.clientes).find(function (x) { return x.datos.nombre === "Rejected first"; }).datos.campos, { fnew1: "x" });
+  assert.equal(estado.aplicar, 2);
+});
+prueba("Custom-field retries are capped at 3 per op and ignore other rejections", async function () {
+  var m = await arrancar(nuevoMundo()), defs = {}, estado = conValidacionCampos(m, defs);
+  m.LP.fotosStorage = { prepararOperacion: async function (c, op) { if (op.cambios && op.cambios.nombre === "Other rejection") { var e = new Error("Foto ilegible"); e.code = "22023"; throw e; } } };
+  m.D.guardarCliente({ nombre: "Never defined", direccion: "Av 1", campos: { fnew1: "x" } });
+  m.D.guardarCliente({ nombre: "Other rejection", direccion: "Av 2" }); await asentar(m);
+  var nunca = function () { return ops(m).find(function (o) { return o.cambios.nombre === "Never defined"; }); };
+  var ids = [nunca().op_id];
+  for (var i = 0; i < 5; i++) { await m.S.definicionesCambiaron(); await reposo(m); if (nunca().op_id !== ids[ids.length - 1]) ids.push(nunca().op_id); }
+  assert.equal(estado.aplicar, 4, "1 original + 3 retries");
+  assert.equal(ids.length, 4); assert.equal(new Set(ids).size, 4, "each retry has a new op id");
+  assert.equal(nunca().estado, "rechazada"); assert.equal(nunca().reintentosCampos, 3);
+  assert.equal(await m.S.definicionesCambiaron(), 0);
+  var otra = ops(m).find(function (o) { return o.cambios.nombre === "Other rejection"; });
+  assert.equal(otra.estado, "rechazada"); assert(!otra.reintentosCampos, "a non custom-field rejection is never retried");
 });
 prueba("Subscription restriction preserves operation ID and pending data, continues reads and retries after reactivation", async function () {
   var m = await arrancar(nuevoMundo()), sb = m.LP.login.cliente(), original = sb.rpc, limitado = true, descargas = 0;

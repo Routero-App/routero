@@ -614,15 +614,52 @@ LP.syncEntidad = (function () {
     return undefined;
   }
 
+  /** Operaciones de cliente/producto que llevan valores de campos personalizados: el servidor las valida contra las definiciones de la empresa. */
+  function llevaCampos(op) {
+    return op.accion === "aplicar" && (op.entidad === "clientes" || op.entidad === "productos") && !!op.cambios && op.cambios.campos !== undefined;
+  }
+  var MAX_REINTENTOS_CAMPOS = 3;
+  /** Rechazada por la validación de campos personalizados (migración 000700: 22023 "custom-field"), con reintentos disponibles. */
+  function rechazoDeCampos(op) {
+    return op.estado === "rechazada" && llevaCampos(op) && /custom-field/i.test(op.error || "") && (op.reintentosCampos || 0) < MAX_REINTENTOS_CAMPOS;
+  }
+  /**
+   * Las definiciones de la empresa cambiaron (se subió la personalización de este dispositivo o llegó la de otro): las operaciones
+   * rechazadas por campos personalizados se reintentan, con un op_id nuevo y hasta MAX_REINTENTOS_CAMPOS veces cada una.
+   */
+  async function definicionesCambiaron() {
+    var s = sesion(), c = cola();
+    if (!s || !c) return 0;
+    var n = 0;
+    c.ops.forEach(function (op) {
+      if (op.empresa_id !== s.empresaId || op.usuario_id !== s.usuarioId || !rechazoDeCampos(op)) return;
+      var viejo = op.op_id, nuevo = uuid();
+      op.op_id = nuevo; op.estado = "pendiente"; op.intentos = 0; op.reintentosCampos = (op.reintentosCampos || 0) + 1; delete op.respuesta; delete op.error;
+      c.ops.forEach(function (o) { o.depende_de = o.depende_de.map(function (d) { return d === viejo ? nuevo : d; }); });
+      n++;
+    });
+    if (!n) return 0;
+    D().colaCambio();
+    await guardarOk();
+    mostrar();
+    sincronizar();
+    return n;
+  }
+
   async function enviar(c) {
     if (LP.suscripciones && LP.suscripciones.soloLectura()) return 0;
-    var vistas = {}, esperan = 0;
+    var vistas = {}, esperan = 0, persLista = null;
     while (true) {
       var op = cola().ops.filter(function (o) {
         return !vistas[o.op_id] && o.estado === "pendiente" && o.empresa_id === c.empresaId && o.usuario_id === c.usuarioId && !bloqueada(o);
       })[0];
       if (!op) break;
       vistas[op.op_id] = true;
+      if (llevaCampos(op) && LP.login && LP.login.personalizacionLista) {
+        // los valores van después de las definiciones: si este dispositivo tiene una personalización sin subir, primero se sube; si falla, se espera
+        if (persLista === null) persLista = !!(await LP.login.personalizacionLista());
+        if (!persLista) continue;
+      }
       if (op.version_base === null) {
         var vb = versionActual(op);
         if (vb === undefined || vb === null) { esperan++; continue; }   // el servidor aún no devolvió esa fila: se reintenta tras leer
@@ -1272,7 +1309,7 @@ LP.syncEntidad = (function () {
 
   return { detener: function () { bloqueado = true; if (canal) { canal.unsubscribe(); canal = null; } },
     activo: activo, iniciar: iniciar, abrir: abrir, sincronizar: sincronizar, texto: function () { texto = calcularTexto(); return texto; },
-    panel: panel, resolver: resolver, descartar: descartar, cuentas: cuentas, soloLocal: soloLocal,
+    panel: panel, resolver: resolver, definicionesCambiaron: definicionesCambiaron, descartar: descartar, cuentas: cuentas, soloLocal: soloLocal,
     opVenta: opVenta, opAbonos: opAbonos, opAnular: opAnular, opCliente: opCliente, opClienteBaja: opClienteBaja, opProducto: opProducto,
     opConfig: opConfig, opRuta: opRuta, opEntrega: opEntrega, opInventario: opInventario, choferes: choferes };
 })();

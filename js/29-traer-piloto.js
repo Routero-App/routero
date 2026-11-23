@@ -307,8 +307,8 @@ LP.traerPiloto = (function () {
     var faltan = [];
     if (sel.catalogo && !p.catalogo) faltan.push(LP.t("pil.7"));
     if (sel.clientes && !p.clientes) faltan.push(LP.t("pil.edcli"));
-    if (sel.existencias && !p.inventario) faltan.push("registrar inventario");
-    if (faltan.length) throw error(LP.t("pil.8") + " " + faltan.join(" ni ") + LP.t("pil.9"), "permiso");
+    if (sel.existencias && !p.inventario) faltan.push(LP.t("fx.permInventario"));
+    if (faltan.length) throw error(LP.t("pil.8") + " " + faltan.join(LP.t("fx.ni")) + LP.t("pil.9"), "permiso");
     if (D().motor() !== "indexeddb") throw error(LP.t("pil.a"), "almacen");
     return s;
   }
@@ -613,7 +613,7 @@ LP.traerPiloto = (function () {
 
     function pintarOrigen(hayAqui) {
       var st = estado(), pend = st && st.pendiente;
-      $("#tp-aviso").innerHTML = pend ? '<div class="aviso-caja aviso mb" role="status">' + LP.t("pil.v") + pend.hechos + " de " + pend.total + LP.t("pil.w") + '</div>' : "";
+      $("#tp-aviso").innerHTML = pend ? '<div class="aviso-caja aviso mb" role="status">' + LP.t("pil.v") + LP.t("fx.nDe", { n: pend.hechos, total: pend.total }) + LP.t("pil.w") + '</div>' : "";
       $("#tp-origen").innerHTML = '<div class="tarjeta"><h3>' + LP.t("pil.x") + '</h3>' +
         '<p class="sub mt-s">' + LP.t("pil.y") + '</p>' +
         (hayAqui ? '<div class="aviso-caja ok mt" role="status">' + LP.t("pil.z") + '</div><button type="button" class="btn btn-primario mt" id="tp-leer">' + IC.subir + LP.t("pil.10") + "</button>" : "") +
@@ -639,7 +639,7 @@ LP.traerPiloto = (function () {
       function fila(id, marcada, titulo, detalle, deshabilitada) {
         return '<label class="opcion-grande"><input type="checkbox" id="' + id + '" style="width:22px;height:22px"' + (marcada ? " checked" : "") + (deshabilitada ? " disabled" : "") + '> <span><b>' + esc(titulo) + "</b><span class=\"sub\" style=\"display:block\">" + detalle + "</span></span></label>";
       }
-      var yaTexto = function (n, total) { return n ? " · " + n + " de " + total + " " + LP.t("pil.14") : ""; };
+      var yaTexto = function (n, total) { return n ? " · " + LP.t("fx.nDe", { n: n, total: total }) + " " + LP.t("pil.14") : ""; };
       var avisos = [];
       if (a.fotosInvalidas) avisos.push(a.fotosInvalidas + " " + LP.t("pil.15"));
       if (a.fotosSinPaquete) avisos.push(a.fotosSinPaquete + " " + LP.t("pil.16"));
@@ -691,7 +691,7 @@ LP.traerPiloto = (function () {
         var res = await importar(origen, sel, opc, function (p) {
           var barra = $("#tp-barra"), t = $("#tp-texto");
           if (barra) barra.value = p.totalGeneral ? Math.round(p.hechos * 100 / p.totalGeneral) : 100;
-          if (t && !cancelado) t.textContent = NOMBRES[p.fase] + ": " + p.hecho + " de " + p.total;
+          if (t && !cancelado) t.textContent = NOMBRES[p.fase] + ": " + LP.t("fx.nDe", { n: p.hecho, total: p.total });
         }, function () { return cancelado; });
         $("#tp-avance").innerHTML = "";
         $("#tp-fin").innerHTML = resultadoHtml(res);
@@ -723,8 +723,8 @@ LP.traerPiloto = (function () {
     var esc = LP.util.esc, st = estado(), IC = LP.ui.IC;
     var ultima = st && st.corridas.length ? st.corridas[st.corridas.length - 1] : null;
     el.innerHTML = '<div class="tarjeta-cab"><div><h3>' + LP.t("cfg.5") + '</h3><p class="sub">' + LP.t("pil.2t") + '</p></div></div>' +
-      (st && st.pendiente ? '<div class="aviso-caja aviso mb" role="status">' + LP.t("pil.2u") + st.pendiente.hechos + " de " + st.pendiente.total + LP.t("pil.2v") + "</div>" : "") +
-      (ultima ? '<p class="sub mb">' + LP.t("pil.2w") + ' ' + esc(LP.util.fechaHora(ultima.fecha)) + " · " + ultima.productos + " productos, " + ultima.clientes + " " + LP.t("pil.2y") + "</p>" : "") +
+      (st && st.pendiente ? '<div class="aviso-caja aviso mb" role="status">' + LP.t("pil.2u") + LP.t("fx.nDe", { n: st.pendiente.hechos, total: st.pendiente.total }) + LP.t("pil.2v") + "</div>" : "") +
+      (ultima ? '<p class="sub mb">' + LP.t("pil.2w") + ' ' + esc(LP.util.fechaHora(ultima.fecha)) + " · " + LP.util.plural(ultima.productos, LP.t("pl.producto"), LP.t("pl.productos")) + ", " + ultima.clientes + " " + LP.t("pil.2y") + "</p>" : "") +
       '<a class="btn btn-primario" href="#/config/traer-piloto" id="tp-abrir">' + IC.subir + LP.t("pil.2x") + "</a>";
   }
 

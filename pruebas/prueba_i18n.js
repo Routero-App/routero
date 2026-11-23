@@ -102,7 +102,10 @@ var PALABRAS = ("de del la las los el un una unos unas por para con sin que se s
   "toque pulse debe deben falta faltan tiene tienen puede pueden vuelva intente revise no_se saldo cobro cobros pago pagos precio precios existencias camión camiones " +
   "chofer vendedor ruta rutas entrega entregas anulada anulado anular nota notas fecha hoy mañana ayer día días semana mes año años hora horas minutos " +
   "primero primera último última siguiente anterior total subtotal descuento impuesto cantidad nombre dirección teléfono correo contraseña " +
-  "sesión cuenta empresa equipo perfil permiso inicio configuración respaldo imprimir recibo cotización factura ticket caja cajas").split(/\s+/);
+  "sesión cuenta empresa equipo perfil permiso inicio configuración respaldo imprimir recibo cotización factura ticket caja cajas " +
+  "ninguna ninguno ningún presentación presentaciones activos activas cotizaciones cobrar entregado entregada entregados entregadas entregar " +
+  "parada paradas sabor sabores movimiento movimientos pendientes guardada registrado registrada registrar público " +
+  "mostrador resultados dueño usuario usted copia copias diferencia filas hace pulgadas desde").split(/\s+/);
 var PAL = {}; PALABRAS.forEach(function (p) { PAL[p] = 1; });
 var ACENTOS = /[áéíóúñÁÉÍÓÚÑ¿¡]/;
 var permitidos = {};
@@ -123,8 +126,11 @@ function huele(texto) {
   if (!t) return false;
   // trozos de HTML: cualquier palabra suelta de 3+ letras en el texto visible es sospechosa (los textos van con LP.t)
   if (/[<>]|\b[\w-]+=\\?["']/.test(texto) && /[A-Za-záéíóúñÁÉÍÓÚÑ]{3}/.test(t.replace(/\b(?:px|em|rem|http|https|www|id|btn|class|none|auto|nowrap|center|flex|block|inline|bold|red|true|false|null|undefined)\b/g, " "))) return true;
-  if (/^[a-z0-9_.:\/#\[\]="'*>,~+ -]+$/.test(t) && !/ [a-z]+ [a-z]+/.test(t) && !/[áéíóúñ]/.test(t) && !/^[a-z]+( [a-z]+)+$/.test(t)) return false;   // ids, selectores, claves de permiso
-  if (/^[a-z][a-z0-9_.:\/-]*$/.test(t)) return false;                           // un identificador suelto
+  if (/^\s*(?:[.#\[]|[a-z]*\[)/.test(t)) return false;                              // selectores CSS
+  if (/\b(?:COBRAR|GUARDAR|CANCELAR|ENTREGADO)\b/.test(t)) return true;               // botones en mayúsculas
+  var yaPal = t.toLowerCase().replace(/[^a-záéíóúñ_ ]+/g, " ").split(/\s+/).filter(Boolean).some(function (w, i, a) { return PAL[w] && (a.length > 1 || /^\s|[\s,:;.]$/.test(texto) || /^(de|del|para|ninguna|ninguno|activos|presentaciones)$/.test(w)); });
+  if (!yaPal && /^[a-z0-9_.:\/#\[\]="'*>,~+ -]+$/.test(t) && !/ [a-z]+ [a-z]+/.test(t) && !/[áéíóúñ]/.test(t) && !/^[a-z]+( [a-z]+)+$/.test(t)) return false;   // ids, selectores, claves de permiso
+  if (/^[a-z][a-z0-9_.:\/-]*$/.test(t) && !PAL[t]) return false;                // un identificador suelto (salvo que sea una palabra en español de la lista)
   if (ACENTOS.test(t)) return true;
   var ws = t.toLowerCase().replace(/[^a-záéíóúñ_ ]+/g, " ").split(/\s+/).filter(Boolean);
   return ws.some(function (w) { return PAL[w]; });
@@ -147,6 +153,26 @@ archivos.forEach(function (f) {
 if (process.env.I18N_VOLCAR) { console.log(JSON.stringify(volcado, null, 1)); process.exit(0); }
 prueba("(c) sin textos en español sueltos en el código de la interfaz (" + sueltos.length + ")", sueltos.length === 0,
   (process.env.I18N_VERBOSO ? sueltos.join("\n    ") : sueltos.slice(0, 12).join("\n    ") + (sueltos.length > 12 ? "\n    … (I18N_VERBOSO=1 muestra todos)" : "")));
+
+/* (c3) El diccionario inglés no puede traer palabras en español (los textos de ejemplo "ej.*" son nombres inventados). */
+var ES_EN_INGLES = /\b(de|del|para|ninguna|ninguno|presentaci[oó]n|presentaciones|activos|cotizaci[oó]n|cotizaciones|cobrar|entregado|entregada|entregados|guardar|guardado|cliente|clientes|venta|ventas|parada|paradas|pago|pagos|hoy|hace|desde|nuevo|nueva|cancelar|aceptar|borrar|eliminar|editar|buscar|agregar|saldo|precio|fecha|d[ií]as|m[aá]s|est[aá]|hay|por|los|las|con|sin|una|que|pagado|pendiente|efectivo|cr[eé]dito|p[uú]blico|usted|puede|sesi[oó]n)\b/i;
+var enEspanol = Object.keys(en).filter(function (k) { return !/^(ej|val|dia)\./.test(k) && k !== "idioma.rot" && ES_EN_INGLES.test(String(en[k]).replace(/\{\w+\}/g, " ")); });
+prueba("(c3) el diccionario inglés no tiene palabras en español (" + enEspanol.length + ")", enEspanol.length === 0, enEspanol.slice(0, 10).map(function (k) { return k + ": " + en[k]; }).join("\n    "));
+
+/* (c2) Plurales armados a mano: U.plural(n, "venta", "ventas") con palabras escritas en el código no se traducen. Las dos formas deben venir de LP.t / LP.voc / una variable.
+   También se rechazan los plurales hechos con "s" pegada (p. ej. + "s" / (n === 1 ? "" : "s") junto a un texto de la interfaz). */
+var pluralesFijos = [];
+archivos.forEach(function (f) {
+  if (NO_UI.test(f)) return;
+  var s = fuentes[f], re = /\b(?:U|LP\.util|util)\.plural\(/g, m;
+  while ((m = re.exec(s))) {
+    var i = m.index + m[0].length, prof = 1, j = i;
+    while (j < s.length && prof) { var ch = s[j]; if (ch === "(") prof++; else if (ch === ")") prof--; j++; }
+    var args = s.slice(i, j - 1).replace(/\b(?:LP\.)?(?:t|voc)(?:\.\w+)?\((?:[^()]|\([^()]*\))*\)/g, " ");
+    if (/(?:^|,)\s*(["'])[A-Za-záéíóúñ ]+\1\s*(?:,|$)/.test(args) && !permitido(f, "plural:" + args.trim())) pluralesFijos.push(f + ":" + linea(s, m.index) + "  plural(" + args.replace(/\s+/g, " ").slice(0, 60));
+  }
+});
+prueba("(c2) ningún plural armado con palabras fijas (" + pluralesFijos.length + ")", pluralesFijos.length === 0, pluralesFijos.slice(0, 12).join("\n    "));
 
 /* index.html: texto visible en español debe llevar data-i18n */
 (function () {

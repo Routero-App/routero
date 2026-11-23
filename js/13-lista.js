@@ -151,7 +151,7 @@ LP.lista = (function () {
   function renglonHtml(x, op) {
     var p = x.p, v = x.v, c = LP.comun, m = que(op);
     var pp = op && op.clienteId ? datos().precioPara(op.clienteId, v.id) : null;
-    var insig = (p.demo ? ui.insignia(LP.t("com.1l"), "neutro") + " " : "") + (p.activo === false || v.activo === false ? ui.insignia("Inactivo", "neutro") + " " : "") + (v.sugerido ? c.insigniaSugerido() + " " : "") +
+    var insig = (p.demo ? ui.insignia(LP.t("com.1l"), "neutro") + " " : "") + (p.activo === false || v.activo === false ? ui.insignia(LP.t("lista.e"), "neutro") + " " : "") + (v.sugerido ? c.insigniaSugerido() + " " : "") +
       (p.aplicaSodaTax && op && op.mostrarSoda ? ui.insignia(LP.t("lista.d"), "naranja") + " " : "");
     var sub = insig + esc(p.categoria) + (m.sku && v.sku ? " " + LP.t("lista.f") + " " + esc(v.sku) : "") + (v.unidades ? " · " + v.unidades + " u/" + esc(LP.voc("unidad")) : "") +
       (x.vend ? " · " + U.plural(x.vend, LP.voc("unidad"), LP.voc("unidad", { plural: true })) + " " + LP.t("lista.g") : "");

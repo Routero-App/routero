@@ -163,6 +163,8 @@ psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_seguridad.sql
 echo "✓ seguridad (20261123000100): la numeración respeta el solo lectura del plan, service_role sigue pudiendo, ninguna RPC con p_empresa responde a un ajeno"
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_prueba_unica.sql
 echo "✓ una sola prueba gratis (20261123000300): una por cuenta de por vida (aunque borre la empresa), máximo 2 por IP cada 180 días (solo huellas con sal), sin cabecera o sin sal no se bloquea, el dueño no se la salta, el operador sí concede, eliminar empresa/cuenta no borra el registro"
+psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_seguridad_2.sql
+echo "✓ seguridad 2 (20261123000800): perfiles:editar no equivale a dueño (subconjunto de los propios permisos; el creador y el perfil Dueño sí pueden todo), la prueba gratis también se recuerda por correo normalizado (Gmail sin puntos/+etiqueta) y sobrevive a eliminar la cuenta, ip_cliente prefiere cf-connecting-ip, la marca se valida (tipos, largos, < >, logo data:image o https), tope de 5 empresas por creador"
 echo "✓ eliminación: propietario, último gestor, aislamiento, Storage/Auth, reintentos y retención"
 echo "✓ panel: permisos, aislamiento, periodos, cobros, rutas y módulos"
 echo "✓ personalización de la ruta del chofer (20261121000100): vistas.ruta (modo lista/zona y cinco campos booleanos) se acepta y se guarda; modos, campos, claves y tipos inválidos se rechazan con 22023 sin cambiar la versión; la plantilla sigue validándose"

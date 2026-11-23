@@ -39,6 +39,13 @@ async function main(){
  assert.strictEqual((await handler(req({accion:"solicitar",tipo:"cuenta"}))).status,401);
  assert.strictEqual((await handler(req({accion:"solicitar",tipo:"cuenta"},"forjado"))).status,401);
  assert.strictEqual((await handler(req({accion:"procesar"},"valido"))).status,403);
+ // S-11: el token del worker se compara en tiempo constante (huellas), sin aceptar vacíos, prefijos ni otro largo
+ assert(await nucleo.tokenIgual("secreto-de-prueba","secreto-de-prueba"));
+ for (var mal of ["","secreto-de-prueba ","secreto-de-prueb","SECRETO-DE-PRUEBA","otro-secreto-xx",null,undefined]) assert(!(await nucleo.tokenIgual(mal,"secreto-de-prueba")),"token malo aceptado: "+mal);
+ assert(!(await nucleo.tokenIgual("","")));
+ assert.strictEqual((await handler(req({accion:"procesar"},"",""))).status,403);
+ assert.strictEqual((await handler(req({accion:"procesar"},"","secreto-de-prueb"))).status,403);
+ assert.notStrictEqual((await handler(req({accion:"procesar"},"","secreto-de-prueba"))).status,403);
  var resp=await handler(req({accion:"solicitar",tipo:"cuenta",usuario:"VICTIMA",confirmacion:"ELIMINAR MI CUENTA",empresa:"AJENA"},"valido"));
  assert.strictEqual(resp.status,202);var args=llamadas.filter(Array.isArray).pop()[1];assert.strictEqual(args.p_empresa,null);assert(!("usuario" in args));
  await Promise.all(esperadas);

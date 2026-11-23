@@ -1,6 +1,6 @@
 # Routero en Google Play y App Store — guía paso a paso
 
-Para el dueño (Matías). Lenguaje sencillo. Fecha de esta guía: 21 nov 2026. Meta: **18 dic 2026**.
+Para el dueño (Matías). Lenguaje sencillo. Fecha de esta guía: 21 nov 2026 (checklist actualizada el 23 nov). Meta: **18 dic 2026**.
 
 > **Resumen honesto (léalo primero)**
 > 1. **Bloqueo A — Eliminar cuenta:** Routero NO tiene "Eliminar mi cuenta" dentro de la app. Apple (regla 5.1.1(v)) y Google lo exigen a toda app que deja crear cuentas. Sin esto, las dos tiendas pueden rechazar la app. Propuesta en la sección 8.
@@ -8,6 +8,43 @@ Para el dueño (Matías). Lenguaje sencillo. Fecha de esta guía: 21 nov 2026. M
 > 3. **Bloqueo C — appId:** el identificador `app.routero` (archivo `app-nativa/identidad.json`) es un valor de prueba. **No se puede cambiar después de la primera subida.** Decídalo ya (sección 3).
 > 4. **Riesgo de fecha en Google Play:** una cuenta **personal** nueva debe correr una **prueba cerrada con mínimo 12 probadores durante 14 días seguidos** antes de pedir "Producción", y Google tarda hasta ~7 días en revisar esa solicitud. Si la prueba no empieza antes del ~1 dic, **Android en producción el 18 dic no está garantizado**. iOS sí es posible si la cuenta de Apple se aprueba pronto.
 > 5. **Riesgo de rechazo en Apple (guía 4.2, "sitio web empaquetado")**: mediano. Ver sección 7.
+
+---
+
+## Checklist (actualizada 23 nov 2026) — en orden
+
+Quién: **M** = Matías · **C** = Claude/Codex (técnico). `[x]` hecho · `[ ]` falta.
+
+**A. Ya hecho en el repositorio (rama `revision-tiendas`)**
+- [x] C — Capacitor 8.6.2 con versiones fijas; `appId` único en `identidad.json`; `targetSdk`/`compileSdk` 36 (Android 16, obligatorio para apps nuevas desde 31-ago-2026; ahora lo revisa `verificar.js --nativo`); iOS mínimo 15; Xcode/SDK iOS 26 (`xcode: latest` en Codemagic).
+- [x] C — `codemagic.yaml`: flujos Android (AAB firmado con keystore de Codemagic, variables `CM_KEYSTORE_*`) e iOS (firma automática con llave de App Store Connect), sin secretos en el repositorio, con nombres concretos (ya sin `<MARCADORES>`) y aviso por correo al terminar Android.
+- [x] C — Íconos y pantalla de arranque (todos los tamaños) desde el logo; gráficos de Google Play (`assets/play/icon-512.png`, `feature-1024x500.png`; `node scripts/generar-play.js`).
+- [x] C — Textos de permisos de cámara/fotos de iOS ahora en inglés + español. **Bluetooth: no se declara a propósito** (ver sección 7).
+- [x] C — Capturas inventadas en inglés (6 pantallas × 5 tamaños) en `app-nativa/capturas/` y su generador `pruebas/capturas_tiendas.py`.
+- [x] C — Ficha de las tiendas en inglés y español, notas para el revisor, etiquetas de privacidad y Data safety: [`FICHA_TIENDAS.md`](FICHA_TIENDAS.md).
+- [x] C — Eliminar cuenta dentro de la app (Configuración → Mi cuenta) y página pública `legal/eliminar-cuenta.html` (Apple 5.1.1(v), Google).
+
+**B. Falta, en este orden**
+1. [ ] **M — Decidir el modelo de cobro en las apps nativas: "solo consumo"** (sin precios ni botones de pago; la cuenta se compra fuera). Recomendado; evita IAP/Play Billing (Apple 3.1.1, 3.1.3(c); Google exige Play Billing para software de productividad empresarial). Ver `FICHA_TIENDAS.md`.
+2. [ ] **M — Abrir la cuenta de Google Play (personal, USD 25) HOY** y **empezar la prueba cerrada: ≥ 12 probadores activos 14 días seguidos** antes de pedir Producción (+ hasta ~7 días de revisión). Es lo que más tarda (~3 semanas en total): sin empezar antes del ~1 dic, Android no sale el 18 dic.
+3. [ ] **M — Abrir la cuenta de Apple Developer (individual, USD 99/año)**; verificación de identidad puede tardar varios días.
+4. [ ] **M — Decidir el `appId` definitivo** (`app.routero` es provisional; no se cambia tras la primera subida) y avisarme para cambiarlo en `identidad.json` y `codemagic.yaml`.
+5. [ ] **M — Comprar el dominio `routerodispatch.com`** (hoy `routero.netlify.app`). Con el dominio: C actualiza las URL de las fichas, `legal/config.json`, el sitio de soporte y los Redirect URLs de Supabase.
+6. [ ] **M — Cuenta de Codemagic** y conectar el repositorio; subir el keystore Android (sec. 5) y la llave de App Store Connect (`.p8` + Key ID + Issuer ID) como integración; crear los grupos de variables. Plan gratuito de cuenta personal: ~500 min/mes en Mac M2 (cada compilación iOS gasta minutos; las pruebas con muchas compilaciones pueden agotarlos).
+7. [ ] **M — Redirect URL de Supabase**: agregar `<appId>://**` (sec. 2).
+8. [ ] **C + M — Primera compilación `android-aab`** y prueba en un teléfono Android real; subir el AAB a Prueba cerrada. **C + M — primera `ios-testflight`** y prueba en iPhone/iPad reales **con impresora Star real** (no probado todavía).
+9. [ ] **M + C — Publicar la política de privacidad y términos finales** (`legal/config.json`: `publicado: true`, `fechaVigencia`, `proveedoresVerificados`, `seguridadRevisada`; hoy en borrador; revisión de abogado NJ/NY/PA) y pasar `ROUTERO_PRODUCCION=1` en Codemagic.
+10. [ ] **C — Desplegar la eliminación de cuenta en el servidor** (función Edge, secreto y cron: `ELIMINAR_CUENTA.md`) y probarla de punta a punta. Hasta entonces no declararla en las fichas.
+11. [ ] **C — Página de soporte pública** (URL de soporte de Apple) con `routero.support@gmail.com`; hoy no existe.
+12. [ ] **M — Crear la cuenta demo del revisor** (FICHA_TIENDAS.md, sec. 3) y escribir sus credenciales solo en App Store Connect y Play Console.
+13. [ ] **M — Llenar App Store Connect y Play Console** con `FICHA_TIENDAS.md`, las capturas y los formularios de privacidad / Data safety / clasificación de contenido.
+14. [ ] **C + M — Retomar las capturas desde la app instalada** (opcional pero recomendable) y corregir los textos sin traducir que se ven en ellas (abajo).
+15. [ ] **M — Enviar iOS a revisión ≥ 10 días antes de la meta** (≤ 8 dic); **15 dic** solicitar Producción en Google Play si ya van 14 días.
+16. [ ] **C — Mejoras nativas para 4.2** (sec. 7), al menos una antes de enviar a Apple.
+
+**Pendientes técnicos vistos al revisar (no son de Matías)**
+- La pantalla en inglés todavía muestra algunos textos en español: "7 presentaciones" (catálogo y punto de venta), "8 activos" (clientes), "0 cotizaciones" (ventas), "Zones for the day: ninguna" (entregas), el botón "COBRAR" del punto de venta en iPad. Salen en las capturas. Son de `js/` (otra revisión está allí; no los toqué).
+- El material de prueba (`LP.datos.cargarDemo`) vive solo en el dispositivo: el revisor no lo ve si entra desde otro teléfono (ver `FICHA_TIENDAS.md`, sec. 3).
 
 ---
 
@@ -79,7 +116,7 @@ Abra `app-nativa/identidad.json`. Ejemplos válidos: `app.routero`, `com.sunombr
 6. **Primera subida a Google Play:** el primer AAB **se sube a mano** en Play Console (Pruebas cerradas → Crear versión). Después se puede activar el bloque `publishing: google_play` (comentado en `codemagic.yaml`; hace falta una cuenta de servicio de Google Cloud invitada en Play Console con permiso de publicar versiones; deje `submit_as_draft: true` mientras la app no esté publicada).
 7. Ejecutar "Start new build" → workflow `android-aab` (descargue el `.aab` de Artifacts) y `ios-testflight` (sube a TestFlight solo). Las compilaciones son **manuales** (no se disparan solas).
 
-## 6. Fichas de las tiendas — lo que hay que preparar
+## 6. Fichas de las tiendas — lo que hay que preparar (el texto ya escrito está en [`FICHA_TIENDAS.md`](FICHA_TIENDAS.md))
 
 Tamaños y límites de memoria: **verifíquelos en el formulario al subir**, cambian.
 - **Común:** nombre (Routero), descripción corta y larga en español (y en inglés si va a NJ/NY/PA: `legal/config.json` lista esos mercados), categoría *Negocios/Business*, correo de soporte, **URL de política de privacidad** (pública, final), capturas de pantalla (teléfono y tableta/iPad; ya existen capturas en `pruebas/capturas/` tras correr `e2e.py`, pero son de la versión web; conviene tomar capturas reales en la app), ícono (ya generado), clasificación de edad (cuenta comercial solo para mayores de 18).
@@ -101,7 +138,24 @@ Cifrado en tránsito: sí (HTTPS). Eliminación: hoy **no hay** (Bloqueo A).
 
 ## 7. Apple 4.2 — "sitio web empaquetado": el riesgo y cómo se reduce
 
-La guía 4.2 dice que la app debe tener funciones, contenido y diseño que la hagan algo más que "un sitio web empaquetado". Routero ayuda porque es una **herramienta de trabajo** con: funcionamiento **sin internet** (base de datos local y cola de sincronización), **impresión en impresoras térmicas Bluetooth** vía Star PassPRNT, fotos con cámara/biblioteca, regreso desde otras apps (enlaces propios), perfiles y permisos por rol, pantalla de arranque y diseño propio para teléfono/iPad. Lo que **todavía es débil**: casi todo es web dentro de un WebView. Recomendaciones (cuanto más, mejor): (a) en las notas de revisión explicar el flujo offline y la impresora con claridad; (b) agregar 1–2 funciones realmente nativas pequeñas (por ejemplo compartir recibo con la hoja de compartir del sistema, o vibración al cobrar) si hay tiempo; (c) tener una cuenta de prueba con datos (sección 9); (d) enviar **temprano** (≥10 días antes de la meta) para poder reaccionar a un rechazo. No es seguro que lo rechacen, pero tampoco está garantizado que lo aprueben.
+**Riesgo: mediano.** La guía 4.2 pide que la app sea algo más que "un sitio web empaquetado"; Apple rechaza con frecuencia envoltorios de WebView sin funciones propias. A favor de Routero: es una **herramienta de trabajo** con valor real fuera del navegador. En contra: casi todo es web dentro de un WebView y los únicos plugins de Capacitor son `app`, `splash-screen` y `status-bar`.
+
+**Qué tiene hoy (comprobado en el código):**
+1. Funciona **sin internet** después del primer inicio de sesión: los archivos viajan dentro del paquete (sin service worker en la app) y los datos viven en IndexedDB del dispositivo con cola de sincronización por entidad y conflictos (`js/01-almacen.js`, `js/04-sync-entidad.js`).
+2. **Impresión térmica Bluetooth** en impresoras Star Micronics vía la app Star PassPRNT (`starpassprnt://`), con regreso a la app por esquema propio `<appId>://imprimir` y detección de que está instalada (`LSApplicationQueriesSchemes` / `<queries>`).
+3. **Esquema de enlaces propio** (`<appId>://`) para volver desde el correo de recuperación/confirmación de Supabase y desde Star (`js/17-nativo.js`).
+4. Selector de **cámara / fotos** del sistema para fotos de productos y logo; firma de entrega en pantalla táctil.
+5. Perfiles y permisos por rol con seguridad en el servidor; multiempresa; inglés/español; pantalla de arranque y diseño propio para teléfono y iPad (barra inferior en teléfono, menú lateral en iPad).
+
+**Qué propongo agregar (sin implementarlo aquí):** ordenadas por valor/esfuerzo.
+- Pequeñas (1–2 días cada una, con plugin oficial de Capacitor): **compartir recibo** como PDF/imagen con la hoja de compartir del sistema (`@capacitor/share` + `@capacitor/filesystem`); **háptica** al agregar al ticket y al cobrar (`@capacitor/haptics`); **llamar / abrir mapa / WhatsApp** al cliente con acciones nativas; **bloqueo con Face ID / huella** al abrir la app (plugin comunitario de biometría).
+- Medianas: **escáner de código de barras / SKU con la cámara** en el punto de venta e inventario (ML Kit); **notificaciones locales** con las entregas del día; **impresión AirPrint / Android Print** de hojas carta (hoy `window.print()` probablemente no funciona dentro del WebView; no probado).
+- Grandes (no recomendado antes del 18 dic): **plugin Bluetooth propio** para imprimir sin Star PassPRNT (Star SDK); widgets; modo chofer con ubicación en segundo plano.
+Con 2–3 de las pequeñas + notas de revisión claras, el riesgo baja a **bajo-mediano**. Enviar **temprano** para poder reaccionar a un rechazo.
+
+**Sobre los permisos de Bluetooth:** a propósito **no** se agregan `NSBluetoothAlwaysUsageDescription` (iOS) ni `BLUETOOTH_CONNECT` / `BLUETOOTH_SCAN` (Android): la app no usa Bluetooth, lo usa Star PassPRNT. Declarar permisos que no se usan es motivo de preguntas en la revisión. Si en el futuro se agrega un plugin Bluetooth propio, hay que agregarlos (Android 12+: con `neverForLocation`). En las notas del revisor se aclara.
+
+**Pagos (Apple 3.1.1 / 3.1.3(c), Google Play Billing):** modelo "solo consumo" recomendado, decisión de Matías (ver lista y `FICHA_TIENDAS.md`).
 
 ## 8. Eliminar cuenta: implementación y activación
 

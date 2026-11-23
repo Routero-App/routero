@@ -96,6 +96,15 @@ LP.fotosStorage = (function () {
       }).catch(function () {}); // conserva el marcador; vuelve a intentar al pintar o recuperar red
     });
   }
+  function dataABlob(d) {
+    var m = /^data:(image\/(?:webp|jpeg|png));base64,([A-Za-z0-9+\/]+={0,2})$/.exec(d);
+    if (!m) return null;
+    try {
+      var bin = atob(m[2]), bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new Blob([bytes], { type: m[1] });
+    } catch (e) { return null; }
+  }
   async function prepararOperacion(c, op) {
     var v = op.entidad === "productos" && op.accion === "aplicar" ? op.cambios :
       op.entidad === "variantes" && op.accion === "variante.guardar" ? op.cambios.datos : null;
@@ -105,17 +114,19 @@ LP.fotosStorage = (function () {
     // Los enlaces HTTPS existentes siguen como enlaces. Solo se suben fotos propias o del paquete local.
     if (/^https:/.test(limpia)) return;
     if (!misma(c)) throw error(LP.t("sy.f"));
-    var resp;
-    try { resp = await fetch(limpia, { signal: AbortSignal.timeout(15000) }); }
-    catch (e) {
-      if (/^data:/.test(limpia)) throw error(LP.t("fst.4"), "22023");
-      throw e;
+    var blob;
+    if (/^data:/.test(limpia)) {
+      // Una foto propia (data URL) se convierte a Blob aquí mismo: fetch("data:…") obligaría a permitir data: en connect-src de la CSP.
+      blob = dataABlob(limpia);
+      if (!blob) throw error(LP.t("fst.4"), "22023");
+    } else {
+      var resp = await fetch(limpia, { signal: AbortSignal.timeout(15000) });
+      if (!resp.ok) {
+        var lectura = error(LP.t("fst.4"), resp.status >= 400 && resp.status < 500 && resp.status !== 408 && resp.status !== 429 ? "22023" : "");
+        lectura.status = resp.status; throw lectura;
+      }
+      blob = await resp.blob();
     }
-    if (!resp.ok) {
-      var lectura = error(LP.t("fst.4"), resp.status >= 400 && resp.status < 500 && resp.status !== 408 && resp.status !== 429 ? "22023" : "");
-      lectura.status = resp.status; throw lectura;
-    }
-    var blob = await resp.blob();
     if (blob.size > MAX || !/^image\/(webp|jpeg|png)$/.test(blob.type)) throw error(LP.t("fst.3"), "22023");
     var ext = blob.type.split("/")[1], ruta = c.empresaId + "/" + op.entidad + "/" + op.id + "/" + op.op_id + "." + ext;
     var ref = "storage:" + ruta;

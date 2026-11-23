@@ -1115,6 +1115,24 @@ LP.datos = (function () {
   function actualizarEntrega(ventaId, cambios) {
     var v = venta(ventaId);
     if (!v) return null;
+    if (cambios.estado === "entregado") {
+      if ((cambios.recibidoPor !== undefined && (typeof cambios.recibidoPor !== "string" || cambios.recibidoPor.length > 120)) ||
+          (cambios.firmaNombre !== undefined && (typeof cambios.firmaNombre !== "string" || cambios.firmaNombre.length > 120)) ||
+          (cambios.firma !== undefined && (typeof cambios.firma !== "string" || cambios.firma.length > 200022 ||
+            !/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/.test(cambios.firma)))) {
+        throw new Error("Invalid delivery evidence");
+      }
+      if (cambios.firma !== undefined) {
+        try {
+          var png = atob(cambios.firma.slice(22));
+          var byte = function (i) { return png.charCodeAt(i); };
+          var ancho = byte(16) * 16777216 + byte(17) * 65536 + byte(18) * 256 + byte(19);
+          var alto = byte(20) * 16777216 + byte(21) * 65536 + byte(22) * 256 + byte(23);
+          if (png.length < 33 || png.slice(12, 16) !== "IHDR" || ancho < 1 || ancho > 400 || alto < 1 || alto > 1200) throw new Error();
+        } catch (_) { throw new Error("Invalid delivery evidence"); }
+      }
+      if (modoRoutero() && v.enRoutero && !(v.entrega && v.entrega.paradaId)) throw new Error("Delivery stop unavailable");
+    }
     v.entrega = v.entrega || { fecha: U.proximoDiaHabil(U.hoy()), camionId: "", orden: 1, estado: "pendiente", entregadoEn: null, recibidoPor: "", nota: "" };
     var moverA = (cambios.fecha && cambios.fecha !== v.entrega.fecha) || (cambios.camionId !== undefined && cambios.camionId !== v.entrega.camionId);
     var rutaAntes = { fecha: v.entrega.fecha, camionId: v.entrega.camionId };
@@ -1544,3 +1562,4 @@ LP.datos = (function () {
     borrarTodo: borrarTodo, hayDemo: hayDemo, cargarDemo: cargarDemo, borrarDemo: borrarDemo
   };
 })();
+

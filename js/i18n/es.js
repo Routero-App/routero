@@ -93,6 +93,7 @@ LP.i18n.registrar("es", "Español", {
   "alm.k": "Reserva de números inválida",
   "alm.l": "Los productos de prueba solo se pueden vender al Público en general o a clientes de prueba.",
   "alm.m": "Este pedido de la hoja ya tiene una venta.",
+  "ent.entregadoToast": "Ticket #{ticket} entregado",
   "alm.n": "Ticket #",
   "alm.o": ": quedan",
   "alm.p": "cajas (negativo)",
@@ -2275,5 +2276,8 @@ LP.i18n.registrar("es", "Español", {
   "plan.menu": "Mi plan",
   "adm.menu": "Administración de Routero",
   "plan.titulo": "Mi plan",
-  "plan.ver": "Ver suscripción y límites"
+  "plan.ver": "Ver suscripción y límites",
+  "ent.ver_firma": "Ver firma de entrega",
+  "ent.evidencia_error": "No se pudo guardar la entrega. Revisa el nombre y la firma."
 });
+

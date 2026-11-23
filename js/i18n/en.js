@@ -93,6 +93,7 @@ LP.i18n.registrar("en", "English", {
   "alm.k": "Invalid number reservation",
   "alm.l": "Test products can only be sold to the General public or to test customers.",
   "alm.m": "This order from the sheet already has a sale.",
+  "ent.entregadoToast": "Ticket #{ticket} delivered",
   "alm.n": "Ticket #",
   "alm.o": ": left",
   "alm.p": "cases (negative)",
@@ -2275,5 +2276,8 @@ LP.i18n.registrar("en", "English", {
   "plan.menu": "My plan",
   "adm.menu": "Routero admin",
   "plan.titulo": "My plan",
-  "plan.ver": "View subscription and limits"
+  "plan.ver": "View subscription and limits",
+  "ent.ver_firma": "View delivery signature",
+  "ent.evidencia_error": "Could not save delivery. Check the recipient and signature."
 });
+

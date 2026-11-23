@@ -59,6 +59,7 @@ python3 pruebas/prueba_build.py              # armado + sitio sin internet
 | `js/12-impresion-sistema.js` | System printing (second print method, per-device setting): `window.print()` on the web, AirPrint / Android printing through `@capgo/capacitor-printer` in the native app; 58 mm / 80 mm / Letter |
 | `css/app.css` · `css/ajustes.css` | Estilos (colores en las variables de arriba de `app.css`) |
 | `js/06-permisos.js` · `js/16-perfiles.js` | Perfiles y permisos: catálogo de permisos (el MISMO que el servidor), perfil de la sesión, alcance de ventas; y la pantalla Configuración → Equipo → Perfiles |
+| `js/28-campos.js` | Campos personalizados de clientes y productos (`LP.campos`): editor en Configuración, formularios con validación, detalle, columnas de CSV e importación por etiqueta. Definición en `config.personalizacion.campos`; valores en `registro.campos` por id estable |
 | `js/29-traer-piloto.js` | Traer los datos del piloto (base IndexedDB "lapopular" o respaldo .json) a una empresa de Routero: ids deterministas (UUID v5), idempotente, por lotes, sin tocar el piloto. Las ventas y cobros solo se descargan |
 | `supabase/migrations/` | **Mezcla dos cosas** (ver el aviso de abajo): migraciones del piloto y migraciones de Routero |
 | `routero-v1/` | Esquema multiempresa v1 (empresas, membresías, invitaciones, RLS) |

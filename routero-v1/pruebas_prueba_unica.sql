@@ -128,7 +128,8 @@ select pg_temp.ip('{"x-forwarded-for":"2001:db8:1:2:ffff::9"}'); select pg_temp.
 select pg_temp.ip('{"x-forwarded-for":"2001:db8:1:2:abcd::5"}'); select pg_temp.crear(20,'F3');
 select pg_temp.ip(null);
 reset role;
-select pg_temp.check_((select count(*) from ids where k in ('C1','C2','C3','C4','D1','D2','D3','D4') and pg_temp.plan(k)->>'estado'='prueba')=8,'Sin cabecera, inválida o interna: todas con prueba');
+select pg_temp.check_((select count(*) from ids where k in ('C1','C2','C3','C4','D1','D2') and pg_temp.plan(k)->>'estado'='prueba')=6,'Sin request.headers (SQL administrativo): todas con prueba; inválida o interna: las dos primeras del cubo desconocida');
+select pg_temp.check_(pg_temp.plan('D3')->>'prueba_negada'='ip' and pg_temp.plan('D4')->>'prueba_negada'='ip','Cabecera inválida o interna: falla cerrado, el cubo desconocida también tiene límite (2)');
 select pg_temp.check_(pg_temp.plan('E1')->>'estado'='prueba' and pg_temp.plan('E2')->>'estado'='prueba' and pg_temp.plan('E3')->>'prueba_negada'='ip','Con puerto y con otra capitalización cuenta como la misma IP');
 select pg_temp.check_(pg_temp.plan('F1')->>'estado'='prueba' and pg_temp.plan('F2')->>'estado'='prueba' and pg_temp.plan('F3')->>'prueba_negada'='ip','IPv6: el mismo /64 cuenta como una red');
 

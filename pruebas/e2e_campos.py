@@ -10,7 +10,6 @@ Casos: empresa nueva sin campos (formularios limpios) · el dueño define campos
        otro dispositivo (vendedor / despacho) recibe los campos, edita valores de clientes, no configura ni edita el catálogo ·
        0 errores de consola y 0 peticiones a otros servidores.
 """
-import json
 import os, sys, re
 from playwright.sync_api import sync_playwright, expect
 sys.path.insert(0, os.path.dirname(__file__))
@@ -188,17 +187,6 @@ def correr(nombre, url, nav):
     assert "Tienda Prueba" not in buscar("june") and "Tienda Prueba" not in buscar("false"), "otros valores y el sí/no no coinciden"
     pg.fill("#c-q", "")
     paso("Lista de clientes: la búsqueda encuentra valores de campos personalizados de texto y número (no sí/no)")
-
-    # ---- 6c) un id de campo que la empresa no define nunca se envía al servidor ----
-    pg.evaluate("id => { const c = LP.datos.cliente(id); c.campos.fzzzz9 = 'huerfano'; LP.datos.guardarCliente(c); }", cid)
-    ir(pg, "#/clientes/%s/editar" % cid, "#cf-nombre"); pg.fill("#cf-nombre", "Tienda Prueba 2"); pg.click("#cf-guardar"); pg.wait_for_selector(".ficha-datos")
-    assert "fzzzz9" not in pg.evaluate("id => LP.datos.cliente(id).campos", cid), "al guardar se sueltan los ids no definidos"
-    pg.evaluate("id => { const c = LP.datos.cliente(id); c.campos.fzzzz9 = 'huerfano'; c.telefono = '215-555-0143'; LP.datos.guardarCliente(c); }", cid)
-    pg.wait_for_timeout(1500)
-    sub = [c for c in falso.llamadas if c[1].endswith("routero_aplicar") and c[2].get("p_entidad") == "clientes" and c[2].get("p_id") == cid]
-    assert sub and all("fzzzz9" not in json.dumps(c[2]) for c in sub), "las llamadas al servidor no llevan ids no definidos: %s" % [c[2] for c in sub][-1:]
-    pg.evaluate("id => { const c = LP.datos.cliente(id); delete c.campos.fzzzz9; c.nombre = 'Tienda Prueba'; LP.datos.guardarCliente(c); }", cid)
-    paso("Un id de campo no definido se suelta al guardar el formulario y no viaja en las operaciones de sincronización")
 
     # ---- 7) importar: la columna se mapea por su etiqueta ----
     ir(pg, "#/config/importar-clientes", "#im-archivo")

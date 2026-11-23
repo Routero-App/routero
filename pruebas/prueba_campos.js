@@ -150,16 +150,6 @@ prueba("Búsqueda: solo campos ACTIVOS de texto y número (no sí/no ni desactiv
   igual(n, 1); if (Date.now() - t0 > 1500) throw new Error("demasiado lento: " + (Date.now() - t0) + " ms");
 });
 
-prueba("Ids no definidos: soloDefinidos los suelta (los desactivados cuentan como definidos) y leer no los devuelve", function () {
-  var C = cargar({ clientes: CLIENTES }), K = C.LP.campos;
-  igual(ord(K.soloDefinidos("clientes", { fabcd1: "a", fabcd4: "viejo", fzzzz9: "huérfano", fprod1: 3 })), { fabcd1: "a", fabcd4: "viejo" });
-  igual(K.soloDefinidos("productos", { fabcd1: "a" }), {}, "los ids de clientes no valen en productos");
-  igual(K.soloDefinidos("clientes", undefined), undefined);
-  var r = K.leer(formulario(C, "clientes", { fabcd1: "x", fabcd2: "1", fabcd3: "" }), "clientes", { fzzzz9: "huérfano", fabcd4: "viejo" });
-  igual(ord(r.valores), { fabcd1: "x", fabcd2: 1, fabcd4: "viejo" }, "el id huérfano se suelta, el desactivado se conserva");
-  igual(K.leer({ querySelector: function () { return null; } }, "clientes", { fzzzz9: "x", fabcd1: "ok" }).valores, { fabcd1: "ok" }, "también sin campos en el formulario");
-});
-
 prueba("Idioma: etiquetas del formulario y mensajes salen en inglés cuando el idioma es inglés (sin español)", function () {
   var C = cargar({ clientes: CLIENTES }, null, "en"), K = C.LP.campos;
   var r = K.leer(formulario(C, "clientes", { fabcd2: "" }), "clientes", {});

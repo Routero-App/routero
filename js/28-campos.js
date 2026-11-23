@@ -67,16 +67,6 @@ LP.campos = (function () {
     return { v: t.slice(0, MAX_TEXTO) };
   }
 
-  /** Ids de TODOS los campos definidos (activos o no: los desactivados conservan sus valores). */
-  function definidos(ent) { var o = {}; todos(ent).forEach(function (c) { o[c.id] = true; }); return o; }
-  /** Copia de los valores sin los ids que la empresa no define (el servidor rechaza esos). undefined/no-objeto → igual que entró. */
-  function soloDefinidos(ent, valores) {
-    if (!valores || typeof valores !== "object") return valores;
-    var def = definidos(ent), r = {};
-    Object.keys(valores).forEach(function (k) { if (def[k]) r[k] = valores[k]; });
-    return r;
-  }
-
   /* ---------- formulario ---------- */
   function idCtl(ent, c) { return "cpv-" + ent + "-" + c.id; }
   function formHtml(ent, valores, o) {
@@ -113,7 +103,7 @@ LP.campos = (function () {
    * Si el formulario no trae campos (o están deshabilitados) devuelve los previos sin tocarlos.
    */
   function leer(el, ent, previos) {
-    var valores = soloDefinidos(ent, JSON.parse(JSON.stringify(previos || {})));      // ids que ya no se definen se sueltan al guardar
+    var valores = JSON.parse(JSON.stringify(previos || {}));
     var cont = el.querySelector('[data-campos="' + ent + '"]');
     if (!cont) return { valores: valores };
     el.querySelectorAll('[data-campos="' + ent + '"] .' + CLS_ERR).forEach(function (c) { c.classList.remove(CLS_ERR); });
@@ -278,6 +268,6 @@ LP.campos = (function () {
   }
 
   return { lista: lista, todos: todos, formHtml: formHtml, leer: leer, datosHtml: datosHtml, columnas: columnas, celdas: celdas, camposImportar: camposImportar,
-           idsBuscables: idsBuscables, textoBusqueda: textoBusqueda, definidos: definidos, soloDefinidos: soloDefinidos,
+           idsBuscables: idsBuscables, textoBusqueda: textoBusqueda,
            desdeTexto: desdeTexto, mostrar: mostrar, leerNumero: leerNumero, nuevoId: nuevoId, pintar: pintar, MAX_TEXTO: MAX_TEXTO };
 })();

@@ -478,6 +478,11 @@ LP.login = (function () {
     var codigo = "", h = location.hash.match(/^#\/invitacion\/([A-Za-z0-9-]+)/) || location.search.match(/[?&]invitacion=([A-Za-z0-9-]+)/);
     if (h) { codigo = h[1]; try { history.replaceState(null, "", location.pathname); } catch (e) { /* nada */ } }
     codigoPendiente = codigo;
+    /* Desde la web de venta ("Start free trial"): ?crear=1 o #crear abre directo la pestaña Crear cuenta. Se quita de la dirección al leerlo. */
+    var quiereCrear = !codigo && !recuperando && (/[?&]crear=1(?:&|$)/.test(location.search) || location.hash === "#crear");
+    if (quiereCrear) {
+      try { history.replaceState(null, "", location.pathname + location.search.replace(/([?&])crear=1(&|$)/, function (_, a, z) { return z ? a : ""; }).replace(/\?$/, "")); } catch (e) { /* nada */ }
+    }
     if (recuperando) pNuevaClave();
     return new Promise(function (listo) {
       alListo = listo;
@@ -493,6 +498,7 @@ LP.login = (function () {
         if (recuperando || revisionArranque !== revisionSesion) return;
         if (r.data && r.data.session) conSesion(r.data.session);
         else if (codigo) pInvitacion(codigo);
+        else if (quiereCrear) pCrear();
         else pEntrar();
       }, function () { if (!recuperando && revisionArranque === revisionSesion) pEntrar(); });
     });

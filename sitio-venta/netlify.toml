@@ -1,0 +1,12 @@
+# Segundo sitio de Netlify: la web de VENTA (dominio raíz). No es la app (esa es el netlify.toml de la raíz del repositorio).
+# En Netlify: New site from Git -> este repositorio -> "Base directory" = sitio-venta. Así Netlify lee ESTE archivo y no el de la app.
+# "publish" es relativo al Base directory. Las cabeceras (CSP estricta) viajan en _headers, que build.js copia a la carpeta publicada.
+[build]
+  command = "node build.js --salida dist"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+  # Direcciones configurables sin tocar código (pisan a config.json). Cámbielas aquí cuando se compre el dominio:
+  # APP_URL  = "https://app.routerodispatch.com"
+  # SITE_URL = "https://routerodispatch.com"

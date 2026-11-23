@@ -7,7 +7,6 @@ Version: {{version}}. Effective date: {{fechaVigencia}}.
 ### 1. Who we are
 Routero is a sales, delivery and collections app for distributors and other businesses. Routero is developed and operated by **{{operador}}**, an individual (sole proprietor) based in {{estadoOperador}}, not a company. In this policy, "Routero", "we" and "us" mean {{operador}}.
 
-- Mailing address: {{direccionComercial}}, United States.
 - Privacy and support contact: {{correoPrivacidad}}
 
 This policy covers the Routero website, the web app and the Routero apps for iOS and Android.
@@ -33,7 +32,7 @@ This policy covers the Routero website, the web app and the Routero apps for iOS
 **Automatically:**
 - Data stored on your device so the app works offline: your session, preferences (including language and accessibility settings), a local copy of your business data and a queue of pending changes.
 - Technical data our hosting and database providers receive when your device connects, such as IP address, device and browser type, and request logs. They use it to deliver and protect the service.
-- To limit abuse of the free trial (one trial per account, and a small number per network), when you create a business we store two one-way fingerprints (salted SHA-256 hashes): one of your account ID and one of your network address (IP address). We do not store the IP address or the account ID in readable form, and the fingerprints cannot be turned back into them. They are not used for advertising, profiling or tracking.
+- To limit abuse of the free trial (one trial per account, and a small number per network), when you create a business we store three one-way fingerprints (salted SHA-256 hashes): one of your account ID, one of your email address (normalized) and one of your network address (IP address). We do not store the IP address, the email address or the account ID in the fingerprints in readable form, and the fingerprints cannot be turned back into them. They are not used for advertising, profiling or tracking.
 
 **Subscription data:** your business's plan, status and dates. Routero does not currently collect card or bank details. If online payments are added, they will be handled by a payment processor and this policy will be updated before that starts.
 
@@ -70,7 +69,7 @@ When you accept the Terms and this Policy, we keep: your user ID, your business 
 - **Business data:** while the business account is active. When the owner deletes the business, we delete its data within 30 days.
 - **Backups:** copies in backups are overwritten within 30 more days.
 - **Acceptance records and records we must keep by law:** up to 6 years after the account ends, then deleted.
-- **Free-trial abuse prevention:** the account fingerprint (a one-way hash, not your email, name or account ID) is kept even after you delete your business or account, so that a deleted account cannot be used to start a new free trial for the same account. It identifies no one and is kept only for this purpose. The network fingerprint is deleted after 180 days.
+- **Free-trial abuse prevention:** the account and email fingerprints (one-way hashes, not your email, name or account ID) are kept even after you delete your business or account, so that a deleted account cannot be used to start a new free trial for the same account or email address. It identifies no one and is kept only for this purpose. The network fingerprint is deleted after 180 days.
 - **Data on your device:** stays until you sign out, delete the account or remove the app. Delete the app or clear the site data to remove it from your device.
 
 ### 8. Deleting your account
@@ -105,7 +104,7 @@ Routero is operated from the United States, and our providers store data in the 
 If we make important changes, we will tell you in the app or by email before they take effect, and we will ask you to accept again when required. Previous versions are kept on record.
 
 ### 14. Contact
-{{operador}}, {{direccionComercial}}, United States. Email: {{correoPrivacidad}}
+{{operador}}. Email: {{correoPrivacidad}}
 
 ## Español
 
@@ -114,7 +113,6 @@ If we make important changes, we will tell you in the app or by email before the
 ### 1. Quiénes somos
 Routero es una aplicación de ventas, reparto y cobros para distribuidoras y otros negocios. Routero lo desarrolla y opera **{{operador}}**, una persona natural (comerciante individual) con sede en {{estadoOperador}}, no una empresa. En esta política, "Routero", "nosotros" y "nos" se refieren a {{operador}}.
 
-- Dirección postal: {{direccionComercial}}, Estados Unidos.
 - Contacto de privacidad y soporte: {{correoPrivacidad}}
 
 Esta política cubre el sitio web de Routero, la aplicación web y las aplicaciones de Routero para iOS y Android.
@@ -140,7 +138,7 @@ Esta política cubre el sitio web de Routero, la aplicación web y las aplicacio
 **De forma automática:**
 - Datos guardados en su dispositivo para que la app funcione sin conexión: su sesión, sus preferencias (incluidos idioma y accesibilidad), una copia local de los datos del negocio y una cola de cambios pendientes.
 - Datos técnicos que reciben nuestros proveedores de alojamiento y base de datos cuando su dispositivo se conecta, como dirección IP, tipo de dispositivo y navegador, y registros de solicitudes. Los usan para prestar y proteger el servicio.
-- Para limitar el abuso de la prueba gratuita (una prueba por cuenta y pocas por red), cuando usted crea un negocio guardamos dos huellas irreversibles (hashes SHA-256 con sal): una de su identificador de cuenta y otra de su dirección de red (dirección IP). No guardamos la dirección IP ni el identificador de cuenta en forma legible, y las huellas no pueden convertirse de nuevo en ellos. No se usan para publicidad, perfiles ni seguimiento.
+- Para limitar el abuso de la prueba gratuita (una prueba por cuenta y pocas por red), cuando usted crea un negocio guardamos tres huellas irreversibles (hashes SHA-256 con sal): una de su identificador de cuenta, otra de su correo electrónico (normalizado) y otra de su dirección de red (dirección IP). Las huellas no guardan la dirección IP, el correo ni el identificador de cuenta en forma legible, y las huellas no pueden convertirse de nuevo en ellos. No se usan para publicidad, perfiles ni seguimiento.
 
 **Datos de suscripción:** el plan, el estado y las fechas de su negocio. Routero no recopila por ahora datos de tarjetas ni de cuentas bancarias. Si se agregan pagos en línea, los manejará un procesador de pagos y actualizaremos esta política antes de empezar.
 
@@ -177,7 +175,7 @@ Cuando acepta los Términos y esta Política, guardamos: su identificador de usu
 - **Datos del negocio:** mientras la cuenta del negocio esté activa. Cuando el dueño elimina el negocio, borramos sus datos dentro de 30 días.
 - **Copias de respaldo:** se sobrescriben dentro de otros 30 días.
 - **Registros de aceptación y registros que la ley nos obliga a guardar:** hasta 6 años después de terminada la cuenta; luego se borran.
-- **Prevención del abuso de la prueba gratuita:** la huella de la cuenta (un hash irreversible, no su correo, nombre ni identificador de cuenta) se conserva aunque usted elimine su negocio o su cuenta, para que una cuenta eliminada no sirva para iniciar otra prueba gratuita de la misma cuenta. No identifica a nadie y se conserva solo con este fin. La huella de la red se borra a los 180 días.
+- **Prevención del abuso de la prueba gratuita:** las huellas de la cuenta y del correo (hashes irreversibles, no su correo, nombre ni identificador de cuenta) se conservan aunque usted elimine su negocio o su cuenta, para que una cuenta eliminada no sirva para iniciar otra prueba gratuita de la misma cuenta o del mismo correo. No identifica a nadie y se conserva solo con este fin. La huella de la red se borra a los 180 días.
 - **Datos en su dispositivo:** quedan hasta que cierre sesión, elimine la cuenta o borre la app. Para quitarlos de su dispositivo, elimine la app o borre los datos del sitio.
 
 ### 8. Eliminar su cuenta
@@ -212,4 +210,4 @@ Routero se opera desde Estados Unidos y nuestros proveedores guardan los datos e
 Si hacemos cambios importantes, se lo avisaremos en la app o por correo antes de que entren en vigor y le pediremos aceptarlos de nuevo cuando sea necesario. Las versiones anteriores quedan archivadas.
 
 ### 14. Contacto
-{{operador}}, {{direccionComercial}}, Estados Unidos. Correo: {{correoPrivacidad}}
+{{operador}}. Correo: {{correoPrivacidad}}

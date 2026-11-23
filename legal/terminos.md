@@ -7,7 +7,6 @@ Version: {{version}}. Effective date: {{fechaVigencia}}.
 ### 1. Who provides Routero
 Routero is a sales, delivery and collections service for distributors and other businesses, offered through a website, a web app and apps for iOS and Android. It is provided by **{{operador}}**, an individual (sole proprietor) based in {{estadoOperador}}, not a company ("Routero", "we", "us").
 
-- Mailing address: {{direccionComercial}}, United States.
 - Contact: {{correoPrivacidad}}
 
 Routero is for businesses in the United States. By using it you agree to these Terms. Our Privacy Policy, Cookie Notice and Refund & Cancellation Policy are part of this agreement.
@@ -85,10 +84,10 @@ If you download Routero from the Apple App Store or Google Play:
 You may stop using Routero at any time. We may end your access if you seriously or repeatedly breach these Terms, with notice when reasonably possible, or if we stop offering Routero (we will give at least 60 days' notice and a way to export your data). After termination, sections that by nature continue (such as ownership, liability limits and indemnity) still apply.
 
 ### 16. Governing law and disputes
-These Terms are governed by the laws of the State of New Jersey, without regard to conflict-of-law rules. Disputes will be heard in the state or federal courts located in Camden County, New Jersey, and you and we consent to those courts. There is no mandatory arbitration and no waiver of class actions. This does not take away consumer or other rights that the law of your state gives you and that cannot be waived.
+These Terms are governed by the laws of the State of New Jersey, without regard to conflict-of-law rules. Disputes will be heard in the state or federal courts located in New Jersey, and you and we consent to those courts. There is no mandatory arbitration and no waiver of class actions. This does not take away consumer or other rights that the law of your state gives you and that cannot be waived.
 
 ### 17. Contact
-{{operador}}, {{direccionComercial}}, United States. Email: {{correoPrivacidad}}
+{{operador}}. Email: {{correoPrivacidad}}
 
 ## Español
 
@@ -97,7 +96,6 @@ These Terms are governed by the laws of the State of New Jersey, without regard 
 ### 1. Quién ofrece Routero
 Routero es un servicio de ventas, reparto y cobros para distribuidoras y otros negocios, ofrecido mediante un sitio web, una aplicación web y aplicaciones para iOS y Android. Lo presta **{{operador}}**, una persona natural (comerciante individual) con sede en {{estadoOperador}}, no una empresa ("Routero", "nosotros").
 
-- Dirección postal: {{direccionComercial}}, Estados Unidos.
 - Contacto: {{correoPrivacidad}}
 
 Routero es para negocios en Estados Unidos. Al usarlo, usted acepta estos Términos. Nuestra Política de privacidad, el Aviso de cookies y la Política de reembolsos y cancelación forman parte de este acuerdo.
@@ -175,7 +173,7 @@ Si descarga Routero desde la App Store de Apple o Google Play:
 Puede dejar de usar Routero en cualquier momento. Podemos terminar su acceso si incumple estos Términos de forma grave o repetida, con aviso cuando sea razonablemente posible, o si dejamos de ofrecer Routero (daremos al menos 60 días de aviso y una forma de exportar sus datos). Tras la terminación siguen vigentes las secciones que por su naturaleza continúan (como propiedad, límites de responsabilidad e indemnidad).
 
 ### 16. Ley aplicable y controversias
-Estos Términos se rigen por las leyes del Estado de Nueva Jersey, sin tener en cuenta sus normas de conflicto de leyes. Las controversias se resolverán ante los tribunales estatales o federales ubicados en el condado de Camden, Nueva Jersey, y usted y nosotros aceptamos esa jurisdicción. No hay arbitraje obligatorio ni renuncia a acciones colectivas. Esto no le quita los derechos de consumidor u otros que la ley de su estado le dé y que no se puedan renunciar.
+Estos Términos se rigen por las leyes del Estado de Nueva Jersey, sin tener en cuenta sus normas de conflicto de leyes. Las controversias se resolverán ante los tribunales estatales o federales ubicados en Nueva Jersey, y usted y nosotros aceptamos esa jurisdicción. No hay arbitraje obligatorio ni renuncia a acciones colectivas. Esto no le quita los derechos de consumidor u otros que la ley de su estado le dé y que no se puedan renunciar.
 
 ### 17. Contacto
-{{operador}}, {{direccionComercial}}, Estados Unidos. Correo: {{correoPrivacidad}}
+{{operador}}. Correo: {{correoPrivacidad}}

@@ -25,7 +25,7 @@ a la fecha de esta guía (Apple: nombre 30, subtítulo 30, palabras clave 100, t
 | Category | Apple: **Business** (secondary: Productivity). Google: **Business** |
 | Keywords (Apple, max 100, comma-separated) | `distributor,wholesale,delivery,route,invoice,receipt,inventory,POS,sales,driver,thermal printer` (95) |
 | Age rating | Apple 4+ (no objectionable content; the app is for business use). Google: answer the questionnaire "No" to everything; target audience 18+ (not for children) |
-| Copyright (Apple) | `2026 Matias Velasquez Marulanda` |
+| Copyright (Apple) | `2026 Matias Velasquez` |
 | Support URL | `https://routerodispatch.com/contact/` (public contact page with `routero.support@gmail.com`; Spanish: `https://routerodispatch.com/es/contact/`) |
 | Privacy policy URL | `https://app.routerodispatch.com/legal/privacidad.html` (bilingual page; final text must be published first, see TIENDAS.md) |
 | Account deletion URL (Google Play, required) | `https://app.routerodispatch.com/legal/eliminar-cuenta.html` |

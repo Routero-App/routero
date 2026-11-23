@@ -147,11 +147,17 @@
     /* ---------------- Impresora ---------------- */
     impresora: function (el, cfg) {
       var im = cfg.impresion;
+      var pref = LP.impresionSistema.preferencias(cfg);     // per-device (localStorage), not synced
       el.innerHTML = cab(LP.t("imp.f"), LP.t("cfg.r")) +
         '<div class="rejilla r2"><div class="campo"><span class="etiqueta">' + LP.t("cfg.s") + '</span>' +
-        '<label class="casilla"><input type="radio" name="ci-metodo" value="passprnt"' + (im.metodo !== "navegador" ? " checked" : "") + "> " + LP.t("cfg.t") + "</label>" +
-        '<label class="casilla"><input type="radio" name="ci-metodo" value="navegador"' + (im.metodo === "navegador" ? " checked" : "") + "> " + LP.t("cfg.u") + "</label></div>" +
+        '<label class="casilla"><input type="radio" name="ci-metodo" value="passprnt"' + (pref.metodo !== "sistema" ? " checked" : "") + "> " + LP.t("cfg.t") + "</label>" +
+        '<label class="casilla"><input type="radio" name="ci-metodo" value="sistema"' + (pref.metodo === "sistema" ? " checked" : "") + "> " + LP.t("imps.opcion") + "</label>" +
+        '<span class="sub">' + LP.t("imps.soloEste") + "</span></div>" +
         '<div class="campo"><span class="etiqueta">' + LP.t("imp.i") + '</span><div class="segmentado" id="ci-papel"><button type="button" data-p="3" class="' + (im.papel !== "4" ? "activo" : "") + '">' + LP.t("cfg.v") + '</button><button type="button" data-p="4" class="' + (im.papel === "4" ? "activo" : "") + '">' + LP.t("cfg.w") + '</button></div></div></div>' +
+        '<div class="campo mt"><span class="etiqueta">' + LP.t("imps.papelEtiqueta") + '</span><div class="segmentado" id="ci-papel-sis" role="group" aria-label="' + esc(LP.t("imps.papelEtiqueta")) + '">' +
+        [["58", LP.t("imps.papel.58")], ["80", LP.t("imps.papel.80")], ["carta", LP.t("imps.papel.carta")]].map(function (x) {
+          return '<button type="button" data-ps="' + x[0] + '" class="' + (pref.papel === x[0] ? "activo" : "") + '">' + esc(x[1]) + "</button>";
+        }).join("") + '</div><span class="sub">' + LP.t("imps.papelAyuda") + "</span></div>" +
         '<div class="rejilla r3 mt"><div class="campo"><label for="ci-copias">' + LP.t("cfg.x") + '</label><select id="ci-copias">' + ui.opciones([1, 2, 3, 4, 5], im.copias) + "</select></div>" +
         '<div class="campo"><label for="ci-corte">' + LP.t("cfg.y") + '</label><select id="ci-corte">' + ui.opciones([{ v: "partial", t: "Parcial" }, { v: "full", t: LP.t("cfg.z") }, { v: "tearbar", t: LP.t("cfg.10") }, { v: "nocut", t: LP.t("cfg.11") }], im.corte) + "</select></div>" +
         '<div class="campo"><span class="etiqueta">' + LP.t("ven.13") + '</span><label class="casilla"><input type="checkbox" id="ci-firma"' + (im.mostrarFirma !== false ? " checked" : "") + "> " + LP.t("cfg.12") + "</label></div></div>" +
@@ -161,9 +167,10 @@
         '<div class="grupo-botones mt" style="justify-content:flex-end"><button type="button" class="btn" data-a="guia">' + LP.t("cfg.18") + '</button><button type="button" class="btn" data-a="prueba">' + IC.imprimir + LP.t("cfg.19") + '</button><button type="button" class="btn btn-primario" data-a="guardar">' + LP.t("cli.1o") + '</button></div>';
       var papel = im.papel || "3";
       ui.al(el, "click", "[data-p]", function (b) { papel = b.getAttribute("data-p"); el.querySelectorAll("[data-p]").forEach(function (x) { x.classList.toggle("activo", x === b); }); });
+      var papelSis = pref.papel;
+      ui.al(el, "click", "[data-ps]", function (b) { papelSis = b.getAttribute("data-ps"); el.querySelectorAll("[data-ps]").forEach(function (x) { x.classList.toggle("activo", x === b); }); });
       function leer() {
         var c = D.config(), i = c.impresion;
-        i.metodo = el.querySelector('input[name="ci-metodo"]:checked').value;
         i.papel = papel; i.copias = +el.querySelector("#ci-copias").value; i.corte = el.querySelector("#ci-corte").value;
         i.mostrarFirma = el.querySelector("#ci-firma").checked;
         var c3 = U.aEntero(el.querySelector("#ci-c3").value), c4 = U.aEntero(el.querySelector("#ci-c4").value);
@@ -171,6 +178,7 @@
         if (!c3 || c3 < 20 || c3 > 80 || !c4 || c4 < 20 || c4 > 100) { ui.toast(LP.t("cfg.1a"), { tipo: "aviso" }); return null; }
         if (!p3 || p3 < 120 || p3 > 832 || !p4 || p4 < 120 || p4 > 832) { ui.toast(LP.t("cfg.1b"), { tipo: "aviso" }); return null; }
         i.columnas = { "3": c3, "4": c4 }; i.puntos = { "3": p3, "4": p4 };
+        LP.impresionSistema.guardar({ metodo: el.querySelector('input[name="ci-metodo"]:checked').value, papel: papelSis });   // this device only
         return c;
       }
       ui.al(el, "click", "[data-a]", function (b) {

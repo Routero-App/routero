@@ -676,10 +676,11 @@
     add(E(1));
     add(T(emp.nombre, "cen"));
     add(par(TEXTOS.fecha, fechaRecibo(new Date()), cols));
-    add(par(LP.t("rec.1b"), LP.t("fx.pulgadas", { n: papel }), cols));
+    var papelSis = cfg.impresion && cfg.impresion.papelSistema;
+    add(par(LP.t("rec.1b"), papelSis ? LP.t("imps.papel." + papelSis) : LP.t("fx.pulgadas", { n: papel }), cols));
     add(par(LP.t("rec.1c"), String(pts), cols));
     add(par(LP.t("rec.1d"), String(cols), cols));
-    add(par(LP.t("rec.u"), metodo === "navegador" ? LP.t("imp.n") : "Star PassPRNT", cols));
+    add(par(LP.t("rec.u"), metodo === "sistema" ? LP.t("imps.metodo") : metodo === "navegador" ? LP.t("imp.n") : "Star PassPRNT", cols));
     add(E(1));
     add(T(LP.t("rec.1e")));
     add(T(decenas));
@@ -883,10 +884,11 @@
       "<body><div id=\"" + id + "\">" + marcado(rens, m) + "</div>" + ajuste + "</body></html>";
   }
 
-  /** Mismo ajuste fino que el script de html(), aplicado desde la página sobre un documento ya escrito (iframe de impresión). */
+  /** Mismo ajuste fino que el script de html(), aplicado desde la página sobre un documento ya escrito (iframe de impresión).
+   *  opciones.id: id of the receipt element (default "lp-recibo"; system printing uses its own id). */
   function ajustarAncho(doc, opciones) {
     try {
-      var o = opcionesHtml(opciones), m = medidas(o.puntos, o.cols), p = doc.getElementById("lp-recibo");
+      var o = opcionesHtml(opciones), m = medidas(o.puntos, o.cols), p = doc.getElementById((opciones && opciones.id) || "lp-recibo");
       if (!p) return false;
       var sp = doc.createElement("span");
       sp.style.cssText = "position:absolute;visibility:hidden;white-space:pre";
@@ -1101,6 +1103,80 @@
     return res;
   }
 
+  /* ------------------------------------------------------------------
+     8b. SYSTEM PRINTING (AirPrint / Android print / browser print dialog)
+     The receipt is injected into the app page itself (no iframe, no <script>) with a print stylesheet that hides
+     everything else, then window.print() (web/PWA) or the native printer plugin prints the web view.
+     Paper sizes: "58" and "80" mm thermal rolls (one long page per copy) or "carta" (US Letter, receipt centred,
+     normal pagination). Used by js/12-impresion-sistema.js.
+     ------------------------------------------------------------------ */
+  var PAPELES_SISTEMA = {
+    "58": { mm: 58, base: "3", puntos: 384, cols: 32 },   // 58 mm roll: 384 dots / 32 columns (common 2-inch printers)
+    "80": { mm: 80, base: "3" },                          // 80 mm roll: the configured 3-inch layout (576 dots / 42 columns)
+    "carta": { mm: 120, base: "4", carta: true }          // US Letter: the configured 4-inch layout, 120 mm wide, centred
+  };
+  function papelSistemaValido(p) { p = txt(p); return Object.prototype.hasOwnProperty.call(PAPELES_SISTEMA, p) ? p : "80"; }
+
+  /** Copy of config whose impresion.papel/columnas/puntos describe the system paper (so every lineasXxx() and the
+   *  on-screen preview use the right number of columns). Never changes the saved configuration. */
+  function configSistema(config, papelSis) {
+    var c = JSON.parse(JSON.stringify(config || {}));
+    var imp = c.impresion = c.impresion || {};
+    var e = PAPELES_SISTEMA[papelSistemaValido(papelSis)];
+    imp.papel = e.base;
+    if (e.puntos) {
+      imp.puntos = Object.assign({}, imp.puntos); imp.puntos[e.base] = e.puntos;
+      imp.columnas = Object.assign({}, imp.columnas); imp.columnas[e.base] = e.cols;
+    }
+    imp.papelSistema = papelSistemaValido(papelSis);
+    return c;
+  }
+
+  /** { papel, mm, carta, puntos, cols } for a system paper and a configuration. */
+  function especSistema(config, papelSis) {
+    var p = papelSistemaValido(papelSis), e = PAPELES_SISTEMA[p], c = configSistema(config, p);
+    return { papel: p, mm: e.mm, carta: !!e.carta, puntos: puntos(c), cols: columnas(c) };
+  }
+
+  /**
+   * Markup + print stylesheet for system printing inside the app page.
+   * opciones = { idCont, id, copias }   (copias: 1–10, separated by page breaks)
+   * → { estilo, html, spec, copias, idCont, id }
+   * The container stays invisible on screen (but laid out, so ajustarAncho can measure it); in print it is the only
+   * thing shown, scaled with zoom so the receipt fills the paper width.
+   */
+  function paginaSistema(lineas, config, papelSis, opciones) {
+    opciones = opciones || {};
+    var e = especSistema(config, papelSis);
+    var idCont = opciones.idCont || "lp-impresion-sistema", id = opciones.id || "lp-impresion-sistema-recibo";
+    var copias = Math.max(1, Math.min(10, Math.floor(num(opciones.copias, 1))));
+    var todas = [];
+    for (var i = 0; i < copias; i++) { if (i > 0) todas.push({ tipo: "salto" }); todas = todas.concat(lineas || []); }
+    var m = medidas(e.puntos, e.cols), rens = renglones(todas, e.cols);
+    var zoom = Math.round(e.mm * 96 / 25.4 / m.puntos * 10000) / 10000;
+    var pagina;
+    if (e.carta) pagina = "@page{size:letter;margin:12.7mm}";
+    else {
+      var altoMax = 0, tramo = [];
+      rens.concat([{ tipo: "salto" }]).forEach(function (r) {
+        if (r.tipo === "salto") { altoMax = Math.max(altoMax, altoDe(tramo, m)); tramo = []; } else tramo.push(r);
+      });
+      var altoMm = Math.ceil(altoMax * zoom * 25.4 / 96) + 2;
+      pagina = "@page{size:" + e.mm + "mm auto;margin:0}@page{size:" + e.mm + "mm " + altoMm + "mm;margin:0}";
+    }
+    var c = "#" + idCont;
+    var estilo = css(id, m) +
+      "@media screen{" + c + "{position:fixed;left:-20000px;top:0;visibility:hidden;pointer-events:none}}" +
+      pagina +
+      "@media print{html,body{margin:0!important;padding:0!important;background:#fff!important;height:auto!important;min-height:0!important;" +
+      "overflow:visible!important;width:auto!important}" +
+      "body *:not(" + c + "):not(" + c + " *){display:none!important}" +
+      c + "{display:block!important;position:static!important;visibility:visible!important;left:auto!important;margin:0!important;padding:0!important}" +
+      "#" + id + "{zoom:" + zoom + ";" + (e.carta ? "margin:0 auto" : "margin:0") + "}}";
+    return { estilo: estilo, html: '<div id="' + id + '" data-papel="' + e.papel + '" data-cols="' + e.cols + '">' + marcado(rens, m) + "</div>",
+             spec: e, copias: copias, idCont: idCont, id: id };
+  }
+
   // Mensajes en español para los códigos de regreso de PassPRNT
   var MENSAJES_PASSPRNT = LP.i18n.vivo(function () { return {
     0: LP.t("rec.1z"),
@@ -1150,6 +1226,13 @@
     urlPassPRNT: urlPassPRNT,
     imprimir: imprimir,
     resultadoPassPRNT: resultadoPassPRNT,
+    // system printing (js/12-impresion-sistema.js)
+    PAPELES_SISTEMA: PAPELES_SISTEMA,
+    papelSistemaValido: papelSistemaValido,
+    configSistema: configSistema,
+    especSistema: especSistema,
+    paginaSistema: paginaSistema,
+    ajustarAncho: ajustarAncho,
     // extras (no forman parte de la interfaz fija; útiles para la app/pruebas)
     puntos: puntos,
     altoPx: altoPx,

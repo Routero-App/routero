@@ -3,7 +3,8 @@
    Uso (desde app-nativa/):  node scripts/verificar.js [--www] [--nativo]
      (sin banderas)  identidad.json, capacitor.config.js, package.json con versiones fijas, .gitignore sin secretos
      --www           además: www/ existe, trae index.html y todo lo que index.html pide, y NO trae sw.js
-     --nativo        además: android/ e ios/ (si existen) usan el mismo appId, esquema, permisos y llaves de firma por variables
+     --nativo        además: android/ e ios/ (si existen) usan el mismo appId, esquema, permisos y llaves de firma por variables,
+                     y enlazan el plugin de impresión del sistema (@capgo/capacitor-printer)
    Devuelve la lista de problemas; sale con código 1 si hay alguno. También lo usa pruebas/prueba_nativo.js. */
 "use strict";
 const fs = require("node:fs");
@@ -39,6 +40,16 @@ function verificar(op) {
   Object.keys(todas).forEach((k) => { if (!/^\d+\.\d+\.\d+$/.test(todas[k])) mal("package.json: " + k + " debe llevar versión exacta (sin ^ ni ~): " + todas[k]); });
   ["core", "android", "ios"].forEach((k) => { if (todas["@capacitor/cli"] !== todas["@capacitor/" + k]) mal("package.json: @capacitor/" + k + " y @capacitor/cli deben ser la misma versión"); });
   if (!fs.existsSync(rel("package-lock.json"))) mal("falta package-lock.json (Codemagic usa npm ci)");
+  // System printing (js/12-impresion-sistema.js): AirPrint / Android print framework through @capgo/capacitor-printer
+  if (!todas["@capgo/capacitor-printer"]) mal("package.json: missing @capgo/capacitor-printer (system printing, js/12-impresion-sistema.js)");
+  else if (!/^8\./.test(todas["@capgo/capacitor-printer"])) mal("package.json: @capgo/capacitor-printer must be the 8.x line (Capacitor 8)");
+  else {
+    try {
+      const lock = JSON.parse(leer("package-lock.json"));
+      const v = lock.packages && lock.packages["node_modules/@capgo/capacitor-printer"];
+      if (!v || v.version !== todas["@capgo/capacitor-printer"]) mal("package-lock.json: @capgo/capacitor-printer is not " + todas["@capgo/capacitor-printer"] + " (run npm install in app-nativa)");
+    } catch (e) { /* the missing lock file is reported above */ }
+  }
 
   // nada secreto en el repositorio
   const gi = leer(".gitignore");
@@ -77,6 +88,9 @@ function verificar(op) {
       const t = fs.readFileSync(man, "utf8"), g = fs.readFileSync(grd, "utf8");
       if (!t.includes('<data android:scheme="' + id.appId + '" />')) mal("AndroidManifest: falta el esquema " + id.appId + " (node scripts/preparar-nativo.js)");
       if (!t.includes('android:scheme="starpassprnt"')) mal("AndroidManifest: falta <queries> de starpassprnt");
+      const ajustes = rel("android/capacitor.settings.gradle");
+      if (fs.existsSync(ajustes) && !fs.readFileSync(ajustes, "utf8").includes(":capgo-capacitor-printer")) mal("android/capacitor.settings.gradle: the printer plugin is not linked (npx cap sync android)");
+      if (/BLUETOOTH_(CONNECT|SCAN)|android\.permission\.BLUETOOTH\b/.test(t)) mal("AndroidManifest: Bluetooth permissions are declared but the app does not use Bluetooth (TIENDAS.md, sec. 7)");
       const vg = path.join(APP, 'android', 'variables.gradle');
       if (fs.existsSync(vg)) { const v = fs.readFileSync(vg, 'utf8'); [/targetSdkVersion\s*=\s*(\d+)/, /compileSdkVersion\s*=\s*(\d+)/].forEach((re) => { const m2 = re.exec(v); if (!m2 || +m2[1] < 36) mal('android/variables.gradle: targetSdk y compileSdk deben ser 36 o más (Google Play, apps nuevas desde 31-ago-2026)'); }); }
       if (!g.includes('applicationId "' + id.appId + '"')) mal("build.gradle: applicationId distinto de identidad.json");
@@ -88,6 +102,10 @@ function verificar(op) {
       const t = fs.readFileSync(plist, "utf8");
       ["NSCameraUsageDescription", "NSPhotoLibraryUsageDescription", "LSApplicationQueriesSchemes", "CFBundleURLSchemes", "ITSAppUsesNonExemptEncryption"].forEach((k) => { if (!t.includes(k)) mal("Info.plist: falta " + k + " (node scripts/preparar-nativo.js)"); });
       if (!t.includes("<string>" + id.appId + "</string>")) mal("Info.plist: el esquema de URL no es " + id.appId);
+      if (/NSBluetooth(Always|Peripheral)UsageDescription/.test(t)) mal("Info.plist: Bluetooth usage text is declared but the app does not use Bluetooth (TIENDAS.md, sec. 7)");
+      const spm = rel("ios/App/CapApp-SPM/Package.swift"), pod = rel("ios/App/Podfile");
+      const ios = (fs.existsSync(spm) ? fs.readFileSync(spm, "utf8") : "") + (fs.existsSync(pod) ? fs.readFileSync(pod, "utf8") : "");
+      if (ios && !/CapgoCapacitorPrinter/.test(ios)) mal("ios: the printer plugin is not linked (npx cap sync ios)");
     }
   }
   return m;

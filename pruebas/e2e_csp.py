@@ -9,7 +9,7 @@ exista y coincida con herramientas/cabeceras.js (la única fuente).
 
 Recorrido: pantalla de arranque (script externo) · service worker (precarga, control, sin internet) · crear empresa (registro) ·
 producto con foto propia (Storage) y foto de referencia · cliente (Enter no envía el formulario) · punto de venta y cobro ·
-vista previa del recibo · impresión (iframe) · exportar · cerrar sesión.   Uso: python3 pruebas/e2e_csp.py
+vista previa del recibo · impresión del sistema (window.print) · exportar · cerrar sesión.   Uso: python3 pruebas/e2e_csp.py
 """
 import json, os, re, shutil, struct, subprocess, sys, tempfile, zlib
 from playwright.sync_api import sync_playwright
@@ -189,19 +189,19 @@ def correr():
             paso("Punto de venta: buscar, agregar, cobrar en efectivo y vista previa del recibo (el <style> de la vista previa se aplica)")
             assert pg.evaluate("() => getComputedStyle(document.getElementById('vp-papel')).fontSize") != "16px", "el <style> de la vista previa no se aplicó"
 
-            # ---- 7) imprimir por el navegador: el iframe de impresión conserva su estilo y no lleva scripts ----
-            pg.evaluate("() => { const c = LP.datos.config(); c.impresion.metodo = 'navegador'; LP.datos.guardarConfig(c); }")
-            pg.evaluate("""() => { window.__imp = 0; window.__iframe = null;
-                new MutationObserver(() => { const f = document.getElementById('lp-recibo-iframe');
-                    if (f && f.contentWindow && !f.__p) { f.__p = 1; window.__iframe = f; f.contentWindow.print = () => { window.__imp++; }; } }).observe(document.body, {childList: true}); }""")
+            # ---- 7) system printer: the receipt is injected into the page with its <style> (no iframe, no script) and window.print() ----
+            pg.evaluate("() => LP.impresionSistema.guardar({ metodo: 'sistema', papel: '80' })")
+            pg.evaluate("""() => { window.__imp = 0; window.__rec = null;
+                window.print = () => { window.__imp++; const c = document.getElementById('lp-impresion-sistema'), p = c && c.querySelector('[data-cols]');
+                    window.__rec = c && { scripts: c.querySelectorAll('script').length, texto: p.textContent.length, fuente: getComputedStyle(p).fontSize,
+                        ancho: getComputedStyle(p).width, estilo: !!document.getElementById('lp-impresion-sistema-estilo') }; }; }""")
             pg.locator(".modal .modal-pie button", has_text="Imprimir").click()
             pg.wait_for_function("() => window.__imp > 0", timeout=8000)
-            r = pg.evaluate("""() => { const d = window.__iframe.contentDocument, w = window.__iframe.contentWindow, p = d.getElementById('lp-recibo');
-                return { scripts: d.querySelectorAll('script').length, margen: w.getComputedStyle(d.body).margin, ancho: w.getComputedStyle(d.body).width,
-                         fuente: w.getComputedStyle(p).fontSize, texto: p.textContent.length }; }""")
-            assert r["scripts"] == 0 and r["texto"] > 50 and r["margen"] == "0px" and r["ancho"] != "auto" and r["fuente"] != "16px", r   # el <style> del iframe SÍ se aplicó
+            r = pg.evaluate("() => window.__rec")
+            assert r and r["scripts"] == 0 and r["texto"] > 50 and r["estilo"] and r["ancho"] == "576px" and r["fuente"] != "16px", r   # the injected <style> IS applied
+            pg.evaluate("() => window.dispatchEvent(new Event('afterprint'))")
             pg.locator(".modal .modal-x").last.click()
-            paso("Imprimir: el iframe de impresión se escribe sin <script>, conserva su <style> y llama a print()")
+            paso("Imprimir (impresora del sistema): el recibo se inserta sin <script>, su <style> se aplica y se llama a window.print()")
 
             # ---- 8) exportar (blob) ----
             pg.evaluate("l => { location.hash = l }", "#/config/respaldo"); pg.wait_for_selector("#sec-respaldo button[data-a=exportar]")

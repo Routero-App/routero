@@ -21,6 +21,20 @@ LP.impresion = (function () {
     if (papel) c.impresion.papel = String(papel);
     return c;
   }
+  /** Print method of this device: "passprnt" | "sistema" (js/12-impresion-sistema.js). */
+  function metodoDispositivo() { return LP.impresionSistema ? LP.impresionSistema.metodo(D.config()) : (D.config().impresion.metodo === "navegador" ? "navegador" : "passprnt"); }
+  /** Config for the document: PassPRNT keeps the 3″/4″ paper; system printing uses 58 mm / 80 mm / Letter. */
+  function cfgDoc(papel, forzar) {
+    var metodo = forzar || metodoDispositivo();
+    if (metodo === "sistema") {
+      var cs = LP.recibo.configSistema(D.config(), papel && LP.recibo.PAPELES_SISTEMA[papel] ? papel : LP.impresionSistema.papel(D.config()));
+      cs.impresion.metodo = "sistema";
+      return cs;
+    }
+    var c = cfgConPapel(papel === "4" || papel === "3" ? papel : null);
+    c.impresion.metodo = metodo;
+    return c;
+  }
   function colsDe(cfg) { return LP.recibo.columnas(cfg); }
   function puntosDe(cfg) {
     var p = cfg.impresion.papel;
@@ -70,8 +84,8 @@ LP.impresion = (function () {
   }
 
   /** Devuelve { lineas, cfg, titulo } del documento. */
-  function preparar(doc, papel) {
-    var cfg = cfgConPapel(papel);
+  function preparar(doc, papel, metodo) {
+    var cfg = cfgDoc(papel, metodo);
     var cols = colsDe(cfg);
     if (doc.tipo === "venta") {
       var v = D.venta(doc.id);
@@ -122,6 +136,7 @@ LP.impresion = (function () {
     var x;
     try { x = preparar(doc, papel); } catch (e) { ui.avisar(e.message, LP.t("imp.9")); return; }
     var metodo = x.cfg.impresion.metodo;
+    if (metodo === "sistema") { imprimirSistema(x); return; }
     // Dentro de un iframe sin acceso a la ventana de arriba, Star PassPRNT no puede abrirse
     // (y el intento deja el marco bloqueado en algunos navegadores): se ofrece el navegador.
     if (metodo === "passprnt" && enMarcoAislado()) {
@@ -147,6 +162,14 @@ LP.impresion = (function () {
     else ui.toast(LP.t("imp.d"));
   }
 
+  /** System printer (AirPrint / Android / browser dialog) for an already prepared document. */
+  function imprimirSistema(x) {
+    LP.impresionSistema.imprimir(x.lineas, x.cfg, x.cfg.impresion.papelSistema, { titulo: x.titulo }).then(function (r) {
+      if (!r.ok) { ui.avisar(r.error || LP.t("imp.b"), LP.t("imp.9")); return; }
+      if (r.via === "web") ui.toast(LP.t("imp.c") + (r.copias > 1 ? " " + LP.t("fx.copiasN", { n: r.copias }) : "") + ".");
+    });
+  }
+
   /** ¿Corre dentro de un iframe cuya ventana de arriba no se puede tocar? */
   function enMarcoAislado() {
     try {
@@ -161,6 +184,10 @@ LP.impresion = (function () {
     ui.confirmar(mensaje || LP.t("imp.e"), { titulo: LP.t("imp.f"), textoSi: LP.t("imp.g"), textoNo: LP.t("sync.12") })
       .then(function (si) {
         if (!si) return;
+        if (LP.nativo && LP.nativo.activo && LP.impresionSistema) {     // the hidden-iframe print does nothing in the app's WebView
+          imprimirSistema(preparar(doc, null, "sistema"));
+          return;
+        }
         var x = preparar(doc, papel);
         x.cfg.impresion.metodo = "navegador";
         var r = LP.recibo.imprimir(x.lineas, x.cfg, {});
@@ -175,8 +202,12 @@ LP.impresion = (function () {
    */
   function vistaPrevia(doc, op) {
     op = op || {};
-    var papel = String(D.config().impresion.papel || "3");
+    var sistema = metodoDispositivo() === "sistema";
+    var papel = sistema ? LP.impresionSistema.papel(D.config()) : String(D.config().impresion.papel || "3");
     var x0 = preparar(doc, papel);
+    // PassPRNT: 3″ / 4″ thermal paper. System printer: 58 mm / 80 mm rolls or US Letter.
+    var papeles = sistema ? [["58", LP.t("imps.papel.58")], ["80", LP.t("imps.papel.80")], ["carta", LP.t("imps.papel.carta")]]
+      : [["3", LP.t("imp.j")], ["4", LP.t("imp.k")]];
     var botones = [{ texto: LP.t("sync.12") }].concat(op.botones || []).concat(!LP.pers.modulo("impresion") ? [] : [      // módulo Impresión apagado (Personalizar): el recibo se ve en pantalla, sin botón de imprimir
       { texto: LP.t("imp.h"), clase: "btn-primario", id: "vp-imprimir", accion: function () { imprimir(doc, papel); return false; } }
     ]);
@@ -184,7 +215,7 @@ LP.impresion = (function () {
       titulo: op.titulo || x0.titulo, tam: "grande", alCerrar: op.alCerrar,
       html: (op.arribaHtml || "") +
         '<div class="fila-entre mb"><div class="segmentado" role="group" aria-label="' + esc(LP.t("imp.i")) + '">' +
-        '<button type="button" data-papel="3">' + LP.t("imp.j") + '</button><button type="button" data-papel="4">' + LP.t("imp.k") + '</button></div>' +
+        papeles.map(function (pp) { return '<button type="button" data-papel="' + pp[0] + '">' + esc(pp[1]) + "</button>"; }).join("") + "</div>" +
         '<span class="sub" id="vp-info"></span></div>' +
         '<div class="vista-recibo"><div class="vista-recibo-cont" id="vp-papel"></div></div>',
       botones: botones
@@ -197,7 +228,7 @@ LP.impresion = (function () {
       cont.style.width = Math.min(pts, 760) + "px";
       LP.recibo.vistaPrevia(cont, x.lineas, { puntos: pts, cols: cols });
       m.el.querySelector("#vp-info").textContent = cols + " " + LP.t("imp.l") + " " + pts + " " + LP.t("imp.m") + " " +
-        (x.cfg.impresion.metodo === "passprnt" ? "Star PassPRNT" : LP.t("imp.n"));
+        (x.cfg.impresion.metodo === "passprnt" ? "Star PassPRNT" : x.cfg.impresion.metodo === "sistema" ? LP.t("imps.metodo") : LP.t("imp.n"));
       cont.setAttribute("data-cols", cols);
     }
     ui.al(m.el, "click", "[data-papel]", function (b) { papel = b.getAttribute("data-papel"); pintar(); });

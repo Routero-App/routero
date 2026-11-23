@@ -56,6 +56,7 @@ python3 pruebas/prueba_build.py              # armado + sitio sin internet
 | `js/11-comunes.js` | Piezas compartidas: modales, buscadores, firma |
 | `js/2x-*.js` | Una pantalla por archivo: inicio, punto de venta, ventas, clientes, catálogo, inventario, entregas, pagos, configuración, importar |
 | `js/recibo.js` · `js/12-impresion.js` | Recibos térmicos 3″/4″ y Star PassPRNT |
+| `js/12-impresion-sistema.js` | System printing (second print method, per-device setting): `window.print()` on the web, AirPrint / Android printing through `@capgo/capacitor-printer` in the native app; 58 mm / 80 mm / Letter |
 | `css/app.css` · `css/ajustes.css` | Estilos (colores en las variables de arriba de `app.css`) |
 | `js/06-permisos.js` · `js/16-perfiles.js` | Perfiles y permisos: catálogo de permisos (el MISMO que el servidor), perfil de la sesión, alcance de ventas; y la pantalla Configuración → Equipo → Perfiles |
 | `js/29-traer-piloto.js` | Traer los datos del piloto (base IndexedDB "lapopular" o respaldo .json) a una empresa de Routero: ids deterministas (UUID v5), idempotente, por lotes, sin tocar el piloto. Las ventas y cobros solo se descargan |

@@ -31,6 +31,7 @@ VERSION += "-importar1";   // CSV import: templates, row errors, update mode, ba
 VERSION += "-pendientes1";   // custom fields: only defined field ids are sent, CSV quote fix, "1,234" by language, undo clears the import result card
 VERSION += "-pendientes2";   // custom fields: pending personalization uploads before value ops; rejected custom-field ops retried (max 3) after definitions change
 VERSION += "-customer-field-search1";   // Search visible customer custom-field values
+VERSION += "-seg3";   // seg3 (2.ª revisión de seguridad 23 nov): nota de perfiles:editar, textos de ejemplo, documentos legales sin ciudad ni código postal
 
 self.addEventListener("install", function (ev) {
   ev.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(ARCHIVOS); }).then(function () { return self.skipWaiting(); }));

@@ -17,6 +17,8 @@ LP.suscripciones = (function () {
     } catch (e) { /* Storage unavailable; the server still enforces every write. */ }
     return null;
   }
+  // Companies created without a free trial (one per account; limited per network): a clear reason instead of the generic "expired".
+  function sinPrueba(d) { return d && d.estado === "vencida" && (d.prueba_negada === "cuenta" || d.prueba_negada === "ip") ? t("notrial." + (d.prueba_negada === "ip" ? "network" : "account")) : ""; }
   function soloLectura() {
     var d = actual();
     if (!d) return false;
@@ -36,7 +38,7 @@ LP.suscripciones = (function () {
     var el = document.getElementById("plan-aviso"), d = actual();
     if (!el) return;
     el.hidden = !d || (!soloLectura() && d.estado !== "vencida");
-    el.textContent = !el.hidden ? t(soloLectura() ? "readonly" : "expired") : "";
+    el.textContent = !el.hidden ? (sinPrueba(d) || t(soloLectura() ? "readonly" : "expired")) : "";
   }
   async function actualizar() {
     var x = s(); if (!x || !x.empresaId) { acceso = null; aviso(); return null; }
@@ -65,7 +67,7 @@ LP.suscripciones = (function () {
     try {
       var d = await rpc("routero_mi_plan", { p_empresa: s().empresaId });
       if (!vigente(el, actor)) return;
-      el.innerHTML = '<section class="tarjeta">' + limites(d) + (d.solo_lectura ? '<p role="status">' + esc(t("readonly")) + '</p>' : '') +
+      el.innerHTML = '<section class="tarjeta">' + limites(d) + (sinPrueba(d) ? '<p role="status"><strong>' + esc(sinPrueba(d)) + '</strong></p>' : '') + (d.solo_lectura ? '<p role="status">' + esc(t("readonly")) + '</p>' : '') +
         '<p>' + esc(t("contact")) + '</p><p>' + esc(d.contacto || "routero.support@gmail.com") + '</p><button class="btn" id="plan-refresh">' + esc(t("refresh")) + '</button>' +
         (!(LP.nativo && LP.nativo.activo) ? ' <a class="btn btn-primario" href="#/plan/billing">' + esc(LP.t("bill.compare")) + '</a>' : '') + '</section><div id="plan-admin"></div>';
       el.querySelector("#plan-refresh").onclick = function () { miPlan(el); };

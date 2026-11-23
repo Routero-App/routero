@@ -24,6 +24,7 @@ VERSION += "-plantillas-v1-seg2";   // seg1: CSV sin fórmulas (revisión de seg
 VERSION += "-entrega-evidencia-v1-crear1";   // crear1: ?crear=1 abre Crear cuenta (web de venta)
 VERSION += "-reportes1";   // reportes1: pantalla Reports (js/30-reportes.js)
 VERSION += "-impresion-sistema1";   // system printing (js/12-impresion-sistema.js)
+VERSION += "-textos-ingles1";   // English UI text fixes
 VERSION += "-importar-csv1";   // CSV import: templates, row errors, duplicates, undo, chunking (js/29-importar-nucleo.js)
 
 self.addEventListener("install", function (ev) {

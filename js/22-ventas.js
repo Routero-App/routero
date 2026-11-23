@@ -44,7 +44,7 @@
   function lista(el) {
     var cfg = D.config();
     var todas = LP.permisos.ventas().filter(function (v) { return v.tipo === "venta" && v.estado !== "anulada"; });
-    ui.encabezado(LP.t("perm.h"), U.plural(todas.length, "ticket", "tickets") + (LP.pers.modulo("cotizaciones") ? " · " + U.plural(LP.permisos.ventas().filter(function (v) { return v.tipo === "cotizacion"; }).length, LP.t("ven.1"), "cotizaciones") : ""),
+    ui.encabezado(LP.t("perm.h"), U.plural(todas.length, LP.t("fx.ticket"), LP.t("fx.tickets")) + (LP.pers.modulo("cotizaciones") ? " · " + U.plural(LP.permisos.ventas().filter(function (v) { return v.tipo === "cotizacion"; }).length, LP.t("ven.1"), LP.t("fx.cotizaciones")) : ""),
       '<a class="btn btn-primario" href="#/pos/nueva">' + IC.mas + LP.t("ini.1") + "</a>");
     el.innerHTML =
       '<div class="buscador">' + IC.buscar + '<input type="search" id="v-q" placeholder="' + esc(LP.t("ven.bus", { x: LP.voc("cliente") })) + '" value="' + esc(filtros.q) + '"></div>' +
@@ -74,7 +74,7 @@
             saldo > 0 ? '<span class="rojo negrita">' + U.dinero(saldo) + "</span>" : '<span class="insignia ok">' + LP.t.val("Pagado") + '</span>';
           var num = (v.tipo === "cotizacion" ? esc(v.cotizacion) : "#" + v.ticket + ui.provisional(v.ticketProvisional)) + LP.comun.insigniaPrueba(v) + (v.bajoLista ? ' <span class="insignia aviso" title="' + esc(LP.t("ven.j")) + '">' + LP.t("panel.8") + '</span>' : "");
           return '<tr class="clic" data-id="' + esc(v.id) + '"><td class="negrita tabular ocultar-movil">' + num + "</td>" +
-            '<td><div class="negrita solo-movil">' + num + '</div><div class="nombre-fila">' + esc(v.cliente.nombre) + '</div><div class="sub">' + esc(v.cliente.direccion) + '</div><div class="sub solo-movil">' + esc(U.fechaHora(v.fecha)) + "</div></td>" +
+            '<td><div class="negrita solo-movil">' + num + '</div><div class="nombre-fila">' + esc(LP.t.val(v.cliente.nombre)) + '</div><div class="sub">' + esc(v.cliente.direccion) + '</div><div class="sub solo-movil">' + esc(U.fechaHora(v.fecha)) + "</div></td>" +
             '<td class="ocultar-movil">' + esc(v.cliente.zona) + '</td><td class="ocultar-movil">' + esc(U.fechaCorta(v.fecha)) + '<div class="sub">' + esc(U.hora(v.fecha)) + "</div></td>" +
             '<td class="num negrita"' + (v.estado === "anulada" ? ' style="text-decoration:line-through"' : "") + ">" + U.dinero(v.total) + '</td><td class="num">' + estado + "</td></tr>";
         }).join("") + "</tbody></table></div>" + LP.comun.paginador(pagina, r.length, POR_PAGINA)
@@ -148,7 +148,7 @@
       return dia && dia <= limite;
     }).sort(function (a, b) { return ultimoPedido.get(a.id).localeCompare(ultimoPedido.get(b.id)); });
     el.querySelector("#v-inactivos").innerHTML = clientes.length ? '<ul>' + clientes.map(function (c) {
-      return '<li><a href="#/clientes/' + encodeURIComponent(c.id) + '">' + esc(c.nombre) + '</a> · ' + esc(U.fechaCorta(ultimoPedido.get(c.id))) + '</li>';
+      return '<li><a href="#/clientes/' + encodeURIComponent(c.id) + '">' + esc(LP.t.val(c.nombre)) + '</a> · ' + esc(U.fechaCorta(ultimoPedido.get(c.id))) + '</li>';
     }).join("") + '</ul>' : '<p class="sub">' + LP.t("ven.v") + '</p>';
   }
 
@@ -187,13 +187,13 @@
     h += '<div class="rejilla r3">' +
       '<div class="tarjeta indicador"><span class="etq">' + LP.t("imp.15") + '</span><span class="valor">' + U.dinero(v.total) + '</span><span class="det">' + D.cajasVenta(v) + " " + LP.t("pl.cajas") + "</span></div>" +
       (esCot ? '<div class="tarjeta indicador"><span class="etq">' + LP.t("ven.7") + '</span><span class="valor" style="font-size:1.5rem">' + LP.t("imp.3") + '</span><span class="det">' + LP.t("ven.1h") + '</span></div>' :
-        '<div class="tarjeta indicador"><span class="etq">' + LP.t.val("Pagado") + '</span><span class="valor verde">' + U.dinero(pagado) + '</span><span class="det">' + (pagos.length === 0 ? LP.t("ven.1i") : U.plural(pagos.length, "pago", "pagos")) + "</span></div>" +
-        '<div class="tarjeta indicador"><span class="etq">' + LP.t("ini.f") + '</span><span class="valor' + (saldo > 0 ? " rojo" : " verde") + '">' + (saldo > 0 ? U.dinero(saldo) : v.estado === "anulada" ? "—" : "Pagado") + '</span><span class="det">' + esc(D.estadoPago(v)) + "</span></div>") +
+        '<div class="tarjeta indicador"><span class="etq">' + LP.t.val("Pagado") + '</span><span class="valor verde">' + U.dinero(pagado) + '</span><span class="det">' + (pagos.length === 0 ? LP.t("ven.1i") : U.plural(pagos.length, LP.t("fx.pago"), LP.t("fx.pagos"))) + "</span></div>" +
+        '<div class="tarjeta indicador"><span class="etq">' + LP.t("ini.f") + '</span><span class="valor' + (saldo > 0 ? " rojo" : " verde") + '">' + (saldo > 0 ? U.dinero(saldo) : v.estado === "anulada" ? "—" : LP.t.val("Pagado")) + '</span><span class="det">' + esc(LP.t.val(D.estadoPago(v))) + "</span></div>") +
       (esCot ? '<div class="tarjeta indicador"><span class="etq">' + LP.t("ven.1j") + '</span><span class="valor" style="font-size:1.5rem">' + esc(v.cotizacion) + "</span></div>" : "") +
       "</div>";
 
     h += '<div class="rejilla r2 mt"><div class="tarjeta"><div class="tarjeta-cab"><h3>' + LP.t("pers.1") + '</h3>' + (c ? '<a class="btn btn-chico" href="#/clientes/' + esc(c.id) + '">' + LP.t("ven.1k") + '</a>' : "") + "</div>" +
-      '<div class="nombre-fila">' + esc(v.cliente.nombre) + '</div><div class="sub">' + esc([v.cliente.direccion, v.cliente.ciudad, v.cliente.cp].filter(Boolean).join(", ")) + "</div>" +
+      '<div class="nombre-fila">' + esc(LP.t.val(v.cliente.nombre)) + '</div><div class="sub">' + esc([v.cliente.direccion, v.cliente.ciudad, v.cliente.cp].filter(Boolean).join(", ")) + "</div>" +
       '<div class="sub">' + esc([v.cliente.zona && LP.t("imp.y") + " " + v.cliente.zona, v.cliente.telefono].filter(Boolean).join(" · ")) + "</div>" +
       (v.notas ? '<p class="mt-s"><b>' + LP.t("ven.1l") + '</b> ' + esc(v.notas) + "</p>" : "") + "</div>";
     if (!esCot && v.entrega) {
@@ -235,7 +235,7 @@
       LP.impresion.vistaPrevia({ tipo: "venta", id: v.id }, { botones: extra });
     }
     function pedirFirma(volverAlRecibo) {
-      LP.comun.firma({ nombre: v.firmaNombre || v.cliente.nombre, alConfirmar: function (png, nombre) {
+      LP.comun.firma({ nombre: v.firmaNombre || LP.t.val(v.cliente.nombre), alConfirmar: function (png, nombre) {
         v.firma = png; v.firmaNombre = nombre; D.guardarVenta(v);
         ui.toast(LP.t("ven.1v"));
         ui.refrescar();

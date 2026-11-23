@@ -30,7 +30,7 @@
     var entregadas = todas.filter(function (v) { return v.entrega.estado === "entregado"; }).length;
     var zonasDia = cfg.zonas.filter(function (z) { return D.zonaSaleEseDia(z, fecha); });
     ui.encabezado(LP.t("perm.n"), U.fechaLarga(fecha) + " · " + U.plural(todas.length, LP.voc("pedido"), LP.voc("pedido", { plural: true })) + " · " + U.plural(entregadas, LP.t("pl.entregado"), LP.t("pl.entregados")) +
-      (!U.esDiaReparto(fecha) ? " " + LP.t("ent.1") : " " + LP.t("ent.2") + " " + (zonasDia.join(", ") || "ninguna")));
+      (!U.esDiaReparto(fecha) ? " " + LP.t("ent.1") : " " + LP.t("ent.2") + " " + (zonasDia.join(", ") || LP.t("fx.ninguna"))));
     var hoy = U.hoy();
     var h = '<div class="fila mb">' +
       '<button type="button" class="btn" data-a="dia" data-d="-1" aria-label="' + esc(LP.t("ent.3")) + '">' + IC.atras + "</button>" +
@@ -39,7 +39,7 @@
       '<button type="button" class="btn' + (fecha === hoy ? " btn-azul" : "") + '" data-a="hoy">' + LP.t("panel.p") + '</button>' +
       '<button type="button" class="btn' + (fecha === U.proximoDiaHabil(hoy) ? " btn-azul" : "") + '" data-a="proximo">' + LP.t("ent.5") + '</button>' +
       '<select class="chip" id="en-zona" aria-label="' + esc(LP.t("imp.y")) + '">' + ui.opciones(cfg.zonas, zona, LP.t("ven.3")) + '</select>' +
-      '<a class="btn" href="#/entregas/chofer">' + IC.camion + LP.t("ent.6") + " " + esc(LP.voc("chofer")) + "</a></div>";
+      '<a class="btn" href="#/entregas/chofer">' + IC.camion + esc(modoChofer()) + "</a></div>";
 
     var grupos = (cfg.camiones || []).map(function (c) { return { id: c.id, nombre: c.nombre, capacidad: c.capacidad }; });
     grupos.push({ id: "", nombre: LP.t("app.r"), capacidad: 0 });
@@ -68,6 +68,7 @@
   }
 
   // Preferencias de presentación: no conceden permisos ni cambian el orden guardado.
+  function modoChofer() { return LP.t("fx.modo", { x: LP.voc("chofer", { mayus: LP.i18n.idioma() !== "es" }) }); }
   function vistaRuta() {
     return LP.pers.vistaRuta();       // personalización de la empresa; con config.vistas.ruta de antes como respaldo
   }
@@ -91,7 +92,7 @@
     var camionActual = camiones.filter(function (c) { return c.id === camionChofer; })[0] || null;      // para las bases de salida y estacionamiento
     paradas = listaChofer(paradas, vista);
     var entregadas = paradas.filter(function (v) { return v.entrega.estado === "entregado"; }).length;
-    ui.encabezado(LP.t("ent.6") + " " + LP.voc("chofer"), U.fechaLarga(fechaRuta) + " · " + entregadas + " de " + U.plural(paradas.length, "parada entregada", "paradas entregadas"));
+    ui.encabezado(modoChofer(), U.fechaLarga(fechaRuta) + " · " + LP.t.plural("fx.paradasEntregadas", paradas.length, { done: entregadas }));
     el.innerHTML = '<div class="fila mb"><a class="btn" href="#/entregas">' + IC.atras + LP.t("perm.n") + '</a>' +
       '<input type="date" class="entrada" id="en-fecha" value="' + esc(fechaRuta) + '" style="width:auto" aria-label="' + esc(LP.t("ent.fec")) + '">' +
       '<a class="btn' + (fechaRuta === U.hoy() ? " btn-azul" : "") + '" href="#/entregas/chofer">' + LP.t("panel.p") + '</a>' +
@@ -118,7 +119,7 @@
     if (e === "entregado") botones += (modoChofer ? "" : '<button type="button" class="btn btn-chico" data-a="estado" data-e="pendiente">' + LP.t("ent.m") + '</button>') + (saldo > 0 && LP.permisos.puedeCobrar(v) ? '<button type="button" class="btn btn-chico btn-ok" data-a="cobrar">' + LP.t("imp.z") + ' ' + (campoRuta(modoChofer, "saldo") ? U.dinero(saldo) : "") + "</button>" : "");
     if (e === "entregado" && v.entrega.firma) botones += '<button type="button" class="btn btn-chico" data-a="ver-firma">' + LP.t("ent.ver_firma") + '</button>';
     if (!modoChofer && e === "no_entregado") botones += '<button type="button" class="btn btn-chico btn-azul" data-a="reponer">' + LP.t("ent.n") + '</button>';
-    var nombre = "#" + esc(v.ticket) + ui.provisional(v.ticketProvisional) + " · " + esc(v.cliente.nombre);
+    var nombre = "#" + esc(v.ticket) + ui.provisional(v.ticketProvisional) + " · " + esc(LP.t.val(v.cliente.nombre));
     return '<div class="parada ' + esc(e) + '" data-v="' + esc(v.id) + '"><div class="fila" style="flex-wrap:nowrap;align-items:flex-start">' +
       '<span class="parada-num">' + (i + 1) + '</span><div style="flex:1;min-width:0"><div class="fila-entre">' +
       (modoChofer ? '<strong>' + nombre + '</strong>' : '<a class="nombre-fila" href="#/ventas/' + esc(v.id) + '">' + nombre + "</a>") +
@@ -209,7 +210,7 @@
     if (saldo > 0 && LP.permisos.puedeCobrar(v)) botones.push({ texto: LP.t("ent.v"), clase: "btn-ok", accion: function (m) { return confirmarEntrega(m, true); } });
     var md = ui.modal({
       titulo: LP.t("ent.w") + v.ticket,
-      html: '<p class="negrita">' + esc(v.cliente.nombre) + '</p><p class="sub">' +
+      html: '<p class="negrita">' + esc(LP.t.val(v.cliente.nombre)) + '</p><p class="sub">' +
         (campoRuta(el.modoChofer, "direccion") ? esc(v.cliente.direccion) + " · " : "") +
         U.plural(D.cajasVenta(v), LP.t("pl.caja"), LP.t("pl.cajas")) +
         (campoRuta(el.modoChofer, "saldo") ? " · " + (saldo > 0 ? LP.t("ent.x") + " " + U.dinero(saldo) : LP.t.val("Pagado")) : "") + "</p>" +

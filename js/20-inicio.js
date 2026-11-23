@@ -53,20 +53,20 @@
       var voc = LP.voc, cli = function (n) { return n === 1 ? voc("cliente") : voc("cliente", { plural: true }); }, uni = voc("unidad", { plural: true });
       var pl = function (n, uno, varios) { return U.plural(n, uno, varios); };
       var T = {
-        ventasHoy: ["ind", '<a class="tarjeta indicador" href="#/ventas?desde=' + hoy + '&hasta=' + hoy + '"><span class="etq">' + LP.t("pers.15") + '</span><span class="valor">' + U.dinero(totalHoy) + '</span><span class="det">' + U.plural(ventasHoy.length, "ticket", "tickets") + "</span></a>"],
+        ventasHoy: ["ind", '<a class="tarjeta indicador" href="#/ventas?desde=' + hoy + '&hasta=' + hoy + '"><span class="etq">' + LP.t("pers.15") + '</span><span class="valor">' + U.dinero(totalHoy) + '</span><span class="det">' + U.plural(ventasHoy.length, LP.t("fx.ticket"), LP.t("fx.tickets")) + "</span></a>"],
         cajasHoy: ["ind", '<div class="tarjeta indicador"><span class="etq">' + esc(LP.t("ini.vend", { u: voc("unidad", { plural: true, mayus: true }), g: LP.pers.genero("unidad") === "f" ? "as" : "os" })) + '</span><span class="valor">' + cajasHoy + '</span><span class="det">' +
           (LP.pers.modulo("pedidoMinimo") ? esc(voc("pedido", { mayus: true })) + " " + LP.t("ini.9") + " " + cfg.pedidoMinimoCajas + " " + esc(uni) : "") + "</span></div>"],
         cartera: ["ind", '<a class="tarjeta indicador" href="#/pagos"><span class="etq">' + LP.t("pers.17") + '</span><span class="valor' + (cartera > 0 ? " rojo" : "") + '">' + U.dinero(cartera) + '</span><span class="det">' + deudores.length + " " + esc(LP.t.plural("ini.debe", deudores.length, { x: deudores.length === 1 ? voc("cliente") : voc("cliente", { plural: true }) })) + " " + LP.t("ini.a") + "</span></a>"],
         stockBajo: ["ind", '<a class="tarjeta indicador" href="#/inventario/faltantes"><span class="etq">' + LP.t("pers.18") + '</span><span class="valor' + (bajos.length ? " ambar" : "") + '">' + bajos.length + '</span><span class="det">' + esc(voc("producto", { plural: true, mayus: true })) + " " + LP.t("ini.b") + "</span></a>"],
         entregasHoy: ["dos", '<a class="tarjeta" href="#/entregas?fecha=' + hoy + '" style="text-decoration:none;color:inherit"><div class="tarjeta-cab"><h3>' + LP.t("pers.19") + '</h3>' + ui.insignia(U.plural(eHoy.pendientes, LP.t("pl.pendiente"), LP.t("pl.pendientes")), eHoy.pendientes ? "aviso" : "neutro") + "</div>" +
           '<div class="sub">' + pedidos(eHoy.total) + " · " + U.plural(eHoy.entregadas, LP.t("pl.entregado"), LP.t("pl.entregados")) + "</div>" + eHoy.cams + "</a>"],
-        entregasManana: ["dos", '<a class="tarjeta" href="#/entregas?fecha=' + manana + '" style="text-decoration:none;color:inherit"><div class="tarjeta-cab"><h3>' + LP.t("ini.c") + ' ' + esc(U.nombreDia(U.diaSemana(manana)).toLowerCase()) + "</h3>" + ui.insignia(pedidos(eMan.total), "info") + "</div>" +
+        entregasManana: ["dos", '<a class="tarjeta" href="#/entregas?fecha=' + manana + '" style="text-decoration:none;color:inherit"><div class="tarjeta-cab"><h3>' + LP.t("ini.c") + ' ' + esc(LP.i18n.idioma() === "es" ? U.nombreDia(U.diaSemana(manana)).toLowerCase() : U.nombreDia(U.diaSemana(manana))) + "</h3>" + ui.insignia(pedidos(eMan.total), "info") + "</div>" +
           '<div class="sub">' + U.fechaCorta(manana) + " · " + U.plural(eMan.pendientes, LP.t("pl.pendiente"), LP.t("pl.pendientes")) + "</div>" + eMan.cams + "</a>"],
         ultimosTickets: ["dos", '<div class="tarjeta"><div class="tarjeta-cab"><h3>' + LP.t("pers.1b") + '</h3><a class="btn btn-chico" href="#/ventas">' + LP.t("ini.d") + '</a></div>' +
           (ult.length ? '<div class="lista-filas">' + ult.map(function (v) {
             var saldo = D.saldoVenta(v);
             return '<a class="fila-lista" href="#/ventas/' + esc(v.id) + '"><div class="crece"><div class="nombre-fila">' +
-              (v.tipo === "cotizacion" ? esc(v.cotizacion || LP.t("imp.3")) : "#" + v.ticket + ui.provisional(v.ticketProvisional)) + " · " + esc(v.cliente.nombre) + '</div><div class="sub">' +
+              (v.tipo === "cotizacion" ? esc(v.cotizacion || LP.t("imp.3")) : "#" + v.ticket + ui.provisional(v.ticketProvisional)) + " · " + esc(LP.t.val(v.cliente.nombre)) + '</div><div class="sub">' +
               esc(U.fechaHora(v.fecha)) + (v.demo ? " " + LP.t("ini.e") : "") + '</div></div><div class="derecha"><div class="negrita num">' + U.dinero(v.total) + "</div>" +
               (v.estado === "anulada" ? ui.insignia(LP.t.val("Anulada"), "neutro") : v.tipo === "cotizacion" ? ui.insignia(LP.t("imp.3"), "info") :
                 saldo > 0 ? '<div class="rojo sub num">' + LP.t("ini.f") + ' ' + U.dinero(saldo) + "</div>" : ui.insignia(LP.t.val("Pagado"), "ok")) + "</div></a>";
@@ -74,7 +74,7 @@
           "</div>"],
         deudores: ["dos", '<div class="tarjeta"><div class="tarjeta-cab"><h3>' + esc(voc("cliente", { plural: true, mayus: true })) + ' ' + LP.t("ini.i") + '</h3><a class="btn btn-chico" href="#/pagos">' + LP.t("perm.l") + '</a></div>' +
           (deudores.length ? '<div class="lista-filas">' + deudores.slice(0, 8).map(function (x) {
-            return '<a class="fila-lista" href="#/clientes/' + esc(x.c.id) + '"><div class="crece"><div class="nombre-fila">' + esc(x.c.nombre) + '</div><div class="sub">' + esc(x.c.direccion) + "</div></div>" +
+            return '<a class="fila-lista" href="#/clientes/' + esc(x.c.id) + '"><div class="crece"><div class="nombre-fila">' + esc(LP.t.val(x.c.nombre)) + '</div><div class="sub">' + esc(x.c.direccion) + "</div></div>" +
               '<div class="derecha"><div class="rojo negrita num">' + U.dinero(x.s) + '</div><div class="semaforo ' + (x.d > 30 ? "rojo" : "ambar") + '">' + x.d + " " + LP.t("ini.j") + "</div></div></a>";
           }).join("") + "</div>" : ui.vacio(LP.t("ini.k"), LP.t("ini.l") + " " + voc("cliente", { plural: true }) + " " + LP.t("ini.m"))) +
           "</div>"],

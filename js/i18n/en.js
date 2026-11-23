@@ -2401,5 +2401,15 @@ LP.i18n.registrar("en", "English", {
   "fx.csv.pagos": "Payments",
   "val.gracias_por_su_compra": "Thank you for your purchase!",
   "val.thank_you_for_your_purchase": "Thank you for your purchase!",
-  "fx.modo": "{x} mode"
+  "fx.modo": "{x} mode",
+  /* system printing (js/12-impresion-sistema.js) */
+  "imps.metodo": "System printer",
+  "imps.opcion": "System printer (AirPrint, Android printing or the browser)",
+  "imps.soloEste": "Saved on this device only.",
+  "imps.papelEtiqueta": "System printer paper",
+  "imps.papelAyuda": "Only for the system printer. Star PassPRNT keeps the 3″ / 4″ setting.",
+  "imps.papel.58": "58 mm",
+  "imps.papel.80": "80 mm",
+  "imps.papel.carta": "Letter",
+  "imps.errorNativo": "Could not print with the system printer."
 });

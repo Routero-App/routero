@@ -345,19 +345,19 @@ class Prueba:
         expect(pg.locator(".toast")).to_contain_text("Impreso")
         self.paso("Star PassPRNT: URL correcta; regreso con error (Reintentar) y con éxito (Impreso ✓)")
 
-        # 9) Impresión por navegador (página de prueba) — se captura window.print del iframe
-        self.ev("() => { const c = LP.datos.config(); c.impresion.metodo = 'navegador'; LP.datos.guardarConfig(c); }")
+        # 9) Impresora del sistema (página de prueba): el recibo se inserta en la página y se llama a window.print()
+        self.ev("() => LP.impresionSistema.guardar({ metodo: 'sistema', papel: '80' })")
         self.ir("config/impresora")
         pg.locator("#sec-impresora button[data-a=prueba]").click()
         expect(pg.locator("#vp-papel")).to_contain_text("PAGINA DE PRUEBA")
         self.captura("19-pagina-de-prueba")
-        self.ev("""() => { window.__impresiones = 0; const orig = HTMLIFrameElement.prototype;
-                  const obs = new MutationObserver(() => { const f = document.getElementById('lp-recibo-iframe');
-                    if (f && f.contentWindow && !f.__p) { f.__p = 1; f.contentWindow.print = () => { window.__impresiones++; }; } });
-                  obs.observe(document.body, {childList: true}); }""")
+        self.ev("""() => { window.__impresiones = 0;
+                  window.print = () => { const c = document.getElementById('lp-impresion-sistema'); if (c && /PAGINA DE PRUEBA/.test(c.textContent)) window.__impresiones++; }; }""")
         self.boton_modal("Imprimir")
         pg.wait_for_function("() => window.__impresiones > 0", timeout=5000)
-        self.paso("Impresión por el navegador: iframe + print() de la página de prueba")
+        self.ev("() => window.dispatchEvent(new Event('afterprint'))")
+        self.ev("() => LP.impresionSistema.guardar({ metodo: 'passprnt' })")
+        self.paso("Impresora del sistema: la página de prueba se inserta en la página y se llama a window.print()")
         self.boton_modal("Cerrar")
 
         # 10) Respaldo: exportar, borrar todo, restaurar

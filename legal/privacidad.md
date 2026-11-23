@@ -33,6 +33,7 @@ This policy covers the Routero website, the web app and the Routero apps for iOS
 **Automatically:**
 - Data stored on your device so the app works offline: your session, preferences (including language and accessibility settings), a local copy of your business data and a queue of pending changes.
 - Technical data our hosting and database providers receive when your device connects, such as IP address, device and browser type, and request logs. They use it to deliver and protect the service.
+- To limit abuse of the free trial (one trial per account, and a small number per network), when you create a business we store two one-way fingerprints (salted SHA-256 hashes): one of your account ID and one of your network address (IP address). We do not store the IP address or the account ID in readable form, and the fingerprints cannot be turned back into them. They are not used for advertising, profiling or tracking.
 
 **Subscription data:** your business's plan, status and dates. Routero does not currently collect card or bank details. If online payments are added, they will be handled by a payment processor and this policy will be updated before that starts.
 
@@ -44,7 +45,7 @@ This policy covers the Routero website, the web app and the Routero apps for iOS
 - To apply permissions, so each person only sees and does what their business allows.
 - To manage your business's plan and subscription.
 - To answer support requests and send service messages (for example, password resets or important changes). We do not send marketing emails without your consent.
-- To keep the service secure, prevent abuse, fix errors and keep required records.
+- To keep the service secure, prevent abuse (for example, repeated free trials), fix errors and keep required records.
 - To comply with the law.
 
 We do **not** sell personal data, share it for targeted advertising, or use it for profiling that produces legal or similarly significant effects.
@@ -69,13 +70,14 @@ When you accept the Terms and this Policy, we keep: your user ID, your business 
 - **Business data:** while the business account is active. When the owner deletes the business, we delete its data within 30 days.
 - **Backups:** copies in backups are overwritten within 30 more days.
 - **Acceptance records and records we must keep by law:** up to 6 years after the account ends, then deleted.
+- **Free-trial abuse prevention:** the account fingerprint (a one-way hash, not your email, name or account ID) is kept even after you delete your business or account, so that a deleted account cannot be used to start a new free trial for the same account. It identifies no one and is kept only for this purpose. The network fingerprint is deleted after 180 days.
 - **Data on your device:** stays until you sign out, delete the account or remove the app. Delete the app or clear the site data to remove it from your device.
 
 ### 8. Deleting your account
 - **In the app:** Settings → My account → Delete my account. A business owner can also delete the whole business there.
 - **Without the app:** email {{correoPrivacidad}} from your account email and write "Delete my account".
 
-We confirm when deletion is complete. Some records may be kept as described in section 7.
+We confirm when deletion is complete. Some records may be kept as described in section 7 (including the one-way fingerprints used to prevent free-trial abuse, which contain no readable personal data).
 
 ### 9. Your rights
 Depending on where you live, you may have the right to:
@@ -138,6 +140,7 @@ Esta política cubre el sitio web de Routero, la aplicación web y las aplicacio
 **De forma automática:**
 - Datos guardados en su dispositivo para que la app funcione sin conexión: su sesión, sus preferencias (incluidos idioma y accesibilidad), una copia local de los datos del negocio y una cola de cambios pendientes.
 - Datos técnicos que reciben nuestros proveedores de alojamiento y base de datos cuando su dispositivo se conecta, como dirección IP, tipo de dispositivo y navegador, y registros de solicitudes. Los usan para prestar y proteger el servicio.
+- Para limitar el abuso de la prueba gratuita (una prueba por cuenta y pocas por red), cuando usted crea un negocio guardamos dos huellas irreversibles (hashes SHA-256 con sal): una de su identificador de cuenta y otra de su dirección de red (dirección IP). No guardamos la dirección IP ni el identificador de cuenta en forma legible, y las huellas no pueden convertirse de nuevo en ellos. No se usan para publicidad, perfiles ni seguimiento.
 
 **Datos de suscripción:** el plan, el estado y las fechas de su negocio. Routero no recopila por ahora datos de tarjetas ni de cuentas bancarias. Si se agregan pagos en línea, los manejará un procesador de pagos y actualizaremos esta política antes de empezar.
 
@@ -149,7 +152,7 @@ Esta política cubre el sitio web de Routero, la aplicación web y las aplicacio
 - Para aplicar permisos, de modo que cada persona solo vea y haga lo que su negocio permite.
 - Para administrar el plan y la suscripción de su negocio.
 - Para responder a soporte y enviar mensajes del servicio (por ejemplo, restablecer la contraseña o avisar cambios importantes). No enviamos correos de mercadeo sin su consentimiento.
-- Para mantener el servicio seguro, evitar abusos, corregir errores y conservar los registros obligatorios.
+- Para mantener el servicio seguro, evitar abusos (por ejemplo, pruebas gratuitas repetidas), corregir errores y conservar los registros obligatorios.
 - Para cumplir la ley.
 
 **No** vendemos datos personales, no los compartimos para publicidad dirigida y no los usamos para perfiles con efectos legales o igual de importantes.
@@ -174,13 +177,14 @@ Cuando acepta los Términos y esta Política, guardamos: su identificador de usu
 - **Datos del negocio:** mientras la cuenta del negocio esté activa. Cuando el dueño elimina el negocio, borramos sus datos dentro de 30 días.
 - **Copias de respaldo:** se sobrescriben dentro de otros 30 días.
 - **Registros de aceptación y registros que la ley nos obliga a guardar:** hasta 6 años después de terminada la cuenta; luego se borran.
+- **Prevención del abuso de la prueba gratuita:** la huella de la cuenta (un hash irreversible, no su correo, nombre ni identificador de cuenta) se conserva aunque usted elimine su negocio o su cuenta, para que una cuenta eliminada no sirva para iniciar otra prueba gratuita de la misma cuenta. No identifica a nadie y se conserva solo con este fin. La huella de la red se borra a los 180 días.
 - **Datos en su dispositivo:** quedan hasta que cierre sesión, elimine la cuenta o borre la app. Para quitarlos de su dispositivo, elimine la app o borre los datos del sitio.
 
 ### 8. Eliminar su cuenta
 - **En la app:** Configuración → Mi cuenta → Eliminar mi cuenta. El dueño de un negocio también puede eliminar ahí el negocio completo.
 - **Sin la app:** escriba a {{correoPrivacidad}} desde el correo de su cuenta con el texto "Eliminar mi cuenta".
 
-Le confirmaremos cuando la eliminación termine. Algunos registros pueden conservarse según la sección 7.
+Le confirmaremos cuando la eliminación termine. Algunos registros pueden conservarse según la sección 7 (incluidas las huellas irreversibles que previenen el abuso de la prueba gratuita, que no contienen datos personales legibles).
 
 ### 9. Sus derechos
 Según dónde viva, puede tener derecho a:

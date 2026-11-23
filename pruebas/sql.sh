@@ -150,6 +150,7 @@ echo "✓ traer datos del piloto: categoría del producto (forma, permisos, tama
 PLANTILLAS_PGURL="$PGURL/lp_pers" node pruebas/prueba_plantillas_sql.js
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_personalizacion_ruta.sql
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_campos.sql
+psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_campos_identidad.sql
 echo "✓ campos personalizados (20261123000500 y 20261123000600: los de productos exigen además catalogo:editar): la definición viaja en la personalización (solo config:empresa, validación estricta), los valores en datos.campos de clientes y productos (clientes:editar / catalogo:editar, claves, tipos y tamaños), sin perder valores al editar otro campo, funciones cerradas"
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_panel.sql
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_bases.sql

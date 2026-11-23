@@ -141,6 +141,20 @@ def correr(nombre, url, nav):
     assert pg.input_value("#cpv-clientes-" + ids["Birthday"]) == "May 3" and pg.input_value("#cpv-clientes-" + ids["Tax exempt"]) == "0"
     paso("Editar cliente: los valores vienen precargados")
 
+    # Search the rendered customer list using custom-field values in both UI languages.
+    ir(pg, "#/clientes", "#c-q")
+    for query in ["1250.5", "mAy 3", "No"]:
+        pg.fill("#c-q", query)
+        pg.wait_for_timeout(250)
+        expect(pg.locator("#c-tabla tr", has_text="Tienda Prueba")).to_have_count(1)
+    pg.evaluate("() => LP.i18n.cambiar('es')")
+    ir(pg, "#/clientes", "#c-q")
+    for query in ["1250.5", "MAY 3", "No"]:
+        pg.fill("#c-q", query)
+        pg.wait_for_timeout(250)
+        expect(pg.locator("#c-tabla tr", has_text="Tienda Prueba")).to_have_count(1)
+    pg.evaluate("() => LP.i18n.cambiar('en')")
+    paso("Customer list searches custom-field text, number and false in English and Spanish")
     # ---- 4) producto ----
     ir(pg, "#/catalogo/" + pid, "#pf-nombre")
     assert pg.evaluate("() => [...document.querySelectorAll('.campos-personalizados label')].map(l => l.textContent)") == ["Shelf life (days)"]
@@ -177,16 +191,12 @@ def correr(nombre, url, nav):
     f = csv("clientes"); assert f[0].lstrip("﻿").split(",")[-2:] == ["Limit", "Birthday"], f[0]
     paso("Desactivar oculta el campo del formulario, el detalle y el CSV sin perder el valor; renombrar conserva los valores")
 
-    # ---- 6b) búsqueda por valores de campos personalizados (texto y número; sí/no no) ----
+    # ---- 6b) a deactivated field is no longer searchable (main's search test covers active fields) ----
     ir(pg, "#/clientes", "#c-q")
-    def buscar(q):
-        pg.fill("#c-q", q); pg.wait_for_timeout(400); return pg.inner_text("#c-tabla")
-    assert "Tienda Prueba" in buscar("may 3"), "el valor de un campo de texto se busca"
-    assert "Tienda Prueba" in buscar("1250"), "el valor de un campo de número se busca"
-    assert "Tienda Prueba" in buscar("MAY prueba"), "normalizado y por palabras, junto al nombre"
-    assert "Tienda Prueba" not in buscar("june") and "Tienda Prueba" not in buscar("false"), "otros valores y el sí/no no coinciden"
+    pg.fill("#c-q", "false"); pg.wait_for_timeout(400)
+    assert "Tienda Prueba" not in pg.inner_text("#c-tabla"), "deactivated field value is not searched"
     pg.fill("#c-q", "")
-    paso("Lista de clientes: la búsqueda encuentra valores de campos personalizados de texto y número (no sí/no)")
+    paso("Customer search ignores values of deactivated custom fields")
 
     # ---- 7) importar: la columna se mapea por su etiqueta ----
     ir(pg, "#/config/importar-clientes", "#im-archivo")

@@ -92,6 +92,8 @@ jobs:
         run: pip install playwright==1.63.0
       - name: Plantillas de negocio (Supabase simulado)
         run: node build.js && python pruebas/e2e_plantillas.py
+      - name: Custom fields and customer search (English and Spanish)
+        run: python pruebas/e2e_campos.py index dist
       - name: Panel del dueño (Supabase simulado)
         run: python pruebas/e2e_panel.py
       - name: Reports del dueño en index y dist (en/es, periodos, CSV, vendedor restringido; Supabase simulado)

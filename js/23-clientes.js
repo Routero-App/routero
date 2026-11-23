@@ -184,15 +184,18 @@
       (LP.pers.modulo("importar") ? '<a class="chip" href="#/config/importar-clientes">' + IC.subir + LP.t("pers.11") + "</a>" : "") + "</div>" +
       '<div class="tarjeta mt" id="c-tabla"></div>';
     var hace7 = U.sumarDias(U.hoy(), -6);
+    function valoresCamposBusqueda(c) {
+      var campos = LP.campos;
+      return campos && typeof campos.celdas === "function" ? campos.celdas("clientes", c.campos).join(" ") : "";
+    }
     function pintar() {
-      var cpBusq = filtros.q ? LP.campos.idsBuscables("clientes") : [];      // campos personalizados de texto/número activos: se buscan junto al resto (una sola vez por pintura)
       var r = todos.filter(function (c) {
         if (filtros.estado && c.estadoCliente !== filtros.estado) return false;
         if (filtros.zona && c.zona !== filtros.zona) return false;
         if (filtros.vendedor && c.vendedor !== filtros.vendedor) return false;
         if (filtros.tipo && c.tipo !== filtros.tipo) return false;
         if (filtros.conSaldo && D.saldoCliente(c.id) <= 0) return false;
-        return U.coincide([c.nombre, c.contacto, c.direccion, c.telefono, c.telefono2, c.id, c.email].join(" ") + (cpBusq.length ? " " + LP.campos.textoBusqueda(cpBusq, c.campos) : ""), filtros.q);
+        return U.coincide([c.nombre, c.contacto, c.direccion, c.telefono, c.telefono2, c.id, c.email, valoresCamposBusqueda(c)].join(" "), filtros.q);
       }).sort(function (a, b) { return a.id === "CL-0000" ? -1 : b.id === "CL-0000" ? 1 : a.nombre.localeCompare(b.nombre); });
       var semana = {};
       D.ventas().forEach(function (v) {

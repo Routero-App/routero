@@ -95,7 +95,7 @@ select pg_temp.check_((select count(*) from public.empresas where creador_id = p
 
 -- ===== S-15. Prueba gratis también por correo =====
 select pg_temp.check_(routero_private.correo_normalizado('  Dot.Ted+Uno@GoogleMail.com ') = 'dotted@gmail.com', 'Gmail: sin puntos, sin +etiqueta, googlemail = gmail');
-select pg_temp.check_(routero_private.correo_normalizado('A.B+x@Corp.com') = 'a.b+x@corp.com', 'Otros dominios: solo minúsculas y recorte');
+select pg_temp.check_(routero_private.correo_normalizado('A.B+x@Corp.com') = 'a.b@corp.com', 'Otros dominios: sin +etiqueta, con puntos');
 select pg_temp.check_(routero_private.correo_normalizado('  ') is null and routero_private.correo_normalizado(null) is null, 'Sin correo: null');
 insert into routero_private.politica_borrado(unico,evidencia_dias,fundamento) values(true,2,'Política ficticia, exclusivamente para la prueba') on conflict do nothing;
 set local role authenticated;
@@ -145,21 +145,27 @@ select pg_temp.check_(routero_private.ip_cliente() = '203.0.113.10', 'cf-connect
 select pg_temp.ip('{"CF-Connecting-IP":"203.0.113.11"}');
 select pg_temp.check_(routero_private.ip_cliente() = '203.0.113.11', 'Mayúsculas en el nombre de la cabecera');
 select pg_temp.ip('{"cf-connecting-ip":"10.0.0.5","x-forwarded-for":"198.51.100.1"}');
-select pg_temp.check_(routero_private.ip_cliente() is null, 'cf-connecting-ip presente pero privada: no se cae a cabeceras falsificables');
+select pg_temp.check_(routero_private.ip_cliente() = 'desconocida', 'cf-connecting-ip presente pero privada: no se cae a cabeceras falsificables (cubo desconocida)');
 select pg_temp.ip('{"cf-connecting-ip":"no-es-ip","x-real-ip":"198.51.100.1"}');
-select pg_temp.check_(routero_private.ip_cliente() is null, 'cf-connecting-ip presente pero inválida: sin control por IP');
+select pg_temp.check_(routero_private.ip_cliente() = 'desconocida', 'cf-connecting-ip presente pero inválida: cubo desconocida');
 select pg_temp.ip('{"cf-connecting-ip":"","x-real-ip":"198.51.100.2"}');
 select pg_temp.check_(routero_private.ip_cliente() = '198.51.100.2', 'cf-connecting-ip vacía: se usa x-real-ip');
 select pg_temp.ip('{"x-real-ip":"198.51.100.2","x-forwarded-for":"198.51.100.3"}');
-select pg_temp.check_(routero_private.ip_cliente() = '198.51.100.2', 'Sin Cloudflare: x-real-ip antes que x-forwarded-for');
+select pg_temp.check_(routero_private.ip_cliente() = '198.51.100.3', 'Sin Cloudflare: x-forwarded-for (último valor) antes que x-real-ip');
 select pg_temp.ip('{"x-forwarded-for":"198.51.100.3, 203.0.113.50, 10.0.0.1"}');
-select pg_temp.check_(routero_private.ip_cliente() = '198.51.100.3', 'x-forwarded-for: solo el primer valor');
+select pg_temp.check_(routero_private.ip_cliente() = '203.0.113.50', 'x-forwarded-for: el último valor público (el del proxy de confianza), no el primero que escribe el cliente');
 select pg_temp.ip('{"x-real-ip":"192.168.1.1","x-forwarded-for":"198.51.100.4"}');
 select pg_temp.check_(routero_private.ip_cliente() = '198.51.100.4', 'Sin Cloudflare: x-real-ip privada, sigue x-forwarded-for');
 select pg_temp.ip('{"cf-connecting-ip":"2001:db8:1:2:abcd::5"}');
 select pg_temp.check_(routero_private.ip_cliente() = '2001:db8:1:2::/64', 'IPv6 por /64');
+select pg_temp.ip('{"x-real-ip":"198.51.100.8"}');
+select pg_temp.check_(routero_private.ip_cliente() = '198.51.100.8', 'Solo x-real-ip');
+select pg_temp.ip('{"user-agent":"x"}');
+select pg_temp.check_(routero_private.ip_cliente() = 'desconocida', 'Cabeceras sin ninguna IP: cubo desconocida (falla cerrado)');
+select pg_temp.ip('{"x-forwarded-for":"198.51.100.20, 198.51.100.21"}');
+select pg_temp.check_(routero_private.ip_cliente() = '198.51.100.21', 'Dos valores: el último');
 select pg_temp.ip(null);
-select pg_temp.check_(routero_private.ip_cliente() is null, 'Sin cabeceras: null');
+select pg_temp.check_(routero_private.ip_cliente() is null, 'Sin request.headers (SQL administrativo): null');
 
 -- ===== S-07. routero_guardar_marca =====
 set local role authenticated;

@@ -195,14 +195,14 @@ LP.util = (function () {
 
   /** Separador de un CSV: se decide SOLO con la línea de encabezado (la primera con contenido) y fuera de comillas. Coma por defecto. */
   function separadorCSV(texto) {
-    var cuentas = { ",": 0, ";": 0, "\t": 0 }, comillas = false, visto = false;
+    var cuentas = { ",": 0, ";": 0, "\t": 0 }, comillas = false, visto = false, iniCampo = true;
     for (var i = 0; i < texto.length; i++) {
       var ch = texto.charAt(i);
-      if (ch === '"') { comillas = !comillas; visto = true; }
+      if (ch === '"' && (comillas || iniCampo)) { comillas = !comillas; visto = true; iniCampo = false; }      // una comilla solo abre comillas al INICIO del campo; en medio es texto
       else if (comillas) { visto = true; }
-      else if (ch === "\n" || ch === "\r") { if (visto) break; }
-      else if (cuentas[ch] !== undefined) { cuentas[ch]++; visto = true; }
-      else if (!/\s/.test(ch)) visto = true;
+      else if (ch === "\n" || ch === "\r") { if (visto) break; iniCampo = true; }
+      else if (cuentas[ch] !== undefined) { cuentas[ch]++; visto = true; iniCampo = true; }
+      else { if (!/\s/.test(ch)) visto = true; iniCampo = false; }
     }
     var sep = ",";
     if (cuentas["\t"] > cuentas[sep]) sep = "\t";
@@ -217,7 +217,7 @@ LP.util = (function () {
   function leerCSVDetallado(texto) {
     texto = String(texto || "").replace(/^\uFEFF/, "");
     var sep = separadorCSV(texto);
-    var filas = [], lineas = [], fila = [], campo = "", comillas = false, linea = 1, inicio = 1, aperturaComilla = 0, error = null;
+    var filas = [], lineas = [], fila = [], campo = "", comillas = false, usado = false, linea = 1, inicio = 1, aperturaComilla = 0, error = null;
     function cerrar() {
       fila.push(campo); campo = "";
       if (fila.some(function (x) { return x.trim() !== ""; })) { filas.push(fila); lineas.push(inicio); }
@@ -232,12 +232,12 @@ LP.util = (function () {
           if (ch === "\n" || (ch === "\r" && texto.charAt(i + 1) !== "\n")) linea++;
           campo += ch;
         }
-      } else if (ch === '"') { comillas = true; aperturaComilla = linea; }
-      else if (ch === sep) { fila.push(campo); campo = ""; }
+      } else if (ch === '"' && campo === "" && !usado) { comillas = true; usado = true; aperturaComilla = linea; }     // solo al INICIO del campo; en medio es una comilla literal (Plate 12")
+      else if (ch === sep) { fila.push(campo); campo = ""; usado = false; }
       else if (ch === "\n" || ch === "\r") {
         if (ch === "\r" && texto.charAt(i + 1) === "\n") i++;
-        cerrar(); linea++; inicio = linea;
-      } else campo += ch;
+        cerrar(); usado = false; linea++; inicio = linea;
+      } else { campo += ch; usado = true; }
     }
     if (comillas) { error = { tipo: "comilla", linea: aperturaComilla }; fila = []; campo = ""; }
     else cerrar();

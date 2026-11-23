@@ -184,6 +184,7 @@ def correr(nombre, url, nav):
     expect(pg.locator("#im-ultima")).to_contain_text("%d added" % hechos)
     pg.click("#im-deshacer"); confirmar(pg); espera_toast(pg, "Import undone")
     assert pg.evaluate("() => LP.datos.clientes().filter(c => /^Masivo \\d+$/.test(c.nombre)).length") == 0
+    assert pg.locator("#im-resultado").count() == 0, "tras Undo, la tarjeta de resultado de la importación cancelada ya no se muestra"
     paso("Cancelar a media importación: queda lo de los lotes ya guardados (%d de %d) y se deshace completo" % (hechos, BIG))
     subir(pg, "grande.csv", csv_big); pg.wait_for_selector("#im-importar", timeout=60000)
     pg.click("#im-importar"); confirmar(pg); pg.wait_for_selector("#c-tabla", timeout=120000)

@@ -183,7 +183,9 @@
       };
     }
     function deshacerConAviso() {
-      return deshacer().then(function (r) { ui.toast(resumenDeshacer(r), { ms: 8000 }); if (viva()) pintarUltima(); if (ui.refrescar) ui.refrescar(); },
+      return deshacer().then(function (r) { ui.toast(resumenDeshacer(r), { ms: 8000 });
+        if (viva()) { var rc = $("#im-resultado"); if (rc && rc.parentNode) rc.parentNode.innerHTML = ""; pintarUltima(); }     // la tarjeta de resultado de esa importación ya no es cierta: se quita
+        if (ui.refrescar) ui.refrescar(); },
         function (e) { ui.avisar(e && e.message || String(e), LP.t("imx.deshacer")); });
     }
     pintarUltima();

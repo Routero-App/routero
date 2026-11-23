@@ -193,34 +193,58 @@ LP.util = (function () {
 
   /* ---------------- CSV ---------------- */
 
-  /** Convierte texto CSV a filas (arreglos). Detecta separador , ; o tabulador. */
-  function leerCSV(texto) {
-    texto = String(texto || "").replace(/^﻿/, "");
-    var primera = texto.split(/\r?\n/)[0] || "";
+  /** Separador de un CSV: se decide SOLO con la línea de encabezado (la primera con contenido) y fuera de comillas. Coma por defecto. */
+  function separadorCSV(texto) {
+    var cuentas = { ",": 0, ";": 0, "\t": 0 }, comillas = false, visto = false;
+    for (var i = 0; i < texto.length; i++) {
+      var ch = texto.charAt(i);
+      if (ch === '"') { comillas = !comillas; visto = true; }
+      else if (comillas) { visto = true; }
+      else if (ch === "\n" || ch === "\r") { if (visto) break; }
+      else if (cuentas[ch] !== undefined) { cuentas[ch]++; visto = true; }
+      else if (!/\s/.test(ch)) visto = true;
+    }
     var sep = ",";
-    var cuenta = function (c) { return primera.split(c).length; };
-    if (cuenta("\t") > cuenta(sep)) sep = "\t";
-    if (cuenta(";") > cuenta(sep)) sep = ";";
-    var filas = [], fila = [], campo = "", comillas = false;
+    if (cuentas["\t"] > cuentas[sep]) sep = "\t";
+    if (cuentas[";"] > cuentas[sep]) sep = ";";
+    return sep;
+  }
+
+  /** Convierte texto CSV a { filas, lineas, separador, error }.
+      filas[i] = celdas del registro i; lineas[i] = número de línea FÍSICA (desde 1, contando líneas en blanco y saltos dentro de comillas)
+      donde empieza ese registro. Los registros totalmente vacíos se omiten.
+      error = null o { tipo: "comilla", linea } cuando una comilla se abre y nunca se cierra (el registro NO se agrega: no se traga el resto del archivo en silencio). */
+  function leerCSVDetallado(texto) {
+    texto = String(texto || "").replace(/^\uFEFF/, "");
+    var sep = separadorCSV(texto);
+    var filas = [], lineas = [], fila = [], campo = "", comillas = false, linea = 1, inicio = 1, aperturaComilla = 0, error = null;
+    function cerrar() {
+      fila.push(campo); campo = "";
+      if (fila.some(function (x) { return x.trim() !== ""; })) { filas.push(fila); lineas.push(inicio); }
+      fila = [];
+    }
     for (var i = 0; i < texto.length; i++) {
       var ch = texto.charAt(i);
       if (comillas) {
         if (ch === '"') {
           if (texto.charAt(i + 1) === '"') { campo += '"'; i++; } else comillas = false;
-        } else campo += ch;
-      } else if (ch === '"') comillas = true;
+        } else {
+          if (ch === "\n" || (ch === "\r" && texto.charAt(i + 1) !== "\n")) linea++;
+          campo += ch;
+        }
+      } else if (ch === '"') { comillas = true; aperturaComilla = linea; }
       else if (ch === sep) { fila.push(campo); campo = ""; }
       else if (ch === "\n" || ch === "\r") {
         if (ch === "\r" && texto.charAt(i + 1) === "\n") i++;
-        fila.push(campo); campo = "";
-        if (fila.some(function (x) { return x.trim() !== ""; })) filas.push(fila);
-        fila = [];
+        cerrar(); linea++; inicio = linea;
       } else campo += ch;
     }
-    fila.push(campo);
-    if (fila.some(function (x) { return x.trim() !== ""; })) filas.push(fila);
-    return filas;
+    if (comillas) { error = { tipo: "comilla", linea: aperturaComilla }; fila = []; campo = ""; }
+    else cerrar();
+    return { filas: filas, lineas: lineas, separador: sep, error: error };
   }
+  /** Convierte texto CSV a filas (arreglos). Detecta separador , ; o tabulador. (Ver leerCSVDetallado para números de línea y errores.) */
+  function leerCSV(texto) { return leerCSVDetallado(texto).filas; }
 
   /** Inyección de fórmulas (CSV injection): una celda que empieza con = + - @ (o tabulador / retorno) se ejecuta como fórmula en Excel y
       Sheets. Un cliente llamado «=HYPERLINK(...)» creado por un vendedor no debe ejecutarse en la computadora del dueño al abrir el CSV.
@@ -284,7 +308,7 @@ LP.util = (function () {
     fechaClave: fechaClave, hoy: hoy, deClave: deClave, sumarDias: sumarDias, diaSemana: diaSemana,
     proximoDiaHabil: proximoDiaHabil, diasReparto: diasReparto, setDiasReparto: setDiasReparto, normalizarDiasReparto: normalizarDiasReparto, esDiaReparto: esDiaReparto, nombreDia: nombreDia, nombreDiaCorto: nombreDiaCorto,
     fechaCorta: fechaCorta, hora: hora, fechaHora: fechaHora, fechaLarga: fechaLarga, diasDesde: diasDesde,
-    leerCSV: leerCSV, escribirCSV: escribirCSV, descargar: descargar, leerArchivo: leerArchivo,
+    leerCSV: leerCSV, leerCSVDetallado: leerCSVDetallado, separadorCSV: separadorCSV, escribirCSV: escribirCSV, descargar: descargar, leerArchivo: leerArchivo,
     clonar: clonar, debounce: debounce, slug: slug, ceros: ceros, plural: plural
   };
 })();

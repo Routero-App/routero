@@ -128,14 +128,16 @@ LP.campos = (function () {
   function celdas(ent, valores) { valores = valores || {}; return lista(ent).map(function (c) { return mostrar(c, valores[c.id]); }); }
   /** Campos de importación: [{ k: "cp:<id>", t: etiqueta }] para que el mapeo de columnas los encuentre por el encabezado (etiqueta). */
   function camposImportar(ent) { return lista(ent).map(function (c) { return { k: "cp:" + c.id, t: c.etiqueta }; }); }
-  /** Valores desde un objeto { "cp:<id>": texto }. Devuelve { valores, error } (error = etiqueta del primer campo mal escrito). */
+  /** Valores desde un objeto { "cp:<id>": texto }. Devuelve { valores, error, faltantes }: error = etiqueta del primer campo mal escrito;
+      faltantes = etiquetas de los campos obligatorios sin valor (quien importa decide si pesa: solo al CREAR un registro). */
   function desdeTexto(ent, o) {
-    var valores = {}, error = "";
+    var valores = {}, error = "", faltantes = [];
     lista(ent).forEach(function (c) {
       var r = desdeTextoCampo(c, o["cp:" + c.id]);
       if (r.error) { if (!error) error = c.etiqueta; } else if (r.v !== undefined) valores[c.id] = r.v;
+      else if (c.requerido) faltantes.push(c.etiqueta);
     });
-    return { valores: valores, error: error };
+    return { valores: valores, error: error, faltantes: faltantes };
   }
 
   /* ---------- editor de Configuración ---------- */

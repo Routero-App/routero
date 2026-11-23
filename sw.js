@@ -15,12 +15,14 @@ var ARCHIVOS = [
   "js/12-impresion.js", "js/13-lista.js", "js/14-asistente.js", "js/20-inicio.js", "js/20-panel.js", "js/21-pos.js", "js/22-ventas.js", "js/23-clientes.js", "js/24-catalogo.js",
   "js/25-inventario.js", "js/26-entregas.js", "js/27-bases.js", "js/27-pagos.js", "js/28-config.js", "js/28-personalizar.js", "js/29-importar.js", "js/29-traer-piloto.js", "js/99-arranque.js",
   "js/vendor/supabase.js", "js/supabase-config.js", "js/03-sync.js", "js/routero-config.js", "js/15-login.js", "js/17-nativo.js", "js/16-perfiles.js", "js/17-cuenta.js", "js/17-borrado-local.js", "js/04-sync-entidad.js",
+  "js/30-reportes.js",
   "iconos/icono-180.png", "iconos/icono-192.png", "iconos/icono-512.png", "iconos/icono-maskable-512.png"
 ];
 
 // El sufijo conserva las actualizaciones independientes de la versión base.
 VERSION += "-plantillas-v1-seg2";   // seg1: CSV sin fórmulas (revisión de seguridad 23 nov); seg2: splash en archivo aparte (política de seguridad de contenido)
 VERSION += "-entrega-evidencia-v1-crear1";   // crear1: ?crear=1 abre Crear cuenta (web de venta)
+VERSION += "-reportes1";   // reportes1: pantalla Reports (js/30-reportes.js)
 
 self.addEventListener("install", function (ev) {
   ev.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(ARCHIVOS); }).then(function () { return self.skipWaiting(); }));

@@ -94,6 +94,8 @@ jobs:
         run: node build.js && python pruebas/e2e_plantillas.py
       - name: Panel del dueño (Supabase simulado)
         run: python pruebas/e2e_panel.py
+      - name: Reports del dueño en index y dist (en/es, periodos, CSV, vendedor restringido; Supabase simulado)
+        run: python pruebas/e2e_reportes.py index dist
       - name: Eliminar cuenta y empresa (Supabase simulado)
         run: python pruebas/e2e_eliminar_cuenta.py
       - name: Suscripciones y operador (Supabase simulado)

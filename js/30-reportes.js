@@ -87,7 +87,7 @@ LP.reportes = (function () {
       visibles[v.id] = true;
       if (v.tipo !== "venta" || v.estado === "anulada") continue;
       var dia = U.fechaClave(v.fecha);
-      var cn = (v.cliente && v.cliente.nombre) || v.clienteId || "—";
+      var cn = (v.cliente && LP.t.val(v.cliente.nombre)) || v.clienteId || "—";
       if (cartera) {
         var saldo = D.saldoVenta(v);
         if (saldo > 0) {

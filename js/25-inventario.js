@@ -136,7 +136,7 @@
           var n = U.aEntero(el.querySelector("#aj-conteo").value);
           if (n === null || n < 0) { ui.toast(LP.t("inv.18"), { tipo: "aviso" }); return false; }
           var mv = D.ajustarExistencia(x.variante.id, n, el.querySelector("#aj-nota").value.trim());
-          ui.toast(LP.t("inv.19") + " " + n + " (diferencia " + (mv.cajas > 0 ? "+" : "") + mv.cajas + ")");
+          ui.toast(LP.t("inv.19") + " " + n + " " + LP.t("fx.diferencia", { d: (mv.cajas > 0 ? "+" : "") + mv.cajas }));
           ui.refrescar();
         } }]
       });

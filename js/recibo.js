@@ -306,7 +306,7 @@
       avisoLegal: e.avisoLegal === undefined ? TEXTOS.avisoLegal : txt(e.avisoLegal),
       lineaSoda: e.lineaSoda === undefined ? TEXTOS.lineaSoda : txt(e.lineaSoda),
       pie1: e.pie1 === undefined ? TEXTOS.pie1 : txt(e.pie1),
-      pie2: e.pie2 === undefined ? TEXTOS.pie2 : txt(e.pie2)
+      pie2: e.pie2 === undefined ? TEXTOS.pie2 : txt(LP.t.val(e.pie2))
     };
   }
   function colsDe(ctx) {
@@ -425,7 +425,7 @@
     // 6. Cliente
     add(T(vocR("cliente", LP.t("pers.1")) + ":"));
     if (cli.zona && opc("zona")) add(T(cli.zona));
-    var nombreDir = txt(cli.nombre) + (cli.direccion ? " (" + cli.direccion + ")" : "");
+    var nombreDir = txt(LP.t.val(cli.nombre)) + (cli.direccion ? " (" + cli.direccion + ")" : "");
     if (nombreDir) add(T(nombreDir));
     if (cli.telefono && opc("telefonoCliente")) add(T(cli.telefono));
     add(E(1));
@@ -559,7 +559,7 @@
     if (pago.vendedor) add(par(vocP("vendedor", LP.t("pers.a")) + ":", pago.vendedor, cols));
     add(E(1));
     add(T(vocP("cliente", LP.t("pers.1")) + ":"));
-    add(T(txt(cli.nombre) + (cli.direccion ? " (" + cli.direccion + ")" : "")));
+    add(T(txt(LP.t.val(cli.nombre)) + (cli.direccion ? " (" + cli.direccion + ")" : "")));
     add(E(1));
     add(par(TEXTOS.montoRecibido, dinero(pago.monto), cols, { negrita: true, dobleAlto: true }));
     if (pago.metodo) add(par(TEXTOS.metodo, LP.t.val(pago.metodo), cols));
@@ -677,7 +677,7 @@
     add(T(emp.nombre, "cen"));
     add(par(TEXTOS.fecha, fechaRecibo(new Date()), cols));
     var papelSis = cfg.impresion && cfg.impresion.papelSistema;
-    add(par(LP.t("rec.1b"), papelSis ? LP.t("imps.papel." + papelSis) : papel + " pulgadas", cols));
+    add(par(LP.t("rec.1b"), papelSis ? LP.t("imps.papel." + papelSis) : LP.t("fx.pulgadas", { n: papel }), cols));
     add(par(LP.t("rec.1c"), String(pts), cols));
     add(par(LP.t("rec.1d"), String(cols), cols));
     add(par(LP.t("rec.u"), metodo === "sistema" ? LP.t("imps.metodo") : metodo === "navegador" ? LP.t("imp.n") : "Star PassPRNT", cols));
@@ -1010,7 +1010,7 @@
         copias = 1;
       } else if (copias > 1 && alto1 * copias + altoSep * (copias - 1) > max) {
         var caben = Math.max(1, Math.floor((max + altoSep) / (alto1 + altoSep)));
-        res.aviso = LP.t("rec.1s") + " " + caben + " de " + copias + " " + LP.t("rec.1t");
+        res.aviso = LP.t("rec.1s") + " " + LP.t("fx.nDe", { n: caben, total: copias }) + " " + LP.t("rec.1t");
         copias = caben;
       }
       var todas = [];

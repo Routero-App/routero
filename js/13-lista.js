@@ -211,7 +211,7 @@ LP.lista = (function () {
         var vistos = {}, grupos = [];
         r.forEach(function (x) { if (!vistos[x.p.id]) { vistos[x.p.id] = { p: x.p, vars: [] }; grupos.push(vistos[x.p.id]); } vistos[x.p.id].vars.push(x.v); });
         items = grupos; total = grupos.length; unidad = [LP.voc("producto"), LP.voc("producto", { plural: true })];
-      } else { items = r; total = r.length; unidad = [LP.t("lista.p"), "presentaciones"]; }
+      } else { items = r; total = r.length; unidad = [LP.t("lista.p"), LP.t("pl.presentaciones")]; }
       var paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
       if (est.pagina >= paginas) est.pagina = paginas - 1;
       var trozo = items.slice(est.pagina * POR_PAGINA, (est.pagina + 1) * POR_PAGINA), h;

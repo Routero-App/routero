@@ -35,10 +35,12 @@ LP.campos = (function () {
   function siNo(v) { return v ? LP.t("campos.si") : LP.t("campos.no"); }
 
   /* ---------- valores ---------- */
-  /** Texto de un número como lo escribió la persona ("12,5" o "12.5" → 12.5) o null si no es un número válido. */
+  /** Texto de un número como lo escribió la persona ("12,5" o "12.5" → 12.5; "1,234" depende del idioma) o null si no es un número válido. */
   function leerNumero(t) {
     var x = String(t).trim().replace(/\s/g, "");
-    if (/^-?\d+,\d{1,2}$/.test(x)) x = x.replace(",", ".");
+    if (/^-?\d{1,3}(\.\d{3})+,\d+$/.test(x)) x = x.replace(/\./g, "").replace(",", ".");                            // 1.234,50 (punto de miles y coma decimal)
+    else if (/^-?\d{1,3},\d{3}$/.test(x)) { if (LP.i18n.idioma() === "es") x = x.replace(",", "."); else x = x.replace(",", ""); }   // "1,234" es ambiguo: inglés → miles (1234), español → decimal (1.234)
+    else if (/^-?\d+,\d{1,2}$/.test(x)) x = x.replace(",", ".");
     else x = x.replace(/,(?=\d{3}(\D|$))/g, "");
     if (!/^-?(\d+(\.\d*)?|\.\d+)$/.test(x)) return null;
     var n = Number(x);
@@ -63,6 +65,16 @@ LP.campos = (function () {
       return { error: true };
     }
     return { v: t.slice(0, MAX_TEXTO) };
+  }
+
+  /** Ids de TODOS los campos definidos (activos o no: los desactivados conservan sus valores). */
+  function definidos(ent) { var o = {}; todos(ent).forEach(function (c) { o[c.id] = true; }); return o; }
+  /** Copia de los valores sin los ids que la empresa no define (el servidor rechaza esos). undefined/no-objeto → igual que entró. */
+  function soloDefinidos(ent, valores) {
+    if (!valores || typeof valores !== "object") return valores;
+    var def = definidos(ent), r = {};
+    Object.keys(valores).forEach(function (k) { if (def[k]) r[k] = valores[k]; });
+    return r;
   }
 
   /* ---------- formulario ---------- */
@@ -101,7 +113,7 @@ LP.campos = (function () {
    * Si el formulario no trae campos (o están deshabilitados) devuelve los previos sin tocarlos.
    */
   function leer(el, ent, previos) {
-    var valores = JSON.parse(JSON.stringify(previos || {}));
+    var valores = soloDefinidos(ent, JSON.parse(JSON.stringify(previos || {})));      // ids que ya no se definen se sueltan al guardar
     var cont = el.querySelector('[data-campos="' + ent + '"]');
     if (!cont) return { valores: valores };
     el.querySelectorAll('[data-campos="' + ent + '"] .' + CLS_ERR).forEach(function (c) { c.classList.remove(CLS_ERR); });
@@ -117,6 +129,15 @@ LP.campos = (function () {
       if (r.v === undefined) delete valores[c.id]; else valores[c.id] = r.v;
     }
     return { valores: valores };
+  }
+  /** Ids de los campos ACTIVOS de texto o número (los de sí/no no se buscan). */
+  function idsBuscables(ent) { return lista(ent).filter(function (c) { return c.tipo !== "sino"; }).map(function (c) { return c.id; }); }
+  /** Valores (texto/número) de esos ids, unidos con espacios, para la búsqueda de la lista. */
+  function textoBusqueda(ids, valores) {
+    if (!valores) return "";
+    var r = "";
+    for (var i = 0; i < ids.length; i++) { var v = valores[ids[i]]; if (typeof v === "string" || typeof v === "number") r += " " + v; }
+    return r;
   }
   /** Para el detalle: <dt>etiqueta</dt><dd>valor</dd> de los campos activos que tienen valor. */
   function datosHtml(ent, valores) {
@@ -257,5 +278,6 @@ LP.campos = (function () {
   }
 
   return { lista: lista, todos: todos, formHtml: formHtml, leer: leer, datosHtml: datosHtml, columnas: columnas, celdas: celdas, camposImportar: camposImportar,
+           idsBuscables: idsBuscables, textoBusqueda: textoBusqueda, definidos: definidos, soloDefinidos: soloDefinidos,
            desdeTexto: desdeTexto, mostrar: mostrar, leerNumero: leerNumero, nuevoId: nuevoId, pintar: pintar, MAX_TEXTO: MAX_TEXTO };
 })();

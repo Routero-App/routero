@@ -891,6 +891,16 @@ prueba("Subscription restriction preserves operation ID and pending data, contin
   limitado = false; await m.S.sincronizar(); assert.equal(ops(m).length,0);
 });
 
+prueba("Campos personalizados: un id que la empresa no define (ni activo ni desactivado) nunca viaja al servidor", async function () {
+  var m = await arrancar(nuevoMundo()); m.srv.sembrar(); await m.S.sincronizar(); await reposo(m);
+  var defs = { clientes: { fabcd1: 1 }, productos: { fprod1: 1 } };
+  m.ctx.LP.campos = { soloDefinidos: function (ent, v) { var r = {}; Object.keys(v).forEach(function (k) { if (defs[ent][k]) r[k] = v[k]; }); return r; } };
+  var c = m.D.cliente(C1); c.campos = { fabcd1: "ok", fzzzz9: "huerfano" }; m.D.guardarCliente(c); await asentar(m);
+  eq(m.srv.t.clientes[C1].datos.campos, { fabcd1: "ok" });
+  var p = m.D.producto(P1); p.campos = { fprod1: 3, fzzzz9: 1 }; m.D.guardarProducto(p); await asentar(m);
+  eq(m.srv.t.productos[P1].datos.campos, { fprod1: 3 });
+});
+
 prueba("Campos personalizados: los valores (por id del campo) viajan con el cliente y el producto solo cuando existen, y el otro dispositivo los recibe", async function () {
   var m = await arrancar(nuevoMundo()); m.srv.sembrar(); await m.S.sincronizar(); await reposo(m);
   // sin valores: ni el alta ni una edición mandan "campos" (la empresa que no los usa sincroniza lo de siempre)

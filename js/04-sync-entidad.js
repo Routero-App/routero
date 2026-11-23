@@ -132,15 +132,16 @@ LP.syncEntidad = (function () {
   /* ---- clientes ---- */
   var CAMPOS_CLIENTE = ["nombre", "direccion", "telefono", "activo", "chofer_preferido", "precios_especiales", "campos"];
   /** Valores de los campos personalizados (js/28-campos.js): solo viajan cuando hay alguno o ya había (así un registro sin ellos no genera cambios). */
-  function camposPers(reg, remoto) {
+  function camposPers(reg, remoto, ent) {
     var v = reg.campos && typeof reg.campos === "object" ? reg.campos : {};
+    if (LP.campos && LP.campos.soloDefinidos) v = LP.campos.soloDefinidos(ent, v);   // el servidor rechaza ids que la empresa no define: nunca se mandan
     return Object.keys(v).length || (remoto && remoto.campos !== undefined) ? JSON.parse(JSON.stringify(v)) : undefined;
   }
   function camposCliente(c) {
     var r = { nombre: String(c.nombre || ""), direccion: String(c.direccion || ""), telefono: String(c.telefono || ""),
              activo: c.estadoCliente !== "Inactivo", chofer_preferido: UUID.test(c.choferPreferido || "") ? c.choferPreferido : null };
     if (LP.permisos ? LP.permisos.puede("catalogo:editar") : sesion().rol === "dueno") r.precios_especiales = JSON.parse(JSON.stringify(c.preciosEspeciales || {}));
-    var cp = camposPers(c, c.remoto); if (cp !== undefined) r.campos = cp;
+    var cp = camposPers(c, c.remoto, "clientes"); if (cp !== undefined) r.campos = cp;
     return r;
   }
   function difCampos(actual, base, claves) {
@@ -195,7 +196,7 @@ LP.syncEntidad = (function () {
   function camposProducto(p) {
     var r = { nombre: String(p.nombre || ""), activo: p.activo !== false, foto_url: String(p.fotoUrl || ""), foto: String(p.foto || ""),
              categoria: recortar(p.categoria || "General", 120) };
-    var cp = camposPers(p, p.remoto); if (cp !== undefined) r.campos = cp;
+    var cp = camposPers(p, p.remoto, "productos"); if (cp !== undefined) r.campos = cp;
     return r;
   }
   function opProducto(p) {

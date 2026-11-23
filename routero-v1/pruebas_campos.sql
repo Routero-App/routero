@@ -1,8 +1,9 @@
--- Pruebas de los CAMPOS PERSONALIZADOS de clientes y productos en el servidor (20261123000500 y 20261123000600). Corre sobre todas las migraciones de Routero.
+-- Pruebas de los CAMPOS PERSONALIZADOS de clientes y productos en el servidor (20261123000500, 20261123000600 y 20261123000700). Corre sobre todas las migraciones de Routero.
 -- Cualquier fallo lanza una excepción y detiene el script. Todo dentro de una transacción que se revierte.
 --   1. La definición viaja en la personalización: solo config:empresa la guarda; se valida estructura, tipos y tamaños
 --   2. Los valores viven en datos.campos de la fila: clientes:editar / catalogo:editar siguen mandando; se validan clave, tipo y tamaño
 --   4. Los campos de PRODUCTOS además exigen catalogo:editar al guardar la personalización (20261123000600); clientes siguen con config:empresa
+--   5. Un valor solo puede usar el id de un campo definido en la empresa (activo o no); lo demás se rechaza con 22023 (20261123000700)
 --   3. Una edición posterior (otro campo del cliente) conserva los valores; lo anterior sin "campos" sigue igual; funciones cerradas
 begin;
 insert into auth.users(id,email,email_confirmed_at)
@@ -83,7 +84,10 @@ begin
   -- una empresa sin campos sigue guardando lo de siempre (sin la clave)
   r := pg_temp.guardar('{"v":1}');
   if (r->>'estado') <> 'aplicada' then raise exception '1d sin campos sigue valiendo'; end if;
-  perform pg_temp.guardar(jsonb_build_object('campos', jsonb_build_object('clientes', jsonb_build_array(pg_temp.campo('fabcd1', 'Birthday')))));
+  -- deja definidos los campos que usan los valores de la sección 2 (20261123000700: un valor exige que su campo esté definido)
+  perform pg_temp.guardar(jsonb_build_object('campos', jsonb_build_object(
+    'clientes', jsonb_build_array(pg_temp.campo('fabcd1', 'Birthday'), pg_temp.campo('fabcd2', 'Credit limit', 'numero'), pg_temp.campo('fabcd3', 'Tax exempt', 'sino')),
+    'productos', jsonb_build_array(pg_temp.campo('fprod1', 'Shelf life (days)', 'numero')))));
 end $$;
 
 -- ===== 2. Valores en la fila del cliente y del producto
@@ -187,5 +191,37 @@ begin
   perform pg_temp.falla(format('select pg_temp.guardar(%L::jsonb)', jsonb_build_object('campos', jsonb_build_object('productos', '"x"'::jsonb))::text), '22023');
   if has_function_privilege('authenticated', 'routero_private.guardar_personalizacion_sin_catalogo(uuid,jsonb)', 'execute') then raise exception '4f la función interna sigue cerrada'; end if;
   if not has_function_privilege('authenticated', 'routero_private.guardar_personalizacion(uuid,jsonb)', 'execute') then raise exception '4g el envoltorio sigue abierto a authenticated'; end if;
+end $$;
+
+-- ===== 5. Los valores solo pueden usar ids definidos en la empresa (20261123000700); los desactivados siguen contando
+do $$
+declare c uuid := pg_temp.id('c3',1); b uuid := pg_temp.id('b3',1); r jsonb; v0 integer;
+begin
+  perform pg_temp.como(pg_temp.u(1));
+  perform pg_temp.guardar(jsonb_build_object('campos', jsonb_build_object(
+    'clientes', jsonb_build_array(pg_temp.campo('fabcd1', 'Birthday'), pg_temp.campo('fabcd2', 'Old code', 'texto', '{"activo":false}')),
+    'productos', jsonb_build_array(pg_temp.campo('fprod1', 'Shelf life (days)', 'numero')))));
+  -- id sin definir: rechazado (cliente y producto); un id de productos no vale en clientes y al revés; el id válido junto a uno ajeno tampoco
+  perform pg_temp.falla(format('select pg_temp.aplicar(%L, %L, %L::jsonb, 920)', 'clientes', c, '{"campos":{"fzzzz9":"x"}}'), '22023');
+  perform pg_temp.falla(format('select pg_temp.aplicar(%L, %L, %L::jsonb, 921)', 'productos', b, '{"campos":{"fzzzz9":1}}'), '22023');
+  perform pg_temp.falla(format('select pg_temp.aplicar(%L, %L, %L::jsonb, 922)', 'clientes', c, '{"campos":{"fprod1":3}}'), '22023');
+  perform pg_temp.falla(format('select pg_temp.aplicar(%L, %L, %L::jsonb, 923)', 'productos', b, '{"campos":{"fabcd1":"x"}}'), '22023');
+  perform pg_temp.falla(format('select pg_temp.aplicar(%L, %L, %L::jsonb, 924)', 'clientes', c, '{"campos":{"fabcd1":"ok","fzzzz9":"x"}}'), '22023');
+  -- el rechazo no cambia la fila
+  if pg_temp.q(format($q$select count(*) from public.clientes where id = %L and datos #> '{campos,fzzzz9}' is null$q$, c)) <> 1 then raise exception '5a un rechazo no cambia la fila'; end if;
+  -- un campo desactivado sigue definido: se puede guardar su valor
+  r := pg_temp.aplicar('clientes', c, '{"campos":{"fabcd1":"May 5","fabcd2":"viejo"}}', 925);
+  if r->>'estado' <> 'aplicada' then raise exception '5b un campo desactivado sigue definido: %', r; end if;
+  r := pg_temp.aplicar('clientes', c, '{"campos":{}}', 926);
+  if r->>'estado' <> 'aplicada' then raise exception '5c campos vacío vale: %', r; end if;
+  -- sin la clave "campos" nada cambia (otros datos del cliente)
+  r := pg_temp.aplicar('clientes', c, '{"telefono":"215-555-0101"}', 927);
+  if r->>'estado' <> 'aplicada' then raise exception '5d sin campos sigue igual: %', r; end if;
+  -- una empresa sin definición alguna: cualquier valor se rechaza, pero vaciar (campos {}) y editar lo demás siguen valiendo
+  perform pg_temp.como(pg_temp.u(5));
+  r := public.routero_aplicar(pg_temp.id('e3',2), pg_temp.id('0c', 928), 'clientes', pg_temp.id('c3',2), 1, '{"campos":{}}');
+  if r->>'estado' <> 'aplicada' then raise exception '5e empresa sin campos: campos vacío vale: %', r; end if;
+  perform pg_temp.falla(format('select public.routero_aplicar(%L, %L, %L, %L, 2, %L::jsonb)', pg_temp.id('e3',2), pg_temp.id('0c', 929), 'clientes', pg_temp.id('c3',2), '{"campos":{"fabcd1":"x"}}'), '22023');
+  if has_function_privilege('authenticated', 'routero_private.validar_cambios_sin_ids_definidos(uuid,text,jsonb)', 'execute') then raise exception '5f la función interna sigue cerrada'; end if;
 end $$;
 rollback;

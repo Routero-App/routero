@@ -120,6 +120,46 @@ prueba("leer: obligatorio, número y sí/no se validan; opcional vacío se quita
   igual(K.leer({ querySelector: function () { return null; } }, "clientes", { fabcd1: "ok" }).valores, { fabcd1: "ok" }, "un formulario sin campos conserva lo que había");
 });
 
+prueba("leerNumero: \"1,234\" depende del idioma (inglés → 1234, español → 1.234); lo inequívoco vale igual en los dos", function () {
+  var en = cargar(undefined, null, "en").LP.campos.leerNumero, es = cargar(undefined, null, "es").LP.campos.leerNumero;
+  igual(en("1,234"), 1234); igual(es("1,234"), 1.234);
+  igual(en("-1,234"), -1234); igual(es("-1,234"), -1.234);
+  igual(en("123,456"), 123456); igual(es("123,456"), 123.456);
+  [en, es].forEach(function (f, i) {
+    var n = i ? "es" : "en";
+    igual(f("12,5"), 12.5, n); igual(f("12.5"), 12.5, n); igual(f("1,234.50"), 1234.5, n); igual(f("1.234,50"), 1234.5, n); igual(f("1,234,567"), 1234567, n);
+    igual(f("0,75"), 0.75, n); igual(f("1234"), 1234, n); igual(f("abc"), null, n); igual(f("1,2,3"), null, n);
+  });
+});
+
+prueba("Búsqueda: solo campos ACTIVOS de texto y número (no sí/no ni desactivados) y se junta con el texto de la lista", function () {
+  var C = cargar({ clientes: CLIENTES }), K = C.LP.campos;
+  igual(K.idsBuscables("clientes"), ["fabcd1", "fabcd2"], "texto y número activos; sí/no y desactivados fuera");
+  var ids = K.idsBuscables("clientes"), v = { fabcd1: "Mayo Tres", fabcd2: 1250.5, fabcd3: true, fabcd4: "viejo" };
+  var texto = "Tienda Uno" + K.textoBusqueda(ids, v);
+  igual(C.LP.util.coincide(texto, "mayo 1250"), true, "texto y número, sin importar mayúsculas");
+  igual(C.LP.util.coincide(texto, "MAYO tienda"), true);
+  igual(C.LP.util.coincide(texto, "true"), false, "el sí/no no se busca");
+  igual(C.LP.util.coincide(texto, "viejo"), false, "un campo desactivado no se busca");
+  igual(K.textoBusqueda(ids, undefined), "", "un registro sin valores");
+  igual(K.textoBusqueda(ids, { fabcd1: null, fabcd2: { x: 1 } }), "", "solo texto y números");
+  igual(cargar(undefined).LP.campos.idsBuscables("clientes"), [], "sin campos: nada que buscar");
+  // 5.000 clientes: la búsqueda con campos sigue siendo rápida
+  var regs = []; for (var i = 0; i < 5000; i++) regs.push({ nombre: "Cliente " + i, campos: { fabcd1: "Nota " + i, fabcd2: i } });
+  var t0 = Date.now(), n = regs.filter(function (r) { return C.LP.util.coincide(r.nombre + K.textoBusqueda(ids, r.campos), "nota 4999"); }).length;
+  igual(n, 1); if (Date.now() - t0 > 1500) throw new Error("demasiado lento: " + (Date.now() - t0) + " ms");
+});
+
+prueba("Ids no definidos: soloDefinidos los suelta (los desactivados cuentan como definidos) y leer no los devuelve", function () {
+  var C = cargar({ clientes: CLIENTES }), K = C.LP.campos;
+  igual(ord(K.soloDefinidos("clientes", { fabcd1: "a", fabcd4: "viejo", fzzzz9: "huérfano", fprod1: 3 })), { fabcd1: "a", fabcd4: "viejo" });
+  igual(K.soloDefinidos("productos", { fabcd1: "a" }), {}, "los ids de clientes no valen en productos");
+  igual(K.soloDefinidos("clientes", undefined), undefined);
+  var r = K.leer(formulario(C, "clientes", { fabcd1: "x", fabcd2: "1", fabcd3: "" }), "clientes", { fzzzz9: "huérfano", fabcd4: "viejo" });
+  igual(ord(r.valores), { fabcd1: "x", fabcd2: 1, fabcd4: "viejo" }, "el id huérfano se suelta, el desactivado se conserva");
+  igual(K.leer({ querySelector: function () { return null; } }, "clientes", { fzzzz9: "x", fabcd1: "ok" }).valores, { fabcd1: "ok" }, "también sin campos en el formulario");
+});
+
 prueba("Idioma: etiquetas del formulario y mensajes salen en inglés cuando el idioma es inglés (sin español)", function () {
   var C = cargar({ clientes: CLIENTES }, null, "en"), K = C.LP.campos;
   var r = K.leer(formulario(C, "clientes", { fabcd2: "" }), "clientes", {});

@@ -140,7 +140,7 @@ echo "✓ hallazgo 8: venta_anular y ruta_guardar piden primero la fila de route
 
 echo "== Routero con personalización (20261120): perfiles en regresión + pruebas de la personalización por empresa"
 boot lp_pers
-for m in supabase/migrations/20261116*.sql supabase/migrations/20261118*.sql supabase/migrations/20261119*.sql supabase/migrations/20261120*.sql supabase/migrations/20261121*.sql; do psqlq "$PGURL/lp_pers" -f "$m"; done
+for m in supabase/migrations/20261116*.sql supabase/migrations/20261118*.sql supabase/migrations/20261119*.sql supabase/migrations/20261120*.sql supabase/migrations/20261121*.sql supabase/migrations/20261123*.sql; do psqlq "$PGURL/lp_pers" -f "$m"; done
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_perfiles.sql
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_personalizacion.sql
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_precio_especial.sql
@@ -155,6 +155,7 @@ echo "✓ bases (20261121000500): alta/edición con versión e idempotencia, val
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_eliminar_cuenta.sql
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_suscripciones.sql
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_facturacion.sql
+psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_entrega_evidencia.sql
 echo "✓ eliminación: propietario, último gestor, aislamiento, Storage/Auth, reintentos y retención"
 echo "✓ panel: permisos, aislamiento, periodos, cobros, rutas y módulos"
 echo "✓ personalización de la ruta del chofer (20261121000100): vistas.ruta (modo lista/zona y cinco campos booleanos) se acepta y se guarda; modos, campos, claves y tipos inválidos se rechazan con 22023 sin cambiar la versión; la plantilla sigue validándose"

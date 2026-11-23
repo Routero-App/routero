@@ -34,3 +34,19 @@ Estas opciones controlan presentación, no autorización. Los perfiles y las reg
 Ocultar el saldo no revoca el permiso de cobrar: quien lo tenga puede abrir el formulario de pago, que muestra los importes necesarios.
 
 Validación: `node pruebas/prueba_ruta_chofer.js` (render real con datos simulados, agrupación, defaults, campos, HTML seguro, permisos y estados vacíos).
+
+## Evidencia de entrega entre dispositivos
+
+Al marcar entregado, el estado, el nombre del receptor y la firma nueva se guardan en la misma transacción local que la operación pendiente de la parada. El diálogo espera ese guardado antes de confirmar. Sin conexión, la operación conserva su identificador para enviarse al recuperar la red.
+
+La evidencia pertenece a `venta.entrega` (`firma`, `firmaNombre`, `recibidoPor`, `entregadoEn`); no sustituye la firma de venta ni la del recibo. Tras sincronizar, otro dispositivo autorizado recibe la evidencia en los datos de la parada y puede abrir **View delivery signature / Ver firma de entrega**. Confirmar sin una firma nueva conserva la anterior; la firma sigue siendo opcional.
+
+El servidor comprueba versión de la parada, permiso y ruta del chofer, empresa y estado de suscripción. Repetir el mismo `op_id` devuelve la respuesta anterior. Los clientes anteriores que envían solo el estado conservan la evidencia existente. Un conflicto se mantiene para revisión en la cola, sin sobrescribir la versión remota.
+
+El PNG se limita a 400 × 1200 píxeles y 200.022 caracteres de data URL; los nombres a 120 caracteres. La hora de captura offline se conserva separada de `registrado_en_servidor`, que asigna el servidor. No son pruebas de identidad del firmante.
+
+### Orden de despliegue
+
+Aplicar primero `20261123000200_routero_entrega_evidencia.sql` al entorno Routero correspondiente; después publicar el cliente. Nunca aplicar esta migración al Supabase del piloto. Un servidor anterior rechaza las claves nuevas: no considerar finalizada una entrega entre dispositivos hasta comprobar la cola vacía y la lectura en el segundo dispositivo.
+
+Validación adicional: `pruebas/prueba_sync_entidad.js` cubre cola offline, transacción local, reconexión, preservación de firma previa y lectura en otro dispositivo. `routero-v1/pruebas_entrega_evidencia.sql` se ejecuta en PostgreSQL desechable desde `pruebas/sql.sh`.

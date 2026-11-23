@@ -2273,5 +2273,8 @@ LP.i18n.registrar("en", "English", {
   "plan.menu": "My plan",
   "adm.menu": "Routero admin",
   "plan.titulo": "My plan",
-  "plan.ver": "View subscription and limits"
+  "plan.ver": "View subscription and limits",
+  "ent.ver_firma": "View delivery signature",
+  "ent.evidencia_error": "Could not save delivery. Check the recipient and signature."
 });
+

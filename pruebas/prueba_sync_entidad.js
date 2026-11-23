@@ -38,7 +38,7 @@ function crearServidor() {
         if (a.p_version === 0) { if (fila) return { data: { estado: "conflicto_o_inaccesible" } }; fila = poner(a.p_entidad, a.p_id, { version: 1, datos: a.p_cambios }); }
         else {
           if (!fila || fila.version !== a.p_version) return { data: { estado: "conflicto_o_inaccesible" } };
-          if (a.p_entidad === "paradas") fila = poner("paradas", a.p_id, { version: fila.version + 1, estado: a.p_cambios.estado });
+          if (a.p_entidad === "paradas") { var evidencia = Object.assign({}, a.p_cambios); delete evidencia.estado; fila = poner("paradas", a.p_id, { version: fila.version + 1, estado: a.p_cambios.estado, datos: Object.assign({}, fila.datos, evidencia) }); }
           else fila = poner(a.p_entidad, a.p_id, { version: fila.version + 1, datos: Object.assign({}, fila.datos, a.p_cambios) });
         }
         return { data: { estado: "aplicada", version: fila.version, revision: s.rev } };
@@ -212,7 +212,7 @@ function crearServidor() {
       if (s.perderRespuesta > 0 && nombre !== "routero_cambios_desde") { s.perderRespuesta--; return { error: { message: "AbortError: The operation was aborted due to timeout", code: "" } }; }
       return r;
     } }; },
-    channel: function (n) { var ch = { on: function (t, f, cb) { s.alSenal = cb; return ch; }, subscribe: function (cb) { s.suscrito = cb; return ch; } }; return ch; } };
+    channel: function (n) { var ch = { on: function (t, f, cb) { s.alSenal = cb; return ch; }, subscribe: function (cb) { s.suscrito = cb; return ch; }, unsubscribe: function () {} }; return ch; } };
   };
   /** Catálogo y cliente que existen en el servidor (los crea el administrador). */
   s.sembrar = function () {
@@ -631,12 +631,38 @@ prueba("Chofer: recibe las ventas (con líneas y cobros) y los clientes de las p
   assert.ok(!c.D.producto(P1) || !c.D.producto(P1).variantes.some(function (x) { return x.remota; }), "ni el catálogo de Routero");
   assert.ok(c.D.paradas(fecha, CAM).length === 2, "la ruta de hoy se arma completa");
   // el chofer marca una entrega y cobra el saldo: viaja y vuelve sin duplicar
-  c.D.actualizarEntrega(v1.venta.id, { estado: "entregado", recibidoPor: "Luis" }); await asentar(c);
+  var png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLttAAAAABJRU5ErkJggg==";
+  assert.throws(function () { c.D.actualizarEntrega(v1.venta.id, { estado: "entregado", recibidoPor: "Luis", firma: "data:image/png;base64,iVBORw0KGgoAAAAA" }); });
+  assert.equal(c.D.venta(v1.venta.id).entrega.estado, "pendiente");
+  srv.desconectado = true;
+  c.D.actualizarEntrega(v1.venta.id, { estado: "entregado", recibidoPor: "Luis", firma: png, firmaNombre: "Luis" });
+  await c.D.guardarAhora();
+  var entregaPendiente = ops(c).find(function (o) { return o.entidad === "paradas"; });
+  assert.equal(entregaPendiente.cambios.firma, png); assert.equal(entregaPendiente.cambios.recibido_por, "Luis");
+  assert.ok(c.idb.transacciones.some(function (t) { return t.includes("ventas") && t.includes("cola"); }), "venta y cola se guardan juntas");
+  assert.equal(c.idb.kv.get("ventas").find(function (v) { return v.id === v1.venta.id; }).entrega.firma, png);
+  assert.ok(!c.D.venta(v1.venta.id).firma, "la firma de venta no se sustituye");
+  await c.S.sincronizar();
+  var anterior = c, opId = entregaPendiente.op_id;
+  anterior.S.detener();
+  // Una recarga crea un nuevo contexto y conserva IndexedDB y la misma identidad.
+  c = await arrancar(nuevoMundo({ srv: srv, idb: anterior.idb, sesion: anterior.sesion, cerrojo: { tomado: false } }));
+  var alRecargar = c.D.venta(v1.venta.id).entrega;
+  assert.equal(alRecargar.estado, "entregado"); assert.equal(alRecargar.firma, png); assert.equal(alRecargar.recibidoPor, "Luis");
+  assert.equal(alRecargar.firmaNombre, "Luis");
+  var operacionRecargada = ops(c).find(function (o) { return o.entidad === "paradas"; });
+  assert.equal(operacionRecargada.op_id, opId); assert.equal(operacionRecargada.cambios.firma, png);
+  assert.equal(operacionRecargada.cambios.recibido_por, "Luis");
+  srv.desconectado = false; await c.S.sincronizar();
   var saldo = c.D.saldoVenta(c.D.venta(v1.venta.id));
   c.D.registrarPago({ clienteId: C1, monto: saldo, metodo: "Efectivo" }); await asentar(c); await c.S.sincronizar();
   assert.equal(ops(c).length, 0, JSON.stringify(ops(c).map(function (o) { return [o.accion, o.estado, o.error]; })));
   assert.equal(c.D.pagadoVenta(v1.venta.id), c.D.venta(v1.venta.id).total); assert.equal(c.D.pagos().length, 2);
   await d.S.sincronizar(); assert.equal(d.D.pagadoVenta(v1.venta.id), d.D.venta(v1.venta.id).total);
+  assert.equal(d.D.venta(v1.venta.id).entrega.firma, png); assert.equal(d.D.venta(v1.venta.id).entrega.recibidoPor, "Luis");
+  assert.equal(d.D.venta(v1.venta.id).entrega.firmaNombre, "Luis"); assert.ok(!d.D.venta(v1.venta.id).firma);
+  c.D.actualizarEntrega(v1.venta.id, { estado: "entregado", recibidoPor: "Luis" }); await asentar(c);
+  await d.S.sincronizar(); assert.equal(d.D.venta(v1.venta.id).entrega.firma, png, "confirmar sin firma nueva conserva la anterior");
   // el despacho le quita la parada de la venta 2: el chofer recibe la lápida (venta, líneas y el cliente 2 que ya nadie de su ruta usa)
   d.D.actualizarEntrega(v2.venta.id, { camionId: "" }); await asentar(d); await d.S.sincronizar();
   await c.S.sincronizar();
@@ -727,7 +753,7 @@ prueba("Rutas: una ruta por camión y día, espera a las ventas y las ediciones 
   m.D.actualizarEntrega(a.venta.id, { estado: "entregado", recibidoPor: "Luis" });
   await asentar(m); m.srv.desconectado = false;
   var op = ops(m).filter(function (o) { return o.entidad === "paradas"; })[0];
-  eq(op.cambios, { estado: "entregada" }); assert.equal(op.version_base, m.srv.t.paradas[m.D.venta(a.venta.id).entrega.paradaId].version);
+  assert.equal(op.cambios.estado, "entregada"); assert.equal(op.cambios.recibido_por, "Luis"); assert.equal(op.cambios.entregado_en, m.D.venta(a.venta.id).entrega.entregadoEn); assert.equal(op.version_base, m.srv.t.paradas[m.D.venta(a.venta.id).entrega.paradaId].version);
   await m.S.sincronizar();
   assert.equal(ops(m).length, 0); assert.equal(m.srv.t.paradas[m.D.venta(a.venta.id).entrega.paradaId].estado, "entregada");
   // conflicto de ruta: otra persona la cambió
@@ -874,5 +900,6 @@ prueba("Subscription restriction preserves operation ID and pending data, contin
   console.log(ok + " ✓   " + mal + " ✗");
   process.exit(mal ? 1 : 0);
 })();
+
 
 

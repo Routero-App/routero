@@ -30,7 +30,7 @@ Email {{correoPrivacidad}} from your account email with the business name, the d
 Routero currently has no in-app purchases. If purchases are ever made through the Apple App Store or Google Play, their refund processes apply to those purchases, and we will say so before you buy.
 
 ### 8. Contact
-{{operador}}, {{direccionComercial}}, United States. Email: {{correoPrivacidad}}
+{{operador}}. Email: {{correoPrivacidad}}
 
 ## Español
 
@@ -62,4 +62,4 @@ Escriba a {{correoPrivacidad}} desde el correo de su cuenta con el nombre del ne
 Routero hoy no tiene compras dentro de la app. Si algún día se hacen compras por la App Store de Apple o Google Play, a esas compras se aplican los procesos de reembolso de esas tiendas, y se lo diremos antes de comprar.
 
 ### 8. Contacto
-{{operador}}, {{direccionComercial}}, Estados Unidos. Correo: {{correoPrivacidad}}
+{{operador}}. Correo: {{correoPrivacidad}}

@@ -66,7 +66,9 @@ LP.perfilesUI = (function () {
         '<p class="sub mt-s">' + LP.t("perf.d") + '</p>' +
         '<div id="pf-matriz">' + grupos.map(function (g) {
           return '<fieldset class="mt-s" style="border:1px solid var(--borde,#ddd);border-radius:8px;padding:8px 12px"><legend class="negrita">' + esc(g) + "</legend>" + porGrupo[g].map(function (c) {
-            return '<label class="casilla"><input type="checkbox" data-p="' + esc(c[0]) + '"' + (p.permisos.indexOf(c[0]) >= 0 ? " checked" : "") + "> " + esc(c[1]) + "</label>";
+            return '<label class="casilla"><input type="checkbox" data-p="' + esc(c[0]) + '"' + (p.permisos.indexOf(c[0]) >= 0 ? " checked" : "") + "> " + esc(c[1]) + "</label>" +
+              // S-14: perfiles:editar no equivale a ser el dueño; el servidor solo deja dar permisos que quien edita ya tiene
+              (c[0] === "perfiles:editar" ? '<p class="sub" id="pf-nota-editar">' + esc(LP.t("perm.nota")) + "</p>" : "");
           }).join("") + "</fieldset>";
         }).join("") + "</div>" +
         '<div id="pf-error-m" class="login-error" role="alert"></div>';

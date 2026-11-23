@@ -97,3 +97,20 @@ fieldset { min-width: 0; }
 /* Personalizar: los cinco apartados caben en un teléfono (pasan a otra línea en vez de ensanchar la pantalla) */
 .segmentado.pz-apartados { display: flex; flex-wrap: wrap; max-width: 100%; }
 .segmentado.pz-apartados button { flex: 1 1 auto; padding: 0 12px; }
+
+/* Reportes (js/30-reportes.js): filtros, cifras, gráfica de barras en SVG y tablas que se deslizan de lado */
+.rep-fila { align-items: flex-end; gap: 16px; }
+.rep-fila .campo { min-width: 180px; }
+.rep-vistas { display: flex; flex-wrap: wrap; max-width: 100%; }
+.rep-vistas button { flex: 1 1 auto; padding: 0 12px; }
+.rep-h2 { font-size: 1.0625rem; margin: 0; }
+.rep-indicador { min-height: 96px; }
+.rep-indicador .valor { font-size: 1.5rem; }
+.rep-tabla caption { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }   /* el título visible es el h2 del bloque */
+.rep-tabla tbody tr:last-child th, .rep-tabla tfoot th { border-bottom: 0; }
+.rep-tabla th[scope="row"] { font-weight: 600; color: var(--texto); font-size: 0.875rem; text-transform: none; white-space: normal; }
+.rep-tabla .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rep-tabla tfoot th, .rep-tabla tfoot td { font-weight: 700; border-top: 2px solid var(--borde); }
+.rep-tabla:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+.rep-grafica { width: 100%; height: 140px; display: block; margin: 0 0 12px; fill: var(--acento); }
+@media (max-width: 700px) { .rep-cifras.r4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rep-fila .campo { min-width: 0; flex: 1 1 140px; } }

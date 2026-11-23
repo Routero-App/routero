@@ -447,6 +447,7 @@
         '<div class="grupo-botones"><button type="button" class="btn btn-primario" data-a="exportar">' + IC.descargar + LP.t("cfg.3x") + '</button>' +
         '<label class="btn" style="position:relative">' + IC.subir + LP.t("cfg.3y") + '<input type="file" id="cr-archivo" accept=".json,application/json" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label></div>' +
         (LP.pers.modulo("reportes") ? '<p class="seccion-titulo mt">' + LP.t("cfg.3z") + '</p><div class="grupo-botones">' +
+        (LP.permisos.puede("ver:reportes") ? '<a class="btn btn-primario" href="#/reportes" id="cfg-reportes">' + LP.t("rep.abrir") + "</a>" : "") +
         ["clientes", "productos", "ventas", "pagos"].map(function (k) { return '<button type="button" class="btn" data-csv="' + k + '">' + IC.descargar + esc(k.charAt(0).toUpperCase() + k.slice(1)) + "</button>"; }).join("") + "</div>" : "") +
         (LP.pers.modulo("importar") ? '<p class="seccion-titulo mt">' + LP.t("cfg.40") + '</p><div class="grupo-botones"><a class="btn" href="#/config/importar-clientes">' + IC.subir + LP.t("cfg.41") + ' ' + esc(voc("cliente", { plural: true })) + '</a><a class="btn" href="#/config/importar-productos">' + IC.subir + LP.t("cfg.41") + " " + esc(voc("producto", { plural: true })) + "</a></div>" : "");
       ui.al(el, "click", "[data-a]", function () {

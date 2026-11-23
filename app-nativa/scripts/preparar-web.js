@@ -3,7 +3,7 @@
    Uso (desde app-nativa/):  npm run web
         node scripts/preparar-web.js [--sin-build] [--produccion]
 
-   Pasos (los mismos que usa Netlify, ver netlify.toml):
+   Pasos (los mismos que el build de Cloudflare Pages, ver herramientas/build-pages.js; sin _headers, que dentro de la app no se usa):
      1) node build.js                       → dist/sitio/        (con ROUTERO_COMERCIAL=1 si --produccion: se detiene si los
                                                                   documentos legales siguen en borrador)
      2) node herramientas/sitio-con-login.js → enciende el inicio de sesión de Routero en dist/sitio

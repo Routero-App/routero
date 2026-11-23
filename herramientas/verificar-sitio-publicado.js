@@ -1,26 +1,26 @@
 #!/usr/bin/env node
 "use strict";
-/* Revisa lo que se PUBLICA (dist/sitio armado con el comando de netlify.toml) y las cabeceras de netlify.toml (S-04 y S-12 de la
-   auditoría del 23 nov 2026). Falla (código 1) si:
-     - netlify.toml no publica dist/sitio, o su Content-Security-Policy/cabeceras no cumplen lo exigido (ver revisarCabeceras);
+/* Revisa lo que se PUBLICA (dist/sitio armado con node herramientas/build-pages.js app, el comando de Cloudflare Pages) y sus cabeceras
+   (S-04 y S-12 de la auditoría del 23 nov 2026). Falla (código 1) si:
+     - las cabeceras de herramientas/cabeceras.js (la única fuente) no cumplen lo exigido (ver revisarCabeceras);
+     - falta dist/sitio/_headers, no es válido para Cloudflare Pages o no coincide EXACTAMENTE con herramientas/cabeceras.js;
      - dist/sitio lleva archivos fuera de la lista permitida (auditoria/, routero-v1/, supabase/, pruebas/, herramientas/, .md, .sql,
        .py, .env, source maps…) o datos-empresas/ con algo distinto de fotos;
      - index.html/páginas llevan <script> o manejadores (onclick=…) en línea, o scripts externos;
      - aparece cualquier clave o URL que no sea la publicable de Routero (la del piloto, service_role, sb_secret_, JWT, llaves
        privadas, tokens de Google/GitHub…), o js/supabase-config.js no es el neutro (LP_SUPABASE = null).
-   Uso: node herramientas/verificar-sitio-publicado.js [carpeta=dist/sitio]      Como módulo: { revisarCabeceras, revisarSitio }. */
+   Uso: node herramientas/verificar-sitio-publicado.js [carpeta=dist/sitio]
+   Como módulo: { directivas, revisarCabeceras, leerCabecerasPublicadas, revisarSitio }. */
 const fs = require("node:fs"), path = require("node:path");
+const C = require("./cabeceras.js");
 const RAIZ = path.join(__dirname, "..");
 
-function leerToml(ruta) {
-  const t = fs.readFileSync(ruta || path.join(RAIZ, "netlify.toml"), "utf8");
-  const cabeceras = {}, mp = /\[\[headers\]\]([\s\S]*?)(?=\n\[\[|\n\[(?!\[)|$)/g;
-  let m;
-  while ((m = mp.exec(t))) {
-    if (!/for\s*=\s*"\/\*"/.test(m[1])) continue;
-    m[1].replace(/^\s*([A-Za-z-]+)\s*=\s*"((?:[^"\\]|\\.)*)"\s*$/gm, (_, k, v) => { cabeceras[k] = v; });
-  }
-  return { texto: t, cabeceras, publish: (/^\s*publish\s*=\s*"([^"]+)"/m.exec(t) || [])[1], comando: (/^\s*command\s*=\s*"([^"]+)"/m.exec(t) || [])[1] };
+/* <carpeta>/_headers tal como lo servirá Cloudflare Pages: { existe, texto, reglas, errores, cabeceras (las de "/*") }. */
+function leerCabecerasPublicadas(carpeta) {
+  const f = path.join(carpeta || path.join(RAIZ, C.CARPETA), "_headers");
+  if (!fs.existsSync(f)) return { existe: false, texto: "", reglas: {}, errores: [], cabeceras: {} };
+  const texto = fs.readFileSync(f, "utf8"), r = C.leerHeaders(texto);
+  return { existe: true, texto, reglas: r.reglas, errores: r.errores, cabeceras: r.reglas["/*"] || {} };
 }
 
 function directivas(csp) {
@@ -29,17 +29,16 @@ function directivas(csp) {
   return d;
 }
 
-/* Devuelve la lista de problemas (vacía = bien). */
-function revisarCabeceras(toml) {
-  const mal = [], h = toml.cabeceras, d = directivas(h["Content-Security-Policy"]);
-  if (toml.publish !== "dist/sitio") mal.push("netlify.toml debe publicar dist/sitio (publica: " + toml.publish + ")");
+/* h = { cabecera: valor } (la regla "/*"). Devuelve la lista de problemas (vacía = bien). */
+function revisarCabeceras(h) {
+  const mal = [], d = directivas(h["Content-Security-Policy"]);
   if (!h["Content-Security-Policy"]) return mal.concat("falta Content-Security-Policy");
   const tiene = (dir, v) => (d[dir] || []).includes(v);
   const exacto = (dir, esperado) => JSON.stringify(d[dir]) === JSON.stringify(esperado);
   if (!exacto("default-src", ["'self'"])) mal.push("default-src debe ser 'self'");
   if (!exacto("script-src", ["'self'"])) mal.push("script-src debe ser exactamente 'self' (sin 'unsafe-inline', 'unsafe-eval', hashes ni orígenes)");
   if (Object.values(d).some(v => v.includes("'unsafe-eval'"))) mal.push("ninguna directiva puede llevar 'unsafe-eval'");
-  if (Object.entries(d).some(([k, v]) => v.includes("'unsafe-inline'") && !/^style-src(-attr|-elem)?$/.test(k))) mal.push("'unsafe-inline' solo se tolera en style-src (ver el comentario de netlify.toml)");
+  if (Object.entries(d).some(([k, v]) => v.includes("'unsafe-inline'") && !/^style-src(-attr|-elem)?$/.test(k))) mal.push("'unsafe-inline' solo se tolera en style-src (ver el comentario de herramientas/cabeceras.js)");
   if (Object.entries(d).some(([k, v]) => v.includes("*") || v.includes("https:") || v.includes("http:") || v.includes("data:") && k !== "img-src")) mal.push("comodines o esquemas completos (*, https:, http:) y data: fuera de img-src no están permitidos");
   ["connect-src", "img-src"].forEach(k => (d[k] || []).forEach(v => { if (/^https?:\/\//.test(v) && !/^https:\/\/\*\.supabase\.co$/.test(v)) mal.push(k + " permite un origen que no es Supabase: " + v); }));
   if (!(d["connect-src"] || []).includes("https://*.supabase.co") || !(d["connect-src"] || []).includes("wss://*.supabase.co")) mal.push("connect-src debe permitir Supabase (https y wss)");
@@ -56,7 +55,8 @@ function revisarCabeceras(toml) {
   return mal;
 }
 
-const TOPE = ["css", "iconos", "js", "legal", "datos-empresas", "index.html", "sw.js", "manifest.webmanifest", ".nojekyll"];
+// _headers y _redirects: archivos de configuración de Cloudflare Pages (no se sirven como páginas)
+const TOPE = ["css", "iconos", "js", "legal", "datos-empresas", "index.html", "sw.js", "manifest.webmanifest", ".nojekyll", "_headers", "_redirects"];
 const PROHIBIDO = /(^|\/)(auditoria|routero-v1|supabase|pruebas|herramientas|integraciones|app-nativa|datos|node_modules|\.git|\.github)(\/|$)|\.(map|sql|md|py|env|pem|key|p12|jks|keystore|log|bak|orig|zip|tgz|sh)$|(^|\/)\.env|codemagic|package(-lock)?\.json$/i;
 const EXT_OK = { css: /\.css$/, iconos: /\.(png|svg|ico)$/, js: /\.(js|txt)$/, legal: /\.(html|js)$/ };
 const SECRETOS = [
@@ -81,7 +81,7 @@ function recorrer(dir, base, salida) {
 
 function revisarSitio(carpeta) {
   const mal = [];
-  if (!fs.existsSync(carpeta)) return ["no existe " + carpeta + " (corra el comando de build de netlify.toml)"];
+  if (!fs.existsSync(carpeta)) return ["no existe " + carpeta + " (corra node herramientas/build-pages.js app)"];
   const archivos = recorrer(carpeta, "", []).map(f => f.replace(/^\//, ""));
   archivos.forEach(f => {
     const top = f.split("/")[0];
@@ -93,6 +93,14 @@ function revisarSitio(carpeta) {
     else if (top === "legal" && f.split("/").length > 2) mal.push("carpeta inesperada en legal/: " + f);
   });
   ["index.html", "sw.js", "manifest.webmanifest", "js/supabase-config.js", "js/routero-config.js"].forEach(f => { if (!archivos.includes(f)) mal.push("falta " + f); });
+  // Las cabeceras que de verdad servirá Cloudflare Pages: _headers válido, idéntico a la fuente y que cumple la política
+  const pub = leerCabecerasPublicadas(carpeta);
+  if (!pub.existe) mal.push("falta _headers (corra node herramientas/escribir-cabeceras.js; Cloudflare Pages no lee netlify.toml)");
+  else {
+    pub.errores.forEach(e => mal.push("_headers: " + e));
+    if (pub.texto !== C.textoHeaders()) mal.push("_headers no coincide con herramientas/cabeceras.js (vuelva a correr node herramientas/escribir-cabeceras.js)");
+    revisarCabeceras(pub.cabeceras).forEach(e => mal.push("_headers: " + e));
+  }
   // La clave del piloto: el sitio publicado no la lleva (el comando de build la reemplaza por LP_SUPABASE = null)
   try {
     const c = fs.readFileSync(path.join(carpeta, "js/supabase-config.js"), "utf8");
@@ -121,12 +129,11 @@ function revisarSitio(carpeta) {
   return mal;
 }
 
-module.exports = { leerToml, directivas, revisarCabeceras, revisarSitio };
+module.exports = { directivas, revisarCabeceras, leerCabecerasPublicadas, revisarSitio };
 
 if (require.main === module) {
-  const carpeta = path.resolve(process.argv[2] || path.join(RAIZ, "dist", "sitio"));
-  const toml = leerToml();
-  const mal = revisarCabeceras(toml).map(m => "netlify.toml: " + m).concat(revisarSitio(carpeta));
+  const carpeta = path.resolve(process.argv[2] || path.join(RAIZ, C.CARPETA));
+  const mal = revisarCabeceras(C.CABECERAS).map(m => "herramientas/cabeceras.js: " + m).concat(revisarSitio(carpeta));
   if (mal.length) { console.error("✗ Lo publicado no cumple (" + mal.length + "):\n  - " + mal.join("\n  - ")); process.exit(1); }
-  console.log("✓ Lo publicado (" + path.relative(RAIZ, carpeta) + ") y las cabeceras de netlify.toml cumplen: CSP estricta, sin claves ni URL del piloto, sin archivos internos ni source maps, sin scripts ni manejadores en línea");
+  console.log("✓ Lo publicado (" + path.relative(RAIZ, carpeta) + ") y su _headers (idéntico a herramientas/cabeceras.js) cumplen: CSP estricta, sin claves ni URL del piloto, sin archivos internos ni source maps, sin scripts ni manejadores en línea");
 }

@@ -25,6 +25,7 @@ VERSION += "-entrega-evidencia-v1-crear1";   // crear1: ?crear=1 abre Crear cuen
 VERSION += "-reportes1";   // reportes1: pantalla Reports (js/30-reportes.js)
 VERSION += "-impresion-sistema1";   // system printing (js/12-impresion-sistema.js)
 VERSION += "-textos-ingles1";   // English UI text fixes
+VERSION += "-dispositivo1";   // "device" instead of "iPad", backup warning only when not synced
 
 self.addEventListener("install", function (ev) {
   ev.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(ARCHIVOS); }).then(function () { return self.skipWaiting(); }));

@@ -1,36 +1,13 @@
-# Publicación en Netlify (sitio "routero" → https://routero.netlify.app)
-# Cada push a main publica; cada pull request genera una vista previa.
-# La semilla se deja NEUTRA (sin productos, precios ni datos de La Popular) SOLO en la copia de Netlify,
-# para que el catálogo, los precios y las fichas de clientes de La Popular no queden públicos en el sitio.
+# OBSOLETO: la app ya no se publica en Netlify (pausó las publicaciones por créditos agotados). Ahora va en Cloudflare Pages,
+# proyecto "routero" → https://app.routerodispatch.com. Ver DESPLIEGUE.md.
+#
+# Se conserva solo por si hubiera que volver a Netlify: corre EL MISMO build que Cloudflare Pages, que deja las cabeceras de
+# seguridad (CSP estricta, nosniff, X-Frame-Options, Referrer-Policy, Permissions-Policy, HSTS) en dist/sitio/_headers, archivo que
+# Netlify también lee. Las cabeceras NO se escriben aquí: su única fuente es herramientas/cabeceras.js (pruebas/prueba_csp.js falla
+# si este archivo vuelve a llevar [[headers]] o si su comando deja de ser el de Pages).
 [build]
-  command = "node herramientas/semilla-privada.js && node build.js && node herramientas/sitio-con-login.js"
+  command = "node herramientas/build-pages.js app"
   publish = "dist/sitio"
 
 [build.environment]
   NODE_VERSION = "22"
-
-# Cabeceras de seguridad (S-04, auditoría 23 nov 2026). pruebas/e2e_csp.py sirve dist/sitio con ESTAS cabeceras (lee este archivo)
-# y falla ante cualquier violación en la consola; pruebas/prueba_csp.js revisa la política.
-#
-# Content-Security-Policy, directiva por directiva:
-#  - script-src 'self': SIN 'unsafe-inline' y SIN 'unsafe-eval'. index.html no tiene scripts ni manejadores en línea (la pantalla de
-#    arranque vive en js/00-splash.js). Si alguien inyectara <script> u onerror=, el navegador no lo ejecuta.
-#  - style-src 'self' 'unsafe-inline': NO se pudo evitar 'unsafe-inline' SOLO en estilos. La interfaz arma pantallas con ~110 atributos
-#    style="…" dentro de plantillas de texto, la vista previa del recibo crea un <style> con texto (js/recibo.js vistaPrevia) y las hojas
-#    que se imprimen (recibo, carta) son documentos escritos en un iframe que heredan la política y llevan su <style> propio. Quitarlo
-#    exige pasar todo eso a clases CSS y reescribir la impresión: un cambio grande y arriesgado para un riesgo menor, porque un estilo
-#    inyectado no ejecuta código (el robo de datos por CSS queda limitado por connect-src/img-src). Pendiente de largo plazo.
-#  - connect-src: Supabase (REST, Auth, Storage por https y Realtime por wss). Nada más: no hay Google, fuentes ni analítica en el cliente.
-#  - img-src: las fotos propias (data:/blob: tras reducirlas o bajarlas de Storage) y las firmadas de Supabase.
-#  - frame-ancestors 'none' (+ X-Frame-Options): ningún sitio puede incrustar la app. Ninguna página nuestra la incrusta; las pruebas
-#    pruebas/e2e_iframe.py abren dist/index.html por file:// (sin estas cabeceras).
-#  - object-src 'none', base-uri 'self', form-action 'self', upgrade-insecure-requests.
-[[headers]]
-  for = "/*"
-  [headers.values]
-    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; font-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; manifest-src 'self'; worker-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
-    X-Content-Type-Options = "nosniff"
-    X-Frame-Options = "DENY"
-    Referrer-Policy = "strict-origin-when-cross-origin"
-    Permissions-Policy = "camera=(self), microphone=(), geolocation=(), payment=(), usb=(), serial=()"
-    Strict-Transport-Security = "max-age=31536000; includeSubDomains"

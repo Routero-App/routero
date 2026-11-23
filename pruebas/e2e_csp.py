@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-pruebas/e2e_csp.py — el sitio PUBLICADO (dist/sitio armado como en Netlify) servido con las cabeceras reales de netlify.toml
-(Content-Security-Policy incluida) y recorrido en Chrome: cualquier violación de la política, error o petición a un servidor
-que no sea el Supabase simulado hace fallar la prueba.
+pruebas/e2e_csp.py — el sitio PUBLICADO (dist/sitio armado como en Cloudflare Pages) servido con las cabeceras de su propio
+dist/sitio/_headers (lo que de verdad servirá Pages; Content-Security-Policy incluida) y recorrido en Chrome: cualquier violación de
+la política, error o petición a un servidor que no sea el Supabase simulado hace fallar la prueba. Antes comprueba que _headers
+exista y coincida con herramientas/cabeceras.js (la única fuente).
 
-  Arma el sitio con el mismo comando de Netlify (node herramientas/semilla-privada.js && node build.js && node herramientas/sitio-con-login.js)
-  si dist/sitio no es el publicado. Supabase (Auth, RPC y Storage) es SIEMPRE el servidor falso de pruebas/e2e_login.py: nunca se toca uno real.
+  Arma el sitio con el mismo comando de Cloudflare Pages (node herramientas/build-pages.js app) si dist/sitio no es el publicado. Supabase (Auth, RPC y Storage) es SIEMPRE el servidor falso de pruebas/e2e_login.py: nunca se toca uno real.
 
 Recorrido: pantalla de arranque (script externo) · service worker (precarga, control, sin internet) · crear empresa (registro) ·
 producto con foto propia (Storage) y foto de referencia · cliente (Enter no envía el formulario) · punto de venta y cobro ·
@@ -16,7 +16,7 @@ from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(__file__))
 import e2e_login as L
 from idioma_es import IDIOMA_ES
-from servidor_netlify import servidor, cabeceras_netlify, RAIZ
+from servidor_pages import servidor, cabeceras_publicadas, cabeceras_fuente, RAIZ
 
 SITIO = os.path.join(RAIZ, "dist", "sitio")
 EMPRESA = "e0000000-0000-4000-8000-0000000000c5"
@@ -42,7 +42,7 @@ def asegurar_sitio():
         try:
             cfg = open(os.path.join(SITIO, "js", "supabase-config.js"), encoding="utf8").read()
             sem = open(os.path.join(SITIO, "js", "00-datos-semilla.js"), encoding="utf8").read()
-            return "LP_SUPABASE = null" in cfg and '"productos":[]' in sem
+            return "LP_SUPABASE = null" in cfg and '"productos":[]' in sem and os.path.exists(os.path.join(SITIO, "_headers"))
         except OSError:
             return False
     if publicado() and os.environ.get("ROUTERO_CSP_SIN_BUILD") == "1":
@@ -50,9 +50,7 @@ def asegurar_sitio():
     semilla = os.path.join(RAIZ, "js", "00-datos-semilla.js")
     copia = tempfile.mktemp(); shutil.copy(semilla, copia)   # semilla-privada.js reescribe la semilla del árbol de trabajo: se restaura
     try:
-        t = open(os.path.join(RAIZ, "netlify.toml"), encoding="utf8").read()
-        cmd = re.search(r'command\s*=\s*"([^"]+)"', t).group(1)
-        subprocess.run(cmd, shell=True, cwd=RAIZ, check=True, stdout=subprocess.DEVNULL)
+        subprocess.run(["node", "herramientas/build-pages.js", "app"], cwd=RAIZ, check=True, stdout=subprocess.DEVNULL)
     finally:
         shutil.copy(copia, semilla); os.remove(copia)
     assert publicado(), "no se pudo armar el sitio publicado"
@@ -69,7 +67,9 @@ def main():
 
 
 def correr():
-    cab = cabeceras_netlify()
+    publicadas = cabeceras_publicadas(SITIO)
+    assert publicadas == cabeceras_fuente(), "dist/sitio/_headers no coincide con herramientas/cabeceras.js: %s" % publicadas
+    cab = publicadas["/*"]
     csp = cab["Content-Security-Policy"]
     assert "'unsafe-eval'" not in csp and not re.search(r"script-src[^;]*'unsafe-inline'", csp), csp
     srv, url = servidor(SITIO)
@@ -114,7 +114,8 @@ def correr():
             h = {k.lower(): v for k, v in r.headers.items()}
             assert h["content-security-policy"] == csp and h["x-content-type-options"] == "nosniff" and "frame-ancestors 'none'" in h["content-security-policy"], h
             assert h["referrer-policy"] == "strict-origin-when-cross-origin" and h["strict-transport-security"].startswith("max-age=") and "camera=(self)" in h["permissions-policy"], h
-            paso("El sitio llega con las cabeceras de netlify.toml (CSP estricta, nosniff, Referrer-Policy, HSTS, Permissions-Policy)")
+            assert all(h.get(k.lower()) == v for k, v in cab.items()), h
+            paso("El sitio llega con las cabeceras de dist/sitio/_headers = herramientas/cabeceras.js (CSP estricta, nosniff, X-Frame-Options, Referrer-Policy, HSTS, Permissions-Policy)")
 
             # ---- 1) arranque: la pantalla de arranque (script externo) se retira y aparece la entrada ----
             pg.wait_for_selector("#lg-correo", timeout=15000)

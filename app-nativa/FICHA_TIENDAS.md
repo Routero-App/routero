@@ -26,7 +26,7 @@ a la fecha de esta guía (Apple: nombre 30, subtítulo 30, palabras clave 100, t
 | Keywords (Apple, max 100, comma-separated) | `distributor,wholesale,delivery,route,invoice,receipt,inventory,POS,sales,driver,thermal printer` (95) |
 | Age rating | Apple 4+ (no objectionable content; the app is for business use). Google: answer the questionnaire "No" to everything; target audience 18+ (not for children) |
 | Copyright (Apple) | `2026 Matias Velasquez Marulanda` |
-| Support URL | `https://routerodispatch.com/`. **Missing:** a support page that shows `routero.support@gmail.com` — see TIENDAS.md |
+| Support URL | `https://routerodispatch.com/contact/` (public contact page with `routero.support@gmail.com`; Spanish: `https://routerodispatch.com/es/contact/`) |
 | Privacy policy URL | `https://app.routerodispatch.com/legal/privacidad.html` (bilingual page; final text must be published first, see TIENDAS.md) |
 | Account deletion URL (Google Play, required) | `https://app.routerodispatch.com/legal/eliminar-cuenta.html` |
 | Contact email | `routero.support@gmail.com` |
@@ -162,13 +162,13 @@ Basado en `legal/privacidad.md` y en lo que el código guarda. **¿Rastrea (trac
 | Identifiers → User ID | Sí | Sí | App Functionality | Id de usuario, de empresa y de perfil |
 | Usage Data, Diagnostics, Location, Contacts, Health, Browsing/Search History, Purchases | No | | | Sin analítica ni reportes de fallos |
 
-Puntos que Matías debe confirmar con su criterio / el abogado: (a) los registros de servidor (IP, solicitudes) que reciben Netlify y Supabase: Apple pide declarar lo que los proveedores recogen; si se decide declararlo, sería Identifiers/Diagnostics para seguridad, no vinculado; (b) si los datos de clientes del negocio (nombre, teléfono, dirección) se declaran como "recopilados" aunque los cargue el negocio: la opción prudente es sí; (c) la cifra de retención (30 días) debe coincidir con la política final.
+Puntos que Matías debe confirmar con su criterio / el abogado: (a) los registros de servidor (IP, solicitudes) que reciben Cloudflare y Supabase: Apple pide declarar lo que los proveedores recogen; si se decide declararlo, sería Identifiers/Diagnostics para seguridad, no vinculado; (b) si los datos de clientes del negocio (nombre, teléfono, dirección) se declaran como "recopilados" aunque los cargue el negocio: la opción prudente es sí; (c) la cifra de retención (30 días) debe coincidir con la política final.
 
 ## 5. Seguridad de los datos de Google Play (Data safety)
 
 | Pregunta | Respuesta |
 |---|---|
-| ¿Recopila o comparte datos del usuario? | Recopila: **Sí**. Comparte con terceros: **No** (Supabase y Netlify actúan como proveedores de servicio por cuenta de Routero; no se comparte para publicidad ni se vende) |
+| ¿Recopila o comparte datos del usuario? | Recopila: **Sí**. Comparte con terceros: **No** (Supabase y Cloudflare actúan como proveedores de servicio por cuenta de Routero; no se comparte para publicidad ni se vende) |
 | Información personal | Nombre, correo electrónico, dirección, número de teléfono, ID de usuario: **recopilados**, obligatorios (el nombre visible es opcional) |
 | Información financiera | "Otra información financiera" (ventas, saldos y pagos registrados): recopilada. **No** datos de pago de usuario (no hay tarjetas ni compras) |
 | Fotos y videos | Fotos: recopiladas solo si el usuario sube una (opcional) |
@@ -194,4 +194,4 @@ Puntos que Matías debe confirmar con su criterio / el abogado: (a) los registro
 | Apple | iPhone 1284×2778 (obligatorio si no sube 6.9″) y 1206×2622 | `app-nativa/capturas/iphone-6.5/`, `iphone-6.3/` |
 | Apple | iPad 13″: 2064×2752 | `app-nativa/capturas/ipad-13/*.png` |
 
-Seis pantallas por tamaño (home, punto de venta, clientes, catálogo, entregas, recibo), en inglés, con la empresa inventada "Harbor Fresh Supply" y material de prueba con semilla fija. Se regeneran con `python3 pruebas/capturas_tiendas.py` (arma una copia con la semilla neutra y revisa que no aparezca La Popular, Coca, Pepsi, etc.). Son capturas de la web dentro de Chrome, no del teléfono real: Apple acepta capturas con la interfaz real de la app; **vuelva a tomarlas desde la app instalada si puede**. Contienen avisos amarillos de "datos de prueba" y de copia de seguridad, y algunos textos todavía en español dentro de la pantalla en inglés (ver riesgos en TIENDAS.md).
+Seis pantallas por tamaño (home, punto de venta, clientes, catálogo, entregas, recibo), en inglés, con la empresa inventada "Harbor Fresh Supply" y material de prueba con semilla fija. Se regeneran con `python3 pruebas/capturas_tiendas.py` (arma una copia con la semilla neutra y revisa que no aparezca La Popular, Coca, Pepsi, etc.). Son capturas de la web dentro de Chrome, no del teléfono real: Apple acepta capturas con la interfaz real de la app; **vuelva a tomarlas desde la app instalada si puede**. Actualizadas el 23 nov tras el PR de textos en inglés: ya no tienen textos en español; el script oculta solo el aviso y las etiquetas "Test" del modo de ejemplo, para que se vean como una empresa real (el resto de la pantalla es la interfaz real, sin retoques).

@@ -1,7 +1,9 @@
 /* =====================================================================
    28-campos.js — Campos personalizados de clientes y productos (LP.campos)
    Cada empresa define, en Configuración → Campos personalizados (solo con el permiso config:empresa), una lista de campos para
-   clientes y otra para productos: etiqueta, tipo (texto · número · sí/no), obligatorio u opcional, y el orden de la lista.
+   clientes y otra para productos. Los de PRODUCTOS además exigen catalogo:editar: sin él (p. ej. el despacho) ese grupo se muestra
+   de solo lectura y al guardar la lista de productos se conserva tal cual está guardada (el servidor también lo exige, ver
+   20261123000600). Los de clientes siguen pidiendo solo config:empresa. Cada lista tiene: etiqueta, tipo (texto · número · sí/no), obligatorio u opcional, y el orden de la lista.
    Se guardan DENTRO de config.personalizacion.campos (ver js/05-personalizar.js), así viajan con la personalización de la empresa
    y se sincronizan igual (routero_guardar_personalizacion). Un campo desactivado se oculta de los formularios, el detalle y el CSV,
    pero sus valores siguen en los registros. Nunca se borran campos guardados: se desactivan.
@@ -146,33 +148,35 @@ LP.campos = (function () {
       return;
     }
     var borrador = JSON.parse(JSON.stringify(P.normalizarCampos((D.config().personalizacion || {}).campos)));
-    var guardados = {};
+    var guardados = {}, editaProductos = LP.permisos.puede("catalogo:editar");
     ["clientes", "productos"].forEach(function (e) { borrador[e].forEach(function (c) { guardados[c.id] = true; }); });
     var nombres = { clientes: function () { return LP.voc("cliente", { plural: true, mayus: true }); }, productos: function () { return LP.voc("producto", { plural: true, mayus: true }); } };
 
     function ide(ent, id, parte) { return "cpe-" + ent + "-" + id + "-" + parte; }
     function clave(id, accion) { return id + ":" + accion; }
     function filaHtml(ent, c, i, n) {
+      var ro = ent === "productos" && !editaProductos, dis = ro ? " disabled" : "";
       return '<li class="campo-fila" data-id="' + c.id + '" style="list-style:none;border-bottom:1px solid var(--borde);padding:12px 4px">' +
         '<div class="rejilla r2"><div class="campo"><label for="' + ide(ent, c.id, "name") + '">' + esc(LP.t("campos.etiqueta")) + '</label>' +
-        '<input id="' + ide(ent, c.id, "name") + '" data-e="etiqueta" maxlength="' + P.MAX_ETIQUETA + '" value="' + esc(c.etiqueta) + '"></div>' +
-        '<div class="campo"><label for="' + ide(ent, c.id, "kind") + '">' + esc(LP.t("campos.tipo")) + '</label><select id="' + ide(ent, c.id, "kind") + '" data-e="tipo"' + (guardados[c.id] ? " disabled" : "") + ">" +
+        '<input id="' + ide(ent, c.id, "name") + '" data-e="etiqueta" maxlength="' + P.MAX_ETIQUETA + '" value="' + esc(c.etiqueta) + '"' + dis + '></div>' +
+        '<div class="campo"><label for="' + ide(ent, c.id, "kind") + '">' + esc(LP.t("campos.tipo")) + '</label><select id="' + ide(ent, c.id, "kind") + '" data-e="tipo"' + (guardados[c.id] || ro ? " disabled" : "") + ">" +
         P.TIPOS_CAMPO.map(function (t) { return '<option value="' + t + '"' + (c.tipo === t ? " selected" : "") + ">" + esc(tipoTexto(t)) + "</option>"; }).join("") + "</select>" +
         (guardados[c.id] ? '<span class="ayuda">' + esc(LP.t("campos.tipoFijo")) + "</span>" : "") + "</div></div>" +
         '<div class="fila mt-s" style="flex-wrap:wrap;gap:8px">' +
-        '<label class="casilla"><input type="checkbox" data-e="requerido"' + (c.requerido ? " checked" : "") + "> " + esc(LP.t("campos.requerido")) + "</label>" +
-        '<label class="casilla"><input type="checkbox" data-e="activo"' + (c.activo ? " checked" : "") + "> " + esc(LP.t("campos.activo")) + "</label>" +
+        '<label class="casilla"><input type="checkbox" data-e="requerido"' + (c.requerido ? " checked" : "") + dis + "> " + esc(LP.t("campos.requerido")) + "</label>" +
+        '<label class="casilla"><input type="checkbox" data-e="activo"' + (c.activo ? " checked" : "") + dis + "> " + esc(LP.t("campos.activo")) + "</label>" +
         '<span class="crece"></span>' +
-        '<button type="button" class="btn-icono" data-a="subir" data-foco="' + clave(c.id, "up") + '" aria-label="' + esc(LP.t("campos.subir", { x: c.etiqueta || LP.t("campos.sinNombre") })) + '"' + (i === 0 ? " disabled" : "") + ">&#8593;</button>" +
-        '<button type="button" class="btn-icono" data-a="bajar" data-foco="' + clave(c.id, "down") + '" aria-label="' + esc(LP.t("campos.bajar", { x: c.etiqueta || LP.t("campos.sinNombre") })) + '"' + (i === n - 1 ? " disabled" : "") + ">&#8595;</button>" +
-        (guardados[c.id] ? "" : '<button type="button" class="btn-icono peligro" data-a="quitar" aria-label="' + esc(LP.t("campos.quitar", { x: c.etiqueta || LP.t("campos.sinNombre") })) + '">' + LP.ui.IC.basura + "</button>") +
+        '<button type="button" class="btn-icono" data-a="subir" data-foco="' + clave(c.id, "up") + '" aria-label="' + esc(LP.t("campos.subir", { x: c.etiqueta || LP.t("campos.sinNombre") })) + '"' + (i === 0 || ro ? " disabled" : "") + ">&#8593;</button>" +
+        '<button type="button" class="btn-icono" data-a="bajar" data-foco="' + clave(c.id, "down") + '" aria-label="' + esc(LP.t("campos.bajar", { x: c.etiqueta || LP.t("campos.sinNombre") })) + '"' + (i === n - 1 || ro ? " disabled" : "") + ">&#8595;</button>" +
+        (guardados[c.id] ? "" : '<button type="button" class="btn-icono peligro" data-a="quitar"' + dis + ' aria-label="' + esc(LP.t("campos.quitar", { x: c.etiqueta || LP.t("campos.sinNombre") })) + '">' + LP.ui.IC.basura + "</button>") +
         "</div></li>";
     }
     function grupoHtml(ent) {
-      var l = borrador[ent];
-      return '<fieldset class="seccion" data-grupo="' + ent + '"><legend>' + esc(nombres[ent]()) + "</legend>" +
+      var l = borrador[ent], ro = ent === "productos" && !editaProductos;
+      return '<fieldset class="seccion" data-grupo="' + ent + '"' + (ro ? ' data-solo-lectura="1"' : "") + '><legend>' + esc(nombres[ent]()) + "</legend>" +
+        (ro ? '<p class="sub" role="note">' + esc(LP.t("campos.productosSinCatalogo")) + "</p>" : "") +
         (l.length ? '<ol class="campos-lista" style="margin:0;padding:0">' + l.map(function (c, i) { return filaHtml(ent, c, i, l.length); }).join("") + "</ol>" : '<p class="sub">' + esc(LP.t("campos.vacio")) + "</p>") +
-        '<div class="mt-s"><button type="button" class="btn" data-a="agregar"' + (l.length >= P.MAX_CAMPOS ? " disabled" : "") + ' data-foco="' + clave(ent, "add") + '">' + esc(LP.t("campos.agregar")) + "</button></div></fieldset>";
+        '<div class="mt-s"><button type="button" class="btn" data-a="agregar"' + (l.length >= P.MAX_CAMPOS || ro ? " disabled" : "") + ' data-foco="' + clave(ent, "add") + '">' + esc(LP.t("campos.agregar")) + "</button></div></fieldset>";
     }
     function dibujar(foco) {
       el.innerHTML = '<div class="tarjeta-cab"><div><h3>' + esc(LP.t("campos.titulo")) + '</h3><p class="sub">' + esc(LP.t("campos.sub")) + "</p></div></div>" +
@@ -223,6 +227,7 @@ LP.campos = (function () {
       var limpio = P.normalizarCampos(borrador);
       for (var e = 0; e < 2; e++) {
         var ent = e ? "productos" : "clientes", vistos = {};
+        if (ent === "productos" && !editaProductos) continue;
         for (var k = 0; k < borrador[ent].length; k++) {
           var texto = P.limpiarEtiqueta(borrador[ent][k].etiqueta), norm = U.normalizar(texto);
           if (!texto) { ui.toast(LP.t("campos.err.vacio"), { tipo: "aviso" }); var f = el.querySelector("#cpe-" + ent + "-" + borrador[ent][k].id + "-name"); if (f) f.focus(); return; }
@@ -231,6 +236,11 @@ LP.campos = (function () {
         }
       }
       var cfg = D.config(), base = P.normalizar(cfg.personalizacion);
+      if (!editaProductos) {      // sin catalogo:editar la lista de productos queda EXACTAMENTE como está guardada (nunca sale del borrador)
+        var previos = (cfg.personalizacion || {}).campos;
+        limpio.productos = JSON.parse(JSON.stringify(previos && Array.isArray(previos.productos) ? previos.productos : []));
+        borrador.productos = JSON.parse(JSON.stringify(P.normalizarCampos({ productos: limpio.productos }).productos));
+      }
       base.campos = limpio;
       cfg.personalizacion = base;
       D.guardarConfig(cfg);

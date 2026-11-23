@@ -217,8 +217,25 @@ def correr(nombre, url, nav):
     pg.evaluate("() => { location.hash = '#/catalogo/algun-producto' }"); pg.wait_for_timeout(300)
     assert pg.locator(".campos-personalizados").count() == 0 and pg.locator('[data-a="guardar"]').count() == 0, "sin permiso no hay editor de producto"
     ir(pg, "#/clientes/nuevo", "#cf-nombre"); assert pg.locator(".campos-personalizados").count() == 1
+    # despacho: configura la empresa (config:empresa) pero sin catalogo:editar el grupo de productos es de solo lectura
+    def guardada():
+        return [m for l in falso.membresias.values() for m in l if m["empresa_id"] == "e-1"][0]["personalizacion"]["campos"]
+    productos_antes = guardada()["productos"]
+    assert productos_antes, "el dueño dejó campos de productos guardados"
+    ir(pg, "#/config/campos", "#campos-guardar")
+    assert pg.locator('[data-grupo="productos"][data-solo-lectura] [role=note]').count() == 1, "aviso de que falta el permiso del catálogo"
+    assert pg.locator('[data-grupo="productos"] li.campo-fila').count() == len(productos_antes)
+    assert pg.locator('[data-grupo="productos"] input:not([disabled]), [data-grupo="productos"] select:not([disabled]), [data-grupo="productos"] button:not([disabled])').count() == 0, "todo el grupo de productos está deshabilitado"
+    assert pg.locator('[data-grupo="clientes"] [data-a="agregar"]:not([disabled])').count() == 1, "los clientes se siguen editando"
+    assert pg.locator('[data-grupo="clientes"] input[data-e=etiqueta]:not([disabled])').count() == len(guardada()["clientes"])
+    agregar(pg, "clientes", "Nickname")
+    pg.click("#campos-guardar"); espera_toast(pg, "Custom fields saved.")
+    g = guardada()
+    assert g["productos"] == productos_antes, "guardar no cambia los campos de productos: %r" % g["productos"]
+    assert g["clientes"][-1]["etiqueta"] == "Nickname" and len(g["clientes"]) >= 3, "el campo de clientes sí se guardó"
+    assert pg.locator('[data-grupo="productos"] input:not([disabled])').count() == 0, "sigue de solo lectura tras guardar"
     errores += pg.errores; ctx.close()
-    paso("Vendedor y despacho: reciben los campos; solo con clientes:editar editan valores de clientes; no configuran y el despacho no edita el catálogo")
+    paso("Vendedor y despacho: reciben los campos; solo con clientes:editar editan valores de clientes; no configuran; el despacho no edita el catálogo y ve los campos de productos solo de lectura (sus campos de clientes sí se guardan)")
 
     assert not falso.externas, falso.externas[:5]
     assert not errores, "Errores de consola: %s" % errores[:5]

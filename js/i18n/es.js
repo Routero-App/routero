@@ -2417,6 +2417,7 @@ LP.i18n.registrar("es", "Español", {
   "campos.titulo": "Campos personalizados",
   "campos.sub": "Agregue sus propios campos a clientes y productos. Aparecen en los formularios, en el detalle y en la exportación CSV. Un campo desactivado se oculta pero conserva los valores guardados.",
   "campos.sinPermiso": "Solo quien configura la empresa puede cambiar los campos personalizados.",
+  "campos.productosSinCatalogo": "Cambiar los campos de productos también requiere el permiso para editar el catálogo. Aquí solo puede verlos.",
   "campos.etiqueta": "Nombre del campo",
   "campos.tipo": "Tipo",
   "campos.tipo.texto": "Texto",

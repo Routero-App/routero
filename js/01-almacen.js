@@ -530,7 +530,9 @@ LP.datos = (function () {
     for (var i = 0; i < db.clientes.length; i++) if (db.clientes[i].id === id) return db.clientes[i];
     return null;
   }
-  function guardarCliente(c) {
+  /** Aplica el guardado de un cliente (registro local + operación de sincronización) SIN marcar cambios: devuelve las colecciones tocadas.
+      guardarCliente lo usa con un solo registro; guardarClientes (importación) con un lote y un único cambiar. */
+  function aplicarCliente(c) {
     var ahora = new Date().toISOString();
     c.actualizado = ahora;
     var enviar = modoRoutero() && !c.demo;      // el material de prueba es solo de este dispositivo: nunca se encola
@@ -541,8 +543,7 @@ LP.datos = (function () {
         if (!c.preciosEspeciales) c.preciosEspeciales = {};
         LP.syncEntidad.opCliente(c, true);
         db.clientes.push(c);
-        cambiar(["clientes"]);
-        return c;
+        return ["clientes"];
       }
       var n = db.config.numeracion.proximoCliente;
       while (cliente("CL-" + n)) n++;
@@ -551,14 +552,46 @@ LP.datos = (function () {
       c.creado = ahora;
       if (!c.preciosEspeciales) c.preciosEspeciales = {};
       db.clientes.push(c);
-      cambiar(["clientes", "config"]);
-    } else {
-      if (enviar) LP.syncEntidad.opCliente(c, false);
-      var i = db.clientes.findIndex(function (x) { return x.id === c.id; });
-      if (i >= 0) db.clientes[i] = c; else db.clientes.push(c);
-      cambiar(["clientes"]);
+      return ["clientes", "config"];
     }
+    if (enviar) LP.syncEntidad.opCliente(c, false);
+    var i = db.clientes.findIndex(function (x) { return x.id === c.id; });
+    if (i >= 0) db.clientes[i] = c; else db.clientes.push(c);
+    return ["clientes"];
+  }
+  function guardarCliente(c) {
+    cambiar(aplicarCliente(c));
     return c;
+  }
+  /** Guarda varios clientes (importación por lotes): una sola llamada a cambiar → UN guardado y UN envío al servidor por lote, no uno por fila.
+      Devuelve una promesa que se cumple cuando el lote quedó escrito en el dispositivo. */
+  function guardarClientes(lista, opc) {
+    var cols = {};
+    opc = opc || {};
+    lista.forEach(function (c) { aplicarCliente(c).forEach(function (k) { cols[k] = true; }); });
+    if (opc.antes) opc.antes();          // con los ids ya asignados y antes de escribir: lo que se anote en meta viaja en la MISMA escritura
+    (opc.extra || []).forEach(function (k) { cols[k] = true; });
+    if (Object.keys(cols).length) cambiar(Object.keys(cols));
+    return guardarAhora();
+  }
+  /** Quita varios clientes de una vez (deshacer una importación). Un cliente con ventas o cobros no se borra: se deja Inactivo.
+      En Routero la baja viaja por la cola (opClienteBaja). Devuelve { borrados, desactivados }. */
+  function retirarClientes(ids) {
+    var res = { borrados: 0, desactivados: 0 }, quitar = {}, mov = {};
+    db.ventas.forEach(function (v) { mov[v.clienteId] = true; });
+    db.pagos.forEach(function (p) { mov[p.clienteId] = true; });
+    ids.forEach(function (id) {
+      var c = cliente(id); if (!c || id === "CL-0000") return;
+      if (mov[id]) {
+        c.estadoCliente = "Inactivo"; aplicarCliente(c); res.desactivados++;
+      } else {
+        if (modoRoutero() && !c.demo) LP.syncEntidad.opClienteBaja(c);
+        quitar[id] = true; res.borrados++;
+      }
+    });
+    if (res.borrados) db.clientes = db.clientes.filter(function (c) { return !quitar[c.id]; });
+    if (res.borrados || res.desactivados) cambiar(["clientes"]);
+    return res;
   }
   /** Posibles duplicados por nombre+dirección o por teléfono. */
   function posiblesDuplicados(c) {
@@ -598,7 +631,8 @@ LP.datos = (function () {
     }
     return cacheVariantes[vid] || null;
   }
-  function guardarProducto(p) {
+  /** Aplica el guardado de un producto SIN marcar cambios; devuelve true si trajo una categoría nueva (hay que guardar también config). */
+  function aplicarProducto(p) {
     if (!p.id) p.id = nuevoId("P-");
     p.editado = new Date().toISOString();
     p.variantes.forEach(function (v) { if (!v.id) v.id = nuevoId("V-"); });
@@ -607,8 +641,39 @@ LP.datos = (function () {
     if (i >= 0) db.productos[i] = p; else db.productos.push(p);
     var categoriaNueva = db.config.categorias.indexOf(p.categoria) < 0;
     if (categoriaNueva) db.config.categorias.push(p.categoria);
+    return categoriaNueva;
+  }
+  function guardarProducto(p) {
+    var categoriaNueva = aplicarProducto(p);
     cambiar(categoriaNueva ? ["config", "productos"] : ["productos"]);   // una sola escritura: producto, categoría y operación juntos
     return p;
+  }
+  /** Guarda varios productos (importación por lotes) con UN cambiar. Devuelve una promesa (ver guardarClientes). */
+  function guardarProductos(lista, opc) {
+    var cols = { productos: true };
+    opc = opc || {};
+    lista.forEach(function (p) { if (aplicarProducto(p)) cols.config = true; });
+    if (opc.antes) opc.antes();
+    (opc.extra || []).forEach(function (k) { cols[k] = true; });
+    cambiar(Object.keys(cols));
+    return guardarAhora();
+  }
+  /** Quita productos creados por error (deshacer una importación): se desactivan (producto y presentaciones, por la cola en Routero)
+      y, si ninguna presentación tiene ventas ni inventario, se borran del dispositivo. Devuelve { borrados, desactivados }. */
+  function retirarProductos(ids) {
+    var res = { borrados: 0, desactivados: 0 }, quitar = {};
+    ids.forEach(function (id) {
+      var p = producto(id); if (!p) return;
+      var usado = p.variantes.some(function (v) { return varianteUsada(v.id); });
+      p.activo = false;
+      p.variantes.forEach(function (v) { v.activo = false; });
+      p.editado = new Date().toISOString();
+      if (modoRoutero() && !p.demo) LP.syncEntidad.opProducto(p);
+      if (usado) res.desactivados++; else { quitar[id] = true; res.borrados++; }
+    });
+    if (res.borrados) db.productos = db.productos.filter(function (p) { return !quitar[p.id]; });
+    if (res.borrados || res.desactivados) cambiar(["productos"]);
+    return res;
   }
   /** "Coca-Cola Latas 12 oz Cherry 24 ct" — descripción completa de una variante. */
   function descripcion(p, v) {
@@ -1541,10 +1606,10 @@ LP.datos = (function () {
     motor: function () { return motor; }, estado: function () { return estado; },
     alCambiar: function (fn) { oyentes.push(fn); },
     config: config, guardarConfig: guardarConfig, renombrarCamion: renombrarCamion, asistentePendiente: asistentePendiente, terminarAsistente: terminarAsistente, cargarCatalogoEjemplo: cargarCatalogoEjemplo,
-    clientes: clientes, cliente: cliente, guardarCliente: guardarCliente, posiblesDuplicados: posiblesDuplicados,
+    clientes: clientes, cliente: cliente, guardarCliente: guardarCliente, guardarClientes: guardarClientes, retirarClientes: retirarClientes, posiblesDuplicados: posiblesDuplicados,
     clienteTieneMovimientos: clienteTieneMovimientos,
     controlInventario: controlInventario, inventarioCargado: inventarioCargado, estadoStock: estadoStock, borrarCliente: borrarCliente,
-    productos: productos, producto: producto, variante: variante, guardarProducto: guardarProducto,
+    productos: productos, producto: producto, variante: variante, guardarProducto: guardarProducto, guardarProductos: guardarProductos, retirarProductos: retirarProductos,
     descripcion: descripcion, varianteUsada: varianteUsada, precioSugerido: precioSugerido, precioPara: precioPara,
     invalidar: invalidar, movimientos: movimientos, recibirMercancia: recibirMercancia, ajustarExistencia: ajustarExistencia,
     devolucion: devolucion, faltantes: faltantes,

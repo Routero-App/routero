@@ -19,8 +19,8 @@ node herramientas/generar-semilla.js                                 # mete las 
 ```
 Para asociar una leyenda dudosa: agregarla a `ALIAS` en `herramientas/emparejar-fotos.py` (o a `herramientas/fotos-alias.json`) y repetir.
 
-## Cómo se publica (Netlify)
-- `netlify.toml` corre `node herramientas/semilla-privada.js && node build.js`. `semilla-privada.js` solo reduce los **clientes** de la semilla; las rutas
+## Cómo se publica (Cloudflare Pages, ver DESPLIEGUE.md)
+- `node herramientas/build-pages.js app` corre `node herramientas/semilla-privada.js && node build.js` (y luego el login, `_headers` y la verificación). `semilla-privada.js` solo reduce los **clientes** de la semilla; las rutas
   de foto de productos se conservan.
 - `build.js` copia **solo** `datos-empresas/*/fotos/` a `dist/sitio/` (el manifiesto y esta nota se quedan en el repo). Son fotos de catálogo, no datos de clientes.
 - El service worker no las precarga: las guarda al vuelo, la primera vez que se piden (`fotos-referencia-v1`, cache-first), y sobreviven a las actualizaciones de la app.

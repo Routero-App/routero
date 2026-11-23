@@ -5,7 +5,7 @@ Sitio estático (HTML + CSS, **sin JavaScript en el navegador**) para vender Rou
 | Dirección | Qué es |
 |---|---|
 | `routerodispatch.com` | **Esta web de venta** |
-| `app.routerodispatch.com` | La app web (hoy https://routero.netlify.app) |
+| `app.routerodispatch.com` | La app web (https://app.routerodispatch.com) |
 | Apps de las tiendas | Solo para iniciar sesión |
 
 El dominio aún no está comprado: las direcciones son **configuración** (`config.json`), no están escritas en las páginas.
@@ -14,7 +14,7 @@ El dominio aún no está comprado: las direcciones son **configuración** (`conf
 
 ```
 sitio-venta/
-  config.json          APP_URL (hoy https://routero.netlify.app), SITE_URL, parámetro de alta, soporte, pagosHabilitados:false
+  config.json          APP_URL (https://app.routerodispatch.com), SITE_URL, parámetro de alta, soporte, pagosHabilitados:false
   build.js             node sitio-venta/build.js  ->  dist-venta/   (también: --salida carpeta)
   paginas.js legal.js  HTML de las páginas y conversión de legal/*.md a HTML
   i18n/en.json es.json Diccionarios propios de la web (no usa los de la app); el armado falla si no tienen las mismas claves
@@ -63,8 +63,8 @@ Salen de `datos/planes.json`, generado por `herramientas/generar-planes.js` desd
 1. Netlify -> **Add new site -> Import from Git** -> el mismo repositorio. Nombre sugerido: `routero-venta`.
 2. **Base directory:** `sitio-venta`. Netlify leerá `sitio-venta/netlify.toml` (build `node build.js --salida dist`, publish `dist`) y **no** el `netlify.toml` de la app. Rama de producción: `main`.
 3. Domain management -> **Add a domain** -> `routerodispatch.com` (dominio principal) y `www.routerodispatch.com` (redirige al principal). En el registrador, apuntar el dominio raíz y `www` a Netlify (Netlify DNS o registros A/ALIAS y CNAME que indique). HTTPS lo emite Netlify.
-4. En `sitio-venta/netlify.toml` (o en Site settings -> Environment variables) fijar `SITE_URL=https://routerodispatch.com` y `APP_URL=https://app.routerodispatch.com` cuando ese subdominio exista. Hasta entonces `APP_URL` queda en `https://routero.netlify.app`.
-5. En la app: añadir el dominio `app.routerodispatch.com` al sitio de la app en Netlify; en Supabase (Authentication -> URL Configuration) agregar esa dirección a *Site URL / Redirect URLs*; y cuando cambie, actualizar el enlace de eliminar cuenta que usan las tiendas.
+4. En `sitio-venta/netlify.toml` (o en Site settings -> Environment variables) los valores por defecto ya están en `config.json` (`SITE_URL=https://routerodispatch.com`, `APP_URL=https://app.routerodispatch.com`); las variables de entorno `SITE_URL` y `APP_URL` solo hacen falta para pisarlos.
+5. En la app: añadir el dominio `app.routerodispatch.com` al sitio de la app en Netlify; en Supabase (Authentication -> URL Configuration) poner esa dirección como *Site URL* y en *Redirect URLs* (ver `DOMINIO.md`).
 6. Cada pull request genera una vista previa de la web de venta en Netlify; revisar ahí antes de mezclar.
 
 ## Pruebas y CI

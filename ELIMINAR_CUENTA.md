@@ -4,7 +4,7 @@ Implementación en `js/17-cuenta.js`, `js/17-borrado-local.js`, función Edge `e
 
 ## Uso
 
-Configuración → Mi cuenta; cualquier perfil también entra desde el botón de su sesión → Mi cuenta, aunque no tenga Configuración. Sin empresa, el acceso está en el formulario de sesión. Página pública: https://routero.netlify.app/legal/eliminar-cuenta.html (para el campo de eliminación en Google Play; se publica con el sitio). No exige aceptar condiciones para ejercer el derecho.
+Configuración → Mi cuenta; cualquier perfil también entra desde el botón de su sesión → Mi cuenta, aunque no tenga Configuración. Sin empresa, el acceso está en el formulario de sesión. Página pública: https://app.routerodispatch.com/legal/eliminar-cuenta.html (para el campo de eliminación en Google Play; se publica con el sitio). No exige aceptar condiciones para ejercer el derecho.
 
 Confirmaciones exactas e independientes: ELIMINAR MI CUENTA / ELIMINAR EMPRESA. La primera afecta todas las empresas del usuario; las de un solo miembro también se eliminan. En empresas compartidas deben quedar gestores activos de equipo y perfiles. Si sale el creador, la propiedad pasa a otro miembro activo que ya tenga ambos permisos; si no existe, se bloquea y se indica asignarlos antes en Equipo. La segunda exige ser el creador/propietario actual y tener equipo:gestionar; no basta llamarse “dueño”.
 

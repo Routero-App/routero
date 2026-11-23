@@ -1,6 +1,6 @@
 # Routero
 
-App de ventas y reparto (PWA en HTML/CSS/JavaScript puro). Piloto: **La Popular · Ventas** 1.2.1-piloto, publicado en https://routero.netlify.app.
+App de ventas y reparto (PWA en HTML/CSS/JavaScript puro). Piloto: **La Popular · Ventas** 1.2.1-piloto, publicado en https://app.routerodispatch.com.
 
 - **Empieza aquí:** [`CONTRIBUIR.md`](CONTRIBUIR.md)
 - Guía completa del código: [`LEEME.md`](LEEME.md) · Supabase: [`SUPABASE.md`](SUPABASE.md) · Sheets/Drive: [`integraciones/LEEME.md`](integraciones/LEEME.md)

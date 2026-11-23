@@ -30,7 +30,8 @@ function correr(cmd, argv, env) {
 }
 
 if (!args.includes("--sin-build")) {
-  correr(process.execPath, ["build.js"], produccion ? { ROUTERO_COMERCIAL: "1" } : {});
+  // ROUTERO_PUBLICO=1: la app que va a las tiendas no lleva datos-empresas/ (fotos de empresas reales, S-12)
+  correr(process.execPath, ["build.js"], Object.assign({ ROUTERO_PUBLICO: "1" }, produccion ? { ROUTERO_COMERCIAL: "1" } : {}));
 }
 if (!fs.existsSync(path.join(SITIO, "index.html"))) { console.error("✗ Falta dist/sitio/index.html: corra node build.js"); process.exit(1); }
 correr(process.execPath, ["herramientas/sitio-con-login.js"]);
@@ -43,14 +44,19 @@ if (produccion) {
   if (precios || /thepopulardistributor|phillybevtax|La Popular Distribuidora/i.test(semilla)) { console.error("✗ La semilla lleva datos de La Popular (" + precios + " precios): corra antes node herramientas/semilla-privada.js"); process.exit(1); }
 }
 
+const { conCSP } = require("./csp-meta.js");
+
 fs.rmSync(WWW, { recursive: true, force: true });
 let n = 0;
 (function copiar(origen, destino) {
   fs.mkdirSync(destino, { recursive: true });
   for (const e of fs.readdirSync(origen, { withFileTypes: true })) {
     const o = path.join(origen, e.name), d = path.join(destino, e.name);
-    if (e.isDirectory()) copiar(o, d);
-    else if (e.name !== "sw.js" && e.name !== ".nojekyll") { fs.copyFileSync(o, d); n++; }
+    if (e.isDirectory()) { if (origen === SITIO && e.name === "datos-empresas") continue; copiar(o, d); }   // S-12: ni aunque dist/sitio venga de un build local
+    else if (e.name !== "sw.js" && e.name !== ".nojekyll") {
+      if (/\.html$/i.test(e.name)) fs.writeFileSync(d, conCSP(fs.readFileSync(o, "utf8"))); else fs.copyFileSync(o, d);
+      n++;
+    }
   }
 })(SITIO, WWW);
 console.log("✓ app-nativa/www listo: " + n + " archivos (sin sw.js)");

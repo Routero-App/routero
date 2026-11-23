@@ -72,6 +72,9 @@ def correr():
     cab = publicadas["/*"]
     csp = cab["Content-Security-Policy"]
     assert "'unsafe-eval'" not in csp and not re.search(r"script-src[^;]*'unsafe-inline'", csp), csp
+    # S-18: Supabase fijado al host exacto del proyecto configurado (nada de *.supabase.co)
+    assert "*.supabase" not in csp, csp
+    assert "connect-src 'self' https://%s wss://%s;" % (L.HOST, L.HOST) in csp and "img-src 'self' data: blob: https://%s;" % L.HOST in csp, csp
     srv, url = servidor(SITIO)
     n = [0]
     def paso(t): n[0] += 1; print("  %2d. %s" % (n[0], t), flush=True)
@@ -163,11 +166,15 @@ def correr():
             ref = pg.evaluate("id => LP.datos.producto(id).foto", pid)
             assert ref.startswith("storage:"), ref[:40]
             pg.evaluate("l => { location.hash = l }", "#/catalogo"); pg.wait_for_selector("#li-res")
-            ruta_ref = [f for f in os.listdir(os.path.join(SITIO, "datos-empresas", "la-popular", "fotos")) if f.endswith(".webp")][0]
+            # S-12: lo publicado NO lleva las fotos de referencia de La Popular (ni de ninguna empresa real); una imagen del mismo origen sí carga
+            assert not os.path.exists(os.path.join(SITIO, "datos-empresas")), "dist/sitio no debe llevar datos-empresas/"
             ok = pg.evaluate("""async f => new Promise(res => { const i = new Image(); i.onload = () => res(i.naturalWidth > 0); i.onerror = () => res(false);
-                i.src = 'datos-empresas/la-popular/fotos/' + f; })""", ruta_ref)
-            assert ok, "la foto de referencia (mismo origen) no cargó"
-            paso("Fotos: la foto propia se reduce, sube a Storage (fetch sin data:) y la foto de referencia carga; imágenes data:/blob: permitidas")
+                i.src = f; })""", "iconos/icono-192.png")
+            sin_foto = pg.evaluate("""async f => new Promise(res => { const i = new Image(); i.onload = () => res(true); i.onerror = () => res(false);
+                i.src = 'datos-empresas/la-popular/fotos/' + f; })""", "V-agua-deer-park.webp")
+            assert not sin_foto, "la foto de La Popular no debe existir en lo publicado"
+            assert ok, "una imagen del mismo origen (img-src 'self') no cargó"
+            paso("Fotos: la foto propia se reduce, sube a Storage (fetch sin data:) y una imagen del mismo origen carga y las de La Popular no se publican; imágenes data:/blob: permitidas")
 
             # ---- 5) cliente: Enter no envía el formulario (antes onsubmit en línea) ----
             pg.evaluate("l => { location.hash = l }", "#/clientes/nuevo"); pg.wait_for_selector("#cf-nombre")

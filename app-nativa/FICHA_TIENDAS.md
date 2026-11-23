@@ -26,9 +26,9 @@ a la fecha de esta guía (Apple: nombre 30, subtítulo 30, palabras clave 100, t
 | Keywords (Apple, max 100, comma-separated) | `distributor,wholesale,delivery,route,invoice,receipt,inventory,POS,sales,driver,thermal printer` (95) |
 | Age rating | Apple 4+ (no objectionable content; the app is for business use). Google: answer the questionnaire "No" to everything; target audience 18+ (not for children) |
 | Copyright (Apple) | `2026 Matias Velasquez Marulanda` |
-| Support URL | `https://routero.netlify.app/` (until the domain is bought; then `https://routerodispatch.com/`). **Missing:** a support page that shows `routero.support@gmail.com` — see TIENDAS.md |
-| Privacy policy URL | `https://routero.netlify.app/legal/privacidad.html` (bilingual page; final text must be published first, see TIENDAS.md) |
-| Account deletion URL (Google Play, required) | `https://routero.netlify.app/legal/eliminar-cuenta.html` |
+| Support URL | `https://routerodispatch.com/`. **Missing:** a support page that shows `routero.support@gmail.com` — see TIENDAS.md |
+| Privacy policy URL | `https://app.routerodispatch.com/legal/privacidad.html` (bilingual page; final text must be published first, see TIENDAS.md) |
+| Account deletion URL (Google Play, required) | `https://app.routerodispatch.com/legal/eliminar-cuenta.html` |
 | Contact email | `routero.support@gmail.com` |
 | Marketing URL (optional) | leave empty |
 
@@ -137,7 +137,7 @@ The demo company starts empty on a new device: on Home tap "Load test data" to f
 Where to look: Sell (point of sale) → add products → Collect; Customers; Catalog; Deliveries (plan by day and truck, driver mode); Sales → open a ticket → receipt preview.
 Printing: no printer is needed to review. The receipt preview shows the result. Printing opens the free Star PassPRNT app for Star Micronics Bluetooth printers (we do not request Bluetooth permission ourselves).
 Offline: after the first sign-in the app works without internet; changes sync when the connection returns.
-Account deletion (5.1.1(v)): Settings → My account → Delete my account (a company owner can also delete the company). Also available at https://routero.netlify.app/legal/eliminar-cuenta.html.
+Account deletion (5.1.1(v)): Settings → My account → Delete my account (a company owner can also delete the company). Also available at https://app.routerodispatch.com/legal/eliminar-cuenta.html.
 Payments: the app does not sell anything and has no purchases, prices or payment links. The "payments" screens only record payments that the business received from its own customers. Accounts are created for the business outside the app (business-to-business service).
 Camera/photos: only used when the user picks a photo for a product or the company logo.
 ```
@@ -177,7 +177,7 @@ Puntos que Matías debe confirmar con su criterio / el abogado: (a) los registro
 | Propósitos | Funcionalidad de la app y administración de la cuenta. **No** análisis, publicidad, marketing ni prevención de fraude propia |
 | ¿Datos cifrados en tránsito? | **Sí** (HTTPS) |
 | ¿Los usuarios pueden pedir que se eliminen? | **Sí** (dentro de la app: Configuración → Mi cuenta; sin la app: URL de eliminación y correo). Solo después de desplegar el borrado en el servidor |
-| URL de eliminación de cuenta | `https://routero.netlify.app/legal/eliminar-cuenta.html` |
+| URL de eliminación de cuenta | `https://app.routerodispatch.com/legal/eliminar-cuenta.html` |
 | Política de privacidad | URL de la sección 1 |
 | Anuncios | No contiene anuncios |
 | Público objetivo | 18+; no es para niños |

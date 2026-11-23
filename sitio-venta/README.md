@@ -5,7 +5,7 @@ Sitio estático (HTML + CSS, **sin JavaScript en el navegador**) para vender Rou
 | Dirección | Qué es |
 |---|---|
 | `routerodispatch.com` | **Esta web de venta** |
-| `app.routerodispatch.com` | La app web (hoy https://routero.netlify.app) |
+| `app.routerodispatch.com` | La app web (https://app.routerodispatch.com) |
 | Apps de las tiendas | Solo para iniciar sesión |
 
 El dominio aún no está comprado: las direcciones son **configuración** (`config.json`), no están escritas en las páginas.
@@ -14,7 +14,7 @@ El dominio aún no está comprado: las direcciones son **configuración** (`conf
 
 ```
 sitio-venta/
-  config.json          APP_URL (hoy https://routero.netlify.app), SITE_URL, parámetro de alta, soporte, pagosHabilitados:false
+  config.json          APP_URL (https://app.routerodispatch.com), SITE_URL, parámetro de alta, soporte, pagosHabilitados:false
   build.js             node sitio-venta/build.js  ->  dist-venta/   (también: --salida carpeta)
   paginas.js legal.js  HTML de las páginas y conversión de legal/*.md a HTML
   i18n/en.json es.json Diccionarios propios de la web (no usa los de la app); el armado falla si no tienen las mismas claves

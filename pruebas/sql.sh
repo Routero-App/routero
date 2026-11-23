@@ -155,6 +155,7 @@ echo "✓ bases (20261121000500): alta/edición con versión e idempotencia, val
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_eliminar_cuenta.sql
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_suscripciones.sql
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_facturacion.sql
+psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_entrega_evidencia.sql
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_seguridad.sql
 echo "✓ seguridad (20261123000100): la numeración respeta el solo lectura del plan, service_role sigue pudiendo, ninguna RPC con p_empresa responde a un ajeno"
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_prueba_unica.sql

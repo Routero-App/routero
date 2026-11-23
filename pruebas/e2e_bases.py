@@ -106,6 +106,36 @@ def correr(nombre, url, nav):
     par = pg.locator('[data-base-ruta="estacionamiento"]')
     assert "Park at: Night Lot" in par.inner_text() and "query=39.925946%2C-75.11962" in par.locator("a").get_attribute("href"), par.locator("a").get_attribute("href")
     paso("Con coordenadas escritas por la empresa el enlace abre ese punto")
+
+    # Evidencia de entrega: captura real de lienzo, guardado offline y recarga.
+    parada = pg.locator('.parada[data-v]').first
+    entrega_id = parada.get_attribute('data-v')
+    firma_venta = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLttAAAAABJRU5ErkJggg=='
+    pg.evaluate('(x) => { var v = LP.datos.venta(x.id); v.firma = x.firma; LP.datos.guardarVenta(v); return LP.datos.guardarAhora(); }', {'id': entrega_id, 'firma': firma_venta})
+    ctx.set_offline(True)
+    parada.locator('[data-a="entregado"]').click()
+    pg.fill('#me-quien', 'Demo Receiver')
+    pg.click('#me-firma'); pg.wait_for_selector('#fi-lienzo')
+    caja = pg.locator('#fi-lienzo').bounding_box()
+    assert caja and caja['width'] > 50 and caja['height'] > 30
+    pg.mouse.move(caja['x'] + 20, caja['y'] + 20); pg.mouse.down()
+    pg.mouse.move(caja['x'] + 80, caja['y'] + 40, steps=8); pg.mouse.up()
+    pg.click('#fi-ok'); pg.wait_for_selector('#fi-lienzo', state='detached')
+    pg.locator('.modal-capa').last.locator('[data-boton="1"]').click()
+    pg.wait_for_selector('#me-quien', state='detached')
+    evidencia = pg.evaluate('(id) => { var v = LP.datos.venta(id); return {firma: v.entrega.firma, receptor: v.entrega.recibidoPor, venta: v.firma, estado: v.entrega.estado}; }', entrega_id)
+    assert evidencia['firma'].startswith('data:image/png;base64,') and evidencia['receptor'] == 'Demo Receiver'
+    assert evidencia['venta'] == firma_venta and evidencia['estado'] == 'entregado'
+    pg.reload(); pg.wait_for_selector('body.listo'); pg.wait_for_selector('[data-ruta-vista]')
+    assert pg.evaluate('(id) => LP.datos.venta(id).entrega.firma', entrega_id) == evidencia['firma']
+    pg.locator('[data-v="%s"] [data-a="ver-firma"]' % entrega_id).click()
+    pg.wait_for_selector('.modal-capa img')
+    assert pg.locator('.modal-capa img').get_attribute('src') == evidencia['firma']
+    assert 'Demo Receiver' in pg.locator('.modal-capa').last.inner_text()
+    pg.locator('.modal-capa').last.locator('[data-boton="0"]').click()
+    ctx.set_offline(False)
+    paso('Firma y receptor de entrega sobreviven offline y a recarga; visor disponible sin alterar firma de venta')
+
     # camión sin paradas
     pg.select_option("#en-camion-chofer", index=1); pg.wait_for_timeout(200)
     assert pg.locator("[data-base-ruta]").count() == 0, "un camión sin paradas no tiene ruta"

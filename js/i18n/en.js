@@ -2351,5 +2351,15 @@ LP.i18n.registrar("en", "English", {
   "rep.cobrosN": "Payments",
   "rep.sinCobros": "No payments in this period",
   "rep.grafica": "Bar chart of sales by day: {n} days, highest day {max}.",
-  "rep.abrir": "Open reports"
+  "rep.abrir": "Open reports",
+  /* system printing (js/12-impresion-sistema.js) */
+  "imps.metodo": "System printer",
+  "imps.opcion": "System printer (AirPrint, Android printing or the browser)",
+  "imps.soloEste": "Saved on this device only.",
+  "imps.papelEtiqueta": "System printer paper",
+  "imps.papelAyuda": "Only for the system printer. Star PassPRNT keeps the 3″ / 4″ setting.",
+  "imps.papel.58": "58 mm",
+  "imps.papel.80": "80 mm",
+  "imps.papel.carta": "Letter",
+  "imps.errorNativo": "Could not print with the system printer."
 });

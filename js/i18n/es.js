@@ -2351,5 +2351,15 @@ LP.i18n.registrar("es", "Español", {
   "rep.cobrosN": "Cobros",
   "rep.sinCobros": "No hay cobros en este periodo",
   "rep.grafica": "Gráfica de barras de ventas por día: {n} días, día más alto {max}.",
-  "rep.abrir": "Abrir reportes"
+  "rep.abrir": "Abrir reportes",
+  /* system printing (js/12-impresion-sistema.js) */
+  "imps.metodo": "Impresora del sistema",
+  "imps.opcion": "Impresora del sistema (AirPrint, impresión de Android o el navegador)",
+  "imps.soloEste": "Se guarda solo en este dispositivo.",
+  "imps.papelEtiqueta": "Papel de la impresora del sistema",
+  "imps.papelAyuda": "Solo para la impresora del sistema. Star PassPRNT sigue con 3″ / 4″.",
+  "imps.papel.58": "58 mm",
+  "imps.papel.80": "80 mm",
+  "imps.papel.carta": "Carta",
+  "imps.errorNativo": "No se pudo imprimir con la impresora del sistema."
 });

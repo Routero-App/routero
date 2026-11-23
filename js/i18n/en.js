@@ -93,6 +93,7 @@ LP.i18n.registrar("en", "English", {
   "alm.k": "Invalid number reservation",
   "alm.l": "Test products can only be sold to the General public or to test customers.",
   "alm.m": "This order from the sheet already has a sale.",
+  "ent.entregadoToast": "Ticket #{ticket} delivered",
   "alm.n": "Ticket #",
   "alm.o": ": left",
   "alm.p": "cases (negative)",

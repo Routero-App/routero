@@ -200,7 +200,7 @@
       try { D.actualizarEntrega(v.id, cambios); }
       catch (err) { ui.toast(LP.t("ent.evidencia_error"), { tipo: "aviso" }); return false; }
       return D.guardarAhora().then(function () {
-        ui.toast(LP.t("alm.n") + v.ticket + " entregado");
+        ui.toast(LP.t("ent.entregadoToast", { ticket: v.ticket }));
         pintar(el);
         if (cobrar) setTimeout(function () { LP.pagosUI.registrar({ clienteId: v.clienteId, ventaId: v.id, alTerminar: function () { pintar(el); } }); }, 30);
       }).catch(function () { ui.toast(LP.t("ent.evidencia_error"), { tipo: "aviso" }); return false; });

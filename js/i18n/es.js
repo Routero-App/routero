@@ -93,6 +93,7 @@ LP.i18n.registrar("es", "Español", {
   "alm.k": "Reserva de números inválida",
   "alm.l": "Los productos de prueba solo se pueden vender al Público en general o a clientes de prueba.",
   "alm.m": "Este pedido de la hoja ya tiene una venta.",
+  "ent.entregadoToast": "Ticket #{ticket} entregado",
   "alm.n": "Ticket #",
   "alm.o": ": quedan",
   "alm.p": "cajas (negativo)",

@@ -90,6 +90,21 @@ prueba("app-nativa: esquema = appId también en el Info.plist/Manifest generados
   igual(require(path.join(RAIZ, "app-nativa/scripts/verificar.js")).verificar({ nativo: true }), []);
 });
 
+prueba("S-16: la app nativa lleva la CSP de la web como <meta> (sin frame-ancestors, antes de cualquier script) y sin datos-empresas", function () {
+  var M = require(path.join(RAIZ, "app-nativa/scripts/csp-meta.js")), C = require(path.join(RAIZ, "herramientas/cabeceras.js"));
+  var meta = M.cspMeta();
+  cierto(!/frame-ancestors/.test(meta), "un <meta> no puede fijar frame-ancestors");
+  igual(meta.split("; "), C.CABECERAS["Content-Security-Policy"].split("; ").filter(function (x) { return !/^frame-ancestors/.test(x); }), "igual a la web menos frame-ancestors");
+  cierto(/script-src 'self';/.test(meta) && !/unsafe-eval/.test(meta) && /connect-src 'self' https:\/\/[a-z0-9-]+\.supabase\.co wss:\/\/[a-z0-9-]+\.supabase\.co;/.test(meta) && !/\*\.supabase/.test(meta), "Supabase fijado a un host");
+  var h = M.conCSP('<!DOCTYPE html><html><head>\n<meta charset="utf-8"><script src="a.js"></script></head></html>');
+  cierto(h.indexOf("Content-Security-Policy") > 0 && h.indexOf("Content-Security-Policy") < h.indexOf("<script"), "la CSP va antes del primer script");
+  igual(M.conCSP(h), h, "idempotente");
+  cierto(/<meta http-equiv="Content-Security-Policy" content="[^"]+">/.test(M.conCSP('<!doctype html><html lang="es"><meta charset="utf-8"><title>x</title>')), "páginas sin <head> (legal/)");
+  var pw = leer("app-nativa/scripts/preparar-web.js");
+  cierto(/ROUTERO_PUBLICO: "1"/.test(pw) && /conCSP\(/.test(pw) && /datos-empresas/.test(pw), "preparar-web.js: build público, CSP en cada .html y sin datos-empresas");
+  cierto(/Content-Security-Policy/.test(leer("app-nativa/scripts/verificar.js")), "verificar.js comprueba la CSP del www");
+});
+
 prueba("app-nativa/www copiado desde dist/sitio (si ya se armó)", function () {
   if (!fs.existsSync(path.join(RAIZ, "app-nativa/www/index.html"))) { console.log("  (www/ no existe: corra npm run web en app-nativa; se omite)"); return; }
   igual(require(path.join(RAIZ, "app-nativa/scripts/verificar.js")).verificar({ www: true }), []);

@@ -124,6 +124,8 @@ jobs:
         run: python pruebas/prueba_build.py && python pruebas/e2e.py dist
       - name: Sitio publicado servido con las cabeceras de su dist/sitio/_headers (Cloudflare Pages) (arranque, service worker, registro, fotos, punto de venta, impresión; 0 violaciones)
         run: python pruebas/e2e_csp.py
+      - name: System printing on the published site (Settings method/paper per device, window.print stubbed, native printer plugin stubbed, PassPRNT unchanged; 0 CSP violations)
+        run: python pruebas/e2e_impresion_sistema.py
       - name: Recorrido extra y dentro de un iframe
         run: python pruebas/e2e_extra.py && python pruebas/e2e_iframe.py
       - name: Login y marca por empresa

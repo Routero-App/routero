@@ -35,10 +35,12 @@ LP.campos = (function () {
   function siNo(v) { return v ? LP.t("campos.si") : LP.t("campos.no"); }
 
   /* ---------- valores ---------- */
-  /** Texto de un número como lo escribió la persona ("12,5" o "12.5" → 12.5) o null si no es un número válido. */
+  /** Texto de un número como lo escribió la persona ("12,5" o "12.5" → 12.5; "1,234" depende del idioma) o null si no es un número válido. */
   function leerNumero(t) {
     var x = String(t).trim().replace(/\s/g, "");
-    if (/^-?\d+,\d{1,2}$/.test(x)) x = x.replace(",", ".");
+    if (/^-?\d{1,3}(\.\d{3})+,\d+$/.test(x)) x = x.replace(/\./g, "").replace(",", ".");                            // 1.234,50 (punto de miles y coma decimal)
+    else if (/^-?\d{1,3},\d{3}$/.test(x)) { if (LP.i18n.idioma() === "es") x = x.replace(",", "."); else x = x.replace(",", ""); }   // "1,234" es ambiguo: inglés → miles (1234), español → decimal (1.234)
+    else if (/^-?\d+,\d{1,2}$/.test(x)) x = x.replace(",", ".");
     else x = x.replace(/,(?=\d{3}(\D|$))/g, "");
     if (!/^-?(\d+(\.\d*)?|\.\d+)$/.test(x)) return null;
     var n = Number(x);

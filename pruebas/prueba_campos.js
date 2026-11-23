@@ -120,6 +120,18 @@ prueba("leer: obligatorio, número y sí/no se validan; opcional vacío se quita
   igual(K.leer({ querySelector: function () { return null; } }, "clientes", { fabcd1: "ok" }).valores, { fabcd1: "ok" }, "un formulario sin campos conserva lo que había");
 });
 
+prueba("leerNumero: \"1,234\" depende del idioma (inglés → 1234, español → 1.234); lo inequívoco vale igual en los dos", function () {
+  var en = cargar(undefined, null, "en").LP.campos.leerNumero, es = cargar(undefined, null, "es").LP.campos.leerNumero;
+  igual(en("1,234"), 1234); igual(es("1,234"), 1.234);
+  igual(en("-1,234"), -1234); igual(es("-1,234"), -1.234);
+  igual(en("123,456"), 123456); igual(es("123,456"), 123.456);
+  [en, es].forEach(function (f, i) {
+    var n = i ? "es" : "en";
+    igual(f("12,5"), 12.5, n); igual(f("12.5"), 12.5, n); igual(f("1,234.50"), 1234.5, n); igual(f("1.234,50"), 1234.5, n); igual(f("1,234,567"), 1234567, n);
+    igual(f("0,75"), 0.75, n); igual(f("1234"), 1234, n); igual(f("abc"), null, n); igual(f("1,2,3"), null, n);
+  });
+});
+
 prueba("Idioma: etiquetas del formulario y mensajes salen en inglés cuando el idioma es inglés (sin español)", function () {
   var C = cargar({ clientes: CLIENTES }, null, "en"), K = C.LP.campos;
   var r = K.leer(formulario(C, "clientes", { fabcd2: "" }), "clientes", {});

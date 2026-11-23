@@ -156,6 +156,8 @@ psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_eliminar_cuenta.sql
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_suscripciones.sql
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_facturacion.sql
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_entrega_evidencia.sql
+psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_seguridad.sql
+echo "✓ seguridad (20261123000100): la numeración respeta el solo lectura del plan, service_role sigue pudiendo, ninguna RPC con p_empresa responde a un ajeno"
 echo "✓ eliminación: propietario, último gestor, aislamiento, Storage/Auth, reintentos y retención"
 echo "✓ panel: permisos, aislamiento, periodos, cobros, rutas y módulos"
 echo "✓ personalización de la ruta del chofer (20261121000100): vistas.ruta (modo lista/zona y cinco campos booleanos) se acepta y se guarda; modos, campos, claves y tipos inválidos se rechazan con 22023 sin cambiar la versión; la plantilla sigue validándose"

@@ -184,7 +184,8 @@ def correr(nombre, url, nav):
     assert pg.locator('select[data-k="cp:%s"]' % ids["Credit limit"]).evaluate("s => s.options[s.selectedIndex].textContent") == "Limit"
     assert pg.locator('select[data-k="cp:%s"]' % ids["Birthday"]).evaluate("s => s.options[s.selectedIndex].textContent") == "Birthday"
     assert "Invalid value in column Limit." in pg.inner_text("#im-paso3"), pg.inner_text("#im-paso3")[:300]
-    pg.click("#im-importar"); pg.click("#capa-modales .btn-primario"); pg.wait_for_selector("#c-tabla")
+    pg.click("#im-importar"); pg.click("#capa-modales .btn-primario")
+    pg.wait_for_selector("#im-resultado")       # hay una fila con error: la pantalla se queda para poder bajar el archivo de errores
     imp = pg.evaluate("() => LP.datos.clientes().filter(c => c.nombre === 'Importada SA')[0].campos")
     assert imp == {ids["Credit limit"]: 2000, ids["Birthday"]: "Jan 9"}, imp
     assert pg.evaluate("() => LP.datos.clientes().filter(c => c.nombre === 'Mala SA').length") == 0

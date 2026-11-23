@@ -27,6 +27,7 @@ VERSION += "-impresion-sistema1";   // system printing (js/12-impresion-sistema.
 VERSION += "-textos-ingles1";   // English UI text fixes
 VERSION += "-dispositivo1";   // "device" instead of "iPad", backup warning only when not synced
 VERSION += "-campos1";   // custom fields for customers and products (js/28-campos.js)
+VERSION += "-importar1";   // CSV import: templates, row errors, update mode, batches, undo (js/29-importar.js)
 
 self.addEventListener("install", function (ev) {
   ev.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(ARCHIVOS); }).then(function () { return self.skipWaiting(); }));

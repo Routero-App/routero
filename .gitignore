@@ -6,3 +6,5 @@ pruebas/capturas/
 .env.*
 __pycache__/
 *.pyc
+dist-venta/
+sitio-venta/dist/

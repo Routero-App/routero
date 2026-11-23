@@ -1,0 +1,70 @@
+#!/usr/bin/env node
+"use strict";
+/* Genera sitio-venta/datos/planes.json a partir de las migraciones de planes (la fuente de verdad de nombres, precios y límites):
+     supabase/migrations/*planes_membresia*.sql   -> planes, precios, personas, módulos, días de gracia, días de prueba
+     supabase/migrations/*vista_facturacion*.sql  -> puesta en marcha asistida (asistencia_centavos) y visibilidad en la web
+   Los precios y límites son datos editables del servidor y NO son definitivos: el JSON lo dice (definitivo:false) y la web lo muestra.
+   Uso: node sitio-venta/herramientas/generar-planes.js [--verificar]   (con --verificar falla si el JSON no coincide con las migraciones) */
+const fs = require("node:fs");
+const path = require("node:path");
+const raiz = path.join(__dirname, "..", "..");
+const dirMig = path.join(raiz, "supabase", "migrations");
+const salida = path.join(__dirname, "..", "datos", "planes.json");
+
+function leer(patron) {
+  const f = fs.readdirSync(dirMig).filter(n => n.includes(patron)).sort();
+  if (!f.length) throw new Error("No hay migración " + patron);
+  return { archivo: "supabase/migrations/" + f[f.length - 1], sql: fs.readFileSync(path.join(dirMig, f[f.length - 1]), "utf8") };
+}
+
+function generar() {
+  const mem = leer("planes_membresia"), vis = leer("vista_facturacion");
+  const filas = [];
+  const re = /\(\s*'([a-z_]+)'\s*,\s*'([^']+)'\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+|null)\s*,\s*(null|\d+)\s*,\s*array\[([^\]]*)\]\s*,\s*(\d+)\s*,\s*'([^']*)'\s*,\s*(true|false)\s*\)/g;
+  const insert = mem.sql.split(/insert into routero_private\.planes/i)[1] || "";
+  let m;
+  while ((m = re.exec(insert))) {
+    filas.push({
+      id: m[1], nombre: m[2], alta_centavos: +m[3], mensual_centavos: +m[4],
+      usuarios: m[5] === "null" ? null : +m[5], dispositivos: m[6] === "null" ? null : +m[6],
+      modulos: m[7].split(",").map(s => s.trim().replace(/'/g, "")).filter(Boolean), gracia_dias: +m[8], contacto: m[9], activo: m[10] === "true"
+    });
+  }
+  if (filas.length !== 3) throw new Error("Se esperaban 3 planes en la migración y salieron " + filas.length);
+  const visibles = (/visible_en_web=true[^;]*where id in \(([^)]*)\)/i.exec(vis.sql) || [])[1];
+  const asist = /asistencia_centavos=(\d+)/i.exec(vis.sql);
+  if (!visibles || !asist) throw new Error("No se encontró la visibilidad/asistencia en la migración de facturación");
+  const ids = visibles.split(",").map(s => s.trim().replace(/'/g, ""));
+  const dias = /interval '(\d+) days'/i.exec(mem.sql);
+  if (!dias) throw new Error("No se encontraron los días de prueba");
+  const planes = filas.filter(p => ids.includes(p.id) && p.activo).map(p => {
+    const extra = /Extra person USD (\d+)\/month/i.exec(p.contacto);
+    return {
+      id: p.id, nombre: p.nombre, moneda: "USD", mensual_centavos: p.mensual_centavos, alta_centavos: p.alta_centavos,
+      usuarios: p.usuarios, dispositivos: p.dispositivos, modulos: p.modulos, gracia_dias: p.gracia_dias,
+      persona_extra_centavos: extra ? +extra[1] * 100 : null, asistencia_centavos: +asist[1],
+      soporte_prioritario: /Priority support/i.test(p.contacto)
+    };
+  });
+  return {
+    definitivo: false,
+    aviso: "Datos provisionales: precios y límites son editables en el servidor (panel del operador) y no son definitivos. Generado por sitio-venta/herramientas/generar-planes.js; no editar a mano.",
+    fuentes: [mem.archivo, vis.archivo],
+    prueba: { dias: +dias[1], plan: "distribucion", tarjeta: false },
+    planes
+  };
+}
+
+if (require.main === module) {
+  const nuevo = JSON.stringify(generar(), null, 2) + "\n";
+  if (process.argv.includes("--verificar")) {
+    const actual = fs.existsSync(salida) ? fs.readFileSync(salida, "utf8") : "";
+    if (actual !== nuevo) { console.error("sitio-venta/datos/planes.json no coincide con las migraciones: ejecute node sitio-venta/herramientas/generar-planes.js"); process.exit(1); }
+    console.log("planes.json al día con las migraciones");
+  } else {
+    fs.mkdirSync(path.dirname(salida), { recursive: true });
+    fs.writeFileSync(salida, nuevo);
+    console.log("Escrito " + path.relative(raiz, salida));
+  }
+}
+module.exports = generar;

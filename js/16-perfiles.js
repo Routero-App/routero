@@ -110,7 +110,7 @@ LP.perfilesUI = (function () {
       var p = perfiles[+fila.getAttribute("data-pf")], a = b.getAttribute("data-a");
       msg("");
       if (a === "editar") editor(p, false);
-      else if (a === "duplicar") editor(Object.assign({}, p, { nombre: (p.nombre + " (copia)").slice(0, 40) }), true);
+      else if (a === "duplicar") editor(Object.assign({}, p, { nombre: (p.nombre + " " + LP.t("fx.copia")).slice(0, 40) }), true);
       else if (a === "eliminar") {
         LP.ui.confirmar(LP.t("perf.j") + p.nombre + LP.t("perf.k"), { titulo: LP.t("perf.l"), textoSi: LP.t("perf.8"), peligro: true }).then(function (si) {
           if (!si) return;

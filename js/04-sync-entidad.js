@@ -1243,7 +1243,7 @@ LP.syncEntidad = (function () {
       if (o.estado !== "pendiente") botones += '<button type="button" class="btn btn-chico" data-r="descartar" data-op="' + o.op_id + '">' + LP.t("sy.18") + '</button>';
       return '<div class="fila-lista"><div class="crece"><div class="nombre-fila">' + esc(NOMBRE_ACCION[o.accion] || o.accion) + " · " + esc(o.entidad) + '</div><div class="sub">' + estado + "</div></div>" + botones + "</div>";
     }
-    var sl = Object.keys(c.soloLocal).map(function (k) { return c.soloLocal[k] + " de " + k; }).join(", ");
+    var sl = Object.keys(c.soloLocal).map(function (k) { return LP.t("fx.nDe", { n: c.soloLocal[k], total: LP.t("fx.sl." + k) }); }).join(", ");
     var m = LP.ui.modal({ titulo: LP.t("sy.19"),
       html: '<p role="status" id="sync-status">' + esc(texto) + "</p>" +
         (propias.length ? '<div class="lista-filas">' + propias.map(fila).join("") + "</div>" : '<p class="sub">' + LP.t("sy.1a") + '</p>') +

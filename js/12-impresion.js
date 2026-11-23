@@ -61,7 +61,7 @@ LP.impresion = (function () {
       paradas: D.paradas(fecha, camionId).map(function (v, i) {
         var c = D.cliente(v.clienteId) || {};
         var avisos = [c.avisoChofer, c.horaRecibir ? LP.t("imp.1") + " " + c.horaRecibir : "", v.entrega.nota].filter(Boolean).join(" · ");
-        return { orden: i + 1, ticket: v.ticket, cliente: v.cliente.nombre, direccion: v.cliente.direccion, zona: v.cliente.zona,
+        return { orden: i + 1, ticket: v.ticket, cliente: LP.t.val(v.cliente.nombre), direccion: v.cliente.direccion, zona: v.cliente.zona,
                  telefono: v.cliente.telefono || c.telefono || "", cajas: D.cajasVenta(v), cobrar: Math.max(0, D.saldoVenta(v)), aviso: avisos };
       })
     };
@@ -158,7 +158,7 @@ LP.impresion = (function () {
       else ui.avisar((r && r.error) || LP.t("imp.b"), LP.t("imp.9"));
       return;
     }
-    if (metodo === "navegador") ui.toast(LP.t("imp.c") + (r.copias > 1 ? " (" + r.copias + " copias)" : "") + ".");
+    if (metodo === "navegador") ui.toast(LP.t("imp.c") + (r.copias > 1 ? " " + LP.t("fx.copiasN", { n: r.copias }) : "") + ".");
     else ui.toast(LP.t("imp.d"));
   }
 
@@ -166,7 +166,7 @@ LP.impresion = (function () {
   function imprimirSistema(x) {
     LP.impresionSistema.imprimir(x.lineas, x.cfg, x.cfg.impresion.papelSistema, { titulo: x.titulo }).then(function (r) {
       if (!r.ok) { ui.avisar(r.error || LP.t("imp.b"), LP.t("imp.9")); return; }
-      if (r.via === "web") ui.toast(LP.t("imp.c") + (r.copias > 1 ? " (" + r.copias + " copias)" : "") + ".");
+      if (r.via === "web") ui.toast(LP.t("imp.c") + (r.copias > 1 ? " " + LP.t("fx.copiasN", { n: r.copias }) : "") + ".");
     });
   }
 

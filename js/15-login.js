@@ -543,7 +543,7 @@ LP.login = (function () {
         (LP.legal ? LP.legal.casillasHtml("equipo_invitar") : "") +
         '<div id="eq-error" class="login-error" role="alert"></div>' +
         '<h4 class="mt">' + LP.t("login.2h") + e.miembros.length + ')</h4><div class="lista-filas" id="eq-miembros">' + e.miembros.map(function (m) {
-          return '<div class="fila-lista" data-u="' + esc(m.usuario_id) + '"><div class="crece"><div class="nombre-fila">' + esc(m.correo || m.usuario_id) + (m.usuario_id === sesion.usuarioId ? " (usted)" : "") + '</div><div class="sub">' + (m.activa ? "Activo" : LP.t("login.2i")) + "</div></div>" +
+          return '<div class="fila-lista" data-u="' + esc(m.usuario_id) + '"><div class="crece"><div class="nombre-fila">' + esc(m.correo || m.usuario_id) + (m.usuario_id === sesion.usuarioId ? " " + LP.t("fx.usted") : "") + '</div><div class="sub">' + (m.activa ? LP.t.val("Activo") : LP.t("login.2i")) + "</div></div>" +
             '<select class="chip" data-perfil aria-label="' + esc(LP.t("login.permail", { correo: m.correo || "" })) + '">' + opciones(m.perfil_id) + "</select>" +
             '<button type="button" class="btn btn-chico" data-guardar>' + LP.t("login.2j") + '</button>' +
             '<button type="button" class="btn btn-chico ' + (m.activa ? "btn-peligro-borde" : "") + '" data-baja="' + (m.activa ? "1" : "0") + '">' + (m.activa ? LP.t("login.2k") : LP.t("login.2l")) + "</button></div>";

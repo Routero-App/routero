@@ -141,6 +141,20 @@ def correr(nombre, url, nav):
     assert pg.input_value("#cpv-clientes-" + ids["Birthday"]) == "May 3" and pg.input_value("#cpv-clientes-" + ids["Tax exempt"]) == "0"
     paso("Editar cliente: los valores vienen precargados")
 
+    # Search the rendered customer list using custom-field values in both UI languages.
+    ir(pg, "#/clientes", "#c-q")
+    for query in ["1250.5", "mAy 3", "No"]:
+        pg.fill("#c-q", query)
+        pg.wait_for_timeout(250)
+        expect(pg.locator("#c-tabla tr", has_text="Tienda Prueba")).to_have_count(1)
+    pg.evaluate("() => LP.i18n.cambiar('es')")
+    ir(pg, "#/clientes", "#c-q")
+    for query in ["1250.5", "MAY 3", "No"]:
+        pg.fill("#c-q", query)
+        pg.wait_for_timeout(250)
+        expect(pg.locator("#c-tabla tr", has_text="Tienda Prueba")).to_have_count(1)
+    pg.evaluate("() => LP.i18n.cambiar('en')")
+    paso("Customer list searches custom-field text, number and false in English and Spanish")
     # ---- 4) producto ----
     ir(pg, "#/catalogo/" + pid, "#pf-nombre")
     assert pg.evaluate("() => [...document.querySelectorAll('.campos-personalizados label')].map(l => l.textContent)") == ["Shelf life (days)"]

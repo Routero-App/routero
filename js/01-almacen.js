@@ -365,7 +365,18 @@ LP.datos = (function () {
   }
 
   /** Marca colecciones como cambiadas y programa el guardado. */
+  var agrupando = 0, pendientesGrupo = null;
+  /** Varios cambios seguidos (importar miles de filas) se guardan, se encolan y se avisan UNA sola vez al terminar el grupo. */
+  function agrupar(fn) {
+    agrupando++; pendientesGrupo = pendientesGrupo || {};
+    try { fn(); }
+    finally {
+      agrupando--;
+      if (!agrupando) { var cols = Object.keys(pendientesGrupo); pendientesGrupo = null; if (cols.length) cambiar(cols); }
+    }
+  }
   function cambiar(colecciones) {
+    if (agrupando) { colecciones.forEach(function (c) { pendientesGrupo[c] = true; }); invalidar(); return; }
     colecciones.forEach(function (c) { sucias[c] = true; });
     invalidar();
     if (sync && colecciones.some(function (c) { return c !== "meta"; })) {
@@ -573,6 +584,15 @@ LP.datos = (function () {
   }
   function clienteTieneMovimientos(id) {
     return db.ventas.some(function (v) { return v.clienteId === id; }) || db.pagos.some(function (p) { return p.clienteId === id; });
+  }
+  /** Quita un producto creado por una importación (deshacer). Si ya se vendió o movió, no se toca. En modo Routero el servidor lo conserva: queda inactivo. */
+  function quitarProducto(id) {
+    var p = producto(id); if (!p) return false;
+    if (p.variantes.some(function (v) { return varianteUsada(v.id); })) return false;
+    if (modoRoutero() && !p.demo) { p.activo = false; p.variantes.forEach(function (v) { v.activo = false; }); guardarProducto(p); return true; }
+    db.productos = db.productos.filter(function (x) { return x.id !== id; });
+    cambiar(["productos"]);
+    return true;
   }
   function borrarCliente(id) {
     if (id === "CL-0000" || clienteTieneMovimientos(id)) return false;
@@ -1544,7 +1564,8 @@ LP.datos = (function () {
     clientes: clientes, cliente: cliente, guardarCliente: guardarCliente, posiblesDuplicados: posiblesDuplicados,
     clienteTieneMovimientos: clienteTieneMovimientos,
     controlInventario: controlInventario, inventarioCargado: inventarioCargado, estadoStock: estadoStock, borrarCliente: borrarCliente,
-    productos: productos, producto: producto, variante: variante, guardarProducto: guardarProducto,
+    productos: productos, producto: producto, variante: variante, guardarProducto: guardarProducto, quitarProducto: quitarProducto,
+    agrupar: agrupar, modoRoutero: modoRoutero, claveLocal: function (nombre) { return espacio.ls + nombre; },
     descripcion: descripcion, varianteUsada: varianteUsada, precioSugerido: precioSugerido, precioPara: precioPara,
     invalidar: invalidar, movimientos: movimientos, recibirMercancia: recibirMercancia, ajustarExistencia: ajustarExistencia,
     devolucion: devolucion, faltantes: faltantes,

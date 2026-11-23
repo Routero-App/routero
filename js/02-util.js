@@ -193,14 +193,24 @@ LP.util = (function () {
 
   /* ---------------- CSV ---------------- */
 
-  /** Convierte texto CSV a filas (arreglos). Detecta separador , ; o tabulador. */
+  /** Convierte texto CSV a filas (arreglos). Detecta separador , ; | o tabulador mirando solo el primer registro y fuera de comillas
+      (un encabezado entre comillas con comas no engaña). Quita el BOM, acepta CRLF / LF / CR, comillas dobles escapadas ("") y saltos de línea
+      dentro de comillas, y salta la línea "sep=;" que Excel agrega. */
   function leerCSV(texto) {
     texto = String(texto || "").replace(/^﻿/, "");
-    var primera = texto.split(/\r?\n/)[0] || "";
+    var marca = /^sep=(.)\r?\n/i.exec(texto);
+    if (marca) texto = texto.slice(marca[0].length);
+    var forzado = marca ? marca[1] : "";
+    var cuentas = { ",": 0, ";": 0, "\t": 0, "|": 0 }, q = false;
+    for (var j = 0; j < texto.length; j++) {
+      var c = texto.charAt(j);
+      if (c === '"') q = !q;
+      else if (!q && (c === "\n" || c === "\r")) break;
+      else if (!q && cuentas[c] !== undefined) cuentas[c]++;
+    }
     var sep = ",";
-    var cuenta = function (c) { return primera.split(c).length; };
-    if (cuenta("\t") > cuenta(sep)) sep = "\t";
-    if (cuenta(";") > cuenta(sep)) sep = ";";
+    [";", "\t", "|"].forEach(function (c) { if (cuentas[c] > cuentas[sep]) sep = c; });
+    if (forzado) sep = forzado;
     var filas = [], fila = [], campo = "", comillas = false;
     for (var i = 0; i < texto.length; i++) {
       var ch = texto.charAt(i);
@@ -252,12 +262,12 @@ LP.util = (function () {
   }
 
   /** Lee un archivo elegido por la persona como texto (Promise). */
-  function leerArchivo(archivo) {
+  function leerArchivo(archivo, codificacion) {
     return new Promise(function (ok, mal) {
       var fr = new FileReader();
       fr.onload = function () { ok(String(fr.result || "")); };
       fr.onerror = function () { mal(fr.error); };
-      fr.readAsText(archivo);
+      if (codificacion) fr.readAsText(archivo, codificacion); else fr.readAsText(archivo);
     });
   }
 

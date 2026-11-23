@@ -25,7 +25,7 @@ Quién: **M** = Matías · **C** = Claude/Codex (técnico). `[x]` hecho · `[ ]`
 - [x] C — Eliminar cuenta dentro de la app (Configuración → Mi cuenta) y página pública `legal/eliminar-cuenta.html` (Apple 5.1.1(v), Google).
 
 **B. Falta, en este orden**
-1. [ ] **M — Decidir el modelo de cobro en las apps nativas: "solo consumo"** (sin precios ni botones de pago; la cuenta se compra fuera). Recomendado; evita IAP/Play Billing (Apple 3.1.1, 3.1.3(c); Google exige Play Billing para software de productividad empresarial). Ver `FICHA_TIENDAS.md`.
+1. [x] **DECIDED (Nov 23, 2026) — payments only on the website; native apps are "consumption only"** (sin precios ni botones de pago; la cuenta se compra fuera). Recomendado; evita IAP/Play Billing (Apple 3.1.1, 3.1.3(c); Google exige Play Billing para software de productividad empresarial). Ver `FICHA_TIENDAS.md`.
 2. [ ] **M — Abrir la cuenta de Google Play (personal, USD 25) HOY** y **empezar la prueba cerrada: ≥ 12 probadores activos 14 días seguidos** antes de pedir Producción (+ hasta ~7 días de revisión). Es lo que más tarda (~3 semanas en total): sin empezar antes del ~1 dic, Android no sale el 18 dic.
 3. [ ] **M — Abrir la cuenta de Apple Developer (individual, USD 99/año)**; verificación de identidad puede tardar varios días.
 4. [ ] **M — Decidir el `appId` definitivo** (`app.routero` es provisional; no se cambia tras la primera subida) y avisarme para cambiarlo en `identidad.json` y `codemagic.yaml`.
@@ -155,7 +155,7 @@ Con 2–3 de las pequeñas + notas de revisión claras, el riesgo baja a **bajo-
 
 **Sobre los permisos de Bluetooth:** a propósito **no** se agregan `NSBluetoothAlwaysUsageDescription` (iOS) ni `BLUETOOTH_CONNECT` / `BLUETOOTH_SCAN` (Android): la app no usa Bluetooth, lo usa Star PassPRNT. Declarar permisos que no se usan es motivo de preguntas en la revisión. Si en el futuro se agrega un plugin Bluetooth propio, hay que agregarlos (Android 12+: con `neverForLocation`). En las notas del revisor se aclara.
 
-**Pagos (Apple 3.1.1 / 3.1.3(c), Google Play Billing):** modelo "solo consumo" recomendado, decisión de Matías (ver lista y `FICHA_TIENDAS.md`).
+**Pagos (Apple 3.1.1 / 3.1.3(c), Google Play Billing):** DECIDED: "consumption only" — payments only on the website, no Apple/Google commissions (see `FICHA_TIENDAS.md`).
 
 ## 8. Eliminar cuenta: implementación y activación
 

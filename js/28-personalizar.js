@@ -166,7 +166,9 @@ LP.personalizarUI = (function () {
     el.querySelector("#pz-fabrica").onclick = function () {
       ui.confirmar(LP.t("pz.1a"), { titulo: LP.t("pz.17"), textoSi: LP.t("pz.17"), peligro: true }).then(function (si) {
         if (!si) return;
-        b = P.defecto(); visibles = b.vistas.inicio.slice(); todasTarjetas = visibles.slice(); logoRecibo = !!m.logoEnRecibo;
+        var camposGuardados = b.campos;
+        b = P.defecto(); b.campos = camposGuardados;      // volver a lo de fábrica no borra los campos personalizados (tienen su propia sección)
+        visibles = b.vistas.inicio.slice(); todasTarjetas = visibles.slice(); logoRecibo = !!m.logoEnRecibo;
         P.vistaPreviaAspecto(b.aspecto); mostrar();
         ui.toast(LP.t("pz.1b"));
       });

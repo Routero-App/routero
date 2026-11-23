@@ -110,7 +110,7 @@
         { k: "ultimo", t: LP.t("imr.m"), alias: ["Ultimo pedido"] }, { k: "diasSin", t: LP.t("imr.n"), alias: ["Dias sin pedir"] }, { k: "diaFijo", t: LP.t("imr.o"), alias: ["Dia fijo", "Días fijos"] },
         { k: "estado", t: LP.t("asis.f") }, { k: "frecuencia", t: LP.t("cli.23") }, { k: "horaLlamar", t: LP.t("cli.m") }, { k: "formaContacto", t: LP.t("cli.l") },
         { k: "contacto", t: LP.t("cli.e"), alias: ["Persona de contacto"] }, { k: "email", t: LP.t("login.s"), alias: ["Email"] }, { k: "notas", t: LP.t("pos.u") }
-      ],
+      ].concat(LP.campos.camposImportar("clientes")),       // campos personalizados: se mapean por el encabezado (su etiqueta)
       preparar: function (o) {
         if (!o.nombre) return { error: LP.t("imr.p"), resumen: o.direccion };
         var c = LP.clientesUI.clienteVacio();
@@ -129,6 +129,9 @@
         c.contacto = o.contacto; c.email = o.email;
         c.notas = [o.notas, o.ultimo ? LP.t("imr.q") + " " + o.ultimo : "", o.diasSin ? LP.t("imr.r") + " " + o.diasSin : ""].filter(Boolean).join(" · ");
         if (!c.direccion && !c.telefono) return { error: LP.t("imr.s"), resumen: c.nombre };
+        var cp = LP.campos.desdeTexto("clientes", o);
+        if (cp.error) return { error: LP.t("campos.err.import", { x: cp.error }), resumen: c.nombre };
+        if (Object.keys(cp.valores).length) c.campos = cp.valores;
         return { obj: c, resumen: c.nombre + " · " + [c.direccion, c.zona, c.telefono].filter(Boolean).join(" · ") };
       },
       esDuplicado: function (c, anteriores) {
@@ -155,7 +158,7 @@
         { k: "categoria", t: LP.t("com.l"), alias: ["Categoria"], oblig: true }, { k: "producto", t: LP.t("pers.c"), alias: ["Nombre"], oblig: true },
         { k: "tamano", t: LP.t("lista.l"), alias: ["Tamano", "Size"] }, { k: "sabor", t: LP.t("cat.14"), alias: ["Flavor"] }, { k: "unidades", t: LP.t("cfg.51"), alias: ["Unidades por caja", "Pack"] },
         { k: "precio", t: LP.t("ven.9"), alias: ["Precio por caja"] }, { k: "notas", t: LP.t("pos.u") }
-      ],
+      ].concat(LP.campos.camposImportar("productos")),      // campos personalizados: se mapean por el encabezado (su etiqueta)
       preparar: function (o) {
         if (!o.producto) return { error: LP.t("imr.z"), resumen: o.categoria };
         if (!o.categoria) return { error: LP.t("lista.s"), resumen: o.producto };
@@ -163,7 +166,9 @@
         if (precio === null || precio < 0) return { error: LP.t("imr.10"), resumen: o.producto };
         var u = o.unidades ? U.aEntero(o.unidades) : null;
         var oz = /(\d+(?:\.\d+)?)\s*oz/i.exec(o.tamano);
-        return { obj: { categoria: o.categoria, producto: o.producto, tamano: o.tamano, sabor: o.sabor, unidades: u, precio: precio, desde: /desde/i.test(o.notas), notas: /desde/i.test(o.notas) ? "" : o.notas, oz: oz ? parseFloat(oz[1]) : null },
+        var cp = LP.campos.desdeTexto("productos", o);
+        if (cp.error) return { error: LP.t("campos.err.import", { x: cp.error }), resumen: o.producto };
+        return { obj: { campos: cp.valores,  categoria: o.categoria, producto: o.producto, tamano: o.tamano, sabor: o.sabor, unidades: u, precio: precio, desde: /desde/i.test(o.notas), notas: /desde/i.test(o.notas) ? "" : o.notas, oz: oz ? parseFloat(oz[1]) : null },
                  resumen: [o.categoria, o.producto, o.tamano, o.sabor, o.precio ? "$" + o.precio : LP.t("cat.1")].filter(Boolean).join(" · ") };
       },
       esDuplicado: function (x, anteriores, op) {
@@ -181,8 +186,9 @@
           if (!p) {
             p = { id: "", nombre: x.producto, categoria: x.categoria, aplicaSodaTax: ["Sodas", "Jugos y tés", "Energéticas y deportivas", "Maltas", "Lácteos y café"].indexOf(x.categoria) >= 0,
                   notas: x.notas || "", activo: true, variantes: [] };
+            if (Object.keys(x.campos || {}).length) p.campos = x.campos;
             p = D.guardarProducto(p); nP++;
-          }
+          } else if (op.actualizar && Object.keys(x.campos || {}).length) p.campos = Object.assign({}, p.campos, x.campos);
           var v = p.variantes.filter(function (vv) { return U.normalizar(vv.tamano) === U.normalizar(x.tamano) && U.normalizar(vv.sabor) === U.normalizar(x.sabor); })[0];
           if (v) { if (op.actualizar) { v.precio = x.precio; v.sinPrecio = !x.precio; v.desde = x.desde; nA++; } }
           else {

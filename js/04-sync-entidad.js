@@ -130,11 +130,17 @@ LP.syncEntidad = (function () {
   function idOp(o) { return o ? o.op_id : null; }
 
   /* ---- clientes ---- */
-  var CAMPOS_CLIENTE = ["nombre", "direccion", "telefono", "activo", "chofer_preferido", "precios_especiales"];
+  var CAMPOS_CLIENTE = ["nombre", "direccion", "telefono", "activo", "chofer_preferido", "precios_especiales", "campos"];
+  /** Valores de los campos personalizados (js/28-campos.js): solo viajan cuando hay alguno o ya había (así un registro sin ellos no genera cambios). */
+  function camposPers(reg, remoto) {
+    var v = reg.campos && typeof reg.campos === "object" ? reg.campos : {};
+    return Object.keys(v).length || (remoto && remoto.campos !== undefined) ? JSON.parse(JSON.stringify(v)) : undefined;
+  }
   function camposCliente(c) {
     var r = { nombre: String(c.nombre || ""), direccion: String(c.direccion || ""), telefono: String(c.telefono || ""),
              activo: c.estadoCliente !== "Inactivo", chofer_preferido: UUID.test(c.choferPreferido || "") ? c.choferPreferido : null };
     if (LP.permisos ? LP.permisos.puede("catalogo:editar") : sesion().rol === "dueno") r.precios_especiales = JSON.parse(JSON.stringify(c.preciosEspeciales || {}));
+    var cp = camposPers(c, c.remoto); if (cp !== undefined) r.campos = cp;
     return r;
   }
   function difCampos(actual, base, claves) {
@@ -187,8 +193,10 @@ LP.syncEntidad = (function () {
 
   /* ---- productos ---- */
   function camposProducto(p) {
-    return { nombre: String(p.nombre || ""), activo: p.activo !== false, foto_url: String(p.fotoUrl || ""), foto: String(p.foto || ""),
+    var r = { nombre: String(p.nombre || ""), activo: p.activo !== false, foto_url: String(p.fotoUrl || ""), foto: String(p.foto || ""),
              categoria: recortar(p.categoria || "General", 120) };
+    var cp = camposPers(p, p.remoto); if (cp !== undefined) r.campos = cp;
+    return r;
   }
   function opProducto(p) {
     if (!UUID.test(p.id)) return soloLocal("producto");
@@ -196,7 +204,7 @@ LP.syncEntidad = (function () {
     var prev = ultimaOp("productos", p.id);
     if (!p.version && !prev) { crearOp("aplicar", "productos", p.id, 0, campos, []); p.remoto = campos; }
     else {
-      var dif = difCampos(campos, p.remoto, ["nombre", "activo", "foto_url", "foto", "categoria"]);
+      var dif = difCampos(campos, p.remoto, ["nombre", "activo", "foto_url", "foto", "categoria", "campos"]);
       if (dif) {
         crearOp("aplicar", "productos", p.id, prev ? null : p.version, dif, [idOp(prev)]);
         p.remoto = Object.assign({}, p.remoto || {}, dif);
@@ -787,6 +795,7 @@ LP.syncEntidad = (function () {
       if (pend.length) return guardarAparte(pend, f.fila);
       var base = { nombre: String(d.nombre || ""), direccion: String(d.direccion || ""), telefono: String(d.telefono || ""), activo: d.activo !== false,
                    chofer_preferido: UUID.test(d.chofer_preferido || "") ? d.chofer_preferido : null, precios_especiales: d.precios_especiales || {} };
+      if (d.campos && typeof d.campos === "object" && !Array.isArray(d.campos)) base.campos = d.campos;
       var c = D().cliente(localId);
       if (!c) {
         if (!base.activo) return;
@@ -798,6 +807,7 @@ LP.syncEntidad = (function () {
       }
       c.nombre = base.nombre; c.direccion = base.direccion; c.telefono = base.telefono; c.choferPreferido = base.chofer_preferido || "";
       c.preciosEspeciales = JSON.parse(JSON.stringify(base.precios_especiales));
+      if (base.campos) c.campos = JSON.parse(JSON.stringify(base.campos));
       if (!base.activo) c.estadoCliente = "Inactivo"; else if (c.estadoCliente === "Inactivo") c.estadoCliente = "Activo";
       c.version = f.fila.version; c.remoto = base;
       T.clientes = true;
@@ -812,7 +822,10 @@ LP.syncEntidad = (function () {
       if (cats.indexOf(p.categoria) < 0) { cats.push(p.categoria); T.config = true; }
       p.nombre = String(d.nombre || p.nombre || ""); p.activo = d.activo !== false; p.fotoUrl = String(d.foto_url || "");
       p.foto = String(d.foto || "");
+      var campos = d.campos && typeof d.campos === "object" && !Array.isArray(d.campos) ? d.campos : null;
+      if (campos) p.campos = JSON.parse(JSON.stringify(campos));
       p.version = f.fila.version; p.remoto = { nombre: p.nombre, activo: p.activo, foto_url: p.fotoUrl, foto: p.foto, categoria: recortar(p.categoria || "General", 120) }; delete p.stub;
+      if (campos) p.remoto.campos = JSON.parse(JSON.stringify(campos));
       T.productos = true;
     },
     variantes: function (f, T) {

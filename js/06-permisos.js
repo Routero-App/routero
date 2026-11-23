@@ -146,7 +146,7 @@ LP.permisos = (function () {
     if (LP.suscripciones && LP.suscripciones.soloLectura() && /^(ver:pos|venta:|cobro:|clientes:editar|catalogo:editar|inventario:registrar|ruta:editar|camiones:editar)/.test(accion)) return false;
     if (accion === "config:accesibilidad") return true;      // la accesibilidad es de cada persona: nunca depende del perfil
     if (accion === "ver:cuenta" || accion === "config:cuenta") return !!sesion;
-    if (accion === "config:personalizar" || accion === "config:traer-piloto") accion = "config:empresa";      // Personalizar lo edita quien configura la empresa
+    if (accion === "config:personalizar" || accion === "config:campos" || accion === "config:traer-piloto") accion = "config:empresa";      // Personalizar y los campos personalizados los edita quien configura la empresa
     if (!moduloActivo(accion)) return false;
     if (accion === "config:bases") return puede("config:empresa") || puede("camiones:editar");      // las bases las edita quien configura la empresa o edita camiones
     if (accion === "ver:reportes") return puede("ver:ventas") && (!LP.pers || LP.pers.modulo("reportes"));   // reportes locales (js/30-reportes.js): cada vista aplica alcance, costos y saldos

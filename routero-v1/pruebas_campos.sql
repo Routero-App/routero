@@ -83,7 +83,10 @@ begin
   -- una empresa sin campos sigue guardando lo de siempre (sin la clave)
   r := pg_temp.guardar('{"v":1}');
   if (r->>'estado') <> 'aplicada' then raise exception '1d sin campos sigue valiendo'; end if;
-  perform pg_temp.guardar(jsonb_build_object('campos', jsonb_build_object('clientes', jsonb_build_array(pg_temp.campo('fabcd1', 'Birthday')))));
+  -- Restore definitions used by the value tests, including inactive historical values.
+  perform pg_temp.guardar(jsonb_build_object('campos', jsonb_build_object(
+    'clientes', jsonb_build_array(pg_temp.campo('fabcd1', 'Birthday', 'texto'), pg_temp.campo('fabcd2', 'Credit limit', 'numero', '{"requerido":true}'), pg_temp.campo('fabcd3', 'Tax exempt', 'sino', '{"activo":false}')),
+    'productos', jsonb_build_array(pg_temp.campo('fprod1', 'Shelf life (days)', 'numero')))));
 end $$;
 
 -- ===== 2. Valores en la fila del cliente y del producto

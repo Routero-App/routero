@@ -58,6 +58,18 @@ def contexto(nav, falso, w, h, escala, movil):
     ctx = nav.new_context(viewport={"width": w, "height": h}, device_scale_factor=escala, is_mobile=movil, has_touch=movil, locale="en-US")
     ctx.add_init_script("window.LP_SIN_LEGAL = true; window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; "
                         "window.LP_SEMILLA_EJEMPLO = %d;" % SEMILLA)
+    # Store screenshots show the sample company as a real one would look: hide the "you are viewing
+    # test data" box and the "Test" tags that only exist in sample-data mode. Nothing else is altered.
+    ctx.add_init_script("""
+      (function () {
+        function limpiar() {
+          var a = document.getElementById('mp-aviso'); if (a) a.style.display = 'none';
+          document.querySelectorAll('.insignia.neutro').forEach(function (e) { if (e.textContent.trim() === 'Test') e.style.display = 'none'; });
+          document.querySelectorAll('.marca-demo').forEach(function (e) { e.style.display = 'none'; });
+        }
+        new MutationObserver(limpiar).observe(document, { childList: true, subtree: true });
+      })();
+    """)
     ctx.route(re.compile(r"^https?://(?!%s)" % re.escape(L.HOST)), lambda route, req: (falso.externas.append(req.url), route.abort()))
     ctx.route(re.compile(r"^https://%s/" % re.escape(L.HOST)), falso.manejar)
     pg = ctx.new_page()

@@ -43,7 +43,9 @@
       var h = "";
       var ultimo = D.meta("ultimoRespaldo");
       var hayDatos = LP.permisos.ventas().length || D.pagos().length;
-      if (hayDatos && (!ultimo || U.diasDesde(ultimo) >= 7)) {
+      // Only for a device whose data lives here alone: a synced company keeps its data on the server.
+      var enServidor = !!((LP.sync && LP.sync.activo) || (LP.syncEntidad && LP.syncEntidad.activo()));
+      if (hayDatos && !enServidor && (!ultimo || U.diasDesde(ultimo) >= 7)) {
         h += '<div class="aviso-caja aviso mb">' + ui.IC.alerta + '<span style="flex:1">' +
           (ultimo ? LP.t("ini.4") + " " + U.diasDesde(ultimo) + " " + LP.t("ini.5") : LP.t("ini.6")) +
           ' ' + LP.t("ini.7") + '</span><a class="btn btn-chico" href="#/config/respaldo">' + LP.t("ini.8") + '</a></div>';
@@ -67,7 +69,7 @@
             var saldo = D.saldoVenta(v);
             return '<a class="fila-lista" href="#/ventas/' + esc(v.id) + '"><div class="crece"><div class="nombre-fila">' +
               (v.tipo === "cotizacion" ? esc(v.cotizacion || LP.t("imp.3")) : "#" + v.ticket + ui.provisional(v.ticketProvisional)) + " · " + esc(LP.t.val(v.cliente.nombre)) + '</div><div class="sub">' +
-              esc(U.fechaHora(v.fecha)) + (v.demo ? " " + LP.t("ini.e") : "") + '</div></div><div class="derecha"><div class="negrita num">' + U.dinero(v.total) + "</div>" +
+              esc(U.fechaHora(v.fecha)) + (v.demo ? ' <span class="marca-demo">' + esc(LP.t("ini.e")) + "</span>" : "") + '</div></div><div class="derecha"><div class="negrita num">' + U.dinero(v.total) + "</div>" +
               (v.estado === "anulada" ? ui.insignia(LP.t.val("Anulada"), "neutro") : v.tipo === "cotizacion" ? ui.insignia(LP.t("imp.3"), "info") :
                 saldo > 0 ? '<div class="rojo sub num">' + LP.t("ini.f") + ' ' + U.dinero(saldo) + "</div>" : ui.insignia(LP.t.val("Pagado"), "ok")) + "</div></a>";
           }).join("") + "</div>" : ui.vacio(LP.t("ini.g"), LP.t("ini.h"), '<a class="btn btn-primario" href="#/pos/nueva">' + LP.t("ini.1") + '</a>')) +

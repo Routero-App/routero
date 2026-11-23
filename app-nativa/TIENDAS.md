@@ -35,10 +35,10 @@ Quién: **M** = Matías · **C** = Claude/Codex (técnico). `[x]` hecho · `[ ]`
 8. [ ] **C + M — Primera compilación `android-aab`** y prueba en un teléfono Android real; subir el AAB a Prueba cerrada. **C + M — primera `ios-testflight`** y prueba en iPhone/iPad reales **con impresora Star real** (no probado todavía).
 9. [ ] **M + C — Publicar la política de privacidad y términos finales** (`legal/config.json`: `publicado: true`, `fechaVigencia`, `proveedoresVerificados`, `seguridadRevisada`; hoy en borrador; revisión de abogado NJ/NY/PA) y pasar `ROUTERO_PRODUCCION=1` en Codemagic.
 10. [ ] **C — Desplegar la eliminación de cuenta en el servidor** (función Edge, secreto y cron: `ELIMINAR_CUENTA.md`) y probarla de punta a punta. Hasta entonces no declararla en las fichas.
-11. [ ] **C — Página de soporte pública** (URL de soporte de Apple) con `routero.support@gmail.com`; hoy no existe.
+11. [x] **C — Página de soporte pública**: `https://routerodispatch.com/contact/` (muestra `routero.support@gmail.com`).
 12. [ ] **M — Crear la cuenta demo del revisor** (FICHA_TIENDAS.md, sec. 3) y escribir sus credenciales solo en App Store Connect y Play Console.
 13. [ ] **M — Llenar App Store Connect y Play Console** con `FICHA_TIENDAS.md`, las capturas y los formularios de privacidad / Data safety / clasificación de contenido.
-14. [ ] **C + M — Retomar las capturas desde la app instalada** (opcional pero recomendable) y corregir los textos sin traducir que se ven en ellas (abajo).
+14. [~] **C + M — Capturas**: regeneradas el 23 nov, en inglés, sin avisos de datos de prueba (hecho). Pendiente opcional: tomarlas desde la app instalada en un teléfono real.
 15. [ ] **M — Enviar iOS a revisión ≥ 10 días antes de la meta** (≤ 8 dic); **15 dic** solicitar Producción en Google Play si ya van 14 días.
 16. [ ] **C — Mejoras nativas para 4.2** (sec. 7), al menos una antes de enviar a Apple.
 
@@ -138,7 +138,7 @@ Tamaños y límites de memoria: **verifíquelos en el formulario al subir**, cam
 | Pagos con tarjeta / datos financieros de pago | No (los cobros se registran, no se procesan) | — | `pagosHabilitados: false`. Si más adelante vende suscripciones dentro de la app, Apple exigirá su sistema de compras (guía 3.1) |
 | Ubicación, contactos, micrófono, salud | No | | |
 | Anuncios / analítica / seguimiento | No | | `analiticaHabilitada` y `publicidadHabilitada` en falso. En Apple: **no rastrea** |
-| Datos técnicos (IP) | En servidores (Netlify, Supabase) | Seguridad | |
+| Datos técnicos (IP) | En servidores (Cloudflare, Supabase) | Seguridad | |
 Cifrado en tránsito: sí (HTTPS). Eliminación: hoy **no hay** (Bloqueo A).
 
 ## 7. Apple 4.2 — "sitio web empaquetado": el riesgo y cómo se reduce

@@ -11,6 +11,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const APP = path.join(__dirname, "..");
+const RAIZ = path.join(APP, "..");
 const rel = (...p) => path.join(APP, ...p);
 const leer = (...p) => fs.readFileSync(rel(...p), "utf8");
 
@@ -79,6 +80,23 @@ function verificar(op) {
       const sup = path.join(www, "js", "supabase-config.js");
       if (!fs.existsSync(sup) || !/LP_SUPABASE = null/.test(fs.readFileSync(sup, "utf8"))) mal("www no tiene la configuración con inicio de sesión de Routero (herramientas/sitio-con-login.js)");
       ["legal/privacidad.html", "legal/terminos.html"].forEach((p) => { if (!fs.existsSync(path.join(www, p))) mal("www no tiene " + p); });
+      // S-16: sin cabeceras HTTP, la CSP viaja como <meta> en cada página (la misma de la web, sin frame-ancestors)
+      const esperada = require(path.join(RAIZ, "herramientas", "cabeceras.js")).cspMeta();
+      (function paginas(dir) {
+        fs.readdirSync(dir, { withFileTypes: true }).forEach((e) => {
+          const f = path.join(dir, e.name);
+          if (e.isDirectory()) return paginas(f);
+          if (!/\.html$/i.test(e.name)) return;
+          const t = fs.readFileSync(f, "utf8"), m = /<meta\s+http-equiv\s*=\s*"Content-Security-Policy"\s+content\s*=\s*"([^"]*)"/i.exec(t);
+          const r = path.relative(www, f);
+          if (!m) mal("www/" + r + " no lleva la Content-Security-Policy como <meta> (node scripts/preparar-web.js)");
+          else if (m[1] !== esperada) mal("www/" + r + ": la CSP no es la de herramientas/cabeceras.js (sin frame-ancestors)");
+          else if (/frame-ancestors/i.test(m[1])) mal("www/" + r + ": frame-ancestors no funciona en <meta>");
+          else if (t.search(/<script\b/i) >= 0 && t.search(/<script\b/i) < t.search(/Content-Security-Policy/i)) mal("www/" + r + ": la CSP debe ir antes de cualquier <script>");
+        });
+      })(www);
+      // S-12: la app de las tiendas no lleva fotos ni datos de empresas reales
+      if (fs.existsSync(path.join(www, "datos-empresas"))) mal("www/datos-empresas existe: la app nativa no debe llevar datos de empresas reales (corra npm run web: usa ROUTERO_PUBLICO=1)");
     }
   }
 

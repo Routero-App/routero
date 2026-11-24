@@ -93,6 +93,10 @@ def correr(nombre, url, nav):
     total = pg.evaluate("() => LP.permisos.CATALOGO.length")
     assert pg.locator("#pf-matriz input[type=checkbox]").count() == total == 37
     paso("Nuevo perfil: matriz de %d permisos agrupada (%s…)" % (total, ", ".join(grupos[:3])))
+    nota = pg.inner_text("#pf-nota-editar")
+    assert "subconjunto" in nota and "dueño" in nota, nota
+    assert pg.locator("#pf-nota-editar").count() == 1
+    paso("S-14: el permiso perfiles:editar lleva una nota (solo se dan permisos que ya se tienen; solo el dueño da más)")
     pg.fill("#pf-nombre", "Vendedor de ruta")
     for p in ["ver:pos", "ver:ventas", "venta:crear", "cobro:registrar"]: pg.check('[data-p="%s"]' % p)
     pg.select_option("#pf-alcance", "propias")

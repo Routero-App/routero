@@ -12,6 +12,11 @@ var RAIZ = path.join(__dirname, "..");
 // 1) La política real cumple lo exigido
 assert.deepEqual(V.revisarCabeceras(C.CABECERAS), []);
 var d = V.directivas(C.CABECERAS["Content-Security-Policy"]);
+// S-18: connect-src e img-src nombran exactamente el host de js/routero-config.js (sin *.supabase.co)
+assert.equal(C.SUPABASE_HOST, (/url:\s*"https:\/\/([a-z0-9-]+\.supabase\.co)"/.exec(fs.readFileSync(path.join(RAIZ, "js", "routero-config.js"), "utf8")) || [])[1]);
+assert.deepEqual(d["connect-src"], ["'self'", "https://" + C.SUPABASE_HOST, "wss://" + C.SUPABASE_HOST]);
+assert.deepEqual(d["img-src"], ["'self'", "data:", "blob:", "https://" + C.SUPABASE_HOST]);
+assert.equal(/\*\.supabase/.test(C.CABECERAS["Content-Security-Policy"]), false, "sin comodín *.supabase.co");
 assert.deepEqual(d["script-src"], ["'self'"]);
 assert.deepEqual(d["frame-ancestors"], ["'none'"]);
 assert.equal(C.CARPETA, "dist/sitio");
@@ -34,6 +39,17 @@ assert.equal((/^\s*publish\s*=\s*"([^"]+)"/m.exec(toml) || [])[1], C.CARPETA);
 assert.equal(/^\s*\[\[redirects\]\]/m.test(toml), false, "si se agrega un [[redirects]], va en _redirects para Cloudflare Pages");
 assert.equal(fs.readFileSync(path.join(RAIZ, ".node-version"), "utf8").trim(), "22");
 var B = require("../herramientas/build-pages.js");
+// S-12: el build público (Cloudflare Pages y app nativa) corre con ROUTERO_PUBLICO=1 y build.js no copia datos-empresas/
+assert(/ROUTERO_PUBLICO/.test(fs.readFileSync(path.join(RAIZ, "herramientas", "build-pages.js"), "utf8")), "build-pages.js app pone ROUTERO_PUBLICO=1");
+(function () {
+  var dist = path.join(RAIZ, "dist", "sitio"), vieja = fs.existsSync(dist);
+  var pub = cp.spawnSync(process.execPath, [path.join(RAIZ, "build.js")], { cwd: RAIZ, env: Object.assign({}, process.env, { ROUTERO_PUBLICO: "1" }), encoding: "utf8" });
+  assert.equal(pub.status, 0, pub.stderr);
+  assert.equal(fs.existsSync(path.join(dist, "datos-empresas")), false, "build público: dist/sitio sin datos-empresas");
+  var loc = cp.spawnSync(process.execPath, [path.join(RAIZ, "build.js")], { cwd: RAIZ, env: Object.assign({}, process.env, { ROUTERO_PUBLICO: "" }), encoding: "utf8" });
+  assert.equal(loc.status, 0, loc.stderr);
+  assert.equal(fs.existsSync(path.join(dist, "datos-empresas", "la-popular", "fotos")), true, "build local: conserva las fotos para el modo local y las pruebas");
+})();
 assert.deepEqual(B.PASOS.app.map(function (p) { return p[0]; }).slice(-2), ["herramientas/escribir-cabeceras.js", "herramientas/verificar-sitio-publicado.js"], "el build de la app escribe _headers y verifica lo publicado");
 assert.deepEqual(B.PASOS.venta[B.PASOS.venta.length - 1], ["sitio-venta/build.js", "--salida", "sitio-venta/dist"]);
 
@@ -65,7 +81,13 @@ var CSP = C.CABECERAS["Content-Security-Policy"];
   function (h) { delete h["X-Content-Type-Options"]; },
   function (h) { h["Referrer-Policy"] = "no-referrer-when-downgrade"; },
   function (h) { delete h["Strict-Transport-Security"]; },
-  function (h) { h["Permissions-Policy"] = "camera=*, microphone=*"; }
+  function (h) { h["Permissions-Policy"] = "camera=*, microphone=*"; },
+  // S-18: Supabase fijado al host exacto del proyecto configurado: ni comodín ni otro proyecto
+  function (h) { h["Content-Security-Policy"] = CSP.replace(/https:\/\/[a-z0-9-]+\.supabase\.co/g, "https://*.supabase.co"); },
+  function (h) { h["Content-Security-Policy"] = CSP.replace(/connect-src 'self' https:\/\/[a-z0-9-]+\.supabase\.co wss:\/\/[a-z0-9-]+\.supabase\.co/, "connect-src 'self' https://*.supabase.co wss://*.supabase.co"); },
+  function (h) { h["Content-Security-Policy"] = CSP.replace("connect-src 'self'", "connect-src 'self' https://otro-proyecto.supabase.co"); },
+  function (h) { h["Content-Security-Policy"] = CSP.replace("img-src 'self'", "img-src 'self' https://otro-proyecto.supabase.co"); },
+  function (h) { h["Content-Security-Policy"] = CSP.replace(" wss://" + C.SUPABASE_HOST, ""); }
 ].forEach(function (c, i) { assert(con(c).length > 0, "la política floja #" + i + " debe rechazarse"); });
 
 // 3) El código fuente no necesita scripts ni manejadores en línea
@@ -111,6 +133,14 @@ assert.deepEqual(V.revisarSitio(sitio(function (w) { w("_redirects", "/viejo / 3
   ["pruebas/", function (w) { w("pruebas/a.js", "x"); }],
   ["herramientas/", function (w) { w("herramientas/a.js", "x"); }],
   ["datos-empresas con algo que no es foto", function (w) { w("datos-empresas/la-popular/notas.md", "x"); }],
+  ["fotos de La Popular en lo publicado", function (w) { w("datos-empresas/la-popular/fotos/V-agua-deer-park.webp", "x"); }],
+  ["fotos de otra empresa real en lo publicado", function (w) { w("datos-empresas/otra-empresa/fotos/a.webp", "x"); }],
+  ["ruta con la-popular fuera de datos-empresas", function (w) { w("js/la-popular/a.js", "var a;"); }],
+  ["ruta de las fotos de La Popular dentro de un script", function (w) { w("js/b.js", "var f='datos-empresas/la-popular/fotos/x.webp'"); }],
+  ["razón social de La Popular dentro de un texto", function (w) { w("js/b.js", "var n='Distribuidora La Popular'"); }],
+  ["cliente de La Popular como ejemplo", function (w) { w("js/i18n/es.js", "var c='Ej.: Pizzaria Rising Sun'"); }],
+  ["js/routero-config.js apunta a otro Supabase que las cabeceras", function (w) { w("js/routero-config.js", 'window.ROUTERO = { url: "https://otro-proyecto.supabase.co", publishableKey: "sb_publishable_vL4KkOAM7xsUJTQt7Z_JLA_nKoOGi4D" };'); }],
+  ["_headers con comodín de Supabase", function (w) { w("_headers", C.textoHeaders().split("https://" + C.SUPABASE_HOST).join("https://*.supabase.co").split("wss://" + C.SUPABASE_HOST).join("wss://*.supabase.co")); }],
   ["datos-empresas manifiesto", function (w) { w("datos-empresas/la-popular/fotos/manifiesto.json", "{}"); }],
   [".env", function (w) { w(".env", "A=1"); }],
   ["script en línea", function (w) { w("index.html", "<!DOCTYPE html><html><body><script>alert(1)</script></body></html>"); }],

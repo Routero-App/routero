@@ -216,8 +216,13 @@ function construirSitio(original) {
   ["terminos", "privacidad", "cookies", "reembolsos"].forEach(function(k) { copiarArchivo("legal/" + k + ".html",SITIO); n++; });
   ["legal/eliminar-cuenta.html", "legal/eliminar-cuenta.js"].forEach(function (p) { copiarArchivo(p, SITIO); n++; });
   // Fotos de referencia de cada empresa: datos-empresas/<empresa>/fotos/* (solo las fotos; manifiestos y notas se quedan en el repo)
+  // S-12: lo que se PUBLICA (ROUTERO_PUBLICO=1: Cloudflare Pages vía herramientas/build-pages.js app, y la app nativa vía
+  // app-nativa/scripts/preparar-web.js) NO lleva datos-empresas/: las fotos del surtido de La Popular (y las de cualquier empresa real)
+  // son confidenciales. Siguen en el repositorio y en la compilación local (node build.js sin la variable) para el modo local y las pruebas.
   var fotos = 0;
-  if (fs.existsSync(path.join(RAIZ, "datos-empresas"))) {
+  var publico = process.env.ROUTERO_PUBLICO === "1";
+  if (publico) console.log("  ROUTERO_PUBLICO=1: datos-empresas/ (fotos de empresas reales) no se copia a dist/sitio");
+  else if (fs.existsSync(path.join(RAIZ, "datos-empresas"))) {
     fs.readdirSync(path.join(RAIZ, "datos-empresas"), { withFileTypes: true }).forEach(function (e) {
       if (e.isDirectory()) fotos += copiarCarpeta("datos-empresas/" + e.name + "/fotos", SITIO);
     });

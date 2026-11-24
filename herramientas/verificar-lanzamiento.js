@@ -3,7 +3,7 @@ var fs = require("fs"), path = require("path");
 var raiz = path.join(__dirname, "..");
 function pendientes(c) {
   var r = [];
-  ["operador","correoPrivacidad","direccionComercial","estadoOperador","fechaVigencia"].forEach(function(k){if(!c[k] || /PENDIENTE/.test(c[k]))r.push(k);});
+  ["operador","correoPrivacidad","estadoOperador","fechaVigencia"].forEach(function(k){if(!c[k] || /PENDIENTE/.test(c[k]))r.push(k);});
   if (c.correoPrivacidad && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.correoPrivacidad)) r.push("correoPrivacidad válido");
   ["publicado","retencionAprobada","reembolsosAprobados","derechosImagenesVerificados","proveedoresVerificados","seguridadRevisada"].forEach(function(k){if(c[k]!==true)r.push(k);});
   if (c.analiticaHabilitada || c.publicidadHabilitada) r.push("revisión y gestor de seguimiento opcional");

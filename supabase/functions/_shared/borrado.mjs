@@ -49,6 +49,17 @@ export async function procesar(admin, id, huella) {
 function esAusente(e) {
   return String(e.statusCode || e.status || "") === "404" || e.code === "user_not_found" || e.code === "not_found";
 }
+// S-11: comparación en tiempo constante. Se comparan las huellas SHA-256 (siempre 32 bytes: la longitud del secreto no se filtra)
+// con un OR acumulado sin salidas tempranas. Web Crypto existe igual en Deno (Edge Functions) y en Node >= 18.
+export async function tokenIgual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || !a || !b) return false;
+  var enc = new TextEncoder();
+  var ha = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(a)));
+  var hb = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(b)));
+  var d = a.length === b.length ? 0 : 1;
+  for (var i = 0; i < ha.length; i++) d |= ha[i] ^ hb[i];
+  return d === 0;
+}
 export function crearHandler(op) {
   var cab = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, apikey, content-type, x-client-info, x-routero-worker",
     "access-control-allow-methods": "POST,OPTIONS", "content-type": "application/json", "cache-control": "no-store" };
@@ -59,7 +70,7 @@ export function crearHandler(op) {
     try {
       var body = await req.json();
       if (body.accion === "procesar") {
-        if (!op.workerToken || req.headers.get("x-routero-worker") !== op.workerToken) return responder({ message: "Sin permiso" }, 403);
+        if (!op.workerToken || !(await tokenIgual(req.headers.get("x-routero-worker") || "", op.workerToken))) return responder({ message: "Sin permiso" }, 403);
         return responder(await procesar(op.admin, null, op.huella));
       }
       var jwt = (req.headers.get("authorization") || "").replace(/^Bearer /i, "");

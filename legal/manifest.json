@@ -1,22 +1,22 @@
 [
   {
     "tipo": "terminos",
-    "id": "terminos-2026-11-21-borrador-2",
-    "sha256": "c5d6304f83c0e6e49609dd99f286befcb93625623dcd48fe59e30ad135281a6f"
+    "id": "terminos-2026-11-23-borrador-3",
+    "sha256": "8ffe16626b25135a8aae04539b6e750ee2a88ce7bb991886fa43a002b145c7e4"
   },
   {
     "tipo": "privacidad",
-    "id": "privacidad-2026-11-21-borrador-2",
-    "sha256": "d5a5084c7123bcd2b38bea4d272f70376abfaa3cd7850cbb413999ab1b7eea7b"
+    "id": "privacidad-2026-11-23-borrador-3",
+    "sha256": "5ceea49cdabb18ebe848a9ad3bba6633672e93335fcabc041c7e346dd9847c6d"
   },
   {
     "tipo": "cookies",
-    "id": "cookies-2026-11-21-borrador-2",
-    "sha256": "e0296009e7d0c8e5ac63d565466a4373bc0a197e28be277f1bec9ff9030b0f42"
+    "id": "cookies-2026-11-23-borrador-3",
+    "sha256": "f6888588718c501a5ffcb7354db7c175488d61da8749ffd0648eb50efbd54bd6"
   },
   {
     "tipo": "reembolsos",
-    "id": "reembolsos-2026-11-21-borrador-2",
-    "sha256": "84e63913acf206c6cef56352d79f45b6526a7237a8d04adf6a57828c936feccc"
+    "id": "reembolsos-2026-11-23-borrador-3",
+    "sha256": "c7a8ddf6607565c5206b913ce3e981193332a18f23642abc7ec169da585443b8"
   }
 ]

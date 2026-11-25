@@ -10,7 +10,7 @@ App de ventas y reparto (PWA en HTML/CSS/JavaScript puro). Piloto: **La Popular 
 - Contexto y decisiones: bitácora de Notion "Bitácora Claude ↔ ChatGPT – La Popular".
 
 ## Cómo trabajar
-1. `main` es lo que está publicado. Nada se sube directo a `main`: cada cambio va en su rama (`login`, `db-multiempresa`, `retoques-ui`…) y entra por pull request.
+1. `prod` es lo que está publicado. Nada se sube directo a `prod`: cada cambio va en su rama (`login`, `db-multiempresa`, `retoques-ui`…) y entra por pull request.
 2. Antes de abrir el PR: `node pruebas/correr.js` en verde y `node build.js` sin errores. GitHub corre además las pruebas SQL y de navegador en cada PR (`.github/workflows/pruebas.yml`).
 3. Base de datos: probar en un proyecto Supabase de pruebas, nunca en el del piloto (`dmvcnhnuklhkujtlykjv`). Cada cambio de esquema es un archivo nuevo en `supabase/migrations/`.
 4. Nunca subir claves secretas (service_role, OAuth de Google). En el código solo va la clave *publishable*.

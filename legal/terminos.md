@@ -43,6 +43,8 @@ Use Routero lawfully. Do not:
 - **Failed payments.** If a charge fails, the payment processor may try again and we will notify you. Section 6 explains what happens if a payment stays overdue.
 - **Price changes.** We may change prices for future periods with at least 30 days' notice by email or in the app. The new price applies from your next renewal after that notice. You can cancel before it applies. Founding prices follow the rule above.
 
+**Distribution new-customer offer.** US$69 total covers the first two paid months of Distribution for up to 7 people. After that period, the monthly price is US$99, plus applicable taxes and additional people at the separately disclosed rate. Eligible businesses have never had a paid Routero subscription; one redemption per business, even if an account is deleted or recreated. A free trial does not use up eligibility. This offer cannot be combined with a yearly plan or founding prices. Request it by email; we verify eligibility and confirm the offer in writing before payment. Signing up alone does not apply it. Renewal requires the separate consent described here, and you can cancel before the end of the promotional period to avoid renewal.
+
 ### 6. Non-payment
 If a payment is overdue, we will notify you. After the grace period for your plan, your account becomes **read-only**: you can still sign in, view and export your data, but cannot create or change records. **We do not delete your data because of non-payment.** Paying the overdue amount restores full access. Access can also be limited if your plan expires or is suspended.
 
@@ -136,6 +138,8 @@ Use Routero de forma lícita. No debe:
 - **Impuestos.** Los impuestos de ventas, de uso o similares se agregan cuando la ley lo exige y se muestran antes de pagar.
 - **Pagos fallidos.** Si un cobro falla, el procesador de pagos puede intentarlo de nuevo y se lo avisaremos. La sección 6 explica qué pasa si un pago sigue atrasado.
 - **Cambios de precio.** Podemos cambiar los precios de periodos futuros con al menos 30 días de aviso por correo o en la app. El nuevo precio se aplica desde su siguiente renovación después de ese aviso. Puede cancelar antes de que se aplique. Los precios de fundador siguen la regla de arriba.
+
+**Oferta Distribution para clientes nuevos.** US$69 en total cubren los primeros dos meses de pago de Distribution para hasta 7 personas. Después, el precio mensual es US$99, más los impuestos aplicables y las personas adicionales a la tarifa informada por separado. Solo participan negocios que nunca hayan tenido una suscripción de pago a Routero; una aplicación por negocio, aunque elimine o vuelva a crear una cuenta. La prueba gratuita no consume la elegibilidad. No se acumula con un plan anual ni precios de fundador. Se solicita por correo; verificamos la elegibilidad y confirmamos la oferta por escrito antes del pago. Registrarse por sí solo no la aplica. La renovación requiere el consentimiento separado descrito aquí y puede cancelar antes de terminar el periodo promocional para evitar la renovación.
 
 ### 6. Falta de pago
 Si un pago está atrasado, se lo avisaremos. Pasado el periodo de gracia de su plan, su cuenta pasa a **solo lectura**: puede iniciar sesión, ver y exportar sus datos, pero no crear ni cambiar registros. **No borramos sus datos por falta de pago.** Al pagar lo atrasado se restablece el acceso completo. El acceso también puede limitarse si su plan vence o se suspende.

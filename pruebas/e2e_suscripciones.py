@@ -14,7 +14,7 @@ class Suscripciones(L.Falso):
         self.version=1
     def manejar(self, route, req):
         nombre=req.url.split("/rpc/")[-1].split("?")[0]
-        names={"routero_acceso_plan","routero_mi_plan","routero_soy_operador","routero_operador_empresas","routero_operador_planes","routero_operador_cambiar","routero_operador_pago","routero_operador_historial","routero_operador_dispositivos"}
+        names={"routero_acceso_plan","routero_mi_plan","routero_soy_operador","routero_operador_empresas","routero_operador_planes","routero_operador_cambiar","routero_operador_pago","routero_operador_historial","routero_operador_dispositivos","routero_operador_pagos","routero_operador_guardar_plan"}
         if nombre not in names:return super().manejar(route,req)
         if req.method=="OPTIONS":return route.fulfill(status=204,headers=L.CORS)
         args=json.loads(req.post_data or "{}")
@@ -29,6 +29,10 @@ class Suscripciones(L.Falso):
             self.cambios.append(args);self.estado=args["p_cambios"]["estado"];self.version+=1;data={"version":self.version}
         elif nombre=="routero_operador_pago":self.cambios.append(args);data={"id":args["p_id"]}
         elif nombre in {"routero_operador_historial","routero_operador_dispositivos"}:data=[]
+        elif nombre=="routero_operador_pagos":
+            if args.get("p_habilitado") is not None:self.cambios.append(args);self.pagos=args["p_habilitado"]
+            data={"habilitado":getattr(self,"pagos",False),"actualizado_en":"2026-11-25T00:00:00Z"}
+        elif nombre=="routero_operador_guardar_plan":self.cambios.append(args);data=args["p_plan"]
         else:data=d
         return route.fulfill(status=status,headers=dict(L.CORS,**{"content-type":"application/json"}),body=json.dumps(data))
 
@@ -40,6 +44,18 @@ def correr(nombre,url,nav):
     pg.evaluate("location.hash='#/plan'");expect(pg.locator("#contenido")).to_contain_text("support@example.com")
     expect(pg.locator('a[href="#/operador"]')).to_be_visible()
     pg.click('a[href="#/operador"]');expect(pg.locator("#op-results")).to_contain_text("Example <company>")
+    # Online payments switch (off by default) and Stripe price ids on a plan
+    expect(pg.locator("#op-pay-status")).to_contain_text("Off")
+    pg.click("#op-pay-toggle");pg.get_by_role("button",name="Confirm change",exact=True).click()
+    expect(pg.locator("#op-pay-status")).to_contain_text("On")
+    assert falso.cambios[-1]=={"p_habilitado":True},falso.cambios[-1]
+    pg.click('[data-plan="0"]');pg.fill("#pl-stripe_mensual","https://evil.example");pg.get_by_role("button",name="Confirm change",exact=True).click()
+    expect(pg.locator(".modal")).to_contain_text("price_")
+    pg.fill("#pl-stripe_mensual","price_1AbC");pg.fill("#pl-yearly","99000");pg.fill("#pl-extra","1500");pg.get_by_role("button",name="Confirm change",exact=True).click()
+    expect(pg.locator(".modal")).to_have_count(0)
+    pl=falso.cambios[-1]["p_plan"]
+    assert pl["stripe_mensual"]=="price_1AbC" and pl["stripe_anual"] is None and pl["anual_centavos"]==99000 and pl["persona_extra_centavos"]==1500,pl
+    falso.cambios.clear()
     pg.click('[data-edit="0"]');pg.select_option("#sub-status","suspendida");pg.fill("#sub-reason","Test suspension")
     pg.get_by_role("button",name="Confirm change",exact=True).click()
     expect(pg.locator("#op-results")).to_contain_text("Suspended")

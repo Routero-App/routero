@@ -93,6 +93,7 @@
   "price.notice.p": "Estos precios son una propuesta y pueden cambiar antes de que abra la compra en línea. Le avisaremos antes de cobrar nada.",
   "price.month": "al mes",
   "price.upto": "Hasta {n} personas",
+  "price.yearly": "O {amount} al año (2 meses gratis)",
   "price.extra": "Persona adicional: {amount} al mes",
   "price.setup": "Puesta en marcha asistida: {amount} una sola vez, opcional",
   "price.grace": "{n} días de gracia si un pago se atrasa",

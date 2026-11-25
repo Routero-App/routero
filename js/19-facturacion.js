@@ -1,4 +1,6 @@
-/* Membership comparison and non-transactional checkout preview. No payment SDK or write RPC. */
+/* Membership comparison and checkout. While the server says pagos_habilitados=false it is only a preview (no write, no payment).
+   When it is true, "Continue to secure payment" asks the crear-checkout Edge Function for a Stripe Checkout page and goes there:
+   card details are typed on Stripe's page, never here. The server decides plan, price and extra people (routero_checkout_datos). */
 var LP = window.LP = window.LP || {};
 LP.facturacionUI = (function () {
   "use strict";
@@ -16,11 +18,14 @@ LP.facturacionUI = (function () {
           typeof p.nombre !== "string" || p.nombre.length > 80 || !/^[A-Z]{3}$/.test(p.moneda) ||
           !centavos(p.mensual_centavos) || !centavos(p.alta_centavos) ||
           (p.asistencia_centavos !== null && !centavos(p.asistencia_centavos)) ||
-          (p.usuarios !== null && (!Number.isSafeInteger(p.usuarios) || p.usuarios < 1)) || !Array.isArray(p.modulos)) throw new Error(t("unavailable"));
+          (p.usuarios !== null && (!Number.isSafeInteger(p.usuarios) || p.usuarios < 1)) || !Array.isArray(p.modulos) ||
+          (p.anual_centavos != null && !centavos(p.anual_centavos)) || (p.persona_extra_centavos != null && !centavos(p.persona_extra_centavos))) throw new Error(t("unavailable"));
       ids[p.id] = true;
       return { id:p.id, nombre:p.nombre, moneda:p.moneda, mensual_centavos:p.mensual_centavos,
         alta_centavos:p.alta_centavos, asistencia_centavos:p.asistencia_centavos, usuarios:p.usuarios,
-        modulos:p.modulos.filter(function (m) { return typeof m === "string"; }), version:p.version };
+        modulos:p.modulos.filter(function (m) { return typeof m === "string"; }), version:p.version,
+        anual_centavos:p.anual_centavos == null ? null : p.anual_centavos, persona_extra_centavos:p.persona_extra_centavos == null ? null : p.persona_extra_centavos,
+        propio:p.propio === true, en_linea:p.en_linea === true, en_linea_anual:p.en_linea_anual === true && p.anual_centavos != null };
     });
   }
   function totales(p, asistencia) {
@@ -29,7 +34,13 @@ LP.facturacionUI = (function () {
     return { mensual:p.mensual_centavos, alta:p.alta_centavos, asistencia:asistencia ? p.asistencia_centavos : 0,
       antesImpuestos:p.mensual_centavos+p.alta_centavos+(asistencia ? p.asistencia_centavos : 0) };
   }
-  function dinero(n, moneda) { return new Intl.NumberFormat(LP.i18n.idioma(),{style:"currency",currency:moneda}).format(n/100); }
+  /** Live checkout: recurring price for the chosen cycle (yearly only when the plan has it). */
+  function totalesCiclo(p, asistencia, ciclo) {
+    var anual = ciclo === "anual" && centavos(p.anual_centavos), base = totales(p, asistencia), rec = anual ? p.anual_centavos : p.mensual_centavos;
+    return { recurrente:rec, anual:anual, alta:base.alta, asistencia:base.asistencia, antesImpuestos:rec + base.alta + base.asistencia };
+  }
+  /** Whole amounts without cents ($99, $1,190), others with them ($15.50). */
+  function dinero(n, moneda) { var d=n%100===0?0:2; return new Intl.NumberFormat(LP.i18n.idioma(),{style:"currency",currency:moneda,minimumFractionDigits:d,maximumFractionDigits:d}).format(n/100); }
   function nombre(p) { return LP.t.tiene("bill.plan."+p.id) ? LP.t("bill.plan."+p.id) : p.nombre; }
   function misma(a) { return activo===a && a.el.isConnected && identidad(sesion())===a.actor && LP.permisos.puede("ver:plan") && !nativo(); }
   function cerrar() {
@@ -48,7 +59,9 @@ LP.facturacionUI = (function () {
   function tarjeta(p,a) {
     return '<label class="fact-plan" data-fact-card="'+esc(p.id)+'"><input type="radio" name="fact-plan" value="'+esc(p.id)+'"'+(a.plan===p.id?' checked':'')+'>'+
       (p.id==="distribucion"?'<span class="fact-tag">'+esc(t("recommended"))+'</span>':'')+
-      '<strong>'+esc(nombre(p))+'</strong><span class="fact-price"><b>'+esc(dinero(p.mensual_centavos,p.moneda))+'</b><small>'+esc(t("perMonth"))+'</small></span>'+
+      '<strong>'+esc(nombre(p))+'</strong>'+(p.propio?'<span class="fact-tag">'+esc(t("yourPrice"))+'</span>':'')+
+      (a.pagos&&a.ciclo==="anual"&&centavos(p.anual_centavos)?'<span class="fact-price"><b>'+esc(dinero(p.anual_centavos,p.moneda))+'</b><small>'+esc(t("perYear"))+'</small></span>':
+      '<span class="fact-price"><b>'+esc(dinero(p.mensual_centavos,p.moneda))+'</b><small>'+esc(t("perMonth"))+'</small></span>')+
       '<span class="sub">'+esc(p.usuarios===null?t("teamCustom"):t("team",{n:p.usuarios}))+'</span>'+
       (p.id===a.actual.plan_id?'<span class="fact-current sub">'+esc(t("current"))+'</span>':'')+'<ul>'+funciones(p)+'</ul></label>';
   }
@@ -78,8 +91,87 @@ LP.facturacionUI = (function () {
       linea(t("recurring"),dinero(total.mensual,p.moneda)+' '+t("perMonth"))+'</dl><p class="sub">'+esc(t("unchanged"))+'</p>',
       botones:[{texto:t("backPreview")}]});
   }
+  function consentimientos(a) {
+    var enlace=function(href,k){return ' <a href="'+href+'" target="_blank" rel="noopener">'+esc(t(k))+'</a>';};
+    return [["terminos",esc(t("termsPrefix"))+enlace("legal/terminos.html","terms")],
+      ["privacidad",esc(t("privacyPrefix"))+enlace("legal/privacidad.html","privacy")],
+      ["recurrente",esc(t(a.ciclo==="anual"?"recurringConsentYear":"recurringConsentLive"))]].map(function(c){
+      return '<label><input type="checkbox" data-fact-consent="'+c[0]+'"'+(a.cons[c[0]]?' checked':'')+'><span>'+c[1]+'</span></label>';
+    }).join("");
+  }
+  function listo(a) { var p=elegido(a); return !!p && (a.ciclo==="anual"?p.en_linea_anual:p.en_linea) && a.cons.terminos && a.cons.privacidad && a.cons.recurrente && !a.enviando; }
+  function resumenCompra(a) {
+    if(!misma(a))return;
+    var p=elegido(a),total=totalesCiclo(p,a.asistencia,a.ciclo),m=p.moneda,enLinea=a.ciclo==="anual"?p.en_linea_anual:p.en_linea;
+    a.el.querySelectorAll("[data-fact-card]").forEach(function(el){el.classList.toggle("fact-selected",el.getAttribute("data-fact-card")===a.plan);});
+    var box=a.el.querySelector("#fact-summary");
+    box.innerHTML='<h2>'+esc(t("summary"))+'</h2><p><strong>'+esc(nombre(p))+'</strong></p><dl>'+
+      linea(t(total.anual?"yearly":"monthly"),dinero(total.recurrente,m))+(total.alta?linea(t("activation"),dinero(total.alta,m)):'')+
+      linea(t("assisted"),a.asistencia?dinero(total.asistencia,m):t("notSelected"))+
+      linea(t("beforeTax"),dinero(total.antesImpuestos,m))+linea(t("tax"),t("taxStripe"))+'</dl>'+
+      (p.persona_extra_centavos!==null&&p.usuarios!==null?'<p class="sub">'+esc(t("extraInfo",{n:p.usuarios,amount:dinero(p.persona_extra_centavos,m)}))+'</p>':'')+
+      '<div class="fact-terms">'+consentimientos(a)+'</div>'+
+      (enLinea?'<button type="button" class="btn btn-primario" id="fact-pay"'+(listo(a)?'':' disabled')+'>'+esc(t(a.enviando?"redirecting":"pay"))+'</button><p class="sub mt-s">'+esc(t("stripeNote"))+'</p>':
+        '<p role="status">'+esc(t("notOnline"))+' <a href="mailto:'+esc(soporte)+'">'+esc(soporte)+'</a></p>')+
+      '<p role="alert" class="fact-err" id="fact-err"></p>';
+    box.querySelectorAll("[data-fact-consent]").forEach(function(c){c.onchange=function(){a.cons[c.getAttribute("data-fact-consent")]=c.checked;var b=box.querySelector("#fact-pay");if(b)b.disabled=!listo(a);};});
+    var b=box.querySelector("#fact-pay"); if(b)b.onclick=function(){pagar(a);};
+  }
+  /** Pide la URL a una Edge Function y solo navega si es de Stripe. */
+  async function abrirStripe(a, funcion, cuerpo, prefijo) {
+    var sb=LP.login.cliente(), err=a.el.querySelector("#fact-err");
+    try {
+      var ses=await sb.auth.getSession(), token=ses&&ses.data&&ses.data.session&&ses.data.session.access_token;
+      if(!token)throw new Error(t("payError"));
+      var r=await sb.functions.invoke(funcion,{body:cuerpo,headers:{Authorization:"Bearer "+token}});
+      if(!misma(a))return false;
+      var url=r&&r.data&&r.data.url;
+      if(r.error||typeof url!=="string"||url.indexOf(prefijo)!==0){
+        var msg=null; try{ if(r.error&&r.error.context&&r.error.context.json){var j=await r.error.context.json();msg=j&&typeof j.error==="string"?j.error.slice(0,200):null;} }catch(e2){/* sin cuerpo */}
+        throw new Error(msg||t("payError"));
+      }
+      location.assign(url); return true;
+    } catch(e) {
+      if(misma(a)&&err){err.textContent=e.message||t("payError");}
+      return false;
+    }
+  }
+  async function pagar(a) {
+    if(!misma(a)||!listo(a))return;
+    a.enviando=true; resumenCompra(a);
+    var p=elegido(a);
+    var ok=await abrirStripe(a,"crear-checkout",{empresa_id:a.empresa,plan_id:p.id,ciclo:a.ciclo,asistencia:!!a.asistencia,
+      consentimiento:{terminos:!!a.cons.terminos,privacidad:!!a.cons.privacidad,recurrente:!!a.cons.recurrente}},"https://checkout.stripe.com/");
+    if(!ok&&misma(a)){var m=a.el.querySelector("#fact-err").textContent;a.enviando=false;resumenCompra(a);a.el.querySelector("#fact-err").textContent=m;}
+  }
+  function pintarCompra(a) {
+    var p=elegido(a),disponible=p.asistencia_centavos!==null,anualPosible=centavos(p.anual_centavos);
+    if(!disponible)a.asistencia=false;
+    if(a.ciclo==="anual"&&!anualPosible)a.ciclo="mensual";
+    var sub=document.getElementById("subtitulo"); if(sub&&sub.textContent===t("subtitle"))sub.textContent=t("subtitleLive");
+    a.el.innerHTML='<div class="facturacion">'+
+      (a.facturacion?'<div class="fact-aviso" role="status">'+LP.ui.IC.pagos+'<span>'+esc(t("manageInfo"))+'</span> <button type="button" class="btn" id="fact-portal">'+esc(t("manage"))+'</button></div>':'')+
+      '<div class="fact-intro"><h2>'+esc(t("intro"))+'</h2><p class="sub">'+esc(t("introLive"))+'</p></div>'+
+      '<div class="fact-layout"><div class="fact-main"><fieldset class="fact-section"><legend>'+esc(t("choose"))+'</legend>'+
+      '<div class="fact-cycle" role="radiogroup" aria-label="'+esc(t("cycle"))+'">'+
+      '<label><input type="radio" name="fact-ciclo" value="mensual"'+(a.ciclo!=="anual"?' checked':'')+'> '+esc(t("cycleMonthly"))+'</label>'+
+      '<label><input type="radio" name="fact-ciclo" value="anual"'+(a.ciclo==="anual"?' checked':'')+(anualPosible?'':' disabled')+'> '+esc(t("cycleYearly"))+'</label></div>'+
+      '<div class="fact-plans">'+a.planes.map(function(x){return tarjeta(x,a);}).join("")+'</div><div class="fact-setup"><input id="fact-assisted" type="checkbox"'+(a.asistencia?' checked':'')+(!disponible?' disabled':'')+'>'+
+      '<label for="fact-assisted"><strong>'+esc(disponible?t("assistedPrice",{amount:dinero(p.asistencia_centavos,p.moneda)}):t("assistedUnavailable"))+
+      '</strong><span class="sub">'+esc(t("assistedInfo"))+'</span></label></div></fieldset>'+
+      '<section class="fact-section"><h2>'+esc(t("howPay"))+'</h2><div class="fact-method">'+LP.ui.IC.pagos+'<span>'+esc(t("stripeInfo"))+'</span></div></section></div>'+
+      '<aside class="fact-summary"><section class="fact-section" id="fact-summary" aria-live="polite"></section>'+
+      '<section class="fact-section"><h2>'+esc(t("help"))+'</h2><p class="sub">'+esc(t("helpInfo"))+'</p><a href="mailto:'+esc(soporte)+'">'+esc(soporte)+'</a></section></aside></div></div>';
+    a.el.querySelectorAll('[name="fact-plan"]').forEach(function(b){b.onchange=function(){a.plan=b.value;pintarDatos(a);a.el.querySelector('[name="fact-plan"][value="'+a.plan+'"]').focus();};});
+    a.el.querySelectorAll('[name="fact-ciclo"]').forEach(function(b){b.onchange=function(){a.ciclo=b.value;pintarDatos(a);a.el.querySelector('[name="fact-ciclo"][value="'+a.ciclo+'"]').focus();};});
+    a.el.querySelector("#fact-assisted").onchange=function(ev){a.asistencia=ev.target.checked;resumenCompra(a);};
+    var portal=a.el.querySelector("#fact-portal");
+    if(portal)portal.onclick=async function(){portal.disabled=true;if(!(await abrirStripe(a,"portal-facturacion",{empresa_id:a.empresa},"https://billing.stripe.com/"))&&misma(a))portal.disabled=false;};
+    resumenCompra(a);
+  }
   function pintarDatos(a) {
     if(!misma(a))return;
+    if(a.pagos)return pintarCompra(a);
     var p=elegido(a),disponible=p.asistencia_centavos!==null;
     if(!disponible)a.asistencia=false;
     a.el.innerHTML='<div class="facturacion"><div class="fact-aviso" role="status">'+LP.ui.IC.alerta+'<span>'+esc(t("preview"))+'</span></div>'+
@@ -107,7 +199,7 @@ LP.facturacionUI = (function () {
     try {
       var d=await LP.suscripciones.rpc("routero_catalogo_planes",{p_empresa:a.empresa});
       if(!misma(a)||revision!==a.revision)return;
-      a.planes=catalogo(d);a.actual=d.actual;
+      a.planes=catalogo(d);a.actual=d.actual;a.pagos=d.pagos_habilitados===true;a.facturacion=d.facturacion===true;
       if(!a.planes.length){a.el.innerHTML='<section class="tarjeta fact-error"><h2>'+esc(t("emptyTitle"))+'</h2><p>'+esc(t("empty"))+'</p><a href="mailto:'+esc(soporte)+'">'+esc(soporte)+'</a></section>';return;}
       if(!elegido(a))a.plan=a.planes.some(function(p){return p.id===d.actual.plan_id;})?d.actual.plan_id:a.planes.some(function(p){return p.id==="distribucion";})?"distribucion":a.planes[0].id;
       pintarDatos(a);
@@ -122,7 +214,8 @@ LP.facturacionUI = (function () {
     LP.ui.encabezado(t("title"),t("subtitle"),'<a class="btn" href="#/plan">'+esc(t("backPlan"))+'</a>');
     var s=sesion();
     if(nativo()||!s||!LP.permisos.puede("ver:plan")){el.innerHTML='<p role="status">'+esc(t(nativo()?"native":"denied"))+'</p>';return;}
-    var a=activo={el:el,actor:identidad(s),empresa:s.empresaId,revision:0,plan:null,asistencia:false,planes:[]};
+    var a=activo={el:el,actor:identidad(s),empresa:s.empresaId,revision:0,plan:null,asistencia:false,planes:[],pagos:false,facturacion:false,
+      ciclo:"mensual",cons:{terminos:false,privacidad:false,recurrente:false},enviando:false};
     var sb=LP.login.cliente();
     if(sb.auth&&sb.auth.onAuthStateChange){
       var listener=sb.auth.onAuthStateChange(function(ev,auth){if(ev==="SIGNED_OUT"||(auth&&auth.user&&auth.user.id!==s.usuarioId))cerrar();});
@@ -134,5 +227,5 @@ LP.facturacionUI = (function () {
     window.addEventListener("hashchange",function(){if(activo&&location.hash.split("?")[0]!=="#/plan/billing")cerrar();});
     window.addEventListener("focus",function(){if(activo&&misma(activo))cargar(activo);});
   }
-  return {pintar:pintar,catalogo:catalogo,totales:totales,cerrar:cerrar};
+  return {pintar:pintar,catalogo:catalogo,totales:totales,totalesCiclo:totalesCiclo,cerrar:cerrar};
 })();

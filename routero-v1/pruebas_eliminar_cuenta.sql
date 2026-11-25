@@ -67,7 +67,6 @@ insert into public.legal_aceptaciones(id,usuario_id,empresa_id,contexto,terminos
 values(pg_temp.id('ac',1),pg_temp.u(5),pg_temp.id('e0',1),'sesion','borrado-t','borrado-p','{}',true,true,true,false,'formulario');
 insert into public.movimientos(empresa_id,id,variante_id,unidades,venta_id,usuario_id,tipo) values(pg_temp.id('e0',1),pg_temp.id('dd',1),pg_temp.id('d1',1),-1,pg_temp.id('e1',1),pg_temp.u(3),'venta');
 insert into routero_private.costos(empresa_id,variante_id,costo_centavos) values(pg_temp.id('e0',1),pg_temp.id('d1',1),500);
-insert into routero_private.google_outbox(empresa_id,venta_id,tipo) values(pg_temp.id('e0',1),pg_temp.id('e1',1),'recibo');
 set local role authenticated;
 select pg_temp.como(pg_temp.u(1));
 do $$

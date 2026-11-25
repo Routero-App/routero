@@ -3,7 +3,7 @@
 App de ventas y reparto (PWA en HTML/CSS/JavaScript puro). Piloto: **La Popular · Ventas** 1.2.1-piloto. Se publica en Cloudflare Pages: la app en https://app.routerodispatch.com y la web de venta en https://routerodispatch.com (ver [`DESPLIEGUE.md`](DESPLIEGUE.md)).
 
 - **Empieza aquí:** [`CONTRIBUIR.md`](CONTRIBUIR.md)
-- Guía completa del código: [`LEEME.md`](LEEME.md) · Supabase: [`SUPABASE.md`](SUPABASE.md) · Sheets/Drive: [`integraciones/LEEME.md`](integraciones/LEEME.md)
+- Guía completa del código: [`LEEME.md`](LEEME.md) · Supabase: [`SUPABASE.md`](SUPABASE.md)
 - Apps de Google Play / App Store (Capacitor + Codemagic): [`app-nativa/TIENDAS.md`](app-nativa/TIENDAS.md)
 - Esquema multiempresa en diseño: [`routero-v1/`](routero-v1/) (SQL v1 + pruebas; no aplicado al proyecto del piloto)
 - Manuals (English): [`docs/USER_MANUAL.md`](docs/USER_MANUAL.md) for customer companies · [`docs/OPERATOR_MANUAL.md`](docs/OPERATOR_MANUAL.md) for the Routero operator (internal)

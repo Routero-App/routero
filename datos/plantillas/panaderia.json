@@ -25,8 +25,7 @@
       "zonas": true,
       "camiones": false,
       "reportes": true,
-      "importar": true,
-      "sheets": false
+      "importar": true
     },
     "vistas": {
       "pos": {

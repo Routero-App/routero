@@ -5,7 +5,7 @@
      { v: 1,
        vocabulario: { cliente: { s, p, g }, vehiculo, unidad, pedido, chofer, vendedor, producto, ruta },
        modulos:     { inventario, bloquearSinExistencias, entregas, cobros, impuestos, pedidoMinimo, preciosCliente,
-                      cotizaciones, impresion, fotos, zonas, camiones, reportes, importar, sheets },
+                      cotizaciones, impresion, fotos, zonas, camiones, reportes, importar },
        vistas:      { pos: { vista, orden, foto, existencias, precio, sku }, inicio: [ids de tarjetas, en orden],
                       ruta: { modo: "lista"|"zona", campos: { direccion, telefono, saldo, productos, notas } } },
        recibo:      { vendedor, zona, entrega, telefonoCliente, telefonoEmpresa, notas, desglosePagos, firma },
@@ -53,8 +53,7 @@ LP.pers = (function () {
     ["zonas", LP.t("pers.w"), LP.t("pers.x")],
     ["camiones", LP.t("pers.3"), LP.t("pers.y"), "entregas"],
     ["reportes", LP.t("pers.z"), LP.t("pers.10"), ""],
-    ["importar", LP.t("pers.11"), LP.t("pers.12")],
-    ["sheets", LP.t("pers.13"), LP.t("pers.14")]
+    ["importar", LP.t("pers.11"), LP.t("pers.12")]
   ] });
   var TARJETAS = LP.i18n.vivo(function () { return [
     ["ventasHoy", LP.t("pers.15")], ["cajasHoy", LP.t("pers.16")], ["cartera", LP.t("pers.17")], ["stockBajo", LP.t("pers.18")],

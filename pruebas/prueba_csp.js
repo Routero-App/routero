@@ -1,7 +1,7 @@
 "use strict";
 /* Content-Security-Policy y cabeceras (S-04) + lo que se publica (S-12). Fuente única: herramientas/cabeceras.js, que el build de
    Cloudflare Pages escribe en dist/sitio/_headers. Sin navegador: el recorrido real con las cabeceras puestas es pruebas/e2e_csp.py.
-   Aquí: la política exigida, que _headers sea válido para Pages y salga de la fuente, que netlify.toml (obsoleto) no lleve una copia
+   Aquí: la política exigida, que _headers sea válido para Pages y salga de la fuente, que no quede un netlify.toml con otra copia
    que se desincronice, que el código fuente no necesite 'unsafe-inline' para scripts y que el verificador de lo publicado detecte cada
    tipo de problema (se prueba con sitios armados a propósito). */
 var assert = require("node:assert/strict"), fs = require("node:fs"), os = require("node:os"), path = require("node:path"), cp = require("node:child_process");
@@ -31,12 +31,9 @@ assert(C.leerHeaders("  X-A: 1\n").errores.length > 0, "cabecera sin ruta");
 assert(C.leerHeaders("/*\n  X-A: " + "a".repeat(2000) + "\n").errores.length > 0, "cabecera de más de 2000 caracteres");
 assert(C.leerHeaders(Array.from({ length: 101 }, function (_, i) { return "/r" + i + "\n  X-A: 1\n"; }).join("")).errores.length > 0, "más de 100 reglas");
 
-// 1c) netlify.toml (obsoleto) no lleva cabeceras propias y, si alguien lo usa, corre el MISMO build que Cloudflare Pages
-var toml = fs.readFileSync(path.join(RAIZ, "netlify.toml"), "utf8");
-assert.equal(/^\s*\[\[headers\]\]/m.test(toml), false, "netlify.toml no debe llevar [[headers]]: la fuente es herramientas/cabeceras.js");
-assert.equal((/^\s*command\s*=\s*"([^"]+)"/m.exec(toml) || [])[1], "node herramientas/build-pages.js app");
-assert.equal((/^\s*publish\s*=\s*"([^"]+)"/m.exec(toml) || [])[1], C.CARPETA);
-assert.equal(/^\s*\[\[redirects\]\]/m.test(toml), false, "si se agrega un [[redirects]], va en _redirects para Cloudflare Pages");
+// 1c) Netlify se quitó del repositorio (25 nov 2026): la única configuración de publicación es la de Cloudflare Pages (_headers)
+assert.equal(fs.existsSync(path.join(RAIZ, "netlify.toml")), false, "netlify.toml se quitó: Cloudflare Pages usa dist/sitio/_headers");
+assert.equal(fs.existsSync(path.join(RAIZ, "sitio-venta", "netlify.toml")), false, "sitio-venta/netlify.toml se quitó: ver DESPLIEGUE.md");
 assert.equal(fs.readFileSync(path.join(RAIZ, ".node-version"), "utf8").trim(), "22");
 var B = require("../herramientas/build-pages.js");
 // S-12: el build público (Cloudflare Pages y app nativa) corre con ROUTERO_PUBLICO=1 y build.js no copia datos-empresas/

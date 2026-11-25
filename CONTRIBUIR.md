@@ -5,10 +5,10 @@ Para quien entra al proyecto (Luis). La guía larga del código es [`LEEME.md`](
 ## 1. Qué hay aquí
 
 - **La app** (piloto de La Popular, 1.2.1-piloto): HTML + CSS + JavaScript puro, sin frameworks ni compilación. Un solo objeto global `LP`. Guarda en el dispositivo (IndexedDB) y sincroniza con Supabase.
-- **Publicada** en Cloudflare Pages (https://app.routerodispatch.com), que la arma sola desde `prod` con `node herramientas/build-pages.js app` (ver [`DESPLIEGUE.md`](DESPLIEGUE.md)). `netlify.toml` es obsoleto.
+- **Publicada** en Cloudflare Pages (https://app.routerodispatch.com), que la arma sola desde `prod` con `node herramientas/build-pages.js app` (ver [`DESPLIEGUE.md`](DESPLIEGUE.md)).
 - **Supabase del piloto** (`dmvcnhnuklhkujtlykjv`): esquema de UNA empresa en `supabase/migrations/`. **No se toca.**
 - **Supabase de pruebas** (`routero-pruebas`, ref `fixeyuiplrixbinauwlg`): para el esquema multiempresa. Está conectado a este repositorio.
-- **Diseño multiempresa** (ChatGPT): `routero-v1/` (SQL v1 + pruebas) y las páginas "Routero — …" de la bitácora de Notion.
+- **Diseño multiempresa** (ChatGPT): `routero-v1/` (SQL v1 + pruebas). Tareas y decisiones: tabla "Routero — Tasks" y bitácora de Notion.
 
 ## 2. Correrla en tu computadora
 
@@ -63,7 +63,6 @@ python3 pruebas/prueba_build.py              # armado + sitio sin internet
 | `js/29-traer-piloto.js` | Traer los datos del piloto (base IndexedDB "lapopular" o respaldo .json) a una empresa de Routero: ids deterministas (UUID v5), idempotente, por lotes, sin tocar el piloto. Las ventas y cobros solo se descargan |
 | `supabase/migrations/` | **Mezcla dos cosas** (ver el aviso de abajo): migraciones del piloto y migraciones de Routero |
 | `routero-v1/` | Esquema multiempresa v1 (empresas, membresías, invitaciones, RLS) |
-| `integraciones/` | Proceso de servidor para Google Sheets y Drive |
 
 ## 6. Tu parte: por dónde empezar
 
@@ -77,7 +76,7 @@ La carpeta tiene dos familias de archivos que van a **proyectos Supabase distint
 
 | Archivos | Qué son | Dónde se aplican |
 |---|---|---|
-| `20261113…` a `20261114…` (`sync`, `google_outbox`, `drive_payload`, `sheets_inbox`, `numeracion*`) | Esquema del **piloto** (una empresa, La Popular) | Ya están en el proyecto del piloto (`dmvcnhnuklhkujtlykjv`) |
+| `20261113…` a `20261114…` (`sync`, `google_outbox`, `drive_payload`, `sheets_inbox`, `numeracion*`) | Esquema del **piloto** (una empresa, La Popular) | Ya están en el proyecto del piloto (`dmvcnhnuklhkujtlykjv`). La integración con Google Sheets/Drive se quitó de Routero el 25 nov 2026 (`20261125000500_routero_quitar_google.sql`); estas migraciones del piloto quedan como historia |
 | `20261116…` en adelante (`routero_v1`, `routero_login`, `routero_v2`, `catalogo_chofer`, `despacho_*`, `routero_perfiles`) | Esquema **Routero** multiempresa | Solo en **routero-pruebas** (y más adelante en el de producción de Routero) |
 
 **NUNCA se hace `supabase db push` (ni `db reset`, ni se pega una migración a mano) contra el proyecto del piloto.**

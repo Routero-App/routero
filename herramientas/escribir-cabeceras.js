@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 "use strict";
 /* Escribe <carpeta>/_headers (por omisión dist/sitio/_headers) con las cabeceras de herramientas/cabeceras.js.
-   Cloudflare Pages (y Netlify) lo leen de la carpeta publicada. Va DESPUÉS de node build.js, que borra y rearma dist/sitio.
+   Cloudflare Pages lo lee de la carpeta publicada. Va DESPUÉS de node build.js, que borra y rearma dist/sitio.
    Uso: node herramientas/escribir-cabeceras.js [carpeta] */
 const fs = require("node:fs"), path = require("node:path");
 const C = require("./cabeceras.js");

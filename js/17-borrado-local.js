@@ -40,4 +40,5 @@ LP.borradoLocal = async function (t) {
   }
   quitar.forEach(function(k){localStorage.removeItem(k);});
   localStorage.removeItem("routero:borrado:"+t.usuario);
+  if (t.tipo === "cuenta" && LP.a11y && LP.a11y.olvidarUsuario) LP.a11y.olvidarUsuario(t.usuario);   // ajustes de accesibilidad de esta cuenta
 };

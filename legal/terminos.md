@@ -30,13 +30,18 @@ Use Routero lawfully. Do not:
 - **Your responsibility.** You must have the right to load your own customers' data (names, phone numbers, addresses, balances) and to use any photos, logos and trademarks you upload. An employee tapping "accept" does not prove that one of your customers consented to anything.
 - **Our responsibility.** We keep our own security and legal obligations as a service provider.
 
-### 5. Plans, trial and fees
-- **Plans.** Routero is offered in plans with different features and limits. The plan, the one-time setup fee (if any), the recurring fee, currency, taxes, billing frequency and renewal terms are shown in your order or plan at signup, before you pay.
-- **Trial.** A trial period, if offered, has no charge. It does not turn into a paid plan unless you separately and expressly agree. Each account is eligible for one free trial in its lifetime (deleting a business or creating another does not renew it), and the number of trials from the same network is limited. A business created without a trial is read-only until you choose a plan; contact support if you think this is a mistake.
-- **No charge without consent.** Accepting these Terms or the Privacy Policy does not authorize any charge or renewal. We charge only what you expressly agree to, and renewal terms are disclosed before you buy.
-- **Taxes.** Fees do not include sales, use or similar taxes unless stated; you pay applicable taxes.
-- **Price changes.** We may change prices for future periods with at least 30 days' notice. You can cancel before the new price applies.
-- **How payment works today.** Online payments are not yet available. For now, payments are arranged directly with us. When online payments are added, they will be handled by a payment processor on our website, not inside the iOS or Android apps, and we will update these Terms and the Refund & Cancellation Policy first.
+### 5. Plans, trial, fees and automatic renewal
+- **Plans and prices.** Routero is offered in plans with different features, a number of included people and limits. Current prices are on our website and are shown again, with the billing frequency, taxes and renewal terms, before you pay. You can pay monthly or yearly; a yearly plan costs the same as 10 monthly payments.
+- **Extra people.** If your business has more active people than your plan includes, each extra person is billed at the extra-person price shown for your plan, for the same billing period. If you add people during a period, we may add them to your next charge, and we will tell you before that charge.
+- **Founding prices.** If we offer you a founding price, it stays the same for as long as your subscription stays active without interruption. If you cancel, or your subscription ends because of non-payment after the grace period, a new subscription uses the prices in effect at that time. Moving to a different plan may end a founding price; we will tell you before you confirm.
+- **Trial.** A trial period, if offered, has no charge and needs no card. It does not turn into a paid plan unless you separately and expressly agree. Each account is eligible for one free trial in its lifetime (deleting a business or creating another does not renew it), and the number of trials from the same network is limited. A business created without a trial is read-only until you choose a plan; contact support if you think this is a mistake.
+- **No charge without consent.** Accepting these Terms or the Privacy Policy does not authorize any charge or renewal. We charge only what you expressly agree to when you buy, in a separate step.
+- **Automatic renewal.** **Paid plans renew automatically** at the end of each monthly or yearly period, and the payment method on file is charged the price of your plan for the next period, until you cancel. You agree to this with a separate checkbox before paying. After you buy, we send a confirmation by email with the plan, price, billing frequency and how to cancel. For yearly plans, we email you a reminder at least 15 days before each renewal.
+- **How to cancel.** You can cancel at any time, online, in the web app (My plan → Compare plans → Manage billing), or by emailing {{correoPrivacidad}} from your account email. Cancellation takes effect at the end of the period you already paid for, and you keep access until then. Refunds are described in the Refund & Cancellation Policy.
+- **How payment works.** Paid plans are bought on our website, not inside the iOS or Android apps. Card payments are processed by **Stripe**: you type your card details on Stripe's secure payment page, and we never receive or store your full card number. Stripe's own terms also apply to the payment. Where online payment is not offered for your plan, you can arrange payment with us directly.
+- **Taxes.** Sales, use or similar taxes are added where the law requires them and are shown before you pay.
+- **Failed payments.** If a charge fails, the payment processor may try again and we will notify you. Section 6 explains what happens if a payment stays overdue.
+- **Price changes.** We may change prices for future periods with at least 30 days' notice by email or in the app. The new price applies from your next renewal after that notice. You can cancel before it applies. Founding prices follow the rule above.
 
 ### 6. Non-payment
 If a payment is overdue, we will notify you. After the grace period for your plan, your account becomes **read-only**: you can still sign in, view and export your data, but cannot create or change records. **We do not delete your data because of non-payment.** Paying the overdue amount restores full access. Access can also be limited if your plan expires or is suspended.
@@ -45,7 +50,7 @@ If a payment is overdue, we will notify you. After the grace period for your pla
 We may suspend access, only to the extent necessary, if there is unlawful use, abuse, or a security risk to the service or other users. We will tell you why when we reasonably can, and restore access once the problem is fixed.
 
 ### 8. Cancellation, export and deletion
-- You can cancel as described in the Refund & Cancellation Policy.
+- You can cancel online at any time (section 5) or by email, as described in the Refund & Cancellation Policy.
 - You can export your data while your account is active or read-only.
 - The business owner can delete the business in the app (Settings → My account), or by emailing {{correoPrivacidad}}. We delete the business data within 30 days, and copies in backups are overwritten within 30 more days. Records we must keep by law are kept as described in the Privacy Policy.
 
@@ -119,13 +124,18 @@ Use Routero de forma lícita. No debe:
 - **Su responsabilidad.** Debe tener derecho a cargar los datos de sus propios clientes (nombres, teléfonos, direcciones, saldos) y a usar las fotos, logotipos y marcas que suba. Que un empleado toque "aceptar" no prueba que un cliente suyo haya consentido nada.
 - **Nuestra responsabilidad.** Mantenemos nuestras propias obligaciones de seguridad y legales como proveedor de servicios.
 
-### 5. Planes, prueba y tarifas
-- **Planes.** Routero se ofrece en planes con distintas funciones y límites. El plan, la tarifa única de alta (si la hay), la tarifa recurrente, la moneda, los impuestos, la frecuencia de cobro y las condiciones de renovación se muestran en su pedido o plan al registrarse, antes de pagar.
-- **Prueba.** Un periodo de prueba, si se ofrece, no tiene costo. No se convierte en un plan de pago salvo que usted lo acepte por separado y de forma expresa. Cada cuenta tiene derecho a una prueba gratuita en toda su vida (eliminar un negocio o crear otro no la renueva) y el número de pruebas desde una misma red es limitado. Un negocio creado sin prueba queda en solo lectura hasta que elija un plan; escriba a soporte si cree que es un error.
-- **Ningún cobro sin consentimiento.** Aceptar estos Términos o la Política de privacidad no autoriza ningún cobro ni renovación. Solo cobramos lo que usted acepta expresamente, y las condiciones de renovación se le informan antes de comprar.
-- **Impuestos.** Las tarifas no incluyen impuestos de ventas, de uso o similares salvo que se indique; usted paga los impuestos aplicables.
-- **Cambios de precio.** Podemos cambiar los precios de periodos futuros con al menos 30 días de aviso. Puede cancelar antes de que se aplique el nuevo precio.
-- **Cómo se paga hoy.** Los pagos en línea aún no están disponibles. Por ahora, los pagos se acuerdan directamente con nosotros. Cuando se agreguen pagos en línea, los manejará un procesador de pagos en nuestro sitio web, no dentro de las apps de iOS o Android, y antes actualizaremos estos Términos y la Política de reembolsos y cancelación.
+### 5. Planes, prueba, tarifas y renovación automática
+- **Planes y precios.** Routero se ofrece en planes con distintas funciones, un número de personas incluidas y límites. Los precios vigentes están en nuestro sitio web y se muestran otra vez, con la frecuencia de cobro, los impuestos y las condiciones de renovación, antes de pagar. Puede pagar mensual o anualmente; un plan anual cuesta lo mismo que 10 pagos mensuales.
+- **Personas adicionales.** Si su negocio tiene más personas activas de las que incluye su plan, cada persona adicional se cobra al precio por persona adicional de su plan, por el mismo periodo de cobro. Si agrega personas durante un periodo, podemos sumarlas a su siguiente cobro, y se lo diremos antes de ese cobro.
+- **Precios de fundador.** Si le ofrecemos un precio de fundador, se mantiene igual mientras su suscripción siga activa sin interrupción. Si cancela, o su suscripción termina por falta de pago después del periodo de gracia, una suscripción nueva usa los precios vigentes en ese momento. Cambiar a otro plan puede terminar el precio de fundador; se lo diremos antes de que confirme.
+- **Prueba.** Un periodo de prueba, si se ofrece, no tiene costo y no pide tarjeta. No se convierte en un plan de pago salvo que usted lo acepte por separado y de forma expresa. Cada cuenta tiene derecho a una prueba gratuita en toda su vida (eliminar un negocio o crear otro no la renueva) y el número de pruebas desde una misma red es limitado. Un negocio creado sin prueba queda en solo lectura hasta que elija un plan; escriba a soporte si cree que es un error.
+- **Ningún cobro sin consentimiento.** Aceptar estos Términos o la Política de privacidad no autoriza ningún cobro ni renovación. Solo cobramos lo que usted acepta expresamente al comprar, en un paso aparte.
+- **Renovación automática.** **Los planes de pago se renuevan automáticamente** al final de cada periodo mensual o anual, y se cobra al medio de pago registrado el precio de su plan por el periodo siguiente, hasta que usted cancele. Usted lo acepta con una casilla aparte antes de pagar. Después de comprar le enviamos una confirmación por correo con el plan, el precio, la frecuencia de cobro y cómo cancelar. En los planes anuales le enviamos un recordatorio por correo al menos 15 días antes de cada renovación.
+- **Cómo cancelar.** Puede cancelar en cualquier momento, en línea, en la aplicación web (Mi plan → Comparar planes → Administrar facturación), o escribiendo a {{correoPrivacidad}} desde el correo de su cuenta. La cancelación surte efecto al final del periodo que ya pagó, y conserva el acceso hasta entonces. Los reembolsos se describen en la Política de reembolsos y cancelación.
+- **Cómo se paga.** Los planes de pago se compran en nuestro sitio web, no dentro de las apps de iOS o Android. Los pagos con tarjeta los procesa **Stripe**: usted escribe los datos de su tarjeta en la página de pago segura de Stripe, y nosotros nunca recibimos ni guardamos el número completo de su tarjeta. A ese pago también se aplican los términos de Stripe. Si para su plan no se ofrece el pago en línea, puede acordar el pago directamente con nosotros.
+- **Impuestos.** Los impuestos de ventas, de uso o similares se agregan cuando la ley lo exige y se muestran antes de pagar.
+- **Pagos fallidos.** Si un cobro falla, el procesador de pagos puede intentarlo de nuevo y se lo avisaremos. La sección 6 explica qué pasa si un pago sigue atrasado.
+- **Cambios de precio.** Podemos cambiar los precios de periodos futuros con al menos 30 días de aviso por correo o en la app. El nuevo precio se aplica desde su siguiente renovación después de ese aviso. Puede cancelar antes de que se aplique. Los precios de fundador siguen la regla de arriba.
 
 ### 6. Falta de pago
 Si un pago está atrasado, se lo avisaremos. Pasado el periodo de gracia de su plan, su cuenta pasa a **solo lectura**: puede iniciar sesión, ver y exportar sus datos, pero no crear ni cambiar registros. **No borramos sus datos por falta de pago.** Al pagar lo atrasado se restablece el acceso completo. El acceso también puede limitarse si su plan vence o se suspende.
@@ -134,7 +144,7 @@ Si un pago está atrasado, se lo avisaremos. Pasado el periodo de gracia de su p
 Podemos suspender el acceso, solo en lo necesario, si hay uso ilícito, abuso o un riesgo de seguridad para el servicio o para otros usuarios. Le explicaremos el motivo cuando sea razonablemente posible y restableceremos el acceso cuando se resuelva el problema.
 
 ### 8. Cancelación, exportación y eliminación
-- Puede cancelar como describe la Política de reembolsos y cancelación.
+- Puede cancelar en línea en cualquier momento (sección 5) o por correo, como describe la Política de reembolsos y cancelación.
 - Puede exportar sus datos mientras su cuenta esté activa o en solo lectura.
 - El dueño del negocio puede eliminarlo en la app (Configuración → Mi cuenta) o escribiendo a {{correoPrivacidad}}. Borramos los datos del negocio dentro de 30 días y las copias de respaldo se sobrescriben dentro de otros 30 días. Los registros que la ley nos obliga a guardar se conservan como indica la Política de privacidad.
 

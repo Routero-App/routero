@@ -55,7 +55,12 @@ Events from a different Stripe customer than the one already linked to the compa
    supabase secrets set STRIPE_SECRET_KEY=sk_test_… ROUTERO_APP_URL=https://app.routerodispatch.com
    ```
 5. **Webhook** in Stripe → Developers → Webhooks → endpoint `https://<project>.supabase.co/functions/v1/stripe-webhook`, events `checkout.session.completed`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.updated`, `customer.subscription.deleted`. Then `supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_…`. Also enable the **Customer portal** in Stripe settings (allow card update, invoices, cancel at period end).
-5b. **Emails the Terms promise** (Stripe → Settings → Billing → Subscriptions and emails / Customer emails): turn on emails for successful payments and receipts, failed payments, and **upcoming renewal reminders for yearly plans at least 15 days before** (Terms §5). Refunds go back through Stripe (Payments → Refund).
+5b. **Emails the Terms promise** (checked in Stripe's docs on Nov 25, 2026):
+   - Renewal reminders: Settings → Billing → "Email notifications and customer management" → turn on **"Send emails about upcoming renewals"**, and under "Prevent failed payments" → "Upcoming renewal events" set the days before renewal to **at least 15** (Terms §5 promises this for yearly plans). Only works for subscriptions charged automatically, which is what Checkout creates. [docs](https://docs.stripe.com/billing/revenue-recovery/customer-emails)
+   - Receipts: Settings → Business → Customer emails → Payments → **"Successful payments"** and **"Refunds"**. [docs](https://docs.stripe.com/receipts)
+   - Failed payments: Revenue recovery → Emails → **"Send emails when card payments fail"**.
+   - Customer portal: Settings → Billing → Customer portal (dashboard.stripe.com/settings/billing/portal): keep **Payment methods**, **Invoice history** and **Cancel subscription** on, with cancellation at the end of the billing period. [docs](https://docs.stripe.com/customer-management/configure-portal)
+   - Refunds go back through Stripe (Payments → the payment → Refund).
    Manual duties the documents also promise: tell an owner before adding extra people to the next charge, and when a business or account that paid by card is deleted, cancel its subscription and delete its customer in Stripe (Privacy §8).
 6. **Switch on**, as the operator: `select public.routero_operador_pagos(true);` (or `false` to switch off). Test with Stripe's test cards (4242 4242 4242 4242), a declined card, a repeated webhook, and cancelling from the portal.
 7. **Go live**: same steps with live keys (`sk_live_…`, a live webhook secret and live price ids). Before charging real customers:

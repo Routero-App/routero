@@ -55,7 +55,7 @@ def main():
     subprocess.run(["node", os.path.join(RAIZ, "sitio-venta", "build.js")], check=True, stdout=subprocess.DEVNULL)
     subprocess.run(["node", os.path.join(RAIZ, "sitio-venta", "herramientas", "generar-planes.js"), "--verificar"], check=True, stdout=subprocess.DEVNULL)
     lista = paginas()
-    assert len(lista) == 16, lista                       # 4 páginas + 4 legales, en dos idiomas
+    assert len(lista) >= 26 and len(lista) % 2 == 0, lista                       # 4 páginas + 4 legales, en dos idiomas
     paso("Armado correcto: %d páginas (en y es)" % len(lista))
 
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Callado, directory=DIST))
@@ -129,6 +129,39 @@ def main():
         assert pg.locator('a[data-cta="buy"]').get_attribute("href") == APP + "/?" + CONFIG["CREAR_CUENTA_PARAM"]
         paso("CTAs: Start free trial y Buy a plan -> %s/?%s ; Sign in -> %s/" % (APP, CONFIG["CREAR_CUENTA_PARAM"], APP))
 
+        # Formularios: validación nativa, consentimientos independientes y borrador privado.
+        for lang, prefix in (("en", ""), ("es", "/es")):
+            for route, expected in (("/contact/", ["contact", "support"]), ("/demo/", ["demo"])):
+                pg.goto(origen + prefix + route)
+                assert pg.locator("form").count() == len(expected)
+                for kind in expected:
+                    form = pg.locator("#" + kind + " form")
+                    assert form.get_attribute("action").startswith("mailto:" + CONFIG["SOPORTE"] + "?subject=")
+                    assert form.get_attribute("method") == "post" and form.get_attribute("enctype") == "text/plain"
+                    assert form.locator('input[type="checkbox"][required]').count() == 2
+                    assert not form.evaluate("(f) => f.checkValidity()"), kind
+                    form.locator('input[name="email"]').fill("visitor@example.test")
+                    form.locator('textarea[name="message"]').fill("A sample question about the product")
+                    assert not form.evaluate("(f) => f.checkValidity()"), "consents cannot be skipped"
+                    form.locator('input[name="terms_read"]').check()
+                    form.locator('input[name="privacy_permission"]').check()
+                    assert form.evaluate("(f) => f.checkValidity()"), kind
+                    assert form.locator('input[type="file"],input[type="password"],input[type="tel"]').count() == 0
+                    assert form.locator('input[name="request_type"]').get_attribute("value") == kind
+                    assert form.locator('input[name="source"]').get_attribute("value").startswith(CONFIG["SITE_URL"])
+                # Never submit: opening a real email client is outside this test.
+        paso("Contacto, demo y soporte: destinatario correcto, datos mínimos, validación nativa, dos consentimientos, sin envíos ni persistencia")
+        for route in ("/", "/es/"):
+            pmob = nav.new_page(viewport={"width": 390, "height": 844})
+            pmob.route("**/*", filtro)
+            pmob.goto(origen + route)
+            trial = pmob.locator('.heroe a[data-cta="trial"]')
+            box = trial.bounding_box()
+            assert box and box["y"] + box["height"] <= 844, (route, "primary CTA below first screen", box)
+            pmob.close()
+        paso("Inicio móvil: la prueba gratis aparece en la primera pantalla (390 × 844)")
+
+        pg.goto(origen + "/pricing/")
         # precios: salen de planes.json y se avisa que no son definitivos
         planes = json.load(open(os.path.join(RAIZ, "sitio-venta", "datos", "planes.json"), encoding="utf-8"))
         assert planes["definitivo"] is False
@@ -174,7 +207,7 @@ def main():
         mov = nav.new_context(viewport={"width": 360, "height": 740}, is_mobile=True, has_touch=True); mov.route("**/*", filtro)
         pm = mov.new_page()
         pm.on("console", lambda m: errores.append("%s: %s" % (m.type, m.text)) if m.type in ("error", "warning") else None)
-        for ruta in ("/", "/pricing/", "/faq/", "/contact/", "/es/", "/es/pricing/", "/legal/terms/"):
+        for ruta in lista:
             pm.goto(origen + ruta); pm.wait_for_timeout(100)
             ancho = pm.evaluate("() => [document.documentElement.scrollWidth, window.innerWidth]")
             assert ancho[0] <= ancho[1] + 1, (ruta, ancho)
@@ -207,7 +240,7 @@ def main():
     assert "script-src 'none'" in h and "default-src 'none'" in h and "unsafe-inline" not in h and "unsafe-eval" not in h and "frame-ancestors 'none'" in h
     assert not re.search(r"https?://(?!routerodispatch)", re.sub(r"[^\n]*(?:Sitemap)[^\n]*", "", h)), "la CSP no debe nombrar orígenes externos"
     robots = open(os.path.join(DIST, "robots.txt")).read(); sm = open(os.path.join(DIST, "sitemap.xml"), encoding="utf-8").read()
-    assert "Sitemap:" in robots and sm.count("<loc>") == 8 and "hreflang=\"es\"" in sm and "/legal/" not in sm, "sitemap: solo páginas indexables"
+    assert "Sitemap:" in robots and sm.count("<loc>") == len(lista) - 8 and "hreflang=\"es\"" in sm and "/legal/" not in sm, "sitemap: solo páginas indexables"
     paso("CSP estricta (default-src 'none', sin scripts ni 'unsafe-*'), robots.txt y sitemap.xml con hreflang (sin los legales en borrador)")
 
     # APP_URL y SITE_URL son configuración

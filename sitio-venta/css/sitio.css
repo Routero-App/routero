@@ -277,3 +277,70 @@ a:hover { color: var(--verde-oscuro); }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 @media (forced-colors: active) { .boton { border: 2px solid ButtonText; } .ranura { border: 1px solid CanvasText; } }
 @media print { .cabecera, .pie, .banda, .heroe__recibo { display: none; } }
+
+/* Contenido reutilizable y recorridos para quien visita Routero por primera vez. */
+.modulos-grid, .tarjetas-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.4rem; margin-top: 2rem; }
+.modulos-grid > div { padding: 1.5rem 0; border-top: 3px solid var(--verde); }
+.modulos-grid dt { font-size: 1.35rem; line-height: 1.25; font-weight: 750; }
+.modulos-grid dd { margin-top: .75rem; color: var(--suave); }
+.contenido-card { display: flex; flex-direction: column; padding: 1.6rem; background: #fff; border: 1px solid var(--linea); border-radius: 16px; }
+.contenido-card h3 { font-size: 1.4rem; line-height: 1.2; }
+.contenido-card h3 a { color: var(--tinta); text-decoration-thickness: 1px; }
+.contenido-card p { margin-top: .8rem; color: var(--suave); }
+.contenido-card__accion { display: block; padding-top: 1.5rem; margin-top: auto; color: var(--verde); font-weight: 650; }
+.tarjetas-grid--dos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.preparacion { display: grid; grid-template-columns: 1.2fr 1fr; gap: 3rem; align-items: start; }
+.checklist { margin-top: 1.5rem; padding-left: 1.3rem; list-style: disc; }
+.checklist li { padding: .4rem 0; }
+.preparacion__cta { padding: 2rem; background: var(--verde); color: #fff; border-radius: 18px; }
+.preparacion__cta .boton { margin-top: 1.5rem; }
+.siguientes-pasos { display: flex; flex-wrap: wrap; gap: 1rem 2rem; margin-top: 2rem; }
+.siguientes-pasos a { display: inline-block; padding-block: .7rem; font-weight: 650; }
+.ayuda-enlaces { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+.ayuda-enlaces h2 { font-size: 1.5rem; line-height: 1.2; }
+.ayuda-enlaces p { margin-top: .9rem; }
+.articulo-guia { padding-top: 0; }
+.articulo-guia section { margin-top: 2.5rem; }
+.articulo-guia h2 { font-size: 1.8rem; line-height: 1.2; }
+.articulo-guia section p { margin-top: .9rem; max-width: 65ch; }
+.volver { padding-block: 1rem; border-bottom: 1px solid var(--linea); }
+.demo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: start; margin-top: 2.5rem; }
+.demo-pantalla { min-width: 0; }
+.demo-pantalla img { width: 100%; display: block; border: 1px solid var(--linea); border-radius: 14px; background: #fff; }
+.demo-pantalla figcaption { margin-top: .7rem; color: var(--suave); }
+.demo-pantalla--driver { max-width: 14rem; justify-self: center; }
+.contacto-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, .8fr); gap: 3rem; align-items: start; }
+.formulario-caja { padding: 2rem; background: #fff; border: 1px solid var(--linea); border-radius: 18px; min-width: 0; }
+.formulario-caja h2 { font-size: 1.8rem; line-height: 1.2; }
+.formulario-explica { margin-top: 1rem; max-width: 60ch; color: var(--suave); }
+.formulario-caja form { margin-top: 1.6rem; }
+.campo { margin-top: 1.3rem; }
+.campo label { display: block; margin-bottom: .45rem; font-weight: 650; }
+.campo input, .campo textarea { width: 100%; min-width: 0; min-height: 3rem; border: 1.5px solid #758b9e; border-radius: 8px; padding: .75rem; font: inherit; line-height: 1.5; color: var(--tinta); background: #fff; }
+.campo textarea { resize: vertical; }
+.nota-privada { margin-top: 1rem; padding: 1rem; background: #e7f6f4; color: var(--tinta); font-size: .95rem; }
+.consentimiento { display: flex; gap: .75rem; align-items: flex-start; margin-top: 1rem; min-height: 2.75rem; }
+.consentimiento input { flex: none; width: 1.4rem; height: 1.4rem; margin: .3rem 0 0; accent-color: var(--verde); }
+.consentimiento label { padding-block: .2rem; cursor: pointer; font-size: .95rem; }
+.formulario-caja button { cursor: pointer; margin-top: 1.5rem; }
+.contacto-ayuda h2 { font-size: 1.4rem; line-height: 1.25; margin-top: 2rem; }
+.contacto-ayuda h2:first-child { margin-top: 0; }
+.contacto-ayuda p { margin-top: .7rem; overflow-wrap: anywhere; }
+.funciones__mas a { display: inline-block; padding: .8rem 0; color: #fff; font-weight: 650; }
+.tabla-caja { position: relative; }
+.pie__col a { display: inline-block; padding-block: .3rem; }
+@media (min-width: 64rem) { .pagina-home .funciones__mas { grid-column: 2; } }
+@media (max-width: 63.99rem) {
+  .modulos-grid, .tarjetas-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .contacto-grid { grid-template-columns: 1fr; gap: 2rem; }
+  .contacto-ayuda { display: grid; gap: .5rem 2rem; grid-template-columns: 1fr 1fr; }
+  .contacto-ayuda h2 { margin-top: 0; }
+}
+@media (max-width: 39.99rem) {
+  .modulos-grid, .tarjetas-grid, .preparacion, .ayuda-enlaces, .demo-grid, .contacto-ayuda { grid-template-columns: 1fr; }
+  .formulario-caja { padding: 1.25rem; }
+  .formulario-caja h2 { font-size: 1.55rem; }
+  .preparacion { gap: 2rem; }
+  .contacto-ayuda { display: block; }
+  .contacto-ayuda h2 { margin-top: 1.8rem; }
+}

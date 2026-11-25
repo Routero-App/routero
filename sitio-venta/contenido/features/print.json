@@ -1,0 +1,24 @@
+{
+  "slug": "print",
+  "status": "published",
+  "order": 6,
+  "title": {
+    "en": "Printed receipts",
+    "es": "Recibos impresos"
+  },
+  "summary": {
+    "en": "3-inch and 4-inch thermal receipts with your logo and notes. Print with a Star printer through the Star PassPRNT app, or from the browser's print dialog.",
+    "es": "Recibos térmicos de 3 y 4 pulgadas con su logo y sus notas. Imprima con una impresora Star mediante la app Star PassPRNT, o desde el cuadro de impresión del navegador."
+  },
+  "seo": {
+    "en": {
+      "title": "Printed receipts | Routero",
+      "description": "3-inch and 4-inch thermal receipts with your logo and notes. Print with a Star printer through the Star PassPRNT app, or from the browser's print dialog."
+    },
+    "es": {
+      "title": "Recibos impresos | Routero",
+      "description": "Recibos térmicos de 3 y 4 pulgadas con su logo y sus notas. Imprima con una impresora Star mediante la app Star PassPRNT, o desde el cuadro de impresión de"
+    }
+  },
+  "group": "sales"
+}

@@ -1,0 +1,24 @@
+{
+  "slug": "inv",
+  "status": "published",
+  "order": 3,
+  "title": {
+    "en": "Inventory",
+    "es": "Inventario"
+  },
+  "summary": {
+    "en": "Receive merchandise, follow stock by product and block sales when something is out of stock.",
+    "es": "Reciba mercancía, siga las existencias por producto y bloquee las ventas de lo que se agotó."
+  },
+  "seo": {
+    "en": {
+      "title": "Inventory | Routero",
+      "description": "Receive merchandise, follow stock by product and block sales when something is out of stock."
+    },
+    "es": {
+      "title": "Inventario | Routero",
+      "description": "Reciba mercancía, siga las existencias por producto y bloquee las ventas de lo que se agotó."
+    }
+  },
+  "group": "management"
+}

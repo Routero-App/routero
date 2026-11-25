@@ -1,0 +1,55 @@
+{
+  "slug": "first-sale",
+  "status": "published",
+  "order": 27,
+  "title": {
+    "en": "Your first sale in Routero",
+    "es": "Tu primera venta en Routero"
+  },
+  "summary": {
+    "en": "A practical path from an empty company to a printed receipt.",
+    "es": "Un recorrido desde una empresa vacía hasta el recibo impreso."
+  },
+  "seo": {
+    "en": {
+      "title": "Your first sale in Routero | Routero",
+      "description": "A practical path from an empty company to a printed receipt."
+    },
+    "es": {
+      "title": "Tu primera venta en Routero | Routero",
+      "description": "Un recorrido desde una empresa vacía hasta el recibo impreso."
+    }
+  },
+  "steps": [
+    {
+      "title": {
+        "en": "Set up the company",
+        "es": "Configura tu empresa"
+      },
+      "body": {
+        "en": "Create your account, choose your company name and review its settings. Your first sign-in needs internet.",
+        "es": "Crea tu cuenta, elige el nombre de la empresa y revisa su configuración. El primer inicio de sesión necesita internet."
+      }
+    },
+    {
+      "title": {
+        "en": "Add products and customers",
+        "es": "Añade productos y clientes"
+      },
+      "body": {
+        "en": "Add a small set of records or use the app's import tools. You can practice with made-up sample data before loading your own.",
+        "es": "Añade unos registros o usa las herramientas de importación. Puedes practicar con datos inventados antes de cargar los tuyos."
+      }
+    },
+    {
+      "title": {
+        "en": "Create and collect the sale",
+        "es": "Registra y cobra la venta"
+      },
+      "body": {
+        "en": "Pick a customer, select products and quantities, check the total, and register the payment. Review the receipt before printing.",
+        "es": "Elige cliente, productos y cantidades, revisa el total y registra el pago. Comprueba el recibo antes de imprimir."
+      }
+    }
+  ]
+}

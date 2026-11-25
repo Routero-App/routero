@@ -1,0 +1,55 @@
+{
+  "slug": "team-permissions",
+  "status": "published",
+  "order": 30,
+  "title": {
+    "en": "Team profiles and permissions",
+    "es": "Perfiles y permisos del equipo"
+  },
+  "summary": {
+    "en": "Give each person access to the tasks they need.",
+    "es": "Da a cada persona acceso a las tareas que necesita."
+  },
+  "seo": {
+    "en": {
+      "title": "Team profiles and permissions | Routero",
+      "description": "Give each person access to the tasks they need."
+    },
+    "es": {
+      "title": "Perfiles y permisos del equipo | Routero",
+      "description": "Da a cada persona acceso a las tareas que necesita."
+    }
+  },
+  "steps": [
+    {
+      "title": {
+        "en": "Start with a profile",
+        "es": "Parte de un perfil"
+      },
+      "body": {
+        "en": "Use the company's profiles to organize owner, dispatch, sales and driver work. A profile controls which screens and actions are available.",
+        "es": "Usa los perfiles de la empresa para organizar dueño, despacho, ventas y chofer. El perfil define qué pantallas y acciones están disponibles."
+      }
+    },
+    {
+      "title": {
+        "en": "Review access before inviting",
+        "es": "Revisa el acceso antes de invitar"
+      },
+      "body": {
+        "en": "Check catalog editing, costs, payments and the scope of visible sales. Use individual accounts rather than sharing a password.",
+        "es": "Revisa edición del catálogo, costos, pagos y alcance de las ventas visibles. Usa cuentas individuales en lugar de compartir una contraseña."
+      }
+    },
+    {
+      "title": {
+        "en": "Test from that person's view",
+        "es": "Comprueba lo que ve cada persona"
+      },
+      "body": {
+        "en": "After assigning access, verify the expected screens on that person's account before they begin work.",
+        "es": "Después de asignar acceso, comprueba las pantallas de esa cuenta antes de que la persona empiece a trabajar."
+      }
+    }
+  ]
+}

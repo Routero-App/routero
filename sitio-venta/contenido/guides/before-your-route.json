@@ -1,0 +1,55 @@
+{
+  "slug": "before-your-route",
+  "status": "published",
+  "order": 28,
+  "title": {
+    "en": "Before your first route",
+    "es": "Antes de tu primera ruta"
+  },
+  "summary": {
+    "en": "Prepare devices, permissions and delivery stops before leaving the office.",
+    "es": "Prepara dispositivos, permisos y paradas antes de salir de la oficina."
+  },
+  "seo": {
+    "en": {
+      "title": "Before your first route | Routero",
+      "description": "Prepare devices, permissions and delivery stops before leaving the office."
+    },
+    "es": {
+      "title": "Antes de tu primera ruta | Routero",
+      "description": "Prepara dispositivos, permisos y paradas antes de salir de la oficina."
+    }
+  },
+  "steps": [
+    {
+      "title": {
+        "en": "Connect before leaving",
+        "es": "Conéctate antes de salir"
+      },
+      "body": {
+        "en": "Sign in and let the device finish syncing while internet is available. Check that the day's information is visible.",
+        "es": "Inicia sesión y deja terminar la sincronización mientras tengas internet. Comprueba que la información del día esté visible."
+      }
+    },
+    {
+      "title": {
+        "en": "Review the route",
+        "es": "Revisa la ruta"
+      },
+      "body": {
+        "en": "Check customers, addresses, zones and truck assignments. Confirm who can sell, deliver and collect payments.",
+        "es": "Revisa clientes, direcciones, zonas y camiones asignados. Confirma quién puede vender, entregar y registrar pagos."
+      }
+    },
+    {
+      "title": {
+        "en": "Test the handoff",
+        "es": "Prueba la entrega"
+      },
+      "body": {
+        "en": "Make a practice sale and delivery with sample data. Check the signature and printing process on the actual devices.",
+        "es": "Prueba una venta y entrega con datos de ejemplo. Verifica firma e impresión en los dispositivos que vas a usar."
+      }
+    }
+  ]
+}

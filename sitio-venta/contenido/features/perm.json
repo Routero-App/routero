@@ -1,0 +1,24 @@
+{
+  "slug": "perm",
+  "status": "published",
+  "order": 8,
+  "title": {
+    "en": "People and permissions",
+    "es": "Personas y permisos"
+  },
+  "summary": {
+    "en": "Give each person a profile, such as owner, dispatch, sales or driver, and decide what they can see and do. Costs stay hidden from people who do not need them.",
+    "es": "Dé a cada persona un perfil, como dueño, despacho, ventas o chofer, y decida qué puede ver y hacer. Los costos quedan ocultos para quien no los necesita."
+  },
+  "seo": {
+    "en": {
+      "title": "People and permissions | Routero",
+      "description": "Give each person a profile, such as owner, dispatch, sales or driver, and decide what they can see and do. Costs stay hidden from people who do not need th"
+    },
+    "es": {
+      "title": "Personas y permisos | Routero",
+      "description": "Dé a cada persona un perfil, como dueño, despacho, ventas o chofer, y decida qué puede ver y hacer. Los costos quedan ocultos para quien no los necesita."
+    }
+  },
+  "group": "management"
+}

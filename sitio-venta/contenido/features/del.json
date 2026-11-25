@@ -1,0 +1,24 @@
+{
+  "slug": "del",
+  "status": "published",
+  "order": 4,
+  "title": {
+    "en": "Deliveries with signature",
+    "es": "Entregas con firma"
+  },
+  "summary": {
+    "en": "Plan each day by truck and zone, give drivers a route sheet and a driver mode, and capture the customer's signature at the door.",
+    "es": "Planifique cada día por camión y zona, dé a los choferes una hoja de ruta y un modo chofer, y capture la firma del cliente en la puerta."
+  },
+  "seo": {
+    "en": {
+      "title": "Deliveries with signature | Routero",
+      "description": "Plan each day by truck and zone, give drivers a route sheet and a driver mode, and capture the customer's signature at the door."
+    },
+    "es": {
+      "title": "Entregas con firma | Routero",
+      "description": "Planifique cada día por camión y zona, dé a los choferes una hoja de ruta y un modo chofer, y capture la firma del cliente en la puerta."
+    }
+  },
+  "group": "delivery"
+}

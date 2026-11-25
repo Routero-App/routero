@@ -1,0 +1,24 @@
+{
+  "slug": "off",
+  "status": "published",
+  "order": 7,
+  "title": {
+    "en": "Works offline",
+    "es": "Funciona sin conexión"
+  },
+  "summary": {
+    "en": "Sales and deliveries are saved on the device first and sync when the connection comes back.",
+    "es": "Las ventas y entregas se guardan primero en el dispositivo y se sincronizan cuando vuelve la conexión."
+  },
+  "seo": {
+    "en": {
+      "title": "Works offline | Routero",
+      "description": "Sales and deliveries are saved on the device first and sync when the connection comes back."
+    },
+    "es": {
+      "title": "Funciona sin conexión | Routero",
+      "description": "Las ventas y entregas se guardan primero en el dispositivo y se sincronizan cuando vuelve la conexión."
+    }
+  },
+  "group": "delivery"
+}

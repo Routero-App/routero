@@ -1,0 +1,23 @@
+{
+  "slug": "print",
+  "status": "published",
+  "order": 14,
+  "title": {
+    "en": "Which printers can I use?",
+    "es": "¿Qué impresoras puedo usar?"
+  },
+  "summary": {
+    "en": "Star thermal printers, such as the SM-T300i and SM-T400i, through the free Star PassPRNT app, on 3-inch or 4-inch paper. Any other printer works through the browser's print dialog.",
+    "es": "Impresoras térmicas Star, como la SM-T300i y la SM-T400i, mediante la app gratuita Star PassPRNT, en papel de 3 o 4 pulgadas. Cualquier otra impresora funciona desde el cuadro de impresión del navegador."
+  },
+  "seo": {
+    "en": {
+      "title": "Which printers can I use? | Routero",
+      "description": "Star thermal printers, such as the SM-T300i and SM-T400i, through the free Star PassPRNT app, on 3-inch or 4-inch paper. Any other printer works through th"
+    },
+    "es": {
+      "title": "¿Qué impresoras puedo usar? | Routero",
+      "description": "Impresoras térmicas Star, como la SM-T300i y la SM-T400i, mediante la app gratuita Star PassPRNT, en papel de 3 o 4 pulgadas. Cualquier otra impresora func"
+    }
+  }
+}

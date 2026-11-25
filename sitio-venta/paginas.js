@@ -11,7 +11,7 @@ const ORDEN_MODULOS = ["inventario", "bloquearSinExistencias", "entregas", "cobr
 function ruta(lang, clave) { return (lang === "es" ? "/es/" : "/") + SLUGS[clave]; }
 
 function crear(ctx) {
-  const { config, dic, planes, cssHref = "/css/sitio.css" } = ctx;
+  const { config, dic, planes, cssHref = "/css/sitio.css", contenido } = ctx;
   const tr = (lang, k, vars) => {
     let v = dic[lang][k];
     if (v === undefined) throw new Error("Falta la clave " + k + " en " + lang);
@@ -48,11 +48,11 @@ function crear(ctx) {
       '<link rel="icon" href="/img/routero.svg" type="image/svg+xml">\n<link rel="icon" href="/favicon.ico" sizes="48x48">\n<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">\n' +
       '<link rel="preload" href="/fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>\n' +
       '<link rel="stylesheet" href="' + esc(cssHref) + '">\n</head>\n' +
-      '<body class="pagina-' + clave + '">\n<a class="saltar" href="#contenido">' + esc(t("skip")) + "</a>\n" +
+      '<body class="pagina-' + clave + '">\n<!--email_off-->\n<a class="saltar" href="#contenido">' + esc(t("skip")) + "</a>\n" +
       '<header class="cabecera"><div class="cabecera__in">' +
       '<a class="marca" href="' + ruta(lang, "home") + '" aria-label="' + esc(t("nav.home")) + '"><img src="/img/routero.svg" alt="" width="36" height="36"><span class="marca__texto">Routero</span></a>' +
       '<nav class="menu" aria-label="' + esc(t("nav.label")) + '"><ul>' +
-      '<li><a href="' + ruta(lang, "home") + '#funciones">' + esc(t("nav.features")) + "</a></li>" + nav("pricing", t("nav.pricing")) + nav("faq", t("nav.faq")) + nav("contact", t("nav.contact")) + "</ul></nav>" +
+      nav("product", t("nav.product")) + nav("start", t("nav.start")) + nav("pricing", t("nav.pricing")) + nav("resources", t("nav.resources")) + "</ul></nav>" +
       '<div class="cabecera__acc"><a class="idioma" href="' + ruta(otro, clave) + '" hreflang="' + otro + '" lang="' + otro + '" aria-label="' + esc(t("lang.otherLabel")) + '">' + esc(t("lang.other")) + "</a>" +
       '<a class="enlace-entrar" href="' + urlApp() + '" data-cta="signin">' + esc(t("nav.signin")) + "</a>" +
       '<a class="boton boton--chico" href="' + urlAlta() + '" data-cta="trial">' + esc(t("nav.trial")) + "</a></div></div></header>\n" +
@@ -60,9 +60,9 @@ function crear(ctx) {
       '<footer class="pie"><div class="pie__in">' +
       '<div class="pie__marca"><a class="marca marca--pie" href="' + ruta(lang, "home") + '"><img src="/img/routero.svg" alt="" width="32" height="32"><span class="marca__texto">Routero</span></a><p>' + esc(t("site.tagline")) + "</p></div>" +
       '<nav class="pie__col" aria-labelledby="pie-prod"><h2 id="pie-prod">' + esc(t("foot.product")) + '</h2><ul><li><a href="' + ruta(lang, "home") + '#funciones">' + esc(t("nav.features")) + '</a></li><li><a href="' + ruta(lang, "pricing") + '">' + esc(t("nav.pricing")) + '</a></li><li><a href="' + ruta(lang, "faq") + '">' + esc(t("nav.faq")) + '</a></li><li><a href="' + urlApp() + '" data-cta="signin">' + esc(t("nav.signin")) + "</a></li></ul></nav>" +
-      '<nav class="pie__col" aria-labelledby="pie-emp"><h2 id="pie-emp">' + esc(t("foot.company")) + '</h2><ul><li><a href="' + ruta(lang, "contact") + '">' + esc(t("nav.contact")) + '</a></li><li>' + correo() + "</li></ul></nav>" +
+      '<nav class="pie__col" aria-labelledby="pie-emp"><h2 id="pie-emp">' + esc(t("foot.company")) + '</h2><ul><li><a href="' + ruta(lang, "solutions") + '">' + esc(t("nav.solutions")) + '</a></li><li><a href="' + ruta(lang, "resources") + '">' + esc(t("nav.resources")) + '</a></li><li><a href="' + ruta(lang, "demo") + '">' + esc(t("nav.demo")) + '</a></li><li><a href="' + ruta(lang, "contact") + '">' + esc(t("nav.contact")) + '</a></li><li>' + correo() + "</li></ul></nav>" +
       '<nav class="pie__col" aria-labelledby="pie-leg"><h2 id="pie-leg">' + esc(t("foot.legal")) + '</h2><ul><li><a href="' + ruta(lang, "terms") + '">' + esc(t("foot.terms")) + '</a></li><li><a href="' + ruta(lang, "privacy") + '">' + esc(t("foot.privacy")) + '</a></li><li><a href="' + ruta(lang, "refunds") + '">' + esc(t("foot.refunds")) + '</a></li><li><a href="' + ruta(lang, "cookies") + '">' + esc(t("foot.cookies")) + '</a></li><li><a href="' + urlBorrar() + '">' + esc(t("foot.delete")) + "</a></li></ul></nav>" +
-      '<p class="pie__nota">' + esc(t("foot.operator")) + " " + esc(t("foot.nocookies")) + "</p></div></footer>\n</body>\n</html>\n";
+      '<p class="pie__nota">' + esc(t("foot.operator")) + " " + esc(t("foot.nocookies")) + "</p></div></footer>\n<!--/email_off-->\n</body>\n</html>\n";
   }
 
   /* ---------- piezas ---------- */
@@ -84,7 +84,9 @@ function crear(ctx) {
   }
 
   function figura(lang, archivo, w, h, clave, clase) {
-    return '<figure class="captura ' + clase + '"><img src="/img/' + archivo + "-" + lang + '.webp" width="' + w + '" height="' + h + '" loading="lazy" decoding="async" alt="' + esc(tr(lang, "shots." + clave + ".alt")) + '"><figcaption>' + esc(tr(lang, "shots." + clave + ".cap")) + "</figcaption></figure>";
+    const r = contenido.demos.find(d => d.slug === archivo.replace(/^app-/, ""));
+    if (!r) return "";
+    return '<figure class="captura ' + clase + '"><img src="' + esc(r.image[lang]) + '" width="' + r.width + '" height="' + r.height + '" loading="lazy" decoding="async" alt="' + esc(r.alt[lang]) + '"><figcaption>' + esc(r.title[lang]) + "</figcaption></figure>";
   }
 
   function bandaCTA(lang) {
@@ -94,15 +96,16 @@ function crear(ctx) {
   /* ---------- p�ginas ---------- */
   function home(lang) {
     const t = (k, v) => esc(tr(lang, k, v));
-    const feats = ["pos", "cust", "cat", "inv", "del", "pay", "print", "off", "perm", "brand", "lang"];
+    const feats = contenido.features.filter(r => ["pos", "del", "pay", "off"].includes(r.slug));
+    const portada = contenido.demos.find(r => r.slug === "pos");
     return '<section class="heroe"><div class="envoltura heroe__in"><div class="heroe__texto"><h1><span class="heroe__l">' + t("hero.h1a") + '</span> <span class="heroe__l">' + t("hero.h1b") + "</span></h1>" +
-      "<p class=\"heroe__sub\">" + t("hero.sub") + '</p><div class="acciones"><a class="boton boton--grande" href="' + urlAlta() + '" data-cta="trial">' + t("hero.cta") + '</a><a class="boton boton--grande boton--fantasma" href="#como">' + t("hero.how") + "</a></div><p class=\"heroe__nota\">" + t("hero.note") + "</p></div>" +
-      '<div class="heroe__visual"><div class="producto"><div class="producto__barra"><span class="producto__puntos" aria-hidden="true"><i></i><i></i><i></i></span><span>Routero / ' + t("nav.features") + '</span><span class="producto__estado">' + t("hero.offline") + '</span></div><img class="producto__pantalla" src="/img/app-pos-' + lang + '.webp" width="1920" height="1200" fetchpriority="high" alt="' + t("shots.pos.alt") + '"></div><div class="heroe__recibo">' + recibo(lang) + '</div></div></div></section>\n' +
+      "<p class=\"heroe__sub\">" + t("hero.sub") + '</p><div class="acciones"><a class="boton boton--grande" href="' + urlAlta() + '" data-cta="trial">' + t("hero.cta") + '</a><a class="boton boton--grande boton--fantasma" href="' + ruta(lang, "demo") + '">' + t("hero.how") + "</a></div><p class=\"heroe__nota\">" + t("hero.note") + "</p></div>" +
+      '<div class="heroe__visual">' + (portada ? '<div class="producto"><div class="producto__barra"><span class="producto__puntos" aria-hidden="true"><i></i><i></i><i></i></span><span>Routero / ' + t("nav.features") + '</span><span class="producto__estado">' + t("hero.offline") + '</span></div><img class="producto__pantalla" src="' + esc(portada.image[lang]) + '" width="' + portada.width + '" height="' + portada.height + '" fetchpriority="high" alt="' + esc(portada.alt[lang]) + '"></div>' : '') + '<div class="heroe__recibo">' + recibo(lang) + '</div></div></div></section>\n' +
       '<div class="capacidades"><ul class="envoltura capacidades__in">' + ["pos", "del", "pay", "off"].map(k => '<li><span class="capacidad__icono" aria-hidden="true">' + ({pos:"&#9638;",del:"&#10003;",pay:"$",off:"&#8644;"})[k] + '</span>' + t("feat." + k + ".h") + '</li>').join("") + '</ul></div>\n' +
       '<section class="seccion seccion--tras-recibo" id="como" aria-labelledby="como-h"><div class="envoltura"><h2 id="como-h" class="titulo-seccion">' + t("how.h") + '</h2><ol class="pasos">' +
       [1, 2, 3].map(n => '<li class="paso"><span class="paso__n" aria-hidden="true">' + n + '</span><h3>' + t("how.s" + n + ".h") + "</h3><p>" + t("how.s" + n + ".p") + "</p></li>").join("") + "</ol></div></section>\n" +
       '<section class="seccion seccion--menta" id="funciones" aria-labelledby="fun-h"><div class="envoltura funciones"><div class="funciones__intro"><h2 id="fun-h" class="titulo-seccion">' + t("feat.h") + "</h2><p>" + t("feat.p") + '</p></div><dl class="lista-func">' +
-      feats.map(k => "<div><dt>" + t("feat." + k + ".h") + "</dt><dd>" + t("feat." + k + ".p") + "</dd></div>").join("") + "</dl></div></section>\n" +
+      feats.map(r => "<div><dt>" + esc(r.title[lang]) + "</dt><dd>" + esc(r.summary[lang]) + "</dd></div>").join("") + '</dl><p class="funciones__mas"><a href="' + ruta(lang, "product") + '">' + t("nav.allFeatures") + "</a></p></div></section>\n" +
       '<section class="seccion" aria-labelledby="cap-h"><div class="envoltura"><h2 id="cap-h" class="titulo-seccion">' + t("shots.h") + '</h2><p class="intro">' + t("shots.p") + '</p><div class="galeria">' +
       figura(lang, "app-pos", 1920, 1200, "pos", "captura--pos") + figura(lang, "app-driver", 780, 1560, "driver", "captura--movil") +
       figura(lang, "app-deliveries", 1920, 1200, "del", "captura--med") + figura(lang, "app-payments", 1920, 1200, "pay", "captura--med") + "</div></div></section>\n" + bandaCTA(lang);
@@ -143,14 +146,14 @@ function crear(ctx) {
     const t = (k, v) => esc(tr(lang, k, v));
     const enlace = (clave, texto) => '<a href="' + ruta(lang, clave) + '">' + esc(texto) + "</a>";
     const respuesta = k => {
-      let a = esc(tr(lang, "faq." + k + ".a"));
+      let a = esc(contenido.questions.find(r => r.slug === k).summary[lang]);
       a = a.replace("{privacy}", enlace("privacy", tr(lang, lang === "en" ? "legal.privacy.title" : "legal.privacy.title")))
         .replace("{cookies}", enlace("cookies", tr(lang, "legal.cookies.title"))).replace("{refunds}", enlace("refunds", tr(lang, "legal.refunds.title")));
       return a;
     };
-    const claves = ["trial", "data", "off", "print", "apps", "who", "practice", "pay", "lang"];
+    const claves = contenido.questions.map(r => r.slug);
     return '<section class="seccion seccion--cabecera"><div class="envoltura envoltura--estrecha"><h1 class="titulo-pagina">' + t("faq.h") + '</h1><p class="intro">' + esc(tr(lang, "faq.p", { support: "\u0000" })).replace("\u0000", correo()) + '</p><div class="preguntas">' +
-      claves.map(k => '<details class="pregunta"><summary>' + t("faq." + k + ".q") + "</summary><p>" + respuesta(k) + "</p></details>").join("") + "</div></div></section>\n" + bandaCTA(lang);
+      claves.map(k => '<details class="pregunta"><summary>' + esc(contenido.questions.find(r => r.slug === k).title[lang]) + "</summary><p>" + respuesta(k) + "</p></details>").join("") + "</div></div></section>\n" + bandaCTA(lang);
   }
 
   function contacto(lang) {

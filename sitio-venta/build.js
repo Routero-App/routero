@@ -5,6 +5,8 @@
    Variables de entorno opcionales: APP_URL, SITE_URL, BUY_URL (pisan a sitio-venta/config.json). */
 const fs = require("node:fs");
 const path = require("node:path");
+const { leerColecciones } = require("./colecciones.js");
+const { registrarRutas, crearExperiencia } = require("./experiencia.js");
 const { createHash } = require("node:crypto");
 const { leerDocumento } = require("./legal.js");
 const { crear, IDIOMAS, SLUGS, ARCHIVO_LEGAL, ruta } = require("./paginas.js");
@@ -29,7 +31,10 @@ if (faltan.some(x => x.length)) throw new Error("Los diccionarios en/es no tiene
 // El nombre depende del contenido: una visita con CSS viejo en caché pide otra URL.
 const css = fs.readFileSync(path.join(aqui, "css", "sitio.css"));
 const cssArchivo = "css/sitio." + createHash("sha256").update(css).digest("hex").slice(0, 16) + ".css";
-const sitio = crear({ config, dic, planes, cssHref: "/" + cssArchivo });
+const contenido = leerColecciones(path.join(aqui, "contenido"));
+registrarRutas(SLUGS, contenido);
+const sitio = crear({ config, dic, planes, cssHref: "/" + cssArchivo, contenido });
+const experiencia = crearExperiencia({ contenido, config, sitio, legalConfig });
 const escribir = (rel, contenido) => { const f = path.join(salida, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, contenido); };
 fs.rmSync(salida, { recursive: true, force: true });
 fs.mkdirSync(salida, { recursive: true });
@@ -40,8 +45,9 @@ const paginas = [
   ["home", l => ({ titulo: sitio.tr(l, "meta.home.title"), descripcion: sitio.tr(l, "meta.home.desc"), cuerpo: sitio.home(l) })],
   ["pricing", l => ({ titulo: sitio.tr(l, "meta.pricing.title"), descripcion: sitio.tr(l, "meta.pricing.desc"), cuerpo: sitio.precios(l) })],
   ["faq", l => ({ titulo: sitio.tr(l, "meta.faq.title"), descripcion: sitio.tr(l, "meta.faq.desc"), cuerpo: sitio.faq(l) })],
-  ["contact", l => ({ titulo: sitio.tr(l, "meta.contact.title"), descripcion: sitio.tr(l, "meta.contact.desc"), cuerpo: sitio.contacto(l) })]
+  ["contact", l => ({ titulo: sitio.tr(l, "meta.contact.title"), descripcion: sitio.tr(l, "meta.contact.desc"), cuerpo: experiencia.contacto(l) })]
 ];
+paginas.push(...experiencia.paginas);
 for (const [clave, fn] of paginas) for (const l of IDIOMAS) {
   escribir(ruta(l, clave).slice(1) + "index.html", sitio.armazon(l, clave, fn(l)));
   urls.push([clave, l]);
@@ -66,7 +72,7 @@ escribir("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="
     '<xhtml:link rel="alternate" hreflang="x-default" href="' + base + ruta("en", c) + '"/></url>').join("\n")).join("\n") + "\n</urlset>\n");
 escribir("robots.txt", "User-agent: *\nAllow: /\n\nSitemap: " + base + "/sitemap.xml\n");
 const csp = "default-src 'none'; script-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; " +
-  "base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests";
+  "base-uri 'none'; form-action mailto:; frame-ancestors 'none'; upgrade-insecure-requests";
 escribir("_headers", "/*\n  Content-Security-Policy: " + csp + "\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n  Referrer-Policy: no-referrer\n" +
   "  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()\n  Cross-Origin-Opener-Policy: same-origin\n  Strict-Transport-Security: max-age=31536000\n\n" +
   "/css/*\n  Cache-Control: public, max-age=3600\n\n/fonts/*\n  Cache-Control: public, max-age=31536000, immutable\n\n/img/*\n  Cache-Control: public, max-age=86400\n");

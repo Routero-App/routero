@@ -48,7 +48,7 @@ function crear(ctx) {
       '<link rel="icon" href="/img/routero.svg" type="image/svg+xml">\n<link rel="icon" href="/favicon.ico" sizes="48x48">\n<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">\n' +
       '<link rel="preload" href="/fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>\n' +
       '<link rel="stylesheet" href="' + esc(cssHref) + '">\n</head>\n' +
-      '<body class="pagina-' + clave + '">\n<a class="saltar" href="#contenido">' + esc(t("skip")) + "</a>\n" +
+      '<body class="pagina-' + clave + '">\n<!--email_off-->\n<a class="saltar" href="#contenido">' + esc(t("skip")) + "</a>\n" +
       '<header class="cabecera"><div class="cabecera__in">' +
       '<a class="marca" href="' + ruta(lang, "home") + '" aria-label="' + esc(t("nav.home")) + '"><img src="/img/routero.svg" alt="" width="36" height="36"><span class="marca__texto">Routero</span></a>' +
       '<nav class="menu" aria-label="' + esc(t("nav.label")) + '"><ul>' +
@@ -62,7 +62,7 @@ function crear(ctx) {
       '<nav class="pie__col" aria-labelledby="pie-prod"><h2 id="pie-prod">' + esc(t("foot.product")) + '</h2><ul><li><a href="' + ruta(lang, "home") + '#funciones">' + esc(t("nav.features")) + '</a></li><li><a href="' + ruta(lang, "pricing") + '">' + esc(t("nav.pricing")) + '</a></li><li><a href="' + ruta(lang, "faq") + '">' + esc(t("nav.faq")) + '</a></li><li><a href="' + urlApp() + '" data-cta="signin">' + esc(t("nav.signin")) + "</a></li></ul></nav>" +
       '<nav class="pie__col" aria-labelledby="pie-emp"><h2 id="pie-emp">' + esc(t("foot.company")) + '</h2><ul><li><a href="' + ruta(lang, "solutions") + '">' + esc(t("nav.solutions")) + '</a></li><li><a href="' + ruta(lang, "resources") + '">' + esc(t("nav.resources")) + '</a></li><li><a href="' + ruta(lang, "demo") + '">' + esc(t("nav.demo")) + '</a></li><li><a href="' + ruta(lang, "contact") + '">' + esc(t("nav.contact")) + '</a></li><li>' + correo() + "</li></ul></nav>" +
       '<nav class="pie__col" aria-labelledby="pie-leg"><h2 id="pie-leg">' + esc(t("foot.legal")) + '</h2><ul><li><a href="' + ruta(lang, "terms") + '">' + esc(t("foot.terms")) + '</a></li><li><a href="' + ruta(lang, "privacy") + '">' + esc(t("foot.privacy")) + '</a></li><li><a href="' + ruta(lang, "refunds") + '">' + esc(t("foot.refunds")) + '</a></li><li><a href="' + ruta(lang, "cookies") + '">' + esc(t("foot.cookies")) + '</a></li><li><a href="' + urlBorrar() + '">' + esc(t("foot.delete")) + "</a></li></ul></nav>" +
-      '<p class="pie__nota">' + esc(t("foot.operator")) + " " + esc(t("foot.nocookies")) + "</p></div></footer>\n</body>\n</html>\n";
+      '<p class="pie__nota">' + esc(t("foot.operator")) + " " + esc(t("foot.nocookies")) + "</p></div></footer>\n<!--/email_off-->\n</body>\n</html>\n";
   }
 
   /* ---------- piezas ---------- */

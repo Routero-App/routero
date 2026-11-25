@@ -14,6 +14,7 @@ class Facturacion(Suscripciones):
         self.empty=False
         self.month=6900
         self.pagos=False;self.facturacion=False;self.fn_calls=[];self.fn_status=200;self.fn_url=None
+        self.oferta=None;self.oferta_calls=[]
     def manejar(self,route,req):
         if "/functions/v1/" in req.url:
             if req.method=="OPTIONS":return route.fulfill(status=204,headers=L.CORS)
@@ -24,6 +25,10 @@ class Facturacion(Suscripciones):
             url=self.fn_url or ("https://checkout.stripe.com/c/pay/cs_test_1" if fn=="crear-checkout" else "https://billing.stripe.com/p/session/test_1")
             return route.fulfill(status=200,headers=h,body=json.dumps({"url":url}))
         name=req.url.split("/rpc/")[-1].split("?")[0]
+        if name=="routero_oferta_disponible":
+            if req.method=="OPTIONS":return route.fulfill(status=204,headers=L.CORS)
+            self.oferta_calls.append(json.loads(req.post_data or "{}"))
+            return route.fulfill(status=200,headers=dict(L.CORS,**{"content-type":"application/json"}),body=json.dumps(self.oferta or {"disponible":False}))
         if name!="routero_catalogo_planes":return super().manejar(route,req)
         if req.method=="OPTIONS":return route.fulfill(status=204,headers=L.CORS)
         self.catalog_calls.append(json.loads(req.post_data or "{}"))
@@ -120,6 +125,47 @@ def run_live(kind,url,browser,lang):
     assert body=={"empresa_id":"e-1","plan_id":"distribucion","ciclo":"anual","asistencia":False,"consentimiento":{"terminos":True,"privacidad":True,"recurrente":True}},body
     assert not fake.cambios
     ctx.close()
+    ctx.close()
+    # New-customer offer: shown only when the (simulated) server says it is available, only for Distribution + Monthly
+    fake=Facturacion();fake.pagos=True;fake.month=9900
+    fake.oferta={"disponible":True,"oferta_id":"distribucion-2m-69","plan_id":"distribucion","monto_centavos":6900,"meses":2}
+    ctx,pg=L.nuevo(browser,fake,'window.LP_IDIOMA_INICIAL="'+lang+'";')
+    pg.route("https://checkout.stripe.com/**",lambda r,q:r.fulfill(status=200,content_type="text/html",body="<title>Stripe Checkout (test)</title>"))
+    L.entrar(pg,url,"dueno@x.com","clave1234");pg.wait_for_selector("body.listo")
+    pg.evaluate("location.hash='#/plan/billing'");expect(pg.locator("#fact-pay")).to_be_visible()
+    assert fake.oferta_calls and fake.oferta_calls[-1]=={"p_empresa":"e-1"},fake.oferta_calls
+    expect(pg.locator("#fact-offer")).to_be_visible();assert pg.locator("#fact-offer").is_checked(),"offer is on by default"
+    expect(pg.locator(".fact-offer")).to_contain_text("69");expect(pg.locator(".fact-offer")).to_contain_text("99")
+    expect(pg.locator("#fact-summary")).to_contain_text("69")
+    pg.locator('[data-fact-card="business"]').click();assert pg.locator("#fact-offer").count()==0,"offer is only for Distribution"
+    pg.locator('[data-fact-card="distribucion"]').click();expect(pg.locator("#fact-offer")).to_be_visible()
+    pg.check('[name="fact-ciclo"][value="anual"]');assert pg.locator("#fact-offer").count()==0,"offer is only monthly"
+    pg.check('[name="fact-ciclo"][value="mensual"]');expect(pg.locator("#fact-offer")).to_be_checked()
+    for c in ["terminos","privacidad","recurrente"]:pg.check('[data-fact-consent="'+c+'"]')
+    with pg.expect_navigation(url="https://checkout.stripe.com/**"):pg.click("#fact-pay")
+    fn,body,auth=fake.fn_calls[-1]
+    assert fn=="crear-checkout" and body.get("oferta")=="distribucion-2m-69" and body["ciclo"]=="mensual",body
+    pg.go_back();pg.evaluate("location.hash='#/plan/billing'");expect(pg.locator("#fact-pay")).to_be_visible()
+    pg.uncheck("#fact-offer")
+    for c in ["terminos","privacidad","recurrente"]:
+        if not pg.locator('[data-fact-consent="'+c+'"]').is_checked():pg.check('[data-fact-consent="'+c+'"]')
+    with pg.expect_navigation(url="https://checkout.stripe.com/**"):pg.click("#fact-pay")
+    assert "oferta" not in fake.fn_calls[-1][1],fake.fn_calls[-1]
+    assert not fake.externas,fake.externas
+    ctx.close()
+    # Offer unavailable (server says no) or payments off: nothing shown, nothing asked
+    fake=Facturacion();fake.pagos=True
+    ctx,pg=L.nuevo(browser,fake,'window.LP_IDIOMA_INICIAL="'+lang+'";')
+    L.entrar(pg,url,"dueno@x.com","clave1234");pg.wait_for_selector("body.listo")
+    pg.evaluate("location.hash='#/plan/billing'");expect(pg.locator("#fact-pay")).to_be_visible()
+    assert pg.locator("#fact-offer").count()==0
+    ctx.close()
+    fake=Facturacion();fake.oferta={"disponible":True,"oferta_id":"distribucion-2m-69","plan_id":"distribucion","monto_centavos":6900,"meses":2}
+    ctx,pg=L.nuevo(browser,fake,'window.LP_IDIOMA_INICIAL="'+lang+'";')
+    L.entrar(pg,url,"dueno@x.com","clave1234");pg.wait_for_selector("body.listo")
+    pg.evaluate("location.hash='#/plan/billing'");expect(pg.locator("#fact-summary")).to_be_visible()
+    assert pg.locator("#fact-offer").count()==0 and not fake.oferta_calls,"preview mode never asks for the offer"
+    ctx.close()
     # Billing portal when the company already pays
     fake=Facturacion();fake.pagos=True;fake.facturacion=True
     ctx,pg=L.nuevo(browser,fake,'window.LP_IDIOMA_INICIAL="'+lang+'";')
@@ -130,7 +176,7 @@ def run_live(kind,url,browser,lang):
     assert fake.fn_calls[-1][0]=="portal-facturacion" and fake.fn_calls[-1][1]=={"empresa_id":"e-1"}
     assert not fake.externas,fake.externas
     ctx.close()
-    print("✓ "+kind+" "+lang+": live checkout (consents, yearly, plan not online, server refusal, Stripe-only redirect, portal, return notice)",flush=True)
+    print("✓ "+kind+" "+lang+": live checkout (consents, yearly, plan not online, server refusal, Stripe-only redirect, portal, return notice, new-customer offer)",flush=True)
 
 if __name__=="__main__":
     os.makedirs(L.CAP,exist_ok=True)

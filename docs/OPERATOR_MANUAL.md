@@ -93,7 +93,7 @@ Card payments run through Stripe and stay **off** until the operator turns them 
 | Assisted setup (one time) | $99 | — | — | — |
 
 - **Founding prices** are hidden plans. Assign one in Routero admin → Change subscription; the company then sees it as "Your price". It lasts while the subscription stays active without a break.
-- **New-customer offer:** Distribution at $69 for the first 2 months, new customers only, applied automatically by Stripe at checkout.
+- **New-customer offer:** Distribution at $69 total for the first 2 months, then $99/month; new customers only (a business whose creator or email already has a recorded payment does not qualify). Applied automatically at Stripe checkout.
 
 **How a payment flows**
 
@@ -108,12 +108,9 @@ Card payments run through Stripe and stay **off** until the operator turns them 
 1. Open a Stripe account as an individual and start in test mode.
 2. Create a monthly and a yearly price for each plan, plus extra-person prices and the one-time assisted-setup price.
 3. Paste each `price_…` id into its plan in Routero admin → Manage plans.
-4. Deploy the three functions and set the secrets:
+4. The three functions (`crear-checkout`, `portal-facturacion`, `stripe-webhook`) are already deployed and answer 503 "not configured" until the keys exist. Set the secrets (redeploy only after changing a function):
 
    ```bash
-   supabase functions deploy crear-checkout
-   supabase functions deploy portal-facturacion
-   supabase functions deploy stripe-webhook
    supabase secrets set STRIPE_SECRET_KEY=sk_test_… ROUTERO_APP_URL=https://app.routerodispatch.com
    ```
 
@@ -126,7 +123,7 @@ Full steps are in [`sitio-venta/COBROS.md`](../sitio-venta/COBROS.md).
 **Refunds**
 
 - Monthly: cancel anytime, effective at the end of the paid period; no partial-month refunds unless the law requires it or Routero was down for a long time by our fault.
-- Yearly: full refund if cancelled within 14 days of the yearly charge; after that, no refund but access continues to the end of the year (pending approval).
+- Yearly: full refund if cancelled within 14 days of the yearly charge; after that, no refund but access continues to the end of the year.
 - Assisted setup: full refund within 14 days if onboarding hasn't been completed.
 - Billing errors are always refunded. Refunds go back to the card through Stripe and take 5–10 business days.
 - Answer refund requests within 10 business days.
@@ -245,7 +242,8 @@ Labels, trial and grace values in both manuals were checked against the code on 
 - [ ] Confirm the trial (14 days on Distribution, no card) and the 7-day grace period are the values you want to launch with
 - [ ] Decide which Supabase project is production; today the app runs on `routero-pruebas`
 - [ ] Set up Stripe in test mode, run a full test payment, then go live (steps in Plans, pricing and payments)
-- [ ] Approve the yearly refund rule and publish the Terms, Privacy, Cookies and Refund documents (still drafts)
+- [ ] Activate the published legal documents (version 2026-11-25) on the server: run `legal/activar-legales.sql` in the Supabase SQL editor, then set `aceptacionServidor: true` in `legal/config.json`
+- [ ] Fix GitHub billing / spending limit so GitHub Actions runs CI again
 - [ ] Ask an accountant about sales tax: New York and Pennsylvania tax this kind of software; New Jersey generally doesn't
 - [ ] Confirm the old `routero.netlify.app` site, which still had La Popular's data, is taken down
 - [ ] In Supabase → Authentication → URL Configuration, confirm Site URL `https://app.routerodispatch.com` and redirect `app.routero://**`

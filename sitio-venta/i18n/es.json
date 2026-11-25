@@ -192,5 +192,6 @@
   "nav.resources": "Recursos",
   "nav.solutions": "Soluciones",
   "nav.demo": "Demo",
-  "nav.allFeatures": "Explora todas las funciones"
+  "nav.allFeatures": "Explora todas las funciones",
+  "price.yearly": "O {amount} al año (2 meses gratis)"
 }

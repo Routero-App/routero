@@ -76,7 +76,7 @@ Los roles de dueño, despacho, vendedor y chofer de la **app** siguen siendo ind
 | Correo | mailto a SOPORTE; elegido por Matías; requiere aplicación de correo |
 | GitHub | Fuente, revisión y publicación por rama + PR |
 | Cloudflare Pages | Hosting existente; dos proyectos, app y web comercial separados |
-| Pago alojado | Apagado; Stripe Checkout sigue como diseño existente en COBROS.md |
+| Pago alojado | Apagado; Stripe Checkout conserva la integración existente, apagada, descrita en COBROS.md |
 | CMS externo / CRM / analítica | No incorporados ni necesarios para esta versión |
 
 Los datos de tarjeta nunca se solicitan ni se almacenan aquí. Al habilitar pagos en el futuro, se requiere un proveedor alojado configurado y el flujo aprobado de COBROS.md; no se simula un checkout.

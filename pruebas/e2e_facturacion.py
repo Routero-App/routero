@@ -13,14 +13,26 @@ class Facturacion(Suscripciones):
         self.fail=False
         self.empty=False
         self.month=6900
+        self.pagos=False;self.facturacion=False;self.fn_calls=[];self.fn_status=200;self.fn_url=None
     def manejar(self,route,req):
+        if "/functions/v1/" in req.url:
+            if req.method=="OPTIONS":return route.fulfill(status=204,headers=L.CORS)
+            fn=req.url.split("/functions/v1/")[-1].split("?")[0]
+            self.fn_calls.append((fn,json.loads(req.post_data or "{}"),req.headers.get("authorization","")))
+            h=dict(L.CORS,**{"content-type":"application/json"})
+            if self.fn_status!=200:return route.fulfill(status=self.fn_status,headers=h,body=json.dumps({"error":"Online payments are not enabled yet"}))
+            url=self.fn_url or ("https://checkout.stripe.com/c/pay/cs_test_1" if fn=="crear-checkout" else "https://billing.stripe.com/p/session/test_1")
+            return route.fulfill(status=200,headers=h,body=json.dumps({"url":url}))
         name=req.url.split("/rpc/")[-1].split("?")[0]
         if name!="routero_catalogo_planes":return super().manejar(route,req)
         if req.method=="OPTIONS":return route.fulfill(status=204,headers=L.CORS)
         self.catalog_calls.append(json.loads(req.post_data or "{}"))
         plans=[{"id":i,"nombre":n,"moneda":"USD","mensual_centavos":price,"alta_centavos":0,"asistencia_centavos":9900,"usuarios":users,"modulos":["inventario","cobros","impresion"]+(["entregas"] if i!="esencial" else []),"version":1} for i,n,price,users in [
           ("esencial","Essential",3900,3),("distribucion","Distribution",self.month,7),("business","Business",11900,15)]]
-        data={"planes":[] if self.empty else plans,"actual":{"plan_id":"prueba","dias_prueba":14},"pagos_habilitados":False}
+        for x in plans:
+            x.update({"anual_centavos":x["mensual_centavos"]*10,"persona_extra_centavos":1500,"propio":False,
+              "en_linea":self.pagos and x["id"]!="esencial","en_linea_anual":self.pagos and x["id"]!="esencial"})
+        data={"planes":[] if self.empty else plans,"actual":{"plan_id":"prueba","dias_prueba":14},"pagos_habilitados":self.pagos,"facturacion":self.facturacion}
         return route.fulfill(status=503 if self.fail else 200,headers=dict(L.CORS,**{"content-type":"application/json"}),body=json.dumps({"message":"offline"} if self.fail else data))
 
 def run(kind,url,browser,lang):
@@ -70,11 +82,63 @@ def run(kind,url,browser,lang):
     ctx.close()
     print("✓ "+kind+" "+lang+": billing totals, translated preview, keyboard/phone, zero payments/consents/queue writes, native and permissions",flush=True)
 
+def run_live(kind,url,browser,lang):
+    """Payments on (simulated): real checkout controls, consent gating, Stripe-only redirects, errors, billing portal and the return notice."""
+    fake=Facturacion();fake.pagos=True;fake.month=9900
+    ctx,pg=L.nuevo(browser,fake,'window.LP_IDIOMA_INICIAL="'+lang+'";')
+    pg.route("https://checkout.stripe.com/**",lambda r,q:r.fulfill(status=200,content_type="text/html",body="<title>Stripe Checkout (test)</title>"))
+    pg.route("https://billing.stripe.com/**",lambda r,q:r.fulfill(status=200,content_type="text/html",body="<title>Stripe billing (test)</title>"))
+    L.entrar(pg,url,"dueno@x.com","clave1234");pg.wait_for_selector("body.listo")
+    # Return from Stripe: notice, clean URL
+    pg.evaluate("location.hash='#/plan?pago=listo'");expect(pg.locator(".toast").first).to_be_visible()
+    expect(pg.locator(".toast").first).to_contain_text("payment" if lang=="en" else "pago")
+    pg.evaluate("location.hash='#/plan/billing'");expect(pg.locator("#fact-pay")).to_be_visible()
+    assert pg.locator("#fact-card").count()==0,"no card fields in Routero"
+    assert pg.locator(".fact-aviso").count()==0,"no preview banner and no manage button without billing"
+    assert pg.locator("#fact-pay").is_disabled(),"pay needs the three consents"
+    assert pg.locator("[data-fact-consent]:enabled").count()==3
+    expect(pg.locator("#fact-summary")).to_contain_text("99")
+    pg.check('[data-fact-consent="terminos"]');pg.check('[data-fact-consent="privacidad"]')
+    assert pg.locator("#fact-pay").is_disabled()
+    pg.check('[data-fact-consent="recurrente"]');expect(pg.locator("#fact-pay")).to_be_enabled()
+    pg.check('[name="fact-ciclo"][value="anual"]');expect(pg.locator("#fact-summary")).to_contain_text("990")
+    expect(pg.locator('[data-fact-card="distribucion"]')).to_contain_text("990")
+    # A plan without a Stripe price: no pay button, contact instead
+    pg.locator('[data-fact-card="esencial"]').click();expect(pg.locator("#fact-summary")).to_contain_text("routero.support@gmail.com")
+    assert pg.locator("#fact-pay").count()==0
+    pg.locator('[data-fact-card="distribucion"]').click();expect(pg.locator("#fact-pay")).to_be_enabled()
+    # Server refuses: message shown, button usable again, no navigation
+    fake.fn_status=409;pg.click("#fact-pay");expect(pg.locator("#fact-err")).to_contain_text("not enabled")
+    expect(pg.locator("#fact-pay")).to_be_enabled()
+    # A non-Stripe URL is never followed
+    fake.fn_status=200;fake.fn_url="https://evil.example/pay";pg.click("#fact-pay");expect(pg.locator("#fact-err")).not_to_be_empty()
+    assert pg.url.startswith("file://")
+    fake.fn_url=None
+    with pg.expect_navigation(url="https://checkout.stripe.com/**"):pg.click("#fact-pay")
+    fn,body,auth=fake.fn_calls[-1]
+    assert fn=="crear-checkout" and auth.startswith("Bearer "),fake.fn_calls[-1]
+    assert body=={"empresa_id":"e-1","plan_id":"distribucion","ciclo":"anual","asistencia":False,"consentimiento":{"terminos":True,"privacidad":True,"recurrente":True}},body
+    assert not fake.cambios
+    ctx.close()
+    # Billing portal when the company already pays
+    fake=Facturacion();fake.pagos=True;fake.facturacion=True
+    ctx,pg=L.nuevo(browser,fake,'window.LP_IDIOMA_INICIAL="'+lang+'";')
+    pg.route("https://billing.stripe.com/**",lambda r,q:r.fulfill(status=200,content_type="text/html",body="<title>Stripe billing (test)</title>"))
+    L.entrar(pg,url,"dueno@x.com","clave1234");pg.wait_for_selector("body.listo")
+    pg.evaluate("location.hash='#/plan/billing'");expect(pg.locator("#fact-portal")).to_be_visible()
+    with pg.expect_navigation(url="https://billing.stripe.com/**"):pg.click("#fact-portal")
+    assert fake.fn_calls[-1][0]=="portal-facturacion" and fake.fn_calls[-1][1]=={"empresa_id":"e-1"}
+    assert not fake.externas,fake.externas
+    ctx.close()
+    print("✓ "+kind+" "+lang+": live checkout (consents, yearly, plan not online, server refusal, Stripe-only redirect, portal, return notice)",flush=True)
+
 if __name__=="__main__":
     os.makedirs(L.CAP,exist_ok=True)
     with sync_playwright() as p:
         browser=p.chromium.launch(executable_path=os.environ.get("ROUTERO_CHROME","/usr/bin/google-chrome"),args=["--no-sandbox"])
         try:
             for kind in ["index","dist"]:
-                for lang in ["en","es"]:run(kind,"file://"+os.path.join(L.RAIZ,"index.html" if kind=="index" else "dist/index.html"),browser,lang)
+                for lang in ["en","es"]:
+                    u="file://"+os.path.join(L.RAIZ,"index.html" if kind=="index" else "dist/index.html")
+                    run(kind,u,browser,lang);run_live(kind,u,browser,lang)
         finally:browser.close()

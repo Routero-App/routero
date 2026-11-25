@@ -1,6 +1,6 @@
 "use strict";
-/* Páginas de la web de venta. Cada función devuelve el HTML del <main>; el armazón (cabecera, pie, <head>) está en armazon().
-   Sin JavaScript en el navegador: la CSP prohíbe scripts y todo funciona con enlaces y <details>. */
+/* P�ginas de la web de venta. Cada funci�n devuelve el HTML del <main>; el armaz�n (cabecera, pie, <head>) est� en armazon().
+   Sin JavaScript en el navegador: la CSP proh�be scripts y todo funciona con enlaces y <details>. */
 const { esc } = require("./legal.js");
 
 const IDIOMAS = ["en", "es"];
@@ -25,7 +25,7 @@ function crear(ctx) {
   const correo = () => '<a href="mailto:' + esc(config.SOPORTE) + '">' + esc(config.SOPORTE) + "</a>";
   const dinero = c => "$" + (c % 100 === 0 ? String(c / 100) : (c / 100).toFixed(2));
 
-  /* ---------- armazón ---------- */
+  /* ---------- armaz�n ---------- */
   function armazon(lang, clave, p) {
     const t = (k, v) => tr(lang, k, v);
     const otro = lang === "en" ? "es" : "en";
@@ -44,7 +44,7 @@ function crear(ctx) {
       '<meta property="og:url" content="' + canon + '">\n<meta property="og:locale" content="' + (lang === "es" ? "es_US" : "en_US") + '">\n<meta property="og:locale:alternate" content="' + (lang === "es" ? "en_US" : "es_US") + '">\n' +
       '<meta property="og:image" content="' + og + '">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n' +
       '<meta property="og:image:alt" content="' + esc(t("site.tagline")) + '">\n<meta name="twitter:card" content="summary_large_image">\n' +
-      '<meta name="theme-color" content="#16616a">\n<meta name="referrer" content="no-referrer">\n' +
+      '<meta name="theme-color" content="#174cdb">\n<meta name="referrer" content="no-referrer">\n' +
       '<link rel="icon" href="/img/routero.svg" type="image/svg+xml">\n<link rel="icon" href="/favicon.ico" sizes="48x48">\n<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">\n' +
       '<link rel="preload" href="/fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>\n' +
       '<link rel="stylesheet" href="/css/sitio.css">\n</head>\n' +
@@ -91,13 +91,14 @@ function crear(ctx) {
     return '<section class="banda" aria-labelledby="banda-h"><div class="envoltura banda__in"><div><h2 id="banda-h">' + esc(tr(lang, "cta.h")) + "</h2><p>" + esc(tr(lang, "cta.p")) + '</p></div><div class="acciones"><a class="boton" href="' + urlAlta() + '" data-cta="trial">' + esc(tr(lang, "hero.cta")) + '</a><a class="boton boton--claro" href="' + ruta(lang, "pricing") + '">' + esc(tr(lang, "cta.more")) + "</a></div></div></section>";
   }
 
-  /* ---------- páginas ---------- */
+  /* ---------- p�ginas ---------- */
   function home(lang) {
     const t = (k, v) => esc(tr(lang, k, v));
     const feats = ["pos", "cust", "cat", "inv", "del", "pay", "print", "off", "perm", "brand", "lang"];
     return '<section class="heroe"><div class="envoltura heroe__in"><div class="heroe__texto"><h1><span class="heroe__l">' + t("hero.h1a") + '</span> <span class="heroe__l">' + t("hero.h1b") + "</span></h1>" +
       "<p class=\"heroe__sub\">" + t("hero.sub") + '</p><div class="acciones"><a class="boton boton--grande" href="' + urlAlta() + '" data-cta="trial">' + t("hero.cta") + '</a><a class="boton boton--grande boton--fantasma" href="#como">' + t("hero.how") + "</a></div><p class=\"heroe__nota\">" + t("hero.note") + "</p></div>" +
-      '<div class="heroe__recibo">' + recibo(lang) + "</div></div></section>\n" +
+      '<div class="heroe__visual"><div class="producto"><div class="producto__barra"><span class="producto__puntos" aria-hidden="true"><i></i><i></i><i></i></span><span>Routero / ' + t("nav.features") + '</span><span class="producto__estado">' + t("hero.offline") + '</span></div><img class="producto__pantalla" src="/img/app-pos-' + lang + '.webp" width="1920" height="1200" fetchpriority="high" alt="' + t("shots.pos.alt") + '"></div><div class="heroe__recibo">' + recibo(lang) + '</div></div></div></section>\n' +
+      '<div class="capacidades"><ul class="envoltura capacidades__in">' + ["pos", "del", "pay", "off"].map(k => '<li><span class="capacidad__icono" aria-hidden="true">' + ({pos:"&#9638;",del:"&#10003;",pay:"$",off:"&#8644;"})[k] + '</span>' + t("feat." + k + ".h") + '</li>').join("") + '</ul></div>\n' +
       '<section class="seccion seccion--tras-recibo" id="como" aria-labelledby="como-h"><div class="envoltura"><h2 id="como-h" class="titulo-seccion">' + t("how.h") + '</h2><ol class="pasos">' +
       [1, 2, 3].map(n => '<li class="paso"><span class="paso__n" aria-hidden="true">' + n + '</span><h3>' + t("how.s" + n + ".h") + "</h3><p>" + t("how.s" + n + ".p") + "</p></li>").join("") + "</ol></div></section>\n" +
       '<section class="seccion seccion--menta" id="funciones" aria-labelledby="fun-h"><div class="envoltura funciones"><div class="funciones__intro"><h2 id="fun-h" class="titulo-seccion">' + t("feat.h") + "</h2><p>" + t("feat.p") + '</p></div><dl class="lista-func">' +
@@ -180,3 +181,4 @@ function crear(ctx) {
 }
 
 module.exports = { crear, IDIOMAS, SLUGS, ARCHIVO_LEGAL, ruta };
+

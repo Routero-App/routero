@@ -11,7 +11,7 @@ const ORDEN_MODULOS = ["inventario", "bloquearSinExistencias", "entregas", "cobr
 function ruta(lang, clave) { return (lang === "es" ? "/es/" : "/") + SLUGS[clave]; }
 
 function crear(ctx) {
-  const { config, dic, planes } = ctx;
+  const { config, dic, planes, cssHref = "/css/sitio.css" } = ctx;
   const tr = (lang, k, vars) => {
     let v = dic[lang][k];
     if (v === undefined) throw new Error("Falta la clave " + k + " en " + lang);
@@ -47,7 +47,7 @@ function crear(ctx) {
       '<meta name="theme-color" content="#174cdb">\n<meta name="referrer" content="no-referrer">\n' +
       '<link rel="icon" href="/img/routero.svg" type="image/svg+xml">\n<link rel="icon" href="/favicon.ico" sizes="48x48">\n<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">\n' +
       '<link rel="preload" href="/fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>\n' +
-      '<link rel="stylesheet" href="/css/sitio.css">\n</head>\n' +
+      '<link rel="stylesheet" href="' + esc(cssHref) + '">\n</head>\n' +
       '<body class="pagina-' + clave + '">\n<a class="saltar" href="#contenido">' + esc(t("skip")) + "</a>\n" +
       '<header class="cabecera"><div class="cabecera__in">' +
       '<a class="marca" href="' + ruta(lang, "home") + '" aria-label="' + esc(t("nav.home")) + '"><img src="/img/routero.svg" alt="" width="36" height="36"><span class="marca__texto">Routero</span></a>' +

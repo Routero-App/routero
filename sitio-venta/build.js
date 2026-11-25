@@ -5,6 +5,7 @@
    Variables de entorno opcionales: APP_URL, SITE_URL, BUY_URL (pisan a sitio-venta/config.json). */
 const fs = require("node:fs");
 const path = require("node:path");
+const { createHash } = require("node:crypto");
 const { leerDocumento } = require("./legal.js");
 const { crear, IDIOMAS, SLUGS, ARCHIVO_LEGAL, ruta } = require("./paginas.js");
 
@@ -25,7 +26,10 @@ IDIOMAS.forEach(l => { dic[l] = JSON.parse(fs.readFileSync(path.join(aqui, "i18n
 const faltan = IDIOMAS.map(l => Object.keys(dic.en).filter(k => !(k in dic[l])).concat(Object.keys(dic[l]).filter(k => !(k in dic.en))));
 if (faltan.some(x => x.length)) throw new Error("Los diccionarios en/es no tienen las mismas claves: " + faltan.flat().join(", "));
 
-const sitio = crear({ config, dic, planes });
+// El nombre depende del contenido: una visita con CSS viejo en caché pide otra URL.
+const css = fs.readFileSync(path.join(aqui, "css", "sitio.css"));
+const cssArchivo = "css/sitio." + createHash("sha256").update(css).digest("hex").slice(0, 16) + ".css";
+const sitio = crear({ config, dic, planes, cssHref: "/" + cssArchivo });
 const escribir = (rel, contenido) => { const f = path.join(salida, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, contenido); };
 fs.rmSync(salida, { recursive: true, force: true });
 fs.mkdirSync(salida, { recursive: true });
@@ -69,7 +73,9 @@ escribir("_headers", "/*\n  Content-Security-Policy: " + csp + "\n  X-Content-Ty
 
 /* recursos */
 const copiar = (de, a) => { fs.mkdirSync(path.dirname(path.join(salida, a)), { recursive: true }); fs.copyFileSync(de, path.join(salida, a)); };
+// Mantener la ruta anterior para páginas abiertas antes de esta publicación.
 copiar(path.join(aqui, "css", "sitio.css"), "css/sitio.css");
+escribir(cssArchivo, css);
 for (const f of fs.readdirSync(path.join(aqui, "fonts")).filter(n => n.endsWith(".woff2"))) copiar(path.join(aqui, "fonts", f), "fonts/" + f);
 for (const f of fs.readdirSync(path.join(aqui, "fonts")).filter(n => n.endsWith(".txt"))) copiar(path.join(aqui, "fonts", f), "fonts/" + f);
 for (const f of fs.readdirSync(path.join(aqui, "img"))) copiar(path.join(aqui, "img", f), "img/" + f);

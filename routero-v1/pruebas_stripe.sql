@@ -129,7 +129,7 @@ create function pg_temp.act(n integer) returns void language sql as $$ select se
 create function pg_temp.disp(e text) returns jsonb language sql as $$ select public.routero_oferta_disponible(e::uuid) $$;
 create function pg_temp.co(e text, plan text, ciclo text, oferta text) returns jsonb language sql as $$
  select public.routero_checkout_datos(e::uuid, plan, ciclo, false, '{"terminos":true,"privacidad":true,"recurrente":true}', oferta) $$;
-create function pg_temp.canjes() returns bigint language sql security definer as $$ select count(*) from routero_private.ofertas_canjeadas $$;
+create function pg_temp.canjes() returns bigint language sql security definer as $$ select count(*) from routero_private.ofertas_canjeadas where origen = 'canje' $$;
 insert into auth.users(id,email) values
  ('ac000000-0000-0000-0000-000000000010','owner.offer@oferta.test'),
  ('ac000000-0000-0000-0000-000000000011','seller.offer@oferta.test'),
@@ -248,7 +248,7 @@ do $$ declare r record; begin
  end loop; end $$;
 reset session_replication_role;
 delete from public.empresas where id='ec000000-0000-0000-0000-0000000000a1';
-select pg_temp.check_((select count(*) from routero_private.ofertas_canjeadas where empresa_id is null)=1,'Ledger row survives deleting the company');
+select pg_temp.check_((select count(*) from routero_private.ofertas_canjeadas where empresa_id is null and origen = 'canje')=1,'Ledger row survives deleting the company');
 set local role authenticated; select pg_temp.act(10);
 select pg_temp.check_((pg_temp.disp('ec000000-0000-0000-0000-0000000000a4')->>'disponible')='false','Still not eligible after deleting the first company');
 select pg_temp.act(13);
@@ -260,4 +260,106 @@ reset role; update routero_private.pagos set habilitado=false;
 set local role authenticated; select pg_temp.act(14);
 select pg_temp.check_((pg_temp.disp('ec000000-0000-0000-0000-0000000000a6')->>'disponible')='false','Not offered while payments are off');
 reset role; update routero_private.pagos set habilitado=true;
+-- ===========================================================================
+-- Paid before (20261125000400): any paid subscription, at any price, blocks the offer even after the business is deleted
+-- ===========================================================================
+create function pg_temp.borrar_empresa(e uuid) returns void language plpgsql as $$
+declare r record;
+begin
+ perform set_config('session_replication_role','replica',true);   -- same cleanup as above: skip the creator-keeps-management guard
+ for r in select c.conrelid::regclass t, a.attname col from pg_constraint c join pg_attribute a on a.attrelid=c.conrelid and a.attnum=c.conkey[1]
+  where c.confrelid='public.empresas'::regclass and c.contype='f' and c.conrelid<>'routero_private.ofertas_canjeadas'::regclass loop
+  execute format('delete from %s where %I=%L', r.t, r.col, e);
+ end loop;
+ perform set_config('session_replication_role','origin',true);
+ delete from public.empresas where id = e;
+end $$;
+create function pg_temp.hay_fila(u text) returns bigint language sql security definer as $$
+ select count(*) from routero_private.ofertas_canjeadas where origen = 'pago_previo' and usuario_huella = routero_private.huella('usuario', u) $$;
+insert into auth.users(id,email) values
+ ('ac000000-0000-0000-0000-000000000020','Normal.Payer@previo.test'),
+ ('ac000000-0000-0000-0000-000000000021','normal.payer+again@previo.test'),
+ ('ac000000-0000-0000-0000-000000000022','operator.paid@previo.test'),
+ ('ac000000-0000-0000-0000-000000000023','zero.invoice@previo.test'),
+ ('ac000000-0000-0000-0000-000000000024','unrelated@previo.test');
+insert into public.empresas(id,nombre,creador_id) values
+ ('ec000000-0000-0000-0000-0000000000b1','Normal payer','ac000000-0000-0000-0000-000000000020'),
+ ('ec000000-0000-0000-0000-0000000000b3','Operator paid','ac000000-0000-0000-0000-000000000022'),
+ ('ec000000-0000-0000-0000-0000000000b5','Zero invoice','ac000000-0000-0000-0000-000000000023'),
+ ('ec000000-0000-0000-0000-0000000000b7','Unrelated','ac000000-0000-0000-0000-000000000024');
+insert into public.membresias(empresa_id,usuario_id,rol) values
+ ('ec000000-0000-0000-0000-0000000000b1','ac000000-0000-0000-0000-000000000020','dueno'),
+ ('ec000000-0000-0000-0000-0000000000b3','ac000000-0000-0000-0000-000000000022','dueno'),
+ ('ec000000-0000-0000-0000-0000000000b5','ac000000-0000-0000-0000-000000000023','dueno'),
+ ('ec000000-0000-0000-0000-0000000000b7','ac000000-0000-0000-0000-000000000024','dueno');
+select pg_temp.check_((select count(*) from routero_private.ofertas_canjeadas where origen = 'pago_previo')=3,'Setup: earlier payments (Stripe A, two direct inserts) left one paid-before row each; the offer-redeemed business left none');
+set local role authenticated; select pg_temp.act(20);
+select pg_temp.check_((pg_temp.disp('ec000000-0000-0000-0000-0000000000b1')->>'disponible')='true','Before paying, the business is eligible');
+
+-- (a) normal price through the webhook, no offer
+reset role; set local role service_role;
+select public.routero_stripe_evento(jsonb_build_object('id','evt_pp1','tipo','invoice.paid','cliente','cus_PP1','suscripcion','sub_PP1','plan_id','distribucion','ciclo','mensual',
+ 'empresa_id','ec000000-0000-0000-0000-0000000000b1','periodo_fin',extract(epoch from now()+interval '30 days')::bigint,'monto_centavos',9900,'moneda','usd','factura','in_pp1'));
+reset role;
+select pg_temp.check_(pg_temp.canjes()=1,'A normal-price payment is not counted as an offer redemption');
+select pg_temp.check_(pg_temp.hay_fila('ac000000-0000-0000-0000-000000000020')=1,'Normal-price payment leaves one paid-before row');
+set local role service_role;
+select public.routero_stripe_evento(jsonb_build_object('id','evt_pp2','tipo','invoice.paid','cliente','cus_PP1','suscripcion','sub_PP1','plan_id','distribucion','ciclo','mensual',
+ 'empresa_id','ec000000-0000-0000-0000-0000000000b1','periodo_fin',extract(epoch from now()+interval '60 days')::bigint,'monto_centavos',9900,'moneda','usd','factura','in_pp2'));
+reset role;
+select pg_temp.check_(pg_temp.hay_fila('ac000000-0000-0000-0000-000000000020')=1,'A renewal adds no extra row');
+select pg_temp.borrar_empresa('ec000000-0000-0000-0000-0000000000b1');
+select pg_temp.check_((select count(*) from routero_private.ofertas_canjeadas where origen='pago_previo' and empresa_id is null)=1,'Paid-before row survives deleting the business');
+insert into public.empresas(id,nombre,creador_id) values
+ ('ec000000-0000-0000-0000-0000000000b2','Recreated same account','ac000000-0000-0000-0000-000000000020'),
+ ('ec000000-0000-0000-0000-0000000000b4','Recreated same e-mail','ac000000-0000-0000-0000-000000000021');
+insert into public.membresias(empresa_id,usuario_id,rol) values
+ ('ec000000-0000-0000-0000-0000000000b2','ac000000-0000-0000-0000-000000000020','dueno'),
+ ('ec000000-0000-0000-0000-0000000000b4','ac000000-0000-0000-0000-000000000021','dueno');
+set local role authenticated; select pg_temp.act(20);
+select pg_temp.check_((pg_temp.disp('ec000000-0000-0000-0000-0000000000b2')->>'disponible')='false','Same creator recreates after paying the normal price: no offer');
+select pg_temp.fail($q$select pg_temp.co('ec000000-0000-0000-0000-0000000000b2','distribucion','mensual','distribucion-2m-69')$q$,'22023');
+select pg_temp.act(21);
+select pg_temp.check_((pg_temp.disp('ec000000-0000-0000-0000-0000000000b4')->>'disponible')='false','New account with the same normalized e-mail: no offer');
+select pg_temp.fail($q$select pg_temp.co('ec000000-0000-0000-0000-0000000000b4','distribucion','mensual','distribucion-2m-69')$q$,'22023');
+
+-- (b) manual payment recorded by the operator
+select pg_temp.act(22);
+select pg_temp.check_((pg_temp.disp('ec000000-0000-0000-0000-0000000000b3')->>'disponible')='true','Before the manual payment, eligible');
+select pg_temp.act(3);
+select public.routero_operador_pago('ec000000-0000-0000-0000-0000000000b3','0f000000-0000-0000-0000-0000000000b3',9900,'USD',now(),'cash-previo');
+reset role;
+select pg_temp.check_(pg_temp.hay_fila('ac000000-0000-0000-0000-000000000022')=1,'Operator payment leaves a paid-before row');
+select pg_temp.borrar_empresa('ec000000-0000-0000-0000-0000000000b3');
+insert into public.empresas(id,nombre,creador_id) values ('ec000000-0000-0000-0000-0000000000b6','Recreated after manual payment','ac000000-0000-0000-0000-000000000022');
+insert into public.membresias(empresa_id,usuario_id,rol) values ('ec000000-0000-0000-0000-0000000000b6','ac000000-0000-0000-0000-000000000022','dueno');
+set local role authenticated; select pg_temp.act(22);
+select pg_temp.check_((pg_temp.disp('ec000000-0000-0000-0000-0000000000b6')->>'disponible')='false','Operator-paid business deleted and recreated: no offer');
+
+-- (c) a US$0 invoice does not count
+reset role; set local role service_role;
+select pg_temp.check_((public.routero_stripe_evento(jsonb_build_object('id','evt_pp3','tipo','invoice.paid','cliente','cus_PP3','suscripcion','sub_PP3','plan_id','distribucion','ciclo','mensual',
+ 'empresa_id','ec000000-0000-0000-0000-0000000000b5','periodo_fin',extract(epoch from now()+interval '30 days')::bigint,'monto_centavos',0,'moneda','usd','factura','in_pp3'))->>'accion')='stripe_payment','US$0 invoice processed');
+reset role;
+select pg_temp.check_(pg_temp.hay_fila('ac000000-0000-0000-0000-000000000023')=0 and not exists (select 1 from routero_private.suscripcion_pagos where empresa_id='ec000000-0000-0000-0000-0000000000b5'),'US$0 invoice records no payment and no row');
+select pg_temp.borrar_empresa('ec000000-0000-0000-0000-0000000000b5');
+insert into public.empresas(id,nombre,creador_id) values ('ec000000-0000-0000-0000-0000000000b8','Recreated after $0','ac000000-0000-0000-0000-000000000023');
+insert into public.membresias(empresa_id,usuario_id,rol) values ('ec000000-0000-0000-0000-0000000000b8','ac000000-0000-0000-0000-000000000023','dueno');
+set local role authenticated; select pg_temp.act(23);
+select pg_temp.check_((pg_temp.disp('ec000000-0000-0000-0000-0000000000b8')->>'disponible')='true','Recreated after a US$0 invoice only: still eligible');
+
+-- (d) unrelated person
+select pg_temp.act(24);
+select pg_temp.check_((pg_temp.disp('ec000000-0000-0000-0000-0000000000b7')->>'disponible')='true','Unrelated person is still eligible');
+
+-- Event order: invoice.paid BEFORE checkout.session.completed still ends as one redemption (promoted to 'canje'), counted once
+reset role; set local role service_role;
+select public.routero_stripe_evento(jsonb_build_object('id','evt_pp4','tipo','invoice.paid','cliente','cus_PP4','suscripcion','sub_PP4','plan_id','distribucion','ciclo','mensual',
+ 'empresa_id','ec000000-0000-0000-0000-0000000000b7','periodo_fin',extract(epoch from now()+interval '60 days')::bigint,'monto_centavos',6900,'moneda','usd','factura','in_pp4'));
+reset role;
+select pg_temp.check_(pg_temp.hay_fila('ac000000-0000-0000-0000-000000000024')=1 and pg_temp.canjes()=1,'Paid before the checkout event: not yet a redemption');
+set local role service_role;
+select public.routero_stripe_evento('{"id":"evt_pp5","tipo":"checkout.session.completed","empresa_id":"ec000000-0000-0000-0000-0000000000b7","cliente":"cus_PP4","suscripcion":"sub_PP4","oferta":"distribucion-2m-69","usuario_id":"ac000000-0000-0000-0000-000000000024"}');
+reset role;
+select pg_temp.check_(pg_temp.canjes()=2 and pg_temp.hay_fila('ac000000-0000-0000-0000-000000000024')=0,'Late checkout event promotes the row to a redemption (counted once)');
 rollback;

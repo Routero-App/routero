@@ -11,7 +11,6 @@ El código ya apunta al dominio nuevo. Falta lo que solo se hace en los paneles.
 1. **Site URL:** `https://app.routerodispatch.com`
 2. **Redirect URLs** (añadir):
    - `https://app.routerodispatch.com/**`
-   - `https://routero.netlify.app/**` (mantener solo hasta terminar la mudanza; luego quitar)
    - `app.routero://**` (mantener: es el esquema de la app nativa, `appId` de `app-nativa/identidad.json`)
 
 Repita lo mismo en el proyecto de producción cuando exista.
@@ -24,8 +23,7 @@ Repita lo mismo en el proyecto de producción cuando exista.
 
 Todas caen bajo `https://app.routerodispatch.com/**` o `app.routero://**`, así que esos dos patrones bastan.
 
-## Dejado con la URL vieja a propósito
+## Netlify
 
-- `routero.netlify.app` en Supabase (arriba), temporal.
-- `netlify.toml` de la raíz: lo migra otro agente (Cloudflare Pages).
-- `LEEME.md` menciona `<nombre>.netlify.app` como ejemplo genérico de Netlify Drop.
+Netlify ya no se usa: los cuatro sitios se borraron el 23 nov 2026 y sus `netlify.toml` se quitaron del repositorio el 25 nov 2026.
+Si en Supabase todavía aparece `https://routero.netlify.app/**` en Redirect URLs, quítelo.

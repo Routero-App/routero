@@ -1,5 +1,5 @@
 "use strict";
-/* Solo para lo que se PUBLICA (Netlify y la app de las tiendas): reescribe js/00-datos-semilla.js con una semilla NEUTRA.
+/* Solo para lo que se PUBLICA (Cloudflare Pages y la app de las tiendas): reescribe js/00-datos-semilla.js con una semilla NEUTRA.
    Los datos de La Popular (catálogo, precios, costos, teléfono, correo, avisos del recibo y fichas de clientes) son
    confidenciales: viven en el repositorio privado para las pruebas y el modo local, pero nunca viajan al sitio público.
    Queda solo lo técnico: el cliente genérico "Público en general" (sin datos), la configuración de impresión y una

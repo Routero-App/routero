@@ -90,8 +90,11 @@ def correr(nombre, url, nav):
     pg.click("#pf-nuevo"); pg.wait_for_selector("#pf-matriz")
     grupos = pg.eval_on_selector_all("#pf-matriz legend", "els => els.map(e => e.textContent)")
     assert grupos == ["Pantallas", "Clientes", "Catálogo", "Ventas", "Cobros", "Entregas", "Inventario", "Configuración", "Equipo"], grupos
-    total = pg.evaluate("() => LP.permisos.CATALOGO.length")
-    assert pg.locator("#pf-matriz input[type=checkbox]").count() == total == 37
+    total = pg.evaluate("() => LP.permisos.catalogoVisible().length")
+    # 37 en el catálogo (el MISMO del servidor); "Ver Hoja de pedidos" solo se ofrece con la sincronización del piloto (sin Google en Routero)
+    assert pg.evaluate("() => LP.permisos.CATALOGO.length") == 37
+    assert pg.locator('#pf-matriz input[value="ver:pedidos-hoja"]').count() == 0
+    assert pg.locator("#pf-matriz input[type=checkbox]").count() == total == 36
     paso("Nuevo perfil: matriz de %d permisos agrupada (%s…)" % (total, ", ".join(grupos[:3])))
     nota = pg.inner_text("#pf-nota-editar")
     assert "subconjunto" in nota and "dueño" in nota, nota

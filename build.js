@@ -9,7 +9,7 @@
       con doble clic, mandarlo por AirDrop/correo o guardarlo en Archivos.
    2) dist/sitio/      → la versión multiarchivo (index.html, css/, js/, sw.js,
       manifest.webmanifest, iconos/) lista para subir a un hosting
-      (GitHub Pages, Netlify, Cloudflare Pages). Esta sí funciona sin internet
+      (Cloudflare Pages, GitHub Pages). Esta sí funciona sin internet
       (service worker) y se instala en la pantalla de inicio.
 
    No hay listas fijas de archivos: todo se guía por lo que diga index.html
@@ -273,7 +273,7 @@ function principal() {
   if (bytes >= LIMITE) avisar("dist/index.html pesa " + (bytes / 1048576).toFixed(2) + " MB: pasa del límite de 2 MB");
 
   var n = construirSitio(original);
-  console.log("dist/sitio/ listo: " + n + " archivos (para subir a GitHub Pages / Netlify / Cloudflare Pages)");
+  console.log("dist/sitio/ listo: " + n + " archivos (para subir a Cloudflare Pages / GitHub Pages)");
 
   if (avisos.length) console.log("\n" + avisos.length + " aviso(s): revise arriba.");
   if (bytes >= LIMITE) process.exit(2);

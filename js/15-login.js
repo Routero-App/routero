@@ -86,7 +86,9 @@ LP.login = (function () {
     montar().innerHTML = '<div class="login-caja" role="main"><div class="login-marca">ROUTERO</div>' + selectorIdioma() +
       '<h1 class="login-titulo">' + esc(titulo) + "</h1>" + cuerpo + '<div id="lg-error" class="login-error" role="alert" aria-live="assertive"></div>' + (pie || "") + (LP.legal ? LP.legal.enlacesHtml() : "") + "</div>";
     if (LP.legal && capa.querySelector("input")) {
-      var contextos = {}; [["login.r","login"],["login.v","registro"],["login.w","invitacion"],["login.1q","empresa"],["login.u","recuperacion"],["login.17","recuperacion"]].forEach(function (c) { contextos[LP.t(c[0])] = c[1]; });
+      // Las casillas se piden UNA vez: al crear la cuenta (registro) o al unirse por invitación. Al iniciar sesión, si la persona
+      // aún no aceptó la versión vigente (nunca, o porque se publicó una nueva), LP.legal.antesDeSesion muestra una ventana una vez.
+      var contextos = {}; [["login.v","registro"],["login.w","invitacion"]].forEach(function (c) { contextos[LP.t(c[0])] = c[1]; });
       var contexto = contextos[titulo];
       if (contexto) {
         var b0 = capa.querySelector("[data-enviar], #lg-crear-ok");
@@ -563,7 +565,6 @@ LP.login = (function () {
         '<h4>' + LP.t("login.2e") + '</h4><div class="rejilla r3"><div class="campo"><label for="eq-correo">' + LP.t("login.2f") + '</label><input id="eq-correo" type="email" inputmode="email" autocapitalize="off" autocomplete="off"></div>' +
         '<div class="campo"><label for="eq-perfil">' + LP.t("login.2a") + '</label><select id="eq-perfil">' + opciones("") + '</select></div>' +
         '<div class="campo"><label>&nbsp;</label><button type="button" class="btn btn-primario" id="eq-invitar">' + LP.t("login.2g") + '</button></div></div>' +
-        (LP.legal ? LP.legal.casillasHtml("equipo_invitar") : "") +
         '<div id="eq-error" class="login-error" role="alert"></div>' +
         '<h4 class="mt">' + LP.t("login.2h") + e.miembros.length + ')</h4><div class="lista-filas" id="eq-miembros">' + e.miembros.map(function (m) {
           return '<div class="fila-lista" data-u="' + esc(m.usuario_id) + '"><div class="crece"><div class="nombre-fila">' + esc(m.correo || m.usuario_id) + (m.usuario_id === sesion.usuarioId ? " " + LP.t("fx.usted") : "") + '</div><div class="sub">' + (m.activa ? LP.t.val("Activo") : LP.t("login.2i")) + "</div></div>" +
@@ -580,11 +581,9 @@ LP.login = (function () {
         if (!valida(c)) return msg(LP.t("login.2o"));
         var actor = LP.login.sesion();
         if (!actor || !LP.permisos.puede("equipo:gestionar")) return msg(LP.t("login.2p"));
-        if (LP.legal && !LP.legal.validar(el)) return;
         var sel = el.querySelector("#eq-perfil"), nombre = sel.options[sel.selectedIndex].text;
         var boton = el.querySelector("#eq-invitar"); boton.disabled = true;
         try {
-          if (LP.legal) await LP.legal.registrarActual("equipo_invitar");
           var actual = LP.login.sesion();
           if (!actual || actual.usuarioId !== actor.usuarioId || actual.empresaId !== actor.empresaId || !LP.permisos.puede("equipo:gestionar")) throw new Error(LP.t("login.2q"));
           var r2 = await cliente.rpc("routero_invitar_perfil", { p_empresa: actor.empresaId, p_correo: c, p_perfil: sel.value });

@@ -5,7 +5,7 @@ Para quien entra al proyecto (Luis). La guía larga del código es [`LEEME.md`](
 ## 1. Qué hay aquí
 
 - **La app** (piloto de La Popular, 1.2.1-piloto): HTML + CSS + JavaScript puro, sin frameworks ni compilación. Un solo objeto global `LP`. Guarda en el dispositivo (IndexedDB) y sincroniza con Supabase.
-- **Publicada** en Cloudflare Pages (https://app.routerodispatch.com), que la arma sola desde `main` con `node herramientas/build-pages.js app` (ver [`DESPLIEGUE.md`](DESPLIEGUE.md)). `netlify.toml` es obsoleto.
+- **Publicada** en Cloudflare Pages (https://app.routerodispatch.com), que la arma sola desde `prod` con `node herramientas/build-pages.js app` (ver [`DESPLIEGUE.md`](DESPLIEGUE.md)). `netlify.toml` es obsoleto.
 - **Supabase del piloto** (`dmvcnhnuklhkujtlykjv`): esquema de UNA empresa en `supabase/migrations/`. **No se toca.**
 - **Supabase de pruebas** (`routero-pruebas`, ref `fixeyuiplrixbinauwlg`): para el esquema multiempresa. Está conectado a este repositorio.
 - **Diseño multiempresa** (ChatGPT): `routero-v1/` (SQL v1 + pruebas) y las páginas "Routero — …" de la bitácora de Notion.
@@ -36,11 +36,11 @@ python3 pruebas/prueba_build.py              # armado + sitio sin internet
 
 ## 4. Cómo trabajar sin pisarnos
 
-1. Antes de empezar: `git pull` en `main`.
-2. Una rama por tema: `login`, `db-multiempresa`, `retoques-ui`… Nada se sube directo a `main`.
-3. Pull request hacia `main`. GitHub corre las pruebas y Cloudflare Pages te da una **dirección de vista previa** (`<rama>.routero.pages.dev`) para abrirla en el iPad.
+1. Antes de empezar: `git pull` en `prod`.
+2. Una rama por tema: `login`, `db-multiempresa`, `retoques-ui`… Nada se sube directo a `prod`.
+3. Pull request hacia `prod`. GitHub corre las pruebas y Cloudflare Pages te da una **dirección de vista previa** (`<rama>.routero.pages.dev`) para abrirla en el iPad.
 4. Matías aprueba y se mezcla. Al mezclar, se publica sola en app.routerodispatch.com.
-5. Base de datos: cada cambio es un archivo **nuevo** en `supabase/migrations/` (nunca editar uno ya aplicado). Al llegar a `main` se aplica en **routero-pruebas**.
+5. Base de datos: cada cambio es un archivo **nuevo** en `supabase/migrations/` (nunca editar uno ya aplicado). Al llegar a `prod` se aplica en **routero-pruebas**.
 6. Claves: en el código solo va la clave *publishable* de Supabase. Nada de `service_role`, contraseñas ni OAuth de Google en el repositorio.
 7. Deja una entrada corta en la bitácora de Notion ("Bitácora Claude ↔ ChatGPT – La Popular") con lo que hiciste.
 

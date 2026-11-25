@@ -145,7 +145,7 @@ La app es estática, así que cualquier hosting de archivos sirve. Hace falta **
 ### Opción B — GitHub Pages
 1. Cree una cuenta en github.com y un repositorio nuevo, por ejemplo `lapopular`. Si es público, cualquiera puede ver el código; los datos del negocio **no** están ahí, viven en los iPads.
 2. *Add file → Upload files* → arrastre **el contenido** de `dist/sitio/` (index.html, css, js, iconos, sw.js, manifest.webmanifest, .nojekyll) → *Commit*.
-3. *Settings → Pages → Build and deployment → Source: Deploy from a branch*, rama `main`, carpeta `/ (root)` → *Save*.
+3. *Settings → Pages → Build and deployment → Source: Deploy from a branch*, rama `prod`, carpeta `/ (root)` → *Save*.
 4. En uno o dos minutos queda en `https://<usuario>.github.io/lapopular/`.
 5. Para actualizar: suba los archivos nuevos de `dist/sitio/` (reemplazan a los anteriores).
 

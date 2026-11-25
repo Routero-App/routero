@@ -52,7 +52,7 @@ We do **not** sell personal data, share it for targeted advertising, or use it f
 ### 5. Who we share data with
 We share data only with providers that help us run Routero, under contracts that limit their use of it:
 - **Supabase** (database, sign-in and file storage). Servers in the United States.
-- **Netlify** (website and web app hosting).
+- **Cloudflare** (website and web app hosting and delivery).
 - **Apple** and **Google**, when you download the mobile app from their stores, under their own privacy policies.
 
 Data also leaves Routero when you or your business choose to:
@@ -158,7 +158,7 @@ Esta política cubre el sitio web de Routero, la aplicación web y las aplicacio
 ### 5. Con quién compartimos datos
 Solo con proveedores que nos ayudan a operar Routero, con contratos que limitan su uso:
 - **Supabase** (base de datos, inicio de sesión y almacenamiento de archivos). Servidores en Estados Unidos.
-- **Netlify** (alojamiento del sitio y de la aplicación web).
+- **Cloudflare** (alojamiento y entrega del sitio y de la aplicación web).
 - **Apple** y **Google**, cuando descarga la app desde sus tiendas, según sus propias políticas.
 
 Los datos también salen de Routero cuando usted o su negocio lo eligen:

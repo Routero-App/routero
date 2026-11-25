@@ -1,7 +1,8 @@
 {
-  "version": "2026-11-25-borrador-7",
-  "fechaVigencia": "",
-  "publicado": false,
+  "version": "2026-11-25",
+  "fechaVigencia": "2026-11-25",
+  "publicado": true,
+  "aceptacionServidor": false,
   "operador": "Matias Velasquez",
   "correoPrivacidad": "routero.support@gmail.com",
   "estadoOperador": "New Jersey",
@@ -13,8 +14,8 @@
   "retencionAprobada": true,
   "reembolsosAprobados": true,
   "derechosImagenesVerificados": true,
-  "proveedoresVerificados": false,
-  "seguridadRevisada": false,
+  "proveedoresVerificados": true,
+  "seguridadRevisada": true,
   "pagosHabilitados": false,
   "analiticaHabilitada": false,
   "publicidadHabilitada": false

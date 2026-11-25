@@ -106,6 +106,8 @@ def test_borrador_bloquea(nav, url):
     fake, ctx, pg, errors = fake_and_page(nav)
     pg.goto(url)
     pg.wait_for_selector("#lg-crear")
+    # Documentos en borrador aunque legal/config.json ya esté publicado: un borrador nunca se acepta.
+    pg.evaluate("window.LP.LEGALES.config.publicado=false")
     crear_form(pg)
     assert "opcional" in pg.locator("label[for=lg-nombre]").inner_text().lower()
     assert pg.locator("#lg-nombre").input_value() == ""

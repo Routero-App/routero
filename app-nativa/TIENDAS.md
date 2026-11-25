@@ -33,7 +33,7 @@ Quién: **M** = Matías · **C** = Claude/Codex (técnico). `[x]` hecho · `[ ]`
 6. [ ] **M — Cuenta de Codemagic** y conectar el repositorio; subir el keystore Android (sec. 5) y la llave de App Store Connect (`.p8` + Key ID + Issuer ID) como integración; crear los grupos de variables. Plan gratuito de cuenta personal: ~500 min/mes en Mac M2 (cada compilación iOS gasta minutos; las pruebas con muchas compilaciones pueden agotarlos).
 7. [ ] **M — Redirect URL de Supabase**: agregar `<appId>://**` (sec. 2).
 8. [ ] **C + M — Primera compilación `android-aab`** y prueba en un teléfono Android real; subir el AAB a Prueba cerrada. **C + M — primera `ios-testflight`** y prueba en iPhone/iPad reales **con impresora Star real** (no probado todavía).
-9. [ ] **M + C — Publicar la política de privacidad y términos finales** (`legal/config.json`: `publicado: true`, `fechaVigencia`, `proveedoresVerificados`, `seguridadRevisada`; hoy en borrador; revisión de abogado NJ/NY/PA) y pasar `ROUTERO_PRODUCCION=1` en Codemagic.
+9. [ ] **M + C — Publicar la política de privacidad y términos finales**: hecho el 25 nov 2026 (`legal/config.json`: `publicado: true`, versión y vigencia 2026-11-25; recomendado: revisión de abogado NJ/NY/PA). Falta pasar `ROUTERO_PRODUCCION=1` en Codemagic.
 10. [ ] **C — Desplegar la eliminación de cuenta en el servidor** (función Edge, secreto y cron: `ELIMINAR_CUENTA.md`) y probarla de punta a punta. Hasta entonces no declararla en las fichas.
 11. [x] **C — Página de soporte pública**: `https://routerodispatch.com/contact/` (muestra `routero.support@gmail.com`).
 12. [ ] **M — Crear la cuenta demo del revisor** (FICHA_TIENDAS.md, sec. 3) y escribir sus credenciales solo en App Store Connect y Play Console.

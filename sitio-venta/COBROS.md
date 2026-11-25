@@ -64,7 +64,7 @@ Events from a different Stripe customer than the one already linked to the compa
    Manual duties the documents also promise: tell an owner before adding extra people to the next charge, and when a business or account that paid by card is deleted, cancel its subscription and delete its customer in Stripe (Privacy §8).
 6. **Switch on**, as the operator: `select public.routero_operador_pagos(true);` (or `false` to switch off). Test with Stripe's test cards (4242 4242 4242 4242), a declined card, a repeated webhook, and cancelling from the portal.
 7. **Go live**: same steps with live keys (`sk_live_…`, a live webhook secret and live price ids). Before charging real customers:
-   - [ ] Terms and Refund policy updated for online card payments and published (`legal/config.json` → `publicado: true`).
+   - [x] Terms and Refund policy updated for online card payments and published (`legal/config.json` → `publicado: true`, version 2026-11-25, Nov 25, 2026).
    - [ ] Sales tax decision with an accountant (NY and PA tax SaaS; NJ generally does not). Stripe Tax can be added later.
    - [ ] `pagosHabilitados: true` in `sitio-venta/config.json` and `legal/config.json` so the public site and legal texts say online payment is available.
 
@@ -105,4 +105,4 @@ The offer is shown and accepted only when all of these hold:
 ### Limits to know
 - The ledger is written when `checkout.session.completed` arrives. If a customer pays and the webhook is delayed, they could start a second checkout meanwhile; the second would also be treated as new until the first event is processed.
 - A business that cancels during the two months keeps access until the paid period ends (Stripe cancellation at period end); no refund of promotional time except as the Refund policy says.
-- Legal text is draft 7 (`legal/config.json`); publication gates and payment switches are unchanged.
+- Legal text is published (version 2026-11-25, `legal/config.json`); payment switches are unchanged.

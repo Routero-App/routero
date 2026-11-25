@@ -115,6 +115,7 @@ function crear(ctx) {
     const tarjetas = P.map(p => {
       const destacado = p.id === "distribucion";
       const items = ['<li>' + t("price.upto", { n: p.usuarios }) + "</li>"];
+      if (p.anual_centavos) items.push("<li>" + t("price.yearly", { amount: dinero(p.anual_centavos) }) + "</li>");
       if (p.persona_extra_centavos) items.push("<li>" + t("price.extra", { amount: dinero(p.persona_extra_centavos) }) + "</li>");
       if (p.asistencia_centavos) items.push("<li>" + t("price.setup", { amount: dinero(p.asistencia_centavos) }) + "</li>");
       items.push("<li>" + t("price.grace", { n: p.gracia_dias }) + "</li>");

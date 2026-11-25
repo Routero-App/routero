@@ -1,60 +1,68 @@
-# Cobro con Stripe Checkout (DISEÑO, no implementado)
+# Online payments with Stripe Checkout
 
-Estado: **apagado**. `pagosHabilitados` es `false` en `legal/config.json` y en `sitio-venta/config.json`. No hay código contra Stripe, ni claves, ni funciones desplegadas. Este documento es el plan para cuando Matías decida abrir el cobro. Hasta entonces "Buy a plan" lleva al alta (`APP_URL/?crear=1`) y los precios de la web se marcan como no definitivos.
+Status: **built, switched off.** Nothing is charged until the operator turns payments on (step 6), and only after the Stripe prices exist and the legal documents are published.
 
-## Principios
+- Card details are typed on Stripe's hosted page. They never touch Routero, this website or the apps.
+- Payment happens only on the web app. The iPhone/Android apps never show prices or purchase links (the billing route is blocked in native builds).
+- No keys in the repository. Stripe keys live only as Supabase secrets.
+- A late payment never deletes data: after the plan's grace days the company becomes read-only (`SUSCRIPCIONES.md`).
 
-- **Stripe Checkout alojado por Stripe**: los datos de tarjeta nunca pasan por Routero ni por esta web (la CSP de la web ni siquiera permite scripts).
-- **El cobro solo ocurre en la web, nunca dentro de las apps de iPhone/Android** (las apps de las tiendas solo inician sesión; el texto de los Términos ya lo dice). Las apps no muestran precios ni enlaces de compra.
-- **Sin claves en el repositorio.** `STRIPE_SECRET_KEY` y `STRIPE_WEBHOOK_SECRET` viven como *secrets* de Supabase (`supabase secrets set ...`); se empieza en **modo de prueba** de Stripe.
-- **Nada se cobra sin acuerdo expreso** (Términos §5) y la prueba de 14 días nunca se convierte sola en plan de pago: la sesión de Checkout es la aceptación.
-- Un pago atrasado nunca borra datos: pasa a solo lectura tras la gracia (ya implementado en `routero_private`, ver `SUSCRIPCIONES.md`).
+## Prices (migration `20261125000100_routero_planes_membresia_2.sql`)
 
-## Flujo
+| Plan | People | Monthly | Yearly (10 months) | Extra person / month |
+|---|---|---|---|---|
+| Essential (`esencial`) | 3 | $49 | $490 | $15 |
+| Distribution (`distribucion`) | 7 | $99 | $990 | $15 |
+| Business (`business`) | 15 | $179 | $1,790 | $15 |
+| Founding plans (`*-fundador`, hidden) | same | $39 / $69 / $119 | 10 × monthly | $10 |
+
+Assisted setup stays at $99 one time. Founding plans are hidden from the public comparison: the operator assigns one to a company in Routero admin (change plan), and from then on that company sees it as "Your price" and can pay it online.
+
+## How it works
 
 ```
-Persona dueña (sesión iniciada, permiso config:empresa)
-  └─ app.routerodispatch.com → Configuración → Mi plan → "Buy a plan"
-       └─ Edge Function  crear-checkout   (JWT del usuario)
-            · comprueba membresía y permiso config:empresa de la empresa
-            · lee el plan en routero_private.planes (activo, visible_en_web, precio no nulo)
-            · crea la Checkout Session (mode=subscription, price = stripe_price_id del plan)
-            · client_reference_id = empresa_id ; metadata = {empresa_id, plan_id, plan_version}
-            · subscription_data.metadata = lo mismo ; success_url/cancel_url = APP_URL/#/plan
-            · reutiliza customer = suscripciones.stripe_customer_id si ya existe
-            · devuelve { url }  → la app redirige a Stripe
-       └─ Stripe cobra y llama al webhook
-  └─ Edge Function  stripe-webhook   (sin JWT; autenticada por la firma de Stripe)
-       · verifica la firma con STRIPE_WEBHOOK_SECRET sobre el cuerpo SIN modificar
-       · idempotencia: inserta event.id en routero_private.stripe_eventos (único); si ya existe, responde 200 sin hacer nada
-       · llama a routero_private.activar_suscripcion(...) (SQL, security definer, solo service role)
+Owner (web app, config:empresa) → My plan → Compare plans → picks plan + Monthly/Yearly + 3 consents
+  → Edge Function crear-checkout (user JWT)
+      → routero_checkout_datos: permission, payments on, plan allowed, Stripe price, extra people (active members − plan people), consents
+      → Stripe Checkout Session (mode=subscription, metadata empresa_id/plan_id/ciclo) → returns url → browser goes to checkout.stripe.com
+  Stripe charges → webhook
+  → Edge Function stripe-webhook (no JWT; Stripe signature checked over the raw body, 5-minute tolerance)
+      → routero_stripe_evento (service role only, each event id processed once)
 ```
 
-Para quien compra desde la web de venta sin cuenta: primero crea la cuenta (`?crear=1`) y compra desde dentro de la app. Así la suscripción siempre queda atada a una empresa existente.
-
-## Eventos del webhook y su efecto
-
-| Evento de Stripe | Efecto en `routero_private` |
+| Stripe event | Effect |
 |---|---|
-| `checkout.session.completed` | Guarda `stripe_customer_id` y `stripe_subscription_id` en la suscripción de la empresa (`client_reference_id`). No activa por sí solo. |
-| `invoice.paid` | Estado `activa`, plan = el del precio, `proximo_cobro` = fin del periodo pagado (`period_end`); registra el pago (id = id de la factura, monto en centavos) y el evento de auditoría. |
-| `invoice.payment_failed` | Solo registra el fallo y avisa al operador. El vencimiento lo decide el servidor con `proximo_cobro` + días de gracia del plan (ya existente); no se cambia el estado a mano. |
-| `customer.subscription.updated` | Cambio de plan o cantidad de personas adicionales: actualiza plan y límite. |
-| `customer.subscription.deleted` | Estado `cancelada` al final del periodo (solo lectura; los datos se conservan). |
+| `checkout.session.completed` | Saves the Stripe customer and subscription on the company. Does not activate by itself. |
+| `invoice.paid` | Plan active until the end of the paid period; payment recorded once (id derived from the invoice); audit row. |
+| `invoice.payment_failed` | Audit row only. Expiry still comes from the paid date + grace days. |
+| `customer.subscription.updated` | Plan / cycle from the subscription metadata. |
+| `customer.subscription.deleted` | Cancelled → read-only. Data kept, export and deletion still work. |
 
-Todas las operaciones llevan una operación idempotente (UUID derivado de `event.id`) y quedan en la auditoría existente.
+Events from a different Stripe customer than the one already linked to the company are ignored. Unknown subscriptions are recorded and ignored.
 
-## Lo que falta construir (migraciones y funciones nuevas)
+"Manage billing" (Edge Function `portal-facturacion`) opens Stripe's billing portal: change card, invoices, cancel.
 
-1. Migración nueva (nunca editar una aplicada): `stripe_price_id` en `routero_private.planes` (lo edita el operador), `stripe_customer_id` / `stripe_subscription_id` en `suscripciones`, tabla `routero_private.stripe_eventos(id text primary key, recibido timestamptz)`, y la función `routero_private.activar_suscripcion`.
-2. Edge Functions `crear-checkout`, `stripe-webhook` y `portal` (Billing Portal para cambiar tarjeta o cancelar).
-3. Botón "Buy a plan" en Mi plan (`js/19-facturacion.js`), apagado mientras `pagos_habilitados` sea `false` (el servidor ya devuelve ese campo en `routero_catalogo_planes`).
-4. Persona adicional (USD 10/mes) y puesta en marcha asistida (USD 99): hoy solo son texto; para cobrarlas hay que crear sus precios en Stripe (cantidad y pago único).
+## Turning it on (Matías)
 
-## Lista previa a encender el cobro
+1. **Stripe account** at stripe.com as an individual (sole proprietor) with your SSN and bank account. Start in **test mode**.
+2. **Products and prices** in Stripe (test mode first). For each plan create a recurring monthly price and a recurring yearly price; also "Extra person" monthly and yearly prices, and a one-time "Assisted setup" price. Copy each `price_…` id.
+3. **Put the price ids in Routero**: Routero admin → Manage plans → each plan → Stripe fields (`stripe_mensual`, `stripe_anual`, `stripe_extra_mensual`, `stripe_extra_anual`, `stripe_asistencia`).
+4. **Deploy the functions** (Supabase CLI, linked to the right project):
+   ```bash
+   supabase functions deploy crear-checkout
+   supabase functions deploy portal-facturacion
+   supabase functions deploy stripe-webhook        # verify_jwt=false comes from supabase/config.toml
+   supabase secrets set STRIPE_SECRET_KEY=sk_test_… ROUTERO_APP_URL=https://app.routerodispatch.com
+   ```
+5. **Webhook** in Stripe → Developers → Webhooks → endpoint `https://<project>.supabase.co/functions/v1/stripe-webhook`, events `checkout.session.completed`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.updated`, `customer.subscription.deleted`. Then `supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_…`. Also enable the **Customer portal** in Stripe settings (allow card update, invoices, cancel at period end).
+6. **Switch on**, as the operator: `select public.routero_operador_pagos(true);` (or `false` to switch off). Test with Stripe's test cards (4242 4242 4242 4242), a declined card, a repeated webhook, and cancelling from the portal.
+7. **Go live**: same steps with live keys (`sk_live_…`, a live webhook secret and live price ids). Before charging real customers:
+   - [ ] Terms and Refund policy updated for online card payments and published (`legal/config.json` → `publicado: true`).
+   - [ ] Sales tax decision with an accountant (NY and PA tax SaaS; NJ generally does not). Stripe Tax can be added later.
+   - [ ] `pagosHabilitados: true` in `sitio-venta/config.json` and `legal/config.json` so the public site and legal texts say online payment is available.
 
-- [ ] Precios y límites **definitivos** (hoy `sitio-venta/datos/planes.json` los marca `definitivo:false`); crear Products/Prices en Stripe con esos montos.
-- [ ] Documentos legales publicados (`legal/config.json` → `publicado:true`, sin `[PENDIENTE]`; `herramientas/generar-legales.js` ya se niega a publicar con pendientes) y Términos/Reembolsos actualizados para el cobro en línea, como ya prometen.
-- [ ] Cuenta de Stripe a nombre de Matías como persona natural; decisión de impuestos (cobro de impuesto sobre ventas de software en NJ/NY/PA, Stripe Tax o no) con un contador.
-- [ ] Probar en modo de prueba con Stripe CLI (`stripe listen --forward-to .../stripe-webhook`, tarjetas de prueba, evento repetido, firma inválida, pago fallido) y pruebas SQL de idempotencia y de que un usuario sin `config:empresa` no puede crear sesiones.
-- [ ] Pasar `pagosHabilitados` a `true` solo después de lo anterior; en la web poner `BUY_URL` (si se quiere una página propia de compra) o dejar que "Buy a plan" abra la app en Mi plan.
+## Tests
+
+- `pruebas/prueba_stripe.js` (Node): signature, event summaries (old and new invoice shapes), checkout session, CORS/JWT/errors, portal, webhook retries.
+- `routero-v1/pruebas_stripe.sql`: prices and founding plans, switch, permissions, consents, own plan, extra people, webhook idempotency and effects.
+- `pruebas/e2e_facturacion.py`: preview unchanged while off; live checkout with simulated functions (consents, yearly, Stripe-only redirects, portal, return notice).

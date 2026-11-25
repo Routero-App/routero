@@ -71,6 +71,11 @@ LP.suscripciones = (function () {
         '<p>' + esc(t("contact")) + '</p><p>' + esc(d.contacto || "routero.support@gmail.com") + '</p><button class="btn" id="plan-refresh">' + esc(t("refresh")) + '</button>' +
         (!(LP.nativo && LP.nativo.activo) ? ' <a class="btn btn-primario" href="#/plan/billing">' + esc(LP.t("bill.compare")) + '</a>' : '') + '</section><div id="plan-admin"></div>';
       el.querySelector("#plan-refresh").onclick = function () { miPlan(el); };
+      if (/[?&]pago=listo\b/.test(location.hash) && LP.ui && LP.ui.toast) {   // vuelta de Stripe Checkout: el webhook activa el plan
+        LP.ui.toast(LP.t("bill.paid"), { ms: 8000 });
+        try { history.replaceState(null, "", "#/plan"); } catch (e) { /* nada */ }
+        setTimeout(function () { if (vigente(el, actor)) miPlan(el); }, 5000);
+      }
       var op = await rpc("routero_soy_operador");
       if (op === true && vigente(el, actor)) el.querySelector("#plan-admin").innerHTML = '<a class="btn" href="#/operador">' + esc(t("admin")) + '</a>';
     } catch (e) { if (vigente(el, actor)) { el.innerHTML = '<p role="alert">' + esc(e.message || t("error")) + '</p><button class="btn" id="plan-retry">' + esc(t("refresh")) + '</button>'; el.querySelector("#plan-retry").onclick = function () { miPlan(el); }; } }
@@ -110,12 +115,23 @@ LP.suscripciones = (function () {
       await refrescar();
     });
   }
+  var STRIPE = ["stripe_mensual", "stripe_anual", "stripe_extra_mensual", "stripe_extra_anual", "stripe_asistencia"];
+  function precioStripe(el, k) {
+    var v = el.querySelector("#pl-" + k).value.trim();
+    if (!v) return null;
+    if (!/^price_[A-Za-z0-9]{1,200}$/.test(v)) throw new Error(LP.t("bill.op.bad"));
+    return v;
+  }
   function editarPlan(p, refrescar) {
     var actor = key(s()), nuevo = !p; p = p || { id: "", nombre: "", moneda: "USD", modulos: LP.pers.MODULOS.map(function (m) { return m[0]; }), gracia_dias: 0, contacto: "", activo: true };
     var html = '<p>' + esc(LP.t("subs.planinfo")) + '</p>' +
       campo("pl-id", LP.t("subs.planid"), p.id) + campo("pl-name", LP.t("subs.name"), p.nombre) + campo("pl-setup", LP.t("subs.setup"), p.alta_centavos, "number") + campo("pl-month", LP.t("subs.monthly"), p.mensual_centavos, "number") + campo("pl-currency", LP.t("subs.currency"), p.moneda) + campo("pl-users", LP.t("subs.ulimit"), p.usuarios, "number") + campo("pl-devices", LP.t("subs.dlimit"), p.dispositivos, "number") + campo("pl-grace", LP.t("subs.grace"), p.gracia_dias, "number") + campo("pl-contact", LP.t("subs.ctext"), p.contacto) +
       campo("pl-modules", LP.t("subs.modkeys"), p.modulos.join(",")) + '<label><input id="pl-active" type="checkbox"' + (p.activo ? ' checked' : '') + '> ' + esc(LP.t("subs.avail")) + '</label>';
     html += campo("pl-assisted", LP.t("bill.operatorAssisted"), p.asistencia_centavos, "number") + '<label><input id="pl-visible" type="checkbox"' + (p.visible_en_web ? ' checked' : '') + '> ' + esc(LP.t("bill.operatorVisible")) + '</label>';
+    // Cobro en línea: anual, persona adicional e ids de precio de Stripe (price_…). Vacío = no se ofrece en línea.
+    html += campo("pl-yearly", LP.t("bill.operatorYearly"), p.anual_centavos, "number") + campo("pl-extra", LP.t("bill.operatorExtra"), p.persona_extra_centavos, "number") +
+      '<p class="sub">' + esc(LP.t("bill.operatorStripe")) + '</p>' +
+      STRIPE.map(function (k) { return campo("pl-" + k, LP.t("bill.op." + k), p[k] || ""); }).join("");
     dialogo(LP.t("subs.plansettings"), html, async function (el) {
       if (actor !== key(s())) throw new Error(LP.t("subs.sesion2"));
       var id = el.querySelector("#pl-id").value;
@@ -123,9 +139,27 @@ LP.suscripciones = (function () {
       await rpc("routero_operador_guardar_plan", { p_version: nuevo ? 0 : p.version, p_plan: { id: id, nombre: el.querySelector("#pl-name").value,
         alta_centavos: decimal(el.querySelector("#pl-setup").value, true), mensual_centavos: decimal(el.querySelector("#pl-month").value, true), moneda: el.querySelector("#pl-currency").value,
         usuarios: decimal(el.querySelector("#pl-users").value, true), dispositivos: decimal(el.querySelector("#pl-devices").value, true), gracia_dias: decimal(el.querySelector("#pl-grace").value),
-        contacto: el.querySelector("#pl-contact").value, modulos: el.querySelector("#pl-modules").value.split(",").map(function (x) { return x.trim(); }).filter(Boolean), activo: el.querySelector("#pl-active").checked, visible_en_web: el.querySelector("#pl-visible").checked, asistencia_centavos: decimal(el.querySelector("#pl-assisted").value, true) } });
+        contacto: el.querySelector("#pl-contact").value, modulos: el.querySelector("#pl-modules").value.split(",").map(function (x) { return x.trim(); }).filter(Boolean), activo: el.querySelector("#pl-active").checked, visible_en_web: el.querySelector("#pl-visible").checked, asistencia_centavos: decimal(el.querySelector("#pl-assisted").value, true),
+        anual_centavos: decimal(el.querySelector("#pl-yearly").value, true), persona_extra_centavos: decimal(el.querySelector("#pl-extra").value, true),
+        stripe_mensual: precioStripe(el, "stripe_mensual"), stripe_anual: precioStripe(el, "stripe_anual"), stripe_extra_mensual: precioStripe(el, "stripe_extra_mensual"),
+        stripe_extra_anual: precioStripe(el, "stripe_extra_anual"), stripe_asistencia: precioStripe(el, "stripe_asistencia") } });
       await refrescar();
     });
+  }
+  async function pagosOperador(ps, actor) {
+    var st = ps.querySelector("#op-pay-status"), bt = ps.querySelector("#op-pay-toggle");
+    try {
+      var r = await rpc("routero_operador_pagos", {});
+      if (!vigente(ps, actor)) return;
+      st.textContent = LP.t(r.habilitado ? "bill.op.on" : "bill.op.off");
+      bt.textContent = LP.t(r.habilitado ? "bill.op.turnOff" : "bill.op.turnOn"); bt.hidden = false;
+      bt.onclick = function () {
+        dialogo(LP.t(r.habilitado ? "bill.op.turnOff" : "bill.op.turnOn"), '<p>' + esc(LP.t(r.habilitado ? "bill.op.offInfo" : "bill.op.onInfo")) + '</p>', async function () {
+          if (actor !== key(s())) throw new Error(LP.t("subs.sesion2"));
+          await rpc("routero_operador_pagos", { p_habilitado: !r.habilitado }); await pagosOperador(ps, actor);
+        });
+      };
+    } catch (e) { if (vigente(ps, actor)) st.textContent = e.message; }
   }
   async function operador(el) {
     var actor = key(s()), offset = 0, buscar = "", rev = 0;
@@ -141,7 +175,8 @@ LP.suscripciones = (function () {
         out.innerHTML = empresas.map(function (d, i) { return '<section class="tarjeta"><h2>' + esc(d.empresa) + '</h2>' + limites(d) + '<p>' + esc(LP.t("subs.lastw")) + ' ' + esc(fecha(d.ultima_actividad)) + '</p>' +
           '<button class="btn" data-edit="' + i + '">' + esc(LP.t("subs.chg")) + '</button> <button class="btn" data-payment="' + i + '">' + esc(LP.t("subs.recpay")) + '</button> <button class="btn" data-history="' + i + '">' + esc(t("history")) + '</button> <button class="btn" data-devices="' + i + '">' + esc(t("devices")) + '</button><div id="op-detail-' + i + '"></div></section>'; }).join("") +
           '<button class="btn" id="op-prev"' + (!offset ? ' disabled' : '') + '>' + esc(LP.t("subs.prev")) + '</button> <button class="btn" id="op-next"' + (empresas.length < 50 ? ' disabled' : '') + '>' + esc(LP.t("subs.next")) + '</button>';
-        ps.innerHTML = '<h2>' + esc(t("plans")) + '</h2>' + planes.map(function (p, i) { return '<button class="btn" data-plan="' + i + '">' + esc(p.nombre) + '</button> '; }).join("") + '<button class="btn" id="op-new-plan">' + esc(LP.t("subs.newplan")) + '</button>';
+        ps.innerHTML = '<h2>' + esc(LP.t("bill.op.payments")) + '</h2><p id="op-pay-status" class="sub"></p><button class="btn" id="op-pay-toggle" hidden></button>' +
+          '<h2>' + esc(t("plans")) + '</h2>' + planes.map(function (p, i) { return '<button class="btn" data-plan="' + i + '">' + esc(p.nombre) + '</button> '; }).join("") + '<button class="btn" id="op-new-plan">' + esc(LP.t("subs.newplan")) + '</button>';
         status.textContent = LP.t.plural("subs.count", empresas.length);
         out.querySelector("#op-prev").onclick = function () { offset = Math.max(0, offset - 50); cargar(); };
         out.querySelector("#op-next").onclick = function () { offset += 50; cargar(); };
@@ -163,6 +198,7 @@ LP.suscripciones = (function () {
           }
           dispositivos();
         }; });
+        pagosOperador(ps, actor);
         ps.querySelectorAll("[data-plan]").forEach(function (b) { b.onclick = function () { editarPlan(planes[Number(b.dataset.plan)], cargar); }; });
         ps.querySelector("#op-new-plan").onclick = function () { editarPlan(null, cargar); };
       } catch (e) { if (vigente(el, actor) && current === rev) status.textContent = e.message || t("error"); }

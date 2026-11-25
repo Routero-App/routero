@@ -61,3 +61,12 @@
 :root[data-a11y-texto] .fact-summary{position:static}
 :root[data-a11y-contraste] .fact-plan.fact-selected{outline:2px solid var(--texto);outline-offset:-3px}
 
+/* Live checkout (payments on) */
+.fact-cycle{display:inline-flex;gap:.25rem;padding:.25rem;margin:0 0 1rem;border:1px solid var(--borde);border-radius:999px;background:var(--fondo)}
+.fact-cycle label{display:inline-flex;align-items:center;gap:.4rem;min-height:44px;padding:0 1rem;border-radius:999px;cursor:pointer;font-weight:600}
+.fact-cycle label:has(input:checked){background:var(--acento-suave);color:var(--texto)}
+.fact-cycle input{width:1.1rem;height:1.1rem;accent-color:var(--acento)}
+.fact-cycle label:has(input:disabled){opacity:.55;cursor:not-allowed}
+.fact-err{margin:.75rem 0 0;color:var(--peligro-texto,#7A1750);font-weight:600}
+.fact-err:empty{display:none}
+.fact-aviso .btn{margin-left:auto}

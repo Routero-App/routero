@@ -68,3 +68,11 @@ Events from a different Stripe customer than the one already linked to the compa
 - `pruebas/prueba_stripe.js` (Node): signature, event summaries (old and new invoice shapes), checkout session, CORS/JWT/errors, portal, webhook retries.
 - `routero-v1/pruebas_stripe.sql`: prices and founding plans, switch, permissions, consents, own plan, extra people, webhook idempotency and effects.
 - `pruebas/e2e_facturacion.py`: preview unchanged while off; live checkout with simulated functions (consents, yearly, Stripe-only redirects, portal, return notice).
+
+## New-customer Distribution offer (approved Nov 25, 2026)
+
+- US$69 TOTAL for the first two paid months, up to 7 people; then US$99/month. Taxes and extra people are separate. Trial remains free and optional.
+- Only a business with no prior paid Routero subscription; once per business, no stacking with annual or founding plans.
+- Public website requests open an email draft. Operator checks existing account/subscription history and confirms price, two-month dates, renewal and cancellation in writing before payment.
+- This website change does NOT configure a Stripe discount or subscription schedule. Never send the standard US$99 checkout as though it applied the promotion. Before enabling automated promotional billing, implement and test eligibility, the two-month total, expiry/renewal, consents, cancellation and webhook handling server-side.
+- Legal text is draft 6; publication gates and payment switches remain unchanged.

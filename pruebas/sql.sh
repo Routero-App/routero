@@ -140,7 +140,7 @@ echo "✓ hallazgo 8: venta_anular y ruta_guardar piden primero la fila de route
 
 echo "== Routero con personalización (20261120): perfiles en regresión + pruebas de la personalización por empresa"
 boot lp_pers
-for m in supabase/migrations/20261116*.sql supabase/migrations/20261118*.sql supabase/migrations/20261119*.sql supabase/migrations/20261120*.sql supabase/migrations/20261121*.sql supabase/migrations/20261123*.sql; do psqlq "$PGURL/lp_pers" -f "$m"; done
+for m in supabase/migrations/20261116*.sql supabase/migrations/20261118*.sql supabase/migrations/20261119*.sql supabase/migrations/20261120*.sql supabase/migrations/20261121*.sql supabase/migrations/20261123*.sql supabase/migrations/20261125*.sql; do psqlq "$PGURL/lp_pers" -f "$m"; done
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_perfiles.sql
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_personalizacion.sql
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_precio_especial.sql
@@ -158,6 +158,8 @@ echo "✓ bases (20261121000500): alta/edición con versión e idempotencia, val
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_eliminar_cuenta.sql
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_suscripciones.sql
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_facturacion.sql
+psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_stripe.sql
+echo "✓ cobro con Stripe (20261125000100 y 000200): precios nuevos y planes de fundador ocultos; apagado no deja crear checkout; consentimiento, permiso, plan propio, personas adicionales y precios de Stripe exigidos; webhook solo service role, idempotente, activa con invoice.paid (pago registrado una vez), cliente ajeno ignorado, cancelación a solo lectura; el operador guarda los campos nuevos"
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_entrega_evidencia.sql
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_seguridad.sql
 echo "✓ seguridad (20261123000100): la numeración respeta el solo lectura del plan, service_role sigue pudiendo, ninguna RPC con p_empresa responde a un ajeno"

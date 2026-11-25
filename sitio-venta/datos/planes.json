@@ -2,7 +2,7 @@
   "definitivo": false,
   "aviso": "Datos provisionales: precios y límites son editables en el servidor (panel del operador) y no son definitivos. Generado por sitio-venta/herramientas/generar-planes.js; no editar a mano.",
   "fuentes": [
-    "supabase/migrations/20261121000700_routero_planes_membresia.sql",
+    "supabase/migrations/20261125000100_routero_planes_membresia_2.sql",
     "supabase/migrations/20261121000800_routero_vista_facturacion.sql"
   ],
   "prueba": {
@@ -15,7 +15,8 @@
       "id": "esencial",
       "nombre": "Essential",
       "moneda": "USD",
-      "mensual_centavos": 3900,
+      "mensual_centavos": 4900,
+      "anual_centavos": 49000,
       "alta_centavos": 0,
       "usuarios": 3,
       "dispositivos": null,
@@ -33,7 +34,7 @@
         "importar"
       ],
       "gracia_dias": 7,
-      "persona_extra_centavos": 1000,
+      "persona_extra_centavos": 1500,
       "asistencia_centavos": 9900,
       "soporte_prioritario": false
     },
@@ -41,7 +42,8 @@
       "id": "distribucion",
       "nombre": "Distribution",
       "moneda": "USD",
-      "mensual_centavos": 6900,
+      "mensual_centavos": 9900,
+      "anual_centavos": 99000,
       "alta_centavos": 0,
       "usuarios": 7,
       "dispositivos": null,
@@ -62,7 +64,7 @@
         "importar"
       ],
       "gracia_dias": 7,
-      "persona_extra_centavos": 1000,
+      "persona_extra_centavos": 1500,
       "asistencia_centavos": 9900,
       "soporte_prioritario": false
     },
@@ -70,7 +72,8 @@
       "id": "business",
       "nombre": "Business",
       "moneda": "USD",
-      "mensual_centavos": 11900,
+      "mensual_centavos": 17900,
+      "anual_centavos": 179000,
       "alta_centavos": 0,
       "usuarios": 15,
       "dispositivos": null,
@@ -91,7 +94,7 @@
         "importar"
       ],
       "gracia_dias": 7,
-      "persona_extra_centavos": 1000,
+      "persona_extra_centavos": 1500,
       "asistencia_centavos": 9900,
       "soporte_prioritario": true
     }

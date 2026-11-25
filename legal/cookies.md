@@ -16,7 +16,7 @@ Routero uses only **strictly necessary** storage to make the app work. We do not
 These items are needed to deliver the service you asked for. Some storage names carry older internal names; they are technical labels and do not mean tracking.
 
 ### 3. Cookies from our providers
-Our website itself does not set cookies. Our hosting provider (Netlify) and database and authentication provider (Supabase) receive technical data, such as your IP address and request logs, when your device connects, and may use technical measures to deliver and protect the service. They do not use it to advertise to you. See the Privacy Policy for details.
+Our website itself does not set cookies. Our hosting provider (Cloudflare) and database and authentication provider (Supabase) receive technical data, such as your IP address and request logs, when your device connects, and may use technical measures to deliver and protect the service. They do not use it to advertise to you. See the Privacy Policy for details.
 
 If you open a link to a third-party service (for example WhatsApp, maps or Google Drive), that service applies its own cookie and privacy policies.
 
@@ -50,7 +50,7 @@ Routero usa solo almacenamiento **estrictamente necesario** para que la app func
 Estos elementos son necesarios para prestar el servicio que usted pidió. Algunos nombres de almacenamiento conservan nombres internos antiguos; son etiquetas técnicas y no implican seguimiento.
 
 ### 3. Cookies de nuestros proveedores
-Nuestro sitio web no instala cookies. Nuestro proveedor de alojamiento (Netlify) y el de base de datos y autenticación (Supabase) reciben datos técnicos, como su dirección IP y registros de solicitudes, cuando su dispositivo se conecta, y pueden usar medidas técnicas para prestar y proteger el servicio. No los usan para mostrarle publicidad. Vea la Política de privacidad para más detalles.
+Nuestro sitio web no instala cookies. Nuestro proveedor de alojamiento (Cloudflare) y el de base de datos y autenticación (Supabase) reciben datos técnicos, como su dirección IP y registros de solicitudes, cuando su dispositivo se conecta, y pueden usar medidas técnicas para prestar y proteger el servicio. No los usan para mostrarle publicidad. Vea la Política de privacidad para más detalles.
 
 Si abre un enlace a un servicio de terceros (por ejemplo WhatsApp, mapas o Google Drive), ese servicio aplica sus propias políticas de cookies y privacidad.
 

@@ -18,6 +18,8 @@ A trial has no charge and needs no card. It never converts to a paid plan automa
 - **Yearly plans:** if you cancel within **14 days** after a yearly charge (the first purchase or a renewal), we refund that yearly charge in full and your access ends when the refund is made. After 14 days, we do not refund the rest of the year, except where the law requires it or in the case of our fault described above; you keep access until the end of the year you paid for.
 - After cancellation or expiry, your account is read-only. You can export your data, and your data is not deleted for non-payment. To delete it, see the Terms (section 8).
 
+**Two-month Distribution offer:** the US$69 introductory payment covers a single two-month period, not US$69 each month. Cancellation stops renewal and keeps access through that paid period. The monthly-plan rule above applies to unused promotional time: no partial-period refund, except for billing errors, our service failure as described above, or mandatory legal rights. After the promotional period, the price is US$99 per month, plus applicable taxes and additional people. The yearly-plan 14-day refund rule applies only to yearly charges, not this offer.
+
 ### 4. One-time setup fee
 The setup fee is refunded in full if you ask within **14 days** of paying it and onboarding has not been completed. After onboarding is completed, or after 14 days, the setup fee is non-refundable, except where the law requires otherwise.
 
@@ -50,6 +52,8 @@ La prueba no tiene costo y no pide tarjeta. Nunca se convierte automáticamente 
 - **Planes mensuales:** no reembolsamos meses parciales, salvo que la ley lo exija o que Routero haya estado no disponible por un periodo prolongado por culpa nuestra. En ese caso le acreditaremos o reembolsaremos el tiempo afectado.
 - **Planes anuales:** si cancela dentro de los **14 días** siguientes a un cobro anual (la primera compra o una renovación), le reembolsamos ese cobro anual completo y su acceso termina cuando se hace el reembolso. Pasados 14 días, no reembolsamos el resto del año, salvo que la ley lo exija o en el caso de culpa nuestra descrito arriba; conserva el acceso hasta el final del año que pagó.
 - Tras la cancelación o el vencimiento, su cuenta queda en solo lectura. Puede exportar sus datos, y sus datos no se borran por falta de pago. Para borrarlos, vea los Términos (sección 8).
+
+**Oferta Distribution de dos meses:** el pago inicial de US$69 cubre un único periodo de dos meses; no son US$69 cada mes. La cancelación detiene la renovación y conserva el acceso hasta el final del periodo pagado. Al tiempo promocional no utilizado se aplica la regla de planes mensuales indicada arriba: sin reembolso parcial del periodo, salvo errores de facturación, fallos de nuestro servicio descritos arriba o derechos legales obligatorios. Después del periodo promocional, el precio es US$99 al mes, más los impuestos aplicables y las personas adicionales. La regla de reembolso anual de 14 días solo se aplica a cobros anuales, no a esta oferta.
 
 ### 4. Tarifa única de alta
 La tarifa de alta se reembolsa por completo si lo solicita dentro de los **14 días** siguientes al pago y la incorporación (onboarding) aún no se ha completado. Una vez completada la incorporación, o pasados 14 días, la tarifa de alta no es reembolsable, salvo que la ley exija otra cosa.

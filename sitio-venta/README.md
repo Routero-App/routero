@@ -78,6 +78,5 @@ actualizar el enlace de eliminar cuenta que usan las tiendas cuando cambie la di
 
 - Encender el cobro en línea: cuenta de Stripe, precios, funciones y webhook (`COBROS.md`), y después `pagosHabilitados: true` aquí y en `legal/config.json`.
 - Impuestos sobre ventas con un contador (NY y PA gravan el software por suscripción; NJ en general no).
-- Aceptación legal en la app: los documentos 2026-11-25 ya están cargados en Supabase (`public.legal_documentos`), pero `aceptacionServidor` sigue en `false` y `legal_vigencia.habilitado` en `false`: el diseño actual pide las casillas en cada inicio de sesión y al guardar cada cliente; falta decidir si se pide solo una vez por versión.
 - Apps de las tiendas: la web dice "coming soon" hasta que estén publicadas.
 - Recomendado: revisión de un abogado de los documentos legales (NJ/NY/PA).

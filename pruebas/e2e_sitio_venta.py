@@ -162,15 +162,15 @@ def main():
         paso("Inicio móvil: la prueba gratis aparece en la primera pantalla (390 × 844)")
 
         pg.goto(origen + "/pricing/")
-        # precios: salen de planes.json y se avisa que no son definitivos
+        # precios: salen de planes.json (definitivos desde el 25 nov 2026: sin aviso de propuesta)
         planes = json.load(open(os.path.join(RAIZ, "sitio-venta", "datos", "planes.json"), encoding="utf-8"))
-        assert planes["definitivo"] is False
+        assert planes["definitivo"] is True
         texto = pg.inner_text("main")
         for pl in planes["planes"]:
             assert pl["nombre"] in texto and ("$%d" % (pl["mensual_centavos"] // 100)) in texto, pl["id"]
-        assert "not final" in texto
-        pg.goto(origen + "/es/pricing/"); assert "no son definitivos" in pg.inner_text("main")
-        paso("Precios: Essential/Distribution/Business con los montos de planes.json (generado de las migraciones) y aviso de que no son definitivos")
+        assert "not final" not in texto and "proposal" not in texto and "not open yet" not in texto
+        pg.goto(origen + "/es/pricing/"); te = pg.inner_text("main"); assert "no son definitivos" not in te and "aún no está abierta" not in te
+        paso("Precios: Essential/Distribution/Business con los montos de planes.json (generado de las migraciones), definitivos y sin avisos de propuesta")
 
         # FAQ: contenido pedido
         pg.goto(origen + "/faq/"); t = pg.locator("main").text_content().lower()
@@ -183,9 +183,11 @@ def main():
         for l, pre in (("en", ""), ("es", "/es")):
             for s, frag in (("terms", "Matias Velasquez"), ("privacy", "routero.support@gmail.com"), ("refunds", "routero.support@gmail.com"), ("cookies", "cookies")):
                 pg.goto("%s%s/legal/%s/" % (origen, pre, s)); assert frag.lower() in pg.inner_text("main").lower(), (l, s)
-                assert pg.locator('meta[name="robots"][content="noindex"]').count() == 1, "borrador: noindex"
+                publicado = json.load(open(os.path.join(RAIZ, "legal", "config.json"), encoding="utf-8"))["publicado"]
+                assert pg.locator('meta[name="robots"][content="noindex"]').count() == (0 if publicado else 1), "noindex solo en borrador"
                 assert "[PENDIENTE" not in pg.inner_text("main")
-        paso("Legales (terms, privacy, refunds, cookies; en y es) generados desde legal/*.md, con aviso de borrador y noindex mientras legal/config.json no esté publicado")
+                if publicado: assert "to be set" not in pg.inner_text("main") and "Draft" not in pg.inner_text("main") and "Borrador" not in pg.inner_text("main")
+        paso("Legales (terms, privacy, refunds, cookies; en y es) generados desde legal/*.md; noindex y aviso de borrador solo mientras legal/config.json no esté publicado")
 
         # axe-core (WCAG 2.x A/AA) en todas las páginas, escritorio y móvil
         axe = open(os.path.join(RAIZ, "pruebas", "vendor", "axe.min.js"), encoding="utf-8").read()
@@ -240,7 +242,10 @@ def main():
     assert "script-src 'none'" in h and "default-src 'none'" in h and "unsafe-inline" not in h and "unsafe-eval" not in h and "frame-ancestors 'none'" in h
     assert not re.search(r"https?://(?!routerodispatch)", re.sub(r"[^\n]*(?:Sitemap)[^\n]*", "", h)), "la CSP no debe nombrar orígenes externos"
     robots = open(os.path.join(DIST, "robots.txt")).read(); sm = open(os.path.join(DIST, "sitemap.xml"), encoding="utf-8").read()
-    assert "Sitemap:" in robots and sm.count("<loc>") == len(lista) - 8 and "hreflang=\"es\"" in sm and "/legal/" not in sm, "sitemap: solo páginas indexables"
+    legal_pub = json.load(open(os.path.join(RAIZ, "legal", "config.json"), encoding="utf-8"))["publicado"]
+    assert "Sitemap:" in robots and "hreflang=\"es\"" in sm, "sitemap"
+    if legal_pub: assert sm.count("<loc>") == len(lista) and "/legal/" in sm, "sitemap: con los legales publicados"
+    else: assert sm.count("<loc>") == len(lista) - 8 and "/legal/" not in sm, "sitemap: solo páginas indexables"
     paso("CSP estricta (default-src 'none', sin scripts ni 'unsafe-*'), robots.txt y sitemap.xml con hreflang (sin los legales en borrador)")
 
     # APP_URL y SITE_URL son configuración

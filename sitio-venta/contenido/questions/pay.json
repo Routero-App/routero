@@ -7,17 +7,17 @@
     "es": "¿Cómo pago y cómo cancelo?"
   },
   "summary": {
-    "en": "Online payment is not open yet. For now we arrange payment directly with you by email. You can cancel as described in the {refunds}.",
-    "es": "El pago en línea aún no está abierto. Por ahora acordamos el pago directamente con usted por correo. Puede cancelar como describe la {refunds}."
+    "en": "We set up billing with you directly by email, and nothing is charged without your agreement. Paid plans renew until you cancel, and you can cancel at any time as described in the {refunds}.",
+    "es": "Acordamos el cobro directamente con usted por correo, y no se cobra nada sin su acuerdo. Los planes de pago se renuevan hasta que usted cancele, y puede cancelar cuando quiera como describe la {refunds}."
   },
   "seo": {
     "en": {
       "title": "How do I pay and how do I cancel? | Routero",
-      "description": "Online payment is not open yet. For now we arrange payment directly with you by email. You can cancel as described in the {refunds}."
+      "description": "We set up billing with you directly by email, and nothing is charged without your agreement. Paid plans renew until you cancel, and you can cancel at any time as described in the {refunds}."
     },
     "es": {
       "title": "¿Cómo pago y cómo cancelo? | Routero",
-      "description": "El pago en línea aún no está abierto. Por ahora acordamos el pago directamente con usted por correo. Puede cancelar como describe la {refunds}."
+      "description": "Acordamos el cobro directamente con usted por correo, y no se cobra nada sin su acuerdo. Los planes de pago se renuevan hasta que usted cancele, y puede cancelar cuando quiera como describe la {refunds}."
     }
   }
 }

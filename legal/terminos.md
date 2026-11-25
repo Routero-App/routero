@@ -153,7 +153,7 @@ Podemos suspender el acceso, solo en lo necesario, si hay uso ilícito, abuso o 
 - El dueño del negocio puede eliminarlo en la app (Configuración → Mi cuenta) o escribiendo a {{correoPrivacidad}}. Borramos los datos del negocio dentro de 30 días y las copias de respaldo se sobrescriben dentro de otros 30 días. Los registros que la ley nos obliga a guardar se conservan como indica la Política de privacidad.
 
 ### 9. Disponibilidad y sus registros
-Routero se presta "tal cual" y "según disponibilidad". Hacemos esfuerzos razonables para mantenerlo en funcionamiento y seguro, pero no prometemos un servicio sin interrupciones ni errores. Las copias de sus datos en su dispositivo funcionan sin conexión y pueden estar desactualizadas hasta que se sincronicen; revise los cambios pendientes antes de confiar en ellas.
+Routero se presta "tal cual" y "según disponibilidad". Hacemos esfuerzos razonables para mantenerlo en funcionamiento y seguro, pero no prometemos un servicio sin interrupciones ni errores. Las copias de sus datos en su dispositivo funcionan sin conexión y pueden estar desactualizadas hasta que se sincronicen; revise los cambios sin sincronizar antes de confiar en ellas.
 
 Routero es una herramienta de trabajo. No es asesoría legal, tributaria ni contable, y no certifica documentos fiscales. Verifique precios, impuestos, existencias y recibos antes de usarlos.
 

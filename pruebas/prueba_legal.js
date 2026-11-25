@@ -27,6 +27,7 @@ async function main(){
  var f={querySelector:function(s){return s==="[data-legal-terminos]"?t:s==="[data-legal-privacidad]"?p:err;},
   hasAttribute:function(){return false;},getAttribute:function(){return "cliente_guardar";}};
  var el={querySelector:function(s){return s==="[data-legal-contexto]"?f:null;}};
+ ctx.LP.LEGALES.config.publicado=false; // el borrador se prueba aunque legal/config.json ya esté publicado
  assert.equal(F.validar(el),false);t.checked=p.checked=true;assert.equal(F.validar(el),false,"un borrador nunca se acepta");
  ctx.LP.LEGALES.config.publicado=true;
  t.checked=false;assert.equal(F.validar(el),false);t.checked=true;p.checked=false;assert.equal(F.validar(el),false);
@@ -62,7 +63,9 @@ async function main(){
  ["operador","correoPrivacidad","estadoOperador","fechaVigencia"].forEach(function(k){assert(ver.pendientes(cfgVacia).includes(k),"sin "+k+" debe bloquear");});
  assert(ver.pendientes(Object.assign({},cfgVacia,{correoPrivacidad:"no-es-correo"})).includes("correoPrivacidad válido"));
  var r=cp.spawnSync(process.execPath,["herramientas/verificar-lanzamiento.js"],{cwd:raiz,encoding:"utf8"});
- assert.equal(r.status,1);assert(r.stderr.includes("Lanzamiento comercial bloqueado"));
+ if(cfgReal.publicado){assert.equal(r.status,0,r.stderr);assert(r.stdout.includes("Configuración comercial completa"));}
+ else{assert.equal(r.status,1);assert(r.stderr.includes("Lanzamiento comercial bloqueado"));}
+ assert(ver.pendientes(Object.assign({},cfgReal,{publicado:false})).includes("publicado"),"sin publicar debe bloquear");
  var inv=JSON.parse(fs.readFileSync(path.join(raiz,"auditoria/imagenes.json"),"utf8"));
  assert(inv.imagenes.some(function(i){return i.archivo.indexOf("iconos/")===0;}));
  for(var im of inv.imagenes){if(im.archivo.indexOf("datos-empresas/")===0)assert.equal(im.licenciaComercialVerificada,false,"las fotos de una empresa no se verifican aquí");else if(im.licenciaComercialVerificada)assert(String(im.pruebaLicencia||"").trim().length>20,"imagen verificada sin prueba: "+im.archivo);assert.equal(im.sha256,crypto.createHash("sha256").update(fs.readFileSync(path.join(raiz,im.archivo))).digest("hex"));}

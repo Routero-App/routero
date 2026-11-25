@@ -1,6 +1,6 @@
 {
-  "definitivo": false,
-  "aviso": "Datos provisionales: precios y límites son editables en el servidor (panel del operador) y no son definitivos. Generado por sitio-venta/herramientas/generar-planes.js; no editar a mano.",
+  "definitivo": true,
+  "aviso": "Precios y límites vigentes (aprobados el 25 nov 2026). Generado por sitio-venta/herramientas/generar-planes.js desde las migraciones; no editar a mano.",
   "fuentes": [
     "supabase/migrations/20261125000100_routero_planes_membresia_2.sql",
     "supabase/migrations/20261121000800_routero_vista_facturacion.sql"

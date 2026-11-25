@@ -142,19 +142,20 @@ function crear(ctx) {
     const filas = ORDEN_MODULOS.filter(m => P.some(p => p.modulos.includes(m)))
       .map(m => '<tr><th scope="row">' + t("mod." + m) + "</th>" + P.map(p => "<td>" + (p.modulos.includes(m) ? si : no) + "</td>").join("") + "</tr>").join("");
     return '<section class="seccion seccion--cabecera"><div class="envoltura"><h1 class="titulo-pagina">' + t("price.h") + '</h1><p class="intro">' + t("price.p") + "</p>" +
-      '<div class="aviso" role="note"><strong>' + t("price.notice.h") + ".</strong> " + t("price.notice.p") + '</div><ul class="planes">' + tarjetas + "</ul>" +
+      (planes.definitivo ? "" : '<div class="aviso" role="note"><strong>' + t("price.notice.h") + ".</strong> " + t("price.notice.p") + '</div>') + '<ul class="planes">' + tarjetas + "</ul>" +
       '<p class="nota">' + t("price.tax") + "</p></div></section>\n" + oferta(lang) +
       '<section class="seccion seccion--menta" aria-labelledby="cmp-h"><div class="envoltura"><h2 id="cmp-h" class="titulo-seccion">' + t("price.cmp.h") + '</h2><div class="tabla-caja" tabindex="0" role="region" aria-labelledby="cmp-h"><table class="tabla"><caption class="visualmente-oculto">' + t("price.cmp.cap") + "</caption>" +
       '<thead><tr><th scope="col">' + t("price.cmp.feature") + "</th>" + P.map(p => '<th scope="col">' + esc(p.nombre) + "</th>").join("") + "</tr></thead><tbody>" +
       '<tr><th scope="row">' + t("price.cmp.people") + "</th>" + P.map(p => "<td>" + p.usuarios + "</td>").join("") + "</tr>" + filas + "</tbody></table></div></div></section>\n" +
-      '<section class="seccion" aria-labelledby="buy-h"><div class="envoltura dos-col"><div><h2 id="buy-h" class="titulo-seccion">' + t("price.buy.h") + "</h2><p>" + t("price.buy.p") + '</p><p><a class="boton" href="' + urlCompra() + '" data-cta="buy">' + t("price.buy.cta") + '</a></p></div><div><h2 class="titulo-seccion">' + t("price.read.h") + "</h2><p>" + t("price.read.p") + "</p></div></div></section>\n" + bandaCTA(lang);
+      '<section class="seccion" aria-labelledby="buy-h"><div class="envoltura dos-col"><div><h2 id="buy-h" class="titulo-seccion">' + t("price.buy.h") + "</h2><p>" + t(config.pagosHabilitados ? "price.buy.p.online" : "price.buy.p") + '</p><p><a class="boton" href="' + urlCompra() + '" data-cta="buy">' + t("price.buy.cta") + '</a></p></div><div><h2 class="titulo-seccion">' + t("price.read.h") + "</h2><p>" + t("price.read.p") + "</p></div></div></section>\n" + bandaCTA(lang);
   }
 
   function faq(lang) {
     const t = (k, v) => esc(tr(lang, k, v));
     const enlace = (clave, texto) => '<a href="' + ruta(lang, clave) + '">' + esc(texto) + "</a>";
     const respuesta = k => {
-      let a = esc(contenido.questions.find(r => r.slug === k).summary[lang]);
+      // Con el cobro en línea encendido, la respuesta de pago sale del diccionario (faq.pay.online); apagado, del registro de contenido.
+      let a = esc(k === "pay" && config.pagosHabilitados ? tr(lang, "faq.pay.online") : contenido.questions.find(r => r.slug === k).summary[lang]);
       a = a.replace("{privacy}", enlace("privacy", tr(lang, lang === "en" ? "legal.privacy.title" : "legal.privacy.title")))
         .replace("{cookies}", enlace("cookies", tr(lang, "legal.cookies.title"))).replace("{refunds}", enlace("refunds", tr(lang, "legal.refunds.title")));
       return a;

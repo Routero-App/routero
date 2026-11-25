@@ -57,6 +57,7 @@ We share data only with providers that help us run Routero, under contracts that
 - **Cloudflare** (website and web app hosting and delivery).
 - **Stripe** (card payments, subscriptions, invoices and the billing portal). Stripe also uses payment data on its own account to prevent fraud and meet its legal obligations, under its own privacy policy (stripe.com/privacy).
 - **Apple** and **Google**, when you download the mobile app from their stores, under their own privacy policies.
+- **Google (Gmail)**, which hosts our support and privacy inbox ({{correoPrivacidad}}): it receives the messages you send us and our replies.
 
 Data also leaves Routero when you or your business choose to:
 - **Google Sheets / Google Drive**, if your business connects them.
@@ -139,7 +140,7 @@ Esta política cubre el sitio web de Routero, la aplicación web y las aplicacio
 - Quién creó o cambió cada registro y cuándo (para auditoría y para que cada usuario vea sus propias ventas).
 
 **De forma automática:**
-- Datos guardados en su dispositivo para que la app funcione sin conexión: su sesión, sus preferencias (incluido el idioma, y los ajustes de accesibilidad, guardados por separado para cada cuenta que inicia sesión en el dispositivo), una copia local de los datos del negocio y una cola de cambios pendientes.
+- Datos guardados en su dispositivo para que la app funcione sin conexión: su sesión, sus preferencias (incluido el idioma, y los ajustes de accesibilidad, guardados por separado para cada cuenta que inicia sesión en el dispositivo), una copia local de los datos del negocio y una cola de cambios por sincronizar.
 - Datos técnicos que reciben nuestros proveedores de alojamiento y base de datos cuando su dispositivo se conecta, como dirección IP, tipo de dispositivo y navegador, y registros de solicitudes. Los usan para prestar y proteger el servicio.
 - Para limitar el abuso de la prueba gratuita (una prueba por cuenta y pocas por red), cuando usted crea un negocio guardamos tres huellas irreversibles (hashes SHA-256 con sal): una de su identificador de cuenta, otra de su correo electrónico (normalizado) y otra de su dirección de red (dirección IP). Las huellas no guardan la dirección IP, el correo ni el identificador de cuenta en forma legible, y las huellas no pueden convertirse de nuevo en ellos. No se usan para publicidad, perfiles ni seguimiento.
 
@@ -166,6 +167,7 @@ Solo con proveedores que nos ayudan a operar Routero, con contratos que limitan 
 - **Cloudflare** (alojamiento y entrega del sitio y de la aplicación web).
 - **Stripe** (pagos con tarjeta, suscripciones, facturas y portal de facturación). Stripe también usa los datos de pago por cuenta propia para prevenir fraudes y cumplir sus obligaciones legales, según su propia política de privacidad (stripe.com/privacy).
 - **Apple** y **Google**, cuando descarga la app desde sus tiendas, según sus propias políticas.
+- **Google (Gmail)**, que aloja nuestro buzón de soporte y privacidad ({{correoPrivacidad}}): recibe los mensajes que nos envía y nuestras respuestas.
 
 Los datos también salen de Routero cuando usted o su negocio lo eligen:
 - **Google Sheets / Google Drive**, si su negocio los conecta.

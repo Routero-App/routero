@@ -48,11 +48,15 @@ python3 pruebas/e2e_sitio_venta.py [--capturas]    # prueba en Chrome (necesita 
 
 ## Precios
 
-Salen de `datos/planes.json`, generado por `herramientas/generar-planes.js` desde `supabase/migrations/*planes_membresia*.sql` y `*vista_facturacion*.sql` (Essential USD 39 / 3 personas, Distribution USD 69 / 7, Business USD 119 / 15; persona extra USD 10; puesta en marcha USD 99; prueba de 14 días). El archivo y la página de precios dicen que **no son definitivos**. Si cambian las migraciones, CI falla hasta regenerar el JSON.
+Salen de `datos/planes.json`, generado por `herramientas/generar-planes.js` desde `supabase/migrations/*planes_membresia*.sql` y `*vista_facturacion*.sql`: Essential USD 49 / 3 personas, Distribution USD 99 / 7, Business USD 179 / 15; anual = 10 meses; persona extra USD 15; puesta en marcha USD 99; prueba de 14 días; oferta Distribution US$69 los 2 primeros meses para negocios nuevos. **Definitivos** (aprobados el 25 nov 2026, `definitivo: true`): la página de precios ya no muestra el aviso de propuesta. Si cambian las migraciones, CI falla hasta regenerar el JSON.
+
+## Cobro en línea en la web
+
+`config.json` → `pagosHabilitados` decide los textos de compra: apagado (hoy), "Ready to buy?" y la pregunta de pago dicen que el cobro se acuerda por correo; encendido, dicen que se paga con tarjeta en Stripe desde Mi plan (`price.buy.p.online`, `faq.pay.online`). Encenderlo junto con el interruptor del servidor (`COBROS.md`, paso 6).
 
 ## Legales
 
-`legal/*.md` se convierte en `/legal/terms|privacy|refunds|cookies/` (y `/es/…`): inglés y español por separado. Mientras `legal/config.json` tenga `publicado:false`, cada página muestra el aviso de borrador, lleva `noindex` y no entra en el sitemap.
+`legal/*.md` se convierte en `/legal/terms|privacy|refunds|cookies/` (y `/es/…`): inglés y español por separado. **Publicados** (versión 2026-11-25, vigentes desde el 25 nov 2026): sin aviso de borrador, indexables y en el sitemap. Con `publicado:false` vuelven a mostrar el aviso, `noindex` y salen del sitemap.
 
 ## Seguridad y privacidad
 
@@ -70,10 +74,10 @@ actualizar el enlace de eliminar cuenta que usan las tiendas cuando cambie la di
 
 `pruebas/e2e_sitio_venta.py` arma el sitio y recorre todas las páginas en en/es: sin errores ni avisos de consola, 0 peticiones externas, enlaces internos y anclas válidos, CTAs hacia `APP_URL`, sin "La Popular" ni marcas reales, sin contenido en línea, axe-core WCAG A/AA, sin desbordes en móvil, CSP, sitemap y cambio de `APP_URL`/`SITE_URL` por entorno. Corre en `.github/workflows/pruebas.yml` (job `navegador`; el armado y `generar-planes.js --verificar` en el job `logica`).
 
-## Pendientes de decisión (Matías)
+## Pendientes (Matías)
 
-- Comprar el dominio; confirmar `routerodispatch.com` y `app.routerodispatch.com`.
-- Precios, límites y prueba **definitivos** (la web los muestra como propuesta).
-- Publicar los documentos legales (hoy borrador y `noindex`; falta fecha de vigencia).
-- Abrir o no el cobro en línea (`COBROS.md`), y el tratamiento de impuestos.
-- Estado de las apps de tiendas: la web dice "coming soon".
+- Encender el cobro en línea: cuenta de Stripe, precios, funciones y webhook (`COBROS.md`), y después `pagosHabilitados: true` aquí y en `legal/config.json`.
+- Impuestos sobre ventas con un contador (NY y PA gravan el software por suscripción; NJ en general no).
+- Aceptación legal en la app: los documentos 2026-11-25 ya están cargados en Supabase (`public.legal_documentos`), pero `aceptacionServidor` sigue en `false` y `legal_vigencia.habilitado` en `false`: el diseño actual pide las casillas en cada inicio de sesión y al guardar cada cliente; falta decidir si se pide solo una vez por versión.
+- Apps de las tiendas: la web dice "coming soon" hasta que estén publicadas.
+- Recomendado: revisión de un abogado de los documentos legales (NJ/NY/PA).

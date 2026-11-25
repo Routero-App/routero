@@ -36,10 +36,12 @@ python3 pruebas/prueba_build.py              # armado + sitio sin internet
 
 ## 4. Cómo trabajar sin pisarnos
 
-1. Antes de empezar: `git pull` en `prod`.
-2. Una rama por tema: `login`, `db-multiempresa`, `retoques-ui`… Nada se sube directo a `prod`.
-3. Pull request hacia `prod`. GitHub corre las pruebas y Cloudflare Pages te da una **dirección de vista previa** (`<rama>.routero.pages.dev`) para abrirla en el iPad.
-4. Matías aprueba y se mezcla. Al mezclar, se publica sola en app.routerodispatch.com.
+Solo hay dos ramas: **`prod`** (lo publicado) y **`test`** (donde todos trabajamos). **No se abren pull requests** por cada cambio.
+
+1. Antes de empezar: `git checkout test && git pull --rebase`.
+2. Trabaja y haz commits directo en `test`. Antes de subir: `node pruebas/correr.js` en verde, y `git pull --rebase` otra vez para traer lo de los demás.
+3. `git push`. Cloudflare Pages publica `test` en su dirección fija de vista previa (**https://test.routero-wws.pages.dev**) para probarlo en el iPad.
+4. Nunca se sube directo a `prod`. Cuando Matías decide publicar: `git push origin test:prod` (lo hace Matías o Claude). Se publica sola en app.routerodispatch.com.
 5. Base de datos: cada cambio es un archivo **nuevo** en `supabase/migrations/` (nunca editar uno ya aplicado). Al llegar a `prod` se aplica en **routero-pruebas**.
 6. Claves: en el código solo va la clave *publishable* de Supabase. Nada de `service_role`, contraseñas ni OAuth de Google en el repositorio.
 7. Deja una entrada corta en la bitácora de Notion ("Bitácora Claude ↔ ChatGPT – La Popular") con lo que hiciste.

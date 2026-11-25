@@ -1,5 +1,5 @@
 {
-  "version": "2026-11-25-borrador-4",
+  "version": "2026-11-25-borrador-5",
   "fechaVigencia": "",
   "publicado": false,
   "operador": "Matias Velasquez",
@@ -11,7 +11,7 @@
     "US-PA"
   ],
   "retencionAprobada": true,
-  "reembolsosAprobados": true,
+  "reembolsosAprobados": false,
   "derechosImagenesVerificados": true,
   "proveedoresVerificados": false,
   "seguridadRevisada": false,

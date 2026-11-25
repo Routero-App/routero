@@ -9,7 +9,7 @@ Routero uses only **strictly necessary** storage to make the app work. We do not
 
 ### 2. What Routero stores on your device
 - **Sign-in session.** Our authentication provider (Supabase) keeps your session and account-recovery tokens, in your browser's local storage (localStorage).
-- **Preferences.** Settings such as language and accessibility options, and basic profile and permission data used to show the right screens.
+- **Preferences.** Settings such as language and accessibility options (accessibility is kept separately for each account that signs in on the device), and basic profile and permission data used to show the right screens.
 - **Offline data.** A local copy of your business data and a queue of changes not yet synced, kept in your browser's IndexedDB, so the app works without internet.
 - **App cache.** A service worker stores the app's files and photos you have viewed so the app loads and works offline.
 
@@ -18,7 +18,9 @@ These items are needed to deliver the service you asked for. Some storage names 
 ### 3. Cookies from our providers
 Our website itself does not set cookies. Our hosting provider (Cloudflare) and database and authentication provider (Supabase) receive technical data, such as your IP address and request logs, when your device connects, and may use technical measures to deliver and protect the service. They do not use it to advertise to you. See the Privacy Policy for details.
 
-If you open a link to a third-party service (for example WhatsApp, maps or Google Drive), that service applies its own cookie and privacy policies.
+**Payments.** When you pay or open Manage billing, you leave Routero for Stripe's own pages (checkout.stripe.com and billing.stripe.com). Stripe runs those pages and uses its own cookies there, mainly for security and fraud prevention, under its own cookie and privacy policies. Our website and app do not load Stripe code and do not set Stripe cookies.
+
+If you open a link to another third-party service (for example WhatsApp, maps or Google Drive), that service applies its own cookie and privacy policies.
 
 ### 4. How long it stays and how to clear it
 - The sign-in session ends when you sign out or when it expires or is revoked.
@@ -43,7 +45,7 @@ Routero usa solo almacenamiento **estrictamente necesario** para que la app func
 
 ### 2. Qué guarda Routero en su dispositivo
 - **Sesión de inicio de sesión.** Nuestro proveedor de autenticación (Supabase) guarda su sesión y los tokens de recuperación de la cuenta en el almacenamiento local de su navegador (localStorage).
-- **Preferencias.** Ajustes como el idioma y la accesibilidad, y datos básicos de perfil y permisos para mostrar las pantallas correctas.
+- **Preferencias.** Ajustes como el idioma y la accesibilidad (la accesibilidad se guarda por separado para cada cuenta que inicia sesión en el dispositivo), y datos básicos de perfil y permisos para mostrar las pantallas correctas.
 - **Datos sin conexión.** Una copia local de los datos de su negocio y una cola de cambios aún no sincronizados, guardadas en IndexedDB de su navegador, para que la app funcione sin internet.
 - **Caché de la app.** Un service worker guarda los archivos de la app y las fotos que ha visto para que cargue y funcione sin conexión.
 
@@ -52,7 +54,9 @@ Estos elementos son necesarios para prestar el servicio que usted pidió. Alguno
 ### 3. Cookies de nuestros proveedores
 Nuestro sitio web no instala cookies. Nuestro proveedor de alojamiento (Cloudflare) y el de base de datos y autenticación (Supabase) reciben datos técnicos, como su dirección IP y registros de solicitudes, cuando su dispositivo se conecta, y pueden usar medidas técnicas para prestar y proteger el servicio. No los usan para mostrarle publicidad. Vea la Política de privacidad para más detalles.
 
-Si abre un enlace a un servicio de terceros (por ejemplo WhatsApp, mapas o Google Drive), ese servicio aplica sus propias políticas de cookies y privacidad.
+**Pagos.** Cuando paga o abre Administrar facturación, sale de Routero hacia las páginas propias de Stripe (checkout.stripe.com y billing.stripe.com). Stripe opera esas páginas y usa ahí sus propias cookies, sobre todo para seguridad y prevención de fraude, según sus propias políticas de cookies y privacidad. Nuestro sitio web y nuestra app no cargan código de Stripe ni instalan cookies de Stripe.
+
+Si abre un enlace a otro servicio de terceros (por ejemplo WhatsApp, mapas o Google Drive), ese servicio aplica sus propias políticas de cookies y privacidad.
 
 ### 4. Cuánto dura y cómo borrarlo
 - La sesión termina cuando cierra sesión o cuando vence o se revoca.

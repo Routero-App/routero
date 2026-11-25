@@ -84,7 +84,9 @@ function crear(ctx) {
   }
 
   function figura(lang, archivo, w, h, clave, clase) {
-    return '<figure class="captura ' + clase + '"><img src="/img/' + archivo + "-" + lang + '.webp" width="' + w + '" height="' + h + '" loading="lazy" decoding="async" alt="' + esc(tr(lang, "shots." + clave + ".alt")) + '"><figcaption>' + esc(tr(lang, "shots." + clave + ".cap")) + "</figcaption></figure>";
+    const r = contenido.demos.find(d => d.slug === archivo.replace(/^app-/, ""));
+    if (!r) return "";
+    return '<figure class="captura ' + clase + '"><img src="' + esc(r.image[lang]) + '" width="' + r.width + '" height="' + r.height + '" loading="lazy" decoding="async" alt="' + esc(r.alt[lang]) + '"><figcaption>' + esc(r.title[lang]) + "</figcaption></figure>";
   }
 
   function bandaCTA(lang) {
@@ -95,9 +97,10 @@ function crear(ctx) {
   function home(lang) {
     const t = (k, v) => esc(tr(lang, k, v));
     const feats = contenido.features.filter(r => ["pos", "del", "pay", "off"].includes(r.slug));
+    const portada = contenido.demos.find(r => r.slug === "pos");
     return '<section class="heroe"><div class="envoltura heroe__in"><div class="heroe__texto"><h1><span class="heroe__l">' + t("hero.h1a") + '</span> <span class="heroe__l">' + t("hero.h1b") + "</span></h1>" +
       "<p class=\"heroe__sub\">" + t("hero.sub") + '</p><div class="acciones"><a class="boton boton--grande" href="' + urlAlta() + '" data-cta="trial">' + t("hero.cta") + '</a><a class="boton boton--grande boton--fantasma" href="' + ruta(lang, "demo") + '">' + t("hero.how") + "</a></div><p class=\"heroe__nota\">" + t("hero.note") + "</p></div>" +
-      '<div class="heroe__visual"><div class="producto"><div class="producto__barra"><span class="producto__puntos" aria-hidden="true"><i></i><i></i><i></i></span><span>Routero / ' + t("nav.features") + '</span><span class="producto__estado">' + t("hero.offline") + '</span></div><img class="producto__pantalla" src="/img/app-pos-' + lang + '.webp" width="1920" height="1200" fetchpriority="high" alt="' + t("shots.pos.alt") + '"></div><div class="heroe__recibo">' + recibo(lang) + '</div></div></div></section>\n' +
+      '<div class="heroe__visual">' + (portada ? '<div class="producto"><div class="producto__barra"><span class="producto__puntos" aria-hidden="true"><i></i><i></i><i></i></span><span>Routero / ' + t("nav.features") + '</span><span class="producto__estado">' + t("hero.offline") + '</span></div><img class="producto__pantalla" src="' + esc(portada.image[lang]) + '" width="' + portada.width + '" height="' + portada.height + '" fetchpriority="high" alt="' + esc(portada.alt[lang]) + '"></div>' : '') + '<div class="heroe__recibo">' + recibo(lang) + '</div></div></div></section>\n' +
       '<div class="capacidades"><ul class="envoltura capacidades__in">' + ["pos", "del", "pay", "off"].map(k => '<li><span class="capacidad__icono" aria-hidden="true">' + ({pos:"&#9638;",del:"&#10003;",pay:"$",off:"&#8644;"})[k] + '</span>' + t("feat." + k + ".h") + '</li>').join("") + '</ul></div>\n' +
       '<section class="seccion seccion--tras-recibo" id="como" aria-labelledby="como-h"><div class="envoltura"><h2 id="como-h" class="titulo-seccion">' + t("how.h") + '</h2><ol class="pasos">' +
       [1, 2, 3].map(n => '<li class="paso"><span class="paso__n" aria-hidden="true">' + n + '</span><h3>' + t("how.s" + n + ".h") + "</h3><p>" + t("how.s" + n + ".p") + "</p></li>").join("") + "</ol></div></section>\n" +

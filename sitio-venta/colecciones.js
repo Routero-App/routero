@@ -18,7 +18,7 @@ function validar(r, tipo) {
     comprobarTexto(r.seo[l].description, r.slug + ".seo." + l + ".description");
   }
   if (r.order !== undefined && !Number.isFinite(r.order)) throw new Error("Orden inválido: " + r.slug);
-  for (const k of ["publishAt", "expiresAt"]) if (r[k] && (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(r[k]) || !Number.isFinite(Date.parse(r[k])))) throw new Error("Fecha UTC inválida: " + r.slug + "." + k);
+  for (const k of ["publishAt", "expiresAt"]) if (r[k] && (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(r[k]) || !Number.isFinite(Date.parse(r[k])) || new Date(r[k]).toISOString() !== r[k].replace(/Z$/, ".000Z"))) throw new Error("Fecha UTC inválida: " + r.slug + "." + k);
   if (r.publishAt && r.expiresAt && r.expiresAt <= r.publishAt) throw new Error("La caducidad debe ser posterior: " + r.slug);
   if (tipo === "features" && !["sales", "delivery", "management"].includes(r.group)) throw new Error("Grupo inválido: " + r.slug);
   if (tipo === "demos") {

@@ -7,7 +7,7 @@ const origen = path.join(root, "sitio-venta", "contenido");
 const copia = x => JSON.parse(JSON.stringify(x));
 const feature = JSON.parse(fs.readFileSync(path.join(origen, "features", "pos.json"), "utf8"));
 assert.equal(validar(feature, "features").slug, "pos");
-for (const alterar of [r => { delete r.title.es; }, r => { r.slug = "../private"; }, r => { r.group = "private"; }, r => { r.status = "public"; }, r => { r.email = "private@example.test"; }, r => { r.publishAt = "invalid"; }]) {
+for (const alterar of [r => { delete r.title.es; }, r => { r.slug = "../private"; }, r => { r.group = "private"; }, r => { r.status = "public"; }, r => { r.email = "private@example.test"; }, r => { r.publishAt = "invalid"; }, r => { r.publishAt = "2026-02-31T00:00:00Z"; }]) {
   const r = copia(feature); alterar(r); assert.throws(() => validar(r, "features"));
 }
 const demo = JSON.parse(fs.readFileSync(path.join(origen, "demos", "pos.json"), "utf8"));
@@ -54,6 +54,16 @@ try {
     assert.ok(read(p).includes("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;"), "record text must be escaped");
   }
   assert.ok(read("es/product/index.html").includes("REGISTRO_EDITADO"));
+  const demoPath = path.join(dir, "demos", "pos.json");
+  const changedDemo = JSON.parse(fs.readFileSync(demoPath, "utf8"));
+  changedDemo.alt.en = "REUSABLE_DEMO_ALT"; changedDemo.title.en = "REUSABLE_DEMO_CAPTION";
+  fs.writeFileSync(demoPath, JSON.stringify(changedDemo)); build();
+  for (const p of ["index.html", "demo/index.html"]) {
+    assert.ok(read(p).includes("REUSABLE_DEMO_ALT"), p);
+    assert.ok(read(p).includes("REUSABLE_DEMO_CAPTION"), p);
+  }
+  changedDemo.status = "draft"; fs.writeFileSync(demoPath, JSON.stringify(changedDemo)); build();
+  for (const p of ["index.html", "demo/index.html"]) assert.ok(!read(p).includes("REUSABLE_DEMO_ALT"), "unpublished screenshot: " + p);
   const guide = path.join(dir, "guides", "before-your-route.json");
   const g = JSON.parse(fs.readFileSync(guide, "utf8")); g.status = "draft"; fs.writeFileSync(guide, JSON.stringify(g));
   build();

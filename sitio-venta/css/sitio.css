@@ -80,7 +80,7 @@ a:hover { color: var(--verde-oscuro); }
 .heroe__sub { margin-top: 1.5rem; max-width: 34rem; font-size: 1.2rem; line-height: 1.55; color: rgba(255, 255, 255, 0.92); }
 .heroe .acciones { margin-top: 2rem; }
 .heroe__nota { margin-top: 1.1rem; color: rgba(255, 255, 255, 0.86); font-size: 0.98rem; }
-.heroe__visual { position: relative; min-width: 0; padding: 2rem 0 7rem; }
+.heroe__visual { position: relative; min-height: 20rem; min-width: 0; padding: 2rem 0 7rem; }
 .producto { position: relative; width: 100%; border: 6px solid var(--tinta); border-radius: 16px; overflow: hidden; background: var(--blanco); box-shadow: 14px 18px 0 rgba(9, 36, 105, .24); }
 .producto__barra { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .6rem .7rem; background: var(--tinta); color: #fff; font-size: .72rem; }
 .producto__puntos { display: flex; gap: 4px; margin-right: .25rem; }
@@ -265,7 +265,7 @@ a:hover { color: var(--verde-oscuro); }
   .capacidades__in { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
   .capacidades li { align-items: flex-start; font-size: .86rem; }
   .capacidad__icono { flex: none; }
-  .menu ul { justify-content: space-between; gap: .25rem .5rem; }
+  .menu ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 .75rem; }
   .cabecera__in { column-gap: .4rem; }
   .cabecera__acc { gap: .45rem; }
   .marca { gap: .3rem; }

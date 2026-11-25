@@ -201,5 +201,7 @@
   "offer.cta": "Solicitar la oferta",
   "offer.subject": "Oferta Distribution: 2 meses por US$69",
   "offer.manual": "Solicítela por correo: verificamos que sea cliente nuevo y confirmamos las condiciones antes del pago. No se aplica automáticamente al crear la cuenta.",
-  "offer.link": "Condiciones y reembolsos"
+  "offer.link": "Condiciones y reembolsos",
+  "offer.period": "por tus primeros 2 meses",
+  "offer.wasSr": "Precio normal:"
 }

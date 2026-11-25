@@ -96,7 +96,10 @@ function crear(ctx) {
   /* ---------- p�ginas ---------- */
   function oferta(lang) {
     const t = k => esc(tr(lang, k));
-    return '<section class="seccion seccion--menta" aria-labelledby="oferta-h"><div class="envoltura"><p class="nota">' + t("offer.badge") + '</p><h2 id="oferta-h" class="titulo-seccion">' + t("offer.h") + '</h2><p class="intro">' + t("offer.p") + '</p><p>' + t("offer.terms") + '</p><p class="nota">' + t("offer.manual") + '</p><div class="acciones"><a class="boton" href="mailto:' + esc(config.SOPORTE) + '?subject=' + encodeURIComponent(tr(lang, "offer.subject")) + '">' + t("offer.cta") + '</a><a href="' + ruta(lang, "refunds") + '">' + t("offer.link") + '</a></div></div></section>';
+    return '<section class="seccion seccion--menta" aria-labelledby="oferta-h"><div class="envoltura"><div class="oferta">' +
+      '<div class="oferta__precio"><p class="oferta__marca">' + t("offer.badge") + '</p><p class="oferta__monto">US$69</p><p class="oferta__periodo">' + t("offer.period") + '</p><p class="oferta__antes"><span class="visualmente-oculto">' + t("offer.wasSr") + ' </span><s>US$198</s></p></div>' +
+      '<div class="oferta__texto"><h2 id="oferta-h" class="titulo-seccion">' + t("offer.h") + '</h2><p class="oferta__lead">' + t("offer.p") + '</p><p class="oferta__cond">' + t("offer.terms") + '</p><p class="oferta__nota">' + t("offer.manual") + '</p>' +
+      '<div class="acciones"><a class="boton" href="mailto:' + esc(config.SOPORTE) + '?subject=' + encodeURIComponent(tr(lang, "offer.subject")) + '">' + t("offer.cta") + '</a><a class="oferta__enlace" href="' + ruta(lang, "refunds") + '">' + t("offer.link") + '</a></div></div></div></div></section>';
   }
 
   function home(lang) {
@@ -131,7 +134,7 @@ function crear(ctx) {
       return '<li class="plan' + (destacado ? " plan--destacado" : "") + '"><h3 class="plan__nombre" id="plan-' + p.id + '">' + esc(p.nombre) + "</h3>" +
         (destacado ? '<p class="plan__marca">' + t("price.same") + "</p>" : "") +
         '<p class="plan__desc">' + t("price." + nombreLargo[p.id] + ".p") + '</p><p class="plan__precio"><span class="plan__monto">' + dinero(p.mensual_centavos) + '</span> <span class="plan__unidad">USD ' + t("price.month") + "</span></p>" +
-        '<ul class="plan__lista">' + items.join("") + '</ul><a class="boton ' + (destacado ? "" : "boton--claro ") + 'plan__cta" href="' + urlAlta() + '" data-cta="trial" aria-describedby="plan-' + p.id + '">' + t("price.cta") + "</a>" + (destacado ? '<p class="plan__desc"><strong>' + t("offer.h") + '</strong><br>' + t("offer.badge") + ' · <a class="boton boton--claro" href="#oferta-h">' + t("offer.cta") + '</a></p>' : "") + "</li>";
+        '<ul class="plan__lista">' + items.join("") + '</ul><a class="boton ' + (destacado ? "" : "boton--claro ") + 'plan__cta" href="' + urlAlta() + '" data-cta="trial" aria-describedby="plan-' + p.id + '">' + t("price.cta") + "</a>" + (destacado ? '<div class="plan__oferta"><p><strong>' + t("offer.h") + '</strong><br>' + t("offer.badge") + '</p><a class="boton boton--claro" href="#oferta-h">' + t("offer.cta") + '</a></div>' : "") + "</li>";
     }).join("");
     const visible = '<span class="visualmente-oculto">';
     const si = '<svg class="marca-si" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3 8.5l3.2 3.2L13 4.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' + visible + t("price.cmp.yes") + "</span>";

@@ -201,5 +201,7 @@
   "offer.cta": "Request the offer",
   "offer.subject": "Distribution offer: 2 months for US$69",
   "offer.manual": "Request by email: we check new-customer eligibility and confirm the terms before payment. Creating an account does not apply the offer automatically.",
-  "offer.link": "Terms and refunds"
+  "offer.link": "Terms and refunds",
+  "offer.period": "for your first 2 months",
+  "offer.wasSr": "Regular price:"
 }

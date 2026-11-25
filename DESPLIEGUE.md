@@ -10,7 +10,7 @@ Workers & Pages → Create → Pages → Connect to Git → este repositorio:
 | Campo | Valor |
 |---|---|
 | Project name | `routero` |
-| Production branch | `main` |
+| Production branch | `prod` |
 | Framework preset | `None` |
 | Build command | `node herramientas/build-pages.js app` |
 | Build output directory | `dist/sitio` |
@@ -31,7 +31,7 @@ No hace falta `_redirects`: el `netlify.toml` nunca tuvo `[[redirects]]` y la ap
 | Campo | Valor |
 |---|---|
 | Project name | `routero-venta` |
-| Production branch | `main` |
+| Production branch | `prod` |
 | Framework preset | `None` |
 | Build command | `node herramientas/build-pages.js venta` |
 | Build output directory | `sitio-venta/dist` |
@@ -65,7 +65,7 @@ el iPad) o desactivar en Settings → Builds & deployments → *Preview deployme
 - 20 000 archivos por sitio, 25 MiB por archivo, 100 dominios personalizados por proyecto.
 - `_headers`: máximo 100 reglas y 2000 caracteres por cabecera. `_redirects`: 2000 estáticas + 100 dinámicas.
 
-Con dos proyectos, cada push a `main` gasta 2 builds. Si se acercan al límite: desactivar vistas previas en `routero-venta` o usar
+Con dos proyectos, cada push a `prod` gasta 2 builds. Si se acercan al límite: desactivar vistas previas en `routero-venta` o usar
 *Build watch paths* (p. ej. `sitio-venta/*`, `legal/*`, `iconos/*` para la venta).
 
 ## 5. Probar en local lo mismo que publica Pages

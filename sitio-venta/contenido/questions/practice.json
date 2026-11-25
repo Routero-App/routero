@@ -1,0 +1,23 @@
+{
+  "slug": "practice",
+  "status": "published",
+  "order": 17,
+  "title": {
+    "en": "Can I practice before I load my own data?",
+    "es": "¿Puedo practicar antes de cargar mis datos?"
+  },
+  "summary": {
+    "en": "Yes. One tap loads made-up products, customers and sales so you can try a sale, a delivery and a receipt. One tap deletes them again.",
+    "es": "Sí. Con un toque se cargan productos, clientes y ventas inventados para probar una venta, una entrega y un recibo. Con otro toque se borran."
+  },
+  "seo": {
+    "en": {
+      "title": "Can I practice before I load my own data? | Routero",
+      "description": "Yes. One tap loads made-up products, customers and sales so you can try a sale, a delivery and a receipt. One tap deletes them again."
+    },
+    "es": {
+      "title": "¿Puedo practicar antes de cargar mis datos? | Routero",
+      "description": "Sí. Con un toque se cargan productos, clientes y ventas inventados para probar una venta, una entrega y un recibo. Con otro toque se borran."
+    }
+  }
+}

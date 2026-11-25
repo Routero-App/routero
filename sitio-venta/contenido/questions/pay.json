@@ -1,0 +1,23 @@
+{
+  "slug": "pay",
+  "status": "published",
+  "order": 18,
+  "title": {
+    "en": "How do I pay and how do I cancel?",
+    "es": "¿Cómo pago y cómo cancelo?"
+  },
+  "summary": {
+    "en": "Online payment is not open yet. For now we arrange payment directly with you by email. You can cancel as described in the {refunds}.",
+    "es": "El pago en línea aún no está abierto. Por ahora acordamos el pago directamente con usted por correo. Puede cancelar como describe la {refunds}."
+  },
+  "seo": {
+    "en": {
+      "title": "How do I pay and how do I cancel? | Routero",
+      "description": "Online payment is not open yet. For now we arrange payment directly with you by email. You can cancel as described in the {refunds}."
+    },
+    "es": {
+      "title": "¿Cómo pago y cómo cancelo? | Routero",
+      "description": "El pago en línea aún no está abierto. Por ahora acordamos el pago directamente con usted por correo. Puede cancelar como describe la {refunds}."
+    }
+  }
+}

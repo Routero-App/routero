@@ -121,4 +121,143 @@ reset role;
 select pg_temp.check_((select count(*) from routero_private.stripe_eventos)=8,'Every event recorded once');
 select pg_temp.check_((select count(*) from routero_private.suscripcion_pagos where empresa_id='ec000000-0000-0000-0000-000000000001' and referencia='Stripe in_1' and monto_centavos=6900 and moneda='USD')=1,'Payment recorded once');
 select pg_temp.check_(exists(select 1 from routero_private.suscripcion_historial where empresa_id='ec000000-0000-0000-0000-000000000001' and accion='stripe_payment' and actor is null),'Audit history');
+
+-- ===========================================================================
+-- Distribution new-customer offer (20261125000300): US$69 for the first 2 months, then US$99/month
+-- ===========================================================================
+create function pg_temp.act(n integer) returns void language sql as $$ select set_config('request.jwt.claim.sub','ac000000-0000-0000-0000-'||lpad(n::text,12,'0'),true) $$;
+create function pg_temp.disp(e text) returns jsonb language sql as $$ select public.routero_oferta_disponible(e::uuid) $$;
+create function pg_temp.co(e text, plan text, ciclo text, oferta text) returns jsonb language sql as $$
+ select public.routero_checkout_datos(e::uuid, plan, ciclo, false, '{"terminos":true,"privacidad":true,"recurrente":true}', oferta) $$;
+create function pg_temp.canjes() returns bigint language sql security definer as $$ select count(*) from routero_private.ofertas_canjeadas $$;
+insert into auth.users(id,email) values
+ ('ac000000-0000-0000-0000-000000000010','owner.offer@oferta.test'),
+ ('ac000000-0000-0000-0000-000000000011','seller.offer@oferta.test'),
+ ('ac000000-0000-0000-0000-000000000012','paid.offer@oferta.test'),
+ ('ac000000-0000-0000-0000-000000000013','Owner.Offer+again@oferta.test'),
+ ('ac000000-0000-0000-0000-000000000014','fresh.offer@oferta.test'),
+ ('ac000000-0000-0000-0000-000000000015','two.offer@oferta.test'),
+ ('ac000000-0000-0000-0000-000000000016','founder.offer@oferta.test'),
+ ('ac000000-0000-0000-0000-000000000017','webhook.offer@oferta.test');
+insert into public.empresas(id,nombre,creador_id) values
+ ('ec000000-0000-0000-0000-0000000000a1','Offer O1','ac000000-0000-0000-0000-000000000010'),
+ ('ec000000-0000-0000-0000-0000000000a2','Offer founder','ac000000-0000-0000-0000-000000000016'),
+ ('ec000000-0000-0000-0000-0000000000a3','Offer paid','ac000000-0000-0000-0000-000000000012'),
+ ('ec000000-0000-0000-0000-0000000000a6','Offer fresh','ac000000-0000-0000-0000-000000000014'),
+ ('ec000000-0000-0000-0000-0000000000a7','Offer two A (paid)','ac000000-0000-0000-0000-000000000015'),
+ ('ec000000-0000-0000-0000-0000000000a8','Offer two B (new)','ac000000-0000-0000-0000-000000000015'),
+ ('ec000000-0000-0000-0000-0000000000a9','Offer webhook only','ac000000-0000-0000-0000-000000000017');
+insert into public.membresias(empresa_id,usuario_id,rol) values
+ ('ec000000-0000-0000-0000-0000000000a1','ac000000-0000-0000-0000-000000000010','dueno'),
+ ('ec000000-0000-0000-0000-0000000000a1','ac000000-0000-0000-0000-000000000011','vendedor'),
+ ('ec000000-0000-0000-0000-0000000000a2','ac000000-0000-0000-0000-000000000016','dueno'),
+ ('ec000000-0000-0000-0000-0000000000a3','ac000000-0000-0000-0000-000000000012','dueno'),
+ ('ec000000-0000-0000-0000-0000000000a6','ac000000-0000-0000-0000-000000000014','dueno'),
+ ('ec000000-0000-0000-0000-0000000000a7','ac000000-0000-0000-0000-000000000015','dueno'),
+ ('ec000000-0000-0000-0000-0000000000a8','ac000000-0000-0000-0000-000000000015','dueno');
+select pg_temp.check_((select not activa and stripe_precio is null and monto_centavos=6900 and meses=2 and plan_id='distribucion' from routero_private.ofertas where id='distribucion-2m-69'),'Offer is seeded inactive');
+select public.routero_operador_cambiar('ec000000-0000-0000-0000-0000000000a2',(select version from routero_private.suscripciones where empresa_id='ec000000-0000-0000-0000-0000000000a2'),'5e000000-0000-0000-0000-0000000000a2','{"plan_id":"distribucion-fundador"}','Founding customer')
+ from (select pg_temp.act(3)) x;
+insert into routero_private.suscripcion_pagos(empresa_id,id,monto_centavos,moneda,fecha,referencia) values
+ ('ec000000-0000-0000-0000-0000000000a3',gen_random_uuid(),9900,'USD',now(),'Stripe in_old'),
+ ('ec000000-0000-0000-0000-0000000000a7',gen_random_uuid(),9900,'USD',now(),'Stripe in_old2');
+
+set local role authenticated; select pg_temp.act(10);
+-- Inactive: not offered, and the checkout refuses it
+select pg_temp.check_((pg_temp.disp('ec000000-0000-0000-0000-0000000000a1')->>'disponible')='false','Inactive offer is not offered');
+select pg_temp.fail($q$select pg_temp.co('ec000000-0000-0000-0000-0000000000a1','distribucion','mensual','distribucion-2m-69')$q$,'22023');
+-- Only the operator configures it
+select pg_temp.fail($q$select public.routero_operador_oferta('distribucion-2m-69','price_offer69',true)$q$,'42501');
+select pg_temp.act(3);
+select pg_temp.fail($q$select public.routero_operador_oferta('distribucion-2m-69',null,true)$q$,'22023');
+select pg_temp.fail($q$select public.routero_operador_oferta('distribucion-2m-69','not-a-price',true)$q$,'22023');
+select pg_temp.fail($q$select public.routero_operador_oferta('nope','price_offer69',true)$q$,'22023');
+select pg_temp.check_((public.routero_operador_oferta('distribucion-2m-69','price_offer69',true)->>'activa')='true','Operator activates the offer');
+select pg_temp.fail($q$select * from routero_private.ofertas$q$,'42501');
+select pg_temp.fail($q$select * from routero_private.ofertas_canjeadas$q$,'42501');
+
+-- Eligible new company (a free trial does not disqualify)
+select pg_temp.act(10);
+select pg_temp.check_((select (d->>'disponible')='true' and d->>'oferta_id'='distribucion-2m-69' and d->>'plan_id'='distribucion' and d->>'monto_centavos'='6900' and d->>'meses'='2'
+ from pg_temp.disp('ec000000-0000-0000-0000-0000000000a1') d),'Offer available to a new company on a free trial');
+select pg_temp.act(11);
+select pg_temp.fail($q$select pg_temp.disp('ec000000-0000-0000-0000-0000000000a1')$q$,'42501');
+select pg_temp.fail($q$select pg_temp.co('ec000000-0000-0000-0000-0000000000a1','distribucion','mensual','distribucion-2m-69')$q$,'42501');
+select pg_temp.act(10);
+select pg_temp.check_((select d->>'oferta_id'='distribucion-2m-69' and d->>'oferta_precio'='price_offer69' and d->>'precio'='price_distM' and d->>'extras'='0' and d->>'extra_centavos_promo' is null
+  and (d->>'trial_end')::bigint between extract(epoch from now()+interval '2 months')::bigint-5 and extract(epoch from now()+interval '2 months')::bigint+5
+ from pg_temp.co('ec000000-0000-0000-0000-0000000000a1','distribucion','mensual','distribucion-2m-69') d),'Checkout data carries the offer and trial_end = now + 2 months');
+select pg_temp.check_((pg_temp.co('ec000000-0000-0000-0000-0000000000a1','distribucion','mensual',null)->>'oferta_id') is null,'Without p_oferta nothing changes');
+select pg_temp.fail($q$select pg_temp.co('ec000000-0000-0000-0000-0000000000a1','distribucion','anual','distribucion-2m-69')$q$,'22023');
+select pg_temp.fail($q$select pg_temp.co('ec000000-0000-0000-0000-0000000000a1','esencial','mensual','distribucion-2m-69')$q$,'22023');
+select pg_temp.fail($q$select pg_temp.co('ec000000-0000-0000-0000-0000000000a1','distribucion','mensual','no-such-offer')$q$,'22023');
+-- Extra people: promo cents = monthly extra x 2 months
+reset role;
+insert into public.membresias(empresa_id,usuario_id,rol) select 'ec000000-0000-0000-0000-0000000000a1',('ac000000-0000-0000-0000-0000000001'||lpad(i::text,2,'0'))::uuid,'vendedor' from generate_series(1,6) i;
+set local role authenticated; select pg_temp.act(10);
+select pg_temp.check_((select d->>'extras'='1' and d->>'precio_extra'='price_extraM' and d->>'extra_centavos_promo'='3000' from pg_temp.co('ec000000-0000-0000-0000-0000000000a1','distribucion','mensual','distribucion-2m-69') d),'Extra people: 2 months of extras');
+reset role;
+update public.membresias set activa=false where empresa_id='ec000000-0000-0000-0000-0000000000a1' and usuario_id::text like 'ac000000-0000-0000-0000-0000000001%';
+set local role authenticated;
+
+-- Ineligible: founding plan, a paid invoice, another business of the same creator that paid
+select pg_temp.act(16);
+select pg_temp.check_((pg_temp.disp('ec000000-0000-0000-0000-0000000000a2')->>'disponible')='false','Founding plan is not eligible');
+select pg_temp.fail($q$select pg_temp.co('ec000000-0000-0000-0000-0000000000a2','distribucion','mensual','distribucion-2m-69')$q$,'22023');
+select pg_temp.act(12);
+select pg_temp.check_((pg_temp.disp('ec000000-0000-0000-0000-0000000000a3')->>'disponible')='false','A company with a paid invoice is not eligible');
+select pg_temp.fail($q$select pg_temp.co('ec000000-0000-0000-0000-0000000000a3','distribucion','mensual','distribucion-2m-69')$q$,'22023');
+select pg_temp.act(15);
+select pg_temp.check_((pg_temp.disp('ec000000-0000-0000-0000-0000000000a8')->>'disponible')='false','A new company of someone whose other company paid is not eligible');
+select pg_temp.act(14);
+select pg_temp.check_((pg_temp.disp('ec000000-0000-0000-0000-0000000000a6')->>'disponible')='true','Unrelated new company is eligible');
+
+-- Redemption through the webhook (service role)
+reset role; set local role service_role;
+select pg_temp.check_((public.routero_stripe_evento('{"id":"evt_of1","tipo":"checkout.session.completed","empresa_id":"ec000000-0000-0000-0000-0000000000a1","cliente":"cus_O1","suscripcion":"sub_O1","ciclo":"mensual","plan_id":"distribucion","oferta":"distribucion-2m-69","usuario_id":"ac000000-0000-0000-0000-000000000010"}')->>'accion')='stripe_checkout','Offer checkout completed');
+select pg_temp.check_(pg_temp.canjes()=1,'One redemption recorded (creator and payer are the same person)');
+select pg_temp.check_((public.routero_stripe_evento('{"id":"evt_of1","tipo":"checkout.session.completed","empresa_id":"ec000000-0000-0000-0000-0000000000a1","cliente":"cus_O1","suscripcion":"sub_O1","oferta":"distribucion-2m-69","usuario_id":"ac000000-0000-0000-0000-000000000010"}')->>'duplicado')='true','Repeated event ignored');
+select public.routero_stripe_evento('{"id":"evt_of2","tipo":"checkout.session.completed","empresa_id":"ec000000-0000-0000-0000-0000000000a1","cliente":"cus_O1","suscripcion":"sub_O1","oferta":"distribucion-2m-69","usuario_id":"ac000000-0000-0000-0000-000000000010"}');
+select pg_temp.check_(pg_temp.canjes()=1,'A second event for the same business adds no row');
+select public.routero_stripe_evento('{"id":"evt_of3","tipo":"checkout.session.completed","empresa_id":"ec000000-0000-0000-0000-0000000000a9","cliente":"cus_O6","suscripcion":"sub_O6","oferta":"BAD offer!","usuario_id":"nope"}');
+select pg_temp.check_(pg_temp.canjes()=1,'A malformed offer id or user id records nothing');
+select public.routero_stripe_evento('{"id":"evt_of4","tipo":"checkout.session.completed","empresa_id":"ec000000-0000-0000-0000-0000000000a9","cliente":"cus_O6","suscripcion":"sub_O6"}');
+select pg_temp.check_(pg_temp.canjes()=1,'Checkout without an offer records nothing');
+-- The $69 invoice: one-time line + trialing recurring line ending at trial_end -> active until trial_end, 6900 recorded
+select pg_temp.check_((public.routero_stripe_evento(jsonb_build_object('id','evt_of5','tipo','invoice.paid','cliente','cus_O1','suscripcion','sub_O1','plan_id','distribucion','ciclo','mensual',
+ 'periodo_fin',extract(epoch from now()+interval '2 months')::bigint,'monto_centavos',6900,'moneda','usd','factura','in_of1'))->>'accion')='stripe_payment','Offer invoice paid');
+reset role;
+select pg_temp.check_((select estado='activa' and proximo_cobro>now()+interval '59 days' and proximo_cobro<now()+interval '63 days' from routero_private.suscripciones where empresa_id='ec000000-0000-0000-0000-0000000000a1'),'Active until the trial end (2 months)');
+select pg_temp.check_((select count(*) from routero_private.suscripcion_pagos where empresa_id='ec000000-0000-0000-0000-0000000000a1' and monto_centavos=6900)=1,'US$69 recorded once');
+
+-- After redemption: same user, new company, and even after deleting the first company or using an e-mail alias
+reset role;
+insert into public.empresas(id,nombre,creador_id) values ('ec000000-0000-0000-0000-0000000000a4','Offer O4','ac000000-0000-0000-0000-000000000010'),
+ ('ec000000-0000-0000-0000-0000000000a5','Offer O5','ac000000-0000-0000-0000-000000000013');
+insert into public.membresias(empresa_id,usuario_id,rol) values ('ec000000-0000-0000-0000-0000000000a4','ac000000-0000-0000-0000-000000000010','dueno'),
+ ('ec000000-0000-0000-0000-0000000000a5','ac000000-0000-0000-0000-000000000013','dueno');
+set local role authenticated; select pg_temp.act(10);
+select pg_temp.check_((pg_temp.disp('ec000000-0000-0000-0000-0000000000a4')->>'disponible')='false','Same user: a new company is not eligible');
+select pg_temp.fail($q$select pg_temp.co('ec000000-0000-0000-0000-0000000000a4','distribucion','mensual','distribucion-2m-69')$q$,'22023');
+reset role;
+set local session_replication_role = replica;   -- skip the creator-keeps-management guard; the account-deletion job does its own cleanup
+do $$ declare r record; begin
+ for r in select c.conrelid::regclass t, a.attname col from pg_constraint c join pg_attribute a on a.attrelid=c.conrelid and a.attnum=c.conkey[1]
+  where c.confrelid='public.empresas'::regclass and c.contype='f' and c.conrelid<>'routero_private.ofertas_canjeadas'::regclass loop
+  execute format('delete from %s where %I=%L', r.t, r.col, 'ec000000-0000-0000-0000-0000000000a1');
+ end loop; end $$;
+reset session_replication_role;
+delete from public.empresas where id='ec000000-0000-0000-0000-0000000000a1';
+select pg_temp.check_((select count(*) from routero_private.ofertas_canjeadas where empresa_id is null)=1,'Ledger row survives deleting the company');
+set local role authenticated; select pg_temp.act(10);
+select pg_temp.check_((pg_temp.disp('ec000000-0000-0000-0000-0000000000a4')->>'disponible')='false','Still not eligible after deleting the first company');
+select pg_temp.act(13);
+select pg_temp.check_((pg_temp.disp('ec000000-0000-0000-0000-0000000000a5')->>'disponible')='false','Same normalized e-mail (alias) is not eligible');
+select pg_temp.act(14);
+select pg_temp.check_((pg_temp.disp('ec000000-0000-0000-0000-0000000000a6')->>'disponible')='true','An unrelated user is still eligible');
+-- Payments off: not offered
+reset role; update routero_private.pagos set habilitado=false;
+set local role authenticated; select pg_temp.act(14);
+select pg_temp.check_((pg_temp.disp('ec000000-0000-0000-0000-0000000000a6')->>'disponible')='false','Not offered while payments are off');
+reset role; update routero_private.pagos set habilitado=true;
 rollback;

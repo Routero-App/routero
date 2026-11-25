@@ -89,14 +89,12 @@
       choferPreferido(c, cfg) +
       "</div></fieldset>" +
       '<fieldset class="seccion"><legend>' + LP.t("pos.u") + '</legend><div class="campo"><label for="cf-notas">' + LP.t("pos.u") + '</label><textarea id="cf-notas" name="notas" rows="3">' + esc(c.notas) + "</textarea></div></fieldset>" +
-      LP.campos.formHtml("clientes", c.campos, { deshabilitado: !LP.permisos.puede("clientes:editar") }) +
-      (LP.legal && LP.login && LP.login.activo ? LP.legal.casillasHtml("cliente_guardar") : "") + "</form>";
+      LP.campos.formHtml("clientes", c.campos, { deshabilitado: !LP.permisos.puede("clientes:editar") }) + "</form>";
   }
 
   /** Lee y valida. Devuelve el cliente listo o null (y marca los errores). */
   function leer(el, base) {
     ui.limpiarErrores(el);
-    if (LP.legal && !LP.legal.validar(el)) return null;
     var f = ui.leerForm(el);
     var c = U.clonar(base);
     Object.keys(f).forEach(function (k) { c[k] = typeof f[k] === "string" ? f[k].trim() : f[k]; });
@@ -130,8 +128,6 @@
       { titulo: LP.t("cli.1b"), textoSi: LP.t("pos.2k"), textoNo: LP.t("cli.1c") }) : Promise.resolve(true);
     return paso.then(async function (si) {
       if (!si) return null;
-      mismaPersona();
-      if (LP.legal && LP.login && LP.login.activo) await LP.legal.registrarActual("cliente_guardar");
       mismaPersona();
       return D.guardarCliente(c);
     });

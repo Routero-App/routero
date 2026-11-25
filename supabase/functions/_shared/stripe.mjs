@@ -50,6 +50,8 @@ export async function firmar(cuerpo, secreto, t) {
 }
 
 function id(v, prefijo) { const s = v && typeof v === "object" ? v.id : v; return typeof s === "string" && s.indexOf(prefijo) === 0 ? s : null; }
+function uuidMin(v) { return typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v) ? v : null; }
+function ofertaId(v) { return typeof v === "string" && /^[a-z0-9-]{1,60}$/.test(v) ? v : null; }
 function meta(o) { return (o && typeof o === "object" && o.metadata && typeof o.metadata === "object") ? o.metadata : {}; }
 function finPeriodo(o) {
   const items = o && o.items && Array.isArray(o.items.data) ? o.items.data : [];
@@ -66,7 +68,8 @@ export function resumirEvento(ev) {
     if (o.mode !== "subscription") return null;
     const m = meta(o);
     return Object.assign(base, { empresa_id: o.client_reference_id || m.empresa_id || null, cliente: id(o.customer, "cus_"),
-      suscripcion: id(o.subscription, "sub_"), plan_id: m.plan_id || null, ciclo: m.ciclo || null });
+      suscripcion: id(o.subscription, "sub_"), plan_id: m.plan_id || null, ciclo: m.ciclo || null,
+      oferta: ofertaId(m.oferta), usuario_id: uuidMin(m.usuario_id) });
   }
   if (ev.type === "invoice.paid" || ev.type === "invoice.payment_failed") {
     const det = (o.parent && o.parent.subscription_details) || o.subscription_details || {};
@@ -88,18 +91,30 @@ export function resumirEvento(ev) {
   return null;
 }
 
-/** Parámetros de la Checkout Session a partir de lo que devolvió routero_checkout_datos. */
+/** Parámetros de la Checkout Session a partir de lo que devolvió routero_checkout_datos.
+    Con oferta de cliente nuevo (d.oferta_id): además del precio mensual normal va una línea de pago único (el precio de la oferta)
+    y, si hay personas adicionales, otra línea de pago único con sus primeros meses; subscription_data.trial_end (calculado en el servidor)
+    hace que Stripe cobre esas líneas ahora y empiece el cobro mensual al terminar. Con descuento/oferta no se admiten códigos promocionales. */
 export function sesionCheckout(d, appUrl, terminos) {
   const items = [{ price: d.precio, quantity: 1 }];
   if (d.extras > 0 && d.precio_extra) items.push({ price: d.precio_extra, quantity: d.extras });
   if (d.asistencia) items.push({ price: d.asistencia, quantity: 1 });
+  const oferta = d.oferta_id ? d : null;
+  if (oferta) {
+    items.push({ price: d.oferta_precio, quantity: 1 });
+    if (d.extras > 0 && Number.isSafeInteger(d.extra_centavos_promo) && d.extra_centavos_promo > 0)
+      items.push({ price_data: { currency: "usd", unit_amount: d.extra_centavos_promo, product_data: { name: "Extra people — first " + (d.oferta_meses || 2) + " months" } }, quantity: d.extras });
+  }
   const md = { empresa_id: d.empresa_id, plan_id: d.plan_id, ciclo: d.ciclo, usuario_id: d.usuario_id || "", terminos: terminos || "" };
+  if (oferta) md.oferta = d.oferta_id;
   const p = {
     mode: "subscription", line_items: items, client_reference_id: d.empresa_id,
     success_url: appUrl + "/#/plan?pago=listo", cancel_url: appUrl + "/#/plan/billing?pago=cancelado",
-    allow_promotion_codes: "true", billing_address_collection: "auto",
+    billing_address_collection: "auto",
     metadata: md, subscription_data: { metadata: md, description: "Routero " + d.plan_id + " (" + d.ciclo + ")" }
   };
+  if (oferta) p.subscription_data.trial_end = d.trial_end;
+  else p.allow_promotion_codes = "true";
   if (d.cliente) p.customer = d.cliente;
   else if (d.correo) p.customer_email = d.correo;
   return p;
@@ -152,12 +167,16 @@ export function crearHandlerPersona(op) {
       }
       if (typeof b.plan_id !== "string" || !["mensual", "anual"].includes(b.ciclo) || !b.consentimiento || typeof b.consentimiento !== "object")
         return responder({ error: "Invalid request" }, 400);
+      if (b.oferta !== undefined && b.oferta !== null && ofertaId(b.oferta) === null) return responder({ error: "Invalid request" }, 400);
+      const oferta = ofertaId(b.oferta);
       const c = b.consentimiento;
-      const r = await sb.rpc("routero_checkout_datos", { p_empresa: b.empresa_id, p_plan: b.plan_id, p_ciclo: b.ciclo, p_asistencia: b.asistencia === true,
-        p_consentimiento: { terminos: c.terminos === true, privacidad: c.privacidad === true, recurrente: c.recurrente === true } });
+      const args = { p_empresa: b.empresa_id, p_plan: b.plan_id, p_ciclo: b.ciclo, p_asistencia: b.asistencia === true,
+        p_consentimiento: { terminos: c.terminos === true, privacidad: c.privacidad === true, recurrente: c.recurrente === true } };
+      if (oferta) args.p_oferta = oferta;
+      const r = await sb.rpc("routero_checkout_datos", args);
       if (r.error) { const e = errorRpc(r.error); if (e) return responder({ error: e.error }, e.status); throw r.error; }
-      // Misma petición (empresa, plan, ciclo, personas, minuto) = misma sesión: un doble clic no crea dos.
-      const idem = ["routero", r.data.empresa_id, r.data.plan_id, r.data.ciclo, r.data.extras, !!r.data.asistencia, Math.floor(Date.now() / 60000)].join(":");
+      // Misma petición (empresa, plan, ciclo, personas, oferta, minuto) = misma sesión: un doble clic no crea dos.
+      const idem = ["routero", r.data.empresa_id, r.data.plan_id, r.data.ciclo, r.data.extras, !!r.data.asistencia, r.data.oferta_id || "", Math.floor(Date.now() / 60000)].join(":");
       const s = await llamarStripe(fetcher, stripeClave, "checkout/sessions", sesionCheckout(r.data, appUrl, terminos), idem);
       return responder({ url: s.url });
     } catch (e) {

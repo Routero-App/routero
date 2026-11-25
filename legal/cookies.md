@@ -66,7 +66,7 @@ Si abre un enlace a otro servicio de terceros (por ejemplo WhatsApp, mapas o Goo
 - La sesión termina cuando cierra sesión o cuando vence o se revoca.
 - Las preferencias, los datos sin conexión y las cachés quedan en su dispositivo hasta que se reemplacen o usted los elimine. Cerrar sesión no siempre borra los registros del negocio de un dispositivo compartido; evite usar Routero en dispositivos compartidos sin cerrar sesión y borrar los datos del sitio.
 - Para borrar todo: elimine la app o borre los datos del sitio de Routero en la configuración de su navegador (cookies y datos del sitio). Luego Routero no funcionará sin conexión y deberá iniciar sesión de nuevo.
-- **Antes de borrar, sincronice sus cambios pendientes.** Borrar el almacenamiento elimina las ventas y recibos sin sincronizar que solo están en su dispositivo.
+- **Antes de borrar, sincronice los cambios que aún no se han enviado.** Borrar el almacenamiento elimina las ventas y recibos sin sincronizar que solo están en su dispositivo.
 
 ### 5. Consentimiento y sus opciones
 No usamos cookies opcionales, así que no hay nada que aceptar ni rechazar. Si algún día añadimos analítica, publicidad u otras tecnologías opcionales, actualizaremos este aviso y le pediremos su consentimiento **antes** de usarlas. Aceptar los Términos o leer la Política de privacidad nunca contará como consentimiento para seguimiento opcional.

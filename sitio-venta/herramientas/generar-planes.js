@@ -3,7 +3,8 @@
 /* Genera sitio-venta/datos/planes.json a partir de las migraciones de planes (la fuente de verdad de nombres, precios y límites):
      supabase/migrations/*planes_membresia*.sql   -> planes, precios, personas, módulos, días de gracia, días de prueba
      supabase/migrations/*vista_facturacion*.sql  -> puesta en marcha asistida (asistencia_centavos) y visibilidad en la web
-   Los precios y límites son datos editables del servidor y NO son definitivos: el JSON lo dice (definitivo:false) y la web lo muestra.
+   Precios y límites aprobados por Matías el 25 nov 2026 (definitivo:true). Siguen siendo datos editables del servidor: si cambian, cambie la
+   migración (o una nueva) y regenere este JSON.
    Uso: node sitio-venta/herramientas/generar-planes.js [--verificar]   (con --verificar falla si el JSON no coincide con las migraciones) */
 const fs = require("node:fs");
 const path = require("node:path");
@@ -55,8 +56,8 @@ function generar() {
     };
   });
   return {
-    definitivo: false,
-    aviso: "Datos provisionales: precios y límites son editables en el servidor (panel del operador) y no son definitivos. Generado por sitio-venta/herramientas/generar-planes.js; no editar a mano.",
+    definitivo: true,
+    aviso: "Precios y límites vigentes (aprobados el 25 nov 2026). Generado por sitio-venta/herramientas/generar-planes.js desde las migraciones; no editar a mano.",
     fuentes: [mem.archivo, vis.archivo],
     prueba: { dias: +dias[1], plan: "distribucion", tarjeta: false },
     planes

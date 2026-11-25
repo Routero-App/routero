@@ -71,13 +71,38 @@ Events from a different Stripe customer than the one already linked to the compa
 ## Tests
 
 - `pruebas/prueba_stripe.js` (Node): signature, event summaries (old and new invoice shapes), checkout session, CORS/JWT/errors, portal, webhook retries.
-- `routero-v1/pruebas_stripe.sql`: prices and founding plans, switch, permissions, consents, own plan, extra people, webhook idempotency and effects.
+- `routero-v1/pruebas_stripe.sql`: prices and founding plans, switch, permissions, consents, own plan, extra people, webhook idempotency and effects, and the new-customer offer (eligibility, ledger, deletion, operator RPC).
 - `pruebas/e2e_facturacion.py`: preview unchanged while off; live checkout with simulated functions (consents, yearly, Stripe-only redirects, portal, return notice).
 
-## New-customer Distribution offer (approved Nov 25, 2026)
+## New-customer Distribution offer (approved Nov 25, 2026; migration `20261125000300_routero_oferta_distribucion.sql`)
 
-- US$69 TOTAL for the first two paid months, up to 7 people; then US$99/month. Taxes and extra people are separate. Trial remains free and optional.
-- Only a business with no prior paid Routero subscription; once per business, no stacking with annual or founding plans.
-- Public website requests open an email draft. Operator checks existing account/subscription history and confirms price, two-month dates, renewal and cancellation in writing before payment.
-- This website change does NOT configure a Stripe discount or subscription schedule. Never send the standard US$99 checkout as though it applied the promotion. Before enabling automated promotional billing, implement and test eligibility, the two-month total, expiry/renewal, consents, cancellation and webhook handling server-side.
-- Legal text is draft 6; publication gates and payment switches remain unchanged.
+US$69 TOTAL, paid once up front, covers the first two months of Distribution (up to 7 people); then US$99/month renews automatically unless the owner cancels. Taxes and extra people are separate. The free trial stays free and optional. Status: **built, switched off** until you do the steps below.
+
+### How it works
+- On the billing screen (web app only, never in the iPhone/Android apps), an owner of an eligible business choosing Distribution + Monthly sees the offer checkbox (on by default). The server decides eligibility; the browser only asks.
+- The Checkout Session is a normal monthly subscription for Distribution plus a one-time line with the offer price (US$69), and `trial_end` set to two calendar months from now. Stripe charges one-time lines right away and starts the US$99 monthly billing at `trial_end`.
+- If the business has more than 7 active people, the extra people for those two months are added as a one-time line (monthly extra price x 2, per person); from the third month they bill at the normal monthly extra price.
+- Promotion codes are not offered on an offer checkout (Stripe cannot combine them with this setup).
+- Because of `trial_end`, Stripe shows the subscription as **trialing** for the first two months. The webhook handles it: the US$69 invoice activates the plan until `trial_end` and records US$69 as the payment; the first US$99 invoice extends it.
+
+### Setup (once)
+1. In Stripe (test mode first), create a **one-time** Price of US$69 on a product named "Distribution - first 2 months (new customers)". Copy the `price_...` id.
+2. The Distribution plan must already have its monthly (and extra-person monthly) Stripe prices (step 3 above).
+3. As the operator, in the SQL editor: `select public.routero_operador_oferta('distribucion-2m-69','price_...',true);` (use `false` as the third value to switch the offer off; the price id is kept).
+4. In Stripe, turn on the **trial-ending reminder email** (Settings > Billing > Subscriptions and emails: "Send emails about expiring trials"), so customers are warned before the first US$99 charge. In the Customer portal settings, allow customers to **cancel subscriptions** (also during the trial).
+5. Test with test cards: an eligible new business pays US$69 today and Stripe shows `trialing` until two months later; a second business of the same account sees no offer.
+
+### Eligibility rules (enforced in the database, not in the browser)
+The offer is shown and accepted only when all of these hold:
+- the offer is active and has its Stripe price, and online payments are on;
+- the business has never had a paid subscription (no recorded payment, no Stripe subscription); a free trial does not count against it;
+- the business is not on a founding plan (`*-fundador`), and the checkout is Distribution, monthly;
+- neither the signed-in user nor the business creator (account or normalized email) has used the offer before;
+- no other business created by the same person has a paid history.
+
+"Once per business, even if deleted or recreated": when the checkout completes, the server stores one-way hashes (account and normalized email, no readable email) in `routero_private.ofertas_canjeadas`. That table is never cleared by company or account deletion; only the link to the deleted company is removed. Privacy Policy section on the offer says so, and keeps the record as long as the free-trial fingerprints.
+
+### Limits to know
+- The ledger is written when `checkout.session.completed` arrives. If a customer pays and the webhook is delayed, they could start a second checkout meanwhile; the second would also be treated as new until the first event is processed.
+- A business that cancels during the two months keeps access until the paid period ends (Stripe cancellation at period end); no refund of promotional time except as the Refund policy says.
+- Legal text is draft 7 (`legal/config.json`); publication gates and payment switches are unchanged.

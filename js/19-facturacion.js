@@ -100,20 +100,32 @@ LP.facturacionUI = (function () {
     }).join("");
   }
   function listo(a) { var p=elegido(a); return !!p && (a.ciclo==="anual"?p.en_linea_anual:p.en_linea) && a.cons.terminos && a.cons.privacidad && a.cons.recurrente && !a.enviando; }
+  /** The server-checked new-customer offer applies only to its plan on the monthly cycle and when that plan can be paid online. */
+  function ofertaAplica(a) {
+    var o=a.oferta,p=elegido(a);
+    return !!(o&&p&&p.id===o.plan_id&&a.ciclo==="mensual"&&p.en_linea);
+  }
+  function ofertaHtml(a,p) {
+    var o=a.oferta,v={total:dinero(o.monto_centavos,p.moneda),months:o.meses,monthly:dinero(p.mensual_centavos,p.moneda)};
+    return '<div class="fact-offer"><label><input type="checkbox" id="fact-offer"'+(a.usarOferta?' checked':'')+'><span><strong>'+esc(t("offerLabel",v))+
+      '</strong></span></label><p class="sub">'+esc(t("offerNote",v))+'</p></div>';
+  }
   function resumenCompra(a) {
     if(!misma(a))return;
     var p=elegido(a),total=totalesCiclo(p,a.asistencia,a.ciclo),m=p.moneda,enLinea=a.ciclo==="anual"?p.en_linea_anual:p.en_linea;
+    var oferta=ofertaAplica(a),conOferta=oferta&&a.usarOferta;
     a.el.querySelectorAll("[data-fact-card]").forEach(function(el){el.classList.toggle("fact-selected",el.getAttribute("data-fact-card")===a.plan);});
     var box=a.el.querySelector("#fact-summary");
-    box.innerHTML='<h2>'+esc(t("summary"))+'</h2><p><strong>'+esc(nombre(p))+'</strong></p><dl>'+
+    box.innerHTML='<h2>'+esc(t("summary"))+'</h2><p><strong>'+esc(nombre(p))+'</strong></p>'+(oferta?ofertaHtml(a,p):'')+'<dl>'+
       linea(t(total.anual?"yearly":"monthly"),dinero(total.recurrente,m))+(total.alta?linea(t("activation"),dinero(total.alta,m)):'')+
       linea(t("assisted"),a.asistencia?dinero(total.asistencia,m):t("notSelected"))+
-      linea(t("beforeTax"),dinero(total.antesImpuestos,m))+linea(t("tax"),t("taxStripe"))+'</dl>'+
+      (conOferta?linea(t("offerToday"),dinero(a.oferta.monto_centavos+total.alta+total.asistencia,m)):linea(t("beforeTax"),dinero(total.antesImpuestos,m)))+linea(t("tax"),t("taxStripe"))+'</dl>'+
       (p.persona_extra_centavos!==null&&p.usuarios!==null?'<p class="sub">'+esc(t("extraInfo",{n:p.usuarios,amount:dinero(p.persona_extra_centavos,m)}))+'</p>':'')+
       '<div class="fact-terms">'+consentimientos(a)+'</div>'+
       (enLinea?'<button type="button" class="btn btn-primario" id="fact-pay"'+(listo(a)?'':' disabled')+'>'+esc(t(a.enviando?"redirecting":"pay"))+'</button><p class="sub mt-s">'+esc(t("stripeNote"))+'</p>':
         '<p role="status">'+esc(t("notOnline"))+' <a href="mailto:'+esc(soporte)+'">'+esc(soporte)+'</a></p>')+
       '<p role="alert" class="fact-err" id="fact-err"></p>';
+    var of=box.querySelector("#fact-offer"); if(of)of.onchange=function(){a.usarOferta=of.checked;resumenCompra(a);var x=a.el.querySelector("#fact-offer");if(x)x.focus();};
     box.querySelectorAll("[data-fact-consent]").forEach(function(c){c.onchange=function(){a.cons[c.getAttribute("data-fact-consent")]=c.checked;var b=box.querySelector("#fact-pay");if(b)b.disabled=!listo(a);};});
     var b=box.querySelector("#fact-pay"); if(b)b.onclick=function(){pagar(a);};
   }
@@ -140,8 +152,10 @@ LP.facturacionUI = (function () {
     if(!misma(a)||!listo(a))return;
     a.enviando=true; resumenCompra(a);
     var p=elegido(a);
-    var ok=await abrirStripe(a,"crear-checkout",{empresa_id:a.empresa,plan_id:p.id,ciclo:a.ciclo,asistencia:!!a.asistencia,
-      consentimiento:{terminos:!!a.cons.terminos,privacidad:!!a.cons.privacidad,recurrente:!!a.cons.recurrente}},"https://checkout.stripe.com/");
+    var cuerpo={empresa_id:a.empresa,plan_id:p.id,ciclo:a.ciclo,asistencia:!!a.asistencia,
+      consentimiento:{terminos:!!a.cons.terminos,privacidad:!!a.cons.privacidad,recurrente:!!a.cons.recurrente}};
+    if(ofertaAplica(a)&&a.usarOferta)cuerpo.oferta=a.oferta.oferta_id;
+    var ok=await abrirStripe(a,"crear-checkout",cuerpo,"https://checkout.stripe.com/");
     if(!ok&&misma(a)){var m=a.el.querySelector("#fact-err").textContent;a.enviando=false;resumenCompra(a);a.el.querySelector("#fact-err").textContent=m;}
   }
   function pintarCompra(a) {
@@ -193,6 +207,16 @@ LP.facturacionUI = (function () {
     a.el.querySelector("#fact-assisted").onchange=function(ev){a.asistencia=ev.target.checked;resumen(a);};
     resumen(a);
   }
+  /** Offer availability comes from the server (eligibility is decided there); any failure just means no offer is shown. */
+  function ofertaValida(d) {
+    return d&&d.disponible===true&&typeof d.oferta_id==="string"&&/^[a-z0-9-]{1,60}$/.test(d.oferta_id)&&typeof d.plan_id==="string"&&
+      centavos(d.monto_centavos)&&d.monto_centavos>0&&Number.isSafeInteger(d.meses)&&d.meses>=1&&d.meses<=12;
+  }
+  async function cargarOferta(a) {
+    if(!a.pagos)return null;
+    try { var d=await LP.suscripciones.rpc("routero_oferta_disponible",{p_empresa:a.empresa}); return ofertaValida(d)?{oferta_id:d.oferta_id,plan_id:d.plan_id,monto_centavos:d.monto_centavos,meses:d.meses}:null; }
+    catch(e) { return null; }
+  }
   async function cargar(a) {
     var revision=++a.revision;
     a.el.innerHTML='<p role="status">'+esc(t("loading"))+'</p>';
@@ -200,6 +224,9 @@ LP.facturacionUI = (function () {
       var d=await LP.suscripciones.rpc("routero_catalogo_planes",{p_empresa:a.empresa});
       if(!misma(a)||revision!==a.revision)return;
       a.planes=catalogo(d);a.actual=d.actual;a.pagos=d.pagos_habilitados===true;a.facturacion=d.facturacion===true;
+      var antes=a.oferta;a.oferta=await cargarOferta(a);
+      if(!misma(a)||revision!==a.revision)return;
+      if(a.oferta&&!antes)a.usarOferta=true;
       if(!a.planes.length){a.el.innerHTML='<section class="tarjeta fact-error"><h2>'+esc(t("emptyTitle"))+'</h2><p>'+esc(t("empty"))+'</p><a href="mailto:'+esc(soporte)+'">'+esc(soporte)+'</a></section>';return;}
       if(!elegido(a))a.plan=a.planes.some(function(p){return p.id===d.actual.plan_id;})?d.actual.plan_id:a.planes.some(function(p){return p.id==="distribucion";})?"distribucion":a.planes[0].id;
       pintarDatos(a);
@@ -215,7 +242,7 @@ LP.facturacionUI = (function () {
     var s=sesion();
     if(nativo()||!s||!LP.permisos.puede("ver:plan")){el.innerHTML='<p role="status">'+esc(t(nativo()?"native":"denied"))+'</p>';return;}
     var a=activo={el:el,actor:identidad(s),empresa:s.empresaId,revision:0,plan:null,asistencia:false,planes:[],pagos:false,facturacion:false,
-      ciclo:"mensual",cons:{terminos:false,privacidad:false,recurrente:false},enviando:false};
+      oferta:null,usarOferta:true,ciclo:"mensual",cons:{terminos:false,privacidad:false,recurrente:false},enviando:false};
     var sb=LP.login.cliente();
     if(sb.auth&&sb.auth.onAuthStateChange){
       var listener=sb.auth.onAuthStateChange(function(ev,auth){if(ev==="SIGNED_OUT"||(auth&&auth.user&&auth.user.id!==s.usuarioId))cerrar();});

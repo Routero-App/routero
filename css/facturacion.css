@@ -70,3 +70,7 @@
 .fact-err{margin:.75rem 0 0;color:var(--peligro-texto,#7A1750);font-weight:600}
 .fact-err:empty{display:none}
 .fact-aviso .btn{margin-left:auto}
+.fact-offer{border:1px solid var(--acento);border-radius:var(--r2);background:var(--acento-suave);padding:.85rem 1rem;margin:.75rem 0}
+.fact-offer label{display:flex;gap:.6rem;align-items:flex-start;cursor:pointer}
+.fact-offer input{flex:none;margin-top:.2rem;width:1.25rem;height:1.25rem;accent-color:var(--acento)}
+.fact-offer .sub{margin:.5rem 0 0}

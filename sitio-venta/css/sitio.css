@@ -345,3 +345,25 @@ a:hover { color: var(--verde-oscuro); }
   .contacto-ayuda { display: block; }
   .contacto-ayuda h2 { margin-top: 1.8rem; }
 }
+
+/* Oferta Distribution para clientes nuevos */
+.oferta { display: grid; gap: 0; border-radius: 20px; overflow: hidden; background: var(--blanco); border: 2px solid var(--verde); box-shadow: 10px 12px 0 rgba(23, 76, 219, .18); }
+.oferta__precio { display: flex; flex-direction: column; justify-content: center; gap: .15rem; padding: 1.75rem 1.5rem; background: var(--verde); color: var(--blanco); }
+.oferta__precio p { margin: 0; }
+.oferta__marca { align-self: flex-start; padding: .2rem .65rem; border-radius: 999px; background: var(--acento); color: var(--tinta); font-size: .85rem; font-weight: 700; }
+.oferta__monto { margin-top: .6rem !important; font-size: clamp(3.2rem, 9vw, 4rem); font-weight: 800; line-height: 1; letter-spacing: -.02em; }
+.oferta__periodo { font-size: 1.1rem; font-weight: 600; color: #e2ecff; }
+.oferta__antes { font-size: 1rem; color: #e2ecff; }
+.oferta__antes s { text-decoration-thickness: 2px; }
+.oferta__texto { padding: 1.75rem 1.5rem; }
+.oferta__texto .titulo-seccion { margin-top: 0; }
+.oferta__lead { margin-top: .75rem; font-size: 1.15rem; }
+.oferta__cond { margin-top: .75rem; color: var(--suave); font-size: .95rem; }
+.oferta__nota { margin-top: .5rem; color: var(--suave); font-size: .9rem; }
+.oferta .acciones { align-items: center; margin-top: 1.25rem; }
+.oferta__enlace { color: var(--acento-texto); font-weight: 600; }
+@media (min-width: 52rem) { .oferta { grid-template-columns: 19rem 1fr; } .oferta__precio, .oferta__texto { padding: 2.25rem 2rem; } }
+.plan__oferta { margin-top: 1rem; padding: .9rem 1rem; border-radius: 12px; background: rgba(255, 255, 255, .12); color: var(--blanco); }
+.plan__oferta p { margin: 0 0 .6rem; color: #e2ecff; font-size: .95rem; }
+.plan__oferta strong { color: var(--blanco); }
+.plan__oferta .boton { width: 100%; }

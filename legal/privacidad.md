@@ -38,6 +38,8 @@ This policy covers the Routero website, the web app and the Routero apps for iOS
 
 **What we do not collect:** precise location (GPS), contacts from your phone, microphone, advertising identifiers, or biometric data. Routero does not use analytics or advertising trackers.
 
+**Offer requests on the public website:** the offer link opens a draft in your own email app addressed to {{correoPrivacidad}}. Nothing is sent until you review and send it. We use your account email and existing subscription history to check new-customer eligibility and confirm the offer. We do not request identity documents, card details or new device fingerprints for this check. Offer correspondence follows the support and billing record retention rules in section 7. It is not consent to marketing.
+
 ### 4. How we use data
 - To create and secure your account and sign you in.
 - To provide the app: sales, receipts, inventory, deliveries, collections, reports and syncing across your team's devices.
@@ -144,6 +146,8 @@ Esta política cubre el sitio web de Routero, la aplicación web y las aplicacio
 **Datos de suscripción y facturación:** el plan, la frecuencia de cobro, el estado y las fechas de su negocio, y un registro de cada pago (monto, moneda, fecha y referencia de factura). Cuando paga con tarjeta, usted escribe los datos de la tarjeta en la página de pago de **Stripe**: Stripe recopila el número de la tarjeta, el vencimiento, el código de seguridad, el nombre, el correo y la dirección de facturación. Nunca recibimos ni guardamos el número completo de su tarjeta ni el código de seguridad. De Stripe solo recibimos los identificadores de sus registros de cliente y de suscripción, los resultados de los pagos y las referencias de las facturas; cuando abre Administrar facturación, Stripe le muestra sus propios registros.
 
 **Lo que no recopilamos:** ubicación precisa (GPS), contactos del teléfono, micrófono, identificadores publicitarios ni datos biométricos. Routero no usa analítica ni rastreadores publicitarios.
+
+**Solicitudes de ofertas en la web pública:** el enlace de la oferta abre un borrador en su propia aplicación de correo dirigido a {{correoPrivacidad}}. No se envía nada hasta que lo revise y lo envíe. Usamos el correo de su cuenta y el historial existente de suscripción para verificar que sea cliente nuevo y confirmar la oferta. No pedimos documentos de identidad, datos de tarjeta ni nuevas huellas del dispositivo para esta verificación. La correspondencia de la oferta sigue los plazos de soporte y facturación de la sección 7. No constituye consentimiento para mercadeo.
 
 ### 4. Para qué usamos los datos
 - Para crear y proteger su cuenta e iniciar sesión.

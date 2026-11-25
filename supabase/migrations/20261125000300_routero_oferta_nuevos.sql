@@ -122,7 +122,7 @@ end $$;
 revoke all on function public.routero_checkout_datos(uuid,text,text,boolean,jsonb,boolean) from public,anon;
 grant execute on function public.routero_checkout_datos(uuid,text,text,boolean,jsonb,boolean) to authenticated;
 
--- Eventos del webhook: igual que antes; además, el primer pago correcto con metadata oferta='nuevo' registra las huellas de la oferta.
+-- Eventos del webhook: igual que antes (la oferta se gasta con el disparador de suscripcion_pagos, abajo).
 create or replace function public.routero_stripe_evento(p jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare v_id text := p->>'id'; v_tipo text := p->>'tipo';
@@ -181,11 +181,6 @@ begin
    values (e, md5('stripe-invoice:' || v_factura)::uuid, v_monto, v_moneda, now(), 'Stripe ' || v_factura, null)
    on conflict (empresa_id,id) do nothing;
   end if;
-  -- Oferta de clientes nuevos: el primer pago correcto con oferta='nuevo' la gasta (por empresa, por quien la creó y por su correo).
-  if accion = 'stripe_payment' and v_monto >= 1 and p->>'oferta' = 'nuevo' then
-   insert into routero_private.ofertas_usadas(huella)
-   select h from unnest(routero_private.oferta_huellas(e)) h where h is not null on conflict do nothing;
-  end if;
  elsif v_tipo = 'invoice.payment_failed' then
   accion := 'stripe_payment_failed';   -- el vencimiento lo decide el servidor con proximo_cobro + gracia
  elsif v_tipo in ('customer.subscription.updated','customer.subscription.deleted') then
@@ -238,5 +233,23 @@ begin
 end $$;
 revoke all on function public.routero_operador_pagos(boolean,boolean,text) from public,anon;
 grant execute on function public.routero_operador_pagos(boolean,boolean,text) to authenticated;
+
+
+-- "Never had a paid Routero subscription" (Terms §5): ANY recorded payment (Stripe or manual, with or without the offer) spends
+-- the offer for this business, its creator and the creator's email, so deleting and recreating the business doesn't bring it back.
+create function routero_private.gastar_oferta() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+ if new.monto_centavos >= 1 then
+  insert into routero_private.ofertas_usadas(huella)
+  select h from unnest(routero_private.oferta_huellas(new.empresa_id)) h where h is not null on conflict do nothing;
+ end if;
+ return new;
+end $$;
+revoke all on function routero_private.gastar_oferta() from public, anon, authenticated;
+create trigger gastar_oferta after insert on routero_private.suscripcion_pagos for each row execute function routero_private.gastar_oferta();
+-- Payments recorded before this migration also count.
+insert into routero_private.ofertas_usadas(huella)
+select h from (select distinct empresa_id from routero_private.suscripcion_pagos where monto_centavos >= 1) x,
+ unnest(routero_private.oferta_huellas(x.empresa_id)) h where h is not null on conflict do nothing;
 
 commit;

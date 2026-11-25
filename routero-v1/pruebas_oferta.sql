@@ -103,16 +103,24 @@ select pg_temp.check_(not pg_temp.elegible('ed000000-0000-0000-0000-00000000000f
 update routero_private.suscripciones set stripe_suscripcion=null where empresa_id='ed000000-0000-0000-0000-00000000000f';
 select pg_temp.check_(pg_temp.elegible('ed000000-0000-0000-0000-00000000000f'),'Back to eligible');
 
--- Webhook: pagos sin la marca no gastan la oferta; $0 con la marca tampoco
+select pg_temp.check_(pg_temp.huellas()=3,'The manual payment for E above spent E''s offer (business, creator, email)');
+delete from routero_private.ofertas_usadas;
+-- Webhook: a $0 invoice doesn't spend the offer; ANY real payment does (with or without the offer, Terms: "never had a paid subscription")
 set local role service_role;
 select public.routero_stripe_evento(jsonb_build_object('id','evt_f1','tipo','checkout.session.completed','empresa_id','ed000000-0000-0000-0000-00000000000f','cliente','cus_F','suscripcion','sub_F','ciclo','mensual','plan_id','distribucion','oferta','nuevo'));
-select public.routero_stripe_evento(jsonb_build_object('id','evt_f2','tipo','invoice.paid','cliente','cus_F','suscripcion','sub_F','plan_id','distribucion','ciclo','mensual','periodo_fin',extract(epoch from now()+interval '30 days')::bigint,'monto_centavos',9900,'moneda','USD','factura','in_f2'));
-select pg_temp.check_(pg_temp.huellas()=0,'A normal invoice does not spend the offer');
 select public.routero_stripe_evento(jsonb_build_object('id','evt_f3','tipo','invoice.paid','cliente','cus_F','suscripcion','sub_F','plan_id','distribucion','ciclo','mensual','oferta','nuevo','periodo_fin',extract(epoch from now()+interval '30 days')::bigint,'monto_centavos',0,'moneda','USD','factura','in_f3'));
 select pg_temp.check_(pg_temp.huellas()=0,'A $0 invoice does not spend the offer');
-select public.routero_stripe_evento(jsonb_build_object('id','evt_f4','tipo','invoice.paid','cliente','cus_F','suscripcion','sub_F','plan_id','distribucion','ciclo','mensual','oferta','nuevo','monto_centavos',6900,'moneda','USD','factura','in_f4'));
-select pg_temp.check_(pg_temp.huellas()=0,'An unmatched payment (no period end) does not spend the offer');
+select public.routero_stripe_evento(jsonb_build_object('id','evt_f2','tipo','invoice.paid','cliente','cus_F','suscripcion','sub_F','plan_id','distribucion','ciclo','mensual','periodo_fin',extract(epoch from now()+interval '30 days')::bigint,'monto_centavos',9900,'moneda','USD','factura','in_f2'));
+select pg_temp.check_(pg_temp.huellas()=3,'A normal paid invoice spends the offer for the business, its creator and email');
 reset role;
+select pg_temp.check_(not pg_temp.elegible('ed000000-0000-0000-0000-00000000000f'),'Paid once: not eligible');
+-- Manual payments count too
+select pg_temp.check_(pg_temp.elegible('ed000000-0000-0000-0000-00000000000c'),'C eligible before a manual payment');
+insert into routero_private.suscripcion_pagos(empresa_id,id,monto_centavos,moneda,fecha,referencia) values ('ed000000-0000-0000-0000-00000000000c',gen_random_uuid(),5000,'USD',now(),'Zelle test');
+select pg_temp.check_(not pg_temp.elegible('ed000000-0000-0000-0000-00000000000c'),'A manual payment spends the offer');
+delete from routero_private.suscripcion_pagos where empresa_id in ('ed000000-0000-0000-0000-00000000000c','ed000000-0000-0000-0000-00000000000f');
+delete from routero_private.ofertas_usadas;   -- reset for the A flow below
+update routero_private.suscripciones set stripe_suscripcion=null, stripe_cliente=null where empresa_id='ed000000-0000-0000-0000-00000000000f';
 
 -- Webhook: el primer pago con oferta='nuevo' (US$69, el periodo termina al acabar los 2 meses) la gasta
 set local role service_role;

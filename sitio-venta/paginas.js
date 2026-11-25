@@ -94,6 +94,11 @@ function crear(ctx) {
   }
 
   /* ---------- p�ginas ---------- */
+  function oferta(lang) {
+    const t = k => esc(tr(lang, k));
+    return '<section class="seccion seccion--menta" aria-labelledby="oferta-h"><div class="envoltura"><p class="nota">' + t("offer.badge") + '</p><h2 id="oferta-h" class="titulo-seccion">' + t("offer.h") + '</h2><p class="intro">' + t("offer.p") + '</p><p>' + t("offer.terms") + '</p><p class="nota">' + t("offer.manual") + '</p><div class="acciones"><a class="boton" href="mailto:' + esc(config.SOPORTE) + '?subject=' + encodeURIComponent(tr(lang, "offer.subject")) + '">' + t("offer.cta") + '</a><a href="' + ruta(lang, "refunds") + '#">' + t("offer.link") + '</a></div></div></section>';
+  }
+
   function home(lang) {
     const t = (k, v) => esc(tr(lang, k, v));
     const feats = contenido.features.filter(r => ["pos", "del", "pay", "off"].includes(r.slug));
@@ -101,7 +106,7 @@ function crear(ctx) {
     return '<section class="heroe"><div class="envoltura heroe__in"><div class="heroe__texto"><h1><span class="heroe__l">' + t("hero.h1a") + '</span> <span class="heroe__l">' + t("hero.h1b") + "</span></h1>" +
       "<p class=\"heroe__sub\">" + t("hero.sub") + '</p><div class="acciones"><a class="boton boton--grande" href="' + urlAlta() + '" data-cta="trial">' + t("hero.cta") + '</a><a class="boton boton--grande boton--fantasma" href="' + ruta(lang, "demo") + '">' + t("hero.how") + "</a></div><p class=\"heroe__nota\">" + t("hero.note") + "</p></div>" +
       '<div class="heroe__visual">' + (portada ? '<div class="producto"><div class="producto__barra"><span class="producto__puntos" aria-hidden="true"><i></i><i></i><i></i></span><span>Routero / ' + t("nav.features") + '</span><span class="producto__estado">' + t("hero.offline") + '</span></div><img class="producto__pantalla" src="' + esc(portada.image[lang]) + '" width="' + portada.width + '" height="' + portada.height + '" fetchpriority="high" alt="' + esc(portada.alt[lang]) + '"></div>' : '') + '<div class="heroe__recibo">' + recibo(lang) + '</div></div></div></section>\n' +
-      '<div class="capacidades"><ul class="envoltura capacidades__in">' + ["pos", "del", "pay", "off"].map(k => '<li><span class="capacidad__icono" aria-hidden="true">' + ({pos:"&#9638;",del:"&#10003;",pay:"$",off:"&#8644;"})[k] + '</span>' + t("feat." + k + ".h") + '</li>').join("") + '</ul></div>\n' +
+      oferta(lang) + '<div class="capacidades"><ul class="envoltura capacidades__in">' + ["pos", "del", "pay", "off"].map(k => '<li><span class="capacidad__icono" aria-hidden="true">' + ({pos:"&#9638;",del:"&#10003;",pay:"$",off:"&#8644;"})[k] + '</span>' + t("feat." + k + ".h") + '</li>').join("") + '</ul></div>\n' +
       '<section class="seccion seccion--tras-recibo" id="como" aria-labelledby="como-h"><div class="envoltura"><h2 id="como-h" class="titulo-seccion">' + t("how.h") + '</h2><ol class="pasos">' +
       [1, 2, 3].map(n => '<li class="paso"><span class="paso__n" aria-hidden="true">' + n + '</span><h3>' + t("how.s" + n + ".h") + "</h3><p>" + t("how.s" + n + ".p") + "</p></li>").join("") + "</ol></div></section>\n" +
       '<section class="seccion seccion--menta" id="funciones" aria-labelledby="fun-h"><div class="envoltura funciones"><div class="funciones__intro"><h2 id="fun-h" class="titulo-seccion">' + t("feat.h") + "</h2><p>" + t("feat.p") + '</p></div><dl class="lista-func">' +
@@ -126,7 +131,7 @@ function crear(ctx) {
       return '<li class="plan' + (destacado ? " plan--destacado" : "") + '"><h3 class="plan__nombre" id="plan-' + p.id + '">' + esc(p.nombre) + "</h3>" +
         (destacado ? '<p class="plan__marca">' + t("price.same") + "</p>" : "") +
         '<p class="plan__desc">' + t("price." + nombreLargo[p.id] + ".p") + '</p><p class="plan__precio"><span class="plan__monto">' + dinero(p.mensual_centavos) + '</span> <span class="plan__unidad">USD ' + t("price.month") + "</span></p>" +
-        '<ul class="plan__lista">' + items.join("") + '</ul><a class="boton ' + (destacado ? "" : "boton--claro ") + 'plan__cta" href="' + urlAlta() + '" data-cta="trial" aria-describedby="plan-' + p.id + '">' + t("price.cta") + "</a></li>";
+        '<ul class="plan__lista">' + items.join("") + '</ul><a class="boton ' + (destacado ? "" : "boton--claro ") + 'plan__cta" href="' + urlAlta() + '" data-cta="trial" aria-describedby="plan-' + p.id + '">' + t("price.cta") + "</a>" + (destacado ? '<p class="nota"><strong>' + t("offer.h") + '</strong><br>' + t("offer.badge") + ' · <a href="#oferta-h">' + t("offer.cta") + '</a></p>' : "") + "</li>";
     }).join("");
     const visible = '<span class="visualmente-oculto">';
     const si = '<svg class="marca-si" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3 8.5l3.2 3.2L13 4.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' + visible + t("price.cmp.yes") + "</span>";
@@ -135,7 +140,7 @@ function crear(ctx) {
       .map(m => '<tr><th scope="row">' + t("mod." + m) + "</th>" + P.map(p => "<td>" + (p.modulos.includes(m) ? si : no) + "</td>").join("") + "</tr>").join("");
     return '<section class="seccion seccion--cabecera"><div class="envoltura"><h1 class="titulo-pagina">' + t("price.h") + '</h1><p class="intro">' + t("price.p") + "</p>" +
       '<div class="aviso" role="note"><strong>' + t("price.notice.h") + ".</strong> " + t("price.notice.p") + '</div><ul class="planes">' + tarjetas + "</ul>" +
-      '<p class="nota">' + t("price.tax") + "</p></div></section>\n" +
+      '<p class="nota">' + t("price.tax") + "</p></div></section>\n" + oferta(lang) +
       '<section class="seccion seccion--menta" aria-labelledby="cmp-h"><div class="envoltura"><h2 id="cmp-h" class="titulo-seccion">' + t("price.cmp.h") + '</h2><div class="tabla-caja" tabindex="0" role="region" aria-labelledby="cmp-h"><table class="tabla"><caption class="visualmente-oculto">' + t("price.cmp.cap") + "</caption>" +
       '<thead><tr><th scope="col">' + t("price.cmp.feature") + "</th>" + P.map(p => '<th scope="col">' + esc(p.nombre) + "</th>").join("") + "</tr></thead><tbody>" +
       '<tr><th scope="row">' + t("price.cmp.people") + "</th>" + P.map(p => "<td>" + p.usuarios + "</td>").join("") + "</tr>" + filas + "</tbody></table></div></div></section>\n" +

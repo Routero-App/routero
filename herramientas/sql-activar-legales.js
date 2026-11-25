@@ -3,8 +3,10 @@
 /* Genera legal/activar-legales.sql: carga en Supabase los documentos legales publicados (texto exacto y huella SHA-256, los mismos que
    muestra la app) y los activa en routero_private.legal_vigencia. Se corre UNA vez por versión, en el SQL Editor del proyecto
    routero-pruebas, como operador.
-   Después de correrlo, poner "aceptacionServidor": true en legal/config.json y publicar: la app deja de omitir las casillas de
-   Términos y Privacidad (herramientas/sitio-con-login.js) y el servidor exige la aceptación al crear cuentas y empresas.
+   Orden seguro (así se hizo con la versión 2026-11-25, el 25 nov 2026): 1) los insert (documentos conocidos por el servidor);
+   2) "aceptacionServidor": true en legal/config.json y publicar la app (pide las casillas de Términos y Privacidad);
+   3) con esa versión ya en línea, el update de legal_vigencia (el servidor pasa a exigir la aceptación). Al revés, el registro
+   fallaría mientras la app publicada no pida las casillas.
    Uso: node herramientas/sql-activar-legales.js */
 const fs = require("fs"), path = require("path");
 const raiz = path.join(__dirname, "..");

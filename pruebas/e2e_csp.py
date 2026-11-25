@@ -94,6 +94,13 @@ def correr():
                     if req.method == "POST":
                         storage[clave] = req.post_data_buffer; return route.fulfill(status=200, headers=dict(L.CORS, **{"content-type": "application/json"}), body='{"Key":"routero-fotos/%s"}' % clave)
                     if req.method == "GET": return route.fulfill(status=200, headers=dict(L.CORS, **{"content-type": "image/png"}), body=png_bytes())
+                if ruta.endswith("/rpc/routero_legal_estado") or ruta.endswith("/rpc/routero_legal_aceptar"):   # legales publicados: estado y evidencia simulados
+                    h = {k.lower(): v for k, v in req.headers.items()}; correo = falso.correo_de(h); cuerpo = json.loads(req.post_data or "{}")
+                    if ruta.endswith("estado"):
+                        r = {"usuario_id": L.uid(correo), "habilitado": False, "vigente": True}
+                    else:
+                        r = {"id": cuerpo.get("p_evento"), "fecha_servidor": "2026-11-25T20:00:00Z", "registrado": True}
+                    return route.fulfill(status=200, headers=dict(L.CORS, **{"content-type": "application/json"}), body=json.dumps(r))
                 if ruta.endswith("/rpc/routero_crear_empresa"):   # id de empresa con forma de UUID (las rutas de Storage lo exigen)
                     h = {k.lower(): v for k, v in req.headers.items()}; correo = falso.correo_de(h); nombre = json.loads(req.post_data)["p_nombre"].strip()
                     falso.llamadas.append(("POST", ruta, {"p_nombre": nombre}, req.url))
@@ -127,7 +134,10 @@ def correr():
 
             # ---- 2) crear empresa (registro) ----
             pg.click("#lg-crear"); pg.wait_for_selector("#lg-empresa")
-            pg.fill("#lg-empresa", "Panadería CSP"); pg.fill("#lg-correo", "csp@x.com"); pg.fill("#lg-clave", "clave1234"); pg.click("#lg-crear-ok")
+            pg.fill("#lg-empresa", "Panadería CSP"); pg.fill("#lg-correo", "csp@x.com"); pg.fill("#lg-clave", "clave1234")
+            casillas = pg.locator(".legal-casillas input[type=checkbox]")   # con los legales publicados, el registro pide las dos casillas
+            for i in range(casillas.count()): casillas.nth(i).check()
+            pg.click("#lg-crear-ok")
             pg.wait_for_selector("body.listo"); pg.wait_for_selector("#nav-lateral .nav-item")
             assert any(c[1].endswith("routero_crear_empresa") for c in falso.llamadas)
             paso("Registro: crear empresa y entrar (Auth y RPC hacia Supabase permitidos por connect-src)")

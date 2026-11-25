@@ -193,5 +193,13 @@
   "nav.solutions": "Solutions",
   "nav.demo": "Demo",
   "nav.allFeatures": "Explore all features",
-  "price.yearly": "Or {amount} per year (2 months free)"
+  "price.yearly": "Or {amount} per year (2 months free)",
+  "offer.h": "Distribution: 2 months for US$69",
+  "offer.badge": "New customer offer",
+  "offer.p": "US$69 total for your first 2 months of Distribution, including up to 7 people. Then US$99 per month. Taxes and additional people are not included.",
+  "offer.terms": "For businesses that have never had a paid Routero subscription. One offer per business; cannot be combined with yearly plans or founding prices. A free trial does not use up the offer. Cancel before renewal to avoid the next charge.",
+  "offer.cta": "Request the offer",
+  "offer.subject": "Distribution offer: 2 months for US$69",
+  "offer.manual": "Request by email: we check new-customer eligibility and confirm the terms before payment. Creating an account does not apply the offer automatically.",
+  "offer.link": "Terms and refunds"
 }

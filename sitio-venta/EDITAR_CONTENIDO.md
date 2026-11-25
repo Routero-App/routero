@@ -4,11 +4,11 @@ La web se genera desde registros JSON. No necesitas modificar `paginas.js`, `exp
 
 ## Desde la interfaz de GitHub
 
-1. Abre [sitio-venta/contenido](https://github.com/VBonsai7/routero/tree/prod/sitio-venta/contenido).
+1. Abre [sitio-venta/contenido](https://github.com/VBonsai7/routero/tree/test/sitio-venta/contenido).
 2. Entra en la colección y abre el registro. Pulsa el lápiz para editar. Para uno nuevo, usa **Add file → Create new file** y copia la estructura de un registro de esa colección.
 3. Cambia los textos `en` y `es`, los títulos/descripciones de SEO y el estado. Conserva las claves entre comillas y la sintaxis JSON. Cada archivo se llama exactamente `<slug>.json`.
-4. Guarda en una rama nueva y crea un pull request. Las pruebas revisan traducciones, estados, imágenes, enlaces y accesibilidad; Cloudflare ofrece una vista previa.
-5. La persona autorizada revisa y mezcla el PR. No edites directamente `prod`.
+4. Guarda con **Commit directly to the `test` branch** (sin pull request). Las pruebas revisan traducciones, estados, imágenes, enlaces y accesibilidad; Cloudflare lo publica en la vista previa de `test`.
+5. Se publica cuando Matías pasa `test` a `prod`. No edites directamente `prod`.
 
 ## Qué archivo cambiar
 

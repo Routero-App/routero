@@ -19,7 +19,7 @@ This manual is for the Routero operator: Matias Velasquez, who runs Routero as a
 
 ```mermaid
 flowchart TB
-  gh["GitHub: VBonsai7/routero<br/>Merge to prod with green tests"] --> cf["Cloudflare Pages<br/>Hosts the site and the app"]
+  gh["GitHub: VBonsai7/routero<br/>Push test to prod with green tests"] --> cf["Cloudflare Pages<br/>Hosts the site and the app"]
   gh --> cm["Codemagic<br/>Builds the iOS and Android apps"]
   cf --> site["Sales website<br/>routerodispatch.com"]
   cf --> app["Web app<br/>app.routerodispatch.com"]
@@ -30,7 +30,7 @@ flowchart TB
   sb <--> stripe["Stripe<br/>Checkout, billing portal, webhook"]
 ```
 
-A merge to `prod` on GitHub publishes the sales website and the web app through Cloudflare Pages; Codemagic builds the store apps. All apps sign in and sync through Supabase, and Stripe handles card payments.
+A push to `prod` on GitHub publishes the sales website and the web app through Cloudflare Pages; Codemagic builds the store apps. All apps sign in and sync through Supabase, and Stripe handles card payments.
 
 | Piece | Where | Account |
 | --- | --- | --- |
@@ -132,25 +132,25 @@ Full steps are in [`sitio-venta/COBROS.md`](../sitio-venta/COBROS.md).
 
 ## Releasing changes
 
-Every change goes through a pull request with green tests; merging to `prod` publishes the app and the sales site automatically on Cloudflare Pages.
+There are only two branches: `prod` (what's live) and `test` (where everyone works). No pull request per change: people commit straight to `test`. Pushing `test` to `prod` publishes the app and the sales site automatically on Cloudflare Pages.
 
-1. **Branch.** Pull `prod`, create a branch, never push to `prod` directly. Check open PRs and the Notion log first so two people don't edit the same files.
+1. **Work on `test`.** `git checkout test && git pull --rebase`, commit there, `git pull --rebase` again before `git push`. Never push to `prod` directly. Check the Notion log first so two people don't edit the same files at once.
 2. **Change.** All UI text goes through `LP.t('key')` with the key in both `js/i18n/en.js` and `es.js`. No La Popular names, prices or data in generic code; company data lives in `datos-empresas/<company>/`.
 3. **Test locally.** `node pruebas/correr.js` for logic; `PGTZ=UTC bash pruebas/sql.sh` for database tests; then build with `node herramientas/semilla-privada.js && node build.js` and check `dist/index.html` stays under 1.5 MB.
-4. **Open the PR** with what changed and how it was tested. CI (`.github/workflows/pruebas.yml`) runs logic, PostgreSQL and the full Chrome walkthrough. Cloudflare builds a preview.
-5. **Merge** when all checks are green. Claude is authorized to merge passing PRs.
-6. **Database changes go live separately.** Merging updates the app only. New migrations in `supabase/migrations` and Edge Functions must be applied to the right Supabase project.
+4. **Push to `test`.** CI (`.github/workflows/pruebas.yml`) runs logic, PostgreSQL and the full Chrome walkthrough on every push. Cloudflare publishes `test` at its fixed preview address, https://test.routero-wws.pages.dev.
+5. **Release** when Matías decides and `test` is green: `git push origin test:prod`. Claude is authorized to do this when asked.
+6. **Database changes go live separately.** Releasing updates the app only. New migrations in `supabase/migrations` and Edge Functions must be applied to the right Supabase project.
 7. **Log it** in the Notion page "Bitácora Claude ↔ ChatGPT": branch, files, result.
 
 **Migration rules**
 
-- Always a new file with a unique, later version number. Check `prod` and open PRs for the latest number.
+- Always a new file with a unique, later version number. Check `test` for the latest number.
 - Never edit a migration that was already applied.
 - Additive first: add the new column or table, migrate, and only later remove the old one.
 
 **Rolling back**
 
-In Cloudflare Pages, open the project's deployments and roll back to the last good one; that takes effect in about a minute. Then revert the PR in GitHub so `prod` matches. A database migration cannot be rolled back this way: write a new migration that undoes it.
+In Cloudflare Pages, open the project's deployments and roll back to the last good one; that takes effect in about a minute. Then revert the bad commit on `test` and push `test` to `prod` again so `prod` matches. A database migration cannot be rolled back this way: write a new migration that undoes it.
 
 **Native apps**
 

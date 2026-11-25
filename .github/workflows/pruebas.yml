@@ -1,11 +1,11 @@
-# Pruebas automáticas: corren en cada pull request y en cada cambio a prod.
-# Si alguna falla, el pull request queda en rojo y no se debe aprobar.
+# Pruebas automáticas: corren en cada push a test y a prod.
+# Si alguna falla en test, no se pasa test a prod hasta arreglarla.
 name: Pruebas
 
 on:
   pull_request:
   push:
-    branches: [prod]
+    branches: [test, prod]
 
 permissions:
   contents: read

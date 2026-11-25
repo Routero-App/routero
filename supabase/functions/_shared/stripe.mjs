@@ -51,6 +51,8 @@ export async function firmar(cuerpo, secreto, t) {
 
 function id(v, prefijo) { const s = v && typeof v === "object" ? v.id : v; return typeof s === "string" && s.indexOf(prefijo) === 0 ? s : null; }
 function meta(o) { return (o && typeof o === "object" && o.metadata && typeof o.metadata === "object") ? o.metadata : {}; }
+/** Marca de la oferta de clientes nuevos (metadata oferta="nuevo"); cualquier otro valor no cuenta. Solo se agrega al resumen si está. */
+function conOferta(resumen, m) { if (m && m.oferta === "nuevo") resumen.oferta = "nuevo"; return resumen; }
 function finPeriodo(o) {
   const items = o && o.items && Array.isArray(o.items.data) ? o.items.data : [];
   const v = o && (o.current_period_end || (items[0] && items[0].current_period_end));
@@ -65,25 +67,26 @@ export function resumirEvento(ev) {
   if (ev.type === "checkout.session.completed") {
     if (o.mode !== "subscription") return null;
     const m = meta(o);
-    return Object.assign(base, { empresa_id: o.client_reference_id || m.empresa_id || null, cliente: id(o.customer, "cus_"),
-      suscripcion: id(o.subscription, "sub_"), plan_id: m.plan_id || null, ciclo: m.ciclo || null });
+    return conOferta(Object.assign(base, { empresa_id: o.client_reference_id || m.empresa_id || null, cliente: id(o.customer, "cus_"),
+      suscripcion: id(o.subscription, "sub_"), plan_id: m.plan_id || null, ciclo: m.ciclo || null }), m);
   }
   if (ev.type === "invoice.paid" || ev.type === "invoice.payment_failed") {
     const det = (o.parent && o.parent.subscription_details) || o.subscription_details || {};
     const m = meta(det);
     const lineas = o.lines && Array.isArray(o.lines.data) ? o.lines.data : [];
-    // El periodo pagado: la línea de la suscripción (no la de la puesta en marcha, que es de pago único).
+    // El periodo pagado: la línea de la suscripción (no la de la puesta en marcha ni la de la oferta, que son de pago único: inicio = fin).
+    // En la primera factura de la oferta, la línea recurrente va del inicio al fin de la prueba (trial_end): ese es el periodo pagado.
     const ln = lineas.filter(l => l && l.period && Number.isSafeInteger(l.period.end) && l.period.end > (l.period.start || 0));
     const fin = ln.length ? Math.max.apply(null, ln.map(l => l.period.end)) : null;
-    return Object.assign(base, { empresa_id: m.empresa_id || null, cliente: id(o.customer, "cus_"),
+    return conOferta(Object.assign(base, { empresa_id: m.empresa_id || null, cliente: id(o.customer, "cus_"),
       suscripcion: id(det.subscription || o.subscription, "sub_"), plan_id: m.plan_id || null, ciclo: m.ciclo || null,
       periodo_fin: fin, monto_centavos: Number.isSafeInteger(o.amount_paid) ? o.amount_paid : null,
-      moneda: typeof o.currency === "string" ? o.currency.toUpperCase() : null, factura: id(o.id, "in_") });
+      moneda: typeof o.currency === "string" ? o.currency.toUpperCase() : null, factura: id(o.id, "in_") }), m);
   }
   if (ev.type === "customer.subscription.updated" || ev.type === "customer.subscription.deleted") {
     const m = meta(o);
-    return Object.assign(base, { empresa_id: m.empresa_id || null, cliente: id(o.customer, "cus_"), suscripcion: id(o.id, "sub_"),
-      plan_id: m.plan_id || null, ciclo: m.ciclo || null, periodo_fin: finPeriodo(o) });
+    return conOferta(Object.assign(base, { empresa_id: m.empresa_id || null, cliente: id(o.customer, "cus_"), suscripcion: id(o.id, "sub_"),
+      plan_id: m.plan_id || null, ciclo: m.ciclo || null, periodo_fin: finPeriodo(o) }), m);
   }
   return null;
 }
@@ -94,12 +97,21 @@ export function sesionCheckout(d, appUrl, terminos) {
   if (d.extras > 0 && d.precio_extra) items.push({ price: d.precio_extra, quantity: d.extras });
   if (d.asistencia) items.push({ price: d.asistencia, quantity: 1 });
   const md = { empresa_id: d.empresa_id, plan_id: d.plan_id, ciclo: d.ciclo, usuario_id: d.usuario_id || "", terminos: terminos || "" };
+  // Oferta de clientes nuevos (el servidor ya comprobó la elegibilidad en routero_checkout_datos): un precio de pago único cobrado en la
+  // primera factura + trial_end = fin de los dos meses (segundos, calculado por el servidor), de modo que el primer cobro mensual cae ahí.
+  const of = d.oferta;
+  if (of) {
+    if (typeof of.precio !== "string" || !/^price_[A-Za-z0-9]+$/.test(of.precio) || !Number.isSafeInteger(of.hasta) || of.hasta <= 0) throw new Error("Invalid offer data");
+    items.push({ price: of.precio, quantity: 1 });
+    md.oferta = "nuevo";
+  }
   const p = {
     mode: "subscription", line_items: items, client_reference_id: d.empresa_id,
     success_url: appUrl + "/#/plan?pago=listo", cancel_url: appUrl + "/#/plan/billing?pago=cancelado",
     allow_promotion_codes: "true", billing_address_collection: "auto",
     metadata: md, subscription_data: { metadata: md, description: "Routero " + d.plan_id + " (" + d.ciclo + ")" }
   };
+  if (of) p.subscription_data.trial_end = of.hasta;
   if (d.cliente) p.customer = d.cliente;
   else if (d.correo) p.customer_email = d.correo;
   return p;
@@ -153,11 +165,11 @@ export function crearHandlerPersona(op) {
       if (typeof b.plan_id !== "string" || !["mensual", "anual"].includes(b.ciclo) || !b.consentimiento || typeof b.consentimiento !== "object")
         return responder({ error: "Invalid request" }, 400);
       const c = b.consentimiento;
-      const r = await sb.rpc("routero_checkout_datos", { p_empresa: b.empresa_id, p_plan: b.plan_id, p_ciclo: b.ciclo, p_asistencia: b.asistencia === true,
+      const r = await sb.rpc("routero_checkout_datos", { p_empresa: b.empresa_id, p_plan: b.plan_id, p_ciclo: b.ciclo, p_asistencia: b.asistencia === true, p_oferta: b.oferta === true,
         p_consentimiento: { terminos: c.terminos === true, privacidad: c.privacidad === true, recurrente: c.recurrente === true } });
       if (r.error) { const e = errorRpc(r.error); if (e) return responder({ error: e.error }, e.status); throw r.error; }
       // Misma petición (empresa, plan, ciclo, personas, minuto) = misma sesión: un doble clic no crea dos.
-      const idem = ["routero", r.data.empresa_id, r.data.plan_id, r.data.ciclo, r.data.extras, !!r.data.asistencia, Math.floor(Date.now() / 60000)].join(":");
+      const idem = ["routero", r.data.empresa_id, r.data.plan_id, r.data.ciclo, r.data.extras, !!r.data.asistencia, r.data.oferta ? r.data.oferta.hasta : "", Math.floor(Date.now() / 60000)].join(":");
       const s = await llamarStripe(fetcher, stripeClave, "checkout/sessions", sesionCheckout(r.data, appUrl, terminos), idem);
       return responder({ url: s.url });
     } catch (e) {

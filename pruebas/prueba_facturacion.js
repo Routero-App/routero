@@ -28,5 +28,12 @@ for(var mal2 of [-1,1.5,"99000"])assert.throws(function(){F.catalogo({planes:[Ob
 assert.equal(F.totalesCiclo(vivo,false,"anual").antesImpuestos,99000);assert.equal(F.totalesCiclo(vivo,true,"anual").antesImpuestos,108900);
 assert.equal(F.totalesCiclo(vivo,false,"mensual").recurrente,9900);
 assert.equal(F.totalesCiclo(Object.assign({},vivo,{anual_centavos:null}),false,"anual").recurrente,9900,"no yearly price falls back to monthly");
+// New-customer offer: first payment is US$69 (+ setup + assisted), the monthly price follows; the offer flag is not part of the plan data
+var of=F.totalesOferta(vivo,false);assert.equal(of.primero,6900);assert.equal(of.recurrente,9900);assert.equal(of.oferta,6900);
+assert.equal(F.totalesOferta(vivo,true).primero,6900+9900);assert.equal(F.totalesOferta(Object.assign({},vivo,{alta_centavos:1000}),false).primero,7900);
+assert.throws(function(){F.totalesOferta(Object.assign({},vivo,{asistencia_centavos:null}),true);});
+assert.equal(F.totalesCiclo(vivo,false,"mensual").antesImpuestos,9900,"normal totals unchanged by the offer");
 ctx.LP.i18n.cambiar("es");assert.throws(function(){F.totales(null,false);},/planes/);
+for(var k of ["offerTitle","offerBody","recurringConsentOffer"]){assert.ok(ctx.LP.t.tiene("bill."+k),k);}
+ctx.LP.i18n.cambiar("en");assert.ok(/\$69/.test(ctx.LP.t("bill.recurringConsentOffer",{first:"$69",amount:"$99"}))&&/\$99/.test(ctx.LP.t("bill.recurringConsentOffer",{first:"$69",amount:"$99"})));ctx.LP.i18n.cambiar("es");
 console.log("✓ Billing preview and live checkout: integer-cent totals, yearly cycle, recurring vs one-time, editable prices, invalid catalogs and bilingual errors");

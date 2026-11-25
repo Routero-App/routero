@@ -9,6 +9,7 @@ LP.facturacionUI = (function () {
   function sesion() { return LP.login && LP.login.sesion(); }
   function identidad(s) { return s ? s.usuarioId + "/" + s.empresaId : ""; }
   function nativo() { return !!(LP.nativo && LP.nativo.activo); }
+  var OFERTA_CENTAVOS = 6900;   // US$69 por los dos primeros meses de Distribución (el precio único de Stripe debe ser este)
   function centavos(n) { return Number.isSafeInteger(n) && n >= 0 && n <= 100000000; }
   function catalogo(d) {
     if (!d || !Array.isArray(d.planes) || d.planes.length > 50 || !d.actual) throw new Error(t("unavailable"));
@@ -39,6 +40,13 @@ LP.facturacionUI = (function () {
     var anual = ciclo === "anual" && centavos(p.anual_centavos), base = totales(p, asistencia), rec = anual ? p.anual_centavos : p.mensual_centavos;
     return { recurrente:rec, anual:anual, alta:base.alta, asistencia:base.asistencia, antesImpuestos:rec + base.alta + base.asistencia };
   }
+  /** Oferta de clientes nuevos: primer pago = precio único + alta + asistencia (la mensualidad empieza a cobrarse a los 2 meses). */
+  function totalesOferta(p, asistencia) {
+    var base = totales(p, asistencia);
+    return { primero:OFERTA_CENTAVOS + base.alta + base.asistencia, oferta:OFERTA_CENTAVOS, alta:base.alta, asistencia:base.asistencia, recurrente:p.mensual_centavos };
+  }
+  /** La oferta solo se muestra con el cobro en línea, si el servidor la da, en Distribución, mensual y pagable en línea. */
+  function conOferta(a) { var p = elegido(a); return !!(a.pagos && a.oferta && p && p.id === "distribucion" && a.ciclo !== "anual" && p.en_linea); }
   /** Whole amounts without cents ($99, $1,190), others with them ($15.50). */
   function dinero(n, moneda) { var d=n%100===0?0:2; return new Intl.NumberFormat(LP.i18n.idioma(),{style:"currency",currency:moneda,minimumFractionDigits:d,maximumFractionDigits:d}).format(n/100); }
   function nombre(p) { return LP.t.tiene("bill.plan."+p.id) ? LP.t("bill.plan."+p.id) : p.nombre; }
@@ -59,6 +67,7 @@ LP.facturacionUI = (function () {
   function tarjeta(p,a) {
     return '<label class="fact-plan" data-fact-card="'+esc(p.id)+'"><input type="radio" name="fact-plan" value="'+esc(p.id)+'"'+(a.plan===p.id?' checked':'')+'>'+
       (p.id==="distribucion"?'<span class="fact-tag">'+esc(t("recommended"))+'</span>':'')+
+      (a.pagos&&a.oferta&&p.id==="distribucion"&&a.ciclo!=="anual"&&p.en_linea?'<span class="fact-tag fact-tag-oferta">'+esc(t("offerTag"))+'</span>':'')+
       '<strong>'+esc(nombre(p))+'</strong>'+(p.propio?'<span class="fact-tag">'+esc(t("yourPrice"))+'</span>':'')+
       (a.pagos&&a.ciclo==="anual"&&centavos(p.anual_centavos)?'<span class="fact-price"><b>'+esc(dinero(p.anual_centavos,p.moneda))+'</b><small>'+esc(t("perYear"))+'</small></span>':
       '<span class="fact-price"><b>'+esc(dinero(p.mensual_centavos,p.moneda))+'</b><small>'+esc(t("perMonth"))+'</small></span>')+
@@ -92,10 +101,11 @@ LP.facturacionUI = (function () {
       botones:[{texto:t("backPreview")}]});
   }
   function consentimientos(a) {
+    var of = conOferta(a), pl = elegido(a);
     var enlace=function(href,k){return ' <a href="'+href+'" target="_blank" rel="noopener">'+esc(t(k))+'</a>';};
     return [["terminos",esc(t("termsPrefix"))+enlace("legal/terminos.html","terms")],
       ["privacidad",esc(t("privacyPrefix"))+enlace("legal/privacidad.html","privacy")],
-      ["recurrente",esc(t(a.ciclo==="anual"?"recurringConsentYear":"recurringConsentLive"))]].map(function(c){
+      ["recurrente",of?esc(t("recurringConsentOffer",{first:dinero(OFERTA_CENTAVOS,pl.moneda),amount:dinero(pl.mensual_centavos,pl.moneda)})):esc(t(a.ciclo==="anual"?"recurringConsentYear":"recurringConsentLive"))]].map(function(c){
       return '<label><input type="checkbox" data-fact-consent="'+c[0]+'"'+(a.cons[c[0]]?' checked':'')+'><span>'+c[1]+'</span></label>';
     }).join("");
   }
@@ -105,6 +115,23 @@ LP.facturacionUI = (function () {
     var p=elegido(a),total=totalesCiclo(p,a.asistencia,a.ciclo),m=p.moneda,enLinea=a.ciclo==="anual"?p.en_linea_anual:p.en_linea;
     a.el.querySelectorAll("[data-fact-card]").forEach(function(el){el.classList.toggle("fact-selected",el.getAttribute("data-fact-card")===a.plan);});
     var box=a.el.querySelector("#fact-summary");
+    if(conOferta(a)){
+      var o=totalesOferta(p,a.asistencia);
+      box.innerHTML='<h2>'+esc(t("summary"))+'</h2><p><strong>'+esc(nombre(p))+'</strong></p>'+
+        '<div class="fact-oferta" id="fact-offer" role="note"><strong>'+esc(t("offerTitle",{first:dinero(o.oferta,m)}))+'</strong><p>'+
+        esc(t("offerBody",{first:dinero(o.oferta,m),plan:nombre(p),n:p.usuarios,recurring:dinero(o.recurrente,m)}))+'</p><p class="sub">'+esc(t("offerCheck"))+'</p></div><dl>'+
+        linea(t("offerToday"),dinero(o.oferta,m))+(o.alta?linea(t("activation"),dinero(o.alta,m)):'')+
+        linea(t("assisted"),a.asistencia?dinero(o.asistencia,m):t("notSelected"))+
+        linea(t("beforeTax"),dinero(o.primero,m))+linea(t("tax"),t("taxStripe"))+
+        linea(t("offerThen"),dinero(o.recurrente,m)+" "+t("perMonth"))+'</dl>'+
+        (p.persona_extra_centavos!==null&&p.usuarios!==null?'<p class="sub">'+esc(t("extraInfo",{n:p.usuarios,amount:dinero(p.persona_extra_centavos,m)}))+'</p>':'')+
+        '<div class="fact-terms">'+consentimientos(a)+'</div>'+
+        '<button type="button" class="btn btn-primario" id="fact-pay"'+(listo(a)?'':' disabled')+'>'+esc(t(a.enviando?"redirecting":"pay"))+'</button><p class="sub mt-s">'+esc(t("stripeNote"))+'</p>'+
+        '<p role="alert" class="fact-err" id="fact-err"></p>';
+      box.querySelectorAll("[data-fact-consent]").forEach(function(c){c.onchange=function(){a.cons[c.getAttribute("data-fact-consent")]=c.checked;var b=box.querySelector("#fact-pay");if(b)b.disabled=!listo(a);};});
+      box.querySelector("#fact-pay").onclick=function(){pagar(a);};
+      return;
+    }
     box.innerHTML='<h2>'+esc(t("summary"))+'</h2><p><strong>'+esc(nombre(p))+'</strong></p><dl>'+
       linea(t(total.anual?"yearly":"monthly"),dinero(total.recurrente,m))+(total.alta?linea(t("activation"),dinero(total.alta,m)):'')+
       linea(t("assisted"),a.asistencia?dinero(total.asistencia,m):t("notSelected"))+
@@ -140,8 +167,10 @@ LP.facturacionUI = (function () {
     if(!misma(a)||!listo(a))return;
     a.enviando=true; resumenCompra(a);
     var p=elegido(a);
-    var ok=await abrirStripe(a,"crear-checkout",{empresa_id:a.empresa,plan_id:p.id,ciclo:a.ciclo,asistencia:!!a.asistencia,
-      consentimiento:{terminos:!!a.cons.terminos,privacidad:!!a.cons.privacidad,recurrente:!!a.cons.recurrente}},"https://checkout.stripe.com/");
+    var cuerpo={empresa_id:a.empresa,plan_id:p.id,ciclo:a.ciclo,asistencia:!!a.asistencia,
+      consentimiento:{terminos:!!a.cons.terminos,privacidad:!!a.cons.privacidad,recurrente:!!a.cons.recurrente}};
+    if(conOferta(a))cuerpo.oferta=true;   // el servidor vuelve a comprobar la elegibilidad; esto solo la pide
+    var ok=await abrirStripe(a,"crear-checkout",cuerpo,"https://checkout.stripe.com/");
     if(!ok&&misma(a)){var m=a.el.querySelector("#fact-err").textContent;a.enviando=false;resumenCompra(a);a.el.querySelector("#fact-err").textContent=m;}
   }
   function pintarCompra(a) {
@@ -199,7 +228,7 @@ LP.facturacionUI = (function () {
     try {
       var d=await LP.suscripciones.rpc("routero_catalogo_planes",{p_empresa:a.empresa});
       if(!misma(a)||revision!==a.revision)return;
-      a.planes=catalogo(d);a.actual=d.actual;a.pagos=d.pagos_habilitados===true;a.facturacion=d.facturacion===true;
+      a.planes=catalogo(d);a.actual=d.actual;a.pagos=d.pagos_habilitados===true;a.oferta=d.pagos_habilitados===true&&d.oferta_disponible===true;a.facturacion=d.facturacion===true;
       if(!a.planes.length){a.el.innerHTML='<section class="tarjeta fact-error"><h2>'+esc(t("emptyTitle"))+'</h2><p>'+esc(t("empty"))+'</p><a href="mailto:'+esc(soporte)+'">'+esc(soporte)+'</a></section>';return;}
       if(!elegido(a))a.plan=a.planes.some(function(p){return p.id===d.actual.plan_id;})?d.actual.plan_id:a.planes.some(function(p){return p.id==="distribucion";})?"distribucion":a.planes[0].id;
       pintarDatos(a);
@@ -214,7 +243,7 @@ LP.facturacionUI = (function () {
     LP.ui.encabezado(t("title"),t("subtitle"),'<a class="btn" href="#/plan">'+esc(t("backPlan"))+'</a>');
     var s=sesion();
     if(nativo()||!s||!LP.permisos.puede("ver:plan")){el.innerHTML='<p role="status">'+esc(t(nativo()?"native":"denied"))+'</p>';return;}
-    var a=activo={el:el,actor:identidad(s),empresa:s.empresaId,revision:0,plan:null,asistencia:false,planes:[],pagos:false,facturacion:false,
+    var a=activo={el:el,actor:identidad(s),empresa:s.empresaId,revision:0,plan:null,asistencia:false,planes:[],pagos:false,oferta:false,facturacion:false,
       ciclo:"mensual",cons:{terminos:false,privacidad:false,recurrente:false},enviando:false};
     var sb=LP.login.cliente();
     if(sb.auth&&sb.auth.onAuthStateChange){
@@ -227,5 +256,5 @@ LP.facturacionUI = (function () {
     window.addEventListener("hashchange",function(){if(activo&&location.hash.split("?")[0]!=="#/plan/billing")cerrar();});
     window.addEventListener("focus",function(){if(activo&&misma(activo))cargar(activo);});
   }
-  return {pintar:pintar,catalogo:catalogo,totales:totales,totalesCiclo:totalesCiclo,cerrar:cerrar};
+  return {pintar:pintar,catalogo:catalogo,totales:totales,totalesCiclo:totalesCiclo,totalesOferta:totalesOferta,cerrar:cerrar};
 })();

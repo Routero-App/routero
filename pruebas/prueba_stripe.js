@@ -87,13 +87,83 @@ function prueba(n, f) { cola.push([n, f]); }
     var r = await h(req("POST", { empresa_id: EMP, plan_id: "distribucion", ciclo: "mensual", asistencia: "si", consentimiento: { terminos: true, privacidad: "true", recurrente: true } }, { authorization: "Bearer jwt-1" }));
     assert.strictEqual(r.status, 200); assert.deepStrictEqual(await r.json(), { url: "https://checkout.stripe.com/c/pay/cs_test_1" });
     assert.strictEqual(sb.cliente.jwt, "jwt-1", "usa el JWT de la persona");
-    assert.deepStrictEqual(sb.llamadas[0].a, { p_empresa: EMP, p_plan: "distribucion", p_ciclo: "mensual", p_asistencia: false, p_consentimiento: { terminos: true, privacidad: false, recurrente: true } }, "solo true estricto cuenta");
+    assert.deepStrictEqual(sb.llamadas[0].a, { p_empresa: EMP, p_plan: "distribucion", p_ciclo: "mensual", p_asistencia: false, p_oferta: false, p_consentimiento: { terminos: true, privacidad: false, recurrente: true } }, "solo true estricto cuenta");
     var c = st.llamadas[0];
     assert.strictEqual(c.url, "https://api.stripe.com/v1/checkout/sessions");
     assert.strictEqual(c.op.headers.authorization, "Bearer sk_test_1");
     assert.ok(/^routero:/.test(c.op.headers["idempotency-key"]));
     assert.strictEqual(c.params.get("line_items[0][price]"), "price_distM");
     assert.strictEqual(c.params.get("metadata[terminos]"), "v3");
+  });
+
+  prueba("oferta nuevos: sesionCheckout agrega el precio único, trial_end y la marca; sin oferta no cambia nada", function () {
+    var HASTA = 1706745600;
+    var p = S.sesionCheckout(Object.assign({}, DATOS, { extras: 1, precio_extra: "price_extraM", oferta: { precio: "price_intro69", hasta: HASTA } }), APP, "v3");
+    assert.deepStrictEqual(p.line_items, [{ price: "price_distM", quantity: 1 }, { price: "price_extraM", quantity: 1 }, { price: "price_intro69", quantity: 1 }]);
+    assert.strictEqual(p.mode, "subscription");
+    assert.strictEqual(p.subscription_data.trial_end, HASTA, "trial_end en segundos, el de la base");
+    assert.strictEqual(p.metadata.oferta, "nuevo"); assert.strictEqual(p.subscription_data.metadata.oferta, "nuevo");
+    var f = S.formulario(p);
+    assert.ok(f.indexOf("subscription_data%5Btrial_end%5D=" + HASTA) >= 0 && f.indexOf("metadata%5Boferta%5D=nuevo") >= 0);
+    var normal = S.sesionCheckout(DATOS, APP, "v3");
+    assert.strictEqual(normal.subscription_data.trial_end, undefined); assert.strictEqual(normal.metadata.oferta, undefined);
+    assert.strictEqual(normal.line_items.length, 1);
+    assert.strictEqual(S.sesionCheckout(Object.assign({}, DATOS, { oferta: null }), APP).subscription_data.trial_end, undefined);
+    for (var mala of [{ precio: "x", hasta: HASTA }, { precio: "price_a", hasta: "soon" }, { precio: "price_a", hasta: 1.5 }, { hasta: HASTA }])
+      assert.throws(function () { S.sesionCheckout(Object.assign({}, DATOS, { oferta: mala }), APP); }, /Invalid offer/);
+  });
+
+  prueba("oferta nuevos: resumirEvento propaga la marca desde checkout, factura (API nueva y vieja) y suscripción; ningún otro valor", function () {
+    var md = { empresa_id: EMP, plan_id: "distribucion", ciclo: "mensual", oferta: "nuevo" };
+    var c = S.resumirEvento({ id: "evt_c", type: "checkout.session.completed", data: { object: { mode: "subscription", client_reference_id: EMP, customer: "cus_A", subscription: "sub_A", metadata: md } } });
+    assert.strictEqual(c.oferta, "nuevo");
+    // Primera factura de la oferta: US$69 = línea recurrente en prueba (US$0, termina al acabar la prueba) + línea única (inicio = fin)
+    var TRIAL_END = 1706745600, lineas = { data: [{ amount: 0, period: { start: 1701475200, end: TRIAL_END } }, { amount: 6900, period: { start: 1701475200, end: 1701475200 } }] };
+    var nueva = S.resumirEvento({ id: "evt_n", type: "invoice.paid", data: { object: { id: "in_o", customer: "cus_A", amount_paid: 6900, currency: "usd", lines: lineas, parent: { subscription_details: { subscription: "sub_A", metadata: md } } } } });
+    assert.deepStrictEqual([nueva.oferta, nueva.periodo_fin, nueva.monto_centavos, nueva.plan_id], ["nuevo", TRIAL_END, 6900, "distribucion"], "el periodo pagado termina cuando acaba la prueba");
+    var vieja = S.resumirEvento({ id: "evt_v", type: "invoice.paid", data: { object: { id: "in_p", customer: "cus_A", subscription: "sub_A", subscription_details: { metadata: md }, amount_paid: 6900, currency: "usd", lines: lineas } } });
+    assert.deepStrictEqual([vieja.oferta, vieja.periodo_fin], ["nuevo", TRIAL_END]);
+    var sub = S.resumirEvento({ id: "evt_s", type: "customer.subscription.updated", data: { object: { id: "sub_A", customer: "cus_A", metadata: md } } });
+    assert.strictEqual(sub.oferta, "nuevo");
+    var otro = S.resumirEvento({ id: "evt_o", type: "invoice.paid", data: { object: { id: "in_q", customer: "cus_A", lines: lineas, parent: { subscription_details: { subscription: "sub_A", metadata: Object.assign({}, md, { oferta: "si" }) } } } } });
+    assert.ok(!("oferta" in otro), "solo el valor exacto nuevo");
+    var sinmarca = S.resumirEvento({ id: "evt_m", type: "invoice.paid", data: { object: { id: "in_r", customer: "cus_A", lines: lineas, subscription_details: { metadata: { plan_id: "distribucion" } } } } });
+    assert.ok(!("oferta" in sinmarca), "sin marca no hay clave");
+  });
+
+  prueba("oferta nuevos: crear-checkout reenvía oferta solo si es true estricto y arma la sesión con la oferta del servidor", async function () {
+    var conOferta = Object.assign({}, DATOS, { oferta: { precio: "price_intro69", hasta: 1706745600 } });
+    var sb = sbFalso({ routero_checkout_datos: { data: conOferta, error: null } }), st = stripeFalso({ url: "https://checkout.stripe.com/c/pay/cs_test_2" });
+    var h = S.crearHandlerPersona({ tipo: "checkout", usuario: sb.usuario, stripeClave: "sk_test_1", fetcher: st, appUrl: APP, terminos: "v3" });
+    var cuerpo = { empresa_id: EMP, plan_id: "distribucion", ciclo: "mensual", consentimiento: CONS };
+    var r = await h(req("POST", Object.assign({ oferta: true }, cuerpo), { authorization: "Bearer j" }));
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(sb.llamadas[0].a.p_oferta, true);
+    var par = st.llamadas[0].params;
+    assert.strictEqual(par.get("line_items[1][price]"), "price_intro69"); assert.strictEqual(par.get("line_items[1][quantity]"), "1");
+    assert.strictEqual(par.get("subscription_data[trial_end]"), "1706745600");
+    assert.strictEqual(par.get("metadata[oferta]"), "nuevo"); assert.strictEqual(par.get("subscription_data[metadata][oferta]"), "nuevo");
+    assert.ok(/:1706745600:/.test(st.llamadas[0].op.headers["idempotency-key"]), "la clave de idempotencia incluye el fin de la prueba");
+    for (var raro of ["true", 1, "si", null]) {
+      await h(req("POST", Object.assign({ oferta: raro }, cuerpo), { authorization: "Bearer j" }));
+      assert.strictEqual(sb.llamadas[sb.llamadas.length - 1].a.p_oferta, false, "solo true estricto");
+    }
+    await h(req("POST", cuerpo, { authorization: "Bearer j" }));
+    assert.strictEqual(sb.llamadas[sb.llamadas.length - 1].a.p_oferta, false);
+    // El servidor la niega: no se llama a Stripe y el mensaje llega tal cual
+    var sb2 = sbFalso({ routero_checkout_datos: { data: null, error: { code: "22023", message: "Offer not available for this business" } } }), st2 = stripeFalso({});
+    var r2 = await S.crearHandlerPersona({ tipo: "checkout", usuario: sb2.usuario, stripeClave: "sk", fetcher: st2, appUrl: APP })(req("POST", Object.assign({ oferta: true }, cuerpo), { authorization: "Bearer j" }));
+    assert.strictEqual(r2.status, 400); assert.strictEqual((await r2.json()).error, "Offer not available for this business"); assert.strictEqual(st2.llamadas.length, 0);
+  });
+
+  prueba("oferta nuevos: el webhook pasa la marca a routero_stripe_evento", async function () {
+    var ahora = 1700000000000, llamadas = [];
+    var admin = { rpc: async function (n, a) { llamadas.push({ n: n, a: a }); return { data: { accion: "stripe_payment" }, error: null }; } };
+    var h = S.crearHandlerWebhook({ admin: admin, secreto: SEC, ahora: function () { return ahora; } });
+    var ev = { id: "evt_of", type: "invoice.paid", data: { object: { id: "in_of", customer: "cus_A", subscription: "sub_A", subscription_details: { metadata: { plan_id: "distribucion", oferta: "nuevo" } }, amount_paid: 6900, currency: "usd", lines: { data: [{ period: { start: 1, end: 1706745600 } }] } } } };
+    var cuerpo = JSON.stringify(ev);
+    await h(new Request("https://x/f", { method: "POST", headers: { "stripe-signature": await S.firmar(cuerpo, SEC, ahora / 1000) }, body: cuerpo }));
+    assert.strictEqual(llamadas[0].a.p.oferta, "nuevo"); assert.strictEqual(llamadas[0].a.p.periodo_fin, 1706745600);
   });
 
   prueba("crear-checkout: errores del servidor y de Stripe sin filtrar detalles", async function () {

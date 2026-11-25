@@ -159,6 +159,25 @@ LP.suscripciones = (function () {
           await rpc("routero_operador_pagos", { p_habilitado: !r.habilitado }); await pagosOperador(ps, actor);
         });
       };
+      // New-customer offer: the one-time Stripe price id and the on/off switch (the server refuses "on" without a price).
+      var os = ps.querySelector("#op-offer-status"), ob = ps.querySelector("#op-offer-toggle"), pb = ps.querySelector("#op-offer-price-btn");
+      os.textContent = LP.t(r.oferta_activa ? "bill.op.offerOn" : "bill.op.offerOff") + (r.oferta_precio ? " (" + r.oferta_precio + ")" : "");
+      ob.textContent = LP.t(r.oferta_activa ? "bill.op.offerTurnOff" : "bill.op.offerTurnOn"); ob.hidden = false; pb.hidden = false;
+      ob.onclick = function () {
+        dialogo(LP.t(r.oferta_activa ? "bill.op.offerTurnOff" : "bill.op.offerTurnOn"), '<p>' + esc(LP.t(r.oferta_activa ? "bill.op.offerOffInfo" : "bill.op.offerOnInfo")) + '</p>', async function () {
+          if (actor !== key(s())) throw new Error(LP.t("subs.sesion2"));
+          if (!r.oferta_activa && !r.oferta_precio) throw new Error(LP.t("bill.op.offerPriceNeeded"));
+          await rpc("routero_operador_pagos", { p_oferta_activa: !r.oferta_activa }); await pagosOperador(ps, actor);
+        });
+      };
+      pb.onclick = function () {
+        dialogo(LP.t("bill.op.offerSave"), campo("op-offer-price", LP.t("bill.op.offerPrice"), r.oferta_precio || ""), async function (el) {
+          if (actor !== key(s())) throw new Error(LP.t("subs.sesion2"));
+          var v = el.querySelector("#op-offer-price").value.trim();
+          if (v && !/^price_[A-Za-z0-9]{1,200}$/.test(v)) throw new Error(LP.t("bill.op.bad"));
+          await rpc("routero_operador_pagos", { p_oferta_precio: v }); await pagosOperador(ps, actor);
+        });
+      };
     } catch (e) { if (vigente(ps, actor)) st.textContent = e.message; }
   }
   async function operador(el) {
@@ -176,6 +195,7 @@ LP.suscripciones = (function () {
           '<button class="btn" data-edit="' + i + '">' + esc(LP.t("subs.chg")) + '</button> <button class="btn" data-payment="' + i + '">' + esc(LP.t("subs.recpay")) + '</button> <button class="btn" data-history="' + i + '">' + esc(t("history")) + '</button> <button class="btn" data-devices="' + i + '">' + esc(t("devices")) + '</button><div id="op-detail-' + i + '"></div></section>'; }).join("") +
           '<button class="btn" id="op-prev"' + (!offset ? ' disabled' : '') + '>' + esc(LP.t("subs.prev")) + '</button> <button class="btn" id="op-next"' + (empresas.length < 50 ? ' disabled' : '') + '>' + esc(LP.t("subs.next")) + '</button>';
         ps.innerHTML = '<h2>' + esc(LP.t("bill.op.payments")) + '</h2><p id="op-pay-status" class="sub"></p><button class="btn" id="op-pay-toggle" hidden></button>' +
+          '<h3>' + esc(LP.t("bill.op.offer")) + '</h3><p id="op-offer-status" class="sub"></p><button class="btn" id="op-offer-toggle" hidden></button> <button class="btn" id="op-offer-price-btn" hidden>' + esc(LP.t("bill.op.offerSave")) + '</button>' +
           '<h2>' + esc(t("plans")) + '</h2>' + planes.map(function (p, i) { return '<button class="btn" data-plan="' + i + '">' + esc(p.nombre) + '</button> '; }).join("") + '<button class="btn" id="op-new-plan">' + esc(LP.t("subs.newplan")) + '</button>';
         status.textContent = LP.t.plural("subs.count", empresas.length);
         out.querySelector("#op-prev").onclick = function () { offset = Math.max(0, offset - 50); cargar(); };

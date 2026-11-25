@@ -159,6 +159,8 @@ psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_eliminar_cuenta.sql
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_suscripciones.sql
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_facturacion.sql
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_stripe.sql
+psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_oferta.sql
+echo "✓ oferta de clientes nuevos (20261125000300): apagada por defecto; solo Distribución mensual (anual, fundador y Esencial se rechazan con 22023); el servidor decide la elegibilidad (sin pagos ni suscripción de Stripe, sin huellas); el primer pago con oferta=nuevo gasta la oferta (empresa, creador y correo normalizado; sobrevive a eliminar la empresa; idempotente); el operador la enciende solo con un precio válido; tabla cerrada"
 echo "✓ cobro con Stripe (20261125000100 y 000200): precios nuevos y planes de fundador ocultos; apagado no deja crear checkout; consentimiento, permiso, plan propio, personas adicionales y precios de Stripe exigidos; webhook solo service role, idempotente, activa con invoice.paid (pago registrado una vez), cliente ajeno ignorado, cancelación a solo lectura; el operador guarda los campos nuevos"
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_entrega_evidencia.sql
 psqlq "$PGURL/lp_pers" -f routero-v1/pruebas_seguridad.sql

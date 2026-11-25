@@ -30,8 +30,13 @@ class Suscripciones(L.Falso):
         elif nombre=="routero_operador_pago":self.cambios.append(args);data={"id":args["p_id"]}
         elif nombre in {"routero_operador_historial","routero_operador_dispositivos"}:data=[]
         elif nombre=="routero_operador_pagos":
-            if args.get("p_habilitado") is not None:self.cambios.append(args);self.pagos=args["p_habilitado"]
-            data={"habilitado":getattr(self,"pagos",False),"actualizado_en":"2026-11-25T00:00:00Z"}
+            if any(args.get(k) is not None for k in ("p_habilitado","p_oferta_activa","p_oferta_precio")):self.cambios.append(args)
+            if args.get("p_habilitado") is not None:self.pagos=args["p_habilitado"]
+            if args.get("p_oferta_precio") is not None:
+                self.oferta_precio=args["p_oferta_precio"] or None
+                if not self.oferta_precio:self.oferta_activa=False
+            if args.get("p_oferta_activa") is not None:self.oferta_activa=args["p_oferta_activa"]
+            data={"habilitado":getattr(self,"pagos",False),"actualizado_en":"2026-11-25T00:00:00Z","oferta_activa":getattr(self,"oferta_activa",False),"oferta_precio":getattr(self,"oferta_precio",None)}
         elif nombre=="routero_operador_guardar_plan":self.cambios.append(args);data=args["p_plan"]
         else:data=d
         return route.fulfill(status=status,headers=dict(L.CORS,**{"content-type":"application/json"}),body=json.dumps(data))
@@ -49,6 +54,19 @@ def correr(nombre,url,nav):
     pg.click("#op-pay-toggle");pg.get_by_role("button",name="Confirm change",exact=True).click()
     expect(pg.locator("#op-pay-status")).to_contain_text("On")
     assert falso.cambios[-1]=={"p_habilitado":True},falso.cambios[-1]
+    # New-customer offer: off by default; "on" needs a valid one-time Stripe price id first
+    expect(pg.locator("#op-offer-status")).to_contain_text("Off")
+    pg.click("#op-offer-toggle");pg.get_by_role("button",name="Confirm change",exact=True).click()
+    expect(pg.locator("#sub-error")).to_contain_text("Save the Stripe price id");pg.keyboard.press("Escape")
+    assert not [c for c in falso.cambios if "p_oferta_activa" in c],falso.cambios
+    pg.click("#op-offer-price-btn");pg.fill("#op-offer-price","https://evil.example");pg.get_by_role("button",name="Confirm change",exact=True).click()
+    expect(pg.locator("#sub-error")).to_contain_text("price_");pg.keyboard.press("Escape")
+    pg.click("#op-offer-price-btn");pg.fill("#op-offer-price","price_1Intro69");pg.get_by_role("button",name="Confirm change",exact=True).click()
+    expect(pg.locator("#op-offer-status")).to_contain_text("price_1Intro69")
+    assert falso.cambios[-1]=={"p_oferta_precio":"price_1Intro69"},falso.cambios[-1]
+    pg.click("#op-offer-toggle");pg.get_by_role("button",name="Confirm change",exact=True).click()
+    expect(pg.locator("#op-offer-status")).to_contain_text("On")
+    assert falso.cambios[-1]=={"p_oferta_activa":True},falso.cambios[-1]
     pg.click('[data-plan="0"]');pg.fill("#pl-stripe_mensual","https://evil.example");pg.get_by_role("button",name="Confirm change",exact=True).click()
     expect(pg.locator(".modal")).to_contain_text("price_")
     pg.fill("#pl-stripe_mensual","price_1AbC");pg.fill("#pl-yearly","99000");pg.fill("#pl-extra","1500");pg.get_by_role("button",name="Confirm change",exact=True).click()

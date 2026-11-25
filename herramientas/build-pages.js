@@ -8,7 +8,7 @@
           y Cloudflare no publica).
    venta: planes coherentes con las migraciones → node sitio-venta/build.js --salida sitio-venta/dist (escribe su propio _headers).
    Todos los pasos de "app" corren con ROUTERO_PUBLICO=1: build.js NO copia datos-empresas/ (fotos de empresas reales, S-12).
-   OJO: el paso "app" reescribe js/00-datos-semilla.js en el árbol de trabajo (igual que antes en Netlify). En local, restaure con
+   OJO: el paso "app" reescribe js/00-datos-semilla.js en el árbol de trabajo (como en todo build publicado). En local, restaure con
    git checkout js/00-datos-semilla.js. */
 const cp = require("node:child_process"), path = require("node:path");
 const RAIZ = path.join(__dirname, "..");

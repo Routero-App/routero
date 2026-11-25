@@ -131,25 +131,20 @@ node build.js
 
 ## 7. Publicarla gratis y ponerla en el iPad
 
-La app es estática, así que cualquier hosting de archivos sirve. Hace falta **https** para que funcionen el modo sin internet y el ícono en la pantalla de inicio; los tres de abajo lo dan gratis. **Suba siempre el contenido de `dist/sitio/`** (corra `node build.js` antes).
+La app es estática, así que cualquier hosting de archivos sirve. Hace falta **https** para que funcionen el modo sin internet y el ícono en la pantalla de inicio; los dos de abajo lo dan gratis. **Suba siempre el contenido de `dist/sitio/`** (corra `node build.js` antes).
 
 **Antes de publicar una versión nueva:** suba `VERSION` en `sw.js` (por ejemplo `lapopular-v1.0.1`). Si no, los iPads siguen usando la copia guardada. Conviene subir también `LP.VERSION` en `js/99-arranque.js`.
 
-### Opción A — Netlify Drop (la más rápida)
-1. Corra `node build.js`.
-2. Abra **https://app.netlify.com/drop** en el navegador.
-3. Arrastre la carpeta **`dist/sitio`** a la página. Le da una dirección `https://<nombre>.netlify.app`.
-4. Cree una cuenta gratis y "reclame" el sitio. Si no lo hace, el sitio anónimo se borra a las pocas horas. En la configuración del sitio puede cambiarle el nombre.
-5. Para actualizar: en el sitio, *Deploys* → arrastre de nuevo `dist/sitio`.
+Routero se publica en Cloudflare Pages desde GitHub (ver `DESPLIEGUE.md`). Estas son las formas manuales, para una copia propia.
 
-### Opción B — GitHub Pages
+### Opción A — GitHub Pages
 1. Cree una cuenta en github.com y un repositorio nuevo, por ejemplo `lapopular`. Si es público, cualquiera puede ver el código; los datos del negocio **no** están ahí, viven en los iPads.
 2. *Add file → Upload files* → arrastre **el contenido** de `dist/sitio/` (index.html, css, js, iconos, sw.js, manifest.webmanifest, .nojekyll) → *Commit*.
 3. *Settings → Pages → Build and deployment → Source: Deploy from a branch*, rama `prod`, carpeta `/ (root)` → *Save*.
 4. En uno o dos minutos queda en `https://<usuario>.github.io/lapopular/`.
 5. Para actualizar: suba los archivos nuevos de `dist/sitio/` (reemplazan a los anteriores).
 
-### Opción C — Cloudflare Pages
+### Opción B — Cloudflare Pages
 1. Cree una cuenta en dash.cloudflare.com.
 2. *Workers & Pages → Create → Pages → Upload assets* (subir archivos directamente).
 3. Ponga un nombre de proyecto y arrastre la carpeta **`dist/sitio`** → *Deploy*. Queda en `https://<proyecto>.pages.dev`.

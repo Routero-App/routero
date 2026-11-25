@@ -104,7 +104,7 @@ function revisarSitio(carpeta) {
   ["index.html", "sw.js", "manifest.webmanifest", "js/supabase-config.js", "js/routero-config.js"].forEach(f => { if (!archivos.includes(f)) mal.push("falta " + f); });
   // Las cabeceras que de verdad servirá Cloudflare Pages: _headers válido, idéntico a la fuente y que cumple la política
   const pub = leerCabecerasPublicadas(carpeta);
-  if (!pub.existe) mal.push("falta _headers (corra node herramientas/escribir-cabeceras.js; Cloudflare Pages no lee netlify.toml)");
+  if (!pub.existe) mal.push("falta _headers (corra node herramientas/escribir-cabeceras.js)");
   else {
     pub.errores.forEach(e => mal.push("_headers: " + e));
     if (pub.texto !== C.textoHeaders()) mal.push("_headers no coincide con herramientas/cabeceras.js (vuelva a correr node herramientas/escribir-cabeceras.js)");

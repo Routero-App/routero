@@ -12,7 +12,7 @@ LP.perfilesUI = (function () {
   var U = LP.util, esc = U.esc;
 
   var PANTALLAS = LP.i18n.vivo(function () { return [["inicio", LP.t("app.1")], ["pos", LP.t("app.2")], ["ventas", LP.t("perm.h")], ["clientes", LP.t("pers.2")], ["catalogo", LP.t("perm.e")],
-    ["inventario", LP.t("sy.12")], ["entregas", LP.t("perm.n")], ["entregas/chofer", LP.t("perf.1")], ["pagos", LP.t("app.3")], ["config", LP.t("perm.s")], ["pedidos-hoja", LP.t("perf.2")]] });
+    ["inventario", LP.t("sy.12")], ["entregas", LP.t("perm.n")], ["entregas/chofer", LP.t("perf.1")], ["pagos", LP.t("app.3")], ["config", LP.t("perm.s")]].concat(LP.sync && LP.sync.activo ? [["pedidos-hoja", LP.t("perf.2")]] : []) });
 
   function cliente() { return LP.login.cliente(); }
   function empresa() { return LP.login.sesion().empresaId; }

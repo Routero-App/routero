@@ -1,7 +1,7 @@
 # Despliegue en Cloudflare Pages
 
 Netlify pausó las publicaciones (créditos agotados). Ahora todo se publica en **Cloudflare Pages** (plan gratis), conectado a GitHub
-(`VBonsai7/routero`). Son **dos proyectos de Pages desde el mismo repositorio**. Los `netlify.toml` quedan como obsoletos.
+(`VBonsai7/routero`). Son **dos proyectos de Pages desde el mismo repositorio**. Netlify ya no se usa (sus `netlify.toml` se quitaron el 25 nov 2026).
 
 ## 1. Proyecto `routero` (la app) → `app.routerodispatch.com`
 
@@ -21,10 +21,10 @@ El build (ver `herramientas/build-pages.js`): semilla neutra sin datos de La Pop
 sin la clave del piloto → escribe `dist/sitio/_headers` → `herramientas/verificar-sitio-publicado.js`. Si el verificador encuentra
 algo (clave del piloto, archivos internos, scripts en línea, `_headers` distinto de la fuente…) el build falla y **no se publica**.
 
-**Cabeceras de seguridad:** Cloudflare Pages no lee `netlify.toml`; usa `dist/sitio/_headers`. Su única fuente es
+**Cabeceras de seguridad:** Cloudflare Pages usa `dist/sitio/_headers`. Su única fuente es
 `herramientas/cabeceras.js` (CSP estricta, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, HSTS). Para
 cambiar una cabecera se edita SOLO ese archivo; `pruebas/prueba_csp.js` y `pruebas/e2e_csp.py` fallan si `_headers` no coincide.
-No hace falta `_redirects`: el `netlify.toml` nunca tuvo `[[redirects]]` y la app navega con `#/rutas`.
+No hace falta `_redirects`: la app navega con `#/rutas`.
 
 ## 2. Proyecto `routero-venta` (web de venta) → `routerodispatch.com`
 
@@ -38,10 +38,9 @@ No hace falta `_redirects`: el `netlify.toml` nunca tuvo `[[redirects]]` y la ap
 | Root directory (advanced) | *(vacío: raíz del repositorio)* |
 | Environment variables | `NODE_VERSION` = `22`, `APP_URL` = `https://app.routerodispatch.com`, `SITE_URL` = `https://routerodispatch.com` |
 
-Esta es la forma recomendada (comprueba además que los planes coincidan con las migraciones). Alternativa equivalente a la de
-Netlify: Root directory `sitio-venta`, Build command `node build.js --salida dist`, Build output directory `dist`.
-`APP_URL` es importante: sin ella los botones "Crear cuenta"/"Entrar" apuntan a `https://routero.netlify.app` (valor de
-`sitio-venta/config.json`). `sitio-venta/build.js` ya escribe su `_headers` (formato compatible con Pages, comprobado en
+Esta es la forma recomendada (comprueba además que los planes coincidan con las migraciones). Alternativa equivalente:
+Root directory `sitio-venta`, Build command `node build.js --salida dist`, Build output directory `dist`.
+`APP_URL` decide adónde apuntan los botones "Crear cuenta"/"Entrar" (si falta, se usa el valor de `sitio-venta/config.json`). `sitio-venta/build.js` ya escribe su `_headers` (formato compatible con Pages, comprobado en
 `pruebas/prueba_csp.js`) y un `404.html`, que Pages sirve solo para las rutas que no existen.
 
 ## 3. Dominios personalizados

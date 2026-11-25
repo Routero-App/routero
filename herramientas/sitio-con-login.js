@@ -1,4 +1,4 @@
-/* Solo para la publicación en Netlify: enciende el inicio de sesión de Routero
+/* Para lo que se publica (Cloudflare Pages vía herramientas/build-pages.js y la app nativa): enciende el inicio de sesión de Routero
    (proyecto routero-pruebas, js/routero-config.js) y apaga la sincronización del piloto.
    Mientras legal/config.json no tenga "aceptacionServidor": true, el registro omite las casillas (el servidor no exige
    aceptación hasta que legal_vigencia.habilitado sea true). Se enciende DESPUÉS de correr legal/activar-legales.sql

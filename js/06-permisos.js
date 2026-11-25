@@ -83,9 +83,14 @@ LP.permisos = (function () {
     "ver:entregas": "entregas", "ruta:editar": "entregas", "ruta:ver_propias": "entregas",
     "camiones:editar": "camiones", "config:camiones": "camiones", "config:bases": "camiones", "config:zonas": "zonas",
     "ver:pagos": "cobros", "cobro:registrar": "cobros", "config:impuestos": "impuestos", "config:importar": "importar",
-    "ver:pedidos-hoja": "sheets", "config:impresora": "impresion"
+    "config:impresora": "impresion"
   };
+  /* "Hoja de pedidos" solo existe con la sincronización del piloto de La Popular (pedidos que llegaban de Google Sheets).
+     Routero ya no tiene integración con Google (25 nov 2026): fuera del piloto el permiso no se ofrece ni se concede.
+     El permiso sigue en el catálogo porque es el MISMO del servidor (perfiles guardados lo pueden tener). */
+  function soloPiloto(accion) { return accion === "ver:pedidos-hoja"; }
   function moduloActivo(accion) {
+    if (soloPiloto(accion)) return !!(LP.sync && LP.sync.activo);
     var m = MODULO_DE[accion];
     return !m || !LP.pers || LP.pers.modulo(m);
   }

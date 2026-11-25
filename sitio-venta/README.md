@@ -23,7 +23,6 @@ sitio-venta/
   img/                 Capturas (app-*-en/es.webp), og.png, favicon.ico
   datos/planes.json    Planes y precios GENERADOS de las migraciones (no editar a mano)
   herramientas/        generar-planes.js, capturas.py, og.py
-  netlify.toml         Obsoleto (Netlify); hoy se publica en Cloudflare Pages, ver ../DESPLIEGUE.md
   COBROS.md            Diseño del cobro con Stripe Checkout (no implementado)
   capturas-revision/   Capturas de la página para revisión (las genera la prueba con --capturas)
 ```
@@ -64,7 +63,7 @@ Salen de `datos/planes.json`, generado por `herramientas/generar-planes.js` desd
 
 ## Publicarla (Cloudflare Pages, proyecto `routero-venta`, dominio raíz)
 
-Se publica en Cloudflare Pages (Netlify quedó en pausa; `sitio-venta/netlify.toml` es obsoleto). La configuración exacta está en
+Se publica en Cloudflare Pages. La configuración exacta está en
 [`../DESPLIEGUE.md`](../DESPLIEGUE.md): raíz = repositorio, build `node herramientas/build-pages.js venta`, salida `sitio-venta/dist`,
 variables `NODE_VERSION=22`, `APP_URL=https://app.routerodispatch.com`, `SITE_URL=https://routerodispatch.com`.
 Además: en Supabase (Authentication -> URL Configuration) agregar `https://app.routerodispatch.com` a *Site URL / Redirect URLs*, y

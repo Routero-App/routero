@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 "use strict";
 /* ÚNICA fuente de verdad de las cabeceras HTTP de la APP publicada (dist/sitio → app.routerodispatch.com en Cloudflare Pages).
-   herramientas/escribir-cabeceras.js las escribe en dist/sitio/_headers (formato de Cloudflare Pages, que Netlify también entiende);
+   herramientas/escribir-cabeceras.js las escribe en dist/sitio/_headers (formato de Cloudflare Pages);
    herramientas/verificar-sitio-publicado.js, pruebas/prueba_csp.js y pruebas/e2e_csp.py comprueban que el _headers publicado sea
-   EXACTAMENTE este texto. No las copie a otro sitio (netlify.toml ya no lleva [[headers]]).
+   EXACTAMENTE este texto. No las copie a otro sitio.
 
    Content-Security-Policy, directiva por directiva (S-04, auditoría 23 nov 2026):
     - script-src 'self': SIN 'unsafe-inline' y SIN 'unsafe-eval'. index.html no tiene scripts ni manejadores en línea (la pantalla de

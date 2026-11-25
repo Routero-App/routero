@@ -245,7 +245,7 @@ Labels, trial and grace values in both manuals were checked against the code on 
 - [ ] Activate the published legal documents (version 2026-11-25) on the server: run `legal/activar-legales.sql` in the Supabase SQL editor, then set `aceptacionServidor: true` in `legal/config.json`
 - [ ] Fix GitHub billing / spending limit so GitHub Actions runs CI again
 - [ ] Ask an accountant about sales tax: New York and Pennsylvania tax this kind of software; New Jersey generally doesn't
-- [ ] Confirm the old `routero.netlify.app` site, which still had La Popular's data, is taken down
+- [x] Confirm the old `routero.netlify.app` site, which still had La Popular's data, is taken down (done Nov 23, 2026: all Netlify sites deleted)
 - [ ] In Supabase → Authentication → URL Configuration, confirm Site URL `https://app.routerodispatch.com` and redirect `app.routero://**`
 - [ ] Test on a real iPad and phone: sign in, sell offline, sync, print with Star PassPRNT and with System printer, deliveries with signature
 - [ ] Agree on support response times (this manual suggests 2 business days for email, 10 for refunds)

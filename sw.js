@@ -33,6 +33,7 @@ VERSION += "-pendientes2";   // custom fields: pending personalization uploads b
 VERSION += "-customer-field-search1";   // Search visible customer custom-field values
 VERSION += "-seg3";   // seg3 (2.ª revisión de seguridad 23 nov): nota de perfiles:editar, textos de ejemplo, documentos legales sin ciudad ni código postal
 VERSION += "-legal4";   // legal draft 4: Cloudflare replaces Netlify as hosting provider in privacy and cookie notice
+VERSION += "-singoogle";   // Nov 25: Google Sheets module and sheet-orders permission no longer offered outside the pilot
 
 self.addEventListener("install", function (ev) {
   ev.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(ARCHIVOS); }).then(function () { return self.skipWaiting(); }));

@@ -3,7 +3,7 @@
 pruebas/e2e_fotos.py — Fotos de referencia de productos (Playwright + Chrome).
 Uso: python3 pruebas/e2e_fotos.py        (corre `node build.js` antes; usa dist/sitio y dist/index.html)
 
-A) dist/sitio servido por http (como Netlify, con service worker):
+A) dist/sitio servido por http (como Cloudflare Pages, con service worker):
    1. POS: cada renglón trae miniatura de 48 px fija, loading=lazy y decoding=async; las que tienen foto cargan de verdad;
       sin foto → marcador neutro del MISMO tamaño (no salta el diseño).
    2. Tocar la miniatura abre el visor y NO agrega el producto al pedido; tocar el renglón sí lo agrega.

@@ -14,7 +14,6 @@
   "nav.signin": "Iniciar sesión",
   "nav.trial": "Prueba gratis",
   "nav.home": "Inicio de Routero",
-
   "meta.home.title": "Routero: software de ventas, reparto y cobros para distribuidoras",
   "meta.home.desc": "Tome pedidos en la ruta, entregue con firma, cobre y imprima recibos. Funciona sin conexión, en español e inglés. Pruébelo gratis por 14 días.",
   "meta.pricing.title": "Precios: planes de Routero para distribuidoras",
@@ -23,14 +22,12 @@
   "meta.faq.desc": "Respuestas sobre la prueba gratis de Routero, sus datos y privacidad, trabajar sin internet, impresoras compatibles y las apps de iPhone y Android.",
   "meta.contact.title": "Contacto | Routero",
   "meta.contact.desc": "¿Preguntas sobre Routero o ayuda con su cuenta? Escriba a routero.support@gmail.com.",
-
-  "hero.h1a": "Anote el pedido en la ruta.",
-  "hero.h1b": "Imprima el recibo en la puerta.",
-  "hero.sub": "Routero es software de ventas y reparto para distribuidoras. Los vendedores toman pedidos en el teléfono o la tableta, los choferes recogen firmas y cobros, y la oficina ve existencias y saldos. Sigue funcionando cuando se va la señal.",
+  "hero.h1a": "Tu negocio en marcha.",
+  "hero.h1b": "Cada ruta bajo control.",
+  "hero.sub": "Pedidos, entregas y cobros en un solo lugar. Tu equipo vende en la ruta y la oficina sigue cada movimiento. Incluso cuando se va la señal.",
   "hero.cta": "Prueba gratis",
   "hero.how": "Cómo funciona",
   "hero.note": "14 días gratis. Sin tarjeta. En español e inglés.",
-
   "receipt.label": "Recibo de entrega de ejemplo con datos inventados",
   "receipt.store": "Sample Distributing",
   "receipt.title": "Recibo de entrega #1042",
@@ -46,7 +43,6 @@
   "receipt.signed": "Firmado en la entrega",
   "receipt.thanks": "Gracias",
   "receipt.caption": "Un recibo de ejemplo. Los nombres, productos y precios son inventados.",
-
   "how.h": "De la inscripción al recibo firmado en tres pasos",
   "how.s1.h": "Configure su empresa",
   "how.s1.p": "Cree su cuenta, agregue sus productos y clientes o impórtelos, y ponga su logo y colores. ¿Quiere practicar primero? Cargue datos de prueba inventados y bórrelos con un toque.",
@@ -54,7 +50,6 @@
   "how.s2.p": "Los vendedores registran pedidos en el teléfono o la tableta, aun sin señal. Los choferes abren sus paradas, marcan cada una como entregada, cobran y capturan la firma.",
   "how.s3.h": "Imprima, cobre y dé seguimiento",
   "how.s3.p": "Imprima recibos en una impresora térmica, vea qué clientes le deben y desde hace cuánto, y revise existencias y ventas desde la oficina.",
-
   "feat.h": "Qué incluye Routero",
   "feat.p": "Todo lo de esta lista ya está en la app. Los módulos que recibe dependen de su plan.",
   "feat.pos.h": "Punto de venta en la ruta",
@@ -79,7 +74,6 @@
   "feat.brand.p": "El nombre de su empresa, su logo, colores y el texto del recibo aparecen en toda la app y en los recibos impresos. Parta de una plantilla para su tipo de negocio.",
   "feat.lang.h": "Español e inglés",
   "feat.lang.p": "Cambie toda la app entre español e inglés en cada dispositivo.",
-
   "shots.h": "Véalo funcionando",
   "shots.p": "Pantallas reales de la app, con datos de ejemplo inventados.",
   "shots.pos.alt": "Pantalla de punto de venta con un ticket de tres productos y un total de $495.24",
@@ -90,11 +84,9 @@
   "shots.del.cap": "Entregas: las paradas del día, en orden, con lo que hay que cobrar.",
   "shots.pay.alt": "Pantalla de pagos y cobros con los clientes que tienen saldo, del más antiguo al más reciente",
   "shots.pay.cap": "Cobros: quién debe qué, del más antiguo al más reciente.",
-
   "cta.h": "Pruébelo con sus propios productos",
   "cta.p": "14 días gratis con las funciones de Distribution. Sin tarjeta.",
   "cta.more": "Ver planes y precios",
-
   "price.h": "Planes para equipos de todos los tamaños",
   "price.p": "Toda cuenta empieza con 14 días de prueba gratis de las funciones de Distribution. Sin tarjeta.",
   "price.notice.h": "Los precios no son definitivos",
@@ -136,7 +128,6 @@
   "mod.camiones": "Camiones",
   "mod.reportes": "Reportes",
   "mod.importar": "Importar productos y clientes",
-
   "faq.h": "Preguntas frecuentes",
   "faq.p": "¿No encuentra su respuesta? Escriba a {support}.",
   "faq.trial.q": "¿Cómo funciona la prueba gratis?",
@@ -157,7 +148,6 @@
   "faq.pay.a": "El pago en línea aún no está abierto. Por ahora acordamos el pago directamente con usted por correo. Puede cancelar como describe la {refunds}.",
   "faq.lang.q": "¿Qué idiomas admite?",
   "faq.lang.a": "Español e inglés, en la app y en este sitio web. Cada dispositivo recuerda su propio idioma.",
-
   "contact.h": "Contacto",
   "contact.p": "Escríbanos sobre un plan, una duda de la app o ayuda con su cuenta. Respondemos por correo.",
   "contact.mail": "Escribir a {support}",
@@ -169,7 +159,6 @@
   "contact.delete.h": "Eliminar su cuenta",
   "contact.delete.p": "Puede pedir que se elimine su cuenta y sus datos {link}.",
   "contact.delete.link": "desde esta página",
-
   "foot.product": "Producto",
   "foot.company": "Empresa",
   "foot.legal": "Legal",
@@ -181,7 +170,6 @@
   "foot.operator": "Routero lo opera Matias Velasquez.",
   "foot.nocookies": "Este sitio web no usa cookies ni analítica.",
   "foot.rights": "Routero",
-
   "legal.terms.title": "Términos de servicio",
   "legal.privacy.title": "Política de privacidad",
   "legal.refunds.title": "Política de reembolsos y cancelación",
@@ -194,9 +182,9 @@
   "legal.other": "Available in English",
   "legal.meta.desc": "Routero: {title}.",
   "legal.nav": "Documentos legales",
-
   "notfound.title": "Página no encontrada | Routero",
   "notfound.h": "Página no encontrada",
   "notfound.p": "La página que busca no está aquí. Vaya al inicio o a la página de precios.",
-  "notfound.home": "Inicio"
+  "notfound.home": "Inicio",
+  "hero.offline": "Funciona sin conexión"
 }

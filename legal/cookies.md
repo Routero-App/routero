@@ -22,7 +22,7 @@ Our website itself does not set cookies. Our hosting provider (Cloudflare) and d
 
 If you open a link to another third-party service (for example WhatsApp, maps or Google Drive), that service applies its own cookie and privacy policies.
 
-**Promotional offers:** viewing or requesting an offer on this website does not add cookies, tracking pixels or device fingerprints. The email link opens your email application; we check eligibility using existing account and subscription records, not advertising tracking.
+**Promotional offers:** viewing an offer on this website or in the web app does not add cookies, tracking pixels or device fingerprints. Eligibility is checked automatically on our servers when you pay, using existing account and subscription records and the one-way offer record described in the Privacy Policy, not advertising tracking.
 
 ### 4. How long it stays and how to clear it
 - The sign-in session ends when you sign out or when it expires or is revoked.
@@ -60,7 +60,7 @@ Nuestro sitio web no instala cookies. Nuestro proveedor de alojamiento (Cloudfla
 
 Si abre un enlace a otro servicio de terceros (por ejemplo WhatsApp, mapas o Google Drive), ese servicio aplica sus propias políticas de cookies y privacidad.
 
-**Ofertas promocionales:** ver o solicitar una oferta en esta web no añade cookies, píxeles de seguimiento ni huellas del dispositivo. El enlace de correo abre su aplicación de correo; verificamos la elegibilidad con los registros existentes de cuenta y suscripción, no mediante seguimiento publicitario.
+**Ofertas promocionales:** ver una oferta en esta web o en la app web no añade cookies, píxeles de seguimiento ni huellas del dispositivo. La elegibilidad se comprueba automáticamente en nuestros servidores al pagar, con los registros existentes de cuenta y suscripción y el registro unidireccional de la oferta descrito en la Política de Privacidad, no mediante seguimiento publicitario.
 
 ### 4. Cuánto dura y cómo borrarlo
 - La sesión termina cuando cierra sesión o cuando vence o se revoca.

@@ -5,3 +5,10 @@ verify_jwt = false
 
 [functions.stripe-webhook]
 verify_jwt = false
+
+# Cobro con Stripe: estas dos exigen el JWT de la persona (la función vuelve a comprobar el permiso en el servidor).
+[functions.crear-checkout]
+verify_jwt = true
+
+[functions.portal-facturacion]
+verify_jwt = true

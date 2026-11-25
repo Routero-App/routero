@@ -11,7 +11,7 @@
     "US-PA"
   ],
   "retencionAprobada": true,
-  "reembolsosAprobados": false,
+  "reembolsosAprobados": true,
   "derechosImagenesVerificados": true,
   "proveedoresVerificados": false,
   "seguridadRevisada": false,

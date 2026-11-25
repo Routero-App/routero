@@ -53,7 +53,7 @@ a:hover { color: var(--verde-oscuro); }
 .idioma, .enlace-entrar { color: var(--tinta); font-weight: 550; text-decoration: none; padding: 0.5rem 0.2rem; }
 .idioma:hover, .enlace-entrar:hover { text-decoration: underline; }
 .enlace-entrar { display: none; }
-@media (min-width: 52rem) {
+@media (min-width: 64rem) {
   .cabecera__in { column-gap: 1.5rem; }
   .cabecera__acc { gap: 0.9rem; }
   .menu { order: 0; width: auto; }
@@ -129,7 +129,7 @@ a:hover { color: var(--verde-oscuro); }
 /* ---------- secciones ---------- */
 .seccion { padding: 4.5rem 0; }
 .seccion--menta { background: var(--menta); }
-#funciones { background: #087d77; color: var(--blanco); }
+#funciones { background: #06655f; color: var(--blanco); }
 #funciones .funciones__intro p, #funciones .lista-func dd { color: #dcf5f0; }
 #funciones .lista-func > div { border-color: #4faaa3; }
 #funciones .lista-func dt { color: #fff; }
@@ -265,6 +265,7 @@ a:hover { color: var(--verde-oscuro); }
   .capacidades__in { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
   .capacidades li { align-items: flex-start; font-size: .86rem; }
   .capacidad__icono { flex: none; }
+  .menu ul { justify-content: space-between; gap: .25rem .5rem; }
   .cabecera__in { column-gap: .4rem; }
   .cabecera__acc { gap: .45rem; }
   .marca { gap: .3rem; }

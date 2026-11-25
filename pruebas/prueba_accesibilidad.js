@@ -116,6 +116,53 @@ prueba("tiempoAviso: el doble de tiempo si hay alguna ayuda encendida", function
   A.reiniciar(); A.poner({ fuente: true }); igual(A.tiempoAviso(6000), 12000);
 });
 
+prueba("por cuenta: lo que cambia una cuenta no lo hereda otra en el mismo dispositivo", function () {
+  var al = {}, A = contexto({ almacen: al });
+  A.cambiarUsuario("u-ana");
+  A.poner({ texto: 150, contraste: true });
+  A.cambiarUsuario(null);                                  // cierra sesión
+  igual(A.actual(), A.fabrica(), "la pantalla de login no queda con los ajustes de Ana");
+  A.cambiarUsuario("u-beto");
+  igual(A.actual(), A.fabrica(), "Beto entra con los suyos (de fábrica), no con los de Ana");
+  A.poner({ negrita: true });
+  A.cambiarUsuario(null); A.cambiarUsuario("u-ana");
+  igual([A.actual().texto, A.actual().contraste, A.actual().negrita], [150, true, false], "Ana recupera los suyos");
+  cierto(al["routero:a11y:u:u-ana"] && al["routero:a11y:u:u-beto"], "una clave por cuenta");
+  igual(al["routero:a11y"], undefined, "nada de lo de las cuentas se escribe en la clave del dispositivo");
+});
+
+prueba("por cuenta: la primera vez en el dispositivo parte de los ajustes de la pantalla de login", function () {
+  var al = {}, A = contexto({ almacen: al });
+  A.poner({ texto: 130 });                                 // los puso para poder iniciar sesión
+  A.cambiarUsuario("u-carla");
+  igual(A.actual().texto, 130, "no los pierde al entrar");
+  A.poner({ texto: 100 });
+  A.cambiarUsuario(null);
+  igual(A.actual().texto, 130, "al salir vuelve lo de la pantalla de login, intacto");
+  A.cambiarUsuario("u-carla");
+  igual(A.actual().texto, 100, "con ajustes propios ya no copia los de la pantalla de login");
+});
+
+prueba("por cuenta: al recargar con sesión aplica los de la última cuenta antes de pintar; al salir se olvida", function () {
+  var al = {}, A = contexto({ almacen: al });
+  A.cambiarUsuario("u-ana"); A.poner({ fuente: true });
+  igual(contexto({ almacen: al }).actual().fuente, true, "recarga con la sesión de Ana abierta");
+  A.cambiarUsuario(null);
+  igual(al["routero:a11y:ultimo"], undefined);
+  igual(contexto({ almacen: al }).actual().fuente, false, "recarga tras cerrar sesión: ajustes de la pantalla de login");
+});
+
+prueba("olvidarUsuario: al eliminar la cuenta se borran sus ajustes del dispositivo y no los de otras", function () {
+  var al = {}, A = contexto({ almacen: al });
+  A.cambiarUsuario("u-beto"); A.poner({ toques: true });
+  A.cambiarUsuario("u-ana"); A.poner({ estados: true });
+  A.olvidarUsuario("u-ana");
+  igual(al["routero:a11y:u:u-ana"], undefined);
+  igual(al["routero:a11y:ultimo"], undefined);
+  igual(A.usuarioActual(), null, "la cuenta activa borrada deja la pantalla sin usuario");
+  igual(JSON.parse(al["routero:a11y:u:u-beto"]).toques, true, "Beto intacto");
+});
+
 function diccionarios() {
   var vm2 = require("vm"), c = {}; vm2.createContext(c); require("./ayuda_i18n").preparar(c, "en");
   return c;

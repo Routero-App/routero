@@ -13,3 +13,7 @@ New UI strings are in en.js/es.js. Styles use existing Routero theme/accessibili
 Validation: Node checks integer-cent estimates, recurring/one-time separation, dynamic prices, invalid catalogs and bilingual errors. PostgreSQL checks owner/seller/operator permissions, tenant isolation, private-plan visibility, legacy edits, audit, unchanged subscriptions and zero payments. Chrome uses simulated Supabase in source/dist and en/es, including mobile/keyboard, disabled inputs, zero queue writes, changed server prices, network errors/empty catalogs, native exclusion and seller denial. Screenshots contain invented data.
 
 Before real payments, a separate delivery must implement provider-hosted/tokenized checkout, server-side price/tax verification, recurring authorization/legal evidence, verified idempotent webhooks, cancellation/refunds and store-policy handling. No live billing is enabled by this PR.
+
+## Live checkout (Nov 25, 2026)
+
+The same screen now becomes a real checkout when the operator turns online payments on (`routero_operador_pagos(true)`): Monthly/Yearly, three enabled consents, "Continue to secure payment" (Stripe Checkout) and "Manage billing" (Stripe portal). While payments are off it stays the preview described above. Setup and details: `sitio-venta/COBROS.md`.

@@ -18,5 +18,15 @@ assert.throws(function(){F.catalogo({planes:[p,p],actual:{}});});
 assert.throws(function(){F.catalogo({planes:[Object.assign({},p,{moneda:"usd"})],actual:{}});});
 assert.throws(function(){F.catalogo({planes:[p]});});
 assert.equal(F.catalogo({planes:[],actual:{}}).length,0);
+// Live checkout: yearly price, extra-person price, online flags; bad values rejected
+var vivo=Object.assign({},p,{mensual_centavos:9900,anual_centavos:99000,persona_extra_centavos:1500,en_linea:true,en_linea_anual:true,propio:false});
+var c=F.catalogo({planes:[vivo],actual:{}})[0];
+assert.equal(c.anual_centavos,99000);assert.equal(c.persona_extra_centavos,1500);assert.equal(c.en_linea,true);assert.equal(c.en_linea_anual,true);
+assert.equal(F.catalogo({planes:[Object.assign({},vivo,{anual_centavos:null,en_linea_anual:true})],actual:{}})[0].en_linea_anual,false,"no yearly price, no yearly online");
+assert.equal(F.catalogo({planes:[Object.assign({},vivo,{en_linea:"true"})],actual:{}})[0].en_linea,false,"only strict true");
+for(var mal2 of [-1,1.5,"99000"])assert.throws(function(){F.catalogo({planes:[Object.assign({},vivo,{anual_centavos:mal2})],actual:{}});});
+assert.equal(F.totalesCiclo(vivo,false,"anual").antesImpuestos,99000);assert.equal(F.totalesCiclo(vivo,true,"anual").antesImpuestos,108900);
+assert.equal(F.totalesCiclo(vivo,false,"mensual").recurrente,9900);
+assert.equal(F.totalesCiclo(Object.assign({},vivo,{anual_centavos:null}),false,"anual").recurrente,9900,"no yearly price falls back to monthly");
 ctx.LP.i18n.cambiar("es");assert.throws(function(){F.totales(null,false);},/planes/);
-console.log("✓ Billing preview: integer-cent totals, recurring vs one-time, editable prices, invalid catalogs and bilingual errors");
+console.log("✓ Billing preview and live checkout: integer-cent totals, yearly cycle, recurring vs one-time, editable prices, invalid catalogs and bilingual errors");

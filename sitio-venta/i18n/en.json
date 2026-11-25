@@ -93,6 +93,7 @@
   "price.notice.p": "These prices are a proposal and can change before online purchase opens. We will tell you before anything is charged.",
   "price.month": "per month",
   "price.upto": "Up to {n} people",
+  "price.yearly": "Or {amount} per year (2 months free)",
   "price.extra": "Extra person: {amount} per month",
   "price.setup": "Assisted setup: {amount} one time, optional",
   "price.grace": "{n}-day grace period if a payment is late",

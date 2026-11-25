@@ -3,10 +3,20 @@
    (La apariencia por EMPRESA —tema claro/oscuro y tipografía— vive en js/05-personalizar.js; esto es distinto:
    cada persona lo ajusta en su dispositivo y no se sube a ninguna parte.)
 
-   Ajustes, guardados en localStorage "routero:a11y":
+   Ajustes, guardados en localStorage con una clave POR USUARIO: "routero:a11y:u:<id>"
+   (en la pantalla de inicio de sesión, sin usuario, se usa "routero:a11y"):
      { v:1, texto:100|115|130|150, contraste, movimiento, toques, negrita, espaciado, fuente, estados }
    Se aplican como atributos data-a11y-* en <html>; los estilos están en css/accesibilidad.css.
    Este archivo se carga en el <head> (antes de pintar) para que no haya parpadeo.
+
+   --- Cómo sabe quién es el usuario ---
+   1) Automático: al desaparecer #login (sesión iniciada) busca el usuario con identificarUsuario();
+      al aparecer #login (sesión cerrada) vuelve a los ajustes de la pantalla de login.
+   2) Manual (lo más seguro): LP.a11y.cambiarUsuario(id) al iniciar sesión / restaurar sesión,
+      y LP.a11y.cambiarUsuario(null) al cerrar sesión.
+   3) Por evento: document.dispatchEvent(new CustomEvent("lp:sesion", { detail: { id: "123" } }))
+      (con detail null o sin id = sesión cerrada).
+   4) Si tu usuario vive en otro sitio: LP.a11y.definirResolutor(function () { return MI_USUARIO.id; })
 
    Además arregla lo básico para todos: enlace "saltar al contenido", foco dentro de los diálogos
    (inert en lo de atrás, Tab que no se escapa, devolver el foco al cerrar), regiones aria-live,
@@ -22,9 +32,17 @@ var LP = window.LP = window.LP || {};
 LP.a11y = (function () {
   "use strict";
   var CLAVE = "routero:a11y";
+  var CLAVE_ULTIMO = "routero:a11y:ultimo";   // último usuario con sesión: evita el parpadeo al recargar
   var PASOS = [100, 115, 130, 150];
   var BOOLEANOS = ["contraste", "movimiento", "toques", "negrita", "espaciado", "fuente", "estados"];
   var hayDoc = typeof document !== "undefined";
+
+  /* ---------------- Usuario actual ---------------- */
+  var usuarioId = null;
+  var resolutorPropio = null;
+  (function () { try { usuarioId = localStorage.getItem(CLAVE_ULTIMO) || null; } catch (e) { /* nada */ } })();
+  /** Sin usuario (pantalla de login) se usa la clave base; con usuario, una clave propia. */
+  function claveDe(id) { return id ? CLAVE + ":u:" + id : CLAVE; }
 
   /* ---------------- Textos (inglés primero; español como opción) ---------------- */
   /* Los textos están en js/i18n/en.js y es.js (claves "a11y.*"). LP.i18n.agregar("a11y", { en: {…}, es: {…} }) sigue sirviendo para módulos nuevos. */
@@ -46,14 +64,16 @@ LP.a11y = (function () {
     return d;
   }
   function almacen() { try { return typeof localStorage !== "undefined" ? localStorage : null; } catch (e) { return null; } }
+  /** Lee los ajustes del usuario actual (o los de la pantalla de login si no hay usuario). */
   function leer() {
     var s = almacen();
     if (!s) return fabrica();
-    try { return normalizar(JSON.parse(s.getItem(CLAVE) || "null")); } catch (e) { return fabrica(); }
+    try { return normalizar(JSON.parse(s.getItem(claveDe(usuarioId)) || "null")); } catch (e) { return fabrica(); }
   }
+  /** Guarda los ajustes bajo la clave del usuario actual. */
   function guardar(a) {
     var s = almacen(), n = normalizar(a);
-    if (s) { try { s.setItem(CLAVE, JSON.stringify(n)); } catch (e) { /* sin espacio o modo privado: se aplica igual */ } }
+    if (s) { try { s.setItem(claveDe(usuarioId), JSON.stringify(n)); } catch (e) { /* sin espacio o modo privado: se aplica igual */ } }
     return n;
   }
   /** Pone (o quita) los atributos data-a11y-* en <html>. `raiz` solo se cambia en pruebas. */
@@ -82,6 +102,62 @@ LP.a11y = (function () {
   }
   function reiniciar() { return poner(fabrica()); }
   function alCambiar(f) { oyentes.push(f); }
+
+  /** Llamar al iniciar sesión (con el id del usuario) y al cerrar sesión (con null).
+      Carga y aplica los ajustes de esa cuenta (o los de fábrica si es una cuenta nueva). */
+  function cambiarUsuario(id) {
+    id = (id === null || id === undefined || id === "") ? null : String(id);
+    if (id === usuarioId) return dar();
+    usuarioId = id;
+    var s = almacen();
+    if (s) { try { if (id) s.setItem(CLAVE_ULTIMO, id); else s.removeItem(CLAVE_ULTIMO); } catch (e) { /* nada */ } }
+    actual = leer();
+    aplicar(actual);
+    oyentes.slice().forEach(function (f) { try { f(dar()); } catch (e) { /* nada */ } });
+    return dar();
+  }
+  function usuarioActual() { return usuarioId; }
+
+  /* ---------------- Detectar quién inició sesión ---------------- */
+  function idDe(u) {
+    if (u === null || u === undefined) return null;
+    if (typeof u === "string" || typeof u === "number") return String(u);
+    if (typeof u === "object") {
+      var v = u.usuarioId || u.id || u.uid || u.userId || u.user_id || u.email || u.usuario || u.username;
+      return v ? String(v) : null;
+    }
+    return null;
+  }
+  /** Permite decir de dónde sacar el id: LP.a11y.definirResolutor(function () { return LP.sesion.usuario.id; }) */
+  function definirResolutor(f) { resolutorPropio = typeof f === "function" ? f : null; sincronizarSesion(); }
+  /** Busca el usuario con sesión. Ajusta esta lista si tu proyecto lo guarda en otro lugar. */
+  function identificarUsuario() {
+    try {
+      if (resolutorPropio) { var r = idDe(resolutorPropio()); if (r) return r; }
+    } catch (e) { /* nada */ }
+    var fuentes = [
+      function () { return LP.login && LP.login.sesion && LP.login.sesion(); },
+      function () { return LP.sesion && (LP.sesion.usuario || LP.sesion.user || LP.sesion); },
+      function () { return LP.auth && (LP.auth.usuario || LP.auth.user || LP.auth.actual); },
+      function () { return LP.usuario; },
+      function () { return LP.user; },
+      function () { return LP.estado && LP.estado.usuario; },
+      function () { return LP.state && (LP.state.usuario || LP.state.user); }
+    ];
+    for (var i = 0; i < fuentes.length; i++) {
+      try { var id = idDe(fuentes[i]()); if (id) return id; } catch (e) { /* siguiente */ }
+    }
+    return null;
+  }
+  /** Con la pantalla de login visible no se cambia nada (al recargar con sesión también aparece un momento "Cargando…");
+      el cierre de sesión se avisa con cambiarUsuario(null). Sin login en pantalla, se toma el usuario con sesión. */
+  function sincronizarSesion() {
+    if (!hayDoc) return;
+    if (por("login")) return;
+    var id = identificarUsuario();
+    if (id) cambiarUsuario(id);
+  }
+
   function dispositivoPideMenosMovimiento() {
     try { return !!(typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { return false; }
   }
@@ -303,13 +379,15 @@ LP.a11y = (function () {
     var capa = por("capa-modales");
     if (capa && typeof MutationObserver !== "undefined") new MutationObserver(alCambiarModales).observe(capa, { childList: true });
     if (typeof MutationObserver !== "undefined") {
-      new MutationObserver(sincronizarCapas).observe(document.body, { childList: true });      // aparece / desaparece #login
+      // aparece / desaparece #login: se ajustan las capas y se cambia de usuario (sesión iniciada o cerrada)
+      new MutationObserver(function () { sincronizarCapas(); sincronizarSesion(); }).observe(document.body, { childList: true });
       var pr = por("principal");
       if (pr) new MutationObserver(pedirNiveles).observe(pr, { childList: true, subtree: true });
     }
     document.addEventListener("keydown", alTeclear, true);
     // Cambio de pantalla: el foco va al título (para quien usa lector de pantalla o teclado)
     window.addEventListener("hashchange", function () {
+      sincronizarSesion();               // por si la sesión se restauró sin pasar por #login
       setTimeout(function () {
         if (modalesAbiertos().length || por("login")) return;
         var h = por("titulo");
@@ -317,7 +395,12 @@ LP.a11y = (function () {
       }, 0);
     });
     document.addEventListener("lp:idioma", function () { sincronizarIdioma(); retraducirPiezas(); });
-    sincronizarIdioma(); sincronizarCapas(); pedirNiveles();
+    // Evento opcional: document.dispatchEvent(new CustomEvent("lp:sesion", { detail: { id: "123" } })); detail null = sesión cerrada
+    document.addEventListener("lp:sesion", function (ev) {
+      var d = ev && ev.detail;
+      cambiarUsuario(d ? idDe(d) : null);
+    });
+    sincronizarIdioma(); sincronizarCapas(); pedirNiveles(); sincronizarSesion();
   }
   if (hayDoc) {
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", montar);
@@ -328,6 +411,7 @@ LP.a11y = (function () {
     CLAVE: CLAVE, PASOS: PASOS, t: t,
     fabrica: fabrica, normalizar: normalizar, leer: leer, guardar: guardar, aplicar: aplicar,
     actual: dar, poner: poner, reiniciar: reiniciar, alCambiar: alCambiar,
+    cambiarUsuario: cambiarUsuario, usuarioActual: usuarioActual, definirResolutor: definirResolutor, sincronizarSesion: sincronizarSesion,
     movimientoReducido: movimientoReducido, tiempoAviso: tiempoAviso,
     pintar: pintar, abrir: abrir, anunciar: anunciar, estado: estado, sincronizarIdioma: sincronizarIdioma, sincronizarCapas: sincronizarCapas
   };

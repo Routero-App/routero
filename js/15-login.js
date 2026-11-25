@@ -27,12 +27,15 @@ LP.login = (function () {
       return Array.isArray(lista) ? lista.filter(function (m) { return m && m.empresa_id && m.empresa && m.rol; }) : null;
     } catch (e) { return null; }
   }
+  
   function reautenticar() {
-    revisionSesion++; recuperando = false; sesionAuth = null; sesion = null; membresias = [];
-    LP.permisos.poner(null);
-    if (LP.legal) LP.legal.cerrarSesion();
-    pEntrar(LP.t("login.1"));
-  }
+  revisionSesion++; recuperando = false; sesionAuth = null; sesion = null; membresias = [];
+  if (LP.a11y) LP.a11y.cambiarUsuario(null);      // ← AGREGAR ESTA LÍNEA
+  LP.permisos.poner(null);
+  if (LP.legal) LP.legal.cerrarSesion();
+  pEntrar(LP.t("login.1"));
+}
+
 
   function nombrePerfil(m) { return (m.perfil && m.perfil.nombre) || ROLES[m.rol] || m.rol || LP.t("perm.1e"); }
 
@@ -364,11 +367,13 @@ LP.login = (function () {
     var m = (user && user.user_metadata) || {};
     return String(m.nombre || (user && user.email ? user.email.split("@")[0] : LP.t("login.24")));
   }
+
   function elegir(m) {
-    if (recuperando || !sesionAuth) return;
-    var user = sesionAuth.user;
-    sesion = { rol: m.rol, perfil: m.perfil || null, empresaId: m.empresa_id, empresa: m.empresa, usuarioId: user.id, correo: user.email, nombre: nombreDe(user) };
-    LP.permisos.poner(sesion);
+  if (recuperando || !sesionAuth) return;
+  var user = sesionAuth.user;
+  sesion = { rol: m.rol, perfil: m.perfil || null, empresaId: m.empresa_id, empresa: m.empresa, usuarioId: user.id, correo: user.email, nombre: nombreDe(user) };
+  LP.permisos.poner(sesion);
+  if (LP.a11y) LP.a11y.cambiarUsuario(sesion.usuarioId);
     // Los datos locales son de ESTA empresa: base propia por empresa_id (nunca se ve nada de otra empresa ni del piloto)
     return LP.datos.iniciar({ empresaId: m.empresa_id, nombre: m.empresa }).then(function () {
       if (LP.pers && LP.pers.reiniciar) LP.pers.reiniciar();      // nada de la personalización de otra empresa
@@ -475,12 +480,14 @@ LP.login = (function () {
   }
   if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("visibilitychange", function () { if (!document.hidden) traerPersonalizacion(); });
   if (typeof window !== "undefined" && window.addEventListener) window.addEventListener("online", function () { traerPersonalizacion(); });
+ 
   function salir() {
     if(LP.legal)LP.legal.cerrarSesion();
     try { localStorage.removeItem("routero:empresa-pendiente"); localStorage.removeItem("lapopular:marca-cache"); localStorage.removeItem("lapopular:pers-cache"); } catch (e) { /* nada */ }   // nada de esta cuenta queda a la vista de la siguiente
     var fin = function () {
       // Incluso si Auth no responde, no dejar credenciales de Routero en el equipo compartido.
       try { localStorage.removeItem("routero-auth"); localStorage.removeItem("routero-auth-code-verifier"); localStorage.removeItem("routero-auth-user"); } catch (e) { /* almacenamiento no disponible */ }
+      if (LP.a11y) LP.a11y.cambiarUsuario(null);   // ← NUEVO: al cerrar sesión se olvida el usuario de accesibilidad
       LP.permisos.poner(null); location.reload();
     };
     (cliente ? cliente.auth.signOut() : Promise.resolve()).then(fin, fin);

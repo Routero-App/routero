@@ -1,5 +1,5 @@
 # Codemagic — compilación de la app de Routero para Google Play (Android, AAB) y App Store / TestFlight (iOS).
-# Guía paso a paso para el dueño: app-nativa/TIENDAS.md. Documentación oficial usada (consultada nov 2026):
+# Guía paso a paso para el dueño: app/app-nativa/TIENDAS.md. Documentación oficial usada (consultada nov 2026):
 #   https://docs.codemagic.io/yaml-code-signing/signing-ios/   https://docs.codemagic.io/yaml-publishing/app-store-connect/
 #   https://docs.codemagic.io/yaml-quick-start/first-signed-build/   https://capacitorjs.com/docs/getting-started/environment-setup
 # AQUÍ NO HAY SECRETOS. Todo lo secreto vive en Codemagic (Team settings → Code signing identities / Integrations) o en
@@ -7,11 +7,13 @@
 # en Codemagic / App Store Connect, o cambiarlos aquí para que coincidan.
 #
 # Antes de la primera compilación:
-#   1) identidad.json (appId) definitivo, y el MISMO appId en `bundle_identifier` de abajo (lo revisa app-nativa/scripts/verificar.js).
+#   1) identidad.json (appId) definitivo, y el MISMO appId en `bundle_identifier` de abajo (lo revisa app/app-nativa/scripts/verificar.js).
 #   2) Crear en Codemagic: la llave Android (keystore) y la integración de App Store Connect, con los nombres de abajo.
-#   3) Crear los grupos de variables indicados (pueden estar vacíos al principio).
+#   3) Crear los grupos de variables indicados. routero_android and routero_ios MUST define ROUTERO_SUPABASE_URL and
+#      ROUTERO_SUPABASE_KEY (the Routero Supabase project URL and its PUBLISHABLE key): the app's build reads them from the
+#      environment and fails without them (app/herramientas/config-entorno.js). Never a secret / service_role key.
 # ROUTERO_PRODUCCION: "0" = compilaciones de prueba (se permiten los documentos legales en borrador).
-#                     "1" = para enviar a revisión: se detiene si falta algo legal o si la semilla lleva clientes reales.
+#                     "1" = para enviar a revisión: se detiene si falta algo legal o si lo armado lleva clientes reales.
 
 workflows:
   android-aab:
@@ -20,7 +22,7 @@ workflows:
     max_build_duration: 45
     environment:
       groups:
-        - routero_android            # grupo de variables Secure (opcional: GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS si activa la subida automática)
+        - routero_android            # grupo de variables: ROUTERO_SUPABASE_URL, ROUTERO_SUPABASE_KEY (obligatorias) y, opcional, GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS (Secure) si activa la subida automática
       android_signing:
         - routero_upload_keystore    # el nombre que le puso en Codemagic → Team settings → Code signing identities → Android keystores
       node: 22
@@ -30,16 +32,16 @@ workflows:
     triggering:
       events: []                     # solo manual (botón Start new build); así no gasta minutos sin querer
     scripts:
-      - name: Preparar la web (semilla pública, build, copia a www)
+      - name: Preparar la web (build compilado con ROUTERO_SUPABASE_URL/KEY, copia a www)
         script: |
-          node herramientas/semilla-privada.js
-          cd app-nativa
+          npm ci --prefix app
+          cd app/app-nativa
           npm ci
           if [ "$ROUTERO_PRODUCCION" = "1" ]; then node scripts/preparar-web.js --produccion; else node scripts/preparar-web.js; fi
           node scripts/verificar.js --www
       - name: Generar el proyecto Android, íconos y ajustes
         script: |
-          cd app-nativa
+          cd app/app-nativa
           npx cap add android
           node scripts/generar-recursos.js --nativo
           ROUTERO_BUILD_NUMBER=$BUILD_NUMBER node scripts/preparar-nativo.js --android
@@ -47,10 +49,10 @@ workflows:
           node scripts/verificar.js --www --nativo
       - name: Compilar el AAB (release, firmado con las variables CM_KEYSTORE_*)
         script: |
-          cd app-nativa/android
+          cd app/app-nativa/android
           ./gradlew bundleRelease
     artifacts:
-      - app-nativa/android/app/build/outputs/bundle/release/*.aab
+      - app/app-nativa/android/app/build/outputs/bundle/release/*.aab
     publishing:
       email:
         recipients:
@@ -74,10 +76,10 @@ workflows:
       app_store_connect: routero_asc_key   # el nombre de la llave en Codemagic → Team integrations → Developer Portal → Manage keys
     environment:
       groups:
-        - routero_ios                # grupo de variables Secure (opcional; puede estar vacío)
+        - routero_ios                # grupo de variables: ROUTERO_SUPABASE_URL, ROUTERO_SUPABASE_KEY (obligatorias)
       ios_signing:
         distribution_type: app_store           # firma automática: Codemagic crea certificado y perfil con la llave de App Store Connect
-        bundle_identifier: app.routero         # CAMBIAR igual que appId en app-nativa/identidad.json
+        bundle_identifier: app.routero         # CAMBIAR igual que appId en app/app-nativa/identidad.json
       xcode: latest                  # Apple exige SDK de iOS 26 / Xcode 26 o superior desde el 28-abr-2026; `latest` o `26.x`
       node: 22
       vars:
@@ -85,16 +87,16 @@ workflows:
     triggering:
       events: []
     scripts:
-      - name: Preparar la web (semilla pública, build, copia a www)
+      - name: Preparar la web (build compilado con ROUTERO_SUPABASE_URL/KEY, copia a www)
         script: |
-          node herramientas/semilla-privada.js
-          cd app-nativa
+          npm ci --prefix app
+          cd app/app-nativa
           npm ci
           if [ "$ROUTERO_PRODUCCION" = "1" ]; then node scripts/preparar-web.js --produccion; else node scripts/preparar-web.js; fi
           node scripts/verificar.js --www
       - name: Generar el proyecto iOS, íconos y ajustes
         script: |
-          cd app-nativa
+          cd app/app-nativa
           npx cap add ios
           node scripts/generar-recursos.js --nativo
           ROUTERO_BUILD_NUMBER=$BUILD_NUMBER node scripts/preparar-nativo.js --ios
@@ -105,7 +107,7 @@ workflows:
       - name: Compilar el .ipa
         script: |
           xcode-project build-ipa \
-            --project "app-nativa/ios/App/App.xcodeproj" \
+            --project "app/app-nativa/ios/App/App.xcodeproj" \
             --scheme App
     artifacts:
       - build/ios/ipa/*.ipa

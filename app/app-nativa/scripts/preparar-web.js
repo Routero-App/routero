@@ -1,17 +1,17 @@
 #!/usr/bin/env node
 /* preparar-web.js — Arma la web de Routero y la copia a app-nativa/www (el webDir de Capacitor).
-   Uso (desde app-nativa/):  npm run web
+   Uso (desde app/app-nativa/):  npm run web
         node scripts/preparar-web.js [--sin-build] [--produccion]
 
    Pasos (los mismos que el build de Cloudflare Pages, ver herramientas/build-pages.js; sin _headers, que dentro de la app no se usa):
-     1) node build.js                       → dist/sitio/        (con ROUTERO_COMERCIAL=1 si --produccion: se detiene si los
-                                                                  documentos legales siguen en borrador)
-     2) node herramientas/sitio-con-login.js → enciende el inicio de sesión de Routero en dist/sitio
-     3) copia dist/sitio → app-nativa/www, SIN sw.js (dentro de la app los archivos ya viajan en el paquete; un service worker
+     1) node build.js con ROUTERO_PUBLICO=1  → dist/sitio/ compilado, con el inicio de sesión de Routero encendido. Needs
+                                              ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY (environment or app/.env) and fails
+                                              clearly without them; refuses a non-neutral seed. (con ROUTERO_COMERCIAL=1 si
+                                              --produccion: se detiene si los documentos legales siguen en borrador)
+     2) copia dist/sitio → app-nativa/www, SIN sw.js (dentro de la app los archivos ya viajan en el paquete; un service worker
                                                        solo duplicaría la copia y dejaría versiones viejas guardadas)
-   Ojo: la semilla pública (solo el cliente genérico) NO la hace este script porque reescribe un archivo fuente:
-   en Codemagic se corre antes `node herramientas/semilla-privada.js` (ver codemagic.yaml). Con --produccion se comprueba
-   que la semilla no lleve fichas de clientes, productos ni precios de La Popular. */
+   The seed in the app source is always the neutral one (the pilot's real catalog lives in privado/la-popular/ and is never built).
+   Con --produccion se comprueba además que lo copiado no lleve fichas de clientes ni datos de La Popular. */
 "use strict";
 const fs = require("node:fs");
 const path = require("node:path");
@@ -33,15 +33,16 @@ if (!args.includes("--sin-build")) {
   // ROUTERO_PUBLICO=1: la app que va a las tiendas no lleva datos-empresas/ (fotos de empresas reales, S-12)
   correr(process.execPath, ["build.js"], Object.assign({ ROUTERO_PUBLICO: "1" }, produccion ? { ROUTERO_COMERCIAL: "1" } : {}));
 }
-if (!fs.existsSync(path.join(SITIO, "index.html"))) { console.error("✗ Falta dist/sitio/index.html: corra node build.js"); process.exit(1); }
-correr(process.execPath, ["herramientas/sitio-con-login.js"]);
+if (!fs.existsSync(path.join(SITIO, "index.html"))) { console.error("✗ Falta dist/sitio/index.html: corra node build.js (con ROUTERO_PUBLICO=1)"); process.exit(1); }
 
 if (produccion) {
-  const semilla = fs.readFileSync(path.join(SITIO, "js", "00-datos-semilla.js"), "utf8");
-  const ids = (semilla.match(/"id": ?"CL-[0-9]+"/g) || []).filter((x) => !/CL-0000/.test(x));
-  if (ids.length) { console.error("✗ La semilla lleva " + ids.length + " fichas de clientes: corra antes node herramientas/semilla-privada.js"); process.exit(1); }
-  const precios = (semilla.match(/"precio": ?[0-9]+/g) || []).length;
-  if (precios || /thepopulardistributor|phillybevtax|La Popular Distribuidora/i.test(semilla)) { console.error("✗ La semilla lleva datos de La Popular (" + precios + " precios): corra antes node herramientas/semilla-privada.js"); process.exit(1); }
+  // The compiled bundles (the seed travels inside js/app.<hash>.js) must not carry customer records or La Popular data
+  for (const f of fs.readdirSync(path.join(SITIO, "js")).filter((n) => /\.js$/.test(n))) {
+    const t = fs.readFileSync(path.join(SITIO, "js", f), "utf8");
+    const ids = (t.match(/["']?id["']?\s*:\s*["']CL-[0-9]+["']/g) || []).filter((x) => !/CL-0000/.test(x));
+    if (ids.length) { console.error("✗ js/" + f + " lleva " + ids.length + " fichas de clientes: la semilla publicada debe ser la neutra"); process.exit(1); }
+    if (/thepopulardistributor|phillybevtax|La Popular Distribuidora|Distribuidora La Popular/i.test(t)) { console.error("✗ js/" + f + " lleva datos de La Popular"); process.exit(1); }
+  }
 }
 
 const { conCSP } = require("./csp-meta.js");

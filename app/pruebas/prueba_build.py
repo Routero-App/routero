@@ -21,6 +21,7 @@ import sys
 
 from playwright.sync_api import sync_playwright
 from idioma_es import IDIOMA_ES
+from semilla_la_popular import INIT as SEMILLA_REAL, rutas_fotos   # the pilot's real catalog as fixture (privado/la-popular/)
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 DIST = os.path.join(RAIZ, "dist", "index.html")
@@ -74,7 +75,8 @@ def probar_sitio_http():
         with sync_playwright() as p:
             nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
             ctx = nav.new_context(viewport={"width": 1194, "height": 834})
-            ctx.add_init_script(IDIOMA_ES + "window.LP_SIN_ASISTENTE = true; window.LP_SIN_LOGIN = true;")
+            ctx.add_init_script(SEMILLA_REAL + IDIOMA_ES + "window.LP_SIN_ASISTENTE = true; window.LP_SIN_LOGIN = true;")
+            rutas_fotos(ctx)
             # Sin Supabase en la prueba: la sincronización exige HTTPS y no se debe tocar el proyecto real
             ctx.route("**/js/supabase-config.js", lambda r: r.fulfill(status=200, content_type="text/javascript",
                                                                      body="window.LP_SUPABASE = {};"))
@@ -136,7 +138,8 @@ def main():
     with sync_playwright() as p:
         nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
         ctx = nav.new_context(viewport={"width": 1194, "height": 834})
-        ctx.add_init_script(IDIOMA_ES + "window.LP_SIN_ASISTENTE = true; window.LP_SIN_LOGIN = true;")
+        ctx.add_init_script(SEMILLA_REAL + IDIOMA_ES + "window.LP_SIN_ASISTENTE = true; window.LP_SIN_LOGIN = true;")
+        rutas_fotos(ctx)
         pg = ctx.new_page()
         pg.on("console", lambda m: errores.append("consola %s: %s" % (m.type, m.text)) if m.type == "error" else None)
         pg.on("pageerror", lambda e: errores.append("error de página: %s" % e))
@@ -184,12 +187,19 @@ def main():
         chequeo("0 errores de consola", not errores, "\n    ".join(errores[:10]))
         nav.close()
 
-    # 4. dist/sitio
+    # 4. dist/sitio (compiled: the individual sources are bundled into hashed files, so the check runs on the BUILT index.html)
     faltan = [f for f in ("index.html", "sw.js", "manifest.webmanifest") if not os.path.exists(os.path.join(SITIO, f))]
-    for ref in re.findall(r"\b(?:src|href)=[\"']([^\"'#?]+)", index):
+    index_sitio = open(os.path.join(SITIO, "index.html"), encoding="utf-8").read() if not faltan else ""
+    for ref in re.findall(r"\b(?:src|href)=[\"']([^\"'#?]+)", index_sitio):
         if not re.match(r"^[a-z]+:|^//", ref) and not os.path.exists(os.path.join(SITIO, ref)):
             faltan.append(ref)
-    chequeo("dist/sitio/ tiene index.html, sw.js, manifest y todo lo que pide index.html", not faltan, faltan)
+    chequeo("dist/sitio/ tiene index.html, sw.js, manifest y todo lo que pide su index.html", not faltan, faltan)
+    scripts = re.findall(r"<script\b[^>]*\bsrc=[\"']([^\"']+)", index_sitio)
+    chequeo("dist/sitio/index.html carga 3 archivos compilados con hash en el mismo orden (accesibilidad, splash, app) en lugar de los %d de index.html" % n_scripts,
+            [re.sub(r"\.[0-9a-f]{10}\.js$", "", x) for x in scripts] == ["js/accesibilidad", "js/splash", "js/app"], scripts)
+    sueltos = [os.path.relpath(os.path.join(d, f), SITIO) for d, _, fs in os.walk(SITIO) for f in fs
+               if os.path.relpath(d, SITIO).split(os.sep)[0] in ("js", "css") and not re.match(r"^[a-z0-9-]+\.[0-9a-f]{10}\.(js|css)$", f) and f != "SUPABASE-LICENSE.txt"]
+    chequeo("dist/sitio sin archivos fuente sueltos en js/ ni css/ (ni source maps)", not sueltos and not any(f.endswith(".map") for _, _, fs in os.walk(SITIO) for f in fs), sueltos[:5])
 
     probar_sitio_http()
 

@@ -36,23 +36,30 @@ def png_bytes(ancho=64, alto=64):
     return b"\x89PNG\r\n\x1a\n" + trozo(b"IHDR", struct.pack(">IIBBBBB", ancho, alto, 8, 2, 0, 0, 0)) + trozo(b"IDAT", zlib.compress(crudo)) + trozo(b"IEND", b"")
 
 
+# The published build needs ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY: the test uses the FAKE project of pruebas/e2e_login.py, so the
+# CSP, the compiled configuration and the fake server agree. (herramientas/cabeceras.js reads the same variables: cabeceras_fuente().)
+os.environ["ROUTERO_SUPABASE_URL"] = "https://" + L.HOST
+os.environ["ROUTERO_SUPABASE_KEY"] = L.KEY
+ENTORNO_LOCAL = {k: v for k, v in os.environ.items() if k not in ("ROUTERO_SUPABASE_URL", "ROUTERO_SUPABASE_KEY", "ROUTERO_PUBLICO")}
+
+
+def reconstruir_local():
+    """Leaves dist/ as a plain local `node build.js` makes it (no variables: login off) for the other tests."""
+    subprocess.run(["node", "build.js"], cwd=RAIZ, check=True, stdout=subprocess.DEVNULL, env=ENTORNO_LOCAL)
+
+
 def asegurar_sitio():
-    """dist/sitio debe ser el publicado: sin la clave del piloto y con la semilla neutra."""
+    """dist/sitio debe ser el publicado: compilado, sin la clave del piloto, con la configuración del Supabase falso y con _headers."""
     def publicado():
         try:
-            cfg = open(os.path.join(SITIO, "js", "supabase-config.js"), encoding="utf8").read()
-            sem = open(os.path.join(SITIO, "js", "00-datos-semilla.js"), encoding="utf8").read()
-            return "LP_SUPABASE = null" in cfg and '"productos":[]' in sem and os.path.exists(os.path.join(SITIO, "_headers"))
+            app = [f for f in os.listdir(os.path.join(SITIO, "js")) if re.match(r"^app\.[0-9a-f]{10}\.js$", f)]
+            js = open(os.path.join(SITIO, "js", app[0]), encoding="utf8").read() if len(app) == 1 else ""
+            return "LP_SUPABASE=null" in js and ("https://" + L.HOST) in js and os.path.exists(os.path.join(SITIO, "_headers"))
         except OSError:
             return False
     if publicado() and os.environ.get("ROUTERO_CSP_SIN_BUILD") == "1":
         return False
-    semilla = os.path.join(RAIZ, "js", "00-datos-semilla.js")
-    copia = tempfile.mktemp(); shutil.copy(semilla, copia)   # semilla-privada.js reescribe la semilla del árbol de trabajo: se restaura
-    try:
-        subprocess.run(["node", "herramientas/build-pages.js", "app"], cwd=RAIZ, check=True, stdout=subprocess.DEVNULL)
-    finally:
-        shutil.copy(copia, semilla); os.remove(copia)
+    subprocess.run(["node", "herramientas/build-pages.js"], cwd=RAIZ, check=True, stdout=subprocess.DEVNULL)
     assert publicado(), "no se pudo armar el sitio publicado"
     return True
 
@@ -62,8 +69,8 @@ def main():
     try:
         correr()
     finally:
-        if armado:   # deja dist/ como lo arma node build.js (semilla completa) para las demás pruebas
-            subprocess.run(["node", "build.js"], cwd=RAIZ, check=True, stdout=subprocess.DEVNULL)
+        if armado:   # deja dist/ como lo arma node build.js para las demás pruebas
+            reconstruir_local()
 
 
 def correr():

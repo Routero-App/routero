@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 "use strict";
 /* Arma la web de venta de Routero (HTML/CSS estático, sin JavaScript en el navegador).
-   Uso: node sitio-venta/build.js [--salida carpeta]      (por defecto: dist-venta/ en la raíz del repositorio)
-   Variables de entorno opcionales: APP_URL, SITE_URL, BUY_URL (pisan a sitio-venta/config.json). */
+   Uso: node venta/build.js [--salida carpeta]      (por defecto: venta/dist)
+   Reads the legal documents and the icons it shares with the web app from ../app (legal/, iconos/). HTML and CSS are minified
+   (minificar.js: whitespace and comments only).
+   Variables de entorno opcionales: APP_URL, SITE_URL, BUY_URL (pisan a venta/config.json). */
 const fs = require("node:fs");
 const path = require("node:path");
 const { leerColecciones } = require("./colecciones.js");
@@ -10,11 +12,12 @@ const { registrarRutas, crearExperiencia } = require("./experiencia.js");
 const { createHash } = require("node:crypto");
 const { leerDocumento } = require("./legal.js");
 const { crear, IDIOMAS, SLUGS, ARCHIVO_LEGAL, ruta } = require("./paginas.js");
+const { minCSS, minHTML } = require("./minificar.js");
 
 const aqui = __dirname;
-const raiz = path.join(aqui, "..");
+const raiz = path.join(aqui, "..", "app");   // shared with the web app: legal/ (documents and config.json) and iconos/
 const arg = n => { const i = process.argv.indexOf(n); return i >= 0 ? process.argv[i + 1] : null; };
-const salida = path.resolve(arg("--salida") || process.env.SALIDA_VENTA || path.join(raiz, "dist-venta"));
+const salida = path.resolve(arg("--salida") || process.env.SALIDA_VENTA || path.join(aqui, "dist"));
 
 const config = JSON.parse(fs.readFileSync(path.join(aqui, "config.json"), "utf8"));
 ["APP_URL", "SITE_URL", "BUY_URL"].forEach(k => { if (process.env[k]) config[k] = process.env[k]; });
@@ -28,14 +31,15 @@ IDIOMAS.forEach(l => { dic[l] = JSON.parse(fs.readFileSync(path.join(aqui, "i18n
 const faltan = IDIOMAS.map(l => Object.keys(dic.en).filter(k => !(k in dic[l])).concat(Object.keys(dic[l]).filter(k => !(k in dic.en))));
 if (faltan.some(x => x.length)) throw new Error("Los diccionarios en/es no tienen las mismas claves: " + faltan.flat().join(", "));
 
-// El nombre depende del contenido: una visita con CSS viejo en caché pide otra URL.
+// El nombre depende del contenido: una visita con CSS viejo en caché pide otra URL. (The name hashes the source; the file is minified.)
 const css = fs.readFileSync(path.join(aqui, "css", "sitio.css"));
+const cssMin = minCSS(css.toString("utf8"));
 const cssArchivo = "css/sitio." + createHash("sha256").update(css).digest("hex").slice(0, 16) + ".css";
 const contenido = leerColecciones(path.join(aqui, "contenido"));
 registrarRutas(SLUGS, contenido);
 const sitio = crear({ config, dic, planes, cssHref: "/" + cssArchivo, contenido });
 const experiencia = crearExperiencia({ contenido, config, sitio, legalConfig });
-const escribir = (rel, contenido) => { const f = path.join(salida, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, contenido); };
+const escribir = (rel, contenido) => { const f = path.join(salida, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, /\.html$/.test(rel) ? minHTML(String(contenido)) : contenido); };
 fs.rmSync(salida, { recursive: true, force: true });
 fs.mkdirSync(salida, { recursive: true });
 
@@ -80,8 +84,8 @@ escribir("_headers", "/*\n  Content-Security-Policy: " + csp + "\n  X-Content-Ty
 /* recursos */
 const copiar = (de, a) => { fs.mkdirSync(path.dirname(path.join(salida, a)), { recursive: true }); fs.copyFileSync(de, path.join(salida, a)); };
 // Mantener la ruta anterior para páginas abiertas antes de esta publicación.
-copiar(path.join(aqui, "css", "sitio.css"), "css/sitio.css");
-escribir(cssArchivo, css);
+escribir("css/sitio.css", cssMin);
+escribir(cssArchivo, cssMin);
 for (const f of fs.readdirSync(path.join(aqui, "fonts")).filter(n => n.endsWith(".woff2"))) copiar(path.join(aqui, "fonts", f), "fonts/" + f);
 for (const f of fs.readdirSync(path.join(aqui, "fonts")).filter(n => n.endsWith(".txt"))) copiar(path.join(aqui, "fonts", f), "fonts/" + f);
 for (const f of fs.readdirSync(path.join(aqui, "img"))) copiar(path.join(aqui, "img", f), "img/" + f);

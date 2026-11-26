@@ -1,28 +1,44 @@
 #!/usr/bin/env node
 /* =====================================================================
    build.js — Empaqueta la app para distribuirla.  Uso:  node build.js
-   (Node puro, sin dependencias.)
+   (Node puro; esbuild, si está instalado con `npm ci`, solo para minificar.)
 
    Genera dos cosas:
    1) dist/index.html  → UN solo archivo con todo en línea (CSS, JavaScript e
       íconos como data URI), sin service worker ni manifest. Sirve para abrirlo
       con doble clic, mandarlo por AirDrop/correo o guardarlo en Archivos.
-   2) dist/sitio/      → la versión multiarchivo (index.html, css/, js/, sw.js,
-      manifest.webmanifest, iconos/) lista para subir a un hosting
-      (Cloudflare Pages, GitHub Pages). Esta sí funciona sin internet
-      (service worker) y se instala en la pantalla de inicio.
+   2) dist/sitio/      → la versión multiarchivo lista para subir a un hosting
+      (Cloudflare Pages). Esta sí funciona sin internet (service worker) y se
+      instala en la pantalla de inicio.
 
-   No hay listas fijas de archivos: todo se guía por lo que diga index.html
-   (y, para dist/sitio, por las carpetas css/, js/, iconos/). Si se agrega o
-   renombra un .js/.css basta con ponerlo en index.html.
+   Compiled output (Nov 2026 reorganization): dist/sitio does not ship the ~55 source files. Every run of consecutive
+   <script src> tags in a page becomes ONE minified file and every run of stylesheets ONE minified CSS file, named after a hash
+   of their content (index.html → js/accesibilidad.<hash>.js, js/splash.<hash>.js, js/app.<hash>.js, css/app.<hash>.css).
+   Each source file is minified on its own with esbuild's transform API (no bundling, no top-level renaming: these are classic
+   scripts sharing globals) and then concatenated in the original order. Without esbuild the files are concatenated with comments
+   removed and a warning is printed. sw.js gets its precache list (ARCHIVOS) from the files actually emitted and a VERSION suffix
+   with the build hash, so devices update without bumping it by hand. No source maps.
+
+   Client configuration: js/supabase-config.js and js/routero-config.js in the repository carry no URL or key. The build replaces
+   them with the configuration generated from ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY (herramientas/config-entorno.js); with
+   ROUTERO_PUBLICO=1 (publishing build) both variables are required. Nothing outside app/ is read: confidential pilot data
+   (privado/) never enters a build.
+
+   No hay listas fijas de archivos: todo se guía por lo que diga index.html.
+   Si se agrega o renombra un .js/.css basta con ponerlo en index.html.
    ===================================================================== */
 "use strict";
 require("./herramientas/generar-plantillas.js");
 var fs = require("fs");
 var path = require("path");
 
+var crypto = require("crypto");
+var configEntorno = require("./herramientas/config-entorno.js");
+
 var RAIZ = __dirname;
 var DIST = path.join(RAIZ, "dist");
+var PUBLICO = process.env.ROUTERO_PUBLICO === "1";   // publishing build (Cloudflare Pages, native app)
+var CONFIG = null;                                    // Routero login config from the environment (null = login off)
 var LIMITE = 2 * 1024 * 1024;   // dist/index.html debe pesar menos de 2 MB. Era 1.5 MB cuando el piloto se abría como un solo archivo; el sitio y la app nativa cargan dist/sitio (archivos separados y en caché), así que este archivo único solo es la copia para abrir sin servidor.
 
 var avisos = [];
@@ -49,6 +65,38 @@ var TIPOS = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", 
 function dataURI(rel) {
   var tipo = TIPOS[path.extname(rel).toLowerCase()] || "application/octet-stream";
   return "data:" + tipo + ";base64," + fs.readFileSync(path.join(RAIZ, rel)).toString("base64");
+}
+
+/* Minification: esbuild transform per file (classic scripts: no format, so top-level names stay global), else a plain fallback. */
+var ESBUILD = (function () { try { return require("esbuild"); } catch (e) { return null; } })();
+// Syntax level of the output (SPEC: ES2019): newer syntax in the sources (?. in js/03-sync.js, ||= in the vendored supabase.js) is
+// lowered, so one old browser cannot break the whole bundle (separate files used to fail one at a time). CSS: same browser era.
+var OBJETIVO = "es2019", OBJETIVO_CSS = ["chrome80", "edge80", "firefox78", "safari13"];
+var avisoEsbuild = false;
+function sinEsbuild() {
+  if (!avisoEsbuild) avisar("esbuild no está instalado (cd app && npm ci): los archivos se juntan sin minificar (solo sin comentarios)");
+  avisoEsbuild = true;
+}
+function minJS(codigo, nombre) {
+  if (!ESBUILD) { sinEsbuild(); return /^js\/vendor\//.test(nombre || "") ? codigo : sinComentarios(codigo); }
+  return ESBUILD.transformSync(codigo, { loader: "js", minify: true, target: OBJETIVO, legalComments: "inline", sourcefile: nombre }).code;
+}
+function minCSS(codigo, nombre) {
+  if (!ESBUILD) { sinEsbuild(); return codigo; }
+  return ESBUILD.transformSync(codigo, { loader: "css", minify: true, target: OBJETIVO_CSS, sourcefile: nombre }).code;
+}
+// HTML: only safe changes (comments and indentation; pages with <pre>/<textarea> are left as they are).
+function minHTML(html) {
+  if (/<(pre|textarea)\b/i.test(html)) return html;
+  return html.replace(/<!--(?!\[if)[\s\S]*?-->/g, "").replace(/^[ \t]+/gm, "").replace(/[ \t]+$/gm, "").replace(/\n{2,}/g, "\n");
+}
+function hash(texto) { return crypto.createHash("sha256").update(texto).digest("hex").slice(0, 10); }
+
+/* Source of a script: the two configuration files are replaced by the generated configuration. */
+function fuenteJS(ruta) {
+  if (ruta === "js/supabase-config.js") return configEntorno.textoConfigPiloto(CONFIG, RAIZ);
+  if (ruta === "js/routero-config.js") return configEntorno.textoConfigRoutero(CONFIG);
+  return leerTexto(ruta);
 }
 
 // "</script" o "<!--" dentro de un script cerrarían/confundirían la etiqueta: se escapan.
@@ -84,7 +132,7 @@ function construirUnArchivo(original) {
     if (/\bstylesheet\b/.test(rel)) {
       css++;
       var media = atributo(etq, "media");
-      return "<style" + (media ? ' media="' + media + '"' : "") + ">/* " + ruta + " */\n" + seguroCSS(cssEnLinea(ruta)) + "\n</style>";
+      return "<style" + (media ? ' media="' + media + '"' : "") + ">/* " + ruta + " */\n" + seguroCSS(minCSS(cssEnLinea(ruta), ruta)) + "\n</style>";
     }
     iconos++;
     return etq.replace(href, dataURI(ruta));                          // icon, apple-touch-icon, etc.
@@ -113,8 +161,7 @@ function construirUnArchivo(original) {
     js++;
     var pre = primero ? "<script>window.LP_SIN_SW = true; window.LP_SIN_FOTOS = true;</script>\n  " : "";
     primero = false;
-    var fuente = leerTexto(ruta);
-    if (!/^js\/vendor\//.test(ruta)) fuente = sinComentarios(fuente);
+    var fuente = minJS(fuenteJS(ruta), ruta);
     return pre + "<script>/* " + ruta + " */\n" + seguroJS(fuente) + "\n</script>";
   });
 
@@ -143,7 +190,7 @@ function construirUnArchivo(original) {
 }
 
 
-// Quita los comentarios que ocupan líneas enteras (// y /* */) para que dist/index.html entre en el tope de 1.5 MB con los dos idiomas.
+// Quita los comentarios que ocupan líneas enteras (// y /* */). Fallback when esbuild is not installed (and kept for dist/index.html size).
 // Recorre el código de verdad (cadenas, plantillas y expresiones regulares no se tocan). Los comentarios al final de una línea de código se dejan.
 function sinComentarios(js) {
   var out = "", i = 0, n = js.length, ult = "", ini = 0;   // ini: inicio de la línea actual en out
@@ -186,81 +233,193 @@ function leerScriptsJuntos(html) {
 }
 
 /* ---------------------------------------------------------------------
-   2) dist/sitio/ (multiarchivo para hosting)
+   2) dist/sitio/ (multiarchivo para hosting, compilado)
    --------------------------------------------------------------------- */
 function borrar(dir) { if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true }); }
-function copiarArchivo(rel, destinoRaiz) {
-  var dest = path.join(destinoRaiz, rel);
-  fs.mkdirSync(path.dirname(dest), { recursive: true });
-  fs.copyFileSync(path.join(RAIZ, rel), dest);
+
+var PREFIJO_NUM = /^\d+-/;
+// Name of a bundle: a group of one file keeps its own name without the order prefix (18-accesibilidad.js → accesibilidad);
+// a group of several takes the page's group name (index.html → app).
+function nombreGrupo(rutas, nombrePagina, ext) {
+  if (rutas.length === 1) return path.posix.basename(rutas[0], ext).replace(PREFIJO_NUM, "");
+  return nombrePagina;
 }
-function copiarCarpeta(rel, destinoRaiz) {
-  var origen = path.join(RAIZ, rel);
-  if (!fs.existsSync(origen)) return 0;
-  var n = 0;
-  fs.readdirSync(origen, { withFileTypes: true }).forEach(function (e) {
-    var r = rel + "/" + e.name;
-    if (e.isDirectory()) n += copiarCarpeta(r, destinoRaiz);
-    else if (!/^\./.test(e.name)) { copiarArchivo(r, destinoRaiz); n++; }
+
+/* Rewrites one page: each run of consecutive <script src> becomes one minified, hashed file in js/; each run of consecutive
+   stylesheets one in css/. Returns { html, archivos: { rutaSitio: contenido }, grupos: [{ archivo, fuentes }] }. */
+function compilarPagina(relPagina, html, nombrePagina) {
+  var dirPagina = path.posix.dirname(relPagina);
+  var archivos = {}, grupos = [];
+  function resolver(url) { return path.posix.normalize(path.posix.join(dirPagina, limpiarRuta(url))); }
+  function referencia(rutaSitio) { return path.posix.relative(dirPagina === "." ? "" : dirPagina, rutaSitio); }
+
+  html = html.replace(/(?:<script\b[^>]*\bsrc\s*=\s*["'][^"']+["'][^>]*>\s*<\/script>[ \t]*(?:\r?\n[ \t]*)?)+/gi, function (bloque) {
+    var rutas = [];
+    bloque.replace(/<script\b[^>]*>/gi, function (etq) {
+      var src = atributo(etq, "src");
+      if (!esLocal(src)) throw new Error(relPagina + " carga un script externo (" + src + ")");
+      if (atributo(etq, "type") || /\s(async|defer)\b/i.test(etq)) throw new Error(relPagina + ": " + etq + " tiene type/async/defer: no se sabe juntar sin cambiar el orden");
+      var ruta = resolver(src);
+      if (!existe(ruta)) throw new Error(relPagina + " carga " + src + " pero el archivo no existe");
+      rutas.push(ruta);
+      return etq;
+    });
+    var partes = rutas.map(function (ruta) {
+      var fuente = fuenteJS(ruta);
+      // A "use strict" directive at the top of a file would make every later file of the bundle strict: refuse to join it.
+      if (rutas.length > 1 && /^(?:\s|\/\*[\s\S]*?\*\/|\/\/[^\n]*\n)*(["'])use strict\1/.test(fuente)) throw new Error(ruta + " empieza con \"use strict\" fuera de una función: no se puede juntar con otros scripts sin cambiar su comportamiento");
+      return minJS(fuente, ruta).replace(/\s+$/, "");
+    });
+    var codigo = partes.join("\n;\n") + "\n";   // ";" between files: a file without a final semicolon cannot glue onto the next one
+    var destino = "js/" + nombreGrupo(rutas, nombrePagina, ".js") + "." + hash(codigo) + ".js";
+    archivos[destino] = codigo;
+    grupos.push({ archivo: destino, fuentes: rutas });
+    var fin = /\r?\n[ \t]*$/.test(bloque) ? "\n" : "";
+    return '<script src="' + referencia(destino) + '"></script>' + fin;
   });
-  return n;
+
+  html = html.replace(/(?:<link\b[^>]*>[ \t]*(?:\r?\n[ \t]*)?)+/gi, function (bloque) {
+    // Split a run of <link> tags into runs of stylesheets (other <link> tags stay as they are, in place).
+    var salida = "", grupo = [];
+    function cerrar() {
+      if (!grupo.length) return;
+      var rutas = grupo;
+      grupo = [];
+      var codigo = rutas.map(function (ruta) {
+        if (path.posix.dirname(ruta) !== "css") throw new Error(relPagina + ": la hoja " + ruta + " no está en css/ (sus url() relativos cambiarían)");
+        return minCSS(leerTexto(ruta), ruta).replace(/\s+$/, "");
+      }).join("\n") + "\n";
+      var destino = "css/" + nombreGrupo(rutas, nombrePagina, ".css") + "." + hash(codigo) + ".css";
+      archivos[destino] = codigo;
+      grupos.push({ archivo: destino, fuentes: rutas });
+      salida += '<link rel="stylesheet" href="' + referencia(destino) + '">\n';
+    }
+    bloque.replace(/<link\b[^>]*>/gi, function (etq) {
+      var rel = (atributo(etq, "rel") || "").toLowerCase(), href = atributo(etq, "href");
+      if (/\bstylesheet\b/.test(rel) && esLocal(href)) {
+        if (atributo(etq, "media")) throw new Error(relPagina + ": " + etq + " tiene media=: no se sabe juntar");
+        var ruta = resolver(href);
+        if (!existe(ruta)) throw new Error(relPagina + " enlaza " + href + " pero el archivo no existe");
+        grupo.push(ruta);
+      } else { cerrar(); salida += etq + "\n"; }
+      return etq;
+    });
+    cerrar();
+    return salida;
+  });
+  return { html: html, archivos: archivos, grupos: grupos };
+}
+
+function listarCarpeta(raiz, rel, salida) {
+  fs.readdirSync(path.join(raiz, rel), { withFileTypes: true }).forEach(function (e) {
+    var r = rel ? rel + "/" + e.name : e.name;
+    if (e.isDirectory()) listarCarpeta(raiz, r, salida); else salida.push(r);
+  });
+  return salida;
+}
+
+// Local references (src/href) of an HTML page, as site paths.
+function referenciasHTML(relPagina, html) {
+  var dir = path.posix.dirname(relPagina), r = [];
+  html.replace(/\b(?:src|href)\s*=\s*["']([^"']+)["']/gi, function (_, u) {
+    if (esLocal(u)) r.push(path.posix.normalize(path.posix.join(dir, limpiarRuta(u))));
+    return _;
+  });
+  return r;
 }
 
 function construirSitio(original) {
   var SITIO = path.join(DIST, "sitio");
   borrar(SITIO);
   fs.mkdirSync(SITIO, { recursive: true });
-  var n = 0;
-  ["index.html", "sw.js", "manifest.webmanifest"].forEach(function (f) { if (existe(f)) { copiarArchivo(f, SITIO); n++; } else avisar("Falta " + f); });
-  ["css", "js", "iconos"].forEach(function (d) { n += copiarCarpeta(d, SITIO); });
-  ["terminos", "privacidad", "cookies", "reembolsos"].forEach(function(k) { copiarArchivo("legal/" + k + ".html",SITIO); n++; });
-  ["legal/eliminar-cuenta.html", "legal/eliminar-cuenta.js"].forEach(function (p) { copiarArchivo(p, SITIO); n++; });
-  // Fotos de referencia de cada empresa: datos-empresas/<empresa>/fotos/* (solo las fotos; manifiestos y notas se quedan en el repo)
-  // S-12: lo que se PUBLICA (ROUTERO_PUBLICO=1: Cloudflare Pages vía herramientas/build-pages.js app, y la app nativa vía
-  // app-nativa/scripts/preparar-web.js) NO lleva datos-empresas/: las fotos del surtido de La Popular (y las de cualquier empresa real)
-  // son confidenciales. Siguen en el repositorio y en la compilación local (node build.js sin la variable) para el modo local y las pruebas.
-  var fotos = 0;
-  var publico = process.env.ROUTERO_PUBLICO === "1";
-  if (publico) console.log("  ROUTERO_PUBLICO=1: datos-empresas/ (fotos de empresas reales) no se copia a dist/sitio");
-  else if (fs.existsSync(path.join(RAIZ, "datos-empresas"))) {
-    fs.readdirSync(path.join(RAIZ, "datos-empresas"), { withFileTypes: true }).forEach(function (e) {
-      if (e.isDirectory()) fotos += copiarCarpeta("datos-empresas/" + e.name + "/fotos", SITIO);
-    });
+  var salida = {};   // site path → content (string or Buffer)
+  var grupos = [];
+  function poner(rel, contenido) { if (salida[rel] !== undefined && String(salida[rel]) !== String(contenido)) throw new Error("dos contenidos distintos para " + rel); salida[rel] = contenido; }
+  function pagina(rel, html, nombre) {
+    var r = compilarPagina(rel, html, nombre);
+    Object.keys(r.archivos).forEach(function (k) { poner(k, r.archivos[k]); });
+    grupos = grupos.concat(r.grupos);
+    poner(rel, minHTML(r.html.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, function (_, a, css, b) { return a + minCSS(css, rel).replace(/\s+$/, "") + b; })));
   }
-  n += fotos;
-  if (fotos) console.log("  fotos de referencia copiadas a dist/sitio: " + fotos);
-  fs.writeFileSync(path.join(SITIO, ".nojekyll"), "");   // GitHub Pages: servir tal cual
 
-  // Todo lo que pide index.html debe estar en el sitio
-  var pedidos = [];
-  original.replace(/\b(?:src|href)\s*=\s*["']([^"']+)["']/gi, function (_, u) { if (esLocal(u)) pedidos.push(limpiarRuta(u)); });
-  // …y lo que pide el manifest
+  pagina("index.html", original, "app");
+  ["terminos", "privacidad", "cookies", "reembolsos"].forEach(function (k) { pagina("legal/" + k + ".html", leerTexto("legal/" + k + ".html"), k); });
+  pagina("legal/eliminar-cuenta.html", leerTexto("legal/eliminar-cuenta.html"), "eliminar-cuenta");
+  poner("manifest.webmanifest", leerTexto("manifest.webmanifest"));
+  listarCarpeta(RAIZ, "iconos", []).forEach(function (f) { if (!/^\./.test(path.basename(f))) poner(f, fs.readFileSync(path.join(RAIZ, f))); });
+  // The vendored supabase-js now travels inside the bundle; its license text still ships next to it.
+  if (existe("js/vendor/SUPABASE-LICENSE.txt")) poner("js/vendor/SUPABASE-LICENSE.txt", leerTexto("js/vendor/SUPABASE-LICENSE.txt"));
+  poner(".nojekyll", "");   // GitHub Pages: servir tal cual
+
+  // Everything a page or the manifest asks for must exist in the site
+  var paginas = Object.keys(salida).filter(function (f) { return /\.html$/.test(f); });
+  var pedidos = {};
+  paginas.forEach(function (p) { referenciasHTML(p, String(salida[p])).forEach(function (r) { pedidos[r] = true; }); });
   try {
     var man = JSON.parse(leerTexto("manifest.webmanifest"));
-    (man.icons || []).forEach(function (i) { if (esLocal(i.src)) pedidos.push(limpiarRuta(i.src)); });
+    (man.icons || []).forEach(function (i) { if (esLocal(i.src)) pedidos[limpiarRuta(i.src)] = true; });
   } catch (e) { avisar("manifest.webmanifest no se pudo leer: " + e.message); }
-  pedidos.forEach(function (p) { if (!fs.existsSync(path.join(SITIO, p))) avisar("dist/sitio no tiene " + p + " (lo pide index.html o el manifest)"); });
+  Object.keys(pedidos).forEach(function (p) { if (salida[p] === undefined) throw new Error("dist/sitio no tendría " + p + " (lo pide una página o el manifest)"); });
 
-  // El service worker debe guardar TODOS los archivos que carga index.html (si no, sin internet falla)
-  if (existe("sw.js")) {
-    var sw = leerTexto("sw.js");
-    var lista = (/ARCHIVOS\s*=\s*\[([\s\S]*?)\]/.exec(sw) || [])[1] || "";
-    var enSW = {};
-    lista.replace(/["']([^"']+)["']/g, function (_, f) { enSW[f.replace(/^\.\//, "")] = true; });
-    pedidos.filter(function (p) { return /\.(js|css)$/.test(p); }).forEach(function (p) {
-      if (!enSW[p]) avisar("sw.js no incluye " + p + " en ARCHIVOS: sin internet ese archivo no cargaría");
-    });
-    Object.keys(enSW).forEach(function (f) {
-      if (f && f !== "" && !fs.existsSync(path.join(SITIO, f))) avisar("sw.js lista " + f + " pero no existe: la instalación sin internet fallaría");
-    });
+  // Only hashed, compiled files in js/ and css/ (plus the vendor license): no individual source file is left behind
+  var C = require("./herramientas/cabeceras.js");
+  Object.keys(salida).forEach(function (f) {
+    if (!/^(js|css)\//.test(f) || f === "js/vendor/SUPABASE-LICENSE.txt") return;
+    if (!/^(js|css)\/[a-z0-9-]+\.[0-9a-f]{10}\.(js|css)$/.test(f)) throw new Error("archivo sin compilar en dist/sitio: " + f);
+    if (!C.PREFIJOS_HASH.some(function (p) { return ("/" + f).indexOf(p) === 0; })) throw new Error(f + " no tiene regla de caché en herramientas/cabeceras.js (PREFIJOS_HASH)");
+  });
+
+  // Service worker: precache = start URL + pages + everything they and the manifest ask for; VERSION + build hash
+  var huella = crypto.createHash("sha256");
+  Object.keys(salida).sort().forEach(function (f) { huella.update(f + "\0"); huella.update(salida[f]); huella.update("\0"); });
+  var hashBuild = huella.digest("hex").slice(0, 12);
+  // (the legal/eliminar-cuenta.html page is precached but not its own bundle: it duplicates supabase-js and the page needs the
+  //  network anyway to sign in, so precaching it would only add ~230 KB to every first visit)
+  var deIndex = referenciasHTML("index.html", String(salida["index.html"]));
+  try { (JSON.parse(leerTexto("manifest.webmanifest")).icons || []).forEach(function (i) { if (esLocal(i.src)) deIndex.push(limpiarRuta(i.src)); }); } catch (e) { /* avisado arriba */ }
+  var precarga = ["./", "index.html"].concat(deIndex.concat(paginas, ["manifest.webmanifest"]).filter(function (f, i, a) {
+    return f !== "index.html" && a.indexOf(f) === i;
+  }).sort());
+  var sw = leerTexto("sw.js");
+  if (!/var ARCHIVOS = \[[\s\S]*?\];/.test(sw) || !/\nself\.addEventListener\(/.test(sw)) throw new Error("sw.js: no se encontró ARCHIVOS o el primer addEventListener");
+  sw = sw.replace(/var ARCHIVOS = \[[\s\S]*?\];/, function () { return "var ARCHIVOS = " + JSON.stringify(precarga) + ";"; })
+    .replace(/\nself\.addEventListener\(/, function (m) { return "\nVERSION += \"-build-" + hashBuild + "\";   // generated by build.js from the emitted files\n" + m.slice(1); });
+  poner("sw.js", minJS(sw, "sw.js"));
+
+  Object.keys(salida).forEach(function (f) {
+    var dest = path.join(SITIO, f);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.writeFileSync(dest, salida[f]);
+  });
+  // Composition of the bundles, for tools and tests (outside the published folder)
+  fs.writeFileSync(path.join(DIST, "sitio-grupos.json"), JSON.stringify({ build: hashBuild, grupos: grupos, precarga: precarga }, null, 2) + "\n");
+  return { n: Object.keys(salida).length, grupos: grupos, hashBuild: hashBuild };
+}
+
+/* Publishing: the seed that goes into the app must be the neutral one (no catalog, no prices, no customers, no company data). */
+function verificarSemillaNeutra() {
+  var vm = require("vm"), ctx = { window: {} };
+  vm.runInNewContext(leerTexto("js/00-datos-semilla.js"), ctx);
+  var s = ctx.window.LP && ctx.window.LP.semilla, mal = [];
+  if (!s) mal.push("no define LP.semilla");
+  else {
+    if ((s.productos || []).length) mal.push((s.productos || []).length + " productos");
+    var clientes = (s.clientes || []).filter(function (c) { return c.id !== "CL-0000"; });
+    if (clientes.length) mal.push(clientes.length + " clientes");
+    var e = (s.config || {}).empresa || {};
+    if (e.telefono || e.email || e.avisoLegal) mal.push("datos de la empresa");
   }
-  return n;
+  if (/La Popular Distribuidora|Distribuidora La Popular|thepopulardistributor|267 ?304|phillybevtax|Unregistered Wholesale/i.test(leerTexto("js/00-datos-semilla.js"))) mal.push("textos de La Popular");
+  if (mal.length) throw new Error("js/00-datos-semilla.js no es la semilla neutra (" + mal.join(", ") + "): los datos reales viven en privado/la-popular/ y no se publican");
 }
 
 /* --------------------------------------------------------------------- */
 function principal() {
   require("./herramientas/generar-legales.js")();
   if (process.env.ROUTERO_COMERCIAL === "1") require("./herramientas/verificar-lanzamiento.js").verificar();
+  CONFIG = configEntorno.configRoutero({ publicar: PUBLICO });
+  if (PUBLICO) verificarSemillaNeutra();
+  console.log(CONFIG ? "  Routero login: " + CONFIG.url : "  Routero login off (ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY not set)");
   var original = leerTexto("index.html");
   fs.mkdirSync(DIST, { recursive: true });
 
@@ -272,12 +431,12 @@ function principal() {
     r.iconos + " íconos en línea; versión " + r.version + ")");
   if (bytes >= LIMITE) avisar("dist/index.html pesa " + (bytes / 1048576).toFixed(2) + " MB: pasa del límite de 2 MB");
 
-  var n = construirSitio(original);
-  console.log("dist/sitio/ listo: " + n + " archivos (para subir a Cloudflare Pages / GitHub Pages)");
+  var s = construirSitio(original);
+  console.log("dist/sitio/ listo: " + s.n + " archivos, build " + s.hashBuild + (ESBUILD ? " (minificado con esbuild)" : " (SIN minificar: falta esbuild)") +
+    ": " + s.grupos.map(function (g) { return g.archivo + " ← " + g.fuentes.length; }).join(", "));
 
   if (avisos.length) console.log("\n" + avisos.length + " aviso(s): revise arriba.");
   if (bytes >= LIMITE) process.exit(2);
 }
 
 try { principal(); } catch (e) { console.error("✗ build falló: " + e.message); process.exit(1); }
-

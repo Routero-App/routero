@@ -16,7 +16,7 @@ import base64, json, os, re, subprocess, sys
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(__file__))
 import e2e_login as L
-from e2e_csp import asegurar_sitio, png_bytes, ESCUCHA, SITIO, EMPRESA, CAP
+from e2e_csp import asegurar_sitio, reconstruir_local, png_bytes, ESCUCHA, SITIO, EMPRESA, CAP
 from servidor_pages import servidor, cabeceras_publicadas, cabeceras_fuente, RAIZ
 
 LOGO = "data:image/png;base64," + base64.b64encode(png_bytes(40, 20)).decode()
@@ -47,7 +47,7 @@ def main():
         correr()
     finally:
         if armado:
-            subprocess.run(["node", "build.js"], cwd=RAIZ, check=True, stdout=subprocess.DEVNULL)
+            reconstruir_local()
 
 
 def correr():

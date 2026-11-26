@@ -60,7 +60,7 @@ function verificar(op) {
   ["icon-only", "icon-foreground", "icon-background", "splash", "splash-dark"].forEach((n) => { if (!fs.existsSync(rel("assets", n + ".png"))) mal("falta assets/" + n + ".png (node scripts/generar-recursos.js)"); });
 
   // codemagic.yaml (en la raíz del repositorio) debe usar el mismo appId y no llevar secretos
-  const cmPath = path.join(APP, "..", "codemagic.yaml");
+  const cmPath = path.join(APP, "..", "..", "codemagic.yaml");
   if (fs.existsSync(cmPath)) {
     const cm = fs.readFileSync(cmPath, "utf8");
     if (!cm.includes("bundle_identifier: " + id.appId)) mal("codemagic.yaml: bundle_identifier debe ser " + id.appId + " (igual que identidad.json)");
@@ -76,9 +76,15 @@ function verificar(op) {
       const pedidos = [];
       html.replace(/\b(?:src|href)\s*=\s*["']([^"']+)["']/gi, (_, u) => { if (!/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(u)) pedidos.push(decodeURIComponent(u.split(/[?#]/)[0]).replace(/^\.\//, "")); return _; });
       pedidos.forEach((p) => { if (!fs.existsSync(path.join(www, p))) mal("www no tiene " + p + " (lo pide index.html)"); });
-      if (!pedidos.includes("js/17-nativo.js")) mal("index.html no carga js/17-nativo.js");
-      const sup = path.join(www, "js", "supabase-config.js");
-      if (!fs.existsSync(sup) || !/LP_SUPABASE = null/.test(fs.readFileSync(sup, "utf8"))) mal("www no tiene la configuración con inicio de sesión de Routero (herramientas/sitio-con-login.js)");
+      // Compiled site (build.js): the app is one js/app.<hash>.js that carries js/17-nativo.js and the generated configuration
+      const appJS = pedidos.find((p) => /^js\/app\.[0-9a-f]{10}\.js$/.test(p));
+      if (!appJS) mal("index.html no carga el archivo compilado js/app.<hash>.js (node build.js)");
+      else if (fs.existsSync(path.join(www, appJS))) {
+        const js = fs.readFileSync(path.join(www, appJS), "utf8");
+        if (!/LP\.nativo\s*=/.test(js)) mal(appJS + " no lleva js/17-nativo.js");
+        if (!/LP_SUPABASE\s*=\s*null/.test(js) || !/ROUTERO\s*=[^;]*sb_publishable_/.test(js)) mal("www no tiene la configuración con inicio de sesión de Routero (build con ROUTERO_PUBLICO=1 y ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY)");
+      }
+      ["js/supabase-config.js", "js/routero-config.js", "js/99-arranque.js"].forEach((p) => { if (fs.existsSync(path.join(www, p))) mal("www/" + p + " no debe existir por separado (va dentro del archivo compilado)"); });
       ["legal/privacidad.html", "legal/terminos.html"].forEach((p) => { if (!fs.existsSync(path.join(www, p))) mal("www no tiene " + p); });
       // S-16: sin cabeceras HTTP, la CSP viaja como <meta> en cada página (la misma de la web, sin frame-ancestors)
       const esperada = require(path.join(RAIZ, "herramientas", "cabeceras.js")).cspMeta();

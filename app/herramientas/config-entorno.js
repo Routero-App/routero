@@ -5,7 +5,8 @@
      ROUTERO_SUPABASE_URL   https://<project-ref>.supabase.co
      ROUTERO_SUPABASE_KEY   the project's PUBLISHABLE key (sb_publishable_...)
 
-   Read from process.env first and, for local use, from an optional git-ignored app/.env (see app/.env.example).
+   Read from process.env first and, in a publishing build (or with ROUTERO_ENV_FILE=1), from an optional git-ignored app/.env
+   (see app/.env.example).
    A publishable key is public by design: whatever the build writes ends up readable in every visitor's browser. Keeping it out
    of the repository keeps the repository clean and lets each environment (test, production, a developer's machine) point at its own
    project; protecting the data is the job of Row Level Security in Supabase, not of hiding this key. Secret keys (sb_secret_...)
@@ -14,7 +15,8 @@
    Modes:
      publishing build (ROUTERO_PUBLICO=1: Cloudflare Pages via herramientas/build-pages.js, the native app via
        app-nativa/scripts/preparar-web.js) → both variables are REQUIRED; the build fails with a clear message otherwise.
-     local build (plain `node build.js`) → optional; without them the app is built with login off (window.ROUTERO = null).
+     local build (plain `node build.js`) → app/.env is ignored; login is off (window.ROUTERO = null) unless the two variables are
+       exported in the shell or ROUTERO_ENV_FILE=1 is set.
    The pilot's single-company sync (window.LP_SUPABASE) is always off in what this repository builds; the pilot's own config is kept
    in privado/la-popular/supabase-config.js and is never read by a build.
 
@@ -36,9 +38,12 @@ function leerArchivoEnv(f) {
   return r;
 }
 
-/* process.env wins over app/.env. */
+/* process.env wins over app/.env. The file is read ONLY by a publishing build (ROUTERO_PUBLICO=1) or when ROUTERO_ENV_FILE=1 asks
+   for it: a plain local `node build.js` and the tests must give the same result on every machine, whether or not the developer
+   keeps an app/.env. */
 function leerEntorno(raiz) {
-  const archivo = leerArchivoEnv(path.join(raiz || RAIZ, ".env"));
+  const usarArchivo = process.env.ROUTERO_PUBLICO === "1" || process.env.ROUTERO_ENV_FILE === "1";
+  const archivo = usarArchivo ? leerArchivoEnv(path.join(raiz || RAIZ, ".env")) : {};
   const v = function (k) { return process.env[k] !== undefined && process.env[k] !== "" ? process.env[k] : (archivo[k] || ""); };
   return { url: v("ROUTERO_SUPABASE_URL").trim(), key: v("ROUTERO_SUPABASE_KEY").trim(), desdeArchivo: Object.keys(archivo).length > 0 };
 }

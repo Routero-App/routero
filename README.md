@@ -69,7 +69,7 @@ python3 privado/la-popular/pruebas/prueba_emparejar.py
 | `ROUTERO_PUBLICO` | set by the build scripts | — | `1` = publishing build (requires the Supabase variables) |
 | `ROUTERO_COMERCIAL` | native `--produccion` | — | `1` = stop if legal documents are still drafts |
 
-For local work copy `app/.env.example` to `app/.env` (git-ignored); real environment variables take precedence over it.
+To build locally the way Cloudflare does, copy `app/.env.example` to `app/.env` (git-ignored); real environment variables take precedence over it. Only a publishing build reads that file (or any build run with `ROUTERO_ENV_FILE=1`); a plain `node app/build.js` and the tests ignore it, so they behave the same on every machine.
 
 A Supabase publishable key is **public by design**: whatever the build writes is readable in every visitor's browser. Taking it
 out of the repository keeps the repository clean and lets each environment use its own project; the data is protected by Row Level

@@ -1,4 +1,4 @@
--- Run after pruebas/sync.sql on the same disposable database.
+-- Run after supabase/pruebas/sync.sql on the same disposable database.
 reset role;
 update lp_private.devices set enabled = true;
 insert into lp_private.sheet_orders values ('fake-order', 'CL-1', '2026-11-13', 5, null);

@@ -14,8 +14,8 @@ set -euo pipefail
 # ---- rutas (se pueden re-apuntar sin tocar el cuerpo)
 MIGRACION=${MIGRACION:-supabase/migrations/20261125000500_routero_esquema.sql}
 DELTA=supabase/pruebas/delta_llaves.sql  # cambio de llaves primarias (empresa_id,id) -> (id) + unique (empresa_id,id), aplicado sobre las 40 originales
-DIR_SQL=routero-v1                      # contiene boot.sql
-DIR_PRUEBAS=pruebas                     # contiene storage_boot.sql
+DIR_SQL=supabase/pruebas                 # contiene boot.sql
+DIR_PRUEBAS=supabase/pruebas             # contiene storage_boot.sql
 # Commit que todavía contiene las 40 migraciones originales (resultado de `git rev-parse test` al consolidar) y su carpeta de entonces.
 ORIGINAL_COMMIT=f8501228f4bd957181c0efad1c80c5dc7b82e004
 ORIGINAL_DIR=supabase/migrations

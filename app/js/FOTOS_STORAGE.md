@@ -37,7 +37,7 @@ Quitar o reemplazar una referencia conserva el objeto antiguo: hace falta una
 limpieza administrativa futura de archivos huérfanos, con periodo de gracia
 para operaciones offline, sin borrar referencias usadas.
 
-Validación: `node pruebas/correr.js`, `node build.js`, `pruebas/sql.sh`
+Validación: `node pruebas/correr.js`, `node build.js`, `supabase/pruebas/sql.sh`
 en PostgreSQL desechable y `python pruebas/e2e_fotos_storage.py`.
 La última prueba simula Storage y dos dispositivos; la prueba SQL verifica RLS
 y RPC, no ejecuta el servicio HTTP real de Storage. La integración final contra

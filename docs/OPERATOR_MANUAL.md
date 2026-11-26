@@ -136,7 +136,7 @@ There are only two branches: `prod` (what's live) and `test` (where everyone wor
 
 1. **Work on `test`.** `git checkout test && git pull --rebase`, commit there, `git pull --rebase` again before `git push`. Never push to `prod` directly. Check the Notion log first so two people don't edit the same files at once.
 2. **Change.** All UI text goes through `LP.t('key')` with the key in both `js/i18n/en.js` and `es.js`. No La Popular names, prices or data in generic code; company data lives in `datos-empresas/<company>/`.
-3. **Test locally.** `node pruebas/correr.js` for logic; `PGTZ=UTC bash pruebas/sql.sh` for database tests; then build with `node herramientas/semilla-privada.js && node build.js` and check `dist/index.html` stays under 1.5 MB.
+3. **Test locally.** `node pruebas/correr.js` for logic; `PGTZ=UTC bash supabase/pruebas/sql.sh` for database tests; then build with `node herramientas/semilla-privada.js && node build.js` and check `dist/index.html` stays under 1.5 MB.
 4. **Push to `test`.** CI (`.github/workflows/pruebas.yml`) runs logic, PostgreSQL and the full Chrome walkthrough on every push. Cloudflare publishes `test` at its fixed preview address, https://test.routero-wws.pages.dev.
 5. **Release** when Matías decides and `test` is green: `git push origin test:prod`. Claude is authorized to do this when asked.
 6. **Database changes go live separately.** Releasing updates the app only. New migrations in `supabase/migrations` and Edge Functions must be applied to the right Supabase project.

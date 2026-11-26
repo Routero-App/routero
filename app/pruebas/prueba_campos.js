@@ -1,7 +1,7 @@
 /* =====================================================================
    pruebas/prueba_campos.js — Campos personalizados de clientes y productos (Node puro)
    LP.pers (normalizar/paraServidor de "campos"), LP.campos (lista, formulario con validación, detalle, CSV, importación, editor)
-   y los permisos. La sincronización está en prueba_sync_entidad.js; el servidor, en routero-v1/pruebas_campos.sql.
+   y los permisos. La sincronización está en prueba_sync_entidad.js; el servidor, en supabase/pruebas/pruebas_campos.sql.
    Uso: node pruebas/prueba_campos.js
    ===================================================================== */
 "use strict";

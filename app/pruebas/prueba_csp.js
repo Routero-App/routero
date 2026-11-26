@@ -5,15 +5,21 @@
    que se desincronice, que el código fuente no necesite 'unsafe-inline' para scripts y que el verificador de lo publicado detecte cada
    tipo de problema (se prueba con sitios armados a propósito). */
 var assert = require("node:assert/strict"), fs = require("node:fs"), os = require("node:os"), path = require("node:path"), cp = require("node:child_process");
+var RAIZ = path.join(__dirname, "..");
+// The CSP names the Supabase project of ROUTERO_SUPABASE_URL (build-time environment or app/.env). Without one, a fake project stands in.
+var E = require("../herramientas/config-entorno.js");
+if (!E.leerEntorno().url) { process.env.ROUTERO_SUPABASE_URL = "https://pruebas-routero-falso.supabase.co"; process.env.ROUTERO_SUPABASE_KEY = "sb_publishable_pruebas_falsa_0000"; }
+var CLAVE = E.leerEntorno().key;
 var V = require("../herramientas/verificar-sitio-publicado.js");
 var C = require("../herramientas/cabeceras.js");
-var RAIZ = path.join(__dirname, "..");
 
 // 1) La política real cumple lo exigido
 assert.deepEqual(V.revisarCabeceras(C.CABECERAS), []);
 var d = V.directivas(C.CABECERAS["Content-Security-Policy"]);
-// S-18: connect-src e img-src nombran exactamente el host de js/routero-config.js (sin *.supabase.co)
-assert.equal(C.SUPABASE_HOST, (/url:\s*"https:\/\/([a-z0-9-]+\.supabase\.co)"/.exec(fs.readFileSync(path.join(RAIZ, "js", "routero-config.js"), "utf8")) || [])[1]);
+// S-18: connect-src e img-src nombran exactamente el host de ROUTERO_SUPABASE_URL (sin *.supabase.co); el repositorio no lleva URL ni clave
+assert.equal(C.SUPABASE_HOST, E.hostSupabase());
+assert.equal(/supabase\.(co|in)|sb_publishable_/.test(fs.readFileSync(path.join(RAIZ, "js", "routero-config.js"), "utf8")), false, "js/routero-config.js sin URL ni clave");
+assert(/window\.LP_SUPABASE = null;/.test(fs.readFileSync(path.join(RAIZ, "js", "supabase-config.js"), "utf8")) && !/https?:\/\//.test(fs.readFileSync(path.join(RAIZ, "js", "supabase-config.js"), "utf8")), "js/supabase-config.js neutro");
 assert.deepEqual(d["connect-src"], ["'self'", "https://" + C.SUPABASE_HOST, "wss://" + C.SUPABASE_HOST]);
 assert.deepEqual(d["img-src"], ["'self'", "data:", "blob:", "https://" + C.SUPABASE_HOST]);
 assert.equal(/\*\.supabase/.test(C.CABECERAS["Content-Security-Policy"]), false, "sin comodín *.supabase.co");
@@ -33,7 +39,8 @@ assert(C.leerHeaders(Array.from({ length: 101 }, function (_, i) { return "/r" +
 
 // 1c) Netlify se quitó del repositorio (25 nov 2026): la única configuración de publicación es la de Cloudflare Pages (_headers)
 assert.equal(fs.existsSync(path.join(RAIZ, "netlify.toml")), false, "netlify.toml se quitó: Cloudflare Pages usa dist/sitio/_headers");
-assert.equal(fs.existsSync(path.join(RAIZ, "sitio-venta", "netlify.toml")), false, "sitio-venta/netlify.toml se quitó: ver DESPLIEGUE.md");
+assert.equal(fs.existsSync(path.join(RAIZ, "..", "netlify.toml")), false, "netlify.toml se quitó de la raíz del repositorio");
+assert.equal(fs.existsSync(path.join(RAIZ, "..", "venta", "netlify.toml")), false, "venta/netlify.toml se quitó: ver docs/DESPLIEGUE.md");
 assert.equal(fs.readFileSync(path.join(RAIZ, ".node-version"), "utf8").trim(), "22");
 var B = require("../herramientas/build-pages.js");
 // S-12: el build público (Cloudflare Pages y app nativa) corre con ROUTERO_PUBLICO=1 y build.js no copia datos-empresas/
@@ -43,18 +50,33 @@ assert(/ROUTERO_PUBLICO/.test(fs.readFileSync(path.join(RAIZ, "herramientas", "b
   var pub = cp.spawnSync(process.execPath, [path.join(RAIZ, "build.js")], { cwd: RAIZ, env: Object.assign({}, process.env, { ROUTERO_PUBLICO: "1" }), encoding: "utf8" });
   assert.equal(pub.status, 0, pub.stderr);
   assert.equal(fs.existsSync(path.join(dist, "datos-empresas")), false, "build público: dist/sitio sin datos-empresas");
+  // build.js never reads privado/: no build (local or public) carries company photos
   var loc = cp.spawnSync(process.execPath, [path.join(RAIZ, "build.js")], { cwd: RAIZ, env: Object.assign({}, process.env, { ROUTERO_PUBLICO: "" }), encoding: "utf8" });
   assert.equal(loc.status, 0, loc.stderr);
-  assert.equal(fs.existsSync(path.join(dist, "datos-empresas", "la-popular", "fotos")), true, "build local: conserva las fotos para el modo local y las pruebas");
+  assert.equal(fs.existsSync(path.join(dist, "datos-empresas")), false, "build local: tampoco lleva datos-empresas");
+  assert.equal(/\.\.\/privado|["']\.\.["']\s*,\s*["']privado/.test(fs.readFileSync(path.join(RAIZ, "build.js"), "utf8")), false, "build.js no lee privado/");
+  // publishing build without the variables fails clearly; a secret key is refused
+  var sinEnv = Object.assign({}, process.env, { ROUTERO_PUBLICO: "1", ROUTERO_SUPABASE_URL: "", ROUTERO_SUPABASE_KEY: "" });
+  var tmp = fs.mkdtempSync(path.join(os.tmpdir(), "app-sin-env-"));
+  try {
+    fs.cpSync(RAIZ, tmp, { recursive: true, filter: function (f) { return !/(^|\/)(dist|node_modules|pruebas|app-nativa|\.env)$/.test(f); } });
+    var sin = cp.spawnSync(process.execPath, ["build.js"], { cwd: tmp, env: sinEnv, encoding: "utf8" });
+    assert.notEqual(sin.status, 0, "build público sin ROUTERO_SUPABASE_URL/KEY debe fallar");
+    assert(/ROUTERO_SUPABASE_URL and ROUTERO_SUPABASE_KEY are required/.test(sin.stderr), sin.stderr);
+    var sec = cp.spawnSync(process.execPath, ["build.js"], { cwd: tmp, env: Object.assign({}, sinEnv, { ROUTERO_SUPABASE_URL: "https://x-y.supabase.co", ROUTERO_SUPABASE_KEY: "sb_secret_abcdefghijklmnop" }), encoding: "utf8" });
+    assert.notEqual(sec.status, 0); assert(/SECRET or service_role/.test(sec.stderr), sec.stderr);
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 })();
 assert.deepEqual(B.PASOS.app.map(function (p) { return p[0]; }).slice(-2), ["herramientas/escribir-cabeceras.js", "herramientas/verificar-sitio-publicado.js"], "el build de la app escribe _headers y verifica lo publicado");
-assert.deepEqual(B.PASOS.venta[B.PASOS.venta.length - 1], ["sitio-venta/build.js", "--salida", "sitio-venta/dist"]);
+// Cloudflare Pages compatibility shim at the repository root (old project settings): app → dist/sitio, venta → sitio-venta/dist
+var shim = fs.readFileSync(path.join(RAIZ, "..", "herramientas", "build-pages.js"), "utf8");
+assert(/"sitio-venta", "dist"/.test(shim) && /"dist", "sitio"/.test(shim), "el shim copia a las carpetas de salida antiguas");
 
 // 1d) El _headers de la web de venta también es válido para Cloudflare Pages
 (function () {
   var dir = fs.mkdtempSync(path.join(os.tmpdir(), "venta-"));
   try {
-    cp.execFileSync(process.execPath, [path.join(RAIZ, "sitio-venta", "build.js"), "--salida", dir], { stdio: "ignore" });
+    cp.execFileSync(process.execPath, [path.join(RAIZ, "..", "venta", "build.js"), "--salida", dir], { stdio: "ignore" });
     var v = C.leerHeaders(fs.readFileSync(path.join(dir, "_headers"), "utf8"));
     assert.deepEqual(v.errores, [], "sitio-venta _headers");
     assert(/script-src 'none'/.test(v.reglas["/*"]["Content-Security-Policy"]) && v.reglas["/*"]["X-Frame-Options"] === "DENY");
@@ -99,55 +121,66 @@ fs.readdirSync(path.join(RAIZ, "js")).filter(function (f) { return /\.js$/.test(
 });
 assert(/js\/00-splash\.js/.test(fs.readFileSync(path.join(RAIZ, "sw.js"), "utf8")), "el service worker debe precargar js/00-splash.js");
 
-// 4) El verificador de lo publicado detecta cada problema en sitios armados a propósito
+// 4) El verificador de lo publicado detecta cada problema en sitios armados a propósito (sitio compilado: build.js)
+var APPJS = "js/app.0123456789.js", OTRO = "js/b.0123456789.js";
+function config(url, clave) { return 'window.LP_SUPABASE=null;window.ROUTERO=window.ROUTERO===void 0?{url:"' + url + '",publishableKey:"' + clave + '"}:window.ROUTERO;'; }
 function sitio(extra) {
   var dir = fs.mkdtempSync(path.join(os.tmpdir(), "sitio-"));
   function w(rel, txt) { fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true }); fs.writeFileSync(path.join(dir, rel), txt); }
-  w("index.html", '<!DOCTYPE html><html><body><script src="js/a.js"></script></body></html>');
-  w("sw.js", "var x=1;"); w("manifest.webmanifest", "{}"); w("js/a.js", "var a=1;");
-  w("js/supabase-config.js", "window.LP_SUPABASE = null;\n");
-  w("js/routero-config.js", 'window.ROUTERO = { url: "https://fixeyuiplrixbinauwlg.supabase.co", publishableKey: "sb_publishable_vL4KkOAM7xsUJTQt7Z_JLA_nKoOGi4D" };');
+  w("index.html", '<!DOCTYPE html><html><body><script src="' + APPJS + '"></script></body></html>');
+  w("sw.js", "var x=1;"); w("manifest.webmanifest", "{}");
+  w(APPJS, "var a=1;" + config("https://" + C.SUPABASE_HOST, CLAVE));
   w("_headers", C.textoHeaders());
   if (extra) extra(w, dir);
   return dir;
 }
 assert.deepEqual(V.revisarSitio(sitio()), [], "el sitio mínimo correcto debe pasar");
 assert.deepEqual(V.revisarSitio(sitio(function (w) { w("_redirects", "/viejo / 301\n"); })), [], "_redirects es un archivo permitido");
+assert.deepEqual(V.revisarSitio(sitio(function (w) { w("js/vendor/SUPABASE-LICENSE.txt", "MIT"); w("js/eliminar-cuenta.0123456789.js", config("https://" + C.SUPABASE_HOST, CLAVE)); })), [], "licencia y otra página compilada con la misma configuración");
 [
-  ["clave del piloto", function (w) { w("js/supabase-config.js", 'window.LP_SUPABASE = { url: "https://dmvcnhnuklhkujtlykjv.supabase.co", publishableKey: "sb_publishable_rzHzMgkmntjtmC_H4a7RXg__Ynl4zgG" };'); }],
-  ["piloto dentro de otro archivo", function (w) { w("js/b.js", "var u='https://dmvcnhnuklhkujtlykjv.supabase.co'"); }],
-  ["clave secreta", function (w) { w("js/b.js", "var k='sb_secret_abcdefghijklmnop'"); }],
-  ["service_role con valor", function (w) { w("js/b.js", "var o={service_role:'abcdefghijklmnopqrstuvwxyz'}"); }],
-  ["JWT", function (w) { w("js/b.js", "var j='eyJhbGciOiJIUzI1NiIsInR5cCI6.eyJyb2xlIjoic2VydmljZV9yb2xlIiwiaXNzIjoi.abcdefghijklmnop'"); }],
-  ["llave privada", function (w) { w("js/b.js", "-----BEGIN PRIVATE KEY-----"); }],
-  ["otra URL de Supabase", function (w) { w("js/b.js", "var u='https://otro.supabase.co'"); }],
-  ["otra clave publicable", function (w) { w("js/b.js", "var k='sb_publishable_zzzzzzzzzzzzzzzzzzzzzzz'"); }],
-  ["source map (archivo)", function (w) { w("js/a.js.map", "{}"); }],
-  ["source map (referencia)", function (w) { w("js/b.js", "var a;\n//# sourceMappingURL=b.js.map"); }],
+  ["clave del piloto", function (w) { w(APPJS, 'window.LP_SUPABASE = { url: "https://dmvcnhnuklhkujtlykjv.supabase.co", publishableKey: "sb_publishable_rzHzMgkmntjtmC_H4a7RXg__Ynl4zgG" };' + config("https://" + C.SUPABASE_HOST, CLAVE)); }],
+  ["piloto dentro de otro archivo", function (w) { w(OTRO, "var u='https://dmvcnhnuklhkujtlykjv.supabase.co'"); }],
+  ["clave secreta", function (w) { w(OTRO, "var k='sb_secret_abcdefghijklmnop'"); }],
+  ["service_role con valor", function (w) { w(OTRO, "var o={service_role:'abcdefghijklmnopqrstuvwxyz'}"); }],
+  ["JWT", function (w) { w(OTRO, "var j='eyJhbGciOiJIUzI1NiIsInR5cCI6.eyJyb2xlIjoic2VydmljZV9yb2xlIiwiaXNzIjoi.abcdefghijklmnop'"); }],
+  ["llave privada", function (w) { w(OTRO, "-----BEGIN PRIVATE KEY-----"); }],
+  ["otra URL de Supabase", function (w) { w(OTRO, "var u='https://otro.supabase.co'"); }],
+  ["otra clave publicable", function (w) { w(OTRO, "var k='sb_publishable_zzzzzzzzzzzzzzzzzzzzzzz'"); }],
+  ["source map (archivo)", function (w) { w(APPJS + ".map", "{}"); }],
+  ["source map (referencia)", function (w) { w(OTRO, "var a;\n//# sourceMappingURL=b.js.map"); }],
   ["auditoria/", function (w) { w("auditoria/SEGURIDAD.md", "x"); }],
   ["routero-v1/", function (w) { w("routero-v1/a.sql", "x"); }],
   ["supabase/", function (w) { w("supabase/migrations/a.sql", "x"); }],
   ["pruebas/", function (w) { w("pruebas/a.js", "x"); }],
   ["herramientas/", function (w) { w("herramientas/a.js", "x"); }],
+  ["privado/", function (w) { w("privado/la-popular/00-datos-semilla.js", "x"); }],
   ["datos-empresas con algo que no es foto", function (w) { w("datos-empresas/la-popular/notas.md", "x"); }],
   ["fotos de La Popular en lo publicado", function (w) { w("datos-empresas/la-popular/fotos/V-agua-deer-park.webp", "x"); }],
   ["fotos de otra empresa real en lo publicado", function (w) { w("datos-empresas/otra-empresa/fotos/a.webp", "x"); }],
   ["ruta con la-popular fuera de datos-empresas", function (w) { w("js/la-popular/a.js", "var a;"); }],
-  ["ruta de las fotos de La Popular dentro de un script", function (w) { w("js/b.js", "var f='datos-empresas/la-popular/fotos/x.webp'"); }],
-  ["razón social de La Popular dentro de un texto", function (w) { w("js/b.js", "var n='Distribuidora La Popular'"); }],
-  ["cliente de La Popular como ejemplo", function (w) { w("js/i18n/es.js", "var c='Ej.: Pizzaria Rising Sun'"); }],
-  ["js/routero-config.js apunta a otro Supabase que las cabeceras", function (w) { w("js/routero-config.js", 'window.ROUTERO = { url: "https://otro-proyecto.supabase.co", publishableKey: "sb_publishable_vL4KkOAM7xsUJTQt7Z_JLA_nKoOGi4D" };'); }],
+  ["ruta de las fotos de La Popular dentro de un script", function (w) { w(OTRO, "var f='datos-empresas/la-popular/fotos/x.webp'"); }],
+  ["razón social de La Popular dentro de un texto", function (w) { w(OTRO, "var n='Distribuidora La Popular'"); }],
+  ["cliente de La Popular como ejemplo", function (w) { w(OTRO, "var c='Ej.: Pizzaria Rising Sun'"); }],
+  ["ficha de cliente del piloto en la semilla", function (w) { w(APPJS, 'LP.semilla={clientes:[{id:"CL-0000"},{id:"CL-1001",nombre:"x"}],productos:[]};' + config("https://" + C.SUPABASE_HOST, CLAVE)); }],
+  ["la configuración apunta a otro Supabase que las cabeceras", function (w) { w(APPJS, config("https://otro-proyecto.supabase.co", CLAVE)); }],
   ["_headers con comodín de Supabase", function (w) { w("_headers", C.textoHeaders().split("https://" + C.SUPABASE_HOST).join("https://*.supabase.co").split("wss://" + C.SUPABASE_HOST).join("wss://*.supabase.co")); }],
   ["datos-empresas manifiesto", function (w) { w("datos-empresas/la-popular/fotos/manifiesto.json", "{}"); }],
   [".env", function (w) { w(".env", "A=1"); }],
-  ["script en línea", function (w) { w("index.html", "<!DOCTYPE html><html><body><script>alert(1)</script></body></html>"); }],
+  ["script en línea", function (w) { w("index.html", '<!DOCTYPE html><html><body><script src="' + APPJS + '"></script><script>alert(1)</script></body></html>'); }],
   ["manejador en línea", function (w) { w("legal/a.html", '<!DOCTYPE html><a href="#" onclick="x()">a</a>'); }],
-  ["script de otro origen", function (w) { w("index.html", '<!DOCTYPE html><script src="https://cdn.example.com/a.js"></script>'); }],
-  ["supabase-config con URL", function (w) { w("js/supabase-config.js", "window.LP_SUPABASE = null; // https://x.example"); }],
-  ["sin clave publicable", function (w) { w("js/routero-config.js", "window.ROUTERO = null;"); }],
+  ["script de otro origen", function (w) { w("index.html", '<!DOCTYPE html><script src="' + APPJS + '"></script><script src="https://cdn.example.com/a.js"></script>'); }],
+  ["sincronización del piloto encendida", function (w) { w(APPJS, 'window.LP_SUPABASE={url:"https://x.example",publishableKey:"p"};' + config("https://" + C.SUPABASE_HOST, CLAVE).replace("window.LP_SUPABASE=null;", "")); }],
+  ["sin LP_SUPABASE = null", function (w) { w(APPJS, config("https://" + C.SUPABASE_HOST, CLAVE).replace("window.LP_SUPABASE=null;", "")); }],
+  ["sin clave publicable", function (w) { w(APPJS, "window.LP_SUPABASE=null;window.ROUTERO=null;"); }],
+  ["configuración publicada por separado", function (w) { w("js/routero-config.js", config("https://" + C.SUPABASE_HOST, CLAVE)); }],
+  ["arranque publicado por separado", function (w) { w("js/99-arranque.js", "var a;"); }],
+  ["archivo fuente sin compilar", function (w) { w("js/10-app.js", "var a;"); }],
+  ["hoja de estilos sin compilar", function (w) { w("css/app.css", "a{}"); }],
+  ["index.html sin el archivo compilado", function (w) { w("index.html", '<!DOCTYPE html><script src="js/10-app.js"></script>'); }],
   ["sin _headers", function (w, dir) { fs.rmSync(path.join(dir, "_headers")); }],
   ["_headers distinto de la fuente", function (w) { w("_headers", C.textoHeaders().replace("X-Frame-Options: DENY", "X-Frame-Options: SAMEORIGIN")); }],
   ["_headers con CSP floja", function (w) { w("_headers", C.textoHeaders().replace("script-src 'self'", "script-src 'self' 'unsafe-inline'")); }],
+  ["_headers con caché inmutable para index.html", function (w) { w("_headers", C.textoHeaders().replace("/index.html\n  Cache-Control: no-cache", "/index.html\n  Cache-Control: " + C.INMUTABLE)); }],
   ["_headers mal formado", function (w) { w("_headers", C.textoHeaders() + "Cabecera-Sin-Ruta\n"); }],
   ["otro archivo con guion bajo", function (w) { w("_worker.js", "export default {}"); }]
 ].forEach(function (c) {
@@ -155,4 +188,4 @@ assert.deepEqual(V.revisarSitio(sitio(function (w) { w("_redirects", "/viejo / 3
   assert(r.length > 0, "debe detectarse: " + c[0]);
 });
 
-console.log("✓ CSP y cabeceras de herramientas/cabeceras.js → dist/sitio/_headers (válido para Cloudflare Pages; estricta, sin 'unsafe-inline' en scripts), el código no usa scripts ni manejadores en línea, y el verificador detecta claves del piloto, secretos, source maps, archivos internos y scripts en línea");
+console.log("✓ CSP y cabeceras de herramientas/cabeceras.js → dist/sitio/_headers (válido para Cloudflare Pages; estricta, sin 'unsafe-inline' en scripts), el código no usa scripts ni manejadores en línea, y el verificador detecta claves del piloto, secretos, source maps, archivos internos, archivos sin compilar y scripts en línea");

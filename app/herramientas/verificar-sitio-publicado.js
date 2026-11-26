@@ -9,8 +9,11 @@
      - algún texto lleva la ruta de las fotos de una empresa, "Distribuidora La Popular" o clientes de La Popular (S-12);
      - index.html/páginas llevan <script> o manejadores (onclick=…) en línea, o scripts externos;
      - aparece cualquier clave o URL que no sea la publicable de Routero (la del piloto, service_role, sb_secret_, JWT, llaves
-       privadas, tokens de Google/GitHub…), o js/supabase-config.js no es el neutro (LP_SUPABASE = null).
-   Uso: node herramientas/verificar-sitio-publicado.js [carpeta=dist/sitio]
+       privadas, tokens de Google/GitHub…), o la sincronización del piloto no está apagada (LP_SUPABASE = null);
+     - (compiled build) js/ or css/ hold anything but the hashed compiled files, a configuration/startup source file is published on
+       its own, the client configuration is not inside the compiled bundle with exactly one publishable key and the configured host,
+       a customer record other than the generic one appears, or hashed files and index.html/sw.js lack their cache rules.
+   Uso: node herramientas/verificar-sitio-publicado.js [carpeta=dist/sitio]   (corre en app/)
    Como módulo: { directivas, revisarCabeceras, leerCabecerasPublicadas, revisarSitio }. */
 const fs = require("node:fs"), path = require("node:path");
 const C = require("./cabeceras.js");
@@ -30,7 +33,7 @@ function directivas(csp) {
   return d;
 }
 
-/* h = { cabecera: valor } (la regla "/*"); host = host de Supabase que debe fijar la CSP (por omisión el de js/routero-config.js).
+/* h = { cabecera: valor } (la regla "/*"); host = host de Supabase que debe fijar la CSP (por omisión el de ROUTERO_SUPABASE_URL).
    Devuelve la lista de problemas (vacía = bien). */
 function revisarCabeceras(h, host) {
   const mal = [], d = directivas(h["Content-Security-Policy"]);
@@ -42,8 +45,9 @@ function revisarCabeceras(h, host) {
   if (Object.values(d).some(v => v.includes("'unsafe-eval'"))) mal.push("ninguna directiva puede llevar 'unsafe-eval'");
   if (Object.entries(d).some(([k, v]) => v.includes("'unsafe-inline'") && !/^style-src(-attr|-elem)?$/.test(k))) mal.push("'unsafe-inline' solo se tolera en style-src (ver el comentario de herramientas/cabeceras.js)");
   if (Object.entries(d).some(([k, v]) => v.includes("*") || v.includes("https:") || v.includes("http:") || v.includes("data:") && k !== "img-src")) mal.push("comodines o esquemas completos (*, https:, http:) y data: fuera de img-src no están permitidos");
-  // S-18: Supabase fijado al host EXACTO del proyecto configurado (js/routero-config.js); ni comodín *.supabase.co ni otro proyecto
+  // S-18: Supabase fijado al host EXACTO del proyecto configurado (ROUTERO_SUPABASE_URL); ni comodín *.supabase.co ni otro proyecto
   host = host || C.SUPABASE_HOST;
+  if (!host) return mal.concat("no hay proyecto de Supabase configurado (ROUTERO_SUPABASE_URL): la CSP no puede fijar su host");
   ["connect-src", "img-src"].forEach(k => (d[k] || []).forEach(v => { if (/^(https?|wss?):\/\//.test(v) && !new RegExp("^(https|wss)://" + host.replace(/\./g, "\\.") + "$").test(v)) mal.push(k + " permite un origen que no es el Supabase configurado (" + host + "): " + v); }));
   if (!(d["connect-src"] || []).includes("https://" + host) || !(d["connect-src"] || []).includes("wss://" + host)) mal.push("connect-src debe permitir exactamente https://" + host + " y wss://" + host);
   if (!(d["img-src"] || []).includes("https://" + host)) mal.push("img-src debe permitir exactamente https://" + host);
@@ -63,7 +67,7 @@ function revisarCabeceras(h, host) {
 // _headers y _redirects: archivos de configuración de Cloudflare Pages (no se sirven como páginas)
 const TOPE = ["css", "iconos", "js", "legal", "index.html", "sw.js", "manifest.webmanifest", ".nojekyll", "_headers", "_redirects"];
 const PROHIBIDO = /(^|\/)(auditoria|routero-v1|supabase|pruebas|herramientas|integraciones|app-nativa|datos|node_modules|\.git|\.github)(\/|$)|\.(map|sql|md|py|env|pem|key|p12|jks|keystore|log|bak|orig|zip|tgz|sh)$|(^|\/)\.env|codemagic|package(-lock)?\.json$/i;
-const EXT_OK = { css: /\.css$/, iconos: /\.(png|svg|ico)$/, js: /\.(js|txt)$/, legal: /\.(html|js)$/ };
+const EXT_OK = { css: /\.css$/, iconos: /\.(png|svg|ico)$/, js: /\.(js|txt)$/, legal: /\.html$/ };
 // Identificadores de La Popular (datos confidenciales del dueño): ni su carpeta ni su razón social ni sus clientes de ejemplo. Los comentarios de
 // código que mencionan "La Popular" o el prefijo técnico "lapopular:" del almacén local no son datos y no se buscan.
 const EMPRESA_REAL = /datos-empresas\/la-popular|Distribuidora La Popular|La Popular Distribuidora|thepopulardistributor|phillybevtax|Pizzaria (?:Rising Sun|Olney)|Rising Sun Pizzeria|Pizzeria Olney/i;
@@ -87,49 +91,83 @@ function recorrer(dir, base, salida) {
   return salida;
 }
 
+// Compiled files (build.js): js/<name>.<hash>.js and css/<name>.<hash>.css. Nothing else lives in js/ or css/ except the vendor license.
+const COMPILADO = /^(js|css)\/[a-z0-9-]+\.[0-9a-f]{10}\.(js|css)$/;
+const LICENCIAS = ["js/vendor/SUPABASE-LICENSE.txt"];
+// Source files that must never be published on their own (they only exist inside the compiled bundle)
+const FUENTES_OCULTAS = /^js\/(supabase-config|routero-config|99-arranque|00-datos-semilla)\.js$/;
+// A customer record other than the generic "Público en general" (CL-0000): the pilot's customers live only in privado/
+const FICHA_CLIENTE = /["']?id["']?\s*:\s*["']CL-(?!0000["'])\d+["']/;
+
 function revisarSitio(carpeta) {
   const mal = [];
-  if (!fs.existsSync(carpeta)) return ["no existe " + carpeta + " (corra node herramientas/build-pages.js app)"];
+  if (!fs.existsSync(carpeta)) return ["no existe " + carpeta + " (corra node herramientas/build-pages.js)"];
   const archivos = recorrer(carpeta, "", []).map(f => f.replace(/^\//, ""));
   archivos.forEach(f => {
     const top = f.split("/")[0];
     // S-12: los datos de empresas reales (La Popular y cualquier otra carpeta de datos-empresas/) son confidenciales y no se publican
-    if (/(^|\/)datos-empresas(\/|$)|la-popular/i.test(f)) mal.push("datos de una empresa real en lo publicado (datos-empresas/ no se publica; las fotos de referencia solo existen en el repositorio y en el modo local): " + f);
+    if (/(^|\/)datos-empresas(\/|$)|la-popular/i.test(f)) mal.push("datos de una empresa real en lo publicado (datos-empresas/ no se publica; las fotos de referencia viven en privado/la-popular/): " + f);
     else if (!TOPE.includes(top)) mal.push("archivo no permitido en lo publicado: " + f);
     else if (PROHIBIDO.test(f)) mal.push("archivo interno o sensible en lo publicado: " + f);
+    else if (FUENTES_OCULTAS.test(f)) mal.push("archivo fuente publicado por separado (debe ir solo dentro del archivo compilado): " + f);
     else if (EXT_OK[top] && !EXT_OK[top].test(f)) mal.push("tipo de archivo inesperado en " + top + "/: " + f);
-    else if (top === "js" && f.split("/").length > 2 && !/^js\/(i18n|vendor)\//.test(f)) mal.push("carpeta inesperada en js/: " + f);
+    else if ((top === "js" || top === "css") && !COMPILADO.test(f) && !LICENCIAS.includes(f)) mal.push("archivo sin compilar en lo publicado (build.js publica solo archivos compilados con hash en js/ y css/): " + f);
     else if (top === "legal" && f.split("/").length > 2) mal.push("carpeta inesperada en legal/: " + f);
   });
-  ["index.html", "sw.js", "manifest.webmanifest", "js/supabase-config.js", "js/routero-config.js"].forEach(f => { if (!archivos.includes(f)) mal.push("falta " + f); });
+  ["index.html", "sw.js", "manifest.webmanifest"].forEach(f => { if (!archivos.includes(f)) mal.push("falta " + f); });
+  let index = "";
+  try { index = fs.readFileSync(path.join(carpeta, "index.html"), "utf8"); } catch (e) { /* ya avisado arriba */ }
+  const appJS = (/<script\b[^>]*\bsrc\s*=\s*"(js\/app\.[0-9a-f]{10}\.js)"/.exec(index) || [])[1];
+  if (!appJS) mal.push("index.html no carga el archivo compilado js/app.<hash>.js");
+  else if (!archivos.includes(appJS)) mal.push("falta " + appJS + " (lo pide index.html)");
+  // Configuración del cliente: dentro de los archivos compilados, con UNA sola clave publicable y la URL del Supabase configurado
+  const textos = {};
+  archivos.forEach(f => { if (/\.(js|css|html|webmanifest|txt|json)$/.test(f)) textos[f] = fs.readFileSync(path.join(carpeta, f), "utf8"); });
+  const portadores = Object.keys(textos).filter(f => /sb_publishable_/.test(textos[f]));
+  const claves = new Set();
+  portadores.forEach(f => (textos[f].match(/sb_publishable_[A-Za-z0-9_-]+/g) || []).forEach(k => claves.add(k)));
+  portadores.forEach(f => { if (!/^js\//.test(f) || !COMPILADO.test(f)) mal.push(f + ": clave publicable fuera de la configuración compilada (js/<nombre>.<hash>.js)"); });
+  if (claves.size !== 1) mal.push("la configuración publicada debe llevar exactamente una clave publicable (lleva " + claves.size + ")");
+  if (appJS && textos[appJS] !== undefined && !/sb_publishable_/.test(textos[appJS])) mal.push(appJS + " no lleva la configuración del inicio de sesión de Routero (ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY)");
+  const hosts = new Set();
+  portadores.forEach(f => { const m = /\burl\s*:\s*"https:\/\/([a-z0-9-]+\.supabase\.(?:co|in))\/?"/.exec(textos[f]); if (m) hosts.add(m[1]); else mal.push(f + " lleva la clave pero no la URL https://<proyecto>.supabase.co"); });
+  if (hosts.size > 1) mal.push("la configuración publicada apunta a más de un Supabase: " + [...hosts].join(", "));
+  const hostPub = hosts.size === 1 ? [...hosts][0] : null;
+  if (portadores.length && !hostPub && hosts.size === 0) mal.push("la configuración publicada debe llevar la URL https://<proyecto>.supabase.co");
   // Las cabeceras que de verdad servirá Cloudflare Pages: _headers válido, idéntico a la fuente y que cumple la política
   const pub = leerCabecerasPublicadas(carpeta);
   if (!pub.existe) mal.push("falta _headers (corra node herramientas/escribir-cabeceras.js)");
   else {
     pub.errores.forEach(e => mal.push("_headers: " + e));
     if (pub.texto !== C.textoHeaders()) mal.push("_headers no coincide con herramientas/cabeceras.js (vuelva a correr node herramientas/escribir-cabeceras.js)");
-    // La CSP fija el host exacto de Supabase y ese host es el de js/routero-config.js que viaja en este mismo sitio (S-18)
-    let hostPub = null;
-    try { hostPub = (/\burl\s*:\s*"https:\/\/([a-z0-9-]+\.supabase\.(?:co|in))\/?"/.exec(fs.readFileSync(path.join(carpeta, "js/routero-config.js"), "utf8")) || [])[1] || null; } catch (e) { /* ya avisado arriba */ }
-    if (!hostPub) mal.push("js/routero-config.js publicado debe llevar la URL https://<proyecto>.supabase.co");
-    else if (hostPub !== C.SUPABASE_HOST) mal.push("js/routero-config.js publicado apunta a " + hostPub + " pero las cabeceras (herramientas/cabeceras.js) fijan " + C.SUPABASE_HOST);
+    // La CSP fija el host exacto de Supabase y ese host es el de la configuración que viaja en este mismo sitio (S-18)
+    if (hostPub && hostPub !== C.SUPABASE_HOST) mal.push("la configuración publicada apunta a " + hostPub + " pero las cabeceras (herramientas/cabeceras.js, ROUTERO_SUPABASE_URL) fijan " + C.SUPABASE_HOST);
     revisarCabeceras(pub.cabeceras, hostPub || C.SUPABASE_HOST).forEach(e => mal.push("_headers: " + e));
+    // Caché larga solo para nombres con hash; index.html y sw.js siempre se revalidan
+    Object.entries(pub.reglas).forEach(([ruta, h]) => {
+      if (!h["Cache-Control"]) return;
+      if (/immutable/.test(h["Cache-Control"]) && !(C.PREFIJOS_HASH.includes(ruta.replace(/\*$/, "")) && /\*$/.test(ruta))) mal.push("_headers: caché inmutable para una ruta sin hash: " + ruta);
+      if (ruta === "/*") mal.push("_headers: Cache-Control en /* se juntaría con el de los archivos con hash");
+    });
+    ["/index.html", "/sw.js"].forEach(r => { if (!pub.reglas[r] || !/no-cache/.test(pub.reglas[r]["Cache-Control"] || "")) mal.push("_headers: " + r + " debe revalidarse siempre (Cache-Control: no-cache)"); });
   }
-  // La clave del piloto: el sitio publicado no la lleva (el comando de build la reemplaza por LP_SUPABASE = null)
-  try {
-    const c = fs.readFileSync(path.join(carpeta, "js/supabase-config.js"), "utf8");
-    if (!/window\.LP_SUPABASE\s*=\s*null\s*;/.test(c) || /https?:\/\//.test(c)) mal.push("js/supabase-config.js publicado debe ser el neutro (LP_SUPABASE = null, sin URL ni clave)");
-  } catch (e) { /* ya avisado arriba */ }
-  // Texto: secretos, URLs de Supabase, source maps, scripts y manejadores en línea
-  const publicables = [];
-  archivos.forEach(f => {
-    if (!/\.(js|css|html|webmanifest|txt|json)$/.test(f)) return;
-    const t = fs.readFileSync(path.join(carpeta, f), "utf8");
+  // La sincronización del piloto: apagada en lo publicado (LP_SUPABASE = null; nunca su URL ni su clave)
+  let piloto = 0;
+  Object.keys(textos).filter(f => /\.js$/.test(f)).forEach(f => {
+    (textos[f].match(/LP_SUPABASE\s*=(?!=)\s*[^;,\n)]*/g) || []).forEach(a => { if (/LP_SUPABASE\s*=\s*null\s*$/.test(a.trim())) piloto++; else mal.push(f + ": la sincronización del piloto debe publicarse apagada (LP_SUPABASE = null): " + a.slice(0, 80)); });
+  });
+  if (appJS && !piloto) mal.push("la configuración publicada debe apagar la sincronización del piloto (LP_SUPABASE = null)");
+  // Texto: secretos, URLs de Supabase, source maps, scripts y manejadores en línea, datos del piloto
+  Object.keys(textos).forEach(f => {
+    const t = textos[f];
     SECRETOS.forEach(([re, que]) => { if (re.test(t)) mal.push(f + ": " + que); });
     if (EMPRESA_REAL.test(t)) mal.push(f + ": nombre o ruta de datos de una empresa real (La Popular): " + (EMPRESA_REAL.exec(t) || [])[0]);
+    if (/\.js$/.test(f) && FICHA_CLIENTE.test(t)) mal.push(f + ": ficha de cliente en lo publicado (la semilla publicada es la neutra; los clientes del piloto viven en privado/): " + (FICHA_CLIENTE.exec(t) || [])[0]);
     if (/[#@]\s*sourceMappingURL\s*=/.test(t)) mal.push(f + ": referencia a un source map");
-    (t.match(/sb_publishable_[A-Za-z0-9_-]+/g) || []).forEach(k => publicables.push([f, k]));
-    if (f !== "js/vendor/supabase.js") (t.match(/https?:\/\/[A-Za-z0-9-]+\.supabase\.(co|in)\b/g) || []).forEach(u => { if (f !== "js/routero-config.js") mal.push(f + ": URL de Supabase fuera de js/routero-config.js: " + u); });
+    (t.match(/https?:\/\/[A-Za-z0-9-]+\.supabase\.(co|in)\b/g) || []).forEach(u => {
+      if (!portadores.includes(f)) mal.push(f + ": URL de Supabase fuera de la configuración compilada: " + u);
+      else if (hostPub && u.replace(/^https?:\/\//, "") !== hostPub) mal.push(f + ": URL de otro Supabase: " + u);
+    });
     if (/\.html$/.test(f)) {
       const sinScripts = t.replace(/<script\b[^>]*\bsrc\s*=\s*"[^"]+"[^>]*>\s*<\/script>/gi, "");
       if (/<script\b/i.test(sinScripts)) mal.push(f + ": <script> en línea (la CSP no lo permite)");
@@ -138,9 +176,6 @@ function revisarSitio(carpeta) {
       if (/<(link|img|iframe|source|video|audio|embed|object)\b[^>]*\s(?:src|href|data)\s*=\s*"(?:https?:)?\/\//i.test(t)) mal.push(f + ": carga un recurso de otro origen");
     }
   });
-  const claves = new Set(publicables.filter(([f]) => f === "js/routero-config.js").map(([, k]) => k));
-  publicables.forEach(([f, k]) => { if (f !== "js/routero-config.js") mal.push(f + ": clave publicable fuera de js/routero-config.js"); });
-  if (claves.size !== 1) mal.push("js/routero-config.js debe llevar exactamente una clave publicable (lleva " + claves.size + ")");
   return mal;
 }
 

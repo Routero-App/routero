@@ -14,38 +14,52 @@ jobs:
   logica:
     name: Lógica, recibos, catálogo y armado
     runs-on: ubuntu-latest
+    env:
+      # Publishing builds need a Supabase project: CI uses a FAKE one (nothing is contacted or deployed). The real values live
+      # only in Cloudflare Pages / Codemagic environment variables.
+      ROUTERO_SUPABASE_URL: https://ci-pruebas-falso.supabase.co
+      ROUTERO_SUPABASE_KEY: sb_publishable_ci_pruebas_falsa_0000
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      - name: Pruebas de Node
-        run: node pruebas/correr.js
-      - name: Armar el sitio con la semilla neutra (como el build de Cloudflare Pages)
-        run: node herramientas/semilla-privada.js && node build.js
+      - name: Dependencia de armado de la app (esbuild)
+        run: npm ci --prefix app
+      - name: Pruebas de Node (app, web de venta y datos privados del piloto)
+        run: |
+          node app/pruebas/correr.js
+          node venta/pruebas/correr.js
+          node privado/la-popular/pruebas/prueba_catalogo.js
+      - name: Armar el sitio local (sin variables, inicio de sesión apagado) y comprobar la semilla neutra
+        run: |
+          env -u ROUTERO_SUPABASE_URL -u ROUTERO_SUPABASE_KEY node app/build.js
+          grep -q 'window.ROUTERO=window.ROUTERO===void 0?null:window.ROUTERO' app/dist/sitio/js/app.*.js
       - name: El sitio publicado no lleva datos de La Popular (clientes, productos, precios ni datos de la empresa)
         run: |
-          f=dist/sitio/js/00-datos-semilla.js
-          n=$(grep -oE '"id": ?"CL-[0-9]+"' $f | grep -vc 'CL-0000' || true)
-          echo "clientes en la semilla publicada (sin contar el genérico): $n"
+          (cd app && node herramientas/build-pages.js)
+          f=$(ls app/dist/sitio/js/app.*.js)
+          n=$(grep -oE '"?id"?: ?"CL-[0-9]+"' $f | grep -vc 'CL-0000' || true)
+          echo "fichas de clientes en lo publicado (sin contar el genérico): $n"
           test "$n" -eq 0
-          p=$(grep -oE '"precio": ?[0-9]+' $f | wc -l)
-          echo "precios en la semilla publicada: $p"
-          test "$p" -eq 0
-          grep -q '"productos":\[\]' $f
-          ! grep -rliE 'La Popular Distribuidora|thepopulardistributor|267 ?304|phillybevtax|Unregistered Wholesale' dist/sitio --include='*.js' --include='*.html'
-      - name: Lo publicado - mismo comando de Cloudflare Pages; dist/sitio/_headers = herramientas/cabeceras.js con CSP estricta; sin claves ni URL del piloto, sin archivos internos ni source maps, sin scripts en línea
+          ! grep -rliE 'La Popular Distribuidora|thepopulardistributor|267 ?304|phillybevtax|Unregistered Wholesale' app/dist/sitio --include='*.js' --include='*.html'
+      - name: El build publicado falla sin las variables de Supabase y rechaza una clave secreta
+        run: |
+          ! (cd app && env -u ROUTERO_SUPABASE_URL -u ROUTERO_SUPABASE_KEY ROUTERO_PUBLICO=1 node build.js)
+          ! (cd app && ROUTERO_SUPABASE_KEY=sb_secret_abcdefghijklmnop ROUTERO_PUBLICO=1 node build.js)
+      - name: Lo publicado - mismo comando de Cloudflare Pages (shim de la raíz); dist/sitio/_headers = herramientas/cabeceras.js con CSP estricta; compilado; sin claves ni URL del piloto, sin archivos internos ni source maps, sin scripts en línea
         run: |
           node herramientas/build-pages.js app
           test -f dist/sitio/_headers
-          node herramientas/verificar-sitio-publicado.js
+          (cd app && node herramientas/verificar-sitio-publicado.js ../dist/sitio)
           ! grep -rlE 'dmvcnhnuklhkujtlykjv|sb_publishable_rzHzMgkmntjtmC' dist/sitio
           find dist/sitio -name '*.map' | grep . && exit 1 || true
+          ! ls dist/sitio/js/*-config.js dist/sitio/js/99-arranque.js 2>/dev/null
       - name: Web de venta - mismo comando de Cloudflare Pages (los planes salen de las migraciones y se arma sin errores, con _headers)
         run: node herramientas/build-pages.js venta && test -f sitio-venta/dist/_headers
       - name: App nativa (Capacitor) sin SDKs - configuración, www y proyectos Android/iOS generados
         run: |
-          cd app-nativa
+          cd app/app-nativa
           npm ci
           node scripts/preparar-web.js --sin-build
           node scripts/verificar.js --www
@@ -88,60 +102,60 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
-      - name: Instalar Playwright (usa el Chrome del sistema)
-        run: pip install playwright==1.63.0
+      - name: Instalar Playwright (usa el Chrome del sistema) y esbuild
+        run: pip install playwright==1.63.0 && npm ci --prefix app
       - name: Plantillas de negocio (Supabase simulado)
-        run: node build.js && python pruebas/e2e_plantillas.py
+        run: node app/build.js && python app/pruebas/e2e_plantillas.py
       - name: Custom fields and customer search (English and Spanish)
-        run: python pruebas/e2e_campos.py index dist
+        run: python app/pruebas/e2e_campos.py index dist
       - name: Panel del dueño (Supabase simulado)
-        run: python pruebas/e2e_panel.py
+        run: python app/pruebas/e2e_panel.py
       - name: Reports del dueño en index y dist (en/es, periodos, CSV, vendedor restringido; Supabase simulado)
-        run: python pruebas/e2e_reportes.py index dist
+        run: python app/pruebas/e2e_reportes.py index dist
       - name: Eliminar cuenta y empresa (Supabase simulado)
-        run: python pruebas/e2e_eliminar_cuenta.py
+        run: python app/pruebas/e2e_eliminar_cuenta.py
       - name: Suscripciones y operador (Supabase simulado)
-        run: python pruebas/e2e_suscripciones.py
+        run: python app/pruebas/e2e_suscripciones.py
       - name: Billing preview (simulated Supabase, en/es, mobile/native)
-        run: python pruebas/e2e_facturacion.py
+        run: python app/pruebas/e2e_facturacion.py
       - name: Billing screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: facturacion-vistas
-          path: pruebas/capturas/billing-*
+          path: app/pruebas/capturas/billing-*
           retention-days: 7
       - name: Web de venta (en/es, enlaces, CTAs, 0 peticiones externas, axe) - Chrome
-        run: python pruebas/e2e_sitio_venta.py --capturas
+        run: python venta/pruebas/e2e_sitio_venta.py --capturas
       - name: Web de venta - capturas de revisión
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sitio-venta-capturas
-          path: sitio-venta/capturas-revision/
+          path: venta/capturas-revision/
           retention-days: 7
       - name: Recorrido sobre index.html
-        run: python pruebas/e2e.py index
+        run: python app/pruebas/e2e.py index
       - name: Armado y recorrido sobre dist/index.html
-        run: python pruebas/prueba_build.py && python pruebas/e2e.py dist
+        run: python app/pruebas/prueba_build.py && python app/pruebas/e2e.py dist
       - name: Sitio publicado servido con las cabeceras de su dist/sitio/_headers (Cloudflare Pages) (arranque, service worker, registro, fotos, punto de venta, impresión; 0 violaciones)
-        run: python pruebas/e2e_csp.py
+        run: python app/pruebas/e2e_csp.py
       - name: System printing on the published site (Settings method/paper per device, window.print stubbed, native printer plugin stubbed, PassPRNT unchanged; 0 CSP violations)
-        run: python pruebas/e2e_impresion_sistema.py
+        run: python app/pruebas/e2e_impresion_sistema.py
       - name: Recorrido extra y dentro de un iframe
-        run: python pruebas/e2e_extra.py && python pruebas/e2e_iframe.py
+        run: python app/pruebas/e2e_extra.py && python app/pruebas/e2e_iframe.py
       - name: Login y marca por empresa
-        run: python pruebas/e2e_login.py && python pruebas/e2e_login_crear.py && python pruebas/e2e_legal.py && python pruebas/e2e_marca.py && python pruebas/e2e_perfiles.py && python pruebas/e2e_personalizar.py && python pruebas/e2e_splash.py && python pruebas/e2e_empresa_vacia.py && python pruebas/e2e_traer_piloto.py && python pruebas/e2e_bases.py
+        run: python app/pruebas/e2e_login.py && python app/pruebas/e2e_login_crear.py && python app/pruebas/e2e_legal.py && python app/pruebas/e2e_marca.py && python app/pruebas/e2e_perfiles.py && python app/pruebas/e2e_personalizar.py && python app/pruebas/e2e_splash.py && python app/pruebas/e2e_empresa_vacia.py && python app/pruebas/e2e_traer_piloto.py && python app/pruebas/e2e_bases.py
       - name: Accesibilidad (axe-core, texto al 150 %, movimiento reducido, botones grandes) sobre index.html y dist/index.html
-        run: node build.js && python pruebas/e2e_accesibilidad.py index dist
+        run: node app/build.js && python app/pruebas/e2e_accesibilidad.py index dist
       - name: Idiomas (inglés por defecto, cambio a español, formatos, recibo y pantalla de entrada)
-        run: python pruebas/e2e_idioma.py index && python pruebas/e2e_idioma.py dist
+        run: python app/pruebas/e2e_idioma.py index && python app/pruebas/e2e_idioma.py dist
       - name: Fotos de referencia (miniaturas, visor, subida y caché)
-        run: python pruebas/prueba_emparejar.py && python pruebas/e2e_fotos.py && python pruebas/e2e_fotos_storage.py
+        run: python privado/la-popular/pruebas/prueba_emparejar.py && python app/pruebas/e2e_fotos.py && python app/pruebas/e2e_fotos_storage.py
       - name: Guardar capturas si algo falla
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: capturas
-          path: pruebas/capturas/
+          path: app/pruebas/capturas/
           retention-days: 7

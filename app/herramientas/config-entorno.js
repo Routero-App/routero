@@ -1,0 +1,109 @@
+"use strict";
+/* Build-time client configuration: the Supabase project the app signs in to (Routero login) comes from the environment,
+   never from the repository.
+
+     ROUTERO_SUPABASE_URL   https://<project-ref>.supabase.co
+     ROUTERO_SUPABASE_KEY   the project's PUBLISHABLE key (sb_publishable_...)
+
+   Read from process.env first and, for local use, from an optional git-ignored app/.env (see app/.env.example).
+   A publishable key is public by design: whatever the build writes ends up readable in every visitor's browser. Keeping it out
+   of the repository keeps the repository clean and lets each environment (test, production, a developer's machine) point at its own
+   project; protecting the data is the job of Row Level Security in Supabase, not of hiding this key. Secret keys (sb_secret_...)
+   and service_role JWTs bypass RLS and must never reach a browser: they are refused here.
+
+   Modes:
+     publishing build (ROUTERO_PUBLICO=1: Cloudflare Pages via herramientas/build-pages.js, the native app via
+       app-nativa/scripts/preparar-web.js) → both variables are REQUIRED; the build fails with a clear message otherwise.
+     local build (plain `node build.js`) → optional; without them the app is built with login off (window.ROUTERO = null).
+   The pilot's single-company sync (window.LP_SUPABASE) is always off in what this repository builds; the pilot's own config is kept
+   in privado/la-popular/supabase-config.js and is never read by a build.
+
+   As a module: { leerEntorno, configRoutero, hostSupabase, textoConfigPiloto, textoConfigRoutero, esClaveSecreta }. */
+const fs = require("node:fs"), path = require("node:path");
+const RAIZ = path.join(__dirname, "..");
+
+/* Minimal KEY=VALUE reader for app/.env (comments with #, optional quotes, optional "export "). */
+function leerArchivoEnv(f) {
+  const r = {};
+  if (!fs.existsSync(f)) return r;
+  fs.readFileSync(f, "utf8").split(/\r?\n/).forEach(function (linea) {
+    const m = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/.exec(linea);
+    if (!m || /^\s*#/.test(linea)) return;
+    let v = m[2];
+    if (/^(["']).*\1$/.test(v)) v = v.slice(1, -1); else v = v.replace(/\s+#.*$/, "");
+    r[m[1]] = v;
+  });
+  return r;
+}
+
+/* process.env wins over app/.env. */
+function leerEntorno(raiz) {
+  const archivo = leerArchivoEnv(path.join(raiz || RAIZ, ".env"));
+  const v = function (k) { return process.env[k] !== undefined && process.env[k] !== "" ? process.env[k] : (archivo[k] || ""); };
+  return { url: v("ROUTERO_SUPABASE_URL").trim(), key: v("ROUTERO_SUPABASE_KEY").trim(), desdeArchivo: Object.keys(archivo).length > 0 };
+}
+
+/* Secret material that must never be shipped to a browser. */
+function esClaveSecreta(k) {
+  if (/^sb_secret_/i.test(k) || /service_role/i.test(k)) return true;
+  const partes = String(k).split(".");
+  if (partes.length === 3 && /^eyJ/.test(partes[0])) {
+    try {
+      const carga = JSON.parse(Buffer.from(partes[1].replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8"));
+      if (carga && carga.role === "service_role") return true;
+    } catch (e) { /* not a JWT we can read: handled by the publishable-key check */ }
+  }
+  return false;
+}
+
+/* { url, publishableKey, host } or null (login off). Throws with a clear message when the values are missing in a publishing build,
+   when only one of the two is set, or when they look wrong or secret. */
+function configRoutero(op) {
+  op = op || {};
+  const e = leerEntorno(op.raiz);
+  const publicar = op.publicar !== undefined ? op.publicar : process.env.ROUTERO_PUBLICO === "1";
+  if (!e.url && !e.key) {
+    if (publicar) throw new Error("ROUTERO_SUPABASE_URL and ROUTERO_SUPABASE_KEY are required for a publishing build (ROUTERO_PUBLICO=1). " +
+      "Set them in Cloudflare Pages (Settings → Variables and Secrets) / Codemagic, or in app/.env for a local test (see app/.env.example).");
+    return null;
+  }
+  if (!e.url || !e.key) throw new Error("Set both ROUTERO_SUPABASE_URL and ROUTERO_SUPABASE_KEY, or neither (login off). Only " + (e.url ? "the URL" : "the key") + " is set.");
+  if (esClaveSecreta(e.key)) throw new Error("ROUTERO_SUPABASE_KEY looks like a SECRET or service_role key. Only the project's publishable key (sb_publishable_...) may go into the app: a secret key bypasses Row Level Security. Revoke that key in Supabase if it was exposed.");
+  if (!/^sb_publishable_[A-Za-z0-9_-]{8,}$/.test(e.key)) throw new Error("ROUTERO_SUPABASE_KEY must be the project's publishable key (sb_publishable_...).");
+  const m = /^https:\/\/([a-z0-9-]+\.supabase\.(?:co|in))\/?$/.exec(e.url);
+  if (!m) throw new Error("ROUTERO_SUPABASE_URL must be https://<project-ref>.supabase.co (no path): " + e.url);
+  return { url: "https://" + m[1], publishableKey: e.key, host: m[1] };
+}
+
+/* Host the CSP must name exactly (connect-src/img-src), or null when no project is configured. */
+function hostSupabase(raiz) {
+  try { const c = configRoutero({ raiz: raiz, publicar: false }); return c ? c.host : null; } catch (e) { return null; }
+}
+
+/* Text that replaces js/supabase-config.js in a build: the pilot sync is always off. With login on, LP_SIN_LEGAL follows
+   legal/config.json: until "aceptacionServidor" is true the sign-up form skips the acceptance boxes (the server does not require them
+   before legal/activar-legales.sql has run). This used to be herramientas/sitio-con-login.js. */
+function textoConfigPiloto(cfg, raiz) {
+  let t = "/* Generated by build.js (herramientas/config-entorno.js): pilot sync off. */\nwindow.LP_SUPABASE = null;\n";
+  if (cfg) {
+    const legal = JSON.parse(fs.readFileSync(path.join(raiz || RAIZ, "legal", "config.json"), "utf8"));
+    t += "window.LP_SIN_LEGAL = " + !(legal.publicado && legal.aceptacionServidor === true) + ";\n";
+  }
+  return t;
+}
+
+/* Text that replaces js/routero-config.js in a build (same "respect a value already set" pattern as the source file). */
+function textoConfigRoutero(cfg) {
+  const valor = cfg ? "{ url: " + JSON.stringify(cfg.url) + ", publishableKey: " + JSON.stringify(cfg.publishableKey) + " }" : "null";
+  return "/* Generated by build.js (herramientas/config-entorno.js) from ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY" + (cfg ? "" : ": not set, login off") + ". */\n" +
+    "window.ROUTERO = window.ROUTERO === undefined ? " + valor + " : window.ROUTERO;\n";
+}
+
+module.exports = { leerEntorno, configRoutero, hostSupabase, textoConfigPiloto, textoConfigRoutero, esClaveSecreta };
+
+if (require.main === module) {
+  try {
+    const c = configRoutero();
+    console.log(c ? "✓ Routero login: " + c.url + " (publishable key " + c.publishableKey.slice(0, 18) + "…)" : "Routero login off (ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY not set)");
+  } catch (e) { console.error("✗ " + e.message); process.exit(1); }
+}

@@ -13,7 +13,7 @@
       que se imprimen (recibo, carta) son documentos escritos en un iframe que heredan la política y llevan su <style> propio. Quitarlo
       exige pasar todo eso a clases CSS y reescribir la impresión: un cambio grande y arriesgado para un riesgo menor, porque un estilo
       inyectado no ejecuta código (el robo de datos por CSS queda limitado por connect-src/img-src). Pendiente de largo plazo.
-    - connect-src: SOLO el proyecto de Supabase configurado (host exacto de js/routero-config.js: REST, Auth, Storage por https y Realtime
+    - connect-src: SOLO el proyecto de Supabase configurado (host exacto de ROUTERO_SUPABASE_URL: REST, Auth, Storage por https y Realtime
       por wss; sin comodín *.supabase.co). Nada más: no hay Google, fuentes ni analítica en el cliente.
     - img-src: las fotos propias (data:/blob: tras reducirlas o bajarlas de Storage) y las firmadas de ESE mismo proyecto de Supabase.
     - frame-ancestors 'none' (+ X-Frame-Options): ningún sitio puede incrustar la app. Ninguna página nuestra la incrusta; las pruebas
@@ -27,20 +27,17 @@
 const fs = require("node:fs"), path = require("node:path");
 const CARPETA = "dist/sitio";   // carpeta de salida del proyecto de Pages "routero"
 
-/* Host del proyecto de Supabase al que está configurado este build: sale de js/routero-config.js (la única configuración del
-   cliente; ver también js/supabase-config.js, que en lo publicado es neutro). La CSP lo fija EXACTO (nada de https://*.supabase.co:
-   un comodín dejaría que un script inyectado hable con el Supabase de cualquiera). Si se cambia de proyecto, cambie js/routero-config.js
+/* Host del proyecto de Supabase al que está configurado este build: sale de ROUTERO_SUPABASE_URL (variable de entorno o app/.env; ver
+   herramientas/config-entorno.js), la misma que el build escribe en la configuración del cliente. La CSP lo fija EXACTO (nada de
+   https://*.supabase.co: un comodín dejaría que un script inyectado hable con el Supabase de cualquiera). Sin la variable (build local,
+   inicio de sesión apagado) la app no habla con ningún Supabase y la CSP queda solo con 'self'. Si se cambia de proyecto, cambie la variable
    y vuelva a armar: las cabeceras, _headers y la CSP de la app nativa se recalculan solas. */
-function hostSupabase(raiz) {
-  const f = path.join(raiz || path.join(__dirname, ".."), "js", "routero-config.js");
-  const m = /\burl\s*:\s*"https:\/\/([a-z0-9-]+\.supabase\.(?:co|in))\/?"/.exec(fs.readFileSync(f, "utf8"));
-  if (!m) throw new Error("js/routero-config.js no trae la URL https://<proyecto>.supabase.co: no se puede fijar la CSP");
-  return m[1];
-}
+function hostSupabase(raiz) { return require("./config-entorno.js").hostSupabase(raiz); }
 const SUPABASE_HOST = hostSupabase();
+const SB = SUPABASE_HOST ? " https://" + SUPABASE_HOST : "", SBWS = SUPABASE_HOST ? " wss://" + SUPABASE_HOST : "";
 
 const CABECERAS = {
-  "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://" + SUPABASE_HOST + "; font-src 'self'; connect-src 'self' https://" + SUPABASE_HOST + " wss://" + SUPABASE_HOST + "; manifest-src 'self'; worker-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests",
+  "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:" + SB + "; font-src 'self'; connect-src 'self'" + SB + SBWS + "; manifest-src 'self'; worker-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests",
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
   "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -48,7 +45,15 @@ const CABECERAS = {
   "Strict-Transport-Security": "max-age=31536000; includeSubDomains"
 };
 
+/* Caché: build.js nombra los recursos compilados con un hash de su contenido (js/app.<hash>.js, js/accesibilidad.<hash>.js,
+   js/splash.<hash>.js, js/eliminar-cuenta.<hash>.js, css/app.<hash>.css): un cambio produce otra URL, así que se pueden guardar un año sin volver a preguntar.
+   Solo esos nombres; index.html y sw.js se revalidan siempre (no-cache) para que los dispositivos vean la versión nueva enseguida.
+   Cloudflare Pages junta las cabeceras de todas las reglas que coinciden: Cache-Control solo aparece en estas reglas, nunca en "/*". */
+const INMUTABLE = "public, max-age=31536000, immutable", REVALIDAR = "no-cache";
+const PREFIJOS_HASH = ["/js/app.", "/js/accesibilidad.", "/js/splash.", "/js/eliminar-cuenta.", "/css/app."];
 const REGLAS = { "/*": CABECERAS };
+PREFIJOS_HASH.forEach(p => { REGLAS[p + "*"] = { "Cache-Control": INMUTABLE }; });
+["/", "/index.html", "/sw.js"].forEach(p => { REGLAS[p] = { "Cache-Control": REVALIDAR }; });
 
 /* Texto del archivo _headers (formato de Cloudflare Pages: la ruta en una línea y debajo "  Nombre: valor"). */
 function textoHeaders(reglas) {
@@ -87,7 +92,7 @@ function cspMeta() {
   return CABECERAS["Content-Security-Policy"].split(";").map(x => x.trim()).filter(x => x && !/^(frame-ancestors|report-uri|sandbox)\b/i.test(x)).join("; ");
 }
 
-module.exports = { CARPETA, CABECERAS, REGLAS, SUPABASE_HOST, hostSupabase, cspMeta, textoHeaders, leerHeaders };
+module.exports = { CARPETA, CABECERAS, REGLAS, SUPABASE_HOST, PREFIJOS_HASH, INMUTABLE, REVALIDAR, hostSupabase, cspMeta, textoHeaders, leerHeaders };
 
 if (require.main === module) {
   process.stdout.write(process.argv.includes("--json") ? JSON.stringify(REGLAS) + "\n" : textoHeaders());

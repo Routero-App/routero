@@ -5,9 +5,8 @@ pruebas/capturas_tiendas.py — Capturas de pantalla para App Store Connect y Go
 Uso:  python3 pruebas/capturas_tiendas.py [carpeta_de_salida]        (por omisión app-nativa/capturas/)
 
 Qué hace
-  1. Copia el repositorio a una carpeta temporal, corre allí `herramientas/semilla-privada.js` (quita el catálogo, los precios y
-     los clientes de La Popular de la semilla) y `node build.js`. El repositorio real NO se modifica y las capturas se sacan
-     SIEMPRE de ese armado neutro.
+  1. Copia la app a una carpeta temporal y corre allí `node build.js` (the app source only carries the neutral seed: no catalog,
+     prices or customers of La Popular). El repositorio real NO se modifica y las capturas se sacan SIEMPRE de ese armado neutro.
   2. Abre dist/index.html en Chrome con el Supabase simulado de e2e_login.py (nunca se toca un servidor real; cualquier otra
      petición de red se bloquea), entra con una cuenta inventada, crea una empresa inventada ("Harbor Fresh Supply") y carga
      el material de prueba (LP.datos.cargarDemo) con semilla fija (window.LP_SEMILLA_EJEMPLO): siempre sale el mismo material.
@@ -45,10 +44,11 @@ PANTALLAS = [      # archivo, ruta
 def armar_neutro():
     tmp = tempfile.mkdtemp(prefix="routero-capturas-")
     dst = os.path.join(tmp, "repo")
-    ignorar = shutil.ignore_patterns(".git", "node_modules", "app-nativa", "dist", "capturas", "__pycache__", "www", "android", "ios")
+    ignorar = shutil.ignore_patterns(".git", "node_modules", "app-nativa", "dist", "capturas", "__pycache__", "www", "android", "ios", ".env")
     shutil.copytree(RAIZ, dst, ignore=ignorar)
-    for cmd in (["node", "herramientas/semilla-privada.js"], ["node", "build.js"]):
-        r = subprocess.run(cmd, cwd=dst, capture_output=True, text=True)
+    entorno = {k: v for k, v in os.environ.items() if not k.startswith("ROUTERO_")}   # login configured by the test (fake Supabase)
+    for cmd in (["node", "build.js"],):
+        r = subprocess.run(cmd, cwd=dst, capture_output=True, text=True, env=entorno)
         if r.returncode != 0:
             raise SystemExit("falló %s:\n%s%s" % (" ".join(cmd), r.stdout[-800:], r.stderr[-800:]))
     return tmp, os.path.join(dst, "dist", "index.html")
@@ -57,7 +57,7 @@ def armar_neutro():
 def contexto(nav, falso, w, h, escala, movil):
     ctx = nav.new_context(viewport={"width": w, "height": h}, device_scale_factor=escala, is_mobile=movil, has_touch=movil, locale="en-US")
     ctx.add_init_script("window.LP_SIN_LEGAL = true; window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; "
-                        "window.LP_SEMILLA_EJEMPLO = %d;" % SEMILLA)
+                        "window.LP_SEMILLA_EJEMPLO = %d;" % SEMILLA + L.ROUTERO_INIT)
     # Store screenshots show the sample company as a real one would look: hide the "you are viewing
     # test data" box and the "Test" tags that only exist in sample-data mode. Nothing else is altered.
     ctx.add_init_script("""
@@ -72,6 +72,7 @@ def contexto(nav, falso, w, h, escala, movil):
     """)
     ctx.route(re.compile(r"^https?://(?!%s)" % re.escape(L.HOST)), lambda route, req: (falso.externas.append(req.url), route.abort()))
     ctx.route(re.compile(r"^https://%s/" % re.escape(L.HOST)), falso.manejar)
+    ctx.route_web_socket(re.compile(r"^wss://%s/" % re.escape(L.HOST)), lambda ws: None)
     pg = ctx.new_page()
     errores = []
     pg.on("pageerror", lambda e: errores.append(str(e)))

@@ -24,13 +24,13 @@ Las RPC de tomar/progreso/datos/completar son exclusivas de service_role; las ta
 
 1. Dejar que la integración aplique la migración a **routero-pruebas** al llegar a main.
 2. En Secrets del proyecto de pruebas, crear ROUTERO_BORRADO_WORKER_TOKEN con un valor aleatorio fuerte, independiente de JWT y claves de servicio. SUPABASE_URL, SUPABASE_ANON_KEY y SUPABASE_SERVICE_ROLE_KEY son las variables de servidor. Nunca copiarlas a JavaScript, archivos versionados o esta bitácora.
-3. Desplegar con `supabase functions deploy eliminar-cuenta --project-ref fixeyuiplrixbinauwlg --no-verify-jwt`. El gateway no verifica JWT porque el worker usa un secreto distinto; el handler verifica getUser para toda petición de usuario y exige el secreto para procesar.
+3. Desplegar con `supabase functions deploy eliminar-cuenta --project-ref <project-ref> --no-verify-jwt`. El gateway no verifica JWT porque el worker usa un secreto distinto; el handler verifica getUser para toda petición de usuario y exige el secreto para procesar.
 4. Guardar el mismo secreto en Vault con nombre routero_borrado_worker. Habilitar pg_cron y pg_net en **pruebas** y programar:
 
 ```sql
 select cron.schedule('routero-borrados','* * * * *', $cron$
  select net.http_post(
-   url := 'https://fixeyuiplrixbinauwlg.supabase.co/functions/v1/eliminar-cuenta',
+   url := 'https://<project-ref>.supabase.co/functions/v1/eliminar-cuenta',
    headers := jsonb_build_object('Content-Type','application/json',
      'x-routero-worker',(select decrypted_secret from vault.decrypted_secrets where name='routero_borrado_worker')),
    body := '{"accion":"procesar"}'::jsonb

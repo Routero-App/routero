@@ -5,6 +5,12 @@
 "use strict";
 var fs = require("fs"), path = require("path"), vm = require("vm");
 var RAIZ = path.join(__dirname, "..");
+// The CSP names the Supabase project of ROUTERO_SUPABASE_URL (build-time environment, or app/.env). Without one, a fake project
+// stands in so the "Supabase pinned to one host" checks still run (nothing is contacted).
+if (!require(path.join(RAIZ, "herramientas/config-entorno.js")).leerEntorno().url) {
+  process.env.ROUTERO_SUPABASE_URL = "https://pruebas-routero-falso.supabase.co";
+  process.env.ROUTERO_SUPABASE_KEY = "sb_publishable_pruebas_falsa_0000";
+}
 var ok = 0, mal = 0, cola = [];
 function prueba(n, f) { cola.push([n, f]); }
 function igual(a, b, m) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error((m || "") + " esperado " + JSON.stringify(b) + ", obtenido " + JSON.stringify(a)); }

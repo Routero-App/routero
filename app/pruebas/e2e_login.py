@@ -11,10 +11,15 @@ sin costos para despacho · vendedor solo ve sus ventas · apagado con LP_SUPABA
 import os, sys, re, json, time, base64, hashlib
 from playwright.sync_api import sync_playwright, expect
 from idioma_es import IDIOMA_ES
+from semilla_la_popular import INIT as SEMILLA_REAL, rutas_fotos   # the pilot's real catalog as fixture (privado/la-popular/)
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 CAP = os.path.join(RAIZ, "pruebas", "capturas"); os.makedirs(CAP, exist_ok=True)
-HOST = "fixeyuiplrixbinauwlg.supabase.co"
+# Fake Supabase project: the app's source carries no URL/key any more (they come from the environment at build time), so the tests
+# configure window.ROUTERO themselves (see ROUTERO_INIT) and every request to this host is answered by the fake server below.
+HOST = "pruebas-routero-falso.supabase.co"
+KEY = "sb_publishable_pruebas_falsa_0000"
+ROUTERO_INIT = "if (window.ROUTERO === undefined) window.ROUTERO = { url: 'https://%s', publishableKey: '%s' };" % (HOST, KEY)
 CORS = {"access-control-allow-origin": "*", "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
         "access-control-allow-headers": "authorization, apikey, content-type, x-client-info, x-supabase-api-version, prefer, accept-profile, content-profile, range, accept",
         "access-control-expose-headers": "content-range"}
@@ -125,12 +130,14 @@ class Falso:
 
 def nuevo(nav, falso, extra_init="", sin_login=False):
     ctx = nav.new_context(viewport={"width": 1194, "height": 834})
-    ctx.add_init_script(IDIOMA_ES + "window.LP_SIN_LEGAL = true; window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true;" + extra_init)
+    ctx.add_init_script(SEMILLA_REAL + IDIOMA_ES + "window.LP_SIN_LEGAL = true; window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true;" + extra_init + ROUTERO_INIT)
+    rutas_fotos(ctx)
     # lo que no sea el servidor falso, bloqueado y contado
     def bloquear(route, req):
         falso.externas.append(req.url); route.abort()
     ctx.route(re.compile(r"^https?://(?!%s)" % re.escape(HOST)), bloquear)
     ctx.route(re.compile(r"^https://%s/" % re.escape(HOST)), falso.manejar)
+    ctx.route_web_socket(re.compile(r"^wss://%s/" % re.escape(HOST)), lambda ws: None)   # Realtime simulado: nunca sale a internet
     pg = ctx.new_page()
     errores = []
     pg.on("console", lambda m: errores.append(m.text) if m.type in ("error", "warning") and "Failed to load resource" not in m.text else None)
@@ -378,8 +385,12 @@ def correr(nombre, url, nav):
         srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Silencioso, directory=RAIZ))
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         ctx = nav.new_context(viewport={"width": 1194, "height": 834})
-        ctx.add_init_script(IDIOMA_ES + "window.LP_SIN_ASISTENTE = true;")
+        ctx.add_init_script(SEMILLA_REAL + IDIOMA_ES + "window.LP_SIN_ASISTENTE = true;" + ROUTERO_INIT)
+        rutas_fotos(ctx)
         ctx.route(re.compile(r"^https?://(?!localhost)"), lambda r, q: r.abort())
+        # the repository's js/supabase-config.js is neutral: the pilot's sync is configured here with a fake project
+        ctx.route("**/js/supabase-config.js", lambda r: r.fulfill(status=200, content_type="text/javascript",
+                  body="window.LP_SUPABASE = { url: 'https://piloto-falso.supabase.co', publishableKey: 'sb_publishable_piloto_falsa' };"))
         pg = ctx.new_page()
         pg.goto("http://localhost:%d/index.html" % srv.server_address[1]); pg.wait_for_selector("body.listo", timeout=15000)
         assert pg.evaluate("() => LP.sync.activo") is True and pg.evaluate("() => LP.login.activo") is False and pg.locator("#login").count() == 0

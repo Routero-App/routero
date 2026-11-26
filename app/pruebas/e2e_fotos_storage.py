@@ -7,6 +7,7 @@ import os
 import threading
 from playwright.sync_api import sync_playwright
 from idioma_es import IDIOMA_ES
+from semilla_la_popular import INIT as SEMILLA_REAL, rutas_fotos   # the pilot's real catalog as fixture (privado/la-popular/)
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 EMP = "e0000000-0000-4000-8000-000000000001"
@@ -59,7 +60,8 @@ SETUP = """async estado => {
 
 def contexto(nav, url):
     ctx = nav.new_context(viewport={"width": 1194, "height": 834})
-    ctx.add_init_script(IDIOMA_ES + "window.LP_SIN_LOGIN=true;window.LP_SIN_SPLASH=true;window.LP_SIN_ASISTENTE=true;window.LP_SIN_SW=true;window.LP_SUPABASE={};")
+    ctx.add_init_script(SEMILLA_REAL + IDIOMA_ES + "window.LP_SIN_LOGIN=true;window.LP_SIN_SPLASH=true;window.LP_SIN_ASISTENTE=true;window.LP_SIN_SW=true;window.LP_SUPABASE={};")
+    rutas_fotos(ctx)
     # Bloquea cualquier backend real incluso si cambia el arranque de la app.
     ctx.route("**/*.supabase.co/**", lambda r: r.abort())
     p = ctx.new_page()

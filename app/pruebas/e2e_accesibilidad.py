@@ -19,6 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright, expect
 import e2e_login
 import e2e_eliminar_cuenta as e2e_cuenta
+from semilla_la_popular import INIT as SEMILLA_REAL, rutas_fotos   # the pilot's real catalog as fixture (privado/la-popular/)
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 CAP = os.path.join(RAIZ, "pruebas", "capturas"); os.makedirs(CAP, exist_ok=True)
@@ -70,7 +71,8 @@ def correr(nombre, url, nav):
 
     def pagina(vista=(1194, 834), ajustes=None, init=INIT, **k):
         ctx = nav.new_context(viewport={"width": vista[0], "height": vista[1]}, **k)
-        ctx.add_init_script(init + ini_ajustes(ajustes))
+        ctx.add_init_script(SEMILLA_REAL + init + ini_ajustes(ajustes))
+        rutas_fotos(ctx)
         pg = ctx.new_page()
         pg.on("console", lambda m: errores.append(m.text) if m.type in ("error", "warning") else None)
         pg.on("pageerror", lambda e: errores.append(str(e)))

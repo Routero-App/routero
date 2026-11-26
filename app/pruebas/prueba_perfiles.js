@@ -20,7 +20,7 @@ async function mundo() {
   var ctx = { console: console, setTimeout: setTimeout, clearTimeout: clearTimeout, Promise: Promise, Date: Date, Math: Math, JSON: JSON, Intl: Intl,
     document: { body: { classList: { toggle: function () {} } } } };
   ctx.window = ctx; ctx.LP_SIN_ASISTENTE = true; vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
-  ["js/02-util.js", "js/00-datos-semilla.js", "js/01-almacen.js", "js/06-permisos.js"].forEach(function (f) {
+  ["js/02-util.js", "../privado/la-popular/00-datos-semilla.js", "js/01-almacen.js", "js/06-permisos.js"].forEach(function (f) {
     vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f });
   });
   await ctx.LP.datos.iniciar();
@@ -63,7 +63,7 @@ prueba("Rutas: editar/crear clientes y el catálogo se cierran por permiso, no p
 });
 
 prueba("El catálogo y los perfiles de ejemplo son los mismos que en la migración", async function () {
-  var LP = await mundo(), sql = fs.readFileSync(path.join(RAIZ, "supabase/migrations/20261119000100_routero_perfiles.sql"), "utf8");
+  var LP = await mundo(), sql = fs.readFileSync(path.join(RAIZ, "../supabase/migrations/20261119000100_routero_perfiles.sql"), "utf8");
   var cat = sql.split("-- CATALOGO-INICIO")[1].split("-- CATALOGO-FIN")[0], filas = [], re = /\('([a-z_:\-]+)', '([^']*)', '([^']*)', (\d+)\)/g, m;
   while ((m = re.exec(cat))) filas.push([m[1], m[2], m[3]]);
   igual(LP.permisos.CATALOGO.map(function (x) { return x.join("|"); }), filas.map(function (x) { return x.join("|"); }), "catálogo");

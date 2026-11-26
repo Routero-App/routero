@@ -10,6 +10,7 @@ import os, sys, time, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright, expect
 from idioma_es import IDIOMA_ES
+from semilla_la_popular import INIT as SEMILLA_REAL, rutas_fotos   # the pilot's real catalog as fixture (privado/la-popular/)
 import e2e_login
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -29,7 +30,8 @@ def correr(nombre, url, nav):
 
     def pagina(vista=(1194, 834), init="window.LP_SIN_SW = true; window.LP_SIN_LOGIN = true; window.LP_SIN_ASISTENTE = true;", **k):
         ctx = nav.new_context(viewport={"width": vista[0], "height": vista[1]}, **k)
-        ctx.add_init_script(IDIOMA_ES + "window.LP_SIN_LEGAL = true;" + init)
+        ctx.add_init_script(SEMILLA_REAL + IDIOMA_ES + "window.LP_SIN_LEGAL = true;" + init)
+        rutas_fotos(ctx)
         pg = ctx.new_page()
         pg.on("console", lambda m: errores.append(m.text) if m.type in ("error", "warning") else None)
         pg.on("pageerror", lambda e: errores.append(str(e)))

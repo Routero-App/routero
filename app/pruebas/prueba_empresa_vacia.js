@@ -50,7 +50,7 @@ function mundo(disco, sesion) {
   ctx.window = ctx; ctx.LP_SIN_ASISTENTE = !sesion;   // el piloto con semilla completa, como la app de siempre
   vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
   function cargar(f) { vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f }); }
-  cargar("js/02-util.js"); cargar("js/00-datos-semilla.js"); cargar("js/00-datos-ejemplo.js"); cargar("js/01-almacen.js");
+  cargar("js/02-util.js"); cargar("../privado/la-popular/00-datos-semilla.js"); cargar("js/00-datos-ejemplo.js"); cargar("js/01-almacen.js");
   var s = sesion ? { rol: "dueno", empresaId: sesion.empresaId, usuarioId: USR, nombre: "Ana", correo: "ana@x.com", empresa: sesion.nombre || "X" } : null;
   ctx.LP.login = { activo: !!sesion, sesion: function () { return s; }, cliente: function () { return null; } };
   cargar("js/04-sync-entidad.js");

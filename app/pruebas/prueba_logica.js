@@ -23,7 +23,7 @@ function nuevoContexto(semillaMod, almacen) {
   };
   ctx.window = ctx; ctx.LP_SIN_ASISTENTE = true;
   vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
-  ["js/02-util.js", "js/00-datos-semilla.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f }); });
+  ["js/02-util.js", "../privado/la-popular/00-datos-semilla.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f }); });
   if (semillaMod) semillaMod(ctx.LP.semilla);
   vm.runInContext(fs.readFileSync(path.join(RAIZ, "js/01-almacen.js"), "utf8"), ctx, { filename: "01-almacen.js" });
   return ctx.LP;

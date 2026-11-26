@@ -86,6 +86,8 @@ echo "✓ campos personalizados (20261123000500 y 20261123000600: los de product
 t pruebas_panel
 t pruebas_bases
 echo "✓ bases (20261121000500): alta/edición con versión e idempotencia, validación estricta, una predeterminada por tipo, permisos y aislamiento, camiones con base de salida/estacionamiento, RLS y cambios_desde (el chofer solo recibe los camiones de sus rutas), funciones cerradas, cascada"
+t pruebas_llave_unica
+echo "✓ llave (id) única: una empresa no puede reusar un id de otra en clientes, productos, variantes, camiones, rutas, ventas (línea y pago), abonos ni perfiles; la RPC no lo aplica, lo de la otra queda idéntico y no se ve"
 t pruebas_eliminar_cuenta
 t pruebas_suscripciones
 t pruebas_facturacion

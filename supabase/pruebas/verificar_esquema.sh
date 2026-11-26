@@ -4,7 +4,7 @@
 # Nunca apuntar PGURL a un Supabase real: crea y borra bases desechables lp_vfy_<pid>_*.
 #
 # Crea 4 bases (cada una con el "boot" que simula auth/storage y los roles de Supabase):
-#   A  = boot + las 40 migraciones ORIGINALES (se leen del historial de git, no de archivos del repo)
+#   A  = boot + las 40 migraciones ORIGINALES (se leen del historial de git, no de archivos del repo) + delta_llaves.sql
 #   B  = boot + SOLO el archivo consolidado
 #   AP/BP = lo mismo, pero con los privilegios por defecto abiertos de Supabase (grant all a anon/authenticated/service_role),
 #           para probar que los revokes explícitos del consolidado dejan lo mismo que las migraciones originales.
@@ -13,6 +13,7 @@ set -euo pipefail
 
 # ---- rutas (se pueden re-apuntar sin tocar el cuerpo)
 MIGRACION=${MIGRACION:-supabase/migrations/20261125000500_routero_esquema.sql}
+DELTA=supabase/pruebas/delta_llaves.sql  # cambio de llaves primarias (empresa_id,id) -> (id) + unique (empresa_id,id), aplicado sobre las 40 originales
 DIR_SQL=routero-v1                      # contiene boot.sql
 DIR_PRUEBAS=pruebas                     # contiene storage_boot.sql
 # Commit que todavía contiene las 40 migraciones originales (resultado de `git rev-parse test` al consolidar) y su carpeta de entonces.
@@ -53,9 +54,9 @@ boot() {   # $1 = base, $2 = "abiertos" para los privilegios por defecto de Supa
   psqlq "$PGURL/$1" -f "$DIR_PRUEBAS/storage_boot.sql"
   if [ "${2:-}" = abiertos ]; then psqlq "$PGURL/$1" -f "$T/defpriv.sql"; fi
 }
-aplicar_originales() { for m in "$T"/orig/*.sql; do psqlq "$PGURL/$1" -f "$m" >/dev/null; done; }
+aplicar_originales() { for m in "$T"/orig/*.sql; do psqlq "$PGURL/$1" -f "$m" >/dev/null; done; psqlq "$PGURL/$1" -f "$DELTA" >/dev/null; }   # 40 originales + delta de llaves
 
-echo "== Construyendo A (40 migraciones), B (consolidado), AP y BP (con privilegios por defecto abiertos)"
+echo "== Construyendo A (40 migraciones + delta de llaves), B (consolidado), AP y BP (con privilegios por defecto abiertos)"
 boot "${SUF}_a";            aplicar_originales "${SUF}_a"
 boot "${SUF}_b";            psqlq "$PGURL/${SUF}_b" -f "$MIGRACION" >/dev/null
 boot "${SUF}_ap" abiertos;  aplicar_originales "${SUF}_ap"

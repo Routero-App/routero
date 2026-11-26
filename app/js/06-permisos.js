@@ -3,7 +3,7 @@
    Cada persona tiene un PERFIL de su empresa (editable en Configuración → Equipo → Perfiles):
    una lista de permisos del catálogo de abajo + el alcance de ventas (propias_dia · propias · todas)
    + la pantalla inicial. El catálogo es el MISMO que usa el servidor
-   (supabase/migrations/20261119000100_routero_perfiles.sql; pruebas/prueba_perfiles.js verifica que no se desalineen).
+   (supabase/migrations/20261125000500_routero_esquema.sql; pruebas/prueba_perfiles.js verifica que no se desalineen).
    El perfil se descarga del servidor al entrar y se renueva con cada sincronización; aquí solo
    ordena lo que cada persona ve y toca. La seguridad real está en el servidor (RLS y funciones).
    Sin inicio de sesión (modo de siempre) se puede todo.

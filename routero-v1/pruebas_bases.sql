@@ -153,13 +153,22 @@ begin
   perform pg_temp.como(pg_temp.u(7));       -- dueño de OTRA empresa escribiendo en la A
   perform pg_temp.falla(format($f$select pg_temp.bg(404, 0, %L)$f$, nuevo || jsonb_build_object('id', pg_temp.id('b3',31))), '42501');
   perform pg_temp.falla(format($f$select pg_temp.bg(405, 1, %L)$f$, jsonb_build_object('id', pg_temp.id('b3',30), 'nombre', 'Hackeo')), '42501');
-  -- el dueño de B crea SU base con el mismo id que otra de A: son filas distintas; desde A no se toca la de B
-  x := pg_temp.bg(406, 0, jsonb_build_object('id', pg_temp.id('b3',30), 'nombre', 'Base de B', 'tipos', jsonb_build_array('salida'), 'direccion', 'Y'), eb);
-  if x->>'estado' <> 'aplicada' then raise exception '3b alta en B: %', x; end if;
+  -- la llave primaria es (id) sola (con (empresa_id, id) único): el dueño de B NO puede crear una base con un id que ya usa A.
+  -- Se rechaza (conflicto), la fila de A queda idéntica, B no queda con fila y B no ve la de A.
+  declare h bigint; n bigint; sqlh text := 'select (''x'' || substr(md5(b::text), 1, 15))::bit(60)::bigint from public.bases b where id=''' || pg_temp.id('b3',30) || ''' and empresa_id=''' || ea || '''';
+  begin
+    h := pg_temp.q(sqlh);
+    x := pg_temp.bg(406, 0, jsonb_build_object('id', pg_temp.id('b3',30), 'nombre', 'Base de B', 'tipos', jsonb_build_array('salida'), 'direccion', 'Y'), eb);
+    if x->>'estado' <> 'conflicto' then raise exception '3b alta en B con un id de A: %', x; end if;
+    if pg_temp.q(sqlh) is distinct from h then raise exception '3c la fila de A cambió'; end if;
+    if pg_temp.q('select count(*) from public.bases where empresa_id=''' || eb || ''' and id=''' || pg_temp.id('b3',30) || '''') <> 0 then raise exception '3c B quedó con una fila con el id de A'; end if;
+    select count(*) into n from public.bases where id = pg_temp.id('b3',30);
+    if n <> 0 then raise exception '3c B ve la fila de A'; end if;
+    -- B sigue pudiendo crear SU base con un id propio (las pruebas de lectura de abajo cuentan con ella)
+    x := pg_temp.bg(414, 0, jsonb_build_object('id', pg_temp.id('b3',33), 'nombre', 'Base de B', 'tipos', jsonb_build_array('salida'), 'direccion', 'Y'), eb);
+    if x->>'estado' <> 'aplicada' then raise exception '3d alta en B con id propio: %', x; end if;
+  end;
   perform pg_temp.como(pg_temp.u(1));
-  x := pg_temp.bg(407, 1, jsonb_build_object('id', pg_temp.id('b3',30), 'nombre', 'De A'));
-  if x->>'estado' <> 'aplicada' or pg_temp.q('select count(*) from public.bases where empresa_id='''||eb||''' and datos->>''nombre''=''Base de B''') <> 1
-     or pg_temp.q('select count(*) from public.bases where empresa_id='''||ea||''' and id='''||pg_temp.id('b3',30)||''' and datos->>''nombre''=''De A''') <> 1 then raise exception '3c aislamiento por empresa'; end if;
   -- sin escritura directa a la tabla
   perform pg_temp.falla(format($f$insert into public.bases(empresa_id,id,datos) values (%L,%L,'{}')$f$, ea, pg_temp.id('b3',40)), '42501');
   perform pg_temp.falla($f$update public.bases set datos = '{}'$f$, '42501');

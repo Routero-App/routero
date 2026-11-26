@@ -1,6 +1,6 @@
 # Guía para trabajar en Routero
 
-Para quien entra al proyecto (Luis). La guía larga del código es [`LEEME.md`](LEEME.md); esto es lo mínimo para arrancar.
+Para quien entra al proyecto (Luis). La guía larga del código es [`LEEME.md`](../app/LEEME.md); esto es lo mínimo para arrancar.
 
 ## 1. Qué hay aquí
 
@@ -16,20 +16,22 @@ Necesitas Node 22+ (y para las pruebas de navegador: Python 3 + `pip install pla
 
 ```bash
 git clone https://github.com/VBonsai7/routero && cd routero
-node build.js            # arma dist/index.html (un archivo) y dist/sitio/
+npm ci --prefix app      # esbuild (only used to minify the published files)
+node app/build.js        # arma app/dist/index.html (un archivo) y app/dist/sitio/
 ```
 
-- Para ver la app sin sincronización: abre `dist/index.html` con doble clic.
-- `index.html` directo con doble clic **no arranca**: desde la 1.2 la sincronización exige HTTPS y avisa "La sincronización requiere HTTPS". Usa `dist/index.html`, o sirve la carpeta en `http://localhost` (ojo: en localhost la sincronización sí se activa y habla con el Supabase configurado en `js/supabase-config.js`).
+- Para ver la app sin sincronización: abre `app/dist/index.html` con doble clic.
+- `index.html` directo con doble clic **no arranca**: desde la 1.2 la sincronización exige HTTPS y avisa "La sincronización requiere HTTPS". Usa `app/dist/index.html`, o sirve la carpeta en `http://localhost` (ojo: en localhost la sincronización sí se activa y habla con el Supabase configurado en `app/js/supabase-config.js`).
 
 ## 3. Pruebas (las mismas que corre GitHub en cada pull request)
 
 ```bash
-node pruebas/correr.js                       # lógica, recibos, catálogo, sync, Sheets, Drive
+node app/pruebas/correr.js                   # lógica, recibos, catálogo, sync, Sheets, Drive
+node venta/pruebas/correr.js                 # web de venta
 PGURL=postgres://postgres:CLAVE@localhost:5432 bash pruebas/sql.sh   # SQL en un PostgreSQL DESECHABLE
-python3 pruebas/e2e.py index dist            # recorrido completo en Chrome
-python3 pruebas/e2e_login.py && python3 pruebas/e2e_perfiles.py   # login, perfiles y botones por permiso (Supabase simulado)
-python3 pruebas/prueba_build.py              # armado + sitio sin internet
+python3 app/pruebas/e2e.py index dist        # recorrido completo en Chrome
+python3 app/pruebas/e2e_login.py && python3 app/pruebas/e2e_perfiles.py   # login, perfiles y botones por permiso (Supabase simulado)
+python3 app/pruebas/prueba_build.py          # armado + sitio sin internet
 ```
 
 `pruebas/sql.sh` crea y borra sus propias bases. Nunca le pases la URL de un Supabase real.
@@ -39,21 +41,21 @@ python3 pruebas/prueba_build.py              # armado + sitio sin internet
 Solo hay dos ramas: **`prod`** (lo publicado) y **`test`** (donde todos trabajamos). **No se abren pull requests** por cada cambio.
 
 1. Antes de empezar: `git checkout test && git pull --rebase`.
-2. Trabaja y haz commits directo en `test`. Antes de subir: `node pruebas/correr.js` en verde, y `git pull --rebase` otra vez para traer lo de los demás.
+2. Trabaja y haz commits directo en `test`. Antes de subir: `node app/pruebas/correr.js` en verde, y `git pull --rebase` otra vez para traer lo de los demás.
 3. `git push`. Cloudflare Pages publica `test` en su dirección fija de vista previa (**https://test.routero-wws.pages.dev**) para probarlo en el iPad.
 4. Nunca se sube directo a `prod`. Cuando Matías decide publicar: `git push origin test:prod` (lo hace Matías o Claude). Se publica sola en app.routerodispatch.com.
 5. Base de datos: cada cambio es un archivo **nuevo** en `supabase/migrations/` (nunca editar uno ya aplicado). Al llegar a `prod` se aplica en **routero-pruebas**.
 6. Claves: en el código solo va la clave *publishable* de Supabase. Nada de `service_role`, contraseñas ni OAuth de Google en el repositorio.
 7. Deja una entrada corta en la bitácora de Notion ("Bitácora Claude ↔ ChatGPT – La Popular") con lo que hiciste.
 
-## 5. Mapa rápido del código
+## 5. Mapa rápido del código (rutas dentro de `app/`)
 
 | Archivo | Qué hace |
 |---|---|
-| `js/00-datos-semilla.js` | Catálogo y configuración inicial (se genera con `node herramientas/generar-semilla.js`) |
+| `js/00-datos-semilla.js` | Configuración inicial (semilla NEUTRA; el catálogo real del piloto es `privado/la-popular/00-datos-semilla.js`, generado con `node privado/la-popular/herramientas/generar-semilla.js`, y nunca se publica) |
 | `js/01-almacen.js` | Datos: IndexedDB, cálculos de venta (centavos), pagos, inventario, numeración |
 | `js/03-sync.js` | Sincronización con Supabase; aquí está el inicio de sesión actual (`vincular` → `signInWithPassword`) |
-| `js/07-fotos.js` | Fotos de referencia de productos: validación segura, miniaturas, visor y reducción de fotos propias. Las fotos de una empresa son datos suyos en `datos-empresas/<empresa>/` |
+| `js/07-fotos.js` | Fotos de referencia de productos: validación segura, miniaturas, visor y reducción de fotos propias. Las fotos de una empresa son datos suyos (las del piloto: `privado/la-popular/datos-empresas/`) |
 | `js/10-app.js` | Arranque de la interfaz, menú y rutas (`#/pantalla`) |
 | `js/11-comunes.js` | Piezas compartidas: modales, buscadores, firma |
 | `js/2x-*.js` | Una pantalla por archivo: inicio, punto de venta, ventas, clientes, catálogo, inventario, entregas, pagos, configuración, importar |
@@ -70,7 +72,7 @@ Solo hay dos ramas: **`prod`** (lo publicado) y **`test`** (donde todos trabajam
 
 - **Login y roles.** Hoy cada iPad entra con un usuario de prueba (`prueba1@routero.app`, `prueba2@routero.app`) registrado como dispositivo en `lp_private.devices`. En el diseño multiempresa (`routero-v1/`) el acceso va por `public.membresias` con roles (dueño, despacho, vendedor, chofer) y las políticas RLS ya filtran por empresa. El login nuevo debe leer la membresía del usuario y mostrar/ocultar pantallas según el rol.
 - **Bases de datos.** Partir de `routero-v1/20261114_routero_v1.sql`. Lo que falta según la revisión del 14 nov: escrituras para ventas, líneas, pagos, movimientos, rutas, membresías e invitaciones (RPC transaccionales), y que cada empresa conserve al menos un dueño activo. Pruebas SQL en `routero-v1/` que fallen si algo se cuela entre empresas.
-- **Retoques de interfaz.** La app se usa en iPad horizontal (1194×834) y teléfono (390×844). Áreas táctiles ≥ 44 px; está pensada para un usuario mayor y poco técnico: letra grande, pocos pasos. `python3 pruebas/revision_visual.py` saca capturas de todas las pantallas.
+- **Retoques de interfaz.** La app se usa en iPad horizontal (1194×834) y teléfono (390×844). Áreas táctiles ≥ 44 px; está pensada para un usuario mayor y poco técnico: letra grande, pocos pasos. `python3 app/pruebas/revision_visual.py` saca capturas de todas las pantallas.
 
 ## 7. Aviso importante: `supabase/migrations/` mezcla el piloto y Routero
 
@@ -93,6 +95,6 @@ Cada persona tiene un **perfil** de su empresa (tabla `perfiles`): una lista de 
 políticas RLS y en las funciones RPC); el cliente solo oculta lo que no se puede hacer.
 
 Para agregar un permiso: (1) una migración NUEVA que lo inserte en `routero_private.permisos_catalogo` y lo exija donde corresponda;
-(2) agregarlo a `CATALOGO` en `js/06-permisos.js` (misma clave, mismo orden: `pruebas/prueba_perfiles.js` falla si se desalinean);
+(2) agregarlo a `CATALOGO` en `js/06-permisos.js` (misma clave, mismo orden: `app/pruebas/prueba_perfiles.js` falla si se desalinean);
 (3) ocultar en la pantalla el botón o la ruta con `LP.permisos.puede("clave")`; (4) una prueba que falle sin el cambio.
 Nunca se decide por el nombre del rol ni por el nombre del vendedor: las ventas se filtran por la PERSONA que las creó (`creada_por`).

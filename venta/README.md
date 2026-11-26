@@ -1,4 +1,4 @@
-# Web de venta de Routero (`sitio-venta/`)
+# Web de venta de Routero (`venta/`)
 
 Sitio estático (HTML + CSS, **sin JavaScript en el navegador**) para vender Routero: inicio, precios, preguntas frecuentes, contacto y los documentos legales. En inglés, con selector a español (`/es/…`). Arquitectura prevista:
 
@@ -13,9 +13,9 @@ El dominio aún no está comprado: las direcciones son **configuración** (`conf
 ## Carpeta
 
 ```
-sitio-venta/
+venta/
   config.json          APP_URL (https://app.routerodispatch.com), SITE_URL, parámetro de alta, soporte, pagosHabilitados:false
-  build.js             node sitio-venta/build.js  ->  dist-venta/   (también: --salida carpeta)
+  build.js             node venta/build.js  ->  venta/dist/   (también: --salida carpeta); minifica HTML y CSS (minificar.js)
   paginas.js legal.js  HTML de las páginas y conversión de legal/*.md a HTML
   i18n/en.json es.json Diccionarios propios de la web (no usa los de la app); el armado falla si no tienen las mismas claves
   css/sitio.css        Estilos (fuentes propias, sin recursos externos)
@@ -25,16 +25,19 @@ sitio-venta/
   herramientas/        generar-planes.js, capturas.py, og.py
   COBROS.md            Diseño del cobro con Stripe Checkout (no implementado)
   capturas-revision/   Capturas de la página para revisión (las genera la prueba con --capturas)
+  pruebas/             prueba_*.js (node venta/pruebas/correr.js) y e2e_sitio_venta.py
+  (shared with the web app: ../app/legal/ documents and config.json, ../app/iconos/; plans come from ../supabase/migrations)
 ```
 
 ## Comandos
 
 ```bash
-node sitio-venta/build.js                          # arma dist-venta/
-node sitio-venta/herramientas/generar-planes.js    # regenera datos/planes.json desde supabase/migrations (--verificar para solo comprobar)
-python3 sitio-venta/herramientas/capturas.py       # regenera img/app-*.webp con el material de prueba aleatorio de la app (semilla fija)
-python3 sitio-venta/herramientas/og.py             # regenera img/og.png (después de armar)
-python3 pruebas/e2e_sitio_venta.py [--capturas]    # prueba en Chrome (necesita Playwright y Google Chrome)
+node venta/build.js                                # arma venta/dist/
+node venta/herramientas/generar-planes.js          # regenera datos/planes.json desde supabase/migrations (--verificar para solo comprobar)
+python3 venta/herramientas/capturas.py             # regenera img/app-*.webp con el material de prueba aleatorio de la app (semilla fija)
+python3 venta/herramientas/og.py                   # regenera img/og.png (después de armar)
+node venta/pruebas/correr.js                       # pruebas de Node
+python3 venta/pruebas/e2e_sitio_venta.py [--capturas]   # prueba en Chrome (necesita Playwright y Google Chrome)
 ```
 
 `APP_URL`, `SITE_URL` y `BUY_URL` también se pueden pasar como variables de entorno al armar (pisan a `config.json`); deben ser `https://` sin ruta.
@@ -64,14 +67,14 @@ Salen de `datos/planes.json`, generado por `herramientas/generar-planes.js` desd
 ## Publicarla (Cloudflare Pages, proyecto `routero-venta`, dominio raíz)
 
 Se publica en Cloudflare Pages. La configuración exacta está en
-[`../DESPLIEGUE.md`](../DESPLIEGUE.md): raíz = repositorio, build `node herramientas/build-pages.js venta`, salida `sitio-venta/dist`,
+[`../docs/DESPLIEGUE.md`](../docs/DESPLIEGUE.md): raíz = repositorio, build `node herramientas/build-pages.js venta`, salida `sitio-venta/dist` (compatibility shim; new settings in the root `README.md`),
 variables `NODE_VERSION=22`, `APP_URL=https://app.routerodispatch.com`, `SITE_URL=https://routerodispatch.com`.
 Además: en Supabase (Authentication -> URL Configuration) agregar `https://app.routerodispatch.com` a *Site URL / Redirect URLs*, y
 actualizar el enlace de eliminar cuenta que usan las tiendas cuando cambie la dirección de la app.
 
 ## Pruebas y CI
 
-`pruebas/e2e_sitio_venta.py` arma el sitio y recorre todas las páginas en en/es: sin errores ni avisos de consola, 0 peticiones externas, enlaces internos y anclas válidos, CTAs hacia `APP_URL`, sin "La Popular" ni marcas reales, sin contenido en línea, axe-core WCAG A/AA, sin desbordes en móvil, CSP, sitemap y cambio de `APP_URL`/`SITE_URL` por entorno. Corre en `.github/workflows/pruebas.yml` (job `navegador`; el armado y `generar-planes.js --verificar` en el job `logica`).
+`venta/pruebas/e2e_sitio_venta.py` arma el sitio y recorre todas las páginas en en/es: sin errores ni avisos de consola, 0 peticiones externas, enlaces internos y anclas válidos, CTAs hacia `APP_URL`, sin "La Popular" ni marcas reales, sin contenido en línea, axe-core WCAG A/AA, sin desbordes en móvil, CSP, sitemap y cambio de `APP_URL`/`SITE_URL` por entorno. Corre en `.github/workflows/pruebas.yml` (job `navegador`; el armado y `generar-planes.js --verificar` en el job `logica`).
 
 ## Pendientes (Matías)
 

@@ -4,7 +4,7 @@ La web se genera desde registros JSON. No necesitas modificar `paginas.js`, `exp
 
 ## Desde la interfaz de GitHub
 
-1. Abre [sitio-venta/contenido](https://github.com/VBonsai7/routero/tree/test/sitio-venta/contenido).
+1. Abre [venta/contenido](https://github.com/VBonsai7/routero/tree/test/venta/contenido).
 2. Entra en la colección y abre el registro. Pulsa el lápiz para editar. Para uno nuevo, usa **Add file → Create new file** y copia la estructura de un registro de esa colección.
 3. Cambia los textos `en` y `es`, los títulos/descripciones de SEO y el estado. Conserva las claves entre comillas y la sintaxis JSON. Cada archivo se llama exactamente `<slug>.json`.
 4. Guarda con **Commit directly to the `test` branch** (sin pull request). Las pruebas revisan traducciones, estados, imágenes, enlaces y accesibilidad; Cloudflare lo publica en la vista previa de `test`.
@@ -51,7 +51,7 @@ Ejemplo de una novedad nueva:
 
 ## Imágenes, SEO y seguridad
 
-Las capturas usan rutas locales de `sitio-venta/img/`, con imagen y `alt` en ambos idiomas, ancho y alto. Usa solo material propio o con derechos verificados y datos inventados. Los textos se tratan como texto, no como HTML ejecutable.
+Las capturas usan rutas locales de `venta/img/`, con imagen y `alt` en ambos idiomas, ancho y alto. Usa solo material propio o con derechos verificados y datos inventados. Los textos se tratan como texto, no como HTML ejecutable.
 
 Los campos SEO de guías y soluciones se usan en sus páginas individuales. Las funciones, preguntas y capturas se reutilizan dentro de páginas compartidas. Canonical, idiomas equivalentes, sitemap y CSS versionado se generan automáticamente.
 
@@ -64,8 +64,8 @@ La edición usa los permisos existentes de GitHub. No es un CMS con permisos por
 ## Comprobación local opcional
 
 ```text
-node sitio-venta/build.js
-node pruebas/prueba_contenido_web.js
-node pruebas/prueba_sitio_cache.js
-python pruebas/e2e_sitio_venta.py --capturas
+node venta/build.js
+node venta/pruebas/prueba_contenido_web.js
+node venta/pruebas/prueba_sitio_cache.js
+python venta/pruebas/e2e_sitio_venta.py --capturas
 ```

@@ -1,26 +1,27 @@
 #!/usr/bin/env python3
-"""Genera las capturas de la web de venta (sitio-venta/img/) con Playwright.
+"""Genera las capturas de la web de venta (venta/img/) con Playwright.
 Usa el material de prueba ALEATORIO de la app (LP.ejemplo, con semilla fija para que sea repetible): negocios, productos y precios inventados.
-Arma una copia TEMPORAL de la app con la semilla neutra (sin datos de ninguna empresa real) y nunca toca la semilla del repositorio.
-Uso: python3 sitio-venta/herramientas/capturas.py        (necesita Playwright y Google Chrome)"""
+Arma una copia TEMPORAL de la app (app/, cuya semilla ya es la neutra: sin datos de ninguna empresa real).
+Uso: python3 venta/herramientas/capturas.py        (necesita Playwright y Google Chrome)"""
 import os, sys, shutil, subprocess, tempfile, io
 from playwright.sync_api import sync_playwright
 from PIL import Image
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-SALIDA = os.path.join(RAIZ, "sitio-venta", "img")
+APP = os.path.join(RAIZ, "app")
+SALIDA = os.path.join(RAIZ, "venta", "img")
 RECORTE = {"x": 240, "y": 0, "width": 1040, "height": 440}   # sin la barra lateral: más legible en miniatura
 SEMILLA = 20261123
 NOMBRE = "Sample Distributing"
-IGNORAR = shutil.ignore_patterns(".git", "dist", "dist-venta", "node_modules", "pruebas", "auditoria", "app-nativa", "routero-v1", "sitio-venta", "datos-empresas", "__pycache__")
+IGNORAR = shutil.ignore_patterns("dist", "node_modules", "pruebas", "auditoria", "app-nativa", ".env", "__pycache__")
 
 
 def armar_app():
     tmp = tempfile.mkdtemp(prefix="routero-capturas-")
     app = os.path.join(tmp, "app")
-    shutil.copytree(RAIZ, app, ignore=IGNORAR)
-    subprocess.run(["node", "herramientas/semilla-privada.js"], cwd=app, check=True, stdout=subprocess.DEVNULL)
-    subprocess.run(["node", "build.js"], cwd=app, check=True, stdout=subprocess.DEVNULL)
+    shutil.copytree(APP, app, ignore=IGNORAR)
+    entorno = {k: v for k, v in os.environ.items() if not k.startswith("ROUTERO_")}   # local build: login off
+    subprocess.run(["node", "build.js"], cwd=app, check=True, stdout=subprocess.DEVNULL, env=entorno)
     return tmp, os.path.join(app, "dist", "index.html")
 
 

@@ -66,13 +66,13 @@ Events from a different Stripe customer than the one already linked to the compa
 7. **Go live**: same steps with live keys (`sk_live_…`, a live webhook secret and live price ids). Before charging real customers:
    - [x] Terms and Refund policy updated for online card payments and published (`legal/config.json` → `publicado: true`, version 2026-11-25, Nov 25, 2026).
    - [ ] Sales tax decision with an accountant (NY and PA tax SaaS; NJ generally does not). Stripe Tax can be added later.
-   - [ ] `pagosHabilitados: true` in `sitio-venta/config.json` and `legal/config.json` so the public site and legal texts say online payment is available.
+   - [ ] `pagosHabilitados: true` in `venta/config.json` and `app/legal/config.json` so the public site and legal texts say online payment is available.
 
 ## Tests
 
-- `pruebas/prueba_stripe.js` (Node): signature, event summaries (old and new invoice shapes), checkout session, CORS/JWT/errors, portal, webhook retries.
+- `app/pruebas/prueba_stripe.js` (Node): signature, event summaries (old and new invoice shapes), checkout session, CORS/JWT/errors, portal, webhook retries.
 - `routero-v1/pruebas_stripe.sql`: prices and founding plans, switch, permissions, consents, own plan, extra people, webhook idempotency and effects, and the new-customer offer (eligibility, ledger, deletion, operator RPC).
-- `pruebas/e2e_facturacion.py`: preview unchanged while off; live checkout with simulated functions (consents, yearly, Stripe-only redirects, portal, return notice).
+- `app/pruebas/e2e_facturacion.py`: preview unchanged while off; live checkout with simulated functions (consents, yearly, Stripe-only redirects, portal, return notice).
 
 ## New-customer Distribution offer (approved Nov 25, 2026; migration `20261125000300_routero_oferta_distribucion.sql`)
 

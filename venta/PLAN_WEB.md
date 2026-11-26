@@ -25,7 +25,7 @@ Cada página tiene equivalente /es/. La cabecera muestra Producto, Cómo empezar
 
 ## Colecciones y campos
 
-Un archivo JSON por registro en sitio-venta/contenido/<colección>/<slug>.json. Se edita o agrega ese archivo sin modificar HTML, CSS ni las plantillas.
+Un archivo JSON por registro en venta/contenido/<colección>/<slug>.json. Se edita o agrega ese archivo sin modificar HTML, CSS ni las plantillas.
 
 | Colección | Campos específicos | Reutilización |
 |---|---|---|

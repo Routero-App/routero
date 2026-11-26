@@ -5,6 +5,10 @@ Netlify pausó las publicaciones (créditos agotados). Ahora todo se publica en 
 
 ## 1. Proyecto `routero` (la app) → `app.routerodispatch.com`
 
+> **Reorganization (Nov 2026):** the app now lives in `app/` and the sales site in `venta/`. The settings below keep working through
+> the compatibility shim `herramientas/build-pages.js`; the new settings to switch to (root directory `app` / `venta`) and the
+> required variables `ROUTERO_SUPABASE_URL` / `ROUTERO_SUPABASE_KEY` (project `routero`) are in the root `README.md`, "Cloudflare Pages".
+
 Workers & Pages → Create → Pages → Connect to Git → este repositorio:
 
 | Campo | Valor |
@@ -22,8 +26,8 @@ sin la clave del piloto → escribe `dist/sitio/_headers` → `herramientas/veri
 algo (clave del piloto, archivos internos, scripts en línea, `_headers` distinto de la fuente…) el build falla y **no se publica**.
 
 **Cabeceras de seguridad:** Cloudflare Pages usa `dist/sitio/_headers`. Su única fuente es
-`herramientas/cabeceras.js` (CSP estricta, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, HSTS). Para
-cambiar una cabecera se edita SOLO ese archivo; `pruebas/prueba_csp.js` y `pruebas/e2e_csp.py` fallan si `_headers` no coincide.
+`app/herramientas/cabeceras.js` (CSP estricta, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, HSTS). Para
+cambiar una cabecera se edita SOLO ese archivo; `app/pruebas/prueba_csp.js` y `app/pruebas/e2e_csp.py` fallan si `_headers` no coincide.
 No hace falta `_redirects`: la app navega con `#/rutas`.
 
 ## 2. Proyecto `routero-venta` (web de venta) → `routerodispatch.com`
@@ -39,9 +43,9 @@ No hace falta `_redirects`: la app navega con `#/rutas`.
 | Environment variables | `NODE_VERSION` = `22`, `APP_URL` = `https://app.routerodispatch.com`, `SITE_URL` = `https://routerodispatch.com` |
 
 Esta es la forma recomendada (comprueba además que los planes coincidan con las migraciones). Alternativa equivalente:
-Root directory `sitio-venta`, Build command `node build.js --salida dist`, Build output directory `dist`.
-`APP_URL` decide adónde apuntan los botones "Crear cuenta"/"Entrar" (si falta, se usa el valor de `sitio-venta/config.json`). `sitio-venta/build.js` ya escribe su `_headers` (formato compatible con Pages, comprobado en
-`pruebas/prueba_csp.js`) y un `404.html`, que Pages sirve solo para las rutas que no existen.
+Root directory `venta`, Build command `node build.js --salida dist`, Build output directory `dist`.
+`APP_URL` decide adónde apuntan los botones "Crear cuenta"/"Entrar" (si falta, se usa el valor de `venta/config.json`). `venta/build.js` ya escribe su `_headers` (formato compatible con Pages, comprobado en
+`app/pruebas/prueba_csp.js`) y un `404.html`, que Pages sirve solo para las rutas que no existen.
 
 ## 3. Dominios personalizados
 
@@ -65,14 +69,13 @@ el iPad) o desactivar en Settings → Builds & deployments → *Preview deployme
 - `_headers`: máximo 100 reglas y 2000 caracteres por cabecera. `_redirects`: 2000 estáticas + 100 dinámicas.
 
 Con dos proyectos, cada push a `prod` gasta 2 builds. Si se acercan al límite: desactivar vistas previas en `routero-venta` o usar
-*Build watch paths* (p. ej. `sitio-venta/*`, `legal/*`, `iconos/*` para la venta).
+*Build watch paths* (p. ej. `venta/*`, `app/legal/*`, `app/iconos/*` para la venta).
 
 ## 5. Probar en local lo mismo que publica Pages
 
 ```bash
-node herramientas/build-pages.js app && node herramientas/verificar-sitio-publicado.js
-git checkout js/00-datos-semilla.js         # el build reescribe la semilla del árbol de trabajo
+node herramientas/build-pages.js app        # needs ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY (environment or app/.env)
 node herramientas/build-pages.js venta
-python3 pruebas/e2e_csp.py                  # dist/sitio servido con su _headers, en Chrome
-python3 pruebas/servidor_pages.py           # servidor local con las cabeceras de dist/sitio/_headers
+python3 app/pruebas/e2e_csp.py              # app/dist/sitio servido con su _headers, en Chrome (Supabase falso)
+python3 app/pruebas/servidor_pages.py       # servidor local con las cabeceras de app/dist/sitio/_headers
 ```

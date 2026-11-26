@@ -1,9 +1,10 @@
 "use strict";
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), path = require("node:path"), os = require("node:os"), cp = require("node:child_process");
-const { validar, leerColecciones } = require("../sitio-venta/colecciones.js");
-const root = path.join(__dirname, "..");
-const origen = path.join(root, "sitio-venta", "contenido");
+const { validar, leerColecciones } = require("../colecciones.js");
+const root = path.join(__dirname, "..");   // venta/
+const app = path.join(root, "..", "app");   // legal documents and icons shared with the web app
+const origen = path.join(root, "contenido");
 const copia = x => JSON.parse(JSON.stringify(x));
 const feature = JSON.parse(fs.readFileSync(path.join(origen, "features", "pos.json"), "utf8"));
 assert.equal(validar(feature, "features").slug, "pos");
@@ -14,11 +15,11 @@ const demo = JSON.parse(fs.readFileSync(path.join(origen, "demos", "pos.json"), 
 const noAlt = copia(demo); delete noAlt.alt.es; assert.throws(() => validar(noAlt, "demos"));
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "routero-public-content-"));
 try {
-  const site = path.join(tmp, "sitio-venta");
-  fs.cpSync(path.join(root, "sitio-venta"), site, { recursive: true, filter: source => !["dist", "capturas-revision"].includes(path.basename(source)) });
-  fs.cpSync(path.join(root, "legal"), path.join(tmp, "legal"), { recursive: true });
-  fs.mkdirSync(path.join(tmp, "iconos"));
-  for (const f of ["routero.svg", "icono-180.png"]) fs.copyFileSync(path.join(root, "iconos", f), path.join(tmp, "iconos", f));
+  const site = path.join(tmp, "venta");
+  fs.cpSync(root, site, { recursive: true, filter: source => !["dist", "capturas-revision", "pruebas"].includes(path.basename(source)) });
+  fs.cpSync(path.join(app, "legal"), path.join(tmp, "app", "legal"), { recursive: true });
+  fs.mkdirSync(path.join(tmp, "app", "iconos"));
+  for (const f of ["routero.svg", "icono-180.png"]) fs.copyFileSync(path.join(app, "iconos", f), path.join(tmp, "app", "iconos", f));
   const dir = path.join(site, "contenido"), announcements = path.join(dir, "announcements");
   const now = new Date("2026-11-25T12:00:00Z");
   const save = (slug, data) => fs.writeFileSync(path.join(announcements, slug + ".json"), JSON.stringify(Object.assign(copia(feature), { slug, group: undefined }, data)));

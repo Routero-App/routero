@@ -1,22 +1,24 @@
 #!/usr/bin/env python3
 """
-pruebas/e2e_sitio_venta.py — web de venta (sitio-venta/ -> dist-venta/) en Chrome con Playwright.
-Arma el sitio (node sitio-venta/build.js), lo sirve en http://127.0.0.1 y recorre TODAS las páginas en inglés y en español:
+pruebas/e2e_sitio_venta.py — web de venta (venta/ -> venta/dist/) en Chrome con Playwright.
+Arma el sitio (node venta/build.js), lo sirve en http://127.0.0.1 y recorre TODAS las páginas en inglés y en español:
   · sin errores ni avisos de consola, sin errores de página, 0 peticiones fuera del propio sitio (ni fuentes, ni analítica);
   · un solo <h1>, <html lang> correcto, título y descripción, canonical y alternativas hreflang;
   · enlaces internos válidos (archivo y ancla #id existen), y el selector de idioma lleva a la misma página en el otro idioma;
   · CTAs: "Start free trial"/"Buy a plan" -> APP_URL/?crear=1 y "Sign in" -> APP_URL; el resto de enlaces externos solo mailto:;
   · sin "La Popular" ni marcas/datos reales; sin scripts, estilos ni manejadores en línea; CSP estricta en _headers;
   · APP_URL/SITE_URL son configuración: cambiarlos al armar cambia CTAs y sitemap.
-Uso: python3 pruebas/e2e_sitio_venta.py [--capturas]   (--capturas guarda inicio, precios y móvil en sitio-venta/capturas-revision/)
+Uso: python3 venta/pruebas/e2e_sitio_venta.py [--capturas]   (--capturas guarda inicio, precios y móvil en venta/capturas-revision/)
 """
 import os, re, sys, json, subprocess, threading, http.server, functools, tempfile, shutil
 from urllib.parse import urlparse, unquote
 from playwright.sync_api import sync_playwright
 
-RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-DIST = os.path.join(RAIZ, "dist-venta")
-CONFIG = json.load(open(os.path.join(RAIZ, "sitio-venta", "config.json"), encoding="utf-8"))
+VENTA = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+RAIZ = os.path.dirname(VENTA)   # repository root
+APP_DIR = os.path.join(RAIZ, "app")   # shared with the web app: legal/config.json and the axe-core copy used by its tests
+DIST = os.path.join(VENTA, "dist")
+CONFIG = json.load(open(os.path.join(VENTA, "config.json"), encoding="utf-8"))
 APP = CONFIG["APP_URL"].rstrip("/")
 PROHIBIDAS = ["la popular", "popular distributor", "thepopulardistributor", "phillybevtax", "267-304", "267 304", "lapopular",
               "coca-cola", "coca cola", "pepsi", "gatorade", "red bull", "monster energy", "nestle", "nestlé", "fiji water", "poland spring", "arizona"]
@@ -52,8 +54,8 @@ def main():
     capturas = "--capturas" in sys.argv
     n = [0]
     def paso(t): n[0] += 1; print("  %2d. %s" % (n[0], t), flush=True)
-    subprocess.run(["node", os.path.join(RAIZ, "sitio-venta", "build.js")], check=True, stdout=subprocess.DEVNULL)
-    subprocess.run(["node", os.path.join(RAIZ, "sitio-venta", "herramientas", "generar-planes.js"), "--verificar"], check=True, stdout=subprocess.DEVNULL)
+    subprocess.run(["node", os.path.join(VENTA, "build.js")], check=True, stdout=subprocess.DEVNULL)
+    subprocess.run(["node", os.path.join(VENTA, "herramientas", "generar-planes.js"), "--verificar"], check=True, stdout=subprocess.DEVNULL)
     lista = paginas()
     assert len(lista) >= 26 and len(lista) % 2 == 0, lista                       # 4 páginas + 4 legales, en dos idiomas
     paso("Armado correcto: %d páginas (en y es)" % len(lista))
@@ -163,7 +165,7 @@ def main():
 
         pg.goto(origen + "/pricing/")
         # precios: salen de planes.json (definitivos desde el 25 nov 2026: sin aviso de propuesta)
-        planes = json.load(open(os.path.join(RAIZ, "sitio-venta", "datos", "planes.json"), encoding="utf-8"))
+        planes = json.load(open(os.path.join(VENTA, "datos", "planes.json"), encoding="utf-8"))
         assert planes["definitivo"] is True
         texto = pg.inner_text("main")
         for pl in planes["planes"]:
@@ -183,14 +185,14 @@ def main():
         for l, pre in (("en", ""), ("es", "/es")):
             for s, frag in (("terms", "Matias Velasquez"), ("privacy", "routero.support@gmail.com"), ("refunds", "routero.support@gmail.com"), ("cookies", "cookies")):
                 pg.goto("%s%s/legal/%s/" % (origen, pre, s)); assert frag.lower() in pg.inner_text("main").lower(), (l, s)
-                publicado = json.load(open(os.path.join(RAIZ, "legal", "config.json"), encoding="utf-8"))["publicado"]
+                publicado = json.load(open(os.path.join(APP_DIR, "legal", "config.json"), encoding="utf-8"))["publicado"]
                 assert pg.locator('meta[name="robots"][content="noindex"]').count() == (0 if publicado else 1), "noindex solo en borrador"
                 assert "[PENDIENTE" not in pg.inner_text("main")
                 if publicado: assert "to be set" not in pg.inner_text("main") and "Draft" not in pg.inner_text("main") and "Borrador" not in pg.inner_text("main")
         paso("Legales (terms, privacy, refunds, cookies; en y es) generados desde legal/*.md; noindex y aviso de borrador solo mientras legal/config.json no esté publicado")
 
         # axe-core (WCAG 2.x A/AA) en todas las páginas, escritorio y móvil
-        axe = open(os.path.join(RAIZ, "pruebas", "vendor", "axe.min.js"), encoding="utf-8").read()
+        axe = open(os.path.join(APP_DIR, "pruebas", "vendor", "axe.min.js"), encoding="utf-8").read()
         malas = []
         for ruta in lista:
             pg.goto(origen + ruta); pg.evaluate("() => document.querySelectorAll('details').forEach(d => d.open = true)"); pg.evaluate(axe)
@@ -216,7 +218,7 @@ def main():
         paso("Móvil 360 px: ninguna página se desborda en horizontal")
 
         if capturas:
-            salida = os.path.join(RAIZ, "sitio-venta", "capturas-revision"); os.makedirs(salida, exist_ok=True)
+            salida = os.path.join(VENTA, "capturas-revision"); os.makedirs(salida, exist_ok=True)
             c2 = nav.new_context(viewport={"width": 1360, "height": 900}); c2.route("**/*", filtro); p2 = c2.new_page()
             def recorrer(pagina):   # baja por toda la página para que Chrome pinte las imágenes antes de la captura completa
                 alto = pagina.evaluate("() => document.documentElement.scrollHeight")
@@ -228,7 +230,7 @@ def main():
                 p2.screenshot(path=os.path.join(salida, "%s.png" % nombre), full_page=True)
             pm.goto(origen + "/"); pm.evaluate("() => document.querySelectorAll('img[loading=lazy]').forEach(i => i.loading = 'eager')"); pm.wait_for_timeout(3500); recorrer(pm)
             pm.screenshot(path=os.path.join(salida, "movil.png"), full_page=True)
-            paso("Capturas guardadas en sitio-venta/capturas-revision/ (inicio, precios, móvil)")
+            paso("Capturas guardadas en venta/capturas-revision/ (inicio, precios, móvil)")
         nav.close()
     srv.shutdown()
 
@@ -242,7 +244,7 @@ def main():
     assert "script-src 'none'" in h and "default-src 'none'" in h and "unsafe-inline" not in h and "unsafe-eval" not in h and "frame-ancestors 'none'" in h
     assert not re.search(r"https?://(?!routerodispatch)", re.sub(r"[^\n]*(?:Sitemap)[^\n]*", "", h)), "la CSP no debe nombrar orígenes externos"
     robots = open(os.path.join(DIST, "robots.txt")).read(); sm = open(os.path.join(DIST, "sitemap.xml"), encoding="utf-8").read()
-    legal_pub = json.load(open(os.path.join(RAIZ, "legal", "config.json"), encoding="utf-8"))["publicado"]
+    legal_pub = json.load(open(os.path.join(APP_DIR, "legal", "config.json"), encoding="utf-8"))["publicado"]
     assert "Sitemap:" in robots and "hreflang=\"es\"" in sm, "sitemap"
     if legal_pub: assert sm.count("<loc>") == len(lista) and "/legal/" in sm, "sitemap: con los legales publicados"
     else: assert sm.count("<loc>") == len(lista) - 8 and "/legal/" not in sm, "sitemap: solo páginas indexables"
@@ -252,11 +254,11 @@ def main():
     tmp = tempfile.mkdtemp(prefix="venta-")
     try:
         env = dict(os.environ, APP_URL="https://app.ejemplo.test", SITE_URL="https://www.ejemplo.test")
-        subprocess.run(["node", os.path.join(RAIZ, "sitio-venta", "build.js"), "--salida", tmp], check=True, env=env, stdout=subprocess.DEVNULL)
+        subprocess.run(["node", os.path.join(VENTA, "build.js"), "--salida", tmp], check=True, env=env, stdout=subprocess.DEVNULL)
         home = open(os.path.join(tmp, "index.html"), encoding="utf-8").read()
         assert 'href="https://app.ejemplo.test/?crear=1"' in home and 'href="https://app.ejemplo.test/" data-cta="signin"' in home and "routero.netlify.app" not in home
         assert "https://www.ejemplo.test/sitemap.xml" in open(os.path.join(tmp, "robots.txt")).read()
-        assert subprocess.run(["node", os.path.join(RAIZ, "sitio-venta", "build.js"), "--salida", tmp], env=dict(os.environ, APP_URL="http://inseguro"), capture_output=True).returncode != 0
+        assert subprocess.run(["node", os.path.join(VENTA, "build.js"), "--salida", tmp], env=dict(os.environ, APP_URL="http://inseguro"), capture_output=True).returncode != 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     paso("APP_URL / SITE_URL por variable de entorno cambian CTAs, canonical y sitemap; una dirección que no es https:// se rechaza")

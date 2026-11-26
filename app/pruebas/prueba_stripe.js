@@ -7,7 +7,7 @@ var ok = 0, mal = 0, cola = [];
 function prueba(n, f) { cola.push([n, f]); }
 
 (async function () {
-  var S = await import(require("url").pathToFileURL(path.join(__dirname, "..", "supabase/functions/_shared/stripe.mjs")));
+  var S = await import(require("url").pathToFileURL(path.join(__dirname, "..", "..", "supabase/functions/_shared/stripe.mjs")));
   var EMP = "ec000000-0000-0000-0000-000000000001", APP = "https://app.routerodispatch.com", SEC = "whsec_prueba";
 
   function req(metodo, cuerpo, cab) {

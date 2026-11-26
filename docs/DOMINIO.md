@@ -11,7 +11,7 @@ El código ya apunta al dominio nuevo. Falta lo que solo se hace en los paneles.
 1. **Site URL:** `https://app.routerodispatch.com`
 2. **Redirect URLs** (añadir):
    - `https://app.routerodispatch.com/**`
-   - `app.routero://**` (mantener: es el esquema de la app nativa, `appId` de `app-nativa/identidad.json`)
+   - `app.routero://**` (mantener: es el esquema de la app nativa, `appId` de `app/app-nativa/identidad.json`)
 
 Repita lo mismo en el proyecto de producción cuando exista.
 

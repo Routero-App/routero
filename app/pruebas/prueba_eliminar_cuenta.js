@@ -2,7 +2,7 @@
 var assert=require("assert"),fs=require("fs"),path=require("path"),vm=require("vm");
 var raiz=path.join(__dirname,"..");
 async function main(){
- var nucleo=await import(require("url").pathToFileURL(path.join(raiz,"supabase/functions/_shared/borrado.mjs")));
+ var nucleo=await import(require("url").pathToFileURL(path.join(raiz,"../supabase/functions/_shared/borrado.mjs")));
  var llamadas=[],storage=new Map([["compartida","foto"],["empresa/foto","borrar"]]),propiedad=new Map([["compartida","usuario"]]),fallo=false,authFallo=false;
  var b={id:"job",usuario_id:"usuario",lease:"lease",tipo:"cuenta",estado:"procesando",fotos:["empresa/foto"],objetos_compartidos:[{bucket:"routero-fotos",name:"compartida"}]};
  function error404(){return {error:{statusCode:"404"}};}

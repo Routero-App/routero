@@ -1,10 +1,13 @@
 node_modules/
 dist/
-pruebas/capturas/
 *.log
 .env
 .env.*
+!.env.example
 __pycache__/
 *.pyc
+# test screenshots and legacy output folders
+app/pruebas/capturas/
 dist-venta/
 sitio-venta/dist/
+venta/dist/

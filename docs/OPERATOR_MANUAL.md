@@ -118,7 +118,7 @@ Card payments run through Stripe and stay **off** until the operator turns them 
 6. Turn on Stripe's payment and receipt emails, and the 15-day reminder for yearly renewals.
 7. Pay with Stripe's test card end to end, then switch to live keys and turn payments on in Routero admin.
 
-Full steps are in [`sitio-venta/COBROS.md`](../sitio-venta/COBROS.md).
+Full steps are in [`sitio-venta/COBROS.md`](../venta/COBROS.md).
 
 **Refunds**
 
@@ -154,7 +154,7 @@ In Cloudflare Pages, open the project's deployments and roll back to the last go
 
 **Native apps**
 
-iOS builds run on Codemagic (no Mac needed). Store listings and the checklist live in [`app-nativa/TIENDAS.md`](../app-nativa/TIENDAS.md) and `app-nativa/FICHA_TIENDAS.md`. Store screenshots use sample data only.
+iOS builds run on Codemagic (no Mac needed). Store listings and the checklist live in [`app-nativa/TIENDAS.md`](../app/app-nativa/TIENDAS.md) and `app-nativa/FICHA_TIENDAS.md`. Store screenshots use sample data only.
 
 ## Customer support
 

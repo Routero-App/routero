@@ -8,7 +8,7 @@ Para quien entra al proyecto (Luis). La guía larga del código es [`LEEME.md`](
 - **Publicada** en Cloudflare Pages (https://app.routerodispatch.com), que la arma sola desde `prod` con `node herramientas/build-pages.js app` (ver [`DESPLIEGUE.md`](DESPLIEGUE.md)).
 - **Supabase del piloto** (`dmvcnhnuklhkujtlykjv`): esquema de UNA empresa en `supabase/migrations/`. **No se toca.**
 - **Supabase de pruebas** (`routero-pruebas`, ref `fixeyuiplrixbinauwlg`): para el esquema multiempresa. Está conectado a este repositorio.
-- **Diseño multiempresa** (ChatGPT): `routero-v1/` (SQL v1 + pruebas). Tareas y decisiones: tabla "Routero — Tasks" y bitácora de Notion.
+- **Diseño multiempresa** (ChatGPT): `supabase/pruebas/` (SQL v1 + pruebas). Tareas y decisiones: tabla "Routero — Tasks" y bitácora de Notion.
 
 ## 2. Correrla en tu computadora
 
@@ -28,13 +28,13 @@ node app/build.js        # arma app/dist/index.html (un archivo) y app/dist/siti
 ```bash
 node app/pruebas/correr.js                   # lógica, recibos, catálogo, sync, Sheets, Drive
 node venta/pruebas/correr.js                 # web de venta
-PGURL=postgres://postgres:CLAVE@localhost:5432 bash pruebas/sql.sh   # SQL en un PostgreSQL DESECHABLE
+PGURL=postgres://postgres:CLAVE@localhost:5432 bash supabase/pruebas/sql.sh   # SQL en un PostgreSQL DESECHABLE
 python3 app/pruebas/e2e.py index dist        # recorrido completo en Chrome
 python3 app/pruebas/e2e_login.py && python3 app/pruebas/e2e_perfiles.py   # login, perfiles y botones por permiso (Supabase simulado)
 python3 app/pruebas/prueba_build.py          # armado + sitio sin internet
 ```
 
-`pruebas/sql.sh` crea y borra sus propias bases. Nunca le pases la URL de un Supabase real.
+`supabase/pruebas/sql.sh` crea y borra sus propias bases. Nunca le pases la URL de un Supabase real.
 
 ## 4. Cómo trabajar sin pisarnos
 
@@ -66,12 +66,12 @@ Solo hay dos ramas: **`prod`** (lo publicado) y **`test`** (donde todos trabajam
 | `js/28-campos.js` | Campos personalizados de clientes y productos (`LP.campos`): editor en Configuración, formularios con validación, detalle, columnas de CSV e importación por etiqueta. Definición en `config.personalizacion.campos`; valores en `registro.campos` por id estable |
 | `js/29-traer-piloto.js` | Traer los datos del piloto (base IndexedDB "lapopular" o respaldo .json) a una empresa de Routero: ids deterministas (UUID v5), idempotente, por lotes, sin tocar el piloto. Las ventas y cobros solo se descargan |
 | `supabase/migrations/` | **Mezcla dos cosas** (ver el aviso de abajo): migraciones del piloto y migraciones de Routero |
-| `routero-v1/` | Esquema multiempresa v1 (empresas, membresías, invitaciones, RLS) |
+| `supabase/pruebas/` | Esquema multiempresa v1 (empresas, membresías, invitaciones, RLS) |
 
 ## 6. Tu parte: por dónde empezar
 
-- **Login y roles.** Hoy cada iPad entra con un usuario de prueba (`prueba1@routero.app`, `prueba2@routero.app`) registrado como dispositivo en `lp_private.devices`. En el diseño multiempresa (`routero-v1/`) el acceso va por `public.membresias` con roles (dueño, despacho, vendedor, chofer) y las políticas RLS ya filtran por empresa. El login nuevo debe leer la membresía del usuario y mostrar/ocultar pantallas según el rol.
-- **Bases de datos.** Partir de `routero-v1/20261114_routero_v1.sql`. Lo que falta según la revisión del 14 nov: escrituras para ventas, líneas, pagos, movimientos, rutas, membresías e invitaciones (RPC transaccionales), y que cada empresa conserve al menos un dueño activo. Pruebas SQL en `routero-v1/` que fallen si algo se cuela entre empresas.
+- **Login y roles.** Hoy cada iPad entra con un usuario de prueba (`prueba1@routero.app`, `prueba2@routero.app`) registrado como dispositivo en `lp_private.devices`. En el diseño multiempresa (`supabase/pruebas/`) el acceso va por `public.membresias` con roles (dueño, despacho, vendedor, chofer) y las políticas RLS ya filtran por empresa. El login nuevo debe leer la membresía del usuario y mostrar/ocultar pantallas según el rol.
+- **Bases de datos.** Partir de `supabase/pruebas/20261114_routero_v1.sql`. Lo que falta según la revisión del 14 nov: escrituras para ventas, líneas, pagos, movimientos, rutas, membresías e invitaciones (RPC transaccionales), y que cada empresa conserve al menos un dueño activo. Pruebas SQL en `supabase/pruebas/` que fallen si algo se cuela entre empresas.
 - **Retoques de interfaz.** La app se usa en iPad horizontal (1194×834) y teléfono (390×844). Áreas táctiles ≥ 44 px; está pensada para un usuario mayor y poco técnico: letra grande, pocos pasos. `python3 app/pruebas/revision_visual.py` saca capturas de todas las pantallas.
 
 ## 7. Aviso importante: `supabase/migrations/` mezcla el piloto y Routero
@@ -86,7 +86,7 @@ La carpeta tiene dos familias de archivos que van a **proyectos Supabase distint
 **NUNCA se hace `supabase db push` (ni `db reset`, ni se pega una migración a mano) contra el proyecto del piloto.**
 Las migraciones de Routero crean el esquema `routero_private`, cambian las tablas `public.*` y borran/reemplazan funciones: en el piloto
 estropearían la sincronización que usa La Popular hoy. Si dudas de a qué proyecto apunta tu CLI, no apliques nada y pregunta.
-Las migraciones se prueban en una base desechable con `pruebas/sql.sh`.
+Las migraciones se prueban en una base desechable con `supabase/pruebas/sql.sh`.
 
 ## 8. Perfiles y permisos (cómo agregar un permiso nuevo)
 

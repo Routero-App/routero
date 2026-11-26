@@ -67,10 +67,10 @@ async function preparar() {
   var admin = baseUrl("postgres");
   await psql(admin, "drop database if exists " + BD + ";\ncreate database " + BD + ";\n");
   await psql(admin, "do $$ begin create role anon; exception when duplicate_object then null; end $$;\ndo $$ begin create role authenticated; exception when duplicate_object then null; end $$;\n");
-  var boot = fs.readFileSync(path.join(RAIZ, "routero-v1/boot.sql"), "utf8").split("\n").filter(function (l) { return !/^create role/.test(l); }).join("\n");
+  var boot = fs.readFileSync(path.join(RAIZ, "../supabase/pruebas/boot.sql"), "utf8").split("\n").filter(function (l) { return !/^create role/.test(l); }).join("\n");
   await psql(baseUrl(BD), boot);
-  await psql(baseUrl(BD), fs.readFileSync(path.join(RAIZ, "pruebas/storage_boot.sql"), "utf8"));
-  await psql(baseUrl(BD), fs.readFileSync(path.join(RAIZ, "supabase/migrations/20261125000500_routero_esquema.sql"), "utf8"));
+  await psql(baseUrl(BD), fs.readFileSync(path.join(RAIZ, "../supabase/pruebas/storage_boot.sql"), "utf8"));
+  await psql(baseUrl(BD), fs.readFileSync(path.join(RAIZ, "../supabase/migrations/20261125000500_routero_esquema.sql"), "utf8"));
   var u = function (x) { return "'" + x + "'"; };
   await psql(baseUrl(BD), [
     "insert into auth.users(id,email) values (" + u(USR) + ",'dueno@x.com'),(" + u(VEND) + ",'vend@x.com'),(" + u(CHOF) + ",'chofer@x.com'),(" + u(DESP) + ",'despacho@x.com'),(" + u(USRB) + ",'duenob@x.com');",

@@ -9,8 +9,7 @@ Cloudflare Pages: the app at https://app.routerodispatch.com and the website at 
 |---|---|---|
 | `app/` | **The web app** (and its native iOS/Android wrapper). Self-contained: `index.html`, `sw.js`, `css/`, `js/` (global `LP`, classic `<script>` files), `iconos/`, `legal/`, `datos/plantillas/` (business templates), `build.js`, `herramientas/` (build and check tools), `pruebas/` (tests), `app-nativa/` (Capacitor + Codemagic), `auditoria/imagenes.json` | `app/LEEME.md` (code guide), docs next to each module in `app/js/*.md`, `app/app-nativa/TIENDAS.md` |
 | `venta/` | **The sales website** (static HTML/CSS, no browser JavaScript), its content (`contenido/`), build and tests (`pruebas/`) | `venta/README.md`, `venta/EDITAR_CONTENIDO.md` |
-| `supabase/` | **Database**: migrations, Edge Functions | `supabase/SUPABASE.md` |
-| `routero-v1/`, `pruebas/sql.sh` + `pruebas/*.sql` | Multi-company SQL design and the SQL test harness (PostgreSQL) | `routero-v1/LEEME.md` |
+| `supabase/` | **Database**: the whole schema in ONE file (`migrations/20261125000500_routero_esquema.sql`), Edge Functions, and the SQL tests (`pruebas/`) | `supabase/SUPABASE.md`, `supabase/pruebas/LEEME.md` |
 | `privado/la-popular/` | **Confidential** data of the pilot customer (real catalog, customers, photos, its Supabase config) and the tools that build it. Never built or published; used by the tests as a fixture | `privado/la-popular/README.md` |
 | `docs/` | Cross-project docs: contributing, deployment, domain, spec, manuals, security and legal audits | `docs/CONTRIBUIR.md` (start here) |
 | `herramientas/build-pages.js` | Temporary Cloudflare compatibility shim (see below) | — |
@@ -55,7 +54,7 @@ python3 pruebas/e2e_sitio_venta.py       # browser test
 ### Database and pilot data
 
 ```bash
-PGURL=postgres://postgres:PASSWORD@localhost:5432 bash pruebas/sql.sh   # disposable PostgreSQL only, never a hosted Supabase
+PGURL=postgres://postgres:PASSWORD@localhost:5432 bash supabase/pruebas/sql.sh   # disposable PostgreSQL only, never a hosted Supabase
 node privado/la-popular/pruebas/prueba_catalogo.js
 python3 privado/la-popular/pruebas/prueba_emparejar.py
 ```

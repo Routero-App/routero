@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # SQL tests against the consolidated schema, on throwaway PostgreSQL databases.
-#   Usage: PGURL=postgres://user:pass@localhost:5432 bash pruebas/sql.sh
+#   Usage: PGURL=postgres://user:pass@localhost:5432 bash supabase/pruebas/sql.sh
 # Paths (re-point here if the folders move):
 MIGRACION=supabase/migrations/20261125000500_routero_esquema.sql   # the whole schema in one file
-DIR_SQL=routero-v1                                                  # pruebas_*.sql and boot.sql
-DIR_PRUEBAS=pruebas                                                 # sync.sql, sheets.sql, storage_boot.sql and the Node *_pg.js tests
+DIR_SQL=supabase/pruebas                                                # pruebas_*.sql and boot.sql
+DIR_PRUEBAS=supabase/pruebas                                               # sync.sql, sheets.sql, storage_boot.sql
+DIR_APP=app/pruebas                                                # Node *_pg.js tests (they drive the real client code in app/js)
 #
 # Creates and drops 3 databases (every one = boot + MIGRACION):
 #   lp_piloto: pilot sync client tests (sync.sql, sheets.sql)
@@ -13,7 +14,7 @@ DIR_PRUEBAS=pruebas                                                 # sync.sql, 
 # The Node tests create their own database (lp_sync_entidad_<pid>, lp_bases_<pid>) from the same file.
 # Never point PGURL at a real Supabase project.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 : "${PGURL:?Falta PGURL (servidor PostgreSQL desechable)}"
 psqlq() { psql -v ON_ERROR_STOP=1 -q -X "$@"; }
 DBS="lp_piloto lp_final lp_conc"
@@ -78,7 +79,7 @@ t pruebas_precio_especial
 echo "✓ personalización: solo config:empresa guarda, validación estricta (claves, tipos, valores, tamaño), versión, aislamiento entre empresas, mis_membresias, sin escritura directa, permisos de las funciones"
 t pruebas_importar_piloto
 echo "✓ traer datos del piloto: categoría del producto (forma, permisos, tamaños, aislamiento, funciones cerradas)"
-PLANTILLAS_PGURL="$PGURL/lp_final" node "$DIR_PRUEBAS/prueba_plantillas_sql.js"
+PLANTILLAS_PGURL="$PGURL/lp_final" node "$DIR_APP/prueba_plantillas_sql.js"
 t pruebas_personalizacion_ruta
 t pruebas_campos
 t pruebas_campos_identidad
@@ -147,7 +148,7 @@ echo "✓ concurrencia: 9 ventas (8 distintas + 1 op repetido 4 veces) -> ticket
 
 echo "== El cliente real (js/01-almacen.js + js/04-sync-entidad.js) contra estas mismas RPC"
 # creates and drops its own database (lp_sync_entidad_<pid>); needs Node 20 or newer
-node "$DIR_PRUEBAS/prueba_sync_entidad_pg.js"
+node "$DIR_APP/prueba_sync_entidad_pg.js"
 
 echo "== Bases: el cliente real sincroniza bases y asignaciones de camión entre dispositivos (y otra empresa no las ve)"
-node "$DIR_PRUEBAS/prueba_bases_pg.js"
+node "$DIR_APP/prueba_bases_pg.js"

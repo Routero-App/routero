@@ -89,7 +89,7 @@ jobs:
         env:
           PGTZ: UTC
           PGURL: postgres://postgres:pruebas@localhost:5432
-        run: bash pruebas/sql.sh
+        run: bash supabase/pruebas/sql.sh
 
   navegador:
     name: Recorrido completo en Chrome

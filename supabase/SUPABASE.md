@@ -47,4 +47,4 @@ La vista existente conserva ruta por fecha y camión, mapa de cada parada y esta
 
 ## Verificación de esta entrega
 
-Pasaron las pruebas de Node y el empaquetado. Las dos migraciones y `pruebas/sync.sql` pasaron en PostgreSQL 18 local con las identidades y la publicación de Supabase simuladas. Quedan por comprobar Safari en dos iPads, el servicio Realtime del proyecto alojado y las escrituras en Google.
+Pasaron las pruebas de Node y el empaquetado. Las dos migraciones y `supabase/pruebas/sync.sql` pasaron en PostgreSQL 18 local con las identidades y la publicación de Supabase simuladas. Quedan por comprobar Safari en dos iPads, el servicio Realtime del proyecto alojado y las escrituras en Google.

@@ -63,7 +63,7 @@ prueba("Rutas: editar/crear clientes y el catálogo se cierran por permiso, no p
 });
 
 prueba("El catálogo y los perfiles de ejemplo son los mismos que en la migración", async function () {
-  var LP = await mundo(), sql = fs.readFileSync(path.join(RAIZ, "../supabase/migrations/20261119000100_routero_perfiles.sql"), "utf8");
+  var LP = await mundo(), sql = fs.readFileSync(path.join(RAIZ, "../supabase/migrations/20261125000500_routero_esquema.sql"), "utf8");
   var cat = sql.split("-- CATALOGO-INICIO")[1].split("-- CATALOGO-FIN")[0], filas = [], re = /\('([a-z_:\-]+)', '([^']*)', '([^']*)', (\d+)\)/g, m;
   while ((m = re.exec(cat))) filas.push([m[1], m[2], m[3]]);
   igual(LP.permisos.CATALOGO.map(function (x) { return x.join("|"); }), filas.map(function (x) { return x.join("|"); }), "catálogo");

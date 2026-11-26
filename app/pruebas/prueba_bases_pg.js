@@ -70,8 +70,7 @@ async function preparar() {
   var boot = fs.readFileSync(path.join(RAIZ, "routero-v1/boot.sql"), "utf8").split("\n").filter(function (l) { return !/^create role/.test(l); }).join("\n");
   await psql(baseUrl(BD), boot);
   await psql(baseUrl(BD), fs.readFileSync(path.join(RAIZ, "pruebas/storage_boot.sql"), "utf8"));
-  var migs = fs.readdirSync(path.join(RAIZ, "supabase/migrations")).filter(function (f) { return /\.sql$/.test(f) && f >= "20261116000100"; }).sort();
-  for (var f of migs) await psql(baseUrl(BD), fs.readFileSync(path.join(RAIZ, "supabase/migrations", f), "utf8"));
+  await psql(baseUrl(BD), fs.readFileSync(path.join(RAIZ, "supabase/migrations/20261125000500_routero_esquema.sql"), "utf8"));
   var u = function (x) { return "'" + x + "'"; };
   await psql(baseUrl(BD), [
     "insert into auth.users(id,email) values (" + u(USR) + ",'dueno@x.com'),(" + u(VEND) + ",'vend@x.com'),(" + u(CHOF) + ",'chofer@x.com'),(" + u(DESP) + ",'despacho@x.com'),(" + u(USRB) + ",'duenob@x.com');",

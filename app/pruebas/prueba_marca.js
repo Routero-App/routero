@@ -21,7 +21,7 @@ function contexto(op) {
   };
   if (op.sinAsistente) ctx.LP_SIN_ASISTENTE = true;
   ctx.window = ctx; vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
-  ["js/02-util.js", "js/00-datos-semilla.js", "js/01-almacen.js", "js/05-marca.js"].forEach(function (f) {
+  ["js/02-util.js", "../privado/la-popular/00-datos-semilla.js", "js/01-almacen.js", "js/05-marca.js"].forEach(function (f) {
     vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f });
   });
   return ctx.LP;

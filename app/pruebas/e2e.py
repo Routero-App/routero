@@ -19,6 +19,7 @@ import os, sys, json, re
 from urllib.parse import urlparse, parse_qs, unquote
 from playwright.sync_api import sync_playwright, expect
 from idioma_es import IDIOMA_ES
+from semilla_la_popular import INIT as SEMILLA_REAL, rutas_fotos   # the pilot's real catalog as fixture (privado/la-popular/)
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 CAPTURAS = os.path.join(RAIZ, "pruebas", "capturas")
@@ -34,7 +35,8 @@ class Prueba:
         self.errores, self.pasos = [], 0
         self.ctx = navegador.new_context(viewport={"width": 1194, "height": 834}, accept_downloads=True)
         # Desde la 1.2 la sincronización exige HTTPS: en file:// la apagamos para probar la app sola
-        self.ctx.add_init_script(IDIOMA_ES + "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_LOGIN = true;")
+        self.ctx.add_init_script(SEMILLA_REAL + IDIOMA_ES + "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_LOGIN = true;")
+        rutas_fotos(self.ctx)
         self.pg = self.ctx.new_page()
         self.pg.on("console", lambda m: self.errores.append("consola %s: %s" % (m.type, m.text)) if m.type in ("error", "warning") else None)
         self.pg.on("pageerror", lambda e: self.errores.append("error de página: %s" % e))

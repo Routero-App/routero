@@ -14,6 +14,7 @@ import os, sys
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(__file__))
 import e2e_login as L
+from semilla_la_popular import INIT as SEMILLA_REAL, rutas_fotos   # the pilot's real catalog as fixture (privado/la-popular/)
 
 RAIZ = L.RAIZ
 CAP = L.CAP
@@ -23,8 +24,9 @@ def correr(nombre, url, nav):
     n = [0]; errores = []
     def paso(t): n[0] += 1; print("  %2d. %s" % (n[0], t), flush=True)
     ctx = nav.new_context(viewport={"width": 1194, "height": 834})
-    ctx.add_init_script("window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_LOGIN = true; window.LP_SIN_ASISTENTE = true;"
+    ctx.add_init_script(SEMILLA_REAL + "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_LOGIN = true; window.LP_SIN_ASISTENTE = true;"
                         "window.__geo = 0; try { navigator.geolocation.getCurrentPosition = function(){ window.__geo++ }; navigator.geolocation.watchPosition = function(){ window.__geo++ }; } catch (e) {}")
+    rutas_fotos(ctx)
     pg = ctx.new_page()
     pg.on("console", lambda m: errores.append(m.text) if m.type in ("error", "warning") else None)
     pg.on("pageerror", lambda e: errores.append(str(e)))

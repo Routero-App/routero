@@ -17,6 +17,7 @@ B) dist/index.html (archivo único): se ve bien sin las fotos del paquete (marca
 import functools, http.server, os, struct, sys, tempfile, threading, zlib
 from playwright.sync_api import sync_playwright, expect
 from idioma_es import IDIOMA_ES
+from semilla_la_popular import INIT as SEMILLA_REAL, foto_privada   # the pilot's real catalog as fixture (privado/la-popular/)
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 SITIO = os.path.join(RAIZ, "dist", "sitio")
@@ -42,7 +43,7 @@ def png(ruta, w=900, h=700):
 
 def contexto(nav, errores, url_http=False):
     ctx = nav.new_context(viewport={"width": 1194, "height": 834}, accept_downloads=False)
-    ctx.add_init_script(IDIOMA_ES + "window.LP_SIN_SPLASH = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_LOGIN = true;" + ("" if url_http else " window.LP_SIN_SW = true;"))
+    ctx.add_init_script(SEMILLA_REAL + IDIOMA_ES + "window.LP_SIN_SPLASH = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_LOGIN = true;" + ("" if url_http else " window.LP_SIN_SW = true;"))
     ctx.route("**/js/supabase-config.js", lambda r: r.fulfill(status=200, content_type="text/javascript", body="window.LP_SUPABASE = {};"))
     pg = ctx.new_page()
     pg.on("console", lambda m: errores.append("consola: %s" % m.text) if m.type in ("error", "warning") else None)
@@ -235,6 +236,9 @@ def main():
     class Silencioso(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a):
             pass
+        def translate_path(self, ruta):
+            # the pilot's reference photos are not in any build: served from privado/la-popular/ as the seed fixture expects
+            return foto_privada(ruta) or super().translate_path(ruta)
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Silencioso, directory=SITIO))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     fallas = 0

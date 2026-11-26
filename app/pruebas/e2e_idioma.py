@@ -4,6 +4,7 @@ NO usa IDIOMA_ES: justamente prueba lo que pasa sin haber elegido idioma."""
 import os, re, sys
 from playwright.sync_api import sync_playwright, expect
 import e2e_login as L
+from semilla_la_popular import INIT as SEMILLA_REAL, rutas_fotos   # the pilot's real catalog as fixture (privado/la-popular/)
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CAP = os.path.join(RAIZ, "pruebas", "capturas"); os.makedirs(CAP, exist_ok=True)
@@ -44,7 +45,8 @@ def recorrido_ingles(nav, url, ancho, paso, clics=10):
     hallazgos = {}
     errores = []
     ctx = nav.new_context(viewport={"width": ancho, "height": 834 if ancho > 800 else 844})
-    ctx.add_init_script("window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_LOGIN = true; window.LP_SEMILLA_EJEMPLO = 4242;")
+    ctx.add_init_script(SEMILLA_REAL + "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_LOGIN = true; window.LP_SEMILLA_EJEMPLO = 4242;")
+    rutas_fotos(ctx)
     pg = ctx.new_page()
     pg.on("pageerror", lambda e: errores.append(str(e)))
     pg.on("dialog", lambda d: d.accept())
@@ -197,7 +199,8 @@ def correr(nombre, url, nav):
 
     # ---------------- A) la app sin inicio de sesión ----------------
     ctx = nav.new_context(viewport={"width": 1194, "height": 834})
-    ctx.add_init_script("window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_LOGIN = true;")
+    ctx.add_init_script(SEMILLA_REAL + "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_LOGIN = true;")
+    rutas_fotos(ctx)
     pg = ctx.new_page()
     pg.on("console", lambda m: errores.append(m.text) if m.type in ("error", "warning") else None)
     pg.on("pageerror", lambda e: errores.append(str(e)))

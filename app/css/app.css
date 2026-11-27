@@ -499,7 +499,7 @@ button.fila-lista { width: 100%; background: transparent; border-left: 0; border
   :root:not([data-a11y-texto]) .pos[data-vista] .pos-total { display: flex; flex-direction: column; gap: 8px; flex: none; padding: 10px; background: var(--fondo); border: 1px solid var(--borde); border-radius: var(--r3); min-height: 0; }
   :root:not([data-a11y-texto]) .pos .pos-avisos, :root:not([data-a11y-texto]) .pos .pos-mas-panel, :root:not([data-a11y-texto]) .pos .pos-pago { order: 0; }
   :root:not([data-a11y-texto]) .pos .pos-mas-panel { border: 0; border-radius: 0; padding: 0; background: transparent; }
-  :root:not([data-a11y-texto]) .pos .pos-mas-panel { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; max-height: 50vh; }
+  :root:not([data-a11y-texto]) .pos .pos-mas-panel { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; max-height: 50vh; border-bottom: 1px solid var(--borde); padding-bottom: 8px; }
   :root:not([data-a11y-texto]) .pos[data-vista] .pos-izq { display: flex; }
   /* "More options" open: the ticket lines make room (the total stays in view and the lines come back when it closes) */
   :root:not([data-a11y-texto]) .pos.pos-mas-abierto[data-vista] .pos-carrito { display: none; }

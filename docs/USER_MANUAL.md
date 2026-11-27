@@ -35,7 +35,7 @@ An owner creates the company account once; everyone else signs in with their own
 4. The setup wizard opens. It asks, in order: your type of business (beverage distributor, grocery, bakery, disposables or generic), your company name, logo and colors, which modules to turn on, and how to load your products (empty, from a CSV file, or sample data).
 5. In a hurry? Tap **Skip**. Routero fills the company with made-up sample data so you can try every screen. You can clear it and load your real data later.
 
-A new company always starts with its own name and no products, customers or sales. Each account gets one free 14-day trial of the Distribution plan; no card is needed. Sample data is marked Test, and you can remove it any time in Settings → Test data.
+A new company always starts with its own name and no products, customers or sales. Each account gets one free 7-day trial of the Distribution plan; no card is needed. Sample data is marked Test, and you can remove it any time in Settings → Test data.
 
 **Sign in (everyone)**
 

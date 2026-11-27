@@ -47,7 +47,7 @@
     var todas = LP.permisos.ventas().filter(function (v) { return v.tipo === "venta" && v.estado !== "anulada"; });
     ui.encabezado(LP.t("perm.h"), U.plural(todas.length, LP.t("fx.ticket"), LP.t("fx.tickets")) + (LP.pers.modulo("cotizaciones") ? " · " + U.plural(LP.permisos.ventas().filter(function (v) { return v.tipo === "cotizacion"; }).length, LP.t("ven.1"), LP.t("fx.cotizaciones")) : ""),
       '<a class="btn btn-primario" href="#/pos/nueva">' + IC.mas + LP.t("ini.1") + "</a>");
-    el.innerHTML =
+    el.innerHTML = (LP.syncEntidad && LP.syncEntidad.avisoHistorial ? LP.syncEntidad.avisoHistorial(filtros.desde) : "") +
       '<div class="buscador">' + IC.buscar + '<input type="search" id="v-q" placeholder="' + esc(LP.t("ven.bus", { x: LP.voc("cliente") })) + '" value="' + esc(filtros.q) + '"></div>' +
       '<div class="chips mt-s" id="v-filtros">' +
       '<label class="chip">' + LP.t("com.4") + ' <input type="date" data-f="desde" value="' + esc(filtros.desde) + '" style="border:0;background:transparent;min-height:40px"></label>' +

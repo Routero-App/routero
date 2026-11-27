@@ -74,6 +74,7 @@ function crearServidor() {
     return { rpc: function (nombre, args) { return { abortSignal: async function () {
       s.llamadas.push({ nombre: nombre, args: JSON.parse(JSON.stringify(args)) });
       if (s.desconectado) return { error: { message: "TypeError: Failed to fetch", code: "" } };
+      if (!H[nombre]) return { error: { message: "Could not find the function public." + nombre, code: "PGRST202" }, status: 404 };   // como PostgREST
       return H[nombre](JSON.parse(JSON.stringify(args)), quien);
     } }; }, channel: function () { var ch = { on: function () { return ch; }, subscribe: function () { return ch; } }; return ch; } };
   };

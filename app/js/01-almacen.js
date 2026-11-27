@@ -387,7 +387,7 @@ LP.datos = (function () {
     c = c && typeof c === "object" ? c : {};
     c.empresaId = c.empresaId || null; c.usuarioId = c.usuarioId || null;
     ["ops", "avisos"].forEach(function (k) { if (!Array.isArray(c[k])) c[k] = []; });
-    ["cursores", "mapa", "versiones", "rutas", "paradas", "rutaIds", "soloLocal", "huerfanas"].forEach(function (k) { if (!c[k] || typeof c[k] !== "object") c[k] = {}; });
+    ["cursores", "mapa", "versiones", "rutas", "paradas", "rutaIds", "soloLocal", "huerfanas", "compacto"].forEach(function (k) { if (!c[k] || typeof c[k] !== "object") c[k] = {}; });
     return c;
   }
   /** Id de un registro nuevo: UUID en modo Routero (el servidor exige UUID); en el piloto y sin sesión, el de siempre. */
@@ -767,7 +767,8 @@ LP.datos = (function () {
   function inventarioCargado(vid) {
     if (!cacheCargadas) {
       cacheCargadas = {};
-      db.movimientos.forEach(function (m) { if (m.tipo === "entrada" || m.tipo === "ajuste" || m.tipo === "devolucion") cacheCargadas[m.varianteId] = true; });
+      // "saldo" = stock carried over from older history the compact first sync did not download (04-sync-entidad.js); cargado = it included a load
+      db.movimientos.forEach(function (m) { if (m.tipo === "entrada" || m.tipo === "ajuste" || m.tipo === "devolucion" || (m.tipo === "saldo" && m.cargado)) cacheCargadas[m.varianteId] = true; });
     }
     return !!cacheCargadas[vid];
   }

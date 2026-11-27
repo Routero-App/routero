@@ -220,6 +220,7 @@ function crearServidor() {
     return { rpc: function (nombre, args) { return { abortSignal: async function () {
       s.llamadas.push({ nombre: nombre, args: JSON.parse(JSON.stringify(args)) });
       if (s.desconectado) return { error: { message: "TypeError: Failed to fetch", code: "" } };
+      if (!H[nombre]) return { error: { message: "Could not find the function public." + nombre, code: "PGRST202" }, status: 404 };   // como PostgREST
       var r = H[nombre](JSON.parse(JSON.stringify(args)), quien);
       if (s.perderRespuesta > 0 && nombre !== "routero_cambios_desde") { s.perderRespuesta--; return { error: { message: "AbortError: The operation was aborted due to timeout", code: "" } }; }
       return r;

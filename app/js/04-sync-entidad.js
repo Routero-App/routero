@@ -15,6 +15,9 @@
    - LECTURA: routero_cambios_desde con cursor persistido y paginado (hay_mas). Filas y lápidas se aplican en
      IndexedDB junto con el cursor. Si hay una operación pendiente sobre la misma entidad, la fila del servidor
      se guarda aparte (op.servidor) y no pisa la edición local.
+   - FIRST SYNC (compact, see SYNC_COMPACTO.md): a device that never read anything asks routero_sync_compacto for the current
+     state (recent sales, every open balance, one stock aggregate per variant) and then continues with routero_cambios_desde
+     from the snapshot revision. Older history loads on demand (cargarHistorial). Without that server function: the full read.
    - Disparadores: al abrir, al volver la conexión, al volver a ser visible la pestaña, cada 20 s y con la
      señal de Realtime (routero_senal).
    - Una sola ventana (navigator.locks), igual que el piloto.
@@ -26,6 +29,10 @@ LP.syncEntidad = (function () {
   var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   var INTERVALO = 20000, TIEMPO = 15000, PAGINA = 200, MAX_PAGINAS = 200;
   var abierto = false, bloqueado = "", corriendo = null, otraVez = false, canal = null, ultimoError = "", sinRed = false;
+  // Compact first sync (SYNC_COMPACTO.md). DIAS_RECIENTES is the product choice of what "recent" means: every report preset
+  // (today, this week, this month, last month: at most 62 days back) stays complete; older periods show a notice and a button.
+  var DIAS_RECIENTES = 90, PAGINA_COMPACTA = 1000;
+  var compactoNoDisponible = false, paginaHistorial = null, historialEnCurso = null;
   var texto = "";
 
   function D() { return LP.datos; }
@@ -1003,10 +1010,25 @@ LP.syncEntidad = (function () {
       if (fila.tipo === "venta" && v && v.origen !== "servidor") return;
       if (fila.tipo === "anulacion" && v && v.anuladaAqui) return;
       var x = D().variante(fila.variante_id);
-      if (x) x.variante.existencias = (x.variante.existencias || 0) + fila.unidades;
+      // an older movement already counted in the opening balance of the compact first sync only joins the list
+      var enSaldo = !!ix.movimientos["saldo-" + fila.variante_id] && cubiertoPorSaldo(fila);
+      if (x && !enSaldo) x.variante.existencias = (x.variante.existencias || 0) + fila.unidades;
       var m = { id: f.id, fecha: fila.creado_en, productoId: x ? x.producto.id : "", varianteId: fila.variante_id, tipo: fila.tipo || "ajuste",
                 cajas: fila.unidades, nota: (fila.datos && fila.datos.ticket) ? LP.t("alm.n") + fila.datos.ticket : "", ref: fila.venta_id || "", remoto: true };
+      if (enSaldo) m.enSaldo = true;
       D().movimientos().push(m); ix.movimientos[f.id] = true;
+      T.movimientos = true; T.productos = true;
+    },
+    /* Compact first sync: the sum of a variant's movements older than the cut-off (revision <= tope), as ONE "saldo" movement.
+       Applied once (its id is fixed), so a repeated page never counts it twice. */
+    existencias: function (f, T, ix) {
+      var d = f.fila || {}, id = "saldo-" + d.variante_id;
+      if (!d.variante_id || ix.movimientos[id]) return;
+      var x = D().variante(d.variante_id), u = entero(d.unidades);
+      if (x) x.variante.existencias = (x.variante.existencias || 0) + u;
+      D().movimientos().push({ id: id, fecha: inicioDia(d.corte), productoId: x ? x.producto.id : "", varianteId: d.variante_id, tipo: "saldo", cajas: u,
+        nota: LP.t("sy.saldo", { fecha: LP.util && LP.util.fechaCorta ? LP.util.fechaCorta(d.corte) : d.corte }), ref: "", remoto: true, cargado: !!d.cargado });
+      ix.movimientos[id] = true;
       T.movimientos = true; T.productos = true;
     },
     rutas: function (f, T) {
@@ -1109,8 +1131,8 @@ LP.syncEntidad = (function () {
     D().movimientos().forEach(function (m) { ix.movimientos[m.id] = true; });
     // filas con la misma revisión llegan ordenadas por nombre de entidad: los movimientos van al final para que la
     // presentación (y su venta) ya exista cuando se suman a la existencia
-    var ordenados = cambios.filter(function (f) { return f.baja || f.entidad !== "movimientos"; })
-      .concat(cambios.filter(function (f) { return !f.baja && f.entidad === "movimientos"; }));
+    var alFinal = function (f) { return !f.baja && (f.entidad === "movimientos" || f.entidad === "existencias"); };
+    var ordenados = cambios.filter(function (f) { return !alFinal(f); }).concat(cambios.filter(alFinal));
     ordenados.forEach(function (f) {
       var h = f.baja ? BAJAS[f.entidad] : FILAS[f.entidad];
       if (h) h(f, T, ix);
@@ -1120,6 +1142,12 @@ LP.syncEntidad = (function () {
 
   async function traer(c) {
     var cl = cola(), clave = c.empresaId + "|" + c.usuarioId, reinicio = false, aplicados = 0;
+    if (!(cl.cursores[clave] > 0) && usarCompacto(clave)) {
+      var ini = await inicial(c, clave), st0 = estadoCompacto(clave);
+      if (ini !== null) aplicados += ini;
+      if (ini !== null && st0 && !st0.terminado && !st0.abandonado) return aplicados;   // still on its pages: the incremental read waits for the hand-over
+    }
+    var desdeCero = !(cl.cursores[clave] > 0);
     for (var pagina = 0; pagina < MAX_PAGINAS; pagina++) {
       var cursor = cl.cursores[clave] || 0;
       var r = await rpc(c, "routero_cambios_desde", { p_empresa: c.empresaId, p_revision: cursor, p_limite: Math.max(1, Number(window.ROUTERO_PAGINA) || PAGINA) });
@@ -1127,14 +1155,14 @@ LP.syncEntidad = (function () {
       if (r.estado === "cursor_invalido") {
         // el cursor quedó por delante del servidor: se baja otra vista completa conservando la cola
         if (reinicio || cursor === 0) throw new Error(LP.t("sy.r"));
-        reinicio = true; cl.cursores[clave] = 0; D().colaCambio();
+        reinicio = true; desdeCero = true; cl.cursores[clave] = 0; D().colaCambio();
         continue;
       }
       if (r.estado !== "ok" || !Array.isArray(r.cambios)) throw new Error(LP.t("sy.q"));
       // el perfil de esta persona viaja con cada lectura: un cambio de permisos o de alcance llega a todos sus equipos. Si cambió lo que
       // puede ver, se vuelve a leer desde el principio (conservando la cola) para que el dispositivo quede con lo que su perfil permite.
       if (LP.permisos && LP.permisos.actualizar && LP.permisos.actualizar(r.perfil, r.empresa) && cursor > 0 && !reinicio) {
-        reinicio = true; cl.cursores[clave] = 0; D().colaCambio(); avisoUsuario(LP.t("sy.s")); refrescarPerfil();
+        reinicio = true; desdeCero = true; cl.cursores[clave] = 0; D().colaCambio(); avisoUsuario(LP.t("sy.s")); refrescarPerfil();
         continue;
       }
       var T = {};
@@ -1142,6 +1170,8 @@ LP.syncEntidad = (function () {
       aplicados += r.cambios.length;
       var nuevo = Number(r.revision);
       if (nuevo >= cursor) cl.cursores[clave] = nuevo;
+      // a full read from revision 0 brings every older row too: whatever the compact first sync left out is now on the device
+      if (desdeCero && !r.hay_mas) historialCompleto(clave, T);
       // filas y cursor en una sola transacción: el cursor solo avanza si lo recibido ya quedó aplicado
       await D().remotoAplicado(Object.keys(T));
       if (D().estado() !== "guardado") throw new Error(LP.t("sync.a"));
@@ -1150,6 +1180,186 @@ LP.syncEntidad = (function () {
     }
     return aplicados;
   }
+
+  /* ------------------------------------------------------------------
+     Compact first sync and older history (SYNC_COMPACTO.md)
+     State per company|user in cola().compacto[clave], saved with the rows of every page:
+       { tope, corte, desde, siguiente, terminado, abandonado, historial: { siguiente, completo, cargadas } }
+     ------------------------------------------------------------------ */
+  function estadoCompacto(clave) { var c = cola(); return c && c.compacto ? c.compacto[clave] || null : null; }
+  function claveSesion() { var s = sesion(); return s ? s.empresaId + "|" + s.usuarioId : ""; }
+  /** Local midnight of a "YYYY-MM-DD" day, as an ISO date (the date shown for an opening balance). */
+  function inicioDia(clave) { var d = new Date(String(clave || "") + "T00:00:00"); return isNaN(d.getTime()) ? ahora() : d.toISOString(); }
+  /** Was this older movement already counted in the opening balance (created before the cut-off, revision <= tope)? */
+  function cubiertoPorSaldo(fila) {
+    var st = estadoCompacto(claveSesion());
+    if (!st || !st.desde || !(Number(fila.revision) <= Number(st.tope))) return false;
+    return new Date(fila.creado_en).getTime() < new Date(st.desde).getTime();
+  }
+  /**
+   * The compact first sync is used only by a device that never read anything from the server for this company and person
+   * (or to resume one that was interrupted). A device with server rows keeps the full incremental read: an opening balance
+   * on top of movements it already counted would double its stock.
+   */
+  function usarCompacto(clave) {
+    if (window.ROUTERO_SIN_COMPACTO || compactoNoDisponible) return false;
+    var st = estadoCompacto(clave);
+    if (st) return !st.terminado && !st.abandonado;
+    return !D().ventas().some(function (v) { return v.origen === "servidor"; }) && !D().pagos().some(function (p) { return p.origen === "servidor"; }) &&
+      !D().movimientos().some(function (m) { return m.remoto; });
+  }
+  function faltaFuncion(e) { return e.code === "PGRST202" || e.code === "42883" || e.status === 404; }
+  /**
+   * The compact sync is not available (the migration is not applied yet: deploy order) or failed: the caller falls back to the full
+   * read from revision 0, which is always correct (rows are idempotent; an opening balance already applied keeps older movements
+   * out of the stock through cubiertoPorSaldo).
+   */
+  function abandonar(clave) {
+    var st = estadoCompacto(clave);
+    compactoNoDisponible = true;      // until the app restarts: no repeated 404 (or failing call) every 20 s
+    if (st) { st.abandonado = true; st.siguiente = null; D().colaCambio(); }
+    return null;
+  }
+  /** Highest ticket / receipt the person can see: keeps the provisional numbers of offline sales in the same range as before. */
+  function numeracion(n) {
+    if (!n || typeof n !== "object") return;
+    var cfg = D().config(), num = cfg.numeracion = cfg.numeracion || {};
+    var t = entero(n.ticket_max), r = entero(n.recibo_max);
+    if (t > 0 && !(num.proximoTicket > t)) num.proximoTicket = t + 1;
+    if (r > 0 && !(num.proximoRecibo > r)) num.proximoRecibo = r + 1;
+  }
+  async function pedirCompacto(c, modo, st, sig) {
+    return rpc(c, "routero_sync_compacto", { p_empresa: c.empresaId, p_modo: modo, p_tope: st ? st.tope : null, p_corte: st ? st.corte : null,
+      p_dias: DIAS_RECIENTES, p_entidad: sig ? sig.entidad : null, p_despues: sig ? sig.despues : null,
+      p_limite: Math.max(1, Number(window.ROUTERO_PAGINA_COMPACTA) || PAGINA_COMPACTA) });
+  }
+  /** Pages of the compact first sync. Returns the rows applied, or null when the caller must do the full read instead. */
+  async function inicial(c, clave) {
+    var cl = cola(), aplicados = 0;
+    for (var pagina = 0; pagina < MAX_PAGINAS; pagina++) {
+      var st = estadoCompacto(clave), r;
+      try { r = await pedirCompacto(c, "inicial", st, st ? st.siguiente : null); }
+      catch (e) {
+        if (e.code === "AUTH_REQUIRED" || e.status === 401 || /^PGRST30[12]$/.test(e.code)) throw e;
+        // A network-like error (or a timeout): the caller tries the full read in this same cycle. Offline, that fails too and the
+        // first sync resumes from this page next time; if only this call fails, the full read is correct (see cubiertoPorSaldo).
+        if (esRed(e) && !faltaFuncion(e)) return null;
+        return abandonar(clave);
+      }
+      if (!r || typeof r !== "object" || r.estado !== "ok" || !Array.isArray(r.cambios) || !(Number(r.tope) >= 0) || !r.corte) return abandonar(clave);
+      var cambioPerfil = LP.permisos && LP.permisos.actualizar ? LP.permisos.actualizar(r.perfil, r.empresa) : false;
+      if (st && cambioPerfil) { avisoUsuario(LP.t("sy.s")); refrescarPerfil(); return abandonar(clave); }   // what the person may see changed mid-way
+      if (!st) {
+        st = cl.compacto[clave] = { tope: Number(r.tope), corte: String(r.corte), desde: String(r.desde || inicioDia(r.corte)), siguiente: null,
+                                    terminado: false, abandonado: false, historial: { siguiente: null, completo: false } };
+        numeracion(r.numeracion);
+      }
+      var T = { config: true };
+      aplicarCambios(r.cambios, T);
+      aplicados += r.cambios.length;
+      st.siguiente = r.siguiente && r.siguiente.entidad ? { entidad: String(r.siguiente.entidad), despues: r.siguiente.despues || null } : null;
+      if (!st.siguiente) { st.terminado = true; cl.cursores[clave] = st.tope; }      // hand-over: the incremental read starts at the snapshot revision
+      D().colaCambio();
+      await D().remotoAplicado(Object.keys(T));
+      if (D().estado() !== "guardado") throw new Error(LP.t("sync.a"));
+      if (st.terminado) return aplicados;
+    }
+    return aplicados;
+  }
+  /** Every older row is on the device: the opening balances leave the movement list (the stock already includes them). */
+  function historialCompleto(clave, T) {
+    var st = estadoCompacto(clave);
+    if (!st || (st.historial && st.historial.completo)) return;
+    st.historial = st.historial || {};
+    st.historial.completo = true; st.historial.siguiente = null;
+    var l = D().movimientos();
+    for (var i = l.length - 1; i >= 0; i--) if (l[i].tipo === "saldo" && /^saldo-/.test(l[i].id)) l.splice(i, 1);
+    D().invalidar();
+    D().colaCambio();
+    T.movimientos = true;
+  }
+  /* Older rows only fill gaps: a row the device already has is never replaced by the history copy (anything that changed after the
+     snapshot already arrived through routero_cambios_desde). */
+  var YA = {
+    ventas: function (f) { return !!D().venta(f.id); },
+    pagos: function (f) { return !!pagoDeId(f.id); },
+    rutas: function (f) { return !!cola().rutas[f.id]; },
+    paradas: function (f) { return !!cola().paradas[f.id]; }
+  };
+  function aplicarHistorial(cambios, T) {
+    aplicarCambios(cambios.filter(function (f) { return !(YA[f.entidad] && YA[f.entidad](f)); }), T);
+  }
+  /** One page of history, never at the same time as a sync cycle (a tombstone read by the cycle must not be undone by an older copy). */
+  async function paginaDeHistorial(c, clave) {
+    while (corriendo || paginaHistorial) { try { await (corriendo || paginaHistorial); } catch (e) { /* the cycle reports its own error */ } }
+    paginaHistorial = (async function () {
+      var st = estadoCompacto(clave);
+      if (!st || !st.historial || st.historial.completo) return true;
+      var r = await pedirCompacto(c, "historial", st, st.historial.siguiente);
+      if (!r || typeof r !== "object" || r.estado !== "ok" || !Array.isArray(r.cambios)) throw new Error(LP.t("sy.q"));
+      var T = {};
+      aplicarHistorial(r.cambios, T);
+      st.historial.cargadas = (st.historial.cargadas || 0) + r.cambios.length;
+      st.historial.siguiente = r.siguiente && r.siguiente.entidad ? { entidad: String(r.siguiente.entidad), despues: r.siguiente.despues || null } : null;
+      if (!st.historial.siguiente) historialCompleto(clave, T);
+      D().colaCambio();
+      await D().remotoAplicado(Object.keys(T));
+      if (D().estado() !== "guardado") throw new Error(LP.t("sync.a"));
+      return !st.historial.siguiente;
+    })();
+    try { return await paginaHistorial; } finally { paginaHistorial = null; }
+  }
+  /**
+   * Loads the older history this device left out at the first sync, page by page (resumes where it stopped). alAvanzar(n) gets
+   * the rows received so far. Resolves true when everything is on the device.
+   */
+  function cargarHistorial(alAvanzar) {
+    if (historialEnCurso) return historialEnCurso;
+    historialEnCurso = (async function () {
+      var c = ctx(), clave = claveSesion();
+      if (!c) throw new Error(LP.t("sy.hist.sinRed"));
+      for (var i = 0; i < MAX_PAGINAS * 10; i++) {
+        var listo = await paginaDeHistorial(c, clave);
+        var st = estadoCompacto(clave);
+        if (alAvanzar) { try { alAvanzar(st && st.historial ? st.historial.cargadas || 0 : 0); } catch (e) { /* nada */ } }
+        if (listo) return true;
+      }
+      return false;
+    })();
+    historialEnCurso.then(function () { historialEnCurso = null; }, function () { historialEnCurso = null; });
+    return historialEnCurso;
+  }
+  /** For the screens: null when this device has the whole history, else { desde: "YYYY-MM-DD" (first day it has), cargando }. */
+  function historial() {
+    var st = estadoCompacto(claveSesion());
+    if (!st || !st.corte || !st.terminado || (st.historial && st.historial.completo)) return null;
+    return { desde: st.corte, cargando: !!historialEnCurso };
+  }
+  /**
+   * The notice a screen shows while older history is not on this device. desde = first day the screen needs ("YYYY-MM-DD"); without
+   * it the notice is shown whenever history is missing. "" when nothing is missing.
+   */
+  function avisoHistorial(desde) {
+    var h = historial();
+    if (!h || (desde && desde >= h.desde)) return "";
+    var U = LP.util, ic = LP.ui && LP.ui.IC ? LP.ui.IC.alerta || "" : "";
+    return '<div class="aviso-caja aviso mb" data-historial-aviso>' + ic + '<span class="crece">' + U.esc(LP.t("sy.hist.aviso", { fecha: U.fechaCorta(h.desde) })) + "</span>" +
+      '<button type="button" class="btn btn-chico" data-historial-cargar' + (h.cargando ? " disabled" : "") + ">" +
+      U.esc(LP.t(h.cargando ? "sy.hist.cargando" : "sy.hist.cargar")) + "</button></div>";
+  }
+  function alPulsarHistorial(ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest("[data-historial-cargar]") : null;
+    if (!b || b.disabled) return;
+    b.disabled = true; b.textContent = LP.t("sy.hist.cargando");
+    cargarHistorial(function (n) { b.textContent = LP.t("sy.hist.progreso", { n: n }); }).then(function () {
+      if (LP.ui && LP.ui.toast) LP.ui.toast(LP.t("sy.hist.listo"));
+      try { if (LP.ui && LP.ui.refrescar) LP.ui.refrescar(); } catch (e) { /* nada */ }
+    }, function (e) {
+      b.disabled = false; b.textContent = LP.t("sy.hist.cargar");
+      if (LP.ui && LP.ui.toast) LP.ui.toast(LP.t("sy.hist.error") + " " + (e && e.message ? e.message : ""), { tipo: "aviso", ms: 6000 });
+    });
+  }
+  if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("click", alPulsarHistorial);
 
   function refrescarPerfil() {
     try { if (LP.ui && LP.ui.refrescarMenu) LP.ui.refrescarMenu(); } catch (e) { /* nada */ }
@@ -1190,7 +1400,10 @@ LP.syncEntidad = (function () {
     if (!abierto || !ctx()) return Promise.resolve();
     if (corriendo) { otraVez = true; return corriendo; }
     corriendo = (async function () {
-      try { do { otraVez = false; await ciclo(); } while (otraVez && ctx()); }
+      try {
+        while (paginaHistorial) { try { await paginaHistorial; } catch (e) { /* the history loader reports it */ } }
+        do { otraVez = false; await ciclo(); } while (otraVez && ctx());
+      }
       finally { corriendo = null; }
     })();
     return corriendo;
@@ -1312,7 +1525,8 @@ LP.syncEntidad = (function () {
     activo: activo, iniciar: iniciar, abrir: abrir, sincronizar: sincronizar, texto: function () { texto = calcularTexto(); return texto; },
     panel: panel, resolver: resolver, definicionesCambiaron: definicionesCambiaron, descartar: descartar, cuentas: cuentas, soloLocal: soloLocal,
     opVenta: opVenta, opAbonos: opAbonos, opAnular: opAnular, opCliente: opCliente, opClienteBaja: opClienteBaja, opProducto: opProducto,
-    opConfig: opConfig, opRuta: opRuta, opEntrega: opEntrega, opInventario: opInventario, choferes: choferes };
+    opConfig: opConfig, opRuta: opRuta, opEntrega: opEntrega, opInventario: opInventario, choferes: choferes,
+    historial: historial, avisoHistorial: avisoHistorial, cargarHistorial: cargarHistorial, DIAS_RECIENTES: DIAS_RECIENTES };
 })();
 
 

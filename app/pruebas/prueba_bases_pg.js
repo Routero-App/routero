@@ -33,6 +33,7 @@ async function consulta(sql) { return (await psql(baseUrl(BD), sql)).trim(); }
 async function numero(sql) { return Number(await consulta(sql)); }
 var FIRMAS = {
   routero_cambios_desde: { p_empresa: "uuid", p_revision: "bigint", p_limite: "integer" },
+  routero_sync_compacto: { p_empresa: "uuid", p_modo: "text", p_tope: "bigint", p_corte: "date", p_dias: "integer", p_entidad: "text", p_despues: "uuid", p_limite: "integer" },
   routero_base_guardar: { p_empresa: "uuid", p_op: "uuid", p_version: "integer", p_base: "jsonb" },
   routero_camion_guardar: { p_empresa: "uuid", p_op: "uuid", p_version: "integer", p_camion: "jsonb" },
   routero_choferes: { p_empresa: "uuid" }
@@ -45,7 +46,8 @@ function servidor(usuario) {
       if (s.desconectado) return { error: { message: "TypeError: Failed to fetch", code: "" } };
       var firma = FIRMAS[nombre], vars = { sub: usuario }, llamada = [];
       Object.keys(firma).forEach(function (k, i) {
-        vars["a" + i] = typeof args[k] === "object" && args[k] !== null ? JSON.stringify(args[k]) : String(args[k]);
+        if (args[k] === null || args[k] === undefined) { llamada.push(k + " => null::" + firma[k]); return; }   // SQL NULL, like PostgREST
+        vars["a" + i] = typeof args[k] === "object" ? JSON.stringify(args[k]) : String(args[k]);
         llamada.push(k + " => :'a" + i + "'::" + firma[k]);
       });
       var sql = "set role authenticated;\nselect set_config('request.jwt.claim.sub', :'sub', false);\nselect public." + nombre + "(" + llamada.join(", ") + ")::text;\n";

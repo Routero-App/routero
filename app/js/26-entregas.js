@@ -32,7 +32,7 @@
     ui.encabezado(LP.t("perm.n"), U.fechaLarga(fecha) + " · " + U.plural(todas.length, LP.voc("pedido"), LP.voc("pedido", { plural: true })) + " · " + U.plural(entregadas, LP.t("pl.entregado"), LP.t("pl.entregados")) +
       (!U.esDiaReparto(fecha) ? " " + LP.t("ent.1") : " " + LP.t("ent.2") + " " + (zonasDia.join(", ") || LP.t("fx.ninguna"))));
     var hoy = U.hoy();
-    var h = '<div class="fila mb">' +
+    var h = (LP.syncEntidad && LP.syncEntidad.avisoHistorial ? LP.syncEntidad.avisoHistorial(fecha) : "") + '<div class="fila mb">' +
       '<button type="button" class="btn" data-a="dia" data-d="-1" aria-label="' + esc(LP.t("ent.3")) + '">' + IC.atras + "</button>" +
       '<input type="date" class="entrada" id="en-fecha" value="' + esc(fecha) + '" style="width:auto" aria-label="' + esc(LP.t("ent.fec")) + '">' +
       '<button type="button" class="btn" data-a="dia" data-d="1" aria-label="' + esc(LP.t("ent.4")) + '" style="transform:scaleX(-1)">' + IC.atras + "</button>" +

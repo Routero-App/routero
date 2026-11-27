@@ -63,6 +63,8 @@ function nuevoMundo(opc) {
   };
   ctx.window = ctx; ctx.LP_SIN_ASISTENTE = false;
   if (opc.pagina) ctx.ROUTERO_PAGINA = opc.pagina;   // páginas chicas para probar la paginación
+  if (opc.paginaCompacta) ctx.ROUTERO_PAGINA_COMPACTA = opc.paginaCompacta;   // compact first sync: small pages
+  if (opc.sinCompacto) ctx.ROUTERO_SIN_COMPACTO = true;   // full read from revision 0, as before the compact first sync
   vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
   function cargar(f) { vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f }); }
   cargar("js/02-util.js"); cargar("../privado/la-popular/00-datos-semilla.js"); cargar("js/01-almacen.js");

@@ -454,6 +454,7 @@
       var ult = D.meta("ultimoRespaldo");
       el.innerHTML = cab(LP.t("cfg.6"), LP.t("cfg.3t")) +
         '<div class="aviso-caja ' + (ult && U.diasDesde(ult) < 7 ? "ok" : "aviso") + ' mb">' + (ult ? LP.t("cfg.3u") + " " + esc(U.fechaHora(ult)) + " " + LP.t.plural("fx.hace", U.diasDesde(ult)) : LP.t("cfg.3w")) + "</div>" +
+        (LP.syncEntidad && LP.syncEntidad.avisoHistorial ? LP.syncEntidad.avisoHistorial() : "") +   // a backup or CSV from this device would miss the older history
         '<div class="grupo-botones"><button type="button" class="btn btn-primario" data-a="exportar">' + IC.descargar + LP.t("cfg.3x") + '</button>' +
         '<label class="btn" style="position:relative">' + IC.subir + LP.t("cfg.3y") + '<input type="file" id="cr-archivo" accept=".json,application/json" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label></div>' +
         (LP.pers.modulo("reportes") ? '<p class="seccion-titulo mt">' + LP.t("cfg.3z") + '</p><div class="grupo-botones">' +

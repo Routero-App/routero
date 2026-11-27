@@ -434,6 +434,23 @@ prueba("Precio sin lista (20261126000200): el despacho (sin venta:cambiar_precio
   await DD.S.sincronizar(); await D1.S.sincronizar();
 });
 
+prueba("Bug #30: presentación editada DESPUÉS de sus movimientos; un dispositivo nuevo (lectura completa paginada) queda con la existencia del servidor", async function () {
+  var V9 = "d0000000-0000-4000-8000-000000000009", u = "'" + V9 + "'";
+  await consulta("insert into public.variantes(empresa_id,id,producto_id,datos) values ('" + EMP + "'," + u + ",'" + P1 + "','{\"tamano\":\"20 oz\",\"sabor\":\"Lima\",\"unidades\":12,\"precio\":900}');\n" +
+    "insert into public.movimientos(empresa_id,id,variante_id,unidades,tipo) values ('" + EMP + "',gen_random_uuid()," + u + ",99400,'entrada'),('" + EMP + "',gen_random_uuid()," + u + ",-4,'ajuste');\n" +
+    "update public.variantes set datos = datos || '{\"precio\":950}' where id=" + u + ";");   // the edit bumps its revision above its movements
+  assert.equal(await numero("select case when (select revision from public.variantes where id=" + u + ") > (select max(revision) from public.movimientos where variante_id=" + u + ") then 1 else 0 end"), 1, "la presentación tiene la revisión más nueva");
+  var esperado = await numero("select coalesce(sum(unidades),0) from public.movimientos where variante_id=" + u);
+  assert.equal(esperado, 99396);
+  for (var opc of [{ pagina: 2, sinCompacto: true }, { sinCompacto: true }]) {
+    var n = await A.arrancar(dispositivo(USR, "dueno", opc));
+    assert.equal(n.D.variante(V9).variante.existencias, esperado, "lectura completa " + JSON.stringify(opc));
+    assert.equal(n.D.variante(V1).variante.existencias, await existenciasServidor());
+  }
+  var c = await A.arrancar(dispositivo(USR, "dueno", {}));   // compact first sync: always right
+  assert.equal(c.D.variante(V9).variante.existencias, esperado);
+});
+
 prueba("Al final los tres dispositivos y el servidor coinciden", async function () {
   await D1.S.sincronizar(); await D2.S.sincronizar();
   var tot = await numero("select coalesce(sum(total_centavos),0) from public.ventas where estado='activa'");

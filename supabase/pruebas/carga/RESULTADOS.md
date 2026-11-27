@@ -229,3 +229,106 @@ answers `conflicto_o_inaccesible` (2 of 10 in the baseline, because the harness 
 * Shared CPU (steal time, burst credits) and network storage latency (fsync cost is higher there; WAL ≈ 85 KB per sale).
 * Real think times: the role cadences are a working hypothesis (README), not telemetry.
 * Long-term growth: autovacuum behaviour over days, index bloat over months.
+
+---
+
+# Phase 2: the same workload against the hosted test project, through the API (27 Nov 2026)
+
+**Every number in this part was MEASURED on `routero-pruebas`, from a single run per step (20–45 s steps).** Latencies are what the
+client saw: they include about 50 ms of network per request (the cheapest call, `personalizacion`, has p50 50–54 ms with under 1 ms of
+database time). Raw output: `/tmp/carga-remoto/` on the test machine (not committed).
+
+## P2.1 Environment
+
+| | |
+|---|---|
+| Target | Supabase **free plan**, smallest instance (0.5 GB RAM, shared CPU), PostgreSQL 17.12, us-east-1, schema = `test` branch incl. the compact sync |
+| API path | gateway → PostgREST (**pool of 10 database connections**) → PostgreSQL; role `authenticated` has `statement_timeout = 8s` |
+| Driver | `carga.js` in HTTP mode from a cloud VM through an HTTPS proxy; never above 7 % of a core |
+| Seed | 7 companies (6 small: 5 users / 200 customers / 300 variants / 1,000 sales; 1 medium "M1": 15 / 1,000 / 1,000 / 10,000), 45 users, 16,000 sales, 160 MB |
+| Sign-in | 45 password sign-ins, one every 11 s: no rate limit hit |
+| Not exercised | the Realtime websocket (its wake-up cycles are simulated), real devices |
+
+## P2.2 Price of one request (single client, p50 / p95 ms, network included)
+
+| RPC | small | medium (M1) |
+|---|---|---|
+| `personalizacion` (network floor) | 50 / 66 | 54 / 66 |
+| `acceso_plan` | 52 / 110 | 52 / 111 |
+| `cambios_desde`, owner, nothing new | **151 / 164** | **151 / 162** |
+| `cambios_desde`, seller, last ~50 changes | 218 / 597 | 204 / 551 |
+| `cambios_desde`, driver, last ~50 changes | 171 / 340 | 225 / 1,189 |
+| `cambios_desde` from revision 0 (one page) | 861 | 3,395 |
+| `venta_confirmar` (credit / + payment / + delivery) | 129 / 103 / 104 | 122 / 114 / 124 |
+| `abono_registrar` | 161 / 179 | 164 / 193 |
+| `aplicar` customer / new customer / stop | 68 / 67 / 54 | 58 / 62 / 68 |
+| `panel` hoy / mes | 263 / 270 | 420 (p95 1,520) / 352 |
+| `sync_compacto` page (1,000 rows), owner / seller | 416 / 275 | 322 / 257 |
+
+A poll that finds nothing costs about 100 ms of server time here, against 27 ms on the local core: this instance is roughly 3–4 times
+slower per request than the phase 1 machine.
+
+## P2.3 People ramp (closed loop, think times ×10 compressed, all 7 companies)
+
+| People (real equiv.) | req/s | `cambios_desde` p50 / p95 | `venta_confirmar` p95 | `acceso_plan` p95 | Result |
+|---|---|---|---|---|---|
+| 10 (100) | 12.9 | 201 / 446 | 404 | 403 | ok, close to the 500 ms line |
+| 25 (250) | 23.8 | 1,143 / **2,630** | 3,343 | 1,591 | **saturated** |
+
+## P2.4 Constant request flow (open loop, mixed workload)
+
+| Offered req/s | Served req/s | `cambios_desde` p50 / p95 | `venta_confirmar` p50 / p95 | Errors | Result |
+|---|---|---|---|---|---|
+| 5 | 5.4 | 193 / 556 | 269 / 421 | 0 | ok |
+| 10 | 9.6 | 186 / 673 | 264 / 475 | 0 | ok |
+| 15 | 14.8 | 369 / **3,893** | 344 / 3,023 | 0 | **knee** |
+| 25 (40 s) | 21.9 | 1,116 / 6,915 (max 16 s) | 743 / 8,066 | 0 | saturated: **ceiling ≈ 22 req/s** |
+| 30 (20 s, 615 requests) | 5.5 | median ≈ 55 s | median ≈ 52 s | **84 (14 %)**: 62 × HTTP 504 `PGRST003` (no pool connection in time), 22 × `57014` (statement timeout) | **collapse**: 112 s to answer 20 s of arrivals |
+| 40 (40 s) | — | — | — | PostgREST logged 504s for 4 minutes | did not finish in 5 minutes; run cut |
+
+* During saturation 6–9 of PostgREST's 10 connections were active and all on CPU; no lock waits, no deadlocks: **CPU-bound**, as locally.
+* **Unlike the local run, past the ceiling the hosted stack fails**: requests wait for one of the 10 pool connections, statements
+  running longer than 8 s are cancelled (their work is wasted), and throughput drops to about a quarter of the ceiling.
+* Recovery: one minute after the overload stopped, 5 req/s were served at normal latency again (`cambios_desde` p50 213 ms).
+
+## P2.5 Sales in ONE company (M1, only `venta_confirmar`)
+
+| Offered sales/s | Served | p50 / p95 ms | Result |
+|---|---|---|---|
+| 4 | 4.5 | 126 / 475 | ok |
+| 10 | 8.8 | 123 / 387 | ok |
+| 16 | 13.8 | 669 / 10,425 | saturated |
+
+1,025 sales were confirmed through the API during phase 2: no duplicate ticket number in any company, 0 deadlocks.
+
+## P2.6 First-sync storm (M1, seller: 22,316 rows, 11.4 MB, 23 pages)
+
+| Devices at once | Time per device | Notes |
+|---|---|---|
+| 1 | 12.5 s | page p50 402 ms |
+| 4 | 20.7 s | page p95 2.2 s |
+| 8 | 47 s | page p95 7.3 s; **one page hit the 8 s statement timeout** (that device's sync fails and must retry) |
+
+## P2.7 Database counters over the whole phase
+
+8,118 commits, 114 rollbacks, 0 deadlocks, 250 MB of temp files. Share of statement time (`pg_stat_statements`, before/after):
+`cambios_desde` 56 %, `venta_confirmar` 18 %, `acceso_plan` 4 %, `panel` 4 %. Response bytes downloaded by the harness: 225 MB
+(decompressed), mostly first syncs.
+
+## P2.8 What this means
+
+* **Today's test project (free plan) is comfortable up to about 10 requests per second, which the person model puts at roughly
+  80–100 people using the app at the same time; its ceiling is about 22 requests per second (about 170 people) with multi-second
+  waits; beyond that it returns errors.** One company can confirm about 9 sales per second comfortably.
+* The limit is the instance's CPU, and the same finding as phase 1 dominates it: the 20-second poll. The phase 1 candidates
+  (`zona_empresa`, two indexes) were **not** applied here; locally they tripled the ceiling. How much they give on this instance is
+  not measured.
+* A bigger instance moves the limit; so does a larger PostgREST pool. Neither was tested.
+
+## P2.9 Cleanup (verified)
+
+`carga.limpiar()` removed the 7 companies, 45 users and every row they owned (17,031 sales, 93,159 lines, 96,132 movements, 15,076
+payments, 17,245 op-log rows, 38 device rows…); `carga.huerfanos()` returned no rows; companies, users, sales, customers and
+memberships are back at their counts from before the test (10 / 12 / 2 / 6 / 11); `VACUUM FULL` brought the database from 137 MB
+back to 18 MB (17 MB before); schema `carga` dropped. The test password and tokens were deleted from the test machine.
+

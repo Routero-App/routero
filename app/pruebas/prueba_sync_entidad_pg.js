@@ -40,6 +40,7 @@ var FIRMAS = {
   routero_venta_anular: { p_empresa: "uuid", p_op: "uuid", p_venta: "uuid", p_motivo: "text" },
   routero_ruta_guardar: { p_empresa: "uuid", p_op: "uuid", p_version: "integer", p_ruta: "jsonb" },
   routero_cambios_desde: { p_empresa: "uuid", p_revision: "bigint", p_limite: "integer" },
+  routero_sync_compacto: { p_empresa: "uuid", p_modo: "text", p_tope: "bigint", p_corte: "date", p_dias: "integer", p_entidad: "text", p_despues: "uuid", p_limite: "integer" },
   routero_variante_guardar: { p_empresa: "uuid", p_op: "uuid", p_version: "integer", p_variante: "jsonb" },
   routero_inventario_registrar: { p_empresa: "uuid", p_op: "uuid", p_mov: "jsonb" },
   routero_camion_guardar: { p_empresa: "uuid", p_op: "uuid", p_version: "integer", p_camion: "jsonb" },
@@ -54,7 +55,8 @@ function servidor(usuario) {
       if (s.desconectado) return { error: { message: "TypeError: Failed to fetch", code: "" } };
       var firma = FIRMAS[nombre], vars = { sub: usuario }, llamada = [];
       Object.keys(firma).forEach(function (k, i) {
-        vars["a" + i] = typeof args[k] === "object" && args[k] !== null ? JSON.stringify(args[k]) : String(args[k]);
+        if (args[k] === null || args[k] === undefined) { llamada.push(k + " => null::" + firma[k]); return; }   // SQL NULL, like PostgREST
+        vars["a" + i] = typeof args[k] === "object" ? JSON.stringify(args[k]) : String(args[k]);
         llamada.push(k + " => :'a" + i + "'::" + firma[k]);
       });
       var sql = "set role authenticated;\nselect set_config('request.jwt.claim.sub', :'sub', false);\nselect public." + nombre + "(" + llamada.join(", ") + ")::text;\n";
@@ -109,7 +111,7 @@ var existenciasServidor = function () { return numero("select coalesce(sum(unida
 var D1, D2, D3, vtA, vtB, pagoA;   // dispositivos: dueño, vendedor, chofer
 
 prueba("Dueño: baja el catálogo, el cliente y las existencias con cambios_desde paginado (páginas de 2)", async function () {
-  D1 = await A.arrancar(dispositivo(USR, "dueno", { pagina: 2 }));
+  D1 = await A.arrancar(dispositivo(USR, "dueno", { pagina: 2, sinCompacto: true }));   // this test is about cambios_desde paging
   assert.equal(D1.D.productos().length, 1); assert.equal(D1.D.variante(V1).variante.precio, 1000); assert.equal(D1.D.variante(V1).variante.existencias, 100);
   assert.equal(D1.D.cliente(C1).nombre, "Tienda Uno"); assert.equal(D1.D.cliente(C1).version, 1);
   var camion = D1.D.config().camiones.filter(function (c) { return c.id === CAM; })[0];

@@ -167,7 +167,7 @@
             (x.abiertos ? '<button type="button" class="btn btn-azul" data-afavor="' + esc(x.c.id) + '">' + LP.t("cli.2l") + '</button>' : "") + "</div>";
         }).join("") + "</div></div>";
     }
-    h += '<div class="tarjeta mt"><div class="tarjeta-cab"><h3>' + LP.t("pag.10") + '</h3></div>' +
+    h += '<div class="tarjeta mt"><div class="tarjeta-cab"><h3>' + LP.t("pag.10") + '</h3></div>' + (LP.syncEntidad && LP.syncEntidad.avisoHistorial ? LP.syncEntidad.avisoHistorial(fh.desde) : "") +
       '<div class="buscador">' + IC.buscar + '<input type="search" id="ph-q" placeholder="' + esc(LP.t("pag.11")) + '" value="' + esc(fh.q) + '"></div>' +
       '<div class="chips mt-s" id="ph-f"><select class="chip" data-f="metodo" aria-label="' + esc(LP.t("pag.9")) + '">' + ui.opciones(METODOS.map(function (e) { return { v: e, t: LP.t.val(e) }; }), fh.metodo, LP.t("pag.12")) + "</select>" +
       '<label class="chip">' + LP.t("com.4") + ' <input type="date" data-f="desde" value="' + esc(fh.desde) + '" style="border:0;background:transparent;min-height:40px"></label>' +

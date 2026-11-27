@@ -289,7 +289,7 @@
       (c.id !== "CL-0000" && LP.permisos.puede("clientes:editar") ? '<div class="grupo-botones mt">' + (c.estadoCliente !== "Inactivo" ?
         '<button type="button" class="btn btn-chico btn-peligro-borde" data-a="inactivo">' + LP.t("cli.26") + '</button>' :
         '<button type="button" class="btn btn-chico" data-a="reactivar">' + LP.t("login.2l") + '</button>') +
-        (!D.clienteTieneMovimientos(c.id) ? '<button type="button" class="btn btn-chico btn-peligro-borde" data-a="borrar">' + esc(LP.t("cli.borr", { x: LP.voc("cliente") })) + "</button>" : "") + "</div>" : "") +
+        (!D.clienteTieneMovimientos(c.id) && !(LP.syncEntidad && LP.syncEntidad.historial && LP.syncEntidad.historial()) ? '<button type="button" class="btn btn-chico btn-peligro-borde" data-a="borrar">' + esc(LP.t("cli.borr", { x: LP.voc("cliente") })) + "</button>" : "") + "</div>" : "") +
       "</div>";
     // Precios especiales
     var esp = Object.keys(c.preciosEspeciales || {});
@@ -304,7 +304,7 @@
       }).join("") + "</div>" : '<p class="sub">' + LP.t("com.s") + ' ' + esc(LP.voc("cliente")) + ' ' + LP.t("cli.2a") + ' ' + esc(LP.voc("producto", { art: "un" })) + ' ' + LP.t("cli.2b") + '</p>') +
       "</div>") + "</div>";
     // Historial
-    h += '<div class="rejilla r2 mt"><div class="tarjeta"><div class="tarjeta-cab"><h3>' + LP.t("cli.1z") + '</h3>' + (ventas.length ? '<a class="btn btn-chico" href="#/ventas?cliente=' + encodeURIComponent(c.nombre) + '">' + LP.t("cli.2c") + '</a>' : "") + "</div>" +
+    h += (LP.syncEntidad && LP.syncEntidad.avisoHistorial ? LP.syncEntidad.avisoHistorial() : "") + '<div class="rejilla r2 mt"><div class="tarjeta"><div class="tarjeta-cab"><h3>' + LP.t("cli.1z") + '</h3>' + (ventas.length ? '<a class="btn btn-chico" href="#/ventas?cliente=' + encodeURIComponent(c.nombre) + '">' + LP.t("cli.2c") + '</a>' : "") + "</div>" +
       (ventas.length ? '<div class="lista-filas">' + ventas.slice(0, 15).map(function (v) {
         var s = D.saldoVenta(v);
         return '<a class="fila-lista" href="#/ventas/' + esc(v.id) + '"><div class="crece"><div class="nombre-fila">' + (v.tipo === "cotizacion" ? esc(v.cotizacion) : "#" + v.ticket) + '</div><div class="sub">' + esc(U.fechaHora(v.fecha)) + "</div></div>" +

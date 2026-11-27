@@ -383,12 +383,14 @@ LP.reportes = (function () {
       "</div>" +
       '<div class="segmentado rep-vistas mt-s" role="group" aria-label="' + esc(LP.t("rep.vista")) + '">' +
       vistas.map(function (v) { return '<button type="button" data-vista="' + v[0] + '" aria-pressed="' + (v[0] === estado.vista) + '"' + (v[0] === estado.vista ? ' class="activo"' : "") + ">" + esc(v[1]) + "</button>"; }).join("") +
-      '</div><p class="sub mt-s" id="rep-info" role="status" aria-live="polite"></p></div><div id="rep-cuerpo"></div>';
+      '</div><p class="sub mt-s" id="rep-info" role="status" aria-live="polite"></p></div><div id="rep-historial" class="mt"></div><div id="rep-cuerpo"></div>';
 
-    var info = el.querySelector("#rep-info"), cuerpo = el.querySelector("#rep-cuerpo");
+    var info = el.querySelector("#rep-info"), cuerpo = el.querySelector("#rep-cuerpo"), hist = el.querySelector("#rep-historial");
     function pintar() {
       var rg = R.rango(estado.periodo, U.hoy(), estado.desde, estado.hasta);
       if (!rg) { ultimo = null; cuerpo.innerHTML = ""; info.textContent = LP.t("rep.rangoMal"); return; }
+      // a period that starts before the history this device has: say so (with the button to load it) instead of showing less silently
+      hist.innerHTML = (LP.syncEntidad && LP.syncEntidad.avisoHistorial ? LP.syncEntidad.avisoHistorial(rg.desde) : "");
       var t0 = Date.now();
       var r = ultimo = R.calcular({ desde: rg.desde, hasta: rg.hasta });
       var partes = [LP.t("rep.rangoTxt", { desde: U.fechaCorta(r.desde), hasta: U.fechaCorta(r.hasta) })];

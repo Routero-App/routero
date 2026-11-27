@@ -8,7 +8,7 @@
   var U = LP.util, ui = LP.ui, D = LP.datos, IC = LP.ui.IC, C = LP.comun;
   var POR_PAGINA = 50;
   var PESTANAS = LP.i18n.vivo(function () { return [["existencias", LP.t("cat.1b")], ["movimientos", LP.t("inv.1")], ["faltantes", LP.t("inv.2")], ["recursos", LP.t("inv.3")]] });
-  var TIPOS = LP.i18n.vivo(function () { return { entrada: [LP.t("inv.4"), "ok"], venta: [LP.t("sy.w"), "info"], ajuste: [LP.t("inv.5"), "aviso"], devolucion: [LP.t("inv.6"), "naranja"], anulacion: [LP.t("sy.y"), "neutro"] } });
+  var TIPOS = LP.i18n.vivo(function () { return { entrada: [LP.t("inv.4"), "ok"], venta: [LP.t("sy.w"), "info"], ajuste: [LP.t("inv.5"), "aviso"], devolucion: [LP.t("inv.6"), "naranja"], anulacion: [LP.t("sy.y"), "neutro"], saldo: [LP.t("inv.saldo"), "neutro"] } });
   var fx = { q: "", cat: "", solo: "" }, pagX = 0;
   var fm = { q: "", tipo: "", desde: "", hasta: "" }, pagM = 0;
 
@@ -164,7 +164,7 @@
 
   /* ---------------- Movimientos ---------------- */
   function movimientos(el) {
-    el.innerHTML = '<div class="buscador">' + IC.buscar + '<input type="search" id="im-q" placeholder="' + esc(LP.t("inv.1j")) + '" value="' + esc(fm.q) + '"></div>' +
+    el.innerHTML = (LP.syncEntidad && LP.syncEntidad.avisoHistorial ? LP.syncEntidad.avisoHistorial(fm.desde) : "") + '<div class="buscador">' + IC.buscar + '<input type="search" id="im-q" placeholder="' + esc(LP.t("inv.1j")) + '" value="' + esc(fm.q) + '"></div>' +
       '<div class="chips mt-s" id="im-f"><select class="chip" data-f="tipo" aria-label="' + esc(LP.t("ven.7")) + '">' + ui.opciones(Object.keys(TIPOS).map(function (k) { return { v: k, t: TIPOS[k][0] }; }), fm.tipo, LP.t("ven.8")) + "</select>" +
       '<label class="chip">' + LP.t("com.4") + ' <input type="date" data-f="desde" value="' + esc(fm.desde) + '" style="border:0;background:transparent;min-height:40px"></label>' +
       '<label class="chip">' + LP.t("ven.2") + ' <input type="date" data-f="hasta" value="' + esc(fm.hasta) + '" style="border:0;background:transparent;min-height:40px"></label></div>' +

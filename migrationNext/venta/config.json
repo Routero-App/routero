@@ -1,9 +1,0 @@
-{
-  "_comentario": "Configuración de la web de venta. Las direcciones son configuración, no están escritas en las páginas: cambie aquí (o con las variables de entorno APP_URL y SITE_URL al armar) cuando cambie el dominio. Dominio propio ya activo: SITE_URL=https://routerodispatch.com y APP_URL=https://app.routerodispatch.com.",
-  "APP_URL": "https://app.routerodispatch.com",
-  "SITE_URL": "https://routerodispatch.com",
-  "CREAR_CUENTA_PARAM": "crear=1",
-  "BUY_URL": "",
-  "SOPORTE": "routero.support@gmail.com",
-  "pagosHabilitados": false
-}

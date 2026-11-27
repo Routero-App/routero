@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Genera las capturas de la web de venta (venta/img/) con Playwright.
+"""Genera las capturas de la web de venta (venta/public/img/) con Playwright.
 Usa el material de prueba ALEATORIO de la app (LP.ejemplo, con semilla fija para que sea repetible): negocios, productos y precios inventados.
 Arma una copia TEMPORAL de la app (app/, cuya semilla ya es la neutra: sin datos de ninguna empresa real).
 Uso: python3 venta/herramientas/capturas.py        (necesita Playwright y Google Chrome)"""
@@ -9,7 +9,7 @@ from PIL import Image
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 APP = os.path.join(RAIZ, "app")
-SALIDA = os.path.join(RAIZ, "venta", "img")
+SALIDA = os.path.join(RAIZ, "venta", "public", "img")
 RECORTE = {"x": 240, "y": 0, "width": 1040, "height": 440}   # sin la barra lateral: más legible en miniatura
 SEMILLA = 20261123
 NOMBRE = "Sample Distributing"

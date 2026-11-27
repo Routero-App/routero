@@ -16,10 +16,11 @@ const noAlt = copia(demo); delete noAlt.alt.es; assert.throws(() => validar(noAl
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "routero-public-content-"));
 try {
   const site = path.join(tmp, "venta");
-  fs.cpSync(root, site, { recursive: true, filter: source => !["dist", "capturas-revision", "pruebas"].includes(path.basename(source)) });
+  fs.cpSync(root, site, { recursive: true, filter: source => !["dist", "capturas-revision", "pruebas", "node_modules", ".next", "out"].includes(path.basename(source)) });
   fs.cpSync(path.join(app, "legal"), path.join(tmp, "app", "legal"), { recursive: true });
-  fs.mkdirSync(path.join(tmp, "app", "iconos"));
-  for (const f of ["routero.svg", "icono-180.png"]) fs.copyFileSync(path.join(app, "iconos", f), path.join(tmp, "app", "iconos", f));
+  fs.mkdirSync(path.join(tmp, "app", "public", "iconos"), { recursive: true });
+  fs.symlinkSync(path.join(root, "node_modules"), path.join(site, "node_modules"), "dir");   // Next.js, shared with the real venta/
+  for (const f of ["routero.svg", "icono-180.png"]) fs.copyFileSync(path.join(app, "public", "iconos", f), path.join(tmp, "app", "public", "iconos", f));
   const dir = path.join(site, "contenido"), announcements = path.join(dir, "announcements");
   const now = new Date("2026-11-25T12:00:00Z");
   const save = (slug, data) => fs.writeFileSync(path.join(announcements, slug + ".json"), JSON.stringify(Object.assign(copia(feature), { slug, group: undefined }, data)));

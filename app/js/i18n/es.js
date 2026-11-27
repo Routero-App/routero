@@ -2483,5 +2483,13 @@ LP.i18n.registrar("es", "Español", {
   "imx.upd": "Actualizar:",
   "imx.conf": "Se agregarán {n} y se actualizarán {u} registros. Los duplicados y las filas con errores se omiten.",
   "imx.reemplaza": "La importación que hoy se puede deshacer ya no se podrá deshacer.",
-  "imx.unid": "Unidades por caja no válidas"
+  "imx.unid": "Unidades por caja no válidas",
+  // price alert: a variant with no list price sold by someone without venta:cambiar_precio
+  "psl.linea": "Este {p} no tiene precio de lista. Usted está fijando el precio; el dueño podrá verlo.",
+  "psl.caja": "Alerta de precio: sin precio de lista en {x}. Usted está fijando el precio; el dueño podrá verlo.",
+  "psl.insignia": "Alerta de precio",
+  "psl.titulo": "Incluye un precio fijado por quien vendió porque el producto no tiene precio de lista",
+  "psl.detalle": "Alerta de precio: quien vendió fijó el precio de un producto que no tiene precio de lista. Las líneas están marcadas abajo.",
+  "psl.panel": "Alertas de precio",
+  "psl.rep": "Sin precio de lista (lo fijó quien vendió)"
 });

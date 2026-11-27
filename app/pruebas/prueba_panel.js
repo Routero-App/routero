@@ -18,7 +18,7 @@ ctx.window=ctx;vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
 var P=ctx.LP.permisos;
 var d={desde:"2026-11-21",hasta:"2026-11-21",zona:"America/New_York",modulos:{cobros:true,entregas:true},
  resumen:{ventas:2,total_centavos:12345,unidades:4,cobrado_centavos:2345,saldo_centavos:10000,cobros_periodo_centavos:5000,entregadas:1,pendientes:1,incidencias:0},
- vendedores:[{nombre:'<img src=x onerror=alert(1)>',ventas:2,total_centavos:12345,unidades:4,bajo_lista:1,precio_especial:1,cambio_manual:0}],choferes:[]};
+ vendedores:[{nombre:'<img src=x onerror=alert(1)>',ventas:2,total_centavos:12345,unidades:4,bajo_lista:1,precio_especial:1,cambio_manual:0,precio_sin_lista:3}],choferes:[]};
 function prueba(n,f){f();console.log("✓ "+n);}
 function tick(){return new Promise(function(r){setTimeout(r,0);});}
 (async function(){
@@ -33,6 +33,13 @@ function tick(){return new Promise(function(r){setTimeout(r,0);});}
  prueba("Centavos, vocabulario, origen de precios y escape de nombres",function(){
    var h=ctx.LP.panel.html(d);assert(h.includes("$123.45"));assert(h.includes("Piezas"));
    assert(!h.includes("<img"));assert(h.includes("&lt;img"));assert(h.includes("Con precio especial"));assert(h.includes("Con cambio manual"));
+ });
+ prueba("Alertas de precio: columna por persona y tarjeta de resumen solo si hay; un servidor anterior (sin el dato) no muestra tarjeta",function(){
+   var h=ctx.LP.panel.html(d);assert(h.includes("<th>Alertas de precio</th>"));assert(h.includes("<td>3</td>"));
+   assert(!h.includes('<div class="sub">Alertas de precio</div>'),"sin ventas con alerta no hay tarjeta");
+   var con=JSON.parse(JSON.stringify(d));con.resumen.precio_sin_lista=3;
+   h=ctx.LP.panel.html(con);assert(h.includes('<div class="sub">Alertas de precio</div><div class="num">3</div>'));
+   ctx.LP.i18n.cambiar("en");assert(ctx.LP.panel.html(con).includes('<div class="sub">Price alerts</div><div class="num">3</div>'));ctx.LP.i18n.cambiar("es");
  });
  prueba("Los módulos apagados ocultan importes de cobros y rutas",function(){
    modulos.cobros=false;modulos.entregas=false;

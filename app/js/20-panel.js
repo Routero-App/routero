@@ -15,12 +15,12 @@
     h += '<div style="overflow-x:auto;max-width:100%" tabindex="0" role="region" aria-label="' + esc(LP.t("panel.res", { x: LP.voc(clave) })) + '"><table class="tabla"><thead><tr>' +
       '<th>' + esc(LP.voc(clave, { mayus: true })) + '</th><th>' + LP.t("perm.h") + '</th><th>' + LP.t("imp.15") + '</th><th>' + esc(LP.voc("unidad", { plural: true, mayus: true })) + '</th>' +
       (cobra ? '<th>' + LP.t("panel.3") + '</th><th>' + LP.t("panel.4") + '</th>' : '') +
-      (entrega ? '<th>' + LP.t("panel.5") + '</th><th>' + LP.t("panel.6") + '</th><th>' + LP.t("panel.7") + '</th>' : '') + '<th>' + LP.t("panel.8") + '</th><th>' + LP.t("panel.9") + '</th><th>' + LP.t("panel.a") + '</th>' + '</tr></thead><tbody>';
+      (entrega ? '<th>' + LP.t("panel.5") + '</th><th>' + LP.t("panel.6") + '</th><th>' + LP.t("panel.7") + '</th>' : '') + '<th>' + LP.t("panel.8") + '</th><th>' + LP.t("panel.9") + '</th><th>' + LP.t("panel.a") + '</th><th>' + LP.t("psl.panel") + '</th>' + '</tr></thead><tbody>';
     filas.forEach(function (f) {
       h += '<tr><td>' + esc(f.nombre) + '</td><td>' + numero(f.ventas) + '</td><td>' + esc(dinero(f.total_centavos)) + '</td><td>' + numero(f.unidades) + '</td>' +
         (cobra ? '<td>' + esc(dinero(f.cobrado_centavos)) + '</td><td>' + esc(dinero(f.saldo_centavos)) + '</td>' : '') +
         (entrega ? '<td>' + numero(f.entregadas) + '</td><td>' + numero(f.pendientes) + '</td><td>' + numero(f.incidencias) + '</td>' : '') +
-          '<td>' + numero(f.bajo_lista) + '</td><td>' + numero(f.precio_especial) + '</td><td>' + numero(f.cambio_manual) + '</td>' + '</tr>';
+          '<td>' + numero(f.bajo_lista) + '</td><td>' + numero(f.precio_especial) + '</td><td>' + numero(f.cambio_manual) + '</td><td>' + numero(f.precio_sin_lista) + '</td>' + '</tr>';
     });
     return h + '</tbody></table></div>';
   }
@@ -31,6 +31,7 @@
     if (modulo("cobros", d)) h += tarjeta(LP.t("panel.3"), dinero(r.cobrado_centavos)) +
       tarjeta(LP.t("panel.c"), dinero(r.saldo_centavos)) + tarjeta(LP.t("panel.d"), dinero(r.cobros_periodo_centavos));
     if (modulo("entregas", d)) h += tarjeta(LP.t("panel.5"), numero(r.entregadas)) + tarjeta(LP.t("panel.6"), numero(r.pendientes)) + tarjeta(LP.t("panel.7"), numero(r.incidencias));
+    if (r.precio_sin_lista > 0) h += tarjeta(LP.t("psl.panel"), numero(r.precio_sin_lista));    // old server: no field, no card
     h += '</div><p class="sub mt-s">' + LP.t("panel.e") +
       (modulo("cobros", d) ? ' ' + LP.t("panel.f") : '') + '</p>' +
       tabla(d.vendedores || [], "vendedor", d) +

@@ -32,6 +32,7 @@
       if (filtros.vendedor && v.vendedor !== filtros.vendedor) return false;
       if (filtros.tipo && v.tipo !== filtros.tipo) return false;
       if (filtros.precio === "bajo" && !v.bajoLista) return false;
+      if (filtros.precio === "alerta" && !v.precioSinLista) return false;
       if (filtros.pago) {
         if (filtros.pago === "Anulada") { if (v.estado !== "anulada") return false; }
         else if (D.estadoPago(v) !== filtros.pago) return false;
@@ -55,7 +56,7 @@
       '<select class="chip" data-f="vendedor" aria-label="' + esc(LP.voc("vendedor", { mayus: true })) + '">' + ui.opciones(cfg.vendedores, filtros.vendedor, LP.voc("vendedor", { mayus: true }) + LP.t("ven.4")) + "</select>" +
       '<select class="chip" data-f="pago" aria-label="' + esc(LP.t("ven.5")) + '">' + ui.opciones(["Pendiente", "Parcial", "Pagado", "Anulada"].map(function (e) { return { v: e, t: LP.t.val(e) }; }), filtros.pago, LP.t("ven.6")) + "</select>" +
       (LP.pers.modulo("cotizaciones") ? '<select class="chip" data-f="tipo" aria-label="' + esc(LP.t("ven.7")) + '">' + ui.opciones([{ v: "venta", t: LP.t("perm.h") }, { v: "cotizacion", t: LP.t("pers.q") }], filtros.tipo, LP.t("ven.8")) + "</select>" : "") +
-      (LP.permisos.puede("ventas:todas") ? '<select class="chip" data-f="precio" aria-label="' + esc(LP.t("ven.9")) + '">' + ui.opciones([{ v: "bajo", t: LP.t("ven.a") }], filtros.precio, LP.t("ven.b")) + "</select>" : "") +
+      (LP.permisos.puede("ventas:todas") ? '<select class="chip" data-f="precio" aria-label="' + esc(LP.t("ven.9")) + '">' + ui.opciones([{ v: "bajo", t: LP.t("ven.a") }, { v: "alerta", t: LP.t("psl.insignia") }], filtros.precio, LP.t("ven.b")) + "</select>" : "") +
       '<button type="button" class="chip" id="v-limpiar">' + LP.t("ven.c") + '</button></div>' +
       '<details class="tarjeta mt' + (LP.pers.modulo("reportes") ? "" : " oculto") + '" id="v-reporte"><summary>' + LP.t("ven.d") + '</summary><div id="v-totales"></div>' +
       '<h3 class="mt">' + esc(LP.voc("cliente", { plural: true, mayus: true })) + ' ' + LP.t("ven.e") + '</h3><p class="sub">' + esc(LP.voc("cliente", { plural: true, mayus: true })) + ' ' + LP.t("ven.f") + ' ' + esc(LP.voc("pedido", { plural: true })) + ' ' + LP.t("ven.g") + '</p><div id="v-inactivos"></div></details>' +
@@ -72,7 +73,8 @@
           var saldo = D.saldoVenta(v);
           var estado = v.estado === "anulada" ? ui.insignia(LP.t.val("Anulada"), "neutro") : v.tipo === "cotizacion" ? ui.insignia(v.convertidaA ? LP.t("ven.i") : LP.t("imp.3"), "info") :
             saldo > 0 ? '<span class="rojo negrita">' + U.dinero(saldo) + "</span>" : '<span class="insignia ok">' + LP.t.val("Pagado") + '</span>';
-          var num = (v.tipo === "cotizacion" ? esc(v.cotizacion) : "#" + v.ticket + ui.provisional(v.ticketProvisional)) + LP.comun.insigniaPrueba(v) + (v.bajoLista ? ' <span class="insignia aviso" title="' + esc(LP.t("ven.j")) + '">' + LP.t("panel.8") + '</span>' : "");
+          var num = (v.tipo === "cotizacion" ? esc(v.cotizacion) : "#" + v.ticket + ui.provisional(v.ticketProvisional)) + LP.comun.insigniaPrueba(v) + (v.bajoLista ? ' <span class="insignia aviso" title="' + esc(LP.t("ven.j")) + '">' + LP.t("panel.8") + '</span>' : "") +
+            (v.precioSinLista ? ' <span class="insignia aviso" data-alerta-precio title="' + esc(LP.t("psl.titulo")) + '">' + LP.t("psl.insignia") + '</span>' : "");
           return '<tr class="clic" data-id="' + esc(v.id) + '"><td class="negrita tabular ocultar-movil">' + num + "</td>" +
             '<td><div class="negrita solo-movil">' + num + '</div><div class="nombre-fila">' + esc(LP.t.val(v.cliente.nombre)) + '</div><div class="sub">' + esc(v.cliente.direccion) + '</div><div class="sub solo-movil">' + esc(U.fechaHora(v.fecha)) + "</div></td>" +
             '<td class="ocultar-movil">' + esc(v.cliente.zona) + '</td><td class="ocultar-movil">' + esc(U.fechaCorta(v.fecha)) + '<div class="sub">' + esc(U.hora(v.fecha)) + "</div></td>" +
@@ -180,6 +182,7 @@
     var pagos = D.pagosDeVenta(v.id);
     var h = "";
     if (v.bajoLista) h += '<div class="aviso-caja aviso mb" data-bajo-lista>' + IC.alerta + "<span>" + LP.t("ven.17") + " " + (v.precioEspecialAplicado ? LP.t("ven.18") + " " : "") + (v.cambioManualPrecio ? LP.t("ven.19") + " " : "") + (!v.precioEspecialAplicado && !v.cambioManualPrecio ? LP.t("ven.1a") : "") + "</span></div>";
+    if (v.precioSinLista) h += '<div class="aviso-caja aviso mb" data-alerta-precio>' + IC.alerta + "<span>" + LP.t("psl.detalle") + "</span></div>";
     if (v.estado === "anulada") h += '<div class="aviso-caja peligro mb">' + IC.alerta + "<span>" + LP.t("ven.1b") + " " + esc(U.fechaHora(v.anuladaEn)) + (v.motivoAnulacion ? " " + LP.t("ven.1c") + " " + esc(v.motivoAnulacion) : "") + LP.t("ven.1d") + "</span></div>";
     if (esCot && v.convertidaA) { var cv = D.venta(v.convertidaA); h += '<div class="aviso-caja info mb">' + LP.t("ven.1e") + ' ' + (cv ? '<a href="#/ventas/' + esc(cv.id) + '">' + LP.t("ven.1f") + cv.ticket + "</a>" : "venta") + ".</div>"; }
     if (v.ticketProvisional && !esCot) h += '<div class="aviso-caja aviso mb">' + IC.alerta + "<span>" + LP.t("ven.1g") + "</span></div>";
@@ -207,7 +210,7 @@
 
     h += '<div class="tarjeta mt"><div class="tarjeta-cab"><h3>' + LP.t("pers.d") + '</h3></div><div class="tabla-env"><table class="tabla"><thead><tr><th>' + LP.t("pers.c") + '</th><th class="num">' + LP.t("pers.5") + '</th><th class="num">' + LP.t("ven.9") + '</th><th class="num">' + LP.t("com.17") + '</th></tr></thead><tbody>' +
       v.lineas.map(function (l) {
-        return "<tr><td>" + esc(l.descripcion) + (l.especial ? ' <span class="insignia info">' + LP.t("pos.1j") + '</span>' : "") + '</td><td class="num">' + l.cajas + '</td><td class="num">' + U.dinero(l.precio) + '</td><td class="num negrita azul">' + U.dinero(l.cajas * l.precio) + "</td></tr>";
+        return "<tr><td>" + esc(l.descripcion) + (l.especial ? ' <span class="insignia info">' + LP.t("pos.1j") + '</span>' : "") + (l.origenPrecio === "sin_lista" ? ' <span class="insignia aviso" data-alerta-precio>' + LP.t("psl.insignia") + '</span>' : "") + '</td><td class="num">' + l.cajas + '</td><td class="num">' + U.dinero(l.precio) + '</td><td class="num negrita azul">' + U.dinero(l.cajas * l.precio) + "</td></tr>";
       }).join("") + "</tbody></table></div>" +
       '<div class="totales mt" style="max-width:360px;margin-left:auto">' +
       '<div class="t-fila"><span>' + LP.t("com.17") + '</span><span class="monto">' + U.dinero(v.subtotal) + "</span></div>" +

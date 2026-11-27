@@ -2483,5 +2483,13 @@ LP.i18n.registrar("en", "English", {
   "imx.upd": "Update:",
   "imx.conf": "Will add {n} and update {u} records. Duplicates and rows with errors are skipped.",
   "imx.reemplaza": "The import you can undo now will no longer be undoable.",
-  "imx.unid": "Invalid units per case"
+  "imx.unid": "Invalid units per case",
+  // price alert: a variant with no list price sold by someone without venta:cambiar_precio
+  "psl.linea": "This {p} has no list price. You are setting the price; the owner will be able to see it.",
+  "psl.caja": "Price alert: no list price for {x}. You are setting the price; the owner will be able to see it.",
+  "psl.insignia": "Price alert",
+  "psl.titulo": "Includes a price set by the seller because the product has no list price",
+  "psl.detalle": "Price alert: the seller set the price of a product that has no list price. The lines are marked below.",
+  "psl.panel": "Price alerts",
+  "psl.rep": "No list price (set by the seller)"
 });

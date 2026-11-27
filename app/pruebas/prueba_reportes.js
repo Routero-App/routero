@@ -132,6 +132,17 @@ prueba("Bajo precio de lista: precio guardado vs. usado, respaldo del catálogo 
   assert.strictEqual(r.bajo.total, 1000); assert.strictEqual(r.bajo.estimadas, 1);
 });
 
+prueba("Bajo precio de lista: una línea 'sin_lista' (precio fijado por quien vende) no se confunde con un cambio manual ni con un especial", function () {
+  nuevoCaso(); datos.variantes = { A: { precio: 1000 }, C: { precio: 500, sinPrecio: true } };
+  venta(HOY, { vend: "Beto", cli: "C2", lineas: [["C", 2, 100, undefined, "sin_lista"], ["A", 1, 900, 1000, "manual"]] });   // C: lista solo en el catálogo de este dispositivo
+  var r = R.calcular({ hoy: HOY, desde: HOY, hasta: HOY });
+  var b = r.bajo.filas.map(function (x) { return [x.producto, x.origen]; });
+  eq(b.sort(), [["Prod A", "manual"]], "una presentación sin precio de lista no cuenta como 'bajo lista': no hay con qué comparar");
+  datos.variantes.C = { precio: 500 };   // el dueño le puso lista después: ahora sí se compara con el catálogo, y el origen sigue siendo 'sin_lista'
+  r = R.calcular({ hoy: HOY, desde: HOY, hasta: HOY });
+  eq(r.bajo.filas.map(function (x) { return [x.producto, x.origen, x.estimada]; }).sort(), [["Prod A", "manual", false], ["Prod C", "sin_lista", true]]);
+});
+
 prueba("Cobros por forma de pago: periodo, anulados fuera, orden por importe", function () {
   nuevoCaso();
   var v = venta(HOY, { total: 10000 });

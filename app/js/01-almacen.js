@@ -701,6 +701,11 @@ LP.datos = (function () {
     if (Number.isInteger(especial) && especial > 0 && especial <= 10000000000) return { precio: especial, especial: true };
     return { precio: x.variante.precio, especial: false };
   }
+  /** Ni precio de lista ni precio especial de este cliente: quien no puede cambiar precios escribe el precio y el servidor lo marca "sin_lista". */
+  function sinPrecioDeLista(clienteId, vid) {
+    var x = variante(vid);
+    return !!x && !!x.variante.sinPrecio && !precioPara(clienteId, vid).especial;
+  }
 
   /* ------------------------------------------------------------------
      Inventario (movimientos)
@@ -1010,6 +1015,7 @@ LP.datos = (function () {
                  precio: l.precio, unidades: l.unidades || null, oz: l.oz || null, aplicaSodaTax: !!l.aplicaSodaTax,
                  especial: !!l.especial, sku: l.sku || "" };
         if (modoRoutero()) linea.id = nuevoId("L-");   // el servidor identifica cada línea por UUID
+        if (l.origenPrecio === "sin_lista") linea.origenPrecio = "sin_lista";   // alerta de precio: ya se ve antes de que el servidor responda
         return linea;
       }),
       otrosCargos: b.otrosCargos || 0, descuento: 0, descuentoModo: b.descuentoModo || "$", descuentoValor: b.descuentoValor || 0,
@@ -1017,6 +1023,7 @@ LP.datos = (function () {
       entrega: null
     };
     if (b.demo) v.demo = true;
+    if (v.lineas.some(function (l) { return l.origenPrecio === "sin_lista"; })) v.precioSinLista = true;
     var t = calcularVenta(v);
     v.subtotal = t.subtotal; v.descuento = t.descuento; v.iva = t.iva; v.sodaTax = t.sodaTax; v.total = t.total;
     if (v.tipo === "venta") {
@@ -1610,7 +1617,7 @@ LP.datos = (function () {
     clienteTieneMovimientos: clienteTieneMovimientos,
     controlInventario: controlInventario, inventarioCargado: inventarioCargado, estadoStock: estadoStock, borrarCliente: borrarCliente,
     productos: productos, producto: producto, variante: variante, guardarProducto: guardarProducto, guardarProductos: guardarProductos, retirarProductos: retirarProductos,
-    descripcion: descripcion, varianteUsada: varianteUsada, precioSugerido: precioSugerido, precioPara: precioPara,
+    descripcion: descripcion, varianteUsada: varianteUsada, precioSugerido: precioSugerido, precioPara: precioPara, sinPrecioDeLista: sinPrecioDeLista,
     invalidar: invalidar, movimientos: movimientos, recibirMercancia: recibirMercancia, ajustarExistencia: ajustarExistencia,
     devolucion: devolucion, faltantes: faltantes,
     calcularVenta: calcularVenta, ventas: ventas, venta: venta, ventaPorTicket: ventaPorTicket,

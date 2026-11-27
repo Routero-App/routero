@@ -235,6 +235,7 @@ LP.i18n.registrar("es", "Español", {
   "sy.h": "Un cambio chocó con otra persona y quedó por revisar.",
   "sy.i": "Estado desconocido:",
   "sy.j": "Routero no aceptó anular el ticket #",
+  "sy.j2": "Routero no aceptó este movimiento de inventario: se deshizo en este dispositivo.",
   "sy.k": ": la venta sigue vigente y el inventario quedó como estaba.",
   "sy.l": "El total de la venta #",
   "sy.m": "en Routero (",

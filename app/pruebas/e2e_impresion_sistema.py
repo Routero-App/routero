@@ -64,6 +64,13 @@ def correr():
             def supabase(route, req):
                 ruta = re.sub(r"^https://[^/]+", "", req.url).split("?")[0]
                 if req.method == "OPTIONS": return route.fulfill(status=204, headers=L.CORS)
+                if ruta.endswith("/rpc/routero_legal_estado") or ruta.endswith("/rpc/routero_legal_aceptar"):   # published legal documents: simulated status and acceptance evidence
+                    h = {k.lower(): v for k, v in req.headers.items()}; correo = falso.correo_de(h); cuerpo = json.loads(req.post_data or "{}")
+                    if ruta.endswith("estado"):
+                        r = {"usuario_id": L.uid(correo), "habilitado": False, "vigente": True}
+                    else:
+                        r = {"id": cuerpo.get("p_evento"), "fecha_servidor": "2026-11-25T20:00:00Z", "registrado": True}
+                    return route.fulfill(status=200, headers=dict(L.CORS, **{"content-type": "application/json"}), body=json.dumps(r))
                 if ruta.endswith("/rpc/routero_crear_empresa"):
                     h = {k.lower(): v for k, v in req.headers.items()}; correo = falso.correo_de(h); nombre = json.loads(req.post_data)["p_nombre"].strip()
                     falso.llamadas.append(("POST", ruta, {"p_nombre": nombre}, req.url))
@@ -82,7 +89,10 @@ def correr():
 
             pg.goto(url); pg.wait_for_selector("#lg-correo", timeout=15000)
             pg.click("#lg-crear"); pg.wait_for_selector("#lg-empresa")
-            pg.fill("#lg-empresa", "Print Test Bakery"); pg.fill("#lg-correo", "print@x.com"); pg.fill("#lg-clave", "clave1234"); pg.click("#lg-crear-ok")
+            pg.fill("#lg-empresa", "Print Test Bakery"); pg.fill("#lg-correo", "print@x.com"); pg.fill("#lg-clave", "clave1234")
+            casillas = pg.locator(".legal-casillas input[type=checkbox]")   # the sign-up now asks for both legal checkboxes (Terms, Privacy)
+            for i in range(casillas.count()): casillas.nth(i).check()
+            pg.click("#lg-crear-ok")
             pg.wait_for_selector("body.listo"); pg.wait_for_selector("#nav-lateral .nav-item")
             paso("Published site with strict CSP: company created (fake Supabase)")
 

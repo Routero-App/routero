@@ -160,6 +160,8 @@ A sale takes four steps: pick the customer, add products, collect, print.
 
 If your profile has **Change price at sale**, you can type a different price on a line. Routero saves both the list price and the price you used. When a sale goes below list price, the owner sees a badge on the sale and it appears in the "Sales below list price" report. Without the permission, the price field is locked.
 
+**A product with no list price.** If a presentation has no list price and the customer has no special price for it, a person without **Change price at sale** can still sell it: they type the price themselves (it cannot be 0). Routero shows a **Price alert** on that line and before confirming ("This product has no list price. You are setting the price; the owner will be able to see it."). The sale is marked with a **Price alert** badge in the sales list (there is a filter for it), in the sale detail and in the owner's panel, so the owner can check it afterwards. The receipt does not show the alert. Discounts still need **Change price at sale**, and if the product does have a list price, a different price still needs it too.
+
 **Voiding a sale**
 
 Only profiles with the **Void sales** permission can void. Routero asks for a reason (at least 5 letters) and keeps it in the audit log. A voided sale stays in history, marked as voided. A sale already sent to Routero cannot be edited: void it and make a new one.
@@ -214,6 +216,7 @@ With the Reports module on, the owner (or anyone with the permission) can see:
 - Sales by day, by seller, by product and by customer
 - Customer balances by age: 0–7 days, 8–30, 31–60, and over 60
 - Sales below list price
+- Sales with a **Price alert** (a seller set the price of a product that has no list price): a column and a total in the panel
 
 Every report exports to CSV. Reports respect permissions: people without **See costs** never see costs, and people who can only see their own sales only see their own numbers.
 
@@ -270,7 +273,7 @@ Export your data to CSV from Settings at any time. To delete the company and its
 | Problem | Try this |
 | --- | --- |
 | I can't see a screen or button | Your profile doesn't include it, or the module is off. Ask your owner. |
-| A price is locked at the point of sale | Your profile lacks **Change price at sale**. |
+| A price is locked at the point of sale | Your profile lacks **Change price at sale**. You can only type a price on a product that has no list price (and no special price for that customer). |
 | My sales aren't showing in the office | Check the sync status at the top. Connect to Wi-Fi or data and wait; don't sign out. |
 | The receipt won't print | Check the printer is on, charged and paired. Open Star PassPRNT once. Confirm the print method in Settings → Printer. |
 | My printer isn't listed under System printer | Bluetooth receipt printers usually need Star PassPRNT instead. |

@@ -688,7 +688,7 @@ LP.syncEntidad = (function () {
         if (e.code === "P0402") { op.error = e.message; D().colaCambio(); await guardarOk(); if (LP.suscripciones) await LP.suscripciones.actualizar(); ultimoError = e.message; break; }
         if (e.code === "AUTH_REQUIRED" || e.status === 401 || /^PGRST30[12]$/.test(e.code)) throw pedirSesion();
         if (e.code === "42501") await verificarSesion(c);
-        if (esRechazo(e)) { op.estado = "rechazada"; op.error = e.message; revertir(op); D().colaCambio(); await guardarOk(); avisoUsuario(LP.t("sy.g") + " " + e.message); continue; }
+        if (esRechazo(e)) { op.estado = "rechazada"; op.error = e.message; revertir(op); await revertirRechazo(op); D().colaCambio(); await guardarOk(); avisoUsuario(LP.t("sy.g") + " " + e.message); continue; }
         op.error = e.message; D().colaCambio();
         if (esRed(e)) { sinRed = true; throw e; }   // sin conexión: se corta y se reintenta con el mismo op_id
         ultimoError = e.message;
@@ -709,7 +709,7 @@ LP.syncEntidad = (function () {
       avisoUsuario(LP.t("sy.h"));
       return guardarOk();
     }
-    if (r.estado !== "aplicada") { op.estado = "rechazada"; op.error = LP.t("sy.i") + " " + r.estado; D().colaCambio(); return guardarOk(); }
+    if (r.estado !== "aplicada") { op.estado = "rechazada"; op.error = LP.t("sy.i") + " " + r.estado; await revertirRechazo(op); D().colaCambio(); return guardarOk(); }
     var tocadas = {};
     var f = RESPUESTAS[op.accion];
     if (f) f(op, r, tocadas);
@@ -729,6 +729,38 @@ LP.syncEntidad = (function () {
     }
   };
   function revertir(op) { if (REVERTIR[op.accion]) REVERTIR[op.accion](op); }
+
+  /**
+   * The server DEFINITIVELY refused (not a network error) an operation that is not a sale: the device goes back to the server's state
+   * instead of keeping the change until someone discards the rejection.
+   *  - inventario.registrar: its movements only exist here, so they are taken out and the stock they moved is given back.
+   *  - the rest (aplicar: customers, products, settings, stops; variante/base/camion/ruta.guardar): the rows are marked to be read again from
+   *    the server (the next read starts from revision 0, keeping the queue, like when the profile changes) and the rejected operation stops
+   *    holding them back (pendientesDe), so the server's row replaces the local change. Creations (version 0) have no server row to come back.
+   * Sales keep their own paths (venta.anular above; a refused sale or payment is reviewed in the panel).
+   */
+  var RELEER = { "aplicar": true, "variante.guardar": true, "base.guardar": true, "camion.guardar": true, "ruta.guardar": true };
+  async function revertirRechazo(op) {
+    var T = {};
+    if (RELEER[op.accion]) {
+      if (op.version_base === 0) return;
+      var c = cola(), clave = op.empresa_id + "|" + op.usuario_id;
+      op.releer = true;
+      (c.releer = c.releer || {})[clave] = true;
+    } else if (op.accion === "inventario.registrar") {
+      ((op.cambios || {}).lineas || []).forEach(function (l) {
+        var lista = D().movimientos(), i = lista.findIndex(function (m) { return m.id === l.id && !m.remoto; });
+        if (i < 0) return;
+        var x = D().variante(l.variante_id || lista[i].varianteId);
+        if (x) x.variante.existencias = (x.variante.existencias || 0) - lista[i].cajas;
+        lista.splice(i, 1);
+        T.movimientos = true; T.productos = true;
+      });
+      if (T.movimientos) avisoUsuario(LP.t("sy.j2"));
+    } else return;
+    D().colaCambio();
+    await D().remotoAplicado(Object.keys(T));
+  }
 
   function reciboTexto(r) { return r && r.recibo_texto ? r.recibo_texto : null; }
   /** El servidor renumeró el ticket: se corrige en la venta, sus cobros y la factura. */
@@ -827,7 +859,7 @@ LP.syncEntidad = (function () {
   /* ------------------------------------------------------------------
      Lectura: routero_cambios_desde con cursor
      ------------------------------------------------------------------ */
-  function pendientesDe(entidad, id) { return opsDe(entidad, id).filter(function (o) { return o.estado !== "aplicada"; }); }
+  function pendientesDe(entidad, id) { return opsDe(entidad, id).filter(function (o) { return o.estado !== "aplicada" && !o.releer; }); }   // a refused op already given back (releer) no longer holds the server's row
   function guardarAparte(ops, fila) {
     ops.forEach(function (o) { o.servidor = { version: fila.version, fila: fila }; });
     D().colaCambio();
@@ -874,7 +906,7 @@ LP.syncEntidad = (function () {
       if (campos) p.remoto.campos = JSON.parse(JSON.stringify(campos));
       T.productos = true;
     },
-    variantes: function (f, T) {
+    variantes: function (f, T, ix) {
       var pend = pendientesDe("variantes", f.id);
       if (pend.length) return guardarAparte(pend, f.fila);
       var fila = f.fila, d = fila.datos || {}, p = D().producto(fila.producto_id);
@@ -890,6 +922,8 @@ LP.syncEntidad = (function () {
       v.remota = true; v.version = fila.version;
       v.remoto = planoVariante(v, fila.costo_centavos !== undefined);
       T.productos = true;
+      D().invalidar();   // the presentation index must know this one before its held movements are applied
+      soltarMovimientos(f.id, T, ix);
     },
     camiones: function (f, T) {
       var pend = pendientesDe("camiones", f.id);
@@ -1011,6 +1045,9 @@ LP.syncEntidad = (function () {
       if (fila.tipo === "venta" && v && v.origen !== "servidor") return;
       if (fila.tipo === "anulacion" && v && v.anuladaAqui) return;
       var x = D().variante(fila.variante_id);
+      // the row of its presentation can have a newer revision than the movement (a price edit), so it arrives later: the
+      // units wait for it instead of being dropped (applied once the presentation exists, see soltarMovimientos)
+      if (!x) return retener("movimientos", fila, fila.variante_id);
       // an older movement already counted in the opening balance of the compact first sync only joins the list
       var enSaldo = !!ix.movimientos["saldo-" + fila.variante_id] && cubiertoPorSaldo(fila);
       if (x && !enSaldo) x.variante.existencias = (x.variante.existencias || 0) + fila.unidades;
@@ -1060,11 +1097,20 @@ LP.syncEntidad = (function () {
   };
   /* La fila de una venta lleva la revisión de su ÚLTIMO cambio (un cobro o una anulación la actualizan), así que sus
      líneas y cobros pueden llegar antes que ella. Se guardan hasta que llegue la venta. */
-  function retener(tipo, fila) {
-    var h = cola().huerfanas, l = h[tipo] = h[tipo] || {}, lista = l[fila.venta_id] = l[fila.venta_id] || [];
+  function retener(tipo, fila, clave) {
+    var h = cola().huerfanas, l = h[tipo] = h[tipo] || {}, k = clave || fila.venta_id, lista = l[k] = l[k] || [];
     var i = lista.findIndex(function (x) { return x.id === fila.id; });
     if (i < 0) lista.push(fila);
     else if (!(Number(lista[i].revision) > Number(fila.revision))) lista[i] = fila;   // a later copy (e.g. the payment voided) replaces the earlier one
+    D().colaCambio();
+  }
+  /** Stock movements that arrived before their presentation: applied (once) when the presentation row arrives. */
+  function soltarMovimientos(varianteId, T, ix) {
+    var h = cola().huerfanas, lista = h.movimientos && h.movimientos[varianteId];
+    if (!lista) return;
+    delete h.movimientos[varianteId];
+    ix = ix || { movimientos: {}, ventas: {} };
+    lista.forEach(function (fila) { FILAS.movimientos({ id: fila.id, fila: fila }, T, ix); });
     D().colaCambio();
   }
   function soltarHuerfanas(v, T) {
@@ -1150,6 +1196,8 @@ LP.syncEntidad = (function () {
       if (ini !== null) aplicados += ini;
       if (ini !== null && st0 && !st0.terminado && !st0.abandonado) return aplicados;   // still on its pages: the incremental read waits for the hand-over
     }
+    // a refused operation asked to be given back: the whole company is read again from revision 0 (the queue is kept)
+    if (cl.releer && cl.releer[clave]) { delete cl.releer[clave]; if (cl.cursores[clave] > 0) { cl.cursores[clave] = 0; reinicio = true; } D().colaCambio(); }
     var desdeCero = !(cl.cursores[clave] > 0);
     for (var pagina = 0; pagina < MAX_PAGINAS; pagina++) {
       var cursor = cl.cursores[clave] || 0;

@@ -1,6 +1,6 @@
 # Web de venta de Routero (`venta/`)
 
-Sitio estático (HTML + CSS, **sin JavaScript en el navegador**) para vender Routero: inicio, precios, preguntas frecuentes, contacto y los documentos legales. En inglés, con selector a español (`/es/…`). Arquitectura prevista:
+Sitio estático (HTML + CSS, **sin JavaScript en el navegador**) para vender Routero, generado con **Next.js** (`output: "export"`, Pages Router; solo se usa como generador: ninguna página incluye el runtime de React): inicio, precios, preguntas frecuentes, contacto y los documentos legales. En inglés, con selector a español (`/es/…`). Arquitectura prevista:
 
 | Dirección | Qué es |
 |---|---|
@@ -15,27 +15,36 @@ El dominio aún no está comprado: las direcciones son **configuración** (`conf
 ```
 venta/
   config.json          APP_URL (https://app.routerodispatch.com), SITE_URL, parámetro de alta, soporte, pagosHabilitados:false
-  build.js             node venta/build.js  ->  venta/dist/   (también: --salida carpeta); minifica HTML y CSS (minificar.js)
-  paginas.js legal.js  HTML de las páginas y conversión de ../app/legal/*.md a HTML
+  package.json         next@16.4.6, react y react-dom 19.2.9 (versiones exactas; package-lock.json con commit). Instalar: npm ci
+  next.config.mjs      output: "export", trailingSlash: true
+  src/pages/           [[...ruta]].jsx (todas las páginas), 404.jsx y _document.jsx (escribe <html lang>, <head> y <body> tal como los arma el generador).
+                       Cada página lleva unstable_runtimeJS = false: Next no escribe ningún <script>
+  generador.js         Llama al código de siempre (paginas.js, experiencia.js, legal.js, colecciones.js) y entrega el HTML de cada URL a src/pages/ y a build.js
+  build.js             node build.js  ->  dist/   (también: --salida carpeta). Ejecuta `next build` y convierte out/ en la carpeta publicada:
+                       minifica HTML y CSS (minificar.js), escribe el CSS con hash, sitemap.xml, robots.txt, _headers y copia public/. Lo de Next (_next/…) no se publica.
+                       Si falta node_modules, ejecuta `npm ci` solo (Cloudflare corre node herramientas/build-pages.js venta, que no lo instala).
+  paginas.js legal.js experiencia.js colecciones.js   HTML de las páginas y conversión de ../app/legal/*.md a HTML
   i18n/en.json es.json Diccionarios propios de la web (no usa los de la app); el armado falla si no tienen las mismas claves
-  css/sitio.css        Estilos (fuentes propias, sin recursos externos)
-  fonts/               Bricolage Grotesque e IBM Plex Mono (licencia OFL, con sus licencias)
-  img/                 Capturas (app-*-en/es.webp), og.png, favicon.ico
+  public/css/sitio.css Estilos (fuentes propias, sin recursos externos)
+  public/fonts/        Bricolage Grotesque e IBM Plex Mono (licencia OFL, con sus licencias)
+  public/img/          Capturas (app-*-en/es.webp), og.png, favicon.ico
   datos/planes.json    Planes y precios GENERADOS del esquema consolidado (`supabase/migrations/20261125000500_routero_esquema.sql`; no editar a mano)
   herramientas/        generar-planes.js, capturas.py, og.py
   COBROS.md            Diseño del cobro con Stripe Checkout (no implementado)
   capturas-revision/   Capturas de la página para revisión (las genera la prueba con --capturas)
   pruebas/             prueba_*.js (node venta/pruebas/correr.js) y e2e_sitio_venta.py
-  (shared with the web app: ../app/legal/ documents and config.json, ../app/iconos/; plans come from ../supabase/migrations)
+  (shared with the web app: ../app/legal/ documents and config.json, ../app/public/iconos/; plans come from ../supabase/migrations)
 ```
 
 ## Comandos
 
 ```bash
-node venta/build.js                                # arma venta/dist/
+cd venta && npm ci                                 # instala Next.js (una vez)
+npm run dev                                        # vista previa con next dev (http://localhost:3000; copia los iconos compartidos a public/, ignorados por git)
+node venta/build.js                                # arma venta/dist/  (next build + preparar la carpeta publicada)
 node venta/herramientas/generar-planes.js          # regenera datos/planes.json desde el esquema en supabase/migrations (--verificar para solo comprobar)
-python3 venta/herramientas/capturas.py             # regenera img/app-*.webp con el material de prueba aleatorio de la app (semilla fija)
-python3 venta/herramientas/og.py                   # regenera img/og.png (después de armar)
+python3 venta/herramientas/capturas.py             # regenera public/img/app-*.webp con el material de prueba aleatorio de la app (semilla fija)
+python3 venta/herramientas/og.py                   # regenera public/img/og.png (después de armar)
 node venta/pruebas/correr.js                       # pruebas de Node
 python3 venta/pruebas/e2e_sitio_venta.py [--capturas]   # prueba en Chrome (necesita Playwright y Google Chrome)
 ```

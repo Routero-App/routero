@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Genera venta/img/og.png (1200x630, imagen para compartir) desde la portada ya armada en venta/dist/ (datos de ejemplo inventados).
+"""Genera venta/public/img/og.png (1200x630, imagen para compartir) desde la portada ya armada en venta/dist/ (datos de ejemplo inventados).
 Uso: node venta/build.js && python3 venta/herramientas/og.py"""
 import os, threading, http.server, functools
 from playwright.sync_api import sync_playwright
@@ -12,7 +12,7 @@ with sync_playwright() as p:
     nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
     pg = nav.new_page(viewport={"width": 1200, "height": 760})
     pg.goto("http://127.0.0.1:%d/" % srv.server_address[1]); pg.wait_for_timeout(3600)
-    pg.screenshot(path=os.path.join(RAIZ, "img", "og.png"), clip={"x": 0, "y": 70, "width": 1200, "height": 630})
+    pg.screenshot(path=os.path.join(RAIZ, "public", "img", "og.png"), clip={"x": 0, "y": 70, "width": 1200, "height": 630})
     nav.close()
 srv.shutdown()
 print("og.png listo")

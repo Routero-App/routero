@@ -1,0 +1,19 @@
+{
+  "name": "routero-venta",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Routero sales website: static HTML/CSS generated with Next.js (output: export, no JavaScript shipped to the browser).",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "dependencies": {
+    "next": "16.4.6",
+    "react": "19.2.9",
+    "react-dom": "19.2.9"
+  },
+  "scripts": {
+    "dev": "node build.js --dev",
+    "build": "node build.js",
+    "test": "node pruebas/correr.js"
+  }
+}

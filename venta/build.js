@@ -1,76 +1,81 @@
 #!/usr/bin/env node
 "use strict";
-/* Arma la web de venta de Routero (HTML/CSS estático, sin JavaScript en el navegador).
-   Uso: node venta/build.js [--salida carpeta]      (por defecto: venta/dist)
-   Reads the legal documents and the icons it shares with the web app from ../app (legal/, iconos/). HTML and CSS are minified
-   (minificar.js: whitespace and comments only).
-   Variables de entorno opcionales: APP_URL, SITE_URL, BUY_URL (pisan a venta/config.json). */
+/* Arma la web de venta de Routero: HTML/CSS estático, SIN JavaScript en el navegador. Generado con Next.js (output: "export").
+   Uso: node build.js [--salida carpeta]      (por defecto: dist)        node build.js --dev   (vista previa con `next dev`)
+   1. `next build` (src/pages/: las páginas salen de generador.js -> paginas.js, experiencia.js, legal.js) escribe out/.
+   2. Este script convierte out/ en la carpeta publicada: reconstruye cada página tal como la escribía el generador (sin nada de Next),
+      minifica HTML y CSS (minificar.js: solo espacios y comentarios), escribe el CSS con hash, sitemap, robots, _headers y copia public/ (fuentes, imágenes).
+   Lee de ../app los documentos legales (legal/) y los iconos compartidos con la web app (public/iconos/).
+   Variables de entorno opcionales: APP_URL, SITE_URL, BUY_URL (pisan a config.json). Lo de Next (_next/, etc.) NO se publica. */
 const fs = require("node:fs");
 const path = require("node:path");
-const { leerColecciones } = require("./colecciones.js");
-const { registrarRutas, crearExperiencia } = require("./experiencia.js");
-const { createHash } = require("node:crypto");
-const { leerDocumento } = require("./legal.js");
-const { crear, IDIOMAS, SLUGS, ARCHIVO_LEGAL, ruta } = require("./paginas.js");
+const cp = require("node:child_process");
 const { minCSS, minHTML } = require("./minificar.js");
 
 const aqui = __dirname;
-const raiz = path.join(aqui, "..", "app");   // shared with the web app: legal/ (documents and config.json) and iconos/
+const raiz = path.join(aqui, "..", "app");   // shared with the web app: legal/ (documents and config.json) and public/iconos/
 const arg = n => { const i = process.argv.indexOf(n); return i >= 0 ? process.argv[i + 1] : null; };
 const salida = path.resolve(arg("--salida") || process.env.SALIDA_VENTA || path.join(aqui, "dist"));
+const next = path.join(aqui, "node_modules", "next", "dist", "bin", "next");
 
-const config = JSON.parse(fs.readFileSync(path.join(aqui, "config.json"), "utf8"));
-["APP_URL", "SITE_URL", "BUY_URL"].forEach(k => { if (process.env[k]) config[k] = process.env[k]; });
-for (const k of ["APP_URL", "SITE_URL"]) {
-  if (!/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(config[k].replace(/\/$/, ""))) throw new Error(k + " debe ser una dirección https:// sin ruta: " + config[k]);
+function correrNext(args, extra) {
+  if (!fs.existsSync(next)) {   // Cloudflare runs `node herramientas/build-pages.js venta`, which does not install venta's dependencies
+    console.log("→ npm ci (venta)");
+    const r = cp.spawnSync(process.platform === "win32" ? "npm.cmd" : "npm", ["ci", "--no-audit", "--no-fund"], { cwd: aqui, stdio: "inherit" });
+    if (r.status !== 0) throw new Error("npm ci falló en venta/");
+  }
+  return cp.spawnSync(process.execPath, [next, ...args], {
+    cwd: aqui, stdio: "inherit", env: Object.assign({}, process.env, { NEXT_TELEMETRY_DISABLED: "1", VENTA_RAIZ: aqui }, extra)
+  });
 }
-const legalConfig = JSON.parse(fs.readFileSync(path.join(raiz, "legal", "config.json"), "utf8"));
-const planes = JSON.parse(fs.readFileSync(path.join(aqui, "datos", "planes.json"), "utf8"));
-const dic = {};
-IDIOMAS.forEach(l => { dic[l] = JSON.parse(fs.readFileSync(path.join(aqui, "i18n", l + ".json"), "utf8")); });
-const faltan = IDIOMAS.map(l => Object.keys(dic.en).filter(k => !(k in dic[l])).concat(Object.keys(dic[l]).filter(k => !(k in dic.en))));
-if (faltan.some(x => x.length)) throw new Error("Los diccionarios en/es no tienen las mismas claves: " + faltan.flat().join(", "));
+const copiar = (de, a) => { fs.mkdirSync(path.dirname(a), { recursive: true }); fs.copyFileSync(de, a); };
 
-// El nombre depende del contenido: una visita con CSS viejo en caché pide otra URL. (The name hashes the source; the file is minified.)
-const css = fs.readFileSync(path.join(aqui, "css", "sitio.css"));
-const cssMin = minCSS(css.toString("utf8"));
-const cssArchivo = "css/sitio." + createHash("sha256").update(css).digest("hex").slice(0, 16) + ".css";
-const contenido = leerColecciones(path.join(aqui, "contenido"));
-registrarRutas(SLUGS, contenido);
-const sitio = crear({ config, dic, planes, cssHref: "/" + cssArchivo, contenido });
-const experiencia = crearExperiencia({ contenido, config, sitio, legalConfig });
+/* ---- vista previa: iconos compartidos (ignorados por git) + next dev ---- */
+if (process.argv.includes("--dev")) {
+  copiar(path.join(raiz, "public", "iconos", "routero.svg"), path.join(aqui, "public", "img", "routero.svg"));
+  copiar(path.join(raiz, "public", "iconos", "icono-180.png"), path.join(aqui, "public", "img", "apple-touch-icon.png"));
+  copiar(path.join(aqui, "public", "img", "favicon.ico"), path.join(aqui, "public", "favicon.ico"));
+  process.exit(correrNext(["dev", ...process.argv.slice(process.argv.indexOf("--dev") + 1)], { VENTA_DEV: "1" }).status || 0);
+}
+
+/* ---- 1. next build ---- */
+const out = path.join(aqui, "out");
+fs.rmSync(out, { recursive: true, force: true });
+// --webpack: also works when node_modules is a symlink (the tests build copies of venta/ that way); Turbopack refuses symlinks outside the project
+const r = correrNext(["build", "--webpack"]);
+if (r.status !== 0) throw new Error("next build falló");
+const { cargar, IDIOMAS, ruta } = require("./generador.js");
+process.env.VENTA_RAIZ = aqui;
+const g = cargar();
+
+/* ---- 2. out/ -> carpeta publicada ---- */
 const escribir = (rel, contenido) => { const f = path.join(salida, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, /\.html$/.test(rel) ? minHTML(String(contenido)) : contenido); };
 fs.rmSync(salida, { recursive: true, force: true });
 fs.mkdirSync(salida, { recursive: true });
 
-const urls = [];
-const publicado = !!legalConfig.publicado;
-const paginas = [
-  ["home", l => ({ titulo: sitio.tr(l, "meta.home.title"), descripcion: sitio.tr(l, "meta.home.desc"), cuerpo: sitio.home(l) })],
-  ["pricing", l => ({ titulo: sitio.tr(l, "meta.pricing.title"), descripcion: sitio.tr(l, "meta.pricing.desc"), cuerpo: sitio.precios(l) })],
-  ["faq", l => ({ titulo: sitio.tr(l, "meta.faq.title"), descripcion: sitio.tr(l, "meta.faq.desc"), cuerpo: sitio.faq(l) })],
-  ["contact", l => ({ titulo: sitio.tr(l, "meta.contact.title"), descripcion: sitio.tr(l, "meta.contact.desc"), cuerpo: experiencia.contacto(l) })]
-];
-paginas.push(...experiencia.paginas);
-for (const [clave, fn] of paginas) for (const l of IDIOMAS) {
-  escribir(ruta(l, clave).slice(1) + "index.html", sitio.armazon(l, clave, fn(l)));
-  urls.push([clave, l]);
+// Next writes <!DOCTYPE html><html lang><head>…</head><body class>…</body></html> on one line; put the generator's original line breaks back
+// and drop what Next appends after </html> because _document.jsx does not render <Main/> (an empty <div id="__next"> and the text "undefined").
+function reconstruir(archivo) {
+  const crudo = fs.readFileSync(path.join(out, archivo), "utf8");
+  const m = /^<!DOCTYPE html><html lang="([^"]*)"><head>([\s\S]*)<\/head><body class="([^"]*)">([\s\S]*)<\/body><\/html>(?:<div id="__next"><\/div>)?(?:undefined)?$/.exec(crudo);
+  if (!m) throw new Error("Next escribió " + archivo + " con una estructura inesperada");
+  const pagina = '<!doctype html>\n<html lang="' + m[1] + '">\n<head>\n' + m[2] + '</head>\n<body class="' + m[3] + '">\n' + m[4] + "</body>\n</html>\n";
+  // no JavaScript, no Next markup, one charset and one viewport
+  if (/<script|__next|<noscript|_next\//i.test(pagina)) throw new Error(archivo + ": contiene scripts o marcas de Next");
+  if ((pagina.match(/<meta charset=/g) || []).length !== 1 || (pagina.match(/<meta name="viewport"/g) || []).length !== 1) throw new Error(archivo + ": charset/viewport duplicado");
+  return pagina;
 }
-for (const clave of Object.keys(ARCHIVO_LEGAL)) {
-  const doc = leerDocumento(raiz, ARCHIVO_LEGAL[clave], legalConfig);
-  for (const l of IDIOMAS) {
-    const titulo = sitio.tr(l, "legal." + clave + ".title");
-    escribir(ruta(l, clave).slice(1) + "index.html", sitio.armazon(l, clave, {
-      titulo: titulo + " | Routero", descripcion: sitio.tr(l, "legal.meta.desc", { title: titulo }), cuerpo: sitio.legal(l, clave, doc, publicado), noindex: !publicado
-    }));
-    if (publicado) urls.push([clave, l]);
-  }
+for (const url of g.html.keys()) {
+  const pagina = reconstruir(url.slice(1) + "index.html");
+  if (pagina !== g.html.get(url)) throw new Error("La página de Next no coincide con el generador: " + url);
+  escribir(url.slice(1) + "index.html", pagina);
 }
-escribir("404.html", sitio.armazon("en", "home", { titulo: sitio.tr("en", "notfound.title"), descripcion: sitio.tr("en", "notfound.h"), cuerpo: sitio.noEncontrada("en"), noindex: true }));
+if (reconstruir("404/index.html") !== g.noEncontrada) throw new Error("La página 404 de Next no coincide con el generador");
+escribir("404.html", g.noEncontrada);
 
 /* sitemap con alternativas de idioma, robots y cabeceras */
-const base = config.SITE_URL.replace(/\/$/, "");
-const claves = [...new Set(urls.map(u => u[0]))];
+const base = g.config.SITE_URL.replace(/\/$/, "");
+const claves = [...new Set(g.urls.map(u => u[0]))];
 escribir("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' +
   claves.map(c => IDIOMAS.map(l => "  <url><loc>" + base + ruta(l, c) + "</loc>" + IDIOMAS.map(a => '<xhtml:link rel="alternate" hreflang="' + a + '" href="' + base + ruta(a, c) + '"/>').join("") +
     '<xhtml:link rel="alternate" hreflang="x-default" href="' + base + ruta("en", c) + '"/></url>').join("\n")).join("\n") + "\n</urlset>\n");
@@ -82,15 +87,13 @@ escribir("_headers", "/*\n  Content-Security-Policy: " + csp + "\n  X-Content-Ty
   "/css/*\n  Cache-Control: public, max-age=3600\n\n/fonts/*\n  Cache-Control: public, max-age=31536000, immutable\n\n/img/*\n  Cache-Control: public, max-age=86400\n");
 
 /* recursos */
-const copiar = (de, a) => { fs.mkdirSync(path.dirname(path.join(salida, a)), { recursive: true }); fs.copyFileSync(de, path.join(salida, a)); };
 // Mantener la ruta anterior para páginas abiertas antes de esta publicación.
-escribir("css/sitio.css", cssMin);
-escribir(cssArchivo, cssMin);
-for (const f of fs.readdirSync(path.join(aqui, "fonts")).filter(n => n.endsWith(".woff2"))) copiar(path.join(aqui, "fonts", f), "fonts/" + f);
-for (const f of fs.readdirSync(path.join(aqui, "fonts")).filter(n => n.endsWith(".txt"))) copiar(path.join(aqui, "fonts", f), "fonts/" + f);
-for (const f of fs.readdirSync(path.join(aqui, "img"))) copiar(path.join(aqui, "img", f), "img/" + f);
-copiar(path.join(raiz, "iconos", "routero.svg"), "img/routero.svg");
-copiar(path.join(raiz, "iconos", "icono-180.png"), "img/apple-touch-icon.png");
-copiar(path.join(aqui, "img", "favicon.ico"), "favicon.ico");
+escribir("css/sitio.css", g.cssMin);
+escribir(g.cssArchivo, g.cssMin);
+for (const carpeta of ["fonts", "img"]) for (const f of fs.readdirSync(path.join(aqui, "public", carpeta)))
+  if (carpeta === "fonts" ? /\.(woff2|txt)$/.test(f) : f !== "routero.svg" && f !== "apple-touch-icon.png") copiar(path.join(aqui, "public", carpeta, f), path.join(salida, carpeta, f));
+copiar(path.join(raiz, "public", "iconos", "routero.svg"), path.join(salida, "img", "routero.svg"));
+copiar(path.join(raiz, "public", "iconos", "icono-180.png"), path.join(salida, "img", "apple-touch-icon.png"));
+copiar(path.join(aqui, "public", "img", "favicon.ico"), path.join(salida, "favicon.ico"));
 
-console.log("Web de venta lista en " + path.relative(process.cwd(), salida) + " (" + (IDIOMAS.length * (paginas.length + Object.keys(ARCHIVO_LEGAL).length) + 1) + " páginas, APP_URL=" + config.APP_URL + ", SITE_URL=" + config.SITE_URL + (publicado ? "" : "; documentos legales en borrador: noindex") + ")");
+console.log("Web de venta lista en " + path.relative(process.cwd(), salida) + " (" + g.total + " páginas, APP_URL=" + g.config.APP_URL + ", SITE_URL=" + g.config.SITE_URL + (g.publicado ? "" : "; documentos legales en borrador: noindex") + ")");

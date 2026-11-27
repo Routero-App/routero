@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 "use strict";
-/* Genera sitio-venta/datos/planes.json a partir del esquema consolidado (la fuente de verdad de nombres, precios y límites):
+/* Genera venta/datos/planes.json a partir del esquema consolidado (la fuente de verdad de nombres, precios y límites):
      supabase/migrations/20261125000500_routero_esquema.sql
        - insert into routero_private.planes (...) values ...  -> planes, precios, personas, módulos, días de gracia, visibilidad en la web, puesta en marcha asistida
        - default de suscripciones.fin_prueba                    -> días de prueba
    Precios y límites aprobados por Matías el 25 nov 2026 (definitivo:true). Siguen siendo datos editables del servidor: si cambian, cambie el
    esquema (o una migración nueva) y regenere este JSON.
-   Uso: node sitio-venta/herramientas/generar-planes.js [--verificar]   (con --verificar falla si el JSON no coincide con el esquema) */
+   Uso: node venta/herramientas/generar-planes.js [--verificar]   (con --verificar falla si el JSON no coincide con el esquema) */
 const fs = require("node:fs");
 const path = require("node:path");
 const raiz = path.join(__dirname, "..", "..");

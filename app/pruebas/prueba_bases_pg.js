@@ -1,5 +1,5 @@
 /* =====================================================================
-   pruebas/prueba_bases_pg.js — Bases de la empresa contra PostgreSQL REAL (esquema con 20261121000500_routero_bases.sql)
+   pruebas/prueba_bases_pg.js — Bases de la empresa contra PostgreSQL REAL (esquema consolidado; las bases vienen de la migración original 20261121000500_routero_bases)
    Uso: PGURL=postgres://usuario:clave@localhost:5432 node pruebas/prueba_bases_pg.js
    Sin PGURL se omite (correr.js la salta). NUNCA apuntar PGURL a un Supabase real: crea y borra una base.
    Los archivos reales js/01-almacen.js y js/04-sync-entidad.js hablan con routero_base_guardar, routero_camion_guardar y

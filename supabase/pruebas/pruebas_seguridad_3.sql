@@ -1,4 +1,4 @@
--- Revisión independiente de seguridad-1123b (supabase/migrations/20261123000900_routero_seguridad_3.sql).
+-- Revisión independiente de seguridad-1123b (sección "Security hardening" de supabase/migrations/20261125000500_routero_esquema.sql; originalmente la migración 20261123000900_routero_seguridad_3).
 -- Solo en un PostgreSQL desechable: todo se deshace al final.
 begin;
 insert into auth.users(id,email,email_confirmed_at)

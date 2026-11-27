@@ -1,4 +1,4 @@
--- Pruebas de PERFILES y permisos en el servidor (20261119000100). Corre sobre todas las migraciones de Routero.
+-- Pruebas de PERFILES y permisos en el servidor (20261119000100). Corre sobre el esquema consolidado.
 -- Cualquier fallo lanza una excepción y detiene el script. Todo dentro de una transacción que se revierte.
 begin;
 insert into auth.users(id,email,email_confirmed_at)

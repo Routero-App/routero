@@ -134,9 +134,9 @@ LP.util = (function () {
   }
 
   /* Días de reparto/laborales de la empresa (1 = lunes … 7 = domingo). Los fija LP.datos desde config.diasReparto. */
-  var DIAS_REPARTO_DEF = [1, 2, 3, 4, 5, 6];
+  var DIAS_REPARTO_DEF = [1, 2, 3, 4, 5, 6, 7];   // whole week by default (Nov 2026); each company turns off the days it does not deliver
   var diasRepartoAct = DIAS_REPARTO_DEF.slice();
-  /** Limpia una lista de días: enteros 1–7, sin repetir, ordenados. Lista vacía o inválida → lunes a sábado. */
+  /** Limpia una lista de días: enteros 1–7, sin repetir, ordenados. Lista vacía o inválida → lunes a domingo. */
   function normalizarDiasReparto(lista) {
     var r = [];
     (Array.isArray(lista) ? lista : []).forEach(function (d) { d = +d; if (d >= 1 && d <= 7 && Math.round(d) === d && r.indexOf(d) < 0) r.push(d); });
@@ -150,7 +150,7 @@ LP.util = (function () {
     return (lista ? normalizarDiasReparto(lista) : diasRepartoAct).indexOf(diaSemana(clave)) >= 0;
   }
 
-  /** Próximo día hábil (según los días de reparto de la empresa; por defecto lunes a sábado) DESPUÉS de la fecha dada. */
+  /** Próximo día hábil (según los días de reparto de la empresa; por defecto lunes a domingo) DESPUÉS de la fecha dada. */
   function proximoDiaHabil(clave, lista) {
     var dias = lista ? normalizarDiasReparto(lista) : diasRepartoAct;
     var c = sumarDias(clave || hoy(), 1);

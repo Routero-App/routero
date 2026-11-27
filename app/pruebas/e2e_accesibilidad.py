@@ -346,7 +346,7 @@ def correr(nombre, url, nav):
     # ---------------------------------------------------------------- 8) ajustes: Configuración, persistencia, marca, sin parpadeo
     ctx, pg = abrir_app()
     ir(pg, "config")
-    assert pg.locator("#sec-accesibilidad .a11y-panel").count() == 1 and pg.locator('.chips a[href="#/config/accesibilidad"]').count() == 1
+    assert pg.locator("#sec-accesibilidad .a11y-panel").count() == 1 and pg.locator('.cfg-nav a[href="#/config/accesibilidad"]').count() == 1
     sec = pg.locator("#sec-accesibilidad")
     for r in ("100", "115", "130", "150"):
         assert sec.locator('input[type=radio][value="%s"]' % r).count() == 1

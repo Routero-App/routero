@@ -51,14 +51,14 @@ prueba("aCentavos() sin errores de coma flotante", function () {
   // 0.1 + 0.2 en centavos da exacto
   igual(U.aCentavos("0.1") + U.aCentavos("0.2"), 30);
 });
-prueba("proximoDiaHabil(): por defecto lunes a sábado (domingo → lunes)", function () {
+prueba("proximoDiaHabil(): Monday to Sunday by default (Matías, Nov 27 2026: each company turns off the days it does not deliver)", function () {
   var U = nuevoContexto().util;
   igual(U.proximoDiaHabil("2026-11-12"), "2026-11-13");   // jueves → viernes
   igual(U.proximoDiaHabil("2026-11-13"), "2026-11-14");   // viernes → sábado
-  igual(U.proximoDiaHabil("2026-11-14"), "2026-11-16");   // sábado → lunes (el domingo no se reparte)
+  igual(U.proximoDiaHabil("2026-11-14"), "2026-11-15");   // Saturday → Sunday (delivered by default too)
   igual(U.proximoDiaHabil("2026-11-15"), "2026-11-16");   // domingo → lunes
   igual(U.diaSemana("2026-11-16"), 1);
-  igual(JSON.stringify(U.diasReparto()), "[1,2,3,4,5,6]");
+  igual(JSON.stringify(U.diasReparto()), "[1,2,3,4,5,6,7]");
 });
 prueba("proximoDiaHabil(): días de reparto configurables y salvaguarda", function () {
   var U = nuevoContexto().util;
@@ -71,11 +71,12 @@ prueba("proximoDiaHabil(): días de reparto configurables y salvaguarda", functi
   igual(U.proximoDiaHabil("2026-11-14"), "2026-11-15");   // sábado → domingo
   igual(U.proximoDiaHabil("2026-11-15"), "2026-11-18");   // domingo → miércoles
   igual(U.proximoDiaHabil("2026-11-12", [1]), "2026-11-16"); // lista explícita: solo lunes
-  U.setDiasReparto([]);                                    // vacía → lunes a sábado (nunca se cuelga)
-  igual(JSON.stringify(U.diasReparto()), "[1,2,3,4,5,6]");
+  U.setDiasReparto([]);                                    // empty → Monday to Sunday (never hangs)
+  igual(JSON.stringify(U.diasReparto()), "[1,2,3,4,5,6,7]");
   igual(U.proximoDiaHabil("2026-11-13"), "2026-11-14");
-  U.setDiasReparto(null); igual(JSON.stringify(U.diasReparto()), "[1,2,3,4,5,6]");
-  igual(U.proximoDiaHabil("2026-11-13", []), "2026-11-14");
+  igual(U.proximoDiaHabil("2026-11-14"), "2026-11-15");
+  U.setDiasReparto(null); igual(JSON.stringify(U.diasReparto()), "[1,2,3,4,5,6,7]");
+  igual(U.proximoDiaHabil("2026-11-14", []), "2026-11-15");
 });
 prueba("formatoTelefono() y búsqueda sin acentos", function () {
   var U = nuevoContexto().util;
@@ -122,18 +123,19 @@ prueba("calcularVenta(): subtotal, descuento %, IVA y Soda Tax en centavos", fun
   });
 });
 
-prueba("config.diasReparto: por defecto lunes a sábado, se guarda y gobierna las fechas", function () {
+prueba("config.diasReparto: Monday to Sunday by default, saved, and drives the dates", function () {
   var LP = nuevoContexto(), D = LP.datos, U = LP.util;
   return D.iniciar().then(function () {
-    igual(JSON.stringify(D.config().diasReparto), "[1,2,3,4,5,6]", "empresa nueva / config existente sin el campo");
+    igual(JSON.stringify(D.config().diasReparto), "[1,2,3,4,5,6,7]", "empresa nueva / config existente sin el campo");
     igual(U.proximoDiaHabil("2026-11-13"), "2026-11-14");
+    igual(U.proximoDiaHabil("2026-11-14"), "2026-11-15");
     var c = JSON.parse(JSON.stringify(D.config()));
     c.diasReparto = [1, 2, 3, 4, 5];
     D.guardarConfig(c);
     igual(U.proximoDiaHabil("2026-11-13"), "2026-11-16");
     c.diasReparto = [];                                     // lista vacía: salvaguarda
     D.guardarConfig(c);
-    igual(JSON.stringify(D.config().diasReparto), "[1,2,3,4,5,6]");
+    igual(JSON.stringify(D.config().diasReparto), "[1,2,3,4,5,6,7]");
     c.diasReparto = [1, 7]; c.diasPorZona = { Norte: [1, 7] }; c.zonas = ["Norte"];
     D.guardarConfig(c);
     igual(U.proximoDiaHabil("2026-11-14"), "2026-11-15");

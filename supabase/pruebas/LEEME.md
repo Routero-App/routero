@@ -4,7 +4,7 @@ Everything here runs against a throwaway local PostgreSQL. Never point `PGURL` a
 
 | File | What it is |
 |---|---|
-| `sql.sh` | Runs every SQL test against the single schema file `../migrations/20261125000500_routero_esquema.sql`. Usage: `PGTZ=UTC PGURL=postgres://postgres:PASSWORD@localhost:5432 bash supabase/pruebas/sql.sh` |
+| `sql.sh` | Runs every SQL test against the schema: it applies EVERY file in `../migrations/` in name order (the consolidated baseline `20261125000500_routero_esquema.sql` first, then each later migration). Usage: `PGTZ=UTC PGURL=postgres://postgres:PASSWORD@localhost:5432 bash supabase/pruebas/sql.sh` |
 | `boot.sql`, `storage_boot.sql` | Simulate Supabase's `auth` and `storage` schemas so the schema file loads on plain PostgreSQL |
 | `pruebas_*.sql` | One test file per feature (profiles, customization, bases, subscriptions, Stripe, security reviews, single-column keys…). `pruebas_chatgpt`, `pruebas_claude`, `pruebas_login`, `pruebas_v2`, `pruebas_catalogo_chofer`, `pruebas_hallazgos` and `pruebas_legal` are the older v1/login/v2/catalogue/findings/legal tests, restored for the complete schema (assertions that a later migration deliberately changed were rewritten and say which migration in a comment) |
 | `sync.sql`, `sheets.sql` | Tests of the pilot's single-company schema (`lp_private`) |

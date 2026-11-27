@@ -35,7 +35,7 @@ python3 app/pruebas/e2e_login.py && python3 app/pruebas/e2e_perfiles.py   # logi
 python3 app/pruebas/prueba_build.py          # armado + sitio sin internet
 ```
 
-`supabase/pruebas/sql.sh` crea y borra sus propias bases. Nunca le pases la URL de un Supabase real.
+`supabase/pruebas/sql.sh` crea y borra sus propias bases. Nunca le pases la URL de un Supabase real. Cada base se arma con TODOS los archivos de `supabase/migrations/` en orden de nombre (el esquema consolidado y luego cada migración nueva); las pruebas Node `*_pg.js` hacen lo mismo.
 
 ## 4. Cómo trabajar sin pisarnos
 

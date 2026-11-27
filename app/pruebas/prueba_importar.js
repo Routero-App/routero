@@ -16,9 +16,14 @@ function prueba(n, f) { cola.push([n, f]); }
 var eq = A.eq;
 
 function servidorFalso() {
-  var s = { llamadas: [] };
+  var s = { llamadas: [], modo: "ok" };
   s.cliente = function () { return { rpc: function (nombre, args) {
-    var corre = async function () { s.llamadas.push({ nombre: nombre, args: JSON.parse(JSON.stringify(args)) }); return { data: { estado: "aplicada", version: 1, revision: 1 } }; };
+    var corre = async function () {
+      s.llamadas.push({ nombre: nombre, args: JSON.parse(JSON.stringify(args)) });
+      if (s.modo === "red") throw new Error("Failed to fetch");                                              // offline: no code, no status
+      if (s.modo === "rechazo") return { error: { code: "42501", message: "permission denied" }, status: 403 };   // the server refuses
+      return { data: { estado: "aplicada", version: 1, revision: 1 } };
+    };
     return { abortSignal: corre, then: function (ok, mal) { return corre().then(ok, mal); } };
   }, channel: function () { var c = { on: function () { return c; }, subscribe: function () { return c; } }; return c; } }; };
   return s;
@@ -356,6 +361,47 @@ prueba("Lotes de productos: 5 000 filas (1 000 productos × 5 presentaciones), c
   var r = await m.I.deshacer();
   assert.equal(r.borrados, 1000);
   assert.equal(m.D.productos().filter(function (p) { return /^Producto \d+$/.test(p.nombre); }).length, 0);
+});
+
+/* ------------------------------------------------------------------ deshacer sin conexión / con rechazo del servidor ------------------------------------------------------------------
+   Nov 23 review: "undo import clears the local data before the server confirms". In Routero mode the removal is NOT a direct server call: the
+   removal and its removal operation (activo=false) are written to the device in ONE transaction and travel through the normal outbox. */
+prueba("Deshacer sin conexión: la baja queda en la cola (misma escritura que el borrado local) y viaja con el MISMO op_id al volver la red", async function () {
+  var m = await mundo(), def = m.I.defClientes();
+  await m.I.ejecutar(def, entrada(m, def, CAB_C + "Nueva Uno,Calle 1,215-555-0001,,,,,\nNueva Dos,Calle 2,215-555-0002,,,,,\n"), true);
+  await A.asentar(m);                                                    // the creations reach the server
+  var ids = m.I.ultima().creados.slice();
+  m.srv.modo = "red";
+  m.srv.llamadas.length = 0;
+  var res = await m.I.deshacer();
+  await A.reposo(m);
+  eq({ b: res.borrados }, { b: 2 });
+  assert.equal(m.D.cliente(ids[0]), null, "locally removed");
+  var bajas = A.ops(m).filter(function (o) { return o.entidad === "clientes" && o.cambios.activo === false; });
+  assert.equal(bajas.length, 2, "the removals wait in the outbox");
+  assert.ok(bajas.every(function (o) { return o.estado === "pendiente"; }), "still pending, not lost and not rejected");
+  // the removal and its operation are in the SAME device write (one IndexedDB transaction holds both the clients and the outbox)
+  assert.ok(m.idb.transacciones.some(function (t) { return t.indexOf("clientes") >= 0 && t.indexOf("cola") >= 0; }), "one transaction writes clients + outbox");
+  var idsOp = bajas.map(function (o) { return o.op_id; });
+  m.srv.modo = "ok"; await m.S.sincronizar();
+  var enviadas = m.srv.llamadas.filter(function (l) { return l.args && idsOp.indexOf(l.args.p_op) >= 0; });
+  assert.equal(enviadas.length >= 2, true, "the same operations were sent when the network came back");
+  assert.equal(A.ops(m).filter(function (o) { return o.cambios && o.cambios.activo === false; }).length, 0, "outbox empty: the server confirmed");
+});
+prueba("Deshacer con rechazo del servidor (42501): la baja queda 'rechazada' y visible en el panel de sincronización; el dispositivo no recupera las filas", async function () {
+  var m = await mundo(), def = m.I.defClientes();
+  await m.I.ejecutar(def, entrada(m, def, CAB_C + "Nueva Uno,Calle 1,215-555-0001,,,,,\n"), true);
+  await A.asentar(m);
+  var id = m.I.ultima().creados[0];
+  m.srv.modo = "rechazo";
+  await m.I.deshacer();
+  await A.reposo(m);
+  var bajas = A.ops(m).filter(function (o) { return o.entidad === "clientes" && o.cambios.activo === false; });
+  assert.equal(bajas.length, 1);
+  assert.equal(bajas[0].estado, "rechazada", "the refusal is recorded, not silently dropped");
+  assert.match(bajas[0].error, /permission denied/);
+  assert.match(m.S.texto(), /rechazo|reject|refus/i, "the sync status tells the user there is something to review");
+  assert.equal(m.D.cliente(id), null, "documented current behaviour: the local row stays removed (same as borrarCliente); only venta.anular has a local revert");
 });
 
 (async function () {

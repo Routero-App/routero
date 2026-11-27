@@ -1169,6 +1169,33 @@ prueba("La misma venta de quien SÍ tiene el permiso (el dueño en este simulado
   assert.equal(vd.precioSinLista, false); assert.equal(vd.lineas[0].origenPrecio, "manual");
 });
 
+prueba("Movimientos de inventario antes que su presentación (esta se editó después): esperan, se aplican una vez y los de una presentación que nunca llega siguen retenidos", async function () {
+  var srv = crearServidor(); srv.sembrar();
+  var V9 = "d0000000-0000-4000-8000-000000000009", VX = "d0000000-0000-4000-8000-0000000000ff";
+  srv.poner("variantes", V9, { version: 1, producto_id: P1, datos: { tamano: "20 oz", sabor: "Lima", unidades: 12, precio: 900, sku: "CC20" } });
+  srv.poner("movimientos", "m9-a", { version: 1, datos: {}, variante_id: V9, unidades: 50, tipo: "entrada", creado_en: "2026-11-17T10:00:00Z" });
+  srv.poner("movimientos", "m9-b", { version: 1, datos: {}, variante_id: V9, unidades: -8, tipo: "ajuste", creado_en: "2026-11-17T11:00:00Z" });
+  srv.poner("variantes", V9, { version: 2, datos: { tamano: "20 oz", sabor: "Lima", unidades: 12, precio: 950, sku: "CC20" } });   // editada DESPUÉS de sus movimientos
+  srv.poner("movimientos", "mx-a", { version: 1, datos: {}, variante_id: VX, unidades: 7, tipo: "entrada", creado_en: "2026-11-17T12:00:00Z" });   // su presentación nunca llega
+  for (var pagina of [1, 2, 100]) {
+    var m = await arrancar(nuevoMundo({ srv: srv, cerrojo: { tomado: false }, pagina: pagina, sinCompacto: true })); await reposo(m);
+    assert.equal(m.D.variante(V9).variante.existencias, 42, "pagina " + pagina + ": 50 - 8, nada se pierde");
+    assert.equal(m.D.variante(V1).variante.existencias, 100);
+    assert.equal(m.D.movimientos().filter(function (x) { return x.varianteId === V9; }).length, 2);
+    var h = m.D.cola().huerfanas.movimientos || {};
+    assert.ok(!h[V9], "lo retenido de V9 se soltó"); assert.equal(h[VX].length, 1, "la presentación que no llega deja su movimiento retenido");
+    assert.equal(m.idb.kv.get("cola").huerfanas.movimientos[VX].length, 1, "la retención se guarda en disco con el cursor");
+    await m.S.sincronizar(); await m.S.sincronizar();
+    assert.equal(m.D.variante(V9).variante.existencias, 42, "leer de nuevo no los cuenta otra vez");
+    assert.equal(m.D.movimientos().filter(function (x) { return x.varianteId === V9; }).length, 2);
+  }
+  // la presentación llega más tarde: el movimiento retenido se aplica una sola vez
+  srv.poner("variantes", VX, { version: 1, producto_id: P1, datos: { tamano: "8 oz", sabor: "Uva", unidades: 6, precio: 500, sku: "CC8" } });
+  await m.S.sincronizar(); await m.S.sincronizar();
+  assert.equal(m.D.variante(VX).variante.existencias, 7); assert.ok(!(m.D.cola().huerfanas.movimientos || {})[VX]);
+  assert.equal(m.D.movimientos().filter(function (x) { return x.varianteId === VX; }).length, 1);
+});
+
 (async function () {
   var ok = 0, mal = 0;
   for (var i = 0; i < cola.length; i++) {

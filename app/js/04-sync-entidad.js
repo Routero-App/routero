@@ -873,7 +873,7 @@ LP.syncEntidad = (function () {
       if (campos) p.remoto.campos = JSON.parse(JSON.stringify(campos));
       T.productos = true;
     },
-    variantes: function (f, T) {
+    variantes: function (f, T, ix) {
       var pend = pendientesDe("variantes", f.id);
       if (pend.length) return guardarAparte(pend, f.fila);
       var fila = f.fila, d = fila.datos || {}, p = D().producto(fila.producto_id);
@@ -889,6 +889,7 @@ LP.syncEntidad = (function () {
       v.remota = true; v.version = fila.version;
       v.remoto = planoVariante(v, fila.costo_centavos !== undefined);
       T.productos = true;
+      soltarMovimientos(f.id, T, ix);
     },
     camiones: function (f, T) {
       var pend = pendientesDe("camiones", f.id);
@@ -1010,6 +1011,9 @@ LP.syncEntidad = (function () {
       if (fila.tipo === "venta" && v && v.origen !== "servidor") return;
       if (fila.tipo === "anulacion" && v && v.anuladaAqui) return;
       var x = D().variante(fila.variante_id);
+      // the row of its presentation can have a newer revision than the movement (a price edit), so it arrives later: the
+      // units wait for it instead of being dropped (applied once the presentation exists, see soltarMovimientos)
+      if (!x) return retener("movimientos", fila, fila.variante_id);
       // an older movement already counted in the opening balance of the compact first sync only joins the list
       var enSaldo = !!ix.movimientos["saldo-" + fila.variante_id] && cubiertoPorSaldo(fila);
       if (x && !enSaldo) x.variante.existencias = (x.variante.existencias || 0) + fila.unidades;
@@ -1059,11 +1063,20 @@ LP.syncEntidad = (function () {
   };
   /* La fila de una venta lleva la revisión de su ÚLTIMO cambio (un cobro o una anulación la actualizan), así que sus
      líneas y cobros pueden llegar antes que ella. Se guardan hasta que llegue la venta. */
-  function retener(tipo, fila) {
-    var h = cola().huerfanas, l = h[tipo] = h[tipo] || {}, lista = l[fila.venta_id] = l[fila.venta_id] || [];
+  function retener(tipo, fila, clave) {
+    var h = cola().huerfanas, l = h[tipo] = h[tipo] || {}, k = clave || fila.venta_id, lista = l[k] = l[k] || [];
     var i = lista.findIndex(function (x) { return x.id === fila.id; });
     if (i < 0) lista.push(fila);
     else if (!(Number(lista[i].revision) > Number(fila.revision))) lista[i] = fila;   // a later copy (e.g. the payment voided) replaces the earlier one
+    D().colaCambio();
+  }
+  /** Stock movements that arrived before their presentation: applied (once) when the presentation row arrives. */
+  function soltarMovimientos(varianteId, T, ix) {
+    var h = cola().huerfanas, lista = h.movimientos && h.movimientos[varianteId];
+    if (!lista) return;
+    delete h.movimientos[varianteId];
+    ix = ix || { movimientos: {}, ventas: {} };
+    lista.forEach(function (fila) { FILAS.movimientos({ id: fila.id, fila: fila }, T, ix); });
     D().colaCambio();
   }
   function soltarHuerfanas(v, T) {

@@ -10,6 +10,9 @@
      - older history on demand: afterwards the compact device has exactly what the full one has, stock unchanged
      - an interrupted first sync resumes from the same snapshot page; a server without the function falls back to the full read
      - a driver gets the same pending stops either way
+     - an OLD paid sale that changes after the snapshot (anonymization, void) arrives complete (mode 'ventas'): no false balance
+     - an offline sale in the middle of an interrupted first sync; 'sin_lista' price fields on every path
+     - differential per profile (driver, seller, dispatch): compact + all the history = the full read
    ===================================================================== */
 "use strict";
 var PGURL = process.env.PGURL;
@@ -17,7 +20,7 @@ if (!PGURL) { console.log("(omitida: falta PGURL, prueba contra PostgreSQL real)
 var cp = require("node:child_process"), fs = require("node:fs"), path = require("node:path"), assert = require("node:assert/strict");
 var A = require("./ayuda_sync_entidad.js");
 var RAIZ = path.join(__dirname, ".."), BD = "lp_sync_compacto_" + process.pid;
-var EMP = A.EMP, USR = A.USR, CHOF = A.CHO, VEND = "a0000000-0000-4000-8000-000000000002";
+var EMP = A.EMP, USR = A.USR, CHOF = A.CHO, VEND = "a0000000-0000-4000-8000-000000000002", DESP = "a0000000-0000-4000-8000-000000000004";
 var VENTAS = Number(process.env.VENTAS_COMPACTO) || 3000;          // generated history (sales)
 
 /* ---------------- psql ---------------- */
@@ -38,7 +41,7 @@ async function numero(sql) { return Number(await consulta(sql)); }
 
 var FIRMAS = {
   routero_cambios_desde: { p_empresa: "uuid", p_revision: "bigint", p_limite: "integer" },
-  routero_sync_compacto: { p_empresa: "uuid", p_modo: "text", p_tope: "bigint", p_corte: "date", p_dias: "integer", p_entidad: "text", p_despues: "uuid", p_limite: "integer" },
+  routero_sync_compacto: { p_empresa: "uuid", p_modo: "text", p_tope: "bigint", p_corte: "date", p_dias: "integer", p_entidad: "text", p_despues: "uuid", p_limite: "integer", p_ventas: "uuid[]" },
   routero_abono_registrar: { p_empresa: "uuid", p_op: "uuid", p_abono: "jsonb" },
   routero_venta_confirmar: { p_empresa: "uuid", p_op: "uuid", p_venta: "jsonb" },
   routero_venta_anular: { p_empresa: "uuid", p_op: "uuid", p_venta: "uuid", p_motivo: "text" },
@@ -61,7 +64,7 @@ function servidor(usuario, opc) {
       var firma = FIRMAS[nombre], vars = { sub: usuario }, llamada = [];
       Object.keys(firma).forEach(function (k, i) {
         if (args[k] === null || args[k] === undefined) { llamada.push(k + " => null::" + firma[k]); return; }
-        vars["a" + i] = typeof args[k] === "object" ? JSON.stringify(args[k]) : String(args[k]);
+        vars["a" + i] = Array.isArray(args[k]) && /\[\]$/.test(firma[k]) ? "{" + args[k].join(",") + "}" : typeof args[k] === "object" ? JSON.stringify(args[k]) : String(args[k]);   // arrays as SQL array literals
         llamada.push(k + " => :'a" + i + "'::" + firma[k]);
       });
       var sql = "set role authenticated;\nselect set_config('request.jwt.claim.sub', :'sub', false) \\g /dev/null\n" +
@@ -102,9 +105,9 @@ async function preparar() {
   // Generated, neutral data (no real company data). Sales spread over 730 days, 3 lines each, one payment each; every 23rd sale still
   // owes half; every 50th is voided; one route per day with a stop per sale (the last 2 days still pending).
   await psql(baseUrl(BD), `
-insert into auth.users(id,email) values ('${USR}','dueno@x.com'),('${VEND}','vend@x.com'),('${CHOF}','chofer@x.com');
+insert into auth.users(id,email) values ('${USR}','dueno@x.com'),('${VEND}','vend@x.com'),('${CHOF}','chofer@x.com'),('${DESP}','despacho@x.com');
 insert into public.empresas(id,nombre) values ('${EMP}','Empresa A');
-insert into public.membresias(empresa_id,usuario_id,rol,activa) values ('${EMP}','${USR}','dueno',true),('${EMP}','${VEND}','vendedor',true),('${EMP}','${CHOF}','chofer',true);
+insert into public.membresias(empresa_id,usuario_id,rol,activa) values ('${EMP}','${USR}','dueno',true),('${EMP}','${VEND}','vendedor',true),('${EMP}','${CHOF}','chofer',true),('${EMP}','${DESP}','despacho',true);
 insert into public.config(empresa_id,id,datos) values ('${EMP}','${EMP}','{"zona_horaria":"America/New_York","moneda":"USD"}');
 insert into public.clientes(empresa_id,id,datos)
   select '${EMP}', ('c0000000-0000-4000-8000-' || lpad(n::text,12,'0'))::uuid,
@@ -240,6 +243,29 @@ prueba("Hand-over: a payment on an OLD open sale, a void and a new sale after th
   assert.equal(COMP.D.pagosDeVenta(vieja.id).length, 2, "the old sale's first payment (from the snapshot) and the new one");
 });
 
+prueba("Hand-over: an OLD fully paid sale that changes after the snapshot (account-deletion anonymization, a void) arrives complete: no false balance", async function () {
+  var corte = COMP.D.cola().compacto[EMP + "|" + USR].corte;
+  var viejas = FULL.D.ventas().filter(function (v) { return String(v.fecha) < corte && v.estado !== "anulada" && FULL.D.saldoVenta(v) === 0 && !COMP.D.venta(v.id); })
+    .sort(function (x, y) { return x.fecha < y.fecha ? -1 : 1; });
+  var anonimizada = viejas.filter(function (v) { return v.creadaPor === VEND; })[0], anulada = viejas.filter(function (v) { return v.creadaPor !== VEND; })[0];
+  assert.ok(anonimizada && anulada, "old paid sales outside the window");
+  // what routero_private.borrado_procesar does to a deleted account's sales (datos - vendedor...): the sale row changes, its lines and payments do not
+  await consulta("update public.ventas set datos = datos - array['vendedor','creadaPor','correoVendedor'] where empresa_id='" + EMP + "' and id='" + anonimizada.id + "'");
+  FULL.D.anularVenta(anulada.id, "Old sale returned");
+  await A.asentar(FULL); await FULL.S.sincronizar();
+  assert.equal(A.ops(FULL).length, 0);
+  await COMP.S.sincronizar();
+  var a = resumen(FULL, corte), b = resumen(COMP, corte);
+  A.eq(b.saldos, a.saldos, "customer balances"); A.eq(b.abiertas, a.abiertas, "open sales"); A.eq(b.existencias, a.existencias, "stock");
+  [anonimizada.id, anulada.id].forEach(function (id) {
+    var x = COMP.D.venta(id), y = FULL.D.venta(id);
+    assert.ok(x, "the changed old sale is on the compact device");
+    assert.equal(x.lineas.length, y.lineas.length, "with all its lines"); assert.equal(COMP.D.pagos().filter(function (p) { return p.aplicaciones.some(function (k) { return k.ventaId === id; }); }).length,
+      FULL.D.pagos().filter(function (p) { return p.aplicaciones.some(function (k) { return k.ventaId === id; }); }).length, "and all its payments");
+    assert.equal(COMP.D.saldoVenta(x), FULL.D.saldoVenta(y)); assert.equal(x.estado, y.estado);
+  });
+});
+
 prueba("Older history on demand: afterwards the compact device has exactly what the full one has; stock unchanged; the notice goes away", async function () {
   var antes = resumen(COMP, "0"), n = 0;
   assert.notEqual(COMP.S.avisoHistorial(), ""); assert.equal(COMP.S.avisoHistorial("2999-01-01"), "", "no notice for a period inside the window");
@@ -272,6 +298,29 @@ prueba("Interrupted first sync: it resumes from the same snapshot page (same top
   var corte = st.corte; A.eq(resumen(D3, corte), resumen(FULL, corte));
 });
 
+prueba("Offline sale in the middle of an interrupted first sync: sent first, the first sync then resumes; stock and balance right, nothing counted twice", async function () {
+  var D5 = dispositivo(USR, "dueno", { paginaCompacta: 300 });
+  D5.srv.cortarTras = 2;                                       // the catalog and the customers are on the device, then the network drops
+  await A.arrancar(D5);
+  var st = D5.D.cola().compacto[EMP + "|" + USR];
+  assert.ok(st && !st.terminado, "first sync not finished");
+  var vid = "d0000000-0000-4000-8000-000000000007", cli = "c0000000-0000-4000-8000-000000000005";
+  assert.ok(D5.D.variante(vid) && D5.D.cliente(cli), "catalog and customer already on the device");
+  var antes = D5.D.variante(vid).variante.existencias;
+  var r = A.ventaDe(D5, 4, { varianteId: vid, clienteId: cli, entrega: { fecha: D5.LP.util.hoy(), camionId: "" } });
+  assert.equal(D5.D.variante(vid).variante.existencias, antes - 4, "the local sale takes the stock right away");
+  assert.ok(A.ops(D5).length > 0, "the sale waits in the outbox");
+  D5.srv.desconectado = false; D5.srv.cortarTras = null;
+  await A.asentar(D5); await D5.S.sincronizar(); await A.reposo(D5); await D5.S.sincronizar();
+  assert.equal(A.ops(D5).length, 0, JSON.stringify(A.ops(D5).map(function (o) { return [o.accion, o.estado, o.error]; })));
+  assert.ok(D5.D.cola().compacto[EMP + "|" + USR].terminado, "the first sync finished from its saved page");
+  A.eq(resumen(D5, "0").existencias, await existenciasServidor(), "stock = server (the local sale counted once)");
+  var v = D5.D.venta(r.venta.id);
+  assert.ok(v && !v.ticketProvisional && v.ticket > VENTAS, "the server numbered it: " + (v && v.ticket));
+  await FULL.S.sincronizar();
+  assert.equal(D5.D.saldoCliente(cli), FULL.D.saldoCliente(cli), "the customer's balance equals the full device's");
+});
+
 prueba("Deploy order: a server without routero_sync_compacto (404 / PGRST202) gets the full read, once, with the same result", async function () {
   var D4 = await A.arrancar(dispositivo(USR, "dueno", { sinFuncion: true }));
   assert.equal(D4.srv.llamadas.filter(function (l) { return l.nombre === "routero_sync_compacto"; }).length, 1);
@@ -281,12 +330,67 @@ prueba("Deploy order: a server without routero_sync_compacto (404 / PGRST202) ge
   assert.equal(D4.srv.llamadas.filter(function (l) { return l.nombre === "routero_sync_compacto"; }).length, 1, "not asked again every cycle");
 });
 
+prueba("Price with no list price (20261126000200): the compact snapshot, the history and the incremental feed carry origen_precio 'sin_lista' and precio_sin_lista exactly like the full read", async function () {
+  var rpc = function (usuario, nombre, args) { return servidor(usuario).cliente().rpc(nombre, args).abortSignal(); };
+  var sv = "d0000000-0000-4000-8000-000000000030";
+  await consulta("update public.variantes set precio_centavos = null where id = '" + sv + "'");
+  var venta = async function () {     // through the real server: dispatch has no venta:cambiar_precio
+    var id = A.randomUUID(), x = await rpc(DESP, "routero_venta_confirmar", { p_empresa: EMP, p_op: A.randomUUID(),
+      p_venta: { id: id, cliente_id: "c0000000-0000-4000-8000-000000000003", lineas: [{ id: A.randomUUID(), variante_id: sv, cantidad: 2, precio_centavos: 777 }] } });
+    assert.equal(x.data && x.data.precios_lineas[0].origen, "sin_lista", JSON.stringify(x));
+    return id;
+  };
+  var antes = await venta();                                            // in the compact snapshot of a new device
+  var c = await A.arrancar(dispositivo(USR, "dueno")), corte = c.D.cola().compacto[EMP + "|" + USR].corte;
+  var despues = await venta();                                          // through the incremental feed
+  // an OLD paid sale written the same way, changed after c's snapshot: completed through mode 'ventas'
+  var vieja = FULL.D.ventas().filter(function (v) { return String(v.fecha) < corte && v.estado !== "anulada" && FULL.D.saldoVenta(v) === 0 && !c.D.venta(v.id); })[5];
+  await consulta("update public.lineas_venta set datos = datos || '{\"origen_precio\":\"sin_lista\"}', precio_lista_centavos = null where venta_id = '" + vieja.id + "';" +
+                 "update public.ventas set datos = datos || '{\"precio_sin_lista\":true}' where id = '" + vieja.id + "'");
+  var otra = FULL.D.ventas().filter(function (v) { return String(v.fecha) < corte && v.estado !== "anulada" && v.id !== vieja.id && !c.D.venta(v.id); })[9];
+  await consulta("update public.lineas_venta set datos = datos || '{\"origen_precio\":\"sin_lista\"}', precio_lista_centavos = null where venta_id = '" + otra.id + "'");
+  await c.S.sincronizar();
+  var f = await A.arrancar(dispositivo(USR, "dueno", { sinCompacto: true }));
+  var vista = function (m, id) { var v = m.D.venta(id); return v && { sinLista: v.precioSinLista, lineas: v.lineas.map(function (l) { return [l.origenPrecio, l.precio, l.precioLista === undefined ? "u" : l.precioLista, l.especial]; }).sort() }; };
+  [antes, despues].forEach(function (id) {
+    assert.equal(vista(f, id).sinLista, true); A.eq(vista(f, id).lineas, [["sin_lista", 777, null, false]]);
+  });
+  A.eq(vista(c, antes), vista(f, antes), "sale in the compact snapshot = full read");
+  A.eq(vista(c, despues), vista(f, despues), "sale from the incremental feed after the hand-over = full read");
+  assert.equal(vista(f, vieja.id).sinLista, true);
+  A.eq(vista(c, vieja.id), vista(f, vieja.id), "old sale changed after the snapshot (completed through mode 'ventas') = full read");
+  assert.ok(!c.D.venta(otra.id), "an old sale whose lines changed but not the sale row stays in the history");
+  assert.equal(await c.S.cargarHistorial(), true);
+  A.eq(vista(c, otra.id), vista(f, otra.id), "old sale loaded with the history = full read");
+  // stock is compared with the server: the full read gets a variant's stock wrong when the variant row changed after its movements
+  // (rows arrive by revision, the movements before the variant exists on the device); a known limitation of the old path, reported
+  var rc = resumen(c, "0"), rf = resumen(f, "0"), srvStock = await existenciasServidor();
+  A.eq(rc.existencias, srvStock, "stock = server"); delete rc.existencias; delete rf.existencias;
+  A.eq(rc, rf, "and after the history everything equals the full read");
+});
+
 prueba("Driver: the compact first sync has the same pending stops as the full one, and no stock", async function () {
   var a = await A.arrancar(dispositivo(CHOF, "chofer", { sinCompacto: true })), b = await A.arrancar(dispositivo(CHOF, "chofer"));
   var ra = resumen(a, "0"), rb = resumen(b, "0");
   assert.ok(ra.pendientes.length > 0); A.eq(rb.pendientes, ra.pendientes);
   assert.equal(b.D.movimientos().length, 0); assert.ok(b.D.ventas().length < a.D.ventas().length / 3);
   b.D.ventas().forEach(function (v) { assert.ok(a.D.venta(v.id), "nothing the full read would not have"); });
+});
+
+prueba("Differential, per profile (driver, seller, dispatch): compact first sync + all the history on demand = exactly what the full read gives", async function () {
+  var ids = function (l) { return l.map(function (x) { return x.id; }).sort(); };
+  for (var p of [[CHOF, "chofer"], [VEND, "vendedor"], [DESP, "despacho"]]) {
+    var a = await A.arrancar(dispositivo(p[0], p[1], { sinCompacto: true })), b = await A.arrancar(dispositivo(p[0], p[1]));
+    assert.ok(b.D.cola().compacto[EMP + "|" + p[0]] && b.D.cola().compacto[EMP + "|" + p[0]].terminado, p[1] + ": used the compact sync");
+    if (b.S.historial()) assert.equal(await b.S.cargarHistorial(), true);
+    A.eq(ids(b.D.ventas()), ids(a.D.ventas()), p[1] + ": same sales"); A.eq(ids(b.D.pagos()), ids(a.D.pagos()), p[1] + ": same payments");
+    A.eq(ids(b.D.movimientos()), ids(a.D.movimientos()), p[1] + ": same movements"); A.eq(ids(b.D.clientes()), ids(a.D.clientes()), p[1] + ": same customers");
+    A.eq(Object.keys(b.D.cola().paradas).sort(), Object.keys(a.D.cola().paradas).sort(), p[1] + ": same stops");
+    A.eq(Object.keys(b.D.cola().rutas).sort(), Object.keys(a.D.cola().rutas).sort(), p[1] + ": same routes");
+    var ra = resumen(a, "0"), rb = resumen(b, "0"); delete ra.existencias; delete rb.existencias;   // stock: see the 'sin_lista' test
+    A.eq(rb, ra, p[1] + ": same balances, sales, payments and deliveries");
+    A.eq(b.D.ventas().map(function (v) { return v.id + ":" + v.lineas.length; }).sort(), a.D.ventas().map(function (v) { return v.id + ":" + v.lineas.length; }).sort(), p[1] + ": same lines");
+  }
 });
 
 (async function () {

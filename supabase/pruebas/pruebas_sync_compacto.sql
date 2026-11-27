@@ -8,6 +8,8 @@
 --   5. isolation and permissions: another company, an inactive member, no session, a seller (own sales of the day, no costs),
 --      a driver (only his routes, no stock), a suspended plan (the old path does not gate reads on the plan: neither does the new one)
 --   6. hand-over to routero_cambios_desde(tope), validation, and function privileges
+--   7. mode 'ventas' (complete an old sale the incremental feed brought back): same visibility, every line and payment, validation
+--   8. price with no list price (20261126000200): origen_precio 'sin_lista' / precio_sin_lista travel exactly as in cambios_desde
 begin;
 insert into auth.users(id,email,email_confirmed_at)
   select ('a9000000-0000-0000-0000-' || lpad(to_hex(n), 12, '0'))::uuid, 'sc' || n || '@c.com', now() from generate_series(1, 9) n;
@@ -15,7 +17,8 @@ create function pg_temp.id(p text, n integer) returns uuid language sql immutabl
   $$ select (p || '000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid $$;
 create function pg_temp.u(n integer) returns uuid language sql immutable as
   $$ select ('a9000000-0000-0000-0000-' || lpad(to_hex(n), 12, '0'))::uuid $$;
--- Company A: u1 owner, u2 dispatch, u3 seller, u5 and u6 drivers, u4 inactive member. Company B: u7 owner.
+-- Company A: u1 owner, u2 dispatch, u3 seller, u5 and u6 drivers, u4 inactive member, u8 and u9 custom profiles (below).
+-- Company B: u7 owner.
 insert into public.empresas(id,nombre,creador_id) values (pg_temp.id('e9',1),'Compacto A',pg_temp.u(1)),(pg_temp.id('e9',2),'Compacto B',pg_temp.u(7));
 insert into public.membresias(empresa_id,usuario_id,rol,activa) values
  (pg_temp.id('e9',1),pg_temp.u(1),'dueno',true),(pg_temp.id('e9',1),pg_temp.u(2),'despacho',true),(pg_temp.id('e9',1),pg_temp.u(3),'vendedor',true),
@@ -72,6 +75,16 @@ begin
     (ea,pg_temp.id('6a',3),v1,-3,'venta',pg_temp.id('a9',2),now()-interval '200 days'),(ea,pg_temp.id('6a',4),v1,5,'ajuste',null,now()-interval '10 days'),
     (ea,pg_temp.id('6a',5),v1,-1,'venta',pg_temp.id('a9',5),now()-interval '5 days'),(ea,pg_temp.id('6a',6),v2,-4,'venta',pg_temp.id('a9',7),now()-interval '120 days'),
     (eb,pg_temp.id('6a',9),pg_temp.id('d9',9),50,'entrada',null,now()-interval '300 days');
+  -- price with no list price (20261126000200): what venta_confirmar writes, on a recent sale (5) and an old paid one (1)
+  update public.ventas set datos = datos || '{"precio_sin_lista":true}' where id in (pg_temp.id('a9',5), pg_temp.id('a9',1));
+  update public.lineas_venta set datos = datos || '{"origen_precio":"sin_lista"}', precio_lista_centavos = null where id in (pg_temp.id('1a',51), pg_temp.id('1a',11));
+  -- custom profiles: u8 sells and collects, scope "propias" (all of his own sales, any day); u9 sees deliveries and stock only
+  insert into public.perfiles(empresa_id,id,nombre,permisos,alcance_ventas) values
+    (ea,pg_temp.id('9f',8),'Own sales',array['ver:ventas','ver:clientes','venta:crear','cobro:registrar'],'propias'),
+    (ea,pg_temp.id('9f',9),'Deliveries',array['ver:entregas','ver:inventario'],'propias_dia');
+  insert into public.membresias(empresa_id,usuario_id,rol,activa,perfil_id) values
+    (ea,pg_temp.u(8),null,true,pg_temp.id('9f',8)),(ea,pg_temp.u(9),null,true,pg_temp.id('9f',9));
+  update public.ventas set creada_por = pg_temp.u(8) where id in (pg_temp.id('a9',3), pg_temp.id('a9',7));   -- u8: an old one paid recently, an old paid one
 end $$;
 
 set local role authenticated;
@@ -161,7 +174,7 @@ end $$;
 do $$
 declare ea uuid := pg_temp.id('e9',1); u integer; viejo jsonb; todo jsonb; ini jsonb; his jsonb;
 begin
-  foreach u in array array[1, 2, 3, 5, 6] loop
+  foreach u in array array[1, 2, 3, 5, 6, 8, 9] loop
     perform pg_temp.como(pg_temp.u(u));
     viejo := pg_temp.viejo(ea);
     todo := pg_temp.todo(ea, 'inicial', 36600, 1000);
@@ -262,14 +275,72 @@ begin
   -- the helpers are not callable directly (routero_private.sync_compacto is, like routero_private.cambios_desde: the public wrapper
   -- runs as the caller; it checks the membership itself, so a non-member gets 42501 there too)
   perform pg_temp.como(pg_temp.u(7));
-  perform pg_temp.falla(format('select routero_private.sync_compacto(%L, %L, null, null, 90, null, null, 10)', ea, 'inicial'), '42501');
+  perform pg_temp.falla(format('select routero_private.sync_compacto(%L, %L, null, null, 90, null, null, 10, null)', ea, 'inicial'), '42501');
   perform pg_temp.como(pg_temp.u(1));
   perform pg_temp.falla('select routero_private.sync_fila(''x'', null, 1, ''{}'')', '42501');
 end $$;
 reset role;
 do $$ begin
-  if has_function_privilege('anon', 'public.routero_sync_compacto(uuid,text,bigint,date,integer,text,uuid,integer)', 'execute') then raise exception '6e anon can call routero_sync_compacto'; end if;
+  if has_function_privilege('anon', 'public.routero_sync_compacto(uuid,text,bigint,date,integer,text,uuid,integer,uuid[])', 'execute') then raise exception '6e anon can call routero_sync_compacto'; end if;
   if has_function_privilege('authenticated', 'routero_private.sync_venta_reciente(public.ventas,date,timestamp with time zone,bigint)', 'execute') then raise exception '6f helper open to authenticated'; end if;
-  if not has_function_privilege('authenticated', 'public.routero_sync_compacto(uuid,text,bigint,date,integer,text,uuid,integer)', 'execute') then raise exception '6g authenticated cannot call it'; end if;
+  if not has_function_privilege('authenticated', 'public.routero_sync_compacto(uuid,text,bigint,date,integer,text,uuid,integer,uuid[])', 'execute') then raise exception '6g authenticated cannot call it'; end if;
+end $$;
+
+-- ===== 7. Mode 'ventas': the given sales with all their lines and payments, visibility of cambios_desde
+do $$
+declare ea uuid := pg_temp.id('e9',1); u integer; r jsonb; viejo jsonb; todas uuid[]; c jsonb; x jsonb;
+begin
+  select array_agg(pg_temp.id('a9', n) order by n) into todas from generate_series(1, 9) n;
+  perform pg_temp.como(pg_temp.u(1));
+  r := public.routero_sync_compacto(ea, 'ventas', p_ventas => array[pg_temp.id('a9',1), pg_temp.id('a9',7)]);
+  perform pg_temp.check_(r->>'estado' = 'ok' and pg_temp.ids(r->'cambios', 'ventas') = '01,07', '7a owner: the two old paid sales: ' || pg_temp.ids(r->'cambios', 'ventas'));
+  perform pg_temp.check_(pg_temp.ids(r->'cambios', 'lineas_venta') = '11,12,71,72' and pg_temp.ids(r->'cambios', 'pagos') = '01,07', '7b with every line and payment');
+  perform pg_temp.check_(not exists (select 1 from jsonb_array_elements(r->'cambios') e where e->>'entidad' not in ('ventas','lineas_venta','pagos')), '7c nothing else');
+  -- for every profile: all ids asked = exactly the visible sales (with lines and payments) of the old path
+  foreach u in array array[1, 2, 3, 5, 6, 8, 9] loop
+    perform pg_temp.como(pg_temp.u(u));
+    viejo := (select coalesce(jsonb_agg(e), '[]') from jsonb_array_elements(pg_temp.viejo(ea)) e where e->>'entidad' in ('ventas','lineas_venta','pagos'));
+    c := '[]'; x := null;
+    loop       -- small pages: the paging of this mode is exercised too
+      r := public.routero_sync_compacto(ea, 'ventas', null, null, 90, x->>'entidad', (x->>'despues')::uuid, 4, todas);
+      c := c || (r->'cambios'); x := r->'siguiente';
+      exit when x is null or jsonb_typeof(x) = 'null';
+    end loop;
+    perform pg_temp.check_(pg_temp.iguales(c, viejo), '7d user ' || u || ': mode ventas = the sales, lines and payments of the old path');
+  end loop;
+  -- another company: its owner cannot read company A (42501), and asking company A ids through his own company gives nothing
+  perform pg_temp.como(pg_temp.u(7));
+  perform pg_temp.falla(format('select public.routero_sync_compacto(%L, %L, p_ventas => %L::uuid[])', ea, 'ventas', todas), '42501');
+  r := public.routero_sync_compacto(pg_temp.id('e9',2), 'ventas', p_ventas => todas);
+  perform pg_temp.check_(jsonb_array_length(r->'cambios') = 0, '7e company B gets nothing of company A: ' || (r->'cambios')::text);
+  perform set_config('request.jwt.claim.sub', pg_temp.u(4)::text, true);
+  perform pg_temp.falla(format('select public.routero_sync_compacto(%L, %L, p_ventas => %L::uuid[])', ea, 'ventas', todas), '42501');
+  -- validation
+  perform pg_temp.como(pg_temp.u(1));
+  perform pg_temp.falla(format('select public.routero_sync_compacto(%L, %L)', ea, 'ventas'), '22023');
+  perform pg_temp.falla(format('select public.routero_sync_compacto(%L, %L, p_ventas => %L::uuid[])', ea, 'ventas', '{}'), '22023');
+  perform pg_temp.falla(format('select public.routero_sync_compacto(%L, %L, p_ventas => (select array_agg(gen_random_uuid()) from generate_series(1, 201)))', ea, 'ventas'), '22023');
+end $$;
+
+-- ===== 8. Price with no list price: the snapshot, the history and mode 'ventas' carry the same fields as cambios_desde
+do $$
+declare ea uuid := pg_temp.id('e9',1); viejo jsonb; ini jsonb; his jsonb; r jsonb;
+begin
+  perform pg_temp.como(pg_temp.u(1));
+  viejo := pg_temp.viejo(ea);
+  ini := pg_temp.todo(ea, 'inicial', 90, 1000);
+  his := pg_temp.todo(ea, 'historial', null, 1000, (ini->>'tope')::bigint, (ini->>'corte')::date);
+  r := public.routero_sync_compacto(ea, 'ventas', p_ventas => array[pg_temp.id('a9',1)]);
+  perform pg_temp.check_((select e->'fila'->'datos'->>'precio_sin_lista' from jsonb_array_elements(ini->'cambios') e where e->>'id' = pg_temp.id('a9',5)::text) = 'true'
+    and (select e->'fila'->'datos'->>'origen_precio' from jsonb_array_elements(ini->'cambios') e where e->>'id' = pg_temp.id('1a',51)::text) = 'sin_lista',
+    '8a first sync: sale 5 is marked and its line is sin_lista');
+  perform pg_temp.check_((select e->'fila'->'datos'->>'precio_sin_lista' from jsonb_array_elements(his->'cambios') e where e->>'id' = pg_temp.id('a9',1)::text) = 'true'
+    and (select e->'fila'->'datos'->>'origen_precio' from jsonb_array_elements(his->'cambios') e where e->>'id' = pg_temp.id('1a',11)::text) = 'sin_lista'
+    and (select e->'fila' ? 'precio_lista_centavos' and e->'fila'->'precio_lista_centavos' = 'null'::jsonb from jsonb_array_elements(his->'cambios') e where e->>'id' = pg_temp.id('1a',11)::text),
+    '8b history: the old sale 1 is marked and its line is sin_lista with no list price');
+  perform pg_temp.check_((select count(*) from jsonb_array_elements((ini->'cambios') || (his->'cambios') || (r->'cambios')) e
+                            where e->>'id' in (pg_temp.id('a9',5)::text, pg_temp.id('a9',1)::text, pg_temp.id('1a',51)::text, pg_temp.id('1a',11)::text)
+                              and not exists (select 1 from jsonb_array_elements(viejo) o where o->>'id' = e->>'id' and o->'fila' = e->'fila')) = 0,
+    '8c every copy of those rows is byte-for-byte the row cambios_desde sends');
 end $$;
 rollback;

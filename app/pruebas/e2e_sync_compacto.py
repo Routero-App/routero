@@ -129,6 +129,9 @@ def correr(nombre, url, nav):
     ctx, pg = L.nuevo(nav, falso, INGLES)
     L.entrar(pg, url, "dueno@x.com", "clave1234"); pg.wait_for_selector("body.listo"); pg.wait_for_selector("#nav-lateral .nav-item")
     pg.wait_for_function("() => LP.datos.cola().cursores && Object.values(LP.datos.cola().cursores)[0] > 0", timeout=15000)
+    for _ in range(100):      # the cursor is set at the hand-over, just before the first incremental request goes out
+        if llamadas(falso, "routero_cambios_desde"): break
+        pg.wait_for_timeout(100)
     comp = llamadas(falso, "routero_sync_compacto"); inc = llamadas(falso, "routero_cambios_desde")
     assert len(comp) >= 2 and comp[0]["p_modo"] == "inicial" and comp[0]["p_tope"] is None and comp[1]["p_tope"] == datos.tope, comp[:2]
     assert inc and inc[0]["p_revision"] == datos.tope, inc[:1]
@@ -154,8 +157,18 @@ def correr(nombre, url, nav):
     pg.evaluate("() => { location.hash = '#/ventas' }"); pg.wait_for_selector("#v-q")
     expect(pg.locator("[data-historial-aviso] [data-historial-cargar]")).to_be_visible()
     paso("The Sales list shows the same notice")
+    aviso = "[data-historial-aviso] [data-historial-cargar]"
+    for ruta, sel in (("#/clientes/" + datos.C, "h3"), ("#/pagos", "#ph-q"), ("#/entregas?fecha=2020-01-01", "#en-fecha"), ("#/config/respaldo", "[data-a=exportar]"),
+                      ("#/inventario/movimientos", "#im-q")):
+        pg.evaluate("(h) => { location.hash = h }", ruta); pg.wait_for_selector(sel)
+        expect(pg.locator(aviso)).to_be_visible()
+    expect(pg.locator("#inv-cuerpo")).to_contain_text("Opening balance")
+    pg.evaluate("() => { location.hash = '#/entregas?fecha=' + LP.util.hoy() }"); pg.wait_for_selector("#en-fecha"); pg.wait_for_timeout(100)
+    assert pg.locator("[data-historial-aviso]").count() == 0, "today's deliveries are complete: no notice"
+    paso("Customer detail, Payments, Deliveries of an old day, Backup and Inventory movements show the notice (with an 'Opening balance' row); today's Deliveries do not")
 
-    # load the older history from the button
+    # load the older history from the button (on the Sales list)
+    pg.evaluate("() => { location.hash = '#/ventas' }"); pg.wait_for_selector("#v-q")
     pg.click("[data-historial-aviso] [data-historial-cargar]")
     pg.wait_for_function("() => !LP.syncEntidad.historial()", timeout=20000)
     pg.wait_for_function("() => !document.querySelector('[data-historial-aviso]')", timeout=5000)

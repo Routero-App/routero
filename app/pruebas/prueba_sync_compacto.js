@@ -3,7 +3,9 @@
    The real js/01-almacen.js and js/04-sync-entidad.js (see ayuda_sync_entidad.js). Covers what is hard to provoke on a real
    database: the fallback when routero_sync_compacto does not exist or fails half-way (no stock counted twice), resuming an
    interrupted first sync from the same page, the hand-over to routero_cambios_desde (late rows, tombstones, rows sent twice),
-   loading older history (never overwrites newer rows, never counts a movement twice), and the notice for the screens.
+   loading older history (never overwrites newer rows, never counts a movement twice), and the notice for the screens; an old sale
+   brought back by the incremental feed is completed through mode 'ventas' (offline: retried; server without it: old behaviour);
+   orphan rows keep their newest copy.
    The same flows against the real SQL functions, with thousands of sales: prueba_sync_compacto_pg.js.
    ===================================================================== */
 "use strict";
@@ -49,6 +51,12 @@ function servidor() {
   var H = {
     routero_sync_compacto: function (a) {
       if (s.sinFuncion) return { error: { message: "Could not find the function public.routero_sync_compacto", code: "PGRST202" }, status: 404 };
+      if (a.p_modo === "ventas") {        // the given sales with all their lines and payments, current state
+        if (s.fallar.ventas) return s.fallar.ventas;
+        var ids = a.p_ventas || [];
+        return { data: { estado: "ok", modo: "ventas", tope: s.rev, siguiente: null, perfil: perfil, empresa: {},
+          cambios: s.filas.filter(function (f) { return (f.entidad === "ventas" && ids.indexOf(f.id) >= 0) || ((f.entidad === "lineas_venta" || f.entidad === "pagos") && ids.indexOf(f.fila.venta_id) >= 0); }) } };
+      }
       var n = a.p_entidad === "movimientos" ? 1 : 0;
       if (s.fallar[a.p_modo + n]) return s.fallar[a.p_modo + n];
       var cambios = paginas[a.p_modo][n]();
@@ -165,6 +173,54 @@ prueba("Hand-over: a late old-dated movement (revision > tope) is added; a row s
   srv.filas.push({ entidad: "ventas", id: VT_NUEVA, revision: 10, baja: true, fila: null }); srv.rev = 10;
   await m.S.sincronizar();
   assert.ok(!m.D.venta(VT_NUEVA), "the tombstone after the snapshot applies");
+});
+
+prueba("Hand-over: an OLD paid sale left out of the first sync comes back changed: its lines and payments are fetched (mode 'ventas'), no false balance", async function () {
+  var srv = servidor(), m = await A.arrancar(mundo(srv));
+  assert.ok(!m.D.venta(VT_VIEJA)); assert.equal(m.D.saldoCliente(C1), 2000);
+  // the sale row changes (e.g. the seller's account was deleted and anonymized); its line and payment do not
+  var vieja = srv.filas.filter(function (f) { return f.id === VT_VIEJA; })[0];
+  srv.filas.push(Object.assign({}, vieja, { revision: 7, fila: Object.assign({}, vieja.fila, { revision: 7, datos: {} }) })); srv.rev = 7;
+  srv.fallar.ventas = { error: { message: "TypeError: Failed to fetch", code: "" } };       // offline right then: nothing is applied
+  await m.S.sincronizar();
+  assert.equal(m.D.cola().cursores[EMP + "|" + USR], TOPE, "the page waits: the cursor did not move"); assert.ok(!m.D.venta(VT_VIEJA));
+  delete srv.fallar.ventas;
+  await m.S.sincronizar();
+  var pedidas = srv.de("routero_sync_compacto").filter(function (l) { return l.args.p_modo === "ventas"; });
+  A.eq(pedidas.pop().args.p_ventas, [VT_VIEJA]);
+  assert.ok(m.D.venta(VT_VIEJA)); assert.equal(m.D.venta(VT_VIEJA).lineas.length, 1); assert.equal(m.D.pagosDeVenta(VT_VIEJA).length, 1);
+  assert.equal(m.D.saldoVenta(m.D.venta(VT_VIEJA)), 0); assert.equal(m.D.saldoCliente(C1), 2000, "the paid old sale adds nothing to the balance");
+  assert.equal(m.D.cola().cursores[EMP + "|" + USR], 7); assert.equal(existencias(m), 100);
+  // a NEW sale (after the cut-off) is not completed: its rows come with it
+  var n = srv.de("routero_sync_compacto").length;
+  srv.filas.push(fila("ventas", VT_NUEVA, 8, { cliente_id: C1, ticket: 3, total_centavos: 500, subtotal_centavos: 500, estado: "activa", creada_en: "2026-11-25T12:00:00Z", datos: {} })); srv.rev = 8;
+  await m.S.sincronizar();
+  assert.equal(srv.de("routero_sync_compacto").length, n, "no extra call for a sale since the cut-off");
+  // the history later does not duplicate anything
+  assert.equal(await m.S.cargarHistorial(), true);
+  assert.equal(m.D.venta(VT_VIEJA).lineas.length, 1); assert.equal(m.D.pagosDeVenta(VT_VIEJA).length, 1); assert.equal(existencias(m), 100);
+});
+
+prueba("Hand-over without mode 'ventas' on the server (rolled back): the changed old sale is applied as before and the history completes it", async function () {
+  var srv = servidor(), m = await A.arrancar(mundo(srv));
+  var vieja = srv.filas.filter(function (f) { return f.id === VT_VIEJA; })[0];
+  srv.filas.push(Object.assign({}, vieja, { revision: 7 })); srv.rev = 7;
+  srv.fallar.ventas = { error: { message: "Could not find the function", code: "PGRST202" }, status: 404 };
+  await m.S.sincronizar();
+  assert.equal(m.D.cola().cursores[EMP + "|" + USR], 7, "the sync is not blocked"); assert.ok(m.D.venta(VT_VIEJA));
+  delete srv.fallar.ventas;
+  assert.equal(await m.S.cargarHistorial(), true);
+  assert.equal(m.D.venta(VT_VIEJA).lineas.length, 1); assert.equal(m.D.pagosDeVenta(VT_VIEJA).length, 1); assert.equal(m.D.saldoCliente(C1), 2000);
+});
+
+prueba("Orphan rows: a later copy of a payment whose sale is not on the device replaces the earlier one (a void is not lost)", async function () {
+  var srv = servidor(), m = await A.arrancar(mundo(srv));
+  srv.filas.push(fila("pagos", "p-vieja", 7, { venta_id: VT_VIEJA, monto_centavos: 1000, recibo: 1, estado: "vigente", creado_en: "2026-02-01T12:00:00Z", datos: {} })); srv.rev = 7;
+  await m.S.sincronizar();
+  srv.filas.push(fila("pagos", "p-vieja", 8, { venta_id: VT_VIEJA, monto_centavos: 1000, recibo: 1, estado: "anulado", anulado_en: "2026-11-26T12:00:00Z", creado_en: "2026-02-01T12:00:00Z", datos: {} })); srv.rev = 8;
+  await m.S.sincronizar();
+  var h = m.D.cola().huerfanas.pagos[VT_VIEJA];
+  assert.equal(h.length, 1); assert.equal(h[0].estado, "anulado", "the newest copy is kept");
 });
 
 prueba("Older history on demand: fills the gaps, never replaces a newer row, never counts an old movement twice; the notice goes away", async function () {

@@ -2,7 +2,7 @@
   "name": "routero-app",
   "version": "1.0.0",
   "private": true,
-  "description": "Routero web app (plain-JavaScript PWA). The only dependency is esbuild, used at build time to minify the published files.",
+  "description": "Routero web app: Next.js (Pages Router, static export) shell around the plain-JavaScript app in public/js. esbuild minifies the published files.",
   "engines": {
     "node": ">=22.0.0"
   },
@@ -10,8 +10,15 @@
     "esbuild": "0.28.2"
   },
   "scripts": {
+    "dev": "next dev",
+    "render": "node herramientas/render-next.js",
     "build": "node build.js",
     "build:pages": "node herramientas/build-pages.js",
     "test": "node pruebas/correr.js"
+  },
+  "dependencies": {
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   }
 }

@@ -17,7 +17,7 @@ function verificar() {
     if(!i.licenciaComercialVerificada || !String(i.pruebaLicencia||"").trim())r.push("prueba de derechos: "+i.archivo);
   });
   var archivos = ["terminos","privacidad","cookies","reembolsos"];
-  archivos.forEach(function(k){if(/PENDIENTE|BORRADOR|borrador/i.test(fs.readFileSync(path.join(raiz,"legal",k+".html"),"utf8")))r.push("finalizar "+k);});
+  archivos.forEach(function(k){if(/PENDIENTE|BORRADOR|borrador/i.test(fs.readFileSync(path.join(raiz,"public/legal",k+".html"),"utf8")))r.push("finalizar "+k);});
   if (r.length) throw new Error("Lanzamiento comercial bloqueado: "+r.join(", "));
 }
 if(require.main===module){try{verificar();console.log("✓ Configuración comercial completa (no es certificación jurídica)");}catch(e){console.error(e.message);process.exitCode=1;}}

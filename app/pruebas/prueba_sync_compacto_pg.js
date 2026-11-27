@@ -164,15 +164,24 @@ insert into routero_private.contadores(empresa_id,tipo,ultimo) values ('${EMP}',
 async function limpiar() { try { await psql(baseUrl("postgres"), "drop database if exists " + BD + ";\n"); } catch (e) { /* nada */ } }
 
 /* ---------------- What a device can show: numbers that must be identical ---------------- */
+// "Since the cut-off" is an instant, not a date string: the server's window starts at local midnight of the cut-off day in the COMPANY's
+// time zone (America/New_York here), which is 04:00 or 05:00 UTC. Comparing the UTC text of a sale with the date counted the sales
+// created between 00:00 UTC and that instant as recent, so the test failed or passed depending on the time of day it ran.
+var INICIO = { "0": -Infinity };
+async function inicioCorte(corte) {
+  if (!(corte in INICIO)) INICIO[corte] = Number(await consulta("select extract(epoch from ('" + corte + "'::date)::timestamp at time zone routero_private.zona_empresa('" + EMP + "')) * 1000"));
+  return corte;
+}
 function resumen(m, desde) {
   var D = m.D, r = { saldos: {}, existencias: {}, abiertas: [], recientes: [], cobros: [], pendientes: [] };
+  var ms = INICIO[desde]; assert.ok(ms !== undefined && !Number.isNaN(ms), "inicioCorte() first: " + desde);
   D.clientes().forEach(function (c) { var s = D.saldoCliente(c.id); if (s) r.saldos[c.id] = s; });
   D.ventas().forEach(function (v) {
     if (D.saldoVenta(v) > 0) r.abiertas.push(v.id + ":" + D.saldoVenta(v));
-    if (desde && String(v.fecha) >= desde) r.recientes.push(v.id + ":" + v.total + ":" + v.estado + ":" + v.lineas.length + ":" + v.ticket);
+    if (Date.parse(v.fecha) >= ms) r.recientes.push(v.id + ":" + v.total + ":" + v.estado + ":" + v.lineas.length + ":" + v.ticket);
     if (v.entrega && v.entrega.camionId && v.entrega.estado === "pendiente") r.pendientes.push(v.id + ":" + v.entrega.fecha);   // stops on a route
   });
-  D.pagos().forEach(function (p) { if (desde && String(p.fecha) >= desde) r.cobros.push(p.id + ":" + p.monto + ":" + !!p.anulado + ":" + p.recibo); });
+  D.pagos().forEach(function (p) { if (Date.parse(p.fecha) >= ms) r.cobros.push(p.id + ":" + p.monto + ":" + !!p.anulado + ":" + p.recibo); });
   D.productos().forEach(function (p) { p.variantes.forEach(function (v) { r.existencias[v.id] = v.existencias || 0; }); });
   ["abiertas", "recientes", "cobros", "pendientes"].forEach(function (k) { r[k].sort(); });
   return r;
@@ -205,7 +214,7 @@ prueba("Large history (" + VENTAS + " sales over 2 years): the compact first syn
 });
 
 prueba("Same balances, stock, open sales, recent sales and payments on the compact device as on the full one (and stock = server)", async function () {
-  var corte = COMP.D.cola().compacto[EMP + "|" + USR].corte;
+  var corte = await inicioCorte(COMP.D.cola().compacto[EMP + "|" + USR].corte);
   var a = resumen(FULL, corte), b = resumen(COMP, corte);
   A.eq(b.saldos, a.saldos, "customer balances"); A.eq(b.abiertas, a.abiertas, "open sales");
   A.eq(b.recientes, a.recientes, "sales since the cut-off"); A.eq(b.cobros, a.cobros, "payments since the cut-off");
@@ -236,7 +245,7 @@ prueba("Hand-over: a payment on an OLD open sale, a void and a new sale after th
   COMP.srv.reiniciarCuenta();
   await COMP.S.sincronizar();
   assert.deepEqual(Object.keys(COMP.srv.porFuncion), ["routero_cambios_desde"], "only the incremental read");
-  var corte = COMP.D.cola().compacto[EMP + "|" + USR].corte, a = resumen(FULL, corte), b = resumen(COMP, corte);
+  var corte = await inicioCorte(COMP.D.cola().compacto[EMP + "|" + USR].corte), a = resumen(FULL, corte), b = resumen(COMP, corte);
   A.eq(b.saldos, a.saldos); A.eq(b.abiertas, a.abiertas); A.eq(b.recientes, a.recientes); A.eq(b.cobros, a.cobros); A.eq(b.existencias, a.existencias);
   A.eq(b.existencias, await existenciasServidor());
   assert.equal(COMP.D.venta(reciente.id).estado, "anulada"); assert.equal(COMP.D.venta(nueva.id).ticket, VENTAS + 1);
@@ -244,7 +253,7 @@ prueba("Hand-over: a payment on an OLD open sale, a void and a new sale after th
 });
 
 prueba("Hand-over: an OLD fully paid sale that changes after the snapshot (account-deletion anonymization, a void) arrives complete: no false balance", async function () {
-  var corte = COMP.D.cola().compacto[EMP + "|" + USR].corte;
+  var corte = await inicioCorte(COMP.D.cola().compacto[EMP + "|" + USR].corte);
   var viejas = FULL.D.ventas().filter(function (v) { return String(v.fecha) < corte && v.estado !== "anulada" && FULL.D.saldoVenta(v) === 0 && !COMP.D.venta(v.id); })
     .sort(function (x, y) { return x.fecha < y.fecha ? -1 : 1; });
   var anonimizada = viejas.filter(function (v) { return v.creadaPor === VEND; })[0], anulada = viejas.filter(function (v) { return v.creadaPor !== VEND; })[0];
@@ -295,7 +304,7 @@ prueba("Interrupted first sync: it resumes from the same snapshot page (same top
   var siguiente = D3.srv.llamadas.slice(hechas).filter(function (l) { return l.nombre === "routero_sync_compacto"; })[0];
   assert.equal(siguiente.args.p_tope, st.tope); assert.equal(siguiente.args.p_corte, st.corte); assert.ok(siguiente.args.p_entidad, "continues from its page");
   assert.ok(D3.D.cola().compacto[EMP + "|" + USR].terminado);
-  var corte = st.corte; A.eq(resumen(D3, corte), resumen(FULL, corte));
+  var corte = await inicioCorte(st.corte); A.eq(resumen(D3, corte), resumen(FULL, corte));
 });
 
 prueba("Offline sale in the middle of an interrupted first sync: sent first, the first sync then resumes; stock and balance right, nothing counted twice", async function () {

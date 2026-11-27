@@ -214,11 +214,9 @@ LP.login = (function () {
     return ((LP.nativo && LP.nativo.urlVuelta("auth")) || location.origin + location.pathname) + (codigoPendiente ? "?invitacion=" + encodeURIComponent(codigoPendiente) : "");
   }
   function registrar(correo, clave, nombre) {
-    var vuelta = urlConfirmacion();
-    return cliente.auth.signUp({ email: correo, password: clave, options: { emailRedirectTo: vuelta, data: Object.assign({ nombre: nombre }, LP.legal ? LP.legal.metadatosRegistro() : {}) } }).then(function (r) {
+    return cliente.auth.signUp({ email: correo, password: clave, options: { emailRedirectTo: urlConfirmacion(), data: Object.assign({ nombre: nombre }, LP.legal ? LP.legal.metadatosRegistro() : {}) } }).then(function (r) {
       if (r.error) throw r.error;
       if (r.data.user && r.data.user.identities && r.data.user.identities.length === 0) throw { message: "User already registered" };
-      registroReciente = { correo: correo, url: vuelta };    // memory only: the resend below must use the SAME redirect as this sign-up
       return r.data.session || null;
     });
   }
@@ -227,7 +225,7 @@ LP.login = (function () {
      The address and the cooldown live only in memory (never in localStorage/IndexedDB): after a reload the person signs in
      again and, if the email is still unconfirmed, is offered the same action (login.3). */
   var REENVIO_MS = 60000;
-  var reenvioHasta = {}, reenviando = false, reenvioReloj = null, registroReciente = null, reenvioUltimo = null;
+  var reenvioHasta = {}, reenvioReloj = null, reenvioUltimo = null;
   function esFalloRed(e) { return esRed(e) || !!(e && e.name === "AuthRetryableFetchError"); }
   function esLimiteEnvio(e) {
     var t = String((e && (e.message || e.msg)) || ""), c = String((e && (e.code || e.error_code)) || "");
@@ -254,18 +252,18 @@ LP.login = (function () {
     if (!r) { error(""); aviso(""); return; }
     if (r.ok) { error(""); aviso(LP.t(r.clave)); } else { aviso(""); error(LP.t(r.clave)); }
   }
-  /** Wires the #lg-reenviar button already in the screen. leerCorreo() gives the typed address; leerUrl() the redirect of the sign-up. */
+  /** Wires the #lg-reenviar button already in the screen. leerCorreo() gives the typed address; leerUrl() the redirect, which is the
+      same one the sign-up used (urlConfirmacion: it only depends on the pending invitation code, which stays put until it is accepted). */
   function enlazarReenvio(leerCorreo, leerUrl, nuevo) {
     var b = capa.querySelector("#lg-reenviar"); if (!b) return;
     if (nuevo) reenvioUltimo = null;
     else if (reenvioUltimo && reenvioUltimo.correo === leerCorreo()) mostrarResultado(reenvioUltimo);
     relojReenvio(b, leerCorreo);
     b.onclick = function () {
-      if (reenviando) return;                                            // rapid taps: one request at a time
       var c = leerCorreo();
       if (!valida(c)) return error(LP.t("login.x"));
-      if (esperaReenvio(c)) return;                                      // inside the cooldown: nothing is sent
-      reenviando = true; reenvioHasta[c] = Date.now() + REENVIO_MS; mostrarResultado(null); relojReenvio(b, leerCorreo);
+      if (esperaReenvio(c)) return;                                      // inside the cooldown (it starts with the request, so rapid taps send one): nothing is sent
+      reenvioHasta[c] = Date.now() + REENVIO_MS; mostrarResultado(null); relojReenvio(b, leerCorreo);
       var url = leerUrl();
       Promise.resolve().then(function () {
         return cliente.auth.resend({ type: "signup", email: c, options: { emailRedirectTo: url } });
@@ -277,7 +275,7 @@ LP.login = (function () {
         if (esFalloRed(e)) { delete reenvioHasta[c]; return { ok: false, clave: "login.k" }; }       // nothing was sent: allow trying again
         return { ok: false, clave: esLimiteEnvio(e) ? "login.reenvioLimite" : "login.m" };
       }).then(function (res) {
-        reenviando = false; res.correo = c;
+        res.correo = c;
         var actual = capa && capa.querySelector("#lg-reenviar");
         if (actual) { mostrarResultado(res); relojReenvio(actual, leerCorreo); } else reenvioUltimo = res;
       });
@@ -291,11 +289,10 @@ LP.login = (function () {
   }
   function pRevise(correo, claveFinal, nuevo) {
     redib = function () { pRevise(correo, claveFinal, false); };
-    var vuelta = registroReciente && registroReciente.correo === correo ? registroReciente.url : null;
     pantalla(LP.t("login.14"), '<p class="texto-confirmar">' + esc(LP.t("login.1g") + " " + correo + LP.t(claveFinal)) + '</p><button type="button" class="btn btn-primario btn-enorme" id="lg-volver">' + LP.t("login.1c") + '</button>' +
       '<button type="button" class="lg-enlace" id="lg-reenviar">' + esc(LP.t("login.reenviar")) + '</button><div id="lg-reenvio-msg" class="sub" role="status" aria-live="polite"></div>');
     capa.querySelector("#lg-volver").onclick = function () { pEntrar(); };
-    enlazarReenvio(function () { return correo; }, function () { return vuelta || urlConfirmacion(); }, nuevo !== false);
+    enlazarReenvio(function () { return correo; }, urlConfirmacion, nuevo !== false);
   }
   function pCrear() {
     redib = function () { pCrear(); };

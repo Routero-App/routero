@@ -82,7 +82,7 @@ To remove one, set `activo = false` for that user.
 
 ## Plans, pricing and payments
 
-Card payments run through Stripe and stay **off** until the operator turns them on in Routero admin. Until then, payment is arranged directly with the customer. Plan data lives in `sitio-venta/datos/planes.json`: trial 14 days on Distribution with no card; grace period 7 days on every plan.
+Card payments run through Stripe and stay **off** until the operator turns them on in Routero admin. Until then, payment is arranged directly with the customer. Plan data lives in `venta/datos/planes.json` (generated from the schema file `supabase/migrations/20261125000500_routero_esquema.sql`): trial 14 days on Distribution with no card; grace period 7 days on every plan.
 
 | Plan | Monthly | Yearly (10 months) | People | Founding price (first 10 companies) |
 | --- | --- | --- | --- | --- |
@@ -118,7 +118,7 @@ Card payments run through Stripe and stay **off** until the operator turns them 
 6. Turn on Stripe's payment and receipt emails, and the 15-day reminder for yearly renewals.
 7. Pay with Stripe's test card end to end, then switch to live keys and turn payments on in Routero admin.
 
-Full steps are in [`sitio-venta/COBROS.md`](../venta/COBROS.md).
+Full steps are in [`venta/COBROS.md`](../venta/COBROS.md).
 
 **Refunds**
 
@@ -135,8 +135,8 @@ Full steps are in [`sitio-venta/COBROS.md`](../venta/COBROS.md).
 There are only two branches: `prod` (what's live) and `test` (where everyone works). No pull request per change: people commit straight to `test`. Pushing `test` to `prod` publishes the app and the sales site automatically on Cloudflare Pages.
 
 1. **Work on `test`.** `git checkout test && git pull --rebase`, commit there, `git pull --rebase` again before `git push`. Never push to `prod` directly. Check the Notion log first so two people don't edit the same files at once.
-2. **Change.** All UI text goes through `LP.t('key')` with the key in both `js/i18n/en.js` and `es.js`. No La Popular names, prices or data in generic code; company data lives in `datos-empresas/<company>/`.
-3. **Test locally.** `node pruebas/correr.js` for logic; `PGTZ=UTC bash supabase/pruebas/sql.sh` for database tests; then build with `node herramientas/semilla-privada.js && node build.js` and check `dist/index.html` stays under 1.5 MB.
+2. **Change.** All UI text goes through `LP.t('key')` with the key in both `app/js/i18n/en.js` and `es.js`. No La Popular names, prices or data in generic code; a pilot company's confidential data lives in `privado/<company>/` (today only `privado/la-popular/`).
+3. **Test locally.** `node app/pruebas/correr.js` and `node venta/pruebas/correr.js` for logic; `PGTZ=UTC bash supabase/pruebas/sql.sh` for database tests; then build with `node app/build.js` and check `app/dist/index.html` stays under 1.5 MB.
 4. **Push to `test`.** CI (`.github/workflows/pruebas.yml`) runs logic, PostgreSQL and the full Chrome walkthrough on every push. Cloudflare publishes `test` at its fixed preview address, https://test.routero-wws.pages.dev.
 5. **Release** when Matías decides and `test` is green: `git push origin test:prod`. Claude is authorized to do this when asked.
 6. **Database changes go live separately.** Releasing updates the app only. New migrations in `supabase/migrations` and Edge Functions must be applied to the right Supabase project.
@@ -154,7 +154,7 @@ In Cloudflare Pages, open the project's deployments and roll back to the last go
 
 **Native apps**
 
-iOS builds run on Codemagic (no Mac needed). Store listings and the checklist live in [`app-nativa/TIENDAS.md`](../app/app-nativa/TIENDAS.md) and `app-nativa/FICHA_TIENDAS.md`. Store screenshots use sample data only.
+iOS builds run on Codemagic (no Mac needed). Store listings and the checklist live in [`app-nativa/TIENDAS.md`](../app/app-nativa/TIENDAS.md) and [`app/app-nativa/FICHA_TIENDAS.md`](../app/app-nativa/FICHA_TIENDAS.md). Store screenshots use sample data only.
 
 ## Customer support
 
@@ -189,7 +189,7 @@ Reply to every email within 2 business days, and to refund requests within 10.
 **Secrets**
 
 - No secrets in the repo, ever. Stripe and other keys live only in Supabase secrets.
-- Only the public (publishable) Supabase key goes in the app. The service-role key never leaves the server.
+- Only the public (publishable) Supabase key goes in the app, and it comes from the build environment (`ROUTERO_SUPABASE_URL` / `ROUTERO_SUPABASE_KEY` in Cloudflare Pages and Codemagic), not from the repository. The service-role key never leaves the server.
 - Turn on two-factor sign-in for GitHub, Supabase, Cloudflare, Stripe and routero.support@gmail.com.
 - Each company's data is isolated by row-level security; every write goes through server functions that check the person's profile permissions.
 
@@ -201,7 +201,7 @@ Supabase keeps automatic database backups. Before any risky migration, take a ma
 
 1. **Confirm it.** Reproduce it on app.routerodispatch.com and check Supabase logs and Cloudflare deployments.
 2. **Stop the damage.** If the last release caused it, roll back in Cloudflare Pages. If payments misbehave, turn off the payments switch in Routero admin. If an account is compromised, suspend that company and rotate the affected keys.
-3. **Fix forward** with a PR and green tests, as in Releasing changes.
+3. **Fix forward** with a commit on `test` and green tests, as in Releasing changes.
 4. **Tell affected customers** by email what happened, what data was involved, and what they should do. If personal data was exposed, follow the notice duties in the Privacy Policy and applicable law, and get legal advice.
 5. **Write it down** in the Notion log: date, cause, fix, and how to stop it happening again.
 
@@ -219,7 +219,7 @@ Remember: devices keep working offline, so a short server outage usually means d
 
 - [ ] Review Routero admin: trials ending, read-only companies, inactive companies
 - [ ] Check that Cloudflare deployments and the last CI runs are green
-- [ ] Merge or close stale PRs; update the Notion log
+- [ ] Update the Notion log
 - [ ] Run Supabase's security and performance advisors
 
 **Monthly**
@@ -238,11 +238,11 @@ Remember: devices keep working offline, so a short server outage usually means d
 
 Labels, trial and grace values in both manuals were checked against the code on Nov 25, 2026.
 
-- [ ] Re-check manual labels after any change to UI text (last checked against `js/i18n/en.js` on Nov 25, 2026)
+- [ ] Re-check manual labels after any change to UI text (last checked against `app/js/i18n/en.js` on Nov 25, 2026)
 - [ ] Confirm the trial (14 days on Distribution, no card) and the 7-day grace period are the values you want to launch with
 - [ ] Decide which Supabase project is production; today the app runs on `routero-pruebas`
 - [ ] Set up Stripe in test mode, run a full test payment, then go live (steps in Plans, pricing and payments)
-- [ ] Activate the published legal documents (version 2026-11-25) on the server: run `legal/activar-legales.sql` in the Supabase SQL editor, then set `aceptacionServidor: true` in `legal/config.json`
+- [ ] Activate the published legal documents (version 2026-11-25) on the server: run `app/legal/activar-legales.sql` in the Supabase SQL editor, then set `aceptacionServidor: true` in `app/legal/config.json`
 - [ ] Fix GitHub billing / spending limit so GitHub Actions runs CI again
 - [ ] Ask an accountant about sales tax: New York and Pennsylvania tax this kind of software; New Jersey generally doesn't
 - [x] Confirm the old `routero.netlify.app` site, which still had La Popular's data, is taken down (done Nov 23, 2026: all Netlify sites deleted)

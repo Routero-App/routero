@@ -35,7 +35,7 @@ Un archivo JSON por registro en venta/contenido/<colección>/<slug>.json. Se edi
 | guides | steps con title/body por idioma | Recursos y página individual |
 | solutions | steps con title/body por idioma | Soluciones y página individual |
 | announcements | publishAt, expiresAt | Recursos, solo cuando haya novedades verificadas |
-| planes | Catálogo existente generado de migraciones | Precios y comparación; no se cambia a mano |
+| planes | Catálogo existente generado del esquema (`supabase/migrations/`) | Precios y comparación; no se cambia a mano |
 
 Todos los registros tienen slug, status (draft/published/archived), order, title y summary en en/es, y seo.en/es con title y description. publishAt y expiresAt son opcionales, en UTC ISO (por ejemplo 2026-12-01T14:00:00Z). Los borradores, futuros, vencidos y archivados no salen en las páginas ni en el sitemap. El build falla ante traducciones incompletas, slugs inválidos, fechas inválidas o imágenes sin texto alternativo.
 
@@ -46,8 +46,8 @@ No se inventan testimonios, clientes, estadísticas ni novedades. El anuncio inc
 | Rol de trabajo | Actividad | Acceso |
 |---|---|---|
 | Visitante | Leer y preparar una solicitud por correo | Solo web pública; sin acceso editorial ni datos de empresas |
-| Editor de contenido | Agregar o modificar un JSON y proponer un PR | Acceso al repositorio que le conceda el propietario |
-| Revisor/publicador | Revisar textos, traducciones y pruebas; mezclar PR | Propietario o persona autorizada en GitHub |
+| Editor de contenido | Agregar o modificar un JSON y confirmarlo en `test` (sin PR) | Acceso al repositorio que le conceda el propietario |
+| Revisor/publicador | Revisar textos, traducciones y pruebas; pasar `test` a `prod` | Propietario o persona autorizada en GitHub |
 | Administrador técnico | Plantillas, configuración, integraciones y permisos | Administración del repositorio y Cloudflare |
 
 La edición implementada está en GitHub/archivos JSON, no en un panel CMS con usuarios nuevos. Estas son responsabilidades del flujo editorial: no son una separación de permisos por carpeta. Una persona con permiso de escritura en el repositorio puede modificar código; el propietario debe revisar los PR. No se conceden accesos, ni se cambian reglas de seguridad automáticamente. Un panel CMS con permisos restringidos requeriría elegir y conectar un proveedor de identidad/CMS.
@@ -74,9 +74,9 @@ Los roles de dueño, despacho, vendedor y chofer de la **app** siguen siendo ind
 |---|---|
 | App Routero / registro | Enlace a APP_URL; sin duplicar usuarios ni datos |
 | Correo | mailto a SOPORTE; elegido por Matías; requiere aplicación de correo |
-| GitHub | Fuente, revisión y publicación por rama + PR |
+| GitHub | Fuente, revisión y publicación por las ramas `test` y `prod` (sin PR) |
 | Cloudflare Pages | Hosting existente; dos proyectos, app y web comercial separados |
-| Pago alojado | Apagado; Stripe Checkout conserva la integración existente, apagada, descrita en COBROS.md |
+| Pago alojado | Apagado; Stripe Checkout conserva la integración existente, apagada, descrita en `venta/COBROS.md` |
 | CMS externo / CRM / analítica | No incorporados ni necesarios para esta versión |
 
 Los datos de tarjeta nunca se solicitan ni se almacenan aquí. Al habilitar pagos en el futuro, se requiere un proveedor alojado configurado y el flujo aprobado de COBROS.md; no se simula un checkout.
@@ -108,7 +108,7 @@ Sitemap solo con páginas publicables. Los documentos legales en borrador conser
 3. Producto, soluciones y guías generadas por registros.
 4. Demo, contacto y soporte mediante borradores de correo.
 5. SEO, privacidad, accesibilidad, caché y pruebas.
-6. Push y PR, vista previa, correcciones y publicación en el dominio existente.
+6. Push a `test`, vista previa, correcciones y publicación en el dominio existente.
 
 ## Revisión de separación
 

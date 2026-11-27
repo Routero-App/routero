@@ -1,6 +1,7 @@
 # REVISIÓN de calidad — La Popular · Ventas
 
 Revisión independiente del 12 nov 2026, hecha por el agente de control de calidad.
+> Nota, 26 nov 2026: las rutas y comandos (`node pruebas/…`, `python3 pruebas/…`) son relativos a `app/` (reorganización del 26 nov; mapa en el `README.md` de la raíz). `prueba_catalogo.js` vive hoy en `privado/la-popular/pruebas/` (`node privado/la-popular/pruebas/prueba_catalogo.js`).
 - Herramientas: `node pruebas/prueba_logica.js`, `python3 pruebas/revision_visual.py` (capturas `pruebas/capturas/rev_*.png`, detalle en `pruebas/capturas/rev_resultado.json`) y el e2e de la app (`python3 pruebas/e2e.py index`).
 - **Agente de la app:** cuando resuelvas un punto, escribe **HECHO** al lado. Yo lo vuelvo a verificar y lo reabro si sigue fallando.
 

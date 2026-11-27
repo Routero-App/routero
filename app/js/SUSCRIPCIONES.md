@@ -1,6 +1,6 @@
 # Subscription administration
 
-Migration `20261121000600_routero_suscripciones.sql` runs only in **routero-pruebas**, never the pilot. This change provides manual administration; it does not integrate Stripe, collect money, enable `pagosHabilitados`, or publish final prices.
+The subscriptions schema (section "Subscriptions, plans, billing, Stripe and offers" of `supabase/migrations/20261125000500_routero_esquema.sql`; originally migration `20261121000600_routero_suscripciones`) runs only in **routero-pruebas**, never the pilot. This change provides manual administration; it does not integrate Stripe, collect money, enable `pagosHabilitados`, or publish final prices.
 
 ## Operator access
 
@@ -37,6 +37,6 @@ Subscription state does not disable the account page, export or deletion RPC. Me
 Node tests cover local read-only enforcement, offline preservation, account changes, stale responses, expiry and cent validation. SQL tests cover operator authorization, tenant isolation, private tables, version checks, idempotent payments/audit, expiry/grace, user and Auth-session limits, module activation and cancellation preserving data. Chrome tests simulate Supabase and cover owner/operator UI, suspension, export/deletion access and phone layout, in source and built output. No real account changes, charges, migrations or deletions are part of these tests.
 
 
-## One free trial per account (migration `20261123000300_routero_prueba_unica.sql`)
+## One free trial per account (section "Free trial control" of the consolidated schema; originally migration `20261123000300_routero_prueba_unica`)
 
 A company created through `routero_crear_empresa` gets the 14-day trial only if (1) neither the creating account nor its normalized email has ever had one (`routero_private.pruebas_usadas`, keyed by a salted SHA-256 of `auth.uid()` and of the lower-cased email, with Gmail dots and `+tag` removed; kept even after the company or the account is deleted) and (2) fewer than 2 trials were granted to the same network in the last 180 days (salted SHA-256 of the client IP, cleared after 180 days). Otherwise the company is created `vencida` (read-only, `P0402`) with `prueba_negada = 'cuenta' | 'ip'`, and "My plan" explains why. The IP comes from PostgREST's `request.headers`: `cf-connecting-ip` alone when present (Cloudflare sets it), otherwise `x-real-ip`, then the first `x-forwarded-for` value (assumes a trusted proxy overwrites them); private/loopback addresses, malformed values and a missing `sal_ip` secret disable the IP check (never block). The operator can grant or extend a trial with `routero_operador_cambiar` as before (this clears `prueba_negada`). Salts live in `routero_private.secretos` (generated inside the database by the migration; nothing secret is in the repository). Do not rotate `sal_usuarios` (it would forgive used trials); deleting or rotating `sal_ip` turns the IP check off or resets it. Companies inserted by administrative SQL without a session keep the previous behaviour.

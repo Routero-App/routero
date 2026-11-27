@@ -5,9 +5,9 @@ Status: **built, switched off.** Nothing is charged until the operator turns pay
 - Card details are typed on Stripe's hosted page. They never touch Routero, this website or the apps.
 - Payment happens only on the web app. The iPhone/Android apps never show prices or purchase links (the billing route is blocked in native builds).
 - No keys in the repository. Stripe keys live only as Supabase secrets.
-- A late payment never deletes data: after the plan's grace days the company becomes read-only (`SUSCRIPCIONES.md`).
+- A late payment never deletes data: after the plan's grace days the company becomes read-only (`app/js/SUSCRIPCIONES.md`).
 
-## Prices (migration `20261125000100_routero_planes_membresia_2.sql`)
+## Prices (table `routero_private.planes` in `supabase/migrations/20261125000500_routero_esquema.sql`; originally migration `20261125000100_routero_planes_membresia_2`)
 
 | Plan | People | Monthly | Yearly (10 months) | Extra person / month |
 |---|---|---|---|---|
@@ -64,7 +64,7 @@ Events from a different Stripe customer than the one already linked to the compa
    Manual duties the documents also promise: tell an owner before adding extra people to the next charge, and when a business or account that paid by card is deleted, cancel its subscription and delete its customer in Stripe (Privacy §8).
 6. **Switch on**, as the operator: `select public.routero_operador_pagos(true);` (or `false` to switch off). Test with Stripe's test cards (4242 4242 4242 4242), a declined card, a repeated webhook, and cancelling from the portal.
 7. **Go live**: same steps with live keys (`sk_live_…`, a live webhook secret and live price ids). Before charging real customers:
-   - [x] Terms and Refund policy updated for online card payments and published (`legal/config.json` → `publicado: true`, version 2026-11-25, Nov 25, 2026).
+   - [x] Terms and Refund policy updated for online card payments and published (`app/legal/config.json` → `publicado: true`, version 2026-11-25, Nov 25, 2026).
    - [ ] Sales tax decision with an accountant (NY and PA tax SaaS; NJ generally does not). Stripe Tax can be added later.
    - [ ] `pagosHabilitados: true` in `venta/config.json` and `app/legal/config.json` so the public site and legal texts say online payment is available.
 
@@ -74,7 +74,7 @@ Events from a different Stripe customer than the one already linked to the compa
 - `supabase/pruebas/pruebas_stripe.sql`: prices and founding plans, switch, permissions, consents, own plan, extra people, webhook idempotency and effects, and the new-customer offer (eligibility, ledger, deletion, operator RPC).
 - `app/pruebas/e2e_facturacion.py`: preview unchanged while off; live checkout with simulated functions (consents, yearly, Stripe-only redirects, portal, return notice).
 
-## New-customer Distribution offer (approved Nov 25, 2026; migration `20261125000300_routero_oferta_distribucion.sql`)
+## New-customer Distribution offer (approved Nov 25, 2026; tables `routero_private.ofertas` / `ofertas_canjeadas` in the consolidated schema file; originally migration `20261125000300_routero_oferta_distribucion`)
 
 US$69 TOTAL, paid once up front, covers the first two months of Distribution (up to 7 people); then US$99/month renews automatically unless the owner cancels. Taxes and extra people are separate. The free trial stays free and optional. Status: **built, switched off** until you do the steps below.
 
@@ -105,4 +105,4 @@ The offer is shown and accepted only when all of these hold:
 ### Limits to know
 - The ledger is written when `checkout.session.completed` arrives. If a customer pays and the webhook is delayed, they could start a second checkout meanwhile; the second would also be treated as new until the first event is processed.
 - A business that cancels during the two months keeps access until the paid period ends (Stripe cancellation at period end); no refund of promotional time except as the Refund policy says.
-- Legal text is published (version 2026-11-25, `legal/config.json`); payment switches are unchanged.
+- Legal text is published (version 2026-11-25, `app/legal/config.json`); payment switches are unchanged.

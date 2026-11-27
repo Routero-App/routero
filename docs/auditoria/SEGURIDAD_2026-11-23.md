@@ -1,5 +1,7 @@
 # Revisión de seguridad de Routero — 23 nov 2026
 
+> Nota, 26 nov 2026: las rutas de este informe son anteriores a la reorganización del repositorio (la app está hoy en `app/`, la web de venta en `venta/`; ver `README.md`). Los archivos de migración citados se consolidaron en un solo archivo, `supabase/migrations/20261125000500_routero_esquema.sql` (las migraciones citadas son su historia; los nombres de función y tabla se encuentran buscándolos en ese archivo). El informe no se reescribió.
+
 Alcance: lo que entró del PR #29 al #39 (accesibilidad, bases de camiones, suscripciones y panel del operador, planes de membresía, vista de facturación, eliminar cuenta, importar piloto, personalización de la ruta, inglés/i18n) y la base de seguridad del servidor (migraciones `20261116…` a `20261121000800`, función Edge `eliminar-cuenta`, cliente JS). Base: `main` en `e9149b4`. Rama de las correcciones: `seguridad-revision-1123`.
 
 Método: se aplicaron todas las migraciones de Routero a un PostgreSQL desechable y se consultó el catálogo (RLS, políticas, grants, `search_path`); se llamaron las RPC como atacante (dueño de otra empresa, usuario sin empresa, vendedor, chofer, operador); se leyó el código de cada pantalla que arma HTML; y se corrió una sonda de navegador (Chrome) que llena de `"'><img src=x onerror=…>` todos los textos libres (clientes, productos, ventas, pagos, configuración, vendedores, zonas, categorías, vocabulario personalizado) y recorre 18 rutas. Nada se probó contra el Supabase real.

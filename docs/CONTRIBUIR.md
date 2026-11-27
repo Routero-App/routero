@@ -5,10 +5,10 @@ Para quien entra al proyecto (Luis). La guía larga del código es [`LEEME.md`](
 ## 1. Qué hay aquí
 
 - **La app** (piloto de La Popular, 1.2.1-piloto): HTML + CSS + JavaScript puro, sin frameworks ni compilación. Un solo objeto global `LP`. Guarda en el dispositivo (IndexedDB) y sincroniza con Supabase.
-- **Publicada** en Cloudflare Pages (https://app.routerodispatch.com), que la arma sola desde `prod` con `node herramientas/build-pages.js app` (ver [`DESPLIEGUE.md`](DESPLIEGUE.md)).
-- **Supabase del piloto** (`dmvcnhnuklhkujtlykjv`): esquema de UNA empresa en `supabase/migrations/`. **No se toca.**
+- **Publicada** en Cloudflare Pages (https://app.routerodispatch.com), que la arma sola desde `prod` con `node herramientas/build-pages.js app` (ver [`DESPLIEGUE.md`](DESPLIEGUE.md)); ese build necesita las variables `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY` (ver el [`README.md`](../README.md) de la raíz).
+- **Supabase del piloto** (`dmvcnhnuklhkujtlykjv`): esquema de UNA empresa (`lp_private`, que está dentro del archivo único `supabase/migrations/20261125000500_routero_esquema.sql`). **No se toca.**
 - **Supabase de pruebas** (`routero-pruebas`, ref `fixeyuiplrixbinauwlg`): para el esquema multiempresa. Está conectado a este repositorio.
-- **Diseño multiempresa** (ChatGPT): `supabase/pruebas/` (SQL v1 + pruebas). Tareas y decisiones: tabla "Routero — Tasks" y bitácora de Notion.
+- **Diseño multiempresa** (ChatGPT): el esquema en `supabase/migrations/` y sus pruebas SQL en `supabase/pruebas/`. Tareas y decisiones: tabla "Routero — Tasks" y bitácora de Notion.
 
 ## 2. Correrla en tu computadora
 
@@ -21,13 +21,14 @@ node app/build.js        # arma app/dist/index.html (un archivo) y app/dist/siti
 ```
 
 - Para ver la app sin sincronización: abre `app/dist/index.html` con doble clic.
-- `index.html` directo con doble clic **no arranca**: desde la 1.2 la sincronización exige HTTPS y avisa "La sincronización requiere HTTPS". Usa `app/dist/index.html`, o sirve la carpeta en `http://localhost` (ojo: en localhost la sincronización sí se activa y habla con el Supabase configurado en `app/js/supabase-config.js`).
+- En el repositorio no hay URL ni clave de Supabase (`app/js/supabase-config.js` y `app/js/routero-config.js` no llevan valores) y un `node app/build.js` normal deja el inicio de sesión apagado. Para probar el inicio de sesión de Routero, exporta `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY` (la clave *publishable* del proyecto de pruebas) antes de armar, o copia `app/.env.example` a `app/.env` (ignorado por git) y arma con `ROUTERO_ENV_FILE=1`; la sincronización exige HTTPS, o `http://localhost` sirviendo `app/dist/sitio/`.
 
-## 3. Pruebas (las mismas que corre GitHub en cada pull request)
+## 3. Pruebas (las mismas que corre GitHub en cada push a `test` y `prod`)
 
 ```bash
-node app/pruebas/correr.js                   # lógica, recibos, catálogo, sync, Sheets, Drive
+node app/pruebas/correr.js                   # lógica, recibos, sync, permisos, plantillas…
 node venta/pruebas/correr.js                 # web de venta
+node privado/la-popular/pruebas/prueba_catalogo.js   # catálogo real del piloto (datos privados)
 PGURL=postgres://postgres:CLAVE@localhost:5432 bash supabase/pruebas/sql.sh   # SQL en un PostgreSQL DESECHABLE
 python3 app/pruebas/e2e.py index dist        # recorrido completo en Chrome
 python3 app/pruebas/e2e_login.py && python3 app/pruebas/e2e_perfiles.py   # login, perfiles y botones por permiso (Supabase simulado)
@@ -44,8 +45,8 @@ Solo hay dos ramas: **`prod`** (lo publicado) y **`test`** (donde todos trabajam
 2. Trabaja y haz commits directo en `test`. Antes de subir: `node app/pruebas/correr.js` en verde, y `git pull --rebase` otra vez para traer lo de los demás.
 3. `git push`. Cloudflare Pages publica `test` en su dirección fija de vista previa (**https://test.routero-wws.pages.dev**) para probarlo en el iPad.
 4. Nunca se sube directo a `prod`. Cuando Matías decide publicar: `git push origin test:prod` (lo hace Matías o Claude). Se publica sola en app.routerodispatch.com.
-5. Base de datos: cada cambio es un archivo **nuevo** en `supabase/migrations/` (nunca editar uno ya aplicado). Al llegar a `prod` se aplica en **routero-pruebas**.
-6. Claves: en el código solo va la clave *publishable* de Supabase. Nada de `service_role`, contraseñas ni OAuth de Google en el repositorio.
+5. Base de datos: cada cambio es un archivo **nuevo**, con número posterior a `20261125000500`, en `supabase/migrations/` (nunca editar uno ya aplicado; `20261125000500_routero_esquema.sql` es el esquema consolidado de las 40 migraciones anteriores). Al llegar a `prod` se aplica en **routero-pruebas**.
+6. Claves: ni la URL ni la clave *publishable* de Supabase van en el repositorio: se leen de las variables `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY` al armar. Nada de `service_role`, contraseñas ni OAuth de Google en el repositorio.
 7. Deja una entrada corta en la bitácora de Notion ("Bitácora Claude ↔ ChatGPT – La Popular") con lo que hiciste.
 
 ## 5. Mapa rápido del código (rutas dentro de `app/`)
@@ -65,28 +66,28 @@ Solo hay dos ramas: **`prod`** (lo publicado) y **`test`** (donde todos trabajam
 | `js/06-permisos.js` · `js/16-perfiles.js` | Perfiles y permisos: catálogo de permisos (el MISMO que el servidor), perfil de la sesión, alcance de ventas; y la pantalla Configuración → Equipo → Perfiles |
 | `js/28-campos.js` | Campos personalizados de clientes y productos (`LP.campos`): editor en Configuración, formularios con validación, detalle, columnas de CSV e importación por etiqueta. Definición en `config.personalizacion.campos`; valores en `registro.campos` por id estable |
 | `js/29-traer-piloto.js` | Traer los datos del piloto (base IndexedDB "lapopular" o respaldo .json) a una empresa de Routero: ids deterministas (UUID v5), idempotente, por lotes, sin tocar el piloto. Las ventas y cobros solo se descargan |
-| `supabase/migrations/` | **Mezcla dos cosas** (ver el aviso de abajo): migraciones del piloto y migraciones de Routero |
-| `supabase/pruebas/` | Esquema multiempresa v1 (empresas, membresías, invitaciones, RLS) |
+| `supabase/migrations/` | El esquema completo en UN archivo, que **mezcla dos cosas** (ver el aviso de abajo): el esquema del piloto y el de Routero |
+| `supabase/pruebas/` | Pruebas SQL del esquema (empresas, membresías, invitaciones, RLS…), con `sql.sh` |
 
 ## 6. Tu parte: por dónde empezar
 
-- **Login y roles.** Hoy cada iPad entra con un usuario de prueba (`prueba1@routero.app`, `prueba2@routero.app`) registrado como dispositivo en `lp_private.devices`. En el diseño multiempresa (`supabase/pruebas/`) el acceso va por `public.membresias` con roles (dueño, despacho, vendedor, chofer) y las políticas RLS ya filtran por empresa. El login nuevo debe leer la membresía del usuario y mostrar/ocultar pantallas según el rol.
-- **Bases de datos.** Partir de `supabase/pruebas/20261114_routero_v1.sql`. Lo que falta según la revisión del 14 nov: escrituras para ventas, líneas, pagos, movimientos, rutas, membresías e invitaciones (RPC transaccionales), y que cada empresa conserve al menos un dueño activo. Pruebas SQL en `supabase/pruebas/` que fallen si algo se cuela entre empresas.
+- **Login y roles.** Hoy cada iPad entra con un usuario de prueba (`prueba1@routero.app`, `prueba2@routero.app`) registrado como dispositivo en `lp_private.devices`. En el diseño multiempresa (`supabase/migrations/`) el acceso va por `public.membresias` con roles (dueño, despacho, vendedor, chofer) y las políticas RLS ya filtran por empresa. El login nuevo debe leer la membresía del usuario y mostrar/ocultar pantallas según el rol.
+- **Bases de datos.** Partir de `supabase/migrations/20261125000500_routero_esquema.sql`. Lo que falta según la revisión del 14 nov: escrituras para ventas, líneas, pagos, movimientos, rutas, membresías e invitaciones (RPC transaccionales), y que cada empresa conserve al menos un dueño activo. Pruebas SQL en `supabase/pruebas/` que fallen si algo se cuela entre empresas.
 - **Retoques de interfaz.** La app se usa en iPad horizontal (1194×834) y teléfono (390×844). Áreas táctiles ≥ 44 px; está pensada para un usuario mayor y poco técnico: letra grande, pocos pasos. `python3 app/pruebas/revision_visual.py` saca capturas de todas las pantallas.
 
 ## 7. Aviso importante: `supabase/migrations/` mezcla el piloto y Routero
 
-La carpeta tiene dos familias de archivos que van a **proyectos Supabase distintos**:
+El archivo único `20261125000500_routero_esquema.sql` (las 40 migraciones anteriores `20261113…` a `20261125…`, consolidadas el 26 nov 2026) contiene dos familias de objetos que van a **proyectos Supabase distintos**:
 
-| Archivos | Qué son | Dónde se aplican |
+| Parte del archivo (migraciones de origen) | Qué es | Dónde se aplica |
 |---|---|---|
-| `20261113…` a `20261114…` (`sync`, `google_outbox`, `drive_payload`, `sheets_inbox`, `numeracion*`) | Esquema del **piloto** (una empresa, La Popular) | Ya están en el proyecto del piloto (`dmvcnhnuklhkujtlykjv`). La integración con Google Sheets/Drive se quitó de Routero el 25 nov 2026 (`20261125000500_routero_quitar_google.sql`); estas migraciones del piloto quedan como historia |
-| `20261116…` en adelante (`routero_v1`, `routero_login`, `routero_v2`, `catalogo_chofer`, `despacho_*`, `routero_perfiles`) | Esquema **Routero** multiempresa | Solo en **routero-pruebas** (y más adelante en el de producción de Routero) |
+| Esquema `lp_private` y funciones `lp_*` (sección "Pilot single-company app"; origen `20261113…` a `20261114…`: `sync`, `google_outbox`, `drive_payload`, `sheets_inbox`, `numeracion*`) | Esquema del **piloto** (una empresa, La Popular) | Ya está en el proyecto del piloto (`dmvcnhnuklhkujtlykjv`). La integración con Google Sheets/Drive se quitó de Routero (multiempresa) el 25 nov 2026 (originalmente migración `20261125000500_routero_quitar_google`); el esquema del piloto (`lp_private`, `lp_sheet_orders`) sigue existiendo |
+| Esquema `routero_private` y tablas/RPC `public.*` de Routero (origen `20261116…` en adelante: `routero_v1`, `routero_login`, `routero_v2`, `catalogo_chofer`, `despacho_*`, `routero_perfiles`…) | Esquema **Routero** multiempresa | Solo en **routero-pruebas** (y más adelante en el de producción de Routero) |
 
 **NUNCA se hace `supabase db push` (ni `db reset`, ni se pega una migración a mano) contra el proyecto del piloto.**
-Las migraciones de Routero crean el esquema `routero_private`, cambian las tablas `public.*` y borran/reemplazan funciones: en el piloto
+El archivo de esquema y las migraciones nuevas de Routero crean el esquema `routero_private`, cambian las tablas `public.*` y borran/reemplazan funciones: en el piloto
 estropearían la sincronización que usa La Popular hoy. Si dudas de a qué proyecto apunta tu CLI, no apliques nada y pregunta.
-Las migraciones se prueban en una base desechable con `supabase/pruebas/sql.sh`.
+El esquema y las migraciones se prueban en una base desechable con `supabase/pruebas/sql.sh`.
 
 ## 8. Perfiles y permisos (cómo agregar un permiso nuevo)
 

@@ -1,5 +1,7 @@
 # Revisión legal de Routero — 19 de noviembre de 2026
 
+> Nota, 26 nov 2026: las rutas de este informe son anteriores a la reorganización del repositorio (la app está hoy en `app/`, la web de venta en `venta/`; ver `README.md`). Los archivos de migración citados se consolidaron en un solo archivo, `supabase/migrations/20261125000500_routero_esquema.sql` (las migraciones citadas son su historia; los nombres de función y tabla se encuentran buscándolos en ese archivo). El informe no se reescribió.
+
 ## Decisiones confirmadas por Matías
 
 Operación en Estados Unidos, a nombre de una persona natural. Mercados iniciales:

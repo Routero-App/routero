@@ -26,7 +26,9 @@ seguir disponible para esa cuenta sin conexión. No se crean URLs públicas.
 Sin espacio para cachear, se conserva el marcador y se intenta otra vez
 al pintar o recuperar la red. El catálogo nunca espera la descarga.
 
-La migración nueva es `20261119000200_routero_fotos_storage.sql`, solo para
+El almacenamiento de fotos (bucket, políticas y validaciones) está en la sección
+"Photos (Storage)" de `supabase/migrations/20261125000500_routero_esquema.sql`
+(originalmente migración `20261119000200_routero_fotos_storage`), solo para
 Routero en el proyecto de pruebas. No ejecuta operaciones en ningún Supabase.
 No se cambia el backend ni la configuración del piloto.
 
@@ -37,8 +39,8 @@ Quitar o reemplazar una referencia conserva el objeto antiguo: hace falta una
 limpieza administrativa futura de archivos huérfanos, con periodo de gracia
 para operaciones offline, sin borrar referencias usadas.
 
-Validación: `node pruebas/correr.js`, `node build.js`, `supabase/pruebas/sql.sh`
-en PostgreSQL desechable y `python pruebas/e2e_fotos_storage.py`.
+Validación (desde la raíz del repositorio): `node app/pruebas/correr.js`, `node app/build.js`,
+`supabase/pruebas/sql.sh` en PostgreSQL desechable y `python app/pruebas/e2e_fotos_storage.py`.
 La última prueba simula Storage y dos dispositivos; la prueba SQL verifica RLS
 y RPC, no ejecuta el servicio HTTP real de Storage. La integración final contra
-el servicio de pruebas queda para después de revisar y mezclar el PR.
+el servicio de pruebas queda para después de revisar y subir el cambio.

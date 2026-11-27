@@ -1,4 +1,4 @@
--- Pruebas de la PERSONALIZACIÓN por empresa en el servidor (20261120000100). Corre sobre todas las migraciones de Routero.
+-- Pruebas de la PERSONALIZACIÓN por empresa en el servidor (20261120000100). Corre sobre el esquema consolidado.
 -- Cualquier fallo lanza una excepción y detiene el script. Todo dentro de una transacción que se revierte.
 --   1. solo config:empresa guarda; otro perfil, otra empresa, anon y una persona dada de baja no
 --   2. la validación rechaza claves, tipos, valores y tamaños que no corresponden (y nada cambia)

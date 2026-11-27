@@ -1,4 +1,4 @@
--- Segunda revisión de seguridad (supabase/migrations/20261123000800_routero_seguridad_2.sql): S-14 perfiles:editar no es "dueño",
+-- Segunda revisión de seguridad (sección "Security hardening" de supabase/migrations/20261125000500_routero_esquema.sql; originalmente la migración 20261123000800_routero_seguridad_2): S-14 perfiles:editar no es "dueño",
 -- S-15 prueba gratis por correo + ip_cliente(), S-07 validación de la marca, tope de empresas por creador.
 -- Solo en un PostgreSQL desechable: todo se deshace al final.
 begin;

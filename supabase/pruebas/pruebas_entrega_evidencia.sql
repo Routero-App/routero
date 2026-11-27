@@ -1,4 +1,4 @@
--- Entrega/evidencia (20261123000400). Corre sobre todas las migraciones de Routero.
+-- Entrega/evidencia (20261123000400). Corre sobre el esquema consolidado.
 -- Cubre permisos por empresa/ruta, versionado, replay idempotente, legado sin evidencia,
 -- validacion de PNG/nombres y el gate de suscripcion. Sin servicio externo ni almacenamiento.
 begin;

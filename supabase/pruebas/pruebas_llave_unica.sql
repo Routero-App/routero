@@ -1,6 +1,6 @@
 -- Llave primaria de una sola columna (id) en las tablas por empresa, con (empresa_id, id) único.
 -- Un id que ya usa la empresa A NO se puede reutilizar desde la empresa B: la RPC no lo aplica (conflicto o error), las filas de A quedan
--- idénticas, B no queda con ninguna fila con ese id y B no ve nada de A. Corre sobre todas las migraciones; todo dentro de una transacción que se revierte.
+-- idénticas, B no queda con ninguna fila con ese id y B no ve nada de A. Corre sobre el esquema consolidado; todo dentro de una transacción que se revierte.
 --   clientes y productos (routero_aplicar), variantes, camiones, rutas, ventas (con línea y pago), abonos y perfiles, por sus RPC reales.
 begin;
 insert into auth.users(id,email,email_confirmed_at)

@@ -1,5 +1,5 @@
 -- Pruebas de la vista del chofer dentro de la PERSONALIZACIÓN (20261121000100): vistas.ruta.
--- Corre sobre todas las migraciones de Routero. Todo dentro de una transacción que se revierte.
+-- Corre sobre el esquema consolidado. Todo dentro de una transacción que se revierte.
 --   1. el validador acepta vistas.ruta (completa, parcial y vacía) y lo guardado vuelve igual
 --   2. rechaza modo, campos, claves y tipos que no corresponden (22023) sin cambiar nada
 --   3. sigue valiendo lo anterior (pos, inicio) y solo config:empresa guarda

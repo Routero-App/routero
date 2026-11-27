@@ -1,5 +1,5 @@
--- Pruebas de 20261118000200_routero_catalogo_chofer.sql: variantes, inventario, camiones, contadores iniciales y
--- visibilidad del chofer (RLS y cambios_desde, con lápidas). Corre sobre routero_v1 + login + v2 + esta migración.
+-- Pruebas del catálogo y el chofer (esquema consolidado, sección "Routero core"; originalmente la migración 20261118000200_routero_catalogo_chofer): variantes, inventario, camiones, contadores iniciales y
+-- visibilidad del chofer (RLS y cambios_desde, con lápidas). Corre sobre el esquema consolidado.
 -- Cualquier fallo lanza una excepción y detiene el script (psql -v ON_ERROR_STOP=1).
 begin;
 do $$ begin create role service_role; exception when duplicate_object then null; end $$;

@@ -1,4 +1,4 @@
--- Pruebas de la revisión de seguridad del 23 nov 2026 (supabase/migrations/20261123000100_routero_seguridad.sql).
+-- Pruebas de la revisión de seguridad del 23 nov 2026 (sección "Security hardening" de supabase/migrations/20261125000500_routero_esquema.sql; originalmente la migración 20261123000100_routero_seguridad).
 -- Solo en un PostgreSQL desechable: todo se deshace al final.
 begin;
 do $$ begin create role service_role; exception when duplicate_object then null; end $$;

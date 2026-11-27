@@ -1,4 +1,4 @@
--- Pruebas de los CAMPOS PERSONALIZADOS de clientes y productos en el servidor (20261123000500 y 20261123000600). Corre sobre todas las migraciones de Routero.
+-- Pruebas de los CAMPOS PERSONALIZADOS de clientes y productos en el servidor (20261123000500 y 20261123000600). Corre sobre el esquema consolidado.
 -- Cualquier fallo lanza una excepción y detiene el script. Todo dentro de una transacción que se revierte.
 --   1. La definición viaja en la personalización: solo config:empresa la guarda; se valida estructura, tipos y tamaños
 --   2. Los valores viven en datos.campos de la fila: clientes:editar / catalogo:editar siguen mandando; se validan clave, tipo y tamaño

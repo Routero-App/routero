@@ -1,4 +1,4 @@
--- Pruebas de la Parte C (login, roles, invitaciones, marca). Corre sobre routero-v1 + 20261116000200_routero_login.
+-- Pruebas de la Parte C (login, roles, invitaciones, marca). Corre sobre el esquema consolidado (originalmente routero-v1 + la migración 20261116000200_routero_login).
 -- (Restored: runs on the complete consolidated schema; the assertions that follow the owner-defined roles of 20261119000100 were updated, see the comments.)
 begin;
 insert into auth.users(id,email) values

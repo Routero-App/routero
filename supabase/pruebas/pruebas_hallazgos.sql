@@ -3,11 +3,11 @@
 -- described below needs the intermediate stage databases that no longer exist, so it is not reproduced; finding 7 was updated for
 -- 20261120000200 (see its comment).
 -- Solo usan la API que existe ANTES y DESPUÉS de 20261119000100 (rutas, ventas y abonos por RPC; membresías por rol),
--- así que el MISMO archivo se corre dos veces desde pruebas/sql.sh:
+-- así que el MISMO archivo se corre dos veces desde supabase/pruebas/sql.sh:
 --   * sobre la base SIN el arreglo (lp_cc): debe FALLAR en cada hallazgo (prueba de que la prueba detecta el defecto);
 --   * sobre la base CON el arreglo (lp_perfiles): debe pasar completo.
 -- Cada hallazgo corre en su propio bloque y deja una línea "HALLAZGO n: OK|FALLA ..." en la tabla de resultados.
--- (Hallazgos 8 -orden de bloqueos-, 10 y 11 necesitan sesiones paralelas o datos previos: los hace pruebas/sql.sh.
+-- (Hallazgos 8 -orden de bloqueos-, 10 y 11 necesitan sesiones paralelas o datos previos: los hace supabase/pruebas/sql.sh.
 --  Hallazgos 4 y 5 son de la interfaz: pruebas/prueba_perfiles.js.)
 begin;
 create temp table resultados(h text, ok boolean, msg text);

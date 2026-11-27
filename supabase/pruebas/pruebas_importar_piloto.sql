@@ -1,5 +1,5 @@
--- Pruebas de la migración 20261121000300 (traer los datos del piloto): productos.categoria.
--- Corre sobre todas las migraciones de Routero. Cualquier fallo lanza una excepción y detiene el script. Todo en una transacción que se revierte.
+-- Pruebas de la migración original 20261121000300 (traer los datos del piloto, hoy en el esquema consolidado): productos.categoria.
+-- Corre sobre el esquema consolidado. Cualquier fallo lanza una excepción y detiene el script. Todo en una transacción que se revierte.
 begin;
 insert into auth.users(id,email,email_confirmed_at)
   select ('a3000000-0000-0000-0000-' || lpad(to_hex(n), 12, '0'))::uuid, 'ip' || n || '@p.com', now() from generate_series(1, 4) n;

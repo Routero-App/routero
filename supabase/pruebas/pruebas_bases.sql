@@ -1,5 +1,5 @@
--- Pruebas de 20261121000500_routero_bases.sql: bases de la empresa (salida y estacionamiento de los camiones).
--- Corre sobre todas las migraciones de Routero. Todo dentro de una transacción que se revierte.
+-- Pruebas de las bases (esquema consolidado, sección "Per-company customization"; originalmente la migración 20261121000500_routero_bases): bases de la empresa (salida y estacionamiento de los camiones).
+-- Corre sobre el esquema consolidado. Todo dentro de una transacción que se revierte.
 --   1. alta, edición, normalización, idempotencia, conflicto de versión, una sola predeterminada por tipo
 --   2. validación estricta (nombre, dirección, notas, tipos, lat/lng, booleanos, campos desconocidos, predeterminada coherente)
 --   3. permisos de escritura (config:empresa o camiones:editar) y aislamiento entre empresas; sin escritura directa

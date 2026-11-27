@@ -147,7 +147,7 @@ jobs:
       - name: Recorrido extra y dentro de un iframe
         run: python app/pruebas/e2e_extra.py && python app/pruebas/e2e_iframe.py
       - name: Login y marca por empresa
-        run: python app/pruebas/e2e_login.py && python app/pruebas/e2e_login_crear.py && python app/pruebas/e2e_legal.py && python app/pruebas/e2e_marca.py && python app/pruebas/e2e_perfiles.py && python app/pruebas/e2e_precio_sin_lista.py && python app/pruebas/e2e_personalizar.py && python app/pruebas/e2e_splash.py && python app/pruebas/e2e_empresa_vacia.py && python app/pruebas/e2e_traer_piloto.py && python app/pruebas/e2e_bases.py
+        run: python app/pruebas/e2e_login.py && python app/pruebas/e2e_login_crear.py && python app/pruebas/e2e_legal.py && python app/pruebas/e2e_marca.py && python app/pruebas/e2e_perfiles.py && python app/pruebas/e2e_precio_sin_lista.py && python app/pruebas/e2e_pos.py index dist && python app/pruebas/e2e_personalizar.py && python app/pruebas/e2e_splash.py && python app/pruebas/e2e_empresa_vacia.py && python app/pruebas/e2e_traer_piloto.py && python app/pruebas/e2e_bases.py
       - name: Accesibilidad (axe-core, texto al 150 %, movimiento reducido, botones grandes) sobre index.html y dist/index.html
         run: node app/build.js && python app/pruebas/e2e_accesibilidad.py index dist
       - name: Idiomas (inglés por defecto, cambio a español, formatos, recibo y pantalla de entrada)

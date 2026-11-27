@@ -99,7 +99,7 @@ t pruebas_panel
 t pruebas_bases
 echo "✓ bases (20261121000500): alta/edición con versión e idempotencia, validación estricta, una predeterminada por tipo, permisos y aislamiento, camiones con base de salida/estacionamiento, RLS y cambios_desde (el chofer solo recibe los camiones de sus rutas), funciones cerradas, cascada"
 t pruebas_sync_compacto
-echo "✓ compact sync (20261126000100): the first sync sends the recent state (open, recently paid or voided sales, pending stops) with all their lines and payments plus one stock aggregate per variant; same visibility as cambios_desde for every role (unlimited window = row by row, 90-day window is a subset, first sync + history = the old path), paging, another company, inactive member, no session, seller, driver, suspended plan, hand-over to cambios_desde(tope)"
+echo "✓ compact sync (20261126000100): the first sync sends the recent state (open, recently paid or voided sales, pending stops) with all their lines and payments plus one stock aggregate per variant; same visibility as cambios_desde for every role (unlimited window = row by row, 90-day window is a subset, first sync + history = the old path), paging, another company, inactive member, no session, seller, driver, custom profiles (scope propias; deliveries only), suspended plan, hand-over to cambios_desde(tope); mode ventas (complete an old sale the incremental feed brings back) with the same visibility; sin_lista fields as in cambios_desde"
 t pruebas_llave_unica
 echo "✓ llave (id) única: una empresa no puede reusar un id de otra en clientes, productos, variantes, camiones, rutas, ventas (línea y pago), abonos ni perfiles; la RPC no lo aplica, lo de la otra queda idéntico y no se ve"
 t pruebas_eliminar_cuenta

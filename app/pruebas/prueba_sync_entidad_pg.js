@@ -40,7 +40,7 @@ var FIRMAS = {
   routero_venta_anular: { p_empresa: "uuid", p_op: "uuid", p_venta: "uuid", p_motivo: "text" },
   routero_ruta_guardar: { p_empresa: "uuid", p_op: "uuid", p_version: "integer", p_ruta: "jsonb" },
   routero_cambios_desde: { p_empresa: "uuid", p_revision: "bigint", p_limite: "integer" },
-  routero_sync_compacto: { p_empresa: "uuid", p_modo: "text", p_tope: "bigint", p_corte: "date", p_dias: "integer", p_entidad: "text", p_despues: "uuid", p_limite: "integer" },
+  routero_sync_compacto: { p_empresa: "uuid", p_modo: "text", p_tope: "bigint", p_corte: "date", p_dias: "integer", p_entidad: "text", p_despues: "uuid", p_limite: "integer", p_ventas: "uuid[]" },
   routero_variante_guardar: { p_empresa: "uuid", p_op: "uuid", p_version: "integer", p_variante: "jsonb" },
   routero_inventario_registrar: { p_empresa: "uuid", p_op: "uuid", p_mov: "jsonb" },
   routero_camion_guardar: { p_empresa: "uuid", p_op: "uuid", p_version: "integer", p_camion: "jsonb" },
@@ -56,7 +56,7 @@ function servidor(usuario) {
       var firma = FIRMAS[nombre], vars = { sub: usuario }, llamada = [];
       Object.keys(firma).forEach(function (k, i) {
         if (args[k] === null || args[k] === undefined) { llamada.push(k + " => null::" + firma[k]); return; }   // SQL NULL, like PostgREST
-        vars["a" + i] = typeof args[k] === "object" ? JSON.stringify(args[k]) : String(args[k]);
+        vars["a" + i] = Array.isArray(args[k]) && /\[\]$/.test(firma[k]) ? "{" + args[k].join(",") + "}" : typeof args[k] === "object" ? JSON.stringify(args[k]) : String(args[k]);   // arrays as SQL array literals
         llamada.push(k + " => :'a" + i + "'::" + firma[k]);
       });
       var sql = "set role authenticated;\nselect set_config('request.jwt.claim.sub', :'sub', false);\nselect public." + nombre + "(" + llamada.join(", ") + ")::text;\n";

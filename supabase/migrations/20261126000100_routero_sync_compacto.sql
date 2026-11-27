@@ -7,6 +7,10 @@
 --                     movements (so stock never depends on rows that were not downloaded).
 --   mode 'historial': the complement (older sales with lines and payments, older routes and stops, older movements), paged,
 --                     for loading older history on demand.
+--   mode 'ventas'   : the given sales (p_ventas, at most 200) with ALL their lines and payments, current state. While older history
+--                     is not on a device, routero_cambios_desde can bring a change of an OLD sale the first sync left out (a void, the
+--                     anonymization of a deleted account) without its unchanged lines and payments; the client asks for them here so
+--                     that sale never shows a false balance.
 -- Visibility is EXACTLY the one of routero_private.cambios_desde / cambios_desde_sin_bases (membership, profile permissions,
 -- sales scope, driver routes, costs); the time window only removes rows, it never adds any. Like cambios_desde, reading is not
 -- gated by the subscription plan (a read-only company can still see its data).
@@ -25,7 +29,8 @@ create index if not exists movimientos_empresa_id_creado_en_idx on public.movimi
 
 -- A sale is "recent" (sent in the first sync) when anything about it can still matter today:
 -- created on/after the cut-off, changed after the snapshot revision, still owing money, cancelled on/after the cut-off,
--- with a payment taken or voided on/after the cut-off, or on a stop that is still pending or on a route dated on/after the cut-off.
+-- with a payment taken or voided on/after the cut-off, or on a stop that is still pending, changed after the snapshot revision (so a
+-- route sent because of that stop keeps its sale) or on a route dated on/after the cut-off.
 -- Its lines and payments always travel with it, so balances and receipts are computed from complete data.
 create function routero_private.sync_venta_reciente(t public.ventas, p_corte date, p_desde timestamp with time zone, p_tope bigint)
 returns boolean language sql stable set search_path to '' as $$
@@ -35,7 +40,7 @@ returns boolean language sql stable set search_path to '' as $$
       or exists (select 1 from public.pagos g where g.empresa_id = t.empresa_id and g.venta_id = t.id
                    and (g.creado_en >= p_desde or coalesce(g.anulado_en >= p_desde, false) or g.revision > p_tope))
       or exists (select 1 from public.paradas p join public.rutas r on r.empresa_id = p.empresa_id and r.id = p.ruta_id
-                  where p.empresa_id = t.empresa_id and p.venta_id = t.id and (r.fecha >= p_corte or p.estado = 'pendiente'))
+                  where p.empresa_id = t.empresa_id and p.venta_id = t.id and (r.fecha >= p_corte or p.estado = 'pendiente' or p.revision > p_tope))
 $$;
 
 -- A route is sent in the first sync when it is dated on/after the cut-off, changed after the snapshot, has a pending stop,
@@ -49,7 +54,7 @@ returns boolean language sql stable set search_path to '' as $$
 $$;
 
 create function routero_private.sync_compacto(p_empresa uuid, p_modo text, p_tope bigint, p_corte date, p_dias integer,
-                                              p_entidad text, p_despues uuid, p_limite integer)
+                                              p_entidad text, p_despues uuid, p_limite integer, p_ventas uuid[])
 returns jsonb language plpgsql security definer set search_path to '' as $_$
 declare
   v_usuario uuid := auth.uid(); v_p public.perfiles%rowtype; v_tope_actual bigint; v_tope bigint; v_corte date; v_desde timestamptz;
@@ -57,15 +62,16 @@ declare
   v_cfg boolean; v_cli boolean; v_cat boolean; v_cam boolean; v_ven boolean; v_todas boolean; v_mov boolean;
   v_rt_todas boolean; v_rt_propias boolean; v_costos boolean; v_bases boolean; v_chofer boolean;
   v_lista text[]; v_i integer; v_ent text; v_desp uuid; v_resto integer; v_lim integer; v_n integer; v_ult uuid; v_lote jsonb;
-  v_filas jsonb := '[]'::jsonb; v_sig jsonb := null; v_num jsonb := null; v_inicial boolean;
+  v_filas jsonb := '[]'::jsonb; v_sig jsonb := null; v_num jsonb := null; v_inicial boolean; v_ids boolean;
 begin
   -- same membership / profile checks as cambios_desde_sin_bases
   if p_empresa is null then raise exception 'operacion invalida' using errcode = '22023'; end if;
   select p.* into v_p from public.membresias m join public.perfiles p on p.empresa_id = m.empresa_id and p.id = m.perfil_id
     where m.empresa_id = p_empresa and m.usuario_id = v_usuario and m.activa for share of m;
   if not found then raise exception 'sin permiso' using errcode = '42501'; end if;
-  if p_modo is null or p_modo not in ('inicial', 'historial') then raise exception 'modo invalido' using errcode = '22023'; end if;
-  v_inicial := p_modo = 'inicial';
+  if p_modo is null or p_modo not in ('inicial', 'historial', 'ventas') then raise exception 'modo invalido' using errcode = '22023'; end if;
+  v_inicial := p_modo = 'inicial'; v_ids := p_modo = 'ventas';
+  if v_ids and (p_ventas is null or cardinality(p_ventas) not between 1 and 200) then raise exception 'ventas invalidas' using errcode = '22023'; end if;
   v_lim := least(greatest(coalesce(p_limite, 1000), 1), 2000);
   v_tz := routero_private.zona_empresa(p_empresa); v_hoy := routero_private.hoy_empresa(p_empresa);
   select c.datos into v_cfgd from public.config c where c.empresa_id = p_empresa and c.id = p_empresa;
@@ -91,7 +97,9 @@ begin
 
   select s.revision into v_tope_actual from public.routero_senal s where s.empresa_id = p_empresa;
   v_tope_actual := coalesce(v_tope_actual, 0);
-  if p_tope is null then
+  if v_ids then
+    v_tope := v_tope_actual; v_corte := v_hoy;               -- the given sales, current state: no window
+  elsif p_tope is null then
     if not v_inicial then raise exception 'tope requerido' using errcode = '22023'; end if;
     v_tope := v_tope_actual;
     v_corte := v_hoy - least(greatest(coalesce(p_dias, 90), 1), 36600);
@@ -106,6 +114,7 @@ begin
 
   v_lista := case when v_inicial
     then array['config','clientes','productos','variantes','camiones','bases','rutas','ventas','paradas','existencias','movimientos']
+    when v_ids then array['ventas']
     else array['rutas','ventas','paradas','movimientos'] end;
   v_i := array_position(v_lista, coalesce(p_entidad, v_lista[1]));
   if v_i is null then raise exception 'entidad invalida' using errcode = '22023'; end if;
@@ -185,7 +194,8 @@ begin
            and ((v_ven and (v_todas or (t.creada_por = v_usuario and (v_p.alcance_ventas = 'propias' or (t.creada_en at time zone v_tz)::date = v_hoy))))
                 or (v_rt_propias and exists (select 1 from public.paradas p join public.rutas r on r.empresa_id = p.empresa_id and r.id = p.ruta_id
                                               where p.empresa_id = p_empresa and p.venta_id = t.id and r.chofer_id = v_usuario)))
-           and case when v_inicial then routero_private.sync_venta_reciente(t, v_corte, v_desde, v_tope) else t.creada_en < v_desde end
+           and case when v_ids then t.id = any (p_ventas)
+                    when v_inicial then routero_private.sync_venta_reciente(t, v_corte, v_desde, v_tope) else t.creada_en < v_desde end
          order by t.id limit v_lim
       ), filas as (
         select 0 as k, v.id as orden, v.id, routero_private.sync_fila('ventas', v.id, v.revision, to_jsonb(v) - 'empresa_id') as f from vv v
@@ -255,22 +265,22 @@ $$;
 
 create function public.routero_sync_compacto(p_empresa uuid, p_modo text, p_tope bigint default null, p_corte date default null,
                                              p_dias integer default 90, p_entidad text default null, p_despues uuid default null,
-                                             p_limite integer default 1000)
+                                             p_limite integer default 1000, p_ventas uuid[] default null)
 returns jsonb language sql set search_path to '' as $$
-  select routero_private.sync_compacto(p_empresa, p_modo, p_tope, p_corte, p_dias, p_entidad, p_despues, p_limite)
+  select routero_private.sync_compacto(p_empresa, p_modo, p_tope, p_corte, p_dias, p_entidad, p_despues, p_limite, p_ventas)
 $$;
 
 -- Privileges: same pattern as routero_cambios_desde (public wrapper + private SECURITY DEFINER function, authenticated only).
 revoke all on function
-  public.routero_sync_compacto(uuid,text,bigint,date,integer,text,uuid,integer),
-  routero_private.sync_compacto(uuid,text,bigint,date,integer,text,uuid,integer),
+  public.routero_sync_compacto(uuid,text,bigint,date,integer,text,uuid,integer,uuid[]),
+  routero_private.sync_compacto(uuid,text,bigint,date,integer,text,uuid,integer,uuid[]),
   routero_private.sync_venta_reciente(public.ventas,date,timestamp with time zone,bigint),
   routero_private.sync_ruta_reciente(public.rutas,date,timestamp with time zone,bigint),
   routero_private.sync_fila(text,uuid,bigint,jsonb)
   from public, anon, authenticated, service_role;
 grant execute on function
-  public.routero_sync_compacto(uuid,text,bigint,date,integer,text,uuid,integer),
-  routero_private.sync_compacto(uuid,text,bigint,date,integer,text,uuid,integer)
+  public.routero_sync_compacto(uuid,text,bigint,date,integer,text,uuid,integer,uuid[]),
+  routero_private.sync_compacto(uuid,text,bigint,date,integer,text,uuid,integer,uuid[])
   to authenticated;
 
 commit;

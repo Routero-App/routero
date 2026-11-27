@@ -1061,7 +1061,9 @@ LP.syncEntidad = (function () {
      líneas y cobros pueden llegar antes que ella. Se guardan hasta que llegue la venta. */
   function retener(tipo, fila) {
     var h = cola().huerfanas, l = h[tipo] = h[tipo] || {}, lista = l[fila.venta_id] = l[fila.venta_id] || [];
-    if (!lista.some(function (x) { return x.id === fila.id; })) lista.push(fila);
+    var i = lista.findIndex(function (x) { return x.id === fila.id; });
+    if (i < 0) lista.push(fila);
+    else if (!(Number(lista[i].revision) > Number(fila.revision))) lista[i] = fila;   // a later copy (e.g. the payment voided) replaces the earlier one
     D().colaCambio();
   }
   function soltarHuerfanas(v, T) {
@@ -1165,8 +1167,12 @@ LP.syncEntidad = (function () {
         reinicio = true; desdeCero = true; cl.cursores[clave] = 0; D().colaCambio(); avisoUsuario(LP.t("sy.s")); refrescarPerfil();
         continue;
       }
+      // an OLD sale the first sync left out can come back changed (a void, an anonymized account) without its unchanged lines and
+      // payments: those are asked for before the page is applied, so it never shows a false balance (SYNC_COMPACTO.md)
+      var completas = desdeCero ? [] : await completarVentas(c, clave, r.cambios);
       var T = {};
       aplicarCambios(r.cambios, T);
+      if (completas.length) aplicarHistorial(completas, T);
       aplicados += r.cambios.length;
       var nuevo = Number(r.revision);
       if (nuevo >= cursor) cl.cursores[clave] = nuevo;
@@ -1288,6 +1294,37 @@ LP.syncEntidad = (function () {
   };
   function aplicarHistorial(cambios, T) {
     aplicarCambios(cambios.filter(function (f) { return !(YA[f.entidad] && YA[f.entidad](f)); }), T);
+  }
+  /**
+   * Sales in an incremental page that the compact first sync left out (created before the cut-off, not on this device) arrive with
+   * only what changed: their other lines and payments are fetched (routero_sync_compacto mode 'ventas', current state, same visibility).
+   * A network error stops the cycle (nothing applied, retried later); a server without the function keeps the old behaviour.
+   */
+  async function completarVentas(c, clave, cambios) {
+    var st = estadoCompacto(clave);
+    if (!st || !st.terminado || st.abandonado || !st.desde || (st.historial && st.historial.completo)) return [];
+    var desde = new Date(st.desde).getTime(), ids = [], visto = {};
+    cambios.forEach(function (f) {
+      if (f.baja || f.entidad !== "ventas" || !f.fila || visto[f.id] || D().venta(f.id)) return;
+      if (!(new Date(f.fila.creada_en).getTime() < desde)) return;      // a sale since the cut-off: its rows come with it
+      visto[f.id] = true; ids.push(f.id);
+    });
+    var filas = [];
+    for (var i = 0; i < ids.length; i += 200) {
+      var lote = ids.slice(i, i + 200), sig = null;
+      for (var n = 0; n < MAX_PAGINAS; n++) {
+        var r;
+        try {
+          r = await rpc(c, "routero_sync_compacto", { p_empresa: c.empresaId, p_modo: "ventas", p_tope: null, p_corte: null, p_dias: DIAS_RECIENTES,
+            p_entidad: sig ? sig.entidad : null, p_despues: sig ? sig.despues : null, p_limite: Math.max(1, Number(window.ROUTERO_PAGINA_COMPACTA) || PAGINA_COMPACTA), p_ventas: lote });
+        } catch (e) { if (faltaFuncion(e)) return filas; throw e; }
+        if (!r || typeof r !== "object" || r.estado !== "ok" || !Array.isArray(r.cambios)) throw new Error(LP.t("sy.q"));
+        filas = filas.concat(r.cambios);
+        sig = r.siguiente && r.siguiente.entidad ? r.siguiente : null;
+        if (!sig) break;
+      }
+    }
+    return filas;
   }
   /** One page of history, never at the same time as a sync cycle (a tombstone read by the cycle must not be undone by an older copy). */
   async function paginaDeHistorial(c, clave) {

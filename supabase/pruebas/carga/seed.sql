@@ -35,7 +35,7 @@ begin
   v_n_vend := p_usuarios - 1 - v_n_chofer - v_n_desp;
 
   perform set_config('session_replication_role', 'origin', true);
-  insert into public.empresas(id, nombre) values (e, 'Load ' || p_etiqueta);          -- triggers: 4 default profiles + subscription
+  insert into public.empresas(id, nombre) values (e, 'PRUEBA-CARGA ' || p_etiqueta);          -- triggers: 4 default profiles + subscription
   update routero_private.suscripciones set plan_id = 'pro', estado = 'activa', fin_prueba = null,
     proximo_cobro = now() + interval '1 year' where empresa_id = e;
   insert into carga.empresas values (e, p_etiqueta, p_tamano, p_usuarios, p_clientes, p_variantes, p_ventas, p_meses);
@@ -214,3 +214,42 @@ create or replace function carga.verificar() returns table(chequeo text, malas b
   union all select 'stop without route', count(*) from public.paradas p where not exists (select 1 from public.rutas r where r.empresa_id = p.empresa_id and r.id = p.ruta_id)
   union all select 'membership without profile', count(*) from public.membresias m where not exists (select 1 from public.perfiles p where p.empresa_id = m.empresa_id and p.id = m.perfil_id)
 $$;
+
+-- Orphans left behind: rows whose single-column foreign key to public.empresas(id) or auth.users(id) points at nothing.
+-- (Deleting with session_replication_role = replica skips the FK triggers, so this is the proof that nothing was left.)
+create or replace function carga.huerfanos() returns table(tabla text, columna text, filas bigint) language plpgsql set search_path to '' as $$
+declare r record; n bigint;
+begin
+  for r in select c.conrelid::regclass::text as t, a.attname::text as col, c.confrelid::regclass::text as ref
+             from pg_catalog.pg_constraint c join pg_catalog.pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+            where c.contype = 'f' and array_length(c.conkey, 1) = 1 and c.confrelid in ('public.empresas'::regclass, 'auth.users'::regclass)
+  loop
+    execute format('select count(*) from %s x where x.%I is not null and not exists (select 1 from %s y where y.id = x.%I)', r.t, r.col, r.ref, r.col) into n;
+    if n > 0 then tabla := r.t; columna := r.col; filas := n; return next; end if;
+  end loop;
+end $$;
+
+-- Removes EVERYTHING the load test created: every row of every table with an empresa_id of a seeded company (also what the measured
+-- RPCs wrote afterwards: sales, payments, op log, audit trail, devices...), the companies, and the seeded auth users (their identities,
+-- sessions and tokens go with them through GoTrue's own ON DELETE CASCADE). Returns what it deleted. Then: drop schema carga cascade.
+create or replace function carga.limpiar() returns table(tabla text, filas bigint) language plpgsql set search_path to '' as $$
+declare r record; n bigint;
+begin
+  perform set_config('session_replication_role', 'replica', true);      -- no per-row triggers (tombstones, audit, revision bumps) for test data
+  for r in select format('%I.%I', c.table_schema, c.table_name) as t
+             from information_schema.columns c join information_schema.tables t using (table_schema, table_name)
+            where c.column_name = 'empresa_id' and c.table_schema in ('public', 'routero_private') and t.table_type = 'BASE TABLE'
+            order by 1
+  loop
+    execute format('delete from %s x where x.empresa_id in (select empresa_id from carga.empresas)', r.t);
+    get diagnostics n = row_count;
+    if n > 0 then tabla := r.t; filas := n; return next; end if;
+  end loop;
+  delete from public.empresas e where e.id in (select empresa_id from carga.empresas);
+  get diagnostics n = row_count; tabla := 'public.empresas'; filas := n; return next;
+  perform set_config('session_replication_role', 'origin', true);       -- users: with triggers, so auth's cascades run
+  delete from auth.users u where u.id in (select usuario_id from carga.personas) and u.email like '%@load.test';
+  get diagnostics n = row_count; tabla := 'auth.users'; filas := n; return next;
+  delete from carga.clientes; delete from carga.variantes; delete from carga.personas; delete from carga.empresas;
+end $$;
+

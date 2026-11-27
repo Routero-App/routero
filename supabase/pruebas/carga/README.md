@@ -127,3 +127,35 @@ sale with their stock movements, payments by age (old sales mostly paid, recent 
 (with reversal movements), half the sales on a driver's route (past stops delivered, today's pending), one op-log row per sale,
 plan `pro` active. Revisions, counters, totals and FKs are set by hand (triggers off for the bulk part) and `carga.verificar()`
 checks them; the baseline then runs a full realistic session through the RPCs on every size before anything is measured.
+
+## HTTP mode (a hosted TEST project) — written, not yet run against a hosted target
+
+`carga.js` can also drive the same workload through the API, the way the app does (`POST <API_URL>/rest/v1/rpc/routero_*` with a
+user's JWT), so the API gateway, PostgREST, its pool and the network are part of what is measured. Status on 2026-11-27: the code is
+in place and the local (PostgreSQL) mode was re-run after the change; the HTTP path itself has **not** been exercised yet.
+
+```
+API_URL=https://<test-ref>.supabase.co API_KEY=<publishable key> MODEL=/tmp/carga-remoto/modelo.json SECRET_FILE=/tmp/carga-remoto/secreto \
+CARGA_PERMITIR_REMOTO=1 CARGA_SOY_PROYECTO_DE_PRUEBA=1 NODE_USE_ENV_PROXY=1 MODE=people STEPS=10,25,50 STEP_S=60 COMPRESS=10 POOL=200 \
+  node supabase/pruebas/carga/carga.js
+```
+
+* **Never a production project.** Both confirmation variables are required and the pilot project's reference is refused in code.
+* `MODEL`: `{ "companies": [{ id, tag, size }], "people": [{ empresa, usuario, rol, camion, n, email }] }`, exported from
+  `carga.empresas` / `carga.personas` after seeding the target. Customers, variants, pending stops and the current revision are read
+  through the API (the owner's compact first sync) and cached in `STATE_DIR` (default `/tmp/carga-remoto`).
+* `SECRET_FILE`: the one password of the seeded test users (random, generated on the test machine, never committed or printed).
+  The users must exist in the target's `auth.users` with that password's bcrypt hash and an `auth.identities` row each; `seed.sql`
+  as committed creates only the simulated local rows, so the hosted variant of that one insert is applied by hand.
+* Sign-ins are paced (`LOGIN_GAP_MS`, default 11 s) to stay under GoTrue's sign-in rate limit; tokens are cached for their lifetime.
+* `EGRESS_CAP_MB` (default 1200): the harness stops when the response bytes it has ever downloaded pass the cap (free-plan
+  projects have a monthly egress quota). `POOL` only caps the requests in flight on the client side.
+* No database connection in this mode: CPU, wait events, WAL and locks are not sampled. Take `pg_stat_statements` and
+  `pg_stat_database` before and after instead.
+* Not simulated: the Realtime websocket itself (the wake-up *cycles* are simulated, the subscription load on the database is not).
+
+## Cleaning up
+
+`select * from carga.limpiar();` deletes everything the seed and the measured RPCs created for the seeded companies (every table with
+an `empresa_id`, the companies, the `@load.test` users) and returns the counts; `select * from carga.huerfanos();` must then return
+no rows; finally `drop schema carga cascade;`. Rehearsed on a local database (seed one company → clean → 0 orphans).

@@ -23,6 +23,10 @@ const REALTIME = E.REALTIME !== "0";
 const OUT = E.OUT || "/tmp/carga";
 const TAG = E.TAG || MODE;
 const SEED = Number(E.SEED || 42);
+// HTTP transport (hosted TEST project only): API_URL=https://<ref>.supabase.co API_KEY=<publishable key> MODEL=<json> SECRET_FILE=<file>
+const API = (E.API_URL || "").replace(/\/+$/, ""), HTTP = !!API;
+const STATE = E.STATE_DIR || "/tmp/carga-remoto";
+const EGRESS_CAP = Number(E.EGRESS_CAP_MB || 1200) * 1048576;      // response bytes (decompressed) this harness may ever download from the target
 let rs = SEED >>> 0;
 const rnd = () => { rs ^= rs << 13; rs >>>= 0; rs ^= rs >>> 17; rs ^= rs << 5; rs >>>= 0; return rs / 4294967296; };
 const expo = (mean) => -Math.log(1 - rnd()) * mean;
@@ -50,6 +54,13 @@ class Stats {
     return { secs: +secs.toFixed(1), total: tot, rps: +(tot / secs).toFixed(1), rpc: out };
   }
 }
+function lastInt(text, key, dflt) {
+  const i = text ? text.lastIndexOf('"' + key + '":') : -1;
+  if (i < 0) return dflt;
+  const v = parseInt(text.slice(i + key.length + 3), 10);
+  return Number.isFinite(v) ? v : dflt;
+}
+function hayMas(text) { const h = text.lastIndexOf('"hay_mas":'); return h >= 0 && /^"hay_mas": ?true/.test(text.slice(h, h + 16)); }
 function pct(a, p) { if (!a.length) return null; const b = Float64Array.from(a).sort(); return +b[Math.min(b.length - 1, Math.ceil(p / 100 * b.length) - 1)].toFixed(1); }
 
 /* ---------------- system / database sampling ---------------- */
@@ -61,18 +72,19 @@ function cpuTimes() {
 function cpuUtil(a, b) { const r = {}; a.forEach((x, i) => { const dt = b[i].total - x.total; r[x.cpu] = dt ? +(100 * (1 - (b[i].idle - x.idle) / dt)).toFixed(1) : 0; }); return r; }
 let mon;
 async function dbSnap() {
+  if (!mon) return { commit: 0, rollback: 0, deadlocks: 0, temp_files: 0, temp_bytes: 0, blks_read: 0, blks_hit: 0, lsn: "0/0", size: 0 };
   const r = await mon.query(`select xact_commit, xact_rollback, deadlocks, temp_files, temp_bytes, blks_read, blks_hit, pg_current_wal_lsn()::text,
      (select count(*) from pg_stat_activity where application_name='routero-carga' and state='active' and pid<>pg_backend_pid()),
      pg_database_size(current_database()) from pg_stat_database where datname=current_database()`);
   const v = r.rows[0];
   return { commit: +v[0], rollback: +v[1], deadlocks: +v[2], temp_files: +v[3], temp_bytes: +v[4], blks_read: +v[5], blks_hit: +v[6], lsn: v[7], size: +v[9] };
 }
-async function walDiff(a, b) { const r = await mon.query(`select pg_wal_lsn_diff('${b}','${a}')`); return +r.rows[0][0]; }
+async function walDiff(a, b) { if (!mon) return 0; const r = await mon.query(`select pg_wal_lsn_diff('${b}','${a}')`); return +r.rows[0][0]; }
 function sampler(bucket) {
   let stop = false;
   (async () => {
     while (!stop) {
-      const r = await mon.query(`select coalesce(wait_event_type||':'||wait_event,'CPU'), count(*) from pg_stat_activity
+      const r = !mon ? {} : await mon.query(`select coalesce(wait_event_type||':'||wait_event,'CPU'), count(*) from pg_stat_activity
          where application_name='routero-carga' and state='active' and pid<>pg_backend_pid() group by 1;
          select count(*) from pg_locks where not granted;`);
       if (r.rows) for (const row of r.rows) {
@@ -112,6 +124,105 @@ function print(r) {
       String(s.max).padStart(9) + String(s.wait_p95).padStart(9) + String(s.avgBytes).padStart(7) + String(s.maxBytes).padStart(8) + "  " +
       (Object.keys(s.err).length ? JSON.stringify(s.err) : "") + (Object.keys(s.app).length ? JSON.stringify(s.app) : ""));
   }
+}
+
+/* ---------------- HTTP transport (PostgREST, as the real app) ---------------- */
+/** Same contract as pgwire.Pool.run(): { rows: [[text]], error: { code }, ms, waitMs }. `size` caps the requests in flight on OUR side
+    (browser-like); the real queueing happens in the API gateway / PostgREST pool and is part of `ms`. */
+class HttpPool {
+  constructor(size) { this.size = size; this.active = 0; this.queue = []; this.file = path.join(STATE, "egress.json");
+    try { this.bytes = JSON.parse(fs.readFileSync(this.file, "utf8")).bytes || 0; } catch (e) { this.bytes = 0; } this.bytes0 = this.bytes; }
+  async run(req) {
+    const t0 = process.hrtime.bigint();
+    if (this.active >= this.size) await new Promise((ok) => this.queue.push(ok));
+    this.active++;
+    const t1 = process.hrtime.bigint(), r = { rows: [], status: "C" };
+    try {
+      if (this.bytes > EGRESS_CAP) { stopping = true; throw Object.assign(new Error("egress cap"), { code: "EGRESS_CAP" }); }
+      const res = await fetch(`${API}/rest/v1/rpc/${req.fn}`, { method: "POST", body: JSON.stringify(req.args),
+        headers: { apikey: E.API_KEY, Authorization: "Bearer " + req.p.token, "Content-Type": "application/json" }, signal: AbortSignal.timeout(130000) });
+      const text = await res.text();
+      this.bytes += Buffer.byteLength(text);
+      if (res.ok) r.rows = [[text]];
+      else { let code = "HTTP" + res.status; try { const o = JSON.parse(text); if (o && o.code) code = String(o.code); } catch (e) { /* not JSON */ }
+        r.status = "E"; r.error = { code, message: text.slice(0, 200) }; }
+    } catch (e) { r.status = "E"; r.error = { code: e.code || "NET_" + ((e.cause && e.cause.code) || e.name) }; }
+    this.active--; const w = this.queue.shift(); if (w) w();
+    const t2 = process.hrtime.bigint();
+    r.waitMs = Number(t1 - t0) / 1e6; r.ms = Number(t2 - t0) / 1e6; r.dbMs = Number(t2 - t1) / 1e6;
+    return r;
+  }
+  get waiting() { return this.queue.length; }
+  close() { fs.mkdirSync(STATE, { recursive: true }); fs.writeFileSync(this.file, JSON.stringify({ bytes: this.bytes }));
+    console.log(`egress (decompressed response bytes): this run ${((this.bytes - this.bytes0) / 1048576).toFixed(1)} MB, total ${(this.bytes / 1048576).toFixed(1)} MB of ${EGRESS_CAP / 1048576} MB cap`); }
+}
+/** Password sign-in of every test user (GoTrue), paced under the sign-in rate limit; tokens are cached in STATE_DIR (mode 600) so the
+    next run does not sign in again. The password is read from SECRET_FILE and never printed. */
+async function signIn(persons) {
+  const file = path.join(STATE, "tokens.json");
+  let cache = {}; try { cache = JSON.parse(fs.readFileSync(file, "utf8")); } catch (e) { /* first run */ }
+  const pw = fs.readFileSync(E.SECRET_FILE, "utf8").trim(), gap = Number(E.LOGIN_GAP_MS || 11000);
+  for (const p of persons) {
+    const c = cache[p.email];
+    if (c && c.exp - 600 > Date.now() / 1000) { p.token = c.token; continue; }
+    for (let attempt = 0; ; attempt++) {
+      const res = await fetch(`${API}/auth/v1/token?grant_type=password`, { method: "POST", headers: { apikey: E.API_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ email: p.email, password: pw }) });
+      const o = await res.json().catch(() => ({}));
+      if (res.ok && o.access_token) { p.token = o.access_token; cache[p.email] = { token: o.access_token, exp: Math.floor(Date.now() / 1000) + (o.expires_in || 3600) };
+        fs.writeFileSync(file, JSON.stringify(cache), { mode: 0o600 }); break; }
+      if (res.status === 429 && attempt < 8) { console.log(`   sign-in rate limit (429), waiting 60 s`); await sleep(60000); continue; }
+      throw new Error(`sign-in failed for test user n=${p.n}: HTTP ${res.status} ${o.error_code || o.code || ""} ${o.msg || o.error_description || ""}`);
+    }
+    process.stdout.write(".");
+    await sleep(gap);
+  }
+}
+/** HTTP model: who is who comes from MODEL (json exported from carga.empresas / carga.personas); customers, variants, pending stops and
+    the current revision come from the API itself (the owner's compact first sync), cached in STATE_DIR except the revision. */
+async function loadModelHttp() {
+  const m = JSON.parse(fs.readFileSync(E.MODEL, "utf8")), persons = [];
+  for (const c of m.companies) companies[c.id] = { id: c.id, tag: c.tag, size: c.size, rev: 0, today: null, people: [], customers: [], variants: [], trucks: [], routeIds: {}, stops: {}, credit: [], custVer: {} };
+  for (const x of m.people) {
+    const co = companies[x.empresa]; if (!co) continue;
+    const p = { empresa: x.empresa, usuario: x.usuario, rol: x.rol, camion: x.camion, n: x.n, email: x.email, co, session: W.uuid(), cursor: 0, running: null, again: false, ops: [] };
+    co.people.push(p); persons.push(p); if (p.rol === "chofer") co.trucks.push({ camion: p.camion, chofer: p.usuario });
+  }
+  await signIn(persons);
+  pool = new HttpPool(4);
+  const file = path.join(STATE, "model-cache.json");
+  let cache = {}; try { cache = JSON.parse(fs.readFileSync(file, "utf8")); } catch (e) { /* first run */ }
+  for (const co of Object.values(companies)) {
+    const owner = co.people.find((p) => p.rol === "dueno");
+    if (!cache[co.id]) {
+      const c = { customers: [], variants: [], stops: {} }, rutas = {}, par = [];
+      let stt = null;
+      for (let k = 0; k < 400; k++) {
+        const r = await pool.run(W.RPC.sync_compacto(owner, stt));
+        if (r.error) throw new Error("model: first sync failed for " + co.tag + ": " + r.error.code + " " + (r.error.message || ""));
+        const o = JSON.parse(r.rows[0][0]);
+        for (const x of o.cambios || []) {
+          if (x.entidad === "clientes") c.customers.push({ id: x.id });
+          else if (x.entidad === "variantes" && x.fila.activo !== false) c.variants.push({ id: x.id, precio: Number(x.fila.precio_centavos) || 100 });
+          else if (x.entidad === "rutas") rutas[x.id] = x.fila;
+          else if (x.entidad === "paradas" && x.fila.estado === "pendiente") par.push(x);
+        }
+        if (!stt) stt = { tope: o.tope, corte: o.corte };
+        stt.sig = o.siguiente && o.siguiente.entidad ? o.siguiente : null;
+        if (!stt.sig) break;
+      }
+      const ayer = new Date(Date.parse(stt.corte) + 89 * 86400000).toISOString().slice(0, 10);
+      for (const x of par) { const ru = rutas[x.fila.ruta_id]; if (ru && ru.chofer_id && ru.fecha >= ayer) (c.stops[ru.chofer_id] = c.stops[ru.chofer_id] || []).push({ id: x.id, version: Number(x.fila.version) || 1 }); }
+      cache[co.id] = c; fs.mkdirSync(STATE, { recursive: true }); fs.writeFileSync(file, JSON.stringify(cache));
+    }
+    Object.assign(co, { customers: cache[co.id].customers.slice(), variants: cache[co.id].variants, stops: JSON.parse(JSON.stringify(cache[co.id].stops)) });
+    const r = await pool.run(W.RPC.sync_compacto(owner, null, 1));       // one row: the current revision ("tope") and the cut-off date
+    if (r.error) throw new Error("model: revision of " + co.tag + ": " + r.error.code);
+    const o = JSON.parse(r.rows[0][0]);
+    co.rev = Number(o.tope); co.today = new Date(Date.parse(o.corte) + 90 * 86400000).toISOString().slice(0, 10);
+    co.people.forEach((p) => { p.cursor = co.rev; });
+  }
+  pool.close();
 }
 
 /* ---------------- model state ---------------- */
@@ -166,7 +277,7 @@ async function call(st, name, sql) {
   const last = r.rows.length ? r.rows[r.rows.length - 1][0] : null;
   r.text = last; r.payload = last ? Buffer.byteLength(last) : 0;
   if (!r.error && last && name !== "cambios_desde" && name !== "sync_compacto") {
-    const m = /"estado": "([a-z_]+)"/.exec(last.length > 2000 ? last.slice(0, 2000) : last);
+    const m = /"estado": ?"([a-z_]+)"/.exec(last.length > 2000 ? last.slice(0, 2000) : last);
     if (m && m[1] !== "ok" && m[1] !== "aplicada") r.appState = m[1];
   }
   if (st) st.rec(name, r);
@@ -176,10 +287,9 @@ async function readChanges(st, p) {
   for (let page = 0; page < 10; page++) {
     const r = await call(st, "cambios_desde", W.RPC.cambios_desde(p, p.cursor));
     if (r.error || !r.text) return;
-    const i = r.text.lastIndexOf('"revision": '), h = r.text.lastIndexOf('"hay_mas": ');
-    const rev = i >= 0 ? parseInt(r.text.slice(i + 12), 10) : p.cursor;
+    const rev = lastInt(r.text, "revision", p.cursor);
     if (rev > p.cursor) p.cursor = rev;
-    if (!(h >= 0 && r.text.startsWith("true", h + 11))) return;
+    if (!hayMas(r.text)) return;
   }
 }
 /** One client cycle (04-sync-entidad.js ciclo): plan check, send the outbox, read the changes. */
@@ -226,14 +336,14 @@ function opCustomer(p, isNew) {
     after: (r) => { co.customers.push({ id }); co.custVer[id] = 1; } }; }
   const c = co.customers[Math.floor(rnd() * co.customers.length)], v = co.custVer[c.id] || 1;
   return { name: "aplicar_cliente", sql: (pp) => W.RPC.aplicar(pp, "clientes", c.id, co.custVer[c.id] || v, { telefono: "555-" + Math.floor(rnd() * 9999) }),
-    after: (r) => { const m = /"version": (\d+)/.exec(r.text || ""); if (m) co.custVer[c.id] = +m[1]; } };
+    after: (r) => { const m = /"version": ?(\d+)/.exec(r.text || ""); if (m) co.custVer[c.id] = +m[1]; } };
 }
 function opStop(p) {
   const l = p.co.stops[p.usuario] || [];
   if (!l.length) return null;
   const s = l.shift();
   return { name: "aplicar_parada", sql: (pp) => W.RPC.aplicar(pp, "paradas", s.id, s.version, { estado: "entregada", recibido_por: "Front desk", entregado_en: new Date().toISOString() }),
-    after: (r) => { const m = /"version": (\d+)/.exec(r.text || ""); if (m) { s.version = +m[1]; l.push(s); } } };
+    after: (r) => { const m = /"version": ?(\d+)/.exec(r.text || ""); if (m) { s.version = +m[1]; l.push(s); } } };
 }
 function opProduct(p) {
   return { name: "aplicar_producto", sql: (pp) => W.RPC.aplicar(pp, "productos", "00000000-0000-0000-0000-000000000000", 0, { nombre: "x" }) };
@@ -314,7 +424,7 @@ async function modeRate() {
         if (op) pr = call(st, op.name, op.sql(p)).then((r) => { if (!r.error && op.after) op.after(r); });
         else if (sql) pr = call(st, name, sql);
         else if (name === "acceso_plan") pr = call(st, name, W.RPC.acceso_plan(p));
-        else pr = (async () => { const r = await call(st, "cambios_desde", W.RPC.cambios_desde(p, p.cursor)); const i = r.text ? r.text.lastIndexOf('"revision": ') : -1; if (i >= 0) { const v = parseInt(r.text.slice(i + 12), 10); if (v > p.cursor) p.cursor = v; } })();
+        else pr = (async () => { const r = await call(st, "cambios_desde", W.RPC.cambios_desde(p, p.cursor)); const v = lastInt(r.text, "revision", p.cursor); if (v > p.cursor) p.cursor = v; })();
         inflight.add(pr); pr.finally(() => inflight.delete(pr));
         if (inflight.size > 20000) break;   // the database is far behind: stop this step
       }
@@ -352,9 +462,9 @@ async function modeFirstSync() {
           for (; fp < Number(E.FULL_PAGES || 20); fp++) {
             const r = await call(st, "cambios_desde_full", W.RPC.cambios_desde(d, cur)); fb += r.payload;
             if (r.error || !r.text) break;
-            const i = r.text.lastIndexOf('"revision": '); cur = parseInt(r.text.slice(i + 12), 10);
-            fr += (r.text.match(/"entidad": /g) || []).length;
-            if (!r.text.includes('"hay_mas": true')) { fp++; break; }
+            cur = lastInt(r.text, "revision", cur);
+            fr += (r.text.match(/"entidad": ?"/g) || []).length;
+            if (!hayMas(r.text)) { fp++; break; }
           }
           full = { pages: fp, bytes: fb, rows: fr, ms: now() - t1 };
         }
@@ -385,7 +495,8 @@ async function modeBaseline() {
         for (const [nm, p] of [["cambios_desde/seller", seller], ["cambios_desde/owner", owner], ["cambios_desde/driver", driver]]) {
           const r = await call(st, nm, W.RPC.cambios_desde(p, Math.max(0, co.rev - 50)));   // a poll that finds the last ~50 changes
         }
-        await call(st, "cambios_desde/owner_idle", W.RPC.cambios_desde(owner, 1e15 > 0 ? "(select revision from public.routero_senal where empresa_id = " + W.q(co.id) + ")" : 0));
+        if (HTTP) await readChanges(null, owner);       // HTTP: catch the cursor up first, then the poll that finds nothing
+        await call(st, "cambios_desde/owner_idle", W.RPC.cambios_desde(owner, HTTP ? owner.cursor : "(select revision from public.routero_senal where empresa_id = " + W.q(co.id) + ")"));
         for (const [paid, del] of [[false, false], [true, false], [false, true]]) {
           const op = opSale(seller, paid ? 1 : 0, del ? 1 : 0); const r = await call(st, "venta_confirmar" + (paid ? "+pago" : "") + (del ? "+entrega" : ""), op.sql(seller)); if (!r.error) op.after(r);
         }
@@ -418,11 +529,23 @@ async function modeBaseline() {
 }
 
 (async () => {
-  const cfg = parseUrl(PGURL);
-  mon = await new Conn(cfg).connect();
-  await mon.query("set application_name = 'routero-carga-monitor'");
-  await loadModel();
-  pool = await new Pool(PGURL, MODE === "baseline" ? 1 : POOL).open();
+  let cfg;
+  if (HTTP) {
+    // Hosted targets: a TEST project only, said twice on purpose; the pilot project is refused outright.
+    if (E.CARGA_PERMITIR_REMOTO !== "1" || E.CARGA_SOY_PROYECTO_DE_PRUEBA !== "1") { console.error("refusing: API_URL needs CARGA_PERMITIR_REMOTO=1 and CARGA_SOY_PROYECTO_DE_PRUEBA=1 (test project only)."); process.exit(2); }
+    if (/dmvcnhnuklhkujtlykjv/.test(API)) { console.error("refusing: that is the pilot project."); process.exit(2); }
+    if (!E.API_KEY || !E.MODEL || !E.SECRET_FILE) { console.error("API_URL also needs API_KEY, MODEL and SECRET_FILE."); process.exit(2); }
+    W.useHttp(true);
+    cfg = { host: new URL(API).host, port: 443, database: "rest" };
+    await loadModelHttp();
+    pool = new HttpPool(MODE === "baseline" ? 1 : POOL);
+  } else {
+    cfg = parseUrl(PGURL);
+    mon = await new Conn(cfg).connect();
+    await mon.query("set application_name = 'routero-carga-monitor'");
+    await loadModel();
+    pool = await new Pool(PGURL, MODE === "baseline" ? 1 : POOL).open();
+  }
   console.log(`target ${cfg.host}:${cfg.port}/${cfg.database} mode=${MODE} pool=${pool.size} companies=${Object.keys(companies).length} people=${Object.values(companies).reduce((a, c) => a + c.people.length, 0)}`);
   let results;
   if (MODE === "people") results = await modePeople();
@@ -434,6 +557,6 @@ async function modeBaseline() {
   const f = path.join(OUT, `${TAG}-${new Date().toISOString().replace(/[:.]/g, "")}.json`);
   fs.writeFileSync(f, JSON.stringify({ mode: MODE, env: { POOL, STEP_S, STEPS, K, MIXCO, MIX, REALTIME }, results }, null, 1));
   console.log("\nsaved " + f);
-  pool.close(); mon.close();
+  pool.close(); if (mon) mon.close();
   process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });

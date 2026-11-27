@@ -28,17 +28,29 @@ function txn(p, call) {
     ", true) is null, set_config('request.method', 'POST', true) is null; select (" + call + ")::text; commit;";
 }
 
+// Transport: "pg" (default) builds the SQL a PostgREST request runs; "http" builds the request itself ({ fn, args }) for
+// POST <API_URL>/rest/v1/rpc/<fn>, the way supabase-js sends it (see carga.js, HttpPool).
+const T = { http: false };
+const rpc = (p, fn, args, sqlArgs) => (T.http ? { p, fn: "routero_" + fn, args } : txn(p, `public.routero_${fn}(${sqlArgs})`));
 const RPC = {
-  acceso_plan: (p) => txn(p, `public.routero_acceso_plan(${q(p.empresa)})`),
-  cambios_desde: (p, rev) => txn(p, `public.routero_cambios_desde(${q(p.empresa)}, ${rev}, ${CADENCE.pageSize})`),
-  sync_compacto: (p, st) => txn(p, `public.routero_sync_compacto(${q(p.empresa)}, 'inicial', ${st ? st.tope : "null"}, ${st ? q(st.corte) : "null"}, 90, ` +
-    `${st && st.sig ? q(st.sig.entidad) : "null"}, ${st && st.sig && st.sig.despues ? q(st.sig.despues) : "null"}, ${CADENCE.compactPage})`),
-  mis_membresias: (p) => txn(p, `public.routero_mis_membresias()`),
-  personalizacion: (p) => txn(p, `public.routero_personalizacion(${q(p.empresa)})`),
-  panel: (p, periodo) => txn(p, `public.routero_panel(${q(p.empresa)}, ${q(periodo || "hoy")})`),
-  venta_confirmar: (p, venta) => txn(p, `public.routero_venta_confirmar(${q(p.empresa)}, ${q(uuid())}, ${j(venta)})`),
-  abono_registrar: (p, abono) => txn(p, `public.routero_abono_registrar(${q(p.empresa)}, ${q(uuid())}, ${j(abono)})`),
-  aplicar: (p, entidad, id, version, cambios) => txn(p, `public.routero_aplicar(${q(p.empresa)}, ${q(uuid())}, ${q(entidad)}, ${q(id)}, ${version}, ${j(cambios)})`),
+  acceso_plan: (p) => rpc(p, "acceso_plan", { p_empresa: p.empresa }, q(p.empresa)),
+  cambios_desde: (p, rev) => rpc(p, "cambios_desde", { p_empresa: p.empresa, p_revision: rev, p_limite: CADENCE.pageSize },
+    `${q(p.empresa)}, ${rev}, ${CADENCE.pageSize}`),
+  sync_compacto: (p, st, limite) => rpc(p, "sync_compacto", { p_empresa: p.empresa, p_modo: "inicial", p_tope: st ? st.tope : null,
+      p_corte: st ? st.corte : null, p_dias: 90, p_entidad: st && st.sig ? st.sig.entidad : null,
+      p_despues: st && st.sig && st.sig.despues ? st.sig.despues : null, p_limite: limite || CADENCE.compactPage },
+    `${q(p.empresa)}, 'inicial', ${st ? st.tope : "null"}, ${st ? q(st.corte) : "null"}, 90, ` +
+    `${st && st.sig ? q(st.sig.entidad) : "null"}, ${st && st.sig && st.sig.despues ? q(st.sig.despues) : "null"}, ${limite || CADENCE.compactPage}`),
+  mis_membresias: (p) => rpc(p, "mis_membresias", {}, ""),
+  personalizacion: (p) => rpc(p, "personalizacion", { p_empresa: p.empresa }, q(p.empresa)),
+  panel: (p, periodo) => rpc(p, "panel", { p_empresa: p.empresa, p_periodo: periodo || "hoy" }, `${q(p.empresa)}, ${q(periodo || "hoy")}`),
+  venta_confirmar: (p, venta) => { const op = uuid(); return rpc(p, "venta_confirmar", { p_empresa: p.empresa, p_op: op, p_venta: venta },
+    `${q(p.empresa)}, ${q(op)}, ${j(venta)}`); },
+  abono_registrar: (p, abono) => { const op = uuid(); return rpc(p, "abono_registrar", { p_empresa: p.empresa, p_op: op, p_abono: abono },
+    `${q(p.empresa)}, ${q(op)}, ${j(abono)}`); },
+  aplicar: (p, entidad, id, version, cambios) => { const op = uuid(); return rpc(p, "aplicar",
+    { p_empresa: p.empresa, p_op: op, p_entidad: entidad, p_id: id, p_version: version, p_cambios: cambios },
+    `${q(p.empresa)}, ${q(op)}, ${q(entidad)}, ${q(id)}, ${version}, ${j(cambios)}`); },
 };
 
 /** A sale as app/js/04-sync-entidad.js opVenta() builds it (3-8 lines at list price, optional payment and delivery). */
@@ -66,4 +78,4 @@ function buildSale(p, co, rnd, opts) {
   return { venta, total: subtotal, paid: opts.paid ? subtotal : 0 };
 }
 
-module.exports = { CADENCE, ROLES, RPC, buildSale, uuid, q };
+module.exports = { CADENCE, ROLES, RPC, buildSale, uuid, q, useHttp: (v) => { T.http = !!v; } };

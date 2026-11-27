@@ -74,7 +74,7 @@ def correr(nombre, url, nav):
     # ---- 2) configurar ----
     ir(pg, "#/config/campos", "#campos-guardar")
     expect(pg.locator("#sec-campos h3")).to_have_text("Custom fields")
-    assert pg.locator('a.chip[href="#/config/campos"]').count() == 1
+    assert pg.locator('a.cfg-nav-item[href="#/config/campos"]').count() == 1
     assert pg.locator("li.campo-fila").count() == 0 and "No custom fields yet." in pg.inner_text("#sec-campos")
     # guardar con un campo sin nombre avisa y deja el foco en él
     pg.click('[data-grupo="clientes"] [data-a="agregar"]'); pg.click("#campos-guardar")

@@ -291,7 +291,7 @@ LP.datos = (function () {
     if (!c.camiones) c.camiones = [];
     if (!Array.isArray(c.bases)) c.bases = [];                  // bases de salida y estacionamiento (js/27-bases.js)
     if (!c.diasPorZona) c.diasPorZona = {};
-    c.diasReparto = U.setDiasReparto(c.diasReparto);       // días de reparto de la empresa (por defecto lunes a sábado)
+    c.diasReparto = U.setDiasReparto(c.diasReparto);       // días de reparto de la empresa (por defecto lunes a domingo)
     completarMarca(c, neutro);
   }
 

@@ -3,13 +3,15 @@
    Ruta: #/config/<seccion>  (empresa, impresora, numeracion, impuestos,
    vendedores, zonas, camiones, precio, respaldo, demo, borrar, acerca)
    Cada tarjeta guarda por separado con su botón "Guardar".
+   Sections are grouped by topic (GRUPOS) with a side menu (iPad/desktop) or a swipeable strip (phone).
    ===================================================================== */
 (function () {
   "use strict";
   var U = LP.util, ui = LP.ui, D = LP.datos, IC = LP.ui.IC, voc = LP.voc;
+  var WEB_ROUTERO = "https://routerodispatch.com", CORREO_SOPORTE = "routero.support@gmail.com";   // Routero product website and support (public)
   var SECCIONES = LP.i18n.vivo(function () { return [["plan", LP.t("plan.menu")], ["cuenta", LP.t("cuenta.menu")], ["empresa", LP.t("cfg.1")], ["personalizar", LP.t("cfg.2")], ["campos", LP.t("campos.menu")], ["accesibilidad", LP.t("a11y.title")], ["impresora", LP.t("imp.f")], ["numeracion", LP.t("cfg.3")], ["impuestos", LP.t("pers.k")], ["inventario", LP.t("sy.12")],
     ["vendedores", LP.t("pers.b")], ["zonas", LP.t("pers.w")], ["camiones", LP.t("pers.3")], ["bases", LP.t("bases.titulo")], ["precio", LP.t("cfg.4")],
-    ["equipo", LP.t("perm.17")], ["traer-piloto", LP.t("cfg.5")], ["respaldo", LP.t("cfg.6")], ["demo", LP.t("com.1v")], ["borrar", LP.t("perm.15")], ["idioma", LP.t("idioma.rot")], ["acerca", LP.t("cfg.7")]] });
+    ["equipo", LP.t("perm.17")], ["traer-piloto", LP.t("cfg.5")], ["respaldo", LP.t("cfg.6")], ["demo", LP.t("com.1v")], ["borrar", LP.t("perm.15")], ["idioma", LP.t("idioma.rot")], ["web", LP.t("cfg.web.menu")], ["acerca", LP.t("cfg.7")]] });
   /** Nombre de la sección en el menú de Configuración: vendedores y camiones usan el vocabulario de la empresa. */
   function nombreSeccion(s) {
     if (s[0] === "vendedores") return LP.voc("vendedor", { plural: true, mayus: true });
@@ -20,7 +22,82 @@
   }
   /** Secciones que esta persona puede ver ("Equipo" solo existe con inicio de sesión). */
   function seccionesVisibles() {
-    return SECCIONES.filter(function (s) { return s[0] === "idioma" || (((s[0] !== "equipo" && s[0] !== "traer-piloto") || (LP.login && LP.login.activo && LP.permisos.actual())) && LP.permisos.puede("config:" + s[0])); });   // el idioma es de este dispositivo: lo puede cambiar cualquiera
+    return SECCIONES.filter(function (s) { return s[0] === "idioma" || s[0] === "web" || (((s[0] !== "equipo" && s[0] !== "traer-piloto") || (LP.login && LP.login.activo && LP.permisos.actual())) && LP.permisos.puede("config:" + s[0])); });   // language belongs to this device and the Routero website is public information: anyone can see them
+  }
+
+  /* Settings groups (Nov 2026): it used to be a cloud of 22 buttons above 22 stacked cards. Sections are now grouped by
+     topic, with a sticky side menu (iPad/desktop) or a swipeable strip (phone). Every section is still on the same page
+     (#sec-<id>) and #/config/<id> still leads to each one. */
+  var GRUPOS = LP.i18n.vivo(function () { return [
+    { id: "cuenta", titulo: LP.t("cfg.gr.cuenta"), sub: LP.t("cfg.gr.cuenta.s"), secciones: ["plan", "cuenta", "equipo"] },
+    { id: "negocio", titulo: LP.t("cfg.gr.negocio"), sub: LP.t("cfg.gr.negocio.s"), secciones: ["empresa", "personalizar", "campos"] },
+    { id: "ventas", titulo: LP.t("cfg.gr.ventas"), sub: LP.t("cfg.gr.ventas.s"), secciones: ["impresora", "numeracion", "impuestos", "precio"] },
+    { id: "operacion", titulo: LP.t("cfg.gr.operacion"), sub: LP.t("cfg.gr.operacion.s"), secciones: ["inventario", "vendedores", "zonas", "camiones", "bases"] },
+    { id: "dispositivo", titulo: LP.t("cfg.gr.dispositivo"), sub: LP.t("cfg.gr.dispositivo.s"), secciones: ["idioma", "accesibilidad"] },
+    { id: "datos", titulo: LP.t("cfg.gr.datos"), sub: LP.t("cfg.gr.datos.s"), secciones: ["respaldo", "traer-piloto", "demo"] },
+    { id: "ayuda", titulo: LP.t("cfg.gr.ayuda"), sub: LP.t("cfg.gr.ayuda.s"), secciones: ["web", "acerca"] },
+    { id: "peligro", titulo: LP.t("cfg.gr.peligro"), sub: LP.t("cfg.gr.peligro.s"), secciones: ["borrar"], peligro: true }
+  ]; });
+  /* Icon of each section (same stroke style as LP.ui.IC) */
+  function ico(path) { return '<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + path + "</svg>"; }
+  var ICONOS = {
+    plan: '<path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z"/>',
+    cuenta: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+    equipo: '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c1-3.5 3.5-5.5 7-5.5s6 2 7 5.5"/><path d="M16 4a3.5 3.5 0 010 7M18 14.5c2 .8 3.4 2.6 4 5.5"/>',
+    empresa: '<path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M9 21v-5h6v5M9 10h.01M15 10h.01"/>',
+    personalizar: '<path d="M12 3a9 9 0 100 18c1.1 0 1.5-.9 1.2-1.8-.3-1 .3-2.2 1.5-2.2H17a4 4 0 004-4c0-5.5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>',
+    campos: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6M7 17h8"/>',
+    impresora: '<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
+    numeracion: '<path d="M5 9h15M4 15h15M10 3L8 21M16 3l-2 18"/>',
+    impuestos: '<path d="M19 5L5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
+    precio: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
+    inventario: '<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/>',
+    vendedores: '<circle cx="12" cy="7" r="4"/><path d="M5 21v-1a7 7 0 0114 0v1"/><path d="M12 14l-1.5 3 1.5 4 1.5-4z"/>',
+    zonas: '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0112 2a7 7 0 017 7.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+    camiones: '<path d="M1 6h13v10H1zM14 10h4l3 3v3h-7"/><circle cx="5.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/>',
+    bases: '<path d="M4 21V4"/><path d="M4 4h12l-2 4 2 4H4"/>',
+    idioma: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>',
+    accesibilidad: '<circle cx="12" cy="4.5" r="1.8"/><path d="M4 8l8 2 8-2M12 10v5l-3 6M12 15l3 6"/>',
+    respaldo: '<path d="M12 3v12M6 11l6 6 6-6M4 21h16"/>',
+    "traer-piloto": '<path d="M12 21V9M6 13l6-6 6 6M4 3h16"/>',
+    demo: '<path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 006 21h12a1.7 1.7 0 001.5-2.5L14 9V3"/><path d="M7 15h10"/>',
+    acerca: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>',
+    web: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/>',
+    faq: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1.1-1.5 2.2M12 17h.01"/>',
+    contacto: '<path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/>',
+    legal: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
+    borrar: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>'
+  };
+  var ICONO_GRUPO = { cuenta: "cuenta", negocio: "empresa", ventas: "impresora", operacion: "camiones", dispositivo: "accesibilidad", datos: "respaldo", ayuda: "acerca", peligro: "borrar" };
+
+  /** Visible sections split into their groups (a section that is in no group goes last, under "Other"). */
+  function gruposVisibles(SEC) {
+    var porId = {}, usadas = {};
+    SEC.forEach(function (s) { porId[s[0]] = s; });
+    var lista = GRUPOS.map(function (g) {
+      var secs = g.secciones.filter(function (id) { return porId[id]; }).map(function (id) { usadas[id] = 1; return porId[id]; });
+      return { id: g.id, titulo: g.titulo, sub: g.sub, peligro: g.peligro, secs: secs };
+    }).filter(function (g) { return g.secs.length; });
+    var resto = SEC.filter(function (s) { return !usadas[s[0]]; });
+    if (resto.length) lista.push({ id: "otros", titulo: LP.t("cfg.gr.otros"), sub: "", secs: resto });
+    return lista;
+  }
+
+  function irASeccion(el, id, suave) {
+    var objetivo = el.querySelector("#sec-" + id);
+    if (!objetivo) return;
+    var enc = document.querySelector(".encabezado"), tira = window.matchMedia && window.matchMedia("(max-width: 1023px)").matches ? el.querySelector(".cfg-nav") : null;
+    var fijo = enc && getComputedStyle(enc).position === "sticky";
+    var y = objetivo.getBoundingClientRect().top + window.pageYOffset - (fijo ? enc.offsetHeight : 0) - (tira ? tira.offsetHeight : 0) - 12;
+    try { window.scrollTo({ top: Math.max(0, y), behavior: suave ? "smooth" : "auto" }); } catch (e) { window.scrollTo(0, Math.max(0, y)); }
+  }
+  function marcarActiva(el, id) {
+    Array.prototype.forEach.call(el.querySelectorAll(".cfg-nav-item"), function (a) {
+      var si = a.getAttribute("data-sec") === id;
+      a.classList.toggle("activo", si);
+      if (si) { a.setAttribute("aria-current", "true"); var tira = a.closest(".cfg-nav"); if (tira && tira.scrollWidth > tira.clientWidth) tira.scrollLeft = a.offsetLeft - 16; }
+      else a.removeAttribute("aria-current");
+    });
   }
 
   LP.pantallas.config = {
@@ -30,13 +107,64 @@
       if (args[0] === "importar-clientes") return LP.importar.clientes(el);
       if (args[0] === "importar-productos") return LP.importar.productos(el);
       ui.encabezado(LP.t("perm.s"), LP.t("cfg.8"));
-      el.innerHTML = '<div class="chips mb">' + SEC.map(function (s) { return '<a class="chip" href="#/config/' + s[0] + '">' + esc(nombreSeccion(s)) + "</a>"; }).join("") + "</div>" +
-        '<div style="max-width:960px">' + SEC.map(function (s) { return '<section class="tarjeta" id="sec-' + s[0] + '"></section>'; }).join("") + "</div>";
+      var G = gruposVisibles(SEC);
+      el.innerHTML = '<div class="cfg">' +
+        '<nav class="cfg-nav" aria-label="' + esc(LP.t("cfg.gr.nav")) + '">' + G.map(function (g) {
+          return '<div class="cfg-nav-grupo' + (g.peligro ? " peligro" : "") + '"><p class="cfg-nav-tit">' + esc(g.titulo) + "</p>" +
+            g.secs.map(function (s) {
+              return '<a class="cfg-nav-item" href="#/config/' + s[0] + '" data-sec="' + s[0] + '">' + ico(ICONOS[s[0]] || ICONOS.acerca) + "<span>" + esc(nombreSeccion(s)) + "</span></a>";
+            }).join("") + "</div>";
+        }).join("") + "</nav>" +
+        '<div class="cfg-cuerpo">' + G.map(function (g) {
+          return '<div class="cfg-grupo' + (g.peligro ? " peligro" : "") + '" id="grp-' + g.id + '">' +
+            '<div class="cfg-grupo-cab"><span class="cfg-grupo-ico">' + ico(ICONOS[ICONO_GRUPO[g.id]] || ICONOS.acerca) + '</span><div><h2>' + esc(g.titulo) + "</h2>" + (g.sub ? '<p class="sub">' + esc(g.sub) + "</p>" : "") + "</div></div>" +
+            g.secs.map(function (s) { return '<section class="tarjeta" id="sec-' + s[0] + '"></section>'; }).join("") + "</div>";
+        }).join("") + "</div></div>";
       SEC.forEach(function (s) { pintarSeccion(el, s[0]); });
-      if (args[0]) {
-        var objetivo = el.querySelector("#sec-" + args[0]);
-        if (objetivo) setTimeout(function () { objetivo.scrollIntoView({ block: "start" }); window.scrollBy(0, -90); }, 30);
+
+      // The section strip (iPad portrait / phone) sticks right under the header when the header is sticky, else at the very top
+      var tope = function () {
+        var enc = document.querySelector(".encabezado"), fijo = enc && getComputedStyle(enc).position === "sticky";
+        el.style.setProperty("--cfg-tope", (fijo ? enc.offsetHeight : 0) + "px");
+      };
+      tope();
+      window.addEventListener("resize", tope);
+
+      // Menu: jumps to the section without re-rendering the screen (nothing typed in another card is lost)
+      Array.prototype.forEach.call(el.querySelectorAll(".cfg-nav-item"), function (a) {
+        a.addEventListener("click", function (ev) {
+          if (ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
+          ev.preventDefault();
+          var id = a.getAttribute("data-sec");
+          try { history.replaceState(null, "", "#/config/" + id); } catch (e) { /* no history API: just scroll */ }
+          marcarActiva(el, id);
+          fijadaHasta = Date.now() + 1200;   // while scrolling, the menu stays on the chosen section
+          irASeccion(el, id, true);
+          var sec = el.querySelector("#sec-" + id);
+          if (sec) { sec.setAttribute("tabindex", "-1"); try { sec.focus({ preventScroll: true }); } catch (e2) { /* old browser */ } }
+        });
+      });
+      // The section on screen is highlighted in the menu
+      var primera = (G[0] && G[0].secs[0]) ? G[0].secs[0][0] : null, fijadaHasta = args[0] ? Date.now() + 1200 : 0;
+      marcarActiva(el, args[0] || primera);
+      if ("IntersectionObserver" in window) {
+        var visibles = {};
+        var obs = new IntersectionObserver(function (entradas) {
+          entradas.forEach(function (e) { visibles[e.target.id.slice(4)] = e.isIntersecting; });
+          if (Date.now() < fijadaHasta) return;
+          var orden = SEC.map(function (s) { return s[0]; }).filter(function (id) { return visibles[id]; });
+          if (!orden.length) return;
+          // At the end of the page the last cards never reach the top: highlight the last visible one
+          var alFinal = window.innerHeight + window.pageYOffset >= document.documentElement.scrollHeight - 4;
+          marcarActiva(el, alFinal ? orden[orden.length - 1] : orden[0]);
+        }, { rootMargin: "-140px 0px -55% 0px" });
+        Array.prototype.forEach.call(el.querySelectorAll("section[id^='sec-']"), function (sec) { obs.observe(sec); });
+        var alIrseObs = function () { obs.disconnect(); window.removeEventListener("hashchange", alIrseObs); };
+        window.addEventListener("hashchange", alIrseObs);
       }
+      var alIrse = function () { window.removeEventListener("resize", tope); window.removeEventListener("hashchange", alIrse); };
+      window.addEventListener("hashchange", alIrse);
+      if (args[0]) setTimeout(function () { irASeccion(el, args[0], false); }, 30);
     }
   };
 
@@ -269,86 +397,62 @@
       });
     },
 
-    /* ---------------- Zonas y días ---------------- */
+    /* ---------------- Zones and days ----------------
+       Fully set by the company (Nov 2026): its delivery days (Monday to Sunday by default; tap to turn on/off) and its own
+       zones (empty at first; the field suggests examples in light grey). Each zone picks which of the company's days it goes
+       out. (Replaces two mixed-up versions: the one on screen had Monday to Friday hard-coded.) */
     zonas: function (el, cfg) {
-      var general = U.normalizarDiasReparto(cfg.diasReparto), TODOS = [1, 2, 3, 4, 5, 6, 7];
+      var TODOS = [1, 2, 3, 4, 5, 6, 7], general = U.normalizarDiasReparto(cfg.diasReparto), zonas = cfg.zonas || [];
       function oculta(d) { return general.indexOf(d) < 0 ? ' hidden style="display:none"' : ""; }
       el.innerHTML = cab(LP.t("cfg.2l"), LP.t("cfg.2m")) +
-        '<div class="tarjeta mb"><div class="tarjeta-cab"><h3>' + LP.t("cfg.2n") + '</h3></div><div class="fila" id="cz-general" style="flex-wrap:wrap;gap:14px">' +
+        '<h4>' + esc(LP.t("cfg.2n")) + '</h4><p class="sub mt-s">' + esc(LP.t("cfg.2o")) + "</p>" +
+        '<div class="dias-semana mt-s" id="cz-general" role="group" aria-label="' + esc(LP.t("cfg.2n")) + '">' +
         TODOS.map(function (d) {
-          return '<label class="casilla-celda" style="gap:8px;min-height:44px"><input type="checkbox" data-g-dia="' + d + '"' + (general.indexOf(d) >= 0 ? " checked" : "") + '> ' + U.nombreDia(d) + "</label>";
-        }).join("") + '</div><p class="ayuda mt-s">' + LP.t("cfg.2o") + '</p></div>' +
-        '<div class="tabla-env"><table class="tabla"><thead><tr><th>' + LP.t("imp.y") + '</th>' + TODOS.map(function (d) { return '<th class="centro" data-col="' + d + '"' + oculta(d) + ">" + U.nombreDiaCorto(d) + "</th>"; }).join("") + "<th></th></tr></thead><tbody>" +
-        cfg.zonas.map(function (z, i) {
-          var dias = cfg.diasPorZona[z] || [];
-          return '<tr><td class="negrita">' + esc(z) + "</td>" + TODOS.map(function (d) {
-            return '<td class="centro" data-col="' + d + '"' + oculta(d) + '><label class="casilla-celda"><input type="checkbox" data-z="' + i + '" data-d="' + d + '"' + (dias.indexOf(d) >= 0 ? " checked" : "") + ' aria-label="' + esc(z) + " " + U.nombreDia(d) + '"></label></td>';
-          }).join("") + '<td><button type="button" class="btn-icono peligro" data-quitar="' + i + '" aria-label="' + esc(LP.t("cfg.qz", { x: z })) + '">' + IC.cerrar + "</button></td></tr>";
-        }).join("") + "</tbody></table></div>" +
-        '<div class="fila mt" style="flex-wrap:nowrap"><input class="entrada" id="cz-nueva" placeholder="' + esc(LP.t("cfg.2p")) + '"><button type="button" class="btn" data-agregar>' + LP.t("cfg.2q") + '</button></div>' +
-        '<div class="fila mt" style="justify-content:flex-end"><button type="button" class="btn btn-primario" data-g>' + LP.t("cfg.2r") + '</button></div>';
+          return '<label class="dia-chip"><input type="checkbox" data-g-dia="' + d + '"' + (general.indexOf(d) >= 0 ? " checked" : "") + ">" +
+            '<span class="dia-chip-txt">' + IC.check + '<span class="dia-largo">' + esc(U.nombreDia(d)) + '</span><span class="dia-corto" aria-hidden="true">' + esc(U.nombreDiaCorto(d)) + "</span></span></label>";
+        }).join("") + "</div>" +
+        '<h4 class="mt">' + esc(LP.t("cfg.zz.zonas")) + '</h4><p class="sub mt-s">' + esc(LP.t("cfg.2u")) + "</p>" +
+        (zonas.length ?
+          '<div class="tabla-env mt-s"><table class="tabla tabla-zonas"><thead><tr><th>' + LP.t("imp.y") + "</th>" + TODOS.map(function (d) { return '<th class="centro" data-col="' + d + '"' + oculta(d) + ">" + U.nombreDiaCorto(d) + "</th>"; }).join("") + "<th></th></tr></thead><tbody>" +
+          zonas.map(function (z, i) {
+            var dias = cfg.diasPorZona[z] || [];
+            return '<tr><td class="negrita">' + esc(z) + "</td>" + TODOS.map(function (d) {
+              return '<td class="centro" data-col="' + d + '"' + oculta(d) + '><label class="casilla-celda"><input type="checkbox" data-z="' + i + '" data-d="' + d + '"' + (dias.indexOf(d) >= 0 ? " checked" : "") + ' aria-label="' + esc(z) + " " + esc(U.nombreDia(d)) + '"></label></td>';
+            }).join("") + '<td><button type="button" class="btn-icono peligro" data-quitar="' + i + '" aria-label="' + esc(LP.t("cfg.qz", { x: z })) + '">' + IC.cerrar + "</button></td></tr>";
+          }).join("") + "</tbody></table></div>" :
+          '<p class="cz-vacio mt-s">' + esc(LP.t("cfg.zz.vacio")) + "</p>") +
+        '<div class="fila mt-s" style="flex-wrap:nowrap"><input class="entrada" id="cz-nueva" autocomplete="off" placeholder="' + esc(LP.t("cfg.2p")) + '" aria-label="' + esc(LP.t("cfg.zz.nueva")) + '"><button type="button" class="btn" data-agregar>' + IC.mas + " " + LP.t("cfg.2q") + "</button></div>" +
+        '<div class="fila mt" style="justify-content:flex-end"><button type="button" class="btn btn-primario" data-g>' + LP.t("cfg.2r") + "</button></div>";
       var raiz = el.closest(".contenido") || document;
-      // Al marcar o quitar un día general, aparece o se esconde su columna en la tabla de zonas.
+      // Turning a company day on or off shows or hides its column in the zones table.
       ui.al(el, "change", "[data-g-dia]", function (x) {
         var d = x.getAttribute("data-g-dia"), ver = x.checked;
         el.querySelectorAll('[data-col="' + d + '"]').forEach(function (n) { if (ver) { n.removeAttribute("hidden"); n.style.display = ""; } else { n.setAttribute("hidden", ""); n.style.display = "none"; } });
       });
+      function leerDias() { var dg = []; el.querySelectorAll("[data-g-dia]").forEach(function (x) { if (x.checked) dg.push(+x.getAttribute("data-g-dia")); }); return dg; }
       el.querySelector("[data-g]").onclick = function () {
-        var c = D.config(), nuevo = {}, dg = [];
-        el.querySelectorAll("[data-g-dia]").forEach(function (x) { if (x.checked) dg.push(+x.getAttribute("data-g-dia")); });
+        var c = D.config(), nuevo = {}, dg = leerDias();
         if (!dg.length) { ui.avisar(LP.t("cfg.2s")); return; }
         c.diasReparto = dg;
-        c.zonas.forEach(function (z, i) {
+        (c.zonas || []).forEach(function (z, i) {
           nuevo[z] = [];
           el.querySelectorAll('[data-z="' + i + '"]').forEach(function (x) { var d = +x.getAttribute("data-d"); if (x.checked && dg.indexOf(d) >= 0) nuevo[z].push(d); });
         });
         c.diasPorZona = nuevo; guardarCfg(c, LP.t("cfg.2t"));
+        pintarSeccion(raiz, "zonas");
       };
-      el.querySelector("[data-agregar]").onclick = function () {
-        var n = el.querySelector("#cv-nuevo").value.trim(), c = D.config();
-        if (!n) return;
-        if (c.vendedores.indexOf(n) >= 0) { ui.toast(LP.t("cfg.2d"), { tipo: "aviso" }); return; }
-        c.vendedores.push(n); guardarCfg(c, LP.t("cfg.2e")); pintarSeccion(raiz, "vendedores");
-      };
-      ui.al(el, "click", "[data-actual]", function (b) { var c = D.config(); c.vendedorActual = c.vendedores[+b.getAttribute("data-actual")]; guardarCfg(c, LP.t("cfg.2f") + " " + c.vendedorActual); ui.refrescar(); });
-      ui.al(el, "click", "[data-quitar]", function (b) {
-        var c = D.config(), i = +b.getAttribute("data-quitar"), n = c.vendedores[i];
-        if (c.vendedores.length === 1) { ui.toast(LP.t("cfg.2g"), { tipo: "aviso" }); return; }
-        ui.confirmar(LP.t("cfg.2h") + " " + n + " " + LP.t("cfg.2i"), { titulo: LP.t("cfg.2j"), textoSi: LP.t("asis.l"), peligro: true }).then(function (si) {
-          if (!si) return;
-          c.vendedores.splice(i, 1);
-          if (c.vendedorActual === n) c.vendedorActual = c.vendedores[0];
-          guardarCfg(c, LP.t("cfg.2k")); ui.refrescar();
-        });
-      });
-    },
-
-    /* ---------------- Zonas y días ---------------- */
-    zonas: function (el, cfg) {
-      el.innerHTML = cab(LP.t("cfg.2l"), LP.t("cfg.2u")) +
-        '<div class="tabla-env"><table class="tabla"><thead><tr><th>' + LP.t("imp.y") + '</th>' + [1, 2, 3, 4, 5].map(function (d) { return '<th class="centro">' + U.nombreDiaCorto(d) + "</th>"; }).join("") + "<th></th></tr></thead><tbody>" +
-        cfg.zonas.map(function (z, i) {
-          var dias = cfg.diasPorZona[z] || [];
-          return '<tr><td class="negrita">' + esc(z) + "</td>" + [1, 2, 3, 4, 5].map(function (d) {
-            return '<td class="centro"><label class="casilla-celda"><input type="checkbox" data-z="' + i + '" data-d="' + d + '"' + (dias.indexOf(d) >= 0 ? " checked" : "") + ' aria-label="' + esc(z) + " " + U.nombreDia(d) + '"></label></td>';
-          }).join("") + '<td><button type="button" class="btn-icono peligro" data-quitar="' + i + '" aria-label="' + esc(LP.t("cfg.qz", { x: z })) + '">' + IC.cerrar + "</button></td></tr>";
-        }).join("") + "</tbody></table></div>" +
-        '<div class="fila mt" style="flex-wrap:nowrap"><input class="entrada" id="cz-nueva" placeholder="' + esc(LP.t("cfg.2p")) + '"><button type="button" class="btn" data-agregar>' + LP.t("cfg.2q") + '</button></div>' +
-        '<div class="fila mt" style="justify-content:flex-end"><button type="button" class="btn btn-primario" data-g>' + LP.t("cfg.2r") + '</button></div>';
-      var raiz = el.closest(".contenido") || document;
-      el.querySelector("[data-g]").onclick = function () {
-        var c = D.config(), nuevo = {};
-        c.zonas.forEach(function (z, i) {
-          nuevo[z] = [];
-          el.querySelectorAll('[data-z="' + i + '"]').forEach(function (x) { if (x.checked) nuevo[z].push(+x.getAttribute("data-d")); });
-        });
-        c.diasPorZona = nuevo; guardarCfg(c, LP.t("cfg.2t"));
-      };
-      el.querySelector("[data-agregar]").onclick = function () {
-        var n = el.querySelector("#cz-nueva").value.trim(), c = D.config();
-        if (!n || c.zonas.indexOf(n) >= 0) return;
-        c.zonas.push(n); c.diasPorZona[n] = U.normalizarDiasReparto(c.diasReparto); guardarCfg(c, LP.t("cfg.2v")); pintarSeccion(raiz, "zonas");
-      };
+      function agregar() {
+        var n = el.querySelector("#cz-nueva").value.trim(), c = D.config(), dg = leerDias();
+        if (!n) { el.querySelector("#cz-nueva").focus(); return; }
+        if ((c.zonas || []).indexOf(n) >= 0) { ui.toast(LP.t("cfg.zz.repetida"), { tipo: "aviso" }); return; }
+        c.zonas = (c.zonas || []).concat([n]);
+        if (dg.length) c.diasReparto = dg;   // the days switched on above are saved too (the card is re-rendered)
+        c.diasPorZona[n] = U.normalizarDiasReparto(c.diasReparto);   // a new zone goes out on every company delivery day
+        guardarCfg(c, LP.t("cfg.2v")); pintarSeccion(raiz, "zonas");
+        var campo = el.querySelector("#cz-nueva"); if (campo) campo.focus();
+      }
+      el.querySelector("[data-agregar]").onclick = agregar;
+      el.querySelector("#cz-nueva").addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); agregar(); } });
       ui.al(el, "click", "[data-quitar]", function (b) {
         var c = D.config(), z = c.zonas[+b.getAttribute("data-quitar")];
         var usan = D.clientes().filter(function (x) { return x.zona === z; }).length;
@@ -544,6 +648,29 @@
         LP.i18n.disponibles().map(function (d) { return '<option value="' + esc(d.code) + '"' + (d.code === cur ? " selected" : "") + ">" + esc(d.nombre) + "</option>"; }).join("") + "</select></div>" +
         '<p class="sub mt-s">' + esc(LP.t("idioma.nota")) + "</p>";
       el.querySelector("#ci-idioma").onchange = function () { LP.i18n.cambiar(this.value); };
+    },
+
+    /* ---------------- Routero website (Nov 2026): plans, FAQ, contact and legal documents on routerodispatch.com ----------------
+       Public product information (not the company's). Links open in a new tab, in the app's language. */
+    web: function (el) {
+      var base = WEB_ROUTERO + (LP.i18n.idioma() === "es" ? "/es/" : "/");
+      function enlace(ruta, icono, titulo, sub) {
+        return '<a class="web-enlace" href="' + esc(base + ruta) + '" target="_blank" rel="noopener">' +
+          '<span class="web-enlace-ico">' + ico(ICONOS[icono]) + '</span><span class="web-enlace-txt"><b>' + esc(titulo) + "</b>" + (sub ? '<span class="sub">' + esc(sub) + "</span>" : "") +
+          '<span class="a11y-solo-lector"> (' + esc(LP.t("cfg.web.nueva")) + ")</span></span>" + ico(ICONOS.web) + "</a>";
+      }
+      el.innerHTML = cab(LP.t("cfg.web.tit"), LP.t("cfg.web.sub")) +
+        '<div class="web-rejilla">' +
+        enlace("pricing/", "plan", LP.t("cfg.web.planes"), LP.t("cfg.web.planes.s")) +
+        enlace("faq/", "faq", LP.t("cfg.web.faq"), LP.t("cfg.web.faq.s")) +
+        enlace("contact/", "contacto", LP.t("cfg.web.contacto"), LP.t("cfg.web.contacto.s")) +
+        "</div>" +
+        '<h4 class="mt">' + esc(LP.t("cfg.web.legal")) + '</h4><div class="web-rejilla web-legal mt-s">' +
+        enlace("legal/terms/", "legal", LP.t("cfg.web.terminos")) + enlace("legal/privacy/", "legal", LP.t("cfg.web.privacidad")) +
+        enlace("legal/refunds/", "legal", LP.t("cfg.web.reembolsos")) + enlace("legal/cookies/", "legal", LP.t("cfg.web.cookies")) +
+        "</div>" +
+        '<div class="grupo-botones mt" style="justify-content:space-between;align-items:center"><span class="sub web-correo">' + esc(LP.t("cfg.web.correo")) + ' <a href="mailto:' + CORREO_SOPORTE + '">' + CORREO_SOPORTE + "</a></span>" +
+        '<a class="btn btn-primario" href="' + esc(base) + '" target="_blank" rel="noopener">' + ico(ICONOS.web) + " " + esc(LP.t("cfg.web.abrir")) + "</a></div>";
     },
 
     /* ---------------- Acerca de ---------------- */

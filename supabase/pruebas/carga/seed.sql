@@ -34,25 +34,25 @@ begin
   v_n_desp := case when p_usuarios >= 10 then greatest(1, round(p_usuarios * 0.05)::int) else 0 end;
   v_n_vend := p_usuarios - 1 - v_n_chofer - v_n_desp;
 
-  perform set_config('session_replication_role', 'origin', true);
+  set local session_replication_role = origin;
   insert into public.empresas(id, nombre) values (e, 'PRUEBA-CARGA ' || p_etiqueta);          -- triggers: 4 default profiles + subscription
   update routero_private.suscripciones set plan_id = 'pro', estado = 'activa', fin_prueba = null,
     proximo_cobro = now() + interval '1 year' where empresa_id = e;
   insert into carga.empresas values (e, p_etiqueta, p_tamano, p_usuarios, p_clientes, p_variantes, p_ventas, p_meses);
 
   -- people (auth users without the legal trigger: legal_vigencia is disabled in this schema anyway)
-  perform set_config('session_replication_role', 'replica', true);
+  set local session_replication_role = replica;
   insert into carga.personas(empresa_id, usuario_id, rol, n)
     select e, gen_random_uuid(), case when g = 1 then 'dueno' when g <= 1 + v_n_desp then 'despacho'
                                       when g <= 1 + v_n_desp + v_n_vend then 'vendedor' else 'chofer' end, g
     from generate_series(1, p_usuarios) g;
   insert into auth.users(id, email) select usuario_id, 'u' || n || '.' || replace(e::text, '-', '') || '@load.test'
     from carga.personas where empresa_id = e;
-  perform set_config('session_replication_role', 'origin', true);
+  set local session_replication_role = origin;
   insert into public.membresias(empresa_id, usuario_id, rol) select e, usuario_id, rol from carga.personas where empresa_id = e order by n;
   update public.empresas set creador_id = (select usuario_id from carga.personas where empresa_id = e and n = 1) where id = e;
 
-  perform set_config('session_replication_role', 'replica', true);
+  set local session_replication_role = replica;
   select revision into v_rev from public.routero_senal where empresa_id = e;
   v_rev := coalesce(v_rev, 0);
 
@@ -180,7 +180,7 @@ begin
   drop table t_v; drop table t_l; drop table t_tot; drop table t_p; drop table t_r;
   v_rev := greatest(v_rev, (select max(revision) from public.rutas where empresa_id = e), (select coalesce(max(revision), 0) from public.pagos where empresa_id = e));
 
-  perform set_config('session_replication_role', 'origin', true);
+  set local session_replication_role = origin;
   update public.routero_senal set revision = v_rev where empresa_id = e;
   insert into routero_private.contadores(empresa_id, tipo, ultimo) values
     (e, 'ticket', p_ventas), (e, 'recibo', (select count(*) from public.pagos where empresa_id = e))
@@ -235,7 +235,7 @@ end $$;
 create or replace function carga.limpiar() returns table(tabla text, filas bigint) language plpgsql set search_path to '' as $$
 declare r record; n bigint;
 begin
-  perform set_config('session_replication_role', 'replica', true);      -- no per-row triggers (tombstones, audit, revision bumps) for test data
+  set local session_replication_role = replica;      -- no per-row triggers (tombstones, audit, revision bumps) for test data
   for r in select format('%I.%I', c.table_schema, c.table_name) as t
              from information_schema.columns c join information_schema.tables t using (table_schema, table_name)
             where c.column_name = 'empresa_id' and c.table_schema in ('public', 'routero_private') and t.table_type = 'BASE TABLE'
@@ -247,7 +247,7 @@ begin
   end loop;
   delete from public.empresas e where e.id in (select empresa_id from carga.empresas);
   get diagnostics n = row_count; tabla := 'public.empresas'; filas := n; return next;
-  perform set_config('session_replication_role', 'origin', true);       -- users: with triggers, so auth's cascades run
+  set local session_replication_role = origin;       -- users: with triggers, so auth's cascades run
   delete from auth.users u where u.id in (select usuario_id from carga.personas) and u.email like '%@load.test';
   get diagnostics n = row_count; tabla := 'auth.users'; filas := n; return next;
   delete from carga.clientes; delete from carga.variantes; delete from carga.personas; delete from carga.empresas;

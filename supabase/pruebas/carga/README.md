@@ -128,11 +128,11 @@ sale with their stock movements, payments by age (old sales mostly paid, recent 
 plan `pro` active. Revisions, counters, totals and FKs are set by hand (triggers off for the bulk part) and `carga.verificar()`
 checks them; the baseline then runs a full realistic session through the RPCs on every size before anything is measured.
 
-## HTTP mode (a hosted TEST project) — written, not yet run against a hosted target
+## HTTP mode (a hosted TEST project)
 
 `carga.js` can also drive the same workload through the API, the way the app does (`POST <API_URL>/rest/v1/rpc/routero_*` with a
-user's JWT), so the API gateway, PostgREST, its pool and the network are part of what is measured. Status on 2026-11-27: the code is
-in place and the local (PostgreSQL) mode was re-run after the change; the HTTP path itself has **not** been exercised yet.
+user's JWT), so the API gateway, PostgREST, its pool and the network are part of what is measured. It was run against the hosted
+test project on 2026-11-27 (results: `RESULTADOS.md`, "Phase 2").
 
 ```
 API_URL=https://<test-ref>.supabase.co API_KEY=<publishable key> MODEL=/tmp/carga-remoto/modelo.json SECRET_FILE=/tmp/carga-remoto/secreto \
@@ -146,7 +146,10 @@ CARGA_PERMITIR_REMOTO=1 CARGA_SOY_PROYECTO_DE_PRUEBA=1 NODE_USE_ENV_PROXY=1 MODE
   through the API (the owner's compact first sync) and cached in `STATE_DIR` (default `/tmp/carga-remoto`).
 * `SECRET_FILE`: the one password of the seeded test users (random, generated on the test machine, never committed or printed).
   The users must exist in the target's `auth.users` with that password's bcrypt hash and an `auth.identities` row each; `seed.sql`
-  as committed creates only the simulated local rows, so the hosted variant of that one insert is applied by hand.
+  as committed creates only the simulated local rows `(id, email)`. On a hosted project replace that one insert with complete
+  GoTrue rows (`instance_id`, `aud`, `role`, `encrypted_password`, `email_confirmed_at`, `raw_app_meta_data`, the four empty token
+  columns) plus one `auth.identities` row per user (`provider = 'email'`, `provider_id = <user id>`).
+* On Supabase `session_replication_role` can be changed with `SET LOCAL` (what `seed.sql` uses) but not with `set_config()`.
 * Sign-ins are paced (`LOGIN_GAP_MS`, default 11 s) to stay under GoTrue's sign-in rate limit; tokens are cached for their lifetime.
 * `EGRESS_CAP_MB` (default 1200): the harness stops when the response bytes it has ever downloaded pass the cap (free-plan
   projects have a monthly egress quota). `POOL` only caps the requests in flight on the client side.

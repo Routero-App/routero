@@ -111,12 +111,12 @@ def correr(url, nav):
                 pg.evaluate("r => { location.hash = r }", ruta); pg.wait_for_timeout(700)
                 if ruta == "#/pos":      # un ticket con dos renglones
                     for k, cajas in ((0, "3"), (2, "5")):
-                        pg.locator(".renglon-var").nth(k).click(); pg.wait_for_timeout(250)
+                        pg.locator("#pos-resultados .renglon-var").nth(k).click(); pg.wait_for_selector("#sv-agregar")
                         pg.locator('.modal .teclado button[data-k="%s"]' % cajas).click()
-                        pg.locator(".modal .modal-pie button", has_text="Add to ticket").first.click(); pg.wait_for_timeout(300)
+                        pg.click("#sv-agregar"); pg.wait_for_selector("#sv-agregar", state="detached"); pg.wait_for_timeout(300)
                     pg.wait_for_timeout(5500)      # que se vayan los avisos "Added"
-                    n = pg.evaluate("() => document.querySelector('#contenido').innerText.match(/PRODUCTS IN TICKET \\((\\d+)\\)/i)")
-                    assert n and n[1] == "2", "el ticket no quedó con 2 renglones: %s" % n
+                    n = pg.locator("#pos-lineas .lt-fila").count()
+                    assert n == 2, "el ticket no quedó con 2 renglones: %s" % n
                     pg.evaluate("() => { const t = document.querySelector('#pos-cobrar'); if (window.innerWidth < 800 && t) t.scrollIntoView({block: 'end'}); }")
                     pg.wait_for_timeout(300)
             pg.wait_for_timeout(400)

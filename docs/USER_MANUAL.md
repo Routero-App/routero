@@ -1,8 +1,10 @@
 # Routero — User Manual
 
-Last updated: Nov 25, 2026 · Live version: [Routero — User Manual](https://claude.ai/artifact/HsQokr5NxoXCWqE7UgFRut)
+Last updated: Nov 27, 2026 · Live version: [Routero — User Manual](https://claude.ai/artifact/HsQokr5NxoXCWqE7UgFRut)
 
 ## About this manual
+
+The screenshots use made-up sample data and were taken on an iPad in English; your screens show your company's name, colors and data.
 
 Routero is software for distributors that sell and deliver on routes: take orders, print receipts, collect payments and track deliveries, from an iPad, a phone or a web browser. This manual is for the people who use it every day at a customer company.
 
@@ -38,6 +40,9 @@ A new company always starts with its own name and no products, customers or sale
 **Sign in (everyone)**
 
 Open the app or app.routerodispatch.com, choose **Sign in**, and enter your email and password. If you forgot your password, use the reset link on the same screen. The same account works on several devices at once; a seller can use up to three iPads with one account.
+
+![Home screen with sample data](imagenes/manual/01-home.jpg)
+*The home screen after signing in (sample data, iPad).*
 
 **Language and accessibility**
 
@@ -121,6 +126,12 @@ Sales are matched to the person's account, not to the device, so a seller who sw
 
 Your catalog and customer list are your company's data. Only people with **Edit catalog** can change products and prices.
 
+![Catalog screen](imagenes/manual/04-catalog.jpg)
+*The catalog: products grouped by category, with price and stock per pack (sample data).*
+
+![Customers screen](imagenes/manual/03-customers.jpg)
+*The customer list (sample data).*
+
 **Products**
 
 Each product has a name, category, SKU, list price and, if you use them, a photo, cost and stock. A product can have several presentations (for example a single unit and a case), each with its own price. Photos are stored per company and appear in the catalog and at the point of sale.
@@ -150,6 +161,9 @@ Large files (over 1,000 rows) import without freezing the app. You can export pr
 
 A sale takes four steps: pick the customer, add products, collect, print.
 
+![Point of sale](imagenes/manual/02-point-of-sale.jpg)
+*The point of sale: search and pick products on the left; the ticket, payment and total on the right (sample data).*
+
 1. Open the **point of sale** and choose the customer. Use the walk-in customer for one-off sales.
 2. Add products by tapping them or searching by name or SKU. Change quantities as needed. The customer's special prices apply automatically.
 3. Check the total, including taxes and any minimum order your company set.
@@ -174,6 +188,9 @@ Open the customer and record a payment against their balance. Payment status alw
 
 Routero prints in two ways. Choose the print method in Settings → Printer; the choice is saved on each device.
 
+![Receipt preview](imagenes/manual/06-receipt.jpg)
+*Receipt preview of a sample sale.*
+
 | Method | Use it for | What you need |
 | --- | --- | --- |
 | Star PassPRNT (default) | Portable Bluetooth receipt printers (Star Micronics and compatible) | The free Star PassPRNT app on the iPad or phone, and the printer paired over Bluetooth |
@@ -192,6 +209,9 @@ Most portable Bluetooth receipt printers do not support AirPrint, so they will n
 ## Routes and deliveries
 
 Drivers are assigned to a **daily route**, not to customers. If your company prefers a fixed driver per customer or zone, the owner can switch that on in company settings.
+
+![Deliveries screen](imagenes/manual/05-deliveries.jpg)
+*The day's deliveries (sample data).*
 
 **Planning the day (office)**
 

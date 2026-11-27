@@ -20,7 +20,7 @@ async function mundo() {
   var ctx = { console: console, setTimeout: setTimeout, clearTimeout: clearTimeout, Promise: Promise, Date: Date, Math: Math, JSON: JSON, Intl: Intl,
     document: { body: { classList: { toggle: function () {} } } } };
   ctx.window = ctx; ctx.LP_SIN_ASISTENTE = true; vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
-  ["js/02-util.js", "../privado/la-popular/00-datos-semilla.js", "js/01-almacen.js", "js/06-permisos.js"].forEach(function (f) {
+  ["public/js/02-util.js", "../privado/la-popular/00-datos-semilla.js", "public/js/01-almacen.js", "public/js/06-permisos.js"].forEach(function (f) {
     vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f });
   });
   await ctx.LP.datos.iniciar();

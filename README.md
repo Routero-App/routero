@@ -7,7 +7,7 @@ Cloudflare Pages: the app at https://app.routerodispatch.com and the website at 
 
 | Folder | What it is | Docs |
 |---|---|---|
-| `app/` | **The web app** (and its native iOS/Android wrapper). Self-contained: `index.html`, `sw.js`, `css/`, `js/` (global `LP`, classic `<script>` files), `iconos/`, `legal/`, `datos/plantillas/` (business templates), `build.js`, `herramientas/` (build and check tools), `pruebas/` (tests), `app-nativa/` (Capacitor + Codemagic), `auditoria/imagenes.json` | `app/LEEME.md` (code guide), docs next to each module in `app/js/*.md`, `app/app-nativa/TIENDAS.md` |
+| `app/` | **The web app** (and its native iOS/Android wrapper). A Next.js project (Pages Router, static export): `src/pages/_document.jsx` is the HTML shell (the former `index.html`), `src/pages/index.jsx` is the route `/`, `src/shell/` holds the exact markup and the script load order; `public/` holds the plain-JavaScript app served as-is (`js/` = global `LP`, classic `<script>` files, `css/`, `iconos/`, `sw.js`, `manifest.webmanifest`, the published `legal/*.html`); `legal/` keeps the legal sources (`*.md`, `config.json`); `datos/plantillas/` (business templates), `build.js`, `herramientas/` (build and check tools), `pruebas/` (tests), `app-nativa/` (Capacitor + Codemagic), `auditoria/imagenes.json` | `app/LEEME.md` (code guide), docs next to each module in `app/public/js/*.md`, `app/app-nativa/TIENDAS.md` |
 | `venta/` | **The sales website** (static HTML/CSS, no browser JavaScript), its content (`contenido/`), build and tests (`pruebas/`) | `venta/README.md`, `venta/EDITAR_CONTENIDO.md` |
 | `supabase/` | **Database**: the whole schema in ONE file (`migrations/20261125000500_routero_esquema.sql`), Edge Functions, and the SQL tests (`pruebas/`) | `supabase/SUPABASE.md`, `supabase/pruebas/LEEME.md` |
 | `privado/la-popular/` | **Confidential** data of the pilot customer (real catalog, customers, photos, its Supabase config) and the tools that build it. Never built or published; used by the tests as a fixture | `privado/la-popular/README.md` |
@@ -16,7 +16,7 @@ Cloudflare Pages: the app at https://app.routerodispatch.com and the website at 
 | `.github/workflows/pruebas.yml`, `codemagic.yaml` | CI (GitHub Actions) and native builds (Codemagic) | — |
 
 The sales website shares two things with the app: the legal documents (`app/legal/*.md`, `app/legal/config.json`) and two icons
-(`app/iconos/`); its plans are generated from `supabase/migrations/`.
+(`app/public/iconos/`); its plans are generated from `supabase/migrations/`.
 
 ## Build and test
 
@@ -26,8 +26,10 @@ Requirements: Node 22 (`.node-version`), and for browser tests Python 3 with `pi
 
 ```bash
 cd app
-npm ci                                   # esbuild (dev dependency, only used to minify the published files)
-node build.js                            # dist/index.html (single file) + dist/sitio/ (compiled site); login off without the variables
+npm ci                                   # next + react (the page shell) and esbuild (minifies the published files)
+npm run dev                              # next dev: local preview of the app (served from src/ + public/)
+node herramientas/render-next.js         # Next static export -> app/out/ (unminified equivalent of the old app root; index.html + copies of public/)
+node build.js                            # calls render-next.js, then dist/index.html (single file) + dist/sitio/ (compiled site); login off without the variables
 node herramientas/build-pages.js         # publishing build = what Cloudflare runs: needs ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY
 node pruebas/correr.js                   # Node tests ("Todo en verde")
 python3 pruebas/e2e.py index dist        # browser walk-through (all browser tests: see the "navegador" job in .github/workflows/pruebas.yml)

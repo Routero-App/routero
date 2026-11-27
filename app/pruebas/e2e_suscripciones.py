@@ -2,6 +2,7 @@
 """Subscription UI with Supabase simulated; no accounts, charges or remote SQL."""
 import os, json
 from playwright.sync_api import sync_playwright, expect
+from ayuda_pagina import ruta_index
 import e2e_login as L
 
 class Suscripciones(L.Falso):
@@ -81,5 +82,5 @@ if __name__=="__main__":
     with sync_playwright() as p:
         nav=p.chromium.launch(executable_path=os.environ.get("ROUTERO_CHROME","/usr/bin/google-chrome"),args=["--no-sandbox"])
         try:
-            for cual in ["index","dist"]:correr(cual,"file://"+os.path.join(L.RAIZ,"index.html" if cual=="index" else "dist/index.html"),nav)
+            for cual in ["index","dist"]:correr(cual,"file://"+(ruta_index() if cual=="index" else os.path.join(L.RAIZ,"dist/index.html")),nav)
         finally:nav.close()

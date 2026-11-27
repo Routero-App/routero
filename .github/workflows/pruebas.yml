@@ -110,7 +110,7 @@ jobs:
         run: python app/pruebas/e2e_campos.py index dist
       - name: Panel del dueño (Supabase simulado)
         run: python app/pruebas/e2e_panel.py
-      - name: Reports del dueño en index y dist (en/es, periodos, CSV, vendedor restringido; Supabase simulado)
+      - name: Reports del dueño en index (app/out) y dist (en/es, periodos, CSV, vendedor restringido; Supabase simulado)
         run: python app/pruebas/e2e_reportes.py index dist
       - name: Compact first sync in index and dist (simulated Supabase; older history on demand, fallback without the server function)
         run: python app/pruebas/e2e_sync_compacto.py index dist
@@ -136,7 +136,7 @@ jobs:
           name: sitio-venta-capturas
           path: venta/capturas-revision/
           retention-days: 7
-      - name: Recorrido sobre index.html
+      - name: Recorrido sobre la página renderizada por Next (app/out/index.html)
         run: python app/pruebas/e2e.py index
       - name: Armado y recorrido sobre dist/index.html
         run: python app/pruebas/prueba_build.py && python app/pruebas/e2e.py dist
@@ -148,7 +148,7 @@ jobs:
         run: python app/pruebas/e2e_extra.py && python app/pruebas/e2e_iframe.py
       - name: Login y marca por empresa
         run: python app/pruebas/e2e_login.py && python app/pruebas/e2e_login_crear.py && python app/pruebas/e2e_legal.py && python app/pruebas/e2e_marca.py && python app/pruebas/e2e_perfiles.py && python app/pruebas/e2e_precio_sin_lista.py && python app/pruebas/e2e_pos.py index dist && python app/pruebas/e2e_personalizar.py && python app/pruebas/e2e_splash.py && python app/pruebas/e2e_empresa_vacia.py && python app/pruebas/e2e_traer_piloto.py && python app/pruebas/e2e_bases.py
-      - name: Accesibilidad (axe-core, texto al 150 %, movimiento reducido, botones grandes) sobre index.html y dist/index.html
+      - name: Accesibilidad (axe-core, texto al 150 %, movimiento reducido, botones grandes) sobre app/out/index.html y dist/index.html
         run: node app/build.js && python app/pruebas/e2e_accesibilidad.py index dist
       - name: Idiomas (inglés por defecto, cambio a español, formatos, recibo y pantalla de entrada)
         run: python app/pruebas/e2e_idioma.py index && python app/pruebas/e2e_idioma.py dist

@@ -10,7 +10,9 @@
 "use strict";
 var fs = require("fs"), path = require("path"), vm = require("vm");
 var RAIZ = path.join(__dirname, "..");
-var JS = path.join(RAIZ, "js");
+var PUB = path.join(RAIZ, "public");   // el código servido (js/, css/, sw.js...) vive en app/public/
+var leerIndex = require("./ayuda_pagina").leerIndex;   // the page comes from Next: app/out/index.html
+var JS = path.join(PUB, "js");
 var ok = 0, fallas = 0;
 function prueba(nombre, cond, detalle) {
   if (cond) { ok++; console.log("✓ " + nombre); }
@@ -176,7 +178,7 @@ prueba("(c2) ningún plural armado con palabras fijas (" + pluralesFijos.length 
 
 /* index.html: texto visible en español debe llevar data-i18n */
 (function () {
-  var h = fs.readFileSync(path.join(RAIZ, "index.html"), "utf8").replace(/<style[\s\S]*?<\/style>/g, "").replace(/<script[\s\S]*?<\/script>/g, "").replace(/<!--[\s\S]*?-->/g, "").replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/<noscript>[\s\S]*?<\/noscript>/g, "");   // noscript: sin JavaScript no hay traducción posible (queda en inglés)
+  var h = leerIndex().replace(/<style[\s\S]*?<\/style>/g, "").replace(/<script[\s\S]*?<\/script>/g, "").replace(/<!--[\s\S]*?-->/g, "").replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/<noscript>[\s\S]*?<\/noscript>/g, "");   // noscript: sin JavaScript no hay traducción posible (queda en inglés)
   var malos = [], re = /<([a-z0-9]+)\b([^>]*)>([^<]+)</gi, m;
   while ((m = re.exec(h))) {
     var txt = m[3].trim();

@@ -1,18 +1,18 @@
 "use strict";
 /* Reorganization (Nov 2026): this tool now reads the REAL seed (privado/la-popular/00-datos-semilla.js) and writes the neutral one that is
-   committed in app/js/00-datos-semilla.js. It is no longer a publish-time step: the app source only ever contains the neutral seed.
+   committed in app/public/js/00-datos-semilla.js. It is no longer a publish-time step: the app source only ever contains the neutral seed.
    Usage: node privado/la-popular/herramientas/semilla-privada.js
    Original description: */
-/* Solo para lo que se PUBLICA (Cloudflare Pages y la app de las tiendas): reescribe js/00-datos-semilla.js con una semilla NEUTRA.
+/* Solo para lo que se PUBLICA (Cloudflare Pages y la app de las tiendas): reescribe app/public/js/00-datos-semilla.js con una semilla NEUTRA.
    Los datos de La Popular (catálogo, precios, costos, teléfono, correo, avisos del recibo y fichas de clientes) son
    confidenciales: viven en el repositorio privado para las pruebas y el modo local, pero nunca viajan al sitio público.
    Queda solo lo técnico: el cliente genérico "Público en general" (sin datos), la configuración de impresión y una
-   configuración de empresa vacía. Las empresas de Routero no usan la semilla (ver configNeutra en js/01-almacen.js). */
+   configuración de empresa vacía. Las empresas de Routero no usan la semilla (ver configNeutra en public/js/01-almacen.js). */
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const origen = path.join(__dirname, "..", "00-datos-semilla.js");
-const file = path.join(__dirname, "..", "..", "..", "app", "js", "00-datos-semilla.js");
+const file = path.join(__dirname, "..", "..", "..", "app", "public", "js", "00-datos-semilla.js");
 const source = fs.readFileSync(origen, "utf8");
 const context = { window: {} };
 vm.runInNewContext(source, context);

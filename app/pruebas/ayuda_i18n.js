@@ -4,7 +4,7 @@
      vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx); */
 "use strict";
 var fs = require("fs"), path = require("path"), vm = require("vm");
-var JS = path.join(__dirname, "..", "js");
+var JS = path.join(__dirname, "..", "public", "js");
 exports.ARCHIVOS = ["03-i18n.js", "i18n/en.js", "i18n/es.js"];
 exports.preparar = function (ctx, idioma) {
   if (!ctx.window) ctx.window = ctx;

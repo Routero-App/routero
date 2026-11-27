@@ -13,7 +13,7 @@ function prueba(nombre, fn) { cola.push([nombre, fn]); }
 
 var ctxU = { Date: Date, Math: Math, Intl: Intl, console: console };
 ctxU.window = ctxU; vm.createContext(ctxU); require("./ayuda_i18n").preparar(ctxU);
-vm.runInContext(fs.readFileSync(path.join(__dirname, "../js/02-util.js"), "utf8"), ctxU, { filename: "js/02-util.js" });
+vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/02-util.js"), "utf8"), ctxU, { filename: "js/02-util.js" });
 var U = ctxU.LP.util;
 
 prueba("Clasificación: 429/502/503/504/520-524, 57014, PGRST003 y tiempos agotados son sobrecarga", function () {

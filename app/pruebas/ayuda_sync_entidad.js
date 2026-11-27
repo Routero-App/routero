@@ -67,10 +67,10 @@ function nuevoMundo(opc) {
   if (opc.sinCompacto) ctx.ROUTERO_SIN_COMPACTO = true;   // full read from revision 0, as before the compact first sync
   vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
   function cargar(f) { vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f }); }
-  cargar("js/02-util.js"); cargar("../privado/la-popular/00-datos-semilla.js"); cargar("js/01-almacen.js");
+  cargar("public/js/02-util.js"); cargar("../privado/la-popular/00-datos-semilla.js"); cargar("public/js/01-almacen.js");
   var sb = srv.cliente(m.sesion);
   ctx.LP.login = { activo: opc.loginInactivo ? false : true, sesion: function () { return m.sesion; }, cliente: function () { return sb; } };
-  cargar("js/04-sync-entidad.js");
+  cargar("public/js/04-sync-entidad.js");
   m.ctx = ctx; m.LP = ctx.LP; m.D = ctx.LP.datos; m.S = ctx.LP.syncEntidad;
   return m;
 }

@@ -16,12 +16,13 @@ Necesitas Node 22+ (y para las pruebas de navegador: Python 3 + `pip install pla
 
 ```bash
 git clone https://github.com/VBonsai7/routero && cd routero
-npm ci --prefix app      # esbuild (only used to minify the published files)
-node app/build.js        # arma app/dist/index.html (un archivo) y app/dist/sitio/
+npm ci --prefix app      # next + react (page shell) and esbuild (minifies the published files)
+node app/build.js        # renderiza la página con Next (app/out/) y arma app/dist/index.html (un archivo) y app/dist/sitio/
+(cd app && npm run dev)  # vista previa local con `next dev`
 ```
 
 - Para ver la app sin sincronización: abre `app/dist/index.html` con doble clic.
-- En el repositorio no hay URL ni clave de Supabase (`app/js/supabase-config.js` y `app/js/routero-config.js` no llevan valores) y un `node app/build.js` normal deja el inicio de sesión apagado. Para probar el inicio de sesión de Routero, exporta `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY` (la clave *publishable* del proyecto de pruebas) antes de armar, o copia `app/.env.example` a `app/.env` (ignorado por git) y arma con `ROUTERO_ENV_FILE=1`; la sincronización exige HTTPS, o `http://localhost` sirviendo `app/dist/sitio/`.
+- En el repositorio no hay URL ni clave de Supabase (`app/public/js/supabase-config.js` y `app/public/js/routero-config.js` no llevan valores) y un `node app/build.js` normal deja el inicio de sesión apagado. Para probar el inicio de sesión de Routero, exporta `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY` (la clave *publishable* del proyecto de pruebas) antes de armar, o copia `app/.env.example` a `app/.env` (ignorado por git) y arma con `ROUTERO_ENV_FILE=1`; la sincronización exige HTTPS, o `http://localhost` sirviendo `app/dist/sitio/`.
 
 ## 3. Pruebas (las mismas que corre GitHub en cada push a `test` y `prod`)
 
@@ -50,6 +51,8 @@ Solo hay dos ramas: **`prod`** (lo publicado) y **`test`** (donde todos trabajam
 7. Deja una entrada corta en la bitácora de Notion ("Bitácora Claude ↔ ChatGPT – La Popular") con lo que hiciste.
 
 ## 5. Mapa rápido del código (rutas dentro de `app/`)
+
+`app/` es un proyecto Next.js (Pages Router, exportación estática): `src/pages/_document.jsx` es el esqueleto HTML (el antiguo `index.html`), `src/pages/index.jsx` es la ruta `/`, `src/shell/` guarda el marcado exacto y el orden de carga de los scripts. Todo el código de la app (JavaScript clásico que comparte el global `LP`, sin cambios) vive en `public/` y se sirve tal cual: **las rutas `js/…`, `css/…`, `iconos/…` y `sw.js` de la tabla de abajo están en `app/public/`**. `app/out/` es la exportación estática de Next (sin minificar; las pruebas de modo `index` abren `app/out/index.html`, que `node herramientas/render-next.js` regenera).
 
 | Archivo | Qué hace |
 |---|---|

@@ -4,7 +4,7 @@
      node herramientas/build-pages.js app     → output dir dist/sitio          (project "routero", the web app)
      node herramientas/build-pages.js venta   → output dir sitio-venta/dist    (project "routero-venta", the sales website)
    It runs the real builds, which now live in app/ and venta/, and copies their output to those old paths.
-     app:   installs app/'s dev dependency (esbuild) if missing with `npm ci --prefix app` (a failure only means an un-minified build),
+     app:   installs app/'s dependencies (Next.js, React, esbuild) if missing with `npm ci --prefix app`,
             then `node herramientas/build-pages.js` inside app/ (needs ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY), then copies
             app/dist/sitio → dist/sitio.
      venta: `node herramientas/generar-planes.js --verificar` and `node build.js --salida dist` inside venta/, then copies
@@ -30,9 +30,13 @@ function copiar(origen, destino) {
 
 const cual = process.argv[2];
 if (cual === "app") {
-  if (!fs.existsSync(path.join(APP, "node_modules", "esbuild"))) {
+  // app/ is a Next.js project (Nov 27 2026): next/react are required to render the page; esbuild only minifies.
+  if (!fs.existsSync(path.join(APP, "node_modules", "next")) || !fs.existsSync(path.join(APP, "node_modules", "esbuild"))) {
     const npm = process.platform === "win32" ? "npm.cmd" : "npm";
-    if (!correr(npm, ["ci", "--prefix", APP, "--no-audit", "--no-fund"], RAIZ)) console.warn("⚠ npm ci --prefix app failed: the app is built WITHOUT minification (esbuild missing)");
+    if (!correr(npm, ["ci", "--prefix", APP, "--no-audit", "--no-fund"], RAIZ)) {
+      if (!fs.existsSync(path.join(APP, "node_modules", "next"))) { console.error("✗ npm ci --prefix app failed and Next.js is not installed: cannot render the app"); process.exit(1); }
+      console.warn("⚠ npm ci --prefix app failed: the app is built WITHOUT minification (esbuild missing)");
+    }
   }
   node(["herramientas/build-pages.js"], APP);
   copiar(path.join(APP, "dist", "sitio"), path.join(RAIZ, "dist", "sitio"));

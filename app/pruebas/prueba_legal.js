@@ -16,7 +16,7 @@ async function main(){
    }}}
   }}};
  ctx.window=ctx;vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
- ["09-legal-documentos.js","09-legal.js"].forEach(function(f){vm.runInContext(fs.readFileSync(path.join(raiz,"js",f),"utf8"),ctx);});
+ ["09-legal-documentos.js","09-legal.js"].forEach(function(f){vm.runInContext(fs.readFileSync(path.join(raiz,"public","js",f),"utf8"),ctx);});
  var docs=ctx.LP.LEGALES.documentos;
  Object.keys(docs).forEach(function(k){assert.equal(docs[k].sha256,crypto.createHash("sha256").update(docs[k].texto).digest("hex"));});
  var F=ctx.LP.legal,html=F.casillasHtml("registro");
@@ -68,7 +68,7 @@ async function main(){
  assert(ver.pendientes(Object.assign({},cfgReal,{publicado:false})).includes("publicado"),"sin publicar debe bloquear");
  var inv=JSON.parse(fs.readFileSync(path.join(raiz,"auditoria/imagenes.json"),"utf8"));
  assert(inv.imagenes.some(function(i){return i.archivo.indexOf("iconos/")===0;}));
- for(var im of inv.imagenes){if(im.archivo.indexOf("datos-empresas/")===0)assert.equal(im.licenciaComercialVerificada,false,"las fotos de una empresa no se verifican aquí");else if(im.licenciaComercialVerificada)assert(String(im.pruebaLicencia||"").trim().length>20,"imagen verificada sin prueba: "+im.archivo);assert.equal(im.sha256,crypto.createHash("sha256").update(fs.readFileSync(im.archivo.indexOf("datos-empresas/la-popular/")===0?path.join(raiz,"../privado/la-popular/datos-empresas",im.archivo.slice("datos-empresas/la-popular/".length)):path.join(raiz,im.archivo))).digest("hex"));}
+ for(var im of inv.imagenes){if(im.archivo.indexOf("datos-empresas/")===0)assert.equal(im.licenciaComercialVerificada,false,"las fotos de una empresa no se verifican aquí");else if(im.licenciaComercialVerificada)assert(String(im.pruebaLicencia||"").trim().length>20,"imagen verificada sin prueba: "+im.archivo);assert.equal(im.sha256,crypto.createHash("sha256").update(fs.readFileSync(im.archivo.indexOf("datos-empresas/la-popular/")===0?path.join(raiz,"../privado/la-popular/datos-empresas",im.archivo.slice("datos-empresas/la-popular/".length)):path.join(raiz,"public",im.archivo))).digest("hex"));}
  console.log("✓ Legal: dos casillas, borradores bloqueados, huellas, evidencia offline/idempotente, lanzamiento e inventario de imágenes");
 }
 main().catch(function(e){console.error(String(e.stack||e).replace(/\n/g," | "));process.exitCode=1;});

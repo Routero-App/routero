@@ -5,8 +5,7 @@ Regla de esta ficha: **solo se menciona lo que la app hace hoy** (comprobado en 
 a la fecha de esta guía (Apple: nombre 30, subtítulo 30, palabras clave 100, texto promocional 170, descripción 4000; Google: nombre 30, descripción corta 80, completa 4000);
 **confírmelos en el formulario al pegar**.
 
-> Nota, 26 nov 2026: las rutas de esta ficha (`legal/`, `js/`, `pruebas/`, `app-nativa/`) son relativas a `app/` (reorganización del repositorio del 26 nov; mapa en el `README.md` de la raíz).
-
+> Nota, 26 nov 2026: las rutas de esta ficha (`legal/`, `js/`, `pruebas/`, `app-nativa/`) son relativas a `app/` (reorganización del repositorio del 26 nov; mapa en el `README.md` de la raíz). Desde el 27 nov, `js/` y `iconos/` viven en `app/public/`.
 > **DECIDED by Matías (Nov 23, 2026): payments happen ONLY on the website (https://routerodispatch.com). No Apple or Google commissions.**
 > The iOS and Android apps are "consumption only": no prices, plans, upgrade prompts, or buttons/links to buy anywhere in the native apps; customers sign in with an
 > account they paid for on the website. This avoids Apple IAP (Guideline 3.1.1) and Google Play Billing, which are only required when purchases happen inside the app.

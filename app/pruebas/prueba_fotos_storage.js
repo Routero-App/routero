@@ -45,7 +45,7 @@ function mundo() {
     }
   };
   ["07-fotos.js", "08-fotos-storage.js"].forEach(function (f) {
-    vm.runInContext(fs.readFileSync(path.join(__dirname, "../js", f), "utf8"), ctx, { filename: f });
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js", f), "utf8"), ctx, { filename: f });
   });
   m.ctx = ctx; m.F = ctx.LP.fotosStorage; m.producto = producto; m.variante = variante;
   m.c = { empresaId: EMP, usuarioId: "u1", sb: cliente };

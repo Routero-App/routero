@@ -8,6 +8,7 @@ Uso: python3 pruebas/e2e_login_crear.py [index|dist]
 """
 import os, sys
 from playwright.sync_api import sync_playwright, expect
+from ayuda_pagina import ruta_index
 sys.path.insert(0, os.path.dirname(__file__))
 from e2e_login import Falso, nuevo, RAIZ
 
@@ -71,7 +72,7 @@ def correr(url, nav):
 
 def main():
     cuales = sys.argv[1:] or ["index", "dist"]
-    rutas = {"index": os.path.join(RAIZ, "index.html"), "dist": os.path.join(RAIZ, "dist", "index.html")}
+    rutas = {"index": ruta_index(), "dist": os.path.join(RAIZ, "dist", "index.html")}
     fallas = 0
     with sync_playwright() as p:
         nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])

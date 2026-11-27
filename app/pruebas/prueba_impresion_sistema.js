@@ -5,6 +5,7 @@
 "use strict";
 var fs = require("fs"), path = require("path"), vm = require("vm");
 var RAIZ = path.join(__dirname, "..");
+var leerIndex = require("./ayuda_pagina").leerIndex;   // the page comes from Next: app/out/index.html
 var ok = 0, mal = 0;
 function prueba(n, f) {
   try { f(); ok++; console.log("✓ " + n); } catch (e) { mal++; console.log("✗ " + n + "\n    → " + (e && e.message ? e.message : e)); }
@@ -19,7 +20,7 @@ function cargar(guardado) {
   var ctx = { console: console, JSON: JSON, Promise: Promise, setTimeout: setTimeout, Intl: Intl,
     localStorage: { getItem: function (k) { return Object.prototype.hasOwnProperty.call(ls, k) ? ls[k] : null; }, setItem: function (k, v) { ls[k] = String(v); } } };
   ctx.window = ctx; vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx, "en");
-  ["js/recibo.js", "js/12-impresion-sistema.js"].forEach(function (f) { vm.runInContext(leer(f), ctx, { filename: f }); });
+  ["public/js/recibo.js", "public/js/12-impresion-sistema.js"].forEach(function (f) { vm.runInContext(leer(f), ctx, { filename: f }); });
   return { LP: ctx.LP, ls: ls };
 }
 
@@ -124,8 +125,8 @@ prueba("method preference is per device: never part of the company config or the
   var c = conf(), antes = JSON.stringify(c);
   P.guardar({ metodo: "sistema", papel: "carta" });
   igual(JSON.stringify(c), antes, "config untouched");
-  cierto(!/impresionSistema\.guardar|routero:impresion/.test(leer("js/01-almacen.js") + leer("js/04-sync-entidad.js") + leer("js/03-sync.js")), "not synced");
-  cierto(/LP\.impresionSistema\.guardar\(/.test(leer("js/28-config.js")) && !/i\.metodo = el\.querySelector/.test(leer("js/28-config.js")), "Settings saves the method on the device, not in the config");
+  cierto(!/impresionSistema\.guardar|routero:impresion/.test(leer("public/js/01-almacen.js") + leer("public/js/04-sync-entidad.js") + leer("public/js/03-sync.js")), "not synced");
+  cierto(/LP\.impresionSistema\.guardar\(/.test(leer("public/js/28-config.js")) && !/i\.metodo = el\.querySelector/.test(leer("public/js/28-config.js")), "Settings saves the method on the device, not in the config");
 });
 
 prueba("outside the native app there is no printer plugin (window.print is used)", function () {
@@ -133,12 +134,12 @@ prueba("outside the native app there is no printer plugin (window.print is used)
 });
 
 prueba("wiring: index.html and sw.js load js/12-impresion-sistema.js; native app declares @capgo/capacitor-printer", function () {
-  var idx = leer("index.html");
+  var idx = leerIndex();
   cierto(idx.indexOf('<script src="js/12-impresion-sistema.js"></script>') > idx.indexOf('<script src="js/12-impresion.js"></script>'), "index.html");
-  cierto(leer("sw.js").indexOf('"js/12-impresion-sistema.js"') > 0, "sw.js list");
+  cierto(leer("public/sw.js").indexOf('"js/12-impresion-sistema.js"') > 0, "sw.js list");
   var pk = JSON.parse(leer("app-nativa/package.json"));
   cierto(/^\d+\.\d+\.\d+$/.test(pk.dependencies["@capgo/capacitor-printer"] || ""), "exact plugin version in app-nativa/package.json");
-  cierto(!/\son[a-z]+\s*=\s*["']|createElement\(["']script/.test(leer("js/12-impresion-sistema.js")), "no inline handlers or scripts");
+  cierto(!/\son[a-z]+\s*=\s*["']|createElement\(["']script/.test(leer("public/js/12-impresion-sistema.js")), "no inline handlers or scripts");
 });
 
 console.log("\n" + ok + " ✓, " + mal + " ✗");

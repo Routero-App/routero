@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* generar-play.js — Gráficos de Google Play a partir del logo del repositorio (iconos/routero.svg). Sin marcas de terceros.
+/* generar-play.js — Gráficos de Google Play a partir del logo del repositorio (public/iconos/routero.svg). Sin marcas de terceros.
    Uso (desde app-nativa/):  node scripts/generar-play.js
    Crea assets/play/icon-512.png (512×512, PNG con transparencia en las esquinas) y assets/play/feature-1024x500.png (sin transparencia). */
 "use strict";
@@ -7,7 +7,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const sharp = require("sharp");
 const APP = path.join(__dirname, "..");
-const svg = fs.readFileSync(path.join(APP, "..", "iconos", "routero.svg"));
+const svg = fs.readFileSync(path.join(APP, "..", "public", "iconos", "routero.svg"));
 const OUT = path.join(APP, "assets", "play");
 (async function () {
   fs.mkdirSync(OUT, { recursive: true });

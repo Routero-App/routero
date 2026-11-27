@@ -2,6 +2,7 @@
 """Panel: RPC simulada, permisos, periodos, módulos, foco y errores. Nunca Supabase real."""
 import os,sys,json
 from playwright.sync_api import sync_playwright,expect
+from ayuda_pagina import ruta_index
 import e2e_login as L
 
 class Panel(L.Falso):
@@ -60,6 +61,6 @@ def main():
         nav=p.chromium.launch(executable_path=os.environ.get("ROUTERO_CHROME","/usr/bin/google-chrome"),args=["--no-sandbox"])
         try:
             for cual in sys.argv[1:] or ["index","dist"]:
-                correr(cual,"file://"+os.path.join(L.RAIZ,"index.html" if cual=="index" else "dist/index.html"),nav)
+                correr(cual,"file://"+(ruta_index() if cual=="index" else os.path.join(L.RAIZ,"dist/index.html")),nav)
         finally:nav.close()
 if __name__=="__main__":main()

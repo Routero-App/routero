@@ -1,7 +1,7 @@
 "use strict";
 var assert=require('node:assert/strict'),fs=require('fs'),path=require('path'),vm=require('vm');
 var root=path.join(__dirname,'..'),ctx={console:console};ctx.window=ctx;vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
-['05-personalizar.js','00-plantillas-datos.js','05-plantillas.js'].forEach(function(f){vm.runInContext(fs.readFileSync(path.join(root,'js',f),'utf8'),ctx);});
+['05-personalizar.js','00-plantillas-datos.js','05-plantillas.js'].forEach(function(f){vm.runInContext(fs.readFileSync(path.join(root,'public','js',f),'utf8'),ctx);});
 var LP=ctx.LP,lista=LP.plantillas.lista();assert.equal(lista.length,5);
 lista.forEach(function(p){
  assert.deepEqual(JSON.parse(JSON.stringify(p)),JSON.parse(fs.readFileSync(path.join(root,'datos/plantillas',p.id+'.json'),'utf8')));

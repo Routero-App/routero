@@ -13,7 +13,7 @@ function igual(a, b, m) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new
 function permisos(rol) {
   var ctx = { console: console, document: { body: { classList: { toggle: function () {} } } } };
   ctx.window = ctx; vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
-  vm.runInContext(fs.readFileSync(path.join(RAIZ, "js/06-permisos.js"), "utf8"), ctx, { filename: "js/06-permisos.js" });
+  vm.runInContext(fs.readFileSync(path.join(RAIZ, "public/js/06-permisos.js"), "utf8"), ctx, { filename: "public/js/06-permisos.js" });
   if (rol) ctx.LP.permisos.poner({ rol: rol, empresaId: "e", usuarioId: "u", nombre: "N" });
   return ctx.LP.permisos;
 }
@@ -54,7 +54,7 @@ prueba("Importar CSV y Deshacer la última importación: clientes con config:imp
   // las mismas reglas que usa LP.importar.puedeDeshacer (js/29-importar.js)
   function puedeDeshacer(P, entidad) { return P.puede("config:importar") && P.puede(entidad === "clientes" ? "clientes:editar" : "catalogo:editar"); }
   igual([puedeDeshacer(D, "clientes"), puedeDeshacer(D, "productos"), puedeDeshacer(O, "productos"), puedeDeshacer(V, "clientes")], [true, false, true, false]);
-  var src = fs.readFileSync(path.join(RAIZ, "js/29-importar.js"), "utf8");
+  var src = fs.readFileSync(path.join(RAIZ, "public/js/29-importar.js"), "utf8");
   igual(/config:importar/.test(src) && /clientes:editar/.test(src) && /catalogo:editar/.test(src), true, "el código usa esos permisos");
 });
 prueba("Sin sesión (modo de siempre) se puede todo", function () {

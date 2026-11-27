@@ -2,7 +2,7 @@
 
 Para el dueño (Matías). Lenguaje sencillo. Fecha de esta guía: 21 nov 2026 (checklist actualizada el 23 nov). Meta: **18 dic 2026**.
 
-> Nota, 26 nov 2026: las rutas de esta guía (`legal/`, `js/`, `pruebas/`, `app-nativa/`, `iconos/`) son relativas a `app/` (reorganización del repositorio del 26 nov: el mapa está en el `README.md` de la raíz); `codemagic.yaml` sigue en la raíz.
+> Nota, 26 nov 2026: las rutas de esta guía (`legal/`, `js/`, `pruebas/`, `app-nativa/`, `iconos/`) son relativas a `app/` (reorganización del repositorio del 26 nov: el mapa está en el `README.md` de la raíz); `codemagic.yaml` sigue en la raíz. Desde el 27 nov, `js/`, `css/`, `iconos/`, `sw.js` y las páginas `legal/*.html` publicadas viven en `app/public/` (la app es un proyecto Next.js; ver `LEEME.md`).
 
 > **Resumen honesto (léalo primero)**
 > 1. **Bloqueo A — Eliminar cuenta:** Routero NO tiene "Eliminar mi cuenta" dentro de la app. Apple (regla 5.1.1(v)) y Google lo exigen a toda app que deja crear cuentas. Sin esto, las dos tiendas pueden rechazar la app. Propuesta en la sección 8.

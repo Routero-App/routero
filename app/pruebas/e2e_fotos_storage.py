@@ -7,6 +7,7 @@ import os
 import threading
 from playwright.sync_api import sync_playwright
 from idioma_es import IDIOMA_ES
+from ayuda_pagina import ruta_index, RAIZ_INDEX
 from semilla_la_popular import INIT as SEMILLA_REAL, rutas_fotos   # the pilot's real catalog as fixture (privado/la-popular/)
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -73,7 +74,8 @@ def main():
     class Silencioso(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *args):
             pass
-    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Silencioso, directory=RAIZ))
+    ruta_index()   # renders app/out if needed (the app page now comes from Next)
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Silencioso, directory=RAIZ_INDEX))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     try:
         with sync_playwright() as pw:

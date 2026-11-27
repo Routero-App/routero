@@ -21,7 +21,7 @@ Workers & Pages → Create → Pages → Connect to Git → este repositorio:
 | Root directory (advanced) | *(vacío: raíz del repositorio)* |
 | Environment variables | `NODE_VERSION` = `22` (también lo fija `.node-version`), `ROUTERO_SUPABASE_URL`, `ROUTERO_SUPABASE_KEY` (Production y Preview; ver el `README.md` de la raíz) |
 
-El build (ver `app/herramientas/build-pages.js`; el de la raíz es solo un shim que lo llama): `node build.js` (con `ROUTERO_PUBLICO=1`: exige
+El build (ver `app/herramientas/build-pages.js`; el de la raíz es solo un shim que lo llama): `node build.js` (primero renderiza la página con Next vía `herramientas/render-next.js` -> `app/out/`; con `ROUTERO_PUBLICO=1`: exige
 `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY`, rechaza claves secretas, exige la semilla neutra sin datos de La Popular y compila los archivos
 con hash) → escribe `dist/sitio/_headers` → `herramientas/verificar-sitio-publicado.js`. Si el verificador encuentra
 algo (clave del piloto, archivos internos, scripts en línea, `_headers` distinto de la fuente…) o faltan las variables, el build falla y **no se publica**.
@@ -70,7 +70,7 @@ el iPad) o desactivar en Settings → Builds & deployments → *Preview deployme
 - `_headers`: máximo 100 reglas y 2000 caracteres por cabecera. `_redirects`: 2000 estáticas + 100 dinámicas.
 
 Con dos proyectos, cada push a `prod` gasta 2 builds. Si se acercan al límite: desactivar vistas previas en `routero-venta` o usar
-*Build watch paths* (p. ej. `venta/*`, `app/legal/*`, `app/iconos/*` para la venta).
+*Build watch paths* (p. ej. `venta/*`, `app/legal/*`, `app/public/iconos/*` para la venta).
 
 ## 5. Probar en local lo mismo que publica Pages
 

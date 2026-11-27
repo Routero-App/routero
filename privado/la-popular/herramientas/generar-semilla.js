@@ -3,7 +3,7 @@
    herramientas/generar-semilla.js
    Lee datos/productos_fuente.txt (catálogo real CON precios) y lo fusiona con
    los catálogos oficiales en PDF (sabores y productos SIN precio, resumidos en
-   datos/SABORES_Y_CATALOGOS.md). Genera js/00-datos-semilla.js con:
+   datos/SABORES_Y_CATALOGOS.md). Genera privado/la-popular/00-datos-semilla.js con:
    configuración por defecto, catálogo agrupado en productos + variantes y
    clientes semilla reales.
 

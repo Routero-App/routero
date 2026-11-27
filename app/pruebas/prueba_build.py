@@ -21,6 +21,7 @@ import sys
 
 from playwright.sync_api import sync_playwright
 from idioma_es import IDIOMA_ES
+from ayuda_pagina import ruta_index
 from semilla_la_popular import INIT as SEMILLA_REAL, rutas_fotos   # the pilot's real catalog as fixture (privado/la-popular/)
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -126,7 +127,7 @@ def main():
             marcado.find("<script>") >= 0 and html.find("window.LP_SIN_SW = true") < html.find("/* js/"))
     css_remoto = re.findall(r"url\(\s*[\"']?(?!data:|#)([^\"')]+)", html)
     chequeo("CSS sin url() a archivos", not css_remoto, css_remoto[:5])
-    index = open(os.path.join(RAIZ, "index.html"), encoding="utf-8").read()
+    index = open(ruta_index(), encoding="utf-8").read()
     n_scripts = len(re.findall(r"<script\b[^>]*\bsrc=", index, re.I))
     n_inline = len(re.findall(r"<script>/\* [^*]+ \*/", html))
     chequeo("los %d <script src> de index.html están en línea y en el mismo orden" % n_scripts,

@@ -28,6 +28,7 @@ LP.syncEntidad = (function () {
   "use strict";
   var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   var INTERVALO = 20000, TIEMPO = 15000, PAGINA = 200, MAX_PAGINAS = 200;
+  var reintentos = LP.util.crearReintentos({ base: INTERVALO });
   var abierto = false, bloqueado = "", corriendo = null, otraVez = false, canal = null, ultimoError = "", sinRed = false;
   // Compact first sync (SYNC_COMPACTO.md). DIAS_RECIENTES is the product choice of what "recent" means: every report preset
   // (today, this week, this month, last month: at most 62 days back) stays complete; older periods show a notice and a button.
@@ -579,7 +580,7 @@ LP.syncEntidad = (function () {
   }
   /** Rechazo definitivo del servidor (regla de negocio, permisos, forma): no se reintenta. */
   function esRechazo(e) { return /^(22|23)\d{3}$/.test(e.code) || e.code === "42501" || e.code === "P0001"; }
-  function esRed(e) { return !e.code || e.status >= 500; }
+  function esRed(e) { return !e.code || e.status >= 500 || LP.util.esSobrecarga(e); }
   function pedirSesion() {
     if (LP.login && LP.login.reautenticar) LP.login.reautenticar();
     var e = new Error(LP.t("sy.d"));
@@ -1421,13 +1422,14 @@ LP.syncEntidad = (function () {
       for (var vuelta = 0; vuelta < 2; vuelta++) {
         var esperan = await enviar(c);
         var n = await traer(c);
-        sinRed = false; ultimoError = "";
+        sinRed = false; ultimoError = ""; reintentos.exito();
         if (n) refrescarPantalla();
         if (!esperan || !n) break;
       }
     } catch (e) {
       if (e.status === 401 || /^PGRST30[12]$/.test(e.code)) pedirSesion();
       ultimoError = e.message;
+      reintentos.fallo(e);   // overload (429/5xx/57014/timeouts): the next ticks are skipped with backoff; queued ops stay "pendiente"
     } finally {
       mostrar();
     }
@@ -1436,10 +1438,11 @@ LP.syncEntidad = (function () {
   function sincronizar() {
     if (!abierto || !ctx()) return Promise.resolve();
     if (corriendo) { otraVez = true; return corriendo; }
+    if (reintentos.enEspera()) return Promise.resolve();   // server overloaded: ticks, realtime and writes wait for the backoff
     corriendo = (async function () {
       try {
         while (paginaHistorial) { try { await paginaHistorial; } catch (e) { /* the history loader reports it */ } }
-        do { otraVez = false; await ciclo(); } while (otraVez && ctx());
+        do { otraVez = false; await ciclo(); } while (otraVez && ctx() && !reintentos.enEspera());
       }
       finally { corriendo = null; }
     })();
@@ -1551,7 +1554,7 @@ LP.syncEntidad = (function () {
         (cuentas().ajenas ? '<p class="aviso-caja aviso">' + LP.t("sy.1b") + '</p>' : "") +
         (sl ? '<p class="sub mt">' + LP.t("sy.1c") + ' ' + esc(sl) + ".</p>" : "") +
         (c.avisos.length ? '<h4 class="mt">' + LP.t("sy.1d") + '</h4><ul>' + c.avisos.slice(-5).map(function (a) { return "<li>" + esc(a.texto) + "</li>"; }).join("") + "</ul>" : ""),
-      botones: [{ texto: LP.t("sy.1e"), accion: function () { sincronizar(); return false; } }, { texto: LP.t("sync.12") }] });
+      botones: [{ texto: LP.t("sy.1e"), accion: function () { reintentos.exito(); sincronizar(); return false; } }, { texto: LP.t("sync.12") }] });
     LP.ui.al(m.el, "click", "[data-r]", function (b) {
       var id = b.getAttribute("data-op"), como = b.getAttribute("data-r");
       Promise.resolve(como === "descartar" ? (descartar(id), D().guardarAhora()) : resolver(id, como)).then(function () { m.cerrar(); mostrar(); panel(); });

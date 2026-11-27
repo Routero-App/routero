@@ -1,4 +1,7 @@
 -- Hallazgos de la revisión del 19 nov (1 a 9, 12 y 13) como pruebas ejecutables.
+-- Restored for the complete schema (sql.sh runs it once, on lp_final, and all findings must pass). The "before the fix" run
+-- described below needs the intermediate stage databases that no longer exist, so it is not reproduced; finding 7 was updated for
+-- 20261120000200 (see its comment).
 -- Solo usan la API que existe ANTES y DESPUÉS de 20261119000100 (rutas, ventas y abonos por RPC; membresías por rol),
 -- así que el MISMO archivo se corre dos veces desde pruebas/sql.sh:
 --   * sobre la base SIN el arreglo (lp_cc): debe FALLAR en cada hallazgo (prueba de que la prueba detecta el defecto);
@@ -145,9 +148,16 @@ do $$
 declare ea uuid := pg_temp.id('e0',1); x jsonb;
 begin
   -- el despacho (sin permiso de cambiar precio) manda 1 centavo por una caja de lista 1000: el servidor cobra la lista
+  -- Since 20261120000200 (pruebas_precio_especial.sql, 901) the server no longer silently replaces the typed price by the
+  -- list price: a price that is neither the list price nor the customer's special price needs venta:cambiar_precio and is
+  -- refused with 42501 (a manual price change). It still never accepts the client's price: nothing is saved, and the same
+  -- sale sent at the list price is charged at the list price (1000).
   perform pg_temp.como(pg_temp.u(2));
-  x := public.routero_venta_confirmar(ea, pg_temp.id('0f',70), pg_temp.venta(70, pg_temp.id('c1',1), pg_temp.id('d1',1), 1, 1));
-  if (x->>'total_centavos')::bigint <> 1000 then raise exception '7a el servidor aceptó el precio del cliente: %', x; end if;
+  perform pg_temp.falla(format($f$select public.routero_venta_confirmar(%L,%L,%L)$f$, ea, pg_temp.id('0f',70),
+    pg_temp.venta(70, pg_temp.id('c1',1), pg_temp.id('d1',1), 1, 1)), '42501');
+  if pg_temp.q('select count(*) from public.ventas where id = '''||pg_temp.id('e1',70)||'''') <> 0 then raise exception '7a la venta con precio manual no autorizado dejó filas'; end if;
+  x := public.routero_venta_confirmar(ea, pg_temp.id('0f',73), pg_temp.venta(70, pg_temp.id('c1',1), pg_temp.id('d1',1), 1, 1000));
+  if (x->>'total_centavos')::bigint <> 1000 then raise exception '7a el servidor no cobró la lista: %', x; end if;
   -- variante inactiva
   perform pg_temp.falla(format($f$select public.routero_venta_confirmar(%L,%L,%L)$f$, ea, pg_temp.id('0f',71),
     pg_temp.venta(71, pg_temp.id('c1',1), pg_temp.id('d1',2), 1, 2000)), '22023');

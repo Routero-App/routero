@@ -1,3 +1,5 @@
+-- Restored for the complete schema. The client timestamp is compared with an explicit UTC literal: the bare '2000-01-01' it used
+-- before was read in the session time zone, so the "evidence is traceable" check failed whenever PGTZ was not UTC.
 begin;
 insert into auth.users(id,email) values('a9100000-0000-4000-8000-000000000001','legal1@test.invalid'),
  ('a9100000-0000-4000-8000-000000000002','legal2@test.invalid');
@@ -49,7 +51,7 @@ select pg_temp.aceptar('f9100000-0000-4000-8000-000000000001','e9100000-0000-400
 select pg_temp.aceptar('f9100000-0000-4000-8000-000000000001','e9100000-0000-4000-8000-000000000001','login',pg_temp.docs(),true,true,'2000-01-01T00:00:00Z');
 do $$begin
  if (select count(*) from public.legal_aceptaciones)<>1 then raise exception 'idempotencia/RLS';end if;
- if not exists(select 1 from public.legal_aceptaciones where fecha_servidor>='2026-01-01' and ocurrida_cliente='2000-01-01'
+ if not exists(select 1 from public.legal_aceptaciones where fecha_servidor>='2026-01-01' and ocurrida_cliente='2000-01-01T00:00:00Z'
   and usuario_id=auth.uid() and correo_confirmado and metodo='dos_casillas_separadas_v1') then raise exception 'evidencia sin trazabilidad';end if;
  if (public.routero_legal_estado()->>'vigente')::boolean is distinct from true then raise exception 'aceptacion vigente no reconocida';end if;
  if jsonb_array_length(public.routero_legal_evidencias()->'eventos')<>1 then raise exception 'exportacion';end if;

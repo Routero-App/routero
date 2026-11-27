@@ -376,7 +376,10 @@ begin
   -- 5a. chofer 1: sus rutas/paradas, ventas VA y VB con líneas y cobros, clientes 1 y 2; NADA de VC, VD, cliente 3, inventario ni catálogo
   perform pg_temp.como(pg_temp.u(5));
   c := public.routero_cambios_desde(ea, 0, 500);
-  if pg_temp.entidades(c) <> 'clientes,lineas_venta,pagos,paradas,rutas,ventas' then raise exception '5a entidades: %', pg_temp.entidades(c); end if;
+  -- 'camiones' joined this list with 20261121000500 (bases): the driver also receives the truck of HIS routes (and no other
+  -- truck; pruebas_bases.sql 5m-5p), so the list is the old one plus 'camiones' and exactly that one truck is checked below.
+  if pg_temp.entidades(c) <> 'camiones,clientes,lineas_venta,pagos,paradas,rutas,ventas' then raise exception '5a entidades: %', pg_temp.entidades(c); end if;
+  if pg_temp.n(c,'camiones') <> 1 or not pg_temp.tiene(c,'camiones',cam) then raise exception '5a camion de su ruta: %', c; end if;
   if pg_temp.n(c,'ventas') <> 2 or not pg_temp.tiene(c,'ventas',va) or not pg_temp.tiene(c,'ventas',vb)
      or pg_temp.n(c,'lineas_venta') <> 3 or pg_temp.n(c,'pagos') <> 1 or pg_temp.n(c,'clientes') <> 2
      or not pg_temp.tiene(c,'clientes',c1) or not pg_temp.tiene(c,'clientes',c2)

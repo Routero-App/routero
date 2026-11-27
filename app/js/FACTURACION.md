@@ -2,7 +2,7 @@
 
 Open My plan → Compare plans on the web (#/plan/billing). The server requires company-management permission, checked by routero_catalogo_planes. Sellers cannot read this catalog/current subscription through the RPC. Monthly prices, team capacity and supported modules come from the server. Optional assisted setup is separate from recurring fees.
 
-Migration 20261121000800 adds planes.visible_en_web (false by default) and asistencia_centavos. The Essential, Distribution and Business plans from 00700 become visible with optional USD 99 setup; trial, retired and custom negotiated plans stay hidden. Operators can edit visibility and optional setup through Manage plans. Older operator clients preserve new fields when omitting them. Version checks, private operator authorization and before/after audit remain enforced.
+The schema (section "Subscriptions, plans, billing, Stripe and offers" of `supabase/migrations/20261125000500_routero_esquema.sql`; originally migration 20261121000800) adds planes.visible_en_web (false by default) and asistencia_centavos. The Essential, Distribution and Business plans from the earlier plans migration (00700) become visible with optional USD 99 setup; trial, retired and custom negotiated plans stay hidden. Operators can edit visibility and optional setup through Manage plans. Older operator clients preserve new fields when omitting them. Version checks, private operator authorization and before/after audit remain enforced.
 
 This is a preview, not a payment implementation. Billing/card fields and three separate consent controls are disabled, with invented placeholders. Plan/setup choices only change local preview state. Review opens an estimate; it never changes a subscription, calls a write RPC, registers consent, adds a sync operation, stores billing details or contacts a payment processor. No SDK, card token, bank integration or payment credential is introduced. Tax and the final payable total are not calculated. pagosHabilitados remains false; the catalog returns pagos_habilitados:false. No switch in this preview can activate charging.
 
@@ -16,4 +16,4 @@ Before real payments, a separate delivery must implement provider-hosted/tokeniz
 
 ## Live checkout (Nov 25, 2026)
 
-The same screen now becomes a real checkout when the operator turns online payments on (`routero_operador_pagos(true)`): Monthly/Yearly, three enabled consents, "Continue to secure payment" (Stripe Checkout) and "Manage billing" (Stripe portal). While payments are off it stays the preview described above. Setup and details: `sitio-venta/COBROS.md`.
+The same screen now becomes a real checkout when the operator turns online payments on (`routero_operador_pagos(true)`): Monthly/Yearly, three enabled consents, "Continue to secure payment" (Stripe Checkout) and "Manage billing" (Stripe portal). While payments are off it stays the preview described above. Setup and details: `venta/COBROS.md`.

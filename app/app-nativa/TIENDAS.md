@@ -2,6 +2,8 @@
 
 Para el dueño (Matías). Lenguaje sencillo. Fecha de esta guía: 21 nov 2026 (checklist actualizada el 23 nov). Meta: **18 dic 2026**.
 
+> Nota, 26 nov 2026: las rutas de esta guía (`legal/`, `js/`, `pruebas/`, `app-nativa/`, `iconos/`) son relativas a `app/` (reorganización del repositorio del 26 nov: el mapa está en el `README.md` de la raíz); `codemagic.yaml` sigue en la raíz.
+
 > **Resumen honesto (léalo primero)**
 > 1. **Bloqueo A — Eliminar cuenta:** Routero NO tiene "Eliminar mi cuenta" dentro de la app. Apple (regla 5.1.1(v)) y Google lo exigen a toda app que deja crear cuentas. Sin esto, las dos tiendas pueden rechazar la app. Propuesta en la sección 8.
 > 2. **Bloqueo B — Política de privacidad:** los documentos de `legal/` siguen en **borrador** (con `[PENDIENTE: …]`, sin responsable, sin plazos). Las dos tiendas piden una dirección web pública con la política final.
@@ -114,8 +116,8 @@ Abra `app-nativa/identidad.json`. Ejemplos válidos: `app.routero`, `com.sunombr
    Le pedirá dos contraseñas y datos. **Guarde el archivo y las contraseñas en un gestor de contraseñas y en un respaldo. NUNCA en el repositorio.** En Codemagic: Team settings → Code signing identities → Android keystores → subirlo. Ponga como nombre de referencia `routero_upload_keystore` (o cambie el nombre en `codemagic.yaml`). En Play Console active "Play App Signing" cuando se lo ofrezca: Google guarda la llave final y esta es solo la de subida.
 3. **Llave de App Store Connect (API).** App Store Connect → Usuarios y acceso → Integraciones → API de App Store Connect → Generar llave, rol **App Manager**. Descargue el `.p8` (**solo se puede descargar una vez**) y anote el *Key ID* y el *Issuer ID*. En Codemagic: Team integrations → Developer Portal → Manage keys → subirla con un nombre; ese nombre va en `codemagic.yaml` en `integrations: app_store_connect:` (hoy `<NOMBRE_LLAVE_APP_STORE_CONNECT>`). Puede que con cuenta individual solo el titular de la cuenta vea esta opción; verifíquelo.
 4. **Grupos de variables** (Codemagic → Environment variables), todos marcados Secure; los nombres están en `codemagic.yaml` y se pueden cambiar:
-   - `routero_android` (hoy vacío; más adelante `GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS` con el JSON de la cuenta de servicio de Google si activa la subida automática).
-   - `routero_ios` (hoy vacío).
+   - `routero_android` (debe definir `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY`: la URL del proyecto Supabase de Routero y su clave *publishable*; sin ellas el build de la app falla; más adelante `GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS` con el JSON de la cuenta de servicio de Google si activa la subida automática).
+   - `routero_ios` (debe definir también `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY`).
    - Variable normal `ROUTERO_PRODUCCION`: `0` mientras prueba; **`1` cuando vaya a enviar a revisión** (detiene la compilación si el texto legal sigue en borrador o si la semilla lleva clientes reales).
 5. **Firma de iOS automática:** con la llave de App Store Connect, Codemagic crea solo el certificado y el perfil (`ios_signing: distribution_type: app_store`). Primero registre el Bundle ID (Apple: Certificates, Identifiers & Profiles → Identifiers) o deje que Codemagic lo cree.
 6. **Primera subida a Google Play:** el primer AAB **se sube a mano** en Play Console (Pruebas cerradas → Crear versión). Después se puede activar el bloque `publishing: google_play` (comentado en `codemagic.yaml`; hace falta una cuenta de servicio de Google Cloud invitada en Play Console con permiso de publicar versiones; deje `submit_as_draft: true` mientras la app no esté publicada).
@@ -166,7 +168,7 @@ Con 2–3 de las pequeñas + notas de revisión claras, el riesgo baja a **bajo-
 
 Preparado en la web/app: Configuración → Mi cuenta, acceso desde Mi sesión para cualquier perfil y página pública `legal/eliminar-cuenta.html` sin instalar. Cuenta/empresa tienen confirmaciones separadas y el servidor protege el último gestor.
 
-**El bloqueo sigue abierto hasta activar y verificar el servidor.** La migración se aplica por GitHub, pero la función Edge, secreto/cron y política de retención aprobada requieren despliegue: lea [ELIMINAR_CUENTA.md](../js/ELIMINAR_CUENTA.md). No basta con que aparezca el botón.
+**El bloqueo sigue abierto hasta activar y verificar el servidor.** El esquema (la sección "Account and company deletion" de `supabase/migrations/20261125000500_routero_esquema.sql`) se aplica por GitHub, pero la función Edge, secreto/cron y política de retención aprobada requieren despliegue: lea [ELIMINAR_CUENTA.md](../js/ELIMINAR_CUENTA.md). No basta con que aparezca el botón.
 
 Para Google Play, enlace web: https://app.routerodispatch.com/legal/eliminar-cuenta.html . Complete la política de privacidad y el ciclo de respaldos; pruebe también el flujo en un dispositivo antes de enviar a revisión.
 

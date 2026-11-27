@@ -8,6 +8,8 @@ Guía para **Matías**, que va a mantener la app. Explica qué es, cómo está a
 
 Es una web app de punto de venta para **Distribuidora La Popular**, un mayorista de Philadelphia. Reemplaza a *Ring It Up* en el iPad. Tiene estas pantallas: Inicio, Punto de Venta, Ventas, Clientes, Catálogo, Inventario, Entregas, Pagos y Cobros, y Configuración. Imprime recibos térmicos en impresoras **Star Micronics** a través de la app gratuita **Star PassPRNT**, o en cualquier impresora desde el navegador.
 
+> Nota, 26 nov 2026: las rutas y los comandos de esta guía son relativos a `app/` (la web de venta está en `../venta/`, los documentos de todo el proyecto en `../docs/`, los datos reales de La Popular en `../privado/la-popular/`; el mapa completo está en el `README.md` de la raíz). Corra `node build.js`, `node pruebas/correr.js`, etc. desde `app/`, o con el prefijo `app/` desde la raíz.
+
 - Funciona **sin internet**: los datos se guardan en el propio dispositivo (ver §9).
 - Está en español y hecha para el jefe (Yronely): letra grande, botones grandes y pocos toques.
 - La versión está en `js/99-arranque.js` (`LP.VERSION`) y se ve en Configuración → Acerca de.
@@ -23,12 +25,12 @@ Es una web app de punto de venta para **Distribuidora La Popular**, un mayorista
 ## 3. Mapa de archivos
 
 ```
-lapopular-app/
+app/
   index.html              Esqueleto de la página. Carga css/ y js/ EN ORDEN (ver abajo)
   css/app.css             Todos los estilos. Colores y medidas en variables al inicio (:root)
   css/ajustes.css         Hoja extra de ajustes (se carga después de app.css)
   js/02-util.js           LP.util: esc(), dinero, fechas, CSV, ids, días hábiles…
-  js/00-datos-semilla.js  LP.semilla: GENERADO. Configuración por defecto, catálogo real y clientes semilla
+  js/00-datos-semilla.js  LP.semilla: semilla NEUTRA (solo el cliente genérico y una empresa vacía), generada desde la real que está en privado/la-popular/
   js/01-almacen.js        LP.datos: capa de datos (IndexedDB → localStorage → memoria), cálculos de venta,
                           pagos, inventario, numeración, respaldo/importación, datos DEMO
   js/recibo.js            LP.recibo: formato de recibos térmicos e impresión (PassPRNT / navegador)
@@ -55,15 +57,13 @@ lapopular-app/
   build.js                Empaquetador: genera dist/ (ver §6)
   dist/index.html         (generado) la app entera en UN archivo
   dist/sitio/             (generado) versión multiarchivo lista para subir a un hosting
-  herramientas/generar-semilla.js  Genera js/00-datos-semilla.js a partir de datos/
+  herramientas/           Herramientas de armado y comprobación (config-entorno.js, build-pages.js, cabeceras.js, verificar-*.js…)
   herramientas/generar-iconos.py   Genera los íconos con Python + PIL
-  datos/productos_fuente.txt       Catálogo real con precios por caja (fuente de la semilla)
-  datos/SABORES_Y_CATALOGOS.md     Resumen de los catálogos PDF (sabores y productos sin precio)
-  datos/SABORES_SUGERIDOS.md       Sabores extra investigados y sus fuentes
-  datos/catalogo_pdf_*.txt, lista_precios_nov2026.txt   Material de referencia
+  datos/plantillas/       Plantillas de negocio (JSON; generar-plantillas.js las pasa a js/00-plantillas-datos.js)
+  (fuera de app/) ../privado/la-popular/  Datos reales del piloto: herramientas/generar-semilla.js y semilla-privada.js, datos/productos_fuente.txt
+                          (catálogo real con precios por caja), SABORES_*.md, catalogo_pdf_*.txt, lista_precios_nov2026.txt
   pruebas/                Pruebas automáticas (ver §5) y capturas
-  ref/                    Capturas del diseño de Figma (pos.png, clientes.png, recibo.png)
-  SPEC.md                 Especificación completa
+  (fuera de app/) ../docs/SPEC.md   Especificación completa
 ```
 
 **Orden de carga** (está en `index.html`): utilidades → semilla → datos → recibos → interfaz → pantallas → arranque. Para agregar un archivo JS o CSS nuevo:
@@ -80,17 +80,17 @@ Cada pantalla se registra como `LP.pantallas.<nombre> = { render(contenedor, arg
 
 | Quiero cambiar… | Dónde |
 |---|---|
-| **Datos de la empresa y textos del recibo** (teléfono, aviso legal, línea del Soda Tax, pies) | En la app: Configuración → Empresa y recibo. Los valores de fábrica están en `herramientas/generar-semilla.js` (objeto de configuración). |
+| **Datos de la empresa y textos del recibo** (teléfono, aviso legal, línea del Soda Tax, pies) | En la app: Configuración → Empresa y recibo. Los valores de fábrica del piloto están en `privado/la-popular/herramientas/generar-semilla.js` (objeto de configuración); la semilla del código es neutra. |
 | **Etiquetas fijas del recibo** ("Subtotal:", "Firma del cliente", "PAGADO"…) | `js/recibo.js`, bloque `TEXTOS` al inicio. |
 | **Orden de los bloques del recibo** | `js/recibo.js`, función `lineasVenta()`: los bloques están numerados del 1 al 17 igual que en SPEC §5. Mueva el trozo. |
 | **Columnas, ancho, fuente, márgenes del recibo** | Columnas por papel: en la app, Configuración → Impresora (3″ = 42 y 4″ = 60 por defecto; avanzado). Fuente, margen y alto máximo de PassPRNT: `js/recibo.js`, bloque `AJUSTES`. |
 | **Colores** | `css/app.css`, variables en `:root` (`--barra`, `--acento`, `--fondo`, `--ok`, `--peligro`…). |
 | **Campos del cliente** | `js/23-clientes.js`: listas de opciones al inicio (`ESTADOS`, `FRECUENCIAS`, `CONTACTO`, `FORMAS_PAGO`), `clienteVacio()` y `formHtml()`. `leerForm` toma todos los `name=` del formulario. |
-| **Campos personalizados de clientes y productos** | En la app: Configuración → Campos personalizados (solo quien tiene `config:empresa`). Código: `js/28-campos.js` (`LP.campos`). La definición vive en `config.personalizacion.campos` (viaja con la personalización de la empresa); los valores, en `registro.campos = { <id del campo>: valor }`. Servidor: migración `20261123000500`. Los campos de productos además exigen `catalogo:editar` (cliente y servidor, migración `20261123000600`). |
-| **Numeración** (próximo ticket, recibo) | En la app: Configuración → Numeración. No deja poner un número menor al último usado. Valores de fábrica (ticket 25370, recibo 01001) en `herramientas/generar-semilla.js` (`numeracion`). |
-| **Vendedores, zonas, días de reparto, camiones, margen por caja, pedido mínimo, impuestos** | En la app: Configuración. Valores de fábrica en `herramientas/generar-semilla.js`. |
-| **Catálogo / semilla** | Edite `datos/productos_fuente.txt` o las tablas de la sección 1 de `herramientas/generar-semilla.js` (`FILAS`, `SIN_PRECIO`, `RENOMBRAR`, `EMPAQUES`…) y corra **`node herramientas/generar-semilla.js`**. Así se regenera `js/00-datos-semilla.js`, que **no** se edita a mano. Los ids no cambian al regenerar. |
-| **Sabores sugeridos** | Tabla `SABORES_SUGERIDOS` en `herramientas/generar-semilla.js` (fuentes en `datos/SABORES_SUGERIDOS.md`). Para quitar un sabor, bórrelo y regenere. En la app salen con la marca "Nuevo · sugerido" y se aceptan o quitan en Catálogo. |
+| **Campos personalizados de clientes y productos** | En la app: Configuración → Campos personalizados (solo quien tiene `config:empresa`). Código: `js/28-campos.js` (`LP.campos`). La definición vive en `config.personalizacion.campos` (viaja con la personalización de la empresa); los valores, en `registro.campos = { <id del campo>: valor }`. Servidor: `routero_private.validar_personalizacion` y `validate_custom_field_record_values` en el archivo de esquema `supabase/migrations/20261125000500_routero_esquema.sql` (originalmente migración `20261123000500`). Los campos de productos además exigen `catalogo:editar` (cliente y servidor; en el esquema, `routero_private.guardar_personalizacion`; originalmente migración `20261123000600`). |
+| **Numeración** (próximo ticket, recibo) | En la app: Configuración → Numeración. No deja poner un número menor al último usado. Valores de fábrica del piloto (ticket 25370, recibo 01001) en `privado/la-popular/herramientas/generar-semilla.js` (`numeracion`). |
+| **Vendedores, zonas, días de reparto, camiones, margen por caja, pedido mínimo, impuestos** | En la app: Configuración. Valores de fábrica del piloto en `privado/la-popular/herramientas/generar-semilla.js`. |
+| **Catálogo / semilla** | Edite `privado/la-popular/datos/productos_fuente.txt` o las tablas de la sección 1 de `privado/la-popular/herramientas/generar-semilla.js` (`FILAS`, `SIN_PRECIO`, `RENOMBRAR`, `EMPAQUES`…) y corra **`node privado/la-popular/herramientas/generar-semilla.js`** (desde la raíz). Así se regenera la semilla real `privado/la-popular/00-datos-semilla.js` (y `node privado/la-popular/herramientas/semilla-privada.js` regenera la semilla neutra `js/00-datos-semilla.js`); ninguna de las dos se edita a mano. Los ids no cambian al regenerar. |
+| **Sabores sugeridos** | Tabla `SABORES_SUGERIDOS` en `privado/la-popular/herramientas/generar-semilla.js` (fuentes en `privado/la-popular/datos/SABORES_SUGERIDOS.md`). Para quitar un sabor, bórrelo y regenere. En la app salen con la marca "Nuevo · sugerido" y se aceptan o quitan en Catálogo. |
 | **Íconos** | `python3 herramientas/generar-iconos.py` o reemplace los PNG de `iconos/` (180, 192 y 512 px). |
 
 > **Importante:** la semilla solo se usa **la primera vez** que se abre la app en un dispositivo, o después de "Borrar todo". Después mandan los datos guardados en ese dispositivo. Si cambia la semilla, los iPads que ya usan la app no ven el cambio; hay que hacerlo dentro de la app (Catálogo / Configuración) o importar por CSV.
@@ -102,7 +102,7 @@ Todo corre en local, sin instalar nada para las pruebas de Node. Las de Chrome u
 ```bash
 node pruebas/correr.js            # corre TODAS las pruebas de Node (pruebas/prueba_*.js) y resume
 node pruebas/prueba_logica.js     # cálculo de ventas en centavos, pagos, numeración, inventario…
-node pruebas/prueba_catalogo.js   # catálogo/semilla
+node ../privado/la-popular/pruebas/prueba_catalogo.js   # catálogo real del piloto (datos privados)
 node pruebas/prueba_recibo.js     # recibos: ningún renglón pasa del ancho (32–69 columnas), PassPRNT…
 
 python3 pruebas/e2e.py            # de punta a punta en Chrome sobre index.html y dist/index.html
@@ -135,7 +135,7 @@ La app es estática, así que cualquier hosting de archivos sirve. Hace falta **
 
 **Antes de publicar una versión nueva:** suba `VERSION` en `sw.js` (por ejemplo `lapopular-v1.0.1`). Si no, los iPads siguen usando la copia guardada. Conviene subir también `LP.VERSION` en `js/99-arranque.js`.
 
-Routero se publica en Cloudflare Pages desde GitHub (ver `DESPLIEGUE.md`). Estas son las formas manuales, para una copia propia.
+Routero se publica en Cloudflare Pages desde GitHub (ver [`../docs/DESPLIEGUE.md`](../docs/DESPLIEGUE.md); el build publicado necesita las variables `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY`). Estas son las formas manuales, para una copia propia.
 
 ### Opción A — GitHub Pages
 1. Cree una cuenta en github.com y un repositorio nuevo, por ejemplo `lapopular`. Si es público, cualquiera puede ver el código; los datos del negocio **no** están ahí, viven en los iPads.

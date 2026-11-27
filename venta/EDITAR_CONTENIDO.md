@@ -57,7 +57,7 @@ Los campos SEO de guías y soluciones se usan en sus páginas individuales. Las 
 
 Nunca pegues correos de visitantes, solicitudes de soporte, listas de clientes, contraseñas ni tarjetas en estos registros. Son contenido editorial que podría publicarse. Los formularios preparan correos privados y no escriben registros aquí.
 
-Los precios se generan de las migraciones: **no edites a mano `datos/planes.json`**. No publiques cambios legales, precios definitivos o cobros sin el proceso específico del proyecto.
+Los precios se generan del esquema de `supabase/migrations/`: **no edites a mano `datos/planes.json`**. No publiques cambios legales, precios definitivos o cobros sin el proceso específico del proyecto.
 
 La edición usa los permisos existentes de GitHub. No es un CMS con permisos por carpeta: alguien con escritura en el repositorio puede modificar otros archivos. El propietario administra el acceso y la revisión.
 

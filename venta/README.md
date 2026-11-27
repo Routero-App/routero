@@ -16,12 +16,12 @@ El dominio aún no está comprado: las direcciones son **configuración** (`conf
 venta/
   config.json          APP_URL (https://app.routerodispatch.com), SITE_URL, parámetro de alta, soporte, pagosHabilitados:false
   build.js             node venta/build.js  ->  venta/dist/   (también: --salida carpeta); minifica HTML y CSS (minificar.js)
-  paginas.js legal.js  HTML de las páginas y conversión de legal/*.md a HTML
+  paginas.js legal.js  HTML de las páginas y conversión de ../app/legal/*.md a HTML
   i18n/en.json es.json Diccionarios propios de la web (no usa los de la app); el armado falla si no tienen las mismas claves
   css/sitio.css        Estilos (fuentes propias, sin recursos externos)
   fonts/               Bricolage Grotesque e IBM Plex Mono (licencia OFL, con sus licencias)
   img/                 Capturas (app-*-en/es.webp), og.png, favicon.ico
-  datos/planes.json    Planes y precios GENERADOS de las migraciones (no editar a mano)
+  datos/planes.json    Planes y precios GENERADOS del esquema consolidado (`supabase/migrations/20261125000500_routero_esquema.sql`; no editar a mano)
   herramientas/        generar-planes.js, capturas.py, og.py
   COBROS.md            Diseño del cobro con Stripe Checkout (no implementado)
   capturas-revision/   Capturas de la página para revisión (las genera la prueba con --capturas)
@@ -33,7 +33,7 @@ venta/
 
 ```bash
 node venta/build.js                                # arma venta/dist/
-node venta/herramientas/generar-planes.js          # regenera datos/planes.json desde supabase/migrations (--verificar para solo comprobar)
+node venta/herramientas/generar-planes.js          # regenera datos/planes.json desde el esquema en supabase/migrations (--verificar para solo comprobar)
 python3 venta/herramientas/capturas.py             # regenera img/app-*.webp con el material de prueba aleatorio de la app (semilla fija)
 python3 venta/herramientas/og.py                   # regenera img/og.png (después de armar)
 node venta/pruebas/correr.js                       # pruebas de Node
@@ -44,13 +44,13 @@ python3 venta/pruebas/e2e_sitio_venta.py [--capturas]   # prueba en Chrome (nece
 
 ## Botones y enlaces a la app
 
-- **Start free trial** y **Buy a plan** -> `APP_URL/?crear=1`. La app (`js/15-login.js`) abre directo la pestaña **Crear cuenta**, quita el parámetro de la dirección y respeta las invitaciones y las sesiones ya iniciadas (prueba: `pruebas/e2e_login_crear.py`). También acepta `#crear`.
+- **Start free trial** y **Buy a plan** -> `APP_URL/?crear=1`. La app (`app/js/15-login.js`) abre directo la pestaña **Crear cuenta**, quita el parámetro de la dirección y respeta las invitaciones y las sesiones ya iniciadas (prueba: `app/pruebas/e2e_login_crear.py`). También acepta `#crear`.
 - **Sign in** -> `APP_URL/`. **Delete account** (pie) -> `APP_URL/legal/eliminar-cuenta.html`.
 - "Buy a plan" hoy lleva al alta porque el cobro está apagado; la página de precios lo explica. Ver `COBROS.md`.
 
 ## Precios
 
-Salen de `datos/planes.json`, generado por `herramientas/generar-planes.js` desde `supabase/migrations/*planes_membresia*.sql` y `*vista_facturacion*.sql`: Essential USD 49 / 3 personas, Distribution USD 99 / 7, Business USD 179 / 15; anual = 10 meses; persona extra USD 15; puesta en marcha USD 99; prueba de 14 días; oferta Distribution US$69 los 2 primeros meses para negocios nuevos. **Definitivos** (aprobados el 25 nov 2026, `definitivo: true`): la página de precios ya no muestra el aviso de propuesta. Si cambian las migraciones, CI falla hasta regenerar el JSON.
+Salen de `datos/planes.json`, generado por `herramientas/generar-planes.js` desde la tabla `routero_private.planes` del esquema consolidado `supabase/migrations/20261125000500_routero_esquema.sql`: Essential USD 49 / 3 personas, Distribution USD 99 / 7, Business USD 179 / 15; anual = 10 meses; persona extra USD 15; puesta en marcha USD 99; prueba de 14 días; oferta Distribution US$69 los 2 primeros meses para negocios nuevos. **Definitivos** (aprobados el 25 nov 2026, `definitivo: true`): la página de precios ya no muestra el aviso de propuesta. Si cambia el esquema, CI falla hasta regenerar el JSON.
 
 ## Cobro en línea en la web
 
@@ -58,7 +58,7 @@ Salen de `datos/planes.json`, generado por `herramientas/generar-planes.js` desd
 
 ## Legales
 
-`legal/*.md` se convierte en `/legal/terms|privacy|refunds|cookies/` (y `/es/…`): inglés y español por separado. **Publicados** (versión 2026-11-25, vigentes desde el 25 nov 2026): sin aviso de borrador, indexables y en el sitemap. Con `publicado:false` vuelven a mostrar el aviso, `noindex` y salen del sitemap.
+`app/legal/*.md` se convierte en `/legal/terms|privacy|refunds|cookies/` (y `/es/…`): inglés y español por separado. **Publicados** (versión 2026-11-25, vigentes desde el 25 nov 2026): sin aviso de borrador, indexables y en el sitemap. Con `publicado:false` vuelven a mostrar el aviso, `noindex` y salen del sitemap.
 
 ## Seguridad y privacidad
 
@@ -78,7 +78,7 @@ actualizar el enlace de eliminar cuenta que usan las tiendas cuando cambie la di
 
 ## Pendientes (Matías)
 
-- Encender el cobro en línea: cuenta de Stripe, precios, funciones y webhook (`COBROS.md`), y después `pagosHabilitados: true` aquí y en `legal/config.json`.
+- Encender el cobro en línea: cuenta de Stripe, precios, funciones y webhook (`COBROS.md`), y después `pagosHabilitados: true` aquí y en `app/legal/config.json`.
 - Impuestos sobre ventas con un contador (NY y PA gravan el software por suscripción; NJ en general no).
 - Apps de las tiendas: la web dice "coming soon" hasta que estén publicadas.
 - Recomendado: revisión de un abogado de los documentos legales (NJ/NY/PA).

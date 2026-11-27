@@ -33,7 +33,7 @@ El mapa integrado queda pendiente; el enlace externo existente depende de la vis
 Estas opciones controlan presentación, no autorización. Los perfiles y las reglas del servidor siguen limitando las rutas y acciones disponibles.
 Ocultar el saldo no revoca el permiso de cobrar: quien lo tenga puede abrir el formulario de pago, que muestra los importes necesarios.
 
-Validación: `node pruebas/prueba_ruta_chofer.js` (render real con datos simulados, agrupación, defaults, campos, HTML seguro, permisos y estados vacíos).
+Validación: `node app/pruebas/prueba_ruta_chofer.js` (render real con datos simulados, agrupación, defaults, campos, HTML seguro, permisos y estados vacíos).
 
 ## Evidencia de entrega entre dispositivos
 
@@ -47,6 +47,6 @@ El PNG se limita a 400 × 1200 píxeles y 200.022 caracteres de data URL; los no
 
 ### Orden de despliegue
 
-Aplicar primero `20261123000400_routero_entrega_evidencia.sql` al entorno Routero correspondiente; después publicar el cliente. Nunca aplicar esta migración al Supabase del piloto. Un servidor anterior rechaza las claves nuevas: no considerar finalizada una entrega entre dispositivos hasta comprobar la cola vacía y la lectura en el segundo dispositivo.
+La evidencia la valida el servidor en `routero_private.aplicar` (rama `paradas`) del archivo de esquema `supabase/migrations/20261125000500_routero_esquema.sql` (originalmente migración `20261123000400_routero_entrega_evidencia`). Aplicar primero ese esquema al entorno Routero correspondiente; después publicar el cliente. Nunca aplicar ese esquema al Supabase del piloto. Un servidor anterior rechaza las claves nuevas: no considerar finalizada una entrega entre dispositivos hasta comprobar la cola vacía y la lectura en el segundo dispositivo.
 
-Validación adicional: `pruebas/prueba_sync_entidad.js` cubre cola offline, transacción local, reconexión, preservación de firma previa y lectura en otro dispositivo. `supabase/pruebas/pruebas_entrega_evidencia.sql` se ejecuta en PostgreSQL desechable desde `supabase/pruebas/sql.sh`.
+Validación adicional: `app/pruebas/prueba_sync_entidad.js` cubre cola offline, transacción local, reconexión, preservación de firma previa y lectura en otro dispositivo. `supabase/pruebas/pruebas_entrega_evidencia.sql` se ejecuta en PostgreSQL desechable desde `supabase/pruebas/sql.sh`.

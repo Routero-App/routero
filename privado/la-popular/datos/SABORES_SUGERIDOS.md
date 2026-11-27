@@ -3,7 +3,7 @@
 Sabores **extra** de marcas que La Popular ya vende. No están en `productos_fuente.txt` ni en los PDF del catálogo, pero se consiguen fácil hoy en EE.UU.
 Criterio para incluirlos: sabor de línea permanente que aparece en el sitio oficial de la marca o en mayoristas y cadenas grandes (Costco/Costco Business, Sam's, Walmart, H-E-B, Staples). No se incluyó nada de temporada, de edición limitada, regional ni descontinuado.
 
-- Viven en la tabla `SABORES_SUGERIDOS` de `herramientas/generar-semilla.js`. Para quitar un sabor, borra la palabra y vuelve a correr `node herramientas/generar-semilla.js`.
+- Viven en la tabla `SABORES_SUGERIDOS` de `privado/la-popular/herramientas/generar-semilla.js`. Para quitar un sabor, borra la palabra y vuelve a correr `node privado/la-popular/herramientas/generar-semilla.js` (desde la raíz del repositorio).
 - **Precio heredado** = el precio de esa marca + tamaño en la hoja; nunca se inventa. Si hay dos empaques (6/8 pk), se crea una variante por empaque.
 - En la app llevan `sugerido: true`. Conviene confirmar con Sun Wholesale que el proveedor los tiene antes de ofrecerlos.
 

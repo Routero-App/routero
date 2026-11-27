@@ -15,13 +15,25 @@
 
   var b = null;          // borrador en curso
   var raiz = null;       // contenedor de la pantalla
+  var vistaMovil = "productos";   // narrow screens: which panel shows ("productos" or "carrito")
+  var masAbierto = false;         // the "More options" disclosure of the total box
+  var pagoAbierto = false;        // the payment block shows its method buttons and fields
+  var entrando = false;           // true until the first paint after opening the screen (the search field takes the focus then)
 
+  /**
+   * Payment a NEW ticket starts with: on credit (nothing collected now, the total goes to the customer's balance) when the Collections module is on,
+   * except for customers marked "cash only", who start on cash. Quotes ignore payment; edited sales and stored drafts keep their own.
+   */
+  function metodoInicial(clienteId) {
+    var c = D.cliente(clienteId || "CL-0000");
+    return mod("cobros") && !(c && c.formaPago === "Solo efectivo") ? "Crédito" : "Efectivo";
+  }
   function borradorVacio(clienteId) {
     var fecha = U.proximoDiaHabil(U.hoy());
     return {
       tipo: "venta", clienteId: clienteId || "CL-0000", lineas: [], otrosCargos: 0, descuentoModo: "$", descuentoValor: 0,
       notas: "", entrega: { fecha: fecha, camionId: null, auto: true },
-      pago: { metodo: "Efectivo", recibido: null, referencia: "" }, editandoId: null, deCotizacionId: null
+      pago: { metodo: metodoInicial(clienteId), recibido: null, referencia: "", auto: true }, editandoId: null, deCotizacionId: null
     };
   }
   // Se guarda en el acto (LP.datos ya agrupa las escrituras): así un recargar no pierde nada.
@@ -81,6 +93,7 @@
     n.descuentoValor = v.descuentoModo === "%" ? v.descuentoValor : (v.descuento || 0);
     n.notas = modo === "duplicar" ? "" : v.notas || "";
     if (modo === "editar") {
+      n.pago = { metodo: mod("cobros") ? "Crédito" : "Efectivo", recibido: null, referencia: "" };    // an editable sale has no payments: it is a credit sale, and keeps being one
       n.editandoId = v.id;
       if (v.pedidoHojaId) n.pedidoHojaId = v.pedidoHojaId;
       if (v.entrega) n.entrega = { fecha: v.entrega.fecha, camionId: v.entrega.camionId, auto: false };
@@ -94,6 +107,7 @@
     render: function (el, args, q) {
       LP.lista.reiniciar("pos");
       raiz = el;
+      vistaMovil = "productos"; masAbierto = false; pagoAbierto = false; entrando = true;
       var accion = args[0];
       b = D.meta("borradorPOS") || null;
       if (b && !b.pago) b.pago = { metodo: "Efectivo", recibido: null, referencia: "" };
@@ -143,49 +157,76 @@
       '<button type="button" class="btn btn-secundario" data-a="vaciar">' + IC.basura + LP.t("pos.i") + "</button>",
       function (btn, a) { if (a === "vaciar") vaciar(); });
 
-    var h = '<div class="pos">' +
-      /* ---- Columna izquierda: productos y líneas ---- */
-      '<div class="pos-col">' +
-      '<div id="pos-resultados" class="pos-lista"></div>' +
-      '<div class="tarjeta mt"><div class="fila-entre mb">' + (mod("cotizaciones") ? '<div class="segmentado" role="group" aria-label="' + esc(LP.t("pos.j")) + '">' +
-      '<button type="button" data-tipo="venta" class="' + (vta ? "activo" : "") + '">' + LP.t("sy.w") + '</button>' +
-      '<button type="button" data-tipo="cotizacion" class="' + (!vta ? "activo" : "") + '"' + (b.editandoId ? " disabled" : "") + ">" + LP.t("imp.3") + "</button></div>" : "<span></span>") +
-      '<span class="seccion-titulo" style="margin:0" id="pos-cuenta"></span></div>' +
-      '<div class="lineas-ticket" id="pos-lineas"></div></div>' +
-      "</div>" +
-      /* ---- Columna derecha: cliente, totales, entrega, pago ---- */
-      '<div class="pos-col pos-derecha">' +
-      '<p class="seccion-titulo">' + esc(voc("cliente", { mayus: true })) + ' ' + LP.t("pos.33") + '</p><div id="pos-cliente"></div>' +
-      '<div class="tarjeta mt-s totales" id="pos-totales">' +
-      '<div class="t-fila"><span>' + LP.t("com.17") + '</span><span class="monto" id="t-sub"></span></div>' +
-      '<div class="t-fila"><label for="pos-otros">' + LP.t("pos.k") + '</label><div class="entrada-dinero" style="width:130px"><input class="entrada" id="pos-otros" inputmode="decimal" value="' + (b.otrosCargos ? U.centavosATexto(b.otrosCargos) : "") + '" placeholder="0.00"></div></div>' +
-      (!pp ? "" : '<div class="t-fila"><label for="pos-desc">' + LP.t("pos.l") + '</label><div class="fila" style="flex-wrap:nowrap;gap:6px"><div class="segmentado" style="padding:2px"><button type="button" data-dm="$" class="' + (b.descuentoModo !== "%" ? "activo" : "") + '">$</button><button type="button" data-dm="%" class="' + (b.descuentoModo === "%" ? "activo" : "") + '">%</button></div>' +
-      '<input class="entrada" id="pos-desc" style="width:96px;text-align:right" inputmode="decimal" value="' + (b.descuentoValor ? (b.descuentoModo === "%" ? b.descuentoValor : U.centavosATexto(b.descuentoValor)) : "") + '" placeholder="0"></div></div>') +
-      (mod("impuestos") ? '<div class="t-fila"><span>' + LP.t("pos.m") + esc(cfg.impuestos.ivaPct) + "%)" + (cfg.impuestos.ivaActivo ? "" : ' <span class="terc">' + LP.t("pos.n") + '</span>') + '</span><span class="monto" id="t-iva"></span></div>' +
-      '<div class="t-fila"><span>' + esc(LP.marca.nombreImpuesto(cfg)) + (cfg.impuestos.sodaActivo ? "" : ' <span class="terc">' + LP.t("pos.n") + '</span>') + '</span><span class="monto" id="t-soda"></span></div>' : "") +
-      '<div class="t-total"><span class="etq">' + LP.t("pos.34") + '</span><span class="monto" id="t-total"></span></div>' +
-      '<div class="saldo-linea" id="t-saldo"></div>' +
-      '<div class="t-fila"><span>' + LP.t("pos.o") + ' ' + esc(voc("unidad", { plural: true })) + '</span><span class="monto" id="t-cajas"></span></div><div id="t-minimo"></div>' +
-      "</div>" +
-      (vta && mod("entregas") ? '<div class="tarjeta mt-s"><p class="seccion-titulo">' + LP.t("pos.p") + '</p><div class="mini-campos">' +
-        '<div class="campo"><label for="pos-fecha">' + LP.t("pos.q") + '</label><input type="date" id="pos-fecha" value="' + esc(b.entrega.fecha) + '"></div>' +
-        (mod("camiones") ? '<div class="campo"><label for="pos-camion">' + esc(voc("vehiculo", { mayus: true })) + '</label><select id="pos-camion"></select></div>' : "") + '</div><div id="pos-aviso-zona"></div></div>' : "") +
-      (vta ? '<div class="tarjeta mt-s"><p class="seccion-titulo">' + LP.t("pos.r") + '</p><div class="metodos" id="pos-metodos">' +
-        METODOS.filter(function (m) { return m !== "Crédito" || mod("cobros"); }).map(function (m) { return '<button type="button" data-m="' + m + '" class="' + (b.pago.metodo === m ? "activo" : "") + '">' + esc(LP.t.val(m)) + "</button>"; }).join("") + "</div>" +
-        '<div class="mini-campos mt-s" id="pos-pago-campos"><div class="campo"><label for="pos-recibido" id="pos-recibido-etq">' + LP.t("pos.s") + '</label><div class="entrada-dinero"><input id="pos-recibido" inputmode="decimal" placeholder="0.00"></div></div>' +
-        '<div class="campo" id="pos-ref-campo"><label for="pos-ref">' + LP.t("pos.t") + '</label><input id="pos-ref" value="' + esc(b.pago.referencia) + '" placeholder="' + esc(LP.t("pos.refph")) + '"></div></div>' +
-        '<div id="pos-cambio" class="mt-s"></div></div>' : "") +
-      '<div class="tarjeta mt-s"><div class="campo"><label for="pos-notas">' + LP.t("pos.u") + '</label><textarea id="pos-notas" rows="2" placeholder="' + esc(LP.t("pos.notph", { x: voc("pedido") })) + '">' + esc(b.notas) + "</textarea></div></div>" +
-      '<div id="pos-aviso-pago" class="mt-s"></div>' +
-      '<div id="pos-aviso-sinlista" class="mt-s"></div>' +
-      '<button type="button" class="btn btn-primario btn-enorme mt-s" id="pos-cobrar" data-a="cobrar"></button>' +
-      "</div></div>";
-    raiz.innerHTML = h;
+    /* Two panels: products on the left; customer, ticket lines and the total box on the right.
+       On narrow screens only one of "productos" / "carrito" shows at a time (data-vista), with a bar to switch. */
+    raiz.innerHTML = '<div class="pos' + (masAbierto ? " pos-mas-abierto" : "") + '" id="pos" data-vista="' + vistaMovil + '">' +
+      '<section class="pos-izq" aria-label="' + esc(voc("producto", { plural: true, mayus: true })) + '"><div id="pos-resultados" class="pos-lista"></div></section>' +
+      '<div class="pos-derecha">' +
+      '<section class="pos-cliente-caja" aria-label="' + esc(voc("cliente", { mayus: true })) + '"><p class="a11y-solo-lector">' + esc(voc("cliente", { mayus: true })) + " " + LP.t("pos.33") + '</p><div id="pos-cliente"></div></section>' +
+      '<section class="pos-carrito" aria-label="' + esc(LP.t("pos.cart")) + '">' + cabeceraCarritoHtml(vta) + '<div class="lineas-ticket" id="pos-lineas"></div></section>' +
+      totalesHtml(vta, pp, cfg) + "</div>" +
+      '<div class="pos-barra-movil" id="pos-barra-movil"><div class="pbm-info"><span id="pbm-cuenta" class="sub"></span><span class="monto" id="pbm-total"></span></div>' +
+      '<button type="button" class="btn btn-primario" data-a="ver-carrito">' + LP.t("pos.ver") + "</button></div></div>";
     pintarCliente();
     pintarCamiones();
     pintarLineas();
     pintarResultados();
     enlazar();
+    if (entrando) { entrando = false; enfocarBusqueda(); }
+  }
+
+  /** On devices with a mouse or keyboard the search field is ready to type; on touch screens it is left alone (no keyboard pops up). */
+  function enfocarBusqueda() {
+    var q = raiz.querySelector("#pos-q");
+    if (q && window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches) { try { q.focus({ preventScroll: true }); } catch (e) { /* nada */ } }
+  }
+
+  /** Ticket header: sale/quote switch, line count and (narrow screens) the way back to the products. */
+  function cabeceraCarritoHtml(vta) {
+    return '<div class="pos-carrito-cab"><button type="button" class="btn btn-chico solo-estrecho" data-a="ver-productos">' + IC.atras + esc(voc("producto", { plural: true, mayus: true })) + "</button>" +
+      (mod("cotizaciones") ? '<div class="segmentado" role="group" aria-label="' + esc(LP.t("pos.j")) + '">' +
+        '<button type="button" data-tipo="venta" class="' + (vta ? "activo" : "") + '">' + LP.t("sy.w") + '</button>' +
+        '<button type="button" data-tipo="cotizacion" class="' + (!vta ? "activo" : "") + '"' + (b.editandoId ? " disabled" : "") + ">" + LP.t("imp.3") + "</button></div>" : "") +
+      '<span class="seccion-titulo crece derecha" id="pos-cuenta"></span></div>';
+  }
+
+  /** Total box (always visible, bottom of the right panel): warnings, "more options", payment, total and the collect button. */
+  function totalesHtml(vta, pp, cfg) {
+    return '<div class="pos-total" id="pos-totales">' +
+      '<div class="pos-avisos"><div id="pos-aviso-zona"></div><div id="t-minimo"></div><div id="pos-aviso-pago"></div><div id="pos-aviso-sinlista"></div></div>' +
+      '<div class="pos-mas-panel" id="pos-mas-panel"' + (masAbierto ? "" : " hidden") + ">" + masHtml(vta, pp, cfg) + "</div>" +
+      (vta ? pagoHtml() : "") +
+      '<div class="pos-total-fijo"><div class="t-total">' +
+      '<button type="button" class="btn btn-secundario pos-mas-btn" id="pos-mas" data-a="mas-opciones" aria-expanded="' + (masAbierto ? "true" : "false") + '" aria-controls="pos-mas-panel">' + IC.mas + "<span>" + LP.t("pos.mas") + "</span></button>" +
+      '<div class="t-monto-col"><span class="etq">' + LP.t("pos.34") + '</span><span class="monto" id="t-total"></span><div class="saldo-linea" id="t-saldo"></div></div></div>' +
+      '<button type="button" class="btn btn-primario btn-enorme" id="pos-cobrar" data-a="cobrar"></button></div></div>';
+  }
+
+  /** Behind "More options": breakdown and tax lines, other charges, discount, delivery and notes. */
+  function masHtml(vta, pp, cfg) {
+    return '<div class="totales"><div class="t-fila"><span>' + LP.t("com.17") + '</span><span class="monto" id="t-sub"></span></div>' +
+      '<div class="t-fila"><label for="pos-otros">' + LP.t("pos.k") + '</label><div class="entrada-dinero pos-ancho-dinero"><input class="entrada" id="pos-otros" inputmode="decimal" value="' + (b.otrosCargos ? U.centavosATexto(b.otrosCargos) : "") + '" placeholder="0.00"></div></div>' +
+      (!pp ? "" : '<div class="t-fila"><label for="pos-desc">' + LP.t("pos.l") + '</label><div class="fila pos-descuento"><div class="segmentado"><button type="button" data-dm="$" class="' + (b.descuentoModo !== "%" ? "activo" : "") + '">$</button><button type="button" data-dm="%" class="' + (b.descuentoModo === "%" ? "activo" : "") + '">%</button></div>' +
+      '<input class="entrada" id="pos-desc" inputmode="decimal" value="' + (b.descuentoValor ? (b.descuentoModo === "%" ? b.descuentoValor : U.centavosATexto(b.descuentoValor)) : "") + '" placeholder="0"></div></div>') +
+      (mod("impuestos") ? '<div class="t-fila"><span>' + LP.t("pos.m") + esc(cfg.impuestos.ivaPct) + "%)" + (cfg.impuestos.ivaActivo ? "" : ' <span class="terc">' + LP.t("pos.n") + '</span>') + '</span><span class="monto" id="t-iva"></span></div>' +
+      '<div class="t-fila"><span>' + esc(LP.marca.nombreImpuesto(cfg)) + (cfg.impuestos.sodaActivo ? "" : ' <span class="terc">' + LP.t("pos.n") + '</span>') + '</span><span class="monto" id="t-soda"></span></div>' : "") +
+      '<div class="t-fila"><span>' + LP.t("pos.o") + ' ' + esc(voc("unidad", { plural: true })) + '</span><span class="monto" id="t-cajas"></span></div></div>' +
+      (vta && mod("entregas") ? '<div class="pos-grupo"><p class="seccion-titulo">' + LP.t("pos.p") + '</p><div class="mini-campos">' +
+        '<div class="campo"><label for="pos-fecha">' + LP.t("pos.q") + '</label><input type="date" id="pos-fecha" value="' + esc(b.entrega.fecha) + '"></div>' +
+        (mod("camiones") ? '<div class="campo"><label for="pos-camion">' + esc(voc("vehiculo", { mayus: true })) + '</label><select id="pos-camion"></select></div>' : "") + '</div></div>' : "") +
+      '<div class="pos-grupo"><div class="campo"><label for="pos-notas">' + LP.t("pos.u") + '</label><textarea id="pos-notas" rows="2" placeholder="' + esc(LP.t("pos.notph", { x: voc("pedido") })) + '">' + esc(b.notas) + "</textarea></div></div>";
+  }
+
+  /** Payment: a summary line (method and amount collected now) that opens the method buttons, amount received, reference and change. */
+  function pagoHtml() {
+    return '<div class="pos-pago"><button type="button" class="pos-pago-resumen" id="pos-pago-toggle" data-a="pago-opciones" aria-expanded="' + (pagoAbierto ? "true" : "false") + '" aria-controls="pos-pago-detalle">' +
+      '<span class="pp-texto"><span class="pp-metodo" id="pp-metodo"></span><span class="sub" id="pp-ahora"></span></span><span id="pp-flecha">' + (pagoAbierto ? IC.arriba : IC.abajo) + "</span></button>" +
+      '<div class="pos-pago-detalle" id="pos-pago-detalle"' + (pagoAbierto ? "" : " hidden") + ">" +
+      '<div class="metodos" id="pos-metodos" role="group" aria-label="' + esc(LP.t("pos.r")) + '">' +
+      METODOS.filter(function (m) { return m !== "Crédito" || mod("cobros"); }).map(function (m) { return '<button type="button" data-m="' + m + '" class="' + (b.pago.metodo === m ? "activo" : "") + '" aria-pressed="' + (b.pago.metodo === m ? "true" : "false") + '">' + esc(LP.t.val(m)) + "</button>"; }).join("") + "</div>" +
+      '<div class="mini-campos" id="pos-pago-campos"><div class="campo"><label for="pos-recibido" id="pos-recibido-etq">' + LP.t("pos.s") + '</label><div class="entrada-dinero"><input id="pos-recibido" inputmode="decimal" placeholder="0.00"></div></div>' +
+      '<div class="campo" id="pos-ref-campo"><label for="pos-ref">' + LP.t("pos.t") + '</label><input id="pos-ref" value="' + esc(b.pago.referencia) + '" placeholder="' + esc(LP.t("pos.refph")) + '"></div></div>' +
+      '<div id="pos-cambio"></div></div></div>';
   }
 
   function pintarCliente() {
@@ -197,7 +238,7 @@
       (!mod("cobros") ? "" : saldo > 0 ? '<div class="rojo negrita sub">' + LP.t("com.e") + ' ' + U.dinero(saldo) + " " + LP.t("pos.w") + "</div>" : saldo < 0 ? '<div class="verde negrita sub">' + LP.t("pos.x") + ' ' + U.dinero(-saldo) + "</div>" : "") +
       (c.formaPago === "Solo efectivo" ? '<div class="mt-s">' + ui.insignia(LP.t("pos.y"), "peligro") + "</div>" : "") +
       '</div><span class="sub">' + LP.t("pos.z") + '</span></button>' +
-      (favor > 0 && b.tipo === "venta" && mod("cobros") ? '<label class="casilla aviso-caja info mt-s" style="display:flex"><input type="checkbox" id="pos-afavor"' + (b.aplicarFavor !== false ? " checked" : "") +
+      (favor > 0 && b.tipo === "venta" && mod("cobros") ? '<label class="casilla aviso-caja info mt-s"><input type="checkbox" id="pos-afavor"' + (b.aplicarFavor !== false ? " checked" : "") +
         "> <span>" + LP.t("pos.10") + U.dinero(favor) + LP.t("pos.11") + "</span></label>" : "");
     var af = el.querySelector("#pos-afavor");
     if (af) af.onchange = function () { b.aplicarFavor = af.checked; cambio(); };
@@ -220,39 +261,43 @@
     } else av.innerHTML = "";
   }
 
-  function pintarLineas() {
+  /** Ticket lines: each one shows quantity × price and the line total; tapping it opens the line editor. `nueva` = index to scroll into view. */
+  function pintarLineas(nueva) {
     var el = raiz.querySelector("#pos-lineas");
     raiz.querySelector("#pos-cuenta").textContent = voc("producto", { plural: true, mayus: true }) + " " + LP.t("pos.17") + b.lineas.length + ")";
     if (!b.lineas.length) {
       el.innerHTML = ui.vacio(LP.t("pos.18"), LP.t("pos.19") + " " + voc("producto", { art: "un" }) + " " + LP.t("pos.1a"));
     } else {
-      el.innerHTML = '<div class="lt-fila lt-cab"><span>' + esc(voc("producto", { mayus: true })) + "</span><span>" + esc(voc("unidad", { plural: true, mayus: true })) + "</span>" + '<span class="derecha">' + LP.t("pos.1b") + '</span><span class="derecha">' + LP.t("com.17") + '</span><span></span></div>' +
-        b.lineas.map(function (l, i) {
-          var x = D.variante(l.varianteId);
-          // si en el Catálogo se completaron onzas/unidades, la línea las toma
-          if (x && !l.oz && x.variante.oz) l.oz = x.variante.oz;
-          if (x && !l.unidades && x.variante.unidades) l.unidades = x.variante.unidades;
-          var marca = l.especial ? '<span class="insignia info">' + LP.t("pos.1c") + '</span>' : x && x.variante.desde && !l.manual ? '<span class="insignia aviso">' + LP.t("pos.1d") + '</span>' : "";
-          var sinPrecio = !l.precio;
-          var propio = precioPropio(b.clienteId, l.varianteId);
-          if (propio) marca += (marca ? " " : "") + '<span class="insignia aviso">' + LP.t("psl.insignia") + '</span>';
-          var imp = D.config().impuestos;
-          if (imp.sodaActivo && l.aplicaSodaTax && (!l.oz || !l.unidades)) {
-            marca += (marca ? " " : "") + '<span class="insignia aviso">' + LP.t("pos.1e") + ' ' + (!l.oz && !l.unidades ? LP.t("pos.1f") : !l.oz ? "onzas" : LP.t("pos.1g")) +
-              ' ' + LP.t("pos.1h") + '</span> <a href="#/catalogo/' + esc(l.productoId) + '" class="sub">' + LP.t("pos.1i") + '</a>';
-          }
-          return '<div class="lt-fila" data-i="' + i + '">' +
-            '<div class="lt-desc">' + esc(l.descripcion) + (marca ? '<div class="mt-s">' + marca + "</div>" : "") +
-            (propio ? '<div class="sub mt-s" data-sin-lista>' + esc(LP.t("psl.linea", { p: voc("producto") })) + "</div>" : "") + "</div>" +
-            '<div class="cantidad"><button type="button" data-a="menos" aria-label="' + esc(LP.t("com.menos", { u: voc("unidad") })) + '">' + IC.menos + "</button>" +
-            '<input type="text" inputmode="numeric" pattern="[0-9]*" data-campo="cajas" value="' + l.cajas + '" aria-label="' + esc(voc("unidad", { plural: true, mayus: true })) + '">' +
-            '<button type="button" data-a="mas" aria-label="' + esc(LP.t("com.mas", { u: voc("unidad") })) + '">' + IC.mas + "</button></div>" +
-            (!puedePrecio() && !propio ? '<div class="precio-linea' + (l.especial ? " especial" : "") + '" data-precio-fijo>' + U.dinero(l.precio) + (l.especial ? ' <span class="insignia info">' + LP.t("pos.1j") + '</span>' : "") + "</div>" : '<div class="precio-linea entrada-dinero' + (l.especial ? " especial" : "") + (sinPrecio || (x && x.variante.desde && !l.manual) ? " resaltar-precio" : "") + '"><input type="text" inputmode="decimal" data-campo="precio" value="' + (l.precio ? U.centavosATexto(l.precio) : "") + '" placeholder="' + esc(LP.t("pos.precio")) + '" aria-label="' + esc(LP.t("pos.punit")) + '"></div>') +
-            '<div class="lt-sub" data-sub="' + i + '">' + U.dinero(l.cajas * l.precio) + "</div>" +
-            '<button type="button" class="btn-icono peligro" data-a="quitar" aria-label="' + esc(LP.t("com.quitar", { x: l.descripcion })) + '">' + IC.basura + "</button></div>";
-        }).join("");
+      el.innerHTML = b.lineas.map(lineaHtml).join("");
+      if (nueva !== undefined) {
+        var fila = el.querySelector('.lt-fila[data-i="' + nueva + '"]');
+        if (fila) { fila.classList.add("lt-nueva"); if (fila.scrollIntoView) fila.scrollIntoView({ block: "nearest" }); }
+      }
     }
     pintarTotales();
+  }
+
+  function lineaHtml(l, i) {
+    var x = D.variante(l.varianteId);
+    // si en el Catálogo se completaron onzas/unidades, la línea las toma
+    if (x && !l.oz && x.variante.oz) l.oz = x.variante.oz;
+    if (x && !l.unidades && x.variante.unidades) l.unidades = x.variante.unidades;
+    var marca = l.especial ? '<span class="insignia info">' + LP.t("pos.1c") + '</span>' : x && x.variante.desde && !l.manual ? '<span class="insignia aviso">' + LP.t("pos.1d") + '</span>' : "";
+    var propio = precioPropio(b.clienteId, l.varianteId);
+    if (propio) marca += (marca ? " " : "") + '<span class="insignia aviso">' + LP.t("psl.insignia") + '</span>';
+    var imp = D.config().impuestos;
+    if (imp.sodaActivo && l.aplicaSodaTax && (!l.oz || !l.unidades)) {
+      marca += (marca ? " " : "") + '<span class="insignia aviso">' + LP.t("pos.1e") + ' ' + (!l.oz && !l.unidades ? LP.t("pos.1f") : !l.oz ? "onzas" : LP.t("pos.1g")) +
+        ' ' + LP.t("pos.1h") + '</span> <a href="#/catalogo/' + esc(l.productoId) + '" class="sub">' + LP.t("pos.1i") + '</a>';
+    }
+    var fijo = !puedePrecio() && !propio;     // price read-only for this role
+    return '<div class="lt-fila' + (!l.precio ? " lt-sin-precio" : "") + '" data-i="' + i + '">' +
+      '<button type="button" class="lt-abrir" data-a="editar" aria-haspopup="dialog">' +
+      '<span class="lt-desc">' + esc(l.descripcion) + "</span>" +
+      '<span class="lt-det num"><span class="lt-cant">' + l.cajas + '</span> × <span class="lt-precio' + (l.especial ? " especial" : "") + '"' + (fijo ? " data-precio-fijo" : "") + ">" + (l.precio ? U.dinero(l.precio) : esc(LP.t("pos.precio"))) + "</span></span>" +
+      '<span class="lt-sub" data-sub="' + i + '">' + U.dinero(l.cajas * l.precio) + "</span></button>" +
+      '<button type="button" class="btn-icono peligro" data-a="quitar" aria-label="' + esc(LP.t("com.quitar", { x: l.descripcion })) + '">' + IC.basura + "</button>" +
+      (marca || propio ? '<div class="lt-marcas">' + marca + (propio ? '<div class="sub" data-sin-lista>' + esc(LP.t("psl.linea", { p: voc("producto") })) + "</div>" : "") + "</div>" : "") + "</div>";
   }
 
   function pintarResultados() {
@@ -260,8 +305,16 @@
     LP.lista.montar(el, {
       ctx: "pos", idQ: "pos-q", placeholder: LP.t("pos.1k") + " " + voc("producto") + LP.t("pos.1l"), clienteId: b.clienteId, mostrarSinBuscar: false,
       vista: LP.pers.vistaPos().vista, mostrar: { foto: LP.pers.vistaPos().foto, existencias: LP.pers.vistaPos().existencias, precio: LP.pers.vistaPos().precio, sku: LP.pers.vistaPos().sku },
-      alElegir: function (x) { LP.comun.selectorVariante(x.producto, { variante: x.variante, clienteId: b.clienteId, alAgregar: agregarLinea }); },
-      alElegirProducto: function (p) { LP.comun.selectorVariante(p, { clienteId: b.clienteId, alAgregar: agregarLinea }); },
+      // "New mode" (default): a tap opens the quantity chooser. "Traditional method": a tap adds one unit at once (Personalize → Views).
+      alElegir: function (x) {
+        if (LP.pers.modoToque() === "tradicional") agregarPorToque(x);
+        else LP.comun.selectorVariante(x.producto, { variante: x.variante, clienteId: b.clienteId, alAgregar: agregarLinea });
+      },
+      alElegirProducto: function (p) {   // grouped view: in traditional mode a product with one active presentation is added at once; otherwise the pack picker opens
+        var activas = p.variantes.filter(function (v) { return v.activo !== false; });
+        if (LP.pers.modoToque() === "tradicional" && activas.length === 1) agregarPorToque({ producto: p, variante: activas[0] });
+        else LP.comun.selectorVariante(p, { clienteId: b.clienteId, alAgregar: agregarLinea });
+      },
       vacioHtml: function (q) { return ui.vacio(q ? LP.t("com.h") + " " + voc("producto", { plural: true }) + " " + LP.t("pos.1m") + q + "”" : LP.t("com.h") + " " + voc("producto", { plural: true }), LP.t("com.j") + " " + voc("producto", { art: "el" }) + " " + LP.t("pos.1n"), '<a class="btn" href="#/catalogo/nuevo">+ ' + esc(voc.nuevo("producto")) + "</a>"); },
       htmlProducto: function (ps) {
         return '<div class="resultados-productos">' + ps.map(function (g) {
@@ -300,6 +353,10 @@
       saldoEl.innerHTML = queda > 0 ? '<span class="rojo">' + LP.t("pos.1s") + ' ' + U.dinero(queda) + "</span>" : t.total > 0 ? '<span class="verde">' + LP.t("pos.1t") + '</span>' : "";
       boton.textContent = b.pago.metodo === "Crédito" || recibido <= 0 ? LP.t("pos.1u") + " " + U.dinero(t.total) :
         recibido < t.total ? LP.t("fx.cobrar", { monto: U.dinero(recibido) }) + " " + LP.t("pos.1v") : LP.t("fx.cobrar", { monto: U.dinero(t.total) });
+      // Collapsed payment block: always says the method and what is collected now (so a credit sale is never taken for cash, or the other way round)
+      raiz.querySelector("#pp-metodo").textContent = LP.t("pos.pagoetq", { m: LP.t.val(b.pago.metodo) });
+      raiz.querySelector("#pp-ahora").textContent = LP.t("pos.ahora", { x: U.dinero(Math.max(0, Math.min(recibido, t.total))) }) +
+        (b.pago.metodo === "Efectivo" && recibido > t.total && t.total > 0 ? " · " + LP.t("pos.1z") + " " + U.dinero(recibido - t.total) : "");
       // Campo de monto: si la persona no lo tocó, sigue al total
       var inp = raiz.querySelector("#pos-recibido");
       if (inp && b.pago.recibido === null && document.activeElement !== inp) inp.value = b.pago.metodo === "Crédito" ? "" : U.centavosATexto(t.total);
@@ -324,6 +381,8 @@
     var propias = avisoPrecioPropio(revisarPrecios(b).propias);
     raiz.querySelector("#pos-aviso-sinlista").innerHTML = propias ? '<div class="aviso-caja aviso" role="alert" data-aviso-sin-lista>' + IC.alerta + "<span>" + esc(propias) + "</span></div>" : "";
     boton.disabled = !b.lineas.length;
+    pon("#pbm-cuenta", U.plural(b.lineas.length, LP.t("pl.producto"), LP.t("pl.productos")));
+    pon("#pbm-total", U.dinero(t.total));
   }
 
   function montoRecibido(t) {
@@ -351,56 +410,48 @@
     ui.al(raiz, "click", "[data-m]", function (btn) {
       b.pago.metodo = btn.getAttribute("data-m");
       b.pago.recibido = null;
-      raiz.querySelectorAll("[data-m]").forEach(function (x) { x.classList.toggle("activo", x === btn); });
+      delete b.pago.auto;
+      raiz.querySelectorAll("[data-m]").forEach(function (x) { x.classList.toggle("activo", x === btn); x.setAttribute("aria-pressed", x === btn ? "true" : "false"); });
       cambio(); pintarTotales();
     });
     ui.al(raiz, "click", "[data-a]", function (btn, ev) {
       var a = btn.getAttribute("data-a");
       var fila = btn.closest("[data-i]"), i = fila ? +fila.getAttribute("data-i") : -1;
-      if (a === "menos" || a === "mas") {
-        var l = b.lineas[i];
-        l.cajas = Math.max(1, l.cajas + (a === "mas" ? 1 : -1));
-        fila.querySelector('[data-campo="cajas"]').value = l.cajas;
-        actualizarSubLinea(i); cambio();
-      } else if (a === "quitar") quitarLinea(i);
+      if (a === "editar") editarLinea(i);
+      else if (a === "quitar") quitarLinea(i);
       else if (a === "cliente") LP.comun.elegirCliente({ alElegir: ponerCliente });
       else if (a === "vaciar") vaciar();
       else if (a === "cobrar") cobrar();
+      else if (a === "ver-carrito" || a === "ver-productos") cambiarVista(a === "ver-carrito" ? "carrito" : "productos");
+      else if (a === "pago-opciones") {
+        pagoAbierto = !pagoAbierto;
+        btn.setAttribute("aria-expanded", pagoAbierto ? "true" : "false");
+        btn.querySelector("#pp-flecha").innerHTML = pagoAbierto ? IC.arriba : IC.abajo;
+        raiz.querySelector("#pos-pago-detalle").hidden = !pagoAbierto;
+      }
+      else if (a === "mas-opciones") {
+        masAbierto = !masAbierto;
+        btn.setAttribute("aria-expanded", masAbierto ? "true" : "false");
+        btn.firstChild.outerHTML = masAbierto ? IC.menos : IC.mas;
+        raiz.querySelector("#pos-mas-panel").hidden = !masAbierto;
+        raiz.querySelector("#pos").classList.toggle("pos-mas-abierto", masAbierto);
+      }
       else if (a === "usar-fecha") { b.entrega.fecha = btn.getAttribute("data-f"); var fch = raiz.querySelector("#pos-fecha"); if (fch) fch.value = b.entrega.fecha; cambio(); pintarCamiones(); }
     });
+  }
+
+  /** Narrow screens: switch between the product list and the ticket. */
+  function cambiarVista(v) {
+    vistaMovil = v;
+    raiz.querySelector("#pos").setAttribute("data-vista", v);
+    window.scrollTo(0, 0);
+    var destino = raiz.querySelector(v === "carrito" ? '.lt-abrir, #pos-cobrar' : "#pos-q");
+    if (destino && destino.focus) { try { destino.focus({ preventScroll: true }); } catch (e) { /* nada */ } }
   }
 
   function enlazar() {
     enlazarUnaVez();
 
-    // Campos de las líneas
-    raiz.querySelector("#pos-lineas").addEventListener("input", function (ev) {
-      var fila = ev.target.closest("[data-i]"); if (!fila) return;
-      var i = +fila.getAttribute("data-i"), l = b.lineas[i], campo = ev.target.getAttribute("data-campo");
-      if (campo === "cajas") { var n = U.aEntero(ev.target.value); if (n !== null && n >= 0) l.cajas = n; }
-      if (campo === "precio") {
-        var p = U.aCentavos(ev.target.value);
-        if (p === null && !String(ev.target.value).trim()) p = 0;      // campo vacío = sin precio: no queda el anterior escondido (bloquea cobrar)
-        if (p !== null && p >= 0) {
-          l.precio = p; l.manual = true;
-          var pe = D.precioPara(b.clienteId, l.varianteId);
-          l.especial = pe.especial && pe.precio === p;
-          fila.querySelector(".precio-linea").classList.toggle("especial", l.especial);
-          fila.querySelector(".precio-linea").classList.toggle("resaltar-precio", !p);
-        }
-      }
-      actualizarSubLinea(i); cambio();
-    });
-    raiz.querySelector("#pos-lineas").addEventListener("change", function (ev) {
-      var fila = ev.target.closest("[data-i]"); if (!fila) return;
-      var l = b.lineas[+fila.getAttribute("data-i")];
-      if (ev.target.getAttribute("data-campo") === "cajas") {
-        if (!l.cajas) l.cajas = 1;
-        ev.target.value = l.cajas;
-      }
-      if (ev.target.getAttribute("data-campo") === "precio" && l.precio) ev.target.value = U.centavosATexto(l.precio);
-      actualizarSubLinea(+fila.getAttribute("data-i")); cambio();
-    });
     raiz.querySelector("#pos-otros").addEventListener("input", function (ev) {
       var c = U.aCentavos(ev.target.value); b.otrosCargos = c && c > 0 ? c : 0; cambio(); pintarTotales();
     });
@@ -426,25 +477,120 @@
     });
   }
 
-  function actualizarSubLinea(i) {
-    var l = b.lineas[i];
-    var s = raiz.querySelector('[data-sub="' + i + '"]');
-    if (s) s.textContent = U.dinero(l.cajas * l.precio);
-    pintarTotales();
-  }
-
+  /** Adds a presentation to the ticket. Returns { indice, nueva } (nueva = a new line was created) or null when the stock rule blocks it. */
   function agregarLinea(x) {
     var p = x.producto, v = x.variante;
-    if (sinExistencias(v.id, x.cajas, -1)) { avisoSinExistencias(D.descripcion(p, v)); return; }
-    var existente = b.lineas.filter(function (l) { return l.varianteId === v.id && l.precio === x.precio; })[0];
+    if (sinExistencias(v.id, x.cajas, -1)) { avisoSinExistencias(D.descripcion(p, v)); return null; }
+    var existente = b.lineas.filter(function (l) { return l.varianteId === v.id && l.precio === x.precio; })[0], nueva = !existente;
     if (existente) existente.cajas += x.cajas;
     else b.lineas.push({
       productoId: p.id, varianteId: v.id, descripcion: D.descripcion(p, v), cajas: x.cajas, precio: x.precio,
       unidades: v.unidades || null, oz: v.oz || null, aplicaSodaTax: !!p.aplicaSodaTax, sku: v.sku || "",
       especial: !!x.especial, manual: !x.especial && x.precio !== x.precioLista
     });
-    cambio(); pintarLineas();
-    ui.toast(LP.t("pos.23") + " " + x.cajas + " × " + D.descripcion(p, v));
+    var indice = existente ? b.lineas.indexOf(existente) : b.lineas.length - 1;
+    cambio(); pintarLineas(indice);
+    ui.toast(LP.t("pos.23") + " " + x.cajas + " × " + D.descripcion(p, v), { grupo: "pos-agregado" });
+    return { indice: indice, nueva: nueva };
+  }
+
+  /** A tap on a presentation in the list: quantity 1 at the price this customer pays (or +1 on the line that already has it). */
+  function agregarPorToque(x) {
+    var v = x.variante, pe = D.precioPara(b.clienteId, v.id), falta = !!v.sinPrecio && !pe.especial;
+    var r = agregarLinea({ producto: x.producto, variante: v, cajas: 1, precio: falta ? 0 : pe.precio, especial: pe.especial, precioLista: v.precio });
+    if (r && falta) editarLinea(r.indice, { nuevo: r.nueva });      // no price yet: ask for it right away, as the old picker did
+  }
+
+  /* ------------------------------------------------------------------
+     Editor de una línea del ticket (diálogo): cantidad, precio (solo si las reglas lo permiten), total en vivo, quitar
+     ------------------------------------------------------------------ */
+  function editorLineaHtml(l, x, pe, editable, propio) {
+    var falta = !l.precio, desde = !!(x && x.variante.desde && !l.manual);
+    return '<div class="rejilla r2"><div><p class="seccion-titulo">' + esc(voc("unidad", { plural: true, mayus: true })) + "</p>" +
+      '<div class="cant-grande"><button type="button" data-c="-1" aria-label="' + esc(LP.t("com.menos", { u: voc("unidad") })) + '">' + IC.menos + "</button>" +
+      '<input type="text" inputmode="numeric" pattern="[0-9]*" id="le-cajas" value="' + l.cajas + '" aria-label="' + esc(voc("unidad", { plural: true, mayus: true })) + '"' + (editable && falta ? "" : " data-autofocus") + ">" +
+      '<button type="button" data-c="1" aria-label="' + esc(LP.t("com.mas", { u: voc("unidad") })) + '">' + IC.mas + "</button></div>" +
+      '<div class="teclado mt-s">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, "borrar", 0, "+10"].map(function (k) {
+        return '<button type="button" data-k="' + k + '"' + (k === "borrar" ? ' class="teclado-texto"' : "") + ">" + (k === "borrar" ? esc(LP.t("com.borrar")) : k) + "</button>";
+      }).join("") + "</div></div>" +
+      '<div><p class="seccion-titulo">' + LP.t("com.y") + " " + esc(voc("unidad")) + "</p>" +
+      '<div class="campo"><div class="entrada-dinero' + (falta || desde ? " resaltar-precio" : "") + '">' +
+      '<input type="text" inputmode="decimal" id="le-precio" value="' + (l.precio ? U.centavosATexto(l.precio) : "") + '" placeholder="0.00" aria-label="' + esc(LP.t("com.pxu", { u: voc("unidad") })) + '"' +
+      (editable ? (falta ? " data-autofocus" : "") : ' readonly data-precio-fijo title="' + esc(LP.t("com.pfijo")) + '"') + "></div>" +
+      (falta && editable ? '<div class="aviso-caja aviso mt-s"' + (propio ? " data-aviso-sin-lista" : "") + ">" + IC.alerta + "<span>" + (propio ? esc(LP.t("psl.linea", { p: voc("producto") })) :
+        LP.t("com.s") + " " + voc("producto") + " " + LP.t("com.z") + " " + LP.t("com.10") + " " + voc("unidad") + " " + LP.t("com.11")) + "</span></div>" : "") +
+      (!falta && propio ? '<div class="aviso-caja aviso mt-s" data-aviso-sin-lista>' + IC.alerta + "<span>" + esc(LP.t("psl.linea", { p: voc("producto") })) + "</span></div>" : "") +
+      (!falta && desde && editable ? '<div class="aviso-caja aviso mt-s">' + IC.alerta + "<span>" + LP.t("com.13") + "</span></div>" : "") +
+      (l.especial ? '<div class="aviso-caja info mt-s">' + LP.t("com.14") + " " + esc(voc("cliente")) + ".</div>" : "") +
+      "</div>" +
+      (LP.pers.modulo("inventario") && x ? '<div class="mt"><div class="sub">' + LP.t("com.16") + " " + LP.comun.textoExistencias(x.variante) + "</div></div>" : "") +
+      '<div class="mt"><div class="sub">' + LP.t("com.17") + '</div><div id="le-sub" class="negrita azul num pos-sub-grande"></div></div></div></div>';
+  }
+
+  /** op.nuevo: the line was just created by a tap that still needs its price; cancelling removes it again. */
+  function editarLinea(i, op) {
+    op = op || {};
+    var l = b.lineas[i];
+    if (!l) return;
+    var x = D.variante(l.varianteId), pe = D.precioPara(b.clienteId, l.varianteId);
+    var propio = precioPropio(b.clienteId, l.varianteId), editable = puedePrecio() || propio;
+    var hecho = false, primerToque = true;
+    var m = ui.modal({
+      titulo: l.descripcion, tam: "grande", html: editorLineaHtml(l, x, pe, editable, propio),
+      botones: (op.nuevo ? [] : [{ texto: LP.t("pos.quitarl"), clase: "btn-peligro", accion: function () { hecho = true; quitarLinea(i); } }]).concat([
+        { texto: LP.t("app.a") },
+        { texto: LP.t("pos.guardarl"), clase: "btn-primario btn-grande", id: "le-guardar", accion: function () { return guardar(); } }
+      ]),
+      alCerrar: function () {
+        if (!hecho && op.nuevo) { b.lineas.splice(i, 1); cambio(); pintarLineas(); }
+        var intentos = 0;
+        (function devolverFoco() {       // the page behind the dialog is inert until 18-accesibilidad.js lifts it (a moment after the dialog goes), so retry briefly
+          var fila = raiz && raiz.isConnected ? raiz.querySelector('.lt-fila[data-i="' + i + '"] .lt-abrir') : null;
+          var vuelta = fila || (raiz && raiz.isConnected && raiz.querySelector("#pos-q"));
+          if (!vuelta || document.querySelector(".modal-capa")) return;
+          try { vuelta.focus({ preventScroll: true }); } catch (e) { /* nada */ }
+          if (document.activeElement !== vuelta && ++intentos < 20) setTimeout(devolverFoco, 25);
+        })();
+      }
+    });
+    var cajasEl = m.el.querySelector("#le-cajas"), precioEl = m.el.querySelector("#le-precio"), subEl = m.el.querySelector("#le-sub");
+    [cajasEl, precioEl].forEach(function (c) { c.addEventListener("focus", function () { try { c.select(); } catch (e) { /* nada */ } }); });
+    function sub() {
+      var pr = editable ? U.aCentavos(precioEl.value) : l.precio, n = U.aEntero(cajasEl.value) || 0;
+      subEl.textContent = pr === null ? "—" : U.dinero(pr * n);
+    }
+    function ponerCajas(n) { cajasEl.value = Math.max(0, Math.min(99999, n)); sub(); }
+    ui.al(m.el, "click", "[data-c]", function (btn) { primerToque = false; ponerCajas((U.aEntero(cajasEl.value) || 0) + +btn.getAttribute("data-c")); });
+    ui.al(m.el, "click", "[data-k]", function (btn) {
+      var k = btn.getAttribute("data-k"), act = String(cajasEl.value || "");
+      if (k === "borrar") ponerCajas(U.aEntero(act.slice(0, -1)) || 0);
+      else if (k === "+10") ponerCajas((U.aEntero(act) || 0) + 10);
+      else ponerCajas(U.aEntero((primerToque ? "" : act) + k) || 0);       // the first digit replaces the quantity that was there
+      primerToque = false;
+    });
+    m.el.addEventListener("input", function (ev) { if (ev.target === cajasEl) primerToque = false; sub(); });
+    m.el.addEventListener("keydown", function (ev) {       // Enter confirms (Escape cancels: the dialog already does that)
+      if (ev.key === "Enter" && ev.target.tagName === "INPUT") { ev.preventDefault(); m.el.querySelector("#le-guardar").click(); }
+    });
+    sub();
+
+    function guardar() {
+      var n = U.aEntero(cajasEl.value);
+      if (!n || n < 1) { ui.toast(LP.t("com.1c") + " " + voc("unidad", { plural: true }) + " " + LP.t("com.1d"), { tipo: "aviso" }); cajasEl.focus(); return false; }
+      var precio = l.precio;
+      if (editable) {
+        precio = U.aCentavos(precioEl.value);
+        if (precio === null || precio <= 0) { precioEl.focus(); ui.toast(LP.t("com.10") + " " + voc("unidad") + ".", { tipo: "aviso" }); return false; }
+      }
+      if (sinExistencias(l.varianteId, n, i)) { avisoSinExistencias(l.descripcion); return false; }
+      l.cajas = n;
+      if (precio !== l.precio) {
+        l.precio = precio; l.manual = true;
+        var pe2 = D.precioPara(b.clienteId, l.varianteId);
+        l.especial = pe2.especial && pe2.precio === precio;
+      }
+      hecho = true; cambio(); pintarLineas(i);
+    }
   }
 
   function quitarLinea(i) {
@@ -462,6 +608,7 @@
       return;
     }
     b.clienteId = c.id;
+    if (b.pago && b.pago.auto) { b.pago.metodo = metodoInicial(c.id); b.pago.recibido = null; }    // payment not chosen by hand: follows the customer
     // re-precio de las líneas que no se cambiaron a mano (precio especial del nuevo cliente)
     b.lineas.forEach(function (l) {
       var pe = D.precioPara(c.id, l.varianteId);

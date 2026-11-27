@@ -247,12 +247,63 @@ button.fila-lista { width: 100%; background: transparent; border-left: 0; border
 .toast-deshacer { background: transparent; border: 1px solid rgba(255,255,255,.4); color: #fff; border-radius: 8px; min-height: 44px; padding: 0 14px; font-weight: 700; cursor: pointer; }
 
 /* ---------------- Punto de Venta ---------------- */
-.pos { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start; }
-.pos-col { min-width: 0; }
-/* En iPad horizontal la columna derecha se desplaza sola y el botón COBRAR queda siempre a la vista */
-.pos-derecha { position: sticky; top: calc(var(--alto-enc, 82px) + 16px); max-height: calc(100vh - var(--alto-enc, 82px) - 32px); overflow-y: auto; -webkit-overflow-scrolling: touch;
-  padding-bottom: 0; overscroll-behavior: contain; }
-.pos-derecha #pos-cobrar { position: sticky; bottom: 0; box-shadow: 0 -8px 16px var(--fondo); }
+/* Una sola columna por defecto (teléfono, iPad vertical, texto grande): productos O ticket, con una barra para cambiar de uno a otro.
+   En pantalla ancha y texto normal se pasa a dos paneles más abajo (@media min-width 1024). */
+.pos { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.pos-derecha { display: contents; }
+.pos-cliente-caja { order: 1; min-width: 0; }
+.pos-izq { order: 2; min-width: 0; }
+.pos-carrito { order: 3; min-width: 0; }
+.pos-total { display: contents; }
+.pos-avisos, .pos-mas-panel, .pos-pago { order: 4; min-width: 0; }
+.pos-total-fijo { order: 5; min-width: 0; }
+.pos-barra-movil { order: 6; }
+.pos[data-vista="productos"] .pos-carrito, .pos[data-vista="productos"] .pos-total { display: none; }
+.pos[data-vista="carrito"] .pos-izq, .pos[data-vista="carrito"] .pos-barra-movil { display: none; }
+.pos-barra-movil { position: sticky; bottom: var(--pos-inf, 0px); z-index: 5; display: flex; align-items: center; gap: 12px; justify-content: space-between;
+  background: var(--sup); border: 1px solid var(--borde); border-radius: var(--r3); padding: 8px 8px 8px 16px; box-shadow: 0 -8px 16px var(--fondo); }
+.pbm-info { display: flex; flex-direction: column; min-width: 0; }
+.pbm-info .monto { font-size: 1.375rem; font-weight: 800; color: var(--acento); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.pos-barra-movil .btn { min-height: 52px; flex: none; }
+.pos-carrito-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.pos-carrito-cab .seccion-titulo { margin: 0; }
+.pos-carrito, .pos-cliente-caja .cliente-sel { background: var(--sup); }
+.pos-carrito { border: 1px solid var(--borde); border-radius: var(--r3); padding: 12px; }
+.pos-mas-panel { border: 1px solid var(--borde); border-radius: var(--r3); padding: 12px; background: var(--sup); }
+.pos-avisos > div:empty { display: none; }
+.pos-avisos { display: flex; flex-direction: column; gap: 8px; }
+.pos-mas-btn { justify-content: flex-start; flex: none; }
+.pos-total-fijo .t-total { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.t-monto-col { display: flex; flex-direction: column; align-items: flex-end; margin-left: auto; min-width: 0; }
+.t-monto-col .etq { font-size: 0.75rem; line-height: 1; }
+.t-monto-col .monto { font-size: 2.125rem; }
+.t-monto-col .saldo-linea { margin-top: 0; }
+.pos-mas-panel { display: flex; flex-direction: column; gap: 10px; }
+.pos-mas-panel[hidden] { display: none; }
+.pos-grupo { border-top: 1px solid var(--borde); padding-top: 10px; }
+.pos-ancho-dinero { width: 130px; }
+.pos-descuento { flex-wrap: nowrap; gap: 6px; }
+.pos-descuento .segmentado { padding: 2px; }
+.pos-descuento .entrada { width: 96px; text-align: right; }
+.pos-pago-resumen { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 52px; padding: 6px 12px; text-align: left; background: var(--sup); border: 1px solid var(--borde); border-radius: var(--r2); cursor: pointer; }
+.pos-pago-resumen:hover { border-color: var(--acento); }
+.pp-texto { display: flex; flex-direction: column; min-width: 0; }
+.pp-metodo { font-weight: 700; }
+.pos-pago-detalle { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.pos-pago-detalle[hidden] { display: none; }
+.pers-toque { border: 1px solid var(--borde); border-radius: var(--r2); padding: 12px; margin-inline: 0; }
+.pers-toque legend { font-weight: 700; padding: 0 6px; }
+.pers-toque-op { align-items: flex-start; min-height: 44px; }
+.pers-toque-op > span { display: flex; flex-direction: column; }
+.pos-pago .metodos { display: flex; flex-wrap: wrap; }
+.pos-pago .metodos { gap: 6px; }
+.pos-pago .metodos button { flex: 1 1 52px; min-height: 44px; padding: 0 2px; font-size: 0.875rem; }
+.pos-pago .mini-campos .campo > label { font-size: 0.75rem; }
+.pos-pago #pos-cambio:empty { display: none; }
+.pos-total-fijo { position: sticky; bottom: var(--pos-inf, 0px); background: var(--sup); border: 1px solid var(--borde); border-radius: var(--r3); padding: 8px 12px 12px; box-shadow: 0 -8px 16px var(--fondo); }
+.pos-total-fijo .t-total { border-top: 0; margin-top: 0; padding-top: 0; }
+.pos-total-fijo .btn-enorme { min-height: 56px; margin-top: 8px; }
+.solo-estrecho { display: inline-flex; }
 .resultados-productos { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-top: 12px; }
 .tarjeta-producto { display: flex; flex-direction: column; gap: 4px; text-align: left; border: 1px solid var(--borde); border-radius: var(--r2);
   background: var(--sup); padding: 12px; min-height: 92px; cursor: pointer; }
@@ -260,23 +311,23 @@ button.fila-lista { width: 100%; background: transparent; border-left: 0; border
 .tarjeta-producto .tp-nombre { font-weight: 700; font-size: 0.9375rem; line-height: 1.25; }
 .tarjeta-producto .tp-det { font-size: 0.75rem; color: var(--texto-2); }
 .tarjeta-producto .tp-precio { margin-top: auto; font-weight: 700; font-variant-numeric: tabular-nums; }
-/* Cada línea del ticket: descripción arriba (ancho completo) y debajo cajas · precio · subtotal */
-.lineas-ticket .lt-fila { display: grid; grid-template-columns: 116px 104px minmax(0, 1fr) 44px;
-  grid-template-areas: "d d d x" "c p s s"; gap: 8px 10px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--borde); }
-.lineas-ticket .lt-fila > :nth-child(1) { grid-area: d; }
-.lineas-ticket .lt-fila > :nth-child(2) { grid-area: c; }
-.lineas-ticket .lt-fila > :nth-child(3) { grid-area: p; }
-.lineas-ticket .lt-fila > :nth-child(4) { grid-area: s; }
-.lineas-ticket .lt-fila > :nth-child(5) { grid-area: x; align-self: start; justify-self: end; }
-.lineas-ticket .lt-cab { display: none !important; }
-.lt-desc { font-weight: 600; line-height: 1.3; }
-.lt-desc .sub { font-weight: 400; }
-.lt-sub { text-align: right; font-weight: 700; font-size: 1.0625rem; color: var(--info); font-variant-numeric: tabular-nums; }
-.cantidad { display: flex; align-items: center; border: 1px solid var(--borde); border-radius: var(--r2); overflow: hidden; height: 44px; }
-.cantidad button { width: 40px; height: 44px; border: 0; background: #F1F4F7; cursor: pointer; display: flex; align-items: center; justify-content: center; flex: none; }
-.cantidad input { width: 100%; min-width: 0; border: 0; text-align: center; font-weight: 700; font-size: 1rem; height: 44px; padding: 0; font-variant-numeric: tabular-nums; outline: none; }
-.precio-linea input { width: 100%; min-height: 44px; border: 1px solid var(--borde); border-radius: var(--r2); text-align: right; padding: 0 10px; font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
-.precio-linea.especial input { border-color: var(--info); background: var(--info-suave); }
+/* Una línea del ticket: un botón (descripción, cantidad × precio, total) que abre el editor, y quitar */
+.lt-fila { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 2px 8px; align-items: center; padding: 3px 0; border-bottom: 1px solid var(--borde); }
+.lt-fila:last-child { border-bottom: 0; }
+.lt-abrir { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "d s" "p s"; gap: 2px 12px; align-items: center; text-align: left; width: 100%;
+  min-height: 52px; padding: 4px 8px; border: 1px solid transparent; border-radius: var(--r2); background: transparent; cursor: pointer; }
+.lt-abrir:hover { background: #FAFBFC; border-color: var(--borde); }
+.lt-desc { grid-area: d; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.lt-det { grid-area: p; font-size: 0.875rem; color: var(--texto-2); }
+.lt-det .lt-cant { font-weight: 700; color: var(--texto); }
+.lt-precio.especial { color: var(--info); font-weight: 600; }
+.lt-sin-precio .lt-precio { color: var(--aviso-texto); font-weight: 700; }
+.lt-sub { grid-area: s; text-align: right; font-weight: 700; font-size: 1.0625rem; color: var(--info-texto); font-variant-numeric: tabular-nums; }
+.lt-marcas { grid-column: 1 / -1; padding: 0 8px 4px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.lt-marcas .sub { flex-basis: 100%; }
+.lt-nueva .lt-abrir { background: var(--acento-suave); }
+.pos-sub-grande { font-size: 1.5rem; }
+.teclado-texto { font-size: 1rem; }
 .totales .t-fila { display: flex; justify-content: space-between; align-items: center; min-height: 34px; font-size: 0.9375rem; color: var(--texto-2); gap: 8px; }
 .totales .t-fila .monto { color: var(--texto); font-weight: 600; }
 .t-total { border-top: 1px solid var(--borde); margin-top: 8px; padding-top: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -347,6 +398,7 @@ button.fila-lista { width: 100%; background: transparent; border-left: 0; border
 
 /* ---------------- Pantallas medianas: iPad vertical (≤ 1023 px) ---------------- */
 @media (max-width: 1023px) {
+  :root { --pos-inf: calc(68px + env(safe-area-inset-bottom)); }    /* the bottom bar: the POS bars stick above it */
   .barra { transform: translateX(-100%); transition: transform .2s ease; z-index: 60; visibility: hidden; }
   body.cajon-abierto .barra { transform: none; visibility: visible; box-shadow: 0 0 40px rgba(0,0,0,.3); }
   body.cajon-abierto .cajon-fondo { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 55; }
@@ -356,9 +408,6 @@ button.fila-lista { width: 100%; background: transparent; border-left: 0; border
   .inf-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--barra-texto);
     text-decoration: none; font-size: 0.75rem; font-weight: 600; border: 0; background: transparent; border-radius: var(--r2); cursor: pointer; min-height: 56px; }
   .inf-item.activo { color: #fff; background: var(--acento); }
-  .pos { grid-template-columns: 1fr; }
-  .pos-derecha { position: static; max-height: none; overflow: visible; }
-  .pos-derecha #pos-cobrar { bottom: calc(76px + env(safe-area-inset-bottom)); }
   .r4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .encabezado { padding: 14px 20px; }
   .contenido { padding: 20px; }
@@ -377,7 +426,6 @@ button.fila-lista { width: 100%; background: transparent; border-left: 0; border
   .tarjeta { padding: 14px; }
   .indicador .valor { font-size: 1.5rem; }
   .indicador { min-height: 100px; }
-  .lineas-ticket .lt-fila { grid-template-columns: 116px 100px minmax(0, 1fr) 44px; }
   .modal-capa { padding: 0; align-items: flex-end; }
   .modal { max-height: 94vh; border-radius: var(--r3) var(--r3) 0 0; }
   .modal-cuerpo { padding: 16px; }
@@ -392,10 +440,21 @@ button.fila-lista { width: 100%; background: transparent; border-left: 0; border
   .fila-busqueda > .buscador { flex: 1 1 100% !important; }
   .tabla td, .tabla th { padding: 10px 6px; }
 }
+/* ---------------- Punto de Venta en pantalla ancha: el menú se pliega en el mismo cajón de las pantallas angostas ---------------- */
+.btn-menu-pos { display: none; }
+@media (min-width: 1024px) {
+  body[data-pantalla="pos"] .barra { transform: translateX(-100%); transition: transform .2s ease; z-index: 60; visibility: hidden; }
+  body[data-pantalla="pos"].cajon-abierto .barra { transform: none; visibility: visible; box-shadow: 0 0 40px rgba(0,0,0,.3); }
+  body[data-pantalla="pos"].cajon-abierto .cajon-fondo { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 55; }
+  body[data-pantalla="pos"] .principal { margin-left: 0; }
+  /* the button lives in the left gutter, bottom left; the screen keeps that gutter free (see .contenido below) */
+  body[data-pantalla="pos"] .btn-menu-pos { display: flex; align-items: center; justify-content: center; position: fixed; left: 12px; bottom: calc(12px + env(safe-area-inset-bottom));
+    width: 48px; height: 48px; padding: 0; border: 1px solid var(--barra); border-radius: var(--r2); background: var(--barra); color: #fff; cursor: pointer; z-index: 30; }
+  body[data-pantalla="pos"] .btn-menu-pos:hover { background: var(--acento); border-color: var(--acento); }
+  body[data-pantalla="pos"] .contenido { padding-left: 72px; }
+}
 @media (min-width: 701px) { .solo-movil { display: none !important; } }
 @media print { .barra, .barra-inferior, .encabezado, .toasts { display: none !important; } .principal { margin: 0; } }
-/* Con el ticket vacío el botón no flota sobre los campos */
-#pos-cobrar:disabled { position: static !important; box-shadow: none; }
 /* Editor de presentaciones: tamaño y sabor necesitan ancho para leerse */
 .tabla-variantes input[data-k="tamano"], .tabla-variantes input[data-k="sabor"] { min-width: 132px; }
 .tabla-variantes input[data-k="sku"] { min-width: 80px; }
@@ -408,9 +467,47 @@ button.fila-lista { width: 100%; background: transparent; border-left: 0; border
 .pos .fila-busqueda > .buscador { flex: 1 1 240px !important; }
 /* iPad 1024 px horizontal: columna derecha más angosta para que quepan los subtotales */
 @media (min-width: 1024px) and (max-width: 1180px) {
-  .pos { grid-template-columns: minmax(0, 1fr) 316px; gap: 16px; }
   .contenido { padding-left: 20px; padding-right: 20px; }
   .t-total .monto { font-size: 2.125rem; }
+}
+
+/* La búsqueda queda a la vista al desplazar la lista (una columna) */
+.pos-lista .lista-barra .fila-busqueda { position: sticky; top: 0; z-index: 4; background: var(--fondo); padding: 4px 0; }
+.pos-lista .lista-plana { border: 1px solid var(--borde); border-radius: var(--r2); background: var(--sup); }
+.pos-lista #li-cats, .pos-lista #li-filtros { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+.pos-lista #li-filtros .chip, .pos-lista #li-cats .chip { flex: none; }
+
+/* ---------------- Punto de Venta: dos paneles (pantalla ancha y texto normal) ----------------
+   Izquierda: búsqueda y lista de productos (la lista se desplaza). Derecha: cliente, líneas del ticket (se desplazan) y el cuadro del total, siempre a la vista. */
+@media (min-width: 1024px) {
+  :root:not([data-a11y-texto]) body[data-pantalla="pos"] .principal { height: 100vh; height: 100dvh; min-height: 0; }
+  :root:not([data-a11y-texto]) body[data-pantalla="pos"] .encabezado { padding: 8px 20px; gap: 12px; }
+  :root:not([data-a11y-texto]) body[data-pantalla="pos"] .encabezado h1 { font-size: 1.25rem; }
+  :root:not([data-a11y-texto]) body[data-pantalla="pos"] .contenido { display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding-top: 12px; padding-bottom: 12px; padding-right: 20px; }
+  :root:not([data-a11y-texto]) body[data-pantalla="pos"] .legal-footer { display: none; }
+  :root:not([data-a11y-texto]) .pos { flex-direction: row; align-items: stretch; gap: 16px; flex: 1; min-height: 0; }
+  :root:not([data-a11y-texto]) .pos .pos-izq, :root:not([data-a11y-texto]) .pos .pos-derecha { background: var(--sup); border: 1px solid var(--borde); border-radius: var(--r3); padding: 12px; min-height: 0; }
+  :root:not([data-a11y-texto]) .pos .pos-izq { order: 0; flex: 1 1 0; display: flex; flex-direction: column; }
+  :root:not([data-a11y-texto]) .pos .pos-derecha { display: flex; flex-direction: column; gap: 10px; flex: 0 0 clamp(340px, 40%, 460px); overflow-y: auto; overscroll-behavior: contain; }
+  :root:not([data-a11y-texto]) .pos .pos-lista { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  :root:not([data-a11y-texto]) .pos .pos-lista #li-res { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  :root:not([data-a11y-texto]) .pos .pos-lista .lista-plana { border: 0; border-radius: 0; background: transparent; }
+  :root:not([data-a11y-texto]) .pos .pos-lista .lista-barra .fila-busqueda { position: static; padding: 0; }
+  :root:not([data-a11y-texto]) .pos[data-vista] .pos-cliente-caja { order: 0; flex: none; }
+  :root:not([data-a11y-texto]) .pos[data-vista] .pos-carrito { order: 0; display: flex; flex-direction: column; flex: 1 1 0; min-height: 110px; border: 0; padding: 0; background: transparent; }
+  :root:not([data-a11y-texto]) .pos[data-vista] .pos-carrito .lineas-ticket { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  :root:not([data-a11y-texto]) .pos[data-vista] .pos-total { display: flex; flex-direction: column; gap: 8px; flex: none; padding: 10px; background: var(--fondo); border: 1px solid var(--borde); border-radius: var(--r3); min-height: 0; }
+  :root:not([data-a11y-texto]) .pos .pos-avisos, :root:not([data-a11y-texto]) .pos .pos-mas-panel, :root:not([data-a11y-texto]) .pos .pos-pago { order: 0; }
+  :root:not([data-a11y-texto]) .pos .pos-mas-panel { border: 0; border-radius: 0; padding: 0; background: transparent; }
+  :root:not([data-a11y-texto]) .pos .pos-mas-panel { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; max-height: 50vh; }
+  :root:not([data-a11y-texto]) .pos[data-vista] .pos-izq { display: flex; }
+  /* "More options" open: the ticket lines make room (the total stays in view and the lines come back when it closes) */
+  :root:not([data-a11y-texto]) .pos.pos-mas-abierto[data-vista] .pos-carrito { display: none; }
+  :root:not([data-a11y-texto]) .pos.pos-mas-abierto[data-vista] .pos-total { flex: 1 1 0; }
+  :root:not([data-a11y-texto]) .pos.pos-mas-abierto .pos-mas-panel { flex: 1 1 0; min-height: 0; max-height: none; }
+  :root:not([data-a11y-texto]) .pos .pos-total-fijo { order: 0; position: static; box-shadow: none; background: transparent; border: 0; border-radius: 0; padding: 0; }
+  :root:not([data-a11y-texto]) .pos .pos-barra-movil, :root:not([data-a11y-texto]) .pos .solo-estrecho { display: none; }
+  :root:not([data-a11y-texto]) body[data-pantalla="pos"] .toasts { top: 8px; bottom: auto; left: 360px; transform: none; max-width: min(440px, calc(100vw - 680px)); }
 }
 
 /* Casilla dentro de una celda: toda la etiqueta (≥ 44×44) cuenta como toque */
@@ -435,11 +532,9 @@ button.fila-lista { width: 100%; background: transparent; border-left: 0; border
 /* ---- Lista plana de presentaciones (js/13-lista.js) ---- */
 .renglon-var { width: 100%; text-align: left; min-height: 56px; }
 .lista-plana { max-height: none; }
-.pos-lista .lista-plana { max-height: 46vh; overflow-y: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--borde); border-radius: var(--r2); background: var(--sup); }
 .lista-barra .chips { gap: 6px; }
 .chip.activo[aria-pressed], .chip[aria-pressed="true"] { background: var(--acento-suave); border-color: var(--acento); }
 .var-tarjeta.resaltada { outline: 3px solid var(--acento); background: var(--acento-suave); }
-@media (max-width: 700px) { .pos-lista .lista-plana { max-height: 40vh; } }
 #li-cats { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
 #li-cats .chip { flex: none; }
 #li-filtros .chip { min-height: 44px; }

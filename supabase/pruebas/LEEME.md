@@ -11,4 +11,4 @@ Everything here runs against a throwaway local PostgreSQL. Never point `PGURL` a
 | `verificar_esquema.sh` | Proof that the single schema file equals the 40 original migrations (read from git history, commit `f850122`) plus `delta_llaves.sql`. Needs the git history, so it runs in a clone, not in a plain copy of the files |
 | `delta_llaves.sql` | Upgrade script for a database built from the 40 original migrations: primary key `(empresa_id, id)` → `(id)` plus `unique (empresa_id, id)` on 16 tables |
 
-The Node tests that drive the real client code against PostgreSQL live in `app/pruebas/` (`prueba_sync_entidad_pg.js`, `prueba_bases_pg.js`, `prueba_plantillas_sql.js`); `sql.sh` runs them at the end.
+The Node tests that drive the real client code against PostgreSQL live in `app/pruebas/` (`prueba_sync_entidad_pg.js`, `prueba_bases_pg.js`, `prueba_plantillas_sql.js`, `prueba_sync_compacto_pg.js`); `sql.sh` runs them at the end.

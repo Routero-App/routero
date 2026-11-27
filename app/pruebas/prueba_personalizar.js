@@ -25,6 +25,14 @@ function cargar(pers, rol) {
   return ctx;
 }
 
+prueba("Punto de venta: al tocar un producto, 'nuevo' por defecto; 'tradicional' solo desde config.modoToquePos (en el dispositivo), y nunca viaja al servidor", function () {
+  var c = cargar(null);
+  igual(c.LP.pers.modoToque(), "nuevo", "por defecto");
+  c.cfg.modoToquePos = "tradicional"; igual(c.LP.pers.modoToque(), "tradicional", "tradicional");
+  c.cfg.modoToquePos = "cualquier cosa"; igual(c.LP.pers.modoToque(), "nuevo", "valor desconocido");
+  c.cfg.modoToquePos = "tradicional";
+  igual(JSON.stringify(c.LP.pers.paraServidor(c.cfg.personalizacion)).indexOf("modoToque"), -1, "no se manda al servidor");
+});
 prueba("Sin personalización todo es de fábrica: mismos nombres de siempre, todos los módulos encendidos, POS en lista", function () {
   var L = cargar(undefined).LP;
   igual([L.pers.voc("cliente"), L.pers.voc("vehiculo"), L.pers.voc("unidad", { plural: true }), L.pers.voc("pedido", { mayus: true }), L.pers.voc("ruta", { plural: true, mayus: true })],

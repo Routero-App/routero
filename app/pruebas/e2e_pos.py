@@ -1,0 +1,401 @@
+#!/usr/bin/env python3
+"""
+pruebas/e2e_pos.py — Point of sale layout (Playwright + Google Chrome). Sample data only (LP.ejemplo, fixed seed); nothing leaves the machine.
+Usage: python3 pruebas/e2e_pos.py [index|dist]
+Covers:
+ - the side menu is collapsed on the POS (iPad 1194x834 and 1024x768) and comes back, exactly as it was, on every other screen
+ - the menu button (bottom left) opens the drawer: aria-expanded, focus moves into it, Escape closes it and gives the focus back; choosing a destination navigates
+ - the header keeps the title, sync state and "Clear" on the POS; the seller selector and accessibility button are inside the drawer
+ - "New mode" (default): a tap on a product opens the quantity chooser; "Traditional method": a tap adds one unit, a second tap adds one more
+ - the ticket-line editor (both modes): quantity and price with the permission, price read-only without it, remove, Enter confirms, Escape cancels, focus returns
+ - a new customer from the POS picker becomes the ticket's customer and the cart survives; without clientes:editar the action is not offered
+ - the total box stays in view with 30 lines in the cart (1194x834 and 1024x768); the ticket list scrolls on its own
+ - a catalogue of 1,000 presentations renders a page of rows, not a thousand nodes
+ - narrow screen (375x812): products view with a bar (count + total) → ticket view → back
+ - payment: a new ticket starts on credit (collapsed summary says so), expanding shows the methods; credit sale is saved unpaid and the balance grows;
+   cash-only customers start on cash; quotes ignore payment; a stored draft keeps its method; an edited sale stays a credit sale
+ - Personalize → Views: the tap-mode option is saved
+"""
+import os, sys, re
+from playwright.sync_api import sync_playwright, expect
+sys.path.insert(0, os.path.dirname(__file__))
+from pos_ayuda import elegir_metodo, editar_linea
+
+RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+INIT = "window.LP_SEMILLA_EJEMPLO = 4242; window.LP_IDIOMA_INICIAL = 'en'; window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_LOGIN = true;"
+errores, pasos = [], [0]
+
+
+def paso(t):
+    pasos[0] += 1
+    print("  %2d. %s" % (pasos[0], t), flush=True)
+
+
+def abrir(nav, url, vista=(1194, 834), init=""):
+    toque = vista[0] < 700
+    ctx = nav.new_context(viewport={"width": vista[0], "height": vista[1]}, has_touch=toque, is_mobile=toque)
+    ctx.add_init_script(INIT + init)
+    pg = ctx.new_page()
+    pg.on("console", lambda m: errores.append("consola %s: %s" % (m.type, m.text)) if m.type in ("error", "warning") else None)
+    pg.on("pageerror", lambda e: errores.append("error de página: %s" % e))
+    pg.goto(url); pg.wait_for_selector("body.listo")
+    pg.evaluate("() => LP.datos.cargarDemo()")
+    return ctx, pg
+
+
+def ir(pg, ruta, esperar="#pos-resultados"):
+    pg.evaluate("r => { location.hash = '#/' + r }", ruta)
+    if esperar:
+        pg.wait_for_selector(esperar)
+    pg.wait_for_timeout(150)
+
+
+def tradicional(pg):
+    pg.evaluate("() => { const c = LP.datos.config(); c.modoToquePos = 'tradicional'; LP.datos.guardarConfig(c); }")
+
+
+def sin_permisos(pg, *negados):
+    """Behaves like a profile without those permissions (the POS asks LP.permisos.puede on every use)."""
+    pg.evaluate("n => { const f = LP.permisos.puede; LP.permisos.puede = a => n.indexOf(a) < 0 && f(a); }", list(negados))
+
+
+def ids_ventas(pg):
+    return pg.evaluate("() => LP.datos.ventas().map(v => v.id)")
+
+
+def venta_nueva(pg, antes):
+    """The sale (or quote) saved since `antes` (a list of ids)."""
+    return pg.evaluate("a => { const v = LP.datos.ventas().filter(v => a.indexOf(v.id) < 0)[0]; return v ? { id: v.id, tipo: v.tipo, total: v.total, estado: LP.datos.estadoPago(v), pagado: LP.datos.pagadoVenta(v.id) } : null; }", antes)
+
+
+def borrador(pg):
+    return pg.evaluate("() => LP.datos.meta('borradorPOS')")
+
+
+def menu_visible(pg):
+    return pg.evaluate("() => { const r = document.getElementById('barra').getBoundingClientRect(); const v = getComputedStyle(document.getElementById('barra')).visibility; return r.right > 1 && v !== 'hidden'; }")
+
+
+def correr(nombre, url, nav):
+    # ------------------------------------------------------------ 1) menu collapsed on the POS, restored elsewhere
+    for vista in ((1194, 834), (1024, 768)):
+        ctx, pg = abrir(nav, url, vista)
+        ir(pg, "inicio", None); pg.wait_for_timeout(300)
+        assert menu_visible(pg), "the menu shows on Home"
+        ancho_menu = pg.evaluate("() => document.getElementById('principal').getBoundingClientRect().left")
+        assert ancho_menu > 100 and not pg.locator("#btn-menu-pos").is_visible()
+        ir(pg, "pos/nueva")
+        assert not menu_visible(pg), "the menu is collapsed on the POS"
+        assert pg.evaluate("() => document.getElementById('principal').getBoundingClientRect().left") == 0
+        assert pg.locator("#btn-menu-pos").is_visible()
+        caja = pg.locator("#btn-menu-pos").bounding_box()
+        assert caja["x"] < 40 and caja["y"] + caja["height"] > vista[1] - 40 and caja["width"] >= 44 and caja["height"] >= 44, caja
+        izq, der = pg.locator(".pos-izq").bounding_box(), pg.locator(".pos-derecha").bounding_box()
+        assert izq["x"] >= caja["x"] + caja["width"] and der["x"] > izq["x"] + izq["width"] - 1 and der["x"] + der["width"] <= vista[0], (izq, der)
+        paso("[%dx%d] Collapsed on the POS: no menu, a 44 px button at the bottom left, two panels side by side using the full width" % vista)
+        ir(pg, "ventas", None); pg.wait_for_timeout(300)
+        assert menu_visible(pg) and not pg.locator("#btn-menu-pos").is_visible()
+        assert pg.evaluate("() => document.getElementById('principal').getBoundingClientRect().left") == ancho_menu
+        paso("[%dx%d] Leaving the POS restores the menu exactly as it was (same content offset)" % vista)
+        ctx.close()
+
+    # ------------------------------------------------------------ 2) the drawer: focus, aria-expanded, Escape, navigation
+    ctx, pg = abrir(nav, url)
+    ir(pg, "pos/nueva")
+    b = pg.locator("#btn-menu-pos")
+    assert b.evaluate("e => e.tagName") == "BUTTON" and b.get_attribute("aria-label") == "Main menu" and b.get_attribute("aria-expanded") == "false"
+    b.click(); pg.wait_for_timeout(350)
+    assert b.get_attribute("aria-expanded") == "true" and menu_visible(pg)
+    assert pg.evaluate("() => document.getElementById('barra').contains(document.activeElement)"), "the focus moves into the drawer"
+    assert pg.evaluate("() => document.getElementById('principal').inert"), "the POS behind the drawer is inert"
+    for _ in range(14):                                       # Tab stays inside the drawer
+        pg.keyboard.press("Tab")
+        assert pg.evaluate("() => document.getElementById('barra').contains(document.activeElement)")
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(350)
+    assert b.get_attribute("aria-expanded") == "false" and not menu_visible(pg)
+    assert pg.evaluate("() => document.activeElement.id") == "btn-menu-pos", "the focus goes back to the button"
+    paso("Drawer: aria-expanded, focus into the drawer, Tab trapped, Escape closes it and returns the focus to the button")
+    b.click(); pg.wait_for_timeout(300)
+    pg.locator("#cajon-fondo").click(position={"x": 900, "y": 400}); pg.wait_for_timeout(300)
+    assert not menu_visible(pg) and pg.evaluate("() => document.activeElement.id") == "btn-menu-pos"
+    paso("Clicking outside the drawer closes it too")
+    # the header and the drawer keep everything reachable
+    assert pg.locator("#titulo").is_visible() and pg.locator("#chip-estado").is_visible() and pg.locator("#acciones-encabezado [data-a=vaciar]").is_visible()
+    b.click(); pg.wait_for_timeout(300)
+    assert pg.locator("#vendedor-actual").is_visible() and pg.locator("#a11y-abrir").is_visible()
+    pg.locator("#nav-lateral a[href='#/clientes']").click(); pg.wait_for_timeout(400)
+    assert pg.evaluate("() => location.hash") == "#/clientes" and menu_visible(pg) and not pg.locator("#btn-menu-pos").is_visible()
+    paso("Title, sync state and Clear stay in the header; the seller selector and the accessibility button are in the drawer; a destination navigates and the menu is normal again")
+    ctx.close()
+
+    # ------------------------------------------------------------ 3) tap modes
+    ctx, pg = abrir(nav, url)
+    ir(pg, "pos/nueva")
+    fila = pg.locator("#pos-resultados .renglon-var").first
+    fila.click(); pg.wait_for_selector("#sv-agregar")
+    assert pg.locator("#pos-lineas .lt-fila").count() == 0, "the quantity chooser comes first"
+    pg.locator('.modal .teclado button[data-k="4"]').click(); pg.click("#sv-agregar"); pg.wait_for_selector("#pos-lineas .lt-fila")
+    assert borrador(pg)["lineas"][0]["cajas"] == 4
+    paso("New mode (default): a tap opens the quantity chooser; the line is added with the chosen quantity (4)")
+    tradicional(pg)
+    ir(pg, "pos/nueva"); pg.wait_for_timeout(300)
+    if pg.locator(".modal").count():
+        pg.locator(".modal .modal-pie button").last.click(); pg.wait_for_timeout(300)           # "keep the draft" question
+    pg.evaluate("() => { LP.ui.ir('pos'); }")
+    ir(pg, "pos")
+    nombre_antes = len(borrador(pg)["lineas"])
+    pg.locator("#pos-resultados .renglon-var").nth(2).click(); pg.wait_for_timeout(200)
+    assert pg.locator(".modal #sv-agregar").count() == 0, "traditional method: no chooser"
+    assert len(borrador(pg)["lineas"]) == nombre_antes + 1 and borrador(pg)["lineas"][-1]["cajas"] == 1
+    pg.locator("#pos-resultados .renglon-var").nth(2).click(); pg.wait_for_timeout(200)
+    assert len(borrador(pg)["lineas"]) == nombre_antes + 1 and borrador(pg)["lineas"][-1]["cajas"] == 2
+    assert pg.locator("#pos-lineas .lt-nueva").count() == 1
+    paso("Traditional method: a tap adds quantity 1, a second tap adds +1 to the same line; the changed line is highlighted")
+    ctx.close()
+
+    # ------------------------------------------------------------ 4) ticket-line editor
+    ctx, pg = abrir(nav, url)
+    tradicional(pg); ir(pg, "pos/nueva")
+    pg.locator("#pos-resultados .renglon-var").nth(1).click(); pg.locator("#pos-resultados .renglon-var").nth(3).click(); pg.wait_for_timeout(200)
+    l0 = borrador(pg)["lineas"][0]
+    linea = pg.locator("#pos-lineas .lt-fila").first
+    texto = linea.inner_text()
+    assert "1" in texto and ("$%.2f" % (l0["precio"] / 100.0)) in texto, texto          # quantity, unit price and total without opening the editor
+    linea.locator(".lt-abrir").click(); pg.wait_for_selector("#le-guardar")
+    pg.wait_for_function("() => document.activeElement && document.activeElement.id === 'le-cajas'", timeout=2000)     # the quantity gets the focus
+    pg.fill("#le-cajas", "3"); pg.fill("#le-precio", "20.00")
+    assert pg.inner_text("#le-sub") == "$60.00", pg.inner_text("#le-sub")
+    pg.keyboard.press("Enter"); pg.wait_for_selector("#le-guardar", state="detached")
+    b0 = borrador(pg)["lineas"][0]
+    assert b0["cajas"] == 3 and b0["precio"] == 2000 and b0["manual"] is True
+    pg.wait_for_function("() => document.activeElement && document.activeElement.closest('.lt-fila') && document.activeElement.closest('.lt-fila').getAttribute('data-i') === '0'", timeout=2000)   # the focus goes back to the line
+    paso("Line editor: quantity 3 and price $20.00 typed, live total $60.00, Enter confirms, the focus returns to the line")
+    linea.locator(".lt-abrir").click(); pg.wait_for_selector("#le-guardar")
+    pg.fill("#le-cajas", "9"); pg.keyboard.press("Escape"); pg.wait_for_selector("#le-guardar", state="detached")
+    assert borrador(pg)["lineas"][0]["cajas"] == 3
+    linea.locator(".lt-abrir").click(); pg.wait_for_selector("#le-guardar")
+    pg.fill("#le-cajas", "0"); pg.click("#le-guardar"); pg.wait_for_timeout(250)
+    assert pg.locator("#le-guardar").count() == 1 and borrador(pg)["lineas"][0]["cajas"] == 3, "0 is not allowed"
+    pg.click('#le-cajas ~ button, .cant-grande button[data-c="1"]'); assert pg.input_value("#le-cajas") == "1"
+    pg.locator('.teclado button[data-k="5"]').click(); assert pg.input_value("#le-cajas") == "15"       # digits append once the quantity was touched
+    pg.locator('.modal-pie button', has_text="Cancel").click(); pg.wait_for_selector("#le-guardar", state="detached")
+    paso("Escape/Cancel keep the line; 0 is refused; steppers and keypad work")
+    n = len(borrador(pg)["lineas"])
+    linea.locator(".lt-abrir").click(); pg.wait_for_selector("#le-guardar")
+    pg.locator(".modal-pie button", has_text="Remove line").click(); pg.wait_for_selector("#le-guardar", state="detached")
+    assert len(borrador(pg)["lineas"]) == n - 1
+    pg.locator(".toast-deshacer").click(); pg.wait_for_timeout(200)
+    assert len(borrador(pg)["lineas"]) == n
+    paso("Remove from the editor (with undo)")
+    ctx.close()
+    # without venta:cambiar_precio the price is read-only (and shows the special-price badge when it applies)
+    ctx, pg = abrir(nav, url)
+    tradicional(pg); sin_permisos(pg, "venta:cambiar_precio")
+    ir(pg, "pos/nueva")
+    pg.locator("#pos-resultados .renglon-var").nth(1).click(); pg.wait_for_timeout(200)
+    assert pg.locator("#pos-lineas [data-precio-fijo]").count() == 1
+    pg.locator("#pos-lineas .lt-abrir").first.click(); pg.wait_for_selector("#le-guardar")
+    assert pg.locator("#le-precio[readonly]").count() == 1
+    pg.fill("#le-cajas", "2"); pg.keyboard.press("Enter"); pg.wait_for_selector("#le-guardar", state="detached")
+    assert borrador(pg)["lineas"][0]["cajas"] == 2
+    paso("Without venta:cambiar_precio: the price is read-only in the editor and on the line, the quantity still changes")
+    ctx.close()
+
+    # ------------------------------------------------------------ 5) new customer from the POS
+    ctx, pg = abrir(nav, url)
+    tradicional(pg); ir(pg, "pos/nueva")
+    pg.locator("#pos-resultados .renglon-var").nth(1).click(); pg.wait_for_timeout(200)
+    antes = pg.evaluate("() => LP.datos.clientes().length")
+    pg.click("#pos-btn-cliente"); pg.wait_for_selector("#bc-nuevo"); pg.click("#bc-nuevo"); pg.wait_for_selector("#cf-nombre")
+    pg.fill("#cf-nombre", "Cliente de Prueba POS"); pg.fill("#cf-direccion", "1 Test St"); pg.fill("#cf-telefono", "(555) 010-0199")
+    pg.locator(".modal-pie button.btn-primario").last.click(); pg.wait_for_selector("#cf-nombre", state="detached")
+    pg.wait_for_timeout(300)
+    d = borrador(pg)
+    assert pg.evaluate("() => LP.datos.clientes().length") == antes + 1
+    assert pg.evaluate("id => LP.datos.cliente(id).nombre", d["clienteId"]) == "Cliente de Prueba POS" and len(d["lineas"]) == 1
+    assert "Cliente de Prueba POS" in pg.inner_text("#pos-cliente")
+    paso("New customer from the POS picker: becomes the ticket's customer and the cart (1 line) is untouched")
+    pg.click("#pos-btn-cliente"); pg.wait_for_selector("#bc-nuevo"); pg.click("#bc-nuevo"); pg.wait_for_selector("#cf-nombre")
+    pg.locator(".modal-pie button", has_text="Cancel").last.click(); pg.wait_for_timeout(200)
+    pg.locator(".modal-x").last.click() if pg.locator(".modal").count() else None
+    assert borrador(pg)["clienteId"] == d["clienteId"] and len(borrador(pg)["lineas"]) == 1
+    paso("Cancelling the form changes nothing")
+    ctx.close()
+    ctx, pg = abrir(nav, url)
+    sin_permisos(pg, "clientes:editar"); ir(pg, "pos/nueva")
+    pg.click("#pos-btn-cliente"); pg.wait_for_selector("#bc-q")
+    assert pg.locator("#bc-nuevo").count() == 0
+    paso("Without clientes:editar the 'New customer' action is not offered")
+    ctx.close()
+
+    # ------------------------------------------------------------ 6) total box with 30 lines; the cart scrolls on its own
+    for vista in ((1194, 834), (1024, 768)):
+        ctx, pg = abrir(nav, url, vista)
+        pg.evaluate("""() => {
+          const vs = []; LP.datos.productos().forEach(p => p.variantes.forEach(v => vs.push([p, v])));
+          const d = LP.datos.meta('borradorPOS') || {};
+          const b = { tipo: 'venta', clienteId: 'CL-0000', lineas: [], otrosCargos: 0, descuentoModo: '$', descuentoValor: 0, notas: '',
+                      entrega: { fecha: '2030-01-07', camionId: null, auto: true }, pago: { metodo: 'Efectivo', recibido: null, referencia: '' }, editandoId: null, deCotizacionId: null };
+          for (let i = 0; i < 30; i++) { const [p, v] = vs[i % vs.length]; b.lineas.push({ productoId: p.id, varianteId: v.id, descripcion: LP.datos.descripcion(p, v), cajas: 1 + i % 3, precio: 1000 + i, unidades: v.unidades || null, oz: v.oz || null, aplicaSodaTax: false, sku: v.sku || '', especial: false, manual: true }); }
+          LP.datos.guardarMeta('borradorPOS', b);
+        }""")
+        ir(pg, "pos")
+        assert pg.locator("#pos-lineas .lt-fila").count() == 30
+        cobrar = pg.locator("#pos-cobrar").bounding_box()
+        assert cobrar["y"] >= 0 and cobrar["y"] + cobrar["height"] <= vista[1], cobrar
+        assert pg.locator("#t-total").is_visible() and pg.locator("#t-total").bounding_box()["y"] + 20 < vista[1]
+        sc = pg.evaluate("() => { const e = document.getElementById('pos-lineas'); return [e.scrollHeight, e.clientHeight, window.scrollY, document.documentElement.scrollHeight, innerHeight]; }")
+        assert sc[0] > sc[1] + 200 and sc[2] == 0 and sc[3] <= sc[4] + 1, sc
+        assert pg.locator("#pos-lineas").bounding_box()["height"] >= 150, pg.locator("#pos-lineas").bounding_box()
+        paso("[%dx%d] 30 lines: the total and the collect button stay in view, the ticket list scrolls on its own (%d px tall), the page does not scroll" % (vista + (pg.locator("#pos-lineas").bounding_box()["height"],)))
+        pg.screenshot(path=os.path.join(CAP, "%s-pos-30-lineas-%d.png" % (nombre, vista[0])))
+        ctx.close()
+
+    # ------------------------------------------------------------ 7) catalogue of 1,000 presentations
+    ctx, pg = abrir(nav, url)
+    pg.evaluate("""() => { const l = []; for (let i = 0; i < 100; i++) { const vs = []; for (let j = 0; j < 10; j++) vs.push({ id: 'V-mass-' + i + '-' + j, sabor: 'S' + j, tamano: 'T' + j, unidades: 6, oz: 0, sku: 'M' + i + '-' + j, precio: 500 + j, costo: 300 });
+      l.push({ id: 'P-mass-' + i, nombre: 'Masivo ' + i, categoria: 'General', aplicaSodaTax: false, variantes: vs }); } LP.datos.guardarProductos(l); LP.lista.invalidar(); }""")
+    ir(pg, "pos/nueva")
+    assert pg.evaluate("() => LP.datos.productos().reduce((s, p) => s + p.variantes.length, 0)") >= 1000
+    filas = pg.locator("#pos-resultados .renglon-var").count()
+    nodos = pg.evaluate("() => document.getElementById('pos-resultados').querySelectorAll('*').length")
+    assert 0 < filas <= 50 and nodos < 2500, (filas, nodos)
+    pg.fill("#pos-q", "M7-3"); pg.wait_for_timeout(400)
+    assert pg.locator("#pos-resultados .renglon-var").count() >= 1 and "Masivo 7" in pg.locator("#pos-resultados .renglon-var").first.inner_text()
+    paso("1,000+ presentations: %d rows and %d nodes in the list (paged), search narrows it" % (filas, nodos))
+    ctx.close()
+
+    # ------------------------------------------------------------ 8) narrow screen
+    ctx, pg = abrir(nav, url, (375, 812))
+    tradicional(pg); ir(pg, "pos/nueva")
+    assert pg.locator("#pos-barra-movil").is_visible() and not pg.locator("#pos-totales").is_visible()
+    assert not pg.locator("#btn-menu-pos").is_visible() and pg.locator("#btn-mas-menu").is_visible()
+    pg.locator("#pos-resultados .renglon-var").nth(1).click(); pg.locator("#pos-resultados .renglon-var").nth(2).click(); pg.wait_for_timeout(200)
+    assert "2 products" in pg.inner_text("#pbm-cuenta") and pg.inner_text("#pbm-total").startswith("$")
+    pg.click("[data-a=ver-carrito]"); pg.wait_for_timeout(250)
+    assert pg.locator("#pos-lineas .lt-fila").count() == 2 and pg.locator("#pos-cobrar").is_visible() and not pg.locator("#pos-q").is_visible()
+    c = pg.locator("#pos-cobrar").bounding_box(); assert c["y"] + c["height"] <= 812, c
+    assert pg.evaluate("() => document.documentElement.scrollWidth") <= 376
+    pg.click("[data-a=ver-productos]"); pg.wait_for_timeout(250)
+    assert pg.locator("#pos-q").is_visible() and not pg.locator("#pos-lineas").is_visible()
+    paso("375x812: products view with the count + total bar, 'View ticket' shows the lines and the total (collect button in view), 'Products' goes back; no horizontal scroll")
+    ctx.close()
+
+    # ------------------------------------------------------------ 9) payment: starts on credit, collapsible
+    ctx, pg = abrir(nav, url)
+    tradicional(pg); ir(pg, "pos/nueva")
+    assert pg.get_attribute("#pos-pago-toggle", "aria-expanded") == "false" and not pg.locator("#pos-metodos").is_visible()
+    assert "Payment: Credit" in pg.inner_text("#pos-pago-toggle") and "Collecting now: $0.00" in pg.inner_text("#pos-pago-toggle")
+    assert borrador(pg)["pago"]["metodo"] == "Crédito"
+    pg.click("#pos-btn-cliente"); pg.wait_for_selector("#bc-q"); pg.fill("#bc-q", "a"); pg.wait_for_timeout(250)
+    pg.locator(".modal [data-id]:not([data-id='CL-0000'])").first.click(); pg.wait_for_selector(".modal", state="detached")
+    cid = borrador(pg)["clienteId"]; assert cid != "CL-0000"
+    pg.locator("#pos-resultados .renglon-var").nth(1).click(); pg.wait_for_timeout(200)
+    total = pg.evaluate("() => LP.datos.calcularVenta(LP.datos.meta('borradorPOS')).total")
+    assert "SAVE ON CREDIT" in pg.inner_text("#pos-cobrar")
+    saldo0 = pg.evaluate("c => LP.datos.saldoCliente(c)", cid)
+    pg.click("#pos-pago-toggle"); assert pg.locator("#pos-metodos").is_visible() and pg.get_attribute("#pos-pago-toggle", "aria-expanded") == "true"
+    assert pg.locator('#pos-metodos [data-m="Crédito"]').get_attribute("aria-pressed") == "true"
+    pg.click("#pos-pago-toggle"); assert not pg.locator("#pos-metodos").is_visible()
+    paso("New ticket: payment is collapsed and says 'Payment: Credit · Collecting now: $0.00'; expanding shows the methods")
+    antes = ids_ventas(pg); pagos0 = pg.evaluate("() => LP.datos.pagos().length")
+    pg.click("#pos-cobrar"); pg.wait_for_selector(".modal #vp-papel")
+    v = venta_nueva(pg, antes); v["pagos"] = pg.evaluate("() => LP.datos.pagos().length") - pagos0
+    assert v["pagado"] == 0 and v["pagos"] == 0 and v["total"] == total and v["estado"] == "Pendiente", v
+    assert pg.evaluate("c => LP.datos.saldoCliente(c)", cid) == saldo0 + total
+    recibo = pg.inner_text(".modal #vp-papel")
+    assert "$%.2f" % (total / 100.0) in recibo and "Paid" not in recibo.split("Balance")[0][-40:], recibo[:600]
+    paso("Collecting on the default: sale saved unpaid (no payment), the customer's balance grows by the total; the receipt shows the balance")
+    ctx.close()
+    # cash by hand: the summary says cash and the amount; a draft keeps its method after a reload
+    ctx, pg = abrir(nav, url)
+    tradicional(pg); ir(pg, "pos/nueva")
+    pg.locator("#pos-resultados .renglon-var").nth(1).click(); pg.wait_for_timeout(200)
+    elegir_metodo(pg, "Efectivo")
+    total = pg.evaluate("() => LP.datos.calcularVenta(LP.datos.meta('borradorPOS')).total")
+    pg.click("#pos-pago-toggle")                                                   # collapse again: the summary still says it
+    assert "Payment: Cash" in pg.inner_text("#pos-pago-toggle") and ("Collecting now: $%.2f" % (total / 100.0)) in pg.inner_text("#pos-pago-toggle")
+    assert borrador(pg)["pago"]["metodo"] == "Efectivo" and "auto" not in borrador(pg)["pago"]
+    pg.wait_for_timeout(1500); pg.reload(); pg.wait_for_selector("body.listo"); ir(pg, "pos")
+    assert borrador(pg)["pago"]["metodo"] == "Efectivo" and "Payment: Cash" in pg.inner_text("#pos-pago-toggle")
+    paso("Cash chosen by hand: the collapsed summary says 'Payment: Cash' and the amount collected now; the draft keeps it after a reload")
+    ctx.close()
+    # a stored draft from before this change (cash, no 'auto' mark) is not touched
+    ctx, pg = abrir(nav, url)
+    pg.evaluate("() => { const b = { tipo: 'venta', clienteId: 'CL-0000', lineas: [], otrosCargos: 0, descuentoModo: '$', descuentoValor: 0, notas: '', entrega: { fecha: '2030-01-07', camionId: null, auto: true }, pago: { metodo: 'Efectivo', recibido: null, referencia: '' }, editandoId: null, deCotizacionId: null }; LP.datos.guardarMeta('borradorPOS', b); }")
+    ir(pg, "pos")
+    assert "Payment: Cash" in pg.inner_text("#pos-pago-toggle")
+    paso("A draft stored before the change keeps its cash method")
+    ctx.close()
+    # cash-only customer, quotes, edited sale, module off
+    ctx, pg = abrir(nav, url)
+    tradicional(pg)
+    pg.evaluate("() => { const c = LP.datos.clientes().filter(c => c.id !== 'CL-0000')[0]; c.formaPago = 'Solo efectivo'; LP.datos.guardarCliente(c); window.__solo = c.id; }")
+    solo = pg.evaluate("() => window.__solo")
+    ir(pg, "pos/nueva?cliente=" + solo)
+    assert "Payment: Cash" in pg.inner_text("#pos-pago-toggle") and borrador(pg)["pago"]["metodo"] == "Efectivo"
+    pg.click("#pos-btn-cliente"); pg.wait_for_selector("#bc-q"); pg.locator(".modal [data-id='CL-0000']").click(); pg.wait_for_selector(".modal", state="detached")
+    assert "Payment: Credit" in pg.inner_text("#pos-pago-toggle"), "the untouched default follows the customer"
+    paso("A cash-only customer starts on cash; changing to another customer (payment untouched) goes back to credit")
+    pg.locator("#pos-resultados .renglon-var").nth(1).click(); pg.wait_for_timeout(200)
+    pg.click("[data-tipo=cotizacion]"); pg.wait_for_timeout(200)
+    assert "SAVE QUOTE" in pg.inner_text("#pos-cobrar").upper() or "QUOTE" in pg.inner_text("#pos-cobrar").upper()
+    antes = ids_ventas(pg); pagos0 = pg.evaluate("() => LP.datos.pagos().length")
+    pg.click("#pos-cobrar"); pg.wait_for_selector(".modal")
+    cot = venta_nueva(pg, antes)
+    assert cot and cot["tipo"] == "cotizacion" and pg.evaluate("() => LP.datos.pagos().length") == pagos0, cot
+    paso("A quote ignores payment")
+    pg.keyboard.press("Escape")
+    # an edited sale keeps being a credit sale (it has no payments)
+    ir(pg, "pos/nueva")
+    pg.locator("#pos-resultados .renglon-var").nth(1).click(); pg.wait_for_timeout(200)
+    antes = ids_ventas(pg)
+    pg.click("#pos-cobrar"); pg.wait_for_selector(".modal #vp-papel"); pg.keyboard.press("Escape")
+    vid = venta_nueva(pg, antes)["id"]
+    ir(pg, "pos/editar/" + vid)
+    assert "Payment: Credit" in pg.inner_text("#pos-pago-toggle") and borrador(pg)["pago"]["metodo"] == "Crédito"
+    pg.click("#pos-cobrar"); pg.wait_for_selector(".modal #vp-papel"); pg.keyboard.press("Escape")
+    assert pg.evaluate("() => LP.datos.pagos().length") == pagos0
+    paso("Editing an existing (unpaid) sale keeps it a credit sale: saving it creates no payment")
+    pg.evaluate("() => { const c = LP.datos.config(); c.personalizacion = LP.pers.fusionar(c.personalizacion, { modulos: { cobros: false } }); LP.datos.guardarConfig(c); LP.pers.refrescar(); }")
+    ir(pg, "pos/nueva")
+    assert "Payment: Cash" in pg.inner_text("#pos-pago-toggle") and pg.locator('#pos-metodos [data-m="Crédito"]').count() == 0
+    paso("With the Collections module off there is no credit: the ticket starts on cash")
+    ctx.close()
+
+    # ------------------------------------------------------------ 10) Personalize → Views: the tap-mode option
+    ctx, pg = abrir(nav, url)
+    ir(pg, "config/personalizar", "#pz-guardar") if False else None
+    pg.evaluate("() => { location.hash = '#/config' }"); pg.wait_for_timeout(400)
+    pg.evaluate("() => { LP.ui.ir('config/personalizar') }"); pg.wait_for_timeout(600)
+    if pg.locator("#pz-guardar").count() == 0:
+        pg.evaluate("() => { LP.ui.ir('config/personalizar') }"); pg.wait_for_timeout(600)
+    pg.locator("#pz-guardar").wait_for()
+    pg.locator("[data-ap='vistas'], button:has-text('Views')").first.click(); pg.wait_for_timeout(300)
+    assert pg.locator("#pz-pos-toque-nuevo").is_checked() and not pg.locator("#pz-pos-toque-tradicional").is_checked()
+    txt = pg.inner_text(".pers-toque")
+    assert "New mode" in txt and "Traditional method" in txt and "quantity chooser" in txt and "straight away" in txt, txt
+    pg.locator("#pz-pos-toque-tradicional").check(); pg.click("#pz-guardar"); pg.wait_for_timeout(500)
+    assert pg.evaluate("() => LP.datos.config().modoToquePos") == "tradicional" and pg.evaluate("() => LP.pers.modoToque()") == "tradicional"
+    paso("Personalize → Views: 'New mode' is the default; choosing 'Traditional method' and saving stores it")
+    ctx.close()
+
+
+def main():
+    destinos = sys.argv[1:] or ["index"]
+    global CAP
+    CAP = os.path.join(RAIZ, "pruebas", "capturas"); os.makedirs(CAP, exist_ok=True)
+    with sync_playwright() as p:
+        nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+        for d in destinos:
+            url = "file://" + (os.path.join(RAIZ, "dist", "index.html") if d == "dist" else os.path.join(RAIZ, "index.html"))
+            print("== e2e_pos (%s)" % d, flush=True)
+            correr(d, url, nav)
+        nav.close()
+    assert not errores, "Console errors: %s" % errores[:5]
+    paso("0 console errors")
+    print("\nOK e2e_pos: %d pasos" % pasos[0])
+
+
+if __name__ == "__main__":
+    main()

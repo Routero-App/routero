@@ -80,6 +80,7 @@ def parte_a(nav, url, tmp):
     assert filas.count() >= 5
     atributos = ev("""() => Array.from(document.querySelectorAll('.renglon-var .foto-mini img')).map(i => [i.getAttribute('loading'), i.getAttribute('decoding'), i.getAttribute('width'), i.getAttribute('height')])""")
     assert atributos and all(a == ["lazy", "async", "48", "48"] for a in atributos), atributos[:3]
+    ev("() => { const m = document.querySelectorAll('.renglon-var .foto-mini img'); if (m.length) m[m.length - 1].scrollIntoView(); }")   # the list scrolls inside the left panel: bring the last rows into view so their lazy photos load
     pg.wait_for_function("() => Array.from(document.querySelectorAll('.renglon-var .foto-mini img')).every(i => i.complete && i.naturalWidth > 0)")
     cajas = ev("() => Array.from(document.querySelectorAll('.renglon-var .foto-mini')).map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)] })")
     assert all(c == [48, 48] for c in cajas), cajas
@@ -129,6 +130,7 @@ def parte_a(nav, url, tmp):
     ctx.set_offline(True)
     buscar_pos(pg, "coca")
     pg.wait_for_selector(".renglon-var .foto-mini img")
+    ev("() => { const m = document.querySelectorAll('.renglon-var .foto-mini img'); if (m.length) m[m.length - 1].scrollIntoView(); }")   # the list scrolls inside the left panel: bring the last rows into view so their lazy photos load
     pg.wait_for_function("() => Array.from(document.querySelectorAll('.renglon-var .foto-mini img')).every(i => i.complete && i.naturalWidth > 0)")
     ctx.set_offline(False)
     paso("Sin internet las fotos ya vistas siguen saliendo (copia del service worker)")

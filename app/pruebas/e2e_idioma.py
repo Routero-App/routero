@@ -3,6 +3,7 @@ Uso: python pruebas/e2e_idioma.py [index|dist]
 NO usa IDIOMA_ES: justamente prueba lo que pasa sin haber elegido idioma."""
 import os, re, sys
 from playwright.sync_api import sync_playwright, expect
+from pos_ayuda import elegir_metodo
 import e2e_login as L
 from semilla_la_popular import INIT as SEMILLA_REAL, rutas_fotos   # the pilot's real catalog as fixture (privado/la-popular/)
 
@@ -86,12 +87,12 @@ def recorrido_ingles(nav, url, ancho, paso, clics=10):
             modal().locator('.teclado button[data-k="5"]').click(); modal().locator("#sv-agregar").click(); pg.wait_for_timeout(150)
         pg.fill("#pos-q", "zzzzqq"); pg.wait_for_timeout(250); ver("pos-busqueda-vacia"); pg.fill("#pos-q", "")
         for m in ["Efectivo", "Cheque", "Zelle", "Tarjeta", "Crédito"]:
-            pg.locator('#pos-metodos [data-m="%s"]' % m).click(); pg.wait_for_timeout(100); ver("pos-metodo-" + m)
+            elegir_metodo(pg, m); pg.wait_for_timeout(100); ver("pos-metodo-" + m)
             if m != "Crédito":
                 pg.fill("#pos-recibido", "1.00"); pg.wait_for_timeout(80); ver("pos-parcial")        # botón de cobro parcial ("COLLECT $1.00 AND SAVE")
                 pg.fill("#pos-recibido", "99999.00"); pg.wait_for_timeout(80); ver("pos-cobrar-total")
         if pg.locator("[data-tipo=cotizacion]").count(): pg.click("[data-tipo=cotizacion]"); pg.wait_for_timeout(120); ver("pos-cotizacion"); pg.click("[data-tipo=venta]")
-        pg.locator('#pos-metodos [data-m="Efectivo"]').click(); pg.fill("#pos-recibido", "5.00")
+        elegir_metodo(pg, "Efectivo"); pg.fill("#pos-recibido", "5.00")
         pg.click("#pos-cobrar"); pg.wait_for_selector(".modal #vp-papel", timeout=5000); ver("recibo")
         modal().locator("[data-papel='4']").click(); pg.wait_for_timeout(150); ver("recibo4"); pg.keyboard.press("Escape")
     intento("pos", pos)
@@ -238,7 +239,7 @@ def correr(nombre, url, nav):
     pg.locator(".modal #sv-agregar").click(); pg.wait_for_timeout(200)
     txt = pg.evaluate("() => document.body.innerText")
     assert not ESPANOL.findall(txt), sorted(set(ESPANOL.findall(txt)))
-    pg.locator("#pos-metodos [data-m=Efectivo]").click()
+    elegir_metodo(pg, "Efectivo")
     pg.fill("#pos-recibido", "100.00")
     pg.screenshot(path=os.path.join(CAP, "%s-idioma-en-pos.png" % nombre))
     pg.click("#pos-cobrar"); pg.wait_for_selector(".modal #vp-papel")

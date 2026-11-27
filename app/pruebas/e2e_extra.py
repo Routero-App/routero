@@ -10,6 +10,7 @@ numeración · cambiar vendedor · 0 errores de consola.
 """
 import os, sys
 from playwright.sync_api import sync_playwright, expect
+from pos_ayuda import elegir_metodo, editar_linea
 from idioma_es import IDIOMA_ES
 from semilla_la_popular import INIT as SEMILLA_REAL, rutas_fotos   # the pilot's real catalog as fixture (privado/la-popular/)
 
@@ -53,7 +54,7 @@ def correr(nombre, url, nav):
             modal().locator('.teclado button[data-k="%s"]' % k).click()
         boton("Agregar al ticket")
         if tipo == "venta":
-            pg.locator("#pos-metodos [data-m=%s]" % metodo).click()
+            elegir_metodo(pg, metodo)
         pg.click("#pos-cobrar")
         pg.wait_for_selector(".modal #vp-papel")
         boton("Cerrar")
@@ -87,7 +88,7 @@ def correr(nombre, url, nav):
     pg.click("a[href^='#/pos/convertir/']")
     pg.wait_for_timeout(300)
     expect(pg.locator("#pos-lineas .lt-fila:not(.lt-cab)")).to_have_count(1)
-    pg.locator("#pos-metodos [data-m=Crédito]").click()
+    elegir_metodo(pg, "Crédito")
     pg.click("#pos-cobrar"); pg.wait_for_selector(".modal #vp-papel"); boton("Cerrar")
     nueva = ev("() => location.hash.split('/')[2]")
     assert ev("id => LP.datos.venta(id).ticket", nueva) == 25370
@@ -98,8 +99,7 @@ def correr(nombre, url, nav):
     ir("ventas/" + nueva)
     pg.click("a[href^='#/pos/editar/']"); pg.wait_for_timeout(300)
     expect(pg.locator("#titulo")).to_contain_text("Editar ticket #25370")
-    pg.locator("#pos-lineas [data-campo=cajas]").fill("8")
-    pg.locator("#pos-lineas [data-campo=cajas]").dispatch_event("change")
+    editar_linea(pg, 0, cajas=8)      # the quantity is edited in the ticket-line editor now
     pg.click("#pos-cobrar"); pg.wait_for_selector(".modal #vp-papel"); boton("Cerrar")
     assert ev("id => LP.datos.venta(id).ticket", nueva) == 25370
     assert ev("id => LP.datos.cajasVenta(LP.datos.venta(id))", nueva) == 8

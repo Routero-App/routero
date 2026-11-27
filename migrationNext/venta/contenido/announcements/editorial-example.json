@@ -1,0 +1,25 @@
+{
+  "slug": "editorial-example",
+  "status": "draft",
+  "order": 31,
+  "title": {
+    "en": "Editorial example",
+    "es": "Ejemplo editorial"
+  },
+  "summary": {
+    "en": "Replace this draft with a verified announcement before publishing.",
+    "es": "Sustituye este borrador por una novedad verificada antes de publicarlo."
+  },
+  "seo": {
+    "en": {
+      "title": "Editorial example | Routero",
+      "description": "Replace this draft with a verified announcement before publishing."
+    },
+    "es": {
+      "title": "Ejemplo editorial | Routero",
+      "description": "Sustituye este borrador por una novedad verificada antes de publicarlo."
+    }
+  },
+  "publishAt": "",
+  "expiresAt": ""
+}

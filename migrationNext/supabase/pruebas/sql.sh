@@ -1,0 +1,172 @@
+#!/usr/bin/env bash
+# SQL tests against the consolidated schema, on throwaway PostgreSQL databases.
+#   Usage: PGURL=postgres://user:pass@localhost:5432 bash supabase/pruebas/sql.sh
+# Paths (re-point here if the folders move):
+DIR_MIGRACIONES=supabase/migrations                                 # every *.sql in it is applied, in name order (baseline schema first)
+DIR_SQL=supabase/pruebas                                                # pruebas_*.sql and boot.sql
+DIR_PRUEBAS=supabase/pruebas                                               # sync.sql, sheets.sql, storage_boot.sql
+DIR_APP=app/pruebas                                                # Node *_pg.js tests (they drive the real client code in app/js)
+#
+# Creates and drops 3 databases (every one = boot + every file in DIR_MIGRACIONES):
+#   lp_piloto: pilot sync client tests (sync.sql, sheets.sql)
+#   lp_final : all Routero SQL tests, one after another, plus the lock-order check
+#   lp_conc  : real concurrency (parallel psql sessions)
+# The Node tests create their own database (lp_sync_entidad_<pid>, lp_bases_<pid>) from the same file.
+# Never point PGURL at a real Supabase project.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+: "${PGURL:?Falta PGURL (servidor PostgreSQL desechable)}"
+psqlq() { psql -v ON_ERROR_STOP=1 -q -X "$@"; }
+DBS="lp_piloto lp_final lp_conc"
+for db in $DBS; do psqlq "$PGURL/postgres" -c "drop database if exists $db" -c "create database $db"; done
+trap 'for db in $DBS; do psql -q -X "$PGURL/postgres" -c "drop database if exists $db" >/dev/null 2>&1 || true; done' EXIT
+# anon/authenticated/service_role are cluster-wide roles: create them only if missing
+for r in anon authenticated service_role; do psqlq "$PGURL/postgres" -c "do \$\$ begin create role $r; exception when duplicate_object then null; end \$\$;"; done
+# boot = simulated Supabase auth + storage schemas (the real ones come with Supabase) + every migration in name order
+boot() { grep -v '^create role' "$DIR_SQL/boot.sql" | psqlq "$PGURL/$1"; psqlq "$PGURL/$1" -f "$DIR_PRUEBAS/storage_boot.sql"; for m in "$DIR_MIGRACIONES"/*.sql; do psqlq "$PGURL/$1" -f "$m"; done; }
+
+echo "== Piloto (esquema de una empresa)"
+boot lp_piloto
+psqlq "$PGURL/lp_piloto" -c "insert into auth.users values ('11111111-1111-4111-8111-111111111111','prueba@x')"
+psqlq "$PGURL/lp_piloto" -f "$DIR_PRUEBAS/sync.sql"
+psqlq "$PGURL/lp_piloto" -f "$DIR_PRUEBAS/sheets.sql"
+echo "✓ piloto: esquema + sync + sheets"
+
+# Lock order. Hallazgo 8: with the fix, venta_anular asks for the routero_senal row BEFORE taking the sale, same order as ruta_guardar (no deadlock).
+# S1 holds the signal row; S2 (anular) must wait on it; the probe tries to lock the sale row without waiting: "libre" = the sale is not locked yet.
+orden_bloqueos() {   # $1 = base; imprime "libre" o "bloqueada"
+  local db="$1" E=e0000000-0000-0000-0000-0000000000b8 U=a1000000-0000-0000-0000-0000000000b8
+  psqlq "$PGURL/$db" >/dev/null <<SQL
+insert into auth.users(id,email) values ('$U','b8@x.com');
+insert into public.empresas(id,nombre) values ('$E','Bloqueos');
+insert into public.membresias(empresa_id,usuario_id,rol) values ('$E','$U','dueno');
+insert into public.clientes(empresa_id,id) values ('$E','c8000000-0000-0000-0000-0000000000b8');
+insert into public.productos(empresa_id,id) values ('$E','b8000000-0000-0000-0000-0000000000b8');
+insert into public.variantes(empresa_id,id,producto_id) values ('$E','d8000000-0000-0000-0000-0000000000b8','b8000000-0000-0000-0000-0000000000b8');
+SQL
+  psqlq "$PGURL/$db" >/dev/null <<SQL
+set role authenticated; select set_config('request.jwt.claim.sub','$U',false);
+select public.routero_venta_confirmar('$E','0f800000-0000-0000-0000-0000000000b8', jsonb_build_object('id','e1800000-0000-0000-0000-0000000000b8','cliente_id','c8000000-0000-0000-0000-0000000000b8',
+  'lineas', jsonb_build_array(jsonb_build_object('id','1a800000-0000-0000-0000-0000000000b8','variante_id','d8000000-0000-0000-0000-0000000000b8','cantidad',1,'precio_centavos',100)),
+  'pago', jsonb_build_object('id','a3800000-0000-0000-0000-0000000000b8','monto_centavos',50))) \gset
+SQL
+  # S1 toma la señal y la sostiene; S2 (anular) debe quedar esperando; la sonda intenta tomar la fila de la venta sin esperar
+  ( psql -X -q -v ON_ERROR_STOP=1 "$PGURL/$db" -c "begin" -c "select 1 from public.routero_senal where empresa_id='$E' for update" -c "select pg_sleep(5)" -c "rollback" >/dev/null 2>&1 ) &
+  local s1=$!; sleep 1
+  ( psql -X -q "$PGURL/$db" >/dev/null 2>&1 <<SQL
+set role authenticated; select set_config('request.jwt.claim.sub','$U',false); set lock_timeout = '3500ms';
+select public.routero_venta_anular('$E','0b800000-0000-0000-0000-0000000000b8','e1800000-0000-0000-0000-0000000000b8','prueba de orden de bloqueos');
+SQL
+  ) &
+  local s2=$!
+  for i in $(seq 1 30); do
+    esp=$(psql -X -q -t -A "$PGURL/$db" -c "select count(*) from pg_stat_activity where wait_event_type = 'Lock' and query like '%routero_venta_anular%'")
+    [ "$esp" -ge 1 ] && break; sleep 0.2
+  done
+  [ "$esp" -ge 1 ] || { echo "no se pudo observar la espera"; wait $s1 $s2; return 1; }
+  if psql -X -q -t -A "$PGURL/$db" -c "set lock_timeout='500ms'" -c "select 1 from public.ventas where id='e1800000-0000-0000-0000-0000000000b8' for update nowait" >/dev/null 2>&1; then echo libre; else echo bloqueada; fi
+  wait $s1 $s2 || true
+}
+
+echo "== Routero: pruebas SQL sobre el esquema completo (una sola base, en orden)"
+boot lp_final
+t() { psqlq "$PGURL/lp_final" -f "$DIR_SQL/$1.sql"; }
+t pruebas_chatgpt
+t pruebas_claude
+t pruebas_login
+echo "✓ v1 and login (restored): company isolation, per-profile permissions, invitations, brand, last-manager rules, anonymous and revoked access"
+t pruebas_v2
+t pruebas_catalogo_chofer
+echo "✓ v2 and catalogue/driver (restored): sales, payments, cancellations, routes, cambios_desde, numbering, idempotency, driver visibility with tombstones"
+t pruebas_fotos_storage
+t pruebas_despacho_abonos
+t pruebas_legal
+echo "✓ legal (restored): acceptance evidence is attributed, timestamped and immutable, not readable across users, anonymous refused"
+t pruebas_perfiles
+t pruebas_hallazgos
+echo "✓ review findings 1-3, 6, 7, 9, 12, 13 (restored; 4 and 5 are UI, 8 is the lock-order check below, 10 and 11 were migration-time)"
+t pruebas_personalizacion
+t pruebas_precio_especial
+echo "✓ personalización: solo config:empresa guarda, validación estricta (claves, tipos, valores, tamaño), versión, aislamiento entre empresas, mis_membresias, sin escritura directa, permisos de las funciones"
+t pruebas_importar_piloto
+echo "✓ traer datos del piloto: categoría del producto (forma, permisos, tamaños, aislamiento, funciones cerradas)"
+PLANTILLAS_PGURL="$PGURL/lp_final" node "$DIR_APP/prueba_plantillas_sql.js"
+t pruebas_personalizacion_ruta
+t pruebas_campos
+t pruebas_campos_identidad
+echo "✓ campos personalizados (20261123000500 y 20261123000600: los de productos exigen además catalogo:editar): la definición viaja en la personalización (solo config:empresa, validación estricta), los valores en datos.campos de clientes y productos (clientes:editar / catalogo:editar, claves, tipos y tamaños), sin perder valores al editar otro campo, funciones cerradas"
+t pruebas_panel
+t pruebas_bases
+echo "✓ bases (20261121000500): alta/edición con versión e idempotencia, validación estricta, una predeterminada por tipo, permisos y aislamiento, camiones con base de salida/estacionamiento, RLS y cambios_desde (el chofer solo recibe los camiones de sus rutas), funciones cerradas, cascada"
+t pruebas_sync_compacto
+echo "✓ compact sync (20261126000100): the first sync sends the recent state (open, recently paid or voided sales, pending stops) with all their lines and payments plus one stock aggregate per variant; same visibility as cambios_desde for every role (unlimited window = row by row, 90-day window is a subset, first sync + history = the old path), paging, another company, inactive member, no session, seller, driver, custom profiles (scope propias; deliveries only), suspended plan, hand-over to cambios_desde(tope); mode ventas (complete an old sale the incremental feed brings back) with the same visibility; sin_lista fields as in cambios_desde"
+t pruebas_llave_unica
+echo "✓ llave (id) única: una empresa no puede reusar un id de otra en clientes, productos, variantes, camiones, rutas, ventas (línea y pago), abonos ni perfiles; la RPC no lo aplica, lo de la otra queda idéntico y no se ve"
+t pruebas_sondeo
+echo "✓ cheaper poll (20261127000100): zona_empresa gives the old answer for every zone name, for invalid values and for a zone missing from the copy, without reading the time-zone database on the usual call; saving the zone stays strict; the two poll indexes exist"
+t pruebas_eliminar_cuenta
+t pruebas_suscripciones
+t pruebas_facturacion
+t pruebas_stripe
+echo "✓ cobro con Stripe (20261125000100 y 000200): precios nuevos y planes de fundador ocultos; apagado no deja crear checkout; consentimiento, permiso, plan propio, personas adicionales y precios de Stripe exigidos; webhook solo service role, idempotente, activa con invoice.paid (pago registrado una vez), cliente ajeno ignorado, cancelación a solo lectura; el operador guarda los campos nuevos"
+t pruebas_entrega_evidencia
+t pruebas_seguridad
+echo "✓ seguridad (20261123000100): la numeración respeta el solo lectura del plan, service_role sigue pudiendo, ninguna RPC con p_empresa responde a un ajeno"
+t pruebas_prueba_unica
+echo "✓ una sola prueba gratis (20261123000300): una por cuenta de por vida (aunque borre la empresa), máximo 2 por IP cada 180 días (solo huellas con sal), sin cabecera o sin sal no se bloquea, el dueño no se la salta, el operador sí concede, eliminar empresa/cuenta no borra el registro"
+t pruebas_seguridad_2
+echo "✓ seguridad 2 (20261123000800): perfiles:editar no equivale a dueño (subconjunto de los propios permisos; el creador y el perfil Dueño sí pueden todo), la prueba gratis también se recuerda por correo normalizado (Gmail sin puntos/+etiqueta) y sobrevive a eliminar la cuenta, ip_cliente prefiere cf-connecting-ip, la marca se valida (tipos, largos, < >, logo data:image o https), tope de 5 empresas por creador"
+t pruebas_seguridad_3
+echo "✓ seguridad 3 (20261123000900): el perfil Dueño solo lo toca el dueño (aunque otro perfil cubra sus permisos), aceptar invitación revisa a quien invitó, +etiqueta fuera en todos los correos, ip_cliente usa el último x-forwarded-for y falla cerrado (cubo desconocida), marca con sitioWeb/email/teléfono válidos"
+echo "✓ eliminación: propietario, último gestor, aislamiento, Storage/Auth, reintentos y retención"
+echo "✓ panel: permisos, aislamiento, periodos, cobros, rutas y módulos"
+echo "✓ personalización de la ruta del chofer (20261121000100): vistas.ruta (modo lista/zona y cinco campos booleanos) se acepta y se guarda; modos, campos, claves y tipos inválidos se rechazan con 22023 sin cambiar la versión; la plantilla sigue validándose"
+r=$(orden_bloqueos lp_final)
+[ "$r" = "libre" ] || { echo "✗ venta_anular debe pedir la señal ANTES que la venta: $r"; exit 1; }
+echo "✓ hallazgo 8: venta_anular y ruta_guardar piden primero la fila de routero_senal (mismo orden: sin interbloqueo)"
+
+echo "== Concurrencia real (sesiones psql en paralelo sobre la misma empresa)"
+boot lp_conc
+psqlq "$PGURL/lp_conc" <<'SQL'
+insert into auth.users(id,email) values ('a1000000-0000-0000-0000-0000000000c1','conc@x.com');
+insert into public.empresas(id,nombre) values ('e0000000-0000-0000-0000-0000000000c1','Concurrencia');
+insert into public.membresias(empresa_id,usuario_id,rol) values ('e0000000-0000-0000-0000-0000000000c1','a1000000-0000-0000-0000-0000000000c1','dueno');
+insert into public.clientes(empresa_id,id) values ('e0000000-0000-0000-0000-0000000000c1','c1000000-0000-0000-0000-0000000000c1');
+insert into public.productos(empresa_id,id) values ('e0000000-0000-0000-0000-0000000000c1','b1000000-0000-0000-0000-0000000000c1');
+insert into public.variantes(empresa_id,id,producto_id) values ('e0000000-0000-0000-0000-0000000000c1','d1000000-0000-0000-0000-0000000000c1','b1000000-0000-0000-0000-0000000000c1');
+SQL
+# $1 = op_id, $2 = id de la venta, $3 = id de la línea
+conc_venta() {
+  psql -v ON_ERROR_STOP=1 -q -X -t -A "$PGURL/lp_conc" <<SQL >/dev/null
+set role authenticated;
+select set_config('request.jwt.claim.sub','a1000000-0000-0000-0000-0000000000c1',false);
+select public.routero_venta_confirmar('e0000000-0000-0000-0000-0000000000c1', '$1',
+  jsonb_build_object('id','$2','cliente_id','c1000000-0000-0000-0000-0000000000c1',
+    'lineas', jsonb_build_array(jsonb_build_object('id','$3','variante_id','d1000000-0000-0000-0000-0000000000c1','cantidad',1,'precio_centavos',100)),
+    'pago', jsonb_build_object('id','$3','monto_centavos',50)));
+SQL
+}
+for i in 1 2 3 4 5 6 7 8; do
+  conc_venta "0f00000$i-0000-0000-0000-000000000000" "e100000$i-0000-0000-0000-000000000000" "1a00000$i-0000-0000-0000-000000000000" &
+done
+wait
+# el mismo op_id lanzado 4 veces a la vez debe crear una sola venta
+for i in 1 2 3 4; do conc_venta "0f0000ff-0000-0000-0000-000000000000" "e10000ff-0000-0000-0000-000000000000" "1a0000ff-0000-0000-0000-000000000000" & done
+wait
+resultado=$(psqlq -t -A "$PGURL/lp_conc" -c "select count(*)||'/'||count(distinct ticket)||'/'||min(ticket)||'-'||max(ticket) from public.ventas where empresa_id='e0000000-0000-0000-0000-0000000000c1'")
+recibos=$(psqlq -t -A "$PGURL/lp_conc" -c "select count(*)||'/'||count(distinct recibo)||'/'||min(recibo)||'-'||max(recibo) from public.pagos where empresa_id='e0000000-0000-0000-0000-0000000000c1'")
+[ "$resultado" = "9/9/1-9" ] || { echo "✗ tickets concurrentes: $resultado (esperado 9/9/1-9)"; exit 1; }
+[ "$recibos" = "9/9/1-9" ] || { echo "✗ recibos concurrentes: $recibos (esperado 9/9/1-9)"; exit 1; }
+revs=$(psqlq -t -A "$PGURL/lp_conc" -c "select count(*)=count(distinct revision) from public.movimientos where empresa_id='e0000000-0000-0000-0000-0000000000c1'")
+[ "$revs" = "t" ] || { echo "✗ revisiones repetidas bajo concurrencia"; exit 1; }
+echo "✓ concurrencia: 9 ventas (8 distintas + 1 op repetido 4 veces) -> tickets 1-9 y recibos 1-9 sin repetir"
+
+echo "== El cliente real (js/01-almacen.js + js/04-sync-entidad.js) contra estas mismas RPC"
+# creates and drops its own database (lp_sync_entidad_<pid>); needs Node 20 or newer
+node "$DIR_APP/prueba_sync_entidad_pg.js"
+
+echo "== Bases: el cliente real sincroniza bases y asignaciones de camión entre dispositivos (y otra empresa no las ve)"
+node "$DIR_APP/prueba_bases_pg.js"
+
+echo "== Compact first sync: the real client against routero_sync_compacto with a generated history of thousands of sales (sizes printed)"
+node "$DIR_APP/prueba_sync_compacto_pg.js"

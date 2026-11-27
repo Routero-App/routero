@@ -1,0 +1,55 @@
+{
+  "slug": "printing-receipts",
+  "status": "published",
+  "order": 29,
+  "title": {
+    "en": "Printing receipts",
+    "es": "Imprimir recibos"
+  },
+  "summary": {
+    "en": "Choose a printing method and test it with the device your team will use.",
+    "es": "Elige un método de impresión y pruébalo en el dispositivo que usará el equipo."
+  },
+  "seo": {
+    "en": {
+      "title": "Printing receipts | Routero",
+      "description": "Choose a printing method and test it with the device your team will use."
+    },
+    "es": {
+      "title": "Imprimir recibos | Routero",
+      "description": "Elige un método de impresión y pruébalo en el dispositivo que usará el equipo."
+    }
+  },
+  "steps": [
+    {
+      "title": {
+        "en": "Choose the method",
+        "es": "Elige el método"
+      },
+      "body": {
+        "en": "Use a compatible Star printer through Star PassPRNT, or the browser's print dialog for another printer.",
+        "es": "Usa una impresora Star compatible mediante Star PassPRNT, o el cuadro de impresión del navegador para otra impresora."
+      }
+    },
+    {
+      "title": {
+        "en": "Check paper and layout",
+        "es": "Comprueba papel y formato"
+      },
+      "body": {
+        "en": "Select 3-inch or 4-inch receipt paper as appropriate. Review your logo, company details and receipt notes.",
+        "es": "Selecciona papel de recibo de 3 o 4 pulgadas según corresponda. Revisa logo, datos de empresa y notas del recibo."
+      }
+    },
+    {
+      "title": {
+        "en": "Run a real device test",
+        "es": "Prueba con el dispositivo real"
+      },
+      "body": {
+        "en": "Print a sample receipt before the route. Printer behavior depends on the device, browser and selected printing method.",
+        "es": "Imprime un recibo de prueba antes de salir. El funcionamiento depende del dispositivo, navegador y método elegido."
+      }
+    }
+  ]
+}

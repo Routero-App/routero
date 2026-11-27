@@ -1,0 +1,108 @@
+# Online payments with Stripe Checkout
+
+Status: **built, switched off.** Nothing is charged until the operator turns payments on (step 6), and only after the Stripe prices exist and the legal documents are published.
+
+- Card details are typed on Stripe's hosted page. They never touch Routero, this website or the apps.
+- Payment happens only on the web app. The iPhone/Android apps never show prices or purchase links (the billing route is blocked in native builds).
+- No keys in the repository. Stripe keys live only as Supabase secrets.
+- A late payment never deletes data: after the plan's grace days the company becomes read-only (`app/js/SUSCRIPCIONES.md`).
+
+## Prices (table `routero_private.planes` in `supabase/migrations/20261125000500_routero_esquema.sql`; originally migration `20261125000100_routero_planes_membresia_2`)
+
+| Plan | People | Monthly | Yearly (10 months) | Extra person / month |
+|---|---|---|---|---|
+| Essential (`esencial`) | 3 | $49 | $490 | $15 |
+| Distribution (`distribucion`) | 7 | $99 | $990 | $15 |
+| Business (`business`) | 15 | $179 | $1,790 | $15 |
+| Founding plans (`*-fundador`, hidden) | same | $39 / $69 / $119 | 10 × monthly | $10 |
+
+Assisted setup stays at $99 one time. Founding plans are hidden from the public comparison: the operator assigns one to a company in Routero admin (change plan), and from then on that company sees it as "Your price" and can pay it online.
+
+## How it works
+
+```
+Owner (web app, config:empresa) → My plan → Compare plans → picks plan + Monthly/Yearly + 3 consents
+  → Edge Function crear-checkout (user JWT)
+      → routero_checkout_datos: permission, payments on, plan allowed, Stripe price, extra people (active members − plan people), consents
+      → Stripe Checkout Session (mode=subscription, metadata empresa_id/plan_id/ciclo) → returns url → browser goes to checkout.stripe.com
+  Stripe charges → webhook
+  → Edge Function stripe-webhook (no JWT; Stripe signature checked over the raw body, 5-minute tolerance)
+      → routero_stripe_evento (service role only, each event id processed once)
+```
+
+| Stripe event | Effect |
+|---|---|
+| `checkout.session.completed` | Saves the Stripe customer and subscription on the company. Does not activate by itself. |
+| `invoice.paid` | Plan active until the end of the paid period; payment recorded once (id derived from the invoice); audit row. |
+| `invoice.payment_failed` | Audit row only. Expiry still comes from the paid date + grace days. |
+| `customer.subscription.updated` | Plan / cycle from the subscription metadata. |
+| `customer.subscription.deleted` | Cancelled → read-only. Data kept, export and deletion still work. |
+
+Events from a different Stripe customer than the one already linked to the company are ignored. Unknown subscriptions are recorded and ignored.
+
+"Manage billing" (Edge Function `portal-facturacion`) opens Stripe's billing portal: change card, invoices, cancel.
+
+## Turning it on (Matías)
+
+1. **Stripe account** at stripe.com as an individual (sole proprietor) with your SSN and bank account. Start in **test mode**.
+2. **Products and prices** in Stripe (test mode first). For each plan create a recurring monthly price and a recurring yearly price; also "Extra person" monthly and yearly prices, and a one-time "Assisted setup" price. Copy each `price_…` id.
+3. **Put the price ids in Routero**: Routero admin → Manage plans → each plan → Stripe fields (`stripe_mensual`, `stripe_anual`, `stripe_extra_mensual`, `stripe_extra_anual`, `stripe_asistencia`).
+4. **Deploy the functions** (Supabase CLI, linked to the right project):
+   ```bash
+   supabase functions deploy crear-checkout
+   supabase functions deploy portal-facturacion
+   supabase functions deploy stripe-webhook        # verify_jwt=false comes from supabase/config.toml
+   supabase secrets set STRIPE_SECRET_KEY=sk_test_… ROUTERO_APP_URL=https://app.routerodispatch.com
+   ```
+5. **Webhook** in Stripe → Developers → Webhooks → endpoint `https://<project>.supabase.co/functions/v1/stripe-webhook`, events `checkout.session.completed`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.updated`, `customer.subscription.deleted`. Then `supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_…`. Also enable the **Customer portal** in Stripe settings (allow card update, invoices, cancel at period end).
+5b. **Emails the Terms promise** (checked in Stripe's docs on Nov 25, 2026):
+   - Renewal reminders: Settings → Billing → "Email notifications and customer management" → turn on **"Send emails about upcoming renewals"**, and under "Prevent failed payments" → "Upcoming renewal events" set the days before renewal to **at least 15** (Terms §5 promises this for yearly plans). Only works for subscriptions charged automatically, which is what Checkout creates. [docs](https://docs.stripe.com/billing/revenue-recovery/customer-emails)
+   - Receipts: Settings → Business → Customer emails → Payments → **"Successful payments"** and **"Refunds"**. [docs](https://docs.stripe.com/receipts)
+   - Failed payments: Revenue recovery → Emails → **"Send emails when card payments fail"**.
+   - Customer portal: Settings → Billing → Customer portal (dashboard.stripe.com/settings/billing/portal): keep **Payment methods**, **Invoice history** and **Cancel subscription** on, with cancellation at the end of the billing period. [docs](https://docs.stripe.com/customer-management/configure-portal)
+   - Refunds go back through Stripe (Payments → the payment → Refund).
+   Manual duties the documents also promise: tell an owner before adding extra people to the next charge, and when a business or account that paid by card is deleted, cancel its subscription and delete its customer in Stripe (Privacy §8).
+6. **Switch on**, as the operator: `select public.routero_operador_pagos(true);` (or `false` to switch off). Test with Stripe's test cards (4242 4242 4242 4242), a declined card, a repeated webhook, and cancelling from the portal.
+7. **Go live**: same steps with live keys (`sk_live_…`, a live webhook secret and live price ids). Before charging real customers:
+   - [x] Terms and Refund policy updated for online card payments and published (`app/legal/config.json` → `publicado: true`, version 2026-11-25, Nov 25, 2026).
+   - [ ] Sales tax decision with an accountant (NY and PA tax SaaS; NJ generally does not). Stripe Tax can be added later.
+   - [ ] `pagosHabilitados: true` in `venta/config.json` and `app/legal/config.json` so the public site and legal texts say online payment is available.
+
+## Tests
+
+- `app/pruebas/prueba_stripe.js` (Node): signature, event summaries (old and new invoice shapes), checkout session, CORS/JWT/errors, portal, webhook retries.
+- `supabase/pruebas/pruebas_stripe.sql`: prices and founding plans, switch, permissions, consents, own plan, extra people, webhook idempotency and effects, and the new-customer offer (eligibility, ledger, deletion, operator RPC).
+- `app/pruebas/e2e_facturacion.py`: preview unchanged while off; live checkout with simulated functions (consents, yearly, Stripe-only redirects, portal, return notice).
+
+## New-customer Distribution offer (approved Nov 25, 2026; tables `routero_private.ofertas` / `ofertas_canjeadas` in the consolidated schema file; originally migration `20261125000300_routero_oferta_distribucion`)
+
+US$69 TOTAL, paid once up front, covers the first two months of Distribution (up to 7 people); then US$99/month renews automatically unless the owner cancels. Taxes and extra people are separate. The free trial stays free and optional. Status: **built, switched off** until you do the steps below.
+
+### How it works
+- On the billing screen (web app only, never in the iPhone/Android apps), an owner of an eligible business choosing Distribution + Monthly sees the offer checkbox (on by default). The server decides eligibility; the browser only asks.
+- The Checkout Session is a normal monthly subscription for Distribution plus a one-time line with the offer price (US$69), and `trial_end` set to two calendar months from now. Stripe charges one-time lines right away and starts the US$99 monthly billing at `trial_end`.
+- If the business has more than 7 active people, the extra people for those two months are added as a one-time line (monthly extra price x 2, per person); from the third month they bill at the normal monthly extra price.
+- Promotion codes are not offered on an offer checkout (Stripe cannot combine them with this setup).
+- Because of `trial_end`, Stripe shows the subscription as **trialing** for the first two months. The webhook handles it: the US$69 invoice activates the plan until `trial_end` and records US$69 as the payment; the first US$99 invoice extends it.
+
+### Setup (once)
+1. In Stripe (test mode first), create a **one-time** Price of US$69 on a product named "Distribution - first 2 months (new customers)". Copy the `price_...` id.
+2. The Distribution plan must already have its monthly (and extra-person monthly) Stripe prices (step 3 above).
+3. As the operator, in the SQL editor: `select public.routero_operador_oferta('distribucion-2m-69','price_...',true);` (use `false` as the third value to switch the offer off; the price id is kept).
+4. In Stripe, turn on the **trial-ending reminder email** (Settings > Billing > Subscriptions and emails: "Send emails about expiring trials"), so customers are warned before the first US$99 charge. In the Customer portal settings, allow customers to **cancel subscriptions** (also during the trial).
+5. Test with test cards: an eligible new business pays US$69 today and Stripe shows `trialing` until two months later; a second business of the same account sees no offer.
+
+### Eligibility rules (enforced in the database, not in the browser)
+The offer is shown and accepted only when all of these hold:
+- the offer is active and has its Stripe price, and online payments are on;
+- the business has never had a paid subscription (no recorded payment, no Stripe subscription); a free trial does not count against it;
+- the business is not on a founding plan (`*-fundador`), and the checkout is Distribution, monthly;
+- neither the signed-in user nor the business creator (account or normalized email) has used the offer before;
+- no other business created by the same person has a paid history.
+
+"Once per business, even if deleted or recreated": when the checkout completes, the server stores one-way hashes (account and normalized email, no readable email) in `routero_private.ofertas_canjeadas`. That table is never cleared by company or account deletion; only the link to the deleted company is removed. Privacy Policy section on the offer says so, and keeps the record as long as the free-trial fingerprints.
+
+### Limits to know
+- The ledger is written when `checkout.session.completed` arrives. If a customer pays and the webhook is delayed, they could start a second checkout meanwhile; the second would also be treated as new until the first event is processed.
+- A business that cancels during the two months keeps access until the paid period ends (Stripe cancellation at period end); no refund of promotional time except as the Refund policy says.
+- Legal text is published (version 2026-11-25, `app/legal/config.json`); payment switches are unchanged.

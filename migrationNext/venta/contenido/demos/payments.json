@@ -1,0 +1,33 @@
+{
+  "slug": "payments",
+  "status": "published",
+  "order": 23,
+  "title": {
+    "en": "Collections: who owes what, oldest first.",
+    "es": "Cobros: quién debe qué, del más antiguo al más reciente."
+  },
+  "summary": {
+    "en": "Payments and collections screen listing customers with a balance, oldest first",
+    "es": "Pantalla de pagos y cobros con los clientes que tienen saldo, del más antiguo al más reciente"
+  },
+  "seo": {
+    "en": {
+      "title": "Collections: who owes what, oldest first. | Routero",
+      "description": "Payments and collections screen listing customers with a balance, oldest first"
+    },
+    "es": {
+      "title": "Cobros: quién debe qué, del más antiguo al más reciente. | Routero",
+      "description": "Pantalla de pagos y cobros con los clientes que tienen saldo, del más antiguo al más reciente"
+    }
+  },
+  "image": {
+    "en": "/img/app-payments-en.webp",
+    "es": "/img/app-payments-es.webp"
+  },
+  "alt": {
+    "en": "Payments and collections screen listing customers with a balance, oldest first",
+    "es": "Pantalla de pagos y cobros con los clientes que tienen saldo, del más antiguo al más reciente"
+  },
+  "width": 1920,
+  "height": 1200
+}

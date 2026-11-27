@@ -1,0 +1,23 @@
+{
+  "slug": "trial",
+  "status": "published",
+  "order": 11,
+  "title": {
+    "en": "How does the free trial work?",
+    "es": "¿Cómo funciona la prueba gratis?"
+  },
+  "summary": {
+    "en": "You get 7 days with the Distribution features, and you do not enter a card. The trial is one per account. When it ends, the account becomes read-only: you can still sign in and export your data, nothing is deleted, and you pick a plan to keep selling. A trial never turns into a paid plan on its own.",
+    "es": "Recibe 7 días con las funciones de Distribution y no ingresa tarjeta. La prueba es una por cuenta. Al terminar, la cuenta pasa a solo lectura: puede iniciar sesión y exportar sus datos, no se borra nada, y elige un plan para seguir vendiendo. Una prueba nunca se convierte sola en un plan de pago."
+  },
+  "seo": {
+    "en": {
+      "title": "How does the free trial work? | Routero",
+      "description": "You get 7 days with the Distribution features, and you do not enter a card. The trial is one per account. When it ends, the account becomes read-only: you"
+    },
+    "es": {
+      "title": "¿Cómo funciona la prueba gratis? | Routero",
+      "description": "Recibe 7 días con las funciones de Distribution y no ingresa tarjeta. La prueba es una por cuenta. Al terminar, la cuenta pasa a solo lectura: puede inici"
+    }
+  }
+}

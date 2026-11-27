@@ -1,0 +1,22 @@
+{
+  "version": "2026-11-25",
+  "fechaVigencia": "2026-11-25",
+  "publicado": true,
+  "aceptacionServidor": true,
+  "operador": "Matias Velasquez",
+  "correoPrivacidad": "routero.support@gmail.com",
+  "estadoOperador": "New Jersey",
+  "mercadosIniciales": [
+    "US-NJ",
+    "US-NY",
+    "US-PA"
+  ],
+  "retencionAprobada": true,
+  "reembolsosAprobados": true,
+  "derechosImagenesVerificados": true,
+  "proveedoresVerificados": true,
+  "seguridadRevisada": true,
+  "pagosHabilitados": false,
+  "analiticaHabilitada": false,
+  "publicidadHabilitada": false
+}

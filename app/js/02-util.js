@@ -302,7 +302,63 @@ LP.util = (function () {
   /** Rellena con ceros: (1001, 5) → "01001" */
   function ceros(n, largo) { var s = String(n); while (s.length < largo) s = "0" + s; return s; }
 
+  /* ---------------- Sobrecarga del servidor: retroceso exponencial ---------------- */
+
+  var HTTP_SOBRECARGA = { 429: 1, 502: 1, 503: 1, 504: 1, 520: 1, 521: 1, 522: 1, 523: 1, 524: 1 };
+  /**
+   * ¿El error es de sobrecarga o de tiempo agotado del servidor (algo TEMPORAL, nunca un rechazo de la operación)?
+   * HTTP 429/502/503/504/520-524, SQLSTATE 57014 (statement timeout), PGRST003 (sin conexión libre en el pool) y
+   * los tiempos agotados o abortados de fetch (TimeoutError / AbortError).
+   */
+  function esSobrecarga(e) {
+    if (!e) return false;
+    if (HTTP_SOBRECARGA[Number(e.status) || 0]) return true;
+    if (e.code === "57014" || e.code === "PGRST003") return true;
+    if (e.name === "TimeoutError" || e.name === "AbortError") return true;
+    return /\b(TimeoutError|AbortError)\b|statement timeout|no pool connection/i.test(String(e.message || ""));
+  }
+  /** Retry-After del error en milisegundos (segundos o fecha HTTP), o 0 si no hay. supabase-js no expone las cabeceras: sólo si el error las trae. */
+  function esperaIndicada(e) {
+    var v = e && (e.retryAfter !== undefined ? e.retryAfter : null);
+    if (v === null || v === undefined) {
+      var h = e && (e.headers || (e.response && e.response.headers));
+      if (h) v = typeof h.get === "function" ? h.get("retry-after") : (h["retry-after"] || h["Retry-After"]);
+    }
+    if (v === null || v === undefined || v === "") return 0;
+    var n = Number(v);
+    if (isFinite(n)) return n > 0 ? n * 1000 : 0;
+    var f = Date.parse(v);
+    return isFinite(f) ? Math.max(0, f - Date.now()) : 0;
+  }
+  /**
+   * Controla cuándo puede volver a intentar un ciclo de sincronización. Tras un fallo de sobrecarga la espera es base·2^fallos
+   * (con base 20 s: 40 s, 80 s, 160 s, …) con tope de 5 min, ±20 % al azar; el primer éxito lo reinicia. Un Retry-After mayor manda.
+   * azar y ahora se pueden inyectar (pruebas).
+   */
+  function crearReintentos(opc) {
+    opc = opc || {};
+    var base = opc.base || 20000, tope = opc.tope || 300000, jitter = opc.jitter === undefined ? 0.2 : opc.jitter;
+    var azar = opc.azar || Math.random, ahora = opc.ahora || function () { return Date.now(); }, fallos = 0, hasta = 0;
+    return {
+      /** Registra un fallo; si es de sobrecarga programa la espera y devuelve los ms, si no devuelve 0 y no cambia nada. */
+      fallo: function (e) {
+        if (!esSobrecarga(e)) return 0;
+        fallos++;
+        var ms = Math.min(tope, base * Math.pow(2, fallos));
+        ms = Math.round(ms * (1 + jitter * (2 * azar() - 1)));
+        ms = Math.max(ms, Math.min(esperaIndicada(e), 600000));
+        hasta = ahora() + ms;
+        return ms;
+      },
+      exito: function () { fallos = 0; hasta = 0; },
+      enEspera: function () { return ahora() < hasta; },
+      restante: function () { return Math.max(0, hasta - ahora()); },
+      fallos: function () { return fallos; }
+    };
+  }
+
   return {
+    esSobrecarga: esSobrecarga, esperaIndicada: esperaIndicada, crearReintentos: crearReintentos,
     id: id, esc: esc, dinero: dinero, centavosATexto: centavosATexto, aCentavos: aCentavos, aEntero: aEntero,
     normalizar: normalizar, coincide: coincide, formatoTelefono: formatoTelefono, soloDigitos: soloDigitos,
     fechaClave: fechaClave, hoy: hoy, deClave: deClave, sumarDias: sumarDias, diaSemana: diaSemana,

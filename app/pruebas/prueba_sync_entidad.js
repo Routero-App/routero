@@ -305,7 +305,9 @@ prueba("Reintento tras un tiempo agotado reutiliza el op_id y no duplica", async
   m.srv.perderRespuesta = 1; m.srv.llamadas.length = 0;
   var r = ventaDe(m, 1, { pago: { metodo: "Efectivo", recibido: 100 } });
   await asentar(m);                                          // el servidor aplicó, pero el cliente no vio la respuesta: se reintenta
-  await m.S.sincronizar();
+  var ahora = Date.now, adelanto = 0;                        // un tiempo agotado frena los ciclos (retroceso): se deja pasar la espera
+  Date.now = function () { return ahora() + adelanto; }; adelanto = 400000;
+  try { await m.S.sincronizar(); } finally { Date.now = ahora; }
   var enviadas = m.srv.llamadas.filter(function (l) { return l.nombre === "routero_venta_confirmar"; });
   assert.equal(enviadas.length, 2); assert.equal(enviadas[0].args.p_op, enviadas[1].args.p_op);
   eq(enviadas[0].args.p_venta, enviadas[1].args.p_venta, "la misma solicitud");

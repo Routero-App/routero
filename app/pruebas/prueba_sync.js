@@ -36,6 +36,7 @@ async function prueba() {
   };
   ctx.window = ctx;
   vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
+  vm.runInContext(fs.readFileSync(require.resolve("../js/02-util.js"), "utf8"), ctx);   // 03-sync.js uses LP.util.crearReintentos
   vm.runInContext(fs.readFileSync(require.resolve("../js/03-sync.js"), "utf8"), ctx);
   await ctx.LP.sync.abrir();
   await new Promise(setImmediate);

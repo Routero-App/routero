@@ -8,6 +8,7 @@ LP.sync = (function () {
   var texto = LP.t("sync.1");
   var estado;
   var proyecto;
+  var reintentos = LP.util.crearReintentos({ base: 15000 });   // retroceso ante 429/5xx/57014 (ver LP.util.esSobrecarga)
 
   async function iniciar() {
     if (!activo) return;
@@ -36,12 +37,13 @@ LP.sync = (function () {
 
   async function rpc(nombre, argumentos) {
     var r = await cliente.rpc(nombre, argumentos).abortSignal(AbortSignal.timeout(15000));
-    if (r.error) throw new Error(r.error.message);
+    if (r.error) { var e = new Error(r.error.message); e.code = r.error.code || ""; e.status = r.status || 0; throw e; }
     return r.data;
   }
 
   async function sincronizar() {
     if (!sesion || ocupado || !estado) return;
+    if (reintentos.enEspera()) return;   // servidor sobrecargado: lo pendiente sigue en cola y sale en el primer ciclo tras la espera
     ocupado = true;
     try {
       while (estado.pendientes.length) {
@@ -76,8 +78,10 @@ LP.sync = (function () {
         else LP.ui.toast(LP.t("sync.b"));
       }
       await reservarNumeros();
+      reintentos.exito();
       mostrar(estado.pendientes.length ? LP.t("sync.c") : LP.t("sync.d"));
     } catch (e) {
+      reintentos.fallo(e);   // sobrecarga: la operación NO se quita de la cola (sólo se quita tras "applied")
       mostrar(LP.t("sync.e") + " " + e.message + " " + LP.t("sync.f") + " " + estado.pendientes.length);
     } finally {
       ocupado = false;

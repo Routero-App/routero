@@ -36,10 +36,10 @@ function setup(language) {
       vacio: () => "NO RESULTS", al: (node, event, selector, cb) => { delegated[selector] = cb; } },
     comun: { insigniaPrueba: () => "", paginador: (page, count) => `<div data-test-page="${page}" data-test-count="${count}"></div>` },
     pantallas: {}, voc };
-  ["js/02-util.js", "js/05-personalizar.js", "js/06-permisos.js", "js/28-campos.js"].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f }));
+  ["public/js/02-util.js", "public/js/05-personalizar.js", "public/js/06-permisos.js", "public/js/28-campos.js"].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f }));
   ctx.LP.pers.refrescar(); ctx.LP.pers.modulo = () => false;
   ctx.LP.util.debounce = fn => fn; ctx.esc = ctx.LP.util.esc;
-  vm.runInContext(fs.readFileSync(path.join(root, "js/23-clientes.js"), "utf8"), ctx, { filename: "js/23-clientes.js" });
+  vm.runInContext(fs.readFileSync(path.join(root, "public/js/23-clientes.js"), "utf8"), ctx, { filename: "public/js/23-clientes.js" });
   ctx.LP.pantallas.clientes.render(el, []);
   return { query: q => events.search({ target: { value: q } }),
     filter: (name, value) => events.filter({ target: { value, getAttribute: () => name } }),

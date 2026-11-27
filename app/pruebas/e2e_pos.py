@@ -18,6 +18,7 @@ Covers:
 """
 import os, sys, re
 from playwright.sync_api import sync_playwright, expect
+from ayuda_pagina import ruta_index
 sys.path.insert(0, os.path.dirname(__file__))
 from pos_ayuda import elegir_metodo, editar_linea
 
@@ -387,7 +388,7 @@ def main():
     with sync_playwright() as p:
         nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
         for d in destinos:
-            url = "file://" + (os.path.join(RAIZ, "dist", "index.html") if d == "dist" else os.path.join(RAIZ, "index.html"))
+            url = "file://" + (os.path.join(RAIZ, "dist", "index.html") if d == "dist" else ruta_index())
             print("== e2e_pos (%s)" % d, flush=True)
             correr(d, url, nav)
         nav.close()

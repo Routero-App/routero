@@ -8,9 +8,10 @@
 "use strict";
 var assert = require("node:assert/strict"), fs = require("node:fs"), vm = require("node:vm"), path = require("node:path");
 var RAIZ = path.join(__dirname, "..");
+var PUB = path.join(RAIZ, "public");   // el código servido (js/, css/, sw.js...) vive en app/public/
 var cola = [];
 function prueba(n, f) { cola.push([n, f]); }
-function cargar(ctx, f) { vm.runInContext(fs.readFileSync(path.join(RAIZ, "js", f), "utf8"), ctx, { filename: f }); }
+function cargar(ctx, f) { vm.runInContext(fs.readFileSync(path.join(PUB, "js", f), "utf8"), ctx, { filename: f }); }
 
 function mundo(extra) {
   var m = { config: { zonas: ["Sur", "Norte"], bases: [], camiones: [{ id: "cam1", nombre: "Camión 1" }, { id: "cam2", nombre: "Camión 2" }] }, entregas: [] };
@@ -109,7 +110,7 @@ prueba("Con coordenadas escritas por la empresa el enlace usa ese punto; sin ell
   m.config.bases = [BASE({ id: "A", defectoSalida: true, lat: 39.925946, lng: -75.11962 })];
   var h = m.render();
   assert(h.includes("query=39.925946%2C-75.11962"), h.slice(h.indexOf("href=", h.indexOf("data-base-ruta")), h.indexOf("href=", h.indexOf("data-base-ruta")) + 120));
-  ["js/27-bases.js"].forEach(function (f) { assert(!/geolocation|getCurrentPosition|watchPosition/.test(fs.readFileSync(path.join(RAIZ, f), "utf8")), f + " no usa el GPS"); });
+  ["public/js/27-bases.js"].forEach(function (f) { assert(!/geolocation|getCurrentPosition|watchPosition/.test(fs.readFileSync(path.join(RAIZ, f), "utf8")), f + " no usa el GPS"); });
 });
 
 prueba("Camión con base elegida usa la suya; otro camión la predeterminada; sin bases (o sin base para ese tipo) no sale nada extra; sin paradas tampoco", function () {

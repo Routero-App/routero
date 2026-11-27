@@ -22,6 +22,7 @@ Sale con código ≠ 0 si algo falla. El detalle queda en pruebas/capturas/rev_r
 """
 import os, sys, json, re
 from playwright.sync_api import sync_playwright
+from ayuda_pagina import ruta_index
 from pos_ayuda import elegir_metodo
 from idioma_es import IDIOMA_ES
 from semilla_la_popular import INIT as SEMILLA_REAL, rutas_fotos   # the pilot's real catalog as fixture (privado/la-popular/)
@@ -29,7 +30,7 @@ from semilla_la_popular import INIT as SEMILLA_REAL, rutas_fotos   # the pilot's
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 CAPT = os.path.join(RAIZ, "pruebas", "capturas")
 os.makedirs(CAPT, exist_ok=True)
-URL = "file://" + os.path.join(RAIZ, "index.html")
+URL = "file://" + ruta_index()
 VISTAS = [(1194, 834), (1024, 768), (834, 1194), (390, 844)]   # 1024×768: iPad horizontal chico (SPEC §0)
 
 # Revisión DOM que corre dentro de la página.

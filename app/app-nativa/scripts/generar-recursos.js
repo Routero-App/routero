@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* generar-recursos.js — Crea las imágenes FUENTE de íconos y pantalla de arranque (app-nativa/assets/*.png) a partir del logo
-   del repositorio (iconos/routero.svg) y, si se pide, las convierte a todos los tamaños de Android e iOS con @capacitor/assets.
+   del repositorio (public/iconos/routero.svg) y, si se pide, las convierte a todos los tamaños de Android e iOS con @capacitor/assets.
    Uso (desde app-nativa/):
      node scripts/generar-recursos.js            solo las imágenes fuente (assets/)
      node scripts/generar-recursos.js --nativo   además corre `capacitor-assets generate` sobre android/ e ios/ (deben existir)
@@ -12,7 +12,7 @@ const cp = require("node:child_process");
 const sharp = require("sharp");
 
 const APP = path.join(__dirname, "..");
-const SVG = path.join(APP, "..", "iconos", "routero.svg");
+const SVG = path.join(APP, "..", "public", "iconos", "routero.svg");
 const OUT = path.join(APP, "assets");
 const fuente = fs.readFileSync(SVG, "utf8");
 const FONDO_CLARO = "#F7FCF9", FONDO_OSCURO = "#12263F";     // claro: tono medio del degradado del logo · oscuro: theme_color del manifest
@@ -38,7 +38,7 @@ async function splash(logoSvg, fondo, salida) {
 }
 
 (async function () {
-  if (!/<!--ARTE-->/.test(fuente) || !/id="r-bg"/.test(fuente)) throw new Error("iconos/routero.svg ya no tiene las marcas ARTE / r-bg que usa este script");
+  if (!/<!--ARTE-->/.test(fuente) || !/id="r-bg"/.test(fuente)) throw new Error("public/iconos/routero.svg ya no tiene las marcas ARTE / r-bg que usa este script");
   fs.mkdirSync(OUT, { recursive: true });
   await svgAPng(cuadrado(fuente), 1024, "icon-only.png", { sinTransparencia: true });   // iOS: cuadrado, sin transparencia
   await svgAPng(soloArte(cuadrado(fuente), 0.66), 1024, "icon-foreground.png");          // Android adaptable: primer plano

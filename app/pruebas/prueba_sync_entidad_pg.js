@@ -367,7 +367,7 @@ prueba("Despacho cobra offline una venta ajena y reintenta sin duplicar pago ni 
 });
 
 prueba("Traer datos del piloto: las operaciones generadas las acepta el esquema real (catálogo, categorías, clientes con precios especiales, existencias) y repetir no envía nada", async function () {
-  vm.runInContext(fs.readFileSync(path.join(RAIZ, "js/29-traer-piloto.js"), "utf8"), D1.ctx, { filename: "js/29-traer-piloto.js" });
+  vm.runInContext(fs.readFileSync(path.join(RAIZ, "public/js/29-traer-piloto.js"), "utf8"), D1.ctx, { filename: "public/js/29-traer-piloto.js" });
   var T = D1.LP.traerPiloto, productos = [];
   for (var i = 0; i < 24; i++) productos.push({ id: "P-" + i, nombre: "Piloto " + i, categoria: i % 2 ? "Sodas" : "Aguas", aplicaSodaTax: false, notas: "", activo: true,
     variantes: [0, 1].map(function (j) { return { id: "V-" + i + "-" + j, sabor: "S" + j, tamano: "Lata", unidades: 24, oz: 12, sku: "SK" + i + j, precio: 1000 + j, desde: j === 1, sugerido: false, costo: 700, existencias: j === 0 ? 5 + i : 0, minimo: 1, activo: true }; }) });

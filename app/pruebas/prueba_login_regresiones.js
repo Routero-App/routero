@@ -44,7 +44,7 @@ function mundo(opc) {
       marca: { aplicar: function () {} }, ui: { ir: function () {}, toast: function () {} }
     } };
   ctx.window = ctx; vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../js/15-login.js"), "utf8"), ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/15-login.js"), "utf8"), ctx);
   m.L = ctx.LP.login; m.ctx = ctx; m.sb = sb;
   m.capa = function () { return body.querySelector("#login"); };
   m.boton = function (id) { var b = m.capa().querySelector(id); assert(b, id); return b; };
@@ -83,7 +83,7 @@ async function main() {
   m = mundo({ hash: "#/invitacion/ABCD1234" }); m.sesion = null; m.L.iniciar(); await pausa();
   m.boton("#lg-correo").value = "nuevo@x.com"; m.boton("#lg-clave").value = "clave1234"; m.boton("#lg-unir").onclick(); await pausa();
   assert.equal(m.registro.options.emailRedirectTo, "https://prueba.invalid/app?invitacion=ABCD1234");
-  assert(!fs.readFileSync(path.join(__dirname, "../js/15-login.js"), "utf8").includes("\ufffd"));
+  assert(!fs.readFileSync(path.join(__dirname, "../public/js/15-login.js"), "utf8").includes("\ufffd"));
   console.log("✓ Alta: confirmación vuelve a la app conservando invitación; texto sin mojibake");
 }
 main().catch(function (e) { console.error(e); process.exitCode = 1; });

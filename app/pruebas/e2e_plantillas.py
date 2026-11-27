@@ -2,6 +2,7 @@
 """Creación de empresa y asistente por plantilla. Supabase simulado, sin cuentas reales."""
 import os,sys
 from playwright.sync_api import sync_playwright, expect
+from ayuda_pagina import ruta_index
 import e2e_login as L
 
 def correr(nombre,url,nav):
@@ -70,7 +71,7 @@ def saltar(nombre,url,nav):
     ctx.close(); print('✓ pestañas Entrar/Crear cuenta; Omitir el asistente llena la empresa con material de prueba al azar (local, marcado Prueba)',flush=True)
 
 def main():
-    raiz=L.RAIZ; rutas={'index':os.path.join(raiz,'index.html'),'dist':os.path.join(raiz,'dist/index.html')}
+    raiz=L.RAIZ; rutas={'index':ruta_index(),'dist':os.path.join(raiz,'dist/index.html')}
     with sync_playwright() as p:
         nav=p.chromium.launch(executable_path=os.environ.get('ROUTERO_CHROME','/usr/bin/google-chrome'),args=['--no-sandbox'])
         try:

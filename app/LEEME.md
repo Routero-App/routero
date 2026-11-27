@@ -20,13 +20,15 @@ Es una web app de punto de venta para **Distribuidora La Popular**, un mayorista
 - Los scripts son **clásicos** (`<script src>`), no módulos. Todo cuelga de **un solo objeto global, `LP`**: `LP.util`, `LP.datos`, `LP.recibo`, `LP.ui`, `LP.comun`, `LP.impresion`, `LP.pantallas.*`, `LP.importar`, `LP.pagosUI`…
 - **El dinero va siempre en centavos enteros** (2599 = $25.99). Los textos de usuario se escapan con `LP.util.esc()` antes de meterlos en `innerHTML`.
 - No se usan `alert/confirm/prompt` del navegador: hay modales propios (`LP.ui.modal`, `LP.ui.confirmar`, `LP.ui.avisar`, `LP.ui.toast`).
-- Para editar basta un editor de texto. Para ver los cambios, recargue `index.html`.
+- Para editar basta un editor de texto. Para ver los cambios use `npm run dev` (`next dev`, vista previa local en http://localhost:3000) o recargue la página después de `node herramientas/render-next.js`.
 
 ## 3. Mapa de archivos
 
+`app/` es un proyecto **Next.js** (Pages Router, exportación estática). `src/pages/_document.jsx` es el esqueleto HTML (el antiguo `index.html`), `src/pages/index.jsx` es la ruta `/` y `src/shell/` guarda el marcado exacto y el orden de carga de los scripts. Todo el código de la app (JavaScript clásico que comparte el global `LP`, sin cambios) vive en **`public/`** y se sirve tal cual: las rutas `css/…`, `js/…`, `iconos/…`, `sw.js` y `manifest.webmanifest` de abajo están dentro de `app/public/` (las páginas legales publicadas, `legal/*.html`, también; sus fuentes `*.md`/`config.json` siguen en `app/legal/`). `npm run dev` = `next dev` (vista previa local); `node build.js` = sitio compilado en `dist/` (igual que antes, renderiza antes con `node herramientas/render-next.js`); `out/` = la exportación estática de Next, sin minificar.
+
 ```
 app/
-  index.html              Esqueleto de la página. Carga css/ y js/ EN ORDEN (ver abajo)
+  src/pages/_document.jsx Esqueleto de la página (antes index.html). Carga css/ y js/ EN ORDEN (src/shell/scripts.js; ver abajo)
   css/app.css             Todos los estilos. Colores y medidas en variables al inicio (:root)
   css/ajustes.css         Hoja extra de ajustes (se carga después de app.css)
   js/02-util.js           LP.util: esc(), dinero, fechas, CSV, ids, días hábiles…
@@ -66,13 +68,13 @@ app/
   (fuera de app/) ../docs/SPEC.md   Especificación completa
 ```
 
-**Orden de carga** (está en `index.html`): utilidades → semilla → datos → recibos → interfaz → pantallas → arranque. Para agregar un archivo JS o CSS nuevo:
+**Orden de carga** (está en `src/shell/scripts.js`, que usa `src/pages/_document.jsx`): utilidades → semilla → datos → recibos → interfaz → pantallas → arranque. Para agregar un archivo JS o CSS nuevo:
 
-1. Póngalo en `index.html` en su lugar.
+1. Póngalo en `src/shell/scripts.js` (o el marcado en `src/shell/`) en su lugar.
 2. Agréguelo a la lista `ARCHIVOS` de `sw.js`. Si no, la versión publicada no lo tendrá sin internet; `node build.js` avisa si falta.
 3. Suba `VERSION` en `sw.js`.
 
-`build.js` no usa listas fijas: toma lo que diga `index.html`.
+`build.js` no usa listas fijas: toma lo que diga la página renderizada (`out/index.html`).
 
 Cada pantalla se registra como `LP.pantallas.<nombre> = { render(contenedor, args, query) }` y se abre con `#/<nombre>/…`.
 
@@ -105,8 +107,8 @@ node pruebas/prueba_logica.js     # cálculo de ventas en centavos, pagos, numer
 node ../privado/la-popular/pruebas/prueba_catalogo.js   # catálogo real del piloto (datos privados)
 node pruebas/prueba_recibo.js     # recibos: ningún renglón pasa del ancho (32–69 columnas), PassPRNT…
 
-python3 pruebas/e2e.py            # de punta a punta en Chrome sobre index.html y dist/index.html
-python3 pruebas/e2e.py index      #   solo index.html
+python3 pruebas/e2e.py            # de punta a punta en Chrome sobre out/index.html (la página renderizada por Next) y dist/index.html
+python3 pruebas/e2e.py index      #   solo out/index.html (se regenera sola con render-next.js si hace falta)
 python3 pruebas/e2e.py dist       #   solo dist/index.html (antes: node build.js)
 python3 pruebas/recibo_visual.py  # recibos en Chrome a 576/832 px + capturas pruebas/capturas/recibo_*.png
 python3 pruebas/prueba_build.py   # corre build.js y prueba dist/index.html y dist/sitio/ (ver §6)
@@ -114,7 +116,7 @@ python3 pruebas/prueba_build.py   # corre build.js y prueba dist/index.html y di
 
 Cada prueba imprime ✓ / ✗ y termina con código ≠ 0 si algo falla. Las capturas quedan en `pruebas/capturas/`: **mírelas** después de cambiar estilos.
 
-Para probar a mano en la computadora, abra `index.html` con doble clic o use un servidor local (`python3 -m http.server` en la carpeta y luego `http://localhost:8000`). Con el servidor también se prueba el modo sin internet.
+Para probar a mano en la computadora, use `npm run dev`, o sirva `out/` (`node herramientas/render-next.js`, luego `python3 -m http.server` dentro de `out/` y `http://localhost:8000`). Con el servidor también se prueba el modo sin internet.
 
 ## 6. Cómo generar `dist/`
 

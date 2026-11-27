@@ -28,7 +28,7 @@ function contexto(op) {
   if (op.reducido !== undefined) ctx.matchMedia = function (q) { return { matches: /reduced-motion/.test(q) && op.reducido }; };
   if (op.LP) Object.keys(op.LP).forEach(function (k) { (ctx.LP = ctx.LP || {})[k] = op.LP[k]; });
   ctx.window = ctx; vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx, "en");
-  vm.runInContext(fs.readFileSync(path.join(RAIZ, "js/18-accesibilidad.js"), "utf8"), ctx, { filename: "js/18-accesibilidad.js" });
+  vm.runInContext(fs.readFileSync(path.join(RAIZ, "public/js/18-accesibilidad.js"), "utf8"), ctx, { filename: "public/js/18-accesibilidad.js" });
   return ctx.LP.a11y;
 }
 

@@ -2,6 +2,7 @@
 """Eliminación con Auth/Edge simulados: no crea ni borra ninguna cuenta real."""
 import os,sys,json
 from playwright.sync_api import sync_playwright,expect
+from ayuda_pagina import ruta_index
 import e2e_login as L
 class Falso(L.Falso):
  def __init__(self,rol="dueno"):
@@ -61,7 +62,7 @@ def main():
  with sync_playwright() as p:
   nav=p.chromium.launch(executable_path=os.environ.get("ROUTERO_CHROME","/usr/bin/google-chrome"),args=["--no-sandbox"])
   try:
-   for cual in sys.argv[1:] or ["index","dist"]:correr(cual,"file://"+os.path.join(L.RAIZ,"index.html" if cual=="index" else "dist/index.html"),nav)
+   for cual in sys.argv[1:] or ["index","dist"]:correr(cual,"file://"+(ruta_index() if cual=="index" else os.path.join(L.RAIZ,"dist/index.html")),nav)
    publica("file://"+os.path.join(L.RAIZ,"dist/sitio/legal/eliminar-cuenta.html"),nav)
   finally:nav.close()
 if __name__=="__main__":main()

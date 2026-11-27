@@ -4,7 +4,7 @@
 var assert = require("assert"), fs = require("fs"), vm = require("vm"), path = require("path");
 (async function () {
   ["en", "es"].forEach(function (idioma) { ["account", "network"].forEach(function (k) {
-    var d = fs.readFileSync(path.join(__dirname, "../js/i18n/" + idioma + ".js"), "utf8");
+    var d = fs.readFileSync(path.join(__dirname, "../public/js/i18n/" + idioma + ".js"), "utf8");
     assert(d.indexOf('"subs.notrial.' + k + '"') > 0, idioma + " falta subs.notrial." + k);
   }); });
   var respuesta, aviso = { hidden: true, textContent: "" };
@@ -13,7 +13,7 @@ var assert = require("assert"), fs = require("fs"), vm = require("vm"), path = r
   var cache = {}, local = { getItem: function (k) { return cache[k] || null; }, setItem: function (k, v) { cache[k] = v; } };
   var ctx = { LP: LP, window: { LP: LP, addEventListener: function () {} }, Date: Date, document: { getElementById: function (id) { return id === "plan-aviso" ? aviso : null; } }, localStorage: local };
   vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx, "en");
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../js/18-suscripciones.js"), "utf8"), ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/18-suscripciones.js"), "utf8"), ctx);
   var S = LP.suscripciones;
   respuesta = { solo_lectura: true, estado: "vencida", prueba_negada: "cuenta" };
   await S.actualizar();

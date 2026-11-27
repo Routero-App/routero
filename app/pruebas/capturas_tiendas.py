@@ -44,8 +44,9 @@ PANTALLAS = [      # archivo, ruta
 def armar_neutro():
     tmp = tempfile.mkdtemp(prefix="routero-capturas-")
     dst = os.path.join(tmp, "repo")
-    ignorar = shutil.ignore_patterns(".git", "node_modules", "app-nativa", "dist", "capturas", "__pycache__", "www", "android", "ios", ".env")
+    ignorar = shutil.ignore_patterns(".git", "node_modules", "app-nativa", "dist", "capturas", "__pycache__", "www", "android", "ios", ".env", "out", ".next")
     shutil.copytree(RAIZ, dst, ignore=ignorar)
+    os.symlink(os.path.join(RAIZ, "node_modules"), os.path.join(dst, "node_modules"))   # build.js now renders the page with Next (next/react live in node_modules)
     entorno = {k: v for k, v in os.environ.items() if not k.startswith("ROUTERO_")}   # login configured by the test (fake Supabase)
     for cmd in (["node", "build.js"],):
         r = subprocess.run(cmd, cwd=dst, capture_output=True, text=True, env=entorno)

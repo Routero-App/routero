@@ -1059,7 +1059,7 @@ async function mundoSinLista(opc) {
   m.LP.permisos = { puede: function (k) { return !!puede[k]; } };
   m.puede = puede;
   m.LP.ui = { IC: {} }; m.LP.pantallas = {};
-  require("vm").runInContext(require("fs").readFileSync(require("path").join(__dirname, "..", "js/21-pos.js"), "utf8"), m.ctx, { filename: "js/21-pos.js" });
+  require("vm").runInContext(require("fs").readFileSync(require("path").join(__dirname, "..", "public/js/21-pos.js"), "utf8"), m.ctx, { filename: "public/js/21-pos.js" });
   return m;
 }
 function lineaPos(m, vid, precio, cajas) {

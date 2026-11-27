@@ -12,6 +12,7 @@ Cases: the owner signs in on a new device → routero_sync_compacto (2 pages) th
 """
 import os, sys, re, json, datetime
 from playwright.sync_api import sync_playwright, expect
+from ayuda_pagina import ruta_index
 sys.path.insert(0, os.path.dirname(__file__))
 import e2e_login as L
 
@@ -208,7 +209,7 @@ def correr(nombre, url, nav):
 
 def main():
     cuales = sys.argv[1:] or ["index", "dist"]
-    rutas = {"index": os.path.join(RAIZ, "index.html"), "dist": os.path.join(RAIZ, "dist", "index.html")}
+    rutas = {"index": ruta_index(), "dist": os.path.join(RAIZ, "dist", "index.html")}
     fallas = 0
     with sync_playwright() as p:
         nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])

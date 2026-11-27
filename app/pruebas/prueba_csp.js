@@ -6,6 +6,8 @@
    tipo de problema (se prueba con sitios armados a propósito). */
 var assert = require("node:assert/strict"), fs = require("node:fs"), os = require("node:os"), path = require("node:path"), cp = require("node:child_process");
 var RAIZ = path.join(__dirname, "..");
+var PUB = path.join(RAIZ, "public");   // el código servido (js/, css/, sw.js...) vive en app/public/
+var leerIndex = require("./ayuda_pagina").leerIndex;   // the page comes from Next: app/out/index.html
 // The CSP names the Supabase project of ROUTERO_SUPABASE_URL (build-time environment or app/.env). Without one, a fake project stands in.
 var E = require("../herramientas/config-entorno.js");
 if (!E.leerEntorno().url) { process.env.ROUTERO_SUPABASE_URL = "https://pruebas-routero-falso.supabase.co"; process.env.ROUTERO_SUPABASE_KEY = "sb_publishable_pruebas_falsa_0000"; }
@@ -18,8 +20,8 @@ assert.deepEqual(V.revisarCabeceras(C.CABECERAS), []);
 var d = V.directivas(C.CABECERAS["Content-Security-Policy"]);
 // S-18: connect-src e img-src nombran exactamente el host de ROUTERO_SUPABASE_URL (sin *.supabase.co); el repositorio no lleva URL ni clave
 assert.equal(C.SUPABASE_HOST, E.hostSupabase());
-assert.equal(/supabase\.(co|in)|sb_publishable_/.test(fs.readFileSync(path.join(RAIZ, "js", "routero-config.js"), "utf8")), false, "js/routero-config.js sin URL ni clave");
-assert(/window\.LP_SUPABASE = null;/.test(fs.readFileSync(path.join(RAIZ, "js", "supabase-config.js"), "utf8")) && !/https?:\/\//.test(fs.readFileSync(path.join(RAIZ, "js", "supabase-config.js"), "utf8")), "js/supabase-config.js neutro");
+assert.equal(/supabase\.(co|in)|sb_publishable_/.test(fs.readFileSync(path.join(PUB, "js", "routero-config.js"), "utf8")), false, "js/routero-config.js sin URL ni clave");
+assert(/window\.LP_SUPABASE = null;/.test(fs.readFileSync(path.join(PUB, "js", "supabase-config.js"), "utf8")) && !/https?:\/\//.test(fs.readFileSync(path.join(PUB, "js", "supabase-config.js"), "utf8")), "js/supabase-config.js neutro");
 assert.deepEqual(d["connect-src"], ["'self'", "https://" + C.SUPABASE_HOST, "wss://" + C.SUPABASE_HOST]);
 assert.deepEqual(d["img-src"], ["'self'", "data:", "blob:", "https://" + C.SUPABASE_HOST]);
 assert.equal(/\*\.supabase/.test(C.CABECERAS["Content-Security-Policy"]), false, "sin comodín *.supabase.co");
@@ -57,9 +59,14 @@ assert(/ROUTERO_PUBLICO/.test(fs.readFileSync(path.join(RAIZ, "herramientas", "b
   assert.equal(/\.\.\/privado|["']\.\.["']\s*,\s*["']privado/.test(fs.readFileSync(path.join(RAIZ, "build.js"), "utf8")), false, "build.js no lee privado/");
   // publishing build without the variables fails clearly; a secret key is refused
   var sinEnv = Object.assign({}, process.env, { ROUTERO_PUBLICO: "1", ROUTERO_SUPABASE_URL: "", ROUTERO_SUPABASE_KEY: "" });
-  var tmp = fs.mkdtempSync(path.join(os.tmpdir(), "app-sin-env-"));
+  // The copy lives INSIDE app/ (not in /tmp): Next resolves next/react from the parent node_modules, which a symlink or a /tmp copy would not give it.
+  var tmp = fs.mkdtempSync(path.join(RAIZ, ".app-sin-env-"));
   try {
-    fs.cpSync(RAIZ, tmp, { recursive: true, filter: function (f) { return !/(^|\/)(dist|node_modules|pruebas|app-nativa|\.env)$/.test(f); } });
+    fs.readdirSync(RAIZ).forEach(function (n) {
+      if (/^(dist|out|\.next|node_modules|pruebas|app-nativa|\.env)$/.test(n) || n.indexOf(".app-sin-env-") === 0) return;
+      fs.cpSync(path.join(RAIZ, n), path.join(tmp, n), { recursive: true, filter: function (f) { return !/(^|\/)(dist|out|\.next|node_modules|pruebas|app-nativa|\.env)$/.test(f); } });
+    });
+    fs.symlinkSync(path.join(RAIZ, "node_modules"), path.join(tmp, "node_modules"), "dir");   // build.js renders the page with Next first (next/react)
     var sin = cp.spawnSync(process.execPath, ["build.js"], { cwd: tmp, env: sinEnv, encoding: "utf8" });
     assert.notEqual(sin.status, 0, "build público sin ROUTERO_SUPABASE_URL/KEY debe fallar");
     assert(/ROUTERO_SUPABASE_URL and ROUTERO_SUPABASE_KEY are required/.test(sin.stderr), sin.stderr);
@@ -110,16 +117,16 @@ var CSP = C.CABECERAS["Content-Security-Policy"];
 ].forEach(function (c, i) { assert(con(c).length > 0, "la política floja #" + i + " debe rechazarse"); });
 
 // 3) El código fuente no necesita scripts ni manejadores en línea
-var index = fs.readFileSync(path.join(RAIZ, "index.html"), "utf8");
+var index = leerIndex();
 assert.equal(/<script\b(?![^>]*\bsrc=)/i.test(index), false, "index.html no debe tener <script> en línea (la CSP no los permite)");
 assert.equal(/<[a-z][^>]*\son[a-z]+\s*=\s*["']/i.test(index.replace(/<(style)\b[\s\S]*?<\/\1>/gi, "")), false, "index.html sin manejadores en línea");
-fs.readdirSync(path.join(RAIZ, "js")).filter(function (f) { return /\.js$/.test(f); }).forEach(function (f) {
-  var t = fs.readFileSync(path.join(RAIZ, "js", f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'\\])\/\/.*$/gm, "$1");   // sin comentarios
+fs.readdirSync(path.join(PUB, "js")).filter(function (f) { return /\.js$/.test(f); }).forEach(function (f) {
+  var t = fs.readFileSync(path.join(PUB, "js", f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'\\])\/\/.*$/gm, "$1");   // sin comentarios
   assert.equal(/<[a-z][^<>]*\son[a-z]+\s*=\s*["'\\]/i.test(t), false, f + ": manejador en línea (onclick=…) dentro de una plantilla HTML: la CSP lo bloquea");
   assert.equal(/\beval\s*\(|new\s+Function\s*\(/.test(t) && f !== "recibo.js", false, f + ": eval/new Function (la CSP no permite 'unsafe-eval')");
   assert.equal(/\bfetch\(\s*["']data:/.test(t), false, f + ": fetch(data:…) obligaría a abrir connect-src a data:");
 });
-assert(/js\/00-splash\.js/.test(fs.readFileSync(path.join(RAIZ, "sw.js"), "utf8")), "el service worker debe precargar js/00-splash.js");
+assert(/js\/00-splash\.js/.test(fs.readFileSync(path.join(RAIZ, "public", "sw.js"), "utf8")), "el service worker debe precargar js/00-splash.js");
 
 // 4) El verificador de lo publicado detecta cada problema en sitios armados a propósito (sitio compilado: build.js)
 var APPJS = "js/app.0123456789.js", OTRO = "js/b.0123456789.js";

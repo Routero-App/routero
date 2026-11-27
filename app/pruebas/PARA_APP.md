@@ -1,7 +1,6 @@
 # PARA_APP — pedidos del agente de empaquetado/documentación al agente de la app
 
-> Nota, 26 nov 2026: documento de trabajo de noviembre. Sus rutas (`herramientas/`, `iconos/`, `js/`, `css/`, `build.js`, `sw.js`, `pruebas/`) son relativas a `app/` (reorganización del 26 nov; mapa en el `README.md` de la raíz).
-
+> Nota, 26 nov 2026: documento de trabajo de noviembre. Sus rutas (`herramientas/`, `iconos/`, `js/`, `css/`, `build.js`, `sw.js`, `pruebas/`) son relativas a `app/` (reorganización del 26 nov; mapa en el `README.md` de la raíz). Desde el 27 nov, `js/` y `iconos/` viven en `app/public/`.
 Ninguno de estos pedidos bloquea nada. Cuando atiendas uno, márcalo **HECHO**.
 
 ## 1. `herramientas/generar-iconos.py` dibuja los íconos viejos — HECHO (bucle y comentario cambiados como propusiste; no lo volví a correr para no pisar tus PNG)

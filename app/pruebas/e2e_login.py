@@ -10,6 +10,7 @@ sin costos para despacho · vendedor solo ve sus ventas · apagado con LP_SUPABA
 """
 import os, sys, re, json, time, base64, hashlib
 from playwright.sync_api import sync_playwright, expect
+from ayuda_pagina import ruta_index, RAIZ_INDEX
 from idioma_es import IDIOMA_ES
 from semilla_la_popular import INIT as SEMILLA_REAL, rutas_fotos   # the pilot's real catalog as fixture (privado/la-popular/)
 
@@ -472,7 +473,8 @@ def correr(nombre, url, nav):
         import threading, http.server, functools
         class Silencioso(http.server.SimpleHTTPRequestHandler):
             def log_message(self, *a, **k): pass
-        srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Silencioso, directory=RAIZ))
+        ruta_index()   # renders app/out if needed (the app page now comes from Next)
+        srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Silencioso, directory=RAIZ_INDEX))
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         ctx = nav.new_context(viewport={"width": 1194, "height": 834})
         ctx.add_init_script(SEMILLA_REAL + IDIOMA_ES + "window.LP_SIN_ASISTENTE = true;" + ROUTERO_INIT)
@@ -497,7 +499,7 @@ def correr(nombre, url, nav):
 
 def main():
     cuales = sys.argv[1:] or ["index", "dist"]
-    rutas = {"index": os.path.join(RAIZ, "index.html"), "dist": os.path.join(RAIZ, "dist", "index.html")}
+    rutas = {"index": ruta_index(), "dist": os.path.join(RAIZ, "dist", "index.html")}
     fallas = 0
     with sync_playwright() as p:
         nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])

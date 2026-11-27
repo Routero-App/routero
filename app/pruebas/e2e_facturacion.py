@@ -2,6 +2,7 @@
 """All pricing, Auth and Supabase traffic is simulated. No real payment/card data."""
 import os,json,base64
 from playwright.sync_api import sync_playwright,expect
+from ayuda_pagina import ruta_index
 import e2e_login as L
 from e2e_suscripciones import Suscripciones
 
@@ -185,6 +186,6 @@ if __name__=="__main__":
         try:
             for kind in ["index","dist"]:
                 for lang in ["en","es"]:
-                    u="file://"+os.path.join(L.RAIZ,"index.html" if kind=="index" else "dist/index.html")
+                    u="file://"+(ruta_index() if kind=="index" else os.path.join(L.RAIZ,"dist/index.html"))
                     run(kind,u,browser,lang);run_live(kind,u,browser,lang)
         finally:browser.close()

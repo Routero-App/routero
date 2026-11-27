@@ -5,6 +5,7 @@
 "use strict";
 var fs = require("fs"), path = require("path"), vm = require("vm");
 var RAIZ = path.join(__dirname, "..");
+var leerIndex = require("./ayuda_pagina").leerIndex;   // the page comes from Next: app/out/index.html
 // The CSP names the Supabase project of ROUTERO_SUPABASE_URL (build-time environment, or app/.env). Without one, a fake project
 // stands in so the "Supabase pinned to one host" checks still run (nothing is contacted).
 if (!require(path.join(RAIZ, "herramientas/config-entorno.js")).leerEntorno().url) {
@@ -27,7 +28,7 @@ function cargarNativo(capacitor, info) {
     ctx.Capacitor = capacitor(listeners, info);
   }
   ctx.window = ctx; vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
-  vm.runInContext(leer("js/17-nativo.js"), ctx, { filename: "js/17-nativo.js" });
+  vm.runInContext(leer("public/js/17-nativo.js"), ctx, { filename: "public/js/17-nativo.js" });
   return { LP: ctx.LP, recargas: recargas, listeners: listeners };
 }
 function capFalso(listeners, info) {
@@ -71,15 +72,15 @@ prueba("en la app: aprende el esquema, abre desde appUrlOpen y no entra en ciclo
 });
 
 prueba("la web usa el puente solo con guarda (login, impresión, arranque, índice y service worker)", function () {
-  cierto(/LP\.nativo && LP\.nativo\.urlVuelta\("auth"\)/.test(leer("js/15-login.js")), "login");
-  cierto(/LP\.nativo && LP\.nativo\.urlVuelta\("imprimir"\)/.test(leer("js/12-impresion.js")), "impresión");
-  cierto(/LP\.nativo && LP\.nativo\.activo\) return/.test(leer("js/99-arranque.js")), "arranque sin SW");
-  cierto(leer("index.html").indexOf('js/17-nativo.js') > 0 && leer("index.html").indexOf("17-nativo.js") < leer("index.html").indexOf("15-login.js"), "index carga 17-nativo antes del login");
-  cierto(/"js\/17-nativo\.js"/.test(leer("sw.js")), "sw.js lo lista");
+  cierto(/LP\.nativo && LP\.nativo\.urlVuelta\("auth"\)/.test(leer("public/js/15-login.js")), "login");
+  cierto(/LP\.nativo && LP\.nativo\.urlVuelta\("imprimir"\)/.test(leer("public/js/12-impresion.js")), "impresión");
+  cierto(/LP\.nativo && LP\.nativo\.activo\) return/.test(leer("public/js/99-arranque.js")), "arranque sin SW");
+  cierto(leerIndex().indexOf('js/17-nativo.js') > 0 && leerIndex().indexOf("17-nativo.js") < leerIndex().indexOf("15-login.js"), "index carga 17-nativo antes del login");
+  cierto(/"js\/17-nativo\.js"/.test(leer("public/sw.js")), "sw.js lo lista");
 });
 
 prueba("el URL de PassPRNT de regreso usa el esquema propio en la app", function () {
-  var R = require(path.join(RAIZ, "js/recibo.js"));
+  var R = require(path.join(RAIZ, "public/js/recibo.js"));
   var u = R.urlPassPRNT("<b>x</b>", { puntos: 576, back: "app.routero://imprimir?lp_doc=venta~V1" });
   cierto(u.indexOf("starpassprnt://v1/print/nopreview?") === 0, "esquema starpassprnt");
   cierto(u.indexOf("back=" + encodeURIComponent("app.routero://imprimir?lp_doc=venta~V1")) > 0, "back codificado");

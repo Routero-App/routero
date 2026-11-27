@@ -8,6 +8,7 @@ import sys
 import traceback
 
 from playwright.sync_api import sync_playwright, expect
+from ayuda_pagina import ruta_index
 
 import e2e_login
 
@@ -273,7 +274,7 @@ def correr(nombre, url, nav):
 
 
 def main():
-    rutas = {"index": os.path.join(RAIZ, "index.html"), "dist": os.path.join(RAIZ, "dist", "index.html")}
+    rutas = {"index": ruta_index(), "dist": os.path.join(RAIZ, "dist", "index.html")}
     cuales = sys.argv[1:] or ["index", "dist"]
     total = 0
     with sync_playwright() as p:

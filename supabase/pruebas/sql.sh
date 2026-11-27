@@ -5,7 +5,7 @@
 DIR_MIGRACIONES=supabase/migrations                                 # every *.sql in it is applied, in name order (baseline schema first)
 DIR_SQL=supabase/pruebas                                                # pruebas_*.sql and boot.sql
 DIR_PRUEBAS=supabase/pruebas                                               # sync.sql, sheets.sql, storage_boot.sql
-DIR_APP=app/pruebas                                                # Node *_pg.js tests (they drive the real client code in app/js)
+DIR_APP=app/pruebas                                                # Node *_pg.js tests (they drive the real client code in app/public/js)
 #
 # Creates and drops 3 databases (every one = boot + every file in DIR_MIGRACIONES):
 #   lp_piloto: pilot sync client tests (sync.sql, sheets.sql)
@@ -161,7 +161,7 @@ revs=$(psqlq -t -A "$PGURL/lp_conc" -c "select count(*)=count(distinct revision)
 [ "$revs" = "t" ] || { echo "✗ revisiones repetidas bajo concurrencia"; exit 1; }
 echo "✓ concurrencia: 9 ventas (8 distintas + 1 op repetido 4 veces) -> tickets 1-9 y recibos 1-9 sin repetir"
 
-echo "== El cliente real (js/01-almacen.js + js/04-sync-entidad.js) contra estas mismas RPC"
+echo "== El cliente real (public/js/01-almacen.js + public/js/04-sync-entidad.js) contra estas mismas RPC"
 # creates and drops its own database (lp_sync_entidad_<pid>); needs Node 20 or newer
 node "$DIR_APP/prueba_sync_entidad_pg.js"
 

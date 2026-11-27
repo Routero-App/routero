@@ -12,6 +12,7 @@ Recorrido (un solo dispositivo, sin login):
 """
 import os, sys
 from playwright.sync_api import sync_playwright
+from ayuda_pagina import ruta_index
 sys.path.insert(0, os.path.dirname(__file__))
 import e2e_login as L
 from semilla_la_popular import INIT as SEMILLA_REAL, rutas_fotos   # the pilot's real catalog as fixture (privado/la-popular/)
@@ -158,7 +159,7 @@ def correr(nombre, url, nav):
 
 def main():
     cuales = sys.argv[1:] or ["index", "dist"]
-    rutas = {"index": os.path.join(RAIZ, "index.html"), "dist": os.path.join(RAIZ, "dist", "index.html")}
+    rutas = {"index": ruta_index(), "dist": os.path.join(RAIZ, "dist", "index.html")}
     fallas = 0
     with sync_playwright() as p:
         nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])

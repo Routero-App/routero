@@ -38,7 +38,7 @@ async function mundo(campos, idioma) {
     return { id: "", nombre: "", contacto: "", telefono: "", email: "", direccion: "", ciudad: "", estado: "", cp: "", zona: "", estadoCliente: "Nuevo", vendedor: "",
       diasFijos: [], frecuencia: "Semanal", horaLlamar: "", formaContacto: "Llamada", notas: "", preciosEspeciales: {} };
   } };
-  ["js/05-personalizar.js", "js/06-permisos.js", "js/28-campos.js", "js/29-importar.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), m.ctx, { filename: f }); });
+  ["public/js/05-personalizar.js", "public/js/06-permisos.js", "public/js/28-campos.js", "public/js/29-importar.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), m.ctx, { filename: f }); });
   await m.S.iniciar(); await m.D.iniciar({ empresaId: EMP, nombre: "Empresa Uno" }); await m.S.abrir();
   if (campos) { m.D.config().personalizacion = { v: 1, campos: campos }; m.LP.pers.refrescar(); }
   m.LP.i18n.cambiar(idioma || "en");

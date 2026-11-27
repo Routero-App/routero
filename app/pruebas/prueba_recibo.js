@@ -3,7 +3,7 @@
    Imprime ✓ / ✗ por prueba y sale con código ≠ 0 si algo falla. */
 "use strict";
 var path = require("path");
-var R = require(path.join(__dirname, "..", "js", "recibo.js"));
+var R = require(path.join(__dirname, "..", "public", "js", "recibo.js"));
 
 var ok = 0, mal = 0;
 function prueba(nombre, fn) {

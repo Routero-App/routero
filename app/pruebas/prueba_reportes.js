@@ -33,7 +33,7 @@ var ctx = { console: console, setTimeout: setTimeout, clearTimeout: clearTimeout
       hayDemo: function () { return datos.demo; }, config: function () { return {}; }
     } } };
 ctx.window = ctx; vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx, "en");
-["02-util.js", "06-permisos.js", "30-reportes.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(__dirname, "../js", f), "utf8"), ctx, { filename: f }); });
+["02-util.js", "06-permisos.js", "30-reportes.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js", f), "utf8"), ctx, { filename: f }); });
 var LP = ctx.LP, R = LP.reportes, P = LP.permisos, U = LP.util;
 function nuevoCaso() { datos.ventas = []; datos.pagos = []; cachePagado = null; }
 

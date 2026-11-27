@@ -59,7 +59,7 @@ function mundo(opc) {
     } };
   Object.defineProperty(ctx, "indexedDB", { get: function () { m.accesosAlmacen++; return undefined; } });
   ctx.window = ctx; vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx, opc.idioma);
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../js/15-login.js"), "utf8"), ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/15-login.js"), "utf8"), ctx);
   m.L = ctx.LP.login; m.ctx = ctx; m.t_ = function (k, p) { return ctx.LP.t(k, p); };
   m.capa = function () { return body.querySelector("#login"); };
   m.nodo = function (id) { var b = m.capa().querySelector(id); assert(b, "falta " + id); return b; };

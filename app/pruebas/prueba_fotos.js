@@ -19,11 +19,11 @@ function contexto(op) {
   var ctx = { console: console, setTimeout: setTimeout, clearTimeout: clearTimeout, Promise: Promise, Date: Date, Math: Math, JSON: JSON, URL: URL };
   if (op.sinFotos) ctx.LP_SIN_FOTOS = true;
   ctx.window = ctx; ctx.LP_SIN_ASISTENTE = true; vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
-  var archivos = ["js/02-util.js", "../privado/la-popular/00-datos-semilla.js"];
+  var archivos = ["public/js/02-util.js", "../privado/la-popular/00-datos-semilla.js"];
   if (op.semilla) archivos.splice(1, 1);
   archivos.forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f }); });
   if (op.semilla) op.semilla(ctx);
-  ["js/01-almacen.js", "js/07-fotos.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f }); });
+  ["public/js/01-almacen.js", "public/js/07-fotos.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f }); });
   return ctx.LP;
 }
 var PNG1 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";

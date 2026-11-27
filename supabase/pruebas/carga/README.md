@@ -87,7 +87,7 @@ and the driver to `DRIVER_CPU` (1). Every number is therefore "per database core
 
 | What | Value | Source |
 |---|---|---|
-| Sync cycle | every 20 s, plus on every local write, on `online` and when the tab becomes visible | `app/js/04-sync-entidad.js:30` (`INTERVALO = 20000`), `:1527` (`setInterval`), `:1523-1526`; `app/js/01-almacen.js:376` (save → `sincronizar`) |
+| Sync cycle | every 20 s, plus on every local write, on `online` and when the tab becomes visible | `app/public/js/04-sync-entidad.js:30` (`INTERVALO = 20000`), `:1527` (`setInterval`), `:1523-1526`; `app/public/js/01-almacen.js:376` (save → `sincronizar`) |
 | One cycle | `routero_acceso_plan` → send the outbox (one RPC per op) → `routero_cambios_desde` pages of 200 until `hay_mas` is false | `04-sync-entidad.js:1413-1431` (`ciclo`), `18-suscripciones.js:47`, `04-sync-entidad.js:1153-1186` |
 | Realtime wake-up | every change of `public.routero_senal` (in publication `supabase_realtime`, migration line 4578) wakes **every device of the company** to run a cycle; cycles coalesce (one more at most while one runs) | `04-sync-entidad.js:1507-1512`, `:1433-1444` (`sincronizar`/`otraVez`) |
 | Outbox → RPC | `venta.confirmar` → `routero_venta_confirmar`, `abono.registrar` → `routero_abono_registrar`, customers / stops / products / config → `routero_aplicar`, routes → `routero_ruta_guardar`, … | `04-sync-entidad.js:563-573` |

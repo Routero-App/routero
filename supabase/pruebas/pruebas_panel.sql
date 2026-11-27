@@ -53,7 +53,8 @@ insert into public.ventas(empresa_id,id,cliente_id,creada_por,creada_en,total_ce
 select pg_temp.id('e0',1),pg_temp.id('e1',n),pg_temp.id('c1',1),pg_temp.u(3),
   (routero_private.hoy_empresa(pg_temp.id('e0',1))::timestamp at time zone 'Pacific/Kiritimati') +
   case when n=3 then interval '-1 second' else interval '1 hour' end,
-  3000,1000,true,'{"precio_especial_aplicado":true,"cambio_manual_precio":true}'
+  3000,1000,true,case when n in (1,3) then '{"precio_especial_aplicado":true,"cambio_manual_precio":true,"precio_sin_lista":true}'::jsonb
+                      else '{"precio_especial_aplicado":true,"cambio_manual_precio":true}'::jsonb end
 from generate_series(1,3) n;
 update public.ventas set estado='anulada',pagado_centavos=0 where id=pg_temp.id('e1',2);
 insert into public.lineas_venta(empresa_id,id,venta_id,variante_id,cantidad,precio_centavos)
@@ -82,8 +83,20 @@ begin
   if x#>>'{vendedores,0,nombre}'<>'Persona <segura>' or x#>>'{vendedores,0,precio_especial}'<>'1'
     or x#>>'{vendedores,0,cambio_manual}'<>'1' or x#>>'{vendedores,0,pendientes}'<>'1'
     or x#>>'{choferes,0,precio_especial}'<>'2' or x#>>'{choferes,0,cambio_manual}'<>'2' or x::text like '%@p.com%' then raise exception 'Nombre/precios/correos: %',x; end if;
+  -- 20261126000200: sales with a line the seller priced themselves (no list price): counted per seller / driver and in the summary
+  -- (same rules as the other figures: active sales, today, each sale once)
+  if x#>>'{resumen,precio_sin_lista}' is distinct from '1' or x#>>'{vendedores,0,precio_sin_lista}' is distinct from '1' or x#>>'{choferes,0,precio_sin_lista}' is distinct from '2' then
+    raise exception 'Ventas con precio sin lista: %',x; end if;
   if rev <> pg_temp.q('select revision from public.routero_senal where empresa_id='''||ea||'''') then raise exception 'Panel escribió datos'; end if;
   if x->>'zona'<>'Pacific/Kiritimati' then raise exception 'Zona'; end if;
+  -- two more active sales today (one marked, one not) by the same seller: the count is of MARKED sales only, in the summary and per seller
+  perform pg_temp.x(format($q$insert into public.ventas(empresa_id,id,cliente_id,creada_por,creada_en,total_centavos,pagado_centavos,bajo_lista,datos)
+    select %L,pg_temp.id('e1',n),pg_temp.id('c1',1),pg_temp.u(3),routero_private.hoy_empresa(%L)::timestamp at time zone 'Pacific/Kiritimati' + interval '2 hours',100,0,false,
+      case when n=7 then '{"precio_sin_lista":true}'::jsonb else '{"precio_sin_lista":false}'::jsonb end from generate_series(7,8) n$q$,ea,ea));
+  x:=public.routero_panel(ea,'hoy');
+  if x#>>'{resumen,ventas}' is distinct from '3' or x#>>'{resumen,precio_sin_lista}' is distinct from '2' or x#>>'{vendedores,0,ventas}' is distinct from '3'
+     or x#>>'{vendedores,0,precio_sin_lista}' is distinct from '2' then raise exception 'Solo las marcadas cuentan: %',x; end if;
+  perform pg_temp.x(format('delete from public.ventas where id in (%L,%L)',pg_temp.id('e1',7),pg_temp.id('e1',8)));
   x:=public.routero_panel(ea,'semana');
   if (x->>'desde')::date<>date_trunc('week',(now() at time zone 'Pacific/Kiritimati'))::date then raise exception 'Inicio semana'; end if;
   x:=public.routero_panel(ea,'mes');

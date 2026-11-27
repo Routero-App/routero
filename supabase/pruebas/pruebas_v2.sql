@@ -446,8 +446,8 @@ declare
 begin
   reset role;
   -- Since 20261120000200 a price typed at sale time that is neither the list price nor the customer's special price needs
-  -- venta:cambiar_precio, and a variant without list price ("por definir") counts as manual (pruebas_precio_especial.sql,
-  -- 909): dispatch has no such permission, so it sells at a LIST price. Give d1/1 a list price of 1000 for this section.
+  -- venta:cambiar_precio (a variant without list price ("por definir") is the exception since 20261126000200, see 9e): dispatch
+  -- has no such permission, so it sells at a LIST price. Give d1/1 a list price of 1000 for this section.
   update public.variantes set precio_centavos = 1000 where empresa_id = ea and id = pg_temp.id('d1',1);
   -- hasta 20261118000300 venta_confirmar lista los roles en el código; desde 20261119 decide el permiso venta:crear del perfil (el de Despacho lo tiene)
   select prosrc like '%''despacho''%' or exists (select 1 from pg_proc x join pg_namespace s on s.oid = x.pronamespace where s.nspname = 'routero_private' and x.proname = 'puede')
@@ -463,9 +463,10 @@ begin
     perform pg_temp.falla(format($f$select public.routero_venta_confirmar(%L,%L,%L)$f$, ea, pg_temp.id('0f',91),
       pg_temp.v(91, pg_temp.id('c1',1), jsonb_build_array(pg_temp.l(91,pg_temp.id('d1',1),1,1000)))), '42501');
   else
-    -- dispatch typing a price on a variant without list price (d1/2) is refused: it is a manual price change
+    -- dispatch typing a price 0 on a variant without list price (d1/2) is refused (the accepted case is checked after 9d, so that
+    -- the ticket numbers 9a/9c stay consecutive)
     perform pg_temp.falla(format($f$select public.routero_venta_confirmar(%L,%L,%L)$f$, ea, pg_temp.id('0f',93),
-      pg_temp.v(93, pg_temp.id('c1',1), jsonb_build_array(pg_temp.l(93,pg_temp.id('d1',2),1,700)))), '42501');
+      pg_temp.v(93, pg_temp.id('c1',1), jsonb_build_array(pg_temp.l(93,pg_temp.id('d1',2),1,0)))), '42501');
     x := public.routero_venta_confirmar(ea, pg_temp.id('0f',91), pg_temp.v(91, pg_temp.id('c1',1),
            jsonb_build_array(pg_temp.l(91,pg_temp.id('d1',1),2,1000)),
            jsonb_build_object('pago', jsonb_build_object('id', pg_temp.id('a3',91), 'monto_centavos', 500))));
@@ -484,6 +485,10 @@ begin
     -- el despacho ve su venta por cambios_desde
     if not exists (select 1 from jsonb_array_elements(public.routero_cambios_desde(ea, 0, 500)->'cambios') e
                    where e->>'entidad' = 'ventas' and e->>'id' = pg_temp.id('e1',91)::text) then raise exception '9d el despacho no ve su venta'; end if;
+    -- Since 20261126000200 dispatch may type a price on a variant that has no list price and no special price for the customer
+    -- (before: 42501, a manual price change). The line is marked 'sin_lista' (a price alert for the owner), not 'manual'.
+    x := public.routero_venta_confirmar(ea, pg_temp.id('0f',93), pg_temp.v(93, pg_temp.id('c1',1), jsonb_build_array(pg_temp.l(93,pg_temp.id('d1',2),2,700))));
+    if x->>'estado' <> 'aplicada' or (x->>'total_centavos')::bigint <> 1400 or x#>>'{precios_lineas,0,origen}' is distinct from 'sin_lista' then raise exception '9e sin lista: %', x; end if;
   end if;
 end $$;
 rollback;

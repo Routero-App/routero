@@ -20,6 +20,7 @@ function setup(language) {
     { id: "CL-OTHER", nombre: "Beta Record", direccion: "Park Road", estadoCliente: "Nuevo", zona: "West",
       campos: { ftxt1: "different", fnum1: 42.75, fbool: true } }
   ];
+  records.push({ id: "CL-NAMESI", nombre: "Basil Foods", direccion: "Lake Street", estadoCliente: "Activo", zona: "East" });   // NAME contains "si", no yes/no value
   for (let i = 0; i < 54; i++) records.push({ id: "CL-F" + i, nombre: "Filler " + String(i).padStart(2, "0"), direccion: "Road", estadoCliente: "Activo", zona: "East" });
   const ctx = { console, localStorage: { getItem: () => null, setItem: () => {} },
     document: { addEventListener: () => {}, body: { classList: { toggle: () => {} } }, documentElement: { setAttribute: () => {}, removeAttribute: () => {}, style: {} }, createElement: () => ({ setAttribute: () => {} }) },
@@ -54,6 +55,11 @@ for (const language of ["en", "es"]) {
   contains("42.75", "Beta Record");
   contains(language === "en" ? "yes" : "si", "Beta Record");
   contains("no", "Alpha Record");
+  // yes/no values are searchable in the words of BOTH languages, whatever the UI language is (accent- and case-insensitive)
+  for (const q of ["yes", "YES", "si", "sí", "SÍ"]) { ui.query(q); assert.match(ui.html(), /Beta Record/, `${language}: "${q}" finds the row whose value is yes`); assert.doesNotMatch(ui.html(), /Alpha Record/, `${language}: "${q}" must not match a "no" value`); }
+  ui.query("si"); assert.match(ui.html(), /Basil Foods/, `${language}: a NAME containing "si" still matches as before`);
+  ui.query("yes"); assert.doesNotMatch(ui.html(), /Basil Foods/, `${language}: "yes" does not match through names or empty values`);
+  for (const q of ["no", "NO"]) { ui.query(q); assert.match(ui.html(), /Alpha Record/, `${language}: "${q}" finds the row whose value is no`); assert.doesNotMatch(ui.html(), /Beta Record/, `${language}: "${q}" must not match a "yes" value`); }
   for (const q of ["inactivevalue", "unknownvalue", "productonlyvalue", "Secret label"]) { ui.query(q); assert.equal(ui.html(), "NO RESULTS", `${language}: ${q}`); }
   contains("market avenue", "Alpha Record");
   contains("CL-UNIQUE", "Alpha Record");

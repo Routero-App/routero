@@ -14,6 +14,7 @@
          LP.campos.leer(el, ent, previos)  → { valores } | { error } (marca el campo con error y lo enfoca)
          LP.campos.datosHtml(ent, valores) <dt>/<dd> para el detalle (solo los que tienen valor)
          LP.campos.columnas(ent) / celdas(ent, valores)   para el CSV (una columna por campo activo, encabezado = etiqueta)
+         LP.campos.textoBusqueda(ent, valores)   texto para buscar en la lista (los valores sí/no, en las palabras de todos los idiomas)
          LP.campos.desdeTexto(ent, cols)   valores desde las columnas de un CSV de importación (mapeadas por etiqueta)
          LP.campos.pintar(el)              editor de Configuración
    ===================================================================== */
@@ -130,6 +131,15 @@ LP.campos = (function () {
   }
   function columnas(ent) { return lista(ent).map(function (c) { return c.etiqueta; }); }
   function celdas(ent, valores) { valores = valores || {}; return lista(ent).map(function (c) { return mostrar(c, valores[c.id]); }); }
+  /** Search text of a record's custom-field values: the shown values, and for a yes/no field with a value ALSO the yes/no word of every language
+      (the UI language may differ from the one a colleague of the same company types in). Text and number fields are searched as shown. */
+  function textoBusqueda(ent, valores) {
+    valores = valores || {};
+    return lista(ent).map(function (c) {
+      var v = valores[c.id], t = mostrar(c, v);
+      return c.tipo === "sino" && t ? t + " " + LP.i18n.variantes(v === true ? "campos.si" : "campos.no").join(" ") : t;
+    }).join(" ");
+  }
   /** Campos de importación: [{ k: "cp:<id>", t: etiqueta }] para que el mapeo de columnas los encuentre por el encabezado (etiqueta). */
   function camposImportar(ent) { return lista(ent).map(function (c) { return { k: "cp:" + c.id, t: c.etiqueta }; }); }
   /** Valores desde un objeto { "cp:<id>": texto }. Devuelve { valores, error, faltantes }: error = etiqueta del primer campo mal escrito;
@@ -258,6 +268,6 @@ LP.campos = (function () {
     dibujar(null);
   }
 
-  return { lista: lista, todos: todos, formHtml: formHtml, leer: leer, datosHtml: datosHtml, columnas: columnas, celdas: celdas, camposImportar: camposImportar,
+  return { lista: lista, todos: todos, formHtml: formHtml, leer: leer, datosHtml: datosHtml, columnas: columnas, celdas: celdas, textoBusqueda: textoBusqueda, camposImportar: camposImportar,
            desdeTexto: desdeTexto, mostrar: mostrar, leerNumero: leerNumero, nuevoId: nuevoId, pintar: pintar, MAX_TEXTO: MAX_TEXTO };
 })();

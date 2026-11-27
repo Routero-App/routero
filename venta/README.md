@@ -50,7 +50,7 @@ python3 venta/pruebas/e2e_sitio_venta.py [--capturas]   # prueba en Chrome (nece
 
 ## Precios
 
-Salen de `datos/planes.json`, generado por `herramientas/generar-planes.js` desde la tabla `routero_private.planes` del esquema consolidado `supabase/migrations/20261125000500_routero_esquema.sql`: Essential USD 49 / 3 personas, Distribution USD 99 / 7, Business USD 179 / 15; anual = 10 meses; persona extra USD 15; puesta en marcha USD 99; prueba de 14 días; oferta Distribution US$69 los 2 primeros meses para negocios nuevos. **Definitivos** (aprobados el 25 nov 2026, `definitivo: true`): la página de precios ya no muestra el aviso de propuesta. Si cambia el esquema, CI falla hasta regenerar el JSON.
+Salen de `datos/planes.json`, generado por `herramientas/generar-planes.js` desde la tabla `routero_private.planes` del esquema consolidado `supabase/migrations/20261125000500_routero_esquema.sql`: Essential USD 49 / 3 personas, Distribution USD 99 / 7, Business USD 179 / 15; anual = 10 meses; persona extra USD 15; puesta en marcha USD 99; prueba de 7 días; oferta Distribution US$69 los 2 primeros meses para negocios nuevos. **Definitivos** (aprobados el 25 nov 2026, `definitivo: true`): la página de precios ya no muestra el aviso de propuesta. Si cambia el esquema, CI falla hasta regenerar el JSON.
 
 ## Cobro en línea en la web
 

@@ -37,7 +37,7 @@ class Facturacion(Suscripciones):
         for x in plans:
             x.update({"anual_centavos":x["mensual_centavos"]*10,"persona_extra_centavos":1500,"propio":False,
               "en_linea":self.pagos and x["id"]!="esencial","en_linea_anual":self.pagos and x["id"]!="esencial"})
-        data={"planes":[] if self.empty else plans,"actual":{"plan_id":"prueba","dias_prueba":14},"pagos_habilitados":self.pagos,"facturacion":self.facturacion}
+        data={"planes":[] if self.empty else plans,"actual":{"plan_id":"prueba","dias_prueba":7},"pagos_habilitados":self.pagos,"facturacion":self.facturacion}
         return route.fulfill(status=503 if self.fail else 200,headers=dict(L.CORS,**{"content-type":"application/json"}),body=json.dumps({"message":"offline"} if self.fail else data))
 
 def run(kind,url,browser,lang):

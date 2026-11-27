@@ -82,7 +82,7 @@ To remove one, set `activo = false` for that user.
 
 ## Plans, pricing and payments
 
-Card payments run through Stripe and stay **off** until the operator turns them on in Routero admin. Until then, payment is arranged directly with the customer. Plan data lives in `venta/datos/planes.json` (generated from the schema file `supabase/migrations/20261125000500_routero_esquema.sql`): trial 14 days on Distribution with no card; grace period 7 days on every plan.
+Card payments run through Stripe and stay **off** until the operator turns them on in Routero admin. Until then, payment is arranged directly with the customer. Plan data lives in `venta/datos/planes.json` (generated from the schema file `supabase/migrations/20261125000500_routero_esquema.sql`): trial 7 days on Distribution with no card; grace period 7 days on every plan.
 
 | Plan | Monthly | Yearly (10 months) | People | Founding price (first 10 companies) |
 | --- | --- | --- | --- | --- |
@@ -239,7 +239,7 @@ Remember: devices keep working offline, so a short server outage usually means d
 Labels, trial and grace values in both manuals were checked against the code on Nov 25, 2026.
 
 - [ ] Re-check manual labels after any change to UI text (last checked against `app/js/i18n/en.js` on Nov 25, 2026)
-- [ ] Confirm the trial (14 days on Distribution, no card) and the 7-day grace period are the values you want to launch with
+- [ ] Confirm the trial (7 days on Distribution, no card) and the 7-day grace period are the values you want to launch with
 - [ ] Decide which Supabase project is production; today the app runs on `routero-pruebas`
 - [ ] Set up Stripe in test mode, run a full test payment, then go live (steps in Plans, pricing and payments)
 - [ ] Activate the published legal documents (version 2026-11-25) on the server: run `app/legal/activar-legales.sql` in the Supabase SQL editor, then set `aceptacionServidor: true` in `app/legal/config.json`

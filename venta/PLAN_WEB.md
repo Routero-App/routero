@@ -10,7 +10,7 @@ Matías autorizó adaptar el ejemplo y construirlo. También eligió recibir for
 
 | Página | Ruta en inglés | Función |
 |---|---|---|
-| Inicio | / | Producto, destinatario, prueba de 14 días y botón antes del contenido secundario |
+| Inicio | / | Producto, destinatario, prueba de 7 días y botón antes del contenido secundario |
 | Producto | /product/ | Funciones agrupadas en ventas, reparto y gestión |
 | Cómo empezar | /get-started/ | Dispositivos, conexión inicial, datos de ejemplo, configuración, impresión y equipo |
 | Soluciones | /solutions/ | Alimentos y bebidas, suministros y equipos pequeños; cada registro tiene su página |

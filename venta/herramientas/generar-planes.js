@@ -44,8 +44,15 @@ function generar() {
   const esq = leerEsquema();
   const arreglo = t => t.replace(/^\{|\}$/g, "").split(",").map(x => x.trim()).filter(Boolean);
   const planesSql = filasInsert(esq.sql, "routero_private.planes");
-  const dias = /fin_prueba timestamp with time zone default \(now\(\) \+ '(\d+) days'::interval\)/.exec(esq.sql);
+  // Trial length: the schema's default, overridden by the last later migration that changes it ("alter column fin_prueba set default").
+  let dias = /fin_prueba timestamp with time zone default \(now\(\) \+ '(\d+) days'::interval\)/.exec(esq.sql);
   if (!dias) throw new Error("No se encontraron los días de prueba");
+  const fuentes = [esq.archivo];
+  const carpeta = path.join(raiz, "supabase", "migrations");
+  fs.readdirSync(carpeta).filter(f => /^\d+_.*\.sql$/.test(f) && f > path.basename(archivoEsquema)).sort().forEach(f => {
+    const m = /alter column fin_prueba set default \(now\(\) \+ '(\d+) days'::interval\)/i.exec(fs.readFileSync(path.join(carpeta, f), "utf8"));
+    if (m) { dias = m; fuentes.push("supabase/migrations/" + f); }
+  });
   const planes = planesSql.filter(p => p.visible_en_web && p.activo).map(p => {
     const extra = /Extra person USD (\d+)\/month/i.exec(p.contacto);
     return {
@@ -59,7 +66,7 @@ function generar() {
   return {
     definitivo: true,
     aviso: "Precios y límites vigentes (aprobados el 25 nov 2026). Generado por sitio-venta/herramientas/generar-planes.js desde las migraciones; no editar a mano.",
-    fuentes: [esq.archivo],
+    fuentes,
     prueba: { dias: +dias[1], plan: "distribucion", tarjeta: false },
     planes
   };

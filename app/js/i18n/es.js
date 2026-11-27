@@ -2044,7 +2044,7 @@ LP.i18n.registrar("es", "Español", {
   "pos.mas": "Más opciones",
   "pos.guardarl": "Guardar",
   "pos.quitarl": "Quitar renglón",
-  "pz.toque": "Al tocar un producto en el punto de venta",
+  "pz.toque": "Al tocar un producto en el punto de venta (solo en este dispositivo)",
   "pz.modonuevo": "Modo nuevo",
   "pz.modonuevod": "Al tocar un producto se abre la selección de cantidad; el producto se agrega al confirmar.",
   "pz.modotrad": "Método tradicional",

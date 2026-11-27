@@ -2044,7 +2044,7 @@ LP.i18n.registrar("en", "English", {
   "pos.mas": "More options",
   "pos.guardarl": "Save",
   "pos.quitarl": "Remove line",
-  "pz.toque": "When a product is tapped on the point of sale",
+  "pz.toque": "When a product is tapped on the point of sale (this device only)",
   "pz.modonuevo": "New mode",
   "pz.modonuevod": "Tapping a product opens the quantity chooser; the product is added when you confirm.",
   "pz.modotrad": "Traditional method",

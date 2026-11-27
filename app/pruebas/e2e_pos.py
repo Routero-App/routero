@@ -365,7 +365,6 @@ def correr(nombre, url, nav):
 
     # ------------------------------------------------------------ 10) Personalize → Views: the tap-mode option
     ctx, pg = abrir(nav, url)
-    ir(pg, "config/personalizar", "#pz-guardar") if False else None
     pg.evaluate("() => { location.hash = '#/config' }"); pg.wait_for_timeout(400)
     pg.evaluate("() => { LP.ui.ir('config/personalizar') }"); pg.wait_for_timeout(600)
     if pg.locator("#pz-guardar").count() == 0:

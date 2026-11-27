@@ -70,7 +70,8 @@ LP.ui = (function () {
     inf.innerHTML = INFERIOR.filter(function (m) { return P.puede("ver:" + m[0]); }).map(function (m) {
       return '<a href="#/' + m[0] + '" class="inf-item' + (m[0] === actual ? " activo" : "") + '">' + IC[m[0]] + "<span>" + esc(m[2] ? LP.voc(m[2], { plural: true, mayus: true }) : m[1]) + "</span></a>";
     }).join("") + '<button type="button" class="inf-item' + (enInferior ? "" : " activo") + '" id="btn-mas-menu">' + IC.menu + "<span>" + LP.t("app.5") + "</span></button>";
-    document.getElementById("btn-mas-menu").onclick = abrirCajon;
+    document.getElementById("btn-mas-menu").onclick = function (ev) { abrirCajon(ev.currentTarget); };
+    sincronizarCajon();
     var cfg = LP.datos.config();
     var ses = P.actual();
     document.getElementById("vendedor-actual").innerHTML = ses ?
@@ -79,12 +80,51 @@ LP.ui = (function () {
       '<span class="vend-sub">' + esc(LP.voc("vendedor", { mayus: true })) + " " + LP.t("app.8") + "</span>";
   }
 
-  function abrirCajon() { document.body.classList.add("cajon-abierto"); }
-  function cerrarCajon() { document.body.classList.remove("cajon-abierto"); }
+  /* Drawer (narrow screens, and the point of sale on wide screens): focus moves into it when it opens and back to the opener when it closes. */
+  var origenCajon = null;
+  function cajonAbierto() { return document.body.classList.contains("cajon-abierto"); }
+  function abrirCajon(origen) {
+    if (cajonAbierto()) return;
+    origenCajon = origen && origen.focus ? origen : document.activeElement;
+    document.body.classList.add("cajon-abierto");
+    sincronizarCajon();
+    var primero = document.querySelector("#nav-lateral .nav-item.activo, #nav-lateral .nav-item");
+    if (primero) primero.focus();
+  }
+  /** opciones.sinFoco: the caller moves the focus itself (navigation, or a dialog opens next). */
+  function cerrarCajon(opciones) {
+    var estaba = cajonAbierto(), o = origenCajon;
+    document.body.classList.remove("cajon-abierto");
+    origenCajon = null;
+    sincronizarCajon();
+    if (estaba && o && !(opciones && opciones.sinFoco) && document.body.contains(o)) { try { o.focus(); } catch (e) { /* nada */ } }
+  }
+  /** Keeps aria-expanded and inert in step with the body class, however it was changed (18-accesibilidad.js also closes the drawer). */
+  function sincronizarCajon() {
+    var abierto = cajonAbierto();
+    ["btn-menu-pos", "btn-mas-menu"].forEach(function (id) { var e = document.getElementById(id); if (e) e.setAttribute("aria-expanded", abierto ? "true" : "false"); });
+    ["principal", "barra-inferior"].forEach(function (id) { var e = document.getElementById(id); if (e) e.inert = abierto; });
+  }
+  function enlazarCajon() {
+    var bp = document.getElementById("btn-menu-pos");
+    if (bp) { bp.innerHTML = IC.menu; bp.onclick = function () { abrirCajon(bp); }; }
+    if (typeof MutationObserver !== "undefined") new MutationObserver(sincronizarCajon).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    // Tab stays inside the open drawer
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key !== "Tab" || !cajonAbierto() || pilaModales.length) return;
+      var cajon = document.getElementById("barra");
+      var f = Array.prototype.filter.call(cajon.querySelectorAll("a[href], button:not([disabled])"), function (e) { return e.offsetParent !== null; });
+      if (!f.length) return;
+      var primero = f[0], ultimo = f[f.length - 1];
+      if (!cajon.contains(document.activeElement)) { ev.preventDefault(); primero.focus(); }
+      else if (ev.shiftKey && document.activeElement === primero) { ev.preventDefault(); ultimo.focus(); }
+      else if (!ev.shiftKey && document.activeElement === ultimo) { ev.preventDefault(); primero.focus(); }
+    });
+  }
 
   /** Elegir vendedor actual (se toca abajo en la barra lateral). */
   function elegirVendedor() {
-    cerrarCajon();
+    cerrarCajon({ sinFoco: true });
     var cfg = LP.datos.config();
     var m = modal({
       titulo: LP.t("app.9"),
@@ -221,7 +261,9 @@ LP.ui = (function () {
   function cerrarModales() { pilaModales.slice().forEach(function (m) { m.cerrar(); }); }
   /* Escape cierra el diálogo de arriba. Se registra al cargar (no en iniciar) para que también sirva antes de iniciar sesión (ventana de Accesibilidad). */
   document.addEventListener("keydown", function (ev) {
-    if (ev.key === "Escape" && pilaModales.length) pilaModales[pilaModales.length - 1].cerrar();
+    if (ev.key !== "Escape") return;
+    if (pilaModales.length) pilaModales[pilaModales.length - 1].cerrar();
+    else if (cajonAbierto()) cerrarCajon();
   });
 
   /** Confirmación propia. Devuelve Promise<boolean>. */
@@ -256,7 +298,9 @@ LP.ui = (function () {
   function toast(texto, op) {
     op = op || {};
     var cont = document.getElementById("toasts");
+    if (op.grupo) Array.prototype.slice.call(cont.children).forEach(function (x) { if (x.getAttribute("data-grupo") === op.grupo) cont.removeChild(x); });   // a new one replaces the last of its group
     var t = document.createElement("div");
+    if (op.grupo) t.setAttribute("data-grupo", op.grupo);
     t.className = "toast " + (op.tipo || "ok");
     t.setAttribute("role", op.tipo === "peligro" ? "alert" : "status");
     t.innerHTML = (op.tipo === "peligro" || op.tipo === "aviso" ? IC.alerta : IC.check) + '<span class="toast-texto">' + esc(texto) + "</span>" +
@@ -286,7 +330,7 @@ LP.ui = (function () {
     if (location.hash === h) mostrar(); else location.hash = h;
   }
   function mostrar() {
-    cerrarModales(); cerrarCajon();
+    cerrarModales(); cerrarCajon({ sinFoco: true });
     var r = leerHash();
     var p = LP.pantallas[r.nombre];
     if (!p) { r = { nombre: "inicio", args: [], query: {} }; p = LP.pantallas.inicio; }
@@ -381,7 +425,8 @@ LP.ui = (function () {
   /* ---------------- Arranque ---------------- */
   function iniciar() {
     document.getElementById("vendedor-actual").onclick = elegirVendedor;
-    document.getElementById("cajon-fondo").onclick = cerrarCajon;
+    document.getElementById("cajon-fondo").onclick = function () { cerrarCajon(); };
+    enlazarCajon();
     window.addEventListener("hashchange", mostrar);
     window.addEventListener("online", pintarChip);
     window.addEventListener("offline", pintarChip);

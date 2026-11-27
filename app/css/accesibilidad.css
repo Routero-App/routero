@@ -56,9 +56,6 @@
 :root[data-a11y-texto] .btn, :root[data-a11y-texto] .chip { white-space: normal; text-align: center; }
 :root[data-a11y-texto] .nav-item span { overflow-wrap: anywhere; }
 :root[data-a11y-texto] .encabezado { position: static; }
-:root[data-a11y-texto] .pos-derecha { position: static; max-height: none; overflow: visible; }
-:root[data-a11y-texto] .pos { grid-template-columns: 1fr; }
-:root[data-a11y-texto] .lineas-ticket .lt-fila { grid-template-columns: minmax(6rem, 1fr) minmax(6rem, 1fr) minmax(0, 1.2fr) 44px; }
 :root[data-a11y-texto] .tarjeta-producto, :root[data-a11y-texto] .opcion-var { overflow-wrap: anywhere; }
 :root[data-a11y-texto] .indicador .valor { overflow-wrap: anywhere; }
 :root[data-a11y-texto] .t-total { flex-wrap: wrap; }

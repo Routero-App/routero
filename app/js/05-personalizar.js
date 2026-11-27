@@ -261,6 +261,12 @@ LP.pers = (function () {
   function bloqueaSinExistencias() { return modulosDe.bloquearSinExistencias === true; }
   function vistaPos() { return actualObj.vistas.pos; }
   /**
+   * What tapping a product in the POS list does: "nuevo" (default) opens the quantity chooser first, "tradicional" adds one unit at once.
+   * Kept in config.modoToquePos (this device): config.personalizacion only carries what the server's validator accepts, so a company-wide
+   * setting needs a migration first.
+   */
+  function modoToque() { var c = LP.datos && LP.datos.config ? LP.datos.config() : null; return c && c.modoToquePos === "tradicional" ? "tradicional" : "nuevo"; }
+  /**
    * Vista del chofer. Manda config.personalizacion.vistas.ruta; si la empresa nunca la personalizó pero tiene el config.vistas.ruta
    * de antes (PR #17), se respeta; si no hay ninguno, lo de fábrica. Se devuelve una copia: quien la reciba no altera lo guardado.
    */
@@ -312,7 +318,7 @@ LP.pers = (function () {
     TIPOS_CAMPO: TIPOS_CAMPO, MAX_CAMPOS: MAX_CAMPOS, MAX_ETIQUETA: MAX_ETIQUETA, normalizarCampos: normalizarCampos, limpiarEtiqueta: limpiarEtiqueta, paraServidor: paraServidor, campos: function (ent) { return actualObj.campos[ent] || []; },
     defecto: defecto, normalizar: normalizar, fusionar: fusionar, esDeFabrica: esDeFabrica, pluralizar: pluralizar,
     refrescar: refrescar, reiniciar: reiniciar, actual: function () { return actualObj; }, aplicarCache: aplicarCache, aplicarAspecto: aplicarAspecto, vistaPreviaAspecto: vistaPreviaAspecto,
-    modulo: modulo, bloqueaSinExistencias: bloqueaSinExistencias, vistaPos: vistaPos, vistaRuta: vistaRuta, normalizarRuta: normalizarRuta, tarjetasInicio: tarjetasInicio, recibo: recibo,
+    modulo: modulo, bloqueaSinExistencias: bloqueaSinExistencias, vistaPos: vistaPos, modoToque: modoToque, vistaRuta: vistaRuta, normalizarRuta: normalizarRuta, tarjetasInicio: tarjetasInicio, recibo: recibo,
     voc: voc, nuevo: nuevo, genero: conGenero
   };
 })();

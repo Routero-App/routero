@@ -34,6 +34,7 @@ LP.personalizarUI = (function () {
     }
     var P = LP.pers, b = P.normalizar(cfg.personalizacion), m = cfg.marca || {};
     if (!(cfg.personalizacion && cfg.personalizacion.vistas && cfg.personalizacion.vistas.ruta)) b.vistas.ruta = P.vistaRuta();   // la de antes (config.vistas.ruta) se ve y se conserva al guardar
+    var modoToque = P.modoToque();      // POS: what tapping a product does ("nuevo" | "tradicional"); lives in config.modoToquePos
     var logoRecibo = !!m.logoEnRecibo, hayLogo = !!m.logo, apartado = "vocabulario";
     // inicio: lista completa en orden (las ocultas al final, en su orden de fábrica) + cuáles se ven
     var visibles = b.vistas.inicio.slice(), todasTarjetas = visibles.concat(P.TARJETAS.map(function (t) { return t[0]; }).filter(function (id) { return visibles.indexOf(id) < 0; }));
@@ -62,6 +63,9 @@ LP.personalizarUI = (function () {
       var v = b.vistas.pos;
       return '<h4>' + LP.t("pz.p") + '</h4><div class="rejilla r2 mt-s"><div class="campo"><label for="pz-pos-vista">' + LP.t("pz.q") + '</label><select id="pz-pos-vista">' + opciones(P.VISTAS_POS, v.vista) + "</select></div>" +
         '<div class="campo"><label for="pz-pos-orden">' + LP.t("pz.r") + '</label><select id="pz-pos-orden">' + opciones(P.ORDENES_POS.map(function (o) { return [o, ORDEN_TEXTOS[o] || o]; }), v.orden) + "</select></div></div>" +
+        '<fieldset class="pers-toque mt"><legend>' + LP.t("pz.toque") + '</legend>' + [["nuevo", LP.t("pz.modonuevo"), LP.t("pz.modonuevod")], ["tradicional", LP.t("pz.modotrad"), LP.t("pz.modotradd")]].map(function (x) {
+          return '<label class="casilla pers-toque-op"><input type="radio" name="pz-pos-toque" id="pz-pos-toque-' + x[0] + '" data-toque="' + x[0] + '"' + (modoToque === x[0] ? " checked" : "") + '><span><b>' + esc(x[1]) + '</b><span class="sub">' + esc(x[2]) + "</span></span></label>";
+        }).join("") + "</fieldset>" +
         '<div class="pila mt-s">' + [["foto", LP.t("pz.s")], ["existencias", LP.t("pz.t")], ["precio", LP.t("pz.u")], ["sku", LP.t("pz.v")]].map(function (x) {
           return '<label class="casilla"><input type="checkbox" id="pz-pos-' + x[0] + '" data-pos="' + x[0] + '"' + (v[x[0]] ? " checked" : "") + "> " + x[1] + "</label>";
         }).join("") + "</div>" +
@@ -151,6 +155,7 @@ LP.personalizarUI = (function () {
       else if (t.id === "pz-pos-orden") b.vistas.pos.orden = t.value;
       else if (t.id === "pz-ruta-modo") b.vistas.ruta.modo = t.value === "zona" ? "zona" : "lista";
       else if (t.hasAttribute("data-ruta")) b.vistas.ruta.campos[t.getAttribute("data-ruta")] = t.checked;
+      else if (t.hasAttribute("data-toque")) modoToque = t.getAttribute("data-toque") === "tradicional" ? "tradicional" : "nuevo";
       else if (t.hasAttribute("data-pos")) b.vistas.pos[t.getAttribute("data-pos")] = t.checked;
       else if (t.hasAttribute("data-tv")) {
         var id = t.getAttribute("data-tv"), ix = visibles.indexOf(id);
@@ -167,7 +172,7 @@ LP.personalizarUI = (function () {
       ui.confirmar(LP.t("pz.1a"), { titulo: LP.t("pz.17"), textoSi: LP.t("pz.17"), peligro: true }).then(function (si) {
         if (!si) return;
         var camposGuardados = b.campos;
-        b = P.defecto(); b.campos = camposGuardados;      // volver a lo de fábrica no borra los campos personalizados (tienen su propia sección)
+        b = P.defecto(); b.campos = camposGuardados; modoToque = "nuevo";      // volver a lo de fábrica no borra los campos personalizados (tienen su propia sección)
         visibles = b.vistas.inicio.slice(); todasTarjetas = visibles.slice(); logoRecibo = !!m.logoEnRecibo;
         P.vistaPreviaAspecto(b.aspecto); mostrar();
         ui.toast(LP.t("pz.1b"));
@@ -180,6 +185,7 @@ LP.personalizarUI = (function () {
       b.vistas.inicio = todasTarjetas.filter(function (id) { return visibles.indexOf(id) >= 0; });
       var c = D.config(), nuevo = P.normalizar(b);
       c.personalizacion = nuevo;
+      if (modoToque === "tradicional") c.modoToquePos = "tradicional"; else delete c.modoToquePos;
       if (hayLogo && (c.marca || {}).logoEnRecibo !== logoRecibo) { c.marca = c.marca || {}; c.marca.logoEnRecibo = logoRecibo; }
       D.guardarConfig(c);
       P.refrescar();

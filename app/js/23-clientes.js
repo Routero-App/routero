@@ -182,7 +182,7 @@
     var hace7 = U.sumarDias(U.hoy(), -6);
     function valoresCamposBusqueda(c) {
       var campos = LP.campos;
-      return campos && typeof campos.celdas === "function" ? campos.celdas("clientes", c.campos).join(" ") : "";
+      return campos && typeof campos.textoBusqueda === "function" ? campos.textoBusqueda("clientes", c.campos) : "";
     }
     function pintar() {
       var r = todos.filter(function (c) {

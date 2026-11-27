@@ -2,12 +2,12 @@
 # SQL tests against the consolidated schema, on throwaway PostgreSQL databases.
 #   Usage: PGURL=postgres://user:pass@localhost:5432 bash supabase/pruebas/sql.sh
 # Paths (re-point here if the folders move):
-MIGRACION=supabase/migrations/20261125000500_routero_esquema.sql   # the whole schema in one file
+DIR_MIGRACIONES=supabase/migrations                                 # every *.sql in it is applied, in name order (baseline schema first)
 DIR_SQL=supabase/pruebas                                                # pruebas_*.sql and boot.sql
 DIR_PRUEBAS=supabase/pruebas                                               # sync.sql, sheets.sql, storage_boot.sql
 DIR_APP=app/pruebas                                                # Node *_pg.js tests (they drive the real client code in app/js)
 #
-# Creates and drops 3 databases (every one = boot + MIGRACION):
+# Creates and drops 3 databases (every one = boot + every file in DIR_MIGRACIONES):
 #   lp_piloto: pilot sync client tests (sync.sql, sheets.sql)
 #   lp_final : all Routero SQL tests, one after another, plus the lock-order check
 #   lp_conc  : real concurrency (parallel psql sessions)
@@ -22,8 +22,8 @@ for db in $DBS; do psqlq "$PGURL/postgres" -c "drop database if exists $db" -c "
 trap 'for db in $DBS; do psql -q -X "$PGURL/postgres" -c "drop database if exists $db" >/dev/null 2>&1 || true; done' EXIT
 # anon/authenticated/service_role are cluster-wide roles: create them only if missing
 for r in anon authenticated service_role; do psqlq "$PGURL/postgres" -c "do \$\$ begin create role $r; exception when duplicate_object then null; end \$\$;"; done
-# boot = simulated Supabase auth + storage schemas (the real ones come with Supabase) + the consolidated schema
-boot() { grep -v '^create role' "$DIR_SQL/boot.sql" | psqlq "$PGURL/$1"; psqlq "$PGURL/$1" -f "$DIR_PRUEBAS/storage_boot.sql"; psqlq "$PGURL/$1" -f "$MIGRACION"; }
+# boot = simulated Supabase auth + storage schemas (the real ones come with Supabase) + every migration in name order
+boot() { grep -v '^create role' "$DIR_SQL/boot.sql" | psqlq "$PGURL/$1"; psqlq "$PGURL/$1" -f "$DIR_PRUEBAS/storage_boot.sql"; for m in "$DIR_MIGRACIONES"/*.sql; do psqlq "$PGURL/$1" -f "$m"; done; }
 
 echo "== Piloto (esquema de una empresa)"
 boot lp_piloto

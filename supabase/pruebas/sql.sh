@@ -165,3 +165,6 @@ node "$DIR_APP/prueba_sync_entidad_pg.js"
 
 echo "== Bases: el cliente real sincroniza bases y asignaciones de camión entre dispositivos (y otra empresa no las ve)"
 node "$DIR_APP/prueba_bases_pg.js"
+
+echo "== Compact first sync: the real client against routero_sync_compacto with a generated history of thousands of sales (sizes printed)"
+node "$DIR_APP/prueba_sync_compacto_pg.js"

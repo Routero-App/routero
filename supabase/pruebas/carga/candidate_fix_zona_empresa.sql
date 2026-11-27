@@ -1,3 +1,5 @@
+-- SUPERSEDED on 2026-11-27 by supabase/migrations/20261127000100_routero_sondeo_ligero.sql, which keeps the exact old answers
+-- (lookup in a copy of the zone names, pg_timezone_names only for a name missing from it). Kept as the version measured in phase 1.
 -- CANDIDATE FIX, measured in the load-test scratch database only (NOT a migration).
 -- routero_private.zona_empresa() validated the company's time zone with EXISTS (... pg_catalog.pg_timezone_names ...).
 -- pg_timezone_names is a set-returning function that walks the whole time zone database on every call (~20-30 ms of CPU),

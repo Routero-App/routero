@@ -332,3 +332,77 @@ payments, 17,245 op-log rows, 38 device rows…); `carga.huerfanos()` returned n
 memberships are back at their counts from before the test (10 / 12 / 2 / 6 / 11); `VACUUM FULL` brought the database from 137 MB
 back to 18 MB (17 MB before); schema `carga` dropped. The test password and tokens were deleted from the test machine.
 
+---
+
+# Phase 3: the poll fix as a migration, measured on the hosted test project (27 Nov 2026)
+
+Migration `20261127000100_routero_sondeo_ligero.sql` (on `test`, applied to `routero-pruebas`): `zona_empresa()` looks the zone up in
+a copy of the zone names and only falls back to `pg_timezone_names` for a name missing from the copy (same answers as before, tests in
+`supabase/pruebas/pruebas_sondeo.sql`), plus the two poll indexes. It replaces the two phase 1 candidates.
+
+Same seed as phase 2 (7 companies, 45 users, 16,000 sales), same harness, **one run per step**.
+
+## P3.1 Price of one request (single client, p50 ms, network of about 60 ms included)
+
+| RPC | Before (phase 2) | After |
+|---|---|---|
+| `cambios_desde`, owner, nothing new | 151 | **65** |
+| `cambios_desde`, seller, last ~50 changes (small / medium) | 218 / 204 | 142 / 112 |
+| `cambios_desde`, driver (small / medium) | 171 / 225 | 104 / 129 |
+| `panel` hoy (small / medium) | 263 / 420 | 74 / 301 |
+| `sync_compacto` page, seller (small / medium) | 275 / 257 | 137 / 157 |
+| `venta_confirmar` | 122–129 | 104–135 |
+
+On the server `zona_empresa` for the project's 10 real companies went from 42.9 ms to 2.2 ms in one statement.
+
+## P3.2 Old and new function under the same conditions (A/B, minutes apart, 30 s steps, mixed workload)
+
+The old definition was put back for two steps and the migration's definition restored afterwards (checked by md5).
+
+| Offered req/s | Function | `cambios_desde` p50 / p95 | `venta_confirmar` p50 / p95 | Errors |
+|---|---|---|---|---|
+| 12 | new | 86 / 402 | 197 / 555 | 0 |
+| 12 | **old** | **208 / 596** | 157 / 317 | 0 |
+| 12 | new (again) | 77 / 190 | 140 / 202 | 0 |
+| 18 | **old** | **1,166 / 5,002** | 1,075 / 5,225 | 0 |
+| 18 | new | 82 / 403 | 160 / 470 | 0 |
+
+At 18 requests per second the old function is saturated and the new one is not.
+
+## P3.3 Request-rate ramp with the fix
+
+| Offered req/s | Served | `cambios_desde` p50 / p95 | `venta_confirmar` p50 / p95 | Errors | Notes |
+|---|---|---|---|---|---|
+| 10 | 10.3 | 82 / 309 | 137 / 251 | 0 | |
+| 15 | 14.6 | 72 / 153 | 131 / 245 | 0 | |
+| 20 | 8.5 | 79 / 30,319 | 140 / 38,916 | 10 × `57014` | **one stall of about 30 s** (statement timeouts; the log shows a 6.4 s wait for a row lock); cause not identified |
+| 20 (repeated twice) | 19.8 / 19.8 | 91 / 387 and 78 / 212 | 191 / 443 and 166 / 401 | 0 | the stall did not happen again |
+| 25 | 23.5 | 98 / 5,536 | 225 / 5,340 | 0 | knee |
+| 28 | 28.4 | 318 / 4,442 | 960 / 6,136 | 0 | saturated |
+| 30 | 27 | 1,807 / 6,145 | 2,503 / 7,532 | 0 | saturated |
+
+* **The database is no longer what saturates.** At 28 req/s only 1 of PostgREST's 10 connections was active; the gateway's own logs
+  show the time is spent in the API layer in front of the database (upstream service time p95 2–4 s). Before the fix 6–9 connections
+  were busy on CPU at 22 req/s.
+* So on this instance the comfortable rate went from about 10 to about 20 requests per second, and the ceiling from about 22 to about
+  27. The fix removes far more database work than that (phase 1: three times the ceiling), but here the small shared instance's API
+  layer becomes the limit.
+
+## P3.4 Results that vary over time on this instance (not explained)
+
+After about 25 minutes of load in this phase the same project answered much worse for a while:
+
+* a people ramp (10 → 35 people, ×10) collapsed: 8.8 req/s with poll p95 2.9 s at 10 people, then about 1–3 req/s with dozens of
+  statement timeouts in every kind of request (sales and panel included);
+* a probe at 15 req/s right after gave poll p95 2.9 s, where the same rate had given 153 ms twenty minutes earlier;
+* a few minutes later the A/B steps of P3.2 were normal again.
+
+This is consistent with a small burstable instance running out of CPU allowance under sustained load, but that was **not confirmed**:
+the instance's CPU metrics are not visible from here. The people ramp of this phase is therefore not comparable with phase 2's and is
+not used. Practical reading: on the free plan the short-burst numbers above cannot be sustained for long.
+
+## P3.5 Cleanup
+
+`carga.limpiar()` removed the second seed (16,591 sales, 45 users, 7 companies…), `carga.huerfanos()` returned no rows and the counts
+equal those from before the phase; `VACUUM FULL` run. The migration stays applied on the test project.
+

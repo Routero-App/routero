@@ -34,17 +34,28 @@ begin
   exception when insufficient_privilege then null; end;
   -- despacho: no edita clientes, no ve config
   perform pg_temp.como('a0000000-0000-0000-0000-000000000002');
-  begin perform public.routero_aplicar(a,gen_random_uuid(),'clientes',nuevo,1,'{"nombre":"X"}'); raise exception '8 despacho edito cliente';
+  -- Since 20261119000100 (hallazgo 2, template 'despacho' holds clientes:editar) dispatch DOES edit clients; what it
+  -- still cannot do is edit the catalogue (no catalogo:editar). The old "dispatch cannot edit a client" becomes
+  -- "dispatch edits a client" plus the same refusal checked on a profile without clientes:editar (driver, below).
+  if public.routero_aplicar(a,gen_random_uuid(),'clientes',nuevo,1,'{"nombre":"X"}')->>'estado'<>'aplicada' then raise exception '8 despacho no edito cliente'; end if;
+  begin perform public.routero_aplicar(a,gen_random_uuid(),'productos',gen_random_uuid(),0,'{"nombre":"P"}'); raise exception '8b despacho creo producto';
   exception when insufficient_privilege then null; end;
-  if exists(select from public.config) then raise exception '9 despacho ve config'; end if;
+  -- Since 20261119000100 reading config needs ver:config (policy "lectura", line 371), which the 'despacho' template
+  -- includes: dispatch now reads its company config; profiles without ver:config (vendedor, chofer) still do not.
+  if (select count(*) from public.config) <> 1 then raise exception '9 despacho no ve config'; end if;
   if exists(select from public.membresias where usuario_id<>'a0000000-0000-0000-0000-000000000002') then raise exception '10 despacho ve otros miembros'; end if;
   -- vendedor: edita clientes, no productos ni config
   perform pg_temp.como('a0000000-0000-0000-0000-000000000003');
-  if public.routero_aplicar(a,gen_random_uuid(),'clientes',nuevo,1,'{"telefono":"555"}')->>'estado'<>'aplicada' then raise exception '11 vendedor no edita cliente'; end if;
+  if exists(select from public.config) then raise exception '9b vendedor ve config'; end if;
+  -- version 2: dispatch already edited this client above (8)
+  if public.routero_aplicar(a,gen_random_uuid(),'clientes',nuevo,2,'{"telefono":"555"}')->>'estado'<>'aplicada' then raise exception '11 vendedor no edita cliente'; end if;
   begin perform public.routero_aplicar(a,gen_random_uuid(),'productos',gen_random_uuid(),0,'{"nombre":"P"}'); raise exception '12 vendedor creo producto';
   exception when insufficient_privilege then null; end;
   -- chofer: no puede volver a pendiente; no ve rutas de otros
   perform pg_temp.como('a0000000-0000-0000-0000-000000000004');
+  begin perform public.routero_aplicar(a,gen_random_uuid(),'clientes',nuevo,3,'{"nombre":"X"}'); raise exception '12b chofer edito cliente';
+  exception when insufficient_privilege then null; end;
+  if exists(select from public.config) then raise exception '12c chofer ve config'; end if;
   begin perform public.routero_aplicar(a,gen_random_uuid(),'paradas',gen_random_uuid(),1,'{"estado":"pendiente"}'); raise exception '13 chofer a pendiente';
   exception when invalid_parameter_value then null; end;
   if exists(select from public.rutas) then raise exception '14 chofer ve rutas ajenas'; end if;

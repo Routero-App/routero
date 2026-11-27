@@ -1,4 +1,5 @@
 -- Pruebas de la Parte C (login, roles, invitaciones, marca). Corre sobre routero-v1 + 20261116000200_routero_login.
+-- (Restored: runs on the complete consolidated schema; the assertions that follow the owner-defined roles of 20261119000100 were updated, see the comments.)
 begin;
 insert into auth.users(id,email) values
  ('a1000000-0000-0000-0000-000000000001','dueno.a@x.com'),('a1000000-0000-0000-0000-000000000002','despacho.a@x.com'),
@@ -77,7 +78,13 @@ begin
     perform pg_temp.como(cod);
     perform pg_temp.falla(format($f$select public.routero_invitar(%L,'z@z.com','vendedor')$f$, ea), '42501');
     perform pg_temp.falla(format($f$select public.routero_equipo(%L)$f$, ea), '42501');
-    perform pg_temp.falla(format($f$select public.routero_guardar_marca(%L,'{"nombre":"x"}')$f$, ea), '42501');
+    -- Since 20261119000100 the brand is saved with config:empresa, which the 'despacho' template holds (ud and un are
+    -- dispatch): it is accepted for them and still refused (42501) for vendedor and chofer, who lack the permission.
+    if cod in (ud, un) then
+      if public.routero_guardar_marca(ea, '{"nombre":"x"}')->>'estado' is distinct from 'aplicada' then raise exception '6 despacho guarda marca: %', cod; end if;
+    else
+      perform pg_temp.falla(format($f$select public.routero_guardar_marca(%L,'{"nombre":"x"}')$f$, ea), '42501');
+    end if;
     perform pg_temp.falla(format($f$select public.routero_cambiar_miembro(%L,%L,'dueno',true)$f$, ea, cod), '42501');
     if jsonb_array_length(public.routero_mis_membresias()) <> 1 then raise exception '6 mis membresias %', cod; end if;
     perform pg_temp.falla(format($f$insert into public.membresias values (%L,%L,'dueno',true)$f$, ea, cod), '42501');
@@ -97,19 +104,30 @@ begin
   if public.routero_mis_membresias()->0->'marca'->>'colorPrincipal' <> '#0B3D2E' or public.routero_mis_membresias()->0->>'empresa' <> 'Empresa A SA' then raise exception '7 marca visible al vendedor'; end if;
   perform pg_temp.como(ub); if public.routero_mis_membresias()->0->'marca'->>'colorPrincipal' is not null then raise exception '7b marca de A filtrada a B'; end if;
   -- 8. al menos un dueño activo
+  -- Since 20261119000100 (section 4) the "last owner" trigger is replaced by a management rule: some active member always
+  -- keeps equipo:gestionar and perfiles:editar, and the company CREATOR never loses either (pruebas_perfiles.sql, section 5).
+  -- So the creator (ua) can no longer step down even when a second owner exists; the old "last owner" refusals now apply
+  -- to the creator, and to the only manager of a company that has no registered creator (Empresa C below).
   perform pg_temp.como(ua);
   perform pg_temp.falla(format($f$select public.routero_cambiar_miembro(%L,%L,'vendedor',true)$f$, ea, ua), '23514');
   perform pg_temp.falla(format($f$select public.routero_cambiar_miembro(%L,%L,'dueno',false)$f$, ea, ua), '23514');
   perform public.routero_cambiar_miembro(ea, ud::uuid, 'dueno', true);                 -- dos dueños
-  perform public.routero_cambiar_miembro(ea, ua::uuid, 'vendedor', true);              -- ahora sí se puede
+  perform pg_temp.falla(format($f$select public.routero_cambiar_miembro(%L,%L,'vendedor',true)$f$, ea, ua), '23514');   -- old: "ahora sí se puede"; now the creator keeps management
+  perform pg_temp.falla(format($f$select public.routero_cambiar_miembro(%L,%L,'dueno',false)$f$, ea, ua), '23514');
   perform pg_temp.como(ud);
-  perform pg_temp.falla(format($f$select public.routero_cambiar_miembro(%L,%L,'vendedor',true)$f$, ea, ud), '23514');   -- ya es el último
-  perform pg_temp.falla(format($f$select public.routero_cambiar_miembro(%L,%L,'dueno',false)$f$, ea, ud), '23514');
   perform public.routero_cambiar_miembro(ea, uv::uuid, 'vendedor', false);              -- dar de baja a otro no dueño
   perform pg_temp.como(uv); if jsonb_array_length(public.routero_mis_membresias()) <> 0 then raise exception '8b baja sin empresas'; end if;
   if exists(select from public.empresas where id = ea) then raise exception '8c miembro dado de baja ve la empresa'; end if;
-  perform pg_temp.como(ua);   -- ahora vendedor: ya no es dueño ni ve el equipo
-  perform pg_temp.falla(format($f$select public.routero_equipo(%L)$f$, ea), '42501');
+  -- the old "ud is the last owner" refusals, on a company without a registered creator where ud is the only manager
+  reset role;
+  insert into public.empresas(id,nombre,creador_id) values ('c0000000-0000-0000-0000-0000000000c1','Sin creador',null);
+  insert into public.membresias(empresa_id,usuario_id,rol,activa) values ('c0000000-0000-0000-0000-0000000000c1',ud::uuid,'dueno',true);
+  set local role authenticated; perform pg_temp.como(ud);
+  perform pg_temp.falla($f$select public.routero_cambiar_miembro('c0000000-0000-0000-0000-0000000000c1','a1000000-0000-0000-0000-000000000002','vendedor',true)$f$, '23514');   -- ya es el último
+  perform pg_temp.falla($f$select public.routero_cambiar_miembro('c0000000-0000-0000-0000-0000000000c1','a1000000-0000-0000-0000-000000000002','dueno',false)$f$, '23514');
+  -- a second owner who is not the creator can step down (the creator still manages): then he is a plain vendedor
+  perform public.routero_cambiar_miembro(ea, ud::uuid, 'vendedor', true);
+  perform pg_temp.falla(format($f$select public.routero_equipo(%L)$f$, ea), '42501');   -- old: "ua, ahora vendedor, ya no es dueño ni ve el equipo"
   -- 9. sin sesión (anónimo) no hay nada
   reset role; set local role anon;
   perform pg_temp.falla($f$select public.routero_crear_empresa('x')$f$, '42501');

@@ -71,9 +71,20 @@ SQL
 echo "== Routero: pruebas SQL sobre el esquema completo (una sola base, en orden)"
 boot lp_final
 t() { psqlq "$PGURL/lp_final" -f "$DIR_SQL/$1.sql"; }
+t pruebas_chatgpt
+t pruebas_claude
+t pruebas_login
+echo "✓ v1 and login (restored): company isolation, per-profile permissions, invitations, brand, last-manager rules, anonymous and revoked access"
+t pruebas_v2
+t pruebas_catalogo_chofer
+echo "✓ v2 and catalogue/driver (restored): sales, payments, cancellations, routes, cambios_desde, numbering, idempotency, driver visibility with tombstones"
 t pruebas_fotos_storage
 t pruebas_despacho_abonos
+t pruebas_legal
+echo "✓ legal (restored): acceptance evidence is attributed, timestamped and immutable, not readable across users, anonymous refused"
 t pruebas_perfiles
+t pruebas_hallazgos
+echo "✓ review findings 1-3, 6, 7, 9, 12, 13 (restored; 4 and 5 are UI, 8 is the lock-order check below, 10 and 11 were migration-time)"
 t pruebas_personalizacion
 t pruebas_precio_especial
 echo "✓ personalización: solo config:empresa guarda, validación estricta (claves, tipos, valores, tamaño), versión, aislamiento entre empresas, mis_membresias, sin escritura directa, permisos de las funciones"

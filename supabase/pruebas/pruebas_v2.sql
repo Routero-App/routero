@@ -341,8 +341,13 @@ begin
   c := public.routero_cambios_desde(ea, 0, 500);
   if to_regprocedure('public.routero_variante_guardar(uuid,uuid,integer,jsonb)') is null then
     if exists (select 1 from jsonb_array_elements(c->'cambios') e where e->>'entidad' not in ('rutas','paradas')) then raise exception '7l chofer nuevo: %', c; end if;
-  elsif exists (select 1 from jsonb_array_elements(c->'cambios') e where e->>'entidad' not in ('rutas','paradas','ventas','lineas_venta','pagos','clientes')) then
+  elsif exists (select 1 from jsonb_array_elements(c->'cambios') e where e->>'entidad' not in ('rutas','paradas','ventas','lineas_venta','pagos','clientes','camiones')) then
+    -- 'camiones' joined the list with 20261121000500 (bases): the driver receives the truck of HIS routes and no other
+    -- (pruebas_bases.sql: "el chofer solo recibe los camiones de sus rutas"); inventory and catalogue stay out.
     raise exception '7l chofer nuevo (con catalogo y chofer): %', c;
+  end if;
+  if exists (select 1 from jsonb_array_elements(c->'cambios') e where e->>'entidad' = 'camiones' and e->>'id' <> pg_temp.id('f1',1)::text) then
+    raise exception '7l chofer nuevo recibe un camion que no es de su ruta: %', c;
   end if;
   if (select count(*) from jsonb_array_elements(c->'cambios') e where e->>'entidad' = 'rutas' and not (e->>'baja')::boolean) <> 1
      or (select count(*) from jsonb_array_elements(c->'cambios') e where e->>'entidad' = 'paradas' and not (e->>'baja')::boolean) <> 2 then raise exception '7l chofer nuevo: %', c; end if;
@@ -351,7 +356,7 @@ begin
   c := public.routero_cambios_desde(ea, 0, 500);
   if to_regprocedure('public.routero_variante_guardar(uuid,uuid,integer,jsonb)') is null then
     if exists (select 1 from jsonb_array_elements(c->'cambios') e where e->>'entidad' not in ('rutas','paradas')) then raise exception '7m chofer anterior: %', c; end if;
-  elsif exists (select 1 from jsonb_array_elements(c->'cambios') e where not (e->>'baja')::boolean and e->>'entidad' not in ('rutas','paradas','ventas','lineas_venta','pagos','clientes')) then
+  elsif exists (select 1 from jsonb_array_elements(c->'cambios') e where not (e->>'baja')::boolean and e->>'entidad' not in ('rutas','paradas','ventas','lineas_venta','pagos','clientes','camiones')) then
     raise exception '7m chofer anterior (con catalogo y chofer): %', c;
   end if;
   if not exists (select 1 from jsonb_array_elements(c->'cambios') e where e->>'entidad' = 'rutas' and (e->>'baja')::boolean) then raise exception '7m chofer anterior: %', c; end if;
@@ -440,6 +445,10 @@ declare
   vende boolean; t0 bigint; r0 bigint; x jsonb;
 begin
   reset role;
+  -- Since 20261120000200 a price typed at sale time that is neither the list price nor the customer's special price needs
+  -- venta:cambiar_precio, and a variant without list price ("por definir") counts as manual (pruebas_precio_especial.sql,
+  -- 909): dispatch has no such permission, so it sells at a LIST price. Give d1/1 a list price of 1000 for this section.
+  update public.variantes set precio_centavos = 1000 where empresa_id = ea and id = pg_temp.id('d1',1);
   -- hasta 20261118000300 venta_confirmar lista los roles en el código; desde 20261119 decide el permiso venta:crear del perfil (el de Despacho lo tiene)
   select prosrc like '%''despacho''%' or exists (select 1 from pg_proc x join pg_namespace s on s.oid = x.pronamespace where s.nspname = 'routero_private' and x.proname = 'puede')
     into vende from pg_proc where oid = 'routero_private.venta_confirmar(uuid,uuid,jsonb)'::regprocedure;
@@ -454,6 +463,9 @@ begin
     perform pg_temp.falla(format($f$select public.routero_venta_confirmar(%L,%L,%L)$f$, ea, pg_temp.id('0f',91),
       pg_temp.v(91, pg_temp.id('c1',1), jsonb_build_array(pg_temp.l(91,pg_temp.id('d1',1),1,1000)))), '42501');
   else
+    -- dispatch typing a price on a variant without list price (d1/2) is refused: it is a manual price change
+    perform pg_temp.falla(format($f$select public.routero_venta_confirmar(%L,%L,%L)$f$, ea, pg_temp.id('0f',93),
+      pg_temp.v(93, pg_temp.id('c1',1), jsonb_build_array(pg_temp.l(93,pg_temp.id('d1',2),1,700)))), '42501');
     x := public.routero_venta_confirmar(ea, pg_temp.id('0f',91), pg_temp.v(91, pg_temp.id('c1',1),
            jsonb_build_array(pg_temp.l(91,pg_temp.id('d1',1),2,1000)),
            jsonb_build_object('pago', jsonb_build_object('id', pg_temp.id('a3',91), 'monto_centavos', 500))));

@@ -32,6 +32,7 @@ function crearServidor() {
   }
   var H = {
     routero_aplicar: function (a) {
+      if (s.rechazos.aplicar) return err(s.rechazos.aplicar, "42501");
       return idem(a, [a.p_entidad, a.p_id, a.p_version, a.p_cambios], function () {
         var tabla = s.t[a.p_entidad], fila = tabla && tabla[a.p_id];
         if (!tabla) return err("sin permiso", "42501");
@@ -151,6 +152,7 @@ function crearServidor() {
       });
     },
     routero_inventario_registrar: function (a, q) {
+      if (s.rechazos.inventario) return err(s.rechazos.inventario, "42501");
       if (q.rol !== "dueno" && q.rol !== "despacho") return err("sin permiso", "42501");
       return idem(a, ["inventario", a.p_mov], function () {
         var m = a.p_mov;
@@ -556,13 +558,13 @@ prueba("Inventario: entrada y conteo físico viajan como movimientos con el mism
   // devolución
   a.D.devolucion(V1, 2, "Devolvieron 2"); await asentar(a); await b.S.sincronizar();
   assert.equal(b.D.variante(V1).variante.existencias, 92);
-  // si el servidor lo rechaza queda a la vista y no se pierde
+  // si el servidor lo rechaza queda a la vista en el panel (rechazada) y el dispositivo vuelve a lo del servidor (bug #31)
   a.D.recibirMercancia([{ varianteId: V1, cajas: 4 }], "x");
   delete srv.t.variantes[V1];   // la presentación desapareció del servidor
   await asentar(a);
   var rech = ops(a).filter(function (o) { return o.accion === "inventario.registrar"; })[0];
   assert.equal(rech.estado, "rechazada"); assert.match(rech.error, /variante invalida/); assert.match(a.S.texto(), /rechazo/);
-  assert.equal(a.D.variante(V1).variante.existencias, 96, "lo local no se pierde");
+  assert.equal(a.D.variante(V1).variante.existencias, 92, "la entrada rechazada se deshizo: las existencias son las del servidor");
 });
 
 prueba("Entrada sobre una presentación nueva espera a su alta; con costo nuevo también sale el cambio de variante", async function () {
@@ -1194,6 +1196,45 @@ prueba("Movimientos de inventario antes que su presentación (esta se editó des
   await m.S.sincronizar(); await m.S.sincronizar();
   assert.equal(m.D.variante(VX).variante.existencias, 7); assert.ok(!(m.D.cola().huerfanas.movimientos || {})[VX]);
   assert.equal(m.D.movimientos().filter(function (x) { return x.varianteId === VX; }).length, 1);
+});
+
+prueba("Bug #31: el servidor rechaza definitivamente quitar un cliente o editar un producto: el dispositivo vuelve a lo del servidor (no si solo falla la red)", async function () {
+  var m = await arrancar(nuevoMundo()); m.srv.sembrar(); await m.S.sincronizar(); await reposo(m);
+  // sin red: la edición sigue aplicada y en cola (no se revierte nada)
+  m.srv.desconectado = true;
+  var p0 = m.LP.util.clonar(m.D.producto(P1)); p0.nombre = "Solo local"; m.D.guardarProducto(p0); await asentar(m);
+  assert.equal(m.D.producto(P1).nombre, "Solo local"); assert.equal(ops(m).length, 1); assert.equal(ops(m)[0].estado, "pendiente");
+  m.srv.desconectado = false; m.srv.rechazos.aplicar = "permission denied"; await asentar(m); await m.S.sincronizar(); await reposo(m);
+  assert.equal(ops(m)[0].estado, "rechazada");
+  assert.equal(m.D.producto(P1).nombre, "Coca-Cola", "el producto vuelve al nombre del servidor");
+  // quitar un cliente
+  m.D.borrarCliente(C1); await asentar(m);
+  var rech = ops(m).filter(function (o) { return o.entidad === "clientes" && o.cambios.activo === false; })[0];
+  assert.ok(rech, "la baja se encoló");
+  await m.S.sincronizar(); await reposo(m);
+  assert.equal(rech.estado, "rechazada");
+  var c = m.D.cliente(C1);
+  assert.ok(c && c.estadoCliente !== "Inactivo" && c.nombre === "Tienda Uno", "el cliente sigue, como en el servidor: " + JSON.stringify(c));
+  assert.ok(!m.D.cola().releer || !m.D.cola().releer[EMP + "|" + USR], "la marca de relectura se consumió");
+  // lo del servidor ya manda: un cambio posterior de otro dispositivo llega sin quedar "aparte"
+  m.srv.rechazos.aplicar = null;
+  m.srv.poner("productos", P1, { version: 2, datos: { nombre: "Coca-Cola Zero", activo: true } });
+  await m.S.sincronizar();
+  assert.equal(m.D.producto(P1).nombre, "Coca-Cola Zero");
+  assert.equal(m.D.movimientos().filter(function (x) { return x.varianteId === V1; }).length, 1, "releer desde 0 no cuenta dos veces las existencias");
+  assert.equal(m.D.variante(V1).variante.existencias, 100);
+});
+
+prueba("Bug #31: una entrada de inventario rechazada se deshace en el dispositivo (movimiento y existencias)", async function () {
+  var m = await arrancar(nuevoMundo()); m.srv.sembrar(); await m.S.sincronizar(); await reposo(m);
+  m.srv.rechazos.inventario = "permission denied";
+  m.D.recibirMercancia([{ varianteId: V1, cajas: 5 }], "Entrada");
+  await asentar(m); await m.S.sincronizar(); await reposo(m);
+  var o = ops(m).filter(function (x) { return x.accion === "inventario.registrar"; })[0];
+  assert.ok(o && o.estado === "rechazada");
+  assert.equal(m.D.variante(V1).variante.existencias, 100, "las 5 cajas se devolvieron");
+  assert.equal(m.D.movimientos().filter(function (x) { return x.varianteId === V1; }).length, 1);
+  assert.ok(m.idb.kv.get("movimientos").every(function (x) { return x.cajas !== 5; }), "y se guardó en disco");
 });
 
 (async function () {

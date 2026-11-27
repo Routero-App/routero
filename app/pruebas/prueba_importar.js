@@ -388,7 +388,7 @@ prueba("Deshacer sin conexión: la baja queda en la cola (misma escritura que el
   assert.equal(enviadas.length >= 2, true, "the same operations were sent when the network came back");
   assert.equal(A.ops(m).filter(function (o) { return o.cambios && o.cambios.activo === false; }).length, 0, "outbox empty: the server confirmed");
 });
-prueba("Deshacer con rechazo del servidor (42501): la baja queda 'rechazada' y visible en el panel de sincronización; el dispositivo no recupera las filas", async function () {
+prueba("Deshacer con rechazo del servidor (42501): la baja queda 'rechazada' y visible en el panel de sincronización; el dispositivo recupera las filas del servidor", async function () {
   var m = await mundo(), def = m.I.defClientes();
   await m.I.ejecutar(def, entrada(m, def, CAB_C + "Nueva Uno,Calle 1,215-555-0001,,,,,\n"), true);
   await A.asentar(m);

@@ -235,6 +235,7 @@ LP.i18n.registrar("en", "English", {
   "sy.h": "A change collided with someone else's and needs review.",
   "sy.i": "Unknown status:",
   "sy.j": "Routero did not accept voiding ticket #",
+  "sy.j2": "Routero did not accept this stock movement: it was undone on this device.",
   "sy.k": ": the sale is still valid and the inventory stayed as it was.",
   "sy.l": "The total of sale #",
   "sy.m": "in Routero (",

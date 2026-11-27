@@ -507,7 +507,6 @@ LP.i18n.registrar("en", "English", {
   "com.z": "has no price.",
   "com.10": "Enter the price per",
   "com.11": "so it can be sold.",
-  "com.12": "Ask the owner to set a list or special price.",
   "com.13": "\"From\" price: confirm the price of this pack.",
   "com.14": "Special price for this",
   "com.15": "Selected pack",

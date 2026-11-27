@@ -507,7 +507,6 @@ LP.i18n.registrar("es", "Español", {
   "com.z": "no tiene precio.",
   "com.10": "Escriba el precio por",
   "com.11": "para poder venderlo.",
-  "com.12": "Pida al dueño que defina un precio de lista o especial.",
   "com.13": "Precio \"Desde\": confirme el precio de esta presentación.",
   "com.14": "Precio especial de este",
   "com.15": "Presentación elegida",

@@ -24,11 +24,14 @@
    ROUTERO_PUBLICO=1 (publishing build) both variables are required. Nothing outside app/ is read: confidential pilot data
    (privado/) never enters a build.
 
-   No hay listas fijas de archivos: todo se guía por lo que diga index.html.
-   Si se agrega o renombra un .js/.css basta con ponerlo en index.html.
+   Next.js (Nov 27 2026): the page is no longer a hand-written app/index.html. It is rendered by Next.js (src/pages/_document.jsx,
+   script order in src/shell/scripts.js) into out/ together with a copy of public/ (herramientas/render-next.js, run first here).
+   Everything below reads the site from out/ exactly as it used to read it from app/: the compiled output is the same.
+
+   No hay listas fijas de archivos: todo se guía por lo que diga la página (out/index.html).
+   Si se agrega o renombra un .js/.css basta con ponerlo en src/shell/scripts.js o en src/pages/_document.jsx.
    ===================================================================== */
 "use strict";
-require("./herramientas/generar-plantillas.js");
 var fs = require("fs");
 var path = require("path");
 
@@ -36,6 +39,7 @@ var crypto = require("crypto");
 var configEntorno = require("./herramientas/config-entorno.js");
 
 var RAIZ = __dirname;
+var FUENTE = path.join(RAIZ, "out");   // the site rendered by Next.js (index.html + copy of public/): what gets compiled
 var DIST = path.join(RAIZ, "dist");
 var PUBLICO = process.env.ROUTERO_PUBLICO === "1";   // publishing build (Cloudflare Pages, native app)
 var CONFIG = null;                                    // Routero login config from the environment (null = login off)
@@ -44,8 +48,8 @@ var LIMITE = 2 * 1024 * 1024;   // dist/index.html debe pesar menos de 2 MB. Era
 var avisos = [];
 function avisar(m) { avisos.push(m); console.warn("⚠ " + m); }
 
-function leerTexto(rel) { return fs.readFileSync(path.join(RAIZ, rel), "utf8"); }
-function existe(rel) { try { return fs.statSync(path.join(RAIZ, rel)).isFile(); } catch (e) { return false; } }
+function leerTexto(rel) { return fs.readFileSync(path.join(FUENTE, rel), "utf8"); }
+function existe(rel) { try { return fs.statSync(path.join(FUENTE, rel)).isFile(); } catch (e) { return false; } }
 
 // ¿Es una ruta a un archivo local del proyecto? (no http, no data:, no //cdn…)
 function esLocal(url) {
@@ -64,7 +68,7 @@ var TIPOS = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", 
   ".webp": "image/webp", ".ico": "image/x-icon", ".woff": "font/woff", ".woff2": "font/woff2", ".ttf": "font/ttf" };
 function dataURI(rel) {
   var tipo = TIPOS[path.extname(rel).toLowerCase()] || "application/octet-stream";
-  return "data:" + tipo + ";base64," + fs.readFileSync(path.join(RAIZ, rel)).toString("base64");
+  return "data:" + tipo + ";base64," + fs.readFileSync(path.join(FUENTE, rel)).toString("base64");
 }
 
 /* Minification: esbuild transform per file (classic scripts: no format, so top-level names stay global), else a plain fallback. */
@@ -346,7 +350,7 @@ function construirSitio(original) {
   ["terminos", "privacidad", "cookies", "reembolsos"].forEach(function (k) { pagina("legal/" + k + ".html", leerTexto("legal/" + k + ".html"), k); });
   pagina("legal/eliminar-cuenta.html", leerTexto("legal/eliminar-cuenta.html"), "eliminar-cuenta");
   poner("manifest.webmanifest", leerTexto("manifest.webmanifest"));
-  listarCarpeta(RAIZ, "iconos", []).forEach(function (f) { if (!/^\./.test(path.basename(f))) poner(f, fs.readFileSync(path.join(RAIZ, f))); });
+  listarCarpeta(FUENTE, "iconos", []).forEach(function (f) { if (!/^\./.test(path.basename(f))) poner(f, fs.readFileSync(path.join(FUENTE, f))); });
   // The vendored supabase-js now travels inside the bundle; its license text still ships next to it.
   if (existe("js/vendor/SUPABASE-LICENSE.txt")) poner("js/vendor/SUPABASE-LICENSE.txt", leerTexto("js/vendor/SUPABASE-LICENSE.txt"));
   poner(".nojekyll", "");   // GitHub Pages: servir tal cual
@@ -415,12 +419,13 @@ function verificarSemillaNeutra() {
 
 /* --------------------------------------------------------------------- */
 function principal() {
-  require("./herramientas/generar-legales.js")();
+  require("./herramientas/render-next.js").render();   // public/ generated sources + `next build` → out/
+  console.log("  Next.js: out/index.html rendered");
   if (process.env.ROUTERO_COMERCIAL === "1") require("./herramientas/verificar-lanzamiento.js").verificar();
   CONFIG = configEntorno.configRoutero({ publicar: PUBLICO });
   if (PUBLICO) verificarSemillaNeutra();
   console.log(CONFIG ? "  Routero login: " + CONFIG.url : "  Routero login off (ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY not set)");
-  var original = leerTexto("index.html");
+  var original = leerTexto("index.html");   // out/index.html, rendered by Next.js
   fs.mkdirSync(DIST, { recursive: true });
 
   var r = construirUnArchivo(original);

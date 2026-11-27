@@ -29,10 +29,10 @@ function generar() {
       '<style>body{max-width:52rem;margin:2rem auto;padding:0 1.2rem;font:18px/1.6 system-ui;color:#142b36;background:#fff}a{color:#065a70}nav{display:flex;gap:1rem;flex-wrap:wrap}h1{line-height:1.2}p{overflow-wrap:anywhere}</style>' +
       '<nav aria-label="Legal"><a href="../index.html">Routero</a>' + Object.keys(nombres).map(function(x){return '<a href="'+x+'.html">'+nombres[x]+'</a>';}).join("") +
       '</nav><main>'+docs[k].html+'</main><footer><small>Documento '+esc(docs[k].id)+' · SHA-256 '+sha+'</small></footer></html>\n';
-    fs.writeFileSync(path.join(raiz,"legal",k+".html"),pagina);
+    fs.writeFileSync(path.join(raiz,"public/legal",k+".html"),pagina);   // served page (public/legal); sources stay in legal/
   });
   var datos = { config:c, documentos:docs };
-  fs.writeFileSync(path.join(raiz,"js/09-legal-documentos.js"),"/* Generado con node herramientas/generar-legales.js. Editar legal/*.md y config.json. */\nvar LP = window.LP = window.LP || {};\nLP.LEGALES = "+JSON.stringify(datos)+";\n");
+  fs.writeFileSync(path.join(raiz,"public/js/09-legal-documentos.js"),"/* Generado con node herramientas/generar-legales.js. Editar legal/*.md y config.json. */\nvar LP = window.LP = window.LP || {};\nLP.LEGALES = "+JSON.stringify(datos)+";\n");
   fs.writeFileSync(path.join(raiz,"legal/manifest.json"),JSON.stringify(Object.keys(docs).map(function(k){return {tipo:k,id:docs[k].id,sha256:docs[k].sha256};}),null,2)+"\n");
   return datos;
 }

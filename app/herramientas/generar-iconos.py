@@ -1,4 +1,4 @@
-"""Genera los íconos PNG de la app a partir de iconos/routero.svg (el logo de Routero: una "R" de piezas de rompecabezas).
+"""Genera los íconos PNG de la app a partir de public/iconos/routero.svg (el logo de Routero: una "R" de piezas de rompecabezas).
 Necesita rsvg-convert (paquete librsvg2-bin). Uso: python3 herramientas/generar-iconos.py
 
   icono-180.png   iPad / iPhone (apple-touch-icon): cuadrado completo, iOS le pone las esquinas
@@ -9,7 +9,7 @@ Ojo: este es el ícono de la APP instalada (Routero). La marca de cada empresa (
 no se toca aquí."""
 import os, re, subprocess, math
 
-RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "iconos")
+RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public", "iconos")
 SVG = os.path.join(RAIZ, "routero.svg")
 fuente = open(SVG, encoding="utf-8").read()
 
@@ -35,4 +35,4 @@ exportar(cuadrado(fuente), 180, os.path.join(RAIZ, "icono-180.png"))
 for lado in (192, 512, 1024):
     exportar(fuente, lado, os.path.join(RAIZ, "icono-%d.png" % lado))
 exportar(maskable(fuente, ESCALA_MASKABLE), 512, os.path.join(RAIZ, "icono-maskable-512.png"))
-print("Íconos listos en iconos/ (fuente: routero.svg)")
+print("Íconos listos en public/iconos/ (fuente: routero.svg)")

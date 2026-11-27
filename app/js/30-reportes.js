@@ -118,7 +118,7 @@ LP.reportes = (function () {
           var dif = (lista - precio) * n;
           bajo.push({ fecha: v.fecha, dia: dia, ticket: v.ticket, ventaId: v.id, vendedor: v.vendedor || "", cliente: cn, producto: l.descripcion || kp,
             cajas: n, lista: lista, precio: precio, diferencia: dif, estimada: estimada,
-            origen: l.origenPrecio === "especial" || (l.especial && l.origenPrecio !== "manual") ? "especial" : "manual" });
+            origen: l.origenPrecio === "sin_lista" ? "sin_lista" : l.origenPrecio === "especial" || (l.especial && l.origenPrecio !== "manual") ? "especial" : "manual" });
           bajoTotal += dif; if (estimada) bajoEstimadas++;
         }
       }
@@ -229,7 +229,7 @@ LP.reportes = (function () {
         LP.t("rep.lista"), LP.t("rep.usado"), LP.t("rep.dif"), LP.t("rep.origen"), LP.t("rep.estimadaCol")]]
         .concat(r.bajo.filas.map(function (x) {
           return [x.dia, x.ticket || "", x.vendedor, x.cliente, x.producto, x.cajas, m(x.lista), m(x.precio), m(x.diferencia),
-            LP.t(x.origen === "especial" ? "rep.especial" : "rep.manual"), x.estimada ? LP.t("rep.si") : ""];
+            LP.t(x.origen === "sin_lista" ? "psl.rep" : x.origen === "especial" ? "rep.especial" : "rep.manual"), x.estimada ? LP.t("rep.si") : ""];
         }));
     },
     cobros: function (r) {
@@ -350,7 +350,7 @@ LP.reportes = (function () {
     var filas = b.filas.map(function (x) {
       return '<tr><th scope="row"><a href="#/ventas/' + encodeURIComponent(x.ventaId) + '">#' + esc(x.ticket || "—") + "</a></th><td>" + esc(U.fechaCorta(x.dia)) + "</td><td>" + esc(x.vendedor || "—") + "</td><td>" + esc(x.cliente) + "</td><td>" + esc(x.producto) +
         '</td><td class="num">' + num(x.cajas) + '</td><td class="num">' + dinero(x.lista) + (x.estimada ? " *" : "") + '</td><td class="num">' + dinero(x.precio) + '</td><td class="num"><b>' + dinero(x.diferencia) + "</b></td><td>" +
-        esc(LP.t(x.origen === "especial" ? "rep.especial" : "rep.manual")) + "</td></tr>";
+        esc(LP.t(x.origen === "sin_lista" ? "psl.rep" : x.origen === "especial" ? "rep.especial" : "rep.manual")) + "</td></tr>";
     });
     return h + bloque("bajo", LP.t("rep.bajo"), tabla("rep-c-bajo", LP.t("rep.bajo"), cab, filas),
       '<p class="sub mb">' + esc(LP.t("rep.bajoSub")) + (b.estimadas ? " " + esc(LP.t("rep.estimada")) : "") + "</p>");

@@ -44,19 +44,30 @@ function crearServidor() {
         return { data: { estado: "aplicada", version: fila.version, revision: s.rev } };
       });
     },
-    routero_venta_confirmar: function (a) {
+    routero_venta_confirmar: function (a, q) {
       if (s.rechazos.venta) return err(s.rechazos.venta, "22023");
       return idem(a, ["venta", a.p_venta], function () {
         var v = a.p_venta;
         if (!s.t.clientes[v.cliente_id]) return err("cliente invalido", "22023");
-        var sub = 0; for (var l of v.lineas) { if (!s.t.variantes[l.variante_id]) return err("variante invalida", "22023"); sub += l.cantidad * l.precio_centavos; }
+        var sub = 0, origenes = {}, listas = {};
+        for (var l of v.lineas) {
+          if (!s.t.variantes[l.variante_id]) return err("variante invalida", "22023");
+          sub += l.cantidad * l.precio_centavos;
+          // the price rule of 20261126000200 (s.servidorViejo = the server before that migration: no exception for "no list price")
+          var vr = s.t.variantes[l.variante_id], lista = vr.precio_centavos === undefined ? (vr.datos.precio === undefined ? null : vr.datos.precio) : vr.precio_centavos;
+          var esp = ((s.t.clientes[v.cliente_id].datos || {}).precios_especiales || {})[l.variante_id], cambia = !q || q.rol === "dueno", precio = l.precio_centavos;
+          var sinLista = lista === null && esp === undefined;
+          if ((lista === null || precio !== lista) && precio !== esp && !cambia && !(sinLista && precio > 0 && !s.servidorViejo)) return err("sin permiso para cambiar precio", "42501");
+          origenes[l.id] = precio === esp ? "especial" : precio === lista ? "lista" : sinLista && !cambia ? "sin_lista" : "manual"; listas[l.id] = lista;
+        }
         var total = sub - (v.descuento_centavos || 0) + (v.cargos_centavos || 0), monto = v.pago ? v.pago.monto_centavos : 0;
         if (monto > total) return err("abono excede el saldo", "22023");
         var ticket = ++s.ticket, recibo = monto ? ++s.recibo : null;
-        poner("ventas", v.id, { version: 1, datos: v.datos || {}, cliente_id: v.cliente_id, ticket: ticket, estado: "activa", subtotal_centavos: sub,
+        var conAlerta = Object.keys(origenes).some(function (k) { return origenes[k] === "sin_lista"; });
+        poner("ventas", v.id, { version: 1, datos: Object.assign({}, v.datos || {}, s.servidorViejo ? {} : { precio_sin_lista: conAlerta }), cliente_id: v.cliente_id, ticket: ticket, estado: "activa", subtotal_centavos: sub,
           descuento_centavos: v.descuento_centavos || 0, cargos_centavos: v.cargos_centavos || 0, total_centavos: total, pagado_centavos: monto, creada_en: "2026-11-18T10:00:00Z" });
         v.lineas.forEach(function (l) {
-          poner("lineas_venta", l.id, { version: 1, datos: l.datos || {}, venta_id: v.id, variante_id: l.variante_id, cantidad: l.cantidad, precio_centavos: l.precio_centavos });
+          poner("lineas_venta", l.id, { version: 1, datos: Object.assign({}, l.datos || {}, s.servidorViejo ? {} : { origen_precio: origenes[l.id] }), precio_lista_centavos: listas[l.id], venta_id: v.id, variante_id: l.variante_id, cantidad: l.cantidad, precio_centavos: l.precio_centavos });
           poner("movimientos", "m-" + l.id, { version: 1, datos: { linea_id: l.id, ticket: ticket }, variante_id: l.variante_id, unidades: -l.cantidad, tipo: "venta", venta_id: v.id, creado_en: "2026-11-18T10:00:00Z" });
         });
         if (v.pago) poner("pagos", v.pago.id, { version: 1, datos: v.pago.datos || {}, venta_id: v.id, monto_centavos: monto, recibo: recibo, estado: "vigente", creado_en: "2026-11-18T10:00:00Z" });
@@ -70,7 +81,8 @@ function crearServidor() {
           rutaId = rt.id; paradaId = asig.parada_id;
         }
         return { data: { estado: "aplicada", venta_id: v.id, version: 1, revision: s.rev, ticket: ticket, subtotal_centavos: sub, total_centavos: total, pagado_centavos: monto, saldo_centavos: total - monto,
-          pago: v.pago ? { id: v.pago.id, recibo: recibo, recibo_texto: "REC-" + String(recibo).padStart(5, "0") } : null, ruta_id: rutaId, parada_id: paradaId, bajo_lista: false } };
+          pago: v.pago ? { id: v.pago.id, recibo: recibo, recibo_texto: "REC-" + String(recibo).padStart(5, "0") } : null, ruta_id: rutaId, parada_id: paradaId, bajo_lista: false,
+          precio_sin_lista: conAlerta, precios_lineas: v.lineas.map(function (l) { return { id: l.id, origen: origenes[l.id], lista: listas[l.id] }; }) } };
       });
     },
     routero_abono_registrar: function (a) {
@@ -1027,6 +1039,133 @@ prueba("Campos personalizados: los valores (por id del campo) viajan con el clie
   await m.S.sincronizar(); await reposo(m);
   eq(m.D.cliente(C1).campos, { fabcd1: "Jun 9" }); eq(m.D.producto(P1).campos, { fprod1: 45 });
   assert.equal(ops(m).length, 0, "recibir valores no genera operaciones de vuelta");
+});
+
+/* ---------------- Alerta de precio: presentación sin precio de lista y sin precio especial (20261126000200) ---------------- */
+var V3 = "d0000000-0000-4000-8000-000000000003", DESP = "a0000000-0000-4000-8000-0000000000d2";
+/** Servidor con una presentación SIN precio de lista (V3) y un dispositivo de despacho (sin venta:cambiar_precio) con el POS real cargado. */
+async function mundoSinLista(opc) {
+  opc = opc || {};
+  var srv = crearServidor(); srv.sembrar(); srv.servidorViejo = !!opc.servidorViejo;
+  srv.poner("variantes", V3, { version: 1, producto_id: P1, precio_centavos: null, datos: { tamano: "12 oz", sabor: "Sin precio", unidades: 24, sku: "CC12S" } });
+  var m = await arrancar(nuevoMundo({ srv: srv, sesion: { rol: "despacho", empresaId: EMP, usuarioId: DESP, nombre: "Desp", correo: "d@x.com", empresa: "E" } }));
+  await m.S.sincronizar(); await reposo(m);
+  var puede = { "venta:cambiar_precio": !!opc.conPermiso };
+  m.LP.permisos = { puede: function (k) { return !!puede[k]; } };
+  m.puede = puede;
+  m.LP.ui = { IC: {} }; m.LP.pantallas = {};
+  require("vm").runInContext(require("fs").readFileSync(require("path").join(__dirname, "..", "js/21-pos.js"), "utf8"), m.ctx, { filename: "js/21-pos.js" });
+  return m;
+}
+function lineaPos(m, vid, precio, cajas) {
+  var x = m.D.variante(vid);
+  return { productoId: x.producto.id, varianteId: vid, descripcion: m.D.descripcion(x.producto, x.variante), cajas: cajas || 1, precio: precio, manual: true };
+}
+/** Lo que hace el POS al confirmar: sella el origen de las líneas que fija quien vende y registra la venta. */
+function confirmarComoPos(m, lineas, clienteId) {
+  var b = { clienteId: clienteId || C1, tipo: "venta", lineas: JSON.parse(JSON.stringify(lineas)), entrega: { fecha: "2026-11-19", camionId: "" } };
+  b.lineas.forEach(function (l) { if (m.LP.pos.precioPropio(b.clienteId, l.varianteId)) l.origenPrecio = "sin_lista"; else delete l.origenPrecio; });
+  return m.D.registrarVenta(b, null);
+}
+
+prueba("POS: sin venta:cambiar_precio solo se escribe el precio de una presentación sin lista y sin especial; falta o 0 bloquea; el aviso nombra la línea", async function () {
+  var m = await mundoSinLista(), POS = m.LP.pos;
+  assert.equal(m.D.sinPrecioDeLista(C1, V3), true); assert.equal(m.D.sinPrecioDeLista(C1, V1), false);
+  assert.equal(POS.precioPropio(C1, V3), true, "sin lista, sin especial, sin permiso: la escribe quien vende");
+  assert.equal(POS.precioPropio(C1, V1), false, "con precio de lista no se escribe");
+  m.puede["venta:cambiar_precio"] = true;
+  assert.equal(POS.precioPropio(C1, V3), false, "con el permiso no es 'precio propio': ya podía cambiar cualquier precio");
+  m.puede["venta:cambiar_precio"] = false;
+  var cl = m.D.cliente(C1); cl.preciosEspeciales = {}; cl.preciosEspeciales[V3] = 500; m.D.guardarCliente(cl);
+  assert.equal(m.D.sinPrecioDeLista(C1, V3), false); assert.equal(POS.precioPropio(C1, V3), false, "con precio especial de este cliente manda el especial");
+  delete cl.preciosEspeciales[V3]; m.D.guardarCliente(cl);
+  // revisión del borrador: precio vacío o 0 bloquea (faltan), la línea es de precio propio, el aviso la nombra
+  var vacio = lineaPos(m, V3, 0), con = lineaPos(m, V3, 777), lista = lineaPos(m, V1, 1000);
+  var r = POS.revisarPrecios({ clienteId: C1, lineas: [vacio, lista] });
+  assert.equal(r.faltan.length, 1); assert.equal(r.faltan[0], vacio); assert.equal(r.propias.length, 1);
+  r = POS.revisarPrecios({ clienteId: C1, lineas: [con, lista] });
+  assert.equal(r.faltan.length, 0); assert.equal(r.propias.length, 1); assert.equal(r.propias[0], con);
+  var aviso = POS.avisoPrecioPropio(r.propias);
+  assert.match(aviso, /sin precio de lista/); assert.match(aviso, /el dueño podrá verlo/); assert.ok(aviso.indexOf(con.descripcion) >= 0, aviso);
+  m.LP.i18n.cambiar("en");
+  aviso = POS.avisoPrecioPropio(r.propias);
+  assert.match(aviso, /no list price/); assert.match(aviso, /the owner will be able to see it/); assert.ok(aviso.indexOf(con.descripcion) >= 0, aviso);
+  m.LP.i18n.cambiar("es");
+  assert.equal(POS.avisoPrecioPropio(POS.revisarPrecios({ clienteId: C1, lineas: [lista] }).propias), "", "sin líneas de precio propio no hay aviso");
+});
+
+prueba("Origen del precio: la alerta ya está en la venta antes de que el servidor responda (sin conexión) y coincide con lo que el servidor registró", async function () {
+  var m = await mundoSinLista();
+  m.srv.desconectado = true;
+  var r = confirmarComoPos(m, [lineaPos(m, V3, 777, 2), lineaPos(m, V1, 1000, 1)]);
+  var v = r.venta;
+  assert.equal(v.total, 2554); assert.equal(v.precioSinLista, true, "alerta local");
+  assert.equal(v.lineas[0].origenPrecio, "sin_lista"); assert.equal(v.lineas[1].origenPrecio, undefined, "la línea a precio de lista no se marca");
+  await asentar(m);
+  assert.equal(ops(m).length, 1, "encolada, sin perder nada"); assert.equal(ops(m)[0].estado, "pendiente");
+  assert.equal(m.D.venta(v.id).precioSinLista, true);
+  m.srv.desconectado = false; await m.S.sincronizar(); await reposo(m);
+  assert.equal(ops(m).length, 0);
+  var enServidor = Object.keys(m.srv.t.lineas_venta).map(function (k) { return m.srv.t.lineas_venta[k]; });
+  assert.equal(enServidor.filter(function (l) { return l.datos.origen_precio === "sin_lista" && l.precio_centavos === 777; }).length, 1);
+  assert.equal(enServidor.filter(function (l) { return l.datos.origen_precio === "lista"; }).length, 1);
+  var vl = m.D.venta(v.id);
+  assert.equal(vl.precioSinLista, true); assert.equal(vl.lineas[0].origenPrecio, "sin_lista"); assert.equal(vl.lineas[1].origenPrecio, "lista");
+  assert.equal(vl.ticketProvisional, undefined); assert.equal(vl.ticket, 1);
+  // la petición nunca lleva el origen: lo decide el servidor
+  var enviada = m.srv.llamadas.filter(function (l) { return l.nombre === "routero_venta_confirmar"; })[0].args.p_venta;
+  assert.ok(enviada.lineas.every(function (l) { return !("origen_precio" in l) && !("origen_precio" in (l.datos || {})); }));
+});
+
+prueba("Origen del precio: si el servidor registró otra cosa (la presentación ya tiene lista), manda el servidor", async function () {
+  var m = await mundoSinLista();
+  m.srv.desconectado = true;
+  var v = confirmarComoPos(m, [lineaPos(m, V3, 777)]).venta;
+  assert.equal(v.precioSinLista, true);
+  m.srv.poner("variantes", V3, { precio_centavos: 777 });               // el dueño le puso precio de lista (el mismo) mientras no había conexión
+  m.srv.desconectado = false; await m.S.sincronizar(); await reposo(m);
+  assert.equal(ops(m).length, 0);
+  var vl = m.D.venta(v.id);
+  assert.equal(vl.precioSinLista, false, "el servidor ya no la marca"); assert.equal(vl.lineas[0].origenPrecio, "lista");
+});
+
+prueba("Otro dispositivo (el dueño) recibe la venta marcada y la línea con su origen por la lectura normal", async function () {
+  var m = await mundoSinLista();
+  confirmarComoPos(m, [lineaPos(m, V3, 777)]); await asentar(m); await reposo(m);
+  assert.equal(ops(m).length, 0);
+  var d = await arrancar(nuevoMundo({ srv: m.srv })); await d.S.sincronizar(); await reposo(d);   // dueño
+  var vd = d.D.ventas().filter(function (x) { return x.tipo === "venta"; })[0];
+  assert.ok(vd, "el dueño recibe la venta"); assert.equal(vd.precioSinLista, true);
+  assert.equal(vd.lineas.length, 1); assert.equal(vd.lineas[0].origenPrecio, "sin_lista"); assert.equal(vd.lineas[0].especial, false);
+});
+
+prueba("Servidor ANTERIOR a la migración: rechaza esa venta con 42501; sale por la vía de rechazadas con el mensaje de siempre y no se pierde nada", async function () {
+  var m = await mundoSinLista({ servidorViejo: true });
+  var antes = m.D.ventas().length;
+  var r = confirmarComoPos(m, [lineaPos(m, V3, 777, 2)]);
+  m.LP.login.cliente().auth = { getSession: async function () { return { data: { session: { user: { id: DESP } } } }; } };   // sesión vigente: el 42501 es un rechazo real
+  await asentar(m); await reposo(m);
+  assert.equal(ops(m).length, 1, "la operación sigue en la cola");
+  assert.equal(ops(m)[0].estado, "rechazada"); assert.equal(ops(m)[0].error, "sin permiso para cambiar precio");
+  assert.match(m.S.texto(), /1 rechazo por revisar/);
+  assert.equal(m.srv.llamadas.filter(function (l) { return l.nombre === "routero_venta_confirmar"; }).length, 1, "no se reintenta solo");
+  assert.equal(Object.keys(m.srv.t.ventas).length, 0, "el servidor viejo no guardó nada");
+  var vl = m.D.venta(r.venta.id);
+  assert.ok(vl, "la venta local sigue"); assert.equal(m.D.ventas().length, antes + 1);
+  assert.equal(vl.total, 1554); assert.equal(vl.lineas.length, 1); assert.equal(vl.lineas[0].precio, 777); assert.equal(vl.ticketProvisional, true);
+  assert.equal(vl.precioSinLista, true, "la alerta local se queda: nada se confirmó");
+  eq(ops(m)[0].cambios.lineas.map(function (l) { return l.precio_centavos; }), [777], "el contenido sigue completo para revisarlo o rehacerlo");
+});
+
+prueba("La misma venta de quien SÍ tiene el permiso (el dueño en este simulador): origen 'manual', sin alerta", async function () {
+  var srv = crearServidor(); srv.sembrar();
+  srv.poner("variantes", V3, { version: 1, producto_id: P1, precio_centavos: null, datos: { tamano: "12 oz", sabor: "Sin precio", unidades: 24, sku: "CC12S" } });
+  var d = await arrancar(nuevoMundo({ srv: srv }));
+  await d.S.sincronizar(); await reposo(d);
+  var x = d.D.variante(V3); d.D.registrarVenta({ clienteId: C1, tipo: "venta", lineas: [{ productoId: x.producto.id, varianteId: V3, descripcion: "x", cajas: 1, precio: 888, manual: true }], entrega: { fecha: "2026-11-19", camionId: "" } }, null);
+  await asentar(d); await reposo(d);
+  var vd = d.D.ventas().filter(function (v) { return v.tipo === "venta"; })[0];
+  assert.equal(vd.precioSinLista, false); assert.equal(vd.lineas[0].origenPrecio, "manual");
 });
 
 (async function () {

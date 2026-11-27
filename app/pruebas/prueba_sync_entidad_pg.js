@@ -84,7 +84,9 @@ async function preparar() {
   var boot = fs.readFileSync(path.join(RAIZ, "../supabase/pruebas/boot.sql"), "utf8").split("\n").filter(function (l) { return !/^create role/.test(l); }).join("\n");
   await psql(baseUrl(BD), boot);
   await psql(baseUrl(BD), fs.readFileSync(path.join(RAIZ, "../supabase/pruebas/storage_boot.sql"), "utf8"));
-  await psql(baseUrl(BD), fs.readFileSync(path.join(RAIZ, "../supabase/migrations/20261125000500_routero_esquema.sql"), "utf8"));
+  // every migration in name order (the baseline schema first, then each later file)
+  var dirMig = path.join(RAIZ, "../supabase/migrations");
+  for (var mig of fs.readdirSync(dirMig).filter(function (n) { return /\.sql$/.test(n); }).sort()) await psql(baseUrl(BD), fs.readFileSync(path.join(dirMig, mig), "utf8"));
   var u = function (x) { return "'" + x + "'"; };
   await psql(baseUrl(BD), [
     "insert into auth.users(id,email) values (" + u(USR) + ",'dueno@x.com'),(" + u(VEND) + ",'vend@x.com'),(" + u(CHOF) + ",'chofer@x.com'),(" + u(CHOF2) + ",'chofer2@x.com'),(" + u(DESP) + ",'despacho@x.com');",
@@ -393,6 +395,41 @@ prueba("Traer datos del piloto: las operaciones generadas las acepta el esquema 
   assert.equal(D1.srv.llamadas.slice(antes).filter(function (l) { return l.nombre !== "routero_cambios_desde"; }).length, 0);
   assert.equal(await numero("select count(*) from public.movimientos"), cuentaServidor);
   assert.equal(await numero("select count(*) from public.productos where datos->>'nombre' like 'Piloto %'"), 24);
+});
+
+prueba("Precio sin lista (20261126000200): el despacho (sin venta:cambiar_precio) vende una presentación sin precio de lista; el servidor real la marca 'sin_lista' y el cliente queda igual; el dueño la recibe; 0 y descuento se rechazan", async function () {
+  var np = D1.D.guardarProducto({ nombre: "Sin lista", categoria: "General", variantes: [{ tamano: "Caja", sabor: "", precio: 0, sinPrecio: true, unidades: 1, minimo: 0, existencias: 0 }] });
+  var sv = np.variantes[0].id;
+  await A.asentar(D1); await D1.S.sincronizar();
+  assert.equal(ops(D1).length, 0, JSON.stringify(ops(D1).map(function (o) { return [o.accion, o.estado, o.error]; })));
+  assert.equal(await consulta("select coalesce(precio_centavos::text,'null') from public.variantes where id='" + sv + "'"), "null");
+  var DD = await A.arrancar(dispositivo(DESP, "despacho")); await DD.S.sincronizar();
+  assert.equal(DD.D.variante(sv).variante.sinPrecio, true);
+  var venta = function (precio, extra) {   // lo que arma el POS: la línea de precio propio lleva origenPrecio "sin_lista"
+    var x = DD.D.variante(sv);
+    return DD.D.registrarVenta(Object.assign({ clienteId: C1, tipo: "venta", entrega: { fecha: "2026-11-19", camionId: "" },
+      lineas: [{ productoId: x.producto.id, varianteId: sv, descripcion: "Sin lista", cajas: 2, precio: precio, origenPrecio: "sin_lista" }] }, extra || {}), null);
+  };
+  var r = venta(777); assert.equal(r.venta.precioSinLista, true, "alerta local antes de que el servidor responda");
+  await A.asentar(DD); await DD.S.sincronizar(); await A.reposo(DD);
+  assert.equal(ops(DD).length, 0, JSON.stringify(ops(DD).map(function (o) { return [o.accion, o.estado, o.error]; })));
+  assert.equal(await consulta("select l.datos->>'origen_precio' || '/' || l.precio_centavos || '/' || coalesce(l.precio_lista_centavos::text,'null') || '/' || v.total_centavos || '/' || (v.datos->>'precio_sin_lista') || '/' || v.bajo_lista from public.lineas_venta l join public.ventas v on v.id=l.venta_id where v.id='" + r.venta.id + "'"), "sin_lista/777/null/1554/true/false");
+  var vl = DD.D.venta(r.venta.id);
+  assert.equal(vl.precioSinLista, true); assert.equal(vl.lineas[0].origenPrecio, "sin_lista"); assert.ok(!vl.ticketProvisional);
+  await D1.S.sincronizar();
+  var vd = D1.D.venta(r.venta.id);
+  assert.ok(vd, "el dueño recibe la venta"); assert.equal(vd.precioSinLista, true); assert.equal(vd.lineas[0].origenPrecio, "sin_lista");
+  await D2.S.sincronizar();
+  assert.ok(!D2.D.venta(r.venta.id), "un vendedor que solo ve lo suyo no recibe la venta marcada de otra persona");
+  // lo que sigue rechazado en el servidor real: precio 0 y descuento
+  var rpc = function (usuario, nombre, args) { return servidor(usuario).cliente().rpc(nombre, args).abortSignal(); };
+  var base = function (precio, extra) { var id = A.randomUUID(); return { p_empresa: EMP, p_op: A.randomUUID(), p_venta: Object.assign({ id: id, cliente_id: C1, lineas: [{ id: A.randomUUID(), variante_id: sv, cantidad: 1, precio_centavos: precio }] }, extra || {}) }; };
+  var x = await rpc(DESP, "routero_venta_confirmar", base(0)); assert.equal(x.error.code, "42501");
+  x = await rpc(DESP, "routero_venta_confirmar", base(500, { descuento_centavos: 1 })); assert.equal(x.error.code, "42501");
+  x = await rpc(DESP, "routero_venta_confirmar", base(500)); assert.equal(x.data.estado, "aplicada"); assert.equal(x.data.precios_lineas[0].origen, "sin_lista");
+  // el dueño, con el permiso, no genera alerta: 'manual'
+  x = await rpc(USR, "routero_venta_confirmar", base(600)); assert.equal(x.data.precios_lineas[0].origen, "manual"); assert.equal(x.data.precio_sin_lista, false);
+  await DD.S.sincronizar(); await D1.S.sincronizar();
 });
 
 prueba("Al final los tres dispositivos y el servidor coinciden", async function () {

@@ -749,6 +749,7 @@ LP.syncEntidad = (function () {
       }
       if (v) {
         v.bajoLista = !!r.bajo_lista; v.precioEspecialAplicado = !!r.precio_especial_aplicado; v.cambioManualPrecio = !!r.cambio_manual_precio;
+        v.precioSinLista = !!r.precio_sin_lista;    // lo que registró el servidor manda sobre la alerta local
         (r.precios_lineas || []).forEach(function (a) { var l = v.lineas.find(function (x) { return x.id === a.id; });
           if (l) { l.origenPrecio = a.origen; l.especial = a.origen === "especial"; l.precioLista = a.lista; } });
       }
@@ -945,7 +946,7 @@ LP.syncEntidad = (function () {
       v.version = fila.version;
       if (fila.creada_por && !v.creadaPor) v.creadaPor = fila.creada_por;
       v.bajoLista = !!fila.bajo_lista;
-      v.precioEspecialAplicado = !!d.precio_especial_aplicado; v.cambioManualPrecio = !!d.cambio_manual_precio;
+      v.precioEspecialAplicado = !!d.precio_especial_aplicado; v.cambioManualPrecio = !!d.cambio_manual_precio; v.precioSinLista = !!d.precio_sin_lista;
       if (fila.ticket && v.ticket !== fila.ticket && v.origen === "servidor") { v.ticket = fila.ticket; }
       soltarHuerfanas(v, T);
       if (fila.estado === "anulada" && v.estado !== "anulada") {

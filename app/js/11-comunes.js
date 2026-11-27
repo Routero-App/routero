@@ -244,8 +244,10 @@ LP.comun = (function () {
           '<div><p class="seccion-titulo">' + LP.t("com.y") + ' ' + esc(LP.voc("unidad")) + "</p>" +
           '<div class="campo"><div class="entrada-dinero' + (falta || varSel.desde ? " resaltar-precio" : "") + '">' +
           '<input type="text" inputmode="decimal" id="sv-precio" value="' + (falta ? "" : U.centavosATexto(pa.precio)) + '" placeholder="0.00" aria-label="' + esc(LP.t("com.pxu", { u: LP.voc("unidad") })) + '"' +
-          (!LP.permisos.puede("venta:cambiar_precio") ? ' readonly data-precio-fijo title="' + esc(LP.t("com.pfijo")) + '"' : "") + "></div>" +
-          (falta ? '<div class="aviso-caja aviso mt-s">' + IC.alerta + "<span>" + LP.t("com.s") + " " + LP.voc("producto") + " " + LP.t("com.z") + " " + (LP.permisos.puede("venta:cambiar_precio") ? LP.t("com.10") + " " + LP.voc("unidad") + " " + LP.t("com.11") : LP.t("com.12")) + "</span></div>" : "") +
+          (!LP.permisos.puede("venta:cambiar_precio") && !falta ? ' readonly data-precio-fijo title="' + esc(LP.t("com.pfijo")) + '"' : "") + "></div>" +
+          (falta ? '<div class="aviso-caja aviso mt-s"' + (LP.permisos.puede("venta:cambiar_precio") ? "" : " data-aviso-sin-lista") + '>' + IC.alerta + "<span>" + (LP.permisos.puede("venta:cambiar_precio") ?
+            LP.t("com.s") + " " + LP.voc("producto") + " " + LP.t("com.z") + " " + LP.t("com.10") + " " + LP.voc("unidad") + " " + LP.t("com.11") :
+            esc(LP.t("psl.linea", { p: LP.voc("producto") }))) + "</span></div>" : "") +
           (!falta && varSel.desde ? '<div class="aviso-caja aviso mt-s">' + IC.alerta + "<span>" + LP.t("com.13") + "</span></div>" : "") +
           (pa.especial ? '<div class="aviso-caja info mt-s">' + LP.t("com.14") + ' ' + esc(LP.voc("cliente")) + ".</div>" : "") +
           "</div>" +

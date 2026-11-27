@@ -143,7 +143,10 @@ prueba("Sin conexión: cliente nuevo, venta con cobro, abono y ruta se encolan y
 prueba("Reintento tras un tiempo agotado: mismo op_id, una sola venta y ticket consecutivo", async function () {
   D1.srv.perderRespuesta = 1; D1.srv.llamadas.length = 0;
   var r = A.ventaDe(D1, 1, { clienteId: C1 });
-  await A.asentar(D1); await D1.S.sincronizar();
+  await A.asentar(D1);
+  var ahora = Date.now;                                      // a timeout starts the overload backoff: let the wait pass for the retry
+  Date.now = function () { return ahora() + 400000; };
+  try { await D1.S.sincronizar(); } finally { Date.now = ahora; }
   var envios = D1.srv.llamadas.filter(function (l) { return l.nombre === "routero_venta_confirmar"; });
   assert.equal(envios.length, 2); assert.equal(envios[0].args.p_op, envios[1].args.p_op);
   assert.equal(await numero("select count(*) from public.ventas where empresa_id='" + EMP + "'"), 2);
@@ -347,7 +350,9 @@ prueba("Despacho cobra offline una venta ajena y reintenta sin duplicar pago ni 
   DD.srv.desconectado = false;
   DD.srv.perderRespuesta = 1;
   await DD.S.sincronizar();
-  await DD.S.sincronizar();
+  var ahora = Date.now;                                      // the lost response (timeout) starts the backoff: let the wait pass
+  Date.now = function () { return ahora() + 400000; };
+  try { await DD.S.sincronizar(); } finally { Date.now = ahora; }
   await A.asentar(DD);
   assert.equal(ops(DD).length, 0, JSON.stringify(ops(DD)));
   assert.equal(await numero("select count(*) from public.pagos where venta_id='" + venta.id + "'"), 1);

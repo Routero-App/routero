@@ -17,6 +17,11 @@ LP.login = (function () {
   var cliente = null, capa = null, alListo = null, sesionAuth = null, membresias = [], sesion = null, recuperando = false;
   var codigoPendiente = "", revisionSesion = 0;
   function esRed(e) { return !!e && !e.status && !e.code && /fetch|network|load failed|offline|conexi[oó]n/i.test(String(e.message || e)); }
+  /* Sign-in refused because the sign-up email was never confirmed ("Confirm email" is ON in Supabase Auth). */
+  function esNoConfirmado(e) {
+    var t = String((e && (e.message || e.error_description || e.msg)) || e || ""), c = String((e && (e.code || e.error_code)) || "");
+    return /email not confirmed/i.test(t) || c === "email_not_confirmed";
+  }
   function cacheMembresias(usuario, valor) {
     var clave = "routero:membresias:" + usuario;
     try {
@@ -41,7 +46,7 @@ LP.login = (function () {
   function msgError(e) {
     var t = String((e && (e.message || e.error_description || e.msg)) || e || ""), c = String((e && (e.code || e.error_code)) || "");
     if (/invalid login credentials/i.test(t) || c === "invalid_credentials") return LP.t("login.2");
-    if (/email not confirmed/i.test(t) || c === "email_not_confirmed") return LP.t("login.3");
+    if (esNoConfirmado(e)) return LP.t("login.3");
     if (/already registered|already been registered|user_already_exists/i.test(t + c)) return LP.t("login.4");
     if (/password should be at least|weak_password|at least 8/i.test(t + c)) return LP.t("login.5");
     if (/rate limit|too many|over_.*_rate_limit/i.test(t + c)) return LP.t("login.6");
@@ -140,15 +145,17 @@ LP.login = (function () {
   }
 
   /* ---------- pantallas ---------- */
-  function pEntrar(mensaje, correo) {
-    redib = function () { pEntrar(mensaje, capa && capa.querySelector("#lg-correo") ? capa.querySelector("#lg-correo").value : correo); };
+  function pEntrar(mensaje, correo, sinConfirmar) {
+    redib = function () { pEntrar(sinConfirmar ? LP.t("login.3") : mensaje, capa && capa.querySelector("#lg-correo") ? capa.querySelector("#lg-correo").value : correo, sinConfirmar); };
     if(LP.legal)LP.legal.abandonar();
     var el = pantalla(LP.t("login.r"), pestanas("entrar") +
       campo("lg-correo", LP.t("login.s"), "email", correo, { auto: "username", foco: true }) + campo("lg-clave", LP.t("login.t"), "password", "") +
       '<button type="button" class="btn btn-primario btn-enorme" id="lg-entrar" data-enviar>' + LP.t("login.r") + '</button>' +
-      '<button type="button" class="lg-enlace" id="lg-olvide">' + LP.t("login.u") + '</button>',
+      '<button type="button" class="lg-enlace" id="lg-olvide">' + LP.t("login.u") + '</button><div id="lg-reenvio-caja"></div>',
       '<div class="login-pie"><button type="button" class="btn" id="lg-invitacion">' + LP.t("login.w") + '</button></div>');
     enlazarComun(el); if (mensaje) error(mensaje);
+    function correoEscrito() { return valor("lg-correo").toLowerCase(); }
+    if (sinConfirmar) ofrecerReenvio(correoEscrito, urlConfirmacion, false);
     el.querySelector("#lg-entrar").onclick = function () {
       var c = valor("lg-correo").toLowerCase(), k = el.querySelector("#lg-clave").value;
       if (!valida(c)) return error(LP.t("login.x"));
@@ -157,7 +164,10 @@ LP.login = (function () {
       cliente.auth.signInWithPassword({ email: c, password: k }).then(function (r) {
         if (r.error) throw r.error;
         return conSesion(r.data.session);
-      }).catch(function (e) { error(msgError(e)); ocupado(b, false, LP.t("login.r")); });
+      }).catch(function (e) {
+        error(msgError(e)); ocupado(b, false, LP.t("login.r"));
+        if (esNoConfirmado(e) && capa && capa.querySelector("#lg-reenvio-caja")) { sinConfirmar = true; ofrecerReenvio(correoEscrito, urlConfirmacion, true); }
+      });
     };
     el.querySelector("#lg-olvide").onclick = function () { pOlvide(valor("lg-correo")); };
     el.querySelector("#lg-crear").onclick = function () { pCrear(); };
@@ -200,16 +210,92 @@ LP.login = (function () {
     };
   }
   /** Registro (correo nuevo). Devuelve Promise<session|null>. */
+  function urlConfirmacion() {
+    return ((LP.nativo && LP.nativo.urlVuelta("auth")) || location.origin + location.pathname) + (codigoPendiente ? "?invitacion=" + encodeURIComponent(codigoPendiente) : "");
+  }
   function registrar(correo, clave, nombre) {
-    return cliente.auth.signUp({ email: correo, password: clave, options: { emailRedirectTo: ((LP.nativo && LP.nativo.urlVuelta("auth")) || location.origin + location.pathname) + (codigoPendiente ? "?invitacion=" + encodeURIComponent(codigoPendiente) : ""), data: Object.assign({ nombre: nombre }, LP.legal ? LP.legal.metadatosRegistro() : {}) } }).then(function (r) {
+    var vuelta = urlConfirmacion();
+    return cliente.auth.signUp({ email: correo, password: clave, options: { emailRedirectTo: vuelta, data: Object.assign({ nombre: nombre }, LP.legal ? LP.legal.metadatosRegistro() : {}) } }).then(function (r) {
       if (r.error) throw r.error;
       if (r.data.user && r.data.user.identities && r.data.user.identities.length === 0) throw { message: "User already registered" };
+      registroReciente = { correo: correo, url: vuelta };    // memory only: the resend below must use the SAME redirect as this sign-up
       return r.data.session || null;
     });
   }
-  function pRevise(texto) {
-    pantalla(LP.t("login.14"), '<p class="texto-confirmar">' + esc(texto) + '</p><button type="button" class="btn btn-primario btn-enorme" id="lg-volver">' + LP.t("login.1c") + '</button>');
+
+  /* ---------- "Send the email again" (sign-up confirmation) ----------
+     The address and the cooldown live only in memory (never in localStorage/IndexedDB): after a reload the person signs in
+     again and, if the email is still unconfirmed, is offered the same action (login.3). */
+  var REENVIO_MS = 60000;
+  var reenvioHasta = {}, reenviando = false, reenvioReloj = null, registroReciente = null, reenvioUltimo = null;
+  function esFalloRed(e) { return esRed(e) || !!(e && e.name === "AuthRetryableFetchError"); }
+  function esLimiteEnvio(e) {
+    var t = String((e && (e.message || e.msg)) || ""), c = String((e && (e.code || e.error_code)) || "");
+    return !!e && (e.status === 429 || /over_.*rate_limit|rate limit|too many|only request this once|for security purposes/i.test(t + " " + c));
+  }
+  function esperaReenvio(correo) { return Math.max(0, Math.ceil(((reenvioHasta[correo] || 0) - Date.now()) / 1000)); }
+  function aviso(t) { var a = capa && capa.querySelector("#lg-reenvio-msg"); if (a) a.textContent = t || ""; }
+  /* aria-disabled (not disabled) so the focus stays on the button while the countdown runs */
+  function pintarReenvio(b, correo) {
+    var s = esperaReenvio(correo);
+    b.textContent = s ? LP.t("login.reenviarEspera", { s: s }) : LP.t("login.reenviar");
+    b.setAttribute("aria-disabled", s ? "true" : "false");
+    return s;
+  }
+  function relojReenvio(b, leerCorreo) {
+    clearTimeout(reenvioReloj);
+    (function tic() {
+      if (!capa || capa.querySelector("#lg-reenviar") !== b) return;     // the screen changed: stop
+      if (pintarReenvio(b, leerCorreo())) { reenvioReloj = setTimeout(tic, 1000); if (reenvioReloj && reenvioReloj.unref) reenvioReloj.unref(); }
+    })();
+  }
+  function mostrarResultado(r) {
+    reenvioUltimo = r;
+    if (!r) { error(""); aviso(""); return; }
+    if (r.ok) { error(""); aviso(LP.t(r.clave)); } else { aviso(""); error(LP.t(r.clave)); }
+  }
+  /** Wires the #lg-reenviar button already in the screen. leerCorreo() gives the typed address; leerUrl() the redirect of the sign-up. */
+  function enlazarReenvio(leerCorreo, leerUrl, nuevo) {
+    var b = capa.querySelector("#lg-reenviar"); if (!b) return;
+    if (nuevo) reenvioUltimo = null;
+    else if (reenvioUltimo && reenvioUltimo.correo === leerCorreo()) mostrarResultado(reenvioUltimo);
+    relojReenvio(b, leerCorreo);
+    b.onclick = function () {
+      if (reenviando) return;                                            // rapid taps: one request at a time
+      var c = leerCorreo();
+      if (!valida(c)) return error(LP.t("login.x"));
+      if (esperaReenvio(c)) return;                                      // inside the cooldown: nothing is sent
+      reenviando = true; reenvioHasta[c] = Date.now() + REENVIO_MS; mostrarResultado(null); relojReenvio(b, leerCorreo);
+      var url = leerUrl();
+      Promise.resolve().then(function () {
+        return cliente.auth.resend({ type: "signup", email: c, options: { emailRedirectTo: url } });
+      }).then(function (r) {
+        if (r && r.error) throw r.error;
+        return { ok: true, clave: "login.reenvioOk" };
+      }).catch(function (e) {
+        // never the server's own text: only our messages
+        if (esFalloRed(e)) { delete reenvioHasta[c]; return { ok: false, clave: "login.k" }; }       // nothing was sent: allow trying again
+        return { ok: false, clave: esLimiteEnvio(e) ? "login.reenvioLimite" : "login.m" };
+      }).then(function (res) {
+        reenviando = false; res.correo = c;
+        var actual = capa && capa.querySelector("#lg-reenviar");
+        if (actual) { mostrarResultado(res); relojReenvio(actual, leerCorreo); } else reenvioUltimo = res;
+      });
+    };
+  }
+  /** Shows the action under a sign-in that failed because the email is not confirmed (the screen has an empty #lg-reenvio-caja). */
+  function ofrecerReenvio(leerCorreo, leerUrl, nuevo) {
+    var caja = capa && capa.querySelector("#lg-reenvio-caja"); if (!caja) return;
+    caja.innerHTML = '<button type="button" class="lg-enlace" id="lg-reenviar">' + esc(LP.t("login.reenviar")) + '</button><div id="lg-reenvio-msg" class="sub" role="status" aria-live="polite"></div>';
+    enlazarReenvio(leerCorreo, leerUrl, nuevo);
+  }
+  function pRevise(correo, claveFinal, nuevo) {
+    redib = function () { pRevise(correo, claveFinal, false); };
+    var vuelta = registroReciente && registroReciente.correo === correo ? registroReciente.url : null;
+    pantalla(LP.t("login.14"), '<p class="texto-confirmar">' + esc(LP.t("login.1g") + " " + correo + LP.t(claveFinal)) + '</p><button type="button" class="btn btn-primario btn-enorme" id="lg-volver">' + LP.t("login.1c") + '</button>' +
+      '<button type="button" class="lg-enlace" id="lg-reenviar">' + esc(LP.t("login.reenviar")) + '</button><div id="lg-reenvio-msg" class="sub" role="status" aria-live="polite"></div>');
     capa.querySelector("#lg-volver").onclick = function () { pEntrar(); };
+    enlazarReenvio(function () { return correo; }, function () { return vuelta || urlConfirmacion(); }, nuevo !== false);
   }
   function pCrear() {
     redib = function () { pCrear(); };
@@ -227,7 +313,7 @@ LP.login = (function () {
       if (k.length < 8) return error(LP.t("login.5"));
       var b = el.querySelector("#lg-crear-ok"); error(""); ocupado(b, true, LP.t("login.1f"));
       registrar(c, k, nom).then(function (ses) {
-        if (!ses) { try { localStorage.setItem("routero:empresa-pendiente", emp); } catch (e) { /* nada */ } return pRevise(LP.t("login.1g") + " " + c + LP.t("login.1h")); }
+        if (!ses) { try { localStorage.setItem("routero:empresa-pendiente", emp); } catch (e) { /* nada */ } return pRevise(c, "login.1h"); }
         sesionAuth = ses;
         return (LP.legal ? LP.legal.antesDeSesion(cliente,ses.user.id,ses.user.email) : Promise.resolve(true)).then(function (si) {
           if (!si) return salir();
@@ -244,7 +330,7 @@ LP.login = (function () {
     var el = pantalla(LP.t("login.w"), '<p class="sub mb">' + LP.t("login.1i") + '</p>' + campo("lg-codigo", LP.t("login.1j"), "text", codigoInicial || "", { foco: !codigoInicial, max: 30 }) + campo("lg-nombre", LP.t("login.1d"), "text", "", { auto: "nickname", max: 80 }) +
       campo("lg-correo", LP.t("login.1k"), "email", "", { auto: "username" }) + campo("lg-clave", LP.t("login.1e"), "password", "", { nueva: true }) +
       '<label class="casilla"><input type="checkbox" id="lg-ya"> ' + LP.t("login.1l") + '</label>' +
-      '<button type="button" class="btn btn-primario btn-enorme" id="lg-unir" data-enviar>' + LP.t("login.1m") + '</button>', '<div class="login-pie"><button type="button" class="btn" id="lg-volver">' + LP.t("login.12") + '</button></div>');
+      '<button type="button" class="btn btn-primario btn-enorme" id="lg-unir" data-enviar>' + LP.t("login.1m") + '</button><div id="lg-reenvio-caja"></div>', '<div class="login-pie"><button type="button" class="btn" id="lg-volver">' + LP.t("login.12") + '</button></div>');
     enlazarComun(el);
     el.querySelector("#lg-volver").onclick = function () { pEntrar(); };
     el.querySelector("#lg-unir").onclick = function () {
@@ -257,13 +343,16 @@ LP.login = (function () {
       var b = el.querySelector("#lg-unir"); error(""); ocupado(b, true, LP.t("login.1o"));
       var p = ya ? cliente.auth.signInWithPassword({ email: c, password: k }).then(function (r) { if (r.error) throw r.error; return r.data.session; }) : registrar(c, k, nom);
       p.then(function (ses) {
-        if (!ses) return pRevise(LP.t("login.1g") + " " + c + LP.t("login.1p"));
+        if (!ses) return pRevise(c, "login.1p");
         sesionAuth = ses;
         return (LP.legal ? LP.legal.antesDeSesion(cliente,ses.user.id,ses.user.email) : Promise.resolve(true)).then(function (si) {
           if (!si) return salir();
           return cliente.rpc("routero_aceptar_invitacion", { p_codigo: cod }).then(function (r) { if (r.error) throw r.error; codigoPendiente = ""; return conSesion(ses); });
         });
-      }).catch(function (e) { error(msgError(e)); ocupado(b, false, LP.t("login.1m")); });
+      }).catch(function (e) {
+        error(msgError(e)); ocupado(b, false, LP.t("login.1m"));
+        if (esNoConfirmado(e) && capa && capa.querySelector("#lg-reenvio-caja")) ofrecerReenvio(function () { return valor("lg-correo").toLowerCase(); }, urlConfirmacion, true);
+      });
     };
   }
   function pSinEmpresa() {

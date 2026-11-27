@@ -34,6 +34,7 @@ class Falso:
     def __init__(self, usuarios, membresias, confirmar=False):
         self.usuarios, self.membresias, self.confirmar = usuarios, membresias, confirmar
         self.llamadas, self.externas = [], []
+        self.sin_confirmar, self.reenvio_modo = set(), "ok"     # accounts that signed up but did not open the email; "ok" | "limite"
         self.invitaciones = {"ABCD1234EFGH5678": {"correo": "nuevo@x.com", "empresa_id": "e-1", "empresa": "Empresa Uno", "rol": "vendedor"}}
 
     def sesion(self, correo):
@@ -67,6 +68,7 @@ class Falso:
         if ruta == "/auth/v1/token":
             c = (cuerpo.get("email") or "").lower()
             if c not in self.usuarios or self.usuarios[c]["clave"] != cuerpo.get("password"): return mal(400, "invalid_credentials", "Invalid login credentials")
+            if c in self.sin_confirmar: return mal(400, "email_not_confirmed", "Email not confirmed")
             return ok(self.sesion(c))
         if ruta == "/auth/v1/signup":
             c = cuerpo["email"].lower()
@@ -74,7 +76,11 @@ class Falso:
                 s = self.sesion(c)["user"]; s["identities"] = []; return ok(s)
             self.usuarios[c] = {"clave": cuerpo["password"], "nombre": (cuerpo.get("data") or {}).get("nombre", "")}
             self.membresias.setdefault(c, [])
+            if self.confirmar: self.sin_confirmar.add(c)
             return ok(self.sesion(c)["user"] if self.confirmar else self.sesion(c))
+        if ruta == "/auth/v1/resend":
+            if self.reenvio_modo == "limite": return mal(429, "over_email_send_rate_limit", "For security purposes, you can only request this once every 60 seconds")
+            return ok({})
         if ruta == "/auth/v1/recover": return ok({})
         if ruta == "/auth/v1/logout": return route.fulfill(status=204, headers=CORS)
         if ruta == "/auth/v1/user":
@@ -159,6 +165,90 @@ def producto_real(pg, nombre="Producto de la empresa"):
     """Una empresa nueva nace vacía: la prueba crea su propio producto (con UUID, como lo haría la persona en Catálogo)."""
     return pg.evaluate("""(n) => LP.datos.guardarProducto({ nombre: n, categoria: 'General', aplicaSodaTax: false, activo: true,
         variantes: [{ tamano: 'Unidad', sabor: '', unidades: 1, precio: 1500, existencias: 0, minimo: 0, activo: true, sinPrecio: false }] }).id""", nombre)
+
+
+TEXTOS_REENVIO = {
+    "es": {"boton": "Reenviar el correo", "ok": "Si esta dirección tiene un registro pendiente de confirmar", "limite": "Se envió un mensaje hace un momento", "espera": "Reenviar en", "no_conf": "Falta confirmar su correo", "otro": "en"},
+    "en": {"boton": "Send the email again", "ok": "If this address has a sign-up waiting to be confirmed", "limite": "A message was sent a moment ago", "espera": "Send again in", "no_conf": "You still need to confirm your email", "otro": "es"},
+}
+
+
+def redirect_de(llamada):
+    """The redirect_to query parameter of a recorded Auth call (url is the last element)."""
+    from urllib.parse import urlparse, parse_qs
+    return (parse_qs(urlparse(llamada[3]).query).get("redirect_to") or [None])[0]
+
+
+def reenviar_correo(nombre, url, nav, paso):
+    """The 'check your inbox' screen offers 'Send the email again' (new company and invitation), the not-confirmed sign-in offers it too,
+    the 60 s cooldown survives a redraw (language change), a rate-limit answer shows its own message, and the email is never stored."""
+    errores = []
+    for idioma in ("es", "en"):
+        T = TEXTOS_REENVIO[idioma]
+        falso = Falso({}, {}, confirmar=True)
+        ini = "window.LP_IDIOMA_INICIAL = '%s';" % idioma
+        # a) new company
+        ctx, pg = nuevo(nav, falso, ini)
+        pg.goto(url); pg.wait_for_selector("#lg-crear"); pg.click("#lg-crear"); pg.wait_for_selector("#lg-crear-ok")
+        pg.fill("#lg-empresa", "Empresa Nueva"); pg.fill("#lg-correo", "Pendiente@X.com"); pg.fill("#lg-clave", "clave1234"); pg.click("#lg-crear-ok")
+        pg.wait_for_selector("#lg-reenviar")
+        assert pg.evaluate("() => document.getElementById('lg-reenviar').tagName") == "BUTTON"
+        expect(pg.locator("#lg-reenviar")).to_have_text(T["boton"])
+        assert pg.get_attribute("#lg-reenvio-msg", "role") == "status"
+        assert not [c for c in falso.llamadas if c[1] == "/auth/v1/resend"], "abrir la pantalla no envía nada"
+        pg.click("#lg-reenviar")
+        expect(pg.locator("#lg-reenvio-msg")).to_contain_text(T["ok"])
+        envios = [c for c in falso.llamadas if c[1] == "/auth/v1/resend"]
+        alta = [c for c in falso.llamadas if c[1] == "/auth/v1/signup"][-1]
+        assert len(envios) == 1 and envios[0][2]["email"] == "pendiente@x.com" and envios[0][2]["type"] == "signup", envios
+        assert redirect_de(envios[0]) and redirect_de(envios[0]) == redirect_de(alta), (redirect_de(envios[0]), redirect_de(alta))
+        expect(pg.locator("#lg-reenviar")).to_have_attribute("aria-disabled", "true")
+        assert T["espera"] in pg.inner_text("#lg-reenviar")
+        assert pg.evaluate("() => document.activeElement.id") == "lg-reenviar", "el foco se queda en el botón"
+        pg.click("#lg-reenviar", force=True); pg.wait_for_timeout(200)    # aria-disabled: Playwright would wait forever without force
+        assert len([c for c in falso.llamadas if c[1] == "/auth/v1/resend"]) == 1, "dentro de la espera no se envía nada"
+        # the cooldown and the answer survive a redraw (language change)
+        otro = T["otro"]; T2 = TEXTOS_REENVIO[otro]
+        pg.select_option("#lg-idioma", otro)
+        expect(pg.locator("#lg-reenviar")).to_contain_text(T2["espera"])
+        expect(pg.locator("#lg-reenviar")).to_have_attribute("aria-disabled", "true")
+        expect(pg.locator("#lg-reenvio-msg")).to_contain_text(T2["ok"])
+        pg.click("#lg-reenviar", force=True); pg.wait_for_timeout(200)    # aria-disabled: Playwright would wait forever without force
+        assert len([c for c in falso.llamadas if c[1] == "/auth/v1/resend"]) == 1
+        almacen = pg.evaluate("() => JSON.stringify(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)]))")
+        assert "pendiente@x.com" not in almacen.lower(), almacen
+        bases = pg.evaluate("async () => (indexedDB.databases ? (await indexedDB.databases()).map(d => d.name) : [])")
+        assert not bases or all("pendiente" not in b.lower() for b in bases), bases
+        errores += pg.errores; ctx.close()
+        paso("Reenviar el correo (%s) — nueva empresa: botón real, un solo envío con el mismo redirect del alta, espera visible que sobrevive al cambio de idioma, nada guardado" % idioma)
+        # b) sign-in before confirming: offers it for the typed address
+        ctx, pg = nuevo(nav, falso, ini)
+        pg.goto(url); pg.wait_for_selector("#lg-correo")
+        assert pg.locator("#lg-reenviar").count() == 0
+        pg.fill("#lg-correo", "Pendiente@X.com"); pg.fill("#lg-clave", "clave1234"); pg.click("#lg-entrar")
+        expect(pg.locator("#lg-error")).to_contain_text(T["no_conf"])
+        pg.wait_for_selector("#lg-reenviar"); expect(pg.locator("#lg-reenviar")).to_have_text(T["boton"])
+        pg.click("#lg-reenviar")
+        expect(pg.locator("#lg-reenvio-msg")).to_contain_text(T["ok"])
+        envios = [c for c in falso.llamadas if c[1] == "/auth/v1/resend"]
+        assert len(envios) == 2 and envios[1][2]["email"] == "pendiente@x.com" and envios[1][2]["type"] == "signup", envios
+        errores += pg.errores; ctx.close()
+        paso("Reenviar el correo (%s) — entrar sin confirmar el correo lo ofrece para la dirección escrita" % idioma)
+        # c) invitation path + rate limit answer
+        falso.reenvio_modo = "limite"
+        ctx, pg = nuevo(nav, falso, ini)
+        pg.goto(url + "#/invitacion/ABCD1234EFGH5678"); pg.wait_for_selector("#lg-codigo")
+        pg.fill("#lg-correo", "nuevo@x.com"); pg.fill("#lg-clave", "clave1234"); pg.click("#lg-unir")
+        pg.wait_for_selector("#lg-reenviar"); pg.click("#lg-reenviar")
+        expect(pg.locator("#lg-error")).to_contain_text(T["limite"])
+        assert "security purposes" not in pg.inner_text("#login").lower()
+        envios = [c for c in falso.llamadas if c[1] == "/auth/v1/resend"]
+        alta = [c for c in falso.llamadas if c[1] == "/auth/v1/signup"][-1]
+        assert len(envios) == 3 and "?invitacion=ABCD1234EFGH5678" in (redirect_de(envios[2]) or ""), redirect_de(envios[2])
+        assert redirect_de(envios[2]) == redirect_de(alta)
+        errores += pg.errores; ctx.close()
+        paso("Reenviar el correo (%s) — invitación: mismo redirect (con el código); respuesta de límite de envíos: mensaje propio, sin texto del servidor" % idioma)
+    return errores
 
 
 def correr(nombre, url, nav):
@@ -396,6 +486,8 @@ def correr(nombre, url, nav):
         assert pg.evaluate("() => LP.sync.activo") is True and pg.evaluate("() => LP.login.activo") is False and pg.locator("#login").count() == 0
         paso("Con la sincronización del piloto (LP_SUPABASE) activa, el login nuevo NO se enciende")
         ctx.close(); srv.shutdown()
+    # ---- 10) "Confirm email" ON: no session after sign-up -> resend the confirmation email ----
+    todos_errores += reenviar_correo(nombre, url, nav, paso)
     assert not falso.externas, "peticiones fuera del servidor falso: %s" % falso.externas[:5]
     assert not any(HOST not in c[3] for c in falso.llamadas)
     paso("%d llamadas a Supabase, todas interceptadas; 0 peticiones a otros servidores" % len(falso.llamadas))

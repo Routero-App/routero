@@ -16,6 +16,7 @@ import os, sys, re, json
 from playwright.sync_api import sync_playwright, expect
 sys.path.insert(0, os.path.dirname(__file__))
 import e2e_login as L
+from pos_ayuda import elegir_metodo, editar_linea
 
 RAIZ = L.RAIZ
 EMP = "e0000000-0000-4000-8000-000000000001"
@@ -148,21 +149,34 @@ def correr(nombre, url, nav):
         paso("[%s] No-list product: editable empty price field, the warning '%s…', cannot be added at 0/empty" % (idioma, T["linea"][:30]))
         # on the line and before confirming
         fila = pg.locator("#pos-lineas .lt-fila[data-i]").first
-        assert fila.locator('[data-campo="precio"]').count() == 1 and fila.locator("[data-precio-fijo]").count() == 0
+        assert fila.locator("[data-precio-fijo]").count() == 0
+        fila.locator(".lt-abrir").click(); pg.wait_for_selector("#le-guardar")          # the price is edited in the line editor now
+        assert pg.locator("#le-precio").count() == 1 and pg.locator("#le-precio[readonly]").count() == 0, "price editable in the line editor"
+        pg.keyboard.press("Escape"); pg.wait_for_selector("#le-guardar", state="detached")
         assert T["insignia"] in fila.inner_text() and T["linea"] in fila.locator("[data-sin-lista]").inner_text()
         assert T["caja"] in pg.inner_text("#pos-aviso-sinlista") and "Sin lista" in pg.inner_text("#pos-aviso-sinlista")
         assert pg.locator("#t-total").inner_text() in ("$15.54", "15,54 $", "$15.54"), pg.locator("#t-total").inner_text()
         paso("[%s] The line shows the badge '%s' and the warning; the box before the confirm button names the product; total = price x quantity" % (idioma, T["insignia"]))
-        # confirm blocked at 0 and when emptied
+        # the editor refuses 0 and an emptied price (the line keeps its price)
+        fila.locator(".lt-abrir").click(); pg.wait_for_selector("#le-guardar")
         for valor in ("0", ""):
-            fila.locator('[data-campo="precio"]').fill(valor)
-            pg.click("#pos-cobrar"); pg.wait_for_selector(".modal")
-            assert T["falta"] in pg.inner_text(".modal"), pg.inner_text(".modal")
-            pg.locator(".modal .modal-pie button").last.click(); pg.wait_for_selector(".modal", state="detached")
-            assert pg.evaluate("() => LP.datos.ventas().filter(v => v.tipo === 'venta' && !v.demo).length") == 0
-        paso("[%s] Confirm is blocked with 'Missing price' while the price is 0 or empty; nothing is saved" % idioma)
+            pg.fill("#le-precio", valor); pg.click("#le-guardar"); pg.wait_for_timeout(200)
+            assert pg.locator("#le-guardar").count() == 1, "the editor stays open without a price"
+        pg.keyboard.press("Escape"); pg.wait_for_selector("#le-guardar", state="detached")
+        assert pg.evaluate("() => LP.datos.meta('borradorPOS').lineas[0].precio") == 777
+        # confirm blocked at 0: the special price of another customer falls back to 0 when the customer changes back (no list price)
+        for nombre_cliente in ("Tienda Dos", "Tienda Uno"):
+            pg.click("#pos-btn-cliente"); pg.fill("#bc-q", nombre_cliente); pg.wait_for_timeout(250)
+            pg.locator(".modal [data-id]").first.click(); pg.wait_for_selector(".modal", state="detached")
+        assert pg.evaluate("() => LP.datos.meta('borradorPOS').lineas[0].precio") == 0
+        pg.click("#pos-cobrar"); pg.wait_for_selector(".modal")
+        assert T["falta"] in pg.inner_text(".modal"), pg.inner_text(".modal")
+        pg.locator(".modal .modal-pie button").last.click(); pg.wait_for_selector(".modal", state="detached")
+        assert pg.evaluate("() => LP.datos.ventas().filter(v => v.tipo === 'venta' && !v.demo).length") == 0
+        paso("[%s] Confirm is blocked with 'Missing price' while the price is 0; the editor refuses 0 and empty; nothing is saved" % idioma)
         # a priced line stays fixed; another customer with a special price on the unpriced product: fixed as well
-        fila.locator('[data-campo="precio"]').fill("7.77")
+        editar_linea(pg, 0, precio="7.77")
+        elegir_metodo(pg, "Efectivo")
         # confirm (offline first: the sale is queued, the alert is already there); the receipt preview opens by itself
         falso.sin_red = True
         pg.click("#pos-cobrar"); pg.wait_for_selector(".modal .recibo, .modal .r"); pg.wait_for_timeout(300)
@@ -218,6 +232,7 @@ def correr(nombre, url, nav):
         ctx, pg = entrar(nav, falso, url, "vende@x.com", idioma)
         pg.evaluate("c => { location.hash = '#/pos/nueva?cliente=' + c }", C1); pg.wait_for_selector("#pos-resultados")
         elegir(pg, "Sin lista"); pg.fill("#sv-precio", "7.77"); pg.click("#sv-agregar"); pg.wait_for_selector("#pos-lineas .lt-fila[data-i]")
+        elegir_metodo(pg, "Efectivo")
         pg.click("#pos-cobrar"); pg.wait_for_selector("[data-a=recibo]")
         vid = pg.evaluate("() => LP.datos.ventas().filter(v => v.tipo === 'venta')[0].id")
         pg.evaluate("() => LP.syncEntidad.sincronizar()")

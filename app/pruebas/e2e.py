@@ -18,6 +18,7 @@ comprobar que todo persiste → regreso de Star PassPRNT → impresión por nave
 import os, sys, json, re
 from urllib.parse import urlparse, parse_qs, unquote
 from playwright.sync_api import sync_playwright, expect
+from pos_ayuda import elegir_metodo
 from idioma_es import IDIOMA_ES
 from semilla_la_popular import INIT as SEMILLA_REAL, rutas_fotos   # the pilot's real catalog as fixture (privado/la-popular/)
 
@@ -199,7 +200,7 @@ class Prueba:
         self.ir("pos")
         expect(pg.locator("#pos-lineas .lt-fila:not(.lt-cab)")).to_have_count(3)
         self.paso("Ticket con 3 líneas (una sin precio obligó a escribirlo); el borrador sobrevivió a recargar")
-        pg.locator("#pos-metodos [data-m=Efectivo]").click()
+        elegir_metodo(pg, "Efectivo")
         pg.fill("#pos-recibido", "100.00")
         expect(pg.locator("#pos-cambio")).to_contain_text("Pago parcial")
         expect(pg.locator("#t-total")).to_have_text(re.compile(r"\$[\d,]+\.\d\d"))
@@ -285,7 +286,7 @@ class Prueba:
         pg.locator(".renglon-var", has_text="Coca-Cola").first.click()
         self.modal().locator('.teclado button[data-k="7"]').click()
         self.boton_modal("Agregar al ticket")
-        pg.locator("#pos-metodos [data-m=Crédito]").click()
+        elegir_metodo(pg, "Crédito")
         pg.click("#pos-cobrar")
         pg.wait_for_selector(".modal #vp-papel")
         self.boton_modal("Cerrar")

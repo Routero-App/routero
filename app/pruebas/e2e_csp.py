@@ -13,6 +13,7 @@ vista previa del recibo · impresión del sistema (window.print) · exportar · 
 """
 import json, os, re, shutil, struct, subprocess, sys, tempfile, zlib
 from playwright.sync_api import sync_playwright
+from pos_ayuda import elegir_metodo
 sys.path.insert(0, os.path.dirname(__file__))
 import e2e_login as L
 from idioma_es import IDIOMA_ES
@@ -207,7 +208,7 @@ def correr():
             pg.locator(".renglon-var").first.click(); pg.wait_for_selector(".modal .teclado")
             pg.locator(".modal .modal-pie button").last.click()
             pg.wait_for_selector("#pos-lineas .lt-fila:not(.lt-cab)")
-            pg.locator("#pos-metodos [data-m=Efectivo]").click(); pg.fill("#pos-recibido", "100.00")
+            elegir_metodo(pg, "Efectivo"); pg.fill("#pos-recibido", "100.00")
             pg.click("#pos-cobrar"); pg.wait_for_selector(".modal #vp-papel")
             assert pg.evaluate("() => LP.datos.ventas().filter(v => v.tipo === 'venta').length") == 1
             paso("Punto de venta: buscar, agregar, cobrar en efectivo y vista previa del recibo (el <style> de la vista previa se aplica)")

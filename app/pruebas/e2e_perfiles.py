@@ -161,7 +161,8 @@ def correr(nombre, url, nav):
         anular = pg.locator("[data-a=anular]").count(); pago = pg.locator("[data-a=pago]").count()
         pg.evaluate("() => { location.hash = '#/pos/nueva' }"); pg.wait_for_selector("#pos-resultados")
         pg.locator("#pos-resultados button.renglon-var:not(:has(.precio-por-definir))").first.locator(".crece").click(); pg.wait_for_selector("#sv-agregar"); sv_ro = pg.locator("#sv-precio[readonly]").count(); pg.click("#sv-agregar"); pg.wait_for_selector("#pos-lineas .lt-fila[data-i]")
-        desc = pg.locator("#pos-desc").count(); precio_input = pg.locator('#pos-lineas [data-campo="precio"]').count(); precio_fijo = pg.locator("#pos-lineas [data-precio-fijo]").count()
+        desc = pg.locator("#pos-desc").count(); precio_fijo = pg.locator("#pos-lineas [data-precio-fijo]").count()
+        pg.locator("#pos-lineas .lt-abrir").first.click(); pg.wait_for_selector("#le-guardar"); precio_input = pg.locator("#le-precio:not([readonly])").count(); pg.keyboard.press("Escape"); pg.wait_for_selector("#le-guardar", state="detached")   # the price is edited in the line editor
         pg.evaluate("() => { location.hash = '#/clientes' }"); pg.wait_for_selector("#c-tabla")
         nuevo_cli = pg.locator('a[href="#/clientes/nuevo"]').count()
         pg.evaluate("() => { location.hash = '#/clientes/CL-0000' }"); pg.wait_for_timeout(300)

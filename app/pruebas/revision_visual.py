@@ -22,6 +22,7 @@ Sale con código ≠ 0 si algo falla. El detalle queda en pruebas/capturas/rev_r
 """
 import os, sys, json, re
 from playwright.sync_api import sync_playwright
+from pos_ayuda import elegir_metodo
 from idioma_es import IDIOMA_ES
 from semilla_la_popular import INIT as SEMILLA_REAL, rutas_fotos   # the pilot's real catalog as fixture (privado/la-popular/)
 
@@ -191,7 +192,7 @@ class Revision:
         self.paso("pos-ticket", pos_selector)
 
         def recibo():
-            pg.locator("#pos-metodos [data-m=Crédito]").click()
+            elegir_metodo(pg, "Crédito")
             pg.click("#pos-cobrar")
             pg.wait_for_selector(".modal #vp-papel", timeout=5000)
             self.revisar("recibo-venta-3")
@@ -352,7 +353,7 @@ class Revision:
         m = self.modal()
         m.locator('.teclado button[data-k="4"]').click()
         self.boton_modal("Agregar al ticket")
-        pg.locator("#pos-metodos [data-m=Efectivo]").click()
+        elegir_metodo(pg, "Efectivo")
         pg.fill("#pos-recibido", "20.00")
         pg.click("#pos-cobrar")
         pg.wait_for_selector(".modal #vp-papel", timeout=5000)

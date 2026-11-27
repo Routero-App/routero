@@ -54,6 +54,8 @@
  "21-pos.js": [
   "Crédito",
   "\" data-precio-fijo>",
+  ".lt-fila[data-i=\"",
+  " readonly data-precio-fijo title=\"",
   "?recibo=1"
  ],
  "22-ventas.js": [

@@ -9,6 +9,7 @@ Uso: python3 pruebas/e2e_marca.py [index|dist]
 """
 import os, sys, struct, zlib, tempfile
 from playwright.sync_api import sync_playwright, expect
+from pos_ayuda import elegir_metodo
 from idioma_es import IDIOMA_ES
 from semilla_la_popular import INIT as SEMILLA_REAL, rutas_fotos   # the pilot's real catalog as fixture (privado/la-popular/)
 
@@ -118,7 +119,7 @@ def correr(nombre, url, nav):
     pg.locator(".renglon-var", has_text="Agua Sol").first.click()
     modal().locator('.teclado button[data-k="4"]').click()
     modal().locator(".modal-pie button", has_text="Agregar al ticket").click()
-    pg.locator("#pos-metodos [data-m=Efectivo]").click()
+    elegir_metodo(pg, "Efectivo")
     pg.click("#pos-cobrar")
     pg.wait_for_selector(".modal #vp-papel")
     expect(pg.locator("#vp-papel")).to_contain_text("Distribuidora Sol")

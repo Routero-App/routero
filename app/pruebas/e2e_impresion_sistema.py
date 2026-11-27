@@ -14,6 +14,7 @@ Usage: python3 pruebas/e2e_impresion_sistema.py
 """
 import base64, json, os, re, subprocess, sys
 from playwright.sync_api import sync_playwright
+from pos_ayuda import elegir_metodo
 sys.path.insert(0, os.path.dirname(__file__))
 import e2e_login as L
 from e2e_csp import asegurar_sitio, reconstruir_local, png_bytes, ESCUCHA, SITIO, EMPRESA, CAP
@@ -122,7 +123,7 @@ def correr():
             pg.locator(".renglon-var").first.click(); pg.wait_for_selector(".modal .teclado")
             pg.locator(".modal .modal-pie button").last.click()
             pg.wait_for_selector("#pos-lineas .lt-fila:not(.lt-cab)")
-            pg.locator("#pos-metodos [data-m=Efectivo]").click(); pg.fill("#pos-recibido", "20.00")
+            elegir_metodo(pg, "Efectivo"); pg.fill("#pos-recibido", "20.00")
             pg.click("#pos-cobrar"); pg.wait_for_selector(".modal #vp-papel")
             botones = pg.locator(".modal [data-papel]").evaluate_all("bs => bs.map(b => [b.getAttribute('data-papel'), b.textContent, b.classList.contains('activo')])")
             assert botones == [["58", "58 mm", True], ["80", "80 mm", False], ["carta", "Letter", False]], botones

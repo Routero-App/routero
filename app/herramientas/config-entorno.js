@@ -40,9 +40,9 @@ function leerArchivoEnv(f) {
 
 /* process.env wins over app/.env. The file is read ONLY by a publishing build (ROUTERO_PUBLICO=1) or when ROUTERO_ENV_FILE=1 asks
    for it: a plain local `node build.js` and the tests must give the same result on every machine, whether or not the developer
-   keeps an app/.env. */
-function leerEntorno(raiz) {
-  const usarArchivo = process.env.ROUTERO_PUBLICO === "1" || process.env.ROUTERO_ENV_FILE === "1";
+   keeps an app/.env. forzarArchivo = true also reads it: `npm run dev` (src/pages/_document.jsx, development only). */
+function leerEntorno(raiz, forzarArchivo) {
+  const usarArchivo = forzarArchivo === true || process.env.ROUTERO_PUBLICO === "1" || process.env.ROUTERO_ENV_FILE === "1";
   const archivo = usarArchivo ? leerArchivoEnv(path.join(raiz || RAIZ, ".env")) : {};
   const v = function (k) { return process.env[k] !== undefined && process.env[k] !== "" ? process.env[k] : (archivo[k] || ""); };
   return { url: v("ROUTERO_SUPABASE_URL").trim(), key: v("ROUTERO_SUPABASE_KEY").trim(), desdeArchivo: Object.keys(archivo).length > 0 };
@@ -65,7 +65,7 @@ function esClaveSecreta(k) {
    when only one of the two is set, or when they look wrong or secret. */
 function configRoutero(op) {
   op = op || {};
-  const e = leerEntorno(op.raiz);
+  const e = leerEntorno(op.raiz, op.usarArchivo);
   const publicar = op.publicar !== undefined ? op.publicar : process.env.ROUTERO_PUBLICO === "1";
   if (!e.url && !e.key) {
     if (publicar) throw new Error("ROUTERO_SUPABASE_URL and ROUTERO_SUPABASE_KEY are required for a publishing build (ROUTERO_PUBLICO=1). " +

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prueba visual de js/recibo.js con Chrome (Playwright).
+"""Prueba visual de js/impresion/recibo.js con Chrome (Playwright).
 
 Uso:  python3 pruebas/recibo_visual.py
 
@@ -103,7 +103,7 @@ REVISAR = r"""
 
 
 def main():
-    salida = subprocess.run(["node", "-e", NODE, os.path.join(RAIZ, "public", "js", "recibo.js")],
+    salida = subprocess.run(["node", "-e", NODE, os.path.join(RAIZ, "public", "js", "impresion/recibo.js")],
                             capture_output=True, text=True, check=True).stdout
     docs = json.loads(salida)
     fallas = []
@@ -138,7 +138,7 @@ def main():
         with open(prueba_vp, "w", encoding="utf-8") as f:
             f.write('<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#F7F9FB">'
                     '<div id="caja" style="box-sizing:border-box;width:360px;margin:15px;padding:12px;background:#fff"></div>'
-                    '<script src="file://' + os.path.join(RAIZ, "public", "js", "recibo.js") + '"></script>'
+                    '<script src="file://' + os.path.join(RAIZ, "public", "js", "impresion/recibo.js") + '"></script>'
                     '<script>window.LINEAS=' + json.dumps(docs["venta_pagada_firma_3"]["lineas"]) + ';'
                     'window.RES=LP.recibo.vistaPrevia(document.getElementById("caja"), LINEAS, {puntos:576, cols:42});</script>'
                     '</body></html>')

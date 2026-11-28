@@ -79,7 +79,7 @@ def probar_sitio_http():
             ctx.add_init_script(SEMILLA_REAL + IDIOMA_ES + "window.LP_SIN_ASISTENTE = true; window.LP_SIN_LOGIN = true;")
             rutas_fotos(ctx)
             # Sin Supabase en la prueba: la sincronización exige HTTPS y no se debe tocar el proyecto real
-            ctx.route("**/js/supabase-config.js", lambda r: r.fulfill(status=200, content_type="text/javascript",
+            ctx.route("**/js/sync/supabase-config.js", lambda r: r.fulfill(status=200, content_type="text/javascript",
                                                                      body="window.LP_SUPABASE = {};"))
             pg = ctx.new_page()
             pg.on("console", lambda m: errores.append("consola: %s" % m.text) if m.type == "error" else None)

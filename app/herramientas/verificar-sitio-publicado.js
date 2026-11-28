@@ -95,7 +95,7 @@ function recorrer(dir, base, salida) {
 const COMPILADO = /^(js|css)\/[a-z0-9-]+\.[0-9a-f]{10}\.(js|css)$/;
 const LICENCIAS = ["js/vendor/SUPABASE-LICENSE.txt"];
 // Source files that must never be published on their own (they only exist inside the compiled bundle)
-const FUENTES_OCULTAS = /^js\/(supabase-config|routero-config|99-arranque|00-datos-semilla)\.js$/;
+const FUENTES_OCULTAS = /^js\/(sync\/supabase-config|sync\/routero-config|arranque\/arranque|datos\/semilla)\.js$/;
 // A customer record other than the generic "Público en general" (CL-0000): the pilot's customers live only in privado/
 const FICHA_CLIENTE = /["']?id["']?\s*:\s*["']CL-(?!0000["'])\d+["']/;
 

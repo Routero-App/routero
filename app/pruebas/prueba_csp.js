@@ -20,8 +20,8 @@ assert.deepEqual(V.revisarCabeceras(C.CABECERAS), []);
 var d = V.directivas(C.CABECERAS["Content-Security-Policy"]);
 // S-18: connect-src e img-src nombran exactamente el host de ROUTERO_SUPABASE_URL (sin *.supabase.co); el repositorio no lleva URL ni clave
 assert.equal(C.SUPABASE_HOST, E.hostSupabase());
-assert.equal(/supabase\.(co|in)|sb_publishable_/.test(fs.readFileSync(path.join(PUB, "js", "routero-config.js"), "utf8")), false, "js/routero-config.js sin URL ni clave");
-assert(/window\.LP_SUPABASE = null;/.test(fs.readFileSync(path.join(PUB, "js", "supabase-config.js"), "utf8")) && !/https?:\/\//.test(fs.readFileSync(path.join(PUB, "js", "supabase-config.js"), "utf8")), "js/supabase-config.js neutro");
+assert.equal(/supabase\.(co|in)|sb_publishable_/.test(fs.readFileSync(path.join(PUB, "js", "sync/routero-config.js"), "utf8")), false, "js/sync/routero-config.js sin URL ni clave");
+assert(/window\.LP_SUPABASE = null;/.test(fs.readFileSync(path.join(PUB, "js", "sync", "supabase-config.js"), "utf8")) && !/https?:\/\//.test(fs.readFileSync(path.join(PUB, "js", "sync", "supabase-config.js"), "utf8")), "js/sync/supabase-config.js neutro");
 assert.deepEqual(d["connect-src"], ["'self'", "https://" + C.SUPABASE_HOST, "wss://" + C.SUPABASE_HOST]);
 assert.deepEqual(d["img-src"], ["'self'", "data:", "blob:", "https://" + C.SUPABASE_HOST]);
 assert.equal(/\*\.supabase/.test(C.CABECERAS["Content-Security-Policy"]), false, "sin comodín *.supabase.co");
@@ -120,13 +120,14 @@ var CSP = C.CABECERAS["Content-Security-Policy"];
 var index = leerIndex();
 assert.equal(/<script\b(?![^>]*\bsrc=)/i.test(index), false, "index.html no debe tener <script> en línea (la CSP no los permite)");
 assert.equal(/<[a-z][^>]*\son[a-z]+\s*=\s*["']/i.test(index.replace(/<(style)\b[\s\S]*?<\/\1>/gi, "")), false, "index.html sin manejadores en línea");
-fs.readdirSync(path.join(PUB, "js")).filter(function (f) { return /\.js$/.test(f); }).forEach(function (f) {
+function listarJs(dir, rel) { var r = []; fs.readdirSync(path.join(dir, rel || "")).forEach(function (n) { var p = rel ? rel + "/" + n : n; if (fs.statSync(path.join(dir, p)).isDirectory()) { if (p !== "vendor" && p !== "i18n") r = r.concat(listarJs(dir, p)); } else if (/\.js$/.test(n)) r.push(p); }); return r.sort(); }   // js/ por carpetas: sin vendor/ ni i18n/
+listarJs(path.join(PUB, "js")).forEach(function (f) {
   var t = fs.readFileSync(path.join(PUB, "js", f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'\\])\/\/.*$/gm, "$1");   // sin comentarios
   assert.equal(/<[a-z][^<>]*\son[a-z]+\s*=\s*["'\\]/i.test(t), false, f + ": manejador en línea (onclick=…) dentro de una plantilla HTML: la CSP lo bloquea");
-  assert.equal(/\beval\s*\(|new\s+Function\s*\(/.test(t) && f !== "recibo.js", false, f + ": eval/new Function (la CSP no permite 'unsafe-eval')");
+  assert.equal(/\beval\s*\(|new\s+Function\s*\(/.test(t) && f !== "impresion/recibo.js", false, f + ": eval/new Function (la CSP no permite 'unsafe-eval')");
   assert.equal(/\bfetch\(\s*["']data:/.test(t), false, f + ": fetch(data:…) obligaría a abrir connect-src a data:");
 });
-assert(/js\/00-splash\.js/.test(fs.readFileSync(path.join(RAIZ, "public", "sw.js"), "utf8")), "el service worker debe precargar js/00-splash.js");
+assert(/js\/arranque\/splash\.js/.test(fs.readFileSync(path.join(RAIZ, "public", "sw.js"), "utf8")), "el service worker debe precargar js/arranque/splash.js");
 
 // 4) El verificador de lo publicado detecta cada problema en sitios armados a propósito (sitio compilado: build.js)
 var APPJS = "js/app.0123456789.js", OTRO = "js/b.0123456789.js";
@@ -179,11 +180,11 @@ assert.deepEqual(V.revisarSitio(sitio(function (w) { w("js/vendor/SUPABASE-LICEN
   ["sincronización del piloto encendida", function (w) { w(APPJS, 'window.LP_SUPABASE={url:"https://x.example",publishableKey:"p"};' + config("https://" + C.SUPABASE_HOST, CLAVE).replace("window.LP_SUPABASE=null;", "")); }],
   ["sin LP_SUPABASE = null", function (w) { w(APPJS, config("https://" + C.SUPABASE_HOST, CLAVE).replace("window.LP_SUPABASE=null;", "")); }],
   ["sin clave publicable", function (w) { w(APPJS, "window.LP_SUPABASE=null;window.ROUTERO=null;"); }],
-  ["configuración publicada por separado", function (w) { w("js/routero-config.js", config("https://" + C.SUPABASE_HOST, CLAVE)); }],
-  ["arranque publicado por separado", function (w) { w("js/99-arranque.js", "var a;"); }],
-  ["archivo fuente sin compilar", function (w) { w("js/10-app.js", "var a;"); }],
+  ["configuración publicada por separado", function (w) { w("js/sync/routero-config.js", config("https://" + C.SUPABASE_HOST, CLAVE)); }],
+  ["arranque publicado por separado", function (w) { w("js/arranque/arranque.js", "var a;"); }],
+  ["archivo fuente sin compilar", function (w) { w("js/interfaz/app.js", "var a;"); }],
   ["hoja de estilos sin compilar", function (w) { w("css/app.css", "a{}"); }],
-  ["index.html sin el archivo compilado", function (w) { w("index.html", '<!DOCTYPE html><script src="js/10-app.js"></script>'); }],
+  ["index.html sin el archivo compilado", function (w) { w("index.html", '<!DOCTYPE html><script src="js/interfaz/app.js"></script>'); }],
   ["sin _headers", function (w, dir) { fs.rmSync(path.join(dir, "_headers")); }],
   ["_headers distinto de la fuente", function (w) { w("_headers", C.textoHeaders().replace("X-Frame-Options: DENY", "X-Frame-Options: SAMEORIGIN")); }],
   ["_headers con CSP floja", function (w) { w("_headers", C.textoHeaders().replace("script-src 'self'", "script-src 'self' 'unsafe-inline'")); }],

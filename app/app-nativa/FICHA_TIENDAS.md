@@ -9,8 +9,8 @@ a la fecha de esta guía (Apple: nombre 30, subtítulo 30, palabras clave 100, t
 > **DECIDED by Matías (Nov 23, 2026): payments happen ONLY on the website (https://routerodispatch.com). No Apple or Google commissions.**
 > The iOS and Android apps are "consumption only": no prices, plans, upgrade prompts, or buttons/links to buy anywhere in the native apps; customers sign in with an
 > account they paid for on the website. This avoids Apple IAP (Guideline 3.1.1) and Google Play Billing, which are only required when purchases happen inside the app.
-> Already enforced in code: `pagosHabilitados: false` and the plan comparison / billing screens are hidden inside the native app (`js/18-suscripciones.js`,
-> `js/19-facturacion.js`). The store descriptions below must never mention price, "free", "free trial", or how to pay. Any new screen that mentions plans or payment
+> Already enforced in code: `pagosHabilitados: false` and the plan comparison / billing screens are hidden inside the native app (`js/cuenta/suscripciones.js`,
+> `js/cuenta/facturacion.js`). The store descriptions below must never mention price, "free", "free trial", or how to pay. Any new screen that mentions plans or payment
 > must also be hidden when `LP.nativo.activo` is true.
 
 ---
@@ -144,7 +144,7 @@ Camera/photos: only used when the user picks a photo for a product or the compan
 ```
 Para Google ("Acceso a la app"): las mismas instrucciones y credenciales; marque que hace falta inicio de sesión.
 
-**Verificado en el código (23 nov):** existen las pantallas Configuración → Mi cuenta y Eliminar cuenta (`js/17-cuenta.js`, `js/17-borrado-local.js`) y la página pública `legal/eliminar-cuenta.html`. **Pero el borrado funciona de verdad solo cuando se despliega la función Edge y su secreto/cron (`app/js/ELIMINAR_CUENTA.md`): hasta entonces NO lo declare como disponible en la ficha de datos.**
+**Verificado en el código (23 nov):** existen las pantallas Configuración → Mi cuenta y Eliminar cuenta (`js/cuenta/cuenta.js`, `js/cuenta/borrado-local.js`) y la página pública `legal/eliminar-cuenta.html`. **Pero el borrado funciona de verdad solo cuando se despliega la función Edge y su secreto/cron (`docs/ELIMINAR_CUENTA.md`): hasta entonces NO lo declare como disponible en la ficha de datos.**
 
 ---
 

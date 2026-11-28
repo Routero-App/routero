@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-pruebas/e2e_impresion_sistema.py — System printing (js/12-impresion-sistema.js) on the PUBLISHED site (dist/sitio built like
+pruebas/e2e_impresion_sistema.py — System printing (js/impresion/impresion-sistema.js) on the PUBLISHED site (dist/sitio built like
 Cloudflare Pages) served with its own _headers (strict CSP), in Chrome. Supabase is the fake server of pruebas/e2e_login.py.
 
   1. Settings → Printer: choose "System printer" and 58 mm paper; saved on this device only (localStorage), not in the config.

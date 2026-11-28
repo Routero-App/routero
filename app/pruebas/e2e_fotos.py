@@ -44,7 +44,7 @@ def png(ruta, w=900, h=700):
 def contexto(nav, errores, url_http=False):
     ctx = nav.new_context(viewport={"width": 1194, "height": 834}, accept_downloads=False)
     ctx.add_init_script(SEMILLA_REAL + IDIOMA_ES + "window.LP_SIN_SPLASH = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_LOGIN = true;" + ("" if url_http else " window.LP_SIN_SW = true;"))
-    ctx.route("**/js/supabase-config.js", lambda r: r.fulfill(status=200, content_type="text/javascript", body="window.LP_SUPABASE = {};"))
+    ctx.route("**/js/sync/supabase-config.js", lambda r: r.fulfill(status=200, content_type="text/javascript", body="window.LP_SUPABASE = {};"))
     pg = ctx.new_page()
     pg.on("console", lambda m: errores.append("consola: %s" % m.text) if m.type in ("error", "warning") else None)
     pg.on("pageerror", lambda e: errores.append("error de página: %s" % e))

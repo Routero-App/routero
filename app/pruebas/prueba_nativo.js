@@ -28,7 +28,7 @@ function cargarNativo(capacitor, info) {
     ctx.Capacitor = capacitor(listeners, info);
   }
   ctx.window = ctx; vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
-  vm.runInContext(leer("public/js/17-nativo.js"), ctx, { filename: "public/js/17-nativo.js" });
+  vm.runInContext(leer("public/js/nucleo/nativo.js"), ctx, { filename: "public/js/nucleo/nativo.js" });
   return { LP: ctx.LP, recargas: recargas, listeners: listeners };
 }
 function capFalso(listeners, info) {
@@ -72,15 +72,15 @@ prueba("en la app: aprende el esquema, abre desde appUrlOpen y no entra en ciclo
 });
 
 prueba("la web usa el puente solo con guarda (login, impresión, arranque, índice y service worker)", function () {
-  cierto(/LP\.nativo && LP\.nativo\.urlVuelta\("auth"\)/.test(leer("public/js/15-login.js")), "login");
-  cierto(/LP\.nativo && LP\.nativo\.urlVuelta\("imprimir"\)/.test(leer("public/js/12-impresion.js")), "impresión");
-  cierto(/LP\.nativo && LP\.nativo\.activo\) return/.test(leer("public/js/99-arranque.js")), "arranque sin SW");
-  cierto(leerIndex().indexOf('js/17-nativo.js') > 0 && leerIndex().indexOf("17-nativo.js") < leerIndex().indexOf("15-login.js"), "index carga 17-nativo antes del login");
-  cierto(/"js\/17-nativo\.js"/.test(leer("public/sw.js")), "sw.js lo lista");
+  cierto(/LP\.nativo && LP\.nativo\.urlVuelta\("auth"\)/.test(leer("public/js/cuenta/login.js")), "login");
+  cierto(/LP\.nativo && LP\.nativo\.urlVuelta\("imprimir"\)/.test(leer("public/js/impresion/impresion.js")), "impresión");
+  cierto(/LP\.nativo && LP\.nativo\.activo\) return/.test(leer("public/js/arranque/arranque.js")), "arranque sin SW");
+  cierto(leerIndex().indexOf('js/nucleo/nativo.js') > 0 && leerIndex().indexOf("nucleo/nativo.js") < leerIndex().indexOf("cuenta/login.js"), "index carga nucleo/nativo antes del login");
+  cierto(/"js\/nucleo\/nativo\.js"/.test(leer("public/sw.js")), "sw.js lo lista");
 });
 
 prueba("el URL de PassPRNT de regreso usa el esquema propio en la app", function () {
-  var R = require(path.join(RAIZ, "public/js/recibo.js"));
+  var R = require(path.join(RAIZ, "public/js/impresion/recibo.js"));
   var u = R.urlPassPRNT("<b>x</b>", { puntos: 576, back: "app.routero://imprimir?lp_doc=venta~V1" });
   cierto(u.indexOf("starpassprnt://v1/print/nopreview?") === 0, "esquema starpassprnt");
   cierto(u.indexOf("back=" + encodeURIComponent("app.routero://imprimir?lp_doc=venta~V1")) > 0, "back codificado");

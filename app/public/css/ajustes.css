@@ -50,7 +50,7 @@ fieldset { min-width: 0; }
 .aviso-caja { flex-wrap: wrap; }
 .aviso-caja > span { flex: 1 1 220px; min-width: 0; }
 
-/* ---- Personalización por empresa (js/05-personalizar.js, Configuración → Personalizar) ---- */
+/* ---- Personalización por empresa (js/empresa/personalizar.js, Configuración → Personalizar) ---- */
 /* Vista "Cuadrícula con fotos" del Punto de Venta */
 .lista-cuadricula { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 8px; max-height: 46vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .lista-cuadricula .tarjeta-var { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 10px; min-height: 48px;
@@ -98,7 +98,7 @@ fieldset { min-width: 0; }
 .segmentado.pz-apartados { display: flex; flex-wrap: wrap; max-width: 100%; }
 .segmentado.pz-apartados button { flex: 1 1 auto; padding: 0 12px; }
 
-/* Reportes (js/30-reportes.js): filtros, cifras, gráfica de barras en SVG y tablas que se deslizan de lado */
+/* Reportes (js/pantallas/reportes.js): filtros, cifras, gráfica de barras en SVG y tablas que se deslizan de lado */
 .rep-fila { align-items: flex-end; gap: 16px; }
 .rep-fila .campo { min-width: 180px; }
 .rep-vistas { display: flex; flex-wrap: wrap; max-width: 100%; }
@@ -115,7 +115,7 @@ fieldset { min-width: 0; }
 .rep-grafica { width: 100%; height: 140px; display: block; margin: 0 0 12px; fill: var(--acento); }
 @media (max-width: 700px) { .rep-cifras.r4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rep-fila .campo { min-width: 0; flex: 1 1 140px; } }
 
-/* ---- Grouped Settings (js/28-config.js, Nov 2026) ----
+/* ---- Grouped Settings (js/pantallas/config.js, Nov 2026) ----
    Before: a cloud of 22 buttons and 22 stacked cards. Now: topic groups, each with its header, and a section menu
    sticky on the left (≥ 1024 px) or a swipeable strip on top (iPad portrait, phone). */
 .cfg { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }

@@ -7,9 +7,9 @@
 
    Content-Security-Policy, directiva por directiva (S-04, auditoría 23 nov 2026):
     - script-src 'self': SIN 'unsafe-inline' y SIN 'unsafe-eval'. index.html no tiene scripts ni manejadores en línea (la pantalla de
-      arranque vive en js/00-splash.js). Si alguien inyectara <script> u onerror=, el navegador no lo ejecuta.
+      arranque vive en js/arranque/splash.js). Si alguien inyectara <script> u onerror=, el navegador no lo ejecuta.
     - style-src 'self' 'unsafe-inline': NO se pudo evitar 'unsafe-inline' SOLO en estilos. La interfaz arma pantallas con ~110 atributos
-      style="…" dentro de plantillas de texto, la vista previa del recibo crea un <style> con texto (js/recibo.js vistaPrevia) y las hojas
+      style="…" dentro de plantillas de texto, la vista previa del recibo crea un <style> con texto (js/impresion/recibo.js vistaPrevia) y las hojas
       que se imprimen (recibo, carta) son documentos escritos en un iframe que heredan la política y llevan su <style> propio. Quitarlo
       exige pasar todo eso a clases CSS y reescribir la impresión: un cambio grande y arriesgado para un riesgo menor, porque un estilo
       inyectado no ejecuta código (el robo de datos por CSS queda limitado por connect-src/img-src). Pendiente de largo plazo.

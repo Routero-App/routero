@@ -138,7 +138,7 @@ def correr():
             # ---- 1) arranque: la pantalla de arranque (script externo) se retira y aparece la entrada ----
             pg.wait_for_selector("#lg-correo", timeout=15000)
             pg.wait_for_function("() => !document.getElementById('splash')", timeout=9000)
-            paso("Arranque: la pantalla de arranque (js/00-splash.js) corre y se retira; aparece el inicio de sesión")
+            paso("Arranque: la pantalla de arranque (js/arranque/splash.js) corre y se retira; aparece el inicio de sesión")
 
             # ---- 2) crear empresa (registro) ----
             pg.click("#lg-crear"); pg.wait_for_selector("#lg-empresa")

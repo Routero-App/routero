@@ -2,7 +2,7 @@
 """
 herramientas/emparejar-fotos.py
 Paso 2 del flujo de fotos de producto. Toma lo que sacó extraer-fotos-pdf.py y:
-  1. asocia cada foto a un producto/variante del catálogo de la app (app/public/js/00-datos-semilla.js),
+  1. asocia cada foto a un producto/variante del catálogo de la app (app/public/js/datos/semilla.js),
      por coincidencia normalizada + tabla de alias explícita (ALIAS). Lo dudoso NO se asocia;
   2. recorta, reduce (máx. 160 px de lado) y guarda en WebP calidad ~70 en datos-empresas/la-popular/fotos/;
   3. escribe datos-empresas/la-popular/fotos.json (lo lee herramientas/generar-semilla.js) y
@@ -11,7 +11,7 @@ Paso 2 del flujo de fotos de producto. Toma lo que sacó extraer-fotos-pdf.py y:
 Uso (desde la raíz del repo):
   python3 herramientas/extraer-fotos-pdf.py --salida /tmp/fotos-bruto  CAT.pdf MENU.pdf
   python3 herramientas/emparejar-fotos.py --bruto /tmp/fotos-bruto
-  node herramientas/generar-semilla.js        # mete las rutas en app/public/js/00-datos-semilla.js
+  node herramientas/generar-semilla.js        # mete las rutas en app/public/js/datos/semilla.js
 Requiere:  pip install pillow   (y node para leer la semilla)
 Solo prueba la lógica de emparejar, sin escribir nada:  --simular
 """

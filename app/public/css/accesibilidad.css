@@ -1,7 +1,7 @@
 /* =====================================================================
    css/accesibilidad.css — Accesibilidad (se carga DESPUÉS de app.css y ajustes.css)
    1. Básicos para todos: foco visible, enlace de salto, texto solo para lectores, capas.
-   2. Ajustes por usuario/dispositivo (js/18-accesibilidad.js pone data-a11y-* en <html>):
+   2. Ajustes por usuario/dispositivo (js/arranque/accesibilidad.js pone data-a11y-* en <html>):
       texto grande · movimiento · botones grandes · negrita/espaciado/letra · estados sin depender del color · contraste alto.
    Los selectores :root[data-a11y-…] pesan más que los de la marca y el tema de la empresa; el contraste alto usa
    !important en las variables porque la marca las pone en línea (style de <html>).

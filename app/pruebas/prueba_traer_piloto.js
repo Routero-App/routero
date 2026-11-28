@@ -1,6 +1,6 @@
 /* =====================================================================
-   pruebas/prueba_traer_piloto.js — Traer los datos del piloto a una empresa de Routero (js/29-traer-piloto.js)
-   Node puro: carga los archivos REALES (02-util, 01-almacen, 04-sync-entidad, 29-traer-piloto) con un IndexedDB falso.
+   pruebas/prueba_traer_piloto.js — Traer los datos del piloto a una empresa de Routero (js/pantallas/traer-piloto.js)
+   Node puro: carga los archivos REALES (nucleo/util, datos/almacen, sync/sync-entidad, pantallas/traer-piloto) con un IndexedDB falso.
    Casos: ids deterministas · limpieza/conteo · operaciones generadas (producto, presentación, cliente, inventario) y sus dependencias ·
    precios especiales reescritos a los ids nuevos · idempotencia · lotes con progreso · cancelar y reanudar · permisos y errores claros ·
    respaldo .json · historial descargable · el origen no se modifica.
@@ -24,7 +24,7 @@ function servidorFalso() {
 }
 async function mundo(opc) {
   var m = A.nuevoMundo(Object.assign({ srv: servidorFalso() }, opc || {}));
-  vm.runInContext(fs.readFileSync(path.join(RAIZ, "public/js/29-traer-piloto.js"), "utf8"), m.ctx, { filename: "public/js/29-traer-piloto.js" });
+  vm.runInContext(fs.readFileSync(path.join(RAIZ, "public/js/pantallas/traer-piloto.js"), "utf8"), m.ctx, { filename: "public/js/pantallas/traer-piloto.js" });
   m.T = m.LP.traerPiloto;
   await m.S.iniciar(); await m.D.iniciar({ empresaId: EMP, nombre: "Empresa Uno" }); await m.S.abrir();
   return m;
@@ -198,7 +198,7 @@ prueba("Cancelar y reanudar: lo traído queda, el pendiente se ve y al continuar
   // se guardó: otro dispositivo "reiniciado" sobre el mismo almacén ve el pendiente y los productos
   await m.D.guardarAhora();
   var m2 = A.nuevoMundo({ idb: m.idb, srv: servidorFalso(), cerrojo: { tomado: false } });
-  vm.runInContext(fs.readFileSync(path.join(RAIZ, "public/js/29-traer-piloto.js"), "utf8"), m2.ctx);
+  vm.runInContext(fs.readFileSync(path.join(RAIZ, "public/js/pantallas/traer-piloto.js"), "utf8"), m2.ctx);
   await m2.S.iniciar(); await m2.D.iniciar({ empresaId: EMP, nombre: "E" }); await m2.S.abrir();
   assert.equal(m2.D.productos().length, 30); assert.equal(m2.LP.traerPiloto.estado().pendiente.hechos, 30);
   var r2 = await m2.LP.traerPiloto.importar(d, TODO, {});
@@ -219,7 +219,7 @@ prueba("Errores claros: sin sesión, sin permiso, sin almacenamiento y archivo i
   m.LP.permisos = { puede: function () { return true; } };
   assert.equal(m.D.productos().length, 0, "un rechazo no deja nada a medias");
   var sinSesion = A.nuevoMundo({ srv: servidorFalso(), loginInactivo: true });
-  vm.runInContext(fs.readFileSync(path.join(RAIZ, "public/js/29-traer-piloto.js"), "utf8"), sinSesion.ctx);
+  vm.runInContext(fs.readFileSync(path.join(RAIZ, "public/js/pantallas/traer-piloto.js"), "utf8"), sinSesion.ctx);
   await sinSesion.D.iniciar();
   await assert.rejects(sinSesion.LP.traerPiloto.importar(piloto(1), TODO, {}), /Entre con su cuenta/);
   assert.throws(function () { T.leerRespaldo("no es json"); }, /JSON/);

@@ -2,7 +2,7 @@
    pruebas/prueba_sync_entidad_pg.js — Sincronización por entidad contra PostgreSQL REAL con el esquema v2
    Uso: PGURL=postgres://usuario:clave@localhost:5432 node pruebas/prueba_sync_entidad_pg.js
    Sin PGURL se omite (correr.js la salta). NUNCA apuntar PGURL a un Supabase real: crea y borra una base.
-   Los archivos reales js/01-almacen.js y js/04-sync-entidad.js hablan con las funciones SQL de verdad
+   Los archivos reales js/datos/almacen.js y js/sync/sync-entidad.js hablan con las funciones SQL de verdad
    (routero_venta_confirmar, routero_abono_registrar, routero_venta_anular, routero_ruta_guardar,
    routero_aplicar, routero_variante_guardar, routero_inventario_registrar, routero_camion_guardar, routero_choferes
    y routero_cambios_desde) a través de psql, con el rol "authenticated" y el usuario del
@@ -367,7 +367,7 @@ prueba("Despacho cobra offline una venta ajena y reintenta sin duplicar pago ni 
 });
 
 prueba("Traer datos del piloto: las operaciones generadas las acepta el esquema real (catálogo, categorías, clientes con precios especiales, existencias) y repetir no envía nada", async function () {
-  vm.runInContext(fs.readFileSync(path.join(RAIZ, "public/js/29-traer-piloto.js"), "utf8"), D1.ctx, { filename: "public/js/29-traer-piloto.js" });
+  vm.runInContext(fs.readFileSync(path.join(RAIZ, "public/js/pantallas/traer-piloto.js"), "utf8"), D1.ctx, { filename: "public/js/pantallas/traer-piloto.js" });
   var T = D1.LP.traerPiloto, productos = [];
   for (var i = 0; i < 24; i++) productos.push({ id: "P-" + i, nombre: "Piloto " + i, categoria: i % 2 ? "Sodas" : "Aguas", aplicaSodaTax: false, notas: "", activo: true,
     variantes: [0, 1].map(function (j) { return { id: "V-" + i + "-" + j, sabor: "S" + j, tamano: "Lata", unidades: 24, oz: 12, sku: "SK" + i + j, precio: 1000 + j, desde: j === 1, sugerido: false, costo: 700, existencias: j === 0 ? 5 + i : 0, minimo: 1, activo: true }; }) });

@@ -1,6 +1,6 @@
 /* =====================================================================
-   pruebas/prueba_importar.js — Importar CSV (js/29-importar.js, parser U.leerCSVDetallado, lotes de js/01-almacen.js) (Node puro)
-   Carga los archivos REALES (02-util, 01-almacen, 04-sync-entidad, 05-personalizar, 06-permisos, 28-campos, 29-importar) con un IndexedDB falso.
+   pruebas/prueba_importar.js — Importar CSV (js/pantallas/importar.js, parser U.leerCSVDetallado, lotes de js/datos/almacen.js) (Node puro)
+   Carga los archivos REALES (nucleo/util, datos/almacen, sync/sync-entidad, empresa/personalizar, nucleo/permisos, empresa/campos, pantallas/importar) con un IndexedDB falso.
    Casos: BOM · CRLF · separador ; y tabulador solo por el encabezado y fuera de comillas · coma y salto de línea entre comillas · números de línea
           físicos con líneas en blanco y comillas multilínea · comilla sin cerrar · plantillas · omitir vs actualizar · sku primero ·
           filas con error (número y motivo) y su CSV · campos personalizados (número y obligatorios) · deshacer (restaura, borra, permisos,
@@ -38,7 +38,7 @@ async function mundo(campos, idioma) {
     return { id: "", nombre: "", contacto: "", telefono: "", email: "", direccion: "", ciudad: "", estado: "", cp: "", zona: "", estadoCliente: "Nuevo", vendedor: "",
       diasFijos: [], frecuencia: "Semanal", horaLlamar: "", formaContacto: "Llamada", notas: "", preciosEspeciales: {} };
   } };
-  ["public/js/05-personalizar.js", "public/js/06-permisos.js", "public/js/28-campos.js", "public/js/29-importar.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), m.ctx, { filename: f }); });
+  ["public/js/empresa/personalizar.js", "public/js/nucleo/permisos.js", "public/js/empresa/campos.js", "public/js/pantallas/importar.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), m.ctx, { filename: f }); });
   await m.S.iniciar(); await m.D.iniciar({ empresaId: EMP, nombre: "Empresa Uno" }); await m.S.abrir();
   if (campos) { m.D.config().personalizacion = { v: 1, campos: campos }; m.LP.pers.refrescar(); }
   m.LP.i18n.cambiar(idioma || "en");

@@ -22,7 +22,7 @@ node app/build.js        # renderiza la página con Next (app/out/) y arma app/d
 ```
 
 - Para ver la app sin sincronización: abre `app/dist/index.html` con doble clic.
-- En el repositorio no hay URL ni clave de Supabase (`app/public/js/supabase-config.js` y `app/public/js/routero-config.js` no llevan valores) y un `node app/build.js` normal deja el inicio de sesión apagado. Para probar el inicio de sesión de Routero, exporta `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY` (la clave *publishable* del proyecto de pruebas) antes de armar, o copia `app/.env.example` a `app/.env` (ignorado por git) y arma con `ROUTERO_ENV_FILE=1`; la sincronización exige HTTPS, o `http://localhost` sirviendo `app/dist/sitio/`.
+- En el repositorio no hay URL ni clave de Supabase (`app/public/js/sync/supabase-config.js` y `app/public/js/sync/routero-config.js` no llevan valores) y un `node app/build.js` normal deja el inicio de sesión apagado. Para probar el inicio de sesión de Routero, exporta `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY` (la clave *publishable* del proyecto de pruebas) antes de armar, o copia `app/.env.example` a `app/.env` (ignorado por git) y arma con `ROUTERO_ENV_FILE=1`; la sincronización exige HTTPS, o `http://localhost` sirviendo `app/dist/sitio/`.
 
 ## 3. Pruebas (las mismas que corre GitHub en cada push a `test` y `prod`)
 
@@ -56,19 +56,19 @@ Solo hay dos ramas: **`prod`** (lo publicado) y **`test`** (donde todos trabajam
 
 | Archivo | Qué hace |
 |---|---|
-| `js/00-datos-semilla.js` | Configuración inicial (semilla NEUTRA; el catálogo real del piloto es `privado/la-popular/00-datos-semilla.js`, generado con `node privado/la-popular/herramientas/generar-semilla.js`, y nunca se publica) |
-| `js/01-almacen.js` | Datos: IndexedDB, cálculos de venta (centavos), pagos, inventario, numeración |
-| `js/03-sync.js` | Sincronización con Supabase; aquí está el inicio de sesión actual (`vincular` → `signInWithPassword`) |
-| `js/07-fotos.js` | Fotos de referencia de productos: validación segura, miniaturas, visor y reducción de fotos propias. Las fotos de una empresa son datos suyos (las del piloto: `privado/la-popular/datos-empresas/`) |
-| `js/10-app.js` | Arranque de la interfaz, menú y rutas (`#/pantalla`) |
-| `js/11-comunes.js` | Piezas compartidas: modales, buscadores, firma |
+| `js/datos/semilla.js` | Configuración inicial (semilla NEUTRA; el catálogo real del piloto es `privado/la-popular/00-datos-semilla.js`, generado con `node privado/la-popular/herramientas/generar-semilla.js`, y nunca se publica) |
+| `js/datos/almacen.js` | Datos: IndexedDB, cálculos de venta (centavos), pagos, inventario, numeración |
+| `js/sync/sync.js` | Sincronización con Supabase; aquí está el inicio de sesión actual (`vincular` → `signInWithPassword`) |
+| `js/datos/fotos.js` | Fotos de referencia de productos: validación segura, miniaturas, visor y reducción de fotos propias. Las fotos de una empresa son datos suyos (las del piloto: `privado/la-popular/datos-empresas/`) |
+| `js/interfaz/app.js` | Arranque de la interfaz, menú y rutas (`#/pantalla`) |
+| `js/interfaz/comunes.js` | Piezas compartidas: modales, buscadores, firma |
 | `js/2x-*.js` | Una pantalla por archivo: inicio, punto de venta, ventas, clientes, catálogo, inventario, entregas, pagos, configuración, importar |
-| `js/recibo.js` · `js/12-impresion.js` | Recibos térmicos 3″/4″ y Star PassPRNT |
-| `js/12-impresion-sistema.js` | System printing (second print method, per-device setting): `window.print()` on the web, AirPrint / Android printing through `@capgo/capacitor-printer` in the native app; 58 mm / 80 mm / Letter |
+| `js/impresion/recibo.js` · `js/impresion/impresion.js` | Recibos térmicos 3″/4″ y Star PassPRNT |
+| `js/impresion/impresion-sistema.js` | System printing (second print method, per-device setting): `window.print()` on the web, AirPrint / Android printing through `@capgo/capacitor-printer` in the native app; 58 mm / 80 mm / Letter |
 | `css/app.css` · `css/ajustes.css` | Estilos (colores en las variables de arriba de `app.css`) |
-| `js/06-permisos.js` · `js/16-perfiles.js` | Perfiles y permisos: catálogo de permisos (el MISMO que el servidor), perfil de la sesión, alcance de ventas; y la pantalla Configuración → Equipo → Perfiles |
-| `js/28-campos.js` | Campos personalizados de clientes y productos (`LP.campos`): editor en Configuración, formularios con validación, detalle, columnas de CSV e importación por etiqueta. Definición en `config.personalizacion.campos`; valores en `registro.campos` por id estable |
-| `js/29-traer-piloto.js` | Traer los datos del piloto (base IndexedDB "lapopular" o respaldo .json) a una empresa de Routero: ids deterministas (UUID v5), idempotente, por lotes, sin tocar el piloto. Las ventas y cobros solo se descargan |
+| `js/nucleo/permisos.js` · `js/cuenta/perfiles.js` | Perfiles y permisos: catálogo de permisos (el MISMO que el servidor), perfil de la sesión, alcance de ventas; y la pantalla Configuración → Equipo → Perfiles |
+| `js/empresa/campos.js` | Campos personalizados de clientes y productos (`LP.campos`): editor en Configuración, formularios con validación, detalle, columnas de CSV e importación por etiqueta. Definición en `config.personalizacion.campos`; valores en `registro.campos` por id estable |
+| `js/pantallas/traer-piloto.js` | Traer los datos del piloto (base IndexedDB "lapopular" o respaldo .json) a una empresa de Routero: ids deterministas (UUID v5), idempotente, por lotes, sin tocar el piloto. Las ventas y cobros solo se descargan |
 | `supabase/migrations/` | El esquema completo en UN archivo, que **mezcla dos cosas** (ver el aviso de abajo): el esquema del piloto y el de Routero |
 | `supabase/pruebas/` | Pruebas SQL del esquema (empresas, membresías, invitaciones, RLS…), con `sql.sh` |
 
@@ -99,6 +99,6 @@ Cada persona tiene un **perfil** de su empresa (tabla `perfiles`): una lista de 
 políticas RLS y en las funciones RPC); el cliente solo oculta lo que no se puede hacer.
 
 Para agregar un permiso: (1) una migración NUEVA que lo inserte en `routero_private.permisos_catalogo` y lo exija donde corresponda;
-(2) agregarlo a `CATALOGO` en `js/06-permisos.js` (misma clave, mismo orden: `app/pruebas/prueba_perfiles.js` falla si se desalinean);
+(2) agregarlo a `CATALOGO` en `js/nucleo/permisos.js` (misma clave, mismo orden: `app/pruebas/prueba_perfiles.js` falla si se desalinean);
 (3) ocultar en la pantalla el botón o la ruta con `LP.permisos.puede("clave")`; (4) una prueba que falle sin el cambio.
 Nunca se decide por el nombre del rol ni por el nombre del vendedor: las ventas se filtran por la PERSONA que las creó (`creada_por`).

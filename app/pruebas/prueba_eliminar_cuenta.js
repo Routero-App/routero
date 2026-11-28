@@ -55,11 +55,11 @@ async function main(){
  var ctx={console:console,localStorage:local,indexedDB:{deleteDatabase:function(n){borradas.push(n);var r={};setTimeout(()=>r.onsuccess(),0);return r;}},
  LP:{pantallas:{},ui:{},util:{esc:s=>String(s)},permisos:{},syncEntidad:{detener:function(){llamadas.push("detener");}},datos:{cerrarParaBorrado:async()=>{llamadas.push("cerrar");}},fotosStorage:{borrarDeEmpresas:async function(ids){assert.deepStrictEqual(Array.from(ids),["e"]);}}}};
  ctx.window=ctx;vm.createContext(ctx);require("./ayuda_i18n").preparar(ctx);
- vm.runInContext(fs.readFileSync(path.join(raiz,"public/js/17-borrado-local.js"),"utf8"),ctx);
+ vm.runInContext(fs.readFileSync(path.join(raiz,"public/js/cuenta/borrado-local.js"),"utf8"),ctx);
  await ctx.LP.borradoLocal({locales:["e"],usuario:"u",tipo:"empresa"});
  assert.deepStrictEqual(borradas,["routero-emp-e"]);assert(datos["lapopular:clientes"]);assert(datos["routero:emp:otra:cola"]);assert(!datos["routero:emp:e:config"]);
  console.log("✓ Limpieza de empresa: cierra almacenamiento/sync, borra su copia y conserva piloto y otra empresa");
- vm.runInContext(fs.readFileSync(path.join(raiz,"public/js/17-cuenta.js"),"utf8"),ctx);
+ vm.runInContext(fs.readFileSync(path.join(raiz,"public/js/cuenta/cuenta.js"),"utf8"),ctx);
  var invocaciones=[];
  var sb={auth:{getSession:async()=>({data:{session:{access_token:"token-actor"}}}),getUser:async token=>{assert.strictEqual(token,"token-actor");return {data:{user:{id:"u"}}};}},
  functions:{invoke:async(fn,op)=>{invocaciones.push(op);return {data:{id:"job",locales:["e"]}};}}};

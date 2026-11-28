@@ -38,7 +38,7 @@ cd app-nativa && npm ci && npm run web   # native wrapper: copies the compiled s
 
 What `dist/sitio` ships: `index.html`, `sw.js`, `manifest.webmanifest`, `iconos/`, `legal/*.html`, and only **compiled, minified,
 content-hashed** assets: `js/accesibilidad.<hash>.js`, `js/splash.<hash>.js`, `js/app.<hash>.js` (all the other scripts in their
-original order, including the generated client configuration and `99-arranque.js`), `css/app.<hash>.css`, plus the bundle of the
+original order, including the generated client configuration and `arranque/arranque.js`), `css/app.<hash>.css`, plus the bundle of the
 account-deletion page. The service worker's precache list and cache version are generated from the emitted files on every build.
 `_headers` (written by `herramientas/escribir-cabeceras.js` from `herramientas/cabeceras.js`) keeps the strict CSP and gives the hashed
 files a one-year immutable cache while `index.html` and `sw.js` are always revalidated. Without esbuild the build still works

@@ -1,77 +1,77 @@
 {
  "_doc": "Textos que el guardian (c) de prueba_i18n.js deja pasar aunque parezcan espanol: valores de datos que se guardan en espanol (Credito, Anulada, Nuevo...), alias del importador, nombre de empresa por defecto, selectores/CSS/atributos HTML y la rama espanola de voc(). Formato: archivo.js -> [texto exacto o /regex/]; \"*\" vale para todos.",
- "01-almacen.js": [
+ "datos/almacen.js": [
   "Mi empresa",
   "Crédito",
   "Pago con ticket #"
  ],
- "04-sync-entidad.js": [
+ "sync/sync-entidad.js": [
   "Pago con ticket #"
  ],
- "05-marca.js": [
+ "empresa/marca.js": [
   "meta[name=\"theme-color\"]",
   "meta[name=\"apple-mobile-web-app-title\"]"
  ],
- "05-personalizar.js": [
+ "empresa/personalizar.js": [
   "de las",
   "de los",
   "de la",
   "Nuevo",
   "del"
  ],
- "08-fotos-storage.js": [
+ "datos/fotos-storage.js": [
   ")/(productos|variantes)/("
  ],
- "09-legal.js": [
+ "cuenta/legal.js": [
   ".html\" target=\"_blank\" rel=\"noopener\" data-legal-doc=\""
  ],
- "11-comunes.js": [
+ "interfaz/comunes.js": [
   "\" autocomplete=\"off\" data-autofocus></div>",
   "readonly data-precio-fijo title=\""
  ],
- "12-impresion.js": [
+ "impresion/impresion.js": [
   "<style>@page{size:letter;margin:12mm}body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:12px;color:#000}",
   ".pie{margin-top:16px;font-size:11px;color:#444}</style></head><body>"
  ],
- "13-lista.js": [
+ "datos/lista.js": [
   "<span class=\"sub\">SKU"
  ],
- "14-asistente.js": [
+ "interfaz/asistente.js": [
   "Mi empresa",
   "\" autocomplete=\"off\" data-autofocus></div>"
  ],
- "15-login.js": [
+ "cuenta/login.js": [
   "<div class=\"login-caja\" role=\"main\"><div class=\"login-marca\">ROUTERO</div>"
  ],
- "16-perfiles.js": [
+ "cuenta/perfiles.js": [
   "disabled title=\"",
   "\" data-autofocus></div>"
  ],
- "20-inicio.js": [
+ "pantallas/inicio.js": [
   "&hasta=",
   "Anulada"
  ],
- "21-pos.js": [
+ "pantallas/pos.js": [
   "Crédito",
   "\" data-precio-fijo>",
   ".lt-fila[data-i=\"",
   " readonly data-precio-fijo title=\"",
   "?recibo=1"
  ],
- "22-ventas.js": [
+ "pantallas/ventas.js": [
   "Anulada"
  ],
- "23-clientes.js": [
+ "pantallas/clientes.js": [
   "Nuevo",
   "Dos veces por semana",
   "Crédito",
   "WhatsApp</a>",
   "Anulada"
  ],
- "26-entregas.js": [
+ "pantallas/entregas.js": [
   "entregas/chofer?fecha="
  ],
- "28-config.js": [
+ "pantallas/config.js": [
   "input[name=\"ci-metodo\"]:checked",
   "hidden style=\"display:none\"",
   "\" selected>",
@@ -79,7 +79,7 @@
   "input[name=\"modo-imp\"]:checked",
   "</dt><dd>Routero</dd><dt>"
  ],
- "29-importar.js": [
+ "pantallas/importar.js": [
   "Nuevo",
   "Cliente",
   "Compañía",
@@ -98,21 +98,21 @@
   "Energéticas y deportivas",
   "Lácteos y café"
  ],
- "99-arranque.js": [
+ "arranque/arranque.js": [
   "<div class=\"cargando-logo\">ROUTERO</div><p>"
  ],
- "recibo.js": [
+ "impresion/recibo.js": [
   "Mi empresa",
   "áéíóú ÁÉÍÓÚ ñÑ ü ¡¿ $1,234.56",
   "<script>(function(){try{var p=document.getElementById('",
   "s.style.cssText='position:absolute;visibility:hidden;white-space:pre';s.textContent=new Array(",
   "[LP.recibo]"
  ],
- "17-cuenta.js": [
+ "cuenta/cuenta.js": [
   "ELIMINAR MI CUENTA",
   "ELIMINAR EMPRESA"
  ],
- "18-accesibilidad.js": [
+ "arranque/accesibilidad.js": [
   "texto\" value=\"",
   "texto-ayuda\">",
   "-ayuda\">",
@@ -120,7 +120,7 @@
   "input[type=\"checkbox\"]",
   "a[href], button:not([disabled]), input:not([disabled]):not([type=\"hidden\"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex=\"-1\"])"
  ],
- "28-personalizar.js": [
+ "pantallas/config-personalizar.js": [
   "del"
  ]
 }

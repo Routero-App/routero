@@ -1,0 +1,128 @@
+# Compact first sync (Notion task #11)
+
+Code: `js/sync/sync-entidad.js` (section "Compact first sync and older history"), server: `supabase/migrations/20261126000100_routero_sync_compacto.sql`
+(`routero_sync_compacto`). Tests: `supabase/pruebas/pruebas_sync_compacto.sql`, `pruebas/prueba_sync_compacto.js`,
+`pruebas/prueba_sync_compacto_pg.js` (large history, prints the sizes), `pruebas/e2e_sync_compacto.py` (browser, simulated Supabase).
+
+## Problem
+
+A new device (or one whose local data was erased) used to read `routero_cambios_desde` from revision 0: the company's whole history,
+page by page. In the load test a company with 2,709 sales needed 49 pages, ~12.7 MB and ~4.3 s of server time, and it grows forever.
+
+## What the first sync sends
+
+`routero_sync_compacto(p_empresa, 'inicial', ...)` sends the current state, in pages of up to 1,000 rows, with the same row shape as
+`routero_cambios_desde` (so the same appliers are used):
+
+- config, every customer, the catalog (costs only with `costos:ver`), trucks, bases;
+- the **recent sales**, each one in the same page as **all** its lines and payments. A sale is recent when it was created on/after the
+  cut-off day, still owes money (`estado = 'activa'` and `pagado < total`, whatever its age), was voided on/after the cut-off, had a
+  payment taken or voided on/after the cut-off, is on a stop that is still pending or changed after the snapshot revision, is on a route
+  dated on/after the cut-off, or itself changed after the snapshot revision;
+- the routes and stops that matter now (dated on/after the cut-off, with a pending stop, or with a stop of a recent sale);
+- the stock movements created on/after the cut-off, and **one stock aggregate per variant** for every older movement
+  (sum of units, and whether stock was ever loaded). The app stores it as one movement of type `saldo` ("Opening balance").
+
+Visibility is exactly the one of `routero_cambios_desde` (membership, profile permissions, sales scope `propias_dia` / `propias` /
+`todas`, the driver's routes, costs). The window only removes rows. The SQL tests prove, for owner, dispatch, seller, two drivers and two
+custom profiles (scope `propias`; deliveries + stock only), that with an unlimited window the rows are identical to the old path, that
+the 90-day first sync is a subset of it, that first sync + history equals it, and that mode `ventas` returns exactly the old path's sales,
+lines and payments. `prueba_sync_compacto_pg.js` checks the same at the device level (compact + all the history = full read) for owner,
+driver, seller and dispatch. Reading is not gated by the subscription plan, exactly like `routero_cambios_desde` (a read-only company can still
+see and export its data); a test proves both paths return the same for a suspended plan.
+
+## The "recent" window: 90 days (`DIAS_RECIENTES` in `sync/sync-entidad.js`)
+
+Product choice, conservative: every preset period of Reports (today, this week, this month, last month: at most 62 days back) and every
+open balance stay complete without loading anything. What is NOT on the device after the first sync: fully paid, not voided sales older
+than 90 days (and their lines and payments), routes older than 90 days with every stop done, and the individual stock movements older
+than 90 days (their total is in the opening balance).
+
+What a user can notice, and how it is signalled (`LP.syncEntidad.avisoHistorial(desde)`, a yellow notice with a **Load older history**
+button, keys `sy.hist.*`):
+
+- Reports: only when the chosen period starts before the cut-off (presets never do);
+- Sales list, Payments history, Inventory → Movements: while history is missing, unless the date filter starts on/after the cut-off;
+- Customer detail (its sales and payments lists), Deliveries for a day before the cut-off, Settings → Backup (a backup or CSV made on this
+  device would miss the older history);
+- Inventory → Movements shows one "Opening balance" row per variant dated on the cut-off day;
+- Customer detail hides "Delete customer" while older history is missing (the customer may have old sales; "Mark inactive" stays).
+
+Everything else is computed from complete data: customer balances and the receivables report (open sales always come with all their
+payments), stock (opening balance + newer movements = the server's total), special prices and the catalog, deliveries of the coming days,
+the owner's Panel (server figures, unchanged). Ticket and receipt numbers are still assigned by the server; the first sync also sends the
+highest ticket/receipt among the sales the person can see, so provisional numbers of offline sales stay in the same range as before.
+
+## Hand-over to the incremental sync
+
+The first page fixes `tope` (the company's `routero_senal.revision` at that moment) and `corte` (company's today − 90 days); the client
+sends both back on every page. When the last page is applied the cursor becomes `tope` and the normal `routero_cambios_desde(tope)`
+continues. Anything that changed after `tope` (new rows, updates, tombstones) arrives that way; rows sent by both are applied twice
+idempotently. The stock aggregate only counts movements with `revision <= tope`, so a movement written later is counted once. Each page
+is saved in IndexedDB in the same transaction as its rows (`cola().compacto[empresa|usuario]`): an interrupted first sync resumes from the
+same page of the same snapshot; the incremental read does not start before the hand-over.
+
+The pages are separate calls, so the "snapshot" is not one database snapshot; it does not need to be. Every write takes its revision
+from `routero_senal` with a row lock held until commit, so when the first call reads `tope` every row with a revision `<= tope` is
+already committed, and every later write gets a revision `> tope` and comes again through `routero_cambios_desde(tope)`, in its current
+state. A row that changes between two pages is "recent" (its revision is `> tope`), so a sale never misses its lines and payments, and
+a route never misses a stop. Tombstones up to `tope` are not needed (those rows are already gone from the tables); tombstones after it
+arrive through the incremental read.
+
+A device uses the compact path only if it never received a server row for that company and person. A device that already has server
+rows and goes back to revision 0 (profile change, invalid cursor) keeps the full read; older movements already counted in an opening
+balance (`created < corte` and `revision <= tope`) only join the movement list (`cubiertoPorSaldo`), so stock is never doubled. A full
+read from 0 that completes also completes the history (the opening balance rows leave the list).
+
+## An old sale that changes after the first sync (mode `ventas`)
+
+While older history is not on the device, `routero_cambios_desde` can bring back an OLD sale the first sync left out because it changed:
+a void, or the anonymization of a deleted account (`datos - vendedor…` on every sale of that person). Only the changed rows travel (the
+sale and, for a void, its payments), not the unchanged lines and payments, so the device would show that paid sale as owing its whole
+total. Before applying an incremental page the client looks for sales in it that were created before the cut-off and are not on the
+device, and asks `routero_sync_compacto(p_empresa, 'ventas', p_ventas => ids)` (at most 200 per call, paged) for them with all their lines
+and payments (current state, same visibility); they are applied with the page, gap-filling only. A network error stops the cycle before
+anything is applied (the cursor does not move; retried next time). A server without the function (rolled back) keeps the old behaviour;
+the history then completes the sale. Sales created after the cut-off are not asked for: their rows come with them. Rows whose sale is not
+on the device wait as before (`huerfanas`); a later copy of the same row now replaces the earlier one, so a payment voided later is not
+resurrected as valid when the sale finally arrives.
+
+## Older history
+
+`LP.syncEntidad.cargarHistorial()` (the notice's button) pages `routero_sync_compacto(..., 'historial', tope, corte, ...)`: older sales
+with their lines and payments, older routes and stops, older movements. It only fills gaps: a row the device already has is never
+replaced by the history copy (anything newer came through `routero_cambios_desde`), and an older movement covered by the opening balance
+does not change stock. A history page never runs at the same time as a sync cycle (a tombstone read by the cycle cannot be undone by an
+older copy). It resumes where it stopped. When it ends the notice disappears and the device has exactly what a full read would give.
+History is loaded **only on demand**; nothing downloads it in the background.
+
+## Deploy order and fallback
+
+The client may be published before the migration is applied (test preview and production share the database). If
+`routero_sync_compacto` answers 404 / `PGRST202` / `42883`, or any non-network error, or an unusable answer, the client does the full
+read from revision 0 (as before) and does not ask again until the app restarts. If it fails half-way, the full read is still correct (see
+above). A network-like error or a timeout on the compact call makes the client try the full read in the same cycle: offline, that fails
+too and the first sync resumes from its saved page next time; if only the compact call fails, the full read is correct.
+`window.ROUTERO_SIN_COMPACTO = true` forces the full read.
+
+Apply `20261126000100_routero_sync_compacto.sql` before or after publishing the client: either order works. The migration assumes no
+earlier draft of it was applied (it creates its functions with `create function`); if one was, drop that draft's functions first.
+
+## Known limitation of the full read (not changed here)
+
+A full read from revision 0 (the fallback, and every device before this change) applies rows by revision. When a variant row changed
+after its stock movements (for example its price), the movements arrive before the variant exists on the device and their units are not
+added: that variant's stock on a new device is wrong. The compact first sync sends variants before movements and is not affected; the
+incremental read after the hand-over has the same limitation for a variant created after the snapshot and edited after its first
+movements. `prueba_sync_compacto_pg.js` compares stock with the server for that reason.
+
+## Measured (local PostgreSQL 16, `prueba_sync_compacto_pg.js`, 3,000 sales over 2 years, 9,000 lines, 3,000 payments, ~12,000 movements)
+
+| | bytes downloaded | requests | server time (inside PostgreSQL) | sales on the device |
+|---|---|---|---|---|
+| full read (`routero_cambios_desde`, pages of 200) | 13,783 KB | 140 | 13.5 s | 3,000 |
+| compact first sync (+ 1 incremental read) | 2,231 KB | 6 | 0.7 s | 483 |
+| older history on demand, afterwards | 11,964 KB | 25 | 1.2 s | 3,000 |
+
+The first sync is about 16 % of the bytes, 4 % of the requests and 5 % of the server time (run of 2026-11-27). Its size now depends on the last 90 days and
+the open balances, not on the whole history. (The browser test, with a smaller generated company, prints 61 KB vs 1,694 KB.)

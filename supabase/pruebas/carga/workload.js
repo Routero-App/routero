@@ -9,9 +9,9 @@ const j = (o) => q(JSON.stringify(o)) + "::jsonb";
 
 // --- cadence, from app/public/js (file:line in README.md) ---
 const CADENCE = {
-  pollSeconds: 20,             // 04-sync-entidad.js:30 INTERVALO = 20000 + :1527 setInterval(sincronizar, INTERVALO)
-  pageSize: 200,               // 04-sync-entidad.js:30 PAGINA = 200 (routero_cambios_desde p_limite)
-  compactPage: 1000,           // 04-sync-entidad.js:34 PAGINA_COMPACTA = 1000
+  pollSeconds: 20,             // sync/sync-entidad.js:30 INTERVALO = 20000 + :1527 setInterval(sincronizar, INTERVALO)
+  pageSize: 200,               // sync/sync-entidad.js:30 PAGINA = 200 (routero_cambios_desde p_limite)
+  compactPage: 1000,           // sync/sync-entidad.js:34 PAGINA_COMPACTA = 1000
   realtimeDelayMs: 250,        // Realtime delivery delay after a commit (assumed); every commit that bumps routero_senal wakes every device
 };
 // Per role: mean seconds between actions (exponential), REAL time. Defaults are the product's working hypothesis, see README.md.
@@ -53,7 +53,7 @@ const RPC = {
     `${q(p.empresa)}, ${q(op)}, ${q(entidad)}, ${q(id)}, ${version}, ${j(cambios)}`); },
 };
 
-/** A sale as app/public/js/04-sync-entidad.js opVenta() builds it (3-8 lines at list price, optional payment and delivery). */
+/** A sale as app/public/js/sync/sync-entidad.js opVenta() builds it (3-8 lines at list price, optional payment and delivery). */
 function buildSale(p, co, rnd, opts) {
   const n = 3 + Math.floor(rnd() * 6), lines = [], used = new Set();
   let subtotal = 0;

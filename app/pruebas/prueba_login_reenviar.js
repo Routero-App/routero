@@ -1,4 +1,4 @@
-/* Resend of the sign-up confirmation email (js/15-login.js), with a simulated DOM and Supabase: no connection, no real account.
+/* Resend of the sign-up confirmation email (js/cuenta/login.js), with a simulated DOM and Supabase: no connection, no real account.
    Covers: the "check your inbox" screen (new company and invitation), the "email not confirmed" sign-in error, the redirect,
    the 60 s cooldown (also after a redraw), one request for rapid taps, rate-limit / network / other errors (never raw server text),
    and that nothing about the email is stored. */
@@ -59,7 +59,7 @@ function mundo(opc) {
     } };
   Object.defineProperty(ctx, "indexedDB", { get: function () { m.accesosAlmacen++; return undefined; } });
   ctx.window = ctx; vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx, opc.idioma);
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/15-login.js"), "utf8"), ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/cuenta/login.js"), "utf8"), ctx);
   m.L = ctx.LP.login; m.ctx = ctx; m.t_ = function (k, p) { return ctx.LP.t(k, p); };
   m.capa = function () { return body.querySelector("#login"); };
   m.nodo = function (id) { var b = m.capa().querySelector(id); assert(b, "falta " + id); return b; };

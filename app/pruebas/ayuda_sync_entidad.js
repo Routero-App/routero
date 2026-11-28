@@ -1,7 +1,7 @@
 /* =====================================================================
    pruebas/ayuda_sync_entidad.js — Ayudas compartidas por las pruebas de sincronización por entidad
    (no se ejecuta solo). IndexedDB falso con transacciones atómicas y el "mundo": contexto aislado que carga
-   los archivos REALES js/02-util.js, js/00-datos-semilla.js, js/01-almacen.js y js/04-sync-entidad.js.
+   los archivos REALES js/nucleo/util.js, js/datos/semilla.js, js/datos/almacen.js y js/sync/sync-entidad.js.
    ===================================================================== */
 "use strict";
 var fs = require("fs"), path = require("path"), vm = require("vm"), assert = require("node:assert/strict");
@@ -67,10 +67,10 @@ function nuevoMundo(opc) {
   if (opc.sinCompacto) ctx.ROUTERO_SIN_COMPACTO = true;   // full read from revision 0, as before the compact first sync
   vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
   function cargar(f) { vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f }); }
-  cargar("public/js/02-util.js"); cargar("../privado/la-popular/00-datos-semilla.js"); cargar("public/js/01-almacen.js");
+  cargar("public/js/nucleo/util.js"); cargar("../privado/la-popular/00-datos-semilla.js"); cargar("public/js/datos/almacen.js");
   var sb = srv.cliente(m.sesion);
   ctx.LP.login = { activo: opc.loginInactivo ? false : true, sesion: function () { return m.sesion; }, cliente: function () { return sb; } };
-  cargar("public/js/04-sync-entidad.js");
+  cargar("public/js/sync/sync-entidad.js");
   m.ctx = ctx; m.LP = ctx.LP; m.D = ctx.LP.datos; m.S = ctx.LP.syncEntidad;
   return m;
 }

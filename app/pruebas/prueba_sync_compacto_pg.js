@@ -2,7 +2,7 @@
    pruebas/prueba_sync_compacto_pg.js — Compact first sync (routero_sync_compacto) against REAL PostgreSQL
    Usage: PGURL=postgres://user:pass@localhost:5432 node pruebas/prueba_sync_compacto_pg.js
    Without PGURL it is skipped (correr.js skips it). NEVER point PGURL at a real Supabase: it creates and drops a database.
-   A company with a generated history of thousands of sales over two years. The real js/01-almacen.js and js/04-sync-entidad.js
+   A company with a generated history of thousands of sales over two years. The real js/datos/almacen.js and js/sync/sync-entidad.js
    talk to the real SQL functions through psql (role authenticated, the device's user in request.jwt.claim.sub):
      - a device with the full read and one with the compact first sync: bytes, requests and server time of each (printed),
        and the same balances, stock, open sales and recent sales on both

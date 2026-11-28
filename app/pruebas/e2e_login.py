@@ -480,8 +480,8 @@ def correr(nombre, url, nav):
         ctx.add_init_script(SEMILLA_REAL + IDIOMA_ES + "window.LP_SIN_ASISTENTE = true;" + ROUTERO_INIT)
         rutas_fotos(ctx)
         ctx.route(re.compile(r"^https?://(?!localhost)"), lambda r, q: r.abort())
-        # the repository's js/supabase-config.js is neutral: the pilot's sync is configured here with a fake project
-        ctx.route("**/js/supabase-config.js", lambda r: r.fulfill(status=200, content_type="text/javascript",
+        # the repository's js/sync/supabase-config.js is neutral: the pilot's sync is configured here with a fake project
+        ctx.route("**/js/sync/supabase-config.js", lambda r: r.fulfill(status=200, content_type="text/javascript",
                   body="window.LP_SUPABASE = { url: 'https://piloto-falso.supabase.co', publishableKey: 'sb_publishable_piloto_falsa' };"))
         pg = ctx.new_page()
         pg.goto("http://localhost:%d/index.html" % srv.server_address[1]); pg.wait_for_selector("body.listo", timeout=15000)

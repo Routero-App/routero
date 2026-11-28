@@ -32,7 +32,7 @@ function generar() {
     fs.writeFileSync(path.join(raiz,"public/legal",k+".html"),pagina);   // served page (public/legal); sources stay in legal/
   });
   var datos = { config:c, documentos:docs };
-  fs.writeFileSync(path.join(raiz,"public/js/09-legal-documentos.js"),"/* Generado con node herramientas/generar-legales.js. Editar legal/*.md y config.json. */\nvar LP = window.LP = window.LP || {};\nLP.LEGALES = "+JSON.stringify(datos)+";\n");
+  fs.writeFileSync(path.join(raiz,"public/js/cuenta/legal-documentos.js"),"/* Generado con node herramientas/generar-legales.js. Editar legal/*.md y config.json. */\nvar LP = window.LP = window.LP || {};\nLP.LEGALES = "+JSON.stringify(datos)+";\n");
   fs.writeFileSync(path.join(raiz,"legal/manifest.json"),JSON.stringify(Object.keys(docs).map(function(k){return {tipo:k,id:docs[k].id,sha256:docs[k].sha256};}),null,2)+"\n");
   return datos;
 }

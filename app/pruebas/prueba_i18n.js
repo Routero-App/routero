@@ -3,7 +3,7 @@
    (a) Toda clave usada con LP.t(...) / LP.t.plural(...) en js/ existe en inglés y en español.
    (b) Inglés y español tienen EXACTAMENTE las mismas claves y los mismos {marcadores}.
    (c) No quedan textos visibles en español dentro del código de la interfaz (heurística, con lista de permitidos).
-   (d) El núcleo (js/03-i18n.js): interpolación, plurales, respaldo al inglés, agregar(), tiene(), registrar() de un tercer idioma.
+   (d) El núcleo (js/nucleo/i18n.js): interpolación, plurales, respaldo al inglés, agregar(), tiene(), registrar() de un tercer idioma.
    Lista de permitidos: pruebas/i18n_permitidos.json  { "archivo.js": ["texto exacto o /regex/", ...] }
    Para ver los hallazgos de (c) con su línea:  I18N_VERBOSO=1 node pruebas/prueba_i18n.js
    ===================================================================== */
@@ -24,7 +24,7 @@ function contexto() {
   var ctx = { window: null, console: console };
   ctx.window = ctx;
   vm.createContext(ctx);
-  ["03-i18n.js"].concat(fs.readdirSync(path.join(JS, "i18n")).sort().map(function (f) { return "i18n/" + f; })).forEach(function (f) {
+  ["nucleo/i18n.js"].concat(fs.readdirSync(path.join(JS, "i18n")).sort().map(function (f) { return "i18n/" + f; })).forEach(function (f) {
     vm.runInContext(fs.readFileSync(path.join(JS, f), "utf8"), ctx, { filename: f });
   });
   return ctx;
@@ -58,15 +58,16 @@ function literales(s) {
 }
 function linea(s, pos) { return s.slice(0, pos).split("\n").length; }
 
-var NO_UI = /^(00-datos-semilla|09-legal-documentos|00-plantillas-datos|supabase-config|routero-config)\.js$/;
-var archivos = fs.readdirSync(JS).filter(function (f) { return /\.js$/.test(f) && f !== "03-i18n.js"; });
+var NO_UI = /^(datos\/semilla|cuenta\/legal-documentos|empresa\/plantillas-datos|sync\/supabase-config|sync\/routero-config)\.js$/;
+function listarJs(dir, rel) { var r = []; fs.readdirSync(path.join(dir, rel || "")).forEach(function (n) { var p = rel ? rel + "/" + n : n; if (fs.statSync(path.join(dir, p)).isDirectory()) { if (p !== "vendor" && p !== "i18n") r = r.concat(listarJs(dir, p)); } else if (/\.js$/.test(n)) r.push(p); }); return r.sort(); }   // js/ por carpetas: sin vendor/ ni i18n/
+var archivos = listarJs(JS).filter(function (f) { return f !== "nucleo/i18n.js"; });
 var fuentes = {};
 archivos.forEach(function (f) { fuentes[f] = fs.readFileSync(path.join(JS, f), "utf8"); });
 
 /* ---------- (a) claves usadas ---------- */
 var faltan = [], dinamicas = [], usadas = {};
 archivos.forEach(function (f) {
-  if (NO_UI.test(f) && f !== "00-plantillas-datos.js") return;
+  if (NO_UI.test(f) && f !== "empresa/plantillas-datos.js") return;
   var s = fuentes[f], re = /\bLP\.t(\.plural)?\(\s*(["'])([^"'\n]+)\2\s*(\+)?/g, m;
   while ((m = re.exec(s))) {
     var k = m[3], plural = !!m[1], concat = !!m[4];

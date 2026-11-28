@@ -161,7 +161,7 @@ revs=$(psqlq -t -A "$PGURL/lp_conc" -c "select count(*)=count(distinct revision)
 [ "$revs" = "t" ] || { echo "✗ revisiones repetidas bajo concurrencia"; exit 1; }
 echo "✓ concurrencia: 9 ventas (8 distintas + 1 op repetido 4 veces) -> tickets 1-9 y recibos 1-9 sin repetir"
 
-echo "== El cliente real (public/js/01-almacen.js + public/js/04-sync-entidad.js) contra estas mismas RPC"
+echo "== El cliente real (public/js/datos/almacen.js + public/js/sync/sync-entidad.js) contra estas mismas RPC"
 # creates and drops its own database (lp_sync_entidad_<pid>); needs Node 20 or newer
 node "$DIR_APP/prueba_sync_entidad_pg.js"
 

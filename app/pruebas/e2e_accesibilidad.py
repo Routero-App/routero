@@ -378,7 +378,7 @@ def correr(nombre, url, nav):
     primero = pg.evaluate("() => document.documentElement.getAttribute('data-a11y-contraste') + '/' + document.documentElement.getAttribute('data-a11y-texto')")
     assert primero == "1/130", primero
     pg.wait_for_load_state("domcontentloaded")
-    assert pg.evaluate("""() => { const s = [...document.head.querySelectorAll('script')]; const i = s.findIndex(x => /18-accesibilidad/.test(x.src) || /LP\\.a11y\\s*=/.test(x.textContent)); return i >= 0 && i <= 1; }"""), "el script de accesibilidad va en el <head>, antes de todo lo demás"
+    assert pg.evaluate("""() => { const s = [...document.head.querySelectorAll('script')]; const i = s.findIndex(x => /arranque\/accesibilidad/.test(x.src) || /LP\\.a11y\\s*=/.test(x.textContent)); return i >= 0 && i <= 1; }"""), "el script de accesibilidad va en el <head>, antes de todo lo demás"
     ctx.close()
     paso("Los ajustes se aplican desde el <head>, antes de pintar (sin parpadeo)")
 

@@ -1,5 +1,5 @@
 /* csp-meta.js — S-16 (auditoría 23 nov 2026): la app nativa no recibe cabeceras HTTP, así que la misma Content-Security-Policy de la web
-   (herramientas/cabeceras.js, con el host EXACTO de Supabase de js/routero-config.js) va como <meta http-equiv> en cada página HTML de www/.
+   (herramientas/cabeceras.js, con el host EXACTO de Supabase de js/sync/routero-config.js) va como <meta http-equiv> en cada página HTML de www/.
    Un <meta> no puede fijar frame-ancestors (ni report-uri ni sandbox): cspMeta() los omite. La usa preparar-web.js y la prueba pruebas/prueba_nativo.js. */
 "use strict";
 const path = require("node:path");

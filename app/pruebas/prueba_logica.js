@@ -1,7 +1,7 @@
 /* =====================================================================
    pruebas/prueba_logica.js — Lógica de negocio (Node puro, sin instalar nada)
    Uso: node pruebas/prueba_logica.js
-   Carga js/02-util.js, js/00-datos-semilla.js y js/01-almacen.js en un
+   Carga js/nucleo/util.js, js/datos/semilla.js y js/datos/almacen.js en un
    contexto aislado (sin IndexedDB ni localStorage → motor "memoria").
    ===================================================================== */
 "use strict";
@@ -23,9 +23,9 @@ function nuevoContexto(semillaMod, almacen) {
   };
   ctx.window = ctx; ctx.LP_SIN_ASISTENTE = true;
   vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
-  ["public/js/02-util.js", "../privado/la-popular/00-datos-semilla.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f }); });
+  ["public/js/nucleo/util.js", "../privado/la-popular/00-datos-semilla.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f }); });
   if (semillaMod) semillaMod(ctx.LP.semilla);
-  vm.runInContext(fs.readFileSync(path.join(RAIZ, "public/js/01-almacen.js"), "utf8"), ctx, { filename: "01-almacen.js" });
+  vm.runInContext(fs.readFileSync(path.join(RAIZ, "public/js/datos/almacen.js"), "utf8"), ctx, { filename: "datos/almacen.js" });
   return ctx.LP;
 }
 /** Primera variante con precio cuyo producto se llama así. */

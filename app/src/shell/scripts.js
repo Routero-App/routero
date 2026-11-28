@@ -1,58 +1,74 @@
 /* Load order of the app's classic scripts (they share the global LP). Same order as the old index.html:
-   utilidades → semilla → datos → recibos → interfaz → pantallas → arranque. Paths are relative to public/. */
-export const SCRIPT_ACCESIBILIDAD = "js/18-accesibilidad.js";   // in <head>: applies saved accessibility settings before paint
-export const SCRIPT_SPLASH = "js/00-splash.js";                 // right after the splash markup (CSP: no inline scripts)
+   utilidades → semilla → datos → recibos → interfaz → pantallas → arranque. Paths are relative to public/.
+   THIS LIST IS THE ONLY SOURCE OF THE ORDER: the folders of public/js/ group files by topic, not by load order.
+     arranque/  splash, accessibility, start-up        nucleo/    util, i18n, permissions, native bridge
+     datos/     data layer, seed, sample data, photos  empresa/   brand, customization, templates, custom fields, bases
+     sync/      Supabase sync and client config        cuenta/    login, team, account, subscriptions, billing, legal
+     interfaz/  UI shell and shared pieces             impresion/ receipts and printing
+     pantallas/ one file per screen                    i18n/      dictionaries        vendor/ supabase-js */
+export const SCRIPT_ACCESIBILIDAD = "js/arranque/accesibilidad.js";   // in <head>: applies saved accessibility settings before paint
+export const SCRIPT_SPLASH = "js/arranque/splash.js";                 // right after the splash markup (CSP: no inline scripts)
 export const SCRIPTS = [
-  "js/03-i18n.js",
+  // core: languages and utilities
+  "js/nucleo/i18n.js",
   "js/i18n/en.js",
   "js/i18n/es.js",
-  "js/02-util.js",
-  "js/00-datos-semilla.js",
-  "js/00-datos-ejemplo.js",
-  "js/01-almacen.js",
-  "js/05-marca.js",
-  "js/05-personalizar.js",
-  "js/00-plantillas-datos.js",
-  "js/05-plantillas.js",
-  "js/06-permisos.js",
-  "js/07-fotos.js",
-  "js/08-fotos-storage.js",
-  "js/09-legal-documentos.js",
-  "js/09-legal.js",
-  "js/recibo.js",
-  "js/10-app.js",
-  "js/11-comunes.js",
-  "js/12-impresion.js",
-  "js/12-impresion-sistema.js",
-  "js/13-lista.js",
-  "js/20-inicio.js",
-  "js/20-panel.js",
-  "js/21-pos.js",
-  "js/22-ventas.js",
-  "js/23-clientes.js",
-  "js/24-catalogo.js",
-  "js/25-inventario.js",
-  "js/26-entregas.js",
-  "js/27-bases.js",
-  "js/27-pagos.js",
-  "js/28-config.js",
-  "js/28-personalizar.js",
-  "js/28-campos.js",
-  "js/29-importar.js",
-  "js/29-traer-piloto.js",
-  "js/30-reportes.js",
-  "js/14-asistente.js",
+  "js/nucleo/util.js",
+  // data: seed, sample data and the data layer
+  "js/datos/semilla.js",
+  "js/datos/ejemplo.js",
+  "js/datos/almacen.js",
+  // company: brand, customization, templates; permissions
+  "js/empresa/marca.js",
+  "js/empresa/personalizar.js",
+  "js/empresa/plantillas-datos.js",
+  "js/empresa/plantillas.js",
+  "js/nucleo/permisos.js",
+  // photos and legal documents
+  "js/datos/fotos.js",
+  "js/datos/fotos-storage.js",
+  "js/cuenta/legal-documentos.js",
+  "js/cuenta/legal.js",
+  // receipts, UI shell and printing
+  "js/impresion/recibo.js",
+  "js/interfaz/app.js",
+  "js/interfaz/comunes.js",
+  "js/impresion/impresion.js",
+  "js/impresion/impresion-sistema.js",
+  "js/datos/lista.js",
+  // screens
+  "js/pantallas/inicio.js",
+  "js/pantallas/panel.js",
+  "js/pantallas/pos.js",
+  "js/pantallas/ventas.js",
+  "js/pantallas/clientes.js",
+  "js/pantallas/catalogo.js",
+  "js/pantallas/inventario.js",
+  "js/pantallas/entregas.js",
+  "js/empresa/bases.js",
+  "js/pantallas/pagos.js",
+  "js/pantallas/config.js",
+  "js/pantallas/config-personalizar.js",
+  "js/empresa/campos.js",
+  "js/pantallas/importar.js",
+  "js/pantallas/traer-piloto.js",
+  "js/pantallas/reportes.js",
+  // first-run assistant
+  "js/interfaz/asistente.js",
+  // Supabase: client, config and pilot sync
   "js/vendor/supabase.js",
-  "js/supabase-config.js",
-  "js/03-sync.js",
-  "js/routero-config.js",
-  "js/17-nativo.js",
-  "js/15-login.js",
-  "js/16-perfiles.js",
-  "js/17-borrado-local.js",
-  "js/17-cuenta.js",
-  "js/18-suscripciones.js",
-  "js/19-facturacion.js",
-  "js/04-sync-entidad.js",
-  "js/99-arranque.js"
+  "js/sync/supabase-config.js",
+  "js/sync/sync.js",
+  "js/sync/routero-config.js",
+  // native bridge, login, team, account, subscriptions, billing
+  "js/nucleo/nativo.js",
+  "js/cuenta/login.js",
+  "js/cuenta/perfiles.js",
+  "js/cuenta/borrado-local.js",
+  "js/cuenta/cuenta.js",
+  "js/cuenta/suscripciones.js",
+  "js/cuenta/facturacion.js",
+  // Routero sync and start-up (last)
+  "js/sync/sync-entidad.js",
+  "js/arranque/arranque.js"
 ];

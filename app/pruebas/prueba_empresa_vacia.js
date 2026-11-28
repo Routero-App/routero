@@ -1,7 +1,7 @@
 /* =====================================================================
    pruebas/prueba_empresa_vacia.js — Empresa nueva vacía, datos locales por empresa y material de prueba (Node puro)
    Uso: node pruebas/prueba_empresa_vacia.js
-   Carga los archivos REALES (js/02-util, 00-datos-semilla, 00-datos-ejemplo, 01-almacen, 04-sync-entidad) en un contexto aislado con
+   Carga los archivos REALES (js/nucleo/util, datos/semilla, datos/ejemplo, datos/almacen, sync/sync-entidad) en un contexto aislado con
    un IndexedDB falso que guarda UNA BASE POR NOMBRE (como el navegador) en un "disco" que se comparte entre aperturas.
    Casos: aislamiento por empresa · empresa nueva vacía y neutra · material de prueba solo local (sin operaciones, sin números del servidor)
           · borrado limpio · el piloto (sin empresa) queda igual.
@@ -50,10 +50,10 @@ function mundo(disco, sesion) {
   ctx.window = ctx; ctx.LP_SIN_ASISTENTE = !sesion;   // el piloto con semilla completa, como la app de siempre
   vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
   function cargar(f) { vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f }); }
-  cargar("public/js/02-util.js"); cargar("../privado/la-popular/00-datos-semilla.js"); cargar("public/js/00-datos-ejemplo.js"); cargar("public/js/01-almacen.js");
+  cargar("public/js/nucleo/util.js"); cargar("../privado/la-popular/00-datos-semilla.js"); cargar("public/js/datos/ejemplo.js"); cargar("public/js/datos/almacen.js");
   var s = sesion ? { rol: "dueno", empresaId: sesion.empresaId, usuarioId: USR, nombre: "Ana", correo: "ana@x.com", empresa: sesion.nombre || "X" } : null;
   ctx.LP.login = { activo: !!sesion, sesion: function () { return s; }, cliente: function () { return null; } };
-  cargar("public/js/04-sync-entidad.js");
+  cargar("public/js/sync/sync-entidad.js");
   return { LP: ctx.LP, D: ctx.LP.datos, S: ctx.LP.syncEntidad };
 }
 async function abrirEmpresa(disco, id, nombre) {
@@ -284,7 +284,7 @@ prueba("El indicador de sincronización no dice \"Sincronizado\" si hay cambios 
 });
 
 prueba("Recibos: la venta y el cobro de prueba llevan el rótulo PRUEBA", function () {
-  var R = require("../public/js/recibo.js");
+  var R = require("../public/js/impresion/recibo.js");
   function texto(ls) { return ls.map(function (l) { return JSON.stringify(l); }).join("\n"); }
   var venta = { tipo: "venta", ticket: 90001, invoice: "INV-DEMO-90001", fecha: new Date().toISOString(), cliente: { nombre: "C" }, lineas: [], demo: true };
   assert.match(texto(R.lineasVenta(venta, { config: {} })), /PRUEBA/);

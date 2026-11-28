@@ -1,7 +1,7 @@
 "use strict";
 var assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm'),path=require('path');
 var ctx={console:console,setTimeout:setTimeout,clearTimeout:clearTimeout,Promise:Promise};ctx.window=ctx;ctx.LP_SIN_ASISTENTE=true;vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
-['public/js/02-util.js','../privado/la-popular/00-datos-semilla.js','public/js/01-almacen.js'].forEach(function(f){vm.runInContext(fs.readFileSync(path.join(__dirname,'..',f),'utf8'),ctx);});
+['public/js/nucleo/util.js','../privado/la-popular/00-datos-semilla.js','public/js/datos/almacen.js'].forEach(function(f){vm.runInContext(fs.readFileSync(path.join(__dirname,'..',f),'utf8'),ctx);});
 (async function(){
  var LP=ctx.LP,D=LP.datos;await D.iniciar();
  LP.permisos={puede:function(){return false;}};LP.pers={modulo:function(){return false;}};

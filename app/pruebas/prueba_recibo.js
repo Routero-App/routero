@@ -1,9 +1,9 @@
-/* Pruebas del módulo js/recibo.js (Node puro, sin instalar nada).
+/* Pruebas del módulo js/impresion/recibo.js (Node puro, sin instalar nada).
    Uso:  node pruebas/prueba_recibo.js
    Imprime ✓ / ✗ por prueba y sale con código ≠ 0 si algo falla. */
 "use strict";
 var path = require("path");
-var R = require(path.join(__dirname, "..", "public", "js", "recibo.js"));
+var R = require(path.join(__dirname, "..", "public", "js", "impresion/recibo.js"));
 
 var ok = 0, mal = 0;
 function prueba(nombre, fn) {

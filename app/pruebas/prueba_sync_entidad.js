@@ -1,7 +1,7 @@
 /* =====================================================================
    pruebas/prueba_sync_entidad.js — Sincronización por entidad del modo Routero (Node puro)
    Uso: node pruebas/prueba_sync_entidad.js
-   Carga js/02-util.js, js/00-datos-semilla.js, js/01-almacen.js y js/04-sync-entidad.js (los reales) en un
+   Carga js/nucleo/util.js, js/datos/semilla.js, js/datos/almacen.js y js/sync/sync-entidad.js (los reales) en un
    contexto aislado con un IndexedDB falso (transacciones atómicas, con fallas inyectables) y un servidor
    Supabase falso que imita las RPC del esquema v2 (idempotencia por op_id, versiones, tickets por empresa,
    cambios_desde con revisiones). La prueba contra PostgreSQL real está en pruebas/prueba_sync_entidad_pg.js.
@@ -1059,7 +1059,7 @@ async function mundoSinLista(opc) {
   m.LP.permisos = { puede: function (k) { return !!puede[k]; } };
   m.puede = puede;
   m.LP.ui = { IC: {} }; m.LP.pantallas = {};
-  require("vm").runInContext(require("fs").readFileSync(require("path").join(__dirname, "..", "public/js/21-pos.js"), "utf8"), m.ctx, { filename: "public/js/21-pos.js" });
+  require("vm").runInContext(require("fs").readFileSync(require("path").join(__dirname, "..", "public/js/pantallas/pos.js"), "utf8"), m.ctx, { filename: "public/js/pantallas/pos.js" });
   return m;
 }
 function lineaPos(m, vid, precio, cajas) {

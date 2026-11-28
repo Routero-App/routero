@@ -292,7 +292,7 @@ async function readChanges(st, p) {
     if (!hayMas(r.text)) return;
   }
 }
-/** One client cycle (04-sync-entidad.js ciclo): plan check, send the outbox, read the changes. */
+/** One client cycle (sync/sync-entidad.js ciclo): plan check, send the outbox, read the changes. */
 async function cycle(st, p) {
   await call(st, "acceso_plan", W.RPC.acceso_plan(p));
   let wrote = false;
@@ -310,7 +310,7 @@ function sincronizar(st, p) {
   return p.running;
 }
 /** Every committed write bumps routero_senal, which is in the supabase_realtime publication: every online device of the company
-    is woken (04-sync-entidad.js:1509-1511) and runs a cycle (coalesced like sincronizar(): one more at most while one is running). */
+    is woken (sync/sync-entidad.js:1509-1511) and runs a cycle (coalesced like sincronizar(): one more at most while one is running). */
 function realtime(st, co) {
   setTimeout(() => { if (!stopping) for (const d of co.online || []) sincronizar(st, d); }, W.CADENCE.realtimeDelayMs / K);
 }

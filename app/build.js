@@ -19,7 +19,7 @@
    removed and a warning is printed. sw.js gets its precache list (ARCHIVOS) from the files actually emitted and a VERSION suffix
    with the build hash, so devices update without bumping it by hand. No source maps.
 
-   Client configuration: js/supabase-config.js and js/routero-config.js in the repository carry no URL or key. The build replaces
+   Client configuration: js/sync/supabase-config.js and js/sync/routero-config.js in the repository carry no URL or key. The build replaces
    them with the configuration generated from ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY (herramientas/config-entorno.js); with
    ROUTERO_PUBLICO=1 (publishing build) both variables are required. Nothing outside app/ is read: confidential pilot data
    (privado/) never enters a build.
@@ -73,7 +73,7 @@ function dataURI(rel) {
 
 /* Minification: esbuild transform per file (classic scripts: no format, so top-level names stay global), else a plain fallback. */
 var ESBUILD = (function () { try { return require("esbuild"); } catch (e) { return null; } })();
-// Syntax level of the output (SPEC: ES2019): newer syntax in the sources (?. in js/03-sync.js, ||= in the vendored supabase.js) is
+// Syntax level of the output (SPEC: ES2019): newer syntax in the sources (?. in js/sync/sync.js, ||= in the vendored supabase.js) is
 // lowered, so one old browser cannot break the whole bundle (separate files used to fail one at a time). CSS: same browser era.
 var OBJETIVO = "es2019", OBJETIVO_CSS = ["chrome80", "edge80", "firefox78", "safari13"];
 var avisoEsbuild = false;
@@ -98,8 +98,8 @@ function hash(texto) { return crypto.createHash("sha256").update(texto).digest("
 
 /* Source of a script: the two configuration files are replaced by the generated configuration. */
 function fuenteJS(ruta) {
-  if (ruta === "js/supabase-config.js") return configEntorno.textoConfigPiloto(CONFIG, RAIZ);
-  if (ruta === "js/routero-config.js") return configEntorno.textoConfigRoutero(CONFIG);
+  if (ruta === "js/sync/supabase-config.js") return configEntorno.textoConfigPiloto(CONFIG, RAIZ);
+  if (ruta === "js/sync/routero-config.js") return configEntorno.textoConfigRoutero(CONFIG);
   return leerTexto(ruta);
 }
 
@@ -152,7 +152,7 @@ function construirUnArchivo(original) {
   });
 
   // <script src="..."></script> locales en línea, en el mismo orden.
-  // Antes del primero se pone window.LP_SIN_SW = true: 99-arranque.js no registra
+  // Antes del primero se pone window.LP_SIN_SW = true: arranque/arranque.js no registra
   // el service worker (en un archivo suelto no aplica). También LP_SIN_FOTOS = true: las fotos de
   // referencia de datos-empresas/*/fotos/ no viajan en el archivo único (se ve el marcador neutro).
   var primero = true;
@@ -242,7 +242,7 @@ function leerScriptsJuntos(html) {
 function borrar(dir) { if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true }); }
 
 var PREFIJO_NUM = /^\d+-/;
-// Name of a bundle: a group of one file keeps its own name without the order prefix (18-accesibilidad.js → accesibilidad);
+// Name of a bundle: a group of one file keeps its own name without the order prefix (arranque/accesibilidad.js → accesibilidad);
 // a group of several takes the page's group name (index.html → app).
 function nombreGrupo(rutas, nombrePagina, ext) {
   if (rutas.length === 1) return path.posix.basename(rutas[0], ext).replace(PREFIJO_NUM, "");
@@ -403,7 +403,7 @@ function construirSitio(original) {
 /* Publishing: the seed that goes into the app must be the neutral one (no catalog, no prices, no customers, no company data). */
 function verificarSemillaNeutra() {
   var vm = require("vm"), ctx = { window: {} };
-  vm.runInNewContext(leerTexto("js/00-datos-semilla.js"), ctx);
+  vm.runInNewContext(leerTexto("js/datos/semilla.js"), ctx);
   var s = ctx.window.LP && ctx.window.LP.semilla, mal = [];
   if (!s) mal.push("no define LP.semilla");
   else {
@@ -413,8 +413,8 @@ function verificarSemillaNeutra() {
     var e = (s.config || {}).empresa || {};
     if (e.telefono || e.email || e.avisoLegal) mal.push("datos de la empresa");
   }
-  if (/La Popular Distribuidora|Distribuidora La Popular|thepopulardistributor|267 ?304|phillybevtax|Unregistered Wholesale/i.test(leerTexto("js/00-datos-semilla.js"))) mal.push("textos de La Popular");
-  if (mal.length) throw new Error("js/00-datos-semilla.js no es la semilla neutra (" + mal.join(", ") + "): los datos reales viven en privado/la-popular/ y no se publican");
+  if (/La Popular Distribuidora|Distribuidora La Popular|thepopulardistributor|267 ?304|phillybevtax|Unregistered Wholesale/i.test(leerTexto("js/datos/semilla.js"))) mal.push("textos de La Popular");
+  if (mal.length) throw new Error("js/datos/semilla.js no es la semilla neutra (" + mal.join(", ") + "): los datos reales viven en privado/la-popular/ y no se publican");
 }
 
 /* --------------------------------------------------------------------- */

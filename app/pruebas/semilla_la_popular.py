@@ -1,7 +1,7 @@
 """
 pruebas/semilla_la_popular.py — the pilot's REAL catalog (282 products, prices, customers) as a browser-test fixture.
 
-Since the November 2026 reorganization the app source only carries the NEUTRAL seed (app/js/00-datos-semilla.js); La Popular's data
+Since the November 2026 reorganization the app source only carries the NEUTRAL seed (app/js/datos/semilla.js); La Popular's data
 is confidential and lives in privado/la-popular/ (00-datos-semilla.js and the reference photos in datos-empresas/). Builds never read
 that folder. Tests that exercise the catalog inject the real seed before the app's scripts run:
 

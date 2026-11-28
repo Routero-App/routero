@@ -1,6 +1,6 @@
 /* =====================================================================
    pruebas/prueba_bases.js — Bases de la empresa (salida y estacionamiento de los camiones). Node puro, sin red.
-   Carga los archivos REALES js/27-bases.js, js/26-entregas.js, js/05-personalizar.js y js/06-permisos.js.
+   Carga los archivos REALES js/empresa/bases.js, js/pantallas/entregas.js, js/empresa/personalizar.js y js/nucleo/permisos.js.
    Casos: modelo y validación, predeterminadas y base efectiva de un camión, ruta del chofer con tarjetas "Depart from" /
    "Park at" (modo lista y por zona, sin bases no sale nada, HTML seguro, sin GPS), permisos de la sección y textos en/es.
    Uso: node pruebas/prueba_bases.js
@@ -29,7 +29,7 @@ function mundo(extra) {
       datos: { config: function () { return m.config; }, paradas: function () { return m.entregas; }, cliente: function () { return {}; }, saldoVenta: function () { return 0; }, cajasVenta: function () { return 1; },
         nuevoId: function (p) { return p + "1"; }, guardarConfig: function (c) { m.config = c; m.guardado = c; } } } };
   ctx.window = ctx; vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx, "en");
-  ["02-util.js", "05-personalizar.js", "27-bases.js", "26-entregas.js"].forEach(function (f) { cargar(ctx, f); });
+  ["nucleo/util.js", "empresa/personalizar.js", "empresa/bases.js", "pantallas/entregas.js"].forEach(function (f) { cargar(ctx, f); });
   m.ctx = ctx; m.B = ctx.LP.bases;
   m.render = function () {
     var nodos = {}, el = { addEventListener: function () {}, querySelector: function (s) { return nodos[s] || (nodos[s] = { addEventListener: function () {} }); } };
@@ -110,7 +110,7 @@ prueba("Con coordenadas escritas por la empresa el enlace usa ese punto; sin ell
   m.config.bases = [BASE({ id: "A", defectoSalida: true, lat: 39.925946, lng: -75.11962 })];
   var h = m.render();
   assert(h.includes("query=39.925946%2C-75.11962"), h.slice(h.indexOf("href=", h.indexOf("data-base-ruta")), h.indexOf("href=", h.indexOf("data-base-ruta")) + 120));
-  ["public/js/27-bases.js"].forEach(function (f) { assert(!/geolocation|getCurrentPosition|watchPosition/.test(fs.readFileSync(path.join(RAIZ, f), "utf8")), f + " no usa el GPS"); });
+  ["public/js/empresa/bases.js"].forEach(function (f) { assert(!/geolocation|getCurrentPosition|watchPosition/.test(fs.readFileSync(path.join(RAIZ, f), "utf8")), f + " no usa el GPS"); });
 });
 
 prueba("Camión con base elegida usa la suya; otro camión la predeterminada; sin bases (o sin base para ese tipo) no sale nada extra; sin paradas tampoco", function () {
@@ -139,7 +139,7 @@ prueba("Selectores del camión: solo si hay bases; ofrecen solo las activas del 
 prueba("Permisos: la sección Bases la ve quien tiene config:empresa o camiones:editar (y solo con el módulo de camiones)", function () {
   function P(rol, mods) {
     var ctx = { console: console, document: { body: { classList: { toggle: function () {} } } } }; ctx.window = ctx; vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx, "en");
-    cargar(ctx, "06-permisos.js");
+    cargar(ctx, "nucleo/permisos.js");
     if (mods) ctx.LP.pers = { modulo: function (k) { return mods[k] !== false; } };
     ctx.LP.permisos.poner({ rol: rol, empresaId: "e", usuarioId: "u", nombre: "N" }); return ctx.LP.permisos;
   }

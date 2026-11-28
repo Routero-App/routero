@@ -41,8 +41,8 @@ function verificar(op) {
   Object.keys(todas).forEach((k) => { if (!/^\d+\.\d+\.\d+$/.test(todas[k])) mal("package.json: " + k + " debe llevar versión exacta (sin ^ ni ~): " + todas[k]); });
   ["core", "android", "ios"].forEach((k) => { if (todas["@capacitor/cli"] !== todas["@capacitor/" + k]) mal("package.json: @capacitor/" + k + " y @capacitor/cli deben ser la misma versión"); });
   if (!fs.existsSync(rel("package-lock.json"))) mal("falta package-lock.json (Codemagic usa npm ci)");
-  // System printing (js/12-impresion-sistema.js): AirPrint / Android print framework through @capgo/capacitor-printer
-  if (!todas["@capgo/capacitor-printer"]) mal("package.json: missing @capgo/capacitor-printer (system printing, js/12-impresion-sistema.js)");
+  // System printing (js/impresion/impresion-sistema.js): AirPrint / Android print framework through @capgo/capacitor-printer
+  if (!todas["@capgo/capacitor-printer"]) mal("package.json: missing @capgo/capacitor-printer (system printing, js/impresion/impresion-sistema.js)");
   else if (!/^8\./.test(todas["@capgo/capacitor-printer"])) mal("package.json: @capgo/capacitor-printer must be the 8.x line (Capacitor 8)");
   else {
     try {
@@ -76,15 +76,15 @@ function verificar(op) {
       const pedidos = [];
       html.replace(/\b(?:src|href)\s*=\s*["']([^"']+)["']/gi, (_, u) => { if (!/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(u)) pedidos.push(decodeURIComponent(u.split(/[?#]/)[0]).replace(/^\.\//, "")); return _; });
       pedidos.forEach((p) => { if (!fs.existsSync(path.join(www, p))) mal("www no tiene " + p + " (lo pide index.html)"); });
-      // Compiled site (build.js): the app is one js/app.<hash>.js that carries js/17-nativo.js and the generated configuration
+      // Compiled site (build.js): the app is one js/app.<hash>.js that carries js/nucleo/nativo.js and the generated configuration
       const appJS = pedidos.find((p) => /^js\/app\.[0-9a-f]{10}\.js$/.test(p));
       if (!appJS) mal("index.html no carga el archivo compilado js/app.<hash>.js (node build.js)");
       else if (fs.existsSync(path.join(www, appJS))) {
         const js = fs.readFileSync(path.join(www, appJS), "utf8");
-        if (!/LP\.nativo\s*=/.test(js)) mal(appJS + " no lleva js/17-nativo.js");
+        if (!/LP\.nativo\s*=/.test(js)) mal(appJS + " no lleva js/nucleo/nativo.js");
         if (!/LP_SUPABASE\s*=\s*null/.test(js) || !/ROUTERO\s*=[^;]*sb_publishable_/.test(js)) mal("www no tiene la configuración con inicio de sesión de Routero (build con ROUTERO_PUBLICO=1 y ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY)");
       }
-      ["js/supabase-config.js", "js/routero-config.js", "js/99-arranque.js"].forEach((p) => { if (fs.existsSync(path.join(www, p))) mal("www/" + p + " no debe existir por separado (va dentro del archivo compilado)"); });
+      ["js/sync/supabase-config.js", "js/sync/routero-config.js", "js/arranque/arranque.js"].forEach((p) => { if (fs.existsSync(path.join(www, p))) mal("www/" + p + " no debe existir por separado (va dentro del archivo compilado)"); });
       ["legal/privacidad.html", "legal/terminos.html"].forEach((p) => { if (!fs.existsSync(path.join(www, p))) mal("www no tiene " + p); });
       // S-16: sin cabeceras HTTP, la CSP viaja como <meta> en cada página (la misma de la web, sin frame-ancestors)
       const esperada = require(path.join(RAIZ, "herramientas", "cabeceras.js")).cspMeta();

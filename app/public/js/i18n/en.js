@@ -1,4 +1,4 @@
-/* i18n/en.js — English (idioma principal). Claves: ver js/03-i18n.js. Las claves siguen el prefijo del módulo que las usa. */
+/* i18n/en.js — English (idioma principal). Claves: ver js/nucleo/i18n.js. Las claves siguen el prefijo del módulo que las usa. */
 LP.i18n.registrar("en", "English", {
   "bill.title": "Billing & subscription",
   "bill.subtitle": "Plan comparison and checkout preview",
@@ -2352,7 +2352,7 @@ LP.i18n.registrar("en", "English", {
   "plan.ver": "View subscription and limits",
   "ent.ver_firma": "View delivery signature",
   "ent.evidencia_error": "Could not save delivery. Check the recipient and signature.",
-  /* Reportes (js/30-reportes.js) */
+  /* Reportes (js/pantallas/reportes.js) */
   "rep.titulo": "Reports",
   "rep.sub": "Sales, receivables and payments",
   "rep.periodo": "Period",
@@ -2475,7 +2475,7 @@ LP.i18n.registrar("en", "English", {
   "val.gracias_por_su_compra": "Thank you for your purchase!",
   "val.thank_you_for_your_purchase": "Thank you for your purchase!",
   "fx.modo": "{x} mode",
-  /* system printing (js/12-impresion-sistema.js) */
+  /* system printing (js/impresion/impresion-sistema.js) */
   "imps.metodo": "System printer",
   "imps.opcion": "System printer (AirPrint, Android printing or the browser)",
   "imps.soloEste": "Saved on this device only.",
@@ -2485,7 +2485,7 @@ LP.i18n.registrar("en", "English", {
   "imps.papel.80": "80 mm",
   "imps.papel.carta": "Letter",
   "imps.errorNativo": "Could not print with the system printer.",
-  /* custom fields (js/28-campos.js) */
+  /* custom fields (js/empresa/campos.js) */
   "campos.menu": "Custom fields",
   "campos.titulo": "Custom fields",
   "campos.sub": "Add your own fields to customers and products. They appear in the forms, the detail screens and the CSV export. A field you turn off is hidden but keeps its saved values.",

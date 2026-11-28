@@ -1,5 +1,5 @@
 /* =====================================================================
-   prueba_reportes.js — Reportes del dueño (js/30-reportes.js), sin navegador.
+   prueba_reportes.js — Reportes del dueño (js/pantallas/reportes.js), sin navegador.
    Periodos · tramos de antigüedad en los bordes (7/8, 30/31, 60/61 días) · día en la hora LOCAL del dispositivo ·
    anuladas y cotizaciones fuera · totales por día/vendedor/producto/cliente · bajo precio de lista · cobros por forma de pago ·
    permisos (alcance de ventas, costos, saldos, módulo) · CSV sin fórmulas · una sola pasada y 5.000 ventas en < 300 ms.
@@ -33,7 +33,7 @@ var ctx = { console: console, setTimeout: setTimeout, clearTimeout: clearTimeout
       hayDemo: function () { return datos.demo; }, config: function () { return {}; }
     } } };
 ctx.window = ctx; vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx, "en");
-["02-util.js", "06-permisos.js", "30-reportes.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js", f), "utf8"), ctx, { filename: f }); });
+["nucleo/util.js", "nucleo/permisos.js", "pantallas/reportes.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js", f), "utf8"), ctx, { filename: f }); });
 var LP = ctx.LP, R = LP.reportes, P = LP.permisos, U = LP.util;
 function nuevoCaso() { datos.ventas = []; datos.pagos = []; cachePagado = null; }
 

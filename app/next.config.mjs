@@ -3,9 +3,6 @@
    into dist/sitio, and copied into the native app (app-nativa/www). No server, no API routes, no image optimization. */
 export default {
   output: "export",
-  turbopack: {
-    root: import.meta.dirname
-  },
   images: { unoptimized: true },
   poweredByHeader: false,
   reactStrictMode: true,

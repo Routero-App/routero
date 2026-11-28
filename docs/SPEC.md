@@ -1,6 +1,6 @@
 # SPEC — "La Popular · Ventas" (app funcional, maqueta usable hoy)
 
-> Nota, 26 nov 2026: esta es la especificación original. Las rutas que usa (`index.html`, `js/`, `pruebas/`, `build.js`, `herramientas/`, `datos/`, `ref/`, `LEEME.md`) son las de antes de reorganizar el repositorio: hoy la app vive en `app/` (los comandos `node build.js` y `node pruebas/…` se corren desde `app/`, o como `node app/build.js`), la semilla real y los datos de La Popular están en `privado/la-popular/` (la `app/js/00-datos-semilla.js` del código es neutra) y `ref/` ya no existe. El mapa actual está en el `README.md` de la raíz.
+> Nota, 26 nov 2026: esta es la especificación original. Las rutas que usa (`index.html`, `js/`, `pruebas/`, `build.js`, `herramientas/`, `datos/`, `ref/`, `LEEME.md`) son las de antes de reorganizar el repositorio: hoy la app vive en `app/` (los comandos `node build.js` y `node pruebas/…` se corren desde `app/`, o como `node app/build.js`), la semilla real y los datos de La Popular están en `privado/la-popular/` (la `app/js/datos/semilla.js` del código es neutra) y `ref/` ya no existe. El mapa actual está en el `README.md` de la raíz.
 
 Cliente: **Distribuidora La Popular** (mayorista de bebidas, snacks, dulces, medicinas, grocery, limpieza y desechables; Philadelphia, PA). Hoy toman pedidos e imprimen tickets en la app de iPad **Ring It Up** (abandonada desde 2017, ya falla). Esta app la reemplaza. La va a probar **el jefe (Yronely): señor mayor, poco técnico** → todo grande, claro, en español, con el mínimo de toques. Quien la mantiene es Matías (tecnólogo en software): el código tiene que ser fácil de leer y editar.
 
@@ -11,11 +11,11 @@ Cliente: **Distribuidora La Popular** (mayorista de bebidas, snacks, dulces, med
   /home/claude/lapopular-app/
     index.html            (shell; carga css/ y js/)
     css/app.css
-    js/00-datos-semilla.js   (catálogo real + clientes semilla + config por defecto)
-    js/01-almacen.js         (capa de datos)
-    js/02-util.js
-    js/recibo.js             (formato de recibos + impresión)  ← LO ESCRIBE OTRO AGENTE EN PARALELO (ver §6)
-    js/10-app.js … (pantallas; dividir como convenga: clientes, productos, venta, pagos, entregas, inventario, config)
+    js/datos/semilla.js   (catálogo real + clientes semilla + config por defecto)
+    js/datos/almacen.js         (capa de datos)
+    js/nucleo/util.js
+    js/impresion/recibo.js             (formato de recibos + impresión)  ← LO ESCRIBE OTRO AGENTE EN PARALELO (ver §6)
+    js/interfaz/app.js … (pantallas; dividir como convenga: clientes, productos, venta, pagos, entregas, inventario, config)
     sw.js, manifest.webmanifest, icono(s) (PWA: instalable en pantalla de inicio y usable sin internet)
     build.js              (node build.js → dist/index.html: UN solo archivo con todo en línea, sin SW)
     pruebas/              (pruebas automáticas)
@@ -43,7 +43,7 @@ Barra lateral: `LA POPULAR / DISTRIBUIDOR MAYORISTA`, navegación: **Inicio · P
 - Formas de pago: Efectivo · Cheque · Zelle · Tarjeta. "Crédito" = se deja saldo pendiente. Cliente con forma de pago `Solo efectivo` → aviso rojo al cobrar/vender a crédito.
 - Impuestos: `IVA (8%)` existe pero **apagado por defecto ($0.00)**. `Soda Tax (1.5¢/oz)` de Philadelphia: **apagado por defecto** (La Popular no lo cobra: el recibo dice que el cliente lo paga a la ciudad); la línea aparece en $0.00. Si se enciende en Configuración: por línea = onzas × unidades por caja × cajas × 1.5¢, solo productos marcados "aplica Soda Tax".
 - Numeración: ticket de 5 dígitos correlativo, **próximo = 25370** (editable en Configuración; nunca repetir ni saltar; el número se asigna al GUARDAR la venta). Invoice `INV-<año>-<ticket>`. Recibo de pago `REC-<5 dígitos>` desde 01001. Clientes `CL-1000`…
-- Catálogo real: `datos/productos_fuente.txt` (hoy `privado/la-popular/datos/productos_fuente.txt`; ≈428 filas, precio por caja). Convertirlo a semilla (con un script en `herramientas/` que genere `js/00-datos-semilla.js`; hoy `privado/la-popular/herramientas/generar-semilla.js` genera `privado/la-popular/00-datos-semilla.js`): agrupar por **producto base** con **variantes** (ver modelo). Reglas: (a) dentro de una categoría, filas con el mismo nombre de producto en distintos tamaños/unidades son variantes del mismo producto (ej. Coca-Cola: Latas 12 oz, Botellas 16 oz, 20 oz, 1 L, 2 L, Vidrio); (b) `Fanta <sabor>` en latas 12 oz → producto `Fanta` con sabores (Berry (Azul), Crimson Strawberry, Grape, Orange, Peach, Pineapple, Strawberry); (c) **excluir las filas de latas 12 oz de 35 y 36 unidades** (La Popular no las maneja: las sodas vienen de 24); (d) si el nombre trae el tamaño ("Arizona 20 oz", "Takis 9 oz", "Oreo 30 ct") sepáralo como variante cuando haya varias del mismo producto base; si dudas, déjalo como producto propio con una variante; (e) `oz` numérico deducido del tamaño cuando se pueda (12, 16, 20, 32, 64…; 1 L=33.8, 2 L=67.6, 1.5 L=50.7); (f) "aplica Soda Tax" = true para Sodas, Jugos y tés, Energéticas y deportivas, Maltas, Lácteos y café listos para tomar; false para Aguas y lo demás; (g) nota "Desde" = precio "desde" (mostrar "Desde $X"); (h) existencias iniciales 0, mínimo 0. Ningún precio inventado.
+- Catálogo real: `datos/productos_fuente.txt` (hoy `privado/la-popular/datos/productos_fuente.txt`; ≈428 filas, precio por caja). Convertirlo a semilla (con un script en `herramientas/` que genere `js/datos/semilla.js`; hoy `privado/la-popular/herramientas/generar-semilla.js` genera `privado/la-popular/00-datos-semilla.js`): agrupar por **producto base** con **variantes** (ver modelo). Reglas: (a) dentro de una categoría, filas con el mismo nombre de producto en distintos tamaños/unidades son variantes del mismo producto (ej. Coca-Cola: Latas 12 oz, Botellas 16 oz, 20 oz, 1 L, 2 L, Vidrio); (b) `Fanta <sabor>` en latas 12 oz → producto `Fanta` con sabores (Berry (Azul), Crimson Strawberry, Grape, Orange, Peach, Pineapple, Strawberry); (c) **excluir las filas de latas 12 oz de 35 y 36 unidades** (La Popular no las maneja: las sodas vienen de 24); (d) si el nombre trae el tamaño ("Arizona 20 oz", "Takis 9 oz", "Oreo 30 ct") sepáralo como variante cuando haya varias del mismo producto base; si dudas, déjalo como producto propio con una variante; (e) `oz` numérico deducido del tamaño cuando se pueda (12, 16, 20, 32, 64…; 1 L=33.8, 2 L=67.6, 1.5 L=50.7); (f) "aplica Soda Tax" = true para Sodas, Jugos y tés, Energéticas y deportivas, Maltas, Lácteos y café listos para tomar; false para Aguas y lo demás; (g) nota "Desde" = precio "desde" (mostrar "Desde $X"); (h) existencias iniciales 0, mínimo 0. Ningún precio inventado.
 - Clientes semilla (reales, de los tickets): Pizzaria Rising Sun — 528 W Butler St (Norte) · Pizzaria Olney — 1624 W Olney Ave (Norte) · Arabe — 1204 S 31 St (Sur) · Restaurante La 6 — 3661 N 6 St (Norte) · Luis Cerca Uceta — 2560 S 61 St (West) · Pedro — 1917 N 54 St (West) · Pizzaria Welsh — 2417 Welsh Rd (Noreste) · Chicho — 3501 Frankford Ave (Noreste). Ciudad Philadelphia, PA. Teléfonos vacíos (no inventar). Además cliente especial **"Público en general"** (id `CL-0000`, no se puede borrar).
 - **Sin ventas/pagos de ejemplo en los datos reales.** En Configuración hay un botón "Cargar datos de demostración" (crea ~6 ventas, 3 pagos, existencias y entregas de ejemplo marcadas DEMO) y "Borrar datos de demostración".
 
@@ -112,7 +112,7 @@ Monoespaciado, blanco y negro. Ancho en columnas según papel: **3″ = 42 colum
 **Hoja de ruta** y **lista de carga**: mismo sistema de líneas.
 Ningún renglón puede pasar del ancho (probar con nombres largos, montos de 6 cifras, 42 y 60 columnas). Sin acentos problemáticos no hace falta: se imprime como imagen, UTF-8 completo permitido.
 
-## 6. Módulo `js/recibo.js` — interfaz FIJA (lo escribe el agente de recibos; el agente de la app solo lo usa)
+## 6. Módulo `js/impresion/recibo.js` — interfaz FIJA (lo escribe el agente de recibos; el agente de la app solo lo usa)
 ```js
 // Linea = { tipo:"texto", texto, alin:"izq"|"cen"|"der", negrita, dobleAlto, dobleAncho, inverso }
 //       | { tipo:"regla", caracter:"-" } | { tipo:"espacio", n } | { tipo:"imagen", src:dataURL, altoPx }

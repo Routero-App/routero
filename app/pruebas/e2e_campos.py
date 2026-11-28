@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-pruebas/e2e_campos.py — Campos personalizados de clientes y productos (js/28-campos.js) en Chrome con Playwright.
+pruebas/e2e_campos.py — Campos personalizados de clientes y productos (js/empresa/campos.js) en Chrome con Playwright.
 Como e2e_reportes.py: TODAS las llamadas a Supabase van a un servidor falso en memoria; cualquier otra petición se bloquea.
 Uso: python3 pruebas/e2e_campos.py [index|dist]
 Casos: empresa nueva sin campos (formularios limpios) · el dueño define campos de clientes y productos en Settings → Custom fields

@@ -1,6 +1,6 @@
 /* =====================================================================
    pruebas/prueba_sync_compacto.js — Compact first sync: client logic with a scripted server (no PostgreSQL)
-   The real js/01-almacen.js and js/04-sync-entidad.js (see ayuda_sync_entidad.js). Covers what is hard to provoke on a real
+   The real js/datos/almacen.js and js/sync/sync-entidad.js (see ayuda_sync_entidad.js). Covers what is hard to provoke on a real
    database: the fallback when routero_sync_compacto does not exist or fails half-way (no stock counted twice), resuming an
    interrupted first sync from the same page, the hand-over to routero_cambios_desde (late rows, tombstones, rows sent twice),
    loading older history (never overwrites newer rows, never counts a movement twice), and the notice for the screens; an old sale

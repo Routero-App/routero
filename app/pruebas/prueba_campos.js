@@ -19,7 +19,7 @@ function cargar(campos, rol, idioma) {
     createElement: function () { return { setAttribute: function () {} }; } };
   ctx.window = ctx; vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx, idioma);
   ctx.LP = { datos: { config: function () { return cfg; }, guardarConfig: function (c) { cfg = c; } }, ui: { toast: function () {}, IC: { basura: "" } } };
-  ["public/js/02-util.js", "public/js/05-personalizar.js", "public/js/06-permisos.js", "public/js/28-campos.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f }); });
+  ["public/js/nucleo/util.js", "public/js/empresa/personalizar.js", "public/js/nucleo/permisos.js", "public/js/empresa/campos.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f }); });
   ctx.LP.pers.refrescar();
   if (rol) ctx.LP.permisos.poner({ rol: rol, empresaId: "e", usuarioId: "u", nombre: "N" });
   ctx.cfg = function () { return cfg; };
@@ -150,7 +150,7 @@ prueba("Importación: los campos se mapean por el encabezado (etiqueta), el núm
   igual(K.desdeTexto("clientes", {}), { valores: {}, error: "", faltantes: ["Credit limit"] }, "columnas ausentes: sin valores y sin error; el obligatorio se informa en faltantes");
   igual(K.desdeTexto("productos", { "cp:fprod1": "30" }).valores, { fprod1: 30 });
   // el importador usa estas funciones y deja el mapeo genérico intacto
-  var imp = fs.readFileSync(path.join(RAIZ, "public/js/29-importar.js"), "utf8");
+  var imp = fs.readFileSync(path.join(RAIZ, "public/js/pantallas/importar.js"), "utf8");
   igual(/camposImportar\("clientes"\)/.test(imp) && /camposImportar\("productos"\)/.test(imp) && /desdeTexto\("clientes"/.test(imp), true);
 });
 

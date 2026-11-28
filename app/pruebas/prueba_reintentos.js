@@ -1,8 +1,8 @@
 /* =====================================================================
    pruebas/prueba_reintentos.js — Retroceso ante sobrecarga del servidor (Node puro)
    Uso: node pruebas/prueba_reintentos.js
-   Cubre LP.util.esSobrecarga / esperaIndicada / crearReintentos (js/02-util.js) y que un 504, un 57014 o un 429 al enviar una
-   operación encolada la deja "pendiente" (nunca "rechazada") y frena los ciclos siguientes (js/04-sync-entidad.js).
+   Cubre LP.util.esSobrecarga / esperaIndicada / crearReintentos (js/nucleo/util.js) y que un 504, un 57014 o un 429 al enviar una
+   operación encolada la deja "pendiente" (nunca "rechazada") y frena los ciclos siguientes (js/sync/sync-entidad.js).
    ===================================================================== */
 "use strict";
 var assert = require("node:assert/strict");
@@ -13,7 +13,7 @@ function prueba(nombre, fn) { cola.push([nombre, fn]); }
 
 var ctxU = { Date: Date, Math: Math, Intl: Intl, console: console };
 ctxU.window = ctxU; vm.createContext(ctxU); require("./ayuda_i18n").preparar(ctxU);
-vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/02-util.js"), "utf8"), ctxU, { filename: "js/02-util.js" });
+vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/nucleo/util.js"), "utf8"), ctxU, { filename: "js/nucleo/util.js" });
 var U = ctxU.LP.util;
 
 prueba("Clasificación: 429/502/503/504/520-524, 57014, PGRST003 y tiempos agotados son sobrecarga", function () {

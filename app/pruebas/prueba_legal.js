@@ -16,7 +16,7 @@ async function main(){
    }}}
   }}};
  ctx.window=ctx;vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
- ["09-legal-documentos.js","09-legal.js"].forEach(function(f){vm.runInContext(fs.readFileSync(path.join(raiz,"public","js",f),"utf8"),ctx);});
+ ["cuenta/legal-documentos.js","cuenta/legal.js"].forEach(function(f){vm.runInContext(fs.readFileSync(path.join(raiz,"public","js",f),"utf8"),ctx);});
  var docs=ctx.LP.LEGALES.documentos;
  Object.keys(docs).forEach(function(k){assert.equal(docs[k].sha256,crypto.createHash("sha256").update(docs[k].texto).digest("hex"));});
  var F=ctx.LP.legal,html=F.casillasHtml("registro");

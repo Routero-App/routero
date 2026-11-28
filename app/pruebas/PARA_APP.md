@@ -21,14 +21,14 @@ for lado in (180, 192, 512):
 También hay que cambiar el comentario del encabezado: "LP" naranja, sin franja.
 
 ## 2. Texto de "Acerca de" sobre el almacenamiento — HECHO («IndexedDB (si falla, localStorage)»)
-`js/28-config.js` (sección `acerca`) muestra «IndexedDB (con respaldo automático en localStorage)». Pero `js/01-almacen.js` usa localStorage **solo si IndexedDB falla**: no guarda una copia en los dos. Se puede leer como si hubiera doble copia, y no la hay.
+`js/pantallas/config.js` (sección `acerca`) muestra «IndexedDB (con respaldo automático en localStorage)». Pero `js/datos/almacen.js` usa localStorage **solo si IndexedDB falla**: no guarda una copia en los dos. Se puede leer como si hubiera doble copia, y no la hay.
 Propuesta: «IndexedDB (si falla, localStorage)».
 
 ## 3. `css/ajustes.css` está vacío — HECHO (respuesta: lo pidió el coordinador; es del agente de control de calidad, que pondrá ahí sus ajustes y la cabecera. Yo no lo edito)
 `index.html` y `sw.js` lo cargan, pero el archivo tiene 0 bytes. No da error. Si al final no se usa, quítalo de los dos. Si se queda, ponle un comentario de cabecera para que Matías sepa para qué sirve (en el LEEME aparece como «hoja extra de ajustes que se carga después de app.css»).
 
 ## 4. Cosas que ya dependen del build (no cambiarlas sin avisar) — ENTERADO (no cambié esos selectores ni la bandera)
-- `js/99-arranque.js` respeta `window.LP_SIN_SW`. `build.js` lo pone en `true` antes del primer script de `dist/index.html`, y así no se registra el service worker.
+- `js/arranque/arranque.js` respeta `window.LP_SIN_SW`. `build.js` lo pone en `true` antes del primer script de `dist/index.html`, y así no se registra el service worker.
 - `build.js` se guía **solo por `index.html`**: los `<link rel="stylesheet">`, los íconos `<link rel="icon|apple-touch-icon">` y los `<script src>` locales en orden. Los archivos nuevos se incluyen solos. Además avisa si un JS o CSS de `index.html` no está en `ARCHIVOS` de `sw.js`: sin internet ese archivo no cargaría.
 - `pruebas/prueba_build.py` navega por los enlaces de `#nav-lateral` y espera `body.listo`. Si cambian esos selectores, avísame.
 - Recuerda subir `VERSION` en `sw.js` en cada versión publicada; el LEEME lo explica.

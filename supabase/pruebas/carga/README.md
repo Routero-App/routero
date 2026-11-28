@@ -87,16 +87,16 @@ and the driver to `DRIVER_CPU` (1). Every number is therefore "per database core
 
 | What | Value | Source |
 |---|---|---|
-| Sync cycle | every 20 s, plus on every local write, on `online` and when the tab becomes visible | `app/public/js/04-sync-entidad.js:30` (`INTERVALO = 20000`), `:1527` (`setInterval`), `:1523-1526`; `app/public/js/01-almacen.js:376` (save → `sincronizar`) |
-| One cycle | `routero_acceso_plan` → send the outbox (one RPC per op) → `routero_cambios_desde` pages of 200 until `hay_mas` is false | `04-sync-entidad.js:1413-1431` (`ciclo`), `18-suscripciones.js:47`, `04-sync-entidad.js:1153-1186` |
-| Realtime wake-up | every change of `public.routero_senal` (in publication `supabase_realtime`, migration line 4578) wakes **every device of the company** to run a cycle; cycles coalesce (one more at most while one runs) | `04-sync-entidad.js:1507-1512`, `:1433-1444` (`sincronizar`/`otraVez`) |
-| Outbox → RPC | `venta.confirmar` → `routero_venta_confirmar`, `abono.registrar` → `routero_abono_registrar`, customers / stops / products / config → `routero_aplicar`, routes → `routero_ruta_guardar`, … | `04-sync-entidad.js:563-573` |
-| Sale payload | 3–8 lines (`id, variante_id, cantidad, precio_centavos, datos`), optional `pago`, optional `asignar` (truck + driver + day + stop) | `04-sync-entidad.js:428-465` (`opVenta`) |
-| Payment of a balance | one `routero_abono_registrar` per ticket | `04-sync-entidad.js:468-482` |
-| Stop marked | `routero_aplicar('paradas', {estado, recibido_por, entregado_en})` | `04-sync-entidad.js:533-559` |
-| First sync | `routero_sync_compacto(…, 'inicial', …)` pages of 1000 until `siguiente` is null | `04-sync-entidad.js:34`, `:1236-1270`, `SYNC_COMPACTO.md` |
-| App start | `routero_mis_membresias`, `routero_personalizacion` | `15-login.js:409`, `:557` |
-| Owner panel | `routero_panel(empresa, periodo)` | `20-panel.js:75` |
+| Sync cycle | every 20 s, plus on every local write, on `online` and when the tab becomes visible | `app/public/js/sync/sync-entidad.js:30` (`INTERVALO = 20000`), `:1527` (`setInterval`), `:1523-1526`; `app/public/js/datos/almacen.js:376` (save → `sincronizar`) |
+| One cycle | `routero_acceso_plan` → send the outbox (one RPC per op) → `routero_cambios_desde` pages of 200 until `hay_mas` is false | `sync/sync-entidad.js:1413-1431` (`ciclo`), `cuenta/suscripciones.js:47`, `sync/sync-entidad.js:1153-1186` |
+| Realtime wake-up | every change of `public.routero_senal` (in publication `supabase_realtime`, migration line 4578) wakes **every device of the company** to run a cycle; cycles coalesce (one more at most while one runs) | `sync/sync-entidad.js:1507-1512`, `:1433-1444` (`sincronizar`/`otraVez`) |
+| Outbox → RPC | `venta.confirmar` → `routero_venta_confirmar`, `abono.registrar` → `routero_abono_registrar`, customers / stops / products / config → `routero_aplicar`, routes → `routero_ruta_guardar`, … | `sync/sync-entidad.js:563-573` |
+| Sale payload | 3–8 lines (`id, variante_id, cantidad, precio_centavos, datos`), optional `pago`, optional `asignar` (truck + driver + day + stop) | `sync/sync-entidad.js:428-465` (`opVenta`) |
+| Payment of a balance | one `routero_abono_registrar` per ticket | `sync/sync-entidad.js:468-482` |
+| Stop marked | `routero_aplicar('paradas', {estado, recibido_por, entregado_en})` | `sync/sync-entidad.js:533-559` |
+| First sync | `routero_sync_compacto(…, 'inicial', …)` pages of 1000 until `siguiente` is null | `sync/sync-entidad.js:34`, `:1236-1270`, `SYNC_COMPACTO.md` |
+| App start | `routero_mis_membresias`, `routero_personalizacion` | `cuenta/login.js:409`, `:557` |
+| Owner panel | `routero_panel(empresa, periodo)` | `pantallas/panel.js:75` |
 
 Think times are not in the client (they are human). Working hypothesis used (`workload.js` `ROLES`, real seconds, exponential):
 

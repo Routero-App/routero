@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-pruebas/e2e_reportes.py — Pantalla Reports (js/30-reportes.js) en Chrome con Playwright.
+pruebas/e2e_reportes.py — Pantalla Reports (js/pantallas/reportes.js) en Chrome con Playwright.
 Como e2e_login.py: TODAS las llamadas a Supabase van a un servidor falso en memoria (nunca un Supabase real); cualquier otra petición se bloquea.
 Datos: el material de prueba inventado (LP.datos.cargarDemo con window.LP_SEMILLA_EJEMPLO fijo) y ventas creadas por la prueba. Nada de La Popular.
 Uso: python3 pruebas/e2e_reportes.py [index|dist]

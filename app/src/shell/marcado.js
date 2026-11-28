@@ -39,7 +39,7 @@ export const ESTILO_SPLASH = `
       .sp-nombre { -webkit-animation: none; animation: none; }
       #splash { -webkit-animation: sp-aparece .2s ease-out both; animation: sp-aparece .2s ease-out both; transition-duration: .15s; }
     }
-    /* Lo mismo cuando la persona encendió "Reducir movimiento" en Accesibilidad (js/18-accesibilidad.js pone data-a11y-movimiento en <html>) */
+    /* Lo mismo cuando la persona encendió "Reducir movimiento" en Accesibilidad (js/arranque/accesibilidad.js pone data-a11y-movimiento en <html>) */
     html[data-a11y-movimiento] .sp-logo, html[data-a11y-movimiento] .sp-p { -webkit-animation: none; animation: none; }
     html[data-a11y-movimiento] .sp-nombre { -webkit-animation: none; animation: none; }
     html[data-a11y-movimiento] #splash { -webkit-animation: none; animation: none; transition-duration: .01s; }

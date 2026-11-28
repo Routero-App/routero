@@ -11,14 +11,14 @@ var cola = [], ok = 0, mal = 0;
 function prueba(n, f) { cola.push([n, f]); }
 function igual(a, b, m) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error((m || "") + " esperado " + JSON.stringify(b) + ", obtenido " + JSON.stringify(a)); }
 
-/** Un "navegador" mínimo con solo lo que usan 05-personalizar.js y 06-permisos.js. */
+/** Un "navegador" mínimo con solo lo que usan empresa/personalizar.js y nucleo/permisos.js. */
 function cargar(pers, rol) {
   var attrs = {}, cfg = { personalizacion: pers };
   var ctx = { console: console, localStorage: { getItem: function () { return null; }, setItem: function () {} } };
   ctx.document = { body: { classList: { toggle: function () {} } }, documentElement: { setAttribute: function (k, v) { attrs[k] = v; }, removeAttribute: function (k) { delete attrs[k]; }, style: {} } };
   ctx.window = ctx; vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
   ctx.LP = { datos: { config: function () { return cfg; } } };
-  ["public/js/05-personalizar.js", "public/js/06-permisos.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f }); });
+  ["public/js/empresa/personalizar.js", "public/js/nucleo/permisos.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f }); });
   ctx.LP.pers.refrescar();
   if (rol) ctx.LP.permisos.poner({ rol: rol, empresaId: "e", usuarioId: "u", nombre: "N" });
   ctx.attrs = attrs; ctx.cfg = cfg;
@@ -124,7 +124,7 @@ prueba("Módulos: nunca conceden permisos (un vendedor con inventario encendido 
 prueba("Módulos: sin LP.pers cargado (otras pruebas, otras páginas) los permisos funcionan como siempre", function () {
   var ctx = { console: console, document: { body: { classList: { toggle: function () {} } } } };
   ctx.window = ctx; vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx);
-  vm.runInContext(fs.readFileSync(path.join(RAIZ, "public/js/06-permisos.js"), "utf8"), ctx);
+  vm.runInContext(fs.readFileSync(path.join(RAIZ, "public/js/nucleo/permisos.js"), "utf8"), ctx);
   ctx.LP.permisos.poner({ rol: "dueno", empresaId: "e", usuarioId: "u", nombre: "N" });
   igual(ctx.LP.permisos.puede("ver:inventario"), true);
 });

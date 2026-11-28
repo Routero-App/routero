@@ -2352,7 +2352,7 @@ LP.i18n.registrar("es", "Español", {
   "plan.ver": "Ver suscripción y límites",
   "ent.ver_firma": "Ver firma de entrega",
   "ent.evidencia_error": "No se pudo guardar la entrega. Revisa el nombre y la firma.",
-  /* Reportes (js/30-reportes.js) */
+  /* Reportes (js/pantallas/reportes.js) */
   "rep.titulo": "Reportes",
   "rep.sub": "Ventas, cartera y cobros",
   "rep.periodo": "Periodo",
@@ -2475,7 +2475,7 @@ LP.i18n.registrar("es", "Español", {
   "val.gracias_por_su_compra": "¡Gracias por su compra!",
   "val.thank_you_for_your_purchase": "¡Gracias por su compra!",
   "fx.modo": "Modo {x}",
-  /* system printing (js/12-impresion-sistema.js) */
+  /* system printing (js/impresion/impresion-sistema.js) */
   "imps.metodo": "Impresora del sistema",
   "imps.opcion": "Impresora del sistema (AirPrint, impresión de Android o el navegador)",
   "imps.soloEste": "Se guarda solo en este dispositivo.",
@@ -2485,7 +2485,7 @@ LP.i18n.registrar("es", "Español", {
   "imps.papel.80": "80 mm",
   "imps.papel.carta": "Carta",
   "imps.errorNativo": "No se pudo imprimir con la impresora del sistema.",
-  /* custom fields (js/28-campos.js) */
+  /* custom fields (js/empresa/campos.js) */
   "campos.menu": "Campos personalizados",
   "campos.titulo": "Campos personalizados",
   "campos.sub": "Agregue sus propios campos a clientes y productos. Aparecen en los formularios, en el detalle y en la exportación CSV. Un campo desactivado se oculta pero conserva los valores guardados.",

@@ -54,7 +54,7 @@ jobs:
           (cd app && node herramientas/verificar-sitio-publicado.js ../dist/sitio)
           ! grep -rlE 'dmvcnhnuklhkujtlykjv|sb_publishable_rzHzMgkmntjtmC' dist/sitio
           find dist/sitio -name '*.map' | grep . && exit 1 || true
-          ! ls dist/sitio/js/*-config.js dist/sitio/js/99-arranque.js 2>/dev/null
+          ! ls dist/sitio/js/*-config.js dist/sitio/js/arranque/arranque.js 2>/dev/null
       - name: Web de venta - mismo comando de Cloudflare Pages (los planes salen de las migraciones y se arma sin errores, con _headers)
         run: node herramientas/build-pages.js venta && test -f sitio-venta/dist/_headers
       - name: App nativa (Capacitor) sin SDKs - configuración, www y proyectos Android/iOS generados

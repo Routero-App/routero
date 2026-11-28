@@ -12,7 +12,7 @@ Es una web app de punto de venta para **Distribuidora La Popular**, un mayorista
 
 - Funciona **sin internet**: los datos se guardan en el propio dispositivo (ver §9).
 - Está en español y hecha para el jefe (Yronely): letra grande, botones grandes y pocos toques.
-- La versión está en `js/99-arranque.js` (`LP.VERSION`) y se ve en Configuración → Acerca de.
+- La versión está en `js/arranque/arranque.js` (`LP.VERSION`) y se ve en Configuración → Acerca de.
 
 ## 2. Lenguaje y reglas del código
 
@@ -31,28 +31,28 @@ app/
   src/pages/_document.jsx Esqueleto de la página (antes index.html). Carga css/ y js/ EN ORDEN (src/shell/scripts.js; ver abajo)
   css/app.css             Todos los estilos. Colores y medidas en variables al inicio (:root)
   css/ajustes.css         Hoja extra de ajustes (se carga después de app.css)
-  js/02-util.js           LP.util: esc(), dinero, fechas, CSV, ids, días hábiles…
-  js/00-datos-semilla.js  LP.semilla: semilla NEUTRA (solo el cliente genérico y una empresa vacía), generada desde la real que está en privado/la-popular/
-  js/01-almacen.js        LP.datos: capa de datos (IndexedDB → localStorage → memoria), cálculos de venta,
+  js/nucleo/util.js           LP.util: esc(), dinero, fechas, CSV, ids, días hábiles…
+  js/datos/semilla.js  LP.semilla: semilla NEUTRA (solo el cliente genérico y una empresa vacía), generada desde la real que está en privado/la-popular/
+  js/datos/almacen.js        LP.datos: capa de datos (IndexedDB → localStorage → memoria), cálculos de venta,
                           pagos, inventario, numeración, respaldo/importación, datos DEMO
-  js/recibo.js            LP.recibo: formato de recibos térmicos e impresión (PassPRNT / navegador)
-  js/10-app.js            LP.ui: navegación por hash (#/pantalla/…), barra lateral/inferior, modales, toasts, íconos SVG
-  js/11-comunes.js        LP.comun: buscador de clientes, selector tamaño → sabor, lienzo de firma, textos de precio
-  js/12-impresion.js      LP.impresion: une las pantallas con LP.recibo (vista previa 3″/4″, regreso de PassPRNT,
+  js/impresion/recibo.js            LP.recibo: formato de recibos térmicos e impresión (PassPRNT / navegador)
+  js/interfaz/app.js            LP.ui: navegación por hash (#/pantalla/…), barra lateral/inferior, modales, toasts, íconos SVG
+  js/interfaz/comunes.js        LP.comun: buscador de clientes, selector tamaño → sabor, lienzo de firma, textos de precio
+  js/impresion/impresion.js      LP.impresion: une las pantallas con LP.recibo (vista previa 3″/4″, regreso de PassPRNT,
                           hoja carta para ruta/carga/faltantes)
-  js/20-inicio.js         Pantalla Inicio (resumen del día)
-  js/21-pos.js            Punto de Venta (borrador que sobrevive a recargar; cotizaciones)
-  js/22-ventas.js         Lista y detalle de ventas (reimprimir, anular, duplicar…)
-  js/23-clientes.js       Clientes: lista, ficha y formulario
-  js/24-catalogo.js       Catálogo: productos y variantes (tamaño × sabor)
-  js/25-inventario.js     Existencias, movimientos, faltantes, camiones y vendedores
-  js/26-entregas.js       Entregas por día y camión, hoja de ruta, lista de carga
-  js/27-pagos.js          Pagos y Cobros, recibos de pago
-  js/28-config.js         Configuración (empresa, impresora, numeración, impuestos, vendedores, zonas,
+  js/pantallas/inicio.js         Pantalla Inicio (resumen del día)
+  js/pantallas/pos.js            Punto de Venta (borrador que sobrevive a recargar; cotizaciones)
+  js/pantallas/ventas.js         Lista y detalle de ventas (reimprimir, anular, duplicar…)
+  js/pantallas/clientes.js       Clientes: lista, ficha y formulario
+  js/pantallas/catalogo.js       Catálogo: productos y variantes (tamaño × sabor)
+  js/pantallas/inventario.js     Existencias, movimientos, faltantes, camiones y vendedores
+  js/pantallas/entregas.js       Entregas por día y camión, hoja de ruta, lista de carga
+  js/pantallas/pagos.js          Pagos y Cobros, recibos de pago
+  js/pantallas/config.js         Configuración (empresa, impresora, numeración, impuestos, vendedores, zonas,
                           camiones, precio, respaldo, demostración, borrar todo, acerca de)
-  js/29-importar.js       Importar clientes/productos desde CSV: plantilla, mapeo de columnas, errores por fila (con archivo descargable), omitir o actualizar duplicados (sku primero en productos), lotes de 500 con progreso/cancelar y Deshacer la última importación (db.meta.importacion)
-  js/29-traer-piloto.js   Configuración → Traer datos del piloto: lee la base "lapopular" (solo lectura) o un respaldo .json y trae catálogo, clientes (con precios especiales), existencias y marca a la empresa por la cola normal; ids deterministas, tabla de correspondencias, lotes, reanudable
-  js/99-arranque.js       Arranque: carga datos → revisa regreso de PassPRNT → dibuja → registra el service worker
+  js/pantallas/importar.js       Importar clientes/productos desde CSV: plantilla, mapeo de columnas, errores por fila (con archivo descargable), omitir o actualizar duplicados (sku primero en productos), lotes de 500 con progreso/cancelar y Deshacer la última importación (db.meta.importacion)
+  js/pantallas/traer-piloto.js   Configuración → Traer datos del piloto: lee la base "lapopular" (solo lectura) o un respaldo .json y trae catálogo, clientes (con precios especiales), existencias y marca a la empresa por la cola normal; ids deterministas, tabla de correspondencias, lotes, reanudable
+  js/arranque/arranque.js       Arranque: carga datos → revisa regreso de PassPRNT → dibuja → registra el service worker
   sw.js                   Service worker (modo sin internet cuando se publica en un hosting)
   manifest.webmanifest    Nombre, colores e íconos para "Agregar a pantalla de inicio"
   iconos/                 icono-180.png (iPad), icono-192.png, icono-512.png
@@ -61,7 +61,7 @@ app/
   dist/sitio/             (generado) versión multiarchivo lista para subir a un hosting
   herramientas/           Herramientas de armado y comprobación (config-entorno.js, build-pages.js, cabeceras.js, verificar-*.js…)
   herramientas/generar-iconos.py   Genera los íconos con Python + PIL
-  datos/plantillas/       Plantillas de negocio (JSON; generar-plantillas.js las pasa a js/00-plantillas-datos.js)
+  datos/plantillas/       Plantillas de negocio (JSON; generar-plantillas.js las pasa a js/empresa/plantillas-datos.js)
   (fuera de app/) ../privado/la-popular/  Datos reales del piloto: herramientas/generar-semilla.js y semilla-privada.js, datos/productos_fuente.txt
                           (catálogo real con precios por caja), SABORES_*.md, catalogo_pdf_*.txt, lista_precios_nov2026.txt
   pruebas/                Pruebas automáticas (ver §5) y capturas
@@ -83,15 +83,15 @@ Cada pantalla se registra como `LP.pantallas.<nombre> = { render(contenedor, arg
 | Quiero cambiar… | Dónde |
 |---|---|
 | **Datos de la empresa y textos del recibo** (teléfono, aviso legal, línea del Soda Tax, pies) | En la app: Configuración → Empresa y recibo. Los valores de fábrica del piloto están en `privado/la-popular/herramientas/generar-semilla.js` (objeto de configuración); la semilla del código es neutra. |
-| **Etiquetas fijas del recibo** ("Subtotal:", "Firma del cliente", "PAGADO"…) | `js/recibo.js`, bloque `TEXTOS` al inicio. |
-| **Orden de los bloques del recibo** | `js/recibo.js`, función `lineasVenta()`: los bloques están numerados del 1 al 17 igual que en SPEC §5. Mueva el trozo. |
-| **Columnas, ancho, fuente, márgenes del recibo** | Columnas por papel: en la app, Configuración → Impresora (3″ = 42 y 4″ = 60 por defecto; avanzado). Fuente, margen y alto máximo de PassPRNT: `js/recibo.js`, bloque `AJUSTES`. |
+| **Etiquetas fijas del recibo** ("Subtotal:", "Firma del cliente", "PAGADO"…) | `js/impresion/recibo.js`, bloque `TEXTOS` al inicio. |
+| **Orden de los bloques del recibo** | `js/impresion/recibo.js`, función `lineasVenta()`: los bloques están numerados del 1 al 17 igual que en SPEC §5. Mueva el trozo. |
+| **Columnas, ancho, fuente, márgenes del recibo** | Columnas por papel: en la app, Configuración → Impresora (3″ = 42 y 4″ = 60 por defecto; avanzado). Fuente, margen y alto máximo de PassPRNT: `js/impresion/recibo.js`, bloque `AJUSTES`. |
 | **Colores** | `css/app.css`, variables en `:root` (`--barra`, `--acento`, `--fondo`, `--ok`, `--peligro`…). |
-| **Campos del cliente** | `js/23-clientes.js`: listas de opciones al inicio (`ESTADOS`, `FRECUENCIAS`, `CONTACTO`, `FORMAS_PAGO`), `clienteVacio()` y `formHtml()`. `leerForm` toma todos los `name=` del formulario. |
-| **Campos personalizados de clientes y productos** | En la app: Configuración → Campos personalizados (solo quien tiene `config:empresa`). Código: `js/28-campos.js` (`LP.campos`). La definición vive en `config.personalizacion.campos` (viaja con la personalización de la empresa); los valores, en `registro.campos = { <id del campo>: valor }`. Servidor: `routero_private.validar_personalizacion` y `validate_custom_field_record_values` en el archivo de esquema `supabase/migrations/20261125000500_routero_esquema.sql` (originalmente migración `20261123000500`). Los campos de productos además exigen `catalogo:editar` (cliente y servidor; en el esquema, `routero_private.guardar_personalizacion`; originalmente migración `20261123000600`). |
+| **Campos del cliente** | `js/pantallas/clientes.js`: listas de opciones al inicio (`ESTADOS`, `FRECUENCIAS`, `CONTACTO`, `FORMAS_PAGO`), `clienteVacio()` y `formHtml()`. `leerForm` toma todos los `name=` del formulario. |
+| **Campos personalizados de clientes y productos** | En la app: Configuración → Campos personalizados (solo quien tiene `config:empresa`). Código: `js/empresa/campos.js` (`LP.campos`). La definición vive en `config.personalizacion.campos` (viaja con la personalización de la empresa); los valores, en `registro.campos = { <id del campo>: valor }`. Servidor: `routero_private.validar_personalizacion` y `validate_custom_field_record_values` en el archivo de esquema `supabase/migrations/20261125000500_routero_esquema.sql` (originalmente migración `20261123000500`). Los campos de productos además exigen `catalogo:editar` (cliente y servidor; en el esquema, `routero_private.guardar_personalizacion`; originalmente migración `20261123000600`). |
 | **Numeración** (próximo ticket, recibo) | En la app: Configuración → Numeración. No deja poner un número menor al último usado. Valores de fábrica del piloto (ticket 25370, recibo 01001) en `privado/la-popular/herramientas/generar-semilla.js` (`numeracion`). |
 | **Vendedores, zonas, días de reparto, camiones, margen por caja, pedido mínimo, impuestos** | En la app: Configuración. Valores de fábrica del piloto en `privado/la-popular/herramientas/generar-semilla.js`. |
-| **Catálogo / semilla** | Edite `privado/la-popular/datos/productos_fuente.txt` o las tablas de la sección 1 de `privado/la-popular/herramientas/generar-semilla.js` (`FILAS`, `SIN_PRECIO`, `RENOMBRAR`, `EMPAQUES`…) y corra **`node privado/la-popular/herramientas/generar-semilla.js`** (desde la raíz). Así se regenera la semilla real `privado/la-popular/00-datos-semilla.js` (y `node privado/la-popular/herramientas/semilla-privada.js` regenera la semilla neutra `js/00-datos-semilla.js`); ninguna de las dos se edita a mano. Los ids no cambian al regenerar. |
+| **Catálogo / semilla** | Edite `privado/la-popular/datos/productos_fuente.txt` o las tablas de la sección 1 de `privado/la-popular/herramientas/generar-semilla.js` (`FILAS`, `SIN_PRECIO`, `RENOMBRAR`, `EMPAQUES`…) y corra **`node privado/la-popular/herramientas/generar-semilla.js`** (desde la raíz). Así se regenera la semilla real `privado/la-popular/00-datos-semilla.js` (y `node privado/la-popular/herramientas/semilla-privada.js` regenera la semilla neutra `js/datos/semilla.js`); ninguna de las dos se edita a mano. Los ids no cambian al regenerar. |
 | **Sabores sugeridos** | Tabla `SABORES_SUGERIDOS` en `privado/la-popular/herramientas/generar-semilla.js` (fuentes en `privado/la-popular/datos/SABORES_SUGERIDOS.md`). Para quitar un sabor, bórrelo y regenere. En la app salen con la marca "Nuevo · sugerido" y se aceptan o quitan en Catálogo. |
 | **Íconos** | `python3 herramientas/generar-iconos.py` o reemplace los PNG de `iconos/` (180, 192 y 512 px). |
 
@@ -135,7 +135,7 @@ node build.js
 
 La app es estática, así que cualquier hosting de archivos sirve. Hace falta **https** para que funcionen el modo sin internet y el ícono en la pantalla de inicio; los dos de abajo lo dan gratis. **Suba siempre el contenido de `dist/sitio/`** (corra `node build.js` antes).
 
-**Antes de publicar una versión nueva:** suba `VERSION` en `sw.js` (por ejemplo `lapopular-v1.0.1`). Si no, los iPads siguen usando la copia guardada. Conviene subir también `LP.VERSION` en `js/99-arranque.js`.
+**Antes de publicar una versión nueva:** suba `VERSION` en `sw.js` (por ejemplo `lapopular-v1.0.1`). Si no, los iPads siguen usando la copia guardada. Conviene subir también `LP.VERSION` en `js/arranque/arranque.js`.
 
 Routero se publica en Cloudflare Pages desde GitHub (ver [`../docs/DESPLIEGUE.md`](../docs/DESPLIEGUE.md); el build publicado necesita las variables `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY`). Estas son las formas manuales, para una copia propia.
 
@@ -173,7 +173,7 @@ PassPRNT es una app gratuita de Star Micronics. La app de La Popular le pasa el 
 5. **Imprimir prueba:** *Configuración → Impresora → Imprimir prueba*. El iPad abre PassPRNT, imprime y vuelve solo a la app. La app muestra "Impreso ✓" o el error con **Reintentar**. La página de prueba trae una regla `1234567890…`: si cabe completa en un renglón y la barra negra llega de borde a borde, el ancho está bien.
 6. **Si PassPRNT no se abre** (no instalada, o la app corre dentro de otra página): la app ofrece **"Imprimir desde el navegador"**. Ese método usa el diálogo de impresión del sistema (AirPrint o la impresora de la computadora) con página de 80 mm (112 mm en 4″). La hoja de ruta, la lista de carga y los faltantes también se pueden imprimir en **hoja carta**.
 
-**Errores que devuelve PassPRNT** (la app los muestra en español; textos en `js/recibo.js`, `MENSAJES_PASSPRNT`):
+**Errores que devuelve PassPRNT** (la app los muestra en español; textos en `js/impresion/recibo.js`, `MENSAJES_PASSPRNT`):
 
 | Código | Qué significa | Qué hacer |
 |---|---|---|
@@ -210,7 +210,7 @@ Para que varios iPads y vendedores compartan los mismos datos haría falta:
 
 1. **Un servicio en la nube** con base de datos y usuarios, por ejemplo Supabase (Postgres) o Firebase (Firestore). Tablas o colecciones iguales a las de `LP.datos`: config, clientes, productos, ventas, pagos, movimientos.
 2. **Inicio de sesión** por vendedor y reglas de acceso.
-3. **Sincronización en `js/01-almacen.js`**: seguir guardando primero en el dispositivo (para trabajar sin internet) y mandar los cambios cuando haya conexión, con una cola de pendientes y un campo `actualizado` para resolver conflictos.
+3. **Sincronización en `js/datos/almacen.js`**: seguir guardando primero en el dispositivo (para trabajar sin internet) y mandar los cambios cuando haya conexión, con una cola de pendientes y un campo `actualizado` para resolver conflictos.
 4. **Numeración sin choques**: hoy el ticket se asigna en el dispositivo. Con varios iPads, el número lo tendría que dar el servidor, o cada iPad tendría que reservar un bloque de números.
 5. **Inventario central**: las existencias se calcularían a partir de los movimientos de todos los dispositivos.
 

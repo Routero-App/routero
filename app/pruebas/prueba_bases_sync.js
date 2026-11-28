@@ -1,6 +1,6 @@
 /* =====================================================================
    pruebas/prueba_bases_sync.js — Bases de la empresa en la sincronización por entidad (Node puro)
-   Carga los archivos reales js/01-almacen.js y js/04-sync-entidad.js (con IndexedDB falso) y un servidor falso con la
+   Carga los archivos reales js/datos/almacen.js y js/sync/sync-entidad.js (con IndexedDB falso) y un servidor falso con la
    misma semántica que el esquema consolidado (originalmente la migración 20261121000500_routero_bases): routero_base_guardar (idempotente, versión, una predeterminada por
    tipo), routero_camion_guardar con base_salida_id / base_estacionamiento_id y cambios_desde con bases (y, a un chofer, los
    camiones de sus rutas). La prueba contra PostgreSQL real está en pruebas/prueba_bases_pg.js.

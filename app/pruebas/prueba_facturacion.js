@@ -3,7 +3,7 @@ var assert=require("node:assert/strict"),vm=require("node:vm"),fs=require("node:
 var ctx={LP:{util:{esc:String}},Intl:Intl,console:console};
 ctx.window=ctx;ctx.addEventListener=function(){};vm.createContext(ctx);
 require("./ayuda_i18n").preparar(ctx,"en");
-vm.runInContext(fs.readFileSync(path.join(__dirname,"../public/js/19-facturacion.js"),"utf8"),ctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname,"../public/js/cuenta/facturacion.js"),"utf8"),ctx);
 var F=ctx.LP.facturacionUI;
 var p={id:"distribucion",nombre:"Distribution",moneda:"USD",mensual_centavos:6900,alta_centavos:0,asistencia_centavos:9900,usuarios:7,modulos:["entregas"],version:1};
 var payload={planes:[p],actual:{plan_id:"prueba"}},antes=JSON.stringify(payload);

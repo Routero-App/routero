@@ -99,12 +99,16 @@ begin
  -- Simula Auth Admin deleteUser; la función pública no permite borrar a otro usuario.
  perform pg_temp.x(format('delete from auth.users where id=%L',pg_temp.u(5)));set local role service_role;
  perform public.routero_borrado_completar(id,lease);
+ -- Stripe (política §8): B tiene suscripción y un cliente que A también usa; ese cliente no se borra mientras A exista.
+ perform pg_temp.x(format('insert into routero_private.suscripciones(empresa_id,stripe_cliente,stripe_suscripcion) values(%L,''cus_compartido'',''sub_pruebaB'') on conflict(empresa_id) do update set stripe_cliente=excluded.stripe_cliente,stripe_suscripcion=excluded.stripe_suscripcion',eb));
+ perform pg_temp.x(format('insert into routero_private.suscripciones(empresa_id,stripe_cliente) values(%L,''cus_compartido'') on conflict(empresa_id) do update set stripe_cliente=excluded.stripe_cliente,stripe_suscripcion=null',ea));
  set local role authenticated;perform pg_temp.como(pg_temp.u(9));
  b:=public.routero_solicitar_borrado('empresa','ELIMINAR EMPRESA',eb);id:=(b->>'id')::uuid;
  -- Storage debe desaparecer por API antes de permitir el paso SQL.
  perform pg_temp.x(format('insert into storage.objects(bucket_id,name) values(''routero-fotos'',%L)',eb::text||'/foto.png'));
  set local role service_role;trabajo:=public.routero_borrado_tomar(id);lease:=(trabajo->>'lease')::uuid;
  if jsonb_array_length(trabajo->'fotos')<>1 then raise exception 'Manifiesto fotos';end if;
+ if trabajo->'stripe' is distinct from '[{"suscripcion":"sub_pruebaB","cliente":null}]'::jsonb then raise exception 'Stripe de B: %',trabajo->'stripe';end if;
  perform pg_temp.falla(format('select public.routero_borrado_datos(%L,%L)',id,lease),'55000');
  perform pg_temp.x(format('delete from storage.objects where name=%L',eb::text||'/foto.png'));set local role service_role;
  perform public.routero_borrado_datos(id,lease);perform public.routero_borrado_completar(id,lease);
@@ -124,6 +128,7 @@ begin
  b:=public.routero_solicitar_borrado('cuenta','ELIMINAR MI CUENTA');id:=(b->>'id')::uuid;
  if pg_temp.q(format('select count(*) from public.empresas where id=%L and creador_id=%L',ea,pg_temp.u(2)))<>1 then raise exception 'Traspaso a gestor';end if;
  set local role service_role;trabajo:=public.routero_borrado_tomar(id);lease:=(trabajo->>'lease')::uuid;
+ if trabajo->'stripe' is distinct from '[]'::jsonb then raise exception 'Salir de una empresa compartida no toca su Stripe';end if;
  perform public.routero_borrado_datos(id,lease);perform pg_temp.x(format('delete from auth.users where id=%L',pg_temp.u(1)));set local role service_role;
  perform public.routero_borrado_completar(id,lease);
  if pg_temp.q(format('select count(*) from public.ventas where empresa_id=%L',ea))<>1 then raise exception 'Borró ventas de la empresa compartida';end if;
@@ -131,6 +136,7 @@ begin
  set local role authenticated;perform pg_temp.como(pg_temp.u(2));
  b:=public.routero_solicitar_borrado('empresa','ELIMINAR EMPRESA',ea);id:=(b->>'id')::uuid;
  set local role service_role;trabajo:=public.routero_borrado_tomar(id);lease:=(trabajo->>'lease')::uuid;
+ if trabajo->'stripe' is distinct from '[{"suscripcion":null,"cliente":"cus_compartido"}]'::jsonb then raise exception 'Stripe de A: %',trabajo->'stripe';end if;
  perform public.routero_borrado_datos(id,lease);perform public.routero_borrado_completar(id,lease);
  if pg_temp.q(format('select count(*) from public.empresas where id=%L',ea))<>0 or
     pg_temp.q(format('select count(*) from public.ventas where empresa_id=%L',ea))<>0 or

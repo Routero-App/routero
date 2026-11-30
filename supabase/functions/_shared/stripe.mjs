@@ -129,6 +129,16 @@ export async function llamarStripe(fetcher, clave, ruta, params, idem) {
   return j;
 }
 
+/** DELETE en la API de Stripe (cancelar suscripción, borrar cliente); lo usa el worker de borrado de cuentas.
+    Si Stripe ya no lo tiene (404 resource_missing) se da por hecho, para que el worker pueda reintentar sin fallar. */
+export async function borrarEnStripe(fetcher, clave, ruta) {
+  const r = await fetcher(API + ruta, { method: "DELETE", headers: { authorization: "Bearer " + clave } });
+  let j = null; try { j = await r.json(); } catch (e) { /* cuerpo no JSON */ }
+  if (r.status === 404 && j && j.error && j.error.code === "resource_missing") return { ausente: true };
+  if (!r.ok || !j) { const e = new Error((j && j.error && j.error.message) || "Stripe error"); e.status = r.status; throw e; }
+  return j;
+}
+
 function cabeceras(origenes, req) {
   const o = req.headers.get("origin");
   const cab = { "content-type": "application/json", "access-control-allow-headers": "authorization, apikey, content-type, x-client-info",

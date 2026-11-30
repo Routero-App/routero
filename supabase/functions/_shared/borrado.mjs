@@ -1,11 +1,27 @@
-// Núcleo comprobable sin red. El llamador proporciona clientes Supabase de usuario/servicio.
-export async function procesar(admin, id, huella) {
+// Núcleo comprobable sin red. El llamador proporciona clientes Supabase de usuario/servicio y, para Stripe,
+// stripeBorrar(ruta) (DELETE en la API de Stripe; null si no hay STRIPE_SECRET_KEY).
+export async function procesar(admin, id, huella, stripeBorrar) {
   var r = await admin.rpc("routero_borrado_tomar", { p_id: id || null });
   if (r.error) throw r.error;
   var b = r.data;
   if (!b) return { estado: "sin_trabajo" };
   var args = { p_id: b.id, p_lease: b.lease };
   if (b.estado !== "datos_borrados") {
+    // Política de privacidad §8: si el negocio pagó con tarjeta, se cancela la suscripción y se pide a Stripe borrar el
+    // cliente. Va ANTES de borrar datos: routero_borrado_datos elimina la fila de suscripciones que guarda estos ids.
+    // Sin clave de Stripe no se sigue (el worker reintenta): borrar el negocio dejando el cobro activo sería peor.
+    var stripe = Array.isArray(b.stripe) ? b.stripe : [];
+    if (stripe.length && typeof stripeBorrar !== "function") throw new Error("falta STRIPE_SECRET_KEY para cancelar en Stripe");
+    for (var s of stripe) {
+      if (s.suscripcion) {
+        if (!/^sub_[A-Za-z0-9]{1,200}$/.test(s.suscripcion)) throw new Error("suscripción de Stripe inválida");
+        await stripeBorrar("subscriptions/" + s.suscripcion);
+      }
+      if (s.cliente) {
+        if (!/^cus_[A-Za-z0-9]{1,200}$/.test(s.cliente)) throw new Error("cliente de Stripe inválido");
+        await stripeBorrar("customers/" + s.cliente);
+      }
+    }
     for (var i = 0; i < b.fotos.length; i += 100) {
       var borradas = await admin.storage.from("routero-fotos").remove(b.fotos.slice(i, i + 100));
       if (borradas.error) throw borradas.error;
@@ -71,7 +87,7 @@ export function crearHandler(op) {
       var body = await req.json();
       if (body.accion === "procesar") {
         if (!op.workerToken || !(await tokenIgual(req.headers.get("x-routero-worker") || "", op.workerToken))) return responder({ message: "Sin permiso" }, 403);
-        return responder(await procesar(op.admin, null, op.huella));
+        return responder(await procesar(op.admin, null, op.huella, op.stripeBorrar));
       }
       var jwt = (req.headers.get("authorization") || "").replace(/^Bearer /i, "");
       if (!jwt) return responder({ message: "Inicie sesión" }, 401);
@@ -88,7 +104,7 @@ export function crearHandler(op) {
       r = await user.rpc("routero_solicitar_borrado", { p_tipo: body.tipo, p_confirmacion: body.confirmacion, p_empresa: body.tipo === "empresa" ? body.empresa : null });
       if (r.error) throw r.error;
       // Se acepta la solicitud persistida; nunca se afirma que ya terminó el borrado.
-      op.esperar(procesar(op.admin, r.data.id, op.huella).catch(function () { op.error(r.data.id); }));
+      op.esperar(procesar(op.admin, r.data.id, op.huella, op.stripeBorrar).catch(function () { op.error(r.data.id); }));
       return responder(r.data, 202);
     } catch (e) {
       var negocio = ["22023", "23514", "55000"].indexOf(String(e.code)) >= 0;

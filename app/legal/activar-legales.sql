@@ -1,9 +1,9 @@
--- Generado con node herramientas/sql-activar-legales.js (versión 2026-11-25, vigente desde 2026-11-25).
+-- Generado con node herramientas/sql-activar-legales.js (versión 2026-11-30, vigente desde 2026-11-30).
 -- Correr una vez en el SQL Editor de Supabase (proyecto routero-pruebas). No editar a mano: las huellas deben coincidir con la app.
 begin;
-insert into public.legal_documentos(id,tipo,version,contenido,sha256,borrador) values ('terminos-2026-11-25','terminos','2026-11-25',$routero_legal$# Terms of Service / Términos de servicio
+insert into public.legal_documentos(id,tipo,version,contenido,sha256,borrador) values ('terminos-2026-11-30','terminos','2026-11-30',$routero_legal$# Terms of Service / Términos de servicio
 
-Version: 2026-11-25. Effective date: 2026-11-25.
+Version: 2026-11-30. Effective date: 2026-11-30.
 
 ## English
 
@@ -194,11 +194,11 @@ Estos Términos se rigen por las leyes del Estado de Nueva Jersey, sin tener en 
 
 ### 17. Contacto
 Matias Velasquez. Correo: routero.support@gmail.com
-$routero_legal$,'a66167b8b9e4c19fc05d3b83b5e8c3f979ed4d7814c69648eb0e7994242a437a',false)
+$routero_legal$,'f24e1fa3bf3ea1ea6084e4b3a1780de82852ff6a4233d1ce644318d597567a2b',false)
   on conflict (id) do nothing;
-insert into public.legal_documentos(id,tipo,version,contenido,sha256,borrador) values ('privacidad-2026-11-25','privacidad','2026-11-25',$routero_legal$# Privacy Policy / Política de privacidad
+insert into public.legal_documentos(id,tipo,version,contenido,sha256,borrador) values ('privacidad-2026-11-30','privacidad','2026-11-30',$routero_legal$# Privacy Policy / Política de privacidad
 
-Version: 2026-11-25. Effective date: 2026-11-25.
+Version: 2026-11-30. Effective date: 2026-11-30.
 
 ## English
 
@@ -278,7 +278,7 @@ When you accept the Terms and this Policy, we keep: your user ID, your business 
 - **In the app:** Settings → My account → Delete my account. A business owner can also delete the whole business there.
 - **Without the app:** email routero.support@gmail.com from your account email and write "Delete my account".
 
-We confirm when deletion is complete. If your business paid by card, we cancel any active subscription and ask Stripe to delete your customer record, except what Stripe or we must keep by law. Some records may be kept as described in section 7 (including the one-way fingerprints used to prevent free-trial abuse, which contain no readable personal data).
+We confirm when we receive your request, and deletion is completed within 30 days. If your business paid by card, we cancel any active subscription and ask Stripe to delete your customer record, except what Stripe or we must keep by law. Some records may be kept as described in section 7 (including the one-way fingerprints used to prevent free-trial abuse, which contain no readable personal data).
 
 ### 9. Your rights
 Depending on where you live, you may have the right to:
@@ -388,7 +388,7 @@ Cuando acepta los Términos y esta Política, guardamos: su identificador de usu
 - **En la app:** Configuración → Mi cuenta → Eliminar mi cuenta. El dueño de un negocio también puede eliminar ahí el negocio completo.
 - **Sin la app:** escriba a routero.support@gmail.com desde el correo de su cuenta con el texto "Eliminar mi cuenta".
 
-Le confirmaremos cuando la eliminación termine. Si su negocio pagó con tarjeta, cancelamos cualquier suscripción activa y le pedimos a Stripe que borre su registro de cliente, salvo lo que Stripe o nosotros debamos guardar por ley. Algunos registros pueden conservarse según la sección 7 (incluidas las huellas irreversibles que previenen el abuso de la prueba gratuita, que no contienen datos personales legibles).
+Le confirmamos cuando recibimos su solicitud, y la eliminación se completa dentro de 30 días. Si su negocio pagó con tarjeta, cancelamos cualquier suscripción activa y le pedimos a Stripe que borre su registro de cliente, salvo lo que Stripe o nosotros debamos guardar por ley. Algunos registros pueden conservarse según la sección 7 (incluidas las huellas irreversibles que previenen el abuso de la prueba gratuita, que no contienen datos personales legibles).
 
 ### 9. Sus derechos
 Según dónde viva, puede tener derecho a:
@@ -417,11 +417,11 @@ Si hacemos cambios importantes, se lo avisaremos en la app o por correo antes de
 
 ### 14. Contacto
 Matias Velasquez. Correo: routero.support@gmail.com
-$routero_legal$,'de63b897cb00a03bf33f5c494c52fa3d06274aa36d9762443dc1e76bc1240fe5',false)
+$routero_legal$,'dc4a40ba32d3c10e04f380b4ff53a3423e3a2ac71dfcea65ccc4ea33ce240e88',false)
   on conflict (id) do nothing;
-insert into public.legal_documentos(id,tipo,version,contenido,sha256,borrador) values ('cookies-2026-11-25','cookies','2026-11-25',$routero_legal$# Cookie Notice / Aviso de cookies
+insert into public.legal_documentos(id,tipo,version,contenido,sha256,borrador) values ('cookies-2026-11-30','cookies','2026-11-30',$routero_legal$# Cookie Notice / Aviso de cookies
 
-Version: 2026-11-25. Effective date: 2026-11-25.
+Version: 2026-11-30. Effective date: 2026-11-30.
 
 ## English
 
@@ -496,11 +496,11 @@ Respetamos las señales de Global Privacy Control. Como no vendemos datos person
 
 ### 6. Contacto
 Preguntas: routero.support@gmail.com
-$routero_legal$,'f7d801bfa3b7e87b2f1f63f5bdd1691b376d0ee0375864790538b23cbe796ab5',false)
+$routero_legal$,'6a7954af98a7c7a85cb41a891caed68e168352d4b8411d0ec88e10c4b5f4ef47',false)
   on conflict (id) do nothing;
-insert into public.legal_documentos(id,tipo,version,contenido,sha256,borrador) values ('reembolsos-2026-11-25','reembolsos','2026-11-25',$routero_legal$# Refund and Cancellation Policy / Política de reembolsos y cancelación
+insert into public.legal_documentos(id,tipo,version,contenido,sha256,borrador) values ('reembolsos-2026-11-30','reembolsos','2026-11-30',$routero_legal$# Refund and Cancellation Policy / Política de reembolsos y cancelación
 
-Version: 2026-11-25. Effective date: 2026-11-25.
+Version: 2026-11-30. Effective date: 2026-11-30.
 
 ## English
 
@@ -569,10 +569,10 @@ Routero no tiene compras dentro de la app: los planes se compran solo en nuestro
 
 ### 8. Contacto
 Matias Velasquez. Correo: routero.support@gmail.com
-$routero_legal$,'bd445b04d2ec63e6eadf0c93ec7becc374522e2c18440cf36b625ff1cfa8879c',false)
+$routero_legal$,'0f91d7b7ab2f2e86837e0b4a644b361cbb38366640200dcb9c5a8d25543c61c3',false)
   on conflict (id) do nothing;
 -- Comprobación: la huella guardada debe coincidir con el texto (el trigger también lo valida).
-do $$ begin if exists (select 1 from public.legal_documentos where version = '2026-11-25' and sha256 <> encode(sha256(convert_to(contenido,'UTF8')),'hex')) then raise exception 'huella legal invalida'; end if; end $$;
-update routero_private.legal_vigencia set habilitado = true, terminos_id = 'terminos-2026-11-25', privacidad_id = 'privacidad-2026-11-25', cookies_id = 'cookies-2026-11-25', reembolsos_id = 'reembolsos-2026-11-25' where unico;
+do $$ begin if exists (select 1 from public.legal_documentos where version = '2026-11-30' and sha256 <> encode(sha256(convert_to(contenido,'UTF8')),'hex')) then raise exception 'huella legal invalida'; end if; end $$;
+update routero_private.legal_vigencia set habilitado = true, terminos_id = 'terminos-2026-11-30', privacidad_id = 'privacidad-2026-11-30', cookies_id = 'cookies-2026-11-30', reembolsos_id = 'reembolsos-2026-11-30' where unico;
 commit;
-select id, tipo, sha256 from public.legal_documentos where version = '2026-11-25' order by tipo;
+select id, tipo, sha256 from public.legal_documentos where version = '2026-11-30' order by tipo;

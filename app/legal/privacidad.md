@@ -80,7 +80,7 @@ When you accept the Terms and this Policy, we keep: your user ID, your business 
 - **In the app:** Settings → My account → Delete my account. A business owner can also delete the whole business there.
 - **Without the app:** email {{correoPrivacidad}} from your account email and write "Delete my account".
 
-We confirm when deletion is complete. If your business paid by card, we cancel any active subscription and ask Stripe to delete your customer record, except what Stripe or we must keep by law. Some records may be kept as described in section 7 (including the one-way fingerprints used to prevent free-trial abuse, which contain no readable personal data).
+We confirm when we receive your request, and deletion is completed within 30 days. If your business paid by card, we cancel any active subscription and ask Stripe to delete your customer record, except what Stripe or we must keep by law. Some records may be kept as described in section 7 (including the one-way fingerprints used to prevent free-trial abuse, which contain no readable personal data).
 
 ### 9. Your rights
 Depending on where you live, you may have the right to:
@@ -190,7 +190,7 @@ Cuando acepta los Términos y esta Política, guardamos: su identificador de usu
 - **En la app:** Configuración → Mi cuenta → Eliminar mi cuenta. El dueño de un negocio también puede eliminar ahí el negocio completo.
 - **Sin la app:** escriba a {{correoPrivacidad}} desde el correo de su cuenta con el texto "Eliminar mi cuenta".
 
-Le confirmaremos cuando la eliminación termine. Si su negocio pagó con tarjeta, cancelamos cualquier suscripción activa y le pedimos a Stripe que borre su registro de cliente, salvo lo que Stripe o nosotros debamos guardar por ley. Algunos registros pueden conservarse según la sección 7 (incluidas las huellas irreversibles que previenen el abuso de la prueba gratuita, que no contienen datos personales legibles).
+Le confirmamos cuando recibimos su solicitud, y la eliminación se completa dentro de 30 días. Si su negocio pagó con tarjeta, cancelamos cualquier suscripción activa y le pedimos a Stripe que borre su registro de cliente, salvo lo que Stripe o nosotros debamos guardar por ley. Algunos registros pueden conservarse según la sección 7 (incluidas las huellas irreversibles que previenen el abuso de la prueba gratuita, que no contienen datos personales legibles).
 
 ### 9. Sus derechos
 Según dónde viva, puede tener derecho a:

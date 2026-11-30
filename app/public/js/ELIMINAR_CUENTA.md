@@ -40,7 +40,13 @@ select cron.schedule('routero-borrados','* * * * *', $cron$
 $cron$);
 ```
 
-5. **Antes de habilitar solicitudes**, acordar la política con el responsable/asesor legal. Configurar desde SQL administrativo la fila de routero_private.politica_borrado: unico=true, evidencia_dias = plazo aprobado (0 si no debe retenerse), fundamento = explicación pública aprobada. No hay valor por omisión ni plazo legal inventado. Sin esta fila, las solicitudes se rechazan sin congelar ni borrar datos. No usar el plazo de dos días de las pruebas.
+5. **Antes de habilitar solicitudes**, acordar la política con el responsable/asesor legal. Configurar desde SQL administrativo la fila de routero_private.politica_borrado: unico=true, evidencia_dias = plazo aprobado (0 si no debe retenerse), fundamento = explicación pública aprobada. No hay valor por omisión ni plazo legal inventado. Sin esta fila, las solicitudes se rechazan sin congelar ni borrar datos. No usar el plazo de dos días de las pruebas. Plazo elegido por Matías (30 nov 2026): **2 años (730 días)**, el que promete la política de privacidad §7 desde la versión 2026-11-30. No está cargado en ninguna base; correrlo solo con su visto bueno y después de los pasos 1 a 4, porque esta fila enciende el borrado:
+
+   ```sql
+   insert into routero_private.politica_borrado(unico, evidencia_dias, fundamento)
+   values (true, 730, 'Guardamos qué versión de los términos y de la política de privacidad aceptó y cuándo, durante 2 años después de terminada la cuenta, como prueba ante disputas sobre lo aceptado; luego se borra (política de privacidad, sección 7).')
+   on conflict (unico) do update set evidencia_dias = excluded.evidencia_dias, fundamento = excluded.fundamento;
+   ```
 6. Verificar en un proyecto desechable todos los pasos: Auth eliminado, fotos borradas/conservadas según destino, fallos de Storage/Auth y recuperación por cron. No crear cuentas de prueba en el Supabase del piloto ni usar cuentas reales para esta verificación.
 7. Completar documentos legales, canal de privacidad y ciclo de respaldos antes de publicar como producto definitivo. Ver `docs/auditoria/LEGAL_PENDIENTES.md` y `app/app-nativa/TIENDAS.md`.
 

@@ -72,7 +72,8 @@ When you accept the Terms and this Policy, we keep: your user ID, your business 
 - **Account data:** while your account is active. When you delete your account, we delete or anonymize it within 30 days.
 - **Business data:** while the business account is active. When the owner deletes the business, we delete its data within 30 days.
 - **Backups:** copies in backups are overwritten within 30 more days.
-- **Acceptance records and records we must keep by law** (including payment and tax records): up to 6 years after the account ends, then deleted. Stripe keeps its own payment records as the law requires it to.
+- **Acceptance records** (which version of these documents you accepted, and when): 2 years after the account ends, then deleted.
+- **Records we must keep by law** (including payment and tax records): up to 6 years after the account ends, then deleted. Stripe keeps its own payment records as the law requires it to.
 - **Free-trial abuse prevention:** the account and email fingerprints (one-way hashes, not your email, name or account ID) are kept even after you delete your business or account, so that a deleted account cannot be used to start a new free trial for the same account or email address. It identifies no one and is kept only for this purpose. The network fingerprint is deleted after 180 days.
 - **Data on your device:** stays until you sign out, delete the account or remove the app. Delete the app or clear the site data to remove it from your device.
 
@@ -182,7 +183,8 @@ Cuando acepta los Términos y esta Política, guardamos: su identificador de usu
 - **Datos de la cuenta:** mientras la cuenta esté activa. Cuando usted elimina su cuenta, los borramos o anonimizamos dentro de 30 días.
 - **Datos del negocio:** mientras la cuenta del negocio esté activa. Cuando el dueño elimina el negocio, borramos sus datos dentro de 30 días.
 - **Copias de respaldo:** se sobrescriben dentro de otros 30 días.
-- **Registros de aceptación y registros que la ley nos obliga a guardar** (incluidos los de pagos e impuestos): hasta 6 años después de terminada la cuenta; luego se borran. Stripe guarda sus propios registros de pagos según lo exige la ley.
+- **Registros de aceptación** (qué versión de estos documentos aceptó y cuándo): 2 años después de terminada la cuenta; luego se borran.
+- **Registros que la ley nos obliga a guardar** (incluidos los de pagos e impuestos): hasta 6 años después de terminada la cuenta; luego se borran. Stripe guarda sus propios registros de pagos según lo exige la ley.
 - **Prevención del abuso de la prueba gratuita:** las huellas de la cuenta y del correo (hashes irreversibles, no su correo, nombre ni identificador de cuenta) se conservan aunque usted elimine su negocio o su cuenta, para que una cuenta eliminada no sirva para iniciar otra prueba gratuita de la misma cuenta o del mismo correo. No identifica a nadie y se conserva solo con este fin. La huella de la red se borra a los 180 días.
 - **Datos en su dispositivo:** quedan hasta que cierre sesión, elimine la cuenta o borre la app. Para quitarlos de su dispositivo, elimine la app o borre los datos del sitio.
 

@@ -10,6 +10,8 @@ Confirmaciones exactas e independientes: ELIMINAR MI CUENTA / ELIMINAR EMPRESA. 
 
 La cuenta elimina Auth, membresías, invitaciones a su correo e identificadores estructurados de su actividad. El negocio compartido conserva sus ventas/rutas con referencias de autor nulas. Sus fotos compartidas siguen siendo del negocio: el worker crea una copia con propiedad de servicio, borra la original y la devuelve a la misma ruta mediante API de Storage. El manifiesto y el temporal permiten reintentar si falla un paso. No se modifica la tabla Storage por SQL. Texto libre/documentos que otro negocio haya aportado pueden requerir una revisión de derechos separada; no se promete borrar cualquier mención de una persona en datos de terceros.
 
+Stripe (política de privacidad §8; desde la migración `20261130000100_routero_borrado_stripe`): antes de borrar fotos o datos, el worker cancela de inmediato la suscripción de Stripe de cada empresa que se elimina y pide a Stripe borrar su cliente, salvo que otra empresa que sigue existiendo use ese mismo cliente. Si Stripe ya no lo tiene (404) cuenta como hecho; cualquier otro error, o la falta de STRIPE_SECRET_KEY cuando hay datos de Stripe, detiene el trabajo y el cron reintenta. No hace reembolsos: la Política de reembolsos se aplica a pedido. Salir de una empresa compartida no toca su cobro.
+
 Eliminar empresa borra sus tablas de negocio y fotos, perfiles, membresías, invitaciones, cola e integraciones de Routero; conserva las cuentas Auth de los demás miembros. Routero ya no tiene integración con Google Sheets/Drive (se quitó el 25 nov 2026), así que no hay archivos externos de ese tipo que borrar.
 
 ## Estados y seguridad
@@ -23,7 +25,7 @@ Las RPC de tomar/progreso/datos/completar son exclusivas de service_role; las ta
 ## Despliegue (solo routero-pruebas; nunca el piloto)
 
 1. Dejar que la integración aplique el esquema (archivo único de `supabase/migrations/`) a **routero-pruebas** al llegar a `prod`.
-2. En Secrets del proyecto de pruebas, crear ROUTERO_BORRADO_WORKER_TOKEN con un valor aleatorio fuerte, independiente de JWT y claves de servicio. SUPABASE_URL, SUPABASE_ANON_KEY y SUPABASE_SERVICE_ROLE_KEY son las variables de servidor. Nunca copiarlas a JavaScript, archivos versionados o esta bitácora.
+2. En Secrets del proyecto de pruebas, crear ROUTERO_BORRADO_WORKER_TOKEN con un valor aleatorio fuerte, independiente de JWT y claves de servicio. Si los pagos con tarjeta están encendidos, la función también necesita STRIPE_SECRET_KEY (la misma que usa crear-checkout); sin ella, una empresa con Stripe no se borra. SUPABASE_URL, SUPABASE_ANON_KEY y SUPABASE_SERVICE_ROLE_KEY son las variables de servidor. Nunca copiarlas a JavaScript, archivos versionados o esta bitácora.
 3. Desplegar con `supabase functions deploy eliminar-cuenta --project-ref <project-ref> --no-verify-jwt`. El gateway no verifica JWT porque el worker usa un secreto distinto; el handler verifica getUser para toda petición de usuario y exige el secreto para procesar.
 4. Guardar el mismo secreto en Vault con nombre routero_borrado_worker. Habilitar pg_cron y pg_net en **pruebas** y programar:
 

@@ -101,6 +101,8 @@ begin
  perform public.routero_borrado_completar(id,lease);
  -- Stripe (política §8): B tiene suscripción y un cliente que A también usa; ese cliente no se borra mientras A exista.
  perform pg_temp.x(format('insert into routero_private.suscripciones(empresa_id,stripe_cliente,stripe_suscripcion) values(%L,''cus_compartido'',''sub_pruebaB'') on conflict(empresa_id) do update set stripe_cliente=excluded.stripe_cliente,stripe_suscripcion=excluded.stripe_suscripcion',eb));
+ -- Registro de pago de B (política §7: se guarda hasta 6 años).
+ perform pg_temp.x(format('insert into routero_private.suscripcion_pagos(empresa_id,id,monto_centavos,moneda,fecha,referencia) values(%L,''f1000000-0000-0000-0000-000000000001'',6900,''USD'',now(),''in_pruebaB'')',eb));
  perform pg_temp.x(format('insert into routero_private.suscripciones(empresa_id,stripe_cliente) values(%L,''cus_compartido'') on conflict(empresa_id) do update set stripe_cliente=excluded.stripe_cliente,stripe_suscripcion=null',ea));
  set local role authenticated;perform pg_temp.como(pg_temp.u(9));
  b:=public.routero_solicitar_borrado('empresa','ELIMINAR EMPRESA',eb);id:=(b->>'id')::uuid;
@@ -113,6 +115,9 @@ begin
  perform pg_temp.x(format('delete from storage.objects where name=%L',eb::text||'/foto.png'));set local role service_role;
  perform public.routero_borrado_datos(id,lease);perform public.routero_borrado_completar(id,lease);
  if pg_temp.q(format('select count(*) from public.empresas where id=%L',eb))<>0 or pg_temp.q(format('select count(*) from auth.users where id=%L',pg_temp.u(9)))<>1 then raise exception 'Empresa vs cuenta';end if;
+ if pg_temp.q(format('select count(*) from routero_private.suscripcion_pagos where empresa_id=%L',eb))<>0
+    or pg_temp.q(format('select count(*) from routero_private.pagos_retenidos r join routero_private.borrados j on j.id=%L where r.empresa_id=%L and r.monto_centavos=6900 and r.moneda=''USD'' and r.referencia=''in_pruebaB'' and r.vence=j.creada_en+interval ''6 years''',id,eb))<>1
+   then raise exception 'Pago de B no retenido 6 años';end if;
  -- Un miembro único acepta borrar también su empresa.
  set local role authenticated;perform pg_temp.como(pg_temp.u(11));
  b:=public.routero_solicitar_borrado('cuenta','ELIMINAR MI CUENTA');id:=(b->>'id')::uuid;
@@ -144,12 +149,17 @@ begin
     pg_temp.q(format('select count(*) from public.bases where empresa_id=%L',ea))<>0 or
     pg_temp.q(format('select count(*) from auth.users where id=%L',pg_temp.u(2)))<>1 then raise exception 'Dependencias de empresa';end if;
  -- Vencimiento: el mantenimiento no requiere que haya trabajos pendientes.
- perform pg_temp.x('update routero_private.evidencia_retenida set vence=now()-interval ''1 second''');set local role service_role;
+ perform pg_temp.x('update routero_private.evidencia_retenida set vence=now()-interval ''1 second''');
+ perform pg_temp.x('update routero_private.pagos_retenidos set vence=now()-interval ''1 second''');set local role service_role;
  perform public.routero_borrado_tomar(null);
+ if pg_temp.q('select count(*) from routero_private.pagos_retenidos')<>0 then raise exception 'No vence el registro de pago';end if;
  if pg_temp.q('select count(*) from routero_private.evidencia_retenida')<>0 then raise exception 'No vence evidencia';end if;
 end $$;
 reset role;
 set local role anon;
 select pg_temp.falla($q$select public.routero_solicitar_borrado('cuenta','ELIMINAR MI CUENTA')$q$,'42501');
 select pg_temp.falla($q$select public.routero_borrado_tomar(null)$q$,'42501');
+reset role;
+set local role authenticated;
+select pg_temp.falla($q$select count(*) from routero_private.pagos_retenidos$q$,'42501');
 rollback;

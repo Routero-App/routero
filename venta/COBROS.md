@@ -45,7 +45,7 @@ Every Stripe call pins API version `2026-11-18.endive` (`STRIPE_VERSION` in `sup
 
 **Sales tax (Stripe Tax).** Checkout always sends `automatic_tax[enabled]=true`, asks for the full billing address and lets businesses add a tax ID. Prices are tax-exclusive (tax is added on top, decided Nov 30, 2026). An existing Stripe customer gets `customer_update[address|name]=auto` (without it Stripe rejects automatic tax when the customer has no address). Tax codes: plans, extra people and the offer `txcd_10103001` (SaaS, business use); assisted setup `txcd_20120001` (SaaS implementation and setup, optional). Stripe only collects tax where a registration exists: without one it charges $0 tax and shows no error.
 
-"Manage billing" (Edge Function `portal-facturacion`) opens Stripe's billing portal: change card, invoices, cancel.
+"Manage billing" (Edge Function `portal-facturacion`) opens Stripe's billing portal: change card, invoices, cancel. It shows on **My plan** (where Stripe Checkout returns) and at the top of **Compare plans**, once the company has a Stripe customer (`facturacion` from `routero_mi_plan` / `routero_catalogo_planes`; migration `20261201000200`). Web only, never in the native apps.
 
 ## Turning it on (Matías)
 

@@ -72,6 +72,7 @@ select pg_temp.check_((public.routero_checkout_datos('ec000000-0000-0000-0000-00
 reset role;
 insert into public.membresias(empresa_id,usuario_id,rol) select 'ec000000-0000-0000-0000-000000000001',('ac000000-0000-0000-0000-0000000001'||lpad(i::text,2,'0'))::uuid,'vendedor' from generate_series(1,6) i;
 set local role authenticated; select pg_temp.actor(1);
+select pg_temp.check_((public.routero_mi_plan('ec000000-0000-0000-0000-000000000001')->>'facturacion')='false','My plan: no Manage billing before any Stripe checkout (20261201000200)');
 select pg_temp.check_((select d->>'extras'='1' and d->>'precio_extra'='price_extraM'
  from public.routero_checkout_datos('ec000000-0000-0000-0000-000000000001','distribucion','mensual',false,'{"terminos":true,"privacidad":true,"recurrente":true}') d),'One extra person billed');
 select pg_temp.fail($q$select public.routero_checkout_datos('ec000000-0000-0000-0000-000000000001','distribucion','anual',false,'{"terminos":true,"privacidad":true,"recurrente":true}')$q$,'22023');
@@ -127,6 +128,7 @@ reset role; set local role authenticated; select pg_temp.actor(1);
 select pg_temp.fail($q$select public.routero_checkout_datos('ec000000-0000-0000-0000-000000000001','distribucion','mensual',false,'{"terminos":true,"privacidad":true,"recurrente":true}')$q$,'55000');
 select pg_temp.check_((public.routero_portal_datos('ec000000-0000-0000-0000-000000000001')->>'cliente')='cus_A','Portal customer');
 select pg_temp.check_((pg_temp.cat()->>'facturacion')='true','Catalog knows billing exists');
+select pg_temp.check_((public.routero_mi_plan('ec000000-0000-0000-0000-000000000001')->>'facturacion')='true' and public.routero_mi_plan('ec000000-0000-0000-0000-000000000001')->>'estado'='activa','My plan shows Manage billing once the company has a Stripe customer, status unchanged (20261201000200)');
 select pg_temp.actor(2);
 select pg_temp.fail($q$select public.routero_portal_datos('ec000000-0000-0000-0000-000000000001')$q$,'42501');
 -- Cancelación al final del periodo: solo lectura, datos intactos

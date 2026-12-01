@@ -1,8 +1,9 @@
-/* Every page of the site except the 404. The HTML of each one comes from the existing generator (generador.js -> paginas.js, experiencia.js, legal.js);
-   this component renders nothing: src/pages/_document.tsx writes the <html lang>, <head> and <body> from the props below. */
+/* Every page of the site except the 404. The pages are described by sitio/datos.ts and written by the components of src/sitio/;
+   this component renders nothing: src/pages/_document.tsx writes the whole document from the `url` prop. */
 import type { GetStaticPathsResult, GetStaticPropsContext, GetStaticPropsResult, PageConfig } from "next";
-import { cargar, partir } from "../../generador.js";
-import type { ParametrosRuta, PartesPagina } from "../tipos";
+import { cargar } from "../sitio/datos.ts";
+import { escribirReferencia } from "../sitio/render.tsx";
+import type { ParametrosRuta, PropsPagina } from "../tipos";
 
 export const config: PageConfig = { unstable_runtimeJS: false }; // no <script> in the published HTML
 
@@ -11,14 +12,16 @@ export default function Pagina() {
 }
 
 export function getStaticPaths(): GetStaticPathsResult<ParametrosRuta> {
-  const { html } = cargar();
-  return { paths: [...html.keys()].map((u) => ({ params: { ruta: u.split("/").filter(Boolean) } })), fallback: false };
+  const { paginas } = cargar();
+  return { paths: paginas.map((p) => ({ params: { ruta: p.url.split("/").filter(Boolean) } })), fallback: false };
 }
 
-export function getStaticProps({ params }: GetStaticPropsContext<ParametrosRuta>): GetStaticPropsResult<PartesPagina> {
+export function getStaticProps({ params }: GetStaticPropsContext<ParametrosRuta>): GetStaticPropsResult<PropsPagina> {
   const partes = params!.ruta || []; // getStaticPaths always sends params; ruta is missing only for "/"
   const url = "/" + partes.join("/") + (partes.length ? "/" : "");
-  const pagina = cargar().html.get(url);
+  const datos = cargar();
+  const pagina = datos.paginas.find((p) => p.url === url);
   if (!pagina) return { notFound: true };
-  return { props: partir(pagina) };
+  escribirReferencia(datos, pagina);
+  return { props: { url } };
 }

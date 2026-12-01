@@ -1,0 +1,174 @@
+/* Pieces several pages share: support e-mail link, call-to-action band, special offer, receipt illustration, screenshot. */
+import { Fragment } from "react";
+import type { ReactNode } from "react";
+import { usarPagina } from "./contexto.tsx";
+import { partirEn } from "./textos.ts";
+
+/** <a href="mailto:SOPORTE">SOPORTE</a> (inside the Cloudflare email_off comments the page is wrapped in: envoltura.ts) */
+export function Correo() {
+  const { config } = usarPagina().ayudas;
+  return <a href={"mailto:" + config.SOPORTE}>{config.SOPORTE}</a>;
+}
+
+export function BandaCTA() {
+  const { t, urlAlta, ruta } = usarPagina().ayudas;
+  return (
+    <section className="banda" aria-labelledby="banda-h">
+      <div className="envoltura banda__in">
+        <div>
+          <h2 id="banda-h">{t("cta.h")}</h2>
+          <p>{t("cta.p")}</p>
+        </div>
+        <div className="acciones">
+          <a className="boton" href={urlAlta()} data-cta="trial">
+            {t("hero.cta")}
+          </a>
+          <a className="boton boton--claro" href={ruta("pricing")}>
+            {t("cta.more")}
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function Oferta() {
+  const { t, urlAlta, ruta } = usarPagina().ayudas;
+  return (
+    <section className="seccion seccion--menta" aria-labelledby="oferta-h">
+      <div className="envoltura">
+        <div className="oferta">
+          <div className="oferta__precio">
+            <p className="oferta__marca">{t("offer.badge")}</p>
+            <p className="oferta__monto">US$69</p>
+            <p className="oferta__periodo">{t("offer.period")}</p>
+            <p className="oferta__antes">
+              <span className="visualmente-oculto">{t("offer.wasSr") + " "}</span>
+              <s>US$198</s>
+            </p>
+          </div>
+          <div className="oferta__texto">
+            <h2 id="oferta-h" className="titulo-seccion">
+              {t("offer.h")}
+            </h2>
+            <p className="oferta__lead">{t("offer.p")}</p>
+            <p className="oferta__cond">{t("offer.terms")}</p>
+            <p className="oferta__nota">{t("offer.manual")}</p>
+            <div className="acciones">
+              <a className="boton" href={urlAlta()} data-cta="trial">
+                {t("offer.cta")}
+              </a>
+              <a className="oferta__enlace" href={ruta("refunds")}>
+                {t("offer.link")}
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Made-up receipt of the home page: decorative (aria-hidden), the figure itself is announced as an image. */
+export function Recibo() {
+  const { t } = usarPagina().ayudas;
+  return (
+    <figure className="recibo-bloque">
+      <div className="ranura" aria-hidden="true"></div>
+      <div className="recibo" role="img" aria-label={t("receipt.label")}>
+        <div className="recibo__papel" aria-hidden="true">
+          <p className="recibo__tienda">{t("receipt.store")}</p>
+          <p className="recibo__centro">
+            {t("receipt.title")}
+            <br />
+            {t("receipt.when")}
+          </p>
+          <hr className="recibo__linea" />
+          <p>
+            {t("receipt.customer")}
+            <br />
+            {t("receipt.address")}
+          </p>
+          <hr className="recibo__linea" />
+          <p className="recibo__fila">
+            <span>{t("receipt.l1")}</span>
+            <span>$110.88</span>
+          </p>
+          <p className="recibo__fila">
+            <span>{t("receipt.l2")}</span>
+            <span>$205.92</span>
+          </p>
+          <p className="recibo__fila">
+            <span>{t("receipt.l3")}</span>
+            <span>$65.94</span>
+          </p>
+          <hr className="recibo__linea" />
+          <p className="recibo__fila recibo__fila--total">
+            <span>{t("receipt.total")}</span>
+            <span>$382.74</span>
+          </p>
+          <p className="recibo__fila">
+            <span>{t("receipt.paid")}</span>
+            <span>$200.00</span>
+          </p>
+          <p className="recibo__fila">
+            <span>{t("receipt.due")}</span>
+            <span>$182.74</span>
+          </p>
+          <hr className="recibo__linea" />
+          <svg className="recibo__firma" viewBox="0 0 220 56" width="220" height="56" focusable="false">
+            <path
+              d="M6 40c14-30 22-34 24-24s-14 30-2 28 18-24 26-26c6-1-4 22 6 22s14-16 22-18c6-1 0 14 8 14s20-16 30-16c8 0 0 12 10 12 12 0 24-8 36-10"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <p className="recibo__centro">
+            {t("receipt.signed")}
+            <br />
+            {t("receipt.thanks")}
+          </p>
+        </div>
+      </div>
+      <figcaption className="recibo__pie">{t("receipt.caption")}</figcaption>
+    </figure>
+  );
+}
+
+/** A screenshot of the demos collection (nothing when the record is not published). `slug` is the record's slug. */
+export function Captura({ slug, clase }: { slug: string; clase: string }) {
+  const { ctx, ayudas } = usarPagina();
+  const r = ctx.contenido.demos.find((d) => d.slug === slug);
+  if (!r) return null;
+  const { lang } = ayudas;
+  return (
+    <figure className={"captura " + clase}>
+      <img src={r.image[lang]} width={r.width} height={r.height} loading="lazy" decoding="async" alt={r.alt[lang]} />
+      <figcaption>{r.title[lang]}</figcaption>
+    </figure>
+  );
+}
+
+/**
+ * Writes a text that has {markers} in it, putting a node in place of the first occurrence of each marker (in the order given).
+ * A marker the text does not have is skipped. This is how the links inside FAQ answers and the contact text are made.
+ */
+export function ConNodos({ texto, nodos }: { texto: string; nodos: Array<[marca: string, nodo: ReactNode]> }) {
+  let partes: ReactNode[] = [texto];
+  for (const [marca, nodo] of nodos) {
+    const i = partes.findIndex((p) => typeof p === "string" && partirEn(p, marca) !== null);
+    if (i < 0) continue;
+    const [antes, despues] = partirEn(partes[i] as string, marca)!;
+    partes = [...partes.slice(0, i), antes, nodo, despues, ...partes.slice(i + 1)];
+  }
+  return (
+    <>
+      {partes.map((p, i) => (
+        <Fragment key={i}>{p}</Fragment>
+      ))}
+    </>
+  );
+}

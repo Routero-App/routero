@@ -30,7 +30,7 @@ try {
     cp.execFileSync(process.execPath, [path.join(site, "build.js"), "--salida", out], { stdio: "pipe" });
   const stylesheet = (file) => {
     const html = fs.readFileSync(path.join(out, file), "utf8");
-    const match = html.match(/<link rel="stylesheet" href="([^"]+)">/);
+    const match = html.match(/<link rel="stylesheet" href="([^"]+)"\/?>/);
     assert.ok(match, file);
     return match[1];
   };

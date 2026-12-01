@@ -1,6 +1,6 @@
 # Editar contenido sin cambiar el diseño
 
-La web se genera desde registros JSON. No necesitas modificar `paginas.js`, `experiencia.js` ni las hojas de estilo para actualizar una función, pregunta, guía, solución, captura o novedad.
+La web se genera desde registros JSON. No necesitas modificar los componentes de `src/sitio/` ni las hojas de estilo para actualizar una función, pregunta, guía, solución, captura o novedad.
 
 ## Desde la interfaz de GitHub
 

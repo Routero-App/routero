@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """
-pruebas/revision_visual.py — Control de calidad visual y funcional (independiente del e2e de la app).
+pruebas/visual/revision_visual.py — Control de calidad visual y funcional (independiente del e2e de la app).
+Revisión informativa: corre en el grupo "visual" (node pruebas/correr.js --grupo visual), no bloquea un pull request.
 
 Uso:
-    python3 pruebas/revision_visual.py            # los 3 tamaños
-    python3 pruebas/revision_visual.py 1194       # solo un ancho
+    python3 pruebas/visual/revision_visual.py            # los 3 tamaños
+    python3 pruebas/visual/revision_visual.py 1194       # solo un ancho
 
 Qué hace:
   1. Abre index.html por file:// en Chrome, carga los datos de demostración y recorre TODAS
@@ -22,12 +23,14 @@ Sale con código ≠ 0 si algo falla. El detalle queda en pruebas/capturas/rev_r
 """
 import os, sys, json, re
 from playwright.sync_api import sync_playwright
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))   # las ayudas viven en pruebas/
 from ayuda_pagina import ruta_index
 from pos_ayuda import elegir_metodo
 from idioma_es import IDIOMA_ES
 from semilla_la_popular import INIT as SEMILLA_REAL, rutas_fotos   # the pilot's real catalog as fixture (privado/la-popular/)
 
-RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))   # app/
 CAPT = os.path.join(RAIZ, "pruebas", "capturas")
 os.makedirs(CAPT, exist_ok=True)
 URL = "file://" + ruta_index()

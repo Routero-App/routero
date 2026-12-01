@@ -83,7 +83,8 @@ Ayudas: `ayuda_pagina.js` (regenera y lee `out/index.html`), `ayuda_i18n.js`, `a
 | `e2e_impresion_sistema.py`, `e2e_splash.py`, `e2e_iframe.py`                                | Impresora del sistema, pantalla de arranque, la app dentro de un `<iframe>`                                         | 12 s, 27 s, 2 s             |
 
 Ayudas: `ayuda_pagina.py`, `pos_ayuda.py`, `idioma_es.py`, `semilla_la_popular.py` (inyecta el catálogo real del piloto como
-material de prueba), `servidor_pages.py` (sirve una carpeta con las cabeceras de su `_headers`).
+material de prueba), `ayuda_servidor.py` (un solo servidor local para las pruebas), `servidor_pages.py` (sirve una carpeta con
+las cabeceras de su `_headers`).
 
 Las pruebas usan ganchos que el runtime reconoce: `window.LP_SIN_SW`, `LP_SIN_SPLASH`, `LP_SIN_ASISTENTE`, `LP_SIN_LOGIN`,
 `LP_SIN_LEGAL`, `LP_IDIOMA_INICIAL` y `LP_SEMILLA_EJEMPLO`.
@@ -117,19 +118,43 @@ publican.
   solo día y la gráfica necesita dos, y los días 2 y 3 porque en "este mes" todavía no hay ningún cobro por Zelle del material de
   prueba. Ahora fija el reloj del navegador en un miércoles a mitad de mes (`AHORA`). El reloj tiene que estar en el pasado: con una
   fecha futura la app no llega a arrancar en esta prueba (probablemente porque la sesión del Supabase simulado parece vencida).
-- **`recibo_visual.py` y `revision_visual.py` no están en CI y hoy fallan.** Son revisiones visuales de noviembre de 2026 que sacan
+- **`visual/recibo_visual.py` y `visual/revision_visual.py` hoy fallan** (grupo visual, no bloquea). Son revisiones visuales de noviembre de 2026 que sacan
   capturas; algunos de sus selectores ya no existen. `revision_visual.py` sí detecta algo real: cuatro enlaces de 19 px de alto en
   Configuración.
-- **`capturas_tiendas.py` no es una prueba:** genera las capturas para las tiendas de apps.
+- **`capturas_tiendas.py` no es una prueba:** genera las capturas para las tiendas de apps. Se movió a
+  `app/app-nativa/scripts/`.
 - **`prueba_nativo.js` revisa `app/app-nativa/www` si la carpeta existe.** Si quedó armada con otras variables de Supabase (por
   ejemplo después de `npm run web`), la prueba falla porque la CSP copiada nombra otro proyecto. Borre `app/app-nativa/www` o
   vuelva a armarla con las mismas variables.
 
-## 9. CI hoy (`.github/workflows/pruebas.yml`)
+## 9. Grupos y CI
 
-Tres jobs en cada `pull_request` y en cada push a `test` y `prod`:
+El mapa de qué corre dónde es `app/pruebas/grupos.js` (cada entrada: comando, grupo y qué protege). `pruebas/prueba_grupos.js`
+falla si un recorrido de navegador queda fuera del mapa, si un comando nombra un archivo que no existe o si CI deja de usar los
+grupos.
 
-- `logica`: pruebas de Node de la app, de la web de venta y del catálogo del piloto; build local y de publicación; lo publicado
-  sin datos del piloto; el shim de Cloudflare; el envoltorio nativo.
-- `sql`: `supabase/pruebas/sql.sh` contra PostgreSQL 16.
-- `navegador`: 33 comandos de navegador, uno tras otro (1009 s en la medición local).
+```bash
+# desde app/
+node pruebas/correr.js                                  # solo las pruebas de Node (lo de siempre)
+node pruebas/correr.js --grupo humo --lista             # qué corre en cada pull request, sin correrlo
+node pruebas/correr.js --grupo humo                     # Node + 10 recorridos de navegador: 5 min 10 s
+node pruebas/correr.js --grupo completo --trabajadores 2   # Node + los 35 recorridos: 10 min 44 s de navegador con 2 a la vez
+node pruebas/correr.js --grupo visual                   # revisiones visuales (informativas)
+node pruebas/correr.js --grupo sql                      # supabase/pruebas/sql.sh (necesita PGURL)
+```
+
+Los recorridos que vuelven a armar `out/` o `dist/` (`arma: true`) corren siempre solos. Los registros de cada prueba quedan fuera
+del repositorio (carpeta temporal, o `--artefactos DIR`).
+
+| Evento                   | Qué corre                                                                                                                                                                 |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pull request             | `logica` (Node, tipos, formato, build local y de publicación, lo publicado) y el grupo **humo** de navegador. SQL solo si toca `supabase/` o el cliente de sincronización |
+| PR que toca pruebas o CI | Todo, como un push                                                                                                                                                        |
+| Push a `test` y `prod`   | `logica` con la app nativa, SQL y el grupo **completo** de navegador                                                                                                      |
+| Cada noche y a mano      | Lo mismo que un push y, además, el grupo **visual** (no bloquea)                                                                                                          |
+
+Las dependencias de npm quedan en caché entre corridas (`actions/setup-node`, `cache: npm`). El navegador es el Chrome del sistema
+del runner, así que no hay descarga de Playwright que guardar.
+
+Lo que no se hizo de lo pedido (ver el informe): los tamaños de pantalla siguen repetidos dentro de cada script y quedan unas 260
+esperas fijas (`wait_for_timeout`); cambiarlas es reescribir los recorridos.

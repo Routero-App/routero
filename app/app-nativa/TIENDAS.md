@@ -24,7 +24,7 @@ Quién: **M** = Matías · **C** = Claude/Codex (técnico). `[x]` hecho · `[ ]`
 - [x] C — `codemagic.yaml`: flujos Android (AAB firmado con keystore de Codemagic, variables `CM_KEYSTORE_*`) e iOS (firma automática con llave de App Store Connect), sin secretos en el repositorio, con nombres concretos (ya sin `<MARCADORES>`) y aviso por correo al terminar Android.
 - [x] C — Íconos y pantalla de arranque (todos los tamaños) desde el logo; gráficos de Google Play (`assets/play/icon-512.png`, `feature-1024x500.png`; `node scripts/generar-play.js`).
 - [x] C — Textos de permisos de cámara/fotos de iOS ahora en inglés + español. **Bluetooth: no se declara a propósito** (ver sección 7).
-- [x] C — Capturas inventadas en inglés (6 pantallas × 5 tamaños) en `app-nativa/capturas/` y su generador `pruebas/capturas_tiendas.py`.
+- [x] C — Capturas inventadas en inglés (6 pantallas × 5 tamaños) en `app-nativa/capturas/` y su generador `app-nativa/scripts/capturas_tiendas.py`.
 - [x] C — Ficha de las tiendas en inglés y español, notas para el revisor, etiquetas de privacidad y Data safety: [`FICHA_TIENDAS.md`](FICHA_TIENDAS.md).
 - [x] C — Eliminar cuenta dentro de la app (Configuración → Mi cuenta) y página pública `legal/eliminar-cuenta.html` (Apple 5.1.1(v), Google).
 

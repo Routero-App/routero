@@ -470,12 +470,9 @@ def correr(nombre, url, nav):
     ctx.close()
     if nombre == "index":
         # la sincronización del piloto exige HTTPS o localhost: se sirve la carpeta en http://localhost
-        import threading, http.server, functools
-        class Silencioso(http.server.SimpleHTTPRequestHandler):
-            def log_message(self, *a, **k): pass
+        from ayuda_servidor import servidor_estatico
         ruta_index()   # renders app/out if needed (the app page now comes from Next)
-        srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Silencioso, directory=RAIZ_INDEX))
-        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        srv, _ = servidor_estatico(RAIZ_INDEX)
         ctx = nav.new_context(viewport={"width": 1194, "height": 834})
         ctx.add_init_script(SEMILLA_REAL + IDIOMA_ES + "window.LP_SIN_ASISTENTE = true;" + ROUTERO_INIT)
         rutas_fotos(ctx)

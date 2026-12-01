@@ -1,18 +1,59 @@
-# Pruebas automáticas: corren en cada push a test y a prod.
-# Si alguna falla en test, no se pasa test a prod hasta arreglarla.
+# Pruebas automáticas.
+#   Pull request ............ humo: armado, Node, tipos, formato, lo publicado y los recorridos de navegador de humo.
+#                              SQL solo si el PR toca supabase/ o el cliente de sincronización. Todo, si toca las pruebas o este flujo.
+#   Push a test y a prod .... completo: lo anterior más todos los recorridos de navegador, SQL y la app nativa.
+#                              Si algo falla en test, no se pasa test a prod hasta arreglarlo.
+#   Cada noche y a mano ..... completo y, además, las revisiones visuales (informativas: no bloquean).
+# Qué hay en cada grupo: app/pruebas/grupos.js (node app/pruebas/correr.js --grupo humo --lista). Mapa: docs/PRUEBAS.md.
 name: Pruebas
 
 on:
   pull_request:
   push:
     branches: [test, prod]
+  schedule:
+    - cron: "23 7 * * *" # todas las noches, 07:23 UTC
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: pruebas-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  alcance:
+    name: Qué corre
+    runs-on: ubuntu-latest
+    outputs:
+      completo: ${{ steps.decidir.outputs.completo }}
+      sql: ${{ steps.decidir.outputs.sql }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - id: decidir
+        env:
+          EVENTO: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          completo=true; sql=true
+          if [ "$EVENTO" = "pull_request" ]; then
+            cambios=$(git diff --name-only "$BASE"...HEAD)
+            echo "$cambios"
+            completo=false; sql=false
+            if echo "$cambios" | grep -qE '^(\.github/workflows/|app/pruebas/|venta/pruebas/|supabase/pruebas/)'; then completo=true; fi
+            if echo "$cambios" | grep -qE '^(supabase/|app/public/js/(03-sync|04-sync-entidad|27-bases)\.js$|app/datos/plantillas/|app/pruebas/.*(_pg|_sql)\.js$)'; then sql=true; fi
+            if [ "$completo" = true ]; then sql=true; fi
+          fi
+          echo "completo=$completo" >> "$GITHUB_OUTPUT"
+          echo "sql=$sql" >> "$GITHUB_OUTPUT"
+          echo "completo=$completo sql=$sql"
+
   logica:
     name: Lógica, recibos, catálogo y armado
+    needs: alcance
     runs-on: ubuntu-latest
     env:
       # Publishing builds need a Supabase project: CI uses a FAKE one (nothing is contacted or deployed). The real values live
@@ -24,8 +65,19 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      - name: Dependencia de armado de la app (esbuild)
+          cache: npm
+          cache-dependency-path: |
+            app/package-lock.json
+            venta/package-lock.json
+            app/app-nativa/package-lock.json
+      - name: Dependencias de la app (Next, TypeScript, esbuild)
         run: npm ci --prefix app
+      - name: Tipos (esqueleto de Next y módulos del runtime con JSDoc) y formato
+        run: |
+          cd app
+          npm run typecheck
+          npm run typecheck:runtime
+          npm run format:check
       - name: Pruebas de Node (app, web de venta y datos privados del piloto)
         run: |
           node app/pruebas/correr.js
@@ -58,6 +110,7 @@ jobs:
       - name: Web de venta - mismo comando de Cloudflare Pages (los planes salen de las migraciones y se arma sin errores, con _headers)
         run: node herramientas/build-pages.js venta && test -f sitio-venta/dist/_headers
       - name: App nativa (Capacitor) sin SDKs - configuración, www y proyectos Android/iOS generados
+        if: needs.alcance.outputs.completo == 'true'
         run: |
           cd app/app-nativa
           npm ci
@@ -70,6 +123,8 @@ jobs:
 
   sql:
     name: Base de datos (PostgreSQL)
+    needs: alcance
+    if: needs.alcance.outputs.sql == 'true'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -92,72 +147,73 @@ jobs:
         run: bash supabase/pruebas/sql.sh
 
   navegador:
-    name: Recorrido completo en Chrome
+    name: Recorridos en Chrome
+    needs: alcance
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            app/package-lock.json
+            venta/package-lock.json
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
-      - name: Instalar Playwright (usa el Chrome del sistema) y esbuild
+      - name: Instalar Playwright (usa el Chrome del sistema) y las dependencias de la app
         run: pip install playwright==1.63.0 && npm ci --prefix app
-      - name: Plantillas de negocio (Supabase simulado)
-        run: node app/build.js && python app/pruebas/e2e_plantillas.py
-      - name: Custom fields and customer search (English and Spanish)
-        run: python app/pruebas/e2e_campos.py index dist
-      - name: Panel del dueño (Supabase simulado)
-        run: python app/pruebas/e2e_panel.py
-      - name: Reports del dueño en index (app/out) y dist (en/es, periodos, CSV, vendedor restringido; Supabase simulado)
-        run: python app/pruebas/e2e_reportes.py index dist
-      - name: Compact first sync in index and dist (simulated Supabase; older history on demand, fallback without the server function)
-        run: python app/pruebas/e2e_sync_compacto.py index dist
-      - name: Eliminar cuenta y empresa (Supabase simulado)
-        run: python app/pruebas/e2e_eliminar_cuenta.py
-      - name: Suscripciones y operador (Supabase simulado)
-        run: python app/pruebas/e2e_suscripciones.py
-      - name: Billing preview (simulated Supabase, en/es, mobile/native)
-        run: python app/pruebas/e2e_facturacion.py
-      - name: Billing screenshots
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: facturacion-vistas
-          path: app/pruebas/capturas/billing-*
-          retention-days: 7
-      - name: Web de venta (en/es, enlaces, CTAs, 0 peticiones externas, axe) - Chrome
-        run: python venta/pruebas/e2e_sitio_venta.py --capturas
-      - name: Web de venta - capturas de revisión
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: sitio-venta-capturas
-          path: venta/capturas-revision/
-          retention-days: 7
-      - name: Recorrido sobre la página renderizada por Next (app/out/index.html)
-        run: python app/pruebas/e2e.py index
-      - name: Armado y recorrido sobre dist/index.html
-        run: python app/pruebas/prueba_build.py && python app/pruebas/e2e.py dist
-      - name: Sitio publicado servido con las cabeceras de su dist/sitio/_headers (Cloudflare Pages) (arranque, service worker, registro, fotos, punto de venta, impresión; 0 violaciones)
-        run: python app/pruebas/e2e_csp.py
-      - name: System printing on the published site (Settings method/paper per device, window.print stubbed, native printer plugin stubbed, PassPRNT unchanged; 0 CSP violations)
-        run: python app/pruebas/e2e_impresion_sistema.py
-      - name: Recorrido extra y dentro de un iframe
-        run: python app/pruebas/e2e_extra.py && python app/pruebas/e2e_iframe.py
-      - name: Login y marca por empresa
-        run: python app/pruebas/e2e_login.py && python app/pruebas/e2e_login_crear.py && python app/pruebas/e2e_legal.py && python app/pruebas/e2e_marca.py && python app/pruebas/e2e_perfiles.py && python app/pruebas/e2e_precio_sin_lista.py && python app/pruebas/e2e_pos.py index dist && python app/pruebas/e2e_personalizar.py && python app/pruebas/e2e_splash.py && python app/pruebas/e2e_empresa_vacia.py && python app/pruebas/e2e_traer_piloto.py && python app/pruebas/e2e_bases.py
-      - name: Accesibilidad (axe-core, texto al 150 %, movimiento reducido, botones grandes) sobre app/out/index.html y dist/index.html
-        run: node app/build.js && python app/pruebas/e2e_accesibilidad.py index dist
-      - name: Idiomas (inglés por defecto, cambio a español, formatos, recibo y pantalla de entrada)
-        run: python app/pruebas/e2e_idioma.py index && python app/pruebas/e2e_idioma.py dist
-      - name: Fotos de referencia (miniaturas, visor, subida y caché)
-        run: python privado/la-popular/pruebas/prueba_emparejar.py && python app/pruebas/e2e_fotos.py && python app/pruebas/e2e_fotos_storage.py
-      - name: Guardar capturas si algo falla
+      - name: Humo - recorridos de cada pull request (app/pruebas/grupos.js)
+        if: needs.alcance.outputs.completo != 'true'
+        run: node app/pruebas/correr.js --grupo humo --solo navegador --artefactos "$RUNNER_TEMP/pruebas"
+      - name: Completo - todos los recorridos (app/pruebas/grupos.js)
+        if: needs.alcance.outputs.completo == 'true'
+        run: node app/pruebas/correr.js --grupo completo --solo navegador --artefactos "$RUNNER_TEMP/pruebas"
+      - name: Guardar registros y capturas si algo falla
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: capturas
-          path: app/pruebas/capturas/
+          name: recorridos-fallidos
+          path: |
+            ${{ runner.temp }}/pruebas/
+            app/pruebas/capturas/
+          retention-days: 7
+      - name: Capturas de revisión (vista de cobro y web de venta)
+        if: always() && needs.alcance.outputs.completo == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: capturas-revision
+          path: |
+            app/pruebas/capturas/billing-*
+            venta/capturas-revision/
+          retention-days: 7
+
+  visual:
+    name: Revisiones visuales (informativas)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - name: Instalar Playwright y las dependencias de la app
+        run: pip install playwright==1.63.0 && npm ci --prefix app && node app/build.js
+      - name: Revisión de pantallas y de recibos (hoy fallan; ver docs/PRUEBAS.md, fallos conocidos)
+        run: node app/pruebas/correr.js --grupo visual --artefactos "$RUNNER_TEMP/pruebas"
+      - name: Guardar capturas y registros
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: revision-visual
+          path: |
+            ${{ runner.temp }}/pruebas/
+            app/pruebas/capturas/
           retention-days: 7

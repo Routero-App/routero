@@ -117,7 +117,7 @@ node pruebas/prueba_recibo.js     # recibos: ningún renglón pasa del ancho (32
 python3 pruebas/e2e.py            # de punta a punta en Chrome sobre out/index.html (la página renderizada por Next) y dist/index.html
 python3 pruebas/e2e.py index      #   solo out/index.html (se regenera sola con render-next.js si hace falta)
 python3 pruebas/e2e.py dist       #   solo dist/index.html (antes: node build.js)
-python3 pruebas/recibo_visual.py  # revisión visual manual (no está en CI): recibos en Chrome a 576/832 px + capturas pruebas/capturas/recibo_*.png
+python3 pruebas/visual/recibo_visual.py  # revisión visual (grupo "visual", no bloquea): recibos en Chrome a 576/832 px + capturas pruebas/capturas/recibo_*.png
 python3 pruebas/prueba_build.py   # corre build.js y prueba dist/index.html y dist/sitio/ (ver §6)
 ```
 

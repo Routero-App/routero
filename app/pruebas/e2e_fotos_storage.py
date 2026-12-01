@@ -1,12 +1,10 @@
 """Dos dispositivos independientes: cola real, fotos privadas, visor y copia IndexedDB offline.
 Supabase simulado en memoria. Nunca permite peticiones a proyectos reales."""
-import functools
-import http.server
 import json
 import os
-import threading
 from playwright.sync_api import sync_playwright
 from idioma_es import IDIOMA_ES
+from ayuda_servidor import servidor_estatico
 from ayuda_pagina import ruta_index, RAIZ_INDEX
 from semilla_la_popular import INIT as SEMILLA_REAL, rutas_fotos   # the pilot's real catalog as fixture (privado/la-popular/)
 
@@ -71,12 +69,8 @@ def contexto(nav, url):
     return ctx, p
 
 def main():
-    class Silencioso(http.server.SimpleHTTPRequestHandler):
-        def log_message(self, *args):
-            pass
     ruta_index()   # renders app/out if needed (the app page now comes from Next)
-    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Silencioso, directory=RAIZ_INDEX))
-    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    srv, _ = servidor_estatico(RAIZ_INDEX)
     try:
         with sync_playwright() as pw:
             nav = pw.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])

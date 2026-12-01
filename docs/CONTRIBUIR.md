@@ -80,7 +80,7 @@ Solo hay dos ramas: **`prod`** (lo publicado) y **`test`** (donde todos trabajam
 
 - **Login y roles.** Hoy cada iPad entra con un usuario de prueba (`prueba1@routero.app`, `prueba2@routero.app`) registrado como dispositivo en `lp_private.devices`. En el diseño multiempresa (`supabase/migrations/`) el acceso va por `public.membresias` con roles (dueño, despacho, vendedor, chofer) y las políticas RLS ya filtran por empresa. El login nuevo debe leer la membresía del usuario y mostrar/ocultar pantallas según el rol.
 - **Bases de datos.** Partir de `supabase/migrations/20261125000500_routero_esquema.sql`. Lo que falta según la revisión del 14 nov: escrituras para ventas, líneas, pagos, movimientos, rutas, membresías e invitaciones (RPC transaccionales), y que cada empresa conserve al menos un dueño activo. Pruebas SQL en `supabase/pruebas/` que fallen si algo se cuela entre empresas.
-- **Retoques de interfaz.** La app se usa en iPad horizontal (1194×834) y teléfono (390×844). Áreas táctiles ≥ 44 px; está pensada para un usuario mayor y poco técnico: letra grande, pocos pasos. `python3 app/pruebas/revision_visual.py` saca capturas de todas las pantallas (revisión manual, fuera de CI; hoy reporta fallos por selectores viejos: ver [`PRUEBAS.md`](PRUEBAS.md), sección 8).
+- **Retoques de interfaz.** La app se usa en iPad horizontal (1194×834) y teléfono (390×844). Áreas táctiles ≥ 44 px; está pensada para un usuario mayor y poco técnico: letra grande, pocos pasos. `python3 app/pruebas/visual/revision_visual.py` saca capturas de todas las pantallas (revisión manual, fuera de CI; hoy reporta fallos por selectores viejos: ver [`PRUEBAS.md`](PRUEBAS.md), sección 8).
 
 ## 7. Aviso importante: `supabase/migrations/` mezcla el piloto y Routero
 

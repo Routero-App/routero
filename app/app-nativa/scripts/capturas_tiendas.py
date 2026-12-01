@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """
-pruebas/capturas_tiendas.py — Capturas de pantalla para App Store Connect y Google Play, SOLO con material inventado.
+app-nativa/scripts/capturas_tiendas.py — Capturas de pantalla para App Store Connect y Google Play, SOLO con material inventado.
+Es una herramienta, no una prueba: genera las imágenes de app-nativa/capturas/ (ver TIENDAS.md).
 
-Uso:  python3 pruebas/capturas_tiendas.py [carpeta_de_salida]        (por omisión app-nativa/capturas/)
+Uso (desde app/):  python3 app-nativa/scripts/capturas_tiendas.py [carpeta_de_salida]        (por omisión app-nativa/capturas/)
 
 Qué hace
   1. Copia la app a una carpeta temporal y corre allí `node build.js` (the app source only carries the neutral seed: no catalog,
@@ -20,9 +21,9 @@ import os, re, sys, shutil, subprocess, tempfile
 from playwright.sync_api import sync_playwright
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-RAIZ = os.path.dirname(AQUI)
-sys.path.insert(0, AQUI)
-import e2e_login as L   # noqa: E402  (servidor Supabase simulado)
+RAIZ = os.path.dirname(os.path.dirname(AQUI))   # app/
+sys.path.insert(0, os.path.join(RAIZ, "pruebas"))
+import e2e_login as L   # noqa: E402  (servidor Supabase simulado, el de las pruebas)
 
 SALIDA = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(RAIZ, "app-nativa", "capturas")
 SEMILLA = 20261201

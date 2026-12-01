@@ -762,3 +762,41 @@ dist/sitio idéntico            (22 archivos, build 88e510d932b4: los mismos byt
 out/index.html idéntico
 typecheck:runtime OK           (0 errores con noImplicitAny)
 ```
+
+## Fase 7. Racionalización de pruebas y CI
+
+No se borró ninguna prueba. Se ordenó qué corre y cuándo.
+
+- **Mapa de pruebas** `app/pruebas/grupos.js`: 40 entradas con su comando, su grupo (humo, completo, visual, sql) y qué protegen.
+  `prueba_grupos.js` (nueva) vigila que ningún recorrido quede fuera y que CI use los grupos.
+- **Corredor** `app/pruebas/correr.js`: sin argumentos hace exactamente lo de antes (la salida se comparó línea a línea con la del
+  corredor anterior: idéntica, 47 líneas). Nuevo: `--grupo`, `--lista`, `--solo node|navegador`, `--trabajadores N`,
+  `--artefactos DIR`. Las pruebas que vuelven a armar corren solas.
+- **Un solo servidor local** `app/pruebas/ayuda_servidor.py`, usado por las cuatro pruebas que tenían el suyo (`e2e_login.py`,
+  `e2e_fotos.py`, `e2e_fotos_storage.py`, `prueba_build.py`).
+- **Movidos** (con `git mv`): `revision_visual.py` y `recibo_visual.py` a `app/pruebas/visual/` (la salida de los dos es la misma
+  antes y después del traslado; siguen fallando como en la línea base); `capturas_tiendas.py` a `app/app-nativa/scripts/`.
+- **CI** (`.github/workflows/pruebas.yml`): un job `alcance` decide qué corre. En un PR: `logica` (ahora también tipos y formato)
+  y el grupo humo de navegador; SQL solo si el PR toca `supabase/` o el cliente de sincronización. En push a `test`/`prod`, cada
+  noche y a mano: todo. Las revisiones visuales, solo de noche o a mano, sin bloquear. Caché de npm. Registros de los recorridos
+  fallidos como artefacto.
+
+### Puerta 7
+
+```
+node pruebas/correr.js --grupo humo                      → Todo en verde (grupo humo, 309.7 s)
+node pruebas/correr.js --grupo completo --solo navegador --trabajadores 2
+                                                          → 35 de 35 OK, Todo en verde (644.3 s)
+node pruebas/prueba_grupos.js                             → ✓ Mapa de pruebas: 5 comprobaciones en verde
+```
+
+| Tiempo de navegador    | Antes (33 comandos en serie) | Ahora                                |
+| ---------------------- | ---------------------------- | ------------------------------------ |
+| Pull request           | 1009 s                       | 10 recorridos de humo: unos 260 s    |
+| Push a `test` / `prod` | 1009 s                       | 644 s con 2 a la vez (35 recorridos) |
+
+Cobertura crítica: el grupo humo incluye armado y uso sin internet, recorrido principal, punto de venta, inicio de sesión, legal,
+eliminación de cuenta, sincronización, accesibilidad y CSP; todo lo demás sigue corriendo en cada push a `test` y `prod`.
+
+No hecho: tamaños de pantalla como proyectos de Playwright y quitar las ~260 esperas fijas; exige reescribir los recorridos y
+cambiaría las pruebas que protegen esta modernización. Queda como trabajo aparte.

@@ -62,22 +62,22 @@ Ayudas: `ayuda_pagina.js` (regenera y lee `out/index.html`), `ayuda_i18n.js`, `a
 
 ## 4. Recorridos de navegador de la app (`app/pruebas/*.py`)
 
-| Archivo                                                                                     | Qué protege                                                                                                         | Tiempo                              |
-| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| `e2e.py`                                                                                    | El recorrido completo: cliente, producto, venta, recibo, pago, entrega, anulación, impresión, respaldo y recarga    | 50 s por modo                       |
-| `prueba_build.py`                                                                           | `dist/index.html` abre por `file://` sin pedir nada más; `dist/sitio` instala el service worker y abre sin internet | unos 9 s                            |
-| `e2e_csp.py`                                                                                | El sitio publicado con sus cabeceras: 0 violaciones, y la política bloquea de verdad un script inyectado            | 11 s                                |
-| `e2e_login.py`, `e2e_login_crear.py`, `e2e_perfiles.py`                                     | Inicio de sesión, empresas, invitaciones, enlace de alta desde la web de venta, botones por permiso                 | 39 s, 6 s, 8 s                      |
-| `e2e_legal.py`, `e2e_eliminar_cuenta.py`                                                    | Aceptación legal y eliminación de cuenta                                                                            | 8 s, 5 s                            |
-| `e2e_pos.py`, `e2e_extra.py`, `e2e_precio_sin_lista.py`                                     | Punto de venta, cotizaciones, edición de ventas, alerta de precio sin lista                                         | 49 s, 27 s, 19 s                    |
-| `e2e_idioma.py`                                                                             | Inglés por defecto, cambio a español, formatos, recibo                                                              | 144 s por modo                      |
-| `e2e_accesibilidad.py`                                                                      | axe-core sin violaciones serias, texto al 150 %, movimiento reducido, botones grandes, foco en diálogos             | 124 s                               |
-| `e2e_marca.py`, `e2e_personalizar.py`, `e2e_plantillas.py`, `e2e_campos.py`, `e2e_bases.py` | Personalización por empresa                                                                                         | 16 s, 18 s, 17 s, 14 s, 9 s         |
-| `e2e_reportes.py`, `e2e_panel.py`                                                           | Reportes y panel del dueño                                                                                          | 2 s (hoy falla, ver sección 8), 5 s |
-| `e2e_sync_compacto.py`, `e2e_empresa_vacia.py`, `e2e_traer_piloto.py`, `e2e_importar.py`    | Primera sincronización, empresa nueva, traer datos del piloto, importar CSV                                         | 8 s, 8 s, 38 s, 11 s                |
-| `e2e_suscripciones.py`, `e2e_facturacion.py`                                                | Planes y cobro                                                                                                      | 4 s, 24 s                           |
-| `e2e_fotos.py`, `e2e_fotos_storage.py`                                                      | Fotos de referencia y fotos privadas                                                                                | 12 s, 2 s                           |
-| `e2e_impresion_sistema.py`, `e2e_splash.py`, `e2e_iframe.py`                                | Impresora del sistema, pantalla de arranque, la app dentro de un `<iframe>`                                         | 12 s, 27 s, 2 s                     |
+| Archivo                                                                                     | Qué protege                                                                                                         | Tiempo                      |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| `e2e.py`                                                                                    | El recorrido completo: cliente, producto, venta, recibo, pago, entrega, anulación, impresión, respaldo y recarga    | 50 s por modo               |
+| `prueba_build.py`                                                                           | `dist/index.html` abre por `file://` sin pedir nada más; `dist/sitio` instala el service worker y abre sin internet | unos 9 s                    |
+| `e2e_csp.py`                                                                                | El sitio publicado con sus cabeceras: 0 violaciones, y la política bloquea de verdad un script inyectado            | 11 s                        |
+| `e2e_login.py`, `e2e_login_crear.py`, `e2e_perfiles.py`                                     | Inicio de sesión, empresas, invitaciones, enlace de alta desde la web de venta, botones por permiso                 | 39 s, 6 s, 8 s              |
+| `e2e_legal.py`, `e2e_eliminar_cuenta.py`                                                    | Aceptación legal y eliminación de cuenta                                                                            | 8 s, 5 s                    |
+| `e2e_pos.py`, `e2e_extra.py`, `e2e_precio_sin_lista.py`                                     | Punto de venta, cotizaciones, edición de ventas, alerta de precio sin lista                                         | 49 s, 27 s, 19 s            |
+| `e2e_idioma.py`                                                                             | Inglés por defecto, cambio a español, formatos, recibo                                                              | 144 s por modo              |
+| `e2e_accesibilidad.py`                                                                      | axe-core sin violaciones serias, texto al 150 %, movimiento reducido, botones grandes, foco en diálogos             | 124 s                       |
+| `e2e_marca.py`, `e2e_personalizar.py`, `e2e_plantillas.py`, `e2e_campos.py`, `e2e_bases.py` | Personalización por empresa                                                                                         | 16 s, 18 s, 17 s, 14 s, 9 s |
+| `e2e_reportes.py`, `e2e_panel.py`                                                           | Reportes y panel del dueño                                                                                          | 9 s (los dos modos), 5 s    |
+| `e2e_sync_compacto.py`, `e2e_empresa_vacia.py`, `e2e_traer_piloto.py`, `e2e_importar.py`    | Primera sincronización, empresa nueva, traer datos del piloto, importar CSV                                         | 8 s, 8 s, 38 s, 11 s        |
+| `e2e_suscripciones.py`, `e2e_facturacion.py`                                                | Planes y cobro                                                                                                      | 4 s, 24 s                   |
+| `e2e_fotos.py`, `e2e_fotos_storage.py`                                                      | Fotos de referencia y fotos privadas                                                                                | 12 s, 2 s                   |
+| `e2e_impresion_sistema.py`, `e2e_splash.py`, `e2e_iframe.py`                                | Impresora del sistema, pantalla de arranque, la app dentro de un `<iframe>`                                         | 12 s, 27 s, 2 s             |
 
 Ayudas: `ayuda_pagina.py`, `pos_ayuda.py`, `idioma_es.py`, `semilla_la_popular.py` (inyecta el catálogo real del piloto como
 material de prueba), `servidor_pages.py` (sirve una carpeta con las cabeceras de su `_headers`).
@@ -110,8 +110,10 @@ publican.
 
 ## 8. Fallos conocidos
 
-- **`e2e_reportes.py` falla el día 1 de cada mes.** Elige el periodo "este mes" y espera una gráfica, que solo se dibuja con dos o
-  más días. Depende de la fecha del sistema, no de la app.
+- **`e2e_reportes.py` ya no depende de la fecha.** Fallaba los tres primeros días de cada mes: el día 1 porque "este mes" tiene un
+  solo día y la gráfica necesita dos, y los días 2 y 3 porque en "este mes" todavía no hay ningún cobro por Zelle del material de
+  prueba. Ahora fija el reloj del navegador en un miércoles a mitad de mes (`AHORA`). El reloj tiene que estar en el pasado: con una
+  fecha futura la app no llega a arrancar en esta prueba (probablemente porque la sesión del Supabase simulado parece vencida).
 - **`recibo_visual.py` y `revision_visual.py` no están en CI y hoy fallan.** Son revisiones visuales de noviembre de 2026 que sacan
   capturas; algunos de sus selectores ya no existen. `revision_visual.py` sí detecta algo real: cuatro enlaces de 19 px de alto en
   Configuración.

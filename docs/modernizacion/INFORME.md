@@ -324,3 +324,36 @@ es después  franja de la venta de prueba: «*** PRUEBA - SIN VALOR ***»   | t�
   `e2e_impresion_sistema.py`, `e2e_csp.py`, `e2e_iframe.py`, `prueba_build.py` y `e2e_pos.py index dist` en verde.
 - **Capturas:** 176 de 176 iguales en los dos modos (ninguna de las pantallas capturadas muestra un recibo).
 - Un recibo real no cambia: la franja solo sale en ventas y pagos marcados como de prueba.
+
+## Prueba adelantada de la fase 7: `e2e_reportes.py` deja de depender de la fecha
+
+Se adelantó porque bloqueaba la verificación en GitHub: en la CI real del primer push, el paso de `e2e_reportes.py` falló y
+GitHub **se saltó los 14 pasos de navegador que venían después**. Solo cambia la prueba.
+
+Lo que se midió, moviendo el reloj del navegador por octubre de 2026 (modo `index`):
+
+```
+2026-10-01 →   FALLA: assert pg.locator("#rep-cuerpo svg.rep-grafica rect").count() >= 1
+2026-10-02 →   FALLA: assert "Payments by method" in t and "Zelle" in t, t[:400]
+2026-10-03 →   FALLA: assert "Payments by method" in t and "Zelle" in t, t[:400]
+2026-10-04 → TODO EN VERDE
+2026-10-05 → TODO EN VERDE
+2026-10-06 → TODO EN VERDE
+2026-10-07 → TODO EN VERDE
+2026-10-08 → TODO EN VERDE
+2026-10-10 → TODO EN VERDE
+2026-10-15 → TODO EN VERDE
+2026-10-18 → TODO EN VERDE
+2026-10-25 → TODO EN VERDE
+2026-10-31 → TODO EN VERDE
+```
+
+La prueba fallaba **los tres primeros días de cada mes**, no solo el día 1 como decía la línea base: el día 1 por la gráfica (un
+solo día en "este mes") y los días 2 y 3 porque todavía no hay cobros por Zelle en "este mes". No es un defecto de la app.
+
+Arreglo: `pg.clock.install(time=AHORA)` con `AHORA = "2026-11-18T15:30:00"` en los dos contextos de la prueba. El tiempo sigue
+corriendo; solo cambia el punto de partida. La fecha fija está en el pasado a propósito: con una fecha futura respecto al reloj
+real la app no llega a arrancar en esta prueba (se queda esperando `body.listo`). No se investigó la causa; lo más probable es
+que la sesión que entrega el Supabase simulado, fechada con el reloj real, parezca vencida.
+
+Resultado hoy, 1 de diciembre: `python app/pruebas/e2e_reportes.py index dist` → "TODO EN VERDE" en los dos modos (9 s).

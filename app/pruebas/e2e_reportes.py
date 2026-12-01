@@ -17,6 +17,9 @@ import e2e_login as L
 
 RAIZ, CAP = L.RAIZ, L.CAP
 INGLES = 'window.LP_IDIOMA_INICIAL = "en"; window.LP_SEMILLA_EJEMPLO = 4242;'
+# Reloj fijo del navegador: los reportes dependen de la fecha de hoy. El día 1, "este mes" tiene un solo día y la gráfica no se dibuja
+# (hace falta más de un día), así que la prueba fallaba el primer día de cada mes. Un miércoles a mitad de mes; el tiempo sigue corriendo.
+AHORA = "2026-11-18T15:30:00"
 
 
 def ir(pg, ruta, selector):
@@ -45,7 +48,7 @@ def correr(nombre, url, nav):
     errores = []
 
     # ---- 1) dueño, inglés, material de prueba inventado ----
-    ctx, pg = L.nuevo(nav, falso, INGLES)
+    ctx, pg = L.nuevo(nav, falso, INGLES); pg.clock.install(time=AHORA)
     L.entrar(pg, url, "dueno@x.com", "clave1234"); pg.wait_for_selector("body.listo"); pg.wait_for_selector("#nav-lateral .nav-item")
     assert pg.evaluate("() => LP.i18n.idioma()") == "en"
     assert pg.evaluate("() => LP.datos.cargarDemo()") is True
@@ -149,7 +152,7 @@ def correr(nombre, url, nav):
     errores += pg.errores; ctx.close()
 
     # ---- 2) vendedor restringido: propias del día, sin costos ni saldos ----
-    ctx, pg = L.nuevo(nav, falso, INGLES)
+    ctx, pg = L.nuevo(nav, falso, INGLES); pg.clock.install(time=AHORA)
     L.entrar(pg, url, "vende@x.com", "clave1234"); pg.wait_for_selector("body.listo")
     L.producto_real(pg)
     pg.evaluate("() => { LP.datos.productos()[0].variantes[0].costo = 700; }")   # hay costo en el dispositivo, pero el perfil no lo puede ver

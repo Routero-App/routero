@@ -44,7 +44,9 @@ class Facturacion(Suscripciones):
 def run(kind,url,browser,lang):
     fake=Facturacion();ctx,pg=L.nuevo(browser,fake,'window.LP_IDIOMA_INICIAL="'+lang+'";')
     L.entrar(pg,url,"dueno@x.com","clave1234");pg.wait_for_selector("body.listo")
-    pg.evaluate("location.hash='#/plan'");pg.locator('a[href="#/plan/billing"]').click()
+    pg.evaluate("location.hash='#/plan'");expect(pg.locator('a[href="#/plan/billing"]')).to_be_visible()
+    assert pg.locator("#plan-portal").count()==0,"no Stripe customer: no Manage billing on My plan"
+    pg.locator('a[href="#/plan/billing"]').click()
     expect(pg.locator("#fact-summary")).to_be_visible()
     assert fake.catalog_calls[-1]=={"p_empresa":"e-1"}
     assert pg.locator('[name="fact-plan"]:checked').input_value()=="distribucion"
@@ -175,6 +177,15 @@ def run_live(kind,url,browser,lang):
     pg.evaluate("location.hash='#/plan/billing'");expect(pg.locator("#fact-portal")).to_be_visible()
     with pg.expect_navigation(url="https://billing.stripe.com/**"):pg.click("#fact-portal")
     assert fake.fn_calls[-1][0]=="portal-facturacion" and fake.fn_calls[-1][1]=={"empresa_id":"e-1"}
+    assert not fake.externas,fake.externas
+    # Same portal straight from My plan (where Stripe Checkout returns), and a server refusal shows its message there
+    pg.goto(url);pg.wait_for_selector("body.listo");pg.evaluate("location.hash='#/plan'")
+    expect(pg.locator("#plan-portal")).to_be_visible()
+    fake.fn_status=409;n=len(fake.fn_calls);pg.click("#plan-portal")
+    expect(pg.locator("#plan-portal-err")).to_contain_text("Online payments are not enabled yet");expect(pg.locator("#plan-portal")).to_be_enabled()
+    fake.fn_status=200
+    with pg.expect_navigation(url="https://billing.stripe.com/**"):pg.click("#plan-portal")
+    assert fake.fn_calls[-1][0]=="portal-facturacion" and fake.fn_calls[-1][1]=={"empresa_id":"e-1"} and len(fake.fn_calls)==n+2
     assert not fake.externas,fake.externas
     ctx.close()
     print("✓ "+kind+" "+lang+": live checkout (consents, yearly, plan not online, server refusal, Stripe-only redirect, portal, return notice, new-customer offer)",flush=True)

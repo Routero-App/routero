@@ -19,7 +19,7 @@ class Suscripciones(L.Falso):
         if nombre not in names:return super().manejar(route,req)
         if req.method=="OPTIONS":return route.fulfill(status=204,headers=L.CORS)
         args=json.loads(req.post_data or "{}")
-        d={"empresa_id":"e-1","empresa":"Example <company>","plan_id":"prueba","plan":"Trial","estado":self.estado,"solo_lectura":self.estado=="suspendida","version":self.version,"modulos":["inventario","entregas","cobros","impuestos","pedidoMinimo","preciosCliente","cotizaciones","impresion","fotos","zonas","camiones","reportes","importar","sheets"],"usuarios":5,"usuarios_usados":1,"dispositivos":3,"dispositivos_usados":1,"notas":"","fin_prueba":None,"proximo_cobro":None,"contacto":"support@example.com"}
+        d={"empresa_id":"e-1","empresa":"Example <company>","plan_id":"prueba","plan":"Trial","estado":self.estado,"solo_lectura":self.estado=="suspendida","version":self.version,"modulos":["inventario","entregas","cobros","impuestos","pedidoMinimo","preciosCliente","cotizaciones","impresion","fotos","zonas","camiones","reportes","importar","sheets"],"usuarios":5,"usuarios_usados":1,"dispositivos":3,"dispositivos_usados":1,"notas":"","fin_prueba":None,"proximo_cobro":None,"contacto":"support@example.com","facturacion":getattr(self,"facturacion",False)}
         status=200
         if nombre.startswith("routero_operador_") and not self.operador:
             data={"message":"Operator access required","code":"42501"};status=403

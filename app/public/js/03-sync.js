@@ -1,14 +1,18 @@
-var LP = window.LP = window.LP || {};
+var LP = (window.LP = window.LP || {});
 
 LP.sync = (function () {
   "use strict";
   var config = window.LP_SUPABASE || {};
   var activo = !!(config.url && config.publishableKey && !window.LP_SIN_SW);
-  var cliente, sesion, ocupado = false, canal, conflicto = false;
+  var cliente,
+    sesion,
+    ocupado = false,
+    canal,
+    conflicto = false;
   var texto = LP.t("sync.1");
   var estado;
   var proyecto;
-  var reintentos = LP.util.crearReintentos({ base: 15000 });   // retroceso ante 429/5xx/57014 (ver LP.util.esSobrecarga)
+  var reintentos = LP.util.crearReintentos({ base: 15000 }); // retroceso ante 429/5xx/57014 (ver LP.util.esSobrecarga)
 
   async function iniciar() {
     if (!activo) return;
@@ -19,11 +23,13 @@ LP.sync = (function () {
     if (location.protocol !== "https:" && location.hostname !== "localhost") throw new Error(LP.t("sync.3"));
     if (!navigator.locks || !crypto.randomUUID || !AbortSignal.timeout) throw new Error(LP.t("sync.4"));
     await new Promise(function (ok, mal) {
-      navigator.locks.request("lapopular-sync", { ifAvailable: true }, function (lock) {
-        if (!lock) return mal(new Error(LP.t("sync.5")));
-        ok();
-        return new Promise(function () {});
-      }).catch(mal);
+      navigator.locks
+        .request("lapopular-sync", { ifAvailable: true }, function (lock) {
+          if (!lock) return mal(new Error(LP.t("sync.5")));
+          ok();
+          return new Promise(function () {});
+        })
+        .catch(mal);
     });
   }
 
@@ -37,13 +43,18 @@ LP.sync = (function () {
 
   async function rpc(nombre, argumentos) {
     var r = await cliente.rpc(nombre, argumentos).abortSignal(AbortSignal.timeout(15000));
-    if (r.error) { var e = new Error(r.error.message); e.code = r.error.code || ""; e.status = r.status || 0; throw e; }
+    if (r.error) {
+      var e = new Error(r.error.message);
+      e.code = r.error.code || "";
+      e.status = r.status || 0;
+      throw e;
+    }
     return r.data;
   }
 
   async function sincronizar() {
     if (!sesion || ocupado || !estado) return;
-    if (reintentos.enEspera()) return;   // servidor sobrecargado: lo pendiente sigue en cola y sale en el primer ciclo tras la espera
+    if (reintentos.enEspera()) return; // servidor sobrecargado: lo pendiente sigue en cola y sale en el primer ciclo tras la espera
     ocupado = true;
     try {
       while (estado.pendientes.length) {
@@ -72,16 +83,20 @@ LP.sync = (function () {
         if (LP.datos.estado() !== "guardado") throw new Error(LP.t("sync.a"));
         // No cerrar un formulario ni sobrescribir el borrador del punto de venta.
         var ruta = LP.ui.ruta();
-        if (ruta && /^(inicio|ventas|entregas)$/.test(ruta.nombre) &&
-            !document.querySelector("#capa-modales [role=dialog]") &&
-            !document.activeElement?.matches("input, select, textarea, [contenteditable]")) LP.ui.refrescar();
+        if (
+          ruta &&
+          /^(inicio|ventas|entregas)$/.test(ruta.nombre) &&
+          !document.querySelector("#capa-modales [role=dialog]") &&
+          !document.activeElement?.matches("input, select, textarea, [contenteditable]")
+        )
+          LP.ui.refrescar();
         else LP.ui.toast(LP.t("sync.b"));
       }
       await reservarNumeros();
       reintentos.exito();
       mostrar(estado.pendientes.length ? LP.t("sync.c") : LP.t("sync.d"));
     } catch (e) {
-      reintentos.fallo(e);   // sobrecarga: la operación NO se quita de la cola (sólo se quita tras "applied")
+      reintentos.fallo(e); // sobrecarga: la operación NO se quita de la cola (sólo se quita tras "applied")
       mostrar(LP.t("sync.e") + " " + e.message + " " + LP.t("sync.f") + " " + estado.pendientes.length);
     } finally {
       ocupado = false;
@@ -89,7 +104,8 @@ LP.sync = (function () {
   }
 
   /* Mantiene un bloque de números reservado en el servidor para trabajar sin conexión. */
-  var BLOQUE = 50, MINIMO = 15;
+  var BLOQUE = 50,
+    MINIMO = 15;
   async function reservarNumeros() {
     if (!LP.datos.agregarRango) return;
     var cambio = false;
@@ -107,11 +123,20 @@ LP.sync = (function () {
 
   function escuchar() {
     if (canal) return;
-    canal = cliente.channel("lapopular-sync").on("postgres_changes", {
-      event: "UPDATE", schema: "public", table: "lp_sync_signal"
-    }, sincronizar).subscribe(function (status) {
-      if (status === "SUBSCRIBED") sincronizar();
-    });
+    canal = cliente
+      .channel("lapopular-sync")
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "lp_sync_signal",
+        },
+        sincronizar
+      )
+      .subscribe(function (status) {
+        if (status === "SUBSCRIBED") sincronizar();
+      });
   }
 
   async function abrir() {
@@ -123,7 +148,7 @@ LP.sync = (function () {
       return;
     }
     cliente = window.supabase.createClient(config.url, config.publishableKey, {
-      auth: { detectSessionInUrl: false, storageKey: "lapopular-sync-auth" }
+      auth: { detectSessionInUrl: false, storageKey: "lapopular-sync-auth" },
     });
     var r = await cliente.auth.getSession();
     sesion = r.data.session;
@@ -162,9 +187,7 @@ LP.sync = (function () {
     }
     var remoto = await rpc("lp_snapshot");
     if (!estado) {
-      if (publicarInicial !== (remoto.data === null)) throw new Error(
-        remoto.data ? LP.t("sync.p") : LP.t("sync.q")
-      );
+      if (publicarInicial !== (remoto.data === null)) throw new Error(remoto.data ? LP.t("sync.p") : LP.t("sync.q"));
       if (publicarInicial && LP.datos.hayDemo()) throw new Error(LP.t("sync.r"));
       if (!publicarInicial && !aceptarReemplazo) throw new Error(LP.t("sync.s"));
       estado = { proyecto: proyecto, usuario: sesion.user.id, revision: remoto.revision, pendientes: [] };
@@ -192,22 +215,47 @@ LP.sync = (function () {
     if (!activo) return;
     LP.ui.modal({
       titulo: LP.t("sync.w"),
-      html: '<p role="status" id="sync-status">' + LP.util.esc(texto) + '</p>' +
-        '<form id="sync-form"><label>' + LP.t("sync.x") + ' <input type="email" name="email" autocomplete="username" required></label>' +
-        '<label>' + LP.t("sync.y") + ' <input type="password" name="password" autocomplete="current-password"></label>' +
-        (estado ? '' : '<label><input type="checkbox" name="inicial"> ' + LP.t("sync.z") + '</label>' +
-          '<label><input type="checkbox" name="reemplazar"> ' + LP.t("sync.10") + '</label>') +
-        '<button class="btn btn-primario" type="submit">' + LP.t("sync.11") + '</button></form>',
-      botones: [{ texto: LP.t("sync.12") }].concat(conflicto ? [{
-        texto: LP.t("sync.13"), accion: function () {
-          var respaldo = LP.datos.exportarTodo();
-          respaldo.sync = estado;
-          var ok = LP.util.descargar("lapopular-conflicto-" + LP.util.hoy() + ".json",
-            JSON.stringify(respaldo), "application/json");
-          mostrar(ok ? LP.t("sync.14") : LP.t("sync.15"));
-          return false;
-        }
-      }] : [])
+      html:
+        '<p role="status" id="sync-status">' +
+        LP.util.esc(texto) +
+        "</p>" +
+        '<form id="sync-form"><label>' +
+        LP.t("sync.x") +
+        ' <input type="email" name="email" autocomplete="username" required></label>' +
+        "<label>" +
+        LP.t("sync.y") +
+        ' <input type="password" name="password" autocomplete="current-password"></label>' +
+        (estado
+          ? ""
+          : '<label><input type="checkbox" name="inicial"> ' +
+            LP.t("sync.z") +
+            "</label>" +
+            '<label><input type="checkbox" name="reemplazar"> ' +
+            LP.t("sync.10") +
+            "</label>") +
+        '<button class="btn btn-primario" type="submit">' +
+        LP.t("sync.11") +
+        "</button></form>",
+      botones: [{ texto: LP.t("sync.12") }].concat(
+        conflicto
+          ? [
+              {
+                texto: LP.t("sync.13"),
+                accion: function () {
+                  var respaldo = LP.datos.exportarTodo();
+                  respaldo.sync = estado;
+                  var ok = LP.util.descargar(
+                    "lapopular-conflicto-" + LP.util.hoy() + ".json",
+                    JSON.stringify(respaldo),
+                    "application/json"
+                  );
+                  mostrar(ok ? LP.t("sync.14") : LP.t("sync.15"));
+                  return false;
+                },
+              },
+            ]
+          : []
+      ),
     });
     var form = document.getElementById("sync-form");
     form.onsubmit = async function (ev) {
@@ -215,14 +263,32 @@ LP.sync = (function () {
       var boton = form.querySelector("button");
       boton.disabled = true;
       try {
-        await vincular(form.elements.email.value.trim(), form.elements.password.value,
-          !!(form.inicial && form.inicial.checked), !!(form.reemplazar && form.reemplazar.checked));
+        await vincular(
+          form.elements.email.value.trim(),
+          form.elements.password.value,
+          !!(form.inicial && form.inicial.checked),
+          !!(form.reemplazar && form.reemplazar.checked)
+        );
         if (estado && !estado.pendientes.length && LP.datos.estado() === "guardado") LP.ui.refrescar();
-      } catch (e) { mostrar(e.message); }
-      finally { form.elements.password.value = ""; boton.disabled = false; }
+      } catch (e) {
+        mostrar(e.message);
+      } finally {
+        form.elements.password.value = "";
+        boton.disabled = false;
+      }
     };
   }
 
-  return { activo: activo, iniciar: iniciar, abrir: abrir, encolar: encolar, sincronizar: sincronizar,
-    texto: function () { return texto; }, panel: panel, pedidosHoja: pedidosHoja };
+  return {
+    activo: activo,
+    iniciar: iniciar,
+    abrir: abrir,
+    encolar: encolar,
+    sincronizar: sincronizar,
+    texto: function () {
+      return texto;
+    },
+    panel: panel,
+    pedidosHoja: pedidosHoja,
+  };
 })();

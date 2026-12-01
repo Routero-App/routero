@@ -25,8 +25,10 @@ LP.i18n.registrar("es", "Español", {
   "bill.tax": "Impuestos",
   "bill.taxLater": "Se calculan antes de pagar",
   "bill.recurring": "Precio mensual recurrente",
-  "bill.finalTotal": "El total final, los impuestos y la próxima fecha de cobro deben mostrarse antes de autorizar un pago real.",
-  "bill.consentPreview": "Estos controles de aceptación son una vista previa. Están desactivados y no se registra ninguna aceptación.",
+  "bill.finalTotal":
+    "El total final, los impuestos y la próxima fecha de cobro deben mostrarse antes de autorizar un pago real.",
+  "bill.consentPreview":
+    "Estos controles de aceptación son una vista previa. Están desactivados y no se registra ninguna aceptación.",
   "bill.termsPrefix": "Acepto los",
   "bill.terms": "Términos y condiciones",
   "bill.privacyPrefix": "He leído la",
@@ -37,13 +39,15 @@ LP.i18n.registrar("es", "Español", {
   "bill.reviewTitle": "Vista previa de tu cobro",
   "bill.reviewIntro": "Esta es una estimación del plan seleccionado y la configuración opcional, antes de impuestos.",
   "bill.selectedPlan": "Plan seleccionado",
-  "bill.unchanged": "Tu suscripción, fechas de cobro y registros de aceptación legal no cambian. No se ha autorizado ningún pago.",
+  "bill.unchanged":
+    "Tu suscripción, fechas de cobro y registros de aceptación legal no cambian. No se ha autorizado ningún pago.",
   "bill.backPreview": "Volver a la vista previa",
   "bill.assistedPrice": "Añadir configuración asistida — {amount} por única vez",
   "bill.assistedUnavailable": "Este plan no ofrece configuración asistida",
   "bill.assistedInfo": "Importación de un archivo preparado, configuración básica y capacitación de hasta una hora.",
   "bill.details": "Datos de facturación",
-  "bill.detailsPreview": "Son campos de ejemplo. No escribas datos reales de facturación ni tarjetas; estos campos están desactivados.",
+  "bill.detailsPreview":
+    "Son campos de ejemplo. No escribas datos reales de facturación ni tarjetas; estos campos están desactivados.",
   "bill.business": "Nombre del negocio",
   "bill.email": "Correo de facturación",
   "bill.country": "País",
@@ -63,7 +67,8 @@ LP.i18n.registrar("es", "Español", {
   "bill.unavailable": "No se pudieron cargar los planes. Revisa tu conexión e inténtalo otra vez o contacta a Routero.",
   "bill.retry": "Intentar otra vez",
   "bill.backPlan": "Mi plan",
-  "bill.native": "Puedes consultar tu plan en Mi plan. Esta vista previa del cobro no está disponible dentro de la aplicación móvil.",
+  "bill.native":
+    "Puedes consultar tu plan en Mi plan. Esta vista previa del cobro no está disponible dentro de la aplicación móvil.",
   "bill.denied": "Necesitas permiso para configurar la empresa para comparar planes.",
   "bill.compare": "Comparar planes",
   "bill.operatorVisible": "Mostrar en la comparación de planes",
@@ -85,8 +90,10 @@ LP.i18n.registrar("es", "Español", {
   "bill.op.off": "Apagado: los dueños solo ven la vista previa de planes.",
   "bill.op.turnOn": "Encender el cobro en línea",
   "bill.op.turnOff": "Apagar el cobro en línea",
-  "bill.op.onInfo": "Hazlo solo cuando estén listos los precios de Stripe, el webhook y los Términos publicados. Los dueños podrán pagar con tarjeta en Stripe.",
-  "bill.op.offInfo": "Los dueños ya no podrán iniciar pagos nuevos. Las suscripciones existentes siguen cobrándose en Stripe.",
+  "bill.op.onInfo":
+    "Hazlo solo cuando estén listos los precios de Stripe, el webhook y los Términos publicados. Los dueños podrán pagar con tarjeta en Stripe.",
+  "bill.op.offInfo":
+    "Los dueños ya no podrán iniciar pagos nuevos. Las suscripciones existentes siguen cobrándose en Stripe.",
   "bill.subtitleLive": "Planes y pago seguro",
   "bill.yourPrice": "Tu precio",
   "bill.perYear": "/ año",
@@ -94,15 +101,18 @@ LP.i18n.registrar("es", "Español", {
   "bill.cycle": "Periodo de pago",
   "bill.cycleMonthly": "Mensual",
   "bill.cycleYearly": "Anual (2 meses gratis)",
-  "bill.introLive": "Elige un plan y paga con tarjeta en la página segura de Stripe. Puedes cambiarlo o cancelarlo cuando quieras desde Administrar facturación.",
+  "bill.introLive":
+    "Elige un plan y paga con tarjeta en la página segura de Stripe. Puedes cambiarlo o cancelarlo cuando quieras desde Administrar facturación.",
   "bill.howPay": "Cómo se paga",
-  "bill.stripeInfo": "Escribirás tu tarjeta en la página de pago segura de Stripe. Routero nunca ve ni guarda el número de tu tarjeta.",
+  "bill.stripeInfo":
+    "Escribirás tu tarjeta en la página de pago segura de Stripe. Routero nunca ve ni guarda el número de tu tarjeta.",
   "bill.taxStripe": "Se muestra en la página de pago",
   "bill.extraInfo": "Incluye {n} personas. Cada persona activa adicional cuesta {amount} al mes y se suma sola.",
   "bill.recurringConsentLive": "Autorizo a Routero a cobrar este precio cada mes hasta que cancele.",
   "bill.recurringConsentYear": "Autorizo a Routero a cobrar este precio cada año hasta que cancele.",
   "bill.offerLabel": "Oferta para clientes nuevos: {total} por tus primeros {months} meses, luego {monthly}/mes",
-  "bill.offerNote": "Los {total} se cobran hoy y cubren tus primeros {months} meses. Después se renueva automáticamente a {monthly}/mes, salvo que canceles (puedes cancelar cuando quieras desde Administrar facturación). Una oferta por negocio.",
+  "bill.offerNote":
+    "Los {total} se cobran hoy y cubren tus primeros {months} meses. Después se renueva automáticamente a {monthly}/mes, salvo que canceles (puedes cancelar cuando quieras desde Administrar facturación). Una oferta por negocio.",
   "bill.offerToday": "A pagar hoy antes de impuestos",
   "bill.pay": "Continuar al pago seguro",
   "bill.redirecting": "Abriendo el pago seguro…",
@@ -138,7 +148,8 @@ LP.i18n.registrar("es", "Español", {
   "alm.p": "cajas (negativo)",
   "alm.q": "Esta venta ya no se puede editar.",
   "alm.r": "Una venta ya enviada a Routero no se puede editar. Anúlela y haga una nueva.",
-  "alm.s": "Una venta ya enviada a Routero no se puede editar. Pida a quien pueda anular ventas que la anule, y haga una nueva.",
+  "alm.s":
+    "Una venta ya enviada a Routero no se puede editar. Pida a quien pueda anular ventas que la anule, y haga una nueva.",
   "alm.t": "Edición ticket #",
   "alm.u": "Su perfil no puede anular ventas.",
   "alm.v": "Anulación ticket #",
@@ -263,7 +274,8 @@ LP.i18n.registrar("es", "Español", {
   "sy.18": "Descartar",
   "sy.19": "Sincronización con Routero",
   "sy.1a": "No hay cambios de su cuenta esperando.",
-  "sy.1b": "Hay cambios sin enviar de otra cuenta. Cierre sesión y entre con la cuenta que los creó para sincronizarlos. No se enviarán con su identidad.",
+  "sy.1b":
+    "Hay cambios sin enviar de otra cuenta. Cierre sesión y entre con la cuenta que los creó para sincronizarlos. No se enviarán con su identidad.",
   "sy.1c": "Solo en este dispositivo (Routero todavía no los guarda):",
   "sy.1d": "Diferencias",
   "sy.1e": "Revisar ahora",
@@ -395,7 +407,8 @@ LP.i18n.registrar("es", "Español", {
   "perm.16": "Gestionar el equipo (invitar, dar de baja, asignar perfil)",
   "perm.17": "Equipo",
   "perm.18": "Crear y editar perfiles y sus permisos",
-  "perm.nota": "Solo puedes crear, editar o asignar perfiles cuyos permisos sean un subconjunto de los tuyos. No puedes agregar permisos a tu propio perfil. Solo el dueño de la empresa puede dar permisos que no tiene.",
+  "perm.nota":
+    "Solo puedes crear, editar o asignar perfiles cuyos permisos sean un subconjunto de los tuyos. No puedes agregar permisos a tu propio perfil. Solo el dueño de la empresa puede dar permisos que no tiene.",
   "perm.19": "Todas las ventas",
   "perm.1a": "Solo las ventas que hizo la persona",
   "perm.1b": "Solo las ventas que hizo la persona hoy",
@@ -508,7 +521,7 @@ LP.i18n.registrar("es", "Español", {
   "com.z": "no tiene precio.",
   "com.10": "Escriba el precio por",
   "com.11": "para poder venderlo.",
-  "com.13": "Precio \"Desde\": confirme el precio de esta presentación.",
+  "com.13": 'Precio "Desde": confirme el precio de esta presentación.',
   "com.14": "Precio especial de este",
   "com.15": "Presentación elegida",
   "com.16": "Existencias:",
@@ -531,13 +544,15 @@ LP.i18n.registrar("es", "Español", {
   "com.1n": "Es solo de este dispositivo: no se envía a Routero. Las cifras y listas lo incluyen hasta que lo borre.",
   "com.1o": "Borrar material de prueba",
   "com.1p": "Su empresa está vacía",
-  "com.1q": "Empiece agregando sus productos y clientes. Si primero quiere practicar, cargue material de prueba: productos, clientes y ventas inventados que usted puede borrar con un toque.",
+  "com.1q":
+    "Empiece agregando sus productos y clientes. Si primero quiere practicar, cargue material de prueba: productos, clientes y ventas inventados que usted puede borrar con un toque.",
   "com.1r": "Agregar",
   "com.1s": "Cargar material de prueba",
   "com.1t": "Material de prueba cargado",
   "com.1u": "No se pudo cargar el material de prueba (¿ya está cargado?).",
   "com.1v": "Material de prueba",
-  "com.1w": "Se borran los productos, clientes, ventas, cobros y movimientos de inventario de prueba. Lo que usted creó de verdad no se toca.",
+  "com.1w":
+    "Se borran los productos, clientes, ventas, cobros y movimientos de inventario de prueba. Lo que usted creó de verdad no se toca.",
   "com.1x": "Material de prueba borrado",
   "imp.1": "Recibe:",
   "imp.2": "No se encontró la venta.",
@@ -548,7 +563,8 @@ LP.i18n.registrar("es", "Español", {
   "imp.7": "Lista de carga ·",
   "imp.8": "Página de prueba",
   "imp.9": "No se pudo imprimir",
-  "imp.a": "La app está abierta dentro de otra página (vista previa), y desde ahí no se puede abrir Star PassPRNT. Ábrala sola (pantalla de inicio o Safari) para usar la impresora Star, o imprima ahora desde el navegador.",
+  "imp.a":
+    "La app está abierta dentro de otra página (vista previa), y desde ahí no se puede abrir Star PassPRNT. Ábrala sola (pantalla de inicio o Safari) para usar la impresora Star, o imprima ahora desde el navegador.",
   "imp.b": "No se pudo imprimir.",
   "imp.c": "Se abrió la ventana de impresión",
   "imp.d": "Enviando a Star PassPRNT…",
@@ -617,8 +633,10 @@ LP.i18n.registrar("es", "Español", {
   "asis.7": "Paso",
   "asis.8": "de 4",
   "asis.saltar": "Omitir y ver datos de ejemplo",
-  "asis.saltarNota": "¿Prefiere mirar primero? Omita y Routero se llena con negocios, productos y precios inventados (marcados Prueba). Puede borrarlos cuando quiera.",
-  "asis.saltoEj": "Llenamos Routero con datos de ejemplo al azar marcados Prueba. Bórrelos cuando quiera en Configuración → Material de prueba.",
+  "asis.saltarNota":
+    "¿Prefiere mirar primero? Omita y Routero se llena con negocios, productos y precios inventados (marcados Prueba). Puede borrarlos cuando quiera.",
+  "asis.saltoEj":
+    "Llenamos Routero con datos de ejemplo al azar marcados Prueba. Bórrelos cuando quiera en Configuración → Material de prueba.",
   "asis.9": "Omitir por ahora",
   "asis.a": "Atrás",
   "asis.b": "Su empresa",
@@ -639,7 +657,8 @@ LP.i18n.registrar("es", "Español", {
   "asis.q": "Escriba el nombre de su empresa.",
   "asis.r": "Escriba los colores como #RRGGBB.",
   "asis.s": "Tipo de negocio",
-  "asis.t": "Elija un punto de partida. Después puede cambiar todos los nombres, módulos y vistas en Configuración → Personalizar.",
+  "asis.t":
+    "Elija un punto de partida. Después puede cambiar todos los nombres, módulos y vistas en Configuración → Personalizar.",
   "asis.u": "Módulos de su negocio",
   "asis.v": "La plantilla propone estas opciones. Activarlas no concede permisos a su equipo.",
   "asis.w": "Perfiles sugeridos:",
@@ -668,7 +687,8 @@ LP.i18n.registrar("es", "Español", {
   "login.8": "Escriba el nombre de la empresa.",
   "login.9": "Esta cuenta ya tiene el máximo de empresas.",
   "login.a": "No tiene permiso para hacer eso.",
-  "login.b": "Falta confirmar su correo. Abra el mensaje que le enviamos y toque el enlace; después vuelva a usar el código.",
+  "login.b":
+    "Falta confirmar su correo. Abra el mensaje que le enviamos y toque el enlace; después vuelva a usar el código.",
   "login.c": "El creador de la empresa siempre conserva ese permiso. No se puede quitar.",
   "login.d": "Debe quedar al menos una persona activa que pueda gestionar el equipo.",
   "login.e": "Debe quedar al menos una persona activa que pueda editar perfiles.",
@@ -685,7 +705,8 @@ LP.i18n.registrar("es", "Español", {
   "login.p": "Ocultar contraseña",
   "login.q": "Mostrar contraseña",
   "login.tabCrear": "Crear cuenta",
-  "login.crearNota": "¿Negocio nuevo? Cree su cuenta y su empresa. Después podrá personalizarla, u omitir y explorar con datos de ejemplo.",
+  "login.crearNota":
+    "¿Negocio nuevo? Cree su cuenta y su empresa. Después podrá personalizarla, u omitir y explorar con datos de ejemplo.",
   "login.r": "Entrar",
   "login.s": "Correo",
   "login.t": "Contraseña",
@@ -700,7 +721,8 @@ LP.i18n.registrar("es", "Español", {
   "login.12": "Volver",
   "login.13": "Enviando…",
   "login.14": "Revise su correo",
-  "login.15": "Si ese correo tiene cuenta, le llegará un enlace para crear una contraseña nueva. Puede tardar un par de minutos.",
+  "login.15":
+    "Si ese correo tiene cuenta, le llegará un enlace para crear una contraseña nueva. Puede tardar un par de minutos.",
   "login.16": "Volver a entrar",
   "login.17": "Cree su contraseña nueva",
   "login.18": "Contraseña nueva (mínimo 8 letras o números)",
@@ -712,7 +734,8 @@ LP.i18n.registrar("es", "Español", {
   "login.1e": "Contraseña (mínimo 8 letras o números)",
   "login.1f": "Creando…",
   "login.1g": "Le enviamos un mensaje a",
-  "login.1h": ". Toque el enlace para confirmar su cuenta y luego entre con su correo y contraseña y toque el botón para crear su empresa.",
+  "login.1h":
+    ". Toque el enlace para confirmar su cuenta y luego entre con su correo y contraseña y toque el botón para crear su empresa.",
   "login.1i": "Escriba el código que le dio el dueño y cree su contraseña.",
   "login.1j": "Código de invitación",
   "login.1k": "Correo (el mismo al que le llegó la invitación)",
@@ -720,10 +743,12 @@ LP.i18n.registrar("es", "Español", {
   "login.1m": "Unirme a la empresa",
   "login.1n": "Escriba el código de invitación.",
   "login.1o": "Uniéndome…",
-  "login.1p": ". Confirme su cuenta, entre con su correo y contraseña y use “Tengo un código” para unirse. Su código sigue vigente.",
+  "login.1p":
+    ". Confirme su cuenta, entre con su correo y contraseña y use “Tengo un código” para unirse. Su código sigue vigente.",
   "login.reenviar": "Reenviar el correo",
   "login.reenviarEspera": "Reenviar en {s} s",
-  "login.reenvioOk": "Si esta dirección tiene un registro pendiente de confirmar, va en camino un mensaje nuevo. Puede tardar unos minutos; revise también la carpeta de correo no deseado.",
+  "login.reenvioOk":
+    "Si esta dirección tiene un registro pendiente de confirmar, va en camino un mensaje nuevo. Puede tardar unos minutos; revise también la carpeta de correo no deseado.",
   "login.reenvioLimite": "Se envió un mensaje hace un momento. Espere un minuto y vuelva a intentar.",
   "login.1q": "Todavía no tiene empresa",
   "login.1r": "Su cuenta",
@@ -746,7 +771,8 @@ LP.i18n.registrar("es", "Español", {
   "login.28": "Persona",
   "login.29": "Empresa",
   "login.2a": "Perfil",
-  "login.2b": "Quién puede entrar a su empresa y qué puede hacer cada perfil. Invite por correo: la persona recibe un código y crea su contraseña.",
+  "login.2b":
+    "Quién puede entrar a su empresa y qué puede hacer cada perfil. Invite por correo: la persona recibe un código y crea su contraseña.",
   "login.2c": "Personas",
   "login.2d": "Cargando…",
   "login.2e": "Invitar a una persona",
@@ -773,7 +799,8 @@ LP.i18n.registrar("es", "Español", {
   "perf.2": "Hoja de pedidos",
   "perf.3": "Perfiles",
   "perf.4": "Nuevo perfil",
-  "perf.5": "Un perfil es un conjunto de permisos. Cada persona tiene uno; al cambiarlo, el cambio llega a todos sus dispositivos.",
+  "perf.5":
+    "Un perfil es un conjunto de permisos. Cada persona tiene uno; al cambiarlo, el cambio llega a todos sus dispositivos.",
   "perf.6": "Editar",
   "perf.7": "Duplicar",
   "perf.8": "Eliminar",
@@ -781,7 +808,8 @@ LP.i18n.registrar("es", "Español", {
   "perf.a": "Color",
   "perf.b": "Ventas que puede ver y cobrar",
   "perf.c": "Pantalla inicial",
-  "perf.d": "Marque lo que este perfil puede hacer. El servidor lo exige: lo que no marque no se puede hacer desde ningún dispositivo.",
+  "perf.d":
+    "Marque lo que este perfil puede hacer. El servidor lo exige: lo que no marque no se puede hacer desde ningún dispositivo.",
   "perf.e": "Duplicar perfil",
   "perf.f": "Editar perfil",
   "perf.g": "Escriba el nombre del perfil.",
@@ -832,8 +860,10 @@ LP.i18n.registrar("es", "Español", {
   "panel.c": "Saldo actual de estas ventas",
   "panel.d": "Cobros registrados en el periodo",
   "panel.e": "Ventas activas por fecha de emisión, desde el inicio del periodo hasta hoy.",
-  "panel.f": "Los cobros del periodo incluyen abonos a ventas anteriores; el saldo es el pendiente actual de las ventas emitidas en el periodo.",
-  "panel.g": "Bajo lista cuenta ventas. Una venta puede incluir precio especial y cambio manual; las columnas pueden coincidir. Ventas antiguas pueden carecer del detalle del origen.",
+  "panel.f":
+    "Los cobros del periodo incluyen abonos a ventas anteriores; el saldo es el pendiente actual de las ventas emitidas en el periodo.",
+  "panel.g":
+    "Bajo lista cuenta ventas. Una venta puede incluir precio especial y cambio manual; las columnas pueden coincidir. Ventas antiguas pueden carecer del detalle del origen.",
   "panel.h": "En ventas por",
   "panel.i": ", la entrega es su estado actual en la última ruta; pendientes incluye ventas sin ruta.",
   "panel.j": "Por fecha de ruta: cada venta aparece en su última parada del periodo, aunque se haya emitido antes.",
@@ -1006,7 +1036,8 @@ LP.i18n.registrar("es", "Español", {
   "ven.1d": ". El inventario se devolvió; el número no se vuelve a usar.",
   "ven.1e": "Convertida en",
   "ven.1f": "ticket #",
-  "ven.1g": "Ticket provisional: este número es de este dispositivo. Routero asigna el definitivo cuando haya conexión; el recibo impreso ahora dice “provisional”.",
+  "ven.1g":
+    "Ticket provisional: este número es de este dispositivo. Routero asigna el definitivo cuando haya conexión; el recibo impreso ahora dice “provisional”.",
   "ven.1h": "No toca inventario ni saldo",
   "ven.1i": "Ningún pago",
   "ven.1j": "Número",
@@ -1170,7 +1201,8 @@ LP.i18n.registrar("es", "Español", {
   "cat.s": "Crear combinaciones",
   "cat.t": "Agregar una presentación",
   "cat.u": "Presentaciones (",
-  "cat.v": "Precio y costo por CAJA. Deje el precio vacío si aún no lo sabe (saldrá “Precio por definir”). Precio sugerido = costo +",
+  "cat.v":
+    "Precio y costo por CAJA. Deje el precio vacío si aún no lo sabe (saldrá “Precio por definir”). Precio sugerido = costo +",
   "cat.w": "por caja.",
   "cat.x": "Guardar producto",
   "cat.y": "Otro…",
@@ -1197,7 +1229,8 @@ LP.i18n.registrar("es", "Español", {
   "cat.1j": "Esas combinaciones ya existían.",
   "cat.1k": "Escriba primero el costo del proveedor.",
   "cat.1l": "Precio sugerido:",
-  "cat.1m": "Esta presentación ya tiene ventas o movimientos: no se puede borrar. ¿Desactivarla? (deja de salir en el Punto de Venta)",
+  "cat.1m":
+    "Esta presentación ya tiene ventas o movimientos: no se puede borrar. ¿Desactivarla? (deja de salir en el Punto de Venta)",
   "cat.1n": "Quitar presentación",
   "cat.1o": "Desactivar",
   "cat.1p": "Foto quitada. Toque Guardar producto.",
@@ -1287,7 +1320,8 @@ LP.i18n.registrar("es", "Español", {
   "inv.1o": "Hay",
   "inv.1p": "Comprar",
   "inv.1q": "No falta nada",
-  "inv.1r": "Aquí aparecen las presentaciones con existencia negativa o por debajo del mínimo. Ponga el mínimo de cada presentación en Catálogo.",
+  "inv.1r":
+    "Aquí aparecen las presentaciones con existencia negativa o por debajo del mínimo. Ponga el mínimo de cada presentación en Catálogo.",
   "inv.1s": "Se descargó la lista de faltantes.",
   "inv.1t": "Camiones: cajas asignadas vs capacidad",
   "inv.1u": "Editar camiones",
@@ -1398,7 +1432,8 @@ LP.i18n.registrar("es", "Español", {
   "pag.17": "Los pagos registrados aparecen aquí.",
   "pag.18": "No se encontró el pago",
   "pag.19": "· ANULADO",
-  "pag.1a": "Recibo provisional: este número es de este dispositivo. Routero asigna el definitivo cuando haya conexión; el recibo impreso ahora dice “provisional”.",
+  "pag.1a":
+    "Recibo provisional: este número es de este dispositivo. Routero asigna el definitivo cuando haya conexión; el recibo impreso ahora dice “provisional”.",
   "pag.1b": "Pago ANULADO el",
   "pag.1c": ". Los tickets volvieron a deber ese monto.",
   "pag.1d": "Ver / imprimir recibo",
@@ -1438,7 +1473,8 @@ LP.i18n.registrar("es", "Español", {
   "cfg.gr.ayuda.s": "La web de Routero, documentos legales y versión de la app",
   "cfg.web.menu": "Web de Routero",
   "cfg.web.tit": "Más en la web de Routero",
-  "cfg.web.sub": "Para más información, entre a la web de Routero: planes, preguntas frecuentes, contacto y documentos legales.",
+  "cfg.web.sub":
+    "Para más información, entre a la web de Routero: planes, preguntas frecuentes, contacto y documentos legales.",
   "cfg.web.planes": "Planes y precios",
   "cfg.web.planes.s": "Compare las membresías y lo que incluye cada una",
   "cfg.web.faq": "Preguntas frecuentes",
@@ -1454,7 +1490,8 @@ LP.i18n.registrar("es", "Español", {
   "cfg.web.abrir": "Abrir la web de Routero",
   "cfg.web.nueva": "se abre en otra pestaña",
   "cfg.9": "Configuración guardada",
-  "cfg.a": "Nombre, logo y colores de su negocio, y los textos que salen en cada recibo. No se imprime dirección física.",
+  "cfg.a":
+    "Nombre, logo y colores de su negocio, y los textos que salen en cada recibo. No se imprime dirección física.",
   "cfg.b": "Marca",
   "cfg.c": "Nombre corto (barra lateral)",
   "cfg.d": "Eslogan (opcional)",
@@ -1471,7 +1508,8 @@ LP.i18n.registrar("es", "Español", {
   "cfg.o": "Pie 2",
   "cfg.p": "Abrir asistente de primera vez",
   "cfg.q": "Logo listo. Toque Guardar.",
-  "cfg.r": "Star Micronics (SM-T300i 3″, SM-T400i 4″, mC-Print3, TSP…) con la app gratis Star PassPRNT, o cualquier impresora desde el navegador.",
+  "cfg.r":
+    "Star Micronics (SM-T300i 3″, SM-T400i 4″, mC-Print3, TSP…) con la app gratis Star PassPRNT, o cualquier impresora desde el navegador.",
   "cfg.s": "Cómo imprimir",
   "cfg.t": "Star PassPRNT (recomendado en iPhone y iPad)",
   "cfg.v": "3 pulgadas (80 mm)",
@@ -1520,9 +1558,11 @@ LP.i18n.registrar("es", "Español", {
   "cfg.22": "Porcentaje de IVA no válido.",
   "cfg.23": "Centavos por onza no válido.",
   "cfg.24": "Impuestos guardados",
-  "cfg.25": "Encendido: cada venta descuenta cajas y la app avisa de faltantes. Apagado: solo se factura (no se descuenta ni se avisa).",
+  "cfg.25":
+    "Encendido: cada venta descuenta cajas y la app avisa de faltantes. Apagado: solo se factura (no se descuenta ni se avisa).",
   "cfg.26": "Controlar inventario",
-  "cfg.27": "Las presentaciones a las que nunca se les cargó mercancía salen como “Sin inventario cargado” (no como agotadas).",
+  "cfg.27":
+    "Las presentaciones a las que nunca se les cargó mercancía salen como “Sin inventario cargado” (no como agotadas).",
   "cfg.28": "Control de inventario encendido",
   "cfg.29": "Control de inventario apagado",
   "cfg.2a": "Toque la × para quitar. El vendedor actual sale en cada ticket.",
@@ -1561,7 +1601,8 @@ LP.i18n.registrar("es", "Español", {
   "cfg.33": "¿Cómo se asigna el chofer?",
   "cfg.34": "Por ruta diaria: el chofer es el del camión de ese día (lo normal)",
   "cfg.35": "Fijo por cliente: cada cliente tiene su chofer preferido y sus ventas se sugieren en su camión",
-  "cfg.36": "Nombre, capacidad en cajas y el chofer que lo maneja. El chofer ve en su teléfono las rutas y entregas de su camión.",
+  "cfg.36":
+    "Nombre, capacidad en cajas y el chofer que lo maneja. El chofer ve en su teléfono las rutas y entregas de su camión.",
   "cfg.37": "Nombre y capacidad en cajas.",
   "cfg.38": "Activar en Routero",
   "cfg.39": "Agregar camión",
@@ -1584,7 +1625,8 @@ LP.i18n.registrar("es", "Español", {
   "cfg.3q": "Solo avisa; no impide guardar.",
   "cfg.3r": "Margen no válido.",
   "cfg.3s": "Pedido mínimo no válido.",
-  "cfg.3t": "Los datos viven en este dispositivo. Descargue un respaldo cada semana y guárdelo en Archivos / iCloud / correo.",
+  "cfg.3t":
+    "Los datos viven en este dispositivo. Descargue un respaldo cada semana y guárdelo en Archivos / iCloud / correo.",
   "cfg.3u": "Último respaldo:",
   "cfg.3w": "Todavía no se ha hecho ningún respaldo.",
   "cfg.3x": "Descargar respaldo completo (.json)",
@@ -1606,11 +1648,14 @@ LP.i18n.registrar("es", "Español", {
   "cfg.4d": "Sí, reemplazar",
   "cfg.4e": "Sí, combinar",
   "cfg.4f": "Restaurado:",
-  "cfg.4g": "Para practicar sin riesgo: carga productos, clientes, ventas, cobros y entregas inventados, marcados “Prueba”. Viven solo en este dispositivo: no se envían a Routero, no usan sus números de ticket y no cuentan como ventas reales. Se borran con un toque.",
-  "cfg.4h": "Para practicar: crea ventas, pagos, existencias y entregas de ejemplo, marcadas Prueba (tickets 90001+, no usan la numeración real).",
+  "cfg.4g":
+    "Para practicar sin riesgo: carga productos, clientes, ventas, cobros y entregas inventados, marcados “Prueba”. Viven solo en este dispositivo: no se envían a Routero, no usan sus números de ticket y no cuentan como ventas reales. Se borran con un toque.",
+  "cfg.4h":
+    "Para practicar: crea ventas, pagos, existencias y entregas de ejemplo, marcadas Prueba (tickets 90001+, no usan la numeración real).",
   "cfg.4i": "Deja la app como nueva: catálogo y clientes de fábrica, sin ventas ni pagos. Haga un respaldo antes.",
   "cfg.4j": "Borrar todos los datos de este dispositivo",
-  "cfg.4k": "Se borrarán TODAS las ventas, pagos, clientes nuevos, cambios del catálogo e inventario de este dispositivo.",
+  "cfg.4k":
+    "Se borrarán TODAS las ventas, pagos, clientes nuevos, cambios del catálogo e inventario de este dispositivo.",
   "cfg.4l": "Borrar todo (1 de 2)",
   "cfg.4m": "Para confirmar, escriba BORRAR en el recuadro.",
   "cfg.4n": "Borrar todo (2 de 2)",
@@ -1640,15 +1685,19 @@ LP.i18n.registrar("es", "Español", {
   "cfg.5b": "Instale la app",
   "cfg.5c": "En el iPhone o iPad abra el App Store, busque “Star PassPRNT” (de Star Micronics) e instálela. Es gratis.",
   "cfg.5d": "Empareje la impresora",
-  "cfg.5e": "Encienda la impresora Star. En el iPhone o iPad: Configuración → Bluetooth → toque la impresora (ej.: “Star Micronics”). Si pide código, suele ser 1234.",
+  "cfg.5e":
+    "Encienda la impresora Star. En el iPhone o iPad: Configuración → Bluetooth → toque la impresora (ej.: “Star Micronics”). Si pide código, suele ser 1234.",
   "cfg.5f": "Elija la impresora en PassPRNT",
   "cfg.5g": "Abra Star PassPRNT → Printer → elija su impresora. Toque “Print test” para comprobar.",
   "cfg.5h": "Ponga el papel",
-  "cfg.5i": "En PassPRNT elija el ancho de papel igual al de aquí (3″ = 80 mm, 4″ = 112 mm). Aquí, en Configuración → Impresora, elija el mismo papel.",
+  "cfg.5i":
+    "En PassPRNT elija el ancho de papel igual al de aquí (3″ = 80 mm, 4″ = 112 mm). Aquí, en Configuración → Impresora, elija el mismo papel.",
   "cfg.5j": "Pruebe desde esta app",
-  "cfg.5k": "Toque “Imprimir prueba”. El dispositivo abre PassPRNT, imprime y vuelve solo a esta app mostrando “Impreso ✓” o el problema (sin papel, tapa abierta…).",
+  "cfg.5k":
+    "Toque “Imprimir prueba”. El dispositivo abre PassPRNT, imprime y vuelve solo a esta app mostrando “Impreso ✓” o el problema (sin papel, tapa abierta…).",
   "cfg.5l": "Si no imprime",
-  "cfg.5m": "Revise que la impresora esté encendida, con papel y tapa cerrada. Si PassPRNT no abre, cambie aquí a “Desde el navegador” y use AirPrint.",
+  "cfg.5m":
+    "Revise que la impresora esté encendida, con papel y tapa cerrada. Si PassPRNT no abre, cambie aquí a “Desde el navegador” y use AirPrint.",
   "cfg.5n": "Cómo configurar Star PassPRNT",
   "pz.1": "Vocabulario",
   "pz.2": "Módulos",
@@ -1663,7 +1712,8 @@ LP.i18n.registrar("es", "Español", {
   "pz.b": "Lo que se vende (Producto, Artículo…)",
   "pz.c": "El recorrido de reparto (Ruta, Recorrido…)",
   "pz.d": "Solo quien configura la empresa puede cambiar el vocabulario, los módulos y las vistas.",
-  "pz.e": "Escriba cómo llama su empresa a cada cosa. Se cambia en menús, títulos, botones, avisos y recibos. Lo que no cambie queda como siempre.",
+  "pz.e":
+    "Escriba cómo llama su empresa a cada cosa. Se cambia en menús, títulos, botones, avisos y recibos. Lo que no cambie queda como siempre.",
   "pz.f": "Concepto",
   "pz.g": "Singular",
   "pz.h": "Plural",
@@ -1672,7 +1722,8 @@ LP.i18n.registrar("es", "Español", {
   "pz.k": "en plural",
   "pz.l": "el (masculino)",
   "pz.m": "la (femenino)",
-  "pz.n": "Apague lo que su negocio no usa: desaparece de los menús, del Inicio y de los permisos de los perfiles. No se borra ningún dato y se puede volver a encender cuando quiera.",
+  "pz.n":
+    "Apague lo que su negocio no usa: desaparece de los menús, del Inicio y de los permisos de los perfiles. No se borra ningún dato y se puede volver a encender cuando quiera.",
   "pz.o": "Bloquear la venta sin existencias",
   "pz.p": "Punto de venta",
   "pz.q": "Cómo se ven los productos",
@@ -1718,7 +1769,8 @@ LP.i18n.registrar("es", "Español", {
   "imr.g": "Se muestran 200 de",
   "imr.j": "Desde la hoja de",
   "imr.k": "de su empresa (CSV)",
-  "imr.l": "En Google Sheets: Archivo → Descargar → Valores separados por comas (.csv). Columnas esperadas: Nombre, Dirección, Teléfono, CP, Zona, Último pedido, Días sin pedir, Día fijo, Estado, Frecuencia, Hora para llamar, Forma de contacto.",
+  "imr.l":
+    "En Google Sheets: Archivo → Descargar → Valores separados por comas (.csv). Columnas esperadas: Nombre, Dirección, Teléfono, CP, Zona, Último pedido, Días sin pedir, Día fijo, Estado, Frecuencia, Hora para llamar, Forma de contacto.",
   "imr.m": "Último pedido",
   "imr.n": "Días sin pedir",
   "imr.o": "Día fijo",
@@ -1729,7 +1781,8 @@ LP.i18n.registrar("es", "Español", {
   "imr.t": "repetido en el archivo",
   "imr.v": "Importar productos",
   "imr.w": "Columnas: Categoría, Producto, Tamaño, Unidades, Precio, SKU, Notas (Sabor opcional)",
-  "imr.x": "Una fila por presentación. Si el producto ya existe (mismo nombre y categoría) se le agrega la presentación. Precio por caja; vacío = “Precio por definir”. Notas “Desde” = precio desde.",
+  "imr.x":
+    "Una fila por presentación. Si el producto ya existe (mismo nombre y categoría) se le agrega la presentación. Precio por caja; vacío = “Precio por definir”. Notas “Desde” = precio desde.",
   "imr.z": "Sin producto",
   "imr.10": "Precio no válido",
   "imr.11": "ya existe en el catálogo",
@@ -1737,13 +1790,15 @@ LP.i18n.registrar("es", "Español", {
   "pil.2": "El archivo no es un respaldo válido (no se pudo leer como JSON).",
   "pil.3": "El archivo no es un respaldo de Routero (le falta la parte de datos).",
   "pil.4": "Al respaldo le faltan partes (configuración, productos o clientes).",
-  "pil.5": "Entre con su cuenta de Routero: traer los datos del piloto solo funciona con una empresa elegida y la sincronización activa.",
+  "pil.5":
+    "Entre con su cuenta de Routero: traer los datos del piloto solo funciona con una empresa elegida y la sincronización activa.",
   "pil.6": "Solo quien configura la empresa puede traer los datos del piloto.",
   "pil.7": "editar el catálogo",
   "pil.8": "Su perfil no puede",
   "pil.9": ": quite esa parte de la lista o pida otro perfil.",
   "pil.a": "Este navegador no permite guardar un volumen grande de datos con seguridad (IndexedDB no está disponible).",
-  "pil.b": "No se pudo guardar en este dispositivo (¿falta espacio?). Lo que ya se trajo quedó guardado: vuelva a intentarlo y continuará donde se quedó.",
+  "pil.b":
+    "No se pudo guardar en este dispositivo (¿falta espacio?). Lo que ya se trajo quedó guardado: vuelva a intentarlo y continuará donde se quedó.",
   "pil.c": "La marca quedó en este dispositivo: no se pudo guardar para toda la empresa.",
   "pil.d": "La marca se aplicó en este dispositivo pero no se pudo guardar para toda la empresa:",
   "pil.e": ". Vuelva a traerla para reintentar.",
@@ -1764,9 +1819,11 @@ LP.i18n.registrar("es", "Español", {
   "pil.t": "Tipo de historial desconocido:",
   "pil.u": "Catálogo, clientes y existencias de la versión anterior",
   "pil.v": "Quedó una importación a medias (",
-  "pil.w": "). Elija otra vez el origen y pulse “Traer datos”: lo que ya se trajo no se repite y continúa donde se quedó.",
+  "pil.w":
+    "). Elija otra vez el origen y pulse “Traer datos”: lo que ya se trajo no se repite y continúa donde se quedó.",
   "pil.x": "1. ¿De dónde traer los datos?",
-  "pil.y": "Los datos del piloto no se modifican ni se borran: solo se leen. Lo que traiga llegará al servidor y al resto del equipo.",
+  "pil.y":
+    "Los datos del piloto no se modifican ni se borran: solo se leen. Lo que traiga llegará al servidor y al resto del equipo.",
   "pil.z": "Se encontraron datos del piloto en este dispositivo.",
   "pil.10": "Leer los datos de este dispositivo",
   "pil.11": "Desde un archivo de respaldo (.json)…",
@@ -1781,7 +1838,8 @@ LP.i18n.registrar("es", "Español", {
   "pil.1a": "registro(s) sin id o repetido(s) se omitirán.",
   "pil.1b": "existencia(s) fuera de rango se omitirán.",
   "pil.1c": "registro(s) de material de prueba no se traen.",
-  "pil.1d": "cliente(s) parecen ya existir en esta empresa (mismo nombre y dirección): se traerán igual; revíselos después.",
+  "pil.1d":
+    "cliente(s) parecen ya existir en esta empresa (mismo nombre y dirección): se traerán igual; revíselos después.",
   "pil.1e": "2. Vista previa",
   "pil.1f": "Origen:",
   "pil.1g": "archivo de respaldo",
@@ -1811,13 +1869,15 @@ LP.i18n.registrar("es", "Español", {
   "pil.24": "Traer datos",
   "pil.25": "Historial",
   "pil.26": "Marque al menos una parte para traer.",
-  "pil.27": "Se traerán los datos marcados a esta empresa y se enviarán al servidor y a todo el equipo. Es seguro repetirlo: lo que ya se trajo no se duplica.",
+  "pil.27":
+    "Se traerán los datos marcados a esta empresa y se enviarán al servidor y a todo el equipo. Es seguro repetirlo: lo que ya se trajo no se duplica.",
   "pil.28": "Trayendo datos…",
   "pil.29": "Preparando…",
   "pil.2a": "Avance de la importación",
   "pil.2b": "Cancelando al terminar este lote…",
   "pil.2c": "No se pudo terminar",
-  "pil.2d": "Lo que ya se trajo quedó guardado. Vuelva a elegir el origen y pulse “Traer datos”: continúa donde se quedó.",
+  "pil.2d":
+    "Lo que ya se trajo quedó guardado. Vuelva a elegir el origen y pulse “Traer datos”: continúa donde se quedó.",
   "pil.2e": "Catálogo:",
   "pil.2f": "ya estaban)",
   "pil.2g": "Clientes:",
@@ -1833,12 +1893,14 @@ LP.i18n.registrar("es", "Español", {
   "pil.2q": "cambios en cola). Revise el indicador de sincronización.",
   "pil.2r": "Ver el catálogo",
   "pil.2s": "Ver clientes",
-  "pil.2t": "Si usó la versión anterior (sin cuenta), traiga su catálogo, clientes y existencias a esta empresa. Los datos del piloto no se modifican ni se borran.",
+  "pil.2t":
+    "Si usó la versión anterior (sin cuenta), traiga su catálogo, clientes y existencias a esta empresa. Los datos del piloto no se modifican ni se borran.",
   "pil.2u": "Hay una importación a medias (",
   "pil.2v": "). Puede continuarla.",
   "pil.2w": "Última vez:",
   "pil.2x": "Traer datos del piloto…",
-  "arr.1": "Este navegador no deja guardar datos (¿modo privado?). Lo que haga se perderá al cerrar. Abra la app en Safari normal o desde la pantalla de inicio.",
+  "arr.1":
+    "Este navegador no deja guardar datos (¿modo privado?). Lo que haga se perderá al cerrar. Abra la app en Safari normal o desde la pantalla de inicio.",
   "arr.2": "No se pueden guardar los datos",
   "arr.3": "Sincronización",
   "arr.4": "No se pudo iniciar:",
@@ -1900,7 +1962,8 @@ LP.i18n.registrar("es", "Español", {
   "rec.1k": "Doble ancho",
   "rec.1l": "Doble alto y ancho",
   "rec.1m": "Video inverso",
-  "rec.1n": "Si la regla 1234567890 cabe completa en un renglon y la barra negra llega de borde a borde, el ancho esta bien configurado.",
+  "rec.1n":
+    "Si la regla 1234567890 cabe completa en un renglon y la barra negra llega de borde a borde, el ancho esta bien configurado.",
   "rec.1o": "Vista previa del recibo",
   "rec.1p": "El recibo es muy largo (≈",
   "rec.1q": "px; PassPRNT admite ≈",
@@ -1908,8 +1971,9 @@ LP.i18n.registrar("es", "Español", {
   "rec.1s": "El recibo es largo: en una impresión solo caben",
   "rec.1t": "copias. Vuelva a imprimir para las demás.",
   "rec.1u": "Sin navegador.",
-  "rec.1v": "No se pudo abrir la app Star PassPRNT. Use \"Imprimir desde el navegador\" en Configuración → Impresora.",
-  "rec.1w": "No se abrió Star PassPRNT. ¿Está instalada? Es gratis en el App Store. También puede imprimir desde el navegador.",
+  "rec.1v": 'No se pudo abrir la app Star PassPRNT. Use "Imprimir desde el navegador" en Configuración → Impresora.',
+  "rec.1w":
+    "No se abrió Star PassPRNT. ¿Está instalada? Es gratis en el App Store. También puede imprimir desde el navegador.",
   "rec.1x": "[LP.recibo] Error al imprimir:",
   "rec.1y": "No se pudo preparar la impresión:",
   "rec.1z": "Impreso correctamente.",
@@ -1980,8 +2044,10 @@ LP.i18n.registrar("es", "Español", {
   "ej.cm23": "23 cm, paquete x50",
   "ej.gal13": "50 L, paquete x40",
   "ej.paq50": "Paquete x50",
-  "ej.negocios": "Cookies & Co|Almojábanas Now|Arepa Express|Café Aroma|Bodega La Ceiba|Green Leaf Deli|Sunrise Diner|Dulce Vida Bakery|Empanadas & More|Blue Door Café|Corner Pantry|Buñuelos Bros|The Lunch Box|Tienda Mi Barrio|Fresh Stop Market|Panadería El Trigal|Coffee Lab|Snack Shack|Golden Crust|Tostadas Town|Mango Mini Mart|Pan de Casa",
-  "ej.calles": "Calle Arce|Avenida Roble|Calle Principal|Calle Olmo|Avenida del Parque|Camino del Río|Bulevar Atardecer|Calle Mercado|Calle Pino|Paseo del Lago",
+  "ej.negocios":
+    "Cookies & Co|Almojábanas Now|Arepa Express|Café Aroma|Bodega La Ceiba|Green Leaf Deli|Sunrise Diner|Dulce Vida Bakery|Empanadas & More|Blue Door Café|Corner Pantry|Buñuelos Bros|The Lunch Box|Tienda Mi Barrio|Fresh Stop Market|Panadería El Trigal|Coffee Lab|Snack Shack|Golden Crust|Tostadas Town|Mango Mini Mart|Pan de Casa",
+  "ej.calles":
+    "Calle Arce|Avenida Roble|Calle Principal|Calle Olmo|Avenida del Parque|Camino del Río|Bulevar Atardecer|Calle Mercado|Calle Pino|Paseo del Lago",
   "ej.dir": "{calle} {n}",
   "ej.ciudad": "Ciudad de Ejemplo",
   "app.s": "provisional",
@@ -2024,7 +2090,8 @@ LP.i18n.registrar("es", "Español", {
   "alm.dev": "(se devuelve lo anterior)",
   "sy.stub": "(producto)",
   "sy.saldo": "Saldo que viene de los movimientos anteriores al {fecha}",
-  "sy.hist.aviso": "Este dispositivo tiene el historial desde el {fecha}. Las ventas, cobros y movimientos de inventario anteriores todavía no están.",
+  "sy.hist.aviso":
+    "Este dispositivo tiene el historial desde el {fecha}. Las ventas, cobros y movimientos de inventario anteriores todavía no están.",
   "sy.hist.cargar": "Cargar historial anterior",
   "sy.hist.cargando": "Cargando historial anterior…",
   "sy.hist.progreso": "Cargando… {n} registros",
@@ -2088,7 +2155,8 @@ LP.i18n.registrar("es", "Español", {
   "pz.modonuevo": "Modo nuevo",
   "pz.modonuevod": "Al tocar un producto se abre la selección de cantidad; el producto se agrega al confirmar.",
   "pz.modotrad": "Método tradicional",
-  "pz.modotradd": "Al tocar un producto se agrega una unidad al ticket de inmediato; la cantidad se cambia tocando la línea del ticket.",
+  "pz.modotradd":
+    "Al tocar un producto se agrega una unidad al ticket de inmediato; la cantidad se cambia tocando la línea del ticket.",
   "pos.pagoetq": "Pago: {m}",
   "pos.ahora": "Se cobra ahora: {x}",
   "pos.precio": "Precio",
@@ -2168,17 +2236,22 @@ LP.i18n.registrar("es", "Español", {
   "idx.reem": "Reembolsos",
   "idx.rapido": "Menú rápido",
   "idioma.rot": "Language / Idioma",
-  "idioma.ayuda": "Elija el idioma de la aplicación en este dispositivo. Cada persona puede usar un idioma distinto en el suyo.",
-  "idioma.nota": "Los nombres que personalizó en Personalizar (cliente, camión, caja…) se quedan tal como los escribió.",
+  "idioma.ayuda":
+    "Elija el idioma de la aplicación en este dispositivo. Cada persona puede usar un idioma distinto en el suyo.",
+  "idioma.nota":
+    "Los nombres que personalizó en Personalizar (cliente, camión, caja…) se quedan tal como los escribió.",
   "rec.pag": "PAGADO",
   "cuenta.reent": "Vuelva a iniciar sesión.",
   "cuenta.cambio": "La sesión cambió.",
   "cuenta.nosol": "No se pudo solicitar el borrado. Revise su conexión o contacte a soporte.",
   "cuenta.incomp": "Respuesta incompleta. Vuelva a comprobar su solicitud.",
   "cuenta.menu": "Mi cuenta",
-  "cuenta.p1": "Eliminar su cuenta quita el acceso a todas sus empresas y sus datos de perfil. Las empresas donde usted sea el único miembro también se eliminarán. En empresas compartidas debe quedar otra persona con gestión; su historial comercial se conserva sin su identidad de cuenta.",
-  "cuenta.p2": "Eliminar empresa borra sus clientes, productos, ventas, cobros, rutas y fotos para todos sus miembros. Descargue un respaldo antes de continuar. También se borrará la copia local y sus cambios pendientes en este dispositivo. Eliminar la cuenta limpia todas las copias de empresas Routero guardadas aquí, incluidas las de otras cuentas; descargue los respaldos necesarios.",
-  "cuenta.p3": "La evidencia legal mínima se conserva únicamente según la política aprobada. Las copias de seguridad siguen el plazo del proveedor;",
+  "cuenta.p1":
+    "Eliminar su cuenta quita el acceso a todas sus empresas y sus datos de perfil. Las empresas donde usted sea el único miembro también se eliminarán. En empresas compartidas debe quedar otra persona con gestión; su historial comercial se conserva sin su identidad de cuenta.",
+  "cuenta.p2":
+    "Eliminar empresa borra sus clientes, productos, ventas, cobros, rutas y fotos para todos sus miembros. Descargue un respaldo antes de continuar. También se borrará la copia local y sus cambios pendientes en este dispositivo. Eliminar la cuenta limpia todas las copias de empresas Routero guardadas aquí, incluidas las de otras cuentas; descargue los respaldos necesarios.",
+  "cuenta.p3":
+    "La evidencia legal mínima se conserva únicamente según la política aprobada. Las copias de seguridad siguen el plazo del proveedor;",
   "cuenta.p3b": "consulte el proceso de eliminación",
   "cuenta.bcuenta": "Eliminar mi cuenta",
   "cuenta.bemp": "Eliminar empresa",
@@ -2188,12 +2261,14 @@ LP.i18n.registrar("es", "Español", {
   "cuenta.fcuenta": "ELIMINAR MI CUENTA",
   "cuenta.femp": "ELIMINAR EMPRESA",
   "cuenta.tempresa": "Eliminar empresa: {x}",
-  "cuenta.irrev": "Esta acción es irreversible. Se perderán datos y cambios locales pendientes. La cuenta afecta a todas sus empresas; eliminar empresa afecta a todos sus miembros.",
+  "cuenta.irrev":
+    "Esta acción es irreversible. Se perderán datos y cambios locales pendientes. La cuenta afecta a todas sus empresas; eliminar empresa afecta a todos sus miembros.",
   "cuenta.escriba": "Escriba {x}",
   "cuenta.cancel": "Cancelar",
   "cuenta.solic": "Solicitar eliminación",
   "cuenta.exacta": "Escriba la confirmación exacta.",
-  "cuenta.anterior": "Solicitud aceptada para la cuenta anterior. Su sesión cambió; vuelva a entrar con ella para limpiar el dispositivo.",
+  "cuenta.anterior":
+    "Solicitud aceptada para la cuenta anterior. Su sesión cambió; vuelva a entrar con ella para limpiar el dispositivo.",
   "cuenta.limp": "Solicitud aceptada. Limpiando este dispositivo…",
   "cuenta.fin": "Solicitud aceptada; el servidor terminará el borrado. Se cerrará la sesión.",
   "cuenta.sigue": "Su solicitud sigue aceptada en el servidor. Vuelva a entrar para reintentar la limpieza.",
@@ -2209,15 +2284,18 @@ LP.i18n.registrar("es", "Español", {
   "a11y.done": "Listo",
   "a11y.skip": "Saltar al contenido principal",
   "a11y.nav": "Secciones principales",
-  "a11y.intro": "Estos ajustes se guardan solo en este dispositivo. Cambian cómo se ve y se comporta Routero para usted; no afectan a otras personas ni a la configuración de su empresa.",
+  "a11y.intro":
+    "Estos ajustes se guardan solo en este dispositivo. Cambian cómo se ve y se comporta Routero para usted; no afectan a otras personas ni a la configuración de su empresa.",
   "a11y.text": "Tamaño del texto",
   "a11y.text.help": "Agranda todo el texto. Los botones y las listas crecen con él.",
   "a11y.sample": "Ejemplo: Pedido 1042 · 12 cajas · Total $184.50",
   "a11y.contrast": "Contraste alto",
-  "a11y.contrast.help": "Blanco y negro con bordes marcados. Mientras esté encendido reemplaza los colores de marca de su empresa.",
+  "a11y.contrast.help":
+    "Blanco y negro con bordes marcados. Mientras esté encendido reemplaza los colores de marca de su empresa.",
   "a11y.motion": "Reducir movimiento",
   "a11y.motion.help": "Apaga las animaciones y transiciones, incluida la de arranque.",
-  "a11y.motion.device": "Su dispositivo ya pide a las apps reducir el movimiento, así que no hay animaciones aunque este interruptor esté apagado.",
+  "a11y.motion.device":
+    "Su dispositivo ya pide a las apps reducir el movimiento, así que no hay animaciones aunque este interruptor esté apagado.",
   "a11y.touch": "Botones más grandes",
   "a11y.touch.help": "Todo botón y campo mide al menos 48 por 48 px. Sirve con guantes o en un camión en marcha.",
   "a11y.bold": "Texto más grueso",
@@ -2227,13 +2305,15 @@ LP.i18n.registrar("es", "Español", {
   "a11y.font": "Letra fácil de leer",
   "a11y.font.help": "Usa una letra ancha y clara que ya está en su dispositivo (no se descarga nada).",
   "a11y.status": "Símbolos de estado y colores para daltonismo",
-  "a11y.status.help": "Agrega un símbolo a cada estado (Pagado, Pendiente, Vencido…) y usa colores más fáciles de distinguir.",
+  "a11y.status.help":
+    "Agrega un símbolo a cada estado (Pagado, Pendiente, Vencido…) y usa colores más fáciles de distinguir.",
   "a11y.reset": "Restablecer",
   "a11y.saved": "Guardado en este dispositivo.",
   "a11y.reset.done": "Se restablecieron los ajustes de accesibilidad.",
   "a11y.actions": "Acciones",
   "bases.titulo": "Bases",
-  "bases.subtitulo": "De dónde salen y dónde se estacionan sus {vehiculos}. El chofer las ve al inicio y al final de su ruta.",
+  "bases.subtitulo":
+    "De dónde salen y dónde se estacionan sus {vehiculos}. El chofer las ve al inicio y al final de su ruta.",
   "bases.vacio": "Todavía no hay bases. Agregue dónde cargan sus {vehiculos} y dónde pasan la noche.",
   "bases.agregar": "Agregar base",
   "bases.guardar": "Guardar bases",
@@ -2270,10 +2350,14 @@ LP.i18n.registrar("es", "Español", {
   "subs.refresh": "Actualizar",
   "subs.loading": "Cargando…",
   "subs.error": "No se pudo cargar. Revise su conexión e intente de nuevo.",
-  "subs.readonly": "Su empresa está en modo de solo lectura. Puede ver y exportar datos y pedir la eliminación de la cuenta o de la empresa. Los cambios pendientes se conservan.",
-  "subs.expired": "Su suscripción venció. El servidor aplica el periodo de gracia del plan antes del modo de solo lectura.",
-  "subs.notrial.account": "Esta cuenta ya usó su prueba gratis, así que esta empresa no tiene prueba. Elija un plan para volver a editar; mientras tanto es de solo lectura.",
-  "subs.notrial.network": "Esta red ya llegó al límite de pruebas gratis, así que esta empresa no tiene prueba. Escriba a soporte para iniciar una prueba o elija un plan; mientras tanto es de solo lectura.",
+  "subs.readonly":
+    "Su empresa está en modo de solo lectura. Puede ver y exportar datos y pedir la eliminación de la cuenta o de la empresa. Los cambios pendientes se conservan.",
+  "subs.expired":
+    "Su suscripción venció. El servidor aplica el periodo de gracia del plan antes del modo de solo lectura.",
+  "subs.notrial.account":
+    "Esta cuenta ya usó su prueba gratis, así que esta empresa no tiene prueba. Elija un plan para volver a editar; mientras tanto es de solo lectura.",
+  "subs.notrial.network":
+    "Esta red ya llegó al límite de pruebas gratis, así que esta empresa no tiene prueba. Escriba a soporte para iniciar una prueba o elija un plan; mientras tanto es de solo lectura.",
   "subs.contact": "Comuníquese con soporte para hablar de su plan. Aquí no se ofrecen compras ni enlaces de pago.",
   "subs.unpriced": "Sin configurar",
   "subs.cancel": "Cancelar",
@@ -2301,17 +2385,20 @@ LP.i18n.registrar("es", "Español", {
   "subs.badnum": "Escriba un número entero de centavos o un límite entero.",
   "subs.sesion2": "La sesión cambió.",
   "subs.edtitle": "Suscripción: {x}",
-  "subs.edinfo": "Los cambios se aplican en el servidor. No se hará ningún cobro. Los datos se conservan si se suspende o cancela.",
+  "subs.edinfo":
+    "Los cambios se aplican en el servidor. No se hará ningún cobro. Los datos se conservan si se suspende o cancela.",
   "subs.trialutc": "Fin de la prueba (UTC)",
   "subs.nextutc": "Próximo cobro (UTC)",
   "subs.notes": "Notas del operador",
   "subs.paytitle": "Registrar pago manual: {x}",
-  "subs.payinfo": "Esto registra un pago recibido fuera de Routero. No le cobra al cliente ni cambia el estado de la suscripción.",
+  "subs.payinfo":
+    "Esto registra un pago recibido fuera de Routero. No le cobra al cliente ni cambia el estado de la suscripción.",
   "subs.paycents": "Monto (centavos enteros)",
   "subs.currency": "Moneda",
   "subs.payat": "Recibido el (UTC)",
   "subs.payref": "Referencia externa (sin datos de tarjeta ni banco)",
-  "subs.planinfo": "Los precios son borradores editables. Guardar un precio no activa el cobro. Los precios o límites en blanco quedan sin configurar. Los cambios de un plan afectan a todas las empresas con ese plan.",
+  "subs.planinfo":
+    "Los precios son borradores editables. Guardar un precio no activa el cobro. Los precios o límites en blanco quedan sin configurar. Los cambios de un plan afectan a todas las empresas con ese plan.",
   "subs.planid": "ID del plan",
   "subs.name": "Nombre",
   "subs.setup": "Precio de alta (centavos)",
@@ -2335,7 +2422,8 @@ LP.i18n.registrar("es", "Español", {
   "subs.newplan": "Plan nuevo",
   "subs.count.one": "{n} empresa en esta página. Este panel no cobra pagos.",
   "subs.count.other": "{n} empresas en esta página. Este panel no cobra pagos.",
-  "subs.devinfo": "Los cupos de dispositivos son inicios de sesión, no equipos físicos. Revocar uno le impide a esa sesión seguir guardando cambios.",
+  "subs.devinfo":
+    "Los cupos de dispositivos son inicios de sesión, no equipos físicos. Revocar uno le impide a esa sesión seguir guardando cambios.",
   "subs.active": "Activo",
   "subs.revoke": "Revocar",
   "subs.revoked": "Revocado",
@@ -2389,8 +2477,10 @@ LP.i18n.registrar("es", "Español", {
   "rep.resto": "Todos los demás productos ({n})",
   "rep.sinDatos": "No hay ventas en este periodo",
   "rep.sinDatosSub": "Elija otro periodo o registre una venta.",
-  "rep.notaProd": "Los {n} productos con más importe y luego el resto junto. Los importes por producto son antes de descuentos e impuestos.",
-  "rep.notaCosto": "El margen usa el costo actual de cada producto; los productos sin costo quedan fuera (marcados con *).",
+  "rep.notaProd":
+    "Los {n} productos con más importe y luego el resto junto. Los importes por producto son antes de descuentos e impuestos.",
+  "rep.notaCosto":
+    "El margen usa el costo actual de cada producto; los productos sin costo quedan fuera (marcados con *).",
   "rep.exportar": "Exportar CSV",
   "rep.exportado": "Exportado {archivo}",
   "rep.archivo": "reporte",
@@ -2488,9 +2578,11 @@ LP.i18n.registrar("es", "Español", {
   /* custom fields (js/28-campos.js) */
   "campos.menu": "Campos personalizados",
   "campos.titulo": "Campos personalizados",
-  "campos.sub": "Agregue sus propios campos a clientes y productos. Aparecen en los formularios, en el detalle y en la exportación CSV. Un campo desactivado se oculta pero conserva los valores guardados.",
+  "campos.sub":
+    "Agregue sus propios campos a clientes y productos. Aparecen en los formularios, en el detalle y en la exportación CSV. Un campo desactivado se oculta pero conserva los valores guardados.",
   "campos.sinPermiso": "Solo quien configura la empresa puede cambiar los campos personalizados.",
-  "campos.productosSinCatalogo": "Cambiar los campos de productos también requiere el permiso para editar el catálogo. Aquí solo puede verlos.",
+  "campos.productosSinCatalogo":
+    "Cambiar los campos de productos también requiere el permiso para editar el catálogo. Aquí solo puede verlos.",
   "campos.etiqueta": "Nombre del campo",
   "campos.tipo": "Tipo",
   "campos.tipo.texto": "Texto",
@@ -2525,8 +2617,10 @@ LP.i18n.registrar("es", "Español", {
   "imx.ult": "Última importación",
   "imx.ultd": "{f}: {n} nuevos, {u} actualizados. Solo se puede deshacer esta última importación.",
   "imx.deshacer": "Deshacer la última importación",
-  "imx.dconf": "Se quitarán los {n} registros que agregó esta importación y los {u} que actualizó volverán a sus valores anteriores. ¿Continuar?",
-  "imx.dres": "Importación deshecha: {b} quitados, {d} desactivados, {r} restaurados, {o} se dejaron como están (se editaron después).",
+  "imx.dconf":
+    "Se quitarán los {n} registros que agregó esta importación y los {u} que actualizó volverán a sus valores anteriores. ¿Continuar?",
+  "imx.dres":
+    "Importación deshecha: {b} quitados, {d} desactivados, {r} restaurados, {o} se dejaron como están (se editaron después).",
   "imx.modo": "Si un registro ya existe",
   "imx.modo.omitir": "Omitirlo",
   "imx.modo.actualizar": "Actualizarlo con los datos del archivo",
@@ -2547,7 +2641,8 @@ LP.i18n.registrar("es", "Español", {
   "psl.caja": "Alerta de precio: sin precio de lista en {x}. Usted está fijando el precio; el dueño podrá verlo.",
   "psl.insignia": "Alerta de precio",
   "psl.titulo": "Incluye un precio fijado por quien vendió porque el producto no tiene precio de lista",
-  "psl.detalle": "Alerta de precio: quien vendió fijó el precio de un producto que no tiene precio de lista. Las líneas están marcadas abajo.",
+  "psl.detalle":
+    "Alerta de precio: quien vendió fijó el precio de un producto que no tiene precio de lista. Las líneas están marcadas abajo.",
   "psl.panel": "Alertas de precio",
-  "psl.rep": "Sin precio de lista (lo fijó quien vendió)"
+  "psl.rep": "Sin precio de lista (lo fijó quien vendió)",
 });

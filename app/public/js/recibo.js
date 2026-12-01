@@ -35,88 +35,93 @@
   /* En Node (pruebas, integración con Drive) no hay index.html que cargue el núcleo de idiomas: se carga aquí, en español
      (el idioma de siempre de esos recibos) salvo que quien llama ponga LP_IDIOMA_INICIAL antes. En el navegador ya está cargado. */
   if (!LP.i18n && typeof module !== "undefined" && typeof require === "function") {
-    var fsI = require("fs"), paI = require("path");
+    var fsI = require("fs"),
+      paI = require("path");
     if (!raiz.LP_IDIOMA_INICIAL) raiz.LP_IDIOMA_INICIAL = "es";
-    ["03-i18n.js", "i18n/en.js", "i18n/es.js"].forEach(function (f) { new Function("window", "LP", fsI.readFileSync(paI.join(__dirname, f), "utf8"))(raiz, LP); });
+    ["03-i18n.js", "i18n/en.js", "i18n/es.js"].forEach(function (f) {
+      new Function("window", "LP", fsI.readFileSync(paI.join(__dirname, f), "utf8"))(raiz, LP);
+    });
   }
 
   /* ------------------------------------------------------------------
      1. TEXTOS QUE SALEN EN LOS RECIBOS  (editar aquí; sin acentos raros
         no hace falta: se imprime como imagen, UTF-8 completo permitido)
      ------------------------------------------------------------------ */
-  var TEXTOS = LP.i18n.vivo(function () { return {
-    // Valores por defecto si config.empresa no trae el dato
-    empresaNombre: "Mi empresa",
-    avisoLegal: "",
-    lineaSoda: "",
-    pie1: "",
-    pie2: LP.t("alm.6"),
+  var TEXTOS = LP.i18n.vivo(function () {
+    return {
+      // Valores por defecto si config.empresa no trae el dato
+      empresaNombre: "Mi empresa",
+      avisoLegal: "",
+      lineaSoda: "",
+      pie1: "",
+      pie2: LP.t("alm.6"),
 
-    // Recibo de venta
-    invoice: LP.t("rec.1"),
-    ticket: LP.t("rec.2"),
-    provisional: "(provisional)",          // número local: el servidor confirma el definitivo cuando hay conexión
-    provisionalCorto: "(prov.)",
-    cotizacionNum: LP.t("rec.3"),
-    fecha: LP.t("rec.4"),
-    vendedor: LP.t("rec.5"),
-    zona: LP.t("rec.6"),
-    entrega: LP.t("rec.7"),
-    cliente: LP.t("rec.8"),
-    colSku: "SKU",
-    colCant: LP.t("rec.9"),
-    colPrecio: LP.t("rec.a"),
-    colPrecioCorto: LP.t("rec.b"),   // se usa si el papel es muy angosto
-    colTotal: LP.t("imp.15"),
-    subtotal: LP.t("rec.c"),
-    otrosCargos: LP.t("rec.d"),
-    descuento: LP.t("rec.e"),
-    iva: LP.t("rec.f"),
-    soda: LP.t("rec.g"),
-    total: LP.t("rec.h"),
-    pagos: LP.t("rec.i"),
-    saldo: LP.t("rec.j"),
-    articulos: LP.t("rec.k"),
-    recibido: LP.t("rec.l"),
-    cambio: LP.t("pos.1z"),
-    referencia: LP.t("rec.m"),
-    referenciaLarga: LP.t("rec.n"),
-    notas: LP.t("ven.1l"),
-    pagado: LP.t("rec.pag"),
-    cotizacion: LP.t("rec.o"),
-    anulado: LP.t("rec.p"),
-    prueba: LP.t("rec.q"),
-    firmaCliente: LP.t("com.1e"),
+      // Recibo de venta
+      invoice: LP.t("rec.1"),
+      ticket: LP.t("rec.2"),
+      provisional: "(provisional)", // número local: el servidor confirma el definitivo cuando hay conexión
+      provisionalCorto: "(prov.)",
+      cotizacionNum: LP.t("rec.3"),
+      fecha: LP.t("rec.4"),
+      vendedor: LP.t("rec.5"),
+      zona: LP.t("rec.6"),
+      entrega: LP.t("rec.7"),
+      cliente: LP.t("rec.8"),
+      colSku: "SKU",
+      colCant: LP.t("rec.9"),
+      colPrecio: LP.t("rec.a"),
+      colPrecioCorto: LP.t("rec.b"), // se usa si el papel es muy angosto
+      colTotal: LP.t("imp.15"),
+      subtotal: LP.t("rec.c"),
+      otrosCargos: LP.t("rec.d"),
+      descuento: LP.t("rec.e"),
+      iva: LP.t("rec.f"),
+      soda: LP.t("rec.g"),
+      total: LP.t("rec.h"),
+      pagos: LP.t("rec.i"),
+      saldo: LP.t("rec.j"),
+      articulos: LP.t("rec.k"),
+      recibido: LP.t("rec.l"),
+      cambio: LP.t("pos.1z"),
+      referencia: LP.t("rec.m"),
+      referenciaLarga: LP.t("rec.n"),
+      notas: LP.t("ven.1l"),
+      pagado: LP.t("rec.pag"),
+      cotizacion: LP.t("rec.o"),
+      anulado: LP.t("rec.p"),
+      prueba: LP.t("rec.q"),
+      firmaCliente: LP.t("com.1e"),
 
-    // Recibo de pago
-    reciboPago: LP.t("rec.r"),
-    reciboNum: LP.t("rec.s"),
-    montoRecibido: LP.t("rec.t"),
-    metodo: LP.t("rec.u"),
-    aplicadoA: LP.t("pag.1g"),
-    colMonto: LP.t("pag.15"),
-    aFavor: LP.t("rec.v"),
-    saldoAnterior: LP.t("rec.w"),
-    saldoActual: LP.t("rec.x"),
-    recibidoPor: LP.t("rec.y"),
+      // Recibo de pago
+      reciboPago: LP.t("rec.r"),
+      reciboNum: LP.t("rec.s"),
+      montoRecibido: LP.t("rec.t"),
+      metodo: LP.t("rec.u"),
+      aplicadoA: LP.t("pag.1g"),
+      colMonto: LP.t("pag.15"),
+      aFavor: LP.t("rec.v"),
+      saldoAnterior: LP.t("rec.w"),
+      saldoActual: LP.t("rec.x"),
+      recibidoPor: LP.t("rec.y"),
 
-    // Hoja de ruta y lista de carga
-    hojaRuta: LP.t("rec.z"),
-    listaCarga: LP.t("rec.10"),
-    camion: LP.t("rec.11"),
-    paradas: LP.t("rec.12"),
-    cajas: LP.t("ent.7"),
-    cobrar: LP.t("ent.9"),
-    totalCajas: LP.t("rec.13"),
-    totalCobrar: LP.t("rec.14"),
-    capacidad: LP.t("rec.15"),
-    colProducto: LP.t("pers.c"),
-    colCajas: LP.t("pers.5"),
-    entregadoCasilla: LP.t("rec.16"),
+      // Hoja de ruta y lista de carga
+      hojaRuta: LP.t("rec.z"),
+      listaCarga: LP.t("rec.10"),
+      camion: LP.t("rec.11"),
+      paradas: LP.t("rec.12"),
+      cajas: LP.t("ent.7"),
+      cobrar: LP.t("ent.9"),
+      totalCajas: LP.t("rec.13"),
+      totalCobrar: LP.t("rec.14"),
+      capacidad: LP.t("rec.15"),
+      colProducto: LP.t("pers.c"),
+      colCajas: LP.t("pers.5"),
+      entregadoCasilla: LP.t("rec.16"),
 
-    // Página de prueba
-    prueba: LP.t("rec.17")
-  } });
+      // Página de prueba
+      prueba: LP.t("rec.17"),
+    };
+  });
 
   /* ------------------------------------------------------------------
      2. AJUSTES DE DIBUJO
@@ -124,15 +129,15 @@
   var AJUSTES = {
     // Fuente monoespaciada del sistema (la primera que exista en el equipo)
     fuente: '"Courier New", Courier, "Roboto Mono", Menlo, monospace',
-    anchoCaracterNode: 0.6,     // ancho de un carácter / tamaño de letra (aprox. fuera del navegador)
-    margenFraccion: 0.014,      // margen a cada lado = 1.4 % del ancho (576 px → 8 px)
-    alturaRenglon: 1.22,        // alto de renglón = tamaño de letra × esto
-    altoMaxPassPRNT: 8000,      // PassPRNT renderiza como imagen: máx. ≈ 8000 px de alto
-    altoLogoPx: 90,             // alto del logo en el encabezado del recibo
-    altoFirmaPx: 120,           // alto de la firma si la Linea no lo trae
-    papelMm: { "3": 80, "4": 112 },
-    puntosPorDefecto: { "3": 576, "4": 832 },
-    columnasPorDefecto: { "3": 42, "4": 60 }
+    anchoCaracterNode: 0.6, // ancho de un carácter / tamaño de letra (aprox. fuera del navegador)
+    margenFraccion: 0.014, // margen a cada lado = 1.4 % del ancho (576 px → 8 px)
+    alturaRenglon: 1.22, // alto de renglón = tamaño de letra × esto
+    altoMaxPassPRNT: 8000, // PassPRNT renderiza como imagen: máx. ≈ 8000 px de alto
+    altoLogoPx: 90, // alto del logo en el encabezado del recibo
+    altoFirmaPx: 120, // alto de la firma si la Linea no lo trae
+    papelMm: { 3: 80, 4: 112 },
+    puntosPorDefecto: { 3: 576, 4: 832 },
+    columnasPorDefecto: { 3: 42, 4: 60 },
   };
 
   /* ------------------------------------------------------------------
@@ -140,20 +145,44 @@
      ------------------------------------------------------------------ */
   /* Nombres de mes y día según el idioma del recibo (Intl con el locale; "nov 12, 2026" / "Nov 12, 2026"). */
   function nombreIntl(d, opc) {
-    try { return new Intl.DateTimeFormat(LP.i18n.locale(), opc).format(d); } catch (e) { return ""; }
+    try {
+      return new Intl.DateTimeFormat(LP.i18n.locale(), opc).format(d);
+    } catch (e) {
+      return "";
+    }
   }
-  function mesCorto(d) { return nombreIntl(d, { month: "short" }).replace(/\.$/, ""); }
-  function nombreDia(d) { return nombreIntl(d, { weekday: "long" }); }
+  function mesCorto(d) {
+    return nombreIntl(d, { month: "short" }).replace(/\.$/, "");
+  }
+  function nombreDia(d) {
+    return nombreIntl(d, { weekday: "long" });
+  }
 
-  function txt(v) { return v === null || v === undefined ? "" : String(v); }
-  function num(v, porDefecto) { var n = Number(v); return isFinite(n) ? n : porDefecto; }
-  function ent(v) { return Math.round(num(v, 0)); }
+  function txt(v) {
+    return v === null || v === undefined ? "" : String(v);
+  }
+  function num(v, porDefecto) {
+    var n = Number(v);
+    return isFinite(n) ? n : porDefecto;
+  }
+  function ent(v) {
+    return Math.round(num(v, 0));
+  }
 
   // Largo visible de un texto (cuenta letras, no unidades UTF-16)
-  function largo(s) { return Array.from(txt(s)).length; }
-  function espacios(n) { return n > 0 ? new Array(n + 1).join(" ") : ""; }
-  function repetir(c, n) { return n > 0 ? new Array(n + 1).join(c) : ""; }
-  function normalizar(s) { s = txt(s); return s.normalize ? s.normalize("NFC") : s; }
+  function largo(s) {
+    return Array.from(txt(s)).length;
+  }
+  function espacios(n) {
+    return n > 0 ? new Array(n + 1).join(" ") : "";
+  }
+  function repetir(c, n) {
+    return n > 0 ? new Array(n + 1).join(c) : "";
+  }
+  function normalizar(s) {
+    s = txt(s);
+    return s.normalize ? s.normalize("NFC") : s;
+  }
 
   function alinear(s, ancho, alin) {
     var l = largo(s);
@@ -162,39 +191,65 @@
     if (alin === "cen") return espacios(Math.floor((ancho - l) / 2)) + s;
     return s;
   }
-  function der(s, ancho) { return alinear(txt(s), ancho, "der"); }
-  function rellenar(s, ancho) { var l = largo(s); return l < ancho ? s + espacios(ancho - l) : s; }
+  function der(s, ancho) {
+    return alinear(txt(s), ancho, "der");
+  }
+  function rellenar(s, ancho) {
+    var l = largo(s);
+    return l < ancho ? s + espacios(ancho - l) : s;
+  }
 
   // Parte un texto en renglones de máximo `ancho` letras: por palabras y,
   // si una palabra sola es más larga que el ancho, por letras. Nunca trunca.
   function partir(texto, ancho) {
     ancho = Math.max(1, Math.floor(ancho));
     var salida = [];
-    normalizar(texto).replace(/\r\n?/g, "\n").split("\n").forEach(function (parrafo) {
-      parrafo = parrafo.replace(/\t/g, "    ").replace(/\s+$/, "");
-      if (largo(parrafo) <= ancho) { salida.push(parrafo); return; }
-      var actual = "";
-      parrafo.trim().split(/\s+/).forEach(function (p) {
-        if (actual && largo(actual) + 1 + largo(p) <= ancho) { actual += " " + p; return; }
-        if (actual) { salida.push(actual); actual = ""; }
-        var letras = Array.from(p);
-        while (letras.length > ancho) { salida.push(letras.splice(0, ancho).join("")); }
-        actual = letras.join("");
+    normalizar(texto)
+      .replace(/\r\n?/g, "\n")
+      .split("\n")
+      .forEach(function (parrafo) {
+        parrafo = parrafo.replace(/\t/g, "    ").replace(/\s+$/, "");
+        if (largo(parrafo) <= ancho) {
+          salida.push(parrafo);
+          return;
+        }
+        var actual = "";
+        parrafo
+          .trim()
+          .split(/\s+/)
+          .forEach(function (p) {
+            if (actual && largo(actual) + 1 + largo(p) <= ancho) {
+              actual += " " + p;
+              return;
+            }
+            if (actual) {
+              salida.push(actual);
+              actual = "";
+            }
+            var letras = Array.from(p);
+            while (letras.length > ancho) {
+              salida.push(letras.splice(0, ancho).join(""));
+            }
+            actual = letras.join("");
+          });
+        if (actual) salida.push(actual);
       });
-      if (actual) salida.push(actual);
-    });
     return salida.length ? salida : [""];
   }
 
   // $1,234.56  (centavos enteros → texto). Negativos: -$12.00
   function dinero(centavos) {
-    var c = ent(centavos), signo = c < 0 ? "-" : "";
+    var c = ent(centavos),
+      signo = c < 0 ? "-" : "";
     c = Math.abs(c);
     var d = String(Math.floor(c / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-    var cc = String(c % 100); if (cc.length < 2) cc = "0" + cc;
+    var cc = String(c % 100);
+    if (cc.length < 2) cc = "0" + cc;
     return signo + "$" + d + "." + cc;
   }
-  function entero(n) { return String(ent(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function entero(n) {
+    return String(ent(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
 
   // Acepta ISO ("2026-11-12T17:35:00Z"), "YYYY-MM-DD" (fecha local) o Date
   function aFecha(v) {
@@ -205,37 +260,49 @@
     var d = m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(s);
     return isNaN(d) ? null : d;
   }
-  function dos(n) { return n < 10 ? "0" + n : String(n); }
+  function dos(n) {
+    return n < 10 ? "0" + n : String(n);
+  }
   var fmtHora = {};
   function hora12(d) {
     try {
       var loc = LP.i18n.locale();
       if (!fmtHora[loc]) fmtHora[loc] = new Intl.DateTimeFormat(loc, { hour: "numeric", minute: "2-digit" });
       return fmtHora[loc].format(d);
-    } catch (e) { /* sin Intl: a mano */ }
-    var h = d.getHours(), ampm = h < 12 ? "a.m." : "p.m.";
+    } catch (e) {
+      /* sin Intl: a mano */
+    }
+    var h = d.getHours(),
+      ampm = h < 12 ? "a.m." : "p.m.";
     return (h % 12 || 12) + ":" + dos(d.getMinutes()) + " " + ampm;
   }
   // "nov 12, 2026  5:35 p.m."  (formato del recibo real)
   function fechaRecibo(v) {
-    var d = aFecha(v); if (!d) return txt(v);
-    var soloFecha = /^\d{4}-\d{2}-\d{2}$/.test(txt(v));   // "YYYY-MM-DD" no trae hora
+    var d = aFecha(v);
+    if (!d) return txt(v);
+    var soloFecha = /^\d{4}-\d{2}-\d{2}$/.test(txt(v)); // "YYYY-MM-DD" no trae hora
     return mesCorto(d) + " " + d.getDate() + ", " + d.getFullYear() + (soloFecha ? "" : "  " + hora12(d));
   }
   // "11/12/2026"
   function fechaCorta(v) {
-    var d = aFecha(v); if (!d) return txt(v);
+    var d = aFecha(v);
+    if (!d) return txt(v);
     return dos(d.getMonth() + 1) + "/" + dos(d.getDate()) + "/" + d.getFullYear();
   }
   // "jueves 11/13/2026"
   function fechaDia(v) {
-    var d = aFecha(v); if (!d) return txt(v);
+    var d = aFecha(v);
+    if (!d) return txt(v);
     return nombreDia(d) + " " + fechaCorta(d);
   }
 
   function esc(s) {
-    return txt(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    return txt(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
   }
 
   // Constructores cortos de Linea
@@ -244,18 +311,25 @@
     if (estilo) for (var k in estilo) if (Object.prototype.hasOwnProperty.call(estilo, k)) l[k] = estilo[k];
     return l;
   }
-  function R(c) { return { tipo: "regla", caracter: c || "-" }; }
-  function E(n) { return { tipo: "espacio", n: n === undefined ? 1 : n }; }
+  function R(c) {
+    return { tipo: "regla", caracter: c || "-" };
+  }
+  function E(n) {
+    return { tipo: "espacio", n: n === undefined ? 1 : n };
+  }
 
   // Etiqueta a la izquierda, valor a la derecha. Si no caben en un renglón,
   // la etiqueta va sola y el valor abajo, alineado a la derecha.
   function par(etiqueta, valor, cols, estilo) {
-    etiqueta = normalizar(etiqueta); valor = normalizar(valor);
+    etiqueta = normalizar(etiqueta);
+    valor = normalizar(valor);
     if (largo(etiqueta) + 1 + largo(valor) <= cols) {
       return [T(etiqueta + espacios(cols - largo(etiqueta) - largo(valor)) + valor, "izq", estilo)];
     }
     var r = [T(etiqueta, "izq", estilo)];
-    partir(valor, cols).forEach(function (v) { r.push(T(der(v, cols), "izq", estilo)); });
+    partir(valor, cols).forEach(function (v) {
+      r.push(T(der(v, cols), "izq", estilo));
+    });
     return r;
   }
 
@@ -263,7 +337,8 @@
   // (cols - anchoMonto) y el monto alineado a la derecha al final del papel.
   function parTotal(etiqueta, valor, cols, anchoMonto, estilo) {
     var zona = Math.max(1, cols - anchoMonto);
-    var partes = partir(etiqueta, zona), r = [];
+    var partes = partir(etiqueta, zona),
+      r = [];
     partes.forEach(function (p, i) {
       var linea = der(p, zona);
       if (i === partes.length - 1) linea += der(valor, cols - zona);
@@ -275,7 +350,9 @@
   // Ancho de la columna de montos para un grupo de valores
   function anchoMontos(valores, minimo) {
     var w = minimo || 0;
-    valores.forEach(function (v) { w = Math.max(w, largo(v) + 2); });
+    valores.forEach(function (v) {
+      w = Math.max(w, largo(v) + 2);
+    });
     return w;
   }
 
@@ -287,13 +364,15 @@
     return p === "4" ? "4" : "3";
   }
   function columnas(config) {
-    var imp = (config && config.impresion) || {}, papel = papelDe(config);
+    var imp = (config && config.impresion) || {},
+      papel = papelDe(config);
     var c = Math.floor(num(imp.columnas && imp.columnas[papel], 0));
     if (!(c >= 16 && c <= 120)) c = AJUSTES.columnasPorDefecto[papel];
     return c;
   }
   function puntos(config) {
-    var imp = (config && config.impresion) || {}, papel = papelDe(config);
+    var imp = (config && config.impresion) || {},
+      papel = papelDe(config);
     var p = Math.floor(num(imp.puntos && imp.puntos[papel], 0));
     if (!(p >= 120 && p <= 832)) p = AJUSTES.puntosPorDefecto[papel];
     return p;
@@ -306,7 +385,7 @@
       avisoLegal: e.avisoLegal === undefined ? TEXTOS.avisoLegal : txt(e.avisoLegal),
       lineaSoda: e.lineaSoda === undefined ? TEXTOS.lineaSoda : txt(e.lineaSoda),
       pie1: e.pie1 === undefined ? TEXTOS.pie1 : txt(e.pie1),
-      pie2: e.pie2 === undefined ? TEXTOS.pie2 : txt(LP.t.val(e.pie2))
+      pie2: e.pie2 === undefined ? TEXTOS.pie2 : txt(LP.t.val(e.pie2)),
     };
   }
   function colsDe(ctx) {
@@ -329,22 +408,48 @@
     var intentos = [TEXTOS.colPrecio, TEXTOS.colPrecioCorto];
     for (var i = 0; i < intentos.length; i++) {
       var wSku = largo(TEXTOS.colSku);
-      var wC = anchoMontos(filas.map(function (f) { return f.cant; }), largo(TEXTOS.colCant) + 2) - 2;
-      var wP = anchoMontos(filas.map(function (f) { return f.precio; }), largo(intentos[i]) + 2) - 2;
-      var wT = anchoMontos(filas.map(function (f) { return f.total; }), largo(TEXTOS.colTotal) + 2) - 2;
-      var necesario = wSku + wC + wP + wT + 3;   // 3 = un espacio mínimo entre columnas
+      var wC =
+        anchoMontos(
+          filas.map(function (f) {
+            return f.cant;
+          }),
+          largo(TEXTOS.colCant) + 2
+        ) - 2;
+      var wP =
+        anchoMontos(
+          filas.map(function (f) {
+            return f.precio;
+          }),
+          largo(intentos[i]) + 2
+        ) - 2;
+      var wT =
+        anchoMontos(
+          filas.map(function (f) {
+            return f.total;
+          }),
+          largo(TEXTOS.colTotal) + 2
+        ) - 2;
+      var necesario = wSku + wC + wP + wT + 3; // 3 = un espacio mínimo entre columnas
       if (necesario > cols) continue;
       var extra = cols - necesario;
       // El espacio sobrante se reparte entre los 3 huecos (más al primero, como el recibo real)
-      var g1 = 1 + Math.ceil(extra * 0.4), g2 = 1 + Math.floor(extra * 0.25);
+      var g1 = 1 + Math.ceil(extra * 0.4),
+        g2 = 1 + Math.floor(extra * 0.25);
       var g3 = cols - (wSku + wC + wP + wT + g1 + g2);
       return { tituloPrecio: intentos[i], wSku: wSku, g1: g1, wC: wC, g2: g2, wP: wP, g3: g3, wT: wT };
     }
     return null;
   }
   function filaTabla(d, sku, cant, precio, total) {
-    return rellenar(sku, d.wSku + d.g1 - 1) + " " + der(cant, d.wC) + espacios(d.g2) +
-      der(precio, d.wP) + espacios(d.g3) + der(total, d.wT);
+    return (
+      rellenar(sku, d.wSku + d.g1 - 1) +
+      " " +
+      der(cant, d.wC) +
+      espacios(d.g2) +
+      der(precio, d.wP) +
+      espacios(d.g3) +
+      der(total, d.wT)
+    );
   }
 
   function descripcionLinea(l) {
@@ -361,35 +466,64 @@
    * @return Linea[]
    */
   function lineasVenta(venta, ctx) {
-    venta = venta || {}; ctx = ctx || {};
-    var cfg = ctx.config || {}, emp = empresa(ctx), cols = colsDe(ctx);
-    var imp = cfg.impresion || {}, impuestos = cfg.impuestos || {};
+    venta = venta || {};
+    ctx = ctx || {};
+    var cfg = ctx.config || {},
+      emp = empresa(ctx),
+      cols = colsDe(ctx);
+    var imp = cfg.impresion || {},
+      impuestos = cfg.impuestos || {};
     // Personalización de la empresa (config.personalizacion: ver js/05-personalizar.js). Sin ella, todo sale como siempre.
-    var pers = cfg.personalizacion || {}, persRec = pers.recibo || {}, persMod = pers.modulos || {};
-    function opc(campo) { return persRec[campo] !== false; }
-    function vocR(clave, def) { var e = pers.vocabulario && pers.vocabulario[clave]; var s = e && typeof e.s === "string" ? e.s.replace(/\s+/g, " ").trim() : ""; return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : def; }
+    var pers = cfg.personalizacion || {},
+      persRec = pers.recibo || {},
+      persMod = pers.modulos || {};
+    function opc(campo) {
+      return persRec[campo] !== false;
+    }
+    function vocR(clave, def) {
+      var e = pers.vocabulario && pers.vocabulario[clave];
+      var s = e && typeof e.s === "string" ? e.s.replace(/\s+/g, " ").trim() : "";
+      return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : def;
+    }
     var conImpuestos = persMod.impuestos !== false;
     var esCotizacion = venta.tipo === "cotizacion";
     var anulada = venta.estado === "anulada";
     var lineas = venta.lineas || [];
     var cli = venta.cliente || {};
     var L = [];
-    function add(x) { if (Array.isArray(x)) L.push.apply(L, x); else L.push(x); }
+    function add(x) {
+      if (Array.isArray(x)) L.push.apply(L, x);
+      else L.push(x);
+    }
 
     // Totales (si no vienen calculados, se calculan aquí en centavos)
-    var subtotal = venta.subtotal !== undefined ? ent(venta.subtotal)
-      : lineas.reduce(function (s, l) { return s + ent(l.cajas) * ent(l.precio); }, 0);
-    var otros = ent(venta.otrosCargos), descuento = ent(venta.descuento);
-    var iva = ent(venta.iva), soda = ent(venta.sodaTax);
+    var subtotal =
+      venta.subtotal !== undefined
+        ? ent(venta.subtotal)
+        : lineas.reduce(function (s, l) {
+            return s + ent(l.cajas) * ent(l.precio);
+          }, 0);
+    var otros = ent(venta.otrosCargos),
+      descuento = ent(venta.descuento);
+    var iva = ent(venta.iva),
+      soda = ent(venta.sodaTax);
     var total = venta.total !== undefined ? ent(venta.total) : subtotal + otros - descuento + iva + soda;
     var pagos = ctx.pagos || [];
-    var pagado = ctx.pagado !== undefined ? ent(ctx.pagado) : pagos.reduce(function (s, p) { return s + ent(p.monto); }, 0);
+    var pagado =
+      ctx.pagado !== undefined
+        ? ent(ctx.pagado)
+        : pagos.reduce(function (s, p) {
+            return s + ent(p.monto);
+          }, 0);
     var saldo = ctx.saldo !== undefined ? ent(ctx.saldo) : total - pagado;
-    var articulos = lineas.reduce(function (s, l) { return s + ent(l.cajas); }, 0);
+    var articulos = lineas.reduce(function (s, l) {
+      return s + ent(l.cajas);
+    }, 0);
 
     // 0. Logo de la empresa (opcional: Configuración → Empresa y recibo)
     var mk = cfg.marca || {};
-    if (mk.logoEnRecibo && typeof mk.logo === "string" && mk.logo.indexOf("data:image/") === 0) add({ tipo: "imagen", src: mk.logo, altoPx: AJUSTES.altoLogoPx, etiqueta: "[logo]" });
+    if (mk.logoEnRecibo && typeof mk.logo === "string" && mk.logo.indexOf("data:image/") === 0)
+      add({ tipo: "imagen", src: mk.logo, altoPx: AJUSTES.altoLogoPx, etiqueta: "[logo]" });
     // 1. Aviso legal a todo el ancho (si no hay aviso, el nombre de la empresa abre el recibo)
     if (emp.avisoLegal) add(T(emp.avisoLegal, "izq"));
     else add(T(emp.nombre, "cen", { negrita: true, dobleAncho: true }));
@@ -401,16 +535,26 @@
     add(E(1));
 
     // Marcas especiales arriba
-    if (esCotizacion) { add(T(TEXTOS.cotizacion, "cen", { inverso: true, negrita: true })); add(E(1)); }
-    if (anulada) { add(T(TEXTOS.anulado, "cen", { inverso: true, negrita: true, dobleAlto: true })); add(E(1)); }
-    if (venta.demo) { add(T(TEXTOS.prueba, "cen", { inverso: true, negrita: true })); add(E(1)); }
+    if (esCotizacion) {
+      add(T(TEXTOS.cotizacion, "cen", { inverso: true, negrita: true }));
+      add(E(1));
+    }
+    if (anulada) {
+      add(T(TEXTOS.anulado, "cen", { inverso: true, negrita: true, dobleAlto: true }));
+      add(E(1));
+    }
+    if (venta.demo) {
+      add(T(TEXTOS.prueba, "cen", { inverso: true, negrita: true }));
+      add(E(1));
+    }
 
     // 5. Pares etiqueta / valor
     if (esCotizacion) {
       add(par(TEXTOS.cotizacionNum, venta.cotizacion || venta.numero || venta.invoice || venta.id || "", cols));
     } else {
       if (venta.invoice) add(par(TEXTOS.invoice, venta.invoice, cols));
-      if (venta.ticket !== null && venta.ticket !== undefined) add(par(TEXTOS.ticket, venta.ticket + (venta.ticketProvisional ? " " + TEXTOS.provisional : ""), cols));
+      if (venta.ticket !== null && venta.ticket !== undefined)
+        add(par(TEXTOS.ticket, venta.ticket + (venta.ticketProvisional ? " " + TEXTOS.provisional : ""), cols));
     }
     add(par(TEXTOS.fecha, fechaRecibo(venta.fecha), cols));
     if (venta.vendedor && opc("vendedor")) add(par(vocR("vendedor", LP.t("pers.a")) + ":", venta.vendedor, cols));
@@ -432,11 +576,22 @@
 
     // 7–8. Tabla de productos
     var filas = lineas.map(function (l) {
-      return { sku: txt(l.sku), cant: entero(l.cajas), precio: dinero(l.precio), total: dinero(ent(l.cajas) * ent(l.precio)), desc: descripcionLinea(l) };
+      return {
+        sku: txt(l.sku),
+        cant: entero(l.cajas),
+        precio: dinero(l.precio),
+        total: dinero(ent(l.cajas) * ent(l.precio)),
+        desc: descripcionLinea(l),
+      };
     });
     var d = disenoTabla(cols, filas);
     if (d) {
-      add(T(filaTabla(d, TEXTOS.colSku, TEXTOS.colCant, d.tituloPrecio, TEXTOS.colTotal), "izq", { inverso: true, negrita: true }));
+      add(
+        T(filaTabla(d, TEXTOS.colSku, TEXTOS.colCant, d.tituloPrecio, TEXTOS.colTotal), "izq", {
+          inverso: true,
+          negrita: true,
+        })
+      );
     } else {
       // Papel demasiado angosto: "Cant. x Precio" a la izquierda y Total a la derecha
       add(par(TEXTOS.colCant + " x " + TEXTOS.colPrecioCorto, TEXTOS.colTotal, cols, { inverso: true, negrita: true }));
@@ -452,8 +607,8 @@
         add(par(f.cant + " x " + f.precio, f.total, cols));
         if (f.sku) desc = f.sku + " " + desc;
       }
-      add(T(desc));      // renglón 2: descripción completa (se parte sola si no cabe)
-      add(E(1));         // línea en blanco entre productos
+      add(T(desc)); // renglón 2: descripción completa (se parte sola si no cabe)
+      add(E(1)); // línea en blanco entre productos
     });
 
     // 9. Regla de guiones
@@ -461,8 +616,20 @@
 
     // 10. Totales
     var etIva = TEXTOS.iva.replace("{pct}", txt(num(impuestos.ivaPct, 8)));
-    var etSoda = impuestos.sodaNombre ? txt(impuestos.sodaNombre) + ":" : TEXTOS.soda.replace("{c}", txt(num(impuestos.sodaCentavosOz, 1.5)));
-    var montos = [dinero(subtotal), dinero(otros), dinero(-descuento), dinero(iva), dinero(soda), dinero(total), dinero(pagado), dinero(saldo), entero(articulos)];
+    var etSoda = impuestos.sodaNombre
+      ? txt(impuestos.sodaNombre) + ":"
+      : TEXTOS.soda.replace("{c}", txt(num(impuestos.sodaCentavosOz, 1.5)));
+    var montos = [
+      dinero(subtotal),
+      dinero(otros),
+      dinero(-descuento),
+      dinero(iva),
+      dinero(soda),
+      dinero(total),
+      dinero(pagado),
+      dinero(saldo),
+      entero(articulos),
+    ];
     var wM = anchoMontos(montos, 12);
     add(parTotal(TEXTOS.subtotal, dinero(subtotal), cols, wM));
     if (otros) add(parTotal(TEXTOS.otrosCargos, dinero(otros), cols, wM));
@@ -501,10 +668,16 @@
       add(E(1));
       add(T(TEXTOS.pagado, "cen", { inverso: true, negrita: true, dobleAlto: true, dobleAncho: true }));
     }
-    if (anulada) { add(E(1)); add(T(TEXTOS.anulado, "cen", { inverso: true, negrita: true, dobleAlto: true })); }
+    if (anulada) {
+      add(E(1));
+      add(T(TEXTOS.anulado, "cen", { inverso: true, negrita: true, dobleAlto: true }));
+    }
 
     // (extra) Notas de la venta, si hay
-    if (txt(venta.notas).trim() && opc("notas")) { add(E(1)); add(T(TEXTOS.notas + " " + txt(venta.notas).trim())); }
+    if (txt(venta.notas).trim() && opc("notas")) {
+      add(E(1));
+      add(T(TEXTOS.notas + " " + txt(venta.notas).trim()));
+    }
 
     // 14. Firma: imagen (o espacio), raya y "Firma del cliente"
     var hayFirma = typeof venta.firma === "string" && venta.firma.indexOf("data:image/") === 0;
@@ -534,26 +707,47 @@
    * @param ctx   { config, saldoAnterior, saldoActual, cols? }
    */
   function lineasPago(pago, ctx) {
-    pago = pago || {}; ctx = ctx || {};
-    var emp = empresa(ctx), cols = colsDe(ctx);
-    var cli = pago.cliente || {}, L = [];
+    pago = pago || {};
+    ctx = ctx || {};
+    var emp = empresa(ctx),
+      cols = colsDe(ctx);
+    var cli = pago.cliente || {},
+      L = [];
     var persP = (ctx.config && ctx.config.personalizacion) || {};
-    function vocP(clave, def) { var e = persP.vocabulario && persP.vocabulario[clave]; var s = e && typeof e.s === "string" ? e.s.replace(/\s+/g, " ").trim() : ""; return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : def; }
-    function add(x) { if (Array.isArray(x)) L.push.apply(L, x); else L.push(x); }
+    function vocP(clave, def) {
+      var e = persP.vocabulario && persP.vocabulario[clave];
+      var s = e && typeof e.s === "string" ? e.s.replace(/\s+/g, " ").trim() : "";
+      return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : def;
+    }
+    function add(x) {
+      if (Array.isArray(x)) L.push.apply(L, x);
+      else L.push(x);
+    }
     var aplic = pago.aplicaciones || [];
-    var aplicado = aplic.reduce(function (s, a) { return s + ent(a.monto); }, 0);
+    var aplicado = aplic.reduce(function (s, a) {
+      return s + ent(a.monto);
+    }, 0);
     var aFavor = ent(pago.monto) - aplicado;
-    var montos = [dinero(pago.monto), dinero(ctx.saldoAnterior), dinero(ctx.saldoActual), dinero(aFavor)]
-      .concat(aplic.map(function (a) { return dinero(a.monto); }));
+    var montos = [dinero(pago.monto), dinero(ctx.saldoAnterior), dinero(ctx.saldoActual), dinero(aFavor)].concat(
+      aplic.map(function (a) {
+        return dinero(a.monto);
+      })
+    );
     var wM = anchoMontos(montos, 12);
 
-    add(T(emp.nombre, "cen", { negrita: true }));          // aviso corto
+    add(T(emp.nombre, "cen", { negrita: true })); // aviso corto
     if (emp.telefono) add(T(emp.telefono, "cen"));
     add(E(1));
     add(T(TEXTOS.reciboPago, "cen", { negrita: true, dobleAncho: true }));
     add(E(1));
-    if (pago.anulado) { add(T(TEXTOS.anulado, "cen", { inverso: true, negrita: true, dobleAlto: true })); add(E(1)); }
-    if (pago.demo) { add(T(TEXTOS.prueba, "cen", { inverso: true, negrita: true })); add(E(1)); }
+    if (pago.anulado) {
+      add(T(TEXTOS.anulado, "cen", { inverso: true, negrita: true, dobleAlto: true }));
+      add(E(1));
+    }
+    if (pago.demo) {
+      add(T(TEXTOS.prueba, "cen", { inverso: true, negrita: true }));
+      add(E(1));
+    }
     add(par(TEXTOS.reciboNum, (pago.recibo || "") + (pago.reciboProvisional ? " " + TEXTOS.provisional : ""), cols));
     add(par(TEXTOS.fecha, fechaRecibo(pago.fecha), cols));
     if (pago.vendedor) add(par(vocP("vendedor", LP.t("pers.a")) + ":", pago.vendedor, cols));
@@ -569,11 +763,20 @@
     // Tabla "Aplicado a": ticket | monto
     add(par(TEXTOS.aplicadoA + " " + LP.t("rec.tk"), TEXTOS.colMonto, cols, { inverso: true, negrita: true }));
     var provTickets = ctx.ticketsProvisionales || {};
-    aplic.forEach(function (a) { add(par(LP.t("imp.w") + " " + txt(a.ticket) + (provTickets[a.ventaId] ? " " + TEXTOS.provisionalCorto : ""), dinero(a.monto), cols)); });
+    aplic.forEach(function (a) {
+      add(
+        par(
+          LP.t("imp.w") + " " + txt(a.ticket) + (provTickets[a.ventaId] ? " " + TEXTOS.provisionalCorto : ""),
+          dinero(a.monto),
+          cols
+        )
+      );
+    });
     if (aFavor > 0) add(par(TEXTOS.aFavor, dinero(aFavor), cols));
     add(R("-"));
     if (ctx.saldoAnterior !== undefined) add(parTotal(TEXTOS.saldoAnterior, dinero(ctx.saldoAnterior), cols, wM));
-    if (ctx.saldoActual !== undefined) add(parTotal(TEXTOS.saldoActual, dinero(ctx.saldoActual), cols, wM, { negrita: true }));
+    if (ctx.saldoActual !== undefined)
+      add(parTotal(TEXTOS.saldoActual, dinero(ctx.saldoActual), cols, wM, { negrita: true }));
     add(E(4));
     add(R("_"));
     add(T(TEXTOS.recibidoPor + (pago.vendedor ? ": " + pago.vendedor : ""), "cen"));
@@ -588,12 +791,22 @@
    * datos = { fecha, camion:{nombre,capacidad}, paradas:[{orden,ticket,cliente,direccion,zona,telefono,cajas,cobrar,aviso}] }
    */
   function lineasRuta(datos, ctx) {
-    datos = datos || {}; ctx = ctx || {};
-    var cols = colsDe(ctx), L = [];
-    function add(x) { if (Array.isArray(x)) L.push.apply(L, x); else L.push(x); }
-    var cam = datos.camion || {}, paradas = datos.paradas || [];
-    var totalCajas = paradas.reduce(function (s, p) { return s + ent(p.cajas); }, 0);
-    var totalCobrar = paradas.reduce(function (s, p) { return s + ent(p.cobrar); }, 0);
+    datos = datos || {};
+    ctx = ctx || {};
+    var cols = colsDe(ctx),
+      L = [];
+    function add(x) {
+      if (Array.isArray(x)) L.push.apply(L, x);
+      else L.push(x);
+    }
+    var cam = datos.camion || {},
+      paradas = datos.paradas || [];
+    var totalCajas = paradas.reduce(function (s, p) {
+      return s + ent(p.cajas);
+    }, 0);
+    var totalCobrar = paradas.reduce(function (s, p) {
+      return s + ent(p.cobrar);
+    }, 0);
 
     add(T(TEXTOS.hojaRuta, "cen", { negrita: true, dobleAncho: true, dobleAlto: true }));
     add(E(1));
@@ -602,7 +815,13 @@
     add(par(TEXTOS.paradas, String(paradas.length), cols));
     add(par(TEXTOS.cajas, entero(totalCajas) + (cam.capacidad ? " / " + entero(cam.capacidad) : ""), cols));
     if (cam.capacidad && totalCajas > ent(cam.capacidad)) {
-      add(T(LP.t("rec.18") + " " + entero(totalCajas - ent(cam.capacidad)) + " " + LP.t("pl.cajas").toUpperCase(), "cen", { inverso: true, negrita: true }));
+      add(
+        T(
+          LP.t("rec.18") + " " + entero(totalCajas - ent(cam.capacidad)) + " " + LP.t("pl.cajas").toUpperCase(),
+          "cen",
+          { inverso: true, negrita: true }
+        )
+      );
     }
     add(R("="));
     paradas.forEach(function (p, i) {
@@ -617,8 +836,12 @@
       add(T(TEXTOS.entregadoCasilla));
       add(R("-"));
     });
-    add(parTotal(TEXTOS.totalCajas, entero(totalCajas), cols, anchoMontos([dinero(totalCobrar)], 12), { negrita: true }));
-    add(parTotal(TEXTOS.totalCobrar, dinero(totalCobrar), cols, anchoMontos([dinero(totalCobrar)], 12), { negrita: true }));
+    add(
+      parTotal(TEXTOS.totalCajas, entero(totalCajas), cols, anchoMontos([dinero(totalCobrar)], 12), { negrita: true })
+    );
+    add(
+      parTotal(TEXTOS.totalCobrar, dinero(totalCobrar), cols, anchoMontos([dinero(totalCobrar)], 12), { negrita: true })
+    );
     add(E(3));
     return L;
   }
@@ -629,14 +852,30 @@
    * `camion` puede ser {nombre,capacidad} o el nombre en texto.
    */
   function lineasCarga(datos, ctx) {
-    datos = datos || {}; ctx = ctx || {};
-    var cols = colsDe(ctx), L = [];
-    function add(x) { if (Array.isArray(x)) L.push.apply(L, x); else L.push(x); }
+    datos = datos || {};
+    ctx = ctx || {};
+    var cols = colsDe(ctx),
+      L = [];
+    function add(x) {
+      if (Array.isArray(x)) L.push.apply(L, x);
+      else L.push(x);
+    }
     var cam = typeof datos.camion === "object" && datos.camion ? datos.camion : { nombre: txt(datos.camion) };
     var items = datos.items || [];
-    var total = datos.totalCajas !== undefined ? ent(datos.totalCajas)
-      : items.reduce(function (s, it) { return s + ent(it.cajas); }, 0);
-    var wC = anchoMontos(items.map(function (it) { return entero(it.cajas); }).concat([entero(total), TEXTOS.colCajas]), 7);
+    var total =
+      datos.totalCajas !== undefined
+        ? ent(datos.totalCajas)
+        : items.reduce(function (s, it) {
+            return s + ent(it.cajas);
+          }, 0);
+    var wC = anchoMontos(
+      items
+        .map(function (it) {
+          return entero(it.cajas);
+        })
+        .concat([entero(total), TEXTOS.colCajas]),
+      7
+    );
 
     add(T(TEXTOS.listaCarga, "cen", { negrita: true, dobleAncho: true, dobleAlto: true }));
     add(E(1));
@@ -656,7 +895,13 @@
     if (cam.capacidad) {
       var cap = ent(cam.capacidad);
       add(parTotal(TEXTOS.capacidad, entero(cap), cols, wC));
-      if (total > cap) add(T(LP.t("rec.1a") + " " + entero(total - cap) + " " + LP.t("pl.cajas").toUpperCase(), "cen", { inverso: true, negrita: true }));
+      if (total > cap)
+        add(
+          T(LP.t("rec.1a") + " " + entero(total - cap) + " " + LP.t("pl.cajas").toUpperCase(), "cen", {
+            inverso: true,
+            negrita: true,
+          })
+        );
     }
     add(E(3));
     return L;
@@ -665,12 +910,23 @@
   /** Página de prueba: regla de columnas, estilos, ancho. ctx = { config, cols? } */
   function lineasPrueba(ctx) {
     ctx = ctx || {};
-    var cfg = ctx.config || {}, cols = colsDe(ctx), L = [], emp = empresa(ctx);
-    function add(x) { if (Array.isArray(x)) L.push.apply(L, x); else L.push(x); }
-    var papel = papelDe(cfg), pts = puntos(cfg);
+    var cfg = ctx.config || {},
+      cols = colsDe(ctx),
+      L = [],
+      emp = empresa(ctx);
+    function add(x) {
+      if (Array.isArray(x)) L.push.apply(L, x);
+      else L.push(x);
+    }
+    var papel = papelDe(cfg),
+      pts = puntos(cfg);
     var metodo = (cfg.impresion && cfg.impresion.metodo) || "passprnt";
-    var decenas = "", unidades = "";
-    for (var i = 1; i <= cols; i++) { unidades += String(i % 10); decenas += i % 10 === 0 ? String((i / 10) % 10) : " "; }
+    var decenas = "",
+      unidades = "";
+    for (var i = 1; i <= cols; i++) {
+      unidades += String(i % 10);
+      decenas += i % 10 === 0 ? String((i / 10) % 10) : " ";
+    }
 
     add(T(TEXTOS.prueba, "cen", { negrita: true, dobleAncho: true, dobleAlto: true }));
     add(E(1));
@@ -680,7 +936,13 @@
     add(par(LP.t("rec.1b"), papelSis ? LP.t("imps.papel." + papelSis) : LP.t("fx.pulgadas", { n: papel }), cols));
     add(par(LP.t("rec.1c"), String(pts), cols));
     add(par(LP.t("rec.1d"), String(cols), cols));
-    add(par(LP.t("rec.u"), metodo === "sistema" ? LP.t("imps.metodo") : metodo === "navegador" ? LP.t("imp.n") : "Star PassPRNT", cols));
+    add(
+      par(
+        LP.t("rec.u"),
+        metodo === "sistema" ? LP.t("imps.metodo") : metodo === "navegador" ? LP.t("imp.n") : "Star PassPRNT",
+        cols
+      )
+    );
     add(E(1));
     add(T(LP.t("rec.1e")));
     add(T(decenas));
@@ -729,17 +991,32 @@
       }
       if (tipo === "imagen") {
         if (typeof l.src === "string" && /^data:image\//.test(l.src)) {
-          out.push({ tipo: "imagen", src: l.src, etiqueta: l.etiqueta === "[logo]" ? "[logo]" : "[firma]", altoPx: Math.max(10, Math.floor(num(l.altoPx, AJUSTES.altoFirmaPx))) });
+          out.push({
+            tipo: "imagen",
+            src: l.src,
+            etiqueta: l.etiqueta === "[logo]" ? "[logo]" : "[firma]",
+            altoPx: Math.max(10, Math.floor(num(l.altoPx, AJUSTES.altoFirmaPx))),
+          });
         }
         return;
       }
-      if (tipo === "salto") { out.push({ tipo: "salto" }); return; }
+      if (tipo === "salto") {
+        out.push({ tipo: "salto" });
+        return;
+      }
       // texto
       var anchoLogico = l.dobleAncho ? Math.floor(cols / 2) : cols;
       partir(l.texto, anchoLogico).forEach(function (p) {
         var s = alinear(p, anchoLogico, l.alin);
         s = l.inverso ? rellenar(s, anchoLogico) : s.replace(/\s+$/, "");
-        out.push({ tipo: "texto", texto: s, negrita: !!l.negrita, dobleAlto: !!l.dobleAlto, dobleAncho: !!l.dobleAncho, inverso: !!l.inverso });
+        out.push({
+          tipo: "texto",
+          texto: s,
+          negrita: !!l.negrita,
+          dobleAlto: !!l.dobleAlto,
+          dobleAncho: !!l.dobleAncho,
+          inverso: !!l.inverso,
+        });
       });
     });
     return out;
@@ -767,24 +1044,28 @@
     var r = AJUSTES.anchoCaracterNode;
     try {
       if (typeof document !== "undefined" && document.createElement) {
-        var cv = document.createElement("canvas"), cx = cv.getContext && cv.getContext("2d");
+        var cv = document.createElement("canvas"),
+          cx = cv.getContext && cv.getContext("2d");
         if (cx) {
           cx.font = "100px " + AJUSTES.fuente;
           var w = cx.measureText("0000000000").width / 10;
           if (w > 30 && w < 100) r = w / 100;
         }
       }
-    } catch (e) { /* se queda con 0.6 */ }
+    } catch (e) {
+      /* se queda con 0.6 */
+    }
     _ratio = r;
     return r;
   }
 
   // Medidas de dibujo para un ancho en puntos y un número de columnas
   function medidas(pts, cols) {
-    pts = Math.floor(num(pts, 576)); cols = Math.floor(num(cols, 42));
+    pts = Math.floor(num(pts, 576));
+    cols = Math.floor(num(cols, 42));
     var margen = Math.max(4, Math.round(pts * AJUSTES.margenFraccion));
     var area = pts - 2 * margen;
-    var fuente = Math.floor((area / cols) / ratioFuente() * 0.995 * 100) / 100;
+    var fuente = Math.floor((area / cols / ratioFuente()) * 0.995 * 100) / 100;
     var lh = Math.ceil(fuente * AJUSTES.alturaRenglon);
     return { puntos: pts, cols: cols, margen: margen, area: area, fuente: fuente, lh: lh };
   }
@@ -792,32 +1073,76 @@
   // CSS de los renglones, limitado a un contenedor (#id) para no afectar la app
   function css(id, m) {
     var s = "#" + id;
-    return s + "{width:" + m.puntos + "px;box-sizing:border-box;margin:0;padding:" + m.margen + "px 0 0 0;background:#fff;color:#000;" +
-      "font-family:" + AJUSTES.fuente + ";font-size:" + m.fuente + "px;line-height:" + m.lh + "px;font-weight:normal;" +
+    return (
+      s +
+      "{width:" +
+      m.puntos +
+      "px;box-sizing:border-box;margin:0;padding:" +
+      m.margen +
+      "px 0 0 0;background:#fff;color:#000;" +
+      "font-family:" +
+      AJUSTES.fuente +
+      ";font-size:" +
+      m.fuente +
+      "px;line-height:" +
+      m.lh +
+      "px;font-weight:normal;" +
       "letter-spacing:0;word-spacing:0;font-kerning:none;font-variant-ligatures:none;text-align:left;" +
       "-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-print-color-adjust:exact;print-color-adjust:exact}" +
-      s + " .r{height:" + m.lh + "px;padding:0 " + m.margen + "px;white-space:pre;overflow:visible}" +
-      s + " .r2{height:" + (2 * m.lh) + "px}" +
-      s + " .b{font-weight:bold}" +
-      s + " .i{background:#000;color:#fff}" +
-      s + " .e{display:inline-block;transform-origin:0 0;-webkit-transform-origin:0 0}" +
-      s + " .x{transform:scale(2,1);-webkit-transform:scale(2,1)}" +
-      s + " .y{transform:scale(1,2);-webkit-transform:scale(1,2)}" +
-      s + " .xy{transform:scale(2,2);-webkit-transform:scale(2,2)}" +
-      s + " .img{padding:0 " + m.margen + "px;text-align:center;overflow:hidden}" +
-      s + " .img img{display:inline-block;vertical-align:top;max-width:100%}" +
-      s + " .salto{height:0;break-after:page;page-break-after:always}" +
-      s + " a{color:inherit;text-decoration:none}";
+      s +
+      " .r{height:" +
+      m.lh +
+      "px;padding:0 " +
+      m.margen +
+      "px;white-space:pre;overflow:visible}" +
+      s +
+      " .r2{height:" +
+      2 * m.lh +
+      "px}" +
+      s +
+      " .b{font-weight:bold}" +
+      s +
+      " .i{background:#000;color:#fff}" +
+      s +
+      " .e{display:inline-block;transform-origin:0 0;-webkit-transform-origin:0 0}" +
+      s +
+      " .x{transform:scale(2,1);-webkit-transform:scale(2,1)}" +
+      s +
+      " .y{transform:scale(1,2);-webkit-transform:scale(1,2)}" +
+      s +
+      " .xy{transform:scale(2,2);-webkit-transform:scale(2,2)}" +
+      s +
+      " .img{padding:0 " +
+      m.margen +
+      "px;text-align:center;overflow:hidden}" +
+      s +
+      " .img img{display:inline-block;vertical-align:top;max-width:100%}" +
+      s +
+      " .salto{height:0;break-after:page;page-break-after:always}" +
+      s +
+      " a{color:inherit;text-decoration:none}"
+    );
   }
 
   function marcado(rens, m) {
     var p = [];
     rens.forEach(function (r) {
       if (r.tipo === "imagen") {
-        p.push('<div class="img" style="height:' + r.altoPx + 'px"><img alt="" src="' + esc(r.src) + '" style="height:' + r.altoPx + 'px"></div>');
+        p.push(
+          '<div class="img" style="height:' +
+            r.altoPx +
+            'px"><img alt="" src="' +
+            esc(r.src) +
+            '" style="height:' +
+            r.altoPx +
+            'px"></div>'
+        );
         return;
       }
-      if (r.tipo === "salto") { p.push('<div class="salto"></div>'); return; }
+      if (r.tipo === "salto") {
+        p.push('<div class="salto"></div>');
+        return;
+      }
       var cls = "r" + (r.dobleAlto ? " r2" : "") + (r.negrita ? " b" : "") + (r.inverso ? " i" : "");
       var t = esc(r.texto);
       var esc_ = r.dobleAncho && r.dobleAlto ? "xy" : r.dobleAncho ? "x" : r.dobleAlto ? "y" : "";
@@ -838,9 +1163,18 @@
 
   function opcionesHtml(o) {
     o = o || {};
-    var pts = Math.floor(num(o.puntos, 576)); if (!(pts >= 120 && pts <= 2000)) pts = 576;
-    var cols = Math.floor(num(o.cols, 0)); if (!(cols >= 8)) cols = pts >= 800 ? 60 : 42;
-    return { puntos: pts, cols: cols, paraImprimir: o.paraImprimir !== false, papelMm: num(o.papelMm, pts >= 700 ? AJUSTES.papelMm["4"] : AJUSTES.papelMm["3"]), titulo: o.titulo || LP.t("pag.14"), sinScript: o.sinScript === true };
+    var pts = Math.floor(num(o.puntos, 576));
+    if (!(pts >= 120 && pts <= 2000)) pts = 576;
+    var cols = Math.floor(num(o.cols, 0));
+    if (!(cols >= 8)) cols = pts >= 800 ? 60 : 42;
+    return {
+      puntos: pts,
+      cols: cols,
+      paraImprimir: o.paraImprimir !== false,
+      papelMm: num(o.papelMm, pts >= 700 ? AJUSTES.papelMm["4"] : AJUSTES.papelMm["3"]),
+      titulo: o.titulo || LP.t("pag.14"),
+      sinScript: o.sinScript === true,
+    };
   }
 
   /**
@@ -856,39 +1190,82 @@
     var id = "lp-recibo";
     var estilo = "html,body{margin:0;padding:0;background:#fff;color:#000;width:" + m.puntos + "px}" + css(id, m);
     if (o.paraImprimir) {
-      var anchoPapelPx = o.papelMm * 96 / 25.4;
-      var zoom = Math.round(anchoPapelPx / m.puntos * 10000) / 10000;
+      var anchoPapelPx = (o.papelMm * 96) / 25.4;
+      var zoom = Math.round((anchoPapelPx / m.puntos) * 10000) / 10000;
       // Alto de la página = alto de la copia más larga (los navegadores ignoran
       // "size: 80mm auto", así que la segunda regla da el alto real en mm).
-      var altoMax = 0, tramo = [];
+      var altoMax = 0,
+        tramo = [];
       rens.concat([{ tipo: "salto" }]).forEach(function (r) {
-        if (r.tipo === "salto") { altoMax = Math.max(altoMax, altoDe(tramo, m)); tramo = []; } else tramo.push(r);
+        if (r.tipo === "salto") {
+          altoMax = Math.max(altoMax, altoDe(tramo, m));
+          tramo = [];
+        } else tramo.push(r);
       });
-      var altoMm = Math.ceil(altoMax * zoom * 25.4 / 96) + 2;
-      estilo += "@page{size:" + o.papelMm + "mm auto;margin:0}" +
-        "@page{size:" + o.papelMm + "mm " + altoMm + "mm;margin:0}" +
-        "@media print{html{zoom:" + zoom + "}}";
+      var altoMm = Math.ceil((altoMax * zoom * 25.4) / 96) + 2;
+      estilo +=
+        "@page{size:" +
+        o.papelMm +
+        "mm auto;margin:0}" +
+        "@page{size:" +
+        o.papelMm +
+        "mm " +
+        altoMm +
+        "mm;margin:0}" +
+        "@media print{html{zoom:" +
+        zoom +
+        "}}";
     }
     // Ajuste fino al abrir: si la fuente real es más ancha de lo calculado,
     // achica la letra para que quepan las `cols` columnas (nunca la agranda).
     // Con sinScript el documento no lleva ningún <script> (la política de seguridad del sitio no los permite en la hoja que se imprime):
     // quien imprime aplica el mismo ajuste desde la página con ajustarAncho(). El texto de PassPRNT conserva el script (lo abre otra app).
-    var ajuste = o.sinScript ? "" : "<script>(function(){try{var p=document.getElementById('" + id + "');var s=document.createElement('span');" +
-      "s.style.cssText='position:absolute;visibility:hidden;white-space:pre';s.textContent=new Array(" + (o.cols + 1) + ").join('0');" +
-      "p.appendChild(s);var w=s.getBoundingClientRect().width;p.removeChild(s);" +
-      "if(w>" + m.area + "){p.style.fontSize=(" + m.fuente + "*" + m.area + "/w*0.995)+'px';}}catch(e){}})();<\/script>";
-    return "<!DOCTYPE html><html lang=\"" + LP.i18n.idioma() + "\"><head><meta charset=\"utf-8\">" +
-      "<meta name=\"viewport\" content=\"width=" + m.puntos + "\">" +
-      "<meta name=\"format-detection\" content=\"telephone=no\">" +
-      "<title>" + esc(o.titulo) + "</title><style>" + estilo + "</style></head>" +
-      "<body><div id=\"" + id + "\">" + marcado(rens, m) + "</div>" + ajuste + "</body></html>";
+    var ajuste = o.sinScript
+      ? ""
+      : "<script>(function(){try{var p=document.getElementById('" +
+        id +
+        "');var s=document.createElement('span');" +
+        "s.style.cssText='position:absolute;visibility:hidden;white-space:pre';s.textContent=new Array(" +
+        (o.cols + 1) +
+        ").join('0');" +
+        "p.appendChild(s);var w=s.getBoundingClientRect().width;p.removeChild(s);" +
+        "if(w>" +
+        m.area +
+        "){p.style.fontSize=(" +
+        m.fuente +
+        "*" +
+        m.area +
+        "/w*0.995)+'px';}}catch(e){}})();<\/script>";
+    return (
+      '<!DOCTYPE html><html lang="' +
+      LP.i18n.idioma() +
+      '"><head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=' +
+      m.puntos +
+      '">' +
+      '<meta name="format-detection" content="telephone=no">' +
+      "<title>" +
+      esc(o.titulo) +
+      "</title><style>" +
+      estilo +
+      "</style></head>" +
+      '<body><div id="' +
+      id +
+      '">' +
+      marcado(rens, m) +
+      "</div>" +
+      ajuste +
+      "</body></html>"
+    );
   }
 
   /** Mismo ajuste fino que el script de html(), aplicado desde la página sobre un documento ya escrito (iframe de impresión).
    *  opciones.id: id of the receipt element (default "lp-recibo"; system printing uses its own id). */
   function ajustarAncho(doc, opciones) {
     try {
-      var o = opcionesHtml(opciones), m = medidas(o.puntos, o.cols), p = doc.getElementById((opciones && opciones.id) || "lp-recibo");
+      var o = opcionesHtml(opciones),
+        m = medidas(o.puntos, o.cols),
+        p = doc.getElementById((opciones && opciones.id) || "lp-recibo");
       if (!p) return false;
       var sp = doc.createElement("span");
       sp.style.cssText = "position:absolute;visibility:hidden;white-space:pre";
@@ -896,14 +1273,17 @@
       p.appendChild(sp);
       var w = sp.getBoundingClientRect().width;
       p.removeChild(sp);
-      if (w > m.area) p.style.fontSize = (m.fuente * m.area / w * 0.995) + "px";
+      if (w > m.area) p.style.fontSize = ((m.fuente * m.area) / w) * 0.995 + "px";
       return true;
-    } catch (e) { return false; }
+    } catch (e) {
+      return false;
+    }
   }
 
   /** Alto aproximado en px (a esos puntos) de unas líneas. opciones = { puntos, cols } */
   function altoPx(lineas, opciones) {
-    var o = opcionesHtml(opciones), m = medidas(o.puntos, o.cols);
+    var o = opcionesHtml(opciones),
+      m = medidas(o.puntos, o.cols);
     return altoDe(renglones(lineas, o.cols), m);
   }
 
@@ -915,17 +1295,22 @@
    */
   function vistaPrevia(elemento, lineas, opciones) {
     if (!elemento || typeof document === "undefined") return null;
-    var o = opcionesHtml(opciones), m = medidas(o.puntos, o.cols);
-    var id = "lp-vp-" + (++_contador);
+    var o = opcionesHtml(opciones),
+      m = medidas(o.puntos, o.cols);
+    var id = "lp-vp-" + ++_contador;
     elemento.innerHTML = "";
     var marco = document.createElement("div");
     marco.style.cssText = "position:relative;overflow:hidden;width:100%;";
     var estilo = document.createElement("style");
-    estilo.textContent = css(id, m) + "#" + id + "{box-shadow:0 1px 4px rgba(0,0,0,.18);border:1px solid #E5E9EF;transform-origin:0 0;-webkit-transform-origin:0 0}";
+    estilo.textContent =
+      css(id, m) +
+      "#" +
+      id +
+      "{box-shadow:0 1px 4px rgba(0,0,0,.18);border:1px solid #E5E9EF;transform-origin:0 0;-webkit-transform-origin:0 0}";
     var papel = document.createElement("div");
     papel.id = id;
     papel.setAttribute("aria-label", LP.t("rec.1o"));
-    papel.innerHTML = marcado(renglones(lineas, o.cols), m);   // todo el texto va escapado con esc()
+    papel.innerHTML = marcado(renglones(lineas, o.cols), m); // todo el texto va escapado con esc()
     marco.appendChild(estilo);
     marco.appendChild(papel);
     elemento.appendChild(marco);
@@ -940,7 +1325,11 @@
     }
     actualizar();
     if (typeof ResizeObserver !== "undefined") {
-      try { new ResizeObserver(actualizar).observe(marco); } catch (e) { /* sin auto-ajuste */ }
+      try {
+        new ResizeObserver(actualizar).observe(marco);
+      } catch (e) {
+        /* sin auto-ajuste */
+      }
     }
     return res;
   }
@@ -967,23 +1356,40 @@
     if (!(size >= 120 && size <= 832)) size = 576;
     var corte = CORTES.indexOf(o.corte) >= 0 ? o.corte : "partial";
     var back = o.back || urlRegreso();
-    return "starpassprnt://v1/print/nopreview?html=" + codificar(htmlDoc) + "&size=" + size +
-      "&cut=" + corte + "&popup=" + (o.popup === "disable" ? "disable" : "enable") + "&back=" + codificar(back);
+    return (
+      "starpassprnt://v1/print/nopreview?html=" +
+      codificar(htmlDoc) +
+      "&size=" +
+      size +
+      "&cut=" +
+      corte +
+      "&popup=" +
+      (o.popup === "disable" ? "disable" : "enable") +
+      "&back=" +
+      codificar(back)
+    );
   }
 
   // URL actual sin los parámetros de resultado de PassPRNT (para volver a la app)
   function urlRegreso() {
     try {
       if (typeof location !== "undefined") return limpiarUrl(location.href);
-    } catch (e) { /* nada */ }
+    } catch (e) {
+      /* nada */
+    }
     return "";
   }
   function limpiarUrl(u) {
-    return txt(u).replace(/([?&])passprnt_(code|message)=[^&#]*/g, "$1").replace(/[?&]+(#|$)/, "$1").replace(/([?&])&+/g, "$1");
+    return txt(u)
+      .replace(/([?&])passprnt_(code|message)=[^&#]*/g, "$1")
+      .replace(/[?&]+(#|$)/, "$1")
+      .replace(/([?&])&+/g, "$1");
   }
 
   // Separación entre copias en una sola tira (PassPRNT corta solo al final)
-  function separadorCopias() { return [E(2), R("-"), E(2)]; }
+  function separadorCopias() {
+    return [E(2), R("-"), E(2)];
+  }
 
   /**
    * Imprime según config.impresion.metodo.
@@ -994,12 +1400,23 @@
    * Devuelve { ok, metodo, copias, altoPx, aviso, error, sugerirNavegador }.
    */
   function imprimir(lineas, config, opciones) {
-    config = config || {}; opciones = opciones || {};
+    config = config || {};
+    opciones = opciones || {};
     var imp = config.impresion || {};
     var metodo = imp.metodo === "navegador" ? "navegador" : "passprnt";
-    var cols = columnas(config), pts = puntos(config), papel = papelDe(config);
+    var cols = columnas(config),
+      pts = puntos(config),
+      papel = papelDe(config);
     var copias = Math.max(1, Math.min(10, Math.floor(num(imp.copias, 1))));
-    var res = { ok: false, metodo: metodo, copias: copias, altoPx: 0, aviso: null, error: null, sugerirNavegador: false };
+    var res = {
+      ok: false,
+      metodo: metodo,
+      copias: copias,
+      altoPx: 0,
+      aviso: null,
+      error: null,
+      sugerirNavegador: false,
+    };
     var alto1 = altoPx(lineas, { puntos: pts, cols: cols });
     var altoSep = altoPx(separadorCopias(), { puntos: pts, cols: cols });
 
@@ -1021,13 +1438,23 @@
       res.copias = copias;
       res.altoPx = alto1 * copias + altoSep * (copias - 1);
       if (res.aviso && typeof console !== "undefined") console.warn("[LP.recibo] " + res.aviso);
-      var url = urlPassPRNT(html(todas, { puntos: pts, cols: cols, paraImprimir: false }),
-        { puntos: pts, back: opciones.back, corte: imp.corte || "partial" });
+      var url = urlPassPRNT(html(todas, { puntos: pts, cols: cols, paraImprimir: false }), {
+        puntos: pts,
+        back: opciones.back,
+        corte: imp.corte || "partial",
+      });
       res.url = url;
-      if (typeof window === "undefined") { res.error = LP.t("rec.1u"); return res; }
+      if (typeof window === "undefined") {
+        res.error = LP.t("rec.1u");
+        return res;
+      }
       // Si la app corre dentro de un iframe, se navega la ventana de arriba
       var destino = window;
-      try { if (window.top && window.top !== window && window.top.location.href) destino = window.top; } catch (e) { destino = window; }
+      try {
+        if (window.top && window.top !== window && window.top.location.href) destino = window.top;
+      } catch (e) {
+        destino = window;
+      }
       try {
         destino.location.href = url;
         res.ok = true;
@@ -1036,16 +1463,31 @@
         res.sugerirNavegador = true;
         return res;
       }
-      if (typeof opciones.alNoAbrio === "function" && typeof document !== "undefined" && typeof setTimeout !== "undefined") {
+      if (
+        typeof opciones.alNoAbrio === "function" &&
+        typeof document !== "undefined" &&
+        typeof setTimeout !== "undefined"
+      ) {
         var salio = false;
-        var marcar = function () { salio = true; };
+        var marcar = function () {
+          salio = true;
+        };
         try {
           window.addEventListener("pagehide", marcar);
           window.addEventListener("blur", marcar);
-          document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") salio = true; });
-        } catch (e3) { /* nada */ }
+          document.addEventListener("visibilitychange", function () {
+            if (document.visibilityState === "hidden") salio = true;
+          });
+        } catch (e3) {
+          /* nada */
+        }
         setTimeout(function () {
-          try { window.removeEventListener("pagehide", marcar); window.removeEventListener("blur", marcar); } catch (e4) { /* nada */ }
+          try {
+            window.removeEventListener("pagehide", marcar);
+            window.removeEventListener("blur", marcar);
+          } catch (e4) {
+            /* nada */
+          }
           if (!salio && document.visibilityState !== "hidden") {
             opciones.alNoAbrio({ mensaje: LP.t("rec.1w"), sugerirNavegador: true });
           }
@@ -1061,21 +1503,38 @@
       conSaltos = conSaltos.concat(lineas || []);
     }
     res.altoPx = alto1 * copias;
-    if (typeof document === "undefined") { res.error = LP.t("rec.1u"); return res; }
+    if (typeof document === "undefined") {
+      res.error = LP.t("rec.1u");
+      return res;
+    }
     try {
-      var doc = html(conSaltos, { puntos: pts, cols: cols, paraImprimir: true, papelMm: AJUSTES.papelMm[papel], sinScript: true });
+      var doc = html(conSaltos, {
+        puntos: pts,
+        cols: cols,
+        paraImprimir: true,
+        papelMm: AJUSTES.papelMm[papel],
+        sinScript: true,
+      });
       var viejo = document.getElementById("lp-recibo-iframe");
       if (viejo && viejo.parentNode) viejo.parentNode.removeChild(viejo);
       var fr = document.createElement("iframe");
       fr.id = "lp-recibo-iframe";
       fr.setAttribute("aria-hidden", "true");
       fr.setAttribute("tabindex", "-1");
-      fr.style.cssText = "position:fixed;right:0;bottom:0;width:" + pts + "px;height:10px;border:0;opacity:0;pointer-events:none;z-index:-1;";
+      fr.style.cssText =
+        "position:fixed;right:0;bottom:0;width:" +
+        pts +
+        "px;height:10px;border:0;opacity:0;pointer-events:none;z-index:-1;";
       document.body.appendChild(fr);
-      var w = fr.contentWindow, d = w.document;
-      d.open(); d.write(doc); d.close();
+      var w = fr.contentWindow,
+        d = w.document;
+      d.open();
+      d.write(doc);
+      d.close();
       ajustarAncho(d, { puntos: pts, cols: cols });
-      var quitar = function () { if (fr.parentNode) fr.parentNode.removeChild(fr); };
+      var quitar = function () {
+        if (fr.parentNode) fr.parentNode.removeChild(fr);
+      };
       var lanzar = function () {
         try {
           w.focus();
@@ -1083,18 +1542,39 @@
         } catch (e5) {
           if (typeof console !== "undefined") console.error(LP.t("rec.1x"), e5);
         }
-        try { w.addEventListener("afterprint", function () { setTimeout(quitar, 500); }); } catch (e6) { /* nada */ }
-        setTimeout(quitar, 120000);   // por si no llega afterprint
+        try {
+          w.addEventListener("afterprint", function () {
+            setTimeout(quitar, 500);
+          });
+        } catch (e6) {
+          /* nada */
+        }
+        setTimeout(quitar, 120000); // por si no llega afterprint
       };
       // Espera a que carguen las imágenes (firma) antes de imprimir
       var imgs = Array.prototype.slice.call(d.images || []);
-      var pendientes = imgs.filter(function (im) { return !im.complete; });
+      var pendientes = imgs.filter(function (im) {
+        return !im.complete;
+      });
       if (!pendientes.length) setTimeout(lanzar, 50);
       else {
-        var falta = pendientes.length, listo = false;
-        var uno = function () { if (--falta <= 0 && !listo) { listo = true; setTimeout(lanzar, 50); } };
-        pendientes.forEach(function (im) { im.onload = im.onerror = uno; });
-        setTimeout(function () { if (!listo) { listo = true; lanzar(); } }, 3000);
+        var falta = pendientes.length,
+          listo = false;
+        var uno = function () {
+          if (--falta <= 0 && !listo) {
+            listo = true;
+            setTimeout(lanzar, 50);
+          }
+        };
+        pendientes.forEach(function (im) {
+          im.onload = im.onerror = uno;
+        });
+        setTimeout(function () {
+          if (!listo) {
+            listo = true;
+            lanzar();
+          }
+        }, 3000);
       }
       res.ok = true;
     } catch (e7) {
@@ -1111,22 +1591,27 @@
      normal pagination). Used by js/12-impresion-sistema.js.
      ------------------------------------------------------------------ */
   var PAPELES_SISTEMA = {
-    "58": { mm: 58, base: "3", puntos: 384, cols: 32 },   // 58 mm roll: 384 dots / 32 columns (common 2-inch printers)
-    "80": { mm: 80, base: "3" },                          // 80 mm roll: the configured 3-inch layout (576 dots / 42 columns)
-    "carta": { mm: 120, base: "4", carta: true }          // US Letter: the configured 4-inch layout, 120 mm wide, centred
+    58: { mm: 58, base: "3", puntos: 384, cols: 32 }, // 58 mm roll: 384 dots / 32 columns (common 2-inch printers)
+    80: { mm: 80, base: "3" }, // 80 mm roll: the configured 3-inch layout (576 dots / 42 columns)
+    carta: { mm: 120, base: "4", carta: true }, // US Letter: the configured 4-inch layout, 120 mm wide, centred
   };
-  function papelSistemaValido(p) { p = txt(p); return Object.prototype.hasOwnProperty.call(PAPELES_SISTEMA, p) ? p : "80"; }
+  function papelSistemaValido(p) {
+    p = txt(p);
+    return Object.prototype.hasOwnProperty.call(PAPELES_SISTEMA, p) ? p : "80";
+  }
 
   /** Copy of config whose impresion.papel/columnas/puntos describe the system paper (so every lineasXxx() and the
    *  on-screen preview use the right number of columns). Never changes the saved configuration. */
   function configSistema(config, papelSis) {
     var c = JSON.parse(JSON.stringify(config || {}));
-    var imp = c.impresion = c.impresion || {};
+    var imp = (c.impresion = c.impresion || {});
     var e = PAPELES_SISTEMA[papelSistemaValido(papelSis)];
     imp.papel = e.base;
     if (e.puntos) {
-      imp.puntos = Object.assign({}, imp.puntos); imp.puntos[e.base] = e.puntos;
-      imp.columnas = Object.assign({}, imp.columnas); imp.columnas[e.base] = e.cols;
+      imp.puntos = Object.assign({}, imp.puntos);
+      imp.puntos[e.base] = e.puntos;
+      imp.columnas = Object.assign({}, imp.columnas);
+      imp.columnas[e.base] = e.cols;
     }
     imp.papelSistema = papelSistemaValido(papelSis);
     return c;
@@ -1134,7 +1619,9 @@
 
   /** { papel, mm, carta, puntos, cols } for a system paper and a configuration. */
   function especSistema(config, papelSis) {
-    var p = papelSistemaValido(papelSis), e = PAPELES_SISTEMA[p], c = configSistema(config, p);
+    var p = papelSistemaValido(papelSis),
+      e = PAPELES_SISTEMA[p],
+      c = configSistema(config, p);
     return { papel: p, mm: e.mm, carta: !!e.carta, puntos: puntos(c), cols: columnas(c) };
   }
 
@@ -1148,47 +1635,79 @@
   function paginaSistema(lineas, config, papelSis, opciones) {
     opciones = opciones || {};
     var e = especSistema(config, papelSis);
-    var idCont = opciones.idCont || "lp-impresion-sistema", id = opciones.id || "lp-impresion-sistema-recibo";
+    var idCont = opciones.idCont || "lp-impresion-sistema",
+      id = opciones.id || "lp-impresion-sistema-recibo";
     var copias = Math.max(1, Math.min(10, Math.floor(num(opciones.copias, 1))));
     var todas = [];
-    for (var i = 0; i < copias; i++) { if (i > 0) todas.push({ tipo: "salto" }); todas = todas.concat(lineas || []); }
-    var m = medidas(e.puntos, e.cols), rens = renglones(todas, e.cols);
-    var zoom = Math.round(e.mm * 96 / 25.4 / m.puntos * 10000) / 10000;
+    for (var i = 0; i < copias; i++) {
+      if (i > 0) todas.push({ tipo: "salto" });
+      todas = todas.concat(lineas || []);
+    }
+    var m = medidas(e.puntos, e.cols),
+      rens = renglones(todas, e.cols);
+    var zoom = Math.round(((e.mm * 96) / 25.4 / m.puntos) * 10000) / 10000;
     var pagina;
     if (e.carta) pagina = "@page{size:letter;margin:12.7mm}";
     else {
-      var altoMax = 0, tramo = [];
+      var altoMax = 0,
+        tramo = [];
       rens.concat([{ tipo: "salto" }]).forEach(function (r) {
-        if (r.tipo === "salto") { altoMax = Math.max(altoMax, altoDe(tramo, m)); tramo = []; } else tramo.push(r);
+        if (r.tipo === "salto") {
+          altoMax = Math.max(altoMax, altoDe(tramo, m));
+          tramo = [];
+        } else tramo.push(r);
       });
-      var altoMm = Math.ceil(altoMax * zoom * 25.4 / 96) + 2;
+      var altoMm = Math.ceil((altoMax * zoom * 25.4) / 96) + 2;
       pagina = "@page{size:" + e.mm + "mm auto;margin:0}@page{size:" + e.mm + "mm " + altoMm + "mm;margin:0}";
     }
     var c = "#" + idCont;
-    var estilo = css(id, m) +
-      "@media screen{" + c + "{position:fixed;left:-20000px;top:0;visibility:hidden;pointer-events:none}}" +
+    var estilo =
+      css(id, m) +
+      "@media screen{" +
+      c +
+      "{position:fixed;left:-20000px;top:0;visibility:hidden;pointer-events:none}}" +
       pagina +
       "@media print{html,body{margin:0!important;padding:0!important;background:#fff!important;height:auto!important;min-height:0!important;" +
       "overflow:visible!important;width:auto!important}" +
-      "body *:not(" + c + "):not(" + c + " *){display:none!important}" +
-      c + "{display:block!important;position:static!important;visibility:visible!important;left:auto!important;margin:0!important;padding:0!important}" +
-      "#" + id + "{zoom:" + zoom + ";" + (e.carta ? "margin:0 auto" : "margin:0") + "}}";
-    return { estilo: estilo, html: '<div id="' + id + '" data-papel="' + e.papel + '" data-cols="' + e.cols + '">' + marcado(rens, m) + "</div>",
-             spec: e, copias: copias, idCont: idCont, id: id };
+      "body *:not(" +
+      c +
+      "):not(" +
+      c +
+      " *){display:none!important}" +
+      c +
+      "{display:block!important;position:static!important;visibility:visible!important;left:auto!important;margin:0!important;padding:0!important}" +
+      "#" +
+      id +
+      "{zoom:" +
+      zoom +
+      ";" +
+      (e.carta ? "margin:0 auto" : "margin:0") +
+      "}}";
+    return {
+      estilo: estilo,
+      html:
+        '<div id="' + id + '" data-papel="' + e.papel + '" data-cols="' + e.cols + '">' + marcado(rens, m) + "</div>",
+      spec: e,
+      copias: copias,
+      idCont: idCont,
+      id: id,
+    };
   }
 
   // Mensajes en español para los códigos de regreso de PassPRNT
-  var MENSAJES_PASSPRNT = LP.i18n.vivo(function () { return {
-    0: LP.t("rec.1z"),
-    3: LP.t("rec.20"),
-    4: LP.t("rec.21"),
-    5: LP.t("rec.22"),
-    6: LP.t("rec.23"),
-    7: LP.t("rec.24"),
-    8: LP.t("rec.25"),
-    9: LP.t("rec.26"),
-    12: LP.t("rec.27")
-  } });
+  var MENSAJES_PASSPRNT = LP.i18n.vivo(function () {
+    return {
+      0: LP.t("rec.1z"),
+      3: LP.t("rec.20"),
+      4: LP.t("rec.21"),
+      5: LP.t("rec.22"),
+      6: LP.t("rec.23"),
+      7: LP.t("rec.24"),
+      8: LP.t("rec.25"),
+      9: LP.t("rec.26"),
+      12: LP.t("rec.27"),
+    };
+  });
 
   /**
    * Lee passprnt_code / passprnt_message de la URL de regreso.
@@ -1196,17 +1715,29 @@
    */
   function resultadoPassPRNT(urlActual) {
     var u = urlActual;
-    if (u === undefined) { try { u = typeof location !== "undefined" ? location.href : ""; } catch (e) { u = ""; } }
+    if (u === undefined) {
+      try {
+        u = typeof location !== "undefined" ? location.href : "";
+      } catch (e) {
+        u = "";
+      }
+    }
     u = txt(u);
     var mc = /[?&#]passprnt_code=([^&#]*)/.exec(u);
     if (!mc) return null;
     var mm = /[?&#]passprnt_message=([^&#]*)/.exec(u);
-    var dec = function (s) { try { return decodeURIComponent(txt(s).replace(/\+/g, " ")); } catch (e) { return txt(s); } };
+    var dec = function (s) {
+      try {
+        return decodeURIComponent(txt(s).replace(/\+/g, " "));
+      } catch (e) {
+        return txt(s);
+      }
+    };
     var codigo = parseInt(dec(mc[1]), 10);
     var original = mm ? dec(mm[1]) : "";
     if (isNaN(codigo)) codigo = -1;
-    var mensaje = MENSAJES_PASSPRNT[codigo] ||
-      (LP.t("rec.28") + " " + codigo + (original ? ": " + original : "") + LP.t("rec.29"));
+    var mensaje =
+      MENSAJES_PASSPRNT[codigo] || LP.t("rec.28") + " " + codigo + (original ? ": " + original : "") + LP.t("rec.29");
     return { ok: codigo === 0, codigo: codigo, mensaje: mensaje, mensajeOriginal: original };
   }
 
@@ -1241,7 +1772,7 @@
     fechaRecibo: fechaRecibo,
     TEXTOS: TEXTOS,
     AJUSTES: AJUSTES,
-    _interno: { partir: partir, renglones: renglones, medidas: medidas, largo: largo }
+    _interno: { partir: partir, renglones: renglones, medidas: medidas, largo: largo },
   };
   LP.recibo = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

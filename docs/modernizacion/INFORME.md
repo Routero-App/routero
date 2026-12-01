@@ -857,7 +857,7 @@ fue la medición anterior; no se añadió a la suite.
 | ---------------------------------------- | --------------------------------- | ----------------------------------------------------------------------------- |
 | Lo publicado (`dist/sitio`, 22 archivos) | —                                 | JS idéntico byte a byte; CSS solo con mayúsculas de colores (fase 3)          |
 | Páginas legales                          | —                                 | Idénticas byte a byte                                                         |
-| Pruebas de Node de la app                | 43 archivos                       | 47 archivos (shell, páginas legales, grupos; recibo ampliado)                 |
+| Pruebas de Node de la app                | 43 archivos                       | 46 archivos (shell, páginas legales, grupos; recibo ampliado)                 |
 | Recorridos de navegador en CI            | 33 comandos en serie, 1009 s      | PR: 10 de humo (~260 s); push: 35 con 2 a la vez, 644 s                       |
 | Fallos conocidos                         | 3 (`e2e_reportes.py`, 2 visuales) | 2 (las dos revisiones visuales, informativas)                                 |
 | TypeScript                               | nada                              | Esqueleto, `venta/`, fuente legal (estricto); 5 módulos del runtime con JSDoc |

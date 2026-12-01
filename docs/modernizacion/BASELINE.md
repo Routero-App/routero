@@ -13,24 +13,24 @@ Estado del repositorio **antes** de tocar nada. Todo lo que sigue se midió sobr
 
 ## 1. Comandos y resultados
 
-| Comando (desde la carpeta indicada) | Resultado | Tiempo |
-|---|---|---|
-| `app/`: `npm ci` | 29 paquetes | 8,8 s |
-| `app/`: `node herramientas/render-next.js` | `out/index.html` (3 rutas: `/`, `/_app`, `/404`) | 3,6 s |
-| `app/`: `node build.js` | `dist/index.html` 1346 KB (54 scripts, 5 hojas) y `dist/sitio/` con 22 archivos, build `bd70085d6a9c` | 4,0 s en limpio |
-| `app/`: `node pruebas/correr.js` | **43 archivos, 0 fallos** ("Todo en verde"), 398 comprobaciones contadas | 62,9 s |
-| `app/`: `python pruebas/e2e.py index dist` | **verde**, 18 pasos por modo, 0 errores de consola | 99,2 s |
-| `venta/`: `npm ci` | 27 paquetes | 7,0 s |
-| `venta/`: `node build.js` | 41 páginas, `dist/` con 64 archivos (1,2 MB) | 13,4 s |
-| `venta/`: `node pruebas/correr.js` | **2 archivos, 0 fallos** | 44,6 s |
-| `venta/`: `python pruebas/e2e_sitio_venta.py` | **verde**, 16 pasos | 60,9 s |
-| raíz: `PGTZ=UTC PGURL=postgres://postgres:…@localhost:5432 bash supabase/pruebas/sql.sh` | **verde**, 55 bloques ✓ | 237,3 s |
-| raíz: `node privado/la-popular/pruebas/prueba_catalogo.js` | **verde**, 42 comprobaciones | < 1 s |
-| Job `logica` de CI (build local, build de publicación con variables falsas, fallo sin variables, clave secreta rechazada, shim de la raíz para `app` y `venta`) | **verde**; 0 fichas de clientes y 0 textos de La Popular en lo publicado; `_headers` idéntico a la fuente | — |
-| Job nativo de CI (`app/app-nativa`: `npm ci`, `preparar-web --sin-build`, `verificar --www`, `cap add android/ios`, recursos, `verificar --www --nativo`) | **verde** | 6,0 s (sin contar `npm ci`) |
-| Job `navegador` de CI completo (sus 33 comandos, uno por uno) más `e2e_importar.py` | **33 de 34 en verde**; 1 fallo previo (sección 5.1) | 1009 s |
-| `app/`: `python pruebas/recibo_visual.py` (fuera de CI) | **falla** (sección 5.2) | 2,8 s |
-| `app/`: `python pruebas/revision_visual.py` (fuera de CI) | **falla**: 129 pantallas revisadas, 14 fallos (sección 5.3) | 233 s |
+| Comando (desde la carpeta indicada)                                                                                                                             | Resultado                                                                                                 | Tiempo                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | --------------------------- |
+| `app/`: `npm ci`                                                                                                                                                | 29 paquetes                                                                                               | 8,8 s                       |
+| `app/`: `node herramientas/render-next.js`                                                                                                                      | `out/index.html` (3 rutas: `/`, `/_app`, `/404`)                                                          | 3,6 s                       |
+| `app/`: `node build.js`                                                                                                                                         | `dist/index.html` 1346 KB (54 scripts, 5 hojas) y `dist/sitio/` con 22 archivos, build `bd70085d6a9c`     | 4,0 s en limpio             |
+| `app/`: `node pruebas/correr.js`                                                                                                                                | **43 archivos, 0 fallos** ("Todo en verde"), 398 comprobaciones contadas                                  | 62,9 s                      |
+| `app/`: `python pruebas/e2e.py index dist`                                                                                                                      | **verde**, 18 pasos por modo, 0 errores de consola                                                        | 99,2 s                      |
+| `venta/`: `npm ci`                                                                                                                                              | 27 paquetes                                                                                               | 7,0 s                       |
+| `venta/`: `node build.js`                                                                                                                                       | 41 páginas, `dist/` con 64 archivos (1,2 MB)                                                              | 13,4 s                      |
+| `venta/`: `node pruebas/correr.js`                                                                                                                              | **2 archivos, 0 fallos**                                                                                  | 44,6 s                      |
+| `venta/`: `python pruebas/e2e_sitio_venta.py`                                                                                                                   | **verde**, 16 pasos                                                                                       | 60,9 s                      |
+| raíz: `PGTZ=UTC PGURL=postgres://postgres:…@localhost:5432 bash supabase/pruebas/sql.sh`                                                                        | **verde**, 55 bloques ✓                                                                                   | 237,3 s                     |
+| raíz: `node privado/la-popular/pruebas/prueba_catalogo.js`                                                                                                      | **verde**, 42 comprobaciones                                                                              | < 1 s                       |
+| Job `logica` de CI (build local, build de publicación con variables falsas, fallo sin variables, clave secreta rechazada, shim de la raíz para `app` y `venta`) | **verde**; 0 fichas de clientes y 0 textos de La Popular en lo publicado; `_headers` idéntico a la fuente | —                           |
+| Job nativo de CI (`app/app-nativa`: `npm ci`, `preparar-web --sin-build`, `verificar --www`, `cap add android/ios`, recursos, `verificar --www --nativo`)       | **verde**                                                                                                 | 6,0 s (sin contar `npm ci`) |
+| Job `navegador` de CI completo (sus 33 comandos, uno por uno) más `e2e_importar.py`                                                                             | **33 de 34 en verde**; 1 fallo previo (sección 5.1)                                                       | 1009 s                      |
+| `app/`: `python pruebas/recibo_visual.py` (fuera de CI)                                                                                                         | **falla** (sección 5.2)                                                                                   | 2,8 s                       |
+| `app/`: `python pruebas/revision_visual.py` (fuera de CI)                                                                                                       | **falla**: 129 pantallas revisadas, 14 fallos (sección 5.3)                                               | 233 s                       |
 
 `git status` quedó limpio después de cada comando: los archivos generados que están en Git (`app/public/legal/*.html`,
 `app/public/js/00-plantillas-datos.js`, `app/public/js/09-legal-documentos.js`, `app/legal/manifest.json`) coinciden con lo que
@@ -38,59 +38,59 @@ vuelve a generar el build.
 
 ### Detalle del job `navegador`
 
-| Paso | Resultado | Tiempo |
-|---|---|---|
-| `e2e_plantillas.py` (con `node app/build.js`) | ✓ | 17,3 s |
-| `e2e_campos.py index dist` | ✓ | 13,7 s |
-| `e2e_panel.py` | ✓ | 4,5 s |
-| `e2e_reportes.py index dist` | **✗ fallo previo** | 2,3 s |
-| `e2e_sync_compacto.py index dist` | ✓ | 7,7 s |
-| `e2e_eliminar_cuenta.py` | ✓ | 4,6 s |
-| `e2e_suscripciones.py` | ✓ | 3,7 s |
-| `e2e_facturacion.py` | ✓ | 23,8 s |
-| `venta/pruebas/e2e_sitio_venta.py --capturas` | ✓ | 88,8 s |
-| `e2e.py index` | ✓ | 49,8 s |
-| `prueba_build.py` y `e2e.py dist` | ✓ | 58,5 s |
-| `e2e_csp.py` | ✓ (0 violaciones de CSP) | 11,0 s |
-| `e2e_impresion_sistema.py` | ✓ | 11,5 s |
-| `e2e_extra.py` | ✓ | 26,6 s |
-| `e2e_iframe.py` | ✓ | 2,2 s |
-| `e2e_login.py` | ✓ | 39,4 s |
-| `e2e_login_crear.py` | ✓ | 6,1 s |
-| `e2e_legal.py` | ✓ | 8,3 s |
-| `e2e_marca.py` | ✓ | 15,8 s |
-| `e2e_perfiles.py` | ✓ | 7,6 s |
-| `e2e_precio_sin_lista.py` | ✓ | 18,7 s |
-| `e2e_pos.py index dist` | ✓ | 49,3 s |
-| `e2e_personalizar.py` | ✓ | 18,1 s |
-| `e2e_splash.py` | ✓ | 27,2 s |
-| `e2e_empresa_vacia.py` | ✓ | 7,5 s |
-| `e2e_traer_piloto.py` | ✓ | 37,9 s |
-| `e2e_bases.py` | ✓ | 8,8 s |
+| Paso                                                        | Resultado                                  | Tiempo  |
+| ----------------------------------------------------------- | ------------------------------------------ | ------- |
+| `e2e_plantillas.py` (con `node app/build.js`)               | ✓                                          | 17,3 s  |
+| `e2e_campos.py index dist`                                  | ✓                                          | 13,7 s  |
+| `e2e_panel.py`                                              | ✓                                          | 4,5 s   |
+| `e2e_reportes.py index dist`                                | **✗ fallo previo**                         | 2,3 s   |
+| `e2e_sync_compacto.py index dist`                           | ✓                                          | 7,7 s   |
+| `e2e_eliminar_cuenta.py`                                    | ✓                                          | 4,6 s   |
+| `e2e_suscripciones.py`                                      | ✓                                          | 3,7 s   |
+| `e2e_facturacion.py`                                        | ✓                                          | 23,8 s  |
+| `venta/pruebas/e2e_sitio_venta.py --capturas`               | ✓                                          | 88,8 s  |
+| `e2e.py index`                                              | ✓                                          | 49,8 s  |
+| `prueba_build.py` y `e2e.py dist`                           | ✓                                          | 58,5 s  |
+| `e2e_csp.py`                                                | ✓ (0 violaciones de CSP)                   | 11,0 s  |
+| `e2e_impresion_sistema.py`                                  | ✓                                          | 11,5 s  |
+| `e2e_extra.py`                                              | ✓                                          | 26,6 s  |
+| `e2e_iframe.py`                                             | ✓                                          | 2,2 s   |
+| `e2e_login.py`                                              | ✓                                          | 39,4 s  |
+| `e2e_login_crear.py`                                        | ✓                                          | 6,1 s   |
+| `e2e_legal.py`                                              | ✓                                          | 8,3 s   |
+| `e2e_marca.py`                                              | ✓                                          | 15,8 s  |
+| `e2e_perfiles.py`                                           | ✓                                          | 7,6 s   |
+| `e2e_precio_sin_lista.py`                                   | ✓                                          | 18,7 s  |
+| `e2e_pos.py index dist`                                     | ✓                                          | 49,3 s  |
+| `e2e_personalizar.py`                                       | ✓                                          | 18,1 s  |
+| `e2e_splash.py`                                             | ✓                                          | 27,2 s  |
+| `e2e_empresa_vacia.py`                                      | ✓                                          | 7,5 s   |
+| `e2e_traer_piloto.py`                                       | ✓                                          | 37,9 s  |
+| `e2e_bases.py`                                              | ✓                                          | 8,8 s   |
 | `e2e_accesibilidad.py index dist` (con `node app/build.js`) | ✓ (0 violaciones serias o críticas de axe) | 124,4 s |
-| `e2e_idioma.py index` | ✓ | 144,3 s |
-| `e2e_idioma.py dist` | ✓ | 143,9 s |
-| `privado/la-popular/pruebas/prueba_emparejar.py` | ✓ | 0,1 s |
-| `e2e_fotos.py` | ✓ | 12,2 s |
-| `e2e_fotos_storage.py` | ✓ | 2,3 s |
-| `e2e_importar.py` (hoy no está en CI) | ✓ | 11,2 s |
+| `e2e_idioma.py index`                                       | ✓                                          | 144,3 s |
+| `e2e_idioma.py dist`                                        | ✓                                          | 143,9 s |
+| `privado/la-popular/pruebas/prueba_emparejar.py`            | ✓                                          | 0,1 s   |
+| `e2e_fotos.py`                                              | ✓                                          | 12,2 s  |
+| `e2e_fotos_storage.py`                                      | ✓                                          | 2,3 s   |
+| `e2e_importar.py` (hoy no está en CI)                       | ✓                                          | 11,2 s  |
 
 ## 2. Tamaño del repositorio
 
-| Medida | Valor |
-|---|---|
-| Archivos en Git | 737 (319 en `privado/`, 255 en `app/`, 78 en `venta/`, 62 en `supabase/`, 17 en `docs/`) |
-| Tamaño de los archivos en Git | 18 693 223 bytes (17,8 MiB) |
-| Runtime de la app (`app/public/js` sin `vendor/`, `sw.js`, `legal/*.js`) | 21 507 líneas en 56 archivos |
-| Shell de Next (`app/src`) | 256 líneas en 5 archivos |
-| Herramientas de la app (`build.js`, `herramientas/*.js`, shim de la raíz, `next.config.mjs`) | 1131 líneas |
-| Pruebas de la app | 43 `prueba_*.js` + ayudas (8621 líneas) y 39 `.py` (7998 líneas; 30 son `e2e*.py`) |
-| Web de venta (JS, JSX y `.mjs`) | 880 líneas |
-| CSS | 1073 líneas (app) y 369 (venta) |
-| SQL | 5351 líneas de migraciones y 5984 de pruebas (30 archivos `pruebas_*.sql`) |
-| `app/dist/sitio` | 22 archivos, 1 968 653 bytes |
-| `app/dist/index.html` | 1 378 790 bytes |
-| `venta/dist` | 64 archivos, 1 218 166 bytes |
+| Medida                                                                                       | Valor                                                                                    |
+| -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Archivos en Git                                                                              | 737 (319 en `privado/`, 255 en `app/`, 78 en `venta/`, 62 en `supabase/`, 17 en `docs/`) |
+| Tamaño de los archivos en Git                                                                | 18 693 223 bytes (17,8 MiB)                                                              |
+| Runtime de la app (`app/public/js` sin `vendor/`, `sw.js`, `legal/*.js`)                     | 21 507 líneas en 56 archivos                                                             |
+| Shell de Next (`app/src`)                                                                    | 256 líneas en 5 archivos                                                                 |
+| Herramientas de la app (`build.js`, `herramientas/*.js`, shim de la raíz, `next.config.mjs`) | 1131 líneas                                                                              |
+| Pruebas de la app                                                                            | 43 `prueba_*.js` + ayudas (8621 líneas) y 39 `.py` (7998 líneas; 30 son `e2e*.py`)       |
+| Web de venta (JS, JSX y `.mjs`)                                                              | 880 líneas                                                                               |
+| CSS                                                                                          | 1073 líneas (app) y 369 (venta)                                                          |
+| SQL                                                                                          | 5351 líneas de migraciones y 5984 de pruebas (30 archivos `pruebas_*.sql`)               |
+| `app/dist/sitio`                                                                             | 22 archivos, 1 968 653 bytes                                                             |
+| `app/dist/index.html`                                                                        | 1 378 790 bytes                                                                          |
+| `venta/dist`                                                                                 | 64 archivos, 1 218 166 bytes                                                             |
 
 ## 3. Huellas (SHA-256)
 

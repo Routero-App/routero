@@ -10,14 +10,14 @@ una aplicación React: React corre al armar el sitio y no llega al navegador.
 
 ## 2. Mapa
 
-| Carpeta | Qué es |
-|---|---|
-| `app/` | La app web y su envoltorio nativo (`app/app-nativa/`, Capacitor) |
-| `venta/` | La web de venta: HTML y CSS estáticos, sin JavaScript en el navegador |
-| `supabase/` | El esquema (`migrations/`), las Edge Functions (`functions/`) y las pruebas SQL (`pruebas/`) |
-| `privado/la-popular/` | Datos confidenciales del cliente piloto. Las pruebas los usan como material; ningún build los lee |
-| `docs/` | Documentos de todo el proyecto |
-| `herramientas/build-pages.js` | Shim temporal para Cloudflare Pages ([`DESPLIEGUE.md`](DESPLIEGUE.md), sección 6) |
+| Carpeta                       | Qué es                                                                                            |
+| ----------------------------- | ------------------------------------------------------------------------------------------------- |
+| `app/`                        | La app web y su envoltorio nativo (`app/app-nativa/`, Capacitor)                                  |
+| `venta/`                      | La web de venta: HTML y CSS estáticos, sin JavaScript en el navegador                             |
+| `supabase/`                   | El esquema (`migrations/`), las Edge Functions (`functions/`) y las pruebas SQL (`pruebas/`)      |
+| `privado/la-popular/`         | Datos confidenciales del cliente piloto. Las pruebas los usan como material; ningún build los lee |
+| `docs/`                       | Documentos de todo el proyecto                                                                    |
+| `herramientas/build-pages.js` | Shim temporal para Cloudflare Pages ([`DESPLIEGUE.md`](DESPLIEGUE.md), sección 6)                 |
 
 ## 3. Esqueleto y runtime
 
@@ -59,11 +59,11 @@ enteros.
 
 Hay tres modos, según lo que el build escriba en la configuración del cliente:
 
-| Modo | Cuándo | Dónde viven los datos |
-|---|---|---|
-| Local | `node build.js` sin variables: inicio de sesión apagado | Solo en el dispositivo (base IndexedDB `lapopular`) |
-| Routero | Build con `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY` | En el dispositivo, una base por empresa (`routero-emp-<id>`), y en Supabase |
-| Piloto | Sincronización de una sola empresa (`public/js/03-sync.js`) | Apagado en todo lo que arma este repositorio (`window.LP_SUPABASE = null`) |
+| Modo    | Cuándo                                                      | Dónde viven los datos                                                       |
+| ------- | ----------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Local   | `node build.js` sin variables: inicio de sesión apagado     | Solo en el dispositivo (base IndexedDB `lapopular`)                         |
+| Routero | Build con `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY`   | En el dispositivo, una base por empresa (`routero-emp-<id>`), y en Supabase |
+| Piloto  | Sincronización de una sola empresa (`public/js/03-sync.js`) | Apagado en todo lo que arma este repositorio (`window.LP_SUPABASE = null`)  |
 
 En modo Routero (`15-login.js` y `04-sync-entidad.js`) la app sigue escribiendo primero en el dispositivo. Cada escritura crea una
 operación en una cola que se guarda junto con el cambio; la cola se envía en orden cuando hay conexión y los reintentos usan el
@@ -76,11 +76,11 @@ armar y rechaza claves secretas.
 
 ## 5. Build
 
-| Paso | Comando (desde `app/`) | Resultado |
-|---|---|---|
-| Fuentes generadas y exportación | `node herramientas/render-next.js` | Regenera las plantillas y los legales, corre `next build` y deja `out/` (sin minificar) |
-| Sitio compilado | `node build.js` | Corre el paso anterior y escribe `dist/index.html` (un solo archivo, para abrir sin servidor) y `dist/sitio/` |
-| Publicación | `node herramientas/build-pages.js` | `build.js` con `ROUTERO_PUBLICO=1` (exige las variables y la semilla neutra), escribe `dist/sitio/_headers` y verifica lo publicado |
+| Paso                            | Comando (desde `app/`)             | Resultado                                                                                                                           |
+| ------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Fuentes generadas y exportación | `node herramientas/render-next.js` | Regenera las plantillas y los legales, corre `next build` y deja `out/` (sin minificar)                                             |
+| Sitio compilado                 | `node build.js`                    | Corre el paso anterior y escribe `dist/index.html` (un solo archivo, para abrir sin servidor) y `dist/sitio/`                       |
+| Publicación                     | `node herramientas/build-pages.js` | `build.js` con `ROUTERO_PUBLICO=1` (exige las variables y la semilla neutra), escribe `dist/sitio/_headers` y verifica lo publicado |
 
 `build.js` no tiene listas fijas: lee `out/index.html`. Cada grupo de `<script src>` seguidos se convierte en un archivo minificado
 y cada grupo de hojas de estilo en otro, con la huella de su contenido en el nombre (`js/app.<huella>.js`, `css/app.<huella>.css`).

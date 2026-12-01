@@ -2,11 +2,11 @@
 
 Sitio estático (HTML + CSS, **sin JavaScript en el navegador**) para vender Routero, generado con **Next.js** (`output: "export"`, Pages Router; solo se usa como generador: ninguna página incluye el runtime de React): inicio, precios, preguntas frecuentes, contacto y los documentos legales. En inglés, con selector a español (`/es/…`). Arquitectura prevista:
 
-| Dirección | Qué es |
-|---|---|
-| `routerodispatch.com` | **Esta web de venta** |
+| Dirección                 | Qué es                                       |
+| ------------------------- | -------------------------------------------- |
+| `routerodispatch.com`     | **Esta web de venta**                        |
 | `app.routerodispatch.com` | La app web (https://app.routerodispatch.com) |
-| Apps de las tiendas | Solo para iniciar sesión |
+| Apps de las tiendas       | Solo para iniciar sesión                     |
 
 Las direcciones son **configuración** (`config.json`), no están escritas en las páginas. `config.json` ya apunta al dominio propio; lo que falta hacer a mano en los paneles está en [`../docs/DOMINIO.md`](../docs/DOMINIO.md).
 
@@ -78,7 +78,7 @@ Salen de `datos/planes.json`, generado por `herramientas/generar-planes.js` desd
 Se publica en Cloudflare Pages. La configuración exacta está en
 [`../docs/DESPLIEGUE.md`](../docs/DESPLIEGUE.md): raíz = repositorio, build `node herramientas/build-pages.js venta`, salida `sitio-venta/dist` (compatibility shim; new settings in the root `README.md`),
 variables `NODE_VERSION=22`, `APP_URL=https://app.routerodispatch.com`, `SITE_URL=https://routerodispatch.com`.
-Además: en Supabase (Authentication -> URL Configuration) agregar `https://app.routerodispatch.com` a *Site URL / Redirect URLs*, y
+Además: en Supabase (Authentication -> URL Configuration) agregar `https://app.routerodispatch.com` a _Site URL / Redirect URLs_, y
 actualizar el enlace de eliminar cuenta que usan las tiendas cuando cambie la dirección de la app.
 
 ## Pruebas y CI

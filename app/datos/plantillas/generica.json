@@ -37,12 +37,6 @@
       "fuente": "estandar"
     }
   },
-  "categorias": [
-    "General"
-  ],
-  "perfilesSugeridos": [
-    "Administración",
-    "Ventas",
-    "Reparto"
-  ]
+  "categorias": ["General"],
+  "perfilesSugeridos": ["Administración", "Ventas", "Reparto"]
 }

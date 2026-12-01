@@ -16,14 +16,14 @@ config.vistas.ruta = {
 };
 ```
 
-| Propiedad | Comportamiento | Valor por defecto |
-| --- | --- | --- |
-| `modo` | `lista`: orden de reparto guardado; `zona`: agrupa según `config.zonas`, conservando el orden dentro de cada zona | `lista` |
-| `campos.direccion` | Dirección y enlace al mapa externo; también dirección en el diálogo de entrega | `true` |
-| `campos.telefono` | Teléfono de la parada | `true` |
-| `campos.saldo` | Saldo en tarjeta, importe del botón Cobrar y resumen del diálogo de entrega | `true` |
-| `campos.productos` | Descripción y cantidad por línea, sin precios ni costos | `false` |
-| `campos.notas` | Aviso del cliente, horario de recepción y nota de entrega | `true` |
+| Propiedad          | Comportamiento                                                                                                    | Valor por defecto |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------- | ----------------- |
+| `modo`             | `lista`: orden de reparto guardado; `zona`: agrupa según `config.zonas`, conservando el orden dentro de cada zona | `lista`           |
+| `campos.direccion` | Dirección y enlace al mapa externo; también dirección en el diálogo de entrega                                    | `true`            |
+| `campos.telefono`  | Teléfono de la parada                                                                                             | `true`            |
+| `campos.saldo`     | Saldo en tarjeta, importe del botón Cobrar y resumen del diálogo de entrega                                       | `true`            |
+| `campos.productos` | Descripción y cantidad por línea, sin precios ni costos                                                           | `false`           |
+| `campos.notas`     | Aviso del cliente, horario de recepción y nota de entrega                                                         | `true`            |
 
 Los campos admiten booleanos. Una configuración ausente, parcial o inválida conserva los valores por defecto.
 La vista agrupada no guarda un orden distinto ni modifica ventas o rutas. Las zonas no configuradas aparecen después de las configuradas.

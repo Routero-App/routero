@@ -37,16 +37,6 @@
       "fuente": "estandar"
     }
   },
-  "categorias": [
-    "Agua",
-    "Refrescos",
-    "Jugos",
-    "Otras bebidas"
-  ],
-  "perfilesSugeridos": [
-    "Administración",
-    "Ventas",
-    "Despacho",
-    "Reparto"
-  ]
+  "categorias": ["Agua", "Refrescos", "Jugos", "Otras bebidas"],
+  "perfilesSugeridos": ["Administración", "Ventas", "Despacho", "Reparto"]
 }

@@ -12,14 +12,14 @@ La web se genera desde registros JSON. No necesitas modificar `paginas.js`, `exp
 
 ## Qué archivo cambiar
 
-| Colección | Ejemplo | Resultado |
-|---|---|---|
-| Funciones | `features/pos.json` | Producto y resumen de portada |
-| Preguntas | `questions/trial.json` | Preguntas frecuentes |
-| Capturas | `demos/pos.json` | Demo y galería de inicio; `pos` también aparece en la portada |
-| Guías | `guides/first-sale.json` | Índice de Recursos y página de la guía |
-| Soluciones | `solutions/food-and-beverage.json` | Índice de Soluciones y página individual |
-| Novedades | `announcements/editorial-example.json` | Recursos cuando se publique un anuncio verificado |
+| Colección  | Ejemplo                                | Resultado                                                     |
+| ---------- | -------------------------------------- | ------------------------------------------------------------- |
+| Funciones  | `features/pos.json`                    | Producto y resumen de portada                                 |
+| Preguntas  | `questions/trial.json`                 | Preguntas frecuentes                                          |
+| Capturas   | `demos/pos.json`                       | Demo y galería de inicio; `pos` también aparece en la portada |
+| Guías      | `guides/first-sale.json`               | Índice de Recursos y página de la guía                        |
+| Soluciones | `solutions/food-and-beverage.json`     | Índice de Soluciones y página individual                      |
+| Novedades  | `announcements/editorial-example.json` | Recursos cuando se publique un anuncio verificado             |
 
 La portada destaca las funciones `pos`, `del`, `pay` y `off`. Otras funciones siguen apareciendo en Producto. Los slugs identifican enlaces: evita cambiar uno publicado sin una redirección revisada por el equipo técnico.
 

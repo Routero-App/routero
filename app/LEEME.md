@@ -8,7 +8,7 @@ Guía para **Matías**, que va a mantener la app. Explica qué es, cómo está a
 
 ## 1. Qué es
 
-Es una web app de punto de venta para **Distribuidora La Popular**, un mayorista de Philadelphia. Reemplaza a *Ring It Up* en el iPad. Tiene estas pantallas: Inicio, Punto de Venta, Ventas, Clientes, Catálogo, Inventario, Entregas, Pagos y Cobros, y Configuración. Imprime recibos térmicos en impresoras **Star Micronics** a través de la app gratuita **Star PassPRNT**, o en cualquier impresora desde el navegador.
+Es una web app de punto de venta para **Distribuidora La Popular**, un mayorista de Philadelphia. Reemplaza a _Ring It Up_ en el iPad. Tiene estas pantallas: Inicio, Punto de Venta, Ventas, Clientes, Catálogo, Inventario, Entregas, Pagos y Cobros, y Configuración. Imprime recibos térmicos en impresoras **Star Micronics** a través de la app gratuita **Star PassPRNT**, o en cualquier impresora desde el navegador.
 
 > Nota, 26 nov 2026: las rutas y los comandos de esta guía son relativos a `app/` (la web de venta está en `../venta/`, los documentos de todo el proyecto en `../docs/`, los datos reales de La Popular en `../privado/la-popular/`; el mapa completo está en el `README.md` de la raíz). Corra `node build.js`, `node pruebas/correr.js`, etc. desde `app/`, o con el prefijo `app/` desde la raíz.
 
@@ -84,20 +84,20 @@ Cada pantalla se registra como `LP.pantallas.<nombre> = { render(contenedor, arg
 
 ## 4. Dónde cambiar cada cosa
 
-| Quiero cambiar… | Dónde |
-|---|---|
-| **Datos de la empresa y textos del recibo** (teléfono, aviso legal, línea del Soda Tax, pies) | En la app: Configuración → Empresa y recibo. Los valores de fábrica del piloto están en `privado/la-popular/herramientas/generar-semilla.js` (objeto de configuración); la semilla del código es neutra. |
-| **Etiquetas fijas del recibo** ("Subtotal:", "Firma del cliente", "PAGADO"…) | `js/recibo.js`, bloque `TEXTOS` al inicio. |
-| **Orden de los bloques del recibo** | `js/recibo.js`, función `lineasVenta()`: los bloques están numerados del 1 al 17 igual que en SPEC §5. Mueva el trozo. |
-| **Columnas, ancho, fuente, márgenes del recibo** | Columnas por papel: en la app, Configuración → Impresora (3″ = 42 y 4″ = 60 por defecto; avanzado). Fuente, margen y alto máximo de PassPRNT: `js/recibo.js`, bloque `AJUSTES`. |
-| **Colores** | `css/app.css`, variables en `:root` (`--barra`, `--acento`, `--fondo`, `--ok`, `--peligro`…). |
-| **Campos del cliente** | `js/23-clientes.js`: listas de opciones al inicio (`ESTADOS`, `FRECUENCIAS`, `CONTACTO`, `FORMAS_PAGO`), `clienteVacio()` y `formHtml()`. `leerForm` toma todos los `name=` del formulario. |
-| **Campos personalizados de clientes y productos** | En la app: Configuración → Campos personalizados (solo quien tiene `config:empresa`). Código: `js/28-campos.js` (`LP.campos`). La definición vive en `config.personalizacion.campos` (viaja con la personalización de la empresa); los valores, en `registro.campos = { <id del campo>: valor }`. Servidor: `routero_private.validar_personalizacion` y `validate_custom_field_record_values` en el archivo de esquema `supabase/migrations/20261125000500_routero_esquema.sql` (originalmente migración `20261123000500`). Los campos de productos además exigen `catalogo:editar` (cliente y servidor; en el esquema, `routero_private.guardar_personalizacion`; originalmente migración `20261123000600`). |
-| **Numeración** (próximo ticket, recibo) | En la app: Configuración → Numeración. No deja poner un número menor al último usado. Valores de fábrica del piloto (ticket 25370, recibo 01001) en `privado/la-popular/herramientas/generar-semilla.js` (`numeracion`). |
-| **Vendedores, zonas, días de reparto, camiones, margen por caja, pedido mínimo, impuestos** | En la app: Configuración. Valores de fábrica del piloto en `privado/la-popular/herramientas/generar-semilla.js`. |
-| **Catálogo / semilla** | Edite `privado/la-popular/datos/productos_fuente.txt` o las tablas de la sección 1 de `privado/la-popular/herramientas/generar-semilla.js` (`FILAS`, `SIN_PRECIO`, `RENOMBRAR`, `EMPAQUES`…) y corra **`node privado/la-popular/herramientas/generar-semilla.js`** (desde la raíz). Así se regenera la semilla real `privado/la-popular/00-datos-semilla.js` (y `node privado/la-popular/herramientas/semilla-privada.js` regenera la semilla neutra `js/00-datos-semilla.js`); ninguna de las dos se edita a mano. Los ids no cambian al regenerar. |
-| **Sabores sugeridos** | Tabla `SABORES_SUGERIDOS` en `privado/la-popular/herramientas/generar-semilla.js` (fuentes en `privado/la-popular/datos/SABORES_SUGERIDOS.md`). Para quitar un sabor, bórrelo y regenere. En la app salen con la marca "Nuevo · sugerido" y se aceptan o quitan en Catálogo. |
-| **Íconos** | `python3 herramientas/generar-iconos.py` (parte de `iconos/routero.svg` y necesita `rsvg-convert`) o reemplace los PNG de `iconos/` (180, 192, 512 y 1024 px, y el `maskable` de 512). Después hay que actualizar las huellas de `auditoria/imagenes.json` a mano: `prueba_legal.js` las compara. |
+| Quiero cambiar…                                                                               | Dónde                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Datos de la empresa y textos del recibo** (teléfono, aviso legal, línea del Soda Tax, pies) | En la app: Configuración → Empresa y recibo. Los valores de fábrica del piloto están en `privado/la-popular/herramientas/generar-semilla.js` (objeto de configuración); la semilla del código es neutra.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| **Etiquetas fijas del recibo** ("Subtotal:", "Firma del cliente", "PAGADO"…)                  | `js/recibo.js`, bloque `TEXTOS` al inicio.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| **Orden de los bloques del recibo**                                                           | `js/recibo.js`, función `lineasVenta()`: los bloques están numerados del 1 al 17 igual que en SPEC §5. Mueva el trozo.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| **Columnas, ancho, fuente, márgenes del recibo**                                              | Columnas por papel: en la app, Configuración → Impresora (3″ = 42 y 4″ = 60 por defecto; avanzado). Fuente, margen y alto máximo de PassPRNT: `js/recibo.js`, bloque `AJUSTES`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| **Colores**                                                                                   | `css/app.css`, variables en `:root` (`--barra`, `--acento`, `--fondo`, `--ok`, `--peligro`…).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| **Campos del cliente**                                                                        | `js/23-clientes.js`: listas de opciones al inicio (`ESTADOS`, `FRECUENCIAS`, `CONTACTO`, `FORMAS_PAGO`), `clienteVacio()` y `formHtml()`. `leerForm` toma todos los `name=` del formulario.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| **Campos personalizados de clientes y productos**                                             | En la app: Configuración → Campos personalizados (solo quien tiene `config:empresa`). Código: `js/28-campos.js` (`LP.campos`). La definición vive en `config.personalizacion.campos` (viaja con la personalización de la empresa); los valores, en `registro.campos = { <id del campo>: valor }`. Servidor: `routero_private.validar_personalizacion` y `validate_custom_field_record_values` en el archivo de esquema `supabase/migrations/20261125000500_routero_esquema.sql` (originalmente migración `20261123000500`). Los campos de productos además exigen `catalogo:editar` (cliente y servidor; en el esquema, `routero_private.guardar_personalizacion`; originalmente migración `20261123000600`). |
+| **Numeración** (próximo ticket, recibo)                                                       | En la app: Configuración → Numeración. No deja poner un número menor al último usado. Valores de fábrica del piloto (ticket 25370, recibo 01001) en `privado/la-popular/herramientas/generar-semilla.js` (`numeracion`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| **Vendedores, zonas, días de reparto, camiones, margen por caja, pedido mínimo, impuestos**   | En la app: Configuración. Valores de fábrica del piloto en `privado/la-popular/herramientas/generar-semilla.js`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| **Catálogo / semilla**                                                                        | Edite `privado/la-popular/datos/productos_fuente.txt` o las tablas de la sección 1 de `privado/la-popular/herramientas/generar-semilla.js` (`FILAS`, `SIN_PRECIO`, `RENOMBRAR`, `EMPAQUES`…) y corra **`node privado/la-popular/herramientas/generar-semilla.js`** (desde la raíz). Así se regenera la semilla real `privado/la-popular/00-datos-semilla.js` (y `node privado/la-popular/herramientas/semilla-privada.js` regenera la semilla neutra `js/00-datos-semilla.js`); ninguna de las dos se edita a mano. Los ids no cambian al regenerar.                                                                                                                                                          |
+| **Sabores sugeridos**                                                                         | Tabla `SABORES_SUGERIDOS` en `privado/la-popular/herramientas/generar-semilla.js` (fuentes en `privado/la-popular/datos/SABORES_SUGERIDOS.md`). Para quitar un sabor, bórrelo y regenere. En la app salen con la marca "Nuevo · sugerido" y se aceptan o quitan en Catálogo.                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| **Íconos**                                                                                    | `python3 herramientas/generar-iconos.py` (parte de `iconos/routero.svg` y necesita `rsvg-convert`) o reemplace los PNG de `iconos/` (180, 192, 512 y 1024 px, y el `maskable` de 512). Después hay que actualizar las huellas de `auditoria/imagenes.json` a mano: `prueba_legal.js` las compara.                                                                                                                                                                                                                                                                                                                                                                                                             |
 
 > **Importante:** la semilla solo se usa **la primera vez** que se abre la app en un dispositivo, o después de "Borrar todo". Después mandan los datos guardados en ese dispositivo. Si cambia la semilla, los iPads que ya usan la app no ven el cambio; hay que hacerlo dentro de la app (Catálogo / Configuración) o importar por CSV.
 
@@ -144,21 +144,24 @@ La app es estática, así que cualquier hosting de archivos sirve. Hace falta **
 Routero se publica en Cloudflare Pages desde GitHub (ver [`../docs/DESPLIEGUE.md`](../docs/DESPLIEGUE.md); el build publicado necesita las variables `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY`). Estas son las formas manuales, para una copia propia.
 
 ### Opción A — GitHub Pages
+
 1. Cree una cuenta en github.com y un repositorio nuevo, por ejemplo `lapopular`. Si es público, cualquiera puede ver el código; los datos del negocio **no** están ahí, viven en los iPads.
-2. *Add file → Upload files* → arrastre **el contenido** de `dist/sitio/` (index.html, css, js, iconos, sw.js, manifest.webmanifest, .nojekyll) → *Commit*.
-3. *Settings → Pages → Build and deployment → Source: Deploy from a branch*, rama `prod`, carpeta `/ (root)` → *Save*.
+2. _Add file → Upload files_ → arrastre **el contenido** de `dist/sitio/` (index.html, css, js, iconos, sw.js, manifest.webmanifest, .nojekyll) → _Commit_.
+3. _Settings → Pages → Build and deployment → Source: Deploy from a branch_, rama `prod`, carpeta `/ (root)` → _Save_.
 4. En uno o dos minutos queda en `https://<usuario>.github.io/lapopular/`.
 5. Para actualizar: suba los archivos nuevos de `dist/sitio/` (reemplazan a los anteriores).
 
 ### Opción B — Cloudflare Pages
+
 1. Cree una cuenta en dash.cloudflare.com.
-2. *Workers & Pages → Create → Pages → Upload assets* (subir archivos directamente).
-3. Ponga un nombre de proyecto y arrastre la carpeta **`dist/sitio`** → *Deploy*. Queda en `https://<proyecto>.pages.dev`.
-4. Para actualizar: en el proyecto, *Create deployment* → suba otra vez `dist/sitio`.
+2. _Workers & Pages → Create → Pages → Upload assets_ (subir archivos directamente).
+3. Ponga un nombre de proyecto y arrastre la carpeta **`dist/sitio`** → _Deploy_. Queda en `https://<proyecto>.pages.dev`.
+4. Para actualizar: en el proyecto, _Create deployment_ → suba otra vez `dist/sitio`.
 
 ### Ponerla en la pantalla de inicio del iPad
+
 1. Abra la dirección publicada en **Safari**. Tiene que ser Safari, no Chrome.
-2. Toque **Compartir** (el cuadrado con la flecha hacia arriba) → **"Agregar a pantalla de inicio"** → *Agregar*. Aparece el ícono naranja "LP" con el nombre "La Popular".
+2. Toque **Compartir** (el cuadrado con la flecha hacia arriba) → **"Agregar a pantalla de inicio"** → _Agregar_. Aparece el ícono naranja "LP" con el nombre "La Popular".
 3. Ábrala **siempre desde ese ícono**. En iPad, la app del ícono y Safari guardan datos **por separado**: lo que se haga en uno no aparece en el otro.
 4. La primera vez, ábrala con internet para que se guarde la copia sin conexión. Después funciona sin internet.
 
@@ -171,28 +174,29 @@ Routero se publica en Cloudflare Pages desde GitHub (ver [`../docs/DESPLIEGUE.md
 PassPRNT es una app gratuita de Star Micronics. La app de La Popular le pasa el recibo ya armado y PassPRNT lo imprime como imagen. Sirve con impresoras Star por Bluetooth, LAN o USB (por ejemplo SM-T300i de 3″, SM-T400i de 4″, SM-L200/L300, mC-Print3, TSP100/650/700/800, mPOP). La misma guía está dentro de la app: Configuración → Impresora → **Guía Star PassPRNT**.
 
 1. **Instalar PassPRNT:** en el iPad, App Store → buscar **"Star PassPRNT"** (de Star Micronics) → Obtener. Es gratis.
-2. **Emparejar la impresora por Bluetooth:** encienda la impresora. En el iPad: *Configuración → Bluetooth* → toque la impresora (aparece como "Star Micronics" o con su modelo). Si pide código, búsquelo en el manual de la impresora; en muchas Star es `1234`.
-3. **Elegir la impresora en PassPRNT:** abra PassPRNT → *Printer* → elija la impresora → *Print test* para comprobar.
-4. **Papel:** en PassPRNT ponga el ancho de papel del rollo. En La Popular: *Configuración → Impresora → Papel* **3 pulgadas (80 mm)** o **4 pulgadas (112 mm)**; los dos tienen que coincidir. Ahí mismo están: método (**Star PassPRNT** o **Desde el navegador**), copias (1–5), corte (parcial, completo, barra o sin corte), línea de firma, y columnas avanzadas (42 en 3″ y 60 en 4″).
-5. **Imprimir prueba:** *Configuración → Impresora → Imprimir prueba*. El iPad abre PassPRNT, imprime y vuelve solo a la app. La app muestra "Impreso ✓" o el error con **Reintentar**. La página de prueba trae una regla `1234567890…`: si cabe completa en un renglón y la barra negra llega de borde a borde, el ancho está bien.
+2. **Emparejar la impresora por Bluetooth:** encienda la impresora. En el iPad: _Configuración → Bluetooth_ → toque la impresora (aparece como "Star Micronics" o con su modelo). Si pide código, búsquelo en el manual de la impresora; en muchas Star es `1234`.
+3. **Elegir la impresora en PassPRNT:** abra PassPRNT → _Printer_ → elija la impresora → _Print test_ para comprobar.
+4. **Papel:** en PassPRNT ponga el ancho de papel del rollo. En La Popular: _Configuración → Impresora → Papel_ **3 pulgadas (80 mm)** o **4 pulgadas (112 mm)**; los dos tienen que coincidir. Ahí mismo están: método (**Star PassPRNT** o **Desde el navegador**), copias (1–5), corte (parcial, completo, barra o sin corte), línea de firma, y columnas avanzadas (42 en 3″ y 60 en 4″).
+5. **Imprimir prueba:** _Configuración → Impresora → Imprimir prueba_. El iPad abre PassPRNT, imprime y vuelve solo a la app. La app muestra "Impreso ✓" o el error con **Reintentar**. La página de prueba trae una regla `1234567890…`: si cabe completa en un renglón y la barra negra llega de borde a borde, el ancho está bien.
 6. **Si PassPRNT no se abre** (no instalada, o la app corre dentro de otra página): la app ofrece **"Imprimir desde el navegador"**. Ese método usa el diálogo de impresión del sistema (AirPrint o la impresora de la computadora) con página de 80 mm (112 mm en 4″). La hoja de ruta, la lista de carga y los faltantes también se pueden imprimir en **hoja carta**.
 
 **Errores que devuelve PassPRNT** (la app los muestra en español; textos en `js/recibo.js`, `MENSAJES_PASSPRNT`):
 
-| Código | Qué significa | Qué hacer |
-|---|---|---|
-| 0 | Impreso correctamente | — |
-| 3 | Recibo demasiado largo | Imprima menos copias o use papel de 4″ |
-| 4 | No se pudo conectar | Encender la impresora; revisar Bluetooth en el iPad |
-| 5 | Impresora fuera de línea | Cerrar la tapa; poner papel |
-| 6 | Tiempo agotado | Acercar la impresora, que esté encendida; reintentar |
-| 7 | Fuera de línea (tapa abierta / sin papel) | Revisar y reintentar |
-| 8 | Puerto / impresora no encontrada | Volver a elegir la impresora en PassPRNT |
-| 9 | No llegaron datos | Reintentar desde la app |
-| 12 | Sin memoria en la impresora | Menos copias o recibo más corto |
-| otro | Error desconocido | Se muestra el código y el mensaje original |
+| Código | Qué significa                             | Qué hacer                                            |
+| ------ | ----------------------------------------- | ---------------------------------------------------- |
+| 0      | Impreso correctamente                     | —                                                    |
+| 3      | Recibo demasiado largo                    | Imprima menos copias o use papel de 4″               |
+| 4      | No se pudo conectar                       | Encender la impresora; revisar Bluetooth en el iPad  |
+| 5      | Impresora fuera de línea                  | Cerrar la tapa; poner papel                          |
+| 6      | Tiempo agotado                            | Acercar la impresora, que esté encendida; reintentar |
+| 7      | Fuera de línea (tapa abierta / sin papel) | Revisar y reintentar                                 |
+| 8      | Puerto / impresora no encontrada          | Volver a elegir la impresora en PassPRNT             |
+| 9      | No llegaron datos                         | Reintentar desde la app                              |
+| 12     | Sin memoria en la impresora               | Menos copias o recibo más corto                      |
+| otro   | Error desconocido                         | Se muestra el código y el mensaje original           |
 
 Notas técnicas:
+
 - Se usa el esquema `starpassprnt://v1/print/nopreview` con `html`, `size` (576 puntos en 3″, 832 en 4″), `cut`, `popup` y `back`.
 - PassPRNT dibuja como mucho unos 8000 px de alto. Si un recibo pasa de eso, la app avisa. Varias copias van en un solo envío, separadas por una línea de corte.
 - **Todo esto no se ha podido probar con una impresora física.** Se probaron la URL, la lectura del resultado y el aspecto en Chrome. Las primeras impresiones reales conviene revisarlas con la página de prueba.
@@ -202,12 +206,12 @@ Notas técnicas:
 - **En cada dispositivo**, dentro del navegador: base **IndexedDB** `lapopular` cuando no hay inicio de sesión, y una base por empresa (`routero-emp-<id de la empresa>`) con inicio de sesión de Routero. Si IndexedDB no está disponible se usa `localStorage`, y si tampoco, solo memoria; en ese caso la app avisa que no se guardará nada (pasa en modo privado). Al iniciar se pide `navigator.storage.persist()` para que el sistema no borre los datos.
 - **Sin inicio de sesión no hay servidor ni nube**: dos dispositivos tienen datos distintos, y borrar los datos de Safari o del sitio borra todo. Es lo que arma un `node build.js` sin variables.
 - **Con inicio de sesión de Routero** (build con `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY`) los datos de cada empresa se sincronizan con Supabase. La app sigue guardando primero en el dispositivo y trabaja sin internet; los cambios esperan en una cola y se envían al volver la conexión (`js/04-sync-entidad.js`). Borrar los datos del sitio borra la copia local y los cambios que no se hayan enviado.
-- **Respaldo** en *Configuración → Respaldo*:
+- **Respaldo** en _Configuración → Respaldo_:
   - **Descargar respaldo completo (.json)**: guárdelo en Archivos, iCloud o correo. La app recuerda la fecha del último y avisa en Inicio si pasan 7 días.
   - **Restaurar respaldo**: reemplazar todo o combinar.
   - **Exportar CSV** de clientes, productos, ventas y pagos.
   - **Importar clientes/productos desde CSV**.
-- *Configuración → Demostración* crea o borra datos de práctica marcados DEMO. *Borrar todo* deja la app como nueva, con doble confirmación escribiendo BORRAR.
+- _Configuración → Demostración_ crea o borra datos de práctica marcados DEMO. _Borrar todo_ deja la app como nueva, con doble confirmación escribiendo BORRAR.
 
 ### Sincronización entre dispositivos
 

@@ -13,14 +13,14 @@ donde se resumió una línea, se dice. La línea base completa está en [`BASELI
 Sin cambios de código. Se instaló con `npm ci`, se armó la app y la web de venta, y se corrió todo lo que corre CI más lo que no
 está en CI. Resumen (detalle, tiempos y huellas en `BASELINE.md`):
 
-| Suite | Resultado |
-|---|---|
-| Node de la app (`node pruebas/correr.js`) | 43 archivos, 0 fallos |
-| Node de la web de venta | 2 archivos, 0 fallos |
-| SQL en PostgreSQL 16 desechable | verde |
-| Job `logica` de CI y job nativo | verde |
-| Job `navegador` de CI (33 comandos) y `e2e_importar.py` | 33 de 34 en verde |
-| `recibo_visual.py` y `revision_visual.py` (fuera de CI) | fallan |
+| Suite                                                   | Resultado             |
+| ------------------------------------------------------- | --------------------- |
+| Node de la app (`node pruebas/correr.js`)               | 43 archivos, 0 fallos |
+| Node de la web de venta                                 | 2 archivos, 0 fallos  |
+| SQL en PostgreSQL 16 desechable                         | verde                 |
+| Job `logica` de CI y job nativo                         | verde                 |
+| Job `navegador` de CI (33 comandos) y `e2e_importar.py` | 33 de 34 en verde     |
+| `recibo_visual.py` y `revision_visual.py` (fuera de CI) | fallan                |
 
 **Puerta 0:** línea base documentada. Hay tres fallos previos, registrados y sin tocar:
 
@@ -38,10 +38,10 @@ sección 6 de `BASELINE.md`.
 
 ### Borrado, con evidencia
 
-| Ruta | Evidencia |
-|---|---|
+| Ruta                                      | Evidencia                                                                                                                                                                                         |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `docs/migracion-next/index.original.html` | Su propio README decía que nada lo usa. `git grep` no encontró ninguna referencia fuera de esa carpeta. Es idéntico byte a byte a `git show e3b43a5:app/index.html`, así que sigue en la historia |
-| `docs/migracion-next/README.md` | Solo documentaba el archivo anterior. Su nota pasó a `app/LEEME.md`, sección 3 |
+| `docs/migracion-next/README.md`           | Solo documentaba el archivo anterior. Su nota pasó a `app/LEEME.md`, sección 3                                                                                                                    |
 
 ### Archivado
 
@@ -99,20 +99,20 @@ código antes de escribirla.
 
 ### Qué se corrigió
 
-| Documento | Antes | Ahora |
-|---|---|---|
-| `README.md` | "plain HTML/CSS/JavaScript PWA, no framework" y, más abajo, un proyecto Next.js | Un esqueleto que renderiza Next.js y un runtime de JavaScript clásico; npm hace falta para el esqueleto, el build y las pruebas |
-| `app/LEEME.md`, sección 2 | "No hay frameworks, ni npm, ni compilación obligatoria" | El runtime no usa framework; el proyecto sí usa Next.js y npm |
-| `app/LEEME.md`, secciones 3, 6 y 7 | "`build.js` avisa si `sw.js` no lista algún JS/CSS" y "suba `VERSION` antes de publicar" | `build.js` escribe la lista de precarga de lo publicado y añade la huella del build a `VERSION`; no existe ese aviso |
-| `app/LEEME.md`, sección 5 | "sin instalar nada para las pruebas de Node" | Hace falta `npm ci`: las pruebas renderizan la página y arman el sitio |
-| `app/LEEME.md`, sección 9 | "No hay servidor ni nube" y "sincronizar entre dispositivos (todavía NO existe)" | Sin inicio de sesión los datos viven solo en el dispositivo; con inicio de sesión de Routero se sincronizan con Supabase |
-| `app/LEEME.md`, íconos | "Genera los íconos con Python + PIL" | El script parte de `routero.svg` y necesita `rsvg-convert` |
-| `docs/CONTRIBUIR.md` | "1.2.1-piloto: HTML + CSS + JavaScript puro, sin frameworks ni compilación" | Esqueleto de Next y runtime clásico; la versión se lee de `LP.VERSION` |
-| `docs/SPEC.md` | Nota del 26 nov con rutas de antes de mover el código a `app/public/` | Marcado como documento histórico, con el mapa actual |
-| `docs/DESPLIEGUE.md` | El retiro del shim era una frase en el README | Sección 6: estado del shim y lista exacta para retirarlo |
-| `venta/README.md` | "El dominio aún no está comprado" (contradecía a `config.json` y a `docs/DOMINIO.md`) | Remite a `docs/DOMINIO.md` |
-| 6 archivos | Rutas `app/js/…`, que dejaron de existir el 27 nov | `app/public/js/…` |
-| `app/app-nativa/TIENDAS.md` | Un enlace roto a `../js/ELIMINAR_CUENTA.md` | Corregido |
+| Documento                          | Antes                                                                                    | Ahora                                                                                                                           |
+| ---------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `README.md`                        | "plain HTML/CSS/JavaScript PWA, no framework" y, más abajo, un proyecto Next.js          | Un esqueleto que renderiza Next.js y un runtime de JavaScript clásico; npm hace falta para el esqueleto, el build y las pruebas |
+| `app/LEEME.md`, sección 2          | "No hay frameworks, ni npm, ni compilación obligatoria"                                  | El runtime no usa framework; el proyecto sí usa Next.js y npm                                                                   |
+| `app/LEEME.md`, secciones 3, 6 y 7 | "`build.js` avisa si `sw.js` no lista algún JS/CSS" y "suba `VERSION` antes de publicar" | `build.js` escribe la lista de precarga de lo publicado y añade la huella del build a `VERSION`; no existe ese aviso            |
+| `app/LEEME.md`, sección 5          | "sin instalar nada para las pruebas de Node"                                             | Hace falta `npm ci`: las pruebas renderizan la página y arman el sitio                                                          |
+| `app/LEEME.md`, sección 9          | "No hay servidor ni nube" y "sincronizar entre dispositivos (todavía NO existe)"         | Sin inicio de sesión los datos viven solo en el dispositivo; con inicio de sesión de Routero se sincronizan con Supabase        |
+| `app/LEEME.md`, íconos             | "Genera los íconos con Python + PIL"                                                     | El script parte de `routero.svg` y necesita `rsvg-convert`                                                                      |
+| `docs/CONTRIBUIR.md`               | "1.2.1-piloto: HTML + CSS + JavaScript puro, sin frameworks ni compilación"              | Esqueleto de Next y runtime clásico; la versión se lee de `LP.VERSION`                                                          |
+| `docs/SPEC.md`                     | Nota del 26 nov con rutas de antes de mover el código a `app/public/`                    | Marcado como documento histórico, con el mapa actual                                                                            |
+| `docs/DESPLIEGUE.md`               | El retiro del shim era una frase en el README                                            | Sección 6: estado del shim y lista exacta para retirarlo                                                                        |
+| `venta/README.md`                  | "El dominio aún no está comprado" (contradecía a `config.json` y a `docs/DOMINIO.md`)    | Remite a `docs/DOMINIO.md`                                                                                                      |
+| 6 archivos                         | Rutas `app/js/…`, que dejaron de existir el 27 nov                                       | `app/public/js/…`                                                                                                               |
+| `app/app-nativa/TIENDAS.md`        | Un enlace roto a `../js/ELIMINAR_CUENTA.md`                                              | Corregido                                                                                                                       |
 
 Documentos nuevos: `docs/ARQUITECTURA.md` (esqueleto y runtime, flujo de datos, build, service worker, CSP, legal, web de venta,
 app nativa) y `docs/PRUEBAS.md` (qué protege cada suite, tiempos medidos y fallos conocidos).
@@ -133,14 +133,14 @@ enlaces relativos revisados: 38 rotos: 0
 
 Comandos documentados que se corrieron de verdad, además de los de la línea base:
 
-| Comando | Resultado |
-|---|---|
-| `app/`: `npm run dev` | Responde 200 en `/`, `/js/10-app.js`, `/legal/terminos.html` y `/sw.js` |
-| `venta/`: `npm run dev` | Responde 200 en `/`, `/pricing/`, `/es/` y `/css/sitio.css` |
-| `app/app-nativa/`: `npm run web` (con las variables falsas de CI) | "app-nativa/www listo: 20 archivos (sin sw.js)" |
-| `venta/`: `node herramientas/generar-planes.js --verificar` | "planes.json al día con el esquema" |
-| `python3 privado/la-popular/pruebas/prueba_emparejar.py` | 18 ✓ |
-| `app/`: `node herramientas/sql-activar-legales.js` (en una copia) | Reproduce `legal/activar-legales.sql` sin diferencias |
+| Comando                                                           | Resultado                                                               |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `app/`: `npm run dev`                                             | Responde 200 en `/`, `/js/10-app.js`, `/legal/terminos.html` y `/sw.js` |
+| `venta/`: `npm run dev`                                           | Responde 200 en `/`, `/pricing/`, `/es/` y `/css/sitio.css`             |
+| `app/app-nativa/`: `npm run web` (con las variables falsas de CI) | "app-nativa/www listo: 20 archivos (sin sw.js)"                         |
+| `venta/`: `node herramientas/generar-planes.js --verificar`       | "planes.json al día con el esquema"                                     |
+| `python3 privado/la-popular/pruebas/prueba_emparejar.py`          | 18 ✓                                                                    |
+| `app/`: `node herramientas/sql-activar-legales.js` (en una copia) | Reproduce `legal/activar-legales.sql` sin diferencias                   |
 
 Verificación de que nada más cambió:
 

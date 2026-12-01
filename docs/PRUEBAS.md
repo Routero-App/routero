@@ -42,42 +42,42 @@ Los recorridos de navegador aceptan `index` (la exportación de Next sin minific
 Cargan los archivos **reales** de `app/public/js/` en un contexto aislado (sin navegador), con IndexedDB y Supabase simulados
 cuando hacen falta.
 
-| Área | Archivos | Qué protegen |
-|---|---|---|
-| Lógica de negocio | `prueba_logica.js` | Cálculo de ventas en centavos, pagos, numeración, inventario |
-| Recibos e impresión | `prueba_recibo.js`, `prueba_impresion_sistema.js` | Ningún renglón pasa del ancho del papel, PassPRNT, página para la impresora del sistema |
-| Sincronización | `prueba_sync.js`, `prueba_sync_entidad.js`, `prueba_sync_compacto.js`, `prueba_bases_sync.js`, `prueba_reintentos.js` | Cola de operaciones, idempotencia, conflictos, primera sincronización compacta, retroceso ante sobrecarga |
-| Permisos y perfiles | `prueba_permisos.js`, `prueba_perfiles.js` | Permisos por perfil, el mismo catálogo que el servidor, alcance de ventas por persona |
-| Inicio de sesión y cuenta | `prueba_login_reenviar.js`, `prueba_login_regresiones.js`, `prueba_eliminar_cuenta.js`, `prueba_eliminar_cuenta_stripe.js`, `prueba_panel.js` | Alta, reenvío de confirmación, borrado de cuenta y de su cobro, panel del dueño |
-| Cobro | `prueba_suscripciones.js`, `prueba_facturacion.js`, `prueba_stripe.js`, `prueba_sin_prueba.js` | Planes, solo lectura al vencer, totales en centavos, webhook de Stripe, aviso sin prueba gratis |
-| Personalización | `prueba_marca.js`, `prueba_personalizar.js`, `prueba_plantillas.js`, `prueba_campos.js`, `prueba_busqueda_campos.js`, `prueba_ruta_chofer.js`, `prueba_bases.js` | Marca y contraste, vocabulario y módulos, plantillas de negocio, campos personalizados, ruta del chofer, bases |
-| Datos | `prueba_importar.js`, `prueba_traer_piloto.js`, `prueba_empresa_vacia.js`, `prueba_precio_especial.js`, `prueba_reportes.js` | Importar CSV, traer datos del piloto, aislamiento por empresa, precios especiales, reportes |
-| Fotos | `prueba_fotos.js`, `prueba_fotos_storage.js` | Validación de fotos, cola de subida, aislamiento |
-| Idiomas y accesibilidad | `prueba_i18n.js`, `prueba_accesibilidad.js` | Mismas claves en inglés y español, ningún texto visible fuera de los diccionarios, ajustes de accesibilidad |
-| Legal | `prueba_legal.js` | Dos casillas, borradores bloqueados, huellas de los documentos, evidencia sin conexión |
-| Publicación y seguridad | `prueba_csp.js`, `prueba_genericos.js`, `prueba_nativo.js` | Cabeceras y CSP, el verificador de lo publicado detecta cada problema, nada genérico nombra a una empresa, envoltorio nativo |
-| Contra PostgreSQL | `prueba_sync_entidad_pg.js`, `prueba_bases_pg.js`, `prueba_sync_compacto_pg.js`, `prueba_plantillas_sql.js` | El cliente real contra el esquema real. Sin `PGURL` no hacen nada; los corre `supabase/pruebas/sql.sh` |
+| Área                      | Archivos                                                                                                                                                         | Qué protegen                                                                                                                 |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Lógica de negocio         | `prueba_logica.js`                                                                                                                                               | Cálculo de ventas en centavos, pagos, numeración, inventario                                                                 |
+| Recibos e impresión       | `prueba_recibo.js`, `prueba_impresion_sistema.js`                                                                                                                | Ningún renglón pasa del ancho del papel, PassPRNT, página para la impresora del sistema                                      |
+| Sincronización            | `prueba_sync.js`, `prueba_sync_entidad.js`, `prueba_sync_compacto.js`, `prueba_bases_sync.js`, `prueba_reintentos.js`                                            | Cola de operaciones, idempotencia, conflictos, primera sincronización compacta, retroceso ante sobrecarga                    |
+| Permisos y perfiles       | `prueba_permisos.js`, `prueba_perfiles.js`                                                                                                                       | Permisos por perfil, el mismo catálogo que el servidor, alcance de ventas por persona                                        |
+| Inicio de sesión y cuenta | `prueba_login_reenviar.js`, `prueba_login_regresiones.js`, `prueba_eliminar_cuenta.js`, `prueba_eliminar_cuenta_stripe.js`, `prueba_panel.js`                    | Alta, reenvío de confirmación, borrado de cuenta y de su cobro, panel del dueño                                              |
+| Cobro                     | `prueba_suscripciones.js`, `prueba_facturacion.js`, `prueba_stripe.js`, `prueba_sin_prueba.js`                                                                   | Planes, solo lectura al vencer, totales en centavos, webhook de Stripe, aviso sin prueba gratis                              |
+| Personalización           | `prueba_marca.js`, `prueba_personalizar.js`, `prueba_plantillas.js`, `prueba_campos.js`, `prueba_busqueda_campos.js`, `prueba_ruta_chofer.js`, `prueba_bases.js` | Marca y contraste, vocabulario y módulos, plantillas de negocio, campos personalizados, ruta del chofer, bases               |
+| Datos                     | `prueba_importar.js`, `prueba_traer_piloto.js`, `prueba_empresa_vacia.js`, `prueba_precio_especial.js`, `prueba_reportes.js`                                     | Importar CSV, traer datos del piloto, aislamiento por empresa, precios especiales, reportes                                  |
+| Fotos                     | `prueba_fotos.js`, `prueba_fotos_storage.js`                                                                                                                     | Validación de fotos, cola de subida, aislamiento                                                                             |
+| Idiomas y accesibilidad   | `prueba_i18n.js`, `prueba_accesibilidad.js`                                                                                                                      | Mismas claves en inglés y español, ningún texto visible fuera de los diccionarios, ajustes de accesibilidad                  |
+| Legal                     | `prueba_legal.js`                                                                                                                                                | Dos casillas, borradores bloqueados, huellas de los documentos, evidencia sin conexión                                       |
+| Publicación y seguridad   | `prueba_csp.js`, `prueba_genericos.js`, `prueba_nativo.js`                                                                                                       | Cabeceras y CSP, el verificador de lo publicado detecta cada problema, nada genérico nombra a una empresa, envoltorio nativo |
+| Contra PostgreSQL         | `prueba_sync_entidad_pg.js`, `prueba_bases_pg.js`, `prueba_sync_compacto_pg.js`, `prueba_plantillas_sql.js`                                                      | El cliente real contra el esquema real. Sin `PGURL` no hacen nada; los corre `supabase/pruebas/sql.sh`                       |
 
 Ayudas: `ayuda_pagina.js` (regenera y lee `out/index.html`), `ayuda_i18n.js`, `ayuda_sync_entidad.js`.
 
 ## 4. Recorridos de navegador de la app (`app/pruebas/*.py`)
 
-| Archivo | Qué protege | Tiempo |
-|---|---|---|
-| `e2e.py` | El recorrido completo: cliente, producto, venta, recibo, pago, entrega, anulación, impresión, respaldo y recarga | 50 s por modo |
-| `prueba_build.py` | `dist/index.html` abre por `file://` sin pedir nada más; `dist/sitio` instala el service worker y abre sin internet | unos 9 s |
-| `e2e_csp.py` | El sitio publicado con sus cabeceras: 0 violaciones, y la política bloquea de verdad un script inyectado | 11 s |
-| `e2e_login.py`, `e2e_login_crear.py`, `e2e_perfiles.py` | Inicio de sesión, empresas, invitaciones, enlace de alta desde la web de venta, botones por permiso | 39 s, 6 s, 8 s |
-| `e2e_legal.py`, `e2e_eliminar_cuenta.py` | Aceptación legal y eliminación de cuenta | 8 s, 5 s |
-| `e2e_pos.py`, `e2e_extra.py`, `e2e_precio_sin_lista.py` | Punto de venta, cotizaciones, edición de ventas, alerta de precio sin lista | 49 s, 27 s, 19 s |
-| `e2e_idioma.py` | Inglés por defecto, cambio a español, formatos, recibo | 144 s por modo |
-| `e2e_accesibilidad.py` | axe-core sin violaciones serias, texto al 150 %, movimiento reducido, botones grandes, foco en diálogos | 124 s |
-| `e2e_marca.py`, `e2e_personalizar.py`, `e2e_plantillas.py`, `e2e_campos.py`, `e2e_bases.py` | Personalización por empresa | 16 s, 18 s, 17 s, 14 s, 9 s |
-| `e2e_reportes.py`, `e2e_panel.py` | Reportes y panel del dueño | 2 s (hoy falla, ver sección 8), 5 s |
-| `e2e_sync_compacto.py`, `e2e_empresa_vacia.py`, `e2e_traer_piloto.py`, `e2e_importar.py` | Primera sincronización, empresa nueva, traer datos del piloto, importar CSV | 8 s, 8 s, 38 s, 11 s |
-| `e2e_suscripciones.py`, `e2e_facturacion.py` | Planes y cobro | 4 s, 24 s |
-| `e2e_fotos.py`, `e2e_fotos_storage.py` | Fotos de referencia y fotos privadas | 12 s, 2 s |
-| `e2e_impresion_sistema.py`, `e2e_splash.py`, `e2e_iframe.py` | Impresora del sistema, pantalla de arranque, la app dentro de un `<iframe>` | 12 s, 27 s, 2 s |
+| Archivo                                                                                     | Qué protege                                                                                                         | Tiempo                              |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| `e2e.py`                                                                                    | El recorrido completo: cliente, producto, venta, recibo, pago, entrega, anulación, impresión, respaldo y recarga    | 50 s por modo                       |
+| `prueba_build.py`                                                                           | `dist/index.html` abre por `file://` sin pedir nada más; `dist/sitio` instala el service worker y abre sin internet | unos 9 s                            |
+| `e2e_csp.py`                                                                                | El sitio publicado con sus cabeceras: 0 violaciones, y la política bloquea de verdad un script inyectado            | 11 s                                |
+| `e2e_login.py`, `e2e_login_crear.py`, `e2e_perfiles.py`                                     | Inicio de sesión, empresas, invitaciones, enlace de alta desde la web de venta, botones por permiso                 | 39 s, 6 s, 8 s                      |
+| `e2e_legal.py`, `e2e_eliminar_cuenta.py`                                                    | Aceptación legal y eliminación de cuenta                                                                            | 8 s, 5 s                            |
+| `e2e_pos.py`, `e2e_extra.py`, `e2e_precio_sin_lista.py`                                     | Punto de venta, cotizaciones, edición de ventas, alerta de precio sin lista                                         | 49 s, 27 s, 19 s                    |
+| `e2e_idioma.py`                                                                             | Inglés por defecto, cambio a español, formatos, recibo                                                              | 144 s por modo                      |
+| `e2e_accesibilidad.py`                                                                      | axe-core sin violaciones serias, texto al 150 %, movimiento reducido, botones grandes, foco en diálogos             | 124 s                               |
+| `e2e_marca.py`, `e2e_personalizar.py`, `e2e_plantillas.py`, `e2e_campos.py`, `e2e_bases.py` | Personalización por empresa                                                                                         | 16 s, 18 s, 17 s, 14 s, 9 s         |
+| `e2e_reportes.py`, `e2e_panel.py`                                                           | Reportes y panel del dueño                                                                                          | 2 s (hoy falla, ver sección 8), 5 s |
+| `e2e_sync_compacto.py`, `e2e_empresa_vacia.py`, `e2e_traer_piloto.py`, `e2e_importar.py`    | Primera sincronización, empresa nueva, traer datos del piloto, importar CSV                                         | 8 s, 8 s, 38 s, 11 s                |
+| `e2e_suscripciones.py`, `e2e_facturacion.py`                                                | Planes y cobro                                                                                                      | 4 s, 24 s                           |
+| `e2e_fotos.py`, `e2e_fotos_storage.py`                                                      | Fotos de referencia y fotos privadas                                                                                | 12 s, 2 s                           |
+| `e2e_impresion_sistema.py`, `e2e_splash.py`, `e2e_iframe.py`                                | Impresora del sistema, pantalla de arranque, la app dentro de un `<iframe>`                                         | 12 s, 27 s, 2 s                     |
 
 Ayudas: `ayuda_pagina.py`, `pos_ayuda.py`, `idioma_es.py`, `semilla_la_popular.py` (inyecta el catálogo real del piloto como
 material de prueba), `servidor_pages.py` (sirve una carpeta con las cabeceras de su `_headers`).
@@ -97,11 +97,11 @@ Estas pruebas son las que protegen las reglas de acceso de Supabase. No se quita
 
 ## 6. Web de venta (`venta/pruebas/`)
 
-| Archivo | Qué protege |
-|---|---|
-| `prueba_contenido_web.js` | Contenido bilingüe, borradores y fechas, HTML escapado, formularios solo por correo |
-| `prueba_sitio_cache.js` | El CSS cambia de dirección cuando cambia su contenido |
-| `e2e_sitio_venta.py` | Las 40 páginas: enlaces, botones hacia la app, axe-core, 360 px sin desborde, 0 peticiones externas, CSP |
+| Archivo                   | Qué protege                                                                                              |
+| ------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `prueba_contenido_web.js` | Contenido bilingüe, borradores y fechas, HTML escapado, formularios solo por correo                      |
+| `prueba_sitio_cache.js`   | El CSS cambia de dirección cuando cambia su contenido                                                    |
+| `e2e_sitio_venta.py`      | Las 40 páginas: enlaces, botones hacia la app, axe-core, 360 px sin desborde, 0 peticiones externas, CSP |
 
 ## 7. Datos del piloto (`privado/la-popular/pruebas/`)
 

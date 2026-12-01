@@ -37,8 +37,13 @@ Owner (web app, config:empresa) → My plan → Compare plans → picks plan + M
 | `invoice.payment_failed` | Audit row only. Expiry still comes from the paid date + grace days. |
 | `customer.subscription.updated` | Plan / cycle from the subscription metadata. |
 | `customer.subscription.deleted` | Cancelled → read-only. Data kept, export and deletion still work. |
+| `charge.refunded`, `charge.dispute.created`, `radar.early_fraud_warning.created` | History row only (`stripe_refund` / `stripe_dispute` / `stripe_fraud_warning`), no plan change; `riesgo_sin_empresa` on the event when no company matches (disputes carry only the charge id). Act on them in Stripe. |
 
-Events from a different Stripe customer than the one already linked to the company are ignored. Unknown subscriptions are recorded and ignored.
+Events are matched to a company by Stripe subscription id, then customer id; the metadata/`client_reference_id` company is used only when neither is linked yet (migration `20261201000100`). Events from a different Stripe customer than the one already linked to the company are ignored. Unknown subscriptions are recorded and ignored.
+
+Every Stripe call pins API version `2026-11-18.endive` (`STRIPE_VERSION` in `supabase/functions/_shared/stripe.mjs`); create the webhook endpoint with the same version.
+
+**Sales tax (Stripe Tax).** Checkout always sends `automatic_tax[enabled]=true`, asks for the full billing address and lets businesses add a tax ID. Prices are tax-exclusive (tax is added on top, decided Nov 30, 2026). An existing Stripe customer gets `customer_update[address|name]=auto` (without it Stripe rejects automatic tax when the customer has no address). Tax codes: plans, extra people and the offer `txcd_10103001` (SaaS, business use); assisted setup `txcd_20120001` (SaaS implementation and setup, optional). Stripe only collects tax where a registration exists: without one it charges $0 tax and shows no error.
 
 "Manage billing" (Edge Function `portal-facturacion`) opens Stripe's billing portal: change card, invoices, cancel.
 
@@ -54,7 +59,7 @@ Events from a different Stripe customer than the one already linked to the compa
    supabase functions deploy stripe-webhook        # verify_jwt=false comes from supabase/config.toml
    supabase secrets set STRIPE_SECRET_KEY=sk_test_… ROUTERO_APP_URL=https://app.routerodispatch.com
    ```
-5. **Webhook** in Stripe → Developers → Webhooks → endpoint `https://<project>.supabase.co/functions/v1/stripe-webhook`, events `checkout.session.completed`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.updated`, `customer.subscription.deleted`. Then `supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_…`. Also enable the **Customer portal** in Stripe settings (allow card update, invoices, cancel at period end).
+5. **Webhook** in Stripe → Developers → Webhooks → endpoint `https://<project>.supabase.co/functions/v1/stripe-webhook`, API version `2026-11-18.endive`, events `checkout.session.completed`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.updated`, `customer.subscription.deleted`, `charge.refunded`, `charge.dispute.created`, `radar.early_fraud_warning.created`. Then `supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_…`. Also enable the **Customer portal** in Stripe settings (allow card update, invoices, cancel at period end).
 5b. **Emails the Terms promise** (checked in Stripe's docs on Nov 25, 2026):
    - Renewal reminders: Settings → Billing → "Email notifications and customer management" → turn on **"Send emails about upcoming renewals"**, and under "Prevent failed payments" → "Upcoming renewal events" set the days before renewal to **at least 15** (Terms §5 promises this for yearly plans). Only works for subscriptions charged automatically, which is what Checkout creates. [docs](https://docs.stripe.com/billing/revenue-recovery/customer-emails)
    - Receipts: Settings → Business → Customer emails → Payments → **"Successful payments"** and **"Refunds"**. [docs](https://docs.stripe.com/receipts)
@@ -65,7 +70,8 @@ Events from a different Stripe customer than the one already linked to the compa
 6. **Switch on**, as the operator: `select public.routero_operador_pagos(true);` (or `false` to switch off). Test with Stripe's test cards (4242 4242 4242 4242), a declined card, a repeated webhook, and cancelling from the portal.
 7. **Go live**: same steps with live keys (`sk_live_…`, a live webhook secret and live price ids). Before charging real customers:
    - [x] Terms and Refund policy updated for online card payments and published (`app/legal/config.json` → `publicado: true`, version 2026-11-25, Nov 25, 2026).
-   - [ ] Sales tax decision with an accountant (NY and PA tax SaaS; NJ generally does not). Stripe Tax can be added later.
+   - [ ] Sales tax decision with an accountant (NY and PA tax SaaS; NJ generally does not). Then in **live** Tax Settings: full head office address, preset tax code `txcd_10103001`, default tax behavior exclusive, and a registration for each state where Routero must collect (sandbox registrations do not carry over).
+   - [ ] Use a **restricted key** (`rk_live_…`) instead of `sk_live_…` in `STRIPE_SECRET_KEY`: write on Checkout Sessions, Customer portal, Customers and Subscriptions.
    - [ ] `pagosHabilitados: true` in `venta/config.json` and `app/legal/config.json` so the public site and legal texts say online payment is available.
 
 ## Tests

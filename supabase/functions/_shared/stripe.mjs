@@ -4,6 +4,13 @@
    Los precios y el permiso los decide el servidor (routero_checkout_datos / routero_portal_datos); aquí no se elige nada. */
 
 const API = "https://api.stripe.com/v1/";
+/** API version pinned on every call, so a change of the account's default version can't change payloads.
+    The webhook endpoint in Stripe must use the same version. */
+export const STRIPE_VERSION = "2026-11-18.endive";
+/** Stripe product tax code for the inline "extra people — first months" line (SaaS, business use). */
+export const TAX_CODE_SAAS = "txcd_10103001";
+/** Label for this flow in the Stripe Dashboard (integration_identifier: name + 8 random letters). */
+export const INTEGRATION_ID = "routero-web-checkout-qkzmtwpd";
 const TOLERANCIA_S = 300;
 const enc = new TextEncoder();
 
@@ -88,6 +95,14 @@ export function resumirEvento(ev) {
     return Object.assign(base, { empresa_id: m.empresa_id || null, cliente: id(o.customer, "cus_"), suscripcion: id(o.id, "sub_"),
       plan_id: m.plan_id || null, ciclo: m.ciclo || null, periodo_fin: finPeriodo(o) });
   }
+  // Money at risk: refunds, disputes and early fraud warnings. Recorded in the company's history (no plan change);
+  // the company is found by the Stripe customer when the payload has one. Disputes/warnings carry only the charge id.
+  if (ev.type === "charge.refunded" || ev.type === "charge.dispute.created" || ev.type === "radar.early_fraud_warning.created") {
+    const cargo = ev.type === "charge.refunded" ? id(o.id, "ch_") : id(o.charge, "ch_");
+    const monto = ev.type === "charge.refunded" ? o.amount_refunded : o.amount;
+    return Object.assign(base, { empresa_id: null, cliente: id(o.customer, "cus_"), cargo: cargo,
+      monto_centavos: Number.isSafeInteger(monto) ? monto : null, moneda: typeof o.currency === "string" ? o.currency.toUpperCase() : null });
+  }
   return null;
 }
 
@@ -103,25 +118,30 @@ export function sesionCheckout(d, appUrl, terminos) {
   if (oferta) {
     items.push({ price: d.oferta_precio, quantity: 1 });
     if (d.extras > 0 && Number.isSafeInteger(d.extra_centavos_promo) && d.extra_centavos_promo > 0)
-      items.push({ price_data: { currency: "usd", unit_amount: d.extra_centavos_promo, product_data: { name: "Extra people — first " + (d.oferta_meses || 2) + " months" } }, quantity: d.extras });
+      items.push({ price_data: { currency: "usd", unit_amount: d.extra_centavos_promo, tax_behavior: "exclusive",
+        product_data: { name: "Extra people — first " + (d.oferta_meses || 2) + " months", tax_code: TAX_CODE_SAAS } }, quantity: d.extras });
   }
   const md = { empresa_id: d.empresa_id, plan_id: d.plan_id, ciclo: d.ciclo, usuario_id: d.usuario_id || "", terminos: terminos || "" };
   if (oferta) md.oferta = d.oferta_id;
   const p = {
     mode: "subscription", line_items: items, client_reference_id: d.empresa_id,
     success_url: appUrl + "/#/plan?pago=listo", cancel_url: appUrl + "/#/plan/billing?pago=cancelado",
-    billing_address_collection: "auto",
+    // Stripe Tax: sales tax is added on top of the price where Routero is registered. It needs the full billing address;
+    // business customers can add a tax ID for their invoice.
+    automatic_tax: { enabled: "true" }, billing_address_collection: "required", tax_id_collection: { enabled: "true" },
+    integration_identifier: INTEGRATION_ID,
     metadata: md, subscription_data: { metadata: md, description: "Routero " + d.plan_id + " (" + d.ciclo + ")" }
   };
   if (oferta) p.subscription_data.trial_end = d.trial_end;
   else p.allow_promotion_codes = "true";
-  if (d.cliente) p.customer = d.cliente;
+  // An existing customer must take the address/name typed in Checkout, or Stripe rejects automatic tax (no address on file).
+  if (d.cliente) { p.customer = d.cliente; p.customer_update = { address: "auto", name: "auto" }; }
   else if (d.correo) p.customer_email = d.correo;
   return p;
 }
 
 export async function llamarStripe(fetcher, clave, ruta, params, idem) {
-  const cab = { authorization: "Bearer " + clave, "content-type": "application/x-www-form-urlencoded" };
+  const cab = { authorization: "Bearer " + clave, "content-type": "application/x-www-form-urlencoded", "stripe-version": STRIPE_VERSION };
   if (idem) cab["idempotency-key"] = idem;
   const r = await fetcher(API + ruta, { method: "POST", headers: cab, body: formulario(params) });
   let j = null; try { j = await r.json(); } catch (e) { /* cuerpo no JSON */ }
@@ -132,7 +152,7 @@ export async function llamarStripe(fetcher, clave, ruta, params, idem) {
 /** DELETE en la API de Stripe (cancelar suscripción, borrar cliente); lo usa el worker de borrado de cuentas.
     Si Stripe ya no lo tiene (404 resource_missing) se da por hecho, para que el worker pueda reintentar sin fallar. */
 export async function borrarEnStripe(fetcher, clave, ruta) {
-  const r = await fetcher(API + ruta, { method: "DELETE", headers: { authorization: "Bearer " + clave } });
+  const r = await fetcher(API + ruta, { method: "DELETE", headers: { authorization: "Bearer " + clave, "stripe-version": STRIPE_VERSION } });
   let j = null; try { j = await r.json(); } catch (e) { /* cuerpo no JSON */ }
   if (r.status === 404 && j && j.error && j.error.code === "resource_missing") return { ausente: true };
   if (!r.ok || !j) { const e = new Error((j && j.error && j.error.message) || "Stripe error"); e.status = r.status; throw e; }

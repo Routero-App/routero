@@ -1,6 +1,6 @@
 "use strict";
-/* P�ginas de la web de venta. Cada funci�n devuelve el HTML del <main>; el armaz�n (cabecera, pie, <head>) est� en armazon().
-   Sin JavaScript en el navegador: la CSP proh�be scripts y todo funciona con enlaces y <details>. */
+/* Páginas de la web de venta. Cada función devuelve el HTML del <main>; el armazón (cabecera, pie, <head>) está en armazon().
+   Sin JavaScript en el navegador: la CSP prohíbe scripts y todo funciona con enlaces y <details>. */
 const { esc } = require("./legal.js");
 
 const IDIOMAS = ["en", "es"];
@@ -25,7 +25,7 @@ function crear(ctx) {
   const correo = () => '<a href="mailto:' + esc(config.SOPORTE) + '">' + esc(config.SOPORTE) + "</a>";
   const dinero = c => "$" + (c % 100 === 0 ? String(c / 100) : (c / 100).toFixed(2));
 
-  /* ---------- armaz�n ---------- */
+  /* ---------- armazón ---------- */
   function armazon(lang, clave, p) {
     const t = (k, v) => tr(lang, k, v);
     const otro = lang === "en" ? "es" : "en";
@@ -93,7 +93,7 @@ function crear(ctx) {
     return '<section class="banda" aria-labelledby="banda-h"><div class="envoltura banda__in"><div><h2 id="banda-h">' + esc(tr(lang, "cta.h")) + "</h2><p>" + esc(tr(lang, "cta.p")) + '</p></div><div class="acciones"><a class="boton" href="' + urlAlta() + '" data-cta="trial">' + esc(tr(lang, "hero.cta")) + '</a><a class="boton boton--claro" href="' + ruta(lang, "pricing") + '">' + esc(tr(lang, "cta.more")) + "</a></div></div></section>";
   }
 
-  /* ---------- p�ginas ---------- */
+  /* ---------- páginas ---------- */
   function oferta(lang) {
     const t = k => esc(tr(lang, k));
     return '<section class="seccion seccion--menta" aria-labelledby="oferta-h"><div class="envoltura"><div class="oferta">' +

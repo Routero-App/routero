@@ -67,7 +67,7 @@ JS_REVISAR = r"""
       // se acepta si su etiqueta mide ≥ 44
       const lab = e.closest('label') || (e.id && document.querySelector('label[for="' + e.id + '"]'));
       if (lab && lab.getBoundingClientRect().height >= 43.5) return;
-      // casilla suelta en una celda de tabla: se acepta desde 28 px (queda anotada en REVISION.md, punto de etiquetas)
+      // casilla suelta en una celda de tabla: se acepta desde 28 px (queda anotada en docs/archivo/2026-11/REVISION.md, punto de etiquetas)
       if (e.closest('td') && e.getBoundingClientRect().height >= 28) return;
     }
     const b = e.getBoundingClientRect();

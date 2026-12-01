@@ -26,6 +26,8 @@ Es una web app de punto de venta para **Distribuidora La Popular**, un mayorista
 
 `app/` es un proyecto **Next.js** (Pages Router, exportación estática). `src/pages/_document.jsx` es el esqueleto HTML (el antiguo `index.html`), `src/pages/index.jsx` es la ruta `/` y `src/shell/` guarda el marcado exacto y el orden de carga de los scripts. Todo el código de la app (JavaScript clásico que comparte el global `LP`, sin cambios) vive en **`public/`** y se sirve tal cual: las rutas `css/…`, `js/…`, `iconos/…`, `sw.js` y `manifest.webmanifest` de abajo están dentro de `app/public/` (las páginas legales publicadas, `legal/*.html`, también; sus fuentes `*.md`/`config.json` siguen en `app/legal/`). `npm run dev` = `next dev` (vista previa local); `node build.js` = sitio compilado en `dist/` (igual que antes, renderiza antes con `node herramientas/render-next.js`); `out/` = la exportación estática de Next, sin minificar.
 
+> Historia: hasta el 27 nov 2026 la página era un `app/index.html` escrito a mano. Ese archivo se ve con `git show e3b43a5:app/index.html` (la copia de referencia que había en `docs/migracion-next/` era idéntica y se quitó). Al migrar se comprobó que la página que renderiza Next tiene los mismos elementos, atributos y textos, y que `dist/sitio` conservó sus 22 archivos con cada paquete de JS y CSS idéntico byte a byte.
+
 ```
 app/
   src/pages/_document.jsx Esqueleto de la página (antes index.html). Carga css/ y js/ EN ORDEN (src/shell/scripts.js; ver abajo)

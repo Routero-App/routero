@@ -3,7 +3,7 @@
    Se carga DESPUÉS de css/app.css: estas reglas ganan a las de app.css.
    Solo arreglos visuales/responsive (tamaño táctil, desbordes, avisos).
    Cada bloque dice qué arregla. Lo escribe pruebas/revision_visual.py →
-   ver pruebas/REVISION.md.
+   ver docs/archivo/2026-11/REVISION.md (documento histórico).
    ===================================================================== */
 
 /* 1. Avisos flotantes (toasts): estaban arriba al centro y tapaban el título,

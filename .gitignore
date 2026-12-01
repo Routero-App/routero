@@ -1,11 +1,18 @@
 node_modules/
 dist/
+# Next.js build folder, wherever `next` was run (app/ and venta/ are the projects; one at the repository root is a mistake)
+.next/
 *.log
 .env
 .env.*
 !.env.example
 __pycache__/
 *.pyc
+.pytest_cache/
+.venv/
+# operating-system files
+.DS_Store
+Thumbs.db
 # test screenshots and legacy output folders
 app/pruebas/capturas/
 dist-venta/

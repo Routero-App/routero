@@ -104,3 +104,30 @@ Para agregar un permiso: (1) una migración NUEVA que lo inserte en `routero_pri
 (2) agregarlo a `CATALOGO` en `js/06-permisos.js` (misma clave, mismo orden: `app/pruebas/prueba_perfiles.js` falla si se desalinean);
 (3) ocultar en la pantalla el botón o la ruta con `LP.permisos.puede("clave")`; (4) una prueba que falle sin el cambio.
 Nunca se decide por el nombre del rol ni por el nombre del vendedor: las ventas se filtran por la PERSONA que las creó (`creada_por`).
+
+## 9. Formato del código
+
+El formato lo pone **Prettier** (versión exacta en `app/package.json` y `venta/package.json`; reglas en `.prettierrc` de la raíz: 2
+espacios, comillas dobles, punto y coma, 120 columnas). No se discute el estilo a mano.
+
+```bash
+cd app && npm run format          # formatea todo el repositorio
+cd app && npm run format:check    # solo comprueba (sale con error si algo no está formateado)
+cd venta && npm run format        # lo mismo, solo para venta/
+```
+
+Qué **no** toca Prettier (`.prettierignore`, con el motivo de cada grupo): los archivos generados, el código de terceros, los
+textos legales (`app/legal/*.md`: su huella SHA-256 es lo que acepta el usuario), `supabase/`, `privado/`, `docs/archivo/`, el HTML
+y el CSS de la web de venta (el nombre con que se publica es una huella de la fuente).
+
+Dos casos llevan un comentario `prettier-ignore` y hay que respetarlo:
+
+- **Tablas de colores del CSS** (las reglas que declaran `--acento`, `--fondo`…). Prettier pasa los colores hexadecimales a
+  minúsculas, y el valor de una propiedad personalizada lo puede leer JavaScript tal cual (`pruebas/e2e_marca.py` comprueba
+  `--acento`). Al añadir una tabla de colores nueva, póngale `/* prettier-ignore */` encima.
+- **Las constantes de SHA-1 en `public/js/29-traer-piloto.js`.** Con los dígitos en minúsculas el código hace lo mismo, pero esbuild
+  elige otros nombres cortos para las variables y el archivo publicado deja de ser idéntico.
+
+Un cambio de formato va siempre en su propio commit, sin cambios de lógica. Los commits que solo formatean están listados en
+`.git-blame-ignore-revs` para que `git blame` los salte (`git config blame.ignoreRevsFile .git-blame-ignore-revs`; GitHub lo hace
+solo).

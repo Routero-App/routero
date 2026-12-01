@@ -167,3 +167,133 @@ Verificación de que nada más cambió:
 - **`venta/herramientas/generar-planes.js` y `venta/datos/planes.json` todavía dicen `sitio-venta/…`** en un texto y un mensaje de
   error. Es código, no documentación: se deja anotado.
 - **`supabase/SUPABASE.md` describe el piloto de una empresa, no el esquema de Routero.** No se reescribió.
+
+## Fase 3. Formato y orden
+
+Seis commits: uno de herramientas, cuatro que solo formatean (documentos, código fuera del runtime, CSS y runtime) y uno de cierre.
+Ninguno mezcla formato con lógica.
+
+### Herramientas
+
+- `prettier` 3.10.1 como dependencia de desarrollo exacta en `app/` y `venta/`. Los `package-lock.json` solo ganaron ese paquete.
+- `.prettierrc`: lo pedido (2 espacios, comillas dobles, punto y coma, 120 columnas, `trailingComma: "es5"`) más
+  `embeddedLanguageFormatting: "off"`. Sin esa opción Prettier reescribe los ejemplos de código que hay dentro de los documentos
+  Markdown (en `docs/SPEC.md` y `RUTA_CHOFER.md` añadía comas y puntos y coma).
+- `.prettierignore`: la lista pedida y, además, lo que se comprobó que no se puede tocar: `app/legal/*.md` (su huella SHA-256 es
+  lo que acepta el usuario), los demás generados (`app/legal/manifest.json`, `activar-legales.sql`, `app/auditoria/imagenes.json`,
+  `venta/datos/planes.json`, `AGENTS.md`), `privado/`, `docs/archivo/`, todo `supabase/`, el HTML y el CSS de la web de venta.
+- `.editorconfig`, con excepciones para que un editor no recorte espacios en los textos legales ni convierta los archivos con CRLF
+  de `supabase/`.
+- Scripts `format` y `format:check` en los dos `package.json`. No se añadió ESLint: sobre 21 000 líneas de scripts clásicos
+  produciría miles de avisos y es una decisión aparte. `typecheck` llega en la fase 4, con TypeScript.
+
+### Qué se formateó
+
+| Commit                     | Archivos                                                                                                                     | Líneas        | Cómo se comprobó que no cambia nada                                                    |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------- | -------------------------------------------------------------------------------------- |
+| Documentos y configuración | 23 Markdown, 7 JSON, `codemagic.yaml`                                                                                        | +714 −770     | JSON y YAML: los mismos datos al leerlos. Markdown: el mismo HTML al renderizarlo      |
+| `src` y herramientas       | 78 `.js`, 3 `.jsx`, 2 `.mjs` (esqueleto de Next, `build.js`, herramientas, pruebas de Node, app nativa, shim, todo `venta/`) | +20 370 −5938 | El resultado de minificar cada archivo con esbuild es idéntico antes y después         |
+| CSS de la app              | 5 hojas                                                                                                                      | +4279 −831    | Cada hoja cargada en Chrome antes y después: 6554 declaraciones comparadas una por una |
+| Runtime                    | 49 archivos de `app/public/js` y `sw.js`                                                                                     | +24 839 −6434 | Lo que `build.js` publica de cada archivo es idéntico byte a byte                      |
+
+El runtime pasó de 21 507 a 39 902 líneas: el código estaba escrito en líneas largas y Prettier pone una sentencia por línea.
+
+### Qué quedó fuera y por qué
+
+| Archivo                                                                                                            | Motivo                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `app/public/js/00-datos-semilla.js`, `00-plantillas-datos.js`, `09-legal-documentos.js`, `app/public/legal/*.html` | Generados                                                                                                       |
+| `app/public/legal/eliminar-cuenta.js`                                                                              | El encargo excluye toda la carpeta `app/public/legal/`                                                          |
+| `app/public/js/vendor/`, `app/pruebas/vendor/`                                                                     | Código de terceros                                                                                              |
+| `app/legal/*.md`                                                                                                   | Cambiar un espacio cambia la huella del documento que aceptó el usuario                                         |
+| `supabase/` entero                                                                                                 | El encargo excluye las migraciones; las funciones y las pruebas SQL tampoco se tocaron en esta pasada           |
+| `venta/public/css/sitio.css`                                                                                       | El archivo se publica con un nombre que es la huella de esta fuente: formatearlo cambiaría la dirección del CSS |
+| Todo el Python (`app/pruebas/*.py`, herramientas)                                                                  | El encargo pide no reformatearlo en masa                                                                        |
+| `app/pruebas/iframe.html`                                                                                          | HTML: los espacios son significativos                                                                           |
+
+Ningún archivo tuvo que revertirse porque el formato rompiera una prueba.
+
+### Dos casos con `prettier-ignore`
+
+1. **Tablas de colores del CSS (8 reglas).** Prettier pasa los colores hexadecimales a minúsculas. En una propiedad normal da igual,
+   pero el valor de una propiedad personalizada lo lee JavaScript tal cual: `e2e_marca.py` comprueba que `--acento` valga
+   `#C0520A`. Las 8 reglas que declaran tablas de colores quedan como estaban.
+2. **Constantes de SHA-1 en `29-traer-piloto.js` (2 comentarios).** Con los dígitos hexadecimales en minúsculas el código hace lo
+   mismo, pero esbuild elige los nombres cortos de las variables según la frecuencia de cada letra en el archivo, y el paquete
+   publicado dejaba de ser idéntico (mismo tamaño, otras letras). Con las constantes como las escribe el estándar, es idéntico.
+
+### Puerta 3
+
+`format:check`:
+
+```
+$ cd app && npm run format:check
+Checking formatting...
+All matched files use Prettier code style!
+```
+
+Runtime, bloque por bloque (formatear un archivo, comparar lo que publica `build.js` de ese archivo, y al final del bloque armar
+todo y correr la suite de Node). Los ocho bloques terminaron igual:
+
+```
+== bloque A: 7 archivos
+  = js/02-util.js                       374 →   597 líneas; 7423 bytes minificados, idénticos
+  = js/03-i18n.js                       200 →   288 líneas; 3593 bytes minificados, idénticos
+  = js/i18n/en.js                      2554 →  2635 líneas; 102910 bytes minificados, idénticos
+  = js/i18n/es.js                      2554 →  2649 líneas; 112614 bytes minificados, idénticos
+  = js/00-splash.js                      26 →    49 líneas; 845 bytes minificados, idénticos
+  = js/00-datos-ejemplo.js               98 →   235 líneas; 4046 bytes minificados, idénticos
+  = js/18-accesibilidad.js              392 →   684 líneas; 11043 bytes minificados, idénticos
+  ✓ dist/sitio: 22 archivos idénticos a la referencia (build 284ab6ad0412)
+  ✓ out/index.html idéntico
+  ✓ node pruebas/correr.js: 43 archivos OK, 0 con fallas
+```
+
+Qué caracteres añadió o quitó Prettier en los 49 archivos del runtime, sin contar espacios: comillas (quitó 1420 simples y 144
+dobles; puso 1410 dobles y 111 simples), 569 comas finales, paréntesis (puso 290 pares y quitó 35), 31 puntos y coma, y quitó
+106 barras de escape que sobraban. Las únicas letras
+que cambian son tres dígitos hexadecimales de `0x6D2B79F5` en `00-datos-ejemplo.js` (el número es el mismo) y los comentarios
+añadidos en `29-traer-piloto.js`.
+
+CSS, hoja por hoja en Chrome:
+
+```
+EQUIVALENTE app.css: 451 reglas, 3963 declaraciones (32 de propiedades personalizadas, todas idénticas); 3963 idénticas, 0 iguales salvo mayúsculas de un color hex o espacios tras una coma
+EQUIVALENTE ajustes.css: 131 reglas, 867 declaraciones (18 de propiedades personalizadas, todas idénticas); 867 idénticas, 0 iguales salvo mayúsculas de un color hex o espacios tras una coma
+EQUIVALENTE accesibilidad.css: 150 reglas, 1029 declaraciones (79 de propiedades personalizadas, todas idénticas); 1029 idénticas, 0 iguales salvo mayúsculas de un color hex o espacios tras una coma
+      solo forma: .fact-err { color: var(--peligro-texto,#7A1750)  →  var(--peligro-texto, #7a1750) }
+EQUIVALENTE facturacion.css: 68 reglas, 515 declaraciones (0 de propiedades personalizadas, todas idénticas); 514 idénticas, 1 iguales salvo mayúsculas de un color hex o espacios tras una coma
+      solo forma: .legal-enlaces a, .legal-casillas a { color: var(--primario,#12657a)  →  var(--primario, #12657a) }
+EQUIVALENTE legal.css: 20 reglas, 180 declaraciones (0 de propiedades personalizadas, todas idénticas); 179 idénticas, 1 iguales salvo mayúsculas de un color hex o espacios tras una coma
+```
+
+Lo publicado después de toda la fase:
+
+| Archivo de `app/dist/sitio`                                                                                             | Resultado                                                                                                                                                                       |
+| ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `js/app.353ef80614.js`, `js/accesibilidad.5a7e963193.js`, `js/splash.b596460832.js`, `js/eliminar-cuenta.a3aa16babf.js` | **Idénticos byte a byte** a la línea base                                                                                                                                       |
+| Las 4 páginas legales generadas, los iconos, `manifest.webmanifest`                                                     | Idénticos                                                                                                                                                                       |
+| `css/app.<huella>.css` (dos paquetes)                                                                                   | Cambian de huella: 9 de 243 colores con otra caja y 3 espacios tras comas (73 251 → 73 254 bytes). Son iguales después de pasar los colores a minúsculas y quitar esos espacios |
+| `index.html`, `legal/eliminar-cuenta.html`, `sw.js`                                                                     | Cambian solo porque nombran al CSS (y `sw.js` lleva la huella del build)                                                                                                        |
+
+`app/out/index.html` y los 64 archivos de `venta/dist` siguen idénticos a la línea base.
+
+Capturas (176 por modo, 4 tamaños) contra la línea base, después del commit del runtime:
+
+```
+  ✓ index: comparadas=176 iguales=176 (de ellas 2 con ruido <= 2/255) distintas=0 solo-antes=0 solo-despues=0; consola: fallidas: 0
+  ✓ index: métricas del DOM idénticas (nodos, texto, ancho) en las 152 pantallas
+  ✓ sitio: comparadas=176 iguales=176 (de ellas 1 con ruido <= 2/255) distintas=0 solo-antes=0 solo-despues=0; consola: fallidas: 0
+  ✓ sitio: métricas del DOM idénticas (nodos, texto, ancho) en las 152 pantallas
+```
+
+Pruebas después del commit del runtime: 43 + 2 suites de Node en verde, el shim de Cloudflare produce el mismo build de publicación
+(23 archivos) y los pasos del job nativo pasan. Matriz completa de navegador (los 33 comandos de CI y `e2e_importar.py`):
+**mismo resultado que la línea base paso por paso**: 33 en verde y el fallo previo de `e2e_reportes.py`
+(985 s; en la línea base, 1009 s).
+
+### Para quien tenga trabajo sin mezclar
+
+Un formateo masivo choca con cualquier rama abierta que toque los mismos archivos. La forma de traerla es formatearla primero con
+la misma configuración (`cd app && npm ci && npm run format`) y mezclar después: así los dos lados tienen el mismo formato y solo
+quedan los conflictos de verdad. `.git-blame-ignore-revs` lista los commits que solo formatean para que `git blame` los salte.

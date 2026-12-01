@@ -1,0 +1,13 @@
+# Commits that only reformat code (Prettier): `git blame` skips them and shows who last changed the logic of each line.
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs      (once per clone; GitHub reads this file on its own)
+# These are the hashes of the commits as they sit on this branch. If the branch is squashed or rebased when it is merged, they
+# change: replace them with the new ones (`git log --grep '^style: formatear\|^style: aplicar Prettier'`).
+
+# style: formatear documentación y configuración
+469da10eb2df132b7d0aca04de423369f6d246a8
+# style: aplicar Prettier a src y herramientas
+c3217e8fbc0fd82a355cb65de060635eb704eb19
+# style: formatear CSS de la app
+b1e6e6e7c55f2ae13b252100338b9f803e4dc782
+# style: formatear runtime sin cambios de lógica
+92fc283597c4f814df193db73e4607eb51fac05a

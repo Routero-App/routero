@@ -42,16 +42,30 @@ PANTALLAS = [      # archivo, ruta
 ]
 
 
+def copiar_dependencias(origen, destino):
+    """node_modules entra en la copia con archivos de verdad, no como un enlace simbólico: Turbopack (Next 16) no resuelve
+    dependencias enlazadas hacia fuera de la carpeta del proyecto, y el armado fallaba con "Could not find the Next.js package".
+    Enlaces duros cuando el sistema de archivos los permite (al instante y sin ocupar disco); si no, copia. El armado no
+    escribe dentro de node_modules, así que los archivos del repositorio no cambian."""
+    def enlazar(src, dst):
+        try:
+            os.link(src, dst)
+        except OSError:
+            shutil.copy2(src, dst)
+    shutil.copytree(origen, destino, symlinks=True, copy_function=enlazar)
+
+
 def armar_neutro():
     tmp = tempfile.mkdtemp(prefix="routero-capturas-")
     dst = os.path.join(tmp, "repo")
     ignorar = shutil.ignore_patterns(".git", "node_modules", "app-nativa", "dist", "capturas", "__pycache__", "www", "android", "ios", ".env", "out", ".next")
     shutil.copytree(RAIZ, dst, ignore=ignorar)
-    os.symlink(os.path.join(RAIZ, "node_modules"), os.path.join(dst, "node_modules"))   # build.js now renders the page with Next (next/react live in node_modules)
+    copiar_dependencias(os.path.join(RAIZ, "node_modules"), os.path.join(dst, "node_modules"))   # build.js renders the page with Next (next/react live in node_modules)
     entorno = {k: v for k, v in os.environ.items() if not k.startswith("ROUTERO_")}   # login configured by the test (fake Supabase)
     for cmd in (["node", "build.js"],):
         r = subprocess.run(cmd, cwd=dst, capture_output=True, text=True, env=entorno)
         if r.returncode != 0:
+            shutil.rmtree(tmp, ignore_errors=True)   # no dejar la copia (con sus dependencias) en la carpeta temporal
             raise SystemExit("falló %s:\n%s%s" % (" ".join(cmd), r.stdout[-800:], r.stderr[-800:]))
     return tmp, os.path.join(dst, "dist", "index.html")
 

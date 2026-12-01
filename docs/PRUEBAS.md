@@ -122,7 +122,8 @@ publican.
   capturas; algunos de sus selectores ya no existen. `revision_visual.py` sí detecta algo real: cuatro enlaces de 19 px de alto en
   Configuración.
 - **`capturas_tiendas.py` no es una prueba:** genera las capturas para las tiendas de apps. Se movió a
-  `app/app-nativa/scripts/`.
+  `app/app-nativa/scripts/`. Fallaba desde la migración a Next (Turbopack no sigue el `node_modules` enlazado en su copia
+  temporal); ahora copia las dependencias con enlaces duros y genera las 30 capturas.
 - **`prueba_nativo.js` revisa `app/app-nativa/www` si la carpeta existe.** Si quedó armada con otras variables de Supabase (por
   ejemplo después de `npm run web`), la prueba falla porque la CSP copiada nombra otro proyecto. Borre `app/app-nativa/www` o
   vuelva a armarla con las mismas variables.

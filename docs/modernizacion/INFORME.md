@@ -297,3 +297,30 @@ Pruebas después del commit del runtime: 43 + 2 suites de Node en verde, el shim
 Un formateo masivo choca con cualquier rama abierta que toque los mismos archivos. La forma de traerla es formatearla primero con
 la misma configuración (`cd app && npm ci && npm run format`) y mezclar después: así los dos lados tienen el mismo formato y solo
 quedan los conflictos de verdad. `.git-blame-ignore-revs` lista los commits que solo formatean para que `git blame` los salte.
+
+## Arreglo pedido durante la sesión: la franja de los recibos de prueba
+
+Apareció al ensayar el tipado del runtime (fase 6): TypeScript avisó de que el objeto `TEXTOS` de `app/public/js/recibo.js`
+definía dos veces la clave `prueba`. La primera es la franja de una venta o un pago de prueba (`rec.q`); la segunda, el título de
+la página de prueba de la impresora (`rec.17`). En JavaScript gana la última, así que **los recibos de demostración salían
+sellados con el título de la página de prueba**. El dueño del repositorio pidió arreglarlo en esta sesión; va en su propio commit.
+
+Cambio: la segunda clave pasa a llamarse `paginaPrueba` y la usa la página de prueba. Nada más.
+
+```
+en antes    franja de la venta de prueba: «TEST PAGE»   | título de la página de prueba: «TEST PAGE»
+en después  franja de la venta de prueba: «*** TEST - NO VALUE ***»   | título de la página de prueba: «TEST PAGE»
+es antes    franja de la venta de prueba: «PAGINA DE PRUEBA»   | título de la página de prueba: «PAGINA DE PRUEBA»
+es después  franja de la venta de prueba: «*** PRUEBA - SIN VALOR ***»   | título de la página de prueba: «PAGINA DE PRUEBA»
+```
+
+- **Prueba que lo cubre:** dos casos nuevos en `app/pruebas/prueba_recibo.js` (español e inglés). Comprueban la franja en ventas y
+  pagos de prueba, que va centrada, en negrita y en video inverso, que cabe en 32, 42, 48, 60 y 69 columnas, que la página de
+  prueba conserva su título y que un recibo normal no lleva ninguno de los dos textos. Antes del arreglo fallaban los dos
+  ("TEXTOS.prueba es la franja: PAGINA DE PRUEBA"); ahora `prueba_recibo.js` da 42 ✓, 0 ✗.
+- **Lo publicado:** cambia solo `js/app.<huella>.js` (12 bytes más: el nombre de la clave y su único uso) y, con él, `index.html`
+  y `sw.js`. Los otros 19 archivos de `dist/sitio` son idénticos.
+- **Suites:** 43 + 2 de Node en verde; `e2e.py index dist`, `e2e_idioma.py index`, `e2e_extra.py`, `e2e_empresa_vacia.py`,
+  `e2e_impresion_sistema.py`, `e2e_csp.py`, `e2e_iframe.py`, `prueba_build.py` y `e2e_pos.py index dist` en verde.
+- **Capturas:** 176 de 176 iguales en los dos modos (ninguna de las pantallas capturadas muestra un recibo).
+- Un recibo real no cambia: la franja solo sale en ventas y pagos marcados como de prueba.

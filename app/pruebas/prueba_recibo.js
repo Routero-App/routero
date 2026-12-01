@@ -599,6 +599,65 @@ prueba("lineasPrueba: regla de columnas exacta y estilos", function () {
   });
 });
 
+/* ---------------- Franja de los documentos de prueba ---------------- */
+// La franja de una venta o un pago de prueba ("*** PRUEBA - SIN VALOR ***") y el título de la página de prueba de la impresora
+// ("PAGINA DE PRUEBA") son dos textos distintos. Compartían la clave TEXTOS.prueba y la franja mostraba el título.
+function lineaCon(L, texto) {
+  return L.filter(function (l) {
+    return l.tipo === "texto" && l.texto === texto;
+  })[0];
+}
+function comprobarFranja(M, franja, titulo) {
+  cierto(M.TEXTOS.prueba === franja, "TEXTOS.prueba es la franja: " + M.TEXTOS.prueba);
+  cierto(M.TEXTOS.paginaPrueba === titulo, "TEXTOS.paginaPrueba es el título: " + M.TEXTOS.paginaPrueba);
+  ANCHOS.forEach(function (cols) {
+    var Lv = M.lineasVenta(venta({ demo: true }), { config: CONFIG, pagos: [], pagado: 0, saldo: 14132, cols: cols });
+    var pg = pagoEjemplo();
+    pg.demo = true;
+    var Lp = M.lineasPago(pg, { config: CONFIG, saldoAnterior: 12345678, saldoActual: 0, cols: cols });
+    [
+      ["venta de prueba", Lv],
+      ["pago de prueba", Lp],
+    ].forEach(function (x) {
+      var f = lineaCon(x[1], franja);
+      cierto(f, x[0] + " a " + cols + " columnas: falta la franja «" + franja + "»");
+      cierto(f.inverso && f.negrita && f.alin === "cen", x[0] + ": la franja va centrada, en negrita y video inverso");
+      cierto(!lineaCon(x[1], titulo), x[0] + ": no lleva el título de la página de prueba");
+      verificarAncho(x[1], cols, x[0]);
+    });
+    var Lt = M.lineasPrueba({ config: CONFIG, cols: cols });
+    var t = lineaCon(Lt, titulo);
+    cierto(
+      t && t.dobleAncho && t.dobleAlto && t.negrita,
+      "página de prueba a " + cols + " columnas: título en doble ancho y doble alto"
+    );
+    cierto(!lineaCon(Lt, franja), "la página de prueba no lleva la franja");
+  });
+  // una venta y un pago normales no llevan ninguno de los dos
+  var Ln = M.lineasVenta(venta(), { config: CONFIG, pagos: [], pagado: 0, saldo: 14132 });
+  cierto(!lineaCon(Ln, franja) && !lineaCon(Ln, titulo), "una venta normal no lleva franja");
+  var Lq = M.lineasPago(pagoEjemplo(), { config: CONFIG, saldoAnterior: 12345678, saldoActual: 0 });
+  cierto(!lineaCon(Lq, franja) && !lineaCon(Lq, titulo), "un pago normal no lleva franja");
+}
+prueba(
+  "venta y pago de prueba: franja «*** PRUEBA - SIN VALOR ***»; la página de prueba conserva «PAGINA DE PRUEBA»",
+  function () {
+    comprobarFranja(R, "*** PRUEBA - SIN VALOR ***", "PAGINA DE PRUEBA");
+  }
+);
+prueba("en inglés: franja «*** TEST - NO VALUE ***» y página «TEST PAGE»", function () {
+  // el mismo módulo, cargado otra vez en un contexto aparte con el idioma en inglés
+  var fs = require("fs"),
+    vm = require("vm");
+  var ctx = { console: console };
+  vm.createContext(ctx);
+  require("./ayuda_i18n").preparar(ctx, "en");
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "public", "js", "recibo.js"), "utf8"), ctx, {
+    filename: "recibo.js",
+  });
+  comprobarFranja(ctx.LP.recibo, "*** TEST - NO VALUE ***", "TEST PAGE");
+});
+
 /* ---------------- aTexto: doble ancho / alineación ---------------- */
 prueba("aTexto: doble ancho usa la mitad de columnas y centra en esa mitad", function () {
   var t = R.aTexto([{ tipo: "texto", texto: "PAGADO", alin: "cen", dobleAncho: true, inverso: true }], 42);

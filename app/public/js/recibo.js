@@ -118,8 +118,8 @@
       colCajas: LP.t("pers.5"),
       entregadoCasilla: LP.t("rec.16"),
 
-      // Página de prueba
-      prueba: LP.t("rec.17"),
+      // Página de prueba de la impresora (su título; la franja de una venta o un pago de prueba es "prueba", más arriba)
+      paginaPrueba: LP.t("rec.17"),
     };
   });
 
@@ -928,7 +928,7 @@
       decenas += i % 10 === 0 ? String((i / 10) % 10) : " ";
     }
 
-    add(T(TEXTOS.prueba, "cen", { negrita: true, dobleAncho: true, dobleAlto: true }));
+    add(T(TEXTOS.paginaPrueba, "cen", { negrita: true, dobleAncho: true, dobleAlto: true }));
     add(E(1));
     add(T(emp.nombre, "cen"));
     add(par(TEXTOS.fecha, fechaRecibo(new Date()), cols));

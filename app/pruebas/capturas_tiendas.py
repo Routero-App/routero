@@ -105,7 +105,7 @@ def correr(url, nav):
                         return { productoId: p.id, varianteId: v.id, descripcion: p.nombre + ' ' + (v.tamano || ''), cajas: cajas, precio: v.precio, unidades: v.unidades }; });
                     const venta = D.registrarVenta({ tipo: 'venta', clienteId: cl.id, lineas: lineas }, { metodo: 'Efectivo', monto: 5000, recibido: 5000 });
                     const v = (venta && venta.id) ? venta : D.ventas().slice(-1)[0];
-                    v.demo = false; v.notas = ''; v.invoice = 'INV-1007';      // en el recibo, la franja TEST PAGE es solo para ventas de prueba
+                    v.demo = false; v.notas = ''; v.invoice = 'INV-1007';      // en el recibo, la franja «*** TEST - NO VALUE ***» es solo para ventas de prueba
                     LP.impresion.vistaPrevia({ tipo: 'venta', id: v.id }); }""")
                 pg.wait_for_selector(".modal #vp-papel")
             else:

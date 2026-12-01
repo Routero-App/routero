@@ -390,37 +390,57 @@ LP.facturacionUI = (function () {
         pagar(a);
       };
   }
-  /** Pide la URL a una Edge Function y solo navega si es de Stripe. */
-  async function abrirStripe(a, funcion, cuerpo, prefijo) {
-    var sb = LP.login.cliente(),
-      err = a.el.querySelector("#fact-err");
-    try {
-      var ses = await sb.auth.getSession(),
-        token = ses && ses.data && ses.data.session && ses.data.session.access_token;
-      if (!token) throw new Error(t("payError"));
-      var r = await sb.functions.invoke(funcion, { body: cuerpo, headers: { Authorization: "Bearer " + token } });
-      if (!misma(a)) return false;
-      var url = r && r.data && r.data.url;
-      if (r.error || typeof url !== "string" || url.indexOf(prefijo) !== 0) {
-        var msg = null;
-        try {
-          if (r.error && r.error.context && r.error.context.json) {
-            var j = await r.error.context.json();
-            msg = j && typeof j.error === "string" ? j.error.slice(0, 200) : null;
-          }
-        } catch (e2) {
-          /* sin cuerpo */
+  /** Pide la URL a una Edge Function; devuelve la URL solo si es de Stripe (si no, lanza el error del servidor). */
+  async function urlStripe(funcion, cuerpo, prefijo, sigue) {
+    var sb = LP.login.cliente();
+    var ses = await sb.auth.getSession(),
+      token = ses && ses.data && ses.data.session && ses.data.session.access_token;
+    if (!token) throw new Error(t("payError"));
+    var r = await sb.functions.invoke(funcion, { body: cuerpo, headers: { Authorization: "Bearer " + token } });
+    if (!sigue()) return null;
+    var url = r && r.data && r.data.url;
+    if (r.error || typeof url !== "string" || url.indexOf(prefijo) !== 0) {
+      var msg = null;
+      try {
+        if (r.error && r.error.context && r.error.context.json) {
+          var j = await r.error.context.json();
+          msg = j && typeof j.error === "string" ? j.error.slice(0, 200) : null;
         }
-        throw new Error(msg || t("payError"));
+      } catch (e2) {
+        /* sin cuerpo */
       }
+      throw new Error(msg || t("payError"));
+    }
+    return url;
+  }
+  /** Navega a Stripe solo si la pantalla sigue siendo la misma; los errores van a errEl. */
+  async function irAStripe(funcion, cuerpo, prefijo, sigue, errEl) {
+    try {
+      var url = await urlStripe(funcion, cuerpo, prefijo, sigue);
+      if (!url) return false;
       location.assign(url);
       return true;
     } catch (e) {
-      if (misma(a) && err) {
-        err.textContent = e.message || t("payError");
+      if (sigue() && errEl) {
+        errEl.textContent = e.message || t("payError");
       }
       return false;
     }
+  }
+  async function abrirStripe(a, funcion, cuerpo, prefijo) {
+    return irAStripe(
+      funcion,
+      cuerpo,
+      prefijo,
+      function () {
+        return misma(a);
+      },
+      a.el.querySelector("#fact-err")
+    );
+  }
+  /** Portal de facturación de Stripe desde otra pantalla (My plan). */
+  function abrirPortal(empresa, sigue, errEl) {
+    return irAStripe("portal-facturacion", { empresa_id: empresa }, "https://billing.stripe.com/", sigue, errEl);
   }
   async function pagar(a) {
     if (!misma(a) || !listo(a)) return;
@@ -747,5 +767,12 @@ LP.facturacionUI = (function () {
       if (activo && misma(activo)) cargar(activo);
     });
   }
-  return { pintar: pintar, catalogo: catalogo, totales: totales, totalesCiclo: totalesCiclo, cerrar: cerrar };
+  return {
+    pintar: pintar,
+    catalogo: catalogo,
+    totales: totales,
+    totalesCiclo: totalesCiclo,
+    cerrar: cerrar,
+    abrirPortal: abrirPortal,
+  };
 })();

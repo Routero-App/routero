@@ -148,10 +148,31 @@ LP.suscripciones = (function () {
         (!(LP.nativo && LP.nativo.activo)
           ? ' <a class="btn btn-primario" href="#/plan/billing">' + esc(LP.t("bill.compare")) + "</a>"
           : "") +
+        // Paying through Stripe: card, invoices and cancellation in Stripe's portal (web only, like every billing link).
+        (d.facturacion === true && !(LP.nativo && LP.nativo.activo)
+          ? ' <button class="btn" id="plan-portal">' +
+            esc(LP.t("bill.manage")) +
+            '</button><p role="alert" class="fact-err" id="plan-portal-err"></p>'
+          : "") +
         '</section><div id="plan-admin"></div>';
       el.querySelector("#plan-refresh").onclick = function () {
         miPlan(el);
       };
+      var portal = el.querySelector("#plan-portal");
+      if (portal)
+        portal.onclick = async function () {
+          portal.disabled = true;
+          var ok =
+            LP.facturacionUI &&
+            (await LP.facturacionUI.abrirPortal(
+              s().empresaId,
+              function () {
+                return vigente(el, actor);
+              },
+              el.querySelector("#plan-portal-err")
+            ));
+          if (!ok && vigente(el, actor)) portal.disabled = false;
+        };
       if (/[?&]pago=listo\b/.test(location.hash) && LP.ui && LP.ui.toast) {
         // vuelta de Stripe Checkout: el webhook activa el plan
         LP.ui.toast(LP.t("bill.paid"), { ms: 8000 });

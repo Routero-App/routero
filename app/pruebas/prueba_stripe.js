@@ -176,7 +176,7 @@ function prueba(n, f) {
       },
     });
     assert.deepStrictEqual([s.suscripcion, s.periodo_fin, s.plan_id], ["sub_A", 1702592000, "distribucion"]);
-    assert.strictEqual(S.resumirEvento({ id: "evt_r", type: "charge.refunded", data: { object: {} } }), null);
+    assert.strictEqual(S.resumirEvento({ id: "evt_r", type: "payment_intent.created", data: { object: {} } }), null);
     assert.strictEqual(S.resumirEvento({ type: "invoice.paid" }), null);
     assert.strictEqual(
       S.resumirEvento({ id: "evt_x", type: "invoice.paid", data: { object: { customer: "acct_X", lines: {} } } })
@@ -215,6 +215,81 @@ function prueba(n, f) {
       assert.strictEqual(q.customer, "cus_A");
       assert.strictEqual(q.customer_email, undefined, "no se mezclan cliente y correo");
       assert.strictEqual(q.line_items.length, 1);
+      assert.deepStrictEqual(
+        q.customer_update,
+        { address: "auto", name: "auto" },
+        "existing customer: Checkout saves the address, or Stripe rejects automatic tax"
+      );
+      assert.strictEqual(p.customer_update, undefined, "new customer: nothing to update");
+    }
+  );
+
+  prueba(
+    "sesionCheckout: Stripe Tax on, full billing address, tax ID, flow label (checked against a real sandbox on Dec 1, 2026)",
+    function () {
+      var f = new URLSearchParams(S.formulario(S.sesionCheckout(DATOS, APP)));
+      assert.strictEqual(f.get("automatic_tax[enabled]"), "true");
+      assert.strictEqual(f.get("billing_address_collection"), "required");
+      assert.strictEqual(f.get("tax_id_collection[enabled]"), "true");
+      assert.ok(/^routero-web-checkout-[a-z]{8}$/.test(f.get("integration_identifier")));
+      assert.strictEqual(f.get("payment_method_types[0]"), null, "dynamic payment methods: never payment_method_types");
+      var o = S.sesionCheckout(
+        Object.assign({}, DATOS, {
+          extras: 1,
+          precio_extra: "price_extraM",
+          extra_centavos_promo: 3000,
+          oferta_id: "distribucion-2m-69",
+          oferta_precio: "price_offer69",
+          oferta_meses: 2,
+          trial_end: 1706000000,
+        }),
+        APP
+      );
+      var g = new URLSearchParams(S.formulario(o));
+      assert.strictEqual(g.get("automatic_tax[enabled]"), "true", "the offer is taxed too");
+      assert.strictEqual(g.get("line_items[3][price_data][tax_behavior]"), "exclusive");
+      assert.strictEqual(g.get("line_items[3][price_data][product_data][tax_code]"), S.TAX_CODE_SAAS);
+    }
+  );
+
+  prueba(
+    "resumirEvento: refunds, disputes and early fraud warnings are summarized (customer when present, charge, amount)",
+    function () {
+      var r = S.resumirEvento({
+        id: "evt_rf",
+        type: "charge.refunded",
+        data: { object: { id: "ch_1", customer: "cus_A", amount_refunded: 9900, currency: "usd" } },
+      });
+      assert.deepStrictEqual(r, {
+        id: "evt_rf",
+        tipo: "charge.refunded",
+        empresa_id: null,
+        cliente: "cus_A",
+        cargo: "ch_1",
+        monto_centavos: 9900,
+        moneda: "USD",
+      });
+      var d = S.resumirEvento({
+        id: "evt_dp",
+        type: "charge.dispute.created",
+        data: { object: { id: "dp_1", charge: "ch_2", amount: 6900, currency: "usd" } },
+      });
+      assert.deepStrictEqual([d.cargo, d.cliente, d.monto_centavos], ["ch_2", null, 6900]);
+      var w = S.resumirEvento({
+        id: "evt_w",
+        type: "radar.early_fraud_warning.created",
+        data: { object: { id: "issfr_1", charge: { id: "ch_3" } } },
+      });
+      assert.deepStrictEqual([w.cargo, w.monto_centavos, w.moneda], ["ch_3", null, null]);
+      assert.strictEqual(
+        S.resumirEvento({
+          id: "evt_rf2",
+          type: "charge.refunded",
+          data: { object: { id: "py_1", customer: "acct_1" } },
+        }).cargo,
+        null,
+        "wrong prefixes do not pass"
+      );
     }
   );
 
@@ -292,6 +367,7 @@ function prueba(n, f) {
     var c = st.llamadas[0];
     assert.strictEqual(c.url, "https://api.stripe.com/v1/checkout/sessions");
     assert.strictEqual(c.op.headers.authorization, "Bearer sk_test_1");
+    assert.strictEqual(c.op.headers["stripe-version"], S.STRIPE_VERSION, "API version pinned");
     assert.ok(/^routero:/.test(c.op.headers["idempotency-key"]));
     assert.strictEqual(c.params.get("line_items[0][price]"), "price_distM");
     assert.strictEqual(c.params.get("metadata[terminos]"), "v3");
@@ -331,7 +407,12 @@ function prueba(n, f) {
         { price: "price_extraM", quantity: 2 },
         { price: "price_offer69", quantity: 1 },
         {
-          price_data: { currency: "usd", unit_amount: 3000, product_data: { name: "Extra people — first 2 months" } },
+          price_data: {
+            currency: "usd",
+            unit_amount: 3000,
+            tax_behavior: "exclusive",
+            product_data: { name: "Extra people — first 2 months", tax_code: S.TAX_CODE_SAAS },
+          },
           quantity: 2,
         },
       ]);
@@ -556,6 +637,7 @@ function prueba(n, f) {
     })(req("POST", { empresa_id: EMP }, { authorization: "Bearer j" }));
     assert.deepStrictEqual(await r.json(), { url: "https://billing.stripe.com/p/session/x" });
     assert.strictEqual(st.llamadas[0].url, "https://api.stripe.com/v1/billing_portal/sessions");
+    assert.strictEqual(st.llamadas[0].op.headers["stripe-version"], S.STRIPE_VERSION);
     assert.strictEqual(st.llamadas[0].params.get("customer"), "cus_A");
     assert.strictEqual(st.llamadas[0].params.get("return_url"), APP + "/#/plan");
     var sin = await S.crearHandlerPersona({
@@ -618,7 +700,7 @@ function prueba(n, f) {
       assert.strictEqual(llamadas[0].n, "routero_stripe_evento");
       assert.strictEqual(llamadas[0].a.p.factura, "in_1");
       assert.strictEqual(llamadas[0].a.p.monto_centavos, 9900);
-      var otro = JSON.stringify({ id: "evt_2", type: "charge.refunded", data: { object: {} } });
+      var otro = JSON.stringify({ id: "evt_2", type: "payment_intent.created", data: { object: {} } });
       assert.deepStrictEqual(await (await h(post(otro, await S.firmar(otro, SEC, ahora / 1000)))).json(), {
         recibido: true,
         accion: "ignorado",

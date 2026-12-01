@@ -6,5 +6,5 @@ export default {
   images: { unoptimized: true },
   poweredByHeader: false,
   reactStrictMode: true,
-  trailingSlash: false
+  trailingSlash: false,
 };

@@ -42,3 +42,6 @@ docs/archivo/
 
 # --- Sales-site stylesheet: the published file name is a hash of this source, so reformatting it would change the URL
 venta/public/css/sitio.css
+
+# --- Prettier's own configuration (as JSON5 it would gain a trailing comma that strict JSON readers reject)
+.prettierrc

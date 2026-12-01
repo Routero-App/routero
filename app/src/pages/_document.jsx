@@ -47,7 +47,9 @@ export default function Documento() {
         <div id="toasts" className="toasts" aria-live="polite" aria-atomic="false" aria-relevant="additions"></div>
         <noscript>This app needs JavaScript enabled.</noscript>
 
-        {SCRIPTS.map((src) => <script key={src} src={src}></script>)}
+        {SCRIPTS.map((src) => (
+          <script key={src} src={src}></script>
+        ))}
         {/* Required by Next.js; with unstable_runtimeJS = false they render an empty <div id="__next"> and no scripts */}
         <Main />
         <NextScript />

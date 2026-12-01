@@ -10,9 +10,12 @@
      venta: `node herramientas/generar-planes.js --verificar` and `node build.js --salida dist` inside venta/, then copies
             venta/dist → sitio-venta/dist.
    Once both Cloudflare projects use root directory app/ and venta/ (see README.md, "Cloudflare Pages"), delete this file. */
-const cp = require("node:child_process"), fs = require("node:fs"), path = require("node:path");
+const cp = require("node:child_process"),
+  fs = require("node:fs"),
+  path = require("node:path");
 const RAIZ = path.join(__dirname, "..");
-const APP = path.join(RAIZ, "app"), VENTA = path.join(RAIZ, "venta");
+const APP = path.join(RAIZ, "app"),
+  VENTA = path.join(RAIZ, "venta");
 
 function correr(cmd, args, cwd) {
   console.log("→ (" + path.relative(RAIZ, cwd) + ") " + [path.basename(cmd)].concat(args).join(" "));
@@ -20,7 +23,10 @@ function correr(cmd, args, cwd) {
   return r.status === 0;
 }
 function node(args, cwd) {
-  if (!correr(process.execPath, args, cwd)) { console.error("✗ Falló: node " + args.join(" ")); process.exit(1); }
+  if (!correr(process.execPath, args, cwd)) {
+    console.error("✗ Falló: node " + args.join(" "));
+    process.exit(1);
+  }
 }
 function copiar(origen, destino) {
   fs.rmSync(destino, { recursive: true, force: true });
@@ -31,10 +37,16 @@ function copiar(origen, destino) {
 const cual = process.argv[2];
 if (cual === "app") {
   // app/ is a Next.js project (Nov 27 2026): next/react are required to render the page; esbuild only minifies.
-  if (!fs.existsSync(path.join(APP, "node_modules", "next")) || !fs.existsSync(path.join(APP, "node_modules", "esbuild"))) {
+  if (
+    !fs.existsSync(path.join(APP, "node_modules", "next")) ||
+    !fs.existsSync(path.join(APP, "node_modules", "esbuild"))
+  ) {
     const npm = process.platform === "win32" ? "npm.cmd" : "npm";
     if (!correr(npm, ["ci", "--prefix", APP, "--no-audit", "--no-fund"], RAIZ)) {
-      if (!fs.existsSync(path.join(APP, "node_modules", "next"))) { console.error("✗ npm ci --prefix app failed and Next.js is not installed: cannot render the app"); process.exit(1); }
+      if (!fs.existsSync(path.join(APP, "node_modules", "next"))) {
+        console.error("✗ npm ci --prefix app failed and Next.js is not installed: cannot render the app");
+        process.exit(1);
+      }
       console.warn("⚠ npm ci --prefix app failed: the app is built WITHOUT minification (esbuild missing)");
     }
   }

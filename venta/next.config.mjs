@@ -2,10 +2,10 @@
    (every page sets unstable_runtimeJS = false). build.js runs `next build` and then turns out/ into the published folder. */
 const config = {
   output: "export",
-  trailingSlash: true,            // /pricing/ -> pricing/index.html, as the site has always been published
+  trailingSlash: true, // /pricing/ -> pricing/index.html, as the site has always been published
   reactStrictMode: true,
   poweredByHeader: false,
   images: { unoptimized: true },
-  devIndicators: false
+  devIndicators: false,
 };
 export default config;

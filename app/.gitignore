@@ -3,3 +3,5 @@ node_modules/
 out/
 next-env.d.ts
 .app-sin-env-*/
+# Generated from TypeScript (src/legal/) by herramientas/generar-legales.js on every build and before `npm run dev`
+public/legal/*.html

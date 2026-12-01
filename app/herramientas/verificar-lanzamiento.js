@@ -35,12 +35,15 @@ function verificar() {
         r.push("prueba de derechos: " + i.archivo);
     });
   var archivos = ["terminos", "privacidad", "cookies", "reembolsos"];
+  // the pages are generated from TypeScript (not in git): check what the generator produces, not a file that may be stale or absent
+  var generadas = require("./generar-legales.js").calcular().archivos;
   archivos.forEach(function (k) {
-    if (/PENDIENTE|BORRADOR|borrador/i.test(fs.readFileSync(path.join(raiz, "public/legal", k + ".html"), "utf8")))
-      r.push("finalizar " + k);
+    if (/PENDIENTE|BORRADOR|borrador/i.test(generadas["public/legal/" + k + ".html"])) r.push("finalizar " + k);
   });
   if (r.length) throw new Error("Lanzamiento comercial bloqueado: " + r.join(", "));
 }
+// exported before running: generar-legales.js (used by verificar) requires this module back for pendientes()
+module.exports = { pendientes: pendientes, verificar: verificar };
 if (require.main === module) {
   try {
     verificar();
@@ -50,4 +53,3 @@ if (require.main === module) {
     process.exitCode = 1;
   }
 }
-module.exports = { pendientes: pendientes, verificar: verificar };

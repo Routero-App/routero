@@ -1,9 +1,12 @@
 /* =====================================================================
    pruebas/prueba_legal_paginas.js — Las páginas legales y su fuente tipada (Node puro)
-   Las cuatro páginas de public/legal/, public/js/09-legal-documentos.js y legal/manifest.json se generan desde src/legal/
-   (TypeScript) con herramientas/generar-legales.js. Esta prueba falla si:
-     - lo que calcula el generador no coincide byte a byte con los archivos del repositorio (alguien editó un generado a mano, o
-       cambió la fuente y no regeneró);
+   Las cinco páginas de public/legal/ (las cuatro legales y eliminar-cuenta), public/js/09-legal-documentos.js y
+   legal/manifest.json se generan desde src/legal/ (TypeScript) con herramientas/generar-legales.js. Las páginas .html no están en
+   git: se generan en cada build. Esta prueba falla si:
+     - una página .html vuelve a estar en git o deja de estar en .gitignore (la fuente es TypeScript);
+     - lo que calcula el generador no coincide byte a byte con los generados que sí están en el repositorio (alguien editó uno a
+       mano, o cambió la fuente y no regeneró);
+     - la página de borrado de cuenta pierde un elemento que usa eliminar-cuenta.js o cambia el orden de sus scripts;
      - una página deja de ser HTML estático: un <script>, un manejador en línea, un recurso externo o un enlace de más;
      - cambia el comienzo de la página, el orden de la navegación o el pie con el identificador y la huella;
      - la huella publicada no es la del texto de legal/<tipo>.md con los marcadores de legal/config.json;
@@ -73,21 +76,62 @@ var LEGALES = (function () {
   return ctx.window.LP.LEGALES;
 })();
 
+var PAGINAS = TIPOS.concat(["eliminar-cuenta"]).map(function (t) {
+  return "public/legal/" + t + ".html";
+});
+function generada(t) {
+  return calculado.archivos["public/legal/" + t + ".html"]; // lo que el build publica (el archivo en disco no está en git)
+}
+
 prueba("lo que calcula el generador coincide con los archivos del repositorio", function () {
   var rutas = Object.keys(calculado.archivos);
-  igual(
-    rutas,
-    TIPOS.map(function (t) {
-      return "public/legal/" + t + ".html";
-    }).concat(["public/js/09-legal-documentos.js", "legal/manifest.json"]),
-    "archivos generados:"
-  );
-  rutas.forEach(function (rel) {
+  igual(rutas, PAGINAS.concat(["public/js/09-legal-documentos.js", "legal/manifest.json"]), "archivos generados:");
+  ["public/js/09-legal-documentos.js", "legal/manifest.json"].forEach(function (rel) {
     cierto(
       calculado.archivos[rel] === leer(rel),
       rel + " no coincide con lo generado: corra `node herramientas/generar-legales.js` y no lo edite a mano"
     );
   });
+});
+
+prueba("las páginas .html no están en git: se generan desde TypeScript", function () {
+  var git = require("child_process").spawnSync("git", ["ls-files", "--", "public/legal"], {
+    cwd: RAIZ,
+    encoding: "utf8",
+  });
+  cierto(git.status === 0, "git ls-files falló: " + git.stderr);
+  igual(
+    git.stdout.split("\n").filter(function (f) {
+      return /\.html$/.test(f);
+    }),
+    [],
+    "páginas .html en git:"
+  );
+  var ignorado = require("child_process").spawnSync("git", ["check-ignore"].concat(PAGINAS), {
+    cwd: RAIZ,
+    encoding: "utf8",
+  });
+  igual(ignorado.stdout.split("\n").filter(Boolean), PAGINAS, "public/legal/*.html debe estar en app/.gitignore:");
+});
+
+prueba("la página de borrado de cuenta conserva lo que usa eliminar-cuenta.js", function () {
+  var p = generada("eliminar-cuenta");
+  cierto(/^<!doctype html>\n<html lang="es">/.test(p), "comienzo de la página");
+  cierto(p.indexOf("<title>Eliminar mi cuenta · Routero</title>") > 0, "título");
+  ["borrado-form", "correo", "clave", "confirmacion", "solicitar", "resultado", "limpiar", "politica"].forEach(
+    function (id) {
+      cierto(p.indexOf(' id="' + id + '"') > 0, "falta #" + id);
+    }
+  );
+  igual(
+    (p.match(/<script src="[^"]+"><\/script>/g) || []).map(function (s) {
+      return s.slice(13, -11);
+    }),
+    ["../js/vendor/supabase.js", "../js/routero-config.js", "../js/17-borrado-local.js", "eliminar-cuenta.js"],
+    "scripts:"
+  );
+  cierto(!/\son[a-z]+=/i.test(p), "manejador en línea");
+  cierto(/id="limpiar" hidden=""/.test(p), "#limpiar empieza oculto");
 });
 
 prueba("la fuente tipada expone los cuatro documentos en el orden publicado", function () {
@@ -104,7 +148,7 @@ prueba("la fuente tipada expone los cuatro documentos en el orden publicado", fu
 
 prueba("cada página es HTML estático: sin scripts, sin manejadores en línea y sin recursos externos", function () {
   TIPOS.forEach(function (t) {
-    var pagina = leer("public/legal/" + t + ".html");
+    var pagina = generada(t);
     cierto(!/<script/i.test(pagina), t + ": lleva un <script>");
     cierto(
       !/<(link|img|iframe|object|embed|form|base)\b/i.test(pagina),
@@ -124,7 +168,7 @@ prueba("cada página es HTML estático: sin scripts, sin manejadores en línea y
 
 prueba("cada página conserva su comienzo, su título, la navegación y el pie con la huella", function () {
   TIPOS.forEach(function (t) {
-    var pagina = leer("public/legal/" + t + ".html"),
+    var pagina = generada(t),
       doc = LEGALES.documentos[t];
     var cabeza = COMIENZO + (config.publicado ? "" : NOINDEX) + "<title>Routero · " + TITULOS[t] + "</title><style>";
     cierto(pagina.indexOf(cabeza) === 0, t + ": el comienzo de la página cambió");
@@ -187,11 +231,7 @@ prueba("un borrador lleva noindex y una versión publicada no", function () {
     "el borrador y la versión publicada difieren en algo más que noindex:"
   );
   TIPOS.forEach(function (t) {
-    igual(
-      leer("public/legal/" + t + ".html").indexOf(NOINDEX) >= 0,
-      !config.publicado,
-      t + ": noindex en la página del repositorio:"
-    );
+    igual(generada(t).indexOf(NOINDEX) >= 0, !config.publicado, t + ": noindex en la página del repositorio:");
   });
 });
 

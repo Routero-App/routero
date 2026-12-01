@@ -3,11 +3,13 @@
 /* Documentos legales reproducibles: la huella corresponde al texto exacto presentado, en ambos idiomas.
 
    La fuente está en TypeScript, en src/legal/: documentos.ts lee legal/*.md y legal/config.json y calcula las huellas; render.tsx
-   arma cada página. Este archivo los compila con esbuild en memoria (no deja nada en disco) y escribe lo generado:
+   arma cada página y eliminarCuenta.tsx la página de borrado de cuenta. Este archivo los compila con esbuild en memoria (no deja
+   nada en disco) y escribe lo generado:
      public/legal/<tipo>.html            las cuatro páginas estáticas (la app las enlaza y el service worker las precarga)
+     public/legal/eliminar-cuenta.html   la página de borrado de cuenta (src/legal/eliminarCuenta.tsx)
      public/js/09-legal-documentos.js    LP.LEGALES: el texto exacto y su huella, lo que la app muestra y registra al aceptar
      legal/manifest.json                 las huellas
-   public/legal/eliminar-cuenta.html está escrita a mano y no pasa por aquí.
+   Las páginas .html NO están en git (.gitignore): la fuente es TypeScript y se generan en cada build y antes de `npm run dev`.
 
    Uso: node herramientas/generar-legales.js
    render-next.js lo corre en cada build, sql-activar-legales.js usa lo que devuelve y pruebas/prueba_legal_paginas.js compara lo
@@ -61,6 +63,7 @@ function calcular() {
   // served pages (public/legal); the sources stay in legal/
   for (const tipo of fuente.TIPOS)
     archivos["public/legal/" + tipo + ".html"] = fuente.paginaLegal(documentos[tipo], config.publicado);
+  archivos["public/legal/eliminar-cuenta.html"] = fuente.paginaEliminarCuenta();
   archivos["public/js/09-legal-documentos.js"] = fuente.scriptLegales(datos);
   archivos["legal/manifest.json"] = JSON.stringify(fuente.manifiesto(documentos), null, 2) + "\n";
   return { datos: datos, archivos: archivos };

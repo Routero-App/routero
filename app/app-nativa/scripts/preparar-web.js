@@ -26,22 +26,40 @@ const produccion = args.includes("--produccion");
 
 function correr(cmd, argv, env) {
   const r = cp.spawnSync(cmd, argv, { cwd: RAIZ, stdio: "inherit", env: Object.assign({}, process.env, env || {}) });
-  if (r.status !== 0) { console.error("✗ falló: " + cmd + " " + argv.join(" ")); process.exit(r.status || 1); }
+  if (r.status !== 0) {
+    console.error("✗ falló: " + cmd + " " + argv.join(" "));
+    process.exit(r.status || 1);
+  }
 }
 
 if (!args.includes("--sin-build")) {
   // ROUTERO_PUBLICO=1: la app que va a las tiendas no lleva datos-empresas/ (fotos de empresas reales, S-12)
-  correr(process.execPath, ["build.js"], Object.assign({ ROUTERO_PUBLICO: "1" }, produccion ? { ROUTERO_COMERCIAL: "1" } : {}));
+  correr(
+    process.execPath,
+    ["build.js"],
+    Object.assign({ ROUTERO_PUBLICO: "1" }, produccion ? { ROUTERO_COMERCIAL: "1" } : {})
+  );
 }
-if (!fs.existsSync(path.join(SITIO, "index.html"))) { console.error("✗ Falta dist/sitio/index.html: corra node build.js (con ROUTERO_PUBLICO=1)"); process.exit(1); }
+if (!fs.existsSync(path.join(SITIO, "index.html"))) {
+  console.error("✗ Falta dist/sitio/index.html: corra node build.js (con ROUTERO_PUBLICO=1)");
+  process.exit(1);
+}
 
 if (produccion) {
   // The compiled bundles (the seed travels inside js/app.<hash>.js) must not carry customer records or La Popular data
   for (const f of fs.readdirSync(path.join(SITIO, "js")).filter((n) => /\.js$/.test(n))) {
     const t = fs.readFileSync(path.join(SITIO, "js", f), "utf8");
     const ids = (t.match(/["']?id["']?\s*:\s*["']CL-[0-9]+["']/g) || []).filter((x) => !/CL-0000/.test(x));
-    if (ids.length) { console.error("✗ js/" + f + " lleva " + ids.length + " fichas de clientes: la semilla publicada debe ser la neutra"); process.exit(1); }
-    if (/thepopulardistributor|phillybevtax|La Popular Distribuidora|Distribuidora La Popular/i.test(t)) { console.error("✗ js/" + f + " lleva datos de La Popular"); process.exit(1); }
+    if (ids.length) {
+      console.error(
+        "✗ js/" + f + " lleva " + ids.length + " fichas de clientes: la semilla publicada debe ser la neutra"
+      );
+      process.exit(1);
+    }
+    if (/thepopulardistributor|phillybevtax|La Popular Distribuidora|Distribuidora La Popular/i.test(t)) {
+      console.error("✗ js/" + f + " lleva datos de La Popular");
+      process.exit(1);
+    }
   }
 }
 
@@ -52,10 +70,15 @@ let n = 0;
 (function copiar(origen, destino) {
   fs.mkdirSync(destino, { recursive: true });
   for (const e of fs.readdirSync(origen, { withFileTypes: true })) {
-    const o = path.join(origen, e.name), d = path.join(destino, e.name);
-    if (e.isDirectory()) { if (origen === SITIO && e.name === "datos-empresas") continue; copiar(o, d); }   // S-12: ni aunque dist/sitio venga de un build local
+    const o = path.join(origen, e.name),
+      d = path.join(destino, e.name);
+    if (e.isDirectory()) {
+      if (origen === SITIO && e.name === "datos-empresas") continue;
+      copiar(o, d);
+    } // S-12: ni aunque dist/sitio venga de un build local
     else if (e.name !== "sw.js" && e.name !== ".nojekyll") {
-      if (/\.html$/i.test(e.name)) fs.writeFileSync(d, conCSP(fs.readFileSync(o, "utf8"))); else fs.copyFileSync(o, d);
+      if (/\.html$/i.test(e.name)) fs.writeFileSync(d, conCSP(fs.readFileSync(o, "utf8")));
+      else fs.copyFileSync(o, d);
       n++;
     }
   }

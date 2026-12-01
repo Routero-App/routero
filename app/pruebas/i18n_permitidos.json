@@ -1,126 +1,74 @@
 {
- "_doc": "Textos que el guardian (c) de prueba_i18n.js deja pasar aunque parezcan espanol: valores de datos que se guardan en espanol (Credito, Anulada, Nuevo...), alias del importador, nombre de empresa por defecto, selectores/CSS/atributos HTML y la rama espanola de voc(). Formato: archivo.js -> [texto exacto o /regex/]; \"*\" vale para todos.",
- "01-almacen.js": [
-  "Mi empresa",
-  "Crédito",
-  "Pago con ticket #"
- ],
- "04-sync-entidad.js": [
-  "Pago con ticket #"
- ],
- "05-marca.js": [
-  "meta[name=\"theme-color\"]",
-  "meta[name=\"apple-mobile-web-app-title\"]"
- ],
- "05-personalizar.js": [
-  "de las",
-  "de los",
-  "de la",
-  "Nuevo",
-  "del"
- ],
- "08-fotos-storage.js": [
-  ")/(productos|variantes)/("
- ],
- "09-legal.js": [
-  ".html\" target=\"_blank\" rel=\"noopener\" data-legal-doc=\""
- ],
- "11-comunes.js": [
-  "\" autocomplete=\"off\" data-autofocus></div>",
-  "readonly data-precio-fijo title=\""
- ],
- "12-impresion.js": [
-  "<style>@page{size:letter;margin:12mm}body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:12px;color:#000}",
-  ".pie{margin-top:16px;font-size:11px;color:#444}</style></head><body>"
- ],
- "13-lista.js": [
-  "<span class=\"sub\">SKU"
- ],
- "14-asistente.js": [
-  "Mi empresa",
-  "\" autocomplete=\"off\" data-autofocus></div>"
- ],
- "15-login.js": [
-  "<div class=\"login-caja\" role=\"main\"><div class=\"login-marca\">ROUTERO</div>"
- ],
- "16-perfiles.js": [
-  "disabled title=\"",
-  "\" data-autofocus></div>"
- ],
- "20-inicio.js": [
-  "&hasta=",
-  "Anulada"
- ],
- "21-pos.js": [
-  "Crédito",
-  "\" data-precio-fijo>",
-  ".lt-fila[data-i=\"",
-  " readonly data-precio-fijo title=\"",
-  "?recibo=1"
- ],
- "22-ventas.js": [
-  "Anulada"
- ],
- "23-clientes.js": [
-  "Nuevo",
-  "Dos veces por semana",
-  "Crédito",
-  "WhatsApp</a>",
-  "Anulada"
- ],
- "26-entregas.js": [
-  "entregas/chofer?fecha="
- ],
- "28-config.js": [
-  "input[name=\"ci-metodo\"]:checked",
-  "hidden style=\"display:none\"",
-  "\" selected>",
-  "aviso-caja ok mb",
-  "input[name=\"modo-imp\"]:checked",
-  "</dt><dd>Routero</dd><dt>"
- ],
- "29-importar.js": [
-  "Nuevo",
-  "Cliente",
-  "Compañía",
-  "Código postal",
-  "Código",
-  "Ruta",
-  "Ultimo pedido",
-  "Dias sin pedir",
-  "Días fijos",
-  "Persona de contacto",
-  "Dos veces por semana",
-  "Nombre",
-  "Unidades por caja",
-  "Precio por caja",
-  "Jugos y tés",
-  "Energéticas y deportivas",
-  "Lácteos y café"
- ],
- "99-arranque.js": [
-  "<div class=\"cargando-logo\">ROUTERO</div><p>"
- ],
- "recibo.js": [
-  "Mi empresa",
-  "áéíóú ÁÉÍÓÚ ñÑ ü ¡¿ $1,234.56",
-  "<script>(function(){try{var p=document.getElementById('",
-  "s.style.cssText='position:absolute;visibility:hidden;white-space:pre';s.textContent=new Array(",
-  "[LP.recibo]"
- ],
- "17-cuenta.js": [
-  "ELIMINAR MI CUENTA",
-  "ELIMINAR EMPRESA"
- ],
- "18-accesibilidad.js": [
-  "texto\" value=\"",
-  "texto-ayuda\">",
-  "-ayuda\">",
-  "input[type=\"radio\"]",
-  "input[type=\"checkbox\"]",
-  "a[href], button:not([disabled]), input:not([disabled]):not([type=\"hidden\"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex=\"-1\"])"
- ],
- "28-personalizar.js": [
-  "del"
- ]
+  "_doc": "Textos que el guardian (c) de prueba_i18n.js deja pasar aunque parezcan espanol: valores de datos que se guardan en espanol (Credito, Anulada, Nuevo...), alias del importador, nombre de empresa por defecto, selectores/CSS/atributos HTML y la rama espanola de voc(). Formato: archivo.js -> [texto exacto o /regex/]; \"*\" vale para todos.",
+  "01-almacen.js": ["Mi empresa", "Crédito", "Pago con ticket #"],
+  "04-sync-entidad.js": ["Pago con ticket #"],
+  "05-marca.js": ["meta[name=\"theme-color\"]", "meta[name=\"apple-mobile-web-app-title\"]"],
+  "05-personalizar.js": ["de las", "de los", "de la", "Nuevo", "del"],
+  "08-fotos-storage.js": [")/(productos|variantes)/("],
+  "09-legal.js": [".html\" target=\"_blank\" rel=\"noopener\" data-legal-doc=\""],
+  "11-comunes.js": ["\" autocomplete=\"off\" data-autofocus></div>", "readonly data-precio-fijo title=\""],
+  "12-impresion.js": [
+    "<style>@page{size:letter;margin:12mm}body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:12px;color:#000}",
+    ".pie{margin-top:16px;font-size:11px;color:#444}</style></head><body>"
+  ],
+  "13-lista.js": ["<span class=\"sub\">SKU"],
+  "14-asistente.js": ["Mi empresa", "\" autocomplete=\"off\" data-autofocus></div>"],
+  "15-login.js": ["<div class=\"login-caja\" role=\"main\"><div class=\"login-marca\">ROUTERO</div>"],
+  "16-perfiles.js": ["disabled title=\"", "\" data-autofocus></div>"],
+  "20-inicio.js": ["&hasta=", "Anulada"],
+  "21-pos.js": [
+    "Crédito",
+    "\" data-precio-fijo>",
+    ".lt-fila[data-i=\"",
+    " readonly data-precio-fijo title=\"",
+    "?recibo=1"
+  ],
+  "22-ventas.js": ["Anulada"],
+  "23-clientes.js": ["Nuevo", "Dos veces por semana", "Crédito", "WhatsApp</a>", "Anulada"],
+  "26-entregas.js": ["entregas/chofer?fecha="],
+  "28-config.js": [
+    "input[name=\"ci-metodo\"]:checked",
+    "hidden style=\"display:none\"",
+    "\" selected>",
+    "aviso-caja ok mb",
+    "input[name=\"modo-imp\"]:checked",
+    "</dt><dd>Routero</dd><dt>"
+  ],
+  "29-importar.js": [
+    "Nuevo",
+    "Cliente",
+    "Compañía",
+    "Código postal",
+    "Código",
+    "Ruta",
+    "Ultimo pedido",
+    "Dias sin pedir",
+    "Días fijos",
+    "Persona de contacto",
+    "Dos veces por semana",
+    "Nombre",
+    "Unidades por caja",
+    "Precio por caja",
+    "Jugos y tés",
+    "Energéticas y deportivas",
+    "Lácteos y café"
+  ],
+  "99-arranque.js": ["<div class=\"cargando-logo\">ROUTERO</div><p>"],
+  "recibo.js": [
+    "Mi empresa",
+    "áéíóú ÁÉÍÓÚ ñÑ ü ¡¿ $1,234.56",
+    "<script>(function(){try{var p=document.getElementById('",
+    "s.style.cssText='position:absolute;visibility:hidden;white-space:pre';s.textContent=new Array(",
+    "[LP.recibo]"
+  ],
+  "17-cuenta.js": ["ELIMINAR MI CUENTA", "ELIMINAR EMPRESA"],
+  "18-accesibilidad.js": [
+    "texto\" value=\"",
+    "texto-ayuda\">",
+    "-ayuda\">",
+    "input[type=\"radio\"]",
+    "input[type=\"checkbox\"]",
+    "a[href], button:not([disabled]), input:not([disabled]):not([type=\"hidden\"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex=\"-1\"])"
+  ],
+  "28-personalizar.js": ["del"]
 }

@@ -12,12 +12,12 @@ Every company sets Routero up its own way, so the names of some screens and thin
 
 **Who does what (default profiles):**
 
-| Profile | Typical job | Can usually |
-| --- | --- | --- |
-| Owner | Runs the company account | Everything: setup, team, catalog, prices, reports, billing |
-| Dispatch | Office or warehouse | Sell at the point of sale, plan routes; cannot edit the catalog |
-| Seller | Takes orders on the road | Sell, collect payments, see their own sales of the day |
-| Driver | Delivers the day's route | See their route, mark stops delivered with a signature |
+| Profile  | Typical job              | Can usually                                                     |
+| -------- | ------------------------ | --------------------------------------------------------------- |
+| Owner    | Runs the company account | Everything: setup, team, catalog, prices, reports, billing      |
+| Dispatch | Office or warehouse      | Sell at the point of sale, plan routes; cannot edit the catalog |
+| Seller   | Takes orders on the road | Sell, collect payments, see their own sales of the day          |
+| Driver   | Delivers the day's route | See their route, mark stops delivered with a signature          |
 
 Your owner can rename these profiles, copy them, or create new ones.
 
@@ -42,7 +42,7 @@ A new company always starts with its own name and no products, customers or sale
 Open the app or app.routerodispatch.com, choose **Sign in**, and enter your email and password. If you forgot your password, use the reset link on the same screen. The same account works on several devices at once; a seller can use up to three iPads with one account.
 
 ![Home screen with sample data](imagenes/manual/01-home.jpg)
-*The home screen after signing in (sample data, iPad).*
+_The home screen after signing in (sample data, iPad)._
 
 **Language and accessibility**
 
@@ -73,20 +73,20 @@ Rename the things Routero talks about so the app speaks your language: Customer,
 
 Turn on only what you use. A module you turn off disappears from menus, the home screen and the permission list. Turning a module off hides its data; it never deletes it.
 
-| Module | What it adds |
-| --- | --- |
-| Inventory | Stock per product; optionally blocks selling without stock |
-| Deliveries and routes | Daily routes and the driver view |
-| Collections and credit | Customer balances and payments |
-| Taxes | Tax rules, including an optional soda tax |
-| Minimum order | A minimum amount per order |
-| Customer prices | Special prices per customer |
-| Printing | Receipts on a Bluetooth or system printer |
-| Product photos | Photos in the catalog and point of sale |
-| Zones and days | Customers grouped by zone and delivery day |
-| Trucks | Your vehicles and their bases |
-| Reports | Sales and balance reports for the owner |
-| CSV import | Load products and customers from a spreadsheet |
+| Module                 | What it adds                                               |
+| ---------------------- | ---------------------------------------------------------- |
+| Inventory              | Stock per product; optionally blocks selling without stock |
+| Deliveries and routes  | Daily routes and the driver view                           |
+| Collections and credit | Customer balances and payments                             |
+| Taxes                  | Tax rules, including an optional soda tax                  |
+| Minimum order          | A minimum amount per order                                 |
+| Customer prices        | Special prices per customer                                |
+| Printing               | Receipts on a Bluetooth or system printer                  |
+| Product photos         | Photos in the catalog and point of sale                    |
+| Zones and days         | Customers grouped by zone and delivery day                 |
+| Trucks                 | Your vehicles and their bases                              |
+| Reports                | Sales and balance reports for the owner                    |
+| CSV import             | Load products and customers from a spreadsheet             |
 
 **Views**
 
@@ -114,11 +114,11 @@ Common permissions include: create a sale, collect payment, void sales, change p
 
 Each profile has one of three levels:
 
-| Level | Sees | Default for |
-| --- | --- | --- |
-| Own, today | Sales made with their own account today, on any device | Seller |
-| Own | All sales made with their own account | — |
-| All | Every sale in the company | Owner, Dispatch |
+| Level      | Sees                                                   | Default for     |
+| ---------- | ------------------------------------------------------ | --------------- |
+| Own, today | Sales made with their own account today, on any device | Seller          |
+| Own        | All sales made with their own account                  | —               |
+| All        | Every sale in the company                              | Owner, Dispatch |
 
 Sales are matched to the person's account, not to the device, so a seller who switches iPads still sees all of their sales of the day.
 
@@ -127,10 +127,10 @@ Sales are matched to the person's account, not to the device, so a seller who sw
 Your catalog and customer list are your company's data. Only people with **Edit catalog** can change products and prices.
 
 ![Catalog screen](imagenes/manual/04-catalog.jpg)
-*The catalog: products grouped by category, with price and stock per pack (sample data).*
+_The catalog: products grouped by category, with price and stock per pack (sample data)._
 
 ![Customers screen](imagenes/manual/03-customers.jpg)
-*The customer list (sample data).*
+_The customer list (sample data)._
 
 **Products**
 
@@ -162,7 +162,7 @@ Large files (over 1,000 rows) import without freezing the app. You can export pr
 A sale takes four steps: pick the customer, add products, collect, print.
 
 ![Point of sale](imagenes/manual/02-point-of-sale.jpg)
-*The point of sale: search and pick products on the left; the ticket, payment and total on the right (sample data).*
+_The point of sale: search and pick products on the left; the ticket, payment and total on the right (sample data)._
 
 1. Open the **point of sale** and choose the customer. Use the walk-in customer for one-off sales.
 2. Add products by tapping them or searching by name or SKU. Change quantities as needed. The customer's special prices apply automatically.
@@ -189,12 +189,12 @@ Open the customer and record a payment against their balance. Payment status alw
 Routero prints in two ways. Choose the print method in Settings → Printer; the choice is saved on each device.
 
 ![Receipt preview](imagenes/manual/06-receipt.jpg)
-*Receipt preview of a sample sale.*
+_Receipt preview of a sample sale._
 
-| Method | Use it for | What you need |
-| --- | --- | --- |
-| Star PassPRNT (default) | Portable Bluetooth receipt printers (Star Micronics and compatible) | The free Star PassPRNT app on the iPad or phone, and the printer paired over Bluetooth |
-| System printer | Regular or Wi-Fi printers | AirPrint on iPhone/iPad, the Android print service, or the browser's print dialog on the web |
+| Method                  | Use it for                                                          | What you need                                                                                |
+| ----------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Star PassPRNT (default) | Portable Bluetooth receipt printers (Star Micronics and compatible) | The free Star PassPRNT app on the iPad or phone, and the printer paired over Bluetooth       |
+| System printer          | Regular or Wi-Fi printers                                           | AirPrint on iPhone/iPad, the Android print service, or the browser's print dialog on the web |
 
 For system printing, pick the paper size: 58 mm, 80 mm or Letter. The company logo prints with both methods if you turned it on.
 
@@ -211,7 +211,7 @@ Most portable Bluetooth receipt printers do not support AirPrint, so they will n
 Drivers are assigned to a **daily route**, not to customers. If your company prefers a fixed driver per customer or zone, the owner can switch that on in company settings.
 
 ![Deliveries screen](imagenes/manual/05-deliveries.jpg)
-*The day's deliveries (sample data).*
+_The day's deliveries (sample data)._
 
 **Planning the day (office)**
 
@@ -257,12 +257,12 @@ Sale numbers are assigned by the server, so two devices never give the same numb
 
 Only the owner (or someone with **Configure company**) sees billing. Plans are bought on the website only, never inside the iPhone, iPad or Android apps.
 
-| Plan | Monthly | People included |
-| --- | --- | --- |
-| Essential | $49 | 3 |
-| Distribution | $99 | 7 |
-| Business | $179 | 15 |
-| Extra person | $15 each | — |
+| Plan         | Monthly  | People included |
+| ------------ | -------- | --------------- |
+| Essential    | $49      | 3               |
+| Distribution | $99      | 7               |
+| Business     | $179     | 15              |
+| Extra person | $15 each | —               |
 
 Paying yearly costs the same as 10 months. Sales tax, where it applies, is shown before you pay. If Routero gave your company a founding price, it shows as "Your price" and stays the same while your subscription stays active without a break.
 
@@ -290,16 +290,16 @@ Export your data to CSV from Settings at any time. To delete the company and its
 
 ## Troubleshooting and support
 
-| Problem | Try this |
-| --- | --- |
-| I can't see a screen or button | Your profile doesn't include it, or the module is off. Ask your owner. |
-| A price is locked at the point of sale | Your profile lacks **Change price at sale**. You can only type a price on a product that has no list price (and no special price for that customer). |
-| My sales aren't showing in the office | Check the sync status at the top. Connect to Wi-Fi or data and wait; don't sign out. |
-| The receipt won't print | Check the printer is on, charged and paired. Open Star PassPRNT once. Confirm the print method in Settings → Printer. |
-| My printer isn't listed under System printer | Bluetooth receipt printers usually need Star PassPRNT instead. |
-| The confirmation or password email didn't arrive | Check spam, then request it again. |
-| The app says read-only | The plan expired or was cancelled. The owner can pay from My plan in the web app. |
-| The screen text is too small or hard to read | Settings → Accessibility: larger text, high contrast, bigger buttons. |
+| Problem                                          | Try this                                                                                                                                             |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| I can't see a screen or button                   | Your profile doesn't include it, or the module is off. Ask your owner.                                                                               |
+| A price is locked at the point of sale           | Your profile lacks **Change price at sale**. You can only type a price on a product that has no list price (and no special price for that customer). |
+| My sales aren't showing in the office            | Check the sync status at the top. Connect to Wi-Fi or data and wait; don't sign out.                                                                 |
+| The receipt won't print                          | Check the printer is on, charged and paired. Open Star PassPRNT once. Confirm the print method in Settings → Printer.                                |
+| My printer isn't listed under System printer     | Bluetooth receipt printers usually need Star PassPRNT instead.                                                                                       |
+| The confirmation or password email didn't arrive | Check spam, then request it again.                                                                                                                   |
+| The app says read-only                           | The plan expired or was cancelled. The owner can pay from My plan in the web app.                                                                    |
+| The screen text is too small or hard to read     | Settings → Accessibility: larger text, high contrast, bigger buttons.                                                                                |
 
 **Contact support**
 

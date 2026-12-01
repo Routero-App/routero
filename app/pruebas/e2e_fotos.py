@@ -14,9 +14,10 @@ A) dist/sitio servido por http (como Cloudflare Pages, con service worker):
 B) dist/index.html (archivo único): se ve bien sin las fotos del paquete (marcador neutro, sin pedir archivos ni errores de consola),
    pero una foto propia sí se ve.
 """
-import functools, http.server, os, struct, sys, tempfile, threading, zlib
+import os, struct, sys, tempfile, zlib
 from playwright.sync_api import sync_playwright, expect
 from idioma_es import IDIOMA_ES
+from ayuda_servidor import servidor_estatico
 from semilla_la_popular import INIT as SEMILLA_REAL, foto_privada   # the pilot's real catalog as fixture (privado/la-popular/)
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -235,14 +236,8 @@ def main():
     r = subprocess.run(["node", "build.js"], cwd=RAIZ, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     tmp = tempfile.mkdtemp(prefix="fotos-")
-    class Silencioso(http.server.SimpleHTTPRequestHandler):
-        def log_message(self, *a):
-            pass
-        def translate_path(self, ruta):
-            # the pilot's reference photos are not in any build: served from privado/la-popular/ as the seed fixture expects
-            return foto_privada(ruta) or super().translate_path(ruta)
-    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Silencioso, directory=SITIO))
-    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    # the pilot's reference photos are not in any build: served from privado/la-popular/ as the seed fixture expects
+    srv, _ = servidor_estatico(SITIO, traducir=foto_privada)
     fallas = 0
     try:
         with sync_playwright() as p:

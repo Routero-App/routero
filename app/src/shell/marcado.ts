@@ -1,8 +1,8 @@
-/* Exact markup of the Routero app shell (was app/index.html). Rendered by src/pages/_document.jsx with
+/* Exact markup of the Routero app shell (was app/index.html). Rendered by src/pages/_document.tsx with
    dangerouslySetInnerHTML so every byte of the original markup (whitespace, SVG attributes, comments) is kept.
    Edit here when the shell markup changes. */
 
-export const ESTILO_SPLASH = `
+export const ESTILO_SPLASH: string = `
     /* Pantalla de arranque (Routero): se pinta antes que los scripts. Pura CSS/SVG. */
     #splash { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 5000; background: #f6fcfb;
       display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-align-items: center; align-items: center;
@@ -47,7 +47,7 @@ export const ESTILO_SPLASH = `
     @keyframes sp-aparece { from { opacity: 0; } to { opacity: 1; } }
   `;
 
-export const SPLASH = `
+export const SPLASH: string = `
       <svg class="sp-logo" viewBox="10 0 720 720" aria-hidden="true" focusable="false">
         <defs>
           <linearGradient id="sp-v1" gradientUnits="userSpaceOnUse" x1="40" y1="20" x2="260" y2="366"><stop offset="0" stop-color="#34b2b3"/><stop offset="1" stop-color="#239aa2"/></linearGradient>
@@ -79,9 +79,9 @@ export const SPLASH = `
     <p class="sp-nombre">Routero</p>
   `;
 
-export const CARGANDO = `<div class="cargando-logo">ROUTERO</div><p data-i18n="idx.carga">Loading data…</p>`;
+export const CARGANDO: string = `<div class="cargando-logo">ROUTERO</div><p data-i18n="idx.carga">Loading data…</p>`;
 
-export const APP = `
+export const APP: string = `
     <!-- Barra lateral (en iPad horizontal) / cajón (en pantallas angostas) -->
     <aside id="barra" class="barra" aria-label="Main menu" data-i18n-attr="aria-label:idx.menu">
       <div class="marca">

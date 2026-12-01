@@ -17,21 +17,21 @@ a la fecha de esta guía (Apple: nombre 30, subtítulo 30, palabras clave 100, t
 
 ## 1. English (primary)
 
-| Field | Value |
-|---|---|
-| App name (both stores, max 30) | **Routero** |
-| Apple subtitle (max 30) | **Wholesale sales & delivery** (26) |
-| Google short description (max 80) | **Sales, receipts, inventory and deliveries for distributors. Works offline.** (74) |
-| Apple promotional text (max 170) | Ring up sales, print receipts, track stock and plan the day's deliveries, even without a signal. Built for small distributors and their teams. (142) |
-| Category | Apple: **Business** (secondary: Productivity). Google: **Business** |
-| Keywords (Apple, max 100, comma-separated) | `distributor,wholesale,delivery,route,invoice,receipt,inventory,POS,sales,driver,thermal printer` (95) |
-| Age rating | Apple 4+ (no objectionable content; the app is for business use). Google: answer the questionnaire "No" to everything; target audience 18+ (not for children) |
-| Copyright (Apple) | `2026 Matias Velasquez` |
-| Support URL | `https://routerodispatch.com/contact/` (public contact page with `routero.support@gmail.com`; Spanish: `https://routerodispatch.com/es/contact/`) |
-| Privacy policy URL | `https://app.routerodispatch.com/legal/privacidad.html` (bilingual page; final text must be published first, see TIENDAS.md) |
-| Account deletion URL (Google Play, required) | `https://app.routerodispatch.com/legal/eliminar-cuenta.html` |
-| Contact email | `routero.support@gmail.com` |
-| Marketing URL (optional) | leave empty |
+| Field                                        | Value                                                                                                                                                         |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App name (both stores, max 30)               | **Routero**                                                                                                                                                   |
+| Apple subtitle (max 30)                      | **Wholesale sales & delivery** (26)                                                                                                                           |
+| Google short description (max 80)            | **Sales, receipts, inventory and deliveries for distributors. Works offline.** (74)                                                                           |
+| Apple promotional text (max 170)             | Ring up sales, print receipts, track stock and plan the day's deliveries, even without a signal. Built for small distributors and their teams. (142)          |
+| Category                                     | Apple: **Business** (secondary: Productivity). Google: **Business**                                                                                           |
+| Keywords (Apple, max 100, comma-separated)   | `distributor,wholesale,delivery,route,invoice,receipt,inventory,POS,sales,driver,thermal printer` (95)                                                        |
+| Age rating                                   | Apple 4+ (no objectionable content; the app is for business use). Google: answer the questionnaire "No" to everything; target audience 18+ (not for children) |
+| Copyright (Apple)                            | `2026 Matias Velasquez`                                                                                                                                       |
+| Support URL                                  | `https://routerodispatch.com/contact/` (public contact page with `routero.support@gmail.com`; Spanish: `https://routerodispatch.com/es/contact/`)             |
+| Privacy policy URL                           | `https://app.routerodispatch.com/legal/privacidad.html` (bilingual page; final text must be published first, see TIENDAS.md)                                  |
+| Account deletion URL (Google Play, required) | `https://app.routerodispatch.com/legal/eliminar-cuenta.html`                                                                                                  |
+| Contact email                                | `routero.support@gmail.com`                                                                                                                                   |
+| Marketing URL (optional)                     | leave empty                                                                                                                                                   |
 
 ### Full description (English)
 
@@ -69,21 +69,22 @@ Routero needs an account created by your business (sign in with your email and p
 (≈1,950 characters. Do not add prices, "free", or "start your trial": see the decision above.)
 
 ### What's new (first version)
+
 `First release of Routero for iPhone, iPad and Android.`
 
 ---
 
 ## 2. Español (segundo idioma)
 
-| Campo | Valor |
-|---|---|
-| Nombre | **Routero** |
-| Subtítulo Apple (máx. 30) | **Ventas y reparto mayorista** (26) |
-| Descripción corta Google (máx. 80) | **Ventas, recibos, inventario y entregas para distribuidores. Sin conexión.** (73) |
-| Texto promocional Apple | Registre ventas, imprima recibos, controle el inventario y organice las entregas del día, incluso sin señal. Hecha para pequeños distribuidores y sus equipos. |
-| Categoría | Negocios |
-| Palabras clave (máx. 100) | `distribuidor,mayorista,entregas,ruta,factura,recibo,inventario,punto de venta,ventas,chofer,pedidos` |
-| URLs | las mismas de arriba (la política de privacidad es bilingüe) |
+| Campo                              | Valor                                                                                                                                                          |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nombre                             | **Routero**                                                                                                                                                    |
+| Subtítulo Apple (máx. 30)          | **Ventas y reparto mayorista** (26)                                                                                                                            |
+| Descripción corta Google (máx. 80) | **Ventas, recibos, inventario y entregas para distribuidores. Sin conexión.** (73)                                                                             |
+| Texto promocional Apple            | Registre ventas, imprima recibos, controle el inventario y organice las entregas del día, incluso sin señal. Hecha para pequeños distribuidores y sus equipos. |
+| Categoría                          | Negocios                                                                                                                                                       |
+| Palabras clave (máx. 100)          | `distribuidor,mayorista,entregas,ruta,factura,recibo,inventario,punto de venta,ventas,chofer,pedidos`                                                          |
+| URLs                               | las mismas de arriba (la política de privacidad es bilingüe)                                                                                                   |
 
 ### Descripción completa (español)
 
@@ -123,6 +124,7 @@ Routero requiere una cuenta creada por su negocio (inicie sesión con su correo 
 ## 3. Notas para el revisor (App Review Information / Acceso a la app)
 
 **Cuenta de demostración — cómo crearla sin datos reales**
+
 1. Correo dedicado: use un alias del correo de soporte, p. ej. `routero.support+review@gmail.com` (llega a la misma bandeja; es un correo real y se puede confirmar). Contraseña larga, **sin** verificación en dos pasos.
 2. En la web de producción (o en la app) → crear cuenta → confirmar el correo → "Create my company" con un nombre inventado, p. ej. **"Harbor Fresh Supply (review)"**. La cuenta queda como dueña.
 3. **Importante:** el material de prueba ("Load test data" / "Skip — show me sample data") vive **solo en el dispositivo** que lo carga; no se sincroniza. Un revisor que entre desde otro teléfono verá la empresa **vacía**. Dos soluciones (hacer ambas):
@@ -131,10 +133,11 @@ Routero requiere una cuenta creada por su negocio (inicie sesión con su correo 
 4. No cambie la contraseña ni borre la empresa mientras dure la revisión. Credenciales: **solo** en App Store Connect (Notas de revisión) y Play Console (Acceso a la app), nunca en el repositorio. El servidor (Supabase) debe estar encendido durante la revisión (Apple 2.1).
 
 **Texto sugerido (App Review Notes, en inglés):**
+
 ```
 Routero is a business tool for wholesale distributors. Sign in with the demo account below (email + password); it owns a sample company.
 Demo account: <EMAIL> / <PASSWORD>   (to be entered only in App Store Connect)
-The demo company starts empty on a new device: on Home tap "Load test data" to fill it with made-up products, customers, sales and payments (stored only on this device). 
+The demo company starts empty on a new device: on Home tap "Load test data" to fill it with made-up products, customers, sales and payments (stored only on this device).
 Where to look: Sell (point of sale) → add products → Collect; Customers; Catalog; Deliveries (plan by day and truck, driver mode); Sales → open a ticket → receipt preview.
 Printing: no printer is needed to review. The receipt preview shows the result. Printing opens the free Star PassPRNT app for Star Micronics Bluetooth printers (we do not request Bluetooth permission ourselves).
 Offline: after the first sign-in the app works without internet; changes sync when the connection returns.
@@ -142,9 +145,10 @@ Account deletion (5.1.1(v)): Settings → My account → Delete my account (a co
 Payments: the app does not sell anything and has no purchases, prices or payment links. The "payments" screens only record payments that the business received from its own customers. Accounts are created for the business outside the app (business-to-business service).
 Camera/photos: only used when the user picks a photo for a product or the company logo.
 ```
+
 Para Google ("Acceso a la app"): las mismas instrucciones y credenciales; marque que hace falta inicio de sesión.
 
-**Verificado en el código (23 nov):** existen las pantallas Configuración → Mi cuenta y Eliminar cuenta (`js/17-cuenta.js`, `js/17-borrado-local.js`) y la página pública `legal/eliminar-cuenta.html`. **Pero el borrado funciona de verdad solo cuando se despliega la función Edge y su secreto/cron (`app/js/ELIMINAR_CUENTA.md`): hasta entonces NO lo declare como disponible en la ficha de datos.**
+**Verificado en el código (23 nov):** existen las pantallas Configuración → Mi cuenta y Eliminar cuenta (`js/17-cuenta.js`, `js/17-borrado-local.js`) y la página pública `legal/eliminar-cuenta.html`. **Pero el borrado funciona de verdad solo cuando se despliega la función Edge y su secreto/cron (`app/public/js/ELIMINAR_CUENTA.md`): hasta entonces NO lo declare como disponible en la ficha de datos.**
 
 ---
 
@@ -152,47 +156,47 @@ Para Google ("Acceso a la app"): las mismas instrucciones y credenciales; marque
 
 Basado en `legal/privacidad.md` y en lo que el código guarda. **¿Rastrea (tracking)? No.** Sin analítica, publicidad, SDK de terceros de medición ni ID de publicidad (`analiticaHabilitada` y `publicidadHabilitada` en falso). La app **no** pide ubicación, contactos, micrófono, salud, ni Bluetooth propio.
 
-| Categoría de Apple | ¿Se recopila? | Vinculado a la identidad | Para qué | Notas |
-|---|---|---|---|---|
-| Contact Info → Email Address | Sí | Sí | App Functionality | Cuenta e inicio de sesión (Supabase Auth) |
-| Contact Info → Name | Sí | Sí | App Functionality | Nombre visible opcional de la cuenta; nombres de los clientes del negocio |
-| Contact Info → Phone Number / Physical Address | Sí | Sí | App Functionality | Datos de los clientes que carga el negocio (entregas) |
-| User Content → Photos or Videos | Sí (solo las que el usuario elige) | Sí | App Functionality | Fotos de productos y logo, en almacenamiento privado |
-| User Content → Other User Content | Sí | Sí | App Functionality | Pedidos, ventas, notas, rutas, firmas de entrega opcionales |
-| Financial Info → Other Financial Info | Sí (conservador) | Sí | App Functionality | Ventas, saldos y pagos **registrados** por el negocio. No hay datos de tarjeta ni procesamiento de pagos |
-| Identifiers → User ID | Sí | Sí | App Functionality | Id de usuario, de empresa y de perfil |
-| Usage Data, Diagnostics, Location, Contacts, Health, Browsing/Search History, Purchases | No | | | Sin analítica ni reportes de fallos |
+| Categoría de Apple                                                                      | ¿Se recopila?                      | Vinculado a la identidad | Para qué          | Notas                                                                                                    |
+| --------------------------------------------------------------------------------------- | ---------------------------------- | ------------------------ | ----------------- | -------------------------------------------------------------------------------------------------------- |
+| Contact Info → Email Address                                                            | Sí                                 | Sí                       | App Functionality | Cuenta e inicio de sesión (Supabase Auth)                                                                |
+| Contact Info → Name                                                                     | Sí                                 | Sí                       | App Functionality | Nombre visible opcional de la cuenta; nombres de los clientes del negocio                                |
+| Contact Info → Phone Number / Physical Address                                          | Sí                                 | Sí                       | App Functionality | Datos de los clientes que carga el negocio (entregas)                                                    |
+| User Content → Photos or Videos                                                         | Sí (solo las que el usuario elige) | Sí                       | App Functionality | Fotos de productos y logo, en almacenamiento privado                                                     |
+| User Content → Other User Content                                                       | Sí                                 | Sí                       | App Functionality | Pedidos, ventas, notas, rutas, firmas de entrega opcionales                                              |
+| Financial Info → Other Financial Info                                                   | Sí (conservador)                   | Sí                       | App Functionality | Ventas, saldos y pagos **registrados** por el negocio. No hay datos de tarjeta ni procesamiento de pagos |
+| Identifiers → User ID                                                                   | Sí                                 | Sí                       | App Functionality | Id de usuario, de empresa y de perfil                                                                    |
+| Usage Data, Diagnostics, Location, Contacts, Health, Browsing/Search History, Purchases | No                                 |                          |                   | Sin analítica ni reportes de fallos                                                                      |
 
 Puntos que Matías debe confirmar con su criterio / el abogado: (a) los registros de servidor (IP, solicitudes) que reciben Cloudflare y Supabase: Apple pide declarar lo que los proveedores recogen; si se decide declararlo, sería Identifiers/Diagnostics para seguridad, no vinculado; (b) si los datos de clientes del negocio (nombre, teléfono, dirección) se declaran como "recopilados" aunque los cargue el negocio: la opción prudente es sí; (c) la cifra de retención (30 días) debe coincidir con la política final.
 
 ## 5. Seguridad de los datos de Google Play (Data safety)
 
-| Pregunta | Respuesta |
-|---|---|
-| ¿Recopila o comparte datos del usuario? | Recopila: **Sí**. Comparte con terceros: **No** (Supabase y Cloudflare actúan como proveedores de servicio por cuenta de Routero; no se comparte para publicidad ni se vende) |
-| Información personal | Nombre, correo electrónico, dirección, número de teléfono, ID de usuario: **recopilados**, obligatorios (el nombre visible es opcional) |
-| Información financiera | "Otra información financiera" (ventas, saldos y pagos registrados): recopilada. **No** datos de pago de usuario (no hay tarjetas ni compras) |
-| Fotos y videos | Fotos: recopiladas solo si el usuario sube una (opcional) |
-| Actividad en la app / contenido generado por el usuario | Otro contenido generado (pedidos, notas, firmas): recopilado |
-| Ubicación, contactos, mensajes, audio, salud, archivos, calendario, historial web, info del dispositivo | **No** |
-| Propósitos | Funcionalidad de la app y administración de la cuenta. **No** análisis, publicidad, marketing ni prevención de fraude propia |
-| ¿Datos cifrados en tránsito? | **Sí** (HTTPS) |
-| ¿Los usuarios pueden pedir que se eliminen? | **Sí** (dentro de la app: Configuración → Mi cuenta; sin la app: URL de eliminación y correo). Solo después de desplegar el borrado en el servidor |
-| URL de eliminación de cuenta | `https://app.routerodispatch.com/legal/eliminar-cuenta.html` |
-| Política de privacidad | URL de la sección 1 |
-| Anuncios | No contiene anuncios |
-| Público objetivo | 18+; no es para niños |
-| Clasificación de contenido | Cuestionario: todo "No" (herramienta de negocio) |
+| Pregunta                                                                                                | Respuesta                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ¿Recopila o comparte datos del usuario?                                                                 | Recopila: **Sí**. Comparte con terceros: **No** (Supabase y Cloudflare actúan como proveedores de servicio por cuenta de Routero; no se comparte para publicidad ni se vende) |
+| Información personal                                                                                    | Nombre, correo electrónico, dirección, número de teléfono, ID de usuario: **recopilados**, obligatorios (el nombre visible es opcional)                                       |
+| Información financiera                                                                                  | "Otra información financiera" (ventas, saldos y pagos registrados): recopilada. **No** datos de pago de usuario (no hay tarjetas ni compras)                                  |
+| Fotos y videos                                                                                          | Fotos: recopiladas solo si el usuario sube una (opcional)                                                                                                                     |
+| Actividad en la app / contenido generado por el usuario                                                 | Otro contenido generado (pedidos, notas, firmas): recopilado                                                                                                                  |
+| Ubicación, contactos, mensajes, audio, salud, archivos, calendario, historial web, info del dispositivo | **No**                                                                                                                                                                        |
+| Propósitos                                                                                              | Funcionalidad de la app y administración de la cuenta. **No** análisis, publicidad, marketing ni prevención de fraude propia                                                  |
+| ¿Datos cifrados en tránsito?                                                                            | **Sí** (HTTPS)                                                                                                                                                                |
+| ¿Los usuarios pueden pedir que se eliminen?                                                             | **Sí** (dentro de la app: Configuración → Mi cuenta; sin la app: URL de eliminación y correo). Solo después de desplegar el borrado en el servidor                            |
+| URL de eliminación de cuenta                                                                            | `https://app.routerodispatch.com/legal/eliminar-cuenta.html`                                                                                                                  |
+| Política de privacidad                                                                                  | URL de la sección 1                                                                                                                                                           |
+| Anuncios                                                                                                | No contiene anuncios                                                                                                                                                          |
+| Público objetivo                                                                                        | 18+; no es para niños                                                                                                                                                         |
+| Clasificación de contenido                                                                              | Cuestionario: todo "No" (herramienta de negocio)                                                                                                                              |
 
 ## 6. Gráficos y capturas
 
-| Tienda | Requisito | Archivo (en este repositorio) |
-|---|---|---|
-| Google | Ícono 512×512 PNG con transparencia | `app-nativa/assets/play/icon-512.png` |
-| Google | Gráfico destacado 1024×500, sin transparencia | `app-nativa/assets/play/feature-1024x500.png` |
-| Google | 2–8 capturas de teléfono 9:16 | `app-nativa/capturas/android/*.png` (1080×1920) |
-| Apple | iPhone 6.9″/6.7″: 1290×2796 (también aceptado 1320×2868) | `app-nativa/capturas/iphone-6.7/*.png` |
-| Apple | iPhone 1284×2778 (obligatorio si no sube 6.9″) y 1206×2622 | `app-nativa/capturas/iphone-6.5/`, `iphone-6.3/` |
-| Apple | iPad 13″: 2064×2752 | `app-nativa/capturas/ipad-13/*.png` |
+| Tienda | Requisito                                                  | Archivo (en este repositorio)                    |
+| ------ | ---------------------------------------------------------- | ------------------------------------------------ |
+| Google | Ícono 512×512 PNG con transparencia                        | `app-nativa/assets/play/icon-512.png`            |
+| Google | Gráfico destacado 1024×500, sin transparencia              | `app-nativa/assets/play/feature-1024x500.png`    |
+| Google | 2–8 capturas de teléfono 9:16                              | `app-nativa/capturas/android/*.png` (1080×1920)  |
+| Apple  | iPhone 6.9″/6.7″: 1290×2796 (también aceptado 1320×2868)   | `app-nativa/capturas/iphone-6.7/*.png`           |
+| Apple  | iPhone 1284×2778 (obligatorio si no sube 6.9″) y 1206×2622 | `app-nativa/capturas/iphone-6.5/`, `iphone-6.3/` |
+| Apple  | iPad 13″: 2064×2752                                        | `app-nativa/capturas/ipad-13/*.png`              |
 
-Seis pantallas por tamaño (home, punto de venta, clientes, catálogo, entregas, recibo), en inglés, con la empresa inventada "Harbor Fresh Supply" y material de prueba con semilla fija. Se regeneran con `python3 pruebas/capturas_tiendas.py` (arma una copia con la semilla neutra y revisa que no aparezca La Popular, Coca, Pepsi, etc.). Son capturas de la web dentro de Chrome, no del teléfono real: Apple acepta capturas con la interfaz real de la app; **vuelva a tomarlas desde la app instalada si puede**. Actualizadas el 23 nov tras el PR de textos en inglés: ya no tienen textos en español; el script oculta solo el aviso y las etiquetas "Test" del modo de ejemplo, para que se vean como una empresa real (el resto de la pantalla es la interfaz real, sin retoques).
+Seis pantallas por tamaño (home, punto de venta, clientes, catálogo, entregas, recibo), en inglés, con la empresa inventada "Harbor Fresh Supply" y material de prueba con semilla fija. Se regeneran con `python3 app-nativa/scripts/capturas_tiendas.py` (desde `app/`) (arma una copia con la semilla neutra y revisa que no aparezca La Popular, Coca, Pepsi, etc.). Son capturas de la web dentro de Chrome, no del teléfono real: Apple acepta capturas con la interfaz real de la app; **vuelva a tomarlas desde la app instalada si puede**. Actualizadas el 23 nov tras el PR de textos en inglés: ya no tienen textos en español; el script oculta solo el aviso y las etiquetas "Test" del modo de ejemplo, para que se vean como una empresa real (el resto de la pantalla es la interfaz real, sin retoques).

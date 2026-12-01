@@ -32,19 +32,19 @@ flowchart TB
 
 A push to `prod` on GitHub publishes the sales website and the web app through Cloudflare Pages; Codemagic builds the store apps. All apps sign in and sync through Supabase, and Stripe handles card payments.
 
-| Piece | Where | Account |
-| --- | --- | --- |
-| Sales website | routerodispatch.com | Cloudflare Pages |
-| Web app | app.routerodispatch.com | Cloudflare Pages |
-| Domain and DNS | routerodispatch.com | Cloudflare |
-| Code and tests | github.com/VBonsai7/routero (private) | GitHub |
-| Database, sign-in, functions | Supabase project `routero-pruebas` (ref fixeyuiplrixbinauwlg) | Supabase |
-| Pilot database | Supabase ref dmvcnhnuklhkujtlykjv | Supabase — never touched |
-| Payments | Stripe | Stripe (individual account) |
-| iOS builds | Codemagic | Personal Apple Developer account |
-| Android | Google Play | Personal Google Play account |
-| Support and operator login | routero.support@gmail.com | Gmail |
-| Work log | Notion "Bitácora Claude ↔ ChatGPT" | Notion |
+| Piece                        | Where                                                         | Account                          |
+| ---------------------------- | ------------------------------------------------------------- | -------------------------------- |
+| Sales website                | routerodispatch.com                                           | Cloudflare Pages                 |
+| Web app                      | app.routerodispatch.com                                       | Cloudflare Pages                 |
+| Domain and DNS               | routerodispatch.com                                           | Cloudflare                       |
+| Code and tests               | github.com/VBonsai7/routero (private)                         | GitHub                           |
+| Database, sign-in, functions | Supabase project `routero-pruebas` (ref fixeyuiplrixbinauwlg) | Supabase                         |
+| Pilot database               | Supabase ref dmvcnhnuklhkujtlykjv                             | Supabase — never touched         |
+| Payments                     | Stripe                                                        | Stripe (individual account)      |
+| iOS builds                   | Codemagic                                                     | Personal Apple Developer account |
+| Android                      | Google Play                                                   | Personal Google Play account     |
+| Support and operator login   | routero.support@gmail.com                                     | Gmail                            |
+| Work log                     | Notion "Bitácora Claude ↔ ChatGPT"                            | Notion                           |
 
 ## Routero admin panel
 
@@ -57,14 +57,14 @@ Routero admin is where the operator manages every company's subscription. Operat
 
 **What you see:** every company with its plan, status, people, and last activity.
 
-| Action | When to use it |
-| --- | --- |
+| Action                             | When to use it                                                                                 |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------- |
 | Change subscription / extend trial | Upgrades or downgrades by email; assigning a founding price; giving a prospect a few more days |
-| Change status | Activate, set read-only, or mark cancelled |
-| Record manual payment | Customer paid outside Stripe (for example during the pilot) |
-| Suspend / reactivate | Abuse, a security problem, or a resolved dispute. Suspend only as much as needed |
-| Manage plans | Edit plan prices, included people, extra-person price and Stripe price ids |
-| Online payments switch | Turns card payments on or off for everyone. Off by default |
+| Change status                      | Activate, set read-only, or mark cancelled                                                     |
+| Record manual payment              | Customer paid outside Stripe (for example during the pilot)                                    |
+| Suspend / reactivate               | Abuse, a security problem, or a resolved dispute. Suspend only as much as needed               |
+| Manage plans                       | Edit plan prices, included people, extra-person price and Stripe price ids                     |
+| Online payments switch             | Turns card payments on or off for everyone. Off by default                                     |
 
 Every change asks for confirmation and leaves an audit row.
 
@@ -84,13 +84,13 @@ To remove one, set `activo = false` for that user.
 
 Card payments run through Stripe and stay **off** until the operator turns them on in Routero admin. Until then, payment is arranged directly with the customer. Plan data lives in `venta/datos/planes.json` (generated from the schema file `supabase/migrations/20261125000500_routero_esquema.sql`): trial 7 days on Distribution with no card; grace period 7 days on every plan.
 
-| Plan | Monthly | Yearly (10 months) | People | Founding price (first 10 companies) |
-| --- | --- | --- | --- | --- |
-| Essential | $49 | $490 | 3 | $39 |
-| Distribution | $99 | $990 | 7 | $69 |
-| Business | $179 | $1,790 | 15 | $119 |
-| Extra person | $15 | $150 | — | — |
-| Assisted setup (one time) | $99 | — | — | — |
+| Plan                      | Monthly | Yearly (10 months) | People | Founding price (first 10 companies) |
+| ------------------------- | ------- | ------------------ | ------ | ----------------------------------- |
+| Essential                 | $49     | $490               | 3      | $39                                 |
+| Distribution              | $99     | $990               | 7      | $69                                 |
+| Business                  | $179    | $1,790             | 15     | $119                                |
+| Extra person              | $15     | $150               | —      | —                                   |
+| Assisted setup (one time) | $99     | —                  | —      | —                                   |
 
 - **Founding prices** are hidden plans. Assign one in Routero admin → Change subscription; the company then sees it as "Your price". It lasts while the subscription stays active without a break.
 - **New-customer offer:** Distribution at $69 total for the first 2 months, then $99/month; new customers only (a business whose creator or email already has a recorded payment does not qualify). Applied automatically at Stripe checkout.
@@ -135,7 +135,7 @@ Full steps are in [`venta/COBROS.md`](../venta/COBROS.md).
 There are only two branches: `prod` (what's live) and `test` (where everyone works). No pull request per change: people commit straight to `test`. Pushing `test` to `prod` publishes the app and the sales site automatically on Cloudflare Pages.
 
 1. **Work on `test`.** `git checkout test && git pull --rebase`, commit there, `git pull --rebase` again before `git push`. Never push to `prod` directly. Check the Notion log first so two people don't edit the same files at once.
-2. **Change.** All UI text goes through `LP.t('key')` with the key in both `app/js/i18n/en.js` and `es.js`. No La Popular names, prices or data in generic code; a pilot company's confidential data lives in `privado/<company>/` (today only `privado/la-popular/`).
+2. **Change.** All UI text goes through `LP.t('key')` with the key in both `app/public/js/i18n/en.js` and `es.js`. No La Popular names, prices or data in generic code; a pilot company's confidential data lives in `privado/<company>/` (today only `privado/la-popular/`).
 3. **Test locally.** `node app/pruebas/correr.js` and `node venta/pruebas/correr.js` for logic; `PGTZ=UTC bash supabase/pruebas/sql.sh` for database tests; then build with `node app/build.js` and check `app/dist/index.html` stays under 1.5 MB.
 4. **Push to `test`.** CI (`.github/workflows/pruebas.yml`) runs logic, PostgreSQL and the full Chrome walkthrough on every push. Cloudflare publishes `test` at its fixed preview address, https://test.routero-wws.pages.dev.
 5. **Release** when Matías decides and `test` is green: `git push origin test:prod`. Claude is authorized to do this when asked.
@@ -170,17 +170,17 @@ All support goes through **routero.support@gmail.com**. Act only on requests sen
 
 **Common requests**
 
-| Request | What to do |
-| --- | --- |
-| Locked out / forgot password | Point them to the reset link on the sign-in screen. Never reset by hand. |
-| Owner left the company | Verify identity carefully before changing who can manage the team. |
-| More time to decide | Routero admin → Change subscription / extend trial. |
-| Paid outside Stripe | Routero admin → Record manual payment. |
-| Wants to cancel | Manage billing, or cancel for them in Stripe; access lasts to the end of the paid period. |
-| Refund | Apply the refund rules in Plans, pricing and payments; refund in Stripe. |
-| Export data | Settings → export to CSV; it works even when read-only. |
-| Delete company | Owner uses Delete company in Settings. If they paid by card, also cancel and delete them in Stripe. Data is removed within 30 days and from backups within a further 30. |
-| Printing problem | Bluetooth receipt printers use Star PassPRNT; regular or Wi-Fi printers use System printer. |
+| Request                      | What to do                                                                                                                                                               |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Locked out / forgot password | Point them to the reset link on the sign-in screen. Never reset by hand.                                                                                                 |
+| Owner left the company       | Verify identity carefully before changing who can manage the team.                                                                                                       |
+| More time to decide          | Routero admin → Change subscription / extend trial.                                                                                                                      |
+| Paid outside Stripe          | Routero admin → Record manual payment.                                                                                                                                   |
+| Wants to cancel              | Manage billing, or cancel for them in Stripe; access lasts to the end of the paid period.                                                                                |
+| Refund                       | Apply the refund rules in Plans, pricing and payments; refund in Stripe.                                                                                                 |
+| Export data                  | Settings → export to CSV; it works even when read-only.                                                                                                                  |
+| Delete company               | Owner uses Delete company in Settings. If they paid by card, also cancel and delete them in Stripe. Data is removed within 30 days and from backups within a further 30. |
+| Printing problem             | Bluetooth receipt printers use Star PassPRNT; regular or Wi-Fi printers use System printer.                                                                              |
 
 Reply to every email within 2 business days, and to refund requests within 10.
 
@@ -238,7 +238,7 @@ Remember: devices keep working offline, so a short server outage usually means d
 
 Labels, trial and grace values in both manuals were checked against the code on Nov 25, 2026.
 
-- [ ] Re-check manual labels after any change to UI text (last checked against `app/js/i18n/en.js` on Nov 25, 2026)
+- [ ] Re-check manual labels after any change to UI text (last checked against `app/public/js/i18n/en.js` on Nov 25, 2026)
 - [ ] Confirm the trial (7 days on Distribution, no card) and the 7-day grace period are the values you want to launch with
 - [ ] Decide which Supabase project is production; today the app runs on `routero-pruebas`
 - [ ] Set up Stripe in test mode, run a full test payment, then go live (steps in Plans, pricing and payments)

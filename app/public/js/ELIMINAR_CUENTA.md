@@ -47,6 +47,7 @@ $cron$);
    values (true, 730, 'Guardamos qué versión de los términos y de la política de privacidad aceptó y cuándo, durante 2 años después de terminada la cuenta, como prueba ante disputas sobre lo aceptado; luego se borra (política de privacidad, sección 7).')
    on conflict (unico) do update set evidencia_dias = excluded.evidencia_dias, fundamento = excluded.fundamento;
    ```
+
 6. Verificar en un proyecto desechable todos los pasos: Auth eliminado, fotos borradas/conservadas según destino, fallos de Storage/Auth y recuperación por cron. No crear cuentas de prueba en el Supabase del piloto ni usar cuentas reales para esta verificación.
 7. Completar documentos legales, canal de privacidad y ciclo de respaldos antes de publicar como producto definitivo. Ver `docs/auditoria/LEGAL_PENDIENTES.md` y `app/app-nativa/TIENDAS.md`.
 

@@ -210,7 +210,9 @@ def correr(nombre, url, nav):
     pg.click("#pos-btn-cliente"); pg.wait_for_selector("#bc-nuevo"); pg.click("#bc-nuevo"); pg.wait_for_selector("#cf-nombre")
     pg.fill("#cf-nombre", "Cliente de Prueba POS"); pg.fill("#cf-direccion", "1 Test St"); pg.fill("#cf-telefono", "(555) 010-0199")
     pg.locator(".modal-pie button.btn-primario").last.click(); pg.wait_for_selector("#cf-nombre", state="detached")
-    pg.wait_for_timeout(300)
+    # the draft is saved in the background: wait until it names the new customer instead of a fixed pause (300 ms was not
+    # always enough on a slower CI runner)
+    pg.wait_for_function("n => { const d = LP.datos.meta('borradorPOS'); return !!(d && d.clienteId && LP.datos.cliente(d.clienteId) && LP.datos.cliente(d.clienteId).nombre === n); }", arg="Cliente de Prueba POS")
     d = borrador(pg)
     assert pg.evaluate("() => LP.datos.clientes().length") == antes + 1
     assert pg.evaluate("id => LP.datos.cliente(id).nombre", d["clienteId"]) == "Cliente de Prueba POS" and len(d["lineas"]) == 1

@@ -11,15 +11,15 @@ Netlify pausó las publicaciones (créditos agotados). Ahora todo se publica en 
 
 Workers & Pages → Create → Pages → Connect to Git → este repositorio:
 
-| Campo | Valor |
-|---|---|
-| Project name | `routero` |
-| Production branch | `prod` |
-| Framework preset | `None` |
-| Build command | `node herramientas/build-pages.js app` |
-| Build output directory | `dist/sitio` |
-| Root directory (advanced) | *(vacío: raíz del repositorio)* |
-| Environment variables | `NODE_VERSION` = `22` (también lo fija `.node-version`), `ROUTERO_SUPABASE_URL`, `ROUTERO_SUPABASE_KEY` (Production y Preview; ver el `README.md` de la raíz) |
+| Campo                     | Valor                                                                                                                                                         |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Project name              | `routero`                                                                                                                                                     |
+| Production branch         | `prod`                                                                                                                                                        |
+| Framework preset          | `None`                                                                                                                                                        |
+| Build command             | `node herramientas/build-pages.js app`                                                                                                                        |
+| Build output directory    | `dist/sitio`                                                                                                                                                  |
+| Root directory (advanced) | _(vacío: raíz del repositorio)_                                                                                                                               |
+| Environment variables     | `NODE_VERSION` = `22` (también lo fija `.node-version`), `ROUTERO_SUPABASE_URL`, `ROUTERO_SUPABASE_KEY` (Production y Preview; ver el `README.md` de la raíz) |
 
 El build (ver `app/herramientas/build-pages.js`; el de la raíz es solo un shim que lo llama): `node build.js` (primero renderiza la página con Next vía `herramientas/render-next.js` -> `app/out/`; con `ROUTERO_PUBLICO=1`: exige
 `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY`, rechaza claves secretas, exige la semilla neutra sin datos de La Popular y compila los archivos
@@ -33,15 +33,15 @@ No hace falta `_redirects`: la app navega con `#/rutas`.
 
 ## 2. Proyecto `routero-venta` (web de venta) → `routerodispatch.com`
 
-| Campo | Valor |
-|---|---|
-| Project name | `routero-venta` |
-| Production branch | `prod` |
-| Framework preset | `None` |
-| Build command | `node herramientas/build-pages.js venta` |
-| Build output directory | `sitio-venta/dist` |
-| Root directory (advanced) | *(vacío: raíz del repositorio)* |
-| Environment variables | `NODE_VERSION` = `22`, `APP_URL` = `https://app.routerodispatch.com`, `SITE_URL` = `https://routerodispatch.com` |
+| Campo                     | Valor                                                                                                            |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Project name              | `routero-venta`                                                                                                  |
+| Production branch         | `prod`                                                                                                           |
+| Framework preset          | `None`                                                                                                           |
+| Build command             | `node herramientas/build-pages.js venta`                                                                         |
+| Build output directory    | `sitio-venta/dist`                                                                                               |
+| Root directory (advanced) | _(vacío: raíz del repositorio)_                                                                                  |
+| Environment variables     | `NODE_VERSION` = `22`, `APP_URL` = `https://app.routerodispatch.com`, `SITE_URL` = `https://routerodispatch.com` |
 
 Esta es la forma recomendada (comprueba además que los planes coincidan con el esquema de `supabase/migrations/`). Alternativa equivalente:
 Root directory `venta`, Build command `node build.js --salida dist`, Build output directory `dist`.
@@ -61,7 +61,7 @@ Cloudflare emite los certificados solo. Las direcciones `*.pages.dev` siguen fun
 ## 4. Vistas previas de ramas y límites del plan gratis
 
 Cada push a otra rama (hoy solo `test`) genera una vista previa (`<rama>.routero-wws.pages.dev`, p. ej. `test.routero-wws.pages.dev`). Se pueden dejar (útiles para probar en
-el iPad) o desactivar en Settings → Builds & deployments → *Preview deployments* (o limitar a ciertas ramas). En el plan gratis
+el iPad) o desactivar en Settings → Builds & deployments → _Preview deployments_ (o limitar a ciertas ramas). En el plan gratis
 **no consumen créditos**, pero cuentan para los límites
 ([developers.cloudflare.com/pages/platform/limits](https://developers.cloudflare.com/pages/platform/limits/), consultado el 23 nov 2026):
 
@@ -70,7 +70,7 @@ el iPad) o desactivar en Settings → Builds & deployments → *Preview deployme
 - `_headers`: máximo 100 reglas y 2000 caracteres por cabecera. `_redirects`: 2000 estáticas + 100 dinámicas.
 
 Con dos proyectos, cada push a `prod` gasta 2 builds. Si se acercan al límite: desactivar vistas previas en `routero-venta` o usar
-*Build watch paths* (p. ej. `venta/*`, `app/legal/*`, `app/public/iconos/*` para la venta).
+_Build watch paths_ (p. ej. `venta/*`, `app/legal/*`, `app/public/iconos/*` para la venta).
 
 ## 5. Probar en local lo mismo que publica Pages
 
@@ -80,3 +80,37 @@ node herramientas/build-pages.js venta
 python3 app/pruebas/e2e_csp.py              # app/dist/sitio servido con su _headers, en Chrome (Supabase falso)
 python3 app/pruebas/servidor_pages.py       # servidor local con las cabeceras de app/dist/sitio/_headers
 ```
+
+## 6. Estado del shim `herramientas/build-pages.js` y cómo retirarlo
+
+**Estado (1 dic 2026):** el shim sigue en el repositorio y CI lo ejercita en dos pasos. Existe porque los dos proyectos de Pages se
+crearon con la raíz del repositorio como carpeta de trabajo. El repositorio no puede saber cómo están configurados hoy en
+Cloudflare: mientras no se confirme el cambio, el shim se queda.
+
+Qué hace: `node herramientas/build-pages.js app` instala las dependencias de `app/` si faltan, corre
+`app/herramientas/build-pages.js` y copia `app/dist/sitio` a `dist/sitio`. `node herramientas/build-pages.js venta` corre
+`venta/herramientas/generar-planes.js --verificar` y `venta/build.js --salida dist`, y copia `venta/dist` a `sitio-venta/dist`.
+
+Para retirarlo, en este orden:
+
+1. **Cloudflare, proyecto `routero`:** Root directory `app`, Build command `npm ci && node herramientas/build-pages.js`, Build
+   output directory `dist/sitio`. Las variables `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY` siguen igual (Production y
+   Preview).
+2. **Cloudflare, proyecto `routero-venta`:** Root directory `venta`, Build command
+   `node herramientas/generar-planes.js --verificar && node build.js --salida dist`, Build output directory `dist`.
+   `venta/build.js` instala sus dependencias solo si faltan.
+3. **Un despliegue correcto de cada proyecto** con la configuración nueva, en vista previa y en producción. Sin esto no se borra
+   nada.
+4. **En el repositorio, en un solo commit:**
+   - borrar `herramientas/build-pages.js` (la carpeta `herramientas/` de la raíz queda vacía);
+   - `.github/workflows/pruebas.yml`: en el paso "Lo publicado - mismo comando de Cloudflare Pages (shim de la raíz)" cambiar
+     `node herramientas/build-pages.js app` por `(cd app && node herramientas/build-pages.js)` y revisar `app/dist/sitio` en vez de
+     `dist/sitio`; en el paso "Web de venta - mismo comando de Cloudflare Pages" usar el comando nuevo dentro de `venta/` y
+     comprobar `venta/dist/_headers`;
+   - `app/pruebas/prueba_csp.js`: quitar las dos líneas que leen el shim y comprueban que copia a las carpetas antiguas;
+   - `.gitignore`: quitar `sitio-venta/dist/`;
+   - documentación: la fila del shim y la sección "Cloudflare Pages" del `README.md`, las tablas de las secciones 1 y 2 y los
+     comandos de la sección 5 de este documento, el punto "Publicada" de `docs/CONTRIBUIR.md` y la sección "Publicarla" de
+     `venta/README.md`;
+   - comentarios que lo nombran: `app/herramientas/build-pages.js` y `venta/build.js`.
+5. `node app/pruebas/correr.js` y el job `logica` de CI en verde.

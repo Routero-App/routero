@@ -60,17 +60,9 @@ def probar_sitio_http():
     """Sirve dist/sitio por http://localhost (como un hosting) y comprueba que la app
     arranca, que el service worker se instala (guarda todos sus ARCHIVOS) y que,
     sin red, la app vuelve a abrir desde la copia guardada."""
-    import functools
-    import http.server
-    import threading
-    class Silencioso(http.server.SimpleHTTPRequestHandler):
-        def log_message(self, *a):  # sin ruido en la salida
-            pass
-    manejador = functools.partial(Silencioso, directory=SITIO)
-    servidor = http.server.ThreadingHTTPServer(("127.0.0.1", 0), manejador)
-    hilo = threading.Thread(target=servidor.serve_forever, daemon=True)
-    hilo.start()
-    url = "http://127.0.0.1:%d/index.html" % servidor.server_address[1]
+    from ayuda_servidor import servidor_estatico
+    servidor, base = servidor_estatico(SITIO)
+    url = base + "index.html"
     errores = []
     try:
         with sync_playwright() as p:

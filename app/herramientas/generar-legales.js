@@ -1,40 +1,81 @@
 #!/usr/bin/env node
 "use strict";
-// Documentos reproducibles: el hash corresponde al texto exacto presentado, en ambos idiomas.
-var fs = require("fs"), path = require("path"), crypto = require("crypto"), raiz = path.join(__dirname, "..");
-function esc(v) { return String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
-function html(texto) {
-  var salida=[],lineas=[];
-  function vaciar(){if(lineas.length){salida.push("<p>"+lineas.map(esc).join("<br>")+"</p>");lineas=[];}}
-  texto.split("\n").forEach(function(l){
-    var m=/^(#{1,3}) (.*)$/.exec(l);
-    if(m){vaciar();salida.push("<h"+m[1].length+">"+esc(m[2])+"</h"+m[1].length+">");}
-    else if(!l.trim())vaciar();else lineas.push(l);
+/* Documentos legales reproducibles: la huella corresponde al texto exacto presentado, en ambos idiomas.
+
+   La fuente está en TypeScript, en src/legal/: documentos.ts lee legal/*.md y legal/config.json y calcula las huellas; render.tsx
+   arma cada página. Este archivo los compila con esbuild en memoria (no deja nada en disco) y escribe lo generado:
+     public/legal/<tipo>.html            las cuatro páginas estáticas (la app las enlaza y el service worker las precarga)
+     public/js/09-legal-documentos.js    LP.LEGALES: el texto exacto y su huella, lo que la app muestra y registra al aceptar
+     legal/manifest.json                 las huellas
+   public/legal/eliminar-cuenta.html está escrita a mano y no pasa por aquí.
+
+   Uso: node herramientas/generar-legales.js
+   render-next.js lo corre en cada build, sql-activar-legales.js usa lo que devuelve y pruebas/prueba_legal_paginas.js compara lo
+   que calcula con los archivos del repositorio. */
+const fs = require("node:fs"),
+  path = require("node:path"),
+  vm = require("node:vm"),
+  { createRequire } = require("node:module");
+const raiz = path.join(__dirname, "..");
+const FUENTE = path.join(raiz, "src", "legal", "index.ts");
+
+/* Compila src/legal y devuelve lo que exporta. react, react-dom y los módulos de Node no se empaquetan: se cargan de
+   app/node_modules al evaluar el resultado. esbuild quita los tipos pero no los comprueba; eso lo hacen `npm run typecheck` y
+   `next build`. */
+function cargarFuente() {
+  let esbuild;
+  try {
+    esbuild = require("esbuild");
+  } catch (e) {
+    throw new Error("esbuild no está instalado (cd app && npm ci): hace falta para generar los documentos legales");
+  }
+  const r = esbuild.buildSync({
+    entryPoints: [FUENTE],
+    bundle: true,
+    packages: "external",
+    platform: "node",
+    format: "cjs",
+    target: "node22",
+    jsx: "automatic",
+    write: false,
+    logLevel: "silent",
   });
-  vaciar();return salida.join("\n");
+  const modulo = { exports: {} };
+  const envoltura = vm.runInThisContext(
+    "(function (exports, require, module, __filename, __dirname) {" + r.outputFiles[0].text + "\n})",
+    { filename: FUENTE }
+  );
+  envoltura(modulo.exports, createRequire(FUENTE), modulo, FUENTE, path.dirname(FUENTE));
+  return modulo.exports;
 }
+
+/* Lo que se genera, sin escribirlo: { datos, archivos }. `archivos` va de la ruta (relativa a app/) al contenido. */
+function calcular() {
+  const fuente = cargarFuente();
+  const config = fuente.leerConfig(raiz);
+  if (config.publicado && require("./verificar-lanzamiento.js").pendientes(config).length)
+    throw new Error("Faltan decisiones legales para publicar.");
+  const documentos = fuente.leerDocumentos(raiz, config);
+  const datos = { config: config, documentos: documentos };
+  const archivos = {};
+  // served pages (public/legal); the sources stay in legal/
+  for (const tipo of fuente.TIPOS)
+    archivos["public/legal/" + tipo + ".html"] = fuente.paginaLegal(documentos[tipo], config.publicado);
+  archivos["public/js/09-legal-documentos.js"] = fuente.scriptLegales(datos);
+  archivos["legal/manifest.json"] = JSON.stringify(fuente.manifiesto(documentos), null, 2) + "\n";
+  return { datos: datos, archivos: archivos };
+}
+
 function generar() {
-  var c = JSON.parse(fs.readFileSync(path.join(raiz,"legal/config.json"),"utf8"));
-  if(c.publicado && require("./verificar-lanzamiento.js").pendientes(c).length) throw new Error("Faltan decisiones legales para publicar.");
-  var docs = {}, nombres = { terminos:"Términos / Terms", privacidad:"Privacidad / Privacy", cookies:"Cookies", reembolsos:"Reembolsos / Refunds" };
-  Object.keys(nombres).forEach(function (k) {
-    var texto = fs.readFileSync(path.join(raiz,"legal",k+".md"),"utf8").replace(/\r\n/g,"\n").replace(/\{\{(\w+)\}\}/g,function (_, clave) {
-      return c[clave] || "[PENDIENTE: " + clave + "]";
-    });
-    var sha = crypto.createHash("sha256").update(texto,"utf8").digest("hex");
-    if(c.publicado && /PENDIENTE|BORRADOR/i.test(texto)) throw new Error("Documento sin finalizar: "+k);
-    docs[k] = { id:k+"-"+c.version, titulo:nombres[k], sha256:sha, texto:texto, html:html(texto) };
-    var pagina = '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-      (!c.publicado ? '<meta name="robots" content="noindex">' : '') + '<title>Routero · '+nombres[k]+'</title>' +
-      '<style>body{max-width:52rem;margin:2rem auto;padding:0 1.2rem;font:18px/1.6 system-ui;color:#142b36;background:#fff}a{color:#065a70}nav{display:flex;gap:1rem;flex-wrap:wrap}h1{line-height:1.2}p{overflow-wrap:anywhere}</style>' +
-      '<nav aria-label="Legal"><a href="../index.html">Routero</a>' + Object.keys(nombres).map(function(x){return '<a href="'+x+'.html">'+nombres[x]+'</a>';}).join("") +
-      '</nav><main>'+docs[k].html+'</main><footer><small>Documento '+esc(docs[k].id)+' · SHA-256 '+sha+'</small></footer></html>\n';
-    fs.writeFileSync(path.join(raiz,"public/legal",k+".html"),pagina);   // served page (public/legal); sources stay in legal/
-  });
-  var datos = { config:c, documentos:docs };
-  fs.writeFileSync(path.join(raiz,"public/js/09-legal-documentos.js"),"/* Generado con node herramientas/generar-legales.js. Editar legal/*.md y config.json. */\nvar LP = window.LP = window.LP || {};\nLP.LEGALES = "+JSON.stringify(datos)+";\n");
-  fs.writeFileSync(path.join(raiz,"legal/manifest.json"),JSON.stringify(Object.keys(docs).map(function(k){return {tipo:k,id:docs[k].id,sha256:docs[k].sha256};}),null,2)+"\n");
-  return datos;
+  const r = calcular();
+  for (const rel of Object.keys(r.archivos)) fs.writeFileSync(path.join(raiz, rel), r.archivos[rel]);
+  return r.datos;
 }
-if (require.main === module) { generar(); console.log("✓ Documentos legales y huellas generados"); }
+
+if (require.main === module) {
+  generar();
+  console.log("✓ Documentos legales y huellas generados");
+}
 module.exports = generar;
+module.exports.calcular = calcular;
+module.exports.cargarFuente = cargarFuente;

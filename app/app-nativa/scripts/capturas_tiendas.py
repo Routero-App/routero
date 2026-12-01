@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """
-pruebas/capturas_tiendas.py — Capturas de pantalla para App Store Connect y Google Play, SOLO con material inventado.
+app-nativa/scripts/capturas_tiendas.py — Capturas de pantalla para App Store Connect y Google Play, SOLO con material inventado.
+Es una herramienta, no una prueba: genera las imágenes de app-nativa/capturas/ (ver TIENDAS.md).
 
-Uso:  python3 pruebas/capturas_tiendas.py [carpeta_de_salida]        (por omisión app-nativa/capturas/)
+Uso (desde app/):  python3 app-nativa/scripts/capturas_tiendas.py [carpeta_de_salida]        (por omisión app-nativa/capturas/)
 
 Qué hace
   1. Copia la app a una carpeta temporal y corre allí `node build.js` (the app source only carries the neutral seed: no catalog,
@@ -20,9 +21,9 @@ import os, re, sys, shutil, subprocess, tempfile
 from playwright.sync_api import sync_playwright
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-RAIZ = os.path.dirname(AQUI)
-sys.path.insert(0, AQUI)
-import e2e_login as L   # noqa: E402  (servidor Supabase simulado)
+RAIZ = os.path.dirname(os.path.dirname(AQUI))   # app/
+sys.path.insert(0, os.path.join(RAIZ, "pruebas"))
+import e2e_login as L   # noqa: E402  (servidor Supabase simulado, el de las pruebas)
 
 SALIDA = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(RAIZ, "app-nativa", "capturas")
 SEMILLA = 20261201
@@ -41,16 +42,30 @@ PANTALLAS = [      # archivo, ruta
 ]
 
 
+def copiar_dependencias(origen, destino):
+    """node_modules entra en la copia con archivos de verdad, no como un enlace simbólico: Turbopack (Next 16) no resuelve
+    dependencias enlazadas hacia fuera de la carpeta del proyecto, y el armado fallaba con "Could not find the Next.js package".
+    Enlaces duros cuando el sistema de archivos los permite (al instante y sin ocupar disco); si no, copia. El armado no
+    escribe dentro de node_modules, así que los archivos del repositorio no cambian."""
+    def enlazar(src, dst):
+        try:
+            os.link(src, dst)
+        except OSError:
+            shutil.copy2(src, dst)
+    shutil.copytree(origen, destino, symlinks=True, copy_function=enlazar)
+
+
 def armar_neutro():
     tmp = tempfile.mkdtemp(prefix="routero-capturas-")
     dst = os.path.join(tmp, "repo")
     ignorar = shutil.ignore_patterns(".git", "node_modules", "app-nativa", "dist", "capturas", "__pycache__", "www", "android", "ios", ".env", "out", ".next")
     shutil.copytree(RAIZ, dst, ignore=ignorar)
-    os.symlink(os.path.join(RAIZ, "node_modules"), os.path.join(dst, "node_modules"))   # build.js now renders the page with Next (next/react live in node_modules)
+    copiar_dependencias(os.path.join(RAIZ, "node_modules"), os.path.join(dst, "node_modules"))   # build.js renders the page with Next (next/react live in node_modules)
     entorno = {k: v for k, v in os.environ.items() if not k.startswith("ROUTERO_")}   # login configured by the test (fake Supabase)
     for cmd in (["node", "build.js"],):
         r = subprocess.run(cmd, cwd=dst, capture_output=True, text=True, env=entorno)
         if r.returncode != 0:
+            shutil.rmtree(tmp, ignore_errors=True)   # no dejar la copia (con sus dependencias) en la carpeta temporal
             raise SystemExit("falló %s:\n%s%s" % (" ".join(cmd), r.stdout[-800:], r.stderr[-800:]))
     return tmp, os.path.join(dst, "dist", "index.html")
 
@@ -105,7 +120,7 @@ def correr(url, nav):
                         return { productoId: p.id, varianteId: v.id, descripcion: p.nombre + ' ' + (v.tamano || ''), cajas: cajas, precio: v.precio, unidades: v.unidades }; });
                     const venta = D.registrarVenta({ tipo: 'venta', clienteId: cl.id, lineas: lineas }, { metodo: 'Efectivo', monto: 5000, recibido: 5000 });
                     const v = (venta && venta.id) ? venta : D.ventas().slice(-1)[0];
-                    v.demo = false; v.notas = ''; v.invoice = 'INV-1007';      // en el recibo, la franja TEST PAGE es solo para ventas de prueba
+                    v.demo = false; v.notas = ''; v.invoice = 'INV-1007';      // en el recibo, la franja «*** TEST - NO VALUE ***» es solo para ventas de prueba
                     LP.impresion.vistaPrevia({ tipo: 'venta', id: v.id }); }""")
                 pg.wait_for_selector(".modal #vp-papel")
             else:

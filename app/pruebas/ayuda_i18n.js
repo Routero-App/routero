@@ -3,7 +3,9 @@
    Las pruebas que quieren ver otro idioma pasan preparar(ctx, "en") o llaman LP.i18n.cambiar("en"). Uso:
      vm.createContext(ctx); require("./ayuda_i18n").preparar(ctx); */
 "use strict";
-var fs = require("fs"), path = require("path"), vm = require("vm");
+var fs = require("fs"),
+  path = require("path"),
+  vm = require("vm");
 var JS = path.join(__dirname, "..", "public", "js");
 exports.ARCHIVOS = ["03-i18n.js", "i18n/en.js", "i18n/es.js"];
 exports.preparar = function (ctx, idioma) {
@@ -11,8 +13,19 @@ exports.preparar = function (ctx, idioma) {
   /* Muchas pruebas arman su propio ctx.LP = { datos: … } DESPUÉS de crear el contexto: el accesor mezcla lo que asignen con el LP que ya trae
      el núcleo de idiomas (en vez de reemplazarlo). */
   var guardado = ctx.LP || {};
-  Object.defineProperty(ctx, "LP", { configurable: true, enumerable: true, get: function () { return guardado; }, set: function (v) { if (v !== guardado) Object.assign(guardado, v); } });
+  Object.defineProperty(ctx, "LP", {
+    configurable: true,
+    enumerable: true,
+    get: function () {
+      return guardado;
+    },
+    set: function (v) {
+      if (v !== guardado) Object.assign(guardado, v);
+    },
+  });
   ctx.LP_IDIOMA_INICIAL = idioma || "es";
-  exports.ARCHIVOS.forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(JS, f), "utf8"), ctx, { filename: f }); });
+  exports.ARCHIVOS.forEach(function (f) {
+    vm.runInContext(fs.readFileSync(path.join(JS, f), "utf8"), ctx, { filename: f });
+  });
   return ctx;
 };

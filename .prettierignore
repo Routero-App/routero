@@ -1,0 +1,47 @@
+# What Prettier must not touch. One list for the whole repository: the scripts of app/ and venta/ point here.
+# Build output, node_modules and the rest of .gitignore are skipped as well (the scripts pass the .gitignore files).
+
+# --- Generated files: their tool rewrites them on every build, so formatting them would dirty the tree
+app/public/legal/
+app/public/js/00-datos-semilla.js
+app/public/js/00-plantillas-datos.js
+app/public/js/09-legal-documentos.js
+app/legal/manifest.json
+app/legal/activar-legales.sql
+app/auditoria/imagenes.json
+venta/datos/planes.json
+app/AGENTS.md
+venta/AGENTS.md
+next-env.d.ts
+
+# --- Third-party code
+app/public/js/vendor/
+app/pruebas/vendor/
+
+# --- Legal sources: the SHA-256 of their text is what users accept; not one byte may change
+app/legal/*.md
+
+# --- Build output and store screenshots
+app/out/
+app/dist/
+venta/out/
+venta/dist/
+app/app-nativa/capturas/
+
+# --- Database: the consolidated schema (~324 KB) and the rest of supabase/ are not reformatted in this pass
+supabase/
+
+# --- Confidential pilot data
+privado/
+
+# --- Archived documents stay as they were written
+docs/archivo/
+
+# --- HTML: whitespace is significant and the only hand-written pages are test fixtures
+*.html
+
+# --- Sales-site stylesheet: the published file name is a hash of this source, so reformatting it would change the URL
+venta/public/css/sitio.css
+
+# --- Prettier's own configuration (as JSON5 it would gain a trailing comma that strict JSON readers reject)
+.prettierrc

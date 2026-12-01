@@ -37,16 +37,6 @@
       "fuente": "estandar"
     }
   },
-  "categorias": [
-    "Alimentos",
-    "Bebidas",
-    "Limpieza",
-    "Otros"
-  ],
-  "perfilesSugeridos": [
-    "Administración",
-    "Caja",
-    "Ventas",
-    "Reparto"
-  ]
+  "categorias": ["Alimentos", "Bebidas", "Limpieza", "Otros"],
+  "perfilesSugeridos": ["Administración", "Caja", "Ventas", "Reparto"]
 }

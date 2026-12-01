@@ -1,5 +1,5 @@
 """
-pruebas/ayuda_pagina.py — la página de la app (el antiguo app/index.html) ahora la genera Next.js (src/pages/_document.jsx).
+pruebas/ayuda_pagina.py — la página de la app (el antiguo app/index.html) ahora la genera Next.js (src/pages/_document.tsx).
 Las pruebas del modo "index" abren/sirven el resultado renderizado: app/out/ (exportación estática de Next, sin minificar, con
 copia de todo lo de public/: js/, css/, iconos/, legal/, sw.js, manifest.webmanifest). Equivalente en Node: ayuda_pagina.js.
 

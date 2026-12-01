@@ -17,8 +17,8 @@ Repita lo mismo en el proyecto de producción cuando exista.
 
 ## Rutas de redirección que usa el código
 
-- Confirmación de correo (`signUp`, `app/js/15-login.js`): en la web vuelve a `origin + pathname` de la página actual (raíz `https://app.routerodispatch.com/`), con `?invitacion=<código>` si se registró con una invitación. En la app nativa vuelve a `app.routero://auth`.
-- Recuperar contraseña (`resetPasswordForEmail`, `app/js/15-login.js`): web `https://app.routerodispatch.com/`; nativa `app.routero://auth`.
+- Confirmación de correo (`signUp`, `app/public/js/15-login.js`): en la web vuelve a `origin + pathname` de la página actual (raíz `https://app.routerodispatch.com/`), con `?invitacion=<código>` si se registró con una invitación. En la app nativa vuelve a `app.routero://auth`.
+- Recuperar contraseña (`resetPasswordForEmail`, `app/public/js/15-login.js`): web `https://app.routerodispatch.com/`; nativa `app.routero://auth`.
 - Enlace de invitación (se arma en la app, no pasa por Supabase): `https://app.routerodispatch.com/#/invitacion/<código>`.
 
 Todas caen bajo `https://app.routerodispatch.com/**` o `app.routero://**`, así que esos dos patrones bastan.

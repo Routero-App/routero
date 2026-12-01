@@ -23,10 +23,19 @@ const build = String(parseInt(process.env.ROUTERO_BUILD_NUMBER || "1", 10) || 1)
 const quiere = process.argv.slice(2);
 const todas = !quiere.includes("--android") && !quiere.includes("--ios");
 
-function leer(rel) { return fs.readFileSync(path.join(APP, rel), "utf8"); }
-function escribir(rel, t) { fs.writeFileSync(path.join(APP, rel), t); }
-function existe(rel) { return fs.existsSync(path.join(APP, rel)); }
-function falla(m) { console.error("✗ " + m); process.exit(1); }
+function leer(rel) {
+  return fs.readFileSync(path.join(APP, rel), "utf8");
+}
+function escribir(rel, t) {
+  fs.writeFileSync(path.join(APP, rel), t);
+}
+function existe(rel) {
+  return fs.existsSync(path.join(APP, rel));
+}
+function falla(m) {
+  console.error("✗ " + m);
+  process.exit(1);
+}
 function antesDe(texto, marca, nuevo, rel) {
   const i = texto.lastIndexOf(marca);
   if (i < 0) falla(rel + ": no se encontró " + marca + " (¿cambió la plantilla de Capacitor?)");
@@ -35,53 +44,76 @@ function antesDe(texto, marca, nuevo, rel) {
 
 /* ------------------------------ Android ------------------------------ */
 function android() {
-  const man = "android/app/src/main/AndroidManifest.xml", grd = "android/app/build.gradle";
-  if (!existe(man)) { console.log("· android/ no existe: npx cap add android"); return; }
+  const man = "android/app/src/main/AndroidManifest.xml",
+    grd = "android/app/build.gradle";
+  if (!existe(man)) {
+    console.log("· android/ no existe: npx cap add android");
+    return;
+  }
   let t = leer(man);
   if (!new RegExp('applicationId "' + identidad.appId.replace(/\./g, "\\.") + '"').test(leer(grd)))
     falla("android/ se generó con otro appId. Borre android/ y corra de nuevo: npx cap add android");
 
   if (!t.includes("routero:enlaces")) {
-    t = antesDe(t, "</activity>",
-      '    <!-- routero:enlaces — vuelve a la app desde el correo de Supabase y desde Star PassPRNT (esquema = appId) -->\n' +
-      '            <intent-filter>\n' +
-      '                <action android:name="android.intent.action.VIEW" />\n' +
-      '                <category android:name="android.intent.category.DEFAULT" />\n' +
-      '                <category android:name="android.intent.category.BROWSABLE" />\n' +
-      '                <data android:scheme="' + identidad.appId + '" />\n' +
-      '            </intent-filter>\n\n        ', man);
-    t = antesDe(t, "</manifest>",
-      '    <!-- routero:consulta — Android 11+: permite ver si Star PassPRNT está instalada -->\n' +
-      '    <queries>\n' +
-      '        <intent>\n' +
-      '            <action android:name="android.intent.action.VIEW" />\n' +
-      '            <data android:scheme="starpassprnt" />\n' +
-      '        </intent>\n' +
-      '    </queries>\n', man);
+    t = antesDe(
+      t,
+      "</activity>",
+      "    <!-- routero:enlaces — vuelve a la app desde el correo de Supabase y desde Star PassPRNT (esquema = appId) -->\n" +
+        "            <intent-filter>\n" +
+        '                <action android:name="android.intent.action.VIEW" />\n' +
+        '                <category android:name="android.intent.category.DEFAULT" />\n' +
+        '                <category android:name="android.intent.category.BROWSABLE" />\n' +
+        '                <data android:scheme="' +
+        identidad.appId +
+        '" />\n' +
+        "            </intent-filter>\n\n        ",
+      man
+    );
+    t = antesDe(
+      t,
+      "</manifest>",
+      "    <!-- routero:consulta — Android 11+: permite ver si Star PassPRNT está instalada -->\n" +
+        "    <queries>\n" +
+        "        <intent>\n" +
+        '            <action android:name="android.intent.action.VIEW" />\n' +
+        '            <data android:scheme="starpassprnt" />\n' +
+        "        </intent>\n" +
+        "    </queries>\n",
+      man
+    );
     t = t.replace('android:allowBackup="true"', 'android:allowBackup="false"');
     escribir(man, t);
   }
 
   let g = leer(grd);
   if (!g.includes("routero:firma")) {
-    g = g.replace(/versionCode \d+/, "versionCode " + build).replace(/versionName "[^"]*"/, 'versionName "' + versionName + '"');
-    g = g.replace(/(\n    buildTypes \{)/,
-      '\n    // routero:firma — Codemagic (android_signing) deja la llave en estas variables; sin ellas el release sale sin firmar\n' +
-      '    signingConfigs {\n' +
-      '        release {\n' +
-      '            if (System.getenv("CM_KEYSTORE_PATH")) {\n' +
-      '                storeFile file(System.getenv("CM_KEYSTORE_PATH"))\n' +
-      '                storePassword System.getenv("CM_KEYSTORE_PASSWORD")\n' +
-      '                keyAlias System.getenv("CM_KEY_ALIAS")\n' +
-      '                keyPassword System.getenv("CM_KEY_PASSWORD")\n' +
-      '            }\n' +
-      '        }\n' +
-      '    }$1');
-    g = g.replace(/(release \{\n)(\s+minifyEnabled false)/, '$1            if (System.getenv("CM_KEYSTORE_PATH")) { signingConfig signingConfigs.release }\n$2');
+    g = g
+      .replace(/versionCode \d+/, "versionCode " + build)
+      .replace(/versionName "[^"]*"/, 'versionName "' + versionName + '"');
+    g = g.replace(
+      /(\n    buildTypes \{)/,
+      "\n    // routero:firma — Codemagic (android_signing) deja la llave en estas variables; sin ellas el release sale sin firmar\n" +
+        "    signingConfigs {\n" +
+        "        release {\n" +
+        '            if (System.getenv("CM_KEYSTORE_PATH")) {\n' +
+        '                storeFile file(System.getenv("CM_KEYSTORE_PATH"))\n' +
+        '                storePassword System.getenv("CM_KEYSTORE_PASSWORD")\n' +
+        '                keyAlias System.getenv("CM_KEY_ALIAS")\n' +
+        '                keyPassword System.getenv("CM_KEY_PASSWORD")\n' +
+        "            }\n" +
+        "        }\n" +
+        "    }$1"
+    );
+    g = g.replace(
+      /(release \{\n)(\s+minifyEnabled false)/,
+      '$1            if (System.getenv("CM_KEYSTORE_PATH")) { signingConfig signingConfigs.release }\n$2'
+    );
     if (!g.includes("signingConfigs.release")) falla(grd + ": no se pudo agregar la firma de release");
     escribir(grd, g);
   } else {
-    g = g.replace(/versionCode \d+/, "versionCode " + build).replace(/versionName "[^"]*"/, 'versionName "' + versionName + '"');
+    g = g
+      .replace(/versionCode \d+/, "versionCode " + build)
+      .replace(/versionName "[^"]*"/, 'versionName "' + versionName + '"');
     escribir(grd, g);
   }
   console.log("✓ Android listo (appId " + identidad.appId + ", versión " + versionName + " build " + build + ")");
@@ -89,29 +121,44 @@ function android() {
 
 /* -------------------------------- iOS -------------------------------- */
 function ios() {
-  const plist = "ios/App/App/Info.plist", pbx = "ios/App/App.xcodeproj/project.pbxproj";
-  if (!existe(plist)) { console.log("· ios/ no existe: npx cap add ios"); return; }
-  let p = leer(plist), x = leer(pbx);
+  const plist = "ios/App/App/Info.plist",
+    pbx = "ios/App/App.xcodeproj/project.pbxproj";
+  if (!existe(plist)) {
+    console.log("· ios/ no existe: npx cap add ios");
+    return;
+  }
+  let p = leer(plist),
+    x = leer(pbx);
   if (!x.includes("PRODUCT_BUNDLE_IDENTIFIER = " + identidad.appId + ";"))
     falla("ios/ se generó con otro appId. Borre ios/ y corra de nuevo: npx cap add ios");
 
   if (!p.includes("routero:enlaces")) {
-    p = antesDe(p, "</dict>\n</plist>",
-      '\t<!-- routero:enlaces -->\n' +
-      '\t<key>CFBundleURLTypes</key>\n\t<array>\n\t\t<dict>\n\t\t\t<key>CFBundleURLName</key>\n\t\t\t<string>' + identidad.appId + '</string>\n' +
-      '\t\t\t<key>CFBundleURLSchemes</key>\n\t\t\t<array>\n\t\t\t\t<string>' + identidad.appId + '</string>\n\t\t\t</array>\n\t\t</dict>\n\t</array>\n' +
-      '\t<key>LSApplicationQueriesSchemes</key>\n\t<array>\n\t\t<string>starpassprnt</string>\n\t</array>\n' +
-      '\t<key>NSCameraUsageDescription</key>\n\t<string>Routero uses the camera only when you take a photo of a product or your company logo. / Routero usa la cámara solo cuando usted toma una foto de un producto o del logo de su empresa.</string>\n' +
-      '\t<key>NSPhotoLibraryUsageDescription</key>\n\t<string>Routero uses your photos only when you choose an image for a product or your company logo. / Routero usa sus fotos solo cuando usted elige una imagen para un producto o para el logo de su empresa.</string>\n' +
-      '\t<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>\n', plist);
+    p = antesDe(
+      p,
+      "</dict>\n</plist>",
+      "\t<!-- routero:enlaces -->\n" +
+        "\t<key>CFBundleURLTypes</key>\n\t<array>\n\t\t<dict>\n\t\t\t<key>CFBundleURLName</key>\n\t\t\t<string>" +
+        identidad.appId +
+        "</string>\n" +
+        "\t\t\t<key>CFBundleURLSchemes</key>\n\t\t\t<array>\n\t\t\t\t<string>" +
+        identidad.appId +
+        "</string>\n\t\t\t</array>\n\t\t</dict>\n\t</array>\n" +
+        "\t<key>LSApplicationQueriesSchemes</key>\n\t<array>\n\t\t<string>starpassprnt</string>\n\t</array>\n" +
+        "\t<key>NSCameraUsageDescription</key>\n\t<string>Routero uses the camera only when you take a photo of a product or your company logo. / Routero usa la cámara solo cuando usted toma una foto de un producto o del logo de su empresa.</string>\n" +
+        "\t<key>NSPhotoLibraryUsageDescription</key>\n\t<string>Routero uses your photos only when you choose an image for a product or your company logo. / Routero usa sus fotos solo cuando usted elige una imagen para un producto o para el logo de su empresa.</string>\n" +
+        "\t<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>\n",
+      plist
+    );
     escribir(plist, p);
   }
-  x = x.replace(/MARKETING_VERSION = [^;]+;/g, "MARKETING_VERSION = " + versionName + ";")
-       .replace(/CURRENT_PROJECT_VERSION = [^;]+;/g, "CURRENT_PROJECT_VERSION = " + build + ";");
+  x = x
+    .replace(/MARKETING_VERSION = [^;]+;/g, "MARKETING_VERSION = " + versionName + ";")
+    .replace(/CURRENT_PROJECT_VERSION = [^;]+;/g, "CURRENT_PROJECT_VERSION = " + build + ";");
   escribir(pbx, x);
   console.log("✓ iOS listo (Bundle ID " + identidad.appId + ", versión " + versionName + " build " + build + ")");
 }
 
-if (!/^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*)+$/.test(identidad.appId)) falla("identidad.json: appId no válido (" + identidad.appId + ")");
+if (!/^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*)+$/.test(identidad.appId))
+  falla("identidad.json: appId no válido (" + identidad.appId + ")");
 if (todas || quiere.includes("--android")) android();
 if (todas || quiere.includes("--ios")) ios();

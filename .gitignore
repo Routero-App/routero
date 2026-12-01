@@ -1,11 +1,22 @@
 node_modules/
 dist/
+# Next.js build folder, wherever `next` was run (app/ and venta/ are the projects; one at the repository root is a mistake)
+.next/
+# TypeScript: Next.js writes next-env.d.ts on every build, dev run or `next typegen` (its docs say not to commit it);
+# tsc writes *.tsbuildinfo because the tsconfig files are incremental
+next-env.d.ts
+*.tsbuildinfo
 *.log
 .env
 .env.*
 !.env.example
 __pycache__/
 *.pyc
+.pytest_cache/
+.venv/
+# operating-system files
+.DS_Store
+Thumbs.db
 # test screenshots and legacy output folders
 app/pruebas/capturas/
 dist-venta/

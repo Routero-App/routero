@@ -12,21 +12,21 @@ module.exports = {
   // Sin server.url (solo para desarrollo con recarga en vivo; no es para producción): la app lleva sus archivos dentro.
   // Se dejan los esquemas por omisión: Android https://localhost, iOS capacitor://localhost.
   android: {
-    allowMixedContent: false
+    allowMixedContent: false,
   },
   ios: {
     contentInset: "always",
-    limitsNavigationsToAppBoundDomains: false
+    limitsNavigationsToAppBoundDomains: false,
   },
   plugins: {
     SplashScreen: {
-      launchShowDuration: 0,       // la pantalla de arranque propia de la app (index.html) tapa la carga; esta se quita al instante
+      launchShowDuration: 0, // la pantalla de arranque propia de la app (index.html) tapa la carga; esta se quita al instante
       launchAutoHide: true,
-      backgroundColor: "#12263F"
+      backgroundColor: "#12263F",
     },
     StatusBar: {
       style: "DARK",
-      backgroundColor: "#12263F"
-    }
-  }
+      backgroundColor: "#12263F",
+    },
+  },
 };

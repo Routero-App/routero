@@ -37,16 +37,6 @@
       "fuente": "estandar"
     }
   },
-  "categorias": [
-    "Vasos",
-    "Platos",
-    "Cubiertos",
-    "Empaques"
-  ],
-  "perfilesSugeridos": [
-    "Administración",
-    "Ventas",
-    "Almacén",
-    "Reparto"
-  ]
+  "categorias": ["Vasos", "Platos", "Cubiertos", "Empaques"],
+  "perfilesSugeridos": ["Administración", "Ventas", "Almacén", "Reparto"]
 }

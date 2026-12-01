@@ -10,24 +10,31 @@
                                                     fails and Cloudflare does not publish.
    (Until the Cloudflare settings are switched, the repository root keeps the old command `node herramientas/build-pages.js app`,
    a shim that runs this script and copies the result to the old output folder.) */
-const cp = require("node:child_process"), path = require("node:path");
+const cp = require("node:child_process"),
+  path = require("node:path");
 const RAIZ = path.join(__dirname, "..");
 const PASOS = {
-  app: [
-    ["build.js"],
-    ["herramientas/escribir-cabeceras.js"],
-    ["herramientas/verificar-sitio-publicado.js"]
-  ]
+  app: [["build.js"], ["herramientas/escribir-cabeceras.js"], ["herramientas/verificar-sitio-publicado.js"]],
 };
 module.exports = { PASOS };
 
 if (require.main === module) {
   const cual = process.argv[2] || "app";
-  if (!PASOS[cual]) { console.error("Uso: node herramientas/build-pages.js [app]   (la web de venta se arma en venta/)"); process.exit(2); }
+  if (!PASOS[cual]) {
+    console.error("Uso: node herramientas/build-pages.js [app]   (la web de venta se arma en venta/)");
+    process.exit(2);
+  }
   for (const [script, ...args] of PASOS[cual]) {
     console.log("→ node " + [script].concat(args).join(" "));
-    const r = cp.spawnSync(process.execPath, [script].concat(args), { cwd: RAIZ, stdio: "inherit", env: Object.assign({}, process.env, { ROUTERO_PUBLICO: "1" }) });
-    if (r.status !== 0) { console.error("✗ Falló: node " + script + " (código " + r.status + ")"); process.exit(r.status || 1); }
+    const r = cp.spawnSync(process.execPath, [script].concat(args), {
+      cwd: RAIZ,
+      stdio: "inherit",
+      env: Object.assign({}, process.env, { ROUTERO_PUBLICO: "1" }),
+    });
+    if (r.status !== 0) {
+      console.error("✗ Falló: node " + script + " (código " + r.status + ")");
+      process.exit(r.status || 1);
+    }
   }
   console.log("✓ Build de Pages (app) listo en dist/sitio");
 }

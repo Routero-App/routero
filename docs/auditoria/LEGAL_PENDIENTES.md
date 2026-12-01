@@ -16,23 +16,23 @@ en `legal/config.json`. No hace falta publicar SSN ni pedirlo a los usuarios.
 
 ## Qué se implementa y qué queda por cerrar
 
-| Área | Medida o hallazgo | Pendiente antes del lanzamiento |
-|---|---|---|
-| Documentos | Términos, privacidad, cookies y reembolsos en español e inglés, versiones y SHA-256 | Completar operador; revisión de abogado de NJ/NY/PA; aprobar textos definitivos |
-| Aceptación | Casillas separadas, sin marcar, enlaces a cada documento; privacidad es lectura, no marketing | Publicar versiones finales mediante migración NUEVA y activar vigencia |
-| Evidencia | Usuario Auth, empresa autorizada, contexto, ambas decisiones, método y hash; fecha del servidor; idempotencia y RLS | Política aprobada de conservación, exportación probatoria y eliminación legal controlada |
-| Identidad | Alta inicial se distingue de correo confirmado; eventos autenticados posteriores | Verificar configuración de confirmación de email y condiciones del proveedor |
-| Offline | Fecha del dispositivo declarada; registro pendiente se conserva antes del cambio y luego recibe fecha del servidor | Supervisar pendientes; la hora local no prueba fecha de aceptación en servidor |
-| Formularios | Cuenta/login/invitación y ficha de cliente: dos controles del usuario que opera | Aplicar el componente a futuros formularios públicos/contacto/checkout antes de publicarlos |
-| Recuperación/derechos | No se condicionan a aceptar condiciones nuevas | Canal de privacidad operativo y procedimiento de identidad proporcional |
-| Cookies | Sin analítica/publicidad en el código revisado; localStorage/IndexedDB/caché funcionales | Revisar cookies y cabeceras reales de Netlify/Supabase en producción; revisar antes de añadir terceros |
-| Datos | Nombre visible de cuenta opcional; no documento/SSN/fecha completa/tarjeta; campos adicionales de cliente opcionales | Inventario de datos del servidor, plazos, respaldo, dispositivos compartidos y borrado |
-| Imágenes | 300 fotos de catálogo tienen origen en PDF pero no licencia acreditada; logo y SVG requieren acreditar autoría | Obtener permisos/cesión/licencias o sustituir; no reutilizar fotos del piloto en marketing |
-| Cobros | No hay checkout ni cargos nuevos | Fijar planes, impuestos, precio inicial vs recurrente, renovación, consentimientos específicos, cancelación simple y confirmaciones |
-| Reembolsos | Borrador sin imponer “no reembolsos” ni una garantía comercial inventada | Elegir plazo voluntario, tratamiento del acceso inicial, periodos usados y circuito de incidencias |
-| Proveedores | Netlify, Supabase; Google/WhatsApp/mapas/impresión solo según función | Contratos/DPA, subencargados, regiones, transferencias, controles, retención y respuesta a incidentes |
-| Seguridad | Aislamiento y permisos existentes, autenticación y evidencias mínimas | Programa documentado de seguridad, revisión de dependencias, vulnerabilidades, respaldos y simulacro de brecha |
-| Accesibilidad | Etiquetas, enlaces, foco y contraste básicos en nuevas pantallas | Auditoría WCAG y obligaciones de accesibilidad según servicio/usuarios |
+| Área                  | Medida o hallazgo                                                                                                    | Pendiente antes del lanzamiento                                                                                                     |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Documentos            | Términos, privacidad, cookies y reembolsos en español e inglés, versiones y SHA-256                                  | Completar operador; revisión de abogado de NJ/NY/PA; aprobar textos definitivos                                                     |
+| Aceptación            | Casillas separadas, sin marcar, enlaces a cada documento; privacidad es lectura, no marketing                        | Publicar versiones finales mediante migración NUEVA y activar vigencia                                                              |
+| Evidencia             | Usuario Auth, empresa autorizada, contexto, ambas decisiones, método y hash; fecha del servidor; idempotencia y RLS  | Política aprobada de conservación, exportación probatoria y eliminación legal controlada                                            |
+| Identidad             | Alta inicial se distingue de correo confirmado; eventos autenticados posteriores                                     | Verificar configuración de confirmación de email y condiciones del proveedor                                                        |
+| Offline               | Fecha del dispositivo declarada; registro pendiente se conserva antes del cambio y luego recibe fecha del servidor   | Supervisar pendientes; la hora local no prueba fecha de aceptación en servidor                                                      |
+| Formularios           | Cuenta/login/invitación y ficha de cliente: dos controles del usuario que opera                                      | Aplicar el componente a futuros formularios públicos/contacto/checkout antes de publicarlos                                         |
+| Recuperación/derechos | No se condicionan a aceptar condiciones nuevas                                                                       | Canal de privacidad operativo y procedimiento de identidad proporcional                                                             |
+| Cookies               | Sin analítica/publicidad en el código revisado; localStorage/IndexedDB/caché funcionales                             | Revisar cookies y cabeceras reales de Netlify/Supabase en producción; revisar antes de añadir terceros                              |
+| Datos                 | Nombre visible de cuenta opcional; no documento/SSN/fecha completa/tarjeta; campos adicionales de cliente opcionales | Inventario de datos del servidor, plazos, respaldo, dispositivos compartidos y borrado                                              |
+| Imágenes              | 300 fotos de catálogo tienen origen en PDF pero no licencia acreditada; logo y SVG requieren acreditar autoría       | Obtener permisos/cesión/licencias o sustituir; no reutilizar fotos del piloto en marketing                                          |
+| Cobros                | No hay checkout ni cargos nuevos                                                                                     | Fijar planes, impuestos, precio inicial vs recurrente, renovación, consentimientos específicos, cancelación simple y confirmaciones |
+| Reembolsos            | Borrador sin imponer “no reembolsos” ni una garantía comercial inventada                                             | Elegir plazo voluntario, tratamiento del acceso inicial, periodos usados y circuito de incidencias                                  |
+| Proveedores           | Netlify, Supabase; Google/WhatsApp/mapas/impresión solo según función                                                | Contratos/DPA, subencargados, regiones, transferencias, controles, retención y respuesta a incidentes                               |
+| Seguridad             | Aislamiento y permisos existentes, autenticación y evidencias mínimas                                                | Programa documentado de seguridad, revisión de dependencias, vulnerabilidades, respaldos y simulacro de brecha                      |
+| Accesibilidad         | Etiquetas, enlaces, foco y contraste básicos en nuevas pantallas                                                     | Auditoría WCAG y obligaciones de accesibilidad según servicio/usuarios                                                              |
 
 El negocio cliente suele ser responsable/controlador de sus clientes. Routero
 debe asumir sus obligaciones como proveedor/encargado en un **acuerdo de

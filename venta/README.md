@@ -2,13 +2,13 @@
 
 Sitio estático (HTML + CSS, **sin JavaScript en el navegador**) para vender Routero, generado con **Next.js** (`output: "export"`, Pages Router; solo se usa como generador: ninguna página incluye el runtime de React): inicio, precios, preguntas frecuentes, contacto y los documentos legales. En inglés, con selector a español (`/es/…`). Arquitectura prevista:
 
-| Dirección | Qué es |
-|---|---|
-| `routerodispatch.com` | **Esta web de venta** |
+| Dirección                 | Qué es                                       |
+| ------------------------- | -------------------------------------------- |
+| `routerodispatch.com`     | **Esta web de venta**                        |
 | `app.routerodispatch.com` | La app web (https://app.routerodispatch.com) |
-| Apps de las tiendas | Solo para iniciar sesión |
+| Apps de las tiendas       | Solo para iniciar sesión                     |
 
-El dominio aún no está comprado: las direcciones son **configuración** (`config.json`), no están escritas en las páginas.
+Las direcciones son **configuración** (`config.json`), no están escritas en las páginas. `config.json` ya apunta al dominio propio; lo que falta hacer a mano en los paneles está en [`../docs/DOMINIO.md`](../docs/DOMINIO.md).
 
 ## Carpeta
 
@@ -16,8 +16,9 @@ El dominio aún no está comprado: las direcciones son **configuración** (`conf
 venta/
   config.json          APP_URL (https://app.routerodispatch.com), SITE_URL, parámetro de alta, soporte, pagosHabilitados:false
   package.json         next@16.4.6, react y react-dom 19.2.9 (versiones exactas; package-lock.json con commit). Instalar: npm ci
+  tsconfig.json        TypeScript estricto para src/ y para paginas.js (con // @ts-check y JSDoc). Comprobar: npm run typecheck
   next.config.mjs      output: "export", trailingSlash: true
-  src/pages/           [[...ruta]].jsx (todas las páginas), 404.jsx y _document.jsx (escribe <html lang>, <head> y <body> tal como los arma el generador).
+  src/pages/           [[...ruta]].tsx (todas las páginas), 404.tsx y _document.tsx (escribe <html lang>, <head> y <body> tal como los arma el generador).
                        Cada página lleva unstable_runtimeJS = false: Next no escribe ningún <script>
   generador.js         Llama al código de siempre (paginas.js, experiencia.js, legal.js, colecciones.js) y entrega el HTML de cada URL a src/pages/ y a build.js
   build.js             node build.js  ->  dist/   (también: --salida carpeta). Ejecuta `next build` y convierte out/ en la carpeta publicada:
@@ -53,7 +54,7 @@ python3 venta/pruebas/e2e_sitio_venta.py [--capturas]   # prueba en Chrome (nece
 
 ## Botones y enlaces a la app
 
-- **Start free trial** y **Buy a plan** -> `APP_URL/?crear=1`. La app (`app/js/15-login.js`) abre directo la pestaña **Crear cuenta**, quita el parámetro de la dirección y respeta las invitaciones y las sesiones ya iniciadas (prueba: `app/pruebas/e2e_login_crear.py`). También acepta `#crear`.
+- **Start free trial** y **Buy a plan** -> `APP_URL/?crear=1`. La app (`app/public/js/15-login.js`) abre directo la pestaña **Crear cuenta**, quita el parámetro de la dirección y respeta las invitaciones y las sesiones ya iniciadas (prueba: `app/pruebas/e2e_login_crear.py`). También acepta `#crear`.
 - **Sign in** -> `APP_URL/`. **Delete account** (pie) -> `APP_URL/legal/eliminar-cuenta.html`.
 - "Buy a plan" hoy lleva al alta porque el cobro está apagado; la página de precios lo explica. Ver `COBROS.md`.
 
@@ -78,7 +79,7 @@ Salen de `datos/planes.json`, generado por `herramientas/generar-planes.js` desd
 Se publica en Cloudflare Pages. La configuración exacta está en
 [`../docs/DESPLIEGUE.md`](../docs/DESPLIEGUE.md): raíz = repositorio, build `node herramientas/build-pages.js venta`, salida `sitio-venta/dist` (compatibility shim; new settings in the root `README.md`),
 variables `NODE_VERSION=22`, `APP_URL=https://app.routerodispatch.com`, `SITE_URL=https://routerodispatch.com`.
-Además: en Supabase (Authentication -> URL Configuration) agregar `https://app.routerodispatch.com` a *Site URL / Redirect URLs*, y
+Además: en Supabase (Authentication -> URL Configuration) agregar `https://app.routerodispatch.com` a _Site URL / Redirect URLs_, y
 actualizar el enlace de eliminar cuenta que usan las tiendas cuando cambie la dirección de la app.
 
 ## Pruebas y CI

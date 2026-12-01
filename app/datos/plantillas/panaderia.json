@@ -37,16 +37,6 @@
       "fuente": "estandar"
     }
   },
-  "categorias": [
-    "Panes",
-    "Pasteles",
-    "Postres",
-    "Otros"
-  ],
-  "perfilesSugeridos": [
-    "Administración",
-    "Mostrador",
-    "Producción",
-    "Reparto"
-  ]
+  "categorias": ["Panes", "Pasteles", "Postres", "Otros"],
+  "perfilesSugeridos": ["Administración", "Mostrador", "Producción", "Reparto"]
 }

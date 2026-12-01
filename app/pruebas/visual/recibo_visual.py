@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Prueba visual de js/recibo.js con Chrome (Playwright).
+Revisión informativa: corre en el grupo "visual" (node pruebas/correr.js --grupo visual), no bloquea un pull request.
 
-Uso:  python3 pruebas/recibo_visual.py
+Uso:  python3 pruebas/visual/recibo_visual.py
 
 1. Genera con Node el HTML de varios documentos (venta 3" y 4", venta pagada con
    firma, recibo de pago, hoja de ruta, lista de carga, página de prueba).
@@ -23,8 +24,8 @@ import tempfile
 from playwright.sync_api import sync_playwright
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-RAIZ = os.path.dirname(AQUI)
-CAPTURAS = os.path.join(AQUI, "capturas")
+RAIZ = os.path.dirname(os.path.dirname(AQUI))        # app/
+CAPTURAS = os.path.join(RAIZ, "pruebas", "capturas")   # la misma carpeta de siempre (fuera de Git)
 os.makedirs(CAPTURAS, exist_ok=True)
 
 # Script de Node que arma los documentos de ejemplo y devuelve {nombre: {html, puntos, cols}}

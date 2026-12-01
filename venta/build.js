@@ -13,29 +13,46 @@ const cp = require("node:child_process");
 const { minCSS, minHTML } = require("./minificar.js");
 
 const aqui = __dirname;
-const raiz = path.join(aqui, "..", "app");   // shared with the web app: legal/ (documents and config.json) and public/iconos/
-const arg = n => { const i = process.argv.indexOf(n); return i >= 0 ? process.argv[i + 1] : null; };
+const raiz = path.join(aqui, "..", "app"); // shared with the web app: legal/ (documents and config.json) and public/iconos/
+const arg = (n) => {
+  const i = process.argv.indexOf(n);
+  return i >= 0 ? process.argv[i + 1] : null;
+};
 const salida = path.resolve(arg("--salida") || process.env.SALIDA_VENTA || path.join(aqui, "dist"));
 const next = path.join(aqui, "node_modules", "next", "dist", "bin", "next");
 
 function correrNext(args, extra) {
-  if (!fs.existsSync(next)) {   // Cloudflare runs `node herramientas/build-pages.js venta`, which does not install venta's dependencies
+  if (!fs.existsSync(next)) {
+    // Cloudflare runs `node herramientas/build-pages.js venta`, which does not install venta's dependencies
     console.log("→ npm ci (venta)");
-    const r = cp.spawnSync(process.platform === "win32" ? "npm.cmd" : "npm", ["ci", "--no-audit", "--no-fund"], { cwd: aqui, stdio: "inherit" });
+    const r = cp.spawnSync(process.platform === "win32" ? "npm.cmd" : "npm", ["ci", "--no-audit", "--no-fund"], {
+      cwd: aqui,
+      stdio: "inherit",
+    });
     if (r.status !== 0) throw new Error("npm ci falló en venta/");
   }
   return cp.spawnSync(process.execPath, [next, ...args], {
-    cwd: aqui, stdio: "inherit", env: Object.assign({}, process.env, { NEXT_TELEMETRY_DISABLED: "1", VENTA_RAIZ: aqui }, extra)
+    cwd: aqui,
+    stdio: "inherit",
+    env: Object.assign({}, process.env, { NEXT_TELEMETRY_DISABLED: "1", VENTA_RAIZ: aqui }, extra),
   });
 }
-const copiar = (de, a) => { fs.mkdirSync(path.dirname(a), { recursive: true }); fs.copyFileSync(de, a); };
+const copiar = (de, a) => {
+  fs.mkdirSync(path.dirname(a), { recursive: true });
+  fs.copyFileSync(de, a);
+};
 
 /* ---- vista previa: iconos compartidos (ignorados por git) + next dev ---- */
 if (process.argv.includes("--dev")) {
   copiar(path.join(raiz, "public", "iconos", "routero.svg"), path.join(aqui, "public", "img", "routero.svg"));
-  copiar(path.join(raiz, "public", "iconos", "icono-180.png"), path.join(aqui, "public", "img", "apple-touch-icon.png"));
+  copiar(
+    path.join(raiz, "public", "iconos", "icono-180.png"),
+    path.join(aqui, "public", "img", "apple-touch-icon.png")
+  );
   copiar(path.join(aqui, "public", "img", "favicon.ico"), path.join(aqui, "public", "favicon.ico"));
-  process.exit(correrNext(["dev", ...process.argv.slice(process.argv.indexOf("--dev") + 1)], { VENTA_DEV: "1" }).status || 0);
+  process.exit(
+    correrNext(["dev", ...process.argv.slice(process.argv.indexOf("--dev") + 1)], { VENTA_DEV: "1" }).status || 0
+  );
 }
 
 /* ---- 1. next build ---- */
@@ -49,20 +66,41 @@ process.env.VENTA_RAIZ = aqui;
 const g = cargar();
 
 /* ---- 2. out/ -> carpeta publicada ---- */
-const escribir = (rel, contenido) => { const f = path.join(salida, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, /\.html$/.test(rel) ? minHTML(String(contenido)) : contenido); };
+const escribir = (rel, contenido) => {
+  const f = path.join(salida, rel);
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, /\.html$/.test(rel) ? minHTML(String(contenido)) : contenido);
+};
 fs.rmSync(salida, { recursive: true, force: true });
 fs.mkdirSync(salida, { recursive: true });
 
 // Next writes <!DOCTYPE html><html lang><head>…</head><body class>…</body></html> on one line; put the generator's original line breaks back
-// and drop what Next appends after </html> because _document.jsx does not render <Main/> (an empty <div id="__next"> and the text "undefined").
+// and drop what Next appends after </html> because _document.tsx does not render <Main/> (an empty <div id="__next"> and the text "undefined").
 function reconstruir(archivo) {
   const crudo = fs.readFileSync(path.join(out, archivo), "utf8");
-  const m = /^<!DOCTYPE html><html lang="([^"]*)"><head>([\s\S]*)<\/head><body class="([^"]*)">([\s\S]*)<\/body><\/html>(?:<div id="__next"><\/div>)?(?:undefined)?$/.exec(crudo);
+  const m =
+    /^<!DOCTYPE html><html lang="([^"]*)"><head>([\s\S]*)<\/head><body class="([^"]*)">([\s\S]*)<\/body><\/html>(?:<div id="__next"><\/div>)?(?:undefined)?$/.exec(
+      crudo
+    );
   if (!m) throw new Error("Next escribió " + archivo + " con una estructura inesperada");
-  const pagina = '<!doctype html>\n<html lang="' + m[1] + '">\n<head>\n' + m[2] + '</head>\n<body class="' + m[3] + '">\n' + m[4] + "</body>\n</html>\n";
+  const pagina =
+    '<!doctype html>\n<html lang="' +
+    m[1] +
+    '">\n<head>\n' +
+    m[2] +
+    '</head>\n<body class="' +
+    m[3] +
+    '">\n' +
+    m[4] +
+    "</body>\n</html>\n";
   // no JavaScript, no Next markup, one charset and one viewport
-  if (/<script|__next|<noscript|_next\//i.test(pagina)) throw new Error(archivo + ": contiene scripts o marcas de Next");
-  if ((pagina.match(/<meta charset=/g) || []).length !== 1 || (pagina.match(/<meta name="viewport"/g) || []).length !== 1) throw new Error(archivo + ": charset/viewport duplicado");
+  if (/<script|__next|<noscript|_next\//i.test(pagina))
+    throw new Error(archivo + ": contiene scripts o marcas de Next");
+  if (
+    (pagina.match(/<meta charset=/g) || []).length !== 1 ||
+    (pagina.match(/<meta name="viewport"/g) || []).length !== 1
+  )
+    throw new Error(archivo + ": charset/viewport duplicado");
   return pagina;
 }
 for (const url of g.html.keys()) {
@@ -70,30 +108,70 @@ for (const url of g.html.keys()) {
   if (pagina !== g.html.get(url)) throw new Error("La página de Next no coincide con el generador: " + url);
   escribir(url.slice(1) + "index.html", pagina);
 }
-if (reconstruir("404/index.html") !== g.noEncontrada) throw new Error("La página 404 de Next no coincide con el generador");
+if (reconstruir("404/index.html") !== g.noEncontrada)
+  throw new Error("La página 404 de Next no coincide con el generador");
 escribir("404.html", g.noEncontrada);
 
 /* sitemap con alternativas de idioma, robots y cabeceras */
 const base = g.config.SITE_URL.replace(/\/$/, "");
-const claves = [...new Set(g.urls.map(u => u[0]))];
-escribir("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' +
-  claves.map(c => IDIOMAS.map(l => "  <url><loc>" + base + ruta(l, c) + "</loc>" + IDIOMAS.map(a => '<xhtml:link rel="alternate" hreflang="' + a + '" href="' + base + ruta(a, c) + '"/>').join("") +
-    '<xhtml:link rel="alternate" hreflang="x-default" href="' + base + ruta("en", c) + '"/></url>').join("\n")).join("\n") + "\n</urlset>\n");
+const claves = [...new Set(g.urls.map((u) => u[0]))];
+escribir(
+  "sitemap.xml",
+  '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' +
+    claves
+      .map((c) =>
+        IDIOMAS.map(
+          (l) =>
+            "  <url><loc>" +
+            base +
+            ruta(l, c) +
+            "</loc>" +
+            IDIOMAS.map(
+              (a) => '<xhtml:link rel="alternate" hreflang="' + a + '" href="' + base + ruta(a, c) + '"/>'
+            ).join("") +
+            '<xhtml:link rel="alternate" hreflang="x-default" href="' +
+            base +
+            ruta("en", c) +
+            '"/></url>'
+        ).join("\n")
+      )
+      .join("\n") +
+    "\n</urlset>\n"
+);
 escribir("robots.txt", "User-agent: *\nAllow: /\n\nSitemap: " + base + "/sitemap.xml\n");
-const csp = "default-src 'none'; script-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; " +
+const csp =
+  "default-src 'none'; script-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; " +
   "base-uri 'none'; form-action mailto:; frame-ancestors 'none'; upgrade-insecure-requests";
-escribir("_headers", "/*\n  Content-Security-Policy: " + csp + "\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n  Referrer-Policy: no-referrer\n" +
-  "  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()\n  Cross-Origin-Opener-Policy: same-origin\n  Strict-Transport-Security: max-age=31536000\n\n" +
-  "/css/*\n  Cache-Control: public, max-age=3600\n\n/fonts/*\n  Cache-Control: public, max-age=31536000, immutable\n\n/img/*\n  Cache-Control: public, max-age=86400\n");
+escribir(
+  "_headers",
+  "/*\n  Content-Security-Policy: " +
+    csp +
+    "\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n  Referrer-Policy: no-referrer\n" +
+    "  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()\n  Cross-Origin-Opener-Policy: same-origin\n  Strict-Transport-Security: max-age=31536000\n\n" +
+    "/css/*\n  Cache-Control: public, max-age=3600\n\n/fonts/*\n  Cache-Control: public, max-age=31536000, immutable\n\n/img/*\n  Cache-Control: public, max-age=86400\n"
+);
 
 /* recursos */
 // Mantener la ruta anterior para páginas abiertas antes de esta publicación.
 escribir("css/sitio.css", g.cssMin);
 escribir(g.cssArchivo, g.cssMin);
-for (const carpeta of ["fonts", "img"]) for (const f of fs.readdirSync(path.join(aqui, "public", carpeta)))
-  if (carpeta === "fonts" ? /\.(woff2|txt)$/.test(f) : f !== "routero.svg" && f !== "apple-touch-icon.png") copiar(path.join(aqui, "public", carpeta, f), path.join(salida, carpeta, f));
+for (const carpeta of ["fonts", "img"])
+  for (const f of fs.readdirSync(path.join(aqui, "public", carpeta)))
+    if (carpeta === "fonts" ? /\.(woff2|txt)$/.test(f) : f !== "routero.svg" && f !== "apple-touch-icon.png")
+      copiar(path.join(aqui, "public", carpeta, f), path.join(salida, carpeta, f));
 copiar(path.join(raiz, "public", "iconos", "routero.svg"), path.join(salida, "img", "routero.svg"));
 copiar(path.join(raiz, "public", "iconos", "icono-180.png"), path.join(salida, "img", "apple-touch-icon.png"));
 copiar(path.join(aqui, "public", "img", "favicon.ico"), path.join(salida, "favicon.ico"));
 
-console.log("Web de venta lista en " + path.relative(process.cwd(), salida) + " (" + g.total + " páginas, APP_URL=" + g.config.APP_URL + ", SITE_URL=" + g.config.SITE_URL + (g.publicado ? "" : "; documentos legales en borrador: noindex") + ")");
+console.log(
+  "Web de venta lista en " +
+    path.relative(process.cwd(), salida) +
+    " (" +
+    g.total +
+    " páginas, APP_URL=" +
+    g.config.APP_URL +
+    ", SITE_URL=" +
+    g.config.SITE_URL +
+    (g.publicado ? "" : "; documentos legales en borrador: noindex") +
+    ")"
+);

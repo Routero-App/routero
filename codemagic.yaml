@@ -22,15 +22,15 @@ workflows:
     max_build_duration: 45
     environment:
       groups:
-        - routero_android            # grupo de variables: ROUTERO_SUPABASE_URL, ROUTERO_SUPABASE_KEY (obligatorias) y, opcional, GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS (Secure) si activa la subida automática
+        - routero_android # grupo de variables: ROUTERO_SUPABASE_URL, ROUTERO_SUPABASE_KEY (obligatorias) y, opcional, GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS (Secure) si activa la subida automática
       android_signing:
-        - routero_upload_keystore    # el nombre que le puso en Codemagic → Team settings → Code signing identities → Android keystores
+        - routero_upload_keystore # el nombre que le puso en Codemagic → Team settings → Code signing identities → Android keystores
       node: 22
       java: 21
       vars:
         ROUTERO_PRODUCCION: "0"
     triggering:
-      events: []                     # solo manual (botón Start new build); así no gasta minutos sin querer
+      events: [] # solo manual (botón Start new build); así no gasta minutos sin querer
     scripts:
       - name: Preparar la web (build compilado con ROUTERO_SUPABASE_URL/KEY, copia a www)
         script: |
@@ -73,14 +73,14 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 60
     integrations:
-      app_store_connect: routero_asc_key   # el nombre de la llave en Codemagic → Team integrations → Developer Portal → Manage keys
+      app_store_connect: routero_asc_key # el nombre de la llave en Codemagic → Team integrations → Developer Portal → Manage keys
     environment:
       groups:
-        - routero_ios                # grupo de variables: ROUTERO_SUPABASE_URL, ROUTERO_SUPABASE_KEY (obligatorias)
+        - routero_ios # grupo de variables: ROUTERO_SUPABASE_URL, ROUTERO_SUPABASE_KEY (obligatorias)
       ios_signing:
-        distribution_type: app_store           # firma automática: Codemagic crea certificado y perfil con la llave de App Store Connect
-        bundle_identifier: app.routero         # CAMBIAR igual que appId en app/app-nativa/identidad.json
-      xcode: latest                  # Apple exige SDK de iOS 26 / Xcode 26 o superior desde el 28-abr-2026; `latest` o `26.x`
+        distribution_type: app_store # firma automática: Codemagic crea certificado y perfil con la llave de App Store Connect
+        bundle_identifier: app.routero # CAMBIAR igual que appId en app/app-nativa/identidad.json
+      xcode: latest # Apple exige SDK de iOS 26 / Xcode 26 o superior desde el 28-abr-2026; `latest` o `26.x`
       node: 22
       vars:
         ROUTERO_PRODUCCION: "0"
@@ -114,7 +114,7 @@ workflows:
       - /tmp/xcodebuild_logs/*.log
     publishing:
       app_store_connect:
-        auth: integration            # usa la llave de la sección `integrations` (rol App Manager)
-        submit_to_testflight: true   # sube a TestFlight (no envía a revisión de la App Store; eso se hace a mano en App Store Connect)
+        auth: integration # usa la llave de la sección `integrations` (rol App Manager)
+        submit_to_testflight: true # sube a TestFlight (no envía a revisión de la App Store; eso se hace a mano en App Store Connect)
         beta_groups:
-          - Internal testers   # grupo de probadores internos creado en App Store Connect → TestFlight
+          - Internal testers # grupo de probadores internos creado en App Store Connect → TestFlight

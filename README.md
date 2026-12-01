@@ -1,19 +1,24 @@
 # Routero
 
-Sales and delivery app for distributors (plain HTML/CSS/JavaScript PWA, no framework) plus its sales website, published on
-Cloudflare Pages: the app at https://app.routerodispatch.com and the website at https://routerodispatch.com. Back end: Supabase.
+Sales and delivery app for distributors plus its sales website, published on Cloudflare Pages: the app at
+https://app.routerodispatch.com and the website at https://routerodispatch.com. Back end: Supabase.
+
+**The app is a Next.js shell around a classic-script JavaScript runtime.** Next.js (Pages Router, static export) only renders the
+HTML page. The app itself is 54 classic `<script>` files in `app/public/js/` that share the global `LP`, draw every screen and
+work offline as a PWA; they are served as written, with no framework and no React in the browser. npm is needed for the shell, the
+build and the tests. How the pieces fit: [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md).
 
 ## Repository map
 
-| Folder | What it is | Docs |
-|---|---|---|
-| `app/` | **The web app** (and its native iOS/Android wrapper). A Next.js project (Pages Router, static export): `src/pages/_document.jsx` is the HTML shell (the former `index.html`), `src/pages/index.jsx` is the route `/`, `src/shell/` holds the exact markup and the script load order; `public/` holds the plain-JavaScript app served as-is (`js/` = global `LP`, classic `<script>` files, `css/`, `iconos/`, `sw.js`, `manifest.webmanifest`, the published `legal/*.html`); `legal/` keeps the legal sources (`*.md`, `config.json`); `datos/plantillas/` (business templates), `build.js`, `herramientas/` (build and check tools), `pruebas/` (tests), `app-nativa/` (Capacitor + Codemagic), `auditoria/imagenes.json` | `app/LEEME.md` (code guide), docs next to each module in `app/public/js/*.md`, `app/app-nativa/TIENDAS.md` |
-| `venta/` | **The sales website** (static HTML/CSS, no browser JavaScript), its content (`contenido/`), build and tests (`pruebas/`) | `venta/README.md`, `venta/EDITAR_CONTENIDO.md` |
-| `supabase/` | **Database**: the whole schema in ONE file (`migrations/20261125000500_routero_esquema.sql`), Edge Functions, and the SQL tests (`pruebas/`) | `supabase/SUPABASE.md`, `supabase/pruebas/LEEME.md` |
-| `privado/la-popular/` | **Confidential** data of the pilot customer (real catalog, customers, photos, its Supabase config) and the tools that build it. Never built or published; used by the tests as a fixture | `privado/la-popular/README.md` |
-| `docs/` | Cross-project docs: contributing, deployment, domain, spec, manuals, security and legal audits | `docs/CONTRIBUIR.md` (start here) |
-| `herramientas/build-pages.js` | Temporary Cloudflare compatibility shim (see below) | — |
-| `.github/workflows/pruebas.yml`, `codemagic.yaml` | CI (GitHub Actions) and native builds (Codemagic) | — |
+| Folder                                            | What it is                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Docs                                                                                                       |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `app/`                                            | **The web app** (and its native iOS/Android wrapper). A Next.js project (Pages Router, static export): `src/pages/_document.tsx` is the HTML shell (the former `index.html`), `src/pages/index.tsx` is the route `/`, `src/shell/` holds the exact markup and the script load order; `public/` holds the plain-JavaScript app served as-is (`js/` = global `LP`, classic `<script>` files, `css/`, `iconos/`, `sw.js`, `manifest.webmanifest`, the published `legal/*.html`); `legal/` keeps the legal sources (`*.md`, `config.json`); `datos/plantillas/` (business templates), `build.js`, `herramientas/` (build and check tools), `pruebas/` (tests), `app-nativa/` (Capacitor + Codemagic), `auditoria/imagenes.json` | `app/LEEME.md` (code guide), docs next to each module in `app/public/js/*.md`, `app/app-nativa/TIENDAS.md` |
+| `venta/`                                          | **The sales website** (static HTML/CSS, no browser JavaScript), its content (`contenido/`), build and tests (`pruebas/`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | `venta/README.md`, `venta/EDITAR_CONTENIDO.md`                                                             |
+| `supabase/`                                       | **Database**: the whole schema in ONE file (`migrations/20261125000500_routero_esquema.sql`), Edge Functions, and the SQL tests (`pruebas/`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | `supabase/SUPABASE.md`, `supabase/pruebas/LEEME.md`                                                        |
+| `privado/la-popular/`                             | **Confidential** data of the pilot customer (real catalog, customers, photos, its Supabase config) and the tools that build it. Never built or published; used by the tests as a fixture                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | `privado/la-popular/README.md`                                                                             |
+| `docs/`                                           | Cross-project docs: contributing, architecture, tests, deployment, domain, the original spec, manuals, security and legal audits, the modernization record (`modernizacion/`) and archived working documents (`archivo/`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | `docs/CONTRIBUIR.md` (start here), `docs/ARQUITECTURA.md`, `docs/PRUEBAS.md`                               |
+| `herramientas/build-pages.js`                     | Temporary Cloudflare compatibility shim (see below)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | —                                                                                                          |
+| `.github/workflows/pruebas.yml`, `codemagic.yaml` | CI (GitHub Actions) and native builds (Codemagic)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | —                                                                                                          |
 
 The sales website shares two things with the app: the legal documents (`app/legal/*.md`, `app/legal/config.json`) and two icons
 (`app/public/iconos/`); its plans are generated from `supabase/migrations/`.
@@ -26,12 +31,15 @@ Requirements: Node 22 (`.node-version`), and for browser tests Python 3 with `pi
 
 ```bash
 cd app
-npm ci                                   # next + react (the page shell) and esbuild (minifies the published files)
+npm ci                                   # next + react (the page shell) and esbuild (legal generator + minifies the published files)
 npm run dev                              # next dev: local preview of the app (served from src/ + public/)
 node herramientas/render-next.js         # Next static export -> app/out/ (unminified equivalent of the old app root; index.html + copies of public/)
 node build.js                            # calls render-next.js, then dist/index.html (single file) + dist/sitio/ (compiled site); login off without the variables
 node herramientas/build-pages.js         # publishing build = what Cloudflare runs: needs ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY
 node pruebas/correr.js                   # Node tests ("Todo en verde")
+npm run typecheck                        # TypeScript check of the page shell (next typegen && tsc --noEmit)
+npm run typecheck:runtime                # TypeScript check of the runtime modules annotated with JSDoc (tsconfig.runtime.json)
+npm run format:check                     # Prettier over the whole repository (npm run format rewrites)
 python3 pruebas/e2e.py index dist        # browser walk-through (all browser tests: see the "navegador" job in .github/workflows/pruebas.yml)
 cd app-nativa && npm ci && npm run web   # native wrapper: copies the compiled site into www/ (needs the same variables)
 ```
@@ -41,8 +49,8 @@ content-hashed** assets: `js/accesibilidad.<hash>.js`, `js/splash.<hash>.js`, `j
 original order, including the generated client configuration and `99-arranque.js`), `css/app.<hash>.css`, plus the bundle of the
 account-deletion page. The service worker's precache list and cache version are generated from the emitted files on every build.
 `_headers` (written by `herramientas/escribir-cabeceras.js` from `herramientas/cabeceras.js`) keeps the strict CSP and gives the hashed
-files a one-year immutable cache while `index.html` and `sw.js` are always revalidated. Without esbuild the build still works
-(plain concatenation) and prints a warning.
+files a one-year immutable cache while `index.html` and `sw.js` are always revalidated. esbuild is required: it compiles the
+generator of the legal pages (`src/legal/`) and minifies what is published; without it the build stops and says so.
 
 ### Sales website (`venta/`)
 
@@ -63,13 +71,13 @@ python3 privado/la-popular/pruebas/prueba_emparejar.py
 
 ## Environment variables
 
-| Variable | Used by | Required | Value |
-|---|---|---|---|
-| `ROUTERO_SUPABASE_URL` | app build (`app/build.js`), CSP (`app/herramientas/cabeceras.js`), native wrapper | **Yes** for publishing builds (Cloudflare project `routero`, Codemagic); optional locally (without it: login off) | `https://<project-ref>.supabase.co` of the Routero Supabase project (today the test project `routero-pruebas`; Supabase → Project Settings → API) |
-| `ROUTERO_SUPABASE_KEY` | same | same | That project's **publishable** key (`sb_publishable_…`). Secret keys (`sb_secret_…`) and `service_role` JWTs are refused by the build |
-| `APP_URL`, `SITE_URL`, `BUY_URL` | sales website build | No (default: `venta/config.json`) | `https://app.routerodispatch.com`, `https://routerodispatch.com` |
-| `ROUTERO_PUBLICO` | set by the build scripts | — | `1` = publishing build (requires the Supabase variables) |
-| `ROUTERO_COMERCIAL` | native `--produccion` | — | `1` = stop if legal documents are still drafts |
+| Variable                         | Used by                                                                           | Required                                                                                                          | Value                                                                                                                                             |
+| -------------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ROUTERO_SUPABASE_URL`           | app build (`app/build.js`), CSP (`app/herramientas/cabeceras.js`), native wrapper | **Yes** for publishing builds (Cloudflare project `routero`, Codemagic); optional locally (without it: login off) | `https://<project-ref>.supabase.co` of the Routero Supabase project (today the test project `routero-pruebas`; Supabase → Project Settings → API) |
+| `ROUTERO_SUPABASE_KEY`           | same                                                                              | same                                                                                                              | That project's **publishable** key (`sb_publishable_…`). Secret keys (`sb_secret_…`) and `service_role` JWTs are refused by the build             |
+| `APP_URL`, `SITE_URL`, `BUY_URL` | sales website build                                                               | No (default: `venta/config.json`)                                                                                 | `https://app.routerodispatch.com`, `https://routerodispatch.com`                                                                                  |
+| `ROUTERO_PUBLICO`                | set by the build scripts                                                          | —                                                                                                                 | `1` = publishing build (requires the Supabase variables)                                                                                          |
+| `ROUTERO_COMERCIAL`              | native `--produccion`                                                             | —                                                                                                                 | `1` = stop if legal documents are still drafts                                                                                                    |
 
 To build locally the way Cloudflare does, copy `app/.env.example` to `app/.env` (git-ignored); real environment variables take precedence over it. Only a publishing build reads that file (or any build run with `ROUTERO_ENV_FILE=1`); a plain `node app/build.js` and the tests ignore it, so they behave the same on every machine.
 
@@ -82,15 +90,15 @@ Security in Supabase, not by hiding this key. Never put a secret or `service_rol
 Both projects build from this repository. Until their settings are changed, the old settings keep working through the shim
 `herramientas/build-pages.js` (it runs the real builds in `app/` and `venta/` and copies the output to the old folders):
 
-| Project | Old settings (still working) | New settings (switch to these) |
-|---|---|---|
-| `routero` (app) | root `/`, command `node herramientas/build-pages.js app`, output `dist/sitio` | root directory `app`, command `npm ci && node herramientas/build-pages.js`, output `dist/sitio` |
+| Project                   | Old settings (still working)                                                          | New settings (switch to these)                                                                                                  |
+| ------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `routero` (app)           | root `/`, command `node herramientas/build-pages.js app`, output `dist/sitio`         | root directory `app`, command `npm ci && node herramientas/build-pages.js`, output `dist/sitio`                                 |
 | `routero-venta` (website) | root `/`, command `node herramientas/build-pages.js venta`, output `sitio-venta/dist` | root directory `venta`, command `node herramientas/generar-planes.js --verificar && node build.js --salida dist`, output `dist` |
 
 Project `routero` needs the environment variables `ROUTERO_SUPABASE_URL` and `ROUTERO_SUPABASE_KEY` (Settings → Variables and
 Secrets, for Production and Preview) **before** the next deployment: without them the build fails on purpose. `NODE_VERSION` = `22`
-can stay (each project folder also has a `.node-version`). After both projects use the new settings, delete
-`herramientas/build-pages.js` (and its mention in `.github/workflows/pruebas.yml`). Details: `docs/DESPLIEGUE.md`.
+can stay (each project folder also has a `.node-version`). After both projects use the new settings, retire the shim: the exact
+list of what to change is in `docs/DESPLIEGUE.md`, section 6.
 
 ## Working rules
 

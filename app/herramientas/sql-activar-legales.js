@@ -8,31 +8,67 @@
    3) con esa versión ya en línea, el update de legal_vigencia (el servidor pasa a exigir la aceptación). Al revés, el registro
    fallaría mientras la app publicada no pida las casillas.
    Uso: node herramientas/sql-activar-legales.js */
-const fs = require("fs"), path = require("path");
+const fs = require("fs"),
+  path = require("path");
 const raiz = path.join(__dirname, "..");
 const generar = require("./generar-legales.js");
 
 const datos = generar();
 const c = datos.config;
-if (!c.publicado) { console.error("legal/config.json no está publicado: no hay documentos finales que activar."); process.exit(1); }
+if (!c.publicado) {
+  console.error("legal/config.json no está publicado: no hay documentos finales que activar.");
+  process.exit(1);
+}
 const TAG = "$routero_legal$";
-const lit = s => "'" + String(s).replace(/'/g, "''") + "'";
+const lit = (s) => "'" + String(s).replace(/'/g, "''") + "'";
 const filas = Object.keys(datos.documentos).map(function (k) {
   const d = datos.documentos[k];
   if (d.texto.indexOf(TAG) >= 0) throw new Error("El texto de " + k + " contiene " + TAG);
-  return "insert into public.legal_documentos(id,tipo,version,contenido,sha256,borrador) values (" +
-    lit(d.id) + "," + lit(k) + "," + lit(c.version) + "," + TAG + d.texto + TAG + "," + lit(d.sha256) + ",false)\n  on conflict (id) do nothing;";
+  return (
+    "insert into public.legal_documentos(id,tipo,version,contenido,sha256,borrador) values (" +
+    lit(d.id) +
+    "," +
+    lit(k) +
+    "," +
+    lit(c.version) +
+    "," +
+    TAG +
+    d.texto +
+    TAG +
+    "," +
+    lit(d.sha256) +
+    ",false)\n  on conflict (id) do nothing;"
+  );
 });
-const id = k => lit(datos.documentos[k].id);
-const sql = "-- Generado con node herramientas/sql-activar-legales.js (versión " + c.version + ", vigente desde " + c.fechaVigencia + ").\n" +
+const id = (k) => lit(datos.documentos[k].id);
+const sql =
+  "-- Generado con node herramientas/sql-activar-legales.js (versión " +
+  c.version +
+  ", vigente desde " +
+  c.fechaVigencia +
+  ").\n" +
   "-- Correr una vez en el SQL Editor de Supabase (proyecto routero-pruebas). No editar a mano: las huellas deben coincidir con la app.\n" +
-  "begin;\n" + filas.join("\n") + "\n" +
+  "begin;\n" +
+  filas.join("\n") +
+  "\n" +
   "-- Comprobación: la huella guardada debe coincidir con el texto (el trigger también lo valida).\n" +
-  "do $$ begin if exists (select 1 from public.legal_documentos where version = " + lit(c.version) +
+  "do $$ begin if exists (select 1 from public.legal_documentos where version = " +
+  lit(c.version) +
   " and sha256 <> encode(sha256(convert_to(contenido,'UTF8')),'hex')) then raise exception 'huella legal invalida'; end if; end $$;\n" +
-  "update routero_private.legal_vigencia set habilitado = true, terminos_id = " + id("terminos") + ", privacidad_id = " + id("privacidad") +
-  ", cookies_id = " + id("cookies") + ", reembolsos_id = " + id("reembolsos") + " where unico;\n" +
+  "update routero_private.legal_vigencia set habilitado = true, terminos_id = " +
+  id("terminos") +
+  ", privacidad_id = " +
+  id("privacidad") +
+  ", cookies_id = " +
+  id("cookies") +
+  ", reembolsos_id = " +
+  id("reembolsos") +
+  " where unico;\n" +
   "commit;\n" +
-  "select id, tipo, sha256 from public.legal_documentos where version = " + lit(c.version) + " order by tipo;\n";
+  "select id, tipo, sha256 from public.legal_documentos where version = " +
+  lit(c.version) +
+  " order by tipo;\n";
 fs.writeFileSync(path.join(raiz, "legal", "activar-legales.sql"), sql);
-console.log("✓ legal/activar-legales.sql (" + Object.keys(datos.documentos).length + " documentos, versión " + c.version + ")");
+console.log(
+  "✓ legal/activar-legales.sql (" + Object.keys(datos.documentos).length + " documentos, versión " + c.version + ")"
+);

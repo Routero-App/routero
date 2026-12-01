@@ -1,10 +1,19 @@
 # SPEC — "La Popular · Ventas" (app funcional, maqueta usable hoy)
 
-> Nota, 26 nov 2026: esta es la especificación original. Las rutas que usa (`index.html`, `js/`, `pruebas/`, `build.js`, `herramientas/`, `datos/`, `ref/`, `LEEME.md`) son las de antes de reorganizar el repositorio: hoy la app vive en `app/` (los comandos `node build.js` y `node pruebas/…` se corren desde `app/`, o como `node app/build.js`), la semilla real y los datos de La Popular están en `privado/la-popular/` (la `app/js/00-datos-semilla.js` del código es neutra) y `ref/` ya no existe. El mapa actual está en el `README.md` de la raíz.
+> Nota, 1 dic 2026: **documento histórico.** Esta es la especificación original del piloto y se conserva como se escribió. Describe una app "sin dependencias ni paso de compilación" y usa rutas de antes de reorganizar el repositorio (`index.html`, `js/`, `pruebas/`, `build.js`, `herramientas/`, `datos/`, `ref/` y `LEEME.md` en la raíz). El mapa de hoy:
+>
+> - `app/`: la app. El esqueleto de la página lo renderiza Next.js (`app/src/`) y el runtime es JavaScript clásico servido tal cual (`app/public/js/`, `css/`, `iconos/`, `sw.js`). El build es `app/build.js` y las pruebas están en `app/pruebas/`; los comandos `node build.js` y `node pruebas/…` se corren desde `app/`.
+> - `venta/`: la web de venta.
+> - `supabase/`: el esquema, las Edge Functions y las pruebas SQL.
+> - `privado/la-popular/`: la semilla real y los datos de La Popular. La semilla del código (`app/public/js/00-datos-semilla.js`) es neutra y `ref/` ya no existe.
+> - `docs/`: los documentos de todo el proyecto.
+>
+> Las reglas duras de la sección 0 siguen valiendo para el **runtime** (scripts clásicos, sin módulos ES, sin CDN, un solo global `LP`). El proyecto, en cambio, sí usa Next.js y npm para el esqueleto, el build y las pruebas. La arquitectura actual está en [`ARQUITECTURA.md`](ARQUITECTURA.md).
 
 Cliente: **Distribuidora La Popular** (mayorista de bebidas, snacks, dulces, medicinas, grocery, limpieza y desechables; Philadelphia, PA). Hoy toman pedidos e imprimen tickets en la app de iPad **Ring It Up** (abandonada desde 2017, ya falla). Esta app la reemplaza. La va a probar **el jefe (Yronely): señor mayor, poco técnico** → todo grande, claro, en español, con el mínimo de toques. Quien la mantiene es Matías (tecnólogo en software): el código tiene que ser fácil de leer y editar.
 
 ## 0. Reglas duras
+
 - **Web app sin dependencias ni paso de compilación obligatorio**: HTML + CSS + JavaScript puro (ES2019, scripts clásicos `<script src>`, NO módulos ES, NO frameworks, NO CDN, NO fuentes remotas). Debe abrir con doble clic (`file://`) y en Safari de iPad.
 - Estructura:
   ```
@@ -29,10 +38,12 @@ Cliente: **Distribuidora La Popular** (mayorista de bebidas, snacks, dulces, med
 - Sin errores en consola. Sin `innerHTML` con datos sin escapar (usar función `esc()`).
 
 ## 1. Diseño (seguir el boceto de Figma — capturas en `ref/pos.png`, `ref/clientes.png`, `ref/recibo.png`; MIRARLAS)
+
 Tokens: sidebar `#12263F` (240 px, ítem activo naranja), acento `#F0761E`, fondo `#F7F9FB`, superficie `#FFFFFF`, éxito `#16A34A`, aviso `#D97706`, peligro `#DC2626`, info `#2563EB`, borde `#E5E9EF`, texto `#111417` / `#5B6570` / `#9AA4B0`. Fuente del sistema (`-apple-system, "SF Pro Text", Inter, Segoe UI, Roboto, sans-serif`), escala 11/12/13/15/17/20/24/32/38. Radios 6/10/14/999. Espaciado múltiplos de 4. Tarjetas blancas con borde fino, sin degradados ni decoración. El **total y el saldo** son lo primero que se ve. Estado nunca solo con color (texto/ícono también). Contraste AA. Íconos: SVG en línea simples o texto; no emojis como íconos principales.
 Barra lateral: `LA POPULAR / DISTRIBUIDOR MAYORISTA`, navegación: **Inicio · Punto de Venta · Ventas · Clientes · Catálogo · Inventario · Entregas · Pagos y Cobros · Configuración**; abajo el vendedor actual (tocar para cambiar). Encabezado de cada pantalla: título + subtítulo + chip de estado "Datos guardados en este dispositivo" / "Sin conexión".
 
 ## 2. Datos del negocio (reales)
+
 - Empresa: `La Popular Distribuidora` · Tel `267 304 3650` · `thepopulardistributor@gmail.com`. Sin dirección física en recibos.
 - Vendedores: Danny, Matias, Carlos R., Equipo Norte (editable).
 - Zonas: Norte, Noreste, West, Upper Darby, Sur, New Jersey (editable).
@@ -48,6 +59,7 @@ Barra lateral: `LA POPULAR / DISTRIBUIDOR MAYORISTA`, navegación: **Inicio · P
 - **Sin ventas/pagos de ejemplo en los datos reales.** En Configuración hay un botón "Cargar datos de demostración" (crea ~6 ventas, 3 pagos, existencias y entregas de ejemplo marcadas DEMO) y "Borrar datos de demostración".
 
 ## 3. Modelo de datos (JSON; ids con `LP.util.id()`)
+
 ```js
 config = {
   empresa:{nombre, telefono, email, avisoLegal:"La Popular Distribuidora is an Unregistered Wholesale/ Distributor of The Soda Tax. All Customers are Solely Responsible For The Remittance Of Any And All Taxes Directly To The City Of Phila",
@@ -79,11 +91,13 @@ pago = { id, recibo:"REC-01001", fecha:ISO, clienteId, cliente:{nombre,direccion
          aplicaciones:[{ ventaId, ticket, monto }], anulado:false }
 movimiento = { id, fecha, productoId, varianteId, tipo:"entrada"|"venta"|"ajuste"|"devolucion"|"anulacion", cajas:±int, nota, ref }
 ```
+
 Derivados (no guardar): pagado de una venta = suma de aplicaciones de pagos no anulados; saldo = total − pagado; estado de pago `Pagado / Parcial / Pendiente`; saldo del cliente = suma de saldos de sus ventas abiertas tipo venta; días de antigüedad del saldo.
 **Capa de datos (`LP.datos`)**: carga todo en memoria al iniciar y guarda al cambiar. Motor: **IndexedDB** (una base `lapopular`, almacén clave→valor por colección) con respaldo automático a `localStorage` y, si ambos fallan, memoria + aviso visible. Todo acceso envuelto en try/catch. API síncrona de lectura sobre la caché (`LP.datos.clientes()`, `.cliente(id)`, `.guardarCliente(c)`…) y escritura asíncrona en segundo plano con indicador "Guardando… / Guardado". Versión de esquema + migraciones. `navigator.storage.persist()` si existe.
 **Respaldo**: Exportar todo a un archivo `.json` (descarga) e Importar (reemplazar o combinar, con confirmación). Exportar a CSV: clientes, productos (una fila por variante), ventas, pagos. **Importar clientes desde CSV** (el de la hoja "Clientes La Popular": columnas Nombre, Dirección, Teléfono, CP, Zona, Último pedido, Días sin pedir, Día fijo, Estado, Frecuencia, Hora para llamar, Forma de contacto) con pantalla de mapeo de columnas, vista previa, detección de duplicados por nombre+dirección. Importar productos desde CSV (Categoría, Producto, Tamaño, Unidades, Precio, Notas).
 
 ## 4. Pantallas y funciones (TODAS deben funcionar de verdad)
+
 1. **Inicio**: tarjetas — Ventas de hoy ($ y # tickets), Cajas vendidas hoy, Por cobrar (cartera total), Entregas de mañana/hoy (pendientes/entregadas, cajas por camión vs capacidad), Productos con stock bajo, Clientes que deben > 7 días. Lista "Últimos tickets". Botón grande **+ Nueva venta**. Aviso si no se ha hecho respaldo en 7 días.
 2. **Punto de Venta** (como `ref/pos.png`): selector de cliente (buscador por nombre/dirección/teléfono; "+ Cliente nuevo" sin salir), alternador **Venta | Cotización**; buscador de productos + filtro por categoría; al tocar un producto con varias variantes se abre un selector **tamaño → sabor** con precio y existencias de cada una; teclado numérico grande para cajas (− / campo / +); líneas con cant., precio unitario **editable** (respeta precio especial del cliente y lo marca), subtotal en azul, quitar línea. Panel derecho: Subtotal, Otros cargos, Descuento ($ o %), IVA (8%), Soda Tax (1.5¢/oz), **TOTAL** gigante naranja, saldo, total de cajas (aviso si < mínimo). Fecha de entrega + camión (sugerido). Notas. Método de pago (Efectivo/Cheque/Zelle/Tarjeta/Crédito) + monto recibido (por defecto el total; con efectivo muestra cambio; parcial deja saldo). Botón **COBRAR / GUARDAR**: asigna ticket, descuenta inventario (avisa si queda negativo, no bloquea), crea el pago si lo hay, y pasa a **Vista previa del recibo** con botones Imprimir · Firma · Nueva venta. El borrador en curso sobrevive a recargar la página. Cotización: no numera ticket (usa `COT-…`), no toca inventario ni saldo; se puede "Convertir en venta".
 3. **Ventas**: lista de tickets (más nuevos arriba) con búsqueda y filtros (fecha, cliente, zona, vendedor, estado de pago, tipo). Fila: ticket, cliente (dirección), zona, fecha/hora, total en negrita y saldo en rojo o "Pagado" en verde. Detalle: líneas, totales, pagos aplicados, entrega, firma; acciones Reimprimir, Registrar pago, Firma, Editar (si no tiene pagos ni está entregada), **Anular** (confirmación; devuelve inventario; el número no se reutiliza), Duplicar como venta nueva.
@@ -94,25 +108,28 @@ Derivados (no guardar): pagado de una venta = suma de aplicaciones de pagos no a
 8. **Pagos y Cobros**: cartera total arriba; clientes con saldo ordenados por antigüedad con semáforo (verde < 7 días, ámbar 7–30, rojo > 30) + texto. **Registrar pago**: cliente, monto (botones "Saldo completo", "$100", "$500"), método, referencia (nº de cheque / Zelle), nota; se aplica a los tickets más viejos primero (se puede cambiar a mano la distribución); no puede exceder el saldo salvo que se confirme "a favor". Genera **recibo de pago** `REC-…` con vista previa e Imprimir. Historial de pagos con filtros; anular pago (confirmación).
 9. **Configuración**: Empresa y textos del recibo · **Impresora** (método, papel 3″/4″, copias, corte, columnas/puntos avanzados, **Imprimir prueba**, guía paso a paso para Star PassPRNT) · Numeración (próximo ticket/recibo, con validación de que no sea menor al último usado) · Impuestos · Vendedores · Zonas y días de reparto · Camiones · Precio (margen por caja) y pedido mínimo · Respaldo (exportar/importar JSON y CSV, fecha del último respaldo) · Datos de demostración · Borrar todo (doble confirmación escribiendo BORRAR) · Acerca de (versión).
 10. **Firma**: lienzo táctil a pantalla grande (pointer events), nombre de quien firma, Borrar / Confirmar; se guarda en la venta como PNG pequeño y sale en el recibo.
-General: navegación por hash (`#/ventas/…`) con botón atrás funcional; toasts de confirmación con "Deshacer" donde sea barato (quitar línea); estados vacíos con texto útil; búsqueda tolerante a acentos y mayúsculas.
+    General: navegación por hash (`#/ventas/…`) con botón atrás funcional; toasts de confirmación con "Deshacer" donde sea barato (quitar línea); estados vacíos con texto útil; búsqueda tolerante a acentos y mayúsculas.
 
 ## 5. Recibo térmico (formato del recibo real — ver `ref/recibo.png`; ser literal)
+
 Monoespaciado, blanco y negro. Ancho en columnas según papel: **3″ = 42 columnas**, **4″ = 60 columnas** (configurable). Orden:
+
 1. Aviso legal (config.empresa.avisoLegal) ajustado a todo el ancho; 2. centrado `config.empresa.lineaSoda`; 3. centrado teléfono; 4. en blanco;
-5. Pares etiqueta/valor (valor alineado a la derecha): `Invoice #:` · `Ticket #:` · `Fecha:` (`nov 12, 2026  5:35 p.m.`) · `Vendedor:` · `Zona:`; para entrega: `Entrega:` fecha + camión;
-6. `Cliente:` / zona / `Nombre (Dirección)` (+ teléfono si hay);
-7. Encabezado de tabla en **video inverso** de ancho completo: `SKU   Cant.  Precio Unit.   Total`;
-8. Cada producto en **dos renglones**: renglón 1 = cantidad, precio unitario, total alineados a sus columnas; renglón 2 = descripción completa (`Coca-Cola Latas 12 oz 24 ct`, con sabor si lo hay), partida en varios renglones si no cabe (nunca truncar); línea en blanco entre productos;
-9. Regla de guiones; 10. Totales con etiqueta alineada a la derecha y monto en columna derecha: `Subtotal:`, (`Otros cargos:` y `Descuento:` solo si ≠ 0), `IVA (8%):`, `Soda Tax (1.5c/oz):`, **`Total:`** en negrita y doble alto;
-11. `Pagos:` (suma), `Saldo:`, `Total de articulos:` (suma de cajas);
-12. `Pagos:` desglose (fecha, método, referencia, monto) si hay; con efectivo de más: `Recibido:` y `Cambio:`;
-13. Si saldo = 0 → sello `PAGADO` centrado en video inverso. Cotización → encabezado `COTIZACION - NO ES UNA FACTURA`, sin bloque de pagos. Anulada → `*** ANULADO ***`;
-14. Firma: imagen de la firma si existe (o espacio), regla, centrado `Firma del cliente`; 15. centrado pie1; 16. centrado pie2; 17. tres renglones en blanco.
-**Recibo de pago**: aviso corto + teléfono; `RECIBO DE PAGO` (doble ancho, centrado); `Recibo #:`, `Fecha:`, `Vendedor:`; cliente; `Monto recibido:` (negrita doble alto), `Metodo:`, `Referencia:`; tabla "Aplicado a" (ticket, monto); `Saldo anterior:`, `Saldo actual:`; línea de firma `Recibido por`; pie2.
-**Hoja de ruta** y **lista de carga**: mismo sistema de líneas.
-Ningún renglón puede pasar del ancho (probar con nombres largos, montos de 6 cifras, 42 y 60 columnas). Sin acentos problemáticos no hace falta: se imprime como imagen, UTF-8 completo permitido.
+2. Pares etiqueta/valor (valor alineado a la derecha): `Invoice #:` · `Ticket #:` · `Fecha:` (`nov 12, 2026  5:35 p.m.`) · `Vendedor:` · `Zona:`; para entrega: `Entrega:` fecha + camión;
+3. `Cliente:` / zona / `Nombre (Dirección)` (+ teléfono si hay);
+4. Encabezado de tabla en **video inverso** de ancho completo: `SKU   Cant.  Precio Unit.   Total`;
+5. Cada producto en **dos renglones**: renglón 1 = cantidad, precio unitario, total alineados a sus columnas; renglón 2 = descripción completa (`Coca-Cola Latas 12 oz 24 ct`, con sabor si lo hay), partida en varios renglones si no cabe (nunca truncar); línea en blanco entre productos;
+6. Regla de guiones; 10. Totales con etiqueta alineada a la derecha y monto en columna derecha: `Subtotal:`, (`Otros cargos:` y `Descuento:` solo si ≠ 0), `IVA (8%):`, `Soda Tax (1.5c/oz):`, **`Total:`** en negrita y doble alto;
+7. `Pagos:` (suma), `Saldo:`, `Total de articulos:` (suma de cajas);
+8. `Pagos:` desglose (fecha, método, referencia, monto) si hay; con efectivo de más: `Recibido:` y `Cambio:`;
+9. Si saldo = 0 → sello `PAGADO` centrado en video inverso. Cotización → encabezado `COTIZACION - NO ES UNA FACTURA`, sin bloque de pagos. Anulada → `*** ANULADO ***`;
+10. Firma: imagen de la firma si existe (o espacio), regla, centrado `Firma del cliente`; 15. centrado pie1; 16. centrado pie2; 17. tres renglones en blanco.
+    **Recibo de pago**: aviso corto + teléfono; `RECIBO DE PAGO` (doble ancho, centrado); `Recibo #:`, `Fecha:`, `Vendedor:`; cliente; `Monto recibido:` (negrita doble alto), `Metodo:`, `Referencia:`; tabla "Aplicado a" (ticket, monto); `Saldo anterior:`, `Saldo actual:`; línea de firma `Recibido por`; pie2.
+    **Hoja de ruta** y **lista de carga**: mismo sistema de líneas.
+    Ningún renglón puede pasar del ancho (probar con nombres largos, montos de 6 cifras, 42 y 60 columnas). Sin acentos problemáticos no hace falta: se imprime como imagen, UTF-8 completo permitido.
 
 ## 6. Módulo `js/recibo.js` — interfaz FIJA (lo escribe el agente de recibos; el agente de la app solo lo usa)
+
 ```js
 // Linea = { tipo:"texto", texto, alin:"izq"|"cen"|"der", negrita, dobleAlto, dobleAncho, inverso }
 //       | { tipo:"regla", caracter:"-" } | { tipo:"espacio", n } | { tipo:"imagen", src:dataURL, altoPx }
@@ -129,13 +146,16 @@ LP.recibo.urlPassPRNT(html, { puntos, back, corte }) // → "starpassprnt://v1/p
 LP.recibo.imprimir(lineas, config, { back })    // según config.impresion.metodo: "passprnt" → location.href = url (una vez por copia: ver nota); "navegador" → iframe oculto + print() con @page { size: 80mm|112mm auto; margin:0 }
 LP.recibo.resultadoPassPRNT(urlActual)          // lee passprnt_code / passprnt_message del regreso → { ok, codigo, mensaje (en español) } | null
 ```
+
 Hechos verificados de Star PassPRNT (manual iOS v1.9.0, star-m.jp): esquema `starpassprnt://v1/print/nopreview`; consultas `html` (HTML5, URL-encoded RFC3986; se renderiza a imagen; largo máx ≈ 8000 px → dividir o avisar si el recibo es más largo), `size` en **puntos 120–832, por defecto 576** (3″ = 576, 4″ = 832), `back` **obligatorio** (URL de regreso, codificada), `cut` = partial|full|tearbar|nocut, `popup` = enable|disable, `port`/`settings` opcionales. Al volver agrega `passprnt_code` y `passprnt_message` (0 SUCCESS; 4 conexión; 5/7 impresora fuera de línea: tapa abierta, sin papel; 6 tiempo agotado; 8 puerto; 9 sin datos; 12 memoria; 3 datos demasiado largos…). PassPRNT funciona con impresoras Star por Bluetooth/LAN/USB (SM-T300i 3″, SM-T400i 4″, SM-L200/L300, mC-Print3, TSP100/650/700/800, mPOP). La app PassPRNT es gratis en App Store / Google Play. `back` = URL de la propia app (location sin hash de resultados) + marca para saber qué documento se imprimió; al regresar la app muestra "Impreso ✓" o el error traducido con botón Reintentar. Para N copias: repetir el contenido N veces en el mismo HTML separado por espacio de corte (una sola ida a PassPRNT), cuidando el máximo de 8000 px.
 Si la app corre dentro de un iframe (p. ej. vista previa) y la navegación al esquema falla, capturar y ofrecer el método "navegador".
 
 ## 7. Pruebas (obligatorias antes de decir "listo")
+
 - `pruebas/` con Node puro (sin instalar nada) para lógica: cálculo de venta en centavos, aplicación de pagos, numeración, inventario, formato de recibo (ningún renglón > cols en 42 y 60; casos largos), URL de PassPRNT, resultado PassPRNT.
 - Prueba de extremo a extremo con **Playwright para Python + /usr/bin/google-chrome** (ya instalados; `p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])`) sobre `index.html` **y** `dist/index.html`, viewport 1194×834: crear cliente nuevo con dirección y teléfono → crear producto nuevo con 2 tamaños × 3 sabores → recibir mercancía → venta de 3 líneas con pago parcial en efectivo → ver recibo (3″ y 4″) → registrar pago del saldo y ver recibo de pago → asignar a camión, marcar entregado → anular otra venta y comprobar inventario → exportar/importar respaldo → recargar la página y comprobar que TODO persiste → 0 errores de consola. Guardar capturas en `pruebas/capturas/` de cada pantalla (también 390×844 y 834×1194) y MIRARLAS para corregir desbordes, textos cortados y solapes.
 - `node build.js` genera `dist/index.html` autónomo (< 1.5 MB) que funciona igual.
 
 ## 8. LEEME.md (en español, para Matías)
+
 Qué es, lenguaje (HTML/CSS/JavaScript puro), mapa de archivos, dónde cambiar cada cosa (textos del recibo, colores, campos del cliente, numeración), cómo probar (`node pruebas/…`, script e2e), cómo generar `dist/`, cómo publicarla gratis (GitHub Pages / Cloudflare Pages) y ponerla en la pantalla de inicio del iPad, cómo configurar Star PassPRNT paso a paso, dónde viven los datos (en cada dispositivo; respaldo JSON) y qué falta para sincronizar entre dispositivos (siguiente fase: Supabase/Firebase).

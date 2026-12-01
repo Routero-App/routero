@@ -1,3 +1,4 @@
+// @ts-check
 /* =====================================================================
    03-i18n.js — Idiomas de la interfaz (LP.t y LP.i18n)
    El idioma PRINCIPAL es el inglés (decisión del dueño, 21 nov 2026); el español es una traducción que la
@@ -27,24 +28,68 @@
    Idioma inicial: localStorage "routero:idioma" → si no hay, inglés (no se adivina por el navegador: decisión del dueño).
    Los diccionarios son datos: nunca se traducen nombres de productos, clientes ni valores técnicos.
    ===================================================================== */
-var LP = window.LP = window.LP || {};
+var LP = (window.LP = window.LP || {});
+
+/**
+ * Diccionario plano de un idioma: clave → texto. La clave especial "_locale" fija el locale de Intl.
+ * @typedef {Record<string, string>} Diccionario
+ */
+/**
+ * Valores para rellenar {nombre} en un texto: cada uno se pasa por String(); con null o undefined el hueco queda como está.
+ * @typedef {Record<string, unknown>} Parametros
+ */
+/**
+ * Un idioma de la lista de disponibles().
+ * @typedef {{ code: string, nombre: string }} IdiomaDisponible
+ */
 
 LP.i18n = (function () {
   "use strict";
   var CLAVE = "routero:idioma";
   var PRINCIPAL = "en";
-  var dics = {}, nombres = {}, actual = PRINCIPAL, oyentes = [], reglas = {};
+  var /** @type {Record<string, Diccionario>} diccionarios por código de idioma */
+    dics = {},
+    /** @type {Record<string, string>} nombre visible de cada idioma, por código */
+    nombres = {},
+    actual = PRINCIPAL,
+    /** @type {Array<(codigo: string) => void>} */
+    oyentes = [],
+    /** @type {Record<string, Intl.PluralRules>} caché por locale */
+    reglas = {};
 
   /* Gancho de pruebas (como LP_SIN_SW): window.LP_IDIOMA_INICIAL vale solo mientras el dispositivo no haya elegido idioma. Los recorridos
      de navegador lo usan en vez de escribir localStorage desde un script de inicio, porque ese acceso al arrancar un documento recargado
      hacía que Chromium devolviera el almacenamiento vacío en ~1 de cada 4 recargas (sin sesión, body.listo nunca llegaba). */
+  /**
+   * @returns {string|null} el código guardado en este dispositivo (o el del gancho de pruebas); null si no hay ninguno
+   */
   function lsGet() {
     var v = null;
-    try { v = typeof localStorage !== "undefined" ? localStorage.getItem(CLAVE) : null; } catch (e) { v = null; }
+    try {
+      v = typeof localStorage !== "undefined" ? localStorage.getItem(CLAVE) : null;
+    } catch (e) {
+      v = null;
+    }
     return v || (typeof window !== "undefined" && window.LP_IDIOMA_INICIAL) || null;
   }
-  function lsSet(v) { try { if (typeof localStorage !== "undefined") localStorage.setItem(CLAVE, v); } catch (e) { /* sin almacenamiento: vale para esta sesión */ } }
+  /**
+   * @param {string} v código de idioma a guardar
+   * @returns {void}
+   */
+  function lsSet(v) {
+    try {
+      if (typeof localStorage !== "undefined") localStorage.setItem(CLAVE, v);
+    } catch (e) {
+      /* sin almacenamiento: vale para esta sesión */
+    }
+  }
 
+  /**
+   * @param {string|null|undefined} codigo se pasa a minúsculas; vacío o nulo: no hace nada
+   * @param {string|null} [nombre] nombre visible; si falta se conserva el que había (o queda el código)
+   * @param {Diccionario|null} [dic] se mezcla con lo ya registrado para ese código
+   * @returns {void}
+   */
   function registrar(codigo, nombre, dic) {
     codigo = String(codigo || "").toLowerCase();
     if (!codigo) return;
@@ -52,15 +97,24 @@ LP.i18n = (function () {
     if (nombre) nombres[codigo] = nombre;
     else if (!nombres[codigo]) nombres[codigo] = codigo;
     var d = dic || {};
-    Object.keys(d).forEach(function (k) { dics[codigo][k] = d[k]; });
+    Object.keys(d).forEach(function (k) {
+      dics[codigo][k] = d[k];
+    });
     // si se registra el idioma que el dispositivo ya había elegido, pasa a ser el actual
     if (codigo === lsGet()) actual = codigo;
   }
 
+  /**
+   * @param {string|null|undefined} prefijo vacío o nulo: las claves se usan tal cual
+   * @param {Record<string, Diccionario|null|undefined>|null} [bloque] un diccionario por código de idioma
+   * @returns {void}
+   */
   function agregar(prefijo, bloque) {
     var b = bloque || {};
     Object.keys(b).forEach(function (cod) {
-      var d = b[cod] || {}, o = {};
+      var d = b[cod] || {},
+        /** @type {Diccionario} */
+        o = {};
       Object.keys(d).forEach(function (k) {
         o[prefijo && k.indexOf(prefijo + ".") !== 0 && k.indexOf(".") < 0 ? prefijo + "." + k : k] = d[k];
       });
@@ -68,6 +122,10 @@ LP.i18n = (function () {
     });
   }
 
+  /**
+   * @param {string} clave
+   * @returns {string|undefined} el texto en el idioma actual o, si falta, en el principal; undefined si no existe en ninguno
+   */
   function buscar(clave) {
     var d = dics[actual];
     if (d && Object.prototype.hasOwnProperty.call(d, clave)) return d[clave];
@@ -76,6 +134,11 @@ LP.i18n = (function () {
     return undefined;
   }
 
+  /**
+   * @param {string} texto
+   * @param {Parametros|null} [params]
+   * @returns {string}
+   */
   function llenar(texto, params) {
     if (!params) return texto;
     return texto.replace(/\{(\w+)\}/g, function (todo, nombre) {
@@ -84,11 +147,20 @@ LP.i18n = (function () {
     });
   }
 
+  /**
+   * @param {string} clave
+   * @param {Parametros|null} [params]
+   * @returns {string} el texto ya rellenado; la propia clave si no existe en el idioma actual ni en el principal
+   */
   function t(clave, params) {
     var x = buscar(clave);
     return x === undefined ? String(clave) : llenar(x, params);
   }
 
+  /**
+   * @param {number} n
+   * @returns {Intl.LDMLPluralRule} categoría de plural del idioma actual ("one", "other"…); sin Intl.PluralRules, "one" solo para 1
+   */
   function categoria(n) {
     var loc = locale();
     try {
@@ -96,9 +168,17 @@ LP.i18n = (function () {
         if (!reglas[loc]) reglas[loc] = new Intl.PluralRules(loc);
         return reglas[loc].select(n);
       }
-    } catch (e) { /* abajo */ }
+    } catch (e) {
+      /* abajo */
+    }
     return n === 1 ? "one" : "other";
   }
+  /**
+   * @param {string} clave clave base: se le agrega ".zero", ".one", ".other"…
+   * @param {number} n cantidad que decide la forma; rellena {n} ya formateada si params no trae n
+   * @param {Parametros|null} [params]
+   * @returns {string}
+   */
   t.plural = function (clave, n, params) {
     var p = Object.assign({}, params || {});
     if (p.n === undefined) p.n = formatoNumero(n);
@@ -108,40 +188,82 @@ LP.i18n = (function () {
     if (buscar(k) === undefined) k = clave;
     return t(k, p);
   };
-  t.tiene = function (clave) { return buscar(clave) !== undefined; };
+  /**
+   * @param {string} clave
+   * @returns {boolean} true si existe en el idioma actual o en el principal
+   */
+  t.tiene = function (clave) {
+    return buscar(clave) !== undefined;
+  };
 
+  /**
+   * @returns {string} locale para Intl ("en-US", "es-US"…)
+   */
   function locale() {
     var d = dics[actual];
     if (d && d._locale) return d._locale;
     return actual === "en" ? "en-US" : actual === "es" ? "es-US" : actual;
   }
+  /**
+   * @param {number} n
+   * @param {Intl.NumberFormatOptions} [opciones]
+   * @returns {string} n con el formato del locale actual; String(n) si Intl falla
+   */
   function formatoNumero(n, opciones) {
-    try { return new Intl.NumberFormat(locale(), opciones).format(n); } catch (e) { return String(n); }
+    try {
+      return new Intl.NumberFormat(locale(), opciones).format(n);
+    } catch (e) {
+      return String(n);
+    }
   }
 
-  function idioma() { return actual; }
+  /**
+   * @returns {string} código del idioma actual
+   */
+  function idioma() {
+    return actual;
+  }
+  /**
+   * @returns {Array<IdiomaDisponible>} el idioma principal primero; los demás por código
+   */
   function disponibles() {
-    return Object.keys(dics).sort(function (a, b) { return a === PRINCIPAL ? -1 : b === PRINCIPAL ? 1 : a < b ? -1 : 1; })
-      .map(function (c) { return { code: c, nombre: nombres[c] || c }; });
+    return Object.keys(dics)
+      .sort(function (a, b) {
+        return a === PRINCIPAL ? -1 : b === PRINCIPAL ? 1 : a < b ? -1 : 1;
+      })
+      .map(function (c) {
+        return { code: c, nombre: nombres[c] || c };
+      });
   }
 
-  /** Textos estáticos de index.html: data-i18n="clave" (contenido), data-i18n-attr="atributo:clave;atributo:clave". */
+  /**
+   * Textos estáticos de index.html: data-i18n="clave" (contenido), data-i18n-attr="atributo:clave;atributo:clave".
+   * @param {ParentNode|null} [raiz] dónde buscar; por defecto todo el documento
+   * @returns {void}
+   */
   function aplicarDOM(raiz) {
     if (typeof document === "undefined") return;
     raiz = raiz || document;
+    /** @type {NodeListOf<Element>|Array<Element>} vacío si raiz no sabe buscar */
     var q = raiz.querySelectorAll ? raiz.querySelectorAll("[data-i18n],[data-i18n-attr]") : [];
     for (var i = 0; i < q.length; i++) {
-      var el = q[i], c = el.getAttribute("data-i18n");
+      var el = q[i],
+        c = el.getAttribute("data-i18n");
       if (c) el.textContent = t(c);
       var a = el.getAttribute("data-i18n-attr");
-      if (a) a.split(";").forEach(function (par) {
-        var m = par.split(":");
-        if (m.length === 2) el.setAttribute(m[0].trim(), t(m[1].trim()));
-      });
+      if (a)
+        a.split(";").forEach(function (par) {
+          var m = par.split(":");
+          if (m.length === 2) el.setAttribute(m[0].trim(), t(m[1].trim()));
+        });
     }
     if (document.documentElement) document.documentElement.setAttribute("lang", actual);
   }
 
+  /**
+   * @param {string|null|undefined} codigo se pasa a minúsculas
+   * @returns {boolean} false si ese idioma no está registrado (no cambia nada)
+   */
   function cambiar(codigo) {
     codigo = String(codigo || "").toLowerCase();
     if (!dics[codigo]) return false;
@@ -150,13 +272,34 @@ LP.i18n = (function () {
     lsSet(codigo);
     aplicarDOM();
     if (cambio) {
-      try { if (typeof document !== "undefined" && typeof CustomEvent === "function") document.dispatchEvent(new CustomEvent("lp:idioma", { detail: { idioma: codigo } })); } catch (e) { /* sin DOM */ }
-      oyentes.slice().forEach(function (f) { try { f(codigo); } catch (e) { /* un oyente roto no frena a los demás */ } });
-      try { if (LP.ui && LP.ui.refrescar && document.getElementById("principal")) LP.ui.refrescar(); } catch (e) { /* aún sin pantalla */ }
+      try {
+        if (typeof document !== "undefined" && typeof CustomEvent === "function")
+          document.dispatchEvent(new CustomEvent("lp:idioma", { detail: { idioma: codigo } }));
+      } catch (e) {
+        /* sin DOM */
+      }
+      oyentes.slice().forEach(function (f) {
+        try {
+          f(codigo);
+        } catch (e) {
+          /* un oyente roto no frena a los demás */
+        }
+      });
+      try {
+        if (LP.ui && LP.ui.refrescar && document.getElementById("principal")) LP.ui.refrescar();
+      } catch (e) {
+        /* aún sin pantalla */
+      }
     }
     return true;
   }
-  function alCambiar(fn) { if (typeof fn === "function") oyentes.push(fn); }
+  /**
+   * @param {(codigo: string) => void} fn recibe el código nuevo; si no es una función se ignora
+   * @returns {void}
+   */
+  function alCambiar(fn) {
+    if (typeof fn === "function") oyentes.push(fn);
+  }
 
   // idioma inicial: lo elegido en este dispositivo; si no, el principal. LP_IDIOMA_INICIAL solo lo usan las pruebas.
   (function () {
@@ -166,34 +309,96 @@ LP.i18n = (function () {
 
   /* Tablas con textos (listas de opciones, menús, permisos…) que se arman una vez al cargar: vivo(fn) devuelve el arreglo u objeto
      que arma fn() y lo REHACE EN SITIO cada vez que cambia el idioma (el mismo objeto, así nadie queda con textos viejos). */
+  /**
+   * @param {any} destino arreglo u objeto que se vacía y se vuelve a llenar (any: forma libre, la que arme cada módulo)
+   * @param {any} origen de la misma clase que destino: arreglo si destino es arreglo, objeto si no (any: igual que destino)
+   * @returns {void}
+   */
   function rellenar(destino, origen) {
-    if (Array.isArray(destino)) { destino.length = 0; origen.forEach(function (x) { destino.push(x); }); }
-    else { Object.keys(destino).forEach(function (k) { delete destino[k]; }); Object.keys(origen).forEach(function (k) { destino[k] = origen[k]; }); }
+    if (Array.isArray(destino)) {
+      destino.length = 0;
+      origen.forEach(
+        /** @param {unknown} x */ function (x) {
+          destino.push(x);
+        }
+      );
+    } else {
+      Object.keys(destino).forEach(function (k) {
+        delete destino[k];
+      });
+      Object.keys(origen).forEach(function (k) {
+        destino[k] = origen[k];
+      });
+    }
   }
+  /**
+   * @template T
+   * @param {() => T} fn arma la tabla; se vuelve a llamar en cada cambio de idioma
+   * @returns {T} lo que devolvió fn la primera vez; si no es un arreglo ni un objeto se devuelve tal cual y no se rehace
+   */
   function vivo(fn) {
     var v = fn();
     if (!v || typeof v !== "object") return v;
-    alCambiar(function () { rellenar(v, fn()); });
+    alCambiar(function () {
+      rellenar(v, fn());
+    });
     return v;
   }
-  /** Los textos de una clave en TODOS los idiomas (para aceptar encabezados de CSV o palabras en cualquier idioma). */
+  /**
+   * Los textos de una clave en TODOS los idiomas (para aceptar encabezados de CSV o palabras en cualquier idioma).
+   * @param {string} clave
+   * @returns {Array<string>} sin repetidos; vacío si ningún idioma la tiene
+   */
   function variantes(clave) {
+    /** @type {Array<string>} */
     var r = [];
-    Object.keys(dics).forEach(function (c) { var x = dics[c][clave]; if (x !== undefined && r.indexOf(x) < 0) r.push(x); });
+    Object.keys(dics).forEach(function (c) {
+      var x = dics[c][clave];
+      if (x !== undefined && r.indexOf(x) < 0) r.push(x);
+    });
     return r;
   }
-  /** Etiqueta para un valor de datos que la app guarda en español ("Pagado", "Efectivo"…): si hay "val.<valor>" lo traduce; si no, lo deja igual. */
+  /**
+   * Etiqueta para un valor de datos que la app guarda en español ("Pagado", "Efectivo"…): si hay "val.<valor>" lo traduce; si no, lo deja igual.
+   * @param {unknown} v se pasa por String(); null o undefined cuentan como ""
+   * @returns {string}
+   */
   function valor(v) {
-    var k = "val." + String(v === undefined || v === null ? "" : v).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
-    return k !== "val." && buscar(k) !== undefined ? t(k) : (v === undefined || v === null ? "" : String(v));
+    var k =
+      "val." +
+      String(v === undefined || v === null ? "" : v)
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_|_$/g, "");
+    return k !== "val." && buscar(k) !== undefined ? t(k) : v === undefined || v === null ? "" : String(v);
   }
 
   t.val = valor;
   LP.t = t;
   return {
-    PRINCIPAL: PRINCIPAL, CLAVE: CLAVE, idioma: idioma, cambiar: cambiar, disponibles: disponibles, registrar: registrar, agregar: agregar,
-    locale: locale, alCambiar: alCambiar, aplicarDOM: aplicarDOM, numero: formatoNumero, vivo: vivo, variantes: variantes, valor: valor,
-    /** solo pruebas: diccionario crudo de un idioma */
-    diccionario: function (c) { return dics[c]; }
+    PRINCIPAL: PRINCIPAL,
+    CLAVE: CLAVE,
+    idioma: idioma,
+    cambiar: cambiar,
+    disponibles: disponibles,
+    registrar: registrar,
+    agregar: agregar,
+    locale: locale,
+    alCambiar: alCambiar,
+    aplicarDOM: aplicarDOM,
+    numero: formatoNumero,
+    vivo: vivo,
+    variantes: variantes,
+    valor: valor,
+    /**
+     * solo pruebas: diccionario crudo de un idioma
+     * @param {string} c código de idioma
+     * @returns {Diccionario|undefined} undefined si ese idioma no está registrado
+     */
+    diccionario: function (c) {
+      return dics[c];
+    },
   };
 })();

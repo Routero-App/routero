@@ -21,31 +21,42 @@
    in privado/la-popular/supabase-config.js and is never read by a build.
 
    As a module: { leerEntorno, configRoutero, hostSupabase, textoConfigPiloto, textoConfigRoutero, esClaveSecreta }. */
-const fs = require("node:fs"), path = require("node:path");
+const fs = require("node:fs"),
+  path = require("node:path");
 const RAIZ = path.join(__dirname, "..");
 
 /* Minimal KEY=VALUE reader for app/.env (comments with #, optional quotes, optional "export "). */
 function leerArchivoEnv(f) {
   const r = {};
   if (!fs.existsSync(f)) return r;
-  fs.readFileSync(f, "utf8").split(/\r?\n/).forEach(function (linea) {
-    const m = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/.exec(linea);
-    if (!m || /^\s*#/.test(linea)) return;
-    let v = m[2];
-    if (/^(["']).*\1$/.test(v)) v = v.slice(1, -1); else v = v.replace(/\s+#.*$/, "");
-    r[m[1]] = v;
-  });
+  fs.readFileSync(f, "utf8")
+    .split(/\r?\n/)
+    .forEach(function (linea) {
+      const m = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/.exec(linea);
+      if (!m || /^\s*#/.test(linea)) return;
+      let v = m[2];
+      if (/^(["']).*\1$/.test(v)) v = v.slice(1, -1);
+      else v = v.replace(/\s+#.*$/, "");
+      r[m[1]] = v;
+    });
   return r;
 }
 
 /* process.env wins over app/.env. The file is read ONLY by a publishing build (ROUTERO_PUBLICO=1) or when ROUTERO_ENV_FILE=1 asks
    for it: a plain local `node build.js` and the tests must give the same result on every machine, whether or not the developer
-   keeps an app/.env. */
-function leerEntorno(raiz) {
-  const usarArchivo = process.env.ROUTERO_PUBLICO === "1" || process.env.ROUTERO_ENV_FILE === "1";
+   keeps an app/.env. forzarArchivo = true also reads it: `npm run dev` (src/pages/_document.jsx, development only). */
+function leerEntorno(raiz, forzarArchivo) {
+  const usarArchivo =
+    forzarArchivo === true || process.env.ROUTERO_PUBLICO === "1" || process.env.ROUTERO_ENV_FILE === "1";
   const archivo = usarArchivo ? leerArchivoEnv(path.join(raiz || RAIZ, ".env")) : {};
-  const v = function (k) { return process.env[k] !== undefined && process.env[k] !== "" ? process.env[k] : (archivo[k] || ""); };
-  return { url: v("ROUTERO_SUPABASE_URL").trim(), key: v("ROUTERO_SUPABASE_KEY").trim(), desdeArchivo: Object.keys(archivo).length > 0 };
+  const v = function (k) {
+    return process.env[k] !== undefined && process.env[k] !== "" ? process.env[k] : archivo[k] || "";
+  };
+  return {
+    url: v("ROUTERO_SUPABASE_URL").trim(),
+    key: v("ROUTERO_SUPABASE_KEY").trim(),
+    desdeArchivo: Object.keys(archivo).length > 0,
+  };
 }
 
 /* Secret material that must never be shipped to a browser. */
@@ -56,7 +67,9 @@ function esClaveSecreta(k) {
     try {
       const carga = JSON.parse(Buffer.from(partes[1].replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8"));
       if (carga && carga.role === "service_role") return true;
-    } catch (e) { /* not a JWT we can read: handled by the publishable-key check */ }
+    } catch (e) {
+      /* not a JWT we can read: handled by the publishable-key check */
+    }
   }
   return false;
 }
@@ -65,16 +78,28 @@ function esClaveSecreta(k) {
    when only one of the two is set, or when they look wrong or secret. */
 function configRoutero(op) {
   op = op || {};
-  const e = leerEntorno(op.raiz);
+  const e = leerEntorno(op.raiz, op.usarArchivo);
   const publicar = op.publicar !== undefined ? op.publicar : process.env.ROUTERO_PUBLICO === "1";
   if (!e.url && !e.key) {
-    if (publicar) throw new Error("ROUTERO_SUPABASE_URL and ROUTERO_SUPABASE_KEY are required for a publishing build (ROUTERO_PUBLICO=1). " +
-      "Set them in Cloudflare Pages (Settings → Variables and Secrets) / Codemagic, or in app/.env for a local test (see app/.env.example).");
+    if (publicar)
+      throw new Error(
+        "ROUTERO_SUPABASE_URL and ROUTERO_SUPABASE_KEY are required for a publishing build (ROUTERO_PUBLICO=1). " +
+          "Set them in Cloudflare Pages (Settings → Variables and Secrets) / Codemagic, or in app/.env for a local test (see app/.env.example)."
+      );
     return null;
   }
-  if (!e.url || !e.key) throw new Error("Set both ROUTERO_SUPABASE_URL and ROUTERO_SUPABASE_KEY, or neither (login off). Only " + (e.url ? "the URL" : "the key") + " is set.");
-  if (esClaveSecreta(e.key)) throw new Error("ROUTERO_SUPABASE_KEY looks like a SECRET or service_role key. Only the project's publishable key (sb_publishable_...) may go into the app: a secret key bypasses Row Level Security. Revoke that key in Supabase if it was exposed.");
-  if (!/^sb_publishable_[A-Za-z0-9_-]{8,}$/.test(e.key)) throw new Error("ROUTERO_SUPABASE_KEY must be the project's publishable key (sb_publishable_...).");
+  if (!e.url || !e.key)
+    throw new Error(
+      "Set both ROUTERO_SUPABASE_URL and ROUTERO_SUPABASE_KEY, or neither (login off). Only " +
+        (e.url ? "the URL" : "the key") +
+        " is set."
+    );
+  if (esClaveSecreta(e.key))
+    throw new Error(
+      "ROUTERO_SUPABASE_KEY looks like a SECRET or service_role key. Only the project's publishable key (sb_publishable_...) may go into the app: a secret key bypasses Row Level Security. Revoke that key in Supabase if it was exposed."
+    );
+  if (!/^sb_publishable_[A-Za-z0-9_-]{8,}$/.test(e.key))
+    throw new Error("ROUTERO_SUPABASE_KEY must be the project's publishable key (sb_publishable_...).");
   const m = /^https:\/\/([a-z0-9-]+\.supabase\.(?:co|in))\/?$/.exec(e.url);
   if (!m) throw new Error("ROUTERO_SUPABASE_URL must be https://<project-ref>.supabase.co (no path): " + e.url);
   return { url: "https://" + m[1], publishableKey: e.key, host: m[1] };
@@ -82,7 +107,12 @@ function configRoutero(op) {
 
 /* Host the CSP must name exactly (connect-src/img-src), or null when no project is configured. */
 function hostSupabase(raiz) {
-  try { const c = configRoutero({ raiz: raiz, publicar: false }); return c ? c.host : null; } catch (e) { return null; }
+  try {
+    const c = configRoutero({ raiz: raiz, publicar: false });
+    return c ? c.host : null;
+  } catch (e) {
+    return null;
+  }
 }
 
 /* Text that replaces js/supabase-config.js in a build: the pilot sync is always off. With login on, LP_SIN_LEGAL follows
@@ -99,9 +129,17 @@ function textoConfigPiloto(cfg, raiz) {
 
 /* Text that replaces js/routero-config.js in a build (same "respect a value already set" pattern as the source file). */
 function textoConfigRoutero(cfg) {
-  const valor = cfg ? "{ url: " + JSON.stringify(cfg.url) + ", publishableKey: " + JSON.stringify(cfg.publishableKey) + " }" : "null";
-  return "/* Generated by build.js (herramientas/config-entorno.js) from ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY" + (cfg ? "" : ": not set, login off") + ". */\n" +
-    "window.ROUTERO = window.ROUTERO === undefined ? " + valor + " : window.ROUTERO;\n";
+  const valor = cfg
+    ? "{ url: " + JSON.stringify(cfg.url) + ", publishableKey: " + JSON.stringify(cfg.publishableKey) + " }"
+    : "null";
+  return (
+    "/* Generated by build.js (herramientas/config-entorno.js) from ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY" +
+    (cfg ? "" : ": not set, login off") +
+    ". */\n" +
+    "window.ROUTERO = window.ROUTERO === undefined ? " +
+    valor +
+    " : window.ROUTERO;\n"
+  );
 }
 
 module.exports = { leerEntorno, configRoutero, hostSupabase, textoConfigPiloto, textoConfigRoutero, esClaveSecreta };
@@ -109,6 +147,13 @@ module.exports = { leerEntorno, configRoutero, hostSupabase, textoConfigPiloto, 
 if (require.main === module) {
   try {
     const c = configRoutero();
-    console.log(c ? "✓ Routero login: " + c.url + " (publishable key " + c.publishableKey.slice(0, 18) + "…)" : "Routero login off (ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY not set)");
-  } catch (e) { console.error("✗ " + e.message); process.exit(1); }
+    console.log(
+      c
+        ? "✓ Routero login: " + c.url + " (publishable key " + c.publishableKey.slice(0, 18) + "…)"
+        : "Routero login off (ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY not set)"
+    );
+  } catch (e) {
+    console.error("✗ " + e.message);
+    process.exit(1);
+  }
 }

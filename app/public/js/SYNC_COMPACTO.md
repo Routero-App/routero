@@ -118,11 +118,11 @@ movements. `prueba_sync_compacto_pg.js` compares stock with the server for that 
 
 ## Measured (local PostgreSQL 16, `prueba_sync_compacto_pg.js`, 3,000 sales over 2 years, 9,000 lines, 3,000 payments, ~12,000 movements)
 
-| | bytes downloaded | requests | server time (inside PostgreSQL) | sales on the device |
-|---|---|---|---|---|
-| full read (`routero_cambios_desde`, pages of 200) | 13,783 KB | 140 | 13.5 s | 3,000 |
-| compact first sync (+ 1 incremental read) | 2,231 KB | 6 | 0.7 s | 483 |
-| older history on demand, afterwards | 11,964 KB | 25 | 1.2 s | 3,000 |
+|                                                   | bytes downloaded | requests | server time (inside PostgreSQL) | sales on the device |
+| ------------------------------------------------- | ---------------- | -------- | ------------------------------- | ------------------- |
+| full read (`routero_cambios_desde`, pages of 200) | 13,783 KB        | 140      | 13.5 s                          | 3,000               |
+| compact first sync (+ 1 incremental read)         | 2,231 KB         | 6        | 0.7 s                           | 483                 |
+| older history on demand, afterwards               | 11,964 KB        | 25       | 1.2 s                           | 3,000               |
 
 The first sync is about 16 % of the bytes, 4 % of the requests and 5 % of the server time (run of 2026-11-27). Its size now depends on the last 90 days and
 the open balances, not on the whole history. (The browser test, with a smaller generated company, prints 61 KB vs 1,694 KB.)

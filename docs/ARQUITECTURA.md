@@ -154,14 +154,18 @@ está en TypeScript, en `app/src/legal/`:
 
 - `public/legal/terminos.html`, `privacidad.html`, `cookies.html` y `reembolsos.html`, páginas estáticas sin scripts que la app
   enlaza y el service worker precarga;
+- `public/legal/eliminar-cuenta.html`, la página de borrado de cuenta (componente `src/legal/eliminarCuenta.tsx`), que carga su
+  propio script (`public/legal/eliminar-cuenta.js`);
 - `public/js/09-legal-documentos.js`, con el texto exacto y su huella SHA-256, que es lo que la app muestra y registra al aceptar;
 - `legal/manifest.json`, con las huellas.
 
-Esos seis archivos están en Git aunque sean generados. `pruebas/prueba_legal_paginas.js` comprueba que coincidan byte a byte con lo
-que calcula el generador, que las páginas sigan sin scripts y que la huella publicada sea la del texto.
+Las páginas `.html` NO están en Git (`app/.gitignore`): la fuente es TypeScript y se generan en cada build y antes de `npm run dev`.
+`09-legal-documentos.js` y `manifest.json` sí están en Git. `pruebas/prueba_legal_paginas.js` comprueba que esos dos coincidan byte a
+byte con lo que calcula el generador, que ninguna página `.html` vuelva a Git, que las páginas legales sigan sin scripts, que la
+página de borrado conserve lo que usa su script y que la huella publicada sea la del texto.
 
-La huella se calcula sobre el texto: cambiar una coma cambia el documento que el usuario aceptó. `public/legal/eliminar-cuenta.html`
-está escrita a mano y carga su propio script. La web de venta convierte los mismos `.md` en sus páginas (`venta/legal.js`).
+La huella se calcula sobre el texto: cambiar una coma cambia el documento que el usuario aceptó. La web de venta convierte los
+mismos `.md` en sus páginas (`venta/src/sitio/legal.ts` los lee como datos tipados; los componentes los muestran).
 
 Las páginas no son rutas de Next (`src/pages/legal/...`) a propósito: Next escribe otro HTML (con `<head>`, `<body>` y
 `<div id="__next">`) y las páginas publicadas dejarían de ser idénticas. La prueba de esa opción está en
@@ -169,10 +173,13 @@ Las páginas no son rutas de Next (`src/pages/legal/...`) a propósito: Next esc
 
 ## 9. Web de venta (`venta/`)
 
-Next.js se usa solo como generador. `generador.js` produce el HTML completo de cada página (plantillas en `paginas.js`,
-`experiencia.js` y `legal.js`; contenido en `contenido/` e `i18n/`); `src/pages/` se lo entrega a Next, y `build.js` convierte
-`out/` en la carpeta publicada (`dist/`), comprueba que cada página coincida con la del generador, minifica y escribe el CSS con
-huella, el mapa del sitio y `_headers`. Ninguna página lleva JavaScript.
+Next.js se usa solo como generador. Cada página es un componente de React en TypeScript (`src/sitio/`: `armazon.tsx`,
+`paginas.tsx`, `experiencia.tsx`, `piezas.tsx`); los datos (configuración, textos de `i18n/`, contenido de `contenido/`, planes y
+documentos legales) los lee `src/sitio/datos.ts`, que Node carga sin compilar. `src/pages/` renderiza esos componentes y deja una
+copia de referencia de cada página en `.next/referencia/`; `build.js` convierte `out/` en la carpeta publicada (`dist/`), comprueba
+que cada página coincida byte a byte con su referencia, minifica y escribe el CSS con huella, el mapa del sitio y `_headers`. En el
+código fuente no hay HTML escrito como texto (salvo el doctype y los comentarios `email_off` de `src/sitio/envoltura.ts`, que React
+no puede escribir). Ninguna página lleva JavaScript.
 
 ## 10. App nativa (`app/app-nativa/`)
 

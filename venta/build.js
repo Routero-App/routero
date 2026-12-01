@@ -75,7 +75,7 @@ fs.rmSync(salida, { recursive: true, force: true });
 fs.mkdirSync(salida, { recursive: true });
 
 // Next writes <!DOCTYPE html><html lang><head>…</head><body class>…</body></html> on one line; put the generator's original line breaks back
-// and drop what Next appends after </html> because _document.jsx does not render <Main/> (an empty <div id="__next"> and the text "undefined").
+// and drop what Next appends after </html> because _document.tsx does not render <Main/> (an empty <div id="__next"> and the text "undefined").
 function reconstruir(archivo) {
   const crudo = fs.readFileSync(path.join(out, archivo), "utf8");
   const m =

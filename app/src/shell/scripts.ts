@@ -1,8 +1,8 @@
 /* Load order of the app's classic scripts (they share the global LP). Same order as the old index.html:
    utilidades → semilla → datos → recibos → interfaz → pantallas → arranque. Paths are relative to public/. */
-export const SCRIPT_ACCESIBILIDAD = "js/18-accesibilidad.js"; // in <head>: applies saved accessibility settings before paint
-export const SCRIPT_SPLASH = "js/00-splash.js"; // right after the splash markup (CSP: no inline scripts)
-export const SCRIPTS = [
+export const SCRIPT_ACCESIBILIDAD: string = "js/18-accesibilidad.js"; // in <head>: applies saved accessibility settings before paint
+export const SCRIPT_SPLASH: string = "js/00-splash.js"; // right after the splash markup (CSP: no inline scripts)
+export const SCRIPTS: readonly string[] = [
   "js/03-i18n.js",
   "js/i18n/en.js",
   "js/i18n/es.js",

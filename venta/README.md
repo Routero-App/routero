@@ -16,8 +16,9 @@ Las direcciones son **configuración** (`config.json`), no están escritas en la
 venta/
   config.json          APP_URL (https://app.routerodispatch.com), SITE_URL, parámetro de alta, soporte, pagosHabilitados:false
   package.json         next@16.4.6, react y react-dom 19.2.9 (versiones exactas; package-lock.json con commit). Instalar: npm ci
+  tsconfig.json        TypeScript estricto para src/ y para paginas.js (con // @ts-check y JSDoc). Comprobar: npm run typecheck
   next.config.mjs      output: "export", trailingSlash: true
-  src/pages/           [[...ruta]].jsx (todas las páginas), 404.jsx y _document.jsx (escribe <html lang>, <head> y <body> tal como los arma el generador).
+  src/pages/           [[...ruta]].tsx (todas las páginas), 404.tsx y _document.tsx (escribe <html lang>, <head> y <body> tal como los arma el generador).
                        Cada página lleva unstable_runtimeJS = false: Next no escribe ningún <script>
   generador.js         Llama al código de siempre (paginas.js, experiencia.js, legal.js, colecciones.js) y entrega el HTML de cada URL a src/pages/ y a build.js
   build.js             node build.js  ->  dist/   (también: --salida carpeta). Ejecuta `next build` y convierte out/ en la carpeta publicada:

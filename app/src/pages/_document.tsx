@@ -1,7 +1,7 @@
 /* The HTML shell of the Routero app (was app/index.html).
    The app itself is unchanged: plain-JavaScript classic scripts in public/js/ that share the global LP and draw every screen into
    this shell. Next.js renders the shell to a static page (output: "export"); the page ships no React runtime
-   (src/pages/index.jsx: unstable_runtimeJS = false), so the browser gets the same HTML and the same scripts, in the same order.
+   (src/pages/index.tsx: unstable_runtimeJS = false), so the browser gets the same HTML and the same scripts, in the same order.
    No inline <script>: the strict Content-Security-Policy (herramientas/cabeceras.js) only allows script files. */
 import { Html, Head, Main, NextScript } from "next/document";
 import { ESTILO_SPLASH, SPLASH, CARGANDO, APP } from "../shell/marcado";
@@ -11,7 +11,7 @@ export default function Documento() {
   return (
     <Html lang="en">
       <Head>
-        {/* charset and viewport: src/pages/_app.jsx (next/head), so Next does not add a second viewport */}
+        {/* charset and viewport: src/pages/_app.tsx (next/head), so Next does not add a second viewport */}
         <meta name="format-detection" content="telephone=no" />
         <meta name="theme-color" content="#12263F" />
         <meta name="apple-mobile-web-app-capable" content="yes" />

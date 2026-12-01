@@ -30,6 +30,7 @@ Qué protege cada suite y cuánto tarda: [`PRUEBAS.md`](PRUEBAS.md).
 
 ```bash
 node app/pruebas/correr.js                   # lógica, recibos, sync, permisos, plantillas…
+(cd app && npm run typecheck && npm run format:check)   # tipos del esqueleto de Next y formato de todo el repositorio
 node venta/pruebas/correr.js                 # web de venta
 node privado/la-popular/pruebas/prueba_catalogo.js   # catálogo real del piloto (datos privados)
 PGURL=postgres://postgres:CLAVE@localhost:5432 bash supabase/pruebas/sql.sh   # SQL en un PostgreSQL DESECHABLE
@@ -54,7 +55,7 @@ Solo hay dos ramas: **`prod`** (lo publicado) y **`test`** (donde todos trabajam
 
 ## 5. Mapa rápido del código (rutas dentro de `app/`)
 
-`app/` es un proyecto Next.js (Pages Router, exportación estática): `src/pages/_document.jsx` es el esqueleto HTML (el antiguo `index.html`), `src/pages/index.jsx` es la ruta `/`, `src/shell/` guarda el marcado exacto y el orden de carga de los scripts. Todo el código de la app (JavaScript clásico que comparte el global `LP`, sin cambios) vive en `public/` y se sirve tal cual: **las rutas `js/…`, `css/…`, `iconos/…` y `sw.js` de la tabla de abajo están en `app/public/`**. `app/out/` es la exportación estática de Next (sin minificar; las pruebas de modo `index` abren `app/out/index.html`, que `node herramientas/render-next.js` regenera).
+`app/` es un proyecto Next.js (Pages Router, exportación estática): `src/pages/_document.tsx` es el esqueleto HTML (el antiguo `index.html`), `src/pages/index.tsx` es la ruta `/`, `src/shell/` guarda el marcado exacto y el orden de carga de los scripts. Todo el código de la app (JavaScript clásico que comparte el global `LP`, sin cambios) vive en `public/` y se sirve tal cual: **las rutas `js/…`, `css/…`, `iconos/…` y `sw.js` de la tabla de abajo están en `app/public/`**. `app/out/` es la exportación estática de Next (sin minificar; las pruebas de modo `index` abren `app/out/index.html`, que `node herramientas/render-next.js` regenera).
 
 | Archivo                                   | Qué hace                                                                                                                                                                                                                                                          |
 | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

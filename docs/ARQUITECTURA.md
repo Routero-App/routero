@@ -23,13 +23,19 @@ una aplicación React: React corre al armar el sitio y no llega al navegador.
 
 ### El esqueleto (`app/src/`)
 
-- `src/pages/_document.jsx` escribe la página entera: el `<head>`, la pantalla de arranque, los contenedores vacíos (`#splash`,
+- `src/pages/_document.tsx` escribe la página entera: el `<head>`, la pantalla de arranque, los contenedores vacíos (`#splash`,
   `#cargando`, `#app`, `#capa-modales`, `#toasts`) y una etiqueta `<script src>` por cada archivo del runtime.
-- `src/shell/scripts.js` es la lista de esos archivos **en orden de carga**. `src/shell/marcado.js` guarda el marcado exacto del
+- `src/shell/scripts.ts` es la lista de esos archivos **en orden de carga**. `src/shell/marcado.ts` guarda el marcado exacto del
   esqueleto y el CSS de la pantalla de arranque.
-- `src/pages/index.jsx` es la ruta `/`. No dibuja nada y declara `unstable_runtimeJS: false`: la página exportada no lleva el
+- `src/pages/index.tsx` es la ruta `/`. No dibuja nada y declara `unstable_runtimeJS: false`: la página exportada no lleva el
   runtime de React ni ningún script de Next.
-- `src/pages/_app.jsx` solo pone la etiqueta `viewport`.
+- `src/pages/_app.tsx` solo pone la etiqueta `viewport`.
+- `src/types/lp.d.ts` declara los nombres globales que comparten el esqueleto y el runtime (`window.LP`, `window.ROUTERO`,
+  `window.LP_SUPABASE` y los interruptores de las pruebas).
+
+El esqueleto está en TypeScript estricto (`tsconfig.json`). `npm run typecheck` lo comprueba (`next typegen && tsc --noEmit`) y
+`next build` también: un error de tipos detiene el build. `pruebas/prueba_shell.js` vigila la lista de scripts: que existan, que no
+se repitan, que el orden sea el esperado, que la página exportada los cargue así y que el service worker los precargue.
 
 `next.config.mjs` usa `output: "export"`: `next build` deja en `app/out/` un `index.html` y una copia de todo `app/public/`.
 

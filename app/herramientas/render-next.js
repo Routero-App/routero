@@ -3,7 +3,7 @@
 /* render-next.js — Renders the app with Next.js into out/ (run from app/:  node herramientas/render-next.js).
      1) regenerates the generated sources in public/: js/00-plantillas-datos.js (from datos/plantillas/*.json) and the legal
         pages + js/09-legal-documentos.js (from legal/*.md and legal/config.json)
-     2) `next build` with output "export" (next.config.mjs) → out/index.html (the shell from src/pages/_document.jsx) plus a copy
+     2) `next build` with output "export" (next.config.mjs) → out/index.html (the shell from src/pages/_document.tsx) plus a copy
         of everything in public/ (js/, css/, iconos/, legal/, sw.js, manifest.webmanifest).
    out/ is the unminified site, the same thing the old app/ root was: tests open it, and build.js compiles it into dist/.
    Next's own files in out/ (_next/, 404.html, *.txt) are not published: build.js takes only what the app needs. */

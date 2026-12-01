@@ -133,7 +133,7 @@ function cargar() {
   });
 }
 
-/* Splits a full page (as armazon() writes it) into the pieces that src/pages/_document.jsx renders. */
+/* Splits a full page (as armazon() writes it) into the pieces that src/pages/_document.tsx renders. */
 function partir(pagina) {
   const m =
     /^<!doctype html>\n<html lang="([^"]*)">\n<head>\n([\s\S]*)<\/head>\n<body class="([^"]*)">\n([\s\S]*)<\/body>\n<\/html>\n$/.exec(

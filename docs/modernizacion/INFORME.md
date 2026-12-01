@@ -357,3 +357,121 @@ real la app no llega a arrancar en esta prueba (se queda esperando `body.listo`)
 que la sesión que entrega el Supabase simulado, fechada con el reloj real, parezca vencida.
 
 Resultado hoy, 1 de diciembre: `python app/pruebas/e2e_reportes.py index dist` → "TODO EN VERDE" en los dos modos (9 s).
+
+## Fase 4. TypeScript del esqueleto de Next y de `venta/`
+
+### Qué se convirtió
+
+| Antes                                                         | Ahora                     | Qué se tipó                                                                                                                                                                               |
+| ------------------------------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app/src/pages/_app.jsx`                                      | `_app.tsx`                | `AppProps`                                                                                                                                                                                |
+| `app/src/pages/_document.jsx`                                 | `_document.tsx`           | Nada que añadir: el componente no recibe datos                                                                                                                                            |
+| `app/src/pages/index.jsx`                                     | `index.tsx`               | `config: PageConfig`                                                                                                                                                                      |
+| `app/src/shell/scripts.js`                                    | `scripts.ts`              | `SCRIPTS: readonly string[]`, `SCRIPT_ACCESIBILIDAD: string`, `SCRIPT_SPLASH: string`                                                                                                     |
+| `app/src/shell/marcado.js`                                    | `marcado.ts`              | Las cuatro constantes como `string`                                                                                                                                                       |
+| (nuevo)                                                       | `app/src/types/lp.d.ts`   | `Window.LP` (un `any` documentado), `Window.LP_SUPABASE`, `Window.ROUTERO`, `supabase`, `Capacitor` y los nueve interruptores `LP_*` que lee el runtime                                   |
+| `app/next.config.mjs`                                         | igual, con `// @ts-check` | `@type {import('next').NextConfig}`                                                                                                                                                       |
+| `venta/src/pages/_document.jsx`, `404.jsx`, `[[...ruta]].jsx` | `.tsx`                    | `GetStaticPathsResult`, `GetStaticPropsContext`, `GetStaticPropsResult`, los parámetros de la ruta (`ParametrosRuta`) y las partes de la página (`PartesPagina`, en `venta/src/tipos.ts`) |
+| `venta/paginas.js`                                            | igual, con `// @ts-check` | JSDoc: 14 tipos (`Idioma`, `ConfigVenta`, `Plan`, `Contexto`, `Pagina`…) y 43 parámetros anotados                                                                                         |
+| `venta/next.config.mjs`                                       | igual, con `// @ts-check` | `@type {import('next').NextConfig}`                                                                                                                                                       |
+
+Quitando los tipos, los ocho archivos renombrados dan **el mismo JavaScript** que sus originales (comparados con esbuild sin renombrar
+identificadores), y `venta/paginas.js` minificado es idéntico antes y después del JSDoc. El único cambio de forma es
+`app/next.config.mjs`: de `export default { … }` a `const config = { … }; export default config;`, para poder ponerle el tipo.
+
+`tsconfig.json` nuevo en `app/` y en `venta/`: `strict`, `allowJs`, `noEmit`, `moduleResolution: "bundler"` y, en `app/`, el alias
+`@/*`. `include` se limita a `src/`, `next.config.mjs`, `next-env.d.ts` (y `paginas.js` en `venta/`); **no incluye `public/js`**.
+Script nuevo en los dos proyectos: `npm run typecheck` (`next typegen && tsc --noEmit`).
+
+### Tres cosas donde manda Next 16.4.6 y no el encargo
+
+1. **`jsx: "react-jsx"`, no `"preserve"`.** Con `"preserve"`, `next build` reescribe `tsconfig.json` y lo avisa: "The following
+   mandatory changes were made to your tsconfig.json: jsx was set to react-jsx (next.js uses the React automatic runtime)". También
+   añade `incremental: true`. Con esos dos valores ya puestos, el build no toca el archivo y `git status` queda limpio.
+2. **`next-env.d.ts` no se sube a Git.** La documentación incluida en `node_modules/next/dist/docs/` dice "Add it to `.gitignore`. If
+   your project already tracks the file, remove it from Git", y el archivo importa tipos generados dentro de `.next/`. Por eso
+   `typecheck` corre antes `next typegen`. `.gitignore` ignora también `*.tsbuildinfo`.
+3. **`next.config.mjs` se queda en `.mjs`.** La documentación confirma que `next.config.ts` existe, pero con condiciones según la
+   versión de Node; `// @ts-check` da la comprobación de tipos sin ese riesgo.
+
+### Versión de TypeScript: 7.0.2
+
+Es la versión estable actual y la que la documentación de Next 16.4.6 describe ("Using TypeScript 7"): `next build` comprueba los
+tipos llamando a `tsc` del proyecto. Se comparó con 5.9.3 sobre los cinco módulos del runtime previstos para la fase 6
+(`02-util.js`, `03-i18n.js`, `i18n/en.js`, `i18n/es.js`, `recibo.js`), con la misma configuración:
+
+|                      | TypeScript 7.0.2 | TypeScript 5.9.3                                         |
+| -------------------- | ---------------- | -------------------------------------------------------- |
+| Errores sin `strict` | 21               | 151 (135 son "la propiedad no existe" en el objeto `LP`) |
+| Errores con `strict` | 368              | 498                                                      |
+
+Dependencias de desarrollo nuevas, con versión exacta: `typescript` 7.0.2, `@types/node` 22.20.7, `@types/react` 19.3.3 en `app/`
+y 19.2.18 en `venta/` (cada una acompaña a la versión de React de su proyecto). No se actualizó Next, React ni esbuild.
+
+Desde esta fase TypeScript es necesario para armar: sin él, `next build` no compila archivos `.tsx`.
+
+### Prueba nueva: `app/pruebas/prueba_shell.js`
+
+Seis comprobaciones: la lista de `scripts.ts` es la esperada y en el orden esperado (la prueba guarda una copia a propósito: mover
+una línea obliga a confirmarlo), no hay repetidos, todos los archivos existen en `public/`, la página exportada carga exactamente
+esa lista en ese orden, no lleva scripts ni manejadores en línea ni `type`/`async`/`defer`, y el service worker precarga todos los
+scripts y las cinco hojas de estilo.
+
+Se probó que falla cuando debe:
+
+```
+=== 1) dos scripts intercambiados en scripts.ts
+✗ la lista del esqueleto tiene los 54 scripts esperados, en el orden esperado → orden de carga: esperado [...]
+5 ✓, 1 ✗
+=== 2) un script quitado de la precarga de sw.js
+✗ el service worker precarga todos los scripts y hojas de estilo de la página → faltan en ARCHIVOS de sw.js: esperado [], obtenido ["js/30-reportes.js"]
+5 ✓, 1 ✗
+=== 3) un script repetido
+✗ ningún script se repite →  esperado [], obtenido ["js/02-util.js"]
+4 ✓, 2 ✗
+=== 4) sin esbuild (se lee la lista con la expresión regular)
+6 ✓, 0 ✗
+```
+
+(En el caso 1 se recortó la lista de 54 nombres; en el 3 se omitió la línea del orden, que también falla.)
+
+### Puerta 4
+
+```
+$ cd app && npm run typecheck
+✓ Types generated successfully          (tsc sin errores; 0,7 s)
+$ cd venta && npm run typecheck
+✓ Types generated successfully
+$ cd app && npm run format:check
+All matched files use Prettier code style!
+```
+
+`tsc` detecta errores de verdad: con un archivo temporal que asignaba `SCRIPTS` a un número y le hacía `push`, respondió
+`TS2322: Type 'readonly string[]' is not assignable to type 'number'` y `TS2339: Property 'push' does not exist on type 'readonly
+string[]'`.
+
+```
+== app: node build.js
+  ✓ build: build da86d41568be
+  ✓ app/out/index.html idéntico byte a byte al baseline
+  ✓ app/dist/sitio: 22 archivos idénticos al baseline
+== venta: node build.js
+  ✓ venta/dist: 64 archivos idénticos al baseline
+== app: node pruebas/correr.js
+  ✓ 44 archivos OK, 0 con fallas (63.73 s)
+== venta: node pruebas/correr.js
+  ✓ 2 archivos OK
+== capturas deterministas (176 por modo) contra el baseline
+  ✓ index: comparadas=176 iguales=176 (de ellas 1 con ruido <= 2/255) distintas=0 solo-antes=0 solo-despues=0; consola: fallidas: 0
+  ✓ sitio: comparadas=176 iguales=176 (de ellas 1 con ruido <= 2/255) distintas=0 solo-antes=0 solo-despues=0; consola: fallidas: 0
+== recorrido de navegador: e2e.py index dist
+  ✓ e2e.py index dist (97.18 s): 2 modos con 18 pasos
+```
+
+"Idénticos al baseline" significa aquí idénticos a la referencia vigente: la línea base con el CSS reformateado (fase 3) y el
+arreglo del recibo. La lista de archivos que exporta Next es la misma. Durante el build, Next informa "Running TypeScript ...
+Finished TypeScript in 343ms".
+
+**No aplicable en esta rama:** el encargo pedía tipar `configDesarrollo(): string | null` en `_document`. Esa función solo existe
+en `migrationNextClaude` (ver `BASELINE.md`, sección 6). Al traer ese commit, el tipo que le corresponde es ese mismo, y su
+`require("../../herramientas/config-entorno.js")` necesitará una declaración o un `@ts-expect-error` explicado.

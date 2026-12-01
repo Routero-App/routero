@@ -1,4 +1,4 @@
-/* La página de la app (el antiguo app/index.html) ahora la genera Next.js (src/pages/_document.jsx). Las pruebas que miran su
+/* La página de la app (el antiguo app/index.html) ahora la genera Next.js (src/pages/_document.tsx). Las pruebas que miran su
    marcado o la abren en el navegador usan el resultado renderizado: app/out/index.html (la exportación estática de Next, sin
    minificar, con copia de todo lo de public/). rutaIndex() la vuelve a generar con `node herramientas/render-next.js` (cwd app/)
    si falta o si algo de src/ o public/ es más nuevo; leerIndex() devuelve su texto. Equivalente en Python: ayuda_pagina.py. */

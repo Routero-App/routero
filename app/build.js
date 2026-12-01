@@ -24,12 +24,12 @@
    ROUTERO_PUBLICO=1 (publishing build) both variables are required. Nothing outside app/ is read: confidential pilot data
    (privado/) never enters a build.
 
-   Next.js (Nov 27 2026): the page is no longer a hand-written app/index.html. It is rendered by Next.js (src/pages/_document.jsx,
-   script order in src/shell/scripts.js) into out/ together with a copy of public/ (herramientas/render-next.js, run first here).
+   Next.js (Nov 27 2026): the page is no longer a hand-written app/index.html. It is rendered by Next.js (src/pages/_document.tsx,
+   script order in src/shell/scripts.ts) into out/ together with a copy of public/ (herramientas/render-next.js, run first here).
    Everything below reads the site from out/ exactly as it used to read it from app/: the compiled output is the same.
 
    No hay listas fijas de archivos: todo se guía por lo que diga la página (out/index.html).
-   Si se agrega o renombra un .js/.css basta con ponerlo en src/shell/scripts.js o en src/pages/_document.jsx.
+   Si se agrega o renombra un .js/.css basta con ponerlo en src/shell/scripts.ts o en src/pages/_document.tsx.
    ===================================================================== */
 "use strict";
 var fs = require("fs");

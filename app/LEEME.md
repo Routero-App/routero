@@ -18,7 +18,7 @@ Es una web app de punto de venta para **Distribuidora La Popular**, un mayorista
 
 ## 2. Lenguaje y reglas del código
 
-- **El runtime es HTML + CSS + JavaScript puro (ES2019)**: lo que corre en el navegador no usa framework, ni módulos, ni CDN, ni fuentes de internet. **El proyecto sí usa Next.js y npm**: Next.js (Pages Router, exportación estática) renderiza el esqueleto de la página, `npm ci` instala Next, React y esbuild, y `node build.js` compila lo que se publica. React no llega al navegador (`unstable_runtimeJS = false` en `src/pages/index.jsx`). Las pruebas también necesitan `npm ci`, porque renderizan la página y arman el sitio.
+- **El runtime es HTML + CSS + JavaScript puro (ES2019)**: lo que corre en el navegador no usa framework, ni módulos, ni CDN, ni fuentes de internet. **El proyecto sí usa Next.js y npm**: Next.js (Pages Router, exportación estática) renderiza el esqueleto de la página, `npm ci` instala Next, React y esbuild, y `node build.js` compila lo que se publica. React no llega al navegador (`unstable_runtimeJS = false` en `src/pages/index.tsx`). Las pruebas también necesitan `npm ci`, porque renderizan la página y arman el sitio.
 - Los scripts son **clásicos** (`<script src>`), no módulos. Todo cuelga de **un solo objeto global, `LP`**: `LP.util`, `LP.datos`, `LP.recibo`, `LP.ui`, `LP.comun`, `LP.impresion`, `LP.pantallas.*`, `LP.importar`, `LP.pagosUI`…
 - **El dinero va siempre en centavos enteros** (2599 = $25.99). Los textos de usuario se escapan con `LP.util.esc()` antes de meterlos en `innerHTML`.
 - No se usan `alert/confirm/prompt` del navegador: hay modales propios (`LP.ui.modal`, `LP.ui.confirmar`, `LP.ui.avisar`, `LP.ui.toast`).
@@ -26,13 +26,13 @@ Es una web app de punto de venta para **Distribuidora La Popular**, un mayorista
 
 ## 3. Mapa de archivos
 
-`app/` es un proyecto **Next.js** (Pages Router, exportación estática). `src/pages/_document.jsx` es el esqueleto HTML (el antiguo `index.html`), `src/pages/index.jsx` es la ruta `/` y `src/shell/` guarda el marcado exacto y el orden de carga de los scripts. Todo el código de la app (JavaScript clásico que comparte el global `LP`, sin cambios) vive en **`public/`** y se sirve tal cual: las rutas `css/…`, `js/…`, `iconos/…`, `sw.js` y `manifest.webmanifest` de abajo están dentro de `app/public/` (las páginas legales publicadas, `legal/*.html`, también; sus fuentes `*.md`/`config.json` siguen en `app/legal/`). `npm run dev` = `next dev` (vista previa local); `node build.js` = sitio compilado en `dist/` (igual que antes, renderiza antes con `node herramientas/render-next.js`); `out/` = la exportación estática de Next, sin minificar.
+`app/` es un proyecto **Next.js** (Pages Router, exportación estática). `src/pages/_document.tsx` es el esqueleto HTML (el antiguo `index.html`), `src/pages/index.tsx` es la ruta `/` y `src/shell/` guarda el marcado exacto y el orden de carga de los scripts. Todo el código de la app (JavaScript clásico que comparte el global `LP`, sin cambios) vive en **`public/`** y se sirve tal cual: las rutas `css/…`, `js/…`, `iconos/…`, `sw.js` y `manifest.webmanifest` de abajo están dentro de `app/public/` (las páginas legales publicadas, `legal/*.html`, también; sus fuentes `*.md`/`config.json` siguen en `app/legal/`). `npm run dev` = `next dev` (vista previa local); `node build.js` = sitio compilado en `dist/` (igual que antes, renderiza antes con `node herramientas/render-next.js`); `out/` = la exportación estática de Next, sin minificar.
 
 > Historia: hasta el 27 nov 2026 la página era un `app/index.html` escrito a mano. Ese archivo se ve con `git show e3b43a5:app/index.html` (la copia de referencia que había en `docs/migracion-next/` era idéntica y se quitó). Al migrar se comprobó que la página que renderiza Next tiene los mismos elementos, atributos y textos, y que `dist/sitio` conservó sus 22 archivos con cada paquete de JS y CSS idéntico byte a byte.
 
 ```
 app/
-  src/pages/_document.jsx Esqueleto de la página (antes index.html). Carga css/ y js/ EN ORDEN (src/shell/scripts.js; ver abajo)
+  src/pages/_document.tsx Esqueleto de la página (antes index.html). Carga css/ y js/ EN ORDEN (src/shell/scripts.ts; ver abajo)
   css/app.css             Todos los estilos. Colores y medidas en variables al inicio (:root)
   css/ajustes.css         Hoja extra de ajustes (se carga después de app.css)
   js/02-util.js           LP.util: esc(), dinero, fechas, CSV, ids, días hábiles…
@@ -72,9 +72,9 @@ app/
   (fuera de app/) ../docs/SPEC.md   Especificación completa
 ```
 
-**Orden de carga** (está en `src/shell/scripts.js`, que usa `src/pages/_document.jsx`): utilidades → semilla → datos → recibos → interfaz → pantallas → arranque. Para agregar un archivo JS o CSS nuevo:
+**Orden de carga** (está en `src/shell/scripts.ts`, que usa `src/pages/_document.tsx`): utilidades → semilla → datos → recibos → interfaz → pantallas → arranque. Para agregar un archivo JS o CSS nuevo:
 
-1. Póngalo en `src/shell/scripts.js` (o el marcado en `src/shell/`) en su lugar.
+1. Póngalo en `src/shell/scripts.ts` (o el marcado en `src/shell/`) en su lugar.
 2. Agréguelo a la lista `ARCHIVOS` de `sw.js`. Esa lista es la que usa el service worker cuando se sirve `out/` tal cual. En lo publicado (`dist/sitio`) `build.js` la reemplaza por la lista de los archivos que de verdad emite, así que ahí no puede faltar nada.
 3. No hace falta subir `VERSION` en `sw.js` para publicar: `build.js` le añade `-build-<huella>`, calculada con los archivos emitidos, y cada build distinto renueva la caché de los dispositivos. Súbala solo si quiere marcar una versión.
 

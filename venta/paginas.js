@@ -1,9 +1,81 @@
+// @ts-check
 "use strict";
 /* Páginas de la web de venta. Cada función devuelve el HTML del <main>; el armazón (cabecera, pie, <head>) está en armazon().
    Sin JavaScript en el navegador: la CSP prohíbe scripts y todo funciona con enlaces y <details>. */
 const { esc } = require("./legal.js");
 
+/**
+ * @typedef {"en" | "es"} Idioma
+ * @typedef {Record<string, string>} Diccionario Textos de la web: clave → texto (i18n/en.json, i18n/es.json).
+ * @typedef {Record<string, string | number>} Variables Valores que reemplazan a los {marcadores} de un texto.
+ * @typedef {Record<Idioma, string>} Bilingue Un texto en los dos idiomas.
+ *
+ * @typedef {object} ConfigVenta config.json (APP_URL, SITE_URL y BUY_URL se pueden pisar con variables de entorno al armar).
+ * @property {string} APP_URL
+ * @property {string} SITE_URL
+ * @property {string} CREAR_CUENTA_PARAM
+ * @property {string} BUY_URL
+ * @property {string} SOPORTE
+ * @property {boolean} pagosHabilitados
+ *
+ * @typedef {"esencial" | "distribucion" | "business"} IdPlan
+ *
+ * @typedef {object} Plan Un plan de datos/planes.json (generado del esquema de supabase/migrations).
+ * @property {IdPlan} id
+ * @property {string} nombre
+ * @property {number} mensual_centavos
+ * @property {number} anual_centavos
+ * @property {number} usuarios
+ * @property {string[]} modulos
+ * @property {number} gracia_dias
+ * @property {number} persona_extra_centavos
+ * @property {number} asistencia_centavos
+ * @property {boolean} soporte_prioritario
+ *
+ * @typedef {object} Planes datos/planes.json
+ * @property {boolean} definitivo true = precios aprobados (sin aviso de propuesta)
+ * @property {{ dias: number, plan: IdPlan, tarjeta: boolean }} prueba La prueba gratis
+ * @property {Plan[]} planes
+ *
+ * @typedef {object} Registro Un registro publicado de contenido/ (validado en colecciones.js).
+ * @property {string} slug
+ * @property {Bilingue} title
+ * @property {Bilingue} summary
+ *
+ * @typedef {Registro & { alt: Bilingue, image: Bilingue, width: number, height: number }} Demo Un registro de contenido/demos/.
+ *
+ * @typedef {object} Contenido Las colecciones que usan estas páginas (leerColecciones() de colecciones.js devuelve más).
+ * @property {Registro[]} features
+ * @property {Registro[]} questions
+ * @property {Demo[]} demos
+ *
+ * @typedef {object} Contexto Lo que recibe crear() de generador.js.
+ * @property {ConfigVenta} config
+ * @property {Record<Idioma, Diccionario>} dic
+ * @property {Planes} planes
+ * @property {string} [cssHref]
+ * @property {Contenido} contenido
+ *
+ * @typedef {object} Pagina Lo que armazon() envuelve con la cabecera, el pie y el <head>.
+ * @property {string} titulo
+ * @property {string} descripcion
+ * @property {string} cuerpo HTML del <main>
+ * @property {boolean} [noindex]
+ *
+ * @typedef {object} DocumentoLegal Lo que devuelve leerDocumento() de legal.js.
+ * @property {Bilingue} titulo
+ * @property {Bilingue} secciones HTML de cada idioma
+ * @property {string} version
+ * @property {string} vigencia
+ * @property {boolean} sinFinalizar
+ */
+
+/** @type {Idioma[]} */
 const IDIOMAS = ["en", "es"];
+/**
+ * Clave de página → ruta. experiencia.js añade aquí las rutas de las colecciones (registrarRutas).
+ * @type {Record<string, string>}
+ */
 const SLUGS = {
   home: "",
   pricing: "pricing/",
@@ -37,34 +109,58 @@ const ORDEN_MODULOS = [
   "importar",
 ];
 
+/**
+ * @param {Idioma} lang
+ * @param {string} clave Clave de SLUGS
+ * @returns {string} Ruta de la página, con barra final
+ */
 function ruta(lang, clave) {
   return (lang === "es" ? "/es/" : "/") + SLUGS[clave];
 }
 
+/** @param {Contexto} ctx */
 function crear(ctx) {
   const { config, dic, planes, cssHref = "/css/sitio.css", contenido } = ctx;
+  /**
+   * Texto de la web en un idioma; falla si falta la clave.
+   * @param {Idioma} lang
+   * @param {string} k
+   * @param {Variables} [vars]
+   * @returns {string}
+   */
   const tr = (lang, k, vars) => {
     let v = dic[lang][k];
     if (v === undefined) throw new Error("Falta la clave " + k + " en " + lang);
     Object.keys(vars || {}).forEach((n) => {
-      v = v.split("{" + n + "}").join(vars[n]);
+      v = v.split("{" + n + "}").join(/** @type {string} */ (/** @type {Variables} */ (vars)[n]));
     });
     return v;
   };
+  /** @param {string} [extra] Parámetros de la dirección, sin "?" */
   const urlApp = (extra) => config.APP_URL.replace(/\/$/, "") + "/" + (extra ? "?" + extra : "");
   const urlAlta = () => urlApp(config.CREAR_CUENTA_PARAM);
   const urlCompra = () => (config.pagosHabilitados && config.BUY_URL ? config.BUY_URL : urlAlta());
   const urlBorrar = () => config.APP_URL.replace(/\/$/, "") + "/legal/eliminar-cuenta.html";
   const correo = () => '<a href="mailto:' + esc(config.SOPORTE) + '">' + esc(config.SOPORTE) + "</a>";
+  /** @param {number} c Centavos */
   const dinero = (c) => "$" + (c % 100 === 0 ? String(c / 100) : (c / 100).toFixed(2));
 
   /* ---------- armazón ---------- */
+  /**
+   * @param {Idioma} lang
+   * @param {string} clave
+   * @param {Pagina} p
+   * @returns {string} La página completa
+   */
   function armazon(lang, clave, p) {
+    /** @param {string} k @param {Variables} [v] */
     const t = (k, v) => tr(lang, k, v);
     const otro = lang === "en" ? "es" : "en";
     const canon = config.SITE_URL.replace(/\/$/, "") + ruta(lang, clave);
+    /** @param {Idioma} l */
     const alt = (l) => config.SITE_URL.replace(/\/$/, "") + ruta(l, clave);
     const noindex = p.noindex ? '<meta name="robots" content="noindex">' : "";
+    /** @param {string} k @param {string} texto */
     const nav = (k, texto) =>
       '<li><a href="' +
       ruta(lang, k) +
@@ -239,7 +335,9 @@ function crear(ctx) {
   }
 
   /* ---------- piezas ---------- */
+  /** @param {Idioma} lang */
   function recibo(lang) {
+    /** @param {string} k */
     const t = (k) => esc(tr(lang, k));
     return (
       '<figure class="recibo-bloque"><div class="ranura" aria-hidden="true"></div>' +
@@ -288,6 +386,14 @@ function crear(ctx) {
     );
   }
 
+  /**
+   * @param {Idioma} lang
+   * @param {string} archivo "app-" + slug de un registro de contenido/demos/
+   * @param {number} w
+   * @param {number} h
+   * @param {string} clave
+   * @param {string} [clase]
+   */
   function figura(lang, archivo, w, h, clave, clase) {
     const r = contenido.demos.find((d) => d.slug === archivo.replace(/^app-/, ""));
     if (!r) return "";
@@ -308,6 +414,7 @@ function crear(ctx) {
     );
   }
 
+  /** @param {Idioma} lang */
   function bandaCTA(lang) {
     return (
       '<section class="banda" aria-labelledby="banda-h"><div class="envoltura banda__in"><div><h2 id="banda-h">' +
@@ -327,7 +434,9 @@ function crear(ctx) {
   }
 
   /* ---------- páginas ---------- */
+  /** @param {Idioma} lang */
   function oferta(lang) {
+    /** @param {string} k */
     const t = (k) => esc(tr(lang, k));
     return (
       '<section class="seccion seccion--menta" aria-labelledby="oferta-h"><div class="envoltura"><div class="oferta">' +
@@ -359,7 +468,9 @@ function crear(ctx) {
     );
   }
 
+  /** @param {Idioma} lang */
   function home(lang) {
+    /** @param {string} k @param {Variables} [v] */
     const t = (k, v) => esc(tr(lang, k, v));
     const feats = contenido.features.filter((r) => ["pos", "del", "pay", "off"].includes(r.slug));
     const portada = contenido.demos.find((r) => r.slug === "pos");
@@ -455,9 +566,12 @@ function crear(ctx) {
     );
   }
 
+  /** @param {Idioma} lang */
   function precios(lang) {
+    /** @param {string} k @param {Variables} [v] */
     const t = (k, v) => esc(tr(lang, k, v));
     const P = planes.planes;
+    /** @type {Record<IdPlan, string>} */
     const nombreLargo = { esencial: "essential", distribucion: "distribution", business: "business" };
     const tarjetas = P.map((p) => {
       const destacado = p.id === "distribucion";
@@ -579,15 +693,19 @@ function crear(ctx) {
     );
   }
 
+  /** @param {Idioma} lang */
   function faq(lang) {
+    /** @param {string} k @param {Variables} [v] */
     const t = (k, v) => esc(tr(lang, k, v));
+    /** @param {string} clave @param {string} texto */
     const enlace = (clave, texto) => '<a href="' + ruta(lang, clave) + '">' + esc(texto) + "</a>";
+    /** @param {string} k Slug de un registro de contenido/questions/ */
     const respuesta = (k) => {
       // Con el cobro en línea encendido, la respuesta de pago sale del diccionario (faq.pay.online); apagado, del registro de contenido.
       let a = esc(
         k === "pay" && config.pagosHabilitados
           ? tr(lang, "faq.pay.online")
-          : contenido.questions.find((r) => r.slug === k).summary[lang]
+          : /** @type {Registro} */ (contenido.questions.find((r) => r.slug === k)).summary[lang]
       );
       a = a
         .replace(
@@ -609,7 +727,7 @@ function crear(ctx) {
         .map(
           (k) =>
             '<details class="pregunta"><summary>' +
-            esc(contenido.questions.find((r) => r.slug === k).title[lang]) +
+            esc(/** @type {Registro} */ (contenido.questions.find((r) => r.slug === k)).title[lang]) +
             "</summary><p>" +
             respuesta(k) +
             "</p></details>"
@@ -620,7 +738,9 @@ function crear(ctx) {
     );
   }
 
+  /** @param {Idioma} lang */
   function contacto(lang) {
+    /** @param {string} k @param {Variables} [v] */
     const t = (k, v) => esc(tr(lang, k, v));
     const asunto = encodeURIComponent(tr(lang, "contact.subject"));
     const enl = '<a href="mailto:' + esc(config.SOPORTE) + "?subject=" + asunto + '">' + esc(config.SOPORTE) + "</a>";
@@ -652,7 +772,14 @@ function crear(ctx) {
     );
   }
 
+  /**
+   * @param {Idioma} lang
+   * @param {string} clave
+   * @param {DocumentoLegal} doc
+   * @param {boolean} publicado
+   */
   function legal(lang, clave, doc, publicado) {
+    /** @param {string} k @param {Variables} [v] */
     const t = (k, v) => esc(tr(lang, k, v));
     const otro = lang === "en" ? "es" : "en";
     const pend = tr(lang, "legal.pending");
@@ -691,7 +818,9 @@ function crear(ctx) {
     );
   }
 
+  /** @param {Idioma} lang */
   function noEncontrada(lang) {
+    /** @param {string} k */
     const t = (k) => esc(tr(lang, k));
     return (
       '<section class="seccion seccion--cabecera"><div class="envoltura envoltura--estrecha"><h1 class="titulo-pagina">' +
@@ -710,7 +839,17 @@ function crear(ctx) {
     );
   }
 
-  return { armazon, home, precios, faq, contacto, legal, noEncontrada, ruta: (l, c) => ruta(l, c), tr };
+  return {
+    armazon,
+    home,
+    precios,
+    faq,
+    contacto,
+    legal,
+    noEncontrada,
+    ruta: /** @param {Idioma} l @param {string} c */ (l, c) => ruta(l, c),
+    tr,
+  };
 }
 
 module.exports = { crear, IDIOMAS, SLUGS, ARCHIVO_LEGAL, ruta };

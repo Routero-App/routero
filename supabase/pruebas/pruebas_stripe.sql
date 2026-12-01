@@ -104,7 +104,23 @@ select pg_temp.check_(not pg_temp.ro(),'Writable while paid');
 select pg_temp.check_((public.routero_stripe_evento('{"id":"evt_o1","tipo":"customer.subscription.deleted","empresa_id":"ec000000-0000-0000-0000-000000000001","cliente":"cus_OTHER","suscripcion":"sub_A"}')->>'accion')='cliente_distinto','Foreign customer ignored');
 select pg_temp.check_((public.routero_stripe_evento('{"id":"evt_n1","tipo":"invoice.paid","suscripcion":"sub_NOPE"}')->>'accion')='sin_empresa','Unknown subscription noted');
 select pg_temp.check_((public.routero_stripe_evento('{"id":"evt_n2","tipo":"customer.subscription.deleted","cliente":"cus_A","suscripcion":"sub_OLD"}')->>'accion')='otra_suscripcion','Old subscription ignored');
-select pg_temp.check_((public.routero_stripe_evento('{"id":"evt_i1","tipo":"charge.refunded","cliente":"cus_A"}')->>'accion')='ignorado','Other event types ignored');
+select pg_temp.check_((public.routero_stripe_evento('{"id":"evt_i1","tipo":"payment_intent.created","cliente":"cus_A"}')->>'accion')='ignorado','Other event types ignored');
+-- 20261201000100: money-at-risk events go to the company's history without changing the plan
+reset role; create temp table antes_riesgo on commit drop as select * from routero_private.suscripciones where empresa_id='ec000000-0000-0000-0000-000000000001';
+set local role service_role;
+select pg_temp.check_((public.routero_stripe_evento('{"id":"evt_rf1","tipo":"charge.refunded","cliente":"cus_A","cargo":"ch_1","monto_centavos":6900,"moneda":"USD"}')->>'accion')='stripe_refund','Refund recorded');
+select pg_temp.check_((public.routero_stripe_evento('{"id":"evt_rf1","tipo":"charge.refunded","cliente":"cus_A"}')->>'duplicado')='true','Repeated refund ignored');
+select pg_temp.check_((public.routero_stripe_evento('{"id":"evt_dp1","tipo":"charge.dispute.created","cargo":"ch_9"}')->>'accion')='riesgo_sin_empresa','Dispute without customer flagged');
+select pg_temp.check_((public.routero_stripe_evento('{"id":"evt_fw1","tipo":"radar.early_fraud_warning.created","cliente":"cus_A","cargo":"ch_1"}')->>'accion')='stripe_fraud_warning','Early fraud warning recorded');
+-- Stripe ids win over metadata: an event for sub_A that names another company in metadata goes to sub_A's company
+select pg_temp.check_((public.routero_stripe_evento('{"id":"evt_mp1","tipo":"invoice.payment_failed","empresa_id":"ec000000-0000-0000-0000-000000000002","cliente":"cus_A","suscripcion":"sub_A"}')->>'empresa_id')='ec000000-0000-0000-0000-000000000001','Subscription id beats metadata');
+reset role;
+select pg_temp.check_(exists(select 1 from routero_private.suscripcion_historial where empresa_id='ec000000-0000-0000-0000-000000000001' and accion='stripe_refund' and solicitud->>'cargo'='ch_1'),'Refund in history with its charge');
+select pg_temp.check_(exists(select 1 from routero_private.suscripcion_historial where empresa_id='ec000000-0000-0000-0000-000000000001' and accion='stripe_fraud_warning'),'Fraud warning in history');
+select pg_temp.check_((select resultado->>'accion' from routero_private.stripe_eventos where id='evt_dp1')='riesgo_sin_empresa','Flag stored on the event');
+select pg_temp.check_((select (plan_id,estado,ciclo,proximo_cobro,version) from routero_private.suscripciones where empresa_id='ec000000-0000-0000-0000-000000000001')
+ = (select (plan_id,estado,ciclo,proximo_cobro,version) from antes_riesgo),'Refund/dispute/warning do not change the subscription');
+set local role service_role;
 select pg_temp.check_((pg_temp.sus()).estado='activa','Still active');
 -- Ya suscrita: no se crea otro checkout; el portal sí
 reset role; set local role authenticated; select pg_temp.actor(1);
@@ -118,7 +134,7 @@ reset role; set local role service_role;
 select pg_temp.check_((public.routero_stripe_evento('{"id":"evt_d1","tipo":"customer.subscription.deleted","cliente":"cus_A","suscripcion":"sub_A"}')->>'accion')='stripe_subscription_ended','Subscription ended');
 select pg_temp.check_((pg_temp.sus()).estado='cancelada' and pg_temp.ro(),'Cancelled is read-only');
 reset role;
-select pg_temp.check_((select count(*) from routero_private.stripe_eventos)=8,'Every event recorded once');
+select pg_temp.check_((select count(*) from routero_private.stripe_eventos)=12,'Every event recorded once'); -- 8 + 4 from 20261201000100 (rf1, dp1, fw1, mp1)
 select pg_temp.check_((select count(*) from routero_private.suscripcion_pagos where empresa_id='ec000000-0000-0000-0000-000000000001' and referencia='Stripe in_1' and monto_centavos=6900 and moneda='USD')=1,'Payment recorded once');
 select pg_temp.check_(exists(select 1 from routero_private.suscripcion_historial where empresa_id='ec000000-0000-0000-0000-000000000001' and accion='stripe_payment' and actor is null),'Audit history');
 

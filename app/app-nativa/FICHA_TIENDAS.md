@@ -144,7 +144,7 @@ Camera/photos: only used when the user picks a photo for a product or the compan
 ```
 Para Google ("Acceso a la app"): las mismas instrucciones y credenciales; marque que hace falta inicio de sesión.
 
-**Verificado en el código (23 nov):** existen las pantallas Configuración → Mi cuenta y Eliminar cuenta (`js/17-cuenta.js`, `js/17-borrado-local.js`) y la página pública `legal/eliminar-cuenta.html`. **Pero el borrado funciona de verdad solo cuando se despliega la función Edge y su secreto/cron (`app/js/ELIMINAR_CUENTA.md`): hasta entonces NO lo declare como disponible en la ficha de datos.**
+**Verificado en el código (23 nov):** existen las pantallas Configuración → Mi cuenta y Eliminar cuenta (`js/17-cuenta.js`, `js/17-borrado-local.js`) y la página pública `legal/eliminar-cuenta.html`. **Pero el borrado funciona de verdad solo cuando se despliega la función Edge y su secreto/cron (`app/public/js/ELIMINAR_CUENTA.md`): hasta entonces NO lo declare como disponible en la ficha de datos.**
 
 ---
 

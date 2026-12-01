@@ -4,7 +4,7 @@ Para quien entra al proyecto (Luis). La guía larga del código es [`LEEME.md`](
 
 ## 1. Qué hay aquí
 
-- **La app** (piloto de La Popular, 1.2.1-piloto): HTML + CSS + JavaScript puro, sin frameworks ni compilación. Un solo objeto global `LP`. Guarda en el dispositivo (IndexedDB) y sincroniza con Supabase.
+- **La app**: un esqueleto de página que renderiza Next.js y un runtime de JavaScript clásico que dibuja todas las pantallas (sin framework en el navegador, un solo objeto global `LP`). Guarda en el dispositivo (IndexedDB) y sincroniza con Supabase. La versión está en `app/public/js/99-arranque.js` (`LP.VERSION`). Cómo encajan las piezas: [`ARQUITECTURA.md`](ARQUITECTURA.md).
 - **Publicada** en Cloudflare Pages (https://app.routerodispatch.com), que la arma sola desde `prod` con `node herramientas/build-pages.js app` (ver [`DESPLIEGUE.md`](DESPLIEGUE.md)); ese build necesita las variables `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY` (ver el [`README.md`](../README.md) de la raíz).
 - **Supabase del piloto** (`dmvcnhnuklhkujtlykjv`): esquema de UNA empresa (`lp_private`, que está dentro del archivo único `supabase/migrations/20261125000500_routero_esquema.sql`). **No se toca.**
 - **Supabase de pruebas** (`routero-pruebas`, ref `fixeyuiplrixbinauwlg`): para el esquema multiempresa. Está conectado a este repositorio.
@@ -25,6 +25,8 @@ node app/build.js        # renderiza la página con Next (app/out/) y arma app/d
 - En el repositorio no hay URL ni clave de Supabase (`app/public/js/supabase-config.js` y `app/public/js/routero-config.js` no llevan valores) y un `node app/build.js` normal deja el inicio de sesión apagado. Para probar el inicio de sesión de Routero, exporta `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY` (la clave *publishable* del proyecto de pruebas) antes de armar, o copia `app/.env.example` a `app/.env` (ignorado por git) y arma con `ROUTERO_ENV_FILE=1`; la sincronización exige HTTPS, o `http://localhost` sirviendo `app/dist/sitio/`.
 
 ## 3. Pruebas (las mismas que corre GitHub en cada push a `test` y `prod`)
+
+Qué protege cada suite y cuánto tarda: [`PRUEBAS.md`](PRUEBAS.md).
 
 ```bash
 node app/pruebas/correr.js                   # lógica, recibos, sync, permisos, plantillas…
@@ -76,7 +78,7 @@ Solo hay dos ramas: **`prod`** (lo publicado) y **`test`** (donde todos trabajam
 
 - **Login y roles.** Hoy cada iPad entra con un usuario de prueba (`prueba1@routero.app`, `prueba2@routero.app`) registrado como dispositivo en `lp_private.devices`. En el diseño multiempresa (`supabase/migrations/`) el acceso va por `public.membresias` con roles (dueño, despacho, vendedor, chofer) y las políticas RLS ya filtran por empresa. El login nuevo debe leer la membresía del usuario y mostrar/ocultar pantallas según el rol.
 - **Bases de datos.** Partir de `supabase/migrations/20261125000500_routero_esquema.sql`. Lo que falta según la revisión del 14 nov: escrituras para ventas, líneas, pagos, movimientos, rutas, membresías e invitaciones (RPC transaccionales), y que cada empresa conserve al menos un dueño activo. Pruebas SQL en `supabase/pruebas/` que fallen si algo se cuela entre empresas.
-- **Retoques de interfaz.** La app se usa en iPad horizontal (1194×834) y teléfono (390×844). Áreas táctiles ≥ 44 px; está pensada para un usuario mayor y poco técnico: letra grande, pocos pasos. `python3 app/pruebas/revision_visual.py` saca capturas de todas las pantallas.
+- **Retoques de interfaz.** La app se usa en iPad horizontal (1194×834) y teléfono (390×844). Áreas táctiles ≥ 44 px; está pensada para un usuario mayor y poco técnico: letra grande, pocos pasos. `python3 app/pruebas/revision_visual.py` saca capturas de todas las pantallas (revisión manual, fuera de CI; hoy reporta fallos por selectores viejos: ver [`PRUEBAS.md`](PRUEBAS.md), sección 8).
 
 ## 7. Aviso importante: `supabase/migrations/` mezcla el piloto y Routero
 

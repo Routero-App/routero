@@ -168,7 +168,7 @@ Con 2–3 de las pequeñas + notas de revisión claras, el riesgo baja a **bajo-
 
 Preparado en la web/app: Configuración → Mi cuenta, acceso desde Mi sesión para cualquier perfil y página pública `legal/eliminar-cuenta.html` sin instalar. Cuenta/empresa tienen confirmaciones separadas y el servidor protege el último gestor.
 
-**El bloqueo sigue abierto hasta activar y verificar el servidor.** El esquema (la sección "Account and company deletion" de `supabase/migrations/20261125000500_routero_esquema.sql`) se aplica por GitHub, pero la función Edge, secreto/cron y política de retención aprobada requieren despliegue: lea [ELIMINAR_CUENTA.md](../js/ELIMINAR_CUENTA.md). No basta con que aparezca el botón.
+**El bloqueo sigue abierto hasta activar y verificar el servidor.** El esquema (la sección "Account and company deletion" de `supabase/migrations/20261125000500_routero_esquema.sql`) se aplica por GitHub, pero la función Edge, secreto/cron y política de retención aprobada requieren despliegue: lea [ELIMINAR_CUENTA.md](../public/js/ELIMINAR_CUENTA.md). No basta con que aparezca el botón.
 
 Para Google Play, enlace web: https://app.routerodispatch.com/legal/eliminar-cuenta.html . Complete la política de privacidad y el ciclo de respaldos; pruebe también el flujo en un dispositivo antes de enviar a revisión.
 

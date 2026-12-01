@@ -91,3 +91,79 @@ comentarios y por eso `dist/sitio` no cambia. Las dos líneas de capturas vienen
 mismas imágenes (la primera usó un intérprete de Python sin la librería de imágenes).
 
 Ningún archivo generado salió de Git: los únicos borrados son los dos de `docs/migracion-next/`.
+
+## Fase 2. Documentación veraz
+
+Solo documentos (y la ruta de un comentario en `app/pruebas/semilla_la_popular.py`). Cada afirmación nueva se comprobó contra el
+código antes de escribirla.
+
+### Qué se corrigió
+
+| Documento | Antes | Ahora |
+|---|---|---|
+| `README.md` | "plain HTML/CSS/JavaScript PWA, no framework" y, más abajo, un proyecto Next.js | Un esqueleto que renderiza Next.js y un runtime de JavaScript clásico; npm hace falta para el esqueleto, el build y las pruebas |
+| `app/LEEME.md`, sección 2 | "No hay frameworks, ni npm, ni compilación obligatoria" | El runtime no usa framework; el proyecto sí usa Next.js y npm |
+| `app/LEEME.md`, secciones 3, 6 y 7 | "`build.js` avisa si `sw.js` no lista algún JS/CSS" y "suba `VERSION` antes de publicar" | `build.js` escribe la lista de precarga de lo publicado y añade la huella del build a `VERSION`; no existe ese aviso |
+| `app/LEEME.md`, sección 5 | "sin instalar nada para las pruebas de Node" | Hace falta `npm ci`: las pruebas renderizan la página y arman el sitio |
+| `app/LEEME.md`, sección 9 | "No hay servidor ni nube" y "sincronizar entre dispositivos (todavía NO existe)" | Sin inicio de sesión los datos viven solo en el dispositivo; con inicio de sesión de Routero se sincronizan con Supabase |
+| `app/LEEME.md`, íconos | "Genera los íconos con Python + PIL" | El script parte de `routero.svg` y necesita `rsvg-convert` |
+| `docs/CONTRIBUIR.md` | "1.2.1-piloto: HTML + CSS + JavaScript puro, sin frameworks ni compilación" | Esqueleto de Next y runtime clásico; la versión se lee de `LP.VERSION` |
+| `docs/SPEC.md` | Nota del 26 nov con rutas de antes de mover el código a `app/public/` | Marcado como documento histórico, con el mapa actual |
+| `docs/DESPLIEGUE.md` | El retiro del shim era una frase en el README | Sección 6: estado del shim y lista exacta para retirarlo |
+| `venta/README.md` | "El dominio aún no está comprado" (contradecía a `config.json` y a `docs/DOMINIO.md`) | Remite a `docs/DOMINIO.md` |
+| 6 archivos | Rutas `app/js/…`, que dejaron de existir el 27 nov | `app/public/js/…` |
+| `app/app-nativa/TIENDAS.md` | Un enlace roto a `../js/ELIMINAR_CUENTA.md` | Corregido |
+
+Documentos nuevos: `docs/ARQUITECTURA.md` (esqueleto y runtime, flujo de datos, build, service worker, CSP, legal, web de venta,
+app nativa) y `docs/PRUEBAS.md` (qué protege cada suite, tiempos medidos y fallos conocidos).
+
+### Puerta 2
+
+Búsqueda de afirmaciones obsoletas en los documentos vigentes (sin `docs/archivo/` ni este registro):
+
+```
+$ git grep -n -i "no framework\|sin frameworks\|no hay frameworks\|ni npm\|sin compilaci\|sin instalar nada\|plain HTML" -- '*.md'
+README.md:8:   ... with no framework and no React in the browser ...      (la frase nueva, que es cierta)
+docs/SPEC.md:16:  - **Web app sin dependencias ni paso de compilación obligatorio** ...   (especificación original, ahora marcada)
+docs/SPEC.md:144: - `pruebas/` con Node puro (sin instalar nada) ...                       (ídem)
+$ git grep -n "app/js/" -- . ':!docs/archivo' ':!docs/modernizacion' ':!docs/auditoria' ':!supabase'
+(nada)
+enlaces relativos revisados: 38 rotos: 0
+```
+
+Comandos documentados que se corrieron de verdad, además de los de la línea base:
+
+| Comando | Resultado |
+|---|---|
+| `app/`: `npm run dev` | Responde 200 en `/`, `/js/10-app.js`, `/legal/terminos.html` y `/sw.js` |
+| `venta/`: `npm run dev` | Responde 200 en `/`, `/pricing/`, `/es/` y `/css/sitio.css` |
+| `app/app-nativa/`: `npm run web` (con las variables falsas de CI) | "app-nativa/www listo: 20 archivos (sin sw.js)" |
+| `venta/`: `node herramientas/generar-planes.js --verificar` | "planes.json al día con el esquema" |
+| `python3 privado/la-popular/pruebas/prueba_emparejar.py` | 18 ✓ |
+| `app/`: `node herramientas/sql-activar-legales.js` (en una copia) | Reproduce `legal/activar-legales.sql` sin diferencias |
+
+Verificación de que nada más cambió:
+
+```
+== app: node build.js
+  ✓ build (3.763 s): build bd70085d6a9c
+  ✓ app/out/index.html idéntico byte a byte al baseline
+  ✓ app/dist/sitio: 22 archivos idénticos al baseline
+== venta: node build.js
+  ✓ venta/dist: 64 archivos idénticos al baseline
+== app: node pruebas/correr.js
+  ✓ 43 archivos OK, 0 con fallas (57.11 s)
+== venta: node pruebas/correr.js
+  ✓ 2 archivos OK
+```
+
+### Hallazgos al probar los comandos
+
+- **`app/herramientas/auditar-imagenes.js` borra información si se corre hoy.** Reescribe `auditoria/imagenes.json` desde cero: pone
+  `licenciaComercialVerificada` en falso, vacía `pruebaLicencia` en los íconos ya verificados y quita las entradas de las fotos, que
+  ya no están bajo `app/`. En una copia, el archivo pasó de 2433 líneas a 20. Ningún documento manda correrlo; no se tocó.
+- **`npm run dev` avisa "`<title>` should not be used in `_document.js`'s `<Head>`".** Es previo. Moverlo a `_app` cambia el HTML
+  exportado (Next le añade un atributo), así que no se hizo en esta pasada.
+- **`venta/herramientas/generar-planes.js` y `venta/datos/planes.json` todavía dicen `sitio-venta/…`** en un texto y un mensaje de
+  error. Es código, no documentación: se deja anotado.
+- **`supabase/SUPABASE.md` describe el piloto de una empresa, no el esquema de Routero.** No se reescribió.

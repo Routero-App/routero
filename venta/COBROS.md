@@ -5,7 +5,7 @@ Status: **built, switched off.** Nothing is charged until the operator turns pay
 - Card details are typed on Stripe's hosted page. They never touch Routero, this website or the apps.
 - Payment happens only on the web app. The iPhone/Android apps never show prices or purchase links (the billing route is blocked in native builds).
 - No keys in the repository. Stripe keys live only as Supabase secrets.
-- A late payment never deletes data: after the plan's grace days the company becomes read-only (`app/js/SUSCRIPCIONES.md`).
+- A late payment never deletes data: after the plan's grace days the company becomes read-only (`app/public/js/SUSCRIPCIONES.md`).
 
 ## Prices (table `routero_private.planes` in `supabase/migrations/20261125000500_routero_esquema.sql`; originally migration `20261125000100_routero_planes_membresia_2`)
 

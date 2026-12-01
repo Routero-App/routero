@@ -1,7 +1,12 @@
 # Routero
 
-Sales and delivery app for distributors (plain HTML/CSS/JavaScript PWA, no framework) plus its sales website, published on
-Cloudflare Pages: the app at https://app.routerodispatch.com and the website at https://routerodispatch.com. Back end: Supabase.
+Sales and delivery app for distributors plus its sales website, published on Cloudflare Pages: the app at
+https://app.routerodispatch.com and the website at https://routerodispatch.com. Back end: Supabase.
+
+**The app is a Next.js shell around a classic-script JavaScript runtime.** Next.js (Pages Router, static export) only renders the
+HTML page. The app itself is 54 classic `<script>` files in `app/public/js/` that share the global `LP`, draw every screen and
+work offline as a PWA; they are served as written, with no framework and no React in the browser. npm is needed for the shell, the
+build and the tests. How the pieces fit: [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md).
 
 ## Repository map
 
@@ -11,7 +16,7 @@ Cloudflare Pages: the app at https://app.routerodispatch.com and the website at 
 | `venta/` | **The sales website** (static HTML/CSS, no browser JavaScript), its content (`contenido/`), build and tests (`pruebas/`) | `venta/README.md`, `venta/EDITAR_CONTENIDO.md` |
 | `supabase/` | **Database**: the whole schema in ONE file (`migrations/20261125000500_routero_esquema.sql`), Edge Functions, and the SQL tests (`pruebas/`) | `supabase/SUPABASE.md`, `supabase/pruebas/LEEME.md` |
 | `privado/la-popular/` | **Confidential** data of the pilot customer (real catalog, customers, photos, its Supabase config) and the tools that build it. Never built or published; used by the tests as a fixture | `privado/la-popular/README.md` |
-| `docs/` | Cross-project docs: contributing, deployment, domain, spec, manuals, security and legal audits | `docs/CONTRIBUIR.md` (start here) |
+| `docs/` | Cross-project docs: contributing, architecture, tests, deployment, domain, the original spec, manuals, security and legal audits, the modernization record (`modernizacion/`) and archived working documents (`archivo/`) | `docs/CONTRIBUIR.md` (start here), `docs/ARQUITECTURA.md`, `docs/PRUEBAS.md` |
 | `herramientas/build-pages.js` | Temporary Cloudflare compatibility shim (see below) | — |
 | `.github/workflows/pruebas.yml`, `codemagic.yaml` | CI (GitHub Actions) and native builds (Codemagic) | — |
 
@@ -89,8 +94,8 @@ Both projects build from this repository. Until their settings are changed, the 
 
 Project `routero` needs the environment variables `ROUTERO_SUPABASE_URL` and `ROUTERO_SUPABASE_KEY` (Settings → Variables and
 Secrets, for Production and Preview) **before** the next deployment: without them the build fails on purpose. `NODE_VERSION` = `22`
-can stay (each project folder also has a `.node-version`). After both projects use the new settings, delete
-`herramientas/build-pages.js` (and its mention in `.github/workflows/pruebas.yml`). Details: `docs/DESPLIEGUE.md`.
+can stay (each project folder also has a `.node-version`). After both projects use the new settings, retire the shim: the exact
+list of what to change is in `docs/DESPLIEGUE.md`, section 6.
 
 ## Working rules
 

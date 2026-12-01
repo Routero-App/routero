@@ -1,6 +1,14 @@
 # SPEC — "La Popular · Ventas" (app funcional, maqueta usable hoy)
 
-> Nota, 26 nov 2026: esta es la especificación original. Las rutas que usa (`index.html`, `js/`, `pruebas/`, `build.js`, `herramientas/`, `datos/`, `ref/`, `LEEME.md`) son las de antes de reorganizar el repositorio: hoy la app vive en `app/` (los comandos `node build.js` y `node pruebas/…` se corren desde `app/`, o como `node app/build.js`), la semilla real y los datos de La Popular están en `privado/la-popular/` (la `app/js/00-datos-semilla.js` del código es neutra) y `ref/` ya no existe. El mapa actual está en el `README.md` de la raíz.
+> Nota, 1 dic 2026: **documento histórico.** Esta es la especificación original del piloto y se conserva como se escribió. Describe una app "sin dependencias ni paso de compilación" y usa rutas de antes de reorganizar el repositorio (`index.html`, `js/`, `pruebas/`, `build.js`, `herramientas/`, `datos/`, `ref/` y `LEEME.md` en la raíz). El mapa de hoy:
+>
+> - `app/`: la app. El esqueleto de la página lo renderiza Next.js (`app/src/`) y el runtime es JavaScript clásico servido tal cual (`app/public/js/`, `css/`, `iconos/`, `sw.js`). El build es `app/build.js` y las pruebas están en `app/pruebas/`; los comandos `node build.js` y `node pruebas/…` se corren desde `app/`.
+> - `venta/`: la web de venta.
+> - `supabase/`: el esquema, las Edge Functions y las pruebas SQL.
+> - `privado/la-popular/`: la semilla real y los datos de La Popular. La semilla del código (`app/public/js/00-datos-semilla.js`) es neutra y `ref/` ya no existe.
+> - `docs/`: los documentos de todo el proyecto.
+>
+> Las reglas duras de la sección 0 siguen valiendo para el **runtime** (scripts clásicos, sin módulos ES, sin CDN, un solo global `LP`). El proyecto, en cambio, sí usa Next.js y npm para el esqueleto, el build y las pruebas. La arquitectura actual está en [`ARQUITECTURA.md`](ARQUITECTURA.md).
 
 Cliente: **Distribuidora La Popular** (mayorista de bebidas, snacks, dulces, medicinas, grocery, limpieza y desechables; Philadelphia, PA). Hoy toman pedidos e imprimen tickets en la app de iPad **Ring It Up** (abandonada desde 2017, ya falla). Esta app la reemplaza. La va a probar **el jefe (Yronely): señor mayor, poco técnico** → todo grande, claro, en español, con el mínimo de toques. Quien la mantiene es Matías (tecnólogo en software): el código tiene que ser fácil de leer y editar.
 

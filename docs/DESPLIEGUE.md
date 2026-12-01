@@ -80,3 +80,37 @@ node herramientas/build-pages.js venta
 python3 app/pruebas/e2e_csp.py              # app/dist/sitio servido con su _headers, en Chrome (Supabase falso)
 python3 app/pruebas/servidor_pages.py       # servidor local con las cabeceras de app/dist/sitio/_headers
 ```
+
+## 6. Estado del shim `herramientas/build-pages.js` y cómo retirarlo
+
+**Estado (1 dic 2026):** el shim sigue en el repositorio y CI lo ejercita en dos pasos. Existe porque los dos proyectos de Pages se
+crearon con la raíz del repositorio como carpeta de trabajo. El repositorio no puede saber cómo están configurados hoy en
+Cloudflare: mientras no se confirme el cambio, el shim se queda.
+
+Qué hace: `node herramientas/build-pages.js app` instala las dependencias de `app/` si faltan, corre
+`app/herramientas/build-pages.js` y copia `app/dist/sitio` a `dist/sitio`. `node herramientas/build-pages.js venta` corre
+`venta/herramientas/generar-planes.js --verificar` y `venta/build.js --salida dist`, y copia `venta/dist` a `sitio-venta/dist`.
+
+Para retirarlo, en este orden:
+
+1. **Cloudflare, proyecto `routero`:** Root directory `app`, Build command `npm ci && node herramientas/build-pages.js`, Build
+   output directory `dist/sitio`. Las variables `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY` siguen igual (Production y
+   Preview).
+2. **Cloudflare, proyecto `routero-venta`:** Root directory `venta`, Build command
+   `node herramientas/generar-planes.js --verificar && node build.js --salida dist`, Build output directory `dist`.
+   `venta/build.js` instala sus dependencias solo si faltan.
+3. **Un despliegue correcto de cada proyecto** con la configuración nueva, en vista previa y en producción. Sin esto no se borra
+   nada.
+4. **En el repositorio, en un solo commit:**
+   - borrar `herramientas/build-pages.js` (la carpeta `herramientas/` de la raíz queda vacía);
+   - `.github/workflows/pruebas.yml`: en el paso "Lo publicado - mismo comando de Cloudflare Pages (shim de la raíz)" cambiar
+     `node herramientas/build-pages.js app` por `(cd app && node herramientas/build-pages.js)` y revisar `app/dist/sitio` en vez de
+     `dist/sitio`; en el paso "Web de venta - mismo comando de Cloudflare Pages" usar el comando nuevo dentro de `venta/` y
+     comprobar `venta/dist/_headers`;
+   - `app/pruebas/prueba_csp.js`: quitar las dos líneas que leen el shim y comprueban que copia a las carpetas antiguas;
+   - `.gitignore`: quitar `sitio-venta/dist/`;
+   - documentación: la fila del shim y la sección "Cloudflare Pages" del `README.md`, las tablas de las secciones 1 y 2 y los
+     comandos de la sección 5 de este documento, el punto "Publicada" de `docs/CONTRIBUIR.md` y la sección "Publicarla" de
+     `venta/README.md`;
+   - comentarios que lo nombran: `app/herramientas/build-pages.js` y `venta/build.js`.
+5. `node app/pruebas/correr.js` y el job `logica` de CI en verde.

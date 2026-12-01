@@ -135,7 +135,7 @@ Full steps are in [`venta/COBROS.md`](../venta/COBROS.md).
 There are only two branches: `prod` (what's live) and `test` (where everyone works). No pull request per change: people commit straight to `test`. Pushing `test` to `prod` publishes the app and the sales site automatically on Cloudflare Pages.
 
 1. **Work on `test`.** `git checkout test && git pull --rebase`, commit there, `git pull --rebase` again before `git push`. Never push to `prod` directly. Check the Notion log first so two people don't edit the same files at once.
-2. **Change.** All UI text goes through `LP.t('key')` with the key in both `app/js/i18n/en.js` and `es.js`. No La Popular names, prices or data in generic code; a pilot company's confidential data lives in `privado/<company>/` (today only `privado/la-popular/`).
+2. **Change.** All UI text goes through `LP.t('key')` with the key in both `app/public/js/i18n/en.js` and `es.js`. No La Popular names, prices or data in generic code; a pilot company's confidential data lives in `privado/<company>/` (today only `privado/la-popular/`).
 3. **Test locally.** `node app/pruebas/correr.js` and `node venta/pruebas/correr.js` for logic; `PGTZ=UTC bash supabase/pruebas/sql.sh` for database tests; then build with `node app/build.js` and check `app/dist/index.html` stays under 1.5 MB.
 4. **Push to `test`.** CI (`.github/workflows/pruebas.yml`) runs logic, PostgreSQL and the full Chrome walkthrough on every push. Cloudflare publishes `test` at its fixed preview address, https://test.routero-wws.pages.dev.
 5. **Release** when Matías decides and `test` is green: `git push origin test:prod`. Claude is authorized to do this when asked.
@@ -238,7 +238,7 @@ Remember: devices keep working offline, so a short server outage usually means d
 
 Labels, trial and grace values in both manuals were checked against the code on Nov 25, 2026.
 
-- [ ] Re-check manual labels after any change to UI text (last checked against `app/js/i18n/en.js` on Nov 25, 2026)
+- [ ] Re-check manual labels after any change to UI text (last checked against `app/public/js/i18n/en.js` on Nov 25, 2026)
 - [ ] Confirm the trial (7 days on Distribution, no card) and the 7-day grace period are the values you want to launch with
 - [ ] Decide which Supabase project is production; today the app runs on `routero-pruebas`
 - [ ] Set up Stripe in test mode, run a full test payment, then go live (steps in Plans, pricing and payments)

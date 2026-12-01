@@ -1,0 +1,130 @@
+# Pruebas de Routero
+
+Qué suites hay, qué protege cada una y cómo se corren. Los tiempos son los medidos el 1 dic 2026 en un contenedor Linux de 4
+núcleos (ver [`modernizacion/BASELINE.md`](modernizacion/BASELINE.md)).
+
+## 1. Qué hace falta
+
+- Node 22 y `npm ci` en `app/` (y en `venta/` para sus pruebas). Las pruebas de Node renderizan la página con Next y arman el
+  sitio, así que sin `npm ci` no corren.
+- Para las de navegador: Python 3 con `pip install playwright==1.63.0` (la versión de CI) y Google Chrome en
+  `/usr/bin/google-chrome`.
+- Para las de SQL: un PostgreSQL **desechable**. Nunca la dirección de un proyecto de Supabase.
+
+Ninguna prueba toca un servidor real: Supabase y Stripe siempre están simulados, y los recorridos con Supabase simulado bloquean
+cualquier otra petición de red y la cuentan como falla.
+
+## 2. Cómo correrlas
+
+```bash
+# desde app/
+node pruebas/correr.js                       # todas las pruebas de Node (pruebas/prueba_*.js): 43 archivos, ~1 min
+python3 pruebas/e2e.py index dist            # recorrido principal en Chrome, sobre out/ y sobre dist/index.html: ~1 min 40 s
+python3 pruebas/prueba_build.py              # armado + sitio sin internet
+python3 pruebas/e2e_csp.py                   # sitio publicado servido con sus cabeceras: 0 violaciones de CSP
+
+# desde venta/
+node pruebas/correr.js                       # 2 archivos, ~45 s
+python3 pruebas/e2e_sitio_venta.py           # ~1 min
+
+# desde la raíz
+PGTZ=UTC PGURL=postgres://postgres:CLAVE@localhost:5432 bash supabase/pruebas/sql.sh    # ~4 min
+node privado/la-popular/pruebas/prueba_catalogo.js
+python3 privado/la-popular/pruebas/prueba_emparejar.py
+```
+
+Cada archivo es un programa independiente: imprime `✓` o `✗` por comprobación y termina con código distinto de 0 si algo falla.
+Los recorridos de navegador aceptan `index` (la exportación de Next sin minificar, `app/out/index.html`) y `dist` (el archivo
+único, `app/dist/index.html`); los que prueban el sitio publicado arman `dist/sitio` ellos mismos.
+
+## 3. Pruebas de Node de la app (`app/pruebas/prueba_*.js`)
+
+Cargan los archivos **reales** de `app/public/js/` en un contexto aislado (sin navegador), con IndexedDB y Supabase simulados
+cuando hacen falta.
+
+| Área | Archivos | Qué protegen |
+|---|---|---|
+| Lógica de negocio | `prueba_logica.js` | Cálculo de ventas en centavos, pagos, numeración, inventario |
+| Recibos e impresión | `prueba_recibo.js`, `prueba_impresion_sistema.js` | Ningún renglón pasa del ancho del papel, PassPRNT, página para la impresora del sistema |
+| Sincronización | `prueba_sync.js`, `prueba_sync_entidad.js`, `prueba_sync_compacto.js`, `prueba_bases_sync.js`, `prueba_reintentos.js` | Cola de operaciones, idempotencia, conflictos, primera sincronización compacta, retroceso ante sobrecarga |
+| Permisos y perfiles | `prueba_permisos.js`, `prueba_perfiles.js` | Permisos por perfil, el mismo catálogo que el servidor, alcance de ventas por persona |
+| Inicio de sesión y cuenta | `prueba_login_reenviar.js`, `prueba_login_regresiones.js`, `prueba_eliminar_cuenta.js`, `prueba_eliminar_cuenta_stripe.js`, `prueba_panel.js` | Alta, reenvío de confirmación, borrado de cuenta y de su cobro, panel del dueño |
+| Cobro | `prueba_suscripciones.js`, `prueba_facturacion.js`, `prueba_stripe.js`, `prueba_sin_prueba.js` | Planes, solo lectura al vencer, totales en centavos, webhook de Stripe, aviso sin prueba gratis |
+| Personalización | `prueba_marca.js`, `prueba_personalizar.js`, `prueba_plantillas.js`, `prueba_campos.js`, `prueba_busqueda_campos.js`, `prueba_ruta_chofer.js`, `prueba_bases.js` | Marca y contraste, vocabulario y módulos, plantillas de negocio, campos personalizados, ruta del chofer, bases |
+| Datos | `prueba_importar.js`, `prueba_traer_piloto.js`, `prueba_empresa_vacia.js`, `prueba_precio_especial.js`, `prueba_reportes.js` | Importar CSV, traer datos del piloto, aislamiento por empresa, precios especiales, reportes |
+| Fotos | `prueba_fotos.js`, `prueba_fotos_storage.js` | Validación de fotos, cola de subida, aislamiento |
+| Idiomas y accesibilidad | `prueba_i18n.js`, `prueba_accesibilidad.js` | Mismas claves en inglés y español, ningún texto visible fuera de los diccionarios, ajustes de accesibilidad |
+| Legal | `prueba_legal.js` | Dos casillas, borradores bloqueados, huellas de los documentos, evidencia sin conexión |
+| Publicación y seguridad | `prueba_csp.js`, `prueba_genericos.js`, `prueba_nativo.js` | Cabeceras y CSP, el verificador de lo publicado detecta cada problema, nada genérico nombra a una empresa, envoltorio nativo |
+| Contra PostgreSQL | `prueba_sync_entidad_pg.js`, `prueba_bases_pg.js`, `prueba_sync_compacto_pg.js`, `prueba_plantillas_sql.js` | El cliente real contra el esquema real. Sin `PGURL` no hacen nada; los corre `supabase/pruebas/sql.sh` |
+
+Ayudas: `ayuda_pagina.js` (regenera y lee `out/index.html`), `ayuda_i18n.js`, `ayuda_sync_entidad.js`.
+
+## 4. Recorridos de navegador de la app (`app/pruebas/*.py`)
+
+| Archivo | Qué protege | Tiempo |
+|---|---|---|
+| `e2e.py` | El recorrido completo: cliente, producto, venta, recibo, pago, entrega, anulación, impresión, respaldo y recarga | 50 s por modo |
+| `prueba_build.py` | `dist/index.html` abre por `file://` sin pedir nada más; `dist/sitio` instala el service worker y abre sin internet | unos 9 s |
+| `e2e_csp.py` | El sitio publicado con sus cabeceras: 0 violaciones, y la política bloquea de verdad un script inyectado | 11 s |
+| `e2e_login.py`, `e2e_login_crear.py`, `e2e_perfiles.py` | Inicio de sesión, empresas, invitaciones, enlace de alta desde la web de venta, botones por permiso | 39 s, 6 s, 8 s |
+| `e2e_legal.py`, `e2e_eliminar_cuenta.py` | Aceptación legal y eliminación de cuenta | 8 s, 5 s |
+| `e2e_pos.py`, `e2e_extra.py`, `e2e_precio_sin_lista.py` | Punto de venta, cotizaciones, edición de ventas, alerta de precio sin lista | 49 s, 27 s, 19 s |
+| `e2e_idioma.py` | Inglés por defecto, cambio a español, formatos, recibo | 144 s por modo |
+| `e2e_accesibilidad.py` | axe-core sin violaciones serias, texto al 150 %, movimiento reducido, botones grandes, foco en diálogos | 124 s |
+| `e2e_marca.py`, `e2e_personalizar.py`, `e2e_plantillas.py`, `e2e_campos.py`, `e2e_bases.py` | Personalización por empresa | 16 s, 18 s, 17 s, 14 s, 9 s |
+| `e2e_reportes.py`, `e2e_panel.py` | Reportes y panel del dueño | 2 s (hoy falla, ver sección 8), 5 s |
+| `e2e_sync_compacto.py`, `e2e_empresa_vacia.py`, `e2e_traer_piloto.py`, `e2e_importar.py` | Primera sincronización, empresa nueva, traer datos del piloto, importar CSV | 8 s, 8 s, 38 s, 11 s |
+| `e2e_suscripciones.py`, `e2e_facturacion.py` | Planes y cobro | 4 s, 24 s |
+| `e2e_fotos.py`, `e2e_fotos_storage.py` | Fotos de referencia y fotos privadas | 12 s, 2 s |
+| `e2e_impresion_sistema.py`, `e2e_splash.py`, `e2e_iframe.py` | Impresora del sistema, pantalla de arranque, la app dentro de un `<iframe>` | 12 s, 27 s, 2 s |
+
+Ayudas: `ayuda_pagina.py`, `pos_ayuda.py`, `idioma_es.py`, `semilla_la_popular.py` (inyecta el catálogo real del piloto como
+material de prueba), `servidor_pages.py` (sirve una carpeta con las cabeceras de su `_headers`).
+
+Las pruebas usan ganchos que el runtime reconoce: `window.LP_SIN_SW`, `LP_SIN_SPLASH`, `LP_SIN_ASISTENTE`, `LP_SIN_LOGIN`,
+`LP_SIN_LEGAL`, `LP_IDIOMA_INICIAL` y `LP_SEMILLA_EJEMPLO`.
+
+## 5. Base de datos (`supabase/pruebas/`)
+
+`sql.sh` crea y borra tres bases, cada una con todas las migraciones en orden: el esquema del piloto con sus pruebas de
+sincronización, los 30 archivos `pruebas_*.sql` de Routero uno tras otro (aislamiento entre empresas, permisos, ventas, pagos,
+legal, perfiles, personalización, cobro, eliminación de cuenta y tres rondas de seguridad) y una prueba de concurrencia real con
+sesiones en paralelo. Al final corre las cuatro pruebas de Node contra PostgreSQL. Detalle:
+[`../supabase/pruebas/LEEME.md`](../supabase/pruebas/LEEME.md).
+
+Estas pruebas son las que protegen las reglas de acceso de Supabase. No se quitan.
+
+## 6. Web de venta (`venta/pruebas/`)
+
+| Archivo | Qué protege |
+|---|---|
+| `prueba_contenido_web.js` | Contenido bilingüe, borradores y fechas, HTML escapado, formularios solo por correo |
+| `prueba_sitio_cache.js` | El CSS cambia de dirección cuando cambia su contenido |
+| `e2e_sitio_venta.py` | Las 40 páginas: enlaces, botones hacia la app, axe-core, 360 px sin desborde, 0 peticiones externas, CSP |
+
+## 7. Datos del piloto (`privado/la-popular/pruebas/`)
+
+`prueba_catalogo.js` (el catálogo real) y `prueba_emparejar.py` (el emparejamiento de fotos). Usan datos confidenciales que no se
+publican.
+
+## 8. Fallos conocidos
+
+- **`e2e_reportes.py` falla el día 1 de cada mes.** Elige el periodo "este mes" y espera una gráfica, que solo se dibuja con dos o
+  más días. Depende de la fecha del sistema, no de la app.
+- **`recibo_visual.py` y `revision_visual.py` no están en CI y hoy fallan.** Son revisiones visuales de noviembre de 2026 que sacan
+  capturas; algunos de sus selectores ya no existen. `revision_visual.py` sí detecta algo real: cuatro enlaces de 19 px de alto en
+  Configuración.
+- **`capturas_tiendas.py` no es una prueba:** genera las capturas para las tiendas de apps.
+- **`prueba_nativo.js` revisa `app/app-nativa/www` si la carpeta existe.** Si quedó armada con otras variables de Supabase (por
+  ejemplo después de `npm run web`), la prueba falla porque la CSP copiada nombra otro proyecto. Borre `app/app-nativa/www` o
+  vuelva a armarla con las mismas variables.
+
+## 9. CI hoy (`.github/workflows/pruebas.yml`)
+
+Tres jobs en cada `pull_request` y en cada push a `test` y `prod`:
+
+- `logica`: pruebas de Node de la app, de la web de venta y del catálogo del piloto; build local y de publicación; lo publicado
+  sin datos del piloto; el shim de Cloudflare; el envoltorio nativo.
+- `sql`: `supabase/pruebas/sql.sh` contra PostgreSQL 16.
+- `navegador`: 33 comandos de navegador, uno tras otro (1009 s en la medición local).

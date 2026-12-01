@@ -2,6 +2,8 @@
 
 Guía para **Matías**, que va a mantener la app. Explica qué es, cómo está armada, dónde cambiar cada cosa, cómo probarla, cómo publicarla y cómo configurar la impresora Star.
 
+> Nota, 1 dic 2026: esta guía nació con el piloto de La Popular y conserva su título. El código que describe es hoy la app de **Routero** (varias empresas, inicio de sesión y sincronización con Supabase). La vista de conjunto está en [`../docs/ARQUITECTURA.md`](../docs/ARQUITECTURA.md) y el mapa de pruebas en [`../docs/PRUEBAS.md`](../docs/PRUEBAS.md).
+
 ---
 
 ## 1. Qué es
@@ -16,7 +18,7 @@ Es una web app de punto de venta para **Distribuidora La Popular**, un mayorista
 
 ## 2. Lenguaje y reglas del código
 
-- **HTML + CSS + JavaScript puro (ES2019)**. No hay frameworks, ni npm, ni compilación obligatoria, ni CDN, ni fuentes de internet.
+- **El runtime es HTML + CSS + JavaScript puro (ES2019)**: lo que corre en el navegador no usa framework, ni módulos, ni CDN, ni fuentes de internet. **El proyecto sí usa Next.js y npm**: Next.js (Pages Router, exportación estática) renderiza el esqueleto de la página, `npm ci` instala Next, React y esbuild, y `node build.js` compila lo que se publica. React no llega al navegador (`unstable_runtimeJS = false` en `src/pages/index.jsx`). Las pruebas también necesitan `npm ci`, porque renderizan la página y arman el sitio.
 - Los scripts son **clásicos** (`<script src>`), no módulos. Todo cuelga de **un solo objeto global, `LP`**: `LP.util`, `LP.datos`, `LP.recibo`, `LP.ui`, `LP.comun`, `LP.impresion`, `LP.pantallas.*`, `LP.importar`, `LP.pagosUI`…
 - **El dinero va siempre en centavos enteros** (2599 = $25.99). Los textos de usuario se escapan con `LP.util.esc()` antes de meterlos en `innerHTML`.
 - No se usan `alert/confirm/prompt` del navegador: hay modales propios (`LP.ui.modal`, `LP.ui.confirmar`, `LP.ui.avisar`, `LP.ui.toast`).
@@ -62,7 +64,7 @@ app/
   dist/index.html         (generado) la app entera en UN archivo
   dist/sitio/             (generado) versión multiarchivo lista para subir a un hosting
   herramientas/           Herramientas de armado y comprobación (config-entorno.js, build-pages.js, cabeceras.js, verificar-*.js…)
-  herramientas/generar-iconos.py   Genera los íconos con Python + PIL
+  herramientas/generar-iconos.py   Genera los íconos PNG desde iconos/routero.svg (necesita rsvg-convert, paquete librsvg2-bin)
   datos/plantillas/       Plantillas de negocio (JSON; generar-plantillas.js las pasa a js/00-plantillas-datos.js)
   (fuera de app/) ../privado/la-popular/  Datos reales del piloto: herramientas/generar-semilla.js y semilla-privada.js, datos/productos_fuente.txt
                           (catálogo real con precios por caja), SABORES_*.md, catalogo_pdf_*.txt, lista_precios_nov2026.txt
@@ -73,8 +75,8 @@ app/
 **Orden de carga** (está en `src/shell/scripts.js`, que usa `src/pages/_document.jsx`): utilidades → semilla → datos → recibos → interfaz → pantallas → arranque. Para agregar un archivo JS o CSS nuevo:
 
 1. Póngalo en `src/shell/scripts.js` (o el marcado en `src/shell/`) en su lugar.
-2. Agréguelo a la lista `ARCHIVOS` de `sw.js`. Si no, la versión publicada no lo tendrá sin internet; `node build.js` avisa si falta.
-3. Suba `VERSION` en `sw.js`.
+2. Agréguelo a la lista `ARCHIVOS` de `sw.js`. Esa lista es la que usa el service worker cuando se sirve `out/` tal cual. En lo publicado (`dist/sitio`) `build.js` la reemplaza por la lista de los archivos que de verdad emite, así que ahí no puede faltar nada.
+3. No hace falta subir `VERSION` en `sw.js` para publicar: `build.js` le añade `-build-<huella>`, calculada con los archivos emitidos, y cada build distinto renueva la caché de los dispositivos. Súbala solo si quiere marcar una versión.
 
 `build.js` no usa listas fijas: toma lo que diga la página renderizada (`out/index.html`).
 
@@ -95,13 +97,13 @@ Cada pantalla se registra como `LP.pantallas.<nombre> = { render(contenedor, arg
 | **Vendedores, zonas, días de reparto, camiones, margen por caja, pedido mínimo, impuestos** | En la app: Configuración. Valores de fábrica del piloto en `privado/la-popular/herramientas/generar-semilla.js`. |
 | **Catálogo / semilla** | Edite `privado/la-popular/datos/productos_fuente.txt` o las tablas de la sección 1 de `privado/la-popular/herramientas/generar-semilla.js` (`FILAS`, `SIN_PRECIO`, `RENOMBRAR`, `EMPAQUES`…) y corra **`node privado/la-popular/herramientas/generar-semilla.js`** (desde la raíz). Así se regenera la semilla real `privado/la-popular/00-datos-semilla.js` (y `node privado/la-popular/herramientas/semilla-privada.js` regenera la semilla neutra `js/00-datos-semilla.js`); ninguna de las dos se edita a mano. Los ids no cambian al regenerar. |
 | **Sabores sugeridos** | Tabla `SABORES_SUGERIDOS` en `privado/la-popular/herramientas/generar-semilla.js` (fuentes en `privado/la-popular/datos/SABORES_SUGERIDOS.md`). Para quitar un sabor, bórrelo y regenere. En la app salen con la marca "Nuevo · sugerido" y se aceptan o quitan en Catálogo. |
-| **Íconos** | `python3 herramientas/generar-iconos.py` o reemplace los PNG de `iconos/` (180, 192 y 512 px). |
+| **Íconos** | `python3 herramientas/generar-iconos.py` (parte de `iconos/routero.svg` y necesita `rsvg-convert`) o reemplace los PNG de `iconos/` (180, 192, 512 y 1024 px, y el `maskable` de 512). Después hay que actualizar las huellas de `auditoria/imagenes.json` a mano: `prueba_legal.js` las compara. |
 
 > **Importante:** la semilla solo se usa **la primera vez** que se abre la app en un dispositivo, o después de "Borrar todo". Después mandan los datos guardados en ese dispositivo. Si cambia la semilla, los iPads que ya usan la app no ven el cambio; hay que hacerlo dentro de la app (Catálogo / Configuración) o importar por CSV.
 
 ## 5. Cómo probar
 
-Todo corre en local, sin instalar nada para las pruebas de Node. Las de Chrome usan Python + Playwright + `/usr/bin/google-chrome`.
+Todo corre en local. Antes de la primera vez: `npm ci` (las pruebas de Node renderizan la página con Next y arman el sitio). Las de Chrome usan Python + Playwright + `/usr/bin/google-chrome`. Qué protege cada suite: [`../docs/PRUEBAS.md`](../docs/PRUEBAS.md).
 
 ```bash
 node pruebas/correr.js            # corre TODAS las pruebas de Node (pruebas/prueba_*.js) y resume
@@ -112,7 +114,7 @@ node pruebas/prueba_recibo.js     # recibos: ningún renglón pasa del ancho (32
 python3 pruebas/e2e.py            # de punta a punta en Chrome sobre out/index.html (la página renderizada por Next) y dist/index.html
 python3 pruebas/e2e.py index      #   solo out/index.html (se regenera sola con render-next.js si hace falta)
 python3 pruebas/e2e.py dist       #   solo dist/index.html (antes: node build.js)
-python3 pruebas/recibo_visual.py  # recibos en Chrome a 576/832 px + capturas pruebas/capturas/recibo_*.png
+python3 pruebas/recibo_visual.py  # revisión visual manual (no está en CI): recibos en Chrome a 576/832 px + capturas pruebas/capturas/recibo_*.png
 python3 pruebas/prueba_build.py   # corre build.js y prueba dist/index.html y dist/sitio/ (ver §6)
 ```
 
@@ -128,7 +130,7 @@ node build.js
 
 - **`dist/index.html`**: toda la app en **un solo archivo**. Lleva el CSS, el JS y los íconos en línea, sin manifest y sin service worker (antes de los scripts va `window.LP_SIN_SW = true`). Debe pesar menos de 2 MB. Sirve para abrirlo con doble clic en una computadora o para guardarlo como copia. Arriba trae un comentario con versión y fecha de build. **No lo edite**: se regenera.
 - **`dist/sitio/`**: la versión multiarchivo (index.html, css/, js/, sw.js, manifest, iconos/, `.nojekyll`). **Esta carpeta es la que se sube a un hosting.**
-- `build.js` avisa si `index.html` pide un archivo que no existe, si `sw.js` no lista algún JS/CSS, o si el archivo único pasa de 2 MB.
+- `build.js` se detiene con error si la página pide un archivo que no existe o carga un script de otro servidor, y avisa (y termina con código 2) si el archivo único pasa de 2 MB. La lista de precarga de `dist/sitio/sw.js` la escribe el propio build.
 - `python3 pruebas/prueba_build.py` comprueba todo esto:
   - que `dist/index.html` abre por `file://`, que se navega por las 9 secciones, que no pide ningún otro archivo y que no hay errores de consola;
   - que `dist/sitio/` servido por http instala el service worker y vuelve a abrir **sin internet**.
@@ -137,7 +139,7 @@ node build.js
 
 La app es estática, así que cualquier hosting de archivos sirve. Hace falta **https** para que funcionen el modo sin internet y el ícono en la pantalla de inicio; los dos de abajo lo dan gratis. **Suba siempre el contenido de `dist/sitio/`** (corra `node build.js` antes).
 
-**Antes de publicar una versión nueva:** suba `VERSION` en `sw.js` (por ejemplo `lapopular-v1.0.1`). Si no, los iPads siguen usando la copia guardada. Conviene subir también `LP.VERSION` en `js/99-arranque.js`.
+**Antes de publicar una versión nueva:** no hay que tocar `VERSION` en `sw.js`; el build le añade la huella de lo que publica y los dispositivos bajan la versión nueva solos. Conviene subir `LP.VERSION` en `js/99-arranque.js`, que es lo que se ve en Configuración → Acerca de.
 
 Routero se publica en Cloudflare Pages desde GitHub (ver [`../docs/DESPLIEGUE.md`](../docs/DESPLIEGUE.md); el build publicado necesita las variables `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY`). Estas son las formas manuales, para una copia propia.
 
@@ -197,8 +199,9 @@ Notas técnicas:
 
 ## 9. Dónde viven los datos
 
-- **En cada dispositivo**, dentro del navegador: base **IndexedDB** `lapopular`. Si IndexedDB no está disponible se usa `localStorage`, y si tampoco, solo memoria; en ese caso la app avisa que no se guardará nada (pasa en modo privado). Al iniciar se pide `navigator.storage.persist()` para que el sistema no borre los datos.
-- **No hay servidor ni nube**: dos iPads tienen datos distintos, y borrar los datos de Safari o del sitio borra todo.
+- **En cada dispositivo**, dentro del navegador: base **IndexedDB** `lapopular` cuando no hay inicio de sesión, y una base por empresa (`routero-emp-<id de la empresa>`) con inicio de sesión de Routero. Si IndexedDB no está disponible se usa `localStorage`, y si tampoco, solo memoria; en ese caso la app avisa que no se guardará nada (pasa en modo privado). Al iniciar se pide `navigator.storage.persist()` para que el sistema no borre los datos.
+- **Sin inicio de sesión no hay servidor ni nube**: dos dispositivos tienen datos distintos, y borrar los datos de Safari o del sitio borra todo. Es lo que arma un `node build.js` sin variables.
+- **Con inicio de sesión de Routero** (build con `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY`) los datos de cada empresa se sincronizan con Supabase. La app sigue guardando primero en el dispositivo y trabaja sin internet; los cambios esperan en una cola y se envían al volver la conexión (`js/04-sync-entidad.js`). Borrar los datos del sitio borra la copia local y los cambios que no se hayan enviado.
 - **Respaldo** en *Configuración → Respaldo*:
   - **Descargar respaldo completo (.json)**: guárdelo en Archivos, iCloud o correo. La app recuerda la fecha del último y avisa en Inicio si pasan 7 días.
   - **Restaurar respaldo**: reemplazar todo o combinar.
@@ -206,14 +209,12 @@ Notas técnicas:
   - **Importar clientes/productos desde CSV**.
 - *Configuración → Demostración* crea o borra datos de práctica marcados DEMO. *Borrar todo* deja la app como nueva, con doble confirmación escribiendo BORRAR.
 
-### Siguiente fase: sincronizar entre dispositivos (todavía NO existe)
+### Sincronización entre dispositivos
 
-Para que varios iPads y vendedores compartan los mismos datos haría falta:
+Ya existe; solo funciona con inicio de sesión de Routero. Dónde leer:
 
-1. **Un servicio en la nube** con base de datos y usuarios, por ejemplo Supabase (Postgres) o Firebase (Firestore). Tablas o colecciones iguales a las de `LP.datos`: config, clientes, productos, ventas, pagos, movimientos.
-2. **Inicio de sesión** por vendedor y reglas de acceso.
-3. **Sincronización en `js/01-almacen.js`**: seguir guardando primero en el dispositivo (para trabajar sin internet) y mandar los cambios cuando haya conexión, con una cola de pendientes y un campo `actualizado` para resolver conflictos.
-4. **Numeración sin choques**: hoy el ticket se asigna en el dispositivo. Con varios iPads, el número lo tendría que dar el servidor, o cada iPad tendría que reservar un bloque de números.
-5. **Inventario central**: las existencias se calcularían a partir de los movimientos de todos los dispositivos.
+- `js/15-login.js`: inicio de sesión, empresas, invitaciones y permisos.
+- `js/04-sync-entidad.js`: cola de operaciones, envío, lectura por cursor y primera sincronización compacta (documento: `js/SYNC_COMPACTO.md`).
+- El servidor: el esquema está en `../supabase/migrations/` y sus pruebas en `../supabase/pruebas/` (guía: [`../supabase/pruebas/LEEME.md`](../supabase/pruebas/LEEME.md)). [`../docs/CONTRIBUIR.md`](../docs/CONTRIBUIR.md), sección 7, explica qué parte del esquema es del piloto y cuál de Routero.
 
-El respaldo JSON actual (`LP.datos.exportarTodo()`) ya tiene el formato completo y sirve para la primera carga a la nube.
+`js/03-sync.js` es la sincronización del piloto de una sola empresa. Está apagada en todo lo que arma este repositorio (`window.LP_SUPABASE = null`).

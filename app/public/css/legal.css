@@ -103,3 +103,18 @@
   padding: 8px 2px;
   min-height: 44px;
 }
+
+/* Touch target: the links are 19 px tall at this font size. An invisible area of 44 px around each one (centred on the text)
+   makes them easy to tap without moving anything: nothing is drawn and the layout does not change. */
+.legal-enlaces a {
+  position: relative;
+}
+.legal-enlaces a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 44px;
+  transform: translateY(-50%);
+}

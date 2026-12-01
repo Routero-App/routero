@@ -800,3 +800,75 @@ eliminación de cuenta, sincronización, accesibilidad y CSP; todo lo demás sig
 
 No hecho: tamaños de pantalla como proyectos de Playwright y quitar las ~260 esperas fijas; exige reescribir los recorridos y
 cambiaría las pruebas que protegen esta modernización. Queda como trabajo aparte.
+
+## Fase 8. Mejoras no funcionales
+
+Se hizo una sola mejora, la que la línea base ya había medido (`revision_visual.py`: "4 objetivos < 44 px" en Configuración).
+
+**Problema.** Los cuatro enlaces a los documentos legales de Configuración (`.legal-enlaces a`) miden 19 px de alto: difíciles de
+tocar en iPad y teléfono para un usuario mayor.
+
+**Cambio** (`app/public/css/legal.css`). Un área invisible de 44 px de alto centrada en cada enlace (`::after` con posición
+absoluta). No se dibuja nada y no se mueve nada.
+
+**Antes y después** (medido en `#/config`, inglés; "toque 44 px" = el punto 21 px por encima y por debajo del centro del enlace
+cae en el enlace):
+
+```
+antes   1194 Términos / Terms: 112x19 toque 44px=false … (los cuatro false)
+después 1194 Términos / Terms: 112x19 toque 44px=true, Privacy true, Cookies true, Refunds true
+después  390 Términos / Terms: 112x19 toque 44px=false, Privacy true, Cookies true, Refunds true
+captura 1194: idéntica byte a byte
+captura  390: idéntica byte a byte
+```
+
+En 390 px los enlaces ocupan dos renglones y la mitad inferior del área de "Términos" queda bajo el renglón siguiente (ese toque
+abre "Reembolsos"). Sigue siendo mejor que antes; dar 44 px completos en dos renglones exige separar los renglones, que ya cambia
+el diseño. El flujo no cambió: son los mismos enlaces, en el mismo orden.
+
+**No hecho en esta fase.** La auditoría de accesibilidad completa (teclado y foco, nombres accesibles, contraste, `lang`,
+movimiento reducido, service worker) se lanzó pero no terminó: se interrumpió dos veces por límite de uso y luego se pidió cerrar
+las fases. No hay hallazgos verificados de ella, así que no se tocó nada más. Queda como trabajo pendiente. La prueba de esta mejora
+fue la medición anterior; no se añadió a la suite.
+
+## Resumen final
+
+### Commits de la rama (sobre `25e8ab0`)
+
+| Commit                | Qué                                                                               |
+| --------------------- | --------------------------------------------------------------------------------- |
+| `434d533`             | Fase 0: línea base                                                                |
+| `128d22f`             | Fase 1: limpieza (borrado con evidencia, archivo, `.gitignore`)                   |
+| `dbd7253`             | Fase 2: documentación veraz                                                       |
+| `b7c1318` … `8a301cb` | Fase 3: Prettier (herramientas y cuatro commits solo de formato)                  |
+| `9af5f4c`             | Arreglo pedido: la franja de los recibos de prueba                                |
+| `4363911`             | `e2e_reportes.py` deja de depender de la fecha                                    |
+| `6032e15`             | Fase 4: esqueleto de Next y `venta/` en TypeScript                                |
+| `89a450b`             | Mezcla de `test` (Stripe)                                                         |
+| `c8d5cd3`             | Fase 5: fuente tipada de los documentos legales                                   |
+| `9e7ecb5`             | Fase 6: tipos JSDoc en cinco módulos del runtime; arreglo del regex de `build.js` |
+| `f656bde`             | Fase 7: grupos de pruebas y CI                                                    |
+| `005fd8b`             | Arreglo pedido: el generador de capturas de tiendas                               |
+| (este)                | Fase 8: zona táctil de los enlaces legales; informe final                         |
+
+### Antes y después
+
+| Medida                                   | Línea base (`25e8ab0`)            | Ahora                                                                         |
+| ---------------------------------------- | --------------------------------- | ----------------------------------------------------------------------------- |
+| Lo publicado (`dist/sitio`, 22 archivos) | —                                 | JS idéntico byte a byte; CSS solo con mayúsculas de colores (fase 3)          |
+| Páginas legales                          | —                                 | Idénticas byte a byte                                                         |
+| Pruebas de Node de la app                | 43 archivos                       | 47 archivos (shell, páginas legales, grupos; recibo ampliado)                 |
+| Recorridos de navegador en CI            | 33 comandos en serie, 1009 s      | PR: 10 de humo (~260 s); push: 35 con 2 a la vez, 644 s                       |
+| Fallos conocidos                         | 3 (`e2e_reportes.py`, 2 visuales) | 2 (las dos revisiones visuales, informativas)                                 |
+| TypeScript                               | nada                              | Esqueleto, `venta/`, fuente legal (estricto); 5 módulos del runtime con JSDoc |
+| Violaciones de CSP (`e2e_csp.py`)        | 0                                 | 0                                                                             |
+
+### Decisiones pendientes para el dueño
+
+1. **esbuild obligatorio para armar** (fase 5). Alternativa: que el generador legal use los archivos del repositorio si falta.
+2. **Defectos encontrados al tipar** (fase 6, tabla): `hora(null)`, `fechaClave("")`, búsquedas sin `hasOwnProperty` en
+   `03-i18n.js`, el aviso de `visibilitychange` que no se quita en `recibo.js`, entre otros. Ninguno se corrigió.
+3. **Auditoría de accesibilidad** completa, pendiente (fase 8).
+4. **Pruebas de navegador**: tamaños como proyectos de Playwright y quitar las esperas fijas (fase 7).
+5. **Capturas de tiendas**: el generador ya funciona; regenerarlas cambia solo las fechas mostradas. Decidir si se suben.
+6. **Shim de Cloudflare**: se mantiene hasta que los dos proyectos de Pages usen `app/` y `venta/` como raíz.

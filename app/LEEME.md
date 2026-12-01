@@ -26,7 +26,7 @@ Es una web app de punto de venta para **Distribuidora La Popular**, un mayorista
 
 ## 3. Mapa de archivos
 
-`app/` es un proyecto **Next.js** (Pages Router, exportación estática). `src/pages/_document.tsx` es el esqueleto HTML (el antiguo `index.html`), `src/pages/index.tsx` es la ruta `/` y `src/shell/` guarda el marcado exacto y el orden de carga de los scripts. Todo el código de la app (JavaScript clásico que comparte el global `LP`, sin cambios) vive en **`public/`** y se sirve tal cual: las rutas `css/…`, `js/…`, `iconos/…`, `sw.js` y `manifest.webmanifest` de abajo están dentro de `app/public/` (las páginas legales publicadas, `legal/*.html`, también; sus fuentes `*.md`/`config.json` siguen en `app/legal/`). `npm run dev` = `next dev` (vista previa local); `node build.js` = sitio compilado en `dist/` (igual que antes, renderiza antes con `node herramientas/render-next.js`); `out/` = la exportación estática de Next, sin minificar.
+`app/` es un proyecto **Next.js** (Pages Router, exportación estática). `src/pages/_document.tsx` es el esqueleto HTML (el antiguo `index.html`), `src/pages/index.tsx` es la ruta `/` y `src/shell/` guarda el marcado exacto y el orden de carga de los scripts. Todo el código de la app (JavaScript clásico que comparte el global `LP`, sin cambios) vive en **`public/`** y se sirve tal cual: las rutas `css/…`, `js/…`, `iconos/…`, `sw.js` y `manifest.webmanifest` de abajo están dentro de `app/public/` (las páginas legales publicadas, `legal/*.html`, también; sus textos `*.md`/`config.json` siguen en `app/legal/` y el código que las genera está en `src/legal/`, en TypeScript). `npm run dev` = `next dev` (vista previa local); `node build.js` = sitio compilado en `dist/` (igual que antes, renderiza antes con `node herramientas/render-next.js`); `out/` = la exportación estática de Next, sin minificar.
 
 > Historia: hasta el 27 nov 2026 la página era un `app/index.html` escrito a mano. Ese archivo se ve con `git show e3b43a5:app/index.html` (la copia de referencia que había en `docs/migracion-next/` era idéntica y se quitó). Al migrar se comprobó que la página que renderiza Next tiene los mismos elementos, atributos y textos, y que `dist/sitio` conservó sus 22 archivos con cada paquete de JS y CSS idéntico byte a byte.
 
@@ -66,6 +66,9 @@ app/
   herramientas/           Herramientas de armado y comprobación (config-entorno.js, build-pages.js, cabeceras.js, verificar-*.js…)
   herramientas/generar-iconos.py   Genera los íconos PNG desde iconos/routero.svg (necesita rsvg-convert, paquete librsvg2-bin)
   datos/plantillas/       Plantillas de negocio (JSON; generar-plantillas.js las pasa a js/00-plantillas-datos.js)
+  legal/                  Textos legales (*.md, inglés y español) y config.json. manifest.json es generado
+  src/legal/              Fuente tipada de los documentos legales: documentos.ts (textos, marcadores y huellas) y render.tsx (la página).
+                          herramientas/generar-legales.js la compila con esbuild y escribe legal/*.html y js/09-legal-documentos.js
   (fuera de app/) ../privado/la-popular/  Datos reales del piloto: herramientas/generar-semilla.js y semilla-privada.js, datos/productos_fuente.txt
                           (catálogo real con precios por caja), SABORES_*.md, catalogo_pdf_*.txt, lista_precios_nov2026.txt
   pruebas/                Pruebas automáticas (ver §5) y capturas

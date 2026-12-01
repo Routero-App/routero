@@ -32,8 +32,10 @@ una aplicación React: React corre al armar el sitio y no llega al navegador.
 - `src/pages/_app.tsx` solo pone la etiqueta `viewport`.
 - `src/types/lp.d.ts` declara los nombres globales que comparten el esqueleto y el runtime (`window.LP`, `window.ROUTERO`,
   `window.LP_SUPABASE` y los interruptores de las pruebas).
+- `src/legal/` no es parte de la página: es la fuente de los documentos legales (sección 8). Next no la publica; la usa el
+  generador al armar.
 
-El esqueleto está en TypeScript estricto (`tsconfig.json`). `npm run typecheck` lo comprueba (`next typegen && tsc --noEmit`) y
+Todo `src/` está en TypeScript estricto (`tsconfig.json`). `npm run typecheck` lo comprueba (`next typegen && tsc --noEmit`) y
 `next build` también: un error de tipos detiene el build. `pruebas/prueba_shell.js` vigila la lista de scripts: que existan, que no
 se repitan, que el orden sea el esperado, que la página exportada los cargue así y que el service worker los precargue.
 
@@ -91,7 +93,10 @@ armar y rechaza claves secretas.
 `build.js` no tiene listas fijas: lee `out/index.html`. Cada grupo de `<script src>` seguidos se convierte en un archivo minificado
 y cada grupo de hojas de estilo en otro, con la huella de su contenido en el nombre (`js/app.<huella>.js`, `css/app.<huella>.css`).
 Cada script se minifica por separado con esbuild y luego se concatenan en el orden original; no hay empaquetado ni se renombran
-los nombres globales. Sin esbuild, el build concatena sin minificar y avisa.
+los nombres globales.
+
+esbuild es obligatorio: además de minificar, compila la fuente de los documentos legales, que es el primer paso del build. Sin él
+(`npm ci` lo instala) el build se detiene con un mensaje que lo dice.
 
 El build de publicación falla, y Cloudflare no publica, si `verificar-sitio-publicado.js` encuentra claves, archivos internos,
 datos de una empresa real, scripts en línea o un `_headers` distinto de la fuente.
@@ -122,16 +127,30 @@ venta tiene su propia política, más estricta (`script-src 'none'`), en `venta/
 
 ## 8. Documentos legales
 
-Las fuentes son `app/legal/*.md` (inglés y español en el mismo archivo) y `app/legal/config.json`.
-`herramientas/generar-legales.js` produce, en cada build:
+Los textos son `app/legal/*.md` (inglés y español en el mismo archivo) y `app/legal/config.json`. El código que los convierte
+está en TypeScript, en `app/src/legal/`:
 
-- `public/legal/terminos.html`, `privacidad.html`, `cookies.html` y `reembolsos.html`, páginas estáticas que la app enlaza y el
-  service worker precarga;
+- `documentos.ts` lee los textos y la configuración, rellena los marcadores (`{{operador}}`…), calcula la huella SHA-256 de cada
+  texto y lo convierte a HTML. Es el modelo tipado: `DocumentoLegal`, `ConfigLegal`, `TipoLegal`.
+- `render.tsx` arma la página de cada documento. El cuerpo (navegación, texto y pie con la huella) es un componente de React que
+  se convierte en HTML al armar; React no llega al navegador.
+
+`herramientas/generar-legales.js` compila esos archivos con esbuild, en memoria, y escribe en cada build:
+
+- `public/legal/terminos.html`, `privacidad.html`, `cookies.html` y `reembolsos.html`, páginas estáticas sin scripts que la app
+  enlaza y el service worker precarga;
 - `public/js/09-legal-documentos.js`, con el texto exacto y su huella SHA-256, que es lo que la app muestra y registra al aceptar;
 - `legal/manifest.json`, con las huellas.
 
+Esos seis archivos están en Git aunque sean generados. `pruebas/prueba_legal_paginas.js` comprueba que coincidan byte a byte con lo
+que calcula el generador, que las páginas sigan sin scripts y que la huella publicada sea la del texto.
+
 La huella se calcula sobre el texto: cambiar una coma cambia el documento que el usuario aceptó. `public/legal/eliminar-cuenta.html`
 está escrita a mano y carga su propio script. La web de venta convierte los mismos `.md` en sus páginas (`venta/legal.js`).
+
+Las páginas no son rutas de Next (`src/pages/legal/...`) a propósito: Next escribe otro HTML (con `<head>`, `<body>` y
+`<div id="__next">`) y las páginas publicadas dejarían de ser idénticas. La prueba de esa opción está en
+[`modernizacion/INFORME.md`](modernizacion/INFORME.md), fase 5.
 
 ## 9. Web de venta (`venta/`)
 

@@ -31,7 +31,7 @@ Requirements: Node 22 (`.node-version`), and for browser tests Python 3 with `pi
 
 ```bash
 cd app
-npm ci                                   # next + react (the page shell) and esbuild (minifies the published files)
+npm ci                                   # next + react (the page shell) and esbuild (legal generator + minifies the published files)
 npm run dev                              # next dev: local preview of the app (served from src/ + public/)
 node herramientas/render-next.js         # Next static export -> app/out/ (unminified equivalent of the old app root; index.html + copies of public/)
 node build.js                            # calls render-next.js, then dist/index.html (single file) + dist/sitio/ (compiled site); login off without the variables
@@ -48,8 +48,8 @@ content-hashed** assets: `js/accesibilidad.<hash>.js`, `js/splash.<hash>.js`, `j
 original order, including the generated client configuration and `99-arranque.js`), `css/app.<hash>.css`, plus the bundle of the
 account-deletion page. The service worker's precache list and cache version are generated from the emitted files on every build.
 `_headers` (written by `herramientas/escribir-cabeceras.js` from `herramientas/cabeceras.js`) keeps the strict CSP and gives the hashed
-files a one-year immutable cache while `index.html` and `sw.js` are always revalidated. Without esbuild the build still works
-(plain concatenation) and prints a warning.
+files a one-year immutable cache while `index.html` and `sw.js` are always revalidated. esbuild is required: it compiles the
+generator of the legal pages (`src/legal/`) and minifies what is published; without it the build stops and says so.
 
 ### Sales website (`venta/`)
 

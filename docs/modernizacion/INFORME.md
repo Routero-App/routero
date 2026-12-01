@@ -408,7 +408,10 @@ tipos llamando a `tsc` del proyecto. Se comparó con 5.9.3 sobre los cinco módu
 Dependencias de desarrollo nuevas, con versión exacta: `typescript` 7.0.2, `@types/node` 22.20.7, `@types/react` 19.3.3 en `app/`
 y 19.2.18 en `venta/` (cada una acompaña a la versión de React de su proyecto). No se actualizó Next, React ni esbuild.
 
-Desde esta fase TypeScript es necesario para armar: sin él, `next build` no compila archivos `.tsx`.
+Desde esta fase TypeScript es necesario para armar. Se comprobó en un proyecto de ensayo con las mismas versiones, quitando el
+paquete y ocultando el TypeScript global del contenedor: `next build` termina con código 1 y dice "It looks like you're trying to
+use TypeScript but do not have the required package(s) installed. Please install typescript by running: npm install --save-dev
+typescript".
 
 ### Prueba nueva: `app/pruebas/prueba_shell.js`
 
@@ -475,3 +478,201 @@ Finished TypeScript in 343ms".
 **No aplicable en esta rama:** el encargo pedía tipar `configDesarrollo(): string | null` en `_document`. Esa función solo existe
 en `migrationNextClaude` (ver `BASELINE.md`, sección 6). Al traer ese commit, el tipo que le corresponde es ese mismo, y su
 `require("../../herramientas/config-entorno.js")` necesitará una declaración o un `@ts-expect-error` explicado.
+
+## Mezcla de `test` en la rama (cobro con Stripe)
+
+Mientras se trabajaba, `test` recibió dos commits (`7114af7` y `b567b14`: impuesto de venta en el cobro, versión fija de la API de
+Stripe, eventos de reembolso y disputa, y el botón "Manage billing"). El PR dejó de poder mezclarse y GitHub no corría CI sobre él.
+Se mezcló `origin/test` en la rama (commit `89a450b`), sin rebase ni push forzado.
+
+Cuatro archivos chocaban con el formato de la fase 3: `app/pruebas/prueba_stripe.js`, `app/public/js/18-suscripciones.js`,
+`app/public/js/19-facturacion.js` y `venta/COBROS.md`. Se resolvieron tomando la versión de `test` y pasándole Prettier (en
+`COBROS.md`, conservando además la ruta `app/public/js/` de la fase 2). Comprobado después de mezclar:
+
+- Los archivos del runtime compilan a lo mismo que en `origin/test` (`recibo.js`, a lo mismo más el arreglo de la franja), y
+  `COBROS.md` produce el mismo HTML.
+- `app/dist/sitio` frente al de `test`: solo cambian el CSS (formato), 12 bytes de `js/app` (el arreglo del recibo) y los archivos
+  que los nombran. `app/out/index.html` y `venta/dist` son idénticos.
+- Suites de Node, SQL con las dos migraciones nuevas, `e2e.py`, `e2e_facturacion.py`, `e2e_suscripciones.py`, `e2e_csp.py` y
+  `e2e_reportes.py` en verde, y 176 capturas por modo iguales.
+
+Desde ese commit, "la referencia" de las puertas es el build de la rama ya mezclada.
+
+## Fase 5. HTML legal con fuente tipada
+
+Resultado: las páginas legales se siguen generando igual, byte a byte, pero su fuente ya no es una plantilla suelta de JavaScript.
+Se probó primero la opción de páginas de Next, como pide el encargo; no cumple la puerta y se usó el generador tipado.
+
+### El spike de páginas de Next
+
+En un proyecto de ensayo con las mismas versiones se creó `src/pages/legal/[documento].tsx` (`getStaticPaths` con los cuatro
+documentos, `unstable_runtimeJS: false`), un `_document` condicional para que esas páginas no hereden el esqueleto de la app, y una
+regla `rewrites` solo para desarrollo (`/legal/:documento.html` → `/legal/:documento`), con `trailingSlash: false`.
+
+| Criterio del encargo                                    | Resultado                                                                                            |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `/legal/terminos.html` funciona en `next dev`           | Sí: `GET /legal/terminos.html -> 200`. Next avisa de que `rewrites` no funciona con `output: export` |
+| El export estático produce `legal/terminos.html`        | Sí, y `index.html` sigue idéntico                                                                    |
+| No se carga el runtime de la app en las páginas legales | Sí en el export. En `next dev` la página lleva los scripts de desarrollo de Next                     |
+| El HTML conserva texto, navegación, huellas y metadatos | El texto, la navegación y la huella sí. El HTML no es el mismo                                       |
+
+La comparación con las páginas publicadas:
+
+```
+=== terminos: bytes actual 26975 / spike 27117
+distinto byte a byte
+=== cookies: bytes actual 9084 / spike 9226
+distinto byte a byte
+--- DOM:
+A {'elementos': 67, 'atributos': 10, 'textos': 98, 'caracteres': 8288}
+B {'elementos': 69, 'atributos': 14, 'textos': 97, 'caracteres': 8287}
+```
+
+Next escribe `<!DOCTYPE html>`, las etiquetas `<head>` y `<body>` (las páginas actuales no las llevan), `data-next-head=""` en
+cada `<meta>`, el `viewport` de `_app` (`width=device-width, initial-scale=1, viewport-fit=cover`), un `<noscript data-n-css="">` y
+un `<div id="__next"></div>` vacío al final. No es una diferencia solo de espacios, que es lo que admite la puerta 5, así que la
+opción se descartó ahí; no se llegó a correr las pruebas de navegador sobre el spike. El ensayo no dejó nada en el repositorio.
+
+### Lo que se hizo: generador tipado
+
+| Archivo                               | Qué es                                                                                                                                                                                                 |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `app/src/legal/documentos.ts`         | El modelo tipado (`TipoLegal`, `ConfigLegal`, `DocumentoLegal`, `DatosLegales`): lee `legal/*.md` y `legal/config.json`, rellena los marcadores, calcula la huella SHA-256 y convierte el texto a HTML |
+| `app/src/legal/render.tsx`            | La página: el cuerpo (navegación, texto y pie con la huella) es un componente de React que se convierte en HTML al armar                                                                               |
+| `app/src/legal/index.ts`              | El punto de entrada que se compila                                                                                                                                                                     |
+| `app/herramientas/generar-legales.js` | Compila lo anterior con esbuild, en memoria, y escribe los mismos seis archivos que antes                                                                                                              |
+
+- El generador viejo se reemplazó en el mismo commit: no quedan dos generadores. `render-next.js` y `sql-activar-legales.js`
+  lo siguen llamando igual (`require("./generar-legales.js")()` devuelve `{ config, documentos }`).
+- El resultado de esbuild se evalúa con `vm` y `module.createRequire`, que son API públicas de Node; `react`, `react-dom` y los
+  módulos de Node no se empaquetan, se cargan de `app/node_modules`. No queda ningún archivo compilado en disco.
+- El comienzo de cada página (`<!doctype html><html lang="es"><meta charset=…>`, el título y el `<style>`) se escribe como texto:
+  React no puede emitir un documento sin `<head>` ni `<body>` y con el `doctype` en minúsculas, y esas son las páginas publicadas.
+- Dependencia de desarrollo nueva, con versión exacta: `@types/react-dom` 19.3.0. `package-lock.json` solo ganó ese paquete.
+- esbuild quita los tipos pero no los comprueba; eso lo hacen `npm run typecheck` y `next build`, que revisan todo `src/`. Con un
+  error deliberado en `documentos.ts`, los dos responden `src/legal/documentos.ts(130,14): error TS2322: Type 'string' is not
+assignable to type 'number'` y el build termina con "Failed to type check" y código 1.
+
+### Equivalencia con el generador anterior
+
+Con los textos y la configuración reales, lo generado es idéntico a lo que hay en `HEAD`, con `NODE_ENV` sin definir y con
+`production`, `development` y `test` (React carga un paquete distinto según ese valor):
+
+```
+  = public/legal/terminos.html a43a8a5fdef92ef4
+  = public/legal/privacidad.html 98db0822edf13fac
+  = public/legal/cookies.html bd6156150935fe81
+  = public/legal/reembolsos.html 834f9882478ea636
+  = public/js/09-legal-documentos.js 2b53d682ee178fee
+  = legal/manifest.json e7a0d4a6ba61aad9
+```
+
+Además se corrieron los dos generadores, el de `HEAD` y el nuevo, sobre 13 juegos de entradas inventadas y se comparó cada byte:
+
+```
+actual (publicado)                                        ✓ los 6 archivos idénticos (209748 bytes)
+borrador                                                  ✓ los 6 archivos idénticos (209901 bytes)
+borrador con marcadores vacíos                            ✓ los 6 archivos idénticos (210806 bytes)
+borrador con CRLF                                         ✓ los 6 archivos idénticos (209901 bytes)
+borrador con caracteres especiales y Markdown raro        ✓ los 6 archivos idénticos (214793 bytes)
+borrador sin salto final y con líneas en blanco           ✓ los 6 archivos idénticos (209909 bytes)
+borrador con versión con comillas dobles, & y <>          ✓ los 6 archivos idénticos (210342 bytes)
+borrador con apóstrofo en la versión                      ✗ distintos: public/legal/terminos.html, public/legal/privacidad.html, public/legal/cookies.html, public/legal/reembolsos.html
+borrador con marcador numérico, booleano y lista          ✓ los 6 archivos idénticos (207988 bytes)
+documento vacío                                           ✓ los 6 archivos idénticos (185127 bytes)
+publicado con texto sin finalizar (debe fallar)           ✓ los dos fallan igual: "Documento sin finalizar: cookies" (archivos escritos antes de fallar: viejo 2, nuevo 0)
+publicado con decisiones pendientes (debe fallar)         ✓ los dos fallan igual: "Faltan decisiones legales para publicar." (archivos escritos antes de fallar: viejo 0, nuevo 0)
+publicado con marcador inexistente (debe fallar)          ✓ los dos fallan igual: "Documento sin finalizar: reembolsos" (archivos escritos antes de fallar: viejo 3, nuevo 0)
+```
+
+Dos diferencias de comportamiento, las dos fuera de lo que hoy se publica:
+
+1. **Un apóstrofo en `version`.** El pie decía `terminos-2026'b` y ahora dice `terminos-2026&#x27;b`: React escapa también el
+   apóstrofo. El navegador muestra lo mismo. La versión es una fecha (`2026-11-30`) y no los lleva.
+2. **Cuando el generador falla, ya no deja archivos a medias.** El anterior escribía cada página dentro del bucle y podía dejar dos
+   o tres páginas nuevas antes de detenerse en un documento sin finalizar. El nuevo lee y valida todo antes de escribir.
+
+### Prueba nueva: `app/pruebas/prueba_legal_paginas.js`
+
+Nueve comprobaciones: lo que calcula el generador coincide byte a byte con los seis archivos del repositorio; el orden y los
+títulos de los documentos; cada página es HTML estático (sin `<script>`, manejadores en línea, recursos externos ni enlaces de
+más); cada página conserva su comienzo, su navegación y su pie; la huella publicada es la del texto de `legal/<tipo>.md` con los
+marcadores de `config.json` (calculada aparte en la prueba); un borrador lleva `noindex` y una versión publicada no; el texto se
+convierte en títulos y párrafos con todo escapado; un marcador sin valor queda a la vista en un borrador e impide publicar; y el
+service worker precarga las cinco páginas.
+
+Se probó que falla cuando debe con 25 cambios deliberados en la fuente o en los archivos generados (cambiar el `viewport`, añadir
+un `<script>`, un enlace externo o un atributo `style`, alterar el orden o un título, invertir o quitar `noindex`, calcular la
+huella sobre otro texto, recortar el texto, dejar un marcador vacío, permitir publicar sin finalizar, no escapar, cambiar el orden
+de los campos, editar a mano un archivo generado, cambiar la fuente sin regenerar, quitar una página de la precarga…). Detectó 24. El que no detecta es añadir `onClick` a un componente: React no escribe manejadores en HTML estático, las páginas salen
+idénticas y no hay nada que detectar; un manejador real (`onclick="…"` en el texto) sí lo detecta.
+
+### esbuild pasa a ser obligatorio para armar
+
+Es la consecuencia de lo que pide el encargo ("`generar-legales.js` invoca ese renderizador con esbuild") y cambia un
+comportamiento del armado, no de la app:
+
+|                             | Antes                                                                                                                                                | Ahora                                                                                                                     |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `node build.js` sin esbuild | Terminaba: `⚠ esbuild no está instalado (cd app && npm ci): los archivos se juntan sin minificar` y un `dist/sitio` de 22 archivos y 2 459 574 bytes | Se detiene: `✗ build falló: esbuild no está instalado (cd app && npm ci): hace falta para generar los documentos legales` |
+| Shim de Cloudflare          | Si `npm ci` fallaba pero Next estaba instalado, avisaba y publicaba sin minificar                                                                    | `✗ npm ci --prefix app failed and esbuild is not installed: cannot build the app`, y no publica                           |
+
+Las dos columnas se midieron (la de "antes", con el generador de `HEAD` y esbuild apartado). Con `npm ci`, que es lo que corren CI,
+Cloudflare y Codemagic, no cambia nada. Se actualizaron los textos que decían que el build funcionaba sin esbuild (`README.md`,
+`docs/ARQUITECTURA.md`, los comentarios de `app/build.js` y el mensaje del shim). El código de `build.js` que juntaba los archivos
+sin minificar sigue ahí, pero ya no se alcanza.
+
+Si se prefiere conservar el armado sin esbuild, la alternativa es que el generador use los seis archivos del repositorio cuando
+falte (la prueba nueva garantiza que están al día). Queda anotado como decisión.
+
+### Puerta 5
+
+Las cinco páginas, byte a byte (huella SHA-256 abreviada): ahora, en `HEAD`, en `app/out` y en la línea base original (`25e8ab0`).
+
+```
+  terminos.html  ahora=a43a8a5fdef92ef4  HEAD=a43a8a5fdef92ef4  out=a43a8a5fdef92ef4  línea-base(25e8ab0)=a43a8a5fdef92ef4
+  privacidad.html  ahora=98db0822edf13fac  HEAD=98db0822edf13fac  out=98db0822edf13fac  línea-base(25e8ab0)=98db0822edf13fac
+  cookies.html  ahora=bd6156150935fe81  HEAD=bd6156150935fe81  out=bd6156150935fe81  línea-base(25e8ab0)=bd6156150935fe81
+  reembolsos.html  ahora=834f9882478ea636  HEAD=834f9882478ea636  out=834f9882478ea636  línea-base(25e8ab0)=834f9882478ea636
+  eliminar-cuenta.html  ahora=f41980423f5884de  HEAD=f41980423f5884de  out=f41980423f5884de  línea-base(25e8ab0)=f41980423f5884de
+```
+
+Guion de verificación, desde limpio:
+
+```
+== app: node build.js
+  ✓ build (5.127 s): build 88e510d932b4
+  ✓ app/out/index.html idéntico byte a byte al baseline
+  ✓ app/dist/sitio: 22 archivos idénticos al baseline
+== venta: node build.js
+  ✓ build venta (22.56 s)
+  ✓ venta/dist: 64 archivos idénticos al baseline
+== app: node pruebas/correr.js
+  ✓ 45 archivos OK, 0 con fallas (68.73 s)
+== venta: node pruebas/correr.js
+  ✓ 2 archivos OK
+== capturas deterministas (176 por modo) contra el baseline
+  ✓ index: comparadas=176 iguales=176 (de ellas 1 con ruido <= 2/255) distintas=0 solo-antes=0 solo-despues=0; consola: fallidas: 0
+  ✓ index: métricas del DOM idénticas (nodos, texto, ancho) en las 152 pantallas
+  ✓ sitio: comparadas=176 iguales=176 (de ellas 1 con ruido <= 2/255) distintas=0 solo-antes=0 solo-despues=0; consola: fallidas: 0
+  ✓ sitio: métricas del DOM idénticas (nodos, texto, ancho) en las 152 pantallas
+== recorrido de navegador: e2e.py index dist
+  ✓ e2e.py index dist (97.92 s): 2 modos con 18 pasos
+RESULTADO fase5: fallos=0
+```
+
+Las pruebas que nombra el encargo y las comprobaciones de tipos y formato:
+
+```
+$ python pruebas/e2e_legal.py              → TODO EN VERDE
+$ python pruebas/e2e_eliminar_cuenta.py    → ✓ index… ✓ dist… ✓ web pública: solicitud sin instalar ni aceptar documentos
+$ python pruebas/e2e_csp.py                → 12. 0 violaciones de CSP no provocadas, 0 errores de consola y 0 peticiones a servidores ajenos / TODO EN VERDE
+$ node pruebas/prueba_legal.js             → ✓ Legal: dos casillas, borradores bloqueados, huellas, evidencia offline/idempotente, lanzamiento e inventario de imágenes
+$ node pruebas/prueba_legal_paginas.js     → ✓ Páginas legales: 9 comprobaciones en verde
+$ npm run typecheck                        → ✓ Types generated successfully (tsc sin errores)
+$ npm run format:check                     → All matched files use Prettier code style!
+```
+
+El build de publicación (el comando de Cloudflare, con las variables falsas de CI) da los mismos 23 archivos, byte a byte, que el
+mismo comando sobre `HEAD` en una copia limpia del repositorio. `node herramientas/sql-activar-legales.js` deja
+`legal/activar-legales.sql` sin cambios. La lista de precarga de `sw.js` no cambia: no hay archivos nuevos que servir.

@@ -36,18 +36,19 @@ function copiar(origen, destino) {
 
 const cual = process.argv[2];
 if (cual === "app") {
-  // app/ is a Next.js project (Nov 27 2026): next/react are required to render the page; esbuild only minifies.
-  if (
-    !fs.existsSync(path.join(APP, "node_modules", "next")) ||
-    !fs.existsSync(path.join(APP, "node_modules", "esbuild"))
-  ) {
+  // app/ is a Next.js project (Nov 27 2026): next/react render the page; esbuild compiles the legal generator (app/src/legal)
+  // and minifies what is published. Without either of them there is no build.
+  const faltan = () => ["next", "esbuild"].filter((d) => !fs.existsSync(path.join(APP, "node_modules", d)));
+  if (faltan().length) {
     const npm = process.platform === "win32" ? "npm.cmd" : "npm";
     if (!correr(npm, ["ci", "--prefix", APP, "--no-audit", "--no-fund"], RAIZ)) {
-      if (!fs.existsSync(path.join(APP, "node_modules", "next"))) {
-        console.error("✗ npm ci --prefix app failed and Next.js is not installed: cannot render the app");
+      if (faltan().length) {
+        console.error(
+          "✗ npm ci --prefix app failed and " + faltan().join(" and ") + " is not installed: cannot build the app"
+        );
         process.exit(1);
       }
-      console.warn("⚠ npm ci --prefix app failed: the app is built WITHOUT minification (esbuild missing)");
+      console.warn("⚠ npm ci --prefix app failed: building with the dependencies that were already installed");
     }
   }
   node(["herramientas/build-pages.js"], APP);

@@ -16,7 +16,7 @@ Necesitas Node 22+ (y para las pruebas de navegador: Python 3 + `pip install pla
 
 ```bash
 git clone https://github.com/VBonsai7/routero && cd routero
-npm ci --prefix app      # next + react (page shell) and esbuild (minifies the published files)
+npm ci --prefix app      # next + react (page shell) and esbuild (legal generator + minifies the published files)
 node app/build.js        # renderiza la página con Next (app/out/) y arma app/dist/index.html (un archivo) y app/dist/sitio/
 (cd app && npm run dev)  # vista previa local con `next dev`
 ```

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /* =====================================================================
    build.js — Empaqueta la app para distribuirla.  Uso:  node build.js
-   (Node puro; esbuild, si está instalado con `npm ci`, solo para minificar.)
+   (Node puro. esbuild, que instala `npm ci`, minifica lo publicado; el generador de los documentos legales, que corre primero,
+   también lo necesita: sin esbuild el build se detiene.)
 
    Genera dos cosas:
    1) dist/index.html  → UN solo archivo con todo en línea (CSS, JavaScript e
@@ -15,9 +16,10 @@
    <script src> tags in a page becomes ONE minified file and every run of stylesheets ONE minified CSS file, named after a hash
    of their content (index.html → js/accesibilidad.<hash>.js, js/splash.<hash>.js, js/app.<hash>.js, css/app.<hash>.css).
    Each source file is minified on its own with esbuild's transform API (no bundling, no top-level renaming: these are classic
-   scripts sharing globals) and then concatenated in the original order. Without esbuild the files are concatenated with comments
-   removed and a warning is printed. sw.js gets its precache list (ARCHIVOS) from the files actually emitted and a VERSION suffix
-   with the build hash, so devices update without bumping it by hand. No source maps.
+   scripts sharing globals) and then concatenated in the original order. The code below still knows how to go on without esbuild
+   (files concatenated with comments removed, and a warning), but a build no longer gets that far without it: the legal generator
+   (herramientas/generar-legales.js, run by render-next.js) needs esbuild. sw.js gets its precache list (ARCHIVOS) from the files
+   actually emitted and a VERSION suffix with the build hash, so devices update without bumping it by hand. No source maps.
 
    Client configuration: js/supabase-config.js and js/routero-config.js in the repository carry no URL or key. The build replaces
    them with the configuration generated from ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY (herramientas/config-entorno.js); with

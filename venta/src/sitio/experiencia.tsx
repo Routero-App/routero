@@ -1,0 +1,542 @@
+/* The pages that come from the content collections (features, guides, solutions, demos, announcements) and the contact forms.
+   Each component writes the content of <main>; the texts are written here in both languages (pair). The forms only open an
+   e-mail draft (mailto:): nothing is sent or stored by the site. */
+import type { InputHTMLAttributes } from "react";
+import { usarPagina } from "./contexto.tsx";
+import { traducir } from "./textos.ts";
+import type { Guia, Registro } from "./tipos.ts";
+
+/** Picks the text of the page's language. */
+function usarPar(): (en: string, es: string) => string {
+  const { lang } = usarPagina().ayudas;
+  return (en, es) => (lang === "es" ? es : en);
+}
+
+/** Free-trial button. `clase` is appended to "boton " (the trailing space of a button without extra class is the published markup). */
+function Boton({ clase = "" }: { clase?: string }) {
+  const { config } = usarPagina().ayudas;
+  const par = usarPar();
+  const alta = config.APP_URL.replace(/\/$/, "") + "/?" + config.CREAR_CUENTA_PARAM;
+  return (
+    <a className={"boton " + clase} data-cta="trial" href={alta}>
+      {par("Start free trial", "Prueba gratis")}
+    </a>
+  );
+}
+
+function Titulo({ h, p }: { h: string; p: string }) {
+  return (
+    <section className="seccion seccion--cabecera">
+      <div className="envoltura">
+        <h1 className="titulo-pagina">{h}</h1>
+        <p className="intro">{p}</p>
+      </div>
+    </section>
+  );
+}
+
+function Tarjeta({ r, clave }: { r: Registro; clave: string }) {
+  const { lang, ruta } = usarPagina().ayudas;
+  const par = usarPar();
+  return (
+    <article className="contenido-card">
+      <h3>
+        <a href={ruta(clave)}>{r.title[lang]}</a>
+      </h3>
+      <p>{r.summary[lang]}</p>
+      <span className="contenido-card__accion" aria-hidden="true">
+        {par("Read more", "Leer más")}
+      </span>
+    </article>
+  );
+}
+
+function Cierre() {
+  const { ruta } = usarPagina().ayudas;
+  const par = usarPar();
+  return (
+    <section className="banda">
+      <div className="envoltura banda__in">
+        <div>
+          <h2>{par("Try your next route with Routero", "Prueba tu próxima ruta con Routero")}</h2>
+          <p>
+            {par(
+              "7 days free. No card needed. Start with sample data if you prefer.",
+              "7 días gratis. Sin tarjeta. Puedes empezar con datos de ejemplo."
+            )}
+          </p>
+        </div>
+        <div className="acciones">
+          <Boton />
+          <a className="boton boton--claro" href={ruta("start")}>
+            {par("See the setup steps", "Ver cómo empezar")}
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+type TipoFormulario = "contact" | "demo" | "support";
+
+function Campo(props: {
+  tipo: TipoFormulario;
+  name: string;
+  type: string;
+  label: string;
+  extra: InputHTMLAttributes<HTMLInputElement>;
+}) {
+  const { tipo, name, type, label, extra } = props;
+  return (
+    <div className="campo">
+      <label htmlFor={tipo + "-" + name}>{label}</label>
+      <input id={tipo + "-" + name} name={name} type={type} {...extra} />
+    </div>
+  );
+}
+
+function Formulario({ tipo }: { tipo: TipoFormulario }) {
+  const { ctx, ayudas } = usarPagina();
+  const { config, lang, ruta } = ayudas;
+  const par = usarPar();
+  if (!/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(config.SOPORTE))
+    throw new Error("Correo de soporte inválido");
+  const labels: Record<TipoFormulario, string> = {
+    contact: par("Contact the Routero team", "Contacta al equipo de Routero"),
+    demo: par("Request a demo", "Solicita una demo"),
+    support: par("Private support request", "Solicitud privada de soporte"),
+  };
+  const sujeto = "Routero: " + labels[tipo];
+  const asunto = "?subject=" + encodeURIComponent(sujeto);
+  const publicado = !!ctx.legalConfig.publicado;
+  return (
+    <section className="formulario-caja" id={tipo} aria-labelledby={tipo + "-h"}>
+      <h2 id={tipo + "-h"}>{labels[tipo]}</h2>
+      <p className="formulario-explica" id={tipo + "-explica"}>
+        {par(
+          "This opens a draft in your email app addressed to " +
+            config.SOPORTE +
+            ". Review it and press Send there. Nothing is sent automatically or published on this website.",
+          "Se abrirá un borrador en tu aplicación de correo dirigido a " +
+            config.SOPORTE +
+            ". Revísalo y pulsa Enviar allí. Nada se envía automáticamente ni se publica en este sitio."
+        )}
+      </p>
+      <form
+        action={"mailto:" + config.SOPORTE + asunto}
+        method="post"
+        encType="text/plain"
+        acceptCharset="UTF-8"
+        aria-describedby={tipo + "-explica " + tipo + "-privado"}
+      >
+        <Campo
+          tipo={tipo}
+          name="email"
+          type="email"
+          label={par("Your email (required)", "Tu correo (obligatorio)")}
+          extra={{ required: true, autoComplete: "email", maxLength: 254 }}
+        />
+        <Campo
+          tipo={tipo}
+          name="name"
+          type="text"
+          label={par("Name or company (optional)", "Nombre o empresa (opcional)")}
+          extra={{ autoComplete: "organization", maxLength: 120 }}
+        />
+        <div className="campo">
+          <label htmlFor={tipo + "-message"}>
+            {par(
+              tipo === "demo" ? "What would you like to see? (required)" : "How can we help? (required)",
+              tipo === "demo" ? "¿Qué te gustaría ver? (obligatorio)" : "¿Cómo podemos ayudarte? (obligatorio)"
+            )}
+          </label>
+          <textarea
+            id={tipo + "-message"}
+            name="message"
+            rows={5}
+            required
+            minLength={5}
+            maxLength={2000}
+            aria-describedby={tipo + "-privado"}
+          ></textarea>
+        </div>
+        <p className="nota-privada" id={tipo + "-privado"}>
+          {par(
+            "Please do not include passwords, payment-card details, customer lists or sensitive business records. Only share the information needed to answer your question.",
+            "No incluyas contraseñas, tarjetas, listas de clientes ni documentos comerciales sensibles. Comparte solo lo necesario para responder tu pregunta."
+          )}
+        </p>
+        {!publicado && (
+          <p className="nota">
+            {par(
+              "The legal documents are currently labeled as drafts. These acknowledgements apply only to this email request; they do not start a subscription or authorize a payment.",
+              "Los documentos legales están identificados como borradores. Estas confirmaciones solo corresponden a esta solicitud por correo; no inician una suscripción ni autorizan pagos."
+            )}
+          </p>
+        )}
+        <div className="consentimiento">
+          <input id={tipo + "-terms"} name="terms_read" type="checkbox" required value="yes" />
+          <label htmlFor={tipo + "-terms"}>
+            {par("I have read the ", "He leído los ")}
+            <a href={ruta("terms")}>{par("terms of service", "términos de servicio")}</a>.
+          </label>
+        </div>
+        <div className="consentimiento">
+          <input
+            id={tipo + "-privacy"}
+            name="privacy_permission"
+            type="checkbox"
+            required
+            value="reply-to-this-request"
+          />
+          <label htmlFor={tipo + "-privacy"}>
+            {par(
+              "I agree to Routero using my email and message to reply to this request, as described in the ",
+              "Autorizo a Routero a usar mi correo y mensaje para responder esta solicitud, como se explica en la "
+            )}
+            <a href={ruta("privacy")}>{par("privacy policy", "política de privacidad")}</a>.
+          </label>
+        </div>
+        <input type="hidden" name="request_type" value={tipo} />
+        <input type="hidden" name="language" value={lang} />
+        <input type="hidden" name="document_version" value={String(ctx.legalConfig.version)} />
+        <input type="hidden" name="document_status" value={publicado ? "published" : "draft"} />
+        <input
+          type="hidden"
+          name="source"
+          value={ayudas.base + ruta(tipo === "demo" ? "demo" : "contact") + "#" + tipo}
+        />
+        <button className="boton" type="submit">
+          {par("Open email draft", "Abrir borrador de correo")}
+        </button>
+      </form>
+      <p className="nota">
+        {par(
+          "No email app configured? Write directly to ",
+          "¿No tienes una aplicación de correo configurada? Escribe directamente a "
+        )}
+        <a href={"mailto:" + config.SOPORTE + asunto}>{config.SOPORTE}</a>.
+      </p>
+    </section>
+  );
+}
+
+export function Producto() {
+  const { ctx, ayudas } = usarPagina();
+  const { lang } = ayudas;
+  const par = usarPar();
+  const grupos = [
+    ["sales", par("Sell with the right information", "Vende con la información correcta")],
+    ["delivery", par("Keep the route moving", "Mantén la ruta en marcha")],
+    ["management", par("Stay in control from the office", "Mantén el control desde la oficina")],
+  ] as const;
+  return (
+    <>
+      <Titulo
+        h={par("One workflow. From order to payment.", "Un mismo proceso. Del pedido al cobro.")}
+        p={par(
+          "Your catalog, customers, deliveries and balances stay connected. Choose the modules your team needs.",
+          "Conecta catálogo, clientes, entregas y saldos. Elige los módulos que necesita tu equipo."
+        )}
+      />
+      {grupos.map(([g, h], i) => (
+        <section key={g} className={"seccion " + (i % 2 ? "seccion--menta" : "")}>
+          <div className="envoltura">
+            <h2 className="titulo-seccion">{h}</h2>
+            <dl className="modulos-grid">
+              {ctx.contenido.features
+                .filter((r) => r.group === g)
+                .map((r) => (
+                  <div key={r.slug} id={"feature-" + r.slug}>
+                    <dt>{r.title[lang]}</dt>
+                    <dd>{r.summary[lang]}</dd>
+                  </div>
+                ))}
+            </dl>
+          </div>
+        </section>
+      ))}
+      <Cierre />
+    </>
+  );
+}
+
+export function InicioRapido() {
+  const { ctx, ayudas } = usarPagina();
+  const { lang, ruta } = ayudas;
+  const par = usarPar();
+  const guia = ctx.contenido.guides.find((g) => g.slug === "first-sale");
+  // Without the "first-sale" guide the steps come from the home page's "how it works" texts.
+  const pasos: Guia["steps"] = guia
+    ? guia.steps
+    : [1, 2, 3].map((n) => ({
+        title: { en: traducir(ctx.dic, "en", "how.s" + n + ".h"), es: traducir(ctx.dic, "es", "how.s" + n + ".h") },
+        body: { en: traducir(ctx.dic, "en", "how.s" + n + ".p"), es: traducir(ctx.dic, "es", "how.s" + n + ".p") },
+      }));
+  return (
+    <>
+      <Titulo
+        h={par("Start small. Get your first sale right.", "Empieza con lo básico. Prepara tu primera venta.")}
+        p={par(
+          "Use your phone, tablet or computer. You can practice with sample data before bringing in your own customers.",
+          "Usa teléfono, tablet o computadora. Puedes practicar con datos de ejemplo antes de cargar tus clientes."
+        )}
+      />
+      <section className="seccion seccion--menta">
+        <div className="envoltura preparacion">
+          <div>
+            <h2 className="titulo-seccion">{par("What to have ready", "Qué necesitas tener a mano")}</h2>
+            <ul className="checklist">
+              <li>{par("An email address for your account", "Un correo para crear tu cuenta")}</li>
+              <li>
+                {par("Internet for the first sign-in and sync", "Internet para el primer inicio y la sincronización")}
+              </li>
+              <li>
+                {par(
+                  "A few products and customers, or the sample data",
+                  "Unos productos y clientes, o los datos de ejemplo"
+                )}
+              </li>
+              <li>
+                {par("A printer only if you need paper receipts", "Impresora solo si necesitas recibos en papel")}
+              </li>
+            </ul>
+          </div>
+          <div className="preparacion__cta">
+            <p>
+              {par(
+                "7 days free with Distribution features. No card needed. No automatic charge when the trial ends.",
+                "7 días gratis con las funciones de Distribution. Sin tarjeta ni cobro automático al terminar."
+              )}
+            </p>
+            <Boton />
+          </div>
+        </div>
+      </section>
+      <section className="seccion">
+        <div className="envoltura">
+          <h2 className="titulo-seccion">
+            {par("What happens after you sign up", "Qué pasa después de crear tu cuenta")}
+          </h2>
+          <ol className="pasos">
+            {pasos.map((s, i) => (
+              <li key={i} className="paso">
+                <span className="paso__n" aria-hidden="true">
+                  {i + 1}
+                </span>
+                <h3>{s.title[lang]}</h3>
+                <p>{s.body[lang]}</p>
+              </li>
+            ))}
+          </ol>
+          <div className="siguientes-pasos">
+            {ctx.contenido.guides
+              .filter((g) => g.slug !== "first-sale")
+              .map((g) => (
+                <a key={g.slug} href={ruta("guide-" + g.slug)}>
+                  {g.title[lang]}
+                </a>
+              ))}
+          </div>
+        </div>
+      </section>
+      <Cierre />
+    </>
+  );
+}
+
+export function Soluciones() {
+  const { ctx } = usarPagina();
+  const par = usarPar();
+  return (
+    <>
+      <Titulo
+        h={par("Built around the way distributors work", "Pensado para el trabajo de una distribuidora")}
+        p={par(
+          "Start with a workflow that fits your products, customers and team. Your company keeps its own catalog, branding and access.",
+          "Parte de un proceso que encaje con tus productos, clientes y equipo. Tu empresa conserva su catálogo, marca y accesos."
+        )}
+      />
+      <section className="seccion seccion--menta">
+        <div className="envoltura tarjetas-grid">
+          {ctx.contenido.solutions.map((r) => (
+            <Tarjeta key={r.slug} r={r} clave={"solution-" + r.slug} />
+          ))}
+        </div>
+      </section>
+      <Cierre />
+    </>
+  );
+}
+
+export function Recursos() {
+  const { ctx, ayudas } = usarPagina();
+  const { lang, ruta } = ayudas;
+  const par = usarPar();
+  return (
+    <>
+      <Titulo
+        h={par("Practical help for your next working day", "Ayuda práctica para tu próximo día de trabajo")}
+        p={par(
+          "Short guides to set up your company, prepare a route and help the team get started.",
+          "Guías breves para configurar la empresa, preparar una ruta y poner al equipo en marcha."
+        )}
+      />
+      <section className="seccion seccion--menta">
+        <div className="envoltura">
+          <h2 className="titulo-seccion">{par("Getting started guides", "Guías para empezar")}</h2>
+          <div className="tarjetas-grid tarjetas-grid--dos">
+            {ctx.contenido.guides.map((r) => (
+              <Tarjeta key={r.slug} r={r} clave={"guide-" + r.slug} />
+            ))}
+          </div>
+        </div>
+      </section>
+      {ctx.contenido.announcements.length ? (
+        <section className="seccion">
+          <div className="envoltura">
+            <h2 className="titulo-seccion">{par("Updates", "Novedades")}</h2>
+            <div className="tarjetas-grid">
+              {ctx.contenido.announcements.map((r) => (
+                <article key={r.slug} className="contenido-card">
+                  <h3>{r.title[lang]}</h3>
+                  <p>{r.summary[lang]}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : null}
+      <section className="seccion">
+        <div className="envoltura ayuda-enlaces">
+          <div>
+            <h2>{par("Looking for a quick answer?", "¿Buscas una respuesta rápida?")}</h2>
+            <p>
+              <a href={ruta("faq")}>{par("Read frequently asked questions", "Consulta las preguntas frecuentes")}</a>
+            </p>
+          </div>
+          <div>
+            <h2>{par("Need help with your account?", "¿Necesitas ayuda con tu cuenta?")}</h2>
+            <p>
+              <a href={ruta("contact") + "#support"}>
+                {par("Write a private support request", "Escribe una solicitud privada de soporte")}
+              </a>
+            </p>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}
+
+export function Demostracion() {
+  const { ctx, ayudas } = usarPagina();
+  const { lang } = ayudas;
+  const par = usarPar();
+  return (
+    <>
+      <Titulo
+        h={par("See the work, before you sign up", "Mira cómo funciona antes de empezar")}
+        p={par(
+          "Real screens from Routero with made-up sample data. These are screenshots, not a live company or a video.",
+          "Pantallas reales de Routero con datos de ejemplo inventados. Son capturas, no una empresa en vivo ni un video."
+        )}
+      />
+      <section className="seccion seccion--menta">
+        <div className="envoltura">
+          <h2 className="titulo-seccion">{par("From the sale to the delivery", "De la venta a la entrega")}</h2>
+          <div className="demo-grid">
+            {ctx.contenido.demos.map((r) => (
+              <figure key={r.slug} className={"demo-pantalla demo-pantalla--" + r.slug}>
+                <img src={r.image[lang]} alt={r.alt[lang]} width={r.width} height={r.height} loading="lazy" />
+                <figcaption>{r.title[lang]}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      </section>
+      <section className="seccion">
+        <div className="envoltura envoltura--estrecha">
+          <Formulario tipo="demo" />
+        </div>
+      </section>
+      <Cierre />
+    </>
+  );
+}
+
+/** A guide or a solution (the page of one record of its collection). */
+export function Detalle({ coleccion, registro }: { coleccion: "guides" | "solutions"; registro: Guia }) {
+  const { lang, ruta } = usarPagina().ayudas;
+  const par = usarPar();
+  const guias = coleccion === "guides";
+  return (
+    <>
+      <Titulo h={registro.title[lang]} p={registro.summary[lang]} />
+      <article className="seccion articulo-guia">
+        <div className="envoltura envoltura--legal">
+          <p className="volver">
+            <a href={ruta(guias ? "resources" : "solutions")}>
+              {par("All " + (guias ? "guides" : "solutions"), guias ? "Todas las guías" : "Todas las soluciones")}
+            </a>
+          </p>
+          {registro.steps.map((s, i) => (
+            <section key={i}>
+              <h2>{s.title[lang]}</h2>
+              <p>{s.body[lang]}</p>
+            </section>
+          ))}
+        </div>
+      </article>
+      <Cierre />
+    </>
+  );
+}
+
+export function Contacto() {
+  const { config, ruta } = usarPagina().ayudas;
+  const par = usarPar();
+  return (
+    <>
+      <Titulo
+        h={par("Let's talk about your next route", "Hablemos de tu próxima ruta")}
+        p={par(
+          "Questions about the product, a demo or your account? Tell us what you need. We reply by email.",
+          "¿Tienes preguntas del producto, una demo o tu cuenta? Cuéntanos qué necesitas. Respondemos por correo."
+        )}
+      />
+      <section className="seccion seccion--menta">
+        <div className="envoltura contacto-grid">
+          <div>
+            <Formulario tipo="contact" />
+          </div>
+          <aside className="contacto-ayuda">
+            <h2>{par("Want to see Routero first?", "¿Quieres conocer Routero primero?")}</h2>
+            <p>
+              <a href={ruta("demo")}>
+                {par("See the screens and request a demo", "Mira las pantallas y solicita una demo")}
+              </a>
+            </p>
+            <h2>{par("Who operates Routero", "Quién opera Routero")}</h2>
+            <p>
+              {par(
+                "Routero is operated by Matias Velasquez in New Jersey, United States.",
+                "Routero lo opera Matias Velasquez en Nueva Jersey, Estados Unidos."
+              )}
+            </p>
+            <p>
+              <a href={config.APP_URL.replace(/\/$/, "") + "/legal/eliminar-cuenta.html"}>
+                {par("Delete an account", "Eliminar una cuenta")}
+              </a>
+            </p>
+          </aside>
+        </div>
+      </section>
+      <section className="seccion">
+        <div className="envoltura envoltura--estrecha">
+          <Formulario tipo="support" />
+        </div>
+      </section>
+    </>
+  );
+}

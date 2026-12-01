@@ -16,15 +16,16 @@ Las direcciones son **configuración** (`config.json`), no están escritas en la
 venta/
   config.json          APP_URL (https://app.routerodispatch.com), SITE_URL, parámetro de alta, soporte, pagosHabilitados:false
   package.json         next@16.4.6, react y react-dom 19.2.9 (versiones exactas; package-lock.json con commit). Instalar: npm ci
-  tsconfig.json        TypeScript estricto para src/ y para paginas.js (con // @ts-check y JSDoc). Comprobar: npm run typecheck
+  tsconfig.json        TypeScript estricto para src/ (las páginas son componentes React en TypeScript; no hay HTML en cadenas). Comprobar: npm run typecheck
   next.config.mjs      output: "export", trailingSlash: true
-  src/pages/           [[...ruta]].tsx (todas las páginas), 404.tsx y _document.tsx (escribe <html lang>, <head> y <body> tal como los arma el generador).
+  src/pages/           [[...ruta]].tsx (todas las páginas), 404.tsx y _document.tsx (escribe el documento completo con los componentes de src/sitio/).
                        Cada página lleva unstable_runtimeJS = false: Next no escribe ningún <script>
-  generador.js         Llama al código de siempre (paginas.js, experiencia.js, legal.js, colecciones.js) y entrega el HTML de cada URL a src/pages/ y a build.js
+  src/sitio/           datos.ts (lee config, i18n, planes, contenido y documentos legales y describe cada página; TypeScript sin JSX que Node carga directo, lo usa build.js),
+                       colecciones.ts, legal.ts (convierte ../app/legal/*.md en datos tipados: títulos, párrafos, listas), textos.ts, tipos.ts, envoltura.ts (doctype y comentarios email_off),
+                       y los componentes TSX: armazon.tsx (html, head, cabecera, pie), paginas.tsx (inicio, precios, FAQ, legales, 404), experiencia.tsx (producto, guías, demo, formularios), piezas.tsx, render.tsx
   build.js             node build.js  ->  dist/   (también: --salida carpeta). Ejecuta `next build` y convierte out/ en la carpeta publicada:
                        minifica HTML y CSS (minificar.js), escribe el CSS con hash, sitemap.xml, robots.txt, _headers y copia public/. Lo de Next (_next/…) no se publica.
                        Si falta node_modules, ejecuta `npm ci` solo (Cloudflare corre node herramientas/build-pages.js venta, que no lo instala).
-  paginas.js legal.js experiencia.js colecciones.js   HTML de las páginas y conversión de ../app/legal/*.md a HTML
   i18n/en.json es.json Diccionarios propios de la web (no usa los de la app); el armado falla si no tienen las mismas claves
   public/css/sitio.css Estilos (fuentes propias, sin recursos externos)
   public/fonts/        Bricolage Grotesque e IBM Plex Mono (licencia OFL, con sus licencias)

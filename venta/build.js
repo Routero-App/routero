@@ -2,8 +2,8 @@
 "use strict";
 /* Arma la web de venta de Routero: HTML/CSS estático, SIN JavaScript en el navegador. Generado con Next.js (output: "export").
    Uso: node build.js [--salida carpeta]      (por defecto: dist)        node build.js --dev   (vista previa con `next dev`)
-   1. `next build` (src/pages/: las páginas salen de generador.js -> paginas.js, experiencia.js, legal.js) escribe out/.
-   2. Este script convierte out/ en la carpeta publicada: reconstruye cada página tal como la escribía el generador (sin nada de Next),
+   1. `next build` (src/pages/ + src/sitio/: componentes React escritos en TypeScript, sin HTML en cadenas) escribe out/.
+   2. Este script convierte out/ en la carpeta publicada: reconstruye cada página (sin nada de Next) y comprueba que sea idéntica a la que escribe react-dom/server,
       minifica HTML y CSS (minificar.js: solo espacios y comentarios), escribe el CSS con hash, sitemap, robots, _headers y copia public/ (fuentes, imágenes).
    Lee de ../app los documentos legales (legal/) y los iconos compartidos con la web app (public/iconos/).
    Variables de entorno opcionales: APP_URL, SITE_URL, BUY_URL (pisan a config.json). Lo de Next (_next/, etc.) NO se publica. */
@@ -57,13 +57,19 @@ if (process.argv.includes("--dev")) {
 
 /* ---- 1. next build ---- */
 const out = path.join(aqui, "out");
+const referencias = path.join(aqui, ".next", "referencia"); // src/sitio/render.tsx writes each page's reference here during `next build`
 fs.rmSync(out, { recursive: true, force: true });
+fs.rmSync(referencias, { recursive: true, force: true });
 // --webpack: also works when node_modules is a symlink (the tests build copies of venta/ that way); Turbopack refuses symlinks outside the project
 const r = correrNext(["build", "--webpack"]);
 if (r.status !== 0) throw new Error("next build falló");
-const { cargar, IDIOMAS, ruta } = require("./generador.js");
+// The page list, urls and stylesheet come from plain TypeScript that Node loads natively (src/sitio/datos.ts, no JSX); the pages themselves are
+// written by Next (the React components in src/sitio/).
 process.env.VENTA_RAIZ = aqui;
+const { cargar, IDIOMAS, ruta } = require("./src/sitio/datos.ts");
+const { completar } = require("./src/sitio/envoltura.ts");
 const g = cargar();
+const cssMin = minCSS(g.css.toString("utf8"));
 
 /* ---- 2. out/ -> carpeta publicada ---- */
 const escribir = (rel, contenido) => {
@@ -74,43 +80,37 @@ const escribir = (rel, contenido) => {
 fs.rmSync(salida, { recursive: true, force: true });
 fs.mkdirSync(salida, { recursive: true });
 
-// Next writes <!DOCTYPE html><html lang><head>…</head><body class>…</body></html> on one line; put the generator's original line breaks back
-// and drop what Next appends after </html> because _document.tsx does not render <Main/> (an empty <div id="__next"> and the text "undefined").
+// Next writes <!DOCTYPE html><html lang><head>…</head><body class>…</body></html> on one line. Take the <html> element, drop what Next
+// appends after it (_document.tsx does not render <Main/>: an empty <div id="__next"> and the text "undefined") and add what React cannot
+// write (the doctype and the email_off comments: src/sitio/envoltura.ts).
 function reconstruir(archivo) {
   const crudo = fs.readFileSync(path.join(out, archivo), "utf8");
-  const m =
-    /^<!DOCTYPE html><html lang="([^"]*)"><head>([\s\S]*)<\/head><body class="([^"]*)">([\s\S]*)<\/body><\/html>(?:<div id="__next"><\/div>)?(?:undefined)?$/.exec(
-      crudo
-    );
+  const m = /^<!DOCTYPE html>(<html [\s\S]*<\/html>)(?:<div id="__next"><\/div>)?(?:undefined)?$/.exec(crudo);
   if (!m) throw new Error("Next escribió " + archivo + " con una estructura inesperada");
-  const pagina =
-    '<!doctype html>\n<html lang="' +
-    m[1] +
-    '">\n<head>\n' +
-    m[2] +
-    '</head>\n<body class="' +
-    m[3] +
-    '">\n' +
-    m[4] +
-    "</body>\n</html>\n";
-  // no JavaScript, no Next markup, one charset and one viewport
+  const pagina = completar(m[1]);
+  // no JavaScript, no Next markup, one charset and one viewport (React writes the attribute as charSet; HTML does not care about the case)
   if (/<script|__next|<noscript|_next\//i.test(pagina))
     throw new Error(archivo + ": contiene scripts o marcas de Next");
   if (
-    (pagina.match(/<meta charset=/g) || []).length !== 1 ||
+    (pagina.match(/<meta charset=/gi) || []).length !== 1 ||
     (pagina.match(/<meta name="viewport"/g) || []).length !== 1
   )
     throw new Error(archivo + ": charset/viewport duplicado");
   return pagina;
 }
-for (const url of g.html.keys()) {
-  const pagina = reconstruir(url.slice(1) + "index.html");
-  if (pagina !== g.html.get(url)) throw new Error("La página de Next no coincide con el generador: " + url);
-  escribir(url.slice(1) + "index.html", pagina);
+// Next's page must be exactly what react-dom/server writes for the same components (the reference left by getStaticProps).
+function publicar(pagina, destino) {
+  const archivo = pagina.url.slice(1) + "index.html";
+  const referencia = path.join(referencias, archivo);
+  if (!fs.existsSync(referencia))
+    throw new Error("Falta la referencia de " + pagina.url + " (¿getStaticProps no corrió?)");
+  const html = reconstruir(archivo);
+  if (html !== fs.readFileSync(referencia, "utf8"))
+    throw new Error("La página de Next no coincide con la de react-dom/server: " + pagina.url);
+  escribir(destino, html);
 }
-if (reconstruir("404/index.html") !== g.noEncontrada)
-  throw new Error("La página 404 de Next no coincide con el generador");
-escribir("404.html", g.noEncontrada);
+for (const pagina of g.paginas) publicar(pagina, pagina.url.slice(1) + "index.html");
+publicar(g.noEncontrada, "404.html");
 
 /* sitemap con alternativas de idioma, robots y cabeceras */
 const base = g.config.SITE_URL.replace(/\/$/, "");
@@ -153,8 +153,8 @@ escribir(
 
 /* recursos */
 // Mantener la ruta anterior para páginas abiertas antes de esta publicación.
-escribir("css/sitio.css", g.cssMin);
-escribir(g.cssArchivo, g.cssMin);
+escribir("css/sitio.css", cssMin);
+escribir(g.cssArchivo, cssMin);
 for (const carpeta of ["fonts", "img"])
   for (const f of fs.readdirSync(path.join(aqui, "public", carpeta)))
     if (carpeta === "fonts" ? /\.(woff2|txt)$/.test(f) : f !== "routero.svg" && f !== "apple-touch-icon.png")

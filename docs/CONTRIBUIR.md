@@ -152,3 +152,16 @@ Para sumar un archivo:
 Los tipos tienen que decir la verdad: mire qué reciben de verdad las funciones (quién las llama, qué les pasan las pruebas) antes
 de escribir `{number}`. `LP` es `any` a propósito (`src/types/lp.d.ts`), así que TypeScript no avisa si un tipo está mal respecto
 a quien lo usa desde otro archivo.
+
+## 11. No HTML in the source (rule 9 of [`AGENTS.md`](../AGENTS.md))
+
+Since 2026-12-01 the repository has no HTML: no `.html` file is committed, and code does not write markup as text (no HTML in
+strings or template literals, no `innerHTML`, `insertAdjacentHTML`, `document.write`). Write UI as TypeScript `.tsx` components
+(JSX) or with DOM calls (`createElement`, `textContent`, `append`); the HTML only appears in the build output.
+
+- What existed before the rule is listed in `app/herramientas/html-pendiente.json`: `deuda` (to convert; its count may only go
+  down) or `excepcion` (XML, error messages that name a tag, build steps that process the built page, or the doctype and
+  `<!--email_off-->` comments React cannot write). Never raise a count or add a file; a new exception needs Matias's OK.
+- Check it: `cd app && node herramientas/verificar-sin-html.js`. CI runs it through `app/pruebas/prueba_sin_html.js`.
+- When you convert a file, lower its count in `html-pendiente.json` in the same commit (the check fails until you do), and remove
+  the entry when it reaches zero.

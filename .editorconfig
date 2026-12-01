@@ -1,0 +1,38 @@
+# Editor settings shared by everyone who opens the repository (https://editorconfig.org).
+# Formatting itself is Prettier's job (.prettierrc); this file only keeps editors from undoing it.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+[*.py]
+indent_size = 4
+
+# Two trailing spaces are a line break in Markdown
+[*.md]
+trim_trailing_whitespace = false
+
+# Legal sources: the SHA-256 of their text is what users accept. An editor must not touch a single byte on its own.
+[app/legal/*.md]
+trim_trailing_whitespace = false
+insert_final_newline = unset
+
+# Generated or third-party files: leave them exactly as their tool writes them
+[{app/public/legal/*.html,app/public/js/vendor/**,app/pruebas/vendor/**,**/package-lock.json}]
+indent_style = unset
+indent_size = unset
+insert_final_newline = unset
+trim_trailing_whitespace = unset
+
+# Database and pilot data are outside the formatting pass; some of these files use CRLF
+[{supabase/**,privado/**}]
+end_of_line = unset
+indent_style = unset
+indent_size = unset
+insert_final_newline = unset
+trim_trailing_whitespace = unset

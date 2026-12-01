@@ -20,6 +20,7 @@ cualquier otra petición de red y la cuentan como falla.
 # desde app/
 node pruebas/correr.js                       # todas las pruebas de Node (pruebas/prueba_*.js): 45 archivos, ~1 min
 npm run typecheck                            # tipos del esqueleto de Next (next typegen && tsc --noEmit): < 1 s
+npm run typecheck:runtime                    # tipos de los módulos del runtime anotados con JSDoc (tsconfig.runtime.json): < 1 s
 npm run format:check                         # formato de todo el repositorio (Prettier)
 python3 pruebas/e2e.py index dist            # recorrido principal en Chrome, sobre out/ y sobre dist/index.html: ~1 min 40 s
 python3 pruebas/prueba_build.py              # armado + sitio sin internet

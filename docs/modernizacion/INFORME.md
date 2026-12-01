@@ -676,3 +676,89 @@ $ npm run format:check                     → All matched files use Prettier co
 El build de publicación (el comando de Cloudflare, con las variables falsas de CI) da los mismos 23 archivos, byte a byte, que el
 mismo comando sobre `HEAD` en una copia limpia del repositorio. `node herramientas/sql-activar-legales.js` deja
 `legal/activar-legales.sql` sin cambios. La lista de precarga de `sw.js` no cambia: no hay archivos nuevos que servir.
+
+## Fase 6. Tipado gradual del runtime (módulos hoja)
+
+Fase opcional del encargo. El runtime no se convirtió a TypeScript ni se movió: se añadió una comprobación de tipos sobre cinco
+módulos hoja, **cambiando solo comentarios**.
+
+### Qué se añadió
+
+- `app/tsconfig.runtime.json`: `allowJs`, `checkJs`, `noEmit`, `noImplicitAny`, biblioteca ES2019 + DOM y una lista explícita de
+  archivos: `02-util.js`, `03-i18n.js`, `i18n/en.js`, `i18n/es.js` y `recibo.js`. Cada uno empieza con `// @ts-check`.
+- `npm run typecheck:runtime` (`tsc -p tsconfig.runtime.json`; medio segundo).
+- `app/src/types/runtime.d.ts`: lo que solo necesita el runtime (que `isNaN` acepte una fecha, como hace el código, y los nombres
+  de Node que `recibo.js` usa cuando lo cargan las pruebas). Se excluye de `tsconfig.json` para que el esqueleto siga usando los
+  tipos reales de Node.
+- JSDoc en los tres archivos con código: 182 bloques nuevos y 47 tipos con nombre (`Linea` y sus variantes, los contextos de cada
+  recibo, `Diccionario`, `ErrorRemoto`…).
+
+| Archivo      | Líneas      | Bloques JSDoc nuevos | Avisos de `noImplicitAny` antes → ahora | `any` en los tipos |
+| ------------ | ----------- | -------------------- | --------------------------------------- | ------------------ |
+| `02-util.js` | 597 → 859   | 31                   | 78 → 0                                  | 0                  |
+| `03-i18n.js` | 288 → 405   | 29                   | 53 → 0                                  | 2                  |
+| `recibo.js`  | 1780 → 2390 | 122                  | 212 → 0                                 | 0                  |
+
+Los dos `any` son de una función interna de `LP.i18n.vivo` cuya relación entre parámetros no se puede expresar sin tocar código.
+Solo hay un `// @ts-expect-error`, en `diasDesde` (una resta de fechas, válida en JavaScript).
+
+### Cómo se hizo y cómo se comprobó
+
+Cada archivo lo anotó un agente y lo revisó otro, con el encargo de buscar tipos falsos contra la implementación, contra quien llama
+a cada función y contra las pruebas. La revisión corrigió 14 anotaciones (descripciones que afirmaban algo que el código no hace y
+tipos más estrechos o más anchos que el uso real). Un guion comprobó en cada paso que solo cambiaban comentarios:
+
+```
+public/js/02-util.js   OK    code tokens identical (3722 tokens)
+public/js/02-util.js   OK    minified output identical (7423 bytes)
+public/js/03-i18n.js   OK    code tokens identical (1726 tokens)
+public/js/03-i18n.js   OK    minified output identical (3593 bytes)
+public/js/recibo.js   OK    code tokens identical (13366 tokens)
+public/js/recibo.js   OK    minified output identical (29185 bytes)
+```
+
+"Code tokens identical" compara, contra el commit anterior a la fase, la secuencia de símbolos del código sin comentarios ni
+espacios: no cambió ni un paréntesis. La comprobación detecta errores de verdad; con cambios de prueba respondió:
+
+```
+public/js/02-util.js(600,24): error TS2550: Property 'replaceAll' does not exist on type '"a"'. Do you need to change your target library? Try changing the 'lib' compiler option to 'es2021' or later.
+public/js/02-util.js(600,90): error TS2551: Property 'getElementByID' does not exist on type 'Document'. Did you mean 'getElementById'?
+public/js/i18n/en.js(6,3): error TS1117: An object literal cannot have multiple properties with the same name.
+```
+
+Límite conocido: `LP` es `any`, así que TypeScript no comprueba las llamadas desde otros archivos. Los tipos se contrastaron a mano
+con esas llamadas; no los vigila el compilador.
+
+### Lo que el tipado encontró y no se tocó
+
+Al escribir los tipos aparecieron diferencias entre comentarios y código, y algunos posibles defectos. No se corrigió ninguno: sería
+cambiar lógica. Quedan anotados para decidir.
+
+| Dónde                                          | Qué                                                                                                                                                                                                 |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `02-util.js`, `hora` y `fechaHora`             | Con `null` no devuelven vacío: `new Date(null)` es 1970 y sale la hora de esa fecha. `22-ventas.js` y `27-pagos.js` les pasan `anuladaEn` / `anuladoEn`, que pueden llegar como `null` del servidor |
+| `02-util.js`, `fechaClave`                     | Cualquier valor vacío (`""`, `0`) cuenta como hoy: un registro sin fecha se sumaría al día de hoy                                                                                                   |
+| `02-util.js`, `fechaCorta`                     | No rechaza claves fuera de rango: `"2026-13-45"` se muestra como `02/14/2027`                                                                                                                       |
+| `02-util.js`, `aEntero`                        | El comentario dice "entero ≥ 0", pero acepta negativos (`"-5"` → `-5`)                                                                                                                              |
+| `02-util.js`, cabecera                         | Dice "sin dependencias", pero usa `LP.i18n` al cargar; funciona porque `03-i18n.js` se carga antes                                                                                                  |
+| `03-i18n.js`, `cambiar`, `variantes`, `llenar` | Tres búsquedas en objetos sin `hasOwnProperty`: `cambiar("constructor")` se acepta como idioma y un texto con `{constructor}` se rellena con el código de una función                               |
+| `03-i18n.js`, arranque                         | El idioma guardado se usa sin comprobar que exista ni pasarlo a minúsculas: un código sin diccionario queda como idioma actual (`<html lang>` incluido) mientras los textos salen en inglés         |
+| `03-i18n.js`, cabecera                         | El contrato no lista miembros públicos que existen (`LP.t.val`, con unas 60 llamadas; `numero`, `aplicarDOM`, `diccionario`) y describe `agregar` y `{n}` de forma distinta a lo que hace el código |
+| `recibo.js`, `imprimir`                        | El aviso de `visibilitychange` no se quita nunca: queda uno más después de cada impresión por PassPRNT                                                                                              |
+| `recibo.js`, `imprimir`                        | Trata como PassPRNT cualquier método que no sea `navegador`, también `sistema`. Hoy no se alcanza: `12-impresion.js` desvía antes ese caso                                                          |
+| `recibo.js`, cabecera y `docs/SPEC.md`         | Documentan cuatro formas de `Linea`; el código usa una quinta (`salto`) y un campo `etiqueta` en las imágenes. `marcado()` recibe un parámetro que no usa                                           |
+| `recibo.js` frente a `12-impresion.js`         | La vista previa calcula los puntos con su propia función, sin el límite 120–832 que usa la impresión: con un valor fuera de rango, la vista previa y lo impreso tendrían anchos distintos           |
+| `recibo.js`, `lineasPago` y `lineasVenta`      | Un saldo `null` no se trata como ausente: imprime `$0.00`. Quien llama hoy no pasa `null`                                                                                                           |
+
+### Puerta 6
+
+Al armar con los archivos anotados apareció un defecto del armado: la expresión de `build.js` que rechaza un `"use strict"` al
+principio de un archivo usaba `[\s\S]*?` para saltar comentarios y, con los 122 bloques JSDoc de `recibo.js`, retrocedía sin
+terminar (el build quedó 20 minutos al 100 % de CPU). Se cambió por una expresión equivalente sin retroceso; sobre los 55
+scripts del runtime y 11 casos sintéticos las dos dan el mismo resultado, y el armado vuelve a tardar 2 s.
+
+```
+dist/sitio idéntico            (22 archivos, build 88e510d932b4: los mismos bytes que antes de la fase)
+out/index.html idéntico
+typecheck:runtime OK           (0 errores con noImplicitAny)
+```

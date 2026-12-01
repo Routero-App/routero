@@ -1,3 +1,4 @@
+// @ts-check
 /* =====================================================================
    js/recibo.js — Recibos térmicos e impresión (Star Micronics / navegador)
    ---------------------------------------------------------------------
@@ -27,8 +28,277 @@
 
    Todos los montos llegan en CENTAVOS enteros (2599 = $25.99).
    ===================================================================== */
-(function (raiz) {
+(function (/** @type {Partial<Window>} window en el navegador; un objeto vacío en Node (las pruebas) */ raiz) {
   "use strict";
+
+  /**
+   * Valor que se imprime como texto: txt() lo convierte (null y undefined dan "").
+   * @typedef {string|number|null|undefined} Texto
+   */
+  /**
+   * Número, o texto con un número: num() y ent() lo normalizan (lo que no es un número finito toma el valor por
+   * defecto).
+   * @typedef {number|string|null|undefined} Numero
+   */
+  /**
+   * Fecha como la aceptan aFecha() y las fechaXxx(): ISO, "YYYY-MM-DD" (fecha local) o Date. Otro texto se imprime
+   * tal cual.
+   * @typedef {string|Date|null|undefined} Fecha
+   */
+
+  /** @typedef {"izq"|"cen"|"der"} Alin */
+  /** @typedef {{ negrita?: boolean, dobleAlto?: boolean, dobleAncho?: boolean, inverso?: boolean }} Estilo */
+  /** @typedef {{ tipo: "texto", texto: string, alin: Alin } & Estilo} LineaTexto */
+  /**
+   * Renglón completo de ese carácter.
+   * @typedef {{ tipo: "regla", caracter: string }} LineaRegla
+   */
+  /**
+   * n renglones en blanco.
+   * @typedef {{ tipo: "espacio", n: number }} LineaEspacio
+   */
+  /**
+   * Firma o logo (dataURL). etiqueta "[logo]" marca el logo; sin ella, aTexto() escribe "[firma]".
+   * @typedef {{ tipo: "imagen", src: string, altoPx: number, etiqueta?: string }} LineaImagen
+   */
+  /**
+   * Lo que devuelven las funciones lineasXxx (ver la cabecera del archivo).
+   * @typedef {LineaTexto|LineaRegla|LineaEspacio|LineaImagen} Linea
+   */
+  /**
+   * Lo que renglones() tolera en cada elemento (y con él aTexto, html, imprimir...): una Linea, el salto de página
+   * { tipo: "salto" } que se intercala entre copias, o un objeto a medias: sin tipo vale como texto, alin desconocida
+   * como "izq", y n / altoPx pasan por num().
+   * @typedef {{
+   *   tipo?: string,
+   *   texto?: Texto,
+   *   alin?: string,
+   *   negrita?: boolean,
+   *   dobleAlto?: boolean,
+   *   dobleAncho?: boolean,
+   *   inverso?: boolean,
+   *   caracter?: Texto,
+   *   n?: Numero,
+   *   src?: string,
+   *   altoPx?: Numero,
+   *   etiqueta?: string
+   * }} LineaSuelta
+   */
+  /**
+   * Las líneas que reciben aTexto, html, imprimir...: se saltan los elementos vacíos y null vale como lista vacía.
+   * @typedef {Array<LineaSuelta|null|undefined>|null|undefined} Lineas
+   */
+
+  /** @typedef {{ tipo: "texto", texto: string } & Estilo} RenglonTexto */
+  /** @typedef {{ tipo: "imagen", src: string, etiqueta: string, altoPx: number }} RenglonImagen */
+  /** @typedef {{ tipo: "salto" }} RenglonSalto */
+  /**
+   * Renglón ya ajustado al ancho, como lo devuelve renglones().
+   * @typedef {RenglonTexto|RenglonImagen|RenglonSalto} Renglon
+   */
+
+  /**
+   * config.empresa: los textos del encabezado y del pie. Lo que falta sale de TEXTOS.
+   * @typedef {{
+   *   nombre?: string,
+   *   telefono?: Texto,
+   *   avisoLegal?: Texto,
+   *   lineaSoda?: Texto,
+   *   pie1?: Texto,
+   *   pie2?: Texto
+   * }} ConfigEmpresa
+   */
+  /**
+   * config.impresion. papel: "3" o "4" (pulgadas; otro valor vale "3"). puntos y columnas van por papel ("3", "4").
+   * metodo: "passprnt", "navegador" o "sistema". papelSistema ("58", "80", "carta") solo lo pone configSistema().
+   * @typedef {{
+   *   metodo?: string,
+   *   papel?: Texto,
+   *   papelSistema?: string,
+   *   copias?: Numero,
+   *   corte?: string,
+   *   puntos?: Record<string, Numero>,
+   *   columnas?: Record<string, Numero>,
+   *   mostrarFirma?: boolean
+   * }} ConfigImpresion
+   */
+  /**
+   * config.personalizacion (js/05-personalizar.js). recibo: campos del recibo que la empresa apagó (false = no sale).
+   * vocabulario: palabra propia de la empresa por clave ("vendedor", "cliente"), en singular (s).
+   * @typedef {{
+   *   recibo?: Record<string, boolean>,
+   *   modulos?: { impuestos?: boolean, entregas?: boolean },
+   *   vocabulario?: Record<string, { s?: string }>
+   * }} ConfigPersonalizacion
+   */
+  /**
+   * Configuración de la app (SPEC §3): solo lo que este archivo lee. El objeto real trae más campos.
+   * @typedef {{
+   *   empresa?: ConfigEmpresa,
+   *   impresion?: ConfigImpresion,
+   *   impuestos?: { ivaPct?: Numero, sodaNombre?: Texto, sodaCentavosOz?: Numero },
+   *   camiones?: Array<{ id?: string, nombre?: Texto }|null>,
+   *   personalizacion?: ConfigPersonalizacion,
+   *   marca?: { logoEnRecibo?: boolean, logo?: string|null },
+   *   [otro: string]: unknown
+   * }} ConfigRecibo
+   */
+  /**
+   * Lo que todas las lineasXxx leen de su ctx. cols: columnas del papel; si falta o es menor que 8, las de config.
+   * @typedef {{ config?: ConfigRecibo, cols?: Numero }} Ctx
+   */
+
+  /** @typedef {{ sku?: Texto, descripcion?: string, cajas?: Numero, precio?: Numero, unidades?: Numero }} LineaVenta */
+  /** @typedef {{ nombre?: Texto, direccion?: Texto, zona?: Texto, telefono?: Texto }} ClienteRecibo */
+  /**
+   * Venta o cotización (SPEC §3): solo lo que lee lineasVenta(). Montos en centavos; los que faltan se calculan.
+   * @typedef {{
+   *   id?: Texto,
+   *   tipo?: string,
+   *   estado?: string,
+   *   demo?: boolean,
+   *   ticket?: Texto,
+   *   ticketProvisional?: boolean,
+   *   invoice?: Texto,
+   *   cotizacion?: Texto,
+   *   numero?: Texto,
+   *   fecha?: Fecha,
+   *   vendedor?: Texto,
+   *   cliente?: ClienteRecibo,
+   *   lineas?: Array<LineaVenta>,
+   *   subtotal?: Numero,
+   *   otrosCargos?: Numero,
+   *   descuento?: Numero,
+   *   iva?: Numero,
+   *   sodaTax?: Numero,
+   *   total?: Numero,
+   *   notas?: Texto,
+   *   firma?: string|null,
+   *   firmaNombre?: Texto,
+   *   entrega?: { fecha?: Fecha, camionId?: string }|null,
+   *   [otro: string]: unknown
+   * }} VentaRecibo
+   */
+  /**
+   * Un pago aplicado a la venta, para el desglose. recibido: lo que entregó el cliente (si es más que monto, hay
+   * cambio).
+   * @typedef {{ fecha?: Fecha, metodo?: Texto, referencia?: Texto, monto?: Numero, recibido?: Numero }} PagoDeVenta
+   */
+  /**
+   * ctx de lineasVenta(). pagado y saldo en centavos: si faltan, salen de pagos y del total.
+   * @typedef {Ctx & { pagos?: Array<PagoDeVenta>, pagado?: Numero, saldo?: Numero }} CtxVenta
+   */
+
+  /**
+   * Pago (SPEC §3): solo lo que lee lineasPago().
+   * @typedef {{
+   *   recibo?: Texto,
+   *   reciboProvisional?: boolean,
+   *   fecha?: Fecha,
+   *   vendedor?: Texto,
+   *   cliente?: { nombre?: Texto, direccion?: Texto },
+   *   monto?: Numero,
+   *   metodo?: Texto,
+   *   referencia?: Texto,
+   *   nota?: Texto,
+   *   aplicaciones?: Array<{ ventaId?: string, ticket?: Texto, monto?: Numero }>,
+   *   anulado?: boolean,
+   *   demo?: boolean,
+   *   [otro: string]: unknown
+   * }} PagoRecibo
+   */
+  /**
+   * ctx de lineasPago(). Los saldos (centavos) solo se imprimen si vienen. ticketsProvisionales: por id de venta,
+   * true si su ticket todavía es provisional.
+   * @typedef {Ctx & {
+   *   saldoAnterior?: Numero,
+   *   saldoActual?: Numero,
+   *   ticketsProvisionales?: Record<string, boolean>
+   * }} CtxPago
+   */
+
+  /** @typedef {{ nombre?: Texto, capacidad?: Numero }} CamionRuta */
+  /**
+   * Parada de la hoja de ruta. orden: si falta, su posición en la lista. cobrar: centavos.
+   * @typedef {{
+   *   orden?: Texto,
+   *   ticket?: Texto,
+   *   cliente?: Texto,
+   *   direccion?: Texto,
+   *   zona?: Texto,
+   *   telefono?: Texto,
+   *   cajas?: Numero,
+   *   cobrar?: Numero,
+   *   aviso?: Texto
+   * }} Parada
+   */
+  /** @typedef {{ fecha?: Fecha, camion?: CamionRuta|null, paradas?: Array<Parada> }} DatosRuta */
+  /**
+   * @typedef {{
+   *   fecha?: Fecha,
+   *   camion?: CamionRuta|string|null,
+   *   items?: Array<{ descripcion?: Texto, cajas?: Numero }>,
+   *   totalCajas?: Numero
+   * }} DatosCarga
+   */
+
+  /**
+   * Fila de la tabla de productos, con los montos ya como texto.
+   * @typedef {{ sku: string, cant: string, precio: string, total: string, desc: string }} FilaTabla
+   */
+  /**
+   * Reparto de la tabla de productos: anchos de columna (w) y huecos entre columnas (g), en letras.
+   * @typedef {{
+   *   tituloPrecio: string,
+   *   wSku: number,
+   *   g1: number,
+   *   wC: number,
+   *   g2: number,
+   *   wP: number,
+   *   g3: number,
+   *   wT: number
+   * }} DisenoTabla
+   */
+
+  /**
+   * Medidas de dibujo en px: ancho del papel, margen a cada lado, área útil, tamaño de letra y alto de renglón.
+   * @typedef {{ puntos: number, cols: number, margen: number, area: number, fuente: number, lh: number }} Medidas
+   */
+  /**
+   * Opciones de html(), altoPx(), vistaPrevia() y ajustarAncho(); opcionesHtml() las normaliza. puntos: 120–2000
+   * (si no, 576). cols: mínimo 8 (si no, 42, o 60 con 800 puntos o más). papelMm: ancho del rollo. id: solo
+   * ajustarAncho().
+   * @typedef {{
+   *   puntos?: Numero,
+   *   cols?: Numero,
+   *   paraImprimir?: boolean,
+   *   papelMm?: Numero,
+   *   titulo?: string,
+   *   sinScript?: boolean,
+   *   id?: string
+   * }} OpcionesHtml
+   */
+  /**
+   * Lo que devuelve imprimir(). metodo: el que se usó de verdad (todo lo que no es "navegador" sale por PassPRNT).
+   * aviso: se imprimieron menos copias de las pedidas o el recibo es muy largo.
+   * url: la de PassPRNT (solo con ese método).
+   * @typedef {{
+   *   ok: boolean,
+   *   metodo: "passprnt"|"navegador",
+   *   copias: number,
+   *   altoPx: number,
+   *   aviso: string|null,
+   *   error: string|null,
+   *   sugerirNavegador: boolean,
+   *   url?: string
+   * }} ResultadoImpresion
+   */
+  /**
+   * Papel de la impresión del sistema. base: el papel configurado ("3" o "4") cuyo diseño usa. puntos y cols: si
+   * vienen, reemplazan los de ese papel. carta: hoja Letter con paginación normal.
+   * @typedef {{ mm: number, base: "3"|"4", puntos?: number, cols?: number, carta?: boolean }} PapelSistema
+   */
+  /** @typedef {{ papel: string, mm: number, carta: boolean, puntos: number, cols: number }} EspecSistema */
 
   var LP = (raiz.LP = raiz.LP || {});
 
@@ -143,7 +413,12 @@
   /* ------------------------------------------------------------------
      3. UTILIDADES
      ------------------------------------------------------------------ */
-  /* Nombres de mes y día según el idioma del recibo (Intl con el locale; "nov 12, 2026" / "Nov 12, 2026"). */
+  /**
+   * Nombres de mes y día según el idioma del recibo (Intl con el locale; "nov 12, 2026" / "Nov 12, 2026").
+   * @param {Date} d
+   * @param {Intl.DateTimeFormatOptions} opc
+   * @returns {string} "" si Intl falla
+   */
   function nombreIntl(d, opc) {
     try {
       return new Intl.DateTimeFormat(LP.i18n.locale(), opc).format(d);
@@ -151,39 +426,83 @@
       return "";
     }
   }
+  /**
+   * @param {Date} d
+   * @returns {string} sin el punto final de la abreviatura
+   */
   function mesCorto(d) {
     return nombreIntl(d, { month: "short" }).replace(/\.$/, "");
   }
+  /**
+   * @param {Date} d
+   * @returns {string}
+   */
   function nombreDia(d) {
     return nombreIntl(d, { weekday: "long" });
   }
 
+  /**
+   * @param {unknown} v cualquier valor: pasa por String()
+   * @returns {string} "" para null y undefined
+   */
   function txt(v) {
     return v === null || v === undefined ? "" : String(v);
   }
+  /**
+   * @param {unknown} v cualquier valor: pasa por Number()
+   * @param {number} porDefecto lo que se devuelve si v no da un número finito
+   * @returns {number}
+   */
   function num(v, porDefecto) {
     var n = Number(v);
     return isFinite(n) ? n : porDefecto;
   }
+  /**
+   * @param {unknown} v cualquier valor: pasa por Number()
+   * @returns {number} entero redondeado; 0 si v no da un número finito
+   */
   function ent(v) {
     return Math.round(num(v, 0));
   }
 
-  // Largo visible de un texto (cuenta letras, no unidades UTF-16)
+  /**
+   * Largo visible de un texto (cuenta letras, no unidades UTF-16)
+   * @param {Texto} s
+   * @returns {number}
+   */
   function largo(s) {
     return Array.from(txt(s)).length;
   }
+  /**
+   * @param {number} n
+   * @returns {string} "" si n no es positivo
+   */
   function espacios(n) {
     return n > 0 ? new Array(n + 1).join(" ") : "";
   }
+  /**
+   * @param {string} c
+   * @param {number} n
+   * @returns {string} "" si n no es positivo
+   */
   function repetir(c, n) {
     return n > 0 ? new Array(n + 1).join(c) : "";
   }
+  /**
+   * @param {Texto} s
+   * @returns {string} en forma NFC (las letras con acento, de una sola pieza)
+   */
   function normalizar(s) {
     s = txt(s);
     return s.normalize ? s.normalize("NFC") : s;
   }
 
+  /**
+   * @param {string} s
+   * @param {number} ancho
+   * @param {string} [alin] "der" o "cen"; cualquier otro valor deja el texto a la izquierda
+   * @returns {string} con espacios solo por delante; sin cambios si ya mide `ancho` o más
+   */
   function alinear(s, ancho, alin) {
     var l = largo(s);
     if (l >= ancho) return s;
@@ -191,18 +510,34 @@
     if (alin === "cen") return espacios(Math.floor((ancho - l) / 2)) + s;
     return s;
   }
+  /**
+   * @param {Texto} s
+   * @param {number} ancho
+   * @returns {string}
+   */
   function der(s, ancho) {
     return alinear(txt(s), ancho, "der");
   }
+  /**
+   * @param {string} s
+   * @param {number} ancho
+   * @returns {string} con espacios por detrás hasta `ancho`
+   */
   function rellenar(s, ancho) {
     var l = largo(s);
     return l < ancho ? s + espacios(ancho - l) : s;
   }
 
-  // Parte un texto en renglones de máximo `ancho` letras: por palabras y,
-  // si una palabra sola es más larga que el ancho, por letras. Nunca trunca.
+  /**
+   * Parte un texto en renglones de máximo `ancho` letras: por palabras y,
+   * si una palabra sola es más larga que el ancho, por letras. Nunca trunca.
+   * @param {Texto} texto
+   * @param {number} ancho mínimo 1
+   * @returns {Array<string>} al menos un renglón (vacío si no hay texto)
+   */
   function partir(texto, ancho) {
     ancho = Math.max(1, Math.floor(ancho));
+    /** @type {Array<string>} */
     var salida = [];
     normalizar(texto)
       .replace(/\r\n?/g, "\n")
@@ -237,7 +572,11 @@
     return salida.length ? salida : [""];
   }
 
-  // $1,234.56  (centavos enteros → texto). Negativos: -$12.00
+  /**
+   * $1,234.56  (centavos enteros → texto). Negativos: -$12.00
+   * @param {Numero} centavos
+   * @returns {string}
+   */
   function dinero(centavos) {
     var c = ent(centavos),
       signo = c < 0 ? "-" : "";
@@ -247,11 +586,19 @@
     if (cc.length < 2) cc = "0" + cc;
     return signo + "$" + d + "." + cc;
   }
+  /**
+   * @param {Numero} n
+   * @returns {string} entero con separador de miles: "1,234"
+   */
   function entero(n) {
     return String(ent(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   }
 
-  // Acepta ISO ("2026-11-12T17:35:00Z"), "YYYY-MM-DD" (fecha local) o Date
+  /**
+   * Acepta ISO ("2026-11-12T17:35:00Z"), "YYYY-MM-DD" (fecha local) o Date
+   * @param {Fecha} v
+   * @returns {Date|null} null si falta o no es una fecha válida
+   */
   function aFecha(v) {
     if (v instanceof Date) return isNaN(v) ? null : v;
     var s = txt(v);
@@ -260,10 +607,19 @@
     var d = m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(s);
     return isNaN(d) ? null : d;
   }
+  /**
+   * @param {number} n
+   * @returns {string} con dos cifras: "07"
+   */
   function dos(n) {
     return n < 10 ? "0" + n : String(n);
   }
+  /** @type {Record<string, Intl.DateTimeFormat>} un formato de hora por locale */
   var fmtHora = {};
+  /**
+   * @param {Date} d
+   * @returns {string} "5:35 p.m."
+   */
   function hora12(d) {
     try {
       var loc = LP.i18n.locale();
@@ -276,26 +632,42 @@
       ampm = h < 12 ? "a.m." : "p.m.";
     return (h % 12 || 12) + ":" + dos(d.getMinutes()) + " " + ampm;
   }
-  // "nov 12, 2026  5:35 p.m."  (formato del recibo real)
+  /**
+   * "nov 12, 2026  5:35 p.m."  (formato del recibo real)
+   * @param {Fecha} v
+   * @returns {string} el texto tal cual si no es una fecha
+   */
   function fechaRecibo(v) {
     var d = aFecha(v);
     if (!d) return txt(v);
     var soloFecha = /^\d{4}-\d{2}-\d{2}$/.test(txt(v)); // "YYYY-MM-DD" no trae hora
     return mesCorto(d) + " " + d.getDate() + ", " + d.getFullYear() + (soloFecha ? "" : "  " + hora12(d));
   }
-  // "11/12/2026"
+  /**
+   * "11/12/2026"
+   * @param {Fecha} v
+   * @returns {string} el texto tal cual si no es una fecha
+   */
   function fechaCorta(v) {
     var d = aFecha(v);
     if (!d) return txt(v);
     return dos(d.getMonth() + 1) + "/" + dos(d.getDate()) + "/" + d.getFullYear();
   }
-  // "jueves 11/13/2026"
+  /**
+   * "jueves 11/13/2026"
+   * @param {Fecha} v
+   * @returns {string} el texto tal cual si no es una fecha
+   */
   function fechaDia(v) {
     var d = aFecha(v);
     if (!d) return txt(v);
     return nombreDia(d) + " " + fechaCorta(d);
   }
 
+  /**
+   * @param {Texto} s
+   * @returns {string} con & < > " ' escapados para HTML
+   */
   function esc(s) {
     return txt(s)
       .replace(/&/g, "&amp;")
@@ -306,20 +678,43 @@
   }
 
   // Constructores cortos de Linea
+  /**
+   * @param {Texto} texto
+   * @param {Alin} [alin] por defecto "izq"
+   * @param {Estilo & Record<string, unknown>} [estilo] se copian a la Linea todas sus propiedades propias, sean o no
+   *   de Estilo
+   * @returns {LineaTexto}
+   */
   function T(texto, alin, estilo) {
+    /** @type {LineaTexto & Record<string, unknown>} */
     var l = { tipo: "texto", texto: txt(texto), alin: alin || "izq" };
     if (estilo) for (var k in estilo) if (Object.prototype.hasOwnProperty.call(estilo, k)) l[k] = estilo[k];
     return l;
   }
+  /**
+   * @param {string} [c] por defecto "-"
+   * @returns {LineaRegla}
+   */
   function R(c) {
     return { tipo: "regla", caracter: c || "-" };
   }
+  /**
+   * @param {number} [n] por defecto 1
+   * @returns {LineaEspacio}
+   */
   function E(n) {
     return { tipo: "espacio", n: n === undefined ? 1 : n };
   }
 
-  // Etiqueta a la izquierda, valor a la derecha. Si no caben en un renglón,
-  // la etiqueta va sola y el valor abajo, alineado a la derecha.
+  /**
+   * Etiqueta a la izquierda, valor a la derecha. Si no caben en un renglón,
+   * la etiqueta va sola y el valor abajo, alineado a la derecha.
+   * @param {Texto} etiqueta
+   * @param {Texto} valor
+   * @param {number} cols
+   * @param {Estilo} [estilo]
+   * @returns {Array<LineaTexto>}
+   */
   function par(etiqueta, valor, cols, estilo) {
     etiqueta = normalizar(etiqueta);
     valor = normalizar(valor);
@@ -333,11 +728,20 @@
     return r;
   }
 
-  // Renglón de totales: etiqueta alineada a la derecha terminando en
-  // (cols - anchoMonto) y el monto alineado a la derecha al final del papel.
+  /**
+   * Renglón de totales: etiqueta alineada a la derecha terminando en
+   * (cols - anchoMonto) y el monto alineado a la derecha al final del papel.
+   * @param {Texto} etiqueta
+   * @param {Texto} valor
+   * @param {number} cols
+   * @param {number} anchoMonto
+   * @param {Estilo} [estilo]
+   * @returns {Array<LineaTexto>}
+   */
   function parTotal(etiqueta, valor, cols, anchoMonto, estilo) {
     var zona = Math.max(1, cols - anchoMonto);
     var partes = partir(etiqueta, zona),
+      /** @type {Array<LineaTexto>} */
       r = [];
     partes.forEach(function (p, i) {
       var linea = der(p, zona);
@@ -347,7 +751,12 @@
     return r;
   }
 
-  // Ancho de la columna de montos para un grupo de valores
+  /**
+   * Ancho de la columna de montos para un grupo de valores
+   * @param {Array<Texto>} valores
+   * @param {number} [minimo]
+   * @returns {number} el valor más largo más 2, o `minimo` si es mayor
+   */
   function anchoMontos(valores, minimo) {
     var w = minimo || 0;
     valores.forEach(function (v) {
@@ -359,10 +768,18 @@
   /* ------------------------------------------------------------------
      Configuración: columnas y puntos del papel activo
      ------------------------------------------------------------------ */
+  /**
+   * @param {ConfigRecibo|null} [config]
+   * @returns {"3"|"4"} "3" si config.impresion.papel falta o no es "4"
+   */
   function papelDe(config) {
     var p = txt(config && config.impresion && config.impresion.papel) || "3";
     return p === "4" ? "4" : "3";
   }
+  /**
+   * @param {ConfigRecibo|null} [config]
+   * @returns {number} columnas del papel activo: las configuradas si están entre 16 y 120; si no, 42 (3") o 60 (4")
+   */
   function columnas(config) {
     var imp = (config && config.impresion) || {},
       papel = papelDe(config);
@@ -370,6 +787,10 @@
     if (!(c >= 16 && c <= 120)) c = AJUSTES.columnasPorDefecto[papel];
     return c;
   }
+  /**
+   * @param {ConfigRecibo|null} [config]
+   * @returns {number} puntos del papel activo: los configurados si están entre 120 y 832; si no, 576 (3") u 832 (4")
+   */
   function puntos(config) {
     var imp = (config && config.impresion) || {},
       papel = papelDe(config);
@@ -377,6 +798,11 @@
     if (!(p >= 120 && p <= 832)) p = AJUSTES.puntosPorDefecto[papel];
     return p;
   }
+  /**
+   * Textos de la empresa para el encabezado y el pie; lo que config.empresa no trae sale de TEXTOS.
+   * @param {Ctx|null} [ctx]
+   * @returns {{ nombre: string, telefono: string, avisoLegal: string, lineaSoda: string, pie1: string, pie2: string }}
+   */
   function empresa(ctx) {
     var e = (ctx && ctx.config && ctx.config.empresa) || {};
     return {
@@ -388,10 +814,19 @@
       pie2: e.pie2 === undefined ? TEXTOS.pie2 : txt(LP.t.val(e.pie2)),
     };
   }
+  /**
+   * @param {Ctx|null} [ctx]
+   * @returns {number} ctx.cols si es 8 o más; si no, las columnas del papel configurado
+   */
   function colsDe(ctx) {
     var c = ctx && ctx.cols ? Math.floor(num(ctx.cols, 0)) : 0;
     return c >= 8 ? c : columnas(ctx && ctx.config);
   }
+  /**
+   * @param {ConfigRecibo|null|undefined} config
+   * @param {string} camionId
+   * @returns {string} el nombre en config.camiones, o el propio id si no está
+   */
   function nombreCamion(config, camionId) {
     var lista = (config && config.camiones) || [];
     for (var i = 0; i < lista.length; i++) if (lista[i] && lista[i].id === camionId) return txt(lista[i].nombre);
@@ -402,8 +837,13 @@
      4. RECIBO DE VENTA
      ------------------------------------------------------------------ */
 
-  // Reparte las columnas de la tabla de productos según el ancho del papel.
-  // Devuelve null si ni con títulos cortos caben (entonces se usa formato apilado).
+  /**
+   * Reparte las columnas de la tabla de productos según el ancho del papel.
+   * Devuelve null si ni con títulos cortos caben (entonces se usa formato apilado).
+   * @param {number} cols
+   * @param {Array<FilaTabla>} filas
+   * @returns {DisenoTabla|null}
+   */
   function disenoTabla(cols, filas) {
     var intentos = [TEXTOS.colPrecio, TEXTOS.colPrecioCorto];
     for (var i = 0; i < intentos.length; i++) {
@@ -440,6 +880,15 @@
     }
     return null;
   }
+  /**
+   * Un renglón de la tabla (los títulos o un producto), con cada texto en su columna.
+   * @param {DisenoTabla} d
+   * @param {string} sku
+   * @param {string} cant
+   * @param {string} precio
+   * @param {string} total
+   * @returns {string}
+   */
   function filaTabla(d, sku, cant, precio, total) {
     return (
       rellenar(sku, d.wSku + d.g1 - 1) +
@@ -452,6 +901,10 @@
     );
   }
 
+  /**
+   * @param {LineaVenta} l
+   * @returns {string} la descripción (con "24 ct" si no trae las unidades por caja) o el texto de "sin descripción"
+   */
   function descripcionLinea(l) {
     var d = normalizar(l.descripcion || "").trim();
     // Agrega "24 ct" si la descripción no trae ya las unidades por caja
@@ -461,9 +914,10 @@
 
   /**
    * Recibo de una venta o cotización.
-   * @param venta  objeto venta (SPEC §3)
-   * @param ctx    { config, pagos:[{fecha,metodo,referencia,monto,recibido?}], pagado, saldo, cols? }
-   * @return Linea[]
+   * @param {VentaRecibo|null} [venta]  objeto venta (SPEC §3)
+   * @param {CtxVenta|null} [ctx]    objeto
+   *   { config, pagos:[{fecha,metodo,referencia,monto,recibido?}], pagado, saldo, cols? }
+   * @return {Array<Linea>} Linea[]
    */
   function lineasVenta(venta, ctx) {
     venta = venta || {};
@@ -477,9 +931,18 @@
     var pers = cfg.personalizacion || {},
       persRec = pers.recibo || {},
       persMod = pers.modulos || {};
+    /**
+     * @param {string} campo
+     * @returns {boolean} false solo si la empresa apagó ese campo del recibo
+     */
     function opc(campo) {
       return persRec[campo] !== false;
     }
+    /**
+     * @param {string} clave
+     * @param {string} def lo que se usa si la empresa no puso su palabra
+     * @returns {string} la palabra de la empresa, con mayúscula inicial
+     */
     function vocR(clave, def) {
       var e = pers.vocabulario && pers.vocabulario[clave];
       var s = e && typeof e.s === "string" ? e.s.replace(/\s+/g, " ").trim() : "";
@@ -490,7 +953,9 @@
     var anulada = venta.estado === "anulada";
     var lineas = venta.lineas || [];
     var cli = venta.cliente || {};
+    /** @type {Array<Linea>} */
     var L = [];
+    /** @param {Linea|Array<Linea>} x */
     function add(x) {
       if (Array.isArray(x)) L.push.apply(L, x);
       else L.push(x);
@@ -703,8 +1168,9 @@
 
   /**
    * Recibo de pago (REC-…).
-   * @param pago  objeto pago (SPEC §3)
-   * @param ctx   { config, saldoAnterior, saldoActual, cols? }
+   * @param {PagoRecibo|null} [pago]  objeto pago (SPEC §3)
+   * @param {CtxPago|null} [ctx]   objeto { config, saldoAnterior, saldoActual, cols? }
+   * @returns {Array<Linea>}
    */
   function lineasPago(pago, ctx) {
     pago = pago || {};
@@ -712,13 +1178,20 @@
     var emp = empresa(ctx),
       cols = colsDe(ctx);
     var cli = pago.cliente || {},
+      /** @type {Array<Linea>} */
       L = [];
     var persP = (ctx.config && ctx.config.personalizacion) || {};
+    /**
+     * @param {string} clave
+     * @param {string} def lo que se usa si la empresa no puso su palabra
+     * @returns {string} la palabra de la empresa, con mayúscula inicial
+     */
     function vocP(clave, def) {
       var e = persP.vocabulario && persP.vocabulario[clave];
       var s = e && typeof e.s === "string" ? e.s.replace(/\s+/g, " ").trim() : "";
       return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : def;
     }
+    /** @param {Linea|Array<Linea>} x */
     function add(x) {
       if (Array.isArray(x)) L.push.apply(L, x);
       else L.push(x);
@@ -789,12 +1262,17 @@
   /**
    * Hoja de ruta de un camión.
    * datos = { fecha, camion:{nombre,capacidad}, paradas:[{orden,ticket,cliente,direccion,zona,telefono,cajas,cobrar,aviso}] }
+   * @param {DatosRuta|null} [datos]
+   * @param {Ctx|null} [ctx] { config, cols? }
+   * @returns {Array<Linea>}
    */
   function lineasRuta(datos, ctx) {
     datos = datos || {};
     ctx = ctx || {};
     var cols = colsDe(ctx),
+      /** @type {Array<Linea>} */
       L = [];
+    /** @param {Linea|Array<Linea>} x */
     function add(x) {
       if (Array.isArray(x)) L.push.apply(L, x);
       else L.push(x);
@@ -850,12 +1328,17 @@
    * Lista de carga (suma de cajas por producto) de un camión.
    * datos = { fecha, camion, items:[{descripcion,cajas}], totalCajas }
    * `camion` puede ser {nombre,capacidad} o el nombre en texto.
+   * @param {DatosCarga|null} [datos]
+   * @param {Ctx|null} [ctx] { config, cols? }
+   * @returns {Array<Linea>}
    */
   function lineasCarga(datos, ctx) {
     datos = datos || {};
     ctx = ctx || {};
     var cols = colsDe(ctx),
+      /** @type {Array<Linea>} */
       L = [];
+    /** @param {Linea|Array<Linea>} x */
     function add(x) {
       if (Array.isArray(x)) L.push.apply(L, x);
       else L.push(x);
@@ -907,13 +1390,19 @@
     return L;
   }
 
-  /** Página de prueba: regla de columnas, estilos, ancho. ctx = { config, cols? } */
+  /**
+   * Página de prueba: regla de columnas, estilos, ancho. ctx = { config, cols? }
+   * @param {Ctx|null} [ctx]
+   * @returns {Array<Linea>}
+   */
   function lineasPrueba(ctx) {
     ctx = ctx || {};
     var cfg = ctx.config || {},
       cols = colsDe(ctx),
+      /** @type {Array<Linea>} */
       L = [],
       emp = empresa(ctx);
+    /** @param {Linea|Array<Linea>} x */
     function add(x) {
       if (Array.isArray(x)) L.push.apply(L, x);
       else L.push(x);
@@ -971,10 +1460,16 @@
      6. TEXTO PLANO: convierte Linea[] en renglones ya ajustados
      ------------------------------------------------------------------ */
 
-  // Renglones con su estilo (lo usan aTexto y html). En los de doble ancho el
-  // texto tiene como máximo cols/2 letras (cada letra ocupa 2 columnas).
+  /**
+   * Renglones con su estilo (lo usan aTexto y html). En los de doble ancho el
+   * texto tiene como máximo cols/2 letras (cada letra ocupa 2 columnas).
+   * @param {Lineas} lineas
+   * @param {Numero} [cols] por defecto 42; mínimo 2
+   * @returns {Array<Renglon>}
+   */
   function renglones(lineas, cols) {
     cols = Math.max(2, Math.floor(num(cols, 42)));
+    /** @type {Array<Renglon>} */
     var out = [];
     (lineas || []).forEach(function (l) {
       if (!l) return;
@@ -1022,9 +1517,15 @@
     return out;
   }
 
-  /** → string[] de texto plano ya ajustado (ningún renglón > cols). */
+  /**
+   * → string[] de texto plano ya ajustado (ningún renglón > cols).
+   * @param {Lineas} lineas
+   * @param {Numero} [cols] por defecto 42
+   * @returns {Array<string>}
+   */
   function aTexto(lineas, cols) {
     cols = Math.floor(num(cols, 42));
+    /** @type {Array<string>} */
     var r = [];
     renglones(lineas, cols).forEach(function (x) {
       if (x.tipo === "imagen") r.push(alinear(x.etiqueta || "[firma]", cols, "cen"));
@@ -1036,9 +1537,13 @@
   /* ------------------------------------------------------------------
      7. HTML
      ------------------------------------------------------------------ */
+  /** @type {number|null} lo que midió ratioFuente() la primera vez */
   var _ratio = null;
-  // Ancho real de un carácter / tamaño de letra. En el navegador se mide con
-  // canvas; en Node se usa la aproximación 0.6.
+  /**
+   * Ancho real de un carácter / tamaño de letra. En el navegador se mide con
+   * canvas; en Node se usa la aproximación 0.6.
+   * @returns {number}
+   */
   function ratioFuente() {
     if (_ratio) return _ratio;
     var r = AJUSTES.anchoCaracterNode;
@@ -1059,7 +1564,12 @@
     return r;
   }
 
-  // Medidas de dibujo para un ancho en puntos y un número de columnas
+  /**
+   * Medidas de dibujo para un ancho en puntos y un número de columnas
+   * @param {Numero} [pts] por defecto 576
+   * @param {Numero} [cols] por defecto 42
+   * @returns {Medidas}
+   */
   function medidas(pts, cols) {
     pts = Math.floor(num(pts, 576));
     cols = Math.floor(num(cols, 42));
@@ -1070,7 +1580,12 @@
     return { puntos: pts, cols: cols, margen: margen, area: area, fuente: fuente, lh: lh };
   }
 
-  // CSS de los renglones, limitado a un contenedor (#id) para no afectar la app
+  /**
+   * CSS de los renglones, limitado a un contenedor (#id) para no afectar la app
+   * @param {string} id
+   * @param {Medidas} m
+   * @returns {string}
+   */
   function css(id, m) {
     var s = "#" + id;
     return (
@@ -1124,7 +1639,13 @@
     );
   }
 
+  /**
+   * @param {Array<Renglon>} rens
+   * @param {Medidas} m no se usa
+   * @returns {string} un <div> por renglón, con el texto escapado
+   */
   function marcado(rens, m) {
+    /** @type {Array<string>} */
     var p = [];
     rens.forEach(function (r) {
       if (r.tipo === "imagen") {
@@ -1152,6 +1673,11 @@
     return p.join("");
   }
 
+  /**
+   * @param {Array<Renglon>} rens
+   * @param {Medidas} m
+   * @returns {number} alto en px, con el margen de arriba (los saltos no cuentan)
+   */
   function altoDe(rens, m) {
     var h = m.margen;
     rens.forEach(function (r) {
@@ -1161,6 +1687,10 @@
     return h;
   }
 
+  /**
+   * @param {OpcionesHtml|null} [o]
+   * @returns {{ puntos: number, cols: number, paraImprimir: boolean, papelMm: number, titulo: string, sinScript: boolean }}
+   */
   function opcionesHtml(o) {
     o = o || {};
     var pts = Math.floor(num(o.puntos, 576));
@@ -1182,6 +1712,9 @@
    * opciones = { puntos, cols, paraImprimir:true|false }
    * paraImprimir=true agrega @page { size: 80mm|112mm auto; margin:0 } y escala
    * el papel para que el contenido ocupe el ancho del rollo al imprimir.
+   * @param {Lineas} lineas
+   * @param {OpcionesHtml|null} [opciones]
+   * @returns {string}
    */
   function html(lineas, opciones) {
     var o = opcionesHtml(opciones);
@@ -1195,6 +1728,7 @@
       // Alto de la página = alto de la copia más larga (los navegadores ignoran
       // "size: 80mm auto", así que la segunda regla da el alto real en mm).
       var altoMax = 0,
+        /** @type {Array<Renglon>} */
         tramo = [];
       rens.concat([{ tipo: "salto" }]).forEach(function (r) {
         if (r.tipo === "salto") {
@@ -1260,7 +1794,11 @@
   }
 
   /** Mismo ajuste fino que el script de html(), aplicado desde la página sobre un documento ya escrito (iframe de impresión).
-   *  opciones.id: id of the receipt element (default "lp-recibo"; system printing uses its own id). */
+   *  opciones.id: id of the receipt element (default "lp-recibo"; system printing uses its own id).
+   * @param {Document} doc
+   * @param {OpcionesHtml|null} [opciones] { puntos, cols, id }
+   * @returns {boolean} false si el recibo no está en el documento o no se pudo medir
+   */
   function ajustarAncho(doc, opciones) {
     try {
       var o = opcionesHtml(opciones),
@@ -1280,7 +1818,12 @@
     }
   }
 
-  /** Alto aproximado en px (a esos puntos) de unas líneas. opciones = { puntos, cols } */
+  /**
+   * Alto aproximado en px (a esos puntos) de unas líneas. opciones = { puntos, cols }
+   * @param {Lineas} lineas
+   * @param {OpcionesHtml|null} [opciones]
+   * @returns {number}
+   */
   function altoPx(lineas, opciones) {
     var o = opcionesHtml(opciones),
       m = medidas(o.puntos, o.cols);
@@ -1292,6 +1835,12 @@
    * Pinta la vista previa "papel térmico" dentro de un elemento de la app.
    * opciones = { puntos, cols }. El papel se dibuja al ancho real (puntos) y se
    * reduce con transform para caber en el elemento. Devuelve { escala, actualizar }.
+   * @param {HTMLElement|null|undefined} elemento
+   * @param {Lineas} lineas
+   * @param {OpcionesHtml|null} [opciones]
+   * @returns {{ escala: number, actualizar: () => void }|null} null si no hay elemento o no hay document (Node).
+   *   actualizar() vuelve a calcular la escala: se llama una vez al pintar y, si hay ResizeObserver, cada vez que
+   *   cambia el ancho del marco
    */
   function vistaPrevia(elemento, lineas, opciones) {
     if (!elemento || typeof document === "undefined") return null;
@@ -1338,7 +1887,11 @@
      8. IMPRESIÓN
      ------------------------------------------------------------------ */
 
-  // encodeURIComponent estricto según RFC 3986 (también ! ' ( ) *)
+  /**
+   * encodeURIComponent estricto según RFC 3986 (también ! ' ( ) *)
+   * @param {Texto} s
+   * @returns {string}
+   */
   function codificar(s) {
     return encodeURIComponent(txt(s)).replace(/[!'()*]/g, function (c) {
       return "%" + c.charCodeAt(0).toString(16).toUpperCase();
@@ -1349,6 +1902,11 @@
   /**
    * URL de Star PassPRNT.
    * → "starpassprnt://v1/print/nopreview?html=…&size=576&cut=partial&popup=enable&back=…"
+   * @param {Texto} htmlDoc
+   * @param {{ puntos?: Numero, corte?: string, back?: string, popup?: string }|null} [o] puntos: 120–832 (si no, 576).
+   *   corte: uno de CORTES (si no, "partial"). back: URL de regreso (por defecto, la actual sin el resultado anterior).
+   *   popup: "disable" lo apaga
+   * @returns {string}
    */
   function urlPassPRNT(htmlDoc, o) {
     o = o || {};
@@ -1370,7 +1928,10 @@
     );
   }
 
-  // URL actual sin los parámetros de resultado de PassPRNT (para volver a la app)
+  /**
+   * URL actual sin los parámetros de resultado de PassPRNT (para volver a la app)
+   * @returns {string} "" si no hay location (Node)
+   */
   function urlRegreso() {
     try {
       if (typeof location !== "undefined") return limpiarUrl(location.href);
@@ -1379,6 +1940,10 @@
     }
     return "";
   }
+  /**
+   * @param {Texto} u
+   * @returns {string} la URL sin passprnt_code ni passprnt_message
+   */
   function limpiarUrl(u) {
     return txt(u)
       .replace(/([?&])passprnt_(code|message)=[^&#]*/g, "$1")
@@ -1386,7 +1951,10 @@
       .replace(/([?&])&+/g, "$1");
   }
 
-  // Separación entre copias en una sola tira (PassPRNT corta solo al final)
+  /**
+   * Separación entre copias en una sola tira (PassPRNT corta solo al final)
+   * @returns {Array<Linea>}
+   */
   function separadorCopias() {
     return [E(2), R("-"), E(2)];
   }
@@ -1398,16 +1966,25 @@
    * opciones = { back, alNoAbrio?(info) }   (alNoAbrio: opcional, se llama si a los
    *            2.5 s la app sigue visible: probablemente PassPRNT no está instalado)
    * Devuelve { ok, metodo, copias, altoPx, aviso, error, sugerirNavegador }.
+   * @param {Lineas} lineas
+   * @param {ConfigRecibo|null} [config]
+   * @param {{
+   *   back?: string,
+   *   alNoAbrio?: (info: { mensaje: string, sugerirNavegador: boolean }) => void
+   * }|null} [opciones]
+   * @returns {ResultadoImpresion}
    */
   function imprimir(lineas, config, opciones) {
     config = config || {};
     opciones = opciones || {};
     var imp = config.impresion || {};
+    /** @type {"passprnt"|"navegador"} */
     var metodo = imp.metodo === "navegador" ? "navegador" : "passprnt";
     var cols = columnas(config),
       pts = puntos(config),
       papel = papelDe(config);
     var copias = Math.max(1, Math.min(10, Math.floor(num(imp.copias, 1))));
+    /** @type {ResultadoImpresion} */
     var res = {
       ok: false,
       metodo: metodo,
@@ -1430,6 +2007,7 @@
         res.aviso = LP.t("rec.1s") + " " + LP.t("fx.nDe", { n: caben, total: copias }) + " " + LP.t("rec.1t");
         copias = caben;
       }
+      /** @type {Array<LineaSuelta|null|undefined>} */
       var todas = [];
       for (var i = 0; i < copias; i++) {
         if (i > 0) todas = todas.concat(separadorCopias());
@@ -1449,6 +2027,7 @@
         return res;
       }
       // Si la app corre dentro de un iframe, se navega la ventana de arriba
+      /** @type {Window} */
       var destino = window;
       try {
         if (window.top && window.top !== window && window.top.location.href) destino = window.top;
@@ -1497,6 +2076,7 @@
     }
 
     // ---- Método navegador: iframe oculto + print() ----
+    /** @type {Array<LineaSuelta|null|undefined>} */
     var conSaltos = [];
     for (var j = 0; j < copias; j++) {
       if (j > 0) conSaltos.push({ tipo: "salto" });
@@ -1552,6 +2132,7 @@
         setTimeout(quitar, 120000); // por si no llega afterprint
       };
       // Espera a que carguen las imágenes (firma) antes de imprimir
+      /** @type {Array<HTMLImageElement>} */
       var imgs = Array.prototype.slice.call(d.images || []);
       var pendientes = imgs.filter(function (im) {
         return !im.complete;
@@ -1590,18 +2171,28 @@
      Paper sizes: "58" and "80" mm thermal rolls (one long page per copy) or "carta" (US Letter, receipt centred,
      normal pagination). Used by js/12-impresion-sistema.js.
      ------------------------------------------------------------------ */
+  /** @type {Record<string, PapelSistema>} */
   var PAPELES_SISTEMA = {
     58: { mm: 58, base: "3", puntos: 384, cols: 32 }, // 58 mm roll: 384 dots / 32 columns (common 2-inch printers)
     80: { mm: 80, base: "3" }, // 80 mm roll: the configured 3-inch layout (576 dots / 42 columns)
     carta: { mm: 120, base: "4", carta: true }, // US Letter: the configured 4-inch layout, 120 mm wide, centred
   };
+  /**
+   * @param {Texto} p
+   * @returns {string} una clave de PAPELES_SISTEMA: la misma si existe; si no, "80"
+   */
   function papelSistemaValido(p) {
     p = txt(p);
     return Object.prototype.hasOwnProperty.call(PAPELES_SISTEMA, p) ? p : "80";
   }
 
   /** Copy of config whose impresion.papel/columnas/puntos describe the system paper (so every lineasXxx() and the
-   *  on-screen preview use the right number of columns). Never changes the saved configuration. */
+   *  on-screen preview use the right number of columns). Never changes the saved configuration.
+   * @param {ConfigRecibo|null|undefined} config
+   * @param {Texto} papelSis "58", "80" o "carta"; otro valor vale "80"
+   * @returns {ConfigRecibo & { impresion: ConfigImpresion }} copia con impresion siempre presente (papel "3" o "4" y
+   *   papelSistema ya validado)
+   */
   function configSistema(config, papelSis) {
     var c = JSON.parse(JSON.stringify(config || {}));
     var imp = (c.impresion = c.impresion || {});
@@ -1617,7 +2208,12 @@
     return c;
   }
 
-  /** { papel, mm, carta, puntos, cols } for a system paper and a configuration. */
+  /**
+   * { papel, mm, carta, puntos, cols } for a system paper and a configuration.
+   * @param {ConfigRecibo|null|undefined} config
+   * @param {Texto} papelSis "58", "80" o "carta"; otro valor vale "80"
+   * @returns {EspecSistema}
+   */
   function especSistema(config, papelSis) {
     var p = papelSistemaValido(papelSis),
       e = PAPELES_SISTEMA[p],
@@ -1631,6 +2227,11 @@
    * → { estilo, html, spec, copias, idCont, id }
    * The container stays invisible on screen (but laid out, so ajustarAncho can measure it); in print it is the only
    * thing shown, scaled with zoom so the receipt fills the paper width.
+   * @param {Lineas} lineas
+   * @param {ConfigRecibo|null|undefined} config
+   * @param {Texto} papelSis "58", "80" o "carta"; otro valor vale "80"
+   * @param {{ idCont?: string, id?: string, copias?: Numero }|null} [opciones]
+   * @returns {{ estilo: string, html: string, spec: EspecSistema, copias: number, idCont: string, id: string }}
    */
   function paginaSistema(lineas, config, papelSis, opciones) {
     opciones = opciones || {};
@@ -1638,6 +2239,7 @@
     var idCont = opciones.idCont || "lp-impresion-sistema",
       id = opciones.id || "lp-impresion-sistema-recibo";
     var copias = Math.max(1, Math.min(10, Math.floor(num(opciones.copias, 1))));
+    /** @type {Array<LineaSuelta|null|undefined>} */
     var todas = [];
     for (var i = 0; i < copias; i++) {
       if (i > 0) todas.push({ tipo: "salto" });
@@ -1650,6 +2252,7 @@
     if (e.carta) pagina = "@page{size:letter;margin:12.7mm}";
     else {
       var altoMax = 0,
+        /** @type {Array<Renglon>} */
         tramo = [];
       rens.concat([{ tipo: "salto" }]).forEach(function (r) {
         if (r.tipo === "salto") {
@@ -1712,6 +2315,9 @@
   /**
    * Lee passprnt_code / passprnt_message de la URL de regreso.
    * → { ok, codigo, mensaje (español), mensajeOriginal } | null si no hay resultado
+   * @param {string} [urlActual] por defecto, location.href
+   * @returns {{ ok: boolean, codigo: number, mensaje: string, mensajeOriginal: string }|null} codigo es -1 si el de la
+   *   URL no es un número
    */
   function resultadoPassPRNT(urlActual) {
     var u = urlActual;
@@ -1726,6 +2332,10 @@
     var mc = /[?&#]passprnt_code=([^&#]*)/.exec(u);
     if (!mc) return null;
     var mm = /[?&#]passprnt_message=([^&#]*)/.exec(u);
+    /**
+     * @param {string} s
+     * @returns {string}
+     */
     var dec = function (s) {
       try {
         return decodeURIComponent(txt(s).replace(/\+/g, " "));

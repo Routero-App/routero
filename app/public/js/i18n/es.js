@@ -1,3 +1,4 @@
+// @ts-check
 /* i18n/es.js — Español (traducción). Mismas claves que en.js: pruebas/prueba_i18n.js lo exige. */
 LP.i18n.registrar("es", "Español", {
   "bill.title": "Facturación y suscripción",

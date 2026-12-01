@@ -38,6 +38,7 @@ node build.js                            # calls render-next.js, then dist/index
 node herramientas/build-pages.js         # publishing build = what Cloudflare runs: needs ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY
 node pruebas/correr.js                   # Node tests ("Todo en verde")
 npm run typecheck                        # TypeScript check of the page shell (next typegen && tsc --noEmit)
+npm run typecheck:runtime                # TypeScript check of the runtime modules annotated with JSDoc (tsconfig.runtime.json)
 npm run format:check                     # Prettier over the whole repository (npm run format rewrites)
 python3 pruebas/e2e.py index dist        # browser walk-through (all browser tests: see the "navegador" job in .github/workflows/pruebas.yml)
 cd app-nativa && npm ci && npm run web   # native wrapper: copies the compiled site into www/ (needs the same variables)

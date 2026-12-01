@@ -31,6 +31,7 @@ Qué protege cada suite y cuánto tarda: [`PRUEBAS.md`](PRUEBAS.md).
 ```bash
 node app/pruebas/correr.js                   # lógica, recibos, sync, permisos, plantillas…
 (cd app && npm run typecheck && npm run format:check)   # tipos del esqueleto de Next y formato de todo el repositorio
+(cd app && npm run typecheck:runtime)        # tipos de los módulos del runtime ya anotados con JSDoc (sección 10)
 node venta/pruebas/correr.js                 # web de venta
 node privado/la-popular/pruebas/prueba_catalogo.js   # catálogo real del piloto (datos privados)
 PGURL=postgres://postgres:CLAVE@localhost:5432 bash supabase/pruebas/sql.sh   # SQL en un PostgreSQL DESECHABLE
@@ -132,3 +133,22 @@ Dos casos llevan un comentario `prettier-ignore` y hay que respetarlo:
 Un cambio de formato va siempre en su propio commit, sin cambios de lógica. Los commits que solo formatean están listados en
 `.git-blame-ignore-revs` para que `git blame` los salte (`git config blame.ignoreRevsFile .git-blame-ignore-revs`; GitHub lo hace
 solo).
+
+## 10. Tipos en el runtime (JSDoc)
+
+El runtime (`app/public/js`) es JavaScript clásico y así se queda. Los módulos que ya tienen tipos los llevan en comentarios JSDoc
+y se comprueban con `npm run typecheck:runtime` (desde `app/`). La lista está en `app/tsconfig.runtime.json`.
+
+Para sumar un archivo:
+
+1. Añádalo a `include` en `tsconfig.runtime.json` y póngale `// @ts-check` en la primera línea.
+2. Corra `npm run typecheck:runtime` y resuelva lo que salga **solo con comentarios**: `@param`, `@returns`, `@type`, `@typedef`.
+   La comprobación exige un tipo en cada parámetro (`noImplicitAny`).
+   Si un aviso solo se quita cambiando código, no lo cambie en el mismo commit: use `// @ts-expect-error` con el motivo, o deje el
+   archivo fuera.
+3. Compruebe que lo publicado no cambió: `node build.js` debe dar los mismos nombres con huella en `dist/sitio/js/` que antes.
+4. Corra `node pruebas/correr.js`.
+
+Los tipos tienen que decir la verdad: mire qué reciben de verdad las funciones (quién las llama, qué les pasan las pruebas) antes
+de escribir `{number}`. `LP` es `any` a propósito (`src/types/lp.d.ts`), así que TypeScript no avisa si un tipo está mal respecto
+a quien lo usa desde otro archivo.

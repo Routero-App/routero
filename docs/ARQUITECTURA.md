@@ -54,6 +54,21 @@ se repitan, que el orden sea el esperado, que la página exportada los cargue as
 - Tres archivos de `public/js/` son generados y no se editan a mano: `00-datos-semilla.js` (semilla neutra),
   `00-plantillas-datos.js` (de `datos/plantillas/*.json`) y `09-legal-documentos.js` (de `legal/*.md`).
 
+### Tipos en el runtime (gradual)
+
+El runtime sigue siendo JavaScript: no se compila y los archivos se sirven como están escritos. Lo que hay es una comprobación de
+tipos sobre los módulos que ya se anotaron con JSDoc, sin tocar su código:
+
+- `tsconfig.runtime.json` lista esos archivos uno por uno (`include`). Hoy son los módulos hoja: `02-util.js`, `03-i18n.js`,
+  `i18n/en.js`, `i18n/es.js` y `recibo.js`. Cada uno empieza con `// @ts-check`.
+- `npm run typecheck:runtime` (`tsc -p tsconfig.runtime.json`) los comprueba contra ES2019 y el DOM: avisa de un método que no
+  existe, de una API posterior a ES2019, de una clave repetida en un diccionario, de un parámetro sin tipo o de un tipo que no
+  cuadra con su JSDoc.
+- `src/types/lp.d.ts` declara los nombres globales (`LP` es `any` a propósito: describirlo entero sería describir todo el
+  runtime) y `src/types/runtime.d.ts`, lo que solo necesita el runtime.
+
+Para sumar un archivo a la lista: [`CONTRIBUIR.md`](CONTRIBUIR.md), sección 10.
+
 ### Qué no hacer
 
 No reescribir pantallas en React, no convertir los scripts en módulos ES y no cambiar el orden de carga. Los identificadores,

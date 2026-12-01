@@ -435,7 +435,8 @@ function compilarPagina(relPagina, html, nombrePagina) {
       var partes = rutas.map(function (ruta) {
         var fuente = fuenteJS(ruta);
         // A "use strict" directive at the top of a file would make every later file of the bundle strict: refuse to join it.
-        if (rutas.length > 1 && /^(?:\s|\/\*[\s\S]*?\*\/|\/\/[^\n]*\n)*(["'])use strict\1/.test(fuente))
+        // (A comment is matched without backtracking: with [\s\S]*? this test never ended on a file with many comments.)
+        if (rutas.length > 1 && /^(?:\s|\/\*(?:[^*]|\*(?!\/))*\*\/|\/\/[^\n]*\n)*(["'])use strict\1/.test(fuente))
           throw new Error(
             ruta +
               ' empieza con "use strict" fuera de una función: no se puede juntar con otros scripts sin cambiar su comportamiento'

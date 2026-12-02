@@ -101,6 +101,7 @@ function revisarCabeceras(h, host) {
 // _headers y _redirects: archivos de configuración de Cloudflare Pages (no se sirven como páginas)
 const TOPE = [
   "css",
+  "fonts",
   "iconos",
   "js",
   "legal",
@@ -113,7 +114,13 @@ const TOPE = [
 ];
 const PROHIBIDO =
   /(^|\/)(auditoria|routero-v1|supabase|pruebas|herramientas|integraciones|app-nativa|datos|node_modules|\.git|\.github)(\/|$)|\.(map|sql|md|py|env|pem|key|p12|jks|keystore|log|bak|orig|zip|tgz|sh)$|(^|\/)\.env|codemagic|package(-lock)?\.json$/i;
-const EXT_OK = { css: /\.css$/, iconos: /\.(png|svg|ico)$/, js: /\.(js|txt)$/, legal: /\.html$/ };
+const EXT_OK = {
+  css: /\.css$/,
+  fonts: /\.(woff2|txt)$/,
+  iconos: /\.(png|svg|ico)$/,
+  js: /\.(js|txt)$/,
+  legal: /\.html$/,
+};
 // Identificadores de La Popular (datos confidenciales del dueño): ni su carpeta ni su razón social ni sus clientes de ejemplo. Los comentarios de
 // código que mencionan "La Popular" o el prefijo técnico "lapopular:" del almacén local no son datos y no se buscan.
 const EMPRESA_REAL =
@@ -145,6 +152,9 @@ function recorrer(dir, base, salida) {
 // Compiled files (build.js): js/<name>.<hash>.js and css/<name>.<hash>.css. Nothing else lives in js/ or css/ except the vendor license.
 const COMPILADO = /^(js|css)\/[a-z0-9-]+\.[0-9a-f]{10}\.(js|css)$/;
 const LICENCIAS = ["js/vendor/SUPABASE-LICENSE.txt"];
+// Self-hosted fonts (SIL OFL): only fonts/NAME.woff2 plus the license text of each family, which must ship with the font
+const FUENTES_WOFF2 = /^fonts\/[a-z0-9-]+\.woff2$/;
+const LICENCIAS_FUENTES = ["fonts/LICENSE-bricolage-grotesque.txt", "fonts/LICENSE-ibm-plex-mono.txt"];
 // Source files that must never be published on their own (they only exist inside the compiled bundle)
 const FUENTES_OCULTAS = /^js\/(supabase-config|routero-config|99-arranque|00-datos-semilla)\.js$/;
 // A customer record other than the generic "Público en general" (CL-0000): the pilot's customers live only in privado/
@@ -170,6 +180,10 @@ function revisarSitio(carpeta) {
     else if ((top === "js" || top === "css") && !COMPILADO.test(f) && !LICENCIAS.includes(f))
       mal.push(
         "archivo sin compilar en lo publicado (build.js publica solo archivos compilados con hash en js/ y css/): " + f
+      );
+    else if (top === "fonts" && !FUENTES_WOFF2.test(f) && !LICENCIAS_FUENTES.includes(f))
+      mal.push(
+        "archivo inesperado en fonts/ (solo archivos .woff2 con nombre simple y las licencias de las familias): " + f
       );
     else if (top === "legal" && f.split("/").length > 2) mal.push("carpeta inesperada en legal/: " + f);
   });

@@ -513,6 +513,17 @@ function referenciasHTML(relPagina, html) {
   return r;
 }
 
+// Local url(...) references of a compiled stylesheet (fonts, images), as site paths (relative to the .css file's folder).
+function referenciasCSS(relHoja, css) {
+  var dir = path.posix.dirname(relHoja),
+    r = [];
+  css.replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/g, function (todo, q, u) {
+    if (esLocal(u)) r.push(path.posix.normalize(path.posix.join(dir, limpiarRuta(u))));
+    return todo;
+  });
+  return r;
+}
+
 function construirSitio(original) {
   var SITIO = path.join(DIST, "sitio");
   borrar(SITIO);
@@ -577,6 +588,18 @@ function construirSitio(original) {
   } catch (e) {
     avisar("manifest.webmanifest no se pudo leer: " + e.message);
   }
+  // ...and so must what the compiled stylesheets ask for with url() (the self-hosted fonts)
+  var deHojas = [];
+  Object.keys(salida)
+    .filter(function (f) {
+      return /^css\/.*\.css$/.test(f);
+    })
+    .forEach(function (f) {
+      referenciasCSS(f, String(salida[f])).forEach(function (r) {
+        pedidos[r] = true;
+        deHojas.push(r);
+      });
+    });
   Object.keys(pedidos).forEach(function (p) {
     if (salida[p] === undefined) throw new Error("dist/sitio no tendría " + p + " (lo pide una página o el manifest)");
   });
@@ -617,7 +640,7 @@ function construirSitio(original) {
   }
   var precarga = ["./", "index.html"].concat(
     deIndex
-      .concat(paginas, ["manifest.webmanifest"])
+      .concat(deHojas, paginas, ["manifest.webmanifest"])
       .filter(function (f, i, a) {
         return f !== "index.html" && a.indexOf(f) === i;
       })

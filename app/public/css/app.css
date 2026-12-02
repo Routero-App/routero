@@ -25,8 +25,8 @@
 
 /* prettier-ignore */
 :root {
-  --barra: #0F1E33;          /* barra lateral ejecutiva azul marino profundo */
-  --barra-texto: #BAC6D6;
+  --barra: #12263F;          /* barra lateral azul marino: el color de fábrica de la marca (05-marca.js DEF, 01-almacen.js) */
+  --barra-texto: #C9D3E0;
   --acento: #C0520A;         /* naranja contraste AA/AAA */
   --acento-osc: #9E4308;
   --acento-brillo: #F0761E;

@@ -28,7 +28,7 @@ export default function Documento() {
       <Head>
         {/* charset and viewport: src/pages/_app.tsx (next/head), so Next does not add a second viewport */}
         <meta name="format-detection" content="telephone=no" />
-        <meta name="theme-color" content="#0F1E33" />
+        <meta name="theme-color" content="#12263F" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />

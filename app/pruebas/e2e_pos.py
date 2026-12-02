@@ -3,9 +3,15 @@
 pruebas/e2e_pos.py — Point of sale layout (Playwright + Google Chrome). Sample data only (LP.ejemplo, fixed seed); nothing leaves the machine.
 Usage: python3 pruebas/e2e_pos.py [index|dist]
 Covers:
- - the side menu is collapsed on the POS (iPad 1194x834 and 1024x768) and comes back, exactly as it was, on every other screen
- - the menu button (bottom left) opens the drawer: aria-expanded, focus moves into it, Escape closes it and gives the focus back; choosing a destination navigates
- - the header keeps the title, sync state and "Clear" on the POS; the seller selector and accessibility button are inside the drawer
+ - the side menu is a user toggle, never forced by the POS: it is visible by default on the POS (iPad 1194x834 and 1024x768), "Hide menu" (#btn-ocultar-barra)
+   collapses it, and the preference survives route changes and reloads; "Show menu" (#btn-mostrar-barra) brings it back with the content at the same offset
+ - the "Show menu" button, with the menu hidden: pinned top left in the header (>= 44x44, inside the viewport), it overlaps neither the title, the sync state, the header
+   actions nor the two POS panels; focus moves between the hide and show buttons
+ - the narrow-screen drawer (375x812), opened by "More" (#btn-mas-menu) or by the header menu button: aria-expanded toggles, focus moves in, Tab and Shift+Tab stay
+   trapped in #barra, the page behind (#principal and the bottom bar) is inert, Escape or a click on the backdrop (#cajon-fondo) closes it and gives the focus back to the opener
+ - the accessibility entry point is reachable by keyboard from the POS: Settings > Accessibility from the menu (desktop with the menu visible, desktop with the menu
+   hidden through the "Show menu" button, narrow screens through the drawer); a profile without Settings gets the #a11y-abrir button in the menu (hidden otherwise)
+ - the header keeps the title, sync state and "Clear" on the POS; the seller selector is inside the menu
  - "New mode" (default): a tap on a product opens the quantity chooser; "Traditional method": a tap adds one unit, a second tap adds one more
  - the ticket-line editor (both modes): quantity and price with the permission, price read-only without it, remove, Enter confirms, Escape cancels, focus returns
  - a new customer from the POS picker becomes the ticket's customer and the cart survives; without clientes:editar the action is not offered
@@ -77,6 +83,38 @@ def menu_visible(pg):
     return pg.evaluate("() => { const r = document.getElementById('barra').getBoundingClientRect(); const v = getComputedStyle(document.getElementById('barra')).visibility; return r.right > 1 && v !== 'hidden'; }")
 
 
+def cruza(a, b):
+    """True when two bounding boxes overlap."""
+    return a["x"] < b["x"] + b["width"] and b["x"] < a["x"] + a["width"] and a["y"] < b["y"] + b["height"] and b["y"] < a["y"] + a["height"]
+
+
+def tab_hasta(pg, selector, maximo=40):
+    """Presses Tab from the very top of the page until the focus is on `selector`; fails if it is not reached in `maximo` presses."""
+    pg.evaluate("() => { const t = document.createElement('span'); t.tabIndex = -1; document.body.prepend(t); t.focus(); t.remove(); }")   # sequential focus starts at the top of the page
+    for _ in range(maximo):
+        pg.keyboard.press("Tab")
+        if pg.evaluate("s => !!document.activeElement && document.activeElement.matches(s)", selector):
+            return
+    raise AssertionError("Tab never reached %s in %d presses (focus: %s)" % (selector, maximo, pg.evaluate("() => document.activeElement && (document.activeElement.id || document.activeElement.tagName)")))
+
+
+def tab_siguiente_hasta(pg, selector, maximo=40):
+    """Like tab_hasta, but continues from the element that has the focus now."""
+    for _ in range(maximo):
+        if pg.evaluate("s => !!document.activeElement && document.activeElement.matches(s)", selector):
+            return
+        pg.keyboard.press("Tab")
+    raise AssertionError("Tab never reached %s in %d presses" % (selector, maximo))
+
+
+def alcanzar_accesibilidad(pg):
+    """From a menu that is open: keyboard to Settings, then to its Accessibility section, which opens."""
+    tab_siguiente_hasta(pg, "#nav-lateral a[href='#/config']")
+    pg.keyboard.press("Enter"); pg.wait_for_function("() => location.hash.indexOf('#/config') === 0")
+    tab_hasta(pg, ".cfg-nav a[href='#/config/accesibilidad']")
+    pg.keyboard.press("Enter"); pg.wait_for_selector("#sec-accesibilidad .a11y-panel")
+
+
 def correr(nombre, url, nav):
     # ------------------------------------------------------------ 1) menu stays visible by default on POS, user toggle applies across all routes
     for vista in ((1194, 834), (1024, 768)):
@@ -94,7 +132,16 @@ def correr(nombre, url, nav):
         assert pg.locator("#btn-mostrar-barra").is_visible()
         caja = pg.locator("#btn-mostrar-barra").bounding_box()
         assert caja["width"] >= 44 and caja["height"] >= 44, caja
+        assert caja["x"] >= 0 and caja["y"] >= 0 and caja["x"] + caja["width"] <= vista[0] and caja["y"] + caja["height"] <= vista[1], ("inside the viewport", caja)
+        assert caja["x"] < 40 and caja["y"] < 20, ("pinned top left, in the header", caja)
+        enc = pg.locator(".encabezado").bounding_box()
+        assert caja["y"] >= enc["y"] and caja["y"] + caja["height"] <= enc["y"] + enc["height"], ("inside the header", caja, enc)
+        for sel in ("#titulo", "#subtitulo", "#acciones-encabezado", "#chip-estado"):
+            otro = pg.locator(sel).bounding_box()
+            assert not cruza(caja, otro), ("the show button overlaps %s" % sel, caja, otro)
+        assert caja["x"] + caja["width"] <= pg.locator("#titulo").bounding_box()["x"], ("the title starts after the button", caja)
         izq, der = pg.locator(".pos-izq").bounding_box(), pg.locator(".pos-derecha").bounding_box()
+        assert not cruza(caja, izq) and not cruza(caja, der), ("the show button overlaps a POS panel", caja, izq, der)
         assert der["x"] > izq["x"] + izq["width"] - 1 and der["x"] + der["width"] <= vista[0], (izq, der)
         paso("[%dx%d] Sidebar stays open on POS by default; hiding uses full width cleanly" % vista)
         ir(pg, "ventas", None); pg.wait_for_timeout(300)
@@ -123,17 +170,72 @@ def correr(nombre, url, nav):
     paso("Header toggle moves focus cleanly between show/hide buttons and navigation keeps user state")
     ctx.close()
 
+    # the narrow drawer has two openers: "More" in the bottom bar and the menu button in the header
+    for opener in ("#btn-mas-menu", "#btn-mostrar-barra"):
+        ctx, pg = abrir(nav, url, (375, 812))
+        ir(pg, "pos/nueva")
+        b = pg.locator(opener)
+        assert b.is_visible() and b.get_attribute("aria-expanded") == "false" and not menu_visible(pg)
+        b.click(); pg.wait_for_timeout(350)
+        assert b.get_attribute("aria-expanded") == "true" and menu_visible(pg)
+        assert pg.evaluate("() => document.getElementById('barra').contains(document.activeElement)"), "the focus moves into the drawer"
+        assert pg.evaluate("() => document.getElementById('principal').inert && document.getElementById('barra-inferior').inert"), "the POS and the bottom bar behind the drawer are inert"
+        for _ in range(14):                                       # Tab stays inside the drawer
+            pg.keyboard.press("Tab")
+            assert pg.evaluate("() => document.getElementById('barra').contains(document.activeElement)"), "Tab left the drawer"
+        for _ in range(14):                                       # and so does Shift+Tab
+            pg.keyboard.press("Shift+Tab")
+            assert pg.evaluate("() => document.getElementById('barra').contains(document.activeElement)"), "Shift+Tab left the drawer"
+        pg.keyboard.press("Escape"); pg.wait_for_timeout(350)
+        assert b.get_attribute("aria-expanded") == "false" and not menu_visible(pg)
+        assert pg.evaluate("() => document.activeElement.matches(%r)" % opener), "the focus goes back to the opener"
+        assert pg.evaluate("() => !document.getElementById('principal').inert && !document.getElementById('barra-inferior').inert"), "the page is usable again"
+        paso("Narrow drawer opened by %s: aria-expanded, focus into the drawer, Tab and Shift+Tab trapped, page inert, Escape closes it and returns the focus" % opener)
+        b.click(); pg.wait_for_timeout(350)
+        assert menu_visible(pg)
+        pg.locator("#cajon-fondo").click(position={"x": 360, "y": 400}); pg.wait_for_timeout(350)
+        assert not menu_visible(pg) and b.get_attribute("aria-expanded") == "false", "a click on the backdrop closes the drawer"
+        assert pg.evaluate("() => document.activeElement.matches(%r)" % opener), "the focus goes back to the opener after the backdrop click"
+        assert pg.evaluate("() => !document.getElementById('principal').inert"), "the page is usable again"
+        paso("Narrow drawer opened by %s: a click on the backdrop closes it, returns the focus to the opener and un-inerts the page" % opener)
+        ctx.close()
+
+    # ------------------------------------------------------------ 2b) the accessibility entry point is reachable by keyboard from the POS
+    # (profiles with Settings reach it as Settings > Accessibility; the button in the menu is only for profiles without Settings)
+    for vista in ((1194, 834), (1024, 768)):
+        ctx, pg = abrir(nav, url, vista)
+        ir(pg, "pos/nueva")
+        assert pg.locator("#a11y-abrir").count() == 1 and not pg.locator("#a11y-abrir").is_visible(), "a profile with Settings does not get the menu button"
+        tab_hasta(pg, "#btn-ocultar-barra")
+        alcanzar_accesibilidad(pg)
+        paso("[%dx%d] Menu visible: Tab reaches Settings and then Settings > Accessibility from the POS, and the panel opens" % vista)
+        ir(pg, "pos/nueva")
+        pg.click("#btn-ocultar-barra"); pg.wait_for_timeout(250)
+        assert not menu_visible(pg)
+        tab_hasta(pg, "#btn-mostrar-barra")                      # while hidden the menu is not focusable: the show button is the way in
+        pg.keyboard.press("Enter"); pg.wait_for_timeout(250)
+        assert menu_visible(pg) and pg.evaluate("() => document.activeElement.id") == "btn-ocultar-barra"
+        alcanzar_accesibilidad(pg)
+        paso("[%dx%d] Menu hidden: Tab reaches the show button; Enter opens the menu and Settings > Accessibility is then reachable" % vista)
+        ir(pg, "pos/nueva")
+        pg.evaluate("() => { LP.permisos.puede = a => a !== 'ver:config'; LP.a11y.sincronizarAccesoBarra(); }")
+        assert pg.locator("#a11y-abrir").is_visible() and pg.evaluate("() => document.getElementById('barra').contains(document.getElementById('a11y-abrir'))")
+        tab_hasta(pg, "#a11y-abrir"); pg.keyboard.press("Enter"); pg.wait_for_selector(".a11y-panel")
+        paso("[%dx%d] A profile without Settings: the Accessibility button sits in the menu, Tab reaches it and Enter opens the panel" % vista)
+        ctx.close()
+
     ctx, pg = abrir(nav, url, (375, 812))
     ir(pg, "pos/nueva")
-    b = pg.locator("#btn-mas-menu")
-    b.click(); pg.wait_for_timeout(350)
-    assert b.get_attribute("aria-expanded") == "true" and menu_visible(pg)
-    assert pg.evaluate("() => document.getElementById('barra').contains(document.activeElement)"), "the focus moves into the drawer"
-    assert pg.evaluate("() => document.getElementById('principal').inert"), "the POS behind the drawer is inert"
-    pg.keyboard.press("Escape"); pg.wait_for_timeout(350)
-    assert b.get_attribute("aria-expanded") == "false" and not menu_visible(pg)
-    assert pg.evaluate("() => document.activeElement.id") == "btn-mas-menu", "the focus goes back to the button"
-    paso("Narrow drawer: aria-expanded, focus into drawer, Escape closes and returns focus")
+    tab_hasta(pg, "#btn-mas-menu"); pg.keyboard.press("Enter"); pg.wait_for_timeout(350)
+    assert menu_visible(pg) and pg.evaluate("() => document.getElementById('barra').contains(document.activeElement)")
+    alcanzar_accesibilidad(pg)
+    paso("Narrow: Tab reaches More, Enter opens the drawer, Settings and then Accessibility are reachable and the panel opens")
+    ir(pg, "pos/nueva")
+    pg.evaluate("() => { LP.permisos.puede = a => a !== 'ver:config'; LP.a11y.sincronizarAccesoBarra(); }")
+    tab_hasta(pg, "#btn-mas-menu"); pg.keyboard.press("Enter"); pg.wait_for_timeout(350)
+    assert pg.locator("#a11y-abrir").is_visible()
+    tab_siguiente_hasta(pg, "#a11y-abrir"); pg.keyboard.press("Enter"); pg.wait_for_selector(".a11y-panel")
+    paso("Narrow, profile without Settings: the Accessibility button is inside the drawer, reachable by Tab, and opens the panel")
     ctx.close()
 
     # ------------------------------------------------------------ 3) tap modes

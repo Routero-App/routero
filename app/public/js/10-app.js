@@ -240,6 +240,9 @@ LP.ui = (function () {
     document.body.classList.toggle("barra-oculta", !!ocultar);
     sincronizarCajon();
   }
+  /* Applied while the script loads, before the first paint: applying it in iniciar() (after the async boot) made the sidebar
+     show first and slide away on every reload, because .barra and .principal animate when the class changes. */
+  document.body.classList.toggle("barra-oculta", leerBarraOculta());
   function alternarBarra(ocultar, moverFoco) {
     var prox = ocultar === undefined ? !barraOculta() : !!ocultar;
     if (prox) cerrarCajon({ sinFoco: true });
@@ -803,7 +806,6 @@ LP.ui = (function () {
 
   /* ---------------- Arranque ---------------- */
   function iniciar() {
-    aplicarBarraOculta(leerBarraOculta());
     document.getElementById("vendedor-actual").onclick = elegirVendedor;
     document.getElementById("cajon-fondo").onclick = function () {
       cerrarCajon();

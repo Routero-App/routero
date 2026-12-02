@@ -183,7 +183,8 @@ body.listo .cargando {
   z-index: 20;
   border-right: 1px solid rgba(255, 255, 255, 0.08);
   padding: 20px 12px calc(16px + env(safe-area-inset-bottom));
-  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0.2s;
+  /* visibility flips at once when the menu opens (so it can take focus right away) and after the slide when it closes */
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0s;
 }
 .marca {
   padding: 0 8px 20px;
@@ -342,6 +343,12 @@ body.listo .cargando {
   min-height: 100dvh;
   transition: margin-left 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+/* No slide while the app is starting: the saved hidden/visible sidebar state is applied at load and must not animate (the leading html raises the specificity above the
+   hidden/drawer states, which set their own transitions). */
+html body:not(.listo) .barra,
+html body:not(.listo) .principal {
+  transition: none;
+}
 .encabezado {
   background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(8px);
@@ -384,6 +391,7 @@ body.listo .cargando {
   body.barra-oculta .barra {
     transform: translateX(-100%);
     visibility: hidden;
+    transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0.2s;
   }
   body.barra-oculta .principal {
     margin-left: 0;
@@ -2383,7 +2391,7 @@ button.fila-lista {
   }
   .barra {
     transform: translateX(-100%);
-    transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0.2s;
+    transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0.2s;
     z-index: 60;
     visibility: hidden;
     width: min(280px, 84vw);
@@ -2391,6 +2399,7 @@ button.fila-lista {
   body.cajon-abierto .barra {
     transform: none;
     visibility: visible;
+    transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0s;
     box-shadow: 0 0 40px rgba(0, 0, 0, 0.35);
   }
   body.cajon-abierto .cajon-fondo {

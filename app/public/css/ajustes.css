@@ -234,17 +234,17 @@ fieldset {
 :root[data-tema="oscuro"] .barra-progreso,
 :root[data-tema="oscuro"] .chips-edit .chip-x,
 :root[data-tema="oscuro"] .as-paso {
-  background: #222C38;
+  background: #222c38;
 }
 :root[data-tema="oscuro"] .cantidad button,
 :root[data-tema="oscuro"] .cant-grande button,
 :root[data-tema="oscuro"] .foto-mini {
-  background: #222C38;
+  background: #222c38;
 }
 :root[data-tema="oscuro"] .var-tarjeta,
 :root[data-tema="oscuro"] .tabla tr.clic:hover td,
 :root[data-tema="oscuro"] .fila-lista:hover {
-  background: #1C2632;
+  background: #1c2632;
 }
 :root[data-tema="oscuro"] .chip.activo,
 :root[data-tema="oscuro"] .insignia.naranja {
@@ -539,7 +539,9 @@ fieldset {
   font-weight: 500;
   font-size: 0.9rem;
   line-height: 1.25;
-  transition: background 0.14s ease, color 0.14s ease;
+  transition:
+    background 0.14s ease,
+    color 0.14s ease;
 }
 .cfg-nav-item + .cfg-nav-item {
   margin-top: 2px;

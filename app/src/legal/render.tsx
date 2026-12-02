@@ -41,11 +41,7 @@ export function PaginaLegal({ doc, publicado }: { doc: DocumentoLegal; publicado
               Routero
             </a>
             {TIPOS.map((tipo) => (
-              <a
-                key={tipo}
-                href={tipo + ".html"}
-                aria-current={doc.id.startsWith(tipo + "-") ? "page" : undefined}
-              >
+              <a key={tipo} href={tipo + ".html"} aria-current={doc.id.startsWith(tipo + "-") ? "page" : undefined}>
                 {NOMBRES[tipo]}
               </a>
             ))}

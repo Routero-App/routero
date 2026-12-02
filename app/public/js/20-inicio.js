@@ -452,8 +452,7 @@
       actual: repActual,
       previo: repPrevio,
       deltaVentas: variacionPct(ventasTotal, repPrevio.resumen.total),
-      deltaCobros:
-        repActual.cobros && repPrevio.cobros ? variacionPct(cobrosTotal, repPrevio.cobros.total) : null,
+      deltaCobros: repActual.cobros && repPrevio.cobros ? variacionPct(cobrosTotal, repPrevio.cobros.total) : null,
       tasaCobro: tasaCobro,
       serie: serie,
       flotaHoy: flotaHoy,
@@ -725,9 +724,7 @@
       var mostrarEtq = serie.length <= 10 || i % 2 === 0 || i === serie.length - 1;
       if (mostrarEtq) {
         var diaLbl =
-          serie.length <= 7
-            ? U.nombreDia(U.diaSemana(d.fecha)).slice(0, 3) + " " + d.fecha.slice(8)
-            : d.fecha.slice(5);
+          serie.length <= 7 ? U.nombreDia(U.diaSemana(d.fecha)).slice(0, 3) + " " + d.fecha.slice(8) : d.fecha.slice(5);
         g.appendChild(
           svgEl(
             "text",
@@ -802,7 +799,10 @@
               dom("span", { clase: "nombre-fila", texto: pr.nombre }),
               dom("span", { clase: "num negrita", texto: U.dinero(pr.importe) }),
             ]),
-            dom("div", { clase: "sub", texto: U.plural(pr.cajas, LP.voc("unidad"), LP.voc("unidad", { plural: true })) }),
+            dom("div", {
+              clase: "sub",
+              texto: U.plural(pr.cajas, LP.voc("unidad"), LP.voc("unidad", { plural: true })),
+            }),
             dom("div", { clase: "barra-progreso mt-s" }, dom("div", { estilos: { width: pct + "%" } })),
           ])
         );
@@ -1005,9 +1005,7 @@
           dom("div", { clase: barraClase }, dom("div", { estilos: { width: c.porcentaje + "%" } })),
           dom("div", { clase: ["fila-entre", "sub"] }, [
             dom("span", { texto: metaPartes.join(" · ") }),
-            c.noEntregadas > 0
-              ? insigniaEl(LP.t("dash.incidencias", { n: c.noEntregadas }), "peligro")
-              : null,
+            c.noEntregadas > 0 ? insigniaEl(LP.t("dash.incidencias", { n: c.noEntregadas }), "peligro") : null,
           ]),
         ])
       );
@@ -1020,7 +1018,12 @@
     var dig = U.soloDigitos(item.telefono || "");
     if (!dig) return null;
     if (item.contacto === "WhatsApp") {
-      return { href: "https://wa.me/" + (dig.length === 10 ? "1" + dig : dig), externo: true, texto: LP.t("dash.whatsapp"), ic: "mensaje" };
+      return {
+        href: "https://wa.me/" + (dig.length === 10 ? "1" + dig : dig),
+        externo: true,
+        texto: LP.t("dash.whatsapp"),
+        ic: "mensaje",
+      };
     }
     return { href: "tel:" + dig, externo: false, texto: LP.t("dash.llamar"), ic: "telefono" };
   }
@@ -1087,7 +1090,9 @@
       sec.appendChild(
         vacioEl(
           estado.agendaTab === "pendientes" ? LP.t("dash.agendaTodoOk") : LP.t("dash.agendaHechos"),
-          estado.agendaTab === "pendientes" ? LP.t("dash.agendaTodoOkSub") : LP.t("dash.agendaSub", { pend: ag.pendientes.length, hechos: 0 })
+          estado.agendaTab === "pendientes"
+            ? LP.t("dash.agendaTodoOkSub")
+            : LP.t("dash.agendaSub", { pend: ag.pendientes.length, hechos: 0 })
         )
       );
       return sec;
@@ -1161,7 +1166,11 @@
       lista.appendChild(
         dom("div", { clase: "fila-lista dash-agenda-fila" }, [
           dom("div", { clase: "crece" }, [
-            dom("a", { clase: "nombre-fila", href: "#/clientes/" + encodeURIComponent(c.id), texto: LP.t.val(c.nombre) }),
+            dom("a", {
+              clase: "nombre-fila",
+              href: "#/clientes/" + encodeURIComponent(c.id),
+              texto: LP.t.val(c.nombre),
+            }),
             dom("div", { clase: "sub", texto: meta.join(" · ") }),
           ]),
           acciones,
@@ -1180,9 +1189,7 @@
           dom("h3", { texto: LP.t("dash.deudoresTit") }),
           dom("p", {
             clase: "sub",
-            texto: data.vencidas30
-              ? LP.t("dash.vencidas", { n: data.vencidas30 })
-              : LP.t("dash.alCorriente"),
+            texto: data.vencidas30 ? LP.t("dash.vencidas", { n: data.vencidas30 }) : LP.t("dash.alCorriente"),
           }),
         ]),
         dom("a", { clase: "btn btn-chico btn-secundario", href: "#/pagos", texto: LP.t("perm.l") }),
@@ -1196,10 +1203,9 @@
 
     var cont = dom("div", { clase: "lista-filas" });
     listaD.forEach(function (x) {
-      var meta = [
-        x.zona || x.direccion || null,
-        U.plural(x.tickets, LP.t("fx.ticket"), LP.t("fx.tickets")),
-      ].filter(Boolean);
+      var meta = [x.zona || x.direccion || null, U.plural(x.tickets, LP.t("fx.ticket"), LP.t("fx.tickets"))].filter(
+        Boolean
+      );
 
       var der = dom("div", { clase: "dash-row-actions" }, [
         dom("div", { clase: "derecha" }, [
@@ -1249,7 +1255,10 @@
           dom("h3", { texto: LP.t("dash.ultVentasTit") }),
           dom("p", {
             clase: "sub",
-            texto: U.plural(data.actual.resumen.tickets, LP.t("fx.ticket"), LP.t("fx.tickets")) + " · " + U.dinero(data.actual.resumen.total),
+            texto:
+              U.plural(data.actual.resumen.tickets, LP.t("fx.ticket"), LP.t("fx.tickets")) +
+              " · " +
+              U.dinero(data.actual.resumen.total),
           }),
         ]),
         dom("a", { clase: "btn btn-chico btn-secundario", href: "#/ventas", texto: LP.t("ini.d") }),
@@ -1314,14 +1323,19 @@
             texto: bajos.length + " " + LP.voc("producto", { plural: true }) + " " + LP.t("ini.b"),
           }),
         ]),
-        dom("a", { clase: "btn btn-chico btn-secundario", href: "#/inventario/faltantes", texto: LP.t("dash.reponer") }),
+        dom("a", {
+          clase: "btn btn-chico btn-secundario",
+          href: "#/inventario/faltantes",
+          texto: LP.t("dash.reponer"),
+        }),
       ]),
     ]);
 
     var cont = dom("div", { clase: ["lista-filas", "dash-stock-lista"] });
     bajos.slice(0, 6).forEach(function (x) {
       var ex = x.variante.existencias || 0;
-      var estBadge = ex <= 0 ? insigniaEl(LP.t("com.7"), "peligro") : insigniaEl(ex + " / " + x.variante.minimo, "aviso");
+      var estBadge =
+        ex <= 0 ? insigniaEl(LP.t("com.7"), "peligro") : insigniaEl(ex + " / " + x.variante.minimo, "aviso");
       cont.appendChild(
         dom("a", { clase: "fila-lista", href: "#/inventario/faltantes" }, [
           dom("div", { clase: "crece" }, [
@@ -1472,10 +1486,7 @@
             etiqueta: LP.t("dash.kpiCobros"),
             valor: U.dinero(data.actual.cobros.total),
             valorClase: data.actual.cobros.total > 0 ? "verde" : "",
-            detalle:
-              data.tasaCobro !== null
-                ? LP.t("dash.tasaCobro", { pct: data.tasaCobro })
-                : LP.t("dash.sinCobros"),
+            detalle: data.tasaCobro !== null ? LP.t("dash.tasaCobro", { pct: data.tasaCobro }) : LP.t("dash.sinCobros"),
             delta: data.deltaCobros,
             href: "#/pagos",
             icono: "pagos",
@@ -1490,7 +1501,13 @@
             valor: String(data.actual.resumen.cajas),
             detalle:
               LP.pers && LP.pers.modulo("pedidoMinimo")
-                ? LP.voc("pedido", { mayus: true }) + " " + LP.t("ini.9") + " " + cfg.pedidoMinimoCajas + " " + uniPlural
+                ? LP.voc("pedido", { mayus: true }) +
+                  " " +
+                  LP.t("ini.9") +
+                  " " +
+                  cfg.pedidoMinimoCajas +
+                  " " +
+                  uniPlural
                 : U.plural(data.actual.resumen.tickets, LP.t("fx.ticket"), LP.t("fx.tickets")),
             icono: "inventario",
           })
@@ -1504,9 +1521,7 @@
             etiqueta: LP.t("dash.kpiCartera"),
             valor: U.dinero(data.actual.cartera.total),
             valorClase: data.actual.cartera.total > 0 ? "rojo" : "",
-            detalle: data.vencidas30
-              ? LP.t("dash.vencidas", { n: data.vencidas30 })
-              : LP.t("dash.alCorriente"),
+            detalle: data.vencidas30 ? LP.t("dash.vencidas", { n: data.vencidas30 }) : LP.t("dash.alCorriente"),
             href: "#/pagos",
             icono: "alerta",
             tono: data.vencidas30 ? "peligro" : "",
@@ -1519,7 +1534,9 @@
             etiqueta: LP.t("pers.18"),
             valor: String(data.bajos.length),
             valorClase: data.bajos.length ? "ambar" : "",
-            detalle: data.bajos.length ? LP.voc("producto", { plural: true, mayus: true }) + " " + LP.t("ini.b") : LP.t("dash.stockOk"),
+            detalle: data.bajos.length
+              ? LP.voc("producto", { plural: true, mayus: true }) + " " + LP.t("ini.b")
+              : LP.t("dash.stockOk"),
             href: "#/inventario/faltantes",
             icono: "inventario",
           })
@@ -1531,9 +1548,7 @@
           tarjetaKpi({
             id: "kpi-despacho",
             etiqueta: LP.t("dash.kpiDespacho"),
-            valor: data.flotaHoy.totalParadas
-              ? data.flotaHoy.entregadas + " / " + data.flotaHoy.totalParadas
-              : "0",
+            valor: data.flotaHoy.totalParadas ? data.flotaHoy.entregadas + " / " + data.flotaHoy.totalParadas : "0",
             detalle: data.flotaHoy.totalParadas
               ? LP.t("dash.cajasRuta", { n: data.flotaHoy.cajasTotales, u: uniPlural })
               : LP.t("dash.sinEntregasHoy"),
@@ -1549,7 +1564,9 @@
             etiqueta: LP.t("pers.18"),
             valor: String(data.bajos.length),
             valorClase: data.bajos.length ? "ambar" : "",
-            detalle: data.bajos.length ? LP.voc("producto", { plural: true, mayus: true }) + " " + LP.t("ini.b") : LP.t("dash.stockOk"),
+            detalle: data.bajos.length
+              ? LP.voc("producto", { plural: true, mayus: true }) + " " + LP.t("ini.b")
+              : LP.t("dash.stockOk"),
             href: "#/inventario/faltantes",
             icono: "inventario",
           })
@@ -1560,10 +1577,7 @@
 
       // Nivel 2: Analítica Visual (60% Gráfica Ventas vs. Cobros + 40% Cartera / Top Productos)
       el.appendChild(
-        dom("div", { clase: "dash-grid-analitica mt" }, [
-          bloqueGrafica(data),
-          bloqueCarteraYMetodos(data),
-        ])
+        dom("div", { clase: "dash-grid-analitica mt" }, [bloqueGrafica(data), bloqueCarteraYMetodos(data)])
       );
 
       // Nivel 3: Operación en Vivo (Flota y Despacho + Agenda Comercial de Hoy)
@@ -1581,7 +1595,11 @@
       if (data.actual.verCartera && data.actual.cartera) listasHijos.push(bloqueDeudores(data));
       listasHijos.push(bloqueUltimasVentas(data));
       el.appendChild(
-        dom("div", { clase: "rejilla " + (listasHijos.length === 2 ? "r2" : "r1") + " mt dash-grid-listas" }, listasHijos)
+        dom(
+          "div",
+          { clase: "rejilla " + (listasHijos.length === 2 ? "r2" : "r1") + " mt dash-grid-listas" },
+          listasHijos
+        )
       );
 
       if (invOn && P.puede("ver:inventario")) {

@@ -54,8 +54,8 @@ function PaginaEliminarCuenta() {
             <p>
               Se eliminarán su acceso y perfil. Si es el único miembro de una empresa, esa empresa y todos sus clientes,
               productos, ventas, cobros, rutas y fotos también se eliminarán. En empresas compartidas debe quedar otra
-              persona con permisos de gestión; asigne esos permisos en Equipo antes de solicitar el borrado. El historial
-              comercial de otros negocios se conserva sin su identidad de cuenta.
+              persona con permisos de gestión; asigne esos permisos en Equipo antes de solicitar el borrado. El
+              historial comercial de otros negocios se conserva sin su identidad de cuenta.
             </p>
             <p>
               El proceso empieza al aceptar la solicitud y puede reintentarse si el servidor falla; aceptar no significa

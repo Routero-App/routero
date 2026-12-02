@@ -170,7 +170,8 @@ prueba("cada página conserva su comienzo, su título, la navegación y el pie c
   TIPOS.forEach(function (t) {
     var pagina = generada(t),
       doc = LEGALES.documentos[t];
-    var cabeza = COMIENZO_HTML + (config.publicado ? "" : NOINDEX) + "<title>Routero · " + TITULOS[t] + "</title><style>";
+    var cabeza =
+      COMIENZO_HTML + (config.publicado ? "" : NOINDEX) + "<title>Routero · " + TITULOS[t] + "</title><style>";
     cierto(pagina.indexOf(cabeza) === 0, t + ": el comienzo de la página cambió");
     cierto(pagina.indexOf('<nav class="lg-nav" aria-label="Legal">') > 0, t + ": falta nav");
     cierto(pagina.indexOf('href="' + t + '.html" aria-current="page"') > 0, t + ": falta aria-current");

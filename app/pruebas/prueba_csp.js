@@ -350,6 +350,53 @@ assert.deepEqual(
   [],
   "licencia y otra página compilada con la misma configuración"
 );
+assert.deepEqual(
+  V.revisarSitio(
+    sitio(function (w) {
+      w("fonts/bricolage-grotesque-latin-wght-normal.woff2", "x");
+      w("fonts/ibm-plex-mono-latin-400-normal.woff2", "x");
+      w("fonts/LICENSE-bricolage-grotesque.txt", "OFL");
+      w("fonts/LICENSE-ibm-plex-mono.txt", "OFL");
+    })
+  ),
+  [],
+  "las tipografías propias (fonts/*.woff2) y sus licencias se publican"
+);
+[
+  [
+    "script dentro de fonts/",
+    function (w) {
+      w("fonts/x.js", "var a=1;");
+    },
+  ],
+  [
+    "página dentro de fonts/",
+    function (w) {
+      w("fonts/x.html", "x");
+    },
+  ],
+  [
+    "texto que no es una licencia conocida dentro de fonts/",
+    function (w) {
+      w("fonts/notas.txt", "x");
+    },
+  ],
+  [
+    "tipografía en una subcarpeta de fonts/",
+    function (w) {
+      w("fonts/otra/a.woff2", "x");
+    },
+  ],
+  [
+    "licencia de fuentes fuera de fonts/",
+    function (w) {
+      w("css/LICENSE-ibm-plex-mono.txt", "x");
+    },
+  ],
+].forEach(function (c) {
+  var r = V.revisarSitio(sitio(c[1]));
+  assert(r.length > 0, "debe rechazarse: " + c[0]);
+});
 [
   [
     "clave del piloto",

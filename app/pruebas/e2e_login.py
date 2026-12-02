@@ -377,7 +377,8 @@ def correr(nombre, url, nav):
         if c in ("desp@x.com", "vende@x.com"): producto_real(pg)
         if c == "chofer@x.com": assert pg.evaluate("() => location.hash") == "#/entregas/chofer", pg.evaluate("() => location.hash")
         if c == "desp@x.com":
-            pg.evaluate("() => { location.hash = '#/config' }"); pg.wait_for_selector("#sec-empresa")
+            pg.evaluate("() => { location.hash = '#/config' }"); pg.wait_for_selector("#contenido .cfg-nav a.cfg-nav-item[data-sec='empresa']")
+            pg.click("#contenido .cfg-nav a.cfg-nav-item[data-sec='empresa']"); pg.wait_for_selector("#sec-empresa")
             secs = pg.evaluate("() => [...document.querySelectorAll('#contenido .cfg-nav a.cfg-nav-item')].map(e => e.textContent)")
             assert "Equipo" not in secs and "Respaldo" not in secs and "Borrar todo" not in secs and "Impresora" in secs, secs
             # despacho vende pero NO edita el catálogo: lo mira sin "Nuevo producto" ni renglones editables, y la ficha del producto lo devuelve al catálogo

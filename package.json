@@ -1,0 +1,15 @@
+{
+  "name": "routero",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "app",
+    "venta"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=routero-app",
+    "build": "npm run build --workspace=routero-app",
+    "lint": "npm run typecheck --workspace=routero-app",
+    "test": "npm run test --workspace=routero-app"
+  }
+}

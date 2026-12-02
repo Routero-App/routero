@@ -405,7 +405,8 @@ def correr(nombre, url, nav):
     pid = producto_real(pg)
     pg.evaluate("p => { location.hash = '#/catalogo/' + p }", pid); pg.wait_for_selector("#pf-var .var-tarjeta")
     assert pg.locator('#pf-var [data-k="costo"]').count() > 0
-    pg.evaluate("() => { location.hash = '#/config' }"); pg.wait_for_selector("#sec-equipo")
+    pg.evaluate("() => { location.hash = '#/config' }"); pg.wait_for_selector(".cfg-nav a[data-sec='equipo']")
+    pg.click(".cfg-nav a[data-sec='equipo']"); pg.wait_for_selector("#sec-equipo")
     paso("Dueño: ve costos en el catálogo y la sección Equipo")
     todos_errores += pg.errores; ctx.close()
 

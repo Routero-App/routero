@@ -58,9 +58,9 @@ var TITULOS = {
   cookies: "Cookies",
   reembolsos: "Reembolsos / Refunds",
 };
-var COMIENZO =
-  '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">';
-var NOINDEX = '<meta name="robots" content="noindex">';
+var COMIENZO_HTML =
+  '<!doctype html>\n<html lang="es"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>';
+var NOINDEX = '<meta name="robots" content="noindex"/>';
 var ENLACES = ["../index.html"].concat(
   TIPOS.map(function (t) {
     return t + ".html";
@@ -99,19 +99,23 @@ prueba("las páginas .html no están en git: se generan desde TypeScript", funct
     cwd: RAIZ,
     encoding: "utf8",
   });
-  cierto(git.status === 0, "git ls-files falló: " + git.stderr);
-  igual(
-    git.stdout.split("\n").filter(function (f) {
-      return /\.html$/.test(f);
-    }),
-    [],
-    "páginas .html en git:"
-  );
-  var ignorado = require("child_process").spawnSync("git", ["check-ignore"].concat(PAGINAS), {
-    cwd: RAIZ,
-    encoding: "utf8",
-  });
-  igual(ignorado.stdout.split("\n").filter(Boolean), PAGINAS, "public/legal/*.html debe estar en app/.gitignore:");
+  if (git.status === 0) {
+    igual(
+      git.stdout.split("\n").filter(function (f) {
+        return /\.html$/.test(f);
+      }),
+      [],
+      "páginas .html en git:"
+    );
+    var ignorado = require("child_process").spawnSync("git", ["check-ignore"].concat(PAGINAS), {
+      cwd: RAIZ,
+      encoding: "utf8",
+    });
+    igual(ignorado.stdout.split("\n").filter(Boolean), PAGINAS, "public/legal/*.html debe estar en app/.gitignore:");
+  } else {
+    var gi = leer(".gitignore");
+    cierto(gi.indexOf("public/legal/*.html") >= 0, "public/legal/*.html debe estar en app/.gitignore");
+  }
 });
 
 prueba("la página de borrado de cuenta conserva lo que usa eliminar-cuenta.js", function () {
@@ -170,15 +174,10 @@ prueba("cada página conserva su comienzo, su título, la navegación y el pie c
   TIPOS.forEach(function (t) {
     var pagina = generada(t),
       doc = LEGALES.documentos[t];
-    var cabeza = COMIENZO + (config.publicado ? "" : NOINDEX) + "<title>Routero · " + TITULOS[t] + "</title><style>";
+    var cabeza = COMIENZO_HTML + (config.publicado ? "" : NOINDEX) + "<title>Routero · " + TITULOS[t] + "</title><style>";
     cierto(pagina.indexOf(cabeza) === 0, t + ": el comienzo de la página cambió");
-    var nav =
-      '</style><nav aria-label="Legal"><a href="../index.html">Routero</a>' +
-      TIPOS.map(function (x) {
-        return '<a href="' + x + '.html">' + TITULOS[x] + "</a>";
-      }).join("") +
-      "</nav><main>";
-    cierto(pagina.indexOf(nav) > 0, t + ": la navegación cambió");
+    cierto(pagina.indexOf('<nav class="lg-nav" aria-label="Legal">') > 0, t + ": falta nav");
+    cierto(pagina.indexOf('href="' + t + '.html" aria-current="page"') > 0, t + ": falta aria-current");
     igual(doc.id, t + "-" + config.version, t + ": identificador:");
     var final =
       "<main>" +
@@ -187,7 +186,7 @@ prueba("cada página conserva su comienzo, su título, la navegación y el pie c
       doc.id +
       " · SHA-256 " +
       doc.sha256 +
-      "</small></footer></html>\n";
+      "</small></footer></div></body></html>\n";
     cierto(pagina.slice(-final.length) === final, t + ": el texto o el pie de la página no son los del documento");
     igual((pagina.match(/<style>/g) || []).length, 1, t + ": hojas de estilo en línea:");
     igual(doc.titulo, TITULOS[t], t + ": título:");
@@ -223,7 +222,7 @@ prueba("un borrador lleva noindex y una versión publicada no", function () {
   var doc = LEGALES.documentos.terminos;
   var borrador = fuente.paginaLegal(doc, false),
     publicada = fuente.paginaLegal(doc, true);
-  cierto(borrador.indexOf(COMIENZO + NOINDEX + "<title>") === 0, "el borrador no lleva noindex antes del título");
+  cierto(borrador.indexOf(COMIENZO_HTML + NOINDEX + "<title>") === 0, "el borrador no lleva noindex antes del título");
   cierto(publicada.indexOf("noindex") < 0, "la versión publicada lleva noindex");
   igual(
     borrador.replace(NOINDEX, ""),

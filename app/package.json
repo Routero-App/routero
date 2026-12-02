@@ -15,8 +15,8 @@
     "typescript": "7.0.2"
   },
   "scripts": {
-    "predev": "node herramientas/generar-legales.js",
-    "dev": "next dev",
+    "predev": "node herramientas/generar-legales.js --si-falta",
+    "dev": "next dev -p 3000 -H 0.0.0.0",
     "render": "node herramientas/render-next.js",
     "build": "node build.js",
     "build:pages": "node herramientas/build-pages.js",

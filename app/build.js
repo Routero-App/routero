@@ -549,6 +549,11 @@ function construirSitio(original) {
   listarCarpeta(FUENTE, "iconos", []).forEach(function (f) {
     if (!/^\./.test(path.basename(f))) poner(f, fs.readFileSync(path.join(FUENTE, f)));
   });
+  if (fs.existsSync(path.join(FUENTE, "fonts"))) {
+    listarCarpeta(FUENTE, "fonts", []).forEach(function (f) {
+      if (!/^\./.test(path.basename(f))) poner(f, fs.readFileSync(path.join(FUENTE, f)));
+    });
+  }
   // The vendored supabase-js now travels inside the bundle; its license text still ships next to it.
   if (existe("js/vendor/SUPABASE-LICENSE.txt"))
     poner("js/vendor/SUPABASE-LICENSE.txt", leerTexto("js/vendor/SUPABASE-LICENSE.txt"));

@@ -17,6 +17,10 @@
   /* que terminen antes de la columna derecha del Punto de Venta (botón COBRAR) */
   max-width: min(520px, calc((100vw - var(--ancho-barra)) * 0.57 - 40px));
 }
+body.barra-oculta .toasts {
+  left: 24px;
+  max-width: min(520px, calc(100vw * 0.57 - 40px));
+}
 /* Con un modal abierto, abajo están sus botones (Guardar, Imprimir…): el aviso va arriba */
 #capa-modales:not(:empty) ~ .toasts,
 #capa-modales:has(.modal) ~ .toasts {
@@ -27,12 +31,12 @@
   max-width: min(560px, calc(100vw - 24px));
 }
 @media (max-width: 1023px) {
-  /* iPad vertical y teléfono: encima de la barra inferior y del botón COBRAR flotante */
+  /* iPad vertical (744–1023 px): sin barra inferior, el aviso va limpio abajo centrado */
   .toasts {
-    left: 12px;
-    right: 12px;
+    left: 16px;
+    right: 16px;
     max-width: none;
-    bottom: calc(160px + env(safe-area-inset-bottom));
+    bottom: calc(20px + env(safe-area-inset-bottom));
     align-items: center;
   }
   #capa-modales:not(:empty) ~ .toasts,
@@ -47,6 +51,14 @@
   .toast {
     max-width: 560px;
     width: 100%;
+  }
+}
+@media (max-width: 743px) {
+  /* Teléfono (≤ 743 px): encima de la barra inferior y del botón COBRAR flotante */
+  .toasts {
+    left: 12px;
+    right: 12px;
+    bottom: calc(136px + env(safe-area-inset-bottom));
   }
 }
 
@@ -180,7 +192,7 @@ fieldset {
   align-items: end;
   margin-top: 8px;
 }
-@media (max-width: 700px) {
+@media (max-width: 743px) {
   .pers-voc {
     grid-template-columns: 1fr 1fr;
   }
@@ -207,33 +219,37 @@ fieldset {
 /* Tema oscuro (Aspecto → Tema): cambia las variables y los pocos fondos claros escritos a mano */
 /* prettier-ignore */
 :root[data-tema="oscuro"] {
-  --fondo: #0F151C; --sup: #182029; --borde: #2B3541;
+  --fondo: #0B1118; --sup: #141C25; --borde: #26313E; --borde-suave: #1D2632;
   --texto: #E8EDF2; --texto-2: #A9B4C0; --texto-3: #8794A1; --foco: #8AB4F8;
+  --sombra: 0 1px 3px rgba(0, 0, 0, 0.25);
   --ok-suave: #12301F; --ok-texto: #6EE7A0; --aviso-suave: #3A2C0B; --aviso-texto: #FCD34D;
   --peligro-suave: #3B1616; --peligro-texto: #FCA5A5; --info-suave: #14284A; --info-texto: #93C5FD; --info: #7DB2FF;
   --acento-suave: #2E2113; color-scheme: dark;
+}
+:root[data-tema="oscuro"] .encabezado {
+  background: rgba(20, 28, 37, 0.94);
 }
 :root[data-tema="oscuro"] .segmentado,
 :root[data-tema="oscuro"] .insignia.neutro,
 :root[data-tema="oscuro"] .barra-progreso,
 :root[data-tema="oscuro"] .chips-edit .chip-x,
 :root[data-tema="oscuro"] .as-paso {
-  background: #26303b;
+  background: #222C38;
 }
 :root[data-tema="oscuro"] .cantidad button,
 :root[data-tema="oscuro"] .cant-grande button,
 :root[data-tema="oscuro"] .foto-mini {
-  background: #26303b;
+  background: #222C38;
 }
 :root[data-tema="oscuro"] .var-tarjeta,
 :root[data-tema="oscuro"] .tabla tr.clic:hover td,
 :root[data-tema="oscuro"] .fila-lista:hover {
-  background: #1e2832;
+  background: #1C2632;
 }
 :root[data-tema="oscuro"] .chip.activo,
 :root[data-tema="oscuro"] .insignia.naranja {
   color: #fdba74;
-  border-color: #7a4a1c;
+  border-color: #9a5b1e;
 }
 :root[data-tema="oscuro"] .btn-secundario:hover {
   border-color: #46546a;
@@ -257,6 +273,41 @@ fieldset {
 :root[data-tema="oscuro"] select,
 :root[data-tema="oscuro"] textarea {
   background: var(--sup);
+}
+:root[data-tema="oscuro"] .pos-barra-movil {
+  background: rgba(20, 28, 37, 0.96);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.45);
+}
+:root[data-tema="oscuro"] .dash-bar.ventas {
+  fill: var(--acento-brillo);
+}
+:root[data-tema="oscuro"] .dash-bar.cobros,
+:root[data-tema="oscuro"] .dash-punto.cobros,
+:root[data-tema="oscuro"] .dash-punto.t0,
+:root[data-tema="oscuro"] .dash-aging-seg.t0 {
+  fill: #34d399;
+  background: #34d399;
+}
+:root[data-tema="oscuro"] .dash-bar-group.activo .dash-bar-hit {
+  fill: rgba(255, 255, 255, 0.05);
+}
+:root[data-tema="oscuro"] .dash-graf-lectura,
+:root[data-tema="oscuro"] .dash-aging-celda,
+:root[data-tema="oscuro"] .dash-camion,
+:root[data-tema="oscuro"] .dash-flota-resumen {
+  background: #101720;
+  border-color: var(--borde);
+}
+:root[data-tema="oscuro"] .dash-camion:hover {
+  background: #182230;
+}
+:root[data-a11y-contraste] .dash-kpi {
+  border-width: 2px;
+  border-top-width: 4px;
+}
+:root[data-a11y-contraste] .dash-bar.ventas,
+:root[data-a11y-contraste] .dash-bar.cobros {
+  opacity: 1;
 }
 
 /* Personalizar: los cinco apartados caben en un teléfono (pasan a otra línea en vez de ensanchar la pantalla) */
@@ -341,7 +392,7 @@ fieldset {
   margin: 0 0 12px;
   fill: var(--acento);
 }
-@media (max-width: 700px) {
+@media (max-width: 743px) {
   .rep-cifras.r4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -351,61 +402,89 @@ fieldset {
   }
 }
 
-/* ---- Grouped Settings (js/28-config.js, Nov 2026) ----
-   Before: a cloud of 22 buttons and 22 stacked cards. Now: topic groups, each with its header, and a section menu
-   sticky on the left (≥ 1024 px) or a swipeable strip on top (iPad portrait, phone). */
+/* ---- Settings Workspace (js/28-config.js) ----
+   Dedicated per-section view: sticky categorized sidebar (≥ 1024 px) or horizontal strip (< 1024 px)
+   switching a single focused settings panel with clean spacing and zero infinite scroll. */
 .cfg {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
+  gap: 24px;
   align-items: start;
 }
 .cfg-cuerpo {
   min-width: 0;
-  max-width: 960px;
+  max-width: 860px;
 }
-.cfg-grupo + .cfg-grupo {
-  margin-top: 36px;
+.cfg-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 .cfg-grupo-cab {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 0 2px 12px;
+  padding: 2px 2px 4px;
 }
 .cfg-grupo-cab h2 {
-  font-size: 1.25rem;
+  font-size: 1.05rem;
+  font-weight: 700;
   line-height: 1.25;
   margin: 0;
+  color: var(--texto);
 }
 .cfg-grupo-cab .sub {
   margin: 2px 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
 }
 .cfg-grupo-ico {
   flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   border-radius: var(--r2);
   background: var(--acento-suave);
   color: var(--acento-osc);
 }
 .cfg-grupo-ico .ic {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
 }
-.cfg-cuerpo .tarjeta {
-  box-shadow: 0 1px 2px rgba(17, 20, 23, 0.04);
-  scroll-margin-top: 96px;
+.cfg-cuerpo .cfg-panel {
+  padding: 26px 28px;
+  box-shadow: var(--sombra);
 }
-.cfg-cuerpo .tarjeta + .tarjeta {
-  margin-top: 12px;
+.cfg-cuerpo .cfg-panel .tarjeta-cab {
+  padding-bottom: 16px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--borde-suave);
 }
-.cfg-cuerpo .tarjeta > h3:first-child,
-.cfg-cuerpo .tarjeta-cab h3 {
-  font-size: 1.125rem;
+.cfg-cuerpo .cfg-panel > h3:first-child,
+.cfg-cuerpo .cfg-panel .tarjeta-cab h3 {
+  font-size: 1.2rem;
+  line-height: 1.25;
+}
+.cfg-cuerpo .cfg-panel h4 {
+  font-size: 0.9375rem;
+  margin-top: 22px;
+  margin-bottom: 10px;
+  color: var(--texto);
+}
+.cfg-cuerpo .cfg-panel .rejilla {
+  gap: 16px 18px;
+}
+.cfg-cuerpo .cfg-panel .campo + .campo,
+.cfg-cuerpo .cfg-panel .casilla + .campo {
+  margin-top: 14px;
+}
+.cfg-cuerpo .cfg-panel > .fila.mt:last-child,
+.cfg-cuerpo .cfg-panel > .grupo-botones.mt:last-child {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--borde-suave);
 }
 .cfg-cuerpo .tarjeta:focus {
   outline: none;
@@ -424,39 +503,46 @@ fieldset {
 }
 .cfg-grupo.peligro .tarjeta {
   border-color: var(--peligro);
-  border-left-width: 4px;
-} /* theme colors: also works in dark and high contrast */
+  background: var(--sup);
+}
 
 /* Section menu */
 .cfg-nav {
   background: var(--sup);
   border: 1px solid var(--borde);
   border-radius: var(--r3);
-  padding: 8px;
+  padding: 12px 10px;
+  box-shadow: var(--sombra);
+}
+.cfg-nav-grupo + .cfg-nav-grupo {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--borde-suave);
 }
 .cfg-nav-tit {
   font-size: 0.6875rem;
   font-weight: 700;
-  letter-spacing: 0.6px;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--texto-3);
-  margin: 10px 10px 4px;
-}
-.cfg-nav-grupo:first-child .cfg-nav-tit {
-  margin-top: 4px;
+  margin: 0 10px 6px;
 }
 .cfg-nav-item {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: var(--toque, 48px);
+  min-height: 42px;
   padding: 8px 10px;
   border-radius: var(--r2);
-  color: var(--texto);
+  color: var(--texto-2);
   text-decoration: none;
   font-weight: 500;
-  font-size: 0.9375rem;
+  font-size: 0.9rem;
   line-height: 1.25;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.cfg-nav-item + .cfg-nav-item {
+  margin-top: 2px;
 }
 .cfg-nav-item .ic {
   flex: none;
@@ -464,11 +550,16 @@ fieldset {
 }
 .cfg-nav-item:hover {
   background: var(--fondo);
+  color: var(--texto);
+}
+.cfg-nav-item:hover .ic {
+  color: var(--texto-2);
 }
 .cfg-nav-item.activo {
   background: var(--acento-suave);
   color: var(--acento-osc);
   font-weight: 700;
+  box-shadow: inset 3px 0 0 var(--acento);
 }
 .cfg-nav-item.activo .ic {
   color: var(--acento-osc);
@@ -483,11 +574,16 @@ fieldset {
 }
 .cfg-nav-grupo.peligro .cfg-nav-item.activo {
   background: var(--peligro-suave);
+  box-shadow: inset 3px 0 0 var(--peligro);
+}
+:root[data-tema="oscuro"] .cfg-nav-item.activo,
+:root[data-tema="oscuro"] .cfg-nav-item.activo .ic {
+  color: #fdba74;
 }
 
 @media (min-width: 1024px) {
   .cfg {
-    grid-template-columns: 232px minmax(0, 1fr);
+    grid-template-columns: 256px minmax(0, 1fr);
   }
   .cfg-nav {
     position: sticky;
@@ -508,6 +604,12 @@ fieldset {
   }
 }
 @media (max-width: 1023px) {
+  .cfg {
+    gap: 16px;
+  }
+  .cfg-cuerpo .cfg-panel {
+    padding: 18px 16px;
+  }
   /* Swipeable strip with every section, stuck under the header */
   .cfg-nav {
     position: sticky;
@@ -519,7 +621,7 @@ fieldset {
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
     padding: 6px;
-    margin: -8px -4px 0;
+    margin: -6px -4px 0;
     box-shadow: 0 2px 8px rgba(17, 20, 23, 0.06);
   }
   .cfg-nav::-webkit-scrollbar {
@@ -531,6 +633,9 @@ fieldset {
     flex: none;
   }
   .cfg-nav-grupo + .cfg-nav-grupo {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
     border-left: 1px solid var(--borde);
     padding-left: 6px;
   }
@@ -542,8 +647,11 @@ fieldset {
     white-space: nowrap;
     padding: 8px 12px;
   }
-  .cfg-cuerpo .tarjeta {
-    scroll-margin-top: 140px;
+  .cfg-nav-item + .cfg-nav-item {
+    margin-top: 0;
+  }
+  .cfg-nav-item.activo {
+    box-shadow: none;
   }
 }
 
@@ -573,7 +681,7 @@ fieldset {
   gap: 6px;
   min-height: var(--toque, 48px);
   padding: 8px 14px;
-  border-radius: var(--r4);
+  border-radius: var(--r2);
   border: 1.5px solid var(--borde);
   background: var(--sup);
   color: var(--texto-2);
@@ -613,7 +721,7 @@ fieldset {
 .dia-corto {
   display: none;
 }
-@media (max-width: 700px) {
+@media (max-width: 743px) {
   .dia-largo {
     display: none;
   }

@@ -151,25 +151,34 @@ LP.ui = (function () {
     sincronizarCajon();
     var cfg = LP.datos.config();
     var ses = P.actual();
-    document.getElementById("vendedor-actual").innerHTML = ses
-      ? '<span class="vend-nombre">' +
-        esc(ses.nombre) +
-        "</span>" +
-        '<span class="vend-sub">' +
-        esc(ses.empresa) +
-        " · " +
-        esc(P.perfil().nombre) +
-        " " +
-        LP.t("app.6") +
-        "</span>"
-      : '<span class="vend-nombre">' +
-        esc(cfg.vendedorActual || LP.t("app.7") + " " + LP.voc("vendedor")) +
-        "</span>" +
-        '<span class="vend-sub">' +
-        esc(LP.voc("vendedor", { mayus: true })) +
-        " " +
-        LP.t("app.8") +
-        "</span>";
+    var vendBtn = document.getElementById("vendedor-actual");
+    if (vendBtn) {
+      var nombreV = ses ? ses.nombre : cfg.vendedorActual || LP.t("app.7") + " " + LP.voc("vendedor");
+      var subV = ses ? ses.empresa + " · " + P.perfil().nombre : LP.voc("vendedor", { mayus: true });
+      var etiquetaV = ses
+        ? nombreV + " — " + subV + " " + LP.t("app.6")
+        : nombreV + " — " + subV + " " + LP.t("app.8");
+      vendBtn.textContent = "";
+      vendBtn.setAttribute("title", etiquetaV);
+      vendBtn.setAttribute("aria-label", etiquetaV);
+      var av = document.createElement("span");
+      av.className = "vend-avatar";
+      av.setAttribute("aria-hidden", "true");
+      av.textContent = (nombreV || "R").trim().charAt(0).toUpperCase();
+      var info = document.createElement("span");
+      info.className = "vend-info";
+      var spN = document.createElement("span");
+      spN.className = "vend-nombre";
+      spN.textContent = nombreV;
+      var spS = document.createElement("span");
+      spS.className = "vend-sub";
+      spS.textContent = subV;
+      info.appendChild(spN);
+      info.appendChild(spS);
+      vendBtn.appendChild(av);
+      vendBtn.appendChild(info);
+    }
+    if (LP.a11y && LP.a11y.sincronizarAccesoBarra) LP.a11y.sincronizarAccesoBarra();
   }
 
   /* Drawer (narrow screens, and the point of sale on wide screens): focus moves into it when it opens and back to the opener when it closes. */
@@ -200,24 +209,84 @@ LP.ui = (function () {
       }
     }
   }
-  /** Keeps aria-expanded and inert in step with the body class, however it was changed (18-accesibilidad.js also closes the drawer). */
+  /* Persistent desktop sidebar visibility (applies to ALL routes, never forced by POS) + mobile/narrow drawer. */
+  var CLAVE_BARRA = "routero:barraOculta";
+  function leerBarraOculta(storage) {
+    try {
+      var st = storage !== undefined ? storage : typeof localStorage !== "undefined" ? localStorage : null;
+      return !!(st && st.getItem(CLAVE_BARRA) === "1");
+    } catch (e) {
+      return false;
+    }
+  }
+  function guardarBarraOculta(ocultar, storage) {
+    try {
+      var st = storage !== undefined ? storage : typeof localStorage !== "undefined" ? localStorage : null;
+      if (!st) return false;
+      if (ocultar) st.setItem(CLAVE_BARRA, "1");
+      else st.removeItem(CLAVE_BARRA);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+  function esEscritorio() {
+    return typeof window !== "undefined" ? window.innerWidth >= 1024 : true;
+  }
+  function barraOculta() {
+    return document.body.classList.contains("barra-oculta");
+  }
+  function aplicarBarraOculta(ocultar) {
+    document.body.classList.toggle("barra-oculta", !!ocultar);
+    sincronizarCajon();
+  }
+  function alternarBarra(ocultar, moverFoco) {
+    var prox = ocultar === undefined ? !barraOculta() : !!ocultar;
+    if (prox) cerrarCajon({ sinFoco: true });
+    guardarBarraOculta(prox);
+    aplicarBarraOculta(prox);
+    if (moverFoco !== false && esEscritorio()) {
+      var dest = document.getElementById(prox ? "btn-mostrar-barra" : "btn-ocultar-barra");
+      if (dest && dest.focus) {
+        try {
+          dest.focus();
+        } catch (e) {
+          /* nada */
+        }
+      }
+    }
+    return prox;
+  }
+
+  /** Keeps aria-expanded and inert in step with drawer and persistent sidebar state. */
   function sincronizarCajon() {
     var abierto = cajonAbierto();
-    ["btn-menu-pos", "btn-mas-menu"].forEach(function (id) {
-      var e = document.getElementById(id);
-      if (e) e.setAttribute("aria-expanded", abierto ? "true" : "false");
-    });
+    var oculta = barraOculta();
+    var ancho = esEscritorio();
+    var btnMostrar = document.getElementById("btn-mostrar-barra");
+    if (btnMostrar) btnMostrar.setAttribute("aria-expanded", ancho ? (oculta ? "false" : "true") : abierto ? "true" : "false");
+    var btnOcultar = document.getElementById("btn-ocultar-barra");
+    if (btnOcultar) btnOcultar.setAttribute("aria-expanded", ancho ? (oculta ? "false" : "true") : abierto ? "true" : "false");
+    var btnMas = document.getElementById("btn-mas-menu");
+    if (btnMas) btnMas.setAttribute("aria-expanded", abierto ? "true" : "false");
     ["principal", "barra-inferior"].forEach(function (id) {
       var e = document.getElementById(id);
       if (e) e.inert = abierto;
     });
   }
   function enlazarCajon() {
-    var bp = document.getElementById("btn-menu-pos");
-    if (bp) {
-      bp.innerHTML = IC.menu;
-      bp.onclick = function () {
-        abrirCajon(bp);
+    var bo = document.getElementById("btn-ocultar-barra");
+    if (bo) {
+      bo.onclick = function () {
+        if (esEscritorio()) alternarBarra(true);
+        else cerrarCajon();
+      };
+    }
+    var bm = document.getElementById("btn-mostrar-barra");
+    if (bm) {
+      bm.onclick = function () {
+        if (esEscritorio()) alternarBarra(false);
+        else abrirCajon(bm);
       };
     }
     if (typeof MutationObserver !== "undefined")
@@ -269,7 +338,19 @@ LP.ui = (function () {
           })
           .join("") +
         "</div>",
-      botones: [{ texto: LP.t("app.a") }],
+      botones: (LP.a11y
+        ? [
+            {
+              texto: LP.a11y.t("a11y.title"),
+              accion: function () {
+                setTimeout(function () {
+                  LP.a11y.abrir();
+                }, 0);
+              },
+            },
+          ]
+        : []
+      ).concat([{ texto: LP.t("app.a") }]),
     });
     al(m.el, "click", "[data-v]", function (b) {
       cfg.vendedorActual = b.getAttribute("data-v");
@@ -722,12 +803,14 @@ LP.ui = (function () {
 
   /* ---------------- Arranque ---------------- */
   function iniciar() {
+    aplicarBarraOculta(leerBarraOculta());
     document.getElementById("vendedor-actual").onclick = elegirVendedor;
     document.getElementById("cajon-fondo").onclick = function () {
       cerrarCajon();
     };
     enlazarCajon();
     window.addEventListener("hashchange", mostrar);
+    window.addEventListener("resize", sincronizarCajon);
     window.addEventListener("online", pintarChip);
     window.addEventListener("offline", pintarChip);
     LP.datos.alCambiar(function (tipo) {
@@ -760,6 +843,10 @@ LP.ui = (function () {
     },
     encabezado: encabezado,
     pintarChip: pintarChip,
+    barraOculta: barraOculta,
+    alternarBarra: alternarBarra,
+    leerBarraOculta: leerBarraOculta,
+    guardarBarraOculta: guardarBarraOculta,
     insignia: insignia,
     provisional: provisional,
     insigniaPago: insigniaPago,

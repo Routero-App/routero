@@ -8,7 +8,8 @@
      - algún script u hoja de estilo de la página falta en la precarga del service worker (public/sw.js);
      - la página exportada lleva un <script> con código dentro o un manejador en línea (la CSP no los permite);
      - una ruta desconocida (out/404.html: /login en `npm run dev`) no es la misma app que "/" (Next pondría su página 404, con
-       su fondo negro en modo oscuro, dentro del esqueleto).
+       su fondo negro en modo oscuro, dentro del esqueleto);
+     - `npm run dev` vuelve a dibujar la insignia "N" de Next.js sobre la app (next.config.mjs: devIndicators: false).
    Uso: node pruebas/prueba_shell.js
    ===================================================================== */
 "use strict";
@@ -205,6 +206,11 @@ prueba('una ruta desconocida (p. ej. /login) abre la misma app que "/", sin la p
   var p404 = fs.readFileSync(path.join(RAIZ, "out", "404.html"), "utf8");
   cierto(!/could not be found|prefers-color-scheme/i.test(p404), "out/404.html lleva la página 404 de Next");
   cierto(p404 === index, "out/404.html debe ser idéntica a out/index.html (src/pages/404.tsx)");
+});
+
+prueba("npm run dev no dibuja la insignia N de Next.js sobre la app (devIndicators: false)", function () {
+  var conf = fs.readFileSync(path.join(RAIZ, "next.config.mjs"), "utf8").replace(/\/\/.*$/gm, "");
+  cierto(/\bdevIndicators:\s*false\b/.test(conf), "next.config.mjs debe tener devIndicators: false");
 });
 
 prueba("el service worker precarga todos los scripts y hojas de estilo de la página", function () {

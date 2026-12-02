@@ -212,7 +212,19 @@ def correr(nombre, url, nav):
     pg.locator(".modal-pie button.btn-primario").last.click(); pg.wait_for_selector("#cf-nombre", state="detached")
     # the draft is saved in the background: wait until it names the new customer instead of a fixed pause (300 ms was not
     # always enough on a slower CI runner)
-    pg.wait_for_function("n => { const d = LP.datos.meta('borradorPOS'); return !!(d && d.clienteId && LP.datos.cliente(d.clienteId) && LP.datos.cliente(d.clienteId).nombre === n); }", arg="Cliente de Prueba POS")
+    try:
+        pg.wait_for_function("n => { const d = LP.datos.meta('borradorPOS'); return !!(d && d.clienteId && LP.datos.cliente(d.clienteId) && LP.datos.cliente(d.clienteId).nombre === n); }", arg="Cliente de Prueba POS")
+    except Exception:
+        # intermittent on CI only (2026-12-01, CI run 46807570466; never reproduced locally, also under load): print the state the
+        # check could not see, then fail as before
+        print("    DIAGNOSTIC (new customer from the POS):", pg.evaluate("""n => ({
+            borrador: (d => d && { clienteId: d.clienteId, lineas: d.lineas.length })(LP.datos.meta('borradorPOS')),
+            clientes: LP.datos.clientes().length, conEseNombre: LP.datos.clientes().filter(c => c.nombre === n).map(c => c.id),
+            posCliente: (document.getElementById('pos-cliente') || {}).innerText || null, ruta: location.hash,
+            modales: [...document.querySelectorAll('.modal h2, .modal-titulo')].map(h => h.innerText),
+            toasts: [...document.querySelectorAll('#toasts > *')].map(t => t.innerText) })""", "Cliente de Prueba POS"),
+            "| errors so far:", errores[-5:], "| customers before:", antes)
+        raise
     d = borrador(pg)
     assert pg.evaluate("() => LP.datos.clientes().length") == antes + 1
     assert pg.evaluate("id => LP.datos.cliente(id).nombre", d["clienteId"]) == "Cliente de Prueba POS" and len(d["lineas"]) == 1

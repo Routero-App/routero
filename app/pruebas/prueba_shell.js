@@ -6,7 +6,9 @@
      - el orden deja de ser el esperado (ORDEN, abajo: cambiarlo es una decisión, no un descuido);
      - la página exportada (out/index.html) no carga exactamente esa lista, en ese orden;
      - algún script u hoja de estilo de la página falta en la precarga del service worker (public/sw.js);
-     - la página exportada lleva un <script> con código dentro o un manejador en línea (la CSP no los permite).
+     - la página exportada lleva un <script> con código dentro o un manejador en línea (la CSP no los permite);
+     - una ruta desconocida (out/404.html: /login en `npm run dev`) no es la misma app que "/" (Next pondría su página 404, con
+       su fondo negro en modo oscuro, dentro del esqueleto).
    Uso: node pruebas/prueba_shell.js
    ===================================================================== */
 "use strict";
@@ -196,6 +198,13 @@ prueba("la página exportada no lleva scripts ni manejadores en línea (CSP: scr
   );
   igual(/<script\b[^>]*\bsrc="(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(pagina), false, "scripts de otro servidor:");
   igual(/_next\//.test(pagina), false, "la página no debe pedir nada de Next:");
+});
+
+prueba('una ruta desconocida (p. ej. /login) abre la misma app que "/", sin la página 404 de Next', function () {
+  var index = leerIndex(); // también arma out/ si hace falta
+  var p404 = fs.readFileSync(path.join(RAIZ, "out", "404.html"), "utf8");
+  cierto(!/could not be found|prefers-color-scheme/i.test(p404), "out/404.html lleva la página 404 de Next");
+  cierto(p404 === index, "out/404.html debe ser idéntica a out/index.html (src/pages/404.tsx)");
 });
 
 prueba("el service worker precarga todos los scripts y hojas de estilo de la página", function () {

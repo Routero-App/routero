@@ -118,7 +118,7 @@ def correr(nombre, url, nav):
         ir(pg, "inicio")
         pg.click("#vendedor-actual"); pg.wait_for_selector(".modal")
         auditar(pg, "diálogo", modo)
-        pg.locator(".modal .modal-pie button", has_text="Accesibilidad").click(); pg.wait_for_selector(".a11y-panel")
+        pg.locator(".modal .modal-pie button", has_text=pg.evaluate("() => LP.a11y.t('a11y.title')")).click(); pg.wait_for_selector(".a11y-panel")
         auditar(pg, "accesibilidad (ventana)", modo)
         pg.keyboard.press("Escape"); pg.wait_for_selector(".modal", state="detached")
         ir(pg, "config/accesibilidad"); pg.wait_for_selector("#sec-accesibilidad .a11y-panel")

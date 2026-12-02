@@ -348,6 +348,10 @@ fieldset {
 .rep-indicador .valor {
   font-size: 1.5rem;
 }
+/* Report figures are labelled with the exact wording of the spec ("0–7 days", "Gross margin"…), so they keep sentence case. */
+.rep-indicador .etq {
+  text-transform: none;
+}
 .rep-tabla caption {
   position: absolute;
   width: 1px;

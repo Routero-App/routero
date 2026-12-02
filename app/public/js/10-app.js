@@ -155,19 +155,21 @@ LP.ui = (function () {
     if (vendBtn) {
       var nombreV = ses ? ses.nombre : cfg.vendedorActual || LP.t("app.7") + " " + LP.voc("vendedor");
       var subV = ses ? ses.empresa + " · " + P.perfil().nombre : LP.voc("vendedor", { mayus: true });
-      var etiquetaV = ses ? nombreV + " — " + subV + " " + LP.t("app.6") : nombreV + " — " + subV + " " + LP.t("app.8");
+      // The accessible name starts with the visible text (name, then subtitle) so it satisfies WCAG 2.5.3 (label in name).
+      var etiquetaV = nombreV + " " + subV + " " + LP.t(ses ? "app.6" : "app.8");
       vendBtn.textContent = "";
       vendBtn.setAttribute("title", etiquetaV);
       vendBtn.setAttribute("aria-label", etiquetaV);
       var av = document.createElement("span");
       av.className = "vend-avatar";
       av.setAttribute("aria-hidden", "true");
-      av.textContent = (nombreV || "R").trim().charAt(0).toUpperCase();
+      // Decorative initial drawn by CSS (attr()) so it is not part of the button's text: the visible label stays inside the accessible name.
+      av.setAttribute("data-inicial", (nombreV || "R").trim().charAt(0).toUpperCase());
       var info = document.createElement("span");
       info.className = "vend-info";
       var spN = document.createElement("span");
       spN.className = "vend-nombre";
-      spN.textContent = nombreV;
+      spN.textContent = nombreV + " "; // trailing space (collapsed on screen) keeps "name subtitle" separated in the button text, so the accessible name can contain it
       var spS = document.createElement("span");
       spS.className = "vend-sub";
       spS.textContent = subV;

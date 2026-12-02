@@ -3,18 +3,11 @@
    into dist/sitio, and copied into the native app (app-nativa/www). No server, no API routes, no image optimization. */
 // @ts-check
 
-import fs from "node:fs";
-import path from "node:path";
-
-const turbopackRoot = fs.existsSync(path.join(import.meta.dirname, "..", "node_modules"))
-  ? path.resolve(import.meta.dirname, "..")
-  : import.meta.dirname;
-
 /** @type {import('next').NextConfig} */
 const config = {
   output: "export",
   turbopack: {
-    root: turbopackRoot,
+    root: import.meta.dirname,
   },
   images: { unoptimized: true },
   poweredByHeader: false,

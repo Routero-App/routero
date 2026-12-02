@@ -17,12 +17,8 @@ function render(op) {
   op = op || {};
   require("./generar-plantillas.js");
   require("./generar-legales.js")();
-  let next;
-  try {
-    next = require.resolve("next/dist/bin/next", { paths: [RAIZ, path.join(RAIZ, "..")] });
-  } catch (e) {
-    throw new Error("Next.js no está instalado: corra `npm install` en la raíz o en app/");
-  }
+  const next = path.join(RAIZ, "node_modules", "next", "dist", "bin", "next");
+  if (!fs.existsSync(next)) throw new Error("Next.js no está instalado: corra `npm ci` en app/");
   const r = cp.spawnSync(process.execPath, [next, "build"], {
     cwd: RAIZ,
     encoding: "utf8",

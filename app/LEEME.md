@@ -109,7 +109,7 @@ Cada pantalla se registra como `LP.pantallas.<nombre> = { render(contenedor, arg
 Todo corre en local. Antes de la primera vez: `npm ci` (las pruebas de Node renderizan la página con Next y arman el sitio). Las de Chrome usan Python + Playwright + `/usr/bin/google-chrome`. Qué protege cada suite: [`../docs/PRUEBAS.md`](../docs/PRUEBAS.md).
 
 ```bash
-node pruebas/correr.js            # corre TODAS las pruebas de Node (pruebas/prueba_*.js) y resume
+node pruebas/correr.js            # corre TODAS las pruebas de Node (pruebas/prueba_*.js y prueba_*.test.mjs) y resume
 node pruebas/prueba_logica.js     # cálculo de ventas en centavos, pagos, numeración, inventario…
 node ../privado/la-popular/pruebas/prueba_catalogo.js   # catálogo real del piloto (datos privados)
 node pruebas/prueba_recibo.js     # recibos: ningún renglón pasa del ancho (32–69 columnas), PassPRNT…

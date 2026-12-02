@@ -256,8 +256,7 @@ function cargarDashboard(opciones = {}) {
       puede: (p) => (permisosPermitidos ? permisosPermitidos.includes(p) : true),
       alcance: () => alcance,
       actual: () => (alcance === "todas" ? null : { nombre: vendedorActual }),
-      ventas: () =>
-        alcance === "todas" ? ventas : ventas.filter((v) => v.vendedor === vendedorActual),
+      ventas: () => (alcance === "todas" ? ventas : ventas.filter((v) => v.vendedor === vendedorActual)),
     },
     datos: {
       config: () => config,
@@ -391,7 +390,10 @@ test("dashboard renders interactive period switcher, SVG chart, aging, fleet, an
   assert.equal(btnCobrarCab.length, 1);
 
   // 4 symmetric KPIs
-  const kpis = buscarTodos(root, (n) => n.className.includes("dash-kpi") && n.tagName !== "DIV" || (n.id && n.id.startsWith("kpi-")));
+  const kpis = buscarTodos(
+    root,
+    (n) => (n.className.includes("dash-kpi") && n.tagName !== "DIV") || (n.id && n.id.startsWith("kpi-"))
+  );
   assert.equal(kpis.filter((n) => n.id && n.id.startsWith("kpi-")).length, 4);
 
   // SVG chart renders interactive bar groups and updates live readout on click
@@ -421,7 +423,10 @@ test("dashboard renders interactive period switcher, SVG chart, aging, fleet, an
   assert.equal(pagosRegistrados.length, 1);
   assert.equal(pagosRegistrados[0].clienteId, "CL-0002");
 
-  const btnVenderAgenda = buscarTodos(agenda, (n) => n.tagName === "A" && n.href.includes("#/pos/nueva?cliente=CL-0002"))[0];
+  const btnVenderAgenda = buscarTodos(
+    agenda,
+    (n) => n.tagName === "A" && n.href.includes("#/pos/nueva?cliente=CL-0002")
+  )[0];
   assert.ok(btnVenderAgenda, "Pending customer should expose 1-tap New Sale link preselected for customer");
 });
 
@@ -437,5 +442,9 @@ test("dashboard respects disabled modules and restricted permissions cleanly", (
   assert.equal(buscarTodos(root, (n) => n.id === "dash-flota").length, 0);
   assert.equal(buscarTodos(root, (n) => n.id === "dash-deudores").length, 0);
   assert.equal(buscarTodos(root, (n) => n.id === "dash-stock").length, 0);
-  assert.equal(buscarTodos(root, (n) => n.id === "kpi-cajas").length, 1, "Fallback KPI shows cases when collections are disabled");
+  assert.equal(
+    buscarTodos(root, (n) => n.id === "kpi-cajas").length,
+    1,
+    "Fallback KPI shows cases when collections are disabled"
+  );
 });

@@ -1,7 +1,7 @@
 /* Corre las pruebas y resume.
 
    Uso (desde cualquier carpeta):
-     node pruebas/correr.js                     las pruebas de Node de la app (pruebas/prueba_*.js): lo de siempre
+     node pruebas/correr.js                     las pruebas de Node de la app (pruebas/prueba_*.js y pruebas/prueba_*.test.mjs, estas de node:test): lo de siempre
      node pruebas/correr.js --grupo humo        lo que corre en cada pull request: Node + los recorridos de navegador de humo
      node pruebas/correr.js --grupo completo    lo que bloquea el paso de test a prod: Node + todos los recorridos de navegador
      node pruebas/correr.js --grupo visual      revisiones visuales (informativas)
@@ -24,15 +24,20 @@ var fs = require("fs"),
 
 var REPO = path.join(__dirname, "..", "..");
 var GRUPOS = ["humo", "completo", "visual", "sql"];
+/* Qué archivos de pruebas/ son pruebas de Node de la app: prueba_*.js y prueba_*.test.mjs (node:test). Un solo patrón, para correr y para listar. */
+var PATRON_NODE = /^prueba_.*(\.test\.mjs|\.js)$/;
+function archivosNode() {
+  return fs
+    .readdirSync(__dirname)
+    .filter(function (f) {
+      return PATRON_NODE.test(f);
+    })
+    .sort();
+}
 
 /* ---------------- Pruebas de Node de la app: como siempre ---------------- */
 function correrNode() {
-  var archivos = fs
-    .readdirSync(__dirname)
-    .filter(function (f) {
-      return /^prueba_.*\.js$/.test(f);
-    })
-    .sort();
+  var archivos = archivosNode();
   var fallos = 0;
   archivos.forEach(function (f) {
     var r = cp.spawnSync(process.execPath, [path.join(__dirname, f)], { encoding: "utf8" });
@@ -47,6 +52,16 @@ function correrNode() {
           return /✓|✗/.test(l);
         })
         .pop() || "";
+    if (/\.test\.mjs$/.test(f)) {
+      /* node:test, sin terminal, imprime TAP: "# pass N" y "# fail N" */
+      var tap = function (clave) {
+        var m = salida.match(new RegExp("^# " + clave + " (\\d+)$", "m"));
+        return m ? parseInt(m[1], 10) : 0;
+      };
+      bien = tap("pass");
+      malas = tap("fail");
+      resumen = "node:test";
+    }
     console.log(
       (r.status === 0 ? "OK   " : "FALLA") +
         "  " +
@@ -61,7 +76,7 @@ function correrNode() {
         salida
           .split("\n")
           .filter(function (l) {
-            return /✗|→|Error/.test(l);
+            return /✗|→|Error|^not ok|^\s+error:/.test(l);
           })
           .join("\n")
       );
@@ -174,11 +189,10 @@ function correrEntradas(entradas, trabajadores, carpeta) {
 function listar(op, entradas, conNode) {
   console.log("Grupo " + op.grupo + (op.solo ? " (solo " + op.solo + ")" : "") + ": qué correría, en orden\n");
   if (conNode) {
-    var n = fs.readdirSync(__dirname).filter(function (f) {
-      return /^prueba_.*\.js$/.test(f);
-    }).length;
     console.log(
-      "  node       app-node            node app/pruebas/correr.js   (" + n + " archivos pruebas/prueba_*.js)"
+      "  node       app-node            node app/pruebas/correr.js   (" +
+        archivosNode().length +
+        " archivos pruebas/prueba_*.js y prueba_*.test.mjs)"
     );
   }
   entradas.forEach(function (e) {

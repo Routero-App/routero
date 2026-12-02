@@ -16,7 +16,7 @@
      arma      true = la prueba vuelve a armar out/ o dist/: corre siempre sola, nunca a la vez que otra
      cubre     qué protege, en una línea
 
-   Las pruebas de Node de la app (pruebas/prueba_*.js) no se listan una por una: correr.js las descubre, como siempre.
+   Las pruebas de Node de la app (pruebas/prueba_*.js y prueba_*.test.mjs) no se listan una por una: correr.js las descubre, como siempre.
    ===================================================================== */
 "use strict";
 

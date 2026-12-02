@@ -4,8 +4,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
+import { fileURLToPath } from "node:url";
 
-const JS_DIR = path.resolve("app/public/js");
+const JS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "public", "js");
 
 function crearNodo(tag) {
   const attrs = new Map();
@@ -154,8 +155,22 @@ function cargarConfig() {
 test("resolverSeccion picks requested visible section or falls back to first visible section", () => {
   const cfg = cargarConfig();
   const grupos = [
-    { id: "negocio", titulo: "Business", secs: [["empresa", "Company"], ["personalizar", "Customize"]] },
-    { id: "ventas", titulo: "Sales", secs: [["impresora", "Printer"], ["impuestos", "Taxes"]] },
+    {
+      id: "negocio",
+      titulo: "Business",
+      secs: [
+        ["empresa", "Company"],
+        ["personalizar", "Customize"],
+      ],
+    },
+    {
+      id: "ventas",
+      titulo: "Sales",
+      secs: [
+        ["impresora", "Printer"],
+        ["impuestos", "Taxes"],
+      ],
+    },
   ];
   assert.equal(cfg.resolverSeccion(grupos, null), "empresa");
   assert.equal(cfg.resolverSeccion(grupos, "impuestos"), "impuestos");
@@ -167,7 +182,14 @@ test("buscarGrupo locates the exact parent category for any Settings section", (
   const cfg = cargarConfig();
   const grupos = [
     { id: "negocio", titulo: "Business", secs: [["empresa", "Company"]] },
-    { id: "dispositivo", titulo: "This Device", secs: [["idioma", "Language"], ["accesibilidad", "Accessibility"]] },
+    {
+      id: "dispositivo",
+      titulo: "This Device",
+      secs: [
+        ["idioma", "Language"],
+        ["accesibilidad", "Accessibility"],
+      ],
+    },
   ];
   assert.equal(cfg.buscarGrupo(grupos, "accesibilidad").id, "dispositivo");
   assert.equal(cfg.buscarGrupo(grupos, "empresa").id, "negocio");

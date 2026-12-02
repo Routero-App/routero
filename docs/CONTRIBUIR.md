@@ -165,3 +165,14 @@ strings or template literals, no `innerHTML`, `insertAdjacentHTML`, `document.wr
 - Check it: `cd app && node herramientas/verificar-sin-html.js`. CI runs it through `app/pruebas/prueba_sin_html.js`.
 - When you convert a file, lower its count in `html-pendiente.json` in the same commit (the check fails until you do), and remove
   the entry when it reaches zero.
+
+## 12. Replace, don't keep the old way around (rule 10 of [`AGENTS.md`](../AGENTS.md))
+
+Since 2026-12-01: no polling, no fallbacks, no backwards compatibility.
+
+- Don't check for changes on a timer (`setInterval` / `setTimeout` re-fetch loops). Use Supabase Realtime, webhooks, or a refetch
+  after the user's own action.
+- When you change a feature, the new version replaces the old one in the same commit: delete the old code, routes, columns, flags,
+  settings and their tests. No shims, adapters, dual reads/writes, "legacy" paths or try-new-then-old chains.
+- The change is done only when the new feature has its own tests and they pass. If it can't be made to work, stop and report it;
+  don't restore the old one. Any exception needs Matias's OK.

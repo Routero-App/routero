@@ -99,23 +99,19 @@ prueba("las páginas .html no están en git: se generan desde TypeScript", funct
     cwd: RAIZ,
     encoding: "utf8",
   });
-  if (git.status === 0) {
-    igual(
-      git.stdout.split("\n").filter(function (f) {
-        return /\.html$/.test(f);
-      }),
-      [],
-      "páginas .html en git:"
-    );
-    var ignorado = require("child_process").spawnSync("git", ["check-ignore"].concat(PAGINAS), {
-      cwd: RAIZ,
-      encoding: "utf8",
-    });
-    igual(ignorado.stdout.split("\n").filter(Boolean), PAGINAS, "public/legal/*.html debe estar en app/.gitignore:");
-  } else {
-    var gi = leer(".gitignore");
-    cierto(gi.indexOf("public/legal/*.html") >= 0, "public/legal/*.html debe estar en app/.gitignore");
-  }
+  cierto(git.status === 0, "git ls-files falló: " + git.stderr);
+  igual(
+    git.stdout.split("\n").filter(function (f) {
+      return /\.html$/.test(f);
+    }),
+    [],
+    "páginas .html en git:"
+  );
+  var ignorado = require("child_process").spawnSync("git", ["check-ignore"].concat(PAGINAS), {
+    cwd: RAIZ,
+    encoding: "utf8",
+  });
+  igual(ignorado.stdout.split("\n").filter(Boolean), PAGINAS, "public/legal/*.html debe estar en app/.gitignore:");
 });
 
 prueba("la página de borrado de cuenta conserva lo que usa eliminar-cuenta.js", function () {

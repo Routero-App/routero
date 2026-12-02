@@ -184,7 +184,9 @@ body.listo .cargando {
   border-right: 1px solid rgba(255, 255, 255, 0.08);
   padding: 20px 12px calc(16px + env(safe-area-inset-bottom));
   /* visibility flips at once when the menu opens (so it can take focus right away) and after the slide when it closes */
-  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0s;
+  transition:
+    transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0s linear 0s;
 }
 .marca {
   padding: 0 8px 20px;
@@ -226,7 +228,10 @@ body.listo .cargando {
   background: rgba(255, 255, 255, 0.05);
   color: var(--barra-texto);
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
 }
 .btn-barra-toggle:hover {
   background: rgba(255, 255, 255, 0.12);
@@ -251,7 +256,9 @@ body.listo .cargando {
   text-decoration: none;
   font-size: 0.9375rem;
   font-weight: 500;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
 }
 .nav-item:hover {
   background: rgba(255, 255, 255, 0.07);
@@ -261,10 +268,10 @@ body.listo .cargando {
   background: rgba(255, 255, 255, 0.12);
   color: #fff;
   font-weight: 600;
-  box-shadow: inset 3px 0 0 var(--acento-brillo, #F0761E);
+  box-shadow: inset 3px 0 0 var(--acento-brillo, #f0761e);
 }
 .nav-item.activo .ic {
-  color: #FFAE75;
+  color: #ffae75;
 }
 .barra-pie {
   margin-top: 10px;
@@ -288,7 +295,9 @@ body.listo .cargando {
   gap: 10px;
   min-height: 48px;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
 }
 .vendedor-actual:hover {
   background: rgba(255, 255, 255, 0.1);
@@ -381,7 +390,9 @@ html body:not(.listo) .principal {
   background: var(--sup);
   color: var(--texto);
   cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
 }
 .btn-mostrar-barra:hover {
   border-color: var(--acento);
@@ -391,7 +402,9 @@ html body:not(.listo) .principal {
   body.barra-oculta .barra {
     transform: translateX(-100%);
     visibility: hidden;
-    transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0.2s;
+    transition:
+      transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+      visibility 0s linear 0.2s;
   }
   body.barra-oculta .principal {
     margin-left: 0;
@@ -584,7 +597,10 @@ html body:not(.listo) .principal {
   flex-direction: column;
   gap: 6px;
   min-height: 118px;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
 }
 .indicador .etq {
   font-size: 0.78rem;
@@ -647,7 +663,10 @@ a.tarjeta:hover {
   padding: 18px 20px;
   min-height: 132px;
   border-top: 3px solid var(--borde);
-  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease,
+    transform 0.16s ease;
 }
 .dash-kpi-acento {
   border-top-color: var(--acento);
@@ -825,7 +844,9 @@ a.dash-kpi:hover {
   cursor: pointer;
 }
 .dash-bar {
-  transition: opacity 0.14s ease, filter 0.14s ease;
+  transition:
+    opacity 0.14s ease,
+    filter 0.14s ease;
 }
 .dash-bar.ventas {
   fill: var(--acento);
@@ -986,7 +1007,9 @@ a.dash-kpi:hover {
   background: var(--fondo);
   text-decoration: none;
   color: inherit;
-  transition: border-color 0.14s ease, background 0.14s ease;
+  transition:
+    border-color 0.14s ease,
+    background 0.14s ease;
 }
 .dash-camion:hover {
   border-color: var(--acento);
@@ -1192,7 +1215,10 @@ a.dash-kpi:hover {
   font-size: 0.875rem;
   font-weight: 600;
   white-space: nowrap;
-  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
 }
 .chip:hover {
   border-color: #c2ccd9;
@@ -2391,7 +2417,9 @@ button.fila-lista {
   }
   .barra {
     transform: translateX(-100%);
-    transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0.2s;
+    transition:
+      transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+      visibility 0s linear 0.2s;
     z-index: 60;
     visibility: hidden;
     width: min(280px, 84vw);
@@ -2399,7 +2427,9 @@ button.fila-lista {
   body.cajon-abierto .barra {
     transform: none;
     visibility: visible;
-    transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0s;
+    transition:
+      transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+      visibility 0s linear 0s;
     box-shadow: 0 0 40px rgba(0, 0, 0, 0.35);
   }
   body.cajon-abierto .cajon-fondo {
@@ -2475,7 +2505,9 @@ button.fila-lista {
     border-radius: var(--r2);
     cursor: pointer;
     min-height: 48px;
-    transition: background 0.14s ease, color 0.14s ease;
+    transition:
+      background 0.14s ease,
+      color 0.14s ease;
   }
   .inf-item .ic {
     width: 20px;
@@ -2484,10 +2516,10 @@ button.fila-lista {
   .inf-item.activo {
     color: #fff;
     background: rgba(240, 118, 30, 0.22);
-    box-shadow: inset 0 2px 0 var(--acento-brillo, #F0761E);
+    box-shadow: inset 0 2px 0 var(--acento-brillo, #f0761e);
   }
   .inf-item.activo .ic {
-    color: #FFAE75;
+    color: #ffae75;
   }
   .encabezado {
     flex-direction: column;
@@ -3104,7 +3136,7 @@ button.fila-lista {
   position: fixed;
   inset: 0;
   z-index: 3000;
-  background: radial-gradient(ellipse at 20% 0%, #1C385E 0%, #0F1E33 58%, #091322 100%);
+  background: radial-gradient(ellipse at 20% 0%, #1c385e 0%, #0f1e33 58%, #091322 100%);
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -3225,7 +3257,10 @@ button.fila-lista {
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
 .btn-salir:hover {
   background: rgba(220, 38, 38, 0.18);

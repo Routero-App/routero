@@ -99,8 +99,21 @@ export function SplashScreen() {
             <path d="M100,224 Q101,186 138,176 L170,196 L202,176 Q238,186 240,224 Z" />
             <ellipse cx="170" cy="120" rx="35" ry="42" />
           </g>
-          <path d="M139,112 Q146,90 172,92 Q196,92 202,112" fill="none" stroke="#2aa4a8" strokeWidth="6" strokeLinecap="round" />
-          <path d="M150,181 L170,200 L190,181" fill="none" stroke="#2aa4a8" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round" />
+          <path
+            d="M139,112 Q146,90 172,92 Q196,92 202,112"
+            fill="none"
+            stroke="#2aa4a8"
+            strokeWidth="6"
+            strokeLinecap="round"
+          />
+          <path
+            d="M150,181 L170,200 L190,181"
+            fill="none"
+            stroke="#2aa4a8"
+            strokeWidth="5"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          />
         </g>
         <g className="sp-p sp-d">
           <g stroke="#f6fcfb" strokeWidth="22" strokeLinejoin="round" fill="#f6fcfb">
@@ -132,7 +145,10 @@ export function SplashScreen() {
             <circle cx="326" cy="556" r="44" />
           </g>
           <g fill="none" stroke="#fff" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M559,566 C556,540 500,538 500,568 C500,598 560,590 560,626 C560,658 504,656 500,630" strokeWidth="15" />
+            <path
+              d="M559,566 C556,540 500,538 500,568 C500,598 560,590 560,626 C560,658 504,656 500,630"
+              strokeWidth="15"
+            />
             <path d="M530,536 L530,664" strokeWidth="12" />
           </g>
         </g>

@@ -86,10 +86,7 @@ const SALIDAS = [
 ];
 
 if (require.main === module) {
-  if (
-    process.argv.includes("--si-falta") &&
-    SALIDAS.every((rel) => fs.existsSync(path.join(raiz, rel)))
-  ) {
+  if (process.argv.includes("--si-falta") && SALIDAS.every((rel) => fs.existsSync(path.join(raiz, rel)))) {
     process.exit(0);
   }
   generar();

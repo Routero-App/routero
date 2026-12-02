@@ -155,9 +155,7 @@ LP.ui = (function () {
     if (vendBtn) {
       var nombreV = ses ? ses.nombre : cfg.vendedorActual || LP.t("app.7") + " " + LP.voc("vendedor");
       var subV = ses ? ses.empresa + " · " + P.perfil().nombre : LP.voc("vendedor", { mayus: true });
-      var etiquetaV = ses
-        ? nombreV + " — " + subV + " " + LP.t("app.6")
-        : nombreV + " — " + subV + " " + LP.t("app.8");
+      var etiquetaV = ses ? nombreV + " — " + subV + " " + LP.t("app.6") : nombreV + " — " + subV + " " + LP.t("app.8");
       vendBtn.textContent = "";
       vendBtn.setAttribute("title", etiquetaV);
       vendBtn.setAttribute("aria-label", etiquetaV);
@@ -267,9 +265,11 @@ LP.ui = (function () {
     var oculta = barraOculta();
     var ancho = esEscritorio();
     var btnMostrar = document.getElementById("btn-mostrar-barra");
-    if (btnMostrar) btnMostrar.setAttribute("aria-expanded", ancho ? (oculta ? "false" : "true") : abierto ? "true" : "false");
+    if (btnMostrar)
+      btnMostrar.setAttribute("aria-expanded", ancho ? (oculta ? "false" : "true") : abierto ? "true" : "false");
     var btnOcultar = document.getElementById("btn-ocultar-barra");
-    if (btnOcultar) btnOcultar.setAttribute("aria-expanded", ancho ? (oculta ? "false" : "true") : abierto ? "true" : "false");
+    if (btnOcultar)
+      btnOcultar.setAttribute("aria-expanded", ancho ? (oculta ? "false" : "true") : abierto ? "true" : "false");
     var btnMas = document.getElementById("btn-mas-menu");
     if (btnMas) btnMas.setAttribute("aria-expanded", abierto ? "true" : "false");
     ["principal", "barra-inferior"].forEach(function (id) {

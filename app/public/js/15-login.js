@@ -1347,18 +1347,19 @@ LP.login = (function () {
   }
   function menuUsuario() {
     document.body.classList.remove("cajon-abierto");
-    var botones = (LP.a11y
-      ? [
-          {
-            texto: LP.a11y.t("a11y.title"),
-            accion: function () {
-              setTimeout(function () {
-                LP.a11y.abrir();
-              }, 0);
+    var botones = (
+      LP.a11y
+        ? [
+            {
+              texto: LP.a11y.t("a11y.title"),
+              accion: function () {
+                setTimeout(function () {
+                  LP.a11y.abrir();
+                }, 0);
+              },
             },
-          },
-        ]
-      : []
+          ]
+        : []
     ).concat([{ texto: LP.t("sync.12") }]);
     LP.ui.modal({
       titulo: LP.t("login.27"),

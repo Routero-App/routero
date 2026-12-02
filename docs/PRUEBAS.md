@@ -18,7 +18,7 @@ cualquier otra petición de red y la cuentan como falla.
 
 ```bash
 # desde app/
-node pruebas/correr.js                       # todas las pruebas de Node (pruebas/prueba_*.js): 45 archivos, ~1 min
+node pruebas/correr.js                       # todas las pruebas de Node (pruebas/prueba_*.js y prueba_*.test.mjs): 50 archivos, ~1 min
 npm run typecheck                            # tipos del esqueleto de Next (next typegen && tsc --noEmit): < 1 s
 npm run typecheck:runtime                    # tipos de los módulos del runtime anotados con JSDoc (tsconfig.runtime.json): < 1 s
 npm run format:check                         # formato de todo el repositorio (Prettier)
@@ -40,7 +40,7 @@ Cada archivo es un programa independiente: imprime `✓` o `✗` por comprobaci�
 Los recorridos de navegador aceptan `index` (la exportación de Next sin minificar, `app/out/index.html`) y `dist` (el archivo
 único, `app/dist/index.html`); los que prueban el sitio publicado arman `dist/sitio` ellos mismos.
 
-## 3. Pruebas de Node de la app (`app/pruebas/prueba_*.js`)
+## 3. Pruebas de Node de la app (`app/pruebas/prueba_*.js` y `prueba_*.test.mjs`)
 
 Cargan los archivos **reales** de `app/public/js/` en un contexto aislado (sin navegador), con IndexedDB y Supabase simulados
 cuando hacen falta.

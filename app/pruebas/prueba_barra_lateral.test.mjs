@@ -163,7 +163,12 @@ function cargarEntorno({ ancho = 1440, storageInicial = {}, throwingStorage = fa
   };
   windowObj.LP = LP;
   vm.createContext(ctx);
-  for (const archivo of ["public/js/03-i18n.js", "public/js/i18n/en.js", "public/js/02-util.js", "public/js/10-app.js"]) {
+  for (const archivo of [
+    "public/js/03-i18n.js",
+    "public/js/i18n/en.js",
+    "public/js/02-util.js",
+    "public/js/10-app.js",
+  ]) {
     vm.runInContext(fs.readFileSync(path.join(RAIZ, archivo), "utf8"), ctx);
   }
   return { ctx, LP, document, elementos, localStorage, windowObj, store };

@@ -29,15 +29,15 @@ or any other) and to everyone who delegates work to one. They take priority over
    - Enforced in CI: `app/pruebas/prueba_sin_html.js` runs `app/herramientas/verificar-sin-html.js`
      (`cd app && node herramientas/verificar-sin-html.js`). Test folders (`pruebas/`) may contain HTML to inspect built pages.
 10. **Replace, don't keep the old way around.**
-   - **No polling.** Never check for changes on a timer (`setInterval` / `setTimeout` loops that re-fetch, "check every N
-     seconds", retry-until-it-shows-up loops). Updates arrive by events: Supabase Realtime, webhooks, or a refetch triggered by the
-     user's own action.
-   - **No fallbacks.** Don't keep a second path "in case the new one fails" (old endpoint, old table, old component, polling as a
-     backup to Realtime, a try-new-then-old chain). There is one way to do each thing.
-   - **No backwards compatibility.** When a feature changes, the new version replaces the old one completely: delete the old code,
-     routes, columns, flags, settings and their tests in the same change. No compatibility shims, adapters, dual reads/writes,
-     deprecated aliases or "legacy" branches. Nothing real runs on Routero yet, so there is no old data or client to protect.
-   - **Prove the new one works.** A replacement is done only when the new feature has its own tests and they pass in CI (or
-     locally with the output, per rule 2), with the evidence from rule 5. If the new version can't be made to work, stop and
-     report it; don't bring the old one back as a fallback.
-   - Any exception (for example, a third-party service that offers no events and can only be polled) needs Matias's OK first.
+    - **No polling.** Never check for changes on a timer (`setInterval` / `setTimeout` loops that re-fetch, "check every N
+      seconds", retry-until-it-shows-up loops). Updates arrive by events: Supabase Realtime, webhooks, or a refetch triggered by the
+      user's own action.
+    - **No fallbacks.** Don't keep a second path "in case the new one fails" (old endpoint, old table, old component, polling as a
+      backup to Realtime, a try-new-then-old chain). There is one way to do each thing.
+    - **No backwards compatibility.** When a feature changes, the new version replaces the old one completely: delete the old code,
+      routes, columns, flags, settings and their tests in the same change. No compatibility shims, adapters, dual reads/writes,
+      deprecated aliases or "legacy" branches. Nothing real runs on Routero yet, so there is no old data or client to protect.
+    - **Prove the new one works.** A replacement is done only when the new feature has its own tests and they pass in CI (or
+      locally with the output, per rule 2), with the evidence from rule 5. If the new version can't be made to work, stop and
+      report it; don't bring the old one back as a fallback.
+    - Any exception (for example, a third-party service that offers no events and can only be polled) needs Matias's OK first.

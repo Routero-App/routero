@@ -39,7 +39,7 @@
   --info: #1E56C5; --info-suave: #E8F0FE; --info-texto: #1A49A8;
   --borde: #DFE4EC;
   --borde-suave: #EBF0F5;
-  --texto: #0F172A; --texto-2: #475569; --texto-3: #64748B;
+  --texto: #0F172A; --texto-2: #475569; --texto-3: #586880;
   --sombra: 0 1px 2px rgba(15, 30, 51, 0.04), 0 4px 12px rgba(15, 30, 51, 0.03);
   --sombra-elevada: 0 16px 40px rgba(15, 30, 51, 0.16);
   --r1: 6px; --r2: 10px; --r3: 14px; --r4: 999px;
@@ -318,6 +318,9 @@ body.listo .cargando {
   align-items: center;
   justify-content: center;
 }
+.vend-avatar::before {
+  content: attr(data-inicial);
+}
 .vend-info {
   min-width: 0;
   flex: 1;
@@ -350,7 +353,13 @@ body.listo .cargando {
   flex-direction: column;
   min-height: 100vh;
   min-height: 100dvh;
-  transition: margin-left 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* The content only slides when the user shows/hides the sidebar (desktop). Below 1024px the margin is 0, so crossing the breakpoint
+   (window resize, rotation) must not animate it: the old 244px margin would push the page sideways while it eases out. */
+@media (min-width: 1024px) {
+  .principal {
+    transition: margin-left 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
 }
 /* No slide while the app is starting: the saved hidden/visible sidebar state is applied at load and must not animate (the leading html raises the specificity above the
    hidden/drawer states, which set their own transitions). */

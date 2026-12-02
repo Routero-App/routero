@@ -358,10 +358,10 @@
       '<button type="button" class="btn btn-secundario pos-mas-btn" id="pos-mas" data-a="mas-opciones" aria-expanded="' +
       (masAbierto ? "true" : "false") +
       '" aria-controls="pos-mas-panel">' +
-      IC.mas +
-      "<span>" +
+      (masAbierto ? IC.menos : IC.mas) +
+      " " +
       LP.t("pos.mas") +
-      "</span></button>" +
+      "</button>" +
       '<div class="t-monto-col"><span class="etq">' +
       LP.t("pos.34") +
       '</span><span class="monto" id="t-total"></span><div class="saldo-linea" id="t-saldo"></div></div></div>' +
@@ -483,10 +483,11 @@
   }
 
   function pintarCliente() {
-    var c = cliente();
+    var c = cliente() || { id: "CL-0000", nombre: LP.t("pos.33"), direccion: "", zona: "", formaPago: "" };
     var saldo = D.saldoCliente(c.id),
       favor = D.aFavorCliente(c.id);
     var el = raiz.querySelector("#pos-cliente");
+    if (!el) return;
     el.innerHTML =
       '<button type="button" class="cliente-sel" data-a="cliente" id="pos-btn-cliente">' +
       IC.persona +
@@ -927,7 +928,8 @@
       } else if (a === "mas-opciones") {
         masAbierto = !masAbierto;
         btn.setAttribute("aria-expanded", masAbierto ? "true" : "false");
-        btn.firstChild.outerHTML = masAbierto ? IC.menos : IC.mas;
+        var ico = btn.querySelector("svg");
+        if (ico) ico.outerHTML = masAbierto ? IC.menos : IC.mas;
         raiz.querySelector("#pos-mas-panel").hidden = !masAbierto;
         raiz.querySelector("#pos").classList.toggle("pos-mas-abierto", masAbierto);
       } else if (a === "usar-fecha") {

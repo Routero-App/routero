@@ -273,11 +273,7 @@ LP.a11y = (function () {
       p = "a11y" + n + "-",
       a = dar();
     el.innerHTML =
-      (conTitulo === false ? "" : '<div class="tarjeta-cab"><div><h3>' + esc(t("a11y.title")) + "</h3></div></div>") +
-      '<div class="a11y-panel"><p class="sub">' +
-      esc(t("a11y.intro")) +
-      "</p>" +
-      '<fieldset class="a11y-grupo"><legend>' +
+      '<div class="a11y-panel"><fieldset class="a11y-grupo"><legend>' +
       esc(t("a11y.text")) +
       "</legend>" +
       '<div class="a11y-pasos">' +
@@ -338,6 +334,23 @@ LP.a11y = (function () {
       '<div class="fila-entre mt"><button type="button" class="btn" data-a11y-reiniciar>' +
       esc(t("a11y.reset")) +
       '</button><span class="sub a11y-guardado" role="status" aria-live="polite"></span></div></div>';
+    var panelEl = el.querySelector(".a11y-panel");
+    var pIntro = document.createElement("p");
+    pIntro.className = "sub";
+    pIntro.textContent = t("a11y.intro");
+    if (conTitulo === false) {
+      if (panelEl) panelEl.insertBefore(pIntro, panelEl.firstChild);
+    } else {
+      var cabEl = document.createElement("div");
+      cabEl.className = "tarjeta-cab";
+      var wrapEl = document.createElement("div");
+      var h3El = document.createElement("h3");
+      h3El.textContent = t("a11y.title");
+      wrapEl.appendChild(h3El);
+      wrapEl.appendChild(pIntro);
+      cabEl.appendChild(wrapEl);
+      el.insertBefore(cabEl, panelEl);
+    }
     var estado = el.querySelector(".a11y-guardado");
     function refrescarControles(v) {
       todos('input[type="radio"]', el).forEach(function (r) {
@@ -554,6 +567,13 @@ LP.a11y = (function () {
     if (f) f.setAttribute("aria-label", t("a11y.open"));
   }
 
+  function sincronizarAccesoBarra() {
+    var b = por("a11y-abrir");
+    if (!b) return;
+    var tieneConfig = !!(LP.permisos && LP.permisos.puede && LP.permisos.puede("ver:config"));
+    b.hidden = tieneConfig;
+  }
+
   /* ---------- Piezas fijas de la página ---------- */
   function montar() {
     var app = por("app");
@@ -575,11 +595,11 @@ LP.a11y = (function () {
       });
       app.insertBefore(s, app.firstChild);
     }
-    // Menú lateral con nombre propio y botón de accesibilidad (para todos los perfiles, tengan o no Configuración)
+    // Menú lateral con nombre propio y acceso de accesibilidad solo para perfiles sin Configuración
     var nav = por("nav-lateral");
     if (nav && !nav.getAttribute("aria-label")) nav.setAttribute("aria-label", t("a11y.nav"));
-    var barra = por("barra");
-    if (barra && !por("a11y-abrir")) {
+    var pie = por("barra-pie") || por("barra");
+    if (pie && !por("a11y-abrir")) {
       var b = document.createElement("button");
       b.type = "button";
       b.id = "a11y-abrir";
@@ -589,8 +609,11 @@ LP.a11y = (function () {
         document.body.classList.remove("cajon-abierto");
         abrir();
       });
-      barra.appendChild(b);
+      var salirBtn = por("btn-salir");
+      if (salirBtn && salirBtn.parentNode === pie) pie.insertBefore(b, salirBtn);
+      else pie.appendChild(b);
     }
+    sincronizarAccesoBarra();
     // Botón flotante en la pantalla de inicio de sesión (sirve antes de entrar)
     if (!por("a11y-login-boton")) {
       var f = document.createElement("button");
@@ -679,5 +702,6 @@ LP.a11y = (function () {
     estado: estado,
     sincronizarIdioma: sincronizarIdioma,
     sincronizarCapas: sincronizarCapas,
+    sincronizarAccesoBarra: sincronizarAccesoBarra,
   };
 })();

@@ -3,11 +3,18 @@
    into dist/sitio, and copied into the native app (app-nativa/www). No server, no API routes, no image optimization. */
 // @ts-check
 
+import fs from "node:fs";
+import path from "node:path";
+
+const turbopackRoot = fs.existsSync(path.join(import.meta.dirname, "..", "node_modules"))
+  ? path.resolve(import.meta.dirname, "..")
+  : import.meta.dirname;
+
 /** @type {import('next').NextConfig} */
 const config = {
   output: "export",
   turbopack: {
-    root: import.meta.dirname,
+    root: turbopackRoot,
   },
   images: { unoptimized: true },
   poweredByHeader: false,
@@ -16,6 +23,7 @@ const config = {
   // `npm run dev` only: no Next.js "N" badge in the bottom-left corner (it covered the sidebar's Accessibility button). Compile and
   // runtime errors are still shown. The published site never has it (static export, no Next.js runtime). The sales site does the same.
   devIndicators: false,
+  allowedDevOrigins: ["**.run.app", "**.localhost", "localhost", "127.0.0.1"],
 };
 
 export default config;

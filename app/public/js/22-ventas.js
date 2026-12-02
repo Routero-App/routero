@@ -404,23 +404,31 @@
       .sort(function (a, b) {
         return ultimoPedido.get(a.id).localeCompare(ultimoPedido.get(b.id));
       });
-    el.querySelector("#v-inactivos").innerHTML = clientes.length
-      ? "<ul>" +
-        clientes
-          .map(function (c) {
-            return (
-              '<li><a href="#/clientes/' +
-              encodeURIComponent(c.id) +
-              '">' +
-              esc(LP.t.val(c.nombre)) +
-              "</a> · " +
-              esc(U.fechaCorta(ultimoPedido.get(c.id))) +
-              "</li>"
-            );
-          })
-          .join("") +
-        "</ul>"
-      : '<p class="sub">' + LP.t("ven.v") + "</p>";
+    var contInactivos = el.querySelector("#v-inactivos");
+    if (clientes.length) {
+      var lista = document.createElement("div");
+      lista.className = "lista-filas";
+      clientes.forEach(function (c) {
+        var a = document.createElement("a");
+        a.className = "fila-lista";
+        a.href = "#/clientes/" + encodeURIComponent(c.id);
+        var nom = document.createElement("span");
+        nom.classList.add("nombre-fila", "crece");
+        nom.textContent = LP.t.val(c.nombre);
+        var fch = document.createElement("span");
+        fch.classList.add("sub", "num");
+        fch.textContent = U.fechaCorta(ultimoPedido.get(c.id));
+        a.appendChild(nom);
+        a.appendChild(fch);
+        lista.appendChild(a);
+      });
+      contInactivos.replaceChildren(lista);
+    } else {
+      var vacio = document.createElement("p");
+      vacio.className = "sub";
+      vacio.textContent = LP.t("ven.v");
+      contInactivos.replaceChildren(vacio);
+    }
   }
 
   /* ------------------------------------------------------------------

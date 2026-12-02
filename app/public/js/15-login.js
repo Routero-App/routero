@@ -797,7 +797,8 @@ LP.login = (function () {
     cuenta.href = "legal/eliminar-cuenta.html";
     cuenta.className = "btn";
     cuenta.textContent = LP.t("cuenta.bcuenta");
-    el.appendChild(cuenta);
+    var pie = el.querySelector(".login-pie") || el;
+    pie.appendChild(cuenta);
     el.querySelector("#lg-salir").onclick = salir;
     function seguir(accion, b, t) {
       var actor = sesionAuth.user.id,
@@ -1307,23 +1308,58 @@ LP.login = (function () {
   }
 
   /* ---------- barra lateral y menú de usuario ---------- */
+  function crearIconoSalir() {
+    var ns = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("class", "ic");
+    svg.setAttribute("width", "18");
+    svg.setAttribute("height", "18");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+    var p = document.createElementNS(ns, "path");
+    p.setAttribute("d", "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9");
+    svg.appendChild(p);
+    return svg;
+  }
   function alMostrar() {
     if (!activo || !sesion) return;
-    var aside = document.getElementById("barra");
-    if (aside && !document.getElementById("btn-salir")) {
+    var pie = document.getElementById("barra-pie") || document.getElementById("barra");
+    if (pie && !document.getElementById("btn-salir")) {
       var b = document.createElement("button");
       b.type = "button";
       b.id = "btn-salir";
       b.className = "btn-salir";
-      b.textContent = LP.t("leg.i");
+      b.appendChild(crearIconoSalir());
+      var sp = document.createElement("span");
+      sp.textContent = LP.t("leg.i");
+      b.appendChild(sp);
       b.onclick = salir;
-      aside.appendChild(b);
+      pie.appendChild(b);
     }
-    document.getElementById("vendedor-actual").onclick = menuUsuario;
+    var vend = document.getElementById("vendedor-actual");
+    if (vend) vend.onclick = menuUsuario;
+    if (LP.a11y && LP.a11y.sincronizarAccesoBarra) LP.a11y.sincronizarAccesoBarra();
   }
   function menuUsuario() {
     document.body.classList.remove("cajon-abierto");
-    var botones = [{ texto: LP.t("sync.12") }];
+    var botones = (LP.a11y
+      ? [
+          {
+            texto: LP.a11y.t("a11y.title"),
+            accion: function () {
+              setTimeout(function () {
+                LP.a11y.abrir();
+              }, 0);
+            },
+          },
+        ]
+      : []
+    ).concat([{ texto: LP.t("sync.12") }]);
     LP.ui.modal({
       titulo: LP.t("login.27"),
       html:

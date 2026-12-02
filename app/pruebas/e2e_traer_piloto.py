@@ -59,7 +59,8 @@ def correr(nombre, url, nav):
     assert pg.evaluate(SEMBRAR, N) == N
     antes_piloto = pg.evaluate(LEER_PILOTO)
     L.entrar(pg, url, "dueno@x.com", "clave1234"); pg.wait_for_selector("body.listo"); pg.wait_for_selector("#nav-lateral .nav-item")
-    pg.evaluate("() => { location.hash = '#/config' }"); pg.wait_for_selector("#sec-traer-piloto")
+    pg.evaluate("() => { location.hash = '#/config' }"); pg.wait_for_selector(".cfg-nav a[data-sec='traer-piloto']")
+    pg.click(".cfg-nav a[data-sec='traer-piloto']"); pg.wait_for_selector("#sec-traer-piloto")
     expect(pg.locator("#sec-traer-piloto")).to_contain_text("Traer datos del piloto")
     paso("Configuración muestra la tarjeta «Traer datos del piloto» al dueño (config:empresa)")
     pg.click("#tp-abrir"); pg.wait_for_selector("#tp-origen"); pg.wait_for_selector("#tp-leer"); pg.wait_for_selector("#tp-archivo", state="attached")

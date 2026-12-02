@@ -73,7 +73,7 @@
     },
     "app/public/js/10-app.js": {
       "tipo": "deuda",
-      "cuenta": 98,
+      "cuenta": 90,
       "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
     },
     "app/public/js/11-comunes.js": {
@@ -118,7 +118,7 @@
     },
     "app/public/js/18-accesibilidad.js": {
       "tipo": "deuda",
-      "cuenta": 34,
+      "cuenta": 31,
       "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
     },
     "app/public/js/18-suscripciones.js": {
@@ -133,8 +133,8 @@
     },
     "app/public/js/20-inicio.js": {
       "tipo": "deuda",
-      "cuenta": 90,
-      "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
+      "cuenta": 1,
+      "motivo": "Only mounts LP.comun.bloquePrueba() via innerHTML; the rest of the Executive Dashboard uses native DOM and SVG calls."
     },
     "app/public/js/20-panel.js": {
       "tipo": "deuda",
@@ -143,12 +143,12 @@
     },
     "app/public/js/21-pos.js": {
       "tipo": "deuda",
-      "cuenta": 198,
+      "cuenta": 197,
       "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
     },
     "app/public/js/22-ventas.js": {
       "tipo": "deuda",
-      "cuenta": 228,
+      "cuenta": 220,
       "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
     },
     "app/public/js/23-clientes.js": {
@@ -188,7 +188,7 @@
     },
     "app/public/js/28-config.js": {
       "tipo": "deuda",
-      "cuenta": 284,
+      "cuenta": 280,
       "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
     },
     "app/public/js/28-personalizar.js": {
@@ -233,13 +233,8 @@
     },
     "app/src/legal/render.tsx": {
       "tipo": "deuda",
-      "cuenta": 6,
-      "motivo": "The <head> of the four legal pages is a string (doctype, meta, title, style). Convert to JSX like eliminarCuenta.tsx (changes the page start that prueba_legal_paginas.js pins)."
-    },
-    "app/src/shell/marcado.ts": {
-      "tipo": "deuda",
-      "cuenta": 4,
-      "motivo": "The app shell markup (splash, loading screen, sidebar/layout) as HTML strings. Convert to .tsx components."
+      "cuenta": 1,
+      "motivo": "The <!doctype html> line prepended to JSX legal page output (React cannot write doctype directly)."
     },
     "venta/build.js": {
       "tipo": "excepcion",

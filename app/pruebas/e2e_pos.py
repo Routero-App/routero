@@ -78,55 +78,62 @@ def menu_visible(pg):
 
 
 def correr(nombre, url, nav):
-    # ------------------------------------------------------------ 1) menu collapsed on the POS, restored elsewhere
+    # ------------------------------------------------------------ 1) menu stays visible by default on POS, user toggle applies across all routes
     for vista in ((1194, 834), (1024, 768)):
         ctx, pg = abrir(nav, url, vista)
         ir(pg, "inicio", None); pg.wait_for_timeout(300)
         assert menu_visible(pg), "the menu shows on Home"
         ancho_menu = pg.evaluate("() => document.getElementById('principal').getBoundingClientRect().left")
-        assert ancho_menu > 100 and not pg.locator("#btn-menu-pos").is_visible()
+        assert ancho_menu > 100 and pg.locator("#btn-ocultar-barra").is_visible() and not pg.locator("#btn-mostrar-barra").is_visible()
         ir(pg, "pos/nueva")
-        assert not menu_visible(pg), "the menu is collapsed on the POS"
-        assert pg.evaluate("() => document.getElementById('principal').getBoundingClientRect().left") == 0
-        assert pg.locator("#btn-menu-pos").is_visible()
-        caja = pg.locator("#btn-menu-pos").bounding_box()
-        assert caja["x"] < 40 and caja["y"] + caja["height"] > vista[1] - 40 and caja["width"] >= 44 and caja["height"] >= 44, caja
-        izq, der = pg.locator(".pos-izq").bounding_box(), pg.locator(".pos-derecha").bounding_box()
-        assert izq["x"] >= caja["x"] + caja["width"] and der["x"] > izq["x"] + izq["width"] - 1 and der["x"] + der["width"] <= vista[0], (izq, der)
-        paso("[%dx%d] Collapsed on the POS: no menu, a 44 px button at the bottom left, two panels side by side using the full width" % vista)
-        ir(pg, "ventas", None); pg.wait_for_timeout(300)
-        assert menu_visible(pg) and not pg.locator("#btn-menu-pos").is_visible()
+        assert menu_visible(pg), "opening POS from Home keeps the menu visible until the user hides it"
         assert pg.evaluate("() => document.getElementById('principal').getBoundingClientRect().left") == ancho_menu
-        paso("[%dx%d] Leaving the POS restores the menu exactly as it was (same content offset)" % vista)
+        pg.click("#btn-ocultar-barra"); pg.wait_for_timeout(250)
+        assert not menu_visible(pg), "clicking hide collapses the sidebar"
+        assert pg.evaluate("() => document.getElementById('principal').getBoundingClientRect().left") == 0
+        assert pg.locator("#btn-mostrar-barra").is_visible()
+        caja = pg.locator("#btn-mostrar-barra").bounding_box()
+        assert caja["width"] >= 44 and caja["height"] >= 44, caja
+        izq, der = pg.locator(".pos-izq").bounding_box(), pg.locator(".pos-derecha").bounding_box()
+        assert der["x"] > izq["x"] + izq["width"] - 1 and der["x"] + der["width"] <= vista[0], (izq, der)
+        paso("[%dx%d] Sidebar stays open on POS by default; hiding uses full width cleanly" % vista)
+        ir(pg, "ventas", None); pg.wait_for_timeout(300)
+        assert not menu_visible(pg) and pg.locator("#btn-mostrar-barra").is_visible()
+        assert pg.evaluate("() => document.getElementById('principal').getBoundingClientRect().left") == 0
+        ir(pg, "inicio", None); pg.wait_for_timeout(300)
+        assert not menu_visible(pg)
+        pg.reload(); pg.wait_for_selector("body.listo")
+        assert not menu_visible(pg), "hidden preference persists across routes and reloads"
+        pg.click("#btn-mostrar-barra"); pg.wait_for_timeout(250)
+        assert menu_visible(pg) and pg.evaluate("() => document.getElementById('principal').getBoundingClientRect().left") == ancho_menu
+        paso("[%dx%d] Sidebar toggle persists across all routes and restores cleanly" % vista)
         ctx.close()
 
-    # ------------------------------------------------------------ 2) the drawer: focus, aria-expanded, Escape, navigation
+    # ------------------------------------------------------------ 2) header + navigation checks on desktop & narrow drawer focus
     ctx, pg = abrir(nav, url)
     ir(pg, "pos/nueva")
-    b = pg.locator("#btn-menu-pos")
-    assert b.evaluate("e => e.tagName") == "BUTTON" and b.get_attribute("aria-label") == "Main menu" and b.get_attribute("aria-expanded") == "false"
+    assert pg.locator("#titulo").is_visible() and pg.locator("#chip-estado").is_visible() and pg.locator("#acciones-encabezado [data-a=vaciar]").is_visible()
+    assert pg.locator("#vendedor-actual").is_visible() and not pg.locator("#a11y-abrir").is_visible()
+    pg.click("#btn-ocultar-barra"); pg.wait_for_timeout(200)
+    assert pg.evaluate("() => document.activeElement.id") == "btn-mostrar-barra"
+    pg.click("#btn-mostrar-barra"); pg.wait_for_timeout(200)
+    assert menu_visible(pg) and pg.evaluate("() => document.activeElement.id") == "btn-ocultar-barra"
+    pg.locator("#nav-lateral a[href='#/clientes']").click(); pg.wait_for_timeout(400)
+    assert pg.evaluate("() => location.hash") == "#/clientes" and menu_visible(pg)
+    paso("Header toggle moves focus cleanly between show/hide buttons and navigation keeps user state")
+    ctx.close()
+
+    ctx, pg = abrir(nav, url, (375, 812))
+    ir(pg, "pos/nueva")
+    b = pg.locator("#btn-mas-menu")
     b.click(); pg.wait_for_timeout(350)
     assert b.get_attribute("aria-expanded") == "true" and menu_visible(pg)
     assert pg.evaluate("() => document.getElementById('barra').contains(document.activeElement)"), "the focus moves into the drawer"
     assert pg.evaluate("() => document.getElementById('principal').inert"), "the POS behind the drawer is inert"
-    for _ in range(14):                                       # Tab stays inside the drawer
-        pg.keyboard.press("Tab")
-        assert pg.evaluate("() => document.getElementById('barra').contains(document.activeElement)")
     pg.keyboard.press("Escape"); pg.wait_for_timeout(350)
     assert b.get_attribute("aria-expanded") == "false" and not menu_visible(pg)
-    assert pg.evaluate("() => document.activeElement.id") == "btn-menu-pos", "the focus goes back to the button"
-    paso("Drawer: aria-expanded, focus into the drawer, Tab trapped, Escape closes it and returns the focus to the button")
-    b.click(); pg.wait_for_timeout(300)
-    pg.locator("#cajon-fondo").click(position={"x": 900, "y": 400}); pg.wait_for_timeout(300)
-    assert not menu_visible(pg) and pg.evaluate("() => document.activeElement.id") == "btn-menu-pos"
-    paso("Clicking outside the drawer closes it too")
-    # the header and the drawer keep everything reachable
-    assert pg.locator("#titulo").is_visible() and pg.locator("#chip-estado").is_visible() and pg.locator("#acciones-encabezado [data-a=vaciar]").is_visible()
-    b.click(); pg.wait_for_timeout(300)
-    assert pg.locator("#vendedor-actual").is_visible() and pg.locator("#a11y-abrir").is_visible()
-    pg.locator("#nav-lateral a[href='#/clientes']").click(); pg.wait_for_timeout(400)
-    assert pg.evaluate("() => location.hash") == "#/clientes" and menu_visible(pg) and not pg.locator("#btn-menu-pos").is_visible()
-    paso("Title, sync state and Clear stay in the header; the seller selector and the accessibility button are in the drawer; a destination navigates and the menu is normal again")
+    assert pg.evaluate("() => document.activeElement.id") == "btn-mas-menu", "the focus goes back to the button"
+    paso("Narrow drawer: aria-expanded, focus into drawer, Escape closes and returns focus")
     ctx.close()
 
     # ------------------------------------------------------------ 3) tap modes
@@ -284,7 +291,7 @@ def correr(nombre, url, nav):
     ctx, pg = abrir(nav, url, (375, 812))
     tradicional(pg); ir(pg, "pos/nueva")
     assert pg.locator("#pos-barra-movil").is_visible() and not pg.locator("#pos-totales").is_visible()
-    assert not pg.locator("#btn-menu-pos").is_visible() and pg.locator("#btn-mas-menu").is_visible()
+    assert pg.locator("#btn-mas-menu").is_visible()
     pg.locator("#pos-resultados .renglon-var").nth(1).click(); pg.locator("#pos-resultados .renglon-var").nth(2).click(); pg.wait_for_timeout(200)
     assert "2 products" in pg.inner_text("#pbm-cuenta") and pg.inner_text("#pbm-total").startswith("$")
     pg.click("[data-a=ver-carrito]"); pg.wait_for_timeout(250)

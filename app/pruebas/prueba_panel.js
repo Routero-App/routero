@@ -168,13 +168,13 @@ function tick() {
       var h = ctx.LP.panel.html(d);
       assert(h.includes("<th>Alertas de precio</th>"));
       assert(h.includes("<td>3</td>"));
-      assert(!h.includes('<div class="sub">Alertas de precio</div>'), "sin ventas con alerta no hay tarjeta");
+      assert(!h.includes('<span class="etq">Alertas de precio</span>'), "sin ventas con alerta no hay tarjeta");
       var con = JSON.parse(JSON.stringify(d));
       con.resumen.precio_sin_lista = 3;
       h = ctx.LP.panel.html(con);
-      assert(h.includes('<div class="sub">Alertas de precio</div><div class="num">3</div>'));
+      assert(h.includes('<span class="etq">Alertas de precio</span><span class="valor num">3</span>'));
       ctx.LP.i18n.cambiar("en");
-      assert(ctx.LP.panel.html(con).includes('<div class="sub">Price alerts</div><div class="num">3</div>'));
+      assert(ctx.LP.panel.html(con).includes('<span class="etq">Price alerts</span><span class="valor num">3</span>'));
       ctx.LP.i18n.cambiar("es");
     }
   );

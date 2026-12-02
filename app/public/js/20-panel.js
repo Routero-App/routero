@@ -14,7 +14,13 @@
     return (!LP.pers || LP.pers.modulo(k)) && (!datos.modulos || datos.modulos[k] !== false);
   }
   function tarjeta(t, v) {
-    return '<div class="tarjeta"><div class="sub">' + esc(t) + '</div><div class="num">' + esc(v) + "</div></div>";
+    return (
+      '<div class="tarjeta indicador"><span class="etq">' +
+      esc(t) +
+      '</span><span class="valor num">' +
+      esc(v) +
+      "</span></div>"
+    );
   }
   function tabla(filas, clave, d) {
     var cobra = modulo("cobros", d),
@@ -22,7 +28,7 @@
     var h = "<h2>" + LP.t("panel.1") + " " + esc(LP.voc(clave)) + "</h2>";
     if (!filas.length) return h + '<p class="sub">' + LP.t("panel.2") + "</p>";
     h +=
-      '<div style="overflow-x:auto;max-width:100%" tabindex="0" role="region" aria-label="' +
+      '<div class="tabla-env" tabindex="0" role="region" aria-label="' +
       esc(LP.t("panel.res", { x: LP.voc(clave) })) +
       '"><table class="tabla"><thead><tr>' +
       "<th>" +

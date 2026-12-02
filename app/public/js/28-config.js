@@ -192,38 +192,43 @@
     return lista;
   }
 
-  function irASeccion(el, id, suave) {
-    var objetivo = el.querySelector("#sec-" + id);
-    if (!objetivo) return;
-    var enc = document.querySelector(".encabezado"),
-      tira =
-        window.matchMedia && window.matchMedia("(max-width: 1023px)").matches ? el.querySelector(".cfg-nav") : null;
-    var fijo = enc && getComputedStyle(enc).position === "sticky";
-    var y =
-      objetivo.getBoundingClientRect().top +
-      window.pageYOffset -
-      (fijo ? enc.offsetHeight : 0) -
-      (tira ? tira.offsetHeight : 0) -
-      12;
-    try {
-      window.scrollTo({ top: Math.max(0, y), behavior: suave ? "smooth" : "auto" });
-    } catch (e) {
-      window.scrollTo(0, Math.max(0, y));
+  function resolverSeccion(grupos, solicitada) {
+    var i, j;
+    if (solicitada) {
+      for (i = 0; i < grupos.length; i++) {
+        for (j = 0; j < grupos[i].secs.length; j++) {
+          if (grupos[i].secs[j][0] === solicitada) return solicitada;
+        }
+      }
     }
+    return grupos[0] && grupos[0].secs[0] ? grupos[0].secs[0][0] : null;
   }
+
+  function buscarGrupo(grupos, id) {
+    var i, j;
+    for (i = 0; i < grupos.length; i++) {
+      for (j = 0; j < grupos[i].secs.length; j++) {
+        if (grupos[i].secs[j][0] === id) return grupos[i];
+      }
+    }
+    return grupos[0] || null;
+  }
+
   function marcarActiva(el, id) {
     Array.prototype.forEach.call(el.querySelectorAll(".cfg-nav-item"), function (a) {
       var si = a.getAttribute("data-sec") === id;
       a.classList.toggle("activo", si);
       if (si) {
-        a.setAttribute("aria-current", "true");
+        a.setAttribute("aria-current", "page");
         var tira = a.closest(".cfg-nav");
-        if (tira && tira.scrollWidth > tira.clientWidth) tira.scrollLeft = a.offsetLeft - 16;
+        if (tira && tira.scrollWidth > tira.clientWidth) tira.scrollLeft = Math.max(0, a.offsetLeft - 16);
       } else a.removeAttribute("aria-current");
     });
   }
 
   LP.pantallas.config = {
+    resolverSeccion: resolverSeccion,
+    buscarGrupo: buscarGrupo,
     render: function (el, args) {
       var SEC = seccionesVisibles();
       if (args[0] === "traer-piloto" && LP.login && LP.login.activo) return LP.traerPiloto.pantalla(el);
@@ -262,35 +267,72 @@
           );
         }).join("") +
         "</nav>" +
-        '<div class="cfg-cuerpo">' +
-        G.map(function (g) {
-          return (
-            '<div class="cfg-grupo' +
-            (g.peligro ? " peligro" : "") +
-            '" id="grp-' +
-            g.id +
-            '">' +
-            '<div class="cfg-grupo-cab"><span class="cfg-grupo-ico">' +
-            ico(ICONOS[ICONO_GRUPO[g.id]] || ICONOS.acerca) +
-            "</span><div><h2>" +
-            esc(g.titulo) +
-            "</h2>" +
-            (g.sub ? '<p class="sub">' + esc(g.sub) + "</p>" : "") +
-            "</div></div>" +
-            g.secs
-              .map(function (s) {
-                return '<section class="tarjeta" id="sec-' + s[0] + '"></section>';
-              })
-              .join("") +
-            "</div>"
-          );
-        }).join("") +
-        "</div></div>";
-      SEC.forEach(function (s) {
-        pintarSeccion(el, s[0]);
-      });
+        '<div class="cfg-cuerpo" id="cfg-panel-host"></div></div>';
 
-      // The section strip (iPad portrait / phone) sticks right under the header when the header is sticky, else at the very top
+      var host = el.querySelector("#cfg-panel-host");
+      var activa = null;
+
+      function mostrarSeccion(id, opts) {
+        opts = opts || {};
+        var destino = resolverSeccion(G, id);
+        if (!destino || !host) return;
+        if (activa === "empresa" && destino !== "empresa" && LP.marca && LP.marca.vistaPrevia) {
+          LP.marca.vistaPrevia(null);
+        }
+        activa = destino;
+        var grupo = buscarGrupo(G, destino);
+        host.textContent = "";
+        var wrap = document.createElement("div");
+        wrap.className = "cfg-grupo" + (grupo && grupo.peligro ? " peligro" : "");
+        if (grupo) wrap.id = "grp-" + grupo.id;
+
+        if (grupo) {
+          var cabG = document.createElement("div");
+          cabG.className = "cfg-grupo-cab";
+          cabG.innerHTML =
+            '<span class="cfg-grupo-ico">' +
+            ico(ICONOS[ICONO_GRUPO[grupo.id]] || ICONOS.acerca) +
+            "</span><div><h2>" +
+            esc(grupo.titulo) +
+            "</h2>" +
+            (grupo.sub ? '<p class="sub">' + esc(grupo.sub) + "</p>" : "") +
+            "</div>";
+          wrap.appendChild(cabG);
+        }
+
+        var sec = document.createElement("section");
+        sec.className = "tarjeta cfg-panel";
+        sec.id = "sec-" + destino;
+        wrap.appendChild(sec);
+        host.appendChild(wrap);
+
+        pintarSeccion(el, destino);
+        marcarActiva(el, destino);
+
+        if (opts.actualizarUrl) {
+          try {
+            history.replaceState(null, "", "#/config/" + destino);
+          } catch (e) {
+            /* sin history API */
+          }
+        }
+        if (opts.subir) {
+          try {
+            window.scrollTo({ top: 0, behavior: "auto" });
+          } catch (e1) {
+            window.scrollTo(0, 0);
+          }
+        }
+        if (opts.enfocar) {
+          sec.setAttribute("tabindex", "-1");
+          try {
+            sec.focus({ preventScroll: true });
+          } catch (e2) {
+            /* navegador antiguo */
+          }
+        }
+      }
+
       var tope = function () {
         var enc = document.querySelector(".encabezado"),
           fijo = enc && getComputedStyle(enc).position === "sticky";
@@ -299,73 +341,22 @@
       tope();
       window.addEventListener("resize", tope);
 
-      // Menu: jumps to the section without re-rendering the screen (nothing typed in another card is lost)
       Array.prototype.forEach.call(el.querySelectorAll(".cfg-nav-item"), function (a) {
         a.addEventListener("click", function (ev) {
           if (ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
           ev.preventDefault();
           var id = a.getAttribute("data-sec");
-          try {
-            history.replaceState(null, "", "#/config/" + id);
-          } catch (e) {
-            /* no history API: just scroll */
-          }
-          marcarActiva(el, id);
-          fijadaHasta = Date.now() + 1200; // while scrolling, the menu stays on the chosen section
-          irASeccion(el, id, true);
-          var sec = el.querySelector("#sec-" + id);
-          if (sec) {
-            sec.setAttribute("tabindex", "-1");
-            try {
-              sec.focus({ preventScroll: true });
-            } catch (e2) {
-              /* old browser */
-            }
-          }
+          mostrarSeccion(id, { actualizarUrl: id !== "traer-piloto", subir: true, enfocar: true });
         });
       });
-      // The section on screen is highlighted in the menu
-      var primera = G[0] && G[0].secs[0] ? G[0].secs[0][0] : null,
-        fijadaHasta = args[0] ? Date.now() + 1200 : 0;
-      marcarActiva(el, args[0] || primera);
-      if ("IntersectionObserver" in window) {
-        var visibles = {};
-        var obs = new IntersectionObserver(
-          function (entradas) {
-            entradas.forEach(function (e) {
-              visibles[e.target.id.slice(4)] = e.isIntersecting;
-            });
-            if (Date.now() < fijadaHasta) return;
-            var orden = SEC.map(function (s) {
-              return s[0];
-            }).filter(function (id) {
-              return visibles[id];
-            });
-            if (!orden.length) return;
-            // At the end of the page the last cards never reach the top: highlight the last visible one
-            var alFinal = window.innerHeight + window.pageYOffset >= document.documentElement.scrollHeight - 4;
-            marcarActiva(el, alFinal ? orden[orden.length - 1] : orden[0]);
-          },
-          { rootMargin: "-140px 0px -55% 0px" }
-        );
-        Array.prototype.forEach.call(el.querySelectorAll("section[id^='sec-']"), function (sec) {
-          obs.observe(sec);
-        });
-        var alIrseObs = function () {
-          obs.disconnect();
-          window.removeEventListener("hashchange", alIrseObs);
-        };
-        window.addEventListener("hashchange", alIrseObs);
-      }
+
+      mostrarSeccion(args[0], { actualizarUrl: false, subir: false, enfocar: false });
+
       var alIrse = function () {
         window.removeEventListener("resize", tope);
         window.removeEventListener("hashchange", alIrse);
       };
       window.addEventListener("hashchange", alIrse);
-      if (args[0])
-        setTimeout(function () {
-          irASeccion(el, args[0], false);
-        }, 30);
     },
   };
 
@@ -406,8 +397,9 @@
   }
 
   function pintarSeccion(raiz, id) {
-    var el = raiz.querySelector("#sec-" + id),
-      cfg = D.config();
+    var el = raiz.querySelector("#sec-" + id);
+    if (!el) return;
+    var cfg = D.config();
     var f = SECCIONES_FN[id];
     if (f) f(el, cfg);
   }

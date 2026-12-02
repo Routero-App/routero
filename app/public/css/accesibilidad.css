@@ -71,24 +71,30 @@
 }
 
 .btn-a11y {
+  width: 100%;
+  margin: 0;
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 8px 12px 0;
   min-height: 48px;
-  padding: 0 14px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  background: transparent;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
   color: var(--barra-texto);
   border-radius: var(--r2);
   cursor: pointer;
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-weight: 600;
   text-align: left;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 .btn-a11y:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.22);
   color: #fff;
+}
+.btn-a11y[hidden] {
+  display: none;
 }
 .a11y-login-boton {
   position: fixed;
@@ -115,12 +121,18 @@
 .a11y-panel {
   max-width: 720px;
 }
+.cfg-panel .a11y-panel {
+  max-width: 100%;
+}
 .a11y-grupo {
   border: 1px solid var(--borde);
   border-radius: var(--r3);
-  padding: 12px 16px 16px;
-  margin: 16px 0 0;
+  padding: 16px 18px 18px;
+  margin: 0 0 8px;
   min-width: 0;
+}
+.a11y-panel > .sub + .a11y-grupo {
+  margin-top: 16px;
 }
 .a11y-grupo legend {
   font-weight: 700;
@@ -130,6 +142,12 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+.a11y-pasos + .ayuda {
+  margin: 10px 0 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--texto-2);
 }
 .a11y-paso {
   position: relative;
@@ -156,20 +174,23 @@
   box-shadow: inset 0 0 0 1px var(--acento);
 }
 .a11y-muestra {
-  margin-top: 10px;
-  padding: 10px 12px;
+  margin-top: 12px;
+  padding: 12px 14px;
   border: 1px dashed var(--borde);
   border-radius: var(--r2);
 }
 .a11y-fila {
-  padding: 10px 0;
-  border-bottom: 1px solid var(--borde);
+  padding: 14px 0;
+  border-bottom: 1px solid var(--borde-suave, var(--borde));
 }
 .a11y-fila:last-of-type {
   border-bottom: 0;
 }
 .a11y-fila .ayuda {
-  margin: 0 0 0 32px;
+  margin: 4px 0 0 32px;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--texto-2);
 }
 .a11y-fila .a11y-dispositivo {
   color: var(--aviso-texto);
@@ -217,6 +238,16 @@
 }
 :root[data-a11y-texto] .encabezado {
   position: static;
+}
+:root[data-a11y-texto] .encabezado .acciones-encabezado .btn,
+:root[data-a11y-texto] .encabezado .acciones-encabezado .btn-grande,
+:root[data-a11y-texto] .encabezado .acciones-encabezado .btn-chico,
+:root[data-a11y-texto] .chip-estado,
+:root[data-a11y-texto] .chip-estado .btn {
+  height: auto;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  white-space: normal;
 }
 :root[data-a11y-texto] .tarjeta-producto,
 :root[data-a11y-texto] .opcion-var {
@@ -287,6 +318,9 @@
 }
 
 /* ---------------- 2c. Botones grandes (≥ 48 × 48 px) ---------------- */
+:root[data-a11y-toques] {
+  --enc-ctrl-h: 48px;
+}
 :root[data-a11y-toques]
   :is(
     button,
@@ -299,6 +333,7 @@
     .btn-chico,
     .inf-item,
     .nav-item,
+    .cfg-nav-item,
     .opcion-grande,
     .opcion-var,
     .segmentado button,
@@ -317,6 +352,10 @@
   ) {
   min-height: 48px !important;
   min-width: 48px !important;
+}
+:root[data-a11y-toques] .chip-estado,
+:root[data-a11y-toques] .chip-estado .btn {
+  height: auto;
 }
 :root[data-a11y-toques] input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="color"]) {
   min-height: 48px !important;
@@ -535,9 +574,14 @@
     .toast,
     .toast-deshacer,
     .chips-edit,
-    .chips-edit .chip-x
+    .chips-edit .chip-x,
+    .btn-mostrar-barra
   ) {
   border: 2px solid var(--borde);
+}
+:root[data-a11y-contraste] .btn-barra-toggle {
+  border: 2px solid #ffffff;
+  color: #ffffff;
 }
 :root[data-a11y-contraste] :is(.btn-primario, .btn-azul, .btn-peligro, .btn-ok) {
   border-color: var(--borde);

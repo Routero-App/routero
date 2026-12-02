@@ -118,10 +118,9 @@ def correr(nombre, url, nav):
         ir(pg, "inicio")
         pg.click("#vendedor-actual"); pg.wait_for_selector(".modal")
         auditar(pg, "diálogo", modo)
-        pg.keyboard.press("Escape"); pg.wait_for_selector(".modal", state="detached")
-        pg.click("#a11y-abrir"); pg.wait_for_selector(".a11y-panel")
+        pg.locator(".modal .modal-pie button", has_text="Accesibilidad").click(); pg.wait_for_selector(".a11y-panel")
         auditar(pg, "accesibilidad (ventana)", modo)
-        pg.keyboard.press("Escape")
+        pg.keyboard.press("Escape"); pg.wait_for_selector(".modal", state="detached")
         ir(pg, "config/accesibilidad"); pg.wait_for_selector("#sec-accesibilidad .a11y-panel")
         auditar(pg, "accesibilidad (configuración)", modo)
         for ruta in ("ventas", "clientes", "clientes/nuevo", "inventario", "entregas", "pagos"):
@@ -346,7 +345,9 @@ def correr(nombre, url, nav):
     # ---------------------------------------------------------------- 8) ajustes: Configuración, persistencia, marca, sin parpadeo
     ctx, pg = abrir_app()
     ir(pg, "config")
-    assert pg.locator("#sec-accesibilidad .a11y-panel").count() == 1 and pg.locator('.cfg-nav a[href="#/config/accesibilidad"]').count() == 1
+    assert pg.locator('.cfg-nav a[href="#/config/accesibilidad"]').count() == 1
+    pg.click('.cfg-nav a[href="#/config/accesibilidad"]'); pg.wait_for_selector("#sec-accesibilidad .a11y-panel")
+    assert pg.locator("#cfg-panel-host section[id^='sec-']").count() == 1
     sec = pg.locator("#sec-accesibilidad")
     for r in ("100", "115", "130", "150"):
         assert sec.locator('input[type=radio][value="%s"]' % r).count() == 1

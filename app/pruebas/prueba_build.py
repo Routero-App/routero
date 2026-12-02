@@ -154,8 +154,8 @@ def main():
         visitadas = []
         for i in range(n):
             el = enlaces.nth(i)
-            if not el.is_visible() and pg.locator("#btn-menu-pos").is_visible():
-                pg.click("#btn-menu-pos"); pg.wait_for_timeout(300)      # the POS collapses the side menu into the drawer
+            if not el.is_visible() and pg.locator("#btn-mostrar-barra").is_visible():
+                pg.click("#btn-mostrar-barra"); pg.wait_for_timeout(300)
             texto = el.inner_text().strip().split("\n")[0]
             el.click()
             pg.wait_for_timeout(300)

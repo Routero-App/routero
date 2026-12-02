@@ -4,7 +4,8 @@
    (src/pages/index.tsx: unstable_runtimeJS = false), so the browser gets the same HTML and the same scripts, in the same order.
    No inline <script>: the strict Content-Security-Policy (herramientas/cabeceras.js) only allows script files. */
 import { Html, Head, Main, NextScript } from "next/document";
-import { ESTILO_SPLASH, SPLASH, CARGANDO, APP } from "../shell/marcado";
+import { ESTILO_SPLASH, SplashScreen, LoadingScreen } from "../shell/Splash";
+import { AppShell } from "../shell/AppShell";
 import { SCRIPT_ACCESIBILIDAD, SCRIPT_SPLASH, SCRIPTS } from "../shell/scripts";
 
 /* `npm run dev` only: the Supabase project from app/.env (or ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY in the shell), so local
@@ -27,7 +28,7 @@ export default function Documento() {
       <Head>
         {/* charset and viewport: src/pages/_app.tsx (next/head), so Next does not add a second viewport */}
         <meta name="format-detection" content="telephone=no" />
-        <meta name="theme-color" content="#12263F" />
+        <meta name="theme-color" content="#0F1E33" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -47,14 +48,14 @@ export default function Documento() {
       </Head>
       <body>
         {/* Splash screen with the Routero logo (removed by js/00-splash.js) */}
-        <div id="splash" role="presentation" dangerouslySetInnerHTML={{ __html: SPLASH }} />
+        <SplashScreen />
         <script src={SCRIPT_SPLASH}></script>
 
         {/* Screen while data loads */}
-        <div id="cargando" className="cargando" dangerouslySetInnerHTML={{ __html: CARGANDO }} />
+        <LoadingScreen />
 
         {/* Sidebar / drawer, header, content area, footer and bottom bar: filled in by the scripts */}
-        <div id="app" className="app" dangerouslySetInnerHTML={{ __html: APP }} />
+        <AppShell />
 
         <div id="capa-modales"></div>
         <div id="toasts" className="toasts" aria-live="polite" aria-atomic="false" aria-relevant="additions"></div>

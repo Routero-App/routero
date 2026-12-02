@@ -75,7 +75,23 @@ function generar() {
   return r.datos;
 }
 
+const SALIDAS = [
+  "public/legal/terminos.html",
+  "public/legal/privacidad.html",
+  "public/legal/cookies.html",
+  "public/legal/reembolsos.html",
+  "public/legal/eliminar-cuenta.html",
+  "public/js/09-legal-documentos.js",
+  "legal/manifest.json",
+];
+
 if (require.main === module) {
+  if (
+    process.argv.includes("--si-falta") &&
+    SALIDAS.every((rel) => fs.existsSync(path.join(raiz, rel)))
+  ) {
+    process.exit(0);
+  }
   generar();
   console.log("✓ Documentos legales y huellas generados");
 }

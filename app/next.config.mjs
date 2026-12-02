@@ -13,6 +13,9 @@ const config = {
   poweredByHeader: false,
   reactStrictMode: true,
   trailingSlash: false,
+  // `npm run dev` only: no Next.js "N" badge in the bottom-left corner (it covered the sidebar's Accessibility button). Compile and
+  // runtime errors are still shown. The published site never has it (static export, no Next.js runtime). The sales site does the same.
+  devIndicators: false,
 };
 
 export default config;

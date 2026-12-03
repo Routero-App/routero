@@ -10,8 +10,9 @@
 
    Cada entrada
      nombre    identificador corto: sale en la lista y es el nombre de su registro
-     tipo      "node" (solo Node) · "navegador" (Python + Playwright + Chrome) · "visual" · "sql"
-     cmd       el comando, desde la raíz del repositorio. "python" se cambia por el intérprete de la variable PYTHON (python3)
+     tipo      "node" (solo Node) · "navegador" (Node + Playwright + Chrome; TypeScript .mts) · "visual" · "sql"
+     cmd       el comando, desde la raíz del repositorio. Solo fotos-emparejar sigue en Python (prueba una herramienta en Python, sin
+               dependencias): su "python" se cambia por el intérprete de la variable PYTHON (python3)
      humo      true = también va en el grupo humo. `cmdHumo` es el comando reducido para ese grupo (un solo modo) cuando existe
      arma      true = la prueba vuelve a armar out/ o dist/: corre siempre sola, nunca a la vez que otra
      cubre     qué protege, en una línea
@@ -20,7 +21,7 @@
    ===================================================================== */
 "use strict";
 
-var P = "python app/pruebas/";
+var P = "node app/pruebas/";
 
 module.exports = [
   /* ---- Node, fuera de app/pruebas ---- */
@@ -45,68 +46,68 @@ module.exports = [
     tipo: "navegador",
     humo: true,
     arma: true,
-    cmd: P + "prueba_build.py",
+    cmd: P + "prueba_build.mts",
     cubre: "Empaquetado: build.js, dist/index.html, dist/sitio por http, service worker y uso sin internet",
   },
   {
     nombre: "recorrido-index",
     tipo: "navegador",
     humo: true,
-    cmd: P + "e2e.py index",
+    cmd: P + "e2e.mts index",
     cubre: "Recorrido de extremo a extremo sobre la página que renderiza Next (app/out)",
   },
   {
     nombre: "pos",
     tipo: "navegador",
     humo: true,
-    cmd: P + "e2e_pos.py index dist",
-    cmdHumo: P + "e2e_pos.py index",
+    cmd: P + "e2e_pos.mts index dist",
+    cmdHumo: P + "e2e_pos.mts index",
     cubre: "Punto de venta: menú y cajón, modos de captura, editor de renglones, cobro, pantalla angosta",
   },
   {
     nombre: "login",
     tipo: "navegador",
     humo: true,
-    cmd: P + "e2e_login.py",
-    cmdHumo: P + "e2e_login.py index",
+    cmd: P + "e2e_login.mts",
+    cmdHumo: P + "e2e_login.mts index",
     cubre: "Inicio de sesión, empresas y roles (Supabase simulado)",
   },
   {
     nombre: "login-crear",
     tipo: "navegador",
     humo: true,
-    cmd: P + "e2e_login_crear.py",
-    cmdHumo: P + "e2e_login_crear.py index",
+    cmd: P + "e2e_login_crear.mts",
+    cmdHumo: P + "e2e_login_crear.mts index",
     cubre: "El enlace de la web de venta que abre «Crear cuenta»",
   },
   {
     nombre: "legal",
     tipo: "navegador",
     humo: true,
-    cmd: P + "e2e_legal.py",
+    cmd: P + "e2e_legal.mts",
     cubre: "Aceptación legal (Supabase simulado)",
   },
   {
     nombre: "eliminar-cuenta",
     tipo: "navegador",
     humo: true,
-    cmd: P + "e2e_eliminar_cuenta.py",
+    cmd: P + "e2e_eliminar_cuenta.mts",
     cubre: "Eliminación de cuenta y empresa (Auth y Edge simulados)",
   },
   {
     nombre: "sync-compacto",
     tipo: "navegador",
     humo: true,
-    cmd: P + "e2e_sync_compacto.py index dist",
-    cmdHumo: P + "e2e_sync_compacto.py index",
+    cmd: P + "e2e_sync_compacto.mts index dist",
+    cmdHumo: P + "e2e_sync_compacto.mts index",
     cubre: "Primera sincronización compacta de un dispositivo nuevo",
   },
   {
     nombre: "accesibilidad",
     tipo: "navegador",
     humo: true,
-    cmd: P + "e2e_accesibilidad.py index dist",
-    cmdHumo: P + "e2e_accesibilidad.py index",
+    cmd: P + "e2e_accesibilidad.mts index dist",
+    cmdHumo: P + "e2e_accesibilidad.mts index",
     cubre: "Accesibilidad: axe-core, texto al 150 %, movimiento reducido, botones grandes",
   },
   {
@@ -114,7 +115,7 @@ module.exports = [
     tipo: "navegador",
     humo: true,
     arma: true,
-    cmd: P + "e2e_csp.py",
+    cmd: P + "e2e_csp.mts",
     cubre: "Sitio publicado servido con sus cabeceras: 0 violaciones de CSP",
   },
 
@@ -122,118 +123,118 @@ module.exports = [
   {
     nombre: "recorrido-dist",
     tipo: "navegador",
-    cmd: P + "e2e.py dist",
+    cmd: P + "e2e.mts dist",
     cubre: "El mismo recorrido sobre dist/index.html (archivo único)",
   },
   {
     nombre: "impresion-sistema",
     tipo: "navegador",
     arma: true,
-    cmd: P + "e2e_impresion_sistema.py",
+    cmd: P + "e2e_impresion_sistema.mts",
     cubre: "Impresión del sistema en el sitio publicado",
   },
   {
     nombre: "plantillas",
     tipo: "navegador",
-    cmd: P + "e2e_plantillas.py",
+    cmd: P + "e2e_plantillas.mts",
     cubre: "Creación de empresa y asistente por plantilla",
   },
   {
     nombre: "campos",
     tipo: "navegador",
-    cmd: P + "e2e_campos.py index dist",
+    cmd: P + "e2e_campos.mts index dist",
     cubre: "Campos personalizados y búsqueda de clientes (en/es)",
   },
   {
     nombre: "panel",
     tipo: "navegador",
-    cmd: P + "e2e_panel.py",
+    cmd: P + "e2e_panel.mts",
     cubre: "Panel del dueño: permisos, periodos, módulos, foco y errores",
   },
   {
     nombre: "reportes",
     tipo: "navegador",
-    cmd: P + "e2e_reportes.py index dist",
+    cmd: P + "e2e_reportes.mts index dist",
     cubre: "Pantalla Reports: periodos, CSV, vendedor restringido",
   },
   {
     nombre: "suscripciones",
     tipo: "navegador",
-    cmd: P + "e2e_suscripciones.py",
+    cmd: P + "e2e_suscripciones.mts",
     cubre: "Interfaz de suscripciones y operador",
   },
   {
     nombre: "facturacion",
     tipo: "navegador",
-    cmd: P + "e2e_facturacion.py",
+    cmd: P + "e2e_facturacion.mts",
     cubre: "Vista previa de cobro (en/es, móvil y nativo)",
   },
   {
     nombre: "extra",
     tipo: "navegador",
-    cmd: P + "e2e_extra.py",
+    cmd: P + "e2e_extra.mts",
     cubre: "Recorrido complementario: cotización a venta, editar, duplicar, precio especial, importar CSV, entregas",
   },
   {
     nombre: "iframe",
     tipo: "navegador",
-    cmd: P + "e2e_iframe.py",
+    cmd: P + "e2e_iframe.mts",
     cubre: "La app (dist/index.html) dentro de un iframe con sandbox",
   },
   {
     nombre: "marca",
     tipo: "navegador",
-    cmd: P + "e2e_marca.py",
+    cmd: P + "e2e_marca.mts",
     cubre: "Asistente inicial, colores y logo por empresa",
   },
   {
     nombre: "perfiles",
     tipo: "navegador",
-    cmd: P + "e2e_perfiles.py",
+    cmd: P + "e2e_perfiles.mts",
     cubre: "Perfiles editables y botones por permiso",
   },
   {
     nombre: "precio-sin-lista",
     tipo: "navegador",
-    cmd: P + "e2e_precio_sin_lista.py",
+    cmd: P + "e2e_precio_sin_lista.mts",
     cubre: "Aviso de precio para una presentación sin precio de lista",
   },
   {
     nombre: "personalizar",
     tipo: "navegador",
-    cmd: P + "e2e_personalizar.py",
+    cmd: P + "e2e_personalizar.mts",
     cubre: "Personalización por empresa: vocabulario, módulos, POS en cuadrícula, tema",
   },
-  { nombre: "splash", tipo: "navegador", cmd: P + "e2e_splash.py", cubre: "Pantalla de arranque animada" },
+  { nombre: "splash", tipo: "navegador", cmd: P + "e2e_splash.mts", cubre: "Pantalla de arranque animada" },
   {
     nombre: "empresa-vacia",
     tipo: "navegador",
-    cmd: P + "e2e_empresa_vacia.py",
+    cmd: P + "e2e_empresa_vacia.mts",
     cubre: "Empresa nueva vacía, datos por empresa y material de prueba",
   },
   {
     nombre: "traer-piloto",
     tipo: "navegador",
-    cmd: P + "e2e_traer_piloto.py",
+    cmd: P + "e2e_traer_piloto.mts",
     cubre: "Configuración → Traer datos del piloto",
   },
   {
     nombre: "bases",
     tipo: "navegador",
-    cmd: P + "e2e_bases.py",
+    cmd: P + "e2e_bases.mts",
     cubre: "Bases de la empresa (salida y estacionamiento de los camiones)",
   },
   {
     nombre: "idioma-index",
     tipo: "navegador",
-    cmd: P + "e2e_idioma.py index",
+    cmd: P + "e2e_idioma.mts index",
     cubre: "Idiomas: inglés por defecto, español, formatos, recibo y pantalla de entrada",
   },
-  { nombre: "idioma-dist", tipo: "navegador", cmd: P + "e2e_idioma.py dist", cubre: "Lo mismo sobre dist/index.html" },
+  { nombre: "idioma-dist", tipo: "navegador", cmd: P + "e2e_idioma.mts dist", cubre: "Lo mismo sobre dist/index.html" },
   {
     nombre: "importar",
     tipo: "navegador",
-    cmd: P + "e2e_importar.py",
+    cmd: P + "e2e_importar.mts",
     cubre: "Importar clientes y productos desde CSV",
   },
   {
@@ -246,19 +247,19 @@ module.exports = [
     nombre: "fotos",
     tipo: "navegador",
     arma: true,
-    cmd: P + "e2e_fotos.py",
+    cmd: P + "e2e_fotos.mts",
     cubre: "Fotos de referencia: miniaturas, visor, subida y caché",
   },
   {
     nombre: "fotos-storage",
     tipo: "navegador",
-    cmd: P + "e2e_fotos_storage.py",
+    cmd: P + "e2e_fotos_storage.mts",
     cubre: "Fotos privadas en dos dispositivos: cola, visor y copia sin conexión",
   },
   {
     nombre: "venta-navegador",
     tipo: "navegador",
-    cmd: "python venta/pruebas/e2e_sitio_venta.py --capturas",
+    cmd: "node venta/pruebas/e2e_sitio_venta.mts --capturas",
     cubre: "Web de venta en Chrome: en/es, enlaces, CTAs, 0 peticiones externas, axe",
   },
 
@@ -266,13 +267,13 @@ module.exports = [
   {
     nombre: "revision-visual",
     tipo: "visual",
-    cmd: P + "visual/revision_visual.py",
+    cmd: P + "visual/revision_visual.mts",
     cubre: "Control visual de todas las pantallas y modales en cuatro tamaños",
   },
   {
     nombre: "recibo-visual",
     tipo: "visual",
-    cmd: P + "visual/recibo_visual.py",
+    cmd: P + "visual/recibo_visual.mts",
     cubre: "Recibos dibujados en Chrome: nada se desborda a lo ancho",
   },
 

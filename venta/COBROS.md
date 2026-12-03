@@ -78,7 +78,7 @@ Every Stripe call pins API version `2026-11-18.endive` (`STRIPE_VERSION` in `sup
 
 - `app/pruebas/prueba_stripe.js` (Node): signature, event summaries (old and new invoice shapes), checkout session, CORS/JWT/errors, portal, webhook retries.
 - `supabase/pruebas/pruebas_stripe.sql`: prices and founding plans, switch, permissions, consents, own plan, extra people, webhook idempotency and effects, and the new-customer offer (eligibility, ledger, deletion, operator RPC).
-- `app/pruebas/e2e_facturacion.py`: preview unchanged while off; live checkout with simulated functions (consents, yearly, Stripe-only redirects, portal, return notice).
+- `app/pruebas/e2e_facturacion.mts`: preview unchanged while off; live checkout with simulated functions (consents, yearly, Stripe-only redirects, portal, return notice).
 
 ## New-customer Distribution offer (approved Nov 25, 2026; tables `routero_private.ofertas` / `ofertas_canjeadas` in the consolidated schema file; originally migration `20261125000300_routero_oferta_distribucion`)
 

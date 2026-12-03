@@ -3,7 +3,7 @@
    pruebas/grupos.js dice qué corre en cada grupo y CI corre los grupos, así que un recorrido que no esté en el mapa no corre
    nunca. Esta prueba falla si:
      - un comando del mapa nombra un archivo que no existe;
-     - hay un recorrido de navegador (pruebas/e2e_*.py, pruebas/prueba_*.py, pruebas/visual/*.py) que ninguna entrada corre;
+     - hay un recorrido de navegador (pruebas/e2e_*.mts, pruebas/prueba_*.mts, pruebas/visual/*.mts) que ninguna entrada corre;
      - dos entradas se llaman igual, o falta el grupo de humo, o una prueba que vuelve a armar no está marcada con `arma`;
      - el flujo de CI deja de correr los grupos con el corredor.
    Uso: node pruebas/prueba_grupos.js
@@ -32,7 +32,7 @@ function cierto(c, m) {
 }
 function archivosDe(cmd) {
   return cmd.split(/\s+/).filter(function (p) {
-    return /\.(py|js|sh)$/.test(p);
+    return /\.(mts|py|js|sh)$/.test(p);
   });
 }
 
@@ -60,9 +60,9 @@ prueba("ningún recorrido de navegador queda fuera del mapa", function () {
   });
   var faltan = [];
   [
-    ["app/pruebas", /^(e2e_.*|prueba_.*)\.py$/],
-    ["app/pruebas/visual", /\.py$/],
-    ["venta/pruebas", /^(e2e_.*|prueba_.*)\.py$/],
+    ["app/pruebas", /^(e2e_.*|prueba_.*)\.(mts|py)$/],
+    ["app/pruebas/visual", /\.(mts|py)$/],
+    ["venta/pruebas", /^(e2e_.*|prueba_.*)\.(mts|py)$/],
   ].forEach(function (par) {
     fs.readdirSync(path.join(REPO, par[0])).forEach(function (f) {
       if (par[1].test(f) && !enMapa[par[0] + "/" + f]) faltan.push(par[0] + "/" + f);
@@ -79,8 +79,8 @@ prueba("las pruebas que vuelven a armar out/ o dist/ están marcadas para correr
     .forEach(function (e) {
       var fuente = fs.readFileSync(path.join(REPO, archivosDe(e.cmd)[0]), "utf8");
       var arma =
-        /subprocess\.run\(\s*\["node",\s*"(build\.js|herramientas\/build-pages\.js)"/.test(fuente) ||
-        /from e2e_csp import[^\n]*(asegurar_sitio|reconstruir_local)/.test(fuente);
+        /(execFileSync|spawnSync)\(\s*"node",\s*\["(build\.js|herramientas\/build-pages\.js)"/.test(fuente) ||
+        /import \{[^}]*(asegurarSitio|reconstruirLocal)[^}]*\} from "\.\/e2e_csp\.mts"/.test(fuente);
       cierto(!arma || e.arma === true, e.nombre + ": corre build.js y no está marcada con arma");
       cierto(arma || !e.arma, e.nombre + ": marcada con arma y no vuelve a armar");
     });

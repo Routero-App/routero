@@ -2,7 +2,7 @@
 "use strict";
 /* ÚNICA fuente de verdad de las cabeceras HTTP de la APP publicada (dist/sitio → app.routerodispatch.com en Cloudflare Pages).
    herramientas/escribir-cabeceras.js las escribe en dist/sitio/_headers (formato de Cloudflare Pages);
-   herramientas/verificar-sitio-publicado.js, pruebas/prueba_csp.js y pruebas/e2e_csp.py comprueban que el _headers publicado sea
+   herramientas/verificar-sitio-publicado.js, pruebas/prueba_csp.js y pruebas/e2e_csp.mts comprueban que el _headers publicado sea
    EXACTAMENTE este texto. No las copie a otro sitio.
 
    Content-Security-Policy, directiva por directiva (S-04, auditoría 23 nov 2026):
@@ -17,11 +17,11 @@
       por wss; sin comodín *.supabase.co). Nada más: no hay Google, fuentes ni analítica en el cliente.
     - img-src: las fotos propias (data:/blob: tras reducirlas o bajarlas de Storage) y las firmadas de ESE mismo proyecto de Supabase.
     - frame-ancestors 'none' (+ X-Frame-Options): ningún sitio puede incrustar la app. Ninguna página nuestra la incrusta; las pruebas
-      pruebas/e2e_iframe.py abren dist/index.html por file:// (sin estas cabeceras).
+      pruebas/e2e_iframe.mts abren dist/index.html por file:// (sin estas cabeceras).
     - object-src 'none', base-uri 'self', form-action 'self', upgrade-insecure-requests.
 
    Uso:  node herramientas/cabeceras.js          → imprime el _headers
-         node herramientas/cabeceras.js --json   → imprime { "/*": { cabecera: valor } } (lo lee pruebas/e2e_csp.py)
+         node herramientas/cabeceras.js --json   → imprime { "/*": { cabecera: valor } } (lo lee pruebas/e2e_csp.mts)
    Como módulo: { CARPETA, CABECERAS, REGLAS, textoHeaders, leerHeaders } */
 
 const fs = require("node:fs"),

@@ -12,7 +12,7 @@ Para quien entra al proyecto (Luis). La guía larga del código es [`LEEME.md`](
 
 ## 2. Correrla en tu computadora
 
-Necesitas Node 22+ (y para las pruebas de navegador: Python 3 + `pip install playwright` + Google Chrome).
+Necesitas Node 22+ (y para las pruebas de navegador: Google Chrome; Playwright viene con `npm ci`).
 
 ```bash
 git clone https://github.com/VBonsai7/routero && cd routero
@@ -35,9 +35,9 @@ node app/pruebas/correr.js                   # lógica, recibos, sync, permisos,
 node venta/pruebas/correr.js                 # web de venta
 node privado/la-popular/pruebas/prueba_catalogo.js   # catálogo real del piloto (datos privados)
 PGURL=postgres://postgres:CLAVE@localhost:5432 bash supabase/pruebas/sql.sh   # SQL en un PostgreSQL DESECHABLE
-python3 app/pruebas/e2e.py index dist        # recorrido completo en Chrome
-python3 app/pruebas/e2e_login.py && python3 app/pruebas/e2e_perfiles.py   # login, perfiles y botones por permiso (Supabase simulado)
-python3 app/pruebas/prueba_build.py          # armado + sitio sin internet
+node app/pruebas/e2e.mts index dist        # recorrido completo en Chrome
+node app/pruebas/e2e_login.mts && node app/pruebas/e2e_perfiles.mts   # login, perfiles y botones por permiso (Supabase simulado)
+node app/pruebas/prueba_build.mts          # armado + sitio sin internet
 ```
 
 `supabase/pruebas/sql.sh` crea y borra sus propias bases. Nunca le pases la URL de un Supabase real. Cada base se arma con TODOS los archivos de `supabase/migrations/` en orden de nombre (el esquema consolidado y luego cada migración nueva); las pruebas Node `*_pg.js` hacen lo mismo.
@@ -119,7 +119,7 @@ y el CSS de la web de venta (el nombre con que se publica es una huella de la fu
 Dos casos llevan un comentario `prettier-ignore` y hay que respetarlo:
 
 - **Tablas de colores del CSS** (las reglas que declaran `--acento`, `--fondo`…). Prettier pasa los colores hexadecimales a
-  minúsculas, y el valor de una propiedad personalizada lo puede leer JavaScript tal cual (`pruebas/e2e_marca.py` comprueba
+  minúsculas, y el valor de una propiedad personalizada lo puede leer JavaScript tal cual (`pruebas/e2e_marca.mts` comprueba
   `--acento`). Al añadir una tabla de colores nueva, póngale `/* prettier-ignore */` encima.
 - **Las constantes de SHA-1 en `public/js/29-traer-piloto.js`.** Con los dígitos en minúsculas el código hace lo mismo, pero esbuild
   elige otros nombres cortos para las variables y el archivo publicado deja de ser idéntico.

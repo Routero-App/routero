@@ -1,0 +1,228 @@
+/* Subscription UI with Supabase simulated; no accounts, charges or remote SQL. */
+import path from "node:path";
+import assert from "node:assert/strict";
+import { chromium, type Browser, type Request, type Route } from "playwright";
+import { expect } from "@playwright/test";
+import { rutaIndex } from "./ayuda_pagina.mts";
+import * as L from "./e2e_login.mts";
+
+declare const LP: any; // page global of the app
+
+const NOMBRES_RPC = new Set([
+  "routero_acceso_plan",
+  "routero_mi_plan",
+  "routero_soy_operador",
+  "routero_operador_empresas",
+  "routero_operador_planes",
+  "routero_operador_cambiar",
+  "routero_operador_pago",
+  "routero_operador_historial",
+  "routero_operador_dispositivos",
+  "routero_operador_pagos",
+  "routero_operador_guardar_plan",
+]);
+
+export class Suscripciones extends L.Falso {
+  operador: boolean;
+  cambios: L.Json[] = [];
+  estado = "activa";
+  version = 1;
+  // Online payments switch and billing flag (the Python set them lazily with getattr defaults; subclasses override them)
+  pagos: boolean = false;
+  facturacion: boolean = false;
+
+  constructor(operador = true) {
+    super(
+      { "dueno@x.com": { clave: "clave1234", nombre: "Owner" } },
+      { "dueno@x.com": [{ empresa_id: "e-1", empresa: "Example company", rol: "dueno", marca: {} }] }
+    );
+    this.operador = operador;
+  }
+
+  override async manejar(route: Route, req: Request): Promise<void> {
+    const nombre = (req.url().split("/rpc/").at(-1) as string).split("?")[0];
+    if (!NOMBRES_RPC.has(nombre)) return super.manejar(route, req);
+    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: L.CORS });
+    const args = JSON.parse(req.postData() || "{}");
+    const d = {
+      empresa_id: "e-1",
+      empresa: "Example <company>",
+      plan_id: "prueba",
+      plan: "Trial",
+      estado: this.estado,
+      solo_lectura: this.estado === "suspendida",
+      version: this.version,
+      modulos: [
+        "inventario",
+        "entregas",
+        "cobros",
+        "impuestos",
+        "pedidoMinimo",
+        "preciosCliente",
+        "cotizaciones",
+        "impresion",
+        "fotos",
+        "zonas",
+        "camiones",
+        "reportes",
+        "importar",
+        "sheets",
+      ],
+      usuarios: 5,
+      usuarios_usados: 1,
+      dispositivos: 3,
+      dispositivos_usados: 1,
+      notas: "",
+      fin_prueba: null,
+      proximo_cobro: null,
+      contacto: "support@example.com",
+      facturacion: this.facturacion,
+    };
+    let data: L.Json;
+    let status = 200;
+    if (nombre.startsWith("routero_operador_") && !this.operador) {
+      data = { message: "Operator access required", code: "42501" };
+      status = 403;
+    } else if (nombre === "routero_soy_operador") data = this.operador;
+    else if (nombre === "routero_operador_empresas") data = [d];
+    else if (nombre === "routero_operador_planes")
+      data = [
+        {
+          id: "prueba",
+          nombre: "Trial",
+          activo: true,
+          version: 1,
+          modulos: d.modulos,
+          gracia_dias: 0,
+          moneda: "USD",
+        },
+      ];
+    else if (nombre === "routero_operador_cambiar") {
+      this.cambios.push(args);
+      this.estado = args.p_cambios.estado;
+      this.version += 1;
+      data = { version: this.version };
+    } else if (nombre === "routero_operador_pago") {
+      this.cambios.push(args);
+      data = { id: args.p_id };
+    } else if (nombre === "routero_operador_historial" || nombre === "routero_operador_dispositivos") data = [];
+    else if (nombre === "routero_operador_pagos") {
+      if (args.p_habilitado !== undefined && args.p_habilitado !== null) {
+        this.cambios.push(args);
+        this.pagos = args.p_habilitado;
+      }
+      data = { habilitado: this.pagos, actualizado_en: "2026-11-25T00:00:00Z" };
+    } else if (nombre === "routero_operador_guardar_plan") {
+      this.cambios.push(args);
+      data = args.p_plan;
+    } else data = d;
+    return route.fulfill({
+      status,
+      headers: { ...L.CORS, "content-type": "application/json" },
+      body: JSON.stringify(data),
+    });
+  }
+}
+
+export const EN = 'window.LP_IDIOMA_INICIAL="en";'; // this test runs in English (default language)
+
+export async function correr(nombre: string, url: string, nav: Browser): Promise<void> {
+  {
+    const falso = new Suscripciones();
+    const { ctx, pg, errores } = await L.nuevo(nav, falso, EN);
+    await L.entrar(pg, url, "dueno@x.com", "clave1234");
+    await pg.waitForSelector("body.listo");
+    await pg.evaluate(() => {
+      location.hash = "#/plan";
+    });
+    await expect(pg.locator("#contenido")).toContainText("support@example.com");
+    await expect(pg.locator('a[href="#/operador"]')).toBeVisible();
+    await pg.click('a[href="#/operador"]');
+    await expect(pg.locator("#op-results")).toContainText("Example <company>");
+    // Online payments switch (off by default) and Stripe price ids on a plan
+    await expect(pg.locator("#op-pay-status")).toContainText("Off");
+    await pg.click("#op-pay-toggle");
+    await pg.getByRole("button", { name: "Confirm change", exact: true }).click();
+    await expect(pg.locator("#op-pay-status")).toContainText("On");
+    assert.deepEqual(falso.cambios.at(-1), { p_habilitado: true });
+    await pg.click('[data-plan="0"]');
+    await pg.fill("#pl-stripe_mensual", "https://evil.example");
+    await pg.getByRole("button", { name: "Confirm change", exact: true }).click();
+    await expect(pg.locator(".modal")).toContainText("price_");
+    await pg.fill("#pl-stripe_mensual", "price_1AbC");
+    await pg.fill("#pl-yearly", "99000");
+    await pg.fill("#pl-extra", "1500");
+    await pg.getByRole("button", { name: "Confirm change", exact: true }).click();
+    await expect(pg.locator(".modal")).toHaveCount(0);
+    const pl = falso.cambios.at(-1).p_plan;
+    assert.ok(
+      pl.stripe_mensual === "price_1AbC" &&
+        pl.stripe_anual === null &&
+        pl.anual_centavos === 99000 &&
+        pl.persona_extra_centavos === 1500,
+      JSON.stringify(pl)
+    );
+    falso.cambios.length = 0;
+    await pg.click('[data-edit="0"]');
+    await pg.selectOption("#sub-status", "suspendida");
+    await pg.fill("#sub-reason", "Test suspension");
+    await pg.getByRole("button", { name: "Confirm change", exact: true }).click();
+    await expect(pg.locator("#op-results")).toContainText("Suspended");
+    assert.ok(falso.cambios.length === 1 && falso.cambios[0].p_version === 1);
+    assert.ok(falso.cambios[0].p_op);
+    await pg.waitForFunction(() => LP.suscripciones.soloLectura());
+    assert.ok(
+      await pg.evaluate(() => {
+        try {
+          LP.datos.registrarVenta({});
+          return false;
+        } catch (e) {
+          return /read-only/.test((e as Error).message);
+        }
+      })
+    );
+    assert.ok(await pg.evaluate(() => !!LP.datos.exportarTodo()));
+    await pg.evaluate(() => {
+      location.hash = "#/cuenta";
+    });
+    await expect(pg.locator("#cu-borrar")).toBeVisible();
+    await pg.setViewportSize({ width: 390, height: 844 });
+    await pg.evaluate(() => {
+      location.hash = "#/operador";
+    });
+    await expect(pg.locator("#op-results")).toContainText("Example <company>");
+    assert.ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    assert.ok(!errores.length, JSON.stringify(errores));
+    assert.ok(!falso.externas.length, JSON.stringify(falso.externas));
+    await ctx.close();
+  }
+  {
+    const falso = new Suscripciones(false);
+    const { ctx, pg } = await L.nuevo(nav, falso, EN);
+    await L.entrar(pg, url, "dueno@x.com", "clave1234");
+    await pg.waitForSelector("body.listo");
+    await pg.evaluate(() => {
+      location.hash = "#/operador";
+    });
+    await expect(pg.locator("#op-status")).toContainText("Operator access required");
+    assert.ok(!falso.cambios.length);
+    await ctx.close();
+    console.log(
+      "✓ " + nombre + ": operator, owner plan, suspension, export, deletion, phone, and denied owner escalation"
+    );
+  }
+}
+
+if (import.meta.main) {
+  const nav = await chromium.launch({
+    executablePath: process.env.ROUTERO_CHROME || "/usr/bin/google-chrome",
+    args: ["--no-sandbox"],
+  });
+  try {
+    for (const cual of ["index", "dist"]) {
+      await correr(cual, "file://" + (cual === "index" ? rutaIndex() : path.join(L.RAIZ, "dist/index.html")), nav);
+    }
+  } finally {
+    await nav.close();
+  }
+}

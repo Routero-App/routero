@@ -40,7 +40,7 @@ limpieza administrativa futura de archivos huérfanos, con periodo de gracia
 para operaciones offline, sin borrar referencias usadas.
 
 Validación (desde la raíz del repositorio): `node app/pruebas/correr.js`, `node app/build.js`,
-`supabase/pruebas/sql.sh` en PostgreSQL desechable y `python app/pruebas/e2e_fotos_storage.py`.
+`supabase/pruebas/sql.sh` en PostgreSQL desechable y `node app/pruebas/e2e_fotos_storage.mts`.
 La última prueba simula Storage y dos dispositivos; la prueba SQL verifica RLS
 y RPC, no ejecuta el servicio HTTP real de Storage. La integración final contra
 el servicio de pruebas queda para después de revisar y subir el cambio.

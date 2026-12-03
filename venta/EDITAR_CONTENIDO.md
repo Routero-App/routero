@@ -69,5 +69,5 @@ npm run dev                   # vista previa (next dev) mientras editas contenid
 node build.js --salida dist   # sitio completo (next build + carpeta publicada)
 node venta/pruebas/prueba_contenido_web.js
 node venta/pruebas/prueba_sitio_cache.js
-python venta/pruebas/e2e_sitio_venta.py --capturas
+node venta/pruebas/e2e_sitio_venta.mts --capturas
 ```

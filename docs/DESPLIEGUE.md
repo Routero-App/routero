@@ -28,7 +28,7 @@ algo (clave del piloto, archivos internos, scripts en línea, `_headers` distint
 
 **Cabeceras de seguridad:** Cloudflare Pages usa `dist/sitio/_headers`. Su única fuente es
 `app/herramientas/cabeceras.js` (CSP estricta, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, HSTS). Para
-cambiar una cabecera se edita SOLO ese archivo; `app/pruebas/prueba_csp.js` y `app/pruebas/e2e_csp.py` fallan si `_headers` no coincide.
+cambiar una cabecera se edita SOLO ese archivo; `app/pruebas/prueba_csp.js` y `app/pruebas/e2e_csp.mts` fallan si `_headers` no coincide.
 No hace falta `_redirects`: la app navega con `#/rutas`.
 
 ## 2. Proyecto `routero-venta` (web de venta) → `routerodispatch.com`
@@ -77,8 +77,8 @@ _Build watch paths_ (p. ej. `venta/*`, `app/legal/*`, `app/public/iconos/*` para
 ```bash
 node herramientas/build-pages.js app        # needs ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY (environment or app/.env)
 node herramientas/build-pages.js venta
-python3 app/pruebas/e2e_csp.py              # app/dist/sitio servido con su _headers, en Chrome (Supabase falso)
-python3 app/pruebas/servidor_pages.py       # servidor local con las cabeceras de app/dist/sitio/_headers
+node app/pruebas/e2e_csp.mts              # app/dist/sitio servido con su _headers, en Chrome (Supabase falso)
+node app/pruebas/servidor_pages.mts       # servidor local con las cabeceras de app/dist/sitio/_headers
 ```
 
 ## 6. Estado del shim `herramientas/build-pages.js` y cómo retirarlo

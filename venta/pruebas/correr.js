@@ -1,5 +1,5 @@
 /* Runs the sales website's Node tests (venta/pruebas/prueba_*.js) and summarizes.
-   Usage: node venta/pruebas/correr.js        (browser test: python3 venta/pruebas/e2e_sitio_venta.py) */
+   Usage: node venta/pruebas/correr.js        (browser test: node venta/pruebas/e2e_sitio_venta.mts) */
 "use strict";
 var fs = require("fs"),
   path = require("path"),

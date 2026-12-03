@@ -417,7 +417,7 @@ prueba(
 );
 
 prueba(
-  "Editor de Configuración: sin permiso solo muestra el aviso; con permiso muestra los dos grupos y el botón de guardar (el guardado se prueba en e2e_campos.py)",
+  "Editor de Configuración: sin permiso solo muestra el aviso; con permiso muestra los dos grupos y el botón de guardar (el guardado se prueba en e2e_campos.mts)",
   function () {
     var el = {
       innerHTML: "",

@@ -25,7 +25,7 @@ The sales website shares two things with the app: the legal documents (`app/lega
 
 ## Build and test
 
-Requirements: Node 22 (`.node-version`), and for browser tests Python 3 with `pip install playwright` and Google Chrome.
+Requirements: Node 22 (`.node-version`), and for browser tests Google Chrome (Playwright comes with `npm ci`; only the photo-matching test needs Python 3).
 
 ### App (`app/`)
 
@@ -40,7 +40,7 @@ node pruebas/correr.js                   # Node tests ("Todo en verde")
 npm run typecheck                        # TypeScript check of the page shell (next typegen && tsc --noEmit)
 npm run typecheck:runtime                # TypeScript check of the runtime modules annotated with JSDoc (tsconfig.runtime.json)
 npm run format:check                     # Prettier over the whole repository (npm run format rewrites)
-python3 pruebas/e2e.py index dist        # browser walk-through (all browser tests: see the "navegador" job in .github/workflows/pruebas.yml)
+node pruebas/e2e.mts index dist        # browser walk-through (all browser tests: see the "navegador" job in .github/workflows/pruebas.yml)
 cd app-nativa && npm ci && npm run web   # native wrapper: copies the compiled site into www/ (needs the same variables)
 ```
 
@@ -58,7 +58,7 @@ generator of the legal pages (`src/legal/`) and minifies what is published; with
 cd venta
 node herramientas/generar-planes.js --verificar && node build.js --salida dist   # what Cloudflare runs
 node pruebas/correr.js                   # Node tests
-python3 pruebas/e2e_sitio_venta.py       # browser test
+node pruebas/e2e_sitio_venta.mts      # browser test
 ```
 
 ### Database and pilot data

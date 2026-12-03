@@ -30,8 +30,8 @@ una aplicación React: React corre al armar el sitio y no llega al navegador.
 - `src/pages/index.tsx` es la ruta `/`. No dibuja nada y declara `unstable_runtimeJS: false`: la página exportada no lleva el
   runtime de React ni ningún script de Next.
 - `src/pages/_app.tsx` solo pone la etiqueta `viewport`.
-- `src/types/lp.d.ts` declara los nombres globales que comparten el esqueleto y el runtime (`window.LP`, `window.ROUTERO`,
-  `window.LP_SUPABASE` y los interruptores de las pruebas).
+- `src/types/lp.d.ts` declara los nombres globales que comparten el esqueleto y el runtime (`window.LP`, `window.ROUTERO`
+  y los interruptores de las pruebas).
 - `src/legal/` no es parte de la página: es la fuente de los documentos legales (sección 8). Next no la publica; la usa el
   generador al armar.
 
@@ -82,11 +82,10 @@ enteros.
 
 Hay tres modos, según lo que el build escriba en la configuración del cliente:
 
-| Modo    | Cuándo                                                      | Dónde viven los datos                                                       |
-| ------- | ----------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Local   | `node build.js` sin variables: inicio de sesión apagado     | Solo en el dispositivo (base IndexedDB `lapopular`)                         |
-| Routero | Build con `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY`   | En el dispositivo, una base por empresa (`routero-emp-<id>`), y en Supabase |
-| Piloto  | Sincronización de una sola empresa (`public/js/03-sync.js`) | Apagado en todo lo que arma este repositorio (`window.LP_SUPABASE = null`)  |
+| Modo    | Cuándo                                                    | Dónde viven los datos                                                       |
+| ------- | --------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Local   | `node build.js` sin variables: inicio de sesión apagado   | Solo en el dispositivo (base IndexedDB `lapopular`)                         |
+| Routero | Build con `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY` | En el dispositivo, una base por empresa (`routero-emp-<id>`), y en Supabase |
 
 En modo Routero (`15-login.js` y `04-sync-entidad.js`) la app sigue escribiendo primero en el dispositivo. Cada escritura crea una
 operación en una cola que se guarda junto con el cambio; la cola se envía en orden cuando hay conexión y los reintentos usan el

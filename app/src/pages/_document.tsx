@@ -10,15 +10,15 @@ import { SCRIPT_ACCESIBILIDAD, SCRIPT_SPLASH, SCRIPTS } from "../shell/scripts";
 
 /* `npm run dev` only: the Supabase project from app/.env (or ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY in the shell), so local
    development signs in to Supabase like the published site. Same text and same checks that build.js writes into
-   js/supabase-config.js and js/routero-config.js (herramientas/config-entorno.js refuses secret keys); it runs before those files,
-   which respect a value already set. Never in `next build` / the static export: NODE_ENV is then "production", the published page
+   js/routero-config.js (herramientas/config-entorno.js refuses secret keys); it runs before that file,
+   which respects a value already set. Never in `next build` / the static export: NODE_ENV is then "production", the published page
    keeps no inline script and its strict CSP is untouched. No app/.env → nothing is added and the app stays local, as before. */
 function configDesarrollo() {
   if (process.env.NODE_ENV !== "development") return null;
   const entorno = require("../../herramientas/config-entorno.js");
   const raiz = process.cwd(); // next dev runs in app/
   const cfg = entorno.configRoutero({ raiz: raiz, publicar: false, usarArchivo: true });
-  return cfg ? entorno.textoConfigPiloto(cfg, raiz) + entorno.textoConfigRoutero(cfg) : null;
+  return cfg ? entorno.textoConfigRoutero(cfg, raiz) : null;
 }
 
 export default function Documento() {

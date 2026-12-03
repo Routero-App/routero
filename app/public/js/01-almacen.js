@@ -18,7 +18,7 @@ LP.datos = (function () {
   // Claves extra del mismo almacén: la cola de operaciones del modo Routero (js/04-sync-entidad.js). No van en respaldos.
   var EXTRAS = ["cola"];
   var PREFIJO_LS = "lapopular:";
-  // Espacio de almacenamiento. Sin empresa (piloto y modo local) es el de siempre ("lapopular"). Con inicio de sesión de Routero
+  // Espacio de almacenamiento. Sin empresa (modo local) es el de siempre ("lapopular"). Con inicio de sesión de Routero
   // cada empresa tiene el suyo: base IndexedDB "routero-emp-<empresa_id>" y prefijo propio en localStorage. Nunca se mezclan.
   var espacio = { empresaId: null, idb: "lapopular", ls: PREFIJO_LS };
   function fijarEspacio(empresaId, nombre) {
@@ -33,10 +33,6 @@ LP.datos = (function () {
   var motor = "memoria"; // "indexeddb" | "localstorage" | "memoria"
   var idb = null,
     borrando = false;
-  var sync = null;
-  var compartidas = COLECCIONES.filter(function (c) {
-    return c !== "meta";
-  });
   var sucias = {};
   var temporizador = null;
   var estado = "guardado"; // "guardado" | "guardando" | "error"
@@ -164,8 +160,6 @@ LP.datos = (function () {
           cola: null,
         };
         sucias = {};
-        sync = null;
-        sinRango = false;
         promesaGuardado = Promise.resolve();
         return abrirIDB();
       })
@@ -197,7 +191,7 @@ LP.datos = (function () {
         }
         if (!valores[0]) {
           if (espacio.empresaId) sembrarEmpresa(espacio.nombre);
-          else if (window.LP_SIN_ASISTENTE || (LP.sync && LP.sync.activo && !window.LP_ASISTENTE)) sembrar();
+          else if (window.LP_SIN_ASISTENTE) sembrar();
           else sembrarNueva();
         } else {
           COLECCIONES.forEach(function (c, i) {
@@ -205,10 +199,9 @@ LP.datos = (function () {
           });
         }
         db.cola = normalizarCola(valores[COLECCIONES.length]);
-        sync = (LP.sync && LP.sync.activo && db.meta.sync) || null;
         completarConfig();
         migrar();
-        if (!sync && !espacio.empresaId) fusionarSemilla(); // la semilla de La Popular solo existe en el piloto y en modo local
+        if (!espacio.empresaId) fusionarSemilla(); // la semilla de La Popular solo existe en modo local (sin empresa)
         invalidar();
         try {
           if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
@@ -237,7 +230,6 @@ LP.datos = (function () {
     idb = null;
     motor = "memoria";
     sucias = {};
-    sync = null;
     espacio = { empresaId: null, idb: "", ls: "routero:sin-empresa:" };
     completarConfig();
     invalidar();
@@ -631,7 +623,7 @@ LP.datos = (function () {
   }
   /** ¿Falta terminar el asistente de primera vez? */
   function asistentePendiente() {
-    return !sync && !!db.meta.asistentePendiente;
+    return !!db.meta.asistentePendiente;
   }
   function terminarAsistente() {
     delete db.meta.asistentePendiente;
@@ -656,14 +648,6 @@ LP.datos = (function () {
     });
     invalidar();
     if (
-      sync &&
-      colecciones.some(function (c) {
-        return c !== "meta";
-      })
-    ) {
-      LP.sync.encolar(copiaSync());
-      guardarSync().then(LP.sync.sincronizar);
-    } else if (
       modoRoutero() &&
       colecciones.some(function (c) {
         return c !== "meta";
@@ -677,10 +661,10 @@ LP.datos = (function () {
 
   /* ------------------------------------------------------------------
      Modo Routero (sincronización por entidad, js/04-sync-entidad.js)
-     Solo cuando hay inicio de sesión de Routero y empresa elegida. El piloto (sync) nunca entra aquí.
+     Solo cuando hay inicio de sesión de Routero y empresa elegida.
      ------------------------------------------------------------------ */
   function modoRoutero() {
-    return !sync && !!(LP.syncEntidad && LP.syncEntidad.activo());
+    return !!(LP.syncEntidad && LP.syncEntidad.activo());
   }
   function normalizarCola(c) {
     c = c && typeof c === "object" ? c : {};
@@ -696,7 +680,7 @@ LP.datos = (function () {
     );
     return c;
   }
-  /** Id de un registro nuevo: UUID en modo Routero (el servidor exige UUID); en el piloto y sin sesión, el de siempre. */
+  /** Id de un registro nuevo: UUID en modo Routero (el servidor exige UUID); sin sesión, el de siempre. */
   function nuevoId(prefijo) {
     return modoRoutero() && window.crypto && crypto.randomUUID ? crypto.randomUUID() : U.id(prefijo);
   }
@@ -734,35 +718,6 @@ LP.datos = (function () {
     return p;
   }
 
-  function copiaSync() {
-    var copia = U.clonar(exportarTodo().datos);
-    delete copia.config.impresion;
-    delete copia.config.vendedorActual;
-    return copia;
-  }
-
-  function aplicarSync(datos) {
-    var local = db.config;
-    compartidas.forEach(function (c) {
-      db[c] = U.clonar(datos[c]);
-      sucias[c] = true;
-    });
-    db.config.impresion = local.impresion;
-    db.config.vendedorActual = local.vendedorActual;
-    completarConfig();
-    invalidar();
-  }
-
-  function vincularSync(estado, datos) {
-    sync = db.meta.sync = estado;
-    if (datos) aplicarSync(datos);
-  }
-
-  function guardarSync() {
-    sucias.meta = true;
-    return guardarAhora();
-  }
-
   function programarGuardado() {
     if (borrando) return;
     ponerEstado("guardando");
@@ -777,7 +732,7 @@ LP.datos = (function () {
     var nombres = Object.keys(sucias);
     if (!nombres.length) return promesaGuardado;
     sucias = {};
-    var instantanea = !!(sync || modoRoutero()); // con cola de operaciones se guarda una copia exacta del momento
+    var instantanea = modoRoutero(); // con cola de operaciones se guarda una copia exacta del momento
     var pares = nombres.map(function (c) {
       return [c, instantanea ? U.clonar(db[c]) : db[c]];
     });
@@ -1350,59 +1305,15 @@ LP.datos = (function () {
   }
   /** Siguiente ticket: nunca se repite aunque alguien haya bajado el número en Configuración. */
   function tomarTicket() {
-    var r = tomarDeRango("ticket");
-    if (r) return r;
     var n = Math.max(db.config.numeracion.proximoTicket, ultimoTicket() + 1);
     db.config.numeracion.proximoTicket = n + 1;
     return n;
   }
   function tomarRecibo() {
-    var n = tomarDeRango("recibo");
-    if (!n) {
-      n = Math.max(db.config.numeracion.proximoRecibo, ultimoRecibo() + 1);
-      db.config.numeracion.proximoRecibo = n + 1;
-    }
+    var n = Math.max(db.config.numeracion.proximoRecibo, ultimoRecibo() + 1);
+    db.config.numeracion.proximoRecibo = n + 1;
     return "REC-" + U.ceros(n, 5);
   }
-
-  /* Numeración compartida (solo con sincronización): cada iPad usa bloques de números
-     reservados en el servidor y guardados en meta (no se comparten con otros iPads). */
-  function rangos() {
-    db.meta.rangos = db.meta.rangos || { ticket: [], recibo: [] };
-    return db.meta.rangos;
-  }
-  function usaRangos() {
-    return !!sync;
-  }
-  function quedanEnRango(tipo) {
-    return rangos()[tipo].reduce(function (s, r) {
-      return s + (r.hasta - r.siguiente + 1);
-    }, 0);
-  }
-  function verProximo(tipo) {
-    var lista = usaRangos() ? rangos()[tipo] : [];
-    if (lista.length) return lista[0].siguiente;
-    return null;
-  }
-  function tomarDeRango(tipo) {
-    if (!usaRangos()) return null;
-    var lista = rangos()[tipo];
-    while (lista.length && lista[0].siguiente > lista[0].hasta) lista.shift();
-    if (!lista.length) {
-      sinRango = true;
-      return null; // sin números reservados (p. ej. sin conexión desde el inicio): número local provisional
-    }
-    var n = lista[0].siguiente++;
-    if (lista[0].siguiente > lista[0].hasta) lista.shift();
-    sucias.meta = true;
-    return n;
-  }
-  function agregarRango(tipo, r) {
-    if (!r || !(r.desde > 0) || !(r.hasta >= r.desde)) throw new Error(LP.t("alm.k"));
-    rangos()[tipo].push({ desde: r.desde, hasta: r.hasta, siguiente: r.desde });
-    sucias.meta = true;
-  }
-  var sinRango = false;
 
   /** Copia del cliente que queda guardada en la venta (por si luego cambia). */
   function copiaCliente(c) {
@@ -1603,7 +1514,6 @@ LP.datos = (function () {
     v.sodaTax = t.sodaTax;
     v.total = t.total;
     if (v.tipo === "venta") {
-      if (b.pedidoHojaId) v.pedidoHojaId = b.pedidoHojaId;
       var fecha = (b.entrega && b.entrega.fecha) || U.proximoDiaHabil(U.hoy());
       var cam =
         b.entrega && b.entrega.camionId !== undefined
@@ -1632,14 +1542,6 @@ LP.datos = (function () {
     if (b.editandoId) return editarVenta(b.editandoId, b, pagoInfo);
     b.demo = ventaEsDemo(b);
     var v = armarVenta(b);
-    if (
-      v.pedidoHojaId &&
-      db.ventas.some(function (otra) {
-        return otra.pedidoHojaId === v.pedidoHojaId;
-      })
-    ) {
-      throw new Error(LP.t("alm.m"));
-    }
     if (v.tipo === "cotizacion") {
       if (v.demo)
         v.cotizacion =
@@ -1749,7 +1651,6 @@ LP.datos = (function () {
     if (vieja.demo) b.demo = true;
     else b.demo = ventaEsDemo(b);
     var nueva = armarVenta(b);
-    if (vieja.pedidoHojaId) nueva.pedidoHojaId = vieja.pedidoHojaId;
     ["id", "tipo", "ticket", "invoice", "fecha", "firma", "firmaNombre", "estado"].forEach(function (k) {
       nueva[k] = vieja[k];
     });
@@ -2206,7 +2107,7 @@ LP.datos = (function () {
   }
   /** modo "reemplazar": todo como en el archivo. "combinar": agrega lo que no existe (por id). */
   function importarTodo(o, modo) {
-    if (sync || modoRoutero()) throw new Error(LP.t("alm.1a"));
+    if (modoRoutero()) throw new Error(LP.t("alm.1a"));
     var err = validarRespaldo(o);
     if (err) throw new Error(err);
     var d = o.datos;
@@ -2255,7 +2156,7 @@ LP.datos = (function () {
 
   /** Borra todo y vuelve a los datos de fábrica. */
   function borrarTodo() {
-    if (sync || modoRoutero()) return false;
+    if (modoRoutero()) return false;
     sembrar();
     completarConfig();
     invalidar();
@@ -2371,7 +2272,6 @@ LP.datos = (function () {
   }
 
   function cargarDemo() {
-    if (sync) return false;
     if (hayDemo()) return false;
     var generico = !!espacio.empresaId,
       ejemplo = null;
@@ -2631,22 +2531,6 @@ LP.datos = (function () {
 
   /* ------------------------------------------------------------------ */
   return {
-    estadoSync: function () {
-      return sync;
-    },
-    copiaSync: copiaSync,
-    aplicarSync: aplicarSync,
-    vincularSync: vincularSync,
-    guardarSync: guardarSync,
-    quedanEnRango: quedanEnRango,
-    agregarRango: agregarRango,
-    verProximo: verProximo,
-    usaRangos: usaRangos,
-    huboSinRango: function () {
-      var s = sinRango;
-      sinRango = false;
-      return s;
-    },
     cola: function () {
       return db.cola;
     },
@@ -2664,7 +2548,6 @@ LP.datos = (function () {
         idb = null;
       }
       sucias = {};
-      sync = null;
       motor = "memoria";
       return iniciarSinEmpresa();
     },

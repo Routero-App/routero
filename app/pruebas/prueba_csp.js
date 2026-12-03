@@ -32,10 +32,10 @@ assert.equal(
   false,
   "js/routero-config.js sin URL ni clave"
 );
-assert(
-  /window\.LP_SUPABASE = null;/.test(fs.readFileSync(path.join(PUB, "js", "supabase-config.js"), "utf8")) &&
-    !/https?:\/\//.test(fs.readFileSync(path.join(PUB, "js", "supabase-config.js"), "utf8")),
-  "js/supabase-config.js neutro"
+assert.equal(
+  fs.existsSync(path.join(PUB, "js", "supabase-config.js")),
+  false,
+  "js/supabase-config.js (pilot sync configuration) no longer exists"
 );
 assert.deepEqual(d["connect-src"], ["'self'", "https://" + C.SUPABASE_HOST, "wss://" + C.SUPABASE_HOST]);
 assert.deepEqual(d["img-src"], ["'self'", "data:", "blob:", "https://" + C.SUPABASE_HOST]);
@@ -308,13 +308,7 @@ assert(
 var APPJS = "js/app.0123456789.js",
   OTRO = "js/b.0123456789.js";
 function config(url, clave) {
-  return (
-    'window.LP_SUPABASE=null;window.ROUTERO=window.ROUTERO===void 0?{url:"' +
-    url +
-    '",publishableKey:"' +
-    clave +
-    '"}:window.ROUTERO;'
-  );
+  return 'window.ROUTERO=window.ROUTERO===void 0?{url:"' + url + '",publishableKey:"' + clave + '"}:window.ROUTERO;';
 }
 function sitio(extra) {
   var dir = fs.mkdtempSync(path.join(os.tmpdir(), "sitio-"));
@@ -403,7 +397,7 @@ assert.deepEqual(
     function (w) {
       w(
         APPJS,
-        'window.LP_SUPABASE = { url: "https://dmvcnhnuklhkujtlykjv.supabase.co", publishableKey: "sb_publishable_rzHzMgkmntjtmC_H4a7RXg__Ynl4zgG" };' +
+        'window.OTRO = { url: "https://dmvcnhnuklhkujtlykjv.supabase.co", publishableKey: "sb_publishable_rzHzMgkmntjtmC_H4a7RXg__Ynl4zgG" };' +
           config("https://" + C.SUPABASE_HOST, CLAVE)
       );
     },
@@ -606,25 +600,15 @@ assert.deepEqual(
     },
   ],
   [
-    "sincronización del piloto encendida",
+    "LP_SUPABASE reintroducido (la sincronización del piloto ya no existe)",
     function (w) {
-      w(
-        APPJS,
-        'window.LP_SUPABASE={url:"https://x.example",publishableKey:"p"};' +
-          config("https://" + C.SUPABASE_HOST, CLAVE).replace("window.LP_SUPABASE=null;", "")
-      );
-    },
-  ],
-  [
-    "sin LP_SUPABASE = null",
-    function (w) {
-      w(APPJS, config("https://" + C.SUPABASE_HOST, CLAVE).replace("window.LP_SUPABASE=null;", ""));
+      w(APPJS, "window.LP_SUPABASE=null;" + config("https://" + C.SUPABASE_HOST, CLAVE));
     },
   ],
   [
     "sin clave publicable",
     function (w) {
-      w(APPJS, "window.LP_SUPABASE=null;window.ROUTERO=null;");
+      w(APPJS, "window.ROUTERO=null;");
     },
   ],
   [

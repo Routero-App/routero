@@ -7,7 +7,7 @@
    LISTA PERMITIDA (lo único que se salta, y por qué):
      - public/js/00-datos-semilla.js ........ datos de arranque de la empresa piloto (la semilla del código es neutra; la real la genera privado/la-popular/herramientas/generar-semilla.js)
      - public/js/vendor/ .................... librerías de terceros
-     - public/js/routero-config.js, js/supabase-config.js ... configuración del despliegue
+     - public/js/routero-config.js ... configuración del despliegue
      - los identificadores de almacenamiento "lapopular:" / "lapopular-" / indexedDB "lapopular": nombres técnicos heredados
        (cambiarlos haría perder los datos ya guardados en los dispositivos). La regla ya no los ve porque busca la palabra
        suelta "popular" (con límites de palabra), y "lapopular" es una sola palabra.
@@ -30,12 +30,7 @@ var PROHIBIDAS = [
   [/\bphiladelphia\b|\bfiladelfia\b/i, "ciudad de una empresa"],
 ];
 var PERMITIDOS_POR_ARCHIVO = { "public/js/01-almacen.js": [/buscar\("/] }; // solo las líneas del surtido de la demo
-var SALTAR = [
-  /^public\/js\/00-datos-semilla\.js$/,
-  /^public\/js\/vendor\//,
-  /^public\/js\/routero-config\.js$/,
-  /^public\/js\/supabase-config\.js$/,
-];
+var SALTAR = [/^public\/js\/00-datos-semilla\.js$/, /^public\/js\/vendor\//, /^public\/js\/routero-config\.js$/];
 
 function archivos() {
   var r = [path.relative(RAIZ, rutaIndex()), "public/sw.js"]; // the page comes from Next (app/out/index.html)

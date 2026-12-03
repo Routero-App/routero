@@ -222,6 +222,4 @@ Ya existe; solo funciona con inicio de sesión de Routero. Dónde leer:
 
 - `js/15-login.js`: inicio de sesión, empresas, invitaciones y permisos.
 - `js/04-sync-entidad.js`: cola de operaciones, envío, lectura por cursor y primera sincronización compacta (documento: `js/SYNC_COMPACTO.md`).
-- El servidor: el esquema está en `../supabase/migrations/` y sus pruebas en `../supabase/pruebas/` (guía: [`../supabase/pruebas/LEEME.md`](../supabase/pruebas/LEEME.md)). [`../docs/CONTRIBUIR.md`](../docs/CONTRIBUIR.md), sección 7, explica qué parte del esquema es del piloto y cuál de Routero.
-
-`js/03-sync.js` es la sincronización del piloto de una sola empresa. Está apagada en todo lo que arma este repositorio (`window.LP_SUPABASE = null`).
+- El servidor: el esquema está en `../supabase/migrations/` y sus pruebas en `../supabase/pruebas/` (guía: [`../supabase/pruebas/LEEME.md`](../supabase/pruebas/LEEME.md)). [`../docs/CONTRIBUIR.md`](../docs/CONTRIBUIR.md), sección 7, explica por qué el archivo de esquema todavía nombra al piloto (la migración `20261203000300` lo borra).

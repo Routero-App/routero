@@ -4,11 +4,10 @@
 # Paths (re-point here if the folders move):
 DIR_MIGRACIONES=supabase/migrations                                 # every *.sql in it is applied, in name order (baseline schema first)
 DIR_SQL=supabase/pruebas                                                # pruebas_*.sql and boot.sql
-DIR_PRUEBAS=supabase/pruebas                                               # sync.sql, sheets.sql, storage_boot.sql
+DIR_PRUEBAS=supabase/pruebas                                               # storage_boot.sql
 DIR_APP=app/pruebas                                                # Node *_pg.js tests (they drive the real client code in app/public/js)
 #
-# Creates and drops 3 databases (every one = boot + every file in DIR_MIGRACIONES):
-#   lp_piloto: pilot sync client tests (sync.sql, sheets.sql)
+# Creates and drops 2 databases (every one = boot + every file in DIR_MIGRACIONES):
 #   lp_final : all Routero SQL tests, one after another, plus the lock-order check
 #   lp_conc  : real concurrency (parallel psql sessions)
 # The Node tests create their own database (lp_sync_entidad_<pid>, lp_bases_<pid>) from the same file.
@@ -17,20 +16,13 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 : "${PGURL:?Falta PGURL (servidor PostgreSQL desechable)}"
 psqlq() { psql -v ON_ERROR_STOP=1 -q -X "$@"; }
-DBS="lp_piloto lp_final lp_conc"
+DBS="lp_final lp_conc"
 for db in $DBS; do psqlq "$PGURL/postgres" -c "drop database if exists $db" -c "create database $db"; done
 trap 'for db in $DBS; do psql -q -X "$PGURL/postgres" -c "drop database if exists $db" >/dev/null 2>&1 || true; done' EXIT
 # anon/authenticated/service_role are cluster-wide roles: create them only if missing
 for r in anon authenticated service_role; do psqlq "$PGURL/postgres" -c "do \$\$ begin create role $r; exception when duplicate_object then null; end \$\$;"; done
 # boot = simulated Supabase auth + storage schemas (the real ones come with Supabase) + every migration in name order
 boot() { grep -v '^create role' "$DIR_SQL/boot.sql" | psqlq "$PGURL/$1"; psqlq "$PGURL/$1" -f "$DIR_PRUEBAS/storage_boot.sql"; for m in "$DIR_MIGRACIONES"/*.sql; do psqlq "$PGURL/$1" -f "$m"; done; }
-
-echo "== Piloto (esquema de una empresa)"
-boot lp_piloto
-psqlq "$PGURL/lp_piloto" -c "insert into auth.users values ('11111111-1111-4111-8111-111111111111','prueba@x')"
-psqlq "$PGURL/lp_piloto" -f "$DIR_PRUEBAS/sync.sql"
-psqlq "$PGURL/lp_piloto" -f "$DIR_PRUEBAS/sheets.sql"
-echo "✓ piloto: esquema + sync + sheets"
 
 # Lock order. Hallazgo 8: with the fix, venta_anular asks for the routero_senal row BEFORE taking the sale, same order as ruta_guardar (no deadlock).
 # S1 holds the signal row; S2 (anular) must wait on it; the probe tries to lock the sale row without waiting: "libre" = the sale is not locked yet.
@@ -105,6 +97,8 @@ t pruebas_indices
 echo "✓ foreign-key indexes (20261203000100): every foreign key in public and routero_private has a covering index, public.membresias has its primary key"
 t pruebas_rls_initplan
 echo "✓ RLS initplan (20261203000200): evidencia_propia on legal_aceptaciones evaluates (select auth.uid()) once per statement (no bare auth.uid()), SELECT only; the owner sees only their row, another user, no session and anon see none"
+t pruebas_sin_piloto
+echo "✓ sin piloto: no lp_private, no lp_* functions or lp_sync_signal, routero_senal and routero_sync_compacto remain"
 echo "✓ llave (id) única: una empresa no puede reusar un id de otra en clientes, productos, variantes, camiones, rutas, ventas (línea y pago), abonos ni perfiles; la RPC no lo aplica, lo de la otra queda idéntico y no se ve"
 t pruebas_sondeo
 echo "✓ cheaper poll (20261127000100): zona_empresa gives the old answer for every zone name, for invalid values and for a zone missing from the copy, without reading the time-zone database on the usual call; saving the zone stays strict; the two poll indexes exist"

@@ -6,7 +6,7 @@ nunca se toca el Supabase real. Cualquier otra petición http(s) se bloquea y cu
 Uso: python3 pruebas/e2e_login.py [index|dist]
 Casos: entrar ok · contraseña mala · sin empresa · dos empresas · cada rol ve su menú ·
 cerrar sesión · ruta prohibida redirige · olvidé mi contraseña · invitación · marca de la empresa ·
-sin costos para despacho · vendedor solo ve sus ventas · apagado con LP_SUPABASE o sin ROUTERO.
+sin costos para despacho · vendedor solo ve sus ventas · apagado sin ROUTERO.
 """
 import os, sys, re, json, time, base64, hashlib
 from playwright.sync_api import sync_playwright, expect
@@ -463,30 +463,13 @@ def correr(nombre, url, nav):
     paso("Invitación: el enlace trae el código; con otro correo se rechaza; con el correo invitado crea la cuenta y entra como vendedor")
     todos_errores += pg.errores; ctx.close()
 
-    # ---- 9) apagado: sin ROUTERO o con la sincronización del piloto ----
+    # ---- 9) apagado: sin ROUTERO ----
     ctx, pg = nuevo(nav, falso, "window.LP_SIN_LOGIN = false; window.ROUTERO = null;")
     pg.goto(url); pg.wait_for_selector("body.listo")
     assert pg.evaluate("() => LP.login.activo") is False and pg.locator("#login").count() == 0 and pg.locator("#nav-lateral .nav-item").count() == 9
     assert pg.evaluate("() => LP.permisos.actual()") is None and pg.locator("#btn-salir").count() == 0
     paso("Sin ROUTERO configurado: la app funciona como siempre (sin login, todo permitido)")
     ctx.close()
-    if nombre == "index":
-        # la sincronización del piloto exige HTTPS o localhost: se sirve la carpeta en http://localhost
-        from ayuda_servidor import servidor_estatico
-        ruta_index()   # renders app/out if needed (the app page now comes from Next)
-        srv, _ = servidor_estatico(RAIZ_INDEX)
-        ctx = nav.new_context(viewport={"width": 1194, "height": 834})
-        ctx.add_init_script(SEMILLA_REAL + IDIOMA_ES + "window.LP_SIN_ASISTENTE = true;" + ROUTERO_INIT)
-        rutas_fotos(ctx)
-        ctx.route(re.compile(r"^https?://(?!localhost)"), lambda r, q: r.abort())
-        # the repository's js/supabase-config.js is neutral: the pilot's sync is configured here with a fake project
-        ctx.route("**/js/supabase-config.js", lambda r: r.fulfill(status=200, content_type="text/javascript",
-                  body="window.LP_SUPABASE = { url: 'https://piloto-falso.supabase.co', publishableKey: 'sb_publishable_piloto_falsa' };"))
-        pg = ctx.new_page()
-        pg.goto("http://localhost:%d/index.html" % srv.server_address[1]); pg.wait_for_selector("body.listo", timeout=15000)
-        assert pg.evaluate("() => LP.sync.activo") is True and pg.evaluate("() => LP.login.activo") is False and pg.locator("#login").count() == 0
-        paso("Con la sincronización del piloto (LP_SUPABASE) activa, el login nuevo NO se enciende")
-        ctx.close(); srv.shutdown()
     # ---- 10) "Confirm email" ON: no session after sign-up -> resend the confirmation email ----
     todos_errores += reenviar_correo(nombre, url, nav, paso)
     assert not falso.externas, "peticiones fuera del servidor falso: %s" % falso.externas[:5]

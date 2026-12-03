@@ -66,8 +66,6 @@ var ARCHIVOS = [
   "js/29-traer-piloto.js",
   "js/99-arranque.js",
   "js/vendor/supabase.js",
-  "js/supabase-config.js",
-  "js/03-sync.js",
   "js/routero-config.js",
   "js/15-login.js",
   "js/17-nativo.js",

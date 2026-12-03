@@ -2,8 +2,7 @@
    15-login.js — Inicio de sesión, empresas y equipo (LP.login)
    Modo Routero (opcional): correo + contraseña con Supabase Auth, "Crear mi empresa",
    invitaciones, elegir empresa, permisos por rol (LP.permisos) y marca de la empresa.
-   Apagado si window.ROUTERO no tiene url/clave o si la sincronización del piloto
-   (LP_SUPABASE) está activa. Los datos del negocio siguen guardándose en el dispositivo.
+   Apagado si window.ROUTERO no tiene url/clave. Los datos del negocio siguen guardándose en el dispositivo.
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
 
@@ -12,7 +11,7 @@ LP.login = (function () {
   var U = LP.util,
     esc = U.esc;
   var cfg = window.ROUTERO || null;
-  var activo = !!(cfg && cfg.url && cfg.publishableKey) && !(LP.sync && LP.sync.activo) && !window.LP_SIN_LOGIN;
+  var activo = !!(cfg && cfg.url && cfg.publishableKey) && !window.LP_SIN_LOGIN;
   var ROLES = LP.i18n.vivo(function () {
     return { dueno: LP.t("perm.1c"), despacho: LP.t("perm.1d"), vendedor: LP.t("pers.a"), chofer: LP.t("pers.8") };
   });

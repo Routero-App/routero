@@ -43,8 +43,6 @@ export const SCRIPTS: readonly string[] = [
   "js/30-reportes.js",
   "js/14-asistente.js",
   "js/vendor/supabase.js",
-  "js/supabase-config.js",
-  "js/03-sync.js",
   "js/routero-config.js",
   "js/17-nativo.js",
   "js/15-login.js",

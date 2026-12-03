@@ -166,7 +166,7 @@ Verificación de que nada más cambió:
   exportado (Next le añade un atributo), así que no se hizo en esta pasada.
 - **`venta/herramientas/generar-planes.js` y `venta/datos/planes.json` todavía dicen `sitio-venta/…`** en un texto y un mensaje de
   error. Es código, no documentación: se deja anotado.
-- **`supabase/SUPABASE.md` describe el piloto de una empresa, no el esquema de Routero.** No se reescribió.
+- **`supabase/SUPABASE.md` describía el piloto de una empresa.** Se eliminó el 3 dic 2026 junto con la sincronización del piloto.
 
 ## Fase 3. Formato y orden
 
@@ -369,7 +369,7 @@ Resultado hoy, 1 de diciembre: `python app/pruebas/e2e_reportes.py index dist` �
 | `app/src/pages/index.jsx`                                     | `index.tsx`               | `config: PageConfig`                                                                                                                                                                      |
 | `app/src/shell/scripts.js`                                    | `scripts.ts`              | `SCRIPTS: readonly string[]`, `SCRIPT_ACCESIBILIDAD: string`, `SCRIPT_SPLASH: string`                                                                                                     |
 | `app/src/shell/marcado.js`                                    | `marcado.ts`              | Las cuatro constantes como `string`                                                                                                                                                       |
-| (nuevo)                                                       | `app/src/types/lp.d.ts`   | `Window.LP` (un `any` documentado), `Window.LP_SUPABASE`, `Window.ROUTERO`, `supabase`, `Capacitor` y los nueve interruptores `LP_*` que lee el runtime                                   |
+| (nuevo)                                                       | `app/src/types/lp.d.ts`   | `Window.LP` (un `any` documentado), `Window.ROUTERO`, `supabase`, `Capacitor` y los nueve interruptores `LP_*` que lee el runtime                                                         |
 | `app/next.config.mjs`                                         | igual, con `// @ts-check` | `@type {import('next').NextConfig}`                                                                                                                                                       |
 | `venta/src/pages/_document.jsx`, `404.jsx`, `[[...ruta]].jsx` | `.tsx`                    | `GetStaticPathsResult`, `GetStaticPropsContext`, `GetStaticPropsResult`, los parámetros de la ruta (`ParametrosRuta`) y las partes de la página (`PartesPagina`, en `venta/src/tipos.ts`) |
 | `venta/paginas.js`                                            | igual, con `// @ts-check` | JSDoc: 14 tipos (`Idioma`, `ConfigVenta`, `Plan`, `Contexto`, `Pagina`…) y 43 parámetros anotados                                                                                         |

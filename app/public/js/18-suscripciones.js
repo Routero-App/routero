@@ -111,6 +111,21 @@ LP.suscripciones = (function () {
       "</dl>"
     );
   }
+  /** Paid plan set to end (cancelled in Stripe's portal, it ends at the end of the paid period): when, as a status line. Built with
+      DOM calls (AGENTS.md rule 9). null when the plan renews normally. */
+  function avisoFin(d) {
+    var t0 = d && d.estado === "activa" && typeof d.cancela_en === "string" ? Date.parse(d.cancela_en) : NaN;
+    if (!isFinite(t0)) return null;
+    var p = document.createElement("p");
+    p.id = "plan-ends";
+    p.setAttribute("role", "status");
+    var b = document.createElement("strong");
+    b.textContent = LP.t("subs.ends", {
+      date: new Intl.DateTimeFormat(LP.i18n.idioma(), { dateStyle: "long", timeZone: "UTC" }).format(new Date(t0)),
+    });
+    p.append(b);
+    return p;
+  }
   function moduloNombre(k) {
     var m =
       LP.pers &&
@@ -158,6 +173,8 @@ LP.suscripciones = (function () {
       el.querySelector("#plan-refresh").onclick = function () {
         miPlan(el);
       };
+      var fin = avisoFin(d);
+      if (fin) el.querySelector(".ficha-datos").after(fin);
       var portal = el.querySelector("#plan-portal");
       if (portal)
         portal.onclick = async function () {

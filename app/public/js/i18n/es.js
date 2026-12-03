@@ -2320,6 +2320,7 @@ LP.i18n.registrar("es", "Español", {
   "subs.l.trialdays": "Días de prueba restantes",
   "subs.l.trialend": "Fin de la prueba",
   "subs.l.next": "Próximo cobro",
+  "subs.ends": "Su suscripción está cancelada y no se renovará. Conserva el acceso hasta el {date}.",
   "subs.l.ro": "Solo lectura",
   "subs.yes": "Sí",
   "subs.no": "No",

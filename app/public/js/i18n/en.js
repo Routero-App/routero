@@ -2308,6 +2308,7 @@ LP.i18n.registrar("en", "English", {
   "subs.l.trialdays": "Trial days remaining",
   "subs.l.trialend": "Trial ends",
   "subs.l.next": "Next billing date",
+  "subs.ends": "Your subscription is cancelled and won't renew. You keep access until {date}.",
   "subs.l.ro": "Read-only",
   "subs.yes": "Yes",
   "subs.no": "No",

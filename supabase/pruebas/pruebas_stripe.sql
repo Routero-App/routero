@@ -123,20 +123,47 @@ select pg_temp.check_((select (plan_id,estado,ciclo,proximo_cobro,version) from 
  = (select (plan_id,estado,ciclo,proximo_cobro,version) from antes_riesgo),'Refund/dispute/warning do not change the subscription');
 set local role service_role;
 select pg_temp.check_((pg_temp.sus()).estado='activa','Still active');
+-- 20261203000600: a dispute that arrives with the customer (the webhook looks it up from the payment) goes to the company
+select pg_temp.check_((public.routero_stripe_evento('{"id":"evt_dp2","tipo":"charge.dispute.created","cliente":"cus_A","cargo":"ch_9","pago":"pi_9","monto_centavos":100,"moneda":"USD"}')->>'accion')='stripe_dispute','Dispute linked to the company');
+-- Refund rules (Refund & Cancellation Policy): only a full refund of the latest Stripe payment ends the plan
+select pg_temp.check_((public.routero_stripe_evento(jsonb_build_object('id','evt_p2','tipo','invoice.paid','cliente','cus_A','suscripcion','sub_A','plan_id','distribucion-fundador',
+ 'ciclo','mensual','periodo_fin',extract(epoch from now()+interval '60 days')::bigint,'monto_centavos',6900,'moneda','usd','factura','in_2'))->>'accion')='stripe_payment','Second invoice paid');
+reset role; update routero_private.suscripcion_pagos set fecha=now()-interval '30 days' where empresa_id='ec000000-0000-0000-0000-000000000001' and referencia='Stripe in_1';
+set local role service_role;
+select pg_temp.check_((public.routero_stripe_evento('{"id":"evt_rfo","tipo":"charge.refunded","cliente":"cus_A","cargo":"ch_1","factura":"in_1","reembolso_total":true,"monto_centavos":6900,"moneda":"USD"}')
+ - 'empresa_id') = '{"accion":"stripe_refund"}','Full refund of an older invoice (billing error): history only, no cancellation');
+select pg_temp.check_((public.routero_stripe_evento('{"id":"evt_rfp","tipo":"charge.refunded","cliente":"cus_A","cargo":"ch_2","factura":"in_2","reembolso_total":false,"monto_centavos":500,"moneda":"USD"}')
+ - 'empresa_id') = '{"accion":"stripe_refund"}','Partial refund of the current invoice: history only');
+select pg_temp.check_((public.routero_stripe_evento('{"id":"evt_rft","tipo":"charge.refunded","cliente":"cus_A","cargo":"ch_2","factura":"in_2","reembolso_total":true,"monto_centavos":6900,"moneda":"USD"}')
+ - 'empresa_id') = '{"accion":"stripe_refund_end","cancelar":"sub_A"}','Full refund of the current invoice: the webhook is told to cancel sub_A');
+select pg_temp.check_(public.routero_stripe_evento('{"id":"evt_rft","tipo":"charge.refunded","cliente":"cus_A","cargo":"ch_2"}')
+ = '{"accion":"stripe_refund_end","cancelar":"sub_A","duplicado":true}','A repeat answers with the first result, so a failed cancellation is retried');
+select pg_temp.check_((pg_temp.sus()).estado='activa','The plan ends through Stripe''s subscription.deleted, not here');
+-- Set to end in Stripe's portal: My plan learns the date; resuming clears it
+select pg_temp.check_((public.routero_stripe_evento(jsonb_build_object('id','evt_u1','tipo','customer.subscription.updated','cliente','cus_A','suscripcion','sub_A','plan_id','distribucion-fundador','ciclo','mensual',
+ 'cancela_en',extract(epoch from timestamptz '2027-01-15 12:00+00')::bigint))->>'accion')='stripe_subscription_updated','Cancel at period end recorded');
+select pg_temp.check_((pg_temp.sus()).cancela_en = timestamptz '2027-01-15 12:00+00' and (pg_temp.sus()).estado='activa','End date stored, still active');
 -- Ya suscrita: no se crea otro checkout; el portal sí
 reset role; set local role authenticated; select pg_temp.actor(1);
 select pg_temp.fail($q$select public.routero_checkout_datos('ec000000-0000-0000-0000-000000000001','distribucion','mensual',false,'{"terminos":true,"privacidad":true,"recurrente":true}')$q$,'55000');
 select pg_temp.check_((public.routero_portal_datos('ec000000-0000-0000-0000-000000000001')->>'cliente')='cus_A','Portal customer');
 select pg_temp.check_((pg_temp.cat()->>'facturacion')='true','Catalog knows billing exists');
 select pg_temp.check_((public.routero_mi_plan('ec000000-0000-0000-0000-000000000001')->>'facturacion')='true' and public.routero_mi_plan('ec000000-0000-0000-0000-000000000001')->>'estado'='activa','My plan shows Manage billing once the company has a Stripe customer, status unchanged (20261201000200)');
+select pg_temp.check_((public.routero_mi_plan('ec000000-0000-0000-0000-000000000001')->>'cancela_en')::timestamptz = timestamptz '2027-01-15 12:00+00','My plan says when a cancelled subscription ends (20261203000600)');
+reset role; set local role service_role;
+select pg_temp.check_((public.routero_stripe_evento(jsonb_build_object('id','evt_u2','tipo','customer.subscription.updated','cliente','cus_A','suscripcion','sub_A','plan_id','distribucion-fundador','ciclo','mensual','cancela_en',null))->>'accion')='stripe_subscription_updated','Resumed');
+select pg_temp.check_((pg_temp.sus()).cancela_en is null,'Resuming clears the end date');
+select public.routero_stripe_evento(jsonb_build_object('id','evt_u3','tipo','customer.subscription.updated','cliente','cus_A','suscripcion','sub_A','cancela_en',extract(epoch from timestamptz '2027-01-15 12:00+00')::bigint));
+reset role; set local role authenticated; select pg_temp.actor(1);
 select pg_temp.actor(2);
 select pg_temp.fail($q$select public.routero_portal_datos('ec000000-0000-0000-0000-000000000001')$q$,'42501');
 -- Cancelación al final del periodo: solo lectura, datos intactos
 reset role; set local role service_role;
 select pg_temp.check_((public.routero_stripe_evento('{"id":"evt_d1","tipo":"customer.subscription.deleted","cliente":"cus_A","suscripcion":"sub_A"}')->>'accion')='stripe_subscription_ended','Subscription ended');
 select pg_temp.check_((pg_temp.sus()).estado='cancelada' and pg_temp.ro(),'Cancelled is read-only');
+select pg_temp.check_((pg_temp.sus()).cancela_en is null,'An ended subscription has no pending end date');
 reset role;
-select pg_temp.check_((select count(*) from routero_private.stripe_eventos)=12,'Every event recorded once'); -- 8 + 4 from 20261201000100 (rf1, dp1, fw1, mp1)
+select pg_temp.check_((select count(*) from routero_private.stripe_eventos)=20,'Every event recorded once'); -- 8 + 4 from 20261201000100 (rf1, dp1, fw1, mp1) + 8 from 20261203000600 (dp2, p2, rfo, rfp, rft, u1, u2, u3)
 select pg_temp.check_((select count(*) from routero_private.suscripcion_pagos where empresa_id='ec000000-0000-0000-0000-000000000001' and referencia='Stripe in_1' and monto_centavos=6900 and moneda='USD')=1,'Payment recorded once');
 select pg_temp.check_(exists(select 1 from routero_private.suscripcion_historial where empresa_id='ec000000-0000-0000-0000-000000000001' and accion='stripe_payment' and actor is null),'Audit history');
 

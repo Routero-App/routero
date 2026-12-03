@@ -135,8 +135,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   ]);
   paso("Configuración → Bases: valida, guarda dos bases y deja una predeterminada por tipo");
   await pg.screenshot({ path: path.join(CAP, `${nombre}-bases-config.png`) });
-  await pg.reload();
-  await pg.waitForSelector("body.listo");
+  await ir("#/inicio");
   await ir("#/config/bases");
   await pg.waitForSelector("#bs-n1");
   assert.ok(
@@ -255,7 +254,6 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
       var v = LP.datos.venta(x.id);
       v.firma = x.firma;
       LP.datos.guardarVenta(v);
-      return LP.datos.guardarAhora();
     },
     { id: entregaId, firma: firmaVenta }
   );
@@ -280,8 +278,8 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   }, entregaId);
   assert.ok(evidencia.firma.startsWith("data:image/png;base64,") && evidencia.receptor === "Demo Receiver");
   assert.ok(evidencia.venta === firmaVenta && evidencia.estado === "entregado");
-  await pg.reload();
-  await pg.waitForSelector("body.listo");
+  await ir("#/inicio");
+  await ir("#/entregas/chofer");
   await pg.waitForSelector("[data-ruta-vista]");
   assert.equal(await pg.evaluate((id) => LP.datos.venta(id).entrega.firma, entregaId), evidencia.firma);
   await pg.locator(`[data-v="${entregaId}"] [data-a="ver-firma"]`).click();

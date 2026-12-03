@@ -2,9 +2,9 @@
    pruebas/prueba_sync_entidad.js — Sincronización por entidad del modo Routero (Node puro)
    Uso: node pruebas/prueba_sync_entidad.js
    Carga js/02-util.js, js/00-datos-semilla.js, js/01-almacen.js y js/04-sync-entidad.js (los reales) en un
-   contexto aislado con un IndexedDB falso (transacciones atómicas, con fallas inyectables) y un servidor
-   Supabase falso que imita las RPC del esquema v2 (idempotencia por op_id, versiones, tickets por empresa,
-   cambios_desde con revisiones). La prueba contra PostgreSQL real está en pruebas/prueba_sync_entidad_pg.js.
+   contexto aislado (solo memoria: nada se guarda en el dispositivo) con un servidor Supabase falso que imita las
+   RPC del esquema v2 (idempotencia por op_id, versiones, tickets por empresa, cambios_desde con revisiones).
+   La prueba contra PostgreSQL real está en pruebas/prueba_sync_entidad_pg.js.
    ===================================================================== */
 "use strict";
 var assert = require("node:assert/strict");
@@ -21,7 +21,6 @@ var randomUUID = A.randomUUID,
   CHO = A.CHO;
 var eq = A.eq,
   pausa = A.pausa,
-  crearIDB = A.crearIDB,
   arrancar = A.arrancar,
   asentar = A.asentar,
   reposo = A.reposo,
@@ -644,66 +643,35 @@ function crearServidor() {
 }
 
 /* ---------------- Pruebas ---------------- */
-prueba(
-  "La operación se guarda en la MISMA transacción que la mutación y una falla no deja nada a medias",
-  async function () {
-    var m = await arrancar(nuevoMundo());
-    m.srv.sembrar();
-    await m.S.sincronizar();
-    await reposo(m);
-    m.srv.desconectado = true;
-    var antes = m.idb.transacciones.length;
-    var r = ventaDe(m, 3, { pago: { metodo: "Efectivo", recibido: 1000 } });
-    await m.D.guardarAhora();
-    var nuevas = m.idb.transacciones.slice(antes);
-    assert.ok(
-      nuevas.some(function (t) {
-        return (
-          t.indexOf("ventas") >= 0 && t.indexOf("cola") >= 0 && t.indexOf("pagos") >= 0 && t.indexOf("movimientos") >= 0
-        );
-      }),
-      "ventas, pagos, movimientos y cola deben ir en una sola transacción: " + JSON.stringify(nuevas)
-    );
-    var enDisco = m.idb.kv.get("cola").ops;
-    assert.equal(enDisco.length, 1);
-    assert.equal(enDisco[0].id, r.venta.id);
-    assert.equal(enDisco[0].accion, "venta.confirmar");
-    assert.ok(
-      m.idb.kv.get("ventas").some(function (v) {
-        return v.id === r.venta.id;
-      })
-    );
-    // falla de escritura: ni la venta ni la operación llegan al disco, y no se envía nada
-    m.idb.fallar = 1;
-    var r2 = ventaDe(m, 1);
-    await m.D.guardarAhora();
-    assert.equal(m.D.estado(), "error");
-    assert.ok(
-      !m.idb.kv.get("ventas").some(function (v) {
-        return v.id === r2.venta.id;
-      }),
-      "la venta no debe estar a medias en el disco"
-    );
-    assert.ok(
-      !m.idb.kv.get("cola").ops.some(function (o) {
-        return o.id === r2.venta.id;
-      }),
-      "la operación tampoco"
-    );
-    m.srv.desconectado = false;
-    var n = m.srv.llamadas.length;
-    m.idb.fallar = 1000;
-    await m.S.sincronizar();
-    assert.equal(
-      m.srv.llamadas.slice(n).filter(function (l) {
-        return l.nombre === "routero_venta_confirmar";
-      }).length,
-      0,
-      "con la cola sin guardar no se envía nada"
-    );
-    m.idb.fallar = 0;
-  }
-);
+prueba("La operación queda en la cola en memoria junto con la mutación y sin red no sale nada", async function () {
+  var m = await arrancar(nuevoMundo());
+  m.srv.sembrar();
+  await m.S.sincronizar();
+  await reposo(m);
+  m.srv.desconectado = true;
+  var n = m.srv.llamadas.length;
+  var r = ventaDe(m, 3, { pago: { metodo: "Efectivo", recibido: 1000 } });
+  await reposo(m);
+  var enCola = ops(m);
+  assert.equal(enCola.length, 1);
+  assert.equal(enCola[0].id, r.venta.id);
+  assert.equal(enCola[0].accion, "venta.confirmar");
+  assert.equal(enCola[0].estado, "pendiente");
+  assert.ok(
+    m.D.ventas().some(function (v) {
+      return v.id === r.venta.id;
+    })
+  );
+  assert.equal(
+    m.srv.llamadas.slice(n).filter(function (l) {
+      return l.nombre === "routero_venta_confirmar";
+    }).length,
+    1,
+    "se intentó una vez y falló por red"
+  );
+  assert.match(m.S.texto(), /Sin sincronizar/);
+  assert.equal(m.S.cuentas().pendientes, 1);
+});
 
 prueba(
   "Sin conexión se encola y al volver se envía en orden; ticket y recibo del servidor reemplazan a los provisionales",
@@ -935,9 +903,9 @@ prueba("Lectura: paginación con cursor persistido, cambios de otros, lápidas y
   var m = await arrancar(nuevoMundo({ srv: srv }));
   await reposo(m);
   var cursor = function () {
-    return m.idb.kv.get("cola").cursores[EMP + "|" + USR];
+    return m.D.cola().cursores[EMP + "|" + USR];
   };
-  assert.equal(cursor(), srv.rev, "el cursor quedó en la última revisión y se guardó");
+  assert.equal(cursor(), srv.rev, "el cursor quedó en la última revisión");
   assert.ok(
     srv.llamadas.filter(function (l) {
       return l.nombre === "routero_cambios_desde";
@@ -1036,9 +1004,9 @@ prueba("Lectura: paginación con cursor persistido, cambios de otros, lápidas y
   // cursor por delante del servidor: se baja de nuevo conservando la cola
   cola0.cursores[EMP + "|" + USR] = srv.rev + 50;
   var n = srv.llamadas.length;
-  ventaDe(m, 1);
   srv.desconectado = true;
-  await m.D.guardarAhora();
+  ventaDe(m, 1);
+  await reposo(m);
   srv.desconectado = false;
   await m.S.sincronizar();
   assert.equal(cursor(), srv.rev);
@@ -1073,7 +1041,7 @@ prueba(
         ),
       "la cabecera quedó con la revisión más nueva"
     );
-    var b = await arrancar(nuevoMundo({ srv: srv, cerrojo: { tomado: false }, pagina: 3 }));
+    var b = await arrancar(nuevoMundo({ srv: srv, pagina: 3 }));
     await reposo(b);
     var v = b.D.venta(r.venta.id);
     assert.equal(v.lineas.length, 1);
@@ -1246,7 +1214,7 @@ prueba(
     srv.sembrar();
     var a = await arrancar(nuevoMundo({ srv: srv }));
     await reposo(a);
-    var b = await arrancar(nuevoMundo({ srv: srv, cerrojo: { tomado: false } }));
+    var b = await arrancar(nuevoMundo({ srv: srv }));
     await reposo(b);
     var p = a.LP.util.clonar(a.D.producto(P1)),
       v = p.variantes.filter(function (x) {
@@ -1363,7 +1331,6 @@ prueba(
     var v = await arrancar(
       nuevoMundo({
         srv: srv,
-        cerrojo: { tomado: false },
         sesion: {
           rol: "vendedor",
           empresaId: EMP,
@@ -1395,7 +1362,7 @@ prueba(
     srv.sembrar();
     var a = await arrancar(nuevoMundo({ srv: srv }));
     await reposo(a);
-    var b = await arrancar(nuevoMundo({ srv: srv, cerrojo: { tomado: false } }));
+    var b = await arrancar(nuevoMundo({ srv: srv }));
     await reposo(b);
     assert.equal(a.D.variante(V1).variante.existencias, 100);
     srv.desconectado = true;
@@ -1552,7 +1519,7 @@ prueba(
     srv.choferes.push({ usuario_id: "a0000000-0000-4000-8000-0000000000c6", correo: "chofer2@x.com" });
     var a = await arrancar(nuevoMundo({ srv: srv }));
     await reposo(a);
-    var b = await arrancar(nuevoMundo({ srv: srv, cerrojo: { tomado: false } }));
+    var b = await arrancar(nuevoMundo({ srv: srv }));
     await reposo(b);
     var lista = await a.S.choferes();
     eq(
@@ -1667,7 +1634,6 @@ prueba(
     var vend = await arrancar(
       nuevoMundo({
         srv: srv,
-        cerrojo: { tomado: false },
         sesion: {
           rol: "vendedor",
           empresaId: EMP,
@@ -1727,7 +1693,6 @@ prueba(
     var c = await arrancar(
       nuevoMundo({
         srv: srv,
-        cerrojo: { tomado: false },
         sesion: {
           rol: "chofer",
           empresaId: EMP,
@@ -1777,44 +1742,27 @@ prueba(
     assert.equal(c.D.venta(v1.venta.id).entrega.estado, "pendiente");
     srv.desconectado = true;
     c.D.actualizarEntrega(v1.venta.id, { estado: "entregado", recibidoPor: "Luis", firma: png, firmaNombre: "Luis" });
-    await c.D.guardarAhora();
+    await reposo(c);
     var entregaPendiente = ops(c).find(function (o) {
       return o.entidad === "paradas";
     });
     assert.equal(entregaPendiente.cambios.firma, png);
     assert.equal(entregaPendiente.cambios.recibido_por, "Luis");
-    assert.ok(
-      c.idb.transacciones.some(function (t) {
-        return t.includes("ventas") && t.includes("cola");
-      }),
-      "venta y cola se guardan juntas"
-    );
-    assert.equal(
-      c.idb.kv.get("ventas").find(function (v) {
-        return v.id === v1.venta.id;
-      }).entrega.firma,
-      png
-    );
+    assert.equal(c.D.venta(v1.venta.id).entrega.firma, png);
     assert.ok(!c.D.venta(v1.venta.id).firma, "la firma de venta no se sustituye");
-    await c.S.sincronizar();
-    var anterior = c,
-      opId = entregaPendiente.op_id;
-    anterior.S.detener();
-    // Una recarga crea un nuevo contexto y conserva IndexedDB y la misma identidad.
-    c = await arrancar(
-      nuevoMundo({ srv: srv, idb: anterior.idb, sesion: anterior.sesion, cerrojo: { tomado: false } })
-    );
-    var alRecargar = c.D.venta(v1.venta.id).entrega;
-    assert.equal(alRecargar.estado, "entregado");
-    assert.equal(alRecargar.firma, png);
-    assert.equal(alRecargar.recibidoPor, "Luis");
-    assert.equal(alRecargar.firmaNombre, "Luis");
-    var operacionRecargada = ops(c).find(function (o) {
+    var opId = entregaPendiente.op_id;
+    await c.S.sincronizar(); // sigue sin red: la operación espera en memoria con el mismo op_id
+    var enEspera = c.D.venta(v1.venta.id).entrega;
+    assert.equal(enEspera.estado, "entregado");
+    assert.equal(enEspera.firma, png);
+    assert.equal(enEspera.recibidoPor, "Luis");
+    assert.equal(enEspera.firmaNombre, "Luis");
+    var operacionEnEspera = ops(c).find(function (o) {
       return o.entidad === "paradas";
     });
-    assert.equal(operacionRecargada.op_id, opId);
-    assert.equal(operacionRecargada.cambios.firma, png);
-    assert.equal(operacionRecargada.cambios.recibido_por, "Luis");
+    assert.equal(operacionEnEspera.op_id, opId);
+    assert.equal(operacionEnEspera.cambios.firma, png);
+    assert.equal(operacionEnEspera.cambios.recibido_por, "Luis");
     srv.desconectado = false;
     await c.S.sincronizar();
     var saldo = c.D.saldoVenta(c.D.venta(v1.venta.id));
@@ -1866,37 +1814,6 @@ prueba(
   }
 );
 
-prueba(
-  "Lectura: el cursor solo avanza si lo recibido se guardó (la falla se recupera al reiniciar)",
-  async function () {
-    var srv = crearServidor();
-    srv.sembrar();
-    var m = await arrancar(nuevoMundo({ srv: srv }));
-    await reposo(m);
-    var guardado = m.idb.kv.get("cola").cursores[EMP + "|" + USR];
-    srv.poner("clientes", "c0000000-0000-4000-8000-000000000002", { version: 1, datos: { nombre: "Otro cliente" } });
-    m.idb.fallar = 1;
-    await m.S.sincronizar();
-    assert.match(m.S.texto(), /Sin sincronizar/);
-    assert.equal(m.idb.kv.get("cola").cursores[EMP + "|" + USR], guardado, "en disco el cursor no avanzó");
-    assert.ok(
-      !m.idb.kv.get("clientes").some(function (c) {
-        return c.nombre === "Otro cliente";
-      })
-    );
-    // reinicio: la app vuelve a leer lo que estaba en disco y recupera el cambio una sola vez
-    var m2 = await arrancar(nuevoMundo({ srv: srv, idb: m.idb, cerrojo: { tomado: false } }));
-    await reposo(m2);
-    assert.equal(
-      m2.D.clientes().filter(function (c) {
-        return c.nombre === "Otro cliente";
-      }).length,
-      1
-    );
-    assert.equal(m2.idb.kv.get("cola").cursores[EMP + "|" + USR], srv.rev);
-  }
-);
-
 prueba("Un cobro repartido entre dos tickets genera un abono por ticket y recibos del servidor", async function () {
   var m = await arrancar(nuevoMundo());
   m.srv.sembrar();
@@ -1904,14 +1821,17 @@ prueba("Un cobro repartido entre dos tickets genera un abono por ticket y recibo
   await reposo(m);
   var a = ventaDe(m, 1),
     b = ventaDe(m, 2); // 1000 y 2000
+  await m.S.sincronizar();
+  m.srv.desconectado = true; // para ver la cola antes de que salga
   var p = m.D.registrarPago({ clienteId: C1, monto: 2500, metodo: "Zelle" });
-  await m.D.guardarAhora();
+  await reposo(m);
   assert.equal(
     ops(m).filter(function (o) {
       return o.accion === "abono.registrar";
     }).length,
     2
   );
+  m.srv.desconectado = false;
   await m.S.sincronizar();
   assert.equal(ops(m).length, 0);
   var pl = m.D.pago(p.id);
@@ -2111,11 +2031,10 @@ prueba("Modo local intacto: sin sesión de Routero no hay cola, ni UUID, ni llam
   assert.ok(!r.venta.ticketProvisional && !r.venta.enRoutero && r.venta.lineas[0].id === undefined);
   assert.equal(r.venta.ticket, 1001);
   m.D.anularVenta(r.venta.id, "");
-  await m.D.guardarAhora();
+  await reposo(m);
   assert.equal(m.D.cola().ops.length, 0);
   assert.equal(m.srv.llamadas.length, 0);
-  assert.ok(m.idb.kv.get("ventas"), "se guarda como siempre");
-  assert.ok(!m.idb.kv.get("cola") || m.idb.kv.get("cola").ops.length === 0);
+  assert.equal(m.D.venta(r.venta.id).estado, "anulada", "la copia en memoria sigue siendo la de siempre");
   assert.equal(m.D.guardarCliente({ id: cli.id, nombre: "Local 2" }).nombre, "Local 2");
 });
 
@@ -2164,21 +2083,8 @@ prueba("Otra empresa o cuenta en el mismo dispositivo: no se mezclan ni se reenv
   assert.equal(ops(m).length, antes);
 });
 
-prueba("Una sola ventana: la segunda no arranca y sin navigator.locks no se sincroniza", async function () {
-  var cerrojo = { tomado: false };
-  var m1 = nuevoMundo({ cerrojo: cerrojo });
-  await m1.S.iniciar();
-  var m2 = nuevoMundo({ cerrojo: cerrojo });
-  await assert.rejects(m2.S.iniciar(), /otra ventana/);
-  var m3 = nuevoMundo({ sinCerrojo: true });
-  await m3.S.iniciar();
-  await m3.D.iniciar();
-  assert.equal(m3.S.activo(), false);
-  assert.match(m3.S.texto(), /una sola ventana/);
-});
-
 prueba(
-  "Disparadores: Realtime, reconexión y visibilidad llaman a sincronizar; el intervalo también",
+  "Disparadores: Realtime y reconexión llaman a sincronizar; no hay intervalo (sin sondeo)",
   async function () {
     var m = await arrancar(nuevoMundo());
     m.srv.sembrar();
@@ -2205,16 +2111,7 @@ prueba(
         return c.nombre === "Por reconexión";
       })
     );
-    m.srv.poner("clientes", "c0000000-0000-4000-8000-000000000005", { version: 1, datos: { nombre: "Por intervalo" } });
-    m.intervalos.forEach(function (f) {
-      f();
-    });
-    await reposo(m);
-    assert.ok(
-      m.D.clientes().some(function (c) {
-        return c.nombre === "Por intervalo";
-      })
-    );
+    assert.equal(m.intervalos.length, 0, "ningún setInterval: las actualizaciones llegan por eventos");
   }
 );
 
@@ -2355,7 +2252,7 @@ prueba("A rejected offline custom field retains its queued payload without autom
   assert.equal(rejected.estado, "rechazada");
   assert.equal(rejected.cambios.campos.fnew1, "keep this value");
   assert.equal(
-    m.idb.kv.get("cola").ops.find(function (op) {
+    m.D.cola().ops.find(function (op) {
       return op.op_id === operationId;
     }).cambios.campos.fnew1,
     "keep this value"
@@ -2980,7 +2877,7 @@ prueba(
       creado_en: "2026-11-17T12:00:00Z",
     }); // su presentación nunca llega
     for (var pagina of [1, 2, 100]) {
-      var m = await arrancar(nuevoMundo({ srv: srv, cerrojo: { tomado: false }, pagina: pagina, sinCompacto: true }));
+      var m = await arrancar(nuevoMundo({ srv: srv, pagina: pagina, sinCompacto: true }));
       await reposo(m);
       assert.equal(m.D.variante(V9).variante.existencias, 42, "pagina " + pagina + ": 50 - 8, nada se pierde");
       assert.equal(m.D.variante(V1).variante.existencias, 100);
@@ -2994,7 +2891,7 @@ prueba(
       assert.ok(!h[V9], "lo retenido de V9 se soltó");
       assert.equal(h[VX].length, 1, "la presentación que no llega deja su movimiento retenido");
       assert.equal(
-        m.idb.kv.get("cola").huerfanas.movimientos[VX].length,
+        m.D.cola().huerfanas.movimientos[VX].length,
         1,
         "la retención se guarda en disco con el cursor"
       );
@@ -3106,7 +3003,7 @@ prueba(
       1
     );
     assert.ok(
-      m.idb.kv.get("movimientos").every(function (x) {
+      m.D.movimientos().every(function (x) {
         return x.cajas !== 5;
       }),
       "y se guardó en disco"

@@ -58,9 +58,11 @@ highest ticket/receipt among the sales the person can see, so provisional number
 The first page fixes `tope` (the company's `routero_senal.revision` at that moment) and `corte` (company's today − 90 days); the client
 sends both back on every page. When the last page is applied the cursor becomes `tope` and the normal `routero_cambios_desde(tope)`
 continues. Anything that changed after `tope` (new rows, updates, tombstones) arrives that way; rows sent by both are applied twice
-idempotently. The stock aggregate only counts movements with `revision <= tope`, so a movement written later is counted once. Each page
-is saved in IndexedDB in the same transaction as its rows (`cola().compacto[empresa|usuario]`): an interrupted first sync resumes from the
-same page of the same snapshot; the incremental read does not start before the hand-over.
+idempotently. The stock aggregate only counts movements with `revision <= tope`, so a movement written later is counted once. The page
+state lives in memory with its rows (`cola().compacto[empresa|usuario]`): an interrupted first sync resumes from the same page of the
+same snapshot while the tab is open; the incremental read does not start before the hand-over. Nothing is kept on the device (online-only
+app, Dec 3 2026): every opening of the company starts a new first sync, and `LP.syncEntidad.abrir()` rejects — the login screen stays —
+until that first read has completed.
 
 The pages are separate calls, so the "snapshot" is not one database snapshot; it does not need to be. Every write takes its revision
 from `routero_senal` with a row lock held until commit, so when the first call reads `tope` every row with a revision `<= tope` is
@@ -102,7 +104,7 @@ The client may be published before the migration is applied (test preview and pr
 `routero_sync_compacto` answers 404 / `PGRST202` / `42883`, or any non-network error, or an unusable answer, the client does the full
 read from revision 0 (as before) and does not ask again until the app restarts. If it fails half-way, the full read is still correct (see
 above). A network-like error or a timeout on the compact call makes the client try the full read in the same cycle: offline, that fails
-too and the first sync resumes from its saved page next time; if only the compact call fails, the full read is correct.
+too and the first sync resumes from its page in memory on the next trigger; if only the compact call fails, the full read is correct.
 `window.ROUTERO_SIN_COMPACTO = true` forces the full read.
 
 Apply `20261126000100_routero_sync_compacto.sql` before or after publishing the client: either order works. The migration assumes no

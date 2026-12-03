@@ -2,7 +2,7 @@
   pruebas/e2e_impresion_sistema.mts — System printing (js/12-impresion-sistema.js) on the PUBLISHED site (dist/sitio built like
   Cloudflare Pages) served with its own _headers (strict CSP), in Chrome. Supabase is the fake server of pruebas/e2e_login.mts.
 
-    1. Settings → Printer: choose "System printer" and 58 mm paper; saved on this device only (localStorage), not in the config.
+    1. Settings → Printer: choose "System printer" and 58 mm paper; saved as the person's preference (server), not in the config.
     2. Sale with the company logo on the receipt; the preview offers 58 mm / 80 mm / Letter.
     3. Print: window.print (stubbed) is called with the receipt injected in the page: content, logo and 32 columns present;
        with print media only the receipt is shown, sized to the paper; afterprint removes it.  Letter: @page size letter.
@@ -151,8 +151,11 @@ async function correr(): Promise<void> {
       await pg.locator("#ci-papel-sis [data-ps='58']").click();
       await pg.locator("#sec-impresora button[data-a=guardar]").click();
       await pg.waitForTimeout(300);
-      const pref = await pg.evaluate(() => JSON.parse(localStorage.getItem("routero:impresion")!));
+      const pref = await pg.evaluate(() => LP.prefs.leer("impresion"));
       assert.deepEqual(pref, { metodo: "sistema", papel: "58" });
+      const guardada = falso.llamadas.filter((c) => c[1].endsWith("routero_guardar_preferencia")).at(-1)![2];
+      assert.deepEqual(guardada, { p_clave: "impresion", p_valor: { metodo: "sistema", papel: "58" } }, "sent to the server");
+      assert.equal(await pg.evaluate(() => localStorage.length), 0, "nothing in localStorage");
       assert.equal(
         JSON.parse(await pg.evaluate(() => JSON.stringify(LP.datos.config().impresion))).metodo,
         JSON.parse(antes).metodo,
@@ -167,7 +170,7 @@ async function correr(): Promise<void> {
           (await pg.locator("#ci-papel-sis [data-ps='58']").getAttribute("class"))!.includes("activo")
       );
       paso(
-        "Settings → Printer: 'System printer' + 58 mm saved on this device (localStorage), company config untouched, kept after reload"
+        "Settings → Printer: 'System printer' + 58 mm saved as the person's preference (server), company config untouched, kept after reload"
       );
 
       // ---- 2) sale with the company logo ----
@@ -310,17 +313,50 @@ async function correr(): Promise<void> {
       await pg.locator(".modal .modal-x").last().click();
       paso("Print (Letter): US Letter page, 60 columns, logo included");
 
-      const venta: string = await pg.evaluate(() => LP.datos.ventas().filter((v: any) => v.tipo === "venta")[0].id);
       let viol: string[] = await pg.evaluate(() => (window as any).__csp.slice());
-      await pg.close(); // Routero allows one open window per device
+      await pg.close();
+
+      // A new tab starts from nothing (session in sessionStorage, data read from the server; this fake server does not store sales):
+      // it signs in again and makes the same sale in its own memory.
+      const abrirYVender = async (p: Page): Promise<string> => {
+        await p.goto(url);
+        await p.waitForSelector("#lg-correo", { timeout: 15000 });
+        await p.fill("#lg-correo", "print@x.com");
+        await p.fill("#lg-clave", "clave1234");
+        await p.click("#lg-entrar");
+        await p.waitForSelector("body.listo", { timeout: 15000 });
+        await p.waitForSelector("#nav-lateral .nav-item");
+        return p.evaluate((logo) => {
+          const c = LP.datos.config();
+          c.marca.logo = logo;
+          c.marca.logoEnRecibo = true;
+          LP.datos.guardarConfig(c);
+          const pr = LP.datos.guardarProducto({
+            nombre: "Sourdough loaf",
+            categoria: "General",
+            aplicaSodaTax: false,
+            activo: true,
+            variantes: [
+              { tamano: "Unit", sabor: "", unidades: 1, precio: 650, existencias: 50, minimo: 0, activo: true, sinPrecio: false },
+            ],
+          });
+          const v = pr.variantes[0];
+          const b = {
+            clienteId: "CL-0000",
+            lineas: [{ productoId: pr.id, varianteId: v.id, descripcion: "Sourdough loaf Unit", cajas: 1, precio: 650 }],
+            entrega: { fecha: LP.util.hoy(), camionId: "" },
+          };
+          return LP.datos.registrarVenta(b, { metodo: "Efectivo", recibido: 2000 }).venta.id;
+        }, LOGO);
+      };
 
       // ---- 4) native app: fake Capacitor + printer plugin ----
       const pn = await ctx.newPage();
       escuchar(pn);
       await pn.addInitScript(CAP_FALSO);
-      await pn.goto(url);
+      let venta: string;
       try {
-        await pn.waitForSelector("body.listo", { timeout: 15000 });
+        venta = await abrirYVender(pn);
       } catch {
         throw new assert.AssertionError({
           message:
@@ -359,8 +395,7 @@ async function correr(): Promise<void> {
       // ---- 5) Star PassPRNT unchanged ----
       pg = await ctx.newPage();
       escuchar(pg);
-      await pg.goto(url);
-      await pg.waitForSelector("body.listo", { timeout: 15000 });
+      venta = await abrirYVender(pg);
       await pg.evaluate(() => LP.impresionSistema.guardar({ metodo: "passprnt" }));
       await pg.evaluate(() => {
         const w = window as any;

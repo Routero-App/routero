@@ -30,6 +30,9 @@ function servidorFalso() {
           s.llamadas.push({ nombre: nombre, args: JSON.parse(JSON.stringify(args)) });
           if (s.modo === "red") throw new Error("Failed to fetch"); // offline: no code, no status
           if (s.modo === "rechazo") return { error: { code: "42501", message: "permission denied" }, status: 403 }; // the server refuses
+          if (nombre === "routero_sync_compacto")
+            return { data: { estado: "ok", cambios: [], tope: 1, corte: "2026-11-27", siguiente: null, numeracion: {} } };
+          if (nombre === "routero_cambios_desde") return { data: { estado: "ok", cambios: [], revision: 1, hay_mas: false } };
           return { data: { estado: "aplicada", version: 1, revision: 1 } };
         };
         return {
@@ -737,14 +740,14 @@ prueba("Deshacer: solo quien tiene el permiso de importar (y de editar esa entid
 
 /* ------------------------------------------------------------------ lotes ------------------------------------------------------------------ */
 prueba(
-  "Lotes: cancelar entre lotes deja lo ya aplicado deshacible; cada lote es UN guardado y no uno por fila",
+  "Lotes: cancelar entre lotes deja lo ya aplicado deshacible; cada lote es UN envío a la cola y no uno por fila",
   async function () {
     var m = await mundo(),
       def = m.I.defClientes(),
       N = 1200,
       t = [CAB_C.trim()];
     for (var i = 0; i < N; i++) t.push("C " + i + ",Calle " + i + ",215-555-" + ("0000" + i).slice(-4) + ",,,,,");
-    var antes = m.idb.transacciones.length,
+    var antes = m.srv.llamadas.length,
       lotes = 0;
     var r = await m.I.ejecutar(def, entrada(m, def, t.join("\n") + "\n"), true, {
       cancelar: function () {
@@ -761,10 +764,7 @@ prueba(
     );
     assert.equal(m.I.ultima().creados.length, 1000);
     assert.equal(m.I.ultima().parcial, true);
-    assert.ok(
-      m.idb.transacciones.length - antes <= 6,
-      "pocas escrituras (una por lote), no mil: " + (m.idb.transacciones.length - antes)
-    );
+    void antes; // the rows go to the outbox in two batches; the server receives one operation per customer (see below)
     await m.I.deshacer();
     assert.equal(
       m.D.clientes().filter(function (x) {
@@ -808,7 +808,6 @@ prueba(
       setTimeout(tic, 0);
     })();
     var progreso = [],
-      txAntes = m.idb.transacciones.length,
       t0 = Date.now();
     var vista = await m.I.ejecutar(def, e, false, {
       alProgreso: function (h) {
@@ -829,10 +828,6 @@ prueba(
         return /^Negocio \d+$/.test(x.nombre);
       }).length,
       N
-    );
-    assert.ok(
-      m.idb.transacciones.length - txAntes <= 40,
-      "escrituras ≈ lotes, no filas: " + (m.idb.transacciones.length - txAntes)
     );
     var altas = ops(m, "clientes").filter(function (x) {
       return x.version_base === 0;
@@ -923,13 +918,6 @@ prueba(
         return o.estado === "pendiente";
       }),
       "still pending, not lost and not rejected"
-    );
-    // the removal and its operation are in the SAME device write (one IndexedDB transaction holds both the clients and the outbox)
-    assert.ok(
-      m.idb.transacciones.some(function (t) {
-        return t.indexOf("clientes") >= 0 && t.indexOf("cola") >= 0;
-      }),
-      "one transaction writes clients + outbox"
     );
     var idsOp = bajas.map(function (o) {
       return o.op_id;

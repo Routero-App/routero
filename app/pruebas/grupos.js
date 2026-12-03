@@ -213,12 +213,6 @@ module.exports = [
     cubre: "Empresa nueva vacía, datos por empresa y material de prueba",
   },
   {
-    nombre: "traer-piloto",
-    tipo: "navegador",
-    cmd: P + "e2e_traer_piloto.mts",
-    cubre: "Configuración → Traer datos del piloto",
-  },
-  {
     nombre: "bases",
     tipo: "navegador",
     cmd: P + "e2e_bases.mts",

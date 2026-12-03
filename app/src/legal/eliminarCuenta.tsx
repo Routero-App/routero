@@ -16,12 +16,7 @@ const ESTILO_BORRADO =
   ".ec-pie{margin-top:24px;padding-top:16px;border-top:1px solid var(--borde);font-size:0.9rem;color:var(--texto-3)}" +
   "@media(max-width:600px){.ec-env{margin:16px auto;padding:0 12px 32px}.ec-tarjeta{padding:20px}}";
 
-const SCRIPTS_BORRADO = [
-  "../js/vendor/supabase.js",
-  "../js/routero-config.js",
-  "../js/17-borrado-local.js",
-  "eliminar-cuenta.js",
-];
+const SCRIPTS_BORRADO = ["../js/vendor/supabase.js", "../js/routero-config.js", "eliminar-cuenta.js"];
 
 function PaginaEliminarCuenta() {
   return (
@@ -67,9 +62,9 @@ function PaginaEliminarCuenta() {
               Consultando política de conservación…
             </p>
             <p>
-              En este dispositivo se borrarán todas las copias locales de empresas Routero y los cambios sin enviar,
-              también los de otras cuentas. Guarde antes los respaldos que necesite. Otros dispositivos deberán cerrar
-              sesión y limpiar sus copias locales.
+              Routero no guarda copias de sus datos en los dispositivos: todo vive en el servidor. Al aceptar la solicitud
+              se cierra la sesión en esta pestaña; en otros dispositivos la sesión dejará de funcionar cuando el borrado
+              termine. Exporte antes los respaldos que necesite.
             </p>
             <form id="borrado-form" className="ec-form">
               <label htmlFor="correo">Correo de su cuenta</label>
@@ -83,9 +78,6 @@ function PaginaEliminarCuenta() {
               </button>
             </form>
             <p id="resultado" role="status" aria-live="polite"></p>
-            <button className="btn btn-secundario" id="limpiar" hidden>
-              Reintentar limpieza del dispositivo
-            </button>
             <p className="ec-pie">
               <a href="privacidad.html">Política de privacidad</a> · <a href="terminos.html">Términos</a> ·{" "}
               <a href="../index.html">Volver a Routero</a>

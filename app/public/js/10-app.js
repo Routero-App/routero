@@ -209,26 +209,16 @@ LP.ui = (function () {
       }
     }
   }
-  /* Persistent desktop sidebar visibility (applies to ALL routes, never forced by POS) + mobile/narrow drawer. */
-  var CLAVE_BARRA = "routero:barraOculta";
-  function leerBarraOculta(storage) {
-    try {
-      var st = storage !== undefined ? storage : typeof localStorage !== "undefined" ? localStorage : null;
-      return !!(st && st.getItem(CLAVE_BARRA) === "1");
-    } catch (e) {
-      return false;
-    }
+  /* Desktop sidebar visibility (applies to ALL routes, never forced by POS) + mobile/narrow drawer. Saved as the person's
+     preference "barraOculta" (LP.prefs). */
+  var CLAVE_BARRA = "barraOculta";
+  function leerBarraOculta() {
+    return !!(LP.prefs && LP.prefs.leer(CLAVE_BARRA) === true);
   }
-  function guardarBarraOculta(ocultar, storage) {
-    try {
-      var st = storage !== undefined ? storage : typeof localStorage !== "undefined" ? localStorage : null;
-      if (!st) return false;
-      if (ocultar) st.setItem(CLAVE_BARRA, "1");
-      else st.removeItem(CLAVE_BARRA);
-      return true;
-    } catch (e) {
-      return false;
-    }
+  function guardarBarraOculta(ocultar) {
+    if (!LP.prefs) return false;
+    LP.prefs.guardar(CLAVE_BARRA, ocultar ? true : undefined).catch(function () {});
+    return true;
   }
   function esEscritorio() {
     return typeof window !== "undefined" ? window.innerWidth >= 1024 : true;
@@ -397,18 +387,19 @@ LP.ui = (function () {
     });
   }
 
+  /* Online-only: nothing is kept on the device. The chip says whether changes reach Routero (online), are impossible right now
+     (offline) or only live in this tab (local mode without a Routero session: tests and local development). */
   function pintarChip() {
     var chip = document.getElementById("chip-estado");
     if (!chip) return;
-    var st = LP.datos.estado(),
-      motor = LP.datos.motor(),
-      textoSync = "";
+    var textoSync = "";
     var enLinea = navigator.onLine !== false;
+    var routero = !!(LP.syncEntidad && LP.syncEntidad.activo());
     var texto, clase;
-    if (motor === "memoria" || st === "error") {
+    if (!enLinea) {
       texto = LP.t("app.c");
       clase = "peligro";
-    } else if (st === "guardando") {
+    } else if (!routero) {
       texto = LP.t("app.d");
       clase = "info";
     } else {
@@ -416,13 +407,9 @@ LP.ui = (function () {
       clase = "ok";
     }
     chip.className = "chip-estado " + clase;
-    chip.innerHTML =
-      '<span class="punto"></span><span>' +
-      esc(texto) +
-      "</span>" +
-      (enLinea ? "" : '<span class="sin-conexion">' + LP.t("app.f") + "</span>");
-    chip.setAttribute("data-estado", st);
-    if (LP.syncEntidad && LP.syncEntidad.activo()) {
+    chip.innerHTML = '<span class="punto"></span><span>' + esc(texto) + "</span>";
+    chip.setAttribute("data-estado", clase);
+    if (routero) {
       // Modo Routero: cola por entidad (pendientes, conflictos, rechazos)
       var b2 = document.createElement("button");
       b2.type = "button";
@@ -809,12 +796,15 @@ LP.ui = (function () {
     window.addEventListener("online", pintarChip);
     window.addEventListener("offline", pintarChip);
     LP.datos.alCambiar(function (tipo) {
-      if (tipo === "estado") pintarChip();
-      else if (tipo === "datos") {
+      if (tipo === "datos") {
         if (LP.marca) LP.marca.aplicar();
         if (LP.pers) LP.pers.refrescar();
       }
     });
+    if (LP.prefs)
+      LP.prefs.alCambiar(function (clave) {
+        if (clave === null) aplicarBarraOculta(leerBarraOculta()); // the person's preferences just arrived from the server
+      });
     pintarChip();
     mostrar();
   }

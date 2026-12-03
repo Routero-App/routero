@@ -57,7 +57,9 @@ function crearElemento(id = "") {
   return el;
 }
 
-function cargarEntorno({ ancho = 1440, storageInicial = {}, throwingStorage = false } = {}) {
+/* The sidebar preference is the person's "barraOculta" preference (LP.prefs). Here LP.prefs is a fake with a store the tests
+   can read and hand to a "reloaded" environment; `sinPrefs` leaves LP.prefs out (nothing to save to). */
+function cargarEntorno({ ancho = 1440, storageInicial = {}, sinPrefs = false } = {}) {
   const store = new Map(Object.entries(storageInicial));
   const elementos = new Map();
   for (const id of [
@@ -98,23 +100,17 @@ function cargarEntorno({ ancho = 1440, storageInicial = {}, throwingStorage = fa
   for (const el of elementos.values()) el._ownerDoc = document;
   body._ownerDoc = document;
 
-  const localStorage = throwingStorage
-    ? {
-        getItem() {
-          throw new Error("storage blocked");
-        },
-        setItem() {
-          throw new Error("storage blocked");
-        },
-        removeItem() {
-          throw new Error("storage blocked");
-        },
-      }
-    : {
-        getItem: (k) => (store.has(k) ? store.get(k) : null),
-        setItem: (k, v) => store.set(k, String(v)),
-        removeItem: (k) => store.delete(k),
-      };
+  const oyentesPrefs = [];
+  const prefs = {
+    leer: (k) => (store.has(k) ? store.get(k) : undefined),
+    guardar: (k, v) => {
+      if (v === undefined) store.delete(k);
+      else store.set(k, v);
+      return Promise.resolve();
+    },
+    alCambiar: (fn) => oyentesPrefs.push(fn),
+    llegaron: () => oyentesPrefs.forEach((fn) => fn(null)),
+  };
 
   const listeners = new Map();
   const windowObj = {
@@ -144,11 +140,10 @@ function cargarEntorno({ ancho = 1440, storageInicial = {}, throwingStorage = fa
     },
     datos: {
       config: () => ({ vendedores: ["Alex"], vendedorActual: "Alex" }),
-      estado: () => "listo",
-      motor: () => "local",
       alCambiar() {},
     },
   };
+  if (!sinPrefs) LP.prefs = prefs;
 
   const ctx = {
     LP,
@@ -156,7 +151,6 @@ function cargarEntorno({ ancho = 1440, storageInicial = {}, throwingStorage = fa
     location: windowObj.location,
     document,
     navigator: windowObj.navigator,
-    localStorage,
     setTimeout,
     clearTimeout,
     console,
@@ -171,7 +165,7 @@ function cargarEntorno({ ancho = 1440, storageInicial = {}, throwingStorage = fa
   ]) {
     vm.runInContext(fs.readFileSync(path.join(RAIZ, archivo), "utf8"), ctx);
   }
-  return { ctx, LP, document, elementos, localStorage, windowObj, store };
+  return { ctx, LP, document, elementos, prefs, windowObj, store };
 }
 
 test("sidebar starts visible by default across all routes including POS", () => {
@@ -193,7 +187,7 @@ test("toggling sidebar persists preference across routes and reloads", () => {
   // Hide sidebar via desktop button and move focus to show button
   env.elementos.get("btn-ocultar-barra").onclick();
   assert.equal(env.LP.ui.barraOculta(), true);
-  assert.equal(env.store.get("routero:barraOculta"), "1");
+  assert.equal(env.store.get("barraOculta"), true);
   assert.equal(env.document.activeElement, env.elementos.get("btn-mostrar-barra"));
   assert.equal(env.elementos.get("btn-mostrar-barra").getAttribute("aria-expanded"), "false");
 
@@ -204,21 +198,22 @@ test("toggling sidebar persists preference across routes and reloads", () => {
     assert.equal(env.LP.ui.barraOculta(), true, `sidebar must remain hidden on ${hash}`);
   }
 
-  // Fresh reload restores saved preference on non-POS and POS routes
+  // Fresh reload: the preference arrives from the server (after sign-in) and the sidebar follows it
   const reloaded = cargarEntorno({ storageInicial: Object.fromEntries(env.store) });
   reloaded.LP.ui.iniciar();
+  reloaded.prefs.llegaron();
   assert.equal(reloaded.LP.ui.barraOculta(), true);
 
   // Clicking show expands sidebar and returns focus to hide button
   reloaded.elementos.get("btn-mostrar-barra").onclick();
   assert.equal(reloaded.LP.ui.barraOculta(), false);
-  assert.equal(reloaded.store.has("routero:barraOculta"), false);
+  assert.equal(reloaded.store.has("barraOculta"), false);
   assert.equal(reloaded.document.activeElement, reloaded.elementos.get("btn-ocultar-barra"));
   assert.equal(reloaded.elementos.get("btn-ocultar-barra").getAttribute("aria-expanded"), "true");
 });
 
-test("localStorage failures are safely caught without breaking toggle", () => {
-  const env = cargarEntorno({ throwingStorage: true });
+test("without LP.prefs the toggle still works (nothing to save to)", () => {
+  const env = cargarEntorno({ sinPrefs: true });
   assert.equal(env.LP.ui.leerBarraOculta(), false);
   assert.equal(env.LP.ui.guardarBarraOculta(true), false);
   env.LP.ui.iniciar();

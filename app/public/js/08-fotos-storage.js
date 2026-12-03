@@ -1,5 +1,5 @@
-/* Fotos privadas: la cola guarda primero el archivo y después su referencia.
-   No usa URLs públicas ni tokens guardados. Copias offline separadas por empresa y usuario. */
+/* Fotos privadas: la cola sube primero el archivo y después su referencia.
+   No usa URLs públicas ni tokens guardados. Las descargas se guardan solo en memoria, separadas por empresa y usuario. */
 var LP = (window.LP = window.LP || {});
 LP.fotosStorage = (function () {
   "use strict";
@@ -10,8 +10,7 @@ LP.fotosStorage = (function () {
     "^storage:(" + UUID + ")/(productos|variantes)/(" + UUID + ")/(" + UUID + ")\\.(webp|jpeg|png)$"
   );
   var memoria = {},
-    pendientes = {},
-    bd = null;
+    pendientes = {};
   function esReferencia(v) {
     return typeof v === "string" && REF.test(v);
   }
@@ -49,47 +48,6 @@ LP.fotosStorage = (function () {
       clearTimeout(t);
     });
   }
-  function abrir() {
-    if (bd) return bd;
-    bd = new Promise(function (ok) {
-      try {
-        var r = indexedDB.open("routero-fotos", 1);
-        r.onupgradeneeded = function () {
-          r.result.createObjectStore("fotos");
-        };
-        r.onsuccess = function () {
-          ok(r.result);
-        };
-        r.onerror = function () {
-          ok(null);
-        };
-        r.onblocked = function () {
-          ok(null);
-        };
-      } catch (e) {
-        ok(null);
-      }
-    });
-    return bd;
-  }
-  async function cache(k, dato) {
-    var db = await abrir();
-    if (!db) return null;
-    return new Promise(function (ok) {
-      try {
-        var tx = db.transaction("fotos", dato === undefined ? "readonly" : "readwrite");
-        var r = dato === undefined ? tx.objectStore("fotos").get(k) : tx.objectStore("fotos").put(dato, k);
-        tx.oncomplete = function () {
-          ok(dato === undefined ? r.result : dato);
-        };
-        tx.onabort = tx.onerror = function () {
-          ok(null);
-        };
-      } catch (e) {
-        ok(null);
-      }
-    });
-  }
   function dataURL(blob) {
     return new Promise(function (ok, mal) {
       var r = new FileReader();
@@ -111,15 +69,10 @@ LP.fotosStorage = (function () {
     if (memoria[k]) return memoria[k];
     if (pendientes[k]) return pendientes[k];
     pendientes[k] = (async function () {
-      var d = await cache(k);
-      if (!d) {
-        var r = await limitar(c.sb.storage.from(BUCKET).download(ref.slice(8)));
-        if (r.error) throw r.error;
-        if (!r.data || r.data.size > MAX || !/^image\/(webp|jpeg|png)$/.test(r.data.type)) throw error(LP.t("fst.3"));
-        d = await dataURL(r.data);
-        if (!misma(c)) return "";
-        await cache(k, d); // falta de espacio no impide ver la foto
-      }
+      var r = await limitar(c.sb.storage.from(BUCKET).download(ref.slice(8)));
+      if (r.error) throw r.error;
+      if (!r.data || r.data.size > MAX || !/^image\/(webp|jpeg|png)$/.test(r.data.type)) throw error(LP.t("fst.3"));
+      var d = await dataURL(r.data);
       if (!misma(c) || !LP.fotos.validar(d)) return "";
       memoria[k] = d;
       return d;
@@ -247,15 +200,10 @@ LP.fotosStorage = (function () {
     var obj = op.entidad === "productos" ? x : x && x.variante;
     if (obj && obj.foto === original) obj.foto = ref;
     if (obj && obj.remoto && obj.remoto.foto === original) obj.remoto.foto = ref;
-    LP.datos.colaCambio();
-    await LP.datos.remotoAplicado(["productos"]);
-    if (LP.datos.estado() !== "guardado") throw error(LP.t("fst.7"));
-    // La copia local sirve inmediatamente; la referencia es lo único que viaja en la RPC.
+    LP.datos.remotoAplicado(["productos"]);
+    // La copia en memoria sirve inmediatamente; la referencia es lo único que viaja en la RPC.
     var d = await dataURL(blob);
-    if (misma(c)) {
-      memoria[clave(c, ref)] = d;
-      await cache(clave(c, ref), d);
-    }
+    if (misma(c)) memoria[clave(c, ref)] = d;
     if (!misma(c)) throw error(LP.t("sy.f"));
   }
   if (typeof window.addEventListener === "function") {
@@ -264,36 +212,7 @@ LP.fotosStorage = (function () {
       memoria = {};
     });
   }
-  async function borrarDeEmpresas(ids) {
-    var db = await abrir();
-    function quitar(k) {
-      return ids.some(function (id) {
-        return String(k).indexOf(id + "|") === 0;
-      });
-    }
-    Object.keys(memoria).forEach(function (k) {
-      if (quitar(k)) delete memoria[k];
-    });
-    if (!db) return;
-    await new Promise(function (ok, mal) {
-      var tx = db.transaction("fotos", "readwrite"),
-        r = tx.objectStore("fotos").openCursor();
-      r.onsuccess = function () {
-        var c = r.result;
-        if (!c) return;
-        if (quitar(c.key)) c.delete();
-        c.continue();
-      };
-      tx.oncomplete = ok;
-      tx.onerror = tx.onabort = function () {
-        mal(new Error(LP.t("bl.cache")));
-      };
-    });
-    db.close();
-    bd = null;
-  }
   return {
-    borrarDeEmpresas: borrarDeEmpresas,
     esReferencia: esReferencia,
     miniaturaHtml: miniaturaHtml,
     cargar: cargar,

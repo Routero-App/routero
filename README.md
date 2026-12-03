@@ -4,8 +4,10 @@ Sales and delivery app for distributors plus its sales website, published on Clo
 https://app.routerodispatch.com and the website at https://routerodispatch.com. Back end: Supabase.
 
 **The app is a Next.js shell around a classic-script JavaScript runtime.** Next.js (Pages Router, static export) only renders the
-HTML page. The app itself is 54 classic `<script>` files in `app/public/js/` that share the global `LP`, draw every screen and
-work offline as a PWA; they are served as written, with no framework and no React in the browser. npm is needed for the shell, the
+HTML page. The app itself is 54 classic `<script>` files in `app/public/js/` that share the global `LP` and draw every screen; they
+are served as written, with no framework and no React in the browser. The web app is **online-only**: nothing is stored on the device
+(no IndexedDB, no localStorage; the Auth session lives in the tab's sessionStorage), the company is loaded from Supabase on every
+opening and every write goes to the server at once. Offline use is planned for the native apps. npm is needed for the shell, the
 build and the tests. How the pieces fit: [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md).
 
 ## Repository map
@@ -45,7 +47,7 @@ cd app-nativa && npm ci && npm run web   # native wrapper: copies the compiled s
 ```
 
 What `dist/sitio` ships: `index.html`, `sw.js`, `manifest.webmanifest`, `iconos/`, `legal/*.html`, and only **compiled, minified,
-content-hashed** assets: `js/accesibilidad.<hash>.js`, `js/splash.<hash>.js`, `js/app.<hash>.js` (all the other scripts in their
+content-hashed** assets: `js/cabecera.<hash>.js` (preferences + accessibility, in `<head>`), `js/splash.<hash>.js`, `js/app.<hash>.js` (all the other scripts in their
 original order, including the generated client configuration and `99-arranque.js`), `css/app.<hash>.css`, plus the bundle of the
 account-deletion page. The service worker's precache list and cache version are generated from the emitted files on every build.
 `_headers` (written by `herramientas/escribir-cabeceras.js` from `herramientas/cabeceras.js`) keeps the strict CSP and gives the hashed

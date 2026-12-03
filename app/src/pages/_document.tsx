@@ -6,7 +6,7 @@
 import { Html, Head, Main, NextScript } from "next/document";
 import { ESTILO_SPLASH, SplashScreen, LoadingScreen } from "../shell/Splash";
 import { AppShell } from "../shell/AppShell";
-import { SCRIPT_ACCESIBILIDAD, SCRIPT_SPLASH, SCRIPTS } from "../shell/scripts";
+import { SCRIPT_ACCESIBILIDAD, SCRIPT_PREFERENCIAS, SCRIPT_SPLASH, SCRIPTS } from "../shell/scripts";
 
 /* `npm run dev` only: the Supabase project from app/.env (or ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY in the shell), so local
    development signs in to Supabase like the published site. Same text and same checks that build.js writes into
@@ -36,7 +36,8 @@ export default function Documento() {
         <link rel="manifest" href="manifest.webmanifest" />
         <link rel="icon" type="image/png" href="iconos/icono-192.png" />
         <link rel="apple-touch-icon" href="iconos/icono-180.png" />
-        {/* Per-user accessibility: first, to apply saved settings before painting (no flicker) */}
+        {/* LP.prefs first (this tab's sessionStorage + the person's preferences), then accessibility: saved settings apply before painting */}
+        <script src={SCRIPT_PREFERENCIAS}></script>
         <script src={SCRIPT_ACCESIBILIDAD}></script>
         {/* Splash screen (Routero): painted before the scripts. Pure CSS/SVG. */}
         <style dangerouslySetInnerHTML={{ __html: ESTILO_SPLASH }} />

@@ -4,7 +4,7 @@
    La usan el Punto de Venta y el Catálogo. Incluye buscador tolerante a
    acentos, orden, filtros, interruptor "Agrupar por producto" y páginas
    (nunca más de 50 renglones en pantalla). Orden y filtros se recuerdan
-   en el dispositivo (localStorage, no se sincroniza).
+   de la persona (preferencia "listas" en LP.prefs: Supabase con sesión; la pestaña sin sesión).
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
 
@@ -67,18 +67,16 @@ LP.lista = (function () {
     LP.datos.alCambiar(invalidar);
   }
 
-  /* ---------- preferencias del dispositivo ---------- */
+  /* ---------- preferencias de la persona ---------- */
   var BASE = { orden: "categoria", cat: "", tam: "", stock: false, agrupar: false, esp: "" };
+  function todasLasPrefs() {
+    var v = LP.prefs ? LP.prefs.leer("listas") : null;
+    return v && typeof v === "object" ? v : {};
+  }
   function leerPrefs(ctx) {
-    var p = {},
+    var p = todasLasPrefs()[ctx] || {},
       k,
       base = BASE;
-    try {
-      var t = localStorage.getItem("lapopular:lista-" + ctx);
-      p = t ? JSON.parse(t) : {};
-    } catch (e) {
-      p = {};
-    }
     if (ctx === "pos" && LP.pers) {
       base = {};
       for (k in BASE) base[k] = BASE[k];
@@ -101,11 +99,9 @@ LP.lista = (function () {
     return r;
   }
   function guardarPrefs(ctx, p) {
-    try {
-      localStorage.setItem("lapopular:lista-" + ctx, JSON.stringify(p));
-    } catch (e) {
-      /* nada */
-    }
+    var todas = Object.assign({}, todasLasPrefs());
+    todas[ctx] = p;
+    if (LP.prefs) LP.prefs.guardar("listas", todas).catch(function () {});
   }
 
   /* ---------- filas planas (con caché) ---------- */

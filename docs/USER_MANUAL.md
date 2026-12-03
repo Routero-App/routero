@@ -225,9 +225,9 @@ People with **Edit routes** build each day's route: pick the truck, the driver a
 4. At the stop, deliver and tap **Mark delivered**. Enter who received it (Received by) and, if your company uses it, collect their signature. Tapped it by mistake? Use **Undo delivery**.
 5. Move on to the next stop.
 
-The route can show as an ordered list or grouped by zone. Deliveries works without signal: deliveries are saved on the device and sent to the office when the connection returns.
+The route can show as an ordered list or grouped by zone. Marking a delivery needs a connection: it is saved on the server right away and the office sees it at once.
 
-## Reports, offline use and sync
+## Reports, connection and sync
 
 **Reports**
 
@@ -240,18 +240,19 @@ With the Reports module on, the owner (or anyone with the permission) can see:
 
 Every report exports to CSV. Reports respect permissions: people without **See costs** never see costs, and people who can only see their own sales only see their own numbers.
 
-**Working without signal**
+**You need a connection**
 
-Routero keeps a copy of your catalog, customers and today's work on the device. You can sell, collect, print and mark deliveries with no connection. Everything waits in a queue and syncs on its own when the signal returns; the sync status shows at the top of the screen.
+The web app works online only: nothing is stored on the device. When you open your company, Routero loads it from the server, and every sale, payment, delivery and edit is sent to the server the moment you make it. The status at the top of the screen shows **Online · saved in Routero** when all is well.
 
-Two things to keep in mind:
+If the signal drops, the chip turns red (**Offline**): what you try to save waits in this tab and goes out as soon as the connection returns, and the browser warns you if you try to close the tab with changes still waiting. Closing the tab anyway loses them, so wait for the signal or keep the tab open. Prices or customers changed in the office reach you as soon as you are back online.
 
-- Prices or customers changed in the office while you were offline reach you only after you reconnect.
-- Do not sign out or clear the app's data while work is waiting to sync, or that work can be lost.
+**Working without signal (coming soon)**
+
+Offline use — selling and collecting with no connection and syncing later — is planned for the iPad and Android apps. It is not available in the web app.
 
 **Sale numbers**
 
-Sale numbers are assigned by the server, so two devices never give the same number. A sale made offline gets its final number when it syncs.
+Sale numbers are assigned by the server, so two devices never give the same number.
 
 ## Your plan and billing
 

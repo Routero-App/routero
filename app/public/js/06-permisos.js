@@ -179,7 +179,6 @@ LP.permisos = (function () {
     });
   }
 
-  var CLAVE_PERFIL = "routero:perfil:";
   var sesion = null; // { rol, empresaId, usuarioId, nombre, perfil:{...}, empresaCfg:{ zona_horaria, asignacion_chofer, cargos_max_pct } }
 
   function perfilDe(s) {
@@ -196,38 +195,12 @@ LP.permisos = (function () {
   }
 
   function poner(s) {
-    sesion = s || null;
-    if (sesion && !sesion.perfil) {
-      // sin perfil del servidor: el último que se guardó en este dispositivo, o la plantilla del rol
-      var g = guardado(sesion);
-      if (g) sesion.perfil = g;
-    }
-    if (sesion && sesion.perfil) guardar(sesion);
+    sesion = s || null; // el perfil viene del servidor con la membresía; sin él, la plantilla del rol
     refrescarClase();
   }
   function refrescarClase() {
     if (typeof document !== "undefined" && document.body)
       document.body.classList.toggle("sin-costos", !puede("costos:ver"));
-  }
-  function clave(s) {
-    return CLAVE_PERFIL + s.empresaId + ":" + s.usuarioId;
-  }
-  function guardado(s) {
-    try {
-      if (typeof localStorage === "undefined" || !s.empresaId) return null;
-      var t = localStorage.getItem(clave(s));
-      return t ? JSON.parse(t) : null;
-    } catch (e) {
-      return null;
-    }
-  }
-  function guardar(s) {
-    try {
-      if (typeof localStorage !== "undefined" && s.empresaId && s.perfil)
-        localStorage.setItem(clave(s), JSON.stringify(s.perfil));
-    } catch (e) {
-      /* nada */
-    }
   }
   function actual() {
     return sesion;
@@ -273,7 +246,7 @@ LP.permisos = (function () {
       return false;
     if (accion === "config:accesibilidad") return true; // la accesibilidad es de cada persona: nunca depende del perfil
     if (accion === "ver:cuenta" || accion === "config:cuenta") return !!sesion;
-    if (accion === "config:personalizar" || accion === "config:campos" || accion === "config:traer-piloto")
+    if (accion === "config:personalizar" || accion === "config:campos")
       accion = "config:empresa"; // Personalizar y los campos personalizados los edita quien configura la empresa
     if (!moduloActivo(accion)) return false;
     if (accion === "config:bases") return puede("config:empresa") || puede("camiones:editar"); // las bases las edita quien configura la empresa o edita camiones

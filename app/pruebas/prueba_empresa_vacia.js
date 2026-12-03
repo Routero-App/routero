@@ -1,10 +1,10 @@
 /* =====================================================================
    pruebas/prueba_empresa_vacia.js — Empresa nueva vacía, datos locales por empresa y material de prueba (Node puro)
    Uso: node pruebas/prueba_empresa_vacia.js
-   Carga los archivos REALES (js/02-util, 00-datos-semilla, 00-datos-ejemplo, 01-almacen, 04-sync-entidad) en un contexto aislado con
-   un IndexedDB falso que guarda UNA BASE POR NOMBRE (como el navegador) en un "disco" que se comparte entre aperturas.
-   Casos: aislamiento por empresa · empresa nueva vacía y neutra · material de prueba solo local (sin operaciones, sin números del servidor)
-          · borrado limpio · el piloto (sin empresa) queda igual.
+   Carga los archivos REALES (js/02-util, 00-datos-semilla, 00-datos-ejemplo, 01-almacen, 04-sync-entidad) en un contexto aislado.
+   Nada se guarda en el dispositivo: cada empresa nace vacía en memoria y el servidor la llena.
+   Casos: aislamiento por empresa · empresa nueva vacía y neutra · material de prueba solo en memoria (sin operaciones, sin números del
+          servidor) · borrado limpio · el modo local (sin sesión) con la semilla.
    ===================================================================== */
 "use strict";
 var fs = require("fs"),
@@ -27,63 +27,7 @@ function json(x) {
   return JSON.parse(JSON.stringify(x));
 }
 
-/** "Disco" del navegador: nombre de base → Map. */
-function crearDisco() {
-  return { bases: new Map() };
-}
-function idbFalso(disco) {
-  return {
-    open: function (nombre) {
-      var req = {};
-      setTimeout(function () {
-        if (!disco.bases.has(nombre)) disco.bases.set(nombre, new Map());
-        var kv = disco.bases.get(nombre);
-        req.result = {
-          close: function () {},
-          objectStoreNames: {
-            contains: function () {
-              return true;
-            },
-          },
-          createObjectStore: function () {},
-          transaction: function (n, modo) {
-            var tx = { error: null },
-              puestas = [];
-            tx.objectStore = function () {
-              return {
-                get: function (k) {
-                  var r = {};
-                  setTimeout(function () {
-                    r.result = kv.has(k) ? structuredClone(kv.get(k)) : undefined;
-                    r.onsuccess && r.onsuccess();
-                  });
-                  return r;
-                },
-                put: function (v, k) {
-                  puestas.push([k, structuredClone(v)]);
-                },
-              };
-            };
-            setTimeout(function () {
-              if (modo !== "readwrite") return;
-              puestas.forEach(function (p) {
-                kv.set(p[0], p[1]);
-              });
-              tx.oncomplete && tx.oncomplete();
-            });
-            return tx;
-          },
-        };
-        req.onupgradeneeded && req.onupgradeneeded();
-        req.onsuccess && req.onsuccess();
-      });
-      return req;
-    },
-  };
-}
-
-/** Un "navegador" con la app real. sesion = { empresaId } o null. */
-function mundo(disco, sesion) {
+function mundo(sesion) {
   var ctx = {
     console: console,
     Promise: Promise,
@@ -106,7 +50,6 @@ function mundo(disco, sesion) {
     setInterval: function () {
       return 1;
     },
-    indexedDB: idbFalso(disco),
     crypto: { randomUUID: randomUUID },
     navigator: { onLine: true },
     document: {
@@ -153,8 +96,8 @@ function mundo(disco, sesion) {
   cargar("public/js/04-sync-entidad.js");
   return { LP: ctx.LP, D: ctx.LP.datos, S: ctx.LP.syncEntidad };
 }
-async function abrirEmpresa(disco, id, nombre) {
-  var m = mundo(disco, { empresaId: id, nombre: nombre });
+async function abrirEmpresa(id, nombre) {
+  var m = mundo({ empresaId: id, nombre: nombre });
   await m.D.iniciarSinEmpresa();
   await m.D.iniciar({ empresaId: id, nombre: nombre });
   return m;
@@ -172,16 +115,15 @@ function productoReal(D, nombre, precio) {
   });
 }
 
-prueba("Aislamiento: la empresa B nunca ve los datos de la A en el mismo dispositivo", async function () {
-  var disco = crearDisco();
-  var a = await abrirEmpresa(disco, EA, "Distribuidora Alfa");
-  var cli = a.D.guardarCliente({ nombre: "Cliente de Alfa", direccion: "Calle 1", telefono: "555-1" });
+prueba("Aislamiento: la empresa B nunca ve los datos de la A, ni A conserva nada al volver (nada en el dispositivo)", async function () {
+  var a = await abrirEmpresa(EA, "Distribuidora Alfa");
+  a.D.guardarCliente({ nombre: "Cliente de Alfa", direccion: "Calle 1", telefono: "555-1" });
   var p = productoReal(a.D, "Producto de Alfa");
   a.D.recibirMercancia([{ varianteId: p.variantes[0].id, cajas: 7 }], "entrada");
-  await a.D.guardarAhora();
   assert.equal(a.D.cola().empresaId, EA);
+  assert.ok(a.D.cola().ops.length >= 2, "las escrituras quedan en la cola en memoria");
   // Otra pestaña/cuenta del mismo dispositivo entra a la empresa B
-  var b = await abrirEmpresa(disco, EB, "Comercial Beta");
+  var b = await abrirEmpresa(EB, "Comercial Beta");
   assert.equal(b.D.productos().length, 0);
   assert.equal(clientesReales(b.D).length, 0);
   assert.equal(b.D.ventas().length, 0);
@@ -191,72 +133,43 @@ prueba("Aislamiento: la empresa B nunca ve los datos de la A en el mismo disposi
   assert.equal(b.D.cola().ops.length, 0, "la cola de A no llega a B");
   assert.equal(b.D.cola().empresaId, null, "B tiene su propia cola, sin atar a A");
   b.D.guardarCliente({ nombre: "Cliente de Beta", direccion: "Calle 2", telefono: "555-2" });
-  await b.D.guardarAhora();
   assert.ok(b.S.activo(), "la sincronización de B está activa (no 'datos de otra empresa')");
-  // A sigue con lo suyo
-  var a2 = await abrirEmpresa(disco, EA, "Distribuidora Alfa");
-  assert.deepEqual(
-    json(
-      clientesReales(a2.D).map(function (c) {
-        return c.nombre;
-      })
-    ),
-    ["Cliente de Alfa"]
-  );
-  assert.equal(a2.D.productos().length, 1);
-  assert.equal(a2.D.productos()[0].variantes[0].existencias, 7);
-  assert.ok(a2.D.cola().ops.length >= 2);
-  assert.ok(disco.bases.has("routero-emp-" + EA) && disco.bases.has("routero-emp-" + EB));
+  // A otra vez: nace vacía (el servidor es la única copia)
+  var a2 = await abrirEmpresa(EA, "Distribuidora Alfa");
+  assert.equal(clientesReales(a2.D).length, 0);
+  assert.equal(a2.D.productos().length, 0);
+  assert.equal(a2.D.cola().ops.length, 0);
 });
 
-prueba("Cambiar de empresa en la misma página guarda la anterior y no mezcla nada", async function () {
-  var disco = crearDisco();
-  var m = mundo(disco, { empresaId: EA, nombre: "Alfa" });
+prueba("Cambiar de empresa en la misma página no mezcla nada y no conserva lo anterior", async function () {
+  var m = mundo({ empresaId: EA, nombre: "Alfa" });
   await m.D.iniciar({ empresaId: EA, nombre: "Alfa" });
   m.D.guardarCliente({ nombre: "Solo de Alfa", direccion: "x", telefono: "555" });
   await m.D.iniciar({ empresaId: EB, nombre: "Beta" });
   assert.equal(clientesReales(m.D).length, 0);
   assert.equal(m.D.config().empresa.nombre, "Beta");
   await m.D.iniciar({ empresaId: EA, nombre: "Alfa" });
-  assert.deepEqual(
-    json(
-      clientesReales(m.D).map(function (c) {
-        return c.nombre;
-      })
-    ),
-    ["Solo de Alfa"]
-  );
+  assert.deepEqual(json(clientesReales(m.D)), [], "al volver a Alfa la copia en memoria nace vacía");
 });
 
-prueba(
-  'Los datos del piloto (base "lapopular") no aparecen en ninguna empresa y quedan intactos en disco',
-  async function () {
-    var disco = crearDisco();
-    var piloto = mundo(disco, null);
-    await piloto.D.iniciar();
-    await piloto.D.guardarAhora();
-    assert.ok(piloto.D.productos().length > 100, "el piloto trae el catálogo de La Popular");
-    piloto.D.config().empresa.telefono = "267 304 3650";
-    piloto.D.guardarConfig(piloto.D.config());
-    await piloto.D.guardarAhora();
-    var antes = JSON.stringify([...disco.bases.get("lapopular").entries()]);
-    var e = await abrirEmpresa(disco, EA, "Alfa");
-    assert.equal(e.D.productos().length, 0);
-    assert.equal(clientesReales(e.D).length, 0);
-    assert.equal(e.D.config().empresa.telefono, "");
-    assert.equal(e.D.config().empresa.avisoLegal, "");
-    assert.equal(e.D.config().marca.telefono, "");
-    assert.equal(e.D.config().marca.ciudad, "");
-    assert.equal(e.D.config().marca.logo, "");
-    await e.D.guardarAhora();
-    assert.equal(JSON.stringify([...disco.bases.get("lapopular").entries()]), antes, "la base del piloto no se tocó");
-  }
-);
+prueba("Los datos del modo local (semilla de La Popular) no aparecen en ninguna empresa", async function () {
+  var piloto = mundo(null);
+  await piloto.D.iniciar();
+  assert.ok(piloto.D.productos().length > 100, "el modo local trae el catálogo de La Popular");
+  var e = await abrirEmpresa(EA, "Alfa");
+  assert.equal(e.D.productos().length, 0);
+  assert.equal(clientesReales(e.D).length, 0);
+  assert.equal(e.D.config().empresa.telefono, "");
+  assert.equal(e.D.config().empresa.avisoLegal, "");
+  assert.equal(e.D.config().marca.telefono, "");
+  assert.equal(e.D.config().marca.ciudad, "");
+  assert.equal(e.D.config().marca.logo, "");
+});
 
 prueba(
   "Empresa nueva: nombre propio, sin productos, sin clientes (solo Público en general), sin ventas ni inventario, configuración neutra",
   async function () {
-    var m = await abrirEmpresa(crearDisco(), EA, "Distribuidora Sol");
+    var m = await abrirEmpresa(EA, "Distribuidora Sol");
     var D = m.D,
       c = D.config();
     assert.equal(c.marca.nombre, "Distribuidora Sol");
@@ -296,11 +209,8 @@ prueba(
   }
 );
 
-prueba("Empresa existente reabierta: la semilla de La Popular no se fusiona (aunque cambie)", async function () {
-  var disco = crearDisco();
-  var m = await abrirEmpresa(disco, EA, "Alfa");
-  await m.D.guardarAhora();
-  var m2 = mundo(disco, { empresaId: EA, nombre: "Alfa" });
+prueba("Empresa reabierta: la semilla de La Popular no entra (aunque cambie)", async function () {
+  var m2 = mundo({ empresaId: EA, nombre: "Alfa" });
   m2.LP.semilla.productos.push({
     id: "P-nuevo",
     nombre: "Nuevo de semilla",
@@ -311,19 +221,17 @@ prueba("Empresa existente reabierta: la semilla de La Popular no se fusiona (aun
   assert.equal(m2.D.productos().length, 0);
 });
 
-prueba("Antes de elegir empresa no hay nada cargado ni se escribe nada en disco", async function () {
-  var disco = crearDisco();
-  var m = mundo(disco, { empresaId: EA, nombre: "Alfa" });
+prueba("Antes de elegir empresa no hay nada cargado", async function () {
+  var m = mundo({ empresaId: EA, nombre: "Alfa" });
   await m.D.iniciarSinEmpresa();
   assert.equal(m.D.productos().length, 0);
   assert.equal(m.D.config().marca.nombre, "Mi empresa");
   assert.equal(m.D.config().pedidoMinimoCajas, 0);
-  await m.D.guardarAhora();
-  assert.equal(disco.bases.size, 0);
+  assert.equal(m.D.empresaEspacio(), null);
 });
 
 prueba("Material de prueba: genérico, local, marcado demo, sin operaciones ni números del servidor", async function () {
-  var m = await abrirEmpresa(crearDisco(), EA, "Alfa"),
+  var m = await abrirEmpresa(EA, "Alfa"),
     D = m.D;
   assert.equal(D.cargarDemo(), true);
   assert.equal(D.hayDemo(), true);
@@ -449,7 +357,7 @@ prueba("Material de prueba: genérico, local, marcado demo, sin operaciones ni n
 prueba(
   "Material de prueba ALEATORIO: cambia en cada carga, precios inventados, la semilla lo repite y se inclina al tipo de negocio",
   async function () {
-    var m = await abrirEmpresa(crearDisco(), EA, "Alfa"),
+    var m = await abrirEmpresa(EA, "Alfa"),
       E = m.LP.ejemplo;
     var vistos = {},
       nombres = {};
@@ -520,7 +428,7 @@ prueba(
 prueba(
   'Material de prueba: lo real creado antes y después no se afecta, y "Borrar" lo deja todo limpio (inventario incluido)',
   async function () {
-    var m = await abrirEmpresa(crearDisco(), EA, "Alfa"),
+    var m = await abrirEmpresa(EA, "Alfa"),
       D = m.D;
     var cli = D.guardarCliente({ nombre: "Cliente Real", direccion: "Calle Real 1", telefono: "555-9" });
     var p = productoReal(D, "Producto Real", 2000),
@@ -627,44 +535,19 @@ prueba(
         )
       )
     );
-    // se puede volver a cargar y a borrar, y todo persiste en disco
+    // se puede volver a cargar y a borrar
     assert.equal(D.cargarDemo(), true);
     D.borrarDemo();
-    await D.guardarAhora();
     assert.equal(D.productos().length, 1);
   }
 );
 
 prueba(
-  "Material de prueba y borrado se guardan en el disco de ESA empresa y se recuperan al reabrir",
+  "Modo local (sin sesión): semilla de La Popular en memoria y demostración con su catálogo",
   async function () {
-    var disco = crearDisco();
-    var a = await abrirEmpresa(disco, EA, "Alfa");
-    a.D.cargarDemo();
-    var nA = a.D.productos().length;
-    await a.D.guardarAhora();
-    var a2 = await abrirEmpresa(disco, EA, "Alfa");
-    assert.equal(a2.D.productos().length, nA);
-    assert.equal(a2.D.hayDemo(), true);
-    var b = await abrirEmpresa(disco, EB, "Beta");
-    assert.equal(b.D.productos().length, 0);
-    assert.equal(b.D.hayDemo(), false);
-    a2.D.borrarDemo();
-    await a2.D.guardarAhora();
-    var a3 = await abrirEmpresa(disco, EA, "Alfa");
-    assert.equal(a3.D.productos().length, 0);
-    assert.equal(a3.D.ventas().length, 0);
-  }
-);
-
-prueba(
-  "Piloto (sin empresa): igual que antes — semilla de La Popular, fusión y demostración con su catálogo",
-  async function () {
-    var disco = crearDisco();
-    var m = mundo(disco, null),
+    var m = mundo(null),
       D = m.D;
     await D.iniciar();
-    assert.equal(D.nombreBase(), "lapopular");
     assert.equal(D.empresaEspacio(), null);
     assert.ok(D.productos().length > 200);
     assert.ok(clientesReales(D).length > 0);
@@ -672,7 +555,6 @@ prueba(
     assert.equal(D.config().numeracion.proximoTicket, 25370);
     assert.ok(D.config().camiones.length >= 2);
     assert.equal(D.config().pedidoMinimoCajas, 30);
-    assert.ok(D.meta("firmaSemilla"), "la fusión de semilla sigue activa");
     var antes = JSON.stringify(D.productos());
     assert.equal(D.cargarDemo(), true);
     assert.equal(D.ventas().length, 6);
@@ -693,7 +575,7 @@ prueba(
 prueba(
   'El indicador de sincronización no dice "Sincronizado" si hay cambios que solo viven en el dispositivo',
   async function () {
-    var m = await abrirEmpresa(crearDisco(), EA, "Alfa");
+    var m = await abrirEmpresa(EA, "Alfa");
     assert.equal(m.S.texto(), "Sincronizado");
     m.S.soloLocal("producto");
     assert.match(m.S.texto(), /solo en este dispositivo: 1/);

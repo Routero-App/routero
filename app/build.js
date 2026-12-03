@@ -14,7 +14,7 @@
 
    Compiled output (Nov 2026 reorganization): dist/sitio does not ship the ~55 source files. Every run of consecutive
    <script src> tags in a page becomes ONE minified file and every run of stylesheets ONE minified CSS file, named after a hash
-   of their content (index.html → js/accesibilidad.<hash>.js, js/splash.<hash>.js, js/app.<hash>.js, css/app.<hash>.css).
+   of their content (index.html → js/cabecera.<hash>.js, js/splash.<hash>.js, js/app.<hash>.js, css/app.<hash>.css).
    Each source file is minified on its own with esbuild's transform API (no bundling, no top-level renaming: these are classic
    scripts sharing globals) and then concatenated in the original order. The code below still knows how to go on without esbuild
    (files concatenated with comments removed, and a warning), but a build no longer gets that far without it: the legal generator
@@ -398,10 +398,11 @@ function borrar(dir) {
 
 var PREFIJO_NUM = /^\d+-/;
 // Name of a bundle: a group of one file keeps its own name without the order prefix (18-accesibilidad.js → accesibilidad);
-// a group of several takes the page's group name (index.html → app).
-function nombreGrupo(rutas, nombrePagina, ext) {
+// a group of several in <head> is "cabecera" (index.html: preferencias + accesibilidad); any other group of several takes the
+// page's group name (index.html → app).
+function nombreGrupo(rutas, nombrePagina, ext, enCabecera) {
   if (rutas.length === 1) return path.posix.basename(rutas[0], ext).replace(PREFIJO_NUM, "");
-  return nombrePagina;
+  return enCabecera ? "cabecera" : nombrePagina;
 }
 
 /* Rewrites one page: each run of consecutive <script src> becomes one minified, hashed file in js/; each run of consecutive
@@ -417,10 +418,12 @@ function compilarPagina(relPagina, html, nombrePagina) {
     return path.posix.relative(dirPagina === "." ? "" : dirPagina, rutaSitio);
   }
 
+  var finCabecera = html.search(/<\/head>/i);
   html = html.replace(
     /(?:<script\b[^>]*\bsrc\s*=\s*["'][^"']+["'][^>]*>\s*<\/script>[ \t]*(?:\r?\n[ \t]*)?)+/gi,
-    function (bloque) {
-      var rutas = [];
+    function (bloque, posicion) {
+      var rutas = [],
+        enCabecera = finCabecera >= 0 && posicion < finCabecera;
       bloque.replace(/<script\b[^>]*>/gi, function (etq) {
         var src = atributo(etq, "src");
         if (!esLocal(src)) throw new Error(relPagina + " carga un script externo (" + src + ")");
@@ -443,7 +446,7 @@ function compilarPagina(relPagina, html, nombrePagina) {
         return minJS(fuente, ruta).replace(/\s+$/, "");
       });
       var codigo = partes.join("\n;\n") + "\n"; // ";" between files: a file without a final semicolon cannot glue onto the next one
-      var destino = "js/" + nombreGrupo(rutas, nombrePagina, ".js") + "." + hash(codigo) + ".js";
+      var destino = "js/" + nombreGrupo(rutas, nombrePagina, ".js", enCabecera) + "." + hash(codigo) + ".js";
       archivos[destino] = codigo;
       grupos.push({ archivo: destino, fuentes: rutas });
       var fin = /\r?\n[ \t]*$/.test(bloque) ? "\n" : "";

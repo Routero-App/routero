@@ -11,7 +11,6 @@ var LP = (window.LP = window.LP || {});
 LP.marca = (function () {
   "use strict";
   var DEF = { principal: "#12263F", acento: "#F0761E" };
-  var CLAVE_CACHE = "lapopular:marca-cache"; // mismo prefijo del almacén (no cambia, ver CONTRIBUIR.md)
   var MAX_LOGO = 200 * 1024;
   var firmaAplicada = null;
   var neutral = false; // antes de iniciar sesión en modo Routero: sin la marca de ninguna empresa
@@ -177,21 +176,6 @@ LP.marca = (function () {
     if (firma === firmaAplicada) return;
     firmaAplicada = firma;
     aplicarBasico(m);
-    if (!(LP.login && LP.login.activo))
-      try {
-        localStorage.setItem(
-          CLAVE_CACHE,
-          JSON.stringify({
-            nombreCorto: m.nombreCorto,
-            nombre: m.nombre,
-            eslogan: m.eslogan || "",
-            colorPrincipal: m.colorPrincipal,
-            colorAcento: m.colorAcento,
-          })
-        );
-      } catch (e) {
-        /* nada */
-      }
   }
   /** Vista previa en vivo (sin guardar). Pasar null para volver a lo guardado. */
   function vistaPrevia(m) {
@@ -222,25 +206,6 @@ LP.marca = (function () {
     neutral = false;
     firmaAplicada = null;
   }
-  /** Modo Routero con inicio de sesión: ¿esta pantalla todavía no sabe de qué empresa es? */
-  function esperaLogin() {
-    return (
-      typeof window !== "undefined" &&
-      !!(window.ROUTERO && window.ROUTERO.url && window.ROUTERO.publishableKey) &&
-      !window.LP_SIN_LOGIN
-    );
-  }
-  /** Antes de que carguen los datos: nombre y colores de la última vez (evita el parpadeo). */
-  function aplicarCache() {
-    if (typeof document === "undefined" || esperaLogin()) return;
-    try {
-      var t = localStorage.getItem(CLAVE_CACHE);
-      if (t) aplicarBasico(JSON.parse(t));
-    } catch (e) {
-      /* nada */
-    }
-  }
-
   /* ---------- logo ---------- */
   function bytesDataURL(d) {
     var i = String(d).indexOf(",");
@@ -298,7 +263,6 @@ LP.marca = (function () {
     });
   }
 
-  aplicarCache();
 
   return {
     DEFECTO: DEF,
@@ -317,7 +281,6 @@ LP.marca = (function () {
     neutro: neutro,
     liberar: liberar,
     vistaPrevia: vistaPrevia,
-    aplicarCache: aplicarCache,
     reducirLogo: reducirLogo,
     bytesDataURL: bytesDataURL,
   };

@@ -1,7 +1,9 @@
 /* =====================================================================
-   pruebas/prueba_accesibilidad.js — Ajustes de accesibilidad por usuario (Node puro)
+   pruebas/prueba_accesibilidad.js — Ajustes de accesibilidad por persona (Node puro)
    Leer / guardar / normalizar / aplicar (atributos data-a11y-* en <html>), reiniciar, avisos a oyentes,
    movimiento reducido, tiempo de los avisos y textos (inglés por defecto, español, LP.t, registro LP.i18n).
+   Sin sesión los ajustes viven en el sessionStorage de la pestaña (clave routero:anon:a11y); con sesión son la preferencia
+   "a11y" de la persona en el servidor (js/02-preferencias.js), aquí un servidor falso.
    Uso: node pruebas/prueba_accesibilidad.js
    ===================================================================== */
 "use strict";
@@ -50,7 +52,7 @@ function contexto(op) {
     Date: Date,
   };
   if (op.almacen)
-    ctx.localStorage = {
+    ctx.sessionStorage = {
       getItem: function (k) {
         return Object.prototype.hasOwnProperty.call(op.almacen, k) ? op.almacen[k] : null;
       },
@@ -73,10 +75,47 @@ function contexto(op) {
   ctx.window = ctx;
   vm.createContext(ctx);
   require("./ayuda_i18n").preparar(ctx, "en");
+  vm.runInContext(fs.readFileSync(path.join(RAIZ, "public/js/02-preferencias.js"), "utf8"), ctx, {
+    filename: "public/js/02-preferencias.js",
+  });
   vm.runInContext(fs.readFileSync(path.join(RAIZ, "public/js/18-accesibilidad.js"), "utf8"), ctx, {
     filename: "public/js/18-accesibilidad.js",
   });
+  ctx.LP.a11y.prefs = ctx.LP.prefs; // para que las pruebas entren y salgan de sesión como lo hace la app
   return ctx.LP.a11y;
+}
+var ANON = "routero:anon:a11y";
+/** Servidor falso de preferencias: un jsonb por persona, como routero_mis_preferencias / routero_guardar_preferencia. */
+function servidorPrefs() {
+  var filas = {};
+  return {
+    filas: filas,
+    rpc: async function (nombre, args) {
+      if (nombre === "routero_mis_preferencias") return { data: filas[this.uid] || {} };
+      if (nombre === "routero_guardar_preferencia") {
+        var d = Object.assign({}, filas[this.uid] || {});
+        if (args.p_valor === null) delete d[args.p_clave];
+        else d[args.p_clave] = args.p_valor;
+        filas[this.uid] = d;
+        return { data: d };
+      }
+      return { error: { message: "rpc desconocida " + nombre } };
+    },
+  };
+}
+/** Entra con esa cuenta: LP.prefs trae sus preferencias del servidor y se las pasa a LP.a11y (como al elegir empresa). */
+async function entrar(A, srv, uid) {
+  srv.uid = uid;
+  await A.prefs.cargar(srv, uid);
+}
+function salir(A) {
+  A.prefs.descargar();
+}
+/** Deja que el guardado en el servidor (asíncrono) termine. */
+function tic() {
+  return new Promise(function (ok) {
+    setTimeout(ok, 1);
+  });
 }
 
 prueba("De fábrica todo está apagado y el texto en 100 %", function () {
@@ -109,24 +148,24 @@ prueba("normalizar: descarta lo desconocido, lo dañado y los tipos equivocados"
   igual([n.texto, n.contraste, n.estados, n.inventado], [150, true, true, undefined]);
 });
 
-prueba("guardar y leer: se escribe en routero:a11y y vuelve igual", function () {
+prueba("guardar y leer sin sesión: se escribe en sessionStorage (routero:anon:a11y) y vuelve igual", function () {
   var al = {},
     A = contexto({ almacen: al });
   var g = A.guardar({ texto: 115, negrita: true, fuente: true });
   igual(g.texto, 115);
-  cierto(al["routero:a11y"], "usa la clave routero:a11y");
-  igual(JSON.parse(al["routero:a11y"]), g);
+  cierto(al[ANON], "usa la clave de la pestaña sin sesión");
+  igual(JSON.parse(al[ANON]), g);
   igual(A.leer(), g);
 });
 
 prueba("al arrancar aplica lo guardado (antes de pintar) y tolera JSON dañado", function () {
-  var A = contexto({ almacen: { "routero:a11y": "{no es json" } });
+  var A = contexto({ almacen: { "routero:anon:a11y": "{no es json" } });
   igual(A.leer(), A.fabrica());
-  var A2 = contexto({ almacen: { "routero:a11y": JSON.stringify({ texto: 150, contraste: true }) } });
+  var A2 = contexto({ almacen: { "routero:anon:a11y": JSON.stringify({ texto: 150, contraste: true }) } });
   igual([A2.actual().texto, A2.actual().contraste], [150, true]);
 });
 
-prueba("sin localStorage (o sin espacio) no falla y se aplica igual", function () {
+prueba("sin sessionStorage (o sin espacio) no falla y se aplica igual", function () {
   var A = contexto({});
   igual(A.actual().texto, 100);
   igual(A.poner({ texto: 130 }).texto, 130, "sin almacén");
@@ -179,7 +218,7 @@ prueba("poner combina con lo anterior, guarda y avisa a los oyentes; reiniciar v
   A.poner({ contraste: true });
   igual(A.actual().texto, 150, "el segundo cambio no pisa el primero");
   igual(vistos, ["150/false", "150/true"]);
-  igual(JSON.parse(al["routero:a11y"]).contraste, true);
+  igual(JSON.parse(al[ANON]).contraste, true);
   A.reiniciar();
   igual(A.actual(), A.fabrica());
   igual(vistos[2], "100/false");
@@ -209,66 +248,57 @@ prueba("tiempoAviso: el doble de tiempo si hay alguna ayuda encendida", function
   igual(A.tiempoAviso(6000), 12000);
 });
 
-prueba("por cuenta: lo que cambia una cuenta no lo hereda otra en el mismo dispositivo", function () {
+prueba("por cuenta: lo que cambia una cuenta va al servidor y no lo hereda otra", async function () {
   var al = {},
+    srv = servidorPrefs(),
     A = contexto({ almacen: al });
-  A.cambiarUsuario("u-ana");
+  await entrar(A, srv, "u-ana");
   A.poner({ texto: 150, contraste: true });
-  A.cambiarUsuario(null); // cierra sesión
+  await tic();
+  igual([srv.filas["u-ana"].a11y.texto, srv.filas["u-ana"].a11y.contraste], [150, true], "guardado como preferencia de Ana");
+  salir(A); // cierra sesión
   igual(A.actual(), A.fabrica(), "la pantalla de login no queda con los ajustes de Ana");
-  A.cambiarUsuario("u-beto");
+  await entrar(A, srv, "u-beto");
   igual(A.actual(), A.fabrica(), "Beto entra con los suyos (de fábrica), no con los de Ana");
   A.poner({ negrita: true });
-  A.cambiarUsuario(null);
-  A.cambiarUsuario("u-ana");
+  await tic();
+  salir(A);
+  await entrar(A, srv, "u-ana");
   igual([A.actual().texto, A.actual().contraste, A.actual().negrita], [150, true, false], "Ana recupera los suyos");
-  cierto(al["routero:a11y:u:u-ana"] && al["routero:a11y:u:u-beto"], "una clave por cuenta");
-  igual(al["routero:a11y"], undefined, "nada de lo de las cuentas se escribe en la clave del dispositivo");
+  cierto(srv.filas["u-ana"] && srv.filas["u-beto"], "una fila por persona en el servidor");
+  igual(al[ANON], undefined, "nada de las cuentas se escribe en la pestaña");
 });
 
-prueba("por cuenta: la primera vez en el dispositivo parte de los ajustes de la pantalla de login", function () {
+prueba("por cuenta: la primera vez parte de los ajustes de la pantalla de login y los guarda como suyos", async function () {
   var al = {},
+    srv = servidorPrefs(),
     A = contexto({ almacen: al });
   A.poner({ texto: 130 }); // los puso para poder iniciar sesión
-  A.cambiarUsuario("u-carla");
+  await entrar(A, srv, "u-carla");
   igual(A.actual().texto, 130, "no los pierde al entrar");
+  await tic();
+  igual(srv.filas["u-carla"].a11y.texto, 130, "quedan guardados en el servidor como suyos");
   A.poner({ texto: 100 });
-  A.cambiarUsuario(null);
+  await tic();
+  salir(A);
   igual(A.actual().texto, 130, "al salir vuelve lo de la pantalla de login, intacto");
-  A.cambiarUsuario("u-carla");
+  await entrar(A, srv, "u-carla");
   igual(A.actual().texto, 100, "con ajustes propios ya no copia los de la pantalla de login");
 });
 
-prueba(
-  "por cuenta: al recargar con sesión aplica los de la última cuenta antes de pintar; al salir se olvida",
-  function () {
-    var al = {},
-      A = contexto({ almacen: al });
-    A.cambiarUsuario("u-ana");
-    A.poner({ fuente: true });
-    igual(contexto({ almacen: al }).actual().fuente, true, "recarga con la sesión de Ana abierta");
-    A.cambiarUsuario(null);
-    igual(al["routero:a11y:ultimo"], undefined);
-    igual(
-      contexto({ almacen: al }).actual().fuente,
-      false,
-      "recarga tras cerrar sesión: ajustes de la pantalla de login"
-    );
-  }
-);
-
-prueba("olvidarUsuario: al eliminar la cuenta se borran sus ajustes del dispositivo y no los de otras", function () {
-  var al = {},
-    A = contexto({ almacen: al });
-  A.cambiarUsuario("u-beto");
-  A.poner({ toques: true });
-  A.cambiarUsuario("u-ana");
-  A.poner({ estados: true });
-  A.olvidarUsuario("u-ana");
-  igual(al["routero:a11y:u:u-ana"], undefined);
-  igual(al["routero:a11y:ultimo"], undefined);
-  igual(A.usuarioActual(), null, "la cuenta activa borrada deja la pantalla sin usuario");
-  igual(JSON.parse(al["routero:a11y:u:u-beto"]).toques, true, "Beto intacto");
+prueba("por cuenta: otra pestaña u otro dispositivo recibe los ajustes del servidor; al salir se olvidan", async function () {
+  var srv = servidorPrefs(),
+    A = contexto({ almacen: {} });
+  await entrar(A, srv, "u-ana");
+  A.poner({ fuente: true });
+  await tic();
+  var B = contexto({ almacen: {} });
+  igual(B.actual().fuente, false, "antes de entrar, nada");
+  await entrar(B, srv, "u-ana");
+  igual(B.actual().fuente, true, "al entrar en otro dispositivo llegan los de Ana");
+  salir(B);
+  igual(B.actual().fuente, false, "tras cerrar sesión: ajustes de la pantalla de login");
+  igual(B.usuarioActual(), null);
 });
 
 function diccionarios() {

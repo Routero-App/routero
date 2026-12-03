@@ -32,15 +32,6 @@ var assert = require("assert"),
       },
     },
   };
-  var cache = {},
-    local = {
-      getItem: function (k) {
-        return cache[k] || null;
-      },
-      setItem: function (k, v) {
-        cache[k] = v;
-      },
-    };
   var ctx = {
     LP: LP,
     window: { LP: LP, addEventListener: function () {} },
@@ -50,7 +41,6 @@ var assert = require("assert"),
         return null;
       },
     },
-    localStorage: local,
   };
   vm.createContext(ctx);
   require("./ayuda_i18n").preparar(ctx, "en");
@@ -68,12 +58,11 @@ var assert = require("assert"),
     LP: freshLP,
     window: { LP: freshLP, addEventListener: function () {} },
     Date: Date,
-    localStorage: local,
   };
   vm.createContext(ctx2);
   require("./ayuda_i18n").preparar(ctx2, "en");
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/18-suscripciones.js"), "utf8"), ctx2);
-  assert(freshLP.suscripciones.soloLectura(), "offline reload preserves the last restriction for this user/company");
+  assert.equal(freshLP.suscripciones.actual(), null, "a reload knows nothing until the server answers (nothing is kept on the device)");
   fallo = true;
   await S.actualizar();
   assert(S.soloLectura());

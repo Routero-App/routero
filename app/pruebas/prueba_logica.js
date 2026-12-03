@@ -2,7 +2,7 @@
    pruebas/prueba_logica.js — Lógica de negocio (Node puro, sin instalar nada)
    Uso: node pruebas/prueba_logica.js
    Carga js/02-util.js, js/00-datos-semilla.js y js/01-almacen.js en un
-   contexto aislado (sin IndexedDB ni localStorage → motor "memoria").
+   contexto aislado (solo memoria, como la app).
    ===================================================================== */
 "use strict";
 var fs = require("fs"),
@@ -34,7 +34,7 @@ function lanza(fn, texto) {
 }
 
 /** Crea un "navegador" nuevo con los scripts cargados. semillaMod(semilla) permite cambiar la semilla. */
-function nuevoContexto(semillaMod, almacen) {
+function nuevoContexto(semillaMod) {
   var ctx = {
     console: console,
     setTimeout: setTimeout,
@@ -44,19 +44,6 @@ function nuevoContexto(semillaMod, almacen) {
     Math: Math,
     JSON: JSON,
   };
-  if (almacen)
-    ctx.localStorage = {
-      // localStorage falso que sobrevive entre "aperturas" de la app
-      getItem: function (k) {
-        return Object.prototype.hasOwnProperty.call(almacen, k) ? almacen[k] : null;
-      },
-      setItem: function (k, v) {
-        almacen[k] = String(v);
-      },
-      removeItem: function (k) {
-        delete almacen[k];
-      },
-    };
   ctx.window = ctx;
   ctx.LP_SIN_ASISTENTE = true;
   vm.createContext(ctx);
@@ -523,139 +510,6 @@ prueba("Demo: cargar y borrar deja existencias y numeración como estaban", func
 });
 
 /* ---------------- Fusión de semilla nueva ---------------- */
-prueba("Semilla nueva: agrega lo nuevo sin pisar lo editado ni revivir lo borrado", function () {
-  // 1) Instalación con una semilla "vieja" (sin el último producto y sin la última variante de Coca-Cola)
-  var guardado = null;
-  var LP = nuevoContexto(function (s) {
-    s.productos = s.productos.slice(0, -1);
-    var c = s.productos.filter(function (p) {
-      return p.nombre === "Coca-Cola";
-    })[0];
-    c.variantes = c.variantes.slice(0, -1);
-  });
-  var D = LP.datos;
-  return D.iniciar().then(function () {
-    var coca = D.productos().filter(function (p) {
-      return p.nombre === "Coca-Cola";
-    })[0];
-    coca.variantes[0].precio = 99999; // la persona cambió un precio
-    var pepsi = D.productos().filter(function (p) {
-      return p.nombre === "Pepsi";
-    })[0];
-    var borrada = pepsi.variantes.pop().id; // y borró una variante
-    D.guardarProducto(pepsi);
-    guardado = JSON.parse(
-      JSON.stringify({
-        config: D.config(),
-        clientes: D.clientes(),
-        productos: D.productos(),
-        meta: { firmaSemilla: "vieja", idsSemilla: null },
-      })
-    );
-    // 2) Se publica la semilla completa: un iPad con esos datos guardados arranca
-    var LP2 = nuevoContexto();
-    var semCompleta = LP2.semilla;
-    var D2 = LP2.datos;
-    return D2.iniciar().then(function () {
-      // simular "datos guardados" cargándolos y fusionando
-      D2.importarTodo(
-        {
-          datos: {
-            config: guardado.config,
-            clientes: guardado.clientes,
-            productos: guardado.productos,
-            ventas: [],
-            pagos: [],
-            movimientos: [],
-          },
-        },
-        "reemplazar"
-      );
-      // marcar como vistos los ids de la semilla vieja (lo que tenía el iPad)
-      var vistos = [];
-      guardado.productos.forEach(function (p) {
-        vistos.push(p.id);
-        p.variantes.forEach(function (v) {
-          vistos.push(v.id);
-        });
-      });
-      vistos.push(borrada);
-      LP2.datos.guardarMeta("firmaSemilla", "vieja");
-      LP2.datos.guardarMeta("idsSemilla", vistos);
-      var r = D2.fusionarSemilla();
-      igual(r.productos, 1, "1 producto nuevo");
-      igual(
-        r.variantes,
-        1 + semCompleta.productos[semCompleta.productos.length - 1].variantes.length,
-        "variantes nuevas"
-      );
-      var coca2 = D2.productos().filter(function (p) {
-        return p.nombre === "Coca-Cola";
-      })[0];
-      igual(coca2.variantes[0].precio, 99999, "no pisa precio editado");
-      igual(
-        coca2.variantes.length,
-        semCompleta.productos.filter(function (p) {
-          return p.nombre === "Coca-Cola";
-        })[0].variantes.length
-      );
-      var pepsi2 = D2.productos().filter(function (p) {
-        return p.nombre === "Pepsi";
-      })[0];
-      cierto(
-        !pepsi2.variantes.some(function (v) {
-          return v.id === borrada;
-        }),
-        "no revive lo borrado"
-      );
-      igual(D2.fusionarSemilla().variantes, 0, "segunda vez no hace nada");
-    });
-  });
-});
-
-prueba("Persistencia real: datos guardados + semilla nueva al volver a abrir", function () {
-  var disco = {};
-  var quitado = null;
-  var LP = nuevoContexto(function (s) {
-    quitado = s.productos.pop().id; // la versión vieja no tenía este producto
-    var c = s.productos.filter(function (p) {
-      return p.nombre === "Sprite";
-    })[0];
-    c.variantes = c.variantes.slice(0, 1); // ni las demás variantes de Sprite
-  }, disco);
-  var D = LP.datos,
-    coca;
-  return D.iniciar()
-    .then(function (motor) {
-      igual(motor, "localstorage");
-      coca = varDe(LP, "Coca-Cola");
-      coca.v.precio = 77777;
-      D.guardarProducto(coca.p);
-      D.registrarVenta({ tipo: "venta", clienteId: "CL-1000", lineas: [linea(LP, coca, 2)] }, { metodo: "Crédito" });
-      return D.guardarAhora();
-    })
-    .then(function () {
-      var LP2 = nuevoContexto(null, disco),
-        D2 = LP2.datos; // se abre la app con la semilla nueva
-      return D2.iniciar().then(function () {
-        igual(D2.ventas().length, 1, "la venta sigue");
-        igual(D2.variante(coca.v.id).variante.precio, 77777, "precio editado intacto");
-        cierto(!!D2.producto(quitado), "producto nuevo agregado");
-        var sprite = D2.productos().filter(function (p) {
-          return p.nombre === "Sprite";
-        })[0];
-        igual(
-          sprite.variantes.length,
-          LP2.semilla.productos.filter(function (p) {
-            return p.nombre === "Sprite";
-          })[0].variantes.length,
-          "variantes nuevas de Sprite"
-        );
-        igual(D2.config().numeracion.proximoTicket, 25371, "numeración intacta");
-      });
-    });
-});
-
 /* ---------------- Añadidas por control de calidad ---------------- */
 prueba(
   "calcularVenta(): descuento en $, otros cargos, Soda Tax solo en líneas marcadas y con oz×unidades",

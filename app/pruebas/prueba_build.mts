@@ -254,9 +254,9 @@ async function main(): Promise<void> {
   chequeo("dist/sitio/ tiene index.html, sw.js, manifest y todo lo que pide su index.html", !faltan.length, faltan);
   const scripts = [...indexSitio.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)/g)].map((m) => m[1]);
   chequeo(
-    `dist/sitio/index.html carga 3 archivos compilados con hash en el mismo orden (accesibilidad, splash, app) en lugar de los ${nScripts} de index.html`,
+    `dist/sitio/index.html carga 3 archivos compilados con hash en el mismo orden (cabecera, splash, app) en lugar de los ${nScripts} de index.html`,
     JSON.stringify(scripts.map((x) => x.replace(/\.[0-9a-f]{10}\.js$/, ""))) ===
-      JSON.stringify(["js/accesibilidad", "js/splash", "js/app"]),
+      JSON.stringify(["js/cabecera", "js/splash", "js/app"]),
     scripts
   );
   const todos = archivos(SITIO);

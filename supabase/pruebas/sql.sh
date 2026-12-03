@@ -101,6 +101,8 @@ t pruebas_costos_cascade
 echo "✓ costos cascade (20261203000400): deleting a variant deletes its cost row (only its own); lineas_venta and movimientos foreign keys to variantes stay NO ACTION"
 t pruebas_sin_piloto
 echo "✓ sin piloto: no lp_private, no lp_* functions or lp_sync_signal, routero_senal and routero_sync_compacto remain"
+t pruebas_preferencias
+echo "✓ preferencias (20261203000700): per-person jsonb through routero_mis_preferencias / routero_guardar_preferencia (create, merge, overwrite, remove with null), key and size validation, isolation between people, no session and anon refused, table and private helper closed, row goes with the Auth user"
 echo "✓ llave (id) única: una empresa no puede reusar un id de otra en clientes, productos, variantes, camiones, rutas, ventas (línea y pago), abonos ni perfiles; la RPC no lo aplica, lo de la otra queda idéntico y no se ve"
 t pruebas_sondeo
 echo "✓ cheaper poll (20261127000100): zona_empresa gives the old answer for every zone name, for invalid values and for a zone missing from the copy, without reading the time-zone database on the usual call; saving the zone stays strict; the two poll indexes exist"

@@ -637,14 +637,9 @@ prueba(
   async function () {
     var D3 = dispositivo(USR, "dueno", { paginaCompacta: 300 });
     D3.srv.cortarTras = 2; // the network drops after two pages
-    await A.arrancar(D3);
+    await assert.rejects(A.arrancar(D3), undefined, "opening the company fails while the first read is incomplete");
     var st = D3.D.cola().compacto[EMP + "|" + USR];
     assert.ok(st && !st.terminado && st.siguiente, "stopped in the middle: " + JSON.stringify(st));
-    assert.equal(
-      D3.idb.kv.get("cola").compacto[EMP + "|" + USR].tope,
-      st.tope,
-      "the snapshot state is saved with the rows"
-    );
     var hechas = D3.srv.llamadas.length;
     D3.srv.desconectado = false;
     D3.srv.cortarTras = null;
@@ -666,7 +661,7 @@ prueba(
   async function () {
     var D5 = dispositivo(USR, "dueno", { paginaCompacta: 300 });
     D5.srv.cortarTras = 2; // the catalog and the customers are on the device, then the network drops
-    await A.arrancar(D5);
+    await assert.rejects(A.arrancar(D5), undefined, "opening fails while the first read is incomplete (the app keeps the login screen)");
     var st = D5.D.cola().compacto[EMP + "|" + USR];
     assert.ok(st && !st.terminado, "first sync not finished");
     var vid = "d0000000-0000-4000-8000-000000000007",

@@ -1,10 +1,11 @@
 /* =====================================================================
    01-almacen.js — Capa de datos (LP.datos)
 
-   - Al iniciar carga TODO en memoria (caché). Las lecturas son síncronas.
-   - Cada cambio marca la colección como "sucia" y se guarda en segundo
-     plano (≈150 ms después) en IndexedDB. Si IndexedDB no sirve se usa
-     localStorage; si tampoco, queda en memoria y se avisa en pantalla.
+   - Solo memoria. Nada se guarda en el dispositivo (ni IndexedDB ni localStorage): la verdad está en Supabase.
+   - Al elegir empresa el almacén nace vacío y js/04-sync-entidad.js lo llena desde el servidor; cada escritura
+     se envía al servidor en el momento. Las lecturas son síncronas sobre la copia en memoria.
+   - Sin inicio de sesión de Routero (pruebas y desarrollo local, sin configuración de Supabase) se carga la
+     semilla neutra en memoria.
    - Todo el dinero en CENTAVOS enteros.
    - Colecciones: config, clientes, productos, ventas, pagos, movimientos, meta.
    ===================================================================== */
@@ -15,225 +16,48 @@ LP.datos = (function () {
   var U = LP.util;
   var ESQUEMA = 1;
   var COLECCIONES = ["config", "clientes", "productos", "ventas", "pagos", "movimientos", "meta"];
-  // Claves extra del mismo almacén: la cola de operaciones del modo Routero (js/04-sync-entidad.js). No van en respaldos.
-  var EXTRAS = ["cola"];
-  var PREFIJO_LS = "lapopular:";
-  // Espacio de almacenamiento. Sin empresa (modo local) es el de siempre ("lapopular"). Con inicio de sesión de Routero
-  // cada empresa tiene el suyo: base IndexedDB "routero-emp-<empresa_id>" y prefijo propio en localStorage. Nunca se mezclan.
-  var espacio = { empresaId: null, idb: "lapopular", ls: PREFIJO_LS };
+  // Espacio en memoria. Sin empresa (modo local) es "lapopular". Con inicio de sesión de Routero cada empresa tiene el suyo
+  // y nunca se mezclan: al cambiar de empresa se vuelve a empezar de cero.
+  var espacio = { empresaId: null, nombre: "" };
   function fijarEspacio(empresaId, nombre) {
     var id = empresaId ? String(empresaId).replace(/[^A-Za-z0-9_-]/g, "") : "";
     if (empresaId && !id) throw new Error(LP.t("alm.1"));
-    espacio = id
-      ? { empresaId: id, idb: "routero-emp-" + id, ls: "routero:emp:" + id + ":", nombre: String(nombre || "") }
-      : { empresaId: null, idb: "lapopular", ls: PREFIJO_LS };
+    espacio = id ? { empresaId: id, nombre: String(nombre || "") } : { empresaId: null, nombre: "" };
   }
 
   var db = { config: null, clientes: [], productos: [], ventas: [], pagos: [], movimientos: [], meta: {}, cola: null };
-  var motor = "memoria"; // "indexeddb" | "localstorage" | "memoria"
-  var idb = null,
-    borrando = false;
-  var sucias = {};
-  var temporizador = null;
-  var estado = "guardado"; // "guardado" | "guardando" | "error"
   var oyentes = [];
-  var promesaGuardado = Promise.resolve();
   var cachePagado = null; // ventaId → centavos pagados
   var cacheVariantes = null; // varianteId → { producto, variante }
 
-  /* ------------------------------------------------------------------
-     Motor de almacenamiento
-     ------------------------------------------------------------------ */
-
-  function abrirIDB() {
-    return new Promise(function (ok, mal) {
-      try {
-        if (!window.indexedDB) return mal(new Error(LP.t("alm.2")));
-        var pet = indexedDB.open(espacio.idb, 1);
-        pet.onupgradeneeded = function () {
-          if (!pet.result.objectStoreNames.contains("kv")) pet.result.createObjectStore("kv");
-        };
-        pet.onsuccess = function () {
-          ok(pet.result);
-        };
-        pet.onerror = function () {
-          mal(pet.error);
-        };
-        pet.onblocked = function () {
-          mal(new Error(LP.t("alm.3")));
-        };
-        setTimeout(function () {
-          mal(new Error(LP.t("alm.4")));
-        }, 4000);
-      } catch (e) {
-        mal(e);
-      }
-    });
+  function vaciar() {
+    db = { config: null, clientes: [], productos: [], ventas: [], pagos: [], movimientos: [], meta: {}, cola: null };
   }
 
-  function leerIDB(clave) {
-    return new Promise(function (ok, mal) {
-      try {
-        var tx = idb.transaction("kv", "readonly");
-        var pet = tx.objectStore("kv").get(clave);
-        pet.onsuccess = function () {
-          ok(pet.result);
-        };
-        pet.onerror = function () {
-          mal(pet.error);
-        };
-      } catch (e) {
-        mal(e);
-      }
-    });
-  }
-
-  function escribirIDB(pares) {
-    return new Promise(function (ok, mal) {
-      try {
-        var tx = idb.transaction("kv", "readwrite");
-        var st = tx.objectStore("kv");
-        pares.forEach(function (p) {
-          st.put(p[1], p[0]);
-        });
-        tx.oncomplete = function () {
-          ok();
-        };
-        tx.onerror = function () {
-          mal(tx.error);
-        };
-        tx.onabort = function () {
-          mal(tx.error || new Error(LP.t("alm.5")));
-        };
-      } catch (e) {
-        mal(e);
-      }
-    });
-  }
-
-  function lsDisponible() {
-    try {
-      localStorage.setItem(espacio.ls + "prueba", "1");
-      localStorage.removeItem(espacio.ls + "prueba");
-      return true;
-    } catch (e) {
-      return false;
-    }
-  }
-  function leerLS(clave) {
-    try {
-      var t = localStorage.getItem(espacio.ls + clave);
-      return t ? JSON.parse(t) : undefined;
-    } catch (e) {
-      return undefined;
-    }
-  }
-
-  /** Inicia el almacén: abre el motor, carga o siembra los datos, migra. */
+  /** Inicia el almacén en memoria: vacío para una empresa de Routero (el servidor lo llena), con semilla en modo local. */
   function iniciar(opc) {
-    borrando = false;
     opc = opc || {};
-    var cierre = Promise.resolve();
-    if (idb) {
-      // ya había un espacio abierto (otra empresa): se guarda y se cierra antes de abrir el nuevo
-      cierre = guardarAhora().then(function () {
-        try {
-          idb.close();
-        } catch (e) {
-          /* nada */
-        }
-        idb = null;
-      });
-    }
-    return cierre
-      .then(function () {
-        clearTimeout(temporizador);
-        fijarEspacio(opc.empresaId, opc.nombre);
-        db = {
-          config: null,
-          clientes: [],
-          productos: [],
-          ventas: [],
-          pagos: [],
-          movimientos: [],
-          meta: {},
-          cola: null,
-        };
-        sucias = {};
-        promesaGuardado = Promise.resolve();
-        return abrirIDB();
-      })
-      .then(function (base) {
-        idb = base;
-        motor = "indexeddb";
-        return Promise.all(
-          COLECCIONES.concat(EXTRAS).map(function (c) {
-            return leerIDB(c);
-          })
-        );
-      })
-      .catch(function () {
-        idb = null;
-        motor = lsDisponible() ? "localstorage" : "memoria";
-        return COLECCIONES.map(function (c) {
-          return motor === "localstorage" ? leerLS(c) : undefined;
-        });
-      })
-      .then(function (valores) {
-        // Si IndexedDB está vacía pero hay datos de una vez que se usó localStorage, se recuperan.
-        if (motor === "indexeddb" && !valores[0] && lsDisponible() && leerLS("config")) {
-          valores = COLECCIONES.map(function (c) {
-            return leerLS(c);
-          });
-          COLECCIONES.forEach(function (c) {
-            sucias[c] = true;
-          });
-        }
-        if (!valores[0]) {
-          if (espacio.empresaId) sembrarEmpresa(espacio.nombre);
-          else if (window.LP_SIN_ASISTENTE) sembrar();
-          else sembrarNueva();
-        } else {
-          COLECCIONES.forEach(function (c, i) {
-            if (valores[i] !== undefined) db[c] = valores[i];
-          });
-        }
-        db.cola = normalizarCola(valores[COLECCIONES.length]);
-        completarConfig();
-        migrar();
-        if (!espacio.empresaId) fusionarSemilla(); // la semilla de La Popular solo existe en modo local (sin empresa)
-        invalidar();
-        try {
-          if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
-        } catch (e) {
-          /* nada */
-        }
-        if (Object.keys(sucias).length) programarGuardado();
-        return motor;
-      });
-  }
-
-  /** Antes de elegir empresa (modo Routero): nada guardado, nada de nadie. Configuración neutra solo en memoria. */
-  function iniciarSinEmpresa() {
-    fijarEspacio(null);
-    db = {
-      config: configNeutra(""),
-      clientes: [],
-      productos: [],
-      ventas: [],
-      pagos: [],
-      movimientos: [],
-      meta: {},
-      cola: null,
-    };
+    fijarEspacio(opc.empresaId, opc.nombre);
+    vaciar();
+    if (espacio.empresaId) sembrarEmpresa(espacio.nombre);
+    else if (window.LP_SIN_ASISTENTE) sembrar();
+    else sembrarNueva();
     db.cola = normalizarCola(null);
-    idb = null;
-    motor = "memoria";
-    sucias = {};
-    espacio = { empresaId: null, idb: "", ls: "routero:sin-empresa:" };
     completarConfig();
     invalidar();
-    return Promise.resolve(motor);
+    return Promise.resolve();
+  }
+
+  /** Antes de elegir empresa (modo Routero): nada de nadie. Configuración neutra solo en memoria. */
+  function iniciarSinEmpresa() {
+    fijarEspacio(null);
+    vaciar();
+    db.config = configNeutra("");
+    db.cola = normalizarCola(null);
+    espacio = { empresaId: null, nombre: "", sinEmpresa: true };
+    completarConfig();
+    invalidar();
+    return Promise.resolve();
   }
 
   /** Configuración neutra de una empresa de Routero: nada de La Popular (camiones, zonas, pedido mínimo, impuestos, avisos). */
@@ -329,9 +153,6 @@ LP.datos = (function () {
     db.pagos = [];
     db.movimientos = [];
     db.meta = { esquema: ESQUEMA, creado: new Date().toISOString(), empresaId: espacio.empresaId, nueva: true };
-    COLECCIONES.forEach(function (c) {
-      sucias[c] = true;
-    });
   }
 
   /** Datos de fábrica (primera vez o "Borrar todo"). */
@@ -344,140 +165,11 @@ LP.datos = (function () {
     db.pagos = [];
     db.movimientos = [];
     db.meta = { esquema: ESQUEMA, creado: new Date().toISOString() };
-    db.meta.firmaSemilla = firmaSemilla();
-    db.meta.idsSemilla = idsDeSemilla();
-    COLECCIONES.forEach(function (c) {
-      sucias[c] = true;
-    });
-  }
-
-  /* ------------------------------------------------------------------
-     Fusión con una semilla nueva
-     Cuando se publica una versión nueva de js/00-datos-semilla.js (más
-     productos, sabores…), quien ya tiene datos guardados recibe SOLO lo
-     nuevo: productos/variantes/clientes cuyo id nunca había visto. Lo que
-     la persona editó (precios, existencias, variantes quitadas) no se toca.
-     ------------------------------------------------------------------ */
-  function idsDeSemilla() {
-    var s = LP.semilla || {},
-      ids = {};
-    (s.productos || []).forEach(function (p) {
-      ids[p.id] = 1;
-      p.variantes.forEach(function (v) {
-        ids[v.id] = 1;
-      });
-    });
-    (s.clientes || []).forEach(function (c) {
-      ids[c.id] = 1;
-    });
-    return Object.keys(ids);
-  }
-  /** Huella corta de la semilla (cambia si cambian los ids). */
-  function firmaSemilla() {
-    var ids = idsDeSemilla(),
-      h = 0,
-      t = ids.join("|") + "#" + fotosDeSemilla().join("|"); // si cambian las fotos de la semilla, se vuelve a fusionar
-    for (var i = 0; i < t.length; i++) {
-      h = ((h << 5) - h + t.charCodeAt(i)) | 0;
-    }
-    return ids.length + ":" + (h >>> 0).toString(36);
-  }
-  /** "id=ruta" de cada foto de la semilla (producto o presentación). */
-  function fotosDeSemilla() {
-    var r = [];
-    ((LP.semilla || {}).productos || []).forEach(function (p) {
-      if (p.foto) r.push(p.id + "=" + p.foto);
-      (p.variantes || []).forEach(function (v) {
-        if (v.foto) r.push(v.id + "=" + v.foto);
-      });
-    });
-    return r;
-  }
-  /** Completa la foto de la semilla SOLO si el producto/presentación no tiene foto propia ni la quitó a propósito. */
-  function completarFoto(actual, deSemilla) {
-    if (!deSemilla.foto || actual.foto || actual.fotoQuitada) return false;
-    if (actual.fotoUrl) return false;
-    actual.foto = deSemilla.foto;
-    return true;
-  }
-  /** Devuelve el resumen { productos, variantes, clientes, fotos } agregados. */
-  function fusionarSemilla() {
-    var s = LP.semilla || {};
-    var firma = firmaSemilla();
-    var res = { productos: 0, variantes: 0, clientes: 0, fotos: 0 };
-    if (db.meta.firmaSemilla === firma) return res;
-    var vistos = {};
-    // Si no hay registro de ids vistos (datos de antes de esta función) se toman los que ya existen.
-    if (db.meta.idsSemilla)
-      db.meta.idsSemilla.forEach(function (id) {
-        vistos[id] = 1;
-      });
-    var existentes = {};
-    db.productos.forEach(function (p) {
-      existentes[p.id] = p;
-      p.variantes.forEach(function (v) {
-        vistos[v.id] = vistos[v.id] || 0;
-        existentes[v.id] = v;
-      });
-    });
-    db.clientes.forEach(function (c) {
-      existentes[c.id] = c;
-    });
-    (s.productos || []).forEach(function (sp) {
-      if (vistos[sp.id] && !existentes[sp.id]) return; // la persona lo borró: no se revive
-      var p = existentes[sp.id];
-      if (!p) {
-        var nuevo = U.clonar(sp);
-        nuevo.variantes = nuevo.variantes.filter(function (v) {
-          return !vistos[v.id] || existentes[v.id];
-        });
-        db.productos.push(nuevo);
-        res.productos++;
-        res.variantes += nuevo.variantes.length;
-        return;
-      }
-      if (completarFoto(p, sp)) res.fotos++;
-      sp.variantes.forEach(function (sv) {
-        if (existentes[sv.id]) {
-          if (completarFoto(existentes[sv.id], sv)) res.fotos++;
-          return;
-        }
-        if (vistos[sv.id]) return;
-        p.variantes.push(U.clonar(sv));
-        res.variantes++;
-      });
-    });
-    (s.clientes || []).forEach(function (sc) {
-      if (existentes[sc.id] || vistos[sc.id]) return;
-      db.clientes.push(U.clonar(sc));
-      res.clientes++;
-    });
-    ((s.config && s.config.categorias) || []).forEach(function (c) {
-      if (db.config.categorias.indexOf(c) < 0) db.config.categorias.push(c);
-    });
-    var todos = {};
-    (db.meta.idsSemilla || []).concat(idsDeSemilla()).forEach(function (id) {
-      todos[id] = 1;
-    });
-    db.meta.idsSemilla = Object.keys(todos);
-    db.meta.firmaSemilla = firma;
-    db.meta.ultimaFusion = {
-      fecha: new Date().toISOString(),
-      productos: res.productos,
-      variantes: res.variantes,
-      clientes: res.clientes,
-      fotos: res.fotos,
-    };
-    sucias.meta = true;
-    if (res.productos || res.variantes || res.fotos) sucias.productos = true;
-    if (res.clientes) sucias.clientes = true;
-    sucias.config = true;
-    return res;
   }
 
   /** Rellena campos de configuración que falten (por versiones viejas). */
   function completarConfig() {
-    var neutro = !!espacio.empresaId || espacio.ls === "routero:sin-empresa:";
+    var neutro = !!espacio.empresaId || !!espacio.sinEmpresa;
     var def = neutro ? configNeutra("") : (LP.semilla && LP.semilla.config) || {};
     var c = (db.config = db.config || {});
     Object.keys(def).forEach(function (k) {
@@ -631,32 +323,19 @@ LP.datos = (function () {
     cambiar(["meta"]);
   }
 
-  /** Migraciones de esquema. Agrega aquí un paso por cada versión nueva. */
-  function migrar() {
-    var v = db.meta.esquema || 1;
-    // ejemplo para el futuro: if (v < 2) { ...; v = 2; }
-    if (v !== ESQUEMA) {
-      db.meta.esquema = ESQUEMA;
-      sucias.meta = true;
-    }
-  }
-
-  /** Marca colecciones como cambiadas y programa el guardado. */
+  /** Un cambio en memoria: se avisa a la pantalla y, en modo Routero, la cola se envía al servidor ya. Devuelve la promesa del envío. */
   function cambiar(colecciones) {
-    colecciones.forEach(function (c) {
-      sucias[c] = true;
-    });
     invalidar();
+    var p = Promise.resolve();
     if (
       modoRoutero() &&
       colecciones.some(function (c) {
         return c !== "meta";
       })
-    ) {
-      // Modo Routero: la mutación y sus operaciones (sucias.cola, ya marcada por encolarOp) se escriben en UNA transacción
-      guardarAhora().then(LP.syncEntidad.sincronizar);
-    } else programarGuardado();
+    )
+      p = LP.syncEntidad.sincronizar();
     avisar();
+    return p;
   }
 
   /* ------------------------------------------------------------------
@@ -684,107 +363,17 @@ LP.datos = (function () {
   function nuevoId(prefijo) {
     return modoRoutero() && window.crypto && crypto.randomUUID ? crypto.randomUUID() : U.id(prefijo);
   }
-  /** Agrega una operación a la cola. Se guarda junto con la mutación local (misma transacción de guardarAhora). */
+  /** Agrega una operación a la cola en memoria (se envía en el siguiente ciclo de sincronización). */
   function encolarOp(op) {
     db.cola.ops.push(op);
-    sucias.cola = true;
     return op;
   }
-  /** Marca la cola como cambiada (estados, mapas, cursores). */
-  function colaCambio() {
-    sucias.cola = true;
-  }
-  /** Guarda cambios que vienen del servidor (filas aplicadas + cursor) en una sola transacción, sin encolar nada. */
-  function remotoAplicado(colecciones) {
-    (colecciones || []).forEach(function (c) {
-      sucias[c] = true;
-    });
-    sucias.cola = true;
+  /** Cambios que vienen del servidor ya aplicados en memoria: se refrescan las cachés y la pantalla, sin encolar nada. */
+  function remotoAplicado() {
     invalidar();
-    var p = guardarAhora();
     avisar();
-    return p;
   }
 
-  /** Guarda un lote de cambios locales con sus operaciones (importaciones grandes) en UNA transacción, sin lanzar la sincronización. */
-  function guardarLote(colecciones) {
-    (colecciones || []).forEach(function (c) {
-      sucias[c] = true;
-    });
-    sucias.cola = true;
-    invalidar();
-    var p = guardarAhora();
-    avisar();
-    return p;
-  }
-
-  function programarGuardado() {
-    if (borrando) return;
-    ponerEstado("guardando");
-    clearTimeout(temporizador);
-    temporizador = setTimeout(guardarAhora, 150);
-  }
-
-  /** Escribe ya lo pendiente. Devuelve una promesa. */
-  function guardarAhora() {
-    if (borrando) return Promise.resolve();
-    clearTimeout(temporizador);
-    var nombres = Object.keys(sucias);
-    if (!nombres.length) return promesaGuardado;
-    sucias = {};
-    var instantanea = modoRoutero(); // con cola de operaciones se guarda una copia exacta del momento
-    var pares = nombres.map(function (c) {
-      return [c, instantanea ? U.clonar(db[c]) : db[c]];
-    });
-    promesaGuardado = promesaGuardado
-      .then(function () {
-        if (motor === "indexeddb") {
-          return escribirIDB(pares).catch(function () {
-            if (instantanea) throw new Error(LP.t("alm.g"));
-            motor = lsDisponible() ? "localstorage" : "memoria";
-            COLECCIONES.forEach(function (c) {
-              sucias[c] = true;
-            });
-            setTimeout(guardarAhora, 0);
-            throw new Error(LP.t("alm.h"));
-          });
-        }
-        if (motor === "localstorage") {
-          try {
-            pares.forEach(function (p) {
-              localStorage.setItem(espacio.ls + p[0], JSON.stringify(p[1]));
-            });
-          } catch (e) {
-            motor = "memoria";
-            throw e;
-          }
-        }
-        if (motor === "memoria") throw new Error(LP.t("alm.i"));
-      })
-      .then(function () {
-        ponerEstado("guardado");
-      })
-      .catch(function () {
-        nombres.forEach(function (c) {
-          sucias[c] = true;
-        });
-        ponerEstado("error");
-      });
-    return promesaGuardado;
-  }
-
-  function ponerEstado(e) {
-    if (motor === "memoria") e = "error";
-    if (estado === e) return;
-    estado = e;
-    oyentes.forEach(function (fn) {
-      try {
-        fn("estado", e);
-      } catch (er) {
-        /* nada */
-      }
-    });
-  }
   function avisar() {
     oyentes.forEach(function (fn) {
       try {
@@ -792,16 +381,6 @@ LP.datos = (function () {
       } catch (er) {
         if (window.console) console.warn(er);
       }
-    });
-  }
-
-  // Antes de cerrar o esconder la app se guarda lo pendiente.
-  if (typeof window.addEventListener === "function") {
-    window.addEventListener("pagehide", function () {
-      guardarAhora();
-    });
-    document.addEventListener("visibilitychange", function () {
-      if (document.visibilityState === "hidden") guardarAhora();
     });
   }
 
@@ -905,8 +484,7 @@ LP.datos = (function () {
     (opc.extra || []).forEach(function (k) {
       cols[k] = true;
     });
-    if (Object.keys(cols).length) cambiar(Object.keys(cols));
-    return guardarAhora();
+    return Object.keys(cols).length ? cambiar(Object.keys(cols)) : Promise.resolve();
   }
   /** Quita varios clientes de una vez (deshacer una importación). Un cliente con ventas o cobros no se borra: se deja Inactivo.
       En Routero la baja viaja por la cola (opClienteBaja). Devuelve { borrados, desactivados }. */
@@ -1028,8 +606,7 @@ LP.datos = (function () {
     (opc.extra || []).forEach(function (k) {
       cols[k] = true;
     });
-    cambiar(Object.keys(cols));
-    return guardarAhora();
+    return cambiar(Object.keys(cols));
   }
   /** Quita productos creados por error (deshacer una importación): se desactivan (producto y presentaciones, por la cola en Routero)
       y, si ninguna presentación tiene ventas ni inventario, se borran del dispositivo. Devuelve { borrados, desactivados }. */
@@ -2070,8 +1647,6 @@ LP.datos = (function () {
   }
   function guardarMeta(clave, valor) {
     db.meta[clave] = valor;
-    sucias.meta = true;
-    programarGuardado();
   }
 
   /* ------------------------------------------------------------------
@@ -2160,14 +1735,6 @@ LP.datos = (function () {
     sembrar();
     completarConfig();
     invalidar();
-    try {
-      COLECCIONES.forEach(function (c) {
-        localStorage.removeItem(espacio.ls + c);
-      });
-    } catch (e) {
-      /* nada */
-    }
-    programarGuardado();
     avisar();
   }
 
@@ -2234,7 +1801,6 @@ LP.datos = (function () {
       });
     });
     db.meta.demoCategorias = nuevasCat;
-    sucias.meta = true;
     invalidar();
     var clientes = [];
     ej.clientes.forEach(function (sc) {
@@ -2516,7 +2082,6 @@ LP.datos = (function () {
     });
     if (db.config.categorias.length === 0) db.config.categorias = ["General"];
     delete db.meta.demoCategorias;
-    sucias.meta = true;
     var bor = db.meta.borradorPOS; // un borrador del punto de venta con cosas de prueba ya no tiene a qué apuntar
     if (
       bor &&
@@ -2535,37 +2100,12 @@ LP.datos = (function () {
       return db.cola;
     },
     encolarOp: encolarOp,
-    colaCambio: colaCambio,
     remotoAplicado: remotoAplicado,
-    guardarLote: guardarLote,
     nuevoId: nuevoId,
-    cerrarParaBorrado: async function () {
-      borrando = true;
-      clearTimeout(temporizador);
-      await promesaGuardado.catch(function () {});
-      if (idb) {
-        idb.close();
-        idb = null;
-      }
-      sucias = {};
-      motor = "memoria";
-      return iniciarSinEmpresa();
-    },
     iniciar: iniciar,
     iniciarSinEmpresa: iniciarSinEmpresa,
     empresaEspacio: function () {
       return espacio.empresaId;
-    },
-    nombreBase: function () {
-      return espacio.idb;
-    },
-    guardarAhora: guardarAhora,
-    fusionarSemilla: fusionarSemilla,
-    motor: function () {
-      return motor;
-    },
-    estado: function () {
-      return estado;
     },
     alCambiar: function (fn) {
       oyentes.push(fn);

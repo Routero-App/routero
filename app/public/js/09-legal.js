@@ -215,9 +215,7 @@ LP.legal = (function () {
     var l = (LP.datos.meta("legalPendientes") || []).slice();
     l.push(captura);
     LP.datos.guardarMeta("legalPendientes", l);
-    await LP.datos.guardarAhora();
-    if (LP.datos.estado() !== "guardado") throw new Error(LP.t("leg.p"));
-    // La operación comercial puede continuar offline: se conserva fecha declarada y se distingue de la fecha del servidor.
+    // Se conserva la fecha declarada y se distingue de la fecha del servidor.
     try {
       await sincronizarPendientes();
     } catch (e) {
@@ -253,8 +251,6 @@ LP.legal = (function () {
               rechazada.codigoError = String(e.code);
             }
             LP.datos.guardarMeta("legalPendientes", guardadas);
-            await LP.datos.guardarAhora();
-            if (LP.datos.estado() !== "guardado") throw new Error(LP.t("leg.r"));
             if (LP.ui) LP.ui.toast(LP.t("leg.s"), { tipo: "aviso" });
             continue;
           }
@@ -269,8 +265,6 @@ LP.legal = (function () {
             return x.id !== c.id;
           })
         );
-        await LP.datos.guardarAhora();
-        if (LP.datos.estado() !== "guardado") throw new Error(LP.t("leg.t"));
       }
     })().finally(function () {
       enviando = null;

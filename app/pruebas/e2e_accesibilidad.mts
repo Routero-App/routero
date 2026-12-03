@@ -51,10 +51,11 @@ const INIT =
 type Ajustes = Record<string, boolean | number> | null;
 type Vista = [number, number];
 
-// saves the settings ONLY if the device does not have any yet (so a reload keeps what the person changed)
+// pre-sets the sign-in-screen settings of this tab (sessionStorage, as the app keeps them before a session) ONLY if the tab has none
+// yet, so a reload keeps what the person changed
 function iniAjustes(a: Ajustes): string {
   return a
-    ? "if (!localStorage.getItem('routero:a11y')) localStorage.setItem('routero:a11y', " +
+    ? "if (!sessionStorage.getItem('routero:anon:a11y')) sessionStorage.setItem('routero:anon:a11y', " +
         JSON.stringify(JSON.stringify(a)) +
         ");"
     : "";
@@ -762,7 +763,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
       assert.equal(await pg.evaluate((k) => document.documentElement.getAttribute("data-a11y-" + k), k), "1", k);
     }
     await sec.locator(".a11y-paso", { hasText: "115" }).click();
-    const g = await pg.evaluate(() => JSON.parse(localStorage.getItem("routero:a11y")!));
+    const g = await pg.evaluate(() => JSON.parse(sessionStorage.getItem("routero:anon:a11y")!));
     assert.ok(
       g.texto === 115 &&
         ["contraste", "movimiento", "toques", "negrita", "espaciado", "fuente", "estados"].every((k) => g[k]),
@@ -795,7 +796,8 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     await pg.evaluate(() => LP.a11y.poner({ contraste: true }));
     sec = pg.locator("#sec-accesibilidad");
     await sec.locator("[data-a11y-reiniciar]").click();
-    assert.ok(await pg.evaluate(() => localStorage.getItem("routero:a11y")));
+    assert.ok(await pg.evaluate(() => sessionStorage.getItem("routero:anon:a11y")));
+    assert.equal(await pg.evaluate(() => localStorage.length), 0, "never localStorage");
     assert.deepEqual(await pg.evaluate(() => LP.a11y.actual()), await pg.evaluate(() => LP.a11y.fabrica()));
     assert.equal(
       await pg.evaluate(
@@ -821,11 +823,13 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     await pg.waitForLoadState("domcontentloaded");
     assert.ok(
       await pg.evaluate(() => {
+        // head: [test flags] → LP.prefs (02-preferencias) → LP.a11y (18-accesibilidad); nothing else before them
         const s = [...document.head.querySelectorAll("script")];
-        const i = s.findIndex((x) => /18-accesibilidad/.test(x.src) || /LP\.a11y\s*=/.test(x.textContent!));
-        return i >= 0 && i <= 1;
+        const p = s.findIndex((x) => /02-preferencias|cabecera\./.test(x.src) || /LP\.prefs\s*=/.test(x.textContent!));
+        const i = s.findIndex((x) => /18-accesibilidad|cabecera\./.test(x.src) || /LP\.a11y\s*=/.test(x.textContent!));
+        return p >= 0 && p <= 1 && i >= 0 && i <= 2 && (p < i || p === i);
       }),
-      "el script de accesibilidad va en el <head>, antes de todo lo demás"
+      "los scripts de preferencias y accesibilidad van en el <head>, antes de todo lo demás"
     );
     await ctx.close();
     paso("Los ajustes se aplican desde el <head>, antes de pintar (sin parpadeo)");

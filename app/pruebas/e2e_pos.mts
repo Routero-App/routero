@@ -846,16 +846,15 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
         (await pg.innerText("#pos-pago-toggle")).includes(`Collecting now: $${(total / 100.0).toFixed(2)}`)
     );
     assert.ok((await borrador(pg))["pago"]["metodo"] === "Efectivo" && !("auto" in (await borrador(pg))["pago"]));
-    await pg.waitForTimeout(1500);
-    await pg.reload();
-    await pg.waitForSelector("body.listo");
+    await pg.waitForTimeout(300);
+    await ir(pg, "ventas", null);
     await ir(pg, "pos");
     assert.ok(
       (await borrador(pg))["pago"]["metodo"] === "Efectivo" &&
         (await pg.innerText("#pos-pago-toggle")).includes("Payment: Cash")
     );
     paso(
-      "Cash chosen by hand: the collapsed summary says 'Payment: Cash' and the amount collected now; the draft keeps it after a reload"
+      "Cash chosen by hand: the collapsed summary says 'Payment: Cash' and the amount collected now; the draft keeps it after leaving and coming back"
     );
     await ctx.close();
   }

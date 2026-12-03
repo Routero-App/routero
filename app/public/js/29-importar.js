@@ -128,7 +128,7 @@
   }
   function guardarSnap(snap) {
     D.guardarMeta("importacion", snap);
-    return D.guardarAhora();
+    return Promise.resolve();
   }
 
   /** Columna (índice) de cada campo de def por el texto del encabezado o sus alias; -1 si no hay. */
@@ -189,7 +189,6 @@
     try {
       var r = snap.entidad === "clientes" ? deshacerClientes(snap) : deshacerProductos(snap);
       D.guardarMeta("importacion", null);
-      await D.guardarAhora();
       return r;
     } finally {
       activa = false;

@@ -7,8 +7,8 @@
    - Native app (Capacitor): the same markup is printed with the @capgo/capacitor-printer plugin
      (Printer.printWebView → UIPrintInteractionController on iOS / PrintManager on Android). If that call fails the
      plugin's printHtml() gets a standalone copy of the receipt. Without the plugin it falls back to window.print().
-   Per-device preference (localStorage "routero:impresion", never synced, shared by every company on this device):
-     { metodo: "passprnt" | "sistema", papel: "58" | "80" | "carta" }
+   Per-person preference "impresion" (LP.prefs: saved in Supabase for the signed-in person, so it follows them to any device;
+   in this tab's sessionStorage without a session): { metodo: "passprnt" | "sistema", papel: "58" | "80" | "carta" }
    With nothing saved, the method follows the old company setting (config.impresion.metodo: "navegador" means system
    printing), so the default is the current behaviour. See app-nativa/TIENDAS.md ("System printing").
    ===================================================================== */
@@ -16,31 +16,18 @@ var LP = (window.LP = window.LP || {});
 
 LP.impresionSistema = (function () {
   "use strict";
-  var CLAVE = "routero:impresion";
+  var CLAVE = "impresion";
   var METODOS = ["passprnt", "sistema"];
   var ID_CONT = "lp-impresion-sistema",
     ID_ESTILO = "lp-impresion-sistema-estilo",
     ID_RECIBO = "lp-impresion-sistema-recibo";
 
-  function almacen() {
-    try {
-      return typeof localStorage !== "undefined" ? localStorage : null;
-    } catch (e) {
-      return null;
-    }
-  }
   function leerGuardado() {
-    var a = almacen(),
-      v = null;
-    try {
-      v = a ? JSON.parse(a.getItem(CLAVE) || "null") : null;
-    } catch (e) {
-      v = null;
-    }
+    var v = LP.prefs ? LP.prefs.leer(CLAVE) : null;
     return v && typeof v === "object" ? v : {};
   }
 
-  /** Effective preference of this device. cfg = company config (only used for the legacy default). */
+  /** Effective preference of this person. cfg = company config (only used for the legacy default). */
   function preferencias(cfg) {
     var g = leerGuardado();
     var legado = cfg && cfg.impresion && cfg.impresion.metodo === "navegador" ? "sistema" : "passprnt";
@@ -57,18 +44,13 @@ LP.impresionSistema = (function () {
     return preferencias(cfg).papel;
   }
 
-  /** Saves the preference on this device only. Returns what was stored. */
+  /** Saves the person's preference (LP.prefs). Returns what was stored. */
   function guardar(p) {
     p = p || {};
-    var g = leerGuardado();
+    var g = Object.assign({}, leerGuardado());
     if (METODOS.indexOf(p.metodo) >= 0) g.metodo = p.metodo;
     if (p.papel !== undefined) g.papel = LP.recibo.papelSistemaValido(p.papel);
-    var a = almacen();
-    try {
-      if (a) a.setItem(CLAVE, JSON.stringify(g));
-    } catch (e) {
-      /* no storage: valid for this session only */
-    }
+    if (LP.prefs) LP.prefs.guardar(CLAVE, g).catch(function () {});
     return g;
   }
 

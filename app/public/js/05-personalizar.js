@@ -21,7 +21,6 @@ var LP = (window.LP = window.LP || {});
 LP.pers = (function () {
   "use strict";
   var VERSION = 1;
-  var CLAVE_CACHE = "lapopular:pers-cache"; // mismo prefijo del almacén (no cambia, ver CONTRIBUIR.md)
   var MAX_PALABRA = 30;
 
   /** [clave, singular, plural, género (m/f)] — los nombres de fábrica son los que la app usaba antes. */
@@ -411,23 +410,6 @@ LP.pers = (function () {
   }
   armar(normalizar(null));
 
-  function persistirCache() {
-    if (LP.login && LP.login.activo) return;
-    try {
-      if (typeof localStorage !== "undefined") localStorage.setItem(CLAVE_CACHE, JSON.stringify(actualObj));
-    } catch (e) {
-      /* nada */
-    }
-  }
-  function leerCache() {
-    try {
-      var t = typeof localStorage !== "undefined" ? localStorage.getItem(CLAVE_CACHE) : null;
-      return t ? JSON.parse(t) : null;
-    } catch (e) {
-      return null;
-    }
-  }
-
   /** Vuelve a leer config.personalizacion. Barato: si no cambió no hace nada. Devuelve true si cambió. */
   function refrescar() {
     var raw = LP.datos && LP.datos.config ? LP.datos.config().personalizacion : undefined,
@@ -435,7 +417,6 @@ LP.pers = (function () {
     if (f === firma) return false;
     firma = f;
     armar(normalizar(raw));
-    persistirCache();
     aplicarAspecto();
     return true;
   }
@@ -443,14 +424,6 @@ LP.pers = (function () {
   function reiniciar() {
     firma = null;
     armar(normalizar(null));
-    aplicarAspecto();
-  }
-  /** Antes de que carguen los datos: lo de la última vez (evita el parpadeo del tema). */
-  function aplicarCache() {
-    var c = leerCache();
-    if (c) {
-      armar(normalizar(c));
-    }
     aplicarAspecto();
   }
 
@@ -575,7 +548,7 @@ LP.pers = (function () {
     return formas[clave] ? formas[clave].g : "m";
   }
 
-  aplicarCache();
+  aplicarAspecto(); // tema de fábrica hasta que lleguen los datos de la empresa
 
   return {
     VERSION: VERSION,
@@ -610,7 +583,6 @@ LP.pers = (function () {
     actual: function () {
       return actualObj;
     },
-    aplicarCache: aplicarCache,
     aplicarAspecto: aplicarAspecto,
     vistaPreviaAspecto: vistaPreviaAspecto,
     modulo: modulo,

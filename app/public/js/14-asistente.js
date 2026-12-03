@@ -453,8 +453,6 @@ LP.asistente = (function () {
           if (est.catalogo === "ejemplo" && !datos().hayDemo()) datos().cargarDemo();
           datos().guardarMeta("asistentePlantilla", null);
           datos().terminarAsistente();
-          await datos().guardarAhora();
-          if (datos().estado() !== "guardado") throw new Error(LP.t("asis.19"));
           terminando = true;
           m_.cerrar();
           LP.marca.aplicar();
@@ -480,15 +478,26 @@ LP.asistente = (function () {
       cuerpo.querySelector("#as-omitir").onclick = async function () {
         // Omitir en una empresa todavía vacía: se llena con material de prueba ALEATORIO (negocios y precios inventados,
         // marcado "Prueba", solo en este dispositivo) para poder recorrer la app. Se borra en Configuración → Material de prueba.
-        var b = cuerpo.querySelector("#as-omitir");
+        var b = cuerpo.querySelector("#as-omitir"),
+          actor = LP.login && LP.login.activo && LP.login.sesion();
         if (b) b.disabled = true;
         var conEjemplo = puedeEjemplo() && !datos().productos().length && !datos().hayDemo();
+        if (actor) {
+          // Nada queda en el dispositivo: para que el asistente no vuelva en la próxima apertura, el servidor debe saber que la
+          // empresa ya quedó configurada → se guarda la plantilla genérica con los módulos elegidos (lo mismo que "sin cambios").
+          try {
+            await LP.plantillas.aplicar(est.tipo, est.modulos);
+          } catch (e) {
+            if (b) b.disabled = false;
+            ui.toast(e.message, { tipo: "aviso" });
+            return;
+          }
+          var actual = LP.login.sesion();
+          if (!actual || actual.usuarioId !== actor.usuarioId || actual.empresaId !== actor.empresaId) return;
+        }
         terminando = true;
         datos().terminarAsistente();
-        if (conEjemplo && datos().cargarDemo()) {
-          await datos().guardarAhora();
-          conEjemplo = true;
-        } else conEjemplo = false;
+        conEjemplo = !!(conEjemplo && datos().cargarDemo());
         m_.cerrar();
         LP.marca.vistaPrevia(null);
         if (conEjemplo) {

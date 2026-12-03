@@ -277,21 +277,11 @@ async function parteA(nav: Browser, url: string, tmp: string): Promise<void> {
   await pg.waitForFunction(() => /#\/catalogo\/P/.test(location.hash));
   await pg.waitForTimeout(500);
   assert.equal(await pg.evaluate((id) => LP.datos.producto(id).foto, sid), "");
-  await pg.evaluate(() => LP.datos.guardarMeta("firmaSemilla", "vieja"));
-  await pg.waitForTimeout(300);
-  await pg.reload();
-  await pg.waitForSelector("body.listo");
-  await pg.waitForTimeout(500);
-  assert.equal(
-    await pg.evaluate((id) => LP.datos.producto(id).foto, sid),
-    "",
-    "la foto quitada no debe volver con la semilla"
-  );
   assert.ok(
     await pg.evaluate((id) => !!LP.datos.producto(id).variantes[0].foto, sid),
     "las fotos de las presentaciones no se tocan"
   );
-  paso("Quitar foto: se guarda vacía y la fusión de la semilla no la devuelve");
+  paso("Quitar foto: se guarda vacía y las fotos de las presentaciones no se tocan");
 
   // 5) permissions --------------------------------------------------------------------------------
   const poner = (rol: string) =>

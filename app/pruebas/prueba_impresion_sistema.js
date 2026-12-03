@@ -228,7 +228,11 @@ prueba("method preference: default = current behaviour (company setting), then t
   igual(P.preferencias(conf()), { metodo: "passprnt", papel: "80", guardado: false }, "default PassPRNT, 80 mm");
   igual(P.metodo(conf({ metodo: "navegador" })), "sistema", "old 'From the browser' setting = system printer");
   P.guardar({ metodo: "sistema", papel: "58" });
-  igual(JSON.parse(x.ls[CLAVE_PREF]), { metodo: "sistema", papel: "58" }, "stored as the preference (no session: this tab)");
+  igual(
+    JSON.parse(x.ls[CLAVE_PREF]),
+    { metodo: "sistema", papel: "58" },
+    "stored as the preference (no session: this tab)"
+  );
   igual(P.preferencias(conf()), { metodo: "sistema", papel: "58", guardado: true });
   P.guardar({ metodo: "passprnt" });
   igual(P.metodo(conf({ metodo: "navegador" })), "passprnt", "the person's choice wins over the company setting");

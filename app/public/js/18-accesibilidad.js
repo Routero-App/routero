@@ -69,7 +69,8 @@ LP.a11y = (function () {
   function guardar(a) {
     var n = normalizar(a);
     if (!LP.prefs) return n;
-    if (usuarioId) LP.prefs.guardar(CLAVE, n).catch(function () {}); // el aviso lo da LP.prefs; se aplica igual
+    if (usuarioId)
+      LP.prefs.guardar(CLAVE, n).catch(function () {}); // el aviso lo da LP.prefs; se aplica igual
     else LP.prefs.sesion(null).guardar(CLAVE, n);
     return n;
   }
@@ -130,7 +131,8 @@ LP.a11y = (function () {
     usuarioId = id;
     if (!id) actual = leer();
     else if (guardados && typeof guardados === "object") actual = normalizar(guardados);
-    else if (deLogin && JSON.stringify(deLogin) !== JSON.stringify(fabrica())) actual = guardar(deLogin); // los necesitó para entrar
+    else if (deLogin && JSON.stringify(deLogin) !== JSON.stringify(fabrica()))
+      actual = guardar(deLogin); // los necesitó para entrar
     else actual = fabrica();
     aplicar(actual);
     oyentes.slice().forEach(function (f) {

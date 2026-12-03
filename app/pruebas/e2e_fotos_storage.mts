@@ -194,8 +194,15 @@ async function main(): Promise<void> {
       estado.descargas = 0;
       await p2.evaluate(SETUP, estado);
       await c2.setOffline(true);
-      await assert.rejects(p2.evaluate((ref) => LP.fotosStorage.cargar(ref), referencia), /sin red/);
-      assert.equal(await p2.evaluate(() => fsrv.descargas), 1, "offline: one attempt that went to the server (no device copy)");
+      await assert.rejects(
+        p2.evaluate((ref) => LP.fotosStorage.cargar(ref), referencia),
+        /sin red/
+      );
+      assert.equal(
+        await p2.evaluate(() => fsrv.descargas),
+        1,
+        "offline: one attempt that went to the server (no device copy)"
+      );
       assert.deepEqual(
         await p2.evaluate(async () => (await indexedDB.databases()).map((d) => d.name)),
         [],

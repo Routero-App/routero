@@ -2083,37 +2083,34 @@ prueba("Otra empresa o cuenta en el mismo dispositivo: no se mezclan ni se reenv
   assert.equal(ops(m).length, antes);
 });
 
-prueba(
-  "Disparadores: Realtime y reconexión llaman a sincronizar; no hay intervalo (sin sondeo)",
-  async function () {
-    var m = await arrancar(nuevoMundo());
-    m.srv.sembrar();
-    await m.S.sincronizar();
-    await reposo(m);
-    m.srv.llamadas.length = 0;
-    m.srv.poner("clientes", "c0000000-0000-4000-8000-000000000003", { version: 1, datos: { nombre: "Por señal" } });
-    m.srv.alSenal();
-    await reposo(m);
-    assert.ok(
-      m.D.clientes().some(function (c) {
-        return c.nombre === "Por señal";
-      }),
-      "la señal de Realtime dispara la lectura"
-    );
-    m.srv.poner("clientes", "c0000000-0000-4000-8000-000000000004", {
-      version: 1,
-      datos: { nombre: "Por reconexión" },
-    });
-    m.eventos.online();
-    await reposo(m);
-    assert.ok(
-      m.D.clientes().some(function (c) {
-        return c.nombre === "Por reconexión";
-      })
-    );
-    assert.equal(m.intervalos.length, 0, "ningún setInterval: las actualizaciones llegan por eventos");
-  }
-);
+prueba("Disparadores: Realtime y reconexión llaman a sincronizar; no hay intervalo (sin sondeo)", async function () {
+  var m = await arrancar(nuevoMundo());
+  m.srv.sembrar();
+  await m.S.sincronizar();
+  await reposo(m);
+  m.srv.llamadas.length = 0;
+  m.srv.poner("clientes", "c0000000-0000-4000-8000-000000000003", { version: 1, datos: { nombre: "Por señal" } });
+  m.srv.alSenal();
+  await reposo(m);
+  assert.ok(
+    m.D.clientes().some(function (c) {
+      return c.nombre === "Por señal";
+    }),
+    "la señal de Realtime dispara la lectura"
+  );
+  m.srv.poner("clientes", "c0000000-0000-4000-8000-000000000004", {
+    version: 1,
+    datos: { nombre: "Por reconexión" },
+  });
+  m.eventos.online();
+  await reposo(m);
+  assert.ok(
+    m.D.clientes().some(function (c) {
+      return c.nombre === "Por reconexión";
+    })
+  );
+  assert.equal(m.intervalos.length, 0, "ningún setInterval: las actualizaciones llegan por eventos");
+});
 
 prueba("Sesión ausente: no envía ni rechaza la cola; al entrar conserva el op_id", async function () {
   var m = await arrancar(nuevoMundo());
@@ -2890,11 +2887,7 @@ prueba(
       var h = m.D.cola().huerfanas.movimientos || {};
       assert.ok(!h[V9], "lo retenido de V9 se soltó");
       assert.equal(h[VX].length, 1, "la presentación que no llega deja su movimiento retenido");
-      assert.equal(
-        m.D.cola().huerfanas.movimientos[VX].length,
-        1,
-        "la retención se guarda en disco con el cursor"
-      );
+      assert.equal(m.D.cola().huerfanas.movimientos[VX].length, 1, "la retención se guarda en disco con el cursor");
       await m.S.sincronizar();
       await m.S.sincronizar();
       assert.equal(m.D.variante(V9).variante.existencias, 42, "leer de nuevo no los cuenta otra vez");

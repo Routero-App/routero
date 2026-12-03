@@ -210,7 +210,9 @@ async function main() {
   await ctx.LP.borradoLocal({ locales: ["e"], usuario: "u", tipo: "empresa" });
   assert.deepStrictEqual(llamadasLocal, ["detener", "vaciar", "descargar"]);
   assert.deepStrictEqual(Object.keys(sesionTab), [], "nothing of this tab survives (session, chosen company)");
-  console.log("✓ Limpieza: detiene la sincronización, vacía la memoria y limpia la pestaña (nada queda en el dispositivo)");
+  console.log(
+    "✓ Limpieza: detiene la sincronización, vacía la memoria y limpia la pestaña (nada queda en el dispositivo)"
+  );
   vm.runInContext(fs.readFileSync(path.join(raiz, "public/js/17-cuenta.js"), "utf8"), ctx);
   var invocaciones = [];
   var sb = {

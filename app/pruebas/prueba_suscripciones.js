@@ -62,7 +62,11 @@ var assert = require("assert"),
   vm.createContext(ctx2);
   require("./ayuda_i18n").preparar(ctx2, "en");
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/18-suscripciones.js"), "utf8"), ctx2);
-  assert.equal(freshLP.suscripciones.actual(), null, "a reload knows nothing until the server answers (nothing is kept on the device)");
+  assert.equal(
+    freshLP.suscripciones.actual(),
+    null,
+    "a reload knows nothing until the server answers (nothing is kept on the device)"
+  );
   fallo = true;
   await S.actualizar();
   assert(S.soloLectura());

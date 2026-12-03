@@ -62,9 +62,9 @@ function PaginaEliminarCuenta() {
               Consultando política de conservación…
             </p>
             <p>
-              Routero no guarda copias de sus datos en los dispositivos: todo vive en el servidor. Al aceptar la solicitud
-              se cierra la sesión en esta pestaña; en otros dispositivos la sesión dejará de funcionar cuando el borrado
-              termine. Exporte antes los respaldos que necesite.
+              Routero no guarda copias de sus datos en los dispositivos: todo vive en el servidor. Al aceptar la
+              solicitud se cierra la sesión en esta pestaña; en otros dispositivos la sesión dejará de funcionar cuando
+              el borrado termine. Exporte antes los respaldos que necesite.
             </p>
             <form id="borrado-form" className="ec-form">
               <label htmlFor="correo">Correo de su cuenta</label>

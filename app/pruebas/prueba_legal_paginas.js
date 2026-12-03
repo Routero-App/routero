@@ -118,11 +118,9 @@ prueba("la página de borrado de cuenta conserva lo que usa eliminar-cuenta.js",
   var p = generada("eliminar-cuenta");
   cierto(/^<!doctype html>\n<html lang="es">/.test(p), "comienzo de la página");
   cierto(p.indexOf("<title>Eliminar mi cuenta · Routero</title>") > 0, "título");
-  ["borrado-form", "correo", "clave", "confirmacion", "solicitar", "resultado", "politica"].forEach(
-    function (id) {
-      cierto(p.indexOf(' id="' + id + '"') > 0, "falta #" + id);
-    }
-  );
+  ["borrado-form", "correo", "clave", "confirmacion", "solicitar", "resultado", "politica"].forEach(function (id) {
+    cierto(p.indexOf(' id="' + id + '"') > 0, "falta #" + id);
+  });
   igual(
     (p.match(/<script src="[^"]+"><\/script>/g) || []).map(function (s) {
       return s.slice(13, -11);

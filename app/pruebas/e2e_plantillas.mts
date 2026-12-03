@@ -119,7 +119,11 @@ async function saltar(nombre: string, url: string, nav: Browser): Promise<void> 
   await pg.reload();
   await pg.waitForSelector("body.listo");
   await pg.waitForTimeout(200);
-  assert.equal(await pg.locator("#as-cuerpo").count(), 0, "the wizard does not come back: the server knows the company was set up");
+  assert.equal(
+    await pg.locator("#as-cuerpo").count(),
+    0,
+    "the wizard does not come back: the server knows the company was set up"
+  );
   // the sample data lived only in the previous page's memory (nothing is kept on the device; the server never receives it)
   assert.equal(await pg.evaluate(() => LP.datos.hayDemo()), false);
   assert.ok(!errores.length, JSON.stringify(errores));

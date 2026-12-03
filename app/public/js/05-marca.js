@@ -263,7 +263,6 @@ LP.marca = (function () {
     });
   }
 
-
   return {
     DEFECTO: DEF,
     MAX_LOGO: MAX_LOGO,

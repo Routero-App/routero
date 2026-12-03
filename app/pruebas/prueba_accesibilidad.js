@@ -255,7 +255,11 @@ prueba("por cuenta: lo que cambia una cuenta va al servidor y no lo hereda otra"
   await entrar(A, srv, "u-ana");
   A.poner({ texto: 150, contraste: true });
   await tic();
-  igual([srv.filas["u-ana"].a11y.texto, srv.filas["u-ana"].a11y.contraste], [150, true], "guardado como preferencia de Ana");
+  igual(
+    [srv.filas["u-ana"].a11y.texto, srv.filas["u-ana"].a11y.contraste],
+    [150, true],
+    "guardado como preferencia de Ana"
+  );
   salir(A); // cierra sesión
   igual(A.actual(), A.fabrica(), "la pantalla de login no queda con los ajustes de Ana");
   await entrar(A, srv, "u-beto");
@@ -269,37 +273,43 @@ prueba("por cuenta: lo que cambia una cuenta va al servidor y no lo hereda otra"
   igual(al[ANON], undefined, "nada de las cuentas se escribe en la pestaña");
 });
 
-prueba("por cuenta: la primera vez parte de los ajustes de la pantalla de login y los guarda como suyos", async function () {
-  var al = {},
-    srv = servidorPrefs(),
-    A = contexto({ almacen: al });
-  A.poner({ texto: 130 }); // los puso para poder iniciar sesión
-  await entrar(A, srv, "u-carla");
-  igual(A.actual().texto, 130, "no los pierde al entrar");
-  await tic();
-  igual(srv.filas["u-carla"].a11y.texto, 130, "quedan guardados en el servidor como suyos");
-  A.poner({ texto: 100 });
-  await tic();
-  salir(A);
-  igual(A.actual().texto, 130, "al salir vuelve lo de la pantalla de login, intacto");
-  await entrar(A, srv, "u-carla");
-  igual(A.actual().texto, 100, "con ajustes propios ya no copia los de la pantalla de login");
-});
+prueba(
+  "por cuenta: la primera vez parte de los ajustes de la pantalla de login y los guarda como suyos",
+  async function () {
+    var al = {},
+      srv = servidorPrefs(),
+      A = contexto({ almacen: al });
+    A.poner({ texto: 130 }); // los puso para poder iniciar sesión
+    await entrar(A, srv, "u-carla");
+    igual(A.actual().texto, 130, "no los pierde al entrar");
+    await tic();
+    igual(srv.filas["u-carla"].a11y.texto, 130, "quedan guardados en el servidor como suyos");
+    A.poner({ texto: 100 });
+    await tic();
+    salir(A);
+    igual(A.actual().texto, 130, "al salir vuelve lo de la pantalla de login, intacto");
+    await entrar(A, srv, "u-carla");
+    igual(A.actual().texto, 100, "con ajustes propios ya no copia los de la pantalla de login");
+  }
+);
 
-prueba("por cuenta: otra pestaña u otro dispositivo recibe los ajustes del servidor; al salir se olvidan", async function () {
-  var srv = servidorPrefs(),
-    A = contexto({ almacen: {} });
-  await entrar(A, srv, "u-ana");
-  A.poner({ fuente: true });
-  await tic();
-  var B = contexto({ almacen: {} });
-  igual(B.actual().fuente, false, "antes de entrar, nada");
-  await entrar(B, srv, "u-ana");
-  igual(B.actual().fuente, true, "al entrar en otro dispositivo llegan los de Ana");
-  salir(B);
-  igual(B.actual().fuente, false, "tras cerrar sesión: ajustes de la pantalla de login");
-  igual(B.usuarioActual(), null);
-});
+prueba(
+  "por cuenta: otra pestaña u otro dispositivo recibe los ajustes del servidor; al salir se olvidan",
+  async function () {
+    var srv = servidorPrefs(),
+      A = contexto({ almacen: {} });
+    await entrar(A, srv, "u-ana");
+    A.poner({ fuente: true });
+    await tic();
+    var B = contexto({ almacen: {} });
+    igual(B.actual().fuente, false, "antes de entrar, nada");
+    await entrar(B, srv, "u-ana");
+    igual(B.actual().fuente, true, "al entrar en otro dispositivo llegan los de Ana");
+    salir(B);
+    igual(B.actual().fuente, false, "tras cerrar sesión: ajustes de la pantalla de login");
+    igual(B.usuarioActual(), null);
+  }
+);
 
 function diccionarios() {
   var vm2 = require("vm"),

@@ -101,6 +101,8 @@ echo "✓ bases (20261121000500): alta/edición con versión e idempotencia, val
 t pruebas_sync_compacto
 echo "✓ compact sync (20261126000100): the first sync sends the recent state (open, recently paid or voided sales, pending stops) with all their lines and payments plus one stock aggregate per variant; same visibility as cambios_desde for every role (unlimited window = row by row, 90-day window is a subset, first sync + history = the old path), paging, another company, inactive member, no session, seller, driver, custom profiles (scope propias; deliveries only), suspended plan, hand-over to cambios_desde(tope); mode ventas (complete an old sale the incremental feed brings back) with the same visibility; sin_lista fields as in cambios_desde"
 t pruebas_llave_unica
+t pruebas_indices
+echo "✓ foreign-key indexes (20261203000100): every foreign key in public and routero_private has a covering index, public.membresias has its primary key"
 echo "✓ llave (id) única: una empresa no puede reusar un id de otra en clientes, productos, variantes, camiones, rutas, ventas (línea y pago), abonos ni perfiles; la RPC no lo aplica, lo de la otra queda idéntico y no se ve"
 t pruebas_sondeo
 echo "✓ cheaper poll (20261127000100): zona_empresa gives the old answer for every zone name, for invalid values and for a zone missing from the copy, without reading the time-zone database on the usual call; saving the zone stays strict; the two poll indexes exist"

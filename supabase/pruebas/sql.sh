@@ -103,6 +103,8 @@ echo "✓ compact sync (20261126000100): the first sync sends the recent state (
 t pruebas_llave_unica
 t pruebas_indices
 echo "✓ foreign-key indexes (20261203000100): every foreign key in public and routero_private has a covering index, public.membresias has its primary key"
+t pruebas_rls_initplan
+echo "✓ RLS initplan (20261203000200): evidencia_propia on legal_aceptaciones evaluates (select auth.uid()) once per statement (no bare auth.uid()), SELECT only; the owner sees only their row, another user, no session and anon see none"
 echo "✓ llave (id) única: una empresa no puede reusar un id de otra en clientes, productos, variantes, camiones, rutas, ventas (línea y pago), abonos ni perfiles; la RPC no lo aplica, lo de la otra queda idéntico y no se ve"
 t pruebas_sondeo
 echo "✓ cheaper poll (20261127000100): zona_empresa gives the old answer for every zone name, for invalid values and for a zone missing from the copy, without reading the time-zone database on the usual call; saving the zone stays strict; the two poll indexes exist"

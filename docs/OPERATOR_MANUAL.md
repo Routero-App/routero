@@ -89,9 +89,10 @@ Card payments run through Stripe and stay **off** until the operator turns them 
 | Essential                 | $49     | $490               | 3      | $39                                 |
 | Distribution              | $99     | $990               | 7      | $69                                 |
 | Business                  | $179    | $1,790             | 15     | $119                                |
-| Extra person              | $15     | $150               | —      | —                                   |
+| Extra person              | $15     | $180 (12 × $15)    | —      | $10 / month, $120 / year            |
 | Assisted setup (one time) | $99     | —                  | —      | —                                   |
 
+- **Extra people on yearly plans** cost 12 × the monthly rate ($180, founding $120): plans get two months free on yearly billing, extra people don't (Matias, Dec 2 2026).
 - **Founding prices** are hidden plans. Assign one in Routero admin → Change subscription; the company then sees it as "Your price". It lasts while the subscription stays active without a break.
 - **New-customer offer:** Distribution at $69 total for the first 2 months, then $99/month; new customers only (a business whose creator or email already has a recorded payment does not qualify). Applied automatically at Stripe checkout.
 

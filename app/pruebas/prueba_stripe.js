@@ -1,5 +1,5 @@
 /* pruebas/prueba_stripe.js — Edge Functions de cobro (supabase/functions/_shared/stripe.mjs), sin red:
-   firma del webhook, resumen de eventos (API vieja y nueva), sesión de Checkout, handlers con Supabase y Stripe simulados.
+   firma del webhook, resumen de eventos (versión de la API fijada), sesión de Checkout, handlers con Supabase y Stripe simulados.
    Uso: node pruebas/prueba_stripe.js */
 "use strict";
 var path = require("path"),
@@ -89,7 +89,7 @@ function prueba(n, f) {
     assert.strictEqual(await S.verificarFirma(cuerpo, dos, SEC, t), true, "rotación: vale si alguna coincide");
   });
 
-  prueba("resumirEvento: checkout, invoice (API nueva y vieja), suscripción, y lo demás se ignora", function () {
+  prueba("resumirEvento: checkout, invoice, suscripción (y su fin programado), y lo demás se ignora", function () {
     var c = S.resumirEvento({
       id: "evt_c",
       type: "checkout.session.completed",
@@ -149,25 +149,6 @@ function prueba(n, f) {
       ],
       ["sub_A", "distribucion", 1702592000, 9900, "USD", "in_1", EMP]
     );
-    var vieja = S.resumirEvento({
-      id: "evt_v",
-      type: "invoice.paid",
-      data: {
-        object: {
-          id: "in_2",
-          customer: { id: "cus_A" },
-          subscription: "sub_A",
-          subscription_details: { metadata: md },
-          amount_paid: 9900,
-          currency: "usd",
-          lines: lineas,
-        },
-      },
-    });
-    assert.deepStrictEqual(
-      [vieja.suscripcion, vieja.cliente, vieja.plan_id, vieja.periodo_fin],
-      ["sub_A", "cus_A", "distribucion", 1702592000]
-    );
     var s = S.resumirEvento({
       id: "evt_s",
       type: "customer.subscription.deleted",
@@ -175,7 +156,29 @@ function prueba(n, f) {
         object: { id: "sub_A", customer: "cus_A", metadata: md, items: { data: [{ current_period_end: 1702592000 }] } },
       },
     });
-    assert.deepStrictEqual([s.suscripcion, s.periodo_fin, s.plan_id], ["sub_A", 1702592000, "distribucion"]);
+    assert.deepStrictEqual(
+      [s.suscripcion, s.periodo_fin, s.plan_id, s.cancela_en],
+      ["sub_A", 1702592000, "distribucion", null]
+    );
+    function sub(extra) {
+      return S.resumirEvento({
+        id: "evt_u",
+        type: "customer.subscription.updated",
+        data: {
+          object: Object.assign(
+            { id: "sub_A", customer: "cus_A", metadata: md, items: { data: [{ current_period_end: 1702592000 }] } },
+            extra
+          ),
+        },
+      }).cancela_en;
+    }
+    assert.strictEqual(
+      sub({ cancel_at_period_end: true, cancel_at: null }),
+      1702592000,
+      "portal cancel: ends with the paid period"
+    );
+    assert.strictEqual(sub({ cancel_at_period_end: false, cancel_at: 1701000000 }), 1701000000, "cancel_at: that date");
+    assert.strictEqual(sub({ cancel_at_period_end: false, cancel_at: null }), null, "renews: nothing scheduled");
     assert.strictEqual(S.resumirEvento({ id: "evt_r", type: "payment_intent.created", data: { object: {} } }), null);
     assert.strictEqual(S.resumirEvento({ type: "invoice.paid" }), null);
     assert.strictEqual(
@@ -266,15 +269,18 @@ function prueba(n, f) {
         empresa_id: null,
         cliente: "cus_A",
         cargo: "ch_1",
+        pago: null,
         monto_centavos: 9900,
         moneda: "USD",
+        reembolso_total: false,
       });
       var d = S.resumirEvento({
         id: "evt_dp",
         type: "charge.dispute.created",
-        data: { object: { id: "dp_1", charge: "ch_2", amount: 6900, currency: "usd" } },
+        data: { object: { id: "dp_1", charge: "ch_2", payment_intent: "pi_2", amount: 6900, currency: "usd" } },
       });
-      assert.deepStrictEqual([d.cargo, d.cliente, d.monto_centavos], ["ch_2", null, 6900]);
+      assert.deepStrictEqual([d.cargo, d.pago, d.cliente, d.monto_centavos], ["ch_2", "pi_2", null, 6900]);
+      assert.strictEqual(d.reembolso_total, undefined, "only refunds say whether they are full");
       var w = S.resumirEvento({
         id: "evt_w",
         type: "radar.early_fraud_warning.created",
@@ -664,9 +670,12 @@ function prueba(n, f) {
           return resp;
         },
       };
+      var st = stripeFalso({});
       var h = S.crearHandlerWebhook({
         admin: admin,
         secreto: SEC,
+        stripeClave: "rk_test_1",
+        fetcher: st,
         ahora: function () {
           return ahora;
         },
@@ -678,8 +687,7 @@ function prueba(n, f) {
           object: {
             id: "in_1",
             customer: "cus_A",
-            subscription: "sub_A",
-            subscription_details: { metadata: { plan_id: "distribucion" } },
+            parent: { subscription_details: { subscription: "sub_A", metadata: { plan_id: "distribucion" } } },
             amount_paid: 9900,
             currency: "usd",
             lines: { data: [{ period: { start: 1, end: 1702592000 } }] },
@@ -706,6 +714,7 @@ function prueba(n, f) {
         accion: "ignorado",
       });
       assert.strictEqual(llamadas.length, 1, "lo ignorado no llega a la base");
+      assert.strictEqual(st.llamadas.length, 0, "a payment needs nothing from Stripe");
       resp = { data: null, error: { code: "22023", message: "Invalid Stripe event" } };
       assert.strictEqual(
         (await h(post(cuerpo, firma))).status,
@@ -714,8 +723,177 @@ function prueba(n, f) {
       );
       resp = { data: null, error: { code: "57P01", message: "db down" } };
       assert.strictEqual((await h(post(cuerpo, firma))).status, 500, "falla temporal: Stripe reintenta");
-      assert.strictEqual((await S.crearHandlerWebhook({ admin: admin, secreto: "" })(post(cuerpo, firma))).status, 503);
+      assert.strictEqual(
+        (
+          await S.crearHandlerWebhook({ admin: admin, secreto: "", stripeClave: "rk_test_1", fetcher: st })(
+            post(cuerpo, firma)
+          )
+        ).status,
+        503
+      );
+      assert.strictEqual(
+        (await S.crearHandlerWebhook({ admin: admin, secreto: SEC, stripeClave: "", fetcher: st })(post(cuerpo, firma)))
+          .status,
+        503,
+        "the restricted key is required too"
+      );
       assert.strictEqual((await h(new Request("https://x/f", { method: "GET" }))).status, 405);
+    }
+  );
+
+  prueba(
+    "stripe-webhook: dispute and fraud warning get the customer from the payment; a full refund finds its invoice; the server's cancellation is sent to Stripe and retried",
+    async function () {
+      var ahora = 1700000000000,
+        llamadas = [],
+        resp = { data: { accion: "stripe_dispute" }, error: null };
+      var admin = {
+        rpc: async function (n, a) {
+          llamadas.push({ n: n, a: a });
+          return typeof resp === "function" ? resp(a) : resp;
+        },
+      };
+      var respuestas = {},
+        fallos = {};
+      var st = async function (url, op) {
+        st.llamadas.push({ url: url, op: op });
+        var ruta = url.replace("https://api.stripe.com/v1/", "").split("?")[0];
+        if (fallos[ruta]) return new Response(JSON.stringify({ error: { message: "down" } }), { status: 500 });
+        return new Response(JSON.stringify(respuestas[ruta] || {}), { status: 200 });
+      };
+      st.llamadas = [];
+      var h = S.crearHandlerWebhook({
+        admin: admin,
+        secreto: SEC,
+        stripeClave: "rk_test_1",
+        fetcher: st,
+        ahora: function () {
+          return ahora;
+        },
+      });
+      async function enviar(ev) {
+        var c = JSON.stringify(ev);
+        return h(
+          new Request("https://x/f", {
+            method: "POST",
+            headers: { "stripe-signature": await S.firmar(c, SEC, ahora / 1000) },
+            body: c,
+          })
+        );
+      }
+      // Dispute: no customer in the payload -> read the PaymentIntent with the restricted key
+      respuestas["payment_intents/pi_9"] = { id: "pi_9", customer: "cus_A" };
+      var r = await enviar({
+        id: "evt_dp",
+        type: "charge.dispute.created",
+        data: { object: { id: "du_1", charge: "ch_9", payment_intent: "pi_9", amount: 100, currency: "usd" } },
+      });
+      assert.strictEqual(r.status, 200);
+      assert.strictEqual(st.llamadas[0].url, "https://api.stripe.com/v1/payment_intents/pi_9");
+      assert.strictEqual(st.llamadas[0].op.method, "GET");
+      assert.strictEqual(st.llamadas[0].op.headers.authorization, "Bearer rk_test_1");
+      assert.strictEqual(st.llamadas[0].op.headers["stripe-version"], S.STRIPE_VERSION);
+      assert.strictEqual(llamadas[0].a.p.cliente, "cus_A", "the server gets the customer, so the company is found");
+      // Early fraud warning with the customer already in the payload: no lookup
+      st.llamadas.length = 0;
+      await enviar({
+        id: "evt_fw",
+        type: "radar.early_fraud_warning.created",
+        data: { object: { id: "issfr_1", charge: "ch_9", payment_intent: "pi_9", customer: "cus_A" } },
+      });
+      assert.strictEqual(st.llamadas.length, 0);
+      // Partial refund: history only, nothing asked to Stripe
+      resp = { data: { accion: "stripe_refund", empresa_id: EMP }, error: null };
+      await enviar({
+        id: "evt_rp",
+        type: "charge.refunded",
+        data: {
+          object: {
+            id: "ch_5",
+            customer: "cus_A",
+            payment_intent: "pi_5",
+            refunded: false,
+            amount_refunded: 500,
+            currency: "usd",
+          },
+        },
+      });
+      assert.strictEqual(st.llamadas.length, 0);
+      assert.strictEqual(llamadas[llamadas.length - 1].a.p.reembolso_total, false);
+      // Full refund: find the invoice it paid; the server says to end the plan -> DELETE the subscription
+      respuestas["invoice_payments"] = { data: [{ id: "inpay_1", invoice: "in_7" }] };
+      respuestas["subscriptions/sub_A"] = { id: "sub_A", status: "canceled" };
+      resp = { data: { accion: "stripe_refund_end", empresa_id: EMP, cancelar: "sub_A" }, error: null };
+      var total = {
+        id: "evt_rt",
+        type: "charge.refunded",
+        data: {
+          object: {
+            id: "ch_7",
+            customer: "cus_A",
+            payment_intent: "pi_7",
+            refunded: true,
+            amount_refunded: 9900,
+            currency: "usd",
+          },
+        },
+      };
+      r = await enviar(total);
+      assert.strictEqual(r.status, 200);
+      assert.deepStrictEqual(await r.json(), {
+        recibido: true,
+        accion: "stripe_refund_end",
+        empresa_id: EMP,
+        cancelar: "sub_A",
+      });
+      var q = new URL(st.llamadas[0].url);
+      assert.strictEqual(q.pathname, "/v1/invoice_payments");
+      assert.deepStrictEqual(
+        [
+          q.searchParams.get("payment[type]"),
+          q.searchParams.get("payment[payment_intent]"),
+          q.searchParams.get("limit"),
+        ],
+        ["payment_intent", "pi_7", "1"]
+      );
+      var p = llamadas[llamadas.length - 1].a.p;
+      assert.deepStrictEqual([p.factura, p.reembolso_total, p.cargo], ["in_7", true, "ch_7"]);
+      assert.strictEqual(st.llamadas[1].url, "https://api.stripe.com/v1/subscriptions/sub_A");
+      assert.strictEqual(st.llamadas[1].op.method, "DELETE");
+      // Stripe down while cancelling: 500 so Stripe retries; the repeat (server answers with the first result) cancels again
+      fallos["subscriptions/sub_A"] = true;
+      st.llamadas.length = 0;
+      assert.strictEqual((await enviar(total)).status, 500);
+      delete fallos["subscriptions/sub_A"];
+      resp = {
+        data: { accion: "stripe_refund_end", empresa_id: EMP, cancelar: "sub_A", duplicado: true },
+        error: null,
+      };
+      assert.strictEqual((await enviar(total)).status, 200);
+      assert.strictEqual(st.llamadas[st.llamadas.length - 1].op.method, "DELETE");
+      // A lookup that fails: 500 before touching the database (Stripe retries)
+      fallos["payment_intents/pi_8"] = true;
+      var n = llamadas.length;
+      assert.strictEqual(
+        (
+          await enviar({
+            id: "evt_dp2",
+            type: "charge.dispute.created",
+            data: { object: { id: "du_2", charge: "ch_8", payment_intent: "pi_8", amount: 100, currency: "usd" } },
+          })
+        ).status,
+        500
+      );
+      assert.strictEqual(llamadas.length, n);
+      // A cancellation id with a wrong prefix is never sent to Stripe
+      resp = { data: { accion: "stripe_refund_end", cancelar: "acct_1" }, error: null };
+      st.llamadas.length = 0;
+      await enviar(Object.assign({}, total, { id: "evt_rt2" }));
+      assert.ok(
+        st.llamadas.every(function (c) {
+          return c.op.method !== "DELETE";
+        })
+      );
     }
   );
 

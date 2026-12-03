@@ -62,12 +62,18 @@ function ofertaId(v) { return typeof v === "string" && /^[a-z0-9-]{1,60}$/.test(
 function meta(o) { return (o && typeof o === "object" && o.metadata && typeof o.metadata === "object") ? o.metadata : {}; }
 function finPeriodo(o) {
   const items = o && o.items && Array.isArray(o.items.data) ? o.items.data : [];
-  const v = o && (o.current_period_end || (items[0] && items[0].current_period_end));
+  const v = items[0] && items[0].current_period_end;
   return Number.isSafeInteger(v) ? v : null;
 }
+/** When a subscription set to end will end: Stripe's cancel_at, or the end of the paid period for "cancel at period end".
+    null when it renews normally. */
+function finProgramado(o) {
+  if (Number.isSafeInteger(o.cancel_at)) return o.cancel_at;
+  return o.cancel_at_period_end === true ? finPeriodo(o) : null;
+}
 
-/** Evento de Stripe -> resumen para routero_stripe_evento (o null si no interesa). Acepta la forma de la API
-    anterior (invoice.subscription, invoice.subscription_details) y la nueva (invoice.parent.subscription_details). */
+/** Evento de Stripe -> resumen para routero_stripe_evento (o null si no interesa). Forma de la API fijada en STRIPE_VERSION
+    (invoice.parent.subscription_details, current_period_end en los items); el webhook en Stripe usa la misma versión. */
 export function resumirEvento(ev) {
   if (!ev || typeof ev !== "object" || typeof ev.id !== "string" || typeof ev.type !== "string" || !ev.data || !ev.data.object) return null;
   const o = ev.data.object, base = { id: ev.id, tipo: ev.type };
@@ -79,29 +85,32 @@ export function resumirEvento(ev) {
       oferta: ofertaId(m.oferta), usuario_id: uuidMin(m.usuario_id) });
   }
   if (ev.type === "invoice.paid" || ev.type === "invoice.payment_failed") {
-    const det = (o.parent && o.parent.subscription_details) || o.subscription_details || {};
+    const det = (o.parent && o.parent.subscription_details) || {};
     const m = meta(det);
     const lineas = o.lines && Array.isArray(o.lines.data) ? o.lines.data : [];
     // El periodo pagado: la línea de la suscripción (no la de la puesta en marcha, que es de pago único).
     const ln = lineas.filter(l => l && l.period && Number.isSafeInteger(l.period.end) && l.period.end > (l.period.start || 0));
     const fin = ln.length ? Math.max.apply(null, ln.map(l => l.period.end)) : null;
     return Object.assign(base, { empresa_id: m.empresa_id || null, cliente: id(o.customer, "cus_"),
-      suscripcion: id(det.subscription || o.subscription, "sub_"), plan_id: m.plan_id || null, ciclo: m.ciclo || null,
+      suscripcion: id(det.subscription, "sub_"), plan_id: m.plan_id || null, ciclo: m.ciclo || null,
       periodo_fin: fin, monto_centavos: Number.isSafeInteger(o.amount_paid) ? o.amount_paid : null,
       moneda: typeof o.currency === "string" ? o.currency.toUpperCase() : null, factura: id(o.id, "in_") });
   }
   if (ev.type === "customer.subscription.updated" || ev.type === "customer.subscription.deleted") {
     const m = meta(o);
     return Object.assign(base, { empresa_id: m.empresa_id || null, cliente: id(o.customer, "cus_"), suscripcion: id(o.id, "sub_"),
-      plan_id: m.plan_id || null, ciclo: m.ciclo || null, periodo_fin: finPeriodo(o) });
+      plan_id: m.plan_id || null, ciclo: m.ciclo || null, periodo_fin: finPeriodo(o), cancela_en: finProgramado(o) });
   }
-  // Money at risk: refunds, disputes and early fraud warnings. Recorded in the company's history (no plan change);
-  // the company is found by the Stripe customer when the payload has one. Disputes/warnings carry only the charge id.
+  // Money at risk: refunds, disputes and early fraud warnings, recorded in the company's history. The company is found by the
+  // Stripe customer; disputes and warnings don't carry one, so completarResumen looks it up from the payment (pago).
   if (ev.type === "charge.refunded" || ev.type === "charge.dispute.created" || ev.type === "radar.early_fraud_warning.created") {
-    const cargo = ev.type === "charge.refunded" ? id(o.id, "ch_") : id(o.charge, "ch_");
-    const monto = ev.type === "charge.refunded" ? o.amount_refunded : o.amount;
-    return Object.assign(base, { empresa_id: null, cliente: id(o.customer, "cus_"), cargo: cargo,
+    const reembolso = ev.type === "charge.refunded";
+    const cargo = reembolso ? id(o.id, "ch_") : id(o.charge, "ch_");
+    const monto = reembolso ? o.amount_refunded : o.amount;
+    const r = Object.assign(base, { empresa_id: null, cliente: id(o.customer, "cus_"), cargo: cargo, pago: id(o.payment_intent, "pi_"),
       monto_centavos: Number.isSafeInteger(monto) ? monto : null, moneda: typeof o.currency === "string" ? o.currency.toUpperCase() : null });
+    if (reembolso) r.reembolso_total = o.refunded === true;
+    return r;
   }
   return null;
 }
@@ -147,6 +156,32 @@ export async function llamarStripe(fetcher, clave, ruta, params, idem) {
   let j = null; try { j = await r.json(); } catch (e) { /* cuerpo no JSON */ }
   if (!r.ok || !j) { const e = new Error((j && j.error && j.error.message) || "Stripe error"); e.status = r.status; throw e; }
   return j;
+}
+
+/** GET en la API de Stripe (parámetros en la URL, mismo formato de formulario). */
+export async function consultarStripe(fetcher, clave, ruta, params) {
+  const q = params ? "?" + formulario(params) : "";
+  const r = await fetcher(API + ruta + q, { method: "GET", headers: { authorization: "Bearer " + clave, "stripe-version": STRIPE_VERSION } });
+  let j = null; try { j = await r.json(); } catch (e) { /* cuerpo no JSON */ }
+  if (!r.ok || !j) { const e = new Error((j && j.error && j.error.message) || "Stripe error"); e.status = r.status; throw e; }
+  return j;
+}
+
+/** Lo que el evento no trae y el servidor necesita, pedido a Stripe con la clave restringida:
+    - disputa / alerta de fraude sin cliente: el cliente del pago (payment_intents, lectura);
+    - reembolso total: la factura que pagó ese cargo (invoice_payments, lectura), para saber si era el periodo actual. */
+export async function completarResumen(r, fetcher, clave) {
+  if ((r.tipo === "charge.dispute.created" || r.tipo === "radar.early_fraud_warning.created") && !r.cliente && r.pago) {
+    const pi = await consultarStripe(fetcher, clave, "payment_intents/" + r.pago);
+    r.cliente = id(pi.customer, "cus_");
+  }
+  if (r.tipo === "charge.refunded" && r.reembolso_total && r.pago) {
+    const l = await consultarStripe(fetcher, clave, "invoice_payments",
+      { "payment[type]": "payment_intent", "payment[payment_intent]": r.pago, limit: 1 });
+    const f = l && Array.isArray(l.data) && l.data[0];
+    r.factura = f ? id(f.invoice, "in_") : null;
+  }
+  return r;
 }
 
 /** DELETE en la API de Stripe (cancelar suscripción, borrar cliente); lo usa el worker de borrado de cuentas.
@@ -216,24 +251,34 @@ export function crearHandlerPersona(op) {
   };
 }
 
-/** Edge Function stripe-webhook: sin JWT; la autenticación es la firma de Stripe. */
+/** Edge Function stripe-webhook: sin JWT; la autenticación es la firma de Stripe. Usa la clave restringida para completar
+    el resumen (completarResumen) y para cancelar la suscripción cuando el servidor lo pide (reembolso total del periodo actual). */
 export function crearHandlerWebhook(op) {
-  const { admin, secreto, ahora, log } = op;
+  const { admin, secreto, stripeClave, fetcher, ahora, log } = op;
   return async function (req) {
     const responder = (x, status) => new Response(JSON.stringify(x), { status: status || 200, headers: { "content-type": "application/json" } });
     if (req.method !== "POST") return responder({ error: "Method not allowed" }, 405);
-    if (!secreto) return responder({ error: "Webhook not configured" }, 503);
+    if (!secreto || !stripeClave) return responder({ error: "Webhook not configured" }, 503);
     const cuerpo = await req.text();
     const ok = await verificarFirma(cuerpo, req.headers.get("stripe-signature") || "", secreto, Math.floor((ahora ? ahora() : Date.now()) / 1000));
     if (!ok) return responder({ error: "Invalid signature" }, 400);
     let ev; try { ev = JSON.parse(cuerpo); } catch (e) { return responder({ error: "Invalid JSON" }, 400); }
     const resumen = resumirEvento(ev);
     if (!resumen) return responder({ recibido: true, accion: "ignorado" });
+    // Lookups and the cancellation can fail for a moment: 500 and Stripe retries the event (the server answers a repeat with the
+    // first result, so a pending cancellation is tried again).
+    try { await completarResumen(resumen, fetcher, stripeClave); }
+    catch (e) { if (log) log("stripe event " + resumen.id + " lookup failed: " + (e && e.message)); return responder({ error: "Retry later" }, 500); }
     const r = await admin.rpc("routero_stripe_evento", { p: resumen });
     if (r.error) {
       if (log) log("stripe event " + resumen.id + " failed: " + r.error.message);
       // 22023 = evento con datos inválidos: reintentar no lo arregla. Lo demás: 500 y Stripe reintenta.
       return r.error.code === "22023" ? responder({ recibido: true, accion: "invalido" }) : responder({ error: "Retry later" }, 500);
+    }
+    const cancelar = r.data && id(r.data.cancelar, "sub_");
+    if (cancelar) {
+      try { await borrarEnStripe(fetcher, stripeClave, "subscriptions/" + cancelar); }
+      catch (e) { if (log) log("stripe event " + resumen.id + " cancel failed: " + (e && e.message)); return responder({ error: "Retry later" }, 500); }
     }
     return responder(Object.assign({ recibido: true }, r.data));
   };

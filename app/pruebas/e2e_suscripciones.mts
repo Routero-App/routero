@@ -30,6 +30,8 @@ export class Suscripciones extends L.Falso {
   // Online payments switch and billing flag (the Python set them lazily with getattr defaults; subclasses override them)
   pagos: boolean = false;
   facturacion: boolean = false;
+  // When a cancelled Stripe subscription ends (routero_mi_plan.cancela_en, 20261203000600); null = renews normally
+  cancela_en: string | null = null;
 
   constructor(operador = true) {
     super(
@@ -77,6 +79,7 @@ export class Suscripciones extends L.Falso {
       proximo_cobro: null,
       contacto: "support@example.com",
       facturacion: this.facturacion,
+      cancela_en: this.cancela_en,
     };
     let data: L.Json;
     let status = 200;

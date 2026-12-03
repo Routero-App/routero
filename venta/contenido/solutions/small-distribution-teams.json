@@ -33,12 +33,12 @@
     },
     {
       "title": {
-        "en": "Keep selling without a signal",
-        "es": "Sigue vendiendo cuando no hay señal"
+        "en": "The office sees the route live",
+        "es": "La oficina ve la ruta en vivo"
       },
       "body": {
-        "en": "Sign in online before the route. Sales and deliveries are saved on the device and sync when the connection returns.",
-        "es": "Inicia sesión con internet antes de salir. Las ventas y entregas se guardan en el dispositivo y se sincronizan al volver la conexión."
+        "en": "Phones and tablets need Wi-Fi or mobile data on the route: every sale, payment and delivery is saved on the server the moment it happens, and the office sees it right away. Offline mode is coming to the mobile apps.",
+        "es": "Los teléfonos y tabletas necesitan Wi-Fi o datos móviles en la ruta: cada venta, cobro y entrega se guarda en el servidor en el momento y la oficina lo ve de inmediato. El modo sin conexión llegará a las apps móviles."
       }
     }
   ]

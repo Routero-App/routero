@@ -3,21 +3,21 @@
   "status": "published",
   "order": 7,
   "title": {
-    "en": "Works offline",
-    "es": "Funciona sin conexión"
+    "en": "Always in sync",
+    "es": "Siempre al día"
   },
   "summary": {
-    "en": "Sales and deliveries are saved on the device first and sync when the connection comes back.",
-    "es": "Las ventas y entregas se guardan primero en el dispositivo y se sincronizan cuando vuelve la conexión."
+    "en": "Everything is saved on the server the moment it happens, so every phone, tablet and the office see the same numbers. Offline mode is coming to the iPhone, iPad and Android apps.",
+    "es": "Todo se guarda en el servidor en el momento, así que cada teléfono, tableta y la oficina ven los mismos números. El modo sin conexión llegará a las apps de iPhone, iPad y Android."
   },
   "seo": {
     "en": {
-      "title": "Works offline | Routero",
-      "description": "Sales and deliveries are saved on the device first and sync when the connection comes back."
+      "title": "Always in sync | Routero",
+      "description": "Everything is saved on the server the moment it happens, so every phone, tablet and the office see the same numbers."
     },
     "es": {
-      "title": "Funciona sin conexión | Routero",
-      "description": "Las ventas y entregas se guardan primero en el dispositivo y se sincronizan cuando vuelve la conexión."
+      "title": "Siempre al día | Routero",
+      "description": "Todo se guarda en el servidor en el momento, así que cada teléfono, tableta y la oficina ven los mismos números."
     }
   },
   "group": "delivery"

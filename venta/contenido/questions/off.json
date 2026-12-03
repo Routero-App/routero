@@ -7,17 +7,17 @@
     "es": "¿Funciona sin internet?"
   },
   "summary": {
-    "en": "Yes. Routero saves your data on the device, so reps can sell and drivers can mark deliveries with no signal. Changes sync when the connection returns. The first sign-in on a device needs internet.",
-    "es": "Sí. Routero guarda sus datos en el dispositivo, así que los vendedores pueden vender y los choferes marcar entregas sin señal. Los cambios se sincronizan cuando vuelve la conexión. El primer inicio de sesión en un dispositivo necesita internet."
+    "en": "The web app needs an internet connection (Wi-Fi or mobile data): nothing is stored on the device, every sale and delivery is saved on the server the moment it happens, and every device sees the same data. If the signal drops for a moment, the change waits in the open tab and goes out when the connection returns. Working with no signal at all is planned for the iPhone, iPad and Android apps.",
+    "es": "La aplicación web necesita conexión a internet (Wi-Fi o datos móviles): nada se guarda en el dispositivo, cada venta y entrega se guarda en el servidor en el momento y todos los dispositivos ven los mismos datos. Si la señal se corta un instante, el cambio espera en la pestaña abierta y sale cuando vuelve la conexión. Trabajar del todo sin señal está previsto para las apps de iPhone, iPad y Android."
   },
   "seo": {
     "en": {
       "title": "Does it work without internet? | Routero",
-      "description": "Yes. Routero saves your data on the device, so reps can sell and drivers can mark deliveries with no signal. Changes sync when the connection returns. The "
+      "description": "The web app needs an internet connection: nothing is stored on the device and every device sees the same data. Offline mode is planned for the mobile apps."
     },
     "es": {
       "title": "¿Funciona sin internet? | Routero",
-      "description": "Sí. Routero guarda sus datos en el dispositivo, así que los vendedores pueden vender y los choferes marcar entregas sin señal. Los cambios se sincronizan c"
+      "description": "La aplicación web necesita conexión a internet: nada se guarda en el dispositivo y todos los dispositivos ven los mismos datos. El modo sin conexión está previsto para las apps."
     }
   }
 }

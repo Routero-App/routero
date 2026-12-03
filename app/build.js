@@ -21,8 +21,8 @@
    (herramientas/generar-legales.js, run by render-next.js) needs esbuild. sw.js gets its precache list (ARCHIVOS) from the files
    actually emitted and a VERSION suffix with the build hash, so devices update without bumping it by hand. No source maps.
 
-   Client configuration: js/supabase-config.js and js/routero-config.js in the repository carry no URL or key. The build replaces
-   them with the configuration generated from ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY (herramientas/config-entorno.js); with
+   Client configuration: js/routero-config.js in the repository carries no URL or key. The build replaces
+   it with the configuration generated from ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY (herramientas/config-entorno.js); with
    ROUTERO_PUBLICO=1 (publishing build) both variables are required. Nothing outside app/ is read: confidential pilot data
    (privado/) never enters a build.
 
@@ -104,7 +104,7 @@ var ESBUILD = (function () {
     return null;
   }
 })();
-// Syntax level of the output (SPEC: ES2019): newer syntax in the sources (?. in js/03-sync.js, ||= in the vendored supabase.js) is
+// Syntax level of the output (SPEC: ES2019): newer syntax in the sources (||= in the vendored supabase.js) is
 // lowered, so one old browser cannot break the whole bundle (separate files used to fail one at a time). CSS: same browser era.
 var OBJETIVO = "es2019",
   OBJETIVO_CSS = ["chrome80", "edge80", "firefox78", "safari13"];
@@ -147,10 +147,9 @@ function hash(texto) {
   return crypto.createHash("sha256").update(texto).digest("hex").slice(0, 10);
 }
 
-/* Source of a script: the two configuration files are replaced by the generated configuration. */
+/* Source of a script: the configuration file is replaced by the generated configuration. */
 function fuenteJS(ruta) {
-  if (ruta === "js/supabase-config.js") return configEntorno.textoConfigPiloto(CONFIG, RAIZ);
-  if (ruta === "js/routero-config.js") return configEntorno.textoConfigRoutero(CONFIG);
+  if (ruta === "js/routero-config.js") return configEntorno.textoConfigRoutero(CONFIG, RAIZ);
   return leerTexto(ruta);
 }
 

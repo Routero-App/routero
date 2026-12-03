@@ -249,7 +249,7 @@ prueba("method preference is per device: never part of the company config or the
   igual(JSON.stringify(c), antes, "config untouched");
   cierto(
     !/impresionSistema\.guardar|routero:impresion/.test(
-      leer("public/js/01-almacen.js") + leer("public/js/04-sync-entidad.js") + leer("public/js/03-sync.js")
+      leer("public/js/01-almacen.js") + leer("public/js/04-sync-entidad.js")
     ),
     "not synced"
   );

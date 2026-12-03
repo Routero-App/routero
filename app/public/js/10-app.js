@@ -422,16 +422,7 @@ LP.ui = (function () {
       "</span>" +
       (enLinea ? "" : '<span class="sin-conexion">' + LP.t("app.f") + "</span>");
     chip.setAttribute("data-estado", st);
-    if (LP.sync && LP.sync.activo) {
-      var boton = document.createElement("button");
-      boton.type = "button";
-      boton.className = "btn";
-      boton.textContent = LP.sync.texto();
-      boton.id = "sync-chip";
-      boton.onclick = LP.sync.panel;
-      chip.appendChild(boton);
-      textoSync = boton.textContent;
-    } else if (LP.syncEntidad && LP.syncEntidad.activo()) {
+    if (LP.syncEntidad && LP.syncEntidad.activo()) {
       // Modo Routero: cola por entidad (pendientes, conflictos, rechazos)
       var b2 = document.createElement("button");
       b2.type = "button";

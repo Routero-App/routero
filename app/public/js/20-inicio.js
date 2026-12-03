@@ -510,15 +510,6 @@
         dom("a", { clase: "btn btn-secundario", href: "#/reportes", id: "ini-reportes", texto: LP.t("rep.titulo") })
       );
     }
-    if (LP.sync && LP.sync.activo && D.estadoSync()) {
-      acc.appendChild(
-        dom("a", {
-          clase: "btn btn-secundario",
-          href: "#/pedidos-hoja",
-          texto: LP.voc("pedido", { plural: true, mayus: true }) + " " + LP.t("ini.3"),
-        })
-      );
-    }
   }
 
   function tarjetaKpi(op) {
@@ -1387,7 +1378,7 @@
       // Aviso de respaldo (solo dispositivos locales sin sincronización en la nube)
       var ultimo = D.meta("ultimoRespaldo");
       var hayDatos = P.ventas().length || D.pagos().length;
-      var enServidor = !!((LP.sync && LP.sync.activo) || (LP.syncEntidad && LP.syncEntidad.activo()));
+      var enServidor = !!(LP.syncEntidad && LP.syncEntidad.activo());
       if (hayDatos && !enServidor && (!ultimo || U.diasDesde(ultimo) >= 7)) {
         el.appendChild(
           dom("div", { clase: ["aviso-caja", "aviso", "mb"] }, [

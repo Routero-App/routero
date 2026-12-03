@@ -7,7 +7,7 @@
    - Cuando la app se abre con una de esas direcciones (appUrlOpen o la dirección de arranque) se traduce a la dirección
      normal de la app y se recarga, para que 15-login.js (#type=recovery, #/invitacion/…) y 12-impresion.js (?lp_doc=…)
      la procesen igual que en la web.
-   Ver app-nativa/TIENDAS.md (sección "Enlaces y correo") y SUPABASE.md.
+   Ver app-nativa/TIENDAS.md (sección "Enlaces y correo").
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
 

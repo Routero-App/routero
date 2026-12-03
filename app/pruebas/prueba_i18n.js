@@ -129,7 +129,7 @@ function linea(s, pos) {
   return s.slice(0, pos).split("\n").length;
 }
 
-var NO_UI = /^(00-datos-semilla|09-legal-documentos|00-plantillas-datos|supabase-config|routero-config)\.js$/;
+var NO_UI = /^(00-datos-semilla|09-legal-documentos|00-plantillas-datos|routero-config)\.js$/;
 var archivos = fs.readdirSync(JS).filter(function (f) {
   return /\.js$/.test(f) && f !== "03-i18n.js";
 });

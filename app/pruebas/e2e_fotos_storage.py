@@ -59,7 +59,7 @@ SETUP = """async estado => {
 
 def contexto(nav, url):
     ctx = nav.new_context(viewport={"width": 1194, "height": 834})
-    ctx.add_init_script(SEMILLA_REAL + IDIOMA_ES + "window.LP_SIN_LOGIN=true;window.LP_SIN_SPLASH=true;window.LP_SIN_ASISTENTE=true;window.LP_SIN_SW=true;window.LP_SUPABASE={};")
+    ctx.add_init_script(SEMILLA_REAL + IDIOMA_ES + "window.LP_SIN_LOGIN=true;window.LP_SIN_SPLASH=true;window.LP_SIN_ASISTENTE=true;window.LP_SIN_SW=true;")
     rutas_fotos(ctx)
     # Bloquea cualquier backend real incluso si cambia el arranque de la app.
     ctx.route("**/*.supabase.co/**", lambda r: r.abort())

@@ -2084,12 +2084,12 @@ prueba("Rutas: una ruta por camión y día, espera a las ventas y las ediciones 
   assert.equal(rc.servidor.version, 5);
 });
 
-prueba("Modo piloto y modo local intactos: sin sesión de Routero no hay cola, ni UUID, ni llamadas", async function () {
+prueba("Modo local intacto: sin sesión de Routero no hay cola, ni UUID, ni llamadas", async function () {
   var m = await arrancar(nuevoMundo({ loginInactivo: true, sesion: null }));
   assert.equal(m.S.activo(), false);
   m.srv.sembrar();
   var cli = m.D.guardarCliente({ nombre: "Local", direccion: "x", telefono: "", preciosEspeciales: {} });
-  assert.match(cli.id, /^CL-\d+$/, "el piloto conserva sus identificadores");
+  assert.match(cli.id, /^CL-\d+$/, "el modo local conserva sus identificadores");
   // un producto local con variante (no hay catálogo de Routero)
   var p = m.D.guardarProducto({
     nombre: "Agua",

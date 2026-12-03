@@ -162,14 +162,13 @@ LP.permisos = (function () {
     "config:importar": "importar",
     "config:impresora": "impresion",
   };
-  /* "Hoja de pedidos" solo existe con la sincronización del piloto de La Popular (pedidos que llegaban de Google Sheets).
-     Routero ya no tiene integración con Google (25 nov 2026): fuera del piloto el permiso no se ofrece ni se concede.
-     El permiso sigue en el catálogo porque es el MISMO del servidor (perfiles guardados lo pueden tener). */
-  function soloPiloto(accion) {
+  /* "Hoja de pedidos" no tiene pantalla: Routero no tiene integración con Google. El permiso no se ofrece ni se concede.
+     Sigue en el catálogo porque es el MISMO del servidor (perfiles guardados lo pueden tener). */
+  function sinPantalla(accion) {
     return accion === "ver:pedidos-hoja";
   }
   function moduloActivo(accion) {
-    if (soloPiloto(accion)) return !!(LP.sync && LP.sync.activo);
+    if (sinPantalla(accion)) return false;
     var m = MODULO_DE[accion];
     return !m || !LP.pers || LP.pers.modulo(m);
   }

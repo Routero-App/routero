@@ -122,12 +122,12 @@ function verificar(op) {
       else if (fs.existsSync(path.join(www, appJS))) {
         const js = fs.readFileSync(path.join(www, appJS), "utf8");
         if (!/LP\.nativo\s*=/.test(js)) mal(appJS + " no lleva js/17-nativo.js");
-        if (!/LP_SUPABASE\s*=\s*null/.test(js) || !/ROUTERO\s*=[^;]*sb_publishable_/.test(js))
+        if (!/ROUTERO\s*=[^;]*sb_publishable_/.test(js))
           mal(
             "www no tiene la configuración con inicio de sesión de Routero (build con ROUTERO_PUBLICO=1 y ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY)"
           );
       }
-      ["js/supabase-config.js", "js/routero-config.js", "js/99-arranque.js"].forEach((p) => {
+      ["js/routero-config.js", "js/99-arranque.js"].forEach((p) => {
         if (fs.existsSync(path.join(www, p)))
           mal("www/" + p + " no debe existir por separado (va dentro del archivo compilado)");
       });

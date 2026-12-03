@@ -166,7 +166,6 @@
     if (modo === "editar") {
       n.pago = { metodo: mod("cobros") ? "Crédito" : "Efectivo", recibido: null, referencia: "" }; // an editable sale has no payments: it is a credit sale, and keeps being one
       n.editandoId = v.id;
-      if (v.pedidoHojaId) n.pedidoHojaId = v.pedidoHojaId;
       if (v.entrega) n.entrega = { fecha: v.entrega.fecha, camionId: v.entrega.camionId, auto: false };
     }
     if (modo === "convertir") n.deCotizacionId = v.id;
@@ -246,9 +245,8 @@
         : LP.t("pos.d");
     var pp = puedePrecio();
     if (!pp) b.descuentoValor = 0;
-    var reservado = D.verProximo ? D.verProximo("ticket") : null;
-    var proximo = reservado || Math.max(cfg.numeracion.proximoTicket, D.ultimoTicket() + 1);
-    var aviso = D.usaRangos && D.usaRangos() && !reservado ? " " + LP.t("pos.e") : " " + LP.t("pos.asig");
+    var proximo = Math.max(cfg.numeracion.proximoTicket, D.ultimoTicket() + 1);
+    var aviso = " " + LP.t("pos.asig");
     ui.encabezado(
       titulo,
       (vta ? (b.editandoId ? LP.t("pos.f") : LP.t("pos.g") + proximo + aviso) : LP.t("pos.h")) +
@@ -1335,10 +1333,6 @@
 
   function ponerCliente(c) {
     if (!c) return;
-    if (b.pedidoHojaId && b.clienteId !== c.id) {
-      ui.avisar(LP.t("pos.25"), LP.t("pos.26"));
-      return;
-    }
     b.clienteId = c.id;
     if (b.pago && b.pago.auto) {
       b.pago.metodo = metodoInicial(c.id);
@@ -1364,7 +1358,7 @@
   }
 
   function vaciar() {
-    if (!b.lineas.length && !b.editandoId && !b.pedidoHojaId) {
+    if (!b.lineas.length && !b.editandoId) {
       b = borradorVacio();
       cambio();
       pintar();
@@ -1473,101 +1467,6 @@
       ui.ir("ventas/" + res.venta.id + "?recibo=1");
     });
   }
-
-  function ventaDePedido(pedido) {
-    var actual = D.meta("borradorPOS");
-    if (actual && actual.pedidoHojaId === pedido.id) {
-      ui.ir("pos");
-      return;
-    }
-    if (
-      D.ventas().some(function (v) {
-        return v.pedidoHojaId === pedido.id && v.tipo === "venta";
-      })
-    ) {
-      ui.avisar(LP.t("pos.2q"), LP.t("pos.26"));
-      return;
-    }
-    if (!D.cliente(pedido.clienteId)) {
-      ui.avisar(LP.t("pos.2r"), LP.t("pos.26"));
-      return;
-    }
-    var ocupado =
-      actual &&
-      (actual.pedidoHojaId ||
-        actual.editandoId ||
-        actual.deCotizacionId ||
-        actual.lineas.length ||
-        actual.notas ||
-        actual.otrosCargos ||
-        actual.descuentoValor ||
-        actual.clienteId !== "CL-0000" ||
-        (actual.pago && (actual.pago.recibido != null || actual.pago.referencia)));
-    var paso = ocupado
-      ? ui.confirmar(LP.t("pos.2s"), { titulo: LP.t("pos.6"), textoSi: LP.t("pos.2t"), textoNo: LP.t("pos.2u") })
-      : Promise.resolve(true);
-    paso.then(function (si) {
-      if (!si) return;
-      var nuevo = borradorVacio(pedido.clienteId);
-      nuevo.pedidoHojaId = pedido.id;
-      nuevo.notas =
-        LP.t("pos.2v") +
-        " " +
-        U.fechaCorta(pedido.fecha) +
-        (pedido.cajas ? " · " + LP.t("pos.cajinf", { n: pedido.cajas }) : "");
-      D.guardarMeta("borradorPOS", nuevo);
-      ui.ir("pos");
-    });
-  }
-
-  LP.pantallas["pedidos-hoja"] = {
-    menu: "inicio",
-    render: function (el) {
-      ui.encabezado(LP.t("pos.2w"), LP.t("pos.2x"));
-      el.innerHTML = '<p role="status">' + LP.t("pos.2y") + "</p>";
-      if (!LP.sync || !LP.sync.activo) {
-        el.textContent = LP.t("pos.2z");
-        return;
-      }
-      LP.sync
-        .pedidosHoja()
-        .then(function (pedidos) {
-          if (!el.isConnected) return;
-          pedidos = pedidos.filter(function (p) {
-            return !D.ventas().some(function (v) {
-              return v.tipo === "venta" && v.pedidoHojaId === p.id;
-            });
-          });
-          el.innerHTML = pedidos.length
-            ? '<div class="tarjeta lista-filas">' +
-              pedidos
-                .map(function (p, i) {
-                  var clientePedido = D.cliente(p.clienteId);
-                  return (
-                    '<div class="fila-lista"><div class="crece"><div class="nombre-fila">' +
-                    U.esc(clientePedido ? clientePedido.nombre : p.clienteId) +
-                    '</div><div class="sub">' +
-                    U.esc(U.fechaCorta(p.fecha)) +
-                    (p.cajas ? " · " + U.esc(U.plural(p.cajas, LP.t("pl.caja"), LP.t("pl.cajas"))) : "") +
-                    '</div></div><button type="button" class="btn" data-pedido="' +
-                    i +
-                    '">' +
-                    LP.t("pos.30") +
-                    "</button></div>"
-                  );
-                })
-                .join("") +
-              "</div>"
-            : '<p role="status">' + LP.t("pos.31") + "</p>";
-          ui.al(el, "click", "[data-pedido]", function (boton) {
-            ventaDePedido(pedidos[Number(boton.getAttribute("data-pedido"))]);
-          });
-        })
-        .catch(function (e) {
-          el.textContent = LP.t("pos.32") + " " + e.message;
-        });
-    },
-  };
 
   LP.pos = {
     borradorVacio: borradorVacio,

@@ -20,8 +20,6 @@ interface Window {
    */
   LP: any;
 
-  /** Pilot single-company sync. Always null in what this repository builds (public/js/supabase-config.js). */
-  LP_SUPABASE: ConfigSupabase | null;
   /** Routero sign-in. null = login off, the app works on the device only (public/js/routero-config.js). */
   ROUTERO: ConfigSupabase | null | undefined;
 

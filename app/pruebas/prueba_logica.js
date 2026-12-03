@@ -857,48 +857,6 @@ prueba("plural()", function () {
   igual(U.plural(3, "día", "días"), "3 días");
 });
 
-prueba("Numeración compartida: usa los bloques reservados y no choca entre iPads", function () {
-  function ipad(desdeT, desdeR) {
-    var LP = nuevoContexto(),
-      D = LP.datos;
-    return D.iniciar().then(function () {
-      LP.sync = { encolar: function () {}, sincronizar: function () {} };
-      D.vincularSync({ proyecto: "p", usuario: "u", revision: 1, pendientes: [] });
-      igual(D.verProximo("ticket"), null, "sin bloque todavía");
-      D.agregarRango("ticket", { desde: desdeT, hasta: desdeT + 1 });
-      D.agregarRango("ticket", { desde: desdeT + 100, hasta: desdeT + 100 });
-      D.agregarRango("recibo", { desde: desdeR, hasta: desdeR + 4 });
-      igual(D.quedanEnRango("ticket"), 3);
-      return { LP: LP, D: D };
-    });
-  }
-  return Promise.all([ipad(30000, 2000), ipad(30050, 2050)]).then(function (dos) {
-    var usados = [];
-    dos.forEach(function (x) {
-      var c = varDe(x.LP, "Coca-Cola");
-      for (var i = 0; i < 3; i++) {
-        var r = x.D.registrarVenta(
-          { tipo: "venta", clienteId: "CL-1000", lineas: [linea(x.LP, c, 1)] },
-          { metodo: "Efectivo", recibido: 100 }
-        );
-        usados.push(r.venta.ticket);
-        cierto(/^REC-0\d{4}$/.test(r.pago.recibo), "recibo con formato");
-      }
-      igual(x.D.quedanEnRango("ticket"), 0);
-      // Sin bloque: número local provisional, sin romper la venta
-      var p = x.D.registrarVenta(
-        { tipo: "venta", clienteId: "CL-1000", lineas: [linea(x.LP, c, 1)] },
-        { metodo: "Crédito" }
-      );
-      cierto(p.venta.ticket > 0, "número provisional");
-      cierto(x.D.huboSinRango(), "avisa que fue provisional");
-    });
-    igual(usados, [30000, 30001, 30100, 30050, 30051, 30150]);
-    igual(new Set(usados).size, usados.length, "sin números repetidos");
-    igual(dos[0].D.quedanEnRango("recibo"), 2);
-  });
-});
-
 /* ---------------- Ejecutar ---------------- */
 (function siguiente(i) {
   if (i >= cola.length) {

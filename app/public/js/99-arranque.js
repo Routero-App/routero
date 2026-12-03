@@ -10,9 +10,8 @@ LP.VERSION = "1.4.0-perfiles";
   "use strict";
   function arrancar() {
     LP.i18n.aplicarDOM(); // textos estáticos de index.html en el idioma del dispositivo
-    LP.sync
+    LP.syncEntidad
       .iniciar()
-      .then(LP.syncEntidad.iniciar)
       .then(function () {
         // Modo Routero: los datos locales son de cada empresa y se abren al elegirla (js/15-login.js); antes de eso no hay nada cargado
         return LP.login.activo ? LP.datos.iniciarSinEmpresa() : LP.datos.iniciar();
@@ -35,9 +34,6 @@ LP.VERSION = "1.4.0-perfiles";
           LP.ui.avisar(LP.t("arr.1"), LP.t("arr.2"));
         }
         registrarSW();
-        LP.sync.abrir().catch(function (e) {
-          LP.ui.avisar(e.message, LP.t("arr.3"));
-        });
         LP.syncEntidad.abrir().catch(function (e) {
           LP.ui.avisar(e.message, LP.t("arr.3"));
         });

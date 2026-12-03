@@ -92,7 +92,7 @@ def correr(nombre, url, nav):
     grupos = pg.eval_on_selector_all("#pf-matriz legend", "els => els.map(e => e.textContent)")
     assert grupos == ["Pantallas", "Clientes", "Catálogo", "Ventas", "Cobros", "Entregas", "Inventario", "Configuración", "Equipo"], grupos
     total = pg.evaluate("() => LP.permisos.catalogoVisible().length")
-    # 37 en el catálogo (el MISMO del servidor); "Ver Hoja de pedidos" solo se ofrece con la sincronización del piloto (sin Google en Routero)
+    # 37 en el catálogo (el MISMO del servidor); "Ver Hoja de pedidos" no se ofrece (sin Google en Routero)
     assert pg.evaluate("() => LP.permisos.CATALOGO.length") == 37
     assert pg.locator('#pf-matriz input[value="ver:pedidos-hoja"]').count() == 0
     assert pg.locator("#pf-matriz input[type=checkbox]").count() == total == 36

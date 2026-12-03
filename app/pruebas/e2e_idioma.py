@@ -167,7 +167,7 @@ def recorrido_ingles(nav, url, ancho, paso, clics=10):
     ids = pg.evaluate("() => ({ v: LP.datos.ventas().slice(0, 3).map(v => v.id), c: LP.datos.clientes().slice(0, 3).map(c => c.id), p: LP.datos.productos().slice(0, 2).map(p => p.id), pg: LP.datos.pagos().slice(0, 2).map(p => p.id) })")
     ir("config")
     secciones = pg.evaluate("() => [...document.querySelectorAll('.cfg-nav a.cfg-nav-item')].map(a => a.getAttribute('href').slice(2))")
-    rutas = ["inicio", "pos/nueva", "pedidos-hoja", "ventas", "reportes", "clientes", "clientes/nuevo", "catalogo", "catalogo/nuevo", "inventario", "entregas", "entregas/chofer", "pagos",
+    rutas = ["inicio", "pos/nueva", "ventas", "reportes", "clientes", "clientes/nuevo", "catalogo", "catalogo/nuevo", "inventario", "entregas", "entregas/chofer", "pagos",
              "config", "plan", "cuenta", "config/importar-clientes", "config/importar-productos"] + secciones
     rutas += ["ventas/" + v for v in ids["v"]] + ["clientes/" + c for c in ids["c"]] + ["clientes/%s/editar" % ids["c"][1]] + ["catalogo/" + x for x in ids["p"]] + ["pagos/recibo/" + x for x in ids["pg"]]
     rutas += ["inventario/" + t for t in ["existencias", "movimientos", "recibir", "ajustes", "conteo", "bajos"]]

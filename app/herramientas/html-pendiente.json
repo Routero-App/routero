@@ -41,11 +41,6 @@
       "cuenta": 5,
       "motivo": "Error messages naming tags (<script>, <hash>) in checks of the published site."
     },
-    "app/public/js/03-sync.js": {
-      "tipo": "deuda",
-      "cuenta": 9,
-      "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
-    },
     "app/public/js/04-sync-entidad.js": {
       "tipo": "deuda",
       "cuenta": 28,
@@ -143,7 +138,7 @@
     },
     "app/public/js/21-pos.js": {
       "tipo": "deuda",
-      "cuenta": 197,
+      "cuenta": 185,
       "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
     },
     "app/public/js/22-ventas.js": {

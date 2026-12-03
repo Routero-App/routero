@@ -9,7 +9,7 @@
      - algún texto lleva la ruta de las fotos de una empresa, "Distribuidora La Popular" o clientes de La Popular (S-12);
      - index.html/páginas llevan <script> o manejadores (onclick=…) en línea, o scripts externos;
      - aparece cualquier clave o URL que no sea la publicable de Routero (la del piloto, service_role, sb_secret_, JWT, llaves
-       privadas, tokens de Google/GitHub…), o la sincronización del piloto no está apagada (LP_SUPABASE = null);
+       privadas, tokens de Google/GitHub…), o aparece LP_SUPABASE (la sincronización del piloto ya no existe);
      - (compiled build) js/ or css/ hold anything but the hashed compiled files, a configuration/startup source file is published on
        its own, the client configuration is not inside the compiled bundle with exactly one publishable key and the configured host,
        a customer record other than the generic one appears, or hashed files and index.html/sw.js lack their cache rules.
@@ -156,7 +156,7 @@ const LICENCIAS = ["js/vendor/SUPABASE-LICENSE.txt"];
 const FUENTES_WOFF2 = /^fonts\/[a-z0-9-]+\.woff2$/;
 const LICENCIAS_FUENTES = ["fonts/LICENSE-bricolage-grotesque.txt", "fonts/LICENSE-ibm-plex-mono.txt"];
 // Source files that must never be published on their own (they only exist inside the compiled bundle)
-const FUENTES_OCULTAS = /^js\/(supabase-config|routero-config|99-arranque|00-datos-semilla)\.js$/;
+const FUENTES_OCULTAS = /^js\/(routero-config|99-arranque|00-datos-semilla)\.js$/;
 // A customer record other than the generic "Público en general" (CL-0000): the pilot's customers live only in privado/
 const FICHA_CLIENTE = /["']?id["']?\s*:\s*["']CL-(?!0000["'])\d+["']/;
 
@@ -260,21 +260,12 @@ function revisarSitio(carpeta) {
         mal.push("_headers: " + r + " debe revalidarse siempre (Cache-Control: no-cache)");
     });
   }
-  // La sincronización del piloto: apagada en lo publicado (LP_SUPABASE = null; nunca su URL ni su clave)
-  let piloto = 0;
+  // La sincronización del piloto (LP_SUPABASE) ya no existe: no debe aparecer en nada de lo publicado
   Object.keys(textos)
     .filter((f) => /\.js$/.test(f))
     .forEach((f) => {
-      (textos[f].match(/LP_SUPABASE\s*=(?!=)\s*[^;,\n)]*/g) || []).forEach((a) => {
-        if (/LP_SUPABASE\s*=\s*null\s*$/.test(a.trim())) piloto++;
-        else
-          mal.push(
-            f + ": la sincronización del piloto debe publicarse apagada (LP_SUPABASE = null): " + a.slice(0, 80)
-          );
-      });
+      if (/LP_SUPABASE/.test(textos[f])) mal.push(f + ": LP_SUPABASE (la sincronización del piloto ya no existe)");
     });
-  if (appJS && !piloto)
-    mal.push("la configuración publicada debe apagar la sincronización del piloto (LP_SUPABASE = null)");
   // Texto: secretos, URLs de Supabase, source maps, scripts y manejadores en línea, datos del piloto
   Object.keys(textos).forEach((f) => {
     const t = textos[f];

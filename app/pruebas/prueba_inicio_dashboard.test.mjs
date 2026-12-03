@@ -267,7 +267,6 @@ function cargarDashboard(opciones = {}) {
       ventas: () => ventas,
       pagos: () => pagos,
       meta: () => "2026-12-02",
-      estadoSync: () => false,
       cajasVenta: (v) => (v.lineas || []).reduce((s, l) => s + (l.cajas || l.cantidad || 0), 0),
       saldoVenta,
       saldoCliente,

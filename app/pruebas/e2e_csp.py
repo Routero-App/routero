@@ -55,7 +55,7 @@ def asegurar_sitio():
         try:
             app = [f for f in os.listdir(os.path.join(SITIO, "js")) if re.match(r"^app\.[0-9a-f]{10}\.js$", f)]
             js = open(os.path.join(SITIO, "js", app[0]), encoding="utf8").read() if len(app) == 1 else ""
-            return "LP_SUPABASE=null" in js and ("https://" + L.HOST) in js and os.path.exists(os.path.join(SITIO, "_headers"))
+            return "LP_SUPABASE" not in js and ("https://" + L.HOST) in js and os.path.exists(os.path.join(SITIO, "_headers"))
         except OSError:
             return False
     if publicado() and os.environ.get("ROUTERO_CSP_SIN_BUILD") == "1":

@@ -44,7 +44,7 @@ jobs:
             echo "$cambios"
             completo=false; sql=false
             if echo "$cambios" | grep -qE '^(\.github/workflows/|app/pruebas/|venta/pruebas/|supabase/pruebas/)'; then completo=true; fi
-            if echo "$cambios" | grep -qE '^(supabase/|app/public/js/(03-sync|04-sync-entidad|27-bases)\.js$|app/datos/plantillas/|app/pruebas/.*(_pg|_sql)\.js$)'; then sql=true; fi
+            if echo "$cambios" | grep -qE '^(supabase/|app/public/js/(04-sync-entidad|27-bases)\.js$|app/datos/plantillas/|app/pruebas/.*(_pg|_sql)\.js$)'; then sql=true; fi
             if [ "$completo" = true ]; then sql=true; fi
           fi
           echo "completo=$completo" >> "$GITHUB_OUTPUT"

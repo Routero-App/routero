@@ -24,7 +24,7 @@ LP.perfilesUI = (function () {
       ["entregas/chofer", LP.t("perf.1")],
       ["pagos", LP.t("app.3")],
       ["config", LP.t("perm.s")],
-    ].concat(LP.sync && LP.sync.activo ? [["pedidos-hoja", LP.t("perf.2")]] : []);
+    ];
   });
 
   function cliente() {

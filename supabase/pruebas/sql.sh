@@ -97,6 +97,8 @@ t pruebas_indices
 echo "✓ foreign-key indexes (20261203000100): every foreign key in public and routero_private has a covering index, public.membresias has its primary key"
 t pruebas_rls_initplan
 echo "✓ RLS initplan (20261203000200): evidencia_propia on legal_aceptaciones evaluates (select auth.uid()) once per statement (no bare auth.uid()), SELECT only; the owner sees only their row, another user, no session and anon see none"
+t pruebas_costos_cascade
+echo "✓ costos cascade (20261203000400): deleting a variant deletes its cost row (only its own); lineas_venta and movimientos foreign keys to variantes stay NO ACTION"
 t pruebas_sin_piloto
 echo "✓ sin piloto: no lp_private, no lp_* functions or lp_sync_signal, routero_senal and routero_sync_compacto remain"
 echo "✓ llave (id) única: una empresa no puede reusar un id de otra en clientes, productos, variantes, camiones, rutas, ventas (línea y pago), abonos ni perfiles; la RPC no lo aplica, lo de la otra queda idéntico y no se ve"

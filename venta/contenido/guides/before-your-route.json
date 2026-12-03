@@ -27,8 +27,8 @@
         "es": "Conéctate antes de salir"
       },
       "body": {
-        "en": "Sign in and let the device finish syncing while internet is available. Check that the day's information is visible.",
-        "es": "Inicia sesión y deja terminar la sincronización mientras tengas internet. Comprueba que la información del día esté visible."
+        "en": "Sign in on each device and check that the day's information is visible. The route needs Wi-Fi or mobile data: everything is saved on the server as you go.",
+        "es": "Inicia sesión en cada dispositivo y comprueba que la información del día esté visible. La ruta necesita Wi-Fi o datos móviles: todo se guarda en el servidor sobre la marcha."
       }
     },
     {

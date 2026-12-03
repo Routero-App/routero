@@ -204,7 +204,11 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   // ---- 4) another company on the same device ----
   await pg.click("#btn-salir");
   await pg.waitForSelector("#lg-correo");
-  assert.equal(await pg.evaluate(() => sessionStorage.length + localStorage.length), 0, "sign-out leaves the tab empty");
+  assert.equal(
+    await pg.evaluate(() => sessionStorage.length + localStorage.length),
+    0,
+    "sign-out leaves the tab empty"
+  );
   await crear_empresa(pg, url, "Ferretería Dos", "dos@x.com");
   assert.equal(await pg.evaluate(() => LP.datos.config().marca.nombre), "Ferretería Dos");
   assert.ok(

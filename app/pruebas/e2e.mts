@@ -112,7 +112,6 @@ class Prueba {
     await this.modal().locator(".modal-pie button", { hasText: texto }).click();
   }
 
-
   existencias(vid: string): Promise<number> {
     return this.ev((v: string) => LP.datos.variante(v).variante.existencias, vid);
   }

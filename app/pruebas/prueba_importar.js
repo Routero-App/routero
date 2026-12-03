@@ -31,8 +31,11 @@ function servidorFalso() {
           if (s.modo === "red") throw new Error("Failed to fetch"); // offline: no code, no status
           if (s.modo === "rechazo") return { error: { code: "42501", message: "permission denied" }, status: 403 }; // the server refuses
           if (nombre === "routero_sync_compacto")
-            return { data: { estado: "ok", cambios: [], tope: 1, corte: "2026-11-27", siguiente: null, numeracion: {} } };
-          if (nombre === "routero_cambios_desde") return { data: { estado: "ok", cambios: [], revision: 1, hay_mas: false } };
+            return {
+              data: { estado: "ok", cambios: [], tope: 1, corte: "2026-11-27", siguiente: null, numeracion: {} },
+            };
+          if (nombre === "routero_cambios_desde")
+            return { data: { estado: "ok", cambios: [], revision: 1, hay_mas: false } };
           return { data: { estado: "aplicada", version: 1, revision: 1 } };
         };
         return {

@@ -115,31 +115,34 @@ function productoReal(D, nombre, precio) {
   });
 }
 
-prueba("Aislamiento: la empresa B nunca ve los datos de la A, ni A conserva nada al volver (nada en el dispositivo)", async function () {
-  var a = await abrirEmpresa(EA, "Distribuidora Alfa");
-  a.D.guardarCliente({ nombre: "Cliente de Alfa", direccion: "Calle 1", telefono: "555-1" });
-  var p = productoReal(a.D, "Producto de Alfa");
-  a.D.recibirMercancia([{ varianteId: p.variantes[0].id, cajas: 7 }], "entrada");
-  assert.equal(a.D.cola().empresaId, EA);
-  assert.ok(a.D.cola().ops.length >= 2, "las escrituras quedan en la cola en memoria");
-  // Otra pestaña/cuenta del mismo dispositivo entra a la empresa B
-  var b = await abrirEmpresa(EB, "Comercial Beta");
-  assert.equal(b.D.productos().length, 0);
-  assert.equal(clientesReales(b.D).length, 0);
-  assert.equal(b.D.ventas().length, 0);
-  assert.equal(b.D.movimientos().length, 0);
-  assert.equal(b.D.config().empresa.nombre, "Comercial Beta");
-  assert.equal(b.D.config().marca.nombre, "Comercial Beta");
-  assert.equal(b.D.cola().ops.length, 0, "la cola de A no llega a B");
-  assert.equal(b.D.cola().empresaId, null, "B tiene su propia cola, sin atar a A");
-  b.D.guardarCliente({ nombre: "Cliente de Beta", direccion: "Calle 2", telefono: "555-2" });
-  assert.ok(b.S.activo(), "la sincronización de B está activa (no 'datos de otra empresa')");
-  // A otra vez: nace vacía (el servidor es la única copia)
-  var a2 = await abrirEmpresa(EA, "Distribuidora Alfa");
-  assert.equal(clientesReales(a2.D).length, 0);
-  assert.equal(a2.D.productos().length, 0);
-  assert.equal(a2.D.cola().ops.length, 0);
-});
+prueba(
+  "Aislamiento: la empresa B nunca ve los datos de la A, ni A conserva nada al volver (nada en el dispositivo)",
+  async function () {
+    var a = await abrirEmpresa(EA, "Distribuidora Alfa");
+    a.D.guardarCliente({ nombre: "Cliente de Alfa", direccion: "Calle 1", telefono: "555-1" });
+    var p = productoReal(a.D, "Producto de Alfa");
+    a.D.recibirMercancia([{ varianteId: p.variantes[0].id, cajas: 7 }], "entrada");
+    assert.equal(a.D.cola().empresaId, EA);
+    assert.ok(a.D.cola().ops.length >= 2, "las escrituras quedan en la cola en memoria");
+    // Otra pestaña/cuenta del mismo dispositivo entra a la empresa B
+    var b = await abrirEmpresa(EB, "Comercial Beta");
+    assert.equal(b.D.productos().length, 0);
+    assert.equal(clientesReales(b.D).length, 0);
+    assert.equal(b.D.ventas().length, 0);
+    assert.equal(b.D.movimientos().length, 0);
+    assert.equal(b.D.config().empresa.nombre, "Comercial Beta");
+    assert.equal(b.D.config().marca.nombre, "Comercial Beta");
+    assert.equal(b.D.cola().ops.length, 0, "la cola de A no llega a B");
+    assert.equal(b.D.cola().empresaId, null, "B tiene su propia cola, sin atar a A");
+    b.D.guardarCliente({ nombre: "Cliente de Beta", direccion: "Calle 2", telefono: "555-2" });
+    assert.ok(b.S.activo(), "la sincronización de B está activa (no 'datos de otra empresa')");
+    // A otra vez: nace vacía (el servidor es la única copia)
+    var a2 = await abrirEmpresa(EA, "Distribuidora Alfa");
+    assert.equal(clientesReales(a2.D).length, 0);
+    assert.equal(a2.D.productos().length, 0);
+    assert.equal(a2.D.cola().ops.length, 0);
+  }
+);
 
 prueba("Cambiar de empresa en la misma página no mezcla nada y no conserva lo anterior", async function () {
   var m = mundo({ empresaId: EA, nombre: "Alfa" });
@@ -542,35 +545,32 @@ prueba(
   }
 );
 
-prueba(
-  "Modo local (sin sesión): semilla de La Popular en memoria y demostración con su catálogo",
-  async function () {
-    var m = mundo(null),
-      D = m.D;
-    await D.iniciar();
-    assert.equal(D.empresaEspacio(), null);
-    assert.ok(D.productos().length > 200);
-    assert.ok(clientesReales(D).length > 0);
-    assert.equal(D.config().empresa.nombre, "La Popular Distribuidora");
-    assert.equal(D.config().numeracion.proximoTicket, 25370);
-    assert.ok(D.config().camiones.length >= 2);
-    assert.equal(D.config().pedidoMinimoCajas, 30);
-    var antes = JSON.stringify(D.productos());
-    assert.equal(D.cargarDemo(), true);
-    assert.equal(D.ventas().length, 6);
-    assert.equal(D.pagos().length, 3);
-    assert.equal(D.productos().length, JSON.parse(antes).length, "no agrega productos");
-    assert.ok(
-      D.movimientos().some(function (x) {
-        return /Proveedor/.test(x.nota);
-      })
-    );
-    D.borrarDemo();
-    assert.equal(D.ventas().length, 0);
-    assert.equal(JSON.stringify(D.productos()), antes);
-    assert.equal(D.config().numeracion.proximoTicket, 25370);
-  }
-);
+prueba("Modo local (sin sesión): semilla de La Popular en memoria y demostración con su catálogo", async function () {
+  var m = mundo(null),
+    D = m.D;
+  await D.iniciar();
+  assert.equal(D.empresaEspacio(), null);
+  assert.ok(D.productos().length > 200);
+  assert.ok(clientesReales(D).length > 0);
+  assert.equal(D.config().empresa.nombre, "La Popular Distribuidora");
+  assert.equal(D.config().numeracion.proximoTicket, 25370);
+  assert.ok(D.config().camiones.length >= 2);
+  assert.equal(D.config().pedidoMinimoCajas, 30);
+  var antes = JSON.stringify(D.productos());
+  assert.equal(D.cargarDemo(), true);
+  assert.equal(D.ventas().length, 6);
+  assert.equal(D.pagos().length, 3);
+  assert.equal(D.productos().length, JSON.parse(antes).length, "no agrega productos");
+  assert.ok(
+    D.movimientos().some(function (x) {
+      return /Proveedor/.test(x.nota);
+    })
+  );
+  D.borrarDemo();
+  assert.equal(D.ventas().length, 0);
+  assert.equal(JSON.stringify(D.productos()), antes);
+  assert.equal(D.config().numeracion.proximoTicket, 25370);
+});
 
 prueba(
   'El indicador de sincronización no dice "Sincronizado" si hay cambios que solo viven en el dispositivo',

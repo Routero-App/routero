@@ -227,7 +227,9 @@ async function main() {
   assert.equal(m.subidas, 1);
   assert(m.op.cambios.foto.startsWith("storage:"));
   assert.equal(m.archivos.values().next().value.type, "image/png");
-  console.log("✓ Fotos privadas: subida, reintentos, copia en memoria, aislamiento, errores permanentes y transitorios");
+  console.log(
+    "✓ Fotos privadas: subida, reintentos, copia en memoria, aislamiento, errores permanentes y transitorios"
+  );
 }
 main().catch(function (e) {
   console.error(e);

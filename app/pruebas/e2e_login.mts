@@ -354,7 +354,10 @@ export class Falso {
           const fila = {
             id: cuerpo.p_id,
             version: (ex?.version ?? 0) + 1,
-            datos: { ...(ex?.datos as Record<string, Json> | undefined), ...(cuerpo.p_cambios as Record<string, Json>) },
+            datos: {
+              ...(ex?.datos as Record<string, Json> | undefined),
+              ...(cuerpo.p_cambios as Record<string, Json>),
+            },
             revision: ++this.revision,
           };
           if (ex) Object.assign(ex, fila);
@@ -757,15 +760,23 @@ export async function correr(nombre: string, url: string, nav: Browser): Promise
         (falso.clientes["e-1"] || []).some((c) => c.id === cid),
       "it came from the server"
     );
-    paso("Recargar: sesión y empresa de la pestaña (sessionStorage), datos leídos otra vez del servidor; nada en localStorage ni IndexedDB");
+    paso(
+      "Recargar: sesión y empresa de la pestaña (sessionStorage), datos leídos otra vez del servidor; nada en localStorage ni IndexedDB"
+    );
     await pg.click("#btn-salir");
     await pg.waitForSelector("#lg-correo");
     await pg.waitForTimeout(300);
-    assert.equal(await pg.evaluate(() => sessionStorage.length + localStorage.length), 0, "sign-out leaves the tab empty");
+    assert.equal(
+      await pg.evaluate(() => sessionStorage.length + localStorage.length),
+      0,
+      "sign-out leaves the tab empty"
+    );
     await pg.reload();
     await pg.waitForSelector("#lg-correo");
     assert.ok((await pg.locator("#nav-lateral .nav-item").count()) === 0 || (await pg.locator("#login").count()) !== 0);
-    paso("Cerrar sesión: vuelve a la pantalla de entrada, la pestaña queda vacía y al recargar sigue pidiendo contraseña");
+    paso(
+      "Cerrar sesión: vuelve a la pantalla de entrada, la pestaña queda vacía y al recargar sigue pidiendo contraseña"
+    );
     todosErrores.push(...errores);
     await ctx.close();
   }

@@ -154,7 +154,11 @@ async function correr(): Promise<void> {
       const pref = await pg.evaluate(() => LP.prefs.leer("impresion"));
       assert.deepEqual(pref, { metodo: "sistema", papel: "58" });
       const guardada = falso.llamadas.filter((c) => c[1].endsWith("routero_guardar_preferencia")).at(-1)![2];
-      assert.deepEqual(guardada, { p_clave: "impresion", p_valor: { metodo: "sistema", papel: "58" } }, "sent to the server");
+      assert.deepEqual(
+        guardada,
+        { p_clave: "impresion", p_valor: { metodo: "sistema", papel: "58" } },
+        "sent to the server"
+      );
       assert.equal(await pg.evaluate(() => localStorage.length), 0, "nothing in localStorage");
       assert.equal(
         JSON.parse(await pg.evaluate(() => JSON.stringify(LP.datos.config().impresion))).metodo,
@@ -337,13 +341,24 @@ async function correr(): Promise<void> {
             aplicaSodaTax: false,
             activo: true,
             variantes: [
-              { tamano: "Unit", sabor: "", unidades: 1, precio: 650, existencias: 50, minimo: 0, activo: true, sinPrecio: false },
+              {
+                tamano: "Unit",
+                sabor: "",
+                unidades: 1,
+                precio: 650,
+                existencias: 50,
+                minimo: 0,
+                activo: true,
+                sinPrecio: false,
+              },
             ],
           });
           const v = pr.variantes[0];
           const b = {
             clienteId: "CL-0000",
-            lineas: [{ productoId: pr.id, varianteId: v.id, descripcion: "Sourdough loaf Unit", cajas: 1, precio: 650 }],
+            lineas: [
+              { productoId: pr.id, varianteId: v.id, descripcion: "Sourdough loaf Unit", cajas: 1, precio: 650 },
+            ],
             entrega: { fecha: LP.util.hoy(), camionId: "" },
           };
           return LP.datos.registrarVenta(b, { metodo: "Efectivo", recibido: 2000 }).venta.id;

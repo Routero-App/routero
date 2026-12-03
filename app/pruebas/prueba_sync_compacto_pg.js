@@ -661,7 +661,11 @@ prueba(
   async function () {
     var D5 = dispositivo(USR, "dueno", { paginaCompacta: 300 });
     D5.srv.cortarTras = 2; // the catalog and the customers are on the device, then the network drops
-    await assert.rejects(A.arrancar(D5), undefined, "opening fails while the first read is incomplete (the app keeps the login screen)");
+    await assert.rejects(
+      A.arrancar(D5),
+      undefined,
+      "opening fails while the first read is incomplete (the app keeps the login screen)"
+    );
     var st = D5.D.cola().compacto[EMP + "|" + USR];
     assert.ok(st && !st.terminado, "first sync not finished");
     var vid = "d0000000-0000-4000-8000-000000000007",

@@ -427,7 +427,6 @@
       LP.a11y.pintar(el);
     },
 
-
     /* ---------------- Equipo (solo con inicio de sesión) ---------------- */
     equipo: function (el) {
       LP.login.pintarEquipo(el);

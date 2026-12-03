@@ -96,7 +96,8 @@ LP.prefs = (function () {
   }
   /** Lo que la persona guardó se aplica donde corresponde. */
   function aplicar(p) {
-    if (LP.i18n && typeof p.idioma === "string" && p.idioma !== LP.i18n.idioma()) LP.i18n.cambiar(p.idioma, { sinGuardar: true });
+    if (LP.i18n && typeof p.idioma === "string" && p.idioma !== LP.i18n.idioma())
+      LP.i18n.cambiar(p.idioma, { sinGuardar: true });
     if (LP.a11y && LP.a11y.cambiarUsuario) LP.a11y.cambiarUsuario(usuarioId, p.a11y);
   }
 
@@ -129,7 +130,10 @@ LP.prefs = (function () {
     }
     memoria[clave] = valor;
     avisar(clave, valor);
-    var r = await sb.rpc("routero_guardar_preferencia", { p_clave: clave, p_valor: valor === undefined ? null : valor });
+    var r = await sb.rpc("routero_guardar_preferencia", {
+      p_clave: clave,
+      p_valor: valor === undefined ? null : valor,
+    });
     if (r.error) {
       if (LP.ui && LP.ui.avisar) LP.ui.avisar(LP.t("prefs.1"), r.error.message || "");
       throw r.error;

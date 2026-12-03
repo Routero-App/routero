@@ -175,7 +175,8 @@ prueba("la página exportada carga exactamente esa lista, en ese orden", functio
   );
   cierto(
     cabecera.indexOf('<script src="' + EN_CABECERA_PREFS + '">') >= 0 &&
-      cabecera.indexOf('<script src="' + EN_CABECERA_PREFS + '">') < cabecera.indexOf('<script src="' + EN_CABECERA + '">'),
+      cabecera.indexOf('<script src="' + EN_CABECERA_PREFS + '">') <
+        cabecera.indexOf('<script src="' + EN_CABECERA + '">'),
     EN_CABECERA_PREFS + " debe ir en <head> antes de la accesibilidad (lee los ajustes de la pestaña)"
   );
   igual((cabecera.match(/<script\b/g) || []).length, 2, "scripts en <head>:");

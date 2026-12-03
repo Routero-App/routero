@@ -2,7 +2,7 @@
    css/ajustes.css — Ajustes de diseño del control de calidad.
    Se carga DESPUÉS de css/app.css: estas reglas ganan a las de app.css.
    Solo arreglos visuales/responsive (tamaño táctil, desbordes, avisos).
-   Cada bloque dice qué arregla. Lo escribe pruebas/revision_visual.py →
+   Cada bloque dice qué arregla. Lo escribe pruebas/revision_visual.mts →
    ver docs/archivo/2026-11/REVISION.md (documento histórico).
    ===================================================================== */
 

@@ -17,11 +17,14 @@
     "test": "node pruebas/correr.js",
     "format": "prettier --write --ignore-path ../.prettierignore --ignore-path ../.gitignore .",
     "format:check": "prettier --check --ignore-path ../.prettierignore --ignore-path ../.gitignore .",
-    "typecheck": "next typegen && tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit",
+    "typecheck:pruebas": "tsc -p tsconfig.pruebas.json"
   },
   "devDependencies": {
+    "@playwright/test": "1.63.0",
     "@types/node": "22.20.7",
     "@types/react": "19.2.18",
+    "playwright": "1.63.0",
     "prettier": "3.10.1",
     "typescript": "7.0.2"
   }

@@ -14,8 +14,9 @@
      --artefactos DIR     dónde dejar el registro de cada prueba (por omisión, una carpeta temporal fuera del repositorio)
      --sin-armar          no correr `node build.js` antes de los recorridos de navegador (ya está armado)
 
-   Qué hay en cada grupo: pruebas/grupos.js. Los recorridos de navegador necesitan Python 3 con Playwright y Google Chrome; el
-   intérprete se elige con la variable PYTHON (por omisión python3). */
+   Qué hay en cada grupo: pruebas/grupos.js. Los recorridos de navegador son TypeScript (.mts) que Node corre directamente, con
+   Playwright (npm ci en app/ y venta/) y Google Chrome. Solo fotos-emparejar usa Python 3 (sin paquetes): su intérprete se
+   elige con la variable PYTHON (por omisión python3). */
 "use strict";
 var fs = require("fs"),
   os = require("os"),

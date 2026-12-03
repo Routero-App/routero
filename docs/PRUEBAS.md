@@ -7,8 +7,10 @@ núcleos (ver [`modernizacion/BASELINE.md`](modernizacion/BASELINE.md)).
 
 - Node 22 y `npm ci` en `app/` (y en `venta/` para sus pruebas). Las pruebas de Node renderizan la página con Next y arman el
   sitio, así que sin `npm ci` no corren.
-- Para las de navegador: Python 3 con `pip install playwright==1.63.0` (la versión de CI) y Google Chrome en
-  `/usr/bin/google-chrome`.
+- Para las de navegador: Google Chrome en `/usr/bin/google-chrome`. Playwright (`playwright` y `@playwright/test` 1.63.0, la versión
+  de CI) es una devDependency de `app/` y `venta/`: lo instala `npm ci`, sin `pip` ni Python. Los recorridos son TypeScript (`.mts`)
+  que Node 22 ejecuta directo.
+- Python 3 (solo biblioteca estándar) únicamente para `prueba_emparejar.py`.
 - Para las de SQL: un PostgreSQL **desechable**. Nunca la dirección de un proyecto de Supabase.
 
 Ninguna prueba toca un servidor real: Supabase y Stripe siempre están simulados, y los recorridos con Supabase simulado bloquean
@@ -20,15 +22,16 @@ cualquier otra petición de red y la cuentan como falla.
 # desde app/
 node pruebas/correr.js                       # todas las pruebas de Node (pruebas/prueba_*.js y prueba_*.test.mjs): 50 archivos, ~1 min
 npm run typecheck                            # tipos del esqueleto de Next (next typegen && tsc --noEmit): < 1 s
+npm run typecheck:pruebas                    # tipos de las pruebas de navegador (tsconfig.pruebas.json)
 npm run typecheck:runtime                    # tipos de los módulos del runtime anotados con JSDoc (tsconfig.runtime.json): < 1 s
 npm run format:check                         # formato de todo el repositorio (Prettier)
-python3 pruebas/e2e.py index dist            # recorrido principal en Chrome, sobre out/ y sobre dist/index.html: ~1 min 40 s
-python3 pruebas/prueba_build.py              # armado + sitio sin internet
-python3 pruebas/e2e_csp.py                   # sitio publicado servido con sus cabeceras: 0 violaciones de CSP
+node pruebas/e2e.mts index dist            # recorrido principal en Chrome, sobre out/ y sobre dist/index.html: ~1 min 40 s
+node pruebas/prueba_build.mts              # armado + sitio sin internet
+node pruebas/e2e_csp.mts                   # sitio publicado servido con sus cabeceras: 0 violaciones de CSP
 
 # desde venta/
 node pruebas/correr.js                       # 2 archivos, ~45 s
-python3 pruebas/e2e_sitio_venta.py           # ~1 min
+node pruebas/e2e_sitio_venta.mts           # ~1 min
 
 # desde la raíz
 PGTZ=UTC PGURL=postgres://postgres:CLAVE@localhost:5432 bash supabase/pruebas/sql.sh    # ~4 min
@@ -64,27 +67,27 @@ cuando hacen falta.
 
 Ayudas: `ayuda_pagina.js` (regenera y lee `out/index.html`), `ayuda_i18n.js`, `ayuda_sync_entidad.js`.
 
-## 4. Recorridos de navegador de la app (`app/pruebas/*.py`)
+## 4. Recorridos de navegador de la app (`app/pruebas/*.mts`)
 
-| Archivo                                                                                     | Qué protege                                                                                                         | Tiempo                      |
-| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| `e2e.py`                                                                                    | El recorrido completo: cliente, producto, venta, recibo, pago, entrega, anulación, impresión, respaldo y recarga    | 50 s por modo               |
-| `prueba_build.py`                                                                           | `dist/index.html` abre por `file://` sin pedir nada más; `dist/sitio` instala el service worker y abre sin internet | unos 9 s                    |
-| `e2e_csp.py`                                                                                | El sitio publicado con sus cabeceras: 0 violaciones, y la política bloquea de verdad un script inyectado            | 11 s                        |
-| `e2e_login.py`, `e2e_login_crear.py`, `e2e_perfiles.py`                                     | Inicio de sesión, empresas, invitaciones, enlace de alta desde la web de venta, botones por permiso                 | 39 s, 6 s, 8 s              |
-| `e2e_legal.py`, `e2e_eliminar_cuenta.py`                                                    | Aceptación legal y eliminación de cuenta                                                                            | 8 s, 5 s                    |
-| `e2e_pos.py`, `e2e_extra.py`, `e2e_precio_sin_lista.py`                                     | Punto de venta, cotizaciones, edición de ventas, alerta de precio sin lista                                         | 49 s, 27 s, 19 s            |
-| `e2e_idioma.py`                                                                             | Inglés por defecto, cambio a español, formatos, recibo                                                              | 144 s por modo              |
-| `e2e_accesibilidad.py`                                                                      | axe-core sin violaciones serias, texto al 150 %, movimiento reducido, botones grandes, foco en diálogos             | 124 s                       |
-| `e2e_marca.py`, `e2e_personalizar.py`, `e2e_plantillas.py`, `e2e_campos.py`, `e2e_bases.py` | Personalización por empresa                                                                                         | 16 s, 18 s, 17 s, 14 s, 9 s |
-| `e2e_reportes.py`, `e2e_panel.py`                                                           | Reportes y panel del dueño                                                                                          | 9 s (los dos modos), 5 s    |
-| `e2e_sync_compacto.py`, `e2e_empresa_vacia.py`, `e2e_traer_piloto.py`, `e2e_importar.py`    | Primera sincronización, empresa nueva, traer datos del piloto, importar CSV                                         | 8 s, 8 s, 38 s, 11 s        |
-| `e2e_suscripciones.py`, `e2e_facturacion.py`                                                | Planes y cobro                                                                                                      | 4 s, 24 s                   |
-| `e2e_fotos.py`, `e2e_fotos_storage.py`                                                      | Fotos de referencia y fotos privadas                                                                                | 12 s, 2 s                   |
-| `e2e_impresion_sistema.py`, `e2e_splash.py`, `e2e_iframe.py`                                | Impresora del sistema, pantalla de arranque, la app dentro de un `<iframe>`                                         | 12 s, 27 s, 2 s             |
+| Archivo                                                                                          | Qué protege                                                                                                         | Tiempo                      |
+| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| `e2e.mts`                                                                                        | El recorrido completo: cliente, producto, venta, recibo, pago, entrega, anulación, impresión, respaldo y recarga    | 50 s por modo               |
+| `prueba_build.mts`                                                                               | `dist/index.html` abre por `file://` sin pedir nada más; `dist/sitio` instala el service worker y abre sin internet | unos 9 s                    |
+| `e2e_csp.mts`                                                                                    | El sitio publicado con sus cabeceras: 0 violaciones, y la política bloquea de verdad un script inyectado            | 11 s                        |
+| `e2e_login.mts`, `e2e_login_crear.mts`, `e2e_perfiles.mts`                                       | Inicio de sesión, empresas, invitaciones, enlace de alta desde la web de venta, botones por permiso                 | 39 s, 6 s, 8 s              |
+| `e2e_legal.mts`, `e2e_eliminar_cuenta.mts`                                                       | Aceptación legal y eliminación de cuenta                                                                            | 8 s, 5 s                    |
+| `e2e_pos.mts`, `e2e_extra.mts`, `e2e_precio_sin_lista.mts`                                       | Punto de venta, cotizaciones, edición de ventas, alerta de precio sin lista                                         | 49 s, 27 s, 19 s            |
+| `e2e_idioma.mts`                                                                                 | Inglés por defecto, cambio a español, formatos, recibo                                                              | 144 s por modo              |
+| `e2e_accesibilidad.mts`                                                                          | axe-core sin violaciones serias, texto al 150 %, movimiento reducido, botones grandes, foco en diálogos             | 124 s                       |
+| `e2e_marca.mts`, `e2e_personalizar.mts`, `e2e_plantillas.mts`, `e2e_campos.mts`, `e2e_bases.mts` | Personalización por empresa                                                                                         | 16 s, 18 s, 17 s, 14 s, 9 s |
+| `e2e_reportes.mts`, `e2e_panel.mts`                                                              | Reportes y panel del dueño                                                                                          | 9 s (los dos modos), 5 s    |
+| `e2e_sync_compacto.mts`, `e2e_empresa_vacia.mts`, `e2e_traer_piloto.mts`, `e2e_importar.mts`     | Primera sincronización, empresa nueva, traer datos del piloto, importar CSV                                         | 8 s, 8 s, 38 s, 11 s        |
+| `e2e_suscripciones.mts`, `e2e_facturacion.mts`                                                   | Planes y cobro                                                                                                      | 4 s, 24 s                   |
+| `e2e_fotos.mts`, `e2e_fotos_storage.mts`                                                         | Fotos de referencia y fotos privadas                                                                                | 12 s, 2 s                   |
+| `e2e_impresion_sistema.mts`, `e2e_splash.mts`, `e2e_iframe.mts`                                  | Impresora del sistema, pantalla de arranque, la app dentro de un `<iframe>`                                         | 12 s, 27 s, 2 s             |
 
-Ayudas: `ayuda_pagina.py`, `pos_ayuda.py`, `idioma_es.py`, `semilla_la_popular.py` (inyecta el catálogo real del piloto como
-material de prueba), `ayuda_servidor.py` (un solo servidor local para las pruebas), `servidor_pages.py` (sirve una carpeta con
+Ayudas: `ayuda_pagina.mts`, `pos_ayuda.mts`, `idioma_es.mts`, `semilla_la_popular.mts` (inyecta el catálogo real del piloto como
+material de prueba), `ayuda_servidor.mts` (un solo servidor local para las pruebas), `servidor_pages.mts` (sirve una carpeta con
 las cabeceras de su `_headers`).
 
 Las pruebas usan ganchos que el runtime reconoce: `window.LP_SIN_SW`, `LP_SIN_SPLASH`, `LP_SIN_ASISTENTE`, `LP_SIN_LOGIN`,
@@ -105,7 +108,7 @@ Estas pruebas son las que protegen las reglas de acceso de Supabase. No se quita
 | ------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `prueba_contenido_web.js` | Contenido bilingüe, borradores y fechas, HTML escapado, formularios solo por correo                      |
 | `prueba_sitio_cache.js`   | El CSS cambia de dirección cuando cambia su contenido                                                    |
-| `e2e_sitio_venta.py`      | Las 40 páginas: enlaces, botones hacia la app, axe-core, 360 px sin desborde, 0 peticiones externas, CSP |
+| `e2e_sitio_venta.mts`     | Las 40 páginas: enlaces, botones hacia la app, axe-core, 360 px sin desborde, 0 peticiones externas, CSP |
 
 ## 7. Datos del piloto (`privado/la-popular/pruebas/`)
 
@@ -114,14 +117,14 @@ publican.
 
 ## 8. Fallos conocidos
 
-- **`e2e_reportes.py` ya no depende de la fecha.** Fallaba los tres primeros días de cada mes: el día 1 porque "este mes" tiene un
+- **`e2e_reportes.mts` ya no depende de la fecha.** Fallaba los tres primeros días de cada mes: el día 1 porque "este mes" tiene un
   solo día y la gráfica necesita dos, y los días 2 y 3 porque en "este mes" todavía no hay ningún cobro por Zelle del material de
   prueba. Ahora fija el reloj del navegador en un miércoles a mitad de mes (`AHORA`). El reloj tiene que estar en el pasado: con una
   fecha futura la app no llega a arrancar en esta prueba (probablemente porque la sesión del Supabase simulado parece vencida).
-- **`visual/recibo_visual.py` y `visual/revision_visual.py` hoy fallan** (grupo visual, no bloquea). Son revisiones visuales de noviembre de 2026 que sacan
-  capturas; algunos de sus selectores ya no existen. `revision_visual.py` sí detecta algo real: cuatro enlaces de 19 px de alto en
+- **`visual/recibo_visual.mts` y `visual/revision_visual.mts` hoy fallan** (grupo visual, no bloquea). Son revisiones visuales de noviembre de 2026 que sacan
+  capturas; algunos de sus selectores ya no existen. `revision_visual.mts` sí detecta algo real: cuatro enlaces de 19 px de alto en
   Configuración.
-- **`capturas_tiendas.py` no es una prueba:** genera las capturas para las tiendas de apps. Se movió a
+- **`capturas_tiendas.mts` no es una prueba:** genera las capturas para las tiendas de apps. Se movió a
   `app/app-nativa/scripts/`. Fallaba desde la migración a Next (Turbopack no sigue el `node_modules` enlazado en su copia
   temporal); ahora copia las dependencias con enlaces duros y genera las 30 capturas.
 - **`prueba_nativo.js` revisa `app/app-nativa/www` si la carpeta existe.** Si quedó armada con otras variables de Supabase (por

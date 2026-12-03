@@ -2,7 +2,7 @@
 
 Code: `js/04-sync-entidad.js` (section "Compact first sync and older history"), server: `supabase/migrations/20261126000100_routero_sync_compacto.sql`
 (`routero_sync_compacto`). Tests: `supabase/pruebas/pruebas_sync_compacto.sql`, `pruebas/prueba_sync_compacto.js`,
-`pruebas/prueba_sync_compacto_pg.js` (large history, prints the sizes), `pruebas/e2e_sync_compacto.py` (browser, simulated Supabase).
+`pruebas/prueba_sync_compacto_pg.js` (large history, prints the sizes), `pruebas/e2e_sync_compacto.mts` (browser, simulated Supabase).
 
 ## Problem
 

@@ -106,7 +106,7 @@ Cada pantalla se registra como `LP.pantallas.<nombre> = { render(contenedor, arg
 
 ## 5. Cómo probar
 
-Todo corre en local. Antes de la primera vez: `npm ci` (las pruebas de Node renderizan la página con Next y arman el sitio). Las de Chrome usan Python + Playwright + `/usr/bin/google-chrome`. Qué protege cada suite: [`../docs/PRUEBAS.md`](../docs/PRUEBAS.md).
+Todo corre en local. Antes de la primera vez: `npm ci` (las pruebas de Node renderizan la página con Next y arman el sitio). Las de Chrome usan Playwright (viene con `npm ci`, TypeScript `.mts` que Node ejecuta directo) + `/usr/bin/google-chrome`; `npm run typecheck:pruebas` revisa sus tipos. Qué protege cada suite: [`../docs/PRUEBAS.md`](../docs/PRUEBAS.md).
 
 ```bash
 node pruebas/correr.js            # corre TODAS las pruebas de Node (pruebas/prueba_*.js y prueba_*.test.mjs) y resume
@@ -114,11 +114,11 @@ node pruebas/prueba_logica.js     # cálculo de ventas en centavos, pagos, numer
 node ../privado/la-popular/pruebas/prueba_catalogo.js   # catálogo real del piloto (datos privados)
 node pruebas/prueba_recibo.js     # recibos: ningún renglón pasa del ancho (32–69 columnas), PassPRNT…
 
-python3 pruebas/e2e.py            # de punta a punta en Chrome sobre out/index.html (la página renderizada por Next) y dist/index.html
-python3 pruebas/e2e.py index      #   solo out/index.html (se regenera sola con render-next.js si hace falta)
-python3 pruebas/e2e.py dist       #   solo dist/index.html (antes: node build.js)
-python3 pruebas/visual/recibo_visual.py  # revisión visual (grupo "visual", no bloquea): recibos en Chrome a 576/832 px + capturas pruebas/capturas/recibo_*.png
-python3 pruebas/prueba_build.py   # corre build.js y prueba dist/index.html y dist/sitio/ (ver §6)
+node pruebas/e2e.mts            # de punta a punta en Chrome sobre out/index.html (la página renderizada por Next) y dist/index.html
+node pruebas/e2e.mts index      #   solo out/index.html (se regenera sola con render-next.js si hace falta)
+node pruebas/e2e.mts dist       #   solo dist/index.html (antes: node build.js)
+node pruebas/visual/recibo_visual.mts  # revisión visual (grupo "visual", no bloquea): recibos en Chrome a 576/832 px + capturas pruebas/capturas/recibo_*.png
+node pruebas/prueba_build.mts   # corre build.js y prueba dist/index.html y dist/sitio/ (ver §6)
 ```
 
 Cada prueba imprime ✓ / ✗ y termina con código ≠ 0 si algo falla. Las capturas quedan en `pruebas/capturas/`: **mírelas** después de cambiar estilos.
@@ -134,7 +134,7 @@ node build.js
 - **`dist/index.html`**: toda la app en **un solo archivo**. Lleva el CSS, el JS y los íconos en línea, sin manifest y sin service worker (antes de los scripts va `window.LP_SIN_SW = true`). Debe pesar menos de 2 MB. Sirve para abrirlo con doble clic en una computadora o para guardarlo como copia. Arriba trae un comentario con versión y fecha de build. **No lo edite**: se regenera.
 - **`dist/sitio/`**: la versión multiarchivo (index.html, css/, js/, sw.js, manifest, iconos/, `.nojekyll`). **Esta carpeta es la que se sube a un hosting.**
 - `build.js` se detiene con error si la página pide un archivo que no existe o carga un script de otro servidor, y avisa (y termina con código 2) si el archivo único pasa de 2 MB. La lista de precarga de `dist/sitio/sw.js` la escribe el propio build.
-- `python3 pruebas/prueba_build.py` comprueba todo esto:
+- `node pruebas/prueba_build.mts` comprueba todo esto:
   - que `dist/index.html` abre por `file://`, que se navega por las 9 secciones, que no pide ningún otro archivo y que no hay errores de consola;
   - que `dist/sitio/` servido por http instala el service worker y vuelve a abrir **sin internet**.
 

@@ -34,7 +34,7 @@ venta/
   herramientas/        generar-planes.js, capturas.py, og.py
   COBROS.md            Diseño del cobro con Stripe Checkout (no implementado)
   capturas-revision/   Capturas de la página para revisión (las genera la prueba con --capturas)
-  pruebas/             prueba_*.js (node venta/pruebas/correr.js) y e2e_sitio_venta.py
+  pruebas/             prueba_*.js (node venta/pruebas/correr.js) y e2e_sitio_venta.mts
   (shared with the web app: ../app/legal/ documents and config.json, ../app/public/iconos/; plans come from ../supabase/migrations)
 ```
 
@@ -48,7 +48,7 @@ node venta/herramientas/generar-planes.js          # regenera datos/planes.json 
 python3 venta/herramientas/capturas.py             # regenera public/img/app-*.webp con el material de prueba aleatorio de la app (semilla fija)
 python3 venta/herramientas/og.py                   # regenera public/img/og.png (después de armar)
 node venta/pruebas/correr.js                       # pruebas de Node
-python3 venta/pruebas/e2e_sitio_venta.py [--capturas]   # prueba en Chrome (necesita Playwright y Google Chrome)
+node venta/pruebas/e2e_sitio_venta.mts [--capturas]      # prueba en Chrome (Playwright viene con npm ci; necesita Google Chrome)
 ```
 
 `APP_URL`, `SITE_URL` y `BUY_URL` también se pueden pasar como variables de entorno al armar (pisan a `config.json`); deben ser `https://` sin ruta.
@@ -85,7 +85,7 @@ actualizar el enlace de eliminar cuenta que usan las tiendas cuando cambie la di
 
 ## Pruebas y CI
 
-`venta/pruebas/e2e_sitio_venta.py` arma el sitio y recorre todas las páginas en en/es: sin errores ni avisos de consola, 0 peticiones externas, enlaces internos y anclas válidos, CTAs hacia `APP_URL`, sin "La Popular" ni marcas reales, sin contenido en línea, axe-core WCAG A/AA, sin desbordes en móvil, CSP, sitemap y cambio de `APP_URL`/`SITE_URL` por entorno. Corre en `.github/workflows/pruebas.yml` (job `navegador`; el armado y `generar-planes.js --verificar` en el job `logica`).
+`venta/pruebas/e2e_sitio_venta.mts` arma el sitio y recorre todas las páginas en en/es: sin errores ni avisos de consola, 0 peticiones externas, enlaces internos y anclas válidos, CTAs hacia `APP_URL`, sin "La Popular" ni marcas reales, sin contenido en línea, axe-core WCAG A/AA, sin desbordes en móvil, CSP, sitemap y cambio de `APP_URL`/`SITE_URL` por entorno. Corre en `.github/workflows/pruebas.yml` (job `navegador`; el armado y `generar-planes.js --verificar` en el job `logica`).
 
 ## Pendientes (Matías)
 

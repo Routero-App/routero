@@ -1,6 +1,6 @@
 "use strict";
 /* Content-Security-Policy y cabeceras (S-04) + lo que se publica (S-12). Fuente única: herramientas/cabeceras.js, que el build de
-   Cloudflare Pages escribe en dist/sitio/_headers. Sin navegador: el recorrido real con las cabeceras puestas es pruebas/e2e_csp.py.
+   Cloudflare Pages escribe en dist/sitio/_headers. Sin navegador: el recorrido real con las cabeceras puestas es pruebas/e2e_csp.mts.
    Aquí: la política exigida, que _headers sea válido para Pages y salga de la fuente, que no quede un netlify.toml con otra copia
    que se desincronice, que el código fuente no necesite 'unsafe-inline' para scripts y que el verificador de lo publicado detecte cada
    tipo de problema (se prueba con sitios armados a propósito). */

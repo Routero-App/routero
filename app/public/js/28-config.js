@@ -32,7 +32,6 @@
       ["bases", LP.t("bases.titulo")],
       ["precio", LP.t("cfg.4")],
       ["equipo", LP.t("perm.17")],
-      ["traer-piloto", LP.t("cfg.5")],
       ["respaldo", LP.t("cfg.6")],
       ["demo", LP.t("com.1v")],
       ["borrar", LP.t("perm.15")],
@@ -55,7 +54,7 @@
       return (
         s[0] === "idioma" ||
         s[0] === "web" ||
-        (((s[0] !== "equipo" && s[0] !== "traer-piloto") || (LP.login && LP.login.activo && LP.permisos.actual())) &&
+        ((s[0] !== "equipo" || (LP.login && LP.login.activo && LP.permisos.actual())) &&
           LP.permisos.puede("config:" + s[0]))
       );
     }); // language belongs to this device and the Routero website is public information: anyone can see them
@@ -100,7 +99,7 @@
         id: "datos",
         titulo: LP.t("cfg.gr.datos"),
         sub: LP.t("cfg.gr.datos.s"),
-        secciones: ["respaldo", "traer-piloto", "demo"],
+        secciones: ["respaldo", "demo"],
       },
       { id: "ayuda", titulo: LP.t("cfg.gr.ayuda"), sub: LP.t("cfg.gr.ayuda.s"), secciones: ["web", "acerca"] },
       {
@@ -145,7 +144,6 @@
       '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>',
     accesibilidad: '<circle cx="12" cy="4.5" r="1.8"/><path d="M4 8l8 2 8-2M12 10v5l-3 6M12 15l3 6"/>',
     respaldo: '<path d="M12 3v12M6 11l6 6 6-6M4 21h16"/>',
-    "traer-piloto": '<path d="M12 21V9M6 13l6-6 6 6M4 3h16"/>',
     demo: '<path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 006 21h12a1.7 1.7 0 001.5-2.5L14 9V3"/><path d="M7 15h10"/>',
     acerca: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>',
     web: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/>',
@@ -231,7 +229,6 @@
     buscarGrupo: buscarGrupo,
     render: function (el, args) {
       var SEC = seccionesVisibles();
-      if (args[0] === "traer-piloto" && LP.login && LP.login.activo) return LP.traerPiloto.pantalla(el);
       if (args[0] === "importar-clientes") return LP.importar.clientes(el);
       if (args[0] === "importar-productos") return LP.importar.productos(el);
       ui.encabezado(LP.t("perm.s"), LP.t("cfg.8"));
@@ -346,7 +343,7 @@
           if (ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
           ev.preventDefault();
           var id = a.getAttribute("data-sec");
-          mostrarSeccion(id, { actualizarUrl: id !== "traer-piloto", subir: true, enfocar: true });
+          mostrarSeccion(id, { actualizarUrl: true, subir: true, enfocar: true });
         });
       });
 
@@ -430,10 +427,6 @@
       LP.a11y.pintar(el);
     },
 
-    /* ---------------- Traer datos del piloto (solo con inicio de sesión; js/29-traer-piloto.js) ---------------- */
-    "traer-piloto": function (el) {
-      LP.traerPiloto.tarjeta(el);
-    },
 
     /* ---------------- Equipo (solo con inicio de sesión) ---------------- */
     equipo: function (el) {
@@ -1748,8 +1741,6 @@
 
     /* ---------------- Acerca de ---------------- */
     acerca: function (el, cfg2) {
-      var f = D.meta("ultimaFusion");
-      var motor = { indexeddb: LP.t("cfg.4s"), localstorage: "localStorage", memoria: LP.t("cfg.4t") }[D.motor()];
       el.innerHTML =
         cab(LP.t("cfg.7"), "") +
         '<dl class="ficha-datos"><dt>' +
@@ -1762,9 +1753,7 @@
         "<dt>" +
         LP.t("cfg.4v") +
         "</dt><dd>" +
-        esc(motor) +
-        " " +
-        LP.t("cfg.4w") +
+        esc(LP.t("cfg.4t")) +
         "</dd>" +
         "<dt>" +
         LP.t("cfg.4x") +
@@ -1779,19 +1768,6 @@
         " · " +
         U.plural(D.movimientos().length, LP.t("fx.movimiento"), LP.t("fx.movimientos")) +
         "</dd>" +
-        (f
-          ? "<dt>" +
-            LP.t("cfg.4y") +
-            "</dt><dd>" +
-            esc(U.fechaHora(f.fecha)) +
-            ": +" +
-            U.plural(f.productos, LP.t("pl.producto"), LP.t("pl.productos")) +
-            ", +" +
-            U.plural(f.variantes, LP.t("lista.p"), LP.t("pl.presentaciones")) +
-            ", +" +
-            U.plural(f.clientes, LP.t("pl.cliente"), LP.t("pl.clientes")) +
-            "</dd>"
-          : "") +
         "<dt>" +
         LP.t("login.29") +
         "</dt><dd>" +

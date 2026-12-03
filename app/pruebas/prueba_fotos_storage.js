@@ -17,7 +17,6 @@ function mundo() {
     subidas: 0,
     descargas: 0,
     fallo: "",
-    estado: "guardado",
   };
   var producto = { foto: PNG, remoto: { foto: PNG } },
     variante = { foto: PNG, remoto: { foto: PNG } };
@@ -105,12 +104,8 @@ function mundo() {
       variante: function () {
         return { variante: variante };
       },
-      colaCambio: function () {},
-      remotoAplicado: async function () {
+      remotoAplicado: function () {
         m.eventos.push("persistir");
-      },
-      estado: function () {
-        return m.estado;
       },
     },
   };
@@ -185,9 +180,6 @@ async function main() {
   };
   assert.equal(await m.F.cargar(ref), "");
   m = mundo();
-  m.estado = "error";
-  await assert.rejects(m.F.prepararOperacion(m.c, m.op), /No se guardó/);
-  m = mundo();
   m.op.cambios.foto = "";
   await m.F.prepararOperacion(m.c, m.op);
   assert.equal(m.subidas, 0);
@@ -235,7 +227,7 @@ async function main() {
   assert.equal(m.subidas, 1);
   assert(m.op.cambios.foto.startsWith("storage:"));
   assert.equal(m.archivos.values().next().value.type, "image/png");
-  console.log("✓ Fotos privadas: subida, reintentos, persistencia, aislamiento, errores permanentes y transitorios");
+  console.log("✓ Fotos privadas: subida, reintentos, copia en memoria, aislamiento, errores permanentes y transitorios");
 }
 main().catch(function (e) {
   console.error(e);

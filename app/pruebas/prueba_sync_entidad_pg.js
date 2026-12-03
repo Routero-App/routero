@@ -307,7 +307,7 @@ prueba(
     }).length;
     assert.ok(paginas >= 3, "se leyó por páginas: " + paginas);
     assert.equal(
-      D1.idb.kv.get("cola").cursores[EMP + "|" + USR],
+      D1.D.cola().cursores[EMP + "|" + USR],
       await numero("select revision from public.routero_senal where empresa_id='" + EMP + "'")
     );
   }
@@ -778,7 +778,7 @@ prueba(
       "el cliente sigue: la otra parada lo necesita"
     );
     assert.equal(
-      D3.idb.kv.get("cola").cursores[EMP + "|" + CHOF],
+      D3.D.cola().cursores[EMP + "|" + CHOF],
       await numero("select revision from public.routero_senal where empresa_id='" + EMP + "'")
     );
     assert.equal(
@@ -947,136 +947,6 @@ prueba("Despacho cobra offline una venta ajena y reintenta sin duplicar pago ni 
   assert.equal(D2.D.pagadoVenta(venta.id), 500);
   assert.equal(DD.D.pago(pago.id).recibo, "REC-" + String(antes + 1).padStart(5, "0"));
 });
-
-prueba(
-  "Traer datos del piloto: las operaciones generadas las acepta el esquema real (catálogo, categorías, clientes con precios especiales, existencias) y repetir no envía nada",
-  async function () {
-    vm.runInContext(fs.readFileSync(path.join(RAIZ, "public/js/29-traer-piloto.js"), "utf8"), D1.ctx, {
-      filename: "public/js/29-traer-piloto.js",
-    });
-    var T = D1.LP.traerPiloto,
-      productos = [];
-    for (var i = 0; i < 24; i++)
-      productos.push({
-        id: "P-" + i,
-        nombre: "Piloto " + i,
-        categoria: i % 2 ? "Sodas" : "Aguas",
-        aplicaSodaTax: false,
-        notas: "",
-        activo: true,
-        variantes: [0, 1].map(function (j) {
-          return {
-            id: "V-" + i + "-" + j,
-            sabor: "S" + j,
-            tamano: "Lata",
-            unidades: 24,
-            oz: 12,
-            sku: "SK" + i + j,
-            precio: 1000 + j,
-            desde: j === 1,
-            sugerido: false,
-            costo: 700,
-            existencias: j === 0 ? 5 + i : 0,
-            minimo: 1,
-            activo: true,
-          };
-        }),
-      });
-    var datos = {
-      origen: "archivo",
-      config: {},
-      productos: productos,
-      ventas: [],
-      pagos: [],
-      movimientos: [],
-      clientes: [
-        {
-          id: "CL-1",
-          nombre: "Piloto Uno",
-          direccion: "Calle 9",
-          telefono: "555",
-          estadoCliente: "Activo",
-          preciosEspeciales: { "V-0-0": 900, "V-3-1": 950, "V-9-9": 5 },
-        },
-        {
-          id: "CL-2",
-          nombre: "Piloto Dos",
-          direccion: "",
-          telefono: "",
-          estadoCliente: "Activo",
-          preciosEspeciales: {},
-        },
-      ],
-    };
-    var res = await T.importar(datos, { catalogo: true, clientes: true, existencias: true }, {});
-    assert.equal(res.productos.nuevos, 24);
-    assert.equal(res.presentaciones.nuevas, 48);
-    assert.equal(res.clientes.nuevos, 2);
-    assert.equal(res.preciosEspeciales.nuevos, 2);
-    await D1.S.sincronizar();
-    await A.reposo(D1);
-    await D1.S.sincronizar();
-    var rechazadas = ops(D1).map(function (o) {
-      return o.accion + ":" + o.estado + ":" + (o.error || "");
-    });
-    assert.equal(ops(D1).length, 0, "ninguna operación rechazada ni pendiente: " + JSON.stringify(rechazadas));
-    var p0 = T.uuidDe(EMP, "productos", "P-1"),
-      v00 = T.uuidDe(EMP, "variantes", "V-0-0"),
-      c1 = T.uuidDe(EMP, "clientes", "CL-1");
-    assert.equal(await consulta("select datos->>'categoria' from public.productos where id='" + p0 + "'"), "Sodas");
-    assert.equal(await numero("select count(*) from public.productos where datos->>'nombre' like 'Piloto %'"), 24);
-    assert.equal(await numero("select count(*) from public.variantes where datos->>'sku' like 'SK%'"), 48);
-    assert.equal(await numero("select precio_centavos from public.variantes where id='" + v00 + "'"), 1000);
-    assert.equal(
-      await consulta("select datos->'precios_especiales'->>'" + v00 + "' from public.clientes where id='" + c1 + "'"),
-      "900"
-    );
-    assert.equal(
-      await numero(
-        "select count(*) from jsonb_object_keys((select datos->'precios_especiales' from public.clientes where id='" +
-          c1 +
-          "'))"
-      ),
-      2
-    );
-    assert.equal(
-      await numero(
-        "select coalesce(sum(unidades),0) from public.movimientos where variante_id='" + v00 + "' and tipo='ajuste'"
-      ),
-      5
-    );
-    assert.equal(
-      await numero(
-        "select coalesce(sum(m.unidades),0) from public.movimientos m join public.variantes v on v.id=m.variante_id where v.datos->>'sku' like 'SK%'"
-      ),
-      (function () {
-        var t = 0;
-        for (var k = 0; k < 24; k++) t += 5 + k;
-        return t;
-      })()
-    );
-    // el vendedor (otro dispositivo) recibe todo, con categoría, precios especiales y existencias
-    await D2.S.sincronizar();
-    assert.equal(D2.D.producto(p0).categoria, "Sodas");
-    assert.equal(D2.D.cliente(c1).preciosEspeciales[v00], 900);
-    assert.equal(D2.D.variante(v00).variante.existencias, 5);
-    assert.equal(D2.D.variante(v00).variante.precio, 1000);
-    // repetir: nada nuevo, ninguna llamada de escritura
-    var antes = D1.srv.llamadas.length,
-      cuentaServidor = await numero("select count(*) from public.movimientos");
-    var r2 = await T.importar(datos, { catalogo: true, clientes: true, existencias: true }, {});
-    await D1.S.sincronizar();
-    assert.equal(r2.productos.nuevos + r2.clientes.nuevos + r2.existencias.nuevas, 0);
-    assert.equal(
-      D1.srv.llamadas.slice(antes).filter(function (l) {
-        return l.nombre !== "routero_cambios_desde";
-      }).length,
-      0
-    );
-    assert.equal(await numero("select count(*) from public.movimientos"), cuentaServidor);
-    assert.equal(await numero("select count(*) from public.productos where datos->>'nombre' like 'Piloto %'"), 24);
-  }
-);
 
 prueba(
   "Precio sin lista (20261126000200): el despacho (sin venta:cambiar_precio) vende una presentación sin precio de lista; el servidor real la marca 'sin_lista' y el cliente queda igual; el dueño la recibe; 0 y descuento se rechazan",

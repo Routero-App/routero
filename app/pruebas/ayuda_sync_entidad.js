@@ -1,7 +1,7 @@
 /* =====================================================================
    pruebas/ayuda_sync_entidad.js — Ayudas compartidas por las pruebas de sincronización por entidad
-   (no se ejecuta solo). IndexedDB falso con transacciones atómicas y el "mundo": contexto aislado que carga
-   los archivos REALES js/02-util.js, js/00-datos-semilla.js, js/01-almacen.js y js/04-sync-entidad.js.
+   (no se ejecuta solo). El "mundo": contexto aislado que carga los archivos REALES js/02-util.js, js/00-datos-semilla.js,
+   js/01-almacen.js y js/04-sync-entidad.js. Nada se guarda en el dispositivo: la copia vive en memoria y se llena del servidor.
    ===================================================================== */
 "use strict";
 var fs = require("fs"),
@@ -29,80 +29,15 @@ function pausa(ms) {
   });
 }
 
-/* ---------------- IndexedDB falso ---------------- */
-function crearIDB() {
-  var kv = new Map(),
-    idb = { kv: kv, transacciones: [], fallar: 0, lecturas: 0 };
-  idb.api = {
-    open: function () {
-      var req = {};
-      setTimeout(function () {
-        req.result = {
-          objectStoreNames: {
-            contains: function () {
-              return true;
-            },
-          },
-          createObjectStore: function () {},
-          transaction: function (nombre, modo) {
-            var tx = { error: null },
-              puestas = [];
-            tx.objectStore = function () {
-              return {
-                get: function (k) {
-                  var r = {};
-                  setTimeout(function () {
-                    r.result = kv.has(k) ? structuredClone(kv.get(k)) : undefined;
-                    r.onsuccess && r.onsuccess();
-                  });
-                  return r;
-                },
-                put: function (v, k) {
-                  puestas.push([k, structuredClone(v)]);
-                }, // la copia se toma al poner, como IndexedDB
-              };
-            };
-            setTimeout(function () {
-              if (modo !== "readwrite") return;
-              if (idb.fallar > 0) {
-                idb.fallar--;
-                tx.error = new Error("cuota excedida");
-                tx.onabort && tx.onabort();
-                return;
-              }
-              puestas.forEach(function (p) {
-                kv.set(p[0], p[1]);
-              }); // todo o nada
-              idb.transacciones.push(
-                puestas.map(function (p) {
-                  return p[0];
-                })
-              );
-              tx.oncomplete && tx.oncomplete();
-            });
-            return tx;
-          },
-        };
-        req.onupgradeneeded && req.onupgradeneeded();
-        req.onsuccess && req.onsuccess();
-      });
-      return req;
-    },
-  };
-  return idb;
-}
-
 /* ---------------- Mundo: contexto con la app real ---------------- */
 function nuevoMundo(opc) {
   opc = opc || {};
-  var idb = opc.idb || crearIDB(),
-    srv = opc.srv,
-    cerrojo = opc.cerrojo || { tomado: false };
+  var srv = opc.srv;
   var sesion =
     opc.sesion === undefined
       ? { rol: "dueno", empresaId: EMP, usuarioId: USR, nombre: "Ana", correo: "ana@x.com", empresa: "Empresa Uno" }
       : opc.sesion;
-  var m = { idb: idb, srv: srv, sesion: sesion, intervalos: [], cerrojo: cerrojo };
+  var m = { srv: srv, sesion: sesion, intervalos: [] };
   var ctx = {
     console: console,
     Promise: Promise,
@@ -131,20 +66,8 @@ function nuevoMundo(opc) {
       m.intervalos.push(f);
       return m.intervalos.length;
     },
-    indexedDB: idb.api,
     crypto: { randomUUID: randomUUID },
-    navigator: opc.sinCerrojo
-      ? {}
-      : {
-          onLine: true,
-          locks: {
-            request: function (n, o, cb) {
-              if (cerrojo.tomado) return Promise.resolve(cb(null));
-              cerrojo.tomado = true;
-              return cb({ name: n });
-            },
-          },
-        },
+    navigator: { onLine: true },
     document: {
       getElementById: function () {
         return null;
@@ -196,14 +119,12 @@ async function arrancar(m) {
 }
 // deja terminar el envío en segundo plano que dispara cada escritura (con la red como esté en ese momento)
 async function asentar(m) {
-  await m.D.guardarAhora();
   await m.S.sincronizar();
 }
-async function reposo(m) {
+async function reposo() {
   for (var i = 0; i < 20; i++) {
     await pausa(1);
   }
-  await m.D.guardarAhora();
 }
 function ops(m) {
   return m.D.cola().ops;
@@ -236,7 +157,6 @@ module.exports = {
   CHO: CHO,
   eq: eq,
   pausa: pausa,
-  crearIDB: crearIDB,
   nuevoMundo: nuevoMundo,
   arrancar: arrancar,
   asentar: asentar,

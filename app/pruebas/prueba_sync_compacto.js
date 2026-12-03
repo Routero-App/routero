@@ -350,7 +350,7 @@ prueba(
 );
 
 prueba(
-  "Interrupted (offline after page 1): the state is saved with the rows; the next sync resumes page 2 of the SAME snapshot",
+  "Interrupted (offline after page 1): the state stays in memory with the rows; the next sync resumes page 2 of the SAME snapshot",
   async function () {
     var srv = servidor(),
       m = mundo(srv),
@@ -366,14 +366,9 @@ prueba(
       return c;
     };
     m = A.nuevoMundo({ srv: srv });
-    await A.arrancar(m);
+    await assert.rejects(A.arrancar(m), /fetch/, "opening the company fails while the first read is incomplete");
     assert.ok(st(m) && !st(m).terminado);
-    A.eq(st(m).siguiente, { entidad: "movimientos", despues: null });
-    A.eq(
-      m.idb.kv.get("cola").compacto[EMP + "|" + USR].siguiente,
-      { entidad: "movimientos", despues: null },
-      "saved in IndexedDB with the page"
-    );
+    A.eq(st(m).siguiente, { entidad: "movimientos", despues: null }, "kept in memory with the page");
     assert.equal(
       m.D.cola().cursores[EMP + "|" + USR] || 0,
       0,

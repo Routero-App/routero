@@ -206,7 +206,7 @@ Supabase keeps automatic database backups. Before any risky migration, take a ma
 4. **Tell affected customers** by email what happened, what data was involved, and what they should do. If personal data was exposed, follow the notice duties in the Privacy Policy and applicable law, and get legal advice.
 5. **Write it down** in the Notion log: date, cause, fix, and how to stop it happening again.
 
-Remember: devices keep working offline, so a short server outage usually means delayed sync, not lost sales. Tell users not to sign out while work is waiting to sync.
+Remember: the web app is online only (nothing is kept on the device), so during a server outage nobody can sell until it is back. A change made just as the connection dropped waits in that tab and goes out when the connection returns; tell users not to close the tab while the chip shows pending changes.
 
 ## Routine checklists
 
@@ -248,6 +248,6 @@ Labels, trial and grace values in both manuals were checked against the code on 
 - [ ] Ask an accountant about sales tax: New York and Pennsylvania tax this kind of software; New Jersey generally doesn't
 - [x] Confirm the old `routero.netlify.app` site, which still had La Popular's data, is taken down (done Nov 23, 2026: all Netlify sites deleted)
 - [ ] In Supabase → Authentication → URL Configuration, confirm Site URL `https://app.routerodispatch.com` and redirect `app.routero://**`
-- [ ] Test on a real iPad and phone: sign in, sell offline, sync, print with Star PassPRNT and with System printer, deliveries with signature
+- [ ] Test on a real iPad and phone: sign in, sell, see the sale on a second device, print with Star PassPRNT and with System printer, deliveries with signature, what happens when the signal drops mid-sale
 - [ ] Agree on support response times (this manual suggests 2 business days for email, 10 for refunds)
 - [ ] Add screenshots to the User Manual using sample data only

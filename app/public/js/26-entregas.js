@@ -569,30 +569,24 @@
         cambios.firmaNombre = nombreFirma || quien;
       }
       try {
-        D.actualizarEntrega(v.id, cambios);
+        D.actualizarEntrega(v.id, cambios); // en memoria; la operación sale al servidor en el momento
       } catch (err) {
         ui.toast(LP.t("ent.evidencia_error"), { tipo: "aviso" });
         return false;
       }
-      return D.guardarAhora()
-        .then(function () {
-          ui.toast(LP.t("ent.entregadoToast", { ticket: v.ticket }));
-          pintar(el);
-          if (cobrar)
-            setTimeout(function () {
-              LP.pagosUI.registrar({
-                clienteId: v.clienteId,
-                ventaId: v.id,
-                alTerminar: function () {
-                  pintar(el);
-                },
-              });
-            }, 30);
-        })
-        .catch(function () {
-          ui.toast(LP.t("ent.evidencia_error"), { tipo: "aviso" });
-          return false;
-        });
+      ui.toast(LP.t("ent.entregadoToast", { ticket: v.ticket }));
+      pintar(el);
+      if (cobrar)
+        setTimeout(function () {
+          LP.pagosUI.registrar({
+            clienteId: v.clienteId,
+            ventaId: v.id,
+            alTerminar: function () {
+              pintar(el);
+            },
+          });
+        }, 30);
+      return true;
     }
     var botones = [
       { texto: LP.t("app.a") },

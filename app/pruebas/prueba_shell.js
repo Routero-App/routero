@@ -42,6 +42,7 @@ function cierto(c, m) {
 
 /* El orden esperado. Es una copia A PROPÓSITO de src/shell/scripts.ts: si alguien mueve una línea allí, esta prueba obliga a
    confirmarlo aquí. */
+var EN_CABECERA_PREFS = "js/02-preferencias.js";
 var EN_CABECERA = "js/18-accesibilidad.js";
 var TRAS_SPLASH = "js/00-splash.js";
 var ORDEN = [
@@ -81,7 +82,6 @@ var ORDEN = [
   "js/28-personalizar.js",
   "js/28-campos.js",
   "js/29-importar.js",
-  "js/29-traer-piloto.js",
   "js/30-reportes.js",
   "js/14-asistente.js",
   "js/vendor/supabase.js",
@@ -120,6 +120,7 @@ function leerLista() {
   };
   var bloque = /export const SCRIPTS[^=]*=\s*\[([\s\S]*?)\]/.exec(fuente);
   return {
+    SCRIPT_PREFERENCIAS: uno("SCRIPT_PREFERENCIAS"),
     SCRIPT_ACCESIBILIDAD: uno("SCRIPT_ACCESIBILIDAD"),
     SCRIPT_SPLASH: uno("SCRIPT_SPLASH"),
     SCRIPTS: bloque
@@ -131,10 +132,11 @@ function leerLista() {
 }
 
 var lista = leerLista();
-var todos = [lista.SCRIPT_ACCESIBILIDAD, lista.SCRIPT_SPLASH].concat(lista.SCRIPTS);
+var todos = [lista.SCRIPT_PREFERENCIAS, lista.SCRIPT_ACCESIBILIDAD, lista.SCRIPT_SPLASH].concat(lista.SCRIPTS);
 var pagina = leerIndex();
 
 prueba("la lista del esqueleto tiene los 52 scripts esperados, en el orden esperado", function () {
+  igual(lista.SCRIPT_PREFERENCIAS, EN_CABECERA_PREFS, "primer script de la cabecera:");
   igual(lista.SCRIPT_ACCESIBILIDAD, EN_CABECERA, "script de la cabecera:");
   igual(lista.SCRIPT_SPLASH, TRAS_SPLASH, "script del splash:");
   igual(Array.from(lista.SCRIPTS), ORDEN, "orden de carga:");
@@ -171,7 +173,12 @@ prueba("la página exportada carga exactamente esa lista, en ese orden", functio
     cabecera.indexOf('<script src="' + EN_CABECERA + '">') >= 0,
     EN_CABECERA + " debe ir en <head> (aplica los ajustes antes de pintar)"
   );
-  igual((cabecera.match(/<script\b/g) || []).length, 1, "scripts en <head>:");
+  cierto(
+    cabecera.indexOf('<script src="' + EN_CABECERA_PREFS + '">') >= 0 &&
+      cabecera.indexOf('<script src="' + EN_CABECERA_PREFS + '">') < cabecera.indexOf('<script src="' + EN_CABECERA + '">'),
+    EN_CABECERA_PREFS + " debe ir en <head> antes de la accesibilidad (lee los ajustes de la pestaña)"
+  );
+  igual((cabecera.match(/<script\b/g) || []).length, 2, "scripts en <head>:");
   cierto(
     pagina.indexOf('<script src="' + TRAS_SPLASH + '">') > pagina.indexOf('id="splash"'),
     TRAS_SPLASH + " debe ir después del marcado del splash"

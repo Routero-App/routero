@@ -55,13 +55,13 @@ const CABECERAS = {
   "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
 };
 
-/* Caché: build.js nombra los recursos compilados con un hash de su contenido (js/app.<hash>.js, js/accesibilidad.<hash>.js,
+/* Caché: build.js nombra los recursos compilados con un hash de su contenido (js/app.<hash>.js, js/cabecera.<hash>.js,
    js/splash.<hash>.js, js/eliminar-cuenta.<hash>.js, css/app.<hash>.css): un cambio produce otra URL, así que se pueden guardar un año sin volver a preguntar.
    Solo esos nombres; index.html y sw.js se revalidan siempre (no-cache) para que los dispositivos vean la versión nueva enseguida.
    Cloudflare Pages junta las cabeceras de todas las reglas que coinciden: Cache-Control solo aparece en estas reglas, nunca en "/*". */
 const INMUTABLE = "public, max-age=31536000, immutable",
   REVALIDAR = "no-cache";
-const PREFIJOS_HASH = ["/js/app.", "/js/accesibilidad.", "/js/splash.", "/js/eliminar-cuenta.", "/css/app."];
+const PREFIJOS_HASH = ["/js/app.", "/js/cabecera.", "/js/splash.", "/js/eliminar-cuenta.", "/css/app."];
 const REGLAS = { "/*": CABECERAS };
 PREFIJOS_HASH.forEach((p) => {
   REGLAS[p + "*"] = { "Cache-Control": INMUTABLE };

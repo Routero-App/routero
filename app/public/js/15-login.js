@@ -47,21 +47,9 @@ LP.login = (function () {
       c = String((e && (e.code || e.error_code)) || "");
     return /email not confirmed/i.test(t) || c === "email_not_confirmed";
   }
-  function cacheMembresias(usuario, valor) {
-    var clave = "routero:membresias:" + usuario;
-    try {
-      var legal = JSON.stringify(LP.legal && LP.legal.documentos ? LP.legal.documentos() : null);
-      if (valor !== undefined) localStorage.setItem(clave, JSON.stringify({ lista: valor, legal: legal }));
-      var registro = JSON.parse(localStorage.getItem(clave) || "null");
-      var lista = registro && registro.legal === legal ? registro.lista : null;
-      return Array.isArray(lista)
-        ? lista.filter(function (m) {
-            return m && m.empresa_id && m.empresa && m.rol;
-          })
-        : null;
-    } catch (e) {
-      return null;
-    }
+  /* sessionStorage de esta pestaña (js/02-preferencias.js): sin sesión, "anon"; con sesión, por hash de usuario. */
+  function pestana(uid) {
+    return LP.prefs.sesion(uid || null);
   }
   function reautenticar() {
     revisionSesion++;
@@ -69,7 +57,7 @@ LP.login = (function () {
     sesionAuth = null;
     sesion = null;
     membresias = [];
-    if (LP.a11y) LP.a11y.cambiarUsuario(null); // accesibilidad: vuelven los ajustes de la pantalla de login
+    LP.prefs.descargar(); // preferencias y accesibilidad: vuelven los ajustes de la pantalla de login
     LP.permisos.poner(null);
     if (LP.legal) LP.legal.cerrarSesion();
     pEntrar(LP.t("login.1"));
@@ -201,6 +189,35 @@ LP.login = (function () {
         }
       }, 30);
     return capa;
+  }
+  /** Pantalla armada con nodos del DOM (sin HTML como texto): cuerpo va antes del aviso de error, pie después. */
+  function pantallaNodos(titulo, cuerpo, pie) {
+    var el = pantalla(titulo, "", ""),
+      err = el.querySelector("#lg-error");
+    (cuerpo || []).forEach(function (n) {
+      err.parentNode.insertBefore(n, err);
+    });
+    if (pie && pie.length) {
+      var d = document.createElement("div");
+      d.className = "login-pie";
+      pie.forEach(function (n) {
+        d.appendChild(n);
+      });
+      err.parentNode.insertBefore(d, err.nextSibling);
+    }
+    return el;
+  }
+  function nodo(etiqueta, clase, texto) {
+    var n = document.createElement(etiqueta);
+    if (clase) n.className = clase;
+    if (texto !== undefined) n.textContent = texto;
+    return n;
+  }
+  function boton(texto, clase, alPulsar) {
+    var b = nodo("button", clase, texto);
+    b.type = "button";
+    b.onclick = alPulsar;
+    return b;
   }
   function error(t) {
     var e = capa && capa.querySelector("#lg-error");
@@ -663,11 +680,7 @@ LP.login = (function () {
       registrar(c, k, nom)
         .then(function (ses) {
           if (!ses) {
-            try {
-              localStorage.setItem("routero:empresa-pendiente", emp);
-            } catch (e) {
-              /* nada */
-            }
+            pestana().guardar("empresa-pendiente", emp);
             return pRevise(c, "login.1h");
           }
           sesionAuth = ses;
@@ -766,12 +779,7 @@ LP.login = (function () {
     redib = function () {
       pSinEmpresa();
     };
-    var pend = "";
-    try {
-      pend = localStorage.getItem("routero:empresa-pendiente") || "";
-    } catch (e) {
-      /* nada */
-    }
+    var pend = String(pestana().leer("empresa-pendiente") || "");
     var el = pantalla(
       LP.t("login.1q"),
       '<p class="sub mb">' +
@@ -812,9 +820,7 @@ LP.login = (function () {
           }
           if (!sesionAuth || sesionAuth.user.id !== actor) throw new Error(LP.t("sy.f"));
           return accion().then(function () {
-            try {
-              localStorage.removeItem("routero:empresa-pendiente");
-            } catch (e) {}
+            pestana().quitar("empresa-pendiente");
             return conSesion(sesionAuth);
           });
         })
@@ -892,10 +898,6 @@ LP.login = (function () {
     sesionAuth = ses;
     pantalla(LP.t("login.1w"), '<p class="sub">' + LP.t("login.1y") + "</p>");
     return (LP.legal ? LP.legal.antesDeSesion(cliente, ses.user.id, ses.user.email) : Promise.resolve(true))
-      .catch(function (e) {
-        if (esRed(e) && cacheMembresias(ses.user.id)) return true;
-        throw e;
-      })
       .then(function (si) {
         if (!vigente()) return null;
         if (!si) {
@@ -906,18 +908,7 @@ LP.login = (function () {
           pCodigoConSesion();
           return null;
         }
-        return cliente
-          .rpc("routero_mis_membresias")
-          .then(function (r) {
-            if (r.error) throw r.error;
-            if (vigente()) cacheMembresias(ses.user.id, r.data || []);
-            return r;
-          })
-          .catch(function (e) {
-            var guardadas = esRed(e) && cacheMembresias(ses.user.id);
-            if (guardadas && guardadas.length) return { data: guardadas };
-            throw e;
-          });
+        return cliente.rpc("routero_mis_membresias");
       })
       .then(function (r) {
         if (!r || !vigente()) return;
@@ -931,6 +922,12 @@ LP.login = (function () {
         membresias = Array.isArray(r.data) ? r.data : [];
         if (!membresias.length) return pSinEmpresa();
         if (membresias.length === 1) return elegir(membresias[0]);
+        // la empresa elegida en esta pestaña (al recargar no se vuelve a preguntar)
+        var elegida = pestana(ses.user.id).leer("empresa"),
+          m = membresias.filter(function (x) {
+            return x.empresa_id === elegida;
+          })[0];
+        if (m) return elegir(m);
         pElegir();
       })
       .catch(function (e) {
@@ -1006,8 +1003,9 @@ LP.login = (function () {
   }
   function elegir(m) {
     if (recuperando || !sesionAuth) return;
-    var user = sesionAuth.user;
-    sesion = {
+    var user = sesionAuth.user,
+      actor = sesionAuth;
+    var propia = (sesion = {
       rol: m.rol,
       perfil: m.perfil || null,
       empresaId: m.empresa_id,
@@ -1015,27 +1013,50 @@ LP.login = (function () {
       usuarioId: user.id,
       correo: user.email,
       nombre: nombreDe(user),
-    };
-    LP.permisos.poner(sesion);
-    if (LP.a11y) LP.a11y.cambiarUsuario(sesion.usuarioId); // accesibilidad propia de esta cuenta en este dispositivo
-    // Los datos locales son de ESTA empresa: base propia por empresa_id (nunca se ve nada de otra empresa ni del piloto)
-    return LP.datos.iniciar({ empresaId: m.empresa_id, nombre: m.empresa }).then(function () {
-      if (LP.pers && LP.pers.reiniciar) LP.pers.reiniciar(); // nada de la personalización de otra empresa
-      if (LP.marca.liberar) LP.marca.liberar();
-      aplicarMarcaServidor(m);
-      aplicarPersonalizacionServidor(m);
-      if (!LP.permisos.puede("config:empresa") && LP.datos.asistentePendiente()) LP.datos.terminarAsistente();
-      if (capa && capa.parentNode) capa.parentNode.removeChild(capa);
-      capa = null;
-      if (alListo) {
-        var f = alListo;
-        alListo = null;
-        f();
-      } else if (LP.ui) {
-        LP.marca.aplicar();
-        LP.ui.ir(LP.permisos.inicio());
-      }
     });
+    LP.permisos.poner(sesion);
+    pestana(user.id).guardar("empresa", m.empresa_id);
+    pantallaNodos(LP.t("login.1w"), [nodo("p", "sub", LP.t("login.cargando"))]);
+    // La copia en memoria es de ESTA empresa y nace vacía: antes de mostrar nada se trae todo del servidor
+    // (preferencias de la persona y datos de la empresa). Sin servidor no se entra: Routero solo funciona en línea.
+    return LP.datos
+      .iniciar({ empresaId: m.empresa_id, nombre: m.empresa })
+      .then(function () {
+        if (LP.pers && LP.pers.reiniciar) LP.pers.reiniciar(); // nada de la personalización de otra empresa
+        if (LP.marca.liberar) LP.marca.liberar();
+        aplicarMarcaServidor(m);
+        aplicarPersonalizacionServidor(m);
+        return LP.prefs.cargar(cliente, user.id);
+      })
+      .then(function () {
+        return LP.syncEntidad.abrir();
+      })
+      .then(function () {
+        if (sesionAuth !== actor || sesion !== propia) return; // mientras cargaba, alguien cerró sesión o cambió de empresa
+        if (!LP.permisos.puede("config:empresa") && LP.datos.asistentePendiente()) LP.datos.terminarAsistente();
+        if (capa && capa.parentNode) capa.parentNode.removeChild(capa);
+        capa = null;
+        if (alListo) {
+          var f = alListo;
+          alListo = null;
+          f();
+        } else if (LP.ui) {
+          LP.marca.aplicar();
+          LP.ui.ir(LP.permisos.inicio());
+        }
+        if (LP.ui && LP.ui.pintarChip) LP.ui.pintarChip();
+      })
+      .catch(function (e) {
+        if (sesionAuth !== actor || sesion !== propia) return;
+        if (/jwt|expired|401|PGRST30[12]/i.test(String(e.message) + e.code + e.status)) return reautenticar();
+        var reint = boton(LP.t("imp.p"), "btn btn-primario btn-enorme", function () {
+          elegir(m);
+        });
+        reint.id = "lg-reint";
+        var cerrar = boton(LP.t("leg.i"), "btn", salir);
+        cerrar.id = "lg-salir";
+        pantallaNodos(LP.t("login.1z"), [nodo("p", "texto-confirmar", msgError(e)), reint], [cerrar]);
+      });
   }
   /** La marca de la empresa (servidor) manda en todos sus dispositivos. */
   function aplicarMarcaServidor(m) {
@@ -1203,23 +1224,14 @@ LP.login = (function () {
     });
   function salir() {
     if (LP.legal) LP.legal.cerrarSesion();
-    try {
-      localStorage.removeItem("routero:empresa-pendiente");
-      localStorage.removeItem("lapopular:marca-cache");
-      localStorage.removeItem("lapopular:pers-cache");
-    } catch (e) {
-      /* nada */
-    } // nada de esta cuenta queda a la vista de la siguiente
     var fin = function () {
-      // Incluso si Auth no responde, no dejar credenciales de Routero en el equipo compartido.
+      // Incluso si Auth no responde, nada de esta cuenta queda en la pestaña para la siguiente persona.
       try {
-        localStorage.removeItem("routero-auth");
-        localStorage.removeItem("routero-auth-code-verifier");
-        localStorage.removeItem("routero-auth-user");
+        sessionStorage.clear();
       } catch (e) {
         /* almacenamiento no disponible */
       }
-      if (LP.a11y) LP.a11y.cambiarUsuario(null); // accesibilidad: la siguiente persona no hereda los ajustes de esta cuenta
+      LP.prefs.descargar(); // la siguiente persona no hereda idioma ni accesibilidad de esta cuenta
       LP.permisos.poner(null);
       location.reload();
     };
@@ -1230,17 +1242,18 @@ LP.login = (function () {
   function iniciar() {
     if (!activo) return Promise.resolve();
     if (!window.supabase || !window.supabase.createClient) return Promise.resolve();
-    try {
-      localStorage.removeItem("lapopular:marca-cache");
-      localStorage.removeItem("lapopular:pers-cache");
-    } catch (e) {
-      /* nada */
-    } // antes de entrar se ve "Routero", no la empresa de la vez anterior
     if (LP.pers && LP.pers.reiniciar) LP.pers.reiniciar();
     if (LP.marca && LP.marca.neutro) LP.marca.neutro(); // antes de entrar no se sabe de qué empresa es: "Routero"
     recuperando = /(?:^#|[&?])type=recovery(?:&|$)/.test(location.hash);
+    // La sesión de Auth vive en sessionStorage: muere con la pestaña y nunca queda en el disco del equipo compartido.
     cliente = window.supabase.createClient(cfg.url, cfg.publishableKey, {
-      auth: { storageKey: "routero-auth", persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+      auth: {
+        storageKey: "routero-auth",
+        storage: window.sessionStorage,
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+      },
     });
     var codigo = "",
       h =

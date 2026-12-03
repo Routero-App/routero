@@ -66,6 +66,6 @@ No basta subir el cambio a `prod` para activar el proceso: requiere desplegar la
 
 ## Pruebas
 
-Node: núcleo Edge simulado, orden Storage → datos → Auth, recuperación, autenticación, token del actor y limpieza local. SQL: propietario/último gestor, aislamiento, evidencia con vencimiento, lease, datos con dependencias y separación empresa/cuenta. Chrome: index/dist, página pública, confirmaciones/cancelación, bloqueo del último gestor, vendedor con acceso a su cuenta y limpieza IndexedDB; Auth y Edge siempre simulados.
+Node: núcleo Edge simulado, orden Storage → datos → Auth, recuperación, autenticación, token del actor y limpieza de la pestaña (nada queda en el dispositivo). SQL: propietario/último gestor, aislamiento, evidencia con vencimiento, lease, datos con dependencias y separación empresa/cuenta. Chrome: index/dist, página pública, confirmaciones/cancelación, bloqueo del último gestor, vendedor con acceso a su cuenta y limpieza IndexedDB; Auth y Edge siempre simulados.
 
 Fuentes técnicas: https://supabase.com/docs/guides/auth/managing-user-data · https://supabase.com/docs/reference/javascript/auth-admin-deleteuser · https://supabase.com/docs/reference/javascript/storage-from-copy · https://supabase.com/docs/reference/javascript/storage-from-move · https://supabase.com/docs/reference/javascript/storage-from-remove .

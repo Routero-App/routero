@@ -1,7 +1,7 @@
 /* =====================================================================
    99-arranque.js — Arranque de la aplicación
-   1) carga los datos  2) revisa si volvemos de Star PassPRNT
-   3) dibuja la pantalla  4) registra el service worker (solo en http/https)
+   1) prepara el almacén en memoria  2) inicio de sesión de Routero (js/15-login.js trae la empresa del servidor antes de seguir)
+   3) revisa si volvemos de Star PassPRNT  4) dibuja la pantalla  5) registra el service worker (solo en http/https)
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
 LP.VERSION = "1.4.0-perfiles";
@@ -13,30 +13,22 @@ LP.VERSION = "1.4.0-perfiles";
     LP.syncEntidad
       .iniciar()
       .then(function () {
-        // Modo Routero: los datos locales son de cada empresa y se abren al elegirla (js/15-login.js); antes de eso no hay nada cargado
+        // Modo Routero: la copia en memoria es de cada empresa y se llena al elegirla (js/15-login.js); antes de eso no hay nada
         return LP.login.activo ? LP.datos.iniciarSinEmpresa() : LP.datos.iniciar();
       })
-      .then(function (motor) {
-        // Modo Routero (opcional): espera el inicio de sesión; si está apagado, sigue de inmediato
-        return LP.login.iniciar().then(function () {
-          return LP.login.activo ? LP.datos.motor() : motor;
-        });
+      .then(function () {
+        // Modo Routero: espera el inicio de sesión y la primera lectura del servidor; sin configuración de Supabase sigue de inmediato
+        return LP.login.iniciar();
       })
-      .then(function (motor) {
+      .then(function () {
         LP.impresion.revisarRegreso();
         LP.marca.aplicar();
         LP.pers.refrescar();
         LP.ui.iniciar();
         LP.login.alMostrar();
         if (LP.asistente) LP.asistente.iniciar();
-        document.body.classList.add("listo");
-        if (motor === "memoria") {
-          LP.ui.avisar(LP.t("arr.1"), LP.t("arr.2"));
-        }
+        document.body.classList.add("listo"); // sin inicio de sesión (modo local) el indicador de estado ya dice que nada se guarda
         registrarSW();
-        LP.syncEntidad.abrir().catch(function (e) {
-          LP.ui.avisar(e.message, LP.t("arr.3"));
-        });
       })
       .catch(function (e) {
         document.body.classList.add("error-arranque");
@@ -46,14 +38,15 @@ LP.VERSION = "1.4.0-perfiles";
       });
   }
 
-  /** PWA: funciona sin internet una vez abierta. No aplica a file:// ni a dist/index.html. */
+  /** PWA: el service worker guarda los archivos de la app (no los datos) para abrir rápido e instalar en el inicio.
+      No aplica a file:// ni a dist/index.html. */
   function registrarSW() {
     if (window.LP_SIN_SW) return;
     if (LP.nativo && LP.nativo.activo) return; // app de las tiendas: los archivos ya van dentro del paquete (ver 17-nativo.js)
     if (!("serviceWorker" in navigator)) return;
     if (!/^https?:$/.test(location.protocol)) return;
     navigator.serviceWorker.register("sw.js").catch(function () {
-      /* sin modo sin conexión: la app sigue funcionando */
+      /* sin caché de archivos: la app sigue funcionando */
     });
   }
 

@@ -149,10 +149,11 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   paso("Cuatro pasos: marca, módulos y catálogo vacío; no se crean vendedores, zonas ni camiones");
   await pg.screenshot({ path: path.join(CAP, `${nombre}-marca-inicio.png`) });
 
-  // it does not appear again on reload
+  // it does not come back while moving around the app (local mode keeps nothing across a reload: see e2e_plantillas for the
+  // Routero mode, where the server remembers the company was set up)
   await pg.waitForTimeout(600);
-  await pg.reload();
-  await pg.waitForSelector("body.listo");
+  await ir("ventas");
+  await ir("inicio");
   await pg.waitForTimeout(400);
   assert.ok(
     (await pg.locator("#as-nombre").count()) === 0 &&
@@ -162,7 +163,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     await pg.evaluate(() => getComputedStyle(document.querySelector(".barra")!).backgroundColor),
     "rgb(11, 61, 46)"
   );
-  paso("Al recargar: sin asistente y con la marca aplicada desde el arranque");
+  paso("Al cambiar de pantalla: sin asistente y con la marca aplicada");
 
   // empty catalog → add 1 product → sell
   await ir("catalogo");

@@ -31,7 +31,9 @@ function leer(f) {
   return fs.readFileSync(path.join(RAIZ, f), "utf8");
 }
 
-/* A vm "browser" with the i18n core, js/recibo.js and js/12-impresion-sistema.js; localStorage is a plain object. */
+/* A vm "browser" with the i18n core, js/02-preferencias.js (LP.prefs, no session: the tab's sessionStorage), js/recibo.js and
+   js/12-impresion-sistema.js; sessionStorage is a plain object keyed as the app keys it ("routero:anon:<pref>"). */
+var CLAVE_PREF = "routero:anon:impresion";
 function cargar(guardado) {
   var ls = guardado || {};
   var ctx = {
@@ -40,19 +42,23 @@ function cargar(guardado) {
     Promise: Promise,
     setTimeout: setTimeout,
     Intl: Intl,
-    localStorage: {
+    Math: Math,
+    sessionStorage: {
       getItem: function (k) {
         return Object.prototype.hasOwnProperty.call(ls, k) ? ls[k] : null;
       },
       setItem: function (k, v) {
         ls[k] = String(v);
       },
+      removeItem: function (k) {
+        delete ls[k];
+      },
     },
   };
   ctx.window = ctx;
   vm.createContext(ctx);
   require("./ayuda_i18n").preparar(ctx, "en");
-  ["public/js/recibo.js", "public/js/12-impresion-sistema.js"].forEach(function (f) {
+  ["public/js/02-preferencias.js", "public/js/recibo.js", "public/js/12-impresion-sistema.js"].forEach(function (f) {
     vm.runInContext(leer(f), ctx, { filename: f });
   });
   return { LP: ctx.LP, ls: ls };
@@ -216,31 +222,23 @@ prueba("text is escaped in the injected markup", function () {
   cierto(h.indexOf("<img src=x") < 0 && h.indexOf("&lt;img src=x onerror=&quot;") >= 0, h.slice(0, 200));
 });
 
-prueba("method preference: default = current behaviour (company setting), then this device's choice", function () {
+prueba("method preference: default = current behaviour (company setting), then the person's choice", function () {
   var x = cargar(),
     P = x.LP.impresionSistema;
   igual(P.preferencias(conf()), { metodo: "passprnt", papel: "80", guardado: false }, "default PassPRNT, 80 mm");
   igual(P.metodo(conf({ metodo: "navegador" })), "sistema", "old 'From the browser' setting = system printer");
   P.guardar({ metodo: "sistema", papel: "58" });
-  igual(
-    JSON.parse(x.ls["routero:impresion"]),
-    { metodo: "sistema", papel: "58" },
-    "stored in localStorage on this device"
-  );
+  igual(JSON.parse(x.ls[CLAVE_PREF]), { metodo: "sistema", papel: "58" }, "stored as the preference (no session: this tab)");
   igual(P.preferencias(conf()), { metodo: "sistema", papel: "58", guardado: true });
   P.guardar({ metodo: "passprnt" });
-  igual(P.metodo(conf({ metodo: "navegador" })), "passprnt", "the device choice wins over the company setting");
+  igual(P.metodo(conf({ metodo: "navegador" })), "passprnt", "the person's choice wins over the company setting");
   igual(P.papel(conf()), "58", "paper kept when only the method changes");
   P.guardar({ metodo: "bluetooth", papel: "a4" });
-  igual(
-    JSON.parse(x.ls["routero:impresion"]),
-    { metodo: "passprnt", papel: "80" },
-    "invalid values ignored / normalised"
-  );
+  igual(JSON.parse(x.ls[CLAVE_PREF]), { metodo: "passprnt", papel: "80" }, "invalid values ignored / normalised");
 });
 
-prueba("method preference is per device: never part of the company config or the synced copy", function () {
-  var x = cargar({ "routero:impresion": "{not json" }),
+prueba("method preference is per person: never part of the company config or the synced copy", function () {
+  var x = cargar({ "routero:anon:impresion": "{not json" }),
     P = x.LP.impresionSistema;
   igual(P.metodo(conf()), "passprnt", "corrupt value → default");
   var c = conf(),
@@ -248,7 +246,7 @@ prueba("method preference is per device: never part of the company config or the
   P.guardar({ metodo: "sistema", papel: "carta" });
   igual(JSON.stringify(c), antes, "config untouched");
   cierto(
-    !/impresionSistema\.guardar|routero:impresion/.test(
+    !/impresionSistema\.guardar|"impresion"/.test(
       leer("public/js/01-almacen.js") + leer("public/js/04-sync-entidad.js")
     ),
     "not synced"
@@ -256,7 +254,7 @@ prueba("method preference is per device: never part of the company config or the
   cierto(
     /LP\.impresionSistema\.guardar\(/.test(leer("public/js/28-config.js")) &&
       !/i\.metodo = el\.querySelector/.test(leer("public/js/28-config.js")),
-    "Settings saves the method on the device, not in the config"
+    "Settings saves the method as the person's preference, not in the config"
   );
 });
 

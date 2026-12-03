@@ -529,7 +529,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   pg.on("pageerror", (e) => errores.push(String(e)));
   await pg.goto(url);
   await pg.waitForSelector("body.listo");
-  assert.equal(await pg.evaluate(() => localStorage.getItem("routero:idioma")), null);
+  assert.equal(await pg.evaluate(() => sessionStorage.getItem("routero:anon:idioma")), null);
   assert.equal(await pg.evaluate(() => LP.i18n.idioma()), "en");
   assert.equal(await pg.evaluate(() => document.documentElement.lang), "en");
   assert.ok((await pg.title()).endsWith("· Sales"), await pg.title());
@@ -653,7 +653,9 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   );
   await pg.selectOption("#ci-idioma", "es");
   await pg.waitForTimeout(500);
-  assert.equal(await pg.evaluate(() => localStorage.getItem("routero:idioma")), "es");
+  // local mode (no session): the choice lives in this tab's sessionStorage, never in localStorage
+  assert.equal(await pg.evaluate(() => sessionStorage.getItem("routero:anon:idioma")), '"es"');
+  assert.equal(await pg.evaluate(() => localStorage.length), 0);
   assert.ok(
     (await pg.evaluate(() => document.documentElement.lang)) === "es" && (await pg.title()).endsWith("· Ventas"),
     await pg.title()
@@ -703,7 +705,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   await pg.selectOption("#ci-idioma", "en");
   await pg.waitForTimeout(400);
   assert.ok((await pg.evaluate(() => LP.i18n.idioma())) === "en" && (await pg.title()).endsWith("· Sales"));
-  paso("La elección persiste al recargar (localStorage routero:idioma) y se puede volver a inglés");
+  paso("La elección persiste al recargar en la misma pestaña (sessionStorage) y se puede volver a inglés");
   await ctx.close();
 
   // ---------------- A2) full tour in English: no Spanish (iPad and phone) ----------------
@@ -721,7 +723,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   await pg2.goto(url);
   await pg2.waitForSelector("#lg-correo");
   // L.nuevo() sets Spanish by default (like the other tours): here it starts from English, the app's default value
-  await pg2.evaluate(() => localStorage.setItem("routero:idioma", "en"));
+  await pg2.evaluate(() => sessionStorage.setItem("routero:anon:idioma", '"en"'));
   await pg2.reload();
   await pg2.waitForFunction(
     () => document.querySelector(".login-titulo") && document.querySelector(".login-titulo")!.textContent === "Sign in"
@@ -738,7 +740,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   await pg2.waitForTimeout(400);
   assert.equal(await pg2.evaluate(() => document.querySelector(".login-titulo")!.textContent), "Entrar");
   assert.ok(
-    (await pg2.evaluate(() => localStorage.getItem("routero:idioma"))) === "es" &&
+    (await pg2.evaluate(() => sessionStorage.getItem("routero:anon:idioma"))) === '"es"' &&
       (await pg2.title()).endsWith("Ventas")
   );
   assert.equal(await pg2.evaluate(() => (document.querySelector("#lg-idioma") as HTMLSelectElement).value), "es");

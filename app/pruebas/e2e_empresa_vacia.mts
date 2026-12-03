@@ -66,7 +66,11 @@ async function texto_catalogo(pg: Page): Promise<string> {
   return pg.innerText("#contenido");
 }
 
-const NOMBRES_BASES = async () => (await indexedDB.databases()).map((d) => d.name as string);
+/** nothing on the device: no IndexedDB databases and nothing in localStorage, ever */
+const EN_DISCO = async () => ({
+  bases: (await indexedDB.databases()).map((d) => d.name as string),
+  local: localStorage.length,
+});
 
 async function correr(nombre: string, url: string, nav: Browser): Promise<void> {
   let n = 0;
@@ -195,17 +199,12 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
       enviadas(falso).length === antes
   );
   paso("Lo real creado antes sobrevive al cargar y borrar el material de prueba (que no manda nada al servidor)");
-  let bases = await pg.evaluate(NOMBRES_BASES);
-  assert.ok(
-    !bases.includes("lapopular") && bases.filter((b) => b.startsWith("routero-emp-")).length === 1,
-    JSON.stringify(bases)
-  );
-  assert.equal(await pg.evaluate(() => localStorage.getItem("lapopular:marca-cache")), null);
+  assert.deepEqual(await pg.evaluate(EN_DISCO), { bases: [], local: 0 }, "nothing is written to the device");
 
   // ---- 4) another company on the same device ----
   await pg.click("#btn-salir");
   await pg.waitForSelector("#lg-correo");
-  assert.equal(await pg.evaluate(() => localStorage.getItem("routero:empresa-pendiente")), null);
+  assert.equal(await pg.evaluate(() => sessionStorage.length + localStorage.length), 0, "sign-out leaves the tab empty");
   await crear_empresa(pg, url, "Ferretería Dos", "dos@x.com");
   assert.equal(await pg.evaluate(() => LP.datos.config().marca.nombre), "Ferretería Dos");
   assert.ok(
@@ -218,13 +217,9 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   await ir(pg, "#/inicio", "#mp-vacia");
   assert.ok(!(await pg.innerText("body")).includes("Este dispositivo guarda datos de otra empresa"));
   await pg.screenshot({ path: path.join(CAP, `${nombre}-vacia-segunda.png`) });
-  bases = await pg.evaluate(NOMBRES_BASES);
-  assert.ok(
-    bases.filter((b) => b.startsWith("routero-emp-")).length === 2 && !bases.includes("lapopular"),
-    JSON.stringify(bases)
-  );
+  assert.deepEqual(await pg.evaluate(EN_DISCO), { bases: [], local: 0 });
   paso(
-    "Cerrar sesión y crear otra empresa en el mismo dispositivo: vacía, con su nombre, sin nada de la primera (dos bases distintas, ninguna 'lapopular')"
+    "Cerrar sesión y crear otra empresa en el mismo dispositivo: vacía, con su nombre, sin nada de la primera (y nada en el dispositivo)"
   );
 
   // ---- 5) back to the first ----
@@ -233,7 +228,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   await entrar_y_esperar(pg, url, "luna@x.com");
   assert.equal(await pg.evaluate(() => LP.datos.config().marca.nombre), "Panadería Luna");
   assert.deepEqual(await filas_clientes(pg), ["Público en general", "Cliente Real"]);
-  paso("Volver a la primera empresa: conserva lo suyo (Cliente Real) y nada de la segunda");
+  paso("Volver a la primera empresa: lo suyo (Cliente Real) vuelve del servidor y nada de la segunda");
   assert.ok(!falso.externas.length, JSON.stringify(falso.externas.slice(0, 5)));
   assert.ok(!errores.length, `Errores de consola: ${JSON.stringify(errores.slice(0, 5))}`);
   paso("0 peticiones a otros servidores y 0 errores de consola");

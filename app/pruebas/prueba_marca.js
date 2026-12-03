@@ -34,18 +34,6 @@ function contexto(op) {
     Math: Math,
     JSON: JSON,
   };
-  if (op.almacen)
-    ctx.localStorage = {
-      getItem: function (k) {
-        return Object.prototype.hasOwnProperty.call(op.almacen, k) ? op.almacen[k] : null;
-      },
-      setItem: function (k, v) {
-        op.almacen[k] = String(v);
-      },
-      removeItem: function (k) {
-        delete op.almacen[k];
-      },
-    };
   if (op.sinAsistente) ctx.LP_SIN_ASISTENTE = true;
   ctx.window = ctx;
   vm.createContext(ctx);
@@ -78,43 +66,6 @@ prueba("La Popular existente: completarConfig deja la marca igual a lo que estab
     igual(LP.marca.titulo(LP.datos.config()), "La Popular · Ventas");
   });
 });
-prueba("Config guardada de antes (sin marca) se completa sin pisar lo existente", function () {
-  var alm = {},
-    LP = contexto({ almacen: alm, sinAsistente: true });
-  return LP.datos
-    .iniciar()
-    .then(function () {
-      var c = LP.datos.config();
-      delete c.marca;
-      c.empresa.nombre = "Otra Distribuidora";
-      c.empresa.telefono = "555 111 2222";
-      LP.datos.guardarConfig(c);
-      return LP.datos.guardarAhora();
-    })
-    .then(function () {
-      var LP2 = contexto({ almacen: alm, sinAsistente: true });
-      return LP2.datos.iniciar().then(function () {
-        var m = LP2.datos.config().marca;
-        igual(
-          [m.nombre, m.nombreCorto, m.telefono, m.colorPrincipal],
-          ["Otra Distribuidora", "Otra", "555 111 2222", "#12263F"]
-        );
-        m.colorPrincipal = "#003366";
-        m.eslogan = "";
-        LP2.datos.guardarConfig(LP2.datos.config());
-        return LP2.datos.guardarAhora().then(function () {
-          var LP3 = contexto({ almacen: alm, sinAsistente: true });
-          return LP3.datos.iniciar().then(function () {
-            igual(
-              [LP3.datos.config().marca.colorPrincipal, LP3.datos.config().marca.eslogan],
-              ["#003366", ""],
-              "lo editado se conserva"
-            );
-          });
-        });
-      });
-    });
-});
 prueba("Instalación nueva y vacía: sin catálogo ni datos de La Popular, con asistente pendiente", function () {
   var LP = contexto();
   return LP.datos.iniciar().then(function () {
@@ -137,22 +88,6 @@ prueba("Instalación nueva y vacía: sin catálogo ni datos de La Popular, con a
     LP.datos.terminarAsistente();
     cierto(!LP.datos.asistentePendiente());
   });
-});
-prueba("Instalación nueva: la semilla no se vuelve a agregar sola al reabrir", function () {
-  var alm = {},
-    LP = contexto({ almacen: alm });
-  return LP.datos
-    .iniciar()
-    .then(function () {
-      return LP.datos.guardarAhora();
-    })
-    .then(function () {
-      var LP2 = contexto({ almacen: alm });
-      return LP2.datos.iniciar().then(function () {
-        igual(LP2.datos.productos().length, 0);
-        cierto(LP2.datos.asistentePendiente(), "sigue pendiente");
-      });
-    });
 });
 prueba("Contraste WCAG", function () {
   var M = contexto({ sinAsistente: true }).marca;

@@ -1,5 +1,6 @@
 /* Load order of the app's classic scripts (they share the global LP). Same order as the old index.html:
    utilidades → semilla → datos → recibos → interfaz → pantallas → arranque. Paths are relative to public/. */
+export const SCRIPT_PREFERENCIAS: string = "js/02-preferencias.js"; // in <head>, first: LP.prefs (sessionStorage of the tab + the person's preferences)
 export const SCRIPT_ACCESIBILIDAD: string = "js/18-accesibilidad.js"; // in <head>: applies saved accessibility settings before paint
 export const SCRIPT_SPLASH: string = "js/00-splash.js"; // right after the splash markup (CSP: no inline scripts)
 export const SCRIPTS: readonly string[] = [
@@ -39,7 +40,6 @@ export const SCRIPTS: readonly string[] = [
   "js/28-personalizar.js",
   "js/28-campos.js",
   "js/29-importar.js",
-  "js/29-traer-piloto.js",
   "js/30-reportes.js",
   "js/14-asistente.js",
   "js/vendor/supabase.js",

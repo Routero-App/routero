@@ -9,9 +9,6 @@ LP.cuenta = (function () {
   function sesion() {
     return LP.login && LP.login.sesion();
   }
-  function clave(u) {
-    return "routero:borrado:" + u;
-  }
   async function pedir(sb, solicitud) {
     var guardada = await sb.auth.getSession();
     if (guardada.error || !guardada.data.session) throw new Error(LP.t("cuenta.reent"));
@@ -36,14 +33,8 @@ LP.cuenta = (function () {
       throw new Error(mensaje);
     }
     if (!r.data || !r.data.id || !Array.isArray(r.data.locales)) throw new Error(LP.t("cuenta.incomp"));
-    // Guardar antes de limpiar: una interrupción del navegador se puede recuperar tras volver a entrar.
-    var trabajo = { id: r.data.id, locales: r.data.locales, tipo: solicitud.tipo, usuario: actor };
-    try {
-      localStorage.setItem(clave(actor), JSON.stringify(trabajo));
-    } catch (e) {
-      /* la solicitud sigue persistida en el servidor */
-    }
-    return trabajo;
+    // La solicitud queda en el servidor; en este equipo no hay nada guardado que limpiar después.
+    return { id: r.data.id, locales: r.data.locales, tipo: solicitud.tipo, usuario: actor };
   }
   function limpiar(t) {
     return LP.borradoLocal(t);
@@ -86,22 +77,6 @@ LP.cuenta = (function () {
       be.onclick = function () {
         confirmar("empresa", el);
       };
-    var pendiente;
-    try {
-      pendiente = s && JSON.parse(localStorage.getItem(clave(s.usuarioId)) || "null");
-    } catch (e) {
-      /* nada */
-    }
-    if (pendiente) {
-      el.querySelector("#cu-estado").textContent = LP.t("cuenta.pend");
-      var b = document.createElement("button");
-      b.className = "btn";
-      b.textContent = LP.t("cuenta.reint");
-      b.onclick = function () {
-        terminar(pendiente, el);
-      };
-      el.appendChild(b);
-    }
   }
   function confirmar(tipo, raiz) {
     var s = sesion();

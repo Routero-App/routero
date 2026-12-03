@@ -172,37 +172,13 @@ async function main() {
   console.log(
     "✓ Endpoint: getUser real, worker protegido, identidad derivada del JWT y respuesta aceptada sin afirmar completado"
   );
-  var datos = {
-      "routero:emp:e:config": "datos",
-      "routero:emp:otra:cola": "pendientes",
-      "routero:perfil:e:u": "perfil",
-      "routero:membresias:u": "mem",
-      "lapopular:clientes": "piloto",
-      "routero:borrado:u": "job",
-    },
-    borradas = [];
-  var local = {
-    get length() {
-      return Object.keys(datos).length;
-    },
-    key: (i) => Object.keys(datos)[i],
-    removeItem: (k) => {
-      delete datos[k];
-    },
-    setItem: (k, v) => {
-      datos[k] = v;
-    },
-    getItem: (k) => datos[k] || null,
-  };
+  var sesionTab = { "routero-auth": "jwt", "routero:1a2b3c4d:empresa": "e" },
+    llamadasLocal = [];
   var ctx = {
     console: console,
-    localStorage: local,
-    indexedDB: {
-      deleteDatabase: function (n) {
-        borradas.push(n);
-        var r = {};
-        setTimeout(() => r.onsuccess(), 0);
-        return r;
+    sessionStorage: {
+      clear: function () {
+        Object.keys(sesionTab).forEach((k) => delete sesionTab[k]);
       },
     },
     LP: {
@@ -210,19 +186,19 @@ async function main() {
       ui: {},
       util: { esc: (s) => String(s) },
       permisos: {},
+      prefs: {
+        descargar: function () {
+          llamadasLocal.push("descargar");
+        },
+      },
       syncEntidad: {
         detener: function () {
-          llamadas.push("detener");
+          llamadasLocal.push("detener");
         },
       },
       datos: {
-        cerrarParaBorrado: async () => {
-          llamadas.push("cerrar");
-        },
-      },
-      fotosStorage: {
-        borrarDeEmpresas: async function (ids) {
-          assert.deepStrictEqual(Array.from(ids), ["e"]);
+        iniciarSinEmpresa: async () => {
+          llamadasLocal.push("vaciar");
         },
       },
     },
@@ -232,11 +208,9 @@ async function main() {
   require("./ayuda_i18n").preparar(ctx);
   vm.runInContext(fs.readFileSync(path.join(raiz, "public/js/17-borrado-local.js"), "utf8"), ctx);
   await ctx.LP.borradoLocal({ locales: ["e"], usuario: "u", tipo: "empresa" });
-  assert.deepStrictEqual(borradas, ["routero-emp-e"]);
-  assert(datos["lapopular:clientes"]);
-  assert(datos["routero:emp:otra:cola"]);
-  assert(!datos["routero:emp:e:config"]);
-  console.log("✓ Limpieza de empresa: cierra almacenamiento/sync, borra su copia y conserva piloto y otra empresa");
+  assert.deepStrictEqual(llamadasLocal, ["detener", "vaciar", "descargar"]);
+  assert.deepStrictEqual(Object.keys(sesionTab), [], "nothing of this tab survives (session, chosen company)");
+  console.log("✓ Limpieza: detiene la sincronización, vacía la memoria y limpia la pestaña (nada queda en el dispositivo)");
   vm.runInContext(fs.readFileSync(path.join(raiz, "public/js/17-cuenta.js"), "utf8"), ctx);
   var invocaciones = [];
   var sb = {
@@ -256,10 +230,10 @@ async function main() {
   };
   await assert.rejects(ctx.LP.cuenta.pedir(sb, { tipo: "cuenta", usuario: "otra" }), /sesión cambió/);
   assert.strictEqual(invocaciones.length, 0);
-  await ctx.LP.cuenta.pedir(sb, { tipo: "cuenta", usuario: "u", confirmacion: "ELIMINAR MI CUENTA" });
+  var trabajo = await ctx.LP.cuenta.pedir(sb, { tipo: "cuenta", usuario: "u", confirmacion: "ELIMINAR MI CUENTA" });
   assert.strictEqual(invocaciones[0].headers.Authorization, "Bearer token-actor");
-  assert(JSON.parse(datos["routero:borrado:u"]).id === "job");
-  console.log("✓ Cliente: captura token del actor, rechaza cambio de cuenta y persiste limpieza recuperable");
+  assert.strictEqual(trabajo.id, "job");
+  console.log("✓ Cliente: captura token del actor, rechaza cambio de cuenta y devuelve la solicitud aceptada");
 }
 main().catch((e) => {
   console.error("✗ " + e.stack);

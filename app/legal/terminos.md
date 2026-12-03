@@ -57,7 +57,7 @@ We may suspend access, only to the extent necessary, if there is unlawful use, a
 - The business owner can delete the business in the app (Settings → My account), or by emailing {{correoPrivacidad}}. We delete the business data within 30 days, and copies in backups are overwritten within 30 more days. Records we must keep by law are kept as described in the Privacy Policy.
 
 ### 9. Availability and your records
-Routero is provided "as is" and "as available". We make reasonable efforts to keep it running and secure, but we do not promise uninterrupted or error-free service. Copies of your data on your device work offline and may be out of date until they sync; check pending changes before relying on them.
+Routero is provided "as is" and "as available". We make reasonable efforts to keep it running and secure, but we do not promise uninterrupted or error-free service. The web app needs an internet connection: your data lives on our servers, nothing is kept on your device, and a change that could not reach the server is not saved (the app tells you). Offline use is planned for the iPad and Android apps and is not available yet.
 
 Routero is a business tool. It is not legal, tax or accounting advice and does not certify tax documents. Check prices, taxes, stock and receipts before using them.
 
@@ -153,7 +153,7 @@ Podemos suspender el acceso, solo en lo necesario, si hay uso ilícito, abuso o 
 - El dueño del negocio puede eliminarlo en la app (Configuración → Mi cuenta) o escribiendo a {{correoPrivacidad}}. Borramos los datos del negocio dentro de 30 días y las copias de respaldo se sobrescriben dentro de otros 30 días. Los registros que la ley nos obliga a guardar se conservan como indica la Política de privacidad.
 
 ### 9. Disponibilidad y sus registros
-Routero se presta "tal cual" y "según disponibilidad". Hacemos esfuerzos razonables para mantenerlo en funcionamiento y seguro, pero no prometemos un servicio sin interrupciones ni errores. Las copias de sus datos en su dispositivo funcionan sin conexión y pueden estar desactualizadas hasta que se sincronicen; revise los cambios sin sincronizar antes de confiar en ellas.
+Routero se presta "tal cual" y "según disponibilidad". Hacemos esfuerzos razonables para mantenerlo en funcionamiento y seguro, pero no prometemos un servicio sin interrupciones ni errores. La aplicación web necesita conexión a internet: sus datos viven en nuestros servidores, nada se guarda en su dispositivo y un cambio que no llegó al servidor no queda guardado (la app se lo indica). El uso sin conexión está previsto para las apps de iPad y Android y todavía no está disponible.
 
 Routero es una herramienta de trabajo. No es asesoría legal, tributaria ni contable, y no certifica documentos fiscales. Verifique precios, impuestos, existencias y recibos antes de usarlos.
 

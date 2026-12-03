@@ -144,7 +144,6 @@ async function main(): Promise<void> {
           foto: png,
           variantes: [{ tamano: "Unidad", foto: png, precio: 100, existencias: 0 }],
         });
-        await LP.datos.guardarAhora();
         await LP.syncEntidad.sincronizar();
         return { p: p.id, v: p.variantes[0].id };
       }, PNG);
@@ -152,7 +151,6 @@ async function main(): Promise<void> {
       await p1.evaluate(async () => {
         fsrv.perder = false;
         await LP.syncEntidad.sincronizar();
-        await LP.datos.guardarAhora();
       });
       await p1.waitForFunction(() => LP.datos.cola().ops.length === 0);
       const estado = await p1.evaluate(() => fsrv);
@@ -180,21 +178,34 @@ async function main(): Promise<void> {
       await p2.click("#prueba-foto img");
       await p2.waitForSelector(".foto-visor img");
       await p2.locator(".modal .modal-x").click();
-      await p2.evaluate(() => fsrv.descargas);
-      // Reloading the page drops memory; it only keeps the account's IndexedDB copy.
+      const descargadas: number = await p2.evaluate(() => fsrv.descargas);
+      assert.ok(descargadas >= 1);
+      // The downloaded copy lives in memory only: a second load of the same reference is served from memory (no new download)...
+      assert.equal(await p2.evaluate((ref) => LP.fotosStorage.cargar(ref), referencia), PNG);
+      assert.equal(await p2.evaluate(() => fsrv.descargas), descargadas, "same page: memory copy, no new download");
+      // ...another company in the same tab never sees it...
+      await p2.evaluate(() => {
+        fotoSesion.empresaId = "e0000000-0000-4000-8000-000000000002";
+      });
+      assert.equal(await p2.evaluate((ref) => LP.fotosStorage.cargar(ref), referencia), "");
+      // ...and a reload keeps nothing on the device: offline, the photo cannot be shown; online it is downloaded again.
       await p2.reload();
       await p2.waitForSelector("body.listo");
       estado.descargas = 0;
       await p2.evaluate(SETUP, estado);
       await c2.setOffline(true);
+      await assert.rejects(p2.evaluate((ref) => LP.fotosStorage.cargar(ref), referencia), /sin red/);
+      assert.equal(await p2.evaluate(() => fsrv.descargas), 1, "offline: one attempt that went to the server (no device copy)");
+      assert.deepEqual(
+        await p2.evaluate(async () => (await indexedDB.databases()).map((d) => d.name)),
+        [],
+        "no IndexedDB photo cache"
+      );
+      await c2.setOffline(false);
       assert.equal(await p2.evaluate((ref) => LP.fotosStorage.cargar(ref), referencia), PNG);
-      assert.equal(await p2.evaluate(() => fsrv.descargas), 0, "offline debe leer IndexedDB tras recargar");
-      await p2.evaluate(() => {
-        fotoSesion.empresaId = "e0000000-0000-4000-8000-000000000002";
-      });
-      assert.equal(await p2.evaluate((ref) => LP.fotosStorage.cargar(ref), referencia), "");
+      assert.equal(await p2.evaluate(() => fsrv.descargas), 2, "online again: a second attempt, the real download");
       console.log(
-        "✓ Dos dispositivos: fotos producto/presentación, respuesta perdida, visor, IndexedDB offline y aislamiento"
+        "✓ Dos dispositivos: fotos producto/presentación, respuesta perdida, visor, copia solo en memoria (nada en el dispositivo) y aislamiento"
       );
       await c1.close();
       await c2.close();

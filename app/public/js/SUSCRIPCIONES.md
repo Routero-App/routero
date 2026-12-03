@@ -18,7 +18,7 @@ The initial `prueba`, `basico`, `pro` plans are editable data. Prices, user/devi
 
 Subscription changes require the expected version and an operation UUID. Retries return the existing result without a second audit event. Manual payments require an ID and reject reusing it with different details. Recording a payment does not reactivate a subscription or extend its billing date; those are explicit audited changes. Operator notes and payment references must not contain payment card, bank or identity documents.
 
-## Enforcement and offline operation
+## Enforcement and operation
 
 Server triggers guard company business tables and the private cost/integration/invitation tables, including security-definer writes. Membership activation is counted under a company advisory lock. Invitations can still be issued at capacity, but accepting/reactivating beyond the active-user limit is rejected. This avoids treating an invitation as an additional paid user.
 
@@ -26,7 +26,7 @@ Device slots count **Supabase Auth sign-ins**, using the trusted JWT `session_id
 
 Plan modules hide unavailable UI modules. Explicit stock, delivery, payment and truck mutations are checked on the server; new photo uploads also require an allowed photo module and device slot. Stock entries that form part of a sale remain transactional even when the inventory UI is excluded. Existing records stay readable/exportable according to the existing profile. Configuring a newly enabled personalization module outside the plan is rejected. Commercial plan module coverage must be reviewed again when adding new server operations (especially new integrations/import paths).
 
-The app refreshes access during normal sync and on focus, scopes the response to user/company and discards stale responses. The last access response is cached under the existing company-local namespace, so an offline reload retains known restrictions; account/company deletion clears it with the other company data. Local sales and core editing methods are blocked once read-only is known. Pending operations are preserved, including their original operation IDs, on `P0402`; downloads continue. A device that is offline before learning a restriction may still queue changes. The server refuses those writes until the restriction is resolved. The UI is advisory; bypassing it cannot bypass the server guards.
+The app refreshes access during normal sync and on focus, scopes the response to user/company and discards stale responses. The last access response is kept in memory only (nothing is stored on the device): a reload knows nothing until the server answers again. Local sales and core editing methods are blocked once read-only is known. Pending operations are preserved, including their original operation IDs, on `P0402`; downloads continue. A tab that loses the connection before learning a restriction may still queue changes. The server refuses those writes until the restriction is resolved. The UI is advisory; bypassing it cannot bypass the server guards.
 
 ## Account deletion and retention
 
@@ -34,7 +34,7 @@ Subscription state does not disable the account page, export or deletion RPC. Me
 
 ## Validation
 
-Node tests cover local read-only enforcement, offline preservation, account changes, stale responses, expiry and cent validation. SQL tests cover operator authorization, tenant isolation, private tables, version checks, idempotent payments/audit, expiry/grace, user and Auth-session limits, module activation and cancellation preserving data. Chrome tests simulate Supabase and cover owner/operator UI, suspension, export/deletion access and phone layout, in source and built output. No real account changes, charges, migrations or deletions are part of these tests.
+Node tests cover local read-only enforcement, memory-only access state across reloads, account changes, stale responses, expiry and cent validation. SQL tests cover operator authorization, tenant isolation, private tables, version checks, idempotent payments/audit, expiry/grace, user and Auth-session limits, module activation and cancellation preserving data. Chrome tests simulate Supabase and cover owner/operator UI, suspension, export/deletion access and phone layout, in source and built output. No real account changes, charges, migrations or deletions are part of these tests.
 
 ## One free trial per account (section "Free trial control" of the consolidated schema; originally migration `20261123000300_routero_prueba_unica`)
 

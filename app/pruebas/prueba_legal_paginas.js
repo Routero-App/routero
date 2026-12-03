@@ -118,7 +118,7 @@ prueba("la página de borrado de cuenta conserva lo que usa eliminar-cuenta.js",
   var p = generada("eliminar-cuenta");
   cierto(/^<!doctype html>\n<html lang="es">/.test(p), "comienzo de la página");
   cierto(p.indexOf("<title>Eliminar mi cuenta · Routero</title>") > 0, "título");
-  ["borrado-form", "correo", "clave", "confirmacion", "solicitar", "resultado", "limpiar", "politica"].forEach(
+  ["borrado-form", "correo", "clave", "confirmacion", "solicitar", "resultado", "politica"].forEach(
     function (id) {
       cierto(p.indexOf(' id="' + id + '"') > 0, "falta #" + id);
     }
@@ -127,11 +127,10 @@ prueba("la página de borrado de cuenta conserva lo que usa eliminar-cuenta.js",
     (p.match(/<script src="[^"]+"><\/script>/g) || []).map(function (s) {
       return s.slice(13, -11);
     }),
-    ["../js/vendor/supabase.js", "../js/routero-config.js", "../js/17-borrado-local.js", "eliminar-cuenta.js"],
+    ["../js/vendor/supabase.js", "../js/routero-config.js", "eliminar-cuenta.js"],
     "scripts:"
   );
   cierto(!/\son[a-z]+=/i.test(p), "manejador en línea");
-  cierto(/id="limpiar" hidden=""/.test(p), "#limpiar empieza oculto");
 });
 
 prueba("la fuente tipada expone los cuatro documentos en el orden publicado", function () {

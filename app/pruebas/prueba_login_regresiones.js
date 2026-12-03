@@ -26,10 +26,15 @@ function elemento() {
       n.parentNode = this;
       this.hijos["#" + n.id] = n;
     },
+    insertBefore: function (n) {
+      n.parentNode = this;
+      if (n.id) this.hijos["#" + n.id] = n;
+    },
     removeChild: function (n) {
       delete this.hijos["#" + n.id];
       n.parentNode = null;
     },
+    nextSibling: null,
   };
   Object.defineProperty(el, "innerHTML", {
     get: function () {
@@ -44,6 +49,8 @@ function elemento() {
         var n = elemento(),
           v = m[0].match(/value="([^"]*)"/);
         n.value = v ? v[1] : "";
+        n.id = m[1];
+        n.parentNode = this;
         this.hijos["#" + m[1]] = n;
       }
     },
@@ -88,6 +95,7 @@ function mundo(opc) {
           data: [{ empresa_id: "e1", empresa: "Empresa Uno", rol: "vendedor", marca: { colorPrincipal: "#123456" } }],
         };
       }
+      if (fn === "routero_mis_preferencias") return { data: {} };
       return { data: {} };
     },
   };
@@ -104,15 +112,19 @@ function mundo(opc) {
       reload: function () {},
     },
     history: { replaceState: function () {} },
-    localStorage: {
+    Math: Math,
+    sessionStorage: {
       getItem: function (k) {
-        return m.guardado.get(k) || null;
+        return m.guardado.has(k) ? m.guardado.get(k) : null;
       },
       setItem: function (k, v) {
         m.guardado.set(k, v);
       },
       removeItem: function (k) {
         m.guardado.delete(k);
+      },
+      clear: function () {
+        m.guardado.clear();
       },
     },
     document: { body: body, createElement: elemento },
@@ -147,6 +159,14 @@ function mundo(opc) {
           return { empresa: {}, marca: {} };
         },
         guardarConfig: function () {},
+        iniciar: async function (o) {
+          m.empresasAbiertas = (m.empresasAbiertas || []).concat(o.empresaId);
+        },
+      },
+      syncEntidad: {
+        abrir: async function () {
+          m.aperturas = (m.aperturas || 0) + 1;
+        },
       },
       marca: { aplicar: function () {} },
       ui: { ir: function () {}, toast: function () {} },
@@ -155,6 +175,7 @@ function mundo(opc) {
   ctx.window = ctx;
   vm.createContext(ctx);
   require("./ayuda_i18n").preparar(ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/02-preferencias.js"), "utf8"), ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/15-login.js"), "utf8"), ctx);
   m.L = ctx.LP.login;
   m.ctx = ctx;
@@ -185,24 +206,33 @@ async function main() {
   assert.equal(m.L.sesion().usuarioId, "u1");
   console.log("✓ Recuperación: getSession antes del evento no quita el formulario y guarda la clave");
 
+  assert.equal(m.aperturas, 1, "the company was read from the server before showing the app");
+  assert.deepEqual(m.empresasAbiertas, ["e1"]);
+  assert.ok(
+    Array.from(m.guardado.keys()).some(function (k) {
+      return /^routero:[0-9a-f]{8}:empresa$/.test(k);
+    }),
+    "the chosen company is remembered in this tab, keyed by the user's hash"
+  );
+  assert.ok(
+    !Array.from(m.guardado.keys()).some(function (k) {
+      return /membresias|perfil|marca-cache/.test(k);
+    }),
+    "nothing else of the account is kept"
+  );
   var guardado = m.guardado;
   m = mundo({ guardado: guardado });
   m.fallo = { message: "TypeError: Failed to fetch", code: "" };
   m.L.iniciar();
   await pausa();
-  assert.equal(m.L.sesion().empresaId, "e1");
-  m = mundo({ guardado: guardado, usuario: "u2" });
-  m.fallo = { message: "Failed to fetch" };
-  m.L.iniciar();
-  await pausa();
-  assert.equal(m.L.sesion(), null);
+  assert.equal(m.L.sesion(), null, "no network, no cache: the app does not enter");
   assert.match(m.capa().innerHTML, /No se pudo entrar/);
   m = mundo({ guardado: guardado });
   m.fallo = { message: "permission denied", code: "42501", status: 403 };
   m.L.iniciar();
   await pausa();
   assert.equal(m.L.sesion(), null);
-  console.log("✓ Offline: caché por usuario solo ante error de red; 403 no recupera permisos antiguos");
+  console.log("✓ Online only: without the server nobody enters (no cached memberships); 403 neither");
 
   m = mundo();
   var resolver;

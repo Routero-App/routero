@@ -112,9 +112,6 @@ class Prueba {
     await this.modal().locator(".modal-pie button", { hasText: texto }).click();
   }
 
-  async esperarGuardado(): Promise<void> {
-    await this.pg.waitForFunction(() => LP.datos.estado() === "guardado", undefined, { timeout: 5000 });
-  }
 
   existencias(vid: string): Promise<number> {
     return this.ev((v: string) => LP.datos.variante(v).variante.existencias, vid);
@@ -125,7 +122,7 @@ class Prueba {
     const pg = this.pg;
     await pg.goto(this.url);
     await pg.waitForSelector("body.listo", { timeout: 15000 });
-    this.paso(`App abierta (${await this.ev(() => LP.datos.motor())})`);
+    this.paso("App abierta (modo local: solo memoria)");
     assert.equal(await this.ev(() => LP.datos.ventas().length), 0, "Al empezar no debe haber ventas");
     await this.captura("01-inicio-vacio");
 
@@ -277,10 +274,8 @@ class Prueba {
     const total: number = await this.ev(() => LP.datos.calcularVenta(LP.datos.meta("borradorPOS")).total);
     const precioDe = (v: string): Promise<number> => this.ev((v: string) => LP.datos.variante(v).variante.precio, v);
     assert.ok(total === 5 * (await precioDe(vMango)) + 10 * (await precioDe(coca)) + 999, "total en centavos");
-    // the draft survives a page reload
-    await this.esperarGuardado();
-    await pg.reload();
-    await pg.waitForSelector("body.listo");
+    // the draft survives leaving the screen and coming back
+    await this.ir("clientes");
     await this.ir("pos");
     await expect(pg.locator("#pos-lineas .lt-fila:not(.lt-cab)")).toHaveCount(3);
     this.paso("Ticket con 3 líneas (una sin precio obligó a escribirlo); el borrador sobrevivió a recargar");
@@ -397,7 +392,13 @@ class Prueba {
     const cdp2 = await this.ctx.newCDPSession(pg2);
     await cdp2.send("Page.enable");
     cdp2.on("Page.frameRequestedNavigation", (e) => navs.push(e.url));
-    await pg2.goto(pg.url().split("#")[0] + "#/ventas/" + venta["id"] + "?recibo=1");
+    // Local mode keeps everything in memory, so the second tab starts empty: it gets a copy of this tab's data through the backup
+    // (in Routero mode a second tab reads the company from the server instead).
+    const copia = await this.ev(() => JSON.stringify(LP.datos.exportarTodo()));
+    await pg2.goto(pg.url().split("#")[0] + "#/inicio");
+    await pg2.waitForSelector("body.listo");
+    await pg2.evaluate((j: string) => LP.datos.importarTodo(JSON.parse(j), "reemplazar"), copia);
+    await pg2.evaluate((r: string) => LP.ui.ir(r), "ventas/" + venta["id"] + "?recibo=1");
     await pg2.waitForSelector(".modal #vp-papel");
     await pg2.locator(".modal").last().locator(".modal-pie button", { hasText: "Imprimir" }).click();
     for (let _ = 0; _ < 30; _++) {
@@ -443,12 +444,16 @@ class Prueba {
         urlPrnt.includes("&back=") &&
         urlPrnt.includes("&cut=partial")
     );
-    await this.esperarGuardado();
-    const base = pg.url().split("#")[0].split("?")[0];
-    await pg.goto(
-      `${base}?lp_doc=venta~${venta["id"]}~~&lp_papel=3&lp_volver=${"/ventas/" + venta["id"]}&passprnt_code=5&passprnt_message=PRINTER_OFFLINE`
+    // Coming back from Star PassPRNT is a navigation (a reload of the app). In local mode nothing survives a reload (memory only), so
+    // the return is simulated in-page: the URL PassPRNT would open is set and the boot check runs, exactly as 99-arranque does.
+    const regreso = (q: string) =>
+      this.ev((q: string) => {
+        history.replaceState(null, "", location.href.split("#")[0].split("?")[0] + q);
+        LP.impresion.revisarRegreso();
+      }, q);
+    await regreso(
+      `?lp_doc=venta~${venta["id"]}~~&lp_papel=3&lp_volver=${"/ventas/" + venta["id"]}&passprnt_code=5&passprnt_message=PRINTER_OFFLINE`
     );
-    await pg.waitForSelector("body.listo");
     await expect(this.modal()).toContainText("fuera de línea");
     await expect(this.modal().locator("button", { hasText: "Reintentar" })).toHaveCount(1);
     assert.ok(
@@ -457,8 +462,7 @@ class Prueba {
     );
     await this.captura("18-passprnt-error");
     await this.botonModal("Cerrar");
-    await pg.goto(`${base}?lp_doc=venta~${venta["id"]}~~&lp_volver=/inicio&passprnt_code=0&passprnt_message=SUCCESS`);
-    await pg.waitForSelector("body.listo");
+    await regreso(`?lp_doc=venta~${venta["id"]}~~&lp_volver=/inicio&passprnt_code=0&passprnt_message=SUCCESS`);
     await expect(pg.locator(".toast")).toContainText("Impreso");
     this.paso("Star PassPRNT: URL correcta; regreso con error (Reintentar) y con éxito (Impreso ✓)");
 
@@ -516,10 +520,7 @@ class Prueba {
     assert.ok((await this.ev(() => LP.datos.ventas().length)) === 2);
     this.paso("Respaldo .json y CSV descargados; Borrar todo (escribiendo BORRAR); restaurado");
 
-    // 11) Reload: everything persists
-    await this.esperarGuardado();
-    await pg.reload();
-    await pg.waitForSelector("body.listo");
+    // 11) Everything is consistent in memory (nothing is written to the device: see the last step)
     const c = await this.ev((id: string) => LP.datos.cliente(id), clienteId);
     assert.ok(c && c["telefono"] === "215-555-0142" && c["direccion"] === "100 Market St");
     assert.ok(
@@ -532,13 +533,12 @@ class Prueba {
     assert.ok((await this.existencias(vMango)) === 35 && (await this.existencias(coca)) === 90);
     assert.ok((await this.ev((id: string) => LP.datos.venta(id).entrega.estado, venta["id"])) === "entregado");
     assert.ok((await this.ev(() => LP.datos.config().numeracion.proximoTicket)) === 25372);
-    this.paso("Después de recargar: cliente, producto, ventas, pagos, existencias, entrega y numeración intactos");
+    this.paso("Al final: cliente, producto, ventas, pagos, existencias, entrega y numeración coherentes en memoria");
 
     // 12) Demo so the screenshots have data
     await this.ir("config/demo");
     await pg.locator("#sec-demo button[data-a=cargar]").click();
     await pg.waitForTimeout(300);
-    await this.esperarGuardado();
 
     // 13) Screenshots of every screen at 3 sizes
     for (const [vista, [w, h]] of Object.entries(VISTAS)) {
@@ -576,6 +576,18 @@ class Prueba {
     // 14) Console errors
     assert.ok(!this.errores.length, "Errores:\n  " + this.errores.join("\n  "));
     this.paso("0 errores de consola");
+
+    // 15) Nothing on the device: a reload starts from the seed again; no IndexedDB, no localStorage
+    const enDisco = await this.ev(async () => ({
+      bases: indexedDB.databases ? (await indexedDB.databases()).map((d: any) => d.name) : [],
+      local: localStorage.length,
+    }));
+    assert.deepEqual(enDisco, { bases: [], local: 0 }, JSON.stringify(enDisco));
+    await pg.reload();
+    await pg.waitForSelector("body.listo");
+    assert.equal(await this.ev(() => LP.datos.ventas().length), 0, "after a reload the local mode starts empty again");
+    assert.equal(await this.ev((id: string) => LP.datos.cliente(id), clienteId), null);
+    this.paso("Nada en el dispositivo: sin IndexedDB ni localStorage; al recargar el modo local vuelve a empezar");
     await this.ctx.close();
   }
 }

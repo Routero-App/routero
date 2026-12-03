@@ -82,6 +82,12 @@ export class Falso {
   externas: string[] = [];
   sin_confirmar: Set<string> = new Set(); // accounts that signed up but did not open the email
   reenvio_modo = "ok"; // "ok" | "limite"
+  /** per-person preferences (routero_mis_preferencias / routero_guardar_preferencia), keyed by email */
+  preferencias: Record<string, Record<string, Json>> = {};
+  /** the one entity this fake really stores: customers per company (routero_aplicar → routero_cambios_desde), so a device that
+   *  signs in again sees what was saved (the app keeps nothing on the device). Other entities are only acknowledged. */
+  clientes: Record<string, { id: string; version: number; datos: Json; revision: number }[]> = {};
+  revision = 0;
   invitaciones: Record<string, Json> = {
     ABCD1234EFGH5678: { correo: "nuevo@x.com", empresa_id: "e-1", empresa: "Empresa Uno", rol: "vendedor" },
   };
@@ -198,6 +204,14 @@ export class Falso {
       const fn = ruta.split("/").at(-1);
       if (!c) return ok({ code: "42501", message: "permission denied for function " + fn }, 401);
       if (fn === "routero_mis_membresias") return ok(this.membresias[c] ?? []);
+      if (fn === "routero_mis_preferencias") return ok(this.preferencias[c] ?? {});
+      if (fn === "routero_guardar_preferencia") {
+        const d = { ...(this.preferencias[c] ?? {}) };
+        if (cuerpo.p_valor === null || cuerpo.p_valor === undefined) delete d[cuerpo.p_clave];
+        else d[cuerpo.p_clave] = cuerpo.p_valor;
+        this.preferencias[c] = d;
+        return ok(d);
+      }
       if (fn === "routero_crear_empresa") {
         if (!(cuerpo.p_nombre || "").trim()) return ok({ code: "22023", message: "nombre invalido" }, 400);
         const eid = "e-" + uid(cuerpo.p_nombre).slice(0, 6);
@@ -317,8 +331,38 @@ export class Falso {
         }
         return ok(null);
       }
-      if (fn === "routero_cambios_desde") return ok({ estado: "ok", revision: 0, hay_mas: false, cambios: [] });
-      if (fn === "routero_aplicar") return ok({ estado: "aplicada", version: 1, revision: 1 });
+      if (fn === "routero_cambios_desde") {
+        const desde = Number(cuerpo.p_revision ?? 0);
+        const filas = (this.clientes[cuerpo.p_empresa] ?? []).filter((c) => c.revision > desde);
+        return ok({
+          estado: "ok",
+          revision: this.revision,
+          hay_mas: false,
+          cambios: filas.map((c) => ({
+            entidad: "clientes",
+            id: c.id,
+            revision: c.revision,
+            baja: false,
+            fila: { id: c.id, version: c.version, datos: c.datos },
+          })),
+        });
+      }
+      if (fn === "routero_aplicar") {
+        if (cuerpo.p_entidad === "clientes") {
+          const lista = (this.clientes[cuerpo.p_empresa] ??= []);
+          const ex = lista.find((c) => c.id === cuerpo.p_id);
+          const fila = {
+            id: cuerpo.p_id,
+            version: (ex?.version ?? 0) + 1,
+            datos: { ...(ex?.datos as Record<string, Json> | undefined), ...(cuerpo.p_cambios as Record<string, Json>) },
+            revision: ++this.revision,
+          };
+          if (ex) Object.assign(ex, fila);
+          else lista.push(fila);
+          return ok({ estado: "aplicada", version: fila.version, revision: fila.revision });
+        }
+        return ok({ estado: "aplicada", version: 1, revision: ++this.revision });
+      }
       return ok({ code: "42883", message: "function does not exist" }, 404);
     }
     return mal(404, "no_encontrado", "ruta no simulada: " + ruta);
@@ -482,13 +526,18 @@ export async function reenviarCorreo(
       await pg.waitForTimeout(200); // aria-disabled: Playwright would wait forever without force
       assert.equal(reenvios(falso).length, 1);
       const almacen = await pg.evaluate(() =>
-        JSON.stringify(Object.keys(localStorage).map((k) => [k, localStorage.getItem(k)]))
+        JSON.stringify(
+          Object.keys(sessionStorage)
+            .map((k) => [k, sessionStorage.getItem(k)])
+            .concat(Object.keys(localStorage).map((k) => [k, localStorage.getItem(k)]))
+        )
       );
       assert.ok(!almacen.toLowerCase().includes("pendiente@x.com"), almacen);
+      assert.equal(await pg.evaluate(() => localStorage.length), 0, "nothing in localStorage, ever");
       const bases = await pg.evaluate(async () =>
         indexedDB.databases ? (await indexedDB.databases()).map((d) => d.name as string) : []
       );
-      assert.ok(!bases.length || bases.every((b) => !b.toLowerCase().includes("pendiente")), JSON.stringify(bases));
+      assert.deepEqual(bases, [], "no IndexedDB databases: " + JSON.stringify(bases));
       errores.push(...errs);
       await ctx.close();
       paso(
@@ -587,11 +636,7 @@ export async function correr(nombre: string, url: string, nav: Browser): Promise
 
   // ---- 0) before signing in: neutral "Routero", even if this device remembers another company's brand ----
   {
-    const { ctx, pg } = await nuevo(
-      nav,
-      falso,
-      "localStorage.setItem('lapopular:marca-cache', JSON.stringify({nombreCorto:'LA POPULAR', nombre:'La Popular', eslogan:'Distribuidora', colorPrincipal:'#7A1020', colorAcento:'#C2410C'}));"
-    );
+    const { ctx, pg } = await nuevo(nav, falso);
     await pg.goto(url);
     await pg.waitForSelector("#lg-correo");
     const titulo = await pg.title();
@@ -600,9 +645,7 @@ export async function correr(nombre: string, url: string, nav: Browser): Promise
     assert.ok(!cuerpo.includes("popular"), "la pantalla de entrada muestra la marca guardada");
     assert.equal(await pg.evaluate(() => document.querySelector(".cargando-logo")!.textContent), "ROUTERO");
     assert.equal(await pg.evaluate(() => document.documentElement.style.getPropertyValue("--barra")), "");
-    paso(
-      "Antes de entrar (modo Routero) la pantalla y el título dicen Routero, no la marca guardada en el dispositivo"
-    );
+    paso("Antes de entrar (modo Routero) la pantalla y el título dicen Routero");
     await ctx.close();
   }
 
@@ -690,16 +733,39 @@ export async function correr(nombre: string, url: string, nav: Browser): Promise
     paso(
       "Cola por entidad: un cliente nuevo se envía con routero_aplicar (versión 0, UUID), se lee con routero_cambios_desde y queda 'Sincronizado'"
     );
+    // online-only: the session lives in sessionStorage, the data only in memory, nothing in localStorage or IndexedDB
+    const dondeVive = await pg.evaluate(async () => ({
+      sesion: Object.keys(sessionStorage).filter((k) => /^routero-auth/.test(k)).length,
+      local: localStorage.length,
+      bases: indexedDB.databases ? (await indexedDB.databases()).map((d) => d.name) : [],
+      empresa: Object.keys(sessionStorage).filter((k) => /^routero:[0-9a-f]{8}:empresa$/.test(k)).length,
+    }));
+    assert.deepEqual(dondeVive, { sesion: 1, local: 0, bases: [], empresa: 1 }, JSON.stringify(dondeVive));
+    // reload: the company is read from the server again (memory starts empty) and the tab goes straight back in
+    const lecturasAntes = falso.llamadas.filter((c) => c[1].endsWith("routero_cambios_desde")).length;
+    await pg.reload();
+    await pg.waitForSelector("body.listo");
+    await pg.waitForSelector("#nav-lateral .nav-item");
+    assert.ok(
+      falso.llamadas.filter((c) => c[1].endsWith("routero_cambios_desde")).length > lecturasAntes,
+      "the reload read the company from the server"
+    );
+    // the customer is back because the (fake) server stored it and sent it in routero_cambios_desde, not from any local copy
+    assert.equal(await pg.evaluate((id) => LP.datos.cliente(id) && LP.datos.cliente(id).version, cid), 1);
+    assert.ok(
+      falso.llamadas.some((c) => c[1].endsWith("routero_cambios_desde")) &&
+        (falso.clientes["e-1"] || []).some((c) => c.id === cid),
+      "it came from the server"
+    );
+    paso("Recargar: sesión y empresa de la pestaña (sessionStorage), datos leídos otra vez del servidor; nada en localStorage ni IndexedDB");
     await pg.click("#btn-salir");
     await pg.waitForSelector("#lg-correo");
     await pg.waitForTimeout(300);
-    // The Python assertion was `... == 0 or True` (always true); the value is still evaluated.
-    const authKeys = await pg.evaluate(() => Object.keys(localStorage).filter((k) => /^routero-auth/.test(k)).length);
-    assert.ok(authKeys === 0 || true);
+    assert.equal(await pg.evaluate(() => sessionStorage.length + localStorage.length), 0, "sign-out leaves the tab empty");
     await pg.reload();
     await pg.waitForSelector("#lg-correo");
     assert.ok((await pg.locator("#nav-lateral .nav-item").count()) === 0 || (await pg.locator("#login").count()) !== 0);
-    paso("Cerrar sesión: vuelve a la pantalla de entrada y al recargar sigue pidiendo contraseña");
+    paso("Cerrar sesión: vuelve a la pantalla de entrada, la pestaña queda vacía y al recargar sigue pidiendo contraseña");
     todosErrores.push(...errores);
     await ctx.close();
   }

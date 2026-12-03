@@ -37,16 +37,16 @@ Validación: `node app/pruebas/prueba_ruta_chofer.js` (render real con datos sim
 
 ## Evidencia de entrega entre dispositivos
 
-Al marcar entregado, el estado, el nombre del receptor y la firma nueva se guardan en la misma transacción local que la operación pendiente de la parada. El diálogo espera ese guardado antes de confirmar. Sin conexión, la operación conserva su identificador para enviarse al recuperar la red.
+Al marcar entregado, el estado, el nombre del receptor y la firma nueva se aplican en memoria junto con la operación de la parada, que sale al servidor en el momento. Si se corta la red, la operación conserva su identificador y se envía al recuperarla (mientras la pestaña siga abierta).
 
 La evidencia pertenece a `venta.entrega` (`firma`, `firmaNombre`, `recibidoPor`, `entregadoEn`); no sustituye la firma de venta ni la del recibo. Tras sincronizar, otro dispositivo autorizado recibe la evidencia en los datos de la parada y puede abrir **View delivery signature / Ver firma de entrega**. Confirmar sin una firma nueva conserva la anterior; la firma sigue siendo opcional.
 
 El servidor comprueba versión de la parada, permiso y ruta del chofer, empresa y estado de suscripción. Repetir el mismo `op_id` devuelve la respuesta anterior. Los clientes anteriores que envían solo el estado conservan la evidencia existente. Un conflicto se mantiene para revisión en la cola, sin sobrescribir la versión remota.
 
-El PNG se limita a 400 × 1200 píxeles y 200.022 caracteres de data URL; los nombres a 120 caracteres. La hora de captura offline se conserva separada de `registrado_en_servidor`, que asigna el servidor. No son pruebas de identidad del firmante.
+El PNG se limita a 400 × 1200 píxeles y 200.022 caracteres de data URL; los nombres a 120 caracteres. La hora de captura en el dispositivo se conserva separada de `registrado_en_servidor`, que asigna el servidor. No son pruebas de identidad del firmante.
 
 ### Orden de despliegue
 
 La evidencia la valida el servidor en `routero_private.aplicar` (rama `paradas`) del archivo de esquema `supabase/migrations/20261125000500_routero_esquema.sql` (originalmente migración `20261123000400_routero_entrega_evidencia`). Aplicar primero ese esquema al entorno Routero correspondiente; después publicar el cliente. Nunca aplicar ese esquema al Supabase del piloto. Un servidor anterior rechaza las claves nuevas: no considerar finalizada una entrega entre dispositivos hasta comprobar la cola vacía y la lectura en el segundo dispositivo.
 
-Validación adicional: `app/pruebas/prueba_sync_entidad.js` cubre cola offline, transacción local, reconexión, preservación de firma previa y lectura en otro dispositivo. `supabase/pruebas/pruebas_entrega_evidencia.sql` se ejecuta en PostgreSQL desechable desde `supabase/pruebas/sql.sh`.
+Validación adicional: `app/pruebas/prueba_sync_entidad.js` cubre cola sin red, reconexión, preservación de firma previa y lectura en otro dispositivo. `supabase/pruebas/pruebas_entrega_evidencia.sql` se ejecuta en PostgreSQL desechable desde `supabase/pruebas/sql.sh`.

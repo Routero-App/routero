@@ -246,14 +246,14 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     paso("Aspecto: tema oscuro y letra grande puestos en la página");
 
     await pg.waitForTimeout(400);
-    await pg.reload();
-    await pg.waitForSelector("body.listo");
+    await hash(pg, "#/ventas");
+    await hash(pg, "#/inicio");
     await pg.waitForSelector("#nav-lateral .nav-item");
     const m = await ev_menu(pg);
     assert.ok(m.includes("Tiendas") && !m.includes("Inventario"), JSON.stringify(m));
     assert.equal(await pg.evaluate(() => document.documentElement.getAttribute("data-tema")), "oscuro");
     assert.equal(await pg.evaluate(() => LP.pers.vistaPos().vista), "cuadricula");
-    paso("Todo sobrevive a recargar la página");
+    paso("Todo se mantiene al cambiar de pantalla (en modo Routero lo guarda el servidor: ver más abajo)");
 
     await abrir_editor(pg, "vocabulario");
     await pg.click("#pz-fabrica");

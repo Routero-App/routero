@@ -30,7 +30,7 @@ This policy covers the Routero website, the web app and the Routero apps for iOS
 - Who created or changed each record and when (for audit and to show each user their own sales).
 
 **Automatically:**
-- Data stored on your device so the app works offline: your session, preferences (including language, and accessibility settings kept separately for each account that signs in on the device), a local copy of your business data and a queue of pending changes.
+- Your preferences in the app (language, accessibility settings, printer choice, list layout), stored with your account on our servers so they follow you to any device. On the device itself only your sign-in session and this tab's choices are kept, in the browser's session storage, until you close the tab; no copy of your business data is stored on the device.
 - Technical data our hosting and database providers receive when your device connects, such as IP address, device and browser type, and request logs. They use it to deliver and protect the service.
 - To limit abuse of the free trial (one trial per account, and a small number per network), when you create a business we store three one-way fingerprints (salted SHA-256 hashes): one of your account ID, one of your email address (normalized) and one of your network address (IP address). We do not store the IP address, the email address or the account ID in the fingerprints in readable form, and the fingerprints cannot be turned back into them. They are not used for advertising, profiling or tracking.
 
@@ -141,7 +141,7 @@ Esta política cubre el sitio web de Routero, la aplicación web y las aplicacio
 - Quién creó o cambió cada registro y cuándo (para auditoría y para que cada usuario vea sus propias ventas).
 
 **De forma automática:**
-- Datos guardados en su dispositivo para que la app funcione sin conexión: su sesión, sus preferencias (incluido el idioma, y los ajustes de accesibilidad, guardados por separado para cada cuenta que inicia sesión en el dispositivo), una copia local de los datos del negocio y una cola de cambios por sincronizar.
+- Sus preferencias en la app (idioma, ajustes de accesibilidad, impresora elegida, columnas de las listas), guardadas con su cuenta en nuestros servidores para que le sigan a cualquier dispositivo. En el dispositivo solo quedan su sesión y las elecciones de esta pestaña, en el almacenamiento de sesión del navegador, hasta que cierre la pestaña; no se guarda ninguna copia de los datos de su negocio en el dispositivo.
 - Datos técnicos que reciben nuestros proveedores de alojamiento y base de datos cuando su dispositivo se conecta, como dirección IP, tipo de dispositivo y navegador, y registros de solicitudes. Los usan para prestar y proteger el servicio.
 - Para limitar el abuso de la prueba gratuita (una prueba por cuenta y pocas por red), cuando usted crea un negocio guardamos tres huellas irreversibles (hashes SHA-256 con sal): una de su identificador de cuenta, otra de su correo electrónico (normalizado) y otra de su dirección de red (dirección IP). Las huellas no guardan la dirección IP, el correo ni el identificador de cuenta en forma legible, y las huellas no pueden convertirse de nuevo en ellos. No se usan para publicidad, perfiles ni seguimiento.
 

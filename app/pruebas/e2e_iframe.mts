@@ -2,7 +2,7 @@
   pruebas/e2e_iframe.mts — the app (dist/index.html) inside an <iframe sandbox="allow-scripts
   allow-same-origin allow-modals allow-popups allow-downloads">, built with DOM calls in montarIframe()
   (no HTML file: the parent is a plain-text file of pruebas/ shown by Chrome, so the app keeps a file:// parent of the same origin).
-  Checks: it starts · it saves data (or warns clearly) · Print does not break and offers the browser ·
+  Checks: it starts · it keeps data in memory and says nothing is saved · Print does not break and offers the browser ·
   exporting a backup works · 0 console errors.   Usage: node pruebas/e2e_iframe.mts
 */
 import path from "node:path";
@@ -57,32 +57,17 @@ async function main(): Promise<void> {
     const fr = pg.frameLocator("#app");
     pg.frame({ url: (u) => u.href.endsWith("dist/index.html") || u.href.includes("dist/index.html") });
     await fr.locator("body.listo").waitFor({ timeout: 15000 });
-    let f = marco(pg);
-    const motor = await f.evaluate(() => LP.datos.motor());
-    console.log("  1. Arranca dentro del iframe · motor de datos:", motor);
-    if (motor === "memoria") {
-      await expect(fr.locator(".modal")).toContainText("No se pueden guardar");
-      console.log("  2. No puede guardar y lo AVISA en pantalla");
-      await fr.locator(".modal-pie button").first().click();
-    } else {
-      await f.evaluate(() => {
-        location.hash = "#/clientes/nuevo";
-      });
-      await fr.locator("#cf-nombre").fill("Cliente Iframe");
-      await fr.locator("#cf-telefono").fill("2155550111");
-      await fr.locator("#cf-guardar").click();
-      await f.waitForFunction(
-        () => LP.datos.estado() === "guardado" && LP.datos.clientes().some((c: any) => c.nombre === "Cliente Iframe")
-      );
-      await montarIframe(pg); // reload: same parent page, iframe built again
-      await fr.locator("body.listo").waitFor({ timeout: 15000 });
-      f = marco(pg);
-      assert.ok(
-        await f.evaluate(() => LP.datos.clientes().some((c: any) => c.nombre === "Cliente Iframe")),
-        "no persistió en el iframe"
-      );
-      console.log("  2. Guarda datos y siguen al recargar");
-    }
+    const f = marco(pg);
+    console.log("  1. Arranca dentro del iframe (modo local: solo memoria)");
+    await f.evaluate(() => {
+      location.hash = "#/clientes/nuevo";
+    });
+    await fr.locator("#cf-nombre").fill("Cliente Iframe");
+    await fr.locator("#cf-telefono").fill("2155550111");
+    await fr.locator("#cf-guardar").click();
+    await f.waitForFunction(() => LP.datos.clientes().some((c: any) => c.nombre === "Cliente Iframe"));
+    assert.equal(await fr.locator("#chip-estado").innerText(), "Modo local · no se guarda nada");
+    console.log("  2. Guarda en memoria y el indicador dice que nada queda en el dispositivo");
     // Printing with PassPRNT inside the iframe: it does not break and offers the browser
     await f.evaluate(() => {
       location.hash = "#/config/impresora";

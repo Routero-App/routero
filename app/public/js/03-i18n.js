@@ -13,7 +13,8 @@
                                       clave.one/clave.other usa la clave sola.
      LP.t.tiene(clave)             → true si la clave existe en el idioma actual o en inglés.
      LP.i18n.idioma()              → código actual ("en", "es"…).
-     LP.i18n.cambiar(codigo)       → guarda en este dispositivo (localStorage "routero:idioma"), actualiza <html lang>, los textos
+     LP.i18n.cambiar(codigo, opc)  → guarda la preferencia "idioma" (LP.prefs: en Supabase con sesión, en sessionStorage de la
+                                      pestaña sin sesión; opc.sinGuardar la aplica sin guardar), actualiza <html lang>, los textos
                                       estáticos de index.html y vuelve a dibujar la pantalla actual (LP.ui.refrescar).
      LP.i18n.disponibles()         → [{ code: "en", nombre: "English" }, { code: "es", nombre: "Español" }]
      LP.i18n.registrar(codigo, nombre, dic)  → agrega/mezcla un diccionario plano { "clave": "texto" } (la clave especial "_locale"
@@ -25,7 +26,8 @@
      LP.i18n.valor(v)              → etiqueta de un valor de datos en español ("Pagado"): usa la clave val.<valor> si existe.
      LP.i18n.variantes(clave)      → los textos de esa clave en todos los idiomas.
      LP.i18n.alCambiar(fn)         → fn(codigo) cuando cambia el idioma (los módulos que guardan textos en caché los rehacen).
-   Idioma inicial: localStorage "routero:idioma" → si no hay, inglés (no se adivina por el navegador: decisión del dueño).
+   Idioma inicial: lo elegido en esta pestaña antes de entrar (sessionStorage) → si no hay, inglés (no se adivina por el navegador:
+   decisión del dueño). Al entrar, LP.prefs aplica el idioma guardado de la persona.
    Los diccionarios son datos: nunca se traducen nombres de productos, clientes ni valores técnicos.
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
@@ -45,7 +47,7 @@ var LP = (window.LP = window.LP || {});
 
 LP.i18n = (function () {
   "use strict";
-  var CLAVE = "routero:idioma";
+  var CLAVE = "idioma";
   var PRINCIPAL = "en";
   var /** @type {Record<string, Diccionario>} diccionarios por código de idioma */
     dics = {},
@@ -57,31 +59,28 @@ LP.i18n = (function () {
     /** @type {Record<string, Intl.PluralRules>} caché por locale */
     reglas = {};
 
-  /* Gancho de pruebas (como LP_SIN_SW): window.LP_IDIOMA_INICIAL vale solo mientras el dispositivo no haya elegido idioma. Los recorridos
-     de navegador lo usan en vez de escribir localStorage desde un script de inicio, porque ese acceso al arrancar un documento recargado
-     hacía que Chromium devolviera el almacenamiento vacío en ~1 de cada 4 recargas (sin sesión, body.listo nunca llegaba). */
+  /* Gancho de pruebas (como LP_SIN_SW): window.LP_IDIOMA_INICIAL vale solo mientras la pestaña no haya elegido idioma. */
   /**
-   * @returns {string|null} el código guardado en este dispositivo (o el del gancho de pruebas); null si no hay ninguno
+   * @returns {string|null} el código elegido en esta pestaña antes de entrar (o el del gancho de pruebas); null si no hay ninguno
    */
-  function lsGet() {
+  function guardadoSinSesion() {
     var v = null;
     try {
-      v = typeof localStorage !== "undefined" ? localStorage.getItem(CLAVE) : null;
+      v = LP.prefs ? LP.prefs.sesion(null).leer(CLAVE) : null;
     } catch (e) {
       v = null;
     }
-    return v || (typeof window !== "undefined" && window.LP_IDIOMA_INICIAL) || null;
+    return (typeof v === "string" && v) || (typeof window !== "undefined" && window.LP_IDIOMA_INICIAL) || null;
   }
   /**
-   * @param {string} v código de idioma a guardar
+   * @param {string} v código de idioma a guardar como preferencia de la persona (o de la pestaña, sin sesión)
    * @returns {void}
    */
-  function lsSet(v) {
-    try {
-      if (typeof localStorage !== "undefined") localStorage.setItem(CLAVE, v);
-    } catch (e) {
-      /* sin almacenamiento: vale para esta sesión */
-    }
+  function guardarPreferencia(v) {
+    if (!LP.prefs) return;
+    LP.prefs.guardar(CLAVE, v).catch(function () {
+      /* el aviso lo da LP.prefs; el idioma queda aplicado en pantalla */
+    });
   }
 
   /**
@@ -101,7 +100,7 @@ LP.i18n = (function () {
       dics[codigo][k] = d[k];
     });
     // si se registra el idioma que el dispositivo ya había elegido, pasa a ser el actual
-    if (codigo === lsGet()) actual = codigo;
+    if (codigo === guardadoSinSesion()) actual = codigo;
   }
 
   /**
@@ -262,14 +261,15 @@ LP.i18n = (function () {
 
   /**
    * @param {string|null|undefined} codigo se pasa a minúsculas
+   * @param {{ sinGuardar?: boolean }} [opc] sinGuardar: aplicar lo que ya está guardado (lo usa LP.prefs al entrar)
    * @returns {boolean} false si ese idioma no está registrado (no cambia nada)
    */
-  function cambiar(codigo) {
+  function cambiar(codigo, opc) {
     codigo = String(codigo || "").toLowerCase();
     if (!dics[codigo]) return false;
     var cambio = codigo !== actual;
     actual = codigo;
-    lsSet(codigo);
+    if (!(opc && opc.sinGuardar)) guardarPreferencia(codigo);
     aplicarDOM();
     if (cambio) {
       try {
@@ -301,10 +301,10 @@ LP.i18n = (function () {
     if (typeof fn === "function") oyentes.push(fn);
   }
 
-  // idioma inicial: lo elegido en este dispositivo; si no, el principal. LP_IDIOMA_INICIAL solo lo usan las pruebas.
+  // idioma inicial: lo elegido en esta pestaña antes de entrar; si no, el principal. LP_IDIOMA_INICIAL solo lo usan las pruebas.
   (function () {
     var g = typeof window !== "undefined" ? window.LP_IDIOMA_INICIAL : null;
-    actual = lsGet() || g || PRINCIPAL;
+    actual = guardadoSinSesion() || g || PRINCIPAL;
   })();
 
   /* Tablas con textos (listas de opciones, menús, permisos…) que se arman una vez al cargar: vivo(fn) devuelve el arreglo u objeto

@@ -322,6 +322,9 @@ async function mundoRoutero() {
     activo: function () {
       return true;
     },
+    sincronizar: function () {
+      return Promise.resolve();
+    },
     opAnular: function (v, motivo) {
       enviadas.push([v.id, motivo]);
     },

@@ -71,7 +71,7 @@ function elemento() {
 }
 function mundo(opc) {
   opc = opc || {};
-  var m = { guardado: new Map(), reenvios: [], t: 1000000, correo: "uno@x.com", resend: "ok", accesosAlmacen: 0 },
+  var m = { guardado: new Map(), reenvios: [], t: 1000000, correo: "uno@x.com", resend: "ok" },
     body = elemento();
   m.sesion = null;
   var sb = {
@@ -151,15 +151,19 @@ function mundo(opc) {
       reload: function () {},
     },
     history: { replaceState: function () {} },
-    localStorage: {
+    Math: Math,
+    sessionStorage: {
       getItem: function (k) {
-        return m.guardado.get(k) || null;
+        return m.guardado.has(k) ? m.guardado.get(k) : null;
       },
       setItem: function (k, v) {
         m.guardado.set(k, v);
       },
       removeItem: function (k) {
         m.guardado.delete(k);
+      },
+      clear: function () {
+        m.guardado.clear();
       },
     },
     document: { body: body, createElement: elemento },
@@ -197,15 +201,10 @@ function mundo(opc) {
       ui: { ir: function () {}, toast: function () {} },
     },
   };
-  Object.defineProperty(ctx, "indexedDB", {
-    get: function () {
-      m.accesosAlmacen++;
-      return undefined;
-    },
-  });
   ctx.window = ctx;
   vm.createContext(ctx);
   require("./ayuda_i18n").preparar(ctx, opc.idioma);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/02-preferencias.js"), "utf8"), ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/15-login.js"), "utf8"), ctx);
   m.L = ctx.LP.login;
   m.ctx = ctx;
@@ -310,9 +309,8 @@ async function main() {
 
   /* nothing about the email is stored (only the pending company name that already existed) */
   assert(!/correo\.com/i.test(m.todoLoGuardado()), m.todoLoGuardado());
-  assert.deepEqual(Array.from(m.guardado.keys()), ["routero:empresa-pendiente"]);
-  assert.equal(m.accesosAlmacen, 0, "no se toca IndexedDB");
-  console.log("✓ El correo no se guarda en localStorage ni en IndexedDB");
+  assert.deepEqual(Array.from(m.guardado.keys()), ["routero:anon:empresa-pendiente"]);
+  console.log("✓ El correo no se guarda en la pestaña (solo el nombre de la empresa pendiente, en sessionStorage)");
 
   /* 2) rapid taps: one request while the first is in flight */
   m = mundo();

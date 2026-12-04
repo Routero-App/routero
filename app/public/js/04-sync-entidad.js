@@ -1096,8 +1096,10 @@ LP.syncEntidad = (function () {
         pet = ACCIONES[op.accion](op);
         r = await rpc(c, pet[0], pet[1]);
       } catch (e) {
+        var nuevoError = op.error !== e.message; // the same failure on a retry of this operation is not announced again
         if (e.code === "P0402") {
           op.error = e.message;
+          if (nuevoError && LP.ui) LP.ui.avisoServidor(e);
           if (LP.suscripciones) await LP.suscripciones.actualizar();
           ultimoError = e.message;
           break;
@@ -1109,7 +1111,7 @@ LP.syncEntidad = (function () {
           op.error = e.message;
           revertir(op);
           await revertirRechazo(op);
-          avisoUsuario(LP.t("sy.g") + " " + e.message);
+          if (LP.ui) LP.ui.avisoServidor(e);
           continue;
         }
         op.error = e.message;
@@ -1118,6 +1120,7 @@ LP.syncEntidad = (function () {
           throw e;
         } // sin conexión: se corta y se reintenta con el mismo op_id
         ultimoError = e.message;
+        if (nuevoError && LP.ui) LP.ui.avisoServidor(e);
         continue;
       }
       sinRed = false;

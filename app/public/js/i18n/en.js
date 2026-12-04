@@ -108,7 +108,8 @@ LP.i18n.registrar("en", "English", {
   "bill.extraInfo": "Includes {n} people. Each extra active person is {amount} per month, added automatically.",
   "bill.recurringConsentLive": "I authorize Routero to charge this price every month until I cancel.",
   "bill.recurringConsentYear": "I authorize Routero to charge this price every year until I cancel.",
-  "bill.offerLabel": "New customer offer: {total} for your first {months} months, then {monthly}/month",
+  "bill.offerLabel":
+    "New customer offer: {perMonth}/month for your first {months} months ({total} today), then {monthly}/month",
   "bill.offerNote":
     "The {total} is charged today and covers your first {months} months. After that, {monthly}/month renews automatically unless you cancel (you can cancel any time from Manage billing). One offer per business.",
   "bill.offerToday": "Due today before tax",
@@ -192,7 +193,6 @@ LP.i18n.registrar("en", "English", {
   "sy.c": "Server error",
   "sy.d": "Your session expired. Sign in again; your changes are still pending.",
   "sy.f": "The session changed.",
-  "sy.g": "Routero rejected a change:",
   "sy.h": "A change collided with someone else's and needs review.",
   "sy.i": "Unknown status:",
   "sy.j": "Routero did not accept voiding ticket #",
@@ -707,8 +707,6 @@ LP.i18n.registrar("en", "English", {
   "login.22": "with the account",
   "login.23": "Use another account",
   "login.24": "User",
-  "login.25": "Could not save the brand in Routero:",
-  "login.26": "Could not save the customization in Routero:",
   "login.27": "My session",
   "login.28": "Person",
   "login.29": "Company",
@@ -2504,4 +2502,10 @@ LP.i18n.registrar("en", "English", {
   "dash.ultVentasTit": "Recent sales",
   "dash.sinHorario": "Any time",
   "dash.posCajas": "{n} {u}",
+  "srv.soloLectura":
+    "Your subscription is read-only, so this change was not saved. Reactivate your plan to keep editing.",
+  "srv.noGuardado": "Could not save to Routero: {mensaje}",
+  "pos.sinProductos": "Add at least one product to the ticket.",
+  "form.revisar": "Check the highlighted fields.",
+  "login.invitada": "Invitation created for {correo}.",
 });

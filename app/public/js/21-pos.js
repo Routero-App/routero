@@ -864,6 +864,7 @@
         "</span></div>"
       : "";
     boton.disabled = !b.lineas.length;
+    boton.style.pointerEvents = boton.disabled ? "none" : ""; // a disabled button swallows taps: let them reach the save area (avisoTicketVacio)
     pon("#pbm-cuenta", U.plural(b.lineas.length, LP.t("pl.producto"), LP.t("pl.productos")));
     pon("#pbm-total", U.dinero(t.total));
   }
@@ -880,6 +881,20 @@
   function enlazarUnaVez() {
     if (raiz._enlazado) return;
     raiz._enlazado = true;
+    raiz.addEventListener("pointerdown", function (ev) {
+      // the save button is disabled with an empty ticket: a tap on it explains why nothing happens
+      var guardar = raiz.querySelector("#pos-cobrar"),
+        r = guardar && guardar.getBoundingClientRect();
+      if (
+        r &&
+        !b.lineas.length &&
+        ev.clientX >= r.left &&
+        ev.clientX <= r.right &&
+        ev.clientY >= r.top &&
+        ev.clientY <= r.bottom
+      )
+        avisoTicketVacio();
+    });
     ui.al(raiz, "click", "[data-tipo]", function (btn) {
       if (btn.disabled) return;
       b.tipo = btn.getAttribute("data-tipo");
@@ -916,9 +931,10 @@
       else if (a === "cliente") LP.comun.elegirCliente({ alElegir: ponerCliente });
       else if (a === "vaciar") vaciar();
       else if (a === "cobrar") cobrar();
-      else if (a === "ver-carrito" || a === "ver-productos")
+      else if (a === "ver-carrito" || a === "ver-productos") {
+        if (a === "ver-carrito" && !b.lineas.length) avisoTicketVacio(); // the ticket side still opens: customer, date and notes live there
         cambiarVista(a === "ver-carrito" ? "carrito" : "productos");
-      else if (a === "pago-opciones") {
+      } else if (a === "pago-opciones") {
         pagoAbierto = !pagoAbierto;
         btn.setAttribute("aria-expanded", pagoAbierto ? "true" : "false");
         btn.querySelector("#pp-flecha").innerHTML = pagoAbierto ? IC.arriba : IC.abajo;
@@ -938,6 +954,10 @@
         pintarCamiones();
       }
     });
+  }
+
+  function avisoTicketVacio() {
+    ui.toast(LP.t("pos.sinProductos"), { tipo: "aviso", grupo: "pos-vacio" });
   }
 
   /** Narrow screens: switch between the product list and the ticket. */

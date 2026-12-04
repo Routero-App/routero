@@ -1089,10 +1089,10 @@ LP.login = (function () {
     });
     return cliente.rpc("routero_guardar_marca", { p_empresa: sesion.empresaId, p_marca: marca }).then(
       function (r) {
-        if (r.error) LP.ui.toast(LP.t("login.25") + " " + msgError(r.error), { tipo: "aviso" });
+        if (r.error) LP.ui.avisoServidor(r.error);
       },
       function (e) {
-        LP.ui.toast(LP.t("login.25") + " " + msgError(e), { tipo: "aviso" });
+        LP.ui.avisoServidor(e);
       }
     );
   }
@@ -1158,7 +1158,7 @@ LP.login = (function () {
     c.personalizacionMeta = meta;
     LP.datos.guardarConfig(c); // si se corta la red, se reintenta al volver
     function fallo(e) {
-      if (!silencioso) LP.ui.toast(LP.t("login.26") + " " + msgError(e), { tipo: "aviso" });
+      if (!silencioso) LP.ui.avisoServidor(e);
       return false;
     }
     var p = Promise.resolve()
@@ -1604,6 +1604,7 @@ LP.login = (function () {
               ],
               alCerrar: function () {
                 pintarPersonas(el, raiz);
+                LP.ui.toast(LP.t("login.invitada", { correo: inv.correo }));
               },
             });
           } catch (er) {

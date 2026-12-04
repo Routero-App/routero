@@ -820,6 +820,9 @@
       if (selCat.value === "__nueva") el.querySelector("#pf-cat-nueva").focus();
     });
 
+    function revisar() {
+      ui.toast(LP.t("form.revisar"), { tipo: "aviso", grupo: "form-revisar" });
+    }
     function guardar() {
       // pasa lo escrito en los chips sin Enter
       ui.limpiarErrores(el);
@@ -829,6 +832,7 @@
       var foto = el.querySelector("#pf-foto").value.trim();
       if (foto && !urlFoto(foto)) {
         ui.errorCampo(el, "fotoUrl", LP.t("cat.20"));
+        revisar();
         return;
       }
       p.fotoUrl = urlFoto(foto);
@@ -839,14 +843,19 @@
       p.aplicaSodaTax = el.querySelector("#pf-soda").checked;
       if (!p.nombre) {
         ui.errorCampo(el, "nombre", LP.t("cat.21"));
+        revisar();
         return;
       }
       if (!p.categoria) {
         ui.errorCampo(el, "categoria", LP.t("cat.22"));
+        revisar();
         return;
       }
       var cp = LP.campos.leer(el, "productos", p.campos); // campos personalizados (valores por id del campo; ver js/28-campos.js)
-      if (cp.error) return;
+      if (cp.error) {
+        revisar();
+        return;
+      }
       if (Object.keys(cp.valores).length || p.campos) p.campos = cp.valores;
       if (!p.variantes.length) {
         ui.avisar(LP.t("cat.23"), LP.t("cat.24"));

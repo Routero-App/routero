@@ -1,5 +1,7 @@
 # Routero — User Manual
 
+> **Dec 3, 2026:** a manual derived from a step-by-step test of every screen (what the app actually does, what it tells you, and the rules it enforces) is in `docs/WALKTHROUGH_2026-12-03.md`, with the rules in `docs/REGLAS_OBSERVADAS_2026-12-03.md` and the attributes in `docs/CARACTERISTICAS_Y_ATRIBUTOS_2026-12-03.md`.
+
 Last updated: Nov 27, 2026 · Live version: [Routero — User Manual](https://claude.ai/artifact/HsQokr5NxoXCWqE7UgFRut)
 
 ## About this manual

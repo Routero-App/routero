@@ -2482,6 +2482,69 @@ prueba(
 );
 
 prueba(
+  "Write errors are announced once through LP.ui.avisoServidor (read-only subscription retried every cycle)",
+  async function () {
+    var m = await arrancar(nuevoMundo()),
+      sb = m.LP.login.cliente(),
+      original = sb.rpc,
+      limitado = true,
+      avisos = [];
+    m.LP.ui = {
+      avisoServidor: function (e) {
+        avisos.push({ code: e.code, message: e.message });
+      },
+    };
+    m.srv.desconectado = true;
+    m.D.guardarCliente({ nombre: "Read only customer", direccion: "Av 1" });
+    await asentar(m);
+    m.srv.desconectado = false;
+    assert.equal(avisos.length, 0, "an offline device is not a server rejection: nothing is announced");
+    sb.rpc = function (fn, args) {
+      if (fn === "routero_aplicar" && limitado)
+        return {
+          abortSignal: async function () {
+            return {
+              error: {
+                code: "P0402",
+                message: "Subscription is read-only. View, export and account deletion remain available.",
+              },
+              status: 500,
+            };
+          },
+        };
+      return original(fn, args);
+    };
+    await m.S.sincronizar();
+    await m.S.sincronizar();
+    await m.S.sincronizar();
+    assert.equal(avisos.length, 1, "the same failure of the same operation is announced once, not every cycle");
+    assert.equal(avisos[0].code, "P0402");
+    assert.match(avisos[0].message, /Subscription is read-only/);
+    limitado = false;
+    await m.S.sincronizar();
+    assert.equal(ops(m).length, 0);
+    assert.equal(avisos.length, 1, "nothing more once the writes go through");
+  }
+);
+prueba("A definitive server rejection of a write is announced with the server's message", async function () {
+  var m = await arrancar(nuevoMundo()),
+    avisos = [];
+  m.srv.sembrar();
+  await m.S.sincronizar();
+  m.LP.ui = {
+    avisoServidor: function (e) {
+      avisos.push(e.message);
+    },
+  };
+  m.srv.rechazos.aplicar = "customer is locked";
+  var c = m.D.cliente(C1);
+  c.telefono = "215-555-0001";
+  m.D.guardarCliente(c);
+  await asentar(m);
+  assert.deepEqual(avisos, ["customer is locked"]);
+});
+
+prueba(
   "Campos personalizados: los valores (por id del campo) viajan con el cliente y el producto solo cuando existen, y el otro dispositivo los recibe",
   async function () {
     var m = await arrancar(nuevoMundo());

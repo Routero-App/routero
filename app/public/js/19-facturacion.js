@@ -306,7 +306,12 @@ LP.facturacionUI = (function () {
   }
   function ofertaHtml(a, p) {
     var o = a.oferta,
-      v = { total: dinero(o.monto_centavos, p.moneda), months: o.meses, monthly: dinero(p.mensual_centavos, p.moneda) };
+      v = {
+        total: dinero(o.monto_centavos, p.moneda),
+        perMonth: dinero(Math.round(o.monto_centavos / (o.meses || 1)), p.moneda),
+        months: o.meses,
+        monthly: dinero(p.mensual_centavos, p.moneda),
+      };
     return (
       '<div class="fact-offer"><label><input type="checkbox" id="fact-offer"' +
       (a.usarOferta ? " checked" : "") +

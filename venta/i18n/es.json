@@ -196,14 +196,14 @@
   "nav.demo": "Demo",
   "nav.allFeatures": "Explora todas las funciones",
   "price.yearly": "O {amount} al año (2 meses gratis)",
-  "offer.h": "Distribution: 2 meses por US$69",
+  "offer.h": "Distribution: US$69 al mes los primeros 2 meses",
   "offer.badge": "Oferta para clientes nuevos",
-  "offer.p": "US$69 en total por los primeros 2 meses de Distribution, con hasta 7 personas. Después, US$99 al mes. Impuestos y personas adicionales no incluidos.",
+  "offer.p": "Pagas US$69 en vez de US$99 por cada uno de tus primeros 2 meses de Distribution (US$138 por los 2 meses, cobrados al suscribirte), con hasta 7 personas. Después, US$99 al mes. Impuestos y personas adicionales no incluidos.",
   "offer.terms": "Solo para negocios que nunca hayan tenido una suscripción de pago a Routero. Una oferta por negocio; no acumulable con planes anuales ni precios de fundador. La prueba gratuita no consume la oferta. Puede cancelar antes de la renovación.",
   "offer.cta": "Prueba gratis",
   "offer.manual": "La oferta se aplica automáticamente al pagar en la app web a los negocios nuevos que cumplan las condiciones. Empieza con la prueba gratis y luego elige Distribution con ciclo mensual; la app muestra la oferta solo si tu negocio califica.",
   "offer.see": "Ver la oferta",
   "offer.link": "Condiciones y reembolsos",
-  "offer.period": "por tus primeros 2 meses",
+  "offer.period": "al mes, los primeros 2 meses (US$138 en total)",
   "offer.wasSr": "Precio normal:"
 }

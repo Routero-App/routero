@@ -82,6 +82,8 @@ export class Falso {
   externas: string[] = [];
   sin_confirmar: Set<string> = new Set(); // accounts that signed up but did not open the email
   reenvio_modo = "ok"; // "ok" | "limite"
+  /** answer of routero_prueba_disponible: null = a free trial is available, "cuenta" / "ip" = none (the dialog before creating a company) */
+  sinPrueba: "cuenta" | "ip" | null = null;
   /** per-person preferences (routero_mis_preferencias / routero_guardar_preferencia), keyed by email */
   preferencias: Record<string, Record<string, Json>> = {};
   /** the one entity this fake really stores: customers per company (routero_aplicar → routero_cambios_desde), so a device that
@@ -218,6 +220,7 @@ export class Falso {
         this.preferencias[c] = d;
         return ok(d);
       }
+      if (fn === "routero_prueba_disponible") return ok(this.sinPrueba);
       if (fn === "routero_crear_empresa") {
         if (!(cuerpo.p_nombre || "").trim()) return ok({ code: "22023", message: "nombre invalido" }, 400);
         const eid = "e-" + uid(cuerpo.p_nombre).slice(0, 6);

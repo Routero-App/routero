@@ -2522,4 +2522,11 @@ LP.i18n.registrar("es", "Español", {
   "pos.sinProductos": "Agrega al menos un producto al ticket.",
   "form.revisar": "Revisa los campos marcados.",
   "login.invitada": "Invitación creada para {correo}.",
+  "login.notrial.title": "No hay prueba gratis disponible",
+  "login.notrial.account":
+    "Esta cuenta ya usó su prueba gratis, así que no hay prueba gratis disponible. Si creas la empresa ahora, empieza en solo lectura hasta que elijas un plan. ¿Quieres crearla de todos modos?",
+  "login.notrial.network":
+    "Las pruebas gratis desde esta red llegaron a su límite, así que no hay prueba gratis disponible desde aquí. Si creas la empresa ahora, empieza en solo lectura hasta que elijas un plan. ¿Quieres crearla de todos modos?",
+  "login.notrial.yes": "Crear de todos modos",
+  "login.notrial.no": "Ahora no",
 });

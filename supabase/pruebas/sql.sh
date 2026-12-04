@@ -118,6 +118,8 @@ t pruebas_seguridad
 echo "✓ seguridad (20261123000100): la numeración respeta el solo lectura del plan, service_role sigue pudiendo, ninguna RPC con p_empresa responde a un ajeno"
 t pruebas_prueba_unica
 echo "✓ una sola prueba gratis (20261123000300): una por cuenta de por vida (aunque borre la empresa), máximo 2 por IP cada 180 días (solo huellas con sal), sin cabecera o sin sal no se bloquea, el dueño no se la salta, el operador sí concede, eliminar empresa/cuenta no borra el registro"
+t pruebas_prueba_disponible
+echo "✓ trial available before creating (20261203001000): routero_prueba_disponible answers null / cuenta (same person, +tag or dotted email) / ip (third account from one network, 180-day window) with the same single decision function as consumir_prueba, read-only (pruebas_usadas unchanged), no session and anon refused, only authenticated can run it"
 t pruebas_seguridad_2
 echo "✓ seguridad 2 (20261123000800): perfiles:editar no equivale a dueño (subconjunto de los propios permisos; el creador y el perfil Dueño sí pueden todo), la prueba gratis también se recuerda por correo normalizado (Gmail sin puntos/+etiqueta) y sobrevive a eliminar la cuenta, ip_cliente prefiere cf-connecting-ip, la marca se valida (tipos, largos, < >, logo data:image o https), tope de 5 empresas por creador"
 t pruebas_seguridad_3

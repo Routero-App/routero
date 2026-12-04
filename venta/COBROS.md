@@ -96,6 +96,7 @@ US$69 PER MONTH instead of US$99 for the first two months of Distribution (up to
 ### Setup (once)
 
 1. In Stripe (test mode first), create a **one-time** Price of US$138 on a product named "Distribution - first 2 months (new customers, US$69/month)". Copy the `price_...` id.
+   - Sandbox: done Dec 3 2026 — `price_1UimzqABcoUjDmhEhLyacvOi` (lookup key `routero_oferta_distribucion_2m_69xmes`, product `routero_distribucion_oferta_2m`), registered on the offer in routero-pruebas; the old US$69 price `price_1UhiLY…` is archived. Live mode needs the same price again.
 2. The Distribution plan must already have its monthly (and extra-person monthly) Stripe prices (step 3 above).
 3. As the operator, in the SQL editor: `select public.routero_operador_oferta('distribucion-2m-69','price_...',true);` (use `false` as the third value to switch the offer off; the price id is kept).
 4. In Stripe, turn on the **trial-ending reminder email** (Settings > Billing > Subscriptions and emails: "Send emails about expiring trials"), so customers are warned before the first US$99 charge. In the Customer portal settings, allow customers to **cancel subscriptions** (also during the trial).

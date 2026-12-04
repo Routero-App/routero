@@ -2,7 +2,7 @@
   pruebas/e2e_login_crear.mts — link from the sales site: ?crear=1 (or #crear) opens the "Crear cuenta" tab directly.
   Simulated Supabase (the same fake server as e2e_login.mts): the real one is never touched.
   Cases: no parameter → Iniciar sesión · ?crear=1 → Crear cuenta and the parameter is removed from the address (other parameters are kept) ·
-  #crear → Crear cuenta · an invitation has priority · with a session started it does not open the sign-up · 0 console errors · 0 external requests.
+  #crear → Crear cuenta · an invitation has priority · no free trial available (account / network): the sign-up asks first (Not now creates nothing, Create anyway does) · with a session started it does not open the sign-up · 0 console errors · 0 external requests.
   Usage: node pruebas/e2e_login_crear.mts [index|dist]
 */
 import path from "node:path";
@@ -102,6 +102,83 @@ async function correr(url: string, nav: Browser): Promise<void> {
     paso("Con la sesión ya iniciada, ?crear=1 no abre el alta: entra a la app");
     errores.push(...errs);
     await ctx.close();
+  }
+
+  for (const [motivo, texto] of [
+    ["cuenta", "This account has already used its free trial"],
+    ["ip", "Free trials from this network have reached their limit"],
+  ] as const) {
+    const f2 = new Falso({}, {});
+    f2.sinPrueba = motivo;
+    const creadas = () => f2.llamadas.filter((c) => c[1].endsWith("routero_crear_empresa"));
+    const { ctx, pg, errores: errs } = await nuevo(nav, f2, "window.LP_IDIOMA_INICIAL = 'en';");
+    await pg.goto(url + "?crear=1");
+    await pg.waitForSelector("#lg-crear-ok");
+    await pg.fill("#lg-empresa", "Mi Empresa SA");
+    await pg.fill("#lg-correo", "nueva@x.com");
+    await pg.fill("#lg-clave", "clave1234");
+    await pg.click("#lg-crear-ok");
+    const dialogo = pg.locator('[role="dialog"]');
+    await expect(dialogo).toContainText("No free trial available");
+    await expect(dialogo).toContainText(texto);
+    await expect(dialogo).toContainText("read-only until you choose a plan");
+    assert.ok(f2.llamadas.some((c) => c[1].endsWith("routero_prueba_disponible")));
+    assert.equal(creadas().length, 0, "the question comes before the company");
+    // "Not now": session kept, no company, the "create a company" screen with the name kept
+    await dialogo.getByRole("button", { name: "Not now" }).click();
+    await pg.waitForSelector("#lg-empresa");
+    await expect(pg.locator("#lg-empresa")).toHaveValue("Mi Empresa SA");
+    assert.equal(creadas().length, 0, "Not now creates nothing");
+    assert.ok(f2.llamadas.some((c) => c[1] === "/auth/v1/signup"));
+    // from there, "Create anyway" creates it
+    await pg.click("#lg-crear-ok");
+    await expect(dialogo).toContainText("No free trial available");
+    await dialogo.getByRole("button", { name: "Not now" }).click();
+    await expect(pg.locator("#lg-empresa")).toHaveValue("Mi Empresa SA");
+    assert.equal(creadas().length, 0, "Not now on the create-a-company screen stays on the same form");
+    await pg.click("#lg-crear-ok");
+    await dialogo.getByRole("button", { name: "Create anyway" }).click();
+    await pg.waitForSelector("body.listo");
+    assert.equal(creadas().length, 1);
+    assert.equal(creadas()[0][2].p_nombre, "Mi Empresa SA");
+    paso(
+      `Sin prueba (${motivo}): el alta pregunta ANTES; "Not now" no crea nada y deja el nombre; "Create anyway" crea`
+    );
+    errores.push(...errs);
+    await ctx.close();
+  }
+
+  {
+    // the sign-up path with "Create anyway" straight from the first dialog, and a trial available = no dialog at all
+    const f3 = new Falso({}, {});
+    f3.sinPrueba = "cuenta";
+    const { ctx, pg, errores: errs } = await nuevo(nav, f3, "window.LP_IDIOMA_INICIAL = 'en';");
+    await pg.goto(url + "?crear=1");
+    await pg.waitForSelector("#lg-crear-ok");
+    await pg.fill("#lg-empresa", "Otra SA");
+    await pg.fill("#lg-correo", "otra@x.com");
+    await pg.fill("#lg-clave", "clave1234");
+    await pg.click("#lg-crear-ok");
+    await pg.locator('[role="dialog"]').getByRole("button", { name: "Create anyway" }).click();
+    await pg.waitForSelector("body.listo");
+    assert.equal(f3.llamadas.filter((c) => c[1].endsWith("routero_crear_empresa")).length, 1);
+    paso("Alta + Create anyway desde el primer diálogo: crea la empresa");
+    errores.push(...errs);
+    await ctx.close();
+
+    const f4 = new Falso({}, {});
+    const { ctx: ctx4, pg: pg4, errores: errs4 } = await nuevo(nav, f4, "window.LP_IDIOMA_INICIAL = 'en';");
+    await pg4.goto(url + "?crear=1");
+    await pg4.waitForSelector("#lg-crear-ok");
+    await pg4.fill("#lg-empresa", "Con Prueba SA");
+    await pg4.fill("#lg-correo", "conprueba@x.com");
+    await pg4.fill("#lg-clave", "clave1234");
+    await pg4.click("#lg-crear-ok");
+    await pg4.waitForSelector("body.listo");
+    assert.equal(await pg4.locator('[role="dialog"]').count(), 0);
+    paso("Con prueba disponible no aparece ningún diálogo");
+    errores.push(...errs4);
+    await ctx4.close();
   }
 
   assert.ok(!falso.externas.length, JSON.stringify(falso.externas.slice(0, 5)));

@@ -2508,4 +2508,11 @@ LP.i18n.registrar("en", "English", {
   "pos.sinProductos": "Add at least one product to the ticket.",
   "form.revisar": "Check the highlighted fields.",
   "login.invitada": "Invitation created for {correo}.",
+  "login.notrial.title": "No free trial available",
+  "login.notrial.account":
+    "This account has already used its free trial, so no free trial is available. If you create the company now, it starts read-only until you choose a plan. Create it anyway?",
+  "login.notrial.network":
+    "Free trials from this network have reached their limit, so no free trial is available from here. If you create the company now, it starts read-only until you choose a plan. Create it anyway?",
+  "login.notrial.yes": "Create anyway",
+  "login.notrial.no": "Not now",
 });

@@ -223,6 +223,19 @@ LP.login = (function () {
     var e = capa && capa.querySelector("#lg-error");
     if (e) e.textContent = t || "";
   }
+  /* Before creating a company: asks the server whether a free trial is still available. Resolves true to go ahead, false when the person
+     chose "Not now". A failed request rejects (nothing is created). */
+  function confirmarSinPrueba() {
+    return cliente.rpc("routero_prueba_disponible").then(function (r) {
+      if (r.error) throw r.error;
+      if (!r.data) return true;
+      return LP.ui.confirmar(r.data === "ip" ? LP.t("login.notrial.network") : LP.t("login.notrial.account"), {
+        titulo: LP.t("login.notrial.title"),
+        textoSi: LP.t("login.notrial.yes"),
+        textoNo: LP.t("login.notrial.no"),
+      });
+    });
+  }
   function ocupado(b, si, texto) {
     if (!b) return;
     b.disabled = !!si;
@@ -687,10 +700,24 @@ LP.login = (function () {
           return (LP.legal ? LP.legal.antesDeSesion(cliente, ses.user.id, ses.user.email) : Promise.resolve(true)).then(
             function (si) {
               if (!si) return salir();
-              return cliente.rpc("routero_crear_empresa", { p_nombre: emp }).then(function (r) {
-                if (r.error) throw r.error;
-                return conSesion(ses);
-              });
+              // The account already exists: whatever happens next, the person keeps the session and lands on "create a company".
+              return confirmarSinPrueba().then(
+                function (sigue) {
+                  if (!sigue) {
+                    pestana().guardar("empresa-pendiente", emp);
+                    return pSinEmpresa();
+                  }
+                  return cliente.rpc("routero_crear_empresa", { p_nombre: emp }).then(function (r) {
+                    if (r.error) throw r.error;
+                    return conSesion(ses);
+                  });
+                },
+                function (e) {
+                  pestana().guardar("empresa-pendiente", emp);
+                  pSinEmpresa();
+                  error(msgError(e));
+                }
+              );
             }
           );
         })
@@ -819,7 +846,8 @@ LP.login = (function () {
             return;
           }
           if (!sesionAuth || sesionAuth.user.id !== actor) throw new Error(LP.t("sy.f"));
-          return accion().then(function () {
+          return accion().then(function (hecho) {
+            if (hecho === false) return ocupado(b, false, t); // "Not now": same form, name kept
             pestana().quitar("empresa-pendiente");
             return conSesion(sesionAuth);
           });
@@ -834,8 +862,11 @@ LP.login = (function () {
       if (!emp) return error(LP.t("asis.q"));
       seguir(
         function () {
-          return cliente.rpc("routero_crear_empresa", { p_nombre: emp }).then(function (r) {
-            if (r.error) throw r.error;
+          return confirmarSinPrueba().then(function (sigue) {
+            if (!sigue) return false;
+            return cliente.rpc("routero_crear_empresa", { p_nombre: emp }).then(function (r) {
+              if (r.error) throw r.error;
+            });
           });
         },
         el.querySelector("#lg-crear-ok"),

@@ -492,9 +492,10 @@ if (FASE === "5") {
     await pg.waitForTimeout(6000);
     return (await texto()).slice(0, 120);
   });
+  const NOMBRE5 = "Cliente Completo " + Date.now();
   const leerCliente = () =>
-    pg.evaluate(() => {
-      const c = (window as any).LP.datos.clientes().find((x: any) => x.nombre === "Cliente Completo");
+    pg.evaluate((n) => {
+      const c = (window as any).LP.datos.clientes().find((x: any) => x.nombre === n);
       return (
         c && {
           tipo: c.tipo,
@@ -507,18 +508,18 @@ if (FASE === "5") {
           notas: c.notas,
         }
       );
-    });
+    }, NOMBRE5);
   await R.paso(
     "Customer with every field, then reload",
     "New customer with type, status New, contact, email, address, ZIP, payment Credit, frequency, notes; save; reload; read it back",
     async () => {
       const i = red.length;
       await ir("clientes/nuevo");
-      await pg.fill("#cf-nombre", "Cliente Completo");
+      await pg.fill("#cf-nombre", NOMBRE5);
       await pg.selectOption("#cf-tipo", { index: 1 });
       await pg.selectOption("#cf-estadoCliente", { label: "New" });
       await pg.fill("#cf-contacto", "Ana Contacto");
-      await pg.fill("#cf-telefono", "973-555-0303");
+      await pg.fill("#cf-telefono", "973-555-" + String(Date.now() % 10000).padStart(4, "0")); // unique: a repeated phone opens the "seems to exist already" dialog
       await pg.fill("#cf-email", "ana@example.com");
       await pg.fill("#cf-direccion", "5 Broad St");
       await pg.fill("#cf-cp", "07102");
@@ -526,6 +527,14 @@ if (FASE === "5") {
       await pg.selectOption("#cf-frecuencia", { index: 1 });
       await pg.fill("#cf-notas", "Back door");
       await pg.click("#cf-guardar");
+      await pg.waitForTimeout(800);
+      // the duplicate check (same phone/address as an earlier walkthrough customer) asks "Save anyway?": accept it
+      await pg.evaluate(() => {
+        const b = [...document.querySelectorAll("#capa-modales button")].find((x) =>
+          /save anyway/i.test(x.textContent || "")
+        ) as HTMLElement | undefined;
+        b && b.click();
+      });
       await pg.waitForTimeout(3000);
       const antes = await leerCliente();
       const enviado = redDesde(i).filter((x) => /aplicar/.test(x));
@@ -542,21 +551,40 @@ if (FASE === "5") {
     }
   );
   await R.paso(
-    "Company settings in memory",
-    "Read the company config after the reload (taxes, sales reps, numbering, zones)",
+    "Company settings: taxes and a sales rep, then reload",
+    "Settings → Taxes: charge sales tax 6.625 %, Save; Settings → Sales reps: add Pedro; reload; read the config back",
     async () => {
-      return JSON.stringify(
-        await pg.evaluate(() => {
+      const i = red.length;
+      await ir("config/impuestos");
+      await pg.check("#cx-iva");
+      await pg.fill("#cx-ivap", "6.625");
+      await clic("#cfg-panel-host [data-g]");
+      await pg.waitForTimeout(1500);
+      await ir("config/vendedores");
+      await pg.fill("#cv-nuevo", "Pedro " + Date.now());
+      await clic("#cfg-panel-host [data-agregar]");
+      await pg.waitForTimeout(2500);
+      const leer = () =>
+        pg.evaluate(() => {
           const c = (window as any).LP.datos.config();
           return {
-            impuestos: c.impuestos,
+            ivaPct: c.impuestos && c.impuestos.ivaPct,
+            ivaActivo: c.impuestos && c.impuestos.ivaActivo,
             vendedores: c.vendedores,
-            numeracion: c.numeracion,
-            zonas: c.zonas,
-            empresa: c.empresa,
           };
-        })
-      ).slice(0, 600);
+        });
+      const antes = await leer();
+      const enviado = redDesde(i).filter((x) => /aplicar/.test(x));
+      await pg.reload();
+      await pg.waitForTimeout(7000);
+      return (
+        "Before reload: " +
+        JSON.stringify(antes) +
+        " · sent: " +
+        JSON.stringify(enviado) +
+        " · AFTER RELOAD: " +
+        JSON.stringify(await leer())
+      );
     }
   );
 }

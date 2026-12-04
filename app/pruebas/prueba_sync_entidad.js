@@ -74,6 +74,8 @@ function crearServidor() {
     return s.t[tabla][id];
   }
   s.poner = poner;
+  // every company has its config row from the moment it is created (crear_empresa, migration 20261203000900)
+  poner("config", EMP, { version: 1, datos: {} });
   function err(m, c) {
     return { error: { message: m, code: c || "" } };
   }
@@ -477,6 +479,10 @@ function crearServidor() {
     routero_choferes: function (a, q) {
       if (q.rol !== "dueno" && q.rol !== "despacho") return err("sin permiso", "42501");
       return { data: JSON.parse(JSON.stringify(s.choferes)) };
+    },
+    routero_contadores_iniciar: function (a) {
+      if (s.rechazos.contadores) return err(s.rechazos.contadores, "22023");
+      return { data: { estado: "aplicada", proximo_ticket: a.p_proximo_ticket, proximo_recibo: a.p_proximo_recibo } };
     },
     routero_cambios_desde: function (a, q) {
       if (a.p_revision > s.rev)
@@ -3064,6 +3070,362 @@ prueba(
       }),
       "y se guardó en disco"
     );
+  }
+);
+
+/* ---------------- Sync contract (docs/SYNC_CAMPOS_2026-12-03.md): exact key sets and round trips ---------------- */
+var CLAVES_CLIENTE = [
+  "activo",
+  "aviso_chofer",
+  "cargo_contacto",
+  "chofer_preferido",
+  "ciudad",
+  "contacto",
+  "cp",
+  "dias_fijos",
+  "direccion",
+  "email",
+  "estado",
+  "estado_cliente",
+  "forma_contacto",
+  "forma_pago",
+  "frecuencia",
+  "hora_llamar",
+  "hora_recibir",
+  "nombre",
+  "notas",
+  "precios_especiales",
+  "telefono",
+  "telefono_2",
+  "tipo",
+  "vendedor",
+  "zona",
+];
+var CLIENTE_COMPLETO = {
+  nombre: "Bodega Completa",
+  direccion: "Av 5 #10",
+  telefono: "(215) 555-0111",
+  telefono2: "(215) 555-0222",
+  email: "bodega@example.com",
+  contacto: "Ana Gil",
+  cargoContacto: "Gerente",
+  formaContacto: "WhatsApp",
+  horaLlamar: "9 a 11",
+  ciudad: "Camden",
+  estado: "NJ",
+  cp: "08101",
+  zona: "Norte",
+  tipo: "Restaurante",
+  estadoCliente: "En Pausa",
+  vendedor: "Rosa",
+  diasFijos: [1, 3],
+  frecuencia: "Cada dos semanas",
+  formaPago: "Crédito",
+  horaRecibir: "7 a 9",
+  avisoChofer: "Tocar el timbre",
+  notas: "Cliente de prueba",
+  preciosEspeciales: {},
+};
+function configCompleta() {
+  return {
+    empresa: {
+      nombre: "No viaja",
+      avisoLegal: "Aviso",
+      lineaSoda: "Soda tax",
+      pie1: "Gracias",
+      pie2: "Vuelva",
+      telefono: "2155550000",
+      email: "e@x.com",
+    },
+    impresion: {
+      copias: 2,
+      corte: "full",
+      mostrarFirma: false,
+      columnas: { 3: 40, 4: 58 },
+      puntos: { 3: 560, 4: 800 },
+      papel: "4", // per person (LP.prefs): never travels with the company
+      metodo: "passprnt", // per person (LP.prefs): never travels with the company
+    },
+    impuestos: { ivaPct: 6.625, ivaActivo: true, sodaCentavosOz: 1.5, sodaActivo: true, sodaNombre: "Soda" },
+    controlarInventario: false,
+    vendedores: ["Rosa", "Luis"],
+    zonas: ["Norte", "Sur"],
+    diasPorZona: { Norte: [1, 3], Sur: [2] },
+    diasReparto: [1, 2, 3, 4, 5],
+    margenPorCaja: 250,
+    pedidoMinimoCajas: 3,
+    tiposCliente: ["Restaurante", "Tienda"],
+    categorias: ["General", "Bebidas"],
+  };
+}
+var CLAVES_CONFIG_NUEVAS = [
+  "categorias",
+  "controlar_inventario",
+  "dias_por_zona",
+  "dias_reparto",
+  "empresa",
+  "recibo",
+  "impuestos",
+  "margen_por_caja_centavos",
+  "pedido_minimo_cajas",
+  "tipos_cliente",
+  "vendedores",
+  "zonas",
+];
+
+prueba(
+  "Contract: a full customer sends exactly the contract keys and reads back equal on another device",
+  async function () {
+    var srv = crearServidor();
+    var a = await arrancar(nuevoMundo({ srv: srv }));
+    await a.S.sincronizar();
+    await reposo(a);
+    var cli = a.D.guardarCliente(Object.assign({}, CLIENTE_COMPLETO, { nombre: "  Bodega Completa  " }));
+    await asentar(a);
+    var datos = srv.t.clientes[cli.id].datos;
+    eq(Object.keys(datos).sort(), CLAVES_CLIENTE);
+    assert.equal(datos.nombre, "Bodega Completa", "strings are trimmed");
+    assert.equal(datos.telefono_2, "(215) 555-0222");
+    assert.equal(datos.estado_cliente, "En Pausa");
+    assert.equal(datos.activo, true, "activo stays derived: En Pausa is not Inactivo");
+    eq(datos.dias_fijos, [1, 3]);
+    // another device reads the same record back, field by field
+    var b = await arrancar(nuevoMundo({ srv: srv }));
+    await b.S.sincronizar();
+    await reposo(b);
+    var lee = b.D.cliente(cli.id);
+    Object.keys(CLIENTE_COMPLETO).forEach(function (k) {
+      eq(lee[k], k === "nombre" ? "Bodega Completa" : CLIENTE_COMPLETO[k], k);
+    });
+    assert.equal(ops(b).length, 0, "reading back creates no operations");
+    // estadoCliente survives exactly (Nuevo and En Pausa are not collapsed into activo)
+    var x = a.D.cliente(cli.id);
+    x.estadoCliente = "Nuevo";
+    a.D.guardarCliente(x);
+    await asentar(a);
+    assert.equal(srv.t.clientes[cli.id].datos.estado_cliente, "Nuevo");
+    x = a.D.cliente(cli.id);
+    x.estadoCliente = "En Pausa";
+    a.D.guardarCliente(x);
+    await asentar(a);
+    assert.equal(srv.t.clientes[cli.id].datos.estado_cliente, "En Pausa");
+    assert.equal(srv.t.clientes[cli.id].datos.activo, true);
+    await b.S.sincronizar();
+    await reposo(b);
+    assert.equal(b.D.cliente(cli.id).estadoCliente, "En Pausa");
+    // Inactivo is sent together with the derived activo=false
+    x = a.D.cliente(cli.id);
+    x.estadoCliente = "Inactivo";
+    a.D.guardarCliente(x);
+    srv.desconectado = true;
+    await asentar(a);
+    eq(ops(a)[0].cambios, { estado_cliente: "Inactivo", activo: false });
+  }
+);
+
+prueba("Contract: a product sends notas and aplica_soda_tax and reads them back", async function () {
+  var srv = crearServidor();
+  var a = await arrancar(nuevoMundo({ srv: srv }));
+  srv.sembrar();
+  await a.S.sincronizar();
+  await reposo(a);
+  var p = a.D.producto(P1);
+  p.notas = "  Retornable  ";
+  p.aplicaSodaTax = true;
+  a.D.guardarProducto(p);
+  await asentar(a);
+  var datos = srv.t.productos[P1].datos;
+  assert.equal(datos.notas, "Retornable");
+  assert.strictEqual(datos.aplica_soda_tax, true);
+  eq(Object.keys(datos).sort(), ["activo", "aplica_soda_tax", "nombre", "notas"], "an edit sends only what changed");
+  // a new product sends the whole set
+  var nuevo = a.D.guardarProducto({
+    nombre: "Agua",
+    categoria: "General",
+    notas: "Fría",
+    aplicaSodaTax: false,
+    variantes: [],
+  });
+  await asentar(a);
+  eq(Object.keys(srv.t.productos[nuevo.id].datos).sort(), [
+    "activo",
+    "aplica_soda_tax",
+    "categoria",
+    "foto",
+    "foto_url",
+    "nombre",
+    "notas",
+  ]);
+  assert.strictEqual(srv.t.productos[nuevo.id].datos.aplica_soda_tax, false);
+  var b = await arrancar(nuevoMundo({ srv: srv }));
+  await b.S.sincronizar();
+  await reposo(b);
+  assert.equal(b.D.producto(P1).notas, "Retornable");
+  assert.strictEqual(b.D.producto(P1).aplicaSodaTax, true);
+  assert.equal(ops(b).length, 0);
+});
+
+prueba(
+  "Contract: config sends the new top-level keys whole, never numeracion/modoToquePos/vendedorActual, and reads back equal",
+  async function () {
+    var srv = crearServidor();
+    srv.poner("config", EMP, {
+      version: 1,
+      datos: { zonas: ["Servidor"], impuestos: { iva_pct: 7, iva_activo: true } },
+    });
+    var a = nuevoMundo({ srv: srv });
+    await a.S.iniciar();
+    await a.D.iniciar();
+    // before the first read of the company nothing travels: the sign-in path saves the brand locally, and the local defaults must
+    // not overwrite what the server has
+    a.D.guardarConfig(Object.assign(a.D.config(), { zonas: ["Local"] }));
+    assert.equal(
+      ops(a).filter(function (o) {
+        return o.entidad === "config";
+      }).length,
+      0,
+      "no config operation before the first read"
+    );
+    await a.S.abrir();
+    await reposo(a);
+    eq(a.D.config().zonas, ["Servidor"], "the server's settings win on first read");
+    assert.equal(a.D.config().impuestos.ivaPct, 7);
+    var cfg = Object.assign(a.D.config(), configCompleta());
+    cfg.numeracion = { proximoTicket: 5000, proximoRecibo: 6000, proximoCliente: 1000, proximaCotizacion: 1 };
+    cfg.modoToquePos = "tradicional";
+    cfg.vendedorActual = "Rosa";
+    a.D.guardarConfig(cfg);
+    await asentar(a);
+    var datos = srv.t.config[EMP].datos;
+    CLAVES_CONFIG_NUEVAS.forEach(function (k) {
+      assert.ok(k in datos, "missing " + k);
+    });
+    [
+      "numeracion",
+      "modoToquePos",
+      "vendedorActual",
+      "personalizacionMeta",
+      "esquema",
+      "marca",
+      "camiones",
+      "bases",
+    ].forEach(function (k) {
+      assert.ok(!(k in datos), "must not be sent: " + k);
+    });
+    eq(datos.empresa, {
+      aviso_legal: "Aviso",
+      linea_soda: "Soda tax",
+      pie_1: "Gracias",
+      pie_2: "Vuelva",
+      telefono: "2155550000",
+      email: "e@x.com",
+    });
+    eq(datos.recibo, {
+      copias: 2,
+      corte: "full",
+      mostrar_firma: false,
+      columnas: { 3: 40, 4: 58 },
+      puntos: { 3: 560, 4: 800 },
+    });
+    assert.ok(
+      !("impresion" in datos) && !("papel" in datos.recibo) && !("metodo" in datos.recibo),
+      "printing method and paper are per person"
+    );
+    eq(datos.impuestos, {
+      iva_pct: 6.625,
+      iva_activo: true,
+      soda_centavos_oz: 1.5,
+      soda_activo: true,
+      soda_nombre: "Soda",
+    });
+    assert.strictEqual(datos.controlar_inventario, false);
+    assert.strictEqual(datos.margen_por_caja_centavos, 250);
+    assert.strictEqual(datos.pedido_minimo_cajas, 3);
+    eq(datos.dias_por_zona, { Norte: [1, 3], Sur: [2] });
+    eq(datos.dias_reparto, [1, 2, 3, 4, 5]);
+    // one nested field changes: the whole group travels, nothing else
+    cfg = a.D.config();
+    cfg.impuestos.ivaPct = 7;
+    a.D.guardarConfig(cfg);
+    srv.desconectado = true;
+    await asentar(a);
+    var pend = ops(a).filter(function (o) {
+      return o.entidad === "config";
+    });
+    assert.equal(pend.length, 1);
+    eq(Object.keys(pend[0].cambios), ["impuestos"]);
+    eq(pend[0].cambios.impuestos.iva_pct, 7);
+    assert.equal(Object.keys(pend[0].cambios.impuestos).length, 5, "the group travels whole");
+    srv.desconectado = false;
+    await a.S.sincronizar();
+    await reposo(a);
+    // another device: same values, and keys the server did not send stay untouched
+    var b = await arrancar(nuevoMundo({ srv: srv }));
+    var cb = b.D.config();
+    cb.vendedorActual = "Local";
+    cb.modoToquePos = "tradicional";
+    b.D.guardarConfig(cb);
+    await b.S.sincronizar();
+    await reposo(b);
+    var lee = b.D.config();
+    eq(lee.impuestos, { ivaPct: 7, ivaActivo: true, sodaCentavosOz: 1.5, sodaActivo: true, sodaNombre: "Soda" });
+    assert.equal(lee.impuestos.ivaPct, 7);
+    var esperadoImpresion = Object.assign({}, configCompleta().impresion);
+    delete esperadoImpresion.papel;
+    delete esperadoImpresion.metodo;
+    eq(
+      Object.assign({}, lee.impresion, { papel: undefined, metodo: undefined }),
+      Object.assign(esperadoImpresion, { papel: undefined, metodo: undefined })
+    );
+    eq(lee.empresa.avisoLegal, "Aviso");
+    eq(lee.empresa.pie2, "Vuelva");
+    var esperado = configCompleta();
+    ["vendedores", "zonas", "diasPorZona", "diasReparto", "tiposCliente", "categorias"].forEach(function (k) {
+      eq(lee[k], esperado[k], k);
+    });
+    assert.strictEqual(lee.controlarInventario, false);
+    assert.strictEqual(lee.margenPorCaja, 250);
+    assert.strictEqual(lee.pedidoMinimoCajas, 3);
+    assert.equal(lee.vendedorActual, "Local", "device values are not overwritten");
+    assert.equal(lee.numeracion.proximoTicket > 0, true);
+    assert.equal(ops(b).length, 0, "reading back creates no operations");
+    // the 6.625 case from the contract
+    cfg = a.D.config();
+    cfg.impuestos.ivaPct = 6.625;
+    a.D.guardarConfig(cfg);
+    await asentar(a);
+    await b.S.sincronizar();
+    await reposo(b);
+    assert.strictEqual(b.D.config().impuestos.ivaPct, 6.625);
+  }
+);
+
+prueba(
+  "Contract: signed-in numbering goes through routero_contadores_iniciar and the local counters follow the server",
+  async function () {
+    var srv = crearServidor();
+    var a = await arrancar(nuevoMundo({ srv: srv }));
+    await a.S.sincronizar();
+    await reposo(a);
+    var r = await a.LP.syncEntidad.contadoresIniciar(5000, 7000);
+    var llamada = srv.llamadas.filter(function (l) {
+      return l.nombre === "routero_contadores_iniciar";
+    });
+    assert.equal(llamada.length, 1);
+    eq(llamada[0].args, { p_empresa: EMP, p_proximo_ticket: 5000, p_proximo_recibo: 7000 });
+    assert.equal(r.estado, "aplicada");
+    assert.equal(a.D.config().numeracion.proximoTicket, 5000);
+    assert.equal(a.D.config().numeracion.proximoRecibo, 7000);
+    assert.ok(
+      ops(a).every(function (o) {
+        return !o.cambios || !("numeracion" in o.cambios);
+      }),
+      "numbering never travels as a config operation"
+    );
+    // the server refuses (counter cannot go down): the error reaches the caller and the local counters do not move
+    srv.rechazos.contadores = "el contador de ticket no puede bajar de 5001";
+    await assert.rejects(a.LP.syncEntidad.contadoresIniciar(10, 7000), /no puede bajar/);
+    assert.equal(a.D.config().numeracion.proximoTicket, 5000);
   }
 );
 

@@ -199,28 +199,58 @@ LP.syncEntidad = (function () {
   }
 
   /* ---- clientes ---- */
-  var CAMPOS_CLIENTE = [
-    "nombre",
-    "direccion",
-    "telefono",
-    "activo",
-    "chofer_preferido",
-    "precios_especiales",
-    "campos",
+  /** Text columns of a customer: wire key, JS field, maximum length (docs/SYNC_CAMPOS_2026-12-03.md). */
+  var TEXTOS_CLIENTE = [
+    ["nombre", "nombre", 200],
+    ["direccion", "direccion", 300],
+    ["telefono", "telefono", 40],
+    ["telefono_2", "telefono2", 40],
+    ["email", "email", 254],
+    ["contacto", "contacto", 120],
+    ["cargo_contacto", "cargoContacto", 120],
+    ["forma_contacto", "formaContacto", 30],
+    ["hora_llamar", "horaLlamar", 80],
+    ["ciudad", "ciudad", 120],
+    ["estado", "estado", 40],
+    ["cp", "cp", 20],
+    ["zona", "zona", 120],
+    ["tipo", "tipo", 120],
+    ["vendedor", "vendedor", 120],
+    ["frecuencia", "frecuencia", 40],
+    ["forma_pago", "formaPago", 40],
+    ["hora_recibir", "horaRecibir", 80],
+    ["aviso_chofer", "avisoChofer", 300],
+    ["notas", "notas", 2000],
   ];
+  var ESTADOS_CLIENTE = ["Activo", "Nuevo", "En Pausa", "Inactivo"];
+  var CAMPOS_CLIENTE = TEXTOS_CLIENTE.map(function (t) {
+    return t[0];
+  }).concat(["estado_cliente", "dias_fijos", "activo", "chofer_preferido", "precios_especiales", "campos"]);
+  function txtRec(v, max) {
+    return recortar(String(v === undefined || v === null ? "" : v).trim(), max);
+  }
+  function diasValidos(v) {
+    var r = [];
+    (Array.isArray(v) ? v : []).forEach(function (d) {
+      d = Number(d);
+      if (Number.isInteger(d) && d >= 1 && d <= 7 && r.indexOf(d) < 0 && r.length < 7) r.push(d);
+    });
+    return r;
+  }
   /** Valores de los campos personalizados (js/28-campos.js): solo viajan cuando hay alguno o ya había (así un registro sin ellos no genera cambios). */
   function camposPers(reg, remoto) {
     var v = reg.campos && typeof reg.campos === "object" ? reg.campos : {};
     return Object.keys(v).length || (remoto && remoto.campos !== undefined) ? JSON.parse(JSON.stringify(v)) : undefined;
   }
   function camposCliente(c) {
-    var r = {
-      nombre: String(c.nombre || ""),
-      direccion: String(c.direccion || ""),
-      telefono: String(c.telefono || ""),
-      activo: c.estadoCliente !== "Inactivo",
-      chofer_preferido: UUID.test(c.choferPreferido || "") ? c.choferPreferido : null,
-    };
+    var r = {};
+    TEXTOS_CLIENTE.forEach(function (t) {
+      r[t[0]] = txtRec(c[t[1]], t[2]);
+    });
+    r.estado_cliente = ESTADOS_CLIENTE.indexOf(c.estadoCliente) >= 0 ? c.estadoCliente : "Activo";
+    r.dias_fijos = diasValidos(c.diasFijos);
+    r.activo = r.estado_cliente !== "Inactivo";
+    r.chofer_preferido = UUID.test(c.choferPreferido || "") ? c.choferPreferido : null;
     if (LP.permisos ? LP.permisos.puede("catalogo:editar") : sesion().rol === "dueno")
       r.precios_especiales = JSON.parse(JSON.stringify(c.preciosEspeciales || {}));
     var cp = camposPers(c, c.remoto);
@@ -294,6 +324,8 @@ LP.syncEntidad = (function () {
       foto_url: String(p.fotoUrl || ""),
       foto: String(p.foto || ""),
       categoria: recortar(p.categoria || "General", 120),
+      notas: txtRec(p.notas, 500),
+      aplica_soda_tax: p.aplicaSodaTax === true,
     };
     var cp = camposPers(p, p.remoto);
     if (cp !== undefined) r.campos = cp;
@@ -307,7 +339,16 @@ LP.syncEntidad = (function () {
       crearOp("aplicar", "productos", p.id, 0, campos, []);
       p.remoto = campos;
     } else {
-      var dif = difCampos(campos, p.remoto, ["nombre", "activo", "foto_url", "foto", "categoria", "campos"]);
+      var dif = difCampos(campos, p.remoto, [
+        "nombre",
+        "activo",
+        "foto_url",
+        "foto",
+        "categoria",
+        "notas",
+        "aplica_soda_tax",
+        "campos",
+      ]);
       if (dif) {
         crearOp("aplicar", "productos", p.id, prev ? null : p.version, dif, [idOp(prev)]);
         p.remoto = Object.assign({}, p.remoto || {}, dif);
@@ -420,7 +461,81 @@ LP.syncEntidad = (function () {
     });
   }
 
-  /* ---- configuración de la empresa (zona horaria y moneda) ---- */
+  /* ---- company settings: time zone, currency, driver assignment and every value of the Settings screens ---- */
+  function entRango(n, min, max, def) {
+    n = Math.round(Number(n));
+    return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def;
+  }
+  function numRango(n, min, max) {
+    n = Number(n);
+    return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : min;
+  }
+  function listaTextos(v, max) {
+    var r = [];
+    (Array.isArray(v) ? v : []).forEach(function (t) {
+      if (typeof t === "string" && r.length < max) r.push(txtRec(t, 120));
+    });
+    return r;
+  }
+  function parImpresion(o, min, max, def) {
+    o = o && typeof o === "object" ? o : {};
+    return { 3: entRango(o[3], min[0], max[0], def[0]), 4: entRango(o[4], min[1], max[1], def[1]) };
+  }
+  /** Local config (camelCase) → the wire keys of the contract that exist in it. Nested groups are always whole. */
+  function configAWire(c) {
+    var w = {};
+    if (c.empresa && typeof c.empresa === "object") {
+      var e = c.empresa;
+      w.empresa = {
+        aviso_legal: txtRec(e.avisoLegal, 1000),
+        linea_soda: txtRec(e.lineaSoda, 120),
+        pie_1: txtRec(e.pie1, 300),
+        pie_2: txtRec(e.pie2, 300),
+        telefono: txtRec(e.telefono, 40),
+        email: txtRec(e.email, 254),
+      };
+    }
+    if (c.impresion && typeof c.impresion === "object") {
+      var i = c.impresion,
+        col = parImpresion(i.columnas, [20, 20], [80, 100], [42, 60]),
+        pun = parImpresion(i.puntos, [120, 120], [832, 832], [576, 832]);
+      // receipt printing defaults of the company; the printing method and paper are each person's preference (LP.prefs)
+      w.recibo = {
+        copias: entRango(i.copias, 1, 5, 1),
+        corte: txtRec(i.corte, 20),
+        mostrar_firma: i.mostrarFirma !== false,
+        columnas: { 3: col[3], 4: col[4] },
+        puntos: { 3: pun[3], 4: pun[4] },
+      };
+    }
+    if (c.impuestos && typeof c.impuestos === "object") {
+      var t = c.impuestos;
+      w.impuestos = {
+        iva_pct: numRango(t.ivaPct, 0, 30),
+        iva_activo: t.ivaActivo === true,
+        soda_centavos_oz: numRango(t.sodaCentavosOz, 0, 10),
+        soda_activo: t.sodaActivo === true,
+        soda_nombre: txtRec(t.sodaNombre, 60),
+      };
+    }
+    if (typeof c.controlarInventario === "boolean") w.controlar_inventario = c.controlarInventario;
+    if (Array.isArray(c.vendedores)) w.vendedores = listaTextos(c.vendedores, 200);
+    if (Array.isArray(c.zonas)) w.zonas = listaTextos(c.zonas, 200);
+    if (c.diasPorZona && typeof c.diasPorZona === "object") {
+      w.dias_por_zona = {};
+      Object.keys(c.diasPorZona)
+        .slice(0, 200)
+        .forEach(function (z) {
+          w.dias_por_zona[z] = diasValidos(c.diasPorZona[z]);
+        });
+    }
+    if (Array.isArray(c.diasReparto)) w.dias_reparto = diasValidos(c.diasReparto);
+    if (typeof c.margenPorCaja === "number") w.margen_por_caja_centavos = entRango(c.margenPorCaja, 0, 100000000, 0);
+    if (typeof c.pedidoMinimoCajas === "number") w.pedido_minimo_cajas = entRango(c.pedidoMinimoCajas, 0, 100000, 0);
+    if (Array.isArray(c.tiposCliente)) w.tipos_cliente = listaTextos(c.tiposCliente, 200);
+    if (Array.isArray(c.categorias)) w.categorias = listaTextos(c.categorias, 500);
+    return w;
+  }
   function opConfig(c) {
     var s = sesion(),
       emp = s.empresaId,
@@ -430,10 +545,16 @@ LP.syncEntidad = (function () {
     if (typeof c.moneda === "string" && c.moneda) campos.moneda = c.moneda;
     if (c.asignacionChofer === "ruta_diaria" || c.asignacionChofer === "fijo_por_cliente")
       campos.asignacion_chofer = c.asignacionChofer;
-    var dif = difCampos(campos, v.configRemoto || {}, Object.keys(campos));
+    Object.assign(campos, configAWire(c));
+    // The company's settings travel only after the first read of the company (the server's row is the base the diff is taken
+    // against; before it, the sign-in path saves the brand locally and that must not overwrite the server) and only when this
+    // person may edit them. Every company has its config row (crear_empresa), so the version is always known after that read.
+    var leida = !!leidas[emp + "|" + s.usuarioId],
+      puede = !LP.permisos || LP.permisos.puede("config:empresa");
+    var dif = leida && puede ? difCampos(campos, v.configRemoto || {}, Object.keys(campos)) : null;
     if (dif) {
       var prev = ultimaOp("config", emp);
-      crearOp("aplicar", "config", emp, prev ? null : v.config || 0, dif, [idOp(prev)]);
+      crearOp("aplicar", "config", emp, prev ? null : v.config === undefined ? null : v.config, dif, [idOp(prev)]);
       v.configRemoto = Object.assign({}, v.configRemoto || {}, dif);
     }
     opBases(c); // primero las bases: un camión que las elige depende de su alta
@@ -1433,6 +1554,54 @@ LP.syncEntidad = (function () {
     return f[k] || ahora();
   }
 
+  /** Server config row (wire keys) → local config (camelCase). Only the keys the server sent are touched. */
+  function leerConfig(cfg, d) {
+    function grupo(k, mapa, destino) {
+      if (!d[k] || typeof d[k] !== "object" || Array.isArray(d[k])) return;
+      var g = destino ? destino() : (cfg[k] = cfg[k] && typeof cfg[k] === "object" ? cfg[k] : {});
+      Object.keys(mapa).forEach(function (w) {
+        if (d[k][w] !== undefined) g[mapa[w]] = JSON.parse(JSON.stringify(d[k][w]));
+      });
+    }
+    grupo("empresa", {
+      aviso_legal: "avisoLegal",
+      linea_soda: "lineaSoda",
+      pie_1: "pie1",
+      pie_2: "pie2",
+      telefono: "telefono",
+      email: "email",
+    });
+    // the company's receipt printing defaults live locally in cfg.impresion (next to nothing of the person's: method and paper
+    // are preferences, LP.prefs)
+    grupo(
+      "recibo",
+      { copias: "copias", corte: "corte", mostrar_firma: "mostrarFirma", columnas: "columnas", puntos: "puntos" },
+      function () {
+        return (cfg.impresion = cfg.impresion && typeof cfg.impresion === "object" ? cfg.impresion : {});
+      }
+    );
+    grupo("impuestos", {
+      iva_pct: "ivaPct",
+      iva_activo: "ivaActivo",
+      soda_centavos_oz: "sodaCentavosOz",
+      soda_activo: "sodaActivo",
+      soda_nombre: "sodaNombre",
+    });
+    [
+      ["controlar_inventario", "controlarInventario"],
+      ["vendedores", "vendedores"],
+      ["zonas", "zonas"],
+      ["dias_por_zona", "diasPorZona"],
+      ["dias_reparto", "diasReparto"],
+      ["margen_por_caja_centavos", "margenPorCaja"],
+      ["pedido_minimo_cajas", "pedidoMinimoCajas"],
+      ["tipos_cliente", "tiposCliente"],
+      ["categorias", "categorias"],
+    ].forEach(function (m) {
+      if (d[m[0]] !== undefined) cfg[m[1]] = JSON.parse(JSON.stringify(d[m[0]]));
+    });
+  }
+
   var FILAS = {
     clientes: function (f, T) {
       var rid = f.id,
@@ -1440,32 +1609,34 @@ LP.syncEntidad = (function () {
         d = f.fila.datos || {};
       var pend = pendientesDe("clientes", rid);
       if (pend.length) return guardarAparte(pend, f.fila);
-      var base = {
-        nombre: String(d.nombre || ""),
-        direccion: String(d.direccion || ""),
-        telefono: String(d.telefono || ""),
-        activo: d.activo !== false,
-        chofer_preferido: UUID.test(d.chofer_preferido || "") ? d.chofer_preferido : null,
-        precios_especiales: d.precios_especiales || {},
-      };
+      var base = {};
+      TEXTOS_CLIENTE.forEach(function (t) {
+        base[t[0]] = txtRec(d[t[0]], t[2]);
+      });
+      base.activo = d.activo !== false;
+      base.estado_cliente = !base.activo
+        ? "Inactivo"
+        : ["Nuevo", "En Pausa"].indexOf(d.estado_cliente) >= 0
+          ? d.estado_cliente
+          : "Activo";
+      base.dias_fijos = diasValidos(d.dias_fijos);
+      base.chofer_preferido = UUID.test(d.chofer_preferido || "") ? d.chofer_preferido : null;
+      base.precios_especiales = d.precios_especiales || {};
       if (d.campos && typeof d.campos === "object" && !Array.isArray(d.campos)) base.campos = d.campos;
       var c = D().cliente(localId);
       if (!c) {
         if (!base.activo) return;
         c = {
           id: rid,
-          nombre: "",
-          direccion: "",
-          telefono: "",
-          ciudad: "",
-          estado: "",
-          cp: "",
-          zona: "",
           preciosEspeciales: {},
           estadoCliente: "Activo",
+          diasFijos: [],
           creado: ahora(),
           actualizado: ahora(),
         };
+        TEXTOS_CLIENTE.forEach(function (t) {
+          c[t[1]] = "";
+        });
         D().clientes().push(c);
       } else if (
         !base.activo &&
@@ -1484,14 +1655,15 @@ LP.syncEntidad = (function () {
         T.clientes = true;
         return;
       }
-      c.nombre = base.nombre;
-      c.direccion = base.direccion;
-      c.telefono = base.telefono;
+      TEXTOS_CLIENTE.forEach(function (t) {
+        if (d[t[0]] !== undefined || !c.remoto) c[t[1]] = base[t[0]];
+      });
       c.choferPreferido = base.chofer_preferido || "";
       c.preciosEspeciales = JSON.parse(JSON.stringify(base.precios_especiales));
       if (base.campos) c.campos = JSON.parse(JSON.stringify(base.campos));
-      if (!base.activo) c.estadoCliente = "Inactivo";
-      else if (c.estadoCliente === "Inactivo") c.estadoCliente = "Activo";
+      if (d.estado_cliente !== undefined || !base.activo || c.estadoCliente === "Inactivo")
+        c.estadoCliente = base.estado_cliente;
+      if (Array.isArray(d.dias_fijos)) c.diasFijos = base.dias_fijos.slice();
       c.version = f.fila.version;
       c.remoto = base;
       T.clientes = true;
@@ -1515,6 +1687,8 @@ LP.syncEntidad = (function () {
       p.activo = d.activo !== false;
       p.fotoUrl = String(d.foto_url || "");
       p.foto = String(d.foto || "");
+      p.notas = txtRec(d.notas, 500);
+      p.aplicaSodaTax = d.aplica_soda_tax === true;
       var campos = d.campos && typeof d.campos === "object" && !Array.isArray(d.campos) ? d.campos : null;
       if (campos) p.campos = JSON.parse(JSON.stringify(campos));
       p.version = f.fila.version;
@@ -1524,6 +1698,8 @@ LP.syncEntidad = (function () {
         foto_url: p.fotoUrl,
         foto: p.foto,
         categoria: recortar(p.categoria || "General", 120),
+        notas: p.notas,
+        aplica_soda_tax: p.aplicaSodaTax,
       };
       delete p.stub;
       if (campos) p.remoto.campos = JSON.parse(JSON.stringify(campos));
@@ -1635,11 +1811,17 @@ LP.syncEntidad = (function () {
         d = f.fila.datos || {};
       var pend = pendientesDe("config", emp);
       if (pend.length) return guardarAparte(pend, f.fila);
-      if (d.zona_horaria) D().config().zonaHoraria = d.zona_horaria;
-      if (d.moneda) D().config().moneda = d.moneda;
-      if (d.asignacion_chofer) D().config().asignacionChofer = d.asignacion_chofer;
+      var cfg = D().config();
+      if (d.zona_horaria) cfg.zonaHoraria = d.zona_horaria;
+      if (d.moneda) cfg.moneda = d.moneda;
+      if (d.asignacion_chofer) cfg.asignacionChofer = d.asignacion_chofer;
+      leerConfig(cfg, d);
       v.config = f.fila.version;
       v.configRemoto = { zona_horaria: d.zona_horaria, moneda: d.moneda, asignacion_chofer: d.asignacion_chofer };
+      var w = configAWire(cfg);
+      Object.keys(w).forEach(function (k) {
+        if (d[k] !== undefined) v.configRemoto[k] = w[k];
+      });
       T.config = true;
     },
     ventas: function (f, T, ix) {
@@ -2213,6 +2395,21 @@ LP.syncEntidad = (function () {
       st.siguiente = null;
     }
     return null;
+  }
+  /** Settings → Numbering when signed in: the server owns the counters. Returns the server's next numbers. */
+  async function contadoresIniciar(ticket, recibo) {
+    var c = ctx();
+    if (!c) throw new Error(LP.t("sy.d"));
+    var r = await rpc(c, "routero_contadores_iniciar", {
+      p_empresa: c.empresaId,
+      p_proximo_ticket: ticket,
+      p_proximo_recibo: recibo,
+    });
+    var num = (D().config().numeracion = D().config().numeracion || {});
+    num.proximoTicket = entero(r.proximo_ticket);
+    num.proximoRecibo = entero(r.proximo_recibo);
+    D().guardarConfig(D().config());
+    return r;
   }
   /** Highest ticket / receipt the person can see: keeps the provisional numbers of offline sales in the same range as before. */
   function numeracion(n) {
@@ -2871,6 +3068,7 @@ LP.syncEntidad = (function () {
     opClienteBaja: opClienteBaja,
     opProducto: opProducto,
     opConfig: opConfig,
+    contadoresIniciar: contadoresIniciar,
     opRuta: opRuta,
     opEntrega: opEntrega,
     opInventario: opInventario,

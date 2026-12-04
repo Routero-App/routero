@@ -51,7 +51,7 @@ begin
   perform pg_temp.falla(format($f$select public.routero_aplicar(%L,%L,'clientes',%L,0,'{"nombre":"C","categoria":"X"}')$f$, ea, pg_temp.id('0d',21), c1), '22023');
   perform pg_temp.falla(format($f$select public.routero_aplicar(%L,%L,'productos',%L,2,'{"precios_especiales":{}}')$f$, ea, pg_temp.id('0d',22), p1), '22023');
   -- 7. las funciones auxiliares no son ejecutables por authenticated/anon
-  if pg_temp.q('select count(*)::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = ''routero_private'' and p.proname in (''validar_cambios'',''validar_cambios_sin_piloto'') and (has_function_privilege(''authenticated'', p.oid, ''execute'') or has_function_privilege(''anon'', p.oid, ''execute''))') <> '0' then
+  if pg_temp.q('select count(*)::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = ''routero_private'' and p.proname in (''validar_cambios'',''v_lista_textos'') and (has_function_privilege(''authenticated'', p.oid, ''execute'') or has_function_privilege(''anon'', p.oid, ''execute''))') <> '0' then
     raise exception '7 validar_cambios no debe ser ejecutable por authenticated/anon';
   end if;
 end $$;

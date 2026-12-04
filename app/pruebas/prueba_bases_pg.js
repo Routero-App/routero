@@ -76,6 +76,15 @@ var FIRMAS = {
     p_limite: "integer",
     p_ventas: "uuid[]",
   },
+  // the company settings now travel too (contract docs/SYNC_CAMPOS_2026-12-03.md): guardarConfig emits a config operation
+  routero_aplicar: {
+    p_empresa: "uuid",
+    p_op: "uuid",
+    p_entidad: "text",
+    p_id: "uuid",
+    p_version: "integer",
+    p_cambios: "jsonb",
+  },
   routero_base_guardar: { p_empresa: "uuid", p_op: "uuid", p_version: "integer", p_base: "jsonb" },
   routero_camion_guardar: { p_empresa: "uuid", p_op: "uuid", p_version: "integer", p_camion: "jsonb" },
   routero_choferes: { p_empresa: "uuid" },
@@ -195,6 +204,16 @@ async function preparar() {
         u(USRB) +
         ",'duenob@x.com');",
       "insert into public.empresas(id,nombre) values (" + u(EMP) + ",'Empresa A'),(" + u(EMPB) + ",'Empresa B');",
+      // every company has its config row from creation (crear_empresa, migration 20261203000900)
+      "insert into public.config(empresa_id,id,datos) values (" +
+        u(EMP) +
+        "," +
+        u(EMP) +
+        ",'{}'),(" +
+        u(EMPB) +
+        "," +
+        u(EMPB) +
+        ",'{}');",
       "insert into public.membresias(empresa_id,usuario_id,rol,activa) values (" +
         u(EMP) +
         "," +

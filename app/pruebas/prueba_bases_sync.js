@@ -27,6 +27,8 @@ function prueba(n, f) {
 
 function crearServidor() {
   var s = { rev: 0, bases: {}, camiones: {}, rutas: {}, ops: {}, llamadas: [], desconectado: false };
+  // every company has its config row (crear_empresa, migration 20261203000900); the company's settings travel with routero_aplicar
+  s.config = { version: 1, datos: {}, revision: ++s.rev };
   function poner(t, id, fila) {
     var v = s[t][id] || {};
     s[t][id] = Object.assign({}, v, fila, { id: id, revision: ++s.rev });
@@ -47,6 +49,19 @@ function crearServidor() {
   }
   var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   var H = {
+    routero_aplicar: function (a, q) {
+      if (a.p_entidad !== "config") return err("sin permiso", "42501");
+      if (q.rol !== "dueno") return err("sin permiso", "42501");
+      return idem(a, ["config", a.p_version, a.p_cambios], function () {
+        if (a.p_version !== s.config.version) return { data: { estado: "conflicto_o_inaccesible" } };
+        s.config = {
+          version: s.config.version + 1,
+          datos: Object.assign({}, s.config.datos, a.p_cambios),
+          revision: ++s.rev,
+        };
+        return { data: { estado: "aplicada", version: s.config.version, revision: s.rev } };
+      });
+    },
     routero_base_guardar: function (a, q) {
       if (q.rol !== "dueno" && q.rol !== "despacho") return err("sin permiso", "42501");
       return idem(a, ["base", a.p_version, a.p_base], function () {
@@ -131,6 +146,12 @@ function crearServidor() {
         if (rev > a.p_revision)
           todas.push({ entidad: e, id: id, revision: rev, baja: false, fila: JSON.parse(JSON.stringify(f)) });
       }
+      if (!chofer && !vend)
+        emp("config", a.p_empresa, s.config.revision, {
+          id: a.p_empresa,
+          version: s.config.version,
+          datos: s.config.datos,
+        });
       if (!vend)
         Object.keys(s.bases).forEach(function (id) {
           emp("bases", id, s.bases[id].revision, s.bases[id]);
@@ -262,9 +283,13 @@ prueba(
     porId(cfg.camiones, CAM).baseEstacionamientoId = LOTE;
     a.D.guardarConfig(cfg);
     await asentar(a);
-    var acciones = Array.from(ops(a)).map(function (o) {
-      return o.accion + ":" + o.id.slice(-2);
-    });
+    var acciones = Array.from(ops(a))
+      .filter(function (o) {
+        return o.entidad !== "config"; // the company's settings go out on their own; the order that matters is bases before trucks
+      })
+      .map(function (o) {
+        return o.accion + ":" + o.id.slice(-2);
+      });
     A.eq(acciones.slice(0, 2), ["base.guardar:a1", "base.guardar:a2"], acciones.join());
     var opCam = ops(a).filter(function (o) {
       return o.entidad === "camiones";

@@ -219,8 +219,7 @@ LP.permisos = (function () {
     if (nuevoPerfil && Array.isArray(nuevoPerfil.permisos)) {
       var a = perfilDe(sesion),
         antes = JSON.stringify([a.permisos.slice().sort(), a.alcance_ventas]);
-      sesion.perfil = nuevoPerfil;
-      guardar(sesion);
+      sesion.perfil = nuevoPerfil; // nothing is kept on the device: the profile lives in memory until the next sign-in
       cambio = antes !== JSON.stringify([nuevoPerfil.permisos.slice().sort(), nuevoPerfil.alcance_ventas]);
       refrescarClase();
     }

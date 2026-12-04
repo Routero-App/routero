@@ -83,23 +83,23 @@ Every Stripe call pins API version `2026-11-18.endive` (`STRIPE_VERSION` in `sup
 
 ## New-customer Distribution offer (approved Nov 25, 2026; tables `routero_private.ofertas` / `ofertas_canjeadas` in the consolidated schema file; originally migration `20261125000300_routero_oferta_distribucion`)
 
-US$69 TOTAL, paid once up front, covers the first two months of Distribution (up to 7 people); then US$99/month renews automatically unless the owner cancels. Taxes and extra people are separate. The free trial stays free and optional. Status: **built, switched off** until you do the steps below.
+US$69 PER MONTH instead of US$99 for the first two months of Distribution (up to 7 people): US$138 paid once up front covers both months; then US$99/month renews automatically unless the owner cancels. Taxes and extra people are separate. The free trial stays free and optional. Status: **built, switched off** until you do the steps below.
 
 ### How it works
 
 - On the billing screen (web app only, never in the iPhone/Android apps), an owner of an eligible business choosing Distribution + Monthly sees the offer checkbox (on by default). The server decides eligibility; the browser only asks.
-- The Checkout Session is a normal monthly subscription for Distribution plus a one-time line with the offer price (US$69), and `trial_end` set to two calendar months from now. Stripe charges one-time lines right away and starts the US$99 monthly billing at `trial_end`.
+- The Checkout Session is a normal monthly subscription for Distribution plus a one-time line with the offer price (US$138 = 2 × US$69), and `trial_end` set to two calendar months from now. Stripe charges one-time lines right away and starts the US$99 monthly billing at `trial_end`.
 - If the business has more than 7 active people, the extra people for those two months are added as a one-time line (monthly extra price x 2, per person); from the third month they bill at the normal monthly extra price.
 - Promotion codes are not offered on an offer checkout (Stripe cannot combine them with this setup).
-- Because of `trial_end`, Stripe shows the subscription as **trialing** for the first two months. The webhook handles it: the US$69 invoice activates the plan until `trial_end` and records US$69 as the payment; the first US$99 invoice extends it.
+- Because of `trial_end`, Stripe shows the subscription as **trialing** for the first two months. The webhook handles it: the US$138 invoice activates the plan until `trial_end` and records US$138 as the payment; the first US$99 invoice extends it.
 
 ### Setup (once)
 
-1. In Stripe (test mode first), create a **one-time** Price of US$69 on a product named "Distribution - first 2 months (new customers)". Copy the `price_...` id.
+1. In Stripe (test mode first), create a **one-time** Price of US$138 on a product named "Distribution - first 2 months (new customers, US$69/month)". Copy the `price_...` id.
 2. The Distribution plan must already have its monthly (and extra-person monthly) Stripe prices (step 3 above).
 3. As the operator, in the SQL editor: `select public.routero_operador_oferta('distribucion-2m-69','price_...',true);` (use `false` as the third value to switch the offer off; the price id is kept).
 4. In Stripe, turn on the **trial-ending reminder email** (Settings > Billing > Subscriptions and emails: "Send emails about expiring trials"), so customers are warned before the first US$99 charge. In the Customer portal settings, allow customers to **cancel subscriptions** (also during the trial).
-5. Test with test cards: an eligible new business pays US$69 today and Stripe shows `trialing` until two months later; a second business of the same account sees no offer.
+5. Test with test cards: an eligible new business pays US$138 today and Stripe shows `trialing` until two months later; a second business of the same account sees no offer.
 
 ### Eligibility rules (enforced in the database, not in the browser)
 

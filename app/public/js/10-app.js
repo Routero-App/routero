@@ -610,6 +610,22 @@ LP.ui = (function () {
     setTimeout(quitar, LP.a11y ? LP.a11y.tiempoAviso(dura) : dura); // con ayudas de accesibilidad encendidas dura el doble
   }
 
+  /**
+   * The ONE place that tells the person Routero's server refused or failed a write (sync queue, brand, customization...).
+   * A read-only/expired subscription gets its own message; anything else says "Could not save" plus the server's text.
+   * One toast group: a burst of failures shows a single toast.
+   */
+  function avisoServidor(err) {
+    if (typeof document === "undefined" || !document.getElementById("toasts")) return;
+    var mensaje = String((err && (err.message || err.msg)) || err || "").trim();
+    var soloLectura = /subscription is read-only/i.test(mensaje);
+    toast(soloLectura ? LP.t("srv.soloLectura") : LP.t("srv.noGuardado", { mensaje: mensaje || LP.t("sy.c") }), {
+      tipo: "peligro",
+      grupo: "servidor",
+      ms: 7000,
+    });
+  }
+
   /* ---------------- Router ---------------- */
   var rutaActual = { nombre: "", args: [], query: {} };
   function leerHash() {
@@ -817,6 +833,7 @@ LP.ui = (function () {
     confirmar: confirmar,
     avisar: avisar,
     toast: toast,
+    avisoServidor: avisoServidor,
     ir: ir,
     mostrar: mostrar,
     refrescar: refrescar,

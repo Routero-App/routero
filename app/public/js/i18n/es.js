@@ -111,7 +111,8 @@ LP.i18n.registrar("es", "Español", {
   "bill.extraInfo": "Incluye {n} personas. Cada persona activa adicional cuesta {amount} al mes y se suma sola.",
   "bill.recurringConsentLive": "Autorizo a Routero a cobrar este precio cada mes hasta que cancele.",
   "bill.recurringConsentYear": "Autorizo a Routero a cobrar este precio cada año hasta que cancele.",
-  "bill.offerLabel": "Oferta para clientes nuevos: {total} por tus primeros {months} meses, luego {monthly}/mes",
+  "bill.offerLabel":
+    "Oferta para clientes nuevos: {perMonth}/mes tus primeros {months} meses ({total} hoy), luego {monthly}/mes",
   "bill.offerNote":
     "Los {total} se cobran hoy y cubren tus primeros {months} meses. Después se renueva automáticamente a {monthly}/mes, salvo que canceles (puedes cancelar cuando quieras desde Administrar facturación). Una oferta por negocio.",
   "bill.offerToday": "A pagar hoy antes de impuestos",
@@ -195,7 +196,6 @@ LP.i18n.registrar("es", "Español", {
   "sy.c": "Error del servidor",
   "sy.d": "Su sesión venció. Vuelva a entrar; los cambios siguen pendientes.",
   "sy.f": "La sesión cambió.",
-  "sy.g": "Routero rechazó un cambio:",
   "sy.h": "Un cambio chocó con otra persona y quedó por revisar.",
   "sy.i": "Estado desconocido:",
   "sy.j": "Routero no aceptó anular el ticket #",
@@ -712,8 +712,6 @@ LP.i18n.registrar("es", "Español", {
   "login.22": "con la cuenta",
   "login.23": "Usar otra cuenta",
   "login.24": "Usuario",
-  "login.25": "No se pudo guardar la marca en Routero:",
-  "login.26": "No se pudo guardar la personalización en Routero:",
   "login.27": "Mi sesión",
   "login.28": "Persona",
   "login.29": "Empresa",
@@ -2518,4 +2516,10 @@ LP.i18n.registrar("es", "Español", {
   "dash.ultVentasTit": "Últimas ventas",
   "dash.sinHorario": "Cualquier horario",
   "dash.posCajas": "{n} {u}",
+  "srv.soloLectura":
+    "Tu suscripción está en solo lectura, por eso este cambio no se guardó. Reactiva tu plan para seguir editando.",
+  "srv.noGuardado": "No se pudo guardar en Routero: {mensaje}",
+  "pos.sinProductos": "Agrega al menos un producto al ticket.",
+  "form.revisar": "Revisa los campos marcados.",
+  "login.invitada": "Invitación creada para {correo}.",
 });

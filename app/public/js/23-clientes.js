@@ -244,6 +244,7 @@
       if (cp.error) ok = false;
       else if (Object.keys(cp.valores).length || base.campos) c.campos = cp.valores;
     }
+    if (!ok) ui.toast(LP.t("form.revisar"), { tipo: "aviso", grupo: "form-revisar" });
     return ok ? c : null;
   }
 

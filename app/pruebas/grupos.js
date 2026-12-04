@@ -65,6 +65,14 @@ module.exports = [
     cubre: "Punto de venta: menú y cajón, modos de captura, editor de renglones, cobro, pantalla angosta",
   },
   {
+    nombre: "avisos",
+    tipo: "navegador",
+    humo: true,
+    cmd: P + "e2e_avisos.mts",
+    cubre:
+      "Avisos cuando una acción no hace nada: ticket vacío en el punto de venta, formularios de cliente y producto incompletos",
+  },
+  {
     nombre: "login",
     tipo: "navegador",
     humo: true,

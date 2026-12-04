@@ -116,6 +116,23 @@ prueba(
   }
 );
 
+prueba(
+  "Un perfil nuevo que llega del servidor (cambios_desde) se aplica sin guardar nada en el dispositivo (regresión: 'guardar is not defined')",
+  async function () {
+    var LP = await mundo(),
+      P = LP.permisos;
+    sesion(LP, perfil(["ver:pos", "venta:crear"]));
+    var cambio = P.actualizar(perfil(["ver:pos", "venta:crear", "venta:anular"]), { zona_horaria: "America/New_York" });
+    igual(cambio, true, "cambiaron los permisos → hay que volver a pedir datos");
+    igual([P.puede("venta:anular"), P.actual().empresaCfg.zona_horaria], [true, "America/New_York"]);
+    igual(
+      P.actualizar(perfil(["ver:pos", "venta:crear", "venta:anular"])),
+      false,
+      "el mismo perfil otra vez no obliga a reiniciar el cursor"
+    );
+  }
+);
+
 prueba("Pantalla inicial del perfil; si no puede entrar a ella, la primera a la que sí", async function () {
   var LP = await mundo(),
     P = LP.permisos;

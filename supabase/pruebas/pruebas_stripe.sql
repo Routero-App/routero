@@ -200,7 +200,7 @@ insert into public.membresias(empresa_id,usuario_id,rol) values
  ('ec000000-0000-0000-0000-0000000000a6','ac000000-0000-0000-0000-000000000014','dueno'),
  ('ec000000-0000-0000-0000-0000000000a7','ac000000-0000-0000-0000-000000000015','dueno'),
  ('ec000000-0000-0000-0000-0000000000a8','ac000000-0000-0000-0000-000000000015','dueno');
-select pg_temp.check_((select not activa and stripe_precio is null and monto_centavos=6900 and meses=2 and plan_id='distribucion' from routero_private.ofertas where id='distribucion-2m-69'),'Offer is seeded inactive');
+select pg_temp.check_((select not activa and stripe_precio is null and monto_centavos=13800 and meses=2 and plan_id='distribucion' from routero_private.ofertas where id='distribucion-2m-69'),'Offer is seeded inactive');
 select public.routero_operador_cambiar('ec000000-0000-0000-0000-0000000000a2',(select version from routero_private.suscripciones where empresa_id='ec000000-0000-0000-0000-0000000000a2'),'5e000000-0000-0000-0000-0000000000a2','{"plan_id":"distribucion-fundador"}','Founding customer')
  from (select pg_temp.act(3)) x;
 insert into routero_private.suscripcion_pagos(empresa_id,id,monto_centavos,moneda,fecha,referencia) values
@@ -223,7 +223,7 @@ select pg_temp.fail($q$select * from routero_private.ofertas_canjeadas$q$,'42501
 
 -- Eligible new company (a free trial does not disqualify)
 select pg_temp.act(10);
-select pg_temp.check_((select (d->>'disponible')='true' and d->>'oferta_id'='distribucion-2m-69' and d->>'plan_id'='distribucion' and d->>'monto_centavos'='6900' and d->>'meses'='2'
+select pg_temp.check_((select (d->>'disponible')='true' and d->>'oferta_id'='distribucion-2m-69' and d->>'plan_id'='distribucion' and d->>'monto_centavos'='13800' and d->>'meses'='2'
  from pg_temp.disp('ec000000-0000-0000-0000-0000000000a1') d),'Offer available to a new company on a free trial');
 select pg_temp.act(11);
 select pg_temp.fail($q$select pg_temp.disp('ec000000-0000-0000-0000-0000000000a1')$q$,'42501');

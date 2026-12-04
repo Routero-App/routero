@@ -98,6 +98,8 @@ echo "✓ foreign-key indexes (20261203000100): every foreign key in public and 
 t pruebas_rls_initplan
 echo "✓ RLS initplan (20261203000200): evidencia_propia on legal_aceptaciones evaluates (select auth.uid()) once per statement (no bare auth.uid()), SELECT only; the owner sees only their row, another user, no session and anon see none"
 t pruebas_costos_cascade
+t pruebas_datos_completos
+echo "✓ every attribute travels (20261203000900): clientes, productos and config accept exactly the contract keys (docs/SYNC_CAMPOS_2026-12-03.md) with types, ranges and sizes, partial edits keep the rest (shallow merge), nested groups replace whole, the old validar_cambios_sin_* chain is gone and the validator stays closed"
 echo "✓ costos cascade (20261203000400): deleting a variant deletes its cost row (only its own); lineas_venta and movimientos foreign keys to variantes stay NO ACTION"
 t pruebas_sin_piloto
 echo "✓ sin piloto: no lp_private, no lp_* functions or lp_sync_signal, routero_senal and routero_sync_compacto remain"

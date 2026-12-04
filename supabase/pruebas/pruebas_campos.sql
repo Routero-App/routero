@@ -139,7 +139,7 @@ begin
   if pg_temp.q(format($q$select count(*) from public.clientes where id = %L and datos #>> '{campos,fabcd1}' = 'May 4' and datos->>'telefono' = '215-555-0100'$q$, c)) <> 1 then raise exception '3b los valores se conservan'; end if;
   perform pg_temp.falla(format('select pg_temp.aplicar(%L, %L, %L::jsonb, 911)', 'clientes', c, '{"otra":1}'), '22023');
   if has_function_privilege('authenticated', 'routero_private.validar_cambios(uuid,text,jsonb)', 'execute')
-     or has_function_privilege('authenticated', 'routero_private.validar_cambios_sin_campos(uuid,text,jsonb)', 'execute')
+     or has_function_privilege('authenticated', 'routero_private.v_solo_claves(jsonb,text[],text)', 'execute')
      or has_function_privilege('anon', 'routero_private.validar_personalizacion_sin_campos(jsonb)', 'execute')
      or has_function_privilege('authenticated', 'routero_private.validar_personalizacion(jsonb)', 'execute') then raise exception '3c las funciones del validador siguen cerradas'; end if;
 end $$;

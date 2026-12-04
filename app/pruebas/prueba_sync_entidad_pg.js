@@ -217,6 +217,8 @@ async function preparar() {
         u(DESP) +
         ",'despacho@x.com');",
       "insert into public.empresas(id,nombre) values (" + u(EMP) + ",'Empresa A');",
+      // every company has its config row from creation (crear_empresa, migration 20261203000900)
+      "insert into public.config(empresa_id,id,datos) values (" + u(EMP) + "," + u(EMP) + ",'{}');",
       "insert into public.membresias(empresa_id,usuario_id,rol,activa) values (" +
         u(EMP) +
         "," +

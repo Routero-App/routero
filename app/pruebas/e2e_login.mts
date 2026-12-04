@@ -87,7 +87,13 @@ export class Falso {
   /** the one entity this fake really stores: customers per company (routero_aplicar → routero_cambios_desde), so a device that
    *  signs in again sees what was saved (the app keeps nothing on the device). Other entities are only acknowledged. */
   clientes: Record<string, { id: string; version: number; datos: Json; revision: number }[]> = {};
+  /** every company has its config row from creation (migration 20261203000900): the client takes its version as the base of
+   *  every settings change, so the fake serves one per company and merges routero_aplicar('config') into it */
+  config: Record<string, { version: number; datos: Record<string, Json>; revision: number }> = {};
   revision = 0;
+  configDe(empresa: string) {
+    return (this.config[empresa] ??= { version: 1, datos: {}, revision: ++this.revision });
+  }
   invitaciones: Record<string, Json> = {
     ABCD1234EFGH5678: { correo: "nuevo@x.com", empresa_id: "e-1", empresa: "Empresa Uno", rol: "vendedor" },
   };
@@ -333,19 +339,25 @@ export class Falso {
       }
       if (fn === "routero_cambios_desde") {
         const desde = Number(cuerpo.p_revision ?? 0);
+        const cfg = this.configDe(cuerpo.p_empresa);
         const filas = (this.clientes[cuerpo.p_empresa] ?? []).filter((c) => c.revision > desde);
-        return ok({
-          estado: "ok",
-          revision: this.revision,
-          hay_mas: false,
-          cambios: filas.map((c) => ({
-            entidad: "clientes",
-            id: c.id,
-            revision: c.revision,
+        const cambios: Json[] = filas.map((c) => ({
+          entidad: "clientes",
+          id: c.id,
+          revision: c.revision,
+          baja: false,
+          fila: { id: c.id, version: c.version, datos: c.datos },
+        }));
+        if (cfg.revision > desde)
+          cambios.push({
+            entidad: "config",
+            id: cuerpo.p_empresa,
+            revision: cfg.revision,
             baja: false,
-            fila: { id: c.id, version: c.version, datos: c.datos },
-          })),
-        });
+            fila: { id: cuerpo.p_empresa, version: cfg.version, datos: cfg.datos },
+          });
+        cambios.sort((a, b) => a.revision - b.revision);
+        return ok({ estado: "ok", revision: this.revision, hay_mas: false, cambios });
       }
       if (fn === "routero_aplicar") {
         if (cuerpo.p_entidad === "clientes") {
@@ -363,6 +375,14 @@ export class Falso {
           if (ex) Object.assign(ex, fila);
           else lista.push(fila);
           return ok({ estado: "aplicada", version: fila.version, revision: fila.revision });
+        }
+        if (cuerpo.p_entidad === "config") {
+          const cfg = this.configDe(cuerpo.p_empresa);
+          if (cuerpo.p_version !== cfg.version) return ok({ estado: "conflicto_o_inaccesible" });
+          cfg.datos = { ...cfg.datos, ...(cuerpo.p_cambios as Record<string, Json>) };
+          cfg.version += 1;
+          cfg.revision = ++this.revision;
+          return ok({ estado: "aplicada", version: cfg.version, revision: cfg.revision });
         }
         return ok({ estado: "aplicada", version: 1, revision: ++this.revision });
       }
@@ -713,7 +733,16 @@ export async function correr(nombre: string, url: string, nav: Browser): Promise
     paso("La marca que guarda el dueño se sube a la empresa (routero_guardar_marca)");
     // per-entity sync: a new customer goes out as routero_aplicar (version 0, UUID) and the queue ends up empty
     const cid: string = await pg.evaluate(
-      () => LP.datos.guardarCliente({ nombre: "Cliente Web", direccion: "Calle 9 #1", telefono: "215-555-0123" }).id
+      () =>
+        LP.datos.guardarCliente({
+          nombre: "Cliente Web",
+          direccion: "Calle 9 #1",
+          telefono: "215-555-0123",
+          email: "web@example.com",
+          tipo: "Restaurante",
+          estadoCliente: "En Pausa",
+          diasFijos: [1, 3],
+        }).id
     );
     assert.match(cid, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
     await pg.waitForFunction(
@@ -755,6 +784,14 @@ export async function correr(nombre: string, url: string, nav: Browser): Promise
     );
     // the customer is back because the (fake) server stored it and sent it in routero_cambios_desde, not from any local copy
     assert.equal(await pg.evaluate((id) => LP.datos.cliente(id) && LP.datos.cliente(id).version, cid), 1);
+    // every customer attribute of the contract came back from the server (docs/SYNC_CAMPOS_2026-12-03.md)
+    assert.deepEqual(
+      await pg.evaluate((id) => {
+        const c = LP.datos.cliente(id);
+        return { email: c.email, tipo: c.tipo, estadoCliente: c.estadoCliente, diasFijos: c.diasFijos };
+      }, cid),
+      { email: "web@example.com", tipo: "Restaurante", estadoCliente: "En Pausa", diasFijos: [1, 3] }
+    );
     assert.ok(
       falso.llamadas.some((c) => c[1].endsWith("routero_cambios_desde")) &&
         (falso.clientes["e-1"] || []).some((c) => c.id === cid),

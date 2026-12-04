@@ -844,6 +844,18 @@
           ui.avisar(LP.t("cfg.1r") + " " + r + LP.t("cfg.1s") + " " + ur + ".", LP.t("cfg.3"));
           return;
         }
+        if (LP.syncEntidad && LP.syncEntidad.activo()) {
+          LP.syncEntidad.contadoresIniciar(t, r).then(
+            function () {
+              ui.toast(LP.t("cfg.1t"));
+              SECCIONES_FN.numeracion(el, D.config());
+            },
+            function (e) {
+              ui.avisoServidor(e);
+            }
+          );
+          return;
+        }
         var c = D.config();
         c.numeracion.proximoTicket = t;
         c.numeracion.proximoRecibo = r;

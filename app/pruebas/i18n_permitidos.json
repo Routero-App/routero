@@ -1,7 +1,7 @@
 {
   "_doc": "Textos que el guardian (c) de prueba_i18n.js deja pasar aunque parezcan espanol: valores de datos que se guardan en espanol (Credito, Anulada, Nuevo...), alias del importador, nombre de empresa por defecto, selectores/CSS/atributos HTML y la rama espanola de voc(). Formato: archivo.js -> [texto exacto o /regex/]; \"*\" vale para todos.",
   "01-almacen.js": ["Mi empresa", "Crédito", "Pago con ticket #"],
-  "04-sync-entidad.js": ["Pago con ticket #"],
+  "04-sync-entidad.js": ["Pago con ticket #", "Nuevo"],
   "05-marca.js": ["meta[name=\"theme-color\"]", "meta[name=\"apple-mobile-web-app-title\"]"],
   "05-personalizar.js": ["de las", "de los", "de la", "Nuevo", "del"],
   "08-fotos-storage.js": [")/(productos|variantes)/("],

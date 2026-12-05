@@ -3,7 +3,7 @@
    Al publicar una versión nueva, CAMBIE el número de VERSION para que los
    iPads descarguen los archivos nuevos.
    ===================================================================== */
-var VERSION = "routero-v1.10.0-facturacion";
+var VERSION = "routero-v1.10.1-ui";
 var ARCHIVOS = [
   "./",
   "index.html",
@@ -94,13 +94,25 @@ VERSION += "-seg3"; // seg3 (2.ª revisión de seguridad 23 nov): nota de perfil
 VERSION += "-legal4"; // legal draft 4: Cloudflare replaces Netlify as hosting provider in privacy and cookie notice
 VERSION += "-singoogle"; // Nov 25: Google Sheets module and sheet-orders permission no longer offered outside the pilot
 VERSION += "-sinfotos1"; // Dec 4: the pre-Routero reference-photo cache path is gone
+VERSION += "-ayuda-contextual2"; // Dec 5: contextual ? help, opt-in tours, safe network-first SW
 
 self.addEventListener("install", function (ev) {
   ev.waitUntil(
     caches
       .open(VERSION)
       .then(function (c) {
-        return c.addAll(ARCHIVOS);
+        return Promise.all(
+          ARCHIVOS.map(function (ruta) {
+            return fetch(ruta, { cache: "reload" })
+              .then(function (resp) {
+                if (!resp || !resp.ok) return;
+                var ct = (resp.headers && resp.headers.get("content-type")) || "";
+                if (/\.(js|css)$/i.test(ruta) && /text\/html/i.test(ct)) return;
+                return c.put(ruta, resp);
+              })
+              .catch(function () {});
+          })
+        );
       })
       .then(function () {
         return self.skipWaiting();
@@ -129,32 +141,45 @@ self.addEventListener("activate", function (ev) {
   );
 });
 
-/* Primero la copia guardada (rápido y sin internet); si no está, la red. */
+/* Primero la red (siempre actualizado cuando hay conexión); si falla o responde error temporal, la copia guardada. */
 self.addEventListener("fetch", function (ev) {
   if (ev.request.method !== "GET") return;
   var url = new URL(ev.request.url);
   if (url.origin !== location.origin) return;
   var ruta = url.pathname.slice(new URL(self.registration.scope).pathname.length);
   if (!ARCHIVOS.includes(ruta || "./")) return;
+  var esNavegacion = ev.request.mode === "navigate" || ruta === "" || ruta === "index.html";
+  var esActivoCodigo = /\.(js|css)$/i.test(ruta);
+  function desdeCache() {
+    return caches.match(ev.request, { ignoreSearch: true }).then(function (r) {
+      if (r) return r;
+      if (esNavegacion)
+        return caches.match("./").then(function (d) {
+          return d || caches.match("index.html");
+        });
+      return undefined;
+    });
+  }
   ev.respondWith(
-    caches
-      .match(ev.request, { ignoreSearch: true })
-      .then(function (r) {
-        return (
-          r ||
-          fetch(ev.request).then(function (resp) {
-            if (resp && resp.ok) {
-              var copia = resp.clone();
-              caches.open(VERSION).then(function (c) {
-                c.put(ev.request, copia);
-              });
-            }
-            return resp;
-          })
-        );
+    fetch(ev.request, { cache: "no-cache" })
+      .then(function (resp) {
+        var ct = (resp && resp.headers && resp.headers.get("content-type")) || "";
+        var valida = !!(resp && resp.ok && (!esActivoCodigo || !/text\/html/i.test(ct)));
+        if (valida) {
+          var copia = resp.clone();
+          caches.open(VERSION).then(function (c) {
+            c.put(ev.request, copia);
+          });
+          return resp;
+        }
+        return desdeCache().then(function (r) {
+          return r || resp;
+        });
       })
       .catch(function () {
-        return caches.match("index.html");
+        return desdeCache().then(function (r) {
+          return r || new Response("", { status: 503, statusText: "Offline" });
+        });
       })
   );
 });

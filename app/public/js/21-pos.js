@@ -115,7 +115,7 @@
     return !!x && enTicket(varianteId, salvo) + cantidad > Math.max(0, x.variante.existencias || 0);
   }
   function avisoSinExistencias(descripcion) {
-    ui.avisar(
+    ui.toast(
       LP.t("com.h") +
         " " +
         voc("unidad", { plural: true }) +
@@ -124,7 +124,7 @@
         " " +
         descripcion +
         LP.t("pos.2"),
-      LP.t("pos.3")
+      { tipo: "aviso", titulo: LP.t("pos.3"), grupo: "pos-stock" }
     );
   }
   function cliente() {
@@ -211,7 +211,7 @@
           ui.toast(LP.t("pos.9"), { tipo: "aviso" });
           b = b || borradorVacio();
         } else if (accion === "editar" && !D.sePuedeEditar(v)) {
-          ui.avisar(LP.t("pos.a"), LP.t("pos.b"));
+          ui.toast(LP.t("pos.a"), { tipo: "aviso", titulo: LP.t("pos.b") });
           b = b || borradorVacio();
         } else {
           b = borradorDesdeVenta(v, accion);
@@ -290,6 +290,10 @@
       '<button type="button" class="btn btn-primario" data-a="ver-carrito">' +
       LP.t("pos.ver") +
       "</button></div></div>";
+    var cabCarrito = raiz.querySelector(".pos-carrito-cab");
+    if (cabCarrito && LP.guia && LP.guia.botonPanel) {
+      cabCarrito.appendChild(LP.guia.botonPanel("posTicket", LP.t("pos.cart")));
+    }
     pintarCliente();
     pintarCamiones();
     pintarLineas();
@@ -1428,7 +1432,11 @@
       return !l.cajas;
     });
     if (sinCajas.length) {
-      ui.avisar(LP.t("pos.2e") + " " + voc("unidad", { plural: true }) + LP.t("pos.2f"), LP.t("pos.2g"));
+      ui.toast(LP.t("pos.2e") + " " + voc("unidad", { plural: true }) + LP.t("pos.2f"), {
+        tipo: "aviso",
+        titulo: LP.t("pos.2g"),
+        grupo: "pos-val",
+      });
       return;
     }
     var faltan = b.lineas.filter(function (l, i) {
@@ -1446,7 +1454,7 @@
     }
     var t = totales();
     if (t.total < 0) {
-      ui.avisar(LP.t("pos.2h"), LP.t("pos.l"));
+      ui.toast(LP.t("pos.2h"), { tipo: "aviso", titulo: LP.t("pos.l"), grupo: "pos-val" });
       return;
     }
     var c = cliente();
@@ -1474,7 +1482,7 @@
           b.tipo === "venta" ? { metodo: b.pago.metodo, recibido: recibido, referencia: b.pago.referencia } : null
         );
       } catch (e) {
-        ui.avisar(e.message, LP.t("pos.2l"));
+        ui.toast(e.message, { tipo: "peligro", titulo: LP.t("pos.2l"), grupo: "pos-err" });
         return;
       }
       b = borradorVacio();

@@ -215,7 +215,7 @@ LP.impresion = (function () {
     try {
       x = preparar(doc, papel);
     } catch (e) {
-      ui.avisar(e.message, LP.t("imp.9"));
+      ui.toast(e.message, { tipo: "peligro", titulo: LP.t("imp.9"), grupo: "impresion" });
       return;
     }
     var metodo = x.cfg.impresion.metodo;
@@ -243,7 +243,7 @@ LP.impresion = (function () {
     if (r && r.aviso) ui.toast(r.aviso, { tipo: "aviso", ms: 7000 });
     if (!r || !r.ok) {
       if (r && r.sugerirNavegador) ofrecerNavegador(doc, papel, r.error);
-      else ui.avisar((r && r.error) || LP.t("imp.b"), LP.t("imp.9"));
+      else ui.toast((r && r.error) || LP.t("imp.b"), { tipo: "peligro", titulo: LP.t("imp.9"), grupo: "impresion" });
       return;
     }
     if (metodo === "navegador")
@@ -257,7 +257,7 @@ LP.impresion = (function () {
       .imprimir(x.lineas, x.cfg, x.cfg.impresion.papelSistema, { titulo: x.titulo })
       .then(function (r) {
         if (!r.ok) {
-          ui.avisar(r.error || LP.t("imp.b"), LP.t("imp.9"));
+          ui.toast(r.error || LP.t("imp.b"), { tipo: "peligro", titulo: LP.t("imp.9"), grupo: "impresion" });
           return;
         }
         if (r.via === "web")
@@ -294,7 +294,7 @@ LP.impresion = (function () {
       var x = preparar(doc, papel);
       x.cfg.impresion.metodo = "navegador";
       var r = LP.recibo.imprimir(x.lineas, x.cfg, {});
-      if (!r.ok) ui.avisar(r.error || LP.t("imp.b"), LP.t("imp.9"));
+      if (!r.ok) ui.toast(r.error || LP.t("imp.b"), { tipo: "peligro", titulo: LP.t("imp.9"), grupo: "impresion" });
     });
   }
 
@@ -488,12 +488,12 @@ LP.impresion = (function () {
           fr.contentWindow.focus();
           fr.contentWindow.print();
         } catch (e) {
-          ui.avisar(LP.t("imp.r"), LP.t("pers.s"));
+          ui.toast(LP.t("imp.r"), { tipo: "aviso", titulo: LP.t("pers.s"), grupo: "impresion" });
         }
       }, 100);
       ui.toast(LP.t("imp.s"), { tipo: "info" });
     } catch (e) {
-      ui.avisar(LP.t("imp.t") + " " + e.message, LP.t("pers.s"));
+      ui.toast(LP.t("imp.t") + " " + e.message, { tipo: "peligro", titulo: LP.t("pers.s"), grupo: "impresion" });
     }
   }
 

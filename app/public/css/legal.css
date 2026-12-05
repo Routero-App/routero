@@ -94,7 +94,7 @@
   padding: 10px 20px 18px;
   text-align: center;
   font-size: 13px;
-  color: #526572;
+  color: var(--texto-3, #526074);
 }
 .legal-footer a {
   color: inherit;

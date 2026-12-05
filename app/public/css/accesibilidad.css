@@ -125,9 +125,10 @@
   max-width: 100%;
 }
 .a11y-grupo {
-  border: 1px solid var(--borde);
-  border-radius: var(--r3);
-  padding: 16px 18px 18px;
+  border: 1px solid var(--borde-suave, var(--borde));
+  background: var(--sup-2, transparent);
+  border-radius: var(--r2);
+  padding: 14px 18px 16px;
   margin: 0 0 8px;
   min-width: 0;
 }
@@ -136,6 +137,7 @@
 }
 .a11y-grupo legend {
   font-weight: 700;
+  font-size: 0.9375rem;
   padding: 0 6px;
 }
 .a11y-pasos {

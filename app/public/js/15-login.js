@@ -1509,6 +1509,7 @@ LP.login = (function () {
         if (rs[1].error) throw rs[1].error;
         var e = rs[0].data || { miembros: [], invitaciones: [] },
           perfiles = rs[1].data || [];
+        LP.login.hayEquipo = (e.miembros || []).length > 1 || (e.invitaciones || []).length > 0;
         function opciones(sel) {
           return perfiles
             .map(function (p) {
@@ -1613,6 +1614,7 @@ LP.login = (function () {
               p_perfil: sel.value,
             });
             if (r2.error) throw r2.error;
+            LP.login.hayEquipo = true;
             pintarPersonas(el, raiz);
             LP.ui.toast(LP.t("login.invitada", { correo: r2.data.correo }));
           } catch (er) {

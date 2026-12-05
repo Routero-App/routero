@@ -60,7 +60,7 @@
       });
     });
     if (!lineas.length) {
-      ui.avisar(LP.t("cat.2"), LP.t("cat.3"));
+      ui.toast(LP.t("cat.2"), { tipo: "aviso", titulo: LP.t("cat.3") });
       return;
     }
     var texto = LP.marca.nombreCorto(D.config()) + " " + LP.t("cat.4") + lineas.join("\n");
@@ -715,7 +715,7 @@
         var origB = D.producto(p.id);
         if (!origB) return;
         if (D.productoConVentas(origB)) {
-          ui.avisar(LP.t("cat.borrarVentas"), LP.t("cat.borrar"));
+          ui.toast(LP.t("cat.borrarVentas"), { tipo: "aviso", titulo: LP.t("cat.borrar") });
           return;
         }
         ui.confirmar(
@@ -754,7 +754,7 @@
               ui.toast(LP.t("cat.1q"), { tipo: "info" });
             },
             function (e) {
-              ui.avisar(e.message, LP.t("fotos.1"));
+              ui.toast(e.message, { tipo: "peligro", titulo: LP.t("fotos.1") });
             }
           );
         }
@@ -811,7 +811,7 @@
       }
       if (Object.keys(cp.valores).length || p.campos) p.campos = cp.valores;
       if (!p.variantes.length) {
-        ui.avisar(LP.t("cat.23"), LP.t("cat.24"));
+        ui.toast(LP.t("cat.23"), { tipo: "aviso", titulo: LP.t("cat.24") });
         return;
       }
       var claves = {};
@@ -821,7 +821,10 @@
         v.sabor = (v.sabor || "").trim();
         var k = v.tamano + "|" + v.sabor + "|" + (v.unidades || "");
         if (claves[k]) {
-          ui.avisar(LP.t("cat.25") + " " + C.etiquetaVariante(v) + LP.t("cat.26"), LP.t("cat.27"));
+          ui.toast(LP.t("cat.25") + " " + C.etiquetaVariante(v) + LP.t("cat.26"), {
+            tipo: "aviso",
+            titulo: LP.t("cat.27"),
+          });
           return;
         }
         claves[k] = true;

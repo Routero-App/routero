@@ -2,12 +2,13 @@
    output "export": static site in out/ (index.html + everything in public/), served by Cloudflare Pages after build.js compiles it
    into dist/sitio, and copied into the native app (app-nativa/www). No server, no API routes, no image optimization. */
 // @ts-check
+import path from "node:path";
 
 /** @type {import('next').NextConfig} */
 const config = {
   output: "export",
   turbopack: {
-    root: import.meta.dirname,
+    root: path.resolve(import.meta.dirname, ".."),
   },
   images: { unoptimized: true },
   poweredByHeader: false,

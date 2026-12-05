@@ -120,21 +120,24 @@ fieldset {
 }
 /* Editor de Personalizar */
 .pers-grupo {
-  border: 1px solid var(--borde);
+  border: 1px solid var(--borde-suave);
+  background: var(--sup-2);
   border-radius: var(--r2);
-  padding: 8px 14px 12px;
-  margin: 12px 0 0;
+  padding: 12px 16px 14px;
+  margin: 14px 0 0;
 }
 .pers-grupo legend {
   font-weight: 700;
+  font-size: 0.875rem;
+  color: var(--texto);
   padding: 0 6px;
 }
 .pers-voc {
   display: grid;
   grid-template-columns: minmax(110px, 1fr) repeat(3, minmax(100px, 2fr));
-  gap: 8px;
+  gap: 8px 10px;
   align-items: end;
-  margin-top: 8px;
+  margin-top: 10px;
 }
 @media (max-width: 743px) {
   .pers-voc {
@@ -145,7 +148,7 @@ fieldset {
   min-height: 48px;
 }
 .pers-previa {
-  margin-top: 10px;
+  margin-top: 12px;
 }
 
 /* Tipografía (Aspecto → Tipografía) */
@@ -163,9 +166,11 @@ fieldset {
 /* Tema oscuro (Aspecto → Tema): cambia las variables y los pocos fondos claros escritos a mano */
 /* prettier-ignore */
 :root[data-tema="oscuro"] {
-  --fondo: #0B1118; --sup: #141C25; --borde: #26313E; --borde-suave: #1D2632;
+  --fondo: #0B1118; --sup: #141C25; --sup-2: #19222E; --sup-sutil: #101720; --borde: #26313E; --borde-suave: #1D2632;
   --texto: #E8EDF2; --texto-2: #A9B4C0; --texto-3: #8794A1; --foco: #8AB4F8;
-  --sombra: 0 1px 3px rgba(0, 0, 0, 0.25);
+  --sombra: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --sombra-card: 0 1px 3px rgba(0, 0, 0, 0.32), 0 4px 12px rgba(0, 0, 0, 0.16);
+  --sombra-campo: inset 0 1px 2px rgba(0, 0, 0, 0.28);
   --ok-suave: #12301F; --ok-texto: #6EE7A0; --aviso-suave: #3A2C0B; --aviso-texto: #FCD34D;
   --peligro-suave: #3B1616; --peligro-texto: #FCA5A5; --info-suave: #14284A; --info-texto: #93C5FD; --info: #7DB2FF;
   --acento-suave: #2E2113; color-scheme: dark;
@@ -244,7 +249,6 @@ fieldset {
 }
 :root[data-a11y-contraste] .dash-kpi {
   border-width: 2px;
-  border-top-width: 4px;
 }
 :root[data-a11y-contraste] .dash-bar.ventas,
 :root[data-a11y-contraste] .dash-bar.cobros {
@@ -363,44 +367,31 @@ fieldset {
 .cfg-grupo {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
-.cfg-grupo-cab {
+.cfg-miga {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 2px 2px 4px;
-}
-.cfg-grupo-cab h2 {
-  font-size: 1.05rem;
-  font-weight: 700;
-  line-height: 1.25;
-  margin: 0;
-  color: var(--texto);
-}
-.cfg-grupo-cab .sub {
-  margin: 2px 0 0;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0 2px;
   font-size: 0.8125rem;
+  color: var(--texto-3);
   line-height: 1.4;
 }
-.cfg-grupo-ico {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  border-radius: var(--r2);
-  background: var(--acento-suave);
-  color: var(--acento-osc);
+.cfg-miga-grupo {
+  font-weight: 600;
+  color: var(--texto-2);
 }
-.cfg-grupo-ico .ic {
-  width: 20px;
-  height: 20px;
+.cfg-miga-sub {
+  color: var(--texto-3);
+}
+.cfg-grupo.peligro .cfg-miga-grupo {
+  color: var(--peligro-texto);
 }
 .cfg-cuerpo .cfg-panel {
   padding: 26px 28px;
-  box-shadow: var(--sombra);
+  box-shadow: var(--sombra-card);
 }
 .cfg-cuerpo .cfg-panel .tarjeta-cab {
   padding-bottom: 16px;
@@ -414,9 +405,17 @@ fieldset {
 }
 .cfg-cuerpo .cfg-panel h4 {
   font-size: 0.9375rem;
-  margin-top: 22px;
+  font-weight: 700;
+  margin-top: 24px;
   margin-bottom: 10px;
+  padding-top: 18px;
+  border-top: 1px solid var(--borde-suave);
   color: var(--texto);
+}
+.cfg-cuerpo .cfg-panel .tarjeta-cab + h4 {
+  margin-top: 4px;
+  padding-top: 0;
+  border-top: 0;
 }
 .cfg-cuerpo .cfg-panel .rejilla {
   gap: 16px 18px;
@@ -425,11 +424,25 @@ fieldset {
 .cfg-cuerpo .cfg-panel .casilla + .campo {
   margin-top: 14px;
 }
+.cfg-cuerpo .cfg-panel .pila > * + * {
+  margin-top: 12px;
+}
 .cfg-cuerpo .cfg-panel > .fila.mt:last-child,
-.cfg-cuerpo .cfg-panel > .grupo-botones.mt:last-child {
+.cfg-cuerpo .cfg-panel > .grupo-botones.mt:last-child,
+.cfg-zona-acciones {
   margin-top: 24px;
-  padding-top: 16px;
+  padding-top: 18px;
   border-top: 1px solid var(--borde-suave);
+}
+.cfg-cuerpo .cfg-panel details.mt {
+  margin-top: 20px;
+  padding: 10px 14px;
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--r2);
+  background: var(--sup-2);
+}
+.cfg-cuerpo .cfg-panel .fila > .entrada + .btn {
+  flex: none;
 }
 .cfg-cuerpo .tarjeta:focus {
   outline: none;
@@ -438,26 +451,41 @@ fieldset {
   outline: 3px solid var(--foco);
   outline-offset: 2px;
 }
+/* Account section polish */
+.cuenta-correo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-bottom: 16px;
+  border-radius: var(--r2);
+  border: 1px solid var(--borde-suave);
+  background: var(--sup-2);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--texto);
+}
+.cuenta-notas {
+  max-width: 64ch;
+  color: var(--texto-2);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+.cuenta-notas p {
+  margin: 0;
+}
 /* Danger zone: delete everything */
-.cfg-grupo.peligro .cfg-grupo-ico {
-  background: var(--peligro-suave);
-  color: var(--peligro-texto);
-}
-.cfg-grupo.peligro .cfg-grupo-cab h2 {
-  color: var(--peligro-texto);
-}
 .cfg-grupo.peligro .tarjeta {
-  border-color: var(--peligro);
+  border-color: rgba(220, 38, 38, 0.4);
   background: var(--sup);
 }
 
-/* Section menu */
+/* Section menu: Polaris/Radix quiet rail */
 .cfg-nav {
-  background: var(--sup);
-  border: 1px solid var(--borde);
+  background: var(--sup-sutil);
+  border: 1px solid var(--borde-suave);
   border-radius: var(--r3);
-  padding: 12px 10px;
-  box-shadow: var(--sombra);
+  padding: 10px;
 }
 .cfg-nav-grupo + .cfg-nav-grupo {
   margin-top: 10px;
@@ -465,10 +493,9 @@ fieldset {
   border-top: 1px solid var(--borde-suave);
 }
 .cfg-nav-tit {
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--texto-3);
   margin: 0 10px 6px;
 }
@@ -479,6 +506,7 @@ fieldset {
   min-height: 42px;
   padding: 8px 10px;
   border-radius: var(--r2);
+  border: 1px solid transparent;
   color: var(--texto-2);
   text-decoration: none;
   font-weight: 500;
@@ -486,6 +514,8 @@ fieldset {
   line-height: 1.25;
   transition:
     background 0.14s ease,
+    border-color 0.14s ease,
+    box-shadow 0.14s ease,
     color 0.14s ease;
 }
 .cfg-nav-item + .cfg-nav-item {
@@ -496,20 +526,21 @@ fieldset {
   color: var(--texto-3);
 }
 .cfg-nav-item:hover {
-  background: var(--fondo);
+  background: rgba(255, 255, 255, 0.55);
   color: var(--texto);
 }
 .cfg-nav-item:hover .ic {
   color: var(--texto-2);
 }
 .cfg-nav-item.activo {
-  background: var(--acento-suave);
-  color: var(--acento-osc);
-  font-weight: 700;
-  box-shadow: inset 3px 0 0 var(--acento);
+  background: var(--sup);
+  border-color: var(--borde);
+  color: var(--texto);
+  font-weight: 600;
+  box-shadow: var(--sombra);
 }
 .cfg-nav-item.activo .ic {
-  color: var(--acento-osc);
+  color: var(--acento);
 }
 .cfg-nav-item:focus-visible {
   outline: 3px solid var(--foco);
@@ -521,9 +552,21 @@ fieldset {
 }
 .cfg-nav-grupo.peligro .cfg-nav-item.activo {
   background: var(--peligro-suave);
-  box-shadow: inset 3px 0 0 var(--peligro);
+  border-color: rgba(220, 38, 38, 0.25);
+  box-shadow: var(--sombra);
 }
-:root[data-tema="oscuro"] .cfg-nav-item.activo,
+:root[data-tema="oscuro"] .cfg-nav {
+  background: var(--sup-sutil);
+  border-color: var(--borde);
+}
+:root[data-tema="oscuro"] .cfg-nav-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+:root[data-tema="oscuro"] .cfg-nav-item.activo {
+  background: var(--sup-2);
+  border-color: var(--borde);
+  color: var(--texto);
+}
 :root[data-tema="oscuro"] .cfg-nav-item.activo .ic {
   color: #fdba74;
 }
@@ -555,7 +598,7 @@ fieldset {
     gap: 16px;
   }
   .cfg-cuerpo .cfg-panel {
-    padding: 18px 16px;
+    padding: 20px 16px;
   }
   /* Swipeable strip with every section, stuck under the header */
   .cfg-nav {
@@ -596,9 +639,6 @@ fieldset {
   }
   .cfg-nav-item + .cfg-nav-item {
     margin-top: 0;
-  }
-  .cfg-nav-item.activo {
-    box-shadow: none;
   }
 }
 

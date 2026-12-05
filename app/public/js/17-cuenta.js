@@ -41,42 +41,88 @@ LP.cuenta = (function () {
   }
   function pintar(el) {
     var s = sesion();
-    el.innerHTML =
-      "<h3>" +
-      esc(LP.t("cuenta.menu")) +
-      "</h3><p>" +
-      esc(s ? s.correo : "") +
-      "</p>" +
-      "<p>" +
-      esc(LP.t("cuenta.p1")) +
-      "</p>" +
-      "<p>" +
-      esc(LP.t("cuenta.p2")) +
-      "</p>" +
-      "<p>" +
-      esc(LP.t("cuenta.p3")) +
-      ' <a href="legal/eliminar-cuenta.html" target="_blank" rel="noopener">' +
-      esc(LP.t("cuenta.p3b")) +
-      "</a>.</p>" +
-      '<button type="button" class="btn btn-peligro" id="cu-borrar">' +
-      esc(LP.t("cuenta.bcuenta")) +
-      "</button>" +
-      (LP.permisos.puede("equipo:gestionar")
-        ? ' <button type="button" class="btn btn-peligro" id="cu-empresa">' +
-          esc(LP.t("cuenta.bemp")) +
-          '</button><p class="sub">' +
-          esc(LP.t("cuenta.solodueno")) +
-          "</p>"
-        : "") +
-      '<p id="cu-estado" role="status" aria-live="polite"></p>';
-    el.querySelector("#cu-borrar").onclick = function () {
+    el.textContent = "";
+
+    var cab = document.createElement("div");
+    cab.className = "tarjeta-cab";
+    var cabTxt = document.createElement("div");
+    var h3 = document.createElement("h3");
+    h3.textContent = LP.t("cuenta.menu");
+    var sub = document.createElement("p");
+    sub.className = "sub";
+    sub.textContent = LP.t("cuenta.sub");
+    cabTxt.append(h3, sub);
+    cab.appendChild(cabTxt);
+    el.appendChild(cab);
+
+    if (s && s.correo) {
+      var correo = document.createElement("div");
+      correo.className = "cuenta-correo";
+      correo.textContent = s.correo;
+      el.appendChild(correo);
+    }
+
+    var notas = document.createElement("div");
+    notas.classList.add("pila", "cuenta-notas");
+    var p1 = document.createElement("p");
+    p1.textContent = LP.t("cuenta.p1");
+    var p2 = document.createElement("p");
+    p2.textContent = LP.t("cuenta.p2");
+    var p3 = document.createElement("p");
+    p3.appendChild(document.createTextNode(LP.t("cuenta.p3") + " "));
+    var aLegal = document.createElement("a");
+    aLegal.href = "legal/eliminar-cuenta.html";
+    aLegal.target = "_blank";
+    aLegal.rel = "noopener";
+    aLegal.textContent = LP.t("cuenta.p3b");
+    p3.appendChild(aLegal);
+    p3.appendChild(document.createTextNode("."));
+    notas.append(p1, p2, p3);
+    el.appendChild(notas);
+
+    var accionesWrap = document.createElement("div");
+    accionesWrap.className = "cfg-zona-acciones";
+    var botones = document.createElement("div");
+    botones.className = "grupo-botones";
+
+    var btnBorrar = document.createElement("button");
+    btnBorrar.type = "button";
+    btnBorrar.className = "btn btn-peligro";
+    btnBorrar.id = "cu-borrar";
+    btnBorrar.textContent = LP.t("cuenta.bcuenta");
+    btnBorrar.onclick = function () {
       confirmar("cuenta", el);
     };
-    var be = el.querySelector("#cu-empresa");
-    if (be)
-      be.onclick = function () {
+    botones.appendChild(btnBorrar);
+
+    if (LP.permisos.puede("equipo:gestionar")) {
+      var btnEmp = document.createElement("button");
+      btnEmp.type = "button";
+      btnEmp.className = "btn btn-peligro";
+      btnEmp.id = "cu-empresa";
+      btnEmp.textContent = LP.t("cuenta.bemp");
+      btnEmp.onclick = function () {
         confirmar("empresa", el);
       };
+      botones.appendChild(btnEmp);
+    }
+    accionesWrap.appendChild(botones);
+
+    if (LP.permisos.puede("equipo:gestionar")) {
+      var notaDueno = document.createElement("p");
+      notaDueno.className = "sub mt-s";
+      notaDueno.textContent = LP.t("cuenta.solodueno");
+      accionesWrap.appendChild(notaDueno);
+    }
+
+    var estado = document.createElement("p");
+    estado.id = "cu-estado";
+    estado.className = "sub mt-s";
+    estado.setAttribute("role", "status");
+    estado.setAttribute("aria-live", "polite");
+    accionesWrap.appendChild(estado);
+
+    el.appendChild(accionesWrap);
   }
   function confirmar(tipo, raiz) {
     var s = sesion();

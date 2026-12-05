@@ -2,9 +2,9 @@
    10-guia.js — Getting started (LP.guia)
 
    A. "Getting started" checklist card on Home (LP.guia.tarjeta). Each step is computed from live data on every render
-      (no timers). Dismissing it saves { oculta: true } under LP.prefs "guia.inicio"; Settings → About can bring it back.
+      (no timers). Dismissing it saves { oculta: true } under LP.prefs "guia_inicio"; Settings → About can bring it back.
    B. Spotlight tour on the first visit to the Point of Sale, Catalog and Deliveries (LP.guia.tour / LP.guia.alMostrar).
-      "Seen" tours are an object { pos: true, catalogo: true, entregas: true } under LP.prefs "guia.vista".
+      "Seen" tours are an object { pos: true, catalogo: true, entregas: true } under LP.prefs "guia_vista".
       A "Tour" text button in the screen header replays it (LP.guia.botonTour, called by LP.ui.encabezado).
 
    Nothing is stored on the device: LP.prefs keeps both values per person (Supabase; sessionStorage of the tab without a session).
@@ -16,8 +16,8 @@ var LP = (window.LP = window.LP || {});
 
 LP.guia = (function () {
   "use strict";
-  var CLAVE_INICIO = "guia.inicio";
-  var CLAVE_VISTA = "guia.vista";
+  var CLAVE_INICIO = "guia_inicio"; // the server accepts only [A-Za-z0-9_-] in a preference key
+  var CLAVE_VISTA = "guia_vista";
 
   /* ------------------------------------------------------------------
      A. Checklist (pure part)

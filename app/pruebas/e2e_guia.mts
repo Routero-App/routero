@@ -126,7 +126,7 @@ async function recorrido(pg: Page, ruta: string, sel: string): Promise<void> {
   assert.equal((await pg.textContent("[data-guia=siguiente]"))!.trim(), "Done");
   await pg.click("[data-guia=siguiente]");
   assert.equal(await pg.locator("#guia-capa").count(), 0);
-  assert.equal(await pg.evaluate((r) => (LP.prefs.leer("guia.vista") || {})[r.split("/")[0]], ruta), true);
+  assert.equal(await pg.evaluate((r) => (LP.prefs.leer("guia_vista") || {})[r.split("/")[0]], ruta), true);
   await ir(pg, "inicio");
   await ir(pg, ruta);
   assert.equal(await pg.locator("#guia-capa").count(), 0);

@@ -105,7 +105,7 @@ async function correr(url: string, nav: Browser): Promise<void> {
   }
 
   for (const [motivo, texto] of [
-    ["cuenta", "This account has already used its free trial"],
+    ["cuenta", "This account already used its free trial"],
     ["ip", "Free trials from this network have reached their limit"],
   ] as const) {
     const f2 = new Falso({}, {});

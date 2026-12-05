@@ -656,8 +656,10 @@ LP.reportes = (function () {
         esc(LP.t("rep.costo") + ": " + U.dinero(s.costo)) +
         "</span></div>";
     h += "</div>";
-    if (!s.tickets) vacioVista = { icono: "grafica", titulo: LP.t("rep.sinDatos"), texto: LP.t("rep.sinDatosSub") };
-    return h;
+    if (!s.tickets) {
+      vacioVista = { icono: "grafica", titulo: LP.t("rep.sinDatos"), texto: LP.t("rep.sinDatosSub") };
+      return h;
+    }
     // por día
     h += bloque(
       "dias",
@@ -763,9 +765,10 @@ LP.reportes = (function () {
         return tarjeta(LP.t(k), dinero(c.tramos[i]));
       }).join("") +
       "</div>";
-    if (!c.clientes.length)
+    if (!c.clientes.length) {
       vacioVista = { icono: "grafica", titulo: LP.t("rep.sinCartera"), texto: LP.t("rep.carteraSub") };
-    return h;
+      return h;
+    }
     var cab = [th(esc(LP.voc("cliente", { mayus: true })))].concat(
       T.map(function (k) {
         return th(LP.t(k), 1);
@@ -819,8 +822,10 @@ LP.reportes = (function () {
       tarjeta(LP.t("rep.lineas"), num(b.filas.length)) +
       tarjeta(LP.t("rep.dif"), dinero(b.total)) +
       "</div>";
-    if (!b.filas.length) vacioVista = { icono: "grafica", titulo: LP.t("rep.sinBajo"), texto: LP.t("rep.bajoSub") };
-    return h;
+    if (!b.filas.length) {
+      vacioVista = { icono: "grafica", titulo: LP.t("rep.sinBajo"), texto: LP.t("rep.bajoSub") };
+      return h;
+    }
     var cab = [
       th(LP.t("rep.ticket")),
       th(LP.t("rep.fecha")),
@@ -879,9 +884,10 @@ LP.reportes = (function () {
       tarjeta(LP.t("rep.cobrosN"), num(c.n)) +
       tarjeta(LP.t("rep.total"), dinero(c.total)) +
       "</div>";
-    if (!c.metodos.length)
+    if (!c.metodos.length) {
       vacioVista = { icono: "grafica", titulo: LP.t("rep.sinCobros"), texto: LP.t("rep.cobrosSub") };
-    return h;
+      return h;
+    }
     var filas = c.metodos.map(function (x) {
       return (
         '<tr><th scope="row">' +

@@ -228,12 +228,17 @@ function prueba(n, f) {
   );
 
   prueba(
-    "sesionCheckout: Stripe Tax on, full billing address, tax ID, flow label (checked against a real sandbox on Dec 1, 2026)",
+    "sesionCheckout: Stripe Tax on, full billing address, tax ID, business name, flow label (checked against a real sandbox on Dec 1 and Dec 4, 2026)",
     function () {
       var f = new URLSearchParams(S.formulario(S.sesionCheckout(DATOS, APP)));
       assert.strictEqual(f.get("automatic_tax[enabled]"), "true");
       assert.strictEqual(f.get("billing_address_collection"), "required");
       assert.strictEqual(f.get("tax_id_collection[enabled]"), "true");
+      assert.strictEqual(f.get("name_collection[business][enabled]"), "true", "business name always asked");
+      assert.strictEqual(f.get("name_collection[business][optional]"), null, "business name is not optional");
+      assert.strictEqual(f.get("name_collection[individual][enabled]"), "true");
+      assert.strictEqual(f.get("name_collection[individual][optional]"), "true", "person's name optional");
+      assert.strictEqual(f.get("ui_mode"), null, "hosted Checkout page: never the embedded form");
       assert.ok(/^routero-web-checkout-[a-z]{8}$/.test(f.get("integration_identifier")));
       assert.strictEqual(f.get("payment_method_types[0]"), null, "dynamic payment methods: never payment_method_types");
       var o = S.sesionCheckout(

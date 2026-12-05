@@ -441,63 +441,90 @@ LP.ui = (function () {
    */
   function modal(op) {
     var capa = document.createElement("div"),
-      idTit = "modal-titulo-" + ++nModal;
+      idTit = "modal-titulo-" + ++nModal,
+      dialogo = document.createElement("div"),
+      cuerpo = document.createElement("div"),
+      equis = null;
     capa.className = "modal-capa";
-    capa.innerHTML =
-      '<div class="modal modal-' +
-      (op.tam || "normal") +
-      '" role="dialog" aria-modal="true" aria-labelledby="' +
-      idTit +
-      '">' +
-      '<div class="modal-cab"><h2 id="' +
-      idTit +
-      '">' +
-      esc(op.titulo || "") +
-      "</h2>" +
-      '<button type="button" class="btn-icono modal-x" aria-label="' +
-      esc(LP.t("sync.12")) +
-      '">' +
-      IC.cerrar +
-      "</button></div>" +
-      '<div class="modal-cuerpo">' +
-      (op.html || "") +
-      "</div>" +
-      (op.botones && op.botones.length
-        ? '<div class="modal-pie">' +
-          op.botones
-            .map(function (b, i) {
-              return (
-                '<button type="button" class="btn ' +
-                (b.clase || "btn-secundario") +
-                '" data-boton="' +
-                i +
-                '"' +
-                (b.id ? ' id="' + esc(b.id) + '"' : "") +
-                ">" +
-                esc(b.texto) +
-                "</button>"
-              );
-            })
-            .join("") +
-          "</div>"
-        : "") +
-      "</div>";
+    dialogo.className = "modal modal-" + (op.tam || "normal") + (op.compacto ? " modal-compacto" : "");
+    dialogo.setAttribute("role", "dialog");
+    dialogo.setAttribute("aria-modal", "true");
+    dialogo.setAttribute("aria-labelledby", idTit);
+    var titulo = document.createElement("h2");
+    titulo.id = idTit;
+    titulo.textContent = op.titulo || "";
+    cuerpo.className = "modal-cuerpo";
+    if (op.compacto) {
+      // compact variant: no header bar; the icon (danger only) and the title live inside the body
+      if (op.peligro) {
+        var icono = document.createElement("div");
+        icono.className = "icono-peligro";
+        icono.setAttribute("aria-hidden", "true");
+        icono.innerHTML = IC.alerta;
+        cuerpo.appendChild(icono);
+      }
+      cuerpo.appendChild(titulo);
+      cuerpo.insertAdjacentHTML("beforeend", op.html || "");
+      dialogo.appendChild(cuerpo);
+    } else {
+      var cab = document.createElement("div");
+      cab.className = "modal-cab";
+      equis = document.createElement("button");
+      equis.type = "button";
+      equis.className = "btn-icono modal-x";
+      equis.setAttribute("aria-label", LP.t("sync.12"));
+      equis.innerHTML = IC.cerrar;
+      cab.append(titulo, equis);
+      cuerpo.innerHTML = op.html || "";
+      dialogo.append(cab, cuerpo);
+    }
+    if (op.botones && op.botones.length) {
+      var pie = document.createElement("div");
+      pie.className = "modal-pie";
+      op.botones.forEach(function (b, i) {
+        var bt = document.createElement("button");
+        bt.type = "button";
+        bt.className = "btn " + (b.clase || "btn-secundario");
+        bt.setAttribute("data-boton", String(i));
+        if (b.id) bt.id = b.id;
+        bt.textContent = b.texto;
+        pie.appendChild(bt);
+      });
+      dialogo.appendChild(pie);
+    }
+    capa.appendChild(dialogo);
     document.getElementById("capa-modales").appendChild(capa);
     document.body.classList.add("con-modal");
     var api = {
-      el: capa.querySelector(".modal"),
+      el: dialogo,
       cerrar: function () {
-        if (!capa.parentNode) return;
-        capa.parentNode.removeChild(capa);
+        if (!capa.parentNode || capa.classList.contains("cerrando")) return;
         pilaModales = pilaModales.filter(function (x) {
           return x !== api;
         });
         if (!pilaModales.length) document.body.classList.remove("con-modal");
+        // exit transition, then the element leaves the DOM (immediately with reduced motion)
+        var quitar = function () {
+          if (capa.parentNode) capa.parentNode.removeChild(capa);
+        };
+        if (LP.a11y && LP.a11y.movimientoReducido()) quitar();
+        else {
+          capa.classList.add("cerrando");
+          capa.setAttribute("aria-hidden", "true"); // it is leaving: assistive technology ignores it
+          // ...and a dialog opened right away may reuse its ids: getElementById must find the new one
+          capa.querySelectorAll("[id]").forEach(function (e) {
+            e.removeAttribute("id");
+          });
+          dialogo.addEventListener("transitionend", function (ev) {
+            if (ev.target === dialogo) quitar();
+          });
+          setTimeout(quitar, 230); // --dur-2 (180ms) + 50ms safety
+        }
         if (op.alCerrar) op.alCerrar();
       },
     };
     pilaModales.push(api);
-    capa.querySelector(".modal-x").onclick = api.cerrar;
+    if (equis) equis.onclick = api.cerrar;
     capa.addEventListener("click", function (ev) {
       if (ev.target === capa && !op.fijo) api.cerrar();
     });
@@ -541,6 +568,8 @@ LP.ui = (function () {
       var respondido = false;
       modal({
         titulo: op.titulo || LP.t("app.g"),
+        compacto: true,
+        peligro: !!op.peligro,
         html: '<p class="texto-confirmar">' + esc(texto) + "</p>" + (op.extraHtml || ""),
         botones: [
           {
@@ -571,6 +600,7 @@ LP.ui = (function () {
     return new Promise(function (ok) {
       modal({
         titulo: titulo || LP.t("app.i"),
+        compacto: true,
         html: '<p class="texto-confirmar">' + esc(texto) + "</p>",
         botones: [{ texto: LP.t("app.j"), clase: "btn-primario" }],
         alCerrar: ok,
@@ -831,6 +861,8 @@ LP.ui = (function () {
     pintarMenu(p.menu || r.nombre);
     var cont = document.getElementById("contenido");
     var nuevo = cont.cloneNode(false); // contenedor limpio: sin oyentes viejos
+    var animar = !(LP.a11y && LP.a11y.movimientoReducido());
+    if (animar) nuevo.classList.add("entrando");
     cont.parentNode.replaceChild(nuevo, cont);
     document.body.setAttribute("data-pantalla", r.nombre);
     try {
@@ -842,6 +874,12 @@ LP.ui = (function () {
     }
     document.getElementById("principal").scrollTop = 0;
     window.scrollTo(0, 0);
+    if (animar)
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          nuevo.classList.remove("entrando");
+        });
+      });
   }
   /** Vuelve a dibujar la pantalla actual (después de guardar algo). */
   function refrescar() {

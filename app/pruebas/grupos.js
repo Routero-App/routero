@@ -79,6 +79,14 @@ module.exports = [
       "Avisos cuando una acción no hace nada: ticket vacío en el punto de venta, formularios de cliente y producto incompletos",
   },
   {
+    nombre: "movimiento",
+    tipo: "navegador",
+    humo: true,
+    cmd: P + "e2e_movimiento.mts",
+    cubre:
+      "Movimiento: diálogos que entran y salen, confirmaciones compactas, cambio de pantalla y 'reducir movimiento'",
+  },
+  {
     nombre: "login",
     tipo: "navegador",
     humo: true,

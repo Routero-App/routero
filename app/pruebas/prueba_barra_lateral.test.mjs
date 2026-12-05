@@ -152,6 +152,7 @@ function cargarEntorno({ ancho = 1440, storageInicial = {}, sinPrefs = false } =
     document,
     navigator: windowObj.navigator,
     setTimeout,
+    requestAnimationFrame: (f) => setTimeout(f, 0),
     clearTimeout,
     console,
   };

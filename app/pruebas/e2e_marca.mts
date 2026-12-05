@@ -165,17 +165,11 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   await pg.waitForSelector("#ce-c1");
   await pg.fill("#ce-c1", "#1D3557");
   await pg.fill("#ce-c2", "#E63946");
-  assert.equal(
-    await pg.evaluate(() => getComputedStyle(document.querySelector(".barra")!).backgroundColor),
-    "rgb(29, 53, 87)"
-  );
+  await expect(pg.locator(".barra")).toHaveCSS("background-color", "rgb(29, 53, 87)");
   await pg.fill("#ce-corto", "Sol");
   await pg.locator("#sec-empresa [data-g]").click();
   await pg.waitForTimeout(300);
-  assert.equal(
-    await pg.evaluate(() => getComputedStyle(document.querySelector(".barra")!).backgroundColor),
-    "rgb(29, 53, 87)"
-  );
+  await expect(pg.locator(".barra")).toHaveCSS("background-color", "rgb(29, 53, 87)");
   assert.equal(await pg.evaluate(() => document.querySelector(".marca-nombre")!.textContent), "SOL");
   assert.equal(
     await pg.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--acento").trim()),
@@ -185,10 +179,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   await pg.fill("#ce-c1", "#000000");
   await ir("inicio");
   await pg.waitForTimeout(300);
-  assert.equal(
-    await pg.evaluate(() => getComputedStyle(document.querySelector(".barra")!).backgroundColor),
-    "rgb(29, 53, 87)"
-  );
+  await expect(pg.locator(".barra")).toHaveCSS("background-color", "rgb(29, 53, 87)");
   paso("Configuración → Empresa: colores y nombre corto cambian la barra; lo no guardado se deshace");
 
   // tax with an editable name

@@ -4,7 +4,7 @@
   Covers:
    - point of sale: a tap on the disabled save area, or on "View ticket", with an empty ticket shows "Add at least one product to the ticket."
      (toast aviso); with a product in the ticket the save button works and shows no such toast
-   - new customer / new product: Save with required fields missing shows "Check the highlighted fields." and keeps the inline error
+   - new customer / new product: Save with required fields missing shows the error under the field (no toast)
 */
 import path from "node:path";
 import assert from "node:assert/strict";
@@ -65,7 +65,6 @@ async function tocar(pg: Page, selector: string): Promise<void> {
 }
 
 const VACIO = "Add at least one product to the ticket.";
-const REVISAR = "Check the highlighted fields.";
 
 async function main(): Promise<void> {
   const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
@@ -104,17 +103,17 @@ async function main(): Promise<void> {
   await ir(pg, "clientes/nuevo", "#cf-guardar");
   await pg.click("#cf-guardar");
   await pg.waitForTimeout(150);
-  assert.deepEqual(await toasts(pg, "aviso"), [REVISAR]);
-  assert.ok(await pg.locator(".con-error .error-campo").first().isVisible(), "the inline error stays");
-  paso("New customer: Save with the name missing shows 'Check the highlighted fields.' and keeps the inline error");
+  assert.deepEqual(await toasts(pg, "aviso"), [], "a field error is shown under the field, not as a toast");
+  assert.ok(await pg.locator(".campo-error").first().isVisible(), "the inline error is shown");
+  paso("New customer: Save with the name missing shows the inline error under the field and no toast");
 
   await ir(pg, "catalogo/nuevo", "[data-a=guardar]");
   await pg.evaluate(() => document.getElementById("toasts")!.replaceChildren());
   await pg.click("[data-a=guardar]");
   await pg.waitForTimeout(150);
-  assert.deepEqual(await toasts(pg, "aviso"), [REVISAR]);
-  assert.ok(await pg.locator(".con-error .error-campo").first().isVisible(), "the inline error stays");
-  paso("New product: Save with the name missing shows the same toast and keeps the inline error");
+  assert.deepEqual(await toasts(pg, "aviso"), [], "a field error is shown under the field, not as a toast");
+  assert.ok(await pg.locator(".campo-error").first().isVisible(), "the inline error is shown");
+  paso("New product: Save with the name missing shows the inline error under the field and no toast");
 
   await nav.close();
   assert.ok(!errores.length, `Console errors: ${JSON.stringify(errores.slice(0, 5))}`);

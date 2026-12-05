@@ -25,8 +25,7 @@ LP.campos = (function () {
   var U = LP.util,
     ui = LP.ui,
     esc = U.esc;
-  var MAX_TEXTO = 200,
-    CLS_ERR = "con-error";
+  var MAX_TEXTO = 200;
 
   function todos(ent) {
     return LP.pers.campos(ent);
@@ -164,23 +163,7 @@ LP.campos = (function () {
   function marcarError(el, ent, c, texto) {
     var i = el.querySelector("#" + idCtl(ent, c));
     if (!i) return;
-    var cont = i.closest(".campo") || i.parentNode;
-    cont.classList.add(CLS_ERR);
-    var e = cont.querySelector(".error-campo");
-    if (!e) {
-      e = document.createElement("div");
-      e.className = "error-campo";
-      e.id = idCtl(ent, c) + "-err";
-      cont.appendChild(e);
-    }
-    e.textContent = texto;
-    i.setAttribute("aria-invalid", "true");
-    i.setAttribute("aria-describedby", e.id);
-    try {
-      i.focus();
-    } catch (er) {
-      /* nada */
-    }
+    LP.comun.marcarError(i, texto);
   }
   /**
    * Lee y valida los campos del formulario en `el`. `previos` = valores que ya tenía el registro: los de campos desactivados o que
@@ -191,16 +174,7 @@ LP.campos = (function () {
     var valores = JSON.parse(JSON.stringify(previos || {}));
     var cont = el.querySelector('[data-campos="' + ent + '"]');
     if (!cont) return { valores: valores };
-    el.querySelectorAll('[data-campos="' + ent + '"] .' + CLS_ERR).forEach(function (c) {
-      c.classList.remove(CLS_ERR);
-    });
-    el.querySelectorAll('[data-campos="' + ent + '"] .error-campo').forEach(function (e) {
-      e.parentNode.removeChild(e);
-    });
-    el.querySelectorAll('[data-campos="' + ent + '"] [aria-invalid]').forEach(function (i) {
-      i.removeAttribute("aria-invalid");
-      i.removeAttribute("aria-describedby");
-    });
+    LP.comun.limpiarErrores(cont);
     var campos = lista(ent);
     for (var k = 0; k < campos.length; k++) {
       var c = campos[k],

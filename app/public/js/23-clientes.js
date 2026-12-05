@@ -201,9 +201,19 @@
     );
   }
 
+  /** "?" help on the fields that are hard to understand: payment terms (credit), delivery zone and fixed delivery days. */
+  function ayudasFormulario(raiz) {
+    var pago = raiz.querySelector('[name="formaPago"]'),
+      zona = raiz.querySelector('[name="zona"]'),
+      dias = raiz.querySelector('[name="diasFijos"]');
+    if (pago) ui.ayudaEn(pago.labels[0], "cliPago");
+    if (zona) ui.ayudaEn(zona.labels[0], "cliZona");
+    if (dias) ui.ayudaEn(dias.closest(".campo").querySelector(".etiqueta"), "cliDias");
+  }
+
   /** Lee y valida. Devuelve el cliente listo o null (y marca los errores). */
   function leer(el, base) {
-    ui.limpiarErrores(el);
+    LP.comun.limpiarErrores(el);
     var f = ui.leerForm(el);
     var c = U.clonar(base);
     Object.keys(f).forEach(function (k) {
@@ -215,27 +225,27 @@
     c.estado = (c.estado || "").toUpperCase();
     var ok = true;
     if (!c.nombre) {
-      ui.errorCampo(el, "nombre", LP.t("cli.12"));
+      LP.comun.errorCampo(el, "nombre", LP.t("cli.12"));
       ok = false;
     }
     if (ok && !c.direccion && !c.telefono) {
-      ui.errorCampo(el, "direccion", LP.t("cli.13"));
+      LP.comun.errorCampo(el, "direccion", LP.t("cli.13"));
       ok = false;
     }
     if (ok && c.telefono && U.soloDigitos(c.telefono).length < 10) {
-      ui.errorCampo(el, "telefono", LP.t("cli.14"));
+      LP.comun.errorCampo(el, "telefono", LP.t("cli.14"));
       ok = false;
     }
     if (ok && c.telefono2 && U.soloDigitos(c.telefono2).length < 10) {
-      ui.errorCampo(el, "telefono2", LP.t("cli.15"));
+      LP.comun.errorCampo(el, "telefono2", LP.t("cli.15"));
       ok = false;
     }
     if (ok && c.cp && !/^\d{5}$/.test(c.cp)) {
-      ui.errorCampo(el, "cp", LP.t("cli.16"));
+      LP.comun.errorCampo(el, "cp", LP.t("cli.16"));
       ok = false;
     }
     if (ok && c.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.email)) {
-      ui.errorCampo(el, "email", LP.t("cli.17"));
+      LP.comun.errorCampo(el, "email", LP.t("cli.17"));
       ok = false;
     }
     if (ok) {
@@ -244,7 +254,6 @@
       if (cp.error) ok = false;
       else if (Object.keys(cp.valores).length || base.campos) c.campos = cp.valores;
     }
-    if (!ok) ui.toast(LP.t("form.revisar"), { tipo: "aviso", grupo: "form-revisar" });
     return ok ? c : null;
   }
 
@@ -289,6 +298,7 @@
       titulo: c ? LP.t("perf.6") + " " + LP.voc("cliente") : LP.voc.nuevo("cliente"),
       tam: "grande",
       html: formHtml(base),
+      alMontar: ayudasFormulario,
       botones: [
         { texto: LP.t("app.a") },
         {
@@ -465,13 +475,42 @@
             .join("") +
           "</tbody></table></div>" +
           LP.comun.paginador(pagina, r.length, POR_PAGINA)
-        : ui.vacio(
-            LP.t("com.h") + " " + LP.voc("cliente", { plural: true }) + " " + LP.t("cli.1l"),
-            LP.t("fx.cambieBusqueda", { x: LP.voc("cliente", { art: "un" }) }),
-            LP.permisos.puede("clientes:editar")
-              ? '<a class="btn btn-primario" href="#/clientes/nuevo">+ ' + esc(LP.voc.nuevo("cliente")) + "</a>"
-              : ""
-          );
+        : "";
+      if (!r.length) el.querySelector("#c-tabla").replaceChildren(vacioClientes());
+    }
+    function hayFiltro() {
+      return !!(filtros.q || filtros.estado || filtros.zona || filtros.vendedor || filtros.tipo || filtros.conSaldo);
+    }
+    /** "Nothing yet" on first use; "no results" with Clear filters when a filter or search is on. */
+    function vacioClientes() {
+      if (hayFiltro())
+        return LP.comun.vacio({
+          icono: "buscar",
+          titulo: LP.t("vacio.sinResultados.t"),
+          texto: LP.t("vacio.sinResultados.x"),
+          secundaria: {
+            texto: LP.t("vacio.limpiar"),
+            al: function () {
+              filtros.q = filtros.estado = filtros.zona = filtros.vendedor = filtros.tipo = "";
+              filtros.conSaldo = false;
+              el.querySelector("#c-q").value = "";
+              el.querySelectorAll("#c-filtros select").forEach(function (s) {
+                s.value = "";
+              });
+              el.querySelector("#c-saldo").classList.remove("activo");
+              pagina = 0;
+              pintar();
+            },
+          },
+        });
+      return LP.comun.vacio({
+        icono: "persona",
+        titulo: LP.t("vacio.cli.t"),
+        texto: LP.t("vacio.cli.x"),
+        accion: LP.permisos.puede("clientes:editar")
+          ? { texto: "+ " + LP.voc.nuevo("cliente"), href: "#/clientes/nuevo" }
+          : null,
+      });
     }
     el.querySelector("#c-q").addEventListener(
       "input",
@@ -531,6 +570,7 @@
       " " +
       esc(LP.voc("cliente")) +
       "</button></div></div>";
+    ayudasFormulario(el);
     // el teléfono se formatea al salir del campo
     ["telefono", "telefono2"].forEach(function (n) {
       el.querySelector('[name="' + n + '"]').addEventListener("blur", function (ev) {
@@ -854,6 +894,11 @@
         : '<p class="sub">' + LP.t("ven.1t") + "</p>") +
       "</div></div>";
     el.innerHTML = h;
+    // "?" on the balance and on the special prices (built with DOM calls)
+    ui.ayudaEn(el.querySelector(".indicador .etq"), "cliSaldo");
+    el.querySelectorAll(".tarjeta-cab h3").forEach(function (t) {
+      if (t.textContent === LP.t("cli.27")) ui.ayudaEn(t, "cliEspeciales");
+    });
 
     ui.al(el, "click", "[data-a]", function (b) {
       var a = b.getAttribute("data-a");
@@ -972,8 +1017,7 @@
           accion: function (el) {
             var p = U.aCentavos(el.querySelector("#pe-precio").value);
             if (p === null || p <= 0) {
-              ui.errorCampo(el, "", "");
-              ui.toast(LP.t("cli.30"), { tipo: "aviso" });
+              LP.comun.marcarError(el.querySelector("#pe-precio"), LP.t("cli.30"));
               return false;
             }
             c.preciosEspeciales = c.preciosEspeciales || {};

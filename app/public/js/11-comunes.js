@@ -614,17 +614,20 @@ LP.comun = (function () {
 
     function agregar(el) {
       if (!varSel) return false;
-      ui.limpiarErrores(el);
-      var n = U.aEntero(cuerpo.querySelector("#sv-cajas").value);
+      limpiarErrores(cuerpo);
+      var campoCajas = cuerpo.querySelector("#sv-cajas"),
+        n = U.aEntero(campoCajas.value);
       if (!n || n < 1) {
-        ui.toast(LP.t("com.1c") + " " + LP.voc("unidad", { plural: true }) + " " + LP.t("com.1d"), { tipo: "aviso" });
+        marcarError(
+          campoCajas,
+          LP.t("com.1c") + " " + LP.voc("unidad", { plural: true }) + " " + LP.t("com.1d"),
+          campoCajas.closest(".cant-grande").parentNode
+        );
         return false;
       }
       var precio = U.aCentavos(cuerpo.querySelector("#sv-precio").value);
       if (precio === null || precio <= 0) {
-        var c = cuerpo.querySelector("#sv-precio");
-        c.focus();
-        ui.toast(LP.t("com.10") + " " + LP.voc("unidad") + ".", { tipo: "aviso" });
+        marcarError(cuerpo.querySelector("#sv-precio"), LP.t("com.10") + " " + LP.voc("unidad") + ".");
         return false;
       }
       var pa = precioActual();
@@ -888,7 +891,182 @@ LP.comun = (function () {
     });
   }
 
+  /* ---------------- Empty states and field errors (DOM calls only) ---------------- */
+
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  /** Line shapes (24x24 grid) for the empty-state illustrations; drawn inside a tinted circle. */
+  var FORMAS_VACIO = {
+    caja: [
+      ["path", { d: "M4 8l8-4 8 4-8 4z" }],
+      ["path", { d: "M4 8v8l8 4 8-4V8" }],
+      ["path", { d: "M12 12v8" }],
+    ],
+    persona: [
+      ["circle", { cx: "12", cy: "8", r: "3.5" }],
+      ["path", { d: "M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6" }],
+    ],
+    recibo: [
+      ["path", { d: "M6 3h12v18l-3-2-3 2-3-2-3 2z" }],
+      ["path", { d: "M9 8h6M9 12h6" }],
+    ],
+    camion: [
+      ["path", { d: "M3 6h11v10H3z" }],
+      ["path", { d: "M14 10h4l3 3v3h-7" }],
+      ["circle", { cx: "7", cy: "17.5", r: "1.8" }],
+      ["circle", { cx: "17", cy: "17.5", r: "1.8" }],
+    ],
+    monedas: [
+      ["ellipse", { cx: "12", cy: "7", rx: "6", ry: "3" }],
+      ["path", { d: "M6 7v5c0 1.7 2.7 3 6 3s6-1.3 6-3V7" }],
+      ["path", { d: "M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5" }],
+    ],
+    grafica: [
+      ["path", { d: "M4 20h16" }],
+      ["path", { d: "M7 20v-6M12 20V6M17 20v-9" }],
+    ],
+    buscar: [
+      ["circle", { cx: "11", cy: "11", r: "6" }],
+      ["path", { d: "M20 20l-4.5-4.5" }],
+    ],
+  };
+  /** 64x64 illustration: a soft tinted circle with a 2px round-capped line icon inside. */
+  function iconoVacio(nombre) {
+    var s = document.createElementNS(SVG_NS, "svg"),
+      g = document.createElementNS(SVG_NS, "g"),
+      fondo = document.createElementNS(SVG_NS, "circle");
+    s.setAttribute("viewBox", "0 0 64 64");
+    s.setAttribute("width", "64");
+    s.setAttribute("height", "64");
+    s.setAttribute("aria-hidden", "true");
+    s.setAttribute("focusable", "false");
+    s.setAttribute("class", "vacio-icono" + (nombre === "buscar" ? " vacio-icono-info" : ""));
+    fondo.setAttribute("cx", "32");
+    fondo.setAttribute("cy", "32");
+    fondo.setAttribute("r", "32");
+    fondo.setAttribute("class", "vacio-fondo");
+    g.setAttribute("transform", "translate(16 16)");
+    g.setAttribute("fill", "none");
+    g.setAttribute("stroke", "currentColor");
+    g.setAttribute("stroke-width", "2");
+    g.setAttribute("stroke-linecap", "round");
+    g.setAttribute("stroke-linejoin", "round");
+    (FORMAS_VACIO[nombre] || FORMAS_VACIO.caja).forEach(function (f) {
+      var e = document.createElementNS(SVG_NS, f[0]);
+      Object.keys(f[1]).forEach(function (k) {
+        e.setAttribute(k, f[1][k]);
+      });
+      g.appendChild(e);
+    });
+    s.append(fondo, g);
+    return s;
+  }
+  /**
+   * Friendly empty state. op = { icono, titulo, texto, accion:{texto, al, href, clase}, secundaria:{texto, al} }.
+   * Returns a DOM element (.vacio). The primary action is a button, or a link when it has href.
+   */
+  function vacio(op) {
+    var el = document.createElement("div"),
+      t = document.createElement("h3"),
+      acciones = document.createElement("div");
+    el.className = "vacio vacio-amable";
+    el.append(iconoVacio(op.icono));
+    t.textContent = op.titulo;
+    el.append(t);
+    if (op.texto) {
+      var p = document.createElement("p");
+      p.className = "sub";
+      p.textContent = op.texto;
+      el.append(p);
+    }
+    acciones.className = "vacio-acciones";
+    [op.accion, op.secundaria].forEach(function (a, i) {
+      if (!a) return;
+      var b = document.createElement(a.href ? "a" : "button");
+      if (a.href) b.href = a.href;
+      else b.type = "button";
+      b.className = "btn " + (a.clase || (i === 0 ? "btn-primario" : ""));
+      b.textContent = a.texto;
+      if (a.al) b.addEventListener("click", a.al);
+      acciones.append(b);
+    });
+    if (acciones.childNodes.length) el.append(acciones);
+    return el;
+  }
+  /** Empty list: `nuevo` ({icono, titulo, texto, accion}) on first use, or "no results" with Clear filters when `filtrado`. */
+  function vacioListado(filtrado, nuevo, limpiar) {
+    if (!filtrado) return vacio(nuevo);
+    return vacio({
+      icono: "buscar",
+      titulo: LP.t("vacio.sinResultados.t"),
+      texto: LP.t("vacio.sinResultados.x"),
+      secundaria: { texto: LP.t("vacio.limpiar"), al: limpiar },
+    });
+  }
+  /** A row of "?" help buttons for a whole screen: items = [[clave, texto], ...] (texto = visible label and dialog title). */
+  function filaAyudas(items) {
+    var fila = document.createElement("div");
+    fila.className = "fila-ayudas";
+    items.forEach(function (it) {
+      var etq = document.createElement("span"),
+        caja = document.createElement("div");
+      etq.className = "etiqueta";
+      etq.textContent = it[1];
+      caja.className = "etiqueta-ayuda";
+      caja.append(etq, ui.ayuda(it[0], it[1]));
+      fila.append(caja);
+    });
+    return fila;
+  }
+  /** Shows an inline message under a field: aria-invalid + aria-describedby to a .campo-error line (appended to `donde` or the field's .campo); focuses the first invalid field. */
+  function marcarError(input, mensaje, donde) {
+    if (!input.id) input.id = "campo-" + Math.random().toString(36).slice(2, 8);
+    var id = input.id + "-err",
+      caja = donde || input.closest(".campo") || input.parentNode,
+      msg = document.getElementById(id);
+    if (!msg) {
+      msg = document.createElement("small");
+      msg.id = id;
+      msg.className = "campo-error";
+      caja.append(msg);
+    }
+    msg.textContent = mensaje;
+    input.setAttribute("aria-invalid", "true");
+    input.setAttribute("aria-describedby", id);
+    // the first invalid field (in page order) takes the focus and scrolls into view
+    var raiz = input.closest("form, .modal") || document;
+    var primero = raiz.querySelector('[aria-invalid="true"]');
+    if (primero) {
+      var d = primero.closest("details");
+      if (d) d.open = true;
+      if (primero.scrollIntoView) primero.scrollIntoView({ block: "center" });
+      primero.focus({ preventScroll: true });
+    }
+    return msg;
+  }
+  /** Same as marcarError, finding the field by its name="" inside the form. Returns false when there is no such field. */
+  function errorCampo(form, nombre, mensaje) {
+    var i = form.querySelector('[name="' + nombre + '"]');
+    if (!i) return false;
+    marcarError(i, mensaje);
+    return true;
+  }
+  /** Removes every inline error inside a form (or container). */
+  function limpiarErrores(form) {
+    form.querySelectorAll(".campo-error").forEach(function (m) {
+      m.remove();
+    });
+    form.querySelectorAll('[aria-invalid="true"]').forEach(function (i) {
+      i.removeAttribute("aria-invalid");
+      i.removeAttribute("aria-describedby");
+    });
+  }
   return {
+    vacio: vacio,
+    filaAyudas: filaAyudas,
+    vacioListado: vacioListado,
+    marcarError: marcarError,
+    errorCampo: errorCampo,
+    limpiarErrores: limpiarErrores,
     insigniaPrueba: insigniaPrueba,
     bloquePrueba: bloquePrueba,
     accionPrueba: accionPrueba,

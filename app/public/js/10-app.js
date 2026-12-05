@@ -780,33 +780,6 @@ LP.ui = (function () {
     });
     return o;
   }
-  /** Muestra un error junto a un campo. */
-  function errorCampo(el, nombre, texto) {
-    var i = el.querySelector('[name="' + nombre + '"]');
-    if (!i) return;
-    var c = i.closest(".campo") || i.parentNode;
-    c.classList.add("con-error");
-    var e = c.querySelector(".error-campo");
-    if (!e) {
-      e = document.createElement("div");
-      e.className = "error-campo";
-      c.appendChild(e);
-    }
-    e.textContent = texto;
-    try {
-      i.focus();
-    } catch (er) {
-      /* nada */
-    }
-  }
-  function limpiarErrores(el) {
-    el.querySelectorAll(".con-error").forEach(function (c) {
-      c.classList.remove("con-error");
-    });
-    el.querySelectorAll(".error-campo").forEach(function (e) {
-      e.parentNode.removeChild(e);
-    });
-  }
 
   /* ---------------- Arranque ---------------- */
   function iniciar() {
@@ -911,8 +884,6 @@ LP.ui = (function () {
     opciones: opciones,
     nombreCamion: nombreCamion,
     leerForm: leerForm,
-    errorCampo: errorCampo,
-    limpiarErrores: limpiarErrores,
     elegirVendedor: elegirVendedor,
     iniciar: iniciar,
   };

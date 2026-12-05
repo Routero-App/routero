@@ -271,11 +271,32 @@
             .join("") +
           "</tbody></table></div>" +
           LP.comun.paginador(pagina, r.length, POR_PAGINA)
-        : ui.vacio(
-            LP.permisos.ventas().length ? LP.t("ven.k") : LP.t("ini.g"),
-            LP.permisos.ventas().length ? LP.t("ven.l") : LP.t("ven.m"),
-            '<a class="btn btn-primario" href="#/pos/nueva">' + LP.t("ini.1") + "</a>"
-          );
+        : "";
+      if (!r.length) el.querySelector("#v-tabla").replaceChildren(vacioVentas());
+    }
+    /** "Nothing yet" on first use; "no results" with Clear filters when a filter or search is on. */
+    function vacioVentas() {
+      var hayFiltro = Object.keys(filtros).some(function (k) {
+        return !!filtros[k];
+      });
+      if (hayFiltro)
+        return LP.comun.vacio({
+          icono: "buscar",
+          titulo: LP.t("vacio.sinResultados.t"),
+          texto: LP.t("vacio.sinResultados.x"),
+          secundaria: {
+            texto: LP.t("vacio.limpiar"),
+            al: function () {
+              el.querySelector("#v-limpiar").onclick();
+            },
+          },
+        });
+      return LP.comun.vacio({
+        icono: "recibo",
+        titulo: LP.t("vacio.ven.t"),
+        texto: LP.t("vacio.ven.x"),
+        accion: { texto: LP.t("ini.1"), href: "#/pos/nueva" },
+      });
     }
     el.querySelector("#v-q").addEventListener(
       "input",

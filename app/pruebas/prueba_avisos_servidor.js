@@ -353,21 +353,24 @@ function texto(t) {
     assert.deepEqual(m.toasts, ["Done", "Done"]);
   });
 
-  await prueba("prefs: claveValida and guardar reject dotted keys in local mode (matches SQL regex)", async function () {
-    var m = await mundoLogin(null);
-    var P = m.L && m.ctx ? m.ctx.LP.prefs : null;
-    assert.ok(P, "LP.prefs loaded");
-    assert.equal(P.claveValida("guia_vista"), true);
-    assert.equal(P.claveValida("guia_inicio"), true);
-    assert.equal(P.claveValida("a11y"), true);
-    assert.equal(P.claveValida("guia.vista"), false);
-    assert.equal(P.claveValida(""), false);
-    P.descargar();
-    await assert.rejects(
-      () => P.guardar("guia.vista", { pos: true }),
-      (e) => e && e.code === "22023"
-    );
-  });
+  await prueba(
+    "prefs: claveValida and guardar reject dotted keys in local mode (matches SQL regex)",
+    async function () {
+      var m = await mundoLogin(null);
+      var P = m.L && m.ctx ? m.ctx.LP.prefs : null;
+      assert.ok(P, "LP.prefs loaded");
+      assert.equal(P.claveValida("guia_vista"), true);
+      assert.equal(P.claveValida("guia_inicio"), true);
+      assert.equal(P.claveValida("a11y"), true);
+      assert.equal(P.claveValida("guia.vista"), false);
+      assert.equal(P.claveValida(""), false);
+      P.descargar();
+      await assert.rejects(
+        () => P.guardar("guia.vista", { pos: true }),
+        (e) => e && e.code === "22023"
+      );
+    }
+  );
 
   await prueba("prefs: server rejection uses non-blocking avisoServidor and never calls ui.avisar", async function () {
     var m = await mundoLogin(null);

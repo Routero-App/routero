@@ -3447,6 +3447,74 @@ button.fila-lista {
   display: flex;
   justify-content: flex-end;
 }
+/* While the first read of the company runs: a shimmering preview of the app instead of a bare "Loading…" line */
+.esqueleto-app {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--r3);
+  background: var(--fondo);
+}
+.esqueleto-barra {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 6px 0;
+}
+.esqueleto-barra .esqueleto {
+  height: 28px;
+  border-radius: var(--r2);
+}
+.esqueleto-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.esqueleto-tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--r2);
+  background: var(--sup);
+  border: 1px solid var(--borde-suave);
+}
+.esqueleto {
+  display: block;
+  height: 12px;
+  width: 70%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--borde-suave) 0%, var(--borde) 50%, var(--borde-suave) 100%);
+  background-size: 200% 100%;
+  animation: brillo 1.4s ease-in-out infinite;
+}
+.esqueleto-ancho {
+  width: 92%;
+  height: 14px;
+}
+.esqueleto-corto {
+  width: 38%;
+}
+@keyframes brillo {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .esqueleto {
+    animation: none;
+    background: var(--borde-suave);
+  }
+}
+:root[data-a11y-movimiento] .esqueleto {
+  animation: none;
+  background: var(--borde-suave);
+}
 .lg-idioma select {
   width: auto;
   min-height: 40px;

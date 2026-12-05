@@ -16,6 +16,7 @@ function elemento() {
     addEventListener: function () {},
     removeEventListener: function () {},
     focus: function () {},
+    setAttribute: function () {},
     querySelector: function (q) {
       return this.hijos[q] || null;
     },
@@ -434,6 +435,26 @@ async function main() {
     "ningún rastro del código en el cliente"
   );
   console.log("✓ Alta: la confirmación vuelve a la app sin código; el cliente no conserva rastro del flujo por código");
+
+  /* while the company's first read runs, the loading screen shows the app skeleton; it goes away once the company opens */
+  m = mundo();
+  var abrirListo;
+  m.ctx.LP.syncEntidad.abrir = function () {
+    return new Promise(function (ok) {
+      abrirListo = ok;
+    });
+  };
+  m.L.iniciar();
+  await pausa();
+  assert(abrirListo, "the first read is in flight");
+  assert(
+    m.capa().querySelector("#lg-esqueleto"),
+    "the skeleton preview is on the loading screen while the first read runs"
+  );
+  abrirListo();
+  await pausa();
+  assert.equal(m.capa(), null, "the loading screen (and its skeleton) is gone once the company is open");
+  console.log("✓ Carga de la empresa: esqueleto en pantalla mientras llega la primera lectura, y se va al abrir");
 }
 main().catch(function (e) {
   console.error(e);

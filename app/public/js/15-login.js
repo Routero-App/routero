@@ -206,6 +206,26 @@ LP.login = (function () {
     }
     return el;
   }
+  /** Shimmering preview of the app (sidebar strip + three cards) shown while the company's first read runs.
+   *  Decorative only: the text under it is what assistive technology reads. */
+  function esqueletoCarga() {
+    var e = nodo("div", "esqueleto-app");
+    e.id = "lg-esqueleto";
+    e.setAttribute("aria-hidden", "true");
+    var barra = nodo("div", "esqueleto-barra");
+    for (var i = 0; i < 4; i++) barra.appendChild(nodo("span", "esqueleto"));
+    var cuerpo = nodo("div", "esqueleto-cuerpo");
+    for (var j = 0; j < 3; j++) {
+      var t = nodo("div", "esqueleto-tarjeta");
+      t.appendChild(nodo("span", "esqueleto esqueleto-ancho"));
+      t.appendChild(nodo("span", "esqueleto"));
+      t.appendChild(nodo("span", "esqueleto esqueleto-corto"));
+      cuerpo.appendChild(t);
+    }
+    e.appendChild(barra);
+    e.appendChild(cuerpo);
+    return e;
+  }
   function nodo(etiqueta, clase, texto) {
     var n = document.createElement(etiqueta);
     if (clase) n.className = clase;
@@ -1014,7 +1034,7 @@ LP.login = (function () {
     LP.permisos.poner(sesion);
     pestana(user.id).guardar("empresa", m.empresa_id);
     quitarAviso();
-    pantallaNodos(LP.t("login.1w"), [nodo("p", "sub", LP.t("login.cargando"))]);
+    pantallaNodos(LP.t("login.1w"), [esqueletoCarga(), nodo("p", "sub", LP.t("login.cargando"))]);
     // La copia en memoria es de ESTA empresa y nace vacía: antes de mostrar nada se trae todo del servidor
     // (preferencias de la persona y datos de la empresa). Sin servidor no se entra: Routero solo funciona en línea.
     return LP.datos

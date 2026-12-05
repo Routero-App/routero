@@ -631,11 +631,8 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
       );
     }
     await pg.keyboard.press("Escape");
-    await pg.waitForTimeout(120);
-    assert.ok(
-      (await pg.evaluate(() => document.querySelectorAll(".modal-capa").length)) === 1 &&
-        !(await pg.evaluate(() => document.querySelector(".modal-capa")!.hasAttribute("inert")))
-    );
+    await pg.waitForFunction(() => document.querySelectorAll(".modal-capa").length === 1); // the exit transition ends first
+    assert.ok(!(await pg.evaluate(() => document.querySelector(".modal-capa")!.hasAttribute("inert"))));
     await pg.keyboard.press("Escape");
     await pg.waitForSelector(".modal", { state: "detached" });
     await ctx.close();

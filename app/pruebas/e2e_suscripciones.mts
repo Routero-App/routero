@@ -151,12 +151,12 @@ export async function correr(nombre: string, url: string, nav: Browser): Promise
     await pg.click('[data-plan="0"]');
     await pg.fill("#pl-stripe_mensual", "https://evil.example");
     await pg.getByRole("button", { name: "Confirm change", exact: true }).click();
-    await expect(pg.locator(".modal")).toContainText("price_");
+    await expect(pg.locator(".modal-capa:not(.cerrando) .modal")).toContainText("price_");
     await pg.fill("#pl-stripe_mensual", "price_1AbC");
     await pg.fill("#pl-yearly", "99000");
     await pg.fill("#pl-extra", "1500");
     await pg.getByRole("button", { name: "Confirm change", exact: true }).click();
-    await expect(pg.locator(".modal")).toHaveCount(0);
+    await expect(pg.locator(".modal-capa:not(.cerrando) .modal")).toHaveCount(0);
     const pl = falso.cambios.at(-1).p_plan;
     assert.ok(
       pl.stripe_mensual === "price_1AbC" &&

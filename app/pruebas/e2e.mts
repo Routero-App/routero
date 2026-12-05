@@ -110,6 +110,7 @@ class Prueba {
 
   async botonModal(texto: string): Promise<void> {
     await this.modal().locator(".modal-pie button", { hasText: texto }).click();
+    await this.pg.waitForSelector(".modal-capa.cerrando", { state: "detached" }); // a dialog that closes finishes its exit transition
   }
 
   existencias(vid: string): Promise<number> {

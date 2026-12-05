@@ -2,13 +2,14 @@
    output "export": static site in out/ (index.html + everything in public/), served by Cloudflare Pages after build.js compiles it
    into dist/sitio, and copied into the native app (app-nativa/www). No server, no API routes, no image optimization. */
 // @ts-check
+import fs from "node:fs";
 import path from "node:path";
 
 /** @type {import('next').NextConfig} */
 const config = {
   output: "export",
   turbopack: {
-    root: path.resolve(import.meta.dirname, ".."),
+    root: import.meta.dirname,
   },
   images: { unoptimized: true },
   poweredByHeader: false,
@@ -19,5 +20,12 @@ const config = {
   devIndicators: false,
   allowedDevOrigins: ["**.run.app", "**.localhost", "localhost", "127.0.0.1"],
 };
+
+const bunEnPadre = path.resolve(import.meta.dirname, "..", "node_modules", ".bun");
+const bunEnAbuelo = path.resolve(import.meta.dirname, "..", "..", "node_modules", ".bun");
+if (config.turbopack) {
+  if (fs.existsSync(bunEnPadre)) config.turbopack.root = path.resolve(import.meta.dirname, "..");
+  else if (fs.existsSync(bunEnAbuelo)) config.turbopack.root = path.resolve(import.meta.dirname, "..", "..");
+}
 
 export default config;

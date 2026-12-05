@@ -153,8 +153,46 @@ LP.marca = (function () {
       ms.style.display = m.eslogan ? "" : "none";
     }
     var logo = document.getElementById("marca-logo");
+    var perfil = document.querySelector(".marca-perfil");
     var caja = document.querySelector(".marca");
     var ref = LP.fotosStorage && LP.fotosStorage.esReferenciaLogo(m.logo) ? m.logo : "";
+    function asegurarPerfil() {
+      if (!caja || perfil) return;
+      perfil = document.createElement("div");
+      perfil.className = "marca-perfil";
+      perfil.setAttribute("aria-hidden", "true");
+      if (typeof document.createElementNS === "function") {
+        var ns = "http://www.w3.org/2000/svg";
+        var svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("width", "24");
+        svg.setAttribute("height", "24");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("fill", "none");
+        svg.setAttribute("stroke", "currentColor");
+        svg.setAttribute("stroke-width", "1.9");
+        svg.setAttribute("stroke-linecap", "round");
+        svg.setAttribute("stroke-linejoin", "round");
+        svg.setAttribute("aria-hidden", "true");
+        var head = document.createElementNS(ns, "circle");
+        head.setAttribute("cx", "12");
+        head.setAttribute("cy", "8.5");
+        head.setAttribute("r", "3.75");
+        head.setAttribute("fill", "currentColor");
+        head.setAttribute("fill-opacity", "0.18");
+        var body = document.createElementNS(ns, "path");
+        body.setAttribute("d", "M4.8 19.5c1.3-3.4 4-5.2 7.2-5.2s5.9 1.8 7.2 5.2");
+        body.setAttribute("fill", "currentColor");
+        body.setAttribute("fill-opacity", "0.14");
+        svg.appendChild(head);
+        svg.appendChild(body);
+        perfil.appendChild(svg);
+      }
+      caja.insertBefore(perfil, caja.firstChild);
+    }
+    function quitarPerfil() {
+      if (perfil && perfil.parentNode) perfil.parentNode.removeChild(perfil);
+      perfil = null;
+    }
     if (caja) {
       if (ref) {
         if (!logo) {
@@ -164,7 +202,8 @@ LP.marca = (function () {
           caja.insertBefore(logo, caja.firstChild);
         }
         if (logo.getAttribute("data-logo") !== ref) {
-          // se pinta cuando llega la descarga autenticada (en memoria); mientras tanto no se muestra nada
+          // se pinta cuando llega la descarga autenticada (en memoria); mientras tanto se muestra el avatar de perfil
+          asegurarPerfil();
           logo.setAttribute("data-logo", ref);
           logo.removeAttribute("src");
           logo.style.display = "none";
@@ -172,14 +211,20 @@ LP.marca = (function () {
           LP.fotosStorage.cargarLogo(ref).then(
             function (d) {
               if (d && img.getAttribute("data-logo") === ref) {
+                quitarPerfil();
                 img.setAttribute("src", d);
                 img.style.display = "";
               } else if (!d && img.getAttribute("data-logo") === ref) img.removeAttribute("data-logo"); // sin sesión aún: la próxima aplicación lo pide
             },
             function () {} // sin red o sin sesión todavía: se reintenta al volver la red (evento online)
           );
+        } else if (logo.getAttribute("src")) {
+          quitarPerfil();
         }
-      } else if (logo) logo.parentNode.removeChild(logo);
+      } else {
+        if (logo) logo.parentNode.removeChild(logo);
+        asegurarPerfil();
+      }
     }
     var h1 = document.getElementById("titulo");
     if (h1 && !h1.textContent) h1.textContent = corto;

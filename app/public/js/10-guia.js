@@ -123,7 +123,8 @@ LP.guia = (function () {
       P = LP.permisos,
       cfg = D.config();
     var impresion = LP.impresionSistema ? LP.impresionSistema.preferencias(cfg).guardado : false;
-    var equipoHecho = !!(LP.login && LP.login.hayEquipo) || (Array.isArray(cfg.vendedores) && cfg.vendedores.length > 1);
+    var equipoHecho =
+      !!(LP.login && LP.login.hayEquipo) || (Array.isArray(cfg.vendedores) && cfg.vendedores.length > 1);
     return {
       productos: D.productos(),
       clientes: D.clientes(),
@@ -474,7 +475,8 @@ LP.guia = (function () {
     slot.textContent = "";
     var nombre = document.body.getAttribute("data-pantalla");
     if (!nombre || !SECCIONES_AYUDA[nombre]) return;
-    var tituloActual = (document.getElementById("titulo") && document.getElementById("titulo").textContent.trim()) || "";
+    var tituloActual =
+      (document.getElementById("titulo") && document.getElementById("titulo").textContent.trim()) || "";
     var b = crearBotonContextual({
       id: "guia-ayuda-seccion",
       clase: "btn-ayuda-seccion",
@@ -611,7 +613,8 @@ LP.guia = (function () {
     quitarInvitacion();
     var cont = document.getElementById("contenido");
     if (!cont || !paradasDe(nombre).length) return;
-    var tituloSeccion = (document.getElementById("titulo") && document.getElementById("titulo").textContent.trim()) || "";
+    var tituloSeccion =
+      (document.getElementById("titulo") && document.getElementById("titulo").textContent.trim()) || "";
 
     var caja = el("aside", "guia-invitacion");
     caja.id = "guia-invitacion";

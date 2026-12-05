@@ -202,7 +202,18 @@ async function auditarRutasYAccesibilidad(pg: Page): Promise<void> {
   paso("Accessibility panel launches guided tour for current screen");
 
   // Full-route sweep: verify "?" help, no unexpected blocking modal, no horizontal overflow
-  const rutas = ["inicio", "pos", "ventas", "clientes", "catalogo", "inventario", "entregas", "pagos", "reportes", "config"];
+  const rutas = [
+    "inicio",
+    "pos",
+    "ventas",
+    "clientes",
+    "catalogo",
+    "inventario",
+    "entregas",
+    "pagos",
+    "reportes",
+    "config",
+  ];
   for (const r of rutas) {
     await ir(pg, r);
     const info = await pg.evaluate(() => ({

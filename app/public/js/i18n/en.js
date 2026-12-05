@@ -2027,7 +2027,8 @@ LP.i18n.registrar("en", "English", {
   "a11y.reset.done": "Accessibility settings were reset.",
   "a11y.actions": "Actions",
   "a11y.guide.title": "Screen guide and tour",
-  "a11y.guide.help": "Need help finding your way? Start the guided tour for the current screen or restore welcome guides.",
+  "a11y.guide.help":
+    "Need help finding your way? Start the guided tour for the current screen or restore welcome guides.",
   "a11y.guide.tour": "Start tour of this screen",
   "a11y.guide.reset": "Restore welcome guides",
   "a11y.guide.resetDone": "Welcome guides and tours were restored.",
@@ -2596,32 +2597,44 @@ LP.i18n.registrar("en", "English", {
   "guia.rep.2.t": "Export your data",
   "guia.rep.2.x": "Download the active report as CSV for spreadsheets or accounting.",
   "guia.cfg.1.t": "Browse by category",
-  "guia.cfg.1.x": "Each section opens its own focused panel with no endless scroll: company, printer, team, customize, and accessibility.",
+  "guia.cfg.1.x":
+    "Each section opens its own focused panel with no endless scroll: company, printer, team, customize, and accessibility.",
   "guia.cfg.2.t": "Save section settings",
   "guia.cfg.2.x": "Update your business rules and save each panel's settings independently.",
-  "ayuda.sec.inicio.x": "Executive and dispatch overview of your business: sales, collections, overdue receivables, fleet load, and today's sales calls.",
-  "ayuda.sec.inicio.tip": "Tip: switch between Today, This week, and This month to compare performance right from Home.",
-  "ayuda.sec.pos.x": "Create sales or quotes by picking catalog items, selecting a customer, payment method, and delivery date.",
-  "ayuda.sec.pos.tip": "Tip: open More options below the ticket for discounts, extra charges, notes, or delivery dates.",
-  "ayuda.sec.ventas.x": "Full history of issued tickets and quotes with filters by date, status, zone, and payment method.",
+  "ayuda.sec.inicio.x":
+    "Executive and dispatch overview of your business: sales, collections, overdue receivables, fleet load, and today's sales calls.",
+  "ayuda.sec.inicio.tip":
+    "Tip: switch between Today, This week, and This month to compare performance right from Home.",
+  "ayuda.sec.pos.x":
+    "Create sales or quotes by picking catalog items, selecting a customer, payment method, and delivery date.",
+  "ayuda.sec.pos.tip":
+    "Tip: open More options below the ticket for discounts, extra charges, notes, or delivery dates.",
+  "ayuda.sec.ventas.x":
+    "Full history of issued tickets and quotes with filters by date, status, zone, and payment method.",
   "ayuda.sec.ventas.tip": "Tip: open any ticket to reprint, collect a balance, or duplicate the order.",
-  "ayuda.sec.clientes.x": "Customer directory with delivery zone, open balance, fixed order days, and customer-specific prices.",
+  "ayuda.sec.clientes.x":
+    "Customer directory with delivery zone, open balance, fixed order days, and customer-specific prices.",
   "ayuda.sec.clientes.tip": "Tip: setting fixed order days automatically populates Today's sales follow-up on Home.",
   "ayuda.sec.catalogo.x": "Manage products, case pack sizes, list prices, costs, SKUs, and bulk CSV imports.",
   "ayuda.sec.catalogo.tip": "Tip: deactivating a pack hides it from Point of Sale while preserving its history.",
-  "ayuda.sec.inventario.x": "Track stock by pack, flag items below minimum levels, and log supplier receipts or manual adjustments.",
+  "ayuda.sec.inventario.x":
+    "Track stock by pack, flag items below minimum levels, and log supplier receipts or manual adjustments.",
   "ayuda.sec.inventario.tip": "Tip: every sale automatically deducts stock and creates a movement record.",
-  "ayuda.sec.entregas.x": "Organize routes by date and vehicle, monitor case load, print route sheets, and update stop statuses.",
+  "ayuda.sec.entregas.x":
+    "Organize routes by date and vehicle, monitor case load, print route sheets, and update stop statuses.",
   "ayuda.sec.entregas.tip": "Tip: switch to Driver mode for a streamlined stop-by-stop view on the road.",
   "ayuda.sec.pagos.x": "Manage received payments and open accounts receivable grouped by customer and age.",
   "ayuda.sec.pagos.tip": "Tip: a single payment can automatically settle multiple open tickets for the same customer.",
-  "ayuda.sec.bases.x": "Define departure and overnight parking bases for your vehicles so drivers see them at the start and end of routes.",
+  "ayuda.sec.bases.x":
+    "Define departure and overnight parking bases for your vehicles so drivers see them at the start and end of routes.",
   "ayuda.sec.bases.tip": "Tip: include gate codes or yard hours in notes to help drivers in the field.",
-  "ayuda.sec.reportes.x": "Analyze sales by day or product, receivables aging, below-list prices, and collections by payment method.",
+  "ayuda.sec.reportes.x":
+    "Analyze sales by day or product, receivables aging, below-list prices, and collections by payment method.",
   "ayuda.sec.reportes.tip": "Tip: export any active report to CSV in one tap.",
   "ayuda.sec.panel.x": "Internal control view to audit recent activity, price alerts, and sensitive business updates.",
   "ayuda.sec.panel.tip": "Tip: review price alerts whenever a seller sets a price on an unpriced item.",
-  "ayuda.sec.config.x": "Configure company info, vehicles, zones, printer, team, personalization, data import, and accessibility.",
+  "ayuda.sec.config.x":
+    "Configure company info, vehicles, zones, printer, team, personalization, data import, and accessibility.",
   "ayuda.sec.config.tip": "Tip: pick any category from the Settings menu to view only that section's controls.",
   "ayuda.sec.plan.x": "Check your subscription status, trial period, active users, device slots, and included modules.",
   "ayuda.sec.plan.tip": "Tip: if a plan becomes read-only, your data remains safe and exportable.",
@@ -2629,17 +2642,22 @@ LP.i18n.registrar("en", "English", {
   "ayuda.sec.cuenta.tip": "Tip: your personal accessibility and language preferences travel with your account.",
   "ayuda.panel.dashGrafica.x": "Compares daily sales volume against received collections across the selected window.",
   "ayuda.panel.dashGrafica.tip": "Tap or hover any bar to read the exact figures for that day.",
-  "ayuda.panel.dashCartera.x": "Breaks down open balances by aging bucket and shows how customers paid during the period.",
+  "ayuda.panel.dashCartera.x":
+    "Breaks down open balances by aging bucket and shows how customers paid during the period.",
   "ayuda.panel.dashCartera.tip": "Tap any bucket to jump straight to Payments and follow up.",
   "ayuda.panel.dashFlota.x": "Tracks case load per vehicle, completed stops, and cash to collect on route.",
   "ayuda.panel.dashFlota.tip": "Switch between Today and Next dispatch to catch overloaded trucks before departure.",
-  "ayuda.panel.dashAgenda.x": "Lists customers scheduled to order today, split into pending contacts and already served.",
-  "ayuda.panel.dashAgenda.tip": "Use quick actions to call, message on WhatsApp, collect, or start a sale prefilled with that customer.",
+  "ayuda.panel.dashAgenda.x":
+    "Lists customers scheduled to order today, split into pending contacts and already served.",
+  "ayuda.panel.dashAgenda.tip":
+    "Use quick actions to call, message on WhatsApp, collect, or start a sale prefilled with that customer.",
   "ayuda.panel.dashDeudores.x": "Prioritizes customers with the oldest unpaid balances so you can collect faster.",
   "ayuda.panel.dashDeudores.tip": "Tap Collect to record a payment right from Home.",
-  "ayuda.panel.posTicket.x": "Live summary of the active order. Switch between Sale and Quote and edit quantities or prices per line.",
+  "ayuda.panel.posTicket.x":
+    "Live summary of the active order. Switch between Sale and Quote and edit quantities or prices per line.",
   "ayuda.panel.posTicket.tip": "On small screens, switch between Products and Ticket using the bottom bar.",
-  "ayuda.panel.entTablero.x": "Filter by date or zone, reorder stops, reassign vehicles, and print route or loading sheets.",
+  "ayuda.panel.entTablero.x":
+    "Filter by date or zone, reorder stops, reassign vehicles, and print route or loading sheets.",
   "ayuda.panel.entTablero.tip": "Progress bars turn red when a vehicle exceeds its case capacity.",
   "ayuda.posMetodo":
     "How the customer pays for this sale: cash, check, Zelle, card or credit. Credit saves the sale with no payment, so the whole amount stays as a balance the customer owes.",

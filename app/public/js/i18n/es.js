@@ -2038,11 +2038,13 @@ LP.i18n.registrar("es", "Español", {
   "a11y.reset.done": "Se restablecieron los ajustes de accesibilidad.",
   "a11y.actions": "Acciones",
   "a11y.guide.title": "Guía y recorrido de pantalla",
-  "a11y.guide.help": "¿Necesitas ubicarte? Inicia el recorrido guiado de la pantalla actual o vuelve a activar las invitaciones de bienvenida.",
+  "a11y.guide.help":
+    "¿Necesitas ubicarte? Inicia el recorrido guiado de la pantalla actual o vuelve a activar las invitaciones de bienvenida.",
   "a11y.guide.tour": "Hacer recorrido de esta pantalla",
   "a11y.guide.reset": "Restaurar guías de bienvenida",
   "a11y.guide.resetDone": "Se restauraron las guías y recorridos de bienvenida.",
-  "a11y.guide.none": "Esta pantalla no tiene un recorrido paso a paso; usa el icono ? junto al título para ver su guía.",
+  "a11y.guide.none":
+    "Esta pantalla no tiene un recorrido paso a paso; usa el icono ? junto al título para ver su guía.",
   "bases.titulo": "Bases",
   "bases.subtitulo":
     "De dónde salen y dónde se estacionan sus {vehiculos}. El chofer las ve al inicio y al final de su ruta.",
@@ -2581,11 +2583,14 @@ LP.i18n.registrar("es", "Español", {
   "guia.ini.1.t": "Elige el periodo",
   "guia.ini.1.x": "Cambia entre Hoy, Esta semana o Este mes para recalcular ventas, cobros y comparativas.",
   "guia.ini.2.t": "Indicadores clave",
-  "guia.ini.2.x": "Revisa ventas, cobros, cartera por cobrar y despacho de hoy; toca cualquier tarjeta para abrir su detalle.",
+  "guia.ini.2.x":
+    "Revisa ventas, cobros, cartera por cobrar y despacho de hoy; toca cualquier tarjeta para abrir su detalle.",
   "guia.ini.3.t": "Ventas, cobros y cartera",
-  "guia.ini.3.x": "Toca una barra de la gráfica para inspeccionar el día y consulta la antigüedad de saldos pendientes.",
+  "guia.ini.3.x":
+    "Toca una barra de la gráfica para inspeccionar el día y consulta la antigüedad de saldos pendientes.",
   "guia.ini.4.t": "Operación diaria en vivo",
-  "guia.ini.4.x": "Monitorea la carga de tus vehículos, llama a los clientes programados hoy y revisa las últimas ventas.",
+  "guia.ini.4.x":
+    "Monitorea la carga de tus vehículos, llama a los clientes programados hoy y revisa las últimas ventas.",
   "guia.ventas.1.t": "Busca tickets y clientes",
   "guia.ventas.1.x": "Filtra por folio, cliente, fechas o estado para localizar cualquier venta o cotización.",
   "guia.ventas.2.t": "Consulta o imprime un ticket",
@@ -2615,50 +2620,80 @@ LP.i18n.registrar("es", "Español", {
   "guia.rep.2.t": "Exporta tus datos",
   "guia.rep.2.x": "Descarga el reporte actual en formato CSV para revisarlo en hoja de cálculo o contabilidad.",
   "guia.cfg.1.t": "Navega por categoría",
-  "guia.cfg.1.x": "Cada apartado abre su propio panel sin desplazamientos largos: empresa, impresora, equipo, personalización y accesibilidad.",
+  "guia.cfg.1.x":
+    "Cada apartado abre su propio panel sin desplazamientos largos: empresa, impresora, equipo, personalización y accesibilidad.",
   "guia.cfg.2.t": "Guarda tus ajustes",
   "guia.cfg.2.x": "Modifica las reglas de tu negocio y guarda los cambios de cada panel de forma independiente.",
-  "ayuda.sec.inicio.x": "Resumen ejecutivo y operativo de tu negocio: ventas, cobros, cartera vencida, ocupación de vehículos y clientes por contactar hoy.",
-  "ayuda.sec.inicio.tip": "Consejo: cambia entre Hoy, Esta semana y Este mes para comparar desempeño sin salir de Inicio.",
-  "ayuda.sec.pos.x": "Crea ventas o cotizaciones tocando productos del catálogo, asignando cliente, método de pago y fecha de entrega.",
-  "ayuda.sec.pos.tip": "Consejo: usa «Más opciones» abajo del ticket para descuentos, otros cargos, notas o fecha de entrega.",
-  "ayuda.sec.ventas.x": "Historial completo de tickets y cotizaciones emitidas con filtros por fecha, estado, zona y forma de pago.",
-  "ayuda.sec.ventas.tip": "Consejo: abre cualquier ticket para reimprimir, cobrar saldo pendiente o duplicar el pedido.",
-  "ayuda.sec.clientes.x": "Directorio de tus clientes con zona de reparto, saldo abierto, días fijos de pedido y precios especiales por producto.",
-  "ayuda.sec.clientes.tip": "Consejo: configurar los días fijos alimenta automáticamente la Agenda comercial de Inicio.",
-  "ayuda.sec.catalogo.x": "Administra productos, presentaciones por caja, precios de lista, costos, SKU e importación masiva desde CSV.",
-  "ayuda.sec.catalogo.tip": "Consejo: desactivar una presentación la oculta del Punto de Venta sin perder su historial.",
-  "ayuda.sec.inventario.x": "Controla tus existencias por presentación, detecta faltantes por debajo del mínimo y registra entradas o ajustes.",
+  "ayuda.sec.inicio.x":
+    "Resumen ejecutivo y operativo de tu negocio: ventas, cobros, cartera vencida, ocupación de vehículos y clientes por contactar hoy.",
+  "ayuda.sec.inicio.tip":
+    "Consejo: cambia entre Hoy, Esta semana y Este mes para comparar desempeño sin salir de Inicio.",
+  "ayuda.sec.pos.x":
+    "Crea ventas o cotizaciones tocando productos del catálogo, asignando cliente, método de pago y fecha de entrega.",
+  "ayuda.sec.pos.tip":
+    "Consejo: usa «Más opciones» abajo del ticket para descuentos, otros cargos, notas o fecha de entrega.",
+  "ayuda.sec.ventas.x":
+    "Historial completo de tickets y cotizaciones emitidas con filtros por fecha, estado, zona y forma de pago.",
+  "ayuda.sec.ventas.tip":
+    "Consejo: abre cualquier ticket para reimprimir, cobrar saldo pendiente o duplicar el pedido.",
+  "ayuda.sec.clientes.x":
+    "Directorio de tus clientes con zona de reparto, saldo abierto, días fijos de pedido y precios especiales por producto.",
+  "ayuda.sec.clientes.tip":
+    "Consejo: configurar los días fijos alimenta automáticamente la Agenda comercial de Inicio.",
+  "ayuda.sec.catalogo.x":
+    "Administra productos, presentaciones por caja, precios de lista, costos, SKU e importación masiva desde CSV.",
+  "ayuda.sec.catalogo.tip":
+    "Consejo: desactivar una presentación la oculta del Punto de Venta sin perder su historial.",
+  "ayuda.sec.inventario.x":
+    "Controla tus existencias por presentación, detecta faltantes por debajo del mínimo y registra entradas o ajustes.",
   "ayuda.sec.inventario.tip": "Consejo: cada venta descuenta existencias automáticamente y deja rastro en Movimientos.",
-  "ayuda.sec.entregas.x": "Organiza las rutas por fecha y vehículo, revisa la carga de cajas, imprime hojas de ruta y actualiza cada parada.",
+  "ayuda.sec.entregas.x":
+    "Organiza las rutas por fecha y vehículo, revisa la carga de cajas, imprime hojas de ruta y actualiza cada parada.",
   "ayuda.sec.entregas.tip": "Consejo: cambia a «Modo chofer» para una vista simplificada parada por parada en ruta.",
   "ayuda.sec.pagos.x": "Lleva el control de cobros recibidos y cuentas por cobrar agrupadas por cliente y antigüedad.",
-  "ayuda.sec.pagos.tip": "Consejo: un solo cobro puede aplicarse automáticamente a varios tickets pendientes del mismo cliente.",
-  "ayuda.sec.bases.x": "Define las ubicaciones de salida y estacionamiento de tus vehículos para mostrarlas al inicio y cierre de la ruta del chofer.",
+  "ayuda.sec.pagos.tip":
+    "Consejo: un solo cobro puede aplicarse automáticamente a varios tickets pendientes del mismo cliente.",
+  "ayuda.sec.bases.x":
+    "Define las ubicaciones de salida y estacionamiento de tus vehículos para mostrarlas al inicio y cierre de la ruta del chofer.",
   "ayuda.sec.bases.tip": "Consejo: agrega notas como código de portón u horario para ayudar al equipo en campo.",
-  "ayuda.sec.reportes.x": "Analiza ventas por día o producto, antigüedad de cartera, precios bajo lista y cobros por forma de pago.",
+  "ayuda.sec.reportes.x":
+    "Analiza ventas por día o producto, antigüedad de cartera, precios bajo lista y cobros por forma de pago.",
   "ayuda.sec.reportes.tip": "Consejo: puedes exportar cualquiera de los reportes a CSV con un toque.",
-  "ayuda.sec.panel.x": "Vista de control interno para auditar actividad reciente, alertas de precio y movimientos sensibles del negocio.",
+  "ayuda.sec.panel.x":
+    "Vista de control interno para auditar actividad reciente, alertas de precio y movimientos sensibles del negocio.",
   "ayuda.sec.panel.tip": "Consejo: revisa las alertas de precio cuando algún vendedor fijó un precio sin lista.",
-  "ayuda.sec.config.x": "Centraliza los datos de la empresa, vehículos, zonas, impresora, equipo, personalización, importación y accesibilidad.",
+  "ayuda.sec.config.x":
+    "Centraliza los datos de la empresa, vehículos, zonas, impresora, equipo, personalización, importación y accesibilidad.",
   "ayuda.sec.config.tip": "Consejo: selecciona cada categoría en el menú de Configuración para ver solo sus ajustes.",
-  "ayuda.sec.plan.x": "Consulta el estado de tu suscripción, periodo de prueba, usuarios activos, sesiones permitidas y módulos incluidos.",
-  "ayuda.sec.plan.tip": "Consejo: si el plan entra en solo lectura, tus datos se conservan y siempre puedes exportarlos.",
-  "ayuda.sec.cuenta.x": "Administra tu perfil de acceso, sesión activa y opciones de privacidad o eliminación de cuenta.",
-  "ayuda.sec.cuenta.tip": "Consejo: tus preferencias personales de accesibilidad e idioma se guardan vinculadas a tu cuenta.",
-  "ayuda.panel.dashGrafica.x": "Compara el importe vendido frente a los cobros recibidos día a día en el periodo seleccionado.",
+  "ayuda.sec.plan.x":
+    "Consulta el estado de tu suscripción, periodo de prueba, usuarios activos, sesiones permitidas y módulos incluidos.",
+  "ayuda.sec.plan.tip":
+    "Consejo: si el plan entra en solo lectura, tus datos se conservan y siempre puedes exportarlos.",
+  "ayuda.sec.cuenta.x":
+    "Administra tu perfil de acceso, sesión activa y opciones de privacidad o eliminación de cuenta.",
+  "ayuda.sec.cuenta.tip":
+    "Consejo: tus preferencias personales de accesibilidad e idioma se guardan vinculadas a tu cuenta.",
+  "ayuda.panel.dashGrafica.x":
+    "Compara el importe vendido frente a los cobros recibidos día a día en el periodo seleccionado.",
   "ayuda.panel.dashGrafica.tip": "Toca o pasa el cursor sobre cualquier barra para leer las cifras exactas de ese día.",
-  "ayuda.panel.dashCartera.x": "Muestra cuánto saldo abierto acumula cada tramo de antigüedad y cómo pagaron tus clientes en el periodo.",
+  "ayuda.panel.dashCartera.x":
+    "Muestra cuánto saldo abierto acumula cada tramo de antigüedad y cómo pagaron tus clientes en el periodo.",
   "ayuda.panel.dashCartera.tip": "Toca cualquier tramo para ir directo a Pagos y gestionar el cobro.",
-  "ayuda.panel.dashFlota.x": "Supervisa la ocupación de cajas por vehículo, paradas entregadas y dinero por cobrar en ruta.",
+  "ayuda.panel.dashFlota.x":
+    "Supervisa la ocupación de cajas por vehículo, paradas entregadas y dinero por cobrar en ruta.",
   "ayuda.panel.dashFlota.tip": "Alterna entre «Hoy» y «Próxima salida» para anticipar sobrecargas antes de despachar.",
-  "ayuda.panel.dashAgenda.x": "Lista los clientes que tienen día fijo de pedido hoy, separando pendientes de contactar y ya atendidos.",
-  "ayuda.panel.dashAgenda.tip": "Usa los accesos rápidos para llamar, escribir por WhatsApp, cobrar o abrir una venta con el cliente precargado.",
+  "ayuda.panel.dashAgenda.x":
+    "Lista los clientes que tienen día fijo de pedido hoy, separando pendientes de contactar y ya atendidos.",
+  "ayuda.panel.dashAgenda.tip":
+    "Usa los accesos rápidos para llamar, escribir por WhatsApp, cobrar o abrir una venta con el cliente precargado.",
   "ayuda.panel.dashDeudores.x": "Prioriza a los clientes con mayor antigüedad de saldo para reducir morosidad.",
   "ayuda.panel.dashDeudores.tip": "Toca «Cobrar» para registrar un abono inmediato sin salir de Inicio.",
-  "ayuda.panel.posTicket.x": "Resumen en vivo del pedido actual. Cambia entre Venta y Cotización y revisa cantidades o precios por línea.",
-  "ayuda.panel.posTicket.tip": "En pantallas pequeñas puedes alternar entre Productos y Ticket desde la barra inferior.",
-  "ayuda.panel.entTablero.x": "Filtra por fecha o zona, reordena paradas, reasigna vehículos e imprime hojas de ruta o listas de carga.",
+  "ayuda.panel.posTicket.x":
+    "Resumen en vivo del pedido actual. Cambia entre Venta y Cotización y revisa cantidades o precios por línea.",
+  "ayuda.panel.posTicket.tip":
+    "En pantallas pequeñas puedes alternar entre Productos y Ticket desde la barra inferior.",
+  "ayuda.panel.entTablero.x":
+    "Filtra por fecha o zona, reordena paradas, reasigna vehículos e imprime hojas de ruta o listas de carga.",
   "ayuda.panel.entTablero.tip": "Las barras de progreso avisan en rojo si un vehículo supera su capacidad de cajas.",
   "ayuda.posMetodo":
     "Cómo paga el cliente esta venta: efectivo, cheque, Zelle, tarjeta o crédito. Crédito guarda la venta sin pago, así que todo el monto queda como saldo que el cliente debe.",

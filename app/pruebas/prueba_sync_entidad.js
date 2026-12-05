@@ -710,7 +710,7 @@ prueba("La operación queda en la cola en memoria junto con la mutación y sin r
     1,
     "se intentó una vez y falló por red"
   );
-  assert.match(m.S.texto(), /Sin sincronizar/);
+  assert.match(m.S.texto(), /Sin enviar/);
   assert.equal(m.S.cuentas().pendientes, 1);
 });
 
@@ -750,7 +750,7 @@ prueba(
     var n = m.srv.llamadas.length;
     await m.S.sincronizar(); // sigue sin red: no pasa nada, no se pierde nada
     assert.equal(ops(m).length, 3);
-    assert.match(m.S.texto(), /Sin sincronizar/);
+    assert.match(m.S.texto(), /Sin enviar/);
     m.srv.desconectado = false;
     m.srv.llamadas.length = 0;
     await m.S.sincronizar();
@@ -763,7 +763,7 @@ prueba(
       });
     eq(nombres, ["routero_aplicar", "routero_venta_confirmar", "routero_abono_registrar"]);
     assert.equal(ops(m).length, 0);
-    assert.equal(m.S.texto(), "Sincronizado");
+    assert.equal(m.S.texto(), "Al día");
     var v = m.D.venta(r.venta.id);
     assert.equal(v.ticket, 1);
     assert.notEqual(prov, 1);

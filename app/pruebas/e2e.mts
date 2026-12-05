@@ -68,7 +68,7 @@ class Prueba {
     await this.ctx.addInitScript(
       SEMILLA_REAL +
         IDIOMA_ES +
-        "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_LOGIN = true;"
+        "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true; window.LP_SIN_LOGIN = true;"
     );
     await rutasFotos(this.ctx);
     this.pg = await this.ctx.newPage();

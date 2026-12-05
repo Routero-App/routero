@@ -46,7 +46,7 @@ const RUTAS = [
   "config",
 ];
 const INIT =
-  "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_LOGIN = true; window.LP_SIN_LEGAL = true;";
+  "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true; window.LP_SIN_LOGIN = true; window.LP_SIN_LEGAL = true;";
 
 type Ajustes = Record<string, boolean | number> | null;
 type Vista = [number, number];
@@ -429,7 +429,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
 
   // ---------------------------------------------------------------- 3) reduce motion
   const INIT_MOV =
-    "window.LP_SIN_SW = true; window.LP_SIN_LOGIN = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_LEGAL = true;";
+    "window.LP_SIN_SW = true; window.LP_SIN_LOGIN = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true; window.LP_SIN_LEGAL = true;";
   {
     const { ctx, pg } = await pagina(undefined, null, INIT_MOV);
     await pg.goto(url, { waitUntil: "commit" });

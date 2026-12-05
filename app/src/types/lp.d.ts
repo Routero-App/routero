@@ -38,6 +38,8 @@ interface Window {
   LP_SIN_SPLASH?: boolean;
   /** Do not open the first-run assistant. */
   LP_SIN_ASISTENTE?: boolean;
+  /** Do not show the Getting started tours (public/js/10-guia.js). */
+  LP_SIN_GUIA?: boolean;
   /** Open the first-run assistant even with the pilot sync on. */
   LP_ASISTENTE?: boolean;
   /** Keep the Routero sign-in off even when it is configured. */

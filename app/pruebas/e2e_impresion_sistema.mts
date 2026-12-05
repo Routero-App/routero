@@ -63,7 +63,7 @@ async function correr(): Promise<void> {
     try {
       const falso = new L.Falso({}, {});
       const ctx = await nav.newContext({ viewport: { width: 1194, height: 834 } });
-      await ctx.addInitScript("window.LP_SIN_ASISTENTE = true;" + ESCUCHA);
+      await ctx.addInitScript("window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true;" + ESCUCHA);
       const supabase = async (route: Route, req: Request): Promise<void> => {
         const ruta = req
           .url()

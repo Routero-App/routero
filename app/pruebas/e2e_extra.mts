@@ -28,7 +28,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   await ctx.addInitScript(
     SEMILLA_REAL +
       IDIOMA_ES +
-      "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_LOGIN = true;"
+      "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true; window.LP_SIN_LOGIN = true;"
   );
   await rutasFotos(ctx);
   const pg = await ctx.newPage();

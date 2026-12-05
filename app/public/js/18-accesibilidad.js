@@ -352,7 +352,7 @@ LP.a11y = (function () {
   /* ---------- Capas: lo que queda detrás de un diálogo o del inicio de sesión no recibe foco ---------- */
   var abridores = [];
   function modalesAbiertos() {
-    return todos("#capa-modales > .modal-capa");
+    return todos("#capa-modales > .modal-capa:not(.cerrando)"); // a dialog in its exit transition no longer counts
   }
   function sincronizarCapas() {
     var modales = modalesAbiertos(),
@@ -570,7 +570,12 @@ LP.a11y = (function () {
     }
     var capa = por("capa-modales");
     if (capa && typeof MutationObserver !== "undefined")
-      new MutationObserver(alCambiarModales).observe(capa, { childList: true });
+      new MutationObserver(alCambiarModales).observe(capa, {
+        childList: true,
+        attributes: true,
+        attributeFilter: ["class"],
+        subtree: true,
+      });
     if (typeof MutationObserver !== "undefined") {
       // aparece / desaparece #login: se ajustan las capas (el usuario lo cambia LP.prefs al cargar sus preferencias)
       new MutationObserver(sincronizarCapas).observe(document.body, { childList: true });

@@ -41,7 +41,8 @@
   --borde-suave: #EBF0F5;
   --texto: #0F172A; --texto-2: #475569; --texto-3: #586880;
   --sombra: 0 1px 2px rgba(15, 30, 51, 0.04), 0 4px 12px rgba(15, 30, 51, 0.03);
-  --sombra-elevada: 0 16px 40px rgba(15, 30, 51, 0.16);
+  --sombra-elevada: 0 10px 30px rgba(15, 30, 51, 0.12);
+  --dur-1: 120ms; --dur-2: 180ms; --dur-3: 260ms; --curva: cubic-bezier(.2, .8, .2, 1);
   --r1: 6px; --r2: 10px; --r3: 14px; --r4: 999px;
   --ancho-barra: min(15.25rem, 32vw);
   --fuente: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -514,6 +515,13 @@ html body:not(.listo) .principal {
 .contenido {
   padding: 24px 28px 44px;
   flex: 1;
+  transition:
+    opacity 160ms var(--curva),
+    transform 160ms var(--curva);
+}
+.contenido.entrando {
+  opacity: 0;
+  transform: translateY(6px);
 }
 
 .barra-inferior {
@@ -526,7 +534,7 @@ html body:not(.listo) .principal {
 /* ---------------- Tarjetas y rejillas ---------------- */
 .tarjeta {
   background: var(--sup);
-  border: 1px solid var(--borde);
+  border: 1px solid var(--borde-suave);
   border-radius: var(--r3);
   padding: 22px 24px;
   box-shadow: var(--sombra);
@@ -1092,9 +1100,19 @@ a.dash-kpi:hover {
   white-space: nowrap;
   user-select: none;
   -webkit-user-select: none;
+  transition:
+    transform var(--dur-1) var(--curva),
+    filter var(--dur-1) var(--curva);
 }
-.btn:active {
-  transform: translateY(1px);
+.btn:active,
+.chip:active,
+.tarjeta-boton:active {
+  transform: scale(0.98);
+}
+@media (hover: hover) {
+  .btn:hover:not(:disabled) {
+    filter: brightness(0.97);
+  }
 }
 .btn:disabled {
   opacity: 0.45;
@@ -1227,7 +1245,8 @@ a.dash-kpi:hover {
   transition:
     border-color 0.15s ease,
     background 0.15s ease,
-    color 0.15s ease;
+    color 0.15s ease,
+    transform var(--dur-1) var(--curva);
 }
 .chip:hover {
   border-color: #c2ccd9;
@@ -1585,12 +1604,29 @@ button.fila-lista {
 .modal-capa {
   position: fixed;
   inset: 0;
-  background: rgba(17, 20, 23, 0.45);
+  background: rgba(15, 23, 42, 0.35);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 100;
   padding: 16px;
+  opacity: 1;
+  transition: opacity var(--dur-2) var(--curva);
+}
+@starting-style {
+  .modal-capa {
+    opacity: 0;
+  }
+  .modal {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+.modal-capa.cerrando {
+  opacity: 0;
+  pointer-events: none;
 }
 .modal {
   background: var(--sup);
@@ -1600,7 +1636,55 @@ button.fila-lista {
   max-height: calc(100vh - 32px);
   display: flex;
   flex-direction: column;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--sombra-elevada);
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--dur-2) var(--curva),
+    transform var(--dur-2) var(--curva);
+}
+.modal-capa.cerrando .modal {
+  opacity: 0;
+  transform: scale(0.96);
+}
+.modal-compacto {
+  max-width: 420px;
+  border-radius: var(--r3);
+}
+.modal-compacto .modal-cuerpo {
+  padding: 24px 24px 8px;
+}
+.modal-compacto .modal-cuerpo h2 {
+  font-size: 1.25rem;
+  margin: 0 0 8px;
+}
+.modal-compacto .texto-confirmar,
+.modal-compacto .modal-cuerpo p {
+  color: var(--texto-2);
+}
+.modal-compacto .modal-pie {
+  border-top: 0;
+  gap: 8px;
+  padding: 16px 24px 24px;
+  flex-wrap: nowrap;
+}
+.modal-compacto .modal-pie .btn {
+  min-width: 0;
+}
+.icono-peligro {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--peligro-suave);
+  color: var(--peligro);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+.icono-peligro svg {
+  width: 20px;
+  height: 20px;
 }
 .modal-grande {
   max-width: 860px;
@@ -2689,6 +2773,31 @@ button.fila-lista {
     max-height: 92vh;
     max-height: 92dvh;
     border-radius: var(--r3) var(--r3) 0 0;
+    transform: none;
+  }
+  @starting-style {
+    .modal {
+      opacity: 1;
+      transform: translateY(100%);
+    }
+  }
+  .modal-capa.cerrando .modal {
+    opacity: 1;
+    transform: translateY(100%);
+  }
+  .modal::before {
+    content: "";
+    display: block;
+    flex: none;
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--borde);
+    margin: 8px auto 0;
+  }
+  .modal-compacto {
+    border-radius: var(--r3) var(--r3) 0 0;
+    max-width: none;
   }
   .modal-cuerpo {
     padding: 16px;
@@ -3118,6 +3227,54 @@ button.fila-lista {
 }
 #li-filtros .chip {
   min-height: 44px;
+}
+#li-cats,
+#li-filtros,
+#v-filtros,
+#c-filtros,
+#ph-f,
+#ix-f,
+#im-f {
+  scrollbar-width: thin;
+}
+/* Rows that scroll sideways fade out at the right edge (only the rows that are nowrap + overflow-x: auto) */
+#li-cats,
+.pos-lista #li-filtros {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+}
+@media (min-width: 1024px) {
+  .pos-lista #li-cats {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+@media (max-width: 743px) {
+  #v-filtros,
+  #c-filtros,
+  #ph-f,
+  #ix-f,
+  #im-f,
+  #li-filtros {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  }
+}
+
+/* Shimmer for list placeholders (no screen uses it yet: there is no first-sync hook) */
+@keyframes brillo {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+.esqueleto {
+  background: linear-gradient(90deg, var(--borde-suave) 25%, var(--fondo) 50%, var(--borde-suave) 75%);
+  background-size: 200% 100%;
+  animation: brillo 1.4s linear infinite;
+  border-radius: var(--r2);
 }
 
 /* ---- Marca y asistente de primera vez (js/05-marca.js, js/14-asistente.js) ---- */

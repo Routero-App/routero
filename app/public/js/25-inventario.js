@@ -141,6 +141,13 @@
       ) +
       "</select></div>" +
       '<div class="tarjeta mt" id="ix-tabla"></div>';
+    el.prepend(
+      C.filaAyudas([
+        ["invExistencias", LP.t("ayuda.invExistencias.t")],
+        ["invMinimo", LP.t("ayuda.invMinimo.t")],
+        ["invMovimientos", LP.t("ayuda.invMovimientos.t")],
+      ])
+    );
     function pintar() {
       var r = [];
       D.productos().forEach(function (p) {
@@ -207,7 +214,23 @@
             .join("") +
           "</tbody></table></div>" +
           C.paginador(pagX, r.length, POR_PAGINA)
-        : ui.vacio(LP.t("inv.o"), fx.solo === "con" ? LP.t("inv.p") : LP.t("inv.q"));
+        : "";
+      if (!r.length)
+        el.querySelector("#ix-tabla").replaceChildren(
+          C.vacioListado(
+            !!(fx.q || fx.cat || fx.solo),
+            { icono: "caja", titulo: LP.t("vacio.inv.t"), texto: LP.t("vacio.inv.x") },
+            function () {
+              fx.q = fx.cat = fx.solo = "";
+              el.querySelector("#ix-q").value = "";
+              el.querySelectorAll("#ix-f select").forEach(function (s) {
+                s.value = "";
+              });
+              pagX = 0;
+              pintar();
+            }
+          )
+        );
     }
     el.querySelector("#ix-q").addEventListener(
       "input",
@@ -500,6 +523,7 @@
       esc(fm.hasta) +
       '" style="border:0;background:transparent;min-height:40px"></label></div>' +
       '<div class="tarjeta mt" id="im-tabla"></div>';
+    el.prepend(C.filaAyudas([["invMovimientos", LP.t("ayuda.invMovimientos.t")]]));
     function pintar() {
       var r = D.movimientos()
         .filter(function (m) {
@@ -557,7 +581,23 @@
             .join("") +
           "</tbody></table></div>" +
           C.paginador(pagM, r.length, POR_PAGINA)
-        : ui.vacio(LP.t("inv.1k"), LP.t("inv.1l"));
+        : "";
+      if (!r.length)
+        el.querySelector("#im-tabla").replaceChildren(
+          C.vacioListado(
+            !!(fm.q || fm.tipo || fm.desde || fm.hasta),
+            { icono: "caja", titulo: LP.t("vacio.mov.t"), texto: LP.t("vacio.mov.x") },
+            function () {
+              fm.q = fm.tipo = fm.desde = fm.hasta = "";
+              el.querySelector("#im-q").value = "";
+              el.querySelectorAll("#im-f select, #im-f input").forEach(function (s) {
+                s.value = "";
+              });
+              pagM = 0;
+              pintar();
+            }
+          )
+        );
     }
     el.querySelector("#im-q").addEventListener(
       "input",
@@ -633,8 +673,12 @@
             })
             .join("") +
           "</tbody></table></div>"
-        : ui.vacio(LP.t("inv.1q"), LP.t("inv.1r"))) +
+        : "") +
       "</div>";
+    if (!r.length)
+      el.querySelector(".tarjeta").append(
+        C.vacio({ icono: "caja", titulo: LP.t("vacio.falt.t"), texto: LP.t("vacio.falt.x") })
+      );
     function filas() {
       return r.map(function (x) {
         var e = x.variante.existencias || 0;

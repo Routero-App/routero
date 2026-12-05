@@ -279,13 +279,13 @@ LP.asistente = (function () {
       });
       cuerpo.querySelector("#as-sig").onclick = function () {
         leer();
+        LP.comun.limpiarErrores(cuerpo);
         if (!est.nombre) {
-          ui.toast(LP.t("asis.q"), { tipo: "aviso" });
-          cuerpo.querySelector("#as-nombre").focus();
+          LP.comun.marcarError(cuerpo.querySelector("#as-nombre"), LP.t("asis.q"));
           return;
         }
         if (!LP.marca.hexValido(est.c1) || !LP.marca.hexValido(est.c2)) {
-          ui.toast(LP.t("asis.r"), { tipo: "aviso" });
+          LP.comun.marcarError(cuerpo.querySelector(LP.marca.hexValido(est.c1) ? "#as-c2" : "#as-c1"), LP.t("asis.r"));
           return;
         }
         var c = datos().config();

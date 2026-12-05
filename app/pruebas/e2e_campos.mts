@@ -215,11 +215,11 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   await pg.fill("#cf-nombre", "Tienda Prueba");
   await pg.fill("#cf-telefono", "215-555-0142");
   await pg.click("#cf-guardar");
-  await expect(pg.locator(".campos-personalizados .error-campo")).toHaveText("Credit limit is required.");
+  await expect(pg.locator(".campos-personalizados .campo-error")).toHaveText("Credit limit is required.");
   assert.equal(await pg.evaluate(() => document.activeElement!.id), "cpv-clientes-" + ids["Credit limit"]);
   await pg.fill("#cpv-clientes-" + ids["Credit limit"], "abc");
   await pg.click("#cf-guardar");
-  await expect(pg.locator(".campos-personalizados .error-campo")).toHaveText("Credit limit must be a number.");
+  await expect(pg.locator(".campos-personalizados .campo-error")).toHaveText("Credit limit must be a number.");
   await pg.fill("#cpv-clientes-" + ids["Credit limit"], "1,250.5");
   await pg.fill("#cpv-clientes-" + ids["Birthday"], "May 3");
   await pg.selectOption("#cpv-clientes-" + ids["Tax exempt"], "0");
@@ -271,7 +271,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   );
   await pg.fill("#cpv-productos-" + ids["Shelf life (days)"], "x1");
   await pg.click('[data-a="guardar"]');
-  await expect(pg.locator(".campos-personalizados .error-campo")).toHaveText("Shelf life (days) must be a number.");
+  await expect(pg.locator(".campos-personalizados .campo-error")).toHaveText("Shelf life (days) must be a number.");
   await pg.fill("#cpv-productos-" + ids["Shelf life (days)"], "30");
   await pg.click('[data-a="guardar"]');
   await pg.waitForFunction((id) => LP.datos.producto(id).campos, pid);
@@ -378,7 +378,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   assert.equal(await pg.innerText(".campos-personalizados legend"), "Campos personalizados");
   await pg.fill("#cpv-clientes-" + ids["Credit limit"], "");
   await pg.click("#cf-guardar");
-  await expect(pg.locator(".campos-personalizados .error-campo")).toHaveText("Limit es obligatorio.");
+  await expect(pg.locator(".campos-personalizados .campo-error")).toHaveText("Limit es obligatorio.");
   await pg.evaluate(() => LP.i18n.cambiar("en"));
   errores = errores.concat(errs);
   await ctx.close();

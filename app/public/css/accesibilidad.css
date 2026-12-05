@@ -619,6 +619,10 @@
 :root[data-a11y-contraste] :focus-visible {
   outline-width: 4px;
 }
+:root[data-a11y-contraste]
+  :is(input, select, textarea, .entrada, .campo input, .campo select, .campo textarea)[aria-invalid="true"] {
+  border-color: var(--peligro-texto);
+}
 :root[data-a11y-contraste] .encabezado,
 :root[data-a11y-contraste] .modal-cab,
 :root[data-a11y-contraste] .modal-pie,

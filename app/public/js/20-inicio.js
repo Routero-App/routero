@@ -1375,6 +1375,10 @@
       var uniPlural = LP.voc("unidad", { plural: true });
       var uniMayus = LP.voc("unidad", { plural: true, mayus: true });
 
+      // Getting started checklist (computed on every render)
+      var guiaInicio = LP.guia.tarjeta();
+      if (guiaInicio) el.appendChild(guiaInicio);
+
       // Bloque de datos de prueba / bienvenida de empresa vacía (si aplica)
       var htmlPrueba = LP.comun && LP.comun.bloquePrueba ? LP.comun.bloquePrueba() : "";
       if (htmlPrueba) {

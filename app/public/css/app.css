@@ -3401,3 +3401,174 @@ button.fila-lista {
 .campo > .btn-ayuda {
   align-self: flex-start;
 }
+
+/* ---- Getting started card and spotlight tour (js/10-guia.js) ---- */
+.btn-texto {
+  background: none;
+  border: 0;
+  color: var(--acento);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: var(--r2);
+}
+.btn-texto:hover {
+  text-decoration: underline;
+}
+.guia-inicio {
+  margin-bottom: 16px;
+}
+.guia-inicio-cab {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.guia-inicio-cab h3 {
+  margin: 0;
+}
+.guia-inicio-barra {
+  height: 6px;
+  border-radius: var(--r4);
+  background: var(--borde);
+  overflow: hidden;
+  margin: 10px 0 6px;
+}
+.guia-inicio-relleno {
+  display: block;
+  height: 100%;
+  background: var(--ok);
+}
+.guia-pasos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.guia-paso {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--borde);
+}
+.guia-paso:first-child {
+  border-top: 0;
+}
+.guia-marca {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--borde);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #fff;
+}
+.guia-paso.hecho .guia-marca {
+  background: var(--ok);
+  border-color: var(--ok);
+}
+.guia-paso-texto {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.guia-paso-titulo {
+  font-weight: 600;
+}
+.guia-paso.hecho .guia-paso-titulo {
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+.guia-config {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.guia-config-texto {
+  display: flex;
+  flex-direction: column;
+}
+.guia-boton-tour {
+  margin-left: 4px;
+}
+.guia-capa {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+}
+.guia-foco {
+  position: fixed;
+  border-radius: 10px;
+  box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.55);
+  pointer-events: none;
+}
+.guia-tarjeta {
+  position: fixed;
+  width: min(320px, calc(100vw - 24px));
+  box-sizing: border-box;
+  background: #fff;
+  color: var(--texto, #0f172a);
+  border-radius: var(--r3);
+  padding: 16px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.3);
+}
+.guia-tarjeta-abajo {
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  top: auto;
+  width: auto;
+}
+.guia-tarjeta:focus {
+  outline: none;
+}
+.guia-entra {
+  animation: guia-sube 160ms ease-out;
+}
+@keyframes guia-sube {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.guia-contador {
+  margin: 0 0 4px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--texto-2);
+}
+.guia-titulo {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+}
+.guia-texto {
+  margin: 0 0 12px;
+}
+.guia-pie {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.guia-botones {
+  display: flex;
+  gap: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .guia-entra {
+    animation: none;
+  }
+}

@@ -1775,6 +1775,7 @@
         esc(cfg2.empresa.nombre) +
         "</dd></dl>" +
         (LP.legal ? LP.legal.enlacesHtml(true) : "");
+      el.append(LP.guia.bloqueConfig());
     },
   };
 

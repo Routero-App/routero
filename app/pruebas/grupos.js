@@ -65,6 +65,13 @@ module.exports = [
     cubre: "Punto de venta: menú y cajón, modos de captura, editor de renglones, cobro, pantalla angosta",
   },
   {
+    nombre: "guia",
+    tipo: "navegador",
+    cmd: P + "e2e_guia.mts index",
+    cubre:
+      "Primeros pasos en Inicio (tarjeta, ocultar, volver a mostrar) y recorridos guiados de Punto de Venta y Catálogo",
+  },
+  {
     nombre: "ayuda-catalogo",
     tipo: "navegador",
     cmd: P + "e2e_ayuda_catalogo.mts",

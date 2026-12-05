@@ -581,7 +581,7 @@ LP.a11y = (function () {
     // Cambio de pantalla: el foco va al título (para quien usa lector de pantalla o teclado)
     window.addEventListener("hashchange", function () {
       setTimeout(function () {
-        if (modalesAbiertos().length || por("login")) return;
+        if (modalesAbiertos().length || por("login") || por("guia-capa")) return; // the tour (js/10-guia.js) keeps the focus on its card
         var h = por("titulo");
         if (h) {
           h.setAttribute("tabindex", "-1");

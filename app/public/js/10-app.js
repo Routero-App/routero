@@ -455,17 +455,17 @@ LP.ui = (function () {
     titulo.id = idTit;
     titulo.textContent = op.titulo || "";
     cuerpo.className = "modal-cuerpo";
+    cuerpo.innerHTML = op.html || ""; // callers still hand over markup (rule-9 debt, see html-pendiente.json)
     if (op.compacto) {
-      // compact variant: no header bar; the icon (danger only) and the title live inside the body
+      // compact variant: no header bar; the icon (danger only) and the title live inside the body, before the text
+      cuerpo.insertBefore(titulo, cuerpo.firstChild);
       if (op.peligro) {
         var icono = document.createElement("div");
         icono.className = "icono-peligro";
         icono.setAttribute("aria-hidden", "true");
-        icono.innerHTML = IC.alerta;
-        cuerpo.appendChild(icono);
+        icono.appendChild(iconoSvg(FORMAS_TOAST.aviso, 20));
+        cuerpo.insertBefore(icono, titulo);
       }
-      cuerpo.appendChild(titulo);
-      cuerpo.insertAdjacentHTML("beforeend", op.html || "");
       dialogo.appendChild(cuerpo);
     } else {
       var cab = document.createElement("div");
@@ -476,7 +476,6 @@ LP.ui = (function () {
       equis.setAttribute("aria-label", LP.t("sync.12"));
       equis.innerHTML = IC.cerrar;
       cab.append(titulo, equis);
-      cuerpo.innerHTML = op.html || "";
       dialogo.append(cab, cuerpo);
     }
     if (op.botones && op.botones.length) {
@@ -494,6 +493,7 @@ LP.ui = (function () {
       dialogo.appendChild(pie);
     }
     capa.appendChild(dialogo);
+    if (LP.guia) LP.guia.cerrar(); // a dialog on top of a tour: the tour steps aside (it can be replayed from the header)
     var capas = document.getElementById("capa-modales");
     // a dialog still fading out leaves right away: a new one on top never coexists with a ghost of the last one
     Array.prototype.slice.call(capas.querySelectorAll(".modal-capa.cerrando")).forEach(function (vieja) {
@@ -516,7 +516,8 @@ LP.ui = (function () {
         if (LP.a11y && LP.a11y.movimientoReducido()) quitar();
         else {
           capa.classList.add("cerrando");
-          capa.setAttribute("aria-hidden", "true"); // it is leaving: assistive technology ignores it
+          capa.inert = true; // it is leaving: no second tap or Enter reaches its buttons
+          capa.setAttribute("aria-hidden", "true"); // ...and assistive technology ignores it
           // ...and a dialog opened right away may reuse its ids: getElementById must find the new one
           capa.querySelectorAll("[id]").forEach(function (e) {
             e.removeAttribute("id");

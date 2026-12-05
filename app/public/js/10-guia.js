@@ -353,8 +353,9 @@ LP.guia = (function () {
     pintarParada(a, true);
   }
 
-  /** Starts the tour of a screen now (also the manual replay). Returns true if it started. */
-  function tour(nombre) {
+  /** Starts the tour of a screen now (also the manual replay). `desde` = stop to resume at after the screen was redrawn.
+   *  Returns true if it started. */
+  function tour(nombre, desde) {
     cerrar(false);
     var paradas = paradasDe(nombre);
     if (!paradas.length) return false;
@@ -373,7 +374,7 @@ LP.guia = (function () {
     var a = {
       nombre: nombre,
       paradas: paradas,
-      i: 0,
+      i: Math.min(desde || 0, paradas.length - 1),
       capa: capa,
       foco: foco,
       tarjeta: tarjeta,
@@ -384,6 +385,7 @@ LP.guia = (function () {
     };
     a.alTecla = function (ev) {
       if (activo !== a) return;
+      if (document.body.classList.contains("con-modal")) return; // a dialog is on top: its keys are its own
       var k = ev.key;
       if (k === "Escape") cerrar(true);
       else if (k === "ArrowRight" || (k === "Enter" && !(ev.target.closest && ev.target.closest("[data-guia]"))))
@@ -418,17 +420,23 @@ LP.guia = (function () {
 
   /** Router hook (LP.ui mostrar, after the screen is drawn): starts the tour of a screen the first time. */
   function alMostrar(nombre) {
+    var enCurso = activo && activo.nombre === nombre ? activo.i : -1; // the same screen redrawn (refrescar): keep the stop
     cerrar(false);
     if (window.LP_SIN_GUIA || !TOURS[nombre]) return;
-    if ((LP.prefs.leer(CLAVE_VISTA) || {})[nombre]) return;
     if (document.body.classList.contains("con-modal")) return; // the first-run wizard (or any dialog) is open
+    if (enCurso >= 0) {
+      tour(nombre, enCurso);
+      return;
+    }
+    if ((LP.prefs.leer(CLAVE_VISTA) || {})[nombre]) return;
+    if (LP.ui.ruta().args.length) return; // sub-routes (an editor, a detail) have no stops
     tour(nombre);
   }
 
   /** Header "Tour" text button on the three screens (LP.ui.encabezado calls this after it fills the header actions). */
   function botonTour(contenedor) {
     var nombre = document.body.getAttribute("data-pantalla");
-    if (!TOURS[nombre] || window.LP_SIN_GUIA) return;
+    if (!TOURS[nombre] || window.LP_SIN_GUIA || LP.ui.ruta().args.length) return; // only the screen itself has stops
     var b = el("button", "btn-texto guia-boton-tour", LP.t("guia.tour.boton"));
     b.type = "button";
     b.id = "guia-tour";

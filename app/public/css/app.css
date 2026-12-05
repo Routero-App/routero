@@ -1907,15 +1907,18 @@ button.fila-lista {
     padding-bottom: calc(136px + env(safe-area-inset-bottom));
   }
 }
-/* Point of Sale on tablets/desktop: centred over the products pane, clear of the ticket column and its total/pay button */
+/* Point of Sale on tablets/desktop: centred over the products pane, clear of the ticket column and its total/pay button.
+   Below 1024px the sidebar is a drawer, not a column, so the stack starts at the left edge (iPad portrait). */
 @media (min-width: 744px) {
   :root:not([data-a11y-texto]) body[data-pantalla="pos"] .toasts:not(.sobre-modal) {
-    left: var(--ancho-barra);
-    right: calc(min(460px, 0.45 * (100vw - var(--ancho-barra))) + 12px);
-  }
-  :root:not([data-a11y-texto]) body[data-pantalla="pos"].barra-oculta .toasts:not(.sobre-modal) {
     left: 0;
     right: calc(min(460px, 0.45 * 100vw) + 12px);
+  }
+}
+@media (min-width: 1024px) {
+  :root:not([data-a11y-texto]) body[data-pantalla="pos"]:not(.barra-oculta) .toasts:not(.sobre-modal) {
+    left: var(--ancho-barra);
+    right: calc(min(460px, 0.45 * (100vw - var(--ancho-barra))) + 12px);
   }
 }
 
@@ -3759,7 +3762,7 @@ button.fila-lista {
   position: fixed;
   width: min(320px, calc(100vw - 24px));
   box-sizing: border-box;
-  background: #fff;
+  background: var(--sup);
   color: var(--texto, #0f172a);
   border-radius: var(--r3);
   padding: 16px;

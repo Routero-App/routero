@@ -247,6 +247,28 @@ async function main(): Promise<void> {
   assert.ok(tel.y + tel.height <= barraInf, "on a phone the toast sits above the bottom bar");
   paso("Phone: the toast sits above the bottom bar");
 
+  // iPad portrait and landscape: in the Point of Sale the stack stays over the products pane, never over the pay button
+  for (const [w, h] of [
+    [768, 1024],
+    [820, 1180],
+    [1024, 768],
+  ] as const) {
+    pg = await abrir(nav, [w, h]);
+    await pg.evaluate(() => {
+      location.hash = "#/pos";
+    });
+    await pg.waitForSelector("#pos-cobrar");
+    await pg.evaluate(() => LP.ui.toast("Added: 1 × Cola soda 355 ml cans Original 24 ct", { tipo: "ok" }));
+    const t = (await pg.locator("#toasts .toast").boundingBox())!;
+    const cobrar = (await pg.locator("#pos-cobrar").boundingBox())!;
+    assert.ok(
+      t.x + t.width <= cobrar.x || t.y + t.height <= cobrar.y,
+      `${w}x${h}: the toast must not cover the pay button`
+    );
+    assert.ok(t.width >= 260, `${w}x${h}: the toast keeps a readable width (${t.width}px)`);
+    paso(`${w}x${h} POS: the toast stays clear of the pay button`);
+  }
+
   await nav.close();
   assert.ok(!errores.length, `Console errors: ${JSON.stringify(errores.slice(0, 5))}`);
   paso("0 console errors");

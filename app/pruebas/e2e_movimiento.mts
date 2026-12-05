@@ -46,7 +46,7 @@ function capas(pg: Page): Promise<number> {
 }
 
 async function main(): Promise<void> {
-  const nav = await chromium.launch();
+  const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
   const pg = await abrir(nav, false);
 
   // 1) a plain dialog: header, transition, removal after close

@@ -296,7 +296,7 @@ async function correr(_nombre: string, url: string, nav: Browser): Promise<void>
     await pg.fill("#eq-correo", "nuevo@x.com");
     await pg.selectOption("#eq-perfil", { label: "Vendedor de ruta" });
     await pg.click("#eq-invitar");
-    await pg.waitForSelector("#eq-codigo");
+    await pg.waitForSelector("#eq-pendientes .fila-lista"); // no code or link any more: the pending list shows the email
     const inv = llamadas(falso, "routero_invitar_perfil").at(-1)![2];
     assert.ok(
       inv["p_correo"] === "nuevo@x.com" &&

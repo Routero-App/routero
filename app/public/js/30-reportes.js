@@ -1065,7 +1065,7 @@ LP.reportes = (function () {
         nombre = R.nombreCSV(tipo, ultimo);
       if (U.descargar(nombre, U.escribirCSV(R.filasCSV(tipo, ultimo)), "text/csv;charset=utf-8"))
         ui.toast(LP.t("rep.exportado", { archivo: nombre }));
-      else ui.avisar(LP.t("cfg.43"), LP.t("rep.exportar"));
+      else ui.toast(LP.t("cfg.43"), { tipo: "peligro", titulo: LP.t("rep.exportar") });
     });
     pintar();
   }

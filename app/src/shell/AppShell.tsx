@@ -74,7 +74,10 @@ export function AppShell() {
               </svg>
             </button>
             <div className="enc-textos">
-              <h1 id="titulo">Routero</h1>
+              <div className="enc-titulo-fila">
+                <h1 id="titulo">Routero</h1>
+                <span id="enc-ayuda-slot" className="enc-ayuda-slot"></span>
+              </div>
               <p id="subtitulo" className="sub"></p>
             </div>
           </div>

@@ -363,7 +363,7 @@ LP.ui = (function () {
     document.getElementById("subtitulo").textContent = subtitulo || "";
     var acc = document.getElementById("acciones-encabezado");
     acc.innerHTML = accionesHtml || "";
-    LP.guia.botonTour(acc);
+    if (LP.guia && LP.guia.montarAyudaEncabezado) LP.guia.montarAyudaEncabezado();
     acc.onclick = alClic
       ? function (ev) {
           var b = ev.target.closest ? ev.target.closest("[data-a]") : null;

@@ -27,10 +27,15 @@ LP.prefs = (function () {
   "use strict";
   var PREFIJO = "routero:";
   var ANON = "anon";
+  var REGLA_CLAVE = /^[A-Za-z0-9_-]{1,60}$/;
   var usuarioId = null,
     sb = null,
     memoria = null,
     oyentes = [];
+
+  function claveValida(clave) {
+    return typeof clave === "string" && REGLA_CLAVE.test(clave);
+  }
 
   /** FNV-1a de 32 bits en hexadecimal: identifica a la persona en las claves de sessionStorage sin exponer su id. */
   function hash(texto) {
@@ -123,6 +128,11 @@ LP.prefs = (function () {
     return sesion(null).leer(clave);
   }
   async function guardar(clave, valor) {
+    if (!claveValida(clave)) {
+      var errClave = new Error("invalid preference key");
+      errClave.code = "22023";
+      throw errClave;
+    }
     if (!memoria) {
       sesion(null).guardar(clave, valor);
       avisar(clave, valor);
@@ -135,7 +145,7 @@ LP.prefs = (function () {
       p_valor: valor === undefined ? null : valor,
     });
     if (r.error) {
-      if (LP.ui && LP.ui.avisar) LP.ui.avisar(LP.t("prefs.1"), r.error.message || "");
+      if (LP.ui && LP.ui.avisoServidor) LP.ui.avisoServidor(r.error);
       throw r.error;
     }
     memoria = objeto(r.data);
@@ -143,6 +153,7 @@ LP.prefs = (function () {
 
   return {
     hash: hash,
+    claveValida: claveValida,
     sesion: sesion,
     cargar: cargar,
     descargar: descargar,

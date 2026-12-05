@@ -272,6 +272,7 @@ function texto(t) {
     require("./ayuda_i18n").preparar(ctx, "en");
     vm.runInContext(fs.readFileSync(path.join(JS, "02-preferencias.js"), "utf8"), ctx);
     vm.runInContext(fs.readFileSync(path.join(JS, "15-login.js"), "utf8"), ctx);
+    m.ctx = ctx;
     m.L = ctx.LP.login;
     m.L.iniciar();
     await new Promise((r) => setTimeout(r, 20));
@@ -350,6 +351,41 @@ function texto(t) {
     toque("data-baja");
     await new Promise((r) => setTimeout(r, 20));
     assert.deepEqual(m.toasts, ["Done", "Done"]);
+  });
+
+  await prueba("prefs: claveValida and guardar reject dotted keys in local mode (matches SQL regex)", async function () {
+    var m = await mundoLogin(null);
+    var P = m.L && m.ctx ? m.ctx.LP.prefs : null;
+    assert.ok(P, "LP.prefs loaded");
+    assert.equal(P.claveValida("guia_vista"), true);
+    assert.equal(P.claveValida("guia_inicio"), true);
+    assert.equal(P.claveValida("a11y"), true);
+    assert.equal(P.claveValida("guia.vista"), false);
+    assert.equal(P.claveValida(""), false);
+    P.descargar();
+    await assert.rejects(
+      () => P.guardar("guia.vista", { pos: true }),
+      (e) => e && e.code === "22023"
+    );
+  });
+
+  await prueba("prefs: server rejection uses non-blocking avisoServidor and never calls ui.avisar", async function () {
+    var m = await mundoLogin(null);
+    var avisarCalls = 0;
+    m.ctx.LP.ui.avisar = function () {
+      avisarCalls++;
+    };
+    var fakeSb = {
+      rpc: async function (fn) {
+        if (fn === "routero_guardar_preferencia")
+          return { error: { code: "22023", message: "clave de preferencia invalida" } };
+        return { data: {} };
+      },
+    };
+    await m.ctx.LP.prefs.cargar(fakeSb, "u-pref-test");
+    await assert.rejects(() => m.ctx.LP.prefs.guardar("guia_vista", { pos: true }));
+    assert.equal(avisarCalls, 0, "must never open blocking Got it modal");
+    assert.equal(m.avisos.length, 1, "must route error to discrete avisoServidor toast");
   });
 
   console.log("\n" + ok + " passed, 0 failed");

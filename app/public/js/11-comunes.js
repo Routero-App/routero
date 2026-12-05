@@ -331,7 +331,7 @@ LP.comun = (function () {
       return v.activo !== false;
     });
     if (!activas.length) {
-      ui.avisar(LP.t("com.s") + " " + LP.voc("producto") + " " + LP.t("com.t"), p.nombre);
+      ui.toast(LP.t("com.s") + " " + LP.voc("producto") + " " + LP.t("com.t"), { tipo: "aviso", titulo: p.nombre });
       return;
     }
     // Agrupar por tamaño (si hay el mismo tamaño con distintas unidades por caja, se separan)
@@ -872,7 +872,7 @@ LP.comun = (function () {
       if (D.cargarDemo()) {
         ui.toast(LP.t("com.1t"));
         ui.refrescar();
-      } else ui.avisar(LP.t("com.1u"), LP.t("com.1v"));
+      } else ui.toast(LP.t("com.1u"), { tipo: "info", titulo: LP.t("com.1v") });
       return Promise.resolve();
     }
     return ui

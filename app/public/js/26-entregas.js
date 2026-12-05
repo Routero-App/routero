@@ -188,6 +188,10 @@
         .join("") +
       "</div>";
     el.innerHTML = h;
+    var barraEnt = el.querySelector(".fila.mb");
+    if (barraEnt && LP.guia && LP.guia.botonPanel) {
+      barraEnt.appendChild(LP.guia.botonPanel("entTablero", LP.t("perm.n")));
+    }
     el.prepend(LP.comun.filaAyudas([["entEstados", LP.t("ayuda.entEstados.t")]]));
     if (!todas.length) {
       var tarjetaVacia = document.createElement("div");

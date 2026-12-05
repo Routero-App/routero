@@ -284,17 +284,19 @@
         if (grupo) wrap.id = "grp-" + grupo.id;
 
         if (grupo) {
-          var cabG = document.createElement("div");
-          cabG.className = "cfg-grupo-cab";
-          cabG.innerHTML =
-            '<span class="cfg-grupo-ico">' +
-            ico(ICONOS[ICONO_GRUPO[grupo.id]] || ICONOS.acerca) +
-            "</span><div><h2>" +
-            esc(grupo.titulo) +
-            "</h2>" +
-            (grupo.sub ? '<p class="sub">' + esc(grupo.sub) + "</p>" : "") +
-            "</div>";
-          wrap.appendChild(cabG);
+          var miga = document.createElement("p");
+          miga.className = "cfg-miga";
+          var migaGrupo = document.createElement("span");
+          migaGrupo.className = "cfg-miga-grupo";
+          migaGrupo.textContent = grupo.titulo;
+          miga.appendChild(migaGrupo);
+          if (grupo.sub) {
+            var migaSub = document.createElement("span");
+            migaSub.className = "cfg-miga-sub";
+            migaSub.textContent = " · " + grupo.sub;
+            miga.appendChild(migaSub);
+          }
+          wrap.appendChild(miga);
         }
 
         var sec = document.createElement("section");
@@ -403,12 +405,25 @@
 
   var SECCIONES_FN = {
     plan: function (el) {
-      el.innerHTML =
-        "<h3>" +
-        LP.util.esc(LP.t("plan.titulo")) +
-        '</h3><a class="btn" href="#/plan">' +
-        LP.util.esc(LP.t("plan.ver")) +
-        "</a>";
+      el.textContent = "";
+      var cabPlan = document.createElement("div");
+      cabPlan.className = "tarjeta-cab";
+      var txt = document.createElement("div");
+      var h3 = document.createElement("h3");
+      h3.textContent = LP.t("plan.titulo");
+      var sub = document.createElement("p");
+      sub.className = "sub";
+      sub.textContent = LP.t("cfg.gr.cuenta.s");
+      txt.append(h3, sub);
+      cabPlan.appendChild(txt);
+      var pie = document.createElement("div");
+      pie.className = "grupo-botones";
+      var link = document.createElement("a");
+      link.className = "btn btn-primario";
+      link.href = "#/plan";
+      link.textContent = LP.t("plan.ver");
+      pie.appendChild(link);
+      el.append(cabPlan, pie);
     },
     cuenta: function (el) {
       LP.cuenta.pintar(el);
@@ -581,7 +596,7 @@
             ui.toast(LP.t("cfg.q"), { tipo: "info" });
           },
           function (er) {
-            ui.avisar(er.message, LP.t("asis.p"));
+            ui.toast(er.message, { tipo: "peligro", titulo: LP.t("asis.p") });
           }
         );
         ev.target.value = "";
@@ -1128,7 +1143,7 @@
           nuevo = {},
           dg = leerDias();
         if (!dg.length) {
-          ui.avisar(LP.t("cfg.2s"));
+          ui.toast(LP.t("cfg.2s"), { tipo: "aviso" });
           return;
         }
         c.diasReparto = dg;
@@ -1504,7 +1519,7 @@
         var nombre = U.slug(LP.marca.nombreCorto(D.config())) + "-respaldo-" + U.hoy() + ".json";
         if (U.descargar(nombre, JSON.stringify(D.exportarTodo(), null, 1), "application/json")) {
           ui.toast(LP.t("cfg.42") + " " + nombre);
-        } else ui.avisar(LP.t("cfg.43"), LP.t("cfg.6"));
+        } else ui.toast(LP.t("cfg.43"), { tipo: "peligro", titulo: LP.t("cfg.6") });
       });
       ui.al(el, "click", "[data-csv]", function (b) {
         exportarCSV(b.getAttribute("data-csv"));
@@ -1517,12 +1532,12 @@
           try {
             o = JSON.parse(txt);
           } catch (e) {
-            ui.avisar(LP.t("cfg.44"), LP.t("cfg.45"));
+            ui.toast(LP.t("cfg.44"), { tipo: "peligro", titulo: LP.t("cfg.45") });
             return;
           }
           var err = D.validarRespaldo(o);
           if (err) {
-            ui.avisar(err, LP.t("cfg.45"));
+            ui.toast(err, { tipo: "peligro", titulo: LP.t("cfg.45") });
             return;
           }
           var d = o.datos;
@@ -1575,7 +1590,7 @@
                       );
                       ui.refrescar();
                     } catch (e) {
-                      ui.avisar(e.message, LP.t("cfg.45"));
+                      ui.toast(e.message, { tipo: "peligro", titulo: LP.t("cfg.45") });
                     }
                   });
                 },
@@ -1641,7 +1656,7 @@
               .then(function (ok) {
                 if (!ok) return;
                 if (D.borrarTodo() === false) {
-                  ui.avisar(LP.t("cfg.4q"), LP.t("perm.15"));
+                  ui.toast(LP.t("cfg.4q"), { tipo: "peligro", titulo: LP.t("perm.15") });
                   return;
                 }
                 ui.toast(LP.t("cfg.4r"));
@@ -1739,7 +1754,7 @@
     /* ---------------- Acerca de ---------------- */
     acerca: function (el, cfg2) {
       el.innerHTML =
-        cab(LP.t("cfg.7"), "") +
+        cab(LP.t("cfg.7"), LP.t("cfg.gr.ayuda.s")) +
         '<dl class="ficha-datos"><dt>' +
         LP.t("cfg.4u") +
         "</dt><dd>Routero</dd><dt>" +

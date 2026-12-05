@@ -45,9 +45,23 @@ LP.VERSION = "1.4.0-perfiles";
     if (LP.nativo && LP.nativo.activo) return; // app de las tiendas: los archivos ya van dentro del paquete (ver 17-nativo.js)
     if (!("serviceWorker" in navigator)) return;
     if (!/^https?:$/.test(location.protocol)) return;
-    navigator.serviceWorker.register("sw.js").catch(function () {
-      /* sin caché de archivos: la app sigue funcionando */
-    });
+    var teniaControlador = !!navigator.serviceWorker.controller;
+    var recargado = false;
+    if (teniaControlador) {
+      navigator.serviceWorker.addEventListener("controllerchange", function () {
+        if (recargado) return;
+        recargado = true;
+        location.reload();
+      });
+    }
+    navigator.serviceWorker
+      .register("sw.js", { updateViaCache: "none" })
+      .then(function (reg) {
+        if (reg && reg.update) reg.update().catch(function () {});
+      })
+      .catch(function () {
+        /* sin caché de archivos: la app sigue funcionando */
+      });
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", arrancar);

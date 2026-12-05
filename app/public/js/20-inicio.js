@@ -141,6 +141,13 @@
     ]);
   }
 
+  function tituloPanel(texto, claveAyuda) {
+    return dom("div", { clase: "dash-tit-fila" }, [
+      dom("h3", { texto: texto }),
+      claveAyuda && LP.guia && LP.guia.botonPanel ? LP.guia.botonPanel(claveAyuda, texto) : null,
+    ]);
+  }
+
   /* ------------------------------------------------------------------
      Lógica pura y selectores derivados (exportados en LP.inicio)
      ------------------------------------------------------------------ */
@@ -571,7 +578,7 @@
     tarjeta.appendChild(
       dom("div", { clase: "tarjeta-cab dash-cab" }, [
         dom("div", {}, [
-          dom("h3", { texto: LP.t("dash.grafTit") }),
+          tituloPanel(LP.t("dash.grafTit"), "dashGrafica"),
           dom("p", { clase: "sub", texto: LP.t("dash.grafSub", { n: serie.length }) }),
         ]),
         leyenda,
@@ -805,7 +812,7 @@
     var tarjeta = dom("section", { clase: "tarjeta dash-panel" }, [
       dom("div", { clase: "tarjeta-cab dash-cab" }, [
         dom("div", {}, [
-          dom("h3", { texto: LP.t("dash.carteraTit") }),
+          tituloPanel(LP.t("dash.carteraTit"), "dashCartera"),
           dom("p", { clase: "sub", texto: LP.t("dash.carteraSub") }),
         ]),
         dom("a", { clase: "btn btn-chico btn-secundario", href: "#/pagos", texto: LP.t("dash.verCartera") }),
@@ -915,7 +922,7 @@
     var sec = dom("section", { clase: "tarjeta dash-panel", id: "dash-flota" }, [
       dom("div", { clase: "tarjeta-cab dash-cab" }, [
         dom("div", {}, [
-          dom("h3", { texto: LP.t("dash.flotaTit") }),
+          tituloPanel(LP.t("dash.flotaTit"), "dashFlota"),
           dom("p", {
             clase: "sub",
             texto:
@@ -1054,7 +1061,7 @@
     var sec = dom("section", { clase: "tarjeta dash-panel", id: "dash-agenda" }, [
       dom("div", { clase: "tarjeta-cab dash-cab" }, [
         dom("div", {}, [
-          dom("h3", { texto: LP.t("dash.agendaTit") }),
+          tituloPanel(LP.t("dash.agendaTit"), "dashAgenda"),
           dom("p", {
             clase: "sub",
             texto: LP.t("dash.agendaSub", { pend: ag.pendientes.length, hechos: ag.atendidos.length }),
@@ -1177,7 +1184,7 @@
     var sec = dom("section", { clase: "tarjeta dash-panel", id: "dash-deudores" }, [
       dom("div", { clase: "tarjeta-cab dash-cab" }, [
         dom("div", {}, [
-          dom("h3", { texto: LP.t("dash.deudoresTit") }),
+          tituloPanel(LP.t("dash.deudoresTit"), "dashDeudores"),
           dom("p", {
             clase: "sub",
             texto: data.vencidas30 ? LP.t("dash.vencidas", { n: data.vencidas30 }) : LP.t("dash.alCorriente"),

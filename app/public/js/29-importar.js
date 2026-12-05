@@ -347,7 +347,7 @@
           if (ui.refrescar) ui.refrescar();
         },
         function (e) {
-          ui.avisar((e && e.message) || String(e), LP.t("imx.deshacer"));
+          ui.toast((e && e.message) || String(e), { tipo: "peligro", titulo: LP.t("imx.deshacer"), grupo: "importar" });
         }
       );
     }
@@ -372,7 +372,7 @@
           return;
         }
         if (csv.filas.length < 2) {
-          ui.avisar(LP.t("imr.3"), LP.t("cfg.41"));
+          ui.toast(LP.t("imr.3"), { tipo: "aviso", titulo: LP.t("cfg.41"), grupo: "importar" });
           return;
         }
         cabecera = csv.filas[0].map(function (h) {
@@ -620,7 +620,11 @@
       activa = false;
       if (viva()) $("#im-archivo").disabled = false;
       if (fallo) {
-        ui.avisar(String((fallo && fallo.message) || fallo), LP.t("cfg.41"));
+        ui.toast(String((fallo && fallo.message) || fallo), {
+          tipo: "peligro",
+          titulo: LP.t("cfg.41"),
+          grupo: "importar",
+        });
         if (viva()) {
           pintarUltima();
           pintarVista();

@@ -286,6 +286,33 @@ LP.a11y = (function () {
       el.insertBefore(cabEl, panelEl);
     }
     var estado = el.querySelector(".a11y-guardado");
+    if (panelEl && !por("login") && LP.guia) {
+      var bloqueGuia = document.createElement("div");
+      bloqueGuia.className = "a11y-guia";
+      var titGuia = document.createElement("strong");
+      titGuia.className = "a11y-guia-tit";
+      titGuia.textContent = t("a11y.guide.title");
+      var subGuia = document.createElement("p");
+      subGuia.className = "ayuda";
+      subGuia.textContent = t("a11y.guide.help");
+      var accionesGuia = document.createElement("div");
+      accionesGuia.className = "grupo-botones mt-s";
+      var btnTour = document.createElement("button");
+      btnTour.type = "button";
+      btnTour.className = "btn btn-primario btn-chico";
+      btnTour.setAttribute("data-a11y-tour", "1");
+      btnTour.textContent = t("a11y.guide.tour");
+      var btnResetGuia = document.createElement("button");
+      btnResetGuia.type = "button";
+      btnResetGuia.className = "btn btn-chico";
+      btnResetGuia.setAttribute("data-a11y-reset-guides", "1");
+      btnResetGuia.textContent = t("a11y.guide.reset");
+      accionesGuia.append(btnTour, btnResetGuia);
+      bloqueGuia.append(titGuia, subGuia, accionesGuia);
+      var pieAcc = panelEl.querySelector(".fila-entre.mt");
+      if (pieAcc) panelEl.insertBefore(bloqueGuia, pieAcc);
+      else panelEl.appendChild(bloqueGuia);
+    }
     function refrescarControles(v) {
       todos('input[type="radio"]', el).forEach(function (r) {
         r.checked = Number(r.value) === v.texto;
@@ -307,6 +334,23 @@ LP.a11y = (function () {
       estado.textContent = t("a11y.saved");
     });
     el.addEventListener("click", function (ev) {
+      var bTour = ev.target.closest ? ev.target.closest("[data-a11y-tour]") : null;
+      if (bTour) {
+        document.body.classList.remove("cajon-abierto");
+        if (LP.ui && LP.ui.cerrarModales) LP.ui.cerrarModales();
+        if (LP.guia && LP.guia.tour) {
+          var arranco = LP.guia.tour();
+          if (!arranco && LP.ui && LP.ui.toast) LP.ui.toast(t("a11y.guide.none"), { tipo: "info" });
+        }
+        return;
+      }
+      var bResetG = ev.target.closest ? ev.target.closest("[data-a11y-reset-guides]") : null;
+      if (bResetG) {
+        if (LP.guia && LP.guia.reiniciarGuias) LP.guia.reiniciarGuias();
+        if (estado) estado.textContent = t("a11y.guide.resetDone");
+        if (LP.ui && LP.ui.toast) LP.ui.toast(t("a11y.guide.resetDone"), { tipo: "ok" });
+        return;
+      }
       var b = ev.target.closest ? ev.target.closest("[data-a11y-reiniciar]") : null;
       if (!b) return;
       reiniciar();

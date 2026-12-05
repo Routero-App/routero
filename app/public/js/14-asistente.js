@@ -260,7 +260,7 @@ LP.asistente = (function () {
             vista();
           },
           function (er) {
-            ui.avisar(er.message, LP.t("asis.p"));
+            ui.toast(er.message, { tipo: "peligro", titulo: LP.t("asis.p") });
           }
         );
         ev.target.value = "";

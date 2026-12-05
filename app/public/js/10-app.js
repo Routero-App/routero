@@ -494,7 +494,12 @@ LP.ui = (function () {
       dialogo.appendChild(pie);
     }
     capa.appendChild(dialogo);
-    document.getElementById("capa-modales").appendChild(capa);
+    var capas = document.getElementById("capa-modales");
+    // a dialog still fading out leaves right away: a new one on top never coexists with a ghost of the last one
+    Array.prototype.slice.call(capas.querySelectorAll(".modal-capa.cerrando")).forEach(function (vieja) {
+      vieja.parentNode.removeChild(vieja);
+    });
+    capas.appendChild(capa);
     document.body.classList.add("con-modal");
     var api = {
       el: dialogo,

@@ -274,9 +274,9 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   await ir("config/numeracion");
   await pg.fill("#cn-ticket", "25000");
   await pg.locator("#sec-numeracion [data-g]").click();
-  await expect(modal()).toContainText("último usado");
-  await boton("Entendido");
-  paso("Numeración: no acepta un próximo ticket menor al último usado");
+  await expect(pg.locator("#sec-numeracion .campo-error")).toContainText("último usado");
+  assert.equal(await pg.locator(".modal-capa").count(), 0);
+  paso("Numeración: no acepta un próximo ticket menor al último usado (error bajo el campo, sin modal)");
 
   // 10) Change seller from the sidebar
   await pg.click("#vendedor-actual");

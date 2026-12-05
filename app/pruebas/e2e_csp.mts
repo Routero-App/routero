@@ -141,7 +141,7 @@ async function correr(): Promise<void> {
       const falso = new L.Falso({}, {});
       const storage: Record<string, Buffer | null> = {};
       const ctx = await nav.newContext({ viewport: { width: 1194, height: 834 } });
-      await ctx.addInitScript(IDIOMA_ES + "window.LP_SIN_ASISTENTE = true;" + ESCUCHA); // REAL splash and service worker
+      await ctx.addInitScript(IDIOMA_ES + "window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true;" + ESCUCHA); // REAL splash and service worker
       const supabase = async (route: Route, req: Request): Promise<void> => {
         const ruta = req
           .url()

@@ -163,7 +163,11 @@ class Revision {
   static async crear(nav: Browser, ancho: number, alto: number): Promise<Revision> {
     const r = new Revision(ancho, alto);
     r.ctx = await nav.newContext({ viewport: { width: ancho, height: alto }, acceptDownloads: true });
-    await r.ctx.addInitScript(SEMILLA_REAL + IDIOMA_ES + "window.LP_SIN_ASISTENTE = true; window.LP_SIN_LOGIN = true;");
+    await r.ctx.addInitScript(
+      SEMILLA_REAL +
+        IDIOMA_ES +
+        "window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true; window.LP_SIN_LOGIN = true;"
+    );
     await rutasFotos(r.ctx);
     r.pg = await r.ctx.newPage();
     r.pg.on("console", (m) => {

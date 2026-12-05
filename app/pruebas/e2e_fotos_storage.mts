@@ -117,7 +117,7 @@ async function contexto(nav: Browser, url: string): Promise<{ ctx: BrowserContex
   await ctx.addInitScript(
     SEMILLA_REAL +
       IDIOMA_ES +
-      "window.LP_SIN_LOGIN=true;window.LP_SIN_SPLASH=true;window.LP_SIN_ASISTENTE=true;window.LP_SIN_SW=true;"
+      "window.LP_SIN_LOGIN=true;window.LP_SIN_SPLASH=true;window.LP_SIN_ASISTENTE=true; window.LP_SIN_GUIA = true;window.LP_SIN_SW=true;"
   );
   await rutasFotos(ctx);
   // Blocks any real backend even if the app's start-up changes.

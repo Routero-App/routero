@@ -81,7 +81,12 @@ function setup(language) {
   require("./ayuda_i18n").preparar(ctx, language);
   const events = {},
     delegated = {},
-    table = { innerHTML: "" };
+    table = {
+      innerHTML: "",
+      replaceChildren: (node) => {
+        table.innerHTML = String(node);
+      },
+    };
   const controls = {
     "#c-tabla": table,
     "#c-q": {
@@ -113,6 +118,7 @@ function setup(language) {
     },
     comun: {
       insigniaPrueba: () => "",
+      vacio: () => "NO RESULTS", // the empty state is a DOM node built by 11-comunes.js; the test reads the table text
       paginador: (page, count) => `<div data-test-page="${page}" data-test-count="${count}"></div>`,
     },
     pantallas: {},

@@ -451,7 +451,6 @@ LP.i18n.registrar("es", "Español", {
   "com.f": "Mostrando 60 de",
   "com.g": ". Escriba para buscar.",
   "com.h": "No hay",
-  "com.j": "Revise lo escrito o agregue",
   "com.k": "Producto, tamaño o sabor…",
   "com.l": "Categoría",
   "com.m": "Todas",
@@ -566,8 +565,6 @@ LP.i18n.registrar("es", "Español", {
   "lista.n": "Con existencias",
   "lista.o": "Agrupar por producto",
   "lista.p": "presentación",
-  "lista.q": "No se encontró nada",
-  "lista.r": "Cambie la búsqueda o quite algún filtro.",
   "lista.s": "Sin categoría",
   "asis.1": "Vendedor 1",
   "asis.2": "Zona Norte",
@@ -854,9 +851,6 @@ LP.i18n.registrar("es", "Español", {
   "pos.15": ". Próximo reparto:",
   "pos.16": "Usar esa fecha",
   "pos.17": "en ticket (",
-  "pos.18": "El ticket está vacío",
-  "pos.19": "Busque",
-  "pos.1a": "en la lista (o elija una categoría) y tóquelo para agregarlo.",
   "pos.1c": "Precio especial",
   "pos.1e": "Faltan",
   "pos.1f": "onzas y unidades",
@@ -866,8 +860,6 @@ LP.i18n.registrar("es", "Español", {
   "pos.1j": "Especial",
   "pos.1k": "Buscar",
   "pos.1l": ", tamaño, sabor o SKU…",
-  "pos.1m": "con “",
-  "pos.1n": "en Catálogo.",
   "pos.1o": "en stock",
   "pos.1q": "Cotización: no deja saldo",
   "pos.1r": "GUARDAR COTIZACIÓN",
@@ -923,9 +915,6 @@ LP.i18n.registrar("es", "Español", {
   "ven.h": "Suma:",
   "ven.i": "Convertida",
   "ven.j": "Se vendió por debajo del precio de lista",
-  "ven.k": "No hay ventas con esos filtros",
-  "ven.l": "Cambie o quite los filtros.",
-  "ven.m": "Las ventas aparecen aquí al guardarlas en el Punto de Venta.",
   "ven.n": "Sin vendedor",
   "ven.o": "Sin zona",
   "ven.p": "Grupo",
@@ -1038,7 +1027,6 @@ LP.i18n.registrar("es", "Español", {
   "cli.1i": "Con saldo",
   "cli.1j": "Compañía",
   "cli.1k": "Ventas sem.",
-  "cli.1l": "con esos filtros",
   "cli.1n": "Campos con * son obligatorios. Se necesita dirección o teléfono.",
   "cli.1o": "Guardar",
   "cli.1p": "No se encontró el cliente",
@@ -1197,9 +1185,6 @@ LP.i18n.registrar("es", "Español", {
   "inv.l": "Costo",
   "inv.m": "Valor",
   "inv.n": "Ajustar",
-  "inv.o": "Nada que mostrar",
-  "inv.p": "Todavía no hay existencias: toque “Recibir mercancía” para cargar lo que llega del proveedor.",
-  "inv.q": "Cambie los filtros.",
   "inv.r": "Nota / proveedor",
   "inv.s": "Proveedor, carrito #…",
   "inv.t": "Productos recibidos",
@@ -1229,15 +1214,10 @@ LP.i18n.registrar("es", "Español", {
   "inv.1h": "Escriba cuántas cajas.",
   "inv.1i": "Devolución guardada: +",
   "inv.1j": "Buscar producto o nota…",
-  "inv.1k": "Sin movimientos",
-  "inv.1l": "Aquí se ven las entradas, ventas, ajustes y devoluciones.",
   "inv.1m": "Exportar CSV",
   "inv.1n": "Imprimir (hoja carta)",
   "inv.1o": "Hay",
   "inv.1p": "Comprar",
-  "inv.1q": "No falta nada",
-  "inv.1r":
-    "Aquí aparecen las presentaciones con existencia negativa o por debajo del mínimo. Ponga el mínimo de cada presentación en Catálogo.",
   "inv.1s": "Se descargó la lista de faltantes.",
   "inv.1t": "Camiones: cajas asignadas vs capacidad",
   "inv.1u": "Editar camiones",
@@ -1264,13 +1244,6 @@ LP.i18n.registrar("es", "Español", {
   "ent.c": "Pedidos de este día sin camión: asígnelos.",
   "ent.d": "Ninguna parada de la zona elegida.",
   "ent.e": "Sin pedidos para este camión.",
-  "ent.f": "No hay entregas este día",
-  "ent.g": "Los pedidos guardados en el Punto de Venta aparecen aquí según su fecha de entrega.",
-  "ent.h": "Sin paradas asignadas",
-  "ent.i": "Sin camiones",
-  "ent.j": "Elija otro día o camión para ver sus paradas.",
-  "ent.k": "Agregue",
-  "ent.l": "en Configuración.",
   "ent.m": "Deshacer entrega",
   "ent.n": "Reponer otro día",
   "ent.o": "A cobrar:",
@@ -1333,8 +1306,6 @@ LP.i18n.registrar("es", "Español", {
   "pag.s": "Saldo a favor de clientes",
   "pag.t": "Clientes con saldo (más viejo primero)",
   "pag.u": "Verde &lt; 7 días · Ámbar 7–30 · Rojo &gt; 30",
-  "pag.v": "Nadie debe",
-  "pag.w": "Cuando una venta quede con saldo, el cliente aparecerá aquí.",
   "pag.x": "Clientes con saldo a favor",
   "pag.y": "Pagos sin aplicar o de tickets anulados",
   "pag.z": "Sin tickets abiertos",
@@ -1344,8 +1315,6 @@ LP.i18n.registrar("es", "Español", {
   "pag.13": "Ver anulados",
   "pag.14": "Recibo",
   "pag.15": "Monto",
-  "pag.16": "Sin pagos",
-  "pag.17": "Los pagos registrados aparecen aquí.",
   "pag.18": "No se encontró el pago",
   "pag.19": "· ANULADO",
   "pag.1a":
@@ -2326,7 +2295,6 @@ LP.i18n.registrar("es", "Español", {
   "val.cliente_de_mostrador_ventas_sin_cliente_registrado": "Cliente de mostrador (ventas sin cliente registrado).",
   "val.walk_in_customer_sales_without_a_registered_customer": "Cliente de mostrador (ventas sin cliente registrado).",
   "fx.usted": "(usted)",
-  "fx.cambieBusqueda": "Cambie la búsqueda o agregue {x}.",
   "fx.copia": "(copia)",
   "fx.diferencia": "(diferencia {d})",
   "fx.filas": "({n} filas)",
@@ -2501,7 +2469,6 @@ LP.i18n.registrar("es", "Español", {
   "srv.tieneVentas":
     "No se eliminó: Routero tiene ventas que lo usan (de otro dispositivo o anteriores a lo que este muestra). Volvió a aparecer; desactívelo en su lugar.",
   "pos.sinProductos": "Agrega al menos un producto al ticket.",
-  "form.revisar": "Revisa los campos marcados.",
   "login.invitada": "Invitación creada para {correo}.",
   "login.notrial.title": "No hay prueba gratis disponible",
   "login.notrial.account":
@@ -2606,4 +2573,94 @@ LP.i18n.registrar("es", "Español", {
   "guia.entregas.2.x": "Cada vehículo lista sus paradas en orden, con cajas y monto por cobrar.",
   "guia.entregas.3.t": "Actualiza cada parada",
   "guia.entregas.3.x": "Marca una parada En camino o Entregada conforme avanza el día.",
+  "ayuda.posMetodo":
+    "Cómo paga el cliente esta venta: efectivo, cheque, Zelle, tarjeta o crédito. Crédito guarda la venta sin pago, así que todo el monto queda como saldo que el cliente debe.",
+  "ayuda.posMetodo.c": "El saldo del cliente (Clientes y Pagos) y el reporte de Cartera.",
+  "ayuda.posAhora":
+    "Cuánto dinero cobras ahora, con esta venta. Empieza en el total completo; si escribes menos, el resto queda como saldo pendiente. Con crédito es cero.",
+  "ayuda.posAhora.c":
+    "El pago registrado con la venta (Pagos), el saldo del cliente y el cambio que se muestra en efectivo.",
+  "ayuda.posPrecio":
+    "El precio de una caja en esta línea del ticket. Solo quien tiene permiso para cambiar precios puede editarlo; los demás venden al precio especial del cliente o al de lista.",
+  "ayuda.posPrecio.c":
+    "Los precios especiales del cliente, el precio de lista del Catálogo, el total del ticket y las alertas de precio bajo la lista en Ventas y Reportes.",
+  "ayuda.cliPago":
+    'La forma en que este cliente suele pagar. "Crédito" significa que puede dejar saldo; "Solo efectivo" hace que el Punto de Venta te avise cuando una venta no se paga completa en efectivo.',
+  "ayuda.cliPago.c": "El aviso del Punto de Venta, el saldo del cliente y el reporte de Cartera en Pagos.",
+  "ayuda.cliZona":
+    "El área o ruta donde está este cliente. Usa los mismos nombres que tus rutas de entrega para que las paradas se agrupen.",
+  "ayuda.cliZona.c": "Los filtros de Clientes y Ventas, y el orden de la ruta en Entregas.",
+  "ayuda.cliDias":
+    "Los días de la semana en que este cliente normalmente recibe entregas. Son un recordatorio: cada venta tiene su propia fecha de entrega.",
+  "ayuda.cliDias.c": "La fecha de entrega que eliges en el Punto de Venta y la ruta que planeas en Entregas.",
+  "ayuda.cliSaldo":
+    "Lo que este cliente te debe: ventas sin pagar menos los pagos recibidos. Un saldo a su favor se muestra en verde.",
+  "ayuda.cliSaldo.c":
+    "Pagos (quién debe), el reporte de Cartera, el Punto de Venta y las ventas y recibos del cliente.",
+  "ayuda.cliEspeciales":
+    "Un precio acordado con este cliente para una presentación. Reemplaza el precio de lista cada vez que le vendes esa presentación.",
+  "ayuda.cliEspeciales.c":
+    "El Punto de Venta (el precio ya viene puesto para este cliente), el precio de lista del Catálogo y las alertas de precio bajo la lista.",
+  "ayuda.entEstados.t": "Estados de la parada",
+  "ayuda.entEstados":
+    "Pendiente es una parada que aún no empieza. En camino significa que el chofer va hacia allá. Entregado cierra la parada y bloquea la edición de la venta; No entregado deja la venta abierta para reprogramarla otro día.",
+  "ayuda.entEstados.c":
+    "La venta y su saldo (Ventas, Pagos), la ruta del día y la lista del chofer. El inventario sale cuando se guarda la venta, no cuando se entrega.",
+  "ayuda.invExistencias.t": "Existencias",
+  "ayuda.invExistencias":
+    "Cuántas cajas tienes ahora. Baja con cada venta y sube cuando recibes mercancía; solo cambia mediante movimientos.",
+  "ayuda.invExistencias.c":
+    "El Punto de Venta (revisión de existencias), la etiqueta de existencias bajas en el Catálogo y el valor del inventario en esta pantalla.",
+  "ayuda.invMinimo.t": "Mínimo",
+  "ayuda.invMinimo":
+    "El nivel que quieres mantener de cada presentación. Cuando las existencias llegan al mínimo o bajan de él, la presentación cuenta como baja y entra en la lista de faltantes.",
+  "ayuda.invMinimo.c":
+    "La lista de faltantes (qué pedir), la etiqueta de existencias bajas y las alertas de la pantalla de inicio. Se define en el Catálogo.",
+  "ayuda.invMovimientos.t": "Cómo se mueve el inventario",
+  "ayuda.invMovimientos":
+    "Cada cambio es un movimiento: las entradas suman cajas, las ventas las sacan, las devoluciones y las ventas anuladas las regresan, y los ajustes corrigen conteos. Nada se edita directamente, así siempre ves por qué cambió un número.",
+  "ayuda.invMovimientos.c":
+    "Recibir mercancía y Ajustar en esta pantalla, las ventas en el Punto de Venta, las ventas anuladas en Ventas y la pestaña Movimientos.",
+  "ayuda.cfgNumeracion":
+    "Los próximos números de ticket y de recibo. El número se asigna al guardar y nunca se repite ni se salta. Puedes adelantarlo, nunca retroceder.",
+  "ayuda.cfgNumeracion.c": "Los tickets y recibos que imprimes o compartes, y los números que ves en Ventas y Pagos.",
+  "ayuda.cfgImpuestos":
+    "Enciende solo los impuestos que cobra tu negocio. Cuando está activo, el porcentaje se suma al total del ticket.",
+  "ayuda.cfgImpuestos.c":
+    'Los totales del ticket en el Punto de Venta, los recibos impresos y la casilla "Aplica Soda Tax" de cada producto en el Catálogo.',
+  "ayuda.cfgDatos":
+    "Routero guarda en la app tus últimos 90 días de ventas, pagos y movimientos de inventario. Lo más antiguo es tuyo: expórtalo como CSV o como el archivo completo.",
+  "ayuda.cfgDatos.c":
+    "Los reportes y el historial de Ventas, Pagos e Inventario (solo llegan 90 días atrás) y tus propias copias de seguridad.",
+  "vacio.sinResultados.t": "Nada coincide",
+  "vacio.sinResultados.x": "Quita los filtros o cambia la búsqueda.",
+  "vacio.limpiar": "Quitar filtros",
+  "vacio.cat.t": "Tu catálogo está vacío",
+  "vacio.cat.x": "Agrega tu primer producto y aparecerá aquí y en el Punto de Venta.",
+  "vacio.pos.t": "Aún no hay nada para vender",
+  "vacio.pos.x": "Agrega tu primer producto al catálogo y aparecerá aquí, listo para vender.",
+  "vacio.ticket.t": "El ticket está vacío",
+  "vacio.ticket.x": "Toca un producto para agregarlo a este ticket.",
+  "vacio.cli.t": "Aún no hay clientes",
+  "vacio.cli.x": "Agrega tu primer cliente para vender a crédito, fijar precios especiales y llevar lo que te debe.",
+  "vacio.ven.t": "Aún no hay ventas",
+  "vacio.ven.x": "Tus ventas aparecerán aquí en cuanto guardes la primera en el Punto de Venta.",
+  "vacio.ent.t": "No hay entregas este día",
+  "vacio.ent.x": "Cuando guardes una venta con fecha de entrega, su parada aparecerá aquí.",
+  "vacio.ruta.t": "No hay paradas en esta ruta",
+  "vacio.ruta.x": "Las ventas programadas para este día y este camión aparecerán aquí.",
+  "vacio.rutaNoTruck.t": "Aún no hay camiones",
+  "vacio.rutaNoTruck.x": "Agrega tu primer camión en Configuración para poder planear rutas.",
+  "vacio.rutaNoTruck.a": "Abrir Configuración",
+  "vacio.inv.t": "No hay existencias que mostrar",
+  "vacio.inv.x": "Toca Recibir mercancía para cargar lo que llega de tu proveedor. Las existencias aparecerán aquí.",
+  "vacio.mov.t": "Aún no hay movimientos",
+  "vacio.mov.x": "Las entradas, ventas, ajustes y devoluciones aparecerán aquí.",
+  "vacio.falt.t": "No falta nada",
+  "vacio.falt.x":
+    "Las presentaciones con existencias negativas o bajo el mínimo aparecerán aquí. Define el mínimo de cada una en el Catálogo.",
+  "vacio.pag.t": "Aún no hay pagos",
+  "vacio.pag.x": "Cuando un cliente pague, registra el pago y aparecerá aquí.",
+  "vacio.deuda.t": "Nadie te debe",
+  "vacio.deuda.x": "Cuando una venta quede con saldo, el cliente aparecerá aquí.",
 });

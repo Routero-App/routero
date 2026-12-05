@@ -46,6 +46,13 @@ function mundo() {
       ui: ui,
       pantallas: {},
       comun: {
+        // the help row and the empty-state card are DOM nodes built by 11-comunes.js; this test only reads the HTML string
+        filaAyudas: function () {
+          return {};
+        },
+        vacio: function (op) {
+          return op.titulo; // the card is a DOM node in the app; here it is its title, appended to the HTML the test reads
+        },
         urlMapa: function () {
           return "https://mapa.invalid";
         },
@@ -85,8 +92,17 @@ function mundo() {
     var nodos = {},
       el = {
         addEventListener: function () {},
+        prepend: function () {},
         querySelector: function (s) {
-          return nodos[s] || (nodos[s] = { addEventListener: function () {} });
+          return (
+            nodos[s] ||
+            (nodos[s] = {
+              addEventListener: function () {},
+              append: function (t) {
+                el.innerHTML += t;
+              },
+            })
+          );
         },
       };
     ctx.LP.pantallas.entregas.render(el, ["chofer"], fecha ? { fecha: fecha } : {});
@@ -142,9 +158,9 @@ assert(!h.includes("data-ruta-productos"));
 m.config.vistas.ruta = null;
 assert(m.render().includes('data-ruta-vista="lista"'));
 m.entregas = [];
-assert(m.render().includes("Sin paradas asignadas"));
+assert(m.render().includes("No hay paradas en esta ruta"));
 m.config.camiones = [];
-assert(m.render().includes("Sin camiones"));
+assert(m.render().includes("Aún no hay camiones"));
 console.log("✓ Configuración parcial o inválida usa defaults; sin paradas o camiones conserva el estado vacío");
 
 m = mundo();

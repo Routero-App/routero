@@ -1381,16 +1381,6 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   border-color: var(--acento);
   box-shadow: 0 0 0 3px rgba(240, 118, 30, 0.18);
 }
-.con-error input,
-.con-error select,
-.con-error textarea {
-  border-color: var(--peligro);
-}
-.error-campo {
-  color: var(--peligro-texto);
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
 .obligatorio::after {
   content: " *";
   color: var(--peligro);
@@ -3841,4 +3831,48 @@ button.fila-lista {
   .guia-entra {
     animation: none;
   }
+/* ---------------- Friendly empty states (LP.comun.vacio) ---------------- */
+.vacio-amable .vacio-icono {
+  display: block;
+  margin: 0 auto 12px;
+  color: var(--acento-osc);
+}
+.vacio-amable .vacio-fondo {
+  fill: var(--acento-suave);
+}
+.vacio-amable .vacio-icono-info {
+  color: var(--info-texto);
+}
+.vacio-amable .vacio-icono-info .vacio-fondo {
+  fill: var(--info-suave);
+}
+.vacio-amable .sub {
+  max-width: 34em;
+  margin: 0 auto;
+}
+.vacio-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+.vacio-acciones .btn {
+  margin-top: 0;
+}
+
+/* ---------------- Field-level validation (LP.comun.marcarError) ---------------- */
+.campo-error {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--peligro-texto);
+}
+[aria-invalid="true"] {
+  border-color: var(--peligro);
+}
+[aria-invalid="true"]:focus {
+  border-color: var(--peligro);
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.18);
 }

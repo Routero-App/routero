@@ -52,6 +52,13 @@ function cargar(campos, rol, idioma) {
       },
     },
     ui: { toast: function () {}, IC: { basura: "" } },
+    // the real marcarError (11-comunes.js, covered by e2e_vacios.mts) marks the field and focuses it; the fake form here records the focus
+    comun: {
+      marcarError: function (input) {
+        input.focus();
+      },
+      limpiarErrores: function () {},
+    },
   };
   [
     "public/js/02-util.js",

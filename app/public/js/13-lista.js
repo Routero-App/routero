@@ -346,7 +346,7 @@ LP.lista = (function () {
 
   /* ---------- componente ---------- */
   /**
-   * montar(el, op)  op = { ctx, clienteId, especiales, verInactivos, q, idQ, placeholder, ayudaVacio, vacioHtml,
+   * montar(el, op)  op = { ctx, clienteId, especiales, verInactivos, q, idQ, placeholder, ayudaVacio, vacioNuevo ({icono, titulo, texto, accion} for the first-use empty state),
    *   mostrarSinBuscar (en vista agrupada), alElegir({producto, variante}), alElegirProducto(p), href(x),
    *   htmlProducto(p, vars), hrefProducto, mostrarSoda }
    * Devuelve { pintar, preferencias }.
@@ -470,6 +470,39 @@ LP.lista = (function () {
       });
     }
 
+    /** Empty list: "nothing yet" (first use) when no filter is on, "no results" with a Clear filters button otherwise. */
+    function tarjetaVacia() {
+      var tarjeta = document.createElement("div"),
+        filtrado = !!(est.q || pr.cat || pr.tam || pr.stock || pr.esp);
+      tarjeta.className = "tarjeta mt-s";
+      if (!filtrado && op.vacioNuevo) tarjeta.append(LP.comun.vacio(op.vacioNuevo));
+      else
+        tarjeta.append(
+          LP.comun.vacio({
+            icono: "buscar",
+            titulo: LP.t("vacio.sinResultados.t"),
+            texto: LP.t("vacio.sinResultados.x"),
+            secundaria: {
+              texto: LP.t("vacio.limpiar"),
+              al: function () {
+                est.q = "";
+                qEl.value = "";
+                pr.cat = "";
+                pr.tam = "";
+                pr.stock = false;
+                pr.esp = "";
+                el.querySelector("#li-tam").value = "";
+                guardarPrefs(ctx, pr);
+                est.pagina = 0;
+                pintarCats();
+                pintar();
+              },
+            },
+          })
+        );
+      return tarjeta;
+    }
+
     function pintar() {
       var t0 = Date.now();
       var r = filas(pr, est.q, op);
@@ -502,11 +535,11 @@ LP.lista = (function () {
       var trozo = items.slice(est.pagina * POR_PAGINA, (est.pagina + 1) * POR_PAGINA),
         h;
       if (!trozo.length) {
-        h =
-          '<div class="tarjeta mt-s">' +
-          (op.vacioHtml ? op.vacioHtml(est.q) : ui.vacio(LP.t("lista.q"), LP.t("lista.r"))) +
-          "</div>";
-      } else if (pr.agrupar) {
+        res.replaceChildren(tarjetaVacia());
+        res.setAttribute("data-ms", String(Date.now() - t0));
+        return;
+      }
+      if (pr.agrupar) {
         h = '<p class="sub mt-s">' + U.plural(total, unidad[0], unidad[1]) + "</p>" + op.htmlProducto(trozo);
       } else if (op.vista === "cuadricula") {
         h =

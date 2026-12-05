@@ -202,6 +202,10 @@ async function testRegistroYRegistroDeEvidencia(nav: Browser, url: string): Prom
   await pg.click("#lg-crear-ok");
   await pg.waitForSelector("body.listo");
   assert.equal(await pg.locator("#lg-nombre").count(), 0);
+  // "Download my acceptances" lives in Settings → About only: never on the sign-in / loading screen.
+  assert.equal(await pg.locator("#login [data-legal-exportar]").count(), 0);
+  await pg.goto(url + "#/config/acerca");
+  await pg.waitForSelector("[data-legal-exportar]");
   const signup = fake.llamadas
     .filter((c) => c[1] === "/auth/v1/signup")
     .map((c) => c[2])

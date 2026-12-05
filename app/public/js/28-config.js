@@ -1432,6 +1432,7 @@
         '<div class="fila mt" style="justify-content:flex-end"><button type="button" class="btn btn-primario" data-g>' +
         LP.t("cli.1o") +
         "</button></div>";
+      ui.ayudaEn(el.querySelector("#cp-margen").labels[0], "margen"); // "?" button built with DOM calls
       el.querySelector("[data-g]").onclick = function () {
         var m = U.aCentavos(el.querySelector("#cp-margen").value),
           campoMin = el.querySelector("#cp-min"),
@@ -1453,15 +1454,10 @@
 
     /* ---------------- Respaldo ---------------- */
     respaldo: function (el) {
-      var ult = D.meta("ultimoRespaldo");
       el.innerHTML =
-        cab(LP.t("cfg.6"), LP.t("cfg.3t")) +
-        '<div class="aviso-caja ' +
-        (ult && U.diasDesde(ult) < 7 ? "ok" : "aviso") +
-        ' mb">' +
-        (ult
-          ? LP.t("cfg.3u") + " " + esc(U.fechaHora(ult)) + " " + LP.t.plural("fx.hace", U.diasDesde(ult))
-          : LP.t("cfg.3w")) +
+        cab(LP.t("cfg.6"), LP.t("cfg.datos.sub")) +
+        '<div class="aviso-caja info mb">' +
+        esc(LP.t("cfg.datos.aviso")) +
         "</div>" +
         (LP.syncEntidad && LP.syncEntidad.avisoHistorial ? LP.syncEntidad.avisoHistorial() : "") + // a backup or CSV from this device would miss the older history
         '<div class="grupo-botones"><button type="button" class="btn btn-primario" data-a="exportar">' +
@@ -1511,13 +1507,7 @@
       ui.al(el, "click", "[data-a]", function () {
         var nombre = U.slug(LP.marca.nombreCorto(D.config())) + "-respaldo-" + U.hoy() + ".json";
         if (U.descargar(nombre, JSON.stringify(D.exportarTodo(), null, 1), "application/json")) {
-          D.marcarRespaldo();
           ui.toast(LP.t("cfg.42") + " " + nombre);
-          var aviso = el.querySelector(".aviso-caja");
-          if (aviso) {
-            aviso.className = "aviso-caja ok mb";
-            aviso.textContent = LP.t("cfg.3u") + " " + U.fechaHora(new Date().toISOString()) + " " + LP.t("cfg.hoy");
-          }
         } else ui.avisar(LP.t("cfg.43"), LP.t("cfg.6"));
       });
       ui.al(el, "click", "[data-csv]", function (b) {
@@ -1784,7 +1774,7 @@
         "</dt><dd>" +
         esc(cfg2.empresa.nombre) +
         "</dd></dl>" +
-        (LP.legal ? LP.legal.enlacesHtml() : "");
+        (LP.legal ? LP.legal.enlacesHtml(true) : "");
     },
   };
 
@@ -1860,9 +1850,7 @@
           LP.t("cfg.52"),
           "SKU",
           LP.t("ven.9"),
-          LP.t("com.4"),
           LP.t("lista.9"),
-          LP.t("cfg.53"),
           LP.t("inv.l"),
           LP.t("cat.1b"),
           LP.t("ini.p"),
@@ -1883,9 +1871,7 @@
               v.oz || "",
               v.sku,
               v.sinPrecio ? "" : U.centavosATexto(v.precio),
-              v.desde ? LP.t("cfg.55") : "",
               v.sinPrecio ? LP.t("cfg.55") : "",
-              v.sugerido ? LP.t("cfg.55") : "",
               v.costo !== null && v.costo !== undefined ? U.centavosATexto(v.costo) : "",
               v.existencias || 0,
               v.minimo || 0,

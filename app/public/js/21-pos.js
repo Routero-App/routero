@@ -606,11 +606,7 @@
     // si en el Catálogo se completaron onzas/unidades, la línea las toma
     if (x && !l.oz && x.variante.oz) l.oz = x.variante.oz;
     if (x && !l.unidades && x.variante.unidades) l.unidades = x.variante.unidades;
-    var marca = l.especial
-      ? '<span class="insignia info">' + LP.t("pos.1c") + "</span>"
-      : x && x.variante.desde && !l.manual
-        ? '<span class="insignia aviso">' + LP.t("pos.1d") + "</span>"
-        : "";
+    var marca = l.especial ? '<span class="insignia info">' + LP.t("pos.1c") + "</span>" : "";
     var propio = precioPropio(b.clienteId, l.varianteId);
     if (propio) marca += (marca ? " " : "") + '<span class="insignia aviso">' + LP.t("psl.insignia") + "</span>";
     var imp = D.config().impuestos;
@@ -1095,8 +1091,7 @@
      Editor de una línea del ticket (diálogo): cantidad, precio (solo si las reglas lo permiten), total en vivo, quitar
      ------------------------------------------------------------------ */
   function editorLineaHtml(l, x, pe, editable, propio) {
-    var falta = !l.precio,
-      desde = !!(x && x.variante.desde && !l.manual);
+    var falta = !l.precio;
     return (
       '<div class="rejilla r2"><div><p class="seccion-titulo">' +
       esc(voc("unidad", { plural: true, mayus: true })) +
@@ -1139,7 +1134,7 @@
       esc(voc("unidad")) +
       "</p>" +
       '<div class="campo"><div class="entrada-dinero' +
-      (falta || desde ? " resaltar-precio" : "") +
+      (falta ? " resaltar-precio" : "") +
       '">' +
       '<input type="text" inputmode="decimal" id="le-precio" value="' +
       (l.precio ? U.centavosATexto(l.precio) : "") +
@@ -1179,9 +1174,6 @@
           "<span>" +
           esc(LP.t("psl.linea", { p: voc("producto") })) +
           "</span></div>"
-        : "") +
-      (!falta && desde && editable
-        ? '<div class="aviso-caja aviso mt-s">' + IC.alerta + "<span>" + LP.t("com.13") + "</span></div>"
         : "") +
       (l.especial
         ? '<div class="aviso-caja info mt-s">' + LP.t("com.14") + " " + esc(voc("cliente")) + ".</div>"

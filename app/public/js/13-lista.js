@@ -31,8 +31,6 @@ LP.lista = (function () {
   var ESPECIALES = LP.i18n.vivo(function () {
     return [
       ["sinprecio", LP.t("lista.9")],
-      ["sugeridos", LP.t("lista.a")],
-      ["desde", LP.t("lista.b")],
       ["bajo", LP.t("lista.c")],
       ["soda", LP.t("lista.d")],
       ["inactivos", LP.t("lista.e")],
@@ -157,10 +155,6 @@ LP.lista = (function () {
     switch (esp) {
       case "sinprecio":
         return v.activo !== false && v.sinPrecio;
-      case "sugeridos":
-        return v.activo !== false && v.sugerido;
-      case "desde":
-        return v.activo !== false && v.desde;
       case "bajo":
         st = datos().estadoStock(v);
         return v.activo !== false && (st === "bajo" || st === "agotado" || st === "negativo");
@@ -321,7 +315,6 @@ LP.lista = (function () {
     var insig =
       (p.demo ? ui.insignia(LP.t("com.1l"), "neutro") + " " : "") +
       (p.activo === false || v.activo === false ? ui.insignia(LP.t("lista.e"), "neutro") + " " : "") +
-      (v.sugerido ? c.insigniaSugerido() + " " : "") +
       (p.aplicaSodaTax && op && op.mostrarSoda ? ui.insignia(LP.t("lista.d"), "naranja") + " " : "");
     var sub =
       insig +

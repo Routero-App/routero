@@ -356,6 +356,19 @@ LP.syncEntidad = (function () {
     }
     opVariantes(p);
   }
+  /** Borrado definitivo de un producto (routero_producto_borrar): sus presentaciones y movimientos se van con él. Depende de todo lo
+      pendiente del producto y de sus presentaciones, así una alta aún no enviada llega antes que su borrado. Si nunca llegó al
+      servidor y nada está en cola, no hay nada que borrar allá. */
+  function opProductoBorrar(p) {
+    if (!UUID.test(p.id)) return;
+    var deps = [idOp(ultimaOp("productos", p.id))];
+    (p.variantes || []).forEach(function (v) {
+      deps.push(idOp(ultimaOp("variantes", v.id)));
+    });
+    var pendientes = deps.filter(Boolean);
+    if (!p.version && !pendientes.length) return;
+    crearOp("producto.borrar", "productos", p.id, 1, {}, pendientes);
+  }
 
   /* ---- variantes: alta/edición de presentaciones, precio por caja y costo (solo dueño; routero_variante_guardar) ---- */
   var CAMPOS_VARIANTE = [
@@ -368,8 +381,6 @@ LP.syncEntidad = (function () {
     "oz",
     "sku",
     "minimo",
-    "desde",
-    "sugerido",
     "foto",
   ];
   function numeroONulo(n) {
@@ -386,8 +397,6 @@ LP.syncEntidad = (function () {
       oz: numeroONulo(v.oz),
       sku: recortar(v.sku, 120),
       minimo: entero(v.minimo),
-      desde: !!v.desde,
-      sugerido: !!v.sugerido,
       foto: String(v.foto || ""),
     };
     if (conCosto && numeroONulo(v.costo) !== null) pl.costo_centavos = entero(v.costo);
@@ -417,11 +426,13 @@ LP.syncEntidad = (function () {
       ids[v.id] = true;
       return true;
     });
-    // presentaciones que ya existían en Routero y ya no están: se desactivan (la venta y el inventario las siguen referenciando)
+    // presentaciones que ya existían en Routero y ya no están: se borran (routero_variante_borrar, con sus movimientos); una que ya
+    // tiene ventas se desactiva, porque el historial la sigue referenciando
+    // (a pack created here whose creation is still queued counts too: its delete waits for the creation and follows it)
     var quitadas =
       antes && antes !== p
         ? antes.variantes.filter(function (v) {
-            return !ids[v.id] && v.remota && UUID.test(v.id);
+            return !ids[v.id] && UUID.test(v.id) && (v.remota || ultimaOp("variantes", v.id));
           })
         : [];
     var hayTrabajo =
@@ -438,9 +449,11 @@ LP.syncEntidad = (function () {
     var depProducto = idOp(ultimaOp("productos", p.id));
     quitadas.forEach(function (v) {
       var prev = ultimaOp("variantes", v.id);
-      crearOp("variante.guardar", "variantes", v.id, prev ? null : v.version || 0, { id: v.id, activo: false }, [
-        idOp(prev),
-      ]);
+      if (D().varianteConVentas(v.id))
+        crearOp("variante.guardar", "variantes", v.id, prev ? null : v.version || 0, { id: v.id, activo: false }, [
+          idOp(prev),
+        ]);
+      else crearOp("variante.borrar", "variantes", v.id, 1, {}, [idOp(prev)]);
     });
     lista.forEach(function (v) {
       if (!UUID.test(v.id)) return soloLocal("variante");
@@ -895,7 +908,12 @@ LP.syncEntidad = (function () {
   }
 
   /* ---- rutas y paradas ---- */
-  var ESTADO_PARADA = { pendiente: "pendiente", entregado: "entregada", no_entregado: "incidencia" };
+  var ESTADO_PARADA = {
+    pendiente: "pendiente",
+    en_camino: "en_camino",
+    entregado: "entregada",
+    no_entregado: "incidencia",
+  };
   function claveRuta(fecha, camionId) {
     return fecha + "|" + camionId;
   }
@@ -1026,6 +1044,12 @@ LP.syncEntidad = (function () {
         "routero_variante_guardar",
         { p_empresa: op.empresa_id, p_op: op.op_id, p_version: op.version_base, p_variante: op.cambios },
       ];
+    },
+    "producto.borrar": function (op) {
+      return ["routero_producto_borrar", { p_empresa: op.empresa_id, p_op: op.op_id, p_producto: op.id }];
+    },
+    "variante.borrar": function (op) {
+      return ["routero_variante_borrar", { p_empresa: op.empresa_id, p_op: op.op_id, p_variante: op.id }];
     },
     "base.guardar": function (op) {
       return [
@@ -1309,6 +1333,8 @@ LP.syncEntidad = (function () {
   var RELEER = {
     aplicar: true,
     "variante.guardar": true,
+    "producto.borrar": true, // refused (it has sales on the server): the row comes back from the server
+    "variante.borrar": true,
     "base.guardar": true,
     "camion.guardar": true,
     "ruta.guardar": true,
@@ -1548,6 +1574,11 @@ LP.syncEntidad = (function () {
   function guardarAparte(ops, fila) {
     ops.forEach(function (o) {
       o.servidor = { version: fila.version, fila: fila };
+    });
+  }
+  function guardarBaja(ops) {
+    ops.forEach(function (o) {
+      o.servidor = { baja: true };
     });
   }
   function fechaFila(f, k) {
@@ -2124,7 +2155,12 @@ LP.syncEntidad = (function () {
       if (c.paradas[pid].ventaId === v.id) aplicarParada(pid, T);
     });
   }
-  var ESTADO_LOCAL = { pendiente: "pendiente", entregada: "entregado", incidencia: "no_entregado" };
+  var ESTADO_LOCAL = {
+    pendiente: "pendiente",
+    en_camino: "en_camino",
+    entregada: "entregado",
+    incidencia: "no_entregado",
+  };
   function aplicarParada(pid, T) {
     var c = cola(),
       p = c.paradas[pid],
@@ -2184,6 +2220,30 @@ LP.syncEntidad = (function () {
     clientes: function (f, T) {
       if (!pendientesDe("clientes", f.id).length)
         FILAS.clientes({ id: f.id, fila: { version: 0, datos: { activo: false } } }, T);
+    },
+    // A product or pack deleted from another device (routero_producto_borrar / routero_variante_borrar): it goes with its stock
+    // movements. Nothing pending here for it: a device with its own change in the queue keeps it until the server answers.
+    // With an op pending for the row, the tombstone is kept on the op (op.servidor.baja): the op will come back as a conflict and
+    // "keep the server's" then applies the tombstone (resolver), instead of leaving a product that no longer exists.
+    productos: function (f, T) {
+      var p = D().producto(f.id),
+        pend = pendientesDe("productos", f.id);
+      if (!p) return;
+      if (pend.length) return guardarBaja(pend);
+      D().quitarMovimientosDe(p.variantes);
+      D().productos().splice(D().productos().indexOf(p), 1);
+      T.productos = true;
+      T.movimientos = true;
+    },
+    variantes: function (f, T) {
+      var x = D().variante(f.id),
+        pend = pendientesDe("variantes", f.id);
+      if (!x) return;
+      if (pend.length) return guardarBaja(pend);
+      D().quitarMovimientosDe([x.variante]);
+      x.producto.variantes.splice(x.producto.variantes.indexOf(x.variante), 1);
+      T.productos = true;
+      T.movimientos = true;
     },
     // Lápidas que recibe un chofer cuando la parada que hacía visible una venta se quita o la ruta pasa a otro chofer.
     // Solo se borra lo que vino del servidor y no tiene nada pendiente en la cola: lo hecho en este dispositivo no se pierde.
@@ -2831,6 +2891,7 @@ LP.syncEntidad = (function () {
     var T = {},
       ix = { movimientos: {}, ventas: {} },
       servidor = op.servidor;
+    if (como === "mio" && servidor && servidor.baja) return false; // nothing to resend onto: the row no longer exists there
     if (como === "mio" && op.estado === "conflicto" && servidor && REENVIABLE[op.accion]) {
       var nuevo = uuid(),
         viejo = op.op_id;
@@ -2848,7 +2909,9 @@ LP.syncEntidad = (function () {
       });
     } else {
       descartar(opId);
-      if (como === "servidor" && servidor && FILAS[op.entidad])
+      if (como === "servidor" && servidor && servidor.baja && BAJAS[op.entidad])
+        BAJAS[op.entidad]({ entidad: op.entidad, id: op.id, baja: true }, T, ix);
+      else if (como === "servidor" && servidor && FILAS[op.entidad])
         FILAS[op.entidad]({ entidad: op.entidad, id: op.id, fila: servidor.fila }, T, ix);
     }
     D().remotoAplicado(Object.keys(T));
@@ -2871,6 +2934,18 @@ LP.syncEntidad = (function () {
     ev.returnValue = "";
   }
 
+  /** A signal from the server. This device's own writes come back as a signal too: when the revision it announces is already
+      read (the write's own cycle read it) and nothing is queued, there is nothing new to fetch, so that echo costs no request. */
+  function senalRecibida(payload) {
+    var c = ctx(),
+      fila = payload && payload.new;
+    if (c && fila && fila.revision !== undefined) {
+      var cl = cola(),
+        cursor = cl.cursores[c.empresaId + "|" + c.usuarioId] || 0;
+      if (Number(fila.revision) <= cursor && !cuentas().pendientes) return;
+    }
+    sincronizar();
+  }
   function escuchar(c) {
     if (canal && canalEmpresa !== c.empresaId) {
       canal.unsubscribe(); // otra empresa en la misma pestaña: la señal es por empresa
@@ -2884,7 +2959,7 @@ LP.syncEntidad = (function () {
         .on(
           "postgres_changes",
           { event: "*", schema: "public", table: "routero_senal", filter: "empresa_id=eq." + c.empresaId },
-          sincronizar
+          senalRecibida
         )
         .subscribe(function (st) {
           if (st === "SUBSCRIBED") sincronizar();
@@ -2947,9 +3022,11 @@ LP.syncEntidad = (function () {
       return o.empresa_id === s.empresaId && o.usuario_id === s.usuarioId;
     });
     function fila(o) {
+      var baja = !!(o.servidor && o.servidor.baja), // the row was deleted on the server: only "keep the server's" makes sense
+        cierre = "</button>";
       var estado =
         o.estado === "conflicto"
-          ? LP.t("sy.13")
+          ? LP.t(baja ? "sy.bajaServidor" : "sy.13")
           : o.estado === "rechazada"
             ? LP.t("sy.14") + " " + esc(o.error || "")
             : bloqueada(o)
@@ -2962,18 +3039,21 @@ LP.syncEntidad = (function () {
           o.op_id +
           '">' +
           LP.t("sy.16") +
-          '</button><button type="button" class="btn btn-chico" data-r="mio" data-op="' +
-          o.op_id +
-          '">' +
-          LP.t("sy.17") +
-          "</button>";
+          cierre +
+          (baja
+            ? ""
+            : '<button type="button" class="btn btn-chico" data-r="mio" data-op="' +
+              o.op_id +
+              '">' +
+              LP.t("sy.17") +
+              cierre);
       if (o.estado !== "pendiente")
         botones +=
           '<button type="button" class="btn btn-chico" data-r="descartar" data-op="' +
           o.op_id +
           '">' +
           LP.t("sy.18") +
-          "</button>";
+          cierre;
       return (
         '<div class="fila-lista"><div class="crece"><div class="nombre-fila">' +
         esc(NOMBRE_ACCION[o.accion] || o.accion) +
@@ -3066,6 +3146,7 @@ LP.syncEntidad = (function () {
     opAnular: opAnular,
     opCliente: opCliente,
     opClienteBaja: opClienteBaja,
+    opProductoBorrar: opProductoBorrar,
     opProducto: opProducto,
     opConfig: opConfig,
     contadoresIniciar: contadoresIniciar,

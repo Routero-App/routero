@@ -584,6 +584,17 @@ LP.datos = (function () {
     var i = db.productos.findIndex(function (x) {
       return x.id === p.id;
     });
+    // packs taken out of the product are deleted (the server deletes them too); a pack with sales is deactivated instead and comes back
+    if (i >= 0) {
+      var quedan = {};
+      p.variantes.forEach(function (v) {
+        quedan[v.id] = true;
+      });
+      var borradas = db.productos[i].variantes.filter(function (v) {
+        return !quedan[v.id] && !varianteConVentas(v.id);
+      });
+      if (borradas.length) quitarMovimientosDe(borradas);
+    }
     if (i >= 0) db.productos[i] = p;
     else db.productos.push(p);
     var categoriaNueva = db.config.categorias.indexOf(p.categoria) < 0;
@@ -592,7 +603,7 @@ LP.datos = (function () {
   }
   function guardarProducto(p) {
     var categoriaNueva = aplicarProducto(p);
-    cambiar(categoriaNueva ? ["config", "productos"] : ["productos"]); // una sola escritura: producto, categoría y operación juntos
+    cambiar((categoriaNueva ? ["config"] : []).concat(["productos", "movimientos"])); // una sola escritura: producto, categoría y operación juntos
     return p;
   }
   /** Guarda varios productos (importación por lotes) con UN cambiar. Devuelve una promesa (ver guardarClientes). */
@@ -608,35 +619,84 @@ LP.datos = (function () {
     });
     return cambiar(Object.keys(cols));
   }
-  /** Quita productos creados por error (deshacer una importación): se desactivan (producto y presentaciones, por la cola en Routero)
-      y, si ninguna presentación tiene ventas ni inventario, se borran del dispositivo. Devuelve { borrados, desactivados }. */
+  /** Quita productos creados por error (deshacer una importación): los que no tienen ventas se borran (también en Routero); los que ya
+      se vendieron se desactivan (producto y presentaciones). Devuelve { borrados, desactivados }. */
   function retirarProductos(ids) {
     var res = { borrados: 0, desactivados: 0 },
-      quitar = {};
+      cols = {};
     ids.forEach(function (id) {
       var p = producto(id);
       if (!p) return;
-      var usado = p.variantes.some(function (v) {
-        return varianteUsada(v.id);
-      });
-      p.activo = false;
-      p.variantes.forEach(function (v) {
-        v.activo = false;
-      });
-      p.editado = new Date().toISOString();
-      if (modoRoutero() && !p.demo) LP.syncEntidad.opProducto(p);
-      if (usado) res.desactivados++;
-      else {
-        quitar[id] = true;
+      if (quitarProducto(p)) {
         res.borrados++;
+        cols.movimientos = true;
+      } else {
+        p.activo = false;
+        p.variantes.forEach(function (v) {
+          v.activo = false;
+        });
+        p.editado = new Date().toISOString();
+        if (modoRoutero() && !p.demo) LP.syncEntidad.opProducto(p);
+        res.desactivados++;
       }
     });
-    if (res.borrados)
-      db.productos = db.productos.filter(function (p) {
-        return !quitar[p.id];
-      });
-    if (res.borrados || res.desactivados) cambiar(["productos"]);
+    if (res.borrados || res.desactivados) cambiar(["productos"].concat(Object.keys(cols)));
     return res;
+  }
+  /** ¿Alguna venta (viva o anulada) tiene esta presentación? Entonces no se puede borrar: su historial se conserva. Un saldo de
+      apertura (historial anterior al corte que este dispositivo no tiene) cuenta como historial: el servidor decide con todo. */
+  function varianteConVentas(vid) {
+    return (
+      db.ventas.some(function (x) {
+        return x.lineas.some(function (l) {
+          return l.varianteId === vid;
+        });
+      }) ||
+      db.movimientos.some(function (m) {
+        return m.varianteId === vid && m.tipo === "saldo";
+      })
+    );
+  }
+  function productoConVentas(p) {
+    return p.variantes.some(function (v) {
+      return varianteConVentas(v.id);
+    });
+  }
+  /** Los movimientos de inventario de presentaciones borradas se van con ellas (no hay nada a qué sumarlos). */
+  function quitarMovimientosDe(variantes) {
+    var ids = {};
+    variantes.forEach(function (v) {
+      ids[v.id] = true;
+    });
+    db.movimientos = db.movimientos.filter(function (m) {
+      return !ids[m.varianteId];
+    });
+    var bor = db.meta.borradorPOS; // a ticket draft with a deleted pack has nothing to point at
+    if (
+      bor &&
+      (bor.lineas || []).some(function (l) {
+        return ids[l.varianteId];
+      })
+    )
+      delete db.meta.borradorPOS;
+  }
+  /** Saca un producto de este dispositivo y encola su borrado en Routero (sin cambiar()). false si tiene ventas. */
+  function quitarProducto(p) {
+    if (productoConVentas(p)) return false;
+    if (modoRoutero() && !p.demo) LP.syncEntidad.opProductoBorrar(p);
+    quitarMovimientosDe(p.variantes);
+    db.productos = db.productos.filter(function (x) {
+      return x.id !== p.id;
+    });
+    return true;
+  }
+  /** Borra un producto para siempre: sus presentaciones y sus movimientos de inventario, aquí y en Routero. false si tiene ventas
+      (el historial de ventas lo necesita: se desactiva en su lugar). */
+  function borrarProducto(id) {
+    var p = producto(id);
+    if (!p || !quitarProducto(p)) return false;
+    cambiar(["productos", "movimientos"]);
+    return true;
   }
   /** "Coca-Cola Latas 12 oz Cherry 24 ct" — descripción completa de una variante. */
   function descripcion(p, v) {
@@ -645,18 +705,6 @@ LP.datos = (function () {
     if (v.sabor) partes.push(v.sabor);
     if (v.unidades && !/\bct\b/.test(v.tamano + " " + p.nombre)) partes.push(v.unidades + " ct");
     return partes.join(" ");
-  }
-  function varianteUsada(vid) {
-    return (
-      db.ventas.some(function (x) {
-        return x.lineas.some(function (l) {
-          return l.varianteId === vid;
-        });
-      }) ||
-      db.movimientos.some(function (m) {
-        return m.varianteId === vid;
-      })
-    );
   }
   /** Precio sugerido = costo + margen por caja. */
   function precioSugerido(costo) {
@@ -1668,9 +1716,6 @@ LP.datos = (function () {
       },
     };
   }
-  function marcarRespaldo() {
-    guardarMeta("ultimoRespaldo", new Date().toISOString());
-  }
 
   /** Revisa que un objeto sea un respaldo válido. Devuelve texto de error o "". */
   function validarRespaldo(o) {
@@ -1787,8 +1832,6 @@ LP.datos = (function () {
         v.existencias = 0;
         v.minimo = 0;
         v.sinPrecio = false;
-        v.sugerido = false;
-        v.desde = false;
         if (v.costo === undefined) v.costo = null;
       });
       db.productos.push(p);
@@ -2133,8 +2176,11 @@ LP.datos = (function () {
     guardarProducto: guardarProducto,
     guardarProductos: guardarProductos,
     retirarProductos: retirarProductos,
+    borrarProducto: borrarProducto,
+    productoConVentas: productoConVentas,
+    varianteConVentas: varianteConVentas,
+    quitarMovimientosDe: quitarMovimientosDe,
     descripcion: descripcion,
-    varianteUsada: varianteUsada,
     precioSugerido: precioSugerido,
     precioPara: precioPara,
     sinPrecioDeLista: sinPrecioDeLista,
@@ -2182,7 +2228,6 @@ LP.datos = (function () {
     meta: meta,
     guardarMeta: guardarMeta,
     exportarTodo: exportarTodo,
-    marcarRespaldo: marcarRespaldo,
     validarRespaldo: validarRespaldo,
     importarTodo: importarTodo,
     borrarTodo: borrarTodo,

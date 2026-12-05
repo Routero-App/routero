@@ -23,7 +23,9 @@ LP.legal = (function () {
     });
     return r;
   }
-  function enlacesHtml() {
+  /** Links to the legal documents. conExportar: also the "Download my acceptances" button (Settings → About only; never on the
+      sign-in or loading screens). */
+  function enlacesHtml(conExportar) {
     return (
       '<nav class="legal-enlaces" aria-label="' +
       esc(LP.t("leg.1")) +
@@ -42,7 +44,7 @@ LP.legal = (function () {
         })
         .join(" · ") +
       "</nav>" +
-      (LP.login && LP.login.sesion()
+      (conExportar && LP.login && LP.login.sesion()
         ? '<button type="button" class="btn" data-legal-exportar>' + LP.t("leg.2") + "</button>"
         : "")
     );

@@ -278,7 +278,7 @@ prueba(
     assert.equal(saldo.length, 1);
     assert.equal(saldo[0].cajas, 95);
     assert.equal(m.D.estadoStock(m.D.variante(V1).variante), "ok", "an opening balance with a load counts as loaded");
-    assert.ok(m.D.varianteUsada(V1));
+    assert.ok(m.D.varianteConVentas(V1));
     assert.ok(
       m.D.config().numeracion.proximoTicket > 2 && m.D.config().numeracion.proximoRecibo > 2,
       "provisional numbers after the highest known"

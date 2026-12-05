@@ -88,6 +88,13 @@ function crearServidor() {
     s.ops[a.p_op] = { sol: sol, resp: r.data };
     return r;
   }
+  function borrarVariante(id) {
+    Object.keys(s.t.movimientos).forEach(function (mid) {
+      if (s.t.movimientos[mid].variante_id === id) delete s.t.movimientos[mid]; // like the real server: no tombstone for movements
+    });
+    delete s.t.variantes[id];
+    s.bajas.push({ revision: ++s.rev, entidad: "variantes", id: id });
+  }
   var H = {
     routero_aplicar: function (a) {
       if (s.rechazos.aplicar) return err(s.rechazos.aplicar, "42501");
@@ -431,6 +438,34 @@ function crearServidor() {
         }
         if ("costo_centavos" in v) s.costos[v.id] = v.costo_centavos;
         return { data: { estado: "aplicada", variante_id: v.id, version: fila.version, revision: s.rev } };
+      });
+    },
+    // permanent delete (20261204): the row(s) and their movements go, each leaves a tombstone for the other devices
+    routero_variante_borrar: function (a, q) {
+      if (q.rol !== "dueno") return err("sin permiso", "42501");
+      return idem(a, ["variante_borrar", a.p_variante], function () {
+        // already gone (another device deleted it first): applied, nothing deleted (as the real function)
+        var hay = !!s.t.variantes[a.p_variante];
+        if (hay) borrarVariante(a.p_variante);
+        return { data: { estado: "aplicada", variante_id: a.p_variante, borrado: hay, revision: s.rev } };
+      });
+    },
+    routero_producto_borrar: function (a, q) {
+      if (q.rol !== "dueno") return err("sin permiso", "42501");
+      return idem(a, ["producto_borrar", a.p_producto], function () {
+        if (!s.t.productos[a.p_producto])
+          return {
+            data: { estado: "aplicada", producto_id: a.p_producto, borrado: false, variantes: 0, revision: s.rev },
+          };
+        var vs = Object.keys(s.t.variantes).filter(function (k) {
+          return s.t.variantes[k].producto_id === a.p_producto;
+        });
+        vs.forEach(borrarVariante);
+        delete s.t.productos[a.p_producto];
+        s.bajas.push({ revision: ++s.rev, entidad: "productos", id: a.p_producto });
+        return {
+          data: { estado: "aplicada", producto_id: a.p_producto, borrado: true, variantes: vs.length, revision: s.rev },
+        };
       });
     },
     routero_inventario_registrar: function (a, q) {
@@ -1147,8 +1182,6 @@ prueba(
       oz: null,
       sku: "",
       minimo: 3,
-      desde: false,
-      sugerido: false,
       foto: "",
     });
     assert.equal(ops(m)[1].version_base, 0);
@@ -1282,16 +1315,17 @@ prueba(
     await b.S.sincronizar();
     assert.equal(ops(b).length, 0);
     assert.equal(srv.t.variantes[V1].precio_centavos, 1700);
-    // desactivar una presentación (activo=false) se propaga; borrarla del producto también la desactiva en el servidor
+    // desactivar una presentación (activo=false) se propaga; quitarla del producto la borra en el servidor (y en el otro dispositivo)
     var pc = b.LP.util.clonar(b.D.producto(P1));
     pc.variantes = pc.variantes.filter(function (x) {
       return x.id !== V2;
     });
     b.D.guardarProducto(pc);
     await asentar(b);
-    assert.equal(srv.t.variantes[V2].activo, false);
+    assert.equal(srv.t.variantes[V2], undefined, "la presentación se borró en el servidor");
+    assert.equal(ops(b).length, 0);
     await a.S.sincronizar();
-    assert.equal(a.D.variante(V2).variante.activo, false);
+    assert.ok(!a.D.variante(V2), "el otro dispositivo la quitó por la lápida");
   }
 );
 

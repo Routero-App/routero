@@ -16,26 +16,16 @@ LP.comun = (function () {
 
   /* ---------------- Textos de variante/precio ---------------- */
 
-  /** Etiqueta de las variantes "sugeridas" (sabores extra que aún no confirma el jefe). */
-  function insigniaSugerido() {
-    return '<span class="insignia info">' + LP.t("com.1") + "</span>";
-  }
-
   /** "Latas 12 oz · Cherry" */
   function etiquetaVariante(v) {
     var t = [v.tamano, v.sabor].filter(Boolean).join(" · ");
     return t || LP.t("com.2");
   }
-  /** HTML del precio: ámbar si falta, "Desde" si aplica. */
+  /** HTML del precio: ámbar si falta. */
   function precioHtml(v, precio) {
     if (v.sinPrecio && !precio) return '<span class="precio-por-definir">' + LP.t("com.3") + "</span>";
     var p = precio !== undefined ? precio : v.precio;
-    return (
-      (v.desde ? '<span class="ambar">' + LP.t("com.4") + " </span>" : "") +
-      '<span class="num">' +
-      U.dinero(p) +
-      "</span>"
-    );
+    return '<span class="num">' + U.dinero(p) + "</span>";
   }
   /** Texto plano del precio de un producto (el más bajo de sus variantes). */
   function precioProductoHtml(p) {
@@ -52,13 +42,9 @@ LP.comun = (function () {
         return v.precio;
       })
     );
-    var varios =
-      conPrecio.some(function (v) {
-        return v.precio !== min;
-      }) ||
-      conPrecio.some(function (v) {
-        return v.desde;
-      });
+    var varios = conPrecio.some(function (v) {
+      return v.precio !== min;
+    });
     return (
       (varios ? '<span class="sub">' + LP.t("com.4") + " </span>" : "") +
       '<span class="num">' +
@@ -274,7 +260,6 @@ LP.comun = (function () {
                 esc(x.producto.nombre) +
                 "</div>" +
                 '<div class="sub">' +
-                (x.variante.sugerido ? insigniaSugerido() + " " : "") +
                 esc(etiquetaVariante(x.variante)) +
                 (x.variante.unidades ? " · " + x.variante.unidades + " u" : "") +
                 " · " +
@@ -454,7 +439,6 @@ LP.comun = (function () {
                 '<span class="ov-nombre">' +
                 esc(v.sabor || LP.t("alm.1d")) +
                 "</span>" +
-                (v.sugerido ? "<span>" + insigniaSugerido() + "</span>" : "") +
                 '<span class="ov-det">' +
                 precioHtml(v, pp.especial ? pp.precio : undefined) +
                 " · " +
@@ -509,7 +493,7 @@ LP.comun = (function () {
           esc(LP.voc("unidad")) +
           "</p>" +
           '<div class="campo"><div class="entrada-dinero' +
-          (falta || varSel.desde ? " resaltar-precio" : "") +
+          (falta ? " resaltar-precio" : "") +
           '">' +
           '<input type="text" inputmode="decimal" id="sv-precio" value="' +
           (falta ? "" : U.centavosATexto(pa.precio)) +
@@ -540,9 +524,6 @@ LP.comun = (function () {
                   LP.t("com.11")
                 : esc(LP.t("psl.linea", { p: LP.voc("producto") }))) +
               "</span></div>"
-            : "") +
-          (!falta && varSel.desde
-            ? '<div class="aviso-caja aviso mt-s">' + IC.alerta + "<span>" + LP.t("com.13") + "</span></div>"
             : "") +
           (pa.especial
             ? '<div class="aviso-caja info mt-s">' + LP.t("com.14") + " " + esc(LP.voc("cliente")) + ".</div>"
@@ -913,7 +894,6 @@ LP.comun = (function () {
     accionPrueba: accionPrueba,
     enlazarPrueba: enlazarPrueba,
     etiquetaVariante: etiquetaVariante,
-    insigniaSugerido: insigniaSugerido,
     precioHtml: precioHtml,
     precioProductoHtml: precioProductoHtml,
     textoExistencias: textoExistencias,

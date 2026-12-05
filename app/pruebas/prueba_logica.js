@@ -457,7 +457,7 @@ prueba("Entregas: camión sugerido, orden de paradas, zona que no sale", functio
 });
 
 /* ---------------- Respaldo ---------------- */
-prueba("Exportar → importar (reemplazar y combinar) conserva todo, incl. 'sugerido'", function () {
+prueba("Exportar → importar (reemplazar y combinar) conserva todo", function () {
   var LP = nuevoContexto(),
     D = LP.datos;
   return D.iniciar().then(function () {
@@ -467,11 +467,9 @@ prueba("Exportar → importar (reemplazar y combinar) conserva todo, incl. 'suge
       { metodo: "Efectivo", recibido: 1000 }
     );
     var json = JSON.parse(JSON.stringify(D.exportarTodo()));
-    var nSug = 0;
+    var nVar = 0;
     json.datos.productos.forEach(function (p) {
-      p.variantes.forEach(function (v) {
-        if (v.sugerido) nSug++;
-      });
+      nVar += p.variantes.length;
     });
     var LP2 = nuevoContexto(),
       D2 = LP2.datos;
@@ -480,13 +478,11 @@ prueba("Exportar → importar (reemplazar y combinar) conserva todo, incl. 'suge
       igual(D2.ventas().length, 1);
       igual(D2.pagos().length, 1);
       igual(D2.saldoCliente("CL-1000"), D.saldoCliente("CL-1000"));
-      var nSug2 = 0;
+      var nVar2 = 0;
       D2.productos().forEach(function (p) {
-        p.variantes.forEach(function (v) {
-          if (v.sugerido) nSug2++;
-        });
+        nVar2 += p.variantes.length;
       });
-      igual(nSug2, nSug, "sugeridos");
+      igual(nVar2, nVar, "presentaciones");
       var r = D2.importarTodo(json, "combinar");
       igual(r.ventas, 0, "combinar no duplica");
       lanza(function () {

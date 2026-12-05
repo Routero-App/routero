@@ -65,6 +65,12 @@ module.exports = [
     cubre: "Punto de venta: menú y cajón, modos de captura, editor de renglones, cobro, pantalla angosta",
   },
   {
+    nombre: "ayuda-catalogo",
+    tipo: "navegador",
+    cmd: P + "e2e_ayuda_catalogo.mts",
+    cubre: 'Botones "?" del editor de producto y del margen en Configuración: qué es cada dato y con qué se conecta',
+  },
+  {
     nombre: "avisos",
     tipo: "navegador",
     humo: true,

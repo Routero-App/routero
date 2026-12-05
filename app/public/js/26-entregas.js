@@ -571,7 +571,7 @@
       try {
         D.actualizarEntrega(v.id, cambios); // en memoria; la operación sale al servidor en el momento
       } catch (err) {
-        ui.toast(LP.t("ent.evidencia_error"), { tipo: "aviso" });
+        ui.toast(LP.t("ent.evidencia_error"), { tipo: "peligro" });
         return false;
       }
       ui.toast(LP.t("ent.entregadoToast", { ticket: v.ticket }));

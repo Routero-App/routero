@@ -555,7 +555,7 @@ LP.personalizarUI = (function () {
         logoRecibo = !!m.logoEnRecibo;
         P.vistaPreviaAspecto(b.aspecto);
         mostrar();
-        ui.toast(LP.t("pz.1b"));
+        ui.toast(LP.t("pz.1b"), { tipo: "info" });
       });
     };
     el.querySelector("#pz-guardar").onclick = function () {

@@ -5,6 +5,8 @@
    - point of sale: a tap on the disabled save area, or on "View ticket", with an empty ticket shows "Add at least one product to the ticket."
      (toast aviso); with a product in the ticket the save button works and shows no such toast
    - new customer / new product: Save with required fields missing shows "Check the highlighted fields." and keeps the inline error
+   - the toast component: type classes and roles, bottom placement, dismiss on click, pause on hover, max 3, undo progress bar,
+     and the top "sobre-modal" placement while a modal is open (never over the modal's buttons)
 */
 import path from "node:path";
 import assert from "node:assert/strict";
@@ -115,6 +117,136 @@ async function main(): Promise<void> {
   assert.deepEqual(await toasts(pg, "aviso"), [REVISAR]);
   assert.ok(await pg.locator(".con-error .error-campo").first().isVisible(), "the inline error stays");
   paso("New product: Save with the name missing shows the same toast and keeps the inline error");
+
+  // ---- The toast component itself ----
+  pg = await abrir(nav, [1024, 768]);
+  const limpiar = () => pg.evaluate(() => document.getElementById("toasts")!.replaceChildren());
+  const cuantos = () => pg.locator("#toasts .toast:not(.saliendo)").count();
+  await pg.evaluate(() => {
+    for (const t of ["ok", "info", "aviso", "peligro"]) LP.ui.toast("Mensaje " + t, { tipo: t, ms: 60000 });
+  });
+  for (const [t, rol, cierre] of [
+    ["ok", "status", false],
+    ["info", "status", false],
+    ["aviso", "alert", true],
+    ["peligro", "alert", true],
+  ] as const) {
+    // the 4 toasts above: only the last 3 stay, so check the type contract with one toast at a time
+    await limpiar();
+    await pg.evaluate((x) => LP.ui.toast("Mensaje " + x, { tipo: x }), t);
+    const el = pg.locator(`#toasts .toast.${t}`);
+    assert.equal(await el.count(), 1, `one .toast.${t}`);
+    assert.equal(await el.getAttribute("role"), rol, `${t} role`);
+    assert.equal((await el.locator(".toast-cerrar").count()) === 1, cierre, `${t} close button`);
+    assert.equal(await el.locator(".toast-ic svg.ic").count(), 1, `${t} has its icon`);
+    const color = await el.evaluate(
+      (e) => getComputedStyle(e).borderLeftWidth + " " + getComputedStyle(e).borderLeftColor
+    );
+    assert.match(color, /^4px /, `${t} has a 4px coloured left edge`);
+  }
+  paso(
+    "Toast types: ok / info / aviso / peligro have their class, role, icon and 4px edge; close button only on aviso and peligro"
+  );
+
+  await limpiar();
+  await pg.evaluate(() => LP.ui.toast("Abajo", { tipo: "ok" }));
+  const caja = (await pg.locator("#toasts .toast").boundingBox())!;
+  assert.ok(caja.y > 768 / 2, "bottom placement");
+  assert.ok(Math.abs(caja.x + caja.width / 2 - 512) < 2, "centred");
+  assert.ok(caja.width <= 421, "max width 420px");
+  assert.ok(caja.y + caja.height <= 768, "inside the screen");
+  paso("Toast sits at the bottom centre, at most 420px wide");
+
+  await pg.locator("#toasts .toast").click();
+  await pg.waitForSelector("#toasts .toast", { state: "detached", timeout: 2000 });
+  paso("Click on the card dismisses it");
+
+  await limpiar();
+  await pg.evaluate(() => LP.ui.toast("Con pausa", { ms: 700 }));
+  await pg.locator("#toasts .toast").hover();
+  await pg.waitForTimeout(1400);
+  assert.equal(await cuantos(), 1, "hovering pauses the timer: still visible after the duration");
+  await pg.mouse.move(5, 5);
+  await pg.waitForSelector("#toasts .toast", { state: "detached", timeout: 2500 });
+  paso("Hovering pauses the auto-hide timer; leaving resumes it and the toast goes");
+
+  await limpiar();
+  await pg.evaluate(() => {
+    for (const n of [1, 2, 3, 4]) LP.ui.toast("Aviso " + n, { ms: 60000 });
+  });
+  await pg.waitForTimeout(300);
+  assert.deepEqual(
+    await pg.evaluate(() => [...document.querySelectorAll("#toasts .toast .toast-texto")].map((e) => e.textContent)),
+    ["Aviso 2", "Aviso 3", "Aviso 4"],
+    "max 3: the oldest left, the newest is last (bottom)"
+  );
+  paso("At most 3 toasts: a 4th makes the oldest leave; newest is last in the stack");
+
+  await limpiar();
+  await pg.evaluate(() => LP.ui.toast("Quitado", { deshacer: () => ((window as any).__deshecho = true) }));
+  assert.equal(await pg.locator("#toasts .toast .toast-barra").count(), 1, "undo toast has a progress bar");
+  await pg.locator("#toasts .toast-deshacer").click();
+  assert.equal(await pg.evaluate(() => (window as any).__deshecho), true, "Undo runs");
+  await pg.evaluate(() =>
+    LP.ui.toast("Otro", { titulo: "Titulo", accion: { texto: "Ver", fn: () => ((window as any).__ver = 1) } })
+  );
+  assert.equal(await pg.locator("#toasts .toast-titulo").textContent(), "Titulo");
+  await pg.locator("#toasts .toast-accion").click();
+  assert.equal(await pg.evaluate(() => (window as any).__ver), 1, "the secondary action runs");
+  paso("Undo toast shows a progress bar and runs Undo; titulo and accion {texto, fn} work");
+
+  await limpiar();
+  await pg.evaluate(() => void LP.ui.confirmar("Delete?"));
+  await pg.waitForSelector(".modal");
+  await pg.evaluate(() => LP.ui.toast("Sobre el modal", { tipo: "aviso", ms: 60000 }));
+  assert.equal(await pg.evaluate(() => document.getElementById("toasts")!.classList.contains("sobre-modal")), true);
+  const t = (await pg.locator("#toasts .toast").boundingBox())!;
+  assert.ok(t.y < 80, "toast is at the top while a modal is open");
+  const botones = await pg.locator(".modal button").evaluateAll((bs) =>
+    bs.map((b) => {
+      const r = b.getBoundingClientRect();
+      return { y: r.y, h: r.height, x: r.x, w: r.width };
+    })
+  );
+  for (const b of botones)
+    assert.ok(
+      t.y + t.height <= b.y || b.y + b.h <= t.y || t.x + t.width <= b.x || b.x + b.w <= t.x,
+      "toast never covers a modal button"
+    );
+  assert.equal(
+    await pg.evaluate(
+      () =>
+        getComputedStyle(document.getElementById("toasts")!).zIndex >
+        getComputedStyle(document.querySelector(".modal-capa")!).zIndex
+    ),
+    true
+  );
+  await pg.keyboard.press("Escape");
+  await limpiar();
+  await pg.waitForSelector(".modal", { state: "detached" });
+  await pg.evaluate(() => LP.ui.toast("Sin modal"));
+  assert.equal(await pg.evaluate(() => document.getElementById("toasts")!.classList.contains("sobre-modal")), false);
+  paso(
+    "With a modal open the stack goes to the top (.sobre-modal), above the modal layer and clear of its buttons; back to the bottom after"
+  );
+
+  await limpiar();
+  await pg.emulateMedia({ reducedMotion: "reduce" });
+  await pg.evaluate(() => LP.ui.toast("Quieto", { deshacer: () => {} }));
+  assert.equal(await pg.locator("#toasts .toast .toast-barra").count(), 0, "no progress bar with reduced motion");
+  await pg.locator("#toasts .toast-texto").click();
+  assert.equal(await pg.locator("#toasts .toast").count(), 0, "reduced motion: removed at once, no exit animation");
+  paso("Reduced motion: no progress bar and the toast is removed instantly");
+
+  pg = await abrir(nav, [390, 844]);
+  await pg.evaluate(() => LP.ui.toast("Telefono", { tipo: "info" }));
+  const tel = (await pg.locator("#toasts .toast").boundingBox())!;
+  const barraInf = await pg.evaluate(() => {
+    const b = document.querySelector(".barra-inferior");
+    return b ? b.getBoundingClientRect().y : 844;
+  });
+  assert.ok(tel.y + tel.height <= barraInf, "on a phone the toast sits above the bottom bar");
+  paso("Phone: the toast sits above the bottom bar");
 
   await nav.close();
   assert.ok(!errores.length, `Console errors: ${JSON.stringify(errores.slice(0, 5))}`);

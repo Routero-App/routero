@@ -26,7 +26,8 @@ function nodo() {
     className: "",
     textContent: "",
     parentNode: null,
-    innerHTML: "",
+    style: {},
+    classes: [],
     setAttribute: function (k, v) {
       n.attrs[k] = String(v);
     },
@@ -41,8 +42,26 @@ function nodo() {
       n.children.splice(n.children.indexOf(c), 1);
       c.parentNode = null;
     },
+    addEventListener: function () {},
     querySelector: function () {
       return null;
+    },
+    classList: {
+      add: function (c) {
+        if (n.classes.indexOf(c) < 0) n.classes.push(c);
+      },
+      remove: function (c) {
+        n.classes = n.classes.filter(function (x) {
+          return x !== c;
+        });
+      },
+      contains: function (c) {
+        return n.classes.indexOf(c) >= 0;
+      },
+      toggle: function (c, on) {
+        if (on) n.classList.add(c);
+        else n.classList.remove(c);
+      },
     },
   };
   return n;
@@ -52,6 +71,7 @@ function cargarApp(idioma, conContenedor) {
     ctx = {
       console: console,
       setTimeout: function () {},
+      clearTimeout: function () {},
       navigator: { onLine: true },
       addEventListener: function () {},
       matchMedia: () => ({ matches: false, addEventListener: function () {} }),
@@ -61,6 +81,9 @@ function cargarApp(idioma, conContenedor) {
         },
         body: { classList: { toggle: function () {}, contains: () => false } },
         createElement: nodo,
+        createElementNS: function () {
+          return nodo();
+        },
         addEventListener: function () {},
       },
     };
@@ -72,8 +95,9 @@ function cargarApp(idioma, conContenedor) {
   vm.runInContext(fs.readFileSync(path.join(JS, "10-app.js"), "utf8"), ctx, { filename: "10-app.js" });
   return { LP: ctx.LP, toasts: toasts };
 }
+/** The text of a toast: only the elements with a text of their own (the SVG icon has none). */
 function texto(t) {
-  return t.innerHTML.replace(/<[^>]*>/g, "");
+  return (t.textContent || "") + t.children.map(texto).join("");
 }
 
 (async function () {

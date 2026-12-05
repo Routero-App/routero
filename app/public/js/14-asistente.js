@@ -501,10 +501,10 @@ LP.asistente = (function () {
         m_.cerrar();
         LP.marca.vistaPrevia(null);
         if (conEjemplo) {
-          ui.toast(LP.t("asis.saltoEj"));
+          ui.toast(LP.t("asis.saltoEj"), { tipo: "info" });
           ui.ir("inicio");
           if (LP.ui.refrescar) LP.ui.refrescar();
-        } else ui.toast(LP.t("asis.1b"));
+        } else ui.toast(LP.t("asis.1b"), { tipo: "info" });
       };
     }
     irPaso();

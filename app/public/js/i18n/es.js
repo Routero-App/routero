@@ -2553,4 +2553,5 @@ LP.i18n.registrar("es", "Español", {
   "ayuda.margen": "Lo que quieres ganar en cada caja, en dólares.",
   "ayuda.margen.c":
     'El botón "Usar precio sugerido" del Catálogo (Precio = Costo + este margen). No cambia precios que ya fijaste.',
+  "toast.cerrar": "Cerrar aviso",
 });

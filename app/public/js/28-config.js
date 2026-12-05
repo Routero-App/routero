@@ -584,7 +584,7 @@
             logo = d;
             logoVista();
             vista();
-            ui.toast(LP.t("cfg.q"));
+            ui.toast(LP.t("cfg.q"), { tipo: "info" });
           },
           function (er) {
             ui.avisar(er.message, LP.t("asis.p"));

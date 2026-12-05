@@ -1624,7 +1624,7 @@ LP.login = (function () {
                   accion: function () {
                     try {
                       navigator.clipboard.writeText(enlace);
-                      LP.ui.toast(LP.t("login.2w"));
+                      LP.ui.toast(LP.t("login.2w"), { tipo: "info" });
                     } catch (er) {
                       /* nada */
                     }

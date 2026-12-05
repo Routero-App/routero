@@ -247,8 +247,8 @@ LP.impresion = (function () {
       return;
     }
     if (metodo === "navegador")
-      ui.toast(LP.t("imp.c") + (r.copias > 1 ? " " + LP.t("fx.copiasN", { n: r.copias }) : "") + ".");
-    else ui.toast(LP.t("imp.d"));
+      ui.toast(LP.t("imp.c") + (r.copias > 1 ? " " + LP.t("fx.copiasN", { n: r.copias }) : "") + ".", { tipo: "info" });
+    else ui.toast(LP.t("imp.d"), { tipo: "info" });
   }
 
   /** System printer (AirPrint / Android / browser dialog) for an already prepared document. */
@@ -261,7 +261,9 @@ LP.impresion = (function () {
           return;
         }
         if (r.via === "web")
-          ui.toast(LP.t("imp.c") + (r.copias > 1 ? " " + LP.t("fx.copiasN", { n: r.copias }) : "") + ".");
+          ui.toast(LP.t("imp.c") + (r.copias > 1 ? " " + LP.t("fx.copiasN", { n: r.copias }) : "") + ".", {
+            tipo: "info",
+          });
       });
   }
 
@@ -489,7 +491,7 @@ LP.impresion = (function () {
           ui.avisar(LP.t("imp.r"), LP.t("pers.s"));
         }
       }, 100);
-      ui.toast(LP.t("imp.s"));
+      ui.toast(LP.t("imp.s"), { tipo: "info" });
     } catch (e) {
       ui.avisar(LP.t("imp.t") + " " + e.message, LP.t("pers.s"));
     }

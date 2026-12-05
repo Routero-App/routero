@@ -82,7 +82,7 @@
       return;
     }
     navigator.clipboard.writeText(texto).then(function () {
-      ui.toast(LP.t("cat.6"));
+      ui.toast(LP.t("cat.6"), { tipo: "info" });
     }, copiaManual);
   }
 
@@ -687,7 +687,7 @@
         v.precio = D.precioSugerido(v.costo);
         v.sinPrecio = false;
         pintarVariantes();
-        ui.toast(LP.t("cat.1l") + " " + U.dinero(v.precio));
+        ui.toast(LP.t("cat.1l") + " " + U.dinero(v.precio), { tipo: "info" });
       } else if (a === "borrar-var") {
         var vb = p.variantes[i];
         if (vb.id && D.varianteConVentas(vb.id)) {
@@ -745,14 +745,14 @@
             el.querySelector("#pf-foto").value = "";
           }
           refrescar();
-          ui.toast(LP.t("cat.1p"));
+          ui.toast(LP.t("cat.1p"), { tipo: "info" });
         } else {
           LP.fotos.elegir(
             function (d) {
               dueno.foto = d;
               delete dueno.fotoQuitada;
               refrescar();
-              ui.toast(LP.t("cat.1q"));
+              ui.toast(LP.t("cat.1q"), { tipo: "info" });
             },
             function (e) {
               ui.avisar(e.message, LP.t("fotos.1"));

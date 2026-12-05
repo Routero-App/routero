@@ -2534,4 +2534,5 @@ LP.i18n.registrar("en", "English", {
   "ayuda.margen": "The amount you want to earn on each case, as a dollar amount.",
   "ayuda.margen.c":
     'The "Use suggested price" button in the Catalog (Price = Cost + this margin). It does not change prices you already set.',
+  "toast.cerrar": "Dismiss notification",
 });

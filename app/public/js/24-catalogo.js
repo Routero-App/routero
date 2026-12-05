@@ -3,7 +3,6 @@
    Rutas: #/catalogo   #/catalogo/nuevo (?de=ID para duplicar)   #/catalogo/ID
    Un producto tiene variantes = tamaño × sabor. Precio por CAJA en centavos.
    Variantes sin precio (sinPrecio) muestran "Precio por definir".
-   Variantes "sugeridas" (sugerido:true) se aceptan o se quitan aquí.
    ===================================================================== */
 (function () {
   "use strict";
@@ -39,10 +38,6 @@
       return v.sinPrecio;
     }).length;
     if (sp) r.push(ui.insignia(sp === act.length ? LP.t("com.3") : sp + " " + LP.t("cat.1"), "aviso"));
-    var sug = act.filter(function (v) {
-      return v.sugerido;
-    }).length;
-    if (sug) r.push(ui.insignia(LP.t("com.1") + (sug > 1 ? " (" + sug + ")" : ""), "info"));
     var bajos = act.filter(function (v) {
       return D.estadoStock(v) === "bajo";
     }).length;
@@ -61,7 +56,7 @@
     todos.forEach(function (p) {
       if (p.activo === false) return;
       p.variantes.forEach(function (v) {
-        if (v.activo !== false && !v.sugerido) lineas.push("• " + D.descripcion(p, v));
+        if (v.activo !== false) lineas.push("• " + D.descripcion(p, v));
       });
     });
     if (!lineas.length) {
@@ -109,13 +104,11 @@
     var cfg = D.config(),
       todos = D.productos();
     var nVar = 0,
-      nSin = 0,
-      nSug = 0;
+      nSin = 0;
     todos.forEach(function (p) {
       p.variantes.forEach(function (v) {
         nVar++;
         if (v.activo !== false && v.sinPrecio) nSin++;
-        if (v.activo !== false && v.sugerido) nSug++;
       });
     });
     ui.encabezado(
@@ -228,7 +221,6 @@
       oz: null,
       sku: "",
       precio: 0,
-      desde: false,
       sinPrecio: true,
       costo: null,
       existencias: 0,
@@ -253,7 +245,6 @@
         v.existencias = 0;
         v._nueva = true;
         v._inicial = 0;
-        delete v.sugerido;
       });
     } else
       p = {
@@ -275,9 +266,6 @@
         : p.categoria + " · " + U.plural(p.variantes.length, LP.t("lista.p"), LP.t("pl.presentaciones")),
       '<a class="btn btn-secundario" href="#/catalogo">' + IC.atras + LP.t("perm.e") + "</a>"
     );
-    var sug = p.variantes.filter(function (v) {
-      return v.sugerido && v.activo !== false;
-    }).length;
     el.innerHTML =
       (!nuevo
         ? '<div class="grupo-botones mb"><a class="btn" href="#/catalogo/nuevo?de=' +
@@ -289,22 +277,6 @@
           (p.activo === false ? "" : "btn-peligro-borde") +
           '" data-a="activo">' +
           (p.activo === false ? LP.t("cat.9") : LP.t("cat.a")) +
-          "</button></div>"
-        : "") +
-      (sug
-        ? '<div class="aviso-caja info mb"><span style="flex:1">' +
-          LP.t("cat.b") +
-          " " +
-          U.plural(sug, LP.t("pl.sabor"), LP.t("pl.sabores")) +
-          " <b>" +
-          LP.t("com.1") +
-          "</b>" +
-          LP.t("cat.c") +
-          "</span>" +
-          '<button type="button" class="btn btn-chico" data-a="aceptar-todos">' +
-          LP.t("cat.d") +
-          '</button><button type="button" class="btn btn-chico btn-peligro-borde" data-a="quitar-todos">' +
-          LP.t("cat.e") +
           "</button></div>"
         : "") +
       '<fieldset class="seccion"><legend>' +
@@ -450,6 +422,13 @@
     chips(el.querySelector("#pf-tamanos"), tamanos);
     chips(el.querySelector("#pf-sabores"), sabores);
 
+    ui.ayudaEn(el.querySelector("#pf-cat").labels[0], "categoria");
+    var casillaSoda = el.querySelector("#pf-soda").closest("label"),
+      filaSoda = document.createElement("div");
+    filaSoda.className = "etiqueta-ayuda";
+    casillaSoda.before(filaSoda);
+    filaSoda.append(casillaSoda, ui.ayuda("soda", LP.t("cat.n")));
+
     /* --- foto del producto --- */
     function vistaFotoProducto() {
       el.querySelector("#pf-foto-vista").innerHTML = LP.fotos.miniaturaHtml(p, null, 96);
@@ -459,6 +438,15 @@
 
     /* --- tabla de variantes --- */
     var tb = el.querySelector("#pf-var");
+    if (!nuevo) {
+      // "Delete product": built with DOM calls (rule 9). Permanent: product, packs and their stock movements, here and in Routero.
+      var bBorrar = document.createElement("button");
+      bBorrar.type = "button";
+      bBorrar.className = "btn btn-peligro";
+      bBorrar.setAttribute("data-a", "borrar-producto");
+      bBorrar.textContent = LP.t("cat.borrar");
+      el.querySelector(".grupo-botones.mb").appendChild(bBorrar);
+    }
     /** Campo con etiqueta visible para la tarjeta de una presentación. */
     function campoVar(i, k, etiqueta, valor, extra) {
       extra = extra || {};
@@ -502,19 +490,6 @@
                 '" data-fila="' +
                 i +
                 '">' +
-                (v.sugerido
-                  ? '<div class="fila mb" style="gap:8px">' +
-                    C.insigniaSugerido() +
-                    '<button type="button" class="btn btn-chico btn-ok" data-a="aceptar" data-i="' +
-                    i +
-                    '">' +
-                    LP.t("cat.13") +
-                    '</button><button type="button" class="btn btn-chico btn-peligro-borde" data-a="quitar-sug" data-i="' +
-                    i +
-                    '">' +
-                    LP.t("asis.l") +
-                    "</button></div>"
-                  : "") +
                 '<div class="var-r1">' +
                 campoVar(i, "tamano", LP.t("lista.l"), v.tamano, { ph: LP.t("cat.z") }) +
                 campoVar(i, "sabor", LP.t("cat.14"), v.sabor, { ph: LP.t("cat.10") }) +
@@ -531,15 +506,6 @@
                     ? '<span class="precio-por-definir" style="font-size:0.75rem">' + LP.t("com.3") + "</span>"
                     : "",
                 }) +
-                '<div class="campo"><span class="etiqueta">' +
-                LP.t("com.4") +
-                '</span><label class="casilla-celda"><input type="checkbox" data-i="' +
-                i +
-                '" data-k="desde"' +
-                (v.desde ? " checked" : "") +
-                ' aria-label="' +
-                esc(LP.t("cat.desde")) +
-                '"></label></div>' +
                 (LP.permisos.puede("costos:ver")
                   ? campoVar(
                       i,
@@ -608,6 +574,32 @@
             })
             .join("")
         : ui.vacio(LP.t("cat.1f"), LP.t("cat.1g"));
+      ayudasVariantes();
+    }
+    /** "?" buttons (DOM calls) on the pack fields that are hard to understand: what each one is and what it feeds. */
+    function ayudasVariantes() {
+      var claves = {
+        unidades: "unidades",
+        oz: "oz",
+        sku: "sku",
+        precio: "precio",
+        costo: "costo",
+        _inicial: "inicial",
+        minimo: "minimo",
+      };
+      tb.querySelectorAll(".var-tarjeta").forEach(function (tarjeta) {
+        tarjeta.querySelectorAll("label[for]").forEach(function (lb) {
+          var k = lb.getAttribute("for").split("-").slice(2).join("-");
+          if (claves[k]) ui.ayudaEn(lb, claves[k]);
+        });
+        var sug = tarjeta.querySelector('[data-a="sugerido"]');
+        if (sug) sug.after(ui.ayuda("precioSugerido", LP.t("cat.19")));
+        tarjeta.querySelectorAll("span.etiqueta").forEach(function (et) {
+          var c = et.parentNode;
+          if (c.querySelector(".valor-fijo")) ui.ayudaEn(et, "existencias");
+          else if (c.querySelector('[data-k="activo"]')) ui.ayudaEn(et, "activa");
+        });
+      });
     }
     tb.addEventListener("input", function (ev) {
       var i = ev.target.getAttribute("data-i"),
@@ -615,7 +607,7 @@
       if (i === null || !k) return;
       var v = p.variantes[+i],
         val = ev.target.value;
-      if (k === "desde" || k === "activo") {
+      if (k === "activo") {
         v[k] = ev.target.checked;
         return;
       }
@@ -650,20 +642,6 @@
         pintarVariantes();
       }
     });
-
-    /** Cambios "rápidos" de sugeridos: se guardan en el acto (también en el original). */
-    function cambioRapido(ids, fn) {
-      var orig = D.producto(p.id);
-      p.variantes.forEach(function (v) {
-        if (ids.indexOf(v.id) >= 0) fn(v);
-      });
-      if (orig) {
-        orig.variantes.forEach(function (v) {
-          if (ids.indexOf(v.id) >= 0) fn(v);
-        });
-        D.guardarProducto(orig);
-      }
-    }
 
     ui.al(el, "click", "[data-a]", function (b) {
       var a = b.getAttribute("data-a"),
@@ -712,17 +690,46 @@
         ui.toast(LP.t("cat.1l") + " " + U.dinero(v.precio));
       } else if (a === "borrar-var") {
         var vb = p.variantes[i];
-        if (vb.id && D.varianteUsada(vb.id)) {
+        if (vb.id && D.varianteConVentas(vb.id)) {
+          // sold at least once: the sales history needs it, so it can only be deactivated
           ui.confirmar(LP.t("cat.1m"), { titulo: LP.t("cat.1n"), textoSi: LP.t("cat.1o") }).then(function (si) {
             if (si) {
               vb.activo = false;
               pintarVariantes();
             }
           });
-        } else {
+        } else if (vb._nueva) {
           p.variantes.splice(i, 1);
           pintarVariantes();
+        } else {
+          ui.confirmar(LP.t("cat.borrarPres", { x: D.descripcion(p, vb) }), {
+            titulo: LP.t("cat.1n"),
+            textoSi: LP.t("cat.quitar"),
+            peligro: true,
+          }).then(function (si) {
+            if (!si) return;
+            p.variantes.splice(i, 1);
+            pintarVariantes();
+          });
         }
+      } else if (a === "borrar-producto") {
+        var origB = D.producto(p.id);
+        if (!origB) return;
+        if (D.productoConVentas(origB)) {
+          ui.avisar(LP.t("cat.borrarVentas"), LP.t("cat.borrar"));
+          return;
+        }
+        ui.confirmar(
+          LP.t("cat.borrarConfirma", {
+            nombre: origB.nombre,
+            x: U.plural(origB.variantes.length, LP.t("lista.p"), LP.t("pl.presentaciones")),
+          }),
+          { titulo: LP.t("cat.borrar"), textoSi: LP.t("cat.borrar"), peligro: true }
+        ).then(function (si) {
+          if (!si || !D.borrarProducto(origB.id)) return;
+          ui.toast(LP.t("cat.borrado", { nombre: origB.nombre }));
+          location.hash = "#/catalogo";
+        });
       } else if (a === "foto-producto" || a === "foto-var" || a === "quitar-foto-producto" || a === "quitar-foto-var") {
         if (!LP.fotos.puedeEditar()) return;
         var dueno = /var$/.test(a) ? p.variantes[i] : p;
@@ -752,52 +759,6 @@
             }
           );
         }
-      } else if (a === "aceptar") {
-        cambioRapido([p.variantes[i].id], function (v) {
-          delete v.sugerido;
-        });
-        pintarVariantes();
-        ui.toast(LP.t("cat.1r"));
-      } else if (a === "quitar-sug") {
-        cambioRapido([p.variantes[i].id], function (v) {
-          v.activo = false;
-        });
-        pintarVariantes();
-        ui.toast(LP.t("cat.1s"));
-      } else if (a === "aceptar-todos" || a === "quitar-todos") {
-        var ids = p.variantes
-          .filter(function (v) {
-            return v.sugerido && v.activo !== false;
-          })
-          .map(function (v) {
-            return v.id;
-          });
-        ui.confirmar(
-          (a === "aceptar-todos" ? LP.t("cat.1t") + " " : LP.t("cat.1u") + " ") +
-            LP.t("fx.xDeNombre", {
-              x: U.plural(ids.length, LP.t("pl.sabor_sugerido"), LP.t("pl.sabores_sugeridos")),
-              nombre: p.nombre,
-            }),
-          {
-            titulo: a === "aceptar-todos" ? LP.t("cat.1v") : LP.t("cat.1w"),
-            textoSi: a === "aceptar-todos" ? LP.t("cat.d") : LP.t("cat.1x"),
-            peligro: a !== "aceptar-todos",
-          }
-        ).then(function (si) {
-          if (!si) return;
-          cambioRapido(
-            ids,
-            a === "aceptar-todos"
-              ? function (v) {
-                  delete v.sugerido;
-                }
-              : function (v) {
-                  v.activo = false;
-                }
-          );
-          ui.toast(LP.t("login.2x"));
-          ui.refrescar();
-        });
       } else if (a === "activo") {
         var orig = D.producto(p.id);
         ui.confirmar(orig.activo === false ? LP.t("cat.1y") : LP.t("cat.1z"), {

@@ -911,8 +911,7 @@
         var oz = /(\d+(?:\.\d+)?)\s*oz/i.exec(o.tamano);
         var cp = LP.campos.desdeTexto("productos", o);
         if (cp.error) return { error: LP.t("campos.err.import", { x: cp.error }), resumen: o.producto };
-        var desde = /desde/i.test(o.notas),
-          dado = [];
+        var dado = [];
         if (op.mapa.precio >= 0) dado.push("precio");
         ["unidades", "tamano", "sabor", "sku"].forEach(function (k) {
           if (o[k]) dado.push(k);
@@ -927,8 +926,7 @@
             sabor: o.sabor,
             unidades: u,
             precio: precio,
-            desde: desde,
-            notas: desde ? "" : o.notas,
+            notas: o.notas,
             oz: oz ? parseFloat(oz[1]) : null,
             sku: o.sku.slice(0, 120),
           },
@@ -1020,12 +1018,11 @@
         if (r.accion === "actualizar") {
           var p = cl.hit.p,
             v = cl.hit.v,
-            tocar = ["precio", "sinPrecio", "desde", "unidades", "oz", "tamano", "sabor", "sku"];
+            tocar = ["precio", "sinPrecio", "unidades", "oz", "tamano", "sabor", "sku"];
           anotarVariante(p, v, tocar);
           if (r.dado.indexOf("precio") >= 0) {
             v.precio = x.precio;
             v.sinPrecio = !x.precio;
-            v.desde = x.desde;
           }
           if (r.dado.indexOf("unidades") >= 0) v.unidades = x.unidades;
           if (r.dado.indexOf("tamano") >= 0) {
@@ -1065,7 +1062,6 @@
           oz: x.oz,
           sku: x.sku,
           precio: x.precio,
-          desde: x.desde,
           sinPrecio: !x.precio,
           costo: null,
           existencias: 0,

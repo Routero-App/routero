@@ -1375,26 +1375,6 @@
       var uniPlural = LP.voc("unidad", { plural: true });
       var uniMayus = LP.voc("unidad", { plural: true, mayus: true });
 
-      // Aviso de respaldo (solo dispositivos locales sin sincronización en la nube)
-      var ultimo = D.meta("ultimoRespaldo");
-      var hayDatos = P.ventas().length || D.pagos().length;
-      var enServidor = !!(LP.syncEntidad && LP.syncEntidad.activo());
-      if (hayDatos && !enServidor && (!ultimo || U.diasDesde(ultimo) >= 7)) {
-        el.appendChild(
-          dom("div", { clase: ["aviso-caja", "aviso", "mb"] }, [
-            icono("alerta", 18),
-            dom("span", {
-              estilos: { flex: "1" },
-              texto:
-                (ultimo ? LP.t("ini.4") + " " + U.diasDesde(ultimo) + " " + LP.t("ini.5") : LP.t("ini.6")) +
-                " " +
-                LP.t("ini.7"),
-            }),
-            dom("a", { clase: "btn btn-chico btn-secundario", href: "#/config/respaldo", texto: LP.t("ini.8") }),
-          ])
-        );
-      }
-
       // Bloque de datos de prueba / bienvenida de empresa vacía (si aplica)
       var htmlPrueba = LP.comun && LP.comun.bloquePrueba ? LP.comun.bloquePrueba() : "";
       if (htmlPrueba) {

@@ -262,34 +262,13 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   );
   paso("Importado producto desde CSV con 2 variantes (una sin precio)");
 
-  // 8) Suggested flavors: filter, accept one, remove all
+  // 8) Catalog filters: "No price" works; the old "Suggested" and "From" chips are gone
   await ir("catalogo");
   await pg.click("[data-esp=sinprecio]");
   await pg.waitForTimeout(200);
   await expect(pg.locator("#li-res")).toContainText("Precio por definir");
-  await pg.click("[data-esp=sugeridos]");
-  await pg.waitForTimeout(200);
-  const pid: string | null = await ev(
-    () => LP.datos.productos().filter((p: any) => p.variantes.some((v: any) => v.sugerido && v.activo !== false))[0].id
-  );
-  const nSug = (id: string): Promise<number> =>
-    ev((id: string) => LP.datos.producto(id).variantes.filter((v: any) => v.sugerido && v.activo !== false).length, id);
-  if (pid) {
-    await ir("catalogo/" + pid);
-    const antes = await nSug(pid);
-    await pg.locator("button[data-a=aceptar]").first().click();
-    assert.ok((await nSug(pid)) === antes - 1);
-    if (antes > 1) {
-      await pg.locator("button[data-a=quitar-todos]").click();
-      await boton("Quitar todos");
-      await pg.waitForTimeout(200);
-      assert.ok((await nSug(pid)) === 0);
-    }
-    await pg.screenshot({ path: path.join(CAP, `${nombre}-extra-sugeridos.png`) });
-    paso(`Sugeridos: filtro, Aceptar uno y Quitar todos (${antes})`);
-  } else {
-    paso("Sugeridos: la semilla no trae variantes sugeridas (sin probar)");
-  }
+  assert.equal(await pg.locator("[data-esp=sugeridos], [data-esp=desde]").count(), 0);
+  paso("Filtros del catálogo: sin precio funciona; sin chips Sugeridos ni Desde");
 
   // 9) Numbering: it does not allow a ticket lower than the last one used
   await ir("config/numeracion");

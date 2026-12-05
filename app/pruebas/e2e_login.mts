@@ -931,7 +931,7 @@ export async function correr(nombre: string, url: string, nav: Browser): Promise
       );
       assert.ok(
         !secs.includes("Equipo") &&
-          !secs.includes("Respaldo") &&
+          !secs.includes("Mis datos") &&
           !secs.includes("Borrar todo") &&
           secs.includes("Impresora"),
         JSON.stringify(secs)

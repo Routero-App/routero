@@ -444,7 +444,7 @@ prueba(
     // the opening balance counts as "stock loaded" and the variant as used (it cannot be deleted as unused)
     var v = COMP.D.productos()[0].variantes[0];
     assert.equal(COMP.D.estadoStock(v), FULL.D.estadoStock(v));
-    assert.ok(COMP.D.varianteUsada(v.id));
+    assert.ok(COMP.D.varianteConVentas(v.id));
     var cfg = COMP.D.config().numeracion;
     assert.ok(
       cfg.proximoTicket > VENTAS && cfg.proximoRecibo > VENTAS,

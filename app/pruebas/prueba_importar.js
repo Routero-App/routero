@@ -454,7 +454,6 @@ function producto(m, nombre, cat, vars) {
           oz: null,
           sku: "",
           precio: 1000,
-          desde: false,
           sinPrecio: false,
           costo: null,
           existencias: 0,
@@ -718,10 +717,17 @@ prueba(
     );
     assert.ok(
       po.some(function (x) {
+        return x.id === agua.id && x.accion === "producto.borrar";
+      }),
+      "producto creado: borrado por la cola"
+    );
+    assert.ok(
+      !po.some(function (x) {
         return x.id === agua.id && x.cambios.activo === false;
       }),
-      "producto creado: baja por la cola"
+      "no se desactiva: se borra"
     );
+    assert.ok(!m.D.producto(agua.id), "el producto ya no está aquí");
   }
 );
 prueba("Deshacer: solo quien tiene el permiso de importar (y de editar esa entidad) puede", async function () {

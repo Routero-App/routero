@@ -199,8 +199,6 @@ Note: the balance, the ticket count and the payment method on the detail screen 
 | SKU                          | `sku`                        | ≤120                                                    | `variantes.datos.sku`                         | `routero_variante_guardar`     |
 | Price per case (`cat.16`)    | `precio` → `precio` in cents | 0 to 10,000,000,000; blank means "To be set" (`cat.17`) | `variantes.precio_centavos` (null when blank) | `routero_variante_guardar`     |
 | Cost per case (`cat.18`)     | `costo` → `costo_centavos`   | Only with cost permission (`costos:ver`)                | `routero_private.costos.costo_centavos`       | `routero_variante_guardar`     |
-| Price from (`cat.desde`)     | `desde`                      | boolean ("From" label `com.4`)                          | `variantes.datos.desde`                       | `routero_variante_guardar`     |
-| Suggested price              | `sugerido`                   | boolean                                                 | `variantes.datos.sugerido`                    | `routero_variante_guardar`     |
 | Minimum (`ini.p`)            | `minimo`                     | integer 0 to 1,000,000                                  | `variantes.datos.minimo`                      | `routero_variante_guardar`     |
 | Active (`cat.act`)           | `activo`                     | boolean                                                 | `variantes.activo`                            | `routero_variante_guardar`     |
 | Own photo (`cat.1d`)         | `foto`                       | stored photo reference                                  | `variantes.datos.foto`                        | `routero_variante_guardar`     |
@@ -255,24 +253,24 @@ Note: the suggested price needs the supplier cost first ("Enter the supplier cos
 
 **Attributes**
 
-| Attribute (as shown)      | Field in code                               | Required / validation                                         | Where it lives in Supabase               | Saved through (RPC)                               |
-| ------------------------- | ------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------- |
-| Delivery date (`ent.fec`) | `fecha`                                     | date ("fecha invalida")                                       | `rutas.fecha`                            | `routero_ruta_guardar`, `routero_venta_confirmar` |
-| Truck                     | `camion_id`                                 | must exist ("camion invalido")                                | `rutas.camion_id`                        | `routero_ruta_guardar`                            |
-| Driver                    | `chofer_id`                                 | must be a driver ("chofer invalido")                          | `rutas.chofer_id`                        | `routero_ruta_guardar`                            |
-| Stop order                | `orden`                                     | >0, unique per route ("parada repetida")                      | `paradas.orden`                          | `routero_ruta_guardar`                            |
-| Stop sale                 | `venta_id`                                  | sale can be in one pending route only                         | `paradas.venta_id`                       | `routero_ruta_guardar`, `routero_venta_confirmar` |
-| Stop status               | `estado` (pendiente, entregada, incidencia) | only route editors set pendiente ("estado no permitido")      | `paradas.estado`                         | `routero_aplicar` (entity `paradas`)              |
-| Received by               | `recibido_por`                              | ≤120; only when entregada ("evidencia requiere entrega")      | `paradas.datos.recibido_por`             | `routero_aplicar`                                 |
-| Delivered at              | `entregado_en`                              | ISO UTC timestamp                                             | `paradas.datos.entregado_en`             | `routero_aplicar`                                 |
-| Signature                 | `firma`                                     | PNG data URL, width 1–400, height 1–1200, ≤200,022 characters | `paradas.datos.firma`                    | `routero_aplicar`                                 |
-| Signer name               | `firma_nombre`                              | ≤120; needs `firma`                                           | `paradas.datos.firma_nombre`             | `routero_aplicar`                                 |
-| Truck name                | `nombre`                                    | 1 to 80 characters ("campo invalido: nombre")                 | `camiones.datos.nombre`                  | `routero_camion_guardar`                          |
-| Capacity                  | `capacidad`                                 | integer, cases                                                | `camiones.datos.capacidad`               | `routero_camion_guardar`                          |
-| Truck active              | `activo`                                    | boolean                                                       | `camiones.datos.activo`                  | `routero_camion_guardar`                          |
-| Truck driver              | `chofer_id` (camion)                        | must be a driver                                              | `camiones.datos.chofer_id`               | `routero_camion_guardar`                          |
-| Departure base            | `base_salida_id`                            | must exist ("base invalida")                                  | `camiones.datos.base_salida_id`          | `routero_camion_guardar`                          |
-| Parking base              | `base_estacionamiento_id`                   | must exist                                                    | `camiones.datos.base_estacionamiento_id` | `routero_camion_guardar`                          |
+| Attribute (as shown)      | Field in code                                          | Required / validation                                                                           | Where it lives in Supabase               | Saved through (RPC)                               |
+| ------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------- |
+| Delivery date (`ent.fec`) | `fecha`                                                | date ("fecha invalida")                                                                         | `rutas.fecha`                            | `routero_ruta_guardar`, `routero_venta_confirmar` |
+| Truck                     | `camion_id`                                            | must exist ("camion invalido")                                                                  | `rutas.camion_id`                        | `routero_ruta_guardar`                            |
+| Driver                    | `chofer_id`                                            | must be a driver ("chofer invalido")                                                            | `rutas.chofer_id`                        | `routero_ruta_guardar`                            |
+| Stop order                | `orden`                                                | >0, unique per route ("parada repetida")                                                        | `paradas.orden`                          | `routero_ruta_guardar`                            |
+| Stop sale                 | `venta_id`                                             | sale can be in one pending route only                                                           | `paradas.venta_id`                       | `routero_ruta_guardar`, `routero_venta_confirmar` |
+| Stop status               | `estado` (pendiente, en_camino, entregada, incidencia) | only route editors set pendiente ("estado no permitido"); en_camino counts as open (2026-12-05) | `paradas.estado`                         | `routero_aplicar` (entity `paradas`)              |
+| Received by               | `recibido_por`                                         | ≤120; only when entregada ("evidencia requiere entrega")                                        | `paradas.datos.recibido_por`             | `routero_aplicar`                                 |
+| Delivered at              | `entregado_en`                                         | ISO UTC timestamp                                                                               | `paradas.datos.entregado_en`             | `routero_aplicar`                                 |
+| Signature                 | `firma`                                                | PNG data URL, width 1–400, height 1–1200, ≤200,022 characters                                   | `paradas.datos.firma`                    | `routero_aplicar`                                 |
+| Signer name               | `firma_nombre`                                         | ≤120; needs `firma`                                                                             | `paradas.datos.firma_nombre`             | `routero_aplicar`                                 |
+| Truck name                | `nombre`                                               | 1 to 80 characters ("campo invalido: nombre")                                                   | `camiones.datos.nombre`                  | `routero_camion_guardar`                          |
+| Capacity                  | `capacidad`                                            | integer, cases                                                                                  | `camiones.datos.capacidad`               | `routero_camion_guardar`                          |
+| Truck active              | `activo`                                               | boolean                                                                                         | `camiones.datos.activo`                  | `routero_camion_guardar`                          |
+| Truck driver              | `chofer_id` (camion)                                   | must be a driver                                                                                | `camiones.datos.chofer_id`               | `routero_camion_guardar`                          |
+| Departure base            | `base_salida_id`                                       | must exist ("base invalida")                                                                    | `camiones.datos.base_salida_id`          | `routero_camion_guardar`                          |
+| Parking base              | `base_estacionamiento_id`                              | must exist                                                                                      | `camiones.datos.base_estacionamiento_id` | `routero_camion_guardar`                          |
 
 Note: a truck and driver are required for a sale's stop to go to Routero; without them the stop stays local (`04-sync-entidad.js` opVenta).
 
@@ -503,3 +501,15 @@ Four templates are seeded for each company: Owner (every permission except `ruta
 
 - `version` is per row. It starts at 1 (create uses `version 0` in the queue), increases by 1 on each accepted update, and is the optimistic-concurrency check. The device sends the version it last saw.
 - `revision` is per row and per company. The company's counter lives in `routero_senal.revision`. Each change takes the next value, which is the cursor for `routero_cambios_desde`. The device keeps the cursor per company and per person in memory only.
+
+## Deleting products and packs (2026-12-05)
+
+- `routero_producto_borrar(p_empresa, p_op, p_producto)` and `routero_variante_borrar(p_empresa, p_op, p_variante)` delete the row(s)
+  permanently, with their `movimientos` and `routero_private.costos`, and leave one tombstone per row in `routero_private.bajas`
+  (entities `productos` / `variantes`), which `routero_cambios_desde` sends as `baja: true`. Permission `catalogo:editar`; idempotent by op id;
+  a row already gone answers `aplicada` with `borrado: false`.
+- A pack referenced by any `lineas_venta` (ever sold) is refused with `tiene ventas` (22023): the app deactivates it instead.
+- The client sends `producto.borrar` from the Catalog's **Delete product** button (confirmation first; a product with sales only offers
+  Deactivate) and `variante.borrar` when a saved pack is taken out of a product and saved (a sold pack becomes `variante.guardar {activo:false}`).
+- `desde` ("From" price) and `sugerido` (suggested packs) were removed from the variant contract and from stored rows (migration
+  `20261205000100_routero_catalogo_borrar`).

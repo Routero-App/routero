@@ -618,12 +618,20 @@ LP.ui = (function () {
   function avisoServidor(err) {
     if (typeof document === "undefined" || !document.getElementById("toasts")) return;
     var mensaje = String((err && (err.message || err.msg)) || err || "").trim();
-    var soloLectura = /subscription is read-only/i.test(mensaje);
-    toast(soloLectura ? LP.t("srv.soloLectura") : LP.t("srv.noGuardado", { mensaje: mensaje || LP.t("sy.c") }), {
-      tipo: "peligro",
-      grupo: "servidor",
-      ms: 7000,
-    });
+    var soloLectura = /subscription is read-only/i.test(mensaje),
+      tieneVentas = /^tiene ventas$/i.test(mensaje); // a delete refused because sales this device does not hold reference the pack
+    toast(
+      soloLectura
+        ? LP.t("srv.soloLectura")
+        : tieneVentas
+          ? LP.t("srv.tieneVentas")
+          : LP.t("srv.noGuardado", { mensaje: mensaje || LP.t("sy.c") }),
+      {
+        tipo: "peligro",
+        grupo: "servidor",
+        ms: 7000,
+      }
+    );
   }
 
   /* ---------------- Router ---------------- */
@@ -825,10 +833,55 @@ LP.ui = (function () {
     mostrar();
   }
 
+  /**
+   * Botón "?" redondo que explica un dato: qué es y con qué está conectado. Todo con DOM (regla 9).
+   * Los textos viven en i18n como ayuda.<clave> (qué es) y ayuda.<clave>.c (con qué se conecta).
+   */
+  function ayuda(clave, campo) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn-ayuda";
+    b.textContent = "?";
+    b.setAttribute("aria-label", LP.t("ayuda.abrir", { campo: campo }));
+    b.addEventListener("click", function () {
+      modal({
+        titulo: campo,
+        botones: [{ texto: LP.t("ayuda.entendido"), clase: "btn-primario" }],
+        alMontar: function (m) {
+          var cuerpo = m.querySelector(".modal-cuerpo"),
+            que = document.createElement("p"),
+            con = document.createElement("p"),
+            tit = document.createElement("strong");
+          que.textContent = LP.t("ayuda." + clave);
+          tit.textContent = LP.t("ayuda.conecta") + ": ";
+          con.append(tit, LP.t("ayuda." + clave + ".c"));
+          cuerpo.append(que, con);
+        },
+      });
+    });
+    return b;
+  }
+  /** Pone el "?" junto a una etiqueta ya pintada (la envuelve en una fila). Devuelve el botón. */
+  function ayudaEn(etiqueta, clave) {
+    var campo = etiqueta.textContent.trim(),
+      b = ayuda(clave, campo),
+      fila = etiqueta.parentNode;
+    if (!fila.classList.contains("etiqueta-ayuda")) {
+      fila = document.createElement("div");
+      fila.className = "etiqueta-ayuda";
+      etiqueta.parentNode.insertBefore(fila, etiqueta);
+      fila.append(etiqueta);
+    }
+    fila.append(b);
+    return b;
+  }
+
   return {
     IC: IC,
     al: al,
     modal: modal,
+    ayuda: ayuda,
+    ayudaEn: ayudaEn,
     cerrarModales: cerrarModales,
     confirmar: confirmar,
     avisar: avisar,

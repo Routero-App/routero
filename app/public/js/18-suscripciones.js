@@ -673,6 +673,7 @@ LP.suscripciones = (function () {
     "guardarCliente",
     "borrarCliente",
     "guardarProducto",
+    "borrarProducto",
     "recibirMercancia",
     "ajustarExistencia",
     "devolucion",

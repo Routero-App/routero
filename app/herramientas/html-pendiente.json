@@ -68,7 +68,7 @@
     },
     "app/public/js/10-app.js": {
       "tipo": "deuda",
-      "cuenta": 88,
+      "cuenta": 74,
       "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
     },
     "app/public/js/11-comunes.js": {
@@ -88,7 +88,7 @@
     },
     "app/public/js/13-lista.js": {
       "tipo": "deuda",
-      "cuenta": 64,
+      "cuenta": 62,
       "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
     },
     "app/public/js/14-asistente.js": {
@@ -138,22 +138,22 @@
     },
     "app/public/js/21-pos.js": {
       "tipo": "deuda",
-      "cuenta": 180,
+      "cuenta": 177,
       "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
     },
     "app/public/js/22-ventas.js": {
       "tipo": "deuda",
-      "cuenta": 220,
+      "cuenta": 218,
       "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
     },
     "app/public/js/23-clientes.js": {
       "tipo": "deuda",
-      "cuenta": 182,
+      "cuenta": 180,
       "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
     },
     "app/public/js/24-catalogo.js": {
       "tipo": "deuda",
-      "cuenta": 90,
+      "cuenta": 88,
       "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
     },
     "app/public/js/25-inventario.js": {
@@ -163,7 +163,7 @@
     },
     "app/public/js/26-entregas.js": {
       "tipo": "deuda",
-      "cuenta": 114,
+      "cuenta": 110,
       "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
     },
     "app/public/js/27-bases.js": {
@@ -198,7 +198,7 @@
     },
     "app/public/js/30-reportes.js": {
       "tipo": "deuda",
-      "cuenta": 126,
+      "cuenta": 118,
       "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
     },
     "app/public/js/99-arranque.js": {

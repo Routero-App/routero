@@ -324,7 +324,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   await pg.waitForTimeout(150);
   await expect(pg.locator("#rep-historial [data-historial-aviso]")).toBeVisible();
   await expect(pg.locator("#rep-historial [data-historial-aviso]")).toContainText(
-    "Older sales, payments and stock movements are not included yet"
+    "Older sales, payments and stock changes are not here yet"
   );
   const antes = await pg.evaluate(
     () => LP.reportes.calcular({ desde: "2020-01-01", hasta: LP.util.hoy() }).resumen.tickets

@@ -352,7 +352,7 @@ LP.ui = (function () {
       LP.datos.guardarConfig(cfg);
       m.cerrar();
       pintarMenu(rutaActual.nombre);
-      toast(LP.voc("vendedor", { mayus: true }) + ": " + cfg.vendedorActual);
+      toast(LP.voc("vendedor", { mayus: true }) + ": " + cfg.vendedorActual, { tipo: "info" });
     });
   }
 
@@ -363,6 +363,7 @@ LP.ui = (function () {
     document.getElementById("subtitulo").textContent = subtitulo || "";
     var acc = document.getElementById("acciones-encabezado");
     acc.innerHTML = accionesHtml || "";
+    LP.guia.botonTour(acc);
     acc.onclick = alClic
       ? function (ev) {
           var b = ev.target.closest ? ev.target.closest("[data-a]") : null;
@@ -441,63 +442,96 @@ LP.ui = (function () {
    */
   function modal(op) {
     var capa = document.createElement("div"),
-      idTit = "modal-titulo-" + ++nModal;
+      idTit = "modal-titulo-" + ++nModal,
+      dialogo = document.createElement("div"),
+      cuerpo = document.createElement("div"),
+      equis = null;
     capa.className = "modal-capa";
-    capa.innerHTML =
-      '<div class="modal modal-' +
-      (op.tam || "normal") +
-      '" role="dialog" aria-modal="true" aria-labelledby="' +
-      idTit +
-      '">' +
-      '<div class="modal-cab"><h2 id="' +
-      idTit +
-      '">' +
-      esc(op.titulo || "") +
-      "</h2>" +
-      '<button type="button" class="btn-icono modal-x" aria-label="' +
-      esc(LP.t("sync.12")) +
-      '">' +
-      IC.cerrar +
-      "</button></div>" +
-      '<div class="modal-cuerpo">' +
-      (op.html || "") +
-      "</div>" +
-      (op.botones && op.botones.length
-        ? '<div class="modal-pie">' +
-          op.botones
-            .map(function (b, i) {
-              return (
-                '<button type="button" class="btn ' +
-                (b.clase || "btn-secundario") +
-                '" data-boton="' +
-                i +
-                '"' +
-                (b.id ? ' id="' + esc(b.id) + '"' : "") +
-                ">" +
-                esc(b.texto) +
-                "</button>"
-              );
-            })
-            .join("") +
-          "</div>"
-        : "") +
-      "</div>";
-    document.getElementById("capa-modales").appendChild(capa);
+    dialogo.className = "modal modal-" + (op.tam || "normal") + (op.compacto ? " modal-compacto" : "");
+    dialogo.setAttribute("role", "dialog");
+    dialogo.setAttribute("aria-modal", "true");
+    dialogo.setAttribute("aria-labelledby", idTit);
+    var titulo = document.createElement("h2");
+    titulo.id = idTit;
+    titulo.textContent = op.titulo || "";
+    cuerpo.className = "modal-cuerpo";
+    cuerpo.innerHTML = op.html || ""; // callers still hand over markup (rule-9 debt, see html-pendiente.json)
+    if (op.compacto) {
+      // compact variant: no header bar; the icon (danger only) and the title live inside the body, before the text
+      cuerpo.insertBefore(titulo, cuerpo.firstChild);
+      if (op.peligro) {
+        var icono = document.createElement("div");
+        icono.className = "icono-peligro";
+        icono.setAttribute("aria-hidden", "true");
+        icono.appendChild(iconoSvg(FORMAS_TOAST.aviso, 20));
+        cuerpo.insertBefore(icono, titulo);
+      }
+      dialogo.appendChild(cuerpo);
+    } else {
+      var cab = document.createElement("div");
+      cab.className = "modal-cab";
+      equis = document.createElement("button");
+      equis.type = "button";
+      equis.className = "btn-icono modal-x";
+      equis.setAttribute("aria-label", LP.t("sync.12"));
+      equis.innerHTML = IC.cerrar;
+      cab.append(titulo, equis);
+      dialogo.append(cab, cuerpo);
+    }
+    if (op.botones && op.botones.length) {
+      var pie = document.createElement("div");
+      pie.className = "modal-pie";
+      op.botones.forEach(function (b, i) {
+        var bt = document.createElement("button");
+        bt.type = "button";
+        bt.className = "btn " + (b.clase || "btn-secundario");
+        bt.setAttribute("data-boton", String(i));
+        if (b.id) bt.id = b.id;
+        bt.textContent = b.texto;
+        pie.appendChild(bt);
+      });
+      dialogo.appendChild(pie);
+    }
+    capa.appendChild(dialogo);
+    if (LP.guia) LP.guia.cerrar(); // a dialog on top of a tour: the tour steps aside (it can be replayed from the header)
+    var capas = document.getElementById("capa-modales");
+    // a dialog still fading out leaves right away: a new one on top never coexists with a ghost of the last one
+    Array.prototype.slice.call(capas.querySelectorAll(".modal-capa.cerrando")).forEach(function (vieja) {
+      vieja.parentNode.removeChild(vieja);
+    });
+    capas.appendChild(capa);
     document.body.classList.add("con-modal");
     var api = {
-      el: capa.querySelector(".modal"),
+      el: dialogo,
       cerrar: function () {
-        if (!capa.parentNode) return;
-        capa.parentNode.removeChild(capa);
+        if (!capa.parentNode || capa.classList.contains("cerrando")) return;
         pilaModales = pilaModales.filter(function (x) {
           return x !== api;
         });
         if (!pilaModales.length) document.body.classList.remove("con-modal");
+        // exit transition, then the element leaves the DOM (immediately with reduced motion)
+        var quitar = function () {
+          if (capa.parentNode) capa.parentNode.removeChild(capa);
+        };
+        if (LP.a11y && LP.a11y.movimientoReducido()) quitar();
+        else {
+          capa.classList.add("cerrando");
+          capa.inert = true; // it is leaving: no second tap or Enter reaches its buttons
+          capa.setAttribute("aria-hidden", "true"); // ...and assistive technology ignores it
+          // ...and a dialog opened right away may reuse its ids: getElementById must find the new one
+          capa.querySelectorAll("[id]").forEach(function (e) {
+            e.removeAttribute("id");
+          });
+          dialogo.addEventListener("transitionend", function (ev) {
+            if (ev.target === dialogo) quitar();
+          });
+          setTimeout(quitar, 230); // --dur-2 (180ms) + 50ms safety
+        }
         if (op.alCerrar) op.alCerrar();
       },
     };
     pilaModales.push(api);
-    capa.querySelector(".modal-x").onclick = api.cerrar;
+    if (equis) equis.onclick = api.cerrar;
     capa.addEventListener("click", function (ev) {
       if (ev.target === capa && !op.fijo) api.cerrar();
     });
@@ -541,6 +575,8 @@ LP.ui = (function () {
       var respondido = false;
       modal({
         titulo: op.titulo || LP.t("app.g"),
+        compacto: true,
+        peligro: !!op.peligro,
         html: '<p class="texto-confirmar">' + esc(texto) + "</p>" + (op.extraHtml || ""),
         botones: [
           {
@@ -571,6 +607,7 @@ LP.ui = (function () {
     return new Promise(function (ok) {
       modal({
         titulo: titulo || LP.t("app.i"),
+        compacto: true,
         html: '<p class="texto-confirmar">' + esc(texto) + "</p>",
         botones: [{ texto: LP.t("app.j"), clase: "btn-primario" }],
         alCerrar: ok,
@@ -579,35 +616,189 @@ LP.ui = (function () {
   }
 
   /* ---------------- Toasts ---------------- */
+  /** Default visible time per type (ms). `op.ms` overrides; accessibility aids double it (LP.a11y.tiempoAviso). */
+  var DURACION_TOAST = { ok: 2500, info: 3500, aviso: 4500, peligro: 6000 };
+  var DURACION_TOAST_DESHACER = 6000;
+  /** Toast icons as SVG shapes, built with DOM calls (no markup strings): [tag, attributes]. */
+  var FORMAS_TOAST = {
+    ok: [["path", { d: "M4 12l5 5L20 6" }]],
+    info: [
+      ["circle", { cx: 12, cy: 12, r: 9 }],
+      ["path", { d: "M12 11v5M12 7.5v.5" }],
+    ],
+    aviso: [
+      ["path", { d: "M12 3l10 18H2z" }],
+      ["path", { d: "M12 10v4M12 17.5v.5" }],
+    ],
+    peligro: [
+      ["circle", { cx: 12, cy: 12, r: 9 }],
+      ["path", { d: "M12 7.5v5M12 16v.5" }],
+    ],
+  };
+  var FORMAS_CERRAR = [["path", { d: "M6 6l12 12M18 6L6 18" }]];
+  function iconoSvg(formas, tam) {
+    var NS = "http://www.w3.org/2000/svg";
+    var s = document.createElementNS(NS, "svg");
+    s.setAttribute("class", "ic");
+    s.setAttribute("width", tam);
+    s.setAttribute("height", tam);
+    s.setAttribute("viewBox", "0 0 24 24");
+    s.setAttribute("fill", "none");
+    s.setAttribute("stroke", "currentColor");
+    s.setAttribute("stroke-width", 2);
+    s.setAttribute("stroke-linecap", "round");
+    s.setAttribute("stroke-linejoin", "round");
+    s.setAttribute("aria-hidden", "true");
+    formas.forEach(function (f) {
+      var e = document.createElementNS(NS, f[0]);
+      Object.keys(f[1]).forEach(function (k) {
+        e.setAttribute(k, f[1][k]);
+      });
+      s.appendChild(e);
+    });
+    return s;
+  }
+  function sinMovimiento() {
+    return !!(
+      (LP.a11y && LP.a11y.movimientoReducido && LP.a11y.movimientoReducido()) ||
+      (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches)
+    );
+  }
+  function boton(clase, texto) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = clase;
+    b.textContent = texto;
+    return b;
+  }
+
+  /**
+   * The ONE toast. Types: ok (default), info, aviso, peligro. Options: grupo (a new toast replaces the previous one of
+   * its group), deshacer (Undo callback, adds a draining progress bar), titulo (bold first line), accion {texto, fn}
+   * (a second button, e.g. "View"), ms (visible time). Tap on the card closes it; hover/touch/focus pauses the timer.
+   */
   function toast(texto, op) {
     op = op || {};
     var cont = document.getElementById("toasts");
+    var tipo = FORMAS_TOAST[op.tipo] ? op.tipo : "ok";
+    var viva = function (x) {
+      return !x.classList.contains("saliendo");
+    };
     if (op.grupo)
       Array.prototype.slice.call(cont.children).forEach(function (x) {
         if (x.getAttribute("data-grupo") === op.grupo) cont.removeChild(x);
       }); // a new one replaces the last of its group
+    var base = op.ms || (op.deshacer ? DURACION_TOAST_DESHACER : DURACION_TOAST[tipo]);
+    var dura = LP.a11y ? LP.a11y.tiempoAviso(base) : base; // with accessibility aids on it lasts twice as long
+    var quieto = sinMovimiento();
+
     var t = document.createElement("div");
     if (op.grupo) t.setAttribute("data-grupo", op.grupo);
-    t.className = "toast " + (op.tipo || "ok");
-    t.setAttribute("role", op.tipo === "peligro" ? "alert" : "status");
-    t.innerHTML =
-      (op.tipo === "peligro" || op.tipo === "aviso" ? IC.alerta : IC.check) +
-      '<span class="toast-texto">' +
-      esc(texto) +
-      "</span>" +
-      (op.deshacer ? '<button type="button" class="toast-deshacer">' + LP.t("app.k") + "</button>" : "");
-    cont.appendChild(t);
-    while (cont.children.length > 3) cont.removeChild(cont.firstChild); // máximo 3 avisos a la vez
+    t.className = "toast " + tipo;
+    t.setAttribute("role", tipo === "peligro" || tipo === "aviso" ? "alert" : "status");
+    var ic = document.createElement("span");
+    ic.className = "toast-ic";
+    ic.appendChild(iconoSvg(FORMAS_TOAST[tipo], 20));
+    var cuerpo = document.createElement("span");
+    cuerpo.className = "toast-cuerpo";
+    if (op.titulo) {
+      var tit = document.createElement("strong");
+      tit.className = "toast-titulo";
+      tit.textContent = op.titulo;
+      cuerpo.appendChild(tit);
+    }
+    var tx = document.createElement("span");
+    tx.className = "toast-texto";
+    tx.textContent = texto;
+    cuerpo.appendChild(tx);
+    t.appendChild(ic);
+    t.appendChild(cuerpo);
+
+    var tempo = { id: 0, desde: 0, resta: dura };
     var quitar = function () {
-      if (t.parentNode) t.parentNode.removeChild(t);
+      if (!t.parentNode || !viva(t)) return;
+      clearTimeout(tempo.id);
+      if (quieto) {
+        t.parentNode.removeChild(t);
+        return;
+      }
+      t.classList.add("saliendo");
+      setTimeout(function () {
+        if (t.parentNode) t.parentNode.removeChild(t);
+      }, 150);
     };
-    if (op.deshacer)
-      t.querySelector(".toast-deshacer").onclick = function () {
+    var arrancar = function () {
+      tempo.desde = Date.now();
+      tempo.id = setTimeout(quitar, tempo.resta);
+      t.classList.remove("en-pausa");
+    };
+    var pausar = function () {
+      if (!tempo.id || !viva(t)) return;
+      clearTimeout(tempo.id);
+      tempo.id = 0;
+      tempo.resta = Math.max(400, tempo.resta - (Date.now() - tempo.desde));
+      t.classList.add("en-pausa");
+    };
+    var reanudar = function () {
+      if (!tempo.id && viva(t) && t.parentNode) arrancar();
+    };
+
+    if (op.accion && op.accion.fn) {
+      var a = boton("toast-accion", op.accion.texto);
+      a.onclick = function () {
+        quitar();
+        op.accion.fn();
+      };
+      t.appendChild(a);
+    }
+    if (op.deshacer) {
+      var d = boton("toast-deshacer", LP.t("app.k"));
+      d.onclick = function () {
         quitar();
         op.deshacer();
       };
-    var dura = op.ms || (op.deshacer ? 6000 : 3000);
-    setTimeout(quitar, LP.a11y ? LP.a11y.tiempoAviso(dura) : dura); // con ayudas de accesibilidad encendidas dura el doble
+      t.appendChild(d);
+    }
+    if (tipo === "aviso" || tipo === "peligro" || base >= 5000) {
+      var x = boton("toast-cerrar", "");
+      x.setAttribute("aria-label", LP.t("toast.cerrar"));
+      x.appendChild(iconoSvg(FORMAS_CERRAR, 18));
+      t.appendChild(x);
+    }
+    if (op.deshacer && !quieto) {
+      var barra = document.createElement("span");
+      barra.className = "toast-barra";
+      barra.style.animationDuration = dura + "ms";
+      t.appendChild(barra);
+    }
+    t.addEventListener("click", function (e) {
+      if (e.target.closest && e.target.closest(".toast-deshacer, .toast-accion")) return;
+      quitar();
+    });
+    ["pointerenter", "focusin"].forEach(function (n) {
+      t.addEventListener(n, pausar);
+    });
+    ["pointerleave", "focusout"].forEach(function (n) {
+      t.addEventListener(n, reanudar);
+    });
+
+    // While a modal is open its buttons sit at the bottom (or are a bottom sheet): the stack goes to the top instead.
+    cont.classList.toggle("sobre-modal", document.body.classList.contains("con-modal"));
+    cont.appendChild(t);
+    var vivas = Array.prototype.filter.call(cont.children, viva);
+    while (vivas.length > 3) {
+      // at most 3 at a time: the oldest leaves
+      var viejo = vivas.shift();
+      viejo.classList.add("saliendo");
+      if (quieto) cont.removeChild(viejo);
+      else
+        (function (v) {
+          setTimeout(function () {
+            if (v.parentNode) v.parentNode.removeChild(v);
+          }, 150);
+        })(viejo);
+    }
+    arrancar();
   }
 
   /**
@@ -629,7 +820,6 @@ LP.ui = (function () {
       {
         tipo: "peligro",
         grupo: "servidor",
-        ms: 7000,
       }
     );
   }
@@ -678,6 +868,8 @@ LP.ui = (function () {
     pintarMenu(p.menu || r.nombre);
     var cont = document.getElementById("contenido");
     var nuevo = cont.cloneNode(false); // contenedor limpio: sin oyentes viejos
+    var animar = !(LP.a11y && LP.a11y.movimientoReducido());
+    if (animar) nuevo.classList.add("entrando");
     cont.parentNode.replaceChild(nuevo, cont);
     document.body.setAttribute("data-pantalla", r.nombre);
     try {
@@ -689,6 +881,13 @@ LP.ui = (function () {
     }
     document.getElementById("principal").scrollTop = 0;
     window.scrollTo(0, 0);
+    if (animar)
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          nuevo.classList.remove("entrando");
+        });
+      });
+    LP.guia.alMostrar(r.nombre);
   }
   /** Vuelve a dibujar la pantalla actual (después de guardar algo). */
   function refrescar() {
@@ -779,33 +978,6 @@ LP.ui = (function () {
       } else o[i.name] = i.value;
     });
     return o;
-  }
-  /** Muestra un error junto a un campo. */
-  function errorCampo(el, nombre, texto) {
-    var i = el.querySelector('[name="' + nombre + '"]');
-    if (!i) return;
-    var c = i.closest(".campo") || i.parentNode;
-    c.classList.add("con-error");
-    var e = c.querySelector(".error-campo");
-    if (!e) {
-      e = document.createElement("div");
-      e.className = "error-campo";
-      c.appendChild(e);
-    }
-    e.textContent = texto;
-    try {
-      i.focus();
-    } catch (er) {
-      /* nada */
-    }
-  }
-  function limpiarErrores(el) {
-    el.querySelectorAll(".con-error").forEach(function (c) {
-      c.classList.remove("con-error");
-    });
-    el.querySelectorAll(".error-campo").forEach(function (e) {
-      e.parentNode.removeChild(e);
-    });
   }
 
   /* ---------------- Arranque ---------------- */
@@ -911,8 +1083,6 @@ LP.ui = (function () {
     opciones: opciones,
     nombreCamion: nombreCamion,
     leerForm: leerForm,
-    errorCampo: errorCampo,
-    limpiarErrores: limpiarErrores,
     elegirVendedor: elegirVendedor,
     iniciar: iniciar,
   };

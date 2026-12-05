@@ -65,10 +65,23 @@ module.exports = [
     cubre: "Punto de venta: menú y cajón, modos de captura, editor de renglones, cobro, pantalla angosta",
   },
   {
+    nombre: "guia",
+    tipo: "navegador",
+    cmd: P + "e2e_guia.mts index",
+    cubre:
+      "Primeros pasos en Inicio (tarjeta, ocultar, volver a mostrar) y recorridos guiados de Punto de Venta y Catálogo",
+  },
+  {
     nombre: "ayuda-catalogo",
     tipo: "navegador",
     cmd: P + "e2e_ayuda_catalogo.mts",
     cubre: 'Botones "?" del editor de producto y del margen en Configuración: qué es cada dato y con qué se conecta',
+  },
+  {
+    nombre: "vacios",
+    tipo: "navegador",
+    cmd: P + "e2e_vacios.mts",
+    cubre: 'Pantallas vacías amables, botones "?" de ayuda y errores de campo junto al campo (sin aviso emergente)',
   },
   {
     nombre: "avisos",
@@ -77,6 +90,14 @@ module.exports = [
     cmd: P + "e2e_avisos.mts",
     cubre:
       "Avisos cuando una acción no hace nada: ticket vacío en el punto de venta, formularios de cliente y producto incompletos",
+  },
+  {
+    nombre: "movimiento",
+    tipo: "navegador",
+    humo: true,
+    cmd: P + "e2e_movimiento.mts",
+    cubre:
+      "Movimiento: diálogos que entran y salen, confirmaciones compactas, cambio de pantalla y 'reducir movimiento'",
   },
   {
     nombre: "login",

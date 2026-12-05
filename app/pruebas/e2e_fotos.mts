@@ -79,7 +79,7 @@ async function contexto(nav: Browser, errores: string[], urlHttp = false): Promi
   await ctx.addInitScript(
     SEMILLA_REAL +
       IDIOMA_ES +
-      "window.LP_SIN_SPLASH = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_LOGIN = true;" +
+      "window.LP_SIN_SPLASH = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true; window.LP_SIN_LOGIN = true;" +
       (urlHttp ? "" : " window.LP_SIN_SW = true;")
   );
   const pg = await ctx.newPage();

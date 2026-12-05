@@ -294,6 +294,7 @@
     pintarCamiones();
     pintarLineas();
     pintarResultados();
+    ayudasPago();
     enlazar();
     if (entrando) {
       entrando = false;
@@ -480,6 +481,20 @@
     );
   }
 
+  /** "?" help next to the payment method and the amount collected now (built with DOM calls). */
+  function ayudasPago() {
+    var metodos = raiz.querySelector("#pos-metodos"),
+      recibido = raiz.querySelector("#pos-recibido-etq");
+    if (metodos) {
+      var etq = document.createElement("span");
+      etq.className = "etiqueta";
+      etq.textContent = LP.t("pos.r");
+      metodos.before(etq);
+      ui.ayudaEn(etq, "posMetodo");
+    }
+    if (recibido) ui.ayudaEn(recibido, "posAhora");
+  }
+
   function pintarCliente() {
     var c = cliente() || { id: "CL-0000", nombre: LP.t("pos.33"), direccion: "", zona: "", formaPago: "" };
     var saldo = D.saldoCliente(c.id),
@@ -584,9 +599,8 @@
     raiz.querySelector("#pos-cuenta").textContent =
       voc("producto", { plural: true, mayus: true }) + " " + LP.t("pos.17") + b.lineas.length + ")";
     if (!b.lineas.length) {
-      el.innerHTML = ui.vacio(
-        LP.t("pos.18"),
-        LP.t("pos.19") + " " + voc("producto", { art: "un" }) + " " + LP.t("pos.1a")
+      el.replaceChildren(
+        LP.comun.vacio({ icono: "recibo", titulo: LP.t("vacio.ticket.t"), texto: LP.t("vacio.ticket.x") })
       );
     } else {
       el.innerHTML = b.lineas.map(lineaHtml).join("");
@@ -701,14 +715,11 @@
           agregarPorToque({ producto: p, variante: activas[0] });
         else LP.comun.selectorVariante(p, { clienteId: b.clienteId, alAgregar: agregarLinea });
       },
-      vacioHtml: function (q) {
-        return ui.vacio(
-          q
-            ? LP.t("com.h") + " " + voc("producto", { plural: true }) + " " + LP.t("pos.1m") + q + "”"
-            : LP.t("com.h") + " " + voc("producto", { plural: true }),
-          LP.t("com.j") + " " + voc("producto", { art: "el" }) + " " + LP.t("pos.1n"),
-          '<a class="btn" href="#/catalogo/nuevo">+ ' + esc(voc.nuevo("producto")) + "</a>"
-        );
+      vacioNuevo: {
+        icono: "caja",
+        titulo: LP.t("vacio.pos.t"),
+        texto: LP.t("vacio.pos.x"),
+        accion: { texto: "+ " + voc.nuevo("producto"), href: "#/catalogo/nuevo" },
       },
       htmlProducto: function (ps) {
         return (
@@ -1241,7 +1252,7 @@
           // the page behind the dialog is inert until 18-accesibilidad.js lifts it (a moment after the dialog goes), so retry briefly
           var fila = raiz && raiz.isConnected ? raiz.querySelector('.lt-fila[data-i="' + i + '"] .lt-abrir') : null;
           var vuelta = fila || (raiz && raiz.isConnected && raiz.querySelector("#pos-q"));
-          if (!vuelta || document.querySelector(".modal-capa")) return;
+          if (!vuelta || document.querySelector(".modal-capa:not(.cerrando)")) return;
           try {
             vuelta.focus({ preventScroll: true });
           } catch (e) {
@@ -1254,6 +1265,7 @@
     var cajasEl = m.el.querySelector("#le-cajas"),
       precioEl = m.el.querySelector("#le-precio"),
       subEl = m.el.querySelector("#le-sub");
+    ui.ayudaEn(precioEl.closest(".campo").previousElementSibling, "posPrecio");
     [cajasEl, precioEl].forEach(function (c) {
       c.addEventListener("focus", function () {
         try {
@@ -1299,17 +1311,20 @@
 
     function guardar() {
       var n = U.aEntero(cajasEl.value);
+      LP.comun.limpiarErrores(m.el);
       if (!n || n < 1) {
-        ui.toast(LP.t("com.1c") + " " + voc("unidad", { plural: true }) + " " + LP.t("com.1d"), { tipo: "aviso" });
-        cajasEl.focus();
+        LP.comun.marcarError(
+          cajasEl,
+          LP.t("com.1c") + " " + voc("unidad", { plural: true }) + " " + LP.t("com.1d"),
+          cajasEl.closest(".cant-grande").parentNode
+        );
         return false;
       }
       var precio = l.precio;
       if (editable) {
         precio = U.aCentavos(precioEl.value);
         if (precio === null || precio <= 0) {
-          precioEl.focus();
-          ui.toast(LP.t("com.10") + " " + voc("unidad") + ".", { tipo: "aviso" });
+          LP.comun.marcarError(precioEl, LP.t("com.10") + " " + voc("unidad") + ".");
           return false;
         }
       }

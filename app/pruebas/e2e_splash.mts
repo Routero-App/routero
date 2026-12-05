@@ -47,7 +47,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
 
   const pagina = async (
     vista: [number, number] = [1194, 834],
-    init = "window.LP_SIN_SW = true; window.LP_SIN_LOGIN = true; window.LP_SIN_ASISTENTE = true;",
+    init = "window.LP_SIN_SW = true; window.LP_SIN_LOGIN = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true;",
     k: { reducedMotion?: "reduce" } = {}
   ): Promise<{ ctx: BrowserContext; pg: Page }> => {
     const ctx = await nav.newContext({ viewport: { width: vista[0], height: vista[1] }, ...k });
@@ -113,7 +113,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   // 3) start-up error: it leaves at once so as not to cover it
   ({ ctx, pg } = await pagina(
     undefined,
-    "window.LP_SIN_SW = true; window.LP_SIN_LOGIN = true; window.LP_SIN_ASISTENTE = true;"
+    "window.LP_SIN_SW = true; window.LP_SIN_LOGIN = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true;"
   ));
   await pg.goto(url, { waitUntil: "commit" });
   await pg.waitForSelector("#splash", { state: "attached" });
@@ -137,7 +137,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   // 5) LP_SIN_SPLASH
   ({ ctx, pg } = await pagina(
     undefined,
-    "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_LOGIN = true; window.LP_SIN_ASISTENTE = true;"
+    "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_LOGIN = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true;"
   ));
   await pg.goto(url);
   await pg.waitForSelector("body.listo");

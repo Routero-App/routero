@@ -82,7 +82,7 @@
       return;
     }
     navigator.clipboard.writeText(texto).then(function () {
-      ui.toast(LP.t("cat.6"));
+      ui.toast(LP.t("cat.6"), { tipo: "info" });
     }, copiaManual);
   }
 
@@ -150,12 +150,11 @@
             return "#/catalogo/" + x.p.id + "?v=" + encodeURIComponent(x.v.id);
           }
         : undefined,
-      vacioHtml: function () {
-        return ui.vacio(
-          LP.t("com.h") + " " + LP.voc("producto", { plural: true }) + " " + LP.t("cli.1l"),
-          LP.t("fx.cambieBusqueda", { x: LP.voc("producto", { art: "un" }) }),
-          '<a class="btn btn-primario" href="#/catalogo/nuevo">+ ' + esc(LP.voc.nuevo("producto")) + "</a>"
-        );
+      vacioNuevo: {
+        icono: "caja",
+        titulo: LP.t("vacio.cat.t"),
+        texto: LP.t("vacio.cat.x"),
+        accion: { texto: "+ " + LP.voc.nuevo("producto"), href: "#/catalogo/nuevo" },
       },
       htmlProducto: function (ps) {
         return (
@@ -687,7 +686,7 @@
         v.precio = D.precioSugerido(v.costo);
         v.sinPrecio = false;
         pintarVariantes();
-        ui.toast(LP.t("cat.1l") + " " + U.dinero(v.precio));
+        ui.toast(LP.t("cat.1l") + " " + U.dinero(v.precio), { tipo: "info" });
       } else if (a === "borrar-var") {
         var vb = p.variantes[i];
         if (vb.id && D.varianteConVentas(vb.id)) {
@@ -745,14 +744,14 @@
             el.querySelector("#pf-foto").value = "";
           }
           refrescar();
-          ui.toast(LP.t("cat.1p"));
+          ui.toast(LP.t("cat.1p"), { tipo: "info" });
         } else {
           LP.fotos.elegir(
             function (d) {
               dueno.foto = d;
               delete dueno.fotoQuitada;
               refrescar();
-              ui.toast(LP.t("cat.1q"));
+              ui.toast(LP.t("cat.1q"), { tipo: "info" });
             },
             function (e) {
               ui.avisar(e.message, LP.t("fotos.1"));
@@ -781,19 +780,15 @@
       if (selCat.value === "__nueva") el.querySelector("#pf-cat-nueva").focus();
     });
 
-    function revisar() {
-      ui.toast(LP.t("form.revisar"), { tipo: "aviso", grupo: "form-revisar" });
-    }
     function guardar() {
       // pasa lo escrito en los chips sin Enter
-      ui.limpiarErrores(el);
+      LP.comun.limpiarErrores(el);
       p.nombre = el.querySelector("#pf-nombre").value.trim();
       p.categoria = selCat.value === "__nueva" ? el.querySelector("#pf-cat-nueva").value.trim() : selCat.value;
       p.notas = el.querySelector("#pf-notas").value.trim();
       var foto = el.querySelector("#pf-foto").value.trim();
       if (foto && !urlFoto(foto)) {
-        ui.errorCampo(el, "fotoUrl", LP.t("cat.20"));
-        revisar();
+        LP.comun.errorCampo(el, "fotoUrl", LP.t("cat.20"));
         return;
       }
       p.fotoUrl = urlFoto(foto);
@@ -803,18 +798,15 @@
       });
       p.aplicaSodaTax = el.querySelector("#pf-soda").checked;
       if (!p.nombre) {
-        ui.errorCampo(el, "nombre", LP.t("cat.21"));
-        revisar();
+        LP.comun.errorCampo(el, "nombre", LP.t("cat.21"));
         return;
       }
       if (!p.categoria) {
-        ui.errorCampo(el, "categoria", LP.t("cat.22"));
-        revisar();
+        LP.comun.errorCampo(el, "categoria", LP.t("cat.22"));
         return;
       }
       var cp = LP.campos.leer(el, "productos", p.campos); // campos personalizados (valores por id del campo; ver js/28-campos.js)
       if (cp.error) {
-        revisar();
         return;
       }
       if (Object.keys(cp.valores).length || p.campos) p.campos = cp.valores;

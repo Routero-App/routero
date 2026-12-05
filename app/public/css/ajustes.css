@@ -6,62 +6,6 @@
    ver docs/archivo/2026-11/REVISION.md (documento histórico).
    ===================================================================== */
 
-/* 1. Avisos flotantes (toasts): estaban arriba al centro y tapaban el título,
-      el buscador del Punto de Venta y la cabecera de los modales. Ahora salen
-      ABAJO, en la zona de trabajo, sin tapar el botón COBRAR (que está a la derecha). */
-.toasts {
-  top: auto;
-  bottom: 24px;
-  left: calc(var(--ancho-barra) + 24px);
-  transform: none;
-  /* que terminen antes de la columna derecha del Punto de Venta (botón COBRAR) */
-  max-width: min(520px, calc((100vw - var(--ancho-barra)) * 0.57 - 40px));
-}
-body.barra-oculta .toasts {
-  left: 24px;
-  max-width: min(520px, calc(100vw * 0.57 - 40px));
-}
-/* Con un modal abierto, abajo están sus botones (Guardar, Imprimir…): el aviso va arriba */
-#capa-modales:not(:empty) ~ .toasts,
-#capa-modales:has(.modal) ~ .toasts {
-  top: 16px;
-  bottom: auto;
-  left: 50%;
-  transform: translateX(-50%);
-  max-width: min(560px, calc(100vw - 24px));
-}
-@media (max-width: 1023px) {
-  /* iPad vertical (744–1023 px): sin barra inferior, el aviso va limpio abajo centrado */
-  .toasts {
-    left: 16px;
-    right: 16px;
-    max-width: none;
-    bottom: calc(20px + env(safe-area-inset-bottom));
-    align-items: center;
-  }
-  #capa-modales:not(:empty) ~ .toasts,
-  #capa-modales:has(.modal) ~ .toasts {
-    left: 12px;
-    right: 12px;
-    transform: none;
-    max-width: none;
-    top: 12px;
-    bottom: auto;
-  }
-  .toast {
-    max-width: 560px;
-    width: 100%;
-  }
-}
-@media (max-width: 743px) {
-  /* Teléfono (≤ 743 px): encima de la barra inferior y del botón COBRAR flotante */
-  .toasts {
-    left: 12px;
-    right: 12px;
-    bottom: calc(136px + env(safe-area-inset-bottom));
-  }
-}
-
 /* 2. Objetivo táctil ≥ 44 px (SPEC §0) en controles que medían 32–42 px. */
 .segmentado button {
   min-height: 44px !important;
@@ -262,9 +206,6 @@ fieldset {
 }
 :root[data-tema="oscuro"] .parada.no_entregado {
   background: #3b1616;
-}
-:root[data-tema="oscuro"] .toast {
-  background: #2b3541;
 }
 :root[data-tema="oscuro"] .vista-recibo {
   background: #0b1016;

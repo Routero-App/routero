@@ -310,7 +310,7 @@ prueba(
     sesion(LP, perfil(["ver:ventas", "ver:clientes"], "todas"));
     lanza(function () {
       D.registrarPago({ clienteId: "CL-0000", monto: 100 });
-    }, "no puede registrar cobros");
+    }, "no puede recibir cobros");
     // con alcance todas se cobra lo más viejo primero, como siempre
     sesion(LP, perfil(["ver:ventas", "cobro:registrar"], "todas"));
     igual(

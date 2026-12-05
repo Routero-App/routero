@@ -287,7 +287,7 @@ prueba("Material de prueba: genérico, local, marcado demo, sin operaciones ni n
   );
   assert.equal(D.cola().ops.length, 0, "ninguna operación para el servidor");
   assert.deepEqual(json(D.cola().soloLocal), {});
-  assert.equal(m.S.texto(), "Sincronizado");
+  assert.equal(m.S.texto(), "Al día");
   assert.equal(D.config().numeracion.proximoTicket, 1001, "no consume la numeración real");
   assert.equal(D.config().numeracion.proximoRecibo, 1001);
   var nombres = D.productos()
@@ -573,10 +573,10 @@ prueba("Modo local (sin sesión): semilla de La Popular en memoria y demostraci�
 });
 
 prueba(
-  'El indicador de sincronización no dice "Sincronizado" si hay cambios que solo viven en el dispositivo',
+  'El indicador de sincronización no dice "Al día" si hay cambios que solo viven en el dispositivo',
   async function () {
     var m = await abrirEmpresa(EA, "Alfa");
-    assert.equal(m.S.texto(), "Sincronizado");
+    assert.equal(m.S.texto(), "Al día");
     m.S.soloLocal("producto");
     assert.match(m.S.texto(), /solo en este dispositivo: 1/);
   }

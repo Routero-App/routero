@@ -749,7 +749,7 @@ export async function correr(nombre: string, url: string, nav: Browser): Promise
     );
     assert.match(cid, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
     await pg.waitForFunction(
-      () => LP.syncEntidad.cuentas().pendientes === 0 && LP.syncEntidad.texto() === "Sincronizado",
+      () => LP.syncEntidad.cuentas().pendientes === 0 && LP.syncEntidad.texto() === "Al día",
       undefined,
       { timeout: 8000 }
     );
@@ -764,9 +764,9 @@ export async function correr(nombre: string, url: string, nav: Browser): Promise
     );
     assert.equal(await pg.evaluate((id) => LP.datos.cliente(id).version, cid), 1);
     assert.ok(falso.llamadas.some((c) => c[1].endsWith("routero_cambios_desde")));
-    await expect(pg.locator("#sync-chip")).toHaveText("Sincronizado");
+    await expect(pg.locator("#sync-chip")).toHaveText("Al día");
     paso(
-      "Cola por entidad: un cliente nuevo se envía con routero_aplicar (versión 0, UUID), se lee con routero_cambios_desde y queda 'Sincronizado'"
+      "Cola por entidad: un cliente nuevo se envía con routero_aplicar (versión 0, UUID), se lee con routero_cambios_desde y queda 'Al día'"
     );
     // online-only: the session lives in sessionStorage, the data only in memory, nothing in localStorage or IndexedDB
     const dondeVive = await pg.evaluate(async () => ({

@@ -3364,22 +3364,6 @@ button.fila-lista {
   }
 }
 
-/* Shimmer for list placeholders (no screen uses it yet: there is no first-sync hook) */
-@keyframes brillo {
-  from {
-    background-position: 200% 0;
-  }
-  to {
-    background-position: -200% 0;
-  }
-}
-.esqueleto {
-  background: linear-gradient(90deg, var(--borde-suave) 25%, var(--fondo) 50%, var(--borde-suave) 75%);
-  background-size: 200% 100%;
-  animation: brillo 1.4s linear infinite;
-  border-radius: var(--r2);
-}
-
 /* ---- Marca y asistente de primera vez (js/05-marca.js, js/14-asistente.js) ---- */
 #marca-logo {
   display: block;
@@ -3831,6 +3815,8 @@ button.fila-lista {
   .guia-entra {
     animation: none;
   }
+}
+
 /* ---------------- Friendly empty states (LP.comun.vacio) ---------------- */
 .vacio-amable .vacio-icono {
   display: block;

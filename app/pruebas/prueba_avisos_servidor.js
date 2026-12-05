@@ -111,13 +111,13 @@ function texto(t) {
     var t = a.toasts.children[0];
     assert.match(t.className, /peligro/);
     assert.equal(t.getAttribute("role"), "alert");
-    assert.match(texto(t), /subscription is read-only, so this change was not saved/);
+    assert.match(texto(t), /Read-only plan: change not saved/);
     assert.ok(!/Subscription is read-only\. View/.test(texto(t)), "the raw server text is not shown");
   });
   await prueba("avisoServidor: the same message in Spanish", function () {
     var a = cargarApp("es");
     a.LP.ui.avisoServidor(new Error("Subscription is read-only. View, export and account deletion remain available."));
-    assert.match(texto(a.toasts.children[0]), /suscripción está en solo lectura/);
+    assert.match(texto(a.toasts.children[0]), /Plan en solo lectura/);
   });
   await prueba("avisoServidor: any other rejection says 'Could not save to Routero: <server message>'", function () {
     var a = cargarApp("en");

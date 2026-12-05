@@ -138,6 +138,9 @@ export function sesionCheckout(d, appUrl, terminos) {
     // Stripe Tax: sales tax is added on top of the price where Routero is registered. It needs the full billing address;
     // business customers can add a tax ID for their invoice.
     automatic_tax: { enabled: "true" }, billing_address_collection: "required", tax_id_collection: { enabled: "true" },
+    // Routero bills companies: Checkout always asks the legal business name (it goes on the invoice and the customer);
+    // the person's own name is optional.
+    name_collection: { business: { enabled: "true" }, individual: { enabled: "true", optional: "true" } },
     integration_identifier: INTEGRATION_ID,
     metadata: md, subscription_data: { metadata: md, description: "Routero " + d.plan_id + " (" + d.ciclo + ")" }
   };

@@ -70,5 +70,13 @@
     "input[type=\"checkbox\"]",
     "a[href], button:not([disabled]), input:not([disabled]):not([type=\"hidden\"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex=\"-1\"])"
   ],
-  "28-personalizar.js": ["del"]
+  "28-personalizar.js": ["del"],
+  "10-guia.js": [
+    "tarjeta guia-inicio",
+    "sub guia-inicio-progreso",
+    "btn-texto guia-inicio-ocultar",
+    "a.chip[href='#/config/importar-productos']",
+    ".parada [data-a='entregado']",
+    ".parada [data-a='estado']"
+  ]
 }

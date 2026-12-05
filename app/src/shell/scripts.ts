@@ -23,6 +23,7 @@ export const SCRIPTS: readonly string[] = [
   "js/recibo.js",
   "js/10-app.js",
   "js/11-comunes.js",
+  "js/10-guia.js",
   "js/12-impresion.js",
   "js/12-impresion-sistema.js",
   "js/13-lista.js",

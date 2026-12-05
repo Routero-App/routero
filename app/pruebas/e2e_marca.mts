@@ -31,7 +31,7 @@ async function nuevo(
   await ctx.addInitScript(
     SEMILLA_REAL +
       IDIOMA_ES +
-      "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_LOGIN = true;" +
+      "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_LOGIN = true; window.LP_SIN_GUIA = true;" +
       (conAsistente ? "" : " window.LP_SIN_ASISTENTE = true;")
   );
   await rutasFotos(ctx);
@@ -134,7 +134,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
 
   // empty catalog → add 1 product → sell
   await ir("catalogo");
-  await expect(pg.locator("#li-res")).toContainText("No hay productos");
+  await expect(pg.locator("#li-res")).toContainText("Tu catálogo está vacío");
   await ir("catalogo/nuevo");
   await pg.fill("#pf-nombre", "Agua Sol");
   await pg.click("button[data-a=agregar-una]");

@@ -222,7 +222,7 @@ async function runLive(kind: string, url: string, browser: Browser, lang: string
       location.hash = "#/plan?pago=listo";
     });
     await expect(pg.locator(".toast").first()).toBeVisible();
-    await expect(pg.locator(".toast").first()).toContainText(lang === "en" ? "payment" : "pago");
+    await expect(pg.locator(".toast").first()).toContainText(lang === "en" ? "Payment received" : "Pago recibido");
     await pg.evaluate(() => {
       location.hash = "#/plan/billing";
     });

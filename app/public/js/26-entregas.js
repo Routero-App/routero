@@ -187,16 +187,21 @@
         })
         .join("") +
       "</div>";
-    if (!todas.length)
-      h +=
-        '<div class="tarjeta mt">' +
-        ui.vacio(
-          LP.t("ent.f"),
-          LP.t("ent.g"),
-          '<a class="btn btn-primario" href="#/pos/nueva">' + LP.t("ini.1") + "</a>"
-        ) +
-        "</div>";
     el.innerHTML = h;
+    el.prepend(LP.comun.filaAyudas([["entEstados", LP.t("ayuda.entEstados.t")]]));
+    if (!todas.length) {
+      var tarjetaVacia = document.createElement("div");
+      tarjetaVacia.className = "tarjeta mt";
+      tarjetaVacia.append(
+        LP.comun.vacio({
+          icono: "camion",
+          titulo: LP.t("vacio.ent.t"),
+          texto: LP.t("vacio.ent.x"),
+          accion: { texto: LP.t("ini.1"), href: "#/pos/nueva" },
+        })
+      );
+      el.append(tarjetaVacia);
+    }
     enlazar(el);
   }
 
@@ -296,13 +301,18 @@
               return cabecera + parada(v, i, paradas.length, true);
             })
             .join("") + (LP.bases ? LP.bases.tarjetaRuta(cfg, camionActual, "estacionamiento") : "")
-        : ui.vacio(
-            camiones.length ? LP.t("ent.h") : LP.t("ent.i"),
-            camiones.length
-              ? LP.t("ent.j")
-              : LP.t("ent.k") + " " + LP.voc("vehiculo", { art: "un" }) + " " + LP.t("ent.l")
-          )) +
+        : "") +
       "</div>";
+    el.prepend(LP.comun.filaAyudas([["entEstados", LP.t("ayuda.entEstados.t")]]));
+    if (!paradas.length)
+      el.querySelector("[data-ruta-vista]").append(
+        LP.comun.vacio({
+          icono: "camion",
+          titulo: camiones.length ? LP.t("vacio.ruta.t") : LP.t("vacio.rutaNoTruck.t"),
+          texto: camiones.length ? LP.t("vacio.ruta.x") : LP.t("vacio.rutaNoTruck.x"),
+          accion: camiones.length ? null : { texto: LP.t("vacio.rutaNoTruck.a"), href: "#/config" },
+        })
+      );
   }
 
   function parada(v, i, n, modoChofer) {
@@ -571,7 +581,7 @@
       try {
         D.actualizarEntrega(v.id, cambios); // en memoria; la operación sale al servidor en el momento
       } catch (err) {
-        ui.toast(LP.t("ent.evidencia_error"), { tipo: "aviso" });
+        ui.toast(LP.t("ent.evidencia_error"), { tipo: "peligro" });
         return false;
       }
       ui.toast(LP.t("ent.entregadoToast", { ticket: v.ticket }));

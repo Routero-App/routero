@@ -104,8 +104,8 @@ async function correr(url: string, nav: Browser): Promise<void> {
   }
 
   for (const [motivo, texto] of [
-    ["cuenta", "This account has already used its free trial"],
-    ["ip", "Free trials from this network have reached their limit"],
+    ["cuenta", "This account already used its free trial"],
+    ["ip", "Free trials from this network are used up"],
   ] as const) {
     const f2 = new Falso({}, {});
     f2.sinPrueba = motivo;
@@ -120,7 +120,7 @@ async function correr(url: string, nav: Browser): Promise<void> {
     const dialogo = pg.locator('[role="dialog"]');
     await expect(dialogo).toContainText("No free trial available");
     await expect(dialogo).toContainText(texto);
-    await expect(dialogo).toContainText("read-only until you choose a plan");
+    await expect(dialogo).toContainText("read-only until you pick a plan");
     assert.ok(f2.llamadas.some((c) => c[1].endsWith("routero_prueba_disponible")));
     assert.equal(creadas().length, 0, "the question comes before the company");
     // "Not now": session kept, no company, the "create a company" screen with the name kept

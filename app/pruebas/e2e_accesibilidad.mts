@@ -46,7 +46,7 @@ const RUTAS = [
   "config",
 ];
 const INIT =
-  "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_LOGIN = true; window.LP_SIN_LEGAL = true;";
+  "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true; window.LP_SIN_LOGIN = true; window.LP_SIN_LEGAL = true;";
 
 type Ajustes = Record<string, boolean | number> | null;
 type Vista = [number, number];
@@ -69,6 +69,8 @@ interface Violacion {
 }
 
 async function axeCorrer(pg: Page): Promise<Violacion[]> {
+  // let entry transitions finish first: axe reads the colors as painted, and a dialog still fading in reads as no contrast
+  await pg.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
   await pg.evaluate(fs.readFileSync(AXE, "utf-8"));
   return pg.evaluate(async (tags) => {
     const r = await axe.run(document, { preload: false, runOnly: { type: "tag", values: tags } });
@@ -429,7 +431,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
 
   // ---------------------------------------------------------------- 3) reduce motion
   const INIT_MOV =
-    "window.LP_SIN_SW = true; window.LP_SIN_LOGIN = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_LEGAL = true;";
+    "window.LP_SIN_SW = true; window.LP_SIN_LOGIN = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true; window.LP_SIN_LEGAL = true;";
   {
     const { ctx, pg } = await pagina(undefined, null, INIT_MOV);
     await pg.goto(url, { waitUntil: "commit" });
@@ -631,11 +633,8 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
       );
     }
     await pg.keyboard.press("Escape");
-    await pg.waitForTimeout(120);
-    assert.ok(
-      (await pg.evaluate(() => document.querySelectorAll(".modal-capa").length)) === 1 &&
-        !(await pg.evaluate(() => document.querySelector(".modal-capa")!.hasAttribute("inert")))
-    );
+    await pg.waitForFunction(() => document.querySelectorAll(".modal-capa").length === 1); // the exit transition ends first
+    assert.ok(!(await pg.evaluate(() => document.querySelector(".modal-capa")!.hasAttribute("inert"))));
     await pg.keyboard.press("Escape");
     await pg.waitForSelector(".modal", { state: "detached" });
     await ctx.close();

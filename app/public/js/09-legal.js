@@ -221,7 +221,7 @@ LP.legal = (function () {
     try {
       await sincronizarPendientes();
     } catch (e) {
-      if (LP.ui) LP.ui.toast(LP.t("leg.q"), { tipo: "aviso" });
+      if (LP.ui) LP.ui.toast(LP.t("leg.q"), { tipo: "info" });
     }
   }
   function sincronizarPendientes() {

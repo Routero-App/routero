@@ -117,7 +117,7 @@ async function recorridoIngles(nav: Browser, url: string, ancho: number, paso: P
   const ctx = await nav.newContext({ viewport: { width: ancho, height: ancho > 800 ? 834 : 844 } });
   await ctx.addInitScript(
     SEMILLA_REAL +
-      "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_LOGIN = true; window.LP_SEMILLA_EJEMPLO = 4242;"
+      "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true; window.LP_SIN_LOGIN = true; window.LP_SEMILLA_EJEMPLO = 4242;"
   );
   await rutasFotos(ctx);
   const pg = await ctx.newPage();
@@ -519,7 +519,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   let ctx = await nav.newContext({ viewport: { width: 1194, height: 834 } });
   await ctx.addInitScript(
     SEMILLA_REAL +
-      "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_LOGIN = true;"
+      "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true; window.LP_SIN_LOGIN = true;"
   );
   await rutasFotos(ctx);
   let pg = await ctx.newPage();

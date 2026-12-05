@@ -126,7 +126,7 @@ export class Recorrido {
         const modal = document.querySelector(
           "#capa-modales .modal-cuerpo, #capa-modales [role=dialog]"
         ) as HTMLElement | null;
-        const errores = [...document.querySelectorAll(".error-campo")]
+        const errores = [...document.querySelectorAll(".campo-error")]
           .map((e) => (e.textContent || "").trim())
           .filter(Boolean);
         return (

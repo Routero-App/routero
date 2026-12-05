@@ -68,7 +68,7 @@ class Prueba {
     await this.ctx.addInitScript(
       SEMILLA_REAL +
         IDIOMA_ES +
-        "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_LOGIN = true;"
+        "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true; window.LP_SIN_LOGIN = true;"
     );
     await rutasFotos(this.ctx);
     this.pg = await this.ctx.newPage();
@@ -110,6 +110,7 @@ class Prueba {
 
   async botonModal(texto: string): Promise<void> {
     await this.modal().locator(".modal-pie button", { hasText: texto }).click();
+    await this.pg.waitForSelector(".modal-capa.cerrando", { state: "detached" }); // a dialog that closes finishes its exit transition
   }
 
   existencias(vid: string): Promise<number> {

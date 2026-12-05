@@ -130,7 +130,7 @@ async function contexto(
     locale: "en-US",
   });
   await ctx.addInitScript(
-    "window.LP_SIN_LEGAL = true; window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; " +
+    "window.LP_SIN_LEGAL = true; window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true; " +
       `window.LP_SEMILLA_EJEMPLO = ${SEMILLA};` +
       L.ROUTERO_INIT
   );

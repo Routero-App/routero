@@ -41,7 +41,8 @@
   --borde-suave: #EBF0F5;
   --texto: #0F172A; --texto-2: #475569; --texto-3: #586880;
   --sombra: 0 1px 2px rgba(15, 30, 51, 0.04), 0 4px 12px rgba(15, 30, 51, 0.03);
-  --sombra-elevada: 0 16px 40px rgba(15, 30, 51, 0.16);
+  --sombra-elevada: 0 10px 30px rgba(15, 30, 51, 0.12);
+  --dur-1: 120ms; --dur-2: 180ms; --dur-3: 260ms; --curva: cubic-bezier(.2, .8, .2, 1);
   --r1: 6px; --r2: 10px; --r3: 14px; --r4: 999px;
   --ancho-barra: min(15.25rem, 32vw);
   --fuente: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -514,6 +515,13 @@ html body:not(.listo) .principal {
 .contenido {
   padding: 24px 28px 44px;
   flex: 1;
+  transition:
+    opacity 160ms var(--curva),
+    transform 160ms var(--curva);
+}
+.contenido.entrando {
+  opacity: 0;
+  transform: translateY(6px);
 }
 
 .barra-inferior {
@@ -526,7 +534,7 @@ html body:not(.listo) .principal {
 /* ---------------- Tarjetas y rejillas ---------------- */
 .tarjeta {
   background: var(--sup);
-  border: 1px solid var(--borde);
+  border: 1px solid var(--borde-suave);
   border-radius: var(--r3);
   padding: 22px 24px;
   box-shadow: var(--sombra);
@@ -1092,9 +1100,19 @@ a.dash-kpi:hover {
   white-space: nowrap;
   user-select: none;
   -webkit-user-select: none;
+  transition:
+    transform var(--dur-1) var(--curva),
+    filter var(--dur-1) var(--curva);
 }
-.btn:active {
-  transform: translateY(1px);
+.btn:active,
+.chip:active,
+.tarjeta-boton:active {
+  transform: scale(0.98);
+}
+@media (hover: hover) {
+  .btn:hover:not(:disabled) {
+    filter: brightness(0.97);
+  }
 }
 .btn:disabled {
   opacity: 0.45;
@@ -1227,7 +1245,8 @@ a.dash-kpi:hover {
   transition:
     border-color 0.15s ease,
     background 0.15s ease,
-    color 0.15s ease;
+    color 0.15s ease,
+    transform var(--dur-1) var(--curva);
 }
 .chip:hover {
   border-color: #c2ccd9;
@@ -1361,16 +1380,6 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .buscador input:focus {
   border-color: var(--acento);
   box-shadow: 0 0 0 3px rgba(240, 118, 30, 0.18);
-}
-.con-error input,
-.con-error select,
-.con-error textarea {
-  border-color: var(--peligro);
-}
-.error-campo {
-  color: var(--peligro-texto);
-  font-size: 0.8125rem;
-  font-weight: 600;
 }
 .obligatorio::after {
   content: " *";
@@ -1585,12 +1594,29 @@ button.fila-lista {
 .modal-capa {
   position: fixed;
   inset: 0;
-  background: rgba(17, 20, 23, 0.45);
+  background: rgba(15, 23, 42, 0.35);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 100;
   padding: 16px;
+  opacity: 1;
+  transition: opacity var(--dur-2) var(--curva);
+}
+@starting-style {
+  .modal-capa {
+    opacity: 0;
+  }
+  .modal {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+.modal-capa.cerrando {
+  opacity: 0;
+  pointer-events: none;
 }
 .modal {
   background: var(--sup);
@@ -1600,7 +1626,55 @@ button.fila-lista {
   max-height: calc(100vh - 32px);
   display: flex;
   flex-direction: column;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--sombra-elevada);
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--dur-2) var(--curva),
+    transform var(--dur-2) var(--curva);
+}
+.modal-capa.cerrando .modal {
+  opacity: 0;
+  transform: scale(0.96);
+}
+.modal-compacto {
+  max-width: 420px;
+  border-radius: var(--r3);
+}
+.modal-compacto .modal-cuerpo {
+  padding: 24px 24px 8px;
+}
+.modal-compacto .modal-cuerpo h2 {
+  font-size: 1.25rem;
+  margin: 0 0 8px;
+}
+.modal-compacto .texto-confirmar,
+.modal-compacto .modal-cuerpo p {
+  color: var(--texto-2);
+}
+.modal-compacto .modal-pie {
+  border-top: 0;
+  gap: 8px;
+  padding: 16px 24px 24px;
+  flex-wrap: nowrap;
+}
+.modal-compacto .modal-pie .btn {
+  min-width: 0;
+}
+.icono-peligro {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--peligro-suave);
+  color: var(--peligro);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+.icono-peligro svg {
+  width: 20px;
+  height: 20px;
 }
 .modal-grande {
   max-width: 860px;
@@ -1669,52 +1743,183 @@ button.fila-lista {
 }
 
 /* ---------------- Toasts ---------------- */
+/* Light cards at the bottom-centre (the stack grows upward, newest at the bottom). With a modal open the stack goes to the
+   top (.sobre-modal, set by LP.ui.toast) so it never covers the modal's buttons. */
 .toasts {
   position: fixed;
-  left: 50%;
-  top: 16px;
-  transform: translateX(-50%);
-  z-index: 200;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3600;
   display: flex;
   flex-direction: column;
-  gap: 8px;
   align-items: center;
+  gap: 8px;
+  padding: 0 16px calc(16px + env(safe-area-inset-bottom));
   pointer-events: none;
-  width: calc(100% - 32px);
-  max-width: 520px;
+  --toast-dy: 12px;
+}
+.toasts.sobre-modal {
+  top: 0;
+  bottom: auto;
+  padding: calc(12px + env(safe-area-inset-top)) 16px 0;
+  --toast-dy: -12px;
 }
 .toast {
   pointer-events: auto;
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   gap: 10px;
-  background: var(--texto);
-  color: #fff;
-  padding: 12px 16px;
-  border-radius: var(--r2);
-  font-weight: 600;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
   width: 100%;
+  max-width: 420px;
+  padding: 10px 12px 10px 14px;
+  background: var(--sup);
+  color: var(--texto);
+  border: 1px solid var(--borde);
+  border-left: 4px solid var(--toast-color, var(--ok));
+  border-radius: var(--r3);
+  box-shadow: 0 6px 20px rgba(15, 30, 51, 0.12);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.35;
+  cursor: pointer;
+  opacity: 1;
+  transform: none;
+  animation: toast-entra 180ms ease-out;
+  transition:
+    opacity 150ms ease-in,
+    transform 150ms ease-in;
 }
-.toast.ok .ic {
-  color: #4ade80;
+.toast.ok {
+  --toast-color: var(--ok);
+  --toast-tinte: var(--ok-suave);
 }
-.toast.aviso .ic,
-.toast.peligro .ic {
-  color: #fbbf24;
+.toast.info {
+  --toast-color: var(--info);
+  --toast-tinte: var(--info-suave);
+}
+.toast.aviso {
+  --toast-color: var(--aviso);
+  --toast-tinte: var(--aviso-suave);
+}
+.toast.peligro {
+  --toast-color: var(--peligro);
+  --toast-tinte: var(--peligro-suave);
+}
+.toast.saliendo {
+  opacity: 0;
+  transform: translateY(var(--toast-dy));
+  pointer-events: none;
+}
+@keyframes toast-entra {
+  from {
+    opacity: 0;
+    transform: translateY(var(--toast-dy));
+  }
+}
+.toast-ic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--toast-tinte);
+  color: var(--toast-color);
+}
+.toast-cuerpo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.toast-titulo {
+  font-weight: 700;
 }
 .toast-texto {
-  flex: 1;
+  font-weight: 600;
 }
-.toast-deshacer {
+.toast-deshacer,
+.toast-accion {
+  flex: none;
   background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  color: #fff;
+  border: 1px solid var(--borde);
+  color: var(--texto);
   border-radius: 8px;
   min-height: 44px;
   padding: 0 14px;
   font-weight: 700;
   cursor: pointer;
+}
+.toast-cerrar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -6px -6px -6px -4px;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  color: var(--texto-suave, var(--texto));
+  cursor: pointer;
+}
+.toast-barra {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--toast-color);
+  opacity: 0.55;
+  transform-origin: left;
+  animation: toast-drena linear forwards;
+}
+.toast.en-pausa .toast-barra {
+  animation-play-state: paused;
+}
+@keyframes toast-drena {
+  to {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+    transition: none;
+  }
+  .toast.saliendo {
+    transform: none;
+  }
+  .toast-barra {
+    display: none;
+  }
+}
+/* Phones: above the bottom bar and, in the Point of Sale, above its floating ticket bar */
+@media (max-width: 743px) {
+  .toasts:not(.sobre-modal) {
+    padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+  body[data-pantalla="pos"] .toasts:not(.sobre-modal) {
+    padding-bottom: calc(136px + env(safe-area-inset-bottom));
+  }
+}
+/* Point of Sale on tablets/desktop: centred over the products pane, clear of the ticket column and its total/pay button.
+   Below 1024px the sidebar is a drawer, not a column, so the stack starts at the left edge (iPad portrait). */
+@media (min-width: 744px) {
+  :root:not([data-a11y-texto]) body[data-pantalla="pos"] .toasts:not(.sobre-modal) {
+    left: 0;
+    right: calc(min(460px, 0.45 * 100vw) + 12px);
+  }
+}
+@media (min-width: 1024px) {
+  :root:not([data-a11y-texto]) body[data-pantalla="pos"]:not(.barra-oculta) .toasts:not(.sobre-modal) {
+    left: var(--ancho-barra);
+    right: calc(min(460px, 0.45 * (100vw - var(--ancho-barra))) + 12px);
+  }
 }
 
 /* ---------------- Punto de Venta ---------------- */
@@ -2689,6 +2894,31 @@ button.fila-lista {
     max-height: 92vh;
     max-height: 92dvh;
     border-radius: var(--r3) var(--r3) 0 0;
+    transform: none;
+  }
+  @starting-style {
+    .modal {
+      opacity: 1;
+      transform: translateY(100%);
+    }
+  }
+  .modal-capa.cerrando .modal {
+    opacity: 1;
+    transform: translateY(100%);
+  }
+  .modal::before {
+    content: "";
+    display: block;
+    flex: none;
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--borde);
+    margin: 8px auto 0;
+  }
+  .modal-compacto {
+    border-radius: var(--r3) var(--r3) 0 0;
+    max-width: none;
   }
   .modal-cuerpo {
     padding: 16px;
@@ -2975,23 +3205,8 @@ button.fila-lista {
   :root:not([data-a11y-texto]) .pos .solo-estrecho {
     display: none;
   }
-  :root:not([data-a11y-texto]) body[data-pantalla="pos"] .toasts {
-    top: 8px;
-    bottom: auto;
-    left: 50%;
-    transform: translateX(-50%);
-    max-width: min(460px, calc(100vw - 48px));
-  }
 }
 @media (min-width: 1024px) {
-  :root:not([data-a11y-texto]) body[data-pantalla="pos"] .toasts {
-    left: calc(var(--ancho-barra) + ((100vw - var(--ancho-barra)) / 2));
-    max-width: min(420px, calc(100vw - var(--ancho-barra) - 480px));
-  }
-  :root:not([data-a11y-texto]) body[data-pantalla="pos"].barra-oculta .toasts {
-    left: 50%;
-    max-width: min(460px, calc(100vw - 480px));
-  }
 }
 @media (min-width: 744px) and (max-width: 1023px) {
   :root:not([data-a11y-texto]) .pos .pos-derecha {
@@ -3118,6 +3333,38 @@ button.fila-lista {
 }
 #li-filtros .chip {
   min-height: 44px;
+}
+#li-cats,
+#li-filtros,
+#v-filtros,
+#c-filtros,
+#ph-f,
+#ix-f,
+#im-f {
+  scrollbar-width: thin;
+}
+/* Rows that scroll sideways fade out at the right edge (only the rows that are nowrap + overflow-x: auto) */
+#li-cats,
+.pos-lista #li-filtros {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+}
+@media (min-width: 1024px) {
+  .pos-lista #li-cats {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+@media (max-width: 743px) {
+  #v-filtros,
+  #c-filtros,
+  #ph-f,
+  #ix-f,
+  #im-f,
+  #li-filtros {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  }
 }
 
 /* ---- Marca y asistente de primera vez (js/05-marca.js, js/14-asistente.js) ---- */
@@ -3423,4 +3670,221 @@ button.fila-lista {
 }
 .campo > .btn-ayuda {
   align-self: flex-start;
+}
+
+/* ---- Getting started card and spotlight tour (js/10-guia.js) ---- */
+.btn-texto {
+  background: none;
+  border: 0;
+  color: var(--acento);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: var(--r2);
+}
+.btn-texto:hover {
+  text-decoration: underline;
+}
+.guia-inicio {
+  margin-bottom: 16px;
+}
+.guia-inicio-cab {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.guia-inicio-cab h3 {
+  margin: 0;
+}
+.guia-inicio-barra {
+  height: 6px;
+  border-radius: var(--r4);
+  background: var(--borde);
+  overflow: hidden;
+  margin: 10px 0 6px;
+}
+.guia-inicio-relleno {
+  display: block;
+  height: 100%;
+  background: var(--ok);
+}
+.guia-pasos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.guia-paso {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--borde);
+}
+.guia-paso:first-child {
+  border-top: 0;
+}
+.guia-marca {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--borde);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #fff;
+}
+.guia-paso.hecho .guia-marca {
+  background: var(--ok);
+  border-color: var(--ok);
+}
+.guia-paso-texto {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.guia-paso-titulo {
+  font-weight: 600;
+}
+.guia-paso.hecho .guia-paso-titulo {
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+.guia-config {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.guia-config-texto {
+  display: flex;
+  flex-direction: column;
+}
+.guia-boton-tour {
+  margin-left: 4px;
+}
+.guia-capa {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+}
+.guia-foco {
+  position: fixed;
+  border-radius: 10px;
+  box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.55);
+  pointer-events: none;
+}
+.guia-tarjeta {
+  position: fixed;
+  width: min(320px, calc(100vw - 24px));
+  box-sizing: border-box;
+  background: var(--sup);
+  color: var(--texto, #0f172a);
+  border-radius: var(--r3);
+  padding: 16px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.3);
+}
+.guia-tarjeta-abajo {
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  top: auto;
+  width: auto;
+}
+.guia-tarjeta:focus {
+  outline: none;
+}
+.guia-entra {
+  animation: guia-sube 160ms ease-out;
+}
+@keyframes guia-sube {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.guia-contador {
+  margin: 0 0 4px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--texto-2);
+}
+.guia-titulo {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+}
+.guia-texto {
+  margin: 0 0 12px;
+}
+.guia-pie {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.guia-botones {
+  display: flex;
+  gap: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .guia-entra {
+    animation: none;
+  }
+}
+
+/* ---------------- Friendly empty states (LP.comun.vacio) ---------------- */
+.vacio-amable .vacio-icono {
+  display: block;
+  margin: 0 auto 12px;
+  color: var(--acento-osc);
+}
+.vacio-amable .vacio-fondo {
+  fill: var(--acento-suave);
+}
+.vacio-amable .vacio-icono-info {
+  color: var(--info-texto);
+}
+.vacio-amable .vacio-icono-info .vacio-fondo {
+  fill: var(--info-suave);
+}
+.vacio-amable .sub {
+  max-width: 34em;
+  margin: 0 auto;
+}
+.vacio-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+.vacio-acciones .btn {
+  margin-top: 0;
+}
+
+/* ---------------- Field-level validation (LP.comun.marcarError) ---------------- */
+.campo-error {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--peligro-texto);
+}
+[aria-invalid="true"] {
+  border-color: var(--peligro);
+}
+[aria-invalid="true"]:focus {
+  border-color: var(--peligro);
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.18);
 }

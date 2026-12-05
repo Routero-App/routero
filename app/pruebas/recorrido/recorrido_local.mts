@@ -261,7 +261,7 @@ await R.paso("New customer — second one (cash only)", "Create “Bodega Centro
   await pg.selectOption("#cf-formaPago", { index: 1 });
   await pg.click("#cf-guardar");
   await pg.waitForTimeout(400);
-  const sinTel = await texto(".error-campo").catch(() => "");
+  const sinTel = await texto(".campo-error").catch(() => "");
   await pg.fill("#cf-telefono", "973-555-0202");
   await pg.click("#cf-guardar");
   await pg.waitForTimeout(400);

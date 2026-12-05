@@ -416,7 +416,7 @@
             })
             .join("") +
           "</div>"
-        : ui.vacio(LP.t("pag.v"), LP.t("pag.w"))) +
+        : "") +
       "</div>";
     if (conFavor.length) {
       h +=
@@ -493,6 +493,10 @@
       LP.t("pag.13") +
       '</label></div><div id="ph-lista" class="mt"></div></div>';
     el.innerHTML = h;
+    if (!deudores.length)
+      el.querySelector(".tarjeta-cab").parentNode.append(
+        LP.comun.vacio({ icono: "monedas", titulo: LP.t("vacio.deuda.t"), texto: LP.t("vacio.deuda.x") })
+      );
     function pintarHist() {
       var r = D.pagos()
         .filter(function (p) {
@@ -554,7 +558,20 @@
             .join("") +
           "</tbody></table></div>" +
           LP.comun.paginador(pagH, r.length, POR_PAGINA)
-        : ui.vacio(LP.t("pag.16"), LP.t("pag.17"));
+        : "";
+      if (!r.length)
+        el.querySelector("#ph-lista").replaceChildren(
+          LP.comun.vacioListado(
+            !!(fh.q || fh.metodo || fh.desde || fh.hasta || fh.anulados),
+            { icono: "monedas", titulo: LP.t("vacio.pag.t"), texto: LP.t("vacio.pag.x") },
+            function () {
+              fh.q = fh.metodo = fh.desde = fh.hasta = "";
+              fh.anulados = false;
+              pagH = 0;
+              ui.refrescar();
+            }
+          )
+        );
     }
     el.querySelector("#ph-q").addEventListener(
       "input",

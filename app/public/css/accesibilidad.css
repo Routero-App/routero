@@ -13,7 +13,7 @@
   outline-offset: 2px;
 }
 /* prettier-ignore */
-.barra, .barra-inferior, .toast, .cargando { --foco: #FFD166; }
+.barra, .barra-inferior, .cargando { --foco: #FFD166; }
 .cantidad button:focus-visible,
 .pestanas button:focus-visible,
 .tabla-env :focus-visible,
@@ -65,9 +65,6 @@
 /* Las ventanas pueden abrirse encima del inicio de sesión (Accesibilidad), y los avisos encima de todo */
 .modal-capa {
   z-index: 3500;
-}
-.toasts {
-  z-index: 3600;
 }
 
 .btn-a11y {
@@ -342,6 +339,8 @@
     .segmentado button,
     .pestanas button,
     .toast-deshacer,
+    .toast-accion,
+    .toast-cerrar,
     .lg-enlace,
     .lg-ver,
     .chips-edit .chip-x,
@@ -576,6 +575,7 @@
     .lista-plana,
     .toast,
     .toast-deshacer,
+    .toast-accion,
     .chips-edit,
     .chips-edit .chip-x,
     .btn-mostrar-barra
@@ -618,6 +618,10 @@
 }
 :root[data-a11y-contraste] :focus-visible {
   outline-width: 4px;
+}
+:root[data-a11y-contraste]
+  :is(input, select, textarea, .entrada, .campo input, .campo select, .campo textarea)[aria-invalid="true"] {
+  border-color: var(--peligro-texto);
 }
 :root[data-a11y-contraste] .encabezado,
 :root[data-a11y-contraste] .modal-cab,
@@ -743,20 +747,6 @@
 :root[data-a11y-contraste] .cant-grande button {
   background: var(--sup);
   color: var(--texto);
-}
-:root[data-a11y-contraste] .toast {
-  background: #000000;
-  color: #ffffff;
-  border-color: #ffffff;
-}
-:root[data-a11y-contraste] .toast-deshacer {
-  color: #ffffff;
-  border-color: #ffffff;
-}
-:root[data-a11y-contraste] .toast.ok .ic,
-:root[data-a11y-contraste] .toast.aviso .ic,
-:root[data-a11y-contraste] .toast.peligro .ic {
-  color: #ffffff;
 }
 :root[data-a11y-contraste]
   :is(.parada.entregado, .parada.no_entregado, .var-tarjeta, .tabla tr.clic:hover td, .fila-lista:hover) {

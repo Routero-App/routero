@@ -25,10 +25,14 @@ function correrNext(args, extra) {
   if (!fs.existsSync(next)) {
     // Cloudflare runs `node herramientas/build-pages.js venta`, which does not install venta's dependencies
     console.log("→ npm ci (venta)");
-    const r = cp.spawnSync(process.platform === "win32" ? "npm.cmd" : "npm", ["ci", "--no-audit", "--no-fund"], {
-      cwd: aqui,
-      stdio: "inherit",
-    });
+    const r = cp.spawnSync(
+      process.platform === "win32" ? "npm.cmd" : "npm",
+      ["ci", "--prefix", aqui, "--no-audit", "--no-fund"],
+      {
+        cwd: path.dirname(aqui),
+        stdio: "inherit",
+      }
+    );
     if (r.status !== 0) throw new Error("npm ci falló en venta/");
   }
   return cp.spawnSync(process.execPath, [next, ...args], {

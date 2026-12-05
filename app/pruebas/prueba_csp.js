@@ -179,7 +179,7 @@ assert(
   var dir = fs.mkdtempSync(path.join(os.tmpdir(), "venta-"));
   try {
     cp.execFileSync(process.execPath, [path.join(RAIZ, "..", "venta", "build.js"), "--salida", dir], {
-      stdio: "ignore",
+      stdio: ["ignore", "ignore", "pipe"],
     });
     var v = C.leerHeaders(fs.readFileSync(path.join(dir, "_headers"), "utf8"));
     assert.deepEqual(v.errores, [], "sitio-venta _headers");

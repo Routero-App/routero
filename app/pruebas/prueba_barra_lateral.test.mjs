@@ -163,6 +163,7 @@ function cargarEntorno({ ancho = 1440, storageInicial = {}, sinPrefs = false } =
     "public/js/i18n/en.js",
     "public/js/02-util.js",
     "public/js/10-app.js",
+    "public/js/10-guia.js",
   ]) {
     vm.runInContext(fs.readFileSync(path.join(RAIZ, archivo), "utf8"), ctx);
   }

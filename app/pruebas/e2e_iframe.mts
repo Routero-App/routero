@@ -46,7 +46,11 @@ async function main(): Promise<void> {
   const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
   try {
     const ctx = await nav.newContext({ viewport: { width: 1194, height: 834 }, acceptDownloads: true });
-    await ctx.addInitScript(SEMILLA_REAL + IDIOMA_ES + "window.LP_SIN_ASISTENTE = true; window.LP_SIN_LOGIN = true;");
+    await ctx.addInitScript(
+      SEMILLA_REAL +
+        IDIOMA_ES +
+        "window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true; window.LP_SIN_LOGIN = true;"
+    );
     await rutasFotos(ctx);
     const pg = await ctx.newPage();
     pg.on("console", (m) => {

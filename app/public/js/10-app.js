@@ -363,6 +363,7 @@ LP.ui = (function () {
     document.getElementById("subtitulo").textContent = subtitulo || "";
     var acc = document.getElementById("acciones-encabezado");
     acc.innerHTML = accionesHtml || "";
+    LP.guia.botonTour(acc);
     acc.onclick = alClic
       ? function (ev) {
           var b = ev.target.closest ? ev.target.closest("[data-a]") : null;
@@ -880,6 +881,7 @@ LP.ui = (function () {
           nuevo.classList.remove("entrando");
         });
       });
+    LP.guia.alMostrar(r.nombre);
   }
   /** Vuelve a dibujar la pantalla actual (después de guardar algo). */
   function refrescar() {

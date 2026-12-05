@@ -295,7 +295,7 @@ function cargarDashboard(opciones = {}) {
     },
   };
 
-  const windowObj = { LP, localStorage: { getItem: () => null, setItem() {} } };
+  const windowObj = { LP, LP_SIN_GUIA: true, localStorage: { getItem: () => null, setItem() {} } };
   const ctx = {
     LP,
     window: windowObj,
@@ -311,6 +311,7 @@ function cargarDashboard(opciones = {}) {
     "public/js/i18n/es.js",
     "public/js/02-util.js",
     "public/js/30-reportes.js",
+    "public/js/10-guia.js",
     "public/js/20-inicio.js",
   ]) {
     vm.runInContext(fs.readFileSync(path.join(RAIZ, archivo), "utf8"), ctx);

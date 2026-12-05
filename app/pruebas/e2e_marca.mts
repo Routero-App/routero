@@ -60,7 +60,7 @@ async function nuevo(
     SEMILLA_REAL +
       IDIOMA_ES +
       "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_LOGIN = true;" +
-      (conAsistente ? "" : " window.LP_SIN_ASISTENTE = true;")
+      (conAsistente ? "" : " window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true;")
   );
   await rutasFotos(ctx);
   const pg = await ctx.newPage();

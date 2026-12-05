@@ -755,6 +755,58 @@ export async function correr(nombre: string, url: string, nav: Browser): Promise
     await ctx.close();
   }
 
+  // ---- 0b) while the company's first read runs, the loading screen shows the app skeleton (not a bare line of text) ----
+  {
+    const { ctx, pg, errores } = await nuevo(nav, falso);
+    let soltar: (() => void) | null = null;
+    const retenida = new Promise<void>((ok) => {
+      soltar = ok;
+    });
+    // the first sync call is held until the test lets it go; the fake server answers it afterwards as usual
+    await pg.route(
+      new RegExp("^https://" + escapar(HOST) + "/rest/v1/rpc/routero_sync_compacto"),
+      async (route, req) => {
+        await retenida;
+        await falso.manejar(route, req);
+      }
+    );
+    await entrar(pg, url, "dueno@x.com", "clave1234");
+    await pg.waitForSelector("#lg-esqueleto");
+    assert.equal(await pg.locator("#lg-esqueleto").getAttribute("aria-hidden"), "true");
+    assert.equal(
+      await pg.locator("#lg-esqueleto .esqueleto").count(),
+      13,
+      "sidebar strip (4) + three cards (3 lines each)"
+    );
+    await expect(pg.locator("#login .sub")).toContainText("Routero");
+    const animada = await pg.evaluate(
+      () => getComputedStyle(document.querySelector("#lg-esqueleto .esqueleto")!).animationName
+    );
+    assert.equal(animada, "brillo", "the skeleton shimmers");
+    await pg.screenshot({ path: path.join(CAP, `${nombre}-login-esqueleto.png`) });
+    await pg.emulateMedia({ reducedMotion: "reduce" });
+    assert.equal(
+      await pg.evaluate(() => getComputedStyle(document.querySelector("#lg-esqueleto .esqueleto")!).animationName),
+      "none",
+      "no shimmer under reduced motion"
+    );
+    await pg.emulateMedia({ reducedMotion: "no-preference" });
+    soltar!();
+    await pg.waitForSelector("body.listo");
+    await pg.waitForSelector("#nav-lateral .nav-item");
+    assert.equal(
+      await pg.locator("#login, #lg-esqueleto").count(),
+      0,
+      "the loading screen is gone once the company is open"
+    );
+    paso(
+      "Mientras llega la primera lectura de la empresa se ve el esqueleto de la app (sin animación con movimiento reducido)"
+    );
+    await pg.unroute(new RegExp("^https://" + escapar(HOST) + "/rest/v1/rpc/routero_sync_compacto"));
+    todosErrores.push(...errores);
+    await ctx.close();
+  }
+
   // ---- 1) sign in ok (owner) + remembered session + sign out ----
   {
     const { ctx, pg, errores } = await nuevo(nav, falso);

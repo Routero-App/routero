@@ -1241,7 +1241,7 @@
           // the page behind the dialog is inert until 18-accesibilidad.js lifts it (a moment after the dialog goes), so retry briefly
           var fila = raiz && raiz.isConnected ? raiz.querySelector('.lt-fila[data-i="' + i + '"] .lt-abrir') : null;
           var vuelta = fila || (raiz && raiz.isConnected && raiz.querySelector("#pos-q"));
-          if (!vuelta || document.querySelector(".modal-capa")) return;
+          if (!vuelta || document.querySelector(".modal-capa:not(.cerrando)")) return;
           try {
             vuelta.focus({ preventScroll: true });
           } catch (e) {

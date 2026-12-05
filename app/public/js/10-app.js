@@ -352,7 +352,7 @@ LP.ui = (function () {
       LP.datos.guardarConfig(cfg);
       m.cerrar();
       pintarMenu(rutaActual.nombre);
-      toast(LP.voc("vendedor", { mayus: true }) + ": " + cfg.vendedorActual);
+      toast(LP.voc("vendedor", { mayus: true }) + ": " + cfg.vendedorActual, { tipo: "info" });
     });
   }
 
@@ -579,35 +579,189 @@ LP.ui = (function () {
   }
 
   /* ---------------- Toasts ---------------- */
+  /** Default visible time per type (ms). `op.ms` overrides; accessibility aids double it (LP.a11y.tiempoAviso). */
+  var DURACION_TOAST = { ok: 2500, info: 3500, aviso: 4500, peligro: 6000 };
+  var DURACION_TOAST_DESHACER = 6000;
+  /** Toast icons as SVG shapes, built with DOM calls (no markup strings): [tag, attributes]. */
+  var FORMAS_TOAST = {
+    ok: [["path", { d: "M4 12l5 5L20 6" }]],
+    info: [
+      ["circle", { cx: 12, cy: 12, r: 9 }],
+      ["path", { d: "M12 11v5M12 7.5v.5" }],
+    ],
+    aviso: [
+      ["path", { d: "M12 3l10 18H2z" }],
+      ["path", { d: "M12 10v4M12 17.5v.5" }],
+    ],
+    peligro: [
+      ["circle", { cx: 12, cy: 12, r: 9 }],
+      ["path", { d: "M12 7.5v5M12 16v.5" }],
+    ],
+  };
+  var FORMAS_CERRAR = [["path", { d: "M6 6l12 12M18 6L6 18" }]];
+  function iconoSvg(formas, tam) {
+    var NS = "http://www.w3.org/2000/svg";
+    var s = document.createElementNS(NS, "svg");
+    s.setAttribute("class", "ic");
+    s.setAttribute("width", tam);
+    s.setAttribute("height", tam);
+    s.setAttribute("viewBox", "0 0 24 24");
+    s.setAttribute("fill", "none");
+    s.setAttribute("stroke", "currentColor");
+    s.setAttribute("stroke-width", 2);
+    s.setAttribute("stroke-linecap", "round");
+    s.setAttribute("stroke-linejoin", "round");
+    s.setAttribute("aria-hidden", "true");
+    formas.forEach(function (f) {
+      var e = document.createElementNS(NS, f[0]);
+      Object.keys(f[1]).forEach(function (k) {
+        e.setAttribute(k, f[1][k]);
+      });
+      s.appendChild(e);
+    });
+    return s;
+  }
+  function sinMovimiento() {
+    return !!(
+      (LP.a11y && LP.a11y.movimientoReducido && LP.a11y.movimientoReducido()) ||
+      (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches)
+    );
+  }
+  function boton(clase, texto) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = clase;
+    b.textContent = texto;
+    return b;
+  }
+
+  /**
+   * The ONE toast. Types: ok (default), info, aviso, peligro. Options: grupo (a new toast replaces the previous one of
+   * its group), deshacer (Undo callback, adds a draining progress bar), titulo (bold first line), accion {texto, fn}
+   * (a second button, e.g. "View"), ms (visible time). Tap on the card closes it; hover/touch/focus pauses the timer.
+   */
   function toast(texto, op) {
     op = op || {};
     var cont = document.getElementById("toasts");
+    var tipo = FORMAS_TOAST[op.tipo] ? op.tipo : "ok";
+    var viva = function (x) {
+      return !x.classList.contains("saliendo");
+    };
     if (op.grupo)
       Array.prototype.slice.call(cont.children).forEach(function (x) {
         if (x.getAttribute("data-grupo") === op.grupo) cont.removeChild(x);
       }); // a new one replaces the last of its group
+    var base = op.ms || (op.deshacer ? DURACION_TOAST_DESHACER : DURACION_TOAST[tipo]);
+    var dura = LP.a11y ? LP.a11y.tiempoAviso(base) : base; // with accessibility aids on it lasts twice as long
+    var quieto = sinMovimiento();
+
     var t = document.createElement("div");
     if (op.grupo) t.setAttribute("data-grupo", op.grupo);
-    t.className = "toast " + (op.tipo || "ok");
-    t.setAttribute("role", op.tipo === "peligro" ? "alert" : "status");
-    t.innerHTML =
-      (op.tipo === "peligro" || op.tipo === "aviso" ? IC.alerta : IC.check) +
-      '<span class="toast-texto">' +
-      esc(texto) +
-      "</span>" +
-      (op.deshacer ? '<button type="button" class="toast-deshacer">' + LP.t("app.k") + "</button>" : "");
-    cont.appendChild(t);
-    while (cont.children.length > 3) cont.removeChild(cont.firstChild); // máximo 3 avisos a la vez
+    t.className = "toast " + tipo;
+    t.setAttribute("role", tipo === "peligro" || tipo === "aviso" ? "alert" : "status");
+    var ic = document.createElement("span");
+    ic.className = "toast-ic";
+    ic.appendChild(iconoSvg(FORMAS_TOAST[tipo], 20));
+    var cuerpo = document.createElement("span");
+    cuerpo.className = "toast-cuerpo";
+    if (op.titulo) {
+      var tit = document.createElement("strong");
+      tit.className = "toast-titulo";
+      tit.textContent = op.titulo;
+      cuerpo.appendChild(tit);
+    }
+    var tx = document.createElement("span");
+    tx.className = "toast-texto";
+    tx.textContent = texto;
+    cuerpo.appendChild(tx);
+    t.appendChild(ic);
+    t.appendChild(cuerpo);
+
+    var tempo = { id: 0, desde: 0, resta: dura };
     var quitar = function () {
-      if (t.parentNode) t.parentNode.removeChild(t);
+      if (!t.parentNode || !viva(t)) return;
+      clearTimeout(tempo.id);
+      if (quieto) {
+        t.parentNode.removeChild(t);
+        return;
+      }
+      t.classList.add("saliendo");
+      setTimeout(function () {
+        if (t.parentNode) t.parentNode.removeChild(t);
+      }, 150);
     };
-    if (op.deshacer)
-      t.querySelector(".toast-deshacer").onclick = function () {
+    var arrancar = function () {
+      tempo.desde = Date.now();
+      tempo.id = setTimeout(quitar, tempo.resta);
+      t.classList.remove("en-pausa");
+    };
+    var pausar = function () {
+      if (!tempo.id || !viva(t)) return;
+      clearTimeout(tempo.id);
+      tempo.id = 0;
+      tempo.resta = Math.max(400, tempo.resta - (Date.now() - tempo.desde));
+      t.classList.add("en-pausa");
+    };
+    var reanudar = function () {
+      if (!tempo.id && viva(t) && t.parentNode) arrancar();
+    };
+
+    if (op.accion && op.accion.fn) {
+      var a = boton("toast-accion", op.accion.texto);
+      a.onclick = function () {
+        quitar();
+        op.accion.fn();
+      };
+      t.appendChild(a);
+    }
+    if (op.deshacer) {
+      var d = boton("toast-deshacer", LP.t("app.k"));
+      d.onclick = function () {
         quitar();
         op.deshacer();
       };
-    var dura = op.ms || (op.deshacer ? 6000 : 3000);
-    setTimeout(quitar, LP.a11y ? LP.a11y.tiempoAviso(dura) : dura); // con ayudas de accesibilidad encendidas dura el doble
+      t.appendChild(d);
+    }
+    if (tipo === "aviso" || tipo === "peligro" || base >= 5000) {
+      var x = boton("toast-cerrar", "");
+      x.setAttribute("aria-label", LP.t("toast.cerrar"));
+      x.appendChild(iconoSvg(FORMAS_CERRAR, 18));
+      t.appendChild(x);
+    }
+    if (op.deshacer && !quieto) {
+      var barra = document.createElement("span");
+      barra.className = "toast-barra";
+      barra.style.animationDuration = dura + "ms";
+      t.appendChild(barra);
+    }
+    t.addEventListener("click", function (e) {
+      if (e.target.closest && e.target.closest(".toast-deshacer, .toast-accion")) return;
+      quitar();
+    });
+    ["pointerenter", "focusin"].forEach(function (n) {
+      t.addEventListener(n, pausar);
+    });
+    ["pointerleave", "focusout"].forEach(function (n) {
+      t.addEventListener(n, reanudar);
+    });
+
+    // While a modal is open its buttons sit at the bottom (or are a bottom sheet): the stack goes to the top instead.
+    cont.classList.toggle("sobre-modal", document.body.classList.contains("con-modal"));
+    cont.appendChild(t);
+    var vivas = Array.prototype.filter.call(cont.children, viva);
+    while (vivas.length > 3) {
+      // at most 3 at a time: the oldest leaves
+      var viejo = vivas.shift();
+      viejo.classList.add("saliendo");
+      if (quieto) cont.removeChild(viejo);
+      else
+        (function (v) {
+          setTimeout(function () {
+            if (v.parentNode) v.parentNode.removeChild(v);
+          }, 150);
+        })(viejo);
+    }
+    arrancar();
   }
 
   /**
@@ -629,7 +783,6 @@ LP.ui = (function () {
       {
         tipo: "peligro",
         grupo: "servidor",
-        ms: 7000,
       }
     );
   }

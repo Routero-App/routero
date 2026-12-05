@@ -33,6 +33,7 @@ function prueba(nombre, fn) {
 function nuevoMundo(opc) {
   opc = opc || {};
   opc.srv = opc.srv || crearServidor();
+  if (opc.sinCompacto === undefined) opc.sinCompacto = true; // this fake server has no routero_sync_compacto: the full read from revision 0
   return A.nuevoMundo(opc);
 }
 
@@ -51,6 +52,8 @@ function crearServidor() {
     tope: 500,
     rechazos: {},
     costos: {},
+    plan: { solo_lectura: false, estado: "activa" },
+    personalizacionVersion: 0,
     choferes: [{ usuario_id: CHO, correo: "chofer@x.com" }],
   };
   [
@@ -97,7 +100,7 @@ function crearServidor() {
   }
   var H = {
     routero_aplicar: function (a) {
-      if (s.rechazos.aplicar) return err(s.rechazos.aplicar, "42501");
+      if (s.rechazos.aplicar) return err(s.rechazos.aplicar, s.rechazos.codigoAplicar || "42501");
       return idem(a, [a.p_entidad, a.p_id, a.p_version, a.p_cambios], function () {
         var tabla = s.t[a.p_entidad],
           fila = tabla && tabla[a.p_id];
@@ -611,8 +614,19 @@ function crearServidor() {
           revision: corte === null ? s.rev : corte,
           hay_mas: corte !== null && pag.length < todas.length,
           cambios: pag,
+          plan: JSON.parse(JSON.stringify(s.plan)),
+          empresa: { personalizacion_version: s.personalizacionVersion },
         },
       };
+    },
+    // the plan JSON the read also carries (routero_acceso_plan returns the same)
+    routero_acceso_plan: function () {
+      return { data: JSON.parse(JSON.stringify(s.plan)) };
+    },
+    // routero_filas: the rows of the given ids (same selects as cambios_desde), the children of the root included
+    routero_filas: function (a, q) {
+      var de = H.routero_cambios_desde({ p_revision: a.p_revision, p_limite: 500 }, q);
+      return de.data.estado === "ok" ? { data: A.filasDe(de.data, a.p_entidad, a.p_ids) } : de;
     },
   };
   s.cliente = function (ses) {
@@ -3069,9 +3083,389 @@ prueba(
         return x.varianteId === V1;
       }).length,
       1,
-      "releer desde 0 no cuenta dos veces las existencias"
+      "releer las filas no cuenta dos veces las existencias"
     );
     assert.equal(m.D.variante(V1).variante.existencias, 100);
+  }
+);
+
+prueba(
+  "Audit B: a refused operation on one customer re-reads only that customer (one routero_filas call with its id, no read from revision 0)",
+  async function () {
+    var m = await arrancar(nuevoMundo()),
+      clave = EMP + "|" + USR,
+      C2 = "c0000000-0000-4000-8000-000000000002";
+    m.srv.sembrar();
+    m.srv.poner("clientes", C2, { version: 1, datos: { nombre: "Tienda Dos" } });
+    await m.S.sincronizar();
+    await reposo(m);
+    var cursor = m.D.cola().cursores[clave];
+    assert.ok(cursor > 0);
+    var marca = m.srv.llamadas.length;
+    m.srv.rechazos.aplicar = "permission denied";
+    var c = m.LP.util.clonar(m.D.cliente(C1));
+    c.nombre = "Cambio rechazado";
+    m.D.guardarCliente(c);
+    await asentar(m);
+    await m.S.sincronizar();
+    await reposo(m);
+    var desde = m.srv.llamadas.slice(marca);
+    var filas = desde.filter(function (l) {
+      return l.nombre === "routero_filas";
+    });
+    assert.equal(filas.length, 1, "one targeted read");
+    eq(
+      { e: filas[0].args.p_entidad, ids: filas[0].args.p_ids, rev: filas[0].args.p_revision },
+      { e: "clientes", ids: [C1], rev: 0 }
+    );
+    assert.ok(
+      desde.every(function (l) {
+        return l.nombre !== "routero_cambios_desde" || l.args.p_revision > 0;
+      }),
+      "no read of the whole company from revision 0"
+    );
+    assert.equal(m.D.cliente(C1).nombre, "Tienda Uno", "the customer is back to the server's row");
+    assert.equal(m.D.cola().cursores[clave] >= cursor, true, "the cursor was not reset");
+    assert.ok(!m.D.cola().releer || !m.D.cola().releer[clave], "the entry was consumed by the read");
+    // a failed targeted read keeps the entry for the next cycle
+    var orig = m.srv.cliente,
+      falla = true;
+    m.LP.login.cliente = function () {
+      var cl = orig(m.sesion),
+        rpc = cl.rpc;
+      cl.rpc = function (n, a) {
+        if (n === "routero_filas" && falla)
+          return {
+            abortSignal: async function () {
+              return { error: { message: "TypeError: Failed to fetch", code: "" } };
+            },
+          };
+        return rpc(n, a);
+      };
+      return cl;
+    };
+    m.srv.rechazos.aplicar = "permission denied";
+    var c2 = m.LP.util.clonar(m.D.cliente(C2));
+    c2.nombre = "Otro rechazado";
+    m.D.guardarCliente(c2);
+    await m.S.sincronizar();
+    assert.ok(m.D.cola().releer && m.D.cola().releer[clave].length === 1, "kept until the read works");
+    falla = false;
+    await m.S.sincronizar();
+    assert.equal(m.D.cliente(C2).nombre, "Tienda Dos");
+    assert.ok(!m.D.cola().releer || !m.D.cola().releer[clave]);
+  }
+);
+
+prueba(
+  "Audit B: a refused product deletion brings back the product and its variants by id (no full read)",
+  async function () {
+    var m = await arrancar(nuevoMundo()),
+      clave = EMP + "|" + USR;
+    m.srv.sembrar();
+    await m.S.sincronizar();
+    await reposo(m);
+    var marca = m.srv.llamadas.length;
+    m.srv.rechazos.borrar = true;
+    var H = m.srv;
+    var orig = H.cliente;
+    m.LP.login.cliente = function () {
+      var cl = orig(m.sesion),
+        rpc = cl.rpc;
+      cl.rpc = function (n, a) {
+        if (n === "routero_producto_borrar")
+          return {
+            abortSignal: async function () {
+              return { error: { message: "has sales", code: "22023" } };
+            },
+          };
+        return rpc(n, a);
+      };
+      return cl;
+    };
+    m.D.borrarProducto(P1);
+    await asentar(m);
+    await m.S.sincronizar();
+    await reposo(m);
+    var desde = m.srv.llamadas.slice(marca);
+    var filas = desde.filter(function (l) {
+      return l.nombre === "routero_filas";
+    });
+    assert.equal(filas.length, 1);
+    eq({ e: filas[0].args.p_entidad, ids: filas[0].args.p_ids }, { e: "productos", ids: [P1] });
+    assert.ok(m.D.producto(P1), "the product is back");
+    assert.equal(m.D.producto(P1).variantes.length, 2, "with its variants");
+    assert.ok(
+      m.D.movimientos().some(function (x) {
+        return x.varianteId === V1;
+      }),
+      "and the movements of its variants (the stock)"
+    );
+    assert.equal(m.D.variante(V1).variante.existencias, 100, "stock as the server has it");
+    assert.ok(
+      desde.every(function (l) {
+        return l.nombre !== "routero_cambios_desde" || l.args.p_revision > 0;
+      })
+    );
+    assert.ok(!m.D.cola().releer || !m.D.cola().releer[clave]);
+  }
+);
+
+prueba(
+  "Audit A2: the plan travels in the read: opening the company asks routero_acceso_plan once, a cycle never does; a refused write (P0402) asks it",
+  async function () {
+    var m = nuevoMundo(),
+      crudo = m.LP.login.cliente;
+    // 18-suscripciones awaits c.rpc(...) directly (the real client's builder is thenable): the fake builder gets a then
+    m.LP.login.cliente = function () {
+      var cl = crudo(),
+        rpc = cl.rpc;
+      cl.rpc = function (n, a) {
+        var b = rpc(n, a);
+        b.then = function (ok, ko) {
+          return b.abortSignal().then(ok, ko);
+        };
+        return b;
+      };
+      return cl;
+    };
+    m.LP.pantallas = {};
+    m.cargar("public/js/18-suscripciones.js");
+    await arrancar(m);
+    var llamadas = function () {
+      return m.srv.llamadas.filter(function (l) {
+        return l.nombre === "routero_acceso_plan";
+      }).length;
+    };
+    assert.equal(llamadas(), 1, "opening the company");
+    m.srv.sembrar();
+    await m.S.sincronizar();
+    await m.S.sincronizar();
+    await m.S.sincronizar();
+    assert.equal(llamadas(), 1, "three cycles: no routero_acceso_plan call");
+    assert.equal(m.LP.suscripciones.soloLectura(), false);
+    m.srv.plan = { solo_lectura: true, estado: "vencida" };
+    m.srv.poner("clientes", C1, { version: 4, datos: { nombre: "Tienda Uno" } });
+    await m.S.sincronizar();
+    assert.equal(m.LP.suscripciones.soloLectura(), true, "applied from the read");
+    assert.equal(m.LP.suscripciones.actual().estado, "vencida");
+    assert.equal(llamadas(), 1, "still no call");
+    m.srv.plan = { solo_lectura: false, estado: "activa" };
+    m.srv.poner("clientes", C1, { version: 5, datos: { nombre: "Tienda Uno" } });
+    await m.S.sincronizar();
+    assert.equal(m.LP.suscripciones.soloLectura(), false, "lifted by the next read");
+    assert.equal(llamadas(), 1);
+    // a refused write with P0402 does ask (the cycle did not read the plan for it)
+    m.srv.rechazos.aplicar = "Subscription is read-only";
+    m.srv.rechazos.codigoAplicar = "P0402";
+    m.D.guardarCliente({ nombre: "Pendiente P0402", direccion: "Av 1" });
+    await asentar(m);
+    var intentos = m.srv.llamadas.filter(function (l) {
+      return l.nombre === "routero_aplicar";
+    }).length;
+    assert.ok(intentos >= 1);
+    assert.equal(llamadas(), 1 + intentos, "P0402: one routero_acceso_plan call per refused attempt, none per cycle");
+  }
+);
+
+prueba(
+  "Audit E: every read hands the sync client's personalizacion_version to the login (the decision to refetch lives there); the sync client never fetches it itself",
+  async function () {
+    var m = nuevoMundo(),
+      vistas = [];
+    m.LP.login.personalizacionLeida = function (v) {
+      vistas.push(v);
+      return Promise.resolve();
+    };
+    await arrancar(m);
+    m.srv.personalizacionVersion = 5;
+    m.srv.sembrar();
+    await m.S.sincronizar();
+    assert.equal(vistas[vistas.length - 1], 5);
+    assert.ok(
+      m.srv.llamadas.every(function (l) {
+        return l.nombre !== "routero_personalizacion";
+      })
+    );
+  }
+);
+
+prueba(
+  "Review: a targeted re-read that hits the page cap with more rows still to read keeps its entry for the next cycle",
+  async function () {
+    var m = await arrancar(nuevoMundo()),
+      clave = EMP + "|" + USR;
+    m.srv.sembrar();
+    await m.S.sincronizar();
+    await reposo(m);
+    var orig = m.srv.cliente,
+      sinFin = true,
+      llamadasFilas = 0;
+    m.LP.login.cliente = function () {
+      var cl = orig(m.sesion),
+        rpc = cl.rpc;
+      cl.rpc = function (n, a) {
+        if (n === "routero_filas" && sinFin) {
+          llamadasFilas++;
+          return {
+            abortSignal: async function () {
+              // always one more page: the revision keeps growing and hay_mas stays true
+              return { data: { estado: "ok", revision: llamadasFilas, hay_mas: true, cambios: [] } };
+            },
+          };
+        }
+        return rpc(n, a);
+      };
+      return cl;
+    };
+    m.srv.rechazos.aplicar = "permission denied";
+    var c = m.LP.util.clonar(m.D.cliente(C1));
+    c.nombre = "Cambio rechazado";
+    m.D.guardarCliente(c);
+    await asentar(m);
+    await m.S.sincronizar();
+    assert.ok(llamadasFilas >= 200, "the read ran up to the page cap: " + llamadasFilas);
+    assert.ok(
+      m.D.cola().releer && m.D.cola().releer[clave] && m.D.cola().releer[clave].length === 1,
+      "the entry stays: the read did not finish"
+    );
+    // the server answers normally again: the next cycle finishes the read and consumes the entry
+    sinFin = false;
+    m.srv.rechazos.aplicar = null;
+    await m.S.sincronizar();
+    assert.equal(m.D.cliente(C1).nombre, "Tienda Uno", "the rows are back as the server has them");
+    assert.ok(!m.D.cola().releer || !m.D.cola().releer[clave], "consumed once the read completed");
+  }
+);
+
+prueba(
+  "Review: the plan a read brings belongs to the company that read was made for; a read in flight when the session switches is ignored",
+  async function () {
+    var m = nuevoMundo(),
+      crudo = m.LP.login.cliente;
+    m.LP.login.cliente = function () {
+      var cl = crudo(),
+        rpc = cl.rpc;
+      cl.rpc = function (n, a) {
+        var b = rpc(n, a);
+        b.then = function (ok, ko) {
+          return b.abortSignal().then(ok, ko);
+        };
+        return b;
+      };
+      return cl;
+    };
+    m.LP.pantallas = {};
+    m.cargar("public/js/18-suscripciones.js");
+    await arrancar(m);
+    m.srv.sembrar();
+    var vencido = { solo_lectura: true, estado: "vencida" };
+    // direct: a plan for another company / person is not this session's
+    m.LP.suscripciones.recibir(vencido, "e0000000-0000-4000-8000-000000000002", USR);
+    assert.equal(m.LP.suscripciones.soloLectura(), false, "another company's plan is ignored");
+    m.LP.suscripciones.recibir(vencido, EMP, "a0000000-0000-4000-8000-0000000000ff");
+    assert.equal(m.LP.suscripciones.soloLectura(), false, "another person's plan is ignored");
+    m.LP.suscripciones.recibir(vencido, EMP, USR);
+    assert.equal(m.LP.suscripciones.soloLectura(), true, "the session's own plan is applied");
+    m.LP.suscripciones.recibir({ solo_lectura: false, estado: "activa" }, EMP, USR);
+    assert.equal(m.LP.suscripciones.soloLectura(), false);
+    // through the real read: the answer arrives after the session moved to company B
+    var abre,
+      orig = m.LP.login.cliente;
+    var gate = new Promise(function (ok) {
+      abre = ok;
+    });
+    m.LP.login.cliente = function () {
+      var cl = orig(),
+        rpc = cl.rpc;
+      cl.rpc = function (n, a) {
+        if (n !== "routero_cambios_desde") return rpc(n, a);
+        var b = rpc(n, a);
+        return {
+          abortSignal: function (sg) {
+            return gate.then(function () {
+              return b.abortSignal(sg);
+            });
+          },
+          then: function (ok, ko) {
+            return gate
+              .then(function () {
+                return b.abortSignal();
+              })
+              .then(ok, ko);
+          },
+        };
+      };
+      return cl;
+    };
+    m.srv.plan = vencido;
+    m.srv.poner("clientes", C1, { version: 9, datos: { nombre: "Tienda Uno" } });
+    var lectura = m.S.sincronizar();
+    await reposo(m);
+    m.sesion = {
+      rol: "dueno",
+      empresaId: "e0000000-0000-4000-8000-000000000002",
+      usuarioId: USR,
+      nombre: "Ana",
+      empresa: "Empresa Dos",
+    };
+    abre();
+    await lectura.catch(function () {});
+    await reposo(m);
+    assert.equal(m.LP.suscripciones.actual(), null, "company A's plan was not stored under company B");
+    assert.equal(m.LP.suscripciones.soloLectura(), false);
+  }
+);
+
+prueba(
+  "Review: Realtime (re)connection notifies the screens that listen to the signal and reads; unsubscribing stops it (the real fan-out)",
+  async function () {
+    var m = await arrancar(nuevoMundo());
+    m.srv.sembrar();
+    await m.S.sincronizar();
+    await reposo(m);
+    assert.equal(typeof m.srv.suscrito, "function", "the client subscribed to the company's channel");
+    var a = [],
+      b = [];
+    var quitarA = m.S.alSenal(function (p) {
+      a.push(p);
+    });
+    m.S.alSenal(function () {
+      b.push("b");
+      throw new Error("a screen's error must not stop the others");
+    });
+    var c3 = [];
+    m.S.alSenal(function (p) {
+      c3.push(p);
+    });
+    m.srv.llamadas.length = 0;
+    m.srv.suscrito("CHANNEL_ERROR");
+    assert.equal(a.length + b.length + c3.length, 0, "only SUBSCRIBED notifies");
+    m.srv.suscrito("SUBSCRIBED");
+    assert.deepEqual(
+      [a.length, b.length, c3.length],
+      [1, 1, 1],
+      "SUBSCRIBED reaches every listener, even after one threw"
+    );
+    await reposo(m);
+    assert.ok(
+      m.srv.llamadas.some(function (l) {
+        return l.nombre === "routero_cambios_desde";
+      }),
+      "and the client reads"
+    );
+    // a signal reaches them with its payload
+    var carga = { new: { empresa_id: EMP, revision: 999999 } };
+    m.srv.alSenal(carga);
+    assert.equal(a[a.length - 1], carga);
+    assert.equal(c3[c3.length - 1], carga);
+    // after the way out, the listener is not called again by either path
+    quitarA();
+    var n = a.length;
+    m.srv.alSenal(carga);
+    m.srv.suscrito("SUBSCRIBED");
+    assert.equal(a.length, n, "unsubscribed");
+    assert.ok(c3.length >= 3, "the others keep listening");
   }
 );
 

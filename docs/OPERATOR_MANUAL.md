@@ -57,14 +57,15 @@ Routero admin is where the operator manages every company's subscription. Operat
 
 **What you see:** every company with its plan, status, people, and last activity.
 
-| Action                             | When to use it                                                                                 |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Change subscription / extend trial | Upgrades or downgrades by email; assigning a founding price; giving a prospect a few more days |
-| Change status                      | Activate, set read-only, or mark cancelled                                                     |
-| Record manual payment              | Customer paid outside Stripe (for example during the pilot)                                    |
-| Suspend / reactivate               | Abuse, a security problem, or a resolved dispute. Suspend only as much as needed               |
-| Manage plans                       | Edit plan prices, included people, extra-person price and Stripe price ids                     |
-| Online payments switch             | Turns card payments on or off for everyone. Off by default                                     |
+| Action                             | When to use it                                                                                                                                                                                       |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Change subscription / extend trial | Upgrades or downgrades by email; assigning a founding price; giving a prospect a few more days                                                                                                       |
+| Grant free trial                   | A company shows the line "no free trial" (denied: the account already used its trial, or its network reached 5 trials in 30 days). Starts a 7-day trial; a manual exception, recorded in its history |
+| Change status                      | Activate, set read-only, or mark cancelled                                                                                                                                                           |
+| Record manual payment              | Customer paid outside Stripe (for example during the pilot)                                                                                                                                          |
+| Suspend / reactivate               | Abuse, a security problem, or a resolved dispute. Suspend only as much as needed                                                                                                                     |
+| Manage plans                       | Edit plan prices, included people, extra-person price and Stripe price ids                                                                                                                           |
+| Online payments switch             | Turns card payments on or off for everyone. Off by default                                                                                                                                           |
 
 Every change asks for confirmation and leaves an audit row.
 
@@ -163,7 +164,7 @@ All support goes through **routero.support@gmail.com**. Act only on requests sen
 
 **Onboarding a new company**
 
-1. The owner signs up at routerodispatch.com → Start free trial (one trial per account; trials from the same network are limited).
+1. The owner signs up at routerodispatch.com → Start free trial (one trial per account for life; at most 5 trials per network in 30 days, so a shared office or phone network is not blocked). If a company was denied a trial, open Routero admin and press **Grant free trial** on it (see below).
 2. If they bought assisted setup: walk them through the wizard, brand, modules and profiles, and import their products and customers from CSV.
 3. If they get a founding price, assign it in Routero admin → Change subscription.
 4. Help them pair the printer and print a test receipt.
@@ -171,19 +172,22 @@ All support goes through **routero.support@gmail.com**. Act only on requests sen
 
 **Common requests**
 
-| Request                      | What to do                                                                                                                                                               |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Locked out / forgot password | Point them to the reset link on the sign-in screen. Never reset by hand.                                                                                                 |
-| Owner left the company       | Verify identity carefully before changing who can manage the team.                                                                                                       |
-| More time to decide          | Routero admin → Change subscription / extend trial.                                                                                                                      |
-| Paid outside Stripe          | Routero admin → Record manual payment.                                                                                                                                   |
-| Wants to cancel              | Manage billing, or cancel for them in Stripe; access lasts to the end of the paid period.                                                                                |
-| Refund                       | Apply the refund rules in Plans, pricing and payments; refund in Stripe.                                                                                                 |
-| Export data                  | Settings → export to CSV; it works even when read-only.                                                                                                                  |
-| Delete company               | Owner uses Delete company in Settings. If they paid by card, also cancel and delete them in Stripe. Data is removed within 30 days and from backups within a further 30. |
-| Printing problem             | Bluetooth receipt printers use Star PassPRNT; regular or Wi-Fi printers use System printer.                                                                              |
+| Request                                                       | What to do                                                                                                                                                                                                       |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Locked out / forgot password                                  | Point them to the reset link on the sign-in screen. Never reset by hand.                                                                                                                                         |
+| Owner left the company                                        | Verify identity carefully before changing who can manage the team.                                                                                                                                               |
+| More time to decide                                           | Routero admin → Change subscription / extend trial.                                                                                                                                                              |
+| Company has no free trial (read-only, "no free trial" banner) | Routero admin → find the company → **Grant free trial** → confirm. It starts a 7-day trial and keeps no other changes; the button only appears for companies that were denied a trial and never had a paid plan. |
+| Paid outside Stripe                                           | Routero admin → Record manual payment.                                                                                                                                                                           |
+| Wants to cancel                                               | Manage billing, or cancel for them in Stripe; access lasts to the end of the paid period.                                                                                                                        |
+| Refund                                                        | Apply the refund rules in Plans, pricing and payments; refund in Stripe.                                                                                                                                         |
+| Export data                                                   | Settings → export to CSV; it works even when read-only.                                                                                                                                                          |
+| Delete company                                                | Owner uses Delete company in Settings. If they paid by card, also cancel and delete them in Stripe. Data is removed within 30 days and from backups within a further 30.                                         |
+| Printing problem                                              | Bluetooth receipt printers use Star PassPRNT; regular or Wi-Fi printers use System printer.                                                                                                                      |
 
 Reply to every email within 2 business days, and to refund requests within 10.
+
+**Support hours.** Email routero.support@gmail.com: any time; we reply within 2 business days (10 for refunds). Calls, SMS or WhatsApp: Monday to Sunday, 8 am to 11 pm (ET). No phone number is published yet; add it here, on the website and in the app when one is chosen.
 
 ## Security and incidents
 
@@ -244,6 +248,7 @@ Labels, trial and grace values in both manuals were checked against the code on 
 - [ ] Decide which Supabase project is production; today the app runs on `routero-pruebas`
 - [ ] Set up Stripe in test mode, run a full test payment, then go live (steps in Plans, pricing and payments)
 - [ ] Activate the published legal documents (version 2026-11-25) on the server: run `app/legal/activar-legales.sql` in the Supabase SQL editor, then set `aceptacionServidor: true` in `app/legal/config.json`
+- [ ] **Hard requirement:** in Supabase → Authentication → Providers → Email, **Confirm email must be ON**. Invitations are matched by the confirmed email of the signed-in person; with confirmation off (auto-confirm), anyone who registers someone else's address would see that address's invitations. The server also refuses to list or accept invitations while `email_confirmed_at` is empty, but only Confirm email makes that field mean something.
 - [ ] Fix GitHub billing / spending limit so GitHub Actions runs CI again
 - [ ] Ask an accountant about sales tax: New York and Pennsylvania tax this kind of software; New Jersey generally doesn't
 - [x] Confirm the old `routero.netlify.app` site, which still had La Popular's data, is taken down (done Nov 23, 2026: all Netlify sites deleted)

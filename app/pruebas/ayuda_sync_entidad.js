@@ -106,6 +106,7 @@ function nuevoMundo(opc) {
   };
   cargar("public/js/04-sync-entidad.js");
   m.ctx = ctx;
+  m.cargar = cargar;
   m.LP = ctx.LP;
   m.D = ctx.LP.datos;
   m.S = ctx.LP.syncEntidad;
@@ -146,7 +147,36 @@ function ventaDe(m, cajas, opciones) {
   );
 }
 
+/**
+ * What routero_filas answers, from what the fake routero_cambios_desde answers: the rows of the given ids of one entity plus the
+ * children of the root the real function adds (productos → variantes and their movimientos, variantes → movimientos, rutas → paradas).
+ */
+function filasDe(de, entidad, ids) {
+  var cambios = de.cambios,
+    variantes = {};
+  cambios.forEach(function (f) {
+    if (f.entidad === "variantes" && f.fila) variantes[f.id] = f.fila.producto_id;
+  });
+  var idsVariantes =
+    entidad === "variantes"
+      ? ids
+      : Object.keys(variantes).filter(function (v) {
+          return entidad === "productos" && ids.indexOf(variantes[v]) >= 0;
+        });
+  return Object.assign({}, de, {
+    plan: undefined,
+    cambios: cambios.filter(function (f) {
+      if (f.entidad === entidad) return ids.indexOf(f.id) >= 0;
+      if (f.entidad === "variantes") return entidad === "productos" && ids.indexOf(f.fila && f.fila.producto_id) >= 0;
+      if (f.entidad === "movimientos") return !!f.fila && idsVariantes.indexOf(f.fila.variante_id) >= 0;
+      if (f.entidad === "paradas") return entidad === "rutas" && !!f.fila && ids.indexOf(f.fila.ruta_id) >= 0;
+      return false;
+    }),
+  });
+}
+
 module.exports = {
+  filasDe: filasDe,
   EMP: EMP,
   USR: USR,
   P1: P1,

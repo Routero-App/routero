@@ -59,7 +59,7 @@ function elemento() {
 }
 function mundo(opc) {
   opc = opc || {};
-  var m = { guardado: opc.guardado || new Map(), rpc: [], sesiones: [], correo: "uno@x.com" },
+  var m = { guardado: opc.guardado || new Map(), rpc: [], sesiones: [], escuchas: [], correo: "uno@x.com" },
     body = elemento();
   m.sesion = { user: { id: opc.usuario || "u1", email: m.correo, user_metadata: {} } };
   var sb = {
@@ -95,7 +95,10 @@ function mundo(opc) {
           data: [{ empresa_id: "e1", empresa: "Empresa Uno", rol: "vendedor", marca: { colorPrincipal: "#123456" } }],
         };
       }
+      if (fn === "routero_personalizacion" && m.esperaPers) return m.esperaPers; // a fetch that stays in flight
       if (fn === "routero_mis_preferencias") return { data: {} };
+      if (fn === "routero_invitaciones_pendientes" && m.pendientesError)
+        return { error: { message: "boom", code: "XX000" } };
       return { data: {} };
     },
   };
@@ -127,7 +130,16 @@ function mundo(opc) {
         m.guardado.clear();
       },
     },
-    document: { body: body, createElement: elemento },
+    addEventListener: function (ev) {
+      m.escuchas.push("window:" + ev);
+    },
+    document: {
+      body: body,
+      createElement: elemento,
+      addEventListener: function (ev) {
+        m.escuchas.push("document:" + ev);
+      },
+    },
     ROUTERO: { url: "https://simulado.invalid", publishableKey: "fake" },
     supabase: {
       createClient: function () {
@@ -206,6 +218,7 @@ async function main() {
   assert.equal(m.L.sesion().usuarioId, "u1");
   console.log("✓ Recuperación: getSession antes del evento no quita el formulario y guarda la clave");
 
+  await pausa();
   assert.equal(m.aperturas, 1, "the company was read from the server before showing the app");
   assert.deepEqual(m.empresasAbiertas, ["e1"]);
   assert.ok(
@@ -235,6 +248,73 @@ async function main() {
   console.log("✓ Online only: without the server nobody enters (no cached memberships); 403 neither");
 
   m = mundo();
+  m.ctx.LP.datos.config = function () {
+    return { empresa: {}, marca: {}, personalizacionMeta: { empresaId: "e1", version: 3 } };
+  };
+  m.ctx.LP.pers = {
+    normalizar: function (x) {
+      return x;
+    },
+    refrescar: function () {},
+    paraServidor: function (x) {
+      return x;
+    },
+    esDeFabrica: function () {
+      return true;
+    },
+  };
+  m.L.iniciar();
+  await pausa();
+  assert.equal(m.L.sesion().empresaId, "e1");
+  var pedidas = function () {
+    return m.rpc.filter(function (r) {
+      return r[0] === "routero_personalizacion";
+    }).length;
+  };
+  assert.ok(
+    !m.escuchas.some(function (e) {
+      return e === "document:visibilitychange" || e === "window:online";
+    }),
+    "the login does not refetch the personalization on tab return or reconnect: " + m.escuchas
+  );
+  await m.L.personalizacionLeida(3);
+  await m.L.personalizacionLeida(2);
+  await m.L.personalizacionLeida(undefined);
+  assert.equal(pedidas(), 0, "same, older or unknown version: nothing is fetched");
+  await m.L.personalizacionLeida(4);
+  assert.equal(pedidas(), 1, "a newer version announced by the read: one fetch");
+  assert.equal(
+    JSON.stringify(
+      m.rpc.filter(function (r) {
+        return r[0] === "routero_personalizacion";
+      })[0][1]
+    ),
+    JSON.stringify({ p_empresa: "e1" })
+  );
+  console.log(
+    "✓ Personalización: solo se vuelve a pedir cuando la versión de la lectura cambió; sin oyentes de volver a la pestaña ni reconexión"
+  );
+
+  // every page of one multi-page read announces the version: while the fetch for that version is in flight, the others share it
+  var antes = pedidas(),
+    liberar;
+  m.esperaPers = new Promise(function (ok) {
+    liberar = ok;
+  });
+  var paginas = [m.L.personalizacionLeida(5), m.L.personalizacionLeida(5), m.L.personalizacionLeida(5)];
+  await pausa();
+  assert.equal(pedidas() - antes, 1, "three pages of one read, one fetch");
+  var otra = m.L.personalizacionLeida(6);
+  await pausa();
+  assert.equal(pedidas() - antes, 2, "another version is another fetch");
+  liberar({ data: { version: 5, datos: {} } });
+  await Promise.all(paginas.concat([otra]));
+  m.esperaPers = null;
+  await m.L.personalizacionLeida(5);
+  assert.equal(pedidas() - antes, 3, "once finished, the guard is released: the next announcement fetches again");
+  console.log("✓ Personalización: las páginas de una misma lectura comparten una sola petición por versión");
+
+  m = mundo();
   var resolver;
   m.espera = new Promise(function (ok) {
     resolver = ok;
@@ -249,29 +329,111 @@ async function main() {
   assert(m.boton("#lg-entrar"));
   console.log("✓ SIGNED_OUT pide entrar e ignora respuestas de la sesión anterior");
 
+  /* invitations are matched by the signed-in email: no code, no link, no screen to type it */
   m = mundo({ hash: "#/invitacion/ABCD1234" });
   m.L.iniciar();
   await pausa();
-  assert(m.boton("#lg-aceptar"));
-  assert.equal(m.rpc.length, 0);
-  m.boton("#lg-aceptar").onclick();
-  await pausa();
-  assert.equal(m.rpc[0][0], "routero_aceptar_invitacion");
-  assert.equal(m.rpc[0][1].p_codigo, "ABCD1234");
+  assert(
+    !m.rpc.some(function (r) {
+      return r[0] === "routero_aceptar_invitacion";
+    })
+  );
+  assert.equal(
+    m.rpc.filter(function (r) {
+      return r[0] === "routero_invitaciones_pendientes";
+    }).length,
+    1,
+    "una sola consulta al iniciar sesión, aunque tenga una empresa"
+  );
   assert.equal(m.L.sesion().empresaId, "e1");
-  console.log("✓ Invitación con sesión guardada pide confirmar y usa el código antes de elegir empresa");
+  console.log(
+    "✓ El enlace #/invitacion/<código> ya no existe: se ignora; con una sola empresa se entra directo (y se consulta una vez)"
+  );
 
-  m = mundo({ hash: "#/invitacion/ABCD1234" });
+  /* a failing pending-invitations call never blocks sign-in (it is only a warning; that sign-in has no invitations) */
+  m = mundo();
+  m.pendientesError = true;
+  m.ctx.console = {
+    log: console.log,
+    warn: function () {
+      m.avisos = (m.avisos || 0) + 1;
+    },
+  };
+  m.L.iniciar();
+  await pausa();
+  assert.equal(m.L.sesion().empresaId, "e1", "entra a su empresa aunque falle la consulta de invitaciones");
+  assert.equal(m.avisos, 1, "queda un aviso en la consola");
+  m = mundo();
+  m.pendientesError = true;
+  m.espera = Promise.resolve({ data: [] });
+  m.ctx.console = { log: console.log, warn: function () {} };
+  m.L.iniciar();
+  await pausa();
+  assert(
+    m.boton("#lg-empresa"),
+    "sin empresa y con la consulta fallida: pantalla de crear empresa, sin error bloqueante"
+  );
+  assert.equal(m.capa().querySelector("#lg-reint"), null);
+  console.log("✓ Si falla routero_invitaciones_pendientes se entra igual (aviso en consola, sin invitaciones)");
+
+  m = mundo();
+  m.espera = Promise.resolve({ data: [] });
+  m.L.iniciar();
+  await pausa();
+  var pend = m.rpc.filter(function (r) {
+    return r[0] === "routero_invitaciones_pendientes";
+  });
+  assert.equal(pend.length, 1, "sin empresa se consultan las invitaciones del correo de la sesión");
+  assert.equal(pend[0][1], undefined, "sin argumentos: el servidor usa el correo de la sesión");
+  assert(m.boton("#lg-empresa"));
+  assert(!m.capa().querySelector("#lg-unir") && !m.capa().querySelector("#lg-codigo"), "sin campo de código");
+  console.log("✓ Sin empresa: consulta routero_invitaciones_pendientes sin argumentos y no hay campo de código");
+
+  /* "Create account" with the company name blank (someone invited the person): only the user is created, nothing is saved or created */
+  m = mundo();
   m.sesion = null;
   m.L.iniciar();
   await pausa();
+  m.boton("#lg-crear").onclick();
+  await pausa();
+  m.boton("#lg-empresa").value = "";
+  m.boton("#lg-correo").value = "invitado@x.com";
+  m.boton("#lg-clave").value = "clave1234";
+  m.boton("#lg-crear-ok").onclick();
+  await pausa();
+  assert.equal(m.registro.email, "invitado@x.com", "se registró sin pedir nombre de empresa");
+  assert(
+    !m.rpc.some(function (r) {
+      return r[0] === "routero_crear_empresa";
+    })
+  );
+  assert(
+    ![...m.guardado.keys()].some(function (k) {
+      return /empresa-pendiente/.test(k);
+    }),
+    "no se guarda un nombre de empresa vacío"
+  );
+  console.log("✓ Crear cuenta con la empresa en blanco: solo se crea el usuario (sin empresa, sin prueba gratis)");
+
+  m = mundo();
+  m.sesion = null;
+  m.L.iniciar();
+  await pausa();
+  m.boton("#lg-crear").onclick();
+  await pausa();
+  m.boton("#lg-empresa").value = "Mi Empresa SA";
   m.boton("#lg-correo").value = "nuevo@x.com";
   m.boton("#lg-clave").value = "clave1234";
-  m.boton("#lg-unir").onclick();
+  m.boton("#lg-crear-ok").onclick();
   await pausa();
-  assert.equal(m.registro.options.emailRedirectTo, "https://prueba.invalid/app?invitacion=ABCD1234");
-  assert(!fs.readFileSync(path.join(__dirname, "../public/js/15-login.js"), "utf8").includes("\ufffd"));
-  console.log("✓ Alta: confirmación vuelve a la app conservando invitación; texto sin mojibake");
+  assert.equal(m.registro.options.emailRedirectTo, "https://prueba.invalid/app");
+  var fuente = fs.readFileSync(path.join(__dirname, "../public/js/15-login.js"), "utf8");
+  assert(!fuente.includes("\ufffd"));
+  assert(
+    !/p_codigo|codigoPendiente|#\/invitacion|[?&]invitacion=/.test(fuente),
+    "ningún rastro del código en el cliente"
+  );
+  console.log("✓ Alta: la confirmación vuelve a la app sin código; el cliente no conserva rastro del flujo por código");
 }
 main().catch(function (e) {
   console.error(e);

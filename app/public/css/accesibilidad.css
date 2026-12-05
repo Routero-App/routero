@@ -809,7 +809,8 @@
 :root[data-a11y-contraste] .lg-enlace {
   color: var(--info);
 }
-:root[data-a11y-contraste] .codigo-invitacion {
+:root[data-a11y-contraste] .lg-aviso-invitacion,
+:root[data-a11y-contraste] .lg-invitacion-tarjeta {
   background: var(--sup);
   border: 2px solid var(--borde);
   color: var(--texto);

@@ -253,5 +253,10 @@ prueba("el service worker precarga todos los scripts y hojas de estilo de la pá
   );
 });
 
+prueba("el service worker no conserva la ruta de fotos de antes de Routero (una sola vía de cache)", function () {
+  var sw = fs.readFileSync(path.join(PUB, "sw.js"), "utf8");
+  cierto(!/fotos-referencia|datos-empresas|CACHE_FOTOS|RUTA_FOTO/.test(sw), "sw.js aún tiene la ruta de fotos antigua");
+});
+
 console.log("\n" + ok + " ✓, " + mal + " ✗");
 process.exit(mal ? 1 : 0);

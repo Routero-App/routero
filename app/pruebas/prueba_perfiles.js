@@ -175,12 +175,20 @@ prueba("Rutas: editar/crear clientes y el catálogo se cierran por permiso, no p
 
 prueba("El catálogo y los perfiles de ejemplo son los mismos que en la migración", async function () {
   var LP = await mundo(),
-    sql = fs.readFileSync(path.join(RAIZ, "../supabase/migrations/20261125000500_routero_esquema.sql"), "utf8");
+    sql = fs.readFileSync(path.join(RAIZ, "../supabase/migrations/20261125000500_routero_esquema.sql"), "utf8"),
+    // 20261205000600 deletes a permission from the catalog and redefines plantilla() without it
+    quitada = fs.readFileSync(
+      path.join(RAIZ, "../supabase/migrations/20261205000600_routero_sin_pedidos_hoja.sql"),
+      "utf8"
+    );
   var cat = sql.split("-- CATALOGO-INICIO")[1].split("-- CATALOGO-FIN")[0],
     filas = [],
     re = /\('([a-z_:\-]+)', '([^']*)', '([^']*)', (\d+)\)/g,
     m;
   while ((m = re.exec(cat))) filas.push([m[1], m[2], m[3]]);
+  filas = filas.filter(function (f) {
+    return quitada.indexOf("delete from routero_private.permisos_catalogo where clave = '" + f[0] + "'") < 0;
+  });
   igual(
     LP.permisos.CATALOGO.map(function (x) {
       return x.join("|");
@@ -191,7 +199,7 @@ prueba("El catálogo y los perfiles de ejemplo son los mismos que en la migraci�
     "catálogo"
   );
   ["despacho", "vendedor", "chofer"].forEach(function (n) {
-    var bloque = sql.split("-- PLANTILLA " + n)[1].split("-- PLANTILLA ")[0],
+    var bloque = quitada.split("-- PLANTILLA " + n)[1].split("-- PLANTILLA ")[0],
       arr = bloque
         .match(/array\[([^\]]*)\]/)[1]
         .match(/'([^']+)'/g)

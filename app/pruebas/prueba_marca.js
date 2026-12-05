@@ -134,9 +134,10 @@ prueba("Nombre del impuesto: por defecto y editable", function () {
     igual(LP.marca.nombreImpuesto(c), "Impuesto a bebidas");
   });
 });
-prueba("Tamaño de logo en dataURL", function () {
+prueba("El logo cabe en el bucket de Storage (60 KB) y ya no hay bytes en dataURL", function () {
   var M = contexto({ sinAsistente: true }).marca;
-  igual(M.bytesDataURL("data:image/png;base64," + Buffer.from("x".repeat(3000)).toString("base64")), 3000);
+  igual(M.MAX_LOGO, 60 * 1024);
+  igual(typeof M.bytesDataURL, "undefined");
 });
 
 (function siguiente(i) {

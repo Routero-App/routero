@@ -4,9 +4,6 @@
    iPads descarguen los archivos nuevos.
    ===================================================================== */
 var VERSION = "routero-v1.10.0-facturacion";
-/* Las fotos de referencia (datos-empresas/<empresa>/fotos/) NO se precargan: se guardan al vuelo, la primera vez que se piden (cache-first). */
-var CACHE_FOTOS = "fotos-referencia-v1";
-var RUTA_FOTO = /\/datos-empresas\/[a-z0-9-]+\/fotos\/[A-Za-z0-9._-]+\.(?:webp|jpe?g|png)$/;
 var ARCHIVOS = [
   "./",
   "index.html",
@@ -95,6 +92,7 @@ VERSION += "-customer-field-search1"; // Search visible customer custom-field va
 VERSION += "-seg3"; // seg3 (2.ª revisión de seguridad 23 nov): nota de perfiles:editar, textos de ejemplo, documentos legales sin ciudad ni código postal
 VERSION += "-legal4"; // legal draft 4: Cloudflare replaces Netlify as hosting provider in privacy and cookie notice
 VERSION += "-singoogle"; // Nov 25: Google Sheets module and sheet-orders permission no longer offered outside the pilot
+VERSION += "-sinfotos1"; // Dec 4: the pre-Routero reference-photo cache path is gone
 
 self.addEventListener("install", function (ev) {
   ev.waitUntil(
@@ -117,7 +115,7 @@ self.addEventListener("activate", function (ev) {
         return Promise.all(
           claves
             .filter(function (k) {
-              return k !== VERSION && k !== CACHE_FOTOS;
+              return k !== VERSION; // every other cache goes, including the old photo one
             })
             .map(function (k) {
               return caches.delete(k);
@@ -135,23 +133,6 @@ self.addEventListener("fetch", function (ev) {
   if (ev.request.method !== "GET") return;
   var url = new URL(ev.request.url);
   if (url.origin !== location.origin) return;
-  if (RUTA_FOTO.test(url.pathname)) {
-    // foto de referencia: primero la copia guardada; si no, la red y se guarda
-    ev.respondWith(
-      caches.open(CACHE_FOTOS).then(function (c) {
-        return c.match(ev.request).then(function (r) {
-          return (
-            r ||
-            fetch(ev.request).then(function (resp) {
-              if (resp && resp.ok) c.put(ev.request, resp.clone());
-              return resp;
-            })
-          );
-        });
-      })
-    );
-    return;
-  }
   var ruta = url.pathname.slice(new URL(self.registration.scope).pathname.length);
   if (!ARCHIVOS.includes(ruta || "./")) return;
   ev.respondWith(

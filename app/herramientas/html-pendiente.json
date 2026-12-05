@@ -93,12 +93,12 @@
     },
     "app/public/js/14-asistente.js": {
       "tipo": "deuda",
-      "cuenta": 76,
+      "cuenta": 72,
       "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
     },
     "app/public/js/15-login.js": {
       "tipo": "deuda",
-      "cuenta": 141,
+      "cuenta": 111,
       "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
     },
     "app/public/js/16-perfiles.js": {
@@ -183,7 +183,7 @@
     },
     "app/public/js/28-config.js": {
       "tipo": "deuda",
-      "cuenta": 275,
+      "cuenta": 271,
       "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
     },
     "app/public/js/28-personalizar.js": {

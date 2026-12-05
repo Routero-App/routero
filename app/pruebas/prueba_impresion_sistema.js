@@ -61,9 +61,16 @@ function cargar(guardado) {
   ["public/js/02-preferencias.js", "public/js/recibo.js", "public/js/12-impresion-sistema.js"].forEach(function (f) {
     vm.runInContext(leer(f), ctx, { filename: f });
   });
+  // The logo lives in private Storage; the receipt reads the session's in-memory copy (08-fotos-storage.js, tested in prueba_logo.js).
+  ctx.LP.fotosStorage = {
+    logoEnMemoria: function (ref) {
+      return ref === LOGO_REF ? LOGO : "";
+    },
+  };
   return { LP: ctx.LP, ls: ls };
 }
 
+var LOGO_REF = "storage:e0000000-0000-4000-8000-000000000001/logo/c0000000-0000-4000-8000-000000000001.png";
 var LOGO =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 var CONFIG = {
@@ -75,7 +82,7 @@ var CONFIG = {
     pie1: "",
     pie2: "Thank you!",
   },
-  marca: { logo: LOGO, logoEnRecibo: true },
+  marca: { logo: LOGO_REF, logoEnRecibo: true },
   impresion: {
     metodo: "passprnt",
     papel: "3",

@@ -104,7 +104,7 @@ A **profile** is a set of permissions. Every person in your company has one prof
 
 **Add people**
 
-Each person needs their own Routero account (their own email). In Settings → Team, tap **Invite a person**, enter their email and pick their profile. They receive an invitation code; on the sign-in screen they choose **I have an invitation**, enter the code and create their password. Your plan includes a set number of people; extra people are billed at your plan's extra-person price.
+Each person needs their own Routero account (their own email). In Settings → Team, tap **Invite a person**, enter their email and pick their profile. There is no code or link to send: ask them to sign up or sign in to Routero with that same email (they must have confirmed it). When they sign in, the invitation appears as a card ("<company> invited you as <profile>") with **Join the company** and **Decline**; joining takes them straight into your company. Invitations expire after 7 days; the pending ones are listed under Settings → Team with a **Cancel** button. Your plan includes a set number of people; extra people are billed at your plan's extra-person price.
 
 **Edit profiles**
 

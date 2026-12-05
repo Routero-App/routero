@@ -544,13 +544,7 @@
           });
       }
       function logoVista() {
-        el.querySelector("#ce-logo-vista").innerHTML = logo
-          ? '<img src="' +
-            esc(logo) +
-            '" alt="' +
-            esc(LP.t("asis.p")) +
-            '" style="max-height:48px;max-width:160px;background:#eee;border-radius:6px">'
-          : '<span class="sub">' + LP.t("asis.o") + "</span>";
+        LP.marca.pintarLogo(el.querySelector("#ce-logo-vista"), logo, LP.t("asis.p"), LP.t("asis.o"));
       }
       logoVista();
       [
@@ -579,9 +573,9 @@
       el.querySelector("#ce-logo").addEventListener("change", function (ev) {
         var f = ev.target.files && ev.target.files[0];
         if (!f) return;
-        LP.marca.reducirLogo(f).then(
-          function (d) {
-            logo = d;
+        LP.marca.subirLogoElegido(f).then(
+          function (ref) {
+            logo = ref;
             logoVista();
             vista();
             ui.toast(LP.t("cfg.q"));

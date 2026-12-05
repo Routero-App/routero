@@ -154,7 +154,7 @@
     activo = null;
     a.revision++;
     clearTimeout(a.reloj);
-    if (a.canal) a.cliente.removeChannel(a.canal);
+    if (a.senal) a.senal();
     if (a.auth) a.auth.unsubscribe();
     // También borra resultados al cambiar de cuenta o cerrar la sesión.
     a.el.innerHTML = "";
@@ -225,16 +225,8 @@
     };
     el.querySelector("#panel-refrescar").onclick = a.cargar;
     try {
-      a.canal = cliente
-        .channel("panel-" + a.empresa)
-        .on(
-          "postgres_changes",
-          { event: "*", schema: "public", table: "routero_senal", filter: "empresa_id=eq." + a.empresa },
-          a.refrescar
-        )
-        .subscribe(function (st) {
-          if (st === "SUBSCRIBED") a.refrescar();
-        });
+      // the signal comes through the sync client's single Realtime subscription (no second channel)
+      a.senal = LP.syncEntidad.alSenal(a.refrescar);
       a.auth = cliente.auth.onAuthStateChange(function (evento) {
         if (evento === "SIGNED_OUT") cerrar();
       }).data.subscription;

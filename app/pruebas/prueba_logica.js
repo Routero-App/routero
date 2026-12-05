@@ -491,6 +491,44 @@ prueba("Exportar → importar (reemplazar y combinar) conserva todo", function (
     });
   });
 });
+prueba(
+  "Exportar no incluye la contabilidad de sincronización (remoto / remota) y no toca los objetos vivos; importar sigue aceptando el archivo",
+  function () {
+    var LP = nuevoContexto(),
+      D = LP.datos;
+    return D.iniciar().then(function () {
+      var cli = D.clientes()[0],
+        prod = D.productos()[0];
+      cli.remoto = { nombre: "x", telefono: "1" };
+      prod.remoto = { nombre: "y" };
+      prod.variantes[0].remota = true;
+      prod.variantes[0].remoto = { precio: 1 };
+      D.movimientos().push({
+        id: "m-remoto",
+        tipo: "entrada",
+        remoto: true,
+        variante: prod.variantes[0].id,
+        unidades: 1,
+      });
+      var texto = JSON.stringify(D.exportarTodo());
+      cierto(!/"remot[oa]"/.test(texto), "ni remoto ni remota en el archivo");
+      cierto(
+        cli.remoto && prod.remoto && prod.variantes[0].remota && prod.variantes[0].remoto,
+        "los objetos vivos conservan lo suyo"
+      );
+      var json = JSON.parse(texto);
+      igual(json.datos.clientes.length, D.clientes().length);
+      igual(json.datos.clientes[0].nombre, cli.nombre, "el resto de los campos sigue igual");
+      var LP2 = nuevoContexto(),
+        D2 = LP2.datos;
+      return D2.iniciar().then(function () {
+        var r = D2.importarTodo(json, "reemplazar");
+        igual(r.clientes, D.clientes().length);
+        igual(D2.productos().length, D.productos().length);
+      });
+    });
+  }
+);
 prueba("Demo: cargar y borrar deja existencias y numeración como estaban", function () {
   var LP = nuevoContexto(),
     D = LP.datos;

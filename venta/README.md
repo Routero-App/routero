@@ -55,7 +55,7 @@ node venta/pruebas/e2e_sitio_venta.mts [--capturas]      # prueba en Chrome (Pla
 
 ## Botones y enlaces a la app
 
-- **Start free trial** y **Buy a plan** -> `APP_URL/?crear=1`. La app (`app/public/js/15-login.js`) abre directo la pestaña **Crear cuenta**, quita el parámetro de la dirección y respeta las invitaciones y las sesiones ya iniciadas (prueba: `app/pruebas/e2e_login_crear.py`). También acepta `#crear`.
+- **Start free trial** y **Buy a plan** -> `APP_URL/?crear=1`. La app (`app/public/js/15-login.js`) abre directo la pestaña **Crear cuenta**, quita el parámetro de la dirección y respeta las sesiones ya iniciadas (prueba: `app/pruebas/e2e_login_crear.py`). También acepta `#crear`.
 - **Sign in** -> `APP_URL/`. **Delete account** (pie) -> `APP_URL/legal/eliminar-cuenta.html`.
 - "Buy a plan" hoy lleva al alta porque el cobro está apagado; la página de precios lo explica. Ver `COBROS.md`.
 

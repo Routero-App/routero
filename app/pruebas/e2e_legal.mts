@@ -265,7 +265,7 @@ async function testInvitacionPorGestor(nav: Browser, url: string): Promise<void>
   assert.ok((await pg.locator("#eq-personas .legal-casillas").count()) === 0, "invitar no pide casillas");
   await pg.fill("#eq-correo", "invitado@x.com");
   await pg.click("#eq-invitar");
-  await pg.waitForSelector("#eq-codigo");
+  await pg.waitForSelector("#eq-pendientes .fila-lista");
   assert.ok(fake.llamadas.some((c) => c[1].endsWith("routero_invitar_perfil")));
   assert.ok(!fake.eventos_legales.length);
   assert.ok(!errors.length, JSON.stringify(errors));

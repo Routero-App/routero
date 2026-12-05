@@ -79,7 +79,7 @@ LP.personalizarUI = (function () {
       b.vistas.ruta = P.vistaRuta(); // la de antes (config.vistas.ruta) se ve y se conserva al guardar
     var modoToque = P.modoToque(); // POS: what tapping a product does ("nuevo" | "tradicional"); lives in config.modoToquePos
     var logoRecibo = !!m.logoEnRecibo,
-      hayLogo = !!m.logo,
+      hayLogo = !!(LP.fotosStorage && LP.fotosStorage.esReferenciaLogo(m.logo)),
       apartado = "vocabulario";
     // inicio: lista completa en orden (las ocultas al final, en su orden de fábrica) + cuáles se ven
     var visibles = b.vistas.inicio.slice(),

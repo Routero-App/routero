@@ -60,6 +60,25 @@ const SETUP = async (estado: any) => {
       abortSignal: async () => {
         s.peticiones.push({ nombre, args: JSON.parse(JSON.stringify(a)) });
         if (nombre === "routero_choferes") return { data: [] };
+        if (nombre === "routero_sync_compacto")
+          return {
+            data: {
+              estado: "ok",
+              tope: s.rev,
+              corte: new Date().toISOString(),
+              cambios: a.p_modo === "inicial" ? s.filas : [],
+              siguiente: null,
+            },
+          };
+        if (nombre === "routero_filas")
+          return {
+            data: {
+              estado: "ok",
+              revision: s.rev,
+              hay_mas: false,
+              cambios: s.filas.filter((f: any) => f.entidad === a.p_entidad && a.p_ids.includes(f.id)),
+            },
+          };
         if (nombre === "routero_cambios_desde")
           return {
             data: {

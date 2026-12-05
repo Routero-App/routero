@@ -9,10 +9,15 @@ LP.fotosStorage = (function () {
   var REF = new RegExp(
     "^storage:(" + UUID + ")/(productos|variantes)/(" + UUID + ")/(" + UUID + ")\\.(webp|jpeg|png)$"
   );
+  // El logo de la empresa: <empresa>/logo/<uuid>.<ext>, mismo bucket privado. config.marca.logo guarda "storage:<ruta>" o "".
+  var LOGO = new RegExp("^storage:(" + UUID + ")/logo/(" + UUID + ")\\.(webp|jpeg|png)$");
   var memoria = {},
     pendientes = {};
   function esReferencia(v) {
     return typeof v === "string" && REF.test(v);
+  }
+  function esReferenciaLogo(v) {
+    return typeof v === "string" && LOGO.test(v);
   }
   function contexto() {
     var s = LP.login && LP.login.activo && LP.login.sesion();
@@ -206,6 +211,85 @@ LP.fotosStorage = (function () {
     if (misma(c)) memoria[clave(c, ref)] = d;
     if (!misma(c)) throw error(LP.t("sy.f"));
   }
+  /* ---------- logo de la empresa ----------
+     Se sube al elegirlo (config:empresa) y la referencia viaja en la marca. Se descarga con la sesión y vive solo en
+     memoria (la misma de las fotos: por empresa, usuario y referencia); el recibo la lee de ahí. */
+  function contextoLogo() {
+    var s = LP.login && LP.login.activo && LP.login.sesion();
+    var sb = s && LP.login.cliente();
+    return sb ? { empresaId: s.empresaId, usuarioId: s.usuarioId, sb: sb } : null;
+  }
+  function mismaLogo(c) {
+    var s = contextoLogo();
+    return !!s && s.empresaId === c.empresaId && s.usuarioId === c.usuarioId;
+  }
+  function logoDeEstaEmpresa(c, ref) {
+    var m = LOGO.exec(typeof ref === "string" ? ref : "");
+    return !!m && m[1] === c.empresaId;
+  }
+  function logoDataURL(blob) {
+    return new Promise(function (ok, mal) {
+      var r = new FileReader();
+      r.onerror = function () {
+        mal(error(LP.t("logo.2"), "22023"));
+      };
+      r.onload = function () {
+        if (typeof r.result === "string" && /^data:image\/(webp|jpeg|png);base64,/.test(r.result)) ok(r.result);
+        else mal(error(LP.t("logo.2"), "22023"));
+      };
+      r.readAsDataURL(blob);
+    });
+  }
+  /** Lo que ya hay en memoria (síncrono, para el recibo): data URL o "". No descarga nada. */
+  function logoEnMemoria(ref) {
+    var c = contextoLogo();
+    return c && logoDeEstaEmpresa(c, ref) && memoria[clave(c, ref)] ? memoria[clave(c, ref)] : "";
+  }
+  /** Descarga autenticada del logo (una vez por sesión). Promesa de data URL; "" si no hay sesión o no es de esta empresa. */
+  function cargarLogo(ref) {
+    var c = contextoLogo();
+    if (!c || !logoDeEstaEmpresa(c, ref)) return Promise.resolve("");
+    var k = clave(c, ref);
+    if (memoria[k]) return Promise.resolve(memoria[k]);
+    if (pendientes[k]) return pendientes[k];
+    pendientes[k] = (async function () {
+      var r = await limitar(c.sb.storage.from(BUCKET).download(ref.slice(8)));
+      if (r.error) throw r.error;
+      if (!r.data || r.data.size > MAX || !/^image\/(webp|jpeg|png)$/.test(r.data.type)) throw error(LP.t("logo.2"));
+      var d = await logoDataURL(r.data);
+      if (!mismaLogo(c)) return "";
+      memoria[k] = d;
+      return d;
+    })().finally(function () {
+      delete pendientes[k];
+    });
+    return pendientes[k];
+  }
+  /** Sube el logo (Blob webp/jpeg/png ≤ 60 KB) a <empresa>/logo/<uuid>.<ext> y devuelve la referencia "storage:<ruta>". */
+  async function subirLogo(blob) {
+    var c = contextoLogo();
+    if (!c) throw error(LP.t("sy.f"));
+    if (!LP.permisos || !LP.permisos.puede("config:empresa")) throw error(LP.t("logo.1"), "42501");
+    if (!blob || blob.size > MAX || !/^image\/(webp|jpeg|png)$/.test(blob.type)) throw error(LP.t("logo.2"), "22023");
+    var ruta = c.empresaId + "/logo/" + window.crypto.randomUUID() + "." + blob.type.split("/")[1];
+    var ref = "storage:" + ruta;
+    if (!esReferenciaLogo(ref)) throw error(LP.t("logo.2"), "22023");
+    var r = await limitar(
+      c.sb.storage.from(BUCKET).upload(ruta, blob, { contentType: blob.type, upsert: false, cacheControl: "31536000" })
+    );
+    if (r.error) {
+      var e = error(r.error.message || LP.t("logo.3"));
+      e.status = Number(r.error.statusCode || r.error.status) || 0;
+      if (e.status === 403) e.code = "42501";
+      else if (e.status === 401) e.code = "AUTH_REQUIRED";
+      else if (e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429) e.code = "22023";
+      throw e;
+    }
+    if (!mismaLogo(c)) throw error(LP.t("sy.f"));
+    var d = await logoDataURL(blob);
+    if (mismaLogo(c)) memoria[clave(c, ref)] = d; // sirve de inmediato; lo único que viaja es la referencia
+    return ref;
+  }
   if (typeof window.addEventListener === "function") {
     window.addEventListener("online", cargarVisibles);
     window.addEventListener("routero:sesion", function () {
@@ -214,6 +298,10 @@ LP.fotosStorage = (function () {
   }
   return {
     esReferencia: esReferencia,
+    esReferenciaLogo: esReferenciaLogo,
+    cargarLogo: cargarLogo,
+    logoEnMemoria: logoEnMemoria,
+    subirLogo: subirLogo,
     miniaturaHtml: miniaturaHtml,
     cargar: cargar,
     cargarVisibles: cargarVisibles,

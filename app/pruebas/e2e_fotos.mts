@@ -6,7 +6,7 @@
      1. POS: every row carries a fixed 48 px thumbnail, loading=lazy and decoding=async; the ones with a photo really load;
         without a photo → a neutral placeholder of the SAME size (the layout does not jump).
      2. Tapping the thumbnail opens the viewer and does NOT add the product to the order; tapping the row does add it.
-     3. The service worker does NOT precache the photos and stores them on the fly (cache-first) the first time they are requested.
+     3. The service worker does NOT precache the photos and does not store them when they are viewed (no photo cache exists).
      4. Upload an own photo from the product sheet and from a presentation: it is reduced to ≤ 300 px / ≤ 60 KB,
         stored as a data URL and shown in the POS; "Remove photo" removes it and the seed merge does not bring it back.
      5. Permissions: whoever cannot edit the catalog cannot change photos.
@@ -200,29 +200,22 @@ async function parteA(nav: Browser, url: string, tmp: string): Promise<void> {
   await pg.waitForSelector(".modal", { state: "detached" });
   paso("Tocar el renglón sigue abriendo la cantidad como siempre");
 
-  // 3) service worker: does not precache photos; stores them on the fly -------------------------------
+  // 3) service worker: neither precaches photos nor stores them on the fly -------------------------------
   const r = await pg.evaluate(async () => {
-    const out: { precarga: string[]; fotos: number } = { precarga: [], fotos: 0 };
-    for (const k of await caches.keys()) {
+    const out: { precarga: string[]; claves: string[] } = { precarga: [], claves: await caches.keys() };
+    for (const k of out.claves) {
       const c = await caches.open(k);
       const ks = (await c.keys()).map((x) => x.url);
-      if (k === "fotos-referencia-v1") out.fotos = ks.filter((u) => u.includes("/datos-empresas/")).length;
-      else out.precarga = out.precarga.concat(ks.filter((u) => u.includes("/datos-empresas/")));
+      out.precarga = out.precarga.concat(ks.filter((u) => u.includes("/datos-empresas/")));
     }
     return out;
   });
   assert.ok(!r.precarga.length, "el service worker no debe precargar fotos: " + JSON.stringify(r.precarga.slice(0, 3)));
-  assert.ok(r.fotos > 0, "las fotos vistas deben quedar en la copia al vuelo");
-  paso(`Service worker: 0 fotos precargadas, ${r.fotos} guardadas al vuelo al verlas (cache-first)`);
-  // …and they are served from the copy without internet
-  await pg.evaluate(() => 1);
-  await ctx.setOffline(true);
-  await buscarPos(pg, "coca");
-  await pg.waitForSelector(".renglon-var .foto-mini img");
-  await pg.evaluate(REDUCIR_LISTA);
-  await pg.waitForFunction(TODAS_CARGADAS);
-  await ctx.setOffline(false);
-  paso("Sin internet las fotos ya vistas siguen saliendo (copia del service worker)");
+  assert.ok(
+    !r.claves.includes("fotos-referencia-v1"),
+    "ya no existe la copia al vuelo de fotos: " + r.claves.join(", ")
+  );
+  paso("Service worker: 0 fotos precargadas y ninguna guardada al verlas (sin copia al vuelo ni caché de fotos)");
 
   // 4) upload an own photo ---------------------------------------------------------------------
   const grande = path.join(tmp, "foto.png");

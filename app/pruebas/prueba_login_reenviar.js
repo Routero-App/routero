@@ -63,6 +63,7 @@ function elemento() {
           v = m[0].match(/value="([^"]*)"/);
         n.value = v ? v[1] : "";
         n.textContent = m[2];
+        n.parentNode = this;
         this.hijos["#" + m[1]] = n;
       }
     },
@@ -367,26 +368,6 @@ async function main() {
   assert(!/smtp|interno/i.test(m.capa().innerHTML));
   console.log("✓ Otro error del servidor: mensaje genérico, nunca el texto crudo");
 
-  /* 6) invitation path: same redirect as the sign-up (with the code) */
-  m = mundo({ hash: "#/invitacion/ABCD1234" });
-  m.L.iniciar();
-  await pausa();
-  m.nodo("#lg-correo").value = "Invitado@X.com";
-  m.nodo("#lg-clave").value = "clave1234";
-  m.nodo("#lg-unir").onclick();
-  await pausa();
-  assert(m.hay("#lg-reenviar"));
-  m.nodo("#lg-reenviar").onclick();
-  await pausa();
-  assert.equal(m.reenvios.length, 1);
-  assert.deepEqual(m.reenvios[0], {
-    type: "signup",
-    email: "invitado@x.com",
-    options: { emailRedirectTo: "https://prueba.invalid/app?invitacion=ABCD1234" },
-  });
-  assert.equal(m.registro.options.emailRedirectTo, m.reenvios[0].options.emailRedirectTo);
-  console.log("✓ Invitación: mismo redirect que el alta (conserva el código)");
-
   /* 7) sign-in that fails because the email is not confirmed */
   m = mundo();
   m.entradaError = { message: "Email not confirmed", code: "email_not_confirmed", status: 400 };
@@ -425,29 +406,6 @@ async function main() {
   assert.equal(m.error(), m.t_("login.2"));
   assert(!m.hay("#lg-reenviar"));
   console.log("✓ Una contraseña incorrecta no ofrece reenviar");
-
-  /* the same offer on the invitation screen when the person says "I already have an account" and is not confirmed */
-  m = mundo({ hash: "#/invitacion/ABCD1234" });
-  m.entradaError = { message: "Email not confirmed", code: "email_not_confirmed", status: 400 };
-  m.L.iniciar();
-  await pausa();
-  m.nodo("#lg-correo").value = "viejo@x.com";
-  m.nodo("#lg-clave").value = "clave1234";
-  m.nodo("#lg-ya").checked = true;
-  m.nodo("#lg-unir").onclick();
-  await pausa();
-  assert.equal(m.error(), m.t_("login.3"));
-  assert(m.hay("#lg-reenviar"));
-  m.nodo("#lg-reenviar").onclick();
-  await pausa();
-  assert.deepEqual(m.reenvios, [
-    {
-      type: "signup",
-      email: "viejo@x.com",
-      options: { emailRedirectTo: "https://prueba.invalid/app?invitacion=ABCD1234" },
-    },
-  ]);
-  console.log("✓ Invitación con cuenta existente sin confirmar: también ofrece reenviar");
 
   /* 8) English: keys exist and read as expected */
   m = mundo({ idioma: "en" });

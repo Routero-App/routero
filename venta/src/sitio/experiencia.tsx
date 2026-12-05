@@ -517,6 +517,19 @@ export function Contacto() {
                 {par("See the screens and request a demo", "Mira las pantallas y solicita una demo")}
               </a>
             </p>
+            <h2>{par("Support hours", "Horario de soporte")}</h2>
+            <p>
+              {par(
+                "Email: any time, and we reply within 2 business days (10 for refunds).",
+                "Correo: a cualquier hora; respondemos en 2 días hábiles (10 para reembolsos)."
+              )}
+            </p>
+            <p>
+              {par(
+                "Calls, SMS or WhatsApp: Monday to Sunday, 8 am to 11 pm (ET).",
+                "Llamadas, SMS o WhatsApp: de lunes a domingo, de 8 am a 11 pm (ET)."
+              )}
+            </p>
             <h2>{par("Who operates Routero", "Quién opera Routero")}</h2>
             <p>
               {par(

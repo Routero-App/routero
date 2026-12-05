@@ -11,7 +11,7 @@ var LP = (window.LP = window.LP || {});
 LP.marca = (function () {
   "use strict";
   var DEF = { principal: "#12263F", acento: "#F0761E" };
-  var MAX_LOGO = 200 * 1024;
+  var MAX_LOGO = 60 * 1024; // el bucket privado de Storage (routero-fotos) no admite más
   var firmaAplicada = null;
   var neutral = false; // antes de iniciar sesión en modo Routero: sin la marca de ninguna empresa
 
@@ -154,15 +154,31 @@ LP.marca = (function () {
     }
     var logo = document.getElementById("marca-logo");
     var caja = document.querySelector(".marca");
+    var ref = LP.fotosStorage && LP.fotosStorage.esReferenciaLogo(m.logo) ? m.logo : "";
     if (caja) {
-      if (m.logo && /^data:image\/(png|jpeg);base64,/.test(m.logo)) {
+      if (ref) {
         if (!logo) {
           logo = document.createElement("img");
           logo.id = "marca-logo";
           logo.alt = "";
           caja.insertBefore(logo, caja.firstChild);
         }
-        if (logo.getAttribute("src") !== m.logo) logo.setAttribute("src", m.logo);
+        if (logo.getAttribute("data-logo") !== ref) {
+          // se pinta cuando llega la descarga autenticada (en memoria); mientras tanto no se muestra nada
+          logo.setAttribute("data-logo", ref);
+          logo.removeAttribute("src");
+          logo.style.display = "none";
+          var img = logo;
+          LP.fotosStorage.cargarLogo(ref).then(
+            function (d) {
+              if (d && img.getAttribute("data-logo") === ref) {
+                img.setAttribute("src", d);
+                img.style.display = "";
+              } else if (!d && img.getAttribute("data-logo") === ref) img.removeAttribute("data-logo"); // sin sesión aún: la próxima aplicación lo pide
+            },
+            function () {} // sin red o sin sesión todavía: se reintenta al volver la red (evento online)
+          );
+        }
       } else if (logo) logo.parentNode.removeChild(logo);
     }
     var h1 = document.getElementById("titulo");
@@ -172,7 +188,7 @@ LP.marca = (function () {
   function aplicar() {
     if (neutral || !LP.datos || !LP.datos.config) return;
     var m = marcaDe(LP.datos.config());
-    var firma = [m.nombre, m.nombreCorto, m.eslogan, m.colorPrincipal, m.colorAcento, (m.logo || "").length].join("|");
+    var firma = [m.nombre, m.nombreCorto, m.eslogan, m.colorPrincipal, m.colorAcento, m.logo || ""].join("|");
     if (firma === firmaAplicada) return;
     firmaAplicada = firma;
     aplicarBasico(m);
@@ -207,61 +223,102 @@ LP.marca = (function () {
     firmaAplicada = null;
   }
   /* ---------- logo ---------- */
-  function bytesDataURL(d) {
-    var i = String(d).indexOf(",");
-    return i < 0 ? 0 : Math.floor(((String(d).length - i - 1) * 3) / 4);
-  }
-  /** Reduce una imagen (File) a PNG/JPEG ≤ 200 KB, máx. 400 × 160 px. Promesa de dataURL. */
+  /** Reduce una imagen (File) a PNG/JPEG ≤ 60 KB, máx. 400 × 160 px. Promesa de Blob. */
   function reducirLogo(archivo) {
     return new Promise(function (ok, mal) {
       if (!archivo || !/^image\/(png|jpeg)$/.test(archivo.type)) {
         mal(new Error(LP.t("marca.8")));
         return;
       }
-      var lector = new FileReader();
-      lector.onerror = function () {
-        mal(new Error(LP.t("marca.9")));
+      var url = URL.createObjectURL(archivo);
+      var img = new Image();
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        mal(new Error(LP.t("marca.a")));
       };
-      lector.onload = function () {
-        var img = new Image();
-        img.onerror = function () {
-          mal(new Error(LP.t("marca.a")));
-        };
-        img.onload = function () {
-          var esc = Math.min(1, 400 / img.width, 160 / img.height);
-          var w = Math.max(1, Math.round(img.width * esc)),
-            h = Math.max(1, Math.round(img.height * esc));
-          var intentos = [
-            ["image/png", 1, 1],
-            ["image/jpeg", 0.9, 1],
-            ["image/jpeg", 0.75, 0.8],
-            ["image/jpeg", 0.6, 0.6],
-            ["image/jpeg", 0.5, 0.4],
-          ];
-          for (var i = 0; i < intentos.length; i++) {
-            var cv = document.createElement("canvas"),
-              f = intentos[i][2];
-            cv.width = Math.max(1, Math.round(w * f));
-            cv.height = Math.max(1, Math.round(h * f));
-            var cx = cv.getContext("2d");
-            if (intentos[i][0] === "image/jpeg") {
-              cx.fillStyle = "#fff";
-              cx.fillRect(0, 0, cv.width, cv.height);
-            }
-            cx.drawImage(img, 0, 0, cv.width, cv.height);
-            var d = cv.toDataURL(intentos[i][0], intentos[i][1]);
-            if (bytesDataURL(d) <= MAX_LOGO) {
-              ok(d);
-              return;
-            }
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        var esc = Math.min(1, 400 / img.width, 160 / img.height);
+        var w = Math.max(1, Math.round(img.width * esc)),
+          h = Math.max(1, Math.round(img.height * esc));
+        var intentos = [
+          ["image/png", 1, 1],
+          ["image/jpeg", 0.9, 1],
+          ["image/jpeg", 0.75, 0.8],
+          ["image/jpeg", 0.6, 0.6],
+          ["image/jpeg", 0.5, 0.4],
+        ];
+        function probar(i) {
+          if (i >= intentos.length) {
+            mal(new Error(LP.t("marca.b")));
+            return;
           }
-          mal(new Error(LP.t("marca.b")));
-        };
-        img.src = lector.result;
+          var cv = document.createElement("canvas"),
+            f = intentos[i][2];
+          cv.width = Math.max(1, Math.round(w * f));
+          cv.height = Math.max(1, Math.round(h * f));
+          var cx = cv.getContext("2d");
+          if (intentos[i][0] === "image/jpeg") {
+            cx.fillStyle = "#fff";
+            cx.fillRect(0, 0, cv.width, cv.height);
+          }
+          cx.drawImage(img, 0, 0, cv.width, cv.height);
+          cv.toBlob(
+            function (b) {
+              if (b && b.type === intentos[i][0] && b.size <= MAX_LOGO) ok(b);
+              else probar(i + 1);
+            },
+            intentos[i][0],
+            intentos[i][1]
+          );
+        }
+        probar(0);
       };
-      lector.readAsDataURL(archivo);
+      img.src = url;
     });
   }
+  /** Elige un archivo: lo reduce, lo sube a Storage y devuelve la referencia "storage:<ruta>" (lo único que se guarda). */
+  function subirLogoElegido(archivo) {
+    return reducirLogo(archivo).then(function (blob) {
+      return LP.fotosStorage.subirLogo(blob);
+    });
+  }
+  /** Pinta el logo (por su referencia) dentro de caja con llamadas al DOM; sin logo, el texto "vacio". */
+  function pintarLogo(caja, ref, alt, vacio) {
+    caja.textContent = "";
+    if (!LP.fotosStorage || !LP.fotosStorage.esReferenciaLogo(ref)) {
+      var t = document.createElement("span");
+      t.className = "sub";
+      t.textContent = vacio;
+      caja.appendChild(t);
+      return;
+    }
+    var img = document.createElement("img");
+    img.alt = alt;
+    img.setAttribute("data-logo", ref);
+    img.style.maxHeight = "48px";
+    img.style.maxWidth = "160px";
+    img.style.background = "#eee";
+    img.style.borderRadius = "6px";
+    img.style.display = "none";
+    caja.appendChild(img);
+    LP.fotosStorage.cargarLogo(ref).then(
+      function (d) {
+        if (d && img.isConnected && img.getAttribute("data-logo") === ref) {
+          img.setAttribute("src", d);
+          img.style.display = "";
+        }
+      },
+      function () {}
+    );
+  }
+  if (typeof window !== "undefined" && typeof window.addEventListener === "function")
+    window.addEventListener("online", function () {
+      firmaAplicada = null; // vuelve a pedir un logo que no llegó
+      var l = document.getElementById("marca-logo");
+      if (l && !l.getAttribute("src")) l.removeAttribute("data-logo");
+      aplicar();
+    });
 
   return {
     DEFECTO: DEF,
@@ -281,6 +338,7 @@ LP.marca = (function () {
     liberar: liberar,
     vistaPrevia: vistaPrevia,
     reducirLogo: reducirLogo,
-    bytesDataURL: bytesDataURL,
+    subirLogoElegido: subirLogoElegido,
+    pintarLogo: pintarLogo,
   };
 })();

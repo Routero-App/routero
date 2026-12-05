@@ -314,8 +314,8 @@ begin
   if not has_function_privilege('authenticated', 'public.routero_base_guardar(uuid,uuid,integer,jsonb)', 'execute')
      or has_function_privilege('anon', 'public.routero_base_guardar(uuid,uuid,integer,jsonb)', 'execute')
      or has_function_privilege('anon', 'routero_private.base_guardar(uuid,uuid,integer,jsonb)', 'execute')
-     or has_function_privilege('authenticated', 'routero_private.cambios_desde_sin_bases(uuid,bigint,integer)', 'execute')
-     or has_function_privilege('anon', 'routero_private.cambios_desde(uuid,bigint,integer)', 'execute')
+     or has_function_privilege('authenticated', 'routero_private.cambios_desde_sin_bases(uuid,bigint,integer,text,uuid[])', 'execute')
+     or has_function_privilege('anon', 'routero_private.cambios_desde(uuid,bigint,integer,text,uuid[])', 'execute')
      or has_function_privilege('anon', 'public.routero_cambios_desde(uuid,bigint,integer)', 'execute') then raise exception '6a permisos de las funciones'; end if;
   if has_table_privilege('anon', 'public.bases', 'select') or has_table_privilege('authenticated', 'public.bases', 'insert')
      or has_table_privilege('authenticated', 'public.bases', 'update') or has_table_privilege('authenticated', 'public.bases', 'delete') then raise exception '6b tabla cerrada'; end if;

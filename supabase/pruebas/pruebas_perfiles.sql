@@ -170,12 +170,12 @@ begin
   perform pg_temp.falla(format($f$select public.routero_cambiar_miembro(%L,%L,'dueno',true)$f$, ea, pg_temp.u(8)), '42501');             -- lo mismo por la API de roles
   perform pg_temp.falla(format($f$select public.routero_asignar_perfil(%L,%L,%L,true)$f$, ea, pg_temp.u(4), duenio), '42501');            -- dárselo a otra persona
   perform pg_temp.falla(format($f$select public.routero_invitar_perfil(%L,'alguien@p.com',%L)$f$, ea, duenio), '42501');                 -- invitar con el Dueño
-  perform pg_temp.falla(format($f$select public.routero_invitar(%L,'alguien@p.com','despacho')$f$, ea), '42501');
+  perform pg_temp.falla(format($f$select public.routero_invitar_perfil(%L,'alguien@p.com',%L)$f$, ea, (select id from public.perfiles where empresa_id = ea and plantilla = 'despacho')), '42501');
   perform pg_temp.falla(format($f$select public.routero_perfil_guardar(%L,%L)$f$, ea, pg_temp.perfil('Mio', array['ver:inicio','equipo:gestionar','perfiles:editar'])), '42501');
   x := public.routero_asignar_perfil(ea, pg_temp.u(4), solo::uuid, true);                                                                  -- un perfil con menos permisos sí
   if x->>'estado' <> 'aplicada' then raise exception '4a asignar un perfil menor: %', x; end if;
   inv := public.routero_invitar_perfil(ea, 'nuevo@p.com', solo::uuid);
-  if inv->>'perfil' <> 'Solo inicio' or inv->'rol' <> 'null'::jsonb then raise exception '4b invitación con perfil propio: %', inv; end if;
+  if inv->>'correo' <> 'nuevo@p.com' or (inv->>'id') is null or inv ? 'codigo' then raise exception '4b respuesta de invitar: %', inv; end if;
   -- quien SÍ edita perfiles puede dar el Dueño (control)
   perform pg_temp.como(pg_temp.u(1));
   x := public.routero_asignar_perfil(ea, pg_temp.u(8), duenio, true);
@@ -184,7 +184,8 @@ begin
   -- aceptar la invitación deja el perfil propio (rol de plantilla = null) y el correo ya estaba confirmado
   perform pg_temp.x(format('update auth.users set email = ''nuevo@p.com'' where id = %L', pg_temp.u(13)));
   perform pg_temp.como(pg_temp.u(13));
-  x := public.routero_aceptar_invitacion(inv->>'codigo');
+  if pg_temp.q(format('select count(*) from routero_private.invitaciones where id = %L and perfil_id = %L', inv->>'id', solo)) <> 1 then raise exception '4b la invitación guarda el perfil propio'; end if;
+  x := public.routero_aceptar_invitacion((inv->>'id')::uuid);
   if (x->>'perfil_id')::uuid <> solo::uuid then raise exception '4d perfil de la invitación: %', x; end if;
   if (public.routero_mis_membresias()->0->'perfil'->>'nombre') <> 'Solo inicio' or (public.routero_mis_membresias()->0->>'rol') <> 'personalizado' then raise exception '4e mis_membresias: %', public.routero_mis_membresias(); end if;
 end $$;

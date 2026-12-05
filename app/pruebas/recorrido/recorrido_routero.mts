@@ -4,8 +4,8 @@
     ROUTERO_SUPABASE_URL, ROUTERO_SUPABASE_KEY   the test project (publishable key)
     WT_EMAIL / WT_PASS                           the throwaway owner account
     WT_EMAIL2 / WT_PASS2                         the throwaway invited account
-    WT_FASE                                      1 = sign up · 2 = owner flow (after the email is confirmed) · 3 = invited person
-    WT_CODIGO                                    phase 3: invitation code from phase 2
+    WT_FASE                                      1 = sign up · 2 = owner flow (after the email is confirmed) · 3 = invited person (no code: the
+                                                 invitation is matched by the signed-in email) · 4 = invited person, second look
   Output: pruebas/capturas/recorrido/RECORRIDO_ROUTERO_<fase>.md
 */
 import fs from "node:fs";
@@ -319,25 +319,19 @@ if (FASE === "2") {
       await clic("#eq-invitar");
       await pg.waitForTimeout(4000);
       await dump("tras invitar");
-      const codigo = await texto("#eq-codigo").catch(() => "");
-      fs.writeFileSync(path.join(SALIDA, "CODIGO_INVITACION.txt"), codigo);
       return (
         "Profiles offered: " +
         JSON.stringify(opciones) +
-        " · modal: " +
-        (await texto("#capa-modales").catch(() => "")).slice(0, 300) +
-        " · code saved · requests: " +
+        " · pending list: " +
+        (await texto("#eq-pendientes").catch(() => "")).slice(0, 300) +
+        " · no code or link is shown · requests: " +
         JSON.stringify(redDesde(i)) +
         " · error box: " +
         (await texto("#eq-error").catch(() => ""))
       );
     }
   );
-  await R.paso("Team — list after inviting", "Close the dialog and look at the Team list", async () => {
-    await pg.evaluate(() => {
-      const b = [...document.querySelectorAll("#capa-modales button")].pop() as HTMLElement;
-      b && b.click();
-    });
+  await R.paso("Team — list after inviting", "Look at the Team list (pending invitation with Cancel)", async () => {
     await pg.waitForTimeout(1500);
     return (await texto("#cfg-panel-host")).slice(0, 500);
   });
@@ -357,39 +351,43 @@ if (FASE === "2") {
   });
 }
 
-if (FASE === "3") {
-  const CODIGO = process.env.WT_CODIGO!;
+if (FASE === "3" || FASE === "4") {
+  // The invited person needs no code: after signing in with the invited email, the pending invitation shows as a card.
   await R.paso(
-    "Open the invitation link",
-    "Open #/invitacion/<code> as the invited person (no account yet)",
+    "Invited person signs in and sees the invitation card",
+    "Email 2 + password, Sign in; tick Terms/Privacy if asked",
     async () => {
-      await pg.goto("about:blank");
-      await pg.goto(s.url + "#/invitacion/" + CODIGO);
-      await pg.waitForTimeout(2500);
-      await R.enganchar();
-      await dump("invitacion");
-      return (await login()).slice(0, 300);
+      const i = red.length;
+      await pg.fill("#lg-correo", EMAIL2);
+      await pg.fill("#lg-clave", PASS2);
+      await clic("#lg-entrar");
+      await pg.waitForTimeout(4000);
+      const cajas = pg.locator("#capa-modales input[type=checkbox], #login input[type=checkbox]");
+      const n = await cajas.count();
+      for (let k = 0; k < n; k++)
+        await cajas
+          .nth(k)
+          .check()
+          .catch(() => {});
+      await clic("[data-legal-continuar]").catch(() => {});
+      await pg.waitForTimeout(3000);
+      await dump("entrar 2");
+      return (
+        "Cards: " +
+        (await pg.locator(".lg-invitacion-tarjeta").allInnerTexts()).join(" | ") +
+        " · requests: " +
+        JSON.stringify(redDesde(i).slice(0, 10))
+      );
     }
   );
-  await R.paso("Join — new account", "Name, second email, password, press Join", async () => {
+  await R.paso("Invited person joins", "Press Join the company on the card", async () => {
     const i = red.length;
-    await pg.fill("#lg-nombre", "Walkthrough Dispatch");
-    await pg.fill("#lg-correo", EMAIL2);
-    await pg.fill("#lg-clave", PASS2);
-    await clic("#lg-unir");
-    await pg.waitForTimeout(600);
-    const sinLegal = await mensaje();
-    const cajas = pg.locator("#login input[type=checkbox]:not(#lg-ya)");
-    const n = await cajas.count();
-    for (let k = 0; k < n; k++) await cajas.nth(k).check();
-    await clic("#lg-unir");
-    await pg.waitForTimeout(6000);
+    await pg.locator(".lg-invitacion-tarjeta button.btn-primario").first().click();
+    await pg.waitForTimeout(5000);
     await dump("tras unir");
     return (
-      "Join without ticking Terms/Privacy: “" +
-      sinLegal +
-      "” · after ticking: " +
-      ((await login()) || "(in the app) " + (await texto()).slice(0, 240)).slice(0, 320) +
+      "Screen: " +
+      ((await login()) || "(in the app) " + (await texto()).slice(0, 240)).slice(0, 360) +
       " · title: " +
       (await pg.title()) +
       " · menu: " +
@@ -397,83 +395,12 @@ if (FASE === "3") {
         await pg.evaluate(() => [...document.querySelectorAll("#nav-lateral .nav-item span")].map((e) => e.textContent))
       ) +
       " · requests: " +
-      JSON.stringify(redDesde(i))
+      JSON.stringify(redDesde(i).slice(0, 12))
     );
   });
 }
 
 if (FASE === "4") {
-  const CODIGO = process.env.WT_CODIGO!;
-  await R.paso(
-    "Invited person signs in after confirming (plain sign-in, no code)",
-    "Email 2 + password, Sign in",
-    async () => {
-      const i = red.length;
-      await pg.fill("#lg-correo", EMAIL2);
-      await pg.fill("#lg-clave", PASS2);
-      await clic("#lg-entrar");
-      await pg.waitForTimeout(4000);
-      await dump("entrar 2");
-      const cajas = pg.locator("#capa-modales input[type=checkbox], #login input[type=checkbox]");
-      const n = await cajas.count();
-      for (let k = 0; k < n; k++)
-        await cajas
-          .nth(k)
-          .check()
-          .catch(() => {});
-      await clic("#lg-aceptar").catch(() => {});
-      await pg.waitForTimeout(3000);
-      await dump("tras legal 2");
-      return (
-        "Screen: " +
-        ((await login()) || "(in the app) " + (await texto()).slice(0, 200)).slice(0, 320) +
-        " · requests: " +
-        JSON.stringify(redDesde(i).slice(0, 10))
-      );
-    }
-  );
-  await R.paso(
-    "Invited person uses the code",
-    "Open #/invitacion/<code>, tick “I already have an account”, email 2 + password, Join",
-    async () => {
-      const i = red.length;
-      await pg.goto("about:blank");
-      await pg.goto(s.url + "#/invitacion/" + CODIGO);
-      await pg.waitForTimeout(2500);
-      await R.enganchar();
-      if (await pg.locator("#lg-ya").count()) {
-        await pg.check("#lg-ya");
-        await pg.fill("#lg-correo", EMAIL2);
-        await pg.fill("#lg-clave", PASS2);
-        await clic("#lg-unir");
-        await pg.waitForTimeout(4000);
-      }
-      const cajas = pg.locator("#capa-modales input[type=checkbox], #login input[type=checkbox]");
-      const n = await cajas.count();
-      for (let k = 0; k < n; k++)
-        await cajas
-          .nth(k)
-          .check()
-          .catch(() => {});
-      await clic("#lg-aceptar").catch(() => {});
-      await pg.waitForTimeout(4000);
-      await dump("tras codigo");
-      return (
-        "Screen: " +
-        ((await login()) || "(in the app) " + (await texto()).slice(0, 240)).slice(0, 360) +
-        " · title: " +
-        (await pg.title()) +
-        " · menu: " +
-        JSON.stringify(
-          await pg.evaluate(() =>
-            [...document.querySelectorAll("#nav-lateral .nav-item span")].map((e) => e.textContent)
-          )
-        ) +
-        " · requests: " +
-        JSON.stringify(redDesde(i).slice(0, 12))
-      );
-    }
-  );
   await R.paso("Invited person — catalog is read-only?", "Open Catalog as Despacho", async () => {
     await ir("catalogo");
     return (

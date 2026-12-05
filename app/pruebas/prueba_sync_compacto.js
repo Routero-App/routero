@@ -34,7 +34,7 @@ function fila(entidad, id, revision, f) {
   };
 }
 function servidor() {
-  var s = { llamadas: [], rev: TOPE, filas: [], desconectado: false, fallar: {}, sinFuncion: false };
+  var s = { llamadas: [], rev: TOPE, filas: [], desconectado: false, fallar: {} };
   // current state: catalog, a customer, an old paid sale, an old sale that still owes, and the stock movements of V1
   s.filas = [
     fila("productos", P1, 1, { datos: { nombre: "Agua", activo: true } }),
@@ -156,11 +156,6 @@ function servidor() {
   };
   var H = {
     routero_sync_compacto: function (a) {
-      if (s.sinFuncion)
-        return {
-          error: { message: "Could not find the function public.routero_sync_compacto", code: "PGRST202" },
-          status: 404,
-        };
       if (a.p_modo === "ventas") {
         // the given sales with all their lines and payments, current state
         if (s.fallar.ventas) return s.fallar.ventas;
@@ -295,57 +290,24 @@ prueba(
 );
 
 prueba(
-  "Deploy order: without routero_sync_compacto (404 PGRST202) the full read from revision 0, and it is not asked again",
-  async function () {
-    var srv = servidor();
-    srv.sinFuncion = true;
-    var m = await A.arrancar(mundo(srv));
-    assert.equal(srv.de("routero_cambios_desde")[0].args.p_revision, 0);
-    assert.equal(existencias(m), 100);
-    assert.ok(m.D.venta(VT_VIEJA));
-    assert.equal(m.D.movimientos().length, 3);
-    assert.equal(m.S.historial(), null, "a full read has the whole history: no notice");
-    await m.S.sincronizar();
-    await m.S.sincronizar();
-    assert.equal(srv.de("routero_sync_compacto").length, 1);
-  }
-);
-
-prueba(
-  "Failure half-way (an error that is not the network): the full read from 0; the opening balance already applied is not counted twice",
+  "Failure half-way (an error that is not the network): the cycle fails, no full read; the next cycle resumes the SAME snapshot at page 2 and the opening balance counts once",
   async function () {
     var srv = servidor();
     srv.saldoPrimero = true;
     srv.fallar.inicial1 = { error: { message: "something broke", code: "XX000" }, status: 400 };
-    var m = await A.arrancar(mundo(srv));
-    assert.ok(st(m).abandonado);
-    assert.ok(
-      srv.de("routero_sync_compacto")[0] &&
-        srv.llamadas.indexOf(srv.de("routero_cambios_desde")[0]) >
-          srv.llamadas.indexOf(srv.de("routero_sync_compacto")[1]),
-      "page 1 (with the balance) applied, page 2 failed, then the full read"
-    );
-    assert.equal(srv.de("routero_cambios_desde")[0].args.p_revision, 0);
-    assert.equal(existencias(m), 100, "95 (balance) + 5 (recent); the two old movements only join the list");
-    A.eq(
-      m.D.movimientos()
-        .map(function (x) {
-          return x.id;
-        })
-        .sort(),
-      ["m-nueva", "m-vieja-1", "m-vieja-2"],
-      "the full read completed the history: no opening balance left"
-    );
-    assert.ok(
-      m.D.movimientos().filter(function (x) {
-        return x.enSaldo;
-      }).length === 2
-    );
-    assert.equal(m.S.historial(), null);
-    assert.ok(m.D.venta(VT_VIEJA));
+    var m = A.nuevoMundo({ srv: srv });
+    await assert.rejects(A.arrancar(m), /something broke/, "the first read is incomplete: opening the company fails");
+    assert.ok(st(m) && !st(m).terminado && !st(m).abandonado);
+    assert.equal(srv.de("routero_cambios_desde").length, 0, "no second path: the full read is not tried");
+    delete srv.fallar.inicial1;
     await m.S.sincronizar();
-    assert.equal(srv.de("routero_sync_compacto").length, 2, "no compact call after the failure");
-    assert.equal(existencias(m), 100);
+    assert.ok(st(m).terminado);
+    assert.equal(
+      srv.de("routero_cambios_desde")[0].args.p_revision,
+      TOPE,
+      "the incremental read starts at the snapshot"
+    );
+    assert.equal(existencias(m), 100, "95 (balance) + 5 (recent), counted once");
   }
 );
 
@@ -388,17 +350,18 @@ prueba(
 );
 
 prueba(
-  "Only the compact call times out (network-like error, the rest works): the full read in the same cycle, stock right",
+  "Only the first compact call fails with a network error (the rest works): the cycle fails, no full read; the next cycle completes the first sync",
   async function () {
     var srv = servidor();
-    srv.fallar.inicial0 = { error: { message: "AbortError: The operation was aborted due to timeout", code: "" } };
-    var m = await A.arrancar(mundo(srv));
-    assert.equal(srv.de("routero_cambios_desde")[0].args.p_revision, 0);
-    assert.equal(existencias(m), 100);
-    assert.ok(m.D.venta(VT_VIEJA));
-    assert.equal(m.S.historial(), null);
+    srv.fallar.inicial0 = { error: { message: "TypeError: Failed to fetch", code: "" } };
+    var m = A.nuevoMundo({ srv: srv });
+    await assert.rejects(A.arrancar(m));
+    assert.equal(srv.de("routero_cambios_desde").length, 0, "no full read as a second path");
+    assert.ok(!st(m), "page 1 never arrived: nothing saved");
+    delete srv.fallar.inicial0;
     await m.S.sincronizar();
-    assert.equal(srv.de("routero_sync_compacto").length, 1, "a device with server rows does not try it again");
+    assert.ok(st(m).terminado);
+    assert.equal(existencias(m), 100);
   }
 );
 
@@ -514,28 +477,6 @@ prueba(
 );
 
 prueba(
-  "Hand-over without mode 'ventas' on the server (rolled back): the changed old sale is applied as before and the history completes it",
-  async function () {
-    var srv = servidor(),
-      m = await A.arrancar(mundo(srv));
-    var vieja = srv.filas.filter(function (f) {
-      return f.id === VT_VIEJA;
-    })[0];
-    srv.filas.push(Object.assign({}, vieja, { revision: 7 }));
-    srv.rev = 7;
-    srv.fallar.ventas = { error: { message: "Could not find the function", code: "PGRST202" }, status: 404 };
-    await m.S.sincronizar();
-    assert.equal(m.D.cola().cursores[EMP + "|" + USR], 7, "the sync is not blocked");
-    assert.ok(m.D.venta(VT_VIEJA));
-    delete srv.fallar.ventas;
-    assert.equal(await m.S.cargarHistorial(), true);
-    assert.equal(m.D.venta(VT_VIEJA).lineas.length, 1);
-    assert.equal(m.D.pagosDeVenta(VT_VIEJA).length, 1);
-    assert.equal(m.D.saldoCliente(C1), 2000);
-  }
-);
-
-prueba(
   "Orphan rows: a later copy of a payment whose sale is not on the device replaces the earlier one (a void is not lost)",
   async function () {
     var srv = servidor(),
@@ -642,9 +583,8 @@ prueba(
   "A device that already has server rows (cursor 0 again after a profile change) keeps the full read: no opening balance on top",
   async function () {
     var srv = servidor();
-    srv.sinFuncion = true;
-    var m = await A.arrancar(mundo(srv));
-    srv.sinFuncion = false;
+    var m = await A.arrancar(A.nuevoMundo({ srv: srv, sinCompacto: true })); // a full read: the device has server rows
+    delete m.ctx.ROUTERO_SIN_COMPACTO;
     m.D.cola().cursores[EMP + "|" + USR] = 0;
     var antes = srv.de("routero_sync_compacto").length;
     await m.S.sincronizar();

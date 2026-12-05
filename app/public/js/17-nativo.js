@@ -5,7 +5,7 @@
    - Esquema propio: <appId>:// (el appId lo da la app nativa: App.getInfo().id). Sirve para volver a la app desde
      (a) el enlace del correo de Supabase (recuperar contraseña, confirmar correo) y (b) Star PassPRNT (parámetro back).
    - Cuando la app se abre con una de esas direcciones (appUrlOpen o la dirección de arranque) se traduce a la dirección
-     normal de la app y se recarga, para que 15-login.js (#type=recovery, #/invitacion/…) y 12-impresion.js (?lp_doc=…)
+     normal de la app y se recarga, para que 15-login.js (#type=recovery) y 12-impresion.js (?lp_doc=…)
      la procesen igual que en la web.
    Ver app-nativa/TIENDAS.md (sección "Enlaces y correo").
    ===================================================================== */
@@ -27,13 +27,9 @@ LP.nativo = (function () {
       search = m[3] || "",
       hash = m[4] || "";
     if (ruta === "imprimir") return { search: search, hash: "" }; // regreso de Star PassPRNT
-    var inv = /^invitacion\/([A-Za-z0-9-]+)$/.exec(ruta);
-    if (inv) return { search: "", hash: "#/invitacion/" + inv[1] }; // invitación por enlace
     if (ruta === "auth" || ruta === "") {
       // correo de Supabase
       if (/(?:^#|&)(?:access_token|type|error)=/.test(hash)) return { search: "", hash: hash };
-      var q = /[?&]invitacion=([A-Za-z0-9-]+)/.exec(search);
-      if (q) return { search: "", hash: "#/invitacion/" + q[1] };
     }
     return null;
   }

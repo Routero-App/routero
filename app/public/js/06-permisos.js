@@ -25,7 +25,6 @@ LP.permisos = (function () {
       ["ver:entregas", LP.t("perm.8"), LP.t("perm.2")],
       ["ver:pagos", LP.t("perm.9"), LP.t("perm.2")],
       ["ver:config", LP.t("perm.a"), LP.t("perm.2")],
-      ["ver:pedidos-hoja", LP.t("perm.b"), LP.t("perm.2")],
       ["clientes:editar", LP.t("perm.c"), LP.t("pers.2")],
       ["catalogo:editar", LP.t("perm.d"), LP.t("perm.e")],
       ["costos:ver", LP.t("perm.f"), LP.t("perm.e")],
@@ -94,7 +93,6 @@ LP.permisos = (function () {
           "ver:entregas",
           "ver:pagos",
           "ver:config",
-          "ver:pedidos-hoja",
           "clientes:editar",
           "venta:crear",
           "cobro:registrar",
@@ -162,13 +160,7 @@ LP.permisos = (function () {
     "config:importar": "importar",
     "config:impresora": "impresion",
   };
-  /* "Hoja de pedidos" no tiene pantalla: Routero no tiene integración con Google. El permiso no se ofrece ni se concede.
-     Sigue en el catálogo porque es el MISMO del servidor (perfiles guardados lo pueden tener). */
-  function sinPantalla(accion) {
-    return accion === "ver:pedidos-hoja";
-  }
   function moduloActivo(accion) {
-    if (sinPantalla(accion)) return false;
     var m = MODULO_DE[accion];
     return !m || !LP.pers || LP.pers.modulo(m);
   }

@@ -71,6 +71,11 @@ state. A row that changes between two pages is "recent" (its revision is `> tope
 a route never misses a stop. Tombstones up to `tope` are not needed (those rows are already gone from the tables); tombstones after it
 arrive through the incremental read.
 
+Which tombstones a role receives (`routero_cambios_desde`, same rule for `routero_filas`): those of catalogue-wide entities (`config`,
+`clientes`, `productos`, `variantes`, `camiones`, `movimientos`) go to every role that sees those rows (a seller learns that a product was
+deleted), the route and sale tombstones keep the driver scoping. `routero_private.bajas.padre_id` holds the parent of a deleted variant
+(its product) or stop (its route), so re-reading a root through `routero_filas` also returns the tombstones of its children.
+
 A device uses the compact path only if it never received a server row for that company and person. A device that already has server
 rows and goes back to revision 0 (profile change, invalid cursor) keeps the full read; older movements already counted in an opening
 balance (`created < corte` and `revision <= tope`) only join the movement list (`cubiertoPorSaldo`), so stock is never doubled. A full
@@ -84,8 +89,7 @@ sale and, for a void, its payments), not the unchanged lines and payments, so th
 total. Before applying an incremental page the client looks for sales in it that were created before the cut-off and are not on the
 device, and asks `routero_sync_compacto(p_empresa, 'ventas', p_ventas => ids)` (at most 200 per call, paged) for them with all their lines
 and payments (current state, same visibility); they are applied with the page, gap-filling only. A network error stops the cycle before
-anything is applied (the cursor does not move; retried next time). A server without the function (rolled back) keeps the old behaviour;
-the history then completes the sale. Sales created after the cut-off are not asked for: their rows come with them. Rows whose sale is not
+anything is applied (the cursor does not move; retried next time). Any other error stops the cycle the same way. Sales created after the cut-off are not asked for: their rows come with them. Rows whose sale is not
 on the device wait as before (`huerfanas`); a later copy of the same row now replaces the earlier one, so a payment voided later is not
 resurrected as valid when the sale finally arrives.
 
@@ -98,16 +102,15 @@ does not change stock. A history page never runs at the same time as a sync cycl
 older copy). It resumes where it stopped. When it ends the notice disappears and the device has exactly what a full read would give.
 History is loaded **only on demand**; nothing downloads it in the background.
 
-## Deploy order and fallback
+## Deploy order and errors
 
-The client may be published before the migration is applied (test preview and production share the database). If
-`routero_sync_compacto` answers 404 / `PGRST202` / `42883`, or any non-network error, or an unusable answer, the client does the full
-read from revision 0 (as before) and does not ask again until the app restarts. If it fails half-way, the full read is still correct (see
-above). A network-like error or a timeout on the compact call makes the client try the full read in the same cycle: offline, that fails
-too and the first sync resumes from its page in memory on the next trigger; if only the compact call fails, the full read is correct.
-`window.ROUTERO_SIN_COMPACTO = true` forces the full read.
+The migration is applied before the client that needs it is published (there is no second path for a server without the function). Any
+error on a compact call (network, timeout, a server error, an unusable answer) ends the cycle: nothing is applied from that call, the
+pages already received stay in memory with their rows, and the next trigger (Realtime signal, reconnect, a user action) resumes at the
+saved page of the SAME snapshot, or asks page 1 again if none arrived. The only restart from revision 0 is a profile change in the
+middle of the first sync. `window.ROUTERO_SIN_COMPACTO = true` forces the full read (tests).
 
-Apply `20261126000100_routero_sync_compacto.sql` before or after publishing the client: either order works. The migration assumes no
+Apply `20261126000100_routero_sync_compacto.sql` before publishing the client. The migration assumes no
 earlier draft of it was applied (it creates its functions with `create function`); if one was, drop that draft's functions first.
 
 ## Known limitation of the full read (not changed here)

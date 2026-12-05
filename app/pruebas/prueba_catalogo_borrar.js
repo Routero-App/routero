@@ -282,6 +282,10 @@ function crearServidor() {
       });
       return { data: { estado: "ok", revision: s.rev, hay_mas: false, cambios: todas } };
     },
+    // routero_filas: the given ids of one entity with the children of the root (a refused deletion gives everything back)
+    routero_filas: function (a, q) {
+      return { data: A.filasDe(H.routero_cambios_desde({ p_revision: a.p_revision }, q).data, a.p_entidad, a.p_ids) };
+    },
   };
   s.cliente = function (ses) {
     var quien = { rol: (ses && ses.rol) || "dueno" };
@@ -352,7 +356,7 @@ function crearServidor() {
   return s;
 }
 function nuevoMundo() {
-  return A.nuevoMundo({ srv: crearServidor() });
+  return A.nuevoMundo({ srv: crearServidor(), sinCompacto: true });
 }
 /** Mundo con el catálogo sembrado, ya sincronizado. */
 async function mundoSembrado() {
@@ -511,7 +515,7 @@ prueba("Un saldo de apertura cuenta como historial: la presentación no se puede
 });
 
 prueba(
-  "El servidor rechaza producto.borrar (22023, tiene ventas): operación rechazada y se vuelve a leer todo",
+  "El servidor rechaza producto.borrar (22023, tiene ventas): operación rechazada y se vuelve a leer solo el producto (con sus presentaciones y movimientos)",
   async function () {
     var m = await mundoSembrado();
     m.srv.rechazos.producto_borrar = "el producto tiene ventas";
@@ -526,14 +530,17 @@ prueba(
     assert.ok(op, "la operación se conserva para revisarla");
     assert.equal(op.estado, "rechazada");
     assert.equal(op.releer, true);
-    // la misma sincronización ya hizo la relectura desde 0 (la marca se consume al leer) y la fila volvió
+    // la misma sincronización ya hizo la relectura por id (la marca se consume al leer) y la fila volvió
     assert.ok(!(m.D.cola().releer || {})[EMP + "|" + A.USR], "la marca de releer se consumió en la lectura");
-    // la lectura que siguió al rechazo partió de la revisión 0 y el servidor devolvió el producto
+    var filas = llamadas(m, "routero_filas", n);
+    assert.equal(filas.length, 1, "una sola lectura dirigida");
+    assert.equal(filas[0].args.p_entidad, "productos");
+    assert.equal(JSON.stringify(filas[0].args.p_ids), JSON.stringify([P1]));
     assert.ok(
-      llamadas(m, "routero_cambios_desde", n).some(function (l) {
-        return l.args.p_revision === 0;
+      llamadas(m, "routero_cambios_desde", n).every(function (l) {
+        return l.args.p_revision > 0;
       }),
-      "relectura desde 0"
+      "ninguna lectura desde 0"
     );
     assert.ok(m.D.producto(P1), "la fila del servidor volvió");
     assert.ok(movsDe(m, V1).length > 0, "y sus movimientos");
@@ -733,7 +740,7 @@ prueba("en_camino: una parada del servidor con ese estado se ve así en el otro 
   var r = ventaDe(a, 1, { entrega: { fecha: "2026-11-19", camionId: CAM } });
   await a.S.sincronizar();
   var pid = a.D.venta(r.venta.id).entrega.paradaId;
-  var b = await arrancar(A.nuevoMundo({ srv: a.srv }));
+  var b = await arrancar(A.nuevoMundo({ srv: a.srv, sinCompacto: true }));
   await b.S.sincronizar();
   assert.equal(b.D.venta(r.venta.id).entrega.estado, "pendiente");
   a.srv.poner("paradas", pid, { version: 2, estado: "en_camino" });
@@ -851,7 +858,7 @@ prueba(
   "Dos dispositivos borran el mismo producto: el segundo recibe borrado:false y queda consistente",
   async function () {
     var a = await mundoSembrado();
-    var b = await arrancar(A.nuevoMundo({ srv: a.srv }));
+    var b = await arrancar(A.nuevoMundo({ srv: a.srv, sinCompacto: true }));
     await b.S.sincronizar();
     assert.ok(b.D.producto(P1));
     a.srv.desconectado = true;

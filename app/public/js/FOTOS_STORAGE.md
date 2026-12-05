@@ -43,3 +43,34 @@ Validación (desde la raíz del repositorio): `node app/pruebas/correr.js`, `nod
 La última prueba simula Storage y dos dispositivos; la prueba SQL verifica RLS
 y RPC, no ejecuta el servicio HTTP real de Storage. La integración final contra
 el servicio de pruebas queda para después de revisar y subir el cambio.
+
+## Logo de la empresa (20261205000700)
+
+El logo ya no viaja como bytes dentro de `config.marca.logo`. Usa el mismo bucket
+privado `routero-fotos`, con la ruta `<empresa UUID>/logo/<uuid>.<webp|jpeg|png>`
+(el nombre es un UUID nuevo en cada subida: nada se sobrescribe ni se borra).
+`empresas.marca.logo` (y `config.marca.logo` en el dispositivo) guarda
+`"storage:<ruta>"` o la cadena vacía; nunca bytes ni enlaces.
+
+- Subir exige `config:empresa` y el prefijo de la propia empresa (política de
+  `storage.objects` vía `foto_acceso_sin_plan`); no depende del módulo `fotos` del
+  plan, solo de que la empresa no esté en solo lectura. Leer: cualquier miembro activo.
+- `routero_guardar_marca` (`guardar_marca`) acepta `logo` vacío o
+  `storage:<esta empresa>/logo/<uuid>.<ext>` con el objeto ya subido; si no, `22023`
+  (otra empresa, carpeta de fotos, data URL, enlace https, objeto ausente). Una ruta de
+  logo tampoco sirve como foto de producto (`validar_foto_fila` exige la carpeta de la tabla).
+- Cliente: `LP.marca.subirLogoElegido(archivo)` reduce la imagen (PNG/JPEG, 400 x 160 px
+  máx., ≤ 60 KB, el límite del bucket), la sube y devuelve la referencia (se sube al
+  elegirla; un logo que se elige y no se guarda queda huérfano, igual que una foto
+  reemplazada). `LP.fotosStorage.cargarLogo(ref)` lo descarga con la sesión a la misma
+  memoria de las fotos (por empresa, usuario y referencia; al recargar se vuelve a
+  descargar). Encabezado, vistas previas y recibo lo leen de ahí
+  (`logoEnMemoria`, síncrono). No hay URLs públicas ni copia en el dispositivo.
+- Camino viejo eliminado: ni `05-marca.js`, ni `recibo.js`, ni el asistente, Configuración
+  o Personalizar aceptan un logo en bytes o un enlace; `completarMarca` (01-almacen.js)
+  lo vacía al cargar.
+- Migración de datos: `20261205000700_routero_logo_storage.sql` deja en `''` (y apaga
+  `logoEnRecibo`) todo `empresas.marca.logo` que no sea una referencia de logo propia.
+  No había datos reales; quien tenía logo debe elegirlo de nuevo.
+- Pruebas: `supabase/pruebas/pruebas_logo_storage.sql`, `app/pruebas/prueba_logo.js` y
+  `app/pruebas/e2e_logo.mts` (grupo `completo`).

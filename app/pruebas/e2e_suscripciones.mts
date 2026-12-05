@@ -20,6 +20,7 @@ const NOMBRES_RPC = new Set([
   "routero_operador_dispositivos",
   "routero_operador_pagos",
   "routero_operador_guardar_plan",
+  "routero_operador_conceder_prueba",
 ]);
 
 export class Suscripciones extends L.Falso {
@@ -32,6 +33,8 @@ export class Suscripciones extends L.Falso {
   facturacion: boolean = false;
   // When a cancelled Stripe subscription ends (routero_mi_plan.cancela_en, 20261203000600); null = renews normally
   cancela_en: string | null = null;
+  // Why the company was denied a free trial ('cuenta' | 'ip'); null = not denied. Shown by routero_operador_empresas only while 'vencida'.
+  negada: string | null = null;
 
   constructor(operador = true) {
     super(
@@ -51,8 +54,9 @@ export class Suscripciones extends L.Falso {
       empresa: "Example <company>",
       plan_id: "prueba",
       plan: "Trial",
-      estado: this.estado,
-      solo_lectura: this.estado === "suspendida",
+      estado: this.negada ? "vencida" : this.estado,
+      prueba_negada: this.negada,
+      solo_lectura: this.negada ? true : this.estado === "suspendida",
       version: this.version,
       modulos: [
         "inventario",
@@ -105,6 +109,17 @@ export class Suscripciones extends L.Falso {
       this.estado = args.p_cambios.estado;
       this.version += 1;
       data = { version: this.version };
+    } else if (nombre === "routero_operador_conceder_prueba") {
+      if (!this.negada) {
+        data = { message: "This company was not denied a free trial, or already had a paid plan", code: "22023" };
+        status = 400;
+      } else {
+        this.cambios.push(args);
+        this.negada = null;
+        this.estado = "prueba";
+        this.version += 1;
+        data = { estado: "prueba", prueba_negada: null, dias_prueba: 7, solo_lectura: false };
+      }
     } else if (nombre === "routero_operador_pago") {
       this.cambios.push(args);
       data = { id: args.p_id };
@@ -198,6 +213,42 @@ export async function correr(nombre: string, url: string, nav: Browser): Promise
     assert.ok(!errores.length, JSON.stringify(errores));
     assert.ok(!falso.externas.length, JSON.stringify(falso.externas));
     await ctx.close();
+  }
+  {
+    // Operator grants a free trial to a company that was denied one: button only for denied companies, confirm dialog, RPC, refresh
+    const falso = new Suscripciones();
+    falso.negada = "ip";
+    const { ctx, pg, errores } = await L.nuevo(nav, falso, EN);
+    await L.entrar(pg, url, "dueno@x.com", "clave1234");
+    await pg.waitForSelector("body.listo");
+    await pg.evaluate(() => {
+      location.hash = "#/operador";
+    });
+    await expect(pg.locator("#op-results")).toContainText("Example <company>");
+    const boton = pg.getByRole("button", { name: "Grant free trial", exact: true });
+    await expect(boton).toHaveCount(1);
+    await boton.click(); // the confirm dialog: cancelling changes nothing
+    await expect(pg.locator(".modal")).toContainText("7-day free trial");
+    await pg.getByRole("button", { name: "Cancel", exact: true }).click();
+    assert.ok(!falso.cambios.length);
+    await boton.click();
+    await pg.getByRole("button", { name: "Grant trial", exact: true }).click();
+    await expect(pg.locator(".modal")).toHaveCount(0);
+    await expect(boton).toHaveCount(0); // refreshed: the company is no longer denied
+    assert.deepEqual(falso.cambios, [{ p_empresa: "e-1" }]);
+    assert.ok(!errores.length, JSON.stringify(errores));
+    await ctx.close();
+    // a company that was never denied has no button
+    const normal = new Suscripciones();
+    const b = await L.nuevo(nav, normal, EN);
+    await L.entrar(b.pg, url, "dueno@x.com", "clave1234");
+    await b.pg.waitForSelector("body.listo");
+    await b.pg.evaluate(() => {
+      location.hash = "#/operador";
+    });
+    await expect(b.pg.locator("#op-results")).toContainText("Example <company>");
+    await expect(b.pg.getByRole("button", { name: "Grant free trial", exact: true })).toHaveCount(0);
+    await b.ctx.close();
   }
   {
     const falso = new Suscripciones(false);

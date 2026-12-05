@@ -96,9 +96,30 @@ export class Falso {
   configDe(empresa: string) {
     return (this.config[empresa] ??= { version: 1, datos: {}, revision: ++this.revision });
   }
-  invitaciones: Record<string, Json> = {
-    ABCD1234EFGH5678: { correo: "nuevo@x.com", empresa_id: "e-1", empresa: "Empresa Uno", rol: "vendedor" },
-  };
+  /** open invitations by id (migration 20261205000800): routero_invitaciones_pendientes lists the ones addressed to the signed-in email,
+   *  routero_aceptar_invitacion / routero_rechazar_invitacion work by id, routero_equipo lists the company's own. No codes anywhere. */
+  invitaciones: Record<string, Json> = {};
+  /** adds an open invitation for `correo` to company `empresa_id` and returns its id */
+  invitar(
+    correo: string,
+    empresa_id: string,
+    empresa: string,
+    perfil_id = "p-vendedor",
+    perfil = "Vendedor",
+    por = "Dora Dueña"
+  ): string {
+    const id = "inv-" + (Object.keys(this.invitaciones).length + 1);
+    this.invitaciones[id] = {
+      id,
+      correo,
+      empresa_id,
+      empresa: { id: empresa_id, nombre: empresa },
+      perfil: { id: perfil_id, nombre: perfil },
+      vence: "2026-12-20T12:00:00Z",
+      invitado_por_nombre: por,
+    };
+    return id;
+  }
 
   constructor(usuarios: Record<string, Usuario>, membresias: Record<string, Membresia[]>, confirmar = false) {
     this.usuarios = usuarios;
@@ -147,6 +168,30 @@ export class Falso {
 
   membresiasDe(c: string): Membresia[] {
     return (this.membresias[c] ??= []);
+  }
+
+  /** The rows of this fake's stored entities (customers, config) with a revision above `desde`, oldest first. */
+  cambiosDesde(empresa: string, desde: number): Json[] {
+    const cfg = this.configDe(empresa);
+    const cambios: Json[] = (this.clientes[empresa] ?? [])
+      .filter((c) => c.revision > desde)
+      .map((c) => ({
+        entidad: "clientes",
+        id: c.id,
+        revision: c.revision,
+        baja: false,
+        fila: { id: c.id, version: c.version, datos: c.datos },
+      }));
+    if (cfg.revision > desde)
+      cambios.push({
+        entidad: "config",
+        id: empresa,
+        revision: cfg.revision,
+        baja: false,
+        fila: { id: empresa, version: cfg.version, datos: cfg.datos },
+      });
+    cambios.sort((a, b) => a.revision - b.revision);
+    return cambios;
   }
 
   async manejar(route: Route, req: Request): Promise<void> {
@@ -232,18 +277,42 @@ export class Falso {
         });
         return ok({ empresa_id: eid, rol: "dueno" });
       }
+      if (fn === "routero_invitaciones_pendientes")
+        return ok(
+          Object.values(this.invitaciones)
+            .filter((i) => i.correo === c)
+            .map(({ id, empresa, perfil, vence, invitado_por_nombre }) => ({
+              id,
+              empresa,
+              perfil,
+              vence,
+              invitado_por_nombre,
+            }))
+        );
       if (fn === "routero_aceptar_invitacion") {
-        const cod = (cuerpo.p_codigo ?? "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
-        const inv = this.invitaciones[cod];
+        const inv = this.invitaciones[cuerpo.p_id];
         if (!inv || inv.correo !== c) return ok({ code: "22023", message: "invitacion invalida" }, 400);
-        delete this.invitaciones[cod];
+        delete this.invitaciones[inv.id];
         this.membresiasDe(c).push({
           empresa_id: inv.empresa_id,
-          empresa: inv.empresa,
-          rol: inv.rol,
+          empresa: inv.empresa.nombre,
+          rol: inv.perfil.id.replace(/^p-/, ""),
           marca: {},
         });
-        return ok({ empresa_id: inv.empresa_id, rol: inv.rol });
+        return ok({ empresa_id: inv.empresa_id, rol: inv.perfil.id.replace(/^p-/, ""), perfil_id: inv.perfil.id });
+      }
+      if (fn === "routero_rechazar_invitacion") {
+        const inv = this.invitaciones[cuerpo.p_id];
+        if (!inv || inv.correo !== c) return ok({ code: "22023", message: "invitacion invalida" }, 400);
+        delete this.invitaciones[inv.id];
+        return ok({ estado: "rechazada" });
+      }
+      if (fn === "routero_cancelar_invitacion") {
+        const inv = this.invitaciones[cuerpo.p_id];
+        if (!inv || inv.empresa_id !== cuerpo.p_empresa)
+          return ok({ code: "22023", message: "invitacion invalida" }, 400);
+        delete this.invitaciones[inv.id];
+        return ok({ estado: "cancelada" });
       }
       if (fn === "routero_equipo") {
         return ok({
@@ -265,7 +334,16 @@ export class Falso {
               activa: true,
             },
           ],
-          invitaciones: [],
+          invitaciones: Object.values(this.invitaciones)
+            .filter((i) => i.empresa_id === cuerpo.p_empresa)
+            .map((i) => ({
+              id: i.id,
+              correo: i.correo,
+              rol: null,
+              perfil_id: i.perfil.id,
+              perfil: i.perfil.nombre,
+              vence: i.vence,
+            })),
         });
       }
       if (fn === "routero_perfiles") {
@@ -289,20 +367,15 @@ export class Falso {
         );
       }
       if (fn === "routero_invitar_perfil") {
-        return ok({
-          codigo: "ZZZZ9999YYYY8888",
-          correo: cuerpo.p_correo,
-          perfil_id: cuerpo.p_perfil,
-          vence: "2026-11-23T00:00:00Z",
-        });
-      }
-      if (fn === "routero_invitar") {
-        return ok({
-          codigo: "ZZZZ9999YYYY8888",
-          correo: cuerpo.p_correo,
-          rol: cuerpo.p_rol,
-          vence: "2026-11-23T00:00:00Z",
-        });
+        const perfil = String(cuerpo.p_perfil).replace(/^p-/, "");
+        const id = this.invitar(
+          String(cuerpo.p_correo).toLowerCase(),
+          cuerpo.p_empresa,
+          this.membresiasDe(c).find((m) => m.empresa_id === cuerpo.p_empresa)?.empresa ?? "",
+          cuerpo.p_perfil,
+          perfil.charAt(0).toUpperCase() + perfil.slice(1)
+        );
+        return ok({ id, correo: this.invitaciones[id].correo, vence: this.invitaciones[id].vence });
       }
       if (fn === "routero_guardar_marca" || fn === "routero_cambiar_miembro") return ok({ estado: "aplicada" });
       if (
@@ -340,27 +413,33 @@ export class Falso {
         }
         return ok(null);
       }
+      if (fn === "routero_legal_estado")
+        // a build with sign-in on and published legal documents asks this at every sign-in (dist after the csp test)
+        return ok({ usuario_id: uid(String(this.correo_de(h))), habilitado: false, vigente: true });
+      if (fn === "routero_legal_aceptar")
+        return ok({ id: cuerpo.p_evento, fecha_servidor: "2026-11-25T20:00:00Z", registrado: true });
       if (fn === "routero_cambios_desde") {
-        const desde = Number(cuerpo.p_revision ?? 0);
-        const cfg = this.configDe(cuerpo.p_empresa);
-        const filas = (this.clientes[cuerpo.p_empresa] ?? []).filter((c) => c.revision > desde);
-        const cambios: Json[] = filas.map((c) => ({
-          entidad: "clientes",
-          id: c.id,
-          revision: c.revision,
-          baja: false,
-          fila: { id: c.id, version: c.version, datos: c.datos },
-        }));
-        if (cfg.revision > desde)
-          cambios.push({
-            entidad: "config",
-            id: cuerpo.p_empresa,
-            revision: cfg.revision,
-            baja: false,
-            fila: { id: cuerpo.p_empresa, version: cfg.version, datos: cfg.datos },
-          });
-        cambios.sort((a, b) => a.revision - b.revision);
-        return ok({ estado: "ok", revision: this.revision, hay_mas: false, cambios });
+        const r = this.cambiosDesde(cuerpo.p_empresa, Number(cuerpo.p_revision ?? 0));
+        // a read of given ids (routero_filas through the same function) carries no plan; this fake keeps no plan state
+        return ok({ estado: "ok", revision: this.revision, hay_mas: false, cambios: r });
+      }
+      if (fn === "routero_filas") {
+        const ids = (cuerpo.p_ids ?? []) as string[];
+        const r = this.cambiosDesde(cuerpo.p_empresa, Number(cuerpo.p_revision ?? 0)).filter(
+          (c) => c.entidad === cuerpo.p_entidad && ids.includes(c.id)
+        );
+        return ok({ estado: "ok", revision: this.revision, hay_mas: false, cambios: r });
+      }
+      if (fn === "routero_sync_compacto") {
+        // first sync in one page: every row this fake stores (customers and config), the snapshot revision, no next page
+        const ventas = cuerpo.p_modo === "ventas" || cuerpo.p_modo === "historial";
+        return ok({
+          estado: "ok",
+          tope: this.revision,
+          corte: new Date().toISOString(),
+          cambios: ventas ? [] : this.cambiosDesde(cuerpo.p_empresa, 0),
+          siguiente: null,
+        });
       }
       if (fn === "routero_aplicar") {
         if (cuerpo.p_entidad === "clientes") {
@@ -594,29 +673,30 @@ export async function reenviarCorreo(
       paso(`Reenviar el correo (${idioma}) — entrar sin confirmar el correo lo ofrece para la dirección escrita`);
     }
     {
-      // c) invitation path + rate limit answer
+      // c) rate-limit answer on the resend of a sign-up (the redirect carries no invitation: invitations are matched by email)
       falso.reenvio_modo = "limite";
       const { ctx, pg, errores: errs } = await nuevo(nav, falso, ini);
-      await pg.goto(url + "#/invitacion/ABCD1234EFGH5678");
-      await pg.waitForSelector("#lg-codigo");
-      await pg.fill("#lg-correo", "nuevo@x.com");
+      await pg.goto(url);
+      await pg.waitForSelector("#lg-crear");
+      await pg.click("#lg-crear");
+      await pg.waitForSelector("#lg-crear-ok");
+      await pg.fill("#lg-empresa", "Empresa Limite");
+      await pg.fill("#lg-correo", "Invitado@X.com");
       await pg.fill("#lg-clave", "clave1234");
-      await pg.click("#lg-unir");
+      await pg.click("#lg-crear-ok");
       await pg.waitForSelector("#lg-reenviar");
       await pg.click("#lg-reenviar");
       await expect(pg.locator("#lg-error")).toContainText(T["limite"]);
       assert.ok(!(await pg.innerText("#login")).toLowerCase().includes("security purposes"));
       const envios = reenvios(falso);
       const alta = altas(falso).at(-1) as Llamada;
-      assert.ok(
-        envios.length === 3 && (redirectDe(envios[2]) || "").includes("?invitacion=ABCD1234EFGH5678"),
-        String(redirectDe(envios[2]))
-      );
+      assert.ok(envios.length === 3, String(envios.length));
       assert.equal(redirectDe(envios[2]), redirectDe(alta));
+      assert.ok(!(redirectDe(alta) || "").includes("invitacion"), String(redirectDe(alta)));
       errores.push(...errs);
       await ctx.close();
       paso(
-        `Reenviar el correo (${idioma}) — invitación: mismo redirect (con el código); respuesta de límite de envíos: mensaje propio, sin texto del servidor`
+        `Reenviar el correo (${idioma}) — respuesta de límite de envíos: mensaje propio, sin texto del servidor; el redirect no lleva código de invitación`
       );
     }
   }
@@ -712,13 +792,27 @@ export async function correr(nombre: string, url: string, nav: Browser): Promise
     await pg.fill("#eq-correo", "alguien@x.com");
     await pg.selectOption("#eq-perfil", "p-chofer");
     await pg.click("#eq-invitar");
-    await pg.waitForSelector("#eq-codigo");
-    assert.equal(await pg.innerText("#eq-codigo"), "ZZZZ9999YYYY8888");
+    await pg.waitForSelector("#eq-pendientes .fila-lista");
+    await expect(pg.locator("#eq-pendientes")).toContainText("alguien@x.com");
+    await expect(pg.locator("#eq-pendientes")).toContainText("Chofer");
+    await expect(pg.locator("#eq-pendientes")).toContainText("Pídale que se registre o inicie sesión con este correo");
+    assert.equal(
+      await pg.locator("#eq-codigo, #eq-enlace, .codigo-invitacion").count(),
+      0,
+      "no code and no link are shown"
+    );
+    assert.equal(await pg.locator(".modal").count(), 0, "no dialog with a code to copy");
     const inv = falso.llamadas.filter((c) => c[1].endsWith("routero_invitar_perfil")).at(-1)![2];
     assert.deepEqual(inv, { p_empresa: "e-1", p_correo: "alguien@x.com", p_perfil: "p-chofer" });
-    await pg.locator(".modal .modal-pie button", { hasText: "Cerrar" }).click();
+    assert.deepEqual(await pg.evaluate(() => LP.login.sesion().empresaId), "e-1");
+    // cancel: the row goes away through routero_cancelar_invitacion
+    await pg.locator("#eq-pendientes .fila-lista button", { hasText: "Cancelar" }).click();
+    await pg.waitForFunction(() => document.querySelectorAll("#eq-pendientes .fila-lista").length === 0);
+    const canc = falso.llamadas.filter((c) => c[1].endsWith("routero_cancelar_invitacion")).at(-1)![2];
+    assert.equal(canc.p_empresa, "e-1");
+    assert.ok(typeof canc.p_id === "string" && canc.p_id.startsWith("inv-"));
     paso(
-      "Configuración → Equipo (solo quien tiene equipo:gestionar): crea una invitación con un perfil y muestra el código una vez"
+      "Configuración → Equipo (solo quien tiene equipo:gestionar): invita con un perfil, muestra el correo pendiente con su vencimiento y 'Pídale que se registre o inicie sesión con este correo' (sin código ni enlace) y se puede cancelar"
     );
     // brand: the owner saves it and it is uploaded to the company
     await pg.evaluate(() => {
@@ -1108,30 +1202,184 @@ export async function correr(nombre: string, url: string, nav: Browser): Promise
     await ctx.close();
   }
 
-  // ---- 8) invitation ----
+  // ---- 8) invitation by signed-in email ----
   {
-    const { ctx, pg, errores } = await nuevo(nav, falso);
-    await pg.goto(url + "#/invitacion/ABCD1234EFGH5678");
-    await pg.waitForSelector("#lg-codigo");
-    assert.equal(await pg.inputValue("#lg-codigo"), "ABCD1234EFGH5678");
-    await pg.screenshot({ path: path.join(CAP, `${nombre}-login-invitacion.png`) });
-    await pg.fill("#lg-nombre", "Nuevo Nombre");
-    await pg.fill("#lg-correo", "otro@x.com");
-    await pg.fill("#lg-clave", "clave1234");
-    await pg.click("#lg-unir");
-    await expect(pg.locator("#lg-error")).toContainText("no es válido");
-    await pg.fill("#lg-correo", "nuevo@x.com");
-    await pg.click("#lg-unir");
-    await pg.waitForSelector("body.listo");
-    assert.ok(
-      (await pg.evaluate(() => LP.permisos.actual().rol)) === "vendedor" &&
-        JSON.stringify((await menu(pg)).slice(0, 2)) === JSON.stringify(["Inicio", "Punto de Venta"])
+    const falsoInv = new Falso(
+      {
+        "nuevo@x.com": { clave: "clave1234", nombre: "Nuevo Nombre" },
+        "libre@x.com": { clave: "clave1234", nombre: "Libre" },
+        "dos@x.com": { clave: "clave1234", nombre: "Dos Empresas" },
+      },
+      {
+        "dos@x.com": [
+          { empresa_id: "e-a", empresa: "Empresa A", rol: "dueno", marca: {} },
+          { empresa_id: "e-b", empresa: "Empresa B", rol: "dueno", marca: {} },
+        ],
+      }
     );
-    paso(
-      "Invitación: el enlace trae el código; con otro correo se rechaza; con el correo invitado crea la cuenta y entra como vendedor"
-    );
-    todosErrores.push(...errores);
-    await ctx.close();
+    const idUno = falsoInv.invitar("nuevo@x.com", "e-1", "Empresa Uno", "p-vendedor", "Vendedor");
+    const idDos = falsoInv.invitar("nuevo@x.com", "e-9", "Empresa Nueve", "p-chofer", "Chofer");
+    falsoInv.invitar("dos@x.com", "e-c", "Empresa C", "p-despacho", "Despacho");
+    // a) a signed-in user without company and with two pending invitations: one card each, decline removes one, accept enters
+    {
+      const { ctx, pg, errores } = await nuevo(nav, falsoInv);
+      await pg.goto(url);
+      assert.equal(await pg.locator("#lg-invitacion").count(), 0, "no 'I have an invitation' button");
+      await pg.waitForSelector("#lg-correo");
+      await pg.fill("#lg-correo", "nuevo@x.com");
+      await pg.fill("#lg-clave", "clave1234");
+      await pg.click("#lg-entrar");
+      await pg.waitForSelector(".lg-invitacion-tarjeta");
+      assert.equal(await pg.locator(".lg-invitacion-tarjeta").count(), 2);
+      assert.equal(await pg.locator("#lg-codigo, #lg-unir").count(), 0, "no code field");
+      await expect(pg.locator(`[data-invitacion="${idUno}"]`)).toContainText("Empresa Uno lo invitó como Vendedor");
+      await expect(pg.locator(`[data-invitacion="${idUno}"]`)).toContainText("Invitado por Dora Dueña");
+      await expect(pg.locator("#lg-empresa")).toHaveCount(1); // creating a company is still offered
+      await pg.screenshot({ path: path.join(CAP, `${nombre}-login-invitacion.png`) });
+      // decline the second one
+      await pg.locator(`[data-invitacion="${idDos}"] button`, { hasText: "Rechazar" }).click();
+      await pg.waitForFunction(() => document.querySelectorAll(".lg-invitacion-tarjeta").length === 1);
+      assert.equal(falsoInv.invitaciones[idDos], undefined);
+      assert.equal(
+        falsoInv.llamadas.filter((c) => c[1].endsWith("routero_rechazar_invitacion")).at(-1)![2].p_id,
+        idDos
+      );
+      // accept the first one: membership by id, lands in that company
+      await pg.locator(`[data-invitacion="${idUno}"] button`, { hasText: "Unirme a la empresa" }).click();
+      await pg.waitForSelector("body.listo");
+      assert.equal(falsoInv.llamadas.filter((c) => c[1].endsWith("routero_aceptar_invitacion")).at(-1)![2].p_id, idUno);
+      assert.ok(
+        (await pg.evaluate(() => LP.permisos.actual().rol)) === "vendedor" &&
+          (await pg.evaluate(() => LP.login.sesion().empresaId)) === "e-1" &&
+          JSON.stringify((await menu(pg)).slice(0, 2)) === JSON.stringify(["Inicio", "Punto de Venta"])
+      );
+      assert.equal(falsoInv.invitaciones[idUno], undefined);
+      paso(
+        'Invitación por correo: quien entra sin empresa ve una tarjeta por invitación ("<empresa> lo invitó como <perfil>"), sin código; Rechazar la quita; Unirme a la empresa llama routero_aceptar_invitacion({p_id}) y entra como vendedor'
+      );
+      todosErrores.push(...errores);
+      await ctx.close();
+    }
+    // b) the same address signs in later: nothing left to show (declined and accepted ones are gone)
+    {
+      const { ctx, pg, errores } = await nuevo(nav, falsoInv);
+      await pg.goto(url);
+      await pg.waitForSelector("#lg-correo");
+      await pg.fill("#lg-correo", "libre@x.com");
+      await pg.fill("#lg-clave", "clave1234");
+      await pg.click("#lg-entrar");
+      await pg.waitForSelector("#lg-empresa");
+      assert.equal(await pg.locator(".lg-invitacion-tarjeta").count(), 0, "sin invitaciones no aparece nada");
+      assert.equal(await pg.locator("#lg-codigo, #lg-unir, #lg-invitacion").count(), 0);
+      assert.ok(falsoInv.llamadas.some((c) => c[1].endsWith("routero_invitaciones_pendientes")));
+      paso(
+        "Invitación por correo: una persona sin invitaciones no ve tarjetas ni campo de código; sigue pudiendo crear su empresa"
+      );
+      todosErrores.push(...errores);
+      await ctx.close();
+    }
+    // c) on the company chooser the card is shown too; accepting goes straight to the accepted company
+    {
+      const { ctx, pg, errores } = await nuevo(nav, falsoInv);
+      await pg.goto(url);
+      await pg.waitForSelector("#lg-correo");
+      await pg.fill("#lg-correo", "dos@x.com");
+      await pg.fill("#lg-clave", "clave1234");
+      await pg.click("#lg-entrar");
+      await pg.waitForSelector(".lg-empresa");
+      assert.equal(await pg.locator(".lg-empresa").count(), 2);
+      await expect(pg.locator(".lg-invitacion-tarjeta")).toContainText("Empresa C lo invitó como Despacho");
+      await pg.locator(".lg-invitacion-tarjeta button", { hasText: "Unirme a la empresa" }).click();
+      await pg.waitForSelector("body.listo");
+      assert.equal(await pg.evaluate(() => LP.login.sesion().empresaId), "e-c");
+      paso(
+        "Invitación por correo: en el selector de empresas también aparece la tarjeta y aceptar entra directo a esa empresa"
+      );
+      todosErrores.push(...errores);
+      await ctx.close();
+    }
+    // e) "Create account" with the company name blank: only the user is created and the card waits on the no-company screen
+    {
+      falsoInv.invitar("recien@x.com", "e-r", "Empresa Recien", "p-despacho", "Despacho");
+      const { ctx, pg, errores } = await nuevo(nav, falsoInv);
+      await pg.goto(url);
+      await pg.waitForSelector("#lg-crear");
+      await pg.click("#lg-crear");
+      await pg.waitForSelector("#lg-crear-ok");
+      await expect(pg.locator("#login")).toContainText("Déjelo en blanco si alguien lo invitó");
+      await pg.fill("#lg-correo", "recien@x.com");
+      await pg.fill("#lg-clave", "clave1234");
+      await pg.click("#lg-crear-ok");
+      await pg.waitForSelector(".lg-invitacion-tarjeta");
+      assert.equal(
+        falsoInv.llamadas.filter((c) => c[1].endsWith("routero_crear_empresa")).length,
+        0,
+        "no company was created"
+      );
+      assert.equal(await pg.locator("#lg-empresa").count(), 1, "the create-company form stays available");
+      await expect(pg.locator(".lg-invitacion-tarjeta")).toContainText("Empresa Recien lo invitó como Despacho");
+      await pg.locator(".lg-invitacion-tarjeta button.btn-primario").click();
+      await pg.waitForSelector("body.listo");
+      assert.equal(await pg.evaluate(() => LP.login.sesion().empresaId), "e-r");
+      assert.equal(falsoInv.llamadas.filter((c) => c[1].endsWith("routero_crear_empresa")).length, 0);
+      paso(
+        "Crear cuenta con la empresa en blanco: solo se crea el usuario, aparece la tarjeta de la invitación, se acepta sin crear empresa ni gastar la prueba"
+      );
+      todosErrores.push(...errores);
+      await ctx.close();
+    }
+    // f) a person who already has one company and gets invited: notice on the home screen, "Ver" opens the chooser with the card
+    {
+      falsoInv.usuarios["uno@x.com"] = { clave: "clave1234", nombre: "Uno" };
+      falsoInv.membresias["uno@x.com"] = [{ empresa_id: "e-u", empresa: "Empresa Propia", rol: "dueno", marca: {} }];
+      falsoInv.invitar("uno@x.com", "e-z", "Empresa Zeta", "p-vendedor", "Vendedor");
+      const { ctx, pg, errores } = await nuevo(nav, falsoInv);
+      await pg.goto(url);
+      await pg.waitForSelector("#lg-correo");
+      await pg.fill("#lg-correo", "uno@x.com");
+      await pg.fill("#lg-clave", "clave1234");
+      await pg.click("#lg-entrar");
+      await pg.waitForSelector("body.listo");
+      assert.equal(await pg.evaluate(() => LP.login.sesion().empresaId), "e-u", "enters its own company first");
+      await pg.waitForSelector("#lg-aviso-invitacion");
+      await expect(pg.locator("#lg-aviso-invitacion")).toContainText("Tiene una invitación de Empresa Zeta");
+      assert.equal(
+        falsoInv.llamadas.filter((c) => c[1].endsWith("routero_invitaciones_pendientes") && c[3].includes(HOST))
+          .length >= 1,
+        true
+      );
+      await pg.locator("#lg-aviso-invitacion button", { hasText: "Ver" }).click();
+      await pg.waitForSelector(".lg-invitacion-tarjeta");
+      assert.equal(await pg.locator(".lg-empresa").count(), 1);
+      assert.equal(await pg.locator("#lg-aviso-invitacion").count(), 0);
+      await pg.locator(".lg-invitacion-tarjeta button.btn-primario").click();
+      await pg.waitForFunction(
+        () => LP.login.sesion() && LP.login.sesion().empresaId === "e-z" && !document.getElementById("login")
+      );
+      assert.equal(await pg.locator("#lg-aviso-invitacion").count(), 0, "nothing left to announce");
+      const n = falsoInv.llamadas.filter((c) => c[1].endsWith("routero_invitaciones_pendientes")).length;
+      await pg.waitForTimeout(1500);
+      assert.equal(
+        falsoInv.llamadas.filter((c) => c[1].endsWith("routero_invitaciones_pendientes")).length,
+        n,
+        "no polling"
+      );
+      paso(
+        "Una empresa y una invitación: al abrir la empresa sale el aviso 'Tiene una invitación de …' con Ver; Ver abre el selector con la tarjeta y aceptar entra a la nueva empresa; sin sondeo"
+      );
+      todosErrores.push(...errores);
+      await ctx.close();
+    }
+    // d) the old link does nothing: #/invitacion/<code> and ?invitacion= are ignored (no code screen)
+    {
+      const { ctx, pg, errores } = await nuevo(nav, falsoInv);
+      await pg.goto(url + "?invitacion=ABCD1234EFGH5678#/invitacion/ABCD1234EFGH5678");
+      await pg.waitForSelector("#lg-correo");
+      assert.equal(await pg.locator("#lg-codigo, #lg-unir, #lg-aceptar").count(), 0);
+      paso("Invitación por correo: el enlace viejo con código ya no abre nada especial (pantalla de entrada normal)");
+      todosErrores.push(...errores);
+      await ctx.close();
+    }
   }
 
   // ---- 9) off: without ROUTERO ----

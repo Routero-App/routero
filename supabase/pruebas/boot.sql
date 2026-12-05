@@ -9,3 +9,16 @@ grant execute on function auth.uid() to authenticated, anon;
 grant usage on schema public to authenticated, anon;
 create publication supabase_realtime;
 
+-- Doubles of the Supabase extensions pg_net and Vault (the real ones come with Supabase), ONLY on throwaway PostgreSQL.
+-- net.http_post has the real signature; here it records the call instead of sending it. vault.decrypted_secrets holds fake test values.
+-- pg_cron is NOT simulated: migrations that schedule jobs detect the missing "cron" schema (see 20261205000400).
+create schema net;
+create table net.llamadas_prueba (id bigserial primary key, url text, body jsonb, headers jsonb);
+create function net.http_post(url text, body jsonb default '{}'::jsonb, params jsonb default '{}'::jsonb,
+  headers jsonb default '{"Content-Type": "application/json"}'::jsonb, timeout_milliseconds integer default 5000) returns bigint
+  language sql as $$ insert into net.llamadas_prueba(url, body, headers) values (url, body, headers) returning id $$;
+create schema vault;
+create table vault.decrypted_secrets (name text primary key, decrypted_secret text);
+insert into vault.decrypted_secrets values
+  ('routero_borrado_worker', 'secreto-de-prueba-no-real'),
+  ('routero_borrado_url', 'https://proyecto-de-prueba.supabase.co/functions/v1/eliminar-cuenta');

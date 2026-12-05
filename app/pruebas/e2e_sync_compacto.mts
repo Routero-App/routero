@@ -400,28 +400,30 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   let externas = [...falso.externas];
   await ctx.close();
 
-  // ---- 2) fallback: the server does not have the function yet ----
+  // ---- 2) no second path: the server does not have the function (404 PGRST202) ----
   const falso2 = new FalsoCompacto(usuarios, { "dueno@x.com": [{ ...M1, rol: "dueno" }] }, datos, true);
   ({ ctx, pg, errores: errs } = await L.nuevo(nav, falso2, INGLES));
   await L.entrar(pg, url, "dueno@x.com", "clave1234");
-  await pg.waitForSelector("body.listo");
-  await pg.waitForSelector("#nav-lateral .nav-item");
-  await pg.waitForFunction((t) => LP.datos.ventas().length === t, total, { timeout: 20000 });
-  assert.equal(llamadas(falso2, "routero_cambios_desde")[0].p_revision, 0);
-  assert.equal(await pg.evaluate((v) => LP.datos.variante(v).variante.existencias, datos.V), 100000 - 3 * total);
-  assert.ok((await pg.evaluate(() => LP.syncEntidad.historial())) == null);
-  await pg.evaluate(() => {
-    location.hash = "#/ventas";
-  });
-  await pg.waitForSelector("#v-q");
-  assert.equal(await pg.locator("[data-historial-aviso]").count(), 0);
-  await pg.evaluate(() => LP.syncEntidad.sincronizar());
-  await pg.waitForTimeout(300);
-  assert.equal(llamadas(falso2, "routero_sync_compacto").length, 1, "not asked again");
-  const bFull = falso2.bytes["routero_cambios_desde"];
-  paso(
-    `Server without routero_sync_compacto (404 PGRST202): the full read from revision 0, all ${total} sales, no notice, asked once`
+  await pg.waitForFunction(
+    () => document.body.classList.contains("listo") || /error|could not/i.test(document.body.innerText),
+    null,
+    {
+      timeout: 20000,
+    }
   );
+  await pg.waitForTimeout(1500);
+  assert.ok(llamadas(falso2, "routero_sync_compacto").length >= 1, "the compact first sync was asked");
+  assert.equal(llamadas(falso2, "routero_cambios_desde").length, 0, "no second path: the full read is never tried");
+  assert.equal(await pg.evaluate(() => LP.datos.ventas().length), 0, "no sale arrived through any other path");
+  paso("Server without routero_sync_compacto (404 PGRST202): no full read as a second path, no sale on the device");
+  // the size of the full read, for the comparison (computed from the same rows, 200 per page like the client)
+  let bFull = 0;
+  for (let rev = 0; ;) {
+    const r = datos.cambios({ p_revision: rev, p_limite: 200 });
+    bFull += pyDumps(r).length;
+    if (!r["hay_mas"]) break;
+    rev = r["revision"] as number;
+  }
   paso(
     `Download size: compact first sync ${Math.floor(bComp / 1024)} KB vs full read ${Math.floor(bFull / 1024)} KB (${((100.0 * bComp) / bFull).toFixed(0)}%)`
   );

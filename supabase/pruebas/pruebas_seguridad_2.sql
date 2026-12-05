@@ -44,7 +44,7 @@ select pg_temp.falla(format($q$select public.routero_asignar_perfil(%L,%L,%L,tru
 select pg_temp.falla(format($q$select public.routero_asignar_perfil(%L,%L,%L,true)$q$, pg_temp.e('P'), pg_temp.u(3), (select v from pf where k='poderoso')), '42501');
 select pg_temp.falla(format($q$select public.routero_cambiar_miembro(%L,%L,'dueno',true)$q$, pg_temp.e('P'), pg_temp.u(2)), '42501');
 select pg_temp.falla(format($q$select public.routero_invitar_perfil(%L,'x@seg2.test',%L)$q$, pg_temp.e('P'), (select v from pf where k='dueno')), '42501');
-select pg_temp.falla(format($q$select public.routero_invitar(%L,'x@seg2.test','dueno')$q$, pg_temp.e('P')), '42501');
+select pg_temp.falla(format($q$select public.routero_invitar_perfil(%L,'x@seg2.test',%L)$q$, pg_temp.e('P'), (select id from public.perfiles where empresa_id = pg_temp.e('P') and plantilla = 'dueno')), '42501');
 -- agregarse permisos al perfil que tiene
 select pg_temp.falla(format($q$select public.routero_perfil_guardar(%L,%L)$q$, pg_temp.e('P'),
   (select (to_jsonb(p) - 'empresa_id' - 'revision' - 'plantilla' - 'permisos') || jsonb_build_object('permisos', to_jsonb(p.permisos || array['costos:ver'])) from public.perfiles p where p.id = (select v from pf where k='admin'))), '42501');
@@ -59,7 +59,7 @@ select pg_temp.falla(format($q$select public.routero_perfil_eliminar(%L,%L)$q$, 
 select pg_temp.falla(format($q$select public.routero_perfil_eliminar(%L,%L)$q$, pg_temp.e('P'), (select v from pf where k='dueno')), '42501');
 -- lo que sí cabe en sus permisos
 select pg_temp.check_(public.routero_asignar_perfil(pg_temp.e('P'), pg_temp.u(3), (select v from pf where k='menor'), true)->>'estado' = 'aplicada', 'u2 asigna un perfil menor');
-select pg_temp.check_(public.routero_invitar_perfil(pg_temp.e('P'),'x@seg2.test',(select v from pf where k='menor'))->>'perfil' = 'Solo catalogo', 'u2 invita con un perfil menor');
+select pg_temp.check_((public.routero_invitar_perfil(pg_temp.e('P'),'x@seg2.test',(select v from pf where k='menor'))->>'id') is not null, 'u2 invita con un perfil menor');
 create temp table pf2(v uuid); grant all on pf2 to authenticated;
 insert into pf2 select (public.routero_perfil_guardar(pg_temp.e('P'), pg_temp.perfil('Hecho por u2', array['ver:inicio','catalogo:editar']))->>'perfil_id')::uuid;
 select pg_temp.check_(public.routero_perfil_guardar(pg_temp.e('P'), pg_temp.perfil('Hecho por u2 (b)', array['ver:inicio'], jsonb_build_object('id',(select v from pf2),'version',1)))->>'estado' = 'aplicada', 'u2 edita un perfil que cabe en los suyos');
@@ -170,21 +170,20 @@ select pg_temp.check_(routero_private.ip_cliente() is null, 'Sin request.headers
 -- ===== S-07. routero_guardar_marca =====
 set local role authenticated;
 select pg_temp.como(1);
-select pg_temp.check_(public.routero_guardar_marca(pg_temp.e('P'), '{"nombre":"Mi Empresa & Hijos","nombreCorto":"MEH","eslogan":"Lo mejor","colorPrincipal":"#0B3D2E","colorAcento":"#c2410c","telefono":"+1 (555) 123-4567","email":"a@b.co","sitioWeb":"https://x.test","ciudad":"Camden","estado":"NJ","logo":"data:image/png;base64,iVBORw0KGgo=","logoEnRecibo":true}')->>'estado' = 'aplicada', 'Marca válida');
+select pg_temp.check_(public.routero_guardar_marca(pg_temp.e('P'), '{"nombre":"Mi Empresa & Hijos","nombreCorto":"MEH","eslogan":"Lo mejor","colorPrincipal":"#0B3D2E","colorAcento":"#c2410c","telefono":"+1 (555) 123-4567","email":"a@b.co","sitioWeb":"https://x.test","ciudad":"Camden","estado":"NJ","logoEnRecibo":true}')->>'estado' = 'aplicada', 'Marca válida');
 select pg_temp.check_((select nombre from public.empresas where id = pg_temp.e('P')) = 'Mi Empresa & Hijos', 'El nombre de la empresa sigue a la marca');
-select pg_temp.check_(public.routero_guardar_marca(pg_temp.e('P'), '{"logo":"data:image/jpeg;base64,/9j/4AAQ"}')->>'estado' = 'aplicada', 'Logo jpeg');
-select pg_temp.check_(public.routero_guardar_marca(pg_temp.e('P'), '{"logo":"data:image/webp;base64,UklGRg=="}')->>'estado' = 'aplicada', 'Logo webp');
-select pg_temp.check_(public.routero_guardar_marca(pg_temp.e('P'), '{"logo":"https://cdn.ejemplo.test/logo.png?v=2"}')->>'estado' = 'aplicada', 'Logo con URL https');
+-- the logo is a Storage reference only (checked in pruebas_logo_storage.sql); data URLs and links are refused here too
 select pg_temp.check_(public.routero_guardar_marca(pg_temp.e('P'), '{"nombre":"Mi Empresa","logo":"","colorPrincipal":"","telefono":null,"logoEnRecibo":false}')->>'estado' = 'aplicada', 'Logo vacío, color vacío y null se aceptan');
 select pg_temp.falla(format($q$select public.routero_guardar_marca(%L,%L)$q$, pg_temp.e('P'), m), '22023')
 from (values
  ('{"nombre":"<script>alert(1)</script>"}'), ('{"nombre":"a>b"}'), ('{"eslogan":"<img src=x onerror=alert(1)>"}'), ('{"ciudad":"a\u0007b"}'), ('{"nombre":"línea\nnueva"}'),
  ('{"nombre":"' || repeat('a',121) || '"}'), ('{"nombreCorto":"' || repeat('a',41) || '"}'), ('{"eslogan":"' || repeat('a',201) || '"}'),
  ('{"nombre":123}'), ('{"nombre":["x"]}'), ('{"nombre":{"a":1}}'), ('{"logoEnRecibo":"si"}'), ('{"logoEnRecibo":1}'),
+ ('{"logo":"data:image/png;base64,iVBORw0KGgo="}'), ('{"logo":"data:image/jpeg;base64,/9j/4AAQ"}'), ('{"logo":"data:image/webp;base64,UklGRg=="}'), ('{"logo":"https://cdn.ejemplo.test/logo.png?v=2"}'),
  ('{"logo":"javascript:alert(1)"}'), ('{"logo":"data:image/svg+xml;base64,PHN2Zz48L3N2Zz4="}'), ('{"logo":"data:text/html;base64,PHNjcmlwdD4="}'),
  ('{"logo":"http://x.test/logo.png"}'), ('{"logo":"https://x.test/\"onerror=alert(1)"}'), ('{"logo":"https://x.test/a b"}'), ('{"logo":"data:image/png;base64,AAAA\"><script>"}'),
  ('{"logo":"data:image/png,AAAA"}'), ('{"logo":123}'), ('{"logo":{"a":1}}'),
- ('{"logo":"data:image/png;base64,' || repeat('A',280000) || '"}'), ('{"logo":"https://x.test/' || repeat('a',500) || '"}'),
+ ('{"logo":"data:image/png;base64,' || repeat('A',280000) || '"}'), ('{"logo":"https://x.test/' || repeat('a',500) || '"}'), ('{"logo":"storage:x"}'),
  ('{"colorPrincipal":"red"}'), ('{"colorPrincipal":"#12345"}'), ('{"colorAcento":"#GGGGGG"}'), ('{"colorAcento":"url(javascript:1)"}'),
  ('{"hack":1}'), ('[1]'), ('"texto"')) as t(m);
 select pg_temp.check_((select marca->>'nombre' from public.empresas where id = pg_temp.e('P')) = 'Mi Empresa', 'Las marcas rechazadas no cambiaron nada');

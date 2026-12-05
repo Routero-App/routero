@@ -109,10 +109,14 @@ t pruebas_catalogo_borrar
 echo "✓ catálogo borrar (20261205000100): desde/sugerido fuera del contrato y de las filas; routero_producto_borrar / routero_variante_borrar borran de verdad (presentaciones, movimientos, costos) con lápidas en cambios_desde, idempotentes, ya borrado = aplicada; con ventas se rechaza (22023) y se puede desactivar; permisos, aislamiento, anon y ayudantes cerrados"
 t pruebas_en_camino
 echo "✓ en camino (20261205000200): el chofer pone la parada en camino y cambios_desde lo trae; solo ruta:editar vuelve a pendiente; una parada en camino está abierta (una por venta, se puede quitar de la ruta, va en el primer sync, cuenta como pendiente en el panel); evidencia solo con entregada"
+t pruebas_sync_plan
+echo "✓ plan and rows in the read (20261205000500): routero_cambios_desde carries plan (= routero_acceso_plan, every role) and empresa.personalizacion_version; routero_filas returns only the asked ids with the visibility of cambios_desde for every role (same function), children of the root, tombstones, strict arguments, other company and anon refused"
 echo "✓ llave (id) única: una empresa no puede reusar un id de otra en clientes, productos, variantes, camiones, rutas, ventas (línea y pago), abonos ni perfiles; la RPC no lo aplica, lo de la otra queda idéntico y no se ve"
 t pruebas_sondeo
 echo "✓ cheaper poll (20261127000100): zona_empresa gives the old answer for every zone name, for invalid values and for a zone missing from the copy, without reading the time-zone database on the usual call; saving the zone stays strict; the two poll indexes exist"
 t pruebas_eliminar_cuenta
+t pruebas_borrado_evento
+echo "✓ deletion worker by event: inserting a pendiente row wakes the worker once (no wake-up on updates), refuses without Vault secrets with a neutral message; daily sweep capped at 50; no per-minute cron"
 t pruebas_suscripciones
 t pruebas_facturacion
 t pruebas_stripe
@@ -125,12 +129,16 @@ echo "✓ una sola prueba gratis (20261123000300): una por cuenta de por vida (a
 t pruebas_prueba_disponible
 echo "✓ trial available before creating (20261203001000): routero_prueba_disponible answers null / cuenta (same person, +tag or dotted email) / ip (third account from one network, 180-day window) with the same single decision function as consumir_prueba, read-only (pruebas_usadas unchanged), no session and anon refused, only authenticated can run it"
 t pruebas_seguridad_2
-echo "✓ seguridad 2 (20261123000800): perfiles:editar no equivale a dueño (subconjunto de los propios permisos; el creador y el perfil Dueño sí pueden todo), la prueba gratis también se recuerda por correo normalizado (Gmail sin puntos/+etiqueta) y sobrevive a eliminar la cuenta, ip_cliente prefiere cf-connecting-ip, la marca se valida (tipos, largos, < >, logo data:image o https), tope de 5 empresas por creador"
+echo "✓ seguridad 2 (20261123000800): perfiles:editar no equivale a dueño (subconjunto de los propios permisos; el creador y el perfil Dueño sí pueden todo), la prueba gratis también se recuerda por correo normalizado (Gmail sin puntos/+etiqueta) y sobrevive a eliminar la cuenta, ip_cliente prefiere cf-connecting-ip, la marca se valida (tipos, largos, < >, logo solo como referencia de Storage), tope de 5 empresas por creador"
 t pruebas_seguridad_3
 echo "✓ seguridad 3 (20261123000900): el perfil Dueño solo lo toca el dueño (aunque otro perfil cubra sus permisos), aceptar invitación revisa a quien invitó, +etiqueta fuera en todos los correos, ip_cliente usa el último x-forwarded-for y falla cerrado (cubo desconocida), marca con sitioWeb/email/teléfono válidos"
 echo "✓ eliminación: propietario, último gestor, aislamiento, Storage/Auth, reintentos y retención"
 echo "✓ panel: permisos, aislamiento, periodos, cobros, rutas y módulos"
 echo "✓ personalización de la ruta del chofer (20261121000100): vistas.ruta (modo lista/zona y cinco campos booleanos) se acepta y se guarda; modos, campos, claves y tipos inválidos se rechazan con 22023 sin cambiar la versión; la plantilla sigue validándose"
+t pruebas_invitacion_correo
+echo "✓ invitations by email (20261205000800): no code and no token_hash anywhere; the pending list shows only the open invitations addressed to the signed-in confirmed email (unconfirmed sees none); accept by id creates the membership and marks it accepted, another email's / expired / second accept / unknown id = 22023 (one message), decline deletes, the owner cancels, inviting again refreshes (one open row per company + email), the inviter's permission is re-checked on accept, anon refused, no code-based function left"
+t pruebas_logo_storage
+echo "✓ logo en Storage (20261205000700): ruta <empresa>/logo/<uuid>.<ext> en routero-fotos; subir exige config:empresa y el prefijo propio (sin sobrescribir ni borrar), los miembros activos leen, ajenos/revocados/anon no; guardar_marca solo acepta '' o storage:<empresa>/logo/... con el objeto ya subido (22023 con otra empresa, data URL, enlace https, objeto ausente, carpeta de fotos); una ruta de logo no sirve de foto; la migración borra los logos que no son referencia"
 r=$(orden_bloqueos lp_final)
 [ "$r" = "libre" ] || { echo "✗ venta_anular debe pedir la señal ANTES que la venta: $r"; exit 1; }
 echo "✓ hallazgo 8: venta_anular y ruta_guardar piden primero la fila de routero_senal (mismo orden: sin interbloqueo)"

@@ -13,7 +13,5 @@ Deno.serve(crearHandler({
   usuario: (jwt: string) => createClient(url, anon, { ...opciones, global: { headers: { Authorization: "Bearer " + jwt } } }),
   workerToken: Deno.env.get("ROUTERO_BORRADO_WORKER_TOKEN"),
   stripeBorrar: stripeClave ? (ruta: string) => borrarEnStripe(fetch, stripeClave, ruta) : null,
-  esperar: (p: Promise<unknown>) => EdgeRuntime.waitUntil(p),
-  error: (id: string) => console.error("Borrado pendiente; reintentará el worker", id),
   huella: async (s: string) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))).map(b => b.toString(16).padStart(2,"0")).join("")
 }));

@@ -131,7 +131,10 @@ class FalsoPrecio extends L.Falso {
     if (
       req.method() !== "OPTIONS" &&
       ruta.startsWith("/rest/v1/rpc/") &&
-      (fn === "routero_cambios_desde" || fn === "routero_venta_confirmar")
+      (fn === "routero_cambios_desde" ||
+        fn === "routero_sync_compacto" ||
+        fn === "routero_filas" ||
+        fn === "routero_venta_confirmar")
     ) {
       const h: Record<string, string> = {};
       for (const [k, v] of Object.entries(req.headers())) h[k.toLowerCase()] = v;
@@ -152,6 +155,21 @@ class FalsoPrecio extends L.Falso {
       if (fn === "routero_cambios_desde") {
         const cambios = this.filas.filter((f) => f["revision"] > cuerpo["p_revision"]);
         return ok({ estado: "ok", revision: this.rev, hay_mas: false, cambios });
+      }
+      if (fn === "routero_filas") {
+        const ids = (cuerpo["p_ids"] ?? []) as string[];
+        const cambios = this.filas.filter((f) => f["entidad"] === cuerpo["p_entidad"] && ids.includes(f["id"]));
+        return ok({ estado: "ok", revision: this.rev, hay_mas: false, cambios });
+      }
+      if (fn === "routero_sync_compacto") {
+        // first sync in one page: every stored row (no sales in this fake), the snapshot revision, no next page
+        return ok({
+          estado: "ok",
+          tope: this.rev,
+          corte: new Date().toISOString(),
+          cambios: cuerpo["p_modo"] === "inicial" ? this.filas : [],
+          siguiente: null,
+        });
       }
       return this.confirmar_venta(cuerpo["p_venta"], correo, ok);
     }

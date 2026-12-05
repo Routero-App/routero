@@ -22,7 +22,7 @@ declare
   uv text := 'a1000000-0000-0000-0000-000000000003'; uc text := 'a1000000-0000-0000-0000-000000000004';
   ub text := 'a1000000-0000-0000-0000-000000000005'; un text := 'a1000000-0000-0000-0000-000000000006';
   uo text := 'a1000000-0000-0000-0000-000000000007';
-  ea uuid; eb uuid; x jsonb; cod text;
+  ea uuid; eb uuid; x jsonb; cod text; inv uuid;
 begin
   -- 1. crear empresa: dueno A y dueno B, cada uno con la suya
   perform pg_temp.como(ua); x := public.routero_crear_empresa('Empresa A'); ea := (x->>'empresa_id')::uuid;
@@ -34,49 +34,56 @@ begin
   -- 2. aislamiento entre dos empresas
   if jsonb_array_length(public.routero_mis_membresias()) <> 1 or public.routero_mis_membresias()->0->>'empresa' <> 'Empresa B' then raise exception '2 B ve solo la suya'; end if;
   if exists(select from public.empresas where id = ea) then raise exception '2b B ve empresa A'; end if;
-  perform pg_temp.falla(format($f$select public.routero_invitar(%L,'x@x.com','vendedor')$f$, ea), '42501');
+  perform pg_temp.falla(format($f$select public.routero_invitar_perfil(%L,'x@x.com',%L)$f$, ea, (select id from public.perfiles where empresa_id = ea and plantilla = 'vendedor')), '42501');
   perform pg_temp.falla(format($f$select public.routero_equipo(%L)$f$, ea), '42501');
   perform pg_temp.falla(format($f$select public.routero_guardar_marca(%L,'{"nombre":"hack"}')$f$, ea), '42501');
   perform pg_temp.falla(format($f$select public.routero_cambiar_miembro(%L,%L,'vendedor',true)$f$, ea, ua), '42501');
   perform pg_temp.como(ua);
   if exists(select from public.empresas where id = eb) then raise exception '2c A ve empresa B'; end if;
-  -- 3. invitar a los otros tres roles y aceptar con el correo correcto
-  x := public.routero_invitar(ea, 'Despacho.A@x.com ', 'despacho'); cod := x->>'codigo';
-  if length(cod) <> 16 or x->>'correo' <> 'despacho.a@x.com' then raise exception '3 codigo/correo normalizado: %', x; end if;
+  -- 3. invite the other roles; the invitee accepts BY ID with the matching signed-in email (no code exists)
+  x := public.routero_invitar_perfil(ea, 'Despacho.A@x.com ', (select id from public.perfiles where empresa_id = ea and plantilla = 'despacho')); inv := (x->>'id')::uuid;
+  if x ? 'codigo' or inv is null or x->>'correo' <> 'despacho.a@x.com' or x ? 'rol' or not (x ? 'vence') then raise exception '3 {id, correo, vence} sin codigo: %', x; end if;
   reset role;
-  if exists(select from routero_private.invitaciones where token_hash = cod or token_hash like '%'||cod||'%') then raise exception '3b el codigo no debe guardarse en claro'; end if;
   if (select count(*) from routero_private.invitaciones where empresa_id = ea) <> 1 then raise exception '3c una invitacion'; end if;
   set local role authenticated;
-  -- otro usuario con el código pero otro correo: no entra
-  perform pg_temp.como(uo); perform pg_temp.falla(format($f$select public.routero_aceptar_invitacion(%L)$f$, cod), '22023');
+  -- another user knowing the id but with another email: does not get in, and cannot decline it either
+  perform pg_temp.como(uo); perform pg_temp.falla(format($f$select public.routero_aceptar_invitacion(%L)$f$, inv), '22023');
+  perform pg_temp.falla(format($f$select public.routero_rechazar_invitacion(%L)$f$, inv), '22023');
   if exists(select from public.membresias where usuario_id = uo::uuid) then raise exception '3d entro con correo ajeno'; end if;
-  -- código inventado
-  perform pg_temp.falla($f$select public.routero_aceptar_invitacion('AAAAAAAAAAAAAAAA')$f$, '22023');
-  -- el invitado entra (el código se acepta con guiones y minúsculas)
-  perform pg_temp.como(ud); x := public.routero_aceptar_invitacion(lower(substr(cod,1,4)||'-'||substr(cod,5,4)||'-'||substr(cod,9)));
+  -- invented id
+  perform pg_temp.falla($f$select public.routero_aceptar_invitacion('00000000-0000-0000-0000-00000000dead')$f$, '22023');
+  perform pg_temp.falla($f$select public.routero_aceptar_invitacion(null)$f$, '22023');
+  -- the invitee gets in
+  perform pg_temp.como(ud); x := public.routero_aceptar_invitacion(inv);
   if x->>'rol' <> 'despacho' or routero_private.rol(ea) <> 'despacho' then raise exception '3e rol despacho: %', x; end if;
-  -- 4. un solo uso
-  perform pg_temp.falla(format($f$select public.routero_aceptar_invitacion(%L)$f$, cod), '22023');
-  perform pg_temp.como(ua); x := public.routero_invitar(ea,'vendedor.a@x.com','vendedor'); perform pg_temp.como(uv); perform public.routero_aceptar_invitacion(x->>'codigo');
-  perform pg_temp.como(ua); x := public.routero_invitar(ea,'chofer.a@x.com','chofer'); perform pg_temp.como(uc); perform public.routero_aceptar_invitacion(x->>'codigo');
-  -- 5. vencimiento
-  perform pg_temp.como(ua); x := public.routero_invitar(ea,'nuevo@x.com','vendedor'); cod := x->>'codigo';
+  -- 4. one use only
+  perform pg_temp.falla(format($f$select public.routero_aceptar_invitacion(%L)$f$, inv), '22023');
+  perform pg_temp.como(ua); x := public.routero_invitar_perfil(ea, 'vendedor.a@x.com', (select id from public.perfiles where empresa_id = ea and plantilla = 'vendedor')); perform pg_temp.como(uv); perform public.routero_aceptar_invitacion((x->>'id')::uuid);
+  perform pg_temp.como(ua); x := public.routero_invitar_perfil(ea, 'chofer.a@x.com', (select id from public.perfiles where empresa_id = ea and plantilla = 'chofer')); perform pg_temp.como(uc); perform public.routero_aceptar_invitacion((x->>'id')::uuid);
+  -- 5. expiry
+  perform pg_temp.como(ua); x := public.routero_invitar_perfil(ea, 'nuevo@x.com', (select id from public.perfiles where empresa_id = ea and plantilla = 'vendedor')); inv := (x->>'id')::uuid;
   reset role; update routero_private.invitaciones set vence = now() - interval '1 second' where empresa_id = ea and correo = 'nuevo@x.com'; set local role authenticated;
-  perform pg_temp.como(un); perform pg_temp.falla(format($f$select public.routero_aceptar_invitacion(%L)$f$, cod), '22023');
-  -- re-invitar anula la anterior sin usar y la nueva sí funciona
-  perform pg_temp.como(ua); x := public.routero_invitar(ea,'nuevo@x.com','vendedor'); cod := x->>'codigo';
-  perform pg_temp.como(ua); x := public.routero_invitar(ea,'nuevo@x.com','despacho');
-  perform pg_temp.como(un); perform pg_temp.falla(format($f$select public.routero_aceptar_invitacion(%L)$f$, cod), '22023');
-  perform public.routero_aceptar_invitacion(x->>'codigo');
+  perform pg_temp.como(un); perform pg_temp.falla(format($f$select public.routero_aceptar_invitacion(%L)$f$, inv), '22023');
+  if jsonb_array_length(public.routero_invitaciones_pendientes()) <> 0 then raise exception '5a vencida no se lista'; end if;
+  -- inviting again: one open invitation per company + email (the expired one is replaced; an open one is refreshed, same id)
+  perform pg_temp.como(ua); x := public.routero_invitar_perfil(ea, 'nuevo@x.com', (select id from public.perfiles where empresa_id = ea and plantilla = 'vendedor'));
+  perform pg_temp.falla(format($f$select public.routero_aceptar_invitacion(%L)$f$, inv), '22023');
+  inv := (x->>'id')::uuid;
+  x := public.routero_invitar_perfil(ea, 'nuevo@x.com', (select id from public.perfiles where empresa_id = ea and plantilla = 'despacho'));
+  if (x->>'id')::uuid <> inv then raise exception '5b re-invitar refresca la misma fila: %', x; end if;
+  reset role;
+  if (select count(*) from routero_private.invitaciones where empresa_id = ea and correo = 'nuevo@x.com') <> 1 then raise exception '5c una abierta por correo'; end if;
+  set local role authenticated;
+  perform pg_temp.como(un); perform public.routero_aceptar_invitacion(inv);
   if routero_private.rol(ea) <> 'despacho' then raise exception '5 rol de la ultima invitacion'; end if;
   -- datos inválidos
   perform pg_temp.como(ua);
-  perform pg_temp.falla(format($f$select public.routero_invitar(%L,'no-es-correo','vendedor')$f$, ea), '22023');
-  perform pg_temp.falla(format($f$select public.routero_invitar(%L,'a@b.com','superadmin')$f$, ea), '22023');
+  perform pg_temp.falla(format($f$select public.routero_invitar_perfil(%L,'no-es-correo',%L)$f$, ea, (select id from public.perfiles where empresa_id = ea and plantilla = 'vendedor')), '22023');
+  perform pg_temp.falla(format($f$select public.routero_invitar_perfil(%L,'a@b.com',%L)$f$, ea, (select id from public.perfiles where empresa_id = ea and plantilla = 'superadmin')), '22023');
   -- 6. cada rol solo puede lo suyo: despacho, vendedor y chofer no invitan, no ven equipo, no cambian marca ni roles
   foreach cod in array array[ud, uv, uc, un] loop
     perform pg_temp.como(cod);
-    perform pg_temp.falla(format($f$select public.routero_invitar(%L,'z@z.com','vendedor')$f$, ea), '42501');
+    perform pg_temp.falla(format($f$select public.routero_invitar_perfil(%L,'z@z.com',%L)$f$, ea, (select id from public.perfiles where empresa_id = ea and plantilla = 'vendedor')), '42501');
     perform pg_temp.falla(format($f$select public.routero_equipo(%L)$f$, ea), '42501');
     -- Since 20261119000100 the brand is saved with config:empresa, which the 'despacho' template holds (ud and un are
     -- dispatch): it is accepted for them and still refused (42501) for vendedor and chofer, who lack the permission.
@@ -132,7 +139,10 @@ begin
   reset role; set local role anon;
   perform pg_temp.falla($f$select public.routero_crear_empresa('x')$f$, '42501');
   perform pg_temp.falla($f$select public.routero_mis_membresias()$f$, '42501');
-  perform pg_temp.falla(format($f$select public.routero_aceptar_invitacion('AAAAAAAAAAAAAAAA')$f$), '42501');
+  perform pg_temp.falla($f$select public.routero_aceptar_invitacion('00000000-0000-0000-0000-00000000dead')$f$, '42501');
+  perform pg_temp.falla($f$select public.routero_invitaciones_pendientes()$f$, '42501');
+  perform pg_temp.falla($f$select public.routero_rechazar_invitacion('00000000-0000-0000-0000-00000000dead')$f$, '42501');
+  perform pg_temp.falla($f$select public.routero_cancelar_invitacion('c0000000-0000-0000-0000-0000000000c1','00000000-0000-0000-0000-00000000dead')$f$, '42501');
   -- usuario sin sesión (uid nulo) con rol authenticated
   reset role; set local role authenticated; perform set_config('request.jwt.claim.sub','',true);
   perform pg_temp.falla($f$select public.routero_crear_empresa('x')$f$, '42501');

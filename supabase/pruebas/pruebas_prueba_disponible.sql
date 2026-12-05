@@ -8,7 +8,11 @@ insert into auth.users(id,email,email_confirmed_at) values
  ('af300000-0000-0000-0000-000000000003','b3@disp.test', now()),
  ('af300000-0000-0000-0000-000000000004','b4@disp.test', now()),
  ('af300000-0000-0000-0000-000000000005','b5@disp.test', now()),
- ('af300000-0000-0000-0000-000000000006','b6@disp.test', now());
+ ('af300000-0000-0000-0000-000000000006','b6@disp.test', now()),
+ ('af300000-0000-0000-0000-000000000007','b7@disp.test', now()),
+ ('af300000-0000-0000-0000-000000000008','b8@disp.test', now()),
+ ('af300000-0000-0000-0000-000000000009','b9@disp.test', now()),
+ ('af300000-0000-0000-0000-000000000010','b10@disp.test', now());
 create function pg_temp.check_(ok boolean, msg text) returns void language plpgsql as $$ begin if ok is distinct from true then raise exception '%',msg; end if; end $$;
 create function pg_temp.falla(sql text,codigo text) returns void language plpgsql as $$
 begin begin execute sql; raise exception 'NO FALLO: %',sql;
@@ -41,7 +45,7 @@ select pg_temp.check_(public.routero_prueba_disponible() is null,'Otra persona s
 reset role;
 select pg_temp.check_((select count(*) from routero_private.pruebas_usadas)=:filas_antes+1,'Solo la creación de la empresa inserto una fila');
 
--- ===== IP: two trials from the same network, the third account is told "ip" =====
+-- ===== IP: five trials from the same network per 30 days, the sixth account is told "ip" =====
 set local role authenticated;
 select pg_temp.ip('{"x-forwarded-for":"203.0.113.77"}');
 select pg_temp.crear(3);
@@ -49,31 +53,43 @@ select pg_temp.check_(public.routero_prueba_disponible() = 'cuenta','La cuenta q
 select pg_temp.actor(4);
 select pg_temp.check_(public.routero_prueba_disponible() is null,'Una prueba en esa red: todavía disponible');
 select pg_temp.crear(4);
-select pg_temp.actor(5);
-select pg_temp.check_(public.routero_prueba_disponible() = 'ip','Dos pruebas desde la misma IP: la tercera cuenta recibe ip');
+select pg_temp.crear(7);
+select pg_temp.crear(8);
+select pg_temp.actor(9);
+select pg_temp.check_(public.routero_prueba_disponible() is null,'Cuatro pruebas desde la misma IP: la quinta cuenta todavía tiene prueba');
+select pg_temp.crear(9);
+select pg_temp.actor(10);
+select pg_temp.check_(public.routero_prueba_disponible() = 'ip','Cinco pruebas desde la misma IP en 30 días: la sexta cuenta recibe ip');
 select pg_temp.ip('{"x-forwarded-for":"203.0.113.78"}');
 select pg_temp.check_(public.routero_prueba_disponible() is null,'Otra IP: disponible');
 select pg_temp.ip(null);
 reset role;
-select pg_temp.check_((select count(*) from routero_private.pruebas_usadas)=:filas_antes+3,'Consultar ip no inserta ni expira nada');
+select pg_temp.check_((select count(*) from routero_private.pruebas_usadas)=:filas_antes+6,'Consultar ip no inserta ni expira nada');
 -- The answer matches what the company really gets
 set local role authenticated;
 select pg_temp.ip('{"x-forwarded-for":"203.0.113.77"}');
-select pg_temp.crear(5);
+select pg_temp.crear(10);
 select pg_temp.ip(null);
 reset role;
-select pg_temp.check_((select s.prueba_negada from routero_private.suscripciones s join public.empresas e on e.id=s.empresa_id where e.nombre='Prueba 5')='ip','La empresa creada nace con el mismo motivo que se anunció (ip)');
+select pg_temp.check_((select s.prueba_negada from routero_private.suscripciones s join public.empresas e on e.id=s.empresa_id where e.nombre='Prueba 10')='ip','La empresa creada nace con el mismo motivo que se anunció (ip)');
 
--- ===== 180 days: an old IP use does not count =====
-update routero_private.pruebas_usadas set creada_en = now() - interval '181 days' where ip_huella = routero_private.huella('ip','203.0.113.77');
-select count(*) as filas_viejas from routero_private.pruebas_usadas where creada_en < now() - interval '180 days' and ip_huella is not null \gset
+-- ===== 30 days: the window counts 29-day-old uses, an older IP use does not =====
+update routero_private.pruebas_usadas set creada_en = now() - interval '29 days' where ip_huella = routero_private.huella('ip','203.0.113.77');
 set local role authenticated;
 select pg_temp.actor(6);
 select pg_temp.ip('{"x-forwarded-for":"203.0.113.77"}');
-select pg_temp.check_(public.routero_prueba_disponible() is null,'Pasados 180 días la IP vuelve a estar disponible');
+select pg_temp.check_(public.routero_prueba_disponible() = 'ip','A los 29 días la IP sigue en el límite');
 select pg_temp.ip(null);
 reset role;
-select pg_temp.check_((select count(*) from routero_private.pruebas_usadas where creada_en < now() - interval '180 days' and ip_huella is not null)=:filas_viejas,'La consulta no borra la huella de IP vieja (solo lectura)');
+update routero_private.pruebas_usadas set creada_en = now() - interval '31 days' where ip_huella = routero_private.huella('ip','203.0.113.77');
+select count(*) as filas_viejas from routero_private.pruebas_usadas where creada_en < now() - interval '30 days' and ip_huella is not null \gset
+set local role authenticated;
+select pg_temp.actor(6);
+select pg_temp.ip('{"x-forwarded-for":"203.0.113.77"}');
+select pg_temp.check_(public.routero_prueba_disponible() is null,'Pasados 30 días la IP vuelve a estar disponible');
+select pg_temp.ip(null);
+reset role;
+select pg_temp.check_((select count(*) from routero_private.pruebas_usadas where creada_en < now() - interval '30 days' and ip_huella is not null)=:filas_viejas,'La consulta no borra la huella de IP vieja (solo lectura)');
 
 -- ===== No session / anon / grants =====
 set local role authenticated;

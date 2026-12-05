@@ -10,7 +10,8 @@ var eventos = {},
   peticiones = [],
   callback,
   auth,
-  quitados = 0;
+  quitados = 0,
+  oyentes = [];
 var estado = { textContent: "" },
   cifras = { innerHTML: "" },
   selector = {},
@@ -31,20 +32,7 @@ var cliente = {
     });
   },
   channel: function () {
-    return {
-      on: function (tipo, filtro, fn) {
-        assert.strictEqual(filtro.filter, "empresa_id=eq.e");
-        callback = fn;
-        return this;
-      },
-      subscribe: function () {
-        return this;
-      },
-    };
-  },
-  removeChannel: function () {
-    quitados++;
-    return Promise.resolve();
+    throw new Error("the panel must not open its own Realtime channel");
   },
   auth: {
     onAuthStateChange: function (fn) {
@@ -69,6 +57,16 @@ var ctx = {
     body: { classList: { toggle: function () {} } },
   },
   LP: {
+    syncEntidad: {
+      // the sync client's single subscription fans the company signal out
+      alSenal: function (f) {
+        oyentes.push(f);
+        return function () {
+          quitados++;
+          oyentes.splice(oyentes.indexOf(f), 1);
+        };
+      },
+    },
     pantallas: {},
     ui: { encabezado: function () {} },
     pers: {
@@ -191,6 +189,7 @@ function tick() {
   ctx.LP.pantallas.panel.render(el);
   assert.strictEqual(peticiones[0].fn, "routero_panel");
   assert.strictEqual(peticiones[0].args.p_empresa, "e");
+  assert.strictEqual(oyentes.length, 1, "subscribed through LP.syncEntidad.alSenal (no channel of its own)");
   selector.onchange({ target: { value: "mes" } });
   assert.strictEqual(peticiones[1].args.p_periodo, "mes");
   peticiones[1].resolve({ data: d });
@@ -214,7 +213,18 @@ function tick() {
   auth("SIGNED_OUT");
   assert.strictEqual(el.innerHTML, "");
   assert.strictEqual(quitados, 1);
+  assert.strictEqual(oyentes.length, 0, "the signal listener is removed on close");
   console.log("✓ Cambiar cuenta descarta respuestas y SIGNED_OUT limpia datos y canal");
+  sesion = { empresaId: "e", usuarioId: "u", rol: "dueno" };
+  ctx.LP.pantallas.panel.render(el);
+  var antes = peticiones.length;
+  oyentes[0]({ new: { revision: 5 } });
+  await new Promise(function (r) {
+    setTimeout(r, 300);
+  });
+  assert.strictEqual(peticiones.length, antes + 1, "a company signal reloads the panel once");
+  assert.strictEqual(peticiones[peticiones.length - 1].fn, "routero_panel");
+  console.log("✓ La señal de la empresa recarga el panel por el cliente de sincronización");
 })().catch(function (e) {
   console.error("✗ " + e.stack);
   process.exitCode = 1;

@@ -109,14 +109,15 @@ prueba("en la web LP.nativo no está activo y no cambia nada", function () {
   igual(n.LP.nativo.urlVuelta("auth"), null);
 });
 
-prueba("destinoDeUrl: correo de Supabase (recuperación), invitación y regreso de PassPRNT", function () {
+prueba("destinoDeUrl: correo de Supabase (recuperación) y regreso de PassPRNT", function () {
   var f = cargarNativo(null).LP.nativo.destinoDeUrl;
   igual(f("app.routero://auth#access_token=abc&type=recovery", "app.routero"), {
     search: "",
     hash: "#access_token=abc&type=recovery",
   });
-  igual(f("app.routero://auth/?invitacion=ABC-123", "app.routero"), { search: "", hash: "#/invitacion/ABC-123" });
-  igual(f("app.routero://invitacion/ABC-123", "app.routero"), { search: "", hash: "#/invitacion/ABC-123" });
+  // invitations are matched by the signed-in email: no deep link carries a code any more
+  igual(f("app.routero://auth/?invitacion=ABC-123", "app.routero"), null, "sin código de invitación");
+  igual(f("app.routero://invitacion/ABC-123", "app.routero"), null, "sin ruta de invitación");
   igual(f("app.routero://imprimir?lp_doc=venta~V1&lp_papel=3&passprnt_code=0", "app.routero"), {
     search: "?lp_doc=venta~V1&lp_papel=3&passprnt_code=0",
     hash: "",

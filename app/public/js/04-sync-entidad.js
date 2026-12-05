@@ -15,11 +15,15 @@
      pendiente en memoria hasta que vuelva la conexión; cerrar la pestaña con pendientes se avisa (beforeunload).
    - LECTURA: routero_cambios_desde con cursor en memoria y paginado (hay_mas). Si hay una operación pendiente
      sobre la misma entidad, la fila del servidor se guarda aparte (op.servidor) y no pisa la edición local.
+     Cada lectura trae también el estado del plan ("plan": LP.suscripciones.recibir) y la versión de la personalización
+     (empresa.personalizacion_version: LP.login.personalizacionLeida), así que ningún ciclo pide esas dos cosas aparte.
+     Lo que el servidor rechazó se vuelve a leer solo por id (routero_filas, cola().releer), sin releer la empresa.
    - FIRST SYNC (compact, see SYNC_COMPACTO.md): every opening starts from nothing, so it asks routero_sync_compacto for the
      current state (recent sales, every open balance, one stock aggregate per variant) and then continues with
      routero_cambios_desde from the snapshot revision. Older history loads on demand (cargarHistorial).
    - Disparadores (solo eventos, sin sondeo): al abrir, con cada escritura, al volver la conexión, al volver a ser visible
      la pestaña, con la señal de Realtime (routero_senal) y al pulsar el indicador.
+     La suscripción Realtime es UNA: otras pantallas (el panel) se enganchan con alSenal(fn).
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
 
@@ -44,8 +48,7 @@ LP.syncEntidad = (function () {
   // (today, this week, this month, last month: at most 62 days back) stays complete; older periods show a notice and a button.
   var DIAS_RECIENTES = 90,
     PAGINA_COMPACTA = 1000;
-  var compactoNoDisponible = false,
-    paginaHistorial = null,
+  var paginaHistorial = null,
     historialEnCurso = null;
   var texto = "";
 
@@ -1325,9 +1328,11 @@ LP.syncEntidad = (function () {
    * The server DEFINITIVELY refused (not a network error) an operation that is not a sale: the device goes back to the server's state
    * instead of keeping the change until someone discards the rejection.
    *  - inventario.registrar: its movements only exist here, so they are taken out and the stock they moved is given back.
-   *  - the rest (aplicar: customers, products, settings, stops; variante/base/camion/ruta.guardar): the rows are marked to be read again from
-   *    the server (the next read starts from revision 0, keeping the queue, like when the profile changes) and the rejected operation stops
-   *    holding them back (pendientesDe), so the server's row replaces the local change. Creations (version 0) have no server row to come back.
+   *  - the rest (aplicar: customers, products, settings, stops; variante/base/camion/ruta.guardar): the affected rows (entity + id of the
+   *    operation) are queued in cola().releer and read again with routero_filas at the start of the next read (only those rows, the
+   *    queue is kept) and the rejected operation stops holding them back (pendientesDe), so the server's row replaces the local change.
+   *    A product brings its variants and a route its stops (the server returns the children of the root). Creations (version 0) have no
+   *    server row to come back.
    * Sales keep their own paths (venta.anular above; a refused sale or payment is reviewed in the panel).
    */
   var RELEER = {
@@ -1346,7 +1351,13 @@ LP.syncEntidad = (function () {
       var c = cola(),
         clave = op.empresa_id + "|" + op.usuario_id;
       op.releer = true;
-      (c.releer = c.releer || {})[clave] = true;
+      var lista = ((c.releer = c.releer || {})[clave] = c.releer[clave] || []);
+      if (
+        !lista.some(function (x) {
+          return x[0] === op.entidad && x[1] === op.id;
+        })
+      )
+        lista.push([op.entidad, op.id]);
     } else if (op.accion === "inventario.registrar") {
       ((op.cambios || {}).lineas || []).forEach(function (l) {
         var lista = D().movimientos(),
@@ -2315,6 +2326,48 @@ LP.syncEntidad = (function () {
     });
   }
 
+  /** The rows of refused operations, read again by id (same visibility as the incremental read). Returns the rows applied. */
+  async function releerFilas(c, cl, clave) {
+    var lista = cl.releer[clave].slice(),
+      porEntidad = {},
+      cambios = [];
+    lista.forEach(function (x) {
+      (porEntidad[x[0]] = porEntidad[x[0]] || []).push(x[1]);
+    });
+    var entidades = Object.keys(porEntidad),
+      incompleto = false; // the page cap was hit with more rows still to read: the entry stays for the next cycle
+    for (var e = 0; e < entidades.length; e++) {
+      var entidad = entidades[e],
+        ids = porEntidad[entidad];
+      for (var i = 0; i < ids.length; i += 100) {
+        var cursor = 0;
+        for (var pagina = 0; pagina < MAX_PAGINAS; pagina++) {
+          var r = await rpc(c, "routero_filas", {
+            p_empresa: c.empresaId,
+            p_entidad: entidad,
+            p_ids: ids.slice(i, i + 100),
+            p_revision: cursor,
+          });
+          if (!r || r.estado !== "ok" || !Array.isArray(r.cambios)) throw new Error(LP.t("sy.q"));
+          cambios = cambios.concat(r.cambios);
+          if (!r.hay_mas || !(Number(r.revision) > cursor)) break;
+          cursor = Number(r.revision);
+        }
+        if (pagina >= MAX_PAGINAS) incompleto = true;
+      }
+    }
+    var T = {};
+    aplicarCambios(cambios, T);
+    D().remotoAplicado(Object.keys(T));
+    if (!incompleto) {
+      cl.releer[clave] = cl.releer[clave].filter(function (x) {
+        return lista.indexOf(x) < 0;
+      });
+      if (!cl.releer[clave].length) delete cl.releer[clave];
+    }
+    return cambios.length;
+  }
+
   async function traer(c) {
     var cl = cola(),
       clave = c.empresaId + "|" + c.usuarioId,
@@ -2326,14 +2379,8 @@ LP.syncEntidad = (function () {
       if (ini !== null) aplicados += ini;
       if (ini !== null && st0 && !st0.terminado && !st0.abandonado) return aplicados; // still on its pages: the incremental read waits for the hand-over
     }
-    // a refused operation asked to be given back: the whole company is read again from revision 0 (the queue is kept)
-    if (cl.releer && cl.releer[clave]) {
-      delete cl.releer[clave];
-      if (cl.cursores[clave] > 0) {
-        cl.cursores[clave] = 0;
-        reinicio = true;
-      }
-    }
+    // refused operations asked to be given back: only their rows are read again (routero_filas), the queue and the cursor are kept
+    if (cl.releer && cl.releer[clave] && cl.releer[clave].length) aplicados += await releerFilas(c, cl, clave);
     var desdeCero = !(cl.cursores[clave] > 0);
     for (var pagina = 0; pagina < MAX_PAGINAS; pagina++) {
       var cursor = cl.cursores[clave] || 0;
@@ -2352,6 +2399,14 @@ LP.syncEntidad = (function () {
         continue;
       }
       if (r.estado !== "ok" || !Array.isArray(r.cambios)) throw new Error(LP.t("sy.q"));
+      // the plan state (read-only, grace period…) travels with every read: no routero_acceso_plan call per cycle
+      if (LP.suscripciones) LP.suscripciones.recibir(r.plan, c.empresaId, c.usuarioId);
+      // the personalization is fetched only when the version this read announces is newer than the device's copy
+      if (LP.login && LP.login.personalizacionLeida && r.empresa) {
+        LP.login.personalizacionLeida(r.empresa.personalizacion_version).catch(function () {
+          /* the next read announces it again */
+        });
+      }
       // el perfil de esta persona viaja con cada lectura: un cambio de permisos o de alcance llega a todos sus equipos. Si cambió lo que
       // puede ver, se vuelve a leer desde el principio (conservando la cola) para que el dispositivo quede con lo que su perfil permite.
       if (
@@ -2418,7 +2473,7 @@ LP.syncEntidad = (function () {
    * on top of movements it already counted would double its stock.
    */
   function usarCompacto(clave) {
-    if (window.ROUTERO_SIN_COMPACTO || compactoNoDisponible) return false;
+    if (window.ROUTERO_SIN_COMPACTO) return false;
     var st = estadoCompacto(clave);
     if (st) return !st.terminado && !st.abandonado;
     return (
@@ -2439,17 +2494,13 @@ LP.syncEntidad = (function () {
         })
     );
   }
-  function faltaFuncion(e) {
-    return e.code === "PGRST202" || e.code === "42883" || e.status === 404;
-  }
   /**
-   * The compact sync is not available (the migration is not applied yet: deploy order) or failed: the caller falls back to the full
-   * read from revision 0, which is always correct (rows are idempotent; an opening balance already applied keeps older movements
-   * out of the stock through cubiertoPorSaldo).
+   * What the person may see changed half-way through the compact first sync: the snapshot is dropped and the caller reads the whole
+   * company from revision 0 (rows are idempotent; an opening balance already applied keeps older movements out of the stock
+   * through cubiertoPorSaldo).
    */
   function abandonar(clave) {
     var st = estadoCompacto(clave);
-    compactoNoDisponible = true; // until the app restarts: no repeated 404 (or failing call) every 20 s
     if (st) {
       st.abandonado = true;
       st.siguiente = null;
@@ -2493,22 +2544,15 @@ LP.syncEntidad = (function () {
       p_limite: Math.max(1, Number(window.ROUTERO_PAGINA_COMPACTA) || PAGINA_COMPACTA),
     });
   }
-  /** Pages of the compact first sync. Returns the rows applied, or null when the caller must do the full read instead. */
+  /** Pages of the compact first sync. Returns the rows applied, or null when a profile change dropped it (the caller reads from 0). */
   async function inicial(c, clave) {
     var cl = cola(),
       aplicados = 0;
     for (var pagina = 0; pagina < MAX_PAGINAS; pagina++) {
       var st = estadoCompacto(clave),
         r;
-      try {
-        r = await pedirCompacto(c, "inicial", st, st ? st.siguiente : null);
-      } catch (e) {
-        if (e.code === "AUTH_REQUIRED" || e.status === 401 || /^PGRST30[12]$/.test(e.code)) throw e;
-        // A network-like error (or a timeout): the caller tries the full read in this same cycle. Offline, that fails too and the
-        // first sync resumes from this page next time; if only this call fails, the full read is correct (see cubiertoPorSaldo).
-        if (esRed(e) && !faltaFuncion(e)) return null;
-        return abandonar(clave);
-      }
+      // Any error ends the cycle: the saved page is where the first sync resumes on the next event (no second path).
+      r = await pedirCompacto(c, "inicial", st, st ? st.siguiente : null);
       if (
         !r ||
         typeof r !== "object" ||
@@ -2517,7 +2561,7 @@ LP.syncEntidad = (function () {
         !(Number(r.tope) >= 0) ||
         !r.corte
       )
-        return abandonar(clave);
+        throw new Error(LP.t("sy.q"));
       var cambioPerfil = LP.permisos && LP.permisos.actualizar ? LP.permisos.actualizar(r.perfil, r.empresa) : false;
       if (st && cambioPerfil) {
         avisoUsuario(LP.t("sy.s"));
@@ -2591,7 +2635,7 @@ LP.syncEntidad = (function () {
   /**
    * Sales in an incremental page that the compact first sync left out (created before the cut-off, not on this device) arrive with
    * only what changed: their other lines and payments are fetched (routero_sync_compacto mode 'ventas', current state, same visibility).
-   * A network error stops the cycle (nothing applied, retried later); a server without the function keeps the old behaviour.
+   * Any error stops the cycle (nothing applied, retried on the next event).
    */
   async function completarVentas(c, clave, cambios) {
     var st = estadoCompacto(clave);
@@ -2610,23 +2654,17 @@ LP.syncEntidad = (function () {
       var lote = ids.slice(i, i + 200),
         sig = null;
       for (var n = 0; n < MAX_PAGINAS; n++) {
-        var r;
-        try {
-          r = await rpc(c, "routero_sync_compacto", {
-            p_empresa: c.empresaId,
-            p_modo: "ventas",
-            p_tope: null,
-            p_corte: null,
-            p_dias: DIAS_RECIENTES,
-            p_entidad: sig ? sig.entidad : null,
-            p_despues: sig ? sig.despues : null,
-            p_limite: Math.max(1, Number(window.ROUTERO_PAGINA_COMPACTA) || PAGINA_COMPACTA),
-            p_ventas: lote,
-          });
-        } catch (e) {
-          if (faltaFuncion(e)) return filas;
-          throw e;
-        }
+        var r = await rpc(c, "routero_sync_compacto", {
+          p_empresa: c.empresaId,
+          p_modo: "ventas",
+          p_tope: null,
+          p_corte: null,
+          p_dias: DIAS_RECIENTES,
+          p_entidad: sig ? sig.entidad : null,
+          p_despues: sig ? sig.despues : null,
+          p_limite: Math.max(1, Number(window.ROUTERO_PAGINA_COMPACTA) || PAGINA_COMPACTA),
+          p_ventas: lote,
+        });
         if (!r || typeof r !== "object" || r.estado !== "ok" || !Array.isArray(r.cambios))
           throw new Error(LP.t("sy.q"));
         filas = filas.concat(r.cambios);
@@ -2790,7 +2828,6 @@ LP.syncEntidad = (function () {
     try {
       await verificarSesion(c);
       if (LP.legal) await LP.legal.sincronizarPendientes();
-      if (LP.suscripciones) await LP.suscripciones.actualizar();
       for (var vuelta = 0; vuelta < 2; vuelta++) {
         var esperan = await enviar(c);
         var n = await traer(c);
@@ -2805,7 +2842,7 @@ LP.syncEntidad = (function () {
       if (e.status === 401 || /^PGRST30[12]$/.test(e.code)) pedirSesion();
       ultimoError = e.message;
       errorCiclo = e;
-      reintentos.fallo(e); // overload (429/5xx/57014/timeouts): the next ticks are skipped with backoff; queued ops stay "pendiente"
+      reintentos.fallo(e); // overload (429/5xx/57014/timeouts): the next triggers (Realtime signal, user action, reconnect) are skipped until the backoff ends; queued ops stay "pendiente"
     } finally {
       mostrar();
     }
@@ -2817,7 +2854,7 @@ LP.syncEntidad = (function () {
       otraVez = true;
       return corriendo;
     }
-    if (reintentos.enEspera()) return Promise.resolve(); // server overloaded: ticks, realtime and writes wait for the backoff
+    if (reintentos.enEspera()) return Promise.resolve(); // server overloaded: signals, reconnects and writes wait for the backoff
     corriendo = (async function () {
       try {
         while (paginaHistorial) {
@@ -2934,9 +2971,28 @@ LP.syncEntidad = (function () {
     ev.returnValue = "";
   }
 
+  /** Screens that react to the company's signal (the panel) share this client's single Realtime subscription. Returns the way out. */
+  var oyentesSenal = [];
+  function alSenal(f) {
+    oyentesSenal.push(f);
+    return function () {
+      var i = oyentesSenal.indexOf(f);
+      if (i >= 0) oyentesSenal.splice(i, 1);
+    };
+  }
   /** A signal from the server. This device's own writes come back as a signal too: when the revision it announces is already
       read (the write's own cycle read it) and nothing is queued, there is nothing new to fetch, so that echo costs no request. */
+  function avisarOyentes(payload) {
+    oyentesSenal.slice().forEach(function (f) {
+      try {
+        f(payload);
+      } catch (e) {
+        /* one screen's error must not stop the others or the sync */
+      }
+    });
+  }
   function senalRecibida(payload) {
+    avisarOyentes(payload);
     var c = ctx(),
       fila = payload && payload.new;
     if (c && fila && fila.revision !== undefined) {
@@ -2962,7 +3018,10 @@ LP.syncEntidad = (function () {
           senalRecibida
         )
         .subscribe(function (st) {
-          if (st === "SUBSCRIBED") sincronizar();
+          if (st === "SUBSCRIBED") {
+            avisarOyentes(null); // (re)connected: signals may have been missed, so screens that listen (the panel) read again too
+            sincronizar();
+          }
         });
     } catch (e) {
       canal = null;
@@ -2982,6 +3041,7 @@ LP.syncEntidad = (function () {
     vinculo();
     mostrar();
     escuchar(c);
+    if (LP.suscripciones) await LP.suscripciones.actualizar(); // opening the company: the one read that does not come with a sync page
     if (!abierto) {
       abierto = true;
       if (typeof window.addEventListener === "function") {
@@ -3130,6 +3190,7 @@ LP.syncEntidad = (function () {
     activo: activo,
     iniciar: iniciar,
     abrir: abrir,
+    alSenal: alSenal,
     sincronizar: sincronizar,
     texto: function () {
       texto = calcularTexto();

@@ -219,13 +219,11 @@ LP.asistente = (function () {
             );
           })
           .join("");
-        cuerpo.querySelector("#as-logo-vista").innerHTML = est.logo
-          ? '<img src="' +
-            esc(est.logo) +
-            '" alt="' +
-            esc(LP.t("asis.p")) +
-            '" style="max-height:48px;max-width:160px;background:#eee;border-radius:6px">'
-          : '<span class="sub">' + LP.t("asis.o") + "</span>";
+        var cajaLogo = cuerpo.querySelector("#as-logo-vista");
+        if (cajaLogo.getAttribute("data-ref") !== est.logo) {
+          cajaLogo.setAttribute("data-ref", est.logo);
+          LP.marca.pintarLogo(cajaLogo, est.logo, LP.t("asis.p"), LP.t("asis.o"));
+        }
         if (LP.marca.hexValido(est.c1) && LP.marca.hexValido(est.c2)) {
           LP.marca.vistaPrevia({
             nombre: est.nombre || "Mi empresa",
@@ -256,9 +254,9 @@ LP.asistente = (function () {
       cuerpo.querySelector("#as-logo").addEventListener("change", function (ev) {
         var f = ev.target.files && ev.target.files[0];
         if (!f) return;
-        LP.marca.reducirLogo(f).then(
-          function (d) {
-            est.logo = d;
+        LP.marca.subirLogoElegido(f).then(
+          function (ref) {
+            est.logo = ref;
             vista();
           },
           function (er) {

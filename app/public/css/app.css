@@ -3307,16 +3307,39 @@ button.fila-lista {
   border-color: rgba(248, 113, 113, 0.35);
   color: #ffffff;
 }
-.codigo-invitacion {
-  font-family: var(--fuente-mono);
-  font-size: 1.875rem;
-  font-weight: 800;
-  letter-spacing: 3px;
-  text-align: center;
+.lg-invitaciones {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0;
+}
+.lg-invitacion-tarjeta {
   padding: 14px;
   background: var(--acento-suave);
   border-radius: var(--r2);
-  user-select: all;
+}
+.lg-invitacion-tarjeta p {
+  margin: 0 0 4px;
+}
+.lg-aviso-invitacion {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 24px);
+  padding: 10px 14px;
+  background: var(--acento-suave);
+  border: 1px solid var(--borde);
+  border-radius: var(--r2);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+.lg-invitacion-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
 }
 
 /* ---------- Fotos de referencia (miniatura fija, visor, marcador neutro) ---------- */

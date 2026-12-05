@@ -105,28 +105,23 @@ async function main() {
   await assert.rejects(nucleo.procesar(admin, "job", async () => "huella"));
   assert(!llamadas.includes("routero_borrado_completar"));
   console.log("✓ Un fallo de Auth no marca la cuenta como eliminada");
-  var esperadas = [],
-    op = {
-      admin: admin,
-      workerToken: "secreto-de-prueba",
-      huella: async () => "hash",
-      esperar: function (p) {
-        esperadas.push(p);
-      },
-      error: function () {},
-      usuario: function (jwt) {
-        return {
-          auth: {
-            getUser: async () =>
-              jwt === "valido" ? { data: { user: { id: "usuario" } } } : { error: {}, data: { user: null } },
-          },
-          rpc: async function (fn, args) {
-            llamadas.push([fn, args]);
-            return { data: { id: "job", estado: "pendiente", locales: ["empresa"] } };
-          },
-        };
-      },
-    };
+  var op = {
+    admin: admin,
+    workerToken: "secreto-de-prueba",
+    huella: async () => "hash",
+    usuario: function (jwt) {
+      return {
+        auth: {
+          getUser: async () =>
+            jwt === "valido" ? { data: { user: { id: "usuario" } } } : { error: {}, data: { user: null } },
+        },
+        rpc: async function (fn, args) {
+          llamadas.push([fn, args]);
+          return { data: { id: "job", estado: "pendiente", locales: ["empresa"] } };
+        },
+      };
+    },
+  };
   var handler = nucleo.crearHandler(op);
   function req(body, token, worker) {
     return new Request("https://local.invalid", {
@@ -158,6 +153,7 @@ async function main() {
   assert.strictEqual((await handler(req({ accion: "procesar" }, "", ""))).status, 403);
   assert.strictEqual((await handler(req({ accion: "procesar" }, "", "secreto-de-prueb"))).status, 403);
   assert.notStrictEqual((await handler(req({ accion: "procesar" }, "", "secreto-de-prueba"))).status, 403);
+  llamadas = [];
   var resp = await handler(
     req(
       { accion: "solicitar", tipo: "cuenta", usuario: "VICTIMA", confirmacion: "ELIMINAR MI CUENTA", empresa: "AJENA" },
@@ -168,9 +164,13 @@ async function main() {
   var args = llamadas.filter(Array.isArray).pop()[1];
   assert.strictEqual(args.p_empresa, null);
   assert(!("usuario" in args));
-  await Promise.all(esperadas);
+  assert.deepStrictEqual(
+    llamadas.map((l) => l[0]),
+    ["routero_solicitar_borrado"],
+    "solicitar no debe procesar en línea"
+  );
   console.log(
-    "✓ Endpoint: getUser real, worker protegido, identidad derivada del JWT y respuesta aceptada sin afirmar completado"
+    "✓ Endpoint: getUser real, worker protegido, identidad derivada del JWT y respuesta aceptada sin afirmar completado ni procesar en línea (lo despierta el trigger)"
   );
   var sesionTab = { "routero-auth": "jwt", "routero:1a2b3c4d:empresa": "e" },
     llamadasLocal = [];

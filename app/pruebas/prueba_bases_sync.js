@@ -233,7 +233,7 @@ function ses(rol, id) {
   return { rol: rol, empresaId: EMP, usuarioId: id, nombre: rol, correo: rol + "@x.com", empresa: "E" };
 }
 function disp(srv, rol, id) {
-  return arrancar(A.nuevoMundo({ srv: srv, cerrojo: { tomado: false }, sesion: ses(rol, id) }));
+  return arrancar(A.nuevoMundo({ srv: srv, cerrojo: { tomado: false }, sinCompacto: true, sesion: ses(rol, id) }));
 }
 var BODEGA = "b0000000-0000-4000-8000-0000000000a1",
   LOTE = "b0000000-0000-4000-8000-0000000000a2",

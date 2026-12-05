@@ -70,6 +70,17 @@ LP.suscripciones = (function () {
       return actual();
     } // Keep the last restriction on network failure. Server remains authoritative.
   }
+  /** The plan state that came with a sync read (routero_cambios_desde "plan": the same JSON routero_acceso_plan returns), for the company and
+      person the read was made for (ignored when the session is no longer theirs). */
+  function recibir(d, empresaId, usuarioId) {
+    var x = s();
+    if (!x || !x.empresaId || !d || typeof d.solo_lectura !== "boolean") return;
+    // the read was for (empresaId, usuarioId): if the session moved to another company meanwhile, that plan is not this session's
+    if (empresaId !== undefined && (x.empresaId !== empresaId || x.usuarioId !== usuarioId)) return;
+    revision++; // the newest answer wins over a routero_acceso_plan call still in flight
+    acceso = { key: key(x), datos: d };
+    aviso();
+  }
   function fecha(v) {
     return v ? String(v).replace("T", " ").slice(0, 16) : "—";
   }
@@ -468,6 +479,35 @@ LP.suscripciones = (function () {
       if (vigente(ps, actor)) st.textContent = e.message;
     }
   }
+  // Operator exception: grants the 7-day trial to a company that was denied one (prueba_negada). Button and dialog use DOM calls only.
+  async function conceder(d, el, refrescar) {
+    var actor = key(s()),
+      ok = await LP.ui.confirmar(LP.t("op.trial.confirm", { x: d.empresa }), {
+        titulo: LP.t("op.trial.title"),
+        textoSi: LP.t("op.trial.yes"),
+      });
+    if (!ok) return;
+    try {
+      if (actor !== key(s())) throw new Error(LP.t("subs.sesion2"));
+      await rpc("routero_operador_conceder_prueba", { p_empresa: d.empresa_id });
+      await refrescar();
+      await actualizar();
+    } catch (e) {
+      if (vigente(el, actor)) el.querySelector("#op-status").textContent = e.message || t("error");
+    }
+  }
+  function botonConceder(d, i, out, el, refrescar) {
+    var detalle = out.querySelector("#op-detail-" + i),
+      b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn";
+    b.dataset.grant = String(i);
+    b.textContent = LP.t("op.trial.grant");
+    b.onclick = function () {
+      conceder(d, el, refrescar);
+    };
+    detalle.before(document.createTextNode(" "), b);
+  }
   async function operador(el) {
     var actor = key(s()),
       offset = 0,
@@ -555,6 +595,9 @@ LP.suscripciones = (function () {
           '<button class="btn" id="op-new-plan">' +
           esc(LP.t("subs.newplan")) +
           "</button>";
+        empresas.forEach(function (d, i) {
+          if (d.prueba_negada === "cuenta" || d.prueba_negada === "ip") botonConceder(d, i, out, el, cargar);
+        });
         status.textContent = LP.t.plural("subs.count", empresas.length);
         out.querySelector("#op-prev").onclick = function () {
           offset = Math.max(0, offset - 50);
@@ -693,6 +736,14 @@ LP.suscripciones = (function () {
       return fn.apply(LP.datos, arguments);
     };
   });
-  if (typeof window !== "undefined") window.addEventListener("focus", actualizar);
-  return { actualizar: actualizar, actual: actual, soloLectura: soloLectura, aviso: aviso, rpc: rpc, decimal: decimal };
+  // No focus listener: coming back to the app triggers a sync read (visibilitychange), which carries the plan.
+  return {
+    actualizar: actualizar,
+    recibir: recibir,
+    actual: actual,
+    soloLectura: soloLectura,
+    aviso: aviso,
+    rpc: rpc,
+    decimal: decimal,
+  };
 })();

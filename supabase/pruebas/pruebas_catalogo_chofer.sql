@@ -129,6 +129,7 @@ begin
   perform pg_temp.como(pg_temp.u(1));
   perform public.routero_variante_guardar(ea, pg_temp.id('0c',25), 4, jsonb_build_object('id', d1, 'precio_centavos', 1500, 'costo_centavos', 1000));
   c := public.routero_cambios_desde(ea, 0, 500);
+  if c->'plan' is distinct from public.routero_acceso_plan(ea) then raise exception '1m0 la lectura trae el plan (routero_acceso_plan): %', c->'plan'; end if;
   if (select (e->'fila'->>'precio_centavos')::int from jsonb_array_elements(c->'cambios') e where e->>'entidad'='variantes' and e->>'id'=d1::text) <> 1500
      or (select (e->'fila'->>'costo_centavos')::int from jsonb_array_elements(c->'cambios') e where e->>'entidad'='variantes' and e->>'id'=d1::text) <> 1000
      or (select (e->'fila'->>'activo')::boolean from jsonb_array_elements(c->'cambios') e where e->>'entidad'='variantes' and e->>'id'=d1::text) is not true then raise exception '1m dueno recibe: %', c; end if;

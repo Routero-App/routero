@@ -95,7 +95,7 @@ var FIRMAS = {
 /**
  * Server of one device: every RPC runs in a psql session as "authenticated" with that user. Counts what a device downloads:
  * bytes of the JSON answers of the read functions, number of requests, and the server time of each call (measured inside
- * PostgreSQL, without psql start-up). opc.sinFuncion: answers like PostgREST when routero_sync_compacto does not exist.
+ * PostgreSQL, without psql start-up).
  */
 function servidor(usuario, opc) {
   opc = opc || {};
@@ -109,11 +109,6 @@ function servidor(usuario, opc) {
             if (s.cortarTras !== null && nombre === "routero_sync_compacto" && --s.cortarTras < 0)
               s.desconectado = true;
             if (s.desconectado) return { error: { message: "TypeError: Failed to fetch", code: "" } };
-            if (opc.sinFuncion && nombre === "routero_sync_compacto")
-              return {
-                error: { message: "Could not find the function public.routero_sync_compacto", code: "PGRST202" },
-                status: 404,
-              };
             var firma = FIRMAS[nombre],
               vars = { sub: usuario },
               llamada = [];
@@ -696,34 +691,6 @@ prueba(
     assert.ok(v && !v.ticketProvisional && v.ticket > VENTAS, "the server numbered it: " + (v && v.ticket));
     await FULL.S.sincronizar();
     assert.equal(D5.D.saldoCliente(cli), FULL.D.saldoCliente(cli), "the customer's balance equals the full device's");
-  }
-);
-
-prueba(
-  "Deploy order: a server without routero_sync_compacto (404 / PGRST202) gets the full read, once, with the same result",
-  async function () {
-    var D4 = await A.arrancar(dispositivo(USR, "dueno", { sinFuncion: true }));
-    assert.equal(
-      D4.srv.llamadas.filter(function (l) {
-        return l.nombre === "routero_sync_compacto";
-      }).length,
-      1
-    );
-    assert.ok(
-      D4.srv.llamadas.some(function (l) {
-        return l.nombre === "routero_cambios_desde" && l.args.p_revision === 0;
-      })
-    );
-    A.eq(resumen(D4, "0"), resumen(FULL, "0"));
-    assert.equal(D4.S.historial(), null, "a full read has the whole history");
-    await D4.S.sincronizar();
-    assert.equal(
-      D4.srv.llamadas.filter(function (l) {
-        return l.nombre === "routero_sync_compacto";
-      }).length,
-      1,
-      "not asked again every cycle"
-    );
   }
 );
 

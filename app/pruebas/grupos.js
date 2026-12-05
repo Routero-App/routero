@@ -265,6 +265,13 @@ module.exports = [
     cubre: "Fotos privadas en dos dispositivos: cola, visor y copia sin conexión",
   },
   {
+    nombre: "logo",
+    tipo: "navegador",
+    cmd: P + "e2e_logo.mts",
+    cubre:
+      "Logo de la empresa en Storage privado: subir (≤ 60 KB), referencia en la marca, encabezado y recibo desde la copia en memoria, sin bytes",
+  },
+  {
     nombre: "venta-navegador",
     tipo: "navegador",
     cmd: "node venta/pruebas/e2e_sitio_venta.mts --capturas",

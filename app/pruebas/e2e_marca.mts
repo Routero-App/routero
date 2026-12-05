@@ -1,15 +1,13 @@
 /*
   pruebas/e2e_marca.mts — Part B: per-company customization (Playwright + Chrome).
   Usage: node pruebas/e2e_marca.mts [index|dist]
-  1) New, empty installation: full wizard (company, colors, logo; empty catalog; zones/trucks/salespeople) → add 1 product → sell →
-     the logo appears on the receipt.
-  2) Colors and logo changed from Settings, visible in the sidebar (and a contrast warning).
+  1) New, empty installation: full wizard (company, colors; empty catalog; zones/trucks/salespeople) → add 1 product → sell →
+     the receipt shows the company name. (The logo flow lives in e2e_logo.mts.)
+  2) Colors changed from Settings, visible in the sidebar (and a contrast warning).
   3) An installation with La Popular's data starts identical: same color, same name, no wizard.
 */
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
-import zlib from "node:zlib";
 import assert from "node:assert/strict";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 import { expect } from "@playwright/test";
@@ -23,32 +21,6 @@ declare const LP: any; // page global of the app
 const RAIZ = path.resolve(import.meta.dirname, "..");
 const CAP = path.join(RAIZ, "pruebas", "capturas");
 fs.mkdirSync(CAP, { recursive: true });
-
-function png(ruta: string, w = 300, h = 100, color: number[] = [200, 30, 30]): void {
-  const fila = Buffer.concat([Buffer.from([0]), Buffer.from(Array.from({ length: w }, () => color).flat())]);
-  const datos = zlib.deflateSync(Buffer.concat(Array.from({ length: h }, () => fila)));
-  const trozo = (t: string, d: Buffer): Buffer => {
-    const tipo = Buffer.from(t, "latin1");
-    const largo = Buffer.alloc(4);
-    largo.writeUInt32BE(d.length);
-    const crc = Buffer.alloc(4);
-    crc.writeUInt32BE(zlib.crc32(Buffer.concat([tipo, d])));
-    return Buffer.concat([largo, tipo, d, crc]);
-  };
-  const cabecera = Buffer.alloc(13);
-  cabecera.writeUInt32BE(w, 0);
-  cabecera.writeUInt32BE(h, 4);
-  cabecera.set([8, 2, 0, 0, 0], 8);
-  fs.writeFileSync(
-    ruta,
-    Buffer.concat([
-      Buffer.from("\x89PNG\r\n\x1a\n", "latin1"),
-      trozo("IHDR", cabecera),
-      trozo("IDAT", datos),
-      trozo("IEND", Buffer.alloc(0)),
-    ])
-  );
-}
 
 async function nuevo(
   nav: Browser,
@@ -74,9 +46,6 @@ async function nuevo(
 async function correr(nombre: string, url: string, nav: Browser): Promise<void> {
   let n = 0;
   const errores: string[] = [];
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "logo-"));
-  const logo = path.join(tmp, "logo.png");
-  png(logo);
 
   const paso = (t: string): void => {
     n++;
@@ -110,15 +79,13 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   await pg.fill("#as-estado", "FL");
   await pg.fill("#as-c1", "#0B3D2E");
   await pg.fill("#as-c2", "#C2410C");
-  await pg.locator("#as-logo").setInputFiles(logo);
-  await pg.waitForSelector("#as-logo-vista img");
   // live preview in the sidebar (behind the wizard)
   assert.equal(
     await pg.evaluate(() => getComputedStyle(document.querySelector(".barra")!).backgroundColor),
     "rgb(11, 61, 46)"
   );
   assert.equal(await pg.evaluate(() => document.querySelector(".marca-nombre")!.textContent), "DISTRIBUIDORA SOL");
-  paso("Paso 1: nombre, colores y logo con vista previa en vivo");
+  paso("Paso 1: nombre y colores con vista previa en vivo");
   // contrast: a light color warns and proposes one that does comply
   await pg.fill("#as-c1", "#FFEE00");
   await expect(pg.locator("#as-avisos")).toContainText("casi no se lee");
@@ -143,7 +110,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   assert.ok(
     JSON.stringify(c.vendedores) === "[]" && JSON.stringify(c.zonas) === "[]" && JSON.stringify(c.camiones) === "[]"
   );
-  assert.ok(c.marca.logo.startsWith("data:image/") && c.marca.logoEnRecibo === true);
+  assert.ok(!c.marca.logo, "sin logo elegido, la marca no guarda ninguno");
   assert.equal(await pg.evaluate(() => LP.datos.asistentePendiente()), false);
   assert.equal(await pg.evaluate(() => document.title), "Distribuidora Sol · Ventas");
   paso("Cuatro pasos: marca, módulos y catálogo vacío; no se crean vendedores, zonas ni camiones");
@@ -187,14 +154,13 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   await pg.click("#pos-cobrar");
   await pg.waitForSelector(".modal #vp-papel");
   await expect(pg.locator("#vp-papel")).toContainText("Distribuidora Sol");
-  assert.equal(await pg.locator("#vp-papel img").count(), 1, "el logo sale en el encabezado del recibo");
   assert.ok(!(await pg.locator("#vp-papel").innerText()).includes("Popular"));
   assert.equal(await pg.evaluate(() => LP.datos.ventas()[0].total), 3000);
   await pg.screenshot({ path: path.join(CAP, `${nombre}-marca-recibo.png`) });
-  paso("Catálogo vacío → producto nuevo → venta de 4 cajas ($30.00); recibo con nombre y logo de la empresa");
+  paso("Catálogo vacío → producto nuevo → venta de 4 cajas ($30.00); recibo con el nombre de la empresa");
   await modal().locator(".modal-x").click();
 
-  // ---------- 2) change colors and logo in Settings ----------
+  // ---------- 2) change colors in Settings ----------
   await ir("config/empresa");
   await pg.waitForSelector("#ce-c1");
   await pg.fill("#ce-c1", "#1D3557");
@@ -204,8 +170,6 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     "rgb(29, 53, 87)"
   );
   await pg.fill("#ce-corto", "Sol");
-  await pg.locator("#ce-logo").setInputFiles(logo);
-  await pg.waitForSelector("#ce-logo-vista img");
   await pg.locator("#sec-empresa [data-g]").click();
   await pg.waitForTimeout(300);
   assert.equal(
@@ -213,7 +177,6 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     "rgb(29, 53, 87)"
   );
   assert.equal(await pg.evaluate(() => document.querySelector(".marca-nombre")!.textContent), "SOL");
-  assert.equal(await pg.locator("#marca-logo").count(), 1);
   assert.equal(
     await pg.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--acento").trim()),
     "#E63946"
@@ -226,7 +189,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     await pg.evaluate(() => getComputedStyle(document.querySelector(".barra")!).backgroundColor),
     "rgb(29, 53, 87)"
   );
-  paso("Configuración → Empresa: colores, nombre corto y logo cambian la barra; lo no guardado se deshace");
+  paso("Configuración → Empresa: colores y nombre corto cambian la barra; lo no guardado se deshace");
 
   // tax with an editable name
   await ir("config/impuestos");

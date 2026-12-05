@@ -77,12 +77,11 @@ async function correr(url: string, nav: Browser): Promise<void> {
   }
 
   {
-    const { ctx, pg, errores: errs } = await abrir("?crear=1#/invitacion/ABCD1234EFGH5678");
-    await pg.waitForSelector("#lg-codigo");
-    assert.ok(
-      (await pg.inputValue("#lg-codigo")) === "ABCD1234EFGH5678" && (await pg.locator("#lg-crear-ok").count()) === 0
-    );
-    paso("Un enlace de invitación tiene prioridad sobre ?crear=1");
+    // the old invitation link carries no meaning any more: ?crear=1 wins and nothing asks for a code
+    const { ctx, pg, errores: errs } = await abrir("?crear=1&invitacion=ABCD1234EFGH5678#/invitacion/ABCD1234EFGH5678");
+    await pg.waitForSelector("#lg-crear-ok");
+    assert.equal(await pg.locator("#lg-codigo").count(), 0);
+    paso("Un enlace de invitación con código ya no existe: ?crear=1 abre Crear cuenta y no se pide ningún código");
     errores.push(...errs);
     await ctx.close();
   }

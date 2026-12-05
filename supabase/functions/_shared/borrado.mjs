@@ -103,8 +103,8 @@ export function crearHandler(op) {
         return responder({ message: "Solicitud inválida" }, 400);
       r = await user.rpc("routero_solicitar_borrado", { p_tipo: body.tipo, p_confirmacion: body.confirmacion, p_empresa: body.tipo === "empresa" ? body.empresa : null });
       if (r.error) throw r.error;
-      // Se acepta la solicitud persistida; nunca se afirma que ya terminó el borrado.
-      op.esperar(procesar(op.admin, r.data.id, op.huella, op.stripeBorrar).catch(function () { op.error(r.data.id); }));
+      // Se acepta la solicitud persistida; nunca se afirma que ya terminó el borrado. El trigger de routero_private.borrados
+      // despierta al worker al insertar la fila (única vía de arranque): aquí no se procesa.
       return responder(r.data, 202);
     } catch (e) {
       var negocio = ["22023", "23514", "55000"].indexOf(String(e.code)) >= 0;

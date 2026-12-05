@@ -186,12 +186,12 @@ do $$
 declare ea uuid := pg_temp.id('e0',1); inv jsonb;
 begin
   perform pg_temp.como(pg_temp.u(1));
-  inv := public.routero_invitar(ea, 'nuevo@h.com', 'vendedor');
+  inv := public.routero_invitar_perfil(ea, 'nuevo@h.com', (select id from public.perfiles where empresa_id = ea and plantilla = 'vendedor'));
   perform pg_temp.como(pg_temp.u(6));      -- cuenta con ese correo pero sin confirmar
-  perform pg_temp.falla(format($f$select public.routero_aceptar_invitacion(%L)$f$, inv->>'codigo'), '22023');
+  perform pg_temp.falla(format($f$select public.routero_aceptar_invitacion(%L)$f$, (inv->>'id')::uuid), '22023');
   if pg_temp.q('select count(*) from public.membresias where usuario_id = '''||pg_temp.u(6)||'''') <> 0 then raise exception '12b entró sin confirmar'; end if;
   perform pg_temp.x('update auth.users set email_confirmed_at = now() where id = '''||pg_temp.u(6)||'''');   -- ya confirmó: sí entra
-  perform public.routero_aceptar_invitacion(inv->>'codigo');
+  perform public.routero_aceptar_invitacion((inv->>'id')::uuid);
   perform pg_temp.reg('12', true, '');
 exception when others then perform pg_temp.reg('12', false, sqlerrm);
 end $$;

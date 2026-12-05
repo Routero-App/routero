@@ -987,8 +987,9 @@
 
     // 0. Logo de la empresa (opcional: Configuración → Empresa y recibo)
     var mk = cfg.marca || {};
-    if (mk.logoEnRecibo && typeof mk.logo === "string" && mk.logo.indexOf("data:image/") === 0)
-      add({ tipo: "imagen", src: mk.logo, altoPx: AJUSTES.altoLogoPx, etiqueta: "[logo]" });
+    // El logo vive en Storage (config.marca.logo = "storage:<ruta>"): el recibo toma la imagen de la copia en memoria de la sesión.
+    var logoImagen = mk.logoEnRecibo && LP.fotosStorage ? LP.fotosStorage.logoEnMemoria(mk.logo) : "";
+    if (logoImagen) add({ tipo: "imagen", src: logoImagen, altoPx: AJUSTES.altoLogoPx, etiqueta: "[logo]" });
     // 1. Aviso legal a todo el ancho (si no hay aviso, el nombre de la empresa abre el recibo)
     if (emp.avisoLegal) add(T(emp.avisoLegal, "izq"));
     else add(T(emp.nombre, "cen", { negrita: true, dobleAncho: true }));

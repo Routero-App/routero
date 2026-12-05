@@ -189,7 +189,8 @@ function texto(t) {
             },
           };
         if (fn === "routero_perfiles") return { data: [{ id: "p1", nombre: "Seller" }] };
-        if (fn === "routero_invitar_perfil") return { data: { codigo: "ABC123", correo: args.p_correo } };
+        if (fn === "routero_invitar_perfil")
+          return { data: { id: "inv-1", correo: args.p_correo, vence: "2026-12-12T00:00:00Z" } };
         if (fn === "routero_asignar_perfil") return { data: {} };
         return { data: {} };
       },
@@ -296,7 +297,7 @@ function texto(t) {
     return m;
   }
   await prueba(
-    "Team: after the invitation modal closes a toast says 'Invitation created for <email>.'",
+    "Team: inviting shows a toast 'Invitation created for <email>. Ask them to sign up or sign in with this email.' (no dialog, no code)",
     async function () {
       var m = await equipo(),
         p = m.panel;
@@ -306,10 +307,10 @@ function texto(t) {
       sel.selectedIndex = 0;
       sel.value = "p1";
       await p.querySelector("#eq-invitar").onclick();
-      assert.equal(m.modales.length, 1, "the code is shown in the modal");
-      assert.deepEqual(m.toasts, [], "no toast while the modal is open");
-      m.modales[0].alCerrar();
-      assert.deepEqual(m.toasts, ["Invitation created for nuevo@correo.com."]);
+      assert.equal(m.modales.length, 0, "no dialog: there is no code or link to hand over");
+      assert.deepEqual(m.toasts, [
+        "Invitation created for nuevo@correo.com. Ask them to sign up or sign in with this email.",
+      ]);
     }
   );
   await prueba("Team: Save role / Deactivate confirm with a toast", async function () {

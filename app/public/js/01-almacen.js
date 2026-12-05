@@ -208,8 +208,10 @@ LP.datos = (function () {
       .trim();
     return n || String(nombre || "");
   }
+  var LOGO_REF =
+    /^storage:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/logo\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(webp|jpeg|png)$/;
   /**
-   * config.marca = { nombre, nombreCorto, eslogan, logo, colorPrincipal, colorAcento, telefono, email, sitioWeb, ciudad, estado, logoEnRecibo }
+   * config.marca = { nombre, nombreCorto, eslogan, logo ("storage:<ruta>" o ""), colorPrincipal, colorAcento, telefono, email, sitioWeb, ciudad, estado, logoEnRecibo }
    * Lo que falte se toma de config.empresa y, si la hay, de la marca del paquete de datos de la empresa (semilla),
    * para que las instalaciones que ya existen se vean exactamente igual.
    */
@@ -223,6 +225,8 @@ LP.datos = (function () {
     d("nombreCorto", nombreCortoDe(m.nombre));
     d("eslogan", "");
     d("logo", "");
+    // El logo solo puede ser una referencia de Storage de esta forma (08-fotos-storage.js); cualquier otra cosa (bytes, enlace) se descarta.
+    if (typeof m.logo !== "string" || !LOGO_REF.test(m.logo)) m.logo = "";
     d("colorPrincipal", "#12263F");
     d("colorAcento", "#F0761E");
     d("telefono", e.telefono || "");
@@ -231,6 +235,7 @@ LP.datos = (function () {
     d("ciudad", "");
     d("estado", "");
     d("logoEnRecibo", false);
+    if (!m.logo) m.logoEnRecibo = false;
   }
 
   /** Instalación nueva y vacía (la de una empresa que aún no ha elegido nada): se llena con el asistente. */
@@ -1700,8 +1705,18 @@ LP.datos = (function () {
   /* ------------------------------------------------------------------
      Respaldo
      ------------------------------------------------------------------ */
+  /** Deep copy for the backup file without the sync bookkeeping (`remoto` snapshots, `remota` flags): the live objects are not touched. */
+  function sinContabilidadRemota(v) {
+    if (Array.isArray(v)) return v.map(sinContabilidadRemota);
+    if (!v || typeof v !== "object") return v;
+    var r = {};
+    Object.keys(v).forEach(function (k) {
+      if (k !== "remoto" && k !== "remota") r[k] = sinContabilidadRemota(v[k]);
+    });
+    return r;
+  }
   function exportarTodo() {
-    return {
+    return sinContabilidadRemota({
       app: "Routero",
       formato: 1,
       esquema: ESQUEMA,
@@ -1714,7 +1729,7 @@ LP.datos = (function () {
         pagos: db.pagos,
         movimientos: db.movimientos,
       },
-    };
+    });
   }
 
   /** Revisa que un objeto sea un respaldo válido. Devuelve texto de error o "". */

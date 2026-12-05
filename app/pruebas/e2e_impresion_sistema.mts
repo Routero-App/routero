@@ -22,6 +22,16 @@ import { servidor, cabecerasPublicadas, cabecerasFuente } from "./servidor_pages
 declare const LP: any; // page global of the app
 
 const LOGO = "data:image/png;base64," + pngBytes(40, 20).toString("base64");
+// The logo lives in private Storage as a reference; the receipt reads the session's in-memory copy (08-fotos-storage.js,
+// download covered by e2e_logo.mts). Here the cache is warmed with a stub so the print proves the image reaches the paper.
+const LOGO_REF = `storage:${EMPRESA}/logo/c0000000-0000-4000-8000-000000000001.png`;
+const CALENTAR_LOGO = ([ref, logo]: [string, string]): void => {
+  const c = LP.datos.config();
+  c.marca.logo = ref;
+  c.marca.logoEnRecibo = true;
+  LP.datos.guardarConfig(c);
+  LP.fotosStorage.logoEnMemoria = (r: string) => (r === ref ? logo : "");
+};
 
 const CAP_FALSO = `
 window.__nativo = [];
@@ -178,12 +188,7 @@ async function correr(): Promise<void> {
       );
 
       // ---- 2) sale with the company logo ----
-      await pg.evaluate((logo) => {
-        const c = LP.datos.config();
-        c.marca.logo = logo;
-        c.marca.logoEnRecibo = true;
-        LP.datos.guardarConfig(c);
-      }, LOGO);
+      await pg.evaluate(CALENTAR_LOGO, [LOGO_REF, LOGO] as [string, string]);
       await pg.evaluate(() =>
         LP.datos.guardarProducto({
           nombre: "Sourdough loaf",
@@ -330,39 +335,43 @@ async function correr(): Promise<void> {
         await p.click("#lg-entrar");
         await p.waitForSelector("body.listo", { timeout: 15000 });
         await p.waitForSelector("#nav-lateral .nav-item");
-        return p.evaluate((logo) => {
-          const c = LP.datos.config();
-          c.marca.logo = logo;
-          c.marca.logoEnRecibo = true;
-          LP.datos.guardarConfig(c);
-          const pr = LP.datos.guardarProducto({
-            nombre: "Sourdough loaf",
-            categoria: "General",
-            aplicaSodaTax: false,
-            activo: true,
-            variantes: [
-              {
-                tamano: "Unit",
-                sabor: "",
-                unidades: 1,
-                precio: 650,
-                existencias: 50,
-                minimo: 0,
-                activo: true,
-                sinPrecio: false,
-              },
-            ],
-          });
-          const v = pr.variantes[0];
-          const b = {
-            clienteId: "CL-0000",
-            lineas: [
-              { productoId: pr.id, varianteId: v.id, descripcion: "Sourdough loaf Unit", cajas: 1, precio: 650 },
-            ],
-            entrega: { fecha: LP.util.hoy(), camionId: "" },
-          };
-          return LP.datos.registrarVenta(b, { metodo: "Efectivo", recibido: 2000 }).venta.id;
-        }, LOGO);
+        return p.evaluate(
+          ([ref, logo]: [string, string]) => {
+            const c = LP.datos.config();
+            c.marca.logo = ref;
+            c.marca.logoEnRecibo = true;
+            LP.datos.guardarConfig(c);
+            LP.fotosStorage.logoEnMemoria = (r: string) => (r === ref ? logo : "");
+            const pr = LP.datos.guardarProducto({
+              nombre: "Sourdough loaf",
+              categoria: "General",
+              aplicaSodaTax: false,
+              activo: true,
+              variantes: [
+                {
+                  tamano: "Unit",
+                  sabor: "",
+                  unidades: 1,
+                  precio: 650,
+                  existencias: 50,
+                  minimo: 0,
+                  activo: true,
+                  sinPrecio: false,
+                },
+              ],
+            });
+            const v = pr.variantes[0];
+            const b = {
+              clienteId: "CL-0000",
+              lineas: [
+                { productoId: pr.id, varianteId: v.id, descripcion: "Sourdough loaf Unit", cajas: 1, precio: 650 },
+              ],
+              entrega: { fecha: LP.util.hoy(), camionId: "" },
+            };
+            return LP.datos.registrarVenta(b, { metodo: "Efectivo", recibido: 2000 }).venta.id;
+          },
+          [LOGO_REF, LOGO] as [string, string]
+        );
       };
 
       // ---- 4) native app: fake Capacitor + printer plugin ----

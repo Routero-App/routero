@@ -27,7 +27,6 @@ const TODOS = [
   "ver:entregas",
   "ver:pagos",
   "ver:config",
-  "ver:pedidos-hoja",
   "clientes:editar",
   "catalogo:editar",
   "costos:ver",
@@ -216,8 +215,8 @@ async function correr(_nombre: string, url: string, nav: Browser): Promise<void>
       JSON.stringify(grupos)
     );
     const total: number = await pg.evaluate(() => LP.permisos.catalogoVisible().length);
-    // 37 in the catalog (the SAME as the server's); "See Orders sheet" is not offered (no Google in Routero)
-    assert.equal(await pg.evaluate(() => LP.permisos.CATALOGO.length), 37);
+    // 36 in the catalog (the SAME as the server's)
+    assert.equal(await pg.evaluate(() => LP.permisos.CATALOGO.length), 36);
     assert.equal(await pg.locator('#pf-matriz input[value="ver:pedidos-hoja"]').count(), 0);
     const casillas = await pg.locator("#pf-matriz input[type=checkbox]").count();
     assert.ok(casillas === total && total === 36);

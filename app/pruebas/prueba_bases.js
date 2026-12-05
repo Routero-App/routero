@@ -73,6 +73,13 @@ function mundo(extra) {
       ui: ui,
       pantallas: {},
       comun: {
+        // the help row and the empty-state card are DOM nodes built by 11-comunes.js; this test only reads the HTML string
+        filaAyudas: function () {
+          return {};
+        },
+        vacio: function (op) {
+          return op.titulo; // the card is a DOM node in the app; here it is its title, appended to the HTML the test reads
+        },
         urlMapa: function (c) {
           return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(c.direccion);
         },
@@ -120,8 +127,17 @@ function mundo(extra) {
     var nodos = {},
       el = {
         addEventListener: function () {},
+        prepend: function () {},
         querySelector: function (s) {
-          return nodos[s] || (nodos[s] = { addEventListener: function () {} });
+          return (
+            nodos[s] ||
+            (nodos[s] = {
+              addEventListener: function () {},
+              append: function (t) {
+                el.innerHTML += t;
+              },
+            })
+          );
         },
       };
     ctx.LP.pantallas.entregas.render(el, ["chofer"], { fecha: "2026-11-20" });

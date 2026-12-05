@@ -78,6 +78,12 @@ module.exports = [
     cubre: 'Botones "?" del editor de producto y del margen en Configuración: qué es cada dato y con qué se conecta',
   },
   {
+    nombre: "vacios",
+    tipo: "navegador",
+    cmd: P + "e2e_vacios.mts",
+    cubre: 'Pantallas vacías amables, botones "?" de ayuda y errores de campo junto al campo (sin aviso emergente)',
+  },
+  {
     nombre: "avisos",
     tipo: "navegador",
     humo: true,

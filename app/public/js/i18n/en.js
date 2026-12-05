@@ -448,7 +448,6 @@ LP.i18n.registrar("en", "English", {
   "com.f": "Showing 60 of",
   "com.g": ". Type to search.",
   "com.h": "No",
-  "com.j": "Check what you typed or add",
   "com.k": "Product, size or flavor…",
   "com.l": "Category",
   "com.m": "All",
@@ -563,8 +562,6 @@ LP.i18n.registrar("en", "English", {
   "lista.n": "In stock",
   "lista.o": "Group by product",
   "lista.p": "pack",
-  "lista.q": "Nothing found",
-  "lista.r": "Change the search or remove a filter.",
   "lista.s": "No category",
   "asis.1": "Sales rep 1",
   "asis.2": "North Zone",
@@ -849,9 +846,6 @@ LP.i18n.registrar("en", "English", {
   "pos.15": ". Next delivery:",
   "pos.16": "Use that date",
   "pos.17": "in ticket (",
-  "pos.18": "The ticket is empty",
-  "pos.19": "Search for",
-  "pos.1a": "in the list (or pick a category) and tap it to add it.",
   "pos.1c": "Special price",
   "pos.1e": "Missing",
   "pos.1f": "ounces and units",
@@ -861,8 +855,6 @@ LP.i18n.registrar("en", "English", {
   "pos.1j": "Special",
   "pos.1k": "Search",
   "pos.1l": ", size, flavor or SKU…",
-  "pos.1m": 'with "',
-  "pos.1n": "in Catalog.",
   "pos.1o": "in stock",
   "pos.1q": "Quote: leaves no balance",
   "pos.1r": "SAVE QUOTE",
@@ -918,9 +910,6 @@ LP.i18n.registrar("en", "English", {
   "ven.h": "Sum:",
   "ven.i": "Converted",
   "ven.j": "Sold below list price",
-  "ven.k": "No sales match those filters",
-  "ven.l": "Change or remove the filters.",
-  "ven.m": "Sales appear here once saved in Point of Sale.",
   "ven.n": "No sales rep",
   "ven.o": "No zone",
   "ven.p": "Group",
@@ -1033,7 +1022,6 @@ LP.i18n.registrar("en", "English", {
   "cli.1i": "With balance",
   "cli.1j": "Company",
   "cli.1k": "Sales wk.",
-  "cli.1l": "with those filters",
   "cli.1n": "Fields marked * are required. An address or phone is required.",
   "cli.1o": "Save",
   "cli.1p": "Customer not found",
@@ -1191,9 +1179,6 @@ LP.i18n.registrar("en", "English", {
   "inv.l": "Cost",
   "inv.m": "Value",
   "inv.n": "Adjust",
-  "inv.o": "Nothing to show",
-  "inv.p": 'No stock yet: tap "Receive goods" to load what arrives from the supplier.',
-  "inv.q": "Change the filters.",
   "inv.r": "Note / supplier",
   "inv.s": "Supplier, cart #…",
   "inv.t": "Products received",
@@ -1223,14 +1208,10 @@ LP.i18n.registrar("en", "English", {
   "inv.1h": "Enter how many cases.",
   "inv.1i": "Return saved: +",
   "inv.1j": "Search product or note…",
-  "inv.1k": "No movements",
-  "inv.1l": "Receipts, sales, adjustments and returns appear here.",
   "inv.1m": "Export CSV",
   "inv.1n": "Print (letter size)",
   "inv.1o": "There are",
   "inv.1p": "Buy",
-  "inv.1q": "Nothing is short",
-  "inv.1r": "Packs with negative stock or below the minimum appear here. Set each pack's minimum in Catalog.",
   "inv.1s": "The shortage list was downloaded.",
   "inv.1t": "Trucks: assigned cases vs capacity",
   "inv.1u": "Edit trucks",
@@ -1257,13 +1238,6 @@ LP.i18n.registrar("en", "English", {
   "ent.c": "Orders for this day with no truck: assign them.",
   "ent.d": "No stops in the chosen zone.",
   "ent.e": "No orders for this truck.",
-  "ent.f": "No deliveries this day",
-  "ent.g": "Orders saved in Point of Sale appear here by their delivery date.",
-  "ent.h": "No stops assigned",
-  "ent.i": "No trucks",
-  "ent.j": "Choose another day or truck to see its stops.",
-  "ent.k": "Add",
-  "ent.l": "in Settings.",
   "ent.m": "Undo delivery",
   "ent.n": "Reschedule for another day",
   "ent.o": "To collect:",
@@ -1326,8 +1300,6 @@ LP.i18n.registrar("en", "English", {
   "pag.s": "Customer credit",
   "pag.t": "Customers with a balance (oldest first)",
   "pag.u": "Green &lt; 7 days · Amber 7–30 · Red &gt; 30",
-  "pag.v": "Nobody owes",
-  "pag.w": "When a sale is left with a balance, the customer will appear here.",
   "pag.x": "Customers with credit",
   "pag.y": "Unapplied payments or from voided tickets",
   "pag.z": "No open tickets",
@@ -1337,8 +1309,6 @@ LP.i18n.registrar("en", "English", {
   "pag.13": "Show voided",
   "pag.14": "Receipt",
   "pag.15": "Amount",
-  "pag.16": "No payments",
-  "pag.17": "Recorded payments appear here.",
   "pag.18": "Payment not found",
   "pag.19": "· VOIDED",
   "pag.1a":
@@ -2313,7 +2283,6 @@ LP.i18n.registrar("en", "English", {
   "val.cliente_de_mostrador_ventas_sin_cliente_registrado": "Walk-in customer (sales without a registered customer).",
   "val.walk_in_customer_sales_without_a_registered_customer": "Walk-in customer (sales without a registered customer).",
   "fx.usted": "(you)",
-  "fx.cambieBusqueda": "Change the search or add {x}.",
   "fx.copia": "(copy)",
   "fx.diferencia": "(difference {d})",
   "fx.filas": "({n} rows)",
@@ -2487,7 +2456,6 @@ LP.i18n.registrar("en", "English", {
   "srv.tieneVentas":
     "It was not deleted: Routero has sales that use it (from another device or older than what this one shows). It is back; deactivate it instead.",
   "pos.sinProductos": "Add at least one product to the ticket.",
-  "form.revisar": "Check the highlighted fields.",
   "login.invitada": "Invitation created for {correo}.",
   "login.notrial.title": "No free trial available",
   "login.notrial.account":
@@ -2587,4 +2555,94 @@ LP.i18n.registrar("en", "English", {
   "guia.entregas.2.x": "Each vehicle lists its stops in order, with boxes and amount to collect.",
   "guia.entregas.3.t": "Update each stop",
   "guia.entregas.3.x": "Mark a stop On the way or Delivered as the day goes.",
+  "ayuda.posMetodo":
+    "How the customer pays for this sale: cash, check, Zelle, card or credit. Credit saves the sale with no payment, so the whole amount stays as a balance the customer owes.",
+  "ayuda.posMetodo.c": "The customer's balance (Customers and Payments) and the Receivables report.",
+  "ayuda.posAhora":
+    "How much money you collect now, with this sale. It starts at the full total; type less and the rest stays as a balance due. For credit it is zero.",
+  "ayuda.posAhora.c":
+    "The payment recorded with the sale (Payments), the customer's balance, and the change shown for cash.",
+  "ayuda.posPrecio":
+    "The price for one case on this ticket line. Only people allowed to change prices can edit it; everyone else sells at the customer's special price or the list price.",
+  "ayuda.posPrecio.c":
+    "The customer's special prices, the Catalog list price, the ticket total, and the below-list-price alerts in Sales and Reports.",
+  "ayuda.cliPago":
+    'The way this customer usually pays. "Credit" means they may leave a balance; "Cash only" makes the Point of Sale warn you when a sale is not paid in full with cash.',
+  "ayuda.cliPago.c": "The warning in the Point of Sale, the customer's balance and the Receivables report in Payments.",
+  "ayuda.cliZona":
+    "The area or route where this customer is. Use the same names as your delivery routes so stops group together.",
+  "ayuda.cliZona.c": "Filters in Customers and Sales, and the route order in Deliveries.",
+  "ayuda.cliDias":
+    "The days of the week this customer normally gets deliveries. They are a reminder: each sale still has its own delivery date.",
+  "ayuda.cliDias.c": "The delivery date you pick in the Point of Sale and the route you plan in Deliveries.",
+  "ayuda.cliSaldo":
+    "What this customer owes you: unpaid sales minus payments received. A credit in their favor shows in green.",
+  "ayuda.cliSaldo.c":
+    "Payments (who owes), the Receivables report, the Point of Sale and the customer's sales and receipts.",
+  "ayuda.cliEspeciales":
+    "A price agreed with this customer for a pack. It replaces the list price every time you sell that pack to them.",
+  "ayuda.cliEspeciales.c":
+    "The Point of Sale (the price is filled in for this customer), the Catalog list price, and the below-list-price alerts.",
+  "ayuda.entEstados.t": "Stop states",
+  "ayuda.entEstados":
+    "Pending is a stop not started yet. On the way means the driver is heading there. Delivered closes the stop and locks the sale from being edited; Not delivered keeps the sale open so you can reschedule it for another day.",
+  "ayuda.entEstados.c":
+    "The sale and its balance (Sales, Payments), the route for the day and the driver's list. Stock is taken out when the sale is saved, not when it is delivered.",
+  "ayuda.invExistencias.t": "Stock",
+  "ayuda.invExistencias":
+    "How many cases you have now. It goes down with every sale and up when you receive goods; it only changes through movements.",
+  "ayuda.invExistencias.c":
+    "The Point of Sale (stock check), the low stock badge in Catalog, and the inventory value on this screen.",
+  "ayuda.invMinimo.t": "Minimum",
+  "ayuda.invMinimo":
+    "The level you want to keep for each pack. When stock falls to the minimum or below, the pack counts as low and goes on the shortage list.",
+  "ayuda.invMinimo.c":
+    "The shortage list (what to order), the Low stock badge and the home screen alerts. Set it in Catalog.",
+  "ayuda.invMovimientos.t": "How stock moves",
+  "ayuda.invMovimientos":
+    "Every change is a movement: receipts add cases, sales take them out, returns and cancelled sales put them back, and adjustments fix counts. Nothing is edited directly, so you can always see why a number changed.",
+  "ayuda.invMovimientos.c":
+    "Receive goods and Adjust on this screen, sales in the Point of Sale, cancelled sales in Sales, and the Movements tab.",
+  "ayuda.cfgNumeracion":
+    "The next ticket and receipt numbers. A number is assigned when you save, and it is never repeated or skipped. You can move it forward, never back.",
+  "ayuda.cfgNumeracion.c": "Tickets and receipts you print or share, and the numbers shown in Sales and Payments.",
+  "ayuda.cfgImpuestos":
+    "Turn on only the taxes your business charges. When on, the percentage is added to the ticket total.",
+  "ayuda.cfgImpuestos.c":
+    'Ticket totals in the Point of Sale, printed receipts, and the "Applies Soda Tax" check on each product in Catalog.',
+  "ayuda.cfgDatos":
+    "Routero keeps your last 90 days of sales, payments and stock movements in the app. Anything older is yours to keep: export it as CSV or the full file.",
+  "ayuda.cfgDatos.c":
+    "Reports and history in Sales, Payments and Inventory (they only reach back 90 days), and your own backups.",
+  "vacio.sinResultados.t": "Nothing matches",
+  "vacio.sinResultados.x": "Clear the filters or change the search.",
+  "vacio.limpiar": "Clear filters",
+  "vacio.cat.t": "Your catalog is empty",
+  "vacio.cat.x": "Add your first product and it will show up here and in the Point of Sale.",
+  "vacio.pos.t": "Nothing to sell yet",
+  "vacio.pos.x": "Add your first product to the catalog and it will appear here, ready to sell.",
+  "vacio.ticket.t": "The ticket is empty",
+  "vacio.ticket.x": "Tap a product to add it to this ticket.",
+  "vacio.cli.t": "No customers yet",
+  "vacio.cli.x": "Add your first customer to sell on credit, set special prices and keep track of what they owe.",
+  "vacio.ven.t": "No sales yet",
+  "vacio.ven.x": "Your sales will appear here as soon as you save the first one in the Point of Sale.",
+  "vacio.ent.t": "No deliveries this day",
+  "vacio.ent.x": "When you save a sale with a delivery date, its stop shows up here.",
+  "vacio.ruta.t": "No stops on this route",
+  "vacio.ruta.x": "Sales scheduled for this day and this truck will appear here.",
+  "vacio.rutaNoTruck.t": "No trucks yet",
+  "vacio.rutaNoTruck.x": "Add your first truck in Settings so you can plan routes.",
+  "vacio.rutaNoTruck.a": "Open Settings",
+  "vacio.inv.t": "No stock to show",
+  "vacio.inv.x": "Tap Receive goods to load what arrives from your supplier. Stock then appears here.",
+  "vacio.mov.t": "No movements yet",
+  "vacio.mov.x": "Receipts, sales, adjustments and returns will appear here.",
+  "vacio.falt.t": "Nothing is short",
+  "vacio.falt.x":
+    "Packs with negative stock or below the minimum will appear here. Set each pack's minimum in Catalog.",
+  "vacio.pag.t": "No payments yet",
+  "vacio.pag.x": "When a customer pays, record the payment and it will appear here.",
+  "vacio.deuda.t": "Nobody owes you",
+  "vacio.deuda.x": "When a sale is left with a balance, the customer will appear here.",
 });

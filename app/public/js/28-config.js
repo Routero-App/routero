@@ -822,26 +822,28 @@
         LP.t("cli.1o") +
         "</button></div>";
       el.querySelector("[data-g]").onclick = function () {
-        ui.limpiarErrores(el);
-        var t = U.aEntero(el.querySelector("#cn-ticket").value),
-          r = U.aEntero(el.querySelector("#cn-recibo").value);
+        LP.comun.limpiarErrores(el);
+        var campoT = el.querySelector("#cn-ticket"),
+          campoR = el.querySelector("#cn-recibo"),
+          t = U.aEntero(campoT.value),
+          r = U.aEntero(campoR.value);
         if (!t || t < 1 || t > 9999999) {
-          ui.toast(LP.t("cfg.1l"), { tipo: "aviso" });
+          LP.comun.marcarError(campoT, LP.t("cfg.1l"));
           return;
         }
         if (t <= ut) {
-          ui.avisar(
-            LP.t("cfg.1m") + " " + t + LP.t("cfg.1n") + ut + LP.t("cfg.1o") + " " + (ut + 1) + " " + LP.t("cfg.1p"),
-            LP.t("cfg.3")
+          LP.comun.marcarError(
+            campoT,
+            LP.t("cfg.1m") + " " + t + LP.t("cfg.1n") + ut + LP.t("cfg.1o") + " " + (ut + 1) + " " + LP.t("cfg.1p")
           );
           return;
         }
         if (!r || r < 1 || r > 99999) {
-          ui.toast(LP.t("cfg.1q"), { tipo: "aviso" });
+          LP.comun.marcarError(campoR, LP.t("cfg.1q"));
           return;
         }
         if (r <= ur) {
-          ui.avisar(LP.t("cfg.1r") + " " + r + LP.t("cfg.1s") + " " + ur + ".", LP.t("cfg.3"));
+          LP.comun.marcarError(campoR, LP.t("cfg.1r") + " " + r + LP.t("cfg.1s") + " " + ur + ".");
           return;
         }
         if (LP.syncEntidad && LP.syncEntidad.activo()) {
@@ -1778,6 +1780,19 @@
       el.append(LP.guia.bloqueConfig());
     },
   };
+  // "?" next to the title of the sections that need an explanation (the sections that redraw themselves go through here too)
+  [
+    ["numeracion", "cfgNumeracion"],
+    ["impuestos", "cfgImpuestos"],
+    ["respaldo", "cfgDatos"],
+  ].forEach(function (par) {
+    var dibujar = SECCIONES_FN[par[0]];
+    SECCIONES_FN[par[0]] = function (el, cfg) {
+      dibujar(el, cfg);
+      var titulo = el.querySelector(".tarjeta-cab h3");
+      if (titulo) ui.ayudaEn(titulo, par[1]);
+    };
+  });
 
   /* ---------------- Exportar CSV ---------------- */
   function exportarCSV(tipo) {

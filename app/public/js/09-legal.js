@@ -273,6 +273,45 @@ LP.legal = (function () {
     });
     return enviando;
   }
+  function boton(texto, atributo) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn";
+    b.setAttribute(atributo, "");
+    b.textContent = texto;
+    return b;
+  }
+  /** A line of segments as DOM nodes: bold -> <strong>, italic -> <em>, the rest text. Text is never parsed as markup. */
+  function lineaDom(linea) {
+    return linea.map(function (s) {
+      if (s.formato === "normal") return document.createTextNode(s.texto);
+      var e = document.createElement(s.formato === "negrita" ? "strong" : "em");
+      e.textContent = s.texto;
+      return e;
+    });
+  }
+  /** One block of LP.LEGALES.documentos[tipo].bloques as an element (h1-h3, p with <br>, ul/li). */
+  function bloqueDom(b) {
+    var e;
+    if (b.tipo === "titulo") {
+      e = document.createElement("h" + b.nivel);
+      e.append.apply(e, lineaDom(b.linea));
+    } else if (b.tipo === "lista") {
+      e = document.createElement("ul");
+      b.items.forEach(function (item) {
+        var li = document.createElement("li");
+        li.append.apply(li, lineaDom(item));
+        e.appendChild(li);
+      });
+    } else {
+      e = document.createElement("p");
+      b.lineas.forEach(function (linea, i) {
+        if (i) e.appendChild(document.createElement("br"));
+        e.append.apply(e, lineaDom(linea));
+      });
+    }
+    return e;
+  }
   function verDocumento(tipo) {
     var d = LP.LEGALES.documentos[tipo];
     if (!d) return;
@@ -282,20 +321,18 @@ LP.legal = (function () {
     capa.setAttribute("role", "dialog");
     capa.setAttribute("aria-modal", "true");
     capa.setAttribute("aria-label", d.titulo);
-    capa.innerHTML =
-      '<article class="legal-caja"><button type="button" class="btn" data-cerrar-documento>' +
-      LP.t("leg.u") +
-      '</button><button type="button" class="btn" data-descargar-documento>' +
-      LP.t("leg.v") +
-      "</button>" +
-      d.html +
-      "<small>" +
-      LP.t("leg.w") +
-      " " +
-      esc(d.id) +
-      " · SHA-256 " +
-      esc(d.sha256) +
-      "</small></article>";
+    var caja = document.createElement("article");
+    caja.className = "legal-caja";
+    capa.appendChild(caja);
+    var cerrarBtn = boton(LP.t("leg.u"), "data-cerrar-documento"),
+      descargarBtn = boton(LP.t("leg.v"), "data-descargar-documento"),
+      pie = document.createElement("small");
+    pie.textContent = LP.t("leg.w") + " " + d.id + " · SHA-256 " + d.sha256;
+    caja.append(cerrarBtn, descargarBtn);
+    d.bloques.forEach(function (b) {
+      caja.appendChild(bloqueDom(b));
+    });
+    caja.appendChild(pie);
     document.body.appendChild(capa);
     function cerrar() {
       capa.remove();

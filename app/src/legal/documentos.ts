@@ -1,7 +1,8 @@
 /* Legal documents: the typed source of everything the build generates from app/legal.
 
    Reads legal/config.json and the four legal/*.md files (English and Spanish in the same file), fills in the {{placeholders}},
-   computes the SHA-256 of the exact text and converts that text to the HTML shown by the app and by the static pages.
+   computes the SHA-256 of the exact text and parses that text into the blocks (headings, paragraphs, lists) shown by the app and by
+   the static pages. The blocks are data, never markup: each consumer draws them with JSX or DOM calls.
 
    Node only. herramientas/generar-legales.js compiles this file with esbuild and writes public/legal/*.html,
    public/js/09-legal-documentos.js and legal/manifest.json; nothing here is sent to the browser.
@@ -43,9 +44,25 @@ export interface DocumentoLegal {
   sha256: string;
   /** The exact text presented: placeholders filled in, line endings normalized to \n. */
   texto: string;
-  /** `texto` as HTML: headings and paragraphs, everything escaped. */
-  html: string;
+  /** `texto` parsed into blocks: headings, paragraphs and bullet lists with bold and italic segments. */
+  bloques: Bloque[];
 }
+
+/** A run of text inside a block. `**x**` is "negrita", `*x*` is "cursiva"; unmatched asterisks stay in "normal" text. */
+export interface Segmento {
+  texto: string;
+  formato: "normal" | "negrita" | "cursiva";
+}
+
+/** One line of text as segments. */
+export type Linea = Segmento[];
+
+export type Bloque =
+  | { tipo: "titulo"; nivel: 1 | 2 | 3; linea: Linea }
+  /** Consecutive source lines: the line breaks are kept, each line is drawn on its own row. */
+  | { tipo: "parrafo"; lineas: Linea[] }
+  /** Consecutive source lines that start with "- ". */
+  | { tipo: "lista"; items: Linea[] };
 
 export type DocumentosLegales = Record<TipoLegal, DocumentoLegal>;
 
@@ -55,31 +72,49 @@ export interface DatosLegales {
   documentos: DocumentosLegales;
 }
 
-export function esc(v: unknown): string {
-  return String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const MARCAS = /\*\*(?=\S)(.+?)(?<=\S)\*\*|\*(?=[^\s*])([^*]+?)(?<=[^\s*])\*/g;
+
+/** Splits one line into segments: `**bold**` and `*italic*`. Anything that does not close stays literal text. */
+export function segmentos(linea: string): Linea {
+  const salida: Segmento[] = [];
+  let desde = 0;
+  for (const m of linea.matchAll(MARCAS)) {
+    if (m.index > desde) salida.push({ texto: linea.slice(desde, m.index), formato: "normal" });
+    salida.push(m[1] !== undefined ? { texto: m[1], formato: "negrita" } : { texto: m[2], formato: "cursiva" });
+    desde = m.index + m[0].length;
+  }
+  if (desde < linea.length) salida.push({ texto: linea.slice(desde), formato: "normal" });
+  return salida;
 }
 
-/** The only Markdown these documents use: #, ## and ### headings; consecutive lines form one paragraph, joined with <br>. */
-export function html(texto: string): string {
-  const salida: string[] = [];
-  let lineas: string[] = [];
+/** The only Markdown these documents use: #, ## and ### headings; "- " bullet lists; consecutive other lines form one paragraph.
+    Blank lines separate blocks. Inline: **bold** and *italic*. */
+export function bloques(texto: string): Bloque[] {
+  const salida: Bloque[] = [];
+  let parrafo: Linea[] = [];
+  let lista: Linea[] = [];
   const vaciar = (): void => {
-    if (lineas.length) {
-      salida.push("<p>" + lineas.map((linea) => esc(linea)).join("<br>") + "</p>");
-      lineas = [];
-    }
+    if (parrafo.length) salida.push({ tipo: "parrafo", lineas: parrafo });
+    if (lista.length) salida.push({ tipo: "lista", items: lista });
+    parrafo = [];
+    lista = [];
   };
   for (const linea of texto.split("\n")) {
-    const m = /^(#{1,3}) (.*)$/.exec(linea);
-    if (m) {
+    const titulo = /^(#{1,3}) (.*)$/.exec(linea);
+    if (titulo) {
       vaciar();
-      const nivel = m[1].length;
-      salida.push("<h" + nivel + ">" + esc(m[2]) + "</h" + nivel + ">");
+      salida.push({ tipo: "titulo", nivel: titulo[1].length as 1 | 2 | 3, linea: segmentos(titulo[2]) });
     } else if (!linea.trim()) vaciar();
-    else lineas.push(linea);
+    else if (linea.startsWith("- ")) {
+      if (parrafo.length) vaciar();
+      lista.push(segmentos(linea.slice(2)));
+    } else {
+      if (lista.length) vaciar();
+      parrafo.push(segmentos(linea));
+    }
   }
   vaciar();
-  return salida.join("\n");
+  return salida;
 }
 
 /** `raiz` is the app/ folder. */
@@ -97,7 +132,7 @@ export function leerDocumento(raiz: string, tipo: TipoLegal, config: ConfigLegal
     });
   if (config.publicado && /PENDIENTE|BORRADOR/i.test(texto)) throw new Error("Documento sin finalizar: " + tipo);
   const sha256 = createHash("sha256").update(texto, "utf8").digest("hex");
-  return { id: tipo + "-" + config.version, titulo: NOMBRES[tipo], sha256, texto, html: html(texto) };
+  return { id: tipo + "-" + config.version, titulo: NOMBRES[tipo], sha256, texto, bloques: bloques(texto) };
 }
 
 export function leerDocumentos(raiz: string, config: ConfigLegal): DocumentosLegales {

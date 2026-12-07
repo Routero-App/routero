@@ -559,6 +559,7 @@ function construirSitio(original) {
   });
   pagina("legal/eliminar-cuenta.html", leerTexto("legal/eliminar-cuenta.html"), "eliminar-cuenta");
   poner("manifest.webmanifest", leerTexto("manifest.webmanifest"));
+  poner("robots.txt", leerTexto("robots.txt")); // the app is not indexed: only the sales site is
   listarCarpeta(FUENTE, "iconos", []).forEach(function (f) {
     if (!/^\./.test(path.basename(f))) poner(f, fs.readFileSync(path.join(FUENTE, f)));
   });

@@ -108,6 +108,7 @@ const TOPE = [
   "index.html",
   "sw.js",
   "manifest.webmanifest",
+  "robots.txt",
   ".nojekyll",
   "_headers",
   "_redirects",
@@ -187,7 +188,7 @@ function revisarSitio(carpeta) {
       );
     else if (top === "legal" && f.split("/").length > 2) mal.push("carpeta inesperada en legal/: " + f);
   });
-  ["index.html", "sw.js", "manifest.webmanifest"].forEach((f) => {
+  ["index.html", "sw.js", "manifest.webmanifest", "robots.txt"].forEach((f) => {
     if (!archivos.includes(f)) mal.push("falta " + f);
   });
   let index = "";

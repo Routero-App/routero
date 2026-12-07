@@ -260,6 +260,14 @@ async function main(): Promise<void> {
     if (!/^[a-z]+:|^\/\//.test(ref) && !fs.existsSync(path.join(SITIO, ref))) faltan.push(ref);
   }
   chequeo("dist/sitio/ tiene index.html, sw.js, manifest y todo lo que pide su index.html", !faltan.length, faltan);
+  const robots = fs.existsSync(path.join(SITIO, "robots.txt"))
+    ? fs.readFileSync(path.join(SITIO, "robots.txt"), "utf8")
+    : "";
+  chequeo(
+    "dist/sitio/robots.txt keeps the app out of search engines (only the sales site is indexed)",
+    /^User-agent: \*\s+Disallow: \/\s*$/.test(robots),
+    robots
+  );
   const scripts = [...indexSitio.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)/g)].map((m) => m[1]);
   chequeo(
     `dist/sitio/index.html carga 3 archivos compilados con hash en el mismo orden (cabecera, splash, app) en lugar de los ${nScripts} de index.html`,

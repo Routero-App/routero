@@ -319,12 +319,22 @@ function sitio(extra) {
   w("index.html", '<!DOCTYPE html><html><body><script src="' + APPJS + '"></script></body></html>');
   w("sw.js", "var x=1;");
   w("manifest.webmanifest", "{}");
+  w("robots.txt", "User-agent: *\nDisallow: /\n");
   w(APPJS, "var a=1;" + config("https://" + C.SUPABASE_HOST, CLAVE));
   w("_headers", C.textoHeaders());
   if (extra) extra(w, dir);
   return dir;
 }
 assert.deepEqual(V.revisarSitio(sitio()), [], "el sitio mínimo correcto debe pasar");
+assert.deepEqual(
+  V.revisarSitio(
+    sitio(function (w, dir) {
+      fs.rmSync(path.join(dir, "robots.txt"));
+    })
+  ),
+  ["falta robots.txt"],
+  "an app site without robots.txt is rejected"
+);
 assert.deepEqual(
   V.revisarSitio(
     sitio(function (w) {

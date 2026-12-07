@@ -56,14 +56,9 @@
       "cuenta": 4,
       "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
     },
-    "app/public/js/09-legal-documentos.js": {
-      "tipo": "deuda",
-      "cuenta": 4,
-      "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
-    },
     "app/public/js/09-legal.js": {
       "tipo": "deuda",
-      "cuenta": 29,
+      "cuenta": 23,
       "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
     },
     "app/public/js/10-app.js": {
@@ -190,11 +185,6 @@
       "tipo": "deuda",
       "cuenta": 20,
       "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
-    },
-    "app/src/legal/documentos.ts": {
-      "tipo": "deuda",
-      "cuenta": 3,
-      "motivo": "Formats the legal text as <p>/<br> strings for LP.LEGALES (the app shows it with innerHTML). Convert with the app screens."
     },
     "app/src/legal/eliminarCuenta.tsx": {
       "tipo": "excepcion",

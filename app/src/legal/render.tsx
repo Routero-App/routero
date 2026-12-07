@@ -1,7 +1,8 @@
 /* Legal documents: the static page of each document (public/legal/<tipo>.html).
    Rendered strictly as static React/TSX at build time with zero client-side scripts or external resources. */
+import { Fragment } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { NOMBRES, TIPOS, type DocumentoLegal } from "./documentos";
+import { NOMBRES, TIPOS, type Bloque, type DocumentoLegal, type Linea } from "./documentos";
 
 const ESTILO =
   "*{box-sizing:border-box}" +
@@ -18,10 +19,61 @@ const ESTILO =
   "h2{margin:28px 0 10px;font-size:1.22rem;line-height:1.3;letter-spacing:-0.015em;color:#0F1E33}" +
   "h3{margin:22px 0 8px;font-size:1.04rem;color:#1E3A5F}" +
   "p{margin:0 0 14px;color:#334155;overflow-wrap:anywhere}" +
+  "ul{margin:0 0 14px;padding-left:1.4em;color:#334155}" +
+  "li{margin:0 0 6px;overflow-wrap:anywhere}" +
+  "strong{font-weight:700;color:#0F1E33}" +
   "a{color:#165C7D}" +
   "footer{margin-top:20px;padding:14px 18px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;color:#64748B;font-size:13px}" +
   "footer small{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:12px;color:#475569;overflow-wrap:anywhere}" +
   "@media(max-width:640px){.lg-env{margin:16px auto 32px;padding:0 12px}main{padding:22px 18px;border-radius:12px}}";
+
+function Texto({ linea }: { linea: Linea }) {
+  return (
+    <>
+      {linea.map((s, i) =>
+        s.formato === "negrita" ? (
+          <strong key={i}>{s.texto}</strong>
+        ) : s.formato === "cursiva" ? (
+          <em key={i}>{s.texto}</em>
+        ) : (
+          s.texto
+        )
+      )}
+    </>
+  );
+}
+
+/** One block of the document, drawn as elements: the text is always a child text node, never markup. */
+function BloqueLegal({ bloque }: { bloque: Bloque }) {
+  if (bloque.tipo === "titulo") {
+    const Nivel = ("h" + bloque.nivel) as "h1" | "h2" | "h3";
+    return (
+      <Nivel>
+        <Texto linea={bloque.linea} />
+      </Nivel>
+    );
+  }
+  if (bloque.tipo === "lista")
+    return (
+      <ul>
+        {bloque.items.map((item, i) => (
+          <li key={i}>
+            <Texto linea={item} />
+          </li>
+        ))}
+      </ul>
+    );
+  return (
+    <p>
+      {bloque.lineas.map((linea, i) => (
+        <Fragment key={i}>
+          {i > 0 && <br />}
+          <Texto linea={linea} />
+        </Fragment>
+      ))}
+    </p>
+  );
+}
 
 /** Navigation bar, card body, and document SHA-256 footer rendered cleanly via JSX. */
 export function PaginaLegal({ doc, publicado }: { doc: DocumentoLegal; publicado: boolean }) {
@@ -48,8 +100,11 @@ export function PaginaLegal({ doc, publicado }: { doc: DocumentoLegal; publicado
           </nav>
         </header>
         <div className="lg-env">
-          {/* doc.html comes from html() in documentos.ts, which escapes every line of the source text */}
-          <main dangerouslySetInnerHTML={{ __html: doc.html }} />
+          <main>
+            {doc.bloques.map((bloque, i) => (
+              <BloqueLegal key={i} bloque={bloque} />
+            ))}
+          </main>
           <footer>
             <small>{"Documento " + doc.id + " · SHA-256 " + doc.sha256}</small>
           </footer>

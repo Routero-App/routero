@@ -14,7 +14,12 @@ const RAIZ = L.RAIZ;
 const CAP = path.join(RAIZ, "pruebas", "capturas");
 fs.mkdirSync(CAP, { recursive: true });
 
-type Doc = { id: string; titulo: string; sha256: string; html: string };
+type Segmento = { texto: string; formato: "normal" | "negrita" | "cursiva" };
+type Bloque =
+  | { tipo: "titulo"; nivel: 1 | 2 | 3; linea: Segmento[] }
+  | { tipo: "parrafo"; lineas: Segmento[][] }
+  | { tipo: "lista"; items: Segmento[][] };
+type Doc = { id: string; titulo: string; sha256: string; bloques: Bloque[] };
 
 /** Invented versions that enable the positive path in memory only. */
 function fixtureDocs(): Record<string, Doc> {
@@ -30,7 +35,23 @@ function fixtureDocs(): Record<string, Doc> {
       id: "e2e-final-" + key,
       titulo: title,
       sha256: crypto.createHash("sha256").update(raw).digest("hex"),
-      html: "<h1>" + title + "</h1><p>Documento ficticio para e2e.</p>",
+      bloques: [
+        { tipo: "titulo", nivel: 1, linea: [{ texto: title, formato: "normal" }] },
+        {
+          tipo: "parrafo",
+          lineas: [
+            [
+              { texto: "Documento ", formato: "normal" },
+              { texto: "ficticio", formato: "negrita" },
+              { texto: " para e2e <b>no es marcado</b>.", formato: "normal" },
+            ],
+          ],
+        },
+        {
+          tipo: "lista",
+          items: [[{ texto: "Primera viñeta", formato: "normal" }], [{ texto: "Segunda", formato: "cursiva" }]],
+        },
+      ],
     };
   }
   return out;
@@ -188,6 +209,13 @@ async function testRegistroYRegistroDeEvidencia(nav: Browser, url: string): Prom
   ]) {
     await pg.locator(`#login .legal-casillas [data-legal-doc="${tipo}"]`).click();
     await expect(pg.locator(".legal-documento")).toContainText(titulo);
+    // Bold and bullets are elements; text that looks like markup stays text and no literal "**" is shown.
+    await expect(pg.locator(".legal-documento strong")).toHaveText("ficticio");
+    await expect(pg.locator(".legal-documento em")).toHaveText("Segunda");
+    await expect(pg.locator(".legal-documento ul > li")).toHaveCount(2);
+    await expect(pg.locator(".legal-documento p")).toContainText("<b>no es marcado</b>");
+    assert.equal(await pg.locator(".legal-documento b").count(), 0);
+    assert.ok(!(await pg.locator(".legal-documento").innerText()).includes("**"));
     await expect(pg.locator("[data-descargar-documento]")).toBeVisible();
     assert.equal(await pg.locator("#lg-empresa").inputValue(), "Empresa Legal");
     assert.equal(await pg.locator("#lg-correo").inputValue(), "alta@x.com");

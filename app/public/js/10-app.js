@@ -682,7 +682,7 @@ LP.ui = (function () {
   /**
    * The ONE toast. Types: ok (default), info, aviso, peligro. Options: grupo (a new toast replaces the previous one of
    * its group), deshacer (Undo callback, adds a draining progress bar), titulo (bold first line), accion {texto, fn}
-   * (a second button, e.g. "View"), ms (visible time). Tap on the card closes it; hover/touch/focus pauses the timer.
+   * (a second button, e.g. "View"), ms (visible time), fijo (no timer: stays until its action or X is used). Tap on the card closes it; hover/touch/focus pauses the timer.
    */
   function toast(texto, op) {
     op = op || {};
@@ -740,14 +740,14 @@ LP.ui = (function () {
       t.classList.remove("en-pausa");
     };
     var pausar = function () {
-      if (!tempo.id || !viva(t)) return;
+      if (op.fijo || !tempo.id || !viva(t)) return;
       clearTimeout(tempo.id);
       tempo.id = 0;
       tempo.resta = Math.max(400, tempo.resta - (Date.now() - tempo.desde));
       t.classList.add("en-pausa");
     };
     var reanudar = function () {
-      if (!tempo.id && viva(t) && t.parentNode) arrancar();
+      if (!op.fijo && !tempo.id && viva(t) && t.parentNode) arrancar();
     };
 
     if (op.accion && op.accion.fn) {
@@ -766,7 +766,7 @@ LP.ui = (function () {
       };
       t.appendChild(d);
     }
-    if (tipo === "aviso" || tipo === "peligro" || base >= 5000) {
+    if (op.fijo || tipo === "aviso" || tipo === "peligro" || base >= 5000) {
       var x = boton("toast-cerrar", "");
       x.setAttribute("aria-label", LP.t("toast.cerrar"));
       x.appendChild(iconoSvg(FORMAS_CERRAR, 18));
@@ -780,6 +780,7 @@ LP.ui = (function () {
     }
     t.addEventListener("click", function (e) {
       if (e.target.closest && e.target.closest(".toast-deshacer, .toast-accion")) return;
+      if (op.fijo && !(e.target.closest && e.target.closest(".toast-cerrar"))) return; // a persistent toast only goes with its X
       quitar();
     });
     ["pointerenter", "focusin"].forEach(function (n) {
@@ -805,7 +806,7 @@ LP.ui = (function () {
           }, 150);
         })(viejo);
     }
-    arrancar();
+    if (!op.fijo) arrancar();
   }
 
   /**

@@ -97,6 +97,7 @@ VERSION += "-sinfotos1"; // Dec 4: the pre-Routero reference-photo cache path is
 VERSION += "-ayuda-contextual2"; // Dec 5: contextual ? help, opt-in tours, safe network-first SW
 VERSION += "-arreglos-discord1"; // Dec 11: tester fixes (no owner panel screen, sales filter, General public, void payment)
 VERSION += "-clave1"; // Dec 17: new-password field with live strength feedback (js/15-clave.js)
+VERSION += "-sw-aviso1"; // Dec 7: a new version never reloads the page by itself; a persistent toast offers Reload
 
 self.addEventListener("install", function (ev) {
   ev.waitUntil(

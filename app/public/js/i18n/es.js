@@ -2508,6 +2508,8 @@ LP.i18n.registrar("es", "Español", {
   "ayuda.margen.c":
     'El botón "Usar precio sugerido" del Catálogo (Precio = Costo + este margen). No cambia precios que ya fijaste.',
   "toast.cerrar": "Cerrar aviso",
+  "sw.nueva": "Hay una nueva versión de Routero disponible.",
+  "sw.recargar": "Recargar",
   "guia.inicio.titulo": "Primeros pasos",
   "guia.inicio.progreso": "{hechos} de {total} listos",
   "guia.inicio.ocultar": "Ocultar",

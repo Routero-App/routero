@@ -63,12 +63,20 @@ LP.VERSION = "1.4.0-perfiles";
     if (!("serviceWorker" in navigator)) return;
     if (!/^https?:$/.test(location.protocol)) return;
     var teniaControlador = !!navigator.serviceWorker.controller;
-    var recargado = false;
     if (teniaControlador) {
+      // A new version took control: the page never reloads by itself (a sale in progress would be lost); the person decides.
       navigator.serviceWorker.addEventListener("controllerchange", function () {
-        if (recargado) return;
-        recargado = true;
-        location.reload();
+        LP.ui.toast(LP.t("sw.nueva"), {
+          tipo: "info",
+          grupo: "sw-nueva",
+          fijo: true,
+          accion: {
+            texto: LP.t("sw.recargar"),
+            fn: function () {
+              location.reload();
+            },
+          },
+        });
       });
     }
     navigator.serviceWorker

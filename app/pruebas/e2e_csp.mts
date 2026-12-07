@@ -286,6 +286,26 @@ async function correr(): Promise<void> {
       consola.splice(antes); // offline the browser warns about the connections it could not open: not a violation
       paso("Service worker: se registra bajo la CSP, precarga, controla la página y la app abre sin internet");
 
+      // ---- 3b) a new service worker version taking control must NOT reload the page: it offers a persistent Reload toast ----
+      await pg.evaluate(() => {
+        (window as any).__marcaSinRecarga = 1;
+        navigator.serviceWorker.dispatchEvent(new Event("controllerchange"));
+      });
+      await pg.waitForSelector("#toasts .toast-accion", { timeout: 5000 });
+      const etiquetas = await pg.evaluate(() => ({
+        texto: document.querySelector("#toasts .toast-texto")?.textContent,
+        accion: document.querySelector("#toasts .toast-accion")?.textContent,
+        esperado: [LP.t("sw.nueva"), LP.t("sw.recargar")],
+      }));
+      assert.deepEqual([etiquetas.texto, etiquetas.accion], etiquetas.esperado, JSON.stringify(etiquetas));
+      await pg.waitForTimeout(8000); // longer than any timed toast lasts: it stays, and the page was not reloaded
+      assert.equal(await pg.evaluate(() => (window as any).__marcaSinRecarga), 1, "the page reloaded by itself");
+      assert.equal(await pg.locator("#toasts .toast-accion").count(), 1, "the update toast went away by itself");
+      await pg.click("#toasts .toast-accion");
+      await pg.waitForFunction(() => !(window as any).__marcaSinRecarga, undefined, { timeout: 10000 });
+      await pg.waitForSelector("body.listo");
+      paso("Nueva versión del service worker: no recarga sola; el aviso fijo ofrece Reload y solo al pulsarlo recarga");
+
       // ---- 4) product with own photo + reference photo ----
       const pid: string = await pg.evaluate(
         () =>

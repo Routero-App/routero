@@ -2487,6 +2487,8 @@ LP.i18n.registrar("en", "English", {
   "ayuda.margen.c":
     'The "Use suggested price" button in the Catalog (Price = Cost + this margin). It does not change prices you already set.',
   "toast.cerrar": "Dismiss notification",
+  "sw.nueva": "A new version of Routero is available.",
+  "sw.recargar": "Reload",
   "guia.inicio.titulo": "Getting started",
   "guia.inicio.progreso": "{hechos} of {total} done",
   "guia.inicio.ocultar": "Hide",

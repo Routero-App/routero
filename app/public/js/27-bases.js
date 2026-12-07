@@ -235,64 +235,60 @@ LP.bases = (function () {
   }
 
   /* ---------------- Configuración → Bases ---------------- */
-  function filaHtml(b, i) {
+  /** Small DOM helper: element with class, attributes (name → value) and children (nodes or text). */
+  function nodo(tag, clase, attrs, hijos) {
+    var e = document.createElement(tag);
+    if (clase) e.className = clase;
+    Object.keys(attrs || {}).forEach(function (k) {
+      e.setAttribute(k, String(attrs[k]));
+    });
+    e.append.apply(e, hijos || []);
+    return e;
+  }
+  function filaDom(b, i) {
     var T = b.tipos || [];
     function chk(id, etq, on) {
-      return (
-        '<label class="fila" style="gap:6px"><input type="checkbox" id="' +
-        id +
-        i +
-        '"' +
-        (on ? " checked" : "") +
-        "> <span>" +
-        esc(etq) +
-        "</span></label>"
-      );
+      var cb = nodo("input", "", { type: "checkbox", id: id + i }),
+        fila = nodo("label", "fila", {}, [cb, " ", nodo("span", "", {}, [etq])]);
+      if (on) cb.setAttribute("checked", "");
+      fila.style.gap = "6px";
+      return fila;
     }
     function campo(id, etq, val, extra) {
-      return (
-        '<div class="campo"><label for="' +
-        id +
-        i +
-        '">' +
-        esc(etq) +
-        '</label><input id="' +
-        id +
-        i +
-        '" class="entrada" value="' +
-        esc(val) +
-        '"' +
-        (extra || "") +
-        "></div>"
-      );
+      var attrs = Object.assign({ id: id + i, value: val }, extra);
+      return nodo("div", "campo", {}, [nodo("label", "", { for: id + i }, [etq]), nodo("input", "entrada", attrs)]);
     }
-    return (
-      '<div class="tarjeta" data-base="' +
-      i +
-      '" data-id="' +
-      esc(b.id) +
-      '"><div class="rejilla r2">' +
-      campo("bs-n", t("bases.nombre"), b.nombre, ' maxlength="' + MAX.nombre + '"') +
-      campo("bs-d", t("bases.direccion"), b.direccion, ' maxlength="' + MAX.direccion + '" autocomplete="off"') +
-      "</div>" +
-      campo("bs-t", t("bases.notas"), b.notas, ' maxlength="' + MAX.notas + '"') +
-      '<div class="fila mt-s" style="flex-wrap:wrap;gap:14px">' +
-      chk("bs-ts", tt("bases.tipoSalida"), T.indexOf("salida") >= 0) +
-      chk("bs-te", tt("bases.tipoEstac"), T.indexOf("estacionamiento") >= 0) +
-      "</div>" +
-      '<div class="fila mt-s" style="flex-wrap:wrap;gap:14px">' +
-      chk("bs-ds", t("bases.defSalida"), b.defectoSalida) +
-      chk("bs-de", t("bases.defEstac"), b.defectoEstacionamiento) +
-      chk("bs-a", t("bases.activa"), b.activo !== false) +
-      "</div>" +
-      '<div class="rejilla r2 mt-s">' +
-      campo("bs-la", t("bases.lat"), b.lat === null || b.lat === undefined ? "" : b.lat, ' inputmode="decimal"') +
-      campo("bs-lo", t("bases.lng"), b.lng === null || b.lng === undefined ? "" : b.lng, ' inputmode="decimal"') +
-      "</div>" +
-      '<p class="sub">' +
-      esc(t("bases.ayudaCoord")) +
-      '</p><p class="rojo" data-error role="alert"></p></div>'
-    );
+    function fila(hijos) {
+      var f = nodo("div", "fila mt-s", {}, hijos);
+      f.style.flexWrap = "wrap";
+      f.style.gap = "14px";
+      return f;
+    }
+    function coord(v) {
+      return v === null || v === undefined ? "" : v;
+    }
+    return nodo("div", "tarjeta", { "data-base": i, "data-id": b.id }, [
+      nodo("div", "rejilla r2", {}, [
+        campo("bs-n", t("bases.nombre"), b.nombre, { maxlength: MAX.nombre }),
+        campo("bs-d", t("bases.direccion"), b.direccion, { maxlength: MAX.direccion, autocomplete: "off" }),
+      ]),
+      campo("bs-t", t("bases.notas"), b.notas, { maxlength: MAX.notas }),
+      fila([
+        chk("bs-ts", tt("bases.tipoSalida"), T.indexOf("salida") >= 0),
+        chk("bs-te", tt("bases.tipoEstac"), T.indexOf("estacionamiento") >= 0),
+      ]),
+      fila([
+        chk("bs-ds", t("bases.defSalida"), b.defectoSalida),
+        chk("bs-de", t("bases.defEstac"), b.defectoEstacionamiento),
+        chk("bs-a", t("bases.activa"), b.activo !== false),
+      ]),
+      nodo("div", "rejilla r2 mt-s", {}, [
+        campo("bs-la", t("bases.lat"), coord(b.lat), { inputmode: "decimal" }),
+        campo("bs-lo", t("bases.lng"), coord(b.lng), { inputmode: "decimal" }),
+      ]),
+      nodo("p", "sub", {}, [t("bases.ayudaCoord")]),
+      nodo("p", "rojo", { "data-error": "", role: "alert" }),
+    ]);
   }
   /** Lee las tarjetas del editor y devuelve { bases, errores } (errores = lista de textos). */
   function leerEditor(el, cfg) {
@@ -348,26 +344,25 @@ LP.bases = (function () {
   function pintar(el, alGuardar) {
     var D = LP.datos,
       ui = LP.ui,
-      IC = ui.IC || {},
       cfg = D.config(),
       borrador = lista(cfg).map(normalizar);
     function dibujar() {
-      el.innerHTML =
-        '<div class="tarjeta-cab"><div><h3>' +
-        esc(t("bases.titulo")) +
-        '</h3><p class="sub">' +
-        esc(tt("bases.subtitulo")) +
-        "</p></div></div>" +
-        (borrador.length ? "" : '<p class="sub" data-bases-vacio>' + esc(tt("bases.vacio")) + "</p>") +
-        '<div class="pila" id="bs-lista">' +
-        borrador.map(filaHtml).join("") +
-        "</div>" +
-        '<div class="grupo-botones mt" style="justify-content:flex-end"><button type="button" class="btn" data-bs-agregar>' +
-        (IC.mas || "") +
-        esc(t("bases.agregar")) +
-        '</button><button type="button" class="btn btn-primario" data-bs-guardar>' +
-        esc(t("bases.guardar")) +
-        "</button></div>";
+      var agregar = nodo("button", "btn", { type: "button", "data-bs-agregar": "" }, [
+          ui.iconoSvg([["path", { d: "M12 5v14M5 12h14" }]], 20),
+          t("bases.agregar"),
+        ]),
+        guardar = nodo("button", "btn btn-primario", { type: "button", "data-bs-guardar": "" }, [t("bases.guardar")]),
+        botones = nodo("div", "grupo-botones mt", {}, [agregar, guardar]),
+        pila = nodo("div", "pila", { id: "bs-lista" }, borrador.map(filaDom));
+      botones.style.justifyContent = "flex-end";
+      var partes = [
+        nodo("div", "tarjeta-cab", {}, [
+          nodo("div", "", {}, [nodo("h3", "", {}, [t("bases.titulo")]), nodo("p", "sub", {}, [tt("bases.subtitulo")])]),
+        ]),
+      ];
+      if (!borrador.length) partes.push(nodo("p", "sub", { "data-bases-vacio": "" }, [tt("bases.vacio")]));
+      partes.push(pila, botones);
+      el.replaceChildren.apply(el, partes);
       el.querySelector("[data-bs-agregar]").onclick = function () {
         var r = leerEditor(el, D.config());
         if (r.errores.length) {

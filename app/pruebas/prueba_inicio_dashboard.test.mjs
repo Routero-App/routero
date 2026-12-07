@@ -281,7 +281,7 @@ function cargarDashboard(opciones = {}) {
         ],
     },
     comun: {
-      bloquePrueba: () => "",
+      bloquePrueba: () => null,
       enlazarPrueba() {},
       etiquetaVariante: (va) => `${va.tamano || ""} ${va.sabor || ""}`.trim(),
     },

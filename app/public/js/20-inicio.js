@@ -1392,10 +1392,9 @@
       if (guiaInicio) el.appendChild(guiaInicio);
 
       // Bloque de datos de prueba / bienvenida de empresa vacía (si aplica)
-      var htmlPrueba = LP.comun && LP.comun.bloquePrueba ? LP.comun.bloquePrueba() : "";
-      if (htmlPrueba) {
-        var cajaPrueba = dom("div", { clase: "dash-prueba" });
-        cajaPrueba.innerHTML = htmlPrueba;
+      var bloquePrueba = LP.comun && LP.comun.bloquePrueba ? LP.comun.bloquePrueba() : null;
+      if (bloquePrueba) {
+        var cajaPrueba = dom("div", { clase: "dash-prueba" }, bloquePrueba);
         el.appendChild(cajaPrueba);
         LP.comun.enlazarPrueba(cajaPrueba);
       }

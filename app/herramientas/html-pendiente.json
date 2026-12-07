@@ -153,7 +153,7 @@
     },
     "app/public/js/27-bases.js": {
       "tipo": "deuda",
-      "cuenta": 41,
+      "cuenta": 17,
       "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
     },
     "app/public/js/27-pagos.js": {

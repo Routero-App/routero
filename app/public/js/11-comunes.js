@@ -813,23 +813,35 @@ LP.comun = (function () {
       ? ' <span class="insignia neutro" title="' + esc(LP.t("com.1k")) + '">' + LP.t("com.1l") + "</span>"
       : "";
   }
-  /** Inicio: "su empresa está vacía" (con el botón de material de prueba) o el aviso de que se está viendo material de prueba. Solo en empresas de Routero. */
+  /** Inicio: "su empresa está vacía" (con el botón de material de prueba) o el aviso de que se está viendo material de prueba. Solo en empresas de Routero. Devuelve el elemento, o null. */
   function bloquePrueba() {
     var D = LP.datos;
-    if (!D.empresaEspacio || !D.empresaEspacio() || (LP.permisos && !LP.permisos.puede("config:demo"))) return "";
+    if (!D.empresaEspacio || !D.empresaEspacio() || (LP.permisos && !LP.permisos.puede("config:demo"))) return null;
+    function crear(tag, clase, texto) {
+      var e = document.createElement(tag);
+      if (clase) e.className = Array.isArray(clase) ? clase.join(" ") : clase;
+      if (texto !== undefined) e.textContent = texto;
+      return e;
+    }
+    function boton(clase, accion, texto) {
+      var b = crear("button", clase, texto);
+      b.type = "button";
+      b.setAttribute("data-mp", accion);
+      return b;
+    }
     if (D.hayDemo()) {
-      return (
-        '<div class="aviso-caja aviso mb" id="mp-aviso">' +
-        LP.ui.IC.alerta +
-        '<span style="flex:1"><b>' +
-        LP.t("com.1m") +
-        "</b> " +
-        LP.t("com.1n") +
-        "</span>" +
-        '<button type="button" class="btn btn-chico" data-mp="borrar">' +
-        LP.t("com.1o") +
-        "</button></div>"
+      var aviso = crear("div", ["aviso-caja", "aviso", "mb"]),
+        texto = crear("span"),
+        negrita = crear("b", "", LP.t("com.1m"));
+      aviso.id = "mp-aviso";
+      texto.style.flex = "1";
+      texto.append(negrita, " " + LP.t("com.1n"));
+      aviso.append(
+        LP.ui.iconoSvg(LP.ui.FORMAS_TOAST.aviso, 20),
+        texto,
+        boton("btn btn-chico", "borrar", LP.t("com.1o"))
       );
+      return aviso;
     }
     var vacia =
       !D.productos().length &&
@@ -837,32 +849,20 @@ LP.comun = (function () {
       D.clientes().every(function (c) {
         return c.id === "CL-0000";
       });
-    if (!vacia) return "";
-    return (
-      '<div class="tarjeta mb" id="mp-vacia"><h3>' +
-      LP.t("com.1p") +
-      '</h3><p class="sub">' +
-      LP.t("com.1q") +
-      "</p>" +
-      '<div class="grupo-botones">' +
-      (LP.permisos.puede("catalogo:editar")
-        ? '<a class="btn btn-primario" href="#/catalogo/nuevo">' +
-          LP.t("com.1r") +
-          " " +
-          LP.util.esc(LP.voc("producto", { art: "un" })) +
-          "</a>"
-        : "") +
-      (LP.permisos.puede("clientes:editar")
-        ? '<a class="btn" href="#/clientes/nuevo">' +
-          LP.t("com.1r") +
-          " " +
-          LP.util.esc(LP.voc("cliente", { art: "un" })) +
-          "</a>"
-        : "") +
-      '<button type="button" class="btn" data-mp="cargar">' +
-      LP.t("com.1s") +
-      "</button></div></div>"
-    );
+    if (!vacia) return null;
+    var tarjeta = crear("div", "tarjeta mb"),
+      botones = crear("div", "grupo-botones");
+    function agregar(clase, href, voc) {
+      var a = crear("a", clase, LP.t("com.1r") + " " + LP.voc(voc, { art: "un" }));
+      a.setAttribute("href", href);
+      botones.appendChild(a);
+    }
+    tarjeta.id = "mp-vacia";
+    if (LP.permisos.puede("catalogo:editar")) agregar("btn btn-primario", "#/catalogo/nuevo", "producto");
+    if (LP.permisos.puede("clientes:editar")) agregar("btn", "#/clientes/nuevo", "cliente");
+    botones.appendChild(boton("btn", "cargar", LP.t("com.1s")));
+    tarjeta.append(crear("h3", "", LP.t("com.1p")), crear("p", "sub", LP.t("com.1q")), botones);
+    return tarjeta;
   }
   /** Acciones de los botones de bloquePrueba() y de Configuración. */
   function accionPrueba(que) {

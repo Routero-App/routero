@@ -1205,6 +1205,8 @@ LP.ui = (function () {
 
   return {
     IC: IC,
+    iconoSvg: iconoSvg,
+    FORMAS_TOAST: FORMAS_TOAST,
     al: al,
     modal: modal,
     ayuda: ayuda,

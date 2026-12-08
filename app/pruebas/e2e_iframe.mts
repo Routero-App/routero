@@ -106,7 +106,7 @@ async function main(): Promise<void> {
       pg.waitForEvent("download"),
       fr.locator("#sec-respaldo button[data-a=exportar]").click(),
     ]);
-    assert.ok(d.suggestedFilename().startsWith("la-popular-respaldo-"));
+    assert.ok(d.suggestedFilename().startsWith("ejemplo-respaldo-"));
     console.log("  4. Exportar respaldo descarga", d.suggestedFilename());
     ok = !errores.length;
     console.log("  5. Errores de consola:", errores.length, errores.slice(0, 3));

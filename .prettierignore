@@ -31,8 +31,9 @@ app/app-nativa/capturas/
 # --- Database: the consolidated schema (~324 KB) and the rest of supabase/ are not reformatted in this pass
 supabase/
 
-# --- Confidential pilot data
+# --- A company's data kept locally (ignored by Git) and the tests' invented company (generated; one long line per product)
 privado/
+app/pruebas/datos-prueba/
 
 # --- Archived documents stay as they were written
 docs/archivo/

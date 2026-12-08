@@ -972,7 +972,7 @@ LP.i18n.registrar("en", "English", {
   "cli.n": "E.g.: 10–11 a.m.",
   "cli.o": "Location",
   "cli.p": "Address",
-  "cli.q": "528 W Butler St",
+  "cli.q": "123 Main St",
   "cli.r": "ZIP code",
   "cli.s": "Delivery zone",
   "cli.t": "— Choose zone —",

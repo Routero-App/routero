@@ -201,7 +201,7 @@ async function main() {
             im.archivo.indexOf("datos-empresas/la-popular/") === 0
               ? path.join(
                   raiz,
-                  "../privado/la-popular/datos-empresas",
+                  "pruebas/datos-prueba/datos-empresas",
                   im.archivo.slice("datos-empresas/la-popular/".length)
                 )
               : path.join(raiz, "public", im.archivo)

@@ -13,7 +13,7 @@ import { expect } from "@playwright/test";
 import { rutaIndex } from "./ayuda_pagina.mts";
 import { elegirMetodo, editarLinea } from "./pos_ayuda.mts";
 import { IDIOMA_ES } from "./idioma_es.mts";
-import { INIT as SEMILLA_REAL, rutasFotos } from "./semilla_la_popular.mts"; // the pilot's real catalog as fixture (privado/la-popular/)
+import { INIT as SEMILLA_REAL, rutasFotos } from "./semilla_la_popular.mts"; // the invented catalog as fixture (pruebas/datos-prueba/)
 
 declare const LP: any; // page global of the app
 
@@ -106,7 +106,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   await expect(pg.locator(".tarjeta", { hasText: "Precios especiales" })).toContainText("$15.00");
   await ir("pos/nueva");
   await pg.click("#pos-btn-cliente");
-  await pg.fill("#bc-q", "Olney");
+  await pg.fill("#bc-q", "Central");
   await pg.waitForTimeout(250);
   await modal().locator("[data-id]").first().click();
   await pg.fill("#pos-q", "coca cola latas 12 oz original");
@@ -121,7 +121,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   paso("Precio especial del cliente aplicado y marcado en el Punto de Venta");
 
   // 2) Quote → convert into a sale
-  const cot = await vender("Arabe", "cotizacion");
+  const cot = await vender("Café del Sur", "cotizacion");
   const v = await ev((id: string) => LP.datos.venta(id), cot);
   assert.ok(v["tipo"] === "cotizacion" && v["ticket"] === null && v["cotizacion"].startsWith("COT-"));
   assert.ok((await ev((v: string) => LP.datos.variante(v).variante.existencias, coca)) === 0);
@@ -175,7 +175,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   let csv =
     "Nombre,Dirección,Teléfono,CP,Zona,Último pedido,Días sin pedir,Día fijo,Estado,Frecuencia,Hora para llamar,Forma de contacto\n" +
     "Deli Nuevo,55 Oak St,2155550199,19120,norte,10/30/2026,13,Martes,Activo,Semanal,10 am,WhatsApp\n" +
-    "Pizzaria Olney,1624 W Olney Ave,,,Norte,,,,,,,\n" +
+    "Pizza Central,200 Oak Ave,,,Norte,,,,,,,\n" +
     ",Sin nombre,,,,,,,,,,\n";
   let ruta = `/tmp/clientes-${nombre}.csv`;
   fs.writeFileSync(ruta, csv, "utf8");
@@ -280,10 +280,10 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
 
   // 10) Change seller from the sidebar
   await pg.click("#vendedor-actual");
-  await modal().locator("[data-v='Danny']").click();
-  assert.ok((await ev(() => LP.datos.config().vendedorActual)) === "Danny");
-  await expect(pg.locator("#vendedor-actual")).toContainText("Danny");
-  paso("Vendedor actual cambiado a Danny");
+  await modal().locator("[data-v='Ana']").click();
+  assert.ok((await ev(() => LP.datos.config().vendedorActual)) === "Ana");
+  await expect(pg.locator("#vendedor-actual")).toContainText("Ana");
+  paso("Vendedor actual cambiado a Ana");
 
   // 11) Browser back button
   await ir("ventas");

@@ -14,7 +14,7 @@ import assert from "node:assert/strict";
 import { chromium, type Browser } from "playwright";
 import { rutaIndex } from "./ayuda_pagina.mts";
 import * as L from "./e2e_login.mts";
-import { INIT as SEMILLA_REAL, rutasFotos } from "./semilla_la_popular.mts"; // the pilot's real catalog as fixture (privado/la-popular/)
+import { INIT as SEMILLA_REAL, rutasFotos } from "./semilla_la_popular.mts"; // the invented catalog as fixture (pruebas/datos-prueba/)
 
 declare const LP: any; // page global of the app
 

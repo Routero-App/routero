@@ -29,8 +29,8 @@ indent_size = unset
 insert_final_newline = unset
 trim_trailing_whitespace = unset
 
-# Database and pilot data are outside the formatting pass; some of these files use CRLF
-[{supabase/**,privado/**}]
+# Database, local company data and the tests' invented company are outside the formatting pass; some of these files use CRLF
+[{supabase/**,privado/**,app/pruebas/datos-prueba/**}]
 end_of_line = unset
 indent_style = unset
 indent_size = unset

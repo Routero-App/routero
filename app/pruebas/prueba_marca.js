@@ -40,7 +40,7 @@ function contexto(op) {
   require("./ayuda_i18n").preparar(ctx);
   [
     "public/js/02-util.js",
-    "../privado/la-popular/00-datos-semilla.js",
+    "pruebas/datos-prueba/00-datos-semilla.js",
     "public/js/01-almacen.js",
     "public/js/05-marca.js",
   ].forEach(function (f) {
@@ -55,15 +55,15 @@ prueba("La Popular existente: completarConfig deja la marca igual a lo que estab
     var m = LP.datos.config().marca;
     igual(
       [m.nombre, m.nombreCorto, m.eslogan, m.colorPrincipal, m.colorAcento],
-      ["La Popular Distribuidora", "La Popular", "Distribuidor mayorista", "#12263F", "#F0761E"]
+      ["Ejemplo Distribuidora", "Ejemplo", "Distribuidor mayorista", "#12263F", "#F0761E"]
     );
     igual(
       [m.telefono, m.email, m.ciudad, m.estado, m.logo, m.logoEnRecibo],
-      ["267 304 3650", "thepopulardistributor@gmail.com", "Philadelphia", "PA", "", false]
+      ["555 010 0100", "ventas@distribuidora.example", "Philadelphia", "PA", "", false]
     );
     cierto(LP.datos.productos().length > 100, "catálogo de La Popular intacto");
     cierto(!LP.datos.asistentePendiente(), "sin asistente");
-    igual(LP.marca.titulo(LP.datos.config()), "La Popular · Ventas");
+    igual(LP.marca.titulo(LP.datos.config()), "Ejemplo · Ventas");
   });
 });
 prueba("Instalación nueva y vacía: sin catálogo ni datos de La Popular, con asistente pendiente", function () {

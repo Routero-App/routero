@@ -11,8 +11,7 @@
    Cada entrada
      nombre    identificador corto: sale en la lista y es el nombre de su registro
      tipo      "node" (solo Node) · "navegador" (Node + Playwright + Chrome; TypeScript .mts) · "visual" · "sql"
-     cmd       el comando, desde la raíz del repositorio. Solo fotos-emparejar sigue en Python (prueba una herramienta en Python, sin
-               dependencias): su "python" se cambia por el intérprete de la variable PYTHON (python3)
+     cmd       el comando, desde la raíz del repositorio
      humo      true = también va en el grupo humo. `cmdHumo` es el comando reducido para ese grupo (un solo modo) cuando existe
      arma      true = la prueba vuelve a armar out/ o dist/: corre siempre sola, nunca a la vez que otra
      cubre     qué protege, en una línea
@@ -31,13 +30,6 @@ module.exports = [
     humo: true,
     cmd: "node venta/pruebas/correr.js",
     cubre: "Pruebas de Node de la web de venta (contenido y caché del sitio)",
-  },
-  {
-    nombre: "piloto-catalogo",
-    tipo: "node",
-    humo: true,
-    cmd: "node privado/la-popular/pruebas/prueba_catalogo.js",
-    cubre: "Catálogo semilla contra la hoja de precios real del piloto (datos privados)",
   },
 
   /* ---- Navegador: humo (cada PR) ---- */
@@ -265,12 +257,6 @@ module.exports = [
     tipo: "navegador",
     cmd: P + "e2e_importar.mts",
     cubre: "Importar clientes y productos desde CSV",
-  },
-  {
-    nombre: "fotos-emparejar",
-    tipo: "navegador",
-    cmd: "python privado/la-popular/pruebas/prueba_emparejar.py",
-    cubre: "Lógica de emparejamiento de fotos del piloto (sin navegador)",
   },
   {
     nombre: "fotos",

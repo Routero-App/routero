@@ -15,8 +15,7 @@
      --sin-armar          no correr `node build.js` antes de los recorridos de navegador (ya está armado)
 
    Qué hay en cada grupo: pruebas/grupos.js. Los recorridos de navegador son TypeScript (.mts) que Node corre directamente, con
-   Playwright (npm ci en app/ y venta/) y Google Chrome. Solo fotos-emparejar usa Python 3 (sin paquetes): su intérprete se
-   elige con la variable PYTHON (por omisión python3). */
+   Playwright (npm ci en app/ y venta/) y Google Chrome. */
 "use strict";
 var fs = require("fs"),
   os = require("os"),
@@ -123,9 +122,6 @@ function entradasDe(grupo, solo) {
       return Object.assign({}, e, { cmd: grupo === "humo" && e.cmdHumo ? e.cmdHumo : e.cmd });
     });
 }
-function comando(cmd) {
-  return cmd.replace(/^python /, (process.env.PYTHON || "python3") + " ");
-}
 function segundos(ms) {
   return (ms / 1000).toFixed(1) + " s";
 }
@@ -135,7 +131,7 @@ function correrComando(cmd, registro) {
   return new Promise(function (resolver) {
     var t0 = Date.now(),
       trozos = [];
-    var h = cp.spawn(comando(cmd), { cwd: REPO, shell: true, env: process.env });
+    var h = cp.spawn(cmd, { cwd: REPO, shell: true, env: process.env });
     h.stdout.on("data", function (d) {
       trozos.push(d);
     });

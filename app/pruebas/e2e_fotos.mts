@@ -23,7 +23,7 @@ import { chromium, type Browser, type BrowserContext, type Page } from "playwrig
 import { expect } from "@playwright/test";
 import { IDIOMA_ES } from "./idioma_es.mts";
 import { servidorEstatico } from "./ayuda_servidor.mts";
-import { INIT as SEMILLA_REAL, fotoPrivada } from "./semilla_la_popular.mts"; // the pilot's real catalog as fixture (privado/la-popular/)
+import { INIT as SEMILLA_REAL, fotoPrivada } from "./semilla_la_popular.mts"; // the invented catalog as fixture (pruebas/datos-prueba/)
 
 declare const LP: any; // page global of the app
 
@@ -336,7 +336,7 @@ async function main(): Promise<void> {
   const r = spawnSync("node", ["build.js"], { cwd: RAIZ, encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "fotos-"));
-  // the pilot's reference photos are not in any build: served from privado/la-popular/ as the seed fixture expects
+  // the fixture's reference photos are not in any build: served from pruebas/datos-prueba/ as the seed fixture expects
   const { puerto, cerrar } = await servidorEstatico(SITIO, fotoPrivada);
   let fallas = 0;
   try {

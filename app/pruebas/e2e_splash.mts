@@ -12,7 +12,7 @@ import { chromium, type Browser, type BrowserContext, type Page } from "playwrig
 import { expect } from "@playwright/test";
 import { rutaIndex } from "./ayuda_pagina.mts";
 import { IDIOMA_ES } from "./idioma_es.mts";
-import { INIT as SEMILLA_REAL, rutasFotos } from "./semilla_la_popular.mts"; // the pilot's real catalog as fixture (privado/la-popular/)
+import { INIT as SEMILLA_REAL, rutasFotos } from "./semilla_la_popular.mts"; // the invented catalog as fixture (pruebas/datos-prueba/)
 import * as L from "./e2e_login.mts";
 
 const RAIZ = path.resolve(import.meta.dirname, "..");

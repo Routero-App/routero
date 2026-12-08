@@ -71,7 +71,7 @@ function mundo(sesion) {
     vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f });
   }
   cargar("public/js/02-util.js");
-  cargar("../privado/la-popular/00-datos-semilla.js");
+  cargar("pruebas/datos-prueba/00-datos-semilla.js");
   cargar("public/js/00-datos-ejemplo.js");
   cargar("public/js/01-almacen.js");
   var s = sesion
@@ -552,7 +552,7 @@ prueba("Modo local (sin sesiÃ³n): semilla de La Popular en memoria y demostraciÃ
   assert.equal(D.empresaEspacio(), null);
   assert.ok(D.productos().length > 200);
   assert.ok(clientesReales(D).length > 0);
-  assert.equal(D.config().empresa.nombre, "La Popular Distribuidora");
+  assert.equal(D.config().empresa.nombre, "Ejemplo Distribuidora");
   assert.equal(D.config().numeracion.proximoTicket, 25370);
   assert.ok(D.config().camiones.length >= 2);
   assert.equal(D.config().pedidoMinimoCajas, 30);

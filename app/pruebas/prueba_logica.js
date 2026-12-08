@@ -48,7 +48,7 @@ function nuevoContexto(semillaMod) {
   ctx.LP_SIN_ASISTENTE = true;
   vm.createContext(ctx);
   require("./ayuda_i18n").preparar(ctx);
-  ["public/js/02-util.js", "../privado/la-popular/00-datos-semilla.js"].forEach(function (f) {
+  ["public/js/02-util.js", "pruebas/datos-prueba/00-datos-semilla.js"].forEach(function (f) {
     vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f });
   });
   if (semillaMod) semillaMod(ctx.LP.semilla);
@@ -137,15 +137,15 @@ prueba("proximoDiaHabil(): días de reparto configurables y salvaguarda", functi
 prueba("formatoTelefono() y búsqueda sin acentos", function () {
   var U = nuevoContexto().util;
   igual(U.formatoTelefono("(215) 555 0142"), "215-555-0142");
-  igual(U.formatoTelefono("+1 267 304 3650"), "267-304-3650");
+  igual(U.formatoTelefono("+1 555 010 0100"), "555-010-0100");
   cierto(U.coincide("Público en general", "publico GENERAL"));
-  cierto(!U.coincide("Arabe", "pizza"));
+  cierto(!U.coincide("Café del Sur", "pizza"));
 });
 prueba("CSV: escribir y leer con comas, comillas y saltos", function () {
   var U = nuevoContexto().util;
   var filas = [
     ["Nombre", "Dirección"],
-    ['Pizza "Sol", Inc', "528 W Butler St\nPiso 2"],
+    ['Pizza "Sol", Inc', "100 Main St\nPiso 2"],
     ["Á", ""],
   ];
   var txt = U.escribirCSV(filas);
@@ -169,7 +169,7 @@ prueba("CSV: una celda que empieza con = + - @ no se ejecuta como fórmula (segu
   // lo normal no cambia: números, negativos, teléfonos con +, texto con = en medio
   igual(celda("-5"), "-5");
   igual(celda("-12.50"), "-12.50");
-  igual(celda("+1 267-304-3650"), "+1 267-304-3650");
+  igual(celda("+1 555-010-0100"), "+1 555-010-0100");
   igual(celda("(215) 555-0142"), "(215) 555-0142");
   igual(celda("Pizza = rica"), "Pizza = rica");
   igual(celda("Café -Sol"), "Café -Sol");
@@ -242,7 +242,7 @@ prueba("Venta: ticket 25370 → 25371, invoice, inventario y pago parcial", func
   return D.iniciar().then(function () {
     var coca = varDe(LP, "Coca-Cola"),
       takis = varDe(LP, "Takis");
-    D.recibirMercancia([{ varianteId: coca.v.id, cajas: 50 }], "Sun Wholesale, carrito #1");
+    D.recibirMercancia([{ varianteId: coca.v.id, cajas: 50 }], "Proveedor Ejemplo, carrito #1");
     igual(coca.v.existencias, 50);
     // (cambio de diseño) solo avisa negativo si la variante ya tuvo inventario cargado: se carga 1 caja de Takis
     D.recibirMercancia([{ varianteId: takis.v.id, cajas: 1 }], "");
@@ -663,7 +663,7 @@ prueba("Inventario: entrada suma, venta resta, movimientos registrados con tipo"
         { varianteId: coca.v.id, cajas: 15 },
         { varianteId: coca.v.id, cajas: 5 },
       ],
-      "Sun Wholesale, carrito #9"
+      "Proveedor Ejemplo, carrito #9"
     );
     igual(coca.v.existencias, 20);
     D.registrarVenta({ tipo: "venta", clienteId: "CL-1000", lineas: [linea(LP, coca, 6)] }, { metodo: "Crédito" });

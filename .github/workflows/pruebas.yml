@@ -79,11 +79,10 @@ jobs:
           npm run typecheck:runtime
           npm run typecheck:pruebas
           npm run format:check
-      - name: Pruebas de Node (app, web de venta y datos privados del piloto)
+      - name: Pruebas de Node (app y web de venta)
         run: |
           node app/pruebas/correr.js
           node venta/pruebas/correr.js
-          node privado/la-popular/pruebas/prueba_catalogo.js
       - name: Armar el sitio local (sin variables, inicio de sesión apagado) y comprobar la semilla neutra
         run: |
           env -u ROUTERO_SUPABASE_URL -u ROUTERO_SUPABASE_KEY node app/build.js

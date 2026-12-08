@@ -14,7 +14,7 @@ import { chromium, type Browser, type BrowserContext, type Page } from "playwrig
 import { IDIOMA_ES } from "./idioma_es.mts";
 import { servidorEstatico } from "./ayuda_servidor.mts";
 import { rutaIndex, RAIZ_INDEX } from "./ayuda_pagina.mts";
-import { INIT as SEMILLA_REAL, rutasFotos } from "./semilla_la_popular.mts"; // the pilot's real catalog as fixture (privado/la-popular/)
+import { INIT as SEMILLA_REAL, rutasFotos } from "./semilla_la_popular.mts"; // the invented catalog as fixture (pruebas/datos-prueba/)
 
 declare const LP: any; // page global of the app
 declare const lsrv: any; // in-memory fake Supabase state (window.lsrv, set by SETUP)
@@ -150,7 +150,7 @@ const VENTA = {
   tipo: "venta",
   ticket: 1,
   fecha: "2026-12-05T10:00:00",
-  cliente: { nombre: "Chicho" },
+  cliente: { nombre: "Cafetería Aurora" },
   lineas: [{ descripcion: "A", cajas: 1, precio: 100, unidades: 1 }],
   subtotal: 100,
   total: 100,

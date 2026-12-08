@@ -157,7 +157,7 @@ const FUENTES_WOFF2 = /^fonts\/[a-z0-9-]+\.woff2$/;
 const LICENCIAS_FUENTES = ["fonts/LICENSE-bricolage-grotesque.txt", "fonts/LICENSE-ibm-plex-mono.txt"];
 // Source files that must never be published on their own (they only exist inside the compiled bundle)
 const FUENTES_OCULTAS = /^js\/(routero-config|99-arranque|00-datos-semilla)\.js$/;
-// A customer record other than the generic "Público en general" (CL-0000): the pilot's customers live only in privado/
+// A customer record other than the generic "Público en general" (CL-0000): no real customer may be published
 const FICHA_CLIENTE = /["']?id["']?\s*:\s*["']CL-(?!0000["'])\d+["']/;
 
 function revisarSitio(carpeta) {
@@ -169,7 +169,7 @@ function revisarSitio(carpeta) {
     // S-12: los datos de empresas reales (La Popular y cualquier otra carpeta de datos-empresas/) son confidenciales y no se publican
     if (/(^|\/)datos-empresas(\/|$)|la-popular/i.test(f))
       mal.push(
-        "datos de una empresa real en lo publicado (datos-empresas/ no se publica; las fotos de referencia viven en privado/la-popular/): " +
+        "datos de una empresa real en lo publicado (datos-empresas/ no se publica; las fotos de referencia de las pruebas viven en pruebas/datos-prueba/): " +
           f
       );
     else if (!TOPE.includes(top)) mal.push("archivo no permitido en lo publicado: " + f);
@@ -277,7 +277,7 @@ function revisarSitio(carpeta) {
     if (/\.js$/.test(f) && FICHA_CLIENTE.test(t))
       mal.push(
         f +
-          ": ficha de cliente en lo publicado (la semilla publicada es la neutra; los clientes del piloto viven en privado/): " +
+          ": ficha de cliente en lo publicado (la semilla publicada es la neutra): " +
           (FICHA_CLIENTE.exec(t) || [])[0]
       );
     if (/[#@]\s*sourceMappingURL\s*=/.test(t)) mal.push(f + ": referencia a un source map");

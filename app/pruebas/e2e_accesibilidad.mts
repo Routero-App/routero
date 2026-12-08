@@ -21,7 +21,7 @@ import { expect } from "@playwright/test";
 import { rutaIndex } from "./ayuda_pagina.mts";
 import * as L from "./e2e_login.mts";
 import { Falso as FalsoCuenta } from "./e2e_eliminar_cuenta.mts";
-import { INIT as SEMILLA_REAL, rutasFotos } from "./semilla_la_popular.mts"; // the pilot's real catalog as fixture (privado/la-popular/)
+import { INIT as SEMILLA_REAL, rutasFotos } from "./semilla_la_popular.mts"; // the invented catalog as fixture (pruebas/datos-prueba/)
 
 declare const LP: any; // page global of the app
 declare const axe: any; // injected axe-core

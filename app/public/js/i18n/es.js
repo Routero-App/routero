@@ -978,7 +978,7 @@ LP.i18n.registrar("es", "Español", {
   "cli.n": "Ej.: 10–11 a.m.",
   "cli.o": "Ubicación",
   "cli.p": "Dirección",
-  "cli.q": "528 W Butler St",
+  "cli.q": "123 Main St",
   "cli.r": "Código postal",
   "cli.s": "Zona de reparto",
   "cli.t": "— Elegir zona —",

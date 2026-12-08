@@ -23,8 +23,8 @@
 
    Client configuration: js/routero-config.js in the repository carries no URL or key. The build replaces
    it with the configuration generated from ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY (herramientas/config-entorno.js); with
-   ROUTERO_PUBLICO=1 (publishing build) both variables are required. Nothing outside app/ is read: confidential pilot data
-   (privado/) never enters a build.
+   ROUTERO_PUBLICO=1 (publishing build) both variables are required. Nothing outside app/ is read, and nothing
+   from pruebas/ (the tests' invented company) enters a build. A real company's data never goes in this repository.
 
    Next.js (Nov 27 2026): the page is no longer a hand-written app/index.html. It is rendered by Next.js (src/pages/_document.tsx,
    script order in src/shell/scripts.ts) into out/ together with a copy of public/ (herramientas/render-next.js, run first here).
@@ -702,7 +702,7 @@ function verificarSemillaNeutra() {
     throw new Error(
       "js/00-datos-semilla.js no es la semilla neutra (" +
         mal.join(", ") +
-        "): los datos reales viven en privado/la-popular/ y no se publican"
+        "): los datos reales de una empresa no van en el repositorio ni se publican"
     );
 }
 

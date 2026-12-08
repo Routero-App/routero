@@ -1,11 +1,11 @@
 /* =====================================================================
    pruebas/prueba_genericos.js — Guarda: nada de lo genérico depende de una empresa
    Routero se vende a 50+ empresas. El código genérico (public/js/, public/css/, public/sw.js y la página renderizada out/index.html, que sale de src/) no puede nombrar a La Popular ni traer
-   palabras del negocio de una empresa concreta. Lo de cada empresa vive en privado/<empresa>/ (datos reales) y en la semilla.
+   palabras del negocio de una empresa concreta. Los datos reales de una empresa no van en este repositorio; las pruebas usan una empresa inventada (pruebas/datos-prueba/).
    Falla si aparece alguna de las cadenas de PROHIBIDAS en un archivo genérico (los comentarios no cuentan).
 
    LISTA PERMITIDA (lo único que se salta, y por qué):
-     - public/js/00-datos-semilla.js ........ datos de arranque de la empresa piloto (la semilla del código es neutra; la real la genera privado/la-popular/herramientas/generar-semilla.js)
+     - public/js/00-datos-semilla.js ........ datos de arranque de la empresa piloto (la semilla del código es neutra)
      - public/js/vendor/ .................... librerías de terceros
      - public/js/routero-config.js ... configuración del despliegue
      - los identificadores de almacenamiento "lapopular:" / "lapopular-" / indexedDB "lapopular": nombres técnicos heredados

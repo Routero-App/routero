@@ -8,7 +8,7 @@ ctx.window = ctx;
 ctx.LP_SIN_ASISTENTE = true;
 vm.createContext(ctx);
 require("./ayuda_i18n").preparar(ctx);
-["public/js/02-util.js", "../privado/la-popular/00-datos-semilla.js", "public/js/01-almacen.js"].forEach(function (f) {
+["public/js/02-util.js", "pruebas/datos-prueba/00-datos-semilla.js", "public/js/01-almacen.js"].forEach(function (f) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, "..", f), "utf8"), ctx);
 });
 (async function () {

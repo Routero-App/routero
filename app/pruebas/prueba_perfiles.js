@@ -53,7 +53,7 @@ async function mundo() {
   require("./ayuda_i18n").preparar(ctx);
   [
     "public/js/02-util.js",
-    "../privado/la-popular/00-datos-semilla.js",
+    "pruebas/datos-prueba/00-datos-semilla.js",
     "public/js/01-almacen.js",
     "public/js/06-permisos.js",
   ].forEach(function (f) {

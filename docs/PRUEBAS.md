@@ -35,8 +35,6 @@ node pruebas/e2e_sitio_venta.mts           # ~1 min
 
 # desde la raíz
 PGTZ=UTC PGURL=postgres://postgres:CLAVE@localhost:5432 bash supabase/pruebas/sql.sh    # ~4 min
-node privado/la-popular/pruebas/prueba_catalogo.js
-python3 privado/la-popular/pruebas/prueba_emparejar.py
 ```
 
 Cada archivo es un programa independiente: imprime `✓` o `✗` por comprobación y termina con código distinto de 0 si algo falla.
@@ -110,10 +108,11 @@ Estas pruebas son las que protegen las reglas de acceso de Supabase. No se quita
 | `prueba_sitio_cache.js`   | El CSS cambia de dirección cuando cambia su contenido                                                    |
 | `e2e_sitio_venta.mts`     | Las 40 páginas: enlaces, botones hacia la app, axe-core, 360 px sin desborde, 0 peticiones externas, CSP |
 
-## 7. Datos del piloto (`privado/la-popular/pruebas/`)
+## 7. Empresa de prueba (`app/pruebas/datos-prueba/`)
 
-`prueba_catalogo.js` (el catálogo real) y `prueba_emparejar.py` (el emparejamiento de fotos). Usan datos confidenciales que no se
-publican.
+Una empresa INVENTADA con la forma de una distribuidora real: `00-datos-semilla.js` (282 productos, 811 presentaciones, 8 clientes,
+precios inventados) y sus fotos de referencia (`datos-empresas/`). Las pruebas de Node la cargan y las de Chrome la inyectan con
+`semilla_la_popular.mts`. Ningún build la lee. Los datos reales de una empresa no van en este repositorio.
 
 ## 8. Fallos conocidos
 

@@ -9,7 +9,7 @@ import { expect } from "@playwright/test";
 import { rutaIndex } from "./ayuda_pagina.mts";
 import { elegirMetodo } from "./pos_ayuda.mts";
 import * as L from "./e2e_login.mts";
-import { INIT as SEMILLA_REAL, rutasFotos } from "./semilla_la_popular.mts"; // the pilot's real catalog as fixture (privado/la-popular/)
+import { INIT as SEMILLA_REAL, rutasFotos } from "./semilla_la_popular.mts"; // the invented catalog as fixture (pruebas/datos-prueba/)
 
 declare const LP: any; // page global of the app
 
@@ -188,7 +188,7 @@ async function recorridoIngles(nav: Browser, url: string, ancho: number, paso: P
     await pg.fill("#bc-q", "zzzz");
     await pg.waitForTimeout(200);
     await ver("pos-buscar-cliente-vacio");
-    await pg.fill("#bc-q", "Pizzaria");
+    await pg.fill("#bc-q", "Pizza");
     await pg.waitForTimeout(200);
     await modal().locator("[data-id]").first().click();
     for (const q of ["coca", "pepsi"]) {

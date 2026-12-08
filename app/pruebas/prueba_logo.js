@@ -230,7 +230,7 @@ prueba(
       tipo: "venta",
       ticket: 1,
       fecha: "2026-12-05T10:00:00",
-      cliente: { nombre: "Chicho" },
+      cliente: { nombre: "Cafetería Aurora" },
       lineas: [{ descripcion: "A", cajas: 1, precio: 100, unidades: 1 }],
       subtotal: 100,
       total: 100,
@@ -273,7 +273,7 @@ function almacen() {
   vm.createContext(ctx);
   require("./ayuda_i18n").preparar(ctx);
   ctx.LP_SIN_ASISTENTE = true;
-  ["public/js/02-util.js", "../privado/la-popular/00-datos-semilla.js", "public/js/01-almacen.js"].forEach(
+  ["public/js/02-util.js", "pruebas/datos-prueba/00-datos-semilla.js", "public/js/01-almacen.js"].forEach(
     function (f) {
       vm.runInContext(leer(f), ctx, { filename: f });
     }

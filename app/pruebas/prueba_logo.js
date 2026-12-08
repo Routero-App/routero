@@ -273,11 +273,9 @@ function almacen() {
   vm.createContext(ctx);
   require("./ayuda_i18n").preparar(ctx);
   ctx.LP_SIN_ASISTENTE = true;
-  ["public/js/02-util.js", "pruebas/datos-prueba/00-datos-semilla.js", "public/js/01-almacen.js"].forEach(
-    function (f) {
-      vm.runInContext(leer(f), ctx, { filename: f });
-    }
-  );
+  ["public/js/02-util.js", "pruebas/datos-prueba/00-datos-semilla.js", "public/js/01-almacen.js"].forEach(function (f) {
+    vm.runInContext(leer(f), ctx, { filename: f });
+  });
   return ctx.LP;
 }
 prueba(

@@ -50,8 +50,7 @@ var CONFIG = {
     nombre: "Ejemplo Distribuidora",
     telefono: "555 010 0100",
     email: "ventas@distribuidora.example",
-    avisoLegal:
-      "Ejemplo Distribuidora is a test wholesale distributor. Customers are responsible for their own taxes.",
+    avisoLegal: "Ejemplo Distribuidora is a test wholesale distributor. Customers are responsible for their own taxes.",
     lineaSoda: ".5cents per Once",
     pie1: "Pay Your Taxes At www.phillybevtax.com",
     pie2: "¡Gracias por su compra!",

@@ -12,9 +12,6 @@ LP.legal = (function () {
   function listo() {
     return !!(LP.LEGALES && LP.LEGALES.config.publicado);
   }
-  function esc(s) {
-    return LP.util.esc(s);
-  }
   function documentos() {
     var d = LP.LEGALES.documentos;
     var r = {};
@@ -23,59 +20,51 @@ LP.legal = (function () {
     });
     return r;
   }
-  /** Links to the legal documents. conExportar: also the "Download my acceptances" button (Settings → About only; never on the
-      sign-in or loading screens). */
-  function enlacesHtml(conExportar) {
-    return (
-      '<nav class="legal-enlaces" aria-label="' +
-      esc(LP.t("leg.1")) +
-      '">' +
-      Object.keys(LP.LEGALES.documentos)
-        .map(function (k) {
-          return (
-            '<a href="legal/' +
-            k +
-            '.html" target="_blank" rel="noopener" data-legal-doc="' +
-            k +
-            '">' +
-            esc(LP.LEGALES.documentos[k].titulo) +
-            "</a>"
-          );
-        })
-        .join(" · ") +
-      "</nav>" +
-      (conExportar && LP.login && LP.login.sesion()
-        ? '<button type="button" class="btn" data-legal-exportar>' + LP.t("leg.2") + "</button>"
-        : "")
-    );
+  /** Element with attributes (true = present, empty value) and children (nodes or text). */
+  function el(tag, attrs, hijos) {
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (attrs[k] === true) e.setAttribute(k, "");
+      else if (attrs[k] !== false && attrs[k] !== null && attrs[k] !== undefined) e.setAttribute(k, String(attrs[k]));
+    });
+    (hijos || []).forEach(function (h) {
+      e.appendChild(typeof h === "string" ? document.createTextNode(h) : h);
+    });
+    return e;
   }
-  function casillasHtml(contexto, opcional) {
-    if (omitido()) return "";
-    return (
-      '<fieldset class="legal-casillas" data-legal-contexto="' +
-      esc(contexto) +
-      '"' +
-      (opcional ? ' data-legal-opcional="1"' : "") +
-      "><legend>" +
-      LP.t("leg.3") +
-      "</legend>" +
-      '<label class="casilla"><input type="checkbox" data-legal-terminos> <span>' +
-      LP.t("leg.4") +
-      ' <a href="legal/terminos.html" target="_blank" rel="noopener" data-legal-doc="terminos">' +
-      LP.t("leg.5") +
-      "</a>.</span></label>" +
-      '<label class="casilla"><input type="checkbox" data-legal-privacidad> <span>' +
-      LP.t("leg.6") +
-      ' <a href="legal/privacidad.html" target="_blank" rel="noopener" data-legal-doc="privacidad">' +
-      LP.t("leg.7") +
-      "</a>.</span></label>" +
-      '<p class="sub">' +
-      LP.t("leg.8") +
-      " " +
-      (opcional ? LP.t("leg.9") : LP.t("leg.a")) +
-      "</p>" +
-      (!listo() ? '<p class="legal-borrador">' + LP.t("leg.b") + "</p>" : "") +
-      '<p class="legal-error" role="alert"></p></fieldset>'
+  function enlaceDoc(k, texto) {
+    return el("a", { href: "legal/" + k + ".html", target: "_blank", rel: "noopener", "data-legal-doc": k }, [texto]);
+  }
+  /** Links to the legal documents, as nodes. conExportar: also the "Download my acceptances" button (Settings → About only; never on
+      the sign-in or loading screens). */
+  function enlaces(conExportar) {
+    var nav = el("nav", { class: "legal-enlaces", "aria-label": LP.t("leg.1") });
+    Object.keys(LP.LEGALES.documentos).forEach(function (k, i) {
+      if (i) nav.appendChild(document.createTextNode(" · "));
+      nav.appendChild(enlaceDoc(k, LP.LEGALES.documentos[k].titulo));
+    });
+    if (!(conExportar && LP.login && LP.login.sesion())) return [nav];
+    return [nav, el("button", { type: "button", class: "btn", "data-legal-exportar": true }, [LP.t("leg.2")])];
+  }
+  /** The two acceptance boxes (terms, privacy) for `contexto`, or null when legal acceptance is off. */
+  function casillas(contexto, opcional) {
+    if (omitido()) return null;
+    function casilla(attr, antes, doc, texto) {
+      var caja = el("input", { type: "checkbox" });
+      caja.setAttribute(attr, "");
+      return el("label", { class: "casilla" }, [caja, " ", el("span", {}, [antes + " ", enlaceDoc(doc, texto), "."])]);
+    }
+    return el(
+      "fieldset",
+      { class: "legal-casillas", "data-legal-contexto": contexto, "data-legal-opcional": opcional ? "1" : null },
+      [
+        el("legend", {}, [LP.t("leg.3")]),
+        casilla("data-legal-terminos", LP.t("leg.4"), "terminos", LP.t("leg.5")),
+        casilla("data-legal-privacidad", LP.t("leg.6"), "privacidad", LP.t("leg.7")),
+        el("p", { class: "sub" }, [LP.t("leg.8") + " " + (opcional ? LP.t("leg.9") : LP.t("leg.a"))]),
+      ]
+        .concat(!listo() ? [el("p", { class: "legal-borrador" }, [LP.t("leg.b")])] : [])
+        .concat([el("p", { class: "legal-error", role: "alert" })])
     );
   }
   function validar(el) {
@@ -145,16 +134,14 @@ LP.legal = (function () {
       caja.setAttribute("role", "dialog");
       caja.setAttribute("aria-modal", "true");
       caja.setAttribute("aria-label", LP.t("leg.f"));
-      caja.innerHTML =
-        '<section class="legal-caja"><h2>' +
-        LP.t("leg.g") +
-        "</h2>" +
-        casillasHtml("sesion") +
-        '<button type="button" class="btn btn-primario" data-legal-continuar>' +
-        LP.t("leg.h") +
-        '</button><button type="button" class="btn" data-legal-salir>' +
-        LP.t("leg.i") +
-        "</button></section>";
+      caja.appendChild(
+        el("section", { class: "legal-caja" }, [
+          el("h2", {}, [LP.t("leg.g")]),
+          casillas("sesion"),
+          el("button", { type: "button", class: "btn btn-primario", "data-legal-continuar": true }, [LP.t("leg.h")]),
+          el("button", { type: "button", class: "btn", "data-legal-salir": true }, [LP.t("leg.i")]),
+        ])
+      );
       document.body.appendChild(caja);
       caja.querySelector("[data-legal-salir]").onclick = function () {
         caja.remove();
@@ -434,8 +421,8 @@ LP.legal = (function () {
     });
   }
   return {
-    enlacesHtml: enlacesHtml,
-    casillasHtml: casillasHtml,
+    enlaces: enlaces,
+    casillas: casillas,
     validar: validar,
     metadatosRegistro: metadatosRegistro,
     antesDeSesion: antesDeSesion,

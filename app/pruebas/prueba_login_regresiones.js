@@ -9,66 +9,12 @@ var pausa = function () {
     setTimeout(ok, 5);
   });
 };
-function elemento() {
-  var el = {
-    hijos: {},
-    value: "",
-    addEventListener: function () {},
-    removeEventListener: function () {},
-    focus: function () {},
-    setAttribute: function () {},
-    getAttribute: function () {
-      return null;
-    },
-    closest: function () {
-      return null;
-    },
-    classList: { add: function () {}, remove: function () {}, toggle: function () {} },
-    querySelector: function (q) {
-      return this.hijos[q] || null;
-    },
-    querySelectorAll: function () {
-      return [];
-    },
-    appendChild: function (n) {
-      n.parentNode = this;
-      this.hijos["#" + n.id] = n;
-    },
-    insertBefore: function (n) {
-      n.parentNode = this;
-      if (n.id) this.hijos["#" + n.id] = n;
-    },
-    removeChild: function (n) {
-      delete this.hijos["#" + n.id];
-      n.parentNode = null;
-    },
-    nextSibling: null,
-  };
-  Object.defineProperty(el, "innerHTML", {
-    get: function () {
-      return this.html || "";
-    },
-    set: function (h) {
-      this.html = h;
-      this.hijos = {};
-      var re = /<[^>]*\bid="([^"]+)"[^>]*>/g,
-        m;
-      while ((m = re.exec(h))) {
-        var n = elemento(),
-          v = m[0].match(/value="([^"]*)"/);
-        n.value = v ? v[1] : "";
-        n.id = m[1];
-        n.parentNode = this;
-        this.hijos["#" + m[1]] = n;
-      }
-    },
-  });
-  return el;
-}
+var DOM = require("./ayuda_dom_falso"),
+  elemento = DOM.elemento;
 function mundo(opc) {
   opc = opc || {};
   var m = { guardado: opc.guardado || new Map(), rpc: [], sesiones: [], escuchas: [], correo: "uno@x.com" },
-    body = elemento();
+    body = elemento("body");
   m.sesion = { user: { id: opc.usuario || "u1", email: m.correo, user_metadata: {} } };
   var sb = {
     auth: {
@@ -141,14 +87,11 @@ function mundo(opc) {
     addEventListener: function (ev) {
       m.escuchas.push("window:" + ev);
     },
-    document: {
-      body: body,
-      createElement: elemento,
-      createElementNS: elemento,
+    document: Object.assign(DOM.documento(body), {
       addEventListener: function (ev) {
         m.escuchas.push("document:" + ev);
       },
-    },
+    }),
     ROUTERO: { url: "https://simulado.invalid", publishableKey: "fake" },
     supabase: {
       createClient: function () {

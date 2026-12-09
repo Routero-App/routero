@@ -1,4 +1,5 @@
 "use strict";
+var DOM = require("./ayuda_dom_falso");
 var fs = require("fs"),
   path = require("path"),
   vm = require("vm"),
@@ -20,7 +21,9 @@ async function main() {
     Date: Date,
     Promise: Promise,
     setTimeout: setTimeout,
-    document: { addEventListener: function () {} },
+    document: Object.assign(DOM.documento(DOM.elemento("body")), {
+      addEventListener: function () {},
+    }),
     LP: {
       util: {
         esc: function (s) {
@@ -72,7 +75,11 @@ async function main() {
     assert.equal(docs[k].sha256, crypto.createHash("sha256").update(docs[k].texto).digest("hex"));
   });
   var F = ctx.LP.legal,
-    html = F.casillasHtml("registro");
+    html = (function () {
+      var envoltura = DOM.elemento("div");
+      envoltura.appendChild(F.casillas("registro"));
+      return envoltura.innerHTML;
+    })();
   assert.equal((html.match(/type="checkbox"/g) || []).length, 2);
   assert(!/checked(?:\s|>)/.test(html));
   assert(html.includes('data-legal-doc="terminos"'));

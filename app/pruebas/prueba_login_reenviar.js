@@ -14,70 +14,12 @@ var pausa = function () {
 };
 
 /* Minimal DOM: every element with an id inside an innerHTML string becomes a node (searchable at any depth) with its inner text. */
-function elemento() {
-  var el = {
-    hijos: {},
-    value: "",
-    attrs: {},
-    textContent: "",
-    addEventListener: function () {},
-    removeEventListener: function () {},
-    focus: function () {},
-    setAttribute: function (k, v) {
-      this.attrs[k] = String(v);
-    },
-    getAttribute: function (k) {
-      return k in this.attrs ? this.attrs[k] : null;
-    },
-    closest: function () {
-      return null;
-    },
-    classList: { add: function () {}, remove: function () {}, toggle: function () {} },
-    querySelector: function (q) {
-      if (this.hijos[q]) return this.hijos[q];
-      for (var k in this.hijos) {
-        var r = this.hijos[k].querySelector(q);
-        if (r) return r;
-      }
-      return null;
-    },
-    querySelectorAll: function () {
-      return [];
-    },
-    appendChild: function (n) {
-      n.parentNode = this;
-      this.hijos["#" + n.id] = n;
-    },
-    removeChild: function (n) {
-      delete this.hijos["#" + n.id];
-      n.parentNode = null;
-    },
-  };
-  Object.defineProperty(el, "innerHTML", {
-    get: function () {
-      return this.html || "";
-    },
-    set: function (h) {
-      this.html = h;
-      this.hijos = {};
-      var re = /<[^>]*\bid="([^"]+)"[^>]*>([^<]*)/g,
-        m;
-      while ((m = re.exec(h))) {
-        var n = elemento(),
-          v = m[0].match(/value="([^"]*)"/);
-        n.value = v ? v[1] : "";
-        n.textContent = m[2];
-        n.parentNode = this;
-        this.hijos["#" + m[1]] = n;
-      }
-    },
-  });
-  return el;
-}
+var DOM = require("./ayuda_dom_falso"),
+  elemento = DOM.elemento;
 function mundo(opc) {
   opc = opc || {};
   var m = { guardado: new Map(), reenvios: [], t: 1000000, correo: "uno@x.com", resend: "ok" },
-    body = elemento();
+    body = elemento("body");
   m.sesion = null;
   var sb = {
     auth: {
@@ -171,7 +113,7 @@ function mundo(opc) {
         m.guardado.clear();
       },
     },
-    document: { body: body, createElement: elemento, createElementNS: elemento },
+    document: DOM.documento(body),
     ROUTERO: { url: "https://simulado.invalid", publishableKey: "fake" },
     supabase: {
       createClient: function () {

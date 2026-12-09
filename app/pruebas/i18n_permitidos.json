@@ -14,7 +14,7 @@
   "13-lista.js": ["<span class=\"sub\">SKU"],
   "14-asistente.js": ["Mi empresa", "\" autocomplete=\"off\" data-autofocus></div>"],
   "15-clave.js": ["/^(password|pokemon|chocolate) /"],
-  "15-login.js": ["<div class=\"login-caja\" role=\"main\"><div class=\"login-marca\">ROUTERO</div>"],
+  "15-login.js": ["opcion-grande lg-empresa"],
   "16-perfiles.js": ["disabled title=\"", "\" data-autofocus></div>"],
   "20-inicio.js": ["&hasta=", "Anulada"],
   "21-pos.js": [

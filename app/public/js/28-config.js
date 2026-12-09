@@ -1784,8 +1784,8 @@
         LP.t("login.29") +
         "</dt><dd>" +
         esc(cfg2.empresa.nombre) +
-        "</dd></dl>" +
-        (LP.legal ? LP.legal.enlacesHtml(true) : "");
+        "</dd></dl>";
+      if (LP.legal) el.append.apply(el, LP.legal.enlaces(true));
       el.append(LP.guia.bloqueConfig());
     },
   };

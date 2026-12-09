@@ -141,52 +141,8 @@ function texto(t) {
   });
 
   /* The brand and customization uploads of js/15-login.js go through the same helper (no second path). */
-  function elemento() {
-    var el = {
-      hijos: {},
-      value: "",
-      addEventListener: function () {},
-      removeEventListener: function () {},
-      focus: function () {},
-      querySelector: function (q) {
-        return this.hijos[q] || null;
-      },
-      querySelectorAll: function () {
-        return [];
-      },
-      appendChild: function (n) {
-        n.parentNode = this;
-        this.hijos["#" + n.id] = n;
-      },
-      insertBefore: function (n) {
-        n.parentNode = this;
-        if (n.id) this.hijos["#" + n.id] = n;
-      },
-      removeChild: function (n) {
-        delete this.hijos["#" + n.id];
-        n.parentNode = null;
-      },
-      nextSibling: null,
-    };
-    Object.defineProperty(el, "innerHTML", {
-      get: function () {
-        return this.html || "";
-      },
-      set: function (h) {
-        this.html = h;
-        this.hijos = {};
-        var re = /<[^>]*\bid="([^"]+)"[^>]*>/g,
-          x;
-        while ((x = re.exec(h))) {
-          var n = elemento();
-          n.id = x[1];
-          n.parentNode = this;
-          this.hijos["#" + x[1]] = n;
-        }
-      },
-    });
-    return el;
-  }
+  var DOM = require("./ayuda_dom_falso"),
+    elemento = DOM.elemento;
   async function mundoLogin(respuestaRpc) {
     var m = { avisos: [], rpc: [], toasts: [], modales: [] },
       sesionSb = { user: { id: "u1", email: "uno@x.com", user_metadata: {} } };
@@ -233,7 +189,7 @@ function texto(t) {
         removeItem: function () {},
         clear: function () {},
       },
-      document: { body: elemento(), createElement: elemento },
+      document: DOM.documento(elemento("body")),
       ROUTERO: { url: "https://simulado.invalid", publishableKey: "fake" },
       supabase: { createClient: () => sb },
       LP: {

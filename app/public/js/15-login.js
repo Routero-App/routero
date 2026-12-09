@@ -118,27 +118,14 @@ LP.login = (function () {
   /* Selector de idioma de la pantalla de entrada (antes de iniciar sesión): cambia el idioma de este dispositivo y redibuja la pantalla. */
   var redib = null;
   function selectorIdioma() {
-    var cur = LP.i18n.idioma();
-    return (
-      '<div class="lg-idioma"><select id="lg-idioma" class="entrada" aria-label="' +
-      esc(LP.t("idioma.rot")) +
-      '">' +
-      LP.i18n
-        .disponibles()
-        .map(function (d) {
-          return (
-            '<option value="' +
-            esc(d.code) +
-            '"' +
-            (d.code === cur ? " selected" : "") +
-            ">" +
-            esc(d.nombre) +
-            "</option>"
-          );
-        })
-        .join("") +
-      "</select></div>"
-    );
+    var cur = LP.i18n.idioma(),
+      sel = h("select", { id: "lg-idioma", class: "entrada", "aria-label": LP.t("idioma.rot") });
+    LP.i18n.disponibles().forEach(function (d) {
+      var o = h("option", { value: d.code }, [d.nombre]);
+      if (d.code === cur) o.selected = true;
+      sel.appendChild(o);
+    });
+    return h("div", { class: "lg-idioma" }, [sel]);
   }
   function enlazarIdioma(el) {
     var sel = el.querySelector("#lg-idioma");
@@ -149,20 +136,25 @@ LP.login = (function () {
         if (r) r();
       };
   }
+  /** Draws a login screen from DOM nodes: cuerpo goes before the error line, pie (buttons) in a .login-pie row after it. */
   function pantalla(titulo, cuerpo, pie) {
     if (capa && capa._legalCaptura) capa.removeEventListener("click", capa._legalCaptura, true);
     LP.captcha.quitar(); // each screen mounts its own widget (montar) after it is drawn
-    montar().innerHTML =
-      '<div class="login-caja" role="main"><div class="login-marca">ROUTERO</div>' +
-      selectorIdioma() +
-      '<h1 class="login-titulo">' +
-      esc(titulo) +
-      "</h1>" +
-      cuerpo +
-      '<div id="lg-error" class="login-error" role="alert" aria-live="assertive"></div>' +
-      (pie || "") +
-      (LP.legal ? LP.legal.enlacesHtml() : "") +
-      "</div>";
+    var caja = h("div", { class: "login-caja", role: "main" }, [
+      h("div", { class: "login-marca" }, ["ROUTERO"]),
+      selectorIdioma(),
+      h("h1", { class: "login-titulo" }, [titulo]),
+    ]);
+    (cuerpo || []).forEach(function (n) {
+      caja.appendChild(n);
+    });
+    caja.appendChild(h("div", { id: "lg-error", class: "login-error", role: "alert", "aria-live": "assertive" }));
+    if (pie && pie.length) caja.appendChild(h("div", { class: "login-pie" }, pie));
+    if (LP.legal)
+      LP.legal.enlaces().forEach(function (n) {
+        caja.appendChild(n);
+      });
+    montar().replaceChildren(caja);
     if (LP.legal && capa.querySelector("input")) {
       // Las casillas se piden UNA vez: al crear la cuenta (registro). Al iniciar sesión, si la persona
       // aún no aceptó la versión vigente (nunca, o porque se publicó una nueva), LP.legal.antesDeSesion muestra una ventana una vez.
@@ -172,8 +164,9 @@ LP.login = (function () {
       });
       var contexto = contextos[titulo];
       if (contexto) {
-        var b0 = capa.querySelector("[data-enviar], #lg-crear-ok");
-        if (b0) b0.insertAdjacentHTML("beforebegin", LP.legal.casillasHtml(contexto, contexto === "recuperacion"));
+        var b0 = capa.querySelector("[data-enviar], #lg-crear-ok"),
+          casillas = LP.legal.casillas(contexto, contexto === "recuperacion");
+        if (b0 && casillas) b0.parentNode.insertBefore(casillas, b0);
         capa._legalCaptura = function (ev) {
           var b = ev.target.closest && ev.target.closest("[data-enviar], #lg-crear-ok");
           if (b && !LP.legal.validar(capa)) {
@@ -200,23 +193,6 @@ LP.login = (function () {
       }, 30);
     return capa;
   }
-  /** Pantalla armada con nodos del DOM (sin HTML como texto): cuerpo va antes del aviso de error, pie después. */
-  function pantallaNodos(titulo, cuerpo, pie) {
-    var el = pantalla(titulo, "", ""),
-      err = el.querySelector("#lg-error");
-    (cuerpo || []).forEach(function (n) {
-      err.parentNode.insertBefore(n, err);
-    });
-    if (pie && pie.length) {
-      var d = document.createElement("div");
-      d.className = "login-pie";
-      pie.forEach(function (n) {
-        d.appendChild(n);
-      });
-      err.parentNode.insertBefore(d, err.nextSibling);
-    }
-    return el;
-  }
   /** Shimmering preview of the app (sidebar strip + three cards) shown while the company's first read runs.
    *  Decorative only: the text under it is what assistive technology reads. */
   function esqueletoCarga() {
@@ -242,6 +218,30 @@ LP.login = (function () {
     if (clase) n.className = clase;
     if (texto !== undefined) n.textContent = texto;
     return n;
+  }
+  /** Element with attributes (true = present with no value; false/null/undefined = left out) and children (nodes or text). */
+  function h(tag, attrs, hijos) {
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      var v = attrs[k];
+      if (v === true) e.setAttribute(k, "");
+      else if (v !== false && v !== null && v !== undefined) e.setAttribute(k, String(v));
+    });
+    (hijos || []).forEach(function (n) {
+      e.appendChild(typeof n === "string" ? document.createTextNode(n) : n);
+    });
+    return e;
+  }
+  /** Big primary button of a form (data-enviar: Enter in any field presses it). */
+  function botonEnviar(id, texto, enviar) {
+    return h(
+      "button",
+      { type: "button", class: "btn btn-primario btn-enorme", id: id, "data-enviar": enviar !== false },
+      [texto]
+    );
+  }
+  function botonPie(id, texto) {
+    return h("button", { type: "button", class: "btn", id: id }, [texto]);
   }
   function boton(texto, clase, alPulsar) {
     var b = nodo("button", clase, texto);
@@ -294,49 +294,36 @@ LP.login = (function () {
   }
   function campo(id, etiqueta, tipo, valor, extra) {
     extra = extra || {};
+    var etq = h("label", { for: id }, [etiqueta]);
     if (tipo === "password") {
-      return (
-        '<div class="campo"><label for="' +
-        id +
-        '">' +
-        esc(etiqueta) +
-        '</label><div class="lg-clave"><input id="' +
-        id +
-        '" type="password" autocomplete="' +
-        (extra.nueva ? "new-password" : "current-password") +
-        '" value="' +
-        esc(valor || "") +
-        '"' +
-        (extra.foco ? " data-foco" : "") +
-        ">" +
-        '<button type="button" class="btn lg-ver" data-ver="' +
-        id +
-        '" aria-label="' +
-        esc(LP.t("login.q")) +
-        '" aria-pressed="false">' +
-        LP.t("login.n") +
-        "</button></div></div>"
+      var clave = h("input", {
+        id: id,
+        type: "password",
+        autocomplete: extra.nueva ? "new-password" : "current-password",
+        value: valor || "",
+        "data-foco": !!extra.foco,
+      });
+      var ver = h(
+        "button",
+        { type: "button", class: "btn lg-ver", "data-ver": id, "aria-label": LP.t("login.q"), "aria-pressed": "false" },
+        [LP.t("login.n")]
       );
+      return h("div", { class: "campo" }, [etq, h("div", { class: "lg-clave" }, [clave, ver])]);
     }
-    return (
-      '<div class="campo"><label for="' +
-      id +
-      '">' +
-      esc(etiqueta) +
-      '</label><input id="' +
-      id +
-      '" type="' +
-      (tipo || "text") +
-      '" value="' +
-      esc(valor || "") +
-      '" autocomplete="' +
-      (extra.auto || "off") +
-      '"' +
-      (tipo === "email" ? ' inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false"' : "") +
-      (extra.foco ? " data-foco" : "") +
-      (extra.max ? ' maxlength="' + extra.max + '"' : "") +
-      "></div>"
-    );
+    var correo = tipo === "email";
+    var entrada = h("input", {
+      id: id,
+      type: tipo || "text",
+      value: valor || "",
+      autocomplete: extra.auto || "off",
+      inputmode: correo ? "email" : null,
+      autocapitalize: correo ? "off" : null,
+      autocorrect: correo ? "off" : null,
+      spellcheck: correo ? "false" : null,
+      "data-foco": !!extra.foco,
+      maxlength: extra.max || null,
+    });
+    return h("div", { class: "campo" }, [etq, entrada]);
   }
   function enlazarComun(el) {
     el.querySelectorAll("[data-ver]").forEach(function (b) {
@@ -369,24 +356,16 @@ LP.login = (function () {
   /* Pestañas "Iniciar sesión | Crear cuenta": al abrir la página se ven las dos opciones a la vez. */
   function pestanas(cual) {
     function b(id, clave, activa) {
-      return (
-        '<button type="button" role="tab" id="' +
-        id +
-        '" class="' +
-        (activa ? "activo" : "") +
-        '" aria-selected="' +
-        activa +
-        '">' +
-        LP.t(clave) +
-        "</button>"
+      return h(
+        "button",
+        { type: "button", role: "tab", id: id, class: activa ? "activo" : "", "aria-selected": String(activa) },
+        [LP.t(clave)]
       );
     }
-    return (
-      '<div class="pestanas lg-pestanas" role="tablist">' +
-      b("lg-tab-entrar", "login.r", cual === "entrar") +
-      b(cual === "entrar" ? "lg-crear" : "lg-tab-crear", "login.tabCrear", cual === "crear") +
-      "</div>"
-    );
+    return h("div", { class: "pestanas lg-pestanas", role: "tablist" }, [
+      b("lg-tab-entrar", "login.r", cual === "entrar"),
+      b(cual === "entrar" ? "lg-crear" : "lg-tab-crear", "login.tabCrear", cual === "crear"),
+    ]);
   }
 
   /* ---------- pantallas ---------- */
@@ -399,18 +378,14 @@ LP.login = (function () {
       );
     };
     if (LP.legal) LP.legal.abandonar();
-    var el = pantalla(
-      LP.t("login.r"),
-      pestanas("entrar") +
-        campo("lg-correo", LP.t("login.s"), "email", correo, { auto: "username", foco: true }) +
-        campo("lg-clave", LP.t("login.t"), "password", "") +
-        '<button type="button" class="btn btn-primario btn-enorme" id="lg-entrar" data-enviar>' +
-        LP.t("login.r") +
-        "</button>" +
-        '<button type="button" class="lg-enlace" id="lg-olvide">' +
-        LP.t("login.u") +
-        '</button><div id="lg-reenvio-caja"></div>'
-    );
+    var el = pantalla(LP.t("login.r"), [
+      pestanas("entrar"),
+      campo("lg-correo", LP.t("login.s"), "email", correo, { auto: "username", foco: true }),
+      campo("lg-clave", LP.t("login.t"), "password", ""),
+      botonEnviar("lg-entrar", LP.t("login.r")),
+      h("button", { type: "button", class: "lg-enlace", id: "lg-olvide" }, [LP.t("login.u")]),
+      h("div", { id: "lg-reenvio-caja" }),
+    ]);
     enlazarComun(el);
     if (mensaje) error(mensaje);
     function correoEscrito() {
@@ -457,14 +432,12 @@ LP.login = (function () {
     if (LP.legal) LP.legal.abandonar();
     var el = pantalla(
       LP.t("login.u"),
-      '<p class="sub mb">' +
-        LP.t("login.10") +
-        "</p>" +
-        campo("lg-correo", LP.t("login.s"), "email", correo, { auto: "username", foco: true }) +
-        '<button type="button" class="btn btn-primario btn-enorme" id="lg-enviar" data-enviar>' +
-        LP.t("login.11") +
-        "</button>",
-      '<div class="login-pie"><button type="button" class="btn" id="lg-volver">' + LP.t("login.12") + "</button></div>"
+      [
+        h("p", { class: "sub mb" }, [LP.t("login.10")]),
+        campo("lg-correo", LP.t("login.s"), "email", correo, { auto: "username", foco: true }),
+        botonEnviar("lg-enviar", LP.t("login.11")),
+      ],
+      [botonPie("lg-volver", LP.t("login.12"))]
     );
     enlazarComun(el);
     LP.captcha.montar(el.querySelector("#lg-enviar"));
@@ -489,15 +462,10 @@ LP.login = (function () {
         })
         .then(function (r) {
           if (r.error) throw r.error;
-          pantalla(
-            LP.t("login.14"),
-            '<p class="texto-confirmar">' +
-              LP.t("login.15") +
-              "</p>" +
-              '<button type="button" class="btn btn-primario btn-enorme" id="lg-volver">' +
-              LP.t("login.16") +
-              "</button>"
-          );
+          pantalla(LP.t("login.14"), [
+            h("p", { class: "texto-confirmar" }, [LP.t("login.15")]),
+            botonEnviar("lg-volver", LP.t("login.16"), false),
+          ]);
           capa.querySelector("#lg-volver").onclick = function () {
             pEntrar();
           };
@@ -514,14 +482,11 @@ LP.login = (function () {
     };
     if (LP.legal) LP.legal.abandonar();
     recuperando = true;
-    var el = pantalla(
-      LP.t("login.17"),
-      campo("lg-k1", LP.t("login.18"), "password", "", { nueva: true, foco: true }) +
-        campo("lg-k2", LP.t("login.19"), "password", "", { nueva: true }) +
-        '<button type="button" class="btn btn-primario btn-enorme" id="lg-guardar" data-enviar>' +
-        LP.t("login.1a") +
-        "</button>"
-    );
+    var el = pantalla(LP.t("login.17"), [
+      campo("lg-k1", LP.t("login.18"), "password", "", { nueva: true, foco: true }),
+      campo("lg-k2", LP.t("login.19"), "password", "", { nueva: true }),
+      botonEnviar("lg-guardar", LP.t("login.1a")),
+    ]);
     enlazarComun(el);
     var honda = LP.clave.honda(el.querySelector("#lg-k1"), {
       boton: el.querySelector("#lg-guardar"),
@@ -698,14 +663,18 @@ LP.login = (function () {
         });
     };
   }
+  /** The "send the email again" link and the line that announces its result. */
+  function nodosReenvio() {
+    return [
+      h("button", { type: "button", class: "lg-enlace", id: "lg-reenviar" }, [LP.t("login.reenviar")]),
+      h("div", { id: "lg-reenvio-msg", class: "sub", role: "status", "aria-live": "polite" }),
+    ];
+  }
   /** Shows the action under a sign-in that failed because the email is not confirmed (the screen has an empty #lg-reenvio-caja). */
   function ofrecerReenvio(leerCorreo, leerUrl, nuevo) {
     var caja = capa && capa.querySelector("#lg-reenvio-caja");
     if (!caja) return;
-    caja.innerHTML =
-      '<button type="button" class="lg-enlace" id="lg-reenviar">' +
-      esc(LP.t("login.reenviar")) +
-      '</button><div id="lg-reenvio-msg" class="sub" role="status" aria-live="polite"></div>';
+    caja.replaceChildren.apply(caja, nodosReenvio());
     enlazarReenvio(leerCorreo, leerUrl, nuevo);
   }
   function pRevise(correo, claveFinal, nuevo) {
@@ -714,14 +683,10 @@ LP.login = (function () {
     };
     pantalla(
       LP.t("login.14"),
-      '<p class="texto-confirmar">' +
-        esc(LP.t("login.1g") + " " + correo + LP.t(claveFinal)) +
-        '</p><button type="button" class="btn btn-primario btn-enorme" id="lg-volver">' +
-        LP.t("login.1c") +
-        "</button>" +
-        '<button type="button" class="lg-enlace" id="lg-reenviar">' +
-        esc(LP.t("login.reenviar")) +
-        '</button><div id="lg-reenvio-msg" class="sub" role="status" aria-live="polite"></div>'
+      [
+        h("p", { class: "texto-confirmar" }, [LP.t("login.1g") + " " + correo + LP.t(claveFinal)]),
+        botonEnviar("lg-volver", LP.t("login.1c"), false),
+      ].concat(nodosReenvio())
     );
     capa.querySelector("#lg-volver").onclick = function () {
       pEntrar();
@@ -741,18 +706,16 @@ LP.login = (function () {
     if (LP.legal) LP.legal.abandonar();
     var el = pantalla(
       LP.t("login.v"),
-      pestanas("crear") +
-        '<p class="sub">' +
-        LP.t("login.crearNota") +
-        "</p>" +
-        campo("lg-empresa", LP.t("asis.d"), "text", "", { foco: true, max: 120 }) +
-        campo("lg-nombre", LP.t("login.1d"), "text", "", { auto: "nickname", max: 80 }) +
-        campo("lg-correo", LP.t("login.s"), "email", "", { auto: "username" }) +
-        campo("lg-clave", LP.t("login.1e"), "password", "", { nueva: true }) +
-        '<button type="button" class="btn btn-primario btn-enorme" id="lg-crear-ok" data-enviar>' +
-        LP.t("login.v") +
-        "</button>",
-      '<div class="login-pie"><button type="button" class="btn" id="lg-volver">' + LP.t("login.12") + "</button></div>"
+      [
+        pestanas("crear"),
+        h("p", { class: "sub" }, [LP.t("login.crearNota")]),
+        campo("lg-empresa", LP.t("asis.d"), "text", "", { foco: true, max: 120 }),
+        campo("lg-nombre", LP.t("login.1d"), "text", "", { auto: "nickname", max: 80 }),
+        campo("lg-correo", LP.t("login.s"), "email", "", { auto: "username" }),
+        campo("lg-clave", LP.t("login.1e"), "password", "", { nueva: true }),
+        botonEnviar("lg-crear-ok", LP.t("login.v")),
+      ],
+      [botonPie("lg-volver", LP.t("login.12"))]
     );
     enlazarComun(el);
     // la empresa es opcional: quien fue invitado la deja en blanco y acepta la invitación después de entrar
@@ -944,18 +907,18 @@ LP.login = (function () {
     var pend = String(pestana().leer("empresa-pendiente") || "");
     var el = pantalla(
       LP.t("login.1q"),
-      '<p class="sub mb">' +
-        LP.t("login.1r") +
-        " " +
-        esc(sesionAuth && sesionAuth.user ? sesionAuth.user.email : "") +
-        " " +
-        LP.t("login.1s") +
-        "</p>" +
-        campo("lg-empresa", LP.t("login.1t"), "text", pend, { max: 120 }) +
-        '<button type="button" class="btn btn-primario btn-enorme" id="lg-crear-ok">' +
-        LP.t("login.v") +
-        "</button>",
-      '<div class="login-pie"><button type="button" class="btn" id="lg-salir">' + LP.t("leg.i") + "</button></div>"
+      [
+        h("p", { class: "sub mb" }, [
+          LP.t("login.1r") +
+            " " +
+            (sesionAuth && sesionAuth.user ? sesionAuth.user.email : "") +
+            " " +
+            LP.t("login.1s"),
+        ]),
+        campo("lg-empresa", LP.t("login.1t"), "text", pend, { max: 120 }),
+        botonEnviar("lg-crear-ok", LP.t("login.v"), false),
+      ],
+      [botonPie("lg-salir", LP.t("leg.i"))]
     );
     enlazarComun(el);
     ponerTarjetas(el);
@@ -1012,22 +975,19 @@ LP.login = (function () {
     };
     var el = pantalla(
       LP.t("login.1x"),
-      '<div class="lg-empresas">' +
-        membresias
-          .map(function (m, i) {
-            return (
-              '<button type="button" class="opcion-grande lg-empresa" data-i="' +
-              i +
-              '"><span>' +
-              esc(m.empresa) +
-              '</span><span class="sub">' +
-              esc(nombrePerfil(m)) +
-              "</span></button>"
-            );
+      [
+        h(
+          "div",
+          { class: "lg-empresas" },
+          membresias.map(function (m, i) {
+            return h("button", { type: "button", class: "opcion-grande lg-empresa", "data-i": i }, [
+              h("span", {}, [String(m.empresa || "")]),
+              h("span", { class: "sub" }, [nombrePerfil(m)]),
+            ]);
           })
-          .join("") +
-        "</div>",
-      '<div class="login-pie"><button type="button" class="btn" id="lg-salir">' + LP.t("leg.i") + "</button></div>"
+        ),
+      ],
+      [botonPie("lg-salir", LP.t("leg.i"))]
     );
     el.querySelector("#lg-salir").onclick = salir;
     ponerTarjetas(el);
@@ -1048,7 +1008,7 @@ LP.login = (function () {
     }
     sesionAuth = ses;
     pendientes = [];
-    pantalla(LP.t("login.1w"), '<p class="sub">' + LP.t("login.1y") + "</p>");
+    pantalla(LP.t("login.1w"), [h("p", { class: "sub" }, [LP.t("login.1y")])]);
     return (LP.legal ? LP.legal.antesDeSesion(cliente, ses.user.id, ses.user.email) : Promise.resolve(true))
       .then(function (si) {
         if (!vigente()) return null;
@@ -1090,12 +1050,8 @@ LP.login = (function () {
         if (/jwt|expired|401|PGRST30[12]/i.test(String(e.message) + e.code + e.status)) return reautenticar();
         pantalla(
           LP.t("login.1z"),
-          '<p class="texto-confirmar">' +
-            esc(msgError(e)) +
-            '</p><button type="button" class="btn btn-primario btn-enorme" id="lg-reint">' +
-            LP.t("imp.p") +
-            "</button>",
-          '<div class="login-pie"><button type="button" class="btn" id="lg-salir">' + LP.t("leg.i") + "</button></div>"
+          [h("p", { class: "texto-confirmar" }, [msgError(e)]), botonEnviar("lg-reint", LP.t("imp.p"), false)],
+          [botonPie("lg-salir", LP.t("leg.i"))]
         );
         capa.querySelector("#lg-reint").onclick = function () {
           conSesion(ses);
@@ -1127,7 +1083,7 @@ LP.login = (function () {
     });
     pestana(user.id).guardar("empresa", m.empresa_id);
     quitarAviso();
-    pantallaNodos(LP.t("login.1w"), [esqueletoCarga(), nodo("p", "sub", LP.t("login.cargando"))]);
+    pantalla(LP.t("login.1w"), [esqueletoCarga(), nodo("p", "sub", LP.t("login.cargando"))]);
     // La copia en memoria es de ESTA empresa y nace vacía: antes de mostrar nada se trae todo del servidor
     // (preferencias de la persona y datos de la empresa). Sin servidor no se entra: Routero solo funciona en línea.
     return LP.datos
@@ -1168,7 +1124,7 @@ LP.login = (function () {
         reint.id = "lg-reint";
         var cerrar = boton(LP.t("leg.i"), "btn", salir);
         cerrar.id = "lg-salir";
-        pantallaNodos(LP.t("login.1z"), [nodo("p", "texto-confirmar", msgError(e)), reint], [cerrar]);
+        pantalla(LP.t("login.1z"), [nodo("p", "texto-confirmar", msgError(e)), reint], [cerrar]);
       });
   }
   /** La marca de la empresa (servidor) manda en todos sus dispositivos. */

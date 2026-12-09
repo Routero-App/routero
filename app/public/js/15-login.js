@@ -76,6 +76,7 @@ LP.login = (function () {
   function msgError(e) {
     var t = String((e && (e.message || e.error_description || e.msg)) || e || ""),
       c = String((e && (e.code || e.error_code)) || "");
+    if (LP.captcha.esError(e)) return LP.t("login.captcha");
     if (/invalid login credentials/i.test(t) || c === "invalid_credentials") return LP.t("login.2");
     if (esNoConfirmado(e)) return LP.t("login.3");
     if (/already registered|already been registered|user_already_exists/i.test(t + c)) return LP.t("login.4");
@@ -150,6 +151,7 @@ LP.login = (function () {
   }
   function pantalla(titulo, cuerpo, pie) {
     if (capa && capa._legalCaptura) capa.removeEventListener("click", capa._legalCaptura, true);
+    LP.captcha.quitar(); // each screen mounts its own widget (montar) after it is drawn
     montar().innerHTML =
       '<div class="login-caja" role="main"><div class="login-marca">ROUTERO</div>' +
       selectorIdioma() +
@@ -414,6 +416,7 @@ LP.login = (function () {
     function correoEscrito() {
       return valor("lg-correo").toLowerCase();
     }
+    LP.captcha.montar(el.querySelector("#lg-entrar"));
     if (sinConfirmar) ofrecerReenvio(correoEscrito, urlConfirmacion, false);
     el.querySelector("#lg-entrar").onclick = function () {
       var c = valor("lg-correo").toLowerCase(),
@@ -423,8 +426,10 @@ LP.login = (function () {
       var b = el.querySelector("#lg-entrar");
       error("");
       ocupado(b, true, LP.t("login.z"));
-      cliente.auth
-        .signInWithPassword({ email: c, password: k })
+      LP.captcha
+        .conToken(function (extra) {
+          return cliente.auth.signInWithPassword({ email: c, password: k, options: extra });
+        })
         .then(function (r) {
           if (r.error) throw r.error;
           return conSesion(r.data.session);
@@ -462,6 +467,7 @@ LP.login = (function () {
       '<div class="login-pie"><button type="button" class="btn" id="lg-volver">' + LP.t("login.12") + "</button></div>"
     );
     enlazarComun(el);
+    LP.captcha.montar(el.querySelector("#lg-enviar"));
     el.querySelector("#lg-volver").onclick = function () {
       pEntrar();
     };
@@ -471,9 +477,15 @@ LP.login = (function () {
       var b = el.querySelector("#lg-enviar");
       error("");
       ocupado(b, true, LP.t("login.13"));
-      cliente.auth
-        .resetPasswordForEmail(c, {
-          redirectTo: (LP.nativo && LP.nativo.urlVuelta("auth")) || location.origin + location.pathname,
+      LP.captcha
+        .conToken(function (extra) {
+          return cliente.auth.resetPasswordForEmail(
+            c,
+            Object.assign(
+              { redirectTo: (LP.nativo && LP.nativo.urlVuelta("auth")) || location.origin + location.pathname },
+              extra
+            )
+          );
         })
         .then(function (r) {
           if (r.error) throw r.error;
@@ -553,14 +565,19 @@ LP.login = (function () {
     return (LP.nativo && LP.nativo.urlVuelta("auth")) || location.origin + location.pathname;
   }
   function registrar(correo, clave, nombre) {
-    return cliente.auth
-      .signUp({
-        email: correo,
-        password: clave,
-        options: {
-          emailRedirectTo: urlConfirmacion(),
-          data: Object.assign({ nombre: nombre }, LP.legal ? LP.legal.metadatosRegistro() : {}),
-        },
+    return LP.captcha
+      .conToken(function (extra) {
+        return cliente.auth.signUp({
+          email: correo,
+          password: clave,
+          options: Object.assign(
+            {
+              emailRedirectTo: urlConfirmacion(),
+              data: Object.assign({ nombre: nombre }, LP.legal ? LP.legal.metadatosRegistro() : {}),
+            },
+            extra
+          ),
+        });
       })
       .then(function (r) {
         if (r.error) throw r.error;
@@ -633,6 +650,7 @@ LP.login = (function () {
   function enlazarReenvio(leerCorreo, leerUrl, nuevo) {
     var b = capa.querySelector("#lg-reenviar");
     if (!b) return;
+    LP.captcha.montar(b);
     if (nuevo) reenvioUltimo = null;
     else if (reenvioUltimo && reenvioUltimo.correo === leerCorreo()) mostrarResultado(reenvioUltimo);
     relojReenvio(b, leerCorreo);
@@ -646,7 +664,13 @@ LP.login = (function () {
       var url = leerUrl();
       Promise.resolve()
         .then(function () {
-          return cliente.auth.resend({ type: "signup", email: c, options: { emailRedirectTo: url } });
+          return LP.captcha.conToken(function (extra) {
+            return cliente.auth.resend({
+              type: "signup",
+              email: c,
+              options: Object.assign({ emailRedirectTo: url }, extra),
+            });
+          });
         })
         .then(function (r) {
           if (r && r.error) throw r.error;
@@ -658,6 +682,10 @@ LP.login = (function () {
             delete reenvioHasta[c];
             return { ok: false, clave: "login.k" };
           } // nothing was sent: allow trying again
+          if (LP.captcha.esError(e)) {
+            delete reenvioHasta[c];
+            return { ok: false, clave: "login.captcha" };
+          }
           return { ok: false, clave: esLimiteEnvio(e) ? "login.reenvioLimite" : "login.m" };
         })
         .then(function (res) {
@@ -735,6 +763,7 @@ LP.login = (function () {
         return [valor("lg-correo"), valor("lg-nombre"), valor("lg-empresa")];
       },
     });
+    LP.captcha.montar(el.querySelector("#lg-crear-ok"));
     el.querySelector("#lg-volver").onclick = function () {
       pEntrar();
     };
@@ -1116,6 +1145,7 @@ LP.login = (function () {
       .then(function () {
         if (sesionAuth !== actor || sesion !== propia) return; // mientras cargaba, alguien cerró sesión o cambió de empresa
         if (!LP.permisos.puede("config:empresa") && LP.datos.asistentePendiente()) LP.datos.terminarAsistente();
+        LP.captcha.quitar();
         if (capa && capa.parentNode) capa.parentNode.removeChild(capa);
         capa = null;
         if (alListo) {

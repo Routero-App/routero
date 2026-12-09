@@ -65,6 +65,7 @@ var ARCHIVOS = [
   "js/vendor/supabase.js",
   "js/routero-config.js",
   "js/15-clave.js",
+  "js/15-captcha.js",
   "js/15-login.js",
   "js/17-nativo.js",
   "js/16-perfiles.js",
@@ -98,6 +99,7 @@ VERSION += "-ayuda-contextual2"; // Dec 5: contextual ? help, opt-in tours, safe
 VERSION += "-arreglos-discord1"; // Dec 11: tester fixes (no owner panel screen, sales filter, General public, void payment)
 VERSION += "-clave1"; // Dec 17: new-password field with live strength feedback (js/15-clave.js)
 VERSION += "-sw-aviso1"; // Dec 7: a new version never reloads the page by itself; a persistent toast offers Reload
+VERSION += "-captcha1"; // Dec 9: optional Cloudflare Turnstile on sign-in, sign-up, password reset and resend (js/15-captcha.js)
 
 self.addEventListener("install", function (ev) {
   ev.waitUntil(

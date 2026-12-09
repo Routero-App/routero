@@ -93,6 +93,9 @@ export class Falso {
    *  every settings change, so the fake serves one per company and merges routero_aplicar('config') into it */
   config: Record<string, { version: number; datos: Record<string, Json>; revision: number }> = {};
   revision = 0;
+  /** CAPTCHA protection on (Supabase Auth → Attack Protection): sign-in, sign-up, resend and recover need an unused captcha token. */
+  captcha = false;
+  captchasUsados: string[] = [];
   configDe(empresa: string) {
     return (this.config[empresa] ??= { version: 1, datos: {}, revision: ++this.revision });
   }
@@ -216,6 +219,16 @@ export class Falso {
       });
     const mal = (st: number, code: string, msg: string) =>
       ok({ code: st, error_code: code, msg: msg, message: msg }, st);
+    const conCaptcha =
+      ["/auth/v1/signup", "/auth/v1/resend", "/auth/v1/recover"].includes(ruta) ||
+      (ruta === "/auth/v1/token" && url.includes("grant_type=password"));
+    if (this.captcha && conCaptcha) {
+      // what GoTrue checks: a token is present, the provider accepts it, and it was never used before
+      const t = (cuerpo.gotrue_meta_security || {}).captcha_token;
+      if (!t || !String(t).startsWith("tok-") || this.captchasUsados.includes(t))
+        return mal(400, "captcha_failed", "captcha protection: request disallowed (timeout-or-duplicate)");
+      this.captchasUsados.push(t);
+    }
     if (ruta === "/auth/v1/token") {
       const c = (cuerpo.email || "").toLowerCase();
       if (!Object.hasOwn(this.usuarios, c) || this.usuarios[c].clave !== cuerpo.password)
@@ -573,6 +586,120 @@ export function redirectDe(llamada: Llamada): string | null {
 
 /** The 'check your inbox' screen offers 'Send the email again' (new company and invitation), the not-confirmed sign-in offers it too,
  * the 60 s cooldown survives a redraw (language change), a rate-limit answer shows its own message, and the email is never stored. */
+/** Fake Cloudflare Turnstile (the real script is never fetched): each render/reset hands out the next token "tok-N" a moment later. */
+const TURNSTILE_FALSO = `window.turnstile = (function () {
+  var n = 0, ids = 0, w = {};
+  function dar(id) { setTimeout(function () { if (w[id]) w[id].callback("tok-" + (++n)); }, 30); }
+  return {
+    render: function (el, op) {
+      var id = "w" + ids++;
+      var f = document.createElement("div"); f.className = "turnstile-falso"; f.textContent = op.sitekey + " " + op.language;
+      el.appendChild(f); w[id] = op; window.__turnstileRender = (window.__turnstileRender || 0) + 1; dar(id); return id;
+    },
+    reset: function (id) { dar(id); },
+    remove: function (id) { delete w[id]; window.__turnstileRemove = (window.__turnstileRemove || 0) + 1; },
+  };
+})();`;
+
+/** Sign-in, "forgot password", sign-up and resend each send a fresh Turnstile token; a refused token shows our message, never the server's. */
+export async function captcha(url: string, nav: Browser, paso: (t: string) => void): Promise<string[]> {
+  const falso = new Falso({ "dueno@x.com": { clave: "clave-dueno", nombre: "Dora" } }, {}, true);
+  falso.captcha = true;
+  const SITEKEY = "1x00000000000000000000AA";
+  const { ctx, pg, errores } = await nuevo(
+    nav,
+    falso,
+    `window.ROUTERO = { url: 'https://${HOST}', publishableKey: '${KEY}', captchaSiteKey: '${SITEKEY}' };`
+  );
+  let cargas = 0;
+  await ctx.route("https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit", (route) => {
+    cargas++;
+    return route.fulfill({ status: 200, contentType: "text/javascript", body: TURNSTILE_FALSO });
+  });
+  const tokenDe = (ruta: string) =>
+    falso.llamadas.filter((c) => c[1] === ruta).map((c) => (c[2].gotrue_meta_security || {}).captcha_token as string);
+  await pg.goto(url);
+  await pg.waitForSelector("#lg-entrar");
+  // the widget sits right before the button, in the person's language
+  await pg.waitForSelector(".lg-captcha .turnstile-falso");
+  assert.equal(
+    await pg.evaluate(() => document.querySelector(".lg-captcha")!.nextElementSibling!.id),
+    "lg-entrar",
+    "el widget va justo antes del botón Entrar"
+  );
+  assert.equal(await pg.textContent(".turnstile-falso"), SITEKEY + " es");
+  // wrong password with a valid token, then the right one: each attempt carries a new token
+  await pg.fill("#lg-correo", "dueno@x.com");
+  await pg.fill("#lg-clave", "mala");
+  await pg.click("#lg-entrar");
+  await expect(pg.locator("#lg-error")).toHaveText("Correo o contraseña incorrectos.");
+  // forgot my password: own screen, own widget, a token never used before
+  await pg.click("#lg-olvide");
+  await pg.waitForSelector(".lg-captcha .turnstile-falso");
+  assert.equal(await pg.locator(".lg-captcha").count(), 1, "un solo widget por pantalla");
+  await pg.click("#lg-enviar");
+  await pg.waitForSelector("text=Revise su correo");
+  assert.equal(await pg.locator(".lg-captcha").count(), 0, "la pantalla sin formulario no lleva widget");
+  const t1 = tokenDe("/auth/v1/token")[0],
+    t2 = tokenDe("/auth/v1/recover")[0];
+  assert.ok(t1 && t2 && t1 !== t2, JSON.stringify([t1, t2]));
+  paso(
+    "CAPTCHA: Entrar y Olvidé mi contraseña mandan cada uno su token de Turnstile (widget antes del botón, en el idioma)"
+  );
+  // a token the server refuses (here: reused) shows our message and the next attempt gets a new token
+  await pg.click("#lg-volver");
+  await pg.waitForSelector(".lg-captcha .turnstile-falso");
+  await pg.evaluate((t) => {
+    // the first token of the sign-up form's widget is one already used: the server refuses it
+    const ts = (window as any).turnstile;
+    const render = ts.render;
+    let hecho = false;
+    ts.render = function (el: Element, op: any) {
+      if (!hecho && document.getElementById("lg-crear-ok")) {
+        hecho = true;
+        const cb = op.callback;
+        let primera = true;
+        op.callback = (x: string) => cb(primera ? ((primera = false), t) : x);
+      }
+      return render(el, op);
+    };
+  }, t1);
+  await pg.evaluate(() => (document.querySelector("#lg-tab-crear, #lg-crear") as HTMLElement).click());
+  await pg.waitForSelector("#lg-crear-ok");
+  await pg.waitForSelector(".lg-captcha .turnstile-falso");
+  await pg.fill("#lg-correo", "nueva@x.com");
+  await pg.fill("#lg-clave", "clave1234");
+  await pg.click("#lg-crear-ok");
+  await expect(pg.locator("#lg-error")).toHaveText(
+    "No pudimos comprobar que la solicitud viene de una persona. Espere un momento e intente otra vez."
+  );
+  await pg.click("#lg-crear-ok");
+  await pg.waitForSelector("#lg-reenviar");
+  const altas = tokenDe("/auth/v1/signup");
+  assert.ok(altas.length === 2 && altas[0] === t1 && altas[1] && altas[1] !== t1, JSON.stringify(altas));
+  paso(
+    "CAPTCHA: un token rechazado muestra nuestro mensaje (no el del servidor) y el siguiente intento lleva uno nuevo"
+  );
+  // "check your inbox": the resend link has its widget too
+  await pg.waitForSelector(".lg-captcha .turnstile-falso");
+  assert.equal(await pg.evaluate(() => document.querySelector(".lg-captcha")!.nextElementSibling!.id), "lg-reenviar");
+  await pg.click("#lg-reenviar");
+  await pg.waitForSelector("#lg-reenvio-msg:not(:empty)");
+  const re = tokenDe("/auth/v1/resend");
+  assert.ok(re.length === 1 && !altas.includes(re[0]), JSON.stringify(re));
+  assert.equal(cargas, 1, "el script de Turnstile se pide una sola vez");
+  assert.ok(
+    (await pg.evaluate(() => (window as any).__turnstileRemove)) >= 3,
+    "cada cambio de pantalla quita el widget anterior"
+  );
+  paso(
+    "CAPTCHA: Reenviar el correo manda su token; el script se carga una vez y cada pantalla quita el widget anterior"
+  );
+  assert.ok(!falso.externas.length, JSON.stringify(falso.externas));
+  await ctx.close();
+  return errores;
+}
+
 export async function reenviarCorreo(
   _nombre: string,
   url: string,
@@ -1452,6 +1579,9 @@ export async function correr(nombre: string, url: string, nav: Browser): Promise
   }
   // ---- 10) "Confirm email" ON: no session after sign-up -> resend the confirmation email ----
   todosErrores.push(...(await reenviarCorreo(nombre, url, nav, paso)));
+
+  // ---- 11) CAPTCHA (Cloudflare Turnstile) on ----
+  todosErrores.push(...(await captcha(url, nav, paso)));
   assert.ok(
     !falso.externas.length,
     `peticiones fuera del servidor falso: ${JSON.stringify(falso.externas.slice(0, 5))}`

@@ -46,6 +46,7 @@ export const SCRIPTS: readonly string[] = [
   "js/routero-config.js",
   "js/17-nativo.js",
   "js/15-clave.js",
+  "js/15-captcha.js",
   "js/15-login.js",
   "js/16-perfiles.js",
   "js/17-borrado-local.js",

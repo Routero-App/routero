@@ -39,15 +39,26 @@ function hostSupabase(raiz) {
 const SUPABASE_HOST = hostSupabase();
 const SB = SUPABASE_HOST ? " https://" + SUPABASE_HOST : "",
   SBWS = SUPABASE_HOST ? " wss://" + SUPABASE_HOST : "";
+/* CAPTCHA (auditoría 9 dic 2026): con ROUTERO_TURNSTILE_SITEKEY la pantalla de inicio de sesión carga el widget de Cloudflare Turnstile,
+   que necesita exactamente https://challenges.cloudflare.com en script-src y frame-src
+   (https://developers.cloudflare.com/turnstile/reference/content-security-policy/). Es el único origen de terceros que se admite, y solo
+   cuando el build lo usa; sin la variable la CSP sigue siendo solo 'self'. */
+const TURNSTILE = "https://challenges.cloudflare.com";
+const CAPTCHA = require("./config-entorno.js").captchaActivo();
+const TS = CAPTCHA ? " " + TURNSTILE : "";
 
 const CABECERAS = {
   "Content-Security-Policy":
-    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:" +
+    "default-src 'self'; script-src 'self'" +
+    TS +
+    "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:" +
     SB +
     "; font-src 'self'; connect-src 'self'" +
     SB +
     SBWS +
-    "; manifest-src 'self'; worker-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests",
+    "; manifest-src 'self'; worker-src 'self'; media-src 'self';" +
+    (CAPTCHA ? " frame-src " + TURNSTILE + ";" : "") +
+    " object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests",
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
   "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -141,6 +152,8 @@ module.exports = {
   CABECERAS,
   REGLAS,
   SUPABASE_HOST,
+  TURNSTILE,
+  CAPTCHA,
   PREFIJOS_HASH,
   INMUTABLE,
   REVALIDAR,

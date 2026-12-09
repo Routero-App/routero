@@ -262,9 +262,64 @@ var CSP = C.CABECERAS["Content-Security-Policy"];
   function (h) {
     h["Content-Security-Policy"] = CSP.replace(" wss://" + C.SUPABASE_HOST, "");
   },
+  // CAPTCHA: solo el origen exacto de Turnstile, en script-src Y frame-src a la vez
+  function (h) {
+    h["Content-Security-Policy"] = CSP.replace("script-src 'self'", "script-src 'self' " + C.TURNSTILE);
+  },
+  function (h) {
+    h["Content-Security-Policy"] = CSP.replace("object-src", "frame-src " + C.TURNSTILE + "; object-src");
+  },
+  function (h) {
+    h["Content-Security-Policy"] = CSP.replace(
+      "script-src 'self'",
+      "script-src 'self' https://*.cloudflare.com"
+    ).replace("object-src", "frame-src https://*.cloudflare.com; object-src");
+  },
+  function (h) {
+    h["Content-Security-Policy"] = CSP.replace("script-src 'self'", "script-src 'self' " + C.TURNSTILE).replace(
+      "object-src",
+      "frame-src " + C.TURNSTILE + " https://otro.example.com; object-src"
+    );
+  },
 ].forEach(function (c, i) {
   assert(con(c).length > 0, "la política floja #" + i + " debe rechazarse");
 });
+
+// 2b) Con ROUTERO_TURNSTILE_SITEKEY la política generada nombra Turnstile exactamente donde hace falta, y el verificador la acepta.
+// cabeceras.js decide al cargarse: se evalúa en otro proceso con la variable puesta (clave de prueba de Cloudflare, siempre pasa).
+(function () {
+  var env = Object.assign({}, process.env, { ROUTERO_TURNSTILE_SITEKEY: "1x00000000000000000000AA" });
+  var r = JSON.parse(
+    cp.execFileSync(
+      process.execPath,
+      [
+        "-e",
+        'var C=require("./herramientas/cabeceras.js"),V=require("./herramientas/verificar-sitio-publicado.js"),' +
+          'E=require("./herramientas/config-entorno.js");' +
+          "console.log(JSON.stringify({captcha:C.CAPTCHA,problemas:V.revisarCabeceras(C.CABECERAS)," +
+          'd:V.directivas(C.CABECERAS["Content-Security-Policy"]),texto:E.textoConfigRoutero(E.configRoutero())}))',
+      ],
+      { cwd: RAIZ, env: env, encoding: "utf8" }
+    )
+  );
+  assert.equal(r.captcha, true);
+  assert.deepEqual(r.problemas, []);
+  assert.deepEqual(r.d["script-src"], ["'self'", C.TURNSTILE]);
+  assert.deepEqual(r.d["frame-src"], [C.TURNSTILE]);
+  assert(/captchaSiteKey: "1x00000000000000000000AA"/.test(r.texto), "window.ROUTERO lleva la clave del sitio");
+  // la clave SECRETA del widget (mismo prefijo, ~35 caracteres; aquí la secreta de prueba de Cloudflare) o basura no entran en el build
+  ["1x0000000000000000000000000000000AA", "0x4AAAAAAA:secreta", "secreto", "sk_live_123"].forEach(function (mala) {
+    assert.throws(function () {
+      cp.execFileSync(process.execPath, ["-e", 'require("./herramientas/config-entorno.js").configRoutero()'], {
+        cwd: RAIZ,
+        env: Object.assign({}, env, { ROUTERO_TURNSTILE_SITEKEY: mala }),
+        stdio: "pipe",
+      });
+    }, "ROUTERO_TURNSTILE_SITEKEY inválida: " + mala);
+  });
+  assert.equal(C.CAPTCHA, false, "sin la variable no hay CAPTCHA");
+  assert.equal(d["frame-src"], undefined, "sin CAPTCHA no hay frame-src (default-src 'self')");
+})();
 
 // 3) El código fuente no necesita scripts ni manejadores en línea
 var index = leerIndex();

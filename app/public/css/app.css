@@ -4005,6 +4005,10 @@ button.fila-lista {
   font-size: 1rem;
   cursor: pointer;
 }
+.lg-captcha {
+  margin: 12px 0;
+  min-height: 65px; /* the Turnstile widget's height: the button below does not jump when it appears */
+}
 .login-error {
   color: var(--peligro-texto);
   font-weight: 600;

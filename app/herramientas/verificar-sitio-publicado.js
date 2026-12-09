@@ -51,8 +51,18 @@ function revisarCabeceras(h, host) {
   const tiene = (dir, v) => (d[dir] || []).includes(v);
   const exacto = (dir, esperado) => JSON.stringify(d[dir]) === JSON.stringify(esperado);
   if (!exacto("default-src", ["'self'"])) mal.push("default-src debe ser 'self'");
-  if (!exacto("script-src", ["'self'"]))
-    mal.push("script-src debe ser exactamente 'self' (sin 'unsafe-inline', 'unsafe-eval', hashes ni orígenes)");
+  // Con CAPTCHA (ROUTERO_TURNSTILE_SITEKEY) se admite UN origen más, exacto, en script-src y frame-src: el de Cloudflare Turnstile
+  const captcha = d["frame-src"] !== undefined || (d["script-src"] || []).includes(C.TURNSTILE);
+  if (!exacto("script-src", captcha ? ["'self'", C.TURNSTILE] : ["'self'"]))
+    mal.push(
+      "script-src debe ser exactamente 'self' (más " +
+        C.TURNSTILE +
+        " solo con CAPTCHA, y entonces frame-src igual): sin 'unsafe-inline', 'unsafe-eval', hashes ni otros orígenes"
+    );
+  if (captcha && !exacto("frame-src", [C.TURNSTILE]))
+    mal.push(
+      "frame-src debe ser exactamente " + C.TURNSTILE + " (el widget de CAPTCHA) y script-src debe nombrarlo también"
+    );
   if (Object.values(d).some((v) => v.includes("'unsafe-eval'")))
     mal.push("ninguna directiva puede llevar 'unsafe-eval'");
   if (Object.entries(d).some(([k, v]) => v.includes("'unsafe-inline'") && !/^style-src(-attr|-elem)?$/.test(k)))

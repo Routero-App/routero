@@ -272,6 +272,7 @@ function texto(t) {
     require("./ayuda_i18n").preparar(ctx, "en");
     vm.runInContext(fs.readFileSync(path.join(JS, "02-preferencias.js"), "utf8"), ctx);
     vm.runInContext(fs.readFileSync(path.join(JS, "15-clave.js"), "utf8"), ctx);
+    vm.runInContext(fs.readFileSync(path.join(JS, "15-captcha.js"), "utf8"), ctx);
     vm.runInContext(fs.readFileSync(path.join(JS, "15-login.js"), "utf8"), ctx);
     m.ctx = ctx;
     m.L = ctx.LP.login;

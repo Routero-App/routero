@@ -22,7 +22,7 @@ Workers & Pages → Create → Pages → Connect to Git → este repositorio:
 | Environment variables     | `NODE_VERSION` = `22` (también lo fija `.node-version`), `ROUTERO_SUPABASE_URL`, `ROUTERO_SUPABASE_KEY` (Production y Preview; ver el `README.md` de la raíz) |
 
 El build (ver `app/herramientas/build-pages.js`; el de la raíz es solo un shim que lo llama): `node build.js` (primero renderiza la página con Next vía `herramientas/render-next.js` -> `app/out/`; con `ROUTERO_PUBLICO=1`: exige
-`ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY`, rechaza claves secretas, exige la semilla neutra sin datos de La Popular y compila los archivos
+`ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY`, rechaza claves secretas, exige la semilla neutra y compila los archivos
 con hash) → escribe `dist/sitio/_headers` → `herramientas/verificar-sitio-publicado.js`. Si el verificador encuentra
 algo (clave del piloto, archivos internos, scripts en línea, `_headers` distinto de la fuente…) o faltan las variables, el build falla y **no se publica**.
 
@@ -30,6 +30,20 @@ algo (clave del piloto, archivos internos, scripts en línea, `_headers` distint
 `app/herramientas/cabeceras.js` (CSP estricta, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, HSTS). Para
 cambiar una cabecera se edita SOLO ese archivo; `app/pruebas/prueba_csp.js` y `app/pruebas/e2e_csp.mts` fallan si `_headers` no coincide.
 No hace falta `_redirects`: la app navega con `#/rutas`.
+
+**CAPTCHA (Cloudflare Turnstile, auditoría 9 dic 2026):** opcional. Orden para encenderlo sin dejar a nadie fuera:
+
+1. Cloudflare → Turnstile → _Add widget_ (modo _Managed_), con los dominios de la app (`app.routerodispatch.com` y el de los previews
+   `*.pages.dev` del proyecto). Da una clave de **sitio** (`0x…`, pública) y una **secreta**.
+2. Variable `ROUTERO_TURNSTILE_SITEKEY` = la clave de sitio (Production y Preview). El build la valida (rechaza la secreta), la pone en
+   `window.ROUTERO.captchaSiteKey` y la CSP admite exactamente `https://challenges.cloudflare.com` en `script-src` y `frame-src`.
+   Desde ese build, Entrar, Crear cuenta, Olvidé mi contraseña y Reenviar el correo muestran el widget y mandan su token
+   (`app/public/js/15-captcha.js`). Mientras Supabase no lo exija, el token se ignora.
+3. Con ese build publicado: Supabase → Authentication → Attack Protection → _Enable CAPTCHA protection_, proveedor Turnstile,
+   la clave **secreta**. Desde ahí, un pedido sin token válido falla con nuestro mensaje (`login.captcha`).
+
+App nativa: Turnstile necesita un origen `https://`; la app iOS corre en `capacitor://localhost`. Antes del paso 3 en el proyecto que
+usan las apps nativas, comprobar el inicio de sesión en un teléfono con un build nativo que tenga la variable.
 
 ## 2. Proyecto `routero-venta` (web de venta) → `routerodispatch.com`
 

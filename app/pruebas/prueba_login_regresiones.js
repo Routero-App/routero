@@ -198,6 +198,7 @@ function mundo(opc) {
   require("./ayuda_i18n").preparar(ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/02-preferencias.js"), "utf8"), ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/15-clave.js"), "utf8"), ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/15-captcha.js"), "utf8"), ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/15-login.js"), "utf8"), ctx);
   m.L = ctx.LP.login;
   m.ctx = ctx;

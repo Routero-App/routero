@@ -696,6 +696,7 @@ LP.i18n.registrar("en", "English", {
   "login.reenvioOk":
     "If this address has a sign-up waiting to be confirmed, a new message is on its way. It can take a few minutes; also check your spam folder.",
   "login.reenvioLimite": "A message was sent a moment ago. Wait a minute and try again.",
+  "login.captcha": "We couldn't confirm the request comes from a person. Wait a moment and try again.",
   "login.1q": "You do not have a company yet",
   "login.1r": "Your account",
   "login.1s": "does not belong to any company yet. Create yours, or accept an invitation sent to this email.",

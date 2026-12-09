@@ -703,6 +703,7 @@ LP.i18n.registrar("es", "Español", {
   "login.reenvioOk":
     "Si esta dirección tiene un registro pendiente de confirmar, va en camino un mensaje nuevo. Puede tardar unos minutos; revise también la carpeta de correo no deseado.",
   "login.reenvioLimite": "Se envió un mensaje hace un momento. Espere un minuto y vuelva a intentar.",
+  "login.captcha": "No pudimos comprobar que la solicitud viene de una persona. Espere un momento e intente otra vez.",
   "login.1q": "Todavía no tiene empresa",
   "login.1r": "Su cuenta",
   "login.1s": "todavía no pertenece a ninguna empresa. Cree la suya o acepte una invitación enviada a este correo.",

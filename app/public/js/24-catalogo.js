@@ -86,14 +86,6 @@
     }, copiaManual);
   }
 
-  var urlFoto = function (valor) {
-    try {
-      var url = new URL(valor);
-      return url.protocol === "https:" && !url.username && !url.password ? url.href : "";
-    } catch (e) {
-      return "";
-    }
-  };
   function fotoHtml(p, tamano) {
     return LP.fotos.miniaturaHtml(p, null, tamano);
   }
@@ -304,11 +296,8 @@
       '</label><input id="pf-notas" name="notas" value="' +
       esc(p.notas) +
       '"></div>' +
-      '<div class="campo"><label for="pf-foto">' +
-      LP.t("cat.h") +
-      '</label><input type="url" id="pf-foto" name="fotoUrl" value="' +
-      esc(p.fotoUrl) +
-      '"></div>' +
+      // no "photo link" field: the app only shows pictures it keeps itself (security policy, img-src), so a link to another site
+      // never loaded (tester, Dec 10). A photo comes from the device, below.
       '<div class="campo"><span class="etiqueta">' +
       LP.t("cat.i") +
       '</span><div class="fila"><span id="pf-foto-vista"></span>' +
@@ -739,10 +728,7 @@
         if (/^quitar/.test(a)) {
           dueno.foto = "";
           dueno.fotoQuitada = true; // fotoQuitada: la fusión de la semilla no la vuelve a poner
-          if (dueno === p) {
-            p.fotoUrl = "";
-            el.querySelector("#pf-foto").value = "";
-          }
+          if (dueno === p) p.fotoUrl = "";
           refrescar();
           ui.toast(LP.t("cat.1p"), { tipo: "info" });
         } else {
@@ -786,12 +772,6 @@
       p.nombre = el.querySelector("#pf-nombre").value.trim();
       p.categoria = selCat.value === "__nueva" ? el.querySelector("#pf-cat-nueva").value.trim() : selCat.value;
       p.notas = el.querySelector("#pf-notas").value.trim();
-      var foto = el.querySelector("#pf-foto").value.trim();
-      if (foto && !urlFoto(foto)) {
-        LP.comun.errorCampo(el, "fotoUrl", LP.t("cat.20"));
-        return;
-      }
-      p.fotoUrl = urlFoto(foto);
       if (p.foto) p.foto = LP.fotos.validar(p.foto);
       p.variantes.forEach(function (v) {
         if (v.foto) v.foto = LP.fotos.validar(v.foto);

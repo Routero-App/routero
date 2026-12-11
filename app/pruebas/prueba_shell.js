@@ -70,7 +70,6 @@ var ORDEN = [
   "js/12-impresion-sistema.js",
   "js/13-lista.js",
   "js/20-inicio.js",
-  "js/20-panel.js",
   "js/21-pos.js",
   "js/22-ventas.js",
   "js/23-clientes.js",
@@ -136,12 +135,12 @@ var lista = leerLista();
 var todos = [lista.SCRIPT_PREFERENCIAS, lista.SCRIPT_ACCESIBILIDAD, lista.SCRIPT_SPLASH].concat(lista.SCRIPTS);
 var pagina = leerIndex();
 
-prueba("la lista del esqueleto tiene los 53 scripts esperados, en el orden esperado", function () {
+prueba("la lista del esqueleto tiene los 52 scripts esperados, en el orden esperado", function () {
   igual(lista.SCRIPT_PREFERENCIAS, EN_CABECERA_PREFS, "primer script de la cabecera:");
   igual(lista.SCRIPT_ACCESIBILIDAD, EN_CABECERA, "script de la cabecera:");
   igual(lista.SCRIPT_SPLASH, TRAS_SPLASH, "script del splash:");
   igual(Array.from(lista.SCRIPTS), ORDEN, "orden de carga:");
-  igual(todos.length, 53);
+  igual(todos.length, 52);
 });
 
 prueba("ningún script se repite", function () {

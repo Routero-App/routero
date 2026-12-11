@@ -49,7 +49,6 @@ var ARCHIVOS = [
   "js/13-lista.js",
   "js/14-asistente.js",
   "js/20-inicio.js",
-  "js/20-panel.js",
   "js/21-pos.js",
   "js/22-ventas.js",
   "js/23-clientes.js",
@@ -95,6 +94,7 @@ VERSION += "-legal4"; // legal draft 4: Cloudflare replaces Netlify as hosting p
 VERSION += "-singoogle"; // Nov 25: Google Sheets module and sheet-orders permission no longer offered outside the pilot
 VERSION += "-sinfotos1"; // Dec 4: the pre-Routero reference-photo cache path is gone
 VERSION += "-ayuda-contextual2"; // Dec 5: contextual ? help, opt-in tours, safe network-first SW
+VERSION += "-arreglos-discord1"; // Dec 11: tester fixes (no owner panel screen, sales filter, General public, void payment)
 
 self.addEventListener("install", function (ev) {
   ev.waitUntil(

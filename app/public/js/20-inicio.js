@@ -509,9 +509,6 @@
       );
     }
 
-    if (LP.permisos.puede("ver:panel")) {
-      acc.appendChild(dom("a", { clase: "btn btn-secundario", href: "#/panel", texto: LP.t("ini.2") }));
-    }
     if (LP.permisos.puede("ver:reportes")) {
       acc.appendChild(
         dom("a", { clase: "btn btn-secundario", href: "#/reportes", id: "ini-reportes", texto: LP.t("rep.titulo") })

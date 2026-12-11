@@ -257,6 +257,7 @@ function cargarDashboard(opciones = {}) {
       alcance: () => alcance,
       actual: () => (alcance === "todas" ? null : { nombre: vendedorActual }),
       ventas: () => (alcance === "todas" ? ventas : ventas.filter((v) => v.vendedor === vendedorActual)),
+      veVenta: (v) => alcance === "todas" || v.vendedor === vendedorActual,
     },
     datos: {
       config: () => config,
@@ -446,5 +447,31 @@ test("dashboard respects disabled modules and restricted permissions cleanly", (
     buscarTodos(root, (n) => n.id === "kpi-cajas").length,
     1,
     "Fallback KPI shows cases when collections are disabled"
+  );
+});
+
+test("a profile that only sees its own sales of today gets no week/month switcher and no comparison", () => {
+  const conTodo = cargarDashboard();
+  const rootTodo = crearNodo("div");
+  conTodo.LP.pantallas.inicio.render(rootTodo);
+  assert.equal(
+    buscarTodos(rootTodo, (n) => n.tagName === "BUTTON" && n.getAttribute("data-periodo") === "mes").length,
+    1,
+    "the owner keeps This month"
+  );
+
+  const { LP } = cargarDashboard({ alcance: "propias_dia", vendedorActual: "Alex" });
+  const root = crearNodo("div");
+  LP.pantallas.inicio.render(root);
+  assert.equal(
+    buscarTodos(root, (n) => n.tagName === "BUTTON" && n.getAttribute("data-periodo")).length,
+    0,
+    "no Today / This week / This month buttons: the device only has today's own sales"
+  );
+  const kpi = buscarTodos(root, (n) => n.id === "kpi-ventas")[0];
+  assert.ok(kpi.textContent.includes(LP.t("dash.sinPrev")), "no comparison with a yesterday the device does not have");
+  assert.ok(
+    buscarTodos(root, (n) => n.className.includes("dash-alcance"))[0].textContent.includes(LP.t("dash.alcanceDia")),
+    "the scope line still says it is today's own sales"
   );
 });

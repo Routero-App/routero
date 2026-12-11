@@ -118,7 +118,7 @@
     },
     "app/public/js/18-suscripciones.js": {
       "tipo": "deuda",
-      "cuenta": 86,
+      "cuenta": 83,
       "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
     },
     "app/public/js/19-facturacion.js": {
@@ -130,11 +130,6 @@
       "tipo": "deuda",
       "cuenta": 1,
       "motivo": "Only mounts LP.comun.bloquePrueba() via innerHTML; the rest of the Executive Dashboard uses native DOM and SVG calls."
-    },
-    "app/public/js/20-panel.js": {
-      "tipo": "deuda",
-      "cuenta": 67,
-      "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
     },
     "app/public/js/21-pos.js": {
       "tipo": "deuda",
@@ -153,7 +148,7 @@
     },
     "app/public/js/24-catalogo.js": {
       "tipo": "deuda",
-      "cuenta": 88,
+      "cuenta": 86,
       "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
     },
     "app/public/js/25-inventario.js": {

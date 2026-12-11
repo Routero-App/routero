@@ -181,12 +181,6 @@ module.exports = [
     cubre: "Campos personalizados y búsqueda de clientes (en/es)",
   },
   {
-    nombre: "panel",
-    tipo: "navegador",
-    cmd: P + "e2e_panel.mts",
-    cubre: "Panel del dueño: permisos, periodos, módulos, foco y errores",
-  },
-  {
     nombre: "reportes",
     tipo: "navegador",
     cmd: P + "e2e_reportes.mts index dist",

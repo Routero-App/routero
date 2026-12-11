@@ -167,7 +167,9 @@ class Datos {
 
   compacto(a: L.Json): L.Json {
     const modo = a.p_modo;
-    const lim = modo === "inicial" ? 100 : 1000; // small first-sync pages: the client must page
+    // small first-sync pages: the client must page. A smaller p_limite is honored, as the server does (least/greatest 1..2000),
+    // so the client's one-row history probe costs one row.
+    const lim = Math.min(modo === "inicial" ? 100 : 1000, Math.max(1, Number(a.p_limite) || 1000));
     let filas: Fila[];
     if (modo === "inicial") {
       filas = this.filas.filter((f) => !this.esViejo(f) && f.entidad !== "movimientos");

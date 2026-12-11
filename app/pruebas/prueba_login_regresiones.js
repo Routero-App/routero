@@ -416,6 +416,26 @@ async function main() {
   );
   console.log("✓ Crear cuenta con la empresa en blanco: solo se crea el usuario (sin empresa, sin prueba gratis)");
 
+  /* An expired or already used email link (tester, Dec 10: #error=access_denied&error_code=otp_expired…): sign-in says so, offers a
+     new link, and the error leaves the address */
+  m = mundo({
+    hash: "#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired",
+  });
+  m.sesion = null;
+  var direcciones = [];
+  m.ctx.history.replaceState = function (a, b, url) {
+    direcciones.push(url);
+  };
+  m.L.iniciar();
+  await pausa();
+  var aviso = m.boton("#lg-error").textContent;
+  assert.equal(aviso, m.ctx.LP.t("login.enlaceVencido"));
+  assert.notEqual(aviso, "login.enlaceVencido", "the text exists");
+  assert(m.boton("#lg-olvide"), "Forgot my password is right there");
+  assert(!m.capa().querySelector("#lg-k1"), "not the new-password form");
+  assert.deepEqual(direcciones, ["/app"], "the error leaves the address");
+  console.log("✓ Enlace del correo vencido: el inicio de sesión lo dice y la dirección queda limpia");
+
   m = mundo();
   m.sesion = null;
   m.L.iniciar();

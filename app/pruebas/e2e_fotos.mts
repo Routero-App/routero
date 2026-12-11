@@ -224,6 +224,8 @@ async function parteA(nav: Browser, url: string, tmp: string): Promise<void> {
   await ir(pg, "catalogo/" + pid);
   await pg.waitForSelector("#pf-foto-vista");
   assert.equal(await pg.locator("#pf-foto-vista .foto-mini.sin-foto").count(), 1);
+  // no photo link field: the security policy only lets the app show pictures it keeps itself (tester, Dec 10)
+  assert.equal(await pg.locator('input[name="fotoUrl"], #pf-foto').count(), 0);
   let [fc] = await Promise.all([pg.waitForEvent("filechooser"), pg.click("button[data-a=foto-producto]")]);
   await fc.setFiles(grande);
   await pg.waitForSelector("#pf-foto-vista img");

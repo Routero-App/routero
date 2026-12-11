@@ -35,6 +35,9 @@ export class Suscripciones extends L.Falso {
   cancela_en: string | null = null;
   // Why the company was denied a free trial ('cuenta' | 'ip'); null = not denied. Shown by routero_operador_empresas only while 'vencida'.
   negada: string | null = null;
+  // The company's plan; "prueba" is the trial plan. A paid plan keeps its trial end date (tester, Dec 10).
+  planId = "prueba";
+  finPrueba: string | null = null;
 
   constructor(operador = true) {
     super(
@@ -52,14 +55,15 @@ export class Suscripciones extends L.Falso {
     const d = {
       empresa_id: "e-1",
       empresa: "Example <company>",
-      plan_id: "prueba",
-      plan: "Trial",
+      plan_id: this.planId,
+      plan: this.planId === "prueba" ? "Trial" : "Distribution",
       estado: this.negada ? "vencida" : this.estado,
       prueba_negada: this.negada,
       solo_lectura: this.negada ? true : this.estado === "suspendida",
       version: this.version,
       modulos: [
         "inventario",
+        ...(this.planId === "prueba" ? [] : ["bloquearSinExistencias"]),
         "entregas",
         "cobros",
         "impuestos",
@@ -79,9 +83,10 @@ export class Suscripciones extends L.Falso {
       dispositivos: 3,
       dispositivos_usados: 1,
       notas: "",
-      fin_prueba: null,
+      fin_prueba: this.finPrueba,
+      dias_prueba: this.finPrueba ? 0 : null,
       proximo_cobro: null,
-      contacto: "support@example.com",
+      contacto: this.planId === "prueba" ? "support@example.com" : "Extra person USD 15/month. support@example.com",
       facturacion: this.facturacion,
       cancela_en: this.cancela_en,
     };
@@ -212,6 +217,31 @@ export async function correr(nombre: string, url: string, nav: Browser): Promise
     assert.ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     assert.ok(!errores.length, JSON.stringify(errores));
     assert.ok(!falso.externas.length, JSON.stringify(falso.externas));
+    await ctx.close();
+  }
+  {
+    // A paid plan in force: no trial rows, no plan price text, no "Compare plans", and no option shown as a module (tester, Dec 10)
+    const falso = new Suscripciones(false);
+    falso.planId = "distribucion";
+    falso.finPrueba = "2026-12-06T00:02:00+00:00";
+    const { ctx, pg, errores } = await L.nuevo(nav, falso, EN);
+    await L.entrar(pg, url, "dueno@x.com", "clave1234");
+    await pg.waitForSelector("body.listo");
+    await pg.evaluate(() => {
+      location.hash = "#/plan";
+    });
+    await expect(pg.locator(".ficha-datos")).toContainText("Distribution");
+    await expect(pg.locator(".ficha-datos")).not.toContainText("Trial");
+    await expect(pg.locator("#contenido")).not.toContainText("Extra person");
+    await expect(pg.locator("#contenido")).not.toContainText("bloquearSinExistencias");
+    await expect(pg.locator("#contenido")).toContainText("routero.support@gmail.com");
+    await expect(pg.locator('a[href="#/plan/billing"]')).toHaveCount(0);
+    // still on the trial plan: the trial rows and "Compare plans" are there
+    falso.planId = "prueba";
+    await pg.click("#plan-refresh");
+    await expect(pg.locator(".ficha-datos")).toContainText("Trial days remaining");
+    await expect(pg.locator('a[href="#/plan/billing"]')).toHaveCount(1);
+    assert.ok(!errores.length, JSON.stringify(errores));
     await ctx.close();
   }
   {

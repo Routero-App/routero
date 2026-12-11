@@ -3857,6 +3857,64 @@ prueba(
   }
 );
 
+prueba(
+  "General public (CL-0000) is one customer in Routero for the whole company, from every device",
+  async function () {
+    var srv = crearServidor();
+    var a = await arrancar(nuevoMundo({ srv: srv }));
+    srv.sembrar();
+    await a.S.sincronizar();
+    await reposo(a);
+    ventaDe(a, 1, { clienteId: "CL-0000" });
+    await asentar(a);
+    assert.equal(ops(a).length, 0);
+    var publicos = Object.keys(srv.t.clientes).filter(function (id) {
+      return srv.t.clientes[id].datos && srv.t.clientes[id].datos.nombre === a.D.cliente("CL-0000").nombre;
+    });
+    assert.equal(publicos.length, 1, "the first sale creates it once");
+
+    // a second device that already read it: no new customer
+    var b = await arrancar(nuevoMundo({ srv: srv }));
+    await b.S.sincronizar();
+    await reposo(b);
+    assert.ok(b.D.cliente("CL-0000").version >= 1, "the row from Routero is the device's General public");
+    assert.ok(
+      !b.D.clientes().some(function (c) {
+        return c.id === publicos[0];
+      }),
+      "it is not listed a second time"
+    );
+    ventaDe(b, 1, { clienteId: "CL-0000" });
+    await asentar(b);
+    assert.equal(ops(b).length, 0);
+
+    // a third device that sells before its first read: the create is a no-op, with no conflict and no warning
+    var c = await arrancar(nuevoMundo({ srv: srv }));
+    srv.desconectado = true;
+    ventaDe(c, 1, { clienteId: "CL-0000" });
+    await reposo(c);
+    srv.desconectado = false;
+    await c.S.sincronizar();
+    await reposo(c);
+    assert.equal(ops(c).length, 0, "nothing stuck in conflict");
+    assert.doesNotMatch(c.S.texto(), /onflict/);
+    assert.equal(
+      Object.keys(srv.t.clientes).filter(function (id) {
+        return srv.t.clientes[id].datos && srv.t.clientes[id].datos.nombre === a.D.cliente("CL-0000").nombre;
+      }).length,
+      1,
+      "still one General public"
+    );
+    assert.equal(
+      Object.keys(srv.t.ventas).filter(function (id) {
+        return srv.t.ventas[id].cliente_id === publicos[0];
+      }).length,
+      3,
+      "the three sales point to the same customer"
+    );
+  }
+);
+
 (async function () {
   var ok = 0,
     mal = 0;

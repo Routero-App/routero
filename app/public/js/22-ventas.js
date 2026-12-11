@@ -28,10 +28,18 @@
           precio: "",
         };
         pagina = 0;
+        // the filter came in the link (Home's "Period sales", a customer): it is applied once and dropped from the address, so
+        // "Clear filters" clears it and a refresh does not bring it back
+        history.replaceState(null, "", "#/ventas");
       }
       lista(el);
     },
   };
+  function hayFiltro() {
+    return Object.keys(filtros).some(function (k) {
+      return !!filtros[k];
+    });
+  }
 
   /* ------------------------------------------------------------------
      Lista
@@ -182,6 +190,7 @@
       '</p><div id="v-inactivos"></div></details>' +
       '<div class="tarjeta mt" id="v-tabla"></div>';
     function pintar() {
+      el.querySelector("#v-limpiar").classList.toggle("activo", hayFiltro()); // stands out while a filter is on
       var r = filtrar();
       if (el.querySelector("#v-reporte").open) pintarReporte(el, r);
       var trozo = r.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA);
@@ -276,10 +285,7 @@
     }
     /** "Nothing yet" on first use; "no results" with Clear filters when a filter or search is on. */
     function vacioVentas() {
-      var hayFiltro = Object.keys(filtros).some(function (k) {
-        return !!filtros[k];
-      });
-      if (hayFiltro)
+      if (hayFiltro())
         return LP.comun.vacio({
           icono: "buscar",
           titulo: LP.t("vacio.sinResultados.t"),

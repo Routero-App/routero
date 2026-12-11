@@ -275,13 +275,38 @@ LP.syncEntidad = (function () {
     var m = (cola().mapa[sesion().empresaId] = cola().mapa[sesion().empresaId] || {});
     return (m.clientes = m.clientes || {});
   }
-  /** Id del cliente en Routero. Un cliente de antes (CL-0000, CL-1008…) recibe su UUID y una operación de alta. */
+  /**
+   * The placeholder customer "General public" (CL-0000) has ONE id in Routero per company, the same on every device: it is derived
+   * from the company id. A random id per device created a new "General public" customer in Routero from each device.
+   */
+  var PUBLICO = "CL-0000";
+  function fnv(texto, semilla) {
+    var h = semilla >>> 0;
+    for (var i = 0; i < texto.length; i++) {
+      h ^= texto.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return ("00000000" + h.toString(16)).slice(-8);
+  }
+  function idPublico(empresaId) {
+    var base = "routero:publico-general:" + empresaId,
+      hex = fnv(base, 2166136261) + fnv(base, 1540483477) + fnv(base, 2654435761) + fnv(base, 374761393);
+    // RFC 4122 shape: version 8 (custom) and variant 10xx
+    hex = hex.slice(0, 12) + "8" + hex.slice(13, 16) + ((parseInt(hex[16], 16) & 3) | 8).toString(16) + hex.slice(17);
+    return (
+      hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" + hex.slice(12, 16) + "-" + hex.slice(16, 20) + "-" + hex.slice(20)
+    );
+  }
+  /** Id del cliente en Routero. Un cliente de antes (CL-1008…) recibe su UUID y una operación de alta. */
   function clienteRemoto(c) {
     if (!c) return null;
     if (UUID.test(c.id)) return { id: c.id, dep: idOp(ultimaOp("clientes", c.id)) };
     var mapa = mapaClientes();
-    if (mapa[c.id]) return { id: mapa[c.id], dep: idOp(ultimaOp("clientes", mapa[c.id])) };
-    var rid = uuid();
+    if (c.id === PUBLICO && mapa[c.id] !== idPublico(sesion().empresaId)) {
+      mapa[c.id] = idPublico(sesion().empresaId);
+      if (c.version) return { id: mapa[c.id], dep: null }; // already read from Routero: nothing to create
+    } else if (mapa[c.id]) return { id: mapa[c.id], dep: idOp(ultimaOp("clientes", mapa[c.id])) };
+    var rid = c.id === PUBLICO ? mapa[c.id] : uuid();
     mapa[c.id] = rid;
     var campos = camposCliente(c);
     var op = crearOp("aplicar", "clientes", rid, 0, campos, []);
@@ -289,6 +314,8 @@ LP.syncEntidad = (function () {
     return { id: rid, dep: op.op_id };
   }
   function clienteLocal(rid) {
+    var s = sesion();
+    if (s && rid === idPublico(s.empresaId)) return PUBLICO;
     var mapa = mapaClientes();
     for (var k in mapa) if (mapa[k] === rid) return k;
     return rid;
@@ -1287,6 +1314,16 @@ LP.syncEntidad = (function () {
     if (!r || typeof r !== "object") {
       op.estado = "rechazada";
       op.error = LP.t("sync.8");
+      return;
+    }
+    if (
+      r.estado === "conflicto_o_inaccesible" &&
+      op.accion === "aplicar" &&
+      op.entidad === "clientes" &&
+      op.version_base === 0 &&
+      op.id === idPublico(op.empresa_id)
+    ) {
+      quitarOp(op); // another device already created this company's "General public": the next read brings it
       return;
     }
     if (r.estado === "conflicto" || r.estado === "conflicto_o_inaccesible") {
@@ -2532,7 +2569,7 @@ LP.syncEntidad = (function () {
     if (t > 0 && !(num.proximoTicket > t)) num.proximoTicket = t + 1;
     if (r > 0 && !(num.proximoRecibo > r)) num.proximoRecibo = r + 1;
   }
-  async function pedirCompacto(c, modo, st, sig) {
+  async function pedirCompacto(c, modo, st, sig, limite) {
     return rpc(c, "routero_sync_compacto", {
       p_empresa: c.empresaId,
       p_modo: modo,
@@ -2541,8 +2578,27 @@ LP.syncEntidad = (function () {
       p_dias: DIAS_RECIENTES,
       p_entidad: sig ? sig.entidad : null,
       p_despues: sig ? sig.despues : null,
-      p_limite: Math.max(1, Number(window.ROUTERO_PAGINA_COMPACTA) || PAGINA_COMPACTA),
+      p_limite: limite || Math.max(1, Number(window.ROUTERO_PAGINA_COMPACTA) || PAGINA_COMPACTA),
     });
+  }
+  /**
+   * Once the compact first sync is done, ONE row of older history is asked for: when there is none (a new company), the history is
+   * already complete and the "older history" notice never shows. Nothing is applied from the answer: the row only proves there is more.
+   * An error leaves it for the next cycle.
+   */
+  async function sondearHistorial(c, clave) {
+    var st = estadoCompacto(clave);
+    if (!st || !st.terminado || st.abandonado || !st.historial || st.historial.completo || st.historial.sondeado)
+      return;
+    if (st.historial.siguiente || st.historial.cargadas) return; // loading already started: there is history
+    var r = await pedirCompacto(c, "historial", st, null, 1);
+    if (!r || typeof r !== "object" || r.estado !== "ok" || !Array.isArray(r.cambios)) return;
+    st.historial.sondeado = true;
+    if (r.cambios.length || (r.siguiente && r.siguiente.entidad)) return;
+    var T = {};
+    historialCompleto(clave, T);
+    D().remotoAplicado(Object.keys(T));
+    refrescarPantalla();
   }
   /** Pages of the compact first sync. Returns the rows applied, or null when a profile change dropped it (the caller reads from 0). */
   async function inicial(c, clave) {
@@ -2838,6 +2894,7 @@ LP.syncEntidad = (function () {
         if (n) refrescarPantalla();
         if (!esperan || !n) break;
       }
+      await sondearHistorial(c, claveSesion());
     } catch (e) {
       if (e.status === 401 || /^PGRST30[12]$/.test(e.code)) pedirSesion();
       ultimoError = e.message;

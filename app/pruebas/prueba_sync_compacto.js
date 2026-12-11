@@ -180,6 +180,7 @@ function servidor() {
       var n = a.p_entidad === "movimientos" ? 1 : 0;
       if (s.fallar[a.p_modo + n]) return s.fallar[a.p_modo + n];
       var cambios = paginas[a.p_modo][n]();
+      if (a.p_limite) cambios = cambios.slice(0, a.p_limite); // like the real server: at most p_limite rows per page
       return {
         data: {
           estado: "ok",
@@ -259,9 +260,17 @@ prueba(
   "First sync: two pages, opening balance + recent movement = server stock, open sale with its line and payment, cursor = tope",
   async function () {
     var m = await A.arrancar(mundo());
-    assert.equal(m.srv.de("routero_sync_compacto").length, 2);
-    assert.equal(m.srv.de("routero_sync_compacto")[1].args.p_tope, TOPE);
-    assert.equal(m.srv.de("routero_sync_compacto")[1].args.p_corte, CORTE);
+    var inicial = m.srv.de("routero_sync_compacto").filter(function (l) {
+      return l.args.p_modo === "inicial";
+    });
+    assert.equal(inicial.length, 2);
+    assert.equal(inicial[1].args.p_tope, TOPE);
+    assert.equal(inicial[1].args.p_corte, CORTE);
+    var sondeo = m.srv.de("routero_sync_compacto").filter(function (l) {
+      return l.args.p_modo === "historial";
+    });
+    assert.equal(sondeo.length, 1, "one probe for older history");
+    assert.equal(sondeo[0].args.p_limite, 1, "the probe asks for a single row");
     assert.equal(m.srv.de("routero_cambios_desde").length, 1);
     assert.equal(m.srv.de("routero_cambios_desde")[0].args.p_revision, TOPE, "hand-over at the snapshot revision");
     assert.equal(existencias(m), 100);
@@ -339,10 +348,13 @@ prueba(
     assert.ok(m.D.venta(VT_ABIERTA), "page 1 is on the device");
     srv.desconectado = false;
     await m.S.sincronizar();
-    var ult = srv.de("routero_sync_compacto").pop();
+    var inicial = srv.de("routero_sync_compacto").filter(function (l) {
+      return l.args.p_modo === "inicial";
+    });
+    var ult = inicial.pop();
     assert.equal(ult.args.p_entidad, "movimientos");
     assert.equal(ult.args.p_tope, TOPE);
-    assert.equal(srv.de("routero_sync_compacto").length, 3, "page 1 was not asked again");
+    assert.equal(inicial.length + 1, 3, "page 1 was not asked again");
     assert.equal(existencias(m), 100);
     assert.ok(st(m).terminado);
     assert.equal(m.D.cola().cursores[EMP + "|" + USR], TOPE);
@@ -542,7 +554,7 @@ prueba(
     assert.equal(m.S.avisoHistorial(), "");
     assert.equal(m.D.saldoCliente(C1), 2000);
     var h = srv.de("routero_sync_compacto").filter(function (l) {
-      return l.args.p_modo === "historial";
+      return l.args.p_modo === "historial" && l.args.p_limite !== 1;
     });
     assert.equal(h.length, 2);
     assert.equal(h[0].args.p_tope, TOPE);
@@ -550,7 +562,7 @@ prueba(
     assert.equal(await m.S.cargarHistorial(), true, "asking again when complete does nothing");
     assert.equal(
       srv.de("routero_sync_compacto").filter(function (l) {
-        return l.args.p_modo === "historial";
+        return l.args.p_modo === "historial" && l.args.p_limite !== 1;
       }).length,
       2
     );
@@ -570,12 +582,30 @@ prueba(
     assert.equal(await m.S.cargarHistorial(), true);
     assert.equal(
       srv.de("routero_sync_compacto").filter(function (l) {
-        return l.args.p_modo === "historial" && !l.args.p_entidad;
+        return l.args.p_modo === "historial" && !l.args.p_entidad && l.args.p_limite !== 1;
       }).length,
       1,
       "page 1 was not asked again"
     );
     assert.equal(existencias(m), 100);
+  }
+);
+
+prueba(
+  "A company with nothing older than the cut-off: the one-row probe finds nothing, so there is no older-history notice",
+  async function () {
+    var srv = servidor();
+    // what the server answers when no row is older than the cut-off
+    srv.fallar.historial0 = {
+      data: { estado: "ok", modo: "historial", tope: TOPE, corte: CORTE, desde: DESDE, cambios: [], siguiente: null },
+    };
+    var m = await A.arrancar(mundo(srv));
+    assert.ok(st(m).terminado);
+    assert.equal(m.S.historial(), null, "nothing older: the history is complete");
+    assert.equal(m.S.avisoHistorial(), "");
+    var n = srv.de("routero_sync_compacto").length;
+    await m.S.sincronizar();
+    assert.equal(srv.de("routero_sync_compacto").length, n, "the probe is not repeated");
   }
 );
 

@@ -641,7 +641,7 @@
       IC.imprimir +
       LP.t("pag.1d") +
       "</button>" +
-      (!p.anulado
+      (D.puedeAnularPago(p)
         ? '<button type="button" class="btn btn-peligro-borde" data-a="anular">' + LP.t("pag.1e") + "</button>"
         : "") +
       "</div>" +
@@ -716,11 +716,15 @@
           LP.t("pag.1j") + " " + LP.t("fx.pagoDe", { recibo: p.recibo, monto: U.dinero(p.monto) }) + LP.t("pag.1k"),
           { titulo: LP.t("pag.1e"), textoSi: LP.t("ven.25"), peligro: true }
         ).then(function (si) {
-          if (si) {
+          if (!si) return;
+          try {
             D.anularPago(p.id);
-            ui.toast(LP.t("pag.1l"));
-            ui.refrescar();
+          } catch (e) {
+            ui.toast(e.message, { tipo: "aviso", titulo: LP.t("pag.1e") });
+            return;
           }
+          ui.toast(LP.t("pag.1l"));
+          ui.refrescar();
         });
     });
   }

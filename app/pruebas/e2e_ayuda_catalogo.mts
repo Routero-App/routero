@@ -106,6 +106,19 @@ async function main(): Promise<void> {
   await abrirAyuda(pg, "#pf-var", "Active");
   paso("Existing product: Stock and Active have their help too");
 
+  // Layout (tester, Dec 10): the inputs of a row line up whether or not their label has a "?", and Cost per case is not squeezed
+  const caja = async (sel: string) => (await pg.locator(`#pf-var .var-tarjeta >> nth=0 >> ${sel}`).boundingBox())!;
+  const tops = await Promise.all(
+    ["tamano", "sabor", "unidades", "oz", "sku"].map(async (k) => (await caja(`input[data-k="${k}"]`)).y)
+  );
+  assert.ok(Math.max(...tops) - Math.min(...tops) <= 1, "first row inputs line up: " + JSON.stringify(tops));
+  const precio = await caja('input[data-k="precio"]');
+  const costoCaja = await caja('input[data-k="costo"]');
+  assert.ok(Math.abs(precio.y - costoCaja.y) <= 1, "price and cost line up");
+  assert.ok(costoCaja.width >= precio.width * 0.9, `cost (${costoCaja.width}px) as wide as price (${precio.width}px)`);
+  assert.ok((await caja('input[data-k="activo"]')).width < 40, "Active stays a check box");
+  paso("Pack card: inputs line up with or without '?', and Cost per case is as wide as Price per case");
+
   await ir(pg, "config/precio", "#cp-margen");
   const m = await abrirAyuda(pg, "body", (await pg.locator("label[for=cp-margen]").innerText()).trim());
   assert.ok(m.includes("Use suggested price"), m);

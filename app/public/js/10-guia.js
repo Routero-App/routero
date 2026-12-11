@@ -37,10 +37,15 @@ LP.guia = (function () {
   /**
    * Los pasos que aplican, en orden, cada uno { id, ruta, hecho }.
    * ctx = { productos, clientes, ventas (arrays), impresora (bool), equipo (bool),
-   *         aplica: { producto, cliente, venta, impresora, equipo } }
+   *         aplica: { producto, cliente, venta, impresora, equipo },
+   *         yo: usuarioId, invitado: true for someone who joined a company someone else set up (not its owner) }
+   * Someone invited did not set the company up: a setup step that is already done (a customer, a product, the printer, the team)
+   * is not theirs, so it is left out instead of showing as done, and "make a sale" counts only their own sales (tester, Dec 10:
+   * a sales rep who had just accepted the invite saw "Add a customer" ticked).
    */
   function pasos(ctx) {
     var ap = ctx.aplica || {};
+    var invitado = !!ctx.invitado;
     var todos = [
       { id: "producto", ruta: "catalogo/nuevo", hecho: algunoReal(ctx.productos) },
       { id: "cliente", ruta: "clientes/nuevo", hecho: algunoReal(ctx.clientes) },
@@ -48,14 +53,14 @@ LP.guia = (function () {
         id: "venta",
         ruta: "pos",
         hecho: (ctx.ventas || []).some(function (v) {
-          return real(v) && v.tipo === "venta" && v.estado !== "anulada";
+          return real(v) && v.tipo === "venta" && v.estado !== "anulada" && (!invitado || v.creadaPor === ctx.yo);
         }),
       },
       { id: "impresora", ruta: "config/impresora", hecho: !!ctx.impresora },
       { id: "equipo", ruta: "config/equipo", hecho: !!ctx.equipo },
     ];
     return todos.filter(function (p) {
-      return !!ap[p.id];
+      return !!ap[p.id] && !(invitado && p.hecho && p.id !== "venta");
     });
   }
   function resumen(lista) {
@@ -125,7 +130,10 @@ LP.guia = (function () {
     var impresion = LP.impresionSistema ? LP.impresionSistema.preferencias(cfg).guardado : false;
     var equipoHecho =
       !!(LP.login && LP.login.hayEquipo) || (Array.isArray(cfg.vendedores) && cfg.vendedores.length > 1);
+    var s = P.actual ? P.actual() : null;
     return {
+      yo: s ? s.usuarioId || "" : "",
+      invitado: !!(s && s.rol && s.rol !== "dueno"),
       productos: D.productos(),
       clientes: D.clientes(),
       ventas: D.ventas(),

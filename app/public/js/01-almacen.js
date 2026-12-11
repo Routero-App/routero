@@ -1681,10 +1681,14 @@ LP.datos = (function () {
     return total;
   }
 
+  /** A payment already sent to Routero has no void of its own on the server: it is corrected by voiding the sale. */
+  function puedeAnularPago(p) {
+    return !!p && !p.anulado && !(modoRoutero() && p.enRoutero);
+  }
   function anularPago(id, motivo) {
     var p = pago(id);
     if (!p || p.anulado) return null;
-    if (modoRoutero() && p.enRoutero) throw new Error(LP.t("alm.17"));
+    if (!puedeAnularPago(p)) throw new Error(LP.t("alm.17"));
     p.anulado = true;
     p.anuladoEn = new Date().toISOString();
     p.motivoAnulacion = motivo || "";
@@ -2238,6 +2242,7 @@ LP.datos = (function () {
     antiguedadCliente: antiguedadCliente,
     distribuirPago: distribuirPago,
     registrarPago: registrarPago,
+    puedeAnularPago: puedeAnularPago,
     anularPago: anularPago,
     aplicarAFavor: aplicarAFavor,
     meta: meta,

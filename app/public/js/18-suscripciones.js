@@ -90,18 +90,23 @@ LP.suscripciones = (function () {
   function par(k, v) {
     return "<dt>" + esc(k) + "</dt><dd>" + esc(valor(v)) + "</dd>";
   }
+  /** A paid plan in force (not the trial plan): no trial rows, no plan price text and no "Compare plans" (tester, Dec 10). */
+  function pagado(d) {
+    return !!d && d.estado === "activa" && !!d.plan_id && d.plan_id !== "prueba";
+  }
   function limites(d) {
     return (
       '<dl class="ficha-datos">' +
       par(LP.t("subs.l.plan"), d.plan) +
       par(LP.t("subs.l.status"), d.estado ? LP.t.val(d.estado) : d.estado) +
-      par(LP.t("subs.l.trialdays"), d.dias_prueba) +
-      par(LP.t("subs.l.trialend"), fecha(d.fin_prueba)) +
+      (pagado(d)
+        ? ""
+        : par(LP.t("subs.l.trialdays"), d.dias_prueba) + par(LP.t("subs.l.trialend"), fecha(d.fin_prueba))) +
       par(LP.t("subs.l.next"), fecha(d.proximo_cobro)) +
       par(LP.t("subs.l.ro"), d.solo_lectura ? LP.t("subs.yes") : LP.t("subs.no")) +
       par(LP.t("subs.l.users"), d.usuarios_usados + " / " + valor(d.usuarios)) +
       par(LP.t("subs.l.dev"), d.dispositivos_usados + " / " + valor(d.dispositivos)) +
-      par(LP.t("subs.l.mods"), (d.modulos || []).map(moduloNombre).join(", ")) +
+      par(LP.t("subs.l.mods"), (d.modulos || []).map(moduloNombre).filter(Boolean).join(", ")) +
       "</dl>"
     );
   }
@@ -126,7 +131,7 @@ LP.suscripciones = (function () {
       LP.pers.MODULOS.filter(function (x) {
         return x[0] === k;
       })[0];
-    return m ? m[1] : k;
+    return m ? m[1] : LP.pers ? "" : k; // an option inside a module (bloquearSinExistencias) is not a module of its own
   }
   function vigente(el, actor) {
     return el.isConnected && actor === key(s());
@@ -150,11 +155,12 @@ LP.suscripciones = (function () {
         "<p>" +
         esc(t("contact")) +
         "</p><p>" +
-        esc(d.contacto || "routero.support@gmail.com") +
+        // a paid plan's price text (extra person, assisted setup) is for choosing a plan: once paid only the support address is left
+        esc((!pagado(d) && d.contacto) || "routero.support@gmail.com") +
         '</p><button class="btn" id="plan-refresh">' +
         esc(t("refresh")) +
         "</button>" +
-        (!(LP.nativo && LP.nativo.activo)
+        (!(LP.nativo && LP.nativo.activo) && !pagado(d)
           ? ' <a class="btn btn-primario" href="#/plan/billing">' + esc(LP.t("bill.compare")) + "</a>"
           : "") +
         // Paying through Stripe: card, invoices and cancellation in Stripe's portal (web only, like every billing link).

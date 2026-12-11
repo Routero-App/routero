@@ -3366,12 +3366,26 @@ button.fila-lista {
   grid-template-columns: 2fr 1.6fr 1fr 1fr 1.2fr;
   gap: 10px;
 }
+/* price and cost get the room; Active is only a check box and Delete an icon (tester, Dec 10: "Cost per case" was squeezed) */
 .var-r2 {
   display: grid;
-  grid-template-columns: 1.3fr 56px 1.5fr 1.1fr 0.9fr 56px 44px;
+  grid-template-columns: 1.3fr 1.3fr 1.2fr 1fr 72px 44px;
   gap: 10px;
   margin-top: 10px;
   align-items: start;
+}
+@media (min-width: 744px) {
+  :root:not([data-a11y-texto]) .var-r2:not(:has([data-k="costo"])) {
+    grid-template-columns: 1.3fr 1.2fr 1fr 72px 44px; /* without permission to see costs there is no cost field */
+  }
+}
+/* every label in a pack card is as tall as one with a "?" button, so all the inputs of a row line up (tester, Dec 10) */
+.var-tarjeta .campo > label,
+.var-tarjeta .campo > .etiqueta,
+.var-tarjeta .etiqueta-ayuda {
+  min-height: 26px;
+  display: flex;
+  align-items: center;
 }
 .var-r2 .btn-chico {
   margin-top: 6px;

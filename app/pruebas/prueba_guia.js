@@ -95,6 +95,26 @@ var pruebas = [
     },
   ],
   [
+    "someone invited (a sales rep): setup someone else already did is left out, and only their own sale counts",
+    function () {
+      var rep = {
+        aplica: { producto: false, cliente: true, venta: true, impresora: false, equipo: false },
+        yo: "u-rep",
+        invitado: true,
+      };
+      var otra = { tipo: "venta", creadaPor: "u-dueno" };
+      var l = G.pasos(base(Object.assign({ clientes: [{ id: "c1" }], ventas: [otra] }, rep)));
+      assert.deepEqual(plano(ids(l)), ["venta"], "the owner's customer is not the rep's step");
+      assert.deepEqual(plano(G.resumen(l)), { hechos: 0, total: 1 }, "the owner's sale is not the rep's");
+      l = G.pasos(base(Object.assign({ clientes: [], ventas: [otra, { tipo: "venta", creadaPor: "u-rep" }] }, rep)));
+      assert.deepEqual(plano(ids(l)), ["cliente", "venta"], "a step nobody did yet stays");
+      assert.deepEqual(plano(hechos(l)), ["venta"]);
+      // the owner (not invited) keeps the company's progress
+      l = G.pasos(base({ clientes: [{ id: "c1" }], ventas: [otra], yo: "u-dueno" }));
+      assert.deepEqual(plano(hechos(l)), ["cliente", "venta"]);
+    },
+  ],
+  [
     "summary and when the card shows",
     function () {
       var l = G.pasos(base({ productos: [{}], clientes: [{ id: "x" }] }));

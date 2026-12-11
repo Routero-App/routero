@@ -1277,6 +1277,18 @@ LP.login = (function () {
     if (LP.pers && LP.pers.reiniciar) LP.pers.reiniciar();
     if (LP.marca && LP.marca.neutro) LP.marca.neutro(); // antes de entrar no se sabe de qué empresa es: "Routero"
     recuperando = /(?:^#|[&?])type=recovery(?:&|$)/.test(location.hash);
+    /* An email link (password reset, sign-up confirmation) that expired or was already used comes back as
+       #error=access_denied&error_code=otp_expired&error_description=…: sign-in says so and offers a new link, and the error leaves the
+       address (it is not a screen of the app). Before, the sign-in screen showed with no word about the link (tester, Dec 10). */
+    var enlaceFallido = /(?:^#|[&?])error_code=[A-Za-z0-9_]+/.test(location.hash);
+    if (enlaceFallido) {
+      recuperando = false;
+      try {
+        history.replaceState(null, "", location.pathname + location.search);
+      } catch (e) {
+        /* nada */
+      }
+    }
     // La sesión de Auth vive en sessionStorage: muere con la pestaña y nunca queda en el disco del equipo compartido.
     cliente = window.supabase.createClient(cfg.url, cfg.publishableKey, {
       auth: {
@@ -1327,7 +1339,7 @@ LP.login = (function () {
           if (recuperando || revisionArranque !== revisionSesion) return;
           if (r.data && r.data.session) conSesion(r.data.session);
           else if (quiereCrear) pCrear();
-          else pEntrar();
+          else pEntrar(enlaceFallido ? LP.t("login.enlaceVencido") : undefined);
         },
         function () {
           if (!recuperando && revisionArranque === revisionSesion) pEntrar();

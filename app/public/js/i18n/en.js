@@ -647,6 +647,8 @@ LP.i18n.registrar("en", "English", {
   "login.s": "Email",
   "login.t": "Password",
   "login.u": "Forgot my password",
+  "login.enlaceVencido":
+    "That email link has expired or was already used. Sign in, or tap “Forgot my password” to get a new link.",
   "login.v": "Create my company",
   "login.x": "Enter your email, for example name@email.com.",
   "login.y": "Enter your password.",

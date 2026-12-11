@@ -653,6 +653,8 @@ LP.i18n.registrar("es", "Español", {
   "login.s": "Correo",
   "login.t": "Contraseña",
   "login.u": "Olvidé mi contraseña",
+  "login.enlaceVencido":
+    "Ese enlace del correo venció o ya se usó. Inicie sesión, o toque “Olvidé mi contraseña” para recibir uno nuevo.",
   "login.v": "Crear mi empresa",
   "login.x": "Escriba su correo, por ejemplo nombre@correo.com.",
   "login.y": "Escriba su contraseña.",

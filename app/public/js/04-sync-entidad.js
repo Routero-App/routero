@@ -293,7 +293,9 @@ LP.syncEntidad = (function () {
       hex = fnv(base, 2166136261) + fnv(base, 1540483477) + fnv(base, 2654435761) + fnv(base, 374761393);
     // RFC 4122 shape: version 8 (custom) and variant 10xx
     hex = hex.slice(0, 12) + "8" + hex.slice(13, 16) + ((parseInt(hex[16], 16) & 3) | 8).toString(16) + hex.slice(17);
-    return hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" + hex.slice(12, 16) + "-" + hex.slice(16, 20) + "-" + hex.slice(20);
+    return (
+      hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" + hex.slice(12, 16) + "-" + hex.slice(16, 20) + "-" + hex.slice(20)
+    );
   }
   /** Id del cliente en Routero. Un cliente de antes (CL-1008…) recibe su UUID y una operación de alta. */
   function clienteRemoto(c) {
@@ -2586,7 +2588,8 @@ LP.syncEntidad = (function () {
    */
   async function sondearHistorial(c, clave) {
     var st = estadoCompacto(clave);
-    if (!st || !st.terminado || st.abandonado || !st.historial || st.historial.completo || st.historial.sondeado) return;
+    if (!st || !st.terminado || st.abandonado || !st.historial || st.historial.completo || st.historial.sondeado)
+      return;
     if (st.historial.siguiente || st.historial.cargadas) return; // loading already started: there is history
     var r = await pedirCompacto(c, "historial", st, null, 1);
     if (!r || typeof r !== "object" || r.estado !== "ok" || !Array.isArray(r.cambios)) return;

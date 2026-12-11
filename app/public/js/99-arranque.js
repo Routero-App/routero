@@ -8,6 +8,15 @@ LP.VERSION = "1.4.0-perfiles";
 
 (function () {
   "use strict";
+  /** The app has one page, "/". The host serves it at any path (app.routerodispatch.com/anything#/ventas opened Sales): such an
+      address goes back to "/", keeping the ?query and the #screen, so a mistyped or made-up path does not stay in the address bar
+      (tester, Dec 10). Not for a file (file://) or the store apps. */
+  function rutaRaiz() {
+    if (!/^https?:$/.test(location.protocol) || (LP.nativo && LP.nativo.activo)) return;
+    if (location.pathname === "/" || location.pathname === "/index.html") return;
+    history.replaceState(history.state, "", "/" + location.search + location.hash);
+  }
+  rutaRaiz();
   function arrancar() {
     LP.i18n.aplicarDOM(); // textos estáticos de index.html en el idioma del dispositivo
     LP.syncEntidad

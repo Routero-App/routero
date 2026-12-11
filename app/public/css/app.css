@@ -3374,8 +3374,10 @@ button.fila-lista {
   margin-top: 10px;
   align-items: start;
 }
-.var-r2:not(:has([data-k="costo"])) {
-  grid-template-columns: 1.3fr 1.2fr 1fr 72px 44px; /* without permission to see costs there is no cost field */
+@media (min-width: 744px) {
+  :root:not([data-a11y-texto]) .var-r2:not(:has([data-k="costo"])) {
+    grid-template-columns: 1.3fr 1.2fr 1fr 72px 44px; /* without permission to see costs there is no cost field */
+  }
 }
 /* every label in a pack card is as tall as one with a "?" button, so all the inputs of a row line up (tester, Dec 10) */
 .var-tarjeta .campo > label,

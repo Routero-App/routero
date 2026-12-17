@@ -1375,7 +1375,15 @@
 
     function pintar() {
       el.textContent = "";
+      // A profile that only sees its own sales of today (Sales rep template) has no week or month on the device: offering them
+      // showed "This month $0", and yesterday's comparison is always empty. Today only, with no comparison.
+      var soloHoy = LP.permisos.alcance() === "propias_dia";
+      if (soloHoy) estado.periodo = "hoy";
       var data = calcularDashboard(estado.periodo, hoy);
+      if (soloHoy) {
+        data.deltaVentas = null;
+        data.deltaCobros = null;
+      }
       var uniPlural = LP.voc("unidad", { plural: true });
       var uniMayus = LP.voc("unidad", { plural: true, mayus: true });
 
@@ -1426,7 +1434,7 @@
 
       el.appendChild(
         dom("div", { clase: "dash-pulso" }, [
-          segPeriodo,
+          soloHoy ? null : segPeriodo,
           dom("div", {
             clase: "dash-alcance sub",
             texto:

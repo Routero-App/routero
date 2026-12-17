@@ -31,3 +31,5 @@ venta/public/img/routero.svg
 venta/public/img/apple-touch-icon.png
 venta/public/favicon.ico
 venta/AGENTS.md
+# A real company's data (customers, prices, photos, config) never goes in this public repository: keep it outside, or here only locally
+privado/

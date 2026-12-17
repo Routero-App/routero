@@ -5,7 +5,7 @@ import { chromium, type Browser, type BrowserContext, type Page } from "playwrig
 import { IDIOMA_ES } from "./idioma_es.mts";
 import { servidorEstatico } from "./ayuda_servidor.mts";
 import { rutaIndex, RAIZ_INDEX } from "./ayuda_pagina.mts";
-import { INIT as SEMILLA_REAL, rutasFotos } from "./semilla_la_popular.mts"; // the pilot's real catalog as fixture (privado/la-popular/)
+import { INIT as SEMILLA_REAL, rutasFotos } from "./semilla_la_popular.mts"; // the invented catalog as fixture (pruebas/datos-prueba/)
 
 declare const LP: any; // page global of the app
 declare const fsrv: any; // in-memory fake Supabase state (window.fsrv, set by SETUP)

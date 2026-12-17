@@ -25,7 +25,7 @@ import { chromium, type Browser, type BrowserContext, type Page } from "playwrig
 import { rutaIndex } from "../ayuda_pagina.mts";
 import { elegirMetodo } from "../pos_ayuda.mts";
 import { IDIOMA_ES } from "../idioma_es.mts";
-import { INIT as SEMILLA_REAL, rutasFotos } from "../semilla_la_popular.mts"; // the pilot's real catalog as fixture (privado/la-popular/)
+import { INIT as SEMILLA_REAL, rutasFotos } from "../semilla_la_popular.mts"; // the invented catalog as fixture (pruebas/datos-prueba/)
 
 declare const LP: any; // page global of the app
 
@@ -265,7 +265,7 @@ class Revision {
 
     await this.paso("pos-buscar-cliente", async () => {
       await pg.click("#pos-btn-cliente");
-      await pg.fill("#bc-q", "Pizzaria");
+      await pg.fill("#bc-q", "Pizza");
       await pg.waitForTimeout(300);
       await this.revisar("pos-buscar-cliente");
       await this.modal().locator("[data-id]").first().click();

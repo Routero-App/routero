@@ -47,11 +47,10 @@ function verificarAncho(lineas, cols, nombre) {
 /* ---------------- Datos de prueba ---------------- */
 var CONFIG = {
   empresa: {
-    nombre: "La Popular Distribuidora",
-    telefono: "267 304 3650",
-    email: "thepopulardistributor@gmail.com",
-    avisoLegal:
-      "La Popular Distribuidora is an Unregistered Wholesale/ Distributor of The Soda Tax. All Customers are Solely Responsible For The Remittance Of Any And All Taxes Directly To The City Of Phila",
+    nombre: "Ejemplo Distribuidora",
+    telefono: "555 010 0100",
+    email: "ventas@distribuidora.example",
+    avisoLegal: "Ejemplo Distribuidora is a test wholesale distributor. Customers are responsible for their own taxes.",
     lineaSoda: ".5cents per Once",
     pie1: "Pay Your Taxes At www.phillybevtax.com",
     pie2: "¡Gracias por su compra!",
@@ -93,13 +92,13 @@ function venta(extra) {
     fecha: "2026-11-12T17:35:00",
     clienteId: "CL-1007",
     cliente: {
-      nombre: "Chicho",
-      direccion: "3501 Frankford Ave",
+      nombre: "Cafetería Aurora",
+      direccion: "800 River Rd",
       ciudad: "Philadelphia",
       zona: "Noreste",
       telefono: "",
     },
-    vendedor: "Matias",
+    vendedor: "Luis",
     lineas: lineas,
     otrosCargos: 0,
     descuento: 0,
@@ -304,9 +303,9 @@ prueba("tabla 42 y 60: renglón 1 = cant/precio/total en columnas, renglón 2 = 
 prueba("orden de bloques del recibo (SPEC §5)", function () {
   var t = R.aTexto(R.lineasVenta(venta(), { config: CONFIG, pagos: [], pagado: 0, saldo: 14132 }), 42).join("\n");
   var orden = [
-    "Unregistered",
+    "test wholesale",
     ".5cents per Once",
-    "267 304 3650",
+    "555 010 0100",
     "Invoice #:",
     "Ticket #:",
     "Fecha:",
@@ -314,7 +313,7 @@ prueba("orden de bloques del recibo (SPEC §5)", function () {
     "Zona:",
     "Entrega:",
     "Cliente:",
-    "Chicho (3501 Frankford Ave)",
+    "Cafetería Aurora (800 River Rd)",
     "SKU",
     "A&W Root Beer",
     "-----",
@@ -462,7 +461,7 @@ function pagoEjemplo() {
     metodo: "Cheque",
     referencia: "Cheque #0000123456789 " + PALABRA_LARGA,
     nota: "Pago completo",
-    vendedor: "Carlos R.",
+    vendedor: "Sofía R.",
     aplicaciones: [
       { ventaId: "v1", ticket: 25370, monto: 12000000 },
       { ventaId: "v2", ticket: 25371, monto: 300000 },
@@ -478,8 +477,8 @@ function rutaEjemplo() {
       {
         orden: 1,
         ticket: 25370,
-        cliente: "Chicho",
-        direccion: "3501 Frankford Ave",
+        cliente: "Cafetería Aurora",
+        direccion: "800 River Rd",
         zona: "Noreste",
         telefono: "",
         cajas: 8,
@@ -521,7 +520,7 @@ prueba("lineasPago: datos, aplicado a, saldos, firma, doble ancho", function () 
     "REC-01001",
     "Fecha:",
     "Vendedor:",
-    "Carlos R.",
+    "Sofía R.",
     "Cliente:",
     "Monto recibido:",
     "Metodo:",

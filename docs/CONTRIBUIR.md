@@ -33,7 +33,6 @@ node app/pruebas/correr.js                   # lógica, recibos, sync, permisos,
 (cd app && npm run typecheck && npm run format:check)   # tipos del esqueleto de Next y formato de todo el repositorio
 (cd app && npm run typecheck:runtime)        # tipos de los módulos del runtime ya anotados con JSDoc (sección 10)
 node venta/pruebas/correr.js                 # web de venta
-node privado/la-popular/pruebas/prueba_catalogo.js   # catálogo real del piloto (datos privados)
 PGURL=postgres://postgres:CLAVE@localhost:5432 bash supabase/pruebas/sql.sh   # SQL en un PostgreSQL DESECHABLE
 node app/pruebas/e2e.mts index dist        # recorrido completo en Chrome
 node app/pruebas/e2e_login.mts && node app/pruebas/e2e_perfiles.mts   # login, perfiles y botones por permiso (Supabase simulado)
@@ -60,9 +59,9 @@ Solo hay dos ramas: **`prod`** (lo publicado) y **`test`** (donde todos trabajam
 
 | Archivo                                   | Qué hace                                                                                                                                                                                                                                                          |
 | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `js/00-datos-semilla.js`                  | Configuración inicial (semilla NEUTRA; el catálogo real del piloto es `privado/la-popular/00-datos-semilla.js`, generado con `node privado/la-popular/herramientas/generar-semilla.js`, y nunca se publica)                                                       |
+| `js/00-datos-semilla.js`                  | Configuración inicial (semilla NEUTRA; las pruebas usan una empresa inventada, `app/pruebas/datos-prueba/`, que nunca se publica)                                                                                                                                 |
 | `js/01-almacen.js`                        | Datos: IndexedDB, cálculos de venta (centavos), pagos, inventario, numeración                                                                                                                                                                                     |
-| `js/07-fotos.js`                          | Fotos de referencia de productos: validación segura, miniaturas, visor y reducción de fotos propias. Las fotos de una empresa son datos suyos (las del piloto: `privado/la-popular/datos-empresas/`)                                                              |
+| `js/07-fotos.js`                          | Fotos de referencia de productos: validación segura, miniaturas, visor y reducción de fotos propias. Las fotos de una empresa son datos suyos (las de la empresa de prueba: `app/pruebas/datos-prueba/datos-empresas/`)                                           |
 | `js/10-app.js`                            | Arranque de la interfaz, menú y rutas (`#/pantalla`)                                                                                                                                                                                                              |
 | `js/11-comunes.js`                        | Piezas compartidas: modales, buscadores, firma                                                                                                                                                                                                                    |
 | `js/2x-*.js`                              | Una pantalla por archivo: inicio, punto de venta, ventas, clientes, catálogo, inventario, entregas, pagos, configuración, importar                                                                                                                                |

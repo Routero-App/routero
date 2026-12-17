@@ -19,7 +19,7 @@ import { chromium } from "playwright";
 import { IDIOMA_ES } from "./idioma_es.mts";
 import { rutaIndex } from "./ayuda_pagina.mts";
 import { servidorEstatico } from "./ayuda_servidor.mts";
-import { INIT as SEMILLA_REAL, rutasFotos } from "./semilla_la_popular.mts"; // the pilot's real catalog as fixture (privado/la-popular/)
+import { INIT as SEMILLA_REAL, rutasFotos } from "./semilla_la_popular.mts"; // the invented catalog as fixture (pruebas/datos-prueba/)
 
 const RAIZ = path.resolve(import.meta.dirname, "..");
 const DIST = path.join(RAIZ, "dist", "index.html");

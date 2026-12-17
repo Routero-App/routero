@@ -29,8 +29,8 @@ fs.mkdirSync(CAPTURAS, { recursive: true });
 const NODE = String.raw`
 const R = require(process.argv[1]);
 const CONFIG = {
-  empresa: { nombre: "La Popular Distribuidora", telefono: "267 304 3650",
-    avisoLegal: "La Popular Distribuidora is an Unregistered Wholesale/ Distributor of The Soda Tax. All Customers are Solely Responsible For The Remittance Of Any And All Taxes Directly To The City Of Phila",
+  empresa: { nombre: "Ejemplo Distribuidora", telefono: "555 010 0100",
+    avisoLegal: "Ejemplo Distribuidora is a test wholesale distributor. Customers are responsible for their own taxes.",
     lineaSoda: ".5cents per Once", pie1: "Pay Your Taxes At www.phillybevtax.com", pie2: "¡Gracias por su compra!" },
   impresion: { metodo: "passprnt", papel: "3", copias: 1, corte: "partial", puntos: { "3": 576, "4": 832 }, columnas: { "3": 42, "4": 60 }, mostrarFirma: true },
   impuestos: { ivaPct: 8, sodaCentavosOz: 1.5 },
@@ -43,7 +43,7 @@ const lineas = [
 ];
 const total = lineas.reduce((s, l) => s + l.cajas * l.precio, 0);
 const venta = { id: "v1", tipo: "venta", ticket: 25370, invoice: "INV-2026-25370", fecha: "2026-11-12T17:35:00",
-  cliente: { nombre: "Chicho", direccion: "3501 Frankford Ave", zona: "Noreste", telefono: "" }, vendedor: "Matias",
+  cliente: { nombre: "Cafetería Aurora", direccion: "800 River Rd", zona: "Noreste", telefono: "" }, vendedor: "Luis",
   lineas, otrosCargos: 0, descuento: 0, subtotal: total, iva: 0, sodaTax: 0, total, estado: "abierta",
   entrega: { fecha: "2026-11-13", camionId: "cam1" } };
 // Sample signature: an SVG scribble converted to a data URL (as the canvas would do)
@@ -51,11 +51,11 @@ const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="120"><p
 const firma = "data:image/svg+xml;base64," + Buffer.from(svg).toString("base64");
 const pagoParcial = [{ fecha: "2026-11-12T17:36:00", metodo: "Efectivo", referencia: "", monto: 10000, recibido: 10000 }];
 const pagoTotal = [{ fecha: "2026-11-12T17:36:00", metodo: "Efectivo", referencia: "", monto: total, recibido: 15000 }];
-const pago = { recibo: "REC-01001", fecha: "2026-11-13T09:12:00", cliente: { nombre: "Chicho", direccion: "3501 Frankford Ave" },
-  monto: 4132, metodo: "Zelle", referencia: "Conf. 8812-AB", vendedor: "Matias", aplicaciones: [{ ventaId: "v1", ticket: 25370, monto: 4132 }] };
+const pago = { recibo: "REC-01001", fecha: "2026-11-13T09:12:00", cliente: { nombre: "Cafetería Aurora", direccion: "800 River Rd" },
+  monto: 4132, metodo: "Zelle", referencia: "Conf. 8812-AB", vendedor: "Luis", aplicaciones: [{ ventaId: "v1", ticket: 25370, monto: 4132 }] };
 const ruta = { fecha: "2026-11-13", camion: { nombre: "Camión 1", capacidad: 450 }, paradas: [
-  { orden: 1, ticket: 25370, cliente: "Chicho", direccion: "3501 Frankford Ave", zona: "Noreste", telefono: "", cajas: 8, cobrar: 4132, aviso: "" },
-  { orden: 2, ticket: 25371, cliente: "Pizzaria Welsh", direccion: "2417 Welsh Rd", zona: "Noreste", telefono: "215-555-0142", cajas: 35, cobrar: 0, aviso: "Recibe solo de 8 a 10 a.m.; entrar por la puerta de atrás" } ] };
+  { orden: 1, ticket: 25370, cliente: "Cafetería Aurora", direccion: "800 River Rd", zona: "Noreste", telefono: "", cajas: 8, cobrar: 4132, aviso: "" },
+  { orden: 2, ticket: 25371, cliente: "Pizza del Parque", direccion: "700 Park Ave", zona: "Noreste", telefono: "215-555-0142", cajas: 35, cobrar: 0, aviso: "Recibe solo de 8 a 10 a.m.; entrar por la puerta de atrás" } ] };
 const carga = { fecha: "2026-11-13", camion: { nombre: "Camión 1", capacidad: 450 }, items: [
   { descripcion: "A&W Root Beer Botellas 20 oz 24 ct", cajas: 1 }, { descripcion: "Canada Dry Latas 12 oz 24 ct", cajas: 5 },
   { descripcion: "Coca-Cola Botellas 64 oz (2 L) 8 ct", cajas: 2 }, { descripcion: "Coca-Cola Latas 12 oz 24 ct", cajas: 30 } ] };
@@ -63,7 +63,7 @@ const docs = {};
 function doc(nombre, L, puntos, cols) { docs[nombre] = { html: R.html(L, { puntos, cols, paraImprimir: true }), puntos, cols, lineas: L }; }
 doc("venta_3", R.lineasVenta(venta, { config: CONFIG, pagos: [], pagado: 0, saldo: total, cols: 42 }), 576, 42);
 doc("venta_4", R.lineasVenta(venta, { config: CONFIG, pagos: pagoParcial, pagado: 10000, saldo: total - 10000, cols: 60 }), 832, 60);
-doc("venta_pagada_firma_3", R.lineasVenta(Object.assign({}, venta, { firma, firmaNombre: "Chicho" }), { config: CONFIG, pagos: pagoTotal, pagado: total, saldo: 0, cols: 42 }), 576, 42);
+doc("venta_pagada_firma_3", R.lineasVenta(Object.assign({}, venta, { firma, firmaNombre: "Cafetería Aurora" }), { config: CONFIG, pagos: pagoTotal, pagado: total, saldo: 0, cols: 42 }), 576, 42);
 doc("cotizacion_3", R.lineasVenta(Object.assign({}, venta, { tipo: "cotizacion", ticket: null, invoice: "COT-0001" }), { config: CONFIG, pagos: [], cols: 42 }), 576, 42);
 doc("pago_3", R.lineasPago(pago, { config: CONFIG, saldoAnterior: 4132, saldoActual: 0, cols: 42 }), 576, 42);
 doc("ruta_3", R.lineasRuta(ruta, { config: CONFIG, cols: 42 }), 576, 42);

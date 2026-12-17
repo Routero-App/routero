@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { chromium, type Frame, type Page } from "playwright";
 import { expect } from "@playwright/test";
 import { IDIOMA_ES } from "./idioma_es.mts";
-import { INIT as SEMILLA_REAL, rutasFotos } from "./semilla_la_popular.mts"; // the pilot's real catalog as fixture (privado/la-popular/)
+import { INIT as SEMILLA_REAL, rutasFotos } from "./semilla_la_popular.mts"; // the invented catalog as fixture (pruebas/datos-prueba/)
 
 declare const LP: any; // page global of the app
 
@@ -106,7 +106,7 @@ async function main(): Promise<void> {
       pg.waitForEvent("download"),
       fr.locator("#sec-respaldo button[data-a=exportar]").click(),
     ]);
-    assert.ok(d.suggestedFilename().startsWith("la-popular-respaldo-"));
+    assert.ok(d.suggestedFilename().startsWith("ejemplo-respaldo-"));
     console.log("  4. Exportar respaldo descarga", d.suggestedFilename());
     ok = !errores.length;
     console.log("  5. Errores de consola:", errores.length, errores.slice(0, 3));

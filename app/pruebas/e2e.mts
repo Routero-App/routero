@@ -20,7 +20,7 @@ import { expect } from "@playwright/test";
 import { rutaIndex } from "./ayuda_pagina.mts";
 import { elegirMetodo } from "./pos_ayuda.mts";
 import { IDIOMA_ES } from "./idioma_es.mts";
-import { INIT as SEMILLA_REAL, rutasFotos } from "./semilla_la_popular.mts"; // the pilot's real catalog as fixture (privado/la-popular/)
+import { INIT as SEMILLA_REAL, rutasFotos } from "./semilla_la_popular.mts"; // the invented catalog as fixture (pruebas/datos-prueba/)
 
 declare const LP: any; // page global of the app
 
@@ -170,8 +170,8 @@ class Prueba {
     await pg.locator('#pf-var [data-i="0"][data-k="costo"]').fill("10.00");
     await pg.locator('#pf-var button[data-a=sugerido][data-i="0"]').click();
     assert.ok(
-      (await pg.locator('#pf-var [data-i="0"][data-k="precio"]').inputValue()) === "11.89",
-      "precio sugerido = costo + 1.89"
+      (await pg.locator('#pf-var [data-i="0"][data-k="precio"]').inputValue()) === "11.50",
+      "precio sugerido = costo + 1.50"
     );
     await this.captura("04-producto-form");
     await pg.click("button[data-a=guardar]");
@@ -189,7 +189,7 @@ class Prueba {
     // 3) Receive stock
     await this.ir("inventario");
     await pg.click("#acciones-encabezado button[data-a=recibir]");
-    await pg.fill("#rm-nota", "Sun Wholesale, carrito #7");
+    await pg.fill("#rm-nota", "Proveedor Ejemplo, carrito #7");
     for (const [busqueda, cajas] of [
       ["Jugo Prueba E2E 16 oz Mango", "40"],
       ["Coca-Cola Latas 12 oz Original", "100"],

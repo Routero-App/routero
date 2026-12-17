@@ -15,7 +15,7 @@ import { chromium, type Browser, type BrowserContext, type Page, type Request, t
 import { expect } from "@playwright/test";
 import { rutaIndex } from "./ayuda_pagina.mts";
 import { IDIOMA_ES } from "./idioma_es.mts";
-import { INIT as SEMILLA_REAL, rutasFotos } from "./semilla_la_popular.mts"; // the pilot's real catalog as fixture (privado/la-popular/)
+import { INIT as SEMILLA_REAL, rutasFotos } from "./semilla_la_popular.mts"; // the invented catalog as fixture (pruebas/datos-prueba/)
 
 declare const LP: any; // page global of the app
 

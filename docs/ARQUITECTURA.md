@@ -10,14 +10,13 @@ una aplicación React: React corre al armar el sitio y no llega al navegador.
 
 ## 2. Mapa
 
-| Carpeta                       | Qué es                                                                                            |
-| ----------------------------- | ------------------------------------------------------------------------------------------------- |
-| `app/`                        | La app web y su envoltorio nativo (`app/app-nativa/`, Capacitor)                                  |
-| `venta/`                      | La web de venta: HTML y CSS estáticos, sin JavaScript en el navegador                             |
-| `supabase/`                   | El esquema (`migrations/`), las Edge Functions (`functions/`) y las pruebas SQL (`pruebas/`)      |
-| `privado/la-popular/`         | Datos confidenciales del cliente piloto. Las pruebas los usan como material; ningún build los lee |
-| `docs/`                       | Documentos de todo el proyecto                                                                    |
-| `herramientas/build-pages.js` | Shim temporal para Cloudflare Pages ([`DESPLIEGUE.md`](DESPLIEGUE.md), sección 6)                 |
+| Carpeta                       | Qué es                                                                                       |
+| ----------------------------- | -------------------------------------------------------------------------------------------- |
+| `app/`                        | La app web y su envoltorio nativo (`app/app-nativa/`, Capacitor)                             |
+| `venta/`                      | La web de venta: HTML y CSS estáticos, sin JavaScript en el navegador                        |
+| `supabase/`                   | El esquema (`migrations/`), las Edge Functions (`functions/`) y las pruebas SQL (`pruebas/`) |
+| `docs/`                       | Documentos de todo el proyecto                                                               |
+| `herramientas/build-pages.js` | Shim temporal para Cloudflare Pages ([`DESPLIEGUE.md`](DESPLIEGUE.md), sección 6)            |
 
 ## 3. Esqueleto y runtime
 

@@ -10,7 +10,7 @@
                                               --produccion: se detiene si los documentos legales siguen en borrador)
      2) copia dist/sitio → app-nativa/www, SIN sw.js (dentro de la app los archivos ya viajan en el paquete; un service worker
                                                        solo duplicaría la copia y dejaría versiones viejas guardadas)
-   The seed in the app source is always the neutral one (the pilot's real catalog lives in privado/la-popular/ and is never built).
+   The seed in the app source is always the neutral one (the tests' invented catalog lives in pruebas/datos-prueba/ and is never built).
    Con --produccion se comprueba además que lo copiado no lleve fichas de clientes ni datos de La Popular. */
 "use strict";
 const fs = require("node:fs");

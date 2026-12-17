@@ -92,7 +92,7 @@ function nuevoMundo(opc) {
     vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f });
   }
   cargar("public/js/02-util.js");
-  cargar("../privado/la-popular/00-datos-semilla.js");
+  cargar("pruebas/datos-prueba/00-datos-semilla.js");
   cargar("public/js/01-almacen.js");
   var sb = srv.cliente(m.sesion);
   ctx.LP.login = {

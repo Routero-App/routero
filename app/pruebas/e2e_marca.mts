@@ -4,7 +4,7 @@
   1) New, empty installation: full wizard (company, colors; empty catalog; zones/trucks/salespeople) → add 1 product → sell →
      the receipt shows the company name. (The logo flow lives in e2e_logo.mts.)
   2) Colors changed from Settings, visible in the sidebar (and a contrast warning).
-  3) An installation with La Popular's data starts identical: same color, same name, no wizard.
+  3) An installation with a full company's data (the test fixture) starts identical: same color, same name, no wizard.
 */
 import fs from "node:fs";
 import path from "node:path";
@@ -14,7 +14,7 @@ import { expect } from "@playwright/test";
 import { rutaIndex } from "./ayuda_pagina.mts";
 import { elegirMetodo } from "./pos_ayuda.mts";
 import { IDIOMA_ES } from "./idioma_es.mts";
-import { INIT as SEMILLA_REAL, rutasFotos } from "./semilla_la_popular.mts"; // the pilot's real catalog as fixture (privado/la-popular/)
+import { INIT as SEMILLA_REAL, rutasFotos } from "./semilla_la_popular.mts"; // the invented catalog as fixture (pruebas/datos-prueba/)
 
 declare const LP: any; // page global of the app
 
@@ -197,7 +197,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   paso("Cliente nuevo: ciudad y estado salen de la marca (Miami, FL)");
   await ctx.close();
 
-  // ---------- 3) installation with La Popular's data ----------
+  // ---------- 3) installation with a full company's data (the invented test fixture) ----------
   ({ ctx, pg } = await nuevo(nav, false, errores));
   await pg.goto(url);
   await pg.waitForSelector("body.listo");
@@ -207,9 +207,9 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     await pg.evaluate(() => getComputedStyle(document.querySelector(".barra")!).backgroundColor),
     "rgb(18, 38, 63)"
   );
-  assert.equal(await pg.evaluate(() => document.querySelector(".marca-nombre")!.textContent), "LA POPULAR");
+  assert.equal(await pg.evaluate(() => document.querySelector(".marca-nombre")!.textContent), "EJEMPLO");
   assert.equal(await pg.evaluate(() => document.querySelector(".marca-sub")!.textContent), "DISTRIBUIDOR MAYORISTA");
-  assert.equal(await pg.evaluate(() => document.title), "La Popular · Ventas");
+  assert.equal(await pg.evaluate(() => document.title), "Ejemplo · Ventas");
   assert.ok(
     (await pg.evaluate(() => document.documentElement.style.cssText)) === "" ||
       !(await pg.evaluate(() => document.documentElement.style.cssText)).includes("--barra")
@@ -218,11 +218,11 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     await pg.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--acento").trim()),
     "#C0520A"
   ); // factory orange darkened for accessibility (white text ≥ 4.5:1); the brand one #F0761E stays in the configuration
-  assert.equal(await pg.evaluate(() => LP.datos.config().empresa.nombre), "La Popular Distribuidora");
+  assert.equal(await pg.evaluate(() => LP.datos.config().empresa.nombre), "Ejemplo Distribuidora");
   assert.ok((await pg.evaluate(() => LP.datos.productos().length)) > 100);
   assert.equal(await pg.locator("#marca-logo").count(), 0);
   paso(
-    'Instalación con datos de La Popular: #12263F / #F0761E, "LA POPULAR", título y catálogo igual que antes, sin asistente'
+    'Instalación con datos de una empresa: #12263F / #F0761E, "EJEMPLO", título y catálogo igual que antes, sin asistente'
   );
   // second opening (data already saved): also the same
   await pg.waitForTimeout(800);
@@ -233,7 +233,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     (await pg.evaluate(() => getComputedStyle(document.querySelector(".barra")!).backgroundColor)) ===
       "rgb(18, 38, 63)" && (await pg.locator("#as-nombre").count()) === 0
   );
-  assert.equal(await pg.evaluate(() => document.querySelector(".marca-nombre")!.textContent), "LA POPULAR");
+  assert.equal(await pg.evaluate(() => document.querySelector(".marca-nombre")!.textContent), "EJEMPLO");
   paso("Al reabrir sigue igual");
   await ctx.close();
 

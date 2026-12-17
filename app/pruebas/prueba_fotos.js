@@ -41,7 +41,7 @@ function contexto(op) {
   ctx.LP_SIN_ASISTENTE = true;
   vm.createContext(ctx);
   require("./ayuda_i18n").preparar(ctx);
-  var archivos = ["public/js/02-util.js", "../privado/la-popular/00-datos-semilla.js"];
+  var archivos = ["public/js/02-util.js", "pruebas/datos-prueba/00-datos-semilla.js"];
   if (op.semilla) archivos.splice(1, 1);
   archivos.forEach(function (f) {
     vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f });
@@ -138,14 +138,14 @@ prueba("miniaturaHtml(): lazy, async, tamaño fijo y escapa el nombre", function
 
 /* ---------- fusión de la semilla ---------- */
 /* ---------- paquete de fotos de la empresa ---------- */
-// The pilot's photo package is confidential test data: privado/la-popular/datos-empresas/ (the app paths datos-empresas/la-popular/…
-// that the seed and the manifest use map onto that folder).
-var PRIVADO = path.join(RAIZ, "..", "privado", "la-popular");
-function enPrivado(ruta) {
-  return path.join(PRIVADO, "datos-empresas", ruta.replace(/^datos-empresas\/la-popular\//, ""));
+// The test fixture's photo package: pruebas/datos-prueba/datos-empresas/ (the app paths datos-empresas/la-popular/… that the
+// seed and the manifest use map onto that folder).
+var FIXTURE = path.join(RAIZ, "pruebas", "datos-prueba");
+function enFixture(ruta) {
+  return path.join(FIXTURE, "datos-empresas", ruta.replace(/^datos-empresas\/la-popular\//, ""));
 }
 prueba("paquete de fotos: manifiesto, archivos, pesos y semilla coinciden", function () {
-  var base = path.join(PRIVADO, "datos-empresas");
+  var base = path.join(FIXTURE, "datos-empresas");
   var mf = JSON.parse(fs.readFileSync(path.join(base, "fotos.json"), "utf8"));
   var LP = contexto(),
     F = LP.fotos,
@@ -169,11 +169,11 @@ prueba("paquete de fotos: manifiesto, archivos, pesos y semilla coinciden", func
       cierto(ids[id].foto === ruta, "la semilla no trae la foto de " + id);
       if (!usados[ruta]) {
         usados[ruta] = 1;
-        var st = fs.statSync(enPrivado(ruta));
+        var st = fs.statSync(enFixture(ruta));
         n++;
         total += st.size;
         cierto(st.size > 0 && st.size <= 8 * 1024, ruta + " pesa " + st.size + " B (objetivo < 8 KB)");
-        var cab = fs.readFileSync(enPrivado(ruta)).slice(0, 12);
+        var cab = fs.readFileSync(enFixture(ruta)).slice(0, 12);
         cierto(cab.slice(0, 4).toString() === "RIFF" && cab.slice(8, 12).toString() === "WEBP", ruta + " no es WebP");
       }
     });
@@ -193,52 +193,6 @@ prueba("paquete de fotos: manifiesto, archivos, pesos y semilla coinciden", func
   cierto(total < 1024 * 1024, "el paquete pesa " + total + " B");
   console.log("  (" + n + " archivos, " + (total / 1024).toFixed(0) + " KB)");
 });
-prueba("emparejamiento: casos difíciles quedan en la presentación correcta y lo dudoso no entra", function () {
-  var mf = JSON.parse(fs.readFileSync(path.join(PRIVADO, "datos-empresas", "fotos.json"), "utf8"));
-  function origen(vid) {
-    return (mf.origen || {})[mf.variantes[vid]] || "";
-  }
-  cierto(
-    /«Dr\. P\. St\/Cream»/.test(origen("V-soda-dr-pepper-latas-12-oz-strawberries-y-cream")),
-    "Dr. P. St/Cream → Dr Pepper Strawberries & Cream (lata 12 oz)"
-  );
-  cierto(
-    /«MM Lemonade»/.test(origen("V-jugo-minute-maid-latas-12-oz-lemonade")),
-    "MM Lemonade → Minute Maid Lemonade (lata 12 oz)"
-  );
-  cierto(/«Coke Zero»/.test(origen("V-soda-coca-cola-latas-12-oz-zero")), "Coke Zero → Coca-Cola Zero (lata 12 oz)");
-  cierto(/«Mt Dew»/.test(origen("V-soda-mountain-dew-botellas-2-l-original")), "Mt Dew (2 L) → Mountain Dew 2 L");
-  cierto(/«Coca-Cola 1L»/.test(origen("V-soda-coca-cola-botellas-1-l-original")), "tamaño tomado de la leyenda (1L)");
-  var leyendas = Object.keys(mf.origen).map(function (k) {
-    return mf.origen[k];
-  });
-  [
-    "Wrigley",
-    "Airheads",
-    "Gatorade",
-    "Powerade",
-    "Celsius Energy",
-    "Monster Flavors",
-    "Country Club",
-    "Welch’s Orange",
-  ].forEach(function (x) {
-    cierto(
-      leyendas.every(function (t) {
-        return t.indexOf("«" + x) < 0;
-      }),
-      "no debía emparejarse: " + x
-    );
-  });
-  cierto(
-    leyendas.every(function (t) {
-      return !/p\.6 «Day/.test(t);
-    }),
-    "Day's de la pág. 6 no dice si es lata o botella: no se empareja"
-  );
-  var rep = fs.readFileSync(path.join(PRIVADO, "datos", "fotos_sin_emparejar.md"), "utf8");
-  cierto(/Wrigley/.test(rep) && /Gatorade 20oz/.test(rep), "el reporte lista lo que quedó fuera");
-});
-
 var p = Promise.resolve();
 cola.forEach(function (c) {
   p = p

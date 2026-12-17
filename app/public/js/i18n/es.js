@@ -630,7 +630,7 @@ LP.i18n.registrar("es", "Español", {
   "login.9": "Esta cuenta ya tiene el máximo de empresas.",
   "login.a": "No tiene permiso para hacer eso.",
   "login.b":
-    "Falta confirmar su correo. Abra el mensaje que le enviamos y toque el enlace; después vuelva a usar el código.",
+    "Falta confirmar su correo. Abra el mensaje que le enviamos y toque el enlace; después vuelva a intentarlo.",
   "login.c": "El creador de la empresa siempre conserva ese permiso. No se puede quitar.",
   "login.d": "Debe quedar al menos una persona activa que pueda gestionar el equipo.",
   "login.e": "Debe quedar al menos una persona activa que pueda editar perfiles.",
@@ -701,7 +701,7 @@ LP.i18n.registrar("es", "Español", {
   "login.29": "Empresa",
   "login.2a": "Perfil",
   "login.2b":
-    "Quién puede entrar a su empresa y qué puede hacer cada perfil. Invite por correo: la persona recibe un código y crea su contraseña.",
+    "Quién puede entrar a su empresa y qué puede hacer cada perfil. Invite por correo: cuando la persona se registra o entra con ese correo, la invitación la está esperando.",
   "login.2c": "Personas",
   "login.2d": "Cargando…",
   "login.2e": "Invitar a una persona",

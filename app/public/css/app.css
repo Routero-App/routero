@@ -1314,6 +1314,28 @@ a.dash-kpi:hover {
     0 0 0 1px rgba(15, 23, 42, 0.04);
 }
 
+/* Pill glide (js/10-app.js, deslizarPildora): while the active option changes, a .pildora travels between the two options.
+   The options sit above it, and the active one hides its own background until the pill arrives and leaves. */
+.segmentado {
+  position: relative;
+}
+.pildora-viaja > button,
+.pildora-llega > button {
+  position: relative;
+  z-index: 1;
+  transition: color 0.14s ease;
+}
+.segmentado.pildora-viaja > button.activo {
+  background: transparent;
+  box-shadow: none;
+}
+.pildora {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  will-change: clip-path;
+}
+
 /* Chips de filtro */
 .chips {
   display: flex;
@@ -4059,7 +4081,18 @@ button.fila-lista {
   border-radius: var(--r3);
   padding: 14px 16px;
   box-shadow: 0 14px 34px rgba(15, 23, 42, 0.22);
-  animation: guia-sube 140ms ease-out;
+  /* grows out of the "?" that opened it: js/10-guia.js (colocarPopover) sets transform-origin on the trigger, above or below */
+  animation: ayuda-crece 160ms var(--curva);
+}
+@keyframes ayuda-crece {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 .ayuda-popover.sin-movimiento {
   animation: none;
@@ -4236,4 +4269,58 @@ button.fila-lista {
 [aria-invalid="true"]:focus {
   border-color: var(--peligro);
   box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.18);
+}
+
+/* Busy button (an async action is running: aria-busy="true", set by LP.ui.modal for actions that return a promise and by the
+   sign-in screens). The button becomes its own progress track: an honest indeterminate sweep along its bottom edge, never a
+   made-up percentage. It shows up only after 120 ms, so fast answers don't flash it, and the button keeps most of its colour
+   (a plain disabled button fades to 45 %) so it reads as "working", not "off". */
+.btn[aria-busy="true"] {
+  position: relative;
+  overflow: hidden;
+  cursor: progress;
+}
+.btn[aria-busy="true"]:disabled {
+  opacity: 0.82;
+  cursor: progress;
+}
+.btn[aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 40%;
+  height: 3px;
+  border-radius: 3px;
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+  animation:
+    btn-ocupado-aparece 160ms ease-out 120ms forwards,
+    btn-ocupado-barre 1.15s cubic-bezier(0.45, 0, 0.55, 1) 120ms infinite;
+}
+@keyframes btn-ocupado-aparece {
+  to {
+    opacity: 0.6;
+  }
+}
+@keyframes btn-ocupado-barre {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn[aria-busy="true"]::after {
+    animation: none;
+    width: 100%;
+    opacity: 0.4;
+  }
+}
+:root[data-a11y-movimiento] .btn[aria-busy="true"]::after {
+  animation: none;
+  width: 100%;
+  opacity: 0.4;
 }

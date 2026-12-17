@@ -320,6 +320,12 @@ LP.guia = (function () {
     if (left < margen) left = margen;
     p.el.style.top = Math.round(top) + "px";
     p.el.style.left = Math.round(left) + "px";
+    // it grows out of its "?": the origin is the trigger's centre, on the edge that faces it (top edge when it opens below,
+    // bottom edge when there was no room and it opened above), also after the left edge was pushed in from the screen's side
+    var origenX = Math.min(ancho, Math.max(0, r.left + r.width / 2 - left));
+    var origenY =
+      top >= r.bottom ? 0 : top + alto <= r.top ? alto : Math.min(alto, Math.max(0, r.top + r.height / 2 - top));
+    p.el.style.transformOrigin = Math.round(origenX) + "px " + Math.round(origenY) + "px";
   }
 
   function abrirPopover(ancla, opts, fijado) {

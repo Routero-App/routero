@@ -170,7 +170,8 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   await pg.locator("#sec-empresa [data-g]").click();
   await pg.waitForTimeout(300);
   await expect(pg.locator(".barra")).toHaveCSS("background-color", "rgb(29, 53, 87)");
-  assert.equal(await pg.evaluate(() => document.querySelector(".marca-nombre")!.textContent), "SOL");
+  // the sidebar name is redrawn after the save is applied: wait for it (a fixed pause flaked on CI's dist run)
+  await expect(pg.locator(".marca-nombre").first()).toHaveText("SOL");
   assert.equal(
     await pg.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--acento").trim()),
     "#E63946"

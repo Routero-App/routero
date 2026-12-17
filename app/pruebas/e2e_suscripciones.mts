@@ -159,6 +159,11 @@ export async function correr(nombre: string, url: string, nav: Browser): Promise
       location.hash = "#/plan";
     });
     await expect(pg.locator("#contenido")).toContainText("support@example.com");
+    // The platform operator has "Routero admin" in My session (tester, Dec 16: it showed for a driver too)
+    await pg.click("#vendedor-actual");
+    await expect(pg.locator(".modal").getByRole("button", { name: "Routero admin", exact: true })).toBeVisible();
+    await pg.locator(".modal-pie").getByRole("button", { name: "Close", exact: true }).click();
+    await expect(pg.locator(".modal")).toHaveCount(0);
     await expect(pg.locator('a[href="#/operador"]')).toBeVisible();
     await pg.click('a[href="#/operador"]');
     await expect(pg.locator("#op-results")).toContainText("Example <company>");
@@ -236,6 +241,12 @@ export async function correr(nombre: string, url: string, nav: Browser): Promise
     await expect(pg.locator("#contenido")).not.toContainText("bloquearSinExistencias");
     await expect(pg.locator("#contenido")).toContainText("routero.support@gmail.com");
     await expect(pg.locator('a[href="#/plan/billing"]')).toHaveCount(0);
+    // Not the platform operator: My session has no "Routero admin" button (tester, Dec 16)
+    await pg.click("#vendedor-actual");
+    await expect(pg.locator(".modal").getByRole("button", { name: "Sign out", exact: true })).toBeVisible();
+    await expect(pg.getByRole("button", { name: "Routero admin", exact: true })).toHaveCount(0);
+    await pg.locator(".modal-pie").getByRole("button", { name: "Close", exact: true }).click();
+    await expect(pg.locator(".modal")).toHaveCount(0);
     // still on the trial plan: the trial rows and "Compare plans" are there
     falso.planId = "prueba";
     await pg.click("#plan-refresh");

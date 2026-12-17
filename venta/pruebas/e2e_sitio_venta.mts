@@ -4,7 +4,7 @@
     · no console errors or warnings, no page errors, 0 requests outside the site itself (no fonts, no analytics);
     · a single <h1>, correct <html lang>, title and description, canonical and hreflang alternates;
     · valid internal links (file and #id anchor exist), and the language switcher leads to the same page in the other language;
-    · CTAs: "Start free trial"/"Buy a plan" -> APP_URL/?crear=1 and "Sign in" -> APP_URL; every other external link is only mailto:;
+    · CTAs: "Start free trial"/"Buy a plan" -> APP_URL/?crear=1 and "Sign in" -> APP_URL/?entrar=1; every other external link is only mailto:;
     · no "La Popular" nor real brands/data; no inline scripts, styles or handlers; strict CSP in _headers;
     · APP_URL/SITE_URL are configuration: changing them at build time changes CTAs and sitemap.
   Usage: node venta/pruebas/e2e_sitio_venta.mts [--capturas]   (--capturas saves home, pricing and mobile in venta/capturas-revision/)
@@ -239,7 +239,7 @@ async function main(): Promise<void> {
         if (a.cta === "trial" || a.cta === "buy") {
           assert.ok(h === APP + "/?" + CONFIG.CREAR_CUENTA_PARAM, JSON.stringify([ruta, a]));
         }
-        if (a.cta === "signin") assert.ok(h === APP + "/", JSON.stringify([ruta, a]));
+        if (a.cta === "signin") assert.ok(h === APP + "/?" + CONFIG.ENTRAR_PARAM, JSON.stringify([ruta, a]));
         continue;
       }
       if (h.startsWith("#")) {
@@ -500,7 +500,7 @@ async function main(): Promise<void> {
     const home = fs.readFileSync(path.join(tmp, "index.html"), "utf-8");
     assert.ok(
       home.includes('href="https://app.ejemplo.test/?crear=1"') &&
-        home.includes('href="https://app.ejemplo.test/" data-cta="signin"') &&
+        home.includes('href="https://app.ejemplo.test/?entrar=1" data-cta="signin"') &&
         !home.includes("routero.netlify.app")
     );
     assert.ok(fs.readFileSync(path.join(tmp, "robots.txt"), "utf-8").includes("https://www.ejemplo.test/sitemap.xml"));

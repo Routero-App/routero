@@ -5,9 +5,10 @@
   #crear → Crear cuenta · an invitation has priority · no free trial available (account / network): the sign-up asks first (Not now creates nothing, Create anyway does) · with a session started it does not open the sign-up · 0 console errors · 0 external requests.
   Usage: node pruebas/e2e_login_crear.mts [index|dist]
 */
+import fs from "node:fs";
 import path from "node:path";
 import assert from "node:assert/strict";
-import { chromium, type Browser } from "playwright";
+import { chromium, type Browser, type BrowserContext } from "playwright";
 import { expect } from "@playwright/test";
 import { rutaIndex } from "./ayuda_pagina.mts";
 import { Falso, nuevo, RAIZ, type Nuevo } from "./e2e_login.mts";
@@ -178,6 +179,74 @@ async function correr(url: string, nav: Browser): Promise<void> {
     paso("Con prueba disponible no aparece ningún diálogo");
     errores.push(...errs4);
     await ctx4.close();
+  }
+
+  {
+    /* The bare app address without a session goes to the website (tester, Dec 16). The built app is served at
+       https://app.routerodispatch.com from the same folder; the website is a stand-in page. */
+    const carpeta = path.dirname(new URL(url).pathname);
+    const TIPOS: Record<string, string> = {
+      ".html": "text/html",
+      ".js": "text/javascript",
+      ".css": "text/css",
+      ".svg": "image/svg+xml",
+    };
+    const publicarApp = async (ctx: BrowserContext) => {
+      await ctx.route(/^https:\/\/app\.routerodispatch\.com\//, async (route, req) => {
+        const ruta = new URL(req.url()).pathname;
+        const f = path.join(carpeta, ruta === "/" ? path.basename(new URL(url).pathname) : ruta);
+        if (!f.startsWith(carpeta) || !fs.existsSync(f) || !fs.statSync(f).isFile())
+          return route.fulfill({ status: 404, body: "" });
+        await route.fulfill({
+          body: fs.readFileSync(f),
+          contentType: TIPOS[path.extname(f)] || "application/octet-stream",
+        });
+      });
+      await ctx.route(/^https:\/\/routerodispatch\.com\//, (route) =>
+        route.fulfill({
+          body: "<!doctype html><title>Routero website</title><h1>Routero website</h1>",
+          contentType: "text/html",
+        })
+      );
+    };
+    {
+      const { ctx, pg, errores: errs } = await nuevo(nav, falso);
+      await publicarApp(ctx);
+      await pg.goto("https://app.routerodispatch.com/");
+      await pg.waitForURL("https://routerodispatch.com/");
+      await expect(pg.locator("h1")).toHaveText("Routero website");
+      paso("app.routerodispatch.com sin sesión ni nada en la dirección: va a la web de Routero (routerodispatch.com)");
+      errores.push(...errs);
+      await ctx.close();
+    }
+    for (const sufijo of ["?entrar=1", "#/ventas"]) {
+      const { ctx, pg, errores: errs } = await nuevo(nav, falso);
+      await publicarApp(ctx);
+      await pg.goto("https://app.routerodispatch.com/" + sufijo);
+      await pg.waitForSelector("#lg-correo");
+      assert.ok(pg.url().startsWith("https://app.routerodispatch.com/"), pg.url());
+      if (sufijo === "?entrar=1") assert.equal(pg.url(), "https://app.routerodispatch.com/");
+      paso(
+        `app.routerodispatch.com/${sufijo}: abre Iniciar sesión${sufijo === "?entrar=1" ? " y el parámetro se quita" : ""}`
+      );
+      errores.push(...errs);
+      await ctx.close();
+    }
+    {
+      const { ctx, pg, errores: errs } = await nuevo(nav, falso);
+      await publicarApp(ctx);
+      await pg.goto("https://app.routerodispatch.com/?entrar=1");
+      await pg.fill("#lg-correo", "dueno@x.com");
+      await pg.fill("#lg-clave", "clave1234");
+      await pg.click("#lg-entrar");
+      await pg.waitForSelector("body.listo");
+      await pg.goto("https://app.routerodispatch.com/");
+      await pg.waitForSelector("body.listo");
+      assert.ok(pg.url().startsWith("https://app.routerodispatch.com/"), pg.url());
+      paso("Con la sesión iniciada, la dirección sola entra a la app (no va a la web)");
+      errores.push(...errs);
+      await ctx.close();
+    }
   }
 
   assert.ok(!falso.externas.length, JSON.stringify(falso.externas.slice(0, 5)));

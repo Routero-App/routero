@@ -53,7 +53,7 @@ function Cabeza({ pagina }: { pagina: PaginaDef }) {
 
 function Cabecera() {
   const { ayudas, clave } = usarPagina();
-  const { lang, otro, t, urlApp, urlAlta } = ayudas;
+  const { lang, otro, t, urlEntrar, urlAlta } = ayudas;
   const enlace = (k: string, texto: string) => (
     <li>
       <a href={ayudas.ruta(k)} aria-current={k === clave ? "page" : undefined}>
@@ -80,7 +80,7 @@ function Cabecera() {
           <a className="idioma" href={ruta(otro, clave)} hrefLang={otro} lang={otro} aria-label={t("lang.otherLabel")}>
             {t("lang.other")}
           </a>
-          <a className="enlace-entrar" href={urlApp()} data-cta="signin">
+          <a className="enlace-entrar" href={urlEntrar()} data-cta="signin">
             {t("nav.signin")}
           </a>
           <a className="boton boton--chico" href={urlAlta()} data-cta="trial">
@@ -94,7 +94,7 @@ function Cabecera() {
 
 function Pie() {
   const { ayudas } = usarPagina();
-  const { t, urlApp, urlBorrar } = ayudas;
+  const { t, urlEntrar, urlBorrar } = ayudas;
   const r = ayudas.ruta;
   return (
     <footer className="pie">
@@ -119,7 +119,7 @@ function Pie() {
               <a href={r("faq")}>{t("nav.faq")}</a>
             </li>
             <li>
-              <a href={urlApp()} data-cta="signin">
+              <a href={urlEntrar()} data-cta="signin">
                 {t("nav.signin")}
               </a>
             </li>

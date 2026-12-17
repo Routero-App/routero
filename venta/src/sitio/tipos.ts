@@ -14,6 +14,7 @@ export interface ConfigVenta {
   APP_URL: string;
   SITE_URL: string;
   CREAR_CUENTA_PARAM: string;
+  ENTRAR_PARAM: string;
   BUY_URL: string;
   SOPORTE: string;
   pagosHabilitados: boolean;

@@ -60,6 +60,8 @@ export interface Ayudas {
   /** The address of the app, with optional query (no "?") */
   urlApp: (extra?: string) => string;
   urlAlta: () => string;
+  /** "Sign in": the app with ENTRAR_PARAM, so the bare app address can send visitors without a session to this site */
+  urlEntrar: () => string;
   urlCompra: () => string;
   urlBorrar: () => string;
   /** SITE_URL without trailing slash */
@@ -78,6 +80,7 @@ export function crearAyudas(ctx: Contexto, lang: Idioma): Ayudas {
     ruta: (clave) => ruta(lang, clave),
     urlApp,
     urlAlta,
+    urlEntrar: () => urlApp(config.ENTRAR_PARAM),
     urlCompra: () => (config.pagosHabilitados && config.BUY_URL ? config.BUY_URL : urlAlta()),
     urlBorrar: () => sinBarra(config.APP_URL) + "/legal/eliminar-cuenta.html",
     base: sinBarra(config.SITE_URL),

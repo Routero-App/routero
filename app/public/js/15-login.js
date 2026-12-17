@@ -1032,6 +1032,10 @@ LP.login = (function () {
       nombre: nombreDe(user),
     });
     LP.permisos.poner(sesion);
+    // El botón "Routero admin" de Mi sesión solo existe para el operador de la plataforma (lo decide el servidor).
+    cliente.rpc("routero_soy_operador").then(function (r) {
+      if (sesion === propia && !r.error && r.data === true) propia.operador = true;
+    });
     pestana(user.id).guardar("empresa", m.empresa_id);
     quitarAviso();
     pantallaNodos(LP.t("login.1w"), [esqueletoCarga(), nodo("p", "sub", LP.t("login.cargando"))]);
@@ -1429,21 +1433,30 @@ LP.login = (function () {
             location.hash = "#/cuenta";
           },
         },
-        {
-          texto: LP.t("adm.menu"),
-          accion: function () {
-            location.hash = "#/operador";
+      ]
+        .concat(
+          sesion.operador === true
+            ? [
+                {
+                  texto: LP.t("adm.menu"),
+                  accion: function () {
+                    location.hash = "#/operador";
+                  },
+                },
+              ]
+            : []
+        )
+        .concat([
+          {
+            texto: LP.t("leg.i"),
+            clase: "btn-peligro",
+            accion: function () {
+              salir();
+              return false;
+            },
           },
-        },
-        {
-          texto: LP.t("leg.i"),
-          clase: "btn-peligro",
-          accion: function () {
-            salir();
-            return false;
-          },
-        },
-      ].concat(botones),
+        ])
+        .concat(botones),
     });
   }
 

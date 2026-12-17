@@ -29,6 +29,10 @@ function elemento() {
     getAttribute: function (k) {
       return k in this.attrs ? this.attrs[k] : null;
     },
+    closest: function () {
+      return null;
+    },
+    classList: { add: function () {}, remove: function () {}, toggle: function () {} },
     querySelector: function (q) {
       if (this.hijos[q]) return this.hijos[q];
       for (var k in this.hijos) {
@@ -167,7 +171,7 @@ function mundo(opc) {
         m.guardado.clear();
       },
     },
-    document: { body: body, createElement: elemento },
+    document: { body: body, createElement: elemento, createElementNS: elemento },
     ROUTERO: { url: "https://simulado.invalid", publishableKey: "fake" },
     supabase: {
       createClient: function () {
@@ -206,6 +210,7 @@ function mundo(opc) {
   vm.createContext(ctx);
   require("./ayuda_i18n").preparar(ctx, opc.idioma);
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/02-preferencias.js"), "utf8"), ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/15-clave.js"), "utf8"), ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/15-login.js"), "utf8"), ctx);
   m.L = ctx.LP.login;
   m.ctx = ctx;

@@ -64,6 +64,7 @@ var ARCHIVOS = [
   "js/99-arranque.js",
   "js/vendor/supabase.js",
   "js/routero-config.js",
+  "js/15-clave.js",
   "js/15-login.js",
   "js/17-nativo.js",
   "js/16-perfiles.js",
@@ -95,6 +96,7 @@ VERSION += "-singoogle"; // Nov 25: Google Sheets module and sheet-orders permis
 VERSION += "-sinfotos1"; // Dec 4: the pre-Routero reference-photo cache path is gone
 VERSION += "-ayuda-contextual2"; // Dec 5: contextual ? help, opt-in tours, safe network-first SW
 VERSION += "-arreglos-discord1"; // Dec 11: tester fixes (no owner panel screen, sales filter, General public, void payment)
+VERSION += "-clave1"; // Dec 17: new-password field with live strength feedback (js/15-clave.js)
 
 self.addEventListener("install", function (ev) {
   ev.waitUntil(

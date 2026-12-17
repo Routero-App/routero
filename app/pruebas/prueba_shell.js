@@ -87,6 +87,7 @@ var ORDEN = [
   "js/vendor/supabase.js",
   "js/routero-config.js",
   "js/17-nativo.js",
+  "js/15-clave.js",
   "js/15-login.js",
   "js/16-perfiles.js",
   "js/17-borrado-local.js",
@@ -135,12 +136,12 @@ var lista = leerLista();
 var todos = [lista.SCRIPT_PREFERENCIAS, lista.SCRIPT_ACCESIBILIDAD, lista.SCRIPT_SPLASH].concat(lista.SCRIPTS);
 var pagina = leerIndex();
 
-prueba("la lista del esqueleto tiene los 52 scripts esperados, en el orden esperado", function () {
+prueba("la lista del esqueleto tiene los 53 scripts esperados, en el orden esperado", function () {
   igual(lista.SCRIPT_PREFERENCIAS, EN_CABECERA_PREFS, "primer script de la cabecera:");
   igual(lista.SCRIPT_ACCESIBILIDAD, EN_CABECERA, "script de la cabecera:");
   igual(lista.SCRIPT_SPLASH, TRAS_SPLASH, "script del splash:");
   igual(Array.from(lista.SCRIPTS), ORDEN, "orden de carga:");
-  igual(todos.length, 52);
+  igual(todos.length, 53);
 });
 
 prueba("ningún script se repite", function () {

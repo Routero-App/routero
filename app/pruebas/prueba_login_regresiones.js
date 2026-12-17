@@ -17,6 +17,13 @@ function elemento() {
     removeEventListener: function () {},
     focus: function () {},
     setAttribute: function () {},
+    getAttribute: function () {
+      return null;
+    },
+    closest: function () {
+      return null;
+    },
+    classList: { add: function () {}, remove: function () {}, toggle: function () {} },
     querySelector: function (q) {
       return this.hijos[q] || null;
     },
@@ -137,6 +144,7 @@ function mundo(opc) {
     document: {
       body: body,
       createElement: elemento,
+      createElementNS: elemento,
       addEventListener: function (ev) {
         m.escuchas.push("document:" + ev);
       },
@@ -189,6 +197,7 @@ function mundo(opc) {
   vm.createContext(ctx);
   require("./ayuda_i18n").preparar(ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/02-preferencias.js"), "utf8"), ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/15-clave.js"), "utf8"), ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/15-login.js"), "utf8"), ctx);
   m.L = ctx.LP.login;
   m.ctx = ctx;
@@ -216,6 +225,10 @@ async function main() {
   m.boton("#lg-guardar").onclick();
   await pausa();
   assert.equal(m.nuevaClave, "nueva1234");
+  assert.equal(m.L.sesion(), null, "the button first confirms that the password was saved (15-login.js exito)");
+  await new Promise(function (ok) {
+    setTimeout(ok, 700);
+  });
   assert.equal(m.L.sesion().usuarioId, "u1");
   console.log("✓ Recuperación: getSession antes del evento no quita el formulario y guarda la clave");
 

@@ -79,7 +79,13 @@ LP.login = (function () {
     if (/invalid login credentials/i.test(t) || c === "invalid_credentials") return LP.t("login.2");
     if (esNoConfirmado(e)) return LP.t("login.3");
     if (/already registered|already been registered|user_already_exists/i.test(t + c)) return LP.t("login.4");
-    if (/password should be at least|weak_password|at least 8/i.test(t + c)) return LP.t("login.5");
+    if (/password should be at least|weak_password|at least 8/i.test(t + c)) {
+      // Supabase Auth says why (AuthWeakPasswordError.reasons): the server's rule decides, the client only explains it
+      var por = (e && e.reasons) || [];
+      if (por.indexOf("pwned") >= 0) return LP.t("login.debilFiltrada");
+      if (por.indexOf("characters") >= 0) return LP.t("login.debilCaracteres");
+      return LP.t("login.5");
+    }
     if (/rate limit|too many|over_.*_rate_limit/i.test(t + c)) return LP.t("login.6");
     if (/invitacion invalida/i.test(t)) return LP.t("login.7");
     if (/nombre invalido/i.test(t)) return LP.t("login.8");
@@ -264,6 +270,25 @@ LP.login = (function () {
     // working, not switched off: while busy the button shows an indeterminate bar (.btn[aria-busy])
     b.setAttribute("aria-busy", si ? "true" : "false");
     if (texto) b.textContent = texto;
+  }
+  /** The request worked: the button says so (with a check) for a moment, then the app opens. */
+  function exito(b, clave) {
+    if (!b) return Promise.resolve();
+    b.setAttribute("aria-busy", "false");
+    b.classList.add("btn-hecho");
+    b.textContent = "✓ " + LP.t(clave);
+    return new Promise(function (listo) {
+      setTimeout(listo, 650);
+    });
+  }
+  /** A weak password on a refused attempt (client minimum or the server): the line recoils; the text stays as typed. */
+  function rechazoClave(h, e) {
+    if (
+      h &&
+      (!e ||
+        /weak_password|password should be at least|at least 8/i.test(String(e.code || "") + String(e.message || "")))
+    )
+      h.rechazar();
   }
   function campo(id, etiqueta, tipo, valor, extra) {
     extra = extra || {};
@@ -486,25 +511,39 @@ LP.login = (function () {
         "</button>"
     );
     enlazarComun(el);
+    var honda = LP.clave.honda(el.querySelector("#lg-k1"), {
+      boton: el.querySelector("#lg-guardar"),
+      contexto: function () {
+        return [sesionAuth && sesionAuth.user && sesionAuth.user.email];
+      },
+    });
     el.querySelector("#lg-guardar").onclick = function () {
       var a = el.querySelector("#lg-k1").value,
         b2 = el.querySelector("#lg-k2").value;
-      if (a.length < 8) return error(LP.t("login.5"));
+      if (a.length < LP.clave.MINIMO) {
+        honda.rechazar();
+        return error(LP.t("login.5"));
+      }
       if (a !== b2) return error(LP.t("login.1b"));
       var b = el.querySelector("#lg-guardar");
       error("");
-      ocupado(b, true, LP.t("app.d"));
+      ocupado(b, true, LP.t("login.guardando"));
       cliente.auth
         .updateUser({ password: a })
         .then(function (r) {
           if (r.error) throw r.error;
           recuperando = false;
-          return cliente.auth.getSession().then(function (s) {
-            return conSesion(s.data.session);
+          return exito(b, "login.claveGuardada").then(function () {
+            return cliente.auth.getSession();
           });
         })
+        .then(function (s) {
+          return conSesion(s.data.session);
+        })
         .catch(function (e) {
+          b.classList.remove("btn-hecho");
           error(msgError(e));
+          rechazoClave(honda, e);
           ocupado(b, false, LP.t("login.1a"));
         });
     };
@@ -690,6 +729,12 @@ LP.login = (function () {
     enlazarComun(el);
     // la empresa es opcional: quien fue invitado la deja en blanco y acepta la invitación después de entrar
     el.querySelector("#lg-empresa").parentNode.appendChild(nodo("p", "sub", LP.t("login.crearOpcional")));
+    var honda = LP.clave.honda(el.querySelector("#lg-clave"), {
+      boton: el.querySelector("#lg-crear-ok"),
+      contexto: function () {
+        return [valor("lg-correo"), valor("lg-nombre"), valor("lg-empresa")];
+      },
+    });
     el.querySelector("#lg-volver").onclick = function () {
       pEntrar();
     };
@@ -702,7 +747,10 @@ LP.login = (function () {
         c = valor("lg-correo").toLowerCase(),
         k = el.querySelector("#lg-clave").value;
       if (!valida(c)) return error(LP.t("login.x"));
-      if (k.length < 8) return error(LP.t("login.5"));
+      if (k.length < LP.clave.MINIMO) {
+        honda.rechazar();
+        return error(LP.t("login.5"));
+      }
       var b = el.querySelector("#lg-crear-ok");
       error("");
       ocupado(b, true, LP.t("login.1f"));
@@ -717,7 +765,10 @@ LP.login = (function () {
             function (si) {
               if (!si) return salir();
               // No company name: the person was invited. Only the user exists; the no-company screen shows the invitation cards.
-              if (!emp) return conSesion(ses);
+              if (!emp)
+                return exito(b, "login.cuentaCreada").then(function () {
+                  return conSesion(ses);
+                });
               // The account already exists: whatever happens next, the person keeps the session and lands on "create a company".
               return confirmarSinPrueba().then(
                 function (sigue) {
@@ -727,7 +778,9 @@ LP.login = (function () {
                   }
                   return cliente.rpc("routero_crear_empresa", { p_nombre: emp }).then(function (r) {
                     if (r.error) throw r.error;
-                    return conSesion(ses);
+                    return exito(b, "login.cuentaCreada").then(function () {
+                      return conSesion(ses);
+                    });
                   });
                 },
                 function (e) {
@@ -740,7 +793,9 @@ LP.login = (function () {
           );
         })
         .catch(function (e) {
+          b.classList.remove("btn-hecho");
           error(msgError(e));
+          rechazoClave(honda, e);
           ocupado(b, false, LP.t("login.v"));
         });
     };

@@ -36,6 +36,9 @@ LP.login = (function () {
     membresias = [],
     sesion = null,
     recuperando = false;
+  // The app's public address and the Routero website (public; also in js/28-config.js and venta/config.json)
+  var HOST_APP = "app.routerodispatch.com",
+    WEB_ROUTERO = "https://routerodispatch.com/";
   var revisionSesion = 0,
     pendientes = []; // invitaciones abiertas dirigidas al correo de la sesión (routero_invitaciones_pendientes)
   function esRed(e) {
@@ -1321,6 +1324,36 @@ LP.login = (function () {
         /* nada */
       }
     }
+    /* Opening the bare app address (app.routerodispatch.com, nothing after the "/") without a session goes to the website, which
+       explains Routero; its "Sign in" link comes back with ?entrar=1, which opens sign-in and leaves the address (tester, Dec 16).
+       Any ?query or #hash (email links, a screen, ?crear=1), /index.html (the installed app), the store apps and every other host
+       (previews, localhost, file://) open sign-in as before. */
+    var aLaWeb =
+      !recuperando &&
+      !enlaceFallido &&
+      !quiereCrear &&
+      !(LP.nativo && LP.nativo.activo) &&
+      location.hostname === HOST_APP &&
+      location.pathname === "/" &&
+      !location.search &&
+      (!location.hash || location.hash === "#");
+    if (/[?&]entrar=1(?:&|$)/.test(location.search)) {
+      try {
+        history.replaceState(
+          null,
+          "",
+          location.pathname +
+            location.search
+              .replace(/([?&])entrar=1(&|$)/, function (_, a, z) {
+                return z ? a : "";
+              })
+              .replace(/\?$/, "") +
+            location.hash
+        );
+      } catch (e) {
+        /* nada */
+      }
+    }
     if (recuperando) pNuevaClave();
     return new Promise(function (listo) {
       alListo = listo;
@@ -1342,6 +1375,7 @@ LP.login = (function () {
         function (r) {
           if (recuperando || revisionArranque !== revisionSesion) return;
           if (r.data && r.data.session) conSesion(r.data.session);
+          else if (aLaWeb) location.replace(WEB_ROUTERO);
           else if (quiereCrear) pCrear();
           else pEntrar(enlaceFallido ? LP.t("login.enlaceVencido") : undefined);
         },

@@ -3,6 +3,7 @@
   "APP_URL": "https://app.routerodispatch.com",
   "SITE_URL": "https://routerodispatch.com",
   "CREAR_CUENTA_PARAM": "crear=1",
+  "ENTRAR_PARAM": "entrar=1",
   "BUY_URL": "",
   "SOPORTE": "routero.support@gmail.com",
   "pagosHabilitados": false

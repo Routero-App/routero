@@ -624,7 +624,7 @@ LP.i18n.registrar("en", "English", {
   "login.9": "This account already has the maximum number of companies.",
   "login.a": "You do not have permission to do that.",
   "login.b":
-    "You still need to confirm your email. Open the message we sent you and tap the link; then use the code again.",
+    "You still need to confirm your email. Open the message we sent you and tap the link; then try again.",
   "login.c": "The company creator always keeps that permission. It cannot be removed.",
   "login.d": "At least one active person who can manage the team must remain.",
   "login.e": "At least one active person who can edit roles must remain.",
@@ -695,7 +695,7 @@ LP.i18n.registrar("en", "English", {
   "login.29": "Company",
   "login.2a": "Role",
   "login.2b":
-    "Who can enter your company and what each role can do. Invite by email: the person gets a code and creates their password.",
+    "Who can enter your company and what each role can do. Invite by email: when the person signs up or signs in with that email, the invitation is waiting for them.",
   "login.2c": "People",
   "login.2d": "Loading…",
   "login.2e": "Invite a person",

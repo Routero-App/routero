@@ -3690,6 +3690,303 @@ button.fila-lista {
 .lg-ver {
   min-width: 96px;
 }
+
+/* ---------- New password: the "slingshot" line (js/15-clave.js) ----------
+   Under the field, a line between two posts is pulled taut while the password falls short (deeper pull = further away)
+   and relaxes as it improves; at "strong" its halves meet in the middle and close into a ring with a check. Only transform
+   and opacity move, inside a box of fixed height, so nothing below it shifts. Decorative (aria-hidden): the text under it
+   says the same thing. Reduced motion: a flat bar that fills by level, the same ring shown without movement. */
+.honda {
+  position: relative;
+  height: 30px;
+  margin-top: 4px;
+  --angulo: 0deg;
+  --tono: var(--borde);
+}
+.honda-linea {
+  position: absolute;
+  inset: 0 6px;
+}
+.honda-linea::before,
+.honda-linea::after {
+  content: "";
+  position: absolute;
+  top: 7px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--texto-3);
+  opacity: 0.55;
+  transition: opacity var(--dur-3) var(--curva);
+}
+.honda-linea::before {
+  left: -4px;
+}
+.honda-linea::after {
+  right: -4px;
+}
+.honda-mitad {
+  position: absolute;
+  top: 10px;
+  width: 50%;
+  height: 2px;
+  transition: transform var(--dur-3) var(--curva);
+}
+.honda-izq {
+  left: 0;
+  transform-origin: 0 50%;
+  transform: rotate(var(--angulo));
+}
+.honda-der {
+  right: 0;
+  transform-origin: 100% 50%;
+  transform: rotate(calc(-1 * var(--angulo)));
+}
+.honda-banda {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--tono);
+  transition:
+    transform var(--dur-3) var(--curva),
+    background-color var(--dur-3) var(--curva);
+}
+.honda-izq .honda-banda {
+  transform-origin: 100% 50%;
+}
+.honda-der .honda-banda {
+  transform-origin: 0 50%;
+}
+.honda-relleno {
+  display: none;
+}
+.honda-anillo {
+  position: absolute;
+  left: 50%;
+  top: -1px;
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  overflow: visible;
+  opacity: 0;
+  transform: scale(0.3);
+  transition:
+    opacity var(--dur-2) var(--curva),
+    transform var(--dur-3) var(--curva);
+}
+.honda-anillo circle,
+.honda-anillo path {
+  fill: none;
+  stroke: var(--ok);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.honda-anillo circle {
+  fill: var(--ok-suave);
+}
+.honda-check {
+  opacity: 0;
+  transition: opacity var(--dur-2) var(--curva);
+}
+/* tension by level: short and weak pull hardest; fair and good ease off */
+.honda[data-motivo="corta"] {
+  --angulo: 5deg;
+  --tono: var(--peligro);
+}
+.honda[data-nivel="1"] {
+  --angulo: 4deg;
+  --tono: var(--peligro);
+}
+.honda[data-nivel="2"] {
+  --angulo: 2.5deg;
+  --tono: var(--aviso);
+}
+.honda[data-nivel="3"] {
+  --angulo: 1deg;
+  --tono: var(--info);
+}
+.honda[data-nivel="4"] {
+  --tono: var(--ok);
+}
+/* strong: the halves meet in the middle and the ring closes around a check */
+.honda[data-nivel="4"] .honda-banda {
+  transform: scaleX(0);
+}
+.honda[data-nivel="4"] .honda-linea::before,
+.honda[data-nivel="4"] .honda-linea::after {
+  opacity: 0;
+}
+.honda[data-nivel="4"] .honda-anillo {
+  opacity: 1;
+  transform: scale(1);
+  transition-delay: 90ms;
+}
+.honda[data-nivel="4"] .honda-check {
+  opacity: 1;
+  transition-delay: 200ms;
+}
+/* a refused attempt (too short, or the server said weak): one short recoil, the typed text is untouched */
+.honda-rechazo .honda-linea {
+  animation: honda-retroceso 360ms var(--curva);
+}
+@keyframes honda-retroceso {
+  0% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(5px);
+  }
+  60% {
+    transform: translateY(-3px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+.honda-texto {
+  margin: 0;
+  min-height: 2.9em; /* two lines reserved: the button below never jumps */
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: var(--texto-2);
+}
+.honda-texto[data-nivel="0"]:not([data-motivo="vacia"]),
+.honda-texto[data-nivel="1"] {
+  color: var(--peligro-texto);
+}
+.honda-texto[data-nivel="2"] {
+  color: var(--aviso-texto);
+}
+.honda-texto[data-nivel="3"] {
+  color: var(--info-texto);
+}
+.honda-texto[data-nivel="4"] {
+  color: var(--ok-texto);
+  font-weight: 600;
+}
+@media (max-width: 420px) {
+  .honda-texto {
+    min-height: 4.35em; /* three lines on narrow phones */
+  }
+}
+/* the submit button: muted below the minimum (still focusable and clickable, it then says what is missing), a short
+   "ready" ring when the password turns strong, green with a check once the request worked */
+.login .btn-enorme {
+  position: relative;
+  transition:
+    opacity var(--dur-2) var(--curva),
+    background-color var(--dur-2) var(--curva),
+    border-color var(--dur-2) var(--curva);
+}
+.login .btn-espera {
+  opacity: 0.55;
+}
+.login .btn-listo::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 2px solid var(--ok);
+  pointer-events: none;
+  opacity: 0;
+  animation: btn-listo 520ms var(--curva);
+}
+@keyframes btn-listo {
+  0% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.06, 1.25);
+  }
+}
+.login .btn-hecho,
+.login .btn-hecho:disabled {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: #fff;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .honda-mitad {
+    display: none;
+  }
+  .honda-relleno {
+    display: block;
+    position: absolute;
+    top: 9px;
+    left: 0;
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    background:
+      linear-gradient(var(--tono), var(--tono)) 0 0 / calc(var(--lleno, 0) * 100%) 100% no-repeat,
+      var(--borde-suave);
+  }
+  .honda-anillo,
+  .honda-check,
+  .honda-linea::before,
+  .honda-linea::after,
+  .login .btn-enorme {
+    transition: none !important;
+  }
+  .honda-anillo,
+  .honda[data-nivel="4"] .honda-anillo {
+    transform: none;
+  }
+  .honda[data-nivel="4"] .honda-relleno {
+    opacity: 0;
+  }
+  .honda-rechazo .honda-linea,
+  .login .btn-listo::before {
+    animation: none;
+  }
+}
+:root[data-a11y-movimiento] .honda-mitad {
+  display: none;
+}
+:root[data-a11y-movimiento] .honda-relleno {
+  display: block;
+  position: absolute;
+  top: 9px;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  background:
+    linear-gradient(var(--tono), var(--tono)) 0 0 / calc(var(--lleno, 0) * 100%) 100% no-repeat,
+    var(--borde-suave);
+}
+:root[data-a11y-movimiento] .honda-anillo,
+:root[data-a11y-movimiento] .honda-check,
+:root[data-a11y-movimiento] .honda-linea::before,
+:root[data-a11y-movimiento] .honda-linea::after,
+:root[data-a11y-movimiento] .login .btn-enorme {
+  transition: none !important;
+}
+:root[data-a11y-movimiento] .honda-anillo,
+:root[data-a11y-movimiento] .honda[data-nivel="4"] .honda-anillo {
+  transform: none;
+}
+:root[data-a11y-movimiento] .honda[data-nivel="4"] .honda-relleno {
+  opacity: 0;
+}
+:root[data-a11y-movimiento] .honda-rechazo .honda-linea,
+:root[data-a11y-movimiento] .login .btn-listo::before {
+  animation: none;
+}
+.honda[data-motivo="corta"],
+.honda[data-nivel="1"] {
+  --lleno: 0.2;
+}
+.honda[data-nivel="2"] {
+  --lleno: 0.5;
+}
+.honda[data-nivel="3"] {
+  --lleno: 0.75;
+}
 .lg-enlace {
   background: none;
   border: 0;

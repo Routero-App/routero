@@ -108,6 +108,15 @@ module.exports = [
     cubre: "El enlace de la web de venta que abre «Crear cuenta»",
   },
   {
+    nombre: "clave",
+    tipo: "navegador",
+    humo: true,
+    cmd: P + "e2e_clave.mts",
+    cmdHumo: P + "e2e_clave.mts index",
+    cubre:
+      "Contraseña nueva (crear cuenta y enlace de recuperación): fortaleza local, la línea tensa y el anillo, pegar, teclado, móvil, reducir movimiento, error del servidor",
+  },
+  {
     nombre: "legal",
     tipo: "navegador",
     humo: true,

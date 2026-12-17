@@ -26,9 +26,16 @@ async function main() {
   function error404() {
     return { error: { statusCode: "404" } };
   }
+  var tokensVistos = [],
+    vaultCaido = false;
   var admin = {
     rpc: async function (fn, args) {
       llamadas.push(fn);
+      // stands in for the database check against Vault (its SQL is tested in supabase/pruebas/pruebas_borrado_evento.sql)
+      if (fn === "routero_borrado_worker_valido") {
+        tokensVistos.push(args.p_token);
+        return vaultCaido ? { error: { message: "vault caido" } } : { data: args.p_token === "secreto-de-prueba" };
+      }
       if (fn === "routero_borrado_tomar") return { data: b };
       if (fn === "routero_borrado_objeto_listo") {
         b.objetos_compartidos = [];
@@ -107,7 +114,6 @@ async function main() {
   console.log("✓ Un fallo de Auth no marca la cuenta como eliminada");
   var op = {
     admin: admin,
-    workerToken: "secreto-de-prueba",
     huella: async () => "hash",
     usuario: function (jwt) {
       return {
@@ -137,22 +143,18 @@ async function main() {
   assert.strictEqual((await handler(req({ accion: "solicitar", tipo: "cuenta" }))).status, 401);
   assert.strictEqual((await handler(req({ accion: "solicitar", tipo: "cuenta" }, "forjado"))).status, 401);
   assert.strictEqual((await handler(req({ accion: "procesar" }, "valido"))).status, 403);
-  // S-11: el token del worker se compara en tiempo constante (huellas), sin aceptar vacíos, prefijos ni otro largo
-  assert(await nucleo.tokenIgual("secreto-de-prueba", "secreto-de-prueba"));
-  for (var mal of [
-    "",
-    "secreto-de-prueba ",
-    "secreto-de-prueb",
-    "SECRETO-DE-PRUEBA",
-    "otro-secreto-xx",
-    null,
-    undefined,
-  ])
-    assert(!(await nucleo.tokenIgual(mal, "secreto-de-prueba")), "token malo aceptado: " + mal);
-  assert(!(await nucleo.tokenIgual("", "")));
+  // The worker token is checked by the database against Vault (one source of truth, Dec 17); an empty header never asks
+  tokensVistos = [];
   assert.strictEqual((await handler(req({ accion: "procesar" }, "", ""))).status, 403);
   assert.strictEqual((await handler(req({ accion: "procesar" }, "", "secreto-de-prueb"))).status, 403);
   assert.notStrictEqual((await handler(req({ accion: "procesar" }, "", "secreto-de-prueba"))).status, 403);
+  assert.deepStrictEqual(tokensVistos, ["secreto-de-prueb", "secreto-de-prueba"]);
+  vaultCaido = true;
+  llamadas = [];
+  var caido = await handler(req({ accion: "procesar" }, "", "secreto-de-prueba"));
+  assert.notStrictEqual(caido.status, 200);
+  assert(!llamadas.includes("routero_borrado_tomar"), "sin validar el token no se procesa");
+  vaultCaido = false;
   llamadas = [];
   var resp = await handler(
     req(

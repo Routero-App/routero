@@ -92,6 +92,16 @@ select pg_temp.exigir(not has_function_privilege('authenticated', 'routero_priva
   and not has_function_privilege('anon', 'routero_private.borrado_barrido()', 'execute')
   and not has_function_privilege('service_role', 'routero_private.borrado_despertar()', 'execute'), 'privilegios');
 
+-- the worker token has one source of truth (Vault): the Edge Function asks routero_borrado_worker_valido (20261217000100)
+select pg_temp.exigir(public.routero_borrado_worker_valido('secreto-de-prueba-no-real'), 'el token de Vault debe valer');
+select pg_temp.exigir(not public.routero_borrado_worker_valido(x), 'token malo aceptado: ' || coalesce(x, 'null'))
+  from unnest(array['', 'secreto-de-prueba-no-real ', 'secreto-de-prueba-no-rea', 'SECRETO-DE-PRUEBA-NO-REAL', null]) x;
+select pg_temp.exigir(has_function_privilege('service_role', 'public.routero_borrado_worker_valido(text)', 'execute')
+  and not has_function_privilege('authenticated', 'public.routero_borrado_worker_valido(text)', 'execute')
+  and not has_function_privilege('anon', 'public.routero_borrado_worker_valido(text)', 'execute'), 'solo service_role valida el token');
+delete from vault.decrypted_secrets where name = 'routero_borrado_worker';
+select pg_temp.exigir(not public.routero_borrado_worker_valido(''), 'sin secreto en Vault nada vale');
+
 -- the per-minute job no longer exists (only where pg_cron exists; the throwaway test PostgreSQL has none)
 do $$ begin
   if to_regnamespace('cron') is not null then

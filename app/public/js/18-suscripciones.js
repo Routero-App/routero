@@ -179,6 +179,7 @@ LP.suscripciones = (function () {
       if (portal)
         portal.onclick = async function () {
           portal.disabled = true;
+          portal.setAttribute("aria-busy", "true"); // opening Stripe takes a moment: the button shows it is working
           var ok =
             LP.facturacionUI &&
             (await LP.facturacionUI.abrirPortal(
@@ -188,6 +189,7 @@ LP.suscripciones = (function () {
               },
               el.querySelector("#plan-portal-err")
             ));
+          if (!ok) portal.removeAttribute("aria-busy"); // on success the browser is already on its way to Stripe
           if (!ok && vigente(el, actor)) portal.disabled = false;
         };
       if (/[?&]pago=listo\b/.test(location.hash) && LP.ui && LP.ui.toast) {

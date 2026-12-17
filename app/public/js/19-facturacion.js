@@ -361,6 +361,7 @@ LP.facturacionUI = (function () {
       (enLinea
         ? '<button type="button" class="btn btn-primario" id="fact-pay"' +
           (listo(a) ? "" : " disabled") +
+          (a.enviando ? ' aria-busy="true"' : "") +
           ">" +
           esc(t(a.enviando ? "redirecting" : "pay")) +
           '</button><p class="sub mt-s">' +
@@ -565,11 +566,16 @@ LP.facturacionUI = (function () {
     if (portal)
       portal.onclick = async function () {
         portal.disabled = true;
-        if (
-          !(await abrirStripe(a, "portal-facturacion", { empresa_id: a.empresa }, "https://billing.stripe.com/")) &&
-          misma(a)
-        )
-          portal.disabled = false;
+        portal.setAttribute("aria-busy", "true"); // opening Stripe takes a moment: the button shows it is working
+        var abierto = await abrirStripe(
+          a,
+          "portal-facturacion",
+          { empresa_id: a.empresa },
+          "https://billing.stripe.com/"
+        );
+        if (abierto) return; // the browser is already on its way to Stripe: the button stays busy
+        portal.removeAttribute("aria-busy");
+        if (misma(a)) portal.disabled = false;
       };
     resumenCompra(a);
   }

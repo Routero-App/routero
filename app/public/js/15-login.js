@@ -261,6 +261,8 @@ LP.login = (function () {
   function ocupado(b, si, texto) {
     if (!b) return;
     b.disabled = !!si;
+    // working, not switched off: while busy the button shows an indeterminate bar (.btn[aria-busy])
+    b.setAttribute("aria-busy", si ? "true" : "false");
     if (texto) b.textContent = texto;
   }
   function campo(id, etiqueta, tipo, valor, extra) {

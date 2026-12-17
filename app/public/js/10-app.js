@@ -539,6 +539,12 @@ LP.ui = (function () {
       var bt = op.botones[+b.getAttribute("data-boton")];
       var r = bt.accion ? bt.accion(api.el, api) : undefined;
       if (r && typeof r.then === "function") {
+        // while the action runs, the button says so (aria-busy: an indeterminate bar along its edge, see .btn[aria-busy])
+        b.setAttribute("aria-busy", "true");
+        var listo = function () {
+          b.removeAttribute("aria-busy");
+        };
+        r.then(listo, listo);
         r.then(function (x) {
           if (x !== false) api.cerrar();
         });
@@ -979,6 +985,153 @@ LP.ui = (function () {
     });
     return o;
   }
+
+  /* ---------------- Pill glide: segmented controls (.segmentado) ----------------
+     When the active option changes, a pill travels from the old option to the new one: the leading edge
+     moves first and the trailing edge catches up, so it stretches a little on the way. It is drawn on top of what each screen
+     already renders (activo class), so no screen changes: one capture-phase click listener remembers where the active option
+     was before the screen's own handler runs, and on the next frame (after that handler re-rendered, if it did) the pill
+     glides to the option that is active now. Only the pill's clip-path animates and nothing in the layout moves: the pill is an
+     absolutely positioned decoration that leaves the DOM when it arrives, and a new click mid-way starts from where it is.
+     Off with reduced motion (device or Accessibility setting) and with high contrast (white text on the active option). */
+  var SEL_GRUPO_PILDORA = ".segmentado"; // tabs (.pestanas) change screen (Inventory) or the whole card (sign-in): no glide there
+  var DUR_PILDORA = 280;
+  /** The group's own buttons (direct children), and its pill while one travels. */
+  function botonesDe(g) {
+    return Array.prototype.filter.call(g.children, function (c) {
+      return c.tagName === "BUTTON";
+    });
+  }
+  function activoDe(g) {
+    return (
+      botonesDe(g).filter(function (c) {
+        return c.classList.contains("activo");
+      })[0] || null
+    );
+  }
+  function pildoraDe(g) {
+    return (
+      Array.prototype.filter.call(g.children, function (c) {
+        return c.classList.contains("pildora");
+      })[0] || null
+    );
+  }
+  /** Where the pill is drawn now (viewport x of its left and right edges): mid-glide, its current clipped edges. */
+  function bordesVisibles(g, activo) {
+    var p = pildoraDe(g);
+    if (p) {
+      var m = /inset\(\s*[\d.]+px\s+([\d.]+)px\s+[\d.]+px\s+([\d.]+)px/.exec(getComputedStyle(p).clipPath || "");
+      var r = p.getBoundingClientRect();
+      if (m)
+        return {
+          left: r.left + parseFloat(m[2]),
+          right: r.right - parseFloat(m[1]),
+          top: activo.getBoundingClientRect().top,
+          height: activo.offsetHeight,
+        };
+    }
+    var a = activo.getBoundingClientRect();
+    return { left: a.left, right: a.right, top: a.top, height: a.height };
+  }
+  function detenerPildora(g) {
+    if (g._pildora) {
+      g._pildora.cancel(); // its oncancel removes the pill and the class
+      g._pildora = null;
+    }
+  }
+  /** Ease-out (cubic): fast start, soft landing; the same feel as --curva. */
+  function suave(x) {
+    x = Math.min(1, Math.max(0, x));
+    return 1 - Math.pow(1 - x, 3);
+  }
+  function deslizarPildora(g, desde, nuevo) {
+    var hasta = nuevo.getBoundingClientRect();
+    // a wrapped group (option on another line) or a layout that moved: no glide, the option simply lights up
+    if (Math.abs(hasta.top - desde.top) > 2 || Math.abs(hasta.height - desde.height) > 2) return;
+    if (Math.abs(hasta.left - desde.left) < 1 && Math.abs(hasta.right - desde.right) < 1) return;
+    detenerPildora(g);
+    // the option's resting look: with its own transition off, so a background that is still fading in reads as its end value
+    nuevo.style.transition = "none";
+    var cs = getComputedStyle(nuevo);
+    var color = cs.backgroundColor,
+      sombra = cs.boxShadow,
+      radio = parseFloat(cs.borderTopLeftRadius) || 0;
+    nuevo.style.transition = "";
+    if (!color || color === "transparent" || color === "rgba(0, 0, 0, 0)") return;
+    g.classList.remove("pildora-llega");
+    g.classList.add("pildora-viaja"); // from now on the option's own background is off and not animated
+    var gr = g.getBoundingClientRect();
+    var izq = Math.min(desde.left, hasta.left),
+      der = Math.max(desde.right, hasta.right),
+      ancho = der - izq;
+    var p = document.createElement("span");
+    p.className = "pildora";
+    p.setAttribute("aria-hidden", "true");
+    var alto = hasta.height;
+    p.style.left = izq - gr.left - g.clientLeft + g.scrollLeft + "px";
+    p.style.top = hasta.bottom - alto - gr.top - g.clientTop + g.scrollTop + "px";
+    p.style.width = ancho + "px";
+    p.style.height = alto + "px";
+    p.style.background = color;
+    p.style.boxShadow = sombra;
+    var aDerecha = hasta.left > desde.left;
+    var cuadros = [];
+    for (var i = 0; i <= 12; i++) {
+      var t = i / 12;
+      var lider = suave(t / 0.8), // the leading edge arrives first...
+        cola = suave((t - 0.16) / 0.84); // ...the trailing edge starts a beat later and catches up
+      var l = aDerecha ? desde.left + (hasta.left - desde.left) * cola : desde.left + (hasta.left - desde.left) * lider;
+      var r = aDerecha
+        ? desde.right + (hasta.right - desde.right) * lider
+        : desde.right + (hasta.right - desde.right) * cola;
+      cuadros.push({
+        clipPath: "inset(0px " + (der - r).toFixed(2) + "px 0px " + (l - izq).toFixed(2) + "px round " + radio + "px)",
+      });
+    }
+    g.appendChild(p);
+    var anim = p.animate(cuadros, { duration: DUR_PILDORA, easing: "linear" });
+    var fin = function () {
+      if (g._pildora === anim || !g._pildora) {
+        // hand over: the option paints its own background at once (pildora-llega keeps its background transition off),
+        // and the pill leaves on the next frame, when that background is already on screen
+        g.classList.add("pildora-llega");
+        g.classList.remove("pildora-viaja");
+        g._pildora = null;
+      }
+      // two frames: onfinish runs before this frame's style update, so one frame would undo the hand-over before it is painted
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          if (p.parentNode) p.parentNode.removeChild(p);
+          if (!g._pildora) g.classList.remove("pildora-llega");
+        });
+      });
+    };
+    anim.onfinish = fin;
+    anim.oncancel = fin;
+    g._pildora = anim;
+  }
+  document.addEventListener(
+    "click",
+    function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest("button") : null;
+      var g = b && b.parentElement;
+      if (!g || !g.matches(SEL_GRUPO_PILDORA) || b.classList.contains("activo")) return;
+      if (sinMovimiento() || document.documentElement.hasAttribute("data-a11y-contraste")) return;
+      var viejo = activoDe(g);
+      if (!viejo) return;
+      var desde = bordesVisibles(g, viejo);
+      var indice = Array.prototype.indexOf.call(document.querySelectorAll(SEL_GRUPO_PILDORA), g);
+      var cuantos = botonesDe(g).length;
+      requestAnimationFrame(function () {
+        // the screen's handler has run: same group, or the one that replaced it in the same place when it re-rendered
+        var g2 = g.isConnected ? g : document.querySelectorAll(SEL_GRUPO_PILDORA)[indice];
+        if (!g2 || botonesDe(g2).length !== cuantos) return;
+        var nuevo = activoDe(g2);
+        if (nuevo) deslizarPildora(g2, desde, nuevo);
+      });
+    },
+    true
+  );
 
   /* ---------------- Arranque ---------------- */
   function iniciar() {

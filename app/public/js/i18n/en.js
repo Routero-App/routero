@@ -623,8 +623,7 @@ LP.i18n.registrar("en", "English", {
   "login.8": "Enter the company name.",
   "login.9": "This account already has the maximum number of companies.",
   "login.a": "You do not have permission to do that.",
-  "login.b":
-    "You still need to confirm your email. Open the message we sent you and tap the link; then try again.",
+  "login.b": "You still need to confirm your email. Open the message we sent you and tap the link; then try again.",
   "login.c": "The company creator always keeps that permission. It cannot be removed.",
   "login.d": "At least one active person who can manage the team must remain.",
   "login.e": "At least one active person who can edit roles must remain.",

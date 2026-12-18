@@ -437,7 +437,7 @@ LP.ui = (function () {
   var pilaModales = [],
     nModal = 0;
   /**
-   * modal({ titulo, html, botones:[{texto, clase, accion(el) → false para no cerrar}], tam:"normal"|"grande"|"completo",
+   * modal({ titulo, contenido (DOM Node, preferred) | html, botones:[{texto, clase, accion(el) → false para no cerrar}], tam:"normal"|"grande"|"completo",
    *         alMontar(el), alCerrar() })
    */
   function modal(op) {
@@ -455,7 +455,8 @@ LP.ui = (function () {
     titulo.id = idTit;
     titulo.textContent = op.titulo || "";
     cuerpo.className = "modal-cuerpo";
-    cuerpo.innerHTML = op.html || ""; // callers still hand over markup (rule-9 debt, see html-pendiente.json)
+    if (op.contenido) cuerpo.appendChild(op.contenido);
+    else cuerpo.innerHTML = op.html || ""; // legacy callers still hand over markup (rule-9 debt, see html-pendiente.json)
     if (op.compacto) {
       // compact variant: no header bar; the icon (danger only) and the title live inside the body, before the text
       cuerpo.insertBefore(titulo, cuerpo.firstChild);

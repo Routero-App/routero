@@ -238,6 +238,88 @@ async function main() {
   assert.strictEqual(invocaciones[0].headers.Authorization, "Bearer token-actor");
   assert.strictEqual(trabajo.id, "job");
   console.log("✓ Cliente: captura token del actor, rechaza cambio de cuenta y devuelve la solicitud aceptada");
+
+  // Confirm the account-deletion modal builds its body with DOM nodes (no HTML string, AGENTS.md rule 9).
+  function nodoFalso(tag) {
+    var n = {
+      tag: tag,
+      id: "",
+      className: "",
+      textContent: "",
+      htmlFor: "",
+      type: "",
+      href: "",
+      target: "",
+      rel: "",
+      attrs: {},
+      children: [],
+      classList: {
+        add: function () {
+          Array.prototype.push.apply(n.children_cls || (n.children_cls = []), arguments);
+        },
+      },
+      setAttribute: function (k, v) {
+        n.attrs[k] = v;
+      },
+      append: function () {
+        Array.prototype.push.apply(n.children, arguments);
+      },
+      appendChild: function (c) {
+        n.children.push(c);
+        return c;
+      },
+    };
+    return n;
+  }
+  function buscarPor(nodo, pred) {
+    if (!nodo) return null;
+    if (pred(nodo)) return nodo;
+    for (var i = 0; i < (nodo.children || []).length; i++) {
+      var h = buscarPor(nodo.children[i], pred);
+      if (h) return h;
+    }
+    return null;
+  }
+  var modalVisto = null;
+  ctx.document = {
+    createElement: nodoFalso,
+    createDocumentFragment: function () {
+      return nodoFalso("#fragment");
+    },
+    createTextNode: function (t) {
+      return { tag: "#text", textContent: t };
+    },
+  };
+  ctx.LP.login = {
+    sesion: () => ({ usuarioId: "u", empresaId: "e", correo: "persona@x.com", empresa: "Ejemplo" }),
+  };
+  ctx.LP.permisos = { puede: () => false };
+  ctx.LP.ui = {
+    modal: function (op) {
+      modalVisto = op;
+    },
+  };
+  var contCuenta = nodoFalso("div");
+  ctx.LP.cuenta.pintar(contCuenta);
+  var btnBorrar = buscarPor(contCuenta, (n) => n.id === "cu-borrar");
+  assert(btnBorrar, "missing #cu-borrar button");
+  btnBorrar.onclick();
+  assert(modalVisto, "expected confirmation modal to open");
+  assert.strictEqual(modalVisto.html, undefined, "confirmation modal must not pass raw HTML");
+  assert(modalVisto.contenido && modalVisto.contenido.tag === "#fragment", "expected DOM DocumentFragment");
+  assert(
+    buscarPor(modalVisto.contenido, (n) => n.tag === "label" && n.htmlFor === "cu-frase"),
+    "missing label"
+  );
+  assert(
+    buscarPor(modalVisto.contenido, (n) => n.tag === "input" && n.id === "cu-frase"),
+    "missing #cu-frase"
+  );
+  assert(
+    buscarPor(modalVisto.contenido, (n) => n.tag === "p" && n.id === "cu-error" && n.attrs.role === "alert"),
+    "missing #cu-error alert"
+  );
+  console.log("✓ Modal de eliminación: construido con DOM (sin html en texto), conserva #cu-frase y #cu-error");
 }
 main().catch((e) => {
   console.error("✗ " + e.stack);

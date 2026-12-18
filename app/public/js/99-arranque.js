@@ -41,8 +41,16 @@ LP.VERSION = "1.4.0-perfiles";
       })
       .catch(function (e) {
         document.body.classList.add("error-arranque");
-        document.getElementById("cargando").innerHTML =
-          '<div class="cargando-logo">ROUTERO</div><p>' + LP.t("arr.4") + " " + LP.util.esc(e && e.message) + "</p>";
+        var cargando = document.getElementById("cargando");
+        if (cargando) {
+          cargando.textContent = "";
+          var logo = document.createElement("div");
+          logo.className = "cargando-logo";
+          logo.textContent = "ROUTERO";
+          var msg = document.createElement("p");
+          msg.textContent = LP.t("arr.4") + " " + String((e && e.message) || "");
+          cargando.append(logo, msg);
+        }
         if (window.console) console.error(e);
       });
   }

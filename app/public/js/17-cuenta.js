@@ -2,7 +2,6 @@
 var LP = (window.LP = window.LP || {});
 LP.cuenta = (function () {
   "use strict";
-  var esc = LP.util.esc;
   function cliente() {
     return LP.login && LP.login.cliente();
   }
@@ -131,14 +130,26 @@ LP.cuenta = (function () {
       empresa = s.empresaId,
       canon = tipo === "cuenta" ? "ELIMINAR MI CUENTA" : "ELIMINAR EMPRESA", // lo que valida el servidor: siempre esta frase en español
       frase = LP.t(tipo === "cuenta" ? "cuenta.fcuenta" : "cuenta.femp"); // lo que la persona escribe: en su idioma
+    var cuerpo = document.createDocumentFragment();
+    var aviso = document.createElement("p");
+    aviso.textContent = LP.t("cuenta.irrev");
+    var campo = document.createElement("div");
+    campo.className = "campo";
+    var etiqueta = document.createElement("label");
+    etiqueta.htmlFor = "cu-frase";
+    etiqueta.textContent = LP.t("cuenta.escriba", { x: frase });
+    var entrada = document.createElement("input");
+    entrada.id = "cu-frase";
+    entrada.setAttribute("autocomplete", "off");
+    entrada.setAttribute("spellcheck", "false");
+    campo.append(etiqueta, entrada);
+    var errorEl = document.createElement("p");
+    errorEl.id = "cu-error";
+    errorEl.setAttribute("role", "alert");
+    cuerpo.append(aviso, campo, errorEl);
     LP.ui.modal({
       titulo: tipo === "cuenta" ? LP.t("cuenta.bcuenta") : LP.t("cuenta.tempresa", { x: s.empresa }),
-      html:
-        "<p>" +
-        esc(LP.t("cuenta.irrev")) +
-        '</p><div class="campo"><label for="cu-frase">' +
-        esc(LP.t("cuenta.escriba", { x: frase })) +
-        '</label><input id="cu-frase" autocomplete="off" spellcheck="false"></div><p id="cu-error" role="alert"></p>',
+      contenido: cuerpo,
       botones: [
         { texto: LP.t("cuenta.cancel") },
         {

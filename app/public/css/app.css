@@ -79,6 +79,10 @@ body {
 body.con-modal {
   overflow: hidden;
 }
+html:has(> body > .login),
+body:has(> .login) {
+  overflow: hidden;
+}
 h1,
 h2,
 h3,
@@ -3565,6 +3569,11 @@ button.fila-lista {
   justify-content: center;
   overflow-y: auto;
   padding: 28px 16px;
+}
+@media (max-width: 560px) {
+  .login {
+    padding-top: calc(70px + env(safe-area-inset-top));
+  }
 }
 .login-caja {
   background: var(--sup);

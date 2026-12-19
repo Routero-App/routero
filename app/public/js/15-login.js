@@ -283,7 +283,7 @@ LP.login = (function () {
       setTimeout(listo, 650);
     });
   }
-  /** A weak password on a refused attempt (client minimum or the server): the line recoils; the text stays as typed. */
+  /** A weak password on a refused attempt (client minimum or the server): the bars flash; the text stays as typed. */
   function rechazoClave(h, e) {
     if (
       h &&
@@ -488,7 +488,7 @@ LP.login = (function () {
       botonEnviar("lg-guardar", LP.t("login.1a")),
     ]);
     enlazarComun(el);
-    var honda = LP.clave.honda(el.querySelector("#lg-k1"), {
+    var medidor = LP.clave.medidor(el.querySelector("#lg-k1"), {
       boton: el.querySelector("#lg-guardar"),
       contexto: function () {
         return [sesionAuth && sesionAuth.user && sesionAuth.user.email];
@@ -498,7 +498,7 @@ LP.login = (function () {
       var a = el.querySelector("#lg-k1").value,
         b2 = el.querySelector("#lg-k2").value;
       if (a.length < LP.clave.MINIMO) {
-        honda.rechazar();
+        medidor.rechazar();
         return error(LP.t("login.5"));
       }
       if (a !== b2) return error(LP.t("login.1b"));
@@ -520,7 +520,7 @@ LP.login = (function () {
         .catch(function (e) {
           b.classList.remove("btn-hecho");
           error(msgError(e));
-          rechazoClave(honda, e);
+          rechazoClave(medidor, e);
           ocupado(b, false, LP.t("login.1a"));
         });
     };
@@ -720,7 +720,7 @@ LP.login = (function () {
     enlazarComun(el);
     // la empresa es opcional: quien fue invitado la deja en blanco y acepta la invitación después de entrar
     el.querySelector("#lg-empresa").parentNode.appendChild(nodo("p", "sub", LP.t("login.crearOpcional")));
-    var honda = LP.clave.honda(el.querySelector("#lg-clave"), {
+    var medidor = LP.clave.medidor(el.querySelector("#lg-clave"), {
       boton: el.querySelector("#lg-crear-ok"),
       contexto: function () {
         return [valor("lg-correo"), valor("lg-nombre"), valor("lg-empresa")];
@@ -740,7 +740,7 @@ LP.login = (function () {
         k = el.querySelector("#lg-clave").value;
       if (!valida(c)) return error(LP.t("login.x"));
       if (k.length < LP.clave.MINIMO) {
-        honda.rechazar();
+        medidor.rechazar();
         return error(LP.t("login.5"));
       }
       var b = el.querySelector("#lg-crear-ok");
@@ -787,7 +787,7 @@ LP.login = (function () {
         .catch(function (e) {
           b.classList.remove("btn-hecho");
           error(msgError(e));
-          rechazoClave(honda, e);
+          rechazoClave(medidor, e);
           ocupado(b, false, LP.t("login.v"));
         });
     };

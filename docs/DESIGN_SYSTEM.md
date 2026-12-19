@@ -70,7 +70,7 @@ No hay componentes React en el navegador: los "componentes" son **clases CSS** m
 | Buscadores y selectores              | `LP.comun.elegirCliente`, `elegirVariante`, `selectorVariante` (`11-comunes.js`) | Elegir cliente o presentación en cualquier pantalla                                                                                                                                                                                                                                 |
 | Lista de presentaciones              | `LP.lista` (`13-lista.js`)                                                       | POS y Catálogo: búsqueda sin acentos, filtros, páginas                                                                                                                                                                                                                              |
 | Firma                                | `LP.comun.firma` (`11-comunes.js`)                                               | Entrega del chofer                                                                                                                                                                                                                                                                  |
-| Contraseña nueva ("honda")           | `LP.clave` (`15-clave.js`)                                                       | Crear cuenta y nueva contraseña; un solo componente                                                                                                                                                                                                                                 |
+| Contraseña nueva (medidor 4 barras)  | `LP.clave` (`15-clave.js`)                                                       | Crear cuenta y nueva contraseña; un solo componente                                                                                                                                                                                                                                 |
 | Ayuda contextual "?"                 | `LP.ui.ayuda` (`10-guia.js`)                                                     | Popover que crece desde su botón                                                                                                                                                                                                                                                    |
 
 ## 3. Web de venta (`venta/public/css/sitio.css`)
@@ -97,7 +97,7 @@ JavaScript: todo estado visual es CSS.
 
 ## 6. Movimiento
 
-Píldora que se desliza en `.segmentado`, botones ocupados, popover de ayuda con origen en su botón, contraseña "honda". Lo que se
+Píldora que se desliza en `.segmentado`, botones ocupados, popover de ayuda con origen en su botón, medidor de contraseña de 4 barras (nivel + consejo corto). Lo que se
 descartó a propósito (switch "squash", mantener para confirmar, botón magnético, etc.) y por qué está en la memoria del proyecto;
 no se vuelve a proponer sin un dato nuevo. Pruebas: `app/pruebas/e2e_movimiento.mts`, `e2e_clave.mts`.
 

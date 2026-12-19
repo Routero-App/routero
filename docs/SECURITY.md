@@ -78,15 +78,15 @@ una persona no puede hacer; **quien decide es el servidor**.
 
 ## 6. Brechas: lo que hoy es aspiración, no realidad
 
-- **`prod` todavía usa `routero-pruebas`**, el mismo proyecto que `test`. **Hecho el 19 dic 2026 (OK de Matías):** existe
-  `routero-produccion` con las 27 migraciones, los 4 textos legales vigentes (2026-12-03), la política de borrado, los secretos del
-  borrado en Vault, la tarea diaria de borrados y la Edge Function `eliminar-cuenta`. **Falta para el corte:** en su panel de Auth,
-  confirmar correo encendido, URL del sitio y redirecciones de `app.routerodispatch.com`, el SMTP y la protección contra bots
-  (Turnstile); luego cambiar `ROUTERO_SUPABASE_URL`/`ROUTERO_SUPABASE_KEY` del entorno Production de Cloudflare Pages y publicar. Las
-  funciones de pago y sus secretos se añaden cuando se enciendan los pagos.
+- **Proyectos separados desde el 19 dic 2026 (OK de Matías):** `prod` (app.routerodispatch.com) usa `routero-produccion`
+  (27 migraciones, 4 textos legales 2026-12-03, política de borrado, secretos del borrado en Vault, tarea diaria de borrados,
+  Edge Function `eliminar-cuenta`; Auth con confirmación de correo, URLs de `app.routerodispatch.com`, SMTP y Turnstile). `test`
+  sigue en `routero-pruebas`. Producción arrancó vacía: las cuentas de pruebas no se copiaron. Las funciones de pago y sus secretos
+  se añaden cuando se enciendan los pagos.
 - **CAPTCHA (Cloudflare Turnstile):** el código existe (`app/public/js/15-captcha.js`, en entrar, crear cuenta, recuperar
-  contraseña y reenviar) y se enciende con `ROUTERO_TURNSTILE_SITEKEY` (pasos en [`DESPLIEGUE.md`](DESPLIEGUE.md)). Hoy está
-  **apagado**: no hay clave puesta y Supabase Auth no lo exige. Encenderlo toca la configuración de Auth: necesita el OK de Matías.
+  contraseña y reenviar) y se enciende con `ROUTERO_TURNSTILE_SITEKEY` (pasos en [`DESPLIEGUE.md`](DESPLIEGUE.md)). Desde el 19 dic
+  2026 está **encendido en `prod`** (clave en el entorno Production de Cloudflare Pages; Bot Protection con Turnstile en
+  `routero-produccion`) y **apagado en `test`** (sin clave en Preview; `routero-pruebas` no lo exige).
 - **Protección de contraseñas filtradas** de Supabase: apagada (requiere plan Pro). La longitud mínima es la de Supabase Auth.
 - **La rama `prod` no tiene protección** en GitHub: cualquier cuenta con escritura puede publicar. La regla 3 de `AGENTS.md` es
   hoy una regla de conducta, no un candado. **Decidido:** una regla (ruleset) que impide borrar `prod` y reescribir su historia;

@@ -1,9 +1,9 @@
 # Base de datos de Routero
 
 Sacado de `supabase/migrations/` (fuente de verdad), no de lo que el frontend asume. Supabase (PostgreSQL + Auth + Storage +
-Realtime + Edge Functions). Dos proyectos: `routero-pruebas` (ref `fixeyuiplrixbinauwlg`), que hoy usan `test` y `prod`, y
-`routero-produccion` (ref `nmecjumlqrandgsraisx`, creado el 19 dic 2026 con las 27 migraciones de este repositorio), al que `prod`
-pasará en el corte (`SECURITY.md` §6). El repositorio es la fuente de verdad: `routero-pruebas` tiene diferencias hechas a mano
+Realtime + Edge Functions). Dos proyectos: `routero-pruebas` (ref `fixeyuiplrixbinauwlg`), que usa `test`, y
+`routero-produccion` (ref `nmecjumlqrandgsraisx`, creado el 19 dic 2026 con las 27 migraciones de este repositorio), que usa `prod`
+(`SECURITY.md` §6). El repositorio es la fuente de verdad: `routero-pruebas` tiene diferencias hechas a mano
 (permisos de `service_role`, nombres de migraciones que no están aquí); el de producción se cargó solo desde `supabase/migrations/`.
 
 ## 1. Cómo está organizado

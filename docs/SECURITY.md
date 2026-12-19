@@ -84,8 +84,9 @@ una persona no puede hacer; **quien decide es el servidor**.
   confirmar correo encendido, URL del sitio y redirecciones de `app.routerodispatch.com`, el SMTP y la protección contra bots
   (Turnstile); luego cambiar `ROUTERO_SUPABASE_URL`/`ROUTERO_SUPABASE_KEY` del entorno Production de Cloudflare Pages y publicar. Las
   funciones de pago y sus secretos se añaden cuando se enciendan los pagos.
-- **CAPTCHA en el alta:** `docs/LANZAMIENTO_2026-12-18.md` nombra `ROUTERO_TURNSTILE_SITEKEY`, pero el código de `test` no lo lee.
-  Está apagado.
+- **CAPTCHA (Cloudflare Turnstile):** el código existe (`app/public/js/15-captcha.js`, en entrar, crear cuenta, recuperar
+  contraseña y reenviar) y se enciende con `ROUTERO_TURNSTILE_SITEKEY` (pasos en [`DESPLIEGUE.md`](DESPLIEGUE.md)). Hoy está
+  **apagado**: no hay clave puesta y Supabase Auth no lo exige. Encenderlo toca la configuración de Auth: necesita el OK de Matías.
 - **Protección de contraseñas filtradas** de Supabase: apagada (requiere plan Pro). La longitud mínima es la de Supabase Auth.
 - **La rama `prod` no tiene protección** en GitHub: cualquier cuenta con escritura puede publicar. La regla 3 de `AGENTS.md` es
   hoy una regla de conducta, no un candado. **Decidido:** una regla (ruleset) que impide borrar `prod` y reescribir su historia;

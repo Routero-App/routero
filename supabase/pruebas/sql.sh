@@ -188,3 +188,6 @@ node "$DIR_APP/prueba_bases_pg.js"
 
 echo "== Compact first sync: the real client against routero_sync_compacto with a generated history of thousands of sales (sizes printed)"
 node "$DIR_APP/prueba_sync_compacto_pg.js"
+
+echo "== Weekly trial summary (herramientas/resumen-pruebas.sql): totals and rows from real company creation, read-only, fails loudly"
+node "$DIR_APP/prueba_resumen_pruebas_pg.js"

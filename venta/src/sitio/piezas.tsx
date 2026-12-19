@@ -10,6 +10,25 @@ export function Correo() {
   return <a href={"mailto:" + config.SOPORTE}>{config.SOPORTE}</a>;
 }
 
+/** config.TELEFONO (+1XXXXXXXXXX) shown as (XXX) XXX-XXXX. */
+function telefonoVisible(e164: string): string {
+  const d = e164.replace(/^\+1/, "");
+  if (!/^\d{10}$/.test(d)) throw new Error("venta/config.json TELEFONO must be +1 and 10 digits: " + e164);
+  return "(" + d.slice(0, 3) + ") " + d.slice(3, 6) + "-" + d.slice(6);
+}
+
+/** Tap-to-call link to the support phone. */
+export function Telefono() {
+  const { config } = usarPagina().ayudas;
+  return <a href={"tel:" + config.TELEFONO}>{telefonoVisible(config.TELEFONO)}</a>;
+}
+
+/** Link that opens a WhatsApp chat with the support phone. */
+export function WhatsApp() {
+  const { config, t } = usarPagina().ayudas;
+  return <a href={"https://wa.me/" + config.TELEFONO.replace(/^\+/, "")}>{t("contact.whatsapp")}</a>;
+}
+
 export function BandaCTA() {
   const { t, urlAlta, ruta } = usarPagina().ayudas;
   return (
@@ -33,7 +52,7 @@ export function BandaCTA() {
 }
 
 export function Oferta() {
-  const { t, urlAlta, ruta } = usarPagina().ayudas;
+  const { t, urlAlta, ruta, config } = usarPagina().ayudas;
   return (
     <section className="seccion seccion--menta" aria-labelledby="oferta-h">
       <div className="envoltura">
@@ -53,7 +72,7 @@ export function Oferta() {
             </h2>
             <p className="oferta__lead">{t("offer.p")}</p>
             <p className="oferta__cond">{t("offer.terms")}</p>
-            <p className="oferta__nota">{t("offer.manual")}</p>
+            <p className="oferta__nota">{t(config.pagosHabilitados ? "offer.manual" : "offer.manual.off")}</p>
             <div className="acciones">
               <a className="boton" href={urlAlta()} data-cta="trial">
                 {t("offer.cta")}

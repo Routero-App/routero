@@ -14,7 +14,7 @@ Las direcciones son **configuración** (`config.json`), no están escritas en la
 
 ```
 venta/
-  config.json          APP_URL (https://app.routerodispatch.com), SITE_URL, parámetro de alta, soporte, pagosHabilitados:false
+  config.json          APP_URL (https://app.routerodispatch.com), SITE_URL, parámetro de alta, soporte (correo y TELEFONO para llamadas y WhatsApp), pagosHabilitados:false
   package.json         next@16.4.6, react y react-dom 19.2.9 (versiones exactas; package-lock.json con commit). Instalar: npm ci
   tsconfig.json        TypeScript estricto para src/ (las páginas son componentes React en TypeScript; no hay HTML en cadenas). Comprobar: npm run typecheck
   next.config.mjs      output: "export", trailingSlash: true

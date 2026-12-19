@@ -2,7 +2,7 @@
    Without JavaScript in the browser: the CSP forbids scripts and everything works with links and <details>. */
 import { ProveedorPagina, usarAyudas, usarPagina } from "./contexto.tsx";
 import { Cuerpo } from "./cuerpo.tsx";
-import { Correo } from "./piezas.tsx";
+import { Correo, Telefono, WhatsApp } from "./piezas.tsx";
 import { IDIOMAS, ruta } from "./textos.ts";
 import type { Contexto, PaginaDef } from "./tipos.ts";
 
@@ -74,6 +74,11 @@ function Cabecera() {
             {enlace("start", t("nav.start"))}
             {enlace("pricing", t("nav.pricing"))}
             {enlace("resources", t("nav.resources"))}
+            <li className="menu__entrar">
+              <a href={urlEntrar()} data-cta="signin">
+                {t("nav.signin")}
+              </a>
+            </li>
           </ul>
         </nav>
         <div className="cabecera__acc">
@@ -142,6 +147,12 @@ function Pie() {
             </li>
             <li>
               <Correo />
+            </li>
+            <li>
+              <Telefono />
+            </li>
+            <li>
+              <WhatsApp />
             </li>
           </ul>
         </nav>

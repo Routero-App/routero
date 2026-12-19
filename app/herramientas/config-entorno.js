@@ -10,7 +10,7 @@
                             the CSP then allows https://challenges.cloudflare.com in script-src and frame-src. Only with login on.
 
    Read from process.env first and, in a publishing build (or with ROUTERO_ENV_FILE=1), from an optional git-ignored app/.env
-   (see app/.env.example).
+   (see .env.example at the repository root).
    A publishable key is public by design: whatever the build writes ends up readable in every visitor's browser. Keeping it out
    of the repository keeps the repository clean and lets each environment (test, production, a developer's machine) point at its own
    project; protecting the data is the job of Row Level Security in Supabase, not of hiding this key. Secret keys (sb_secret_...)
@@ -91,7 +91,7 @@ function configRoutero(op) {
     if (publicar)
       throw new Error(
         "ROUTERO_SUPABASE_URL and ROUTERO_SUPABASE_KEY are required for a publishing build (ROUTERO_PUBLICO=1). " +
-          "Set them in Cloudflare Pages (Settings → Variables and Secrets) / Codemagic, or in app/.env for a local test (see app/.env.example)."
+          "Set them in Cloudflare Pages (Settings → Variables and Secrets) / Codemagic, or in app/.env for a local test (see .env.example at the repository root)."
       );
     return null;
   }

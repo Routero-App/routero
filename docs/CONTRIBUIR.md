@@ -22,7 +22,7 @@ node app/build.js        # renderiza la página con Next (app/out/) y arma app/d
 ```
 
 - Para ver la app sin sincronización: abre `app/dist/index.html` con doble clic.
-- En el repositorio no hay URL ni clave de Supabase (`app/public/js/routero-config.js` no lleva valores) y un `node app/build.js` normal deja el inicio de sesión apagado. Para probar el inicio de sesión de Routero, exporta `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY` (la clave _publishable_ del proyecto de pruebas) antes de armar, o copia `app/.env.example` a `app/.env` (ignorado por git) y arma con `ROUTERO_ENV_FILE=1`; la sincronización exige HTTPS, o `http://localhost` sirviendo `app/dist/sitio/`.
+- En el repositorio no hay URL ni clave de Supabase (`app/public/js/routero-config.js` no lleva valores) y un `node app/build.js` normal deja el inicio de sesión apagado. Para probar el inicio de sesión de Routero, exporta `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY` (la clave _publishable_ del proyecto de pruebas) antes de armar, o copia `.env.example` (raíz del repositorio) a `app/.env` (ignorado por git) y arma con `ROUTERO_ENV_FILE=1`; la sincronización exige HTTPS, o `http://localhost` sirviendo `app/dist/sitio/`.
 
 ## 3. Pruebas (las mismas que corre GitHub en cada push a `test` y `prod`)
 

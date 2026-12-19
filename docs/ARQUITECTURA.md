@@ -1,7 +1,8 @@
 # Arquitectura de Routero
 
-Cómo está armado el repositorio hoy. Para trabajar en él, empiece por [`CONTRIBUIR.md`](CONTRIBUIR.md); para el detalle del
-código de la app, [`../app/LEEME.md`](../app/LEEME.md).
+Cómo está armado el repositorio hoy (documento base **ARCHITECTURE**; índice de los documentos base en
+[`../AGENTS.md`](../AGENTS.md)). Para trabajar en él, empiece por [`CONTRIBUIR.md`](CONTRIBUIR.md); para el detalle del código de la
+app, [`../app/LEEME.md`](../app/LEEME.md). Producto: [`PRD.md`](PRD.md). Base de datos: [`DATABASE.md`](DATABASE.md).
 
 ## 1. En una frase
 
@@ -24,8 +25,8 @@ una aplicación React: React corre al armar el sitio y no llega al navegador.
 
 - `src/pages/_document.tsx` escribe la página entera: el `<head>`, la pantalla de arranque, los contenedores vacíos (`#splash`,
   `#cargando`, `#app`, `#capa-modales`, `#toasts`) y una etiqueta `<script src>` por cada archivo del runtime.
-- `src/shell/scripts.ts` es la lista de esos archivos **en orden de carga**. `src/shell/marcado.ts` guarda el marcado exacto del
-  esqueleto y el CSS de la pantalla de arranque.
+- `src/shell/scripts.ts` es la lista de esos archivos **en orden de carga**. `src/shell/AppShell.tsx` (barra lateral, encabezado,
+  barra inferior) y `src/shell/Splash.tsx` (pantalla de arranque) guardan el marcado del esqueleto.
 - `src/pages/index.tsx` es la ruta `/`. No dibuja nada y declara `unstable_runtimeJS: false`: la página exportada no lleva el
   runtime de React ni ningún script de Next.
 - `src/pages/_app.tsx` solo pone la etiqueta `viewport`.
@@ -42,7 +43,7 @@ se repitan, que el orden sea el esperado, que la página exportada los cargue as
 
 ### El runtime (`app/public/`)
 
-- `public/js/`: 54 scripts clásicos (no módulos) que comparten un solo objeto global, `LP` (`LP.util`, `LP.datos`, `LP.ui`,
+- `public/js/`: unos 53 scripts clásicos (no módulos; la lista exacta es `src/shell/scripts.ts`) que comparten un solo objeto global, `LP` (`LP.util`, `LP.datos`, `LP.ui`,
   `LP.recibo`, `LP.pantallas.*`…). Se sirven tal como están escritos; no pasan por React ni por un empaquetador al desarrollar.
 - El **orden de carga es parte del contrato**: cada archivo usa lo que definieron los anteriores (utilidades → semilla → datos →
   recibos → interfaz → pantallas → arranque).
@@ -75,25 +76,41 @@ clases y atributos `data-*` del DOM los usan las pruebas y el propio runtime.
 
 ## 4. Flujo de datos
 
-La capa de datos es `LP.datos` (`public/js/01-almacen.js`). Al arrancar carga todo en memoria; cada cambio se guarda en segundo
-plano en IndexedDB (si no sirve, en `localStorage`; si tampoco, queda en memoria y la app avisa). El dinero va siempre en centavos
-enteros.
+La web es **solo en línea**. La capa de datos es `LP.datos` (`public/js/01-almacen.js`): una copia **en memoria** de la empresa
+elegida. Nada de la empresa se guarda en el dispositivo (ni IndexedDB ni localStorage); la sesión de Auth y las preferencias sin
+sesión viven en `sessionStorage` de la pestaña (`02-preferencias.js`). El dinero va siempre en centavos enteros.
 
-Hay tres modos, según lo que el build escriba en la configuración del cliente:
+| Modo    | Cuándo                                                    | Dónde viven los datos                                                   |
+| ------- | --------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Local   | `node build.js` sin variables: inicio de sesión apagado   | Semilla neutra en memoria; se pierde al recargar (pruebas y desarrollo) |
+| Routero | Build con `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY` | En Supabase; el dispositivo solo tiene la copia en memoria              |
 
-| Modo    | Cuándo                                                    | Dónde viven los datos                                                       |
-| ------- | --------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Local   | `node build.js` sin variables: inicio de sesión apagado   | Solo en el dispositivo (base IndexedDB `lapopular`)                         |
-| Routero | Build con `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY` | En el dispositivo, una base por empresa (`routero-emp-<id>`), y en Supabase |
+En modo Routero (`15-login.js` y `04-sync-entidad.js`):
 
-En modo Routero (`15-login.js` y `04-sync-entidad.js`) la app sigue escribiendo primero en el dispositivo. Cada escritura crea una
-operación en una cola que se guarda junto con el cambio; la cola se envía en orden cuando hay conexión y los reintentos usan el
-mismo identificador, así que el servidor no aplica nada dos veces. La lectura es por cursor (`routero_cambios_desde`) y un
-dispositivo nuevo empieza con una primera sincronización compacta (`public/js/SYNC_COMPACTO.md`). La seguridad real está en el
-servidor (reglas de acceso por fila y funciones); el cliente solo oculta lo que no se puede hacer.
+1. Al elegir empresa el almacén nace vacío y se llena del servidor: primera lectura compacta (`routero_sync_compacto`,
+   `public/js/SYNC_COMPACTO.md`) y luego por cursor (`routero_cambios_desde`).
+2. Cada escritura se envía **en el momento** como una operación con identificador propio a `routero_aplicar` o a la función de
+   esa acción (`routero_venta_confirmar`, `routero_abono_registrar`…). Los reintentos usan el mismo identificador, así que el
+   servidor no aplica nada dos veces (`routero_private.operaciones_aplicadas`).
+3. Los cambios de otros llegan por **evento**: una sola suscripción de Realtime a `routero_senal` (solo la revisión, nunca los
+   datos), la vuelta a la pestaña, la reconexión o la acción de la persona. No hay sondeo (regla 10 de `AGENTS.md`).
+4. La seguridad real está en el servidor (RLS de solo lectura + funciones; ver [`SECURITY.md`](SECURITY.md)). El cliente solo oculta
+   lo que no se puede hacer.
 
 La URL y la clave de Supabase **no están en el repositorio**: `herramientas/config-entorno.js` las lee de variables de entorno al
 armar y rechaza claves secretas.
+
+### Servicios externos
+
+| Servicio         | Para qué                                                       | Desde dónde                                           |
+| ---------------- | -------------------------------------------------------------- | ----------------------------------------------------- |
+| Supabase         | Auth, PostgreSQL, Storage (fotos), Realtime, Edge Functions    | Navegador (clave publishable) y Edge Functions        |
+| Stripe           | Checkout, portal de facturación, webhook (cobro apagado)       | Solo Edge Functions (`supabase/functions/`)           |
+| Cloudflare Pages | Hospeda la app y la web de venta; DNS de `routerodispatch.com` | Build desde GitHub ([`DESPLIEGUE.md`](DESPLIEGUE.md)) |
+| Codemagic        | Compila las apps iOS/Android                                   | `codemagic.yaml`                                      |
+| GitHub Actions   | CI (`.github/workflows/pruebas.yml`)                           | —                                                     |
+
+No hay analítica, CDN, fuentes externas ni otro servicio en el código.
 
 ## 5. Build
 
@@ -114,14 +131,17 @@ esbuild es obligatorio: además de minificar, compila la fuente de los documento
 El build de publicación falla, y Cloudflare no publica, si `verificar-sitio-publicado.js` encuentra claves, archivos internos,
 datos de una empresa real, scripts en línea o un `_headers` distinto de la fuente.
 
-## 6. Service worker y trabajo sin internet
+## 6. Service worker
 
-`public/sw.js` guarda la app para usarla sin conexión: instala una caché con la lista `ARCHIVOS`, responde primero con la copia
-guardada y borra las cachés de versiones anteriores al activarse. `99-arranque.js` lo registra solo por http o https.
+`public/sw.js` precarga los archivos de la app (lista `ARCHIVOS`) y responde **primero desde la red** y, si falla, desde la copia
+guardada: la app abre más rápido y muestra su pantalla aunque se caiga la conexión, pero **sin servidor no hay datos** (la web es
+solo en línea, sección 4). `99-arranque.js` lo registra solo por http o https (no en la app nativa) y **recarga la página una vez** cuando una
+versión nueva del service worker toma el control.
 
 - En `out/` vale la lista `ARCHIVOS` escrita a mano en `public/sw.js`.
 - En `dist/sitio/`, `build.js` reemplaza esa lista por la de los archivos que emite y añade a `VERSION` la huella del build. No
-  hay que subir la versión a mano para que los dispositivos se actualicen.
+  hay que subir la versión a mano para que los dispositivos se actualicen (el comentario de cabecera de `sw.js` que pide cambiarla
+  a mano es viejo).
 - `dist/index.html` (archivo único) y la app nativa no llevan service worker.
 
 ## 7. Seguridad de contenido (CSP)
@@ -190,3 +210,22 @@ sin el service worker. Los proyectos nativos se generan; no están en Git. Las c
 El mapa completo está en [`PRUEBAS.md`](PRUEBAS.md). En resumen: pruebas de Node que cargan los archivos reales del runtime,
 recorridos de navegador con Playwright y Chrome (con Supabase simulado), pruebas SQL en un PostgreSQL desechable, y verificadores
 de lo que se publica.
+
+## 12. Despliegue
+
+`test` y `prod` son las dos únicas ramas. Cloudflare Pages arma cada push: `test` en su vista previa fija y `prod` en
+`app.routerodispatch.com` y `routerodispatch.com`. Solo Matías decide publicar (`git push origin test:prod`). Detalle:
+[`DESPLIEGUE.md`](DESPLIEGUE.md) y [`DOMINIO.md`](DOMINIO.md).
+
+## 13. Decisiones tomadas (no reabrir sin preguntar a Matías)
+
+- El runtime es JavaScript clásico con un global `LP`; no se reescribe en React ni en módulos ES (sección 3).
+- Next.js solo como generador estático (`output: "export"`, sin JavaScript de React en el navegador).
+- Web solo en línea; nada de la empresa en el dispositivo. Trabajo sin conexión, solo en las apps nativas y más adelante.
+- Supabase es el back end entero; no hay servidor propio. Escrituras solo por funciones del servidor, lecturas con RLS.
+- Sin HTML en el código fuente (regla 9) y sin sondeos, alternativas de respaldo ni compatibilidad hacia atrás (regla 10).
+- Sin CDN, analítica ni recursos de otros servidores; CSP estricta.
+- La web de venta no lleva JavaScript.
+- Pagos solo en la web, con Stripe Checkout; las apps nativas no muestran precios ni compras.
+- Dos ramas, `test` y `prod`; sin ramas nuevas.
+- Dinero en centavos enteros en todas las capas.

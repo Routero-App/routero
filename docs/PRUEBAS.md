@@ -1,6 +1,7 @@
 # Pruebas de Routero
 
-Qué suites hay, qué protege cada una y cómo se corren. Los tiempos son los medidos el 1 dic 2026 en un contenedor Linux de 4
+Documento base **TESTING** (índice en [`../AGENTS.md`](../AGENTS.md)). Qué suites hay, qué protege cada una, cómo se corren y qué
+no puede fallar nunca (secciones 10 y 11). Los tiempos son los medidos el 1 dic 2026 en un contenedor Linux de 4
 núcleos (ver [`modernizacion/BASELINE.md`](modernizacion/BASELINE.md)).
 
 ## 1. Qué hace falta
@@ -10,7 +11,6 @@ núcleos (ver [`modernizacion/BASELINE.md`](modernizacion/BASELINE.md)).
 - Para las de navegador: Google Chrome en `/usr/bin/google-chrome`. Playwright (`playwright` y `@playwright/test` 1.63.0, la versión
   de CI) es una devDependency de `app/` y `venta/`: lo instala `npm ci`, sin `pip` ni Python. Los recorridos son TypeScript (`.mts`)
   que Node 22 ejecuta directo.
-- Python 3 (solo biblioteca estándar) únicamente para `prueba_emparejar.py`.
 - Para las de SQL: un PostgreSQL **desechable**. Nunca la dirección de un proyecto de Supabase.
 
 Ninguna prueba toca un servidor real: Supabase y Stripe siempre están simulados, y los recorridos con Supabase simulado bloquean
@@ -20,7 +20,7 @@ cualquier otra petición de red y la cuentan como falla.
 
 ```bash
 # desde app/
-node pruebas/correr.js                       # todas las pruebas de Node (pruebas/prueba_*.js y prueba_*.test.mjs): 50 archivos, ~1 min
+node pruebas/correr.js                       # todas las pruebas de Node (pruebas/prueba_*.js y prueba_*.test.mjs): 54 archivos, ~1 min
 npm run typecheck                            # tipos del esqueleto de Next (next typegen && tsc --noEmit): < 1 s
 npm run typecheck:pruebas                    # tipos de las pruebas de navegador (tsconfig.pruebas.json)
 npm run typecheck:runtime                    # tipos de los módulos del runtime anotados con JSDoc (tsconfig.runtime.json): < 1 s
@@ -43,8 +43,8 @@ Los recorridos de navegador aceptan `index` (la exportación de Next sin minific
 
 ## 3. Pruebas de Node de la app (`app/pruebas/prueba_*.js` y `prueba_*.test.mjs`)
 
-Cargan los archivos **reales** de `app/public/js/` en un contexto aislado (sin navegador), con IndexedDB y Supabase simulados
-cuando hacen falta.
+Cargan los archivos **reales** de `app/public/js/` en un contexto aislado (sin navegador), con Supabase simulado cuando hace falta.
+La tabla nombra las principales; `node pruebas/correr.js` descubre todas.
 
 | Área                      | Archivos                                                                                                                                                         | Qué protegen                                                                                                                                                                                                                                                                                           |
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -52,10 +52,10 @@ cuando hacen falta.
 | Recibos e impresión       | `prueba_recibo.js`, `prueba_impresion_sistema.js`                                                                                                                | Ningún renglón pasa del ancho del papel, PassPRNT, página para la impresora del sistema                                                                                                                                                                                                                |
 | Sincronización            | `prueba_sync_entidad.js`, `prueba_sync_compacto.js`, `prueba_bases_sync.js`, `prueba_reintentos.js`                                                              | Cola de operaciones, idempotencia, conflictos, primera sincronización compacta, retroceso ante sobrecarga                                                                                                                                                                                              |
 | Permisos y perfiles       | `prueba_permisos.js`, `prueba_perfiles.js`                                                                                                                       | Permisos por perfil, el mismo catálogo que el servidor, alcance de ventas por persona                                                                                                                                                                                                                  |
-| Inicio de sesión y cuenta | `prueba_login_reenviar.js`, `prueba_login_regresiones.js`, `prueba_eliminar_cuenta.js`, `prueba_eliminar_cuenta_stripe.js`, `prueba_panel.js`                    | Alta, reenvío de confirmación, borrado de cuenta y de su cobro, panel del dueño                                                                                                                                                                                                                        |
+| Inicio de sesión y cuenta | `prueba_login_reenviar.js`, `prueba_login_regresiones.js`, `prueba_eliminar_cuenta.js`, `prueba_eliminar_cuenta_stripe.js`                                       | Alta, reenvío de confirmación, borrado de cuenta y de su cobro                                                                                                                                                                                                                                         |
 | Cobro                     | `prueba_suscripciones.js`, `prueba_facturacion.js`, `prueba_stripe.js`, `prueba_sin_prueba.js`                                                                   | Planes, solo lectura al vencer, totales en centavos, webhook de Stripe, aviso sin prueba gratis                                                                                                                                                                                                        |
 | Personalización           | `prueba_marca.js`, `prueba_personalizar.js`, `prueba_plantillas.js`, `prueba_campos.js`, `prueba_busqueda_campos.js`, `prueba_ruta_chofer.js`, `prueba_bases.js` | Marca y contraste, vocabulario y módulos, plantillas de negocio, campos personalizados, ruta del chofer, bases                                                                                                                                                                                         |
-| Datos                     | `prueba_importar.js`, `prueba_traer_piloto.js`, `prueba_empresa_vacia.js`, `prueba_precio_especial.js`, `prueba_reportes.js`                                     | Importar CSV, traer datos del piloto, aislamiento por empresa, precios especiales, reportes                                                                                                                                                                                                            |
+| Datos                     | `prueba_importar.js`, `prueba_empresa_vacia.js`, `prueba_precio_especial.js`, `prueba_reportes.js`                                                               | Importar CSV, aislamiento por empresa, precios especiales, reportes                                                                                                                                                                                                                                    |
 | Fotos                     | `prueba_fotos.js`, `prueba_fotos_storage.js`                                                                                                                     | Validación de fotos, cola de subida, aislamiento                                                                                                                                                                                                                                                       |
 | Idiomas y accesibilidad   | `prueba_i18n.js`, `prueba_accesibilidad.js`                                                                                                                      | Mismas claves en inglés y español, ningún texto visible fuera de los diccionarios, ajustes de accesibilidad                                                                                                                                                                                            |
 | Legal                     | `prueba_legal.js`, `prueba_legal_paginas.js`                                                                                                                     | Dos casillas, borradores bloqueados, huellas de los documentos, evidencia sin conexión; las páginas generadas coinciden con su fuente, no llevan scripts y publican la huella del texto                                                                                                                |
@@ -78,14 +78,14 @@ Ayudas: `ayuda_pagina.js` (regenera y lee `out/index.html`), `ayuda_i18n.js`, `a
 | `e2e_idioma.mts`                                                                                 | Inglés por defecto, cambio a español, formatos, recibo                                                              | 144 s por modo              |
 | `e2e_accesibilidad.mts`                                                                          | axe-core sin violaciones serias, texto al 150 %, movimiento reducido, botones grandes, foco en diálogos             | 124 s                       |
 | `e2e_marca.mts`, `e2e_personalizar.mts`, `e2e_plantillas.mts`, `e2e_campos.mts`, `e2e_bases.mts` | Personalización por empresa                                                                                         | 16 s, 18 s, 17 s, 14 s, 9 s |
-| `e2e_reportes.mts`, `e2e_panel.mts`                                                              | Reportes y panel del dueño                                                                                          | 9 s (los dos modos), 5 s    |
-| `e2e_sync_compacto.mts`, `e2e_empresa_vacia.mts`, `e2e_traer_piloto.mts`, `e2e_importar.mts`     | Primera sincronización, empresa nueva, traer datos del piloto, importar CSV                                         | 8 s, 8 s, 38 s, 11 s        |
+| `e2e_reportes.mts`                                                                               | Reportes                                                                                                            | 9 s (los dos modos)         |
+| `e2e_sync_compacto.mts`, `e2e_empresa_vacia.mts`, `e2e_importar.mts`                             | Primera sincronización, empresa nueva, importar CSV                                                                 | 8 s, 8 s, 11 s              |
 | `e2e_suscripciones.mts`, `e2e_facturacion.mts`                                                   | Planes y cobro                                                                                                      | 4 s, 24 s                   |
 | `e2e_fotos.mts`, `e2e_fotos_storage.mts`                                                         | Fotos de referencia y fotos privadas                                                                                | 12 s, 2 s                   |
 | `e2e_impresion_sistema.mts`, `e2e_splash.mts`, `e2e_iframe.mts`                                  | Impresora del sistema, pantalla de arranque, la app dentro de un `<iframe>`                                         | 12 s, 27 s, 2 s             |
 
-Ayudas: `ayuda_pagina.mts`, `pos_ayuda.mts`, `idioma_es.mts`, `semilla_la_popular.mts` (inyecta el catálogo real del piloto como
-material de prueba), `ayuda_servidor.mts` (un solo servidor local para las pruebas), `servidor_pages.mts` (sirve una carpeta con
+Ayudas: `ayuda_pagina.mts`, `pos_ayuda.mts`, `idioma_es.mts`, `semilla_la_popular.mts` (inyecta el catálogo de la empresa
+inventada de la sección 7; el nombre del archivo es histórico), `ayuda_servidor.mts` (un solo servidor local para las pruebas), `servidor_pages.mts` (sirve una carpeta con
 las cabeceras de su `_headers`).
 
 Las pruebas usan ganchos que el runtime reconoce: `window.LP_SIN_SW`, `LP_SIN_SPLASH`, `LP_SIN_ASISTENTE`, `LP_SIN_LOGIN`,
@@ -93,7 +93,7 @@ Las pruebas usan ganchos que el runtime reconoce: `window.LP_SIN_SW`, `LP_SIN_SP
 
 ## 5. Base de datos (`supabase/pruebas/`)
 
-`sql.sh` crea y borra dos bases, cada una con todas las migraciones en orden: los 30 archivos `pruebas_*.sql` de Routero uno tras otro (aislamiento entre empresas, permisos, ventas, pagos,
+`sql.sh` crea y borra dos bases, cada una con todas las migraciones en orden: los 43 archivos `pruebas_*.sql` de Routero uno tras otro (aislamiento entre empresas, permisos, ventas, pagos,
 legal, perfiles, personalización, cobro, eliminación de cuenta y tres rondas de seguridad) y una prueba de concurrencia real con
 sesiones en paralelo. Al final corre las cuatro pruebas de Node contra PostgreSQL. Detalle:
 [`../supabase/pruebas/LEEME.md`](../supabase/pruebas/LEEME.md).
@@ -161,3 +161,43 @@ del runner, así que no hay descarga de Playwright que guardar.
 
 Lo que no se hizo de lo pedido (ver el informe): los tamaños de pantalla siguen repetidos dentro de cada script y quedan unas 260
 esperas fijas (`wait_for_timeout`); cambiarlas es reescribir los recorridos.
+
+Además, desde el 17 dic: `e2e_clave.mts` (contraseña nueva) y `e2e_movimiento.mts` (micro-interacciones). La lista completa y
+actual de recorridos es `app/pruebas/grupos.js`; esta tabla puede quedarse atrás, el mapa no.
+
+Inestables conocidas (sin arreglar): `e2e_marca.mts` paso 7 en el modo `dist` de CI (la barra muestra el nombre largo de la empresa
+en vez del corto) y `e2e_pos.mts` "cliente nuevo desde el POS" con `--trabajadores 4`. Una falla de estas no se "arregla" volviendo a
+correr: se investiga (regla 1 de `AGENTS.md`).
+
+## 10. Lo que no puede fallar nunca
+
+Los flujos críticos de Routero, con lo que hoy los protege. Una regresión en cualquiera de estos bloquea el paso a `prod`.
+
+| #   | Flujo crítico                                                                                                                       | Protegido hoy por                                                                            | Hueco                                                            |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| 1   | Una empresa nunca ve ni toca datos de otra                                                                                          | `pruebas_seguridad*.sql`, `pruebas_hallazgos.sql`, `prueba_empresa_vacia.js`                 | —                                                                |
+| 2   | Cada persona ve solo lo que su perfil y su alcance permiten (vendedor, chofer)                                                      | `pruebas_perfiles.sql`, `prueba_permisos.js`, `e2e_perfiles.mts`                             | —                                                                |
+| 3   | Los totales de una venta son exactos en centavos y el servidor rechaza montos inválidos                                             | `prueba_logica.js`, `pruebas_v2.sql`, `pruebas_despacho_abonos.sql`, restricciones `CHECK`   | —                                                                |
+| 4   | Una venta, un cobro o una entrega no se aplican dos veces ni se pierden                                                             | `prueba_sync_entidad.js`, `prueba_reintentos.js`, `prueba_sync_entidad_pg.js`                | Sin recorrido de navegador que corte la red a mitad de una venta |
+| 5   | El recibo impreso dice lo mismo que la venta guardada                                                                               | `prueba_recibo.js`, `e2e.mts`                                                                | `visual/recibo_visual.mts` hoy falla (informativa)               |
+| 6   | Crear cuenta, confirmar, entrar y crear la empresa                                                                                  | `e2e_login.mts`, `e2e_login_crear.mts`, `prueba_login_regresiones.js`                        | Solo contra Supabase simulado                                    |
+| 7   | La aceptación legal queda registrada con la huella exacta del texto                                                                 | `prueba_legal.js`, `prueba_legal_paginas.js`, `pruebas_legal.sql`                            | —                                                                |
+| 8   | Cobro del plan: precio decidido por el servidor, webhook con firma, solo lectura al vencer, nunca se borran datos por falta de pago | `prueba_stripe.js`, `pruebas_stripe.sql`, `pruebas_suscripciones.sql`, `e2e_facturacion.mts` | Sin prueba contra el modo de prueba real de Stripe               |
+| 9   | Eliminar cuenta o empresa borra lo que promete y nada más                                                                           | `prueba_eliminar_cuenta*.js`, `pruebas_eliminar_cuenta.sql`, `pruebas_borrado_evento.sql`    | —                                                                |
+| 10  | Lo publicado no lleva claves, datos reales ni scripts en línea                                                                      | `verificar-sitio-publicado.js` (en el build), `prueba_csp.js`, `e2e_csp.mts`                 | —                                                                |
+
+## 11. El mínimo razonable (propuesta, no implementada)
+
+Sin estrategia de empresa grande. En orden:
+
+1. **Mantener lo que ya hay como puerta:** CI completo en cada push a `test` y `prod` (ya es así). No se quita ni se salta nada.
+2. **Proteger `prod` en GitHub** para que solo pase lo que CI aprobó en `test` (hoy la rama no tiene protección; es configuración,
+   no una prueba).
+3. **Un recorrido de humo contra un Supabase real de pruebas** después de cada publicación: entrar con una cuenta de prueba, hacer
+   una venta, un cobro y anularlos. Hoy todo es simulado y nada avisa si cambia la configuración del proyecto alojado.
+4. **Cerrar las dos inestables** de la sección 9 antes de sumar recorridos nuevos.
+5. **Red cortada a mitad de una venta** (flujo 4): un recorrido que corte la conexión al confirmar y compruebe que la venta queda
+   una sola vez o que la app lo dice claramente.
+
+**[POR CONFIRMAR]** si el paso 3 se haría con una cuenta y una empresa de prueba fijas en `routero-pruebas` o esperando a tener un
+proyecto de producción separado.

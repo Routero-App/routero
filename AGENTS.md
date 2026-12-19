@@ -41,3 +41,43 @@ or any other) and to everyone who delegates work to one. They take priority over
       locally with the output, per rule 2), with the evidence from rule 5. If the new version can't be made to work, stop and
       report it; don't bring the old one back as a fallback.
     - Any exception (for example, a third-party service that offers no events and can only be polled) needs Matias's OK first.
+
+## Base documents — read these before touching code
+
+This file is the **single source of rules** for people and agents. `CLAUDE.md` only points here; `app/AGENTS.md` is the block that
+`next dev` writes about this Next.js version and gives no project rules. If two documents disagree, these rules win, then the code.
+
+| Document                                         | What it answers                                                                       |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| [`docs/PRD.md`](docs/PRD.md)                     | What Routero is, for whom, main flows, what exists today and what is out of scope     |
+| [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md)   | Architecture: stack, folders, data flow, external services, deploy, settled decisions |
+| [`docs/DATABASE.md`](docs/DATABASE.md)           | Tables, relations, sensitive fields, access rules, client/server mismatches           |
+| [`docs/SECURITY.md`](docs/SECURITY.md)           | Sign-in, roles and permissions, where secrets live (by name), rules, known gaps       |
+| [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) | Tokens, shared UI pieces, accessibility, design debt                                  |
+| [`docs/CODE_STYLE.md`](docs/CODE_STYLE.md)       | Conventions: format, language, module shape, errors, migrations, commits              |
+| [`docs/PRUEBAS.md`](docs/PRUEBAS.md)             | Testing: suites, how to run them, the flows that must never break                     |
+| [`docs/CONTRIBUIR.md`](docs/CONTRIBUIR.md)       | Day-to-day setup and workflow                                                         |
+
+Items marked **[POR CONFIRMAR]** in those documents are open questions for Matias: don't fill them in by guessing.
+
+## How to work here
+
+1. **Read first.** The base documents above, then the module's own doc (`app/public/js/*.md`) before changing it.
+2. **Verify before saying done** (rule 5). From the repository root, at least:
+   ```bash
+   npm ci --prefix app --workspaces=false
+   node app/pruebas/correr.js                 # Node tests
+   node venta/pruebas/correr.js               # sales website
+   node app/build.js                          # build without errors
+   (cd app && npm run typecheck && npm run typecheck:runtime && npm run format:check)
+   ```
+   Browser tests: `node app/pruebas/correr.js --grupo humo` (the full group takes over 10 minutes; CI runs it on every push). SQL
+   tests only against a disposable PostgreSQL (`supabase/pruebas/sql.sh`).
+3. **Ask Matias before touching** (in addition to rule 6): sign-in and Auth settings, permissions, RLS and the permission catalog,
+   migrations that change or delete data, Stripe and prices, deploy and Cloudflare/Codemagic settings, DNS, and any **new
+   dependency**. Never commit a secret's value or a real company's data.
+4. **Branches:** work goes straight to `test`; no new branches; nothing to `prod` until Matias says so (rule 3).
+5. **Report** what changed (files, commit), the proof (command output), and what was skipped, worked around or not tested, in that
+   order. Note anything serious you saw outside your task instead of fixing it on the side (rule 7).
+6. **Keep the docs true.** A change that alters a flow, a table, a permission, a token, a command or a decision updates the matching
+   base document in the same commit. A document that describes something the code no longer does is a bug.

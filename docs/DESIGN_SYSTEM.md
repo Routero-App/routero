@@ -1,0 +1,115 @@
+# Sistema de diseño de Routero
+
+Lo que la interfaz usa de verdad, sacado de los estilos. Hay **dos sistemas separados**: la app (`app/public/css/`) y la web de venta
+(`venta/public/css/sitio.css`). Comparten solo las fuentes y los iconos de `app/public/iconos/`. Las micro-interacciones del 17 dic
+están en la sección 6.
+
+## 1. Tokens de la app (`app/public/css/app.css`, bloque `:root`)
+
+### Color
+
+| Token                                        | Valor                                   | Uso                                                                               |
+| -------------------------------------------- | --------------------------------------- | --------------------------------------------------------------------------------- |
+| `--barra` / `--barra-texto`                  | `#12263F` / `#C9D3E0`                   | Barra lateral azul marino; es el color principal de fábrica de la marca           |
+| `--acento` / `--acento-osc`                  | `#C0520A` / `#9E4308`                   | Botón primario y énfasis (naranja oscurecido para contraste AA)                   |
+| `--acento-brillo` / `--acento-suave`         | `#F0761E` / `#FDEBDD`                   | El naranja de la marca tal cual, y su fondo suave                                 |
+| `--fondo`, `--sup`, `--sup-2`, `--sup-sutil` | `#F4F6F8`, `#FFF`, `#F8FAFC`, `#EFF2F6` | Fondo de página, tarjetas y superficies secundarias                               |
+| `--texto`, `--texto-2`, `--texto-3`          | `#111827`, `#4B5565`, `#526074`         | Texto principal, secundario y terciario                                           |
+| `--borde`, `--borde-suave`                   | `#D8E0EA`, `#E9EEF5`                    | Bordes                                                                            |
+| `--ok`, `--aviso`, `--peligro`, `--info`     | verde, ámbar, rojo, azul                | Estados; cada uno con `-suave` (fondo) y `-texto` (texto legible sobre ese fondo) |
+| `--foco`                                     | `#0B57D0`                               | Anillo de foco                                                                    |
+
+La marca de cada empresa **pisa** `--barra` y `--acento` en tiempo de ejecución: `app/public/js/05-marca.js` calcula colores
+derivados con contraste AA y no toca ninguna variable si la empresa usa los de fábrica (`DEF = { principal: "#12263F", acento:
+"#F0761E" }`). El contraste alto y los demás ajustes de accesibilidad pisan a la marca (`app/public/css/accesibilidad.css`).
+
+### Tipografía
+
+- Texto: pila del sistema (`--fuente`: `-apple-system, "Segoe UI", Roboto…`).
+- Títulos: **Bricolage Grotesque** (`--fuente-titulo`), números y códigos: **IBM Plex Mono** (`--fuente-mono`). Las dos se sirven
+  desde `app/public/fonts/` (licencia OFL); no hay fuentes de internet.
+- Tamaños: en `rem`, sin escala con nombre. Los más usados: `0.75`, `0.8125`, `0.875`, `0.9375`, `1.0625`, `1.25rem`.
+
+### Radios, sombras, movimiento, tamaños
+
+| Token                                                             | Valor                                        |
+| ----------------------------------------------------------------- | -------------------------------------------- |
+| `--r1` `--r2` `--r3` `--r4`                                       | 6 px, 10 px, 13 px, 999 px (píldora)         |
+| `--sombra`, `--sombra-card`, `--sombra-campo`, `--sombra-elevada` | De la más plana a la de modales y menús      |
+| `--dur-1` `--dur-2` `--dur-3`, `--curva`                          | 120, 180, 260 ms; `cubic-bezier(.2,.8,.2,1)` |
+| `--toque`                                                         | 46 px: alto mínimo de un control táctil      |
+| `--enc-ctrl-h`                                                    | 44 px: controles del encabezado              |
+| `--ancho-barra`                                                   | `min(15.25rem, 32vw)`                        |
+
+**Espaciado:** no hay tokens. Se escribe en `px`/`rem` directo en cada regla.
+
+### Puntos de corte
+
+Los que más se repiten: `744px` (teléfono ↔ tablet) y `1024px` (tablet ↔ escritorio). La app se diseña para iPad horizontal
+(1194×834) y teléfono (390×844) (`docs/CONTRIBUIR.md`, sección 6); la web de venta se prueba a 360 px.
+
+## 2. Componentes compartidos de la app
+
+No hay componentes React en el navegador: los "componentes" son **clases CSS** más funciones del runtime.
+
+| Pieza                                | Dónde                                                                            | Cuándo se usa                                                                                                                                                                                                                                                                       |
+| ------------------------------------ | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.btn` + variante                    | `app.css` desde la línea ~1134                                                   | Todo botón. Variantes: `btn-primario` (acción principal, una por vista), `btn-secundario`, `btn-peligro` / `btn-peligro-borde` (destructivo), `btn-ok`, `btn-azul`. Tamaños: `btn-chico`, `btn-grande`, `btn-enorme` (POS), `btn-bloque`. `btn-icono` solo con icono y `aria-label` |
+| Estado ocupado                       | `.btn[aria-busy="true"]`                                                         | Acción que espera al servidor: barra indeterminada, sin porcentaje inventado                                                                                                                                                                                                        |
+| `.segmentado`                        | `app.css`, `10-app.js`                                                           | Elegir una opción entre 2–5 (periodo, vista). La píldora se desliza                                                                                                                                                                                                                 |
+| `.pestanas`                          | `app.css`                                                                        | Cambiar de sección dentro de una pantalla (no se desliza a propósito)                                                                                                                                                                                                               |
+| `.tarjeta`, `.tarjeta-cab`           | `app.css`                                                                        | Agrupar un bloque de contenido                                                                                                                                                                                                                                                      |
+| `.indicador`                         | `app.css`, `20-inicio.js`                                                        | Cifras del Inicio y reportes                                                                                                                                                                                                                                                        |
+| `.chip`, `.chip-estado`, `.insignia` | `app.css`, `LP.ui.insignia`, `insigniaPago`, `insigniaEntrega`                   | Estados de venta, pago y entrega (siempre con texto, nunca solo color)                                                                                                                                                                                                              |
+| `.campo`                             | `app.css`, `LP.ui.leerForm`                                                      | Campos de formulario                                                                                                                                                                                                                                                                |
+| Modal                                | `LP.ui.modal`, `LP.ui.confirmar`, `LP.ui.avisar` (`10-app.js`)                   | Todo diálogo. Nunca `alert/confirm/prompt` del navegador                                                                                                                                                                                                                            |
+| Toast                                | `LP.ui.toast`, `LP.ui.avisoServidor`                                             | Confirmaciones breves y errores del servidor, con "deshacer" cuando aplica                                                                                                                                                                                                          |
+| Estado vacío                         | `LP.ui.vacio`, `.vacio`                                                          | Listas sin datos                                                                                                                                                                                                                                                                    |
+| Encabezado de pantalla               | `LP.ui.encabezado`                                                               | Título y acciones de cada pantalla                                                                                                                                                                                                                                                  |
+| Iconos                               | `LP.ui.IC` (`10-app.js`)                                                         | SVG en línea; no hay librería de iconos                                                                                                                                                                                                                                             |
+| Buscadores y selectores              | `LP.comun.elegirCliente`, `elegirVariante`, `selectorVariante` (`11-comunes.js`) | Elegir cliente o presentación en cualquier pantalla                                                                                                                                                                                                                                 |
+| Lista de presentaciones              | `LP.lista` (`13-lista.js`)                                                       | POS y Catálogo: búsqueda sin acentos, filtros, páginas                                                                                                                                                                                                                              |
+| Firma                                | `LP.comun.firma` (`11-comunes.js`)                                               | Entrega del chofer                                                                                                                                                                                                                                                                  |
+| Contraseña nueva ("honda")           | `LP.clave` (`15-clave.js`)                                                       | Crear cuenta y nueva contraseña; un solo componente                                                                                                                                                                                                                                 |
+| Ayuda contextual "?"                 | `LP.ui.ayuda` (`10-guia.js`)                                                     | Popover que crece desde su botón                                                                                                                                                                                                                                                    |
+
+## 3. Web de venta (`venta/public/css/sitio.css`)
+
+Paleta propia, más de marketing: `--tinta #112b46`, azul `#174cdb` (la variable se llama `--verde`), acento lima `#c9f36b`,
+turquesa `#19b8aa`, `--menta #e7f6f4`. Fuente principal Bricolage Grotesque; mono IBM Plex Mono. Ancho máximo `71rem`. Sin
+JavaScript: todo estado visual es CSS.
+
+## 4. Accesibilidad (parte del sistema, no un extra)
+
+- Ajustes por persona: texto 115/130/150 %, contraste alto, movimiento reducido, botones grandes (`18-accesibilidad.js`,
+  `accesibilidad.css`, atributos `data-a11y-*` en `:root`).
+- `prefers-reduced-motion` respetado en CSS; las animaciones WAAPI deben comprobar `LP.a11y.movimientoReducido` en JS porque el CSS
+  global no las detiene.
+- Áreas táctiles ≥ 44 px (`--toque`), foco visible (`--foco`), estado nunca solo por color.
+- axe-core sin violaciones serias en CI (`app/pruebas/e2e_accesibilidad.mts`, `venta/pruebas/e2e_sitio_venta.mts`).
+
+## 5. Reglas para lo nuevo
+
+- Usa los tokens; si un color o radio no existe como token, pregunta antes de inventar uno nuevo.
+- Usa `.btn` + variante y `LP.ui.modal` / `LP.ui.toast`; no estilos de botón propios por pantalla.
+- Ningún texto visible fuera de los diccionarios `app/public/js/i18n/en.js` y `es.js` (lo vigila `prueba_i18n.js`).
+- Sin fuentes, iconos ni CSS de otros servidores (la CSP lo bloquea).
+
+## 6. Movimiento
+
+Píldora que se desliza en `.segmentado`, botones ocupados, popover de ayuda con origen en su botón, contraseña "honda". Lo que se
+descartó a propósito (switch "squash", mantener para confirmar, botón magnético, etc.) y por qué está en la memoria del proyecto;
+no se vuelve a proponer sin un dato nuevo. Pruebas: `app/pruebas/e2e_movimiento.mts`, `e2e_clave.mts`.
+
+## 7. Deuda de diseño (hoy, sin arreglar)
+
+- **Grises casi iguales fuera de los tokens.** Además de `--fondo`, `--sup-2` y `--sup-sutil`, `app.css` escribe a mano `#F1F4F7`,
+  `#F3F5F7`, `#F3F7FC`, `#FAFBFC`, `#FBFCFD`, `#E9ECEF`, `#EEF1F5`. Unos 240 colores hexadecimales escritos a mano en las 5 hojas
+  (81 en `app.css`, 112 en `accesibilidad.css`, 38 en `ajustes.css`).
+- **Radios fuera de escala:** `8px` (6 veces), `7px`, `16px`, `3px`, `2px` y `999px` escrito a mano en vez de `var(--r4)`.
+- **44 tamaños de letra distintos** y ningún token de espaciado.
+- **Botones sin componente:** cada pantalla escribe `class="btn btn-…"` dentro de HTML en texto (más de 200 apariciones); un error
+  de clase no lo detecta nada. Va de la mano con la deuda de HTML en texto (regla 9, `app/herramientas/html-pendiente.json`).
+- **Dos paletas sin relación**: la app es azul marino + naranja; la web es azul + lima. **[POR CONFIRMAR]** si es una decisión de
+  marca (web más llamativa) o si deberían converger.
+- En la web la variable `--verde` guarda un azul.

@@ -63,7 +63,7 @@ una persona no puede hacer; **quien decide es el servidor**.
 | `ROUTERO_APP_URL`, `ROUTERO_TERMINOS`                            | Secretos de Edge Functions                                                      | Configuración, no claves                                                                                            |
 | `routero_borrado_worker`, `routero_borrado_url`                  | Supabase Vault                                                                  | El token del worker de borrado vive solo en Vault                                                                   |
 | `sal_usuarios`, `sal_ip`                                         | `routero_private.secretos`                                                      | Se generan al azar al migrar; cerrada incluso a `service_role`                                                      |
-| Credenciales de firma de iOS/Android                             | Codemagic                                                                       | **[POR CONFIRMAR]** inventario completo                                                                             |
+| Credenciales de firma de iOS/Android                             | Codemagic                                                                       | Inventario completo en la lista de acceso fuera del repo (prompt 2)                                                 |
 
 ## 5. Reglas que nunca se rompen
 
@@ -79,14 +79,18 @@ una persona no puede hacer; **quien decide es el servidor**.
 ## 6. Brechas: lo que hoy es aspiración, no realidad
 
 - **Un solo proyecto de Supabase para `test` y `prod`** (`routero-pruebas`). Una prueba en `test` escribe en la misma base que
-  usarán los clientes. Debería haber un proyecto de producción aparte antes de cobrar.
+  usarán los clientes. **Decidido:** proyecto de producción aparte **antes de encender los pagos**; `routero-pruebas` queda para
+  `test`. Crearlo necesita el OK explícito de Matías (cuenta y costo).
 - **CAPTCHA en el alta:** `docs/LANZAMIENTO_2026-12-18.md` nombra `ROUTERO_TURNSTILE_SITEKEY`, pero el código de `test` no lo lee.
   Está apagado.
 - **Protección de contraseñas filtradas** de Supabase: apagada (requiere plan Pro). La longitud mínima es la de Supabase Auth.
 - **La rama `prod` no tiene protección** en GitHub: cualquier cuenta con escritura puede publicar. La regla 3 de `AGENTS.md` es
-  hoy una regla de conducta, no un candado.
+  hoy una regla de conducta, no un candado. **Decidido:** una regla (ruleset) que impide borrar `prod` y reescribir su historia;
+  no exige pull request, para no romper la publicación con `git push origin test:prod`. La sesión en la nube no puede crearla (la
+  API la rechaza): la crea Matías en GitHub → Settings → Rules.
 - **HTML escrito como texto:** 33 archivos con 2634 marcas de deuda (`app/herramientas/html-pendiente.json`). El escape protege hoy;
   la conversión a DOM elimina el riesgo de que un olvido se vuelva XSS.
 - **Revisión de la configuración de Auth** (correo de confirmación, plantillas, límites de envío) hecha a mano en el panel, sin
-  registro en el repo. **[POR CONFIRMAR]** quién la revisa y cada cuánto.
+  registro en el repo. **Decidido:** se revisa (Claude, con la herramienta de Supabase, solo lectura)
+  antes de cada publicación a `prod`, y el resultado va en la lista de lanzamiento de esa publicación.
 - La auditoría del 9 dic (14 pruebas) y su informe están fuera del repo, a propósito.

@@ -199,5 +199,5 @@ Sin estrategia de empresa grande. En orden:
 5. **Red cortada a mitad de una venta** (flujo 4): un recorrido que corte la conexión al confirmar y compruebe que la venta queda
    una sola vez o que la app lo dice claramente.
 
-**[POR CONFIRMAR]** si el paso 3 se haría con una cuenta y una empresa de prueba fijas en `routero-pruebas` o esperando a tener un
-proyecto de producción separado.
+**Decidido (18 dic 2026):** el paso 3 se hace con una cuenta y una empresa de prueba fijas en `routero-pruebas`, que queda como
+proyecto de `test` cuando exista el de producción. Nunca contra el proyecto de producción.

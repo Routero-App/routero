@@ -58,7 +58,8 @@ This file is the **single source of rules** for people and agents. `CLAUDE.md` o
 | [`docs/PRUEBAS.md`](docs/PRUEBAS.md)             | Testing: suites, how to run them, the flows that must never break                     |
 | [`docs/CONTRIBUIR.md`](docs/CONTRIBUIR.md)       | Day-to-day setup and workflow                                                         |
 
-Items marked **[POR CONFIRMAR]** in those documents are open questions for Matias: don't fill them in by guessing.
+Items marked **[POR CONFIRMAR]** in those documents are open questions for Matias: don't fill them in by guessing. The decisions
+of 2026-12-18 are recorded in `docs/PRD.md` §9 and must not be re-asked.
 
 ## How to work here
 

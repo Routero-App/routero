@@ -3,6 +3,7 @@
    e-mail draft (mailto:): nothing is sent or stored by the site. */
 import type { InputHTMLAttributes } from "react";
 import { usarPagina } from "./contexto.tsx";
+import { Telefono, WhatsApp } from "./piezas.tsx";
 import { traducir } from "./textos.ts";
 import type { Guia, Registro } from "./tipos.ts";
 
@@ -525,10 +526,12 @@ export function Contacto() {
               )}
             </p>
             <p>
-              {par(
-                "Calls, SMS or WhatsApp: Monday to Sunday, 8 am to 11 pm (ET).",
-                "Llamadas, SMS o WhatsApp: de lunes a domingo, de 8 am a 11 pm (ET)."
-              )}
+              {par("Calls, SMS or WhatsApp at ", "Llamadas, SMS o WhatsApp al ")}
+              <Telefono />
+              {par(": Monday to Sunday, 8 am to 11 pm (ET).", ": de lunes a domingo, de 8 am a 11 pm (ET).")}
+            </p>
+            <p>
+              <WhatsApp />
             </p>
             <h2>{par("Who operates Routero", "Quién opera Routero")}</h2>
             <p>

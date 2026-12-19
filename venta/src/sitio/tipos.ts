@@ -17,6 +17,8 @@ export interface ConfigVenta {
   ENTRAR_PARAM: string;
   BUY_URL: string;
   SOPORTE: string;
+  /** Support phone and WhatsApp, E.164 (+1 and 10 digits). */
+  TELEFONO: string;
   pagosHabilitados: boolean;
 }
 

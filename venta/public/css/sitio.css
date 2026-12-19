@@ -59,6 +59,7 @@ a:hover { color: var(--verde-oscuro); }
   .menu { order: 0; width: auto; }
   .cabecera__in { flex-wrap: nowrap; }
   .enlace-entrar { display: inline; }
+  .menu__entrar { display: none; }
 }
 
 /* ---------- botones ---------- */

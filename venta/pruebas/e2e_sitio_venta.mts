@@ -4,7 +4,7 @@
     · no console errors or warnings, no page errors, 0 requests outside the site itself (no fonts, no analytics);
     · a single <h1>, correct <html lang>, title and description, canonical and hreflang alternates;
     · valid internal links (file and #id anchor exist), and the language switcher leads to the same page in the other language;
-    · CTAs: "Start free trial"/"Buy a plan" -> APP_URL/?crear=1 and "Sign in" -> APP_URL/?entrar=1; every other external link is only mailto:;
+    · CTAs: "Start free trial"/"Buy a plan" -> APP_URL/?crear=1 and "Sign in" -> APP_URL/?entrar=1; every other external link is only mailto:, tel: or wa.me to the support phone;
     · no "La Popular" nor real brands/data; no inline scripts, styles or handlers; strict CSP in _headers;
     · APP_URL/SITE_URL are configuration: changing them at build time changes CTAs and sitemap.
   Usage: node venta/pruebas/e2e_sitio_venta.mts [--capturas]   (--capturas saves home, pricing and mobile in venta/capturas-revision/)
@@ -231,6 +231,14 @@ async function main(): Promise<void> {
         assert.ok(h.startsWith("mailto:" + CONFIG.SOPORTE), JSON.stringify([ruta, h]));
         continue;
       }
+      if (h.startsWith("tel:")) {
+        assert.ok(h === "tel:" + CONFIG.TELEFONO, JSON.stringify([ruta, h]));
+        continue;
+      }
+      if (h.startsWith("https://wa.me/")) {
+        assert.ok(h === "https://wa.me/" + CONFIG.TELEFONO.replace(/^\+/, ""), JSON.stringify([ruta, h]));
+        continue;
+      }
       if (h.startsWith("http")) {
         assert.ok(
           h === APP + "/" || h.startsWith(APP + "/?") || h === APP + "/legal/eliminar-cuenta.html",
@@ -267,7 +275,7 @@ async function main(): Promise<void> {
     `${lista.length} páginas (en y es): lang, un h1, título/descripción, canonical, hreflang, imágenes cargadas, sin marcas reales ni 'La Popular'`
   );
   paso(
-    `${enlacesVistos} enlaces revisados: internos válidos (archivo y ancla), idioma cruzado, externos solo mailto: y APP_URL`
+    `${enlacesVistos} enlaces revisados: internos válidos (archivo y ancla), idioma cruzado, externos solo mailto:, tel:, wa.me y APP_URL`
   );
 
   // CTAs present where they must be

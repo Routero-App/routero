@@ -1,7 +1,7 @@
 # PRD — Qué es Routero
 
-Documento de producto. Describe el Routero que existe hoy en `test`, sacado del código. Lo que el código no responde está marcado
-**[POR CONFIRMAR]**. Para cómo está armado: [`ARQUITECTURA.md`](ARQUITECTURA.md); para el uso paso a paso:
+Documento de producto. Describe el Routero que existe hoy en `test`, sacado del código. Las preguntas que el código no respondía
+se decidieron el 18 dic 2026 (sección 9). Para cómo está armado: [`ARQUITECTURA.md`](ARQUITECTURA.md); para el uso paso a paso:
 [`USER_MANUAL.md`](USER_MANUAL.md).
 
 ## 1. En una frase
@@ -22,14 +22,15 @@ Se vende por suscripción mensual o anual en `routerodispatch.com`.
 
 Mercado de partida: distribuidoras de bebidas, abarrotes, desechables y panadería en EE. UU. (plantillas en
 `app/datos/plantillas/*.json`; moneda USD en `routero_private.planes`). El piloto fue una distribuidora de Philadelphia.
-**[POR CONFIRMAR]** si el foco comercial sigue siendo solo EE. UU. y en qué idioma se vende primero (la app arranca en inglés,
-`e2e_idioma.mts`).
+**Decidido:** primero EE. UU.; inglés es el idioma por defecto (como ya arranca la app, `e2e_idioma.mts`) y el español es un idioma
+completo, no una traducción a medias: todo texto nuevo sale en los dos.
 
 ## 3. Qué problema resuelve
 
 Reemplaza el POS genérico de tablet más el papel: pedidos, recibos térmicos, rutas, cobros parciales y saldos de clientes en un solo
-sistema compartido por todo el equipo, con permisos por persona. **[POR CONFIRMAR]** el problema número uno que el cliente paga por
-resolver (¿cobranza y saldos?, ¿rutas?, ¿recibos?): cambia qué se prioriza.
+sistema compartido por todo el equipo, con permisos por persona. **Decidido:** el problema número uno es **saber quién debe
+cuánto y cobrarlo**: pedido → recibo → cobro → saldo. Es lo que tienen todos los planes (Essential no trae entregas); rutas y
+reparto son el segundo escalón (Distribution). Ante dos trabajos parecidos, gana el que mejora ese ciclo.
 
 ## 4. Flujos principales (de principio a fin)
 
@@ -75,9 +76,10 @@ persona (`18-accesibilidad.js`), web de venta bilingüe de 40 páginas sin JavaS
   está pensado para las apps nativas y no existe todavía.
 - CAPTCHA en el alta: nombrado en `docs/LANZAMIENTO_2026-12-18.md` pero no hay código que lo use (ver [`SECURITY.md`](SECURITY.md)).
 
-**Solo idea o resto en el código:** permisos `config:respaldo` y `config:borrar` siguen en el catálogo (`06-permisos.js`) aunque la
-app ya no guarda nada en el dispositivo. **[POR CONFIRMAR]** si el respaldo .json y "borrar todo" siguen siendo funciones del
-producto o se retiran.
+**Resto en el código:** "Borrar todo" (`config:borrar`, `28-config.js`) solo funciona sin inicio de sesión: con una empresa de
+Routero `LP.datos.borrarTodo()` se niega y la app muestra un error. **Decidido:** se retira (botón, permiso en cliente y servidor,
+textos y pruebas, regla 10); el camino real es "Eliminar empresa". El **respaldo** sí se queda: exportar la empresa a .json y CSV
+es una función válida en una app en línea. Pendiente de código, no hecho todavía.
 
 ## 6. Planes (fuente: `venta/datos/planes.json`, generado de las migraciones)
 
@@ -102,13 +104,30 @@ Lo que el código deja fuera a propósito:
 - Optimización automática de rutas o mapas: el orden de paradas lo pone una persona.
 - Compras dentro de las apps nativas.
 
-**[POR CONFIRMAR]** lo innegociable del producto para ti (por ejemplo: "un recibo siempre se imprime", "un chofer nunca ve precios
-de otros clientes") y si hay algo de esta lista que sí quieres a mediano plazo.
+Nada de esta lista entra a mediano plazo sin que Matías lo pida.
 
-## 8. Hoy, debería, por confirmar
+## 7.1 Innegociables (decidido el 18 dic 2026)
+
+1. Una empresa nunca ve ni toca datos de otra.
+2. Cada persona ve solo lo que su perfil y su alcance permiten; un chofer, solo sus rutas.
+3. El dinero es exacto (centavos enteros) y lo decide el servidor, nunca el navegador.
+4. Una venta o un cobro confirmados nunca se pierden ni se aplican dos veces.
+5. El recibo dice exactamente lo que quedó guardado.
+6. Nunca se borran datos por falta de pago: la empresa queda en solo lectura.
+7. Ningún dato real de una empresa en el repositorio público.
+
+Cada uno tiene su fila en [`PRUEBAS.md`](PRUEBAS.md) §10.
+
+## 8. Hoy y lo que viene
 
 - **Hoy:** web en línea para multiempresa con un solo proyecto de Supabase (`routero-pruebas`) que sirve tanto a `test` como a `prod`
   (`README.md`, tabla de variables).
 - **Debería:** proyecto de Supabase separado para producción antes de tener clientes que pagan; cobro encendido cuando existan los
   precios de Stripe y los textos legales definitivos (`venta/COBROS.md`).
-- **Por confirmar:** fecha y orden de: encender pagos, separar Supabase de producción, publicar apps nativas.
+- **Orden decidido:** 1) proyecto de Supabase de producción aparte, 2) encender los pagos, 3) apps nativas. Las fechas las pone
+  Matías; crear el proyecto y cambiar a dónde apunta `prod` necesitan su OK explícito (regla 6).
+
+## 9. Decisiones del 18 dic 2026
+
+Decidido el 18 dic 2026 (Matías delegó la decisión: "tus decisiones, adelante"). Se registran aquí para no volver a preguntarlas: mercado e idioma (§2), problema número uno (§3), "Borrar todo" y
+respaldo (§5), innegociables (§7.1) y orden de lo que viene (§8).

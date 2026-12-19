@@ -110,6 +110,6 @@ no se vuelve a proponer sin un dato nuevo. Pruebas: `app/pruebas/e2e_movimiento.
 - **44 tamaños de letra distintos** y ningún token de espaciado.
 - **Botones sin componente:** cada pantalla escribe `class="btn btn-…"` dentro de HTML en texto (más de 200 apariciones); un error
   de clase no lo detecta nada. Va de la mano con la deuda de HTML en texto (regla 9, `app/herramientas/html-pendiente.json`).
-- **Dos paletas sin relación**: la app es azul marino + naranja; la web es azul + lima. **[POR CONFIRMAR]** si es una decisión de
-  marca (web más llamativa) o si deberían converger.
+- **Dos paletas a propósito** (decidido el 18 dic 2026): la web de venta es más llamativa (azul + lima) y la app más sobria (azul
+  marino + naranja, y la marca de cada empresa la pisa). Se comparten las fuentes; no se hacen converger. Lo que sí es deuda:
 - En la web la variable `--verde` guarda un azul.

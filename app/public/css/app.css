@@ -3700,182 +3700,82 @@ button.fila-lista {
   min-width: 96px;
 }
 
-/* ---------- New password: the "slingshot" line (js/15-clave.js) ----------
-   Under the field, a line between two posts is pulled taut while the password falls short (deeper pull = further away)
-   and relaxes as it improves; at "strong" its halves meet in the middle and close into a ring with a check. Only transform
-   and opacity move, inside a box of fixed height, so nothing below it shifts. Decorative (aria-hidden): the text under it
-   says the same thing. Reduced motion: a flat bar that fills by level, the same ring shown without movement. */
-.honda {
-  position: relative;
-  height: 30px;
-  margin-top: 4px;
-  --angulo: 0deg;
+/* ---------- New password: strength bars (js/15-clave.js) ----------
+   Under the field: four short bars that light up by level (short = one red bar, then weak, fair, good, strong) and one line
+   with the level's name and a short tip. Decorative (aria-hidden): the line of text says the same thing. Only colours fade,
+   the boxes have fixed heights, so nothing below them moves. */
+.medidor-clave {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 10px;
   --tono: var(--borde);
 }
-.honda-linea {
-  position: absolute;
-  inset: 0 6px;
+.medidor-barra {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--borde-suave);
+  transition: background-color var(--dur-2) var(--curva);
 }
-.honda-linea::before,
-.honda-linea::after {
-  content: "";
-  position: absolute;
-  top: 7px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--texto-3);
-  opacity: 0.55;
-  transition: opacity var(--dur-3) var(--curva);
-}
-.honda-linea::before {
-  left: -4px;
-}
-.honda-linea::after {
-  right: -4px;
-}
-.honda-mitad {
-  position: absolute;
-  top: 10px;
-  width: 50%;
-  height: 2px;
-  transition: transform var(--dur-3) var(--curva);
-}
-.honda-izq {
-  left: 0;
-  transform-origin: 0 50%;
-  transform: rotate(var(--angulo));
-}
-.honda-der {
-  right: 0;
-  transform-origin: 100% 50%;
-  transform: rotate(calc(-1 * var(--angulo)));
-}
-.honda-banda {
-  display: block;
-  height: 100%;
-  border-radius: 2px;
+.medidor-clave[data-lleno="1"] .medidor-barra:nth-child(-n + 1),
+.medidor-clave[data-lleno="2"] .medidor-barra:nth-child(-n + 2),
+.medidor-clave[data-lleno="3"] .medidor-barra:nth-child(-n + 3),
+.medidor-clave[data-lleno="4"] .medidor-barra {
   background: var(--tono);
-  transition:
-    transform var(--dur-3) var(--curva),
-    background-color var(--dur-3) var(--curva);
 }
-.honda-izq .honda-banda {
-  transform-origin: 100% 50%;
-}
-.honda-der .honda-banda {
-  transform-origin: 0 50%;
-}
-.honda-relleno {
-  display: none;
-}
-.honda-anillo {
-  position: absolute;
-  left: 50%;
-  top: -1px;
-  width: 24px;
-  height: 24px;
-  margin-left: -12px;
-  overflow: visible;
-  opacity: 0;
-  transform: scale(0.3);
-  transition:
-    opacity var(--dur-2) var(--curva),
-    transform var(--dur-3) var(--curva);
-}
-.honda-anillo circle,
-.honda-anillo path {
-  fill: none;
-  stroke: var(--ok);
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.honda-anillo circle {
-  fill: var(--ok-suave);
-}
-.honda-check {
-  opacity: 0;
-  transition: opacity var(--dur-2) var(--curva);
-}
-/* tension by level: short and weak pull hardest; fair and good ease off */
-.honda[data-motivo="corta"] {
-  --angulo: 5deg;
+.medidor-clave[data-motivo="corta"],
+.medidor-clave[data-nivel="1"] {
   --tono: var(--peligro);
 }
-.honda[data-nivel="1"] {
-  --angulo: 4deg;
-  --tono: var(--peligro);
-}
-.honda[data-nivel="2"] {
-  --angulo: 2.5deg;
+.medidor-clave[data-nivel="2"] {
   --tono: var(--aviso);
 }
-.honda[data-nivel="3"] {
-  --angulo: 1deg;
-  --tono: var(--info);
-}
-.honda[data-nivel="4"] {
+.medidor-clave[data-nivel="3"],
+.medidor-clave[data-nivel="4"] {
   --tono: var(--ok);
 }
-/* strong: the halves meet in the middle and the ring closes around a check */
-.honda[data-nivel="4"] .honda-banda {
-  transform: scaleX(0);
+/* a refused attempt (too short, or the server said weak): the bars blink once, the typed text is untouched */
+.medidor-rechazo .medidor-barra {
+  animation: medidor-rechazo 420ms var(--curva);
 }
-.honda[data-nivel="4"] .honda-linea::before,
-.honda[data-nivel="4"] .honda-linea::after {
-  opacity: 0;
-}
-.honda[data-nivel="4"] .honda-anillo {
-  opacity: 1;
-  transform: scale(1);
-  transition-delay: 90ms;
-}
-.honda[data-nivel="4"] .honda-check {
-  opacity: 1;
-  transition-delay: 200ms;
-}
-/* a refused attempt (too short, or the server said weak): one short recoil, the typed text is untouched */
-.honda-rechazo .honda-linea {
-  animation: honda-retroceso 360ms var(--curva);
-}
-@keyframes honda-retroceso {
-  0% {
-    transform: translateY(0);
-  }
-  30% {
-    transform: translateY(5px);
-  }
-  60% {
-    transform: translateY(-3px);
-  }
+@keyframes medidor-rechazo {
+  0%,
   100% {
-    transform: translateY(0);
+    opacity: 1;
+  }
+  40% {
+    opacity: 0.25;
   }
 }
-.honda-texto {
-  margin: 0;
+.medidor-texto {
+  margin: 6px 0 0;
   min-height: 2.9em; /* two lines reserved: the button below never jumps */
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   line-height: 1.45;
   color: var(--texto-2);
 }
-.honda-texto[data-nivel="0"]:not([data-motivo="vacia"]),
-.honda-texto[data-nivel="1"] {
-  color: var(--peligro-texto);
-}
-.honda-texto[data-nivel="2"] {
-  color: var(--aviso-texto);
-}
-.honda-texto[data-nivel="3"] {
-  color: var(--info-texto);
-}
-.honda-texto[data-nivel="4"] {
-  color: var(--ok-texto);
+.medidor-nivel {
   font-weight: 600;
 }
+.medidor-nivel:not(:empty) {
+  margin-right: 6px;
+}
+.medidor-texto[data-motivo="corta"] .medidor-nivel,
+.medidor-texto[data-nivel="1"] .medidor-nivel {
+  color: var(--peligro-texto);
+}
+.medidor-texto[data-nivel="2"] .medidor-nivel {
+  color: var(--aviso-texto);
+}
+.medidor-texto[data-nivel="3"] .medidor-nivel,
+.medidor-texto[data-nivel="4"] .medidor-nivel {
+  color: var(--ok-texto);
+}
+.medidor-texto[data-nivel="4"] .medidor-nivel::before {
+  content: "✓ ";
+}
 @media (max-width: 420px) {
-  .honda-texto {
+  .medidor-texto {
     min-height: 4.35em; /* three lines on narrow phones */
   }
 }
@@ -3919,82 +3819,22 @@ button.fila-lista {
   opacity: 1;
 }
 @media (prefers-reduced-motion: reduce) {
-  .honda-mitad {
-    display: none;
-  }
-  .honda-relleno {
-    display: block;
-    position: absolute;
-    top: 9px;
-    left: 0;
-    width: 100%;
-    height: 4px;
-    border-radius: 2px;
-    background:
-      linear-gradient(var(--tono), var(--tono)) 0 0 / calc(var(--lleno, 0) * 100%) 100% no-repeat,
-      var(--borde-suave);
-  }
-  .honda-anillo,
-  .honda-check,
-  .honda-linea::before,
-  .honda-linea::after,
+  .medidor-barra,
   .login .btn-enorme {
     transition: none !important;
   }
-  .honda-anillo,
-  .honda[data-nivel="4"] .honda-anillo {
-    transform: none;
-  }
-  .honda[data-nivel="4"] .honda-relleno {
-    opacity: 0;
-  }
-  .honda-rechazo .honda-linea,
+  .medidor-rechazo .medidor-barra,
   .login .btn-listo::before {
     animation: none;
   }
 }
-:root[data-a11y-movimiento] .honda-mitad {
-  display: none;
-}
-:root[data-a11y-movimiento] .honda-relleno {
-  display: block;
-  position: absolute;
-  top: 9px;
-  left: 0;
-  width: 100%;
-  height: 4px;
-  border-radius: 2px;
-  background:
-    linear-gradient(var(--tono), var(--tono)) 0 0 / calc(var(--lleno, 0) * 100%) 100% no-repeat,
-    var(--borde-suave);
-}
-:root[data-a11y-movimiento] .honda-anillo,
-:root[data-a11y-movimiento] .honda-check,
-:root[data-a11y-movimiento] .honda-linea::before,
-:root[data-a11y-movimiento] .honda-linea::after,
+:root[data-a11y-movimiento] .medidor-barra,
 :root[data-a11y-movimiento] .login .btn-enorme {
   transition: none !important;
 }
-:root[data-a11y-movimiento] .honda-anillo,
-:root[data-a11y-movimiento] .honda[data-nivel="4"] .honda-anillo {
-  transform: none;
-}
-:root[data-a11y-movimiento] .honda[data-nivel="4"] .honda-relleno {
-  opacity: 0;
-}
-:root[data-a11y-movimiento] .honda-rechazo .honda-linea,
+:root[data-a11y-movimiento] .medidor-rechazo .medidor-barra,
 :root[data-a11y-movimiento] .login .btn-listo::before {
   animation: none;
-}
-.honda[data-motivo="corta"],
-.honda[data-nivel="1"] {
-  --lleno: 0.2;
-}
-.honda[data-nivel="2"] {
-  --lleno: 0.5;
-}
-.honda[data-nivel="3"] {
-  --lleno: 0.75;
 }
 .lg-enlace {
   background: none;

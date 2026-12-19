@@ -1,11 +1,11 @@
 /*
   pruebas/e2e_clave.mts — the new-password field (js/15-clave.js) on "Create my company" and on the reset-link screen.
   Simulated Supabase (the fake server of e2e_login.mts): the real one is never touched.
-  Cases: short / common / personal / long phrase (level, text, line, button state) · the typed text is never changed · a refused
-  attempt recoils and keeps the text · paste and a password manager's fill · show/hide · polite live region that speaks after a
+  Cases: short / common / personal / long phrase (level, bars, name + tip, button state) · the typed text is never changed · a refused
+  attempt makes the bars blink and keeps the text · paste and a password manager's fill · show/hide · polite live region that speaks after a
   pause, not on every key · server refuses (weak_password "pwned") → explained, nothing erased · success: the button confirms,
   then the app opens · reset link: same component, "Saving…", then the app · phone: the button does not move while the level
-  changes · reduced motion (system and Settings → Accessibility): flat bar, same text · nothing leaves the page (0 external
+  changes · reduced motion (system and Settings → Accessibility): no transition or blink, same bars and text · nothing leaves the page (0 external
   requests, the password is never sent anywhere but the sign-up / update call) · 0 console errors.
   Usage: node pruebas/e2e_clave.mts [index|dist]
 */
@@ -42,91 +42,110 @@ async function correr(url: string, nav: Browser): Promise<void> {
     await pg.waitForSelector("#lg-crear-ok");
     const k = pg.locator("#lg-clave"),
       b = pg.locator("#lg-crear-ok"),
-      honda = pg.locator(".honda"),
-      texto = pg.locator(".honda-texto");
-    await expect(honda).toHaveCount(1);
-    await expect(honda).toHaveAttribute("aria-hidden", "true");
+      medidor = pg.locator(".medidor-clave"),
+      texto = pg.locator(".medidor-texto"),
+      nivel = pg.locator(".medidor-nivel"),
+      pista = pg.locator(".medidor-pista");
+    await expect(medidor).toHaveCount(1);
+    await expect(medidor).toHaveAttribute("aria-hidden", "true");
+    await expect(pg.locator(".medidor-barra")).toHaveCount(4);
+    await expect(medidor).toHaveAttribute("data-lleno", "0");
+    await expect(nivel).toHaveText("");
     await expect(k).toHaveAttribute("autocomplete", "new-password");
     await expect(k).toHaveAttribute("type", "password");
     await expect(k).toHaveAttribute("aria-describedby", (await texto.getAttribute("id")) as string);
     await expect(texto).toHaveText(await t(pg, "clave.vacia"));
     await expect(b).toHaveClass(/btn-espera/);
     await expect(b).toBeEnabled();
-    paso("Empty: one line, a tip in words, new-password autocomplete, button muted but enabled");
+    paso("Empty: four unlit bars, no level name, a tip in words, new-password autocomplete, button muted but enabled");
 
     await pg.fill("#lg-empresa", "Distribuidora Sol");
     await pg.fill("#lg-nombre", "Dora");
     await pg.fill("#lg-correo", "nueva@x.com");
     await k.fill("abc");
-    await expect(honda).toHaveAttribute("data-motivo", "corta");
-    await expect(texto).toHaveText(await t(pg, "clave.corta", { n: 5 }));
+    await expect(medidor).toHaveAttribute("data-motivo", "corta");
+    await expect(medidor).toHaveAttribute("data-lleno", "1");
+    await expect(nivel).toHaveText(await t(pg, "clave.nivel.corta"));
+    await expect(pista).toHaveText(await t(pg, "clave.corta", { n: 5 }));
     await b.click();
     await expect(pg.locator("#lg-error")).toHaveText(await t(pg, "login.5"));
-    await expect(honda).toHaveClass(/honda-rechazo/);
+    await expect(medidor).toHaveClass(/medidor-rechazo/);
     await expect(k).toHaveValue("abc");
     assert.equal(falso.llamadas.filter((c) => c[1] === "/auth/v1/signup").length, 0);
-    paso("Short: says how many characters are missing; a click recoils the line, explains, sends nothing, keeps 'abc'");
+    paso(
+      "Short: says how many characters are missing; one red bar; a click makes the bars blink, explains, sends nothing, keeps 'abc'"
+    );
 
-    // the line is pulled: both halves rotated, the deeper the weaker
-    const angulo = async () =>
+    // bars lit and their colour: [lit count, colour of the first bar, colour of an unlit bar]
+    const barras = async () =>
       pg.evaluate(() => {
-        const m = getComputedStyle(document.querySelector(".honda-izq")!).transform;
-        if (m === "none") return 0;
-        const v = m
-          .match(/matrix\(([^)]+)\)/)![1]
-          .split(",")
-          .map(Number);
-        return Math.round(((Math.atan2(v[1], v[0]) * 180) / Math.PI) * 10) / 10;
+        const b = [...document.querySelectorAll(".medidor-barra")].map((n) => getComputedStyle(n).backgroundColor);
+        const apagado = getComputedStyle(document.documentElement).getPropertyValue("--borde-suave").trim();
+        return { b, apagado };
       });
-    await pg.waitForTimeout(400);
-    const aCorta = await angulo();
+    await pg.waitForTimeout(300);
+    const bCorta = await barras();
     await k.fill("clave1234");
-    await expect(honda).toHaveAttribute("data-motivo", "comun");
-    await expect(texto).toHaveText(await t(pg, "clave.comun"));
+    await expect(medidor).toHaveAttribute("data-motivo", "comun");
+    await expect(nivel).toHaveText(await t(pg, "clave.nivel.debil"));
+    await expect(pista).toHaveText(await t(pg, "clave.comun"));
     await expect(b).not.toHaveClass(/btn-espera/);
     await k.fill("Password123!");
-    await expect(honda).toHaveAttribute("data-motivo", "comun");
+    await expect(medidor).toHaveAttribute("data-motivo", "comun");
     await k.fill("nueva2024xy");
-    await expect(honda).toHaveAttribute("data-motivo", "personal");
-    await expect(texto).toHaveText(await t(pg, "clave.personal"));
+    await expect(medidor).toHaveAttribute("data-motivo", "personal");
+    await expect(pista).toHaveText(await t(pg, "clave.personal"));
     await k.fill("zzzzzzzzk");
-    await expect(honda).toHaveAttribute("data-motivo", "repetida");
+    await expect(medidor).toHaveAttribute("data-motivo", "repetida");
     await k.fill("una frase muy larga ".repeat(4));
-    await expect(honda).toHaveAttribute("data-motivo", "larga");
-    await expect(texto).toHaveText(await t(pg, "clave.larga"));
+    await expect(medidor).toHaveAttribute("data-motivo", "larga");
+    await expect(pista).toHaveText(await t(pg, "clave.larga"));
     paso(
       "Common (clave1234, Password123!), personal (built on the email) and repeated: weak, each with its own advice; over 72 characters (the server's limit) is flagged"
     );
 
     await k.fill("manzana1");
-    await expect(honda).toHaveAttribute("data-nivel", "2");
-    await expect(texto).toHaveText(await t(pg, "clave.regular"));
-    await pg.waitForTimeout(400);
-    const aRegular = await angulo();
+    await expect(medidor).toHaveAttribute("data-nivel", "2");
+    await expect(nivel).toHaveText(await t(pg, "clave.nivel.regular"));
+    await expect(pista).toHaveText(await t(pg, "clave.regular"));
+    await expect(medidor).toHaveAttribute("data-lleno", "2");
+    await pg.waitForTimeout(300);
+    const bRegular = await barras();
     await k.fill("manzana roja");
-    await expect(honda).toHaveAttribute("data-nivel", "3");
-    await pg.waitForTimeout(400);
-    const aBuena = await angulo();
-    assert.ok(aCorta > aRegular && aRegular > aBuena && aBuena > 0, `tension ${aCorta} > ${aRegular} > ${aBuena} > 0`);
-    paso(`The pull relaxes as it improves: ${aCorta}° short → ${aRegular}° fair → ${aBuena}° good`);
+    await expect(medidor).toHaveAttribute("data-nivel", "3");
+    await expect(medidor).toHaveAttribute("data-lleno", "3");
+    await expect(nivel).toHaveText(await t(pg, "clave.nivel.buena"));
+    await expect(pista).toHaveText(await t(pg, "clave.buena"));
+    await pg.waitForTimeout(300);
+    const bBuena = await barras();
+    // short: bar 1 lit, the rest unlit; fair: 2 lit in another colour; good: 3 lit in a third colour; the 4th still unlit
+    assert.notEqual(bCorta.b[0], bCorta.b[1], "short lights one bar");
+    assert.equal(bCorta.b[1], bCorta.b[3]);
+    assert.equal(bRegular.b[0], bRegular.b[1]);
+    assert.notEqual(bRegular.b[1], bRegular.b[2]);
+    assert.notEqual(bCorta.b[0], bRegular.b[0], "short (red) and fair (amber) differ");
+    assert.notEqual(bRegular.b[0], bBuena.b[0], "fair (amber) and good (green) differ");
+    assert.equal(bBuena.b[3], bCorta.b[3], "good leaves the 4th bar unlit");
+    paso(`Bars light up by level: short 1 (${bCorta.b[0]}) → fair 2 (${bRegular.b[0]}) → good 3 (${bBuena.b[0]})`);
 
     await k.fill("");
     await k.pressSequentially(FRASE, { delay: 5 });
-    await expect(honda).toHaveAttribute("data-nivel", "4");
-    await expect(texto).toHaveText(await t(pg, "clave.fuerte"));
+    await expect(medidor).toHaveAttribute("data-nivel", "4");
+    await expect(medidor).toHaveAttribute("data-lleno", "4");
+    await expect(nivel).toHaveText(await t(pg, "clave.nivel.fuerte"));
+    await expect(pista).toHaveText("");
     await expect(b).toHaveClass(/btn-listo/);
-    await pg.waitForTimeout(500);
-    assert.equal(await angulo(), 0);
-    const ring = await pg.evaluate(() => {
-      const a = getComputedStyle(document.querySelector(".honda-anillo")!),
-        band = getComputedStyle(document.querySelector(".honda-banda")!).transform;
-      return { op: Number(a.opacity), band };
-    });
-    assert.ok(ring.op > 0.95 && /matrix\(0,/.test(ring.band), JSON.stringify(ring));
-    paso("A four-word phrase is strong: the halves meet, the ring with its check closes, the button plays 'ready'");
+    await pg.waitForTimeout(300);
+    const bFuerte = await barras();
+    assert.ok(bFuerte.b.every((c) => c === bFuerte.b[0]) && bFuerte.b[0] === bBuena.b[0], JSON.stringify(bFuerte));
+    const marca = await pg.evaluate(
+      () => getComputedStyle(document.querySelector(".medidor-nivel")!, "::before").content
+    );
+    assert.match(marca, /✓/);
+    paso("A four-word phrase is strong: all four bars green, '✓ Strong' with no tip, the button plays 'ready'");
 
     // live region: one polite announcement after the pause, not one per key
-    const vivo = pg.locator(".honda ~ [aria-live='polite']");
+    const vivo = pg.locator(".medidor-clave ~ [aria-live='polite']");
     await expect(vivo).toHaveAttribute("role", "status");
     await pg.evaluate(() => {
       const v = document.querySelector(".campo [aria-live='polite']")!;
@@ -142,7 +161,7 @@ async function correr(url: string, nav: Browser): Promise<void> {
     await pg.waitForTimeout(1300);
     const anuncios = await pg.evaluate(() => (window as any).__anuncios);
     assert.ok(anuncios <= 2, "announcements while typing 30 characters: " + anuncios);
-    await expect(vivo).toHaveText(await t(pg, "clave.fuerte"));
+    await expect(vivo).toHaveText(await t(pg, "clave.nivel.fuerte"));
     paso(`aria-live polite speaks after the pause (${anuncios} update(s) for 30 keys), never on every key`);
 
     // show / hide, paste and a password manager's fill
@@ -162,14 +181,14 @@ async function correr(url: string, nav: Browser): Promise<void> {
     await k.fill("");
     await k.focus();
     await pg.keyboard.insertText("x7#Kq9!mP2$vL4wz");
-    await expect(honda).toHaveAttribute("data-nivel", "4");
+    await expect(medidor).toHaveAttribute("data-nivel", "4");
     // a manager that sets .value and fires input (as 1Password/Bitwarden do)
     await pg.evaluate(() => {
       const i = document.querySelector<HTMLInputElement>("#lg-clave")!;
       i.value = "Wq8!tz3#Lm0$Rb6n";
       i.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    await expect(honda).toHaveAttribute("data-nivel", "4");
+    await expect(medidor).toHaveAttribute("data-nivel", "4");
     await expect(k).toHaveValue("Wq8!tz3#Lm0$Rb6n");
     paso("Show/hide works, paste is not blocked, a generated 16-character password (pasted or filled) is strong");
 
@@ -193,7 +212,7 @@ async function correr(url: string, nav: Browser): Promise<void> {
     await expect(pg.locator("#lg-empresa")).toHaveValue("Distribuidora Sol");
     await expect(b).toHaveAttribute("aria-busy", "false");
     await expect(b).toBeEnabled();
-    await expect(honda).toHaveClass(/honda-rechazo/);
+    await expect(medidor).toHaveClass(/medidor-rechazo/);
     paso("Server says weak (leaked): the reason is explained, the password and the rest of the form stay as typed");
 
     // success: busy → "✓ Account created" → the app
@@ -259,19 +278,19 @@ async function correr(url: string, nav: Browser): Promise<void> {
     await pg.waitForSelector("#lg-k1");
     await expect(pg.locator("#lg-k1")).toHaveAttribute("autocomplete", "new-password");
     await expect(pg.locator("#lg-k2")).toHaveAttribute("autocomplete", "new-password");
-    await expect(pg.locator(".honda")).toHaveCount(1);
+    await expect(pg.locator(".medidor-clave")).toHaveCount(1);
     await pg.fill("#lg-k1", "corta");
     await pg.click("#lg-guardar");
     await expect(pg.locator("#lg-error")).toHaveText(await t(pg, "login.5"));
     await expect(pg.locator("#lg-k1")).toHaveValue("corta");
     await pg.fill("#lg-k1", "mi gato duerme en la ventana");
     await pg.fill("#lg-k2", "mi gato duerme en la ventana");
-    await expect(pg.locator(".honda")).toHaveAttribute("data-nivel", "4");
+    await expect(pg.locator(".medidor-clave")).toHaveAttribute("data-nivel", "4");
     await pg.click("#lg-guardar");
     await expect(pg.locator("#lg-guardar")).toHaveText("✓ " + (await t(pg, "login.claveGuardada")));
     await pg.waitForSelector("#lg-guardar", { state: "detached", timeout: 15000 });
     assert.equal(falso.usuarios["dueno@x.com"].clave, "mi gato duerme en la ventana");
-    paso("Reset link: the same line and texts, short is refused without erasing, then '✓ Password saved' and the app");
+    paso("Reset link: the same bars and texts, short is refused without erasing, then '✓ Password saved' and the app");
     errores.push(...errs.filter((e) => !/refresh/i.test(e)));
     await ctx.close();
   }
@@ -306,22 +325,19 @@ async function correr(url: string, nav: Browser): Promise<void> {
     await pg.waitForSelector("#lg-crear-ok");
     if (modo === "ajuste") await pg.evaluate(() => document.documentElement.setAttribute("data-a11y-movimiento", ""));
     await pg.fill("#lg-clave", "manzana1");
+    await expect(pg.locator(".medidor-clave")).toHaveAttribute("data-lleno", "2");
     const r = await pg.evaluate(() => ({
-      mitad: getComputedStyle(document.querySelector(".honda-mitad")!).display,
-      relleno: getComputedStyle(document.querySelector(".honda-relleno")!).display,
-      texto: document.querySelector(".honda-texto")!.textContent,
+      transicion: getComputedStyle(document.querySelector(".medidor-barra")!).transitionDuration,
+      pista: document.querySelector(".medidor-pista")!.textContent,
     }));
-    assert.equal(r.mitad, "none");
-    assert.equal(r.relleno, "block");
-    assert.equal(r.texto, await t(pg, "clave.regular"));
-    await pg.fill("#lg-clave", FRASE);
-    const fuerte = await pg.evaluate(() => {
-      const a = getComputedStyle(document.querySelector(".honda-anillo")!);
-      return { op: a.opacity, tr: a.transform, dur: a.transitionDuration };
+    assert.equal(r.transicion, "0s");
+    assert.equal(r.pista, await t(pg, "clave.regular"));
+    const anim = await pg.evaluate(() => {
+      document.querySelector(".medidor-clave")!.classList.add("medidor-rechazo");
+      return getComputedStyle(document.querySelector(".medidor-barra")!).animationName;
     });
-    assert.equal(fuerte.op, "1");
-    assert.equal(fuerte.tr, "none");
-    paso(`Reduced motion (${modo}): no slingshot, a flat bar by level, same texts, the check shown without movement`);
+    assert.equal(anim, "none");
+    paso(`Reduced motion (${modo}): the same bars and texts, no colour fade and no blink`);
     errores.push(...errs);
     await ctx.close();
   }

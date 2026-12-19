@@ -6,10 +6,9 @@
 
    - LP.clave.evaluar(texto, contexto) → { nivel 0–4, motivo, faltan }: a LOCAL estimate. Nothing is logged, stored or sent
      anywhere; the server (Supabase Auth) still decides. Length and words count most; required symbols are worth little.
-   - LP.clave.honda(input, opciones) adds, under the field, a line that is pulled taut while the password falls short and
-     relaxes as it improves; at "strong" the two halves meet and close into a ring with a check. Built with DOM nodes, moved
-     only with transform/opacity, in a box of fixed height (nothing below it moves). With reduced motion (system or
-     Settings → Accessibility) the line stays flat and fills by level, with the same text.
+   - LP.clave.medidor(input, opciones) adds, under the field, four short bars that fill and change colour by level, and one
+     line of text: the level ("Weak", "Good"…) and a short tip. Built with DOM nodes; the box has a fixed height, so nothing
+     below it moves. Only colours fade (no movement), so reduced motion needs nothing special.
    - The typed password is never changed or cleared by this component.
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
@@ -170,62 +169,49 @@ LP.clave = (function () {
     return { nivel: 2, motivo: "regular", faltan: 0 };
   }
 
-  function texto(r) {
+  var ETIQUETA = { corta: "corta", 1: "debil", 2: "regular", 3: "buena", 4: "fuerte" };
+  /** The level's name ("Weak", "Strong"…); empty while nothing is typed. */
+  function etiqueta(r) {
+    if (r.motivo === "vacia") return "";
+    return LP.t("clave.nivel." + (r.motivo === "corta" ? ETIQUETA.corta : ETIQUETA[r.nivel]));
+  }
+  /** The short tip under the bars; none once the password is strong. */
+  function pista(r) {
+    if (r.motivo === "fuerte") return "";
     return r.motivo === "corta" ? LP.t.plural("clave.corta", r.faltan, { n: r.faltan }) : LP.t("clave." + r.motivo);
   }
 
   var cuenta = 0;
   /**
-   * Adds the line, the message and a polite live region under `input` (a password field inside its .campo).
+   * Adds the bars, the line of text and a polite live region under `input` (a password field inside its .campo).
    * opciones.contexto(): personal words to look for (email, name, company).
    * opciones.boton: the submit button; it looks muted below the minimum (still enabled) and plays a short "ready" when strong.
-   * Returns { estado(), rechazar() } — rechazar() is a short recoil for an attempt that was refused (never touches the value).
+   * Returns { estado(), rechazar() } — rechazar() briefly marks an attempt that was refused (never touches the value).
    */
-  function honda(input, opciones) {
+  function medidor(input, opciones) {
     opciones = opciones || {};
     var id = "clave-" + ++cuenta,
       campo = input.closest(".campo") || input.parentNode;
-    function nodo(etiqueta, clase) {
-      var n = document.createElement(etiqueta);
+    function nodo(tipo, clase) {
+      var n = document.createElement(tipo);
       if (clase) n.className = clase;
       return n;
     }
-    var caja = nodo("div", "honda");
-    caja.setAttribute("aria-hidden", "true");
-    var linea = nodo("div", "honda-linea"),
-      izq = nodo("span", "honda-mitad honda-izq"),
-      der = nodo("span", "honda-mitad honda-der"),
-      relleno = nodo("span", "honda-relleno");
-    izq.appendChild(nodo("span", "honda-banda"));
-    der.appendChild(nodo("span", "honda-banda"));
-    linea.appendChild(relleno);
-    linea.appendChild(izq);
-    linea.appendChild(der);
-    // the ring with its check (SVG drawn with DOM calls)
-    var NS = "http://www.w3.org/2000/svg",
-      svg = document.createElementNS(NS, "svg"),
-      aro = document.createElementNS(NS, "circle"),
-      check = document.createElementNS(NS, "path");
-    svg.setAttribute("class", "honda-anillo");
-    svg.setAttribute("viewBox", "0 0 24 24");
-    svg.setAttribute("focusable", "false");
-    aro.setAttribute("cx", "12");
-    aro.setAttribute("cy", "12");
-    aro.setAttribute("r", "10");
-    check.setAttribute("d", "M7.5 12.4l3 3 6-6.4");
-    check.setAttribute("class", "honda-check");
-    svg.appendChild(aro);
-    svg.appendChild(check);
-    linea.appendChild(svg);
-    caja.appendChild(linea);
+    var barras = nodo("div", "medidor-clave");
+    barras.setAttribute("aria-hidden", "true");
+    for (var i = 0; i < 4; i++) barras.appendChild(nodo("span", "medidor-barra"));
 
-    var msg = nodo("p", "honda-texto");
+    var msg = nodo("p", "medidor-texto"),
+      nivel = nodo("span", "medidor-nivel"),
+      consejo = nodo("span", "medidor-pista");
     msg.id = id + "-texto";
+    msg.appendChild(nivel);
+    msg.appendChild(consejo);
     var vivo = nodo("span", "a11y-solo-lector");
     vivo.setAttribute("aria-live", "polite");
     vivo.setAttribute("role", "status");
 
-    campo.appendChild(caja);
+    campo.appendChild(barras);
     campo.appendChild(msg);
     campo.appendChild(vivo);
     var antes = input.getAttribute("aria-describedby");
@@ -238,22 +224,29 @@ LP.clave = (function () {
     var actual = null,
       anunciado = null,
       reloj = null;
+    function frase(r) {
+      return [etiqueta(r), pista(r)].filter(Boolean).join(". ");
+    }
     function anunciar() {
       clearTimeout(reloj);
       reloj = null;
       if (!actual || actual.motivo === anunciado) return;
       anunciado = actual.motivo;
-      vivo.textContent = texto(actual);
+      vivo.textContent = frase(actual);
     }
     function pintar(origen) {
       var r = evaluar(input.value, opciones.contexto ? opciones.contexto() : []),
         previo = actual;
       actual = r;
-      caja.setAttribute("data-nivel", String(r.nivel));
-      caja.setAttribute("data-motivo", r.motivo);
-      msg.setAttribute("data-nivel", String(r.nivel));
-      msg.setAttribute("data-motivo", r.motivo);
-      msg.textContent = texto(r);
+      // bars lit: short = 1 (red), then one per level
+      var lleno = r.motivo === "vacia" ? 0 : r.motivo === "corta" ? 1 : r.nivel;
+      [barras, msg].forEach(function (n) {
+        n.setAttribute("data-nivel", String(r.nivel));
+        n.setAttribute("data-motivo", r.motivo);
+      });
+      barras.setAttribute("data-lleno", String(lleno));
+      nivel.textContent = etiqueta(r);
+      consejo.textContent = pista(r);
       var b = opciones.boton;
       if (b) {
         var corta = input.value.length < MINIMO;
@@ -281,14 +274,14 @@ LP.clave = (function () {
         return actual;
       },
       rechazar: function () {
-        caja.classList.remove("honda-rechazo");
-        void caja.offsetWidth;
-        caja.classList.add("honda-rechazo");
+        barras.classList.remove("medidor-rechazo");
+        void barras.offsetWidth;
+        barras.classList.add("medidor-rechazo");
         anunciado = null;
         anunciar();
       },
     };
   }
 
-  return { evaluar: evaluar, honda: honda, MINIMO: MINIMO };
+  return { evaluar: evaluar, medidor: medidor, MINIMO: MINIMO };
 })();

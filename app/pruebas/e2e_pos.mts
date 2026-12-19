@@ -168,6 +168,8 @@ async function alcanzarAccesibilidad(pg: Page): Promise<void> {
   await tabSiguienteHasta(pg, "#nav-lateral a[href='#/config']");
   await pg.keyboard.press("Enter");
   await pg.waitForFunction(() => location.hash.indexOf("#/config") === 0);
+  // The Settings screen renders after the hash changes: a Tab pressed before its section list exists walks the old page.
+  await pg.waitForSelector(".cfg-nav a[href='#/config/accesibilidad']");
   // Keep tabbing from the Settings link that has the focus (the sidebar comes before the page content): still asserts the section
   // is reachable by keyboard, without counting the header's buttons (a new one, like "?", must not eat the budget).
   await tabSiguienteHasta(pg, ".cfg-nav a[href='#/config/accesibilidad']");

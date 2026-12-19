@@ -78,9 +78,12 @@ una persona no puede hacer; **quien decide es el servidor**.
 
 ## 6. Brechas: lo que hoy es aspiración, no realidad
 
-- **Un solo proyecto de Supabase para `test` y `prod`** (`routero-pruebas`). Una prueba en `test` escribe en la misma base que
-  usarán los clientes. **Decidido:** proyecto de producción aparte **antes de encender los pagos**; `routero-pruebas` queda para
-  `test`. Crearlo necesita el OK explícito de Matías (cuenta y costo).
+- **`prod` todavía usa `routero-pruebas`**, el mismo proyecto que `test`. **Hecho el 19 dic 2026 (OK de Matías):** existe
+  `routero-produccion` con las 27 migraciones, los 4 textos legales vigentes (2026-12-03), la política de borrado, los secretos del
+  borrado en Vault, la tarea diaria de borrados y la Edge Function `eliminar-cuenta`. **Falta para el corte:** en su panel de Auth,
+  confirmar correo encendido, URL del sitio y redirecciones de `app.routerodispatch.com`, el SMTP y la protección contra bots
+  (Turnstile); luego cambiar `ROUTERO_SUPABASE_URL`/`ROUTERO_SUPABASE_KEY` del entorno Production de Cloudflare Pages y publicar. Las
+  funciones de pago y sus secretos se añaden cuando se enciendan los pagos.
 - **CAPTCHA en el alta:** `docs/LANZAMIENTO_2026-12-18.md` nombra `ROUTERO_TURNSTILE_SITEKEY`, pero el código de `test` no lo lee.
   Está apagado.
 - **Protección de contraseñas filtradas** de Supabase: apagada (requiere plan Pro). La longitud mínima es la de Supabase Auth.

@@ -120,8 +120,8 @@ Cada uno tiene su fila en [`PRUEBAS.md`](PRUEBAS.md) §10.
 
 ## 8. Hoy y lo que viene
 
-- **Hoy:** web en línea para multiempresa con un solo proyecto de Supabase (`routero-pruebas`) que sirve tanto a `test` como a `prod`
-  (`README.md`, tabla de variables).
+- **Hoy:** web en línea para multiempresa. `test` y `prod` todavía apuntan a `routero-pruebas`; el proyecto de producción
+  (`routero-produccion`) existe desde el 19 dic 2026 con el esquema cargado y espera el corte (`SECURITY.md` §6).
 - **Debería:** proyecto de Supabase separado para producción antes de tener clientes que pagan; cobro encendido cuando existan los
   precios de Stripe y los textos legales definitivos (`venta/COBROS.md`).
 - **Orden decidido:** 1) proyecto de Supabase de producción aparte, 2) encender los pagos, 3) apps nativas. Las fechas las pone

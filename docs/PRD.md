@@ -74,7 +74,7 @@ persona (`18-accesibilidad.js`), web de venta bilingüe de 40 páginas sin JavaS
   muestran precios ni compras.
 - Trabajo sin internet: la web es **solo en línea** (todo se guarda en el servidor al momento, `01-almacen.js`). El uso sin conexión
   está pensado para las apps nativas y no existe todavía.
-- CAPTCHA en el alta: nombrado en `docs/LANZAMIENTO_2026-12-18.md` pero no hay código que lo use (ver [`SECURITY.md`](SECURITY.md)).
+- CAPTCHA (Turnstile): el código está, pero apagado hasta poner la clave y activarlo en Supabase Auth (ver [`SECURITY.md`](SECURITY.md)).
 
 **Resto en el código:** "Borrar todo" (`config:borrar`, `28-config.js`) solo funciona sin inicio de sesión: con una empresa de
 Routero `LP.datos.borrarTodo()` se niega y la app muestra un error. **Decidido:** se retira (botón, permiso en cliente y servidor,
@@ -100,7 +100,8 @@ Lo que el código deja fuera a propósito:
   integración contable.
 - Tienda en línea o pedidos de los propios clientes de la distribuidora: solo usa el equipo de la empresa.
 - Chatbot o IA dentro de la app: no existe.
-- Google Sheets / Google Drive: se retiró (`20261205000600_routero_sin_pedidos_hoja.sql`, textos legales del 7 dic).
+- Google Sheets / Google Drive: se retiró (`20261205000600_routero_sin_pedidos_hoja.sql`). Los textos legales vigentes (2026-12-03)
+  todavía lo nombran; la versión corregida espera la revisión legal y su activación en Supabase.
 - Optimización automática de rutas o mapas: el orden de paradas lo pone una persona.
 - Compras dentro de las apps nativas.
 

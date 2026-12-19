@@ -135,8 +135,9 @@ datos de una empresa real, scripts en línea o un `_headers` distinto de la fuen
 
 `public/sw.js` precarga los archivos de la app (lista `ARCHIVOS`) y responde **primero desde la red** y, si falla, desde la copia
 guardada: la app abre más rápido y muestra su pantalla aunque se caiga la conexión, pero **sin servidor no hay datos** (la web es
-solo en línea, sección 4). `99-arranque.js` lo registra solo por http o https (no en la app nativa) y **recarga la página una vez** cuando una
-versión nueva del service worker toma el control.
+solo en línea, sección 4). `99-arranque.js` lo registra solo por http o https (no en la app nativa) y, cuando una versión nueva del service worker toma el
+control, **nunca recarga la página por su cuenta**: muestra un aviso fijo con el botón "Recargar" y la página se recarga solo
+si la persona lo toca (una venta a medias no se pierde).
 
 - En `out/` vale la lista `ARCHIVOS` escrita a mano en `public/sw.js`.
 - En `dist/sitio/`, `build.js` reemplaza esa lista por la de los archivos que emite y añade a `VERSION` la huella del build. No

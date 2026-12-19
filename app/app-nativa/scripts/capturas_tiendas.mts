@@ -76,7 +76,7 @@ function copiarDependencias(origen: string, destino: string): void {
   fs.chmodSync(destino, fs.statSync(origen).mode);
 }
 
-function armarNeutro(): { tmp: string; url: string } {
+export function armarNeutro(): { tmp: string; url: string } {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "routero-capturas-"));
   const dst = path.join(tmp, "repo");
   const ignorar = new Set([

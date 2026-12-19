@@ -98,6 +98,9 @@ legal, perfiles, personalización, cobro, eliminación de cuenta y tres rondas d
 sesiones en paralelo. Al final corre las cuatro pruebas de Node contra PostgreSQL. Detalle:
 [`../supabase/pruebas/LEEME.md`](../supabase/pruebas/LEEME.md).
 
+Al final también corre `app/pruebas/prueba_resumen_pruebas_pg.js`: el resumen semanal de pruebas gratis
+(`herramientas/resumen-pruebas.sql`) contra el esquema real, con totales exactos, solo lectura y fallas claras.
+
 Estas pruebas son las que protegen las reglas de acceso de Supabase. No se quitan.
 
 ## 6. Web de venta (`venta/pruebas/`)

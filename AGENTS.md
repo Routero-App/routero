@@ -64,7 +64,8 @@ of 2026-12-18 are recorded in `docs/PRD.md` §9 and must not be re-asked.
 ## How to work here
 
 1. **Read first.** The base documents above, then the module's own doc (`app/public/js/*.md`) before changing it.
-2. **Verify before saying done** (rule 5). From the repository root, at least:
+2. **Verify before saying done** (rule 5). From the repository root: `node herramientas/verificar.js` runs all of the following
+   and prints one summary (`--humo` adds the browser smoke group). By hand, at least:
    ```bash
    npm ci --prefix app --workspaces=false
    node app/pruebas/correr.js                 # Node tests
@@ -82,3 +83,10 @@ of 2026-12-18 are recorded in `docs/PRD.md` §9 and must not be re-asked.
    order. Note anything serious you saw outside your task instead of fixing it on the side (rule 7).
 6. **Keep the docs true.** A change that alters a flow, a table, a permission, a token, a command or a decision updates the matching
    base document in the same commit. A document that describes something the code no longer does is a bug.
+7. **Scripts first, by hand never twice.** If a job repeats and its steps don't change, run its script instead of doing it step by
+   step; if it has none and will happen again, write one (deterministic, fails loudly, safe to run twice, no secrets, never against
+   production unless Matias asks for a read-only task) and document it in [`herramientas/LEEME.md`](herramientas/LEEME.md). The
+   scripts today: `herramientas/verificar.js` (all local checks), `herramientas/resumen-pruebas.js` (weekly trial summary, read only),
+   `venta/herramientas/capturas.mts` (sales-site screenshots, signed in), `app/app-nativa/scripts/capturas_tiendas.mts` (store
+   screenshots). Never automate, scrape or post on third-party services or get around their limits, CAPTCHAs or paywalls: use
+   their official API with Matias's credentials, or ask.

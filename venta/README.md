@@ -31,7 +31,7 @@ venta/
   public/fonts/        Bricolage Grotesque e IBM Plex Mono (licencia OFL, con sus licencias)
   public/img/          Capturas (app-*-en/es.webp), og.png, favicon.ico
   datos/planes.json    Planes y precios GENERADOS del esquema consolidado (`supabase/migrations/20261125000500_routero_esquema.sql`; no editar a mano)
-  herramientas/        generar-planes.js, capturas.py, og.py
+  herramientas/        generar-planes.js, capturas.mts, og.py
   COBROS.md            Diseño del cobro con Stripe Checkout (no implementado)
   capturas-revision/   Capturas de la página para revisión (las genera la prueba con --capturas)
   pruebas/             prueba_*.js (node venta/pruebas/correr.js) y e2e_sitio_venta.mts
@@ -45,7 +45,7 @@ cd venta && npm ci                                 # instala Next.js (una vez)
 npm run dev                                        # vista previa con next dev (http://localhost:3000; copia los iconos compartidos a public/, ignorados por git)
 node venta/build.js                                # arma venta/dist/  (next build + preparar la carpeta publicada)
 node venta/herramientas/generar-planes.js          # regenera datos/planes.json desde el esquema en supabase/migrations (--verificar para solo comprobar)
-python3 venta/herramientas/capturas.py             # regenera public/img/app-*.webp con el material de prueba aleatorio de la app (semilla fija)
+node venta/herramientas/capturas.mts               # regenera public/img/app-*.webp (y su tamaño en contenido/demos/*.json) con una cuenta de prueba con sesión iniciada, Supabase simulado y material inventado (semilla fija)
 python3 venta/herramientas/og.py                   # regenera public/img/og.png (después de armar)
 node venta/pruebas/correr.js                       # pruebas de Node
 node venta/pruebas/e2e_sitio_venta.mts [--capturas]      # prueba en Chrome (Playwright viene con npm ci; necesita Google Chrome)

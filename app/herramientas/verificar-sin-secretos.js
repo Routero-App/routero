@@ -23,6 +23,7 @@ const cp = require("node:child_process");
 const { SECRETOS } = require("./verificar-sitio-publicado.js");
 
 const RAIZ = path.join(__dirname, "..", "..");
+const ESTE_ARCHIVO = "app/herramientas/verificar-sin-secretos.js";
 
 const ARCHIVO_CREDENCIAL =
   /(^|\/)(\.env(\.(?!example$)[^/]+)?|id_(rsa|dsa|ecdsa|ed25519)|[^/]+\.(pem|p12|pfx|key|keystore|jks|mobileprovision))$/i;
@@ -38,7 +39,7 @@ const PATRONES = SECRETOS.filter(([, que]) => !/PILOTO/.test(que)).concat([
   ],
 ]);
 
-/* [file, exact fake value]: test fixtures that exist to prove a secret is refused. */
+/* [file, exact fake value]: test fixtures that exist to prove a secret is refused. This list itself is excused for these values. */
 const FALSOS = [
   [".github/workflows/pruebas.yml", "sb_secret_abcdefghijklmnop"],
   ["app/pruebas/prueba_csp.js", "sb_secret_abcdefghijklmnop"],
@@ -62,7 +63,7 @@ function archivosDeGit() {
 function revisarTexto(archivo, texto) {
   let limpio = texto;
   FALSOS.forEach(([f, valor]) => {
-    if (f === archivo) limpio = limpio.split(valor).join("x".repeat(valor.length));
+    if (f === archivo || archivo === ESTE_ARCHIVO) limpio = limpio.split(valor).join("x".repeat(valor.length));
   });
   const hallazgos = [];
   limpio.split("\n").forEach((linea, i) => {
@@ -93,6 +94,8 @@ function verificar(archivos) {
     if (texto.includes("\0")) return; // binary
     revisarTexto(f, texto).forEach((h) => fallas.push(f + " " + h));
   });
+  if (path.join(RAIZ, ESTE_ARCHIVO) !== __filename)
+    fallas.push(ESTE_ARCHIVO + ": ESTE_ARCHIVO no longer names this file.");
   /* A stale fake entry would hide nothing, but it would make the list lie: every entry must still be found where it says. */
   FALSOS.forEach(([f, valor]) => {
     let texto = "";

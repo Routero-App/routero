@@ -1,5 +1,7 @@
 # Web Launch Checklist — 2026-12-18
 
+> Historical record of the Dec 18 launch. For every publish now use `docs/DESPLIEGUE.md` §7 and `node herramientas/antes-de-publicar.js`.
+
 Release candidate: branch `test` (`32e9f12`, 2026-12-17) → `prod` (`909bd4c`, 2026-12-05).
 Scope: web app (`https://app.routerodispatch.com`, Cloudflare Pages project `routero`) and sales website (`https://routerodispatch.com`, Cloudflare Pages project `routero-venta`). Native store apps (iOS/Android) remain on hold.
 

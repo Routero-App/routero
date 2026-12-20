@@ -10,6 +10,7 @@ notes; after that, run the script instead of redoing it.
 | `node herramientas/resumen-pruebas.js`                           | Hand-written SQL every week to count signups, trials and first sales   | `psql` + a read-only URL, or a JSON file |
 | `node venta/herramientas/capturas.mts`                           | Retaking the 8 app screenshots of the sales site by hand (EN/ES)       | `npm ci` in `app/` and `venta/`, Chrome  |
 | `node app/app-nativa/scripts/capturas_tiendas.mts` (from `app/`) | The 30 App Store / Play screenshots (see `app/app-nativa/TIENDAS.md`)  | same                                     |
+| `node herramientas/antes-de-publicar.js`                         | Checking by hand what a test → prod publish carries and needs          | `git`; `gh` signed in for the CI check   |
 | `node herramientas/build-pages.js app\|venta`                    | Cloudflare Pages build shim (not a helper: Cloudflare runs it)         | —                                        |
 
 ## `verificar.js` — every local check before pushing to `test`
@@ -74,3 +75,10 @@ afterwards to check the site with the new images.
 Choosing what the screenshots show and writing site copy, reading the trial summary and deciding who to call, investigating a
 failing or flaky test (rule 1: re-running is not a fix), anything touching Supabase Auth, RLS, Stripe or Cloudflare settings, and
 pushing to `prod`.
+
+## `antes-de-publicar.js` — before a test → prod publish (read only)
+
+Fetches `origin/prod` and `origin/test` (`--sin-fetch` to skip) and prints the commits that would go out, whether it is a
+fast-forward, the GitHub checks on the tip of `test` (with `gh api`), and the hand steps this publish needs (new migrations for
+`routero-produccion`, Edge Functions, legal texts, `config.json` switches, build/headers, native app). Exit 1 if it is not a
+fast-forward or CI is not green or cannot be read. It never pushes. Steps around it: `docs/DESPLIEGUE.md` §7.

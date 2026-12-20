@@ -48,8 +48,8 @@ Solo hay dos ramas: **`prod`** (lo publicado) y **`test`** (donde todos trabajam
 1. Antes de empezar: `git checkout test && git pull --rebase`.
 2. Trabaja y haz commits directo en `test`. Antes de subir: `node app/pruebas/correr.js` en verde, y `git pull --rebase` otra vez para traer lo de los demás.
 3. `git push`. Cloudflare Pages publica `test` en su dirección fija de vista previa (**https://test.routero-wws.pages.dev**) para probarlo en el iPad.
-4. Nunca se sube directo a `prod`. Cuando Matías decide publicar: `git push origin test:prod` (lo hace Matías o Claude). Se publica sola en app.routerodispatch.com.
-5. Base de datos: cada cambio es un archivo **nuevo**, con número posterior a `20261125000500`, en `supabase/migrations/` (nunca editar uno ya aplicado; `20261125000500_routero_esquema.sql` es el esquema consolidado de las 40 migraciones anteriores). Al llegar a `prod` se aplica en **routero-pruebas**.
+4. Nunca se sube directo a `prod`. Cuando Matías decide publicar: `node herramientas/antes-de-publicar.js` y después `git push origin test:prod` (lo hace Matías, o Claude con su autorización; pasos en [`DESPLIEGUE.md`](DESPLIEGUE.md) §7). Se publica sola en app.routerodispatch.com.
+5. Base de datos: cada cambio es un archivo **nuevo**, con número posterior a `20261125000500`, en `supabase/migrations/` (nunca editar uno ya aplicado; `20261125000500_routero_esquema.sql` es el esquema consolidado de las 40 migraciones anteriores). Se aplica en **routero-pruebas** al llegar a `test`, y en **routero-produccion** en el mismo momento en que se publica `prod`.
 6. Claves: ni la URL ni la clave _publishable_ de Supabase van en el repositorio: se leen de las variables `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY` al armar. Nada de `service_role`, contraseñas ni OAuth de Google en el repositorio.
 7. Deja una entrada corta en la bitácora de Notion ("Bitácora Claude ↔ ChatGPT – La Popular") con lo que hiciste.
 

@@ -7,7 +7,7 @@ evidencia, qué quedó esperando). Una sola sesión cambiando código a la vez; 
 Fuente de las ideas: [`prompts-routero.md`](prompts-routero.md) (20 prompts, P1–P20 en el orden del archivo). Son ideas, no tareas:
 el triaje de abajo decide qué entra.
 
-Última actualización: 20 dic 2026, sesión S2 terminada (partes 1 y 2).
+Última actualización: 20 dic 2026, sesión S3 (lanzamiento: correo, medición, Search Console, publicar).
 
 ## Qué sigue (en este orden)
 
@@ -29,11 +29,8 @@ Detalle de cada sesión:
   intento seguro. Se escribe y se prueba solo después del OK de Matías (es un cambio de permisos). (d) P4/P5: veredicto ya tomado
   abajo; solo se revisa si `agent-skills` se queda o se va. Nada de terceros entra sin verificar fuente, hooks y costo.
 - **S2 hecha** (ver "Hecho"). `e2e_marca` paso 7 sigue vigilado: no se reprodujo en 52 corridas; si vuelve a fallar, la prueba
-  dice si el texto escrito cayó en otro campo. **Lo próximo es S3.**
-- **S3.** Correo transaccional (confirmación, recuperación, invitación) llegando a bandeja y no a spam desde el SMTP actual;
-  medición sin scripts de terceros (la web no lleva JavaScript por decisión): analítica de la zona en Cloudflare + embudo desde la
-  propia base (`herramientas/resumen-pruebas.js`); pasos para conectar Search Console; convertir
-  `docs/LANZAMIENTO_2026-12-18.md` en un checklist reutilizable por despliegue.
+  dice si el texto escrito cayó en otro campo.
+- **S3 hecha** (ver "Hecho"); lo que solo hace Matías está en "Esperando a Matías" 9 y 10. **Lo próximo es S4.**
 - **S4.** Los 17 puntos de P13 contra capturas reales (`venta/herramientas/capturas.mts` y la app), arreglados en tokens y
   componentes compartidos. P14 ya está hecho: solo se confirma que nada se rompió.
 
@@ -91,6 +88,9 @@ eran la misma interfaz: tres ya están hechos o no aplican, queda solo P13 (S4).
 | 2026-12-20 | S2     | Sin red a mitad de un guardado y dos sesiones: ya cubiertos contra PostgreSQL real (respuesta perdida = una venta con el mismo `op_id`; cobro sin red sin duplicar; dos dispositivos en la misma ficha = conflicto, no pisada). Faltaba el aviso al cerrar con algo sin enviar: prueba nueva | `prueba_sync_entidad_pg.js` 14/14 dos veces; `prueba_sync_entidad.js` 57/57, la nueva en rojo sin el aviso                                                                                  |
 | 2026-12-20 | S2     | Borrar la cuenta y volver con el mismo correo: ya cubierto (`pruebas_seguridad_2.sql`: otra cuenta, sin segunda prueba gratis; membresías en 0); de punta a punta en `routero-pruebas` el 17 dic                                                                                             | suite SQL local verde hoy                                                                                                                                                                   |
 | 2026-12-20 | S2     | "Hoy" cerca de medianoche en Tokio y UTC−8: 23:59 es de ese día y 00:01 del siguiente, para el teléfono y para la empresa                                                                                                                                                                    | `prueba_medianoche.js` 2/2; en rojo si el día se cuenta en UTC                                                                                                                              |
+| 2026-12-20 | S3     | Publicar `test` → `prod` con un script de solo lectura: commits, avance rápido, CI de la punta y pasos a mano (migraciones, funciones, legales, interruptores, app nativa). La lista del 18 dic queda como historia                                                                          | `herramientas/antes-de-publicar.js`, corrido 2 veces: hoy marca la migración `20261220000100` y CI 7/7 verde; `DESPLIEGUE.md` §7                                                            |
+| 2026-12-20 | S3     | Medición sin scripts (tráfico de la zona en Cloudflare + embudo semanal desde la base) y pasos de Search Console                                                                                                                                                                             | `DESPLIEGUE.md` §7                                                                                                                                                                          |
+| 2026-12-20 | S3     | Correo de confirmación en producción: llega y se usa (alta → confirmación en 19 s, el 20 dic 05:43 UTC) por el SMTP propio                                                                                                                                                                   | registros de Auth de `routero-produccion` (solo lectura)                                                                                                                                    |
 
 ## Configuración de Claude (inventario S1, 20 dic 2026)
 
@@ -152,6 +152,13 @@ una vez al mes o cuando se instale algo.
 8. ~~Qué es "hoy"~~: Matías, 20 dic: "hoy es el día calendario" (de 00:00 a 23:59, no un día de trabajo ni de ruta). Se
    deja como está: permisos con la fecha de la empresa, reportes y rutas con la del teléfono; solo difieren si el teléfono
    está en otra zona horaria.
+
+9. **Correo a la bandeja, no a spam** (solo él, necesita buzones reales): crear una cuenta de prueba en la app con un Outlook o
+   Yahoo propio y pedir "olvidé mi contraseña"; mirar si los dos correos llegan a Entrada o a Spam. Hoy salen de
+   `routero.support@gmail.com` por el SMTP de Gmail, que firma por Google (bien para spam) pero tiene un tope diario de envíos (cientos de correos al
+   día, no miles) y muestra un remitente Gmail. Pasar a un remitente `@routerodispatch.com` es un servicio nuevo + DNS: solo si él lo pide.
+   Y una pregunta: ¿las plantillas de correo de Supabase Auth están personalizadas o siguen las de fábrica, en inglés?
+10. **Search Console**: los 4 pasos de `DESPLIEGUE.md` §7 (registro TXT en Cloudflare).
 
 ## Descartado y por qué
 

@@ -128,3 +128,32 @@ Para retirarlo, en este orden:
      `venta/README.md`;
    - comentarios que lo nombran: `app/herramientas/build-pages.js` y `venta/build.js`.
 5. `node app/pruebas/correr.js` y el job `logica` de CI en verde.
+
+## 7. Publicar `test` → `prod` (cada vez)
+
+Reemplaza la lista de un solo uso `LANZAMIENTO_2026-12-18.md`. Solo con el OK explícito de Matías (regla 3 de `AGENTS.md`).
+
+1. `node herramientas/antes-de-publicar.js` (solo lectura). Muestra los commits que salen, si es avance rápido, el CI de la punta
+   de `test` y los pasos a mano que pide esta publicación. Si termina en ✗, no se publica.
+2. Hacer los pasos a mano que listó, **en el mismo momento** que el push: migraciones nuevas en `routero-produccion`, Edge
+   Functions, textos legales (abogado + `app/legal/activar-legales.sql`), `pagosHabilitados`, app nativa (Codemagic).
+3. `git push origin test:prod` (avance rápido; nunca forzado).
+4. Después: los dos despliegues de Cloudflare Pages (`routero`, `routero-venta`) en "success", y entrar una vez en
+   https://app.routerodispatch.com con una cuenta real.
+5. Anotar la publicación en `docs/ESTADO.md` ("Hecho") y en Notion.
+
+### Medición sin scripts de terceros
+
+La web de venta no lleva JavaScript (decisión de producto), así que no se usa Cloudflare Web Analytics (inyecta un script). Se mide así:
+
+- **Visitas:** Cloudflare → zona `routerodispatch.com` → Analytics & Logs → Traffic. Sale del servidor, sin nada en la página. Hay
+  que tener el proxy de Cloudflare (nube naranja) activo en el registro DNS.
+- **Embudo** (cuentas → empresas → prueba → primera venta → pago): `node herramientas/resumen-pruebas.js` cada semana
+  (`herramientas/LEEME.md`).
+
+### Search Console (una sola vez, la hace Matías)
+
+1. https://search.google.com/search-console → Agregar propiedad → **Dominio** → `routerodispatch.com`.
+2. Google muestra un registro TXT. En Cloudflare → DNS → Records → Add record: tipo `TXT`, nombre `@`, contenido el que dio Google.
+3. Volver a Search Console → Verificar. Después: Sitemaps → enviar `https://routerodispatch.com/sitemap.xml`.
+4. Esperar 4 a 6 semanas de datos antes de P19 (preguntas largas para SEO, `docs/ESTADO.md`).

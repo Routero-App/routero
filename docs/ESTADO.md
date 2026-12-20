@@ -122,8 +122,11 @@ una vez al mes o cuando se instale algo.
 
 ## Esperando a Matías
 
-0. **Acceso de Luis y Leo (S1b)**: aprobar el plan privado y aplicarlo. Lo mínimo: Luis de Admin a **Write**, Leo de Admin a
-   **Triage** (o quitarlo: el repo es público), 2FA obligatorio en la organización `Routero-App`, y los rulesets del punto 2.
+0. **Acceso de Luis y Leo (S1b)**: plan aprobado el 20 dic (repo público por ahora; todos a `test`; a `prod` solo Matías y
+   Claude, con su autorización; Luis y Leo entran a Supabase y Cloudflare). Pasos exactos en el plan privado, sección
+   "Decisiones": 2FA obligatoria en `Routero-App`, Luis **Write** y Leo **Triage**, rulesets `prod` y `test` (punto 2),
+   `routero-pruebas` a una organización de Supabase aparte antes de invitar (hoy comparte organización Free con producción y el
+   rol Developer abarca las dos), Cloudflare solo **Workers Platform (Read-only)**. Claude verifica por API cuando esté.
 1. ~~Escaneo de secretos y protección al hacer push~~: Matías los activó el 20 dic; verificado por API (`enabled` los dos).
 2. **Regla de `prod`** (sigue sin protección, verificado hoy): Settings → Rules → Rulesets → New branch ruleset → nombre `prod` →
    Enforcement: Active → Target: Include by pattern `prod` → marcar "Restrict updates", "Restrict deletions" y "Block force pushes" → Bypass list: solo Matías → Create.

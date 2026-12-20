@@ -121,10 +121,7 @@ una vez al mes o cuando se instale algo.
 
 ## Esperando a Matías
 
-1. **Escaneo de secretos de GitHub y protección al hacer push** (gratis en repos públicos; hoy apagados). El 20 dic Matías dijo
-   "actívalo tú", pero la sesión en la nube no puede cambiar ajustes del repo (GitHub respondió 403). Le toca a él, sirve desde el
-   teléfono en github.com: `Routero-App/routero` → Settings → Advanced Security → Secret Protection: Enable → Push protection:
-   Enable.
+1. ~~Escaneo de secretos y protección al hacer push~~: Matías los activó el 20 dic; verificado por API (`enabled` los dos).
 2. **Regla de `prod`** (sigue sin protección, verificado hoy): Settings → Rules → Rulesets → New branch ruleset → nombre `prod` →
    Enforcement: Active → Target: Include by pattern `prod` → marcar "Restrict deletions" y "Block force pushes" → Create.
 3. **Borrar las 6 ramas viejas** (siguen ahí): `arreglos-errores-discord`, `arreglos-samuel-dic16`, `inicio-vendedor-solo-hoy`,

@@ -728,6 +728,36 @@ prueba("La operación queda en la cola en memoria junto con la mutación y sin r
   assert.equal(m.S.cuentas().pendientes, 1);
 });
 
+prueba("Cerrar o recargar con una venta sin enviar avisa; al día no avisa", async function () {
+  // nothing is kept on the device: the browser's "leave this page?" warning is what stands between an unsent sale and its loss
+  var m = await arrancar(nuevoMundo());
+  m.srv.sembrar();
+  await m.S.sincronizar();
+  await reposo(m);
+  assert.equal(typeof (m.eventos || {}).beforeunload, "function", "listens to beforeunload");
+  function cerrar() {
+    var ev = {
+      frenado: false,
+      returnValue: undefined,
+      preventDefault: function () {
+        this.frenado = true;
+      },
+    };
+    m.eventos.beforeunload(ev);
+    return ev;
+  }
+  assert.equal(cerrar().frenado, false, "nothing pending: closes without asking");
+  m.srv.desconectado = true;
+  ventaDe(m, 2, { pago: { metodo: "Efectivo", recibido: 1000 } });
+  await reposo(m);
+  var ev = cerrar();
+  assert.ok(ev.frenado && ev.returnValue === "", "a pending sale asks before closing");
+  m.srv.desconectado = false;
+  await m.S.sincronizar();
+  assert.equal(ops(m).length, 0);
+  assert.equal(cerrar().frenado, false, "once sent it closes without asking");
+});
+
 prueba(
   "Sin conexión se encola y al volver se envía en orden; ticket y recibo del servidor reemplazan a los provisionales",
   async function () {

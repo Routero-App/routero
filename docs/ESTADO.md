@@ -178,10 +178,11 @@ una vez al mes o cuando se instale algo.
    deja como está: permisos con la fecha de la empresa, reportes y rutas con la del teléfono; solo difieren si el teléfono
    está en otra zona horaria.
 
-9. **Correo de confirmación de cuenta cae en spam** (Matías probó en producción el 20 dic; el de cambio de contraseña llega a
+9. ~~Correo de confirmación de cuenta en spam~~: resuelto el 20 dic. Matías: "todo llega a bandeja ya".
+   Antes: (Matías probó en producción el 20 dic; el de cambio de contraseña llega a
    la bandeja). Mismo remitente y SMTP, así que se cambió la plantilla: el 20 dic, con su "arregla la plantilla", "Confirm sign
    up" pasó de "Confirm your email address" sin nombre del producto a "Confirm your Routero account", con el mismo formato que
-   la de contraseña y la línea "si no fuiste tú, ignora este correo". Después, a pedido suyo, con identidad: logo (ícono de la app en `app.routerodispatch.com/iconos/icono-192.png`), colores de la marca y contacto (nombre, correo de soporte, teléfono, web; los mismos de `venta/config.json`). El mismo diseño en las 6 plantillas de Auth (confirmar, invitar, enlace de entrada, cambio de correo, contraseña y código de reconfirmación), con "Routero" en cada asunto. Texto completo en los archivos del proyecto, `correo/` (no en el repo: regla 9). **Falta:** que Matías pruebe un registro con un buzón nuevo.
+   la de contraseña y la línea "si no fuiste tú, ignora este correo". Después, a pedido suyo, con identidad: logo (ícono de la app en `app.routerodispatch.com/iconos/icono-192.png`), colores de la marca y contacto (nombre, correo de soporte, teléfono, web; los mismos de `venta/config.json`). El mismo diseño en las 6 plantillas de Auth (confirmar, invitar, enlace de entrada, cambio de correo, contraseña y código de reconfirmación), con "Routero" en cada asunto. Texto completo en los archivos del proyecto, `correo/` (no en el repo: regla 9).
 
 10. ~~Search Console~~: Matías verificó el dominio el 20 dic (registro TXT en Cloudflare; no borrarlo). Sitemap enviado y aceptado el mismo día (Google descubrió 40 páginas). P19 espera 4 a 6 semanas de datos (hasta fines de enero 2027).
 11. ~~Cero con raya~~: hecho el 20 dic (Routero Mono, ver S4 punto 7).

@@ -178,10 +178,10 @@ una vez al mes o cuando se instale algo.
    deja como está: permisos con la fecha de la empresa, reportes y rutas con la del teléfono; solo difieren si el teléfono
    está en otra zona horaria.
 
-9. **Correo de confirmación de cuenta cae en spam** (Matías probó en producción el 20 dic): el de cambio de contraseña llega a
-   la bandeja, el de confirmar la cuenta va a spam. Salen del mismo remitente y SMTP, así que la diferencia es la plantilla
-   (asunto, texto y enlace). Siguiente paso: revisar y reescribir la plantilla "Confirm signup" de Supabase Auth (Auth →
-   Email Templates); es un ajuste de Auth, se hace con el OK de Matías.
+9. **Correo de confirmación de cuenta cae en spam** (Matías probó en producción el 20 dic; el de cambio de contraseña llega a
+   la bandeja). Mismo remitente y SMTP, así que se cambió la plantilla: el 20 dic, con su "arregla la plantilla", "Confirm sign
+   up" pasó de "Confirm your email address" sin nombre del producto a "Confirm your Routero account", con el mismo formato que
+   la de contraseña y la línea "si no fuiste tú, ignora este correo". **Falta:** que Matías pruebe un registro con un buzón nuevo.
 
 10. ~~Search Console~~: Matías verificó el dominio el 20 dic (registro TXT en Cloudflare; no borrarlo). Sitemap enviado y aceptado el mismo día (Google descubrió 40 páginas). P19 espera 4 a 6 semanas de datos (hasta fines de enero 2027).
 11. ~~Cero con raya~~: hecho el 20 dic (Routero Mono, ver S4 punto 7).

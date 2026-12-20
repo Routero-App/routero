@@ -128,8 +128,8 @@ una vez al mes o cuando se instale algo.
    - Hecho el 20 dic (Claude, en el Chrome de Matías, con su "ponlos"): Leo (`sornerito`) de Maintain a **Triage**; rulesets
      `prod` (solo actualizan Organization admin, que hoy es solo Matías, y la app Claude; sin borrar ni forzar), `test` (sin
      borrar ni forzar, sin bypass) y `sin-ramas-nuevas` (todas las ramas: crear solo Organization admin). Verificado por API.
-   - **Falta saber quién es Luis**: la lista real no coincide con "dos Admin". Admin: `frywl` (miembro), `viewingbonsai07`
-     (colaborador externo) y `VBonsai7`; Maintain: `Jayco29` (externo). Matías dice cuál es Luis (→ Write) y qué hacer con el resto.
+   - Luis es `frywl` (Matías, 20 dic): de Admin a **Write**, hecho y comprobado al recargar la página. Quedan sin tocar, a la
+     espera de Matías: `viewingbonsai07` (externo, Admin) y `Jayco29` (externo, Maintain).
    - **Mañana (21 dic):** Supabase: organización aparte para `routero-pruebas` y después invitar a Luis y Leo como Developer
      (hoy pruebas comparte organización Free con producción y el rol abarca las dos).
    - **Después:** Cloudflare, rol **Workers Platform (Read-only)**.

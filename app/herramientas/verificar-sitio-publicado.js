@@ -14,7 +14,8 @@
        its own, the client configuration is not inside the compiled bundle with exactly one publishable key and the configured host,
        a customer record other than the generic one appears, or hashed files and index.html/sw.js lack their cache rules.
    Uso: node herramientas/verificar-sitio-publicado.js [carpeta=dist/sitio]   (corre en app/)
-   Como módulo: { directivas, revisarCabeceras, leerCabecerasPublicadas, revisarSitio }. */
+   Como módulo: { directivas, revisarCabeceras, leerCabecerasPublicadas, revisarSitio, SECRETOS } (SECRETOS también lo usa
+   verificar-sin-secretos.js sobre todo el repositorio). */
 const fs = require("node:fs"),
   path = require("node:path");
 const C = require("./cabeceras.js");
@@ -311,7 +312,7 @@ function revisarSitio(carpeta) {
   return mal;
 }
 
-module.exports = { directivas, revisarCabeceras, leerCabecerasPublicadas, revisarSitio };
+module.exports = { directivas, revisarCabeceras, leerCabecerasPublicadas, revisarSitio, SECRETOS };
 
 if (require.main === module) {
   const carpeta = path.resolve(process.argv[2] || path.join(RAIZ, C.CARPETA));

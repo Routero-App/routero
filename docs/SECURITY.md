@@ -69,6 +69,9 @@ una persona no puede hacer; **quien decide es el servidor**.
 
 1. Ningún valor de secreto en el repo, en un documento, en un commit, en una captura ni en el frontend. Si uno se filtra: se rota y
    se trata como comprometido; borrarlo del archivo no lo saca del historial.
+   CI lo hace cumplir en todo lo que está en git: `app/herramientas/verificar-sin-secretos.js` (prueba `prueba_sin_secretos.js`)
+   rechaza archivos `.env*` (menos `.env.example`), llaves y certificados, y valores con forma de secreto, sin mostrarlos. No mira
+   el historial: eso lo cubre el escaneo de secretos de GitHub cuando Matías lo active.
 2. `service_role` y las claves `sb_secret_` nunca llegan al navegador ni a una variable de build.
 3. Toda regla de acceso se implementa en el servidor (RLS o función). Esconder un botón no es seguridad.
 4. Ningún cambio de Auth, roles, permisos, RLS, pagos, DNS o datos sin el OK de Matías (regla 6 de `AGENTS.md`).

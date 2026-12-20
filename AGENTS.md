@@ -63,7 +63,9 @@ of 2026-12-18 are recorded in `docs/PRD.md` §9 and must not be re-asked.
 
 ## How to work here
 
-1. **Read first.** The base documents above, then the module's own doc (`app/public/js/*.md`) before changing it.
+1. **Read first.** [`docs/ESTADO.md`](docs/ESTADO.md) (the live plan: what's next, done, waiting on Matias) and
+   [`docs/RETRATO.md`](docs/RETRATO.md) (the project in one page), then the base documents above, then the module's own doc
+   (`app/public/js/*.md`) before changing it. When Matias says "sigue", take the next session in `ESTADO.md` and update it when done.
 2. **Verify before saying done** (rule 5). From the repository root: `node herramientas/verificar.js` runs all of the following
    and prints one summary (`--humo` adds the browser smoke group). By hand, at least:
    ```bash

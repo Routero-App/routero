@@ -18,6 +18,10 @@ function reglaHtml(css) {
 ["app/src/pages/_app.tsx", "venta/src/sitio/armazon.tsx"].forEach(function (rel) {
   var meta = leer(rel).match(/name="viewport"\s+content="([^"]*)"/);
   assert.ok(meta, rel + ": viewport meta");
-  assert.doesNotMatch(meta[1], /user-scalable\s*=\s*(no|0)|maximum-scale\s*=\s*1(\.0)?\b/, rel + ": pinch-to-zoom stays allowed");
+  assert.doesNotMatch(
+    meta[1],
+    /user-scalable\s*=\s*(no|0)|maximum-scale\s*=\s*1(\.0)?\b/,
+    rel + ": pinch-to-zoom stays allowed"
+  );
 });
 console.log("✓ double tap does not zoom (app + sales site), pinch-to-zoom allowed");

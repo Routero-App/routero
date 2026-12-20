@@ -102,6 +102,8 @@ LP.marca = (function () {
       "--acento": acento.toUpperCase(),
       "--acento-osc": mezclar(acento, "#000000", 0.12),
       "--acento-suave": mezclar(acento, "#FFFFFF", 0.88),
+      "--acento-en-barra": mezclar(acento, principal, 0.72), // the accent laid over the sidebar (avatar, profile badge)
+      "--sombra-barra": mezclar(principal, "#000000", 0.6) + "59", // shadows on the sidebar take its own colour (35 % alpha)
     };
   }
 
@@ -127,7 +129,15 @@ LP.marca = (function () {
   /* ---------- aplicar a la pantalla ---------- */
   function ponVars(vars) {
     var s = document.documentElement.style;
-    ["--barra", "--barra-texto", "--acento", "--acento-osc", "--acento-suave"].forEach(function (k) {
+    [
+      "--barra",
+      "--barra-texto",
+      "--acento",
+      "--acento-osc",
+      "--acento-suave",
+      "--acento-en-barra",
+      "--sombra-barra",
+    ].forEach(function (k) {
       if (vars && vars[k]) s.setProperty(k, vars[k]);
       else s.removeProperty(k);
     });

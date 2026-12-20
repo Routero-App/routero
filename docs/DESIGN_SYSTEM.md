@@ -8,16 +8,17 @@ están en la sección 6.
 
 ### Color
 
-| Token                                        | Valor                                   | Uso                                                                               |
-| -------------------------------------------- | --------------------------------------- | --------------------------------------------------------------------------------- |
-| `--barra` / `--barra-texto`                  | `#12263F` / `#C9D3E0`                   | Barra lateral azul marino; es el color principal de fábrica de la marca           |
-| `--acento` / `--acento-osc`                  | `#C0520A` / `#9E4308`                   | Botón primario y énfasis (naranja oscurecido para contraste AA)                   |
-| `--acento-brillo` / `--acento-suave`         | `#F0761E` / `#FDEBDD`                   | El naranja de la marca tal cual, y su fondo suave                                 |
-| `--fondo`, `--sup`, `--sup-2`, `--sup-sutil` | `#F4F6F8`, `#FFF`, `#F8FAFC`, `#EFF2F6` | Fondo de página, tarjetas y superficies secundarias                               |
-| `--texto`, `--texto-2`, `--texto-3`          | `#111827`, `#4B5565`, `#526074`         | Texto principal, secundario y terciario                                           |
-| `--borde`, `--borde-suave`                   | `#D8E0EA`, `#E9EEF5`                    | Bordes                                                                            |
-| `--ok`, `--aviso`, `--peligro`, `--info`     | verde, ámbar, rojo, azul                | Estados; cada uno con `-suave` (fondo) y `-texto` (texto legible sobre ese fondo) |
-| `--foco`                                     | `#0B57D0`                               | Anillo de foco                                                                    |
+| Token                                        | Valor                                   | Uso                                                                                     |
+| -------------------------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------- |
+| `--barra` / `--barra-texto`                  | `#12263F` / `#C9D3E0`                   | Barra lateral azul marino; es el color principal de fábrica de la marca                 |
+| `--acento` / `--acento-osc`                  | `#C0520A` / `#9E4308`                   | Botón primario y énfasis (naranja oscurecido para contraste AA)                         |
+| `--acento-brillo` / `--acento-suave`         | `#F0761E` / `#FDEBDD`                   | El naranja de la marca tal cual, y su fondo suave                                       |
+| `--fondo`, `--sup`, `--sup-2`, `--sup-sutil` | `#F4F6F8`, `#FFF`, `#F8FAFC`, `#EFF2F6` | Fondo de página, tarjetas y superficies secundarias                                     |
+| `--texto`, `--texto-2`, `--texto-3`          | `#111827`, `#4B5565`, `#526074`         | Texto principal, secundario y terciario                                                 |
+| `--borde`, `--borde-suave`                   | `#D8E0EA`, `#E9EEF5`                    | Bordes                                                                                  |
+| `--ok`, `--aviso`, `--peligro`, `--info`     | verde, ámbar, rojo, azul                | Estados; cada uno con `-suave` (fondo) y `-texto` (texto legible sobre ese fondo)       |
+| `--foco`                                     | `#0B57D0`                               | Anillo de foco                                                                          |
+| `--acento-en-barra`, `--sombra-barra`        | `#503C36`, `#070F1959`                  | Acento mezclado con la barra (avatar, degradado del perfil) y sombra teñida de la barra |
 
 La marca de cada empresa **pisa** `--barra` y `--acento` en tiempo de ejecución: `app/public/js/05-marca.js` calcula colores
 derivados con contraste AA y no toca ninguna variable si la empresa usa los de fábrica (`DEF = { principal: "#12263F", acento:
@@ -94,6 +95,15 @@ JavaScript: todo estado visual es CSS.
 - Usa `.btn` + variante y `LP.ui.modal` / `LP.ui.toast`; no estilos de botón propios por pantalla.
 - Ningún texto visible fuera de los diccionarios `app/public/js/i18n/en.js` y `es.js` (lo vigila `prueba_i18n.js`).
 - Sin fuentes, iconos ni CSS de otros servidores (la CSP lo bloquea).
+
+- Alturas de pantalla completa en `svh`, nunca `vh` ni `dvh`: la barra del navegador del teléfono no mueve el contenido.
+- Sombra sobre un fondo de color: teñida de ese color (`--sombra-barra` en la barra lateral), no negra. Las sombras negras
+  suaves quedan solo sobre fondos claros o el velo de un diálogo.
+- Halo de foco de los campos: `0 0 0 3px var(--acento-suave)`, además del anillo global `--foco` de `accesibilidad.css`.
+- Nombres de clase únicos: `.pos` es el diseño del punto de venta, así que un modificador no puede llamarse `.pos` (el
+  indicador del panel usa `.dash-delta-sube` / `.dash-delta-baja`). `e2e_accesibilidad` verifica que nada se sale de su tarjeta.
+- Códigos y números en `--fuente-mono`. Plex Mono de `app/public/fonts/` no trae el cero con raya: distinguir 0 de O necesita
+  otro recorte de la fuente (pendiente de Matías).
 
 ## 6. Movimiento
 

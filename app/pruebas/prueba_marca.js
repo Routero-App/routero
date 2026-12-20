@@ -122,6 +122,21 @@ prueba("Colores derivados: texto de la barra legible y acento suave claro", func
   cierto(M.contraste(d["--barra-texto"], d["--barra"]) >= 4.5, "texto de barra AA");
   cierto(M.luminancia(d["--acento-suave"]) > 0.8);
   cierto(M.luminancia(d["--acento-osc"]) < M.luminancia(d["--acento"]));
+  cierto(/^#[0-9A-F]{6}$/.test(d["--acento-en-barra"]), "accent over the sidebar");
+  cierto(
+    M.luminancia(d["--acento-en-barra"]) > M.luminancia(d["--barra"]) &&
+      M.luminancia(d["--acento-en-barra"]) < M.luminancia(d["--acento"]),
+    "between the sidebar and the accent"
+  );
+  cierto(/^#[0-9A-F]{6}59$/.test(d["--sombra-barra"]), "sidebar shadow: its own colour at 35 %");
+  cierto(M.luminancia(d["--sombra-barra"].slice(0, 7)) < M.luminancia(d["--barra"]), "darker than the sidebar");
+  // the defaults written in app.css are the ones derivados() gives for the factory colours
+  var css = fs.readFileSync(path.join(__dirname, "../public/css/app.css"), "utf8"),
+    fabrica = M.derivados(M.DEFECTO.principal, M.DEFECTO.acento);
+  ["--acento-en-barra", "--sombra-barra"].forEach(function (k) {
+    var m = css.match(new RegExp(k + ":\\s*(#[0-9A-Fa-f]+)"));
+    igual(m && m[1].toUpperCase(), fabrica[k], k + " in :root matches the factory colours");
+  });
   var oscuro = M.derivados("#FFFFFF", "#F0761E");
   igual(oscuro["--barra-texto"], "#FFFFFF", "si no hay contraste posible, blanco");
 });

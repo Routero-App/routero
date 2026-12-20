@@ -80,7 +80,7 @@ fieldset {
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 10px;
   margin-top: 8px;
-  max-height: 46vh;
+  max-height: 46svh;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
@@ -561,7 +561,7 @@ fieldset {
   .cfg-nav {
     position: sticky;
     top: 96px;
-    max-height: calc(100vh - 116px);
+    max-height: calc(100svh - 116px);
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
   }

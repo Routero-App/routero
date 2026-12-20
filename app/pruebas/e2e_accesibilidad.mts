@@ -147,6 +147,27 @@ const DESBORDE = () => {
   return { W, S, fuera: fuera.slice(0, 6) };
 };
 
+// content that spills out of its card (outside any scrolling box), e.g. a badge that a same-named layout class stretched
+const FUERA_DE_TARJETA = () => {
+  const fuera: string[] = [];
+  document.querySelectorAll(".tarjeta").forEach((t) => {
+    const R = t.getBoundingClientRect();
+    if (!R.width) return;
+    t.querySelectorAll("*").forEach((e) => {
+      const r = e.getBoundingClientRect();
+      // the box, or its text when the box was squeezed narrower than the text (white-space: nowrap)
+      const derecha = r.left + Math.max(r.width, getComputedStyle(e).overflowX === "visible" ? e.scrollWidth : 0);
+      if (!r.width || derecha <= R.right + 1) return;
+      for (let a: Element | null = e.parentElement; a && a !== t; a = a.parentElement)
+        if (/(auto|scroll|hidden|clip)/.test(getComputedStyle(a).overflowX)) return;
+      fuera.push(
+        e.tagName.toLowerCase() + "." + String(e.className).slice(0, 40) + " +" + Math.round(derecha - R.right) + "px"
+      );
+    });
+  });
+  return fuera.slice(0, 6);
+};
+
 const MIDE = () => {
   const mal: string[] = [];
   const sel =
@@ -402,6 +423,21 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   paso(
     `Texto al 150 %: sin desplazamiento horizontal en ${RUTAS.length} pantallas, el POS con ticket, un diálogo y el login, a 390 px y a 1024 px`
   );
+  // normal text, phone / iPad / desktop: nothing spills out of a card
+  for (const vista of [
+    [390, 844],
+    [1024, 768],
+    [1280, 800],
+  ] as Vista[]) {
+    const { ctx, pg } = await abrirApp(vista);
+    for (const ruta of RUTAS) {
+      await ir(pg, ruta);
+      const f = await pg.evaluate(FUERA_DE_TARJETA);
+      assert.deepEqual(f, [], `content out of its card in ${ruta} at ${vista[0]} px: ${JSON.stringify(f)}`);
+    }
+    await ctx.close();
+  }
+  paso(`Nothing spills out of its card in ${RUTAS.length} screens at 390, 1024 and 1280 px`);
   // the four steps really grow the text (rem)
   {
     const { ctx, pg } = await abrirApp([390, 844]);

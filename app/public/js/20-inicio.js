@@ -529,7 +529,7 @@
     if (op.delta) {
       pie.appendChild(
         dom("span", {
-          clase: "dash-delta " + (op.delta.positiva ? "pos" : "neg"),
+          clase: "dash-delta " + (op.delta.positiva ? "dash-delta-sube" : "dash-delta-baja"),
           texto: op.delta.texto,
         })
       );

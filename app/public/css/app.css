@@ -31,6 +31,8 @@
   --acento-osc: #9E4308;
   --acento-brillo: #F0761E;
   --acento-suave: #FDEBDD;
+  --acento-en-barra: #503C36; /* acento sobre la barra (05-marca.js derivados) */
+  --sombra-barra: #070F1959;  /* sombra teñida con el color de la barra, 35 % */
   --fondo: #F4F6F8;
   --sup: #FFFFFF;
   --sup-2: #F8FAFC;
@@ -182,8 +184,7 @@ body.listo .cargando {
 /* ---------------- Estructura ---------------- */
 .app {
   display: flex;
-  min-height: 100vh;
-  min-height: 100dvh;
+  min-height: 100svh;
 }
 .barra {
   width: var(--ancho-barra);
@@ -217,12 +218,12 @@ body.listo .cargando {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(145deg, rgba(240, 118, 30, 0.24), rgba(255, 255, 255, 0.08));
+  background: linear-gradient(145deg, var(--acento-en-barra), rgba(255, 255, 255, 0.08));
   border: 1.5px solid rgba(255, 255, 255, 0.22);
   color: #f3f7fc;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    0 2px 6px rgba(0, 0, 0, 0.18);
+    0 2px 6px var(--sombra-barra);
 }
 .marca-fila {
   display: flex;
@@ -304,7 +305,7 @@ body.listo .cargando {
   font-weight: 600;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    0 1px 3px rgba(0, 0, 0, 0.16);
+    0 1px 3px var(--sombra-barra);
 }
 .nav-item.activo .ic {
   color: #ffae75;
@@ -344,9 +345,9 @@ body.listo .cargando {
   width: 30px;
   height: 30px;
   border-radius: var(--r1);
-  background: rgba(240, 118, 30, 0.22);
-  border: 1px solid rgba(255, 174, 117, 0.35);
-  color: #ffd5b5;
+  background: var(--acento-en-barra);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #fff;
   font-family: var(--fuente-titulo);
   font-size: 0.875rem;
   font-weight: 800;
@@ -387,8 +388,7 @@ body.listo .cargando {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
-  min-height: 100dvh;
+  min-height: 100svh;
 }
 /* The content only slides when the user shows/hides the sidebar (desktop). Below 1024px the margin is 0, so crossing the breakpoint
    (window resize, rotation) must not animate it: the old 244px margin would push the page sideways while it eases out. */
@@ -811,16 +811,17 @@ a.dash-kpi:hover {
   color: var(--texto-2);
   line-height: 1.3;
 }
+/* the badge's own class names: ".pos" is the point-of-sale layout (flex: 1 on iPad and desktop) and made it spill out of the card */
 .dash-delta {
   font-family: var(--fuente-mono);
   font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
 }
-.dash-delta.pos {
+.dash-delta-sube {
   color: var(--ok-texto);
 }
-.dash-delta.neg {
+.dash-delta-baja {
   color: var(--peligro-texto);
 }
 
@@ -1508,7 +1509,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .campo textarea:focus,
 .buscador input:focus {
   border-color: var(--acento);
-  box-shadow: 0 0 0 3px rgba(240, 118, 30, 0.18);
+  box-shadow: 0 0 0 3px var(--acento-suave);
 }
 .obligatorio::after {
   content: " *";
@@ -1752,7 +1753,7 @@ button.fila-lista {
   border-radius: var(--r3);
   width: 100%;
   max-width: 560px;
-  max-height: calc(100vh - 32px);
+  max-height: calc(100svh - 32px);
   display: flex;
   flex-direction: column;
   box-shadow: var(--sombra-elevada);
@@ -2602,7 +2603,7 @@ button.fila-lista {
   border-radius: var(--r2);
   padding: 16px;
   overflow: auto;
-  max-height: 60vh;
+  max-height: 60svh;
 }
 .vista-recibo-cont {
   max-width: 100%;
@@ -2611,7 +2612,7 @@ button.fila-lista {
 /* Firma */
 .firma-lienzo {
   width: 100%;
-  height: 50vh;
+  height: 50svh;
   min-height: 260px;
   border: 2px dashed #c8d0da;
   border-radius: var(--r2);
@@ -3027,8 +3028,7 @@ button.fila-lista {
     align-items: flex-end;
   }
   .modal {
-    max-height: 92vh;
-    max-height: 92dvh;
+    max-height: 92svh;
     border-radius: var(--r3) var(--r3) 0 0;
     transform: none;
   }
@@ -3188,8 +3188,7 @@ button.fila-lista {
    Izquierda: búsqueda y lista de productos (la lista se desplaza). Derecha: cliente, líneas del ticket (se desplazan) y el cuadro del total, siempre a la vista. */
 @media (min-width: 744px) {
   :root:not([data-a11y-texto]) body[data-pantalla="pos"] .principal {
-    height: 100vh;
-    height: 100dvh;
+    height: 100svh;
     min-height: 0;
   }
   :root:not([data-a11y-texto]) body[data-pantalla="pos"] .contenido {
@@ -3305,7 +3304,7 @@ button.fila-lista {
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
-    max-height: 50vh;
+    max-height: 50svh;
     border-bottom: 1px solid var(--borde);
     padding-bottom: 8px;
   }
@@ -3983,7 +3982,7 @@ button.fila-lista {
 }
 .foto-visor img {
   max-width: 100%;
-  max-height: 60vh;
+  max-height: 60svh;
   object-fit: contain;
   border-radius: 8px;
   background: #fff;

@@ -397,18 +397,22 @@ LP.impresion = (function () {
     } catch (e) {
       res = null;
     }
-    var q = {};
+    var q = Object.create(null);
     (location.search || "")
       .replace(/^\?/, "")
       .split("&")
       .forEach(function (kv) {
         if (!kv) return;
-        var p = kv.split("=");
-        q[decodeURIComponent(p[0])] = decodeURIComponent((p[1] || "").replace(/\+/g, " "));
+        var eq = kv.indexOf("=");
+        var rawK = eq >= 0 ? kv.slice(0, eq) : kv;
+        var rawV = eq >= 0 ? kv.slice(eq + 1) : "";
+        var k = U.decodeURISeguro(rawK);
+        if (U.claveSegura(k)) q[k] = U.decodeURISeguro(rawV.replace(/\+/g, " "));
       });
     if (!res && !q.lp_doc) return;
     var base = location.href.split("#")[0].split("?")[0];
-    var volver = q.lp_volver || (location.hash || "#/inicio").replace(/^#/, "").split("&passprnt_")[0];
+    var volverCrudo = q.lp_volver || (location.hash || "#/inicio").replace(/^#/, "").split("&passprnt_")[0];
+    var volver = U.rutaHashSegura(volverCrudo);
     try {
       history.replaceState(null, "", base + "#" + volver);
     } catch (e) {
@@ -423,9 +427,23 @@ LP.impresion = (function () {
     }
     var doc = q.lp_doc ? docDeMarca(q.lp_doc) : null;
     setTimeout(function () {
+      var caja = document.createElement("div");
+      caja.classList.add("aviso-caja", "peligro");
+      caja.appendChild(
+        ui.iconoSvg(
+          [
+            ["path", { d: "M12 3l10 18H2z" }],
+            ["path", { d: "M12 10v4M12 17.5v.5" }],
+          ],
+          20
+        )
+      );
+      var sp = document.createElement("span");
+      sp.textContent = res.mensaje;
+      caja.appendChild(sp);
       ui.modal({
         titulo: LP.t("imp.9"),
-        html: '<div class="aviso-caja peligro">' + ui.IC.alerta + "<span>" + esc(res.mensaje) + "</span></div>",
+        contenido: caja,
         botones: [{ texto: LP.t("sync.12") }].concat(
           doc
             ? [

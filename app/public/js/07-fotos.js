@@ -82,19 +82,41 @@ LP.fotos = (function () {
     );
   }
 
+  function crearIconoNodo() {
+    var ns = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("width", "22");
+    svg.setAttribute("height", "22");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "1.6");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+    ["M3 8l9-5 9 5v8l-9 5-9-5z", "M3 8l9 5 9-5M12 13v8"].forEach(function (d) {
+      var p = document.createElementNS(ns, "path");
+      p.setAttribute("d", d);
+      svg.appendChild(p);
+    });
+    return svg;
+  }
+
   /** Visor simple a tamaño grande. */
   function ver(src, titulo) {
     var s = validar(src);
     if (!s || !LP.ui) return;
+    var visor = document.createElement("div");
+    visor.className = "foto-visor";
+    var img = document.createElement("img");
+    img.src = s;
+    img.alt = titulo || LP.t("fotos.2");
+    img.referrerPolicy = "no-referrer";
+    visor.appendChild(img);
     LP.ui.modal({
       titulo: titulo || LP.t("fotos.1"),
       tam: "normal",
-      html:
-        '<div class="foto-visor"><img src="' +
-        esc(s) +
-        '" alt="' +
-        esc(titulo || LP.t("fotos.2")) +
-        '" referrerpolicy="no-referrer"></div>',
+      contenido: visor,
       botones: [{ texto: LP.t("sync.12"), clase: "btn-primario" }],
     });
   }
@@ -130,7 +152,8 @@ LP.fotos = (function () {
           var w = t.parentNode;
           w.classList.add("sin-foto");
           w.removeAttribute("data-ver-foto");
-          w.innerHTML = ICONO;
+          w.textContent = "";
+          w.appendChild(crearIconoNodo());
         }
       },
       true

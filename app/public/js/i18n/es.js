@@ -2761,4 +2761,8 @@ LP.i18n.registrar("es", "Español", {
   "vacio.pag.x": "Cuando un cliente pague, registra el pago y aparecerá aquí.",
   "vacio.deuda.t": "Nadie te debe",
   "vacio.deuda.x": "Cuando una venta quede con saldo, el cliente aparecerá aquí.",
+  "imx.pesoMax": "El archivo CSV es demasiado grande (máximo {mb} MB).",
+  "imx.filasMax": "El archivo CSV tiene demasiadas filas (máximo {n}).",
+  "imx.colsMax": "El archivo CSV tiene demasiadas columnas (máximo {n}).",
+  "cfg.respaldoMax": "El archivo de respaldo es demasiado grande (máximo {mb} MB).",
 });

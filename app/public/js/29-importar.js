@@ -36,10 +36,10 @@
      ------------------------------------------------------------------ */
   /** Una fila: arma el objeto, lo valida, lo clasifica (nuevo / actualizar / omitir / error) y, si aplicar, lo escribe en el lote. */
   function procesarFila(def, cx, celdas, n) {
-    var o = {},
+    var o = Object.create(null),
       mapa = cx.entrada.mapa;
     def.campos.forEach(function (c) {
-      o[c.k] = mapa[c.k] >= 0 ? txt(celdas[mapa[c.k]]) : "";
+      if (U.claveSegura(c.k)) o[c.k] = mapa[c.k] >= 0 ? txt(celdas[mapa[c.k]]) : "";
     });
     var r = def.preparar(o, cx.op);
     r.n = n;
@@ -133,8 +133,9 @@
 
   /** Columna (índice) de cada campo de def por el texto del encabezado o sus alias; -1 si no hay. */
   function mapearColumnas(def, cabecera) {
-    var mapa = {};
+    var mapa = Object.create(null);
     def.campos.forEach(function (c) {
+      if (!U.claveSegura(c.k)) return;
       mapa[c.k] = cabecera.findIndex(function (h) {
         var n = U.normalizar(h);
         return [c.t].concat(c.alias || []).some(function (a) {
@@ -353,26 +354,51 @@
     }
     pintarUltima();
 
+    function mostrarAvisoCSV(texto) {
+      var cont = $("#im-aviso");
+      if (!cont) return;
+      cont.textContent = "";
+      if (!texto) return;
+      var box = document.createElement("div");
+      box.classList.add("aviso-caja", "aviso", "mt");
+      box.setAttribute("role", "alert");
+      box.textContent = texto;
+      cont.appendChild(box);
+    }
+
     $("#im-archivo").addEventListener("change", function (ev) {
       var f = ev.target.files && ev.target.files[0];
       if (!f || activa) return;
       $("#im-nombre").textContent = f.name;
-      $("#im-aviso").innerHTML = "";
+      mostrarAvisoCSV("");
+      if (f.size > U.MAX_CSV_BYTES) {
+        filas = null;
+        corrida++;
+        $("#im-paso2").textContent = "";
+        $("#im-paso3").textContent = "";
+        mostrarAvisoCSV(LP.t("imx.pesoMax", { mb: Math.round(U.MAX_CSV_BYTES / (1024 * 1024)) }));
+        return;
+      }
       U.leerArchivo(f).then(function (texto) {
         var csv = U.leerCSVDetallado(texto);
         filas = null;
         corrida++;
-        $("#im-paso2").innerHTML = "";
-        $("#im-paso3").innerHTML = "";
+        $("#im-paso2").textContent = "";
+        $("#im-paso3").textContent = "";
         if (csv.error) {
-          $("#im-aviso").innerHTML =
-            '<div class="aviso-caja aviso mt" role="alert">' +
-            esc(LP.t("imx.comilla", { n: csv.error.linea })) +
-            "</div>";
+          mostrarAvisoCSV(LP.t("imx.comilla", { n: csv.error.linea }));
           return;
         }
         if (csv.filas.length < 2) {
           ui.toast(LP.t("imr.3"), { tipo: "aviso", titulo: LP.t("cfg.41"), grupo: "importar" });
+          return;
+        }
+        if (csv.filas[0].length > U.MAX_CSV_COLS) {
+          mostrarAvisoCSV(LP.t("imx.colsMax", { n: U.MAX_CSV_COLS }));
+          return;
+        }
+        if (csv.filas.length - 1 > U.MAX_CSV_FILAS) {
+          mostrarAvisoCSV(LP.t("imx.filasMax", { n: U.MAX_CSV_FILAS }));
           return;
         }
         cabecera = csv.filas[0].map(function (h) {
@@ -448,9 +474,10 @@
       });
     }
     function opciones() {
-      var o = {};
+      var o = Object.create(null);
       el.querySelectorAll("[data-opcion]").forEach(function (x) {
-        o[x.getAttribute("data-opcion")] = x.type === "checkbox" ? x.checked : x.value;
+        var k = x.getAttribute("data-opcion");
+        if (U.claveSegura(k)) o[k] = x.type === "checkbox" ? x.checked : x.value;
       });
       return o;
     }

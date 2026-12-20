@@ -43,7 +43,7 @@
   --info: #1E56C5; --info-suave: #E8F0FE; --info-texto: #1A49A8;
   --borde: #D8E0EA;
   --borde-suave: #E9EEF5;
-  --texto: #111827; --texto-2: #4B5565; --texto-3: #526074;
+  --texto: #111827; --texto-2: #475467; --texto-3: #5D6C82;
   --sombra: 0 1px 2px rgba(15, 23, 42, 0.045), 0 0 0 1px rgba(15, 23, 42, 0.025);
   --sombra-card: 0 1px 2px rgba(15, 23, 42, 0.05), 0 3px 10px rgba(15, 23, 42, 0.035);
   --sombra-campo: inset 0 1px 2px rgba(15, 23, 42, 0.045);
@@ -1704,7 +1704,7 @@ button.fila-lista {
 }
 .barra-progreso {
   height: 12px;
-  background: #eef1f5;
+  background: var(--sup-sutil);
   border-radius: var(--r4);
   overflow: hidden;
 }
@@ -2695,17 +2695,49 @@ button.fila-lista {
   border-bottom: 1px solid var(--borde);
   margin-bottom: 16px;
   overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  scroll-padding-inline: 16px;
+  -webkit-overflow-scrolling: touch;
+}
+.pestanas::-webkit-scrollbar {
+  display: none;
+}
+.pestanas.hay-der {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+.pestanas.hay-izq {
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent);
+}
+.pestanas.hay-izq.hay-der {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
 }
 .pestanas button {
+  flex: none;
   border: 0;
   background: transparent;
   min-height: 48px;
   padding: 0 16px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   color: var(--texto-2);
   cursor: pointer;
   border-bottom: 3px solid transparent;
   white-space: nowrap;
+  transition:
+    color var(--dur-1) var(--curva),
+    border-color var(--dur-1) var(--curva);
+}
+.pestanas button:hover {
+  color: var(--texto);
+}
+.pestanas button:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: -2px;
+  border-radius: var(--r1);
 }
 .pestanas button.activo {
   color: var(--texto);
@@ -2728,7 +2760,7 @@ button.fila-lista {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: #eef1f5;
+  background: var(--sup-sutil);
   border-radius: var(--r4);
   padding: 0 4px 0 12px;
   font-weight: 600;
@@ -3538,8 +3570,9 @@ button.fila-lista {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: #eef1f5;
+  background: var(--sup-sutil);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 .as-paso.activo {
   background: var(--acento);

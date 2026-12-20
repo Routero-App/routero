@@ -8,17 +8,17 @@ están en la sección 6.
 
 ### Color
 
-| Token                                        | Valor                                   | Uso                                                                                     |
-| -------------------------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------- |
-| `--barra` / `--barra-texto`                  | `#12263F` / `#C9D3E0`                   | Barra lateral azul marino; es el color principal de fábrica de la marca                 |
-| `--acento` / `--acento-osc`                  | `#C0520A` / `#9E4308`                   | Botón primario y énfasis (naranja oscurecido para contraste AA)                         |
-| `--acento-brillo` / `--acento-suave`         | `#F0761E` / `#FDEBDD`                   | El naranja de la marca tal cual, y su fondo suave                                       |
-| `--fondo`, `--sup`, `--sup-2`, `--sup-sutil` | `#F4F6F8`, `#FFF`, `#F8FAFC`, `#EFF2F6` | Fondo de página, tarjetas y superficies secundarias                                     |
-| `--texto`, `--texto-2`, `--texto-3`          | `#111827`, `#4B5565`, `#526074`         | Texto principal, secundario y terciario                                                 |
-| `--borde`, `--borde-suave`                   | `#D8E0EA`, `#E9EEF5`                    | Bordes                                                                                  |
-| `--ok`, `--aviso`, `--peligro`, `--info`     | verde, ámbar, rojo, azul                | Estados; cada uno con `-suave` (fondo) y `-texto` (texto legible sobre ese fondo)       |
-| `--foco`                                     | `#0B57D0`                               | Anillo de foco                                                                          |
-| `--acento-en-barra`, `--sombra-barra`        | `#503C36`, `#070F1959`                  | Acento mezclado con la barra (avatar, degradado del perfil) y sombra teñida de la barra |
+| Token                                        | Valor                                   | Uso                                                                                              |
+| -------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `--barra` / `--barra-texto`                  | `#12263F` / `#C9D3E0`                   | Barra lateral azul marino; es el color principal de fábrica de la marca                          |
+| `--acento` / `--acento-osc`                  | `#C0520A` / `#9E4308`                   | Botón primario y énfasis (naranja oscurecido para contraste AA)                                  |
+| `--acento-brillo` / `--acento-suave`         | `#F0761E` / `#FDEBDD`                   | El naranja de la marca tal cual, y su fondo suave                                                |
+| `--fondo`, `--sup`, `--sup-2`, `--sup-sutil` | `#F4F6F8`, `#FFF`, `#F8FAFC`, `#EFF2F6` | Fondo de página, tarjetas y superficies secundarias                                              |
+| `--texto`, `--texto-2`, `--texto-3`          | `#111827`, `#475467`, `#5D6C82`         | Texto principal, secundario y terciario (WCAG AA ≥ 4.5:1 sobre `#FFFFFF`, `#F4F6F8` y `#EFF2F6`) |
+| `--borde`, `--borde-suave`                   | `#D8E0EA`, `#E9EEF5`                    | Bordes                                                                                           |
+| `--ok`, `--aviso`, `--peligro`, `--info`     | verde, ámbar, rojo, azul                | Estados; cada uno con `-suave` (fondo) y `-texto` (texto legible sobre ese fondo)                |
+| `--foco`                                     | `#0B57D0`                               | Anillo de foco                                                                                   |
+| `--acento-en-barra`, `--sombra-barra`        | `#503C36`, `#070F1959`                  | Acento mezclado con la barra (avatar, degradado del perfil) y sombra teñida de la barra          |
 
 La marca de cada empresa **pisa** `--barra` y `--acento` en tiempo de ejecución: `app/public/js/05-marca.js` calcula colores
 derivados con contraste AA y no toca ninguna variable si la empresa usa los de fábrica (`DEF = { principal: "#12263F", acento:
@@ -58,7 +58,7 @@ No hay componentes React en el navegador: los "componentes" son **clases CSS** m
 | `.btn` + variante                    | `app.css` desde la línea ~1134                                                   | Todo botón. Variantes: `btn-primario` (acción principal, una por vista), `btn-secundario`, `btn-peligro` / `btn-peligro-borde` (destructivo), `btn-ok`, `btn-azul`. Tamaños: `btn-chico`, `btn-grande`, `btn-enorme` (POS), `btn-bloque`. `btn-icono` solo con icono y `aria-label` |
 | Estado ocupado                       | `.btn[aria-busy="true"]`                                                         | Acción que espera al servidor: barra indeterminada, sin porcentaje inventado; deshabilitado mientras corre                                                                                                                                                                          |
 | `.segmentado`                        | `app.css`, `10-app.js`                                                           | Elegir una opción entre 2–5 (periodo, vista). La píldora se desliza                                                                                                                                                                                                                 |
-| `.pestanas`                          | `app.css`                                                                        | Cambiar de sección dentro de una pantalla (no se desliza a propósito)                                                                                                                                                                                                               |
+| `.pestanas`                          | `app.css`, `10-app.js`                                                           | Cambiar de sección dentro de una pantalla; en móvil muestra degradado de scroll (`.hay-izq`/`.hay-der`), `tabular-nums` y foco visible                                                                                                                                              |
 | `.tarjeta`, `.tarjeta-cab`           | `app.css`                                                                        | Agrupar un bloque de contenido                                                                                                                                                                                                                                                      |
 | `.indicador`                         | `app.css`, `20-inicio.js`                                                        | Cifras del Inicio y reportes                                                                                                                                                                                                                                                        |
 | `.chip`, `.chip-estado`, `.insignia` | `app.css`, `LP.ui.insignia`, `insigniaPago`, `insigniaEntrega`                   | Estados de venta, pago y entrega (siempre con texto, nunca solo color)                                                                                                                                                                                                              |
@@ -112,9 +112,9 @@ no se vuelve a proponer sin un dato nuevo. Pruebas: `app/pruebas/e2e_movimiento.
 
 ## 7. Deuda de diseño (hoy, sin arreglar)
 
-- **Grises casi iguales fuera de los tokens.** Además de `--fondo`, `--sup-2` y `--sup-sutil`, `app.css` escribe a mano `#F1F4F7`,
-  `#F3F5F7`, `#F3F7FC`, `#FAFBFC`, `#FBFCFD`, `#E9ECEF`, `#EEF1F5`. Unos 240 colores hexadecimales escritos a mano en las 5 hojas
-  (81 en `app.css`, 112 en `accesibilidad.css`, 38 en `ajustes.css`).
+- **Grises casi iguales fuera de los tokens.** Además de `--fondo`, `--sup-2` y `--sup-sutil`, `app.css` todavía escribe a mano
+  `#F1F4F7`, `#F3F5F7`, `#F3F7FC`, `#FAFBFC`, `#FBFCFD`, `#E9ECEF` (`#EEF1F5` ya migrado a `var(--sup-sutil)`). Unos 237 colores
+  hexadecimales escritos a mano en las 5 hojas (78 en `app.css`, 112 en `accesibilidad.css`, 38 en `ajustes.css`).
 - **Radios fuera de escala:** `8px` (6 veces), `7px`, `16px`, `3px`, `2px` y `999px` escrito a mano en vez de `var(--r4)`.
 - **44 tamaños de letra distintos** y ningún token de espaciado.
 - **Botones sin componente:** cada pantalla escribe `class="btn btn-…"` dentro de HTML en texto (más de 200 apariciones); un error

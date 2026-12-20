@@ -97,8 +97,19 @@ una persona no puede hacer; **quien decide es el servidor**.
   hoy una regla de conducta, no un candado. **Decidido:** una regla (ruleset) que impide borrar `prod` y reescribir su historia;
   no exige pull request, para no romper la publicación con `git push origin test:prod`. La sesión en la nube no puede crearla (la
   API la rechaza): la crea Matías en GitHub → Settings → Rules.
-- **HTML escrito como texto:** 33 archivos con 2634 marcas de deuda (`app/herramientas/html-pendiente.json`). El escape protege hoy;
-  la conversión a DOM elimina el riesgo de que un olvido se vuelva XSS.
+- **HTML escrito como texto:** 33 archivos con 2618 marcas de deuda (`app/herramientas/html-pendiente.json`; bajó 16 marcas en
+  `07-fotos.js`, `10-app.js`, `12-impresion.js` y `29-importar.js`). El escape protege hoy; la conversión a DOM elimina el riesgo
+  de que un olvido se vuelva XSS.
+- **Blindaje defensivo Zero-Trust (2026-12-21):**
+  - Edge Functions (`stripe.mjs`, `borrado.mjs`, `eliminar-cuenta`): `Allow` en `405`, CORS por lista blanca (sin `*`), `nosniff` y
+    `cache-control: no-store`, tope de bytes previo a JSON/HMAC (`16 KB` JSON / `256 KB` webhook → `413`), rechazo de claves ajenas y
+    `__proto__`/`constructor`/`prototype`, validación UUID y `AbortSignal.timeout` (10 s → `504` en Stripe).
+  - Cliente (`02-util.js`, `10-app.js`, `12-impresion.js`, `19-facturacion.js`, `28-config.js`, `29-importar.js`):
+    `decodeURISeguro`, `claveSegura`, `rutaHashSegura`, `urlHttpsPermitida`, `leerJsonSeguro`, límites de CSV/respaldo JSON y
+    neutralización de fórmulas CSV/DDE (incluso con espacios previos).
+  - Base de datos (`20261221000100_routero_hardening_defensivo.sql`): 15 restricciones `CHECK` aditivas de tamaño (`octet_length` /
+    `char_length`) sobre columnas JSONB y texto libre; prueba en `supabase/pruebas/pruebas_hardening_defensivo.sql`.
+  - Suite adversaria sin red: `app/pruebas/prueba_seguridad_adversaria.js`.
 - **Revisión de la configuración de Auth** (correo de confirmación, plantillas, límites de envío) hecha a mano en el panel, sin
   registro en el repo. **Decidido:** se revisa (Claude, con la herramienta de Supabase, solo lectura)
   antes de cada publicación a `prod`, y el resultado va en la lista de lanzamiento de esa publicación.

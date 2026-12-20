@@ -1638,7 +1638,7 @@ LP.login = (function () {
           '</label><select id="eq-perfil">' +
           opciones("") +
           "</select></div>" +
-          '<div class="campo"><label>&nbsp;</label><button type="button" class="btn btn-primario" id="eq-invitar">' +
+          '<div class="campo"><label aria-hidden="true">&nbsp;</label><button type="button" class="btn btn-primario" id="eq-invitar">' +
           LP.t("login.2g") +
           "</button></div></div>" +
           '<div id="eq-error" class="login-error" role="alert"></div>' +

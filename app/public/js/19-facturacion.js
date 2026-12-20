@@ -405,7 +405,13 @@ LP.facturacionUI = (function () {
     var r = await sb.functions.invoke(funcion, { body: cuerpo, headers: { Authorization: "Bearer " + token } });
     if (!sigue()) return null;
     var url = r && r.data && r.data.url;
-    if (r.error || typeof url !== "string" || url.indexOf(prefijo) !== 0) {
+    var hostPermitido = "";
+    try {
+      hostPermitido = new URL(prefijo).hostname;
+    } catch (e0) {
+      hostPermitido = "";
+    }
+    if (r.error || typeof url !== "string" || !hostPermitido || !LP.util.urlHttpsPermitida(url, [hostPermitido])) {
       var msg = null;
       try {
         if (r.error && r.error.context && r.error.context.json) {

@@ -30,7 +30,7 @@ ul, ol { padding: 0; list-style: none; }
 a { color: var(--verde); text-underline-offset: 0.18em; text-decoration-thickness: 0.08em; }
 a:hover { color: var(--verde-oscuro); }
 :focus-visible { outline: 3px solid var(--tinta); outline-offset: 3px; border-radius: 3px; }
-.heroe :focus-visible, .banda :focus-visible, .pie :focus-visible { outline-color: var(--blanco); }
+.heroe :focus-visible, .banda :focus-visible, .pie :focus-visible, #funciones :focus-visible { outline-color: var(--blanco); }
 .visualmente-oculto { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .saltar { position: absolute; left: 0.75rem; top: -4rem; z-index: 20; padding: 0.7rem 1rem; background: var(--tinta); color: var(--blanco); border-radius: 0 0 8px 8px; }
 .saltar:focus { top: 0; }
@@ -47,11 +47,11 @@ a:hover { color: var(--verde-oscuro); }
 .marca img { border-radius: 8px; }
 .menu { order: 3; width: 100%; }
 .menu ul { display: flex; gap: 0.25rem 1.2rem; flex-wrap: wrap; }
-.menu a { display: inline-block; padding: 0.55rem 0; color: var(--tinta); text-decoration: none; font-weight: 550; border-bottom: 2px solid transparent; }
+.menu a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.45rem 0; color: var(--tinta); text-decoration: none; font-weight: 550; border-bottom: 2px solid transparent; }
 .menu a:hover { color: var(--verde); border-bottom-color: var(--verde); }
 .menu a[aria-current="page"] { border-bottom-color: var(--verde); }
 .cabecera__acc { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; }
-.idioma, .enlace-entrar { color: var(--tinta); font-weight: 550; text-decoration: none; padding: 0.5rem 0.2rem; }
+.idioma, .enlace-entrar { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--tinta); font-weight: 550; text-decoration: none; padding: 0.4rem 0.25rem; }
 .idioma:hover, .enlace-entrar:hover { text-decoration: underline; }
 .enlace-entrar { display: none; }
 @media (min-width: 64rem) {
@@ -113,7 +113,7 @@ a:hover { color: var(--verde-oscuro); }
 .recibo-bloque { position: relative; padding-top: 0.2rem; }
 .ranura { position: relative; z-index: 2; height: 0.95rem; border-radius: 0.5rem; background: var(--verde-oscuro); box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.35), 0 2px 0 rgba(255, 255, 255, 0.12); }
 .recibo { position: relative; z-index: 1; margin: -0.35rem 0.55rem 0; filter: drop-shadow(0 18px 22px rgba(0, 0, 0, 0.3)); transform: rotate(1.2deg); transform-origin: top center; color: var(--tinta); }
-.recibo__papel { position: relative; background: var(--blanco); padding: 1.3rem 1.15rem 1.5rem; font-family: var(--mono); font-size: 0.78rem; line-height: 1.5; clip-path: inset(0 0 -14px 0); }
+.recibo__papel { position: relative; background: var(--blanco); padding: 1.3rem 1.15rem 1.5rem; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 0.78rem; line-height: 1.5; clip-path: inset(0 0 -14px 0); }
 .recibo__papel::after { content: ""; position: absolute; left: 0; right: 0; bottom: -9px; height: 9px; background: linear-gradient(-135deg, var(--blanco) 5px, transparent 0), linear-gradient(135deg, var(--blanco) 5px, transparent 0); background-size: 10px 10px; }
 .recibo__papel p { margin: 0 0 0.55rem; }
 .recibo__tienda { font-weight: 500; text-align: center; font-size: 0.95rem; letter-spacing: 0.02em; }
@@ -209,7 +209,7 @@ a:hover { color: var(--verde-oscuro); }
 .plan__marca { position: absolute; top: -0.85rem; left: 1.3rem; padding: 0.15rem 0.8rem; border-radius: 99px; background: var(--verde); color: var(--blanco); font-weight: 600; font-size: 0.88rem; }
 .plan__desc { margin-top: 0.5rem; color: var(--suave); }
 .plan__precio { margin-top: 1.2rem; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.35rem; }
-.plan__monto { font-size: 3.6rem; font-weight: 800; line-height: 1; letter-spacing: -0.04em; }
+.plan__monto { font-size: 3.6rem; font-weight: 800; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
 .plan__unidad { color: var(--suave); font-weight: 550; }
 .plan__lista { margin: 1.3rem 0 1.6rem; flex: 1; }
 .plan__lista li { padding: 0.55rem 0; border-top: 1.5px dashed var(--linea); }
@@ -217,7 +217,7 @@ a:hover { color: var(--verde-oscuro); }
 @media (min-width: 52rem) { .planes { grid-template-columns: repeat(3, 1fr); } }
 
 .tabla-caja { margin-top: 1.8rem; overflow-x: auto; background: var(--blanco); border: 1px solid var(--linea); border-radius: 12px; }
-.tabla { width: 100%; min-width: 34rem; border-collapse: collapse; }
+.tabla { width: 100%; min-width: 34rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .tabla th, .tabla td { padding: 0.8rem 1rem; text-align: center; border-bottom: 1.5px dashed var(--linea); }
 .tabla thead th { font-weight: 800; border-bottom: 2px solid var(--tinta); }
 .tabla tbody th { text-align: left; font-weight: 550; }
@@ -331,7 +331,7 @@ a:hover { color: var(--verde-oscuro); }
 .contacto-ayuda p { margin-top: .7rem; overflow-wrap: anywhere; }
 .funciones__mas a { display: inline-block; padding: .8rem 0; color: #fff; font-weight: 650; }
 .tabla-caja { position: relative; }
-.pie__col a { display: inline-block; padding-block: .3rem; }
+.pie__col a { display: inline-flex; align-items: center; min-height: 2.75rem; padding-block: .25rem; }
 @media (min-width: 64rem) { .pagina-home .funciones__mas { grid-column: 1 / -1; } }
 @media (max-width: 63.99rem) {
   .modulos-grid, .tarjetas-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -353,7 +353,7 @@ a:hover { color: var(--verde-oscuro); }
 .oferta__precio { display: flex; flex-direction: column; justify-content: center; gap: .15rem; padding: 1.75rem 1.5rem; background: var(--verde); color: var(--blanco); }
 .oferta__precio p { margin: 0; }
 .oferta__marca { align-self: flex-start; padding: .2rem .65rem; border-radius: 999px; background: var(--acento); color: var(--tinta); font-size: .85rem; font-weight: 700; }
-.oferta__monto { margin-top: .6rem !important; font-size: clamp(3.2rem, 9vw, 4rem); font-weight: 800; line-height: 1; letter-spacing: -.02em; }
+.oferta__monto { margin-top: .6rem !important; font-size: clamp(3.2rem, 9vw, 4rem); font-weight: 800; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .oferta__periodo { font-size: 1.1rem; font-weight: 600; color: #e2ecff; }
 .oferta__antes { font-size: 1rem; color: #e2ecff; }
 .oferta__antes s { text-decoration-thickness: 2px; }

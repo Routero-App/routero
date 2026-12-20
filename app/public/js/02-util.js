@@ -558,13 +558,98 @@ LP.util = (function () {
     return leerCSVDetallado(texto).filas;
   }
 
-  /** Inyección de fórmulas (CSV injection): una celda que empieza con = + - @ (o tabulador / retorno) se ejecuta como fórmula en Excel y
-      Sheets. Un cliente llamado «=HYPERLINK(...)» creado por un vendedor no debe ejecutarse en la computadora del dueño al abrir el CSV.
-      Se antepone una comilla simple (el estándar de OWASP). Números y teléfonos (solo dígitos, espacios, paréntesis y guiones, con +/- inicial) quedan igual.
+  var MAX_CSV_BYTES = 5 * 1024 * 1024;
+  var MAX_CSV_FILAS = 25000;
+  var MAX_CSV_COLS = 120;
+  var MAX_JSON_RESPALDO_BYTES = 15 * 1024 * 1024;
+
+  /**
+   * Decodifica un fragmento de URL sin lanzar URIError si trae secuencias % truncadas o inválidas.
+   * @param {unknown} s
+   * @returns {string}
+   */
+  function decodeURISeguro(s) {
+    if (s === null || s === undefined) return "";
+    var txt = String(s);
+    try {
+      return decodeURIComponent(txt);
+    } catch (e) {
+      return txt;
+    }
+  }
+
+  /**
+   * Rechaza claves reservadas capaces de contaminar prototipos en objetos planos.
+   * @param {unknown} k
+   * @returns {boolean}
+   */
+  function claveSegura(k) {
+    return typeof k === "string" && k.length > 0 && k !== "__proto__" && k !== "constructor" && k !== "prototype";
+  }
+
+  /**
+   * Verifica que una ruta interna para hash (#/...) sea segura y no inyecte parámetros de autenticación.
+   * @param {unknown} v
+   * @returns {string}
+   */
+  function rutaHashSegura(v) {
+    if (typeof v !== "string") return "/inicio";
+    var limpia = v.trim().replace(/^#/, "");
+    if (!limpia || limpia.charAt(0) !== "/" || limpia.indexOf("//") >= 0 || limpia.indexOf("\\") >= 0) return "/inicio";
+    if (/[\u0000-\u001f\u007f]/.test(limpia)) return "/inicio";
+    if (
+      /(?:^|[?&/])(?:access_token|refresh_token|provider_token|error_code)=/i.test(limpia) ||
+      /(?:^|[?&/])type=recovery(?:&|$)/i.test(limpia)
+    )
+      return "/inicio";
+    var sinQuery = limpia.split("?")[0];
+    if (!/^\/[a-z0-9/_-]*$/i.test(sinQuery)) return "/inicio";
+    return limpia;
+  }
+
+  /**
+   * Comprueba que una URL externa sea HTTPS, sin credenciales embebidas y con host exacto permitido.
+   * @param {unknown} url
+   * @param {string[]} hostsPermitidos
+   * @returns {boolean}
+   */
+  function urlHttpsPermitida(url, hostsPermitidos) {
+    if (typeof url !== "string" || !Array.isArray(hostsPermitidos) || !hostsPermitidos.length) return false;
+    try {
+      var u = new URL(url.trim());
+      if (u.protocol !== "https:" || u.username || u.password) return false;
+      var host = u.hostname.toLowerCase();
+      return hostsPermitidos.some(function (h) {
+        return typeof h === "string" && host === h.toLowerCase();
+      });
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /**
+   * Parsea JSON rechazando objetos con claves reservadas (__proto__, constructor, prototype).
+   * @param {string} texto
+   * @returns {unknown}
+   */
+  function leerJsonSeguro(texto) {
+    if (/"(__proto__|constructor|prototype)"\s*:/.test(String(texto || ""))) {
+      throw new Error("Invalid JSON key");
+    }
+    return JSON.parse(String(texto || ""));
+  }
+
+  /** Inyección de fórmulas (CSV injection): una celda que empieza con = + - @ | (o tabulador / retorno), incluso tras
+      espacios iniciales, se ejecuta como fórmula en Excel y Sheets.
+      Se antepone una comilla simple (OWASP). Números y teléfonos legítimos (p. ej. -12.50, +1 (215) 555-0142) quedan igual.
       @param {string} s
       @returns {string} */
   function celdaSegura(s) {
-    return /^[=+\-@\t\r]/.test(s) && !/^[+-]?[\d\s().-]+$/.test(s) ? "'" + s : s;
+    var txt = String(s);
+    if (!/^\s*[=+\-@|\t\r]/.test(txt)) return txt;
+    var trimmed = txt.trim();
+    if (/^[+-]?[\d\s().-]+$/.test(trimmed)) return txt;
+    return "'" + txt;
   }
   /**
    * Filas (arreglos) → texto CSV con comillas donde haga falta.
@@ -841,6 +926,16 @@ LP.util = (function () {
     leerCSVDetallado: leerCSVDetallado,
     separadorCSV: separadorCSV,
     escribirCSV: escribirCSV,
+    celdaSegura: celdaSegura,
+    decodeURISeguro: decodeURISeguro,
+    claveSegura: claveSegura,
+    rutaHashSegura: rutaHashSegura,
+    urlHttpsPermitida: urlHttpsPermitida,
+    leerJsonSeguro: leerJsonSeguro,
+    MAX_CSV_BYTES: MAX_CSV_BYTES,
+    MAX_CSV_FILAS: MAX_CSV_FILAS,
+    MAX_CSV_COLS: MAX_CSV_COLS,
+    MAX_JSON_RESPALDO_BYTES: MAX_JSON_RESPALDO_BYTES,
     descargar: descargar,
     leerArchivo: leerArchivo,
     clonar: clonar,

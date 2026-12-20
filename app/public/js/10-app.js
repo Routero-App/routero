@@ -841,12 +841,15 @@ LP.ui = (function () {
   function leerHash() {
     var h = (location.hash || "").replace(/^#\/?/, "");
     var partes = h.split("?");
-    var segs = partes[0].split("/").filter(Boolean).map(decodeURIComponent);
-    var q = {};
+    var segs = partes[0].split("/").filter(Boolean).map(U.decodeURISeguro);
+    var q = Object.create(null);
     (partes[1] || "").split("&").forEach(function (kv) {
       if (!kv) return;
-      var p = kv.split("=");
-      q[decodeURIComponent(p[0])] = decodeURIComponent(p[1] || "");
+      var eq = kv.indexOf("=");
+      var rawK = eq >= 0 ? kv.slice(0, eq) : kv;
+      var rawV = eq >= 0 ? kv.slice(eq + 1) : "";
+      var k = U.decodeURISeguro(rawK);
+      if (U.claveSegura(k)) q[k] = U.decodeURISeguro(rawV);
     });
     return { nombre: segs[0] || "inicio", args: segs.slice(1), query: q };
   }
@@ -887,10 +890,20 @@ LP.ui = (function () {
     try {
       p.render(nuevo, r.args, r.query);
     } catch (e) {
-      nuevo.innerHTML =
-        '<div class="tarjeta vacio"><h3>' + LP.t("app.m") + '</h3><p class="sub">' + esc(e.message) + "</p></div>";
+      nuevo.textContent = "";
+      var errBox = document.createElement("div");
+      errBox.className = "tarjeta vacio";
+      errBox.setAttribute("role", "alert");
+      var errTit = document.createElement("h3");
+      errTit.textContent = LP.t("app.m");
+      var errMsg = document.createElement("p");
+      errMsg.className = "sub";
+      errMsg.textContent = e && e.message ? String(e.message) : String(e || "");
+      errBox.append(errTit, errMsg);
+      nuevo.appendChild(errBox);
       if (window.console) console.error(e);
     }
+    mejorarPestanas(nuevo);
     document.getElementById("principal").scrollTop = 0;
     window.scrollTo(0, 0);
     if (animar)
@@ -977,9 +990,36 @@ LP.ui = (function () {
     return c ? c.nombre : LP.t("app.r");
   }
   /** Lee un formulario: { name: valor } */
+  function mejorarPestanas(raiz) {
+    if (!raiz || !raiz.querySelectorAll) return;
+    raiz.querySelectorAll(".pestanas").forEach(function (barra) {
+      if (barra._scrollCueBound) return;
+      barra._scrollCueBound = true;
+      function actualizar() {
+        var max = Math.max(0, barra.scrollWidth - barra.clientWidth);
+        barra.classList.toggle("hay-izq", barra.scrollLeft > 4);
+        barra.classList.toggle("hay-der", max - barra.scrollLeft > 4);
+      }
+      barra.addEventListener("scroll", actualizar, { passive: true });
+      if (typeof window.addEventListener === "function") window.addEventListener("resize", actualizar);
+      requestAnimationFrame(function () {
+        var activa = barra.querySelector("button.activo");
+        if (activa && typeof activa.scrollIntoView === "function" && barra.scrollWidth > barra.clientWidth + 4) {
+          try {
+            activa.scrollIntoView({ block: "nearest", inline: "center", behavior: "auto" });
+          } catch (e) {
+            /* navegadores antiguos */
+          }
+        }
+        actualizar();
+      });
+    });
+  }
+
   function leerForm(el) {
-    var o = {};
+    var o = Object.create(null);
     el.querySelectorAll("[name]").forEach(function (i) {
+      if (!U.claveSegura(i.name)) return;
       if (i.type === "checkbox") {
         if (i.hasAttribute("data-lista")) {
           o[i.name] = o[i.name] || [];

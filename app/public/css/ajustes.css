@@ -136,7 +136,7 @@ fieldset {
   display: grid;
   grid-template-columns: minmax(110px, 1fr) repeat(3, minmax(100px, 2fr));
   gap: 8px 10px;
-  align-items: end;
+  align-items: center;
   margin-top: 10px;
 }
 @media (max-width: 743px) {
@@ -416,9 +416,26 @@ fieldset {
 }
 .cfg-cuerpo .cfg-panel .rejilla {
   gap: 16px 18px;
+  align-items: start;
 }
-.cfg-cuerpo .cfg-panel .campo + .campo,
-.cfg-cuerpo .cfg-panel .casilla + .campo {
+.cfg-cuerpo .cfg-panel .rejilla > .campo,
+.cfg-cuerpo .cfg-panel .pers-voc > .campo {
+  margin-top: 0;
+}
+.cfg-cuerpo .cfg-panel .rejilla:has(> .campo > .btn) {
+  align-items: end;
+}
+.cfg-cuerpo .cfg-panel .rejilla:has(.etiqueta-ayuda) > .campo > label,
+.cfg-cuerpo .cfg-panel .rejilla:has(.etiqueta-ayuda) > .campo > .etiqueta,
+.cfg-cuerpo .cfg-panel .rejilla:has(.etiqueta-ayuda) > .campo > .etiqueta-ayuda {
+  min-height: 26px;
+  display: flex;
+  align-items: center;
+}
+.cfg-cuerpo .cfg-panel > .campo + .campo,
+.cfg-cuerpo .cfg-panel > .casilla + .campo,
+.cfg-cuerpo .cfg-panel .pila > .campo + .campo,
+.cfg-cuerpo .cfg-panel .pila > .casilla + .campo {
   margin-top: 14px;
 }
 .cfg-cuerpo .cfg-panel .pila > * + * {
@@ -564,6 +581,8 @@ fieldset {
     max-height: calc(100svh - 116px);
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: var(--borde) transparent;
   }
 }
 /* With large text (Accessibility) the side menu would take too much room: it goes on top, as on iPad portrait */

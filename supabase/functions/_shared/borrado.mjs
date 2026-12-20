@@ -65,16 +65,105 @@ export async function procesar(admin, id, huella, stripeBorrar) {
 function esAusente(e) {
   return String(e.statusCode || e.status || "") === "404" || e.code === "user_not_found" || e.code === "not_found";
 }
-export function crearHandler(op) {
-  var cab = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, apikey, content-type, x-client-info, x-routero-worker",
-    "access-control-allow-methods": "POST,OPTIONS", "content-type": "application/json", "cache-control": "no-store" };
-  function responder(x, status) { return new Response(JSON.stringify(x), { status: status || 200, headers: cab }); }
-  return async function (req) {
-    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cab });
-    if (req.method !== "POST") return responder({ message: "Método no permitido" }, 405);
+var MAX_BYTES_BORRADO = 16384;
+var CLAVES_PROHIBIDAS = new Set(["__proto__", "constructor", "prototype"]);
+var CLAVES_PROCESAR = new Set(["accion"]);
+var CLAVES_ESTADO = new Set(["accion", "id"]);
+var CLAVES_SOLICITAR = new Set(["accion", "tipo", "confirmacion", "empresa", "usuario"]);
+
+function esUuid(v) {
+  return typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+}
+function esObjetoSeguro(v) {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return false;
+  var ks = Object.keys(v);
+  for (var i = 0; i < ks.length; i++) if (CLAVES_PROHIBIDAS.has(ks[i])) return false;
+  return true;
+}
+function soloClaves(v, permitidas) {
+  return Object.keys(v).every(function (k) {
+    return permitidas.has(k);
+  });
+}
+async function leerJsonAcotado(req, maxBytes) {
+  var cl = req.headers.get("content-length");
+  if (cl !== null && /^\d+$/.test(cl.trim()) && Number(cl.trim()) > maxBytes) {
+    return { ok: false, status: 413, message: "Solicitud demasiado grande" };
+  }
+  var texto = "";
+  if (!req.body || typeof req.body.getReader !== "function") {
+    var buf = new Uint8Array(await req.arrayBuffer());
+    if (buf.byteLength > maxBytes) return { ok: false, status: 413, message: "Solicitud demasiado grande" };
+    texto = new TextDecoder().decode(buf);
+  } else {
+    var reader = req.body.getReader(),
+      trozos = [],
+      total = 0;
     try {
-      var body = await req.json();
+      while (true) {
+        var r = await reader.read();
+        if (r.done) break;
+        if (!r.value) continue;
+        total += r.value.byteLength;
+        if (total > maxBytes) {
+          try { await reader.cancel(); } catch (_) { /* cerrado */ }
+          return { ok: false, status: 413, message: "Solicitud demasiado grande" };
+        }
+        trozos.push(r.value);
+      }
+    } catch (_) {
+      return { ok: false, status: 400, message: "Solicitud inválida" };
+    }
+    var unido = new Uint8Array(total),
+      pos = 0;
+    for (var i = 0; i < trozos.length; i++) {
+      unido.set(trozos[i], pos);
+      pos += trozos[i].byteLength;
+    }
+    texto = new TextDecoder().decode(unido);
+  }
+  if (/"(__proto__|constructor|prototype)"\s*:/.test(texto)) {
+    return { ok: false, status: 400, message: "Solicitud inválida" };
+  }
+  try {
+    var body = JSON.parse(texto);
+    if (!esObjetoSeguro(body)) return { ok: false, status: 400, message: "Solicitud inválida" };
+    return { ok: true, body: body };
+  } catch (_) {
+    return { ok: false, status: 400, message: "Solicitud inválida" };
+  }
+}
+
+export function crearHandler(op) {
+  var origenes = op && Array.isArray(op.origenes) && op.origenes.length ? op.origenes : ["https://app.routerodispatch.com"];
+  function cabeceras(req) {
+    var o = req.headers.get("origin");
+    var c = {
+      "access-control-allow-headers": "authorization, apikey, content-type, x-client-info, x-routero-worker",
+      "access-control-allow-methods": "POST, OPTIONS",
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      vary: "origin",
+    };
+    if (o && origenes.includes(o)) c["access-control-allow-origin"] = o;
+    return c;
+  }
+  return async function (req) {
+    var cab = cabeceras(req);
+    var origin = req.headers.get("origin");
+    function responder(x, status, extra) {
+      return new Response(JSON.stringify(x), { status: status || 200, headers: extra ? Object.assign({}, cab, extra) : cab });
+    }
+    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cab });
+    if (req.method !== "POST") return responder({ message: "Método no permitido" }, 405, { allow: "POST, OPTIONS" });
+    if (origin && !origenes.includes(origin)) return responder({ message: "Origen no permitido" }, 403);
+    try {
+      var leido = await leerJsonAcotado(req, MAX_BYTES_BORRADO);
+      if (!leido.ok) return responder({ message: leido.message }, leido.status);
+      var body = leido.body;
       if (body.accion === "procesar") {
+        if (!soloClaves(body, CLAVES_PROCESAR)) return responder({ message: "Solicitud inválida" }, 400);
         // The token lives only in Vault (routero_borrado_worker): the database says whether the header matches (20261217000100).
         var token = req.headers.get("x-routero-worker") || "", valido = false;
         if (token) {
@@ -85,17 +174,22 @@ export function crearHandler(op) {
         if (!valido) return responder({ message: "Sin permiso" }, 403);
         return responder(await procesar(op.admin, null, op.huella, op.stripeBorrar));
       }
-      var jwt = (req.headers.get("authorization") || "").replace(/^Bearer /i, "");
+      var jwt = ((req.headers.get("authorization") || "").match(/^Bearer\s+(.+)$/i) || [])[1] || "";
       if (!jwt) return responder({ message: "Inicie sesión" }, 401);
       var user = op.usuario(jwt), comprobada = await user.auth.getUser();
       if (comprobada.error || !comprobada.data.user) return responder({ message: "Sesión inválida" }, 401);
       var r;
       if (body.accion === "estado") {
+        if (!soloClaves(body, CLAVES_ESTADO) || !esUuid(body.id)) return responder({ message: "Solicitud inválida" }, 400);
         r = await user.rpc("routero_estado_borrado", { p_id: body.id });
         if (r.error) throw r.error;
         return responder(r.data);
       }
-      if (body.accion !== "solicitar" || (body.tipo !== "cuenta" && body.tipo !== "empresa"))
+      if (body.accion !== "solicitar" || !soloClaves(body, CLAVES_SOLICITAR) || (body.tipo !== "cuenta" && body.tipo !== "empresa"))
+        return responder({ message: "Solicitud inválida" }, 400);
+      if (body.confirmacion !== undefined && (typeof body.confirmacion !== "string" || body.confirmacion.length > 100))
+        return responder({ message: "Solicitud inválida" }, 400);
+      if (body.tipo === "empresa" && !esUuid(body.empresa))
         return responder({ message: "Solicitud inválida" }, 400);
       r = await user.rpc("routero_solicitar_borrado", { p_tipo: body.tipo, p_confirmacion: body.confirmacion, p_empresa: body.tipo === "empresa" ? body.empresa : null });
       if (r.error) throw r.error;

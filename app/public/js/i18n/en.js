@@ -2725,4 +2725,8 @@ LP.i18n.registrar("en", "English", {
   "vacio.pag.x": "When a customer pays, record the payment and it will appear here.",
   "vacio.deuda.t": "Nobody owes you",
   "vacio.deuda.x": "When a sale is left with a balance, the customer will appear here.",
+  "imx.pesoMax": "The CSV file is too large (maximum {mb} MB).",
+  "imx.filasMax": "The CSV file has too many rows (maximum {n}).",
+  "imx.colsMax": "The CSV file has too many columns (maximum {n}).",
+  "cfg.respaldoMax": "The backup file is too large (maximum {mb} MB).",
 });

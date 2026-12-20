@@ -12,7 +12,88 @@ export const TAX_CODE_SAAS = "txcd_10103001";
 /** Label for this flow in the Stripe Dashboard (integration_identifier: name + 8 random letters). */
 export const INTEGRATION_ID = "routero-web-checkout-qkzmtwpd";
 const TOLERANCIA_S = 300;
+export const TIMEOUT_STRIPE_MS = 10000;
+export const MAX_JSON_BYTES = 16384;
+export const MAX_WEBHOOK_BYTES = 262144;
+const CLAVES_PROHIBIDAS = new Set(["__proto__", "constructor", "prototype"]);
 const enc = new TextEncoder();
+
+function senalTimeout(ms = TIMEOUT_STRIPE_MS) {
+  return typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
+    ? AbortSignal.timeout(ms)
+    : undefined;
+}
+
+function esTimeout(e) {
+  return !!e && (e.name === "TimeoutError" || e.name === "AbortError" || e.status === 504);
+}
+
+function normalizarErrorFetch(e) {
+  if (esTimeout(e)) {
+    const err = new Error("Stripe timeout");
+    err.status = 504;
+    err.name = "TimeoutError";
+    return err;
+  }
+  return e;
+}
+
+/** Lee el cuerpo HTTP imponiendo un límite duro de bytes antes de parsear JSON o verificar HMAC. */
+export async function leerCuerpoAcotado(req, maxBytes) {
+  const cl = req.headers.get("content-length");
+  if (cl !== null && /^\d+$/.test(cl.trim()) && Number(cl.trim()) > maxBytes) {
+    return { ok: false, status: 413, error: "Payload too large" };
+  }
+  if (!req.body || typeof req.body.getReader !== "function") {
+    const buf = new Uint8Array(await req.arrayBuffer());
+    if (buf.byteLength > maxBytes) return { ok: false, status: 413, error: "Payload too large" };
+    return { ok: true, texto: new TextDecoder().decode(buf) };
+  }
+  const reader = req.body.getReader();
+  const trozos = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        try { await reader.cancel(); } catch (_) { /* stream cerrado */ }
+        return { ok: false, status: 413, error: "Payload too large" };
+      }
+      trozos.push(value);
+    }
+  } catch (_) {
+    return { ok: false, status: 400, error: "Invalid request" };
+  }
+  const unido = new Uint8Array(total);
+  let pos = 0;
+  for (const t of trozos) {
+    unido.set(t, pos);
+    pos += t.byteLength;
+  }
+  return { ok: true, texto: new TextDecoder().decode(unido) };
+}
+
+function esObjetoPlanoSeguro(v) {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return false;
+  for (const k of Object.keys(v)) {
+    if (CLAVES_PROHIBIDAS.has(k)) return false;
+  }
+  return true;
+}
+
+function soloClavesPermitidas(obj, permitidas) {
+  return Object.keys(obj).every((k) => permitidas.has(k));
+}
+
+function parseJsonSeguro(texto) {
+  const obj = JSON.parse(texto);
+  if (!esObjetoPlanoSeguro(obj)) return null;
+  if (/"(__proto__|constructor|prototype)"\s*:/.test(texto)) return null;
+  return obj;
+}
 
 /** {a:{b:[{c:1}]}} -> "a[b][0][c]=1" (formato de formulario de la API de Stripe). Omite null/undefined. */
 export function formulario(obj) {
@@ -155,7 +236,12 @@ export function sesionCheckout(d, appUrl, terminos) {
 export async function llamarStripe(fetcher, clave, ruta, params, idem) {
   const cab = { authorization: "Bearer " + clave, "content-type": "application/x-www-form-urlencoded", "stripe-version": STRIPE_VERSION };
   if (idem) cab["idempotency-key"] = idem;
-  const r = await fetcher(API + ruta, { method: "POST", headers: cab, body: formulario(params) });
+  let r;
+  try {
+    r = await fetcher(API + ruta, { method: "POST", headers: cab, body: formulario(params), signal: senalTimeout() });
+  } catch (e) {
+    throw normalizarErrorFetch(e);
+  }
   let j = null; try { j = await r.json(); } catch (e) { /* cuerpo no JSON */ }
   if (!r.ok || !j) { const e = new Error((j && j.error && j.error.message) || "Stripe error"); e.status = r.status; throw e; }
   return j;
@@ -164,7 +250,12 @@ export async function llamarStripe(fetcher, clave, ruta, params, idem) {
 /** GET en la API de Stripe (parámetros en la URL, mismo formato de formulario). */
 export async function consultarStripe(fetcher, clave, ruta, params) {
   const q = params ? "?" + formulario(params) : "";
-  const r = await fetcher(API + ruta + q, { method: "GET", headers: { authorization: "Bearer " + clave, "stripe-version": STRIPE_VERSION } });
+  let r;
+  try {
+    r = await fetcher(API + ruta + q, { method: "GET", headers: { authorization: "Bearer " + clave, "stripe-version": STRIPE_VERSION }, signal: senalTimeout() });
+  } catch (e) {
+    throw normalizarErrorFetch(e);
+  }
   let j = null; try { j = await r.json(); } catch (e) { /* cuerpo no JSON */ }
   if (!r.ok || !j) { const e = new Error((j && j.error && j.error.message) || "Stripe error"); e.status = r.status; throw e; }
   return j;
@@ -190,7 +281,12 @@ export async function completarResumen(r, fetcher, clave) {
 /** DELETE en la API de Stripe (cancelar suscripción, borrar cliente); lo usa el worker de borrado de cuentas.
     Si Stripe ya no lo tiene (404 resource_missing) se da por hecho, para que el worker pueda reintentar sin fallar. */
 export async function borrarEnStripe(fetcher, clave, ruta) {
-  const r = await fetcher(API + ruta, { method: "DELETE", headers: { authorization: "Bearer " + clave, "stripe-version": STRIPE_VERSION } });
+  let r;
+  try {
+    r = await fetcher(API + ruta, { method: "DELETE", headers: { authorization: "Bearer " + clave, "stripe-version": STRIPE_VERSION }, signal: senalTimeout() });
+  } catch (e) {
+    throw normalizarErrorFetch(e);
+  }
   let j = null; try { j = await r.json(); } catch (e) { /* cuerpo no JSON */ }
   if (r.status === 404 && j && j.error && j.error.code === "resource_missing") return { ausente: true };
   if (!r.ok || !j) { const e = new Error((j && j.error && j.error.message) || "Stripe error"); e.status = r.status; throw e; }
@@ -199,8 +295,14 @@ export async function borrarEnStripe(fetcher, clave, ruta) {
 
 function cabeceras(origenes, req) {
   const o = req.headers.get("origin");
-  const cab = { "content-type": "application/json", "access-control-allow-headers": "authorization, apikey, content-type, x-client-info",
-    "access-control-allow-methods": "POST, OPTIONS", vary: "origin" };
+  const cab = {
+    "content-type": "application/json",
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff",
+    "access-control-allow-headers": "authorization, apikey, content-type, x-client-info",
+    "access-control-allow-methods": "POST, OPTIONS",
+    vary: "origin",
+  };
   if (o && origenes.includes(o)) cab["access-control-allow-origin"] = o;
   return cab;
 }
@@ -210,6 +312,9 @@ function errorRpc(e) {
   return m ? { status: m[0], error: m[1] || String(e.message || "Request not accepted").slice(0, 200) } : null;
 }
 function uuid(v) { return typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v); }
+const CLAVES_PORTAL = new Set(["empresa_id"]);
+const CLAVES_CHECKOUT = new Set(["empresa_id", "plan_id", "ciclo", "asistencia", "consentimiento", "oferta"]);
+const CLAVES_CONSENTIMIENTO = new Set(["terminos", "privacidad", "recurrente"]);
 
 /** Edge Functions con JWT de la persona: crear-checkout ("checkout") y portal-facturacion ("portal"). */
 export function crearHandlerPersona(op) {
@@ -217,23 +322,29 @@ export function crearHandlerPersona(op) {
   const lista = origenes && origenes.length ? origenes : [appUrl];
   return async function (req) {
     const cab = cabeceras(lista, req);
-    const responder = (x, status) => new Response(JSON.stringify(x), { status: status || 200, headers: cab });
+    const origin = req.headers.get("origin");
+    const responder = (x, status, extra) => new Response(JSON.stringify(x), { status: status || 200, headers: extra ? Object.assign({}, cab, extra) : cab });
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cab });
-    if (req.method !== "POST") return responder({ error: "Method not allowed" }, 405);
+    if (req.method !== "POST") return responder({ error: "Method not allowed" }, 405, { allow: "POST, OPTIONS" });
+    if (origin && !lista.includes(origin)) return responder({ error: "Origin not allowed" }, 403);
     if (!stripeClave) return responder({ error: "Online payments are not configured" }, 503);
     const jwt = ((req.headers.get("authorization") || "").match(/^Bearer\s+(.+)$/i) || [])[1];
     if (!jwt) return responder({ error: "Sign in again" }, 401);
-    let b; try { b = await req.json(); } catch (e) { return responder({ error: "Invalid request" }, 400); }
+    const leido = await leerCuerpoAcotado(req, MAX_JSON_BYTES);
+    if (!leido.ok) return responder({ error: leido.error }, leido.status);
+    let b; try { b = parseJsonSeguro(leido.texto); } catch (e) { return responder({ error: "Invalid request" }, 400); }
     if (!b || !uuid(b.empresa_id)) return responder({ error: "Invalid request" }, 400);
     const sb = usuario(jwt);
     try {
       if (tipo === "portal") {
+        if (!soloClavesPermitidas(b, CLAVES_PORTAL)) return responder({ error: "Invalid request" }, 400);
         const r = await sb.rpc("routero_portal_datos", { p_empresa: b.empresa_id });
         if (r.error) { const e = errorRpc(r.error); if (e) return responder({ error: e.error }, e.status); throw r.error; }
         const s = await llamarStripe(fetcher, stripeClave, "billing_portal/sessions", { customer: r.data.cliente, return_url: appUrl + "/#/plan" });
         return responder({ url: s.url });
       }
-      if (typeof b.plan_id !== "string" || !["mensual", "anual"].includes(b.ciclo) || !b.consentimiento || typeof b.consentimiento !== "object")
+      if (!soloClavesPermitidas(b, CLAVES_CHECKOUT)) return responder({ error: "Invalid request" }, 400);
+      if (typeof b.plan_id !== "string" || b.plan_id.length > 60 || !["mensual", "anual"].includes(b.ciclo) || !esObjetoPlanoSeguro(b.consentimiento) || !soloClavesPermitidas(b.consentimiento, CLAVES_CONSENTIMIENTO))
         return responder({ error: "Invalid request" }, 400);
       if (b.oferta !== undefined && b.oferta !== null && ofertaId(b.oferta) === null) return responder({ error: "Invalid request" }, 400);
       const oferta = ofertaId(b.oferta);
@@ -249,6 +360,7 @@ export function crearHandlerPersona(op) {
       return responder({ url: s.url });
     } catch (e) {
       if (log) log("billing " + tipo + " failed: " + (e && e.message));
+      if (esTimeout(e)) return responder({ error: "Payments are taking too long right now. Try again in a moment." }, 504);
       return responder({ error: "Payments are not available right now. Try again in a few minutes." }, 502);
     }
   };
@@ -258,20 +370,24 @@ export function crearHandlerPersona(op) {
     el resumen (completarResumen) y para cancelar la suscripción cuando el servidor lo pide (reembolso total del periodo actual). */
 export function crearHandlerWebhook(op) {
   const { admin, secreto, stripeClave, fetcher, ahora, log } = op;
+  const baseCab = { "content-type": "application/json", "cache-control": "no-store", "x-content-type-options": "nosniff" };
   return async function (req) {
-    const responder = (x, status) => new Response(JSON.stringify(x), { status: status || 200, headers: { "content-type": "application/json" } });
-    if (req.method !== "POST") return responder({ error: "Method not allowed" }, 405);
+    const responder = (x, status, extra) => new Response(JSON.stringify(x), { status: status || 200, headers: extra ? Object.assign({}, baseCab, extra) : baseCab });
+    if (req.method !== "POST") return responder({ error: "Method not allowed" }, 405, { allow: "POST" });
     if (!secreto || !stripeClave) return responder({ error: "Webhook not configured" }, 503);
-    const cuerpo = await req.text();
+    const leido = await leerCuerpoAcotado(req, MAX_WEBHOOK_BYTES);
+    if (!leido.ok) return responder({ error: leido.error }, leido.status);
+    const cuerpo = leido.texto;
     const ok = await verificarFirma(cuerpo, req.headers.get("stripe-signature") || "", secreto, Math.floor((ahora ? ahora() : Date.now()) / 1000));
     if (!ok) return responder({ error: "Invalid signature" }, 400);
-    let ev; try { ev = JSON.parse(cuerpo); } catch (e) { return responder({ error: "Invalid JSON" }, 400); }
+    let ev; try { ev = parseJsonSeguro(cuerpo); } catch (e) { return responder({ error: "Invalid JSON" }, 400); }
+    if (!ev) return responder({ error: "Invalid JSON" }, 400);
     const resumen = resumirEvento(ev);
     if (!resumen) return responder({ recibido: true, accion: "ignorado" });
     // Lookups and the cancellation can fail for a moment: 500 and Stripe retries the event (the server answers a repeat with the
     // first result, so a pending cancellation is tried again).
     try { await completarResumen(resumen, fetcher, stripeClave); }
-    catch (e) { if (log) log("stripe event " + resumen.id + " lookup failed: " + (e && e.message)); return responder({ error: "Retry later" }, 500); }
+    catch (e) { if (log) log("stripe event " + resumen.id + " lookup failed: " + (e && e.message)); return responder({ error: "Retry later" }, esTimeout(e) ? 504 : 500); }
     const r = await admin.rpc("routero_stripe_evento", { p: resumen });
     if (r.error) {
       if (log) log("stripe event " + resumen.id + " failed: " + r.error.message);
@@ -281,7 +397,7 @@ export function crearHandlerWebhook(op) {
     const cancelar = r.data && id(r.data.cancelar, "sub_");
     if (cancelar) {
       try { await borrarEnStripe(fetcher, stripeClave, "subscriptions/" + cancelar); }
-      catch (e) { if (log) log("stripe event " + resumen.id + " cancel failed: " + (e && e.message)); return responder({ error: "Retry later" }, 500); }
+      catch (e) { if (log) log("stripe event " + resumen.id + " cancel failed: " + (e && e.message)); return responder({ error: "Retry later" }, esTimeout(e) ? 504 : 500); }
     }
     return responder(Object.assign({ recibido: true }, r.data));
   };

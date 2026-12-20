@@ -462,7 +462,7 @@
         LP.t("asis.g") +
         '</label><div class="fila" style="flex-wrap:nowrap"><input type="color" id="ce-c1p" value="' +
         esc(m.colorPrincipal || "#12263F") +
-        '" style="width:56px;min-height:44px;padding:2px" aria-label="' +
+        '" style="width:56px;height:var(--toque);min-height:var(--toque);padding:2px" aria-label="' +
         esc(LP.t("asis.pick1")) +
         '"><input id="ce-c1" value="' +
         esc(m.colorPrincipal || "#12263F") +
@@ -471,7 +471,7 @@
         LP.t("asis.h") +
         '</label><div class="fila" style="flex-wrap:nowrap"><input type="color" id="ce-c2p" value="' +
         esc(m.colorAcento || "#F0761E") +
-        '" style="width:56px;min-height:44px;padding:2px" aria-label="' +
+        '" style="width:56px;height:var(--toque);min-height:var(--toque);padding:2px" aria-label="' +
         esc(LP.t("asis.pick2")) +
         '"><input id="ce-c2" value="' +
         esc(m.colorAcento || "#F0761E") +
@@ -1515,10 +1515,17 @@
       el.querySelector("#cr-archivo").addEventListener("change", function (ev) {
         var f = ev.target.files && ev.target.files[0];
         if (!f) return;
+        if (f.size > U.MAX_JSON_RESPALDO_BYTES) {
+          ui.toast(LP.t("cfg.respaldoMax", { mb: Math.round(U.MAX_JSON_RESPALDO_BYTES / (1024 * 1024)) }), {
+            tipo: "peligro",
+            titulo: LP.t("cfg.45"),
+          });
+          return;
+        }
         U.leerArchivo(f).then(function (txt) {
           var o;
           try {
-            o = JSON.parse(txt);
+            o = U.leerJsonSeguro(txt);
           } catch (e) {
             ui.toast(LP.t("cfg.44"), { tipo: "peligro", titulo: LP.t("cfg.45") });
             return;

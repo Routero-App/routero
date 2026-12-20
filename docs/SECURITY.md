@@ -72,6 +72,8 @@ una persona no puede hacer; **quien decide es el servidor**.
    CI lo hace cumplir en todo lo que está en git: `app/herramientas/verificar-sin-secretos.js` (prueba `prueba_sin_secretos.js`)
    rechaza archivos `.env*` (menos `.env.example`), llaves y certificados, y valores con forma de secreto, sin mostrarlos. No mira
    el historial: eso lo cubre el escaneo de secretos de GitHub cuando Matías lo active.
+   Además, `.claude/settings.json` le niega a Claude leer `.env` y `privado/` y hacer `git push` a `prod` o forzado (barrera de
+   segundo nivel; la regla de `prod` en GitHub es la que bloquea de verdad).
 2. `service_role` y las claves `sb_secret_` nunca llegan al navegador ni a una variable de build.
 3. Toda regla de acceso se implementa en el servidor (RLS o función). Esconder un botón no es seguridad.
 4. Ningún cambio de Auth, roles, permisos, RLS, pagos, DNS o datos sin el OK de Matías (regla 6 de `AGENTS.md`).

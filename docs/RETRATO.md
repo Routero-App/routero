@@ -41,7 +41,7 @@ estricta, solo en línea, dinero en centavos, dos ramas).
 
 ## Configuración de Claude (lo que carga cada sesión)
 
-- En el repo: `CLAUDE.md` (1 línea) → `AGENTS.md` (~9 KB, ~2.300 tokens). No hay `.claude/` ni hooks en el repo.
+- En el repo: `CLAUDE.md` (1 línea) → `AGENTS.md` (~8,5 KB, ~2.100 tokens) y `.claude/settings.json` (solo `permissions.deny`: `.env`, `privado/`, push a `prod` o forzado). Sin hooks.
 - Fuera del repo (cuenta de claude.ai, no se cambia desde aquí): conectores y plugins de la cuenta (Notion, Supabase, Gmail ×2,
   Google Drive/Docs/Sheets/Calendar, Canva, Figma, Spotify, Apify, Netlify, Stripe…) y el plugin `agent-skills` (~40 skills).
   Es el mayor costo de contexto por sesión y solo Matías lo apaga.

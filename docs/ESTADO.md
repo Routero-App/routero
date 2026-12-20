@@ -21,6 +21,11 @@ el triaje de abajo decide qué entra.
 
 Detalle de cada sesión:
 
+- **Primer paso de la próxima sesión (5 min).** Probar `.claude/settings.json`: crear un `.env` falso (está en `.gitignore`) e
+  intentar leerlo con Read y con `cat .env`; intentar `git push --dry-run origin test:prod` y `git push --dry-run -f origin test`.
+  Los cuatro tienen que salir bloqueados por permisos. Anotar el resultado aquí y borrar el `.env` falso. Si alguno pasa, ajustar el
+  patrón y repetir.
+
 - **S1.** (a) Inventario de lo que carga cada sesión con tamaños reales; lista de conectores y plugins de la cuenta para que Matías
   apague los que no sirven a Routero. (b) Acortar `AGENTS.md` sin perder reglas (las de seguridad se quedan). (c) Propuesta de
   `.claude/settings.json` en el repo con `permissions.deny` para leer `.env*` y para `git push` a `prod`/force push, probada con un
@@ -103,10 +108,12 @@ Ahorro estimado si apagas lo propuesto: unos 10.000 tokens por sesión, antes de
 solo deja más espacio y menos herramientas que confundir. Se apaga en claude.ai → Settings → Connectors (y Plugins), y se vuelve a
 encender igual.
 
-Permisos de Claude en el repo (propuesta, **espera tu OK**): `.claude/settings.json` con `permissions.deny` para leer `.env`
-(`Read(./**/.env)`, `.env.local`, `.env.production`) y para `git push` a `prod` y con `--force`/`-f`. Es una barrera de
-segundo nivel: se puede rodear con otro comando, así que la regla dura de verdad es la de GitHub (punto 2 de abajo). Al aprobarla
-se escribe y se prueba en una sesión nueva intentando leer un `.env` falso y un push a `prod` en seco.
+Permisos de Claude en el repo (**aprobado por Matías el 20 dic**): `.claude/settings.json` con `permissions.deny` para leer
+`.env` (y `.env.local`, `.development`, `.production`, `.test`; `.env.example` sí se lee), `privado/`, `cat *.env`, y `git push`
+a `prod`, con `--force`/`-f` o con `+`. Es una barrera de segundo nivel: se puede rodear con otro comando, así que la regla dura de
+verdad es la de GitHub (punto 2 de "Esperando a Matías"). **Sin probar todavía:** los ajustes se cargan al abrir una sesión y la
+del 20 dic empezó antes de que existiera el archivo; `claude -p` no tiene sesión iniciada en el contenedor. La prueba es el primer
+paso de la próxima sesión (abajo). Revertir: borrar `.claude/settings.json` y hacer commit.
 
 Regla para lo que entre después: una skill, plugin o conector se queda solo si sirve a Routero al menos una vez por semana, viene
 de una fuente oficial revisada (hooks y scripts leídos) y su costo de contexto está anotado en esta tabla. Repetir esta revisión
@@ -124,7 +131,7 @@ una vez al mes o cuando se instale algo.
    `migrationNext`, `quitar-datos-la-popular`, `reorganizar-app`. GitHub → Branches → ícono de basurero en cada una. Hay respaldo
    en `patches/2026-12-17-ramas/` de los archivos del proyecto.
 4. **Conectores y plugins de la cuenta de claude.ai**: apagar lo que propone la tabla "Configuración de Claude".
-5. **OK para los permisos de Claude en el repo** (`.claude/settings.json`, propuesta arriba).
+5. ~~OK para los permisos de Claude en el repo~~: aprobado el 20 dic.
 6. Solo él: revisión legal de los textos del 7 dic con abogado (`patches/2026-12-19-legales-pendientes/` en los archivos del
    proyecto) y después `activar-legales.sql` en producción; DM a @agentdood; reconstruir las apps nativas contra producción
    (Codemagic).

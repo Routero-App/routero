@@ -7,7 +7,7 @@ evidencia, qué quedó esperando). Una sola sesión cambiando código a la vez; 
 Fuente de las ideas: [`prompts-routero.md`](prompts-routero.md) (20 prompts, P1–P20 en el orden del archivo). Son ideas, no tareas:
 el triaje de abajo decide qué entra.
 
-Última actualización: 20 dic 2026, después de S4: publicado en `prod` y cero con raya. **S1 a S4 hechas**: lo que queda espera a Matías o a una señal.
+Última actualización: 20 dic 2026, después de S4: publicado en `prod` (`8d71084`, con el cero con raya). **S1 a S4 hechas**: lo que queda espera a Matías o a una señal.
 
 ## Qué sigue (en este orden)
 
@@ -181,7 +181,7 @@ una vez al mes o cuando se instale algo.
 9. **Correo de confirmación de cuenta cae en spam** (Matías probó en producción el 20 dic; el de cambio de contraseña llega a
    la bandeja). Mismo remitente y SMTP, así que se cambió la plantilla: el 20 dic, con su "arregla la plantilla", "Confirm sign
    up" pasó de "Confirm your email address" sin nombre del producto a "Confirm your Routero account", con el mismo formato que
-   la de contraseña y la línea "si no fuiste tú, ignora este correo". Después, a pedido suyo, con identidad: logo (ícono de la app en `app.routerodispatch.com/iconos/icono-192.png`), colores de la marca y contacto (nombre, correo de soporte, teléfono, web; los mismos de `venta/config.json`). Texto completo en los archivos del proyecto, `correo/plantilla-confirmar-cuenta.md` (no en el repo: regla 9). **Falta:** que Matías pruebe un registro con un buzón nuevo.
+   la de contraseña y la línea "si no fuiste tú, ignora este correo". Después, a pedido suyo, con identidad: logo (ícono de la app en `app.routerodispatch.com/iconos/icono-192.png`), colores de la marca y contacto (nombre, correo de soporte, teléfono, web; los mismos de `venta/config.json`). El mismo diseño en las 6 plantillas de Auth (confirmar, invitar, enlace de entrada, cambio de correo, contraseña y código de reconfirmación), con "Routero" en cada asunto. Texto completo en los archivos del proyecto, `correo/` (no en el repo: regla 9). **Falta:** que Matías pruebe un registro con un buzón nuevo.
 
 10. ~~Search Console~~: Matías verificó el dominio el 20 dic (registro TXT en Cloudflare; no borrarlo). Sitemap enviado y aceptado el mismo día (Google descubrió 40 páginas). P19 espera 4 a 6 semanas de datos (hasta fines de enero 2027).
 11. ~~Cero con raya~~: hecho el 20 dic (Routero Mono, ver S4 punto 7).

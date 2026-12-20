@@ -7,7 +7,9 @@ or any other) and to everyone who delegates work to one. They take priority over
    tests, removed assertions, `@ts-ignore` / `eslint-disable`, lowered thresholds or stubbed logic. If a check fails, fix the cause
    or stop and report it.
 2. **CI is the gate, not the agent.** GitHub Actions decides. If CI is down, run the build and tests locally and include the output.
-3. **`prod` is protected.** Only Matias publishes to `prod`. All new work goes to `test`; only `prod` and `test` are kept.
+3. **`prod` is protected. No new branches, ever.** Only `prod` and `test` exist. All work goes to `test` and stays there until it
+   works; then it goes to `prod` only by Matias, or by Claude when Matias authorizes that push. Never create a branch, not even
+   for a pull request (decided 2026-12-20; GitHub rulesets enforce it).
 4. **Least privilege.** No new admin/owner/root accounts, keys or roles. No secrets in the repository or in frontend code.
 5. **"Done" requires proof:** what changed (files, branch, commit), evidence (build log, test output, screenshot or link), and
    anything skipped, worked around or untested, stated at the top.

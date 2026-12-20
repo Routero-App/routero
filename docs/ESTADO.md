@@ -122,11 +122,15 @@ una vez al mes o cuando se instale algo.
 
 ## Esperando a Matías
 
-0. **Acceso de Luis y Leo (S1b)**: plan aprobado el 20 dic (repo público por ahora; todos a `test`; a `prod` solo Matías y
-   Claude, con su autorización; Luis y Leo entran a Supabase y Cloudflare). Pasos exactos en el plan privado, sección
-   "Decisiones": 2FA obligatoria en `Routero-App`, Luis **Write** y Leo **Triage**, rulesets `prod` y `test` (punto 2),
-   `routero-pruebas` a una organización de Supabase aparte antes de invitar (hoy comparte organización Free con producción y el
-   rol Developer abarca las dos), Cloudflare solo **Workers Platform (Read-only)**. Claude verifica por API cuando esté.
+0. **Acceso de Luis y Leo (S1b)**, plan aprobado el 20 dic: repo público por ahora; todos a `test`; a `prod` solo Matías, o
+   Claude con su autorización; nunca ramas nuevas (regla 3 de `AGENTS.md`). Pasos en el plan privado, sección "Decisiones":
+   - 2FA obligatoria en la organización `Routero-App`: la hace Matías.
+   - Luis **Write**, Leo **Triage** y los 3 rulesets (`prod`: solo admin actualiza, sin borrar ni forzar; `test`: sin borrar ni
+     forzar; todas las ramas: no se crean ramas nuevas, solo admin): Matías dijo "ponlos". La API del proxy rechaza esas
+     escrituras (403), así que se hacen en el navegador con su sesión de GitHub. Estado al cerrar: ver "Hecho".
+   - **Mañana (21 dic):** Supabase: organización aparte para `routero-pruebas` y después invitar a Luis y Leo como Developer
+     (hoy pruebas comparte organización Free con producción y el rol abarca las dos).
+   - **Después:** Cloudflare, rol **Workers Platform (Read-only)**.
 1. ~~Escaneo de secretos y protección al hacer push~~: Matías los activó el 20 dic; verificado por API (`enabled` los dos).
 2. **Regla de `prod`** (sigue sin protección, verificado hoy): Settings → Rules → Rulesets → New branch ruleset → nombre `prod` →
    Enforcement: Active → Target: Include by pattern `prod` → marcar "Restrict updates", "Restrict deletions" y "Block force pushes" → Bypass list: solo Matías → Create.

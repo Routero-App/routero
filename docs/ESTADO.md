@@ -7,7 +7,7 @@ evidencia, qué quedó esperando). Una sola sesión cambiando código a la vez; 
 Fuente de las ideas: [`prompts-routero.md`](prompts-routero.md) (20 prompts, P1–P20 en el orden del archivo). Son ideas, no tareas:
 el triaje de abajo decide qué entra.
 
-Última actualización: 20 dic 2026, prueba de `.claude/settings.json` y sesión S1b (acceso de desarrollador, plan).
+Última actualización: 20 dic 2026, sesión S2 parte 1 (Borrar todo, recorridos inestables, doble envío).
 
 ## Qué sigue (en este orden)
 
@@ -28,12 +28,10 @@ Detalle de cada sesión:
   `.claude/settings.json` en el repo con `permissions.deny` para leer `.env*` y para `git push` a `prod`/force push, probada con un
   intento seguro. Se escribe y se prueba solo después del OK de Matías (es un cambio de permisos). (d) P4/P5: veredicto ya tomado
   abajo; solo se revisa si `agent-skills` se queda o se va. Nada de terceros entra sin verificar fuente, hooks y costo.
-- **S2.** Las 14 acciones de P11 en `test` con usuarios falsos, empezando por: doble clic y botón atrás en confirmar venta y en
-  registrar cobro (innegociable 4), sin red a mitad de un guardado, dos sesiones a la vez, zona horaria (Tokio y UTC−8 cerca de
-  medianoche: "ventas de hoy", rutas del día), borrar cuenta y volver con el mismo correo. Cada falla grave con su prueba
-  automática. Viajan con ella: retirar "Borrar todo" (decidido el 18 dic, `PRD.md` §5), los recorridos inestables `e2e_marca`
-  paso 7 y `e2e_pos` "cliente nuevo desde el POS" con `--trabajadores 4`, y la política de Storage que no mira la extensión del
-  archivo (pendiente de la auditoría del 9 dic).
+- **S2 parte 1 hecha** (ver "Hecho"). **S2 parte 2, lo próximo:** el resto de P11 con usuarios falsos: sin red a mitad de un
+  guardado, dos sesiones a la vez, borrar cuenta y volver con el mismo correo (en `routero-pruebas`), y zona horaria cerca de
+  medianoche en rutas y "ventas de hoy" (Tokio y UTC−8). Cada falla grave con su prueba automática. `e2e_marca` paso 7 sigue
+  vigilado: no se reprodujo en 52 corridas; si vuelve a fallar, la prueba ahora dice si el texto escrito cayó en otro campo.
 - **S3.** Correo transaccional (confirmación, recuperación, invitación) llegando a bandeja y no a spam desde el SMTP actual;
   medición sin scripts de terceros (la web no lleva JavaScript por decisión): analítica de la zona en Cloudflare + embudo desde la
   propia base (`herramientas/resumen-pruebas.js`); pasos para conectar Search Console; convertir
@@ -88,6 +86,10 @@ eran la misma interfaz: tres ya están hechos o no aplican, queda solo P13 (S4).
 | 2026-12-20 | S1     | Inventario de lo que carga cada sesión (abajo, "Configuración de Claude")                                                                                                                                                    | —                                                                                                                                                                                           |
 | 2026-12-20 | —      | Prueba de las reglas `deny` de `.claude/settings.json`: no se cargan en sesiones de la nube (arrancan fuera del repo). Sin cambio de patrón                                                                                  | 4 intentos seguros, los 4 pasaron; `.env` falso borrado                                                                                                                                     |
 | 2026-12-20 | S1b    | Acceso de desarrollador (P10): tabla de acceso mínimo, desarrollo sin datos reales, secretos por nombre, protecciones que faltan, registros, salida en 10 min y chequeo de 15 min. Solo lectura: no se cambió ningún permiso | Archivo privado `acceso-desarrolladores/plan-acceso-luis-leo-2026-12-20.md` en los archivos del proyecto (no en el repo, que es público). API: `prod` sin protección, 0 rulesets, 0 equipos |
+| 2026-12-20 | S2     | Retirado "Borrar todo" (botón, permiso `config:borrar` en cliente y servidor, textos y pruebas); migración `20261220000100` aplicada en `routero-pruebas`                                                                    | `9fac0bc`, CI verde; catálogo 35 permisos y 0 perfiles con `config:borrar` en pruebas; prueba SQL nueva                                                                                     |
+| 2026-12-20 | S2     | Storage: nombres de foto con doble o mala extensión (`.png.php`, `.svg`, `.html`, `.PNG`) rechazados; la regla ya existía, ahora tiene prueba                                                                                | `beb794d`; suite SQL en PostgreSQL local, 2 veces                                                                                                                                           |
+| 2026-12-20 | S2     | Causa del recorrido inestable `e2e_pos`: el diálogo enfocaba su primer campo con 50 ms de retraso y, con el equipo cargado, el teléfono caía en Nombre. Ahora enfoca al abrir                                                | `beb794d`; falla 1 de 8 antes, 22 de 22 con 4 en paralelo después; prueba nueva en rojo con el código viejo                                                                                 |
+| 2026-12-20 | S2     | Doble envío: un botón de diálogo que espera al servidor (p. ej. guardar cliente nuevo) se podía tocar dos veces. Ahora queda deshabilitado hasta que responde                                                                | `85874eb`; `e2e_movimiento` en rojo antes; doble clic en cobrar y en guardar venta = 1 cada uno; Atrás tras vender no guarda nada                                                           |
 
 ## Configuración de Claude (inventario S1, 20 dic 2026)
 
@@ -143,6 +145,11 @@ una vez al mes o cuando se instale algo.
 6. Solo él: revisión legal de los textos del 7 dic con abogado (`patches/2026-12-19-legales-pendientes/` en los archivos del
    proyecto) y después `activar-legales.sql` en producción; DM a @agentdood; reconstruir las apps nativas contra producción
    (Codemagic).
+
+7. Cuando autorice el próximo paso a `prod`: aplicar la migración `20261220000100_routero_sin_borrar_todo.sql` en
+   `routero-produccion` en el mismo momento (Claude la aplica con su OK).
+8. Pregunta: los permisos cuentan "hoy" con el día de la empresa (`zona_horaria`), pero reportes y rutas usan el día del teléfono.
+   Solo difieren si el teléfono está en otra zona. ¿Se deja así o "hoy" es siempre el de la empresa?
 
 ## Descartado y por qué
 

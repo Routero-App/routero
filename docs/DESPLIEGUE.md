@@ -155,5 +155,5 @@ La web de venta no lleva JavaScript (decisión de producto), así que no se usa 
 
 1. https://search.google.com/search-console → Agregar propiedad → **Dominio** → `routerodispatch.com`.
 2. Google muestra un registro TXT. En Cloudflare → DNS → Records → Add record: tipo `TXT`, nombre `@`, contenido el que dio Google.
-3. Volver a Search Console → Verificar. Después: Sitemaps → enviar `https://routerodispatch.com/sitemap.xml`.
+3. Volver a Search Console → Verificar. Después: Sitemaps → enviar la dirección **completa** `https://routerodispatch.com/sitemap.xml` (en una propiedad de Dominio, solo `sitemap.xml` da "Invalid sitemap address").
 4. Esperar 4 a 6 semanas de datos antes de P19 (preguntas largas para SEO, `docs/ESTADO.md`).

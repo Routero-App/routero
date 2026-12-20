@@ -28,7 +28,7 @@ venta/
                        Si falta node_modules, ejecuta `npm ci` solo (Cloudflare corre node herramientas/build-pages.js venta, que no lo instala).
   i18n/en.json es.json Diccionarios propios de la web (no usa los de la app); el armado falla si no tienen las mismas claves
   public/css/sitio.css Estilos (fuentes propias, sin recursos externos)
-  public/fonts/        Bricolage Grotesque e IBM Plex Mono (licencia OFL, con sus licencias)
+  public/fonts/        Bricolage Grotesque y Routero Mono (recorte de IBM Plex Mono con cero con raya; licencia OFL)
   public/img/          Capturas (app-*-en/es.webp), og.png, favicon.ico
   datos/planes.json    Planes y precios GENERADOS del esquema consolidado (`supabase/migrations/20261125000500_routero_esquema.sql`; no editar a mano)
   herramientas/        generar-planes.js, capturas.mts, og.py

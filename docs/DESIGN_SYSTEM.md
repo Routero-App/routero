@@ -27,7 +27,7 @@ derivados con contraste AA y no toca ninguna variable si la empresa usa los de f
 ### Tipografía
 
 - Texto: pila del sistema (`--fuente`: `-apple-system, "Segoe UI", Roboto…`).
-- Títulos: **Bricolage Grotesque** (`--fuente-titulo`), números y códigos: **IBM Plex Mono** (`--fuente-mono`). Las dos se sirven
+- Títulos: **Bricolage Grotesque** (`--fuente-titulo`), números y códigos: **Routero Mono** (`--fuente-mono`), un recorte de IBM Plex Mono 2.5.0 (paquete oficial `@ibm/plex-mono`) con el **cero con raya** fijo (U+0030 dibuja `zero.alt01`), para que 0 y O no se confundan. Lleva otro nombre porque la licencia OFL reserva "Plex" para la fuente sin cambios. Las dos se sirven
   desde `app/public/fonts/` (licencia OFL); no hay fuentes de internet.
 - Tamaños: en `rem`, sin escala con nombre. Los más usados: `0.75`, `0.8125`, `0.875`, `0.9375`, `1.0625`, `1.25rem`.
 
@@ -77,7 +77,7 @@ No hay componentes React en el navegador: los "componentes" son **clases CSS** m
 ## 3. Web de venta (`venta/public/css/sitio.css`)
 
 Paleta propia, más de marketing: `--tinta #112b46`, azul `#174cdb` (la variable se llama `--verde`), acento lima `#c9f36b`,
-turquesa `#19b8aa`, `--menta #e7f6f4`. Fuente principal Bricolage Grotesque; mono IBM Plex Mono. Ancho máximo `71rem`. Sin
+turquesa `#19b8aa`, `--menta #e7f6f4`. Fuente principal Bricolage Grotesque; mono Routero Mono (la misma de la app). Ancho máximo `71rem`. Sin
 JavaScript: todo estado visual es CSS.
 
 ## 4. Accesibilidad (parte del sistema, no un extra)
@@ -102,8 +102,7 @@ JavaScript: todo estado visual es CSS.
 - Halo de foco de los campos: `0 0 0 3px var(--acento-suave)`, además del anillo global `--foco` de `accesibilidad.css`.
 - Nombres de clase únicos: `.pos` es el diseño del punto de venta, así que un modificador no puede llamarse `.pos` (el
   indicador del panel usa `.dash-delta-sube` / `.dash-delta-baja`). `e2e_accesibilidad` verifica que nada se sale de su tarjeta.
-- Códigos y números en `--fuente-mono`. Plex Mono de `app/public/fonts/` no trae el cero con raya: distinguir 0 de O necesita
-  otro recorte de la fuente (pendiente de Matías).
+- Códigos y números en `--fuente-mono` (Routero Mono, cero con raya). Mismos caracteres que el recorte anterior (229).
 
 ## 6. Movimiento
 

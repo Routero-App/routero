@@ -7,7 +7,7 @@ evidencia, qué quedó esperando). Una sola sesión cambiando código a la vez; 
 Fuente de las ideas: [`prompts-routero.md`](prompts-routero.md) (20 prompts, P1–P20 en el orden del archivo). Son ideas, no tareas:
 el triaje de abajo decide qué entra.
 
-Última actualización: 20 dic 2026, sesión S4 (pulido de interfaz). **S1 a S4 hechas**: lo que queda espera a Matías o a una señal.
+Última actualización: 20 dic 2026, después de S4: publicado en `prod` y cero con raya. **S1 a S4 hechas**: lo que queda espera a Matías o a una señal.
 
 ## Qué sigue (en este orden)
 
@@ -171,21 +171,20 @@ una vez al mes o cuando se instale algo.
    proyecto) y después `activar-legales.sql` en producción; DM a @agentdood; reconstruir las apps nativas contra producción
    (Codemagic).
 
-7. Cuando autorice el próximo paso a `prod`: aplicar la migración `20261220000100_routero_sin_borrar_todo.sql` en
-   `routero-produccion` en el mismo momento (Claude la aplica con su OK).
+7. ~~Migración `20261220000100` en producción~~: Matías dijo "publica" el 20 dic; `prod` = `c8dd7af` y la migración aplicada en
+   `routero-produccion` (35 permisos, 0 perfiles con `config:borrar`).
+
 8. ~~Qué es "hoy"~~: Matías, 20 dic: "hoy es el día calendario" (de 00:00 a 23:59, no un día de trabajo ni de ruta). Se
    deja como está: permisos con la fecha de la empresa, reportes y rutas con la del teléfono; solo difieren si el teléfono
    está en otra zona horaria.
 
-9. **Correo a la bandeja, no a spam** (solo él, necesita buzones reales): crear una cuenta de prueba en la app con un Outlook o
-   Yahoo propio y pedir "olvidé mi contraseña"; mirar si los dos correos llegan a Entrada o a Spam. Hoy salen de
-   `routero.support@gmail.com` por el SMTP de Gmail, que firma por Google (bien para spam) pero tiene un tope diario de envíos (cientos de correos al
-   día, no miles) y muestra un remitente Gmail. Pasar a un remitente `@routerodispatch.com` es un servicio nuevo + DNS: solo si él lo pide.
-   Y una pregunta: ¿las plantillas de correo de Supabase Auth están personalizadas o siguen las de fábrica, en inglés?
-10. **Search Console**: los 4 pasos de `DESPLIEGUE.md` §7 (registro TXT en Cloudflare).
-11. **Cero con raya** (P13 punto 7): hoy el 0 y la O se parecen en los títulos y casi nada en los códigos (Plex Mono). Para que
-    se distingan del todo hace falta otro recorte de la fuente con el cero con raya (es un archivo nuevo en `app/public/fonts/`,
-    licencia OFL, sin servidor externo). ¿Lo agrego o se deja así?
+9. **Correo de confirmación de cuenta cae en spam** (Matías probó en producción el 20 dic): el de cambio de contraseña llega a
+   la bandeja, el de confirmar la cuenta va a spam. Salen del mismo remitente y SMTP, así que la diferencia es la plantilla
+   (asunto, texto y enlace). Siguiente paso: revisar y reescribir la plantilla "Confirm signup" de Supabase Auth (Auth →
+   Email Templates); es un ajuste de Auth, se hace con el OK de Matías.
+
+10. **Search Console**: los 4 pasos de `DESPLIEGUE.md` §7 (registro TXT en Cloudflare). Pasos enviados a Matías el 20 dic.
+11. ~~Cero con raya~~: hecho el 20 dic (Routero Mono, ver S4 punto 7).
 
 ## Descartado y por qué
 

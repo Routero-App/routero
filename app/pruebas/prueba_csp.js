@@ -413,7 +413,7 @@ assert.deepEqual(
   V.revisarSitio(
     sitio(function (w) {
       w("fonts/bricolage-grotesque-latin-wght-normal.woff2", "x");
-      w("fonts/ibm-plex-mono-latin-400-normal.woff2", "x");
+      w("fonts/routero-mono-latin-400-normal.woff2", "x");
       w("fonts/LICENSE-bricolage-grotesque.txt", "OFL");
       w("fonts/LICENSE-ibm-plex-mono.txt", "OFL");
     })

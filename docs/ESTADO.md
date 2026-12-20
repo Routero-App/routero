@@ -125,19 +125,18 @@ una vez al mes o cuando se instale algo.
 0. **Acceso de Luis y Leo (S1b)**, plan aprobado el 20 dic: repo público por ahora; todos a `test`; a `prod` solo Matías, o
    Claude con su autorización; nunca ramas nuevas (regla 3 de `AGENTS.md`). Pasos en el plan privado, sección "Decisiones":
    - 2FA obligatoria en la organización `Routero-App`: la hace Matías.
-   - Luis **Write**, Leo **Triage** y los 3 rulesets (`prod`: solo admin actualiza, sin borrar ni forzar; `test`: sin borrar ni
-     forzar; todas las ramas: no se crean ramas nuevas, solo admin): Matías dijo "ponlos". La API del proxy rechaza esas
-     escrituras (403), así que se hacen en el navegador con su sesión de GitHub. Estado al cerrar: ver "Hecho".
+   - Hecho el 20 dic (Claude, en el Chrome de Matías, con su "ponlos"): Leo (`sornerito`) de Maintain a **Triage**; rulesets
+     `prod` (solo actualizan Organization admin, que hoy es solo Matías, y la app Claude; sin borrar ni forzar), `test` (sin
+     borrar ni forzar, sin bypass) y `sin-ramas-nuevas` (todas las ramas: crear solo Organization admin). Verificado por API.
+   - **Falta saber quién es Luis**: la lista real no coincide con "dos Admin". Admin: `frywl` (miembro), `viewingbonsai07`
+     (colaborador externo) y `VBonsai7`; Maintain: `Jayco29` (externo). Matías dice cuál es Luis (→ Write) y qué hacer con el resto.
    - **Mañana (21 dic):** Supabase: organización aparte para `routero-pruebas` y después invitar a Luis y Leo como Developer
      (hoy pruebas comparte organización Free con producción y el rol abarca las dos).
    - **Después:** Cloudflare, rol **Workers Platform (Read-only)**.
 1. ~~Escaneo de secretos y protección al hacer push~~: Matías los activó el 20 dic; verificado por API (`enabled` los dos).
-2. **Regla de `prod`** (sigue sin protección, verificado hoy): Settings → Rules → Rulesets → New branch ruleset → nombre `prod` →
-   Enforcement: Active → Target: Include by pattern `prod` → marcar "Restrict updates", "Restrict deletions" y "Block force pushes" → Bypass list: solo Matías → Create.
-   Otro igual para `test` sin "Restrict updates". Con Luis y Leo como Admin, un ruleset no los frena: va después del punto 0.
-3. **Borrar las 6 ramas viejas** (siguen ahí): `arreglos-errores-discord`, `arreglos-samuel-dic16`, `inicio-vendedor-solo-hoy`,
-   `migrationNext`, `quitar-datos-la-popular`, `reorganizar-app`. GitHub → Branches → ícono de basurero en cada una. Hay respaldo
-   en `patches/2026-12-17-ramas/` de los archivos del proyecto.
+2. ~~Regla de `prod`~~: hecha el 20 dic (rulesets `prod`, `test`, `sin-ramas-nuevas`; ver punto 0). Un Admin del repo no la salta,
+   pero sí puede editarla o borrarla: por eso nadie más que Matías debe quedar Admin.
+3. ~~Borrar las 6 ramas viejas~~: el 20 dic la API ya muestra solo `prod` y `test`.
 4. **Conectores y plugins de la cuenta de claude.ai**: apagar lo que propone la tabla "Configuración de Claude".
 5. ~~OK para los permisos de Claude en el repo~~: aprobado el 20 dic.
 6. Solo él: revisión legal de los textos del 7 dic con abogado (`patches/2026-12-19-legales-pendientes/` en los archivos del

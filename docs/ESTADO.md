@@ -7,24 +7,21 @@ evidencia, qué quedó esperando). Una sola sesión cambiando código a la vez; 
 Fuente de las ideas: [`prompts-routero.md`](prompts-routero.md) (20 prompts, P1–P20 en el orden del archivo). Son ideas, no tareas:
 el triaje de abajo decide qué entra.
 
-Última actualización: 20 dic 2026, sesión S1 (configuración).
+Última actualización: 20 dic 2026, prueba de `.claude/settings.json` y sesión S1b (acceso de desarrollador, plan).
 
 ## Qué sigue (en este orden)
 
-| #   | Sesión                                  | Prompts             | Por qué en este lugar                                                                                                                                                              | Esfuerzo |
-| --- | --------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| S1  | Configuración y reglas duras            | P2, P4, P5, P6      | Sostiene todo lo demás y abarata cada sesión siguiente. Permisos: primero plan, Matías aprueba (ver abajo)                                                                         | 1 corta  |
-| S1b | Acceso de desarrollador (Luis y Leo)    | P10                 | Los dos son **Admin** en GitHub (Matías, 20 dic): pueden cambiar ajustes, borrar `prod` y saltarse reglas. Va antes que el código. Solo lectura y plan; bajar roles lo hace Matías | 1 corta  |
-| S2  | Romper Routero (dinero, datos, cuentas) | P11 + resto de P9   | Lo que puede costar plata o datos va antes que lo cosmético. Incluye retirar "Borrar todo" y los 2 recorridos inestables                                                           | 2        |
-| S3  | Lanzamiento: lo aburrido que falta      | P12 (+ base de P19) | La web ya tiene 404, sitemap, robots, tarjeta social y 9 páginas de preguntas; faltan correos, medición y Search Console                                                           | 1        |
-| S4  | Pulido de interfaz                      | P13 (+ revisar P14) | Cosmético: después de S2. Teclado, teléfono de 360 px y movimiento reducido en todo lo que toque                                                                                   | 1        |
+| #   | Sesión                                  | Prompts             | Por qué en este lugar                                                                                                    | Esfuerzo |
+| --- | --------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------ | -------- |
+| S1  | Configuración y reglas duras            | P2, P4, P5, P6      | Sostiene todo lo demás y abarata cada sesión siguiente. Permisos: primero plan, Matías aprueba (ver abajo)               | 1 corta  |
+| S2  | Romper Routero (dinero, datos, cuentas) | P11 + resto de P9   | Lo que puede costar plata o datos va antes que lo cosmético. Incluye retirar "Borrar todo" y los 2 recorridos inestables | 2        |
+| S3  | Lanzamiento: lo aburrido que falta      | P12 (+ base de P19) | La web ya tiene 404, sitemap, robots, tarjeta social y 9 páginas de preguntas; faltan correos, medición y Search Console | 1        |
+| S4  | Pulido de interfaz                      | P13 (+ revisar P14) | Cosmético: después de S2. Teclado, teléfono de 360 px y movimiento reducido en todo lo que toque                         | 1        |
 
 Detalle de cada sesión:
 
-- **Primer paso de la próxima sesión (5 min).** Probar `.claude/settings.json`: crear un `.env` falso (está en `.gitignore`) e
-  intentar leerlo con Read y con `cat .env`; intentar `git push --dry-run origin test:prod` y `git push --dry-run -f origin test`.
-  Los cuatro tienen que salir bloqueados por permisos. Anotar el resultado aquí y borrar el `.env` falso. Si alguno pasa, ajustar el
-  patrón y repetir.
+- **S1b hecha (plan).** Queda esperando que Matías apruebe y aplique los cambios de acceso ("Esperando a Matías", punto 0).
+  Mientras Luis y Leo sigan como Admin, S2 puede empezar igual: no depende de esto.
 
 - **S1.** (a) Inventario de lo que carga cada sesión con tamaños reales; lista de conectores y plugins de la cuenta para que Matías
   apague los que no sirven a Routero. (b) Acortar `AGENTS.md` sin perder reglas (las de seguridad se quedan). (c) Propuesta de
@@ -48,7 +45,6 @@ Detalle de cada sesión:
 
 | Prompt                      | Señal que lo activa                                                                               |
 | --------------------------- | ------------------------------------------------------------------------------------------------- |
-| P10 Acceso de desarrollador | Matías decide invitar a alguien. Entonces va justo después de S1 (es solo lectura y plan)         |
 | P19 SEO de preguntas largas | 4–6 semanas de datos en Search Console (finales de enero 2027). Sin datos sería adivinar          |
 | P20 Documentos para cobrar  | El primer cliente fundador dice que sí. Solo 3 piezas: bienvenida, factura manual y recordatorios |
 | P3 Agentdood                | Matías pega los datos de conexión que le manda @agentdood por DM                                  |
@@ -67,7 +63,7 @@ Detalle de cada sesión:
 | P7  | Scripts deterministas     | Ya está hecho  | `8ae9529`: `verificar.js`, resumen de pruebas, capturas                                                    | —        |
 | P8  | Auditoría de las 14       | Ya está hecho  | 9 dic: 13/13 aplicables pasan; se repite contra producción antes de encender pagos                         | —        |
 | P9  | Corrige los hallazgos     | Casi hecho     | Turnstile y La Popular resueltos; queda la extensión de archivos en Storage → S2                           | S2       |
-| P10 | Acceso de desarrollador   | Después        | Solo cuando haya a quién invitar                                                                           | 1        |
+| P10 | Acceso de desarrollador   | Hecho (plan)   | S1b, 20 dic: Luis y Leo ya tienen acceso. Plan privado; los cambios los aprueba y hace Matías              | —        |
 | P11 | Romper Routero            | Aplica ahora   | S2. Toca dinero y datos: lo que más importa con clientes a punto de pagar                                  | S2       |
 | P12 | Listo para lanzar         | Aplica ahora   | S3. La mayoría ya está; faltan correo, medición y Search Console                                           | S3       |
 | P13 | 17 detalles de pulido     | Aplica después | S4. Cosmético, después de S2                                                                               | S4       |
@@ -84,12 +80,14 @@ eran la misma interfaz: tres ya están hechos o no aplican, queda solo P13 (S4).
 
 ## Hecho
 
-| Fecha      | Sesión | Qué                                                                                                                                                                                                                       | Evidencia                                                                                                                                       |
-| ---------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-20 | S0     | Retrato (`RETRATO.md`), triaje y este archivo; `prompts-routero.md` al repo                                                                                                                                               | este commit                                                                                                                                     |
-| 2026-12-20 | S0     | Regla dura de secretos en CI: `app/herramientas/verificar-sin-secretos.js` + `app/pruebas/prueba_sin_secretos.js` (6 pruebas). Rechaza archivos de credenciales y valores con forma de secreto en todo lo que está en git | Probada con un `.env.local` y una clave falsa de Stripe agregados a git a propósito: 2 hallazgos, salida 1, sin mostrar valores; después limpio |
-| 2026-12-20 | S1     | `AGENTS.md` más corto sin perder reglas (8,9 → 8,5 KB): el detalle de la regla 9 vive en `verificar-sin-html.js` y la lista de scripts en `herramientas/LEEME.md`                                                         | `node herramientas/verificar.js`                                                                                                                |
-| 2026-12-20 | S1     | Inventario de lo que carga cada sesión (abajo, "Configuración de Claude")                                                                                                                                                 | —                                                                                                                                               |
+| Fecha      | Sesión | Qué                                                                                                                                                                                                                          | Evidencia                                                                                                                                                                                   |
+| ---------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-20 | S0     | Retrato (`RETRATO.md`), triaje y este archivo; `prompts-routero.md` al repo                                                                                                                                                  | este commit                                                                                                                                                                                 |
+| 2026-12-20 | S0     | Regla dura de secretos en CI: `app/herramientas/verificar-sin-secretos.js` + `app/pruebas/prueba_sin_secretos.js` (6 pruebas). Rechaza archivos de credenciales y valores con forma de secreto en todo lo que está en git    | Probada con un `.env.local` y una clave falsa de Stripe agregados a git a propósito: 2 hallazgos, salida 1, sin mostrar valores; después limpio                                             |
+| 2026-12-20 | S1     | `AGENTS.md` más corto sin perder reglas (8,9 → 8,5 KB): el detalle de la regla 9 vive en `verificar-sin-html.js` y la lista de scripts en `herramientas/LEEME.md`                                                            | `node herramientas/verificar.js`                                                                                                                                                            |
+| 2026-12-20 | S1     | Inventario de lo que carga cada sesión (abajo, "Configuración de Claude")                                                                                                                                                    | —                                                                                                                                                                                           |
+| 2026-12-20 | —      | Prueba de las reglas `deny` de `.claude/settings.json`: no se cargan en sesiones de la nube (arrancan fuera del repo). Sin cambio de patrón                                                                                  | 4 intentos seguros, los 4 pasaron; `.env` falso borrado                                                                                                                                     |
+| 2026-12-20 | S1b    | Acceso de desarrollador (P10): tabla de acceso mínimo, desarrollo sin datos reales, secretos por nombre, protecciones que faltan, registros, salida en 10 min y chequeo de 15 min. Solo lectura: no se cambió ningún permiso | Archivo privado `acceso-desarrolladores/plan-acceso-luis-leo-2026-12-20.md` en los archivos del proyecto (no en el repo, que es público). API: `prod` sin protección, 0 rulesets, 0 equipos |
 
 ## Configuración de Claude (inventario S1, 20 dic 2026)
 
@@ -111,9 +109,12 @@ encender igual.
 Permisos de Claude en el repo (**aprobado por Matías el 20 dic**): `.claude/settings.json` con `permissions.deny` para leer
 `.env` (y `.env.local`, `.development`, `.production`, `.test`; `.env.example` sí se lee), `privado/`, `cat *.env`, y `git push`
 a `prod`, con `--force`/`-f` o con `+`. Es una barrera de segundo nivel: se puede rodear con otro comando, así que la regla dura de
-verdad es la de GitHub (punto 2 de "Esperando a Matías"). **Sin probar todavía:** los ajustes se cargan al abrir una sesión y la
-del 20 dic empezó antes de que existiera el archivo; `claude -p` no tiene sesión iniciada en el contenedor. La prueba es el primer
-paso de la próxima sesión (abajo). Revertir: borrar `.claude/settings.json` y hacer commit.
+verdad es la de GitHub (punto 2 de "Esperando a Matías"). **Probado el 20 dic (sesión nueva): no bloquea nada en
+las sesiones de la nube.** Con un `.env` falso, Read y `cat .env` lo leyeron, y `git push --dry-run origin test:prod` y
+`git push --dry-run -f origin test` corrieron (dry-run: no cambian nada). La causa no es el patrón: esas sesiones arrancan en
+`/home/user` y clonan el repo después, así que el `.claude/settings.json` del repo nunca se carga. Sirve para quien abra `claude`
+en la raíz de su clon (Luis, Leo, Matías en el PC); ahí falta probarlo una vez. Por eso la barrera real de `prod` es el ruleset de
+GitHub. Revertir: borrar `.claude/settings.json` y hacer commit.
 
 Regla para lo que entre después: una skill, plugin o conector se queda solo si sirve a Routero al menos una vez por semana, viene
 de una fuente oficial revisada (hooks y scripts leídos) y su costo de contexto está anotado en esta tabla. Repetir esta revisión
@@ -121,9 +122,12 @@ una vez al mes o cuando se instale algo.
 
 ## Esperando a Matías
 
+0. **Acceso de Luis y Leo (S1b)**: aprobar el plan privado y aplicarlo. Lo mínimo: Luis de Admin a **Write**, Leo de Admin a
+   **Triage** (o quitarlo: el repo es público), 2FA obligatorio en la organización `Routero-App`, y los rulesets del punto 2.
 1. ~~Escaneo de secretos y protección al hacer push~~: Matías los activó el 20 dic; verificado por API (`enabled` los dos).
 2. **Regla de `prod`** (sigue sin protección, verificado hoy): Settings → Rules → Rulesets → New branch ruleset → nombre `prod` →
-   Enforcement: Active → Target: Include by pattern `prod` → marcar "Restrict deletions" y "Block force pushes" → Create.
+   Enforcement: Active → Target: Include by pattern `prod` → marcar "Restrict updates", "Restrict deletions" y "Block force pushes" → Bypass list: solo Matías → Create.
+   Otro igual para `test` sin "Restrict updates". Con Luis y Leo como Admin, un ruleset no los frena: va después del punto 0.
 3. **Borrar las 6 ramas viejas** (siguen ahí): `arreglos-errores-discord`, `arreglos-samuel-dic16`, `inicio-vendedor-solo-hoy`,
    `migrationNext`, `quitar-datos-la-popular`, `reorganizar-app`. GitHub → Branches → ícono de basurero en cada una. Hay respaldo
    en `patches/2026-12-17-ramas/` de los archivos del proyecto.

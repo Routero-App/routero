@@ -65,6 +65,12 @@ body {
   margin: 0;
   height: 100%;
 }
+/* Old iPads and impatient fingers: two quick taps on a button must never zoom the page. `manipulation` turns off only the
+   double-tap zoom (and its tap delay); pinch-to-zoom keeps working for people who need it (WCAG 1.4.4). Signature canvas
+   (.firma-lienzo) still uses `none`. */
+html {
+  touch-action: manipulation;
+}
 body {
   display: block;
   font-family: var(--fuente);

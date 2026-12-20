@@ -183,7 +183,7 @@ una vez al mes o cuando se instale algo.
    (asunto, texto y enlace). Siguiente paso: revisar y reescribir la plantilla "Confirm signup" de Supabase Auth (Auth →
    Email Templates); es un ajuste de Auth, se hace con el OK de Matías.
 
-10. ~~Search Console~~: Matías verificó el dominio el 20 dic (registro TXT en Cloudflare; no borrarlo). Falta solo enviar `sitemap.xml`. P19 espera 4 a 6 semanas de datos (hasta fines de enero 2027).
+10. ~~Search Console~~: Matías verificó el dominio el 20 dic (registro TXT en Cloudflare; no borrarlo). Sitemap enviado y aceptado el mismo día (Google descubrió 40 páginas). P19 espera 4 a 6 semanas de datos (hasta fines de enero 2027).
 11. ~~Cero con raya~~: hecho el 20 dic (Routero Mono, ver S4 punto 7).
 
 ## Descartado y por qué

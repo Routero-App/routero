@@ -569,6 +569,12 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     await pg.waitForSelector("#bc-nuevo");
     await pg.click("#bc-nuevo");
     await pg.waitForSelector("#cf-nombre");
+    // the first field has the focus as soon as the dialog is there, and a field the person picks keeps it (a late autofocus
+    // once moved the cursor back to Name under load, and the phone number ended up in the name)
+    assert.equal(await pg.evaluate(() => document.activeElement?.id), "cf-nombre");
+    await pg.focus("#cf-telefono");
+    await pg.waitForTimeout(150);
+    assert.equal(await pg.evaluate(() => document.activeElement?.id), "cf-telefono");
     await pg.fill("#cf-nombre", "Cliente de Prueba POS");
     await pg.fill("#cf-direccion", "1 Test St");
     await pg.fill("#cf-telefono", "(555) 010-0199");
@@ -576,40 +582,10 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     await pg.waitForSelector("#cf-nombre", { state: "detached" });
     // the draft is saved in the background: wait until it names the new customer instead of a fixed pause (300 ms was not
     // always enough on a slower CI runner)
-    try {
-      await pg.waitForFunction((n) => {
-        const d = LP.datos.meta("borradorPOS");
-        return !!(d && d.clienteId && LP.datos.cliente(d.clienteId) && LP.datos.cliente(d.clienteId).nombre === n);
-      }, "Cliente de Prueba POS");
-    } catch (e) {
-      // intermittent on CI only (2026-12-01, CI run 46807570466; never reproduced locally, also under load): print the state the
-      // check could not see, then fail as before
-      console.log(
-        "    DIAGNOSTIC (new customer from the POS):",
-        await pg.evaluate(
-          (n) => ({
-            borrador: ((d: any) => d && { clienteId: d.clienteId, lineas: d.lineas.length })(
-              LP.datos.meta("borradorPOS")
-            ),
-            clientes: LP.datos.clientes().length,
-            conEseNombre: LP.datos
-              .clientes()
-              .filter((c: any) => c.nombre === n)
-              .map((c: any) => c.id),
-            posCliente: (document.getElementById("pos-cliente") || { innerText: null }).innerText || null,
-            ruta: location.hash,
-            modales: [...document.querySelectorAll<HTMLElement>(".modal h2, .modal-titulo")].map((h) => h.innerText),
-            toasts: [...document.querySelectorAll<HTMLElement>("#toasts > *")].map((t) => t.innerText),
-          }),
-          "Cliente de Prueba POS"
-        ),
-        "| errors so far:",
-        errores.slice(-5),
-        "| customers before:",
-        antes
-      );
-      throw e;
-    }
+    await pg.waitForFunction((n) => {
+      const d = LP.datos.meta("borradorPOS");
+      return !!(d && d.clienteId && LP.datos.cliente(d.clienteId) && LP.datos.cliente(d.clienteId).nombre === n);
+    }, "Cliente de Prueba POS");
     const d = await borrador(pg);
     assert.equal(await pg.evaluate(() => LP.datos.clientes().length), antes + 1);
     assert.ok(
@@ -617,7 +593,9 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
         d["lineas"].length === 1
     );
     assert.ok((await pg.innerText("#pos-cliente")).includes("Cliente de Prueba POS"));
-    paso("New customer from the POS picker: becomes the ticket's customer and the cart (1 line) is untouched");
+    paso(
+      "New customer from the POS picker: Name has the focus at once and a field picked keeps it; becomes the ticket's customer and the cart (1 line) is untouched"
+    );
     await pg.click("#pos-btn-cliente");
     await pg.waitForSelector("#bc-nuevo");
     await pg.click("#bc-nuevo");

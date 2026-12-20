@@ -552,15 +552,10 @@ LP.ui = (function () {
       } else if (r !== false) api.cerrar();
     });
     if (op.alMontar) op.alMontar(api.el, api);
+    // focus now, not on a timer: a late focus() would pull the cursor back to this field while the person (or a slow
+    // device catching up) is already typing in another one
     var primero = api.el.querySelector("[data-autofocus]");
-    if (primero)
-      setTimeout(function () {
-        try {
-          primero.focus();
-        } catch (e) {
-          /* nada */
-        }
-      }, 50);
+    if (primero) primero.focus();
     return api;
   }
   function cerrarModales() {

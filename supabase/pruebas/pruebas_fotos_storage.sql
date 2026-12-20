@@ -30,6 +30,11 @@ select set_config('request.jwt.claim.sub','a9000000-0000-4000-8000-000000000001'
 insert into storage.objects(bucket_id,name) values ('routero-fotos',pg_temp.foto(1));
 select pg_temp.falla(format('insert into storage.objects(bucket_id,name) values (%L,%L)', 'routero-fotos',pg_temp.foto(2)), '42501');
 select pg_temp.falla(format('insert into storage.objects(bucket_id,name) values (%L,%L)', 'routero-fotos',pg_temp.foto(1)||'/../x.png'), '42501');
+-- Dangerous file names (audit test 12, 2026-12-09): only <uuid>.webp|jpeg|png is accepted, never a double extension, a script or SVG.
+select pg_temp.falla(format('insert into storage.objects(bucket_id,name) values (%L,%L)', 'routero-fotos',
+  'e9000000-0000-4000-8000-000000000001/productos/b9000000-0000-4000-8000-000000000001/'||n), '42501')
+from unnest(array['selfie.jpg.php','a9000000-0000-4000-8000-000000000001.png.php','a9000000-0000-4000-8000-000000000001.php',
+  'a9000000-0000-4000-8000-000000000001.svg','a9000000-0000-4000-8000-000000000001.html','a9000000-0000-4000-8000-000000000001.PNG']) n;
 do $$
 declare r jsonb; e uuid := 'e9000000-0000-4000-8000-000000000001'; p uuid := 'b9000000-0000-4000-8000-000000000001';
 begin

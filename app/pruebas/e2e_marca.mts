@@ -167,6 +167,8 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   await pg.fill("#ce-c2", "#E63946");
   await expect(pg.locator(".barra")).toHaveCSS("background-color", "rgb(29, 53, 87)");
   await pg.fill("#ce-corto", "Sol");
+  // CI twice saved the full name here (2026-12-20); if the typed text went to another field, say so here instead of later
+  await expect(pg.locator("#ce-corto")).toHaveValue("Sol");
   await pg.locator("#sec-empresa [data-g]").click();
   await pg.waitForTimeout(300);
   await expect(pg.locator(".barra")).toHaveCSS("background-color", "rgb(29, 53, 87)");

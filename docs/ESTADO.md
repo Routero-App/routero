@@ -11,13 +11,13 @@ el triaje de abajo decide qué entra.
 
 ## Qué sigue (en este orden)
 
-| #   | Sesión                                  | Prompts             | Por qué en este lugar                                                                                                    | Esfuerzo |
-| --- | --------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------ | -------- |
-| S1  | Configuración y reglas duras            | P2, P4, P5, P6      | Sostiene todo lo demás y abarata cada sesión siguiente. Permisos: primero plan, Matías aprueba (ver abajo)               | 1 corta  |
-| S1b | Acceso de desarrollador (Luis y Leo)    | P10                 | Ya tienen acceso al repo: auditar qué ven y qué pueden publicar antes que nada de código. Solo lectura y plan            | 1 corta  |
-| S2  | Romper Routero (dinero, datos, cuentas) | P11 + resto de P9   | Lo que puede costar plata o datos va antes que lo cosmético. Incluye retirar "Borrar todo" y los 2 recorridos inestables | 2        |
-| S3  | Lanzamiento: lo aburrido que falta      | P12 (+ base de P19) | La web ya tiene 404, sitemap, robots, tarjeta social y 9 páginas de preguntas; faltan correos, medición y Search Console | 1        |
-| S4  | Pulido de interfaz                      | P13 (+ revisar P14) | Cosmético: después de S2. Teclado, teléfono de 360 px y movimiento reducido en todo lo que toque                         | 1        |
+| #   | Sesión                                  | Prompts             | Por qué en este lugar                                                                                                                                                              | Esfuerzo |
+| --- | --------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| S1  | Configuración y reglas duras            | P2, P4, P5, P6      | Sostiene todo lo demás y abarata cada sesión siguiente. Permisos: primero plan, Matías aprueba (ver abajo)                                                                         | 1 corta  |
+| S1b | Acceso de desarrollador (Luis y Leo)    | P10                 | Los dos son **Admin** en GitHub (Matías, 20 dic): pueden cambiar ajustes, borrar `prod` y saltarse reglas. Va antes que el código. Solo lectura y plan; bajar roles lo hace Matías | 1 corta  |
+| S2  | Romper Routero (dinero, datos, cuentas) | P11 + resto de P9   | Lo que puede costar plata o datos va antes que lo cosmético. Incluye retirar "Borrar todo" y los 2 recorridos inestables                                                           | 2        |
+| S3  | Lanzamiento: lo aburrido que falta      | P12 (+ base de P19) | La web ya tiene 404, sitemap, robots, tarjeta social y 9 páginas de preguntas; faltan correos, medición y Search Console                                                           | 1        |
+| S4  | Pulido de interfaz                      | P13 (+ revisar P14) | Cosmético: después de S2. Teclado, teléfono de 360 px y movimiento reducido en todo lo que toque                                                                                   | 1        |
 
 Detalle de cada sesión:
 

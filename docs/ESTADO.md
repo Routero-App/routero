@@ -7,13 +7,14 @@ evidencia, qué quedó esperando). Una sola sesión cambiando código a la vez; 
 Fuente de las ideas: [`prompts-routero.md`](prompts-routero.md) (20 prompts, P1–P20 en el orden del archivo). Son ideas, no tareas:
 el triaje de abajo decide qué entra.
 
-Última actualización: 20 dic 2026, sesión 0.
+Última actualización: 20 dic 2026, sesión S1 (configuración).
 
 ## Qué sigue (en este orden)
 
 | #   | Sesión                                  | Prompts             | Por qué en este lugar                                                                                                    | Esfuerzo |
 | --- | --------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------ | -------- |
 | S1  | Configuración y reglas duras            | P2, P4, P5, P6      | Sostiene todo lo demás y abarata cada sesión siguiente. Permisos: primero plan, Matías aprueba (ver abajo)               | 1 corta  |
+| S1b | Acceso de desarrollador (Luis y Leo)    | P10                 | Ya tienen acceso al repo: auditar qué ven y qué pueden publicar antes que nada de código. Solo lectura y plan            | 1 corta  |
 | S2  | Romper Routero (dinero, datos, cuentas) | P11 + resto de P9   | Lo que puede costar plata o datos va antes que lo cosmético. Incluye retirar "Borrar todo" y los 2 recorridos inestables | 2        |
 | S3  | Lanzamiento: lo aburrido que falta      | P12 (+ base de P19) | La web ya tiene 404, sitemap, robots, tarjeta social y 9 páginas de preguntas; faltan correos, medición y Search Console | 1        |
 | S4  | Pulido de interfaz                      | P13 (+ revisar P14) | Cosmético: después de S2. Teclado, teléfono de 360 px y movimiento reducido en todo lo que toque                         | 1        |
@@ -82,20 +83,48 @@ eran la misma interfaz: tres ya están hechos o no aplican, queda solo P13 (S4).
 | ---------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2026-12-20 | S0     | Retrato (`RETRATO.md`), triaje y este archivo; `prompts-routero.md` al repo                                                                                                                                               | este commit                                                                                                                                     |
 | 2026-12-20 | S0     | Regla dura de secretos en CI: `app/herramientas/verificar-sin-secretos.js` + `app/pruebas/prueba_sin_secretos.js` (6 pruebas). Rechaza archivos de credenciales y valores con forma de secreto en todo lo que está en git | Probada con un `.env.local` y una clave falsa de Stripe agregados a git a propósito: 2 hallazgos, salida 1, sin mostrar valores; después limpio |
+| 2026-12-20 | S1     | `AGENTS.md` más corto sin perder reglas (8,9 → 8,5 KB): el detalle de la regla 9 vive en `verificar-sin-html.js` y la lista de scripts en `herramientas/LEEME.md`                                                         | `node herramientas/verificar.js`                                                                                                                |
+| 2026-12-20 | S1     | Inventario de lo que carga cada sesión (abajo, "Configuración de Claude")                                                                                                                                                 | —                                                                                                                                               |
+
+## Configuración de Claude (inventario S1, 20 dic 2026)
+
+Tamaños estimados: 1 token ≈ 4 caracteres; es una estimación, no una medición del modelo.
+
+| Qué carga cada sesión                                                    | Dónde vive       | Costo aprox.                                     | Decisión                                                                                                             |
+| ------------------------------------------------------------------------ | ---------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `CLAUDE.md` → `AGENTS.md`                                                | repo             | ~2.100 tokens                                    | Se queda (acortado). Son las reglas que cambian el trabajo en cada sesión                                            |
+| Plugin `agent-skills` (~40 descripciones de skills)                      | cuenta claude.ai | ~3.500 tokens                                    | Apagar: repite lo que `AGENTS.md` y los documentos base ya dicen                                                     |
+| Plugin `stripe` (~14 skills)                                             | cuenta claude.ai | ~1.500 tokens                                    | Apagar hasta encender pagos                                                                                          |
+| Conectores Supabase, Notion, Claude Docs/Artifacts                       | cuenta claude.ai | nombres + instrucciones                          | Se quedan: base de datos, tareas y log (regla 8), documentos                                                         |
+| Gmail (2 cuentas)                                                        | cuenta claude.ai | ~50 herramientas                                 | Dejar una sola (la de soporte, si se usa)                                                                            |
+| Canva, Figma, Spotify, Apify, Netlify, Google Calendar/Sheets/Docs/Drive | cuenta claude.ai | ~250 herramientas + instrucciones, ~5.000 tokens | Apagar: Routero no usa diseño en Figma/Canva, no está en Netlify, retiró Google Sheets, y Apify es raspado (regla 7) |
+
+Ahorro estimado si apagas lo propuesto: unos 10.000 tokens por sesión, antes de escribir una línea. No hace más listo al modelo:
+solo deja más espacio y menos herramientas que confundir. Se apaga en claude.ai → Settings → Connectors (y Plugins), y se vuelve a
+encender igual.
+
+Permisos de Claude en el repo (propuesta, **espera tu OK**): `.claude/settings.json` con `permissions.deny` para leer `.env`
+(`Read(./**/.env)`, `.env.local`, `.env.production`) y para `git push` a `prod` y con `--force`/`-f`. Es una barrera de
+segundo nivel: se puede rodear con otro comando, así que la regla dura de verdad es la de GitHub (punto 2 de abajo). Al aprobarla
+se escribe y se prueba en una sesión nueva intentando leer un `.env` falso y un push a `prod` en seco.
+
+Regla para lo que entre después: una skill, plugin o conector se queda solo si sirve a Routero al menos una vez por semana, viene
+de una fuente oficial revisada (hooks y scripts leídos) y su costo de contexto está anotado en esta tabla. Repetir esta revisión
+una vez al mes o cuando se instale algo.
 
 ## Esperando a Matías
 
-1. **Escaneo de secretos de GitHub y protección al hacer push** (gratis en repos públicos; hoy apagados, verificado por API).
-   Revisa también el historial, que nuestro chequeo no mira. Pasos: GitHub → `Routero-App/routero` → Settings → Advanced Security
-   → Secret Protection: Enable → Push protection: Enable. O decir "actívalo tú" y se hace por API.
+1. **Escaneo de secretos de GitHub y protección al hacer push** (gratis en repos públicos; hoy apagados). El 20 dic Matías dijo
+   "actívalo tú", pero la sesión en la nube no puede cambiar ajustes del repo (GitHub respondió 403). Le toca a él, sirve desde el
+   teléfono en github.com: `Routero-App/routero` → Settings → Advanced Security → Secret Protection: Enable → Push protection:
+   Enable.
 2. **Regla de `prod`** (sigue sin protección, verificado hoy): Settings → Rules → Rulesets → New branch ruleset → nombre `prod` →
    Enforcement: Active → Target: Include by pattern `prod` → marcar "Restrict deletions" y "Block force pushes" → Create.
 3. **Borrar las 6 ramas viejas** (siguen ahí): `arreglos-errores-discord`, `arreglos-samuel-dic16`, `inicio-vendedor-solo-hoy`,
    `migrationNext`, `quitar-datos-la-popular`, `reorganizar-app`. GitHub → Branches → ícono de basurero en cada una. Hay respaldo
    en `patches/2026-12-17-ramas/` de los archivos del proyecto.
-4. **Conectores de la cuenta de claude.ai**: apagar los que no sirven a Routero (claude.ai → Settings → Connectors). Lista
-   propuesta en S1.
-5. **¿Vas a invitar a alguien pronto?** Si sí, P10 va justo después de S1.
+4. **Conectores y plugins de la cuenta de claude.ai**: apagar lo que propone la tabla "Configuración de Claude".
+5. **OK para los permisos de Claude en el repo** (`.claude/settings.json`, propuesta arriba).
 6. Solo él: revisión legal de los textos del 7 dic con abogado (`patches/2026-12-19-legales-pendientes/` en los archivos del
    proyecto) y después `activar-legales.sql` en producción; DM a @agentdood; reconstruir las apps nativas contra producción
    (Codemagic).

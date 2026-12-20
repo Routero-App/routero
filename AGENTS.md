@@ -21,13 +21,9 @@ or any other) and to everyone who delegates work to one. They take priority over
    - No HTML written as text in code: no markup in strings or template literals, no `innerHTML`, `outerHTML`,
      `insertAdjacentHTML`, `document.write`, `DOMParser`. Write UI as TypeScript `.tsx` components (JSX), or with DOM calls
      (`createElement`, `textContent`, `append`). Text from users or content files is passed as text, never as markup.
-   - What existed when the rule was adopted is listed in `app/herramientas/html-pendiente.json`: **deuda** (to convert; the count
-     may only go down) or **excepcion** (not markup we write — XML such as sitemaps, Android/iOS files or SVG; error messages that
-     name a tag; build steps that process the built page — or what React cannot write: the doctype and Cloudflare's
-     `<!--email_off-->` comments). Never raise a count or add a file to that list; convert instead. A new exception needs
-     Matias's OK.
-   - Enforced in CI: `app/pruebas/prueba_sin_html.js` runs `app/herramientas/verificar-sin-html.js`
-     (`cd app && node herramientas/verificar-sin-html.js`). Test folders (`pruebas/`) may contain HTML to inspect built pages.
+   - Old HTML is listed in `app/herramientas/html-pendiente.json` (**deuda**: counts only go down; **excepcion**: not markup we
+     write, reasons in `app/herramientas/verificar-sin-html.js`). Never raise a count or add a file; a new exception needs Matias's OK.
+     CI enforces it (`cd app && node herramientas/verificar-sin-html.js`). Test folders (`pruebas/`) may hold HTML.
 10. **Replace, don't keep the old way around.**
     - **No polling.** Never check for changes on a timer (`setInterval` / `setTimeout` loops that re-fetch, "check every N
       seconds", retry-until-it-shows-up loops). Updates arrive by events: Supabase Realtime, webhooks, or a refetch triggered by the
@@ -87,8 +83,6 @@ of 2026-12-18 are recorded in `docs/PRD.md` §9 and must not be re-asked.
    base document in the same commit. A document that describes something the code no longer does is a bug.
 7. **Scripts first, by hand never twice.** If a job repeats and its steps don't change, run its script instead of doing it step by
    step; if it has none and will happen again, write one (deterministic, fails loudly, safe to run twice, no secrets, never against
-   production unless Matias asks for a read-only task) and document it in [`herramientas/LEEME.md`](herramientas/LEEME.md). The
-   scripts today: `herramientas/verificar.js` (all local checks), `herramientas/resumen-pruebas.js` (weekly trial summary, read only),
-   `venta/herramientas/capturas.mts` (sales-site screenshots, signed in), `app/app-nativa/scripts/capturas_tiendas.mts` (store
-   screenshots). Never automate, scrape or post on third-party services or get around their limits, CAPTCHAs or paywalls: use
+   production unless Matias asks for a read-only task) and list it in [`herramientas/LEEME.md`](herramientas/LEEME.md), where
+   every script is. Never automate, scrape or post on third-party services or get around their limits, CAPTCHAs or paywalls: use
    their official API with Matias's credentials, or ask.

@@ -180,14 +180,25 @@ prueba("El catÃ¡logo y los perfiles de ejemplo son los mismos que en la migraciÃ
     quitada = fs.readFileSync(
       path.join(RAIZ, "../supabase/migrations/20261205000600_routero_sin_pedidos_hoja.sql"),
       "utf8"
-    );
+    ),
+    // every later migration may delete permissions from the catalog too (20261220000100: config:borrar)
+    carpeta = path.join(RAIZ, "../supabase/migrations"),
+    borrados = fs
+      .readdirSync(carpeta)
+      .filter(function (f) {
+        return f > "20261125000500";
+      })
+      .map(function (f) {
+        return fs.readFileSync(path.join(carpeta, f), "utf8");
+      })
+      .join("\n");
   var cat = sql.split("-- CATALOGO-INICIO")[1].split("-- CATALOGO-FIN")[0],
     filas = [],
     re = /\('([a-z_:\-]+)', '([^']*)', '([^']*)', (\d+)\)/g,
     m;
   while ((m = re.exec(cat))) filas.push([m[1], m[2], m[3]]);
   filas = filas.filter(function (f) {
-    return quitada.indexOf("delete from routero_private.permisos_catalogo where clave = '" + f[0] + "'") < 0;
+    return borrados.indexOf("delete from routero_private.permisos_catalogo where clave = '" + f[0] + "'") < 0;
   });
   igual(
     LP.permisos.CATALOGO.map(function (x) {

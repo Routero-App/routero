@@ -34,7 +34,6 @@
       ["equipo", LP.t("perm.17")],
       ["respaldo", LP.t("cfg.6")],
       ["demo", LP.t("com.1v")],
-      ["borrar", LP.t("perm.15")],
       ["idioma", LP.t("idioma.rot")],
       ["web", LP.t("cfg.web.menu")],
       ["acerca", LP.t("cfg.7")],
@@ -102,13 +101,6 @@
         secciones: ["respaldo", "demo"],
       },
       { id: "ayuda", titulo: LP.t("cfg.gr.ayuda"), sub: LP.t("cfg.gr.ayuda.s"), secciones: ["web", "acerca"] },
-      {
-        id: "peligro",
-        titulo: LP.t("cfg.gr.peligro"),
-        sub: LP.t("cfg.gr.peligro.s"),
-        secciones: ["borrar"],
-        peligro: true,
-      },
     ];
   });
   /* Icon of each section (same stroke style as LP.ui.IC) */
@@ -150,7 +142,6 @@
     faq: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1.1-1.5 2.2M12 17h.01"/>',
     contacto: '<path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/>',
     legal: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
-    borrar: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
   };
   var ICONO_GRUPO = {
     cuenta: "cuenta",
@@ -160,7 +151,6 @@
     dispositivo: "accesibilidad",
     datos: "respaldo",
     ayuda: "acerca",
-    peligro: "borrar",
   };
 
   /** Visible sections split into their groups (a section that is in no group goes last, under "Other"). */
@@ -179,7 +169,7 @@
           usadas[id] = 1;
           return porId[id];
         });
-      return { id: g.id, titulo: g.titulo, sub: g.sub, peligro: g.peligro, secs: secs };
+      return { id: g.id, titulo: g.titulo, sub: g.sub, secs: secs };
     }).filter(function (g) {
       return g.secs.length;
     });
@@ -240,9 +230,7 @@
         '">' +
         G.map(function (g) {
           return (
-            '<div class="cfg-nav-grupo' +
-            (g.peligro ? " peligro" : "") +
-            '"><p class="cfg-nav-tit">' +
+            '<div class="cfg-nav-grupo"><p class="cfg-nav-tit">' +
             esc(g.titulo) +
             "</p>" +
             g.secs
@@ -280,7 +268,7 @@
         var grupo = buscarGrupo(G, destino);
         host.textContent = "";
         var wrap = document.createElement("div");
-        wrap.className = "cfg-grupo" + (grupo && grupo.peligro ? " peligro" : "");
+        wrap.className = "cfg-grupo";
         if (grupo) wrap.id = "grp-" + grupo.id;
 
         if (grupo) {
@@ -1621,50 +1609,6 @@
       ui.al(el, "click", "[data-a]", function (b) {
         LP.comun.accionPrueba(b.getAttribute("data-a"));
       });
-    },
-
-    /* ---------------- Borrar todo ---------------- */
-    borrar: function (el) {
-      el.innerHTML =
-        cab(LP.t("perm.15"), LP.t("cfg.4i")) +
-        '<button type="button" class="btn btn-peligro" data-a="borrar">' +
-        LP.t("cfg.4j") +
-        "</button>";
-      el.querySelector("[data-a]").onclick = function () {
-        ui.confirmar(LP.t("cfg.4k"), { titulo: LP.t("cfg.4l"), textoSi: LP.t("leg.h"), peligro: true }).then(
-          function (si) {
-            if (!si) return;
-            return ui
-              .confirmar(LP.t("cfg.4m"), {
-                titulo: LP.t("cfg.4n"),
-                textoSi: LP.t("perm.15"),
-                peligro: true,
-                extraHtml:
-                  '<div class="campo mt"><input id="bt-confirma" autocomplete="off" autocapitalize="characters" placeholder="' +
-                  esc(LP.t("cfg.palb")) +
-                  '" aria-label="' +
-                  esc(LP.t("cfg.4o")) +
-                  '"></div>',
-                validar: function (m) {
-                  if (m.querySelector("#bt-confirma").value.trim().toUpperCase() !== LP.t("cfg.palb")) {
-                    ui.toast(LP.t("cfg.4p"), { tipo: "aviso" });
-                    return false;
-                  }
-                  return true;
-                },
-              })
-              .then(function (ok) {
-                if (!ok) return;
-                if (D.borrarTodo() === false) {
-                  ui.toast(LP.t("cfg.4q"), { tipo: "peligro", titulo: LP.t("perm.15") });
-                  return;
-                }
-                ui.toast(LP.t("cfg.4r"));
-                ui.ir("inicio");
-              });
-          }
-        );
-      };
     },
 
     /* ---------------- Idioma (de este dispositivo; no se guarda en la empresa) ---------------- */

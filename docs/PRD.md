@@ -76,10 +76,9 @@ persona (`18-accesibilidad.js`), web de venta bilingüe de 40 páginas sin JavaS
   está pensado para las apps nativas y no existe todavía.
 - CAPTCHA (Turnstile): el código está, pero apagado hasta poner la clave y activarlo en Supabase Auth (ver [`SECURITY.md`](SECURITY.md)).
 
-**Resto en el código:** "Borrar todo" (`config:borrar`, `28-config.js`) solo funciona sin inicio de sesión: con una empresa de
-Routero `LP.datos.borrarTodo()` se niega y la app muestra un error. **Decidido:** se retira (botón, permiso en cliente y servidor,
-textos y pruebas, regla 10); el camino real es "Eliminar empresa". El **respaldo** sí se queda: exportar la empresa a .json y CSV
-es una función válida en una app en línea. Pendiente de código, no hecho todavía.
+**Retirado el 20 dic 2026:** "Borrar todo" (`config:borrar`) ya no existe: ni botón, ni permiso en cliente y servidor, ni textos
+(regla 10; decidido el 18 dic). El camino real es "Eliminar empresa". El **respaldo** sí se queda: exportar la empresa a .json y
+CSV es una función válida en una app en línea.
 
 ## 6. Planes (fuente: `venta/datos/planes.json`, generado de las migraciones)
 

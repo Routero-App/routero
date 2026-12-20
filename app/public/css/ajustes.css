@@ -386,9 +386,6 @@ fieldset {
 .cfg-miga-sub {
   color: var(--texto-3);
 }
-.cfg-grupo.peligro .cfg-miga-grupo {
-  color: var(--peligro-texto);
-}
 .cfg-cuerpo .cfg-panel {
   padding: 26px 28px;
   box-shadow: var(--sombra-card);
@@ -474,11 +471,6 @@ fieldset {
 .cuenta-notas p {
   margin: 0;
 }
-/* Danger zone: delete everything */
-.cfg-grupo.peligro .tarjeta {
-  border-color: rgba(220, 38, 38, 0.4);
-  background: var(--sup);
-}
 
 /* Section menu: Polaris/Radix quiet rail */
 .cfg-nav {
@@ -545,15 +537,6 @@ fieldset {
 .cfg-nav-item:focus-visible {
   outline: 3px solid var(--foco);
   outline-offset: 1px;
-}
-.cfg-nav-grupo.peligro .cfg-nav-item,
-.cfg-nav-grupo.peligro .cfg-nav-item .ic {
-  color: var(--peligro-texto);
-}
-.cfg-nav-grupo.peligro .cfg-nav-item.activo {
-  background: var(--peligro-suave);
-  border-color: rgba(220, 38, 38, 0.25);
-  box-shadow: var(--sombra);
 }
 :root[data-tema="oscuro"] .cfg-nav {
   background: var(--sup-sutil);

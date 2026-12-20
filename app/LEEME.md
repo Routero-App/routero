@@ -100,7 +100,7 @@ Cada pantalla se registra como `LP.pantallas.<nombre> = { render(contenedor, arg
 | **Catálogo / semilla**                                                                        | En la app: Catálogo (o importar desde CSV). La semilla del código es neutra; los datos reales de una empresa no van en este repositorio.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | **Íconos**                                                                                    | `python3 herramientas/generar-iconos.py` (parte de `iconos/routero.svg` y necesita `rsvg-convert`) o reemplace los PNG de `iconos/` (180, 192, 512 y 1024 px, y el `maskable` de 512). Después hay que actualizar las huellas de `auditoria/imagenes.json` a mano: `prueba_legal.js` las compara.                                                                                                                                                                                                                                                                                                                                                                                                             |
 
-> **Importante:** la semilla solo se usa **la primera vez** que se abre la app en un dispositivo, o después de "Borrar todo". Después mandan los datos guardados en ese dispositivo. Si cambia la semilla, los iPads que ya usan la app no ven el cambio; hay que hacerlo dentro de la app (Catálogo / Configuración) o importar por CSV.
+> **Importante:** la semilla solo se usa **la primera vez** que se abre la app en un dispositivo Después mandan los datos guardados en ese dispositivo. Si cambia la semilla, los iPads que ya usan la app no ven el cambio; hay que hacerlo dentro de la app (Catálogo / Configuración) o importar por CSV.
 
 ## 5. Cómo probar
 
@@ -211,7 +211,7 @@ Notas técnicas:
   - **Restaurar respaldo**: reemplazar todo o combinar.
   - **Exportar CSV** de clientes, productos, ventas y pagos.
   - **Importar clientes/productos desde CSV**.
-- _Configuración → Demostración_ crea o borra datos de práctica marcados DEMO. _Borrar todo_ deja la app como nueva, con doble confirmación escribiendo BORRAR.
+- _Configuración → Demostración_ crea o borra datos de práctica marcados DEMO.
 
 ### Sincronización entre dispositivos
 

@@ -1203,10 +1203,7 @@ export async function correr(nombre: string, url: string, nav: Browser): Promise
         [...document.querySelectorAll("#contenido .cfg-nav a.cfg-nav-item")].map((e) => e.textContent)
       );
       assert.ok(
-        !secs.includes("Equipo") &&
-          !secs.includes("Mis datos") &&
-          !secs.includes("Borrar todo") &&
-          secs.includes("Impresora"),
+        !secs.includes("Equipo") && !secs.includes("Mis datos") && secs.includes("Impresora"),
         JSON.stringify(secs)
       );
       // dispatch sells but does NOT edit the catalog: it views it without "Nuevo producto" or editable lines, and the product page sends it back to the catalog

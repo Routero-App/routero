@@ -103,9 +103,9 @@ meta`, `01-almacen.js`) con las variantes **dentro** del producto y las líneas 
   tablas aparte (`variantes`, `lineas_venta`). La traducción vive en `04-sync-entidad.js` (documentada en
   `docs/SYNC_CAMPOS_2026-12-03.md`). Rutas, paradas, camiones y bases no son colecciones de `LP.datos`.
 - **`rol` en `membresias`** sigue existiendo con su lista fija, pero lo que decide es el perfil. Resto a retirar según la regla 10.
-- **Permiso `config:borrar`** sigue en el catálogo del servidor aunque "Borrar todo" no funciona con una empresa de Routero. Se
-  retira (decidido el 18 dic 2026, [`PRD.md`](PRD.md) §5), con una migración nueva. `config:respaldo` (exportar) y `config:demo`
-  se quedan.
+- **Permiso `config:borrar`** ("Borrar todo") se retiró del catálogo y de los perfiles en
+  `20261220000100_routero_sin_borrar_todo.sql` (decidido el 18 dic 2026, [`PRD.md`](PRD.md) §5). `config:respaldo` (exportar) y
+  `config:demo` se quedan.
 - **`public.lp_sync_signal` y el esquema `lp_private`** se crean en el esquema consolidado y se borran en
   `20261203000300_routero_sin_piloto.sql`. Una base nueva los crea y los borra; no queda nada, pero el archivo consolidado todavía
   nombra al piloto (`docs/CONTRIBUIR.md`, §7).

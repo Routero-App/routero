@@ -50,7 +50,6 @@ const TODOS = [
   "config:importar",
   "config:respaldo",
   "config:demo",
-  "config:borrar",
   "equipo:gestionar",
   "perfiles:editar",
 ];
@@ -215,11 +214,12 @@ async function correr(_nombre: string, url: string, nav: Browser): Promise<void>
       JSON.stringify(grupos)
     );
     const total: number = await pg.evaluate(() => LP.permisos.catalogoVisible().length);
-    // 36 in the catalog (the SAME as the server's)
-    assert.equal(await pg.evaluate(() => LP.permisos.CATALOGO.length), 36);
+    // 35 in the catalog (the SAME as the server's; ver:pedidos-hoja and config:borrar were retired)
+    assert.equal(await pg.evaluate(() => LP.permisos.CATALOGO.length), 35);
     assert.equal(await pg.locator('#pf-matriz input[value="ver:pedidos-hoja"]').count(), 0);
+    assert.equal(await pg.locator('#pf-matriz input[value="config:borrar"]').count(), 0);
     const casillas = await pg.locator("#pf-matriz input[type=checkbox]").count();
-    assert.ok(casillas === total && total === 36);
+    assert.ok(casillas === total && total === 35);
     paso(`Nuevo perfil: matriz de ${total} permisos agrupada (${grupos.slice(0, 3).join(", ")}…)`);
     const nota = await pg.innerText("#pf-nota-editar");
     assert.ok(nota.includes("subconjunto") && nota.includes("dueño"), nota);

@@ -158,7 +158,7 @@
     },
     "app/public/js/28-config.js": {
       "tipo": "deuda",
-      "cuenta": 260,
+      "cuenta": 253,
       "motivo": "App screen code builds its UI as HTML strings (innerHTML). Convert to .tsx components or DOM calls."
     },
     "app/public/js/28-personalizar.js": {

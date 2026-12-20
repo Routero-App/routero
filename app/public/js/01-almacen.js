@@ -155,7 +155,7 @@ LP.datos = (function () {
     db.meta = { esquema: ESQUEMA, creado: new Date().toISOString(), empresaId: espacio.empresaId, nueva: true };
   }
 
-  /** Datos de fábrica (primera vez o "Borrar todo"). */
+  /** Datos de fábrica (primera vez). */
   function sembrar() {
     var s = LP.semilla || {};
     db.config = U.clonar(s.config || {});
@@ -1793,15 +1793,6 @@ LP.datos = (function () {
     return res;
   }
 
-  /** Borra todo y vuelve a los datos de fábrica. */
-  function borrarTodo() {
-    if (modoRoutero()) return false;
-    sembrar();
-    completarConfig();
-    invalidar();
-    avisar();
-  }
-
   /* ------------------------------------------------------------------
      Datos de demostración (marcados demo:true; se pueden borrar)
      ------------------------------------------------------------------ */
@@ -2250,7 +2241,6 @@ LP.datos = (function () {
     exportarTodo: exportarTodo,
     validarRespaldo: validarRespaldo,
     importarTodo: importarTodo,
-    borrarTodo: borrarTodo,
     hayDemo: hayDemo,
     cargarDemo: cargarDemo,
     borrarDemo: borrarDemo,

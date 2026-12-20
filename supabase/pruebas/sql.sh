@@ -103,6 +103,8 @@ echo "✓ every attribute travels (20261203000900): clientes, productos and conf
 echo "✓ costos cascade (20261203000400): deleting a variant deletes its cost row (only its own); lineas_venta and movimientos foreign keys to variantes stay NO ACTION"
 t pruebas_sin_piloto
 echo "✓ sin piloto: no lp_private, no lp_* functions or lp_sync_signal, routero_senal and routero_sync_compacto remain"
+t pruebas_sin_borrar_todo
+echo "✓ sin borrar todo (20261220000100): config:borrar is gone from the catalog, the templates and every profile; perfil_guardar refuses it (22023); config:respaldo and config:demo stay"
 t pruebas_preferencias
 echo "✓ preferencias (20261203000700): per-person jsonb through routero_mis_preferencias / routero_guardar_preferencia (create, merge, overwrite, remove with null), key and size validation, isolation between people, no session and anon refused, table and private helper closed, row goes with the Auth user"
 t pruebas_catalogo_borrar

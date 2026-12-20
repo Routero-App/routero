@@ -49,7 +49,6 @@ LP.permisos = (function () {
       ["config:importar", LP.t("perm.12"), LP.t("perm.s")],
       ["config:respaldo", LP.t("perm.13"), LP.t("perm.s")],
       ["config:demo", LP.t("perm.14"), LP.t("perm.s")],
-      ["config:borrar", LP.t("perm.15"), LP.t("perm.s")],
       ["equipo:gestionar", LP.t("perm.16"), LP.t("perm.17")],
       ["perfiles:editar", LP.t("perm.18"), LP.t("perm.17")],
     ];

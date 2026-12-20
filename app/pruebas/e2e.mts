@@ -486,7 +486,7 @@ class Prueba {
     this.paso("Impresora del sistema: la página de prueba se inserta en la página y se llama a window.print()");
     await this.botonModal("Cerrar");
 
-    // 10) Backup: export, delete everything, restore
+    // 10) Backup: export, restore (replace)
     await this.ir("config/respaldo");
     const [d] = await Promise.all([
       pg.waitForEvent("download"),
@@ -501,16 +501,6 @@ class Prueba {
       pg.locator('#sec-respaldo button[data-csv="clientes"]').click(),
     ]);
     assert.ok(fs.readFileSync((await d2.path()) as string, "utf8").includes("Bodega Prueba E2E"));
-    await this.ir("config/borrar");
-    await pg.locator("#sec-borrar button[data-a=borrar]").click();
-    await this.botonModal("Continuar");
-    await pg.fill("#bt-confirma", "BORRAR");
-    await this.botonModal("Borrar todo");
-    await pg.waitForTimeout(300);
-    assert.ok(
-      (await this.ev(() => LP.datos.ventas().length)) === 0 &&
-        (await this.ev((id: string) => LP.datos.cliente(id), clienteId)) === null
-    );
     await this.ir("config/respaldo");
     await pg.locator("#cr-archivo").setInputFiles(ruta);
     await this.modal().locator('input[value="reemplazar"]').check();
@@ -518,7 +508,7 @@ class Prueba {
     await this.botonModal("Sí, reemplazar");
     await pg.waitForTimeout(300);
     assert.ok((await this.ev(() => LP.datos.ventas().length)) === 2);
-    this.paso("Respaldo .json y CSV descargados; Borrar todo (escribiendo BORRAR); restaurado");
+    this.paso("Respaldo .json y CSV descargados; restaurado reemplazando");
 
     // 11) Everything is consistent in memory (nothing is written to the device: see the last step)
     const c = await this.ev((id: string) => LP.datos.cliente(id), clienteId);

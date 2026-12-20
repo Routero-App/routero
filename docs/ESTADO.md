@@ -128,9 +128,10 @@ una vez al mes o cuando se instale algo.
    - Hecho el 20 dic (Claude, en el Chrome de Matías, con su "ponlos"): Leo (`sornerito`) de Maintain a **Triage**; rulesets
      `prod` (solo actualizan Organization admin, que hoy es solo Matías, y la app Claude; sin borrar ni forzar), `test` (sin
      borrar ni forzar, sin bypass) y `sin-ramas-nuevas` (todas las ramas: crear solo Organization admin). Verificado por API.
-   - Luis es `frywl` (Matías, 20 dic): de Admin a **Write**, hecho y comprobado al recargar la página. Quedan sin tocar, a la
-     espera de Matías: `viewingbonsai07` (externo, Admin) y `Jayco29` (externo, Maintain).
-   - **Mañana (21 dic):** Supabase: organización aparte para `routero-pruebas` y después invitar a Luis y Leo como Developer
+   - Cuentas de GitHub (Matías, 20 dic) y su rol, comprobado al recargar: `VBonsai7` y `viewingbonsai07` = Matías (Admin; solo
+     `VBonsai7` es dueño de la organización y salta la regla de `prod`); `frywl` = Luis (**Write**); `Jayco29` = Jacobo, mismo
+     trabajo que Luis, más de consultorías (**Write**, antes Maintain); `sornerito` = Leo (**Triage**).
+   - **Mañana (21 dic):** Supabase: organización aparte para `routero-pruebas` y después invitar a Luis, Jacobo y Leo como Developer
      (hoy pruebas comparte organización Free con producción y el rol abarca las dos).
    - **Después:** Cloudflare, rol **Workers Platform (Read-only)**.
 1. ~~Escaneo de secretos y protección al hacer push~~: Matías los activó el 20 dic; verificado por API (`enabled` los dos).

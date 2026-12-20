@@ -537,15 +537,24 @@ LP.ui = (function () {
       if (ev.target === capa && !op.fijo) api.cerrar();
     });
     al(capa, "click", "[data-boton]", function (b) {
+      if (b.disabled) return;
       var bt = op.botones[+b.getAttribute("data-boton")];
       var r = bt.accion ? bt.accion(api.el, api) : undefined;
       if (r && typeof r.then === "function") {
-        // while the action runs, the button says so (aria-busy: an indeterminate bar along its edge, see .btn[aria-busy])
+        // while the action runs, the button says so (aria-busy: an indeterminate bar along its edge, see .btn[aria-busy]) and
+        // is disabled, so a second tap (double click, slow network) never saves twice
         b.setAttribute("aria-busy", "true");
-        var listo = function () {
+        b.disabled = true;
+        var listo = function (x) {
           b.removeAttribute("aria-busy");
+          b.disabled = false;
+          // the dialog stays open: disabling the button dropped the focus to the page, give it back
+          if (x === false && b.isConnected && (!document.activeElement || document.activeElement === document.body))
+            b.focus();
         };
-        r.then(listo, listo);
+        r.then(listo, function () {
+          listo(false);
+        });
         r.then(function (x) {
           if (x !== false) api.cerrar();
         });

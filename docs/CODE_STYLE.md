@@ -64,7 +64,9 @@ elección está marcada como **(elegida)**: es la convención mayoritaria, no un
   error con `LP.ui.avisoServidor` y nunca da por hecho algo que el servidor no confirmó.
 - Sin reintentos en bucle ni sondeos (regla 10). La sobrecarga (429/5xx/timeouts) usa `LP.util.crearReintentos` con espera
   creciente, y el siguiente intento lo dispara un evento.
-- El botón de una acción en curso queda `aria-busy="true"`; un error no borra lo que la persona escribió.
+- El botón de una acción en curso queda `aria-busy="true"` y deshabilitado (un segundo toque no guarda dos veces); un error
+  no borra lo que la persona escribió y le devuelve el foco al botón. Un diálogo enfoca su `[data-autofocus]` al abrirse, nunca
+  con un temporizador (un foco tardío mete lo que se está escribiendo en otro campo).
 - Sin `console.log` de datos de la empresa, tokens ni contraseñas.
 
 ## 6. Base de datos (`supabase/migrations/`)

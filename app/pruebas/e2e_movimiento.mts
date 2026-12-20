@@ -231,6 +231,7 @@ async function main(): Promise<void> {
   // 7) busy button: a dialog action that returns a promise
   await pg.evaluate(() => {
     (window as any).__soltar = null;
+    (window as any).__veces = 0;
     LP.ui.modal({
       titulo: "Save",
       html: "<p>Body</p>",
@@ -240,13 +241,21 @@ async function main(): Promise<void> {
           texto: "Save",
           clase: "btn-primario",
           id: "b-ocupado",
-          accion: () => new Promise((ok) => ((window as any).__soltar = ok)),
+          accion: () => {
+            (window as any).__veces++;
+            return new Promise((ok) => ((window as any).__soltar = ok));
+          },
         },
       ],
     });
   });
   await pg.locator("#b-ocupado").click();
   assert.equal(await pg.getAttribute("#b-ocupado", "aria-busy"), "true", "busy while the promise runs");
+  // a second tap while it runs (double click, impatient finger, slow network) does not run the action again
+  assert.ok(await pg.locator("#b-ocupado").isDisabled(), "disabled while its action runs");
+  await pg.evaluate(() => document.getElementById("b-ocupado")!.click());
+  await pg.keyboard.press("Enter");
+  assert.equal(await pg.evaluate(() => (window as any).__veces), 1, "the action ran once");
   assert.match(
     await pg.evaluate(() => getComputedStyle(document.getElementById("b-ocupado")!, "::after").animationName),
     /btn-ocupado-barre/
@@ -254,7 +263,7 @@ async function main(): Promise<void> {
   await pg.evaluate(() => (window as any).__soltar(true));
   await pg.waitForSelector(".modal-capa", { state: "detached" });
   paso(
-    "A dialog action that returns a promise shows aria-busy (indeterminate bar) and the dialog closes when it resolves"
+    "A dialog action that returns a promise shows aria-busy (indeterminate bar), is disabled so a second tap does not run it again, and the dialog closes when it resolves"
   );
   await pg.evaluate(() => {
     LP.ui.modal({
@@ -265,10 +274,14 @@ async function main(): Promise<void> {
   });
   await pg.locator("#b-falla").click();
   await pg.waitForFunction(() => !document.getElementById("b-falla")!.hasAttribute("aria-busy"));
+  assert.ok(await pg.locator("#b-falla").isEnabled(), "usable again once its action answers");
+  assert.equal(await pg.evaluate(() => document.activeElement?.id), "b-falla", "the focus is back on the button");
   assert.equal(await capas(pg), 1, "an action answering false keeps the dialog open");
   await pg.keyboard.press("Escape");
   await pg.waitForSelector(".modal-capa", { state: "detached" });
-  paso("An action answering false clears aria-busy and keeps the dialog open");
+  paso(
+    "An action answering false clears aria-busy, enables the button again with the focus on it and keeps the dialog open"
+  );
 
   // 8) reduced motion: transitions off, removal at once
   const pr = await abrir(nav, true);

@@ -607,6 +607,22 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     paso("Cancelling the form changes nothing");
     await ctx.close();
   }
+  // a double click on "Record payment" records one payment
+  {
+    const { ctx, pg } = await abrir(nav, url);
+    const cli: string = await pg.evaluate(
+      () => LP.datos.clientes().find((c: any) => LP.datos.ventasCobrables(c.id).length).id
+    );
+    const antes: number = await pg.evaluate(() => LP.datos.pagos().length);
+    await pg.evaluate((id) => LP.pagosUI.registrar({ clienteId: id }), cli);
+    await pg.waitForSelector("#rp-monto");
+    await pg.fill("#rp-monto", "1.00");
+    await pg.locator(".modal-pie button.btn-primario").last().dblclick();
+    await pg.waitForTimeout(400);
+    assert.equal(await pg.evaluate(() => LP.datos.pagos().length), antes + 1);
+    paso("Record payment: a double click on Save records one payment");
+    await ctx.close();
+  }
   {
     const { ctx, pg } = await abrir(nav, url);
     await sinPermisos(pg, "clientes:editar");
@@ -794,8 +810,10 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     );
     let antes = await idsVentas(pg);
     const pagos0: number = await pg.evaluate(() => LP.datos.pagos().length);
-    await pg.click("#pos-cobrar");
+    await pg.dblclick("#pos-cobrar"); // a double tap saves one sale
     await pg.waitForSelector(".modal #vp-papel");
+    await pg.waitForTimeout(300);
+    assert.equal((await idsVentas(pg)).length, antes.length + 1, "a double tap saves one sale");
     const v = await ventaNueva(pg, antes);
     v["pagos"] = (await pg.evaluate(() => LP.datos.pagos().length)) - pagos0;
     assert.ok(
@@ -809,8 +827,17 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
       recibo.slice(0, 600)
     );
     paso(
-      "Collecting on the default: sale saved unpaid (no payment), the customer's balance grows by the total; the receipt shows the balance"
+      "Collecting on the default (double tap): one sale saved unpaid (no payment), the customer's balance grows by the total; the receipt shows the balance"
     );
+    // the browser's Back button after saving neither saves again nor brings the sold ticket back
+    const tras = (await idsVentas(pg)).length;
+    await pg.goBack();
+    await pg.waitForTimeout(300);
+    if (!/#\/pos/.test(await pg.evaluate(() => location.hash))) await pg.goForward();
+    await pg.waitForTimeout(300);
+    assert.equal((await idsVentas(pg)).length, tras, "Back saves nothing");
+    assert.equal(((await borrador(pg)) || { lineas: [] })["lineas"].length, 0, "the sold ticket does not come back");
+    paso("Back after saving: no second sale and the sold ticket does not come back");
     await ctx.close();
   }
   // cash by hand: the summary says cash and the amount; a draft keeps its method after a reload

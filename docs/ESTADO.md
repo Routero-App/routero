@@ -148,8 +148,9 @@ una vez al mes o cuando se instale algo.
 
 7. Cuando autorice el próximo paso a `prod`: aplicar la migración `20261220000100_routero_sin_borrar_todo.sql` en
    `routero-produccion` en el mismo momento (Claude la aplica con su OK).
-8. Pregunta: los permisos cuentan "hoy" con el día de la empresa (`zona_horaria`), pero reportes y rutas usan el día del teléfono.
-   Solo difieren si el teléfono está en otra zona. ¿Se deja así o "hoy" es siempre el de la empresa?
+8. ~~Qué es "hoy"~~: Matías, 20 dic: "hoy es el día calendario" (de 00:00 a 23:59, no un día de trabajo ni de ruta). Se
+   deja como está: permisos con la fecha de la empresa, reportes y rutas con la del teléfono; solo difieren si el teléfono
+   está en otra zona horaria.
 
 ## Descartado y por qué
 

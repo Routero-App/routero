@@ -1595,6 +1595,8 @@ LP.datos = (function () {
       if (LP.permisos && LP.permisos.puedeCobrar && !LP.permisos.puedeCobrar(v))
         throw new Error(LP.t("alm.13") + v.ticket + ".");
     });
+    // signed in to Routero there is no customer credit on the server: only what is applied to tickets is kept
+    if (d.monto > aplicado && modoRoutero()) throw new Error(LP.t("alm.sinCredito"));
     if (d.monto > aplicado && !d.aFavor) throw new Error(LP.t("alm.14"));
     var saldoAnterior = saldoCliente(c.id);
     var nDemo = apps.filter(function (a) {

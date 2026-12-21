@@ -151,6 +151,7 @@ LP.i18n.registrar("en", "English", {
   "alm.11": "The amount applied to ticket #",
   "alm.12": "is greater than its balance.",
   "alm.13": "Your role cannot collect on ticket #",
+  "alm.sinCredito": "The amount is greater than what is owed on these tickets. Routero can't keep customer credit yet.",
   "alm.14": "The amount is greater than what is owed. Confirm that the extra stays as customer credit.",
   "alm.15": "Do not mix test tickets with real tickets in the same payment.",
   "alm.16": "Credit applied on",
@@ -1261,6 +1262,10 @@ LP.i18n.registrar("en", "English", {
   "pag.l": "as customer credit",
   "pag.m": "credit",
   "pag.n": "Enter the amount.",
+  "pag.sinCredito":
+    "{sobra} is more than they owe on these tickets. Routero can't keep customer credit yet: record at most {max} and give the rest back.",
+  "pag.sinTickets":
+    "This customer has no tickets with a balance. Routero can't keep customer credit yet, so there is nothing to record.",
   "pag.o": "Payment saved:",
   "pag.p": "with balance",
   "pag.q": "Total receivables (to collect)",

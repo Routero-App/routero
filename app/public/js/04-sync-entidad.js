@@ -917,11 +917,8 @@ LP.syncEntidad = (function () {
       );
       usadas++;
     });
-    var aplicado = p.aplicaciones.reduce(function (t, a) {
-      return t + (a.pagoId ? entero(a.monto) : 0);
-    }, 0);
     if (usadas) p.enRoutero = true;
-    if (!usadas || aplicado < entero(p.monto)) soloLocal("cobro"); // lo que queda a favor del cliente no tiene operación en el servidor
+    else soloLocal("cobro");
   }
 
   function opAnular(v, motivo) {

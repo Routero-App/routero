@@ -142,7 +142,8 @@
         { texto: LP.t("pag.e"), clase: "btn-primario", id: "rp-guardar", accion: guardar },
       ],
     });
-    var el = m.el;
+    var el = m.el,
+      enRoutero = !!(LP.syncEntidad && LP.syncEntidad.activo());
     function pintarTickets() {
       el.querySelector("#rp-tickets").innerHTML = tickets.length
         ? '<div class="tabla-env"><table class="tabla tabla-variantes"><thead><tr><th>' +
@@ -180,7 +181,7 @@
             })
             .join("") +
           "</tbody></table></div>"
-        : '<p class="sub">' + LP.t("pag.f") + "</p>";
+        : '<p class="sub">' + LP.t(enRoutero ? "pag.sinTickets" : "pag.f") + "</p>";
     }
     function resumen() {
       var aplicado = Object.keys(st.apps).reduce(function (s, k) {
@@ -190,8 +191,9 @@
         sobra = monto - aplicado;
       var h =
         '<div class="t-fila"><span>' + LP.t("pag.g") + '</span><b class="num">' + U.dinero(aplicado) + "</b></div>";
+      var sinCredito = enRoutero && aplicado <= monto && sobra > 0;
       if (aplicado > monto) h += '<div class="aviso-caja peligro">' + LP.t("pag.h") + "</div>";
-      else if (sobra > 0)
+      else if (sobra > 0 && !sinCredito)
         h +=
           '<div class="aviso-caja aviso">' +
           IC.alerta +
@@ -209,8 +211,19 @@
           " " +
           LP.t("pag.l") +
           "</label>";
-      el.querySelector("#rp-resumen").innerHTML = h;
-      el.querySelector("#rp-guardar").disabled = !monto || aplicado > monto;
+      var caja = el.querySelector("#rp-resumen");
+      caja.innerHTML = h;
+      if (sinCredito) {
+        // Routero keeps a payment only as amounts applied to tickets: a leftover would vanish on the next sync (tester, Dec 18)
+        var av = document.createElement("div");
+        av.classList.add("aviso-caja", "peligro");
+        av.id = "rp-sin-credito";
+        var tx = document.createElement("span");
+        tx.textContent = LP.t("pag.sinCredito", { sobra: U.dinero(sobra), max: U.dinero(aplicado) });
+        av.append(tx);
+        caja.append(av);
+      }
+      el.querySelector("#rp-guardar").disabled = !monto || aplicado > monto || sinCredito;
     }
     el.querySelector("#rp-monto").addEventListener("input", function (ev) {
       var c2 = U.aCentavos(ev.target.value);

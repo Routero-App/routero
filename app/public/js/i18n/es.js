@@ -154,6 +154,7 @@ LP.i18n.registrar("es", "Español", {
   "alm.11": "El monto aplicado al ticket #",
   "alm.12": "es mayor que su saldo.",
   "alm.13": "Su perfil no puede cobrar el ticket #",
+  "alm.sinCredito": "El monto es mayor que lo que debe en estos tickets. Routero aún no guarda saldo a favor.",
   "alm.14": "El monto es mayor que lo que debe. Confirme que quede a favor del cliente.",
   "alm.15": "No mezcle en un mismo cobro tickets de prueba con tickets reales.",
   "alm.16": "Saldo a favor aplicado el",
@@ -1268,6 +1269,10 @@ LP.i18n.registrar("es", "Español", {
   "pag.l": "a favor del cliente",
   "pag.m": "a favor",
   "pag.n": "Escriba el monto.",
+  "pag.sinCredito":
+    "{sobra} es más de lo que debe en estos tickets. Routero aún no guarda saldo a favor: registre como máximo {max} y devuelva el resto.",
+  "pag.sinTickets":
+    "Este cliente no tiene tickets con saldo. Routero aún no guarda saldo a favor, así que no hay nada que registrar.",
   "pag.o": "Pago guardado:",
   "pag.p": "con saldo",
   "pag.q": "Cartera total (por cobrar)",

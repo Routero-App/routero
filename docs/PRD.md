@@ -47,7 +47,8 @@ reparto son el segundo escalón (Distribution). Ante dos trabajos parecidos, gan
 4. **Reparto.** Despacho arma la ruta del día por camión y chofer, con paradas ordenadas (`26-entregas.js`); el chofer ve su ruta,
    marca entregada o incidencia, toma foto y firma (`11-comunes.js` `firma()`).
 5. **Cobro.** Pagos parciales o totales por venta, con recibo propio y anulación (`27-pagos.js`); saldo por cliente
-   (`23-clientes.js`).
+   (`23-clientes.js`). Con sesión de Routero no hay saldo a favor: un cobro no puede pasar de lo que deben los tickets, porque el
+   servidor solo guarda lo aplicado a cada ticket (Matias, 2026-12-21).
 6. **Control.** Inicio con indicadores (`20-inicio.js`), reportes (`30-reportes.js`), inventario con entradas, ajustes y devoluciones
    (`25-inventario.js`), importar CSV (`29-importar.js`).
 7. **Pago del plan.** Configuración → Plan: comparar planes y pagar con Stripe Checkout; portal de facturación de Stripe

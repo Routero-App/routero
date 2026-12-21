@@ -1,15 +1,15 @@
 /* The frame of every page: <html>, <head>, header and footer around the <main> that body.tsx writes.
    Without JavaScript in the browser: the CSP forbids scripts and everything works with links and <details>. */
-import { ProveedorPagina, usarAyudas, usarPagina } from "./context.tsx";
-import { Cuerpo } from "./body.tsx";
-import { Correo, Telefono, WhatsApp } from "./pieces.tsx";
-import { IDIOMAS, ruta } from "./texts.ts";
-import type { Contexto, PaginaDef } from "./types.ts";
+import { PageProvider, useHelpers, usePage } from "./context.tsx";
+import { PageBody } from "./body.tsx";
+import { Email, Phone, WhatsApp } from "./pieces.tsx";
+import { LANGUAGES, routeFor } from "./texts.ts";
+import type { PageContext, PageDef } from "./types.ts";
 
-function Head({ pagina: page }: { pagina: PaginaDef }) {
-  const { ctx, ayudas: hints, clave: key } = usarPagina();
+function Head({ pagina: page }: { pagina: PageDef }) {
+  const { ctx, ayudas: hints, clave: key } = usePage();
   const { lang, t, base } = hints;
-  const canon = base + ruta(lang, key);
+  const canon = base + routeFor(lang, key);
   return (
     <head>
       <meta charSet="utf-8" />
@@ -18,10 +18,10 @@ function Head({ pagina: page }: { pagina: PaginaDef }) {
       <meta name="description" content={page.descripcion} />
       {page.noindex && <meta name="robots" content="noindex" />}
       <link rel="canonical" href={canon} />
-      {IDIOMAS.map((l) => (
-        <link key={l} rel="alternate" hrefLang={l} href={base + ruta(l, key)} />
+      {LANGUAGES.map((l) => (
+        <link key={l} rel="alternate" hrefLang={l} href={base + routeFor(l, key)} />
       ))}
-      <link rel="alternate" hrefLang="x-default" href={base + ruta("en", key)} />
+      <link rel="alternate" hrefLang="x-default" href={base + routeFor("en", key)} />
       <meta property="og:type" content="website" />
       <meta property="og:site_name" content="Routero" />
       <meta property="og:title" content={page.titulo} />
@@ -52,7 +52,7 @@ function Head({ pagina: page }: { pagina: PaginaDef }) {
 }
 
 function Header() {
-  const { ayudas: hints, clave: key } = usarPagina();
+  const { ayudas: hints, clave: key } = usePage();
   const { lang, otro: other, t, urlEntrar: signInUrl, urlAlta: signupUrl } = hints;
   const link = (k: string, text: string) => (
     <li>
@@ -82,7 +82,13 @@ function Header() {
           </ul>
         </nav>
         <div className="cabecera__acc">
-          <a className="idioma" href={ruta(other, key)} hrefLang={other} lang={other} aria-label={t("lang.otherLabel")}>
+          <a
+            className="idioma"
+            href={routeFor(other, key)}
+            hrefLang={other}
+            lang={other}
+            aria-label={t("lang.otherLabel")}
+          >
             {t("lang.other")}
           </a>
           <a className="enlace-entrar" href={signInUrl()} data-cta="signin">
@@ -98,7 +104,7 @@ function Header() {
 }
 
 function Footer() {
-  const { ayudas: hints } = usarPagina();
+  const { ayudas: hints } = usePage();
   const { t, urlEntrar: signInUrl, urlBorrar: deleteUrl } = hints;
   const r = hints.ruta;
   return (
@@ -146,10 +152,10 @@ function Footer() {
               <a href={r("contact")}>{t("nav.contact")}</a>
             </li>
             <li>
-              <Correo />
+              <Email />
             </li>
             <li>
-              <Telefono />
+              <Phone />
             </li>
             <li>
               <WhatsApp />
@@ -182,8 +188,8 @@ function Footer() {
   );
 }
 
-function Estructura({ pagina: page }: { pagina: PaginaDef }) {
-  const { t } = usarAyudas();
+function Estructura({ pagina: page }: { pagina: PageDef }) {
+  const { t } = useHelpers();
   return (
     <html lang={page.lang}>
       <Head pagina={page} />
@@ -193,7 +199,7 @@ function Estructura({ pagina: page }: { pagina: PaginaDef }) {
         </a>
         <Header />
         <main id="contenido">
-          <Cuerpo cuerpo={page.cuerpo} />
+          <PageBody cuerpo={page.cuerpo} />
         </main>
         <Footer />
       </body>
@@ -202,10 +208,10 @@ function Estructura({ pagina: page }: { pagina: PaginaDef }) {
 }
 
 /** The complete page: what Next's _document renders and what the build compares it with. */
-export function Documento({ ctx, pagina: page }: { ctx: Contexto; pagina: PaginaDef }) {
+export function SiteFrame({ ctx, pagina: page }: { ctx: PageContext; pagina: PageDef }) {
   return (
-    <ProveedorPagina ctx={ctx} lang={page.lang} clave={page.clave}>
+    <PageProvider ctx={ctx} lang={page.lang} clave={page.clave}>
       <Estructura pagina={page} />
-    </ProveedorPagina>
+    </PageProvider>
   );
 }

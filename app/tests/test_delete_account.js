@@ -94,11 +94,11 @@ async function main() {
     },
   };
   failure = true;
-  await assert.rejects(core.procesar(admin, "job", async () => "huella"));
+  await assert.rejects(core.processDeletion(admin, "job", async () => "huella"));
   assert(!storage.has("compartida"));
   assert(storage.has("__borrado/job/huella"));
   assert(!calls.includes("routero_borrado_datos"));
-  await core.procesar(admin, "job", async () => "huella");
+  await core.processDeletion(admin, "job", async () => "huella");
   assert.strictEqual(storage.get("compartida"), "foto");
   assert.strictEqual(property.get("compartida"), null);
   assert(!storage.has("empresa/foto"));
@@ -109,7 +109,7 @@ async function main() {
   );
   authFailed = true;
   calls = [];
-  await assert.rejects(core.procesar(admin, "job", async () => "huella"));
+  await assert.rejects(core.processDeletion(admin, "job", async () => "huella"));
   assert(!calls.includes("routero_borrado_completar"));
   console.log("✓ An Auth failure does not mark the account as deleted");
   var op = {
@@ -128,7 +128,7 @@ async function main() {
       };
     },
   };
-  var handler = core.crearHandler(op);
+  var handler = core.createHandler(op);
   function req(body, token, worker) {
     return new Request("https://local.invalid", {
       method: "POST",

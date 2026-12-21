@@ -10,9 +10,9 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 import { expect } from "@playwright/test";
-import { rutaIndex } from "./helper_page.mts";
-import { IDIOMA_ES } from "./language_es.mts";
-import { INIT as SEMILLA_REAL, rutasFotos } from "./seed_la_popular.mts"; // the invented catalog as fixture (tests/test-data/)
+import { indexPath } from "./helper_page.mts";
+import { LANGUAGE_ES } from "./language_es.mts";
+import { INIT as SEMILLA_REAL, photoPaths } from "./seed_la_popular.mts"; // the invented catalog as fixture (tests/test-data/)
 import * as L from "./e2e_login.mts";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -51,8 +51,8 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     k: { reducedMotion?: "reduce" } = {}
   ): Promise<{ ctx: BrowserContext; pg: Page }> => {
     const ctx = await nav.newContext({ viewport: { width: view[0], height: view[1] }, ...k });
-    await ctx.addInitScript(SEMILLA_REAL + IDIOMA_ES + "window.LP_SIN_LEGAL = true;" + init);
-    await rutasFotos(ctx);
+    await ctx.addInitScript(SEMILLA_REAL + LANGUAGE_ES + "window.LP_SIN_LEGAL = true;" + init);
+    await photoPaths(ctx);
     const pg = await ctx.newPage();
     pg.on("console", (m) => {
       if (m.type() === "error" || m.type() === "warning") errors.push(m.text());
@@ -147,11 +147,11 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
 
   // 6) Routero mode with sign-in: splash → login, without staying on top
   const M1 = { empresa_id: "e-1", empresa: "Empresa Uno", marca: { nombre: "Empresa Uno" } };
-  const fake = new L.Falso(
+  const fake = new L.FakeServer(
     { "dueno@x.com": { clave: "clave1234", nombre: "Dora" } },
     { "dueno@x.com": [{ ...M1, rol: "dueno" }] }
   );
-  const newOne = await L.nuevo(nav, fake, "window.LP_SIN_SPLASH = false;");
+  const newOne = await L.newSession(nav, fake, "window.LP_SIN_SPLASH = false;");
   ctx = newOne.ctx;
   pg = newOne.pg;
   t0 = now();
@@ -177,7 +177,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
 
 async function main(): Promise<void> {
   const which = process.argv.slice(2).length ? process.argv.slice(2) : ["index", "dist"];
-  const routes: Record<string, string> = { index: rutaIndex(), dist: path.join(ROOT, "dist", "index.html") };
+  const routes: Record<string, string> = { index: indexPath(), dist: path.join(ROOT, "dist", "index.html") };
   let failures = 0;
   const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
   try {

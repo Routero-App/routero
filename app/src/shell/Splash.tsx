@@ -1,5 +1,5 @@
 /* Pure React/TSX splash markup & CSS and loading screen for Routero shell. */
-export const ESTILO_SPLASH: string = `
+export const SPLASH_STYLE: string = `
     #splash { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 5000; background: #f6fcfb;
       display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-align-items: center; align-items: center;
       -webkit-justify-content: center; justify-content: center; pointer-events: none;

@@ -1,7 +1,7 @@
 /*
   tests/helper_server.mts — One local server for the browser tests.
 
-    servidorEstatico(carpeta, traducir?) → { srv, url, puerto, cerrar() }
+    staticServer(carpeta, traducir?) → { srv, url, puerto, cerrar() }
         Serves `carpeta` at http://127.0.0.1:<free port>/ without writing to the output. `url` ends in "/".
         `traducir(ruta)` is optional: when it returns a file path, that file is served instead of the folder's (this is how e2e_photos.mts
         serves the pilot's private photos, which are in no build).
@@ -42,11 +42,11 @@ const TIPOS: Record<string, string> = {
   ".wasm": "application/wasm",
 };
 
-export function tipoDe(f: string): string {
+export function typeOf(f: string): string {
   return TIPOS[path.extname(f).toLowerCase()] || "application/octet-stream";
 }
 
-export interface Servidor {
+export interface ServerInfo {
   srv: http.Server;
   url: string;
   puerto: number;
@@ -54,7 +54,7 @@ export interface Servidor {
 }
 
 /* Resolves a request path to a file inside `carpeta` like SimpleHTTPRequestHandler: a folder serves its index.html; null when nothing fits. */
-export function archivoDe(folder: string, route: string): string | null {
+export function fileOf(folder: string, route: string): string | null {
   let p: string;
   try {
     p = decodeURIComponent(route.split("?")[0].split("#")[0]);
@@ -76,7 +76,7 @@ export function archivoDe(folder: string, route: string): string | null {
 }
 
 /* Starts `manejar` on 127.0.0.1 and a free port (or `puerto`). */
-export function escuchar(handle: http.RequestListener, port = 0): Promise<Servidor> {
+export function listenOn(handle: http.RequestListener, port = 0): Promise<ServerInfo> {
   const srv = http.createServer(handle);
   srv.keepAliveTimeout = 1000;
   return new Promise((ok) => {
@@ -96,20 +96,20 @@ export function escuchar(handle: http.RequestListener, port = 0): Promise<Servid
   });
 }
 
-export function servirArchivo(res: http.ServerResponse, f: string | null, extra: Record<string, string> = {}): void {
+export function serveFile(res: http.ServerResponse, f: string | null, extra: Record<string, string> = {}): void {
   if (!f) {
     res.writeHead(404, { "Content-Type": "text/html", ...extra });
     res.end("404 Not Found");
     return;
   }
   const data = fs.readFileSync(f);
-  res.writeHead(200, { "Content-Type": tipoDe(f), "Content-Length": String(data.length), ...extra });
+  res.writeHead(200, { "Content-Type": typeOf(f), "Content-Length": String(data.length), ...extra });
   res.end(data);
 }
 
-export function servidorEstatico(folder: string, translate?: (ruta: string) => string | null): Promise<Servidor> {
-  return escuchar((req, res) => {
+export function staticServer(folder: string, translate?: (ruta: string) => string | null): Promise<ServerInfo> {
+  return listenOn((req, res) => {
     const route = req.url || "/";
-    servirArchivo(res, (translate && translate(route)) || archivoDe(folder, route));
+    serveFile(res, (translate && translate(route)) || fileOf(folder, route));
   });
 }

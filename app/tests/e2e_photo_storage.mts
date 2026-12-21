@@ -2,10 +2,10 @@
    Supabase simulated in memory. It never allows requests to real projects. */
 import assert from "node:assert/strict";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
-import { IDIOMA_ES } from "./language_es.mts";
-import { servidorEstatico } from "./helper_server.mts";
-import { rutaIndex, RAIZ_INDEX } from "./helper_page.mts";
-import { INIT as SEMILLA_REAL, rutasFotos } from "./seed_la_popular.mts"; // the invented catalog as fixture (tests/test-data/)
+import { LANGUAGE_ES } from "./language_es.mts";
+import { staticServer } from "./helper_server.mts";
+import { indexPath, INDEX_ROOT } from "./helper_page.mts";
+import { INIT as SEMILLA_REAL, photoPaths } from "./seed_la_popular.mts"; // the invented catalog as fixture (tests/test-data/)
 
 declare const LP: any; // page global of the app
 declare const fsrv: any; // in-memory fake Supabase state (window.fsrv, set by SETUP)
@@ -135,10 +135,10 @@ async function context(nav: Browser, url: string): Promise<{ ctx: BrowserContext
   const ctx = await nav.newContext({ viewport: { width: 1194, height: 834 } });
   await ctx.addInitScript(
     SEMILLA_REAL +
-      IDIOMA_ES +
+      LANGUAGE_ES +
       "window.LP_SIN_LOGIN=true;window.LP_SIN_SPLASH=true;window.LP_SIN_ASISTENTE=true; window.LP_SIN_GUIA = true;window.LP_SIN_SW=true;"
   );
-  await rutasFotos(ctx);
+  await photoPaths(ctx);
   // Blocks any real backend even if the app's start-up changes.
   await ctx.route("**/*.supabase.co/**", (r) => r.abort());
   const p = await ctx.newPage();
@@ -148,8 +148,8 @@ async function context(nav: Browser, url: string): Promise<{ ctx: BrowserContext
 }
 
 async function main(): Promise<void> {
-  rutaIndex(); // renders app/out if needed (the app page now comes from Next)
-  const { puerto: port, cerrar: close } = await servidorEstatico(RAIZ_INDEX);
+  indexPath(); // renders app/out if needed (the app page now comes from Next)
+  const { puerto: port, cerrar: close } = await staticServer(INDEX_ROOT);
   try {
     const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
     try {

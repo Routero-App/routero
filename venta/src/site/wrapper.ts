@@ -15,7 +15,7 @@ const EMAIL_OFF_CIERRA = "<!--/email_off-->";
 const PRECARGA_DE_IMAGEN = /<link rel="preload" as="image"[^>]*\/>/g;
 
 /** `html` is a rendered <html>…</html>: puts the doctype before it and the comments right inside <body>…</body>. */
-export function completar(rendered: string): string {
+export function fillWrapper(rendered: string): string {
   const html = rendered.replace(PRECARGA_DE_IMAGEN, "");
   const opens = /<body[^>]*>/.exec(html);
   const closes = html.lastIndexOf("</body>");

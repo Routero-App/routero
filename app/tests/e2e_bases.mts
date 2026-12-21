@@ -12,13 +12,13 @@
 import path from "node:path";
 import assert from "node:assert/strict";
 import { chromium, type Browser } from "playwright";
-import { rutaIndex } from "./helper_page.mts";
+import { indexPath } from "./helper_page.mts";
 import * as L from "./e2e_login.mts";
-import { INIT as SEMILLA_REAL, rutasFotos } from "./seed_la_popular.mts"; // the invented catalog as fixture (tests/test-data/)
+import { INIT as SEMILLA_REAL, photoPaths } from "./seed_la_popular.mts"; // the invented catalog as fixture (tests/test-data/)
 
 declare const LP: any; // page global of the app
 
-const ROOT = L.RAIZ;
+const ROOT = L.APP_ROOT;
 const CAP = L.CAP;
 
 async function run(name: string, url: string, nav: Browser): Promise<void> {
@@ -34,7 +34,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
       "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_LOGIN = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true;" +
       "window.__geo = 0; try { navigator.geolocation.getCurrentPosition = function(){ window.__geo++ }; navigator.geolocation.watchPosition = function(){ window.__geo++ }; } catch (e) {}"
   );
-  await rutasFotos(ctx);
+  await photoPaths(ctx);
   const pg = await ctx.newPage();
   pg.on("console", (m) => {
     if (m.type() === "error" || m.type() === "warning") errors.push(m.text());
@@ -317,7 +317,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
 
 async function main(): Promise<void> {
   const which = process.argv.slice(2).length ? process.argv.slice(2) : ["index", "dist"];
-  const routes: Record<string, string> = { index: rutaIndex(), dist: path.join(ROOT, "dist", "index.html") };
+  const routes: Record<string, string> = { index: indexPath(), dist: path.join(ROOT, "dist", "index.html") };
   let failures = 0;
   const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
   try {

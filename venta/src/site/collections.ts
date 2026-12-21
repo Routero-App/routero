@@ -2,9 +2,9 @@
    Only published records inside their publication window are returned. Builds no markup. */
 import fs from "node:fs";
 import path from "node:path";
-import type { Contenido, Registro, TipoColeccion } from "./types.ts";
+import type { Content, Entry, CollectionType } from "./types.ts";
 
-export const TIPOS: TipoColeccion[] = ["features", "questions", "demos", "solutions", "guides", "announcements"];
+export const TYPES: CollectionType[] = ["features", "questions", "demos", "solutions", "guides", "announcements"];
 const idiomas = ["en", "es"] as const;
 
 type Crudo = Record<string, unknown>;
@@ -27,7 +27,7 @@ function bilingue(value: unknown, where: string): void {
 }
 
 /** Throws unless the record is valid for its collection; returns it (typed) when it is. */
-export function validar(r: unknown, type: TipoColeccion): Registro {
+export function validate(r: unknown, type: CollectionType): Entry {
   if (!esObjeto(r) || typeof r.slug !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(r.slug))
     throw new Error("Slug inválido en " + type);
   const slug = r.slug;
@@ -90,14 +90,14 @@ export function validar(r: unknown, type: TipoColeccion): Registro {
   for (const k of Object.keys(r))
     if (!allowed.includes(k)) throw new Error("Campo no admitido en contenido público: " + slug + "." + k);
   // Every field the components read was checked above: this is the one place the JSON becomes a typed record.
-  return r as unknown as Registro;
+  return r as unknown as Entry;
 }
 
 /** The published records of every collection, ordered by `order` and then slug. */
-export function leerColecciones(dir: string, now: Date = new Date()): Contenido {
+export function readCollections(dir: string, now: Date = new Date()): Content {
   const date = now.toISOString();
-  const result: Record<string, Registro[]> = {};
-  for (const type of TIPOS) {
+  const result: Record<string, Entry[]> = {};
+  for (const type of TYPES) {
     const folder = path.join(dir, type);
     const seen = new Set<string>();
     result[type] = fs
@@ -105,7 +105,7 @@ export function leerColecciones(dir: string, now: Date = new Date()): Contenido 
       .filter((n) => n.endsWith(".json"))
       .sort()
       .map((n) => {
-        const r = validar(JSON.parse(fs.readFileSync(path.join(folder, n), "utf8")), type);
+        const r = validate(JSON.parse(fs.readFileSync(path.join(folder, n), "utf8")), type);
         if (n !== r.slug + ".json" || seen.has(r.slug)) throw new Error("Nombre o slug duplicado: " + type + "/" + n);
         seen.add(r.slug);
         return r;
@@ -116,5 +116,5 @@ export function leerColecciones(dir: string, now: Date = new Date()): Contenido 
       .sort((a, b) => (a.order || 0) - (b.order || 0) || a.slug.localeCompare(b.slug));
   }
   // validar() guaranteed the extra fields each collection needs (group, image/alt/size, steps).
-  return result as unknown as Contenido;
+  return result as unknown as Content;
 }

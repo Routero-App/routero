@@ -54,18 +54,17 @@ function cargarFuente() {
 /* What gets generated, without writing it: { datos, archivos }. `archivos` maps the path (relative to app/) to the content. */
 function compute() {
   const font = cargarFuente();
-  const config = font.leerConfig(root);
+  const config = font.readConfig(root);
   if (config.publicado && require("./verify-launch.js").pendientes(config).length)
     throw new Error("Legal decisions are missing for publishing.");
-  const docs = font.leerDocumentos(root, config);
+  const docs = font.readDocuments(root, config);
   const data = { config: config, documentos: docs };
   const files = {};
   // served pages (public/legal); the sources stay in legal/
-  for (const type of font.TIPOS)
-    files["public/legal/" + type + ".html"] = font.paginaLegal(docs[type], config.publicado);
-  files["public/legal/eliminar-cuenta.html"] = font.paginaEliminarCuenta();
-  files["public/js/09-legal-documents.js"] = font.scriptLegales(data);
-  files["legal/manifest.json"] = JSON.stringify(font.manifiesto(docs), null, 2) + "\n";
+  for (const type of font.TYPES) files["public/legal/" + type + ".html"] = font.legalPage(docs[type], config.publicado);
+  files["public/legal/eliminar-cuenta.html"] = font.deleteAccountPage();
+  files["public/js/09-legal-documents.js"] = font.legalScript(data);
+  files["legal/manifest.json"] = JSON.stringify(font.buildManifest(docs), null, 2) + "\n";
   return { datos: data, archivos: files };
 }
 

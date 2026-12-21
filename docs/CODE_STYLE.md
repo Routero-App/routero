@@ -56,7 +56,7 @@ inconsistent, the choice is marked **(chosen)**: it's the majority convention, n
 ## 4. TypeScript (`app/src/`, `venta/src/`)
 
 - `strict`. React `.tsx` components that **only run at build time** (`unstable_runtimeJS: false`); no React reaches the browser.
-- Type names in English for new types; a few older types keep their Spanish names (`DocumentoLegal`, `ConfigLegal`).
+- Type names in English (the legal model types became `LegalDocument`, `LegalConfig` and `LegalType` on 2026-12-21).
 
 ## 5. Error handling
 

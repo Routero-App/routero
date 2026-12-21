@@ -4,13 +4,13 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { chromium, type Browser, type Page, type Request, type Route } from "playwright";
 import { expect } from "@playwright/test";
-import { rutaIndex } from "./helper_page.mts";
+import { indexPath } from "./helper_page.mts";
 import * as L from "./e2e_login.mts";
-import { Suscripciones } from "./e2e_subscriptions.mts";
+import { Subscriptions } from "./e2e_subscriptions.mts";
 
 declare const LP: any; // page global of the app
 
-class Billing extends Suscripciones {
+class Billing extends Subscriptions {
   catalog_calls: L.Json[] = [];
   fail = false;
   empty = false;
@@ -102,8 +102,8 @@ async function navigatesTo(pg: Page, pattern: string, action: () => Promise<void
 async function run(kind: string, url: string, browser: Browser, lang: string): Promise<void> {
   {
     const fake = new Billing();
-    const { ctx, pg, errores: errors } = await L.nuevo(browser, fake, 'window.LP_IDIOMA_INICIAL="' + lang + '";');
-    await L.entrar(pg, url, "dueno@x.com", "clave1234");
+    const { ctx, pg, errores: errors } = await L.newSession(browser, fake, 'window.LP_IDIOMA_INICIAL="' + lang + '";');
+    await L.signIn(pg, url, "dueno@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
     await pg.evaluate(() => {
       location.hash = "#/plan";
@@ -179,8 +179,8 @@ async function run(kind: string, url: string, browser: Browser, lang: string): P
   }
   {
     const fake = new Billing("vendedor");
-    const { ctx, pg } = await L.nuevo(browser, fake, 'window.LP_IDIOMA_INICIAL="en";');
-    await L.entrar(pg, url, "dueno@x.com", "clave1234");
+    const { ctx, pg } = await L.newSession(browser, fake, 'window.LP_IDIOMA_INICIAL="en";');
+    await L.signIn(pg, url, "dueno@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
     await pg.evaluate(() => {
       location.hash = "#/plan/billing";
@@ -208,14 +208,14 @@ async function runLive(kind: string, url: string, browser: Browser, lang: string
     const fake = new Billing();
     fake.pagos = true;
     fake.month = 9900;
-    const { ctx, pg } = await L.nuevo(browser, fake, language);
+    const { ctx, pg } = await L.newSession(browser, fake, language);
     await pg.route("https://checkout.stripe.com/**", (r) =>
       r.fulfill({ status: 200, contentType: "text/html", body: STRIPE_CHECKOUT })
     );
     await pg.route("https://billing.stripe.com/**", (r) =>
       r.fulfill({ status: 200, contentType: "text/html", body: STRIPE_BILLING })
     );
-    await L.entrar(pg, url, "dueno@x.com", "clave1234");
+    await L.signIn(pg, url, "dueno@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
     // Return from Stripe: notice, clean URL
     await pg.evaluate(() => {
@@ -284,11 +284,11 @@ async function runLive(kind: string, url: string, browser: Browser, lang: string
       monto_centavos: 6900,
       meses: 2,
     };
-    const { ctx, pg } = await L.nuevo(browser, fake, language);
+    const { ctx, pg } = await L.newSession(browser, fake, language);
     await pg.route("https://checkout.stripe.com/**", (r) =>
       r.fulfill({ status: 200, contentType: "text/html", body: STRIPE_CHECKOUT })
     );
-    await L.entrar(pg, url, "dueno@x.com", "clave1234");
+    await L.signIn(pg, url, "dueno@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
     await pg.evaluate(() => {
       location.hash = "#/plan/billing";
@@ -337,8 +337,8 @@ async function runLive(kind: string, url: string, browser: Browser, lang: string
   {
     const fake = new Billing();
     fake.pagos = true;
-    const { ctx, pg } = await L.nuevo(browser, fake, language);
-    await L.entrar(pg, url, "dueno@x.com", "clave1234");
+    const { ctx, pg } = await L.newSession(browser, fake, language);
+    await L.signIn(pg, url, "dueno@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
     await pg.evaluate(() => {
       location.hash = "#/plan/billing";
@@ -356,8 +356,8 @@ async function runLive(kind: string, url: string, browser: Browser, lang: string
       monto_centavos: 6900,
       meses: 2,
     };
-    const { ctx, pg } = await L.nuevo(browser, fake, language);
-    await L.entrar(pg, url, "dueno@x.com", "clave1234");
+    const { ctx, pg } = await L.newSession(browser, fake, language);
+    await L.signIn(pg, url, "dueno@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
     await pg.evaluate(() => {
       location.hash = "#/plan/billing";
@@ -374,11 +374,11 @@ async function runLive(kind: string, url: string, browser: Browser, lang: string
     const fake = new Billing();
     fake.pagos = true;
     fake.facturacion = true;
-    const { ctx, pg } = await L.nuevo(browser, fake, language);
+    const { ctx, pg } = await L.newSession(browser, fake, language);
     await pg.route("https://billing.stripe.com/**", (r) =>
       r.fulfill({ status: 200, contentType: "text/html", body: STRIPE_BILLING })
     );
-    await L.entrar(pg, url, "dueno@x.com", "clave1234");
+    await L.signIn(pg, url, "dueno@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
     await pg.evaluate(() => {
       location.hash = "#/plan/billing";
@@ -441,7 +441,7 @@ if (import.meta.main) {
   try {
     for (const kind of ["index", "dist"]) {
       for (const lang of ["en", "es"]) {
-        const u = "file://" + (kind === "index" ? rutaIndex() : path.join(L.RAIZ, "dist/index.html"));
+        const u = "file://" + (kind === "index" ? indexPath() : path.join(L.APP_ROOT, "dist/index.html"));
         await run(kind, u, browser, lang);
         await runLive(kind, u, browser, lang);
       }

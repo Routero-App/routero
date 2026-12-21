@@ -11,12 +11,12 @@
 import path from "node:path";
 import assert from "node:assert/strict";
 import { chromium, type Browser, type Page, type Request, type Route } from "playwright";
-import { rutaIndex } from "./helper_page.mts";
+import { indexPath } from "./helper_page.mts";
 import * as L from "./e2e_login.mts";
 
 declare const LP: any; // page global of the app
 
-const { RAIZ: ROOT } = L;
+const { APP_ROOT: ROOT } = L;
 const ALL = [
   "ver:inicio",
   "ver:pos",
@@ -70,10 +70,10 @@ function profile(pid: string, name: string, permissions: string[], scope = "toda
 }
 
 /** Adds the company's profiles and their RPC functions. */
-class FakeProfiles extends L.Falso {
+class FakeProfiles extends L.FakeServer {
   perfiles: L.Json[];
 
-  constructor(users: Record<string, L.Usuario>, memberships: Record<string, L.Membresia[]>) {
+  constructor(users: Record<string, L.User>, memberships: Record<string, L.Membership[]>) {
     super(users, memberships);
     this.perfiles = [
       profile("p-dueno", "Dueño", ALL),
@@ -154,7 +154,7 @@ class FakeProfiles extends L.Falso {
   }
 }
 
-function calls(fake: L.Falso, fn: string): L.Llamada[] {
+function calls(fake: L.FakeServer, fn: string): L.Call[] {
   return fake.llamadas.filter((c) => c[1].endsWith(fn));
 }
 
@@ -164,7 +164,7 @@ async function run(_name: string, url: string, nav: Browser): Promise<void> {
     n += 1;
     console.log(`  ${String(n).padStart(2)}. ${t}`);
   };
-  const mem = (pf: L.Json): L.Membresia => ({
+  const mem = (pf: L.Json): L.Membership => ({
     empresa_id: "e-1",
     empresa: "Empresa Uno",
     rol: null,
@@ -189,8 +189,8 @@ async function run(_name: string, url: string, nav: Browser): Promise<void> {
 
   // ---------- 1) The owner's profiles screen ----------
   {
-    const { ctx, pg, errores: errs } = await L.nuevo(nav, fake);
-    await L.entrar(pg, url, "dueno@x.com", "clave1234");
+    const { ctx, pg, errores: errs } = await L.newSession(nav, fake);
+    await L.signIn(pg, url, "dueno@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
     await pg.evaluate(() => {
       location.hash = "#/config/equipo";
@@ -310,7 +310,7 @@ async function run(_name: string, url: string, nav: Browser): Promise<void> {
 
   // ---------- 2) buttons by permission ----------
   const local_sale = async (pg: Page): Promise<string> => {
-    await L.productoReal(pg);
+    await L.realProduct(pg);
     return pg.evaluate(() => {
       const D = LP.datos,
         p = D.productos().filter((p: any) => p.variantes.some((v: any) => !v.sinPrecio && v.precio > 0))[0],
@@ -331,8 +331,8 @@ async function run(_name: string, url: string, nav: Browser): Promise<void> {
     ["total@x.com", "con permisos"],
     ["basico@x.com", "sin permisos"],
   ]) {
-    const { ctx, pg, errores: errs } = await L.nuevo(nav, fake);
-    await L.entrar(pg, url, email, "clave1234");
+    const { ctx, pg, errores: errs } = await L.newSession(nav, fake);
+    await L.signIn(pg, url, email, "clave1234");
     await pg.waitForSelector("body.listo");
     const vid = await local_sale(pg);
     await pg.evaluate((v) => {
@@ -411,7 +411,7 @@ async function run(_name: string, url: string, nav: Browser): Promise<void> {
 
 async function main(): Promise<void> {
   const which = process.argv.slice(2).length ? process.argv.slice(2) : ["index", "dist"];
-  const routes: Record<string, string> = { index: rutaIndex(), dist: path.join(ROOT, "dist", "index.html") };
+  const routes: Record<string, string> = { index: indexPath(), dist: path.join(ROOT, "dist", "index.html") };
   let failures = 0;
   const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
   try {

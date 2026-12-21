@@ -1,6 +1,6 @@
 "use strict";
 // Deleting a business also ends its billing in Stripe (privacy policy §8; Matías, Nov 30 2026).
-// Core of the worker (supabase/functions/_shared/borrado.mjs) and borrarEnStripe (stripe.mjs), offline.
+// Core of the worker (supabase/functions/_shared/borrado.mjs) and deleteInStripe (stripe.mjs), offline.
 var assert = require("assert"),
   path = require("path"),
   url = require("url");
@@ -52,7 +52,12 @@ async function main() {
   // Without a Stripe key nothing is deleted: billing can't stay active for a business that no longer exists.
   var calls = [];
   await assert.rejects(
-    core.procesar(admin(work([{ suscripcion: "sub_A1", cliente: "cus_A1" }]), calls), "job", async () => "h", null),
+    core.processDeletion(
+      admin(work([{ suscripcion: "sub_A1", cliente: "cus_A1" }]), calls),
+      "job",
+      async () => "h",
+      null
+    ),
     /STRIPE_SECRET_KEY/
   );
   assert(!calls.includes("remove") && !calls.includes("routero_borrado_datos"));
@@ -64,7 +69,7 @@ async function main() {
     calls.push("stripe " + route);
     return {};
   };
-  var r = await core.procesar(
+  var r = await core.processDeletion(
     admin(
       work([
         { suscripcion: "sub_A1", cliente: "cus_A1" },
@@ -90,7 +95,7 @@ async function main() {
   // A Stripe failure stops the deletion; a business without Stripe doesn't need the key.
   calls = [];
   await assert.rejects(
-    core.procesar(
+    core.processDeletion(
       admin(work([{ suscripcion: "sub_A1", cliente: null }]), calls),
       "job",
       async () => "h",
@@ -102,26 +107,34 @@ async function main() {
   );
   assert(!calls.includes("routero_borrado_datos"));
   calls = [];
-  assert.strictEqual((await core.procesar(admin(work([]), calls), "job", async () => "h", null)).estado, "completo");
+  assert.strictEqual(
+    (await core.processDeletion(admin(work([]), calls), "job", async () => "h", null)).estado,
+    "completo"
+  );
   calls = [];
   assert.strictEqual(
-    (await core.procesar(admin(work(undefined), calls), "job", async () => "h", null)).estado,
+    (await core.processDeletion(admin(work(undefined), calls), "job", async () => "h", null)).estado,
     "completo"
   );
   console.log("✓ A Stripe failure stops the deletion; without Stripe data it deletes without a key");
 
   // Ids with an odd shape never reach the URL.
   await assert.rejects(
-    core.procesar(admin(work([{ suscripcion: "sub_x/../../customers/cus_otro" }]), []), "job", async () => "h", stripe),
+    core.processDeletion(
+      admin(work([{ suscripcion: "sub_x/../../customers/cus_otro" }]), []),
+      "job",
+      async () => "h",
+      stripe
+    ),
     /inválida/
   );
   await assert.rejects(
-    core.procesar(admin(work([{ cliente: "cus_a?expand=x" }]), []), "job", async () => "h", stripe),
+    core.processDeletion(admin(work([{ cliente: "cus_a?expand=x" }]), []), "job", async () => "h", stripe),
     /inválido/
   );
   console.log("✓ Rejects Stripe ids with an invalid shape");
 
-  // borrarEnStripe: DELETE with the key; 404 resource_missing = already done (safe retry); other errors fail.
+  // deleteInStripe: DELETE with the key; 404 resource_missing = already done (safe retry); other errors fail.
   var orders = [];
   function fetcher(status, body) {
     return async function (u, op) {
@@ -129,7 +142,7 @@ async function main() {
       return { ok: status < 300, status: status, json: async () => body };
     };
   }
-  var done = await stripeMod.borrarEnStripe(
+  var done = await stripeMod.deleteInStripe(
     fetcher(200, { id: "sub_A1", status: "canceled" }),
     "sk_test_x",
     "subscriptions/sub_A1"
@@ -139,7 +152,7 @@ async function main() {
   assert.strictEqual(orders[0][1].method, "DELETE");
   assert.strictEqual(orders[0][1].headers.authorization, "Bearer sk_test_x");
   assert.deepStrictEqual(
-    await stripeMod.borrarEnStripe(
+    await stripeMod.deleteInStripe(
       fetcher(404, { error: { code: "resource_missing", message: "No such customer" } }),
       "k",
       "customers/cus_A1"
@@ -147,13 +160,13 @@ async function main() {
     { ausente: true }
   );
   await assert.rejects(
-    stripeMod.borrarEnStripe(fetcher(404, { error: { code: "otro", message: "x" } }), "k", "customers/cus_A1")
+    stripeMod.deleteInStripe(fetcher(404, { error: { code: "otro", message: "x" } }), "k", "customers/cus_A1")
   );
   await assert.rejects(
-    stripeMod.borrarEnStripe(fetcher(500, { error: { message: "caído" } }), "k", "customers/cus_A1"),
+    stripeMod.deleteInStripe(fetcher(500, { error: { message: "caído" } }), "k", "customers/cus_A1"),
     /caído/
   );
-  console.log("✓ borrarEnStripe: authenticated DELETE; what no longer exists counts as done, other errors fail");
+  console.log("✓ deleteInStripe: authenticated DELETE; what no longer exists counts as done, other errors fail");
 }
 main().catch((e) => {
   console.error("✗ " + e.stack);

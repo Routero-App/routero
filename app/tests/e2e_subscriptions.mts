@@ -3,7 +3,7 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { chromium, type Browser, type Request, type Route } from "playwright";
 import { expect } from "@playwright/test";
-import { rutaIndex } from "./helper_page.mts";
+import { indexPath } from "./helper_page.mts";
 import * as L from "./e2e_login.mts";
 
 declare const LP: any; // page global of the app
@@ -23,7 +23,7 @@ const NOMBRES_RPC = new Set([
   "routero_operador_conceder_prueba",
 ]);
 
-export class Suscripciones extends L.Falso {
+export class Subscriptions extends L.FakeServer {
   operador: boolean;
   cambios: L.Json[] = [];
   estado = "activa";
@@ -149,11 +149,11 @@ export class Suscripciones extends L.Falso {
 
 export const EN = 'window.LP_IDIOMA_INICIAL="en";'; // this test runs in English (default language)
 
-export async function correr(name: string, url: string, nav: Browser): Promise<void> {
+export async function run(name: string, url: string, nav: Browser): Promise<void> {
   {
-    const fake = new Suscripciones();
-    const { ctx, pg, errores: errors } = await L.nuevo(nav, fake, EN);
-    await L.entrar(pg, url, "dueno@x.com", "clave1234");
+    const fake = new Subscriptions();
+    const { ctx, pg, errores: errors } = await L.newSession(nav, fake, EN);
+    await L.signIn(pg, url, "dueno@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
     await pg.evaluate(() => {
       location.hash = "#/plan";
@@ -226,11 +226,11 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
   }
   {
     // A paid plan in force: no trial rows, no plan price text, no "Compare plans", and no option shown as a module (tester, Dec 10)
-    const fake = new Suscripciones(false);
+    const fake = new Subscriptions(false);
     fake.planId = "distribucion";
     fake.finPrueba = "2026-12-06T00:02:00+00:00";
-    const { ctx, pg, errores: errors } = await L.nuevo(nav, fake, EN);
-    await L.entrar(pg, url, "dueno@x.com", "clave1234");
+    const { ctx, pg, errores: errors } = await L.newSession(nav, fake, EN);
+    await L.signIn(pg, url, "dueno@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
     await pg.evaluate(() => {
       location.hash = "#/plan";
@@ -257,10 +257,10 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
   }
   {
     // Operator grants a free trial to a company that was denied one: button only for denied companies, confirm dialog, RPC, refresh
-    const fake = new Suscripciones();
+    const fake = new Subscriptions();
     fake.negada = "ip";
-    const { ctx, pg, errores: errors } = await L.nuevo(nav, fake, EN);
-    await L.entrar(pg, url, "dueno@x.com", "clave1234");
+    const { ctx, pg, errores: errors } = await L.newSession(nav, fake, EN);
+    await L.signIn(pg, url, "dueno@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
     await pg.evaluate(() => {
       location.hash = "#/operador";
@@ -280,9 +280,9 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
     assert.ok(!errors.length, JSON.stringify(errors));
     await ctx.close();
     // a company that was never denied has no button
-    const normal = new Suscripciones();
-    const b = await L.nuevo(nav, normal, EN);
-    await L.entrar(b.pg, url, "dueno@x.com", "clave1234");
+    const normal = new Subscriptions();
+    const b = await L.newSession(nav, normal, EN);
+    await L.signIn(b.pg, url, "dueno@x.com", "clave1234");
     await b.pg.waitForSelector("body.listo");
     await b.pg.evaluate(() => {
       location.hash = "#/operador";
@@ -292,9 +292,9 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
     await b.ctx.close();
   }
   {
-    const fake = new Suscripciones(false);
-    const { ctx, pg } = await L.nuevo(nav, fake, EN);
-    await L.entrar(pg, url, "dueno@x.com", "clave1234");
+    const fake = new Subscriptions(false);
+    const { ctx, pg } = await L.newSession(nav, fake, EN);
+    await L.signIn(pg, url, "dueno@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
     await pg.evaluate(() => {
       location.hash = "#/operador";
@@ -315,7 +315,7 @@ if (import.meta.main) {
   });
   try {
     for (const which of ["index", "dist"]) {
-      await correr(which, "file://" + (which === "index" ? rutaIndex() : path.join(L.RAIZ, "dist/index.html")), nav);
+      await run(which, "file://" + (which === "index" ? indexPath() : path.join(L.APP_ROOT, "dist/index.html")), nav);
     }
   } finally {
     await nav.close();

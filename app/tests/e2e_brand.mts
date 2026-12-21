@@ -11,10 +11,10 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 import { expect } from "@playwright/test";
-import { rutaIndex } from "./helper_page.mts";
-import { elegirMetodo } from "./pos_help.mts";
-import { IDIOMA_ES } from "./language_es.mts";
-import { INIT as SEMILLA_REAL, rutasFotos } from "./seed_la_popular.mts"; // the invented catalog as fixture (tests/test-data/)
+import { indexPath } from "./helper_page.mts";
+import { chooseMethod } from "./pos_help.mts";
+import { LANGUAGE_ES } from "./language_es.mts";
+import { INIT as SEMILLA_REAL, photoPaths } from "./seed_la_popular.mts"; // the invented catalog as fixture (tests/test-data/)
 
 declare const LP: any; // page global of the app
 
@@ -26,11 +26,11 @@ async function newOne(nav: Browser, withWizard: boolean, errors: string[]): Prom
   const ctx = await nav.newContext({ viewport: { width: 1194, height: 834 } });
   await ctx.addInitScript(
     SEMILLA_REAL +
-      IDIOMA_ES +
+      LANGUAGE_ES +
       "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_LOGIN = true; window.LP_SIN_GUIA = true;" +
       (withWizard ? "" : " window.LP_SIN_ASISTENTE = true;")
   );
-  await rutasFotos(ctx);
+  await photoPaths(ctx);
   const pg = await ctx.newPage();
   pg.on("console", (m) => {
     if (m.type() === "error" || m.type() === "warning") errors.push(m.text());
@@ -146,7 +146,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   await pg.locator(".renglon-var", { hasText: "Agua Sol" }).first().click();
   await modal().locator('.teclado button[data-k="4"]').click();
   await modal().locator(".modal-pie button", { hasText: "Agregar al ticket" }).click();
-  await elegirMetodo(pg, "Efectivo");
+  await chooseMethod(pg, "Efectivo");
   await pg.click("#pos-cobrar");
   await pg.waitForSelector(".modal #vp-papel");
   await expect(pg.locator("#vp-papel")).toContainText("Distribuidora Sol");
@@ -240,7 +240,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
 
 async function main(): Promise<void> {
   const which = process.argv.slice(2).length ? process.argv.slice(2) : ["index", "dist"];
-  const routes: Record<string, string> = { index: rutaIndex(), dist: path.join(ROOT, "dist", "index.html") };
+  const routes: Record<string, string> = { index: indexPath(), dist: path.join(ROOT, "dist", "index.html") };
   let failures = 0;
   const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
   try {

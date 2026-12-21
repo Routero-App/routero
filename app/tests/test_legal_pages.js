@@ -172,8 +172,8 @@ function bloquesAHtml(blocks) {
 }
 
 prueba("the typed source exposes the four documents in published order", function () {
-  igual(Array.from(font.TIPOS), TYPES, "TIPOS:");
-  igual(font.NOMBRES, TITULOS, "NOMBRES:");
+  igual(Array.from(font.TYPES), TYPES, "TIPOS:");
+  igual(font.NAMES, TITULOS, "NOMBRES:");
   igual(Object.keys(LEGALES.documentos), TYPES, "LP.LEGALES.documentos:");
   igual(
     Object.keys(LEGALES.documentos.terminos),
@@ -246,15 +246,15 @@ prueba("the published fingerprint is the source text's with the placeholders fro
     cierto(doc.texto === text, t + ": el texto publicado no es el de legal/" + t + ".md");
     igual(doc.sha256, sha256(text), t + ": huella:");
     igual(manifest[i], { tipo: t, id: doc.id, sha256: doc.sha256 }, t + ": manifest.json:");
-    igual(doc.bloques, font.bloques(text), t + ": los bloques del documento no salen de su texto:");
+    igual(doc.bloques, font.toBlocks(text), t + ": los bloques del documento no salen de su texto:");
     if (config.publicado) cierto(!/PENDIENTE|BORRADOR/i.test(text), t + ": publicado con texto sin finalizar");
   });
 });
 
 prueba("a draft carries noindex and a published version does not", function () {
   var doc = LEGALES.documentos.terminos;
-  var draft = font.paginaLegal(doc, false),
-    published = font.paginaLegal(doc, true);
+  var draft = font.legalPage(doc, false),
+    published = font.legalPage(doc, true);
   cierto(draft.indexOf(COMIENZO_HTML + NOINDEX + "<title>") === 0, "the draft has no noindex before the title");
   cierto(published.indexOf("noindex") < 0, "the published version carries noindex");
   igual(draft.replace(NOINDEX, ""), published, "the draft and the published version differ in more than noindex:");
@@ -267,42 +267,42 @@ prueba("text becomes headings, paragraphs, lists and bold, with nothing arriving
   var N = function (t) {
     return { texto: t, formato: "normal" };
   };
-  igual(font.bloques('# Uno\n\nprimera\nsegunda\n \n## Dos\n### Tres <b>&"x"\n#### no es título\n#tampoco\nfin'), [
+  igual(font.toBlocks('# Uno\n\nprimera\nsegunda\n \n## Dos\n### Tres <b>&"x"\n#### no es título\n#tampoco\nfin'), [
     { tipo: "titulo", nivel: 1, linea: [N("Uno")] },
     { tipo: "parrafo", lineas: [[N("primera")], [N("segunda")]] },
     { tipo: "titulo", nivel: 2, linea: [N("Dos")] },
     { tipo: "titulo", nivel: 3, linea: [N('Tres <b>&"x"')] },
     { tipo: "parrafo", lineas: [[N("#### no es título")], [N("#tampoco")], [N("fin")]] },
   ]);
-  igual(font.bloques(""), []);
+  igual(font.toBlocks(""), []);
   // bold, italic and bullet lists
-  igual(font.segmentos("a **x** b *y* c"), [
+  igual(font.toSegments("a **x** b *y* c"), [
     N("a "),
     { texto: "x", formato: "negrita" },
     N(" b "),
     { texto: "y", formato: "cursiva" },
     N(" c"),
   ]);
-  igual(font.segmentos("**solo**"), [{ texto: "solo", formato: "negrita" }]);
-  igual(font.segmentos("2 * 3 ** sin cierre"), [N("2 * 3 ** sin cierre")], "asteriscos sin pareja:");
-  igual(font.segmentos("**abierta"), [N("**abierta")], "negrita sin cierre:");
-  igual(font.segmentos("** x **"), [N("** x **")], "asteriscos con espacios:");
-  igual(font.bloques("Intro **a**\n- uno **b**\n- dos\ncierra\n- tres\n\n- cuatro"), [
+  igual(font.toSegments("**solo**"), [{ texto: "solo", formato: "negrita" }]);
+  igual(font.toSegments("2 * 3 ** sin cierre"), [N("2 * 3 ** sin cierre")], "asteriscos sin pareja:");
+  igual(font.toSegments("**abierta"), [N("**abierta")], "negrita sin cierre:");
+  igual(font.toSegments("** x **"), [N("** x **")], "asteriscos con espacios:");
+  igual(font.toBlocks("Intro **a**\n- uno **b**\n- dos\ncierra\n- tres\n\n- cuatro"), [
     { tipo: "parrafo", lineas: [[N("Intro "), { texto: "a", formato: "negrita" }]] },
     { tipo: "lista", items: [[N("uno "), { texto: "b", formato: "negrita" }], [N("dos")]] },
     { tipo: "parrafo", lineas: [[N("cierra")]] },
     { tipo: "lista", items: [[N("tres")]] },
     { tipo: "lista", items: [[N("cuatro")]] },
   ]);
-  igual(font.bloques("<script>alert(1)</script>"), [{ tipo: "parrafo", lineas: [[N("<script>alert(1)</script>")]] }]);
+  igual(font.toBlocks("<script>alert(1)</script>"), [{ tipo: "parrafo", lineas: [[N("<script>alert(1)</script>")]] }]);
   var doc = {
     id: 'x-<1>&"',
     titulo: "A & B",
     sha256: "00",
     texto: "",
-    bloques: font.bloques("Dato **x**\n- <b>uno</b>\n- *dos*\n<img src=x onerror=alert(1)>"),
+    bloques: font.toBlocks("Dato **x**\n- <b>uno</b>\n- *dos*\n<img src=x onerror=alert(1)>"),
   };
-  var page = font.paginaLegal(doc, true);
+  var page = font.legalPage(doc, true);
   cierto(page.indexOf("<title>Routero · A &amp; B</title>") > 0, "the title is not escaped");
   cierto(page.indexOf("<small>Documento x-&lt;1&gt;&amp;&quot; · SHA-256 00</small>") > 0, "the footer is not escaped");
   cierto(page.indexOf("<img") < 0 && page.indexOf("<b>") < 0, "the text arrives unescaped");
@@ -332,7 +332,7 @@ prueba("a placeholder without a value stays visible in a draft and blocks publis
       path.join(tmp, "legal", "cookies.md"),
       "# Cookies\r\n\r\nOperador: {{operador}}\r\nCorreo: {{falta}}\r\n"
     );
-    var draft = font.leerDocumento(tmp, "cookies", { version: "v1", publicado: false, operador: "Ejemplo" });
+    var draft = font.readDocument(tmp, "cookies", { version: "v1", publicado: false, operador: "Ejemplo" });
     igual(draft.texto, "# Cookies\n\nOperador: Ejemplo\nCorreo: [PENDIENTE: falta]\n");
     igual(draft.id, "cookies-v1");
     igual(draft.sha256, sha256(draft.texto));
@@ -348,7 +348,7 @@ prueba("a placeholder without a value stays visible in a draft and blocks publis
     ]);
     var error = null;
     try {
-      font.leerDocumento(tmp, "cookies", { version: "v1", publicado: true, operador: "Ejemplo" });
+      font.readDocument(tmp, "cookies", { version: "v1", publicado: true, operador: "Ejemplo" });
     } catch (e) {
       error = e;
     }

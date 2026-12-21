@@ -4,6 +4,6 @@ import type { PageConfig } from "next";
 
 export const config: PageConfig = { unstable_runtimeJS: false };
 
-export default function Inicio() {
+export default function Index() {
   return null;
 }

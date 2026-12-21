@@ -10,10 +10,10 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { chromium, type Browser, type Locator } from "playwright";
 import { expect } from "@playwright/test";
-import { rutaIndex } from "./helper_page.mts";
-import { elegirMetodo, editarLinea } from "./pos_help.mts";
-import { IDIOMA_ES } from "./language_es.mts";
-import { INIT as SEMILLA_REAL, rutasFotos } from "./seed_la_popular.mts"; // the invented catalog as fixture (tests/test-data/)
+import { indexPath } from "./helper_page.mts";
+import { chooseMethod, editLine } from "./pos_help.mts";
+import { LANGUAGE_ES } from "./language_es.mts";
+import { INIT as SEMILLA_REAL, photoPaths } from "./seed_la_popular.mts"; // the invented catalog as fixture (tests/test-data/)
 
 declare const LP: any; // page global of the app
 
@@ -27,10 +27,10 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   // Since 1.2 sync requires HTTPS: on file:// we turn it off to test the app alone
   await ctx.addInitScript(
     SEMILLA_REAL +
-      IDIOMA_ES +
+      LANGUAGE_ES +
       "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true; window.LP_SIN_LOGIN = true;"
   );
-  await rutasFotos(ctx);
+  await photoPaths(ctx);
   const pg = await ctx.newPage();
   pg.on("console", (m) => {
     if (m.type() === "error" || m.type() === "warning") errors.push(m.text());
@@ -87,7 +87,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     }
     await button("Agregar al ticket");
     if (type === "venta") {
-      await elegirMetodo(pg, method);
+      await chooseMethod(pg, method);
     }
     await pg.click("#pos-cobrar");
     await pg.waitForSelector(".modal #vp-papel");
@@ -128,7 +128,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   await pg.click("a[href^='#/pos/convertir/']");
   await pg.waitForTimeout(300);
   await expect(pg.locator("#pos-lineas .lt-fila:not(.lt-cab)")).toHaveCount(1);
-  await elegirMetodo(pg, "Crédito");
+  await chooseMethod(pg, "Crédito");
   await pg.click("#pos-cobrar");
   await pg.waitForSelector(".modal #vp-papel");
   await button("Cerrar");
@@ -142,7 +142,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   await pg.click("a[href^='#/pos/editar/']");
   await pg.waitForTimeout(300);
   await expect(pg.locator("#titulo")).toContainText("Editar ticket #25370");
-  await editarLinea(pg, 0, { cajas: 8 }); // the quantity is edited in the ticket-line editor now
+  await editLine(pg, 0, { cajas: 8 }); // the quantity is edited in the ticket-line editor now
   await pg.click("#pos-cobrar");
   await pg.waitForSelector(".modal #vp-papel");
   await button("Cerrar");
@@ -402,7 +402,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const which = args.length ? args : ["index", "dist"];
-  const routes: Record<string, string> = { index: rutaIndex(), dist: path.join(ROOT, "dist", "index.html") };
+  const routes: Record<string, string> = { index: indexPath(), dist: path.join(ROOT, "dist", "index.html") };
   let failures = 0;
   const nav = await chromium.launch({
     executablePath: "/usr/bin/google-chrome",

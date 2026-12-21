@@ -21,9 +21,9 @@ import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 import { expect } from "@playwright/test";
-import { IDIOMA_ES } from "./language_es.mts";
-import { servidorEstatico } from "./helper_server.mts";
-import { INIT as SEMILLA_REAL, fotoPrivada } from "./seed_la_popular.mts"; // the invented catalog as fixture (tests/test-data/)
+import { LANGUAGE_ES } from "./language_es.mts";
+import { staticServer } from "./helper_server.mts";
+import { INIT as SEMILLA_REAL, privatePhoto } from "./seed_la_popular.mts"; // the invented catalog as fixture (tests/test-data/)
 
 declare const LP: any; // page global of the app
 
@@ -78,7 +78,7 @@ async function context(nav: Browser, errors: string[], urlHttp = false): Promise
   const ctx = await nav.newContext({ viewport: { width: 1194, height: 834 }, acceptDownloads: false });
   await ctx.addInitScript(
     SEMILLA_REAL +
-      IDIOMA_ES +
+      LANGUAGE_ES +
       "window.LP_SIN_SPLASH = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true; window.LP_SIN_LOGIN = true;" +
       (urlHttp ? "" : " window.LP_SIN_SW = true;")
   );
@@ -341,7 +341,7 @@ async function main(): Promise<void> {
   assert.equal(r.status, 0, r.stderr);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "fotos-"));
   // the fixture's reference photos are not in any build: served from tests/test-data/ as the seed fixture expects
-  const { puerto: port, cerrar: close } = await servidorEstatico(SITE, fotoPrivada);
+  const { puerto: port, cerrar: close } = await staticServer(SITE, privatePhoto);
   let failures = 0;
   try {
     const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });

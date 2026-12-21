@@ -2,28 +2,28 @@
 import fs from "node:fs";
 import path from "node:path";
 import { chromium, type Page, type Browser } from "playwright";
-import { servidorEstatico } from "../helper_server.mts";
-import { rutaIndex, RAIZ_INDEX } from "../helper_page.mts";
+import { staticServer } from "../helper_server.mts";
+import { indexPath, INDEX_ROOT } from "../helper_page.mts";
 
-export const SALIDA = path.resolve(import.meta.dirname, "..", "screenshots", "walkthrough");
-fs.mkdirSync(SALIDA, { recursive: true });
+export const OUTPUT = path.resolve(import.meta.dirname, "..", "screenshots", "walkthrough");
+fs.mkdirSync(OUTPUT, { recursive: true });
 
-export type Evento = { tipo: string; texto: string; t: number };
-export type Paso = {
+export type WalkthroughEvent = { tipo: string; texto: string; t: number };
+export type Step = {
   n: number;
   titulo: string;
   accion: string;
   url: string;
   visto: string;
-  eventos: Evento[];
+  eventos: WalkthroughEvent[];
   errores: string[];
   captura: string;
   resultado: "ok" | "falla" | "nota";
   nota?: string;
 };
 
-export class Recorrido {
-  pasos: Paso[] = [];
+export class WalkthroughRun {
+  pasos: Step[] = [];
   errores: string[] = [];
   n = 0;
   pg: Page;
@@ -75,7 +75,7 @@ export class Recorrido {
       };
     });
   }
-  async eventos(): Promise<Evento[]> {
+  async eventos(): Promise<WalkthroughEvent[]> {
     return this.pg.evaluate(() => {
       const w = window as any;
       const e = w.__eventos || [];
@@ -88,7 +88,7 @@ export class Recorrido {
     this.n++;
     const before = this.errores.length;
     let note: string | undefined,
-      result: Paso["resultado"] = "ok";
+      result: Step["resultado"] = "ok";
     try {
       const r = await Promise.race([
         fn(),
@@ -109,7 +109,7 @@ export class Recorrido {
       .slice(0, 40)}.png`;
     try {
       await this.pg.screenshot({
-        path: path.join(SALIDA, capture),
+        path: path.join(OUTPUT, capture),
         fullPage: false,
         timeout: 8000,
         animations: "disabled",
@@ -171,13 +171,13 @@ export class Recorrido {
         L.push(`- **Console errors:** ` + p.errores.map((e) => "`" + e.replace(/`/g, "'") + "`").join("; "));
       L.push(`- Screenshot: \`${p.captura}\``, "");
     }
-    fs.writeFileSync(path.join(SALIDA, file), L.join("\n"));
+    fs.writeFileSync(path.join(OUTPUT, file), L.join("\n"));
   }
 }
 
-export async function abrirLocal(): Promise<{ nav: Browser; pg: Page; url: string; cerrar: () => Promise<void> }> {
-  rutaIndex();
-  const s = await servidorEstatico(RAIZ_INDEX);
+export async function openLocal(): Promise<{ nav: Browser; pg: Page; url: string; cerrar: () => Promise<void> }> {
+  indexPath();
+  const s = await staticServer(INDEX_ROOT);
   const nav = await chromium.launch();
   const pg = await nav.newPage({ viewport: { width: 1280, height: 900 } });
   pg.setDefaultTimeout(6000);
@@ -193,7 +193,7 @@ export async function abrirLocal(): Promise<{ nav: Browser; pg: Page; url: strin
 }
 
 /** Dumps the interactive controls of <main> and the modal layer (used while writing steps). */
-export async function controles(pg: Page): Promise<string> {
+export async function uiControls(pg: Page): Promise<string> {
   return pg.$$eval(
     "main button, main a.btn, main input, main select, main textarea, #capa-modales button, #capa-modales input, #capa-modales select, #capa-modales textarea",
     (es) =>

@@ -168,7 +168,7 @@ The texts are `app/legal/*.md` (English and Spanish in the same file) and `app/l
 TypeScript, in `app/src/legal/`:
 
 - `documents.ts` reads the texts and the configuration, fills the placeholders (`{{operador}}`…), computes the SHA-256 hash of each
-  text and converts it to HTML. It is the typed model: `DocumentoLegal`, `ConfigLegal`, `TipoLegal`.
+  text and converts it to HTML. It is the typed model: `LegalDocument`, `LegalConfig`, `LegalType`.
 - `render.tsx` builds each document's page. The body (navigation, text and the footer with the hash) is a React component that is
   turned into HTML at build time; React does not reach the browser.
 

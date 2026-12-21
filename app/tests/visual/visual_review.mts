@@ -22,17 +22,17 @@
 import fs from "node:fs";
 import path from "node:path";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
-import { rutaIndex } from "../helper_page.mts";
-import { elegirMetodo } from "../pos_help.mts";
-import { IDIOMA_ES } from "../language_es.mts";
-import { INIT as SEMILLA_REAL, rutasFotos } from "../seed_la_popular.mts"; // the invented catalog as fixture (tests/test-data/)
+import { indexPath } from "../helper_page.mts";
+import { chooseMethod } from "../pos_help.mts";
+import { LANGUAGE_ES } from "../language_es.mts";
+import { INIT as SEMILLA_REAL, photoPaths } from "../seed_la_popular.mts"; // the invented catalog as fixture (tests/test-data/)
 
 declare const LP: any; // page global of the app
 
 const ROOT = path.resolve(import.meta.dirname, "..", ".."); // app/
 const CAPTCHA_SCRIPT = path.join(ROOT, "tests", "screenshots");
 fs.mkdirSync(CAPTCHA_SCRIPT, { recursive: true });
-const URL = "file://" + rutaIndex();
+const URL = "file://" + indexPath();
 const VIEWS: [number, number][] = [
   [1194, 834],
   [1024, 768], // 1024×768: small landscape iPad (SPEC §0)
@@ -165,10 +165,10 @@ class Revision {
     r.ctx = await nav.newContext({ viewport: { width: width, height: height }, acceptDownloads: true });
     await r.ctx.addInitScript(
       SEMILLA_REAL +
-        IDIOMA_ES +
+        LANGUAGE_ES +
         "window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true; window.LP_SIN_LOGIN = true;"
     );
-    await rutasFotos(r.ctx);
+    await photoPaths(r.ctx);
     r.pg = await r.ctx.newPage();
     r.pg.on("console", (m) => {
       if (m.type() === "error") r.erroresConsola.push(`${m.type()}: ${m.text()}`);
@@ -301,7 +301,7 @@ class Revision {
     });
 
     await this.paso("recibo-venta", async () => {
-      await elegirMetodo(pg, "Crédito");
+      await chooseMethod(pg, "Crédito");
       await pg.click("#pos-cobrar");
       await pg.waitForSelector(".modal #vp-papel", { timeout: 5000 });
       await this.revisar("recibo-venta-3");
@@ -540,7 +540,7 @@ class Revision {
     const m = this.modal();
     await m.locator('.teclado button[data-k="4"]').click();
     await this.botonModal("Agregar al ticket");
-    await elegirMetodo(pg, "Efectivo");
+    await chooseMethod(pg, "Efectivo");
     await pg.fill("#pos-recibido", "20.00");
     await pg.click("#pos-cobrar");
     await pg.waitForSelector(".modal #vp-papel", { timeout: 5000 });

@@ -1,33 +1,33 @@
-/* Chooses the component that writes the <main> of a page from its description (Cuerpo in types.ts). */
-import { Contacto, Demostracion, Detalle, InicioRapido, Producto, Recursos, Soluciones } from "./experience.tsx";
-import { Faq, Home, Legal, NoEncontrada, Precios } from "./pages.tsx";
-import type { Cuerpo as DescripcionCuerpo } from "./types.ts";
+/* Chooses the component that writes the <main> of a page from its description (BodyBlock in types.ts). */
+import { ContactPage, DemoPage, Detail, QuickStart, Product, Resources, Solutions } from "./experience.tsx";
+import { Faq, Home, Legal, NotFound, Pricing } from "./pages.tsx";
+import type { BodyBlock as DescripcionCuerpo } from "./types.ts";
 
-export function Cuerpo({ cuerpo: body }: { cuerpo: DescripcionCuerpo }) {
+export function PageBody({ cuerpo: body }: { cuerpo: DescripcionCuerpo }) {
   switch (body.tipo) {
     case "home":
       return <Home />;
     case "pricing":
-      return <Precios />;
+      return <Pricing />;
     case "faq":
       return <Faq />;
     case "contact":
-      return <Contacto />;
+      return <ContactPage />;
     case "product":
-      return <Producto />;
+      return <Product />;
     case "start":
-      return <InicioRapido />;
+      return <QuickStart />;
     case "solutions":
-      return <Soluciones />;
+      return <Solutions />;
     case "resources":
-      return <Recursos />;
+      return <Resources />;
     case "demo":
-      return <Demostracion />;
+      return <DemoPage />;
     case "detalle":
-      return <Detalle coleccion={body.coleccion} registro={body.registro} />;
+      return <Detail coleccion={body.coleccion} registro={body.registro} />;
     case "legal":
       return <Legal clave={body.clave} documento={body.documento} />;
     case "noEncontrada":
-      return <NoEncontrada />;
+      return <NotFound />;
   }
 }

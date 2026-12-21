@@ -70,7 +70,7 @@ function prueba(n, f) {
 
   prueba("form: nested keys the way Stripe expects them, no null", function () {
     assert.strictEqual(
-      S.formulario({ a: 1, b: { c: [{ d: "x y" }, { d: 2 }] }, n: null }),
+      S.formEncode({ a: 1, b: { c: [{ d: "x y" }, { d: 2 }] }, n: null }),
       "a=1&b%5Bc%5D%5B0%5D%5Bd%5D=x%20y&b%5Bc%5D%5B1%5D%5Bd%5D=2"
     );
   });
@@ -78,21 +78,21 @@ function prueba(n, f) {
   prueba("signature: valid, altered, another key, old, without v1 and several v1", async function () {
     var body = '{"id":"evt_1"}',
       t = 1700000000,
-      header = await S.firmar(body, SEC, t);
-    assert.strictEqual(await S.verificarFirma(body, header, SEC, t + 10), true);
-    assert.strictEqual(await S.verificarFirma(body + " ", header, SEC, t), false, "cuerpo cambiado");
-    assert.strictEqual(await S.verificarFirma(body, header, "whsec_otra", t), false, "otro secreto");
-    assert.strictEqual(await S.verificarFirma(body, header, SEC, t + 301), false, "fuera de tolerancia");
-    assert.strictEqual(await S.verificarFirma(body, "t=" + t, SEC, t), false, "sin firma");
-    assert.strictEqual(await S.verificarFirma(body, header, "", t), false, "sin secreto");
+      header = await S.signPayload(body, SEC, t);
+    assert.strictEqual(await S.verifySignature(body, header, SEC, t + 10), true);
+    assert.strictEqual(await S.verifySignature(body + " ", header, SEC, t), false, "cuerpo cambiado");
+    assert.strictEqual(await S.verifySignature(body, header, "whsec_otra", t), false, "otro secreto");
+    assert.strictEqual(await S.verifySignature(body, header, SEC, t + 301), false, "fuera de tolerancia");
+    assert.strictEqual(await S.verifySignature(body, "t=" + t, SEC, t), false, "sin firma");
+    assert.strictEqual(await S.verifySignature(body, header, "", t), false, "sin secreto");
     var pad2 = "t=" + t + ",v1=" + "0".repeat(64) + "," + header.split(",")[1];
-    assert.strictEqual(await S.verificarFirma(body, pad2, SEC, t), true, "rotation: valid if any one matches");
+    assert.strictEqual(await S.verifySignature(body, pad2, SEC, t), true, "rotation: valid if any one matches");
   });
 
   prueba(
-    "resumirEvento: checkout, invoice, subscription (and its scheduled end), and the rest is ignored",
+    "summarizeEvent: checkout, invoice, subscription (and its scheduled end), and the rest is ignored",
     function () {
-      var c = S.resumirEvento({
+      var c = S.summarizeEvent({
         id: "evt_c",
         type: "checkout.session.completed",
         data: {
@@ -117,7 +117,7 @@ function prueba(n, f) {
         usuario_id: null,
       });
       assert.strictEqual(
-        S.resumirEvento({ id: "evt_p", type: "checkout.session.completed", data: { object: { mode: "payment" } } }),
+        S.summarizeEvent({ id: "evt_p", type: "checkout.session.completed", data: { object: { mode: "payment" } } }),
         null,
         "a one-time payment is not a subscription"
       );
@@ -125,7 +125,7 @@ function prueba(n, f) {
       var lines = {
         data: [{ period: { start: 1700000000, end: 1702592000 } }, { period: { start: 1700000000, end: 1700000000 } }],
       };
-      var newOne = S.resumirEvento({
+      var newOne = S.summarizeEvent({
         id: "evt_n",
         type: "invoice.paid",
         data: {
@@ -151,7 +151,7 @@ function prueba(n, f) {
         ],
         ["sub_A", "distribucion", 1702592000, 9900, "USD", "in_1", COMPANY]
       );
-      var s = S.resumirEvento({
+      var s = S.summarizeEvent({
         id: "evt_s",
         type: "customer.subscription.deleted",
         data: {
@@ -168,7 +168,7 @@ function prueba(n, f) {
         ["sub_A", 1702592000, "distribucion", null]
       );
       function sub(extra) {
-        return S.resumirEvento({
+        return S.summarizeEvent({
           id: "evt_u",
           type: "customer.subscription.updated",
           data: {
@@ -190,10 +190,10 @@ function prueba(n, f) {
         "cancel_at: that date"
       );
       assert.strictEqual(sub({ cancel_at_period_end: false, cancel_at: null }), null, "renews: nothing scheduled");
-      assert.strictEqual(S.resumirEvento({ id: "evt_r", type: "payment_intent.created", data: { object: {} } }), null);
-      assert.strictEqual(S.resumirEvento({ type: "invoice.paid" }), null);
+      assert.strictEqual(S.summarizeEvent({ id: "evt_r", type: "payment_intent.created", data: { object: {} } }), null);
+      assert.strictEqual(S.summarizeEvent({ type: "invoice.paid" }), null);
       assert.strictEqual(
-        S.resumirEvento({ id: "evt_x", type: "invoice.paid", data: { object: { customer: "acct_X", lines: {} } } })
+        S.summarizeEvent({ id: "evt_x", type: "invoice.paid", data: { object: { customer: "acct_X", lines: {} } } })
           .cliente,
         null,
         "ids con prefijo equivocado no pasan"
@@ -201,8 +201,8 @@ function prueba(n, f) {
     }
   );
 
-  prueba("sesionCheckout: subscription, additional people, setup, metadata and existing customer", function () {
-    var p = S.sesionCheckout(
+  prueba("checkoutSession: subscription, additional people, setup, metadata and existing customer", function () {
+    var p = S.checkoutSession(
       Object.assign({}, DATA, { extras: 2, precio_extra: "price_extraM", asistencia: "price_setup" }),
       APP,
       "terminos-v3"
@@ -224,7 +224,7 @@ function prueba(n, f) {
     assert.strictEqual(p.customer_email, "owner@x.test");
     assert.strictEqual(p.customer, undefined);
     assert.ok(p.success_url.indexOf(APP + "/#/plan") === 0 && p.cancel_url.indexOf(APP + "/#/plan/billing") === 0);
-    var q = S.sesionCheckout(Object.assign({}, DATA, { cliente: "cus_A" }), APP);
+    var q = S.checkoutSession(Object.assign({}, DATA, { cliente: "cus_A" }), APP);
     assert.strictEqual(q.customer, "cus_A");
     assert.strictEqual(q.customer_email, undefined, "customer and email are not mixed");
     assert.strictEqual(q.line_items.length, 1);
@@ -237,9 +237,9 @@ function prueba(n, f) {
   });
 
   prueba(
-    "sesionCheckout: Stripe Tax on, full billing address, tax ID, business name, flow label (checked against a real sandbox on Dec 1 and Dec 4, 2026)",
+    "checkoutSession: Stripe Tax on, full billing address, tax ID, business name, flow label (checked against a real sandbox on Dec 1 and Dec 4, 2026)",
     function () {
-      var f = new URLSearchParams(S.formulario(S.sesionCheckout(DATA, APP)));
+      var f = new URLSearchParams(S.formEncode(S.checkoutSession(DATA, APP)));
       assert.strictEqual(f.get("automatic_tax[enabled]"), "true");
       assert.strictEqual(f.get("billing_address_collection"), "required");
       assert.strictEqual(f.get("tax_id_collection[enabled]"), "true");
@@ -250,7 +250,7 @@ function prueba(n, f) {
       assert.strictEqual(f.get("ui_mode"), null, "hosted Checkout page: never the embedded form");
       assert.ok(/^routero-web-checkout-[a-z]{8}$/.test(f.get("integration_identifier")));
       assert.strictEqual(f.get("payment_method_types[0]"), null, "dynamic payment methods: never payment_method_types");
-      var o = S.sesionCheckout(
+      var o = S.checkoutSession(
         Object.assign({}, DATA, {
           extras: 1,
           precio_extra: "price_extraM",
@@ -262,7 +262,7 @@ function prueba(n, f) {
         }),
         APP
       );
-      var g = new URLSearchParams(S.formulario(o));
+      var g = new URLSearchParams(S.formEncode(o));
       assert.strictEqual(g.get("automatic_tax[enabled]"), "true", "the offer is taxed too");
       assert.strictEqual(g.get("line_items[3][price_data][tax_behavior]"), "exclusive");
       assert.strictEqual(g.get("line_items[3][price_data][product_data][tax_code]"), S.TAX_CODE_SAAS);
@@ -270,9 +270,9 @@ function prueba(n, f) {
   );
 
   prueba(
-    "resumirEvento: refunds, disputes and early fraud warnings are summarized (customer when present, charge, amount)",
+    "summarizeEvent: refunds, disputes and early fraud warnings are summarized (customer when present, charge, amount)",
     function () {
-      var r = S.resumirEvento({
+      var r = S.summarizeEvent({
         id: "evt_rf",
         type: "charge.refunded",
         data: { object: { id: "ch_1", customer: "cus_A", amount_refunded: 9900, currency: "usd" } },
@@ -288,21 +288,21 @@ function prueba(n, f) {
         moneda: "USD",
         reembolso_total: false,
       });
-      var d = S.resumirEvento({
+      var d = S.summarizeEvent({
         id: "evt_dp",
         type: "charge.dispute.created",
         data: { object: { id: "dp_1", charge: "ch_2", payment_intent: "pi_2", amount: 6900, currency: "usd" } },
       });
       assert.deepStrictEqual([d.cargo, d.pago, d.cliente, d.monto_centavos], ["ch_2", "pi_2", null, 6900]);
       assert.strictEqual(d.reembolso_total, undefined, "only refunds say whether they are full");
-      var w = S.resumirEvento({
+      var w = S.summarizeEvent({
         id: "evt_w",
         type: "radar.early_fraud_warning.created",
         data: { object: { id: "issfr_1", charge: { id: "ch_3" } } },
       });
       assert.deepStrictEqual([w.cargo, w.monto_centavos, w.moneda], ["ch_3", null, null]);
       assert.strictEqual(
-        S.resumirEvento({
+        S.summarizeEvent({
           id: "evt_rf2",
           type: "charge.refunded",
           data: { object: { id: "py_1", customer: "acct_1" } },
@@ -316,7 +316,7 @@ function prueba(n, f) {
   prueba("crear-checkout: CORS, method, JWT, body, server permission and the created session", async function () {
     var sb = fakeSb({ routero_checkout_datos: { data: DATA, error: null } }),
       st = fakeStripe({ url: "https://checkout.stripe.com/c/pay/cs_test_1" });
-    var h = S.crearHandlerPersona({
+    var h = S.createPersonHandler({
       tipo: "checkout",
       usuario: sb.usuario,
       stripeClave: "sk_test_1",
@@ -405,7 +405,7 @@ function prueba(n, f) {
         oferta_meses: 2,
         trial_end: TRIAL,
       });
-      var p = S.sesionCheckout(d, APP, "v3");
+      var p = S.checkoutSession(d, APP, "v3");
       assert.deepStrictEqual(p.line_items, [
         { price: "price_distM", quantity: 1 },
         { price: "price_offer69", quantity: 1 },
@@ -415,10 +415,10 @@ function prueba(n, f) {
       assert.ok(!("discounts" in p));
       assert.strictEqual(p.metadata.oferta, "distribucion-2m-69");
       assert.strictEqual(p.subscription_data.metadata.oferta, "distribucion-2m-69");
-      var f = new URLSearchParams(S.formulario(p));
+      var f = new URLSearchParams(S.formEncode(p));
       assert.strictEqual(f.get("subscription_data[trial_end]"), String(TRIAL));
       assert.strictEqual(f.get("line_items[1][price]"), "price_offer69");
-      var e = S.sesionCheckout(
+      var e = S.checkoutSession(
         Object.assign({}, d, { extras: 2, precio_extra: "price_extraM", extra_centavos_promo: 3000 }),
         APP
       );
@@ -436,12 +436,13 @@ function prueba(n, f) {
           quantity: 2,
         },
       ]);
-      var g = new URLSearchParams(S.formulario(e));
+      var g = new URLSearchParams(S.formEncode(e));
       assert.strictEqual(g.get("line_items[3][price_data][unit_amount]"), "3000");
       assert.strictEqual(g.get("line_items[3][price_data][currency]"), "usd");
-      assert.strictEqual(S.sesionCheckout(DATA, APP).allow_promotion_codes, "true", "without an offer: unchanged");
+      assert.strictEqual(S.checkoutSession(DATA, APP).allow_promotion_codes, "true", "without an offer: unchanged");
       assert.ok(
-        !("trial_end" in S.sesionCheckout(DATA, APP).subscription_data) && !S.sesionCheckout(DATA, APP).metadata.oferta
+        !("trial_end" in S.checkoutSession(DATA, APP).subscription_data) &&
+          !S.checkoutSession(DATA, APP).metadata.oferta
       );
     }
   );
@@ -457,7 +458,7 @@ function prueba(n, f) {
       });
       var sb = fakeSb({ routero_checkout_datos: { data: d, error: null } }),
         st = fakeStripe({ url: "https://checkout.stripe.com/c/pay/cs_test_2" });
-      var h = S.crearHandlerPersona({
+      var h = S.createPersonHandler({
         tipo: "checkout",
         usuario: sb.usuario,
         stripeClave: "sk_test_1",
@@ -494,7 +495,7 @@ function prueba(n, f) {
           error: { code: "22023", message: "This offer is not available for this business" },
         },
       });
-      var rr = await S.crearHandlerPersona({
+      var rr = await S.createPersonHandler({
         tipo: "checkout",
         usuario: rejection.usuario,
         stripeClave: "sk",
@@ -507,10 +508,10 @@ function prueba(n, f) {
   );
 
   prueba(
-    "resumirEvento with an offer: offer and usuario_id validated; the US$69 invoice.paid (one-time line + trialing line) ends at trial_end",
+    "summarizeEvent with an offer: offer and usuario_id validated; the US$69 invoice.paid (one-time line + trialing line) ends at trial_end",
     function () {
       var UID = "ac000000-0000-0000-0000-000000000010";
-      var ok = S.resumirEvento({
+      var ok = S.summarizeEvent({
         id: "evt_o",
         type: "checkout.session.completed",
         data: {
@@ -525,7 +526,7 @@ function prueba(n, f) {
       });
       assert.strictEqual(ok.oferta, "distribucion-2m-69");
       assert.strictEqual(ok.usuario_id, UID);
-      var mal = S.resumirEvento({
+      var mal = S.summarizeEvent({
         id: "evt_o2",
         type: "checkout.session.completed",
         data: {
@@ -547,7 +548,7 @@ function prueba(n, f) {
         ],
       };
       var md = { empresa_id: COMPANY, plan_id: "distribucion", ciclo: "mensual", oferta: "distribucion-2m-69" };
-      var inv = S.resumirEvento({
+      var inv = S.summarizeEvent({
         id: "evt_i",
         type: "invoice.paid",
         data: {
@@ -577,7 +578,7 @@ function prueba(n, f) {
     for (var i = 0; i < cases.length; i++) {
       var sb = fakeSb({ routero_checkout_datos: { data: null, error: cases[i][0] } }),
         st = fakeStripe({});
-      var r = await S.crearHandlerPersona({
+      var r = await S.createPersonHandler({
         tipo: "checkout",
         usuario: sb.usuario,
         stripeClave: "sk",
@@ -594,7 +595,7 @@ function prueba(n, f) {
       assert.strictEqual(st.llamadas.length, 0, "without permission Stripe is not called");
     }
     var j = await (
-      await S.crearHandlerPersona({
+      await S.createPersonHandler({
         tipo: "checkout",
         usuario: fakeSb({
           routero_checkout_datos: {
@@ -615,7 +616,7 @@ function prueba(n, f) {
     ).json();
     assert.strictEqual(j.error, "Online payments are not enabled yet");
     var messages = [],
-      r2 = await S.crearHandlerPersona({
+      r2 = await S.createPersonHandler({
         tipo: "checkout",
         usuario: fakeSb({ routero_checkout_datos: { data: DATA, error: null } }).usuario,
         stripeClave: "sk",
@@ -634,7 +635,7 @@ function prueba(n, f) {
     assert.strictEqual(r2.status, 502);
     assert.ok(!/price_|sk_/.test(JSON.stringify(await r2.json())), "Stripe's detail does not reach the browser");
     assert.ok(messages.length === 1);
-    var r3 = await S.crearHandlerPersona({
+    var r3 = await S.createPersonHandler({
       tipo: "checkout",
       usuario: fakeSb({}).usuario,
       stripeClave: "",
@@ -647,7 +648,7 @@ function prueba(n, f) {
   prueba("portal-facturacion: asks the server for the customer and opens the portal", async function () {
     var sb = fakeSb({ routero_portal_datos: { data: { cliente: "cus_A" }, error: null } }),
       st = fakeStripe({ url: "https://billing.stripe.com/p/session/x" });
-    var r = await S.crearHandlerPersona({
+    var r = await S.createPersonHandler({
       tipo: "portal",
       usuario: sb.usuario,
       stripeClave: "sk",
@@ -659,7 +660,7 @@ function prueba(n, f) {
     assert.strictEqual(st.llamadas[0].op.headers["stripe-version"], S.STRIPE_VERSION);
     assert.strictEqual(st.llamadas[0].params.get("customer"), "cus_A");
     assert.strictEqual(st.llamadas[0].params.get("return_url"), APP + "/#/plan");
-    var sin = await S.crearHandlerPersona({
+    var sin = await S.createPersonHandler({
       tipo: "portal",
       usuario: fakeSb({
         routero_portal_datos: { data: null, error: { code: "55000", message: "No billing account yet" } },
@@ -682,7 +683,7 @@ function prueba(n, f) {
       },
     };
     var st = fakeStripe({});
-    var h = S.crearHandlerWebhook({
+    var h = S.createWebhookHandler({
       admin: admin,
       secreto: SEC,
       stripeClave: "rk_test_1",
@@ -706,7 +707,7 @@ function prueba(n, f) {
       },
     };
     var body = JSON.stringify(ev),
-      signature = await S.firmar(body, SEC, now / 1000);
+      signature = await S.signPayload(body, SEC, now / 1000);
     function post(b, f) {
       return new Request("https://x/f", { method: "POST", headers: f ? { "stripe-signature": f } : {}, body: b });
     }
@@ -720,7 +721,7 @@ function prueba(n, f) {
     assert.strictEqual(calls[0].a.p.factura, "in_1");
     assert.strictEqual(calls[0].a.p.monto_centavos, 9900);
     var other = JSON.stringify({ id: "evt_2", type: "payment_intent.created", data: { object: {} } });
-    assert.deepStrictEqual(await (await h(post(other, await S.firmar(other, SEC, now / 1000)))).json(), {
+    assert.deepStrictEqual(await (await h(post(other, await S.signPayload(other, SEC, now / 1000)))).json(), {
       recibido: true,
       accion: "ignorado",
     });
@@ -736,15 +737,18 @@ function prueba(n, f) {
     assert.strictEqual((await h(post(body, signature))).status, 500, "falla temporal: Stripe reintenta");
     assert.strictEqual(
       (
-        await S.crearHandlerWebhook({ admin: admin, secreto: "", stripeClave: "rk_test_1", fetcher: st })(
+        await S.createWebhookHandler({ admin: admin, secreto: "", stripeClave: "rk_test_1", fetcher: st })(
           post(body, signature)
         )
       ).status,
       503
     );
     assert.strictEqual(
-      (await S.crearHandlerWebhook({ admin: admin, secreto: SEC, stripeClave: "", fetcher: st })(post(body, signature)))
-        .status,
+      (
+        await S.createWebhookHandler({ admin: admin, secreto: SEC, stripeClave: "", fetcher: st })(
+          post(body, signature)
+        )
+      ).status,
       503,
       "the restricted key is required too"
     );
@@ -772,7 +776,7 @@ function prueba(n, f) {
         return new Response(JSON.stringify(responses[route] || {}), { status: 200 });
       };
       st.llamadas = [];
-      var h = S.crearHandlerWebhook({
+      var h = S.createWebhookHandler({
         admin: admin,
         secreto: SEC,
         stripeClave: "rk_test_1",
@@ -786,7 +790,7 @@ function prueba(n, f) {
         return h(
           new Request("https://x/f", {
             method: "POST",
-            headers: { "stripe-signature": await S.firmar(c, SEC, now / 1000) },
+            headers: { "stripe-signature": await S.signPayload(c, SEC, now / 1000) },
             body: c,
           })
         );

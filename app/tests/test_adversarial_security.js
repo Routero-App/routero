@@ -151,7 +151,7 @@ function cargarUtil() {
 
   // ==================== 2. Stripe Edge Function Hardening ====================
   prueba("stripe person: 405+Allow, strict CORS, 413 bytes, key allowlist, __proto__ and headers", async function () {
-    var h = S.crearHandlerPersona({
+    var h = S.createPersonHandler({
       tipo: "checkout",
       usuario: fakeSb({}).usuario,
       fetcher: async function () {
@@ -220,7 +220,7 @@ function cargarUtil() {
       err.name = "TimeoutError";
       throw err;
     };
-    var hCheckout = S.crearHandlerPersona({
+    var hCheckout = S.createPersonHandler({
       tipo: "checkout",
       usuario: fakeSb({
         routero_checkout_datos: {
@@ -260,7 +260,7 @@ function cargarUtil() {
     );
     assert.strictEqual(rCheckout.status, 504);
 
-    var hPortal = S.crearHandlerPersona({
+    var hPortal = S.createPersonHandler({
       tipo: "portal",
       usuario: fakeSb({
         routero_portal_datos: { data: { cliente: "cus_1" } },
@@ -280,7 +280,7 @@ function cargarUtil() {
   });
 
   prueba("stripe webhook: 405+Allow, 413 before HMAC and nosniff/no-store", async function () {
-    var h = S.crearHandlerWebhook({
+    var h = S.createWebhookHandler({
       admin: fakeSb({}).usuario(),
       secreto: "whsec_1",
       stripeClave: "sk_test_1",
@@ -308,7 +308,7 @@ function cargarUtil() {
   prueba(
     "deletion: no CORS wildcard, 405+Allow, 403 for a foreign origin, 413, extra keys, __proto__ and an invalid UUID",
     async function () {
-      var h = B.crearHandler({
+      var h = B.createHandler({
         admin: fakeSb({}),
         usuario: function () {
           return {

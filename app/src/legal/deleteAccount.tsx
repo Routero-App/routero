@@ -93,6 +93,6 @@ function PaginaEliminarCuenta() {
 }
 
 /* The complete page, as served. */
-export function paginaEliminarCuenta(): string {
+export function deleteAccountPage(): string {
   return "<!doctype html>\n" + renderToStaticMarkup(<PaginaEliminarCuenta />) + "\n";
 }

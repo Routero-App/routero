@@ -7,6 +7,6 @@ import type { PageConfig } from "next";
 
 export const config: PageConfig = { unstable_runtimeJS: false };
 
-export default function RutaDesconocida() {
+export default function UnknownRoute() {
   return null;
 }

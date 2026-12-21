@@ -122,9 +122,9 @@ function leerLista() {
   };
   var block = /export const SCRIPTS[^=]*=\s*\[([\s\S]*?)\]/.exec(font);
   return {
-    SCRIPT_PREFERENCIAS: one("SCRIPT_PREFERENCIAS"),
-    SCRIPT_ACCESIBILIDAD: one("SCRIPT_ACCESIBILIDAD"),
-    SCRIPT_SPLASH: one("SCRIPT_SPLASH"),
+    PREFERENCES_SCRIPT: one("PREFERENCES_SCRIPT"),
+    ACCESSIBILITY_SCRIPT: one("ACCESSIBILITY_SCRIPT"),
+    SPLASH_SCRIPT: one("SPLASH_SCRIPT"),
     SCRIPTS: block
       ? (block[1].match(/"[^"]+"/g) || []).map(function (s) {
           return s.slice(1, -1);
@@ -134,13 +134,13 @@ function leerLista() {
 }
 
 var list = leerLista();
-var all = [list.SCRIPT_PREFERENCIAS, list.SCRIPT_ACCESIBILIDAD, list.SCRIPT_SPLASH].concat(list.SCRIPTS);
+var all = [list.PREFERENCES_SCRIPT, list.ACCESSIBILITY_SCRIPT, list.SPLASH_SCRIPT].concat(list.SCRIPTS);
 var page = leerIndex();
 
 prueba("the shell list has the 54 expected scripts, in the expected order", function () {
-  igual(list.SCRIPT_PREFERENCIAS, EN_CABECERA_PREFS, "first head script:");
-  igual(list.SCRIPT_ACCESIBILIDAD, EN_CABECERA, "head script:");
-  igual(list.SCRIPT_SPLASH, TRAS_SPLASH, "script del splash:");
+  igual(list.PREFERENCES_SCRIPT, EN_CABECERA_PREFS, "first head script:");
+  igual(list.ACCESSIBILITY_SCRIPT, EN_CABECERA, "head script:");
+  igual(list.SPLASH_SCRIPT, TRAS_SPLASH, "script del splash:");
   igual(Array.from(list.SCRIPTS), ORDEN, "orden de carga:");
   igual(all.length, 54);
 });

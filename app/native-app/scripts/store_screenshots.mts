@@ -76,7 +76,7 @@ function copiarDependencias(origin: string, target: string): void {
   fs.chmodSync(target, fs.statSync(origin).mode);
 }
 
-export function armarNeutro(): { tmp: string; url: string } {
+export function buildNeutral(): { tmp: string; url: string } {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "routero-capturas-"));
   const dst = path.join(tmp, "repo");
   const ignore = new Set([
@@ -117,7 +117,7 @@ ${r.stdout.slice(-800)}${r.stderr.slice(-800)}`);
 
 async function context(
   nav: Browser,
-  fake: L.Falso,
+  fake: L.FakeServer,
   w: number,
   h: number,
   scale: number,
@@ -147,12 +147,12 @@ async function context(
         new MutationObserver(limpiar).observe(document, { childList: true, subtree: true });
       })();
     `);
-  await ctx.route(new RegExp("^https?://(?!" + L.escapar(L.HOST) + ")"), async (route, req) => {
+  await ctx.route(new RegExp("^https?://(?!" + L.escapeText(L.HOST) + ")"), async (route, req) => {
     fake.externas.push(req.url());
     await route.abort();
   });
-  await ctx.route(new RegExp("^https://" + L.escapar(L.HOST) + "/"), (route, req) => fake.manejar(route, req));
-  await ctx.routeWebSocket(new RegExp("^wss://" + L.escapar(L.HOST) + "/"), () => {});
+  await ctx.route(new RegExp("^https://" + L.escapeText(L.HOST) + "/"), (route, req) => fake.manejar(route, req));
+  await ctx.routeWebSocket(new RegExp("^wss://" + L.escapeText(L.HOST) + "/"), () => {});
   const pg = await ctx.newPage();
   const errors: string[] = [];
   pg.on("pageerror", (e) => {
@@ -164,7 +164,7 @@ async function context(
 async function run(url: string, nav: Browser): Promise<number> {
   let total = 0;
   for (const [folder, w, h, scale, mobile] of DEVICES) {
-    const fake = new L.Falso(
+    const fake = new L.FakeServer(
       { "owner@example.com": { clave: "sample-pass-1234", nombre: "Alex Rivera" } },
       { "owner@example.com": [] }
     );
@@ -279,7 +279,7 @@ async function run(url: string, nav: Browser): Promise<number> {
 }
 
 async function main(): Promise<void> {
-  const { tmp, url } = armarNeutro();
+  const { tmp, url } = buildNeutral();
   try {
     const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
     try {

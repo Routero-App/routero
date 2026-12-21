@@ -25,8 +25,8 @@ import fs from "node:fs";
 import path from "node:path";
 import assert from "node:assert/strict";
 import { chromium, type Browser, type BrowserContext, type Locator, type Page } from "playwright";
-import { rutaIndex } from "./helper_page.mts";
-import { elegirMetodo } from "./pos_help.mts";
+import { indexPath } from "./helper_page.mts";
+import { chooseMethod } from "./pos_help.mts";
 
 declare const LP: any; // page global of the app
 
@@ -847,7 +847,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     await go(pg, "pos/nueva");
     await pg.locator("#pos-resultados .renglon-var").nth(1).click();
     await pg.waitForTimeout(200);
-    await elegirMetodo(pg, "Efectivo");
+    await chooseMethod(pg, "Efectivo");
     const total: number = await pg.evaluate(() => LP.datos.calcularVenta(LP.datos.meta("borradorPOS")).total);
     await pg.click("#pos-pago-toggle"); // collapse again: the summary still says it
     assert.ok(
@@ -1023,7 +1023,7 @@ async function main(): Promise<void> {
     args: ["--no-sandbox"],
   });
   for (const d of targets) {
-    const url = "file://" + (d === "dist" ? path.join(ROOT, "dist", "index.html") : rutaIndex());
+    const url = "file://" + (d === "dist" ? path.join(ROOT, "dist", "index.html") : indexPath());
     console.log(`== e2e_pos (${d})`);
     await run(d, url, nav);
   }

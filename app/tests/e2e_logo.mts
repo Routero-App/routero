@@ -11,10 +11,10 @@ import path from "node:path";
 import zlib from "node:zlib";
 import assert from "node:assert/strict";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
-import { IDIOMA_ES } from "./language_es.mts";
-import { servidorEstatico } from "./helper_server.mts";
-import { rutaIndex, RAIZ_INDEX } from "./helper_page.mts";
-import { INIT as SEMILLA_REAL, rutasFotos } from "./seed_la_popular.mts"; // the invented catalog as fixture (tests/test-data/)
+import { LANGUAGE_ES } from "./language_es.mts";
+import { staticServer } from "./helper_server.mts";
+import { indexPath, INDEX_ROOT } from "./helper_page.mts";
+import { INIT as SEMILLA_REAL, photoPaths } from "./seed_la_popular.mts"; // the invented catalog as fixture (tests/test-data/)
 
 declare const LP: any; // page global of the app
 declare const lsrv: any; // in-memory fake Supabase state (window.lsrv, set by SETUP)
@@ -133,11 +133,11 @@ async function context(nav: Browser, url: string, withWizard = false): Promise<{
   const ctx = await nav.newContext({ viewport: { width: 1194, height: 834 } });
   await ctx.addInitScript(
     SEMILLA_REAL +
-      IDIOMA_ES +
+      LANGUAGE_ES +
       "window.LP_SIN_LOGIN=true;window.LP_SIN_SPLASH=true;window.LP_SIN_SW=true;" +
       (withWizard ? "" : "window.LP_SIN_ASISTENTE=true;")
   );
-  await rutasFotos(ctx);
+  await photoPaths(ctx);
   await ctx.route("**/*.supabase.co/**", (r) => r.abort()); // never a real backend
   const p = await ctx.newPage();
   await p.goto(url);
@@ -158,8 +158,8 @@ const SALE = {
 };
 
 async function main(): Promise<void> {
-  rutaIndex(); // renders app/out if needed (the app page comes from Next)
-  const { puerto: port, cerrar: close } = await servidorEstatico(RAIZ_INDEX);
+  indexPath(); // renders app/out if needed (the app page comes from Next)
+  const { puerto: port, cerrar: close } = await staticServer(INDEX_ROOT);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "logo-"));
   const file = path.join(tmp, "logo.png");
   png(file);

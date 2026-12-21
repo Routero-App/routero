@@ -10,16 +10,16 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { chromium, type Browser, type Page } from "playwright";
 import { expect } from "@playwright/test";
-import { rutaIndex } from "./helper_page.mts";
+import { indexPath } from "./helper_page.mts";
 import * as L from "./e2e_login.mts";
 
 declare const LP: any; // page global of the app
 
-const { RAIZ: ROOT, CAP } = L;
+const { APP_ROOT: ROOT, CAP } = L;
 const SERVER =
   /routero_(aplicar|venta_confirmar|abono_registrar|inventario_registrar|variante_guardar|ruta_guardar|camion_guardar|venta_anular)$/;
 
-function sent(fake: L.Falso): L.Llamada[] {
+function sent(fake: L.FakeServer): L.Call[] {
   return fake.llamadas.filter((c) => SERVER.test(c[1]));
 }
 
@@ -41,7 +41,7 @@ async function create_company(pg: Page, url: string, company: string, email: str
 }
 
 async function enter_and_wait(pg: Page, url: string, email: string): Promise<void> {
-  await L.entrar(pg, url, email, "clave1234");
+  await L.signIn(pg, url, email, "clave1234");
   await pg.waitForSelector("body.listo");
   await pg.waitForSelector("#nav-lateral .nav-item");
 }
@@ -78,8 +78,8 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     n += 1;
     console.log(`  ${String(n).padStart(2)}. ${t}`);
   };
-  const fake = new L.Falso({}, {});
-  const { ctx, pg, errores: errors } = await L.nuevo(nav, fake);
+  const fake = new L.FakeServer({}, {});
+  const { ctx, pg, errores: errors } = await L.newSession(nav, fake);
 
   // ---- 1) new company: empty and with its name ----
   await create_company(pg, url, "Panadería Luna", "luna@x.com");
@@ -243,7 +243,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
 
 async function main(): Promise<void> {
   const which = process.argv.slice(2).length ? process.argv.slice(2) : ["index", "dist"];
-  const routes: Record<string, string> = { index: rutaIndex(), dist: path.join(ROOT, "dist", "index.html") };
+  const routes: Record<string, string> = { index: indexPath(), dist: path.join(ROOT, "dist", "index.html") };
   let failures = 0;
   const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
   try {

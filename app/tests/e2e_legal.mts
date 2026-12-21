@@ -5,12 +5,12 @@ import crypto from "node:crypto";
 import assert from "node:assert/strict";
 import { chromium, type Browser, type BrowserContext, type Page, type Request, type Route } from "playwright";
 import { expect } from "@playwright/test";
-import { rutaIndex } from "./helper_page.mts";
+import { indexPath } from "./helper_page.mts";
 import * as L from "./e2e_login.mts";
 
 declare const LP: any; // page global of the app
 
-const ROOT = L.RAIZ;
+const ROOT = L.APP_ROOT;
 const CAP = path.join(ROOT, "tests", "screenshots");
 fs.mkdirSync(CAP, { recursive: true });
 
@@ -60,7 +60,7 @@ function fixtureDocs(): Record<string, Doc> {
 const DOCS = fixtureDocs();
 
 /** Extends the login fake only with legal endpoints and their evidence. */
-class FalsoLegal extends L.Falso {
+class FalsoLegal extends L.FakeServer {
   eventos_legales: L.Json[] = [];
   vigentes = new Set<string>(); // emails with a current acceptance (simulates the server's legal_aceptaciones)
 
@@ -126,8 +126,8 @@ function docsScriptEnd(): string {
 
 async function fakeAndPage(
   nav: Browser,
-  users?: Record<string, L.Usuario>,
-  memberships?: Record<string, L.Membresia[]>,
+  users?: Record<string, L.User>,
+  memberships?: Record<string, L.Membership[]>,
   _end = false
 ): Promise<{ fake: FalsoLegal; ctx: BrowserContext; pg: Page; errors: string[] }> {
   users = users || { "dueno@x.com": { clave: "clave1234", nombre: "" } };
@@ -135,7 +135,7 @@ async function fakeAndPage(
     "dueno@x.com": [{ empresa_id: "e-1", empresa: "Empresa Uno", rol: "dueno", marca: { nombre: "Empresa Uno" } }],
   };
   const fake = new FalsoLegal(users, memberships);
-  const { ctx, pg } = await L.nuevo(nav, fake, "window.LP_SIN_LEGAL=false;");
+  const { ctx, pg } = await L.newSession(nav, fake, "window.LP_SIN_LEGAL=false;");
   const errors: string[] = [];
   pg.on("pageerror", (e) => errors.push(String(e)));
   return { fake, ctx, pg, errors };
@@ -323,7 +323,7 @@ async function testSessionAsksOnce(nav: Browser, url: string): Promise<void> {
   assert.ok(!errors.length, JSON.stringify(errors));
   await ctx.close();
   // again from another device (new session): the server already has the current acceptance, it is not asked
-  const { ctx: ctx2, pg: pg2 } = await L.nuevo(nav, fake, "window.LP_SIN_LEGAL=false;");
+  const { ctx: ctx2, pg: pg2 } = await L.newSession(nav, fake, "window.LP_SIN_LEGAL=false;");
   await pg2.goto(url);
   await pg2.waitForSelector("#lg-correo");
   await activate(pg2);
@@ -394,7 +394,7 @@ async function run(_name: string, url: string, nav: Browser): Promise<number> {
 }
 
 async function main(): Promise<void> {
-  const routes: Record<string, string> = { index: rutaIndex(), dist: path.join(ROOT, "dist", "index.html") };
+  const routes: Record<string, string> = { index: indexPath(), dist: path.join(ROOT, "dist", "index.html") };
   const args = process.argv.slice(2);
   const which = args.length ? args : ["index", "dist"];
   let total = 0;

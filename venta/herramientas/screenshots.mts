@@ -7,7 +7,7 @@
       node venta/herramientas/screenshots.mts --salida DIR    writes the .webp files to DIR instead (nothing in the repository changes)
 
   What it does
-    1. Builds the app in a temporary copy (armarNeutro of app/native-app/scripts/store_screenshots.mts: neutral seed, no company data).
+    1. Builds the app in a temporary copy (buildNeutral of app/native-app/scripts/store_screenshots.mts: neutral seed, no company data).
     2. Opens it in Chrome with the simulated Supabase of the tests (e2e_login.mts; a real server is never touched and any other request
        is blocked and fails the run), signs in as an invented owner, creates "Sample Distributing" and loads the sample material with a
        fixed seed, so the app shows what a signed-in customer sees (no "Local mode", no tour, no "Data saved on this device").
@@ -23,7 +23,7 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { chromium, type Browser, type Page } from "playwright";
 import * as L from "../../app/tests/e2e_login.mts";
-import { armarNeutro } from "../../app/native-app/scripts/store_screenshots.mts";
+import { buildNeutral } from "../../app/native-app/scripts/store_screenshots.mts";
 
 declare const LP: any; // page global of the app
 
@@ -44,7 +44,7 @@ const QUALITY = 0.84;
 type Idioma = "en" | "es";
 
 async function open(nav: Browser, language: Idioma, mobile: boolean) {
-  const fake = new L.Falso(
+  const fake = new L.FakeServer(
     { "owner@example.com": { clave: "sample-pass-1234", nombre: "Alex Rivera" } },
     { "owner@example.com": [] }
   );
@@ -71,12 +71,12 @@ async function open(nav: Browser, language: Idioma, mobile: boolean) {
         new MutationObserver(limpiar).observe(document, { childList: true, subtree: true });
       })();
     `);
-  await ctx.route(new RegExp("^https?://(?!" + L.escapar(L.HOST) + ")"), async (route, req) => {
+  await ctx.route(new RegExp("^https?://(?!" + L.escapeText(L.HOST) + ")"), async (route, req) => {
     fake.externas.push(req.url());
     await route.abort();
   });
-  await ctx.route(new RegExp("^https://" + L.escapar(L.HOST) + "/"), (route, req) => fake.manejar(route, req));
-  await ctx.routeWebSocket(new RegExp("^wss://" + L.escapar(L.HOST) + "/"), () => {});
+  await ctx.route(new RegExp("^https://" + L.escapeText(L.HOST) + "/"), (route, req) => fake.manejar(route, req));
+  await ctx.routeWebSocket(new RegExp("^wss://" + L.escapeText(L.HOST) + "/"), () => {});
   const pg = await ctx.newPage();
   const errors: string[] = [];
   pg.on("pageerror", (e) => errors.push(String(e)));
@@ -269,7 +269,7 @@ function updateDemos(done: Hecha[]): void {
 
 async function main(): Promise<void> {
   fs.mkdirSync(OUTPUT, { recursive: true });
-  const { tmp, url } = armarNeutro();
+  const { tmp, url } = buildNeutral();
   try {
     const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
     try {

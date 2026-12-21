@@ -1,9 +1,9 @@
 /* Parses the legal documents (app/legal/*.md: English + Spanish in one file) into typed blocks for the sales website.
    Only what those documents use is supported: #/##/### headings, "- " lists, paragraphs, **strong** and *emphasis*.
-   The result is data (see Bloque in types.ts); src/site/legal.tsx renders it. Nothing here builds markup. */
+   The result is data (see Block in types.ts); src/site/legal.tsx renders it. Nothing here builds markup. */
 import fs from "node:fs";
 import path from "node:path";
-import type { Bloque, ConfigLegal, DocumentoLegal, Idioma, Inline } from "./types.ts";
+import type { Block, LegalConfig, LegalDocument, Lang, Inline } from "./types.ts";
 
 // Private-use characters that stand in for the markers while the two inline passes run (the passes see them as ordinary text).
 const FUERTE_ABRE = "",
@@ -54,7 +54,7 @@ function unirTextos(nodes: Inline[]): Inline[] {
 }
 
 /** Reads app/legal/<archivo>, fills {{key}} from the legal config ("[PENDIENTE: key]" when missing) and parses both languages. */
-export function leerDocumento(root: string, file: string, config: ConfigLegal): DocumentoLegal {
+export function readDocument(root: string, file: string, config: LegalConfig): LegalDocument {
   const raw = fs.readFileSync(path.join(root, "legal", file), "utf8").replace(/\r\n/g, "\n");
   const text = raw.replace(/\{\{(\w+)\}\}/g, (_, k: string) =>
     config[k] ? String(config[k]) : "[PENDIENTE: " + k + "]"
@@ -63,8 +63,8 @@ export function leerDocumento(root: string, file: string, config: ConfigLegal): 
   const h1 = /^# (.*)$/.exec(lines[0]);
   if (!h1) throw new Error(file + ": falta el título #");
   const parts = h1[1].split(" / ");
-  const sections: Record<Idioma, Bloque[]> = { en: [], es: [] };
-  let language: Idioma | null = null;
+  const sections: Record<Lang, Block[]> = { en: [], es: [] };
+  let language: Lang | null = null;
   let list: string[] | null = null;
   let paragraph: string[] = [];
   const closeParagraph = () => {

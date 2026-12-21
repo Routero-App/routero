@@ -14,17 +14,17 @@
 import path from "node:path";
 import assert from "node:assert/strict";
 import { chromium, type Page, type Request, type Route } from "playwright";
-import { elegirMetodo } from "./pos_help.mts";
+import { chooseMethod } from "./pos_help.mts";
 import * as L from "./e2e_login.mts";
-import { asegurarSitio, reconstruirLocal, pngBytes, ESCUCHA, SITIO, EMPRESA, CAP } from "./e2e_csp.mts";
-import { servidor, cabecerasPublicadas, cabecerasFuente } from "./pages_server.mts";
+import { ensureSite, rebuildLocal, pngBytes, LISTEN, SITE, COMPANY, CAP } from "./e2e_csp.mts";
+import { pagesServer, publishedHeaders, sourceHeaders } from "./pages_server.mts";
 
 declare const LP: any; // page global of the app
 
 const LOGO = "data:image/png;base64," + pngBytes(40, 20).toString("base64");
 // The logo lives in private Storage as a reference; the receipt reads the session's in-memory copy (08-photo-storage.js,
 // download covered by e2e_logo.mts). Here the cache is warmed with a stub so the print proves the image reaches the paper.
-const LOGO_REF = `storage:${EMPRESA}/logo/c0000000-0000-4000-8000-000000000001.png`;
+const LOGO_REF = `storage:${COMPANY}/logo/c0000000-0000-4000-8000-000000000001.png`;
 const WARM_UP_LOGO = ([ref, logo]: [string, string]): void => {
   const c = LP.datos.config();
   c.marca.logo = ref;
@@ -46,23 +46,23 @@ window.print = () => { window.__nativo.push({ via: 'window.print' }); };
 `;
 
 async function main(): Promise<void> {
-  const built = asegurarSitio();
+  const built = ensureSite();
   try {
     await run();
   } finally {
     if (built) {
-      reconstruirLocal();
+      rebuildLocal();
     }
   }
 }
 
 async function run(): Promise<void> {
   assert.deepEqual(
-    cabecerasPublicadas(SITIO),
-    cabecerasFuente(),
+    publishedHeaders(SITE),
+    sourceHeaders(),
     "dist/sitio/_headers does not match herramientas/headers.js"
   );
-  const { url, cerrar: close } = await servidor(SITIO);
+  const { url, cerrar: close } = await pagesServer(SITE);
   let n = 0;
   const step = (t: string): void => {
     n++;
@@ -71,9 +71,9 @@ async function run(): Promise<void> {
   try {
     const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
     try {
-      const fake = new L.Falso({}, {});
+      const fake = new L.FakeServer({}, {});
       const ctx = await nav.newContext({ viewport: { width: 1194, height: 834 } });
-      await ctx.addInitScript("window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true;" + ESCUCHA);
+      await ctx.addInitScript("window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true;" + LISTEN);
       const supabase = async (route: Route, req: Request): Promise<void> => {
         const ruta = req
           .url()
@@ -98,7 +98,7 @@ async function run(): Promise<void> {
           const name = JSON.parse(req.postData() as string).p_nombre.trim();
           fake.llamadas.push(["POST", ruta, { p_nombre: name }, req.url()]);
           (fake.membresias[email] ??= []).push({
-            empresa_id: EMPRESA,
+            empresa_id: COMPANY,
             empresa: name,
             rol: "dueno",
             marca: { nombre: name },
@@ -106,15 +106,15 @@ async function run(): Promise<void> {
           return route.fulfill({
             status: 200,
             headers: { ...L.CORS, "content-type": "application/json" },
-            body: JSON.stringify({ empresa_id: EMPRESA, rol: "dueno" }),
+            body: JSON.stringify({ empresa_id: COMPANY, rol: "dueno" }),
           });
         }
         return fake.manejar(route, req);
       };
-      await ctx.route(new RegExp("^https://" + L.escapar(L.HOST) + "/"), supabase);
-      await ctx.routeWebSocket(new RegExp("^wss://" + L.escapar(L.HOST) + "/"), () => {});
+      await ctx.route(new RegExp("^https://" + L.escapeText(L.HOST) + "/"), supabase);
+      await ctx.routeWebSocket(new RegExp("^wss://" + L.escapeText(L.HOST) + "/"), () => {});
       const external: string[] = [];
-      await ctx.route(new RegExp("^https?://(?!127\\.0\\.0\\.1|" + L.escapar(L.HOST) + ")"), async (route, req) => {
+      await ctx.route(new RegExp("^https?://(?!127\\.0\\.0\\.1|" + L.escapeText(L.HOST) + ")"), async (route, req) => {
         external.push(req.url());
         await route.abort();
       });
@@ -217,7 +217,7 @@ async function run(): Promise<void> {
       await pg.waitForSelector(".modal .teclado");
       await pg.locator(".modal .modal-pie button").last().click();
       await pg.waitForSelector("#pos-lineas .lt-fila:not(.lt-cab)");
-      await elegirMetodo(pg, "Efectivo");
+      await chooseMethod(pg, "Efectivo");
       await pg.fill("#pos-recibido", "20.00");
       await pg.click("#pos-cobrar");
       await pg.waitForSelector(".modal #vp-papel");

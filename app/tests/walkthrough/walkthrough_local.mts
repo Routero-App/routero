@@ -4,13 +4,13 @@
   screenshot) and written to tests/screenshots/recorrido/RECORRIDO_LOCAL.md. Usage: node tests/walkthrough/walkthrough_local.mts
   Set RECORRIDO_DEBUG=1 to print the controls of each screen while writing new steps.
 */
-import { abrirLocal, controles, Recorrido } from "./_base.mts";
+import { openLocal, uiControls, WalkthroughRun } from "./_base.mts";
 
-const { pg, url, cerrar: close } = await abrirLocal();
-const R = new Recorrido(pg, "local");
+const { pg, url, cerrar: close } = await openLocal();
+const R = new WalkthroughRun(pg, "local");
 const DEBUG = !!process.env.RECORRIDO_DEBUG;
 const dump = async (t: string) => {
-  if (DEBUG) console.log("--- " + t + "\n" + (await controles(pg)));
+  if (DEBUG) console.log("--- " + t + "\n" + (await uiControls(pg)));
 };
 const go = async (route: string) => {
   // the router only re-renders on hashchange: when we are already on that route, pass through Home first

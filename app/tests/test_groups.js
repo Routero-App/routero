@@ -80,7 +80,7 @@ prueba("tests that rebuild out/ or dist/ are marked to run alone", function () {
       var font = fs.readFileSync(path.join(REPO, archivosDe(e.cmd)[0]), "utf8");
       var builds =
         /(execFileSync|spawnSync)\(\s*"node",\s*\["(build\.js|herramientas\/build-pages\.js)"/.test(font) ||
-        /import \{[^}]*(asegurarSitio|reconstruirLocal)[^}]*\} from "\.\/e2e_csp\.mts"/.test(font);
+        /import \{[^}]*(ensureSite|rebuildLocal)[^}]*\} from "\.\/e2e_csp\.mts"/.test(font);
       cierto(!builds || e.arma === true, e.nombre + ": corre build.js y no está marcada con arma");
       cierto(builds || !e.arma, e.nombre + ": marcada con arma y no vuelve a armar");
     });

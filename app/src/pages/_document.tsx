@@ -4,9 +4,9 @@
    (src/pages/index.tsx: unstable_runtimeJS = false), so the browser gets the same HTML and the same scripts, in the same order.
    No inline <script>: the strict Content-Security-Policy (herramientas/headers.js) only allows script files. */
 import { Html, Head, Main, NextScript } from "next/document";
-import { ESTILO_SPLASH, SplashScreen, LoadingScreen } from "../shell/Splash";
+import { SPLASH_STYLE, SplashScreen, LoadingScreen } from "../shell/Splash";
 import { AppShell } from "../shell/AppShell";
-import { SCRIPT_ACCESIBILIDAD, SCRIPT_PREFERENCIAS, SCRIPT_SPLASH, SCRIPTS } from "../shell/scripts";
+import { ACCESSIBILITY_SCRIPT, PREFERENCES_SCRIPT, SPLASH_SCRIPT, SCRIPTS } from "../shell/scripts";
 
 /* `npm run dev` only: the Supabase project from app/.env (or ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY in the shell), so local
    development signs in to Supabase like the published site. Same text and same checks that build.js writes into
@@ -21,7 +21,7 @@ function devConfig() {
   return cfg ? env.textoConfigRoutero(cfg, root) : null;
 }
 
-export default function Documento() {
+export default function AppDocument() {
   const devScript = devConfig();
   return (
     <Html lang="en">
@@ -37,10 +37,10 @@ export default function Documento() {
         <link rel="icon" type="image/png" href="iconos/icono-192.png" />
         <link rel="apple-touch-icon" href="iconos/icono-180.png" />
         {/* LP.prefs first (this tab's sessionStorage + the person's preferences), then accessibility: saved settings apply before painting */}
-        <script src={SCRIPT_PREFERENCIAS}></script>
-        <script src={SCRIPT_ACCESIBILIDAD}></script>
+        <script src={PREFERENCES_SCRIPT}></script>
+        <script src={ACCESSIBILITY_SCRIPT}></script>
         {/* Splash screen (Routero): painted before the scripts. Pure CSS/SVG. */}
-        <style dangerouslySetInnerHTML={{ __html: ESTILO_SPLASH }} />
+        <style dangerouslySetInnerHTML={{ __html: SPLASH_STYLE }} />
         <link rel="stylesheet" href="css/app.css" />
         <link rel="stylesheet" href="css/settings.css" />
         <link rel="stylesheet" href="css/billing.css" />
@@ -50,7 +50,7 @@ export default function Documento() {
       <body>
         {/* Splash screen with the Routero logo (removed by js/00-splash.js) */}
         <SplashScreen />
-        <script src={SCRIPT_SPLASH}></script>
+        <script src={SPLASH_SCRIPT}></script>
 
         {/* Screen while data loads */}
         <LoadingScreen />

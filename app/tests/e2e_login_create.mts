@@ -10,8 +10,8 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { chromium, type Browser, type BrowserContext } from "playwright";
 import { expect } from "@playwright/test";
-import { rutaIndex } from "./helper_page.mts";
-import { Falso, nuevo, RAIZ, type Nuevo } from "./e2e_login.mts";
+import { indexPath } from "./helper_page.mts";
+import { FakeServer, newSession, APP_ROOT, type NewContext } from "./e2e_login.mts";
 
 async function run(url: string, nav: Browser): Promise<void> {
   let n = 0;
@@ -23,11 +23,11 @@ async function run(url: string, nav: Browser): Promise<void> {
   const memberships = {
     "dueno@x.com": [{ empresa_id: "e-1", empresa: "Empresa Uno", rol: "dueno", marca: { nombre: "Empresa Uno" } }],
   };
-  const fake = new Falso(users, memberships);
+  const fake = new FakeServer(users, memberships);
   const errors: string[] = [];
 
-  const open = async (suffix: string): Promise<Nuevo> => {
-    const r = await nuevo(nav, fake);
+  const open = async (suffix: string): Promise<NewContext> => {
+    const r = await newSession(nav, fake);
     await r.pg.goto(url + suffix);
     await r.pg.waitForSelector("#login");
     return r;
@@ -91,7 +91,7 @@ async function run(url: string, nav: Browser): Promise<void> {
   }
 
   {
-    const { ctx, pg, errores: errs } = await nuevo(nav, fake);
+    const { ctx, pg, errores: errs } = await newSession(nav, fake);
     await pg.goto(url);
     await pg.waitForSelector("#lg-correo");
     await pg.fill("#lg-correo", "dueno@x.com");
@@ -111,10 +111,10 @@ async function run(url: string, nav: Browser): Promise<void> {
     ["cuenta", "This account already used its free trial"],
     ["ip", "Free trials from this network are used up"],
   ] as const) {
-    const f2 = new Falso({}, {});
+    const f2 = new FakeServer({}, {});
     f2.sinPrueba = reason;
     const created = () => f2.llamadas.filter((c) => c[1].endsWith("routero_crear_empresa"));
-    const { ctx, pg, errores: errs } = await nuevo(nav, f2, "window.LP_IDIOMA_INICIAL = 'en';");
+    const { ctx, pg, errores: errs } = await newSession(nav, f2, "window.LP_IDIOMA_INICIAL = 'en';");
     await pg.goto(url + "?crear=1");
     await pg.waitForSelector("#lg-crear-ok");
     await pg.fill("#lg-empresa", "Mi Empresa SA");
@@ -153,9 +153,9 @@ async function run(url: string, nav: Browser): Promise<void> {
 
   {
     // the sign-up path with "Create anyway" straight from the first dialog, and a trial available = no dialog at all
-    const f3 = new Falso({}, {});
+    const f3 = new FakeServer({}, {});
     f3.sinPrueba = "cuenta";
-    const { ctx, pg, errores: errs } = await nuevo(nav, f3, "window.LP_IDIOMA_INICIAL = 'en';");
+    const { ctx, pg, errores: errs } = await newSession(nav, f3, "window.LP_IDIOMA_INICIAL = 'en';");
     await pg.goto(url + "?crear=1");
     await pg.waitForSelector("#lg-crear-ok");
     await pg.fill("#lg-empresa", "Otra SA");
@@ -169,8 +169,8 @@ async function run(url: string, nav: Browser): Promise<void> {
     errors.push(...errs);
     await ctx.close();
 
-    const f4 = new Falso({}, {});
-    const { ctx: ctx4, pg: pg4, errores: errs4 } = await nuevo(nav, f4, "window.LP_IDIOMA_INICIAL = 'en';");
+    const f4 = new FakeServer({}, {});
+    const { ctx: ctx4, pg: pg4, errores: errs4 } = await newSession(nav, f4, "window.LP_IDIOMA_INICIAL = 'en';");
     await pg4.goto(url + "?crear=1");
     await pg4.waitForSelector("#lg-crear-ok");
     await pg4.fill("#lg-empresa", "Con Prueba SA");
@@ -213,7 +213,7 @@ async function run(url: string, nav: Browser): Promise<void> {
       );
     };
     {
-      const { ctx, pg, errores: errs } = await nuevo(nav, fake);
+      const { ctx, pg, errores: errs } = await newSession(nav, fake);
       await publishApp(ctx);
       await pg.goto("https://app.routerodispatch.com/");
       await pg.waitForURL("https://routerodispatch.com/");
@@ -225,7 +225,7 @@ async function run(url: string, nav: Browser): Promise<void> {
       await ctx.close();
     }
     for (const suffix of ["?entrar=1", "#/ventas"]) {
-      const { ctx, pg, errores: errs } = await nuevo(nav, fake);
+      const { ctx, pg, errores: errs } = await newSession(nav, fake);
       await publishApp(ctx);
       await pg.goto("https://app.routerodispatch.com/" + suffix);
       await pg.waitForSelector("#lg-correo");
@@ -238,7 +238,7 @@ async function run(url: string, nav: Browser): Promise<void> {
       await ctx.close();
     }
     {
-      const { ctx, pg, errores: errs } = await nuevo(nav, fake);
+      const { ctx, pg, errores: errs } = await newSession(nav, fake);
       await publishApp(ctx);
       await pg.goto("https://app.routerodispatch.com/?entrar=1");
       await pg.fill("#lg-correo", "dueno@x.com");
@@ -262,7 +262,7 @@ async function run(url: string, nav: Browser): Promise<void> {
 
 async function main(): Promise<void> {
   const which = process.argv.slice(2).length ? process.argv.slice(2) : ["index", "dist"];
-  const routes: Record<string, string> = { index: rutaIndex(), dist: path.join(RAIZ, "dist", "index.html") };
+  const routes: Record<string, string> = { index: indexPath(), dist: path.join(APP_ROOT, "dist", "index.html") };
   let failures = 0;
   const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
   try {

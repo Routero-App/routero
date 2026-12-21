@@ -16,10 +16,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { chromium } from "playwright";
-import { IDIOMA_ES } from "./language_es.mts";
-import { rutaIndex } from "./helper_page.mts";
-import { servidorEstatico } from "./helper_server.mts";
-import { INIT as SEMILLA_REAL, rutasFotos } from "./seed_la_popular.mts"; // the invented catalog as fixture (tests/test-data/)
+import { LANGUAGE_ES } from "./language_es.mts";
+import { indexPath } from "./helper_page.mts";
+import { staticServer } from "./helper_server.mts";
+import { INIT as SEMILLA_REAL, photoPaths } from "./seed_la_popular.mts"; // the invented catalog as fixture (tests/test-data/)
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const DIST = path.join(ROOT, "dist", "index.html");
@@ -58,7 +58,7 @@ function resourceAttributes(html: string): [string[], string] {
 /** Serves dist/sitio over http://localhost (like a hosting) and checks that the app starts, that the service worker installs (it stores
     all its FILES) and that, without network, the app opens again from the stored copy. */
 async function tryHttpSite(): Promise<void> {
-  const { url: base, cerrar: close } = await servidorEstatico(SITE);
+  const { url: base, cerrar: close } = await staticServer(SITE);
   const url = base + "index.html";
   const errors: string[] = [];
   try {
@@ -67,10 +67,10 @@ async function tryHttpSite(): Promise<void> {
       const ctx = await nav.newContext({ viewport: { width: 1194, height: 834 } });
       await ctx.addInitScript(
         SEMILLA_REAL +
-          IDIOMA_ES +
+          LANGUAGE_ES +
           "window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true; window.LP_SIN_LOGIN = true;"
       );
-      await rutasFotos(ctx);
+      await photoPaths(ctx);
       const pg = await ctx.newPage();
       pg.on("console", (m) => {
         if (m.type() === "error") errors.push(`consola: ${m.text()}`);
@@ -136,7 +136,7 @@ async function main(): Promise<void> {
   );
   const remoteCss = [...html.matchAll(/url\(\s*["']?(?!data:|#)([^"')]+)/g)].map((m) => m[1]);
   check("CSS sin url() a archivos", !remoteCss.length, remoteCss.slice(0, 5));
-  const index = fs.readFileSync(rutaIndex(), "utf8");
+  const index = fs.readFileSync(indexPath(), "utf8");
   const nScripts = (index.match(/<script\b[^>]*\bsrc=/gi) ?? []).length;
   const nInline = (html.match(/<script>\/\* [^*]+ \*\//g) ?? []).length;
   check(
@@ -156,10 +156,10 @@ async function main(): Promise<void> {
       const ctx = await nav.newContext({ viewport: { width: 1194, height: 834 } });
       await ctx.addInitScript(
         SEMILLA_REAL +
-          IDIOMA_ES +
+          LANGUAGE_ES +
           "window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true; window.LP_SIN_LOGIN = true;"
       );
-      await rutasFotos(ctx);
+      await photoPaths(ctx);
       const pg = await ctx.newPage();
       pg.on("console", (m) => {
         if (m.type() === "error") errors.push(`consola ${m.type()}: ${m.text()}`);

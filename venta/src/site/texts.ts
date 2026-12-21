@@ -1,10 +1,10 @@
 /* Texts, routes and addresses of the sales website. Plain TypeScript (no JSX): data.ts uses it to build the page list
    and the components use it (through context.tsx) to write links and look texts up. */
-import type { ClaveLegal, ConfigVenta, Contexto, Diccionario, Idioma, Variables } from "./types.ts";
+import type { LegalKey, SalesConfig, PageContext, Dictionary, Lang, Variables } from "./types.ts";
 
-export const IDIOMAS: Idioma[] = ["en", "es"];
+export const LANGUAGES: Lang[] = ["en", "es"];
 
-/** Page key -> path. registrarRutas() adds the pages of the collections. */
+/** Page key -> path. registerRoutes() adds the pages of the collections. */
 export const SLUGS: Record<string, string> = {
   home: "",
   pricing: "pricing/",
@@ -16,7 +16,7 @@ export const SLUGS: Record<string, string> = {
   cookies: "legal/cookies/",
 };
 /** Legal page key -> markdown file in app/legal/ */
-export const ARCHIVO_LEGAL: Record<ClaveLegal, string> = {
+export const LEGAL_FILE: Record<LegalKey, string> = {
   terms: "terminos.md",
   privacy: "privacidad.md",
   refunds: "reembolsos.md",
@@ -24,12 +24,12 @@ export const ARCHIVO_LEGAL: Record<ClaveLegal, string> = {
 };
 
 /** Path of a page, with trailing slash. */
-export function ruta(lang: Idioma, key: string): string {
+export function routeFor(lang: Lang, key: string): string {
   return (lang === "es" ? "/es/" : "/") + SLUGS[key];
 }
 
 /** Looks a text up; fails when the key is missing. */
-export function traducir(dict: Record<Idioma, Diccionario>, lang: Idioma, k: string, vars?: Variables): string {
+export function translate(dict: Record<Lang, Dictionary>, lang: Lang, k: string, vars?: Variables): string {
   let v = dict[lang][k];
   if (v === undefined) throw new Error("Falta la clave " + k + " en " + lang);
   for (const n of Object.keys(vars || {})) v = v.split("{" + n + "}").join(String(vars![n]));
@@ -37,7 +37,7 @@ export function traducir(dict: Record<Idioma, Diccionario>, lang: Idioma, k: str
 }
 
 /** Splits a text at the first {marker}: [before, after]; null when the text does not have it. */
-export function partirEn(text: string, brand: string): [string, string] | null {
+export function splitAt(text: string, brand: string): [string, string] | null {
   const i = text.indexOf("{" + brand + "}");
   return i < 0 ? null : [text.slice(0, i), text.slice(i + brand.length + 2)];
 }
@@ -45,15 +45,15 @@ export function partirEn(text: string, brand: string): [string, string] | null {
 const sinBarra = (url: string): string => url.replace(/\/$/, "");
 
 /** Money from cents: "$49", "$12.50". */
-export function dinero(cents: number): string {
+export function money(cents: number): string {
   return "$" + (cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2));
 }
 
 /** Everything a component needs to write texts and addresses for one page language. */
-export interface Ayudas {
-  lang: Idioma;
-  otro: Idioma;
-  config: ConfigVenta;
+export interface Helpers {
+  lang: Lang;
+  otro: Lang;
+  config: SalesConfig;
   /** Text of the site in this language */
   t: (k: string, vars?: Variables) => string;
   ruta: (clave: string) => string;
@@ -68,7 +68,7 @@ export interface Ayudas {
   base: string;
 }
 
-export function crearAyudas(ctx: Contexto, lang: Idioma): Ayudas {
+export function createHelpers(ctx: PageContext, lang: Lang): Helpers {
   const { config, dic: dict } = ctx;
   const urlApp = (extra?: string) => sinBarra(config.APP_URL) + "/" + (extra ? "?" + extra : "");
   const signupUrl = () => urlApp(config.CREAR_CUENTA_PARAM);
@@ -76,8 +76,8 @@ export function crearAyudas(ctx: Contexto, lang: Idioma): Ayudas {
     lang,
     otro: lang === "en" ? "es" : "en",
     config,
-    t: (k, vars) => traducir(dict, lang, k, vars),
-    ruta: (key) => ruta(lang, key),
+    t: (k, vars) => translate(dict, lang, k, vars),
+    ruta: (key) => routeFor(lang, key),
     urlApp,
     urlAlta: signupUrl,
     urlEntrar: () => urlApp(config.ENTRAR_PARAM),
@@ -87,7 +87,7 @@ export function crearAyudas(ctx: Contexto, lang: Idioma): Ayudas {
   };
 }
 
-/** Pages whose address is fixed (the rest come from the guides and solutions collections: registrarRutas()). */
+/** Pages whose address is fixed (the rest come from the guides and solutions collections: registerRoutes()). */
 const FIJAS: Record<string, string> = {
   product: "product/",
   start: "get-started/",
@@ -95,7 +95,7 @@ const FIJAS: Record<string, string> = {
   resources: "resources/",
   demo: "demo/",
 };
-export function registrarRutas(guides: Array<{ slug: string }>, solutions: Array<{ slug: string }>): void {
+export function registerRoutes(guides: Array<{ slug: string }>, solutions: Array<{ slug: string }>): void {
   Object.assign(SLUGS, FIJAS);
   for (const r of guides) SLUGS["guide-" + r.slug] = "resources/" + r.slug + "/";
   for (const r of solutions) SLUGS["solution-" + r.slug] = "solutions/" + r.slug + "/";

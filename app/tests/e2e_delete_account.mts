@@ -3,12 +3,12 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { chromium, type Browser, type Request, type Route } from "playwright";
 import { expect } from "@playwright/test";
-import { rutaIndex } from "./helper_page.mts";
+import { indexPath } from "./helper_page.mts";
 import * as L from "./e2e_login.mts";
 
 declare const LP: any; // page global of the app
 
-export class Falso extends L.Falso {
+export class Fake extends L.FakeServer {
   borrados: L.Json[] = [];
   bloquear = false;
 
@@ -54,11 +54,11 @@ export class Falso extends L.Falso {
   }
 }
 
-export async function correr(name: string, url: string, nav: Browser): Promise<void> {
+export async function run(name: string, url: string, nav: Browser): Promise<void> {
   {
-    const fake = new Falso("vendedor");
-    const { ctx, pg, errores: errors } = await L.nuevo(nav, fake);
-    await L.entrar(pg, url, "persona@x.com", "clave1234");
+    const fake = new Fake("vendedor");
+    const { ctx, pg, errores: errors } = await L.newSession(nav, fake);
+    await L.signIn(pg, url, "persona@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
     await pg.evaluate(() => {
       location.hash = "#/cuenta";
@@ -93,9 +93,9 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
   }
   // Owner: the company action is distinct from the account one.
   {
-    const fake = new Falso();
-    const { ctx, pg } = await L.nuevo(nav, fake);
-    await L.entrar(pg, url, "persona@x.com", "clave1234");
+    const fake = new Fake();
+    const { ctx, pg } = await L.newSession(nav, fake);
+    await L.signIn(pg, url, "persona@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
     await pg.evaluate(() => {
       location.hash = "#/config/cuenta";
@@ -111,9 +111,9 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
   }
 }
 
-export async function publica(url: string, nav: Browser): Promise<void> {
-  const fake = new Falso();
-  const { ctx, pg, errores: errors } = await L.nuevo(nav, fake);
+export async function isPublic(url: string, nav: Browser): Promise<void> {
+  const fake = new Fake();
+  const { ctx, pg, errores: errors } = await L.newSession(nav, fake);
   await pg.goto(url);
   await pg.fill("#correo", "persona@x.com");
   await pg.fill("#clave", "clave1234");
@@ -135,9 +135,9 @@ async function main(): Promise<void> {
   try {
     const which = process.argv.slice(2).length ? process.argv.slice(2) : ["index", "dist"];
     for (const cual of which) {
-      await correr(cual, "file://" + (cual === "index" ? rutaIndex() : path.join(L.RAIZ, "dist/index.html")), nav);
+      await run(cual, "file://" + (cual === "index" ? indexPath() : path.join(L.APP_ROOT, "dist/index.html")), nav);
     }
-    await publica("file://" + path.join(L.RAIZ, "dist/sitio/legal/eliminar-cuenta.html"), nav);
+    await isPublic("file://" + path.join(L.APP_ROOT, "dist/sitio/legal/eliminar-cuenta.html"), nav);
   } finally {
     await nav.close();
   }

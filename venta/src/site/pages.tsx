@@ -1,10 +1,10 @@
 /* The pages of the site that are written here: home, pricing, FAQ, legal documents and "not found".
    (The pages of the collections, the demo and the forms are in experience.tsx.) Each component writes the content of <main>. */
 import { Fragment } from "react";
-import { usarPagina } from "./context.tsx";
-import { BandaCTA, Captura, ConNodos, Correo, Oferta, Recibo } from "./pieces.tsx";
-import { dinero, ruta as rutaDe } from "./texts.ts";
-import type { Bloque, ClaveLegal, DocumentoLegal, IdPlan, Inline } from "./types.ts";
+import { usePage } from "./context.tsx";
+import { CtaBand, Screenshot, WithNodes, Email, Offer, Receipt } from "./pieces.tsx";
+import { money, routeFor as rutaDe } from "./texts.ts";
+import type { Block, LegalKey, LegalDocument, PlanId, Inline } from "./types.ts";
 
 const ORDEN_MODULOS = [
   "inventario",
@@ -26,7 +26,7 @@ const ORDEN_MODULOS = [
 const ICONOS_CAPACIDAD: Record<string, string> = { pos: "▦", del: "✓", pay: "$", off: "⇄" };
 
 export function Home() {
-  const { ctx, ayudas: hints } = usarPagina();
+  const { ctx, ayudas: hints } = usePage();
   const { lang, t, urlAlta: signupUrl, ruta: route } = hints;
   const feats = ctx.contenido.features.filter((r) => ["pos", "del", "pay", "off"].includes(r.slug));
   const cover = ctx.contenido.demos.find((r) => r.slug === "pos");
@@ -72,12 +72,12 @@ export function Home() {
               </div>
             )}
             <div className="heroe__recibo">
-              <Recibo />
+              <Receipt />
             </div>
           </div>
         </div>
       </section>
-      <Oferta />
+      <Offer />
       <div className="capacidades">
         <ul className="envoltura capacidades__in">
           {["pos", "del", "pay", "off"].map((k) => (
@@ -136,26 +136,26 @@ export function Home() {
           </h2>
           <p className="intro">{t("shots.p")}</p>
           <div className="galeria">
-            <Captura slug="pos" clase="captura--pos" />
-            <Captura slug="driver" clase="captura--movil" />
-            <Captura slug="deliveries" clase="captura--med" />
-            <Captura slug="payments" clase="captura--med" />
+            <Screenshot slug="pos" clase="captura--pos" />
+            <Screenshot slug="driver" clase="captura--movil" />
+            <Screenshot slug="deliveries" clase="captura--med" />
+            <Screenshot slug="payments" clase="captura--med" />
           </div>
         </div>
       </section>
-      <BandaCTA />
+      <CtaBand />
     </>
   );
 }
 
-const NOMBRE_LARGO: Record<IdPlan, string> = {
+const NOMBRE_LARGO: Record<PlanId, string> = {
   esencial: "essential",
   distribucion: "distribution",
   business: "business",
 };
 
 function SiNo({ si: yes }: { si: boolean }) {
-  const { t } = usarPagina().ayudas;
+  const { t } = usePage().ayudas;
   if (yes)
     return (
       <>
@@ -182,8 +182,8 @@ function SiNo({ si: yes }: { si: boolean }) {
   );
 }
 
-export function Precios() {
-  const { ctx, ayudas: hints } = usarPagina();
+export function Pricing() {
+  const { ctx, ayudas: hints } = usePage();
   const { config, t, urlAlta: signupUrl, urlCompra: purchaseUrl } = hints;
   const { planes: plans } = ctx;
   const P = plans.planes;
@@ -210,17 +210,17 @@ export function Precios() {
                   {featured && <p className="plan__marca">{t("price.same")}</p>}
                   <p className="plan__desc">{t("price." + NOMBRE_LARGO[p.id] + ".p")}</p>
                   <p className="plan__precio">
-                    <span className="plan__monto">{dinero(p.mensual_centavos)}</span>{" "}
+                    <span className="plan__monto">{money(p.mensual_centavos)}</span>{" "}
                     <span className="plan__unidad">{"USD " + t("price.month")}</span>
                   </p>
                   <ul className="plan__lista">
                     <li>{t("price.upto", { n: p.usuarios })}</li>
-                    {p.anual_centavos ? <li>{t("price.yearly", { amount: dinero(p.anual_centavos) })}</li> : null}
+                    {p.anual_centavos ? <li>{t("price.yearly", { amount: money(p.anual_centavos) })}</li> : null}
                     {p.persona_extra_centavos ? (
-                      <li>{t("price.extra", { amount: dinero(p.persona_extra_centavos) })}</li>
+                      <li>{t("price.extra", { amount: money(p.persona_extra_centavos) })}</li>
                     ) : null}
                     {p.asistencia_centavos ? (
-                      <li>{t("price.setup", { amount: dinero(p.asistencia_centavos) })}</li>
+                      <li>{t("price.setup", { amount: money(p.asistencia_centavos) })}</li>
                     ) : null}
                     <li>{t("price.grace", { n: p.gracia_dias })}</li>
                     {p.soporte_prioritario ? <li>{t("price.priority")}</li> : null}
@@ -252,7 +252,7 @@ export function Precios() {
           <p className="nota">{t("price.tax")}</p>
         </div>
       </section>
-      <Oferta />
+      <Offer />
       <section className="seccion seccion--menta" aria-labelledby="cmp-h">
         <div className="envoltura">
           <h2 id="cmp-h" className="titulo-seccion">
@@ -312,13 +312,13 @@ export function Precios() {
           </div>
         </div>
       </section>
-      <BandaCTA />
+      <CtaBand />
     </>
   );
 }
 
 export function Faq() {
-  const { ctx, ayudas: hints } = usarPagina();
+  const { ctx, ayudas: hints } = usePage();
   const { config, lang, t, ruta: route } = hints;
   const link = (key: string) => <a href={route(key)}>{t("legal." + key + ".title")}</a>;
   return (
@@ -327,7 +327,7 @@ export function Faq() {
         <div className="envoltura envoltura--estrecha">
           <h1 className="titulo-pagina">{t("faq.h")}</h1>
           <p className="intro">
-            <ConNodos texto={t("faq.p")} nodos={[["support", <Correo />]]} />
+            <WithNodes texto={t("faq.p")} nodos={[["support", <Email />]]} />
           </p>
           <div className="preguntas">
             {ctx.contenido.questions.map((r) => (
@@ -335,7 +335,7 @@ export function Faq() {
                 <summary>{r.title[lang]}</summary>
                 <p>
                   {/* With online payments on, the payment answer comes from the dictionary (faq.pay.online); off, from the content record. */}
-                  <ConNodos
+                  <WithNodes
                     texto={r.slug === "pay" && config.pagosHabilitados ? t("faq.pay.online") : r.summary[lang]}
                     nodos={[
                       ["privacy", link("privacy")],
@@ -349,7 +349,7 @@ export function Faq() {
           </div>
         </div>
       </section>
-      <BandaCTA />
+      <CtaBand />
     </>
   );
 }
@@ -381,7 +381,7 @@ function LegalText({ texto: text, pendiente: pending }: { texto: Inline[]; pendi
   );
 }
 
-function BloqueLegal({ bloque: block, pendiente: pending }: { bloque: Bloque; pendiente: string }) {
+function BloqueLegal({ bloque: block, pendiente: pending }: { bloque: Block; pendiente: string }) {
   switch (block.tipo) {
     case "titulo":
       return (
@@ -408,8 +408,8 @@ function BloqueLegal({ bloque: block, pendiente: pending }: { bloque: Bloque; pe
   }
 }
 
-export function Legal({ clave: key, documento: doc }: { clave: ClaveLegal; documento: DocumentoLegal }) {
-  const { ctx, ayudas: hints } = usarPagina();
+export function Legal({ clave: key, documento: doc }: { clave: LegalKey; documento: LegalDocument }) {
+  const { ctx, ayudas: hints } = usePage();
   const { lang, otro: other, t } = hints;
   const pending = t("legal.pending");
   return (
@@ -447,8 +447,8 @@ export function Legal({ clave: key, documento: doc }: { clave: ClaveLegal; docum
   );
 }
 
-export function NoEncontrada() {
-  const { t, ruta: route } = usarPagina().ayudas;
+export function NotFound() {
+  const { t, ruta: route } = usePage().ayudas;
   return (
     <section className="seccion seccion--cabecera">
       <div className="envoltura envoltura--estrecha">

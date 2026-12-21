@@ -14,12 +14,12 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { chromium, type Browser, type Page } from "playwright";
 import { expect } from "@playwright/test";
-import { rutaIndex } from "./helper_page.mts";
+import { indexPath } from "./helper_page.mts";
 import * as L from "./e2e_login.mts";
 
 declare const LP: any; // page global of the app
 
-const ROOT = L.RAIZ;
+const ROOT = L.APP_ROOT;
 const CAP = L.CAP;
 const ENGLISH = 'window.LP_IDIOMA_INICIAL = "en";';
 
@@ -78,7 +78,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     "vende@x.com": { clave: "clave1234", nombre: "Vera Seller" },
     "desp@x.com": { clave: "clave1234", nombre: "Dan Dispatch" },
   };
-  const fake = new L.Falso(users, {
+  const fake = new L.FakeServer(users, {
     "dueno@x.com": [{ ...M1, rol: "dueno" }],
     "vende@x.com": [{ ...M1, rol: "vendedor" }],
     "desp@x.com": [{ ...M1, rol: "despacho" }],
@@ -86,12 +86,12 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   let errors: string[] = [];
 
   // ---- 1) owner: new company, no fields ----
-  let { ctx, pg, errores: errs } = await L.nuevo(nav, fake, ENGLISH);
-  await L.entrar(pg, url, "dueno@x.com", "clave1234");
+  let { ctx, pg, errores: errs } = await L.newSession(nav, fake, ENGLISH);
+  await L.signIn(pg, url, "dueno@x.com", "clave1234");
   await pg.waitForSelector("body.listo");
   await pg.waitForSelector("#nav-lateral .nav-item");
   assert.equal(await pg.evaluate(() => LP.i18n.idioma()), "en");
-  const pid = await L.productoReal(pg);
+  const pid = await L.realProduct(pg);
   assert.equal(
     await pg.evaluate(() => LP.campos.lista("clientes").length + LP.campos.lista("productos").length),
     0,
@@ -379,8 +379,8 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   step("Spanish: section, legend and messages translated");
 
   // ---- 9) other devices: they receive the fields; permissions ----
-  ({ ctx, pg, errores: errs } = await L.nuevo(nav, fake, ENGLISH));
-  await L.entrar(pg, url, "vende@x.com", "clave1234");
+  ({ ctx, pg, errores: errs } = await L.newSession(nav, fake, ENGLISH));
+  await L.signIn(pg, url, "vende@x.com", "clave1234");
   await pg.waitForSelector("body.listo");
   await pg.waitForSelector("#nav-lateral .nav-item");
   assert.deepEqual(
@@ -409,8 +409,8 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   assert.equal(await pg.locator("#campos-guardar").count(), 0, "el vendedor no configura campos");
   errors = errors.concat(errs);
   await ctx.close();
-  ({ ctx, pg, errores: errs } = await L.nuevo(nav, fake, ENGLISH));
-  await L.entrar(pg, url, "desp@x.com", "clave1234");
+  ({ ctx, pg, errores: errs } = await L.newSession(nav, fake, ENGLISH));
+  await L.signIn(pg, url, "desp@x.com", "clave1234");
   await pg.waitForSelector("body.listo");
   await pg.waitForSelector("#nav-lateral .nav-item");
   assert.equal(
@@ -490,7 +490,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const which = args.length ? args : ["index", "dist"];
-  const routes: Record<string, string> = { index: rutaIndex(), dist: path.join(ROOT, "dist", "index.html") };
+  const routes: Record<string, string> = { index: indexPath(), dist: path.join(ROOT, "dist", "index.html") };
   let failures = 0;
   const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
   for (const c of which) {

@@ -17,7 +17,7 @@
 */
 import assert from "node:assert/strict";
 import { chromium, type Browser, type Page } from "playwright";
-import { rutaIndex } from "./helper_page.mts";
+import { indexPath } from "./helper_page.mts";
 
 declare const LP: any; // page global of the app
 
@@ -41,7 +41,7 @@ async function open(nav: Browser, view: [number, number], reduced = false): Prom
     if (m.type() === "error" || m.type() === "warning") errors.push(`console ${m.type()}: ${m.text()}`);
   });
   pg.on("pageerror", (e) => errors.push(`pageerror: ${e}`));
-  await pg.goto("file://" + rutaIndex());
+  await pg.goto("file://" + indexPath());
   await pg.waitForSelector("body.listo");
   return pg;
 }

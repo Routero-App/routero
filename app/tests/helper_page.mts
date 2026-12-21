@@ -3,8 +3,8 @@
   Tests in "index" mode open/serve the rendered result: app/out/ (Next's static export, unminified, with a copy of everything in public/:
   js/, css/, iconos/, legal/, sw.js, manifest.webmanifest). CommonJS twin for the Node tests: helper_page.js.
 
-    RAIZ_INDEX    folder served in "index" mode (app/out)
-    rutaIndex()   app/out/index.html, regenerated with `node herramientas/render-next.js` (cwd app/) when it is missing or when anything
+    INDEX_ROOT    folder served in "index" mode (app/out)
+    indexPath()   app/out/index.html, regenerated with `node herramientas/render-next.js` (cwd app/) when it is missing or when anything
                   in src/ or public/ is newer
 */
 import fs from "node:fs";
@@ -12,7 +12,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 
 export const APP = path.resolve(import.meta.dirname, "..");
-export const RAIZ_INDEX = path.join(APP, "out");
+export const INDEX_ROOT = path.join(APP, "out");
 const PUB = path.join(APP, "public");
 
 function masNuevo(folder: string, t: number): boolean {
@@ -22,8 +22,8 @@ function masNuevo(folder: string, t: number): boolean {
   return false;
 }
 
-export function rutaIndex(): string {
-  const f = path.join(RAIZ_INDEX, "index.html");
+export function indexPath(): string {
+  const f = path.join(INDEX_ROOT, "index.html");
   const t = fs.existsSync(f) ? fs.statSync(f).mtimeMs : 0;
   if (!t || masNuevo(path.join(APP, "src"), t) || masNuevo(PUB, t)) {
     execFileSync("node", [path.join("herramientas", "render-next.js")], { cwd: APP, stdio: "inherit" });

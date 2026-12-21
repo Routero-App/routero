@@ -67,8 +67,8 @@ if (r.status !== 0) throw new Error("next build failed");
 // The page list, urls and stylesheet come from plain TypeScript that Node loads natively (src/site/data.ts, no JSX); the pages themselves are
 // written by Next (the React components in src/site/).
 process.env.VENTA_RAIZ = here;
-const { cargar: load, IDIOMAS: LANGUAGES, ruta: route } = require("./src/site/data.ts");
-const { completar: complete } = require("./src/site/wrapper.ts");
+const { loadData: load, LANGUAGES, routeFor: route } = require("./src/site/data.ts");
+const { fillWrapper: complete } = require("./src/site/wrapper.ts");
 const g = load();
 const cssMin = minCSS(g.css.toString("utf8"));
 

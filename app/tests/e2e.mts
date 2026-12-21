@@ -17,10 +17,10 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { chromium, type Browser, type BrowserContext, type Locator, type Page } from "playwright";
 import { expect } from "@playwright/test";
-import { rutaIndex } from "./helper_page.mts";
-import { elegirMetodo } from "./pos_help.mts";
-import { IDIOMA_ES } from "./language_es.mts";
-import { INIT as SEMILLA_REAL, rutasFotos } from "./seed_la_popular.mts"; // the invented catalog as fixture (tests/test-data/)
+import { indexPath } from "./helper_page.mts";
+import { chooseMethod } from "./pos_help.mts";
+import { LANGUAGE_ES } from "./language_es.mts";
+import { INIT as SEMILLA_REAL, photoPaths } from "./seed_la_popular.mts"; // the invented catalog as fixture (tests/test-data/)
 
 declare const LP: any; // page global of the app
 
@@ -67,10 +67,10 @@ class Test {
     // Since 1.2 sync requires HTTPS: on file:// we turn it off to test the app alone
     await this.ctx.addInitScript(
       SEMILLA_REAL +
-        IDIOMA_ES +
+        LANGUAGE_ES +
         "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true; window.LP_SIN_LOGIN = true;"
     );
-    await rutasFotos(this.ctx);
+    await photoPaths(this.ctx);
     this.pg = await this.ctx.newPage();
     this.pg.on("console", (m) => {
       if (m.type() === "error" || m.type() === "warning") this.errores.push(`consola ${m.type()}: ${m.text()}`);
@@ -279,7 +279,7 @@ class Test {
     await this.ir("pos");
     await expect(pg.locator("#pos-lineas .lt-fila:not(.lt-cab)")).toHaveCount(3);
     this.paso("Ticket with 3 lines (one without a price forced typing it); the draft survived a reload");
-    await elegirMetodo(pg, "Efectivo");
+    await chooseMethod(pg, "Efectivo");
     await pg.fill("#pos-recibido", "100.00");
     await expect(pg.locator("#pos-cambio")).toContainText("Pago parcial");
     await expect(pg.locator("#t-total")).toHaveText(/\$[\d,]+\.\d\d/);
@@ -369,7 +369,7 @@ class Test {
     await pg.locator(".renglon-var", { hasText: "Coca-Cola" }).first().click();
     await this.modal().locator('.teclado button[data-k="7"]').click();
     await this.botonModal("Agregar al ticket");
-    await elegirMetodo(pg, "Crédito");
+    await chooseMethod(pg, "Crédito");
     await pg.click("#pos-cobrar");
     await pg.waitForSelector(".modal #vp-papel");
     await this.botonModal("Cerrar");
@@ -584,7 +584,7 @@ class Test {
 
 async function main(): Promise<void> {
   const which = process.argv.slice(2).length ? process.argv.slice(2) : ["index", "dist"];
-  const routes: Record<string, string> = { index: rutaIndex(), dist: path.join(ROOT, "dist", "index.html") };
+  const routes: Record<string, string> = { index: indexPath(), dist: path.join(ROOT, "dist", "index.html") };
   let failures = 0;
   const nav = await chromium.launch({
     executablePath: "/usr/bin/google-chrome",

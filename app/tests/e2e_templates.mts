@@ -2,7 +2,7 @@
 import path from "node:path";
 import assert from "node:assert/strict";
 import { chromium, type Browser } from "playwright";
-import { rutaIndex } from "./helper_page.mts";
+import { indexPath } from "./helper_page.mts";
 import * as L from "./e2e_login.mts";
 
 declare const LP: any; // page global of the app
@@ -16,8 +16,8 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     ["generica", "unidad"],
   ];
   for (const [type, unit] of types) {
-    const fake = new L.Falso({}, {});
-    const { ctx, pg, errores: errors } = await L.nuevo(nav, fake, "window.LP_SIN_ASISTENTE=false;");
+    const fake = new L.FakeServer({}, {});
+    const { ctx, pg, errores: errors } = await L.newSession(nav, fake, "window.LP_SIN_ASISTENTE=false;");
     await pg.goto(url);
     await pg.click("#lg-crear");
     await pg.fill("#lg-empresa", "Empresa " + type);
@@ -74,8 +74,8 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
 
 /** Sign-in screen (no tabs: "Create an account" at the foot); new company → wizard → Omitir = random test material. */
 async function skip(name: string, url: string, nav: Browser): Promise<void> {
-  const fake = new L.Falso({}, {});
-  const { ctx, pg, errores: errors } = await L.nuevo(nav, fake, "window.LP_SIN_ASISTENTE=false;");
+  const fake = new L.FakeServer({}, {});
+  const { ctx, pg, errores: errors } = await L.newSession(nav, fake, "window.LP_SIN_ASISTENTE=false;");
   await pg.goto(url);
   await pg.waitForSelector("#lg-entrar");
   assert.equal(await pg.locator(".login [role=tablist]").count(), 0, "the sign-in screen has no tabs");
@@ -132,8 +132,8 @@ async function skip(name: string, url: string, nav: Browser): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  const root = L.RAIZ;
-  const routes: Record<string, string> = { index: rutaIndex(), dist: path.join(root, "dist/index.html") };
+  const root = L.APP_ROOT;
+  const routes: Record<string, string> = { index: indexPath(), dist: path.join(root, "dist/index.html") };
   const nav = await chromium.launch({
     executablePath: process.env.ROUTERO_CHROME || "/usr/bin/google-chrome",
     args: ["--no-sandbox"],

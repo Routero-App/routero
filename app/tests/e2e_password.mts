@@ -13,8 +13,8 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { chromium, type Browser, type Page } from "playwright";
 import { expect } from "@playwright/test";
-import { rutaIndex } from "./helper_page.mts";
-import { Falso, nuevo, RAIZ, HOST, CORS, escapar } from "./e2e_login.mts";
+import { indexPath } from "./helper_page.mts";
+import { FakeServer, newSession, APP_ROOT, HOST, CORS, escapeText } from "./e2e_login.mts";
 
 declare const LP: any;
 
@@ -36,8 +36,8 @@ async function run(url: string, nav: Browser): Promise<void> {
 
   /* ---------- Create my company ---------- */
   {
-    const fake = new Falso(structuredClone(users), structuredClone(memberships));
-    const { ctx, pg, errores: errs } = await nuevo(nav, fake);
+    const fake = new FakeServer(structuredClone(users), structuredClone(memberships));
+    const { ctx, pg, errores: errs } = await newSession(nav, fake);
     await pg.goto(url + "?crear=1");
     await pg.waitForSelector("#lg-crear-ok");
     const k = pg.locator("#lg-clave"),
@@ -193,7 +193,7 @@ async function run(url: string, nav: Browser): Promise<void> {
     step("Show/hide works, paste is not blocked, a generated 16-character password (pasted or filled) is strong");
 
     // server refuses: weak_password because it is in a leak. Explained, nothing erased.
-    await pg.route(new RegExp("^https://" + escapar(HOST) + "/auth/v1/signup"), (route) =>
+    await pg.route(new RegExp("^https://" + escapeText(HOST) + "/auth/v1/signup"), (route) =>
       route.fulfill({
         status: 422,
         headers: { ...CORS, "content-type": "application/json" },
@@ -216,7 +216,7 @@ async function run(url: string, nav: Browser): Promise<void> {
     step("Server says weak (leaked): the reason is explained, the password and the rest of the form stay as typed");
 
     // success: busy → "✓ Account created" → the app
-    await pg.unroute(new RegExp("^https://" + escapar(HOST) + "/auth/v1/signup"));
+    await pg.unroute(new RegExp("^https://" + escapeText(HOST) + "/auth/v1/signup"));
     await pg.click("#lg-crear-ok");
     await expect(b).toHaveClass(/btn-hecho/);
     await expect(b).toHaveText("✓ " + (await t(pg, "login.cuentaCreada")));
@@ -238,8 +238,8 @@ async function run(url: string, nav: Browser): Promise<void> {
 
   /* ---------- keyboard only ---------- */
   {
-    const fake = new Falso(structuredClone(users), structuredClone(memberships));
-    const { ctx, pg, errores: errs } = await nuevo(nav, fake);
+    const fake = new FakeServer(structuredClone(users), structuredClone(memberships));
+    const { ctx, pg, errores: errs } = await newSession(nav, fake);
     await pg.goto(url + "?crear=1");
     await pg.waitForSelector("#lg-crear-ok");
     await pg.fill("#lg-empresa", "Teclado SA");
@@ -265,8 +265,8 @@ async function run(url: string, nav: Browser): Promise<void> {
 
   /* ---------- reset link: same component ---------- */
   {
-    const fake = new Falso(structuredClone(users), structuredClone(memberships));
-    const { ctx, pg, errores: errs } = await nuevo(nav, fake);
+    const fake = new FakeServer(structuredClone(users), structuredClone(memberships));
+    const { ctx, pg, errores: errs } = await newSession(nav, fake);
     const s = fake.sesion("dueno@x.com");
     const hash =
       "#access_token=" +
@@ -297,8 +297,8 @@ async function run(url: string, nav: Browser): Promise<void> {
 
   /* ---------- phone: nothing moves ---------- */
   {
-    const fake = new Falso(structuredClone(users), structuredClone(memberships));
-    const { ctx, pg, errores: errs } = await nuevo(nav, fake);
+    const fake = new FakeServer(structuredClone(users), structuredClone(memberships));
+    const { ctx, pg, errores: errs } = await newSession(nav, fake);
     await pg.setViewportSize({ width: 360, height: 740 });
     await pg.goto(url + "?crear=1");
     await pg.waitForSelector("#lg-crear-ok");
@@ -318,8 +318,8 @@ async function run(url: string, nav: Browser): Promise<void> {
 
   /* ---------- reduced motion: system setting and Settings → Accessibility ---------- */
   for (const mode of ["sistema", "ajuste"] as const) {
-    const fake = new Falso(structuredClone(users), structuredClone(memberships));
-    const { ctx, pg, errores: errs } = await nuevo(nav, fake);
+    const fake = new FakeServer(structuredClone(users), structuredClone(memberships));
+    const { ctx, pg, errores: errs } = await newSession(nav, fake);
     if (mode === "sistema") await pg.emulateMedia({ reducedMotion: "reduce" });
     await pg.goto(url + "?crear=1");
     await pg.waitForSelector("#lg-crear-ok");
@@ -348,7 +348,7 @@ async function run(url: string, nav: Browser): Promise<void> {
 
 async function main(): Promise<void> {
   const which = process.argv.slice(2).length ? process.argv.slice(2) : ["index", "dist"];
-  const routes: Record<string, string> = { index: rutaIndex(), dist: path.join(RAIZ, "dist", "index.html") };
+  const routes: Record<string, string> = { index: indexPath(), dist: path.join(APP_ROOT, "dist", "index.html") };
   let failures = 0;
   const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
   try {

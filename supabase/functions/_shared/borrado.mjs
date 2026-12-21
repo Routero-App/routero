@@ -1,6 +1,6 @@
 // Core testable offline. The caller provides user/service Supabase clients and, for Stripe,
 // stripeBorrar(path) (DELETE on the Stripe API; null if there's no STRIPE_SECRET_KEY).
-export async function procesar(admin, id, fingerprint, stripeDelete) {
+export async function processDeletion(admin, id, fingerprint, stripeDelete) {
   var r = await admin.rpc("routero_borrado_tomar", { p_id: id || null });
   if (r.error) throw r.error;
   var b = r.data;
@@ -11,7 +11,8 @@ export async function procesar(admin, id, fingerprint, stripeDelete) {
     // customer. It goes BEFORE deleting data: routero_borrado_datos deletes the subscriptions row that stores these ids.
     // Without a Stripe key it doesn't go on (the worker retries): deleting the business while leaving billing active would be worse.
     var stripe = Array.isArray(b.stripe) ? b.stripe : [];
-    if (stripe.length && typeof stripeDelete !== "function") throw new Error("falta STRIPE_SECRET_KEY para cancelar en Stripe");
+    if (stripe.length && typeof stripeDelete !== "function")
+      throw new Error("falta STRIPE_SECRET_KEY para cancelar en Stripe");
     for (var s of stripe) {
       if (s.suscripcion) {
         if (!/^sub_[A-Za-z0-9]{1,200}$/.test(s.suscripcion)) throw new Error("suscripción de Stripe inválida");
@@ -29,7 +30,8 @@ export async function procesar(admin, id, fingerprint, stripeDelete) {
     // Manifest persisted BEFORE touching files. If it's interrupted after remove, the temporary one allows recovery.
     for (var obj of b.objetos_compartidos) {
       if (obj.bucket !== "routero-fotos") throw new Error("bucket no autorizado");
-      var bucket = admin.storage.from(obj.bucket), temp = "__borrado/" + b.id + "/" + await fingerprint(obj.name);
+      var bucket = admin.storage.from(obj.bucket),
+        temp = "__borrado/" + b.id + "/" + (await fingerprint(obj.name));
       async function ready() {
         var r = await admin.rpc("routero_borrado_objeto_listo", { p_id: b.id, p_lease: b.lease, p_nombre: obj.name });
         if (r.error) throw r.error;
@@ -39,7 +41,10 @@ export async function procesar(admin, id, fingerprint, stripeDelete) {
         if (!esAusente(tmp.error)) throw tmp.error;
         var original = await bucket.download(obj.name);
         if (original.error) {
-          if (esAusente(original.error)) { await ready(); continue; }
+          if (esAusente(original.error)) {
+            await ready();
+            continue;
+          }
           throw original.error;
         }
         var copy = await bucket.copy(obj.name, temp);
@@ -106,7 +111,11 @@ async function leerJsonAcotado(req, maxBytes) {
         if (!r.value) continue;
         total += r.value.byteLength;
         if (total > maxBytes) {
-          try { await reader.cancel(); } catch (_) { /* cerrado */ }
+          try {
+            await reader.cancel();
+          } catch (_) {
+            /* cerrado */
+          }
           return { ok: false, status: 413, message: "Solicitud demasiado grande" };
         }
         chunks.push(r.value);
@@ -134,8 +143,9 @@ async function leerJsonAcotado(req, maxBytes) {
   }
 }
 
-export function crearHandler(op) {
-  var origins = op && Array.isArray(op.origenes) && op.origenes.length ? op.origenes : ["https://app.routerodispatch.com"];
+export function createHandler(op) {
+  var origins =
+    op && Array.isArray(op.origenes) && op.origenes.length ? op.origenes : ["https://app.routerodispatch.com"];
   function headers(req) {
     var o = req.headers.get("origin");
     var c = {
@@ -153,7 +163,10 @@ export function crearHandler(op) {
     var header = headers(req);
     var origin = req.headers.get("origin");
     function respond(x, status, extra) {
-      return new Response(JSON.stringify(x), { status: status || 200, headers: extra ? Object.assign({}, header, extra) : header });
+      return new Response(JSON.stringify(x), {
+        status: status || 200,
+        headers: extra ? Object.assign({}, header, extra) : header,
+      });
     }
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: header });
     if (req.method !== "POST") return respond({ message: "Método no permitido" }, 405, { allow: "POST, OPTIONS" });
@@ -165,41 +178,53 @@ export function crearHandler(op) {
       if (body.accion === "procesar") {
         if (!soloClaves(body, CLAVES_PROCESAR)) return respond({ message: "Solicitud inválida" }, 400);
         // The token lives only in Vault (routero_borrado_worker): the database says whether the header matches (20261217000100).
-        var token = req.headers.get("x-routero-worker") || "", valid = false;
+        var token = req.headers.get("x-routero-worker") || "",
+          valid = false;
         if (token) {
           var v = await op.admin.rpc("routero_borrado_worker_valido", { p_token: token });
           if (v.error) throw v.error;
           valid = v.data === true;
         }
         if (!valid) return respond({ message: "Sin permiso" }, 403);
-        return respond(await procesar(op.admin, null, op.huella, op.stripeBorrar));
+        return respond(await processDeletion(op.admin, null, op.huella, op.stripeBorrar));
       }
       var jwt = ((req.headers.get("authorization") || "").match(/^Bearer\s+(.+)$/i) || [])[1] || "";
       if (!jwt) return respond({ message: "Inicie sesión" }, 401);
-      var user = op.usuario(jwt), checked = await user.auth.getUser();
+      var user = op.usuario(jwt),
+        checked = await user.auth.getUser();
       if (checked.error || !checked.data.user) return respond({ message: "Sesión inválida" }, 401);
       var r;
       if (body.accion === "estado") {
-        if (!soloClaves(body, CLAVES_ESTADO) || !esUuid(body.id)) return respond({ message: "Solicitud inválida" }, 400);
+        if (!soloClaves(body, CLAVES_ESTADO) || !esUuid(body.id))
+          return respond({ message: "Solicitud inválida" }, 400);
         r = await user.rpc("routero_estado_borrado", { p_id: body.id });
         if (r.error) throw r.error;
         return respond(r.data);
       }
-      if (body.accion !== "solicitar" || !soloClaves(body, CLAVES_SOLICITAR) || (body.tipo !== "cuenta" && body.tipo !== "empresa"))
+      if (
+        body.accion !== "solicitar" ||
+        !soloClaves(body, CLAVES_SOLICITAR) ||
+        (body.tipo !== "cuenta" && body.tipo !== "empresa")
+      )
         return respond({ message: "Solicitud inválida" }, 400);
       if (body.confirmacion !== undefined && (typeof body.confirmacion !== "string" || body.confirmacion.length > 100))
         return respond({ message: "Solicitud inválida" }, 400);
-      if (body.tipo === "empresa" && !esUuid(body.empresa))
-        return respond({ message: "Solicitud inválida" }, 400);
-      r = await user.rpc("routero_solicitar_borrado", { p_tipo: body.tipo, p_confirmacion: body.confirmacion, p_empresa: body.tipo === "empresa" ? body.empresa : null });
+      if (body.tipo === "empresa" && !esUuid(body.empresa)) return respond({ message: "Solicitud inválida" }, 400);
+      r = await user.rpc("routero_solicitar_borrado", {
+        p_tipo: body.tipo,
+        p_confirmacion: body.confirmacion,
+        p_empresa: body.tipo === "empresa" ? body.empresa : null,
+      });
       if (r.error) throw r.error;
       // The persisted request is accepted; it never claims the deletion already finished. The trigger on routero_private.borrados
       // wakes the worker when the row is inserted (the only way to start it): nothing is processed here.
       return respond(r.data, 202);
     } catch (e) {
       var business = ["22023", "23514", "55000"].indexOf(String(e.code)) >= 0;
-      return respond({ message: business ? e.message : "No se pudo completar la solicitud. Intente de nuevo." },
-        String(e.code) === "42501" ? 403 : business ? 409 : 503);
+      return respond(
+        { message: business ? e.message : "No se pudo completar la solicitud. Intente de nuevo." },
+        String(e.code) === "42501" ? 403 : business ? 409 : 503
+      );
     }
   };
 }

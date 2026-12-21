@@ -12,12 +12,12 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { chromium, type Browser, type Page } from "playwright";
 import { expect } from "@playwright/test";
-import { rutaIndex } from "./helper_page.mts";
+import { indexPath } from "./helper_page.mts";
 import * as L from "./e2e_login.mts";
 
 declare const LP: any; // page global of the app
 
-const { RAIZ: ROOT, CAP } = L;
+const { APP_ROOT: ROOT, CAP } = L;
 const ENGLISH = 'window.LP_IDIOMA_INICIAL = "en";';
 const BIG = parseInt(process.env.IMP_N ?? "5000", 10);
 
@@ -69,14 +69,14 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     console.log(`  ${String(n).padStart(2)}. ${t}`);
   };
   const M1 = { empresa_id: "e-1", empresa: "Empresa Uno", marca: { nombre: "Empresa Uno" } };
-  const fake = new L.Falso(
+  const fake = new L.FakeServer(
     { "dueno@x.com": { clave: "clave1234", nombre: "Dora Owner" } },
     { "dueno@x.com": [{ ...M1, rol: "dueno" }] }
   );
   const errors: string[] = [];
 
-  const { ctx, pg, errores: errs } = await L.nuevo(nav, fake, ENGLISH);
-  await L.entrar(pg, url, "dueno@x.com", "clave1234");
+  const { ctx, pg, errores: errs } = await L.newSession(nav, fake, ENGLISH);
+  await L.signIn(pg, url, "dueno@x.com", "clave1234");
   await pg.waitForSelector("body.listo");
   await pg.waitForSelector("#nav-lateral .nav-item");
   await pg.evaluate(() => {
@@ -397,7 +397,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
 
 async function main(): Promise<void> {
   const which = process.argv.slice(2).length ? process.argv.slice(2) : ["index", "dist"];
-  const routes: Record<string, string> = { index: rutaIndex(), dist: path.join(ROOT, "dist", "index.html") };
+  const routes: Record<string, string> = { index: indexPath(), dist: path.join(ROOT, "dist", "index.html") };
   let failures = 0;
   const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
   try {

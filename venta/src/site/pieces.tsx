@@ -1,12 +1,12 @@
 /* Pieces several pages share: support e-mail link, call-to-action band, special offer, receipt illustration, screenshot. */
 import { Fragment } from "react";
 import type { ReactNode } from "react";
-import { usarPagina } from "./context.tsx";
-import { partirEn } from "./texts.ts";
+import { usePage } from "./context.tsx";
+import { splitAt } from "./texts.ts";
 
 /** <a href="mailto:SOPORTE">SOPORTE</a> (inside the Cloudflare email_off comments the page is wrapped in: wrapper.ts) */
-export function Correo() {
-  const { config } = usarPagina().ayudas;
+export function Email() {
+  const { config } = usePage().ayudas;
   return <a href={"mailto:" + config.SOPORTE}>{config.SOPORTE}</a>;
 }
 
@@ -18,19 +18,19 @@ function telefonoVisible(e164: string): string {
 }
 
 /** Tap-to-call link to the support phone. */
-export function Telefono() {
-  const { config } = usarPagina().ayudas;
+export function Phone() {
+  const { config } = usePage().ayudas;
   return <a href={"tel:" + config.TELEFONO}>{telefonoVisible(config.TELEFONO)}</a>;
 }
 
 /** Link that opens a WhatsApp chat with the support phone. */
 export function WhatsApp() {
-  const { config, t } = usarPagina().ayudas;
+  const { config, t } = usePage().ayudas;
   return <a href={"https://wa.me/" + config.TELEFONO.replace(/^\+/, "")}>{t("contact.whatsapp")}</a>;
 }
 
-export function BandaCTA() {
-  const { t, urlAlta: signupUrl, ruta: route } = usarPagina().ayudas;
+export function CtaBand() {
+  const { t, urlAlta: signupUrl, ruta: route } = usePage().ayudas;
   return (
     <section className="banda" aria-labelledby="banda-h">
       <div className="envoltura banda__in">
@@ -51,8 +51,8 @@ export function BandaCTA() {
   );
 }
 
-export function Oferta() {
-  const { t, urlAlta: signupUrl, ruta: route, config } = usarPagina().ayudas;
+export function Offer() {
+  const { t, urlAlta: signupUrl, ruta: route, config } = usePage().ayudas;
   return (
     <section className="seccion seccion--menta" aria-labelledby="oferta-h">
       <div className="envoltura">
@@ -89,8 +89,8 @@ export function Oferta() {
 }
 
 /** Made-up receipt of the home page: decorative (aria-hidden), the figure itself is announced as an image. */
-export function Recibo() {
-  const { t } = usarPagina().ayudas;
+export function Receipt() {
+  const { t } = usePage().ayudas;
   return (
     <figure className="recibo-bloque">
       <div className="ranura" aria-hidden="true"></div>
@@ -158,8 +158,8 @@ export function Recibo() {
 }
 
 /** A screenshot of the demos collection (nothing when the record is not published). `slug` is the record's slug. */
-export function Captura({ slug, clase: className }: { slug: string; clase: string }) {
-  const { ctx, ayudas: hints } = usarPagina();
+export function Screenshot({ slug, clase: className }: { slug: string; clase: string }) {
+  const { ctx, ayudas: hints } = usePage();
   const r = ctx.contenido.demos.find((d) => d.slug === slug);
   if (!r) return null;
   const { lang } = hints;
@@ -175,7 +175,7 @@ export function Captura({ slug, clase: className }: { slug: string; clase: strin
  * Writes a text that has {markers} in it, putting a node in place of the first occurrence of each marker (in the order given).
  * A marker the text does not have is skipped. This is how the links inside FAQ answers and the contact text are made.
  */
-export function ConNodos({
+export function WithNodes({
   texto: text,
   nodos: nodes,
 }: {
@@ -184,9 +184,9 @@ export function ConNodos({
 }) {
   let parts: ReactNode[] = [text];
   for (const [brand, node] of nodes) {
-    const i = parts.findIndex((p) => typeof p === "string" && partirEn(p, brand) !== null);
+    const i = parts.findIndex((p) => typeof p === "string" && splitAt(p, brand) !== null);
     if (i < 0) continue;
-    const [before, after] = partirEn(parts[i] as string, brand)!;
+    const [before, after] = splitAt(parts[i] as string, brand)!;
     parts = [...parts.slice(0, i), before, node, after, ...parts.slice(i + 1)];
   }
   return (

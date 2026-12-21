@@ -1,16 +1,16 @@
 /* Types of the sales website: configuration, plans, content records, the legal document and the page descriptions.
    Plain types only (no JSX, no imports with side effects) so that Node can load the data side natively. */
 
-export type Idioma = "en" | "es";
+export type Lang = "en" | "es";
 /** Texts of the site: key -> text (i18n/en.json, i18n/es.json). */
-export type Diccionario = Record<string, string>;
+export type Dictionary = Record<string, string>;
 /** Values that replace the {placeholders} of a text. */
 export type Variables = Record<string, string | number>;
 /** A text in both languages. */
-export type Bilingue = Record<Idioma, string>;
+export type Bilingual = Record<Lang, string>;
 
 /** config.json (APP_URL, SITE_URL and BUY_URL can be overridden by environment variables when building). */
-export interface ConfigVenta {
+export interface SalesConfig {
   APP_URL: string;
   SITE_URL: string;
   CREAR_CUENTA_PARAM: string;
@@ -23,18 +23,18 @@ export interface ConfigVenta {
 }
 
 /** ../app/legal/config.json: the fields the sales site reads (the file has more). */
-export interface ConfigLegal {
+export interface LegalConfig {
   version?: string;
   fechaVigencia?: string;
   publicado?: boolean;
   [campo: string]: unknown;
 }
 
-export type IdPlan = "esencial" | "distribucion" | "business";
+export type PlanId = "esencial" | "distribucion" | "business";
 
 /** One plan of datos/planes.json (generated from the supabase/migrations schema). */
 export interface Plan {
-  id: IdPlan;
+  id: PlanId;
   nombre: string;
   mensual_centavos: number;
   anual_centavos: number;
@@ -47,114 +47,114 @@ export interface Plan {
 }
 
 /** datos/planes.json */
-export interface Planes {
+export interface Plans {
   /** true = approved prices (no "proposal" notice) */
   definitivo: boolean;
-  prueba: { dias: number; plan: IdPlan; tarjeta: boolean };
+  prueba: { dias: number; plan: PlanId; tarjeta: boolean };
   planes: Plan[];
 }
 
 /** One step of a guide or solution. */
-export interface Paso {
-  title: Bilingue;
-  body: Bilingue;
+export interface Step {
+  title: Bilingual;
+  body: Bilingual;
 }
 
 /** A published record of contenido/ (validated by collections.ts). */
-export interface Registro {
+export interface Entry {
   slug: string;
   status: "draft" | "published" | "archived";
   order?: number;
-  title: Bilingue;
-  summary: Bilingue;
-  seo: Record<Idioma, { title: string; description: string }>;
+  title: Bilingual;
+  summary: Bilingual;
+  seo: Record<Lang, { title: string; description: string }>;
   group?: "sales" | "delivery" | "management";
-  image?: Bilingue;
-  alt?: Bilingue;
+  image?: Bilingual;
+  alt?: Bilingual;
   width?: number;
   height?: number;
-  steps?: Paso[];
+  steps?: Step[];
   publishAt?: string;
   expiresAt?: string;
 }
 
-export type Funcion = Registro & { group: "sales" | "delivery" | "management" };
-export type Demo = Registro & { image: Bilingue; alt: Bilingue; width: number; height: number };
-export type Guia = Registro & { steps: Paso[] };
+export type Feature = Entry & { group: "sales" | "delivery" | "management" };
+export type Demo = Entry & { image: Bilingual; alt: Bilingual; width: number; height: number };
+export type Guide = Entry & { steps: Step[] };
 
-export type TipoColeccion = "features" | "questions" | "demos" | "solutions" | "guides" | "announcements";
+export type CollectionType = "features" | "questions" | "demos" | "solutions" | "guides" | "announcements";
 
-/** What leerColecciones() returns: the published records of each collection. */
-export interface Contenido {
-  features: Funcion[];
-  questions: Registro[];
+/** What readCollections() returns: the published records of each collection. */
+export interface Content {
+  features: Feature[];
+  questions: Entry[];
   demos: Demo[];
-  solutions: Guia[];
-  guides: Guia[];
-  announcements: Registro[];
+  solutions: Guide[];
+  guides: Guide[];
+  announcements: Entry[];
 }
 
-export type ClaveLegal = "terms" | "privacy" | "refunds" | "cookies";
+export type LegalKey = "terms" | "privacy" | "refunds" | "cookies";
 
 /** Inline text of a legal document: plain text, or **strong** / *emphasis* around more inline text. */
 export type Inline = string | { tipo: "fuerte" | "enfasis"; hijos: Inline[] };
 
 /** Blocks of a legal document section (parsed from the markdown in app/legal/). */
-export type Bloque =
+export type Block =
   | { tipo: "titulo"; contenido: Inline[] }
   | { tipo: "parrafo"; contenido: Inline[] }
   | { tipo: "lista"; items: Inline[][] };
 
-/** What leerDocumento() returns. */
-export interface DocumentoLegal {
-  titulo: Bilingue;
-  secciones: Record<Idioma, Bloque[]>;
+/** What readDocument() returns. */
+export interface LegalDocument {
+  titulo: Bilingual;
+  secciones: Record<Lang, Block[]>;
   version: string;
   vigencia: string;
 }
 
 /** What goes inside <main> of a page (the components in cuerpos.tsx and experience.tsx render it). */
-export type Cuerpo =
+export type BodyBlock =
   | { tipo: "home" | "pricing" | "faq" | "contact" | "product" | "start" | "solutions" | "resources" | "demo" }
-  | { tipo: "detalle"; coleccion: "guides" | "solutions"; registro: Guia }
-  | { tipo: "legal"; clave: ClaveLegal; documento: DocumentoLegal }
+  | { tipo: "detalle"; coleccion: "guides" | "solutions"; registro: Guide }
+  | { tipo: "legal"; clave: LegalKey; documento: LegalDocument }
   | { tipo: "noEncontrada" };
 
 /** A page of the site: where it lives, its metadata and what it shows. */
-export interface PaginaDef {
+export interface PageDef {
   /** Path with trailing slash: "/", "/es/pricing/" */
   url: string;
-  lang: Idioma;
+  lang: Lang;
   /** Key of SLUGS: the page's identity (navigation, canonical, language switch, body class) */
   clave: string;
   titulo: string;
   descripcion: string;
   noindex: boolean;
-  cuerpo: Cuerpo;
+  cuerpo: BodyBlock;
 }
 
 /** Everything the pages need, read once by cargar() (data.ts). */
-export interface Contexto {
-  config: ConfigVenta;
-  legalConfig: ConfigLegal;
-  dic: Record<Idioma, Diccionario>;
-  planes: Planes;
-  contenido: Contenido;
+export interface PageContext {
+  config: SalesConfig;
+  legalConfig: LegalConfig;
+  dic: Record<Lang, Dictionary>;
+  planes: Plans;
+  contenido: Content;
   /** Stylesheet address in the <link> of every page */
   cssHref: string;
 }
 
 /** What build.js needs from data.ts. */
-export interface Datos extends Contexto {
+export interface Data extends PageContext {
   css: Buffer;
   /** "css/sitio.<hash>.css" */
   cssArchivo: string;
   /** [page key, language] pairs of the sitemap */
-  urls: Array<[string, Idioma]>;
+  urls: Array<[string, Lang]>;
   /** Legal documents are final (not drafts) */
   publicado: boolean;
-  paginas: PaginaDef[];
-  noEncontrada: PaginaDef;
+  paginas: PageDef[];
+  noEncontrada: PageDef;
   /** Number of pages written, 404 included */
   total: number;
 }

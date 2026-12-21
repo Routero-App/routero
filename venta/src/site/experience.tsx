@@ -2,20 +2,20 @@
    Each component writes the content of <main>; the texts are written here in both languages (pair). The forms only open an
    e-mail draft (mailto:): nothing is sent or stored by the site. */
 import type { InputHTMLAttributes } from "react";
-import { usarPagina } from "./context.tsx";
-import { Telefono, WhatsApp } from "./pieces.tsx";
-import { traducir } from "./texts.ts";
-import type { Guia, Registro } from "./types.ts";
+import { usePage } from "./context.tsx";
+import { Phone, WhatsApp } from "./pieces.tsx";
+import { translate } from "./texts.ts";
+import type { Guide, Entry } from "./types.ts";
 
 /** Picks the text of the page's language. */
 function usarPar(): (en: string, es: string) => string {
-  const { lang } = usarPagina().ayudas;
+  const { lang } = usePage().ayudas;
   return (en, es) => (lang === "es" ? es : en);
 }
 
 /** Free-trial button. `clase` is appended to "boton " (the trailing space of a button without extra class is the published markup). */
 function Boton({ clase: className = "" }: { clase?: string }) {
-  const { config } = usarPagina().ayudas;
+  const { config } = usePage().ayudas;
   const par = usarPar();
   const high = config.APP_URL.replace(/\/$/, "") + "/?" + config.CREAR_CUENTA_PARAM;
   return (
@@ -36,8 +36,8 @@ function Titulo({ h, p }: { h: string; p: string }) {
   );
 }
 
-function Tarjeta({ r, clave: key }: { r: Registro; clave: string }) {
-  const { lang, ruta: route } = usarPagina().ayudas;
+function Tarjeta({ r, clave: key }: { r: Entry; clave: string }) {
+  const { lang, ruta: route } = usePage().ayudas;
   const par = usarPar();
   return (
     <article className="contenido-card">
@@ -53,7 +53,7 @@ function Tarjeta({ r, clave: key }: { r: Registro; clave: string }) {
 }
 
 function Cierre() {
-  const { ruta: route } = usarPagina().ayudas;
+  const { ruta: route } = usePage().ayudas;
   const par = usarPar();
   return (
     <section className="banda">
@@ -97,7 +97,7 @@ function Field(props: {
 }
 
 function Formulario({ tipo: type }: { tipo: TipoFormulario }) {
-  const { ctx, ayudas: hints } = usarPagina();
+  const { ctx, ayudas: hints } = usePage();
   const { config, lang, ruta: route } = hints;
   const par = usarPar();
   if (!/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(config.SOPORTE))
@@ -222,8 +222,8 @@ function Formulario({ tipo: type }: { tipo: TipoFormulario }) {
   );
 }
 
-export function Producto() {
-  const { ctx, ayudas: hints } = usarPagina();
+export function Product() {
+  const { ctx, ayudas: hints } = usePage();
   const { lang } = hints;
   const par = usarPar();
   const groups = [
@@ -262,17 +262,17 @@ export function Producto() {
   );
 }
 
-export function InicioRapido() {
-  const { ctx, ayudas: hints } = usarPagina();
+export function QuickStart() {
+  const { ctx, ayudas: hints } = usePage();
   const { lang, ruta: route } = hints;
   const par = usarPar();
   const guide = ctx.contenido.guides.find((g) => g.slug === "first-sale");
   // Without the "first-sale" guide the steps come from the home page's "how it works" texts.
-  const steps: Guia["steps"] = guide
+  const steps: Guide["steps"] = guide
     ? guide.steps
     : [1, 2, 3].map((n) => ({
-        title: { en: traducir(ctx.dic, "en", "how.s" + n + ".h"), es: traducir(ctx.dic, "es", "how.s" + n + ".h") },
-        body: { en: traducir(ctx.dic, "en", "how.s" + n + ".p"), es: traducir(ctx.dic, "es", "how.s" + n + ".p") },
+        title: { en: translate(ctx.dic, "en", "how.s" + n + ".h"), es: translate(ctx.dic, "es", "how.s" + n + ".h") },
+        body: { en: translate(ctx.dic, "en", "how.s" + n + ".p"), es: translate(ctx.dic, "es", "how.s" + n + ".p") },
       }));
   return (
     <>
@@ -346,8 +346,8 @@ export function InicioRapido() {
   );
 }
 
-export function Soluciones() {
-  const { ctx } = usarPagina();
+export function Solutions() {
+  const { ctx } = usePage();
   const par = usarPar();
   return (
     <>
@@ -370,8 +370,8 @@ export function Soluciones() {
   );
 }
 
-export function Recursos() {
-  const { ctx, ayudas: hints } = usarPagina();
+export function Resources() {
+  const { ctx, ayudas: hints } = usePage();
   const { lang, ruta: route } = hints;
   const par = usarPar();
   return (
@@ -430,8 +430,8 @@ export function Recursos() {
   );
 }
 
-export function Demostracion() {
-  const { ctx, ayudas: hints } = usarPagina();
+export function DemoPage() {
+  const { ctx, ayudas: hints } = usePage();
   const { lang } = hints;
   const par = usarPar();
   return (
@@ -467,14 +467,14 @@ export function Demostracion() {
 }
 
 /** A guide or a solution (the page of one record of its collection). */
-export function Detalle({
+export function Detail({
   coleccion: collection,
   registro: record,
 }: {
   coleccion: "guides" | "solutions";
-  registro: Guia;
+  registro: Guide;
 }) {
-  const { lang, ruta: route } = usarPagina().ayudas;
+  const { lang, ruta: route } = usePage().ayudas;
   const par = usarPar();
   const guides = collection === "guides";
   return (
@@ -500,8 +500,8 @@ export function Detalle({
   );
 }
 
-export function Contacto() {
-  const { config, ruta: route } = usarPagina().ayudas;
+export function ContactPage() {
+  const { config, ruta: route } = usePage().ayudas;
   const par = usarPar();
   return (
     <>
@@ -533,7 +533,7 @@ export function Contacto() {
             </p>
             <p>
               {par("Calls, SMS or WhatsApp at ", "Llamadas, SMS o WhatsApp al ")}
-              <Telefono />
+              <Phone />
               {par(": Monday to Sunday, 8 am to 11 pm (ET).", ": de lunes a domingo, de 8 am a 11 pm (ET).")}
             </p>
             <p>

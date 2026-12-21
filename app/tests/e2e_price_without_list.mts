@@ -15,13 +15,13 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { chromium, type Browser, type BrowserContext, type Page, type Request, type Route } from "playwright";
 import { expect } from "@playwright/test";
-import { rutaIndex } from "./helper_page.mts";
+import { indexPath } from "./helper_page.mts";
 import * as L from "./e2e_login.mts";
-import { elegirMetodo, editarLinea } from "./pos_help.mts";
+import { chooseMethod, editLine } from "./pos_help.mts";
 
 declare const LP: any; // page global of the app
 
-const ROOT = L.RAIZ;
+const ROOT = L.APP_ROOT;
 const COMPANY = "e0000000-0000-4000-8000-000000000001";
 const P1 = "b0000000-0000-4000-8000-000000000001";
 const V_LIST = "d0000000-0000-4000-8000-000000000001"; // has a list price
@@ -65,14 +65,14 @@ function profile(pid: string, name: string, permissions: string[], scope: string
 }
 
 /** The fake server with a catalogue (one priced and one unpriced presentation), two customers, and the price rule of the migration. */
-class FalsoPrecio extends L.Falso {
+class FalsoPrecio extends L.FakeServer {
   rev = 0;
   filas: L.Json[] = [];
   ticket = 0;
   viejo = false;
   sin_red = false;
 
-  constructor(users: Record<string, L.Usuario>, memberships: Record<string, L.Membresia[]>) {
+  constructor(users: Record<string, L.User>, memberships: Record<string, L.Membership[]>) {
     super(users, memberships);
     this.poner("productos", P1, {
       version: 1,
@@ -245,13 +245,13 @@ class FalsoPrecio extends L.Falso {
 }
 
 function server(): FalsoPrecio {
-  const users: Record<string, L.Usuario> = {};
+  const users: Record<string, L.User> = {};
   for (const [c, n] of [
     ["vende@x.com", "Vera Vende"],
     ["dueno@x.com", "Dora Dueña"],
   ])
     users[c] = { clave: "clave1234", nombre: n };
-  const mem = (pf: L.Json): L.Membresia[] => [
+  const mem = (pf: L.Json): L.Membership[] => [
     { empresa_id: COMPANY, empresa: "Empresa Uno", rol: null, marca: { nombre: "Empresa Uno" }, perfil: pf },
   ];
   const f = new FalsoPrecio(users, {});
@@ -269,8 +269,8 @@ async function enter(
   email: string,
   language: string
 ): Promise<{ ctx: BrowserContext; pg: Page; errores: string[] }> {
-  const { ctx, pg, errores: errors } = await L.nuevo(nav, fake, `window.LP_IDIOMA_INICIAL = '${language}';`);
-  await L.entrar(pg, url, email, "clave1234");
+  const { ctx, pg, errores: errors } = await L.newSession(nav, fake, `window.LP_IDIOMA_INICIAL = '${language}';`);
+  await L.signIn(pg, url, email, "clave1234");
   await pg.waitForSelector("body.listo");
   // the Python interpolated C1 into the function source; a real function takes it as an argument
   await pg.waitForFunction((a) => !!LP.datos.variante(a.v) && !!LP.datos.cliente(a.c), { v: V_WITHOUT, c: C1 });
@@ -393,8 +393,8 @@ async function run(_name: string, url: string, nav: Browser): Promise<void> {
         `[${language}] Confirm is blocked with 'Missing price' while the price is 0; the editor refuses 0 and empty; nothing is saved`
       );
       // a priced line stays fixed; another customer with a special price on the unpriced product: fixed as well
-      await editarLinea(pg, 0, { precio: "7.77" });
-      await elegirMetodo(pg, "Efectivo");
+      await editLine(pg, 0, { precio: "7.77" });
+      await chooseMethod(pg, "Efectivo");
       // confirm (offline first: the sale is queued, the alert is already there); the receipt preview opens by itself
       fake.sin_red = true;
       await pg.click("#pos-cobrar");
@@ -531,7 +531,7 @@ async function run(_name: string, url: string, nav: Browser): Promise<void> {
       await pg.fill("#sv-precio", "7.77");
       await pg.click("#sv-agregar");
       await pg.waitForSelector("#pos-lineas .lt-fila[data-i]");
-      await elegirMetodo(pg, "Efectivo");
+      await chooseMethod(pg, "Efectivo");
       await pg.click("#pos-cobrar");
       await pg.waitForSelector("[data-a=recibo]");
       const vid: string = await pg.evaluate(() => LP.datos.ventas().filter((v: any) => v.tipo === "venta")[0].id);
@@ -569,7 +569,7 @@ async function run(_name: string, url: string, nav: Browser): Promise<void> {
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const which = args.length ? args : ["index", "dist"];
-  const routes: Record<string, string> = { index: rutaIndex(), dist: path.join(ROOT, "dist", "index.html") };
+  const routes: Record<string, string> = { index: indexPath(), dist: path.join(ROOT, "dist", "index.html") };
   let failures = 0;
   const nav = await chromium.launch({
     executablePath: "/usr/bin/google-chrome",

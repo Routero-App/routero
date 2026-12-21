@@ -1,19 +1,19 @@
 /* Languages (English by default, Spanish, per-device persistence, date/money formats, receipt, sign-in screen).
    Usage: node tests/e2e_language.mts [index|dist]
-   Does NOT use IDIOMA_ES: it tests exactly what happens when no language has been chosen. */
+   Does NOT use LANGUAGE_ES: it tests exactly what happens when no language has been chosen. */
 import fs from "node:fs";
 import path from "node:path";
 import assert from "node:assert/strict";
 import { chromium, type Browser } from "playwright";
 import { expect } from "@playwright/test";
-import { rutaIndex } from "./helper_page.mts";
-import { elegirMetodo } from "./pos_help.mts";
+import { indexPath } from "./helper_page.mts";
+import { chooseMethod } from "./pos_help.mts";
 import * as L from "./e2e_login.mts";
-import { INIT as SEMILLA_REAL, rutasFotos } from "./seed_la_popular.mts"; // the invented catalog as fixture (tests/test-data/)
+import { INIT as SEMILLA_REAL, photoPaths } from "./seed_la_popular.mts"; // the invented catalog as fixture (tests/test-data/)
 
 declare const LP: any; // page global of the app
 
-const ROOT = L.RAIZ;
+const ROOT = L.APP_ROOT;
 const CAP = path.join(ROOT, "tests", "screenshots");
 fs.mkdirSync(CAP, { recursive: true });
 
@@ -119,7 +119,7 @@ async function englishWalkthrough(nav: Browser, url: string, width: number, step
     SEMILLA_REAL +
       "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true; window.LP_SIN_LOGIN = true; window.LP_SEMILLA_EJEMPLO = 4242;"
   );
-  await rutasFotos(ctx);
+  await photoPaths(ctx);
   const pg = await ctx.newPage();
   pg.on("pageerror", (e) => errors.push(String(e)));
   pg.on("dialog", (d) => d.accept());
@@ -206,7 +206,7 @@ async function englishWalkthrough(nav: Browser, url: string, width: number, step
     await ver("pos-busqueda-vacia");
     await pg.fill("#pos-q", "");
     for (const m of ["Efectivo", "Cheque", "Zelle", "Tarjeta", "Crédito"]) {
-      await elegirMetodo(pg, m);
+      await chooseMethod(pg, m);
       await pg.waitForTimeout(100);
       await ver("pos-metodo-" + m);
       if (m !== "Crédito") {
@@ -224,7 +224,7 @@ async function englishWalkthrough(nav: Browser, url: string, width: number, step
       await ver("pos-cotizacion");
       await pg.click("[data-tipo=venta]");
     }
-    await elegirMetodo(pg, "Efectivo");
+    await chooseMethod(pg, "Efectivo");
     await pg.fill("#pos-recibido", "5.00");
     await pg.click("#pos-cobrar");
     await pg.waitForSelector(".modal #vp-papel", { timeout: 5000 });
@@ -521,7 +521,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     SEMILLA_REAL +
       "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true; window.LP_SIN_LOGIN = true;"
   );
-  await rutasFotos(ctx);
+  await photoPaths(ctx);
   let pg = await ctx.newPage();
   pg.on("console", (m) => {
     if (m.type() === "error" || m.type() === "warning") errors.push(m.text());
@@ -599,7 +599,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     ![...txt.matchAll(SPANISH)].length,
     pyList([...new Set([...txt.matchAll(SPANISH)].map((m) => m[1]))].sort())
   );
-  await elegirMetodo(pg, "Efectivo");
+  await chooseMethod(pg, "Efectivo");
   await pg.fill("#pos-recibido", "100.00");
   await pg.screenshot({ path: path.join(CAP, `${name}-idioma-en-pos.png`) });
   await pg.click("#pos-cobrar");
@@ -714,10 +714,10 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
 
   // ---------------- B) sign-in screen (Routero mode, simulated Supabase) ----------------
   const users = { "dueno@x.com": { clave: "clave1234", nombre: "Dora" } };
-  const fake = new L.Falso(users, {
+  const fake = new L.FakeServer(users, {
     "dueno@x.com": [{ empresa_id: "e-1", empresa: "Empresa Uno", rol: "dueno", marca: { nombre: "Empresa Uno" } }],
   });
-  const newOne = await L.nuevo(nav, fake);
+  const newOne = await L.newSession(nav, fake);
   ctx = newOne.ctx;
   const pg2 = newOne.pg;
   await pg2.goto(url);
@@ -757,7 +757,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const which = args.length ? args : ["index", "dist"];
-  const routes: Record<string, string> = { index: rutaIndex(), dist: path.join(ROOT, "dist", "index.html") };
+  const routes: Record<string, string> = { index: indexPath(), dist: path.join(ROOT, "dist", "index.html") };
   let failures = 0;
   const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
   for (const c of which) {

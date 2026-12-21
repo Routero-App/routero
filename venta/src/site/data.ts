@@ -6,23 +6,23 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { leerColecciones } from "./collections.ts";
-import { leerDocumento } from "./legal.ts";
-import { ARCHIVO_LEGAL, IDIOMAS, ruta, SLUGS, registrarRutas, traducir } from "./texts.ts";
+import { readCollections } from "./collections.ts";
+import { readDocument } from "./legal.ts";
+import { LEGAL_FILE, LANGUAGES, routeFor, SLUGS, registerRoutes, translate } from "./texts.ts";
 import type {
-  ClaveLegal,
-  ConfigLegal,
-  ConfigVenta,
-  Cuerpo,
-  Datos,
-  Diccionario,
-  DocumentoLegal,
-  Idioma,
-  PaginaDef,
-  Planes,
+  LegalKey,
+  LegalConfig,
+  SalesConfig,
+  BodyBlock,
+  Data,
+  Dictionary,
+  LegalDocument,
+  Lang,
+  PageDef,
+  Plans,
 } from "./types.ts";
 
-export { ARCHIVO_LEGAL, IDIOMAS, ruta, SLUGS };
+export { LEGAL_FILE, LANGUAGES, routeFor, SLUGS };
 
 /** [page key, body] of the pages every language shares, in the order they are published. */
 const PAGINAS_PROPIAS = ["home", "pricing", "faq", "contact"] as const;
@@ -66,13 +66,13 @@ const PAGINAS_EXPERIENCIA = [
   ],
 ] as const;
 
-let memo: Datos | null = null;
+let memo: Data | null = null;
 
-export function cargar(): Datos {
+export function loadData(): Data {
   if (memo) return memo;
   const here = process.env.VENTA_RAIZ || process.cwd();
   const root = path.join(here, "..", "app"); // shared with the web app: legal/ (documents and config.json)
-  const config = JSON.parse(fs.readFileSync(path.join(here, "config.json"), "utf8")) as ConfigVenta;
+  const config = JSON.parse(fs.readFileSync(path.join(here, "config.json"), "utf8")) as SalesConfig;
   for (const k of ["APP_URL", "SITE_URL", "BUY_URL"] as const) {
     const value = process.env[k];
     if (value) config[k] = value;
@@ -81,12 +81,12 @@ export function cargar(): Datos {
     if (!/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(config[k].replace(/\/$/, "")))
       throw new Error(k + " debe ser una dirección https:// sin ruta: " + config[k]);
   }
-  const legalConfig = JSON.parse(fs.readFileSync(path.join(root, "legal", "config.json"), "utf8")) as ConfigLegal;
-  const plans = JSON.parse(fs.readFileSync(path.join(here, "data", "planes.json"), "utf8")) as Planes;
-  const dict = { en: {}, es: {} } as Record<Idioma, Diccionario>;
-  for (const l of IDIOMAS)
-    dict[l] = JSON.parse(fs.readFileSync(path.join(here, "i18n", l + ".json"), "utf8")) as Diccionario;
-  const missingOnes = IDIOMAS.map((l) =>
+  const legalConfig = JSON.parse(fs.readFileSync(path.join(root, "legal", "config.json"), "utf8")) as LegalConfig;
+  const plans = JSON.parse(fs.readFileSync(path.join(here, "data", "planes.json"), "utf8")) as Plans;
+  const dict = { en: {}, es: {} } as Record<Lang, Dictionary>;
+  for (const l of LANGUAGES)
+    dict[l] = JSON.parse(fs.readFileSync(path.join(here, "i18n", l + ".json"), "utf8")) as Dictionary;
+  const missingOnes = LANGUAGES.map((l) =>
     Object.keys(dict.en)
       .filter((k) => !(k in dict[l]))
       .concat(Object.keys(dict[l]).filter((k) => !(k in dict.en)))
@@ -97,23 +97,23 @@ export function cargar(): Datos {
   // The name depends on the content: a visit with old CSS in cache asks for another URL. (The name hashes the source; build.js minifies the file.)
   const css = fs.readFileSync(path.join(here, "public", "css", "sitio.css"));
   const cssFile = "css/sitio." + createHash("sha256").update(css).digest("hex").slice(0, 16) + ".css";
-  const content = leerColecciones(path.join(here, "content"));
-  registrarRutas(content.guides, content.solutions);
+  const content = readCollections(path.join(here, "content"));
+  registerRoutes(content.guides, content.solutions);
   // `next dev` has no hashed CSS file: it serves public/css/sitio.css directly.
   const cssHref = process.env.VENTA_DEV ? "/css/sitio.css" : "/" + cssFile;
-  const t = (l: Idioma, k: string, vars?: Record<string, string | number>) => traducir(dict, l, k, vars);
+  const t = (l: Lang, k: string, vars?: Record<string, string | number>) => translate(dict, l, k, vars);
 
-  const urls: Datos["urls"] = []; // [key, language] listed in the sitemap
+  const urls: Data["urls"] = []; // [key, language] listed in the sitemap
   const published = !!legalConfig.publicado;
-  const pages: PaginaDef[] = [];
+  const pages: PageDef[] = [];
   /** [key, per-language metadata + body] in publication order */
-  const own: Array<[string, (l: Idioma) => Omit<PaginaDef, "url" | "lang" | "clave" | "noindex">]> = [
-    ...PAGINAS_PROPIAS.map((k): [string, (l: Idioma) => Omit<PaginaDef, "url" | "lang" | "clave" | "noindex">] => [
+  const own: Array<[string, (l: Lang) => Omit<PageDef, "url" | "lang" | "clave" | "noindex">]> = [
+    ...PAGINAS_PROPIAS.map((k): [string, (l: Lang) => Omit<PageDef, "url" | "lang" | "clave" | "noindex">] => [
       k,
       (l) => ({ titulo: t(l, "meta." + k + ".title"), descripcion: t(l, "meta." + k + ".desc"), cuerpo: { tipo: k } }),
     ]),
     ...PAGINAS_EXPERIENCIA.map(
-      ([k, en, es, de, ds]): [string, (l: Idioma) => Omit<PaginaDef, "url" | "lang" | "clave" | "noindex">] => [
+      ([k, en, es, de, ds]): [string, (l: Lang) => Omit<PageDef, "url" | "lang" | "clave" | "noindex">] => [
         k,
         (l) => ({
           titulo: (l === "es" ? es : en) + " | Routero",
@@ -128,7 +128,7 @@ export function cargar(): Datos {
         ["solutions", "solution"],
       ] as const
     ).flatMap(([collection, prefix]) =>
-      content[collection].map((r): [string, (l: Idioma) => Omit<PaginaDef, "url" | "lang" | "clave" | "noindex">] => [
+      content[collection].map((r): [string, (l: Lang) => Omit<PageDef, "url" | "lang" | "clave" | "noindex">] => [
         prefix + "-" + r.slug,
         (l) => ({
           titulo: r.seo[l].title,
@@ -139,17 +139,17 @@ export function cargar(): Datos {
     ),
   ];
   for (const [key, describe] of own)
-    for (const lang of IDIOMAS) {
-      pages.push({ url: ruta(lang, key), lang, clave: key, noindex: false, ...describe(lang) });
+    for (const lang of LANGUAGES) {
+      pages.push({ url: routeFor(lang, key), lang, clave: key, noindex: false, ...describe(lang) });
       urls.push([key, lang]);
     }
-  for (const key of Object.keys(ARCHIVO_LEGAL) as ClaveLegal[]) {
-    const doc: DocumentoLegal = leerDocumento(root, ARCHIVO_LEGAL[key], legalConfig);
-    for (const lang of IDIOMAS) {
+  for (const key of Object.keys(LEGAL_FILE) as LegalKey[]) {
+    const doc: LegalDocument = readDocument(root, LEGAL_FILE[key], legalConfig);
+    for (const lang of LANGUAGES) {
       const title = t(lang, "legal." + key + ".title");
-      const body: Cuerpo = { tipo: "legal", clave: key, documento: doc };
+      const body: BodyBlock = { tipo: "legal", clave: key, documento: doc };
       pages.push({
-        url: ruta(lang, key),
+        url: routeFor(lang, key),
         lang,
         clave: key,
         titulo: title + " | Routero",
@@ -160,7 +160,7 @@ export function cargar(): Datos {
       if (published) urls.push([key, lang]);
     }
   }
-  const notFound: PaginaDef = {
+  const notFound: PageDef = {
     url: "/404/",
     lang: "en",
     clave: "home",

@@ -13,12 +13,12 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { chromium, type Browser, type Request, type Route } from "playwright";
 import { expect } from "@playwright/test";
-import { rutaIndex } from "./helper_page.mts";
+import { indexPath } from "./helper_page.mts";
 import * as L from "./e2e_login.mts";
 
 declare const LP: any; // page global of the app
 
-const ROOT = L.RAIZ;
+const ROOT = L.APP_ROOT;
 const CAP = L.CAP;
 const ENGLISH = 'window.LP_IDIOMA_INICIAL = "en";';
 const OLD = 900,
@@ -216,14 +216,14 @@ class Datos {
 }
 
 /** e2e_login's fake Supabase plus the two read functions. sin_funcion: routero_sync_compacto does not exist (deploy order). */
-class FakeCompact extends L.Falso {
+class FakeCompact extends L.FakeServer {
   datos: Datos;
   sin_funcion: boolean;
   bytes: Record<string, number> = { routero_sync_compacto: 0, routero_cambios_desde: 0 };
 
   constructor(
-    users: Record<string, L.Usuario>,
-    memberships: Record<string, L.Membresia[]>,
+    users: Record<string, L.User>,
+    memberships: Record<string, L.Membership[]>,
     data: Datos,
     without_function = false
   ) {
@@ -262,7 +262,7 @@ class FakeCompact extends L.Falso {
   }
 }
 
-function calls(fake: L.Falso, fn: string): L.Json[] {
+function calls(fake: L.FakeServer, fn: string): L.Json[] {
   return fake.llamadas.filter((c) => c[1].endsWith("/" + fn)).map((c) => c[2]);
 }
 
@@ -280,8 +280,8 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
 
   // ---- 1) new device, compact first sync ----
   const fake = new FakeCompact(users, { "dueno@x.com": [{ ...M1, rol: "dueno" }] }, data);
-  let { ctx, pg, errores: errs } = await L.nuevo(nav, fake, ENGLISH);
-  await L.entrar(pg, url, "dueno@x.com", "clave1234");
+  let { ctx, pg, errores: errs } = await L.newSession(nav, fake, ENGLISH);
+  await L.signIn(pg, url, "dueno@x.com", "clave1234");
   await pg.waitForSelector("body.listo");
   await pg.waitForSelector("#nav-lateral .nav-item");
   await pg.waitForFunction(
@@ -404,8 +404,8 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
 
   // ---- 2) no second path: the server does not have the function (404 PGRST202) ----
   const falso2 = new FakeCompact(users, { "dueno@x.com": [{ ...M1, rol: "dueno" }] }, data, true);
-  ({ ctx, pg, errores: errs } = await L.nuevo(nav, falso2, ENGLISH));
-  await L.entrar(pg, url, "dueno@x.com", "clave1234");
+  ({ ctx, pg, errores: errs } = await L.newSession(nav, falso2, ENGLISH));
+  await L.signIn(pg, url, "dueno@x.com", "clave1234");
   await pg.waitForFunction(
     () => document.body.classList.contains("listo") || /error|could not/i.test(document.body.innerText),
     null,
@@ -443,7 +443,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const which = args.length ? args : ["index", "dist"];
-  const routes: Record<string, string> = { index: rutaIndex(), dist: path.join(ROOT, "dist", "index.html") };
+  const routes: Record<string, string> = { index: indexPath(), dist: path.join(ROOT, "dist", "index.html") };
   let failures = 0;
   const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
   for (const c of which) {

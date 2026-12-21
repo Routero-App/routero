@@ -13,14 +13,14 @@ import crypto from "node:crypto";
 import assert from "node:assert/strict";
 import { chromium, type Browser, type BrowserContext, type Page, type Request, type Route } from "playwright";
 import { expect } from "@playwright/test";
-import { rutaIndex } from "./helper_page.mts";
-import { IDIOMA_ES } from "./language_es.mts";
-import { INIT as SEMILLA_REAL, rutasFotos } from "./seed_la_popular.mts"; // the invented catalog as fixture (tests/test-data/)
+import { indexPath } from "./helper_page.mts";
+import { LANGUAGE_ES } from "./language_es.mts";
+import { INIT as SEMILLA_REAL, photoPaths } from "./seed_la_popular.mts"; // the invented catalog as fixture (tests/test-data/)
 
 declare const LP: any; // page global of the app
 
-export const RAIZ = path.resolve(import.meta.dirname, "..");
-export const CAP = path.join(RAIZ, "tests", "screenshots");
+export const APP_ROOT = path.resolve(import.meta.dirname, "..");
+export const CAP = path.join(APP_ROOT, "tests", "screenshots");
 fs.mkdirSync(CAP, { recursive: true });
 // Fake Supabase project: the app's source carries no URL/key any more (they come from the environment at build time), so the tests
 // configure window.ROUTERO themselves (see ROUTERO_INIT) and every request to this host is answered by the fake server below.
@@ -36,16 +36,16 @@ export const CORS = {
 };
 
 /** Escapes a literal for use inside a JavaScript RegExp. */
-export function escapar(s: string): string {
+export function escapeText(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\\-/]/g, "\\$&");
 }
 
 /** JSON of loose shape (request bodies, memberships, plans...). */
 export type Json = any;
-export type Usuario = { clave: string; nombre?: string };
-export type Membresia = Record<string, Json>;
+export type User = { clave: string; nombre?: string };
+export type Membership = Record<string, Json>;
 /** A recorded call: [method, path, body, full url]. */
-export type Llamada = [string, string, Json, string];
+export type Call = [string, string, Json, string];
 
 /** json.dumps of Python for plain data (", " and ": " separators, ASCII only), so the fake JWT is byte-identical to the Python one. */
 function pyDumps(v: unknown): string {
@@ -74,11 +74,11 @@ export function uid(email: string): string {
 }
 
 /** Fake Supabase. usuarios = {correo: {clave, nombre}}; membresias = {correo: [ {empresa_id, empresa, rol, marca} ]} */
-export class Falso {
-  usuarios: Record<string, Usuario>;
-  membresias: Record<string, Membresia[]>;
+export class FakeServer {
+  usuarios: Record<string, User>;
+  membresias: Record<string, Membership[]>;
   confirmar: boolean;
-  llamadas: Llamada[] = [];
+  llamadas: Call[] = [];
   externas: string[] = [];
   sin_confirmar: Set<string> = new Set(); // accounts that signed up but did not open the email
   reenvio_modo = "ok"; // "ok" | "limite"
@@ -124,7 +124,7 @@ export class Falso {
     return id;
   }
 
-  constructor(users: Record<string, Usuario>, memberships: Record<string, Membresia[]>, confirm = false) {
+  constructor(users: Record<string, User>, memberships: Record<string, Membership[]>, confirm = false) {
     this.usuarios = users;
     this.membresias = memberships;
     this.confirmar = confirm;
@@ -169,7 +169,7 @@ export class Falso {
     }
   }
 
-  membresiasDe(c: string): Membresia[] {
+  membresiasDe(c: string): Membership[] {
     return (this.membresias[c] ??= []);
   }
 
@@ -487,30 +487,35 @@ export class Falso {
   }
 }
 
-export interface Nuevo {
+export interface NewContext {
   ctx: BrowserContext;
   pg: Page;
   /** console errors/warnings and page errors collected from the page (Python hung this on `pg.errores`). */
   errores: string[];
 }
 
-export async function nuevo(nav: Browser, fake: Falso, extraInit = "", _noLogin = false): Promise<Nuevo> {
+export async function newSession(
+  nav: Browser,
+  fake: FakeServer,
+  extraInit = "",
+  _noLogin = false
+): Promise<NewContext> {
   const ctx = await nav.newContext({ viewport: { width: 1194, height: 834 } });
   await ctx.addInitScript(
     SEMILLA_REAL +
-      IDIOMA_ES +
+      LANGUAGE_ES +
       "window.LP_SIN_LEGAL = true; window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true;" +
       extraInit +
       ROUTERO_INIT
   );
-  await rutasFotos(ctx);
+  await photoPaths(ctx);
   // anything that is not the fake server is blocked and counted
-  await ctx.route(new RegExp("^https?://(?!" + escapar(HOST) + ")"), async (route, req) => {
+  await ctx.route(new RegExp("^https?://(?!" + escapeText(HOST) + ")"), async (route, req) => {
     fake.externas.push(req.url());
     await route.abort();
   });
-  await ctx.route(new RegExp("^https://" + escapar(HOST) + "/"), (route, req) => fake.manejar(route, req));
-  await ctx.routeWebSocket(new RegExp("^wss://" + escapar(HOST) + "/"), () => {}); // simulated Realtime: never reaches the internet
+  await ctx.route(new RegExp("^https://" + escapeText(HOST) + "/"), (route, req) => fake.manejar(route, req));
+  await ctx.routeWebSocket(new RegExp("^wss://" + escapeText(HOST) + "/"), () => {}); // simulated Realtime: never reaches the internet
   const pg = await ctx.newPage();
   const errors: string[] = [];
   pg.on("console", (m) => {
@@ -526,7 +531,7 @@ export async function menu(pg: Page): Promise<(string | null)[]> {
   return pg.evaluate(() => [...document.querySelectorAll("#nav-lateral .nav-item span")].map((e) => e.textContent));
 }
 
-export async function entrar(pg: Page, url: string, email: string, key: string): Promise<void> {
+export async function signIn(pg: Page, url: string, email: string, key: string): Promise<void> {
   await pg.goto(url);
   await pg.waitForSelector("#lg-correo");
   await pg.fill("#lg-correo", email);
@@ -535,7 +540,7 @@ export async function entrar(pg: Page, url: string, email: string, key: string):
 }
 
 /** A new company is born empty: the test creates its own product (with a UUID, as the person would in Catálogo). */
-export async function productoReal(pg: Page, name = "Producto de la empresa"): Promise<string> {
+export async function realProduct(pg: Page, name = "Producto de la empresa"): Promise<string> {
   return pg.evaluate(
     (n) =>
       LP.datos.guardarProducto({
@@ -560,7 +565,7 @@ export async function productoReal(pg: Page, name = "Producto de la empresa"): P
   );
 }
 
-export const TEXTOS_REENVIO: Record<string, Record<string, string>> = {
+export const RESEND_TEXTS: Record<string, Record<string, string>> = {
   es: {
     boton: "Reenviar el correo",
     ok: "Si esta dirección tiene un registro pendiente de confirmar",
@@ -580,7 +585,7 @@ export const TEXTOS_REENVIO: Record<string, Record<string, string>> = {
 };
 
 /** The redirect_to query parameter of a recorded Auth call (url is the last element). */
-export function redirectDe(call: Llamada): string | null {
+export function redirectOf(call: Call): string | null {
   return new URL(call[3]).searchParams.get("redirect_to");
 }
 
@@ -606,14 +611,14 @@ const TURNSTILE_FALSO = `window.turnstile = (function () {
 
 /** Sign-in, "forgot password", sign-up and resend each send a fresh Turnstile token; a refused token shows our message, never the server's. */
 export async function captcha(url: string, nav: Browser, step: (t: string) => void): Promise<string[]> {
-  const fake = new Falso({ "dueno@x.com": { clave: "clave-dueno", nombre: "Dora" } }, {}, true);
+  const fake = new FakeServer({ "dueno@x.com": { clave: "clave-dueno", nombre: "Dora" } }, {}, true);
   fake.captcha = true;
   const SITEKEY = "1x00000000000000000000AA";
   const {
     ctx,
     pg,
     errores: errors,
-  } = await nuevo(
+  } = await newSession(
     nav,
     fake,
     `window.ROUTERO = { url: 'https://${HOST}', publishableKey: '${KEY}', captchaSiteKey: '${SITEKEY}' };`
@@ -718,22 +723,22 @@ export async function captcha(url: string, nav: Browser, step: (t: string) => vo
   return errors;
 }
 
-export async function reenviarCorreo(
+export async function resendEmail(
   _name: string,
   url: string,
   nav: Browser,
   step: (t: string) => void
 ): Promise<string[]> {
   const errors: string[] = [];
-  const resends = (fake: Falso) => fake.llamadas.filter((c) => c[1] === "/auth/v1/resend");
-  const highs = (fake: Falso) => fake.llamadas.filter((c) => c[1] === "/auth/v1/signup");
+  const resends = (fake: FakeServer) => fake.llamadas.filter((c) => c[1] === "/auth/v1/resend");
+  const highs = (fake: FakeServer) => fake.llamadas.filter((c) => c[1] === "/auth/v1/signup");
   for (const language of ["es", "en"]) {
-    const T = TEXTOS_REENVIO[language];
-    const fake = new Falso({}, {}, true);
+    const T = RESEND_TEXTS[language];
+    const fake = new FakeServer({}, {}, true);
     const start = `window.LP_IDIOMA_INICIAL = '${language}';`;
     {
       // a) new company
-      const { ctx, pg, errores: errs } = await nuevo(nav, fake, start);
+      const { ctx, pg, errores: errs } = await newSession(nav, fake, start);
       await pg.goto(url);
       await pg.waitForSelector("#lg-crear");
       await pg.click("#lg-crear");
@@ -750,14 +755,14 @@ export async function reenviarCorreo(
       await pg.click("#lg-reenviar");
       await expect(pg.locator("#lg-reenvio-msg")).toContainText(T["ok"]);
       let sends = resends(fake);
-      const high = highs(fake).at(-1) as Llamada;
+      const high = highs(fake).at(-1) as Call;
       assert.ok(
         sends.length === 1 && sends[0][2].email === "pendiente@x.com" && sends[0][2].type === "signup",
         JSON.stringify(sends)
       );
       assert.ok(
-        redirectDe(sends[0]) && redirectDe(sends[0]) === redirectDe(high),
-        JSON.stringify([redirectDe(sends[0]), redirectDe(high)])
+        redirectOf(sends[0]) && redirectOf(sends[0]) === redirectOf(high),
+        JSON.stringify([redirectOf(sends[0]), redirectOf(high)])
       );
       await expect(pg.locator("#lg-reenviar")).toHaveAttribute("aria-disabled", "true");
       assert.ok((await pg.innerText("#lg-reenviar")).includes(T["espera"]));
@@ -767,7 +772,7 @@ export async function reenviarCorreo(
       assert.equal(resends(fake).length, 1, "nothing is sent within the wait");
       // the cooldown and the answer survive a redraw (language change)
       const other = T["otro"];
-      const T2 = TEXTOS_REENVIO[other];
+      const T2 = RESEND_TEXTS[other];
       await pg.selectOption("#lg-idioma", other);
       await expect(pg.locator("#lg-reenviar")).toContainText(T2["espera"]);
       await expect(pg.locator("#lg-reenviar")).toHaveAttribute("aria-disabled", "true");
@@ -796,7 +801,7 @@ export async function reenviarCorreo(
     }
     {
       // b) sign-in before confirming: offers it for the typed address
-      const { ctx, pg, errores: errs } = await nuevo(nav, fake, start);
+      const { ctx, pg, errores: errs } = await newSession(nav, fake, start);
       await pg.goto(url);
       await pg.waitForSelector("#lg-correo");
       assert.equal(await pg.locator("#lg-reenviar").count(), 0);
@@ -820,7 +825,7 @@ export async function reenviarCorreo(
     {
       // c) rate-limit answer on the resend of a sign-up (the redirect carries no invitation: invitations are matched by email)
       fake.reenvio_modo = "limite";
-      const { ctx, pg, errores: errs } = await nuevo(nav, fake, start);
+      const { ctx, pg, errores: errs } = await newSession(nav, fake, start);
       await pg.goto(url);
       await pg.waitForSelector("#lg-crear");
       await pg.click("#lg-crear");
@@ -834,10 +839,10 @@ export async function reenviarCorreo(
       await expect(pg.locator("#lg-error")).toContainText(T["limite"]);
       assert.ok(!(await pg.innerText("#login")).toLowerCase().includes("security purposes"));
       const sends = resends(fake);
-      const high = highs(fake).at(-1) as Llamada;
+      const high = highs(fake).at(-1) as Call;
       assert.ok(sends.length === 3, String(sends.length));
-      assert.equal(redirectDe(sends[2]), redirectDe(high));
-      assert.ok(!(redirectDe(high) || "").includes("invitacion"), String(redirectDe(high)));
+      assert.equal(redirectOf(sends[2]), redirectOf(high));
+      assert.ok(!(redirectOf(high) || "").includes("invitacion"), String(redirectOf(high)));
       errors.push(...errs);
       await ctx.close();
       step(
@@ -848,15 +853,15 @@ export async function reenviarCorreo(
   return errors;
 }
 
-export async function correr(name: string, url: string, nav: Browser): Promise<void> {
+export async function run(name: string, url: string, nav: Browser): Promise<void> {
   let n = 0;
   const step = (t: string) => {
     n += 1;
     console.log(`  ${String(n).padStart(2)}. ${t}`);
   };
   const M1 = { empresa_id: "e-1", empresa: "Empresa Uno", marca: { nombre: "Empresa Uno" } };
-  const mem = (role: string, k: Record<string, Json> = {}): Membresia => ({ ...M1, rol: role, ...k });
-  const users: Record<string, Usuario> = {};
+  const mem = (role: string, k: Record<string, Json> = {}): Membership => ({ ...M1, rol: role, ...k });
+  const users: Record<string, User> = {};
   for (const [c, nm] of [
     ["dueno@x.com", "Dora Dueña"],
     ["desp@x.com", "Desi Despacho"],
@@ -866,7 +871,7 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
     ["dos@x.com", "Doble"],
   ])
     users[c] = { clave: "clave1234", nombre: nm };
-  const memberships: Record<string, Membresia[]> = {
+  const memberships: Record<string, Membership[]> = {
     "dueno@x.com": [mem("dueno")],
     "desp@x.com": [mem("despacho")],
     "vende@x.com": [mem("vendedor")],
@@ -882,12 +887,12 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
       },
     ],
   };
-  const fake = new Falso(users, memberships);
+  const fake = new FakeServer(users, memberships);
   const allErrors: string[] = [];
 
   // ---- 0) before signing in: neutral "Routero", even if this device remembers another company's brand ----
   {
-    const { ctx, pg } = await nuevo(nav, fake);
+    const { ctx, pg } = await newSession(nav, fake);
     await pg.goto(url);
     await pg.waitForSelector("#lg-correo");
     const title = await pg.title();
@@ -902,20 +907,20 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
 
   // ---- 0b) while the company's first read runs, the loading screen shows the app skeleton (not a bare line of text) ----
   {
-    const { ctx, pg, errores: errors } = await nuevo(nav, fake);
+    const { ctx, pg, errores: errors } = await newSession(nav, fake);
     let release: (() => void) | null = null;
     const retained = new Promise<void>((ok) => {
       release = ok;
     });
     // the first sync call is held until the test lets it go; the fake server answers it afterwards as usual
     await pg.route(
-      new RegExp("^https://" + escapar(HOST) + "/rest/v1/rpc/routero_sync_compacto"),
+      new RegExp("^https://" + escapeText(HOST) + "/rest/v1/rpc/routero_sync_compacto"),
       async (route, req) => {
         await retained;
         await fake.manejar(route, req);
       }
     );
-    await entrar(pg, url, "dueno@x.com", "clave1234");
+    await signIn(pg, url, "dueno@x.com", "clave1234");
     await pg.waitForSelector("#lg-esqueleto");
     assert.equal(await pg.locator("#lg-esqueleto").getAttribute("aria-hidden"), "true");
     assert.equal(
@@ -945,15 +950,15 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
       "the loading screen is gone once the company is open"
     );
     step("While the company's first read arrives the app's skeleton shows (no animation with reduced motion)");
-    await pg.unroute(new RegExp("^https://" + escapar(HOST) + "/rest/v1/rpc/routero_sync_compacto"));
+    await pg.unroute(new RegExp("^https://" + escapeText(HOST) + "/rest/v1/rpc/routero_sync_compacto"));
     allErrors.push(...errors);
     await ctx.close();
   }
 
   // ---- 1) sign in ok (owner) + remembered session + sign out ----
   {
-    const { ctx, pg, errores: errors } = await nuevo(nav, fake);
-    await entrar(pg, url, "dueno@x.com", "clave1234");
+    const { ctx, pg, errores: errors } = await newSession(nav, fake);
+    await signIn(pg, url, "dueno@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
     await pg.waitForSelector("#nav-lateral .nav-item");
     assert.equal(await pg.locator("#login").count(), 0);
@@ -1110,8 +1115,8 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
 
   // ---- 2) wrong password + forgot my password + show/hide ----
   {
-    const { ctx, pg, errores: errors } = await nuevo(nav, fake);
-    await entrar(pg, url, "dueno@x.com", "mala");
+    const { ctx, pg, errores: errors } = await newSession(nav, fake);
+    await signIn(pg, url, "dueno@x.com", "mala");
     await expect(pg.locator("#lg-error")).toHaveText("Correo o contraseña incorrectos.");
     assert.ok(
       (await pg.locator("#login").count()) === 1 &&
@@ -1141,8 +1146,8 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
 
   // ---- 3) no company -> create mine ----
   {
-    const { ctx, pg, errores: errors } = await nuevo(nav, fake);
-    await entrar(pg, url, "sin@x.com", "clave1234");
+    const { ctx, pg, errores: errors } = await newSession(nav, fake);
+    await signIn(pg, url, "sin@x.com", "clave1234");
     await pg.waitForSelector("text=Todavía no tiene empresa");
     assert.ok(
       (await pg.locator("#nav-lateral .nav-item").count()) === 0 ||
@@ -1161,8 +1166,8 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
 
   // ---- 4) two companies: choose ----
   {
-    const { ctx, pg, errores: errors } = await nuevo(nav, fake);
-    await entrar(pg, url, "dos@x.com", "clave1234");
+    const { ctx, pg, errores: errors } = await newSession(nav, fake);
+    await signIn(pg, url, "dos@x.com", "clave1234");
     await pg.waitForSelector(".lg-empresa");
     assert.equal(await pg.locator(".lg-empresa").count(), 2);
     await pg.screenshot({ path: path.join(CAP, `${name}-login-dos-empresas.png`) });
@@ -1199,12 +1204,12 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
     "chofer@x.com": ["Entregas", "Pagos y Cobros"],
   };
   for (const [c, spec] of Object.entries(expected)) {
-    const { ctx, pg, errores: errors } = await nuevo(nav, fake);
-    await entrar(pg, url, c, "clave1234");
+    const { ctx, pg, errores: errors } = await newSession(nav, fake);
+    await signIn(pg, url, c, "clave1234");
     await pg.waitForSelector("body.listo");
     await pg.waitForSelector("#nav-lateral .nav-item");
     assert.deepEqual(await menu(pg), spec, c);
-    if (c === "desp@x.com" || c === "vende@x.com") await productoReal(pg);
+    if (c === "desp@x.com" || c === "vende@x.com") await realProduct(pg);
     if (c === "chofer@x.com") assert.equal(await pg.evaluate(() => location.hash), "#/entregas/chofer");
     if (c === "desp@x.com") {
       await pg.evaluate(() => {
@@ -1268,10 +1273,10 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
     await ctx.close();
   }
   {
-    const { ctx, pg, errores: errors } = await nuevo(nav, fake);
-    await entrar(pg, url, "dueno@x.com", "clave1234");
+    const { ctx, pg, errores: errors } = await newSession(nav, fake);
+    await signIn(pg, url, "dueno@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
-    const pid = await productoReal(pg);
+    const pid = await realProduct(pg);
     await pg.evaluate((p) => {
       location.hash = "#/catalogo/" + p;
     }, pid);
@@ -1290,10 +1295,10 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
 
   // ---- 6) salesperson: only their sales ----
   {
-    const { ctx, pg, errores: errors } = await nuevo(nav, fake);
-    await entrar(pg, url, "vende@x.com", "clave1234");
+    const { ctx, pg, errores: errors } = await newSession(nav, fake);
+    await signIn(pg, url, "vende@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
-    await productoReal(pg);
+    await realProduct(pg);
     const mk = ([nombre, user]: [string, string | null]) => {
       const D = LP.datos,
         p = D.productos().filter((p: any) => p.variantes.some((v: any) => !v.sinPrecio && v.precio > 0))[0],
@@ -1350,8 +1355,8 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
     await ctx.close();
   }
   {
-    const { ctx, pg, errores: errors } = await nuevo(nav, fake);
-    await entrar(pg, url, "chofer@x.com", "clave1234");
+    const { ctx, pg, errores: errors } = await newSession(nav, fake);
+    await signIn(pg, url, "chofer@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
     for (const [route, target] of [
       ["#/inicio", "#/entregas/chofer"],
@@ -1374,8 +1379,8 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
     await ctx.close();
   }
   {
-    const { ctx, pg, errores: errors } = await nuevo(nav, fake);
-    await entrar(pg, url, "desp@x.com", "clave1234");
+    const { ctx, pg, errores: errors } = await newSession(nav, fake);
+    await signIn(pg, url, "desp@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
     await pg.evaluate(() => {
       location.hash = "#/config/equipo";
@@ -1394,7 +1399,7 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
 
   // ---- 8) invitation by signed-in email ----
   {
-    const fakeInv = new Falso(
+    const fakeInv = new FakeServer(
       {
         "nuevo@x.com": { clave: "clave1234", nombre: "Nuevo Nombre" },
         "libre@x.com": { clave: "clave1234", nombre: "Libre" },
@@ -1412,7 +1417,7 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
     fakeInv.invitar("dos@x.com", "e-c", "Empresa C", "p-despacho", "Despacho");
     // a) a signed-in user without company and with two pending invitations: one card each, decline removes one, accept enters
     {
-      const { ctx, pg, errores: errors } = await nuevo(nav, fakeInv);
+      const { ctx, pg, errores: errors } = await newSession(nav, fakeInv);
       await pg.goto(url);
       assert.equal(await pg.locator("#lg-invitacion").count(), 0, "no 'I have an invitation' button");
       await pg.waitForSelector("#lg-correo");
@@ -1449,7 +1454,7 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
     }
     // b) the same address signs in later: nothing left to show (declined and accepted ones are gone)
     {
-      const { ctx, pg, errores: errors } = await nuevo(nav, fakeInv);
+      const { ctx, pg, errores: errors } = await newSession(nav, fakeInv);
       await pg.goto(url);
       await pg.waitForSelector("#lg-correo");
       await pg.fill("#lg-correo", "libre@x.com");
@@ -1467,7 +1472,7 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
     }
     // c) on the company chooser the card is shown too; accepting goes straight to the accepted company
     {
-      const { ctx, pg, errores: errors } = await nuevo(nav, fakeInv);
+      const { ctx, pg, errores: errors } = await newSession(nav, fakeInv);
       await pg.goto(url);
       await pg.waitForSelector("#lg-correo");
       await pg.fill("#lg-correo", "dos@x.com");
@@ -1486,7 +1491,7 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
     // e) "Create account" with the company name blank: only the user is created and the card waits on the no-company screen
     {
       fakeInv.invitar("recien@x.com", "e-r", "Empresa Recien", "p-despacho", "Despacho");
-      const { ctx, pg, errores: errors } = await nuevo(nav, fakeInv);
+      const { ctx, pg, errores: errors } = await newSession(nav, fakeInv);
       await pg.goto(url);
       await pg.waitForSelector("#lg-crear");
       await pg.click("#lg-crear");
@@ -1518,7 +1523,7 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
       fakeInv.usuarios["uno@x.com"] = { clave: "clave1234", nombre: "Uno" };
       fakeInv.membresias["uno@x.com"] = [{ empresa_id: "e-u", empresa: "Empresa Propia", rol: "dueno", marca: {} }];
       fakeInv.invitar("uno@x.com", "e-z", "Empresa Zeta", "p-vendedor", "Vendedor");
-      const { ctx, pg, errores: errors } = await nuevo(nav, fakeInv);
+      const { ctx, pg, errores: errors } = await newSession(nav, fakeInv);
       await pg.goto(url);
       await pg.waitForSelector("#lg-correo");
       await pg.fill("#lg-correo", "uno@x.com");
@@ -1557,7 +1562,7 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
     }
     // d) the old link does nothing: #/invitacion/<code> and ?invitacion= are ignored (no code screen)
     {
-      const { ctx, pg, errores: errors } = await nuevo(nav, fakeInv);
+      const { ctx, pg, errores: errors } = await newSession(nav, fakeInv);
       await pg.goto(url + "?invitacion=ABCD1234EFGH5678#/invitacion/ABCD1234EFGH5678");
       await pg.waitForSelector("#lg-correo");
       assert.equal(await pg.locator("#lg-codigo, #lg-unir, #lg-aceptar").count(), 0);
@@ -1569,7 +1574,7 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
 
   // ---- 9) off: without ROUTERO ----
   {
-    const { ctx, pg } = await nuevo(nav, fake, "window.LP_SIN_LOGIN = false; window.ROUTERO = null;");
+    const { ctx, pg } = await newSession(nav, fake, "window.LP_SIN_LOGIN = false; window.ROUTERO = null;");
     await pg.goto(url);
     await pg.waitForSelector("body.listo");
     assert.ok(
@@ -1584,7 +1589,7 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
     await ctx.close();
   }
   // ---- 10) "Confirm email" ON: no session after sign-up -> resend the confirmation email ----
-  allErrors.push(...(await reenviarCorreo(name, url, nav, step)));
+  allErrors.push(...(await resendEmail(name, url, nav, step)));
 
   // ---- 11) CAPTCHA (Cloudflare Turnstile) on ----
   allErrors.push(...(await captcha(url, nav, step)));
@@ -1597,7 +1602,7 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
 
 export async function main(): Promise<void> {
   const which = process.argv.slice(2).length ? process.argv.slice(2) : ["index", "dist"];
-  const routes: Record<string, string> = { index: rutaIndex(), dist: path.join(RAIZ, "dist", "index.html") };
+  const routes: Record<string, string> = { index: indexPath(), dist: path.join(APP_ROOT, "dist", "index.html") };
   let failures = 0;
   const nav = await chromium.launch({
     executablePath: "/usr/bin/google-chrome",
@@ -1607,7 +1612,7 @@ export async function main(): Promise<void> {
     for (const c of which) {
       console.log(`\n== login: ${routes[c]} ==`);
       try {
-        await correr(c, "file://" + routes[c], nav);
+        await run(c, "file://" + routes[c], nav);
         console.log("  OK");
       } catch (e) {
         failures += 1;

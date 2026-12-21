@@ -3,7 +3,7 @@
 import type { Page } from "playwright";
 
 /** Expands the payment block if it is collapsed. */
-export async function abrirPago(pg: Page): Promise<void> {
+export async function openPayment(pg: Page): Promise<void> {
   if (!(await pg.locator("#pos-pago-toggle").isVisible()) && (await pg.locator("[data-a=ver-carrito]").isVisible())) {
     await pg.click("[data-a=ver-carrito]"); // narrow screens: payment lives in the ticket view
   }
@@ -13,13 +13,13 @@ export async function abrirPago(pg: Page): Promise<void> {
 }
 
 /** Chooses a payment method by its stored name ("Efectivo", "Crédito", "Zelle"…), expanding the payment block first. */
-export async function elegirMetodo(pg: Page, name: string): Promise<void> {
-  await abrirPago(pg);
+export async function chooseMethod(pg: Page, name: string): Promise<void> {
+  await openPayment(pg);
   await pg.locator(`#pos-metodos [data-m="${name}"]`).click();
 }
 
 /** Edits a ticket line through its editor (tap the line, change quantity and/or price, Save). */
-export async function editarLinea(
+export async function editLine(
   pg: Page,
   i = 0,
   opts: { cajas?: number | string | null; precio?: number | string | null } = {}

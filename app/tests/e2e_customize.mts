@@ -11,14 +11,14 @@
 import path from "node:path";
 import assert from "node:assert/strict";
 import { chromium, type Browser, type Page } from "playwright";
-import { rutaIndex } from "./helper_page.mts";
-import { IDIOMA_ES } from "./language_es.mts";
-import { INIT as SEMILLA_REAL, rutasFotos } from "./seed_la_popular.mts"; // the invented catalog as fixture (tests/test-data/)
+import { indexPath } from "./helper_page.mts";
+import { LANGUAGE_ES } from "./language_es.mts";
+import { INIT as SEMILLA_REAL, photoPaths } from "./seed_la_popular.mts"; // the invented catalog as fixture (tests/test-data/)
 import * as L from "./e2e_login.mts";
 
 declare const LP: any; // page global of the app
 
-const { RAIZ: ROOT, CAP } = L;
+const { APP_ROOT: ROOT, CAP } = L;
 
 async function ev_menu(pg: Page): Promise<(string | null)[]> {
   return pg.evaluate(() => [...document.querySelectorAll("#nav-lateral .nav-item span")].map((e) => e.textContent));
@@ -51,10 +51,10 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     const ctx = await nav.newContext({ viewport: { width: 1194, height: 834 } });
     await ctx.addInitScript(
       SEMILLA_REAL +
-        IDIOMA_ES +
+        LANGUAGE_ES +
         "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_LOGIN = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true;"
     );
-    await rutasFotos(ctx);
+    await photoPaths(ctx);
     const pg = await ctx.newPage();
     pg.on("console", (m) => {
       if (m.type() === "error" || m.type() === "warning") errors.push(m.text());
@@ -289,10 +289,10 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
       ["vende@x.com", "Vera Vendedora"],
     ].map(([c, nm]) => [c, { clave: "clave1234", nombre: nm }])
   );
-  const fake = new L.Falso(users, { "dueno@x.com": [M("dueno")], "vende@x.com": [M("vendedor")] });
+  const fake = new L.FakeServer(users, { "dueno@x.com": [M("dueno")], "vende@x.com": [M("vendedor")] });
   {
-    const { ctx, pg } = await L.nuevo(nav, fake);
-    await L.entrar(pg, url, "dueno@x.com", "clave1234");
+    const { ctx, pg } = await L.newSession(nav, fake);
+    await L.signIn(pg, url, "dueno@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
     await pg.waitForSelector("#nav-lateral .nav-item");
     await open_editor(pg, "vocabulario");
@@ -323,8 +323,8 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   }
 
   {
-    const { ctx, pg } = await L.nuevo(nav, fake); // another device, another person
-    await L.entrar(pg, url, "vende@x.com", "clave1234");
+    const { ctx, pg } = await L.newSession(nav, fake); // another device, another person
+    await L.signIn(pg, url, "vende@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
     await pg.waitForSelector("#nav-lateral .nav-item");
     const m = await ev_menu(pg);
@@ -369,7 +369,7 @@ function pyList(l: string[]): string {
 
 async function main(): Promise<void> {
   const which = process.argv.slice(2).length ? process.argv.slice(2) : ["index", "dist"];
-  const routes: Record<string, string> = { index: rutaIndex(), dist: path.join(ROOT, "dist", "index.html") };
+  const routes: Record<string, string> = { index: indexPath(), dist: path.join(ROOT, "dist", "index.html") };
   let failures = 0;
   const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
   try {

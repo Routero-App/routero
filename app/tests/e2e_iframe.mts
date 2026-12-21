@@ -9,8 +9,8 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { chromium, type Frame, type Page } from "playwright";
 import { expect } from "@playwright/test";
-import { IDIOMA_ES } from "./language_es.mts";
-import { INIT as SEMILLA_REAL, rutasFotos } from "./seed_la_popular.mts"; // the invented catalog as fixture (tests/test-data/)
+import { LANGUAGE_ES } from "./language_es.mts";
+import { INIT as SEMILLA_REAL, photoPaths } from "./seed_la_popular.mts"; // the invented catalog as fixture (tests/test-data/)
 
 declare const LP: any; // page global of the app
 
@@ -48,10 +48,10 @@ async function main(): Promise<void> {
     const ctx = await nav.newContext({ viewport: { width: 1194, height: 834 }, acceptDownloads: true });
     await ctx.addInitScript(
       SEMILLA_REAL +
-        IDIOMA_ES +
+        LANGUAGE_ES +
         "window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true; window.LP_SIN_LOGIN = true;"
     );
-    await rutasFotos(ctx);
+    await photoPaths(ctx);
     const pg = await ctx.newPage();
     pg.on("console", (m) => {
       if (m.type() === "error" || m.type() === "warning") errors.push(m.text());

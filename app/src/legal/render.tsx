@@ -2,7 +2,7 @@
    Rendered strictly as static React/TSX at build time with zero client-side scripts or external resources. */
 import { Fragment } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { NOMBRES, TIPOS, type Bloque, type DocumentoLegal, type Linea } from "./documents";
+import { NAMES, TYPES, type Block, type LegalDocument, type Line } from "./documents";
 
 const ESTILO =
   "*{box-sizing:border-box}" +
@@ -27,7 +27,7 @@ const ESTILO =
   "footer small{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:12px;color:#475569;overflow-wrap:anywhere}" +
   "@media(max-width:640px){.lg-env{margin:16px auto 32px;padding:0 12px}main{padding:22px 18px;border-radius:12px}}";
 
-function Text({ linea: line }: { linea: Linea }) {
+function Text({ linea: line }: { linea: Line }) {
   return (
     <>
       {line.map((s, i) =>
@@ -44,7 +44,7 @@ function Text({ linea: line }: { linea: Linea }) {
 }
 
 /** One block of the document, drawn as elements: the text is always a child text node, never markup. */
-function BloqueLegal({ bloque: block }: { bloque: Bloque }) {
+function BloqueLegal({ bloque: block }: { bloque: Block }) {
   if (block.tipo === "titulo") {
     const Level = ("h" + block.nivel) as "h1" | "h2" | "h3";
     return (
@@ -76,7 +76,7 @@ function BloqueLegal({ bloque: block }: { bloque: Bloque }) {
 }
 
 /** Navigation bar, card body, and document SHA-256 footer rendered cleanly via JSX. */
-export function PaginaLegal({ doc, publicado: published }: { doc: DocumentoLegal; publicado: boolean }) {
+export function LegalPage({ doc, publicado: published }: { doc: LegalDocument; publicado: boolean }) {
   return (
     <html lang="es">
       <head>
@@ -92,9 +92,9 @@ export function PaginaLegal({ doc, publicado: published }: { doc: DocumentoLegal
             <a className="lg-marca" href="../index.html">
               Routero
             </a>
-            {TIPOS.map((type) => (
+            {TYPES.map((type) => (
               <a key={type} href={type + ".html"} aria-current={doc.id.startsWith(type + "-") ? "page" : undefined}>
-                {NOMBRES[type]}
+                {NAMES[type]}
               </a>
             ))}
           </nav>
@@ -115,6 +115,6 @@ export function PaginaLegal({ doc, publicado: published }: { doc: DocumentoLegal
 }
 
 /** Complete static page markup. A draft (`publicado` false) asks search engines not to index it. */
-export function paginaLegal(doc: DocumentoLegal, published: boolean): string {
-  return "<!doctype html>\n" + renderToStaticMarkup(<PaginaLegal doc={doc} publicado={published} />) + "\n";
+export function legalPage(doc: LegalDocument, published: boolean): string {
+  return "<!doctype html>\n" + renderToStaticMarkup(<LegalPage doc={doc} publicado={published} />) + "\n";
 }

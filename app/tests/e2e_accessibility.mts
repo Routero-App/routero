@@ -18,15 +18,15 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 import { expect } from "@playwright/test";
-import { rutaIndex } from "./helper_page.mts";
+import { indexPath } from "./helper_page.mts";
 import * as L from "./e2e_login.mts";
-import { Falso as FalsoCuenta } from "./e2e_delete_account.mts";
-import { INIT as SEMILLA_REAL, rutasFotos } from "./seed_la_popular.mts"; // the invented catalog as fixture (tests/test-data/)
+import { Fake as FalsoCuenta } from "./e2e_delete_account.mts";
+import { INIT as SEMILLA_REAL, photoPaths } from "./seed_la_popular.mts"; // the invented catalog as fixture (tests/test-data/)
 
 declare const LP: any; // page global of the app
 declare const axe: any; // injected axe-core
 
-const ROOT = L.RAIZ;
+const ROOT = L.APP_ROOT;
 const CAP = L.CAP;
 fs.mkdirSync(CAP, { recursive: true });
 const AXE = path.join(ROOT, "tests", "vendor", "axe.min.js");
@@ -228,7 +228,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   ): Promise<{ ctx: BrowserContext; pg: Page }> {
     const ctx = await nav.newContext({ viewport: { width: view[0], height: view[1] }, ...k });
     await ctx.addInitScript(SEMILLA_REAL + init + settingsStart(settings));
-    await rutasFotos(ctx);
+    await photoPaths(ctx);
     const pg = await ctx.newPage();
     pg.on("console", (m) => {
       if (m.type() === "error" || m.type() === "warning") errors.push(m.text());
@@ -267,11 +267,11 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     view: Vista = [1194, 834]
   ): Promise<{ ctx: BrowserContext; pg: Page }> {
     const M1 = { empresa_id: "e-1", empresa: "Empresa Uno", marca: { nombre: "Empresa Uno" } };
-    const fake = new L.Falso(
+    const fake = new L.FakeServer(
       { "dueno@x.com": { clave: "clave1234", nombre: "Dora" } },
       { "dueno@x.com": [{ ...M1, rol: "dueno" }] }
     );
-    const { ctx, pg } = await L.nuevo(nav, fake, settingsStart(settings));
+    const { ctx, pg } = await L.newSession(nav, fake, settingsStart(settings));
     await pg.setViewportSize({ width: view[0], height: view[1] });
     pg.on("console", (m) => {
       if ((m.type() === "error" || m.type() === "warning") && !m.text().includes("Failed to load resource"))
@@ -327,8 +327,8 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     }
     await ctx.close();
     // Settings → My account and the delete account / company dialog (owner session with simulated Supabase)
-    ({ ctx, pg } = await L.nuevo(nav, new FalsoCuenta("dueno"), settingsStart(settings)));
-    await L.entrar(pg, url, "persona@x.com", "clave1234");
+    ({ ctx, pg } = await L.newSession(nav, new FalsoCuenta("dueno"), settingsStart(settings)));
+    await L.signIn(pg, url, "persona@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
     await pg.evaluate(() => {
       location.hash = "#/cuenta";
@@ -902,7 +902,7 @@ function report(): void {
 async function main(): Promise<void> {
   const which = process.argv.slice(2).filter((a) => a === "index" || a === "dist");
   const list = which.length ? which : ["index", "dist"];
-  const routes: Record<string, string> = { index: rutaIndex(), dist: path.join(ROOT, "dist", "index.html") };
+  const routes: Record<string, string> = { index: indexPath(), dist: path.join(ROOT, "dist", "index.html") };
   let failures = 0;
   const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
   for (const c of list) {

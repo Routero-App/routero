@@ -18,18 +18,18 @@ import zlib from "node:zlib";
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { chromium, type Page, type Request, type Route } from "playwright";
-import { elegirMetodo } from "./pos_help.mts";
+import { chooseMethod } from "./pos_help.mts";
 import * as L from "./e2e_login.mts";
-import { IDIOMA_ES } from "./language_es.mts";
-import { servidor, cabecerasPublicadas, cabecerasFuente, RAIZ } from "./pages_server.mts";
+import { LANGUAGE_ES } from "./language_es.mts";
+import { pagesServer, publishedHeaders, sourceHeaders, ROOT } from "./pages_server.mts";
 
 declare const LP: any; // page global of the app
 
-export const SITIO = path.join(RAIZ, "dist", "sitio");
-export const EMPRESA = "e0000000-0000-4000-8000-0000000000c5";
-export const CAP = path.join(RAIZ, "tests", "screenshots");
+export const SITE = path.join(ROOT, "dist", "sitio");
+export const COMPANY = "e0000000-0000-4000-8000-0000000000c5";
+export const CAP = path.join(ROOT, "tests", "screenshots");
 fs.mkdirSync(CAP, { recursive: true });
-export const ESCUCHA = `
+export const LISTEN = `
 window.__csp = [];
 document.addEventListener('securitypolicyviolation', function (e) {
   var d = e.violatedDirective + ' ← ' + e.blockedURI + ' (' + (e.sourceFile || '').split('/').pop() + ':' + e.lineNumber + ')';
@@ -65,7 +65,7 @@ export function pngBytes(width = 64, height = 64): Buffer {
 }
 
 // The published build needs ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY: the test uses the FAKE project of tests/e2e_login.mts, so the
-// CSP, the compiled configuration and the fake server agree. (herramientas/headers.js reads the same variables: cabecerasFuente().)
+// CSP, the compiled configuration and the fake server agree. (herramientas/headers.js reads the same variables: sourceHeaders().)
 process.env.ROUTERO_SUPABASE_URL = "https://" + L.HOST;
 process.env.ROUTERO_SUPABASE_KEY = L.KEY;
 const ENTORNO_LOCAL = Object.fromEntries(
@@ -75,46 +75,46 @@ const ENTORNO_LOCAL = Object.fromEntries(
 );
 
 /** Leaves dist/ as a plain local `node build.js` makes it (no variables: login off) for the other tests. */
-export function reconstruirLocal(): void {
-  execFileSync("node", ["build.js"], { cwd: RAIZ, stdio: ["inherit", "ignore", "inherit"], env: ENTORNO_LOCAL });
+export function rebuildLocal(): void {
+  execFileSync("node", ["build.js"], { cwd: ROOT, stdio: ["inherit", "ignore", "inherit"], env: ENTORNO_LOCAL });
 }
 
 /** dist/sitio must be the published one: compiled, without the pilot's key, with the fake Supabase configuration and with _headers. */
-export function asegurarSitio(): boolean {
+export function ensureSite(): boolean {
   const published = (): boolean => {
     try {
-      const app = fs.readdirSync(path.join(SITIO, "js")).filter((f) => /^app\.[0-9a-f]{10}\.js$/.test(f));
-      const js = app.length === 1 ? fs.readFileSync(path.join(SITIO, "js", app[0]), "utf8") : "";
+      const app = fs.readdirSync(path.join(SITE, "js")).filter((f) => /^app\.[0-9a-f]{10}\.js$/.test(f));
+      const js = app.length === 1 ? fs.readFileSync(path.join(SITE, "js", app[0]), "utf8") : "";
       return (
-        !js.includes("LP_SUPABASE") && js.includes("https://" + L.HOST) && fs.existsSync(path.join(SITIO, "_headers"))
+        !js.includes("LP_SUPABASE") && js.includes("https://" + L.HOST) && fs.existsSync(path.join(SITE, "_headers"))
       );
     } catch {
       return false;
     }
   };
   if (published() && process.env.ROUTERO_CSP_SIN_BUILD === "1") return false;
-  execFileSync("node", ["herramientas/build-pages.js"], { cwd: RAIZ, stdio: ["inherit", "ignore", "inherit"] });
+  execFileSync("node", ["herramientas/build-pages.js"], { cwd: ROOT, stdio: ["inherit", "ignore", "inherit"] });
   assert.ok(published(), "the published site could not be built");
   return true;
 }
 
 async function main(): Promise<void> {
-  const built = asegurarSitio();
+  const built = ensureSite();
   try {
     await run();
   } finally {
     if (built) {
       // leaves dist/ as node build.js makes it for the other tests
-      reconstruirLocal();
+      rebuildLocal();
     }
   }
 }
 
 async function run(): Promise<void> {
-  const published = cabecerasPublicadas(SITIO);
+  const published = publishedHeaders(SITE);
   assert.deepEqual(
     published,
-    cabecerasFuente(),
+    sourceHeaders(),
     "dist/sitio/_headers no coincide con herramientas/headers.js: " + JSON.stringify(published)
   );
   const header = published["/*"];
@@ -127,7 +127,7 @@ async function run(): Promise<void> {
       csp.includes(`img-src 'self' data: blob: https://${L.HOST};`),
     csp
   );
-  const { url, cerrar: close } = await servidor(SITIO);
+  const { url, cerrar: close } = await pagesServer(SITE);
   let n = 0;
   const step = (t: string): void => {
     n++;
@@ -138,10 +138,10 @@ async function run(): Promise<void> {
   try {
     const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
     try {
-      const fake = new L.Falso({}, {});
+      const fake = new L.FakeServer({}, {});
       const storage: Record<string, Buffer | null> = {};
       const ctx = await nav.newContext({ viewport: { width: 1194, height: 834 } });
-      await ctx.addInitScript(IDIOMA_ES + "window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true;" + ESCUCHA); // REAL splash and service worker
+      await ctx.addInitScript(LANGUAGE_ES + "window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true;" + LISTEN); // REAL splash and service worker
       const supabase = async (route: Route, req: Request): Promise<void> => {
         const ruta = req
           .url()
@@ -184,7 +184,7 @@ async function run(): Promise<void> {
           const name = JSON.parse(req.postData() as string).p_nombre.trim();
           fake.llamadas.push(["POST", ruta, { p_nombre: name }, req.url()]);
           (fake.membresias[email] ??= []).push({
-            empresa_id: EMPRESA,
+            empresa_id: COMPANY,
             empresa: name,
             rol: "dueno",
             marca: { nombre: name },
@@ -192,18 +192,18 @@ async function run(): Promise<void> {
           return route.fulfill({
             status: 200,
             headers: { ...L.CORS, "content-type": "application/json" },
-            body: JSON.stringify({ empresa_id: EMPRESA, rol: "dueno" }),
+            body: JSON.stringify({ empresa_id: COMPANY, rol: "dueno" }),
           });
         }
         return fake.manejar(route, req);
       };
-      await ctx.route(new RegExp("^https://" + L.escapar(L.HOST) + "/"), supabase);
+      await ctx.route(new RegExp("^https://" + L.escapeText(L.HOST) + "/"), supabase);
       const seenWs: string[] = [];
-      await ctx.routeWebSocket(new RegExp("^wss://" + L.escapar(L.HOST) + "/"), (ws) => {
+      await ctx.routeWebSocket(new RegExp("^wss://" + L.escapeText(L.HOST) + "/"), (ws) => {
         seenWs.push(ws.url()); // simulated Realtime: never reaches the internet
       });
       const external: string[] = [];
-      await ctx.route(new RegExp("^https?://(?!127\\.0\\.0\\.1|" + L.escapar(L.HOST) + ")"), async (route, req) => {
+      await ctx.route(new RegExp("^https?://(?!127\\.0\\.0\\.1|" + L.escapeText(L.HOST) + ")"), async (route, req) => {
         external.push(req.url());
         await route.abort();
       });
@@ -374,7 +374,7 @@ async function run(): Promise<void> {
       await go("#/catalogo");
       await pg.waitForSelector("#li-res");
       // S-12: what is published does NOT carry La Popular's reference photos (nor any real company's); a same-origin image does load
-      assert.ok(!fs.existsSync(path.join(SITIO, "datos-empresas")), "dist/sitio no debe llevar datos-empresas/");
+      assert.ok(!fs.existsSync(path.join(SITE, "datos-empresas")), "dist/sitio no debe llevar datos-empresas/");
       const ok = await pg.evaluate(
         (f) =>
           new Promise((res) => {
@@ -425,7 +425,7 @@ async function run(): Promise<void> {
       await pg.waitForSelector(".modal .teclado");
       await pg.locator(".modal .modal-pie button").last().click();
       await pg.waitForSelector("#pos-lineas .lt-fila:not(.lt-cab)");
-      await elegirMetodo(pg, "Efectivo");
+      await chooseMethod(pg, "Efectivo");
       await pg.fill("#pos-recibido", "100.00");
       await pg.click("#pos-cobrar");
       await pg.waitForSelector(".modal #vp-papel");

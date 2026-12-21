@@ -159,8 +159,6 @@ LP.fotosStorage = (function () {
     var original = v.foto,
       limpia = LP.fotos.validar(original);
     if (!limpia) throw error(LP.t("fst.3"), "22023");
-    // Los enlaces HTTPS existentes siguen como enlaces. Solo se suben fotos propias o del paquete local.
-    if (/^https:/.test(limpia)) return;
     if (!misma(c)) throw error(LP.t("sy.f"));
     var blob;
     if (/^data:/.test(limpia)) {

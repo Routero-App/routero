@@ -4,9 +4,9 @@
    Campos (opcionales; la presentación usa la suya y, si no tiene, la del producto):
      producto.foto / variante.foto   ruta relativa del paquete de datos de la empresa
                                      ("datos-empresas/<empresa>/fotos/x.webp") o foto subida desde el
-                                     dispositivo (data URL WebP/JPEG reducida a 300 px)
-     producto.fotoUrl                enlace HTTPS (el de siempre)
-   Todo lo que se pinta pasa por validar(): nunca javascript:, data: arbitrarios ni rutas con "..".
+                                     dispositivo (data URL WebP/JPEG reducida a 300 px) o referencia "storage:"
+   No hay fotos por enlace a otro sitio: la CSP (img-src) solo deja ver las fotos propias, así que un enlace https nunca se
+   pintaría (tester, Dec 18). Todo lo que se pinta pasa por validar(): nunca javascript:, https:, data: arbitrarios ni rutas con "..".
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
 
@@ -35,12 +35,7 @@ LP.fotos = (function () {
     if (LP.fotosStorage && LP.fotosStorage.esReferencia(v)) return v;
     if (RUTA.test(v)) return v;
     if (v.slice(0, 11) === "data:image/") return DATOS.test(v) && bytesDataURL(v) <= MAX_BYTES ? v : "";
-    try {
-      var u = new URL(v);
-      return u.protocol === "https:" && !u.username && !u.password ? u.href : "";
-    } catch (e) {
-      return "";
-    }
+    return "";
   }
   function esRuta(v) {
     return RUTA.test(v);
@@ -51,12 +46,12 @@ LP.fotos = (function () {
     if (v && esRuta(v) && window.LP_SIN_FOTOS) return "";
     return v;
   }
-  /** Foto efectiva de una presentación: la suya → la del producto → el enlace HTTPS del producto. */
+  /** Foto efectiva de una presentación: la suya → la del producto. */
   function fuente(p, v) {
-    return (v && usable(v.foto)) || (p && usable(p.foto)) || (p && usable(p.fotoUrl)) || "";
+    return (v && usable(v.foto)) || (p && usable(p.foto)) || "";
   }
   function tieneFotoPropia(o) {
-    return !!(o && (validar(o.foto) || validar(o.fotoUrl)));
+    return !!(o && validar(o.foto));
   }
 
   /** Miniatura de tamaño fijo (no salta el diseño); sin foto, un marcador neutro. */

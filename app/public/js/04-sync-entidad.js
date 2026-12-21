@@ -351,7 +351,6 @@ LP.syncEntidad = (function () {
     var r = {
       nombre: String(p.nombre || ""),
       activo: p.activo !== false,
-      foto_url: String(p.fotoUrl || ""),
       foto: String(p.foto || ""),
       categoria: recortar(p.categoria || "General", 120),
       notas: txtRec(p.notas, 500),
@@ -372,7 +371,6 @@ LP.syncEntidad = (function () {
       var dif = difCampos(campos, p.remoto, [
         "nombre",
         "activo",
-        "foto_url",
         "foto",
         "categoria",
         "notas",
@@ -1764,7 +1762,6 @@ LP.syncEntidad = (function () {
       }
       p.nombre = String(d.nombre || p.nombre || "");
       p.activo = d.activo !== false;
-      p.fotoUrl = String(d.foto_url || "");
       p.foto = String(d.foto || "");
       p.notas = txtRec(d.notas, 500);
       p.aplicaSodaTax = d.aplica_soda_tax === true;
@@ -1774,7 +1771,6 @@ LP.syncEntidad = (function () {
       p.remoto = {
         nombre: p.nombre,
         activo: p.activo,
-        foto_url: p.fotoUrl,
         foto: p.foto,
         categoria: recortar(p.categoria || "General", 120),
         notas: p.notas,

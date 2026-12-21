@@ -728,7 +728,6 @@
         if (/^quitar/.test(a)) {
           dueno.foto = "";
           dueno.fotoQuitada = true; // fotoQuitada: la fusión de la semilla no la vuelve a poner
-          if (dueno === p) p.fotoUrl = "";
           refrescar();
           ui.toast(LP.t("cat.1p"), { tipo: "info" });
         } else {

@@ -1,7 +1,7 @@
 /* =====================================================================
    pruebas/prueba_fotos.js — Fotos de referencia de productos (Node puro)
-   · LP.fotos.validar: solo https, rutas del paquete de datos y data: de imagen pequeña
-   · foto efectiva: presentación → producto → enlace https; archivo único sin rutas
+   · LP.fotos.validar: solo rutas del paquete de datos, referencias de Storage y data: de imagen pequeña (nunca https)
+   · foto efectiva: presentación → producto; archivo único sin rutas
    · el paquete de fotos de la empresa es coherente (archivos, pesos, ids, origen del emparejamiento)
    Uso: node pruebas/prueba_fotos.js
    ===================================================================== */
@@ -55,9 +55,8 @@ function contexto(op) {
 var PNG1 =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
-prueba("validar(): acepta https, rutas del paquete de datos y data: de imagen pequeña", function () {
+prueba("validar(): acepta rutas del paquete de datos y data: de imagen pequeña", function () {
   var F = contexto().fotos;
-  igual(F.validar("https://ejemplo.com/a.png"), "https://ejemplo.com/a.png");
   igual(
     F.validar("datos-empresas/la-popular/fotos/V-soda-7-up.webp"),
     "datos-empresas/la-popular/fotos/V-soda-7-up.webp"
@@ -66,9 +65,12 @@ prueba("validar(): acepta https, rutas del paquete de datos y data: de imagen pe
   igual(F.validar(PNG1), PNG1);
   igual(F.validar("data:image/webp;base64,UklGRg=="), "data:image/webp;base64,UklGRg==");
 });
-prueba("validar(): rechaza javascript:, data: arbitrarios, rutas raras y enlaces no seguros", function () {
+prueba("validar(): rechaza javascript:, data: arbitrarios, rutas raras y cualquier enlace a otro sitio", function () {
   var F = contexto().fotos;
   [
+    // a link to another site is never shown: the CSP (img-src) blocks it, so the app does not even try (tester, Dec 18)
+    "https://ejemplo.com/a.png",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9Gc",
     "javascript:alert(1)",
     "JaVaScRiPt:alert(1)",
     "data:text/html;base64,PHNjcmlwdD4=",
@@ -104,14 +106,14 @@ prueba("validar(): rechaza javascript:, data: arbitrarios, rutas raras y enlaces
   var casiGrande = "data:image/webp;base64," + new Array(85000).join("A"); // ~63 KB decodificados: pasa el tope de 60 KB
   igual(F.validar(casiGrande), "", "data: sobre el tope de 60 KB");
 });
-prueba("fuente(): presentación → producto → enlace https; sin foto = vacío", function () {
+prueba("fuente(): presentación → producto; un enlace viejo (fotoUrl) no cuenta; sin foto = vacío", function () {
   var F = contexto().fotos,
     R1 = "datos-empresas/x/fotos/p.webp",
     R2 = "datos-empresas/x/fotos/v.webp";
   igual(F.fuente({ foto: R1 }, { foto: R2 }), R2, "la presentación usa la suya");
   igual(F.fuente({ foto: R1 }, {}), R1, "si no tiene, la del producto");
   igual(F.fuente({ foto: R1 }, { foto: "javascript:x" }), R1, "una foto inválida no cuenta");
-  igual(F.fuente({ fotoUrl: "https://a.com/p.png" }, {}), "https://a.com/p.png");
+  igual(F.fuente({ fotoUrl: "https://a.com/p.png" }, {}), "", "no photo links: only the company's own photos");
   igual(F.fuente({ nombre: "x" }, {}), "");
   igual(F.fuente(null, null), "");
 });

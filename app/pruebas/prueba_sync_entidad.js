@@ -1931,6 +1931,36 @@ prueba("Un cobro repartido entre dos tickets genera un abono por ticket y recibo
 });
 
 prueba(
+  "Signed in, a payment larger than the tickets' balance is refused: the server keeps no customer credit",
+  async function () {
+    // tester, Dec 18: $100 against a $50 ticket with "leave $50 as credit" showed $100 until the sync; after a reload the
+    // receipt said $50 and the credit was gone, because only the amounts applied to tickets reach the server
+    var m = await arrancar(nuevoMundo());
+    m.srv.sembrar();
+    await m.S.sincronizar();
+    await reposo(m);
+    ventaDe(m, 1);
+    await m.S.sincronizar();
+    var saldo = m.D.saldoCliente(C1);
+    assert.ok(saldo > 0);
+    var antes = m.D.pagos().length;
+    assert.throws(function () {
+      m.D.registrarPago({ clienteId: C1, monto: saldo + 5000, metodo: "Efectivo", aFavor: true });
+    }, /saldo a favor|customer credit/);
+    assert.equal(m.D.pagos().length, antes, "nothing was saved");
+    assert.equal(
+      ops(m).filter(function (o) {
+        return o.accion === "abono.registrar";
+      }).length,
+      0
+    );
+    m.D.registrarPago({ clienteId: C1, monto: saldo, metodo: "Efectivo" });
+    await m.S.sincronizar();
+    assert.equal(ops(m).length, 0, "the exact balance still goes through");
+  }
+);
+
+prueba(
   "Anular: pide motivo, espera a la venta, el servidor revierte y el inventario no se cuenta dos veces",
   async function () {
     var m = await arrancar(nuevoMundo());
@@ -3710,7 +3740,6 @@ prueba("Contract: a product sends notas and aplica_soda_tax and reads them back"
     "aplica_soda_tax",
     "categoria",
     "foto",
-    "foto_url",
     "nombre",
     "notas",
   ]);

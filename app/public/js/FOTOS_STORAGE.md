@@ -33,7 +33,7 @@ No se cambia el backend ni la configuración del piloto.
 
 Las fotos del paquete local se suben cuando se guarda su producto/presentación
 en Routero. No se importa automáticamente el catálogo de una empresa a otra.
-Los enlaces HTTPS existentes siguen disponibles mediante `fotoUrl`.
+No hay fotos por enlace a otro sitio (`fotoUrl` se quitó el 2026-12-20): la CSP solo deja ver fotos propias.
 Quitar o reemplazar una referencia conserva el objeto antiguo: hace falta una
 limpieza administrativa futura de archivos huérfanos, con periodo de gracia
 para operaciones aún en cola, sin borrar referencias usadas.

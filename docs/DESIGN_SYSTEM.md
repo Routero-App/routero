@@ -104,11 +104,38 @@ JavaScript: todo estado visual es CSS.
   indicador del panel usa `.dash-delta-sube` / `.dash-delta-baja`). `e2e_accesibilidad` verifica que nada se sale de su tarjeta.
 - Códigos y números en `--fuente-mono` (Routero Mono, cero con raya). Mismos caracteres que el recorte anterior (229).
 
+Permanent CSS rules (Dec 21 2026; in English from this date). What the code already follows is noted; new work always follows them:
+
+- **Inner radius = outer − padding.** Written as a calculation, not a number: `.segmentado button` uses
+  `calc(var(--r2) - 3px)`. A loose number drifts as soon as a token changes.
+- **Borders with alpha, not solid hex.** `--borde` and `--borde-suave` are `rgb(… / a)` (equal to the old ones on white), so they
+  look the same on tinted surfaces. A new border uses those tokens; never a hand-written grey hex.
+- **New colors in OKLCH; gradients between different hues with `in oklch`** (no grey band in the middle). Current tokens stay in
+  hex because `05-marca.js` derives each company's tokens from hex; converting them is separate work. A same-hue gradient (the
+  sign-in background) doesn't need it.
+- **Icon stroke matches the weight of the text next to it:** next to 600–700 text the stroke is 2; next to 400, 1.5. A new icon
+  doesn't bring its own stroke. Today `LP.ui.IC` uses 2 (menu and buttons in 600); the photo placeholder (1.6) and the brand one
+  (1.9) are debt (§7).
+- **A row that scrolls sideways fades its edge with a mask** on the side that still has content (`.pestanas`, with a
+  scroll-linked animation; with nothing to scroll there is no mask). Tests that wait for animations skip scroll-linked ones,
+  which never finish (`e2e_accesibilidad`).
+- **When one icon replaces another, the outgoing one blurs** (`filter: blur()` + opacity, `--dur-1`). No icon swaps today
+  (Show/Hide password is text): the rule is for the first one that appears.
+- **Depth in dark theme comes from lighter surfaces**, not shadows: `--fondo` < `--sup` < `--sup-2` (already so).
+- **Screen heights in `svh`** (rule above), not `dvh` or `vh`: `dvh` resizes when the browser bar shows and hides, and content
+  jumps. Chosen Dec 20 and kept.
+- **Product photos on white use `mix-blend-mode: multiply`** (`.foto-mini img`, light theme only): the photo's white background
+  melts into the tile.
+- **Focus is as visible as hover**: global `--foco` ring (`accesibilidad.css`), never removed by a rule.
+
 ## 6. Movimiento
 
 Píldora que se desliza en `.segmentado`, botones ocupados, popover de ayuda con origen en su botón, medidor de contraseña de 4 barras (nivel + consejo corto). Lo que se
 descartó a propósito (switch "squash", mantener para confirmar, botón magnético, etc.) y por qué está en la memoria del proyecto;
 no se vuelve a proponer sin un dato nuevo. Pruebas: `app/pruebas/e2e_movimiento.mts`, `e2e_clave.mts`.
+
+Dec 21 2026 review (23 micro-interactions, one by one) in `ESTADO.md`, "Second batch". A rule that doesn't change: no animation
+delays an action or shows progress that doesn't exist, and with reduced motion nothing moves that doesn't need to.
 
 ## 7. Deuda de diseño (hoy, sin arreglar)
 

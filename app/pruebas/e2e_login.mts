@@ -667,7 +667,7 @@ export async function captcha(url: string, nav: Browser, paso: (t: string) => vo
       return render(el, op);
     };
   }, t1);
-  await pg.evaluate(() => (document.querySelector("#lg-tab-crear, #lg-crear") as HTMLElement).click());
+  await pg.evaluate(() => (document.querySelector("#lg-crear") as HTMLElement).click());
   await pg.waitForSelector("#lg-crear-ok");
   await pg.waitForSelector(".lg-captcha .turnstile-falso");
   await pg.fill("#lg-correo", "nueva@x.com");

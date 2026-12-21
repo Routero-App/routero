@@ -1,6 +1,6 @@
 # Routero — rules for anyone working on this repository (people and AI agents)
 
-Adopted by Matias Velasquez (rules 1–8 on 2026-11-28, rules 9–10 on 2026-12-01). They apply to every AI agent (Claude, Codex/ChatGPT
+Adopted by Matias Velasquez (rules 1–8 on 2026-11-28, rules 9–10 on 2026-12-01, rule 11 on 2026-12-21). They apply to every AI agent (Claude, Codex/ChatGPT
 or any other) and to everyone who delegates work to one. They take priority over speed and over "getting it green".
 
 1. **Rules are not obstacles.** Never bypass, disable or weaken a check to make a task look done: no skipped CI, deleted or skipped
@@ -39,6 +39,10 @@ or any other) and to everyone who delegates work to one. They take priority over
       locally with the output, per rule 2), with the evidence from rule 5. If the new version can't be made to work, stop and
       report it; don't bring the old one back as a fallback.
     - Any exception (for example, a third-party service that offers no events and can only be polled) needs Matias's OK first.
+
+11. **Comments say why, not what.** Don't comment what the code does when the names already say it; comment only the reason (a
+    constraint, a decision, a trap). Before changing a function, read the whole function, not its comment, and tell Matias if
+    the two disagree. Fix misleading comments in files you are already changing for another reason (added 2026-12-21).
 
 ## Base documents — read these before touching code
 

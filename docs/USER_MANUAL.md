@@ -31,7 +31,7 @@ An owner creates the company account once; everyone else signs in with their own
 
 **Create a company account (owner)**
 
-1. Go to routerodispatch.com and tap **Start free trial**, or open app.routerodispatch.com and choose **Create account**.
+1. Go to routerodispatch.com and tap **Start free trial**, or open app.routerodispatch.com and tap **New to Routero? Create an account** at the bottom of the sign-in screen.
 2. Enter your email and a password, then confirm your email from the message Routero sends you.
 3. Accept the Terms and the Privacy Policy.
 4. The setup wizard opens. It asks, in order: your type of business (beverage distributor, grocery, bakery, disposables or generic), your company name, logo and colors, which modules to turn on, and how to load your products (empty, from a CSV file, or sample data).

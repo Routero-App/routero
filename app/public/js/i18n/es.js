@@ -647,7 +647,8 @@ LP.i18n.registrar("es", "Español", {
   "login.o": "Ocultar",
   "login.p": "Ocultar contraseña",
   "login.q": "Mostrar contraseña",
-  "login.tabCrear": "Crear cuenta",
+  "login.irCrear": "¿Nuevo en Routero? Crear una cuenta",
+  "login.irEntrar": "Ya tengo una cuenta",
   "login.crearNota":
     "¿Negocio nuevo? Cree su cuenta y su empresa. Después podrá personalizarla, u omitir y explorar con datos de ejemplo.",
   "login.r": "Entrar",

@@ -72,22 +72,18 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   }
 }
 
-/** Sign-in screen with Entrar | Crear cuenta tabs; new company → wizard → Omitir = random test material. */
+/** Sign-in screen (no tabs: "Create an account" at the foot); new company → wizard → Omitir = random test material. */
 async function saltar(nombre: string, url: string, nav: Browser): Promise<void> {
   const falso = new L.Falso({}, {});
   const { ctx, pg, errores } = await L.nuevo(nav, falso, "window.LP_SIN_ASISTENTE=false;");
   await pg.goto(url);
-  await pg.waitForSelector("#lg-tab-entrar");
-  assert.ok(
-    (await pg.getAttribute("#lg-tab-entrar", "aria-selected")) === "true" &&
-      (await pg.isVisible("#lg-crear")) &&
-      (await pg.isVisible("#lg-entrar"))
-  );
-  await pg.screenshot({ path: path.join(L.CAP, nombre + "-login-pestanas.png") });
+  await pg.waitForSelector("#lg-entrar");
+  assert.equal(await pg.locator(".login [role=tablist]").count(), 0, "the sign-in screen has no tabs");
+  assert.ok((await pg.isVisible("#lg-crear")) && (await pg.isVisible(".login-pie #lg-crear")));
+  await pg.screenshot({ path: path.join(L.CAP, nombre + "-login.png") });
   await pg.click("#lg-crear");
   await pg.waitForSelector("#lg-empresa");
-  assert.equal(await pg.getAttribute("#lg-tab-crear", "aria-selected"), "true");
-  await pg.click("#lg-tab-entrar");
+  await pg.click("#lg-volver");
   await pg.waitForSelector("#lg-entrar");
   await pg.click("#lg-crear");
   await pg.fill("#lg-empresa", "Prueba Salto");

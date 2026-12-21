@@ -69,8 +69,16 @@ interface Violacion {
 }
 
 async function axeCorrer(pg: Page): Promise<Violacion[]> {
-  // let entry transitions finish first: axe reads the colors as painted, and a dialog still fading in reads as no contrast
-  await pg.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
+  // let entry transitions finish first: axe reads the colors as painted, and a dialog still fading in reads as no contrast.
+  // Scroll-linked animations (the .pestanas edge fade) follow the scroll position and never finish, so they are not awaited.
+  await pg.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.timeline === document.timeline)
+        .map((a) => a.finished.catch(() => undefined))
+    )
+  );
   await pg.evaluate(fs.readFileSync(AXE, "utf-8"));
   return pg.evaluate(async (tags) => {
     const r = await axe.run(document, { preload: false, runOnly: { type: "tag", values: tags } });

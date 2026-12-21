@@ -45,15 +45,14 @@ async function correr(url: string, nav: Browser): Promise<void> {
   {
     const { ctx, pg, errores: errs } = await abrir("?crear=1");
     await pg.waitForSelector("#lg-crear-ok");
-    await expect(pg.locator("#lg-tab-crear")).toHaveAttribute("aria-selected", "true");
-    await expect(pg.locator("#lg-tab-entrar")).toHaveAttribute("aria-selected", "false");
+    await expect(pg.locator(".login-pie #lg-volver")).toBeVisible();
     assert.ok((await pg.locator("#lg-empresa").count()) === 1 && (await pg.locator("#lg-entrar").count()) === 0);
     assert.equal(await pg.evaluate(() => location.search), "");
     await pg.reload();
     await pg.waitForSelector("#lg-correo");
     assert.equal(await pg.locator("#lg-entrar").count(), 1, "al recargar (sin el parámetro) vuelve a Iniciar sesión");
     paso(
-      "?crear=1: abre directo Crear cuenta (pestaña activa, campo de empresa) y el parámetro se quita de la dirección"
+      "?crear=1: abre directo Crear cuenta (campo de empresa, «Ya tengo una cuenta» al pie) y el parámetro se quita de la dirección"
     );
     errores.push(...errs);
     await ctx.close();

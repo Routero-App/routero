@@ -166,7 +166,7 @@ fieldset {
 /* Tema oscuro (Aspecto → Tema): cambia las variables y los pocos fondos claros escritos a mano */
 /* prettier-ignore */
 :root[data-tema="oscuro"] {
-  --fondo: #0B1118; --sup: #141C25; --sup-2: #19222E; --sup-sutil: #101720; --borde: #26313E; --borde-suave: #1D2632;
+  --fondo: #0B1118; --sup: #141C25; --sup-2: #19222E; --sup-sutil: #101720; --borde: rgb(170 203 245 / 0.12); --borde-suave: rgb(170 203 245 / 0.06);
   --texto: #E8EDF2; --texto-2: #A9B4C0; --texto-3: #8794A1; --foco: #8AB4F8;
   --sombra: 0 1px 2px rgba(0, 0, 0, 0.28);
   --sombra-card: 0 1px 3px rgba(0, 0, 0, 0.32), 0 4px 12px rgba(0, 0, 0, 0.16);

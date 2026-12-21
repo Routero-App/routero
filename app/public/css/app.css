@@ -41,8 +41,8 @@
   --aviso: #D97706; --aviso-suave: #FEF5DC; --aviso-texto: #8B4509;
   --peligro: #DC2626; --peligro-suave: #FEEAEA; --peligro-texto: #B91C1C;
   --info: #1E56C5; --info-suave: #E8F0FE; --info-texto: #1A49A8;
-  --borde: #D8E0EA;
-  --borde-suave: #E9EEF5;
+  --borde: rgb(11 61 124 / 0.16);        /* = #D8E0EA on white; alpha so it reads the same on tinted surfaces */
+  --borde-suave: rgb(11 61 124 / 0.088); /* = #E9EEF5 on white */
   --texto: #111827; --texto-2: #475467; --texto-3: #5D6C82;
   --sombra: 0 1px 2px rgba(15, 23, 42, 0.045), 0 0 0 1px rgba(15, 23, 42, 0.025);
   --sombra-card: 0 1px 2px rgba(15, 23, 42, 0.05), 0 3px 10px rgba(15, 23, 42, 0.035);
@@ -1305,7 +1305,7 @@ a.dash-kpi:hover {
   min-height: 40px;
   min-width: 44px;
   padding: 0 16px;
-  border-radius: 7px;
+  border-radius: calc(var(--r2) - 3px); /* inner = outer radius − the container padding */
   font-weight: 600;
   cursor: pointer;
   color: var(--texto-2);
@@ -2689,6 +2689,46 @@ button.fila-lista {
 }
 
 /* Pestañas */
+/* A tab bar wider than the screen fades at the edge that still has tabs, so it is visible that it scrolls.
+   Scroll-driven: no JS, and with nothing to scroll the timeline is inactive and there is no fade. */
+@property --pestanas-ini {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --pestanas-fin {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes pestanas-bordes {
+  0% {
+    --pestanas-ini: 0px;
+    --pestanas-fin: 32px;
+  }
+  8%,
+  92% {
+    --pestanas-ini: 32px;
+    --pestanas-fin: 32px;
+  }
+  100% {
+    --pestanas-ini: 32px;
+    --pestanas-fin: 0px;
+  }
+}
+@supports (animation-timeline: scroll()) {
+  .pestanas {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--pestanas-ini),
+      #000 calc(100% - var(--pestanas-fin)),
+      transparent
+    );
+    animation: pestanas-bordes linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
 .pestanas {
   display: flex;
   gap: 4px;
@@ -3611,6 +3651,11 @@ button.fila-lista {
 @media (max-width: 560px) {
   .login {
     padding-top: calc(70px + env(safe-area-inset-top));
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  /* on a phone the card sits at the bottom, so the fields and the main button are where the thumb reaches */
+  .login .login-caja {
+    margin: auto auto 0;
   }
 }
 .login-caja {
@@ -3703,6 +3748,9 @@ button.fila-lista {
   min-height: 40px;
 }
 .login-marca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   font-family: var(--fuente-titulo);
   font-weight: 800;
   letter-spacing: -0.02em;
@@ -3909,13 +3957,6 @@ button.fila-lista {
   border-top: 1px solid var(--borde);
   padding-top: 14px;
 }
-.lg-pestanas {
-  margin-bottom: 0;
-}
-.lg-pestanas button {
-  flex: 1;
-  font-size: 1.0625rem;
-}
 .lg-empresas {
   display: grid;
   gap: 10px;
@@ -4006,6 +4047,10 @@ button.fila-lista {
   object-fit: contain;
   display: block;
   background: #fff;
+}
+/* product photos shot on white melt into the tile instead of showing a white box; not in dark theme, where multiply would darken them */
+:root:not([data-tema="oscuro"]) .foto-mini img {
+  mix-blend-mode: multiply;
 }
 .foto-mini[data-ver-foto] {
   cursor: zoom-in;

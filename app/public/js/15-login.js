@@ -141,7 +141,10 @@ LP.login = (function () {
     if (capa && capa._legalCaptura) capa.removeEventListener("click", capa._legalCaptura, true);
     LP.captcha.quitar(); // each screen mounts its own widget (montar) after it is drawn
     var caja = h("div", { class: "login-caja", role: "main" }, [
-      h("div", { class: "login-marca" }, ["ROUTERO"]),
+      h("div", { class: "login-marca" }, [
+        h("img", { src: "iconos/routero.svg", alt: "", width: "36", height: "36" }),
+        "ROUTERO",
+      ]),
       selectorIdioma(),
       h("h1", { class: "login-titulo" }, [titulo]),
     ]);
@@ -353,21 +356,6 @@ LP.login = (function () {
     return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo);
   }
 
-  /* Pestañas "Iniciar sesión | Crear cuenta": al abrir la página se ven las dos opciones a la vez. */
-  function pestanas(cual) {
-    function b(id, clave, activa) {
-      return h(
-        "button",
-        { type: "button", role: "tab", id: id, class: activa ? "activo" : "", "aria-selected": String(activa) },
-        [LP.t(clave)]
-      );
-    }
-    return h("div", { class: "pestanas lg-pestanas", role: "tablist" }, [
-      b("lg-tab-entrar", "login.r", cual === "entrar"),
-      b(cual === "entrar" ? "lg-crear" : "lg-tab-crear", "login.tabCrear", cual === "crear"),
-    ]);
-  }
-
   /* ---------- pantallas ---------- */
   function pEntrar(mensaje, correo, sinConfirmar) {
     redib = function () {
@@ -378,14 +366,17 @@ LP.login = (function () {
       );
     };
     if (LP.legal) LP.legal.abandonar();
-    var el = pantalla(LP.t("login.r"), [
-      pestanas("entrar"),
-      campo("lg-correo", LP.t("login.s"), "email", correo, { auto: "username", foco: true }),
-      campo("lg-clave", LP.t("login.t"), "password", ""),
-      botonEnviar("lg-entrar", LP.t("login.r")),
-      h("button", { type: "button", class: "lg-enlace", id: "lg-olvide" }, [LP.t("login.u")]),
-      h("div", { id: "lg-reenvio-caja" }),
-    ]);
+    var el = pantalla(
+      LP.t("login.r"),
+      [
+        campo("lg-correo", LP.t("login.s"), "email", correo, { auto: "username", foco: true }),
+        campo("lg-clave", LP.t("login.t"), "password", ""),
+        botonEnviar("lg-entrar", LP.t("login.r")),
+        h("button", { type: "button", class: "lg-enlace", id: "lg-olvide" }, [LP.t("login.u")]),
+        h("div", { id: "lg-reenvio-caja" }),
+      ],
+      [botonPie("lg-crear", LP.t("login.irCrear"))]
+    );
     enlazarComun(el);
     if (mensaje) error(mensaje);
     function correoEscrito() {
@@ -707,7 +698,6 @@ LP.login = (function () {
     var el = pantalla(
       LP.t("login.v"),
       [
-        pestanas("crear"),
         h("p", { class: "sub" }, [LP.t("login.crearNota")]),
         campo("lg-empresa", LP.t("asis.d"), "text", "", { foco: true, max: 120 }),
         campo("lg-nombre", LP.t("login.1d"), "text", "", { auto: "nickname", max: 80 }),
@@ -715,7 +705,7 @@ LP.login = (function () {
         campo("lg-clave", LP.t("login.1e"), "password", "", { nueva: true }),
         botonEnviar("lg-crear-ok", LP.t("login.v")),
       ],
-      [botonPie("lg-volver", LP.t("login.12"))]
+      [botonPie("lg-volver", LP.t("login.irEntrar"))]
     );
     enlazarComun(el);
     // la empresa es opcional: quien fue invitado la deja en blanco y acepta la invitación después de entrar
@@ -728,9 +718,6 @@ LP.login = (function () {
     });
     LP.captcha.montar(el.querySelector("#lg-crear-ok"));
     el.querySelector("#lg-volver").onclick = function () {
-      pEntrar();
-    };
-    el.querySelector("#lg-tab-entrar").onclick = function () {
       pEntrar();
     };
     el.querySelector("#lg-crear-ok").onclick = function () {

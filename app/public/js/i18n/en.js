@@ -640,7 +640,8 @@ LP.i18n.registrar("en", "English", {
   "login.o": "Hide",
   "login.p": "Hide password",
   "login.q": "Show password",
-  "login.tabCrear": "Create account",
+  "login.irCrear": "New to Routero? Create an account",
+  "login.irEntrar": "I already have an account",
   "login.crearNota":
     "New business? Create your account and company. Next you can personalize it — or skip and explore with sample data.",
   "login.r": "Sign in",

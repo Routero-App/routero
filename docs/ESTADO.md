@@ -7,7 +7,7 @@ evidencia, qué quedó esperando). Una sola sesión cambiando código a la vez; 
 Fuente de las ideas: [`prompts-routero.md`](prompts-routero.md) (20 prompts, P1–P20 en el orden del archivo). Son ideas, no tareas:
 el triaje de abajo decide qué entra.
 
-Última actualización: 20 dic 2026, después de S4: publicado en `prod` (`8d71084`, con el cero con raya). **S1 a S4 hechas**: lo que queda espera a Matías o a una señal.
+Última actualización: 21 dic 2026, second batch (nine ideas, section "Second batch" below) done in one session, on `test`. S1 a S4 del primer lote hechas: lo que queda espera a Matías o a una señal.
 
 ## Qué sigue (en este orden)
 
@@ -56,6 +56,87 @@ Detalle de cada sesión:
   P14 (lo ya hecho de antes) sigue verde: `e2e_marca`, `e2e_accesibilidad` y `e2e_pos`. Sugerencia sin hacer: en Inventario a
   360 px la pestaña "Shortages to buy" queda cortada al borde de la barra de pestañas (se desplaza, pero no se ve que hay más).
 
+## Second batch (Dec 21 2026, nine ideas in 6 groups)
+
+Written in English from Dec 21 on (Matías: "todo en english"). Order chosen: costs first (the only thing that could cost money),
+then domain and email (a decision, no code), interface, video and BLA. One session: almost everything was already done or does
+not apply; only the sign-in screen and the CSS rules changed code.
+
+| #   | Idea                     | Verdict                           | Reason in one line                                                                                                      |
+| --- | ------------------------ | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| B1  | Nobody inflates the bill | 9 of 10 traps don't apply; 1 does | Routero uses no AI, paid maps, voice, autocomplete or web search, and resizes no photos on the server. Details below    |
+| B2  | Domain and email split   | App already split; email later    | The app lives on `app.` since Dec 17. There is no marketing email yet: `news.` is created with the first campaign       |
+| B3  | Motion and interface     | Done what was missing             | Of 23 micro-interactions, 3 already existed and the rest have nowhere to live; 5 CSS rules applied; sign-in has no tabs |
+| B4  | Showreel                 | Only in the video                 | Ideas passed to the launch-video thread. The site ships no JS on purpose and a brand animation would slow mobile        |
+| B5  | BLA                      | Dropped                           | The repo is public: the source is already readable on GitHub, so obfuscating the build hides nothing. Details below     |
+| B6  | Comment rules            | Done                              | Rule 11 in `AGENTS.md`                                                                                                  |
+
+**B1, costs.** The services Routero really uses and what can happen:
+
+| Service          | Plan today                    | Surprise bill?               | What protects it                                                                                                   |
+| ---------------- | ----------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Supabase (both)  | Free (checked by API, Dec 21) | No: Free never bills overage | Past a limit it restricts instead; the app shows "Retry / Sign out" and the queue backs off (`04-sync-entidad.js`) |
+| Resend (SMTP)    | Free (100/day, 3,000/month)   | No: it stops at the cap      | Turnstile on the 4 paths that send email (sign in, sign up, forgot, resend); Supabase Auth's hourly email cap      |
+| Cloudflare Pages | Free                          | No: static sites, no Workers | —                                                                                                                  |
+| Stripe           | Off                           | Only fees on real charges    | Checkout sessions only from Edge Functions with a session                                                          |
+| Codemagic        | Free                          | No                           | Builds only by hand (`codemagic.yaml`, `events: []`)                                                               |
+| GitHub Actions   | Public repo                   | No                           | —                                                                                                                  |
+
+The 10 traps: AI model, long answers, web searches and voice: there is no AI. Maps: only links to `google.com/maps` (free, no
+key). Address autocomplete: none. Images from other sites: private bucket, no public URLs, `fotoUrl` removed Dec 20, and the CSP
+only allows our own photos. Photos resized in a loop: they are shrunk on the phone (300 px, 60 KB max, also enforced by the
+bucket); there is no server process. Our key used from outside: the Supabase key is publishable by design; what protects the data
+is RLS + a session on every RPC (Dec 9 audit). **The one that does apply: "the home screen reads everything on every refresh".**
+The app is online-only (decision of Dec 3), so each reload repeats the compact first sync: ~2.2 MB uncompressed for a company with
+3,000 sales (`SYNC_COMPACTO.md`), less on the wire with gzip. Free (5 GB egress a month) covers the first companies; Pro (250 GB
+included, US$0.09/GB after) about a hundred. Not changed now: keeping data on the phone would reverse your decision; look again
+when monthly egress passes half the plan. Photos are uploaded with a one-year cache header, but it is not verified that the
+browser keeps them on the authenticated download.
+
+**Real risk that is not a bill:** a Free project is **paused after 7 days of low activity**, and production still has very little
+use. Moving `routero-produccion` to Pro (US$25/month) avoids it; your call ("Waiting on Matías" 12).
+
+**B2, domain and email.** The app split is done: `routerodispatch.com` is the site, `app.routerodispatch.com` the app (Dec 17),
+and the bare root without a session redirects. Nothing to move, no cookies to break (the session lives in `sessionStorage` on
+`app.`). Email: today there is only transactional mail (Auth through Resend) and it reaches the inbox (Dec 20). Moving it to
+`mail.` now means verifying another domain in Resend, changing the Supabase sender in both projects and re-testing delivery, to
+isolate a reputation that nothing can stain yet. **Recommendation:** leave transactional where it is; the day there is a first
+campaign, send it from `news.routerodispatch.com` with its own provider or sending domain and its own DKIM, never from the
+sign-up mail domain. What is worth doing now (your steps in "Waiting on Matías" 13): DMARC on the root.
+
+**B3, micro-interactions (one by one).** Adopted or already there: indicator that slides position and width (pill, Dec 17),
+button that shrinks on press (`.btn:active`, already there; no spring bounce, which adds no information), numbers with
+`tabular-nums` (already on amounts and tables). Not done, because they have nowhere to live or get in the way: counting numbers
+(delays reading the Panel figure), cards that grow from their place (only the help popover, already done), magnetic buttons and
+cursor spotlight (decoration in a work tool; the site has no JS), icons that rotate when they morph and blurring the outgoing icon
+(no icon swaps), buttons that reveal their label (hiding the label hurts whoever doesn't know the icon), direction by forward/back
+(no screen-to-screen transition), rows that move when sorting (lists of thousands of rows: cost without benefit), drag with the
+others moving aside, undo that puts the item back, floating bar and stacking for multi-select (no drag, undo or multi-select),
+interruptible animations (CSS transitions already retarget on their own), animated theme change (a setting touched once),
+connected progress (no steps with real progress outside the wizard), skeleton to content and hold to confirm (rejected Dec 17, no
+new fact), live response while typing (already: the password meter and search fields filter as you type), elastic overscroll (the
+OS does it), swipe to act (no gesture in any list; if one comes, with a visible button as the alternative), animated empty state
+(empty states already say what to do), particle burst (no moment deserves it today; candidate: a new company's first sale, if you
+want it).
+
+CSS rules: now permanent in `DESIGN_SYSTEM.md` §5. Applied today: inner radius written as a calculation, alpha borders
+(`--borde` and `--borde-suave`, same colors as before on white and in dark), masked edges on scrolling `.pestanas` (fixes the
+"Shortages to buy" tab cut off at 360 px that S4 noted), `multiply` on product photos, and depth in dark mode by surfaces (it
+already was). `svh` stays instead of `dvh` (Dec 20 decision: `dvh` makes content jump). OKLCH and "in oklch" are for new work:
+each company's brand tokens are derived from hex in `05-marca.js`.
+
+Sign-in screen: no tabs (Sign in offers "New to Routero? Create an account" at the foot; Create offers "I already have an
+account"), the real Routero logo next to the name, and on a phone the card sits at the bottom, where the thumb reaches. Privacy
+and terms were already at the foot. Not changed: there was no cheesy welcome text; a one-button "Continue" email form does not
+apply because there is one method only (email and password) and Supabase can't say whether an email exists without telling
+anyone; for the same reason a "last used" badge has nothing to remember. The background stays the brand gradient: there is no
+own artwork yet, and invented art would not be "real art". Social sign-in: your call ("Waiting on Matías" 14).
+
+**B5, BLA** (`bla-agents` 3.10.17, MIT, one maintainer, created Oct 25 2026, 65 versions in two months). Dropped without
+installing it: it protects published artifacts against reverse engineering, but Routero's code is a public repo, so there is
+nothing to hide in the build. Its fake keys would also trip our own no-secrets CI rule and GitHub push protection, and its
+`setup` registers an MCP server and skills in every agent it finds.
+
 ## Esperan una señal (no se hacen antes)
 
 | Prompt                      | Señal que lo activa                                                                               |
@@ -95,26 +176,27 @@ eran la misma interfaz: tres ya están hechos o no aplican, queda solo P13 (S4).
 
 ## Hecho
 
-| Fecha      | Sesión | Qué                                                                                                                                                                                                                                                                                               | Evidencia                                                                                                                                                                                   |
-| ---------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-20 | S0     | Retrato (`RETRATO.md`), triaje y este archivo; `prompts-routero.md` al repo                                                                                                                                                                                                                       | este commit                                                                                                                                                                                 |
-| 2026-12-20 | S0     | Regla dura de secretos en CI: `app/herramientas/verificar-sin-secretos.js` + `app/pruebas/prueba_sin_secretos.js` (6 pruebas). Rechaza archivos de credenciales y valores con forma de secreto en todo lo que está en git                                                                         | Probada con un `.env.local` y una clave falsa de Stripe agregados a git a propósito: 2 hallazgos, salida 1, sin mostrar valores; después limpio                                             |
-| 2026-12-20 | S1     | `AGENTS.md` más corto sin perder reglas (8,9 → 8,5 KB): el detalle de la regla 9 vive en `verificar-sin-html.js` y la lista de scripts en `herramientas/LEEME.md`                                                                                                                                 | `node herramientas/verificar.js`                                                                                                                                                            |
-| 2026-12-20 | S1     | Inventario de lo que carga cada sesión (abajo, "Configuración de Claude")                                                                                                                                                                                                                         | —                                                                                                                                                                                           |
-| 2026-12-20 | —      | Prueba de las reglas `deny` de `.claude/settings.json`: no se cargan en sesiones de la nube (arrancan fuera del repo). Sin cambio de patrón                                                                                                                                                       | 4 intentos seguros, los 4 pasaron; `.env` falso borrado                                                                                                                                     |
-| 2026-12-20 | S1b    | Acceso de desarrollador (P10): tabla de acceso mínimo, desarrollo sin datos reales, secretos por nombre, protecciones que faltan, registros, salida en 10 min y chequeo de 15 min. Solo lectura: no se cambió ningún permiso                                                                      | Archivo privado `acceso-desarrolladores/plan-acceso-luis-leo-2026-12-20.md` en los archivos del proyecto (no en el repo, que es público). API: `prod` sin protección, 0 rulesets, 0 equipos |
-| 2026-12-20 | S2     | Retirado "Borrar todo" (botón, permiso `config:borrar` en cliente y servidor, textos y pruebas); migración `20261220000100` aplicada en `routero-pruebas`                                                                                                                                         | `9fac0bc`, CI verde; catálogo 35 permisos y 0 perfiles con `config:borrar` en pruebas; prueba SQL nueva                                                                                     |
-| 2026-12-20 | S2     | Storage: nombres de foto con doble o mala extensión (`.png.php`, `.svg`, `.html`, `.PNG`) rechazados; la regla ya existía, ahora tiene prueba                                                                                                                                                     | `beb794d`; suite SQL en PostgreSQL local, 2 veces                                                                                                                                           |
-| 2026-12-20 | S2     | Causa del recorrido inestable `e2e_pos`: el diálogo enfocaba su primer campo con 50 ms de retraso y, con el equipo cargado, el teléfono caía en Nombre. Ahora enfoca al abrir                                                                                                                     | `beb794d`; falla 1 de 8 antes, 22 de 22 con 4 en paralelo después; prueba nueva en rojo con el código viejo                                                                                 |
-| 2026-12-20 | S2     | Doble envío: un botón de diálogo que espera al servidor (p. ej. guardar cliente nuevo) se podía tocar dos veces. Ahora queda deshabilitado hasta que responde                                                                                                                                     | `85874eb`; `e2e_movimiento` en rojo antes; doble clic en cobrar y en guardar venta = 1 cada uno; Atrás tras vender no guarda nada                                                           |
-| 2026-12-20 | S2     | Sin red a mitad de un guardado y dos sesiones: ya cubiertos contra PostgreSQL real (respuesta perdida = una venta con el mismo `op_id`; cobro sin red sin duplicar; dos dispositivos en la misma ficha = conflicto, no pisada). Faltaba el aviso al cerrar con algo sin enviar: prueba nueva      | `prueba_sync_entidad_pg.js` 14/14 dos veces; `prueba_sync_entidad.js` 57/57, la nueva en rojo sin el aviso                                                                                  |
-| 2026-12-20 | S2     | Borrar la cuenta y volver con el mismo correo: ya cubierto (`pruebas_seguridad_2.sql`: otra cuenta, sin segunda prueba gratis; membresías en 0); de punta a punta en `routero-pruebas` el 17 dic                                                                                                  | suite SQL local verde hoy                                                                                                                                                                   |
-| 2026-12-20 | S2     | "Hoy" cerca de medianoche en Tokio y UTC−8: 23:59 es de ese día y 00:01 del siguiente, para el teléfono y para la empresa                                                                                                                                                                         | `prueba_medianoche.js` 2/2; en rojo si el día se cuenta en UTC                                                                                                                              |
-| 2026-12-20 | S3     | Publicar `test` → `prod` con un script de solo lectura: commits, avance rápido, CI de la punta y pasos a mano (migraciones, funciones, legales, interruptores, app nativa). La lista del 18 dic queda como historia                                                                               | `herramientas/antes-de-publicar.js`, corrido 2 veces: hoy marca la migración `20261220000100` y CI 7/7 verde; `DESPLIEGUE.md` §7                                                            |
-| 2026-12-20 | S3     | Medición sin scripts (tráfico de la zona en Cloudflare + embudo semanal desde la base) y pasos de Search Console                                                                                                                                                                                  | `DESPLIEGUE.md` §7                                                                                                                                                                          |
-| 2026-12-20 | S3     | Correo de confirmación en producción: llega y se usa (alta → confirmación en 19 s, el 20 dic 05:43 UTC) por el SMTP propio                                                                                                                                                                        | registros de Auth de `routero-produccion` (solo lectura)                                                                                                                                    |
-| 2026-12-20 | S4     | Error visible arreglado: en iPad y escritorio la etiqueta de variación del panel ("No prior period") se salía de su tarjeta, porque su clase `.pos` chocaba con el diseño del punto de venta. Renombrada; `e2e_accesibilidad` ahora revisa que nada se salga de su tarjeta en 390, 1024 y 1280 px | la prueba nueva en rojo con el código viejo y verde con el arreglo, en `index` y `dist`                                                                                                     |
-| 2026-12-20 | S4     | `svh` en todas las alturas de pantalla; sombras y avatar de la barra teñidos con la marca (`--acento-en-barra`, `--sombra-barra`, también para marcas propias); halo de foco con el acento suave                                                                                                  | `prueba_marca.js` 7/7 (los valores de `:root` = los de la marca de fábrica); `e2e_marca`, `e2e_pos` verdes                                                                                  |
+| Fecha      | Sesión | Qué                                                                                                                                                                                                                                                                                               | Evidencia                                                                                                                                                                                        |
+| ---------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-20 | S0     | Retrato (`RETRATO.md`), triaje y este archivo; `prompts-routero.md` al repo                                                                                                                                                                                                                       | este commit                                                                                                                                                                                      |
+| 2026-12-20 | S0     | Regla dura de secretos en CI: `app/herramientas/verificar-sin-secretos.js` + `app/pruebas/prueba_sin_secretos.js` (6 pruebas). Rechaza archivos de credenciales y valores con forma de secreto en todo lo que está en git                                                                         | Probada con un `.env.local` y una clave falsa de Stripe agregados a git a propósito: 2 hallazgos, salida 1, sin mostrar valores; después limpio                                                  |
+| 2026-12-20 | S1     | `AGENTS.md` más corto sin perder reglas (8,9 → 8,5 KB): el detalle de la regla 9 vive en `verificar-sin-html.js` y la lista de scripts en `herramientas/LEEME.md`                                                                                                                                 | `node herramientas/verificar.js`                                                                                                                                                                 |
+| 2026-12-20 | S1     | Inventario de lo que carga cada sesión (abajo, "Configuración de Claude")                                                                                                                                                                                                                         | —                                                                                                                                                                                                |
+| 2026-12-20 | —      | Prueba de las reglas `deny` de `.claude/settings.json`: no se cargan en sesiones de la nube (arrancan fuera del repo). Sin cambio de patrón                                                                                                                                                       | 4 intentos seguros, los 4 pasaron; `.env` falso borrado                                                                                                                                          |
+| 2026-12-20 | S1b    | Acceso de desarrollador (P10): tabla de acceso mínimo, desarrollo sin datos reales, secretos por nombre, protecciones que faltan, registros, salida en 10 min y chequeo de 15 min. Solo lectura: no se cambió ningún permiso                                                                      | Archivo privado `acceso-desarrolladores/plan-acceso-luis-leo-2026-12-20.md` en los archivos del proyecto (no en el repo, que es público). API: `prod` sin protección, 0 rulesets, 0 equipos      |
+| 2026-12-20 | S2     | Retirado "Borrar todo" (botón, permiso `config:borrar` en cliente y servidor, textos y pruebas); migración `20261220000100` aplicada en `routero-pruebas`                                                                                                                                         | `9fac0bc`, CI verde; catálogo 35 permisos y 0 perfiles con `config:borrar` en pruebas; prueba SQL nueva                                                                                          |
+| 2026-12-20 | S2     | Storage: nombres de foto con doble o mala extensión (`.png.php`, `.svg`, `.html`, `.PNG`) rechazados; la regla ya existía, ahora tiene prueba                                                                                                                                                     | `beb794d`; suite SQL en PostgreSQL local, 2 veces                                                                                                                                                |
+| 2026-12-20 | S2     | Causa del recorrido inestable `e2e_pos`: el diálogo enfocaba su primer campo con 50 ms de retraso y, con el equipo cargado, el teléfono caía en Nombre. Ahora enfoca al abrir                                                                                                                     | `beb794d`; falla 1 de 8 antes, 22 de 22 con 4 en paralelo después; prueba nueva en rojo con el código viejo                                                                                      |
+| 2026-12-20 | S2     | Doble envío: un botón de diálogo que espera al servidor (p. ej. guardar cliente nuevo) se podía tocar dos veces. Ahora queda deshabilitado hasta que responde                                                                                                                                     | `85874eb`; `e2e_movimiento` en rojo antes; doble clic en cobrar y en guardar venta = 1 cada uno; Atrás tras vender no guarda nada                                                                |
+| 2026-12-20 | S2     | Sin red a mitad de un guardado y dos sesiones: ya cubiertos contra PostgreSQL real (respuesta perdida = una venta con el mismo `op_id`; cobro sin red sin duplicar; dos dispositivos en la misma ficha = conflicto, no pisada). Faltaba el aviso al cerrar con algo sin enviar: prueba nueva      | `prueba_sync_entidad_pg.js` 14/14 dos veces; `prueba_sync_entidad.js` 57/57, la nueva en rojo sin el aviso                                                                                       |
+| 2026-12-20 | S2     | Borrar la cuenta y volver con el mismo correo: ya cubierto (`pruebas_seguridad_2.sql`: otra cuenta, sin segunda prueba gratis; membresías en 0); de punta a punta en `routero-pruebas` el 17 dic                                                                                                  | suite SQL local verde hoy                                                                                                                                                                        |
+| 2026-12-20 | S2     | "Hoy" cerca de medianoche en Tokio y UTC−8: 23:59 es de ese día y 00:01 del siguiente, para el teléfono y para la empresa                                                                                                                                                                         | `prueba_medianoche.js` 2/2; en rojo si el día se cuenta en UTC                                                                                                                                   |
+| 2026-12-20 | S3     | Publicar `test` → `prod` con un script de solo lectura: commits, avance rápido, CI de la punta y pasos a mano (migraciones, funciones, legales, interruptores, app nativa). La lista del 18 dic queda como historia                                                                               | `herramientas/antes-de-publicar.js`, corrido 2 veces: hoy marca la migración `20261220000100` y CI 7/7 verde; `DESPLIEGUE.md` §7                                                                 |
+| 2026-12-20 | S3     | Medición sin scripts (tráfico de la zona en Cloudflare + embudo semanal desde la base) y pasos de Search Console                                                                                                                                                                                  | `DESPLIEGUE.md` §7                                                                                                                                                                               |
+| 2026-12-20 | S3     | Correo de confirmación en producción: llega y se usa (alta → confirmación en 19 s, el 20 dic 05:43 UTC) por el SMTP propio                                                                                                                                                                        | registros de Auth de `routero-produccion` (solo lectura)                                                                                                                                         |
+| 2026-12-20 | S4     | Error visible arreglado: en iPad y escritorio la etiqueta de variación del panel ("No prior period") se salía de su tarjeta, porque su clase `.pos` chocaba con el diseño del punto de venta. Renombrada; `e2e_accesibilidad` ahora revisa que nada se salga de su tarjeta en 390, 1024 y 1280 px | la prueba nueva en rojo con el código viejo y verde con el arreglo, en `index` y `dist`                                                                                                          |
+| 2026-12-20 | S4     | `svh` en todas las alturas de pantalla; sombras y avatar de la barra teñidos con la marca (`--acento-en-barra`, `--sombra-barra`, también para marcas propias); halo de foco con el acento suave                                                                                                  | `prueba_marca.js` 7/7 (los valores de `:root` = los de la marca de fábrica); `e2e_marca`, `e2e_pos` verdes                                                                                       |
+| 2026-12-21 | B3     | Sign-in without tabs (link at the foot to switch), Routero logo, card at the bottom on phones; alpha borders, inner radius as a calculation, masked edges on scrolling tabs, `multiply` on product photos; rule 11 in `AGENTS.md`; 5 CSS rules in `DESIGN_SYSTEM.md` §5                           | `verificar.js` 9/9; full browser group 39/39 green locally (607 s); `e2e_accesibilidad` hung with the new scroll-linked mask until its wait skipped scroll-linked animations (they never finish) |
 
 ## Configuración de Claude (inventario S1, 20 dic 2026)
 
@@ -186,6 +268,20 @@ una vez al mes o cuando se instale algo.
 
 10. ~~Search Console~~: Matías verificó el dominio el 20 dic (registro TXT en Cloudflare; no borrarlo). Sitemap enviado y aceptado el mismo día (Google descubrió 40 páginas). P19 espera 4 a 6 semanas de datos (hasta fines de enero 2027).
 11. ~~Cero con raya~~: hecho el 20 dic (Routero Mono, ver S4 punto 7).
+12. **Production on Free pauses after 7 days of low activity** (batch 2, B1). Option: move the organization to Pro (US$25/month,
+    no pausing, 250 GB egress, spend cap on by default). If you do: Supabase → organization → Billing → Pro, and **leave the
+    Spend Cap on**. While it stays on Free no bill is possible; the risk is the app switching off.
+    Alerts only you can set: Supabase → organization → Usage (check egress and database once a week; Free sends no spend alert
+    because there is no spend). Resend → Usage: the daily cap of 100 stops sign-up emails; if it gets close, upgrade the plan.
+13. **DMARC on the root** (batch 2, B2), in Cloudflare → DNS for `routerodispatch.com`: first check whether a TXT already exists
+    at `_dmarc`. If not, create TXT name `_dmarc`, value `v=DMARC1; p=none; rua=mailto:routero.support@gmail.com; adkim=r; aspf=r`.
+    In Resend → Domains check that SPF and DKIM say "Verified" (don't touch those records). After 2–4 weeks with no failures in
+    the reports, change `p=none` to `p=quarantine`. Only one SPF TXT per name. `news.` is created the day of the first campaign.
+14. **Sign in with Google or Apple** (batch 2, B3): today only email and password. Real cost if you want it: Google is free but
+    asks for a verified consent screen; Apple needs the Apple Developer account (US$99/year, which iOS needs anyway) and, if the
+    iPhone app offers Google, the store also requires Apple. Linking to an existing email account, recovery when someone loses
+    Google access, the legal texts and the return links in the native app all have to be handled. One work session plus tests.
+    Recommendation: not now; revisit when a customer asks.
 
 ## Descartado y por qué
 
@@ -195,4 +291,6 @@ una vez al mes o cuando se instale algo.
   secretos y quedó hecho en el repo, sin dependencias.
 - P16 OTP: no hay código de verificación en ningún flujo. Se vuelve a mirar solo si Matías decide un segundo factor.
 - P17 botones sociales: no hay redes. Si Matías crea perfiles, entra como detalle de S4, nunca sesión propia.
+- Batch 2: BLA (public repo, nothing to obfuscate), a standalone showreel (the finish goes into the launch video), a brand moment
+  on the site (no JS on purpose, and mobile is the limit), 20 of the 23 micro-interactions (reason for each in "Second batch").
 - P20 en su forma completa: acuerdo, brief, reporte mensual y menú de paquetes son de freelance, no de una suscripción.

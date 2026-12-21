@@ -73,14 +73,14 @@ not apply; only the sign-in screen and the CSS rules changed code.
 
 **B1, costs.** The services Routero really uses and what can happen:
 
-| Service          | Plan today                    | Surprise bill?               | What protects it                                                                                                   |
-| ---------------- | ----------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Supabase (both)  | Free (checked by API, Dec 21) | No: Free never bills overage | Past a limit it restricts instead; the app shows "Retry / Sign out" and the queue backs off (`04-sync-entidad.js`) |
-| Resend (SMTP)    | Free (100/day, 3,000/month)   | No: it stops at the cap      | Turnstile on the 4 paths that send email (sign in, sign up, forgot, resend); Supabase Auth's hourly email cap      |
-| Cloudflare Pages | Free                          | No: static sites, no Workers | —                                                                                                                  |
-| Stripe           | Off                           | Only fees on real charges    | Checkout sessions only from Edge Functions with a session                                                          |
-| Codemagic        | Free                          | No                           | Builds only by hand (`codemagic.yaml`, `events: []`)                                                               |
-| GitHub Actions   | Public repo                   | No                           | —                                                                                                                  |
+| Service           | Plan today                                 | Surprise bill?                           | What protects it                                                                                                   |
+| ----------------- | ------------------------------------------ | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Supabase (both)   | Free (checked by API, Dec 21)              | No: Free never bills overage             | Past a limit it restricts instead; the app shows "Retry / Sign out" and the queue backs off (`04-sync-entidad.js`) |
+| Gmail SMTP (Auth) | `routero.support@gmail.com` (Dec 19 notes) | No: Gmail stops sending at its daily cap | Turnstile on the 4 paths that send email (sign in, sign up, forgot, resend); Supabase Auth cap of 100 emails/hour  |
+| Cloudflare Pages  | Free                                       | No: static sites, no Workers             | —                                                                                                                  |
+| Stripe            | Off                                        | Only fees on real charges                | Checkout sessions only from Edge Functions with a session                                                          |
+| Codemagic         | Free                                       | No                                       | Builds only by hand (`codemagic.yaml`, `events: []`)                                                               |
+| GitHub Actions    | Public repo                                | No                                       | —                                                                                                                  |
 
 The 10 traps: AI model, long answers, web searches and voice: there is no AI. Maps: only links to `google.com/maps` (free, no
 key). Address autocomplete: none. Images from other sites: private bucket, no public URLs, `fotoUrl` removed Dec 20, and the CSP
@@ -98,11 +98,13 @@ use. Moving `routero-produccion` to Pro (US$25/month) avoids it; your call ("Wai
 
 **B2, domain and email.** The app split is done: `routerodispatch.com` is the site, `app.routerodispatch.com` the app (Dec 17),
 and the bare root without a session redirects. Nothing to move, no cookies to break (the session lives in `sessionStorage` on
-`app.`). Email: today there is only transactional mail (Auth through Resend) and it reaches the inbox (Dec 20). Moving it to
-`mail.` now means verifying another domain in Resend, changing the Supabase sender in both projects and re-testing delivery, to
-isolate a reputation that nothing can stain yet. **Recommendation:** leave transactional where it is; the day there is a first
-campaign, send it from `news.routerodispatch.com` with its own provider or sending domain and its own DKIM, never from the
-sign-up mail domain. What is worth doing now (your steps in "Waiting on Matías" 13): DMARC on the root.
+`app.`). Email: production's Auth mail goes out through Gmail SMTP as `routero.support@gmail.com` (project notes, Dec 19), so no
+mail is sent from `routerodispatch.com` today and there is no domain reputation to split yet. It reaches the inbox (Dec 20).
+**Recommendation:** don't build `mail.` + `news.` now. Two things, in this order: (1) DMARC on the root now (cheap, stops anyone
+spoofing `routerodispatch.com`); (2) before sign-ups grow, move Auth mail off a personal Gmail account (consumer Gmail caps daily
+sending and can flag an app sending through it) to a sending provider on **`mail.routerodispatch.com` directly**, so there is
+never a second move; marketing, when it starts, goes on `news.routerodispatch.com` with its own DKIM. Step (2) means choosing a
+provider and maybe paying, so it is yours ("Waiting on Matías" 13).
 
 **B3, micro-interactions (one by one).** Adopted or already there: indicator that slides position and width (pill, Dec 17),
 button that shrinks on press (`.btn:active`, already there; no spring bounce, which adds no information), numbers with
@@ -272,11 +274,14 @@ una vez al mes o cuando se instale algo.
     no pausing, 250 GB egress, spend cap on by default). If you do: Supabase → organization → Billing → Pro, and **leave the
     Spend Cap on**. While it stays on Free no bill is possible; the risk is the app switching off.
     Alerts only you can set: Supabase → organization → Usage (check egress and database once a week; Free sends no spend alert
-    because there is no spend). Resend → Usage: the daily cap of 100 stops sign-up emails; if it gets close, upgrade the plan.
-13. **DMARC on the root** (batch 2, B2), in Cloudflare → DNS for `routerodispatch.com`: first check whether a TXT already exists
-    at `_dmarc`. If not, create TXT name `_dmarc`, value `v=DMARC1; p=none; rua=mailto:routero.support@gmail.com; adkim=r; aspf=r`.
-    In Resend → Domains check that SPF and DKIM say "Verified" (don't touch those records). After 2–4 weeks with no failures in
-    the reports, change `p=none` to `p=quarantine`. Only one SPF TXT per name. `news.` is created the day of the first campaign.
+    because there is no spend). Gmail's daily sending cap would stop sign-up emails; see item 13 (b).
+13. **Email** (batch 2, B2). (a) Now, in Cloudflare → DNS for `routerodispatch.com`: first check whether a TXT already exists at
+    `_dmarc` and whether any SPF/DKIM records exist (if a provider is already set up there, tell Claude before changing anything).
+    If nothing sends from the domain, create TXT name `_dmarc`, value `v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s`.
+    (b) Later, before sign-ups grow: pick a sending provider for Auth mail (free tiers exist, e.g. Resend; check prices the day
+    you choose), verify `mail.routerodispatch.com` there, add its SPF/DKIM records in Cloudflare as "DNS only", and relax
+    DMARC to `p=none` with a report address for 2–4 weeks before tightening again. Claude can fill the Supabase SMTP fields and
+    run the delivery test once you say go.
 14. **Sign in with Google or Apple** (batch 2, B3): today only email and password. Real cost if you want it: Google is free but
     asks for a verified consent screen; Apple needs the Apple Developer account (US$99/year, which iOS needs anyway) and, if the
     iPhone app offers Google, the store also requires Apple. Linking to an existing email account, recovery when someone loses

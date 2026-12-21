@@ -282,16 +282,16 @@ async function clear() {
 
 /* ---------------- Pruebas ---------------- */
 var queue = [];
-function prueba(name, fn) {
+function check(name, fn) {
   queue.push([name, fn]);
 }
 var ops = A.ops;
 var existenciasServidor = function () {
   return number("select coalesce(sum(unidades),0) from public.movimientos where variante_id='" + V1 + "'");
 };
-var D1, D2, D3, vtA, vtB, pagoA; // devices: owner, seller, driver
+var D1, D2, D3, vtA, vtB, paymentTo; // devices: owner, seller, driver
 
-prueba(
+check(
   "Owner: downloads the catalog, the customer and the stock with paginated cambios_desde (pages of 2)",
   async function () {
     D1 = await A.arrancar(dispositivo(USR, "dueno", { pagina: 2, sinCompacto: true })); // this test is about cambios_desde paging
@@ -315,7 +315,7 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Offline: new customer, sale with a payment, a later payment and route are queued and applied in order on return with the server's numbers",
   async function () {
     D1.srv.desconectado = true;
@@ -334,7 +334,7 @@ prueba(
       entrega: { fecha: D1.LP.util.addDays(D1.LP.util.hoy(), 1), camionId: CAM },
     });
     vtA = r.venta;
-    pagoA = r.pago;
+    paymentTo = r.pago;
     var creditAmount = D1.D.registrarPago({ clienteId: cli.id, monto: 1000, metodo: "Zelle" });
     await A.asentar(D1);
     A.eq(
@@ -357,7 +357,7 @@ prueba(
       )
     );
     assert.equal(D1.D.venta(vtA.id).ticket, 1);
-    assert.equal(D1.D.pago(pagoA.id).recibo, "REC-00001");
+    assert.equal(D1.D.pago(paymentTo.id).recibo, "REC-00001");
     assert.equal(D1.D.pago(creditAmount.id).recibo, "REC-00002");
     assert.equal(await number("select ticket from public.ventas where id='" + vtA.id + "'"), 1);
     assert.equal(await number("select pagado_centavos from public.ventas where id='" + vtA.id + "'"), 3000);
@@ -368,7 +368,7 @@ prueba(
   }
 );
 
-prueba("A retry after a timeout: the same op_id, a single sale and a consecutive ticket", async function () {
+check("A retry after a timeout: the same op_id, a single sale and a consecutive ticket", async function () {
   D1.srv.perderRespuesta = 1;
   D1.srv.llamadas.length = 0;
   var r = A.ventaDe(D1, 1, { clienteId: C1 });
@@ -396,7 +396,7 @@ prueba("A retry after a timeout: the same op_id, a single sale and a consecutive
   );
 });
 
-prueba(
+check(
   "Salesperson (another device): receives the owner's data only once, sells and the numbers still don't repeat",
   async function () {
     D2 = await A.arrancar(dispositivo(VEND, "vendedor"));
@@ -425,7 +425,7 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Void (owner): the server reverts inventory and payments; the salesperson sees it on reading; the salesperson can't void",
   async function () {
     assert.throws(function () {
@@ -477,7 +477,7 @@ prueba(
   }
 );
 
-prueba(
+check(
   "A real conflict: two devices edit the same record; the late one ends up in conflict and can resend",
   async function () {
     var c2 = D2.D.cliente(C1);
@@ -511,7 +511,7 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Variant: the owner edits price and attributes; the salesperson receives it; the server doesn't let someone who isn't the owner edit",
   async function () {
     var p = D1.LP.util.clonar(D1.D.producto(P1)),
@@ -603,7 +603,7 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Inventory: dispatch's receipt and physical count are applied on the server and reach the owner and the salesperson without being counted twice",
   async function () {
     var DD = await A.arrancar(dispositivo(DESP, "despacho"));
@@ -670,7 +670,7 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Driver: receives the sales (lines and payments) and the customers of the stops on THEIR route and no inventory; the tombstones arrive when a stop is taken away",
   async function () {
     D3 = await A.arrancar(dispositivo(CHOF, "chofer"));
@@ -783,7 +783,7 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Truck: the owner assigns a driver from the team list; the future route goes to the new driver; the previous one receives the tombstones and the new one the sales",
   async function () {
     var list = await D1.S.choferes();
@@ -902,7 +902,7 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Dispatch collects someone else's sale offline and retries without duplicating the payment or the receipt",
   async function () {
     var cli = D2.D.guardarCliente({ nombre: "Abono de despacho", direccion: "Prueba", telefono: "" });
@@ -945,7 +945,7 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Price without a list (20261126000200): dispatch (without venta:cambiar_precio) sells a presentation without a list price; the real server marks it 'sin_lista' and the client matches; the owner receives it; 0 and a discount are refused",
   async function () {
     var np = D1.D.guardarProducto({
@@ -1068,7 +1068,7 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Bug #30: variant edited AFTER its movements; a new device (full paginated read) ends up with the server's stock",
   async function () {
     var V9 = "d0000000-0000-4000-8000-000000000009",
@@ -1117,7 +1117,7 @@ prueba(
   }
 );
 
-prueba("In the end the three devices and the server agree", async function () {
+check("In the end the three devices and the server agree", async function () {
   await D1.S.sincronizar();
   await D2.S.sincronizar();
   var tot = await number("select coalesce(sum(total_centavos),0) from public.ventas where estado='activa'");

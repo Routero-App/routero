@@ -17,7 +17,7 @@ var map = require("./groups.js");
 
 var ok = 0,
   bad = 0;
-function prueba(name, f) {
+function check(name, f) {
   try {
     f();
     ok++;
@@ -30,13 +30,13 @@ function prueba(name, f) {
 function cierto(c, m) {
   if (!c) throw new Error(m || "false condition");
 }
-function archivosDe(cmd) {
+function filesOf(cmd) {
   return cmd.split(/\s+/).filter(function (p) {
     return /\.(mts|py|js|sh)$/.test(p);
   });
 }
 
-prueba("each entry has a unique name, a known type and a command whose file exists", function () {
+check("each entry has a unique name, a known type and a command whose file exists", function () {
   var seen = {};
   map.forEach(function (e) {
     cierto(e.nombre && !seen[e.nombre], "nombre repetido o vacío: " + e.nombre);
@@ -44,19 +44,19 @@ prueba("each entry has a unique name, a known type and a command whose file exis
     cierto(["node", "navegador", "visual", "sql"].indexOf(e.tipo) >= 0, e.nombre + ": tipo desconocido " + e.tipo);
     cierto(e.cubre && e.cubre.length > 10, e.nombre + ": falta decir qué cubre");
     [e.cmd, e.cmdHumo].filter(Boolean).forEach(function (cmd) {
-      var files = archivosDe(cmd);
+      var files = filesOf(cmd);
       cierto(files.length === 1, e.nombre + ": el comando debe nombrar un archivo: " + cmd);
       cierto(fs.existsSync(path.join(REPO, files[0])), e.nombre + ": no existe " + files[0]);
     });
     if (e.cmdHumo) cierto(e.humo === true, e.nombre + ": cmdHumo sin humo");
-    if (e.cmdHumo) cierto(archivosDe(e.cmdHumo)[0] === archivosDe(e.cmd)[0], e.nombre + ": cmdHumo corre otro archivo");
+    if (e.cmdHumo) cierto(filesOf(e.cmdHumo)[0] === filesOf(e.cmd)[0], e.nombre + ": cmdHumo corre otro archivo");
   });
 });
 
-prueba("no browser walkthrough is left out of the map", function () {
+check("no browser walkthrough is left out of the map", function () {
   var inMap = {};
   map.forEach(function (e) {
-    inMap[archivosDe(e.cmd)[0]] = true;
+    inMap[filesOf(e.cmd)[0]] = true;
   });
   var missingOnes = [];
   [
@@ -71,13 +71,13 @@ prueba("no browser walkthrough is left out of the map", function () {
   cierto(!missingOnes.length, "sin clasificar en tests/groups.js: " + missingOnes.join(", "));
 });
 
-prueba("tests that rebuild out/ or dist/ are marked to run alone", function () {
+check("tests that rebuild out/ or dist/ are marked to run alone", function () {
   map
     .filter(function (e) {
-      return e.tipo === "navegador" && /^app\/tests\//.test(archivosDe(e.cmd)[0]);
+      return e.tipo === "navegador" && /^app\/tests\//.test(filesOf(e.cmd)[0]);
     })
     .forEach(function (e) {
-      var font = fs.readFileSync(path.join(REPO, archivosDe(e.cmd)[0]), "utf8");
+      var font = fs.readFileSync(path.join(REPO, filesOf(e.cmd)[0]), "utf8");
       var builds =
         /(execFileSync|spawnSync)\(\s*"node",\s*\["(build\.js|herramientas\/build-pages\.js)"/.test(font) ||
         /import \{[^}]*(ensureSite|rebuildLocal)[^}]*\} from "\.\/e2e_csp\.mts"/.test(font);
@@ -86,7 +86,7 @@ prueba("tests that rebuild out/ or dist/ are marked to run alone", function () {
     });
 });
 
-prueba("the smoke group covers what must run on every pull request", function () {
+check("the smoke group covers what must run on every pull request", function () {
   var smoke = map
     .filter(function (e) {
       return e.humo;
@@ -99,7 +99,7 @@ prueba("the smoke group covers what must run on every pull request", function ()
   });
 });
 
-prueba("CI runs the groups with the runner", function () {
+check("CI runs the groups with the runner", function () {
   var yml = fs.readFileSync(path.join(REPO, ".github/workflows/pruebas.yml"), "utf8");
   [
     "--grupo humo --solo navegador",

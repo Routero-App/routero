@@ -26,7 +26,7 @@ var generador = require("../herramientas/generate-legal.js");
 
 var ok = 0,
   bad = 0;
-function prueba(name, f) {
+function testCase(name, f) {
   try {
     f();
     ok++;
@@ -83,7 +83,7 @@ function generada(t) {
   return calculado.archivos["public/legal/" + t + ".html"]; // what the build publishes (the file on disk isn't in git)
 }
 
-prueba("what the generator computes matches the files in the repository", function () {
+testCase("what the generator computes matches the files in the repository", function () {
   var routes = Object.keys(calculado.archivos);
   igual(routes, PAGINAS.concat(["public/js/09-legal-documents.js", "legal/manifest.json"]), "archivos generados:");
   ["public/js/09-legal-documents.js", "legal/manifest.json"].forEach(function (rel) {
@@ -94,7 +94,7 @@ prueba("what the generator computes matches the files in the repository", functi
   });
 });
 
-prueba(".html pages are not in git: they are generated from TypeScript", function () {
+testCase(".html pages are not in git: they are generated from TypeScript", function () {
   var git = require("child_process").spawnSync("git", ["ls-files", "--", "public/legal"], {
     cwd: ROOT,
     encoding: "utf8",
@@ -114,7 +114,7 @@ prueba(".html pages are not in git: they are generated from TypeScript", functio
   igual(ignored.stdout.split("\n").filter(Boolean), PAGINAS, "public/legal/*.html must be in app/.gitignore:");
 });
 
-prueba("the account deletion page keeps what eliminar-cuenta.js uses", function () {
+testCase("the account deletion page keeps what eliminar-cuenta.js uses", function () {
   var p = generada("eliminar-cuenta");
   cierto(/^<!doctype html>\n<html lang="es">/.test(p), "start of the page");
   cierto(p.indexOf("<title>Eliminar mi cuenta · Routero</title>") > 0, "title");
@@ -140,7 +140,7 @@ function escapar(t) {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#x27;");
 }
-function lineaAHtml(line) {
+function lineToHtml(line) {
   return line
     .map(function (s) {
       var t = escapar(s.texto);
@@ -155,23 +155,23 @@ function lineaAHtml(line) {
 function bloquesAHtml(blocks) {
   return blocks
     .map(function (b) {
-      if (b.tipo === "titulo") return "<h" + b.nivel + ">" + lineaAHtml(b.linea) + "</h" + b.nivel + ">";
+      if (b.tipo === "titulo") return "<h" + b.nivel + ">" + lineToHtml(b.linea) + "</h" + b.nivel + ">";
       if (b.tipo === "lista")
         return (
           "<ul>" +
           b.items
             .map(function (i) {
-              return "<li>" + lineaAHtml(i) + "</li>";
+              return "<li>" + lineToHtml(i) + "</li>";
             })
             .join("") +
           "</ul>"
         );
-      return "<p>" + b.lineas.map(lineaAHtml).join("<br/>") + "</p>";
+      return "<p>" + b.lineas.map(lineToHtml).join("<br/>") + "</p>";
     })
     .join("");
 }
 
-prueba("the typed source exposes the four documents in published order", function () {
+testCase("the typed source exposes the four documents in published order", function () {
   igual(Array.from(font.TYPES), TYPES, "TIPOS:");
   igual(font.NAMES, TITULOS, "NOMBRES:");
   igual(Object.keys(LEGALES.documentos), TYPES, "LP.LEGALES.documentos:");
@@ -183,7 +183,7 @@ prueba("the typed source exposes the four documents in published order", functio
   igual(LEGALES.config, config, "LP.LEGALES.config no es legal/config.json:");
 });
 
-prueba("each page is static HTML: no scripts, no inline handlers and no external resources", function () {
+testCase("each page is static HTML: no scripts, no inline handlers and no external resources", function () {
   TYPES.forEach(function (t) {
     var page = generada(t);
     cierto(!/<script/i.test(page), t + ": lleva un <script>");
@@ -203,7 +203,7 @@ prueba("each page is static HTML: no scripts, no inline handlers and no external
   });
 });
 
-prueba("each page keeps its start, its title, the navigation and the footer with the fingerprint", function () {
+testCase("each page keeps its start, its title, the navigation and the footer with the fingerprint", function () {
   TYPES.forEach(function (t) {
     var page = generada(t),
       doc = LEGALES.documentos[t];
@@ -226,7 +226,7 @@ prueba("each page keeps its start, its title, the navigation and the footer with
   });
 });
 
-prueba("the published fingerprint is the source text's with the placeholders from legal/config.json", function () {
+testCase("the published fingerprint is the source text's with the placeholders from legal/config.json", function () {
   var manifest = JSON.parse(read("legal/manifest.json"));
   igual(
     manifest.map(function (m) {
@@ -251,7 +251,7 @@ prueba("the published fingerprint is the source text's with the placeholders fro
   });
 });
 
-prueba("a draft carries noindex and a published version does not", function () {
+testCase("a draft carries noindex and a published version does not", function () {
   var doc = LEGALES.documentos.terminos;
   var draft = font.legalPage(doc, false),
     published = font.legalPage(doc, true);
@@ -263,7 +263,7 @@ prueba("a draft carries noindex and a published version does not", function () {
   });
 });
 
-prueba("text becomes headings, paragraphs, lists and bold, with nothing arriving as markup", function () {
+testCase("text becomes headings, paragraphs, lists and bold, with nothing arriving as markup", function () {
   var N = function (t) {
     return { texto: t, formato: "normal" };
   };
@@ -324,7 +324,7 @@ prueba("text becomes headings, paragraphs, lists and bold, with nothing arriving
   });
 });
 
-prueba("a placeholder without a value stays visible in a draft and blocks publishing", function () {
+testCase("a placeholder without a value stays visible in a draft and blocks publishing", function () {
   var tmp = fs.mkdtempSync(path.join(os.tmpdir(), "routero-legal-"));
   try {
     fs.mkdirSync(path.join(tmp, "legal"));
@@ -361,7 +361,7 @@ prueba("a placeholder without a value stays visible in a draft and blocks publis
   }
 });
 
-prueba("the service worker precaches the legal pages", function () {
+testCase("the service worker precaches the legal pages", function () {
   var sw = read("public/sw.js");
   TYPES.concat(["eliminar-cuenta"]).forEach(function (t) {
     cierto(sw.indexOf('"legal/' + t + '.html"') > 0, "public/sw.js no precarga legal/" + t + ".html");

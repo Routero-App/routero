@@ -53,7 +53,7 @@ function notify(m) {
   console.warn("⚠ " + m);
 }
 
-function leerTexto(rel) {
+function readText(rel) {
   return fs.readFileSync(path.join(FONT, rel), "utf8");
 }
 function existe(rel) {
@@ -69,7 +69,7 @@ function esLocal(url) {
   return !!url && !/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(url);
 }
 // Strips ?v=123 and #something from a local path and normalizes it
-function limpiarRuta(url) {
+function cleanPath(url) {
   return decodeURIComponent(url.split(/[?#]/)[0]).replace(/^\.\//, "");
 }
 
@@ -108,16 +108,16 @@ var ESBUILD = (function () {
 // lowered, so one old browser cannot break the whole bundle (separate files used to fail one at a time). CSS: same browser era.
 var OBJETIVO = "es2019",
   OBJETIVO_CSS = ["chrome80", "edge80", "firefox78", "safari13"];
-var avisoEsbuild = false;
-function sinEsbuild() {
-  if (!avisoEsbuild)
+var esbuildNotice = false;
+function withoutEsbuild() {
+  if (!esbuildNotice)
     notify("esbuild no está instalado (cd app && npm ci): los archivos se juntan sin minificar (solo sin comentarios)");
-  avisoEsbuild = true;
+  esbuildNotice = true;
 }
 function minJS(code, name) {
   if (!ESBUILD) {
-    sinEsbuild();
-    return /^js\/vendor\//.test(name || "") ? code : sinComentarios(code);
+    withoutEsbuild();
+    return /^js\/vendor\//.test(name || "") ? code : withoutComments(code);
   }
   return ESBUILD.transformSync(code, {
     loader: "js",
@@ -129,7 +129,7 @@ function minJS(code, name) {
 }
 function minCSS(code, name) {
   if (!ESBUILD) {
-    sinEsbuild();
+    withoutEsbuild();
     return code;
   }
   return ESBUILD.transformSync(code, { loader: "css", minify: true, target: OBJETIVO_CSS, sourcefile: name }).code;
@@ -150,7 +150,7 @@ function hash(text) {
 /* Source of a script: the configuration file is replaced by the generated configuration. */
 function fuenteJS(route) {
   if (route === "js/routero-config.js") return configEntorno.textoConfigRoutero(CONFIG, ROOT);
-  return leerTexto(route);
+  return readText(route);
 }
 
 // "</script" or "<!--" inside a script would close/confuse the tag: they are escaped.
@@ -162,11 +162,11 @@ function seguroCSS(css) {
 }
 
 // Local url(...) inside the CSS → data URI (paths relative to the .css file)
-function cssEnLinea(rel) {
+function inlineCss(rel) {
   var dir = path.dirname(rel);
-  return leerTexto(rel).replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/g, function (all, q, url) {
+  return readText(rel).replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/g, function (all, q, url) {
     if (!esLocal(url)) return all;
-    var file = path.join(dir, limpiarRuta(url)).replace(/\\/g, "/");
+    var file = path.join(dir, cleanPath(url)).replace(/\\/g, "/");
     if (!existe(file)) {
       notify("CSS " + rel + " apunta a " + url + " que no existe");
       return all;
@@ -178,7 +178,7 @@ function cssEnLinea(rel) {
 /* ---------------------------------------------------------------------
    1) dist/index.html (a single file)
    --------------------------------------------------------------------- */
-function construirUnArchivo(original) {
+function buildSingleFile(original) {
   var html = original;
   var css = 0,
     js = 0,
@@ -190,7 +190,7 @@ function construirUnArchivo(original) {
     var href = attribute(label, "href");
     if (rel === "manifest") return ""; // no aplica a un archivo suelto
     if (!esLocal(href)) return label;
-    var route = limpiarRuta(href);
+    var route = cleanPath(href);
     if (!existe(route)) throw new Error("index.html enlaza " + href + " but the file does not exist");
     if (/\bstylesheet\b/.test(rel)) {
       css++;
@@ -201,7 +201,7 @@ function construirUnArchivo(original) {
         ">/* " +
         route +
         " */\n" +
-        seguroCSS(minCSS(cssEnLinea(route), route)) +
+        seguroCSS(minCSS(inlineCss(route), route)) +
         "\n</style>"
       );
     }
@@ -213,7 +213,7 @@ function construirUnArchivo(original) {
   html = html.replace(/<img\b[^>]*>/gi, function (label) {
     var src = attribute(label, "src");
     if (!esLocal(src)) return label;
-    var route = limpiarRuta(src);
+    var route = cleanPath(src);
     if (!existe(route)) {
       notify("<img> apunta a " + src + " que no existe");
       return label;
@@ -231,7 +231,7 @@ function construirUnArchivo(original) {
     if (!src) return label;
     if (!esLocal(src))
       throw new Error("index.html loads an external script (" + src + "): the app must work without internet");
-    var route = limpiarRuta(src);
+    var route = cleanPath(src);
     if (!existe(route)) throw new Error("index.html carga " + src + " but the file does not exist");
     js++;
     var pre = first ? "<script>window.LP_SIN_SW = true; window.LP_SIN_FOTOS = true;</script>\n  " : "";
@@ -241,7 +241,7 @@ function construirUnArchivo(original) {
   });
 
   // Header with version and date (after the DOCTYPE so it does not trigger "quirks mode")
-  var version = (/LP\.VERSION\s*=\s*["']([^"']+)["']/.exec(leerScriptsJuntos(original)) || [])[1] || "?";
+  var version = (/LP\.VERSION\s*=\s*["']([^"']+)["']/.exec(readBundledScripts(original)) || [])[1] || "?";
   var date = new Date().toISOString().replace("T", " ").slice(0, 16) + " UTC";
   var header =
     "<!-- La Popular · Ventas — versión " +
@@ -273,7 +273,7 @@ function construirUnArchivo(original) {
 
 // Quita los comentarios que ocupan líneas enteras (// y /* */). Fallback when esbuild is not installed (and kept for dist/index.html size).
 // Walks the real code (strings, templates and regular expressions are left untouched). Comments at the end of a code line are kept.
-function sinComentarios(js) {
+function withoutComments(js) {
   var out = "",
     i = 0,
     n = js.length,
@@ -382,10 +382,10 @@ function sinComentarios(js) {
   return out.replace(/\n{3,}/g, "\n\n");
 }
 
-function leerScriptsJuntos(html) {
+function readBundledScripts(html) {
   var t = "";
   html.replace(/<script\b[^>]*\bsrc\s*=\s*["']?([^"'\s>]+)/gi, function (_, src) {
-    if (esLocal(src) && existe(limpiarRuta(src))) t += leerTexto(limpiarRuta(src)) + "\n";
+    if (esLocal(src) && existe(cleanPath(src))) t += readText(cleanPath(src)) + "\n";
   });
   return t;
 }
@@ -401,7 +401,7 @@ var PREFIJO_NUM = /^\d+-/;
 // Name of a bundle: a group of one file keeps its own name without the order prefix (18-accessibility.js → accesibilidad);
 // a group of several in <head> is "cabecera" (index.html: preferencias + accesibilidad); any other group of several takes the
 // page's group name (index.html → app).
-function nombreGrupo(routes, pageName, ext, inHeader) {
+function groupName(routes, pageName, ext, inHeader) {
   if (routes.length === 1) return path.posix.basename(routes[0], ext).replace(PREFIJO_NUM, "");
   return inHeader ? "cabecera" : pageName;
 }
@@ -413,7 +413,7 @@ function compilarPagina(pageRel, html, pageName) {
   var files = {},
     groups = [];
   function resolve(url) {
-    return path.posix.normalize(path.posix.join(pageDir, limpiarRuta(url)));
+    return path.posix.normalize(path.posix.join(pageDir, cleanPath(url)));
   }
   function reference(sitePath) {
     return path.posix.relative(pageDir === "." ? "" : pageDir, sitePath);
@@ -449,7 +449,7 @@ function compilarPagina(pageRel, html, pageName) {
         return minJS(font, route).replace(/\s+$/, "");
       });
       var code = parts.join("\n;\n") + "\n"; // ";" between files: a file without a final semicolon cannot glue onto the next one
-      var target = "js/" + nombreGrupo(routes, pageName, ".js", inHeader) + "." + hash(code) + ".js";
+      var target = "js/" + groupName(routes, pageName, ".js", inHeader) + "." + hash(code) + ".js";
       files[target] = code;
       groups.push({ archivo: target, fuentes: routes });
       var end = /\r?\n[ \t]*$/.test(block) ? "\n" : "";
@@ -472,10 +472,10 @@ function compilarPagina(pageRel, html, pageName) {
               throw new Error(
                 pageRel + ": the stylesheet " + route + " is not in css/ (its relative url() would change)"
               );
-            return minCSS(leerTexto(route), route).replace(/\s+$/, "");
+            return minCSS(readText(route), route).replace(/\s+$/, "");
           })
           .join("\n") + "\n";
-      var target = "css/" + nombreGrupo(routes, pageName, ".css") + "." + hash(code) + ".css";
+      var target = "css/" + groupName(routes, pageName, ".css") + "." + hash(code) + ".css";
       files[target] = code;
       groups.push({ archivo: target, fuentes: routes });
       output += '<link rel="stylesheet" href="' + reference(target) + '">\n';
@@ -514,7 +514,7 @@ function referenciasHTML(pageRel, html) {
   var dir = path.posix.dirname(pageRel),
     r = [];
   html.replace(/\b(?:src|href)\s*=\s*["']([^"']+)["']/gi, function (_, u) {
-    if (esLocal(u)) r.push(path.posix.normalize(path.posix.join(dir, limpiarRuta(u))));
+    if (esLocal(u)) r.push(path.posix.normalize(path.posix.join(dir, cleanPath(u))));
     return _;
   });
   return r;
@@ -525,7 +525,7 @@ function referenciasCSS(sheetRel, css) {
   var dir = path.posix.dirname(sheetRel),
     r = [];
   css.replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/g, function (all, q, u) {
-    if (esLocal(u)) r.push(path.posix.normalize(path.posix.join(dir, limpiarRuta(u))));
+    if (esLocal(u)) r.push(path.posix.normalize(path.posix.join(dir, cleanPath(u))));
     return all;
   });
   return r;
@@ -560,11 +560,11 @@ function construirSitio(original) {
 
   page("index.html", original, "app");
   ["terminos", "privacidad", "cookies", "reembolsos"].forEach(function (k) {
-    page("legal/" + k + ".html", leerTexto("legal/" + k + ".html"), k);
+    page("legal/" + k + ".html", readText("legal/" + k + ".html"), k);
   });
-  page("legal/eliminar-cuenta.html", leerTexto("legal/eliminar-cuenta.html"), "eliminar-cuenta");
-  put("manifest.webmanifest", leerTexto("manifest.webmanifest"));
-  put("robots.txt", leerTexto("robots.txt")); // the app is not indexed: only the sales site is
+  page("legal/eliminar-cuenta.html", readText("legal/eliminar-cuenta.html"), "eliminar-cuenta");
+  put("manifest.webmanifest", readText("manifest.webmanifest"));
+  put("robots.txt", readText("robots.txt")); // the app is not indexed: only the sales site is
   listarCarpeta(FONT, "iconos", []).forEach(function (f) {
     if (!/^\./.test(path.basename(f))) put(f, fs.readFileSync(path.join(FONT, f)));
   });
@@ -575,7 +575,7 @@ function construirSitio(original) {
   }
   // The vendored supabase-js now travels inside the bundle; its license text still ships next to it.
   if (existe("js/vendor/SUPABASE-LICENSE.txt"))
-    put("js/vendor/SUPABASE-LICENSE.txt", leerTexto("js/vendor/SUPABASE-LICENSE.txt"));
+    put("js/vendor/SUPABASE-LICENSE.txt", readText("js/vendor/SUPABASE-LICENSE.txt"));
   put(".nojekyll", ""); // GitHub Pages: servir tal cual
 
   // Everything a page or the manifest asks for must exist in the site
@@ -589,9 +589,9 @@ function construirSitio(original) {
     });
   });
   try {
-    var man = JSON.parse(leerTexto("manifest.webmanifest"));
+    var man = JSON.parse(readText("manifest.webmanifest"));
     (man.icons || []).forEach(function (i) {
-      if (esLocal(i.src)) orders[limpiarRuta(i.src)] = true;
+      if (esLocal(i.src)) orders[cleanPath(i.src)] = true;
     });
   } catch (e) {
     notify("manifest.webmanifest no se pudo leer: " + e.message);
@@ -641,8 +641,8 @@ function construirSitio(original) {
   //  network anyway to sign in, so precaching it would only add ~230 KB to every first visit)
   var fromIndex = referenciasHTML("index.html", String(output["index.html"]));
   try {
-    (JSON.parse(leerTexto("manifest.webmanifest")).icons || []).forEach(function (i) {
-      if (esLocal(i.src)) fromIndex.push(limpiarRuta(i.src));
+    (JSON.parse(readText("manifest.webmanifest")).icons || []).forEach(function (i) {
+      if (esLocal(i.src)) fromIndex.push(cleanPath(i.src));
     });
   } catch (e) {
     /* avisado arriba */
@@ -655,7 +655,7 @@ function construirSitio(original) {
       })
       .sort()
   );
-  var sw = leerTexto("sw.js");
+  var sw = readText("sw.js");
   if (!/var ARCHIVOS = \[[\s\S]*?\];/.test(sw) || !/\nself\.addEventListener\(/.test(sw))
     throw new Error("sw.js: ARCHIVOS or the first addEventListener was not found");
   sw = sw
@@ -686,7 +686,7 @@ function construirSitio(original) {
 function verificarSemillaNeutra() {
   var vm = require("vm"),
     ctx = { window: {} };
-  vm.runInNewContext(leerTexto("js/00-seed-data.js"), ctx);
+  vm.runInNewContext(readText("js/00-seed-data.js"), ctx);
   var s = ctx.window.LP && ctx.window.LP.semilla,
     bad = [];
   if (!s) bad.push("no define LP.semilla");
@@ -701,7 +701,7 @@ function verificarSemillaNeutra() {
   }
   if (
     /La Popular Distribuidora|Distribuidora La Popular|thepopulardistributor|267 ?304|phillybevtax|Unregistered Wholesale/i.test(
-      leerTexto("js/00-seed-data.js")
+      readText("js/00-seed-data.js")
     )
   )
     bad.push("textos de La Popular");
@@ -725,10 +725,10 @@ function main() {
       ? "  Routero login: " + CONFIG.url
       : "  Routero login off (ROUTERO_SUPABASE_URL / ROUTERO_SUPABASE_KEY not set)"
   );
-  var original = leerTexto("index.html"); // out/index.html, rendered by Next.js
+  var original = readText("index.html"); // out/index.html, rendered by Next.js
   fs.mkdirSync(DIST, { recursive: true });
 
-  var r = construirUnArchivo(original);
+  var r = buildSingleFile(original);
   var target = path.join(DIST, "index.html");
   fs.writeFileSync(target, r.html);
   var bytes = fs.statSync(target).size;

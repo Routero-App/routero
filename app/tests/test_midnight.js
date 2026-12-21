@@ -31,9 +31,9 @@ var CASOS = {
 
 if (!process.env.LP_ZONA_PRUEBA) {
   var failures = 0;
-  Object.keys(CASOS).forEach(function (zona) {
+  Object.keys(CASOS).forEach(function (zoneName) {
     var r = cp.spawnSync(process.execPath, [__filename], {
-      env: Object.assign({}, process.env, { TZ: zona, LP_ZONA_PRUEBA: zona }),
+      env: Object.assign({}, process.env, { TZ: zoneName, LP_ZONA_PRUEBA: zoneName }),
       encoding: "utf8",
     });
     process.stdout.write(r.stdout);

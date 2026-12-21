@@ -37,7 +37,7 @@ const BRAND = /<\/?[a-z][a-z0-9-]*(?=[\s/>])|<!--|<!doctype/i;
 const API_HTML =
   /\.(innerHTML|outerHTML)\b|\binsertAdjacentHTML\b|\bdocument\s*\.\s*write(ln)?\s*\(|\bcreateContextualFragment\b|\bDOMParser\b|\bparseFromString\b/g;
 
-function archivosDeGit() {
+function gitFiles() {
   const r = cp.spawnSync("git", ["ls-files", "-z"], { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   if (r.status !== 0) throw new Error("git ls-files failed: " + r.stderr);
   return r.stdout.split("\0").filter(Boolean);
@@ -172,12 +172,12 @@ function literales(code) {
   return output;
 }
 
-function contarArchivo(esbuild, file) {
-  return contarTexto(esbuild, file, fs.readFileSync(path.join(ROOT, file), "utf8"));
+function countFile(esbuild, file) {
+  return countText(esbuild, file, fs.readFileSync(path.join(ROOT, file), "utf8"));
 }
 
 /* How many HTML-as-text uses a piece of code has; `archivo` only sets the language by its extension. */
-function contarTexto(esbuild, file, text) {
+function countText(esbuild, file, text) {
   let code;
   try {
     code = normalize(esbuild, file, text);
@@ -201,7 +201,7 @@ function medir() {
   } catch (e) {
     throw new Error("esbuild is not installed (cd app && npm ci)");
   }
-  const files = archivosDeGit();
+  const files = gitFiles();
   const htmlFiles = files.filter(function (f) {
     return EXT_HTML.test(f);
   });
@@ -211,13 +211,13 @@ function medir() {
       return CODE_EXT.test(f) && !OMITTED.test(f) && !MINIFIED.test(f) && fs.existsSync(path.join(ROOT, f));
     })
     .forEach(function (f) {
-      const n = contarArchivo(esbuild, f);
+      const n = countFile(esbuild, f);
       if (n) accounts[f] = n;
     });
   return { archivosHtml: htmlFiles, cuentas: accounts };
 }
 
-function leerLista() {
+function readList() {
   const list = JSON.parse(fs.readFileSync(LIST, "utf8"));
   Object.keys(list.archivos).forEach(function (f) {
     const e = list.archivos[f];
@@ -232,7 +232,7 @@ function leerLista() {
 /* The violations, as human-readable lines (empty = the rule holds). */
 function verificar() {
   const m = medir();
-  const list = leerLista();
+  const list = readList();
   const failures = [];
   m.archivosHtml.forEach(function (f) {
     failures.push(
@@ -292,7 +292,7 @@ if (require.main === module) {
 module.exports = {
   medir: medir,
   verificar: verificar,
-  contarTexto: contarTexto,
+  contarTexto: countText,
   EXT_HTML: EXT_HTML,
   OMITIDOS: OMITTED,
 };

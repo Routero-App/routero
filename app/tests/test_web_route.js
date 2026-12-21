@@ -12,7 +12,7 @@ var CODIGO = fs.readFileSync(path.join(__dirname, "../public/js/99-boot.js"), "u
 
 var ok = 0,
   bad = 0;
-function prueba(name, f) {
+function check(name, f) {
   try {
     f();
     ok++;
@@ -43,17 +43,17 @@ function open(url, native) {
   return changed;
 }
 
-prueba("a made-up path goes back to / and keeps the screen", function () {
+check("a made-up path goes back to / and keeps the screen", function () {
   assert.strictEqual(open("https://app.routerodispatch.com/dfhdlkhjtlhrkuyk#/ventas"), "/#/ventas");
 });
-prueba("the ?query (sign-in return) and the #screen are kept", function () {
+check("the ?query (sign-in return) and the #screen are kept", function () {
   assert.strictEqual(open("https://app.routerodispatch.com/x/y?code=abc#/plan"), "/?code=abc#/plan");
 });
-prueba("/ and /index.html are left alone", function () {
+check("/ and /index.html are left alone", function () {
   assert.strictEqual(open("https://app.routerodispatch.com/#/ventas"), null);
   assert.strictEqual(open("https://test.routero-wws.pages.dev/index.html#/inicio"), null);
 });
-prueba("a file (file://) and the store apps are left alone", function () {
+check("a file (file://) and the store apps are left alone", function () {
   assert.strictEqual(open("file:///home/x/dist/index.html#/ventas"), null);
   assert.strictEqual(open("https://localhost/otra#/ventas", true), null);
 });

@@ -92,13 +92,13 @@ class FakeProfiles extends L.FakeServer {
   }
 
   override async manejar(route: Route, req: Request): Promise<void> {
-    const ruta = req
+    const routePath = req
       .url()
       .replace(/^https:\/\/[^/]+/, "")
       .split("?")[0];
-    const fn = ruta.split("/").at(-1) as string;
+    const fn = routePath.split("/").at(-1) as string;
     if (
-      ruta.startsWith("/rest/v1/rpc/") &&
+      routePath.startsWith("/rest/v1/rpc/") &&
       ["routero_perfiles", "routero_perfil_guardar", "routero_perfil_eliminar", "routero_asignar_perfil"].includes(fn)
     ) {
       if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: L.CORS });
@@ -108,7 +108,7 @@ class FakeProfiles extends L.FakeServer {
       } catch {
         /* body is not JSON: treated as empty */
       }
-      this.llamadas.push([req.method(), ruta, body, req.url()]);
+      this.llamadas.push([req.method(), routePath, body, req.url()]);
       const ok = (d: L.Json, st = 200) =>
         route.fulfill({
           status: st,

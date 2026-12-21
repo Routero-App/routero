@@ -22,7 +22,7 @@ const C = require("./headers.js");
 const ROOT = path.join(__dirname, "..");
 
 /* <folder>/_headers as Cloudflare Pages will serve it: { existe, texto, reglas, errores, cabeceras (those of "/*") }. */
-function leerCabecerasPublicadas(folder) {
+function readPublishedHeaders(folder) {
   const f = path.join(folder || path.join(ROOT, C.CARPETA), "_headers");
   if (!fs.existsSync(f)) return { existe: false, texto: "", reglas: {}, errores: [], cabeceras: {} };
   const text = fs.readFileSync(f, "utf8"),
@@ -240,7 +240,7 @@ function revisarSitio(folder) {
   if (carriers.length && !hostPub && hosts.size === 0)
     bad.push("la configuración publicada debe llevar la URL https://<proyecto>.supabase.co");
   // The headers Cloudflare Pages will really serve: a valid _headers, identical to the source and meeting the policy
-  const pub = leerCabecerasPublicadas(folder);
+  const pub = readPublishedHeaders(folder);
   if (!pub.existe) bad.push("falta _headers (corra node herramientas/write-headers.js)");
   else {
     pub.errores.forEach((e) => bad.push("_headers: " + e));
@@ -310,7 +310,13 @@ function revisarSitio(folder) {
   return bad;
 }
 
-module.exports = { directivas, revisarCabeceras, leerCabecerasPublicadas, revisarSitio, SECRETOS: SECRETS };
+module.exports = {
+  directivas,
+  revisarCabeceras,
+  leerCabecerasPublicadas: readPublishedHeaders,
+  revisarSitio,
+  SECRETOS: SECRETS,
+};
 
 if (require.main === module) {
   const folder = path.resolve(process.argv[2] || path.join(ROOT, C.CARPETA));

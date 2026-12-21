@@ -182,7 +182,7 @@ function mundo(opts) {
   };
   return m;
 }
-async function nuevaEmpresaSinSesion(m, email) {
+async function newCompanyWithoutSession(m, email) {
   m.L.iniciar();
   await pause();
   m.nodo("#lg-crear").onclick();
@@ -197,7 +197,7 @@ async function nuevaEmpresaSinSesion(m, email) {
 async function main() {
   /* 1) New company, "Confirm email" ON: no session -> check-inbox screen with the resend action */
   var m = mundo();
-  await nuevaEmpresaSinSesion(m, "Nueva@Correo.com");
+  await newCompanyWithoutSession(m, "Nueva@Correo.com");
   assert.equal(m.registro.email, "nueva@correo.com");
   assert(m.hay("#lg-reenviar"), "the check-your-email screen offers to resend");
   assert.match(
@@ -264,7 +264,7 @@ async function main() {
   /* 2) rapid taps: one request while the first is in flight */
   m = mundo();
   m.resend = "lenta";
-  await nuevaEmpresaSinSesion(m, "rapido@x.com");
+  await newCompanyWithoutSession(m, "rapido@x.com");
   var b = m.nodo("#lg-reenviar");
   b.onclick();
   b.onclick();
@@ -279,7 +279,7 @@ async function main() {
   /* 3) rate limit */
   m = mundo();
   m.resend = "limite";
-  await nuevaEmpresaSinSesion(m, "limite@x.com");
+  await newCompanyWithoutSession(m, "limite@x.com");
   m.nodo("#lg-reenviar").onclick();
   await pause();
   assert.equal(m.error(), m.t_("login.reenvioLimite"));
@@ -291,7 +291,7 @@ async function main() {
   for (var mode of ["red", "lanza"]) {
     m = mundo();
     m.resend = mode;
-    await nuevaEmpresaSinSesion(m, "red@x.com");
+    await newCompanyWithoutSession(m, "red@x.com");
     m.nodo("#lg-reenviar").onclick();
     await pause();
     assert.equal(m.error(), m.t_("login.k"), mode);
@@ -313,7 +313,7 @@ async function main() {
   /* 5) other server errors: generic message, never the raw text */
   m = mundo();
   m.resend = "otro";
-  await nuevaEmpresaSinSesion(m, "otro@x.com");
+  await newCompanyWithoutSession(m, "otro@x.com");
   m.nodo("#lg-reenviar").onclick();
   await pause();
   assert.equal(m.error(), m.t_("login.m"));
@@ -361,7 +361,7 @@ async function main() {
 
   /* 8) English: keys exist and read as expected */
   m = mundo({ idioma: "en" });
-  await nuevaEmpresaSinSesion(m, "en@x.com");
+  await newCompanyWithoutSession(m, "en@x.com");
   assert.equal(m.nodo("#lg-reenviar").textContent, "Send the email again");
   m.nodo("#lg-reenviar").onclick();
   await pause();

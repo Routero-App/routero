@@ -7,10 +7,10 @@ var fs = require("fs"),
   path = require("path"),
   vm = require("vm");
 var ROOT = path.join(__dirname, "..");
-var leerIndex = require("./helper_page").leerIndex; // the page comes from Next: app/out/index.html
+var readIndex = require("./helper_page").leerIndex; // the page comes from Next: app/out/index.html
 var ok = 0,
   bad = 0;
-function prueba(n, f) {
+function check(n, f) {
   try {
     f();
     ok++;
@@ -33,7 +33,7 @@ function read(f) {
 
 /* A vm "browser" with the i18n core, js/02-preferences.js (LP.prefs, no session: the tab's sessionStorage), js/receipt.js and
    js/12-system-printing.js; sessionStorage is a plain object keyed as the app keys it ("routero:anon:<pref>"). */
-var CLAVE_PREF = "routero:anon:impresion";
+var PREF_KEY = "routero:anon:impresion";
 function load(saved) {
   var ls = saved || {};
   var ctx = {
@@ -124,7 +124,7 @@ function receipt(paper, cfg) {
   return { c: c, lineas: lines, pag: R.paginaSistema(lines, c, paper, { copias: c.impresion.copias }) };
 }
 
-prueba(
+check(
   "paper specs: 58 mm = 32 columns / 384 dots, 80 mm = configured 3-inch layout, Letter = configured 4-inch layout",
   function () {
     igual(R.especSistema(conf(), "58"), { papel: "58", mm: 58, carta: false, puntos: 384, cols: 32 });
@@ -139,7 +139,7 @@ prueba(
   }
 );
 
-prueba("configSistema never changes the saved configuration", function () {
+check("configSistema never changes the saved configuration", function () {
   var c = conf(),
     before = JSON.stringify(c);
   var s = R.configSistema(c, "58");
@@ -151,7 +151,7 @@ prueba("configSistema never changes the saved configuration", function () {
 });
 
 ["58", "80", "carta"].forEach(function (paper) {
-  prueba(
+  check(
     "receipt for " +
       paper +
       ": every row fits the paper's columns, print stylesheet sized to the paper, logo included, no script",
@@ -201,7 +201,7 @@ prueba("configSistema never changes the saved configuration", function () {
   );
 });
 
-prueba("58 mm is narrower than 80 mm (fewer columns, the product table still fits)", function () {
+check("58 mm is narrower than 80 mm (fewer columns, the product table still fits)", function () {
   var t58 = R.aTexto(receipt("58").lineas, 32).join("\n"),
     t80 = R.aTexto(receipt("80").lineas, 42).join("\n");
   cierto(/\$294\.00/.test(t58) && /\$294\.00/.test(t80), "line total on both papers");
@@ -212,7 +212,7 @@ prueba("58 mm is narrower than 80 mm (fewer columns, the product table still fit
   );
 });
 
-prueba("copies: N receipts separated by page breaks; logo only when the company option is on", function () {
+check("copies: N receipts separated by page breaks; logo only when the company option is on", function () {
   var r = receipt("80", conf({ copias: 3 }));
   igual(r.pag.copias, 3);
   igual((r.pag.html.match(/class="salto"/g) || []).length, 2);
@@ -221,7 +221,7 @@ prueba("copies: N receipts separated by page breaks; logo only when the company 
   cierto(receipt("80", sin).pag.html.indexOf("<img") < 0, "no logo when logoEnRecibo is off");
 });
 
-prueba("text is escaped in the injected markup", function () {
+check("text is escaped in the injected markup", function () {
   var v = JSON.parse(JSON.stringify(SALE));
   v.cliente.nombre = '<img src=x onerror="alert(1)">';
   var c = R.configSistema(conf(), "80");
@@ -229,14 +229,14 @@ prueba("text is escaped in the injected markup", function () {
   cierto(h.indexOf("<img src=x") < 0 && h.indexOf("&lt;img src=x onerror=&quot;") >= 0, h.slice(0, 200));
 });
 
-prueba("method preference: default = current behaviour (company setting), then the person's choice", function () {
+check("method preference: default = current behaviour (company setting), then the person's choice", function () {
   var x = load(),
     P = x.LP.systemPrinting;
   igual(P.preferencias(conf()), { metodo: "passprnt", papel: "80", guardado: false }, "default PassPRNT, 80 mm");
   igual(P.metodo(conf({ metodo: "navegador" })), "sistema", "old 'From the browser' setting = system printer");
   P.guardar({ metodo: "sistema", papel: "58" });
   igual(
-    JSON.parse(x.ls[CLAVE_PREF]),
+    JSON.parse(x.ls[PREF_KEY]),
     { metodo: "sistema", papel: "58" },
     "stored as the preference (no session: this tab)"
   );
@@ -245,10 +245,10 @@ prueba("method preference: default = current behaviour (company setting), then t
   igual(P.metodo(conf({ metodo: "navegador" })), "passprnt", "the person's choice wins over the company setting");
   igual(P.papel(conf()), "58", "paper kept when only the method changes");
   P.guardar({ metodo: "bluetooth", papel: "a4" });
-  igual(JSON.parse(x.ls[CLAVE_PREF]), { metodo: "passprnt", papel: "80" }, "invalid values ignored / normalised");
+  igual(JSON.parse(x.ls[PREF_KEY]), { metodo: "passprnt", papel: "80" }, "invalid values ignored / normalised");
 });
 
-prueba("method preference is per person: never part of the company config or the synced copy", function () {
+check("method preference is per person: never part of the company config or the synced copy", function () {
   var x = load({ "routero:anon:impresion": "{not json" }),
     P = x.LP.systemPrinting;
   igual(P.metodo(conf()), "passprnt", "corrupt value → default");
@@ -267,14 +267,14 @@ prueba("method preference is per person: never part of the company config or the
   );
 });
 
-prueba("outside the native app there is no printer plugin (window.print is used)", function () {
+check("outside the native app there is no printer plugin (window.print is used)", function () {
   igual(LP.systemPrinting.nativePlugin(), null);
 });
 
-prueba(
+check(
   "wiring: index.html and sw.js load js/12-system-printing.js; native app declares @capgo/capacitor-printer",
   function () {
-    var idx = leerIndex();
+    var idx = readIndex();
     cierto(
       idx.indexOf('<script src="js/12-system-printing.js"></script>') >
         idx.indexOf('<script src="js/12-printing.js"></script>'),

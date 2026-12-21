@@ -12,7 +12,7 @@ var assert = require("node:assert/strict"),
 var A = require("./helper_entity_sync.js");
 var JS = path.join(__dirname, "..", "public", "js");
 var ok = 0;
-async function prueba(name, fn) {
+async function check(name, fn) {
   await fn();
   ok++;
   console.log("✓ " + name);
@@ -66,7 +66,7 @@ function node() {
   };
   return n;
 }
-function cargarApp(language, withContainer) {
+function loadApp(language, withContainer) {
   var toasts = node(),
     ctx = {
       console: console,
@@ -101,8 +101,8 @@ function text(t) {
 }
 
 (async function () {
-  await prueba("avisoServidor: read-only subscription gets its own human message, tipo peligro (EN)", function () {
-    var a = cargarApp("en");
+  await check("avisoServidor: read-only subscription gets its own human message, tipo peligro (EN)", function () {
+    var a = loadApp("en");
     a.LP.ui.avisoServidor({
       code: "P0402",
       message: "Subscription is read-only. View, export and account deletion remain available.",
@@ -114,28 +114,28 @@ function text(t) {
     assert.match(text(t), /Read-only plan: change not saved/);
     assert.ok(!/Subscription is read-only\. View/.test(text(t)), "the raw server text is not shown");
   });
-  await prueba("avisoServidor: the same message in Spanish", function () {
-    var a = cargarApp("es");
+  await check("avisoServidor: the same message in Spanish", function () {
+    var a = loadApp("es");
     a.LP.ui.avisoServidor(new Error("Subscription is read-only. View, export and account deletion remain available."));
     assert.match(text(a.toasts.children[0]), /Plan en solo lectura/);
   });
-  await prueba("avisoServidor: any other rejection says 'Could not save to Routero: <server message>'", function () {
-    var a = cargarApp("en");
+  await check("avisoServidor: any other rejection says 'Could not save to Routero: <server message>'", function () {
+    var a = loadApp("en");
     a.LP.ui.avisoServidor({ code: "22023", message: "invalid variant" });
     assert.match(a.toasts.children[0].className, /peligro/);
     assert.equal(text(a.toasts.children[0]), "Could not save to Routero: invalid variant");
-    var b = cargarApp("es");
+    var b = loadApp("es");
     b.LP.ui.avisoServidor({ message: "variante invalida" });
     assert.equal(text(b.toasts.children[0]), "No se pudo guardar en Routero: variante invalida");
   });
-  await prueba("avisoServidor: a burst of failures shows ONE toast (same group)", function () {
-    var a = cargarApp("en");
+  await check("avisoServidor: a burst of failures shows ONE toast (same group)", function () {
+    var a = loadApp("en");
     for (var i = 0; i < 5; i++) a.LP.ui.avisoServidor({ message: "boom " + i });
     assert.equal(a.toasts.children.length, 1);
     assert.match(text(a.toasts.children[0]), /boom 4/);
   });
-  await prueba("avisoServidor: without a toast container (no page) it does nothing and does not throw", function () {
-    var a = cargarApp("en", false);
+  await check("avisoServidor: without a toast container (no page) it does nothing and does not throw", function () {
+    var a = loadApp("en", false);
     a.LP.ui.avisoServidor({ message: "x" });
     assert.equal(a.toasts.children.length, 0);
   });
@@ -236,7 +236,7 @@ function text(t) {
     await new Promise((r) => setTimeout(r, 20));
     return m;
   }
-  await prueba("subirMarca: a server error (read-only subscription) reaches avisoServidor", async function () {
+  await check("subirMarca: a server error (read-only subscription) reaches avisoServidor", async function () {
     var err = {
       code: "P0402",
       message: "Subscription is read-only. View, export and account deletion remain available.",
@@ -246,7 +246,7 @@ function text(t) {
     assert.equal(m.avisos.length, 1);
     assert.equal(m.avisos[0].code, "P0402");
   });
-  await prueba("subirMarca: a thrown network error reaches avisoServidor", async function () {
+  await check("subirMarca: a thrown network error reaches avisoServidor", async function () {
     var m = await loginWorld(() => {
       throw new Error("Failed to fetch");
     });
@@ -254,7 +254,7 @@ function text(t) {
     assert.equal(m.avisos.length, 1);
     assert.match(m.avisos[0].message, /Failed to fetch/);
   });
-  await prueba(
+  await check(
     "subirPersonalizacion: a server error reaches avisoServidor; a silent upload does not",
     async function () {
       var m = await loginWorld(() => ({ error: { code: "P0402", message: "Subscription is read-only. x" } }));
@@ -264,7 +264,7 @@ function text(t) {
       assert.equal(m.avisos.length, 1, "silent uploads (retried in the background) announce nothing");
     }
   );
-  await prueba("subirMarca: a successful upload shows nothing", async function () {
+  await check("subirMarca: a successful upload shows nothing", async function () {
     var m = await loginWorld(() => ({ data: {} }));
     await m.L.subirMarca();
     assert.equal(m.avisos.length, 0);
@@ -279,7 +279,7 @@ function text(t) {
     m.panel = el.querySelector("#eq-personas");
     return m;
   }
-  await prueba(
+  await check(
     "Team: inviting shows a toast 'Invitation created for <email>. Ask them to sign up or sign in with this email.' (no dialog, no code)",
     async function () {
       var m = await team(),
@@ -296,7 +296,7 @@ function text(t) {
       ]);
     }
   );
-  await prueba("Team: Save role / Deactivate confirm with a toast", async function () {
+  await check("Team: Save role / Deactivate confirm with a toast", async function () {
     var m = await team(),
       p = m.panel;
     function tap(attribute) {
@@ -311,26 +311,23 @@ function text(t) {
     assert.deepEqual(m.toasts, ["Done", "Done"]);
   });
 
-  await prueba(
-    "prefs: claveValida and guardar reject dotted keys in local mode (matches SQL regex)",
-    async function () {
-      var m = await loginWorld(null);
-      var P = m.L && m.ctx ? m.ctx.LP.prefs : null;
-      assert.ok(P, "LP.prefs loaded");
-      assert.equal(P.claveValida("guia_vista"), true);
-      assert.equal(P.claveValida("guia_inicio"), true);
-      assert.equal(P.claveValida("a11y"), true);
-      assert.equal(P.claveValida("guia.vista"), false);
-      assert.equal(P.claveValida(""), false);
-      P.descargar();
-      await assert.rejects(
-        () => P.guardar("guia.vista", { pos: true }),
-        (e) => e && e.code === "22023"
-      );
-    }
-  );
+  await check("prefs: claveValida and guardar reject dotted keys in local mode (matches SQL regex)", async function () {
+    var m = await loginWorld(null);
+    var P = m.L && m.ctx ? m.ctx.LP.prefs : null;
+    assert.ok(P, "LP.prefs loaded");
+    assert.equal(P.claveValida("guia_vista"), true);
+    assert.equal(P.claveValida("guia_inicio"), true);
+    assert.equal(P.claveValida("a11y"), true);
+    assert.equal(P.claveValida("guia.vista"), false);
+    assert.equal(P.claveValida(""), false);
+    P.descargar();
+    await assert.rejects(
+      () => P.guardar("guia.vista", { pos: true }),
+      (e) => e && e.code === "22023"
+    );
+  });
 
-  await prueba("prefs: server rejection uses non-blocking avisoServidor and never calls ui.avisar", async function () {
+  await check("prefs: server rejection uses non-blocking avisoServidor and never calls ui.avisar", async function () {
     var m = await loginWorld(null);
     var notifyCalls = 0;
     m.ctx.LP.ui.avisar = function () {

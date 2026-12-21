@@ -16,7 +16,7 @@ var A = require("./helper_entity_sync.js");
 var ROOT = path.join(__dirname, ".."),
   COMPANY = A.EMP;
 var queue = [];
-function prueba(n, f) {
+function check(n, f) {
   queue.push([n, f]);
 }
 var eq = A.eq;
@@ -149,7 +149,7 @@ function ops(m, entity) {
 }
 
 /* ------------------------------------------------------------------ parser ------------------------------------------------------------------ */
-prueba(
+check(
   "Parser: BOM, CRLF and lone CR; ; or tab separator from the header; comma and newline inside quotes",
   async function () {
     var m = await mundo(),
@@ -185,7 +185,7 @@ prueba(
     assert.equal(U.csvSeparator("solo"), ",");
   }
 );
-prueba(
+check(
   'Parser: a quote in the MIDDLE of a cell is literal text (Plate 12"); quotes only open at the start of a field',
   async function () {
     var m = await mundo(),
@@ -219,7 +219,7 @@ prueba(
   }
 );
 
-prueba("Parser: PHYSICAL line number of each record (blank lines and multiline quotes)", async function () {
+check("Parser: PHYSICAL line number of each record (blank lines and multiline quotes)", async function () {
   var m = await mundo(),
     U = m.U;
   var t = 'a,b\n\n1,2\n\n\n"x\ny",3\n4,5\n';
@@ -236,7 +236,7 @@ prueba("Parser: PHYSICAL line number of each record (blank lines and multiline q
   eq(U.readCSVDetailed("\n\na,b\n1,2").lineas, [3, 4], "blank lines before the header");
   assert.equal(r.error, null);
 });
-prueba(
+check(
   "Parser: an unclosed quote is an explicit error with its line; what came before is kept and the rest is not silently swallowed",
   async function () {
     var m = await mundo(),
@@ -253,7 +253,7 @@ prueba(
 );
 
 /* ------------------------------------------------------------------ plantillas ------------------------------------------------------------------ */
-prueba(
+check(
   "Template: headers for each entity, with the active custom fields, made with escribirCSV and recognized on import",
   async function () {
     var m = await mundo({
@@ -285,7 +285,7 @@ prueba(
 
 /* ------------------------------------------------------------------ clientes ------------------------------------------------------------------ */
 var CAB_C = "Name,Address,Phone,ZIP,Zone,Status,Contact,Notes\n";
-prueba(
+check(
   "Customers: skip keeps what exists; update changes only columns with data; duplicates in the file are skipped",
   async function () {
     var m = await mundo(),
@@ -343,7 +343,7 @@ prueba(
     );
   }
 );
-prueba(
+check(
   "Customers: errors per row with the file's line number and the reason; the errors CSV has the original row + line + reason",
   async function () {
     var m = await mundo(),
@@ -396,7 +396,7 @@ prueba(
     );
   }
 );
-prueba(
+check(
   "Custom fields: the number is validated and required ones only matter on create (on update, empty does not touch)",
   async function () {
     var m = await mundo({
@@ -465,7 +465,7 @@ function product(m, name, cat, vars) {
     }),
   });
 }
-prueba(
+check(
   "Products: match by sku first (even if the name changed), otherwise by name+category and size+flavor; skip vs update",
   async function () {
     var m = await mundo(),
@@ -526,7 +526,7 @@ prueba(
     );
   }
 );
-prueba("Products: invalid units and invalid price are per-row errors with their line", async function () {
+check("Products: invalid units and invalid price are per-row errors with their line", async function () {
   var m = await mundo(),
     def = m.I.defaultProducts();
   var r = await m.I.ejecutar(
@@ -548,7 +548,7 @@ prueba("Products: invalid units and invalid price are per-row errors with their 
   );
   assert.equal(r.filas[2].obj.unidades, 24);
 });
-prueba("Products: custom fields (number and required) per row", async function () {
+check("Products: custom fields (number and required) per row", async function () {
   var m = await mundo({ clientes: [], productos: [field("fprd01", "Shelf life", "numero", { requerido: true })] });
   var def = m.I.defaultProducts();
   var r = await m.I.ejecutar(
@@ -566,7 +566,7 @@ prueba("Products: custom fields (number and required) per row", async function (
 });
 
 /* ------------------------------------------------------------------ deshacer ------------------------------------------------------------------ */
-prueba(
+check(
   "Undo customers: deletes what was created (removal through the queue), restores what was updated, only the last import, and respects later edits",
   async function () {
     var m = await mundo(),
@@ -637,7 +637,7 @@ prueba(
     assert.equal(JSON.stringify(Object.assign({}, va, { actualizado: 0, remoto: 0, version: 0 })).length > 10, true);
   }
 );
-prueba(
+check(
   "Undo: a created customer that already has sales is not deleted, it is set Inactive; only the last import can be undone",
   async function () {
     var m = await mundo(),
@@ -677,7 +677,7 @@ prueba(
     );
   }
 );
-prueba(
+check(
   "Undo products: deletes the created ones and deactivates their variants through the queue, deactivates new variants of existing products and restores prices/sku",
   async function () {
     var m = await mundo(),
@@ -730,7 +730,7 @@ prueba(
     assert.ok(!m.D.producto(water.id), "the product is no longer here");
   }
 );
-prueba("Undo: only someone with the import permission (and edit permission for that entity) can", async function () {
+check("Undo: only someone with the import permission (and edit permission for that entity) can", async function () {
   var m = await mundo(),
     def = m.I.defaultCustomers();
   await m.I.ejecutar(def, entry(m, def, CAB_C + "Uno,Calle 1,215-555-0001,,,,,\n"), true);
@@ -748,7 +748,7 @@ prueba("Undo: only someone with the import permission (and edit permission for t
 });
 
 /* ------------------------------------------------------------------ lotes ------------------------------------------------------------------ */
-prueba(
+check(
   "Batches: cancelling between batches leaves what was applied undoable; each batch is ONE send to the queue, not one per row",
   async function () {
     var m = await mundo(),
@@ -783,7 +783,7 @@ prueba(
     );
   }
 );
-prueba(
+check(
   "5,000 rows: imported in batches of 500 yielding to the event loop (the screen does not freeze) and matching builds an index, not a scan per row",
   async function () {
     var m = await mundo(),
@@ -862,7 +862,7 @@ prueba(
     );
   }
 );
-prueba("Product batches: 5,000 rows (1,000 products × 5 variants), with the new variants as UUIDs", async function () {
+check("Product batches: 5,000 rows (1,000 products × 5 variants), with the new variants as UUIDs", async function () {
   var m = await mundo(),
     def = m.I.defaultProducts(),
     t = [CAB_P.trim()];
@@ -897,7 +897,7 @@ prueba("Product batches: 5,000 rows (1,000 products × 5 variants), with the new
 /* ------------------------------------------------------------------ deshacer sin conexión / con rechazo del servidor ------------------------------------------------------------------
    Nov 23 review: "undo import clears the local data before the server confirms". In Routero mode the removal is NOT a direct server call: the
    removal and its removal operation (activo=false) are written to the device in ONE transaction and travel through the normal outbox. */
-prueba(
+check(
   "Undo offline: the removal stays in the queue (same write as the local delete) and goes out with the SAME op_id when the network returns",
   async function () {
     var m = await mundo(),
@@ -943,7 +943,7 @@ prueba(
     );
   }
 );
-prueba(
+check(
   "Undo rejected by the server (42501): the removal stays 'rechazada' and visible in the sync panel; the device recovers the rows from the server",
   async function () {
     var m = await mundo(),

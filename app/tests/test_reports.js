@@ -15,7 +15,7 @@ var ok = 0;
 function eq(a, b, msg) {
   assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), b, msg);
 }
-function prueba(n, f) {
+function check(n, f) {
   f();
   ok++;
   console.log("✓ " + n);
@@ -98,7 +98,7 @@ var LP = ctx.LP,
   R = LP.reportes,
   P = LP.permisos,
   U = LP.util;
-function nuevoCaso() {
+function newCase() {
   data.ventas = [];
   data.pagos = [];
   paidCache = null;
@@ -154,7 +154,7 @@ function payment(day, amount, method, apps, o) {
   return p;
 }
 
-prueba(
+check(
   "Periods: today, week from Monday, this month, last month (also in January), reversed range and invalid range",
   function () {
     eq(JSON.parse(JSON.stringify(R.rango("hoy", HOY))), { desde: HOY, hasta: HOY });
@@ -173,7 +173,7 @@ prueba(
   }
 );
 
-prueba("Aging buckets at the edges: 7→0–7, 8→8–30, 30→8–30, 31→31–60, 60→31–60, 61→over 60", function () {
+check("Aging buckets at the edges: 7→0–7, 8→8–30, 30→8–30, 31→31–60, 60→31–60, 61→over 60", function () {
   [
     [0, 0],
     [7, 0],
@@ -186,7 +186,7 @@ prueba("Aging buckets at the edges: 7→0–7, 8→8–30, 30→8–30, 31→31�
   ].forEach(function (c) {
     assert.strictEqual(R.tramo(c[0]), c[1], c[0] + " días");
   });
-  nuevoCaso();
+  newCase();
   [7, 8, 30, 31, 60, 61].forEach(function (d, i) {
     sale(U.addDays(HOY, -d), { cli: "C" + i, total: 100 * (i + 1) });
   });
@@ -214,10 +214,10 @@ prueba("Aging buckets at the edges: 7→0–7, 8→8–30, 30→8–30, 31→31�
   assert.strictEqual(R.calcular({ hoy: HOY, verCartera: true }).cartera.tramos[0], 50);
 });
 
-prueba(
+check(
   "Local time zone: 03:30 and 04:59 UTC on Nov 10 count as Nov 9 (New York); 05:00 UTC is already the 10th",
   function () {
-    nuevoCaso();
+    newCase();
     sale(null, { iso: "2026-11-10T03:30:00.000Z", total: 100 });
     sale(null, { iso: "2026-11-10T04:59:00.000Z", total: 200 });
     sale(null, { iso: "2026-11-10T05:00:00.000Z", total: 400 });
@@ -235,10 +235,10 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Totals by day, seller, product (top 10 and rest) and customer; voided sales and quotes excluded; days without sales in the chart",
   function () {
-    nuevoCaso();
+    newCase();
     data.variantes = {};
     for (var i = 1; i <= 12; i++) data.variantes["P" + i] = { precio: 1000, costo: i === 12 ? null : 600 };
     sale("2026-11-20", {
@@ -317,8 +317,8 @@ prueba(
   }
 );
 
-prueba("Below list price: stored vs used price, catalog fallback (flagged), origin and difference", function () {
-  nuevoCaso();
+check("Below list price: stored vs used price, catalog fallback (flagged), origin and difference", function () {
+  newCase();
   data.variantes = { A: { precio: 1000 }, B: { precio: 2000 }, C: { precio: 500, sinPrecio: true } };
   sale(HOY, {
     vend: "Ana",
@@ -355,10 +355,10 @@ prueba("Below list price: stored vs used price, catalog fallback (flagged), orig
   assert.strictEqual(r.bajo.estimadas, 1);
 });
 
-prueba(
+check(
   "Below list price: a 'sin_lista' line (price set by the seller) is not confused with a manual change or a special",
   function () {
-    nuevoCaso();
+    newCase();
     data.variantes = { A: { precio: 1000 }, C: { precio: 500, sinPrecio: true } };
     sale(HOY, {
       vend: "Beto",
@@ -393,8 +393,8 @@ prueba(
   }
 );
 
-prueba("Collections by payment method: period, voided excluded, sorted by amount", function () {
-  nuevoCaso();
+check("Collections by payment method: period, voided excluded, sorted by amount", function () {
+  newCase();
   var v = sale(HOY, { total: 10000 });
   payment(HOY, 3000, "Efectivo", [{ ventaId: v.id, monto: 3000 }]);
   payment(HOY, 5000, "Zelle", [{ ventaId: v.id, monto: 5000 }]);
@@ -420,10 +420,10 @@ prueba("Collections by payment method: period, voided excluded, sorted by amount
   assert.strictEqual(LP.reportes.csvRows("cobros", r)[2][0], "Cash");
 });
 
-prueba(
+check(
   "Permissions: propias / propias_dia scope (by creadaPor, never by name), costs, balances, collections and reports module",
   function () {
-    nuevoCaso();
+    newCase();
     data.variantes = { A: { precio: 1000, costo: 400 } };
     var now = new Date(HOY + "T16:00:00").toISOString();
     var mine = sale(HOY, { por: "u-vera", vend: "Vera", lineas: [["A", 2, 1000]] });
@@ -510,8 +510,8 @@ prueba(
   }
 );
 
-prueba("CSV: translated headers, cents to text and formula cells neutralized (LP.util.escribirCSV)", function () {
-  nuevoCaso();
+check("CSV: translated headers, cents to text and formula cells neutralized (LP.util.escribirCSV)", function () {
+  newCase();
   data.variantes = {};
   sale(HOY, { cli: "X", cliNombre: '=HYPERLINK("http://x")', vend: "@Ana", lineas: [["Z", 2, 1234]] });
   var r = R.calcular({ hoy: HOY, verCostos: false });
@@ -524,8 +524,8 @@ prueba("CSV: translated headers, cents to text and formula cells neutralized (LP
   eq(R.csvRows("cartera", Object.assign({}, r, { cartera: null })), []);
 });
 
-prueba("Performance: 5,000 sales (3 lines) and 2,000 collections in a single pass, < 300 ms", function () {
-  nuevoCaso();
+check("Performance: 5,000 sales (3 lines) and 2,000 collections in a single pass, < 300 ms", function () {
+  newCase();
   data.variantes = {};
   for (var k = 0; k < 40; k++) data.variantes["S" + k] = { precio: 1500 + k * 10, costo: 900 };
   var sellers = ["Ana", "Beto", "Caro", "Dani", "Eli"],

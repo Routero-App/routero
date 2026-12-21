@@ -26,7 +26,7 @@ LP.captcha = (function () {
     e.code = "captcha_failed";
     return e;
   }
-  function cargar() {
+  function loadIt() {
     if (window.turnstile) return Promise.resolve(window.turnstile);
     if (!load)
       load = new Promise(function (ok, bad) {
@@ -84,7 +84,7 @@ LP.captcha = (function () {
     div.className = "lg-captcha";
     anchor.parentNode.insertBefore(div, anchor);
     box = div;
-    cargar().then(
+    loadIt().then(
       function (ts) {
         if (box !== div || !div.isConnected) return; // the screen changed while the script loaded
         widget = ts.render(div, {

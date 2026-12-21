@@ -13,7 +13,7 @@ var assert = require("node:assert/strict"),
 var ROOT = path.join(__dirname, "..");
 var PUB = path.join(ROOT, "public"); // the served code (js/, css/, sw.js...) lives in app/public/
 var queue = [];
-function prueba(n, f) {
+function check(n, f) {
   queue.push([n, f]);
 }
 function load(ctx, f) {
@@ -166,7 +166,7 @@ var BASE = function (o) {
   );
 };
 
-prueba("Validation: name, address, notes, types and coordinates (both or neither, in range)", function () {
+check("Validation: name, address, notes, types and coordinates (both or neither, in range)", function () {
   var B = mundo().B;
   assert.deepEqual(Object.keys(B.validar(BASE())), []);
   assert.deepEqual(Object.keys(B.validar(BASE({ nombre: " " }))), ["nombre"]);
@@ -185,7 +185,7 @@ prueba("Validation: name, address, notes, types and coordinates (both or neither
   assert.deepEqual(Object.keys(B.validar(BASE({ lat: "abc", lng: "1" }))), ["coord"]);
 });
 
-prueba(
+check(
   "Normalize: trims, leaves valid types without repeats and leaves no default on an inactive base or one of another type",
   function () {
     var B = mundo().B;
@@ -216,7 +216,7 @@ prueba(
   }
 );
 
-prueba("Defaults and a truck's effective base (a valid chosen one > the default > none)", function () {
+check("Defaults and a truck's effective base (a valid chosen one > the default > none)", function () {
   var m = mundo(),
     B = m.B;
   var a = BASE({ id: "A", nombre: "Warehouse", tipos: ["salida", "estacionamiento"], defectoSalida: true }),
@@ -247,7 +247,7 @@ prueba("Defaults and a truck's effective base (a valid chosen one > the default 
   );
 });
 
-prueba(
+check(
   "Driver's route (list): 'Depart from' on top, 'Park at' at the bottom, with address, notes and a Maps link",
   function () {
     var m = mundo();
@@ -279,7 +279,7 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Route by zone: the same cards, the departure one before the first zone and the parking one at the end",
   function () {
     var m = mundo();
@@ -297,7 +297,7 @@ prueba(
   }
 );
 
-prueba(
+check(
   "With coordinates typed by the company the link uses that point; without them, the address. The GPS is never asked for",
   function () {
     var m = mundo();
@@ -316,7 +316,7 @@ prueba(
   }
 );
 
-prueba(
+check(
   "A truck with a chosen base uses its own; another truck the default; without bases (or without a base for that type) nothing extra shows; without stops neither",
   function () {
     var m = mundo();
@@ -336,7 +336,7 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Truck pickers: only if there are bases; they offer only the active ones of the type and the default",
   function () {
     var m = mundo(),
@@ -355,7 +355,7 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Permissions: whoever has config:empresa or camiones:editar sees the Bases section (and only with the trucks module)",
   function () {
     function P(role, mods) {
@@ -389,7 +389,7 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Texts: English by default, complete Spanish with the same keys, and the company's vocabulary is used",
   function () {
     var m = mundo(),

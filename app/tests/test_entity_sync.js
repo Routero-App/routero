@@ -25,20 +25,20 @@ var eq = A.eq,
   asentar = A.asentar,
   reposo = A.reposo,
   ops = A.ops,
-  ventaDe = A.ventaDe;
+  saleOf = A.ventaDe;
 var queue = [];
-function prueba(name, fn) {
+function check(name, fn) {
   queue.push([name, fn]);
 }
-function nuevoMundo(opts) {
+function newWorld(opts) {
   opts = opts || {};
-  opts.srv = opts.srv || crearServidor();
+  opts.srv = opts.srv || createServer();
   if (opts.sinCompacto === undefined) opts.sinCompacto = true; // this fake server has no routero_sync_compacto: the full read from revision 0
   return A.nuevoMundo(opts);
 }
 
 /* ---------------- Fake server (same semantics as the v2 schema) ---------------- */
-function crearServidor() {
+function createServer() {
   var s = {
     rev: 0,
     t: {},
@@ -697,16 +697,16 @@ function crearServidor() {
 }
 
 /* ---------------- Pruebas ---------------- */
-prueba(
+check(
   "The operation stays in the in-memory queue together with the mutation and without network nothing goes out",
   async function () {
-    var m = await start(nuevoMundo());
+    var m = await start(newWorld());
     m.srv.sembrar();
     await m.S.sincronizar();
     await reposo(m);
     m.srv.desconectado = true;
     var n = m.srv.llamadas.length;
-    var r = ventaDe(m, 3, { pago: { metodo: "Efectivo", recibido: 1000 } });
+    var r = saleOf(m, 3, { pago: { metodo: "Efectivo", recibido: 1000 } });
     await reposo(m);
     var queued = ops(m);
     assert.equal(queued.length, 1);
@@ -730,9 +730,9 @@ prueba(
   }
 );
 
-prueba("Closing or reloading with an unsent sale warns; up to date it doesn't", async function () {
+check("Closing or reloading with an unsent sale warns; up to date it doesn't", async function () {
   // nothing is kept on the device: the browser's "leave this page?" warning is what stands between an unsent sale and its loss
-  var m = await start(nuevoMundo());
+  var m = await start(newWorld());
   m.srv.sembrar();
   await m.S.sincronizar();
   await reposo(m);
@@ -750,7 +750,7 @@ prueba("Closing or reloading with an unsent sale warns; up to date it doesn't", 
   }
   assert.equal(close().frenado, false, "nothing pending: closes without asking");
   m.srv.desconectado = true;
-  ventaDe(m, 2, { pago: { metodo: "Efectivo", recibido: 1000 } });
+  saleOf(m, 2, { pago: { metodo: "Efectivo", recibido: 1000 } });
   await reposo(m);
   var ev = close();
   assert.ok(ev.frenado && ev.returnValue === "", "a pending sale asks before closing");
@@ -760,10 +760,10 @@ prueba("Closing or reloading with an unsent sale warns; up to date it doesn't", 
   assert.equal(close().frenado, false, "once sent it closes without asking");
 });
 
-prueba(
+check(
   "Offline it is queued and sent in order on return; the server's ticket and receipt replace the provisional ones",
   async function () {
-    var m = await start(nuevoMundo());
+    var m = await start(newWorld());
     m.srv.sembrar();
     await m.S.sincronizar();
     await reposo(m);
@@ -778,7 +778,7 @@ prueba(
       zona: "",
     });
     assert.match(cli.id, /^[0-9a-f-]{36}$/, "cliente nuevo con UUID");
-    var r = ventaDe(m, 2, { clienteId: cli.id, pago: { metodo: "Efectivo", recibido: 1000 } });
+    var r = saleOf(m, 2, { clienteId: cli.id, pago: { metodo: "Efectivo", recibido: 1000 } });
     assert.match(r.venta.id, /^[0-9a-f-]{36}$/);
     assert.ok(r.venta.ticketProvisional && r.pago.reciboProvisional);
     var prov = r.venta.ticket;
@@ -825,14 +825,14 @@ prueba(
   }
 );
 
-prueba("A retry after a timeout reuses the op_id and doesn't duplicate", async function () {
-  var m = await start(nuevoMundo());
+check("A retry after a timeout reuses the op_id and doesn't duplicate", async function () {
+  var m = await start(newWorld());
   m.srv.sembrar();
   await m.S.sincronizar();
   await reposo(m);
   m.srv.perderRespuesta = 1;
   m.srv.llamadas.length = 0;
-  var r = ventaDe(m, 1, { pago: { metodo: "Efectivo", recibido: 100 } });
+  var r = saleOf(m, 1, { pago: { metodo: "Efectivo", recibido: 100 } });
   await asentar(m); // the server applied it, but the client didn't see the answer: retried
   var now = Date.now,
     advance = 0; // a timeout slows the cycles (backoff): the wait is let pass
@@ -858,16 +858,16 @@ prueba("A retry after a timeout reuses the op_id and doesn't duplicate", async f
   assert.equal(m.D.venta(r.venta.id).ticket, 1);
 });
 
-prueba(
+check(
   "Dependencies: the payment waits for its sale; what is independent goes on; a refusal stays in view",
   async function () {
-    var m = await start(nuevoMundo());
+    var m = await start(newWorld());
     m.srv.sembrar();
     await m.S.sincronizar();
     await reposo(m);
     m.srv.rechazos.venta = "variante invalida";
     m.srv.desconectado = true;
-    var r = ventaDe(m, 2);
+    var r = saleOf(m, 2);
     var creditAmount = m.D.registrarPago({ clienteId: C1, monto: 300, metodo: "Efectivo" });
     var c = m.D.cliente(C1);
     c.telefono = "215-555-0999";
@@ -909,10 +909,10 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Conflict: it is kept for reconciling, doesn't overwrite what is local and what is independent goes on",
   async function () {
-    var m = await start(nuevoMundo());
+    var m = await start(newWorld());
     m.srv.sembrar();
     await m.S.sincronizar();
     await reposo(m);
@@ -963,8 +963,8 @@ prueba(
   }
 );
 
-prueba("Conflict: 'use Routero's' discards what is local and applies the server's row", async function () {
-  var m = await start(nuevoMundo());
+check("Conflict: 'use Routero's' discards what is local and applies the server's row", async function () {
+  var m = await start(newWorld());
   m.srv.sembrar();
   await m.S.sincronizar();
   await reposo(m);
@@ -986,141 +986,138 @@ prueba("Conflict: 'use Routero's' discards what is local and applies the server'
   assert.equal(m.D.cliente(C1).version, 4);
 });
 
-prueba(
-  "Read: pagination with a persisted cursor, others' changes, tombstones and an invalid cursor",
-  async function () {
-    var srv = crearServidor();
-    srv.tope = 2;
-    srv.sembrar();
-    var m = await start(nuevoMundo({ srv: srv }));
-    await reposo(m);
-    var cursor = function () {
-      return m.D.cola().cursores[COMPANY + "|" + USR];
-    };
-    assert.equal(cursor(), srv.rev, "the cursor ended at the last revision");
-    assert.ok(
-      srv.llamadas.filter(function (l) {
-        return l.nombre === "routero_cambios_desde";
-      }).length >= 3,
-      "it was requested in pages"
-    );
-    assert.equal(m.D.productos().length, 1);
-    assert.equal(m.D.variante(V2).variante.precio, 1200);
-    assert.equal(m.D.variante(V1).variante.existencias, 100);
-    assert.equal(m.D.cliente(C1).nombre, "Tienda Uno");
-    assert.equal(
-      m.D.config().camiones.filter(function (x) {
-        return x.id === CAM;
-      })[0].choferId,
-      CHO
-    );
-    // changes from another device: a sale with a collection by another person
-    var other = "e1000000-0000-4000-8000-000000000009",
-      line = "1a000000-0000-4000-8000-000000000009",
-      page = "a2000000-0000-4000-8000-000000000009";
-    srv
-      .cliente()
-      .rpc("routero_venta_confirmar", {
-        p_empresa: COMPANY,
-        p_op: randomUUID(),
-        p_venta: {
-          id: other,
-          cliente_id: C1,
-          lineas: [
-            { id: line, variante_id: V1, cantidad: 4, precio_centavos: 1000, datos: { descripcion: "Coca 12 oz" } },
-          ],
-          datos: { vendedor: "Otro", cliente: { nombre: "Tienda Uno" } },
-          pago: { id: page, monto_centavos: 1500, datos: { metodo: "Zelle" } },
-        },
-      })
-      .abortSignal();
-    await m.S.sincronizar();
-    var v = m.D.venta(other);
-    assert.ok(
-      v &&
-        v.origen === "servidor" &&
-        v.ticket === 1 &&
-        v.total === 4000 &&
-        v.lineas.length === 1 &&
-        v.lineas[0].cajas === 4,
-      JSON.stringify(v)
-    );
-    assert.equal(m.D.pago(page).recibo, "REC-00001");
-    assert.equal(m.D.pago(page).metodo, "Zelle");
-    assert.equal(m.D.salePaid(other), 1500);
-    assert.equal(m.D.variante(V1).variante.existencias, 96, "the inventory of someone else's sale is deducted once");
-    await m.S.sincronizar();
-    await m.S.sincronizar();
-    assert.equal(m.D.variante(V1).variante.existencias, 96, "reading again doesn't count it again");
-    assert.equal(m.D.ventas().length, 1);
-    assert.equal(m.D.pagos().length, 1);
-    // tombstones: a route with a stop that's later removed
-    var cola0 = m.D.cola();
-    await srv
-      .cliente()
-      .rpc("routero_ruta_guardar", {
-        p_empresa: COMPANY,
-        p_op: randomUUID(),
-        p_version: 0,
-        p_ruta: {
-          id: "10000000-0000-4000-8000-000000000001",
-          camion_id: CAM,
-          chofer_id: CHO,
-          fecha: "2026-11-19",
-          paradas: [{ id: "20000000-0000-4000-8000-000000000001", venta_id: other }],
-        },
-      })
-      .abortSignal();
-    await m.S.sincronizar();
-    assert.equal(m.D.venta(other).entrega.paradaId, "20000000-0000-4000-8000-000000000001");
-    assert.equal(m.D.venta(other).entrega.camionId, CAM);
-    assert.equal(m.D.venta(other).entrega.fecha, "2026-11-19");
-    await srv
-      .cliente()
-      .rpc("routero_ruta_guardar", {
-        p_empresa: COMPANY,
-        p_op: randomUUID(),
-        p_version: 1,
-        p_ruta: {
-          id: "10000000-0000-4000-8000-000000000001",
-          camion_id: CAM,
-          chofer_id: CHO,
-          fecha: "2026-11-19",
-          paradas: [],
-        },
-      })
-      .abortSignal();
-    await m.S.sincronizar();
-    assert.ok(!m.D.venta(other).entrega.paradaId, "the stop's removal was applied");
-    assert.ok(!cola0.paradas["20000000-0000-4000-8000-000000000001"]);
-    // cursor ahead of the server: downloaded again keeping the queue
-    cola0.cursores[COMPANY + "|" + USR] = srv.rev + 50;
-    var n = srv.llamadas.length;
-    srv.desconectado = true;
-    ventaDe(m, 1);
-    await reposo(m);
-    srv.desconectado = false;
-    await m.S.sincronizar();
-    assert.equal(cursor(), srv.rev);
-    assert.ok(
-      srv.llamadas.slice(n).some(function (l) {
-        return l.nombre === "routero_cambios_desde" && l.args.p_revision === 0;
-      }),
-      "it restarted from 0"
-    );
-    assert.equal(m.D.ventas().length, 2, "the queue and what is local were kept");
-    assert.equal(m.D.variante(V1).variante.existencias, 95);
-  }
-);
+check("Read: pagination with a persisted cursor, others' changes, tombstones and an invalid cursor", async function () {
+  var srv = createServer();
+  srv.tope = 2;
+  srv.sembrar();
+  var m = await start(newWorld({ srv: srv }));
+  await reposo(m);
+  var cursor = function () {
+    return m.D.cola().cursores[COMPANY + "|" + USR];
+  };
+  assert.equal(cursor(), srv.rev, "the cursor ended at the last revision");
+  assert.ok(
+    srv.llamadas.filter(function (l) {
+      return l.nombre === "routero_cambios_desde";
+    }).length >= 3,
+    "it was requested in pages"
+  );
+  assert.equal(m.D.productos().length, 1);
+  assert.equal(m.D.variante(V2).variante.precio, 1200);
+  assert.equal(m.D.variante(V1).variante.existencias, 100);
+  assert.equal(m.D.cliente(C1).nombre, "Tienda Uno");
+  assert.equal(
+    m.D.config().camiones.filter(function (x) {
+      return x.id === CAM;
+    })[0].choferId,
+    CHO
+  );
+  // changes from another device: a sale with a collection by another person
+  var other = "e1000000-0000-4000-8000-000000000009",
+    line = "1a000000-0000-4000-8000-000000000009",
+    page = "a2000000-0000-4000-8000-000000000009";
+  srv
+    .cliente()
+    .rpc("routero_venta_confirmar", {
+      p_empresa: COMPANY,
+      p_op: randomUUID(),
+      p_venta: {
+        id: other,
+        cliente_id: C1,
+        lineas: [
+          { id: line, variante_id: V1, cantidad: 4, precio_centavos: 1000, datos: { descripcion: "Coca 12 oz" } },
+        ],
+        datos: { vendedor: "Otro", cliente: { nombre: "Tienda Uno" } },
+        pago: { id: page, monto_centavos: 1500, datos: { metodo: "Zelle" } },
+      },
+    })
+    .abortSignal();
+  await m.S.sincronizar();
+  var v = m.D.venta(other);
+  assert.ok(
+    v &&
+      v.origen === "servidor" &&
+      v.ticket === 1 &&
+      v.total === 4000 &&
+      v.lineas.length === 1 &&
+      v.lineas[0].cajas === 4,
+    JSON.stringify(v)
+  );
+  assert.equal(m.D.pago(page).recibo, "REC-00001");
+  assert.equal(m.D.pago(page).metodo, "Zelle");
+  assert.equal(m.D.salePaid(other), 1500);
+  assert.equal(m.D.variante(V1).variante.existencias, 96, "the inventory of someone else's sale is deducted once");
+  await m.S.sincronizar();
+  await m.S.sincronizar();
+  assert.equal(m.D.variante(V1).variante.existencias, 96, "reading again doesn't count it again");
+  assert.equal(m.D.ventas().length, 1);
+  assert.equal(m.D.pagos().length, 1);
+  // tombstones: a route with a stop that's later removed
+  var cola0 = m.D.cola();
+  await srv
+    .cliente()
+    .rpc("routero_ruta_guardar", {
+      p_empresa: COMPANY,
+      p_op: randomUUID(),
+      p_version: 0,
+      p_ruta: {
+        id: "10000000-0000-4000-8000-000000000001",
+        camion_id: CAM,
+        chofer_id: CHO,
+        fecha: "2026-11-19",
+        paradas: [{ id: "20000000-0000-4000-8000-000000000001", venta_id: other }],
+      },
+    })
+    .abortSignal();
+  await m.S.sincronizar();
+  assert.equal(m.D.venta(other).entrega.paradaId, "20000000-0000-4000-8000-000000000001");
+  assert.equal(m.D.venta(other).entrega.camionId, CAM);
+  assert.equal(m.D.venta(other).entrega.fecha, "2026-11-19");
+  await srv
+    .cliente()
+    .rpc("routero_ruta_guardar", {
+      p_empresa: COMPANY,
+      p_op: randomUUID(),
+      p_version: 1,
+      p_ruta: {
+        id: "10000000-0000-4000-8000-000000000001",
+        camion_id: CAM,
+        chofer_id: CHO,
+        fecha: "2026-11-19",
+        paradas: [],
+      },
+    })
+    .abortSignal();
+  await m.S.sincronizar();
+  assert.ok(!m.D.venta(other).entrega.paradaId, "the stop's removal was applied");
+  assert.ok(!cola0.paradas["20000000-0000-4000-8000-000000000001"]);
+  // cursor ahead of the server: downloaded again keeping the queue
+  cola0.cursores[COMPANY + "|" + USR] = srv.rev + 50;
+  var n = srv.llamadas.length;
+  srv.desconectado = true;
+  saleOf(m, 1);
+  await reposo(m);
+  srv.desconectado = false;
+  await m.S.sincronizar();
+  assert.equal(cursor(), srv.rev);
+  assert.ok(
+    srv.llamadas.slice(n).some(function (l) {
+      return l.nombre === "routero_cambios_desde" && l.args.p_revision === 0;
+    }),
+    "it restarted from 0"
+  );
+  assert.equal(m.D.ventas().length, 2, "the queue and what is local were kept");
+  assert.equal(m.D.variante(V1).variante.existencias, 95);
+});
 
-prueba(
+check(
   "A new device receives sales whose header was updated later (later payments): lines and payments are not lost",
   async function () {
-    var srv = crearServidor();
+    var srv = createServer();
     srv.sembrar();
-    var a = await start(nuevoMundo({ srv: srv }));
+    var a = await start(newWorld({ srv: srv }));
     await reposo(a);
-    var r = ventaDe(a, 2, { pago: { metodo: "Efectivo", recibido: 500 } });
+    var r = saleOf(a, 2, { pago: { metodo: "Efectivo", recibido: 500 } });
     await asentar(a);
     var p2 = a.D.registrarPago({ clienteId: C1, monto: 300, metodo: "Zelle" });
     await asentar(a);
@@ -1134,7 +1131,7 @@ prueba(
         ),
       "the header ended up with the newest revision"
     );
-    var b = await start(nuevoMundo({ srv: srv, pagina: 3 }));
+    var b = await start(newWorld({ srv: srv, pagina: 3 }));
     await reposo(b);
     var v = b.D.venta(r.venta.id);
     assert.equal(v.lineas.length, 1);
@@ -1147,16 +1144,16 @@ prueba(
   }
 );
 
-prueba(
+check(
   "A customer from before (CL-0000): receives its UUID once, its creation goes first and the sale depends on it",
   async function () {
-    var m = await start(nuevoMundo());
+    var m = await start(newWorld());
     m.srv.sembrar();
     await m.S.sincronizar();
     await reposo(m);
     m.srv.desconectado = true;
-    var r1 = ventaDe(m, 1, { clienteId: "CL-0000" }),
-      r2 = ventaDe(m, 1, { clienteId: "CL-0000" });
+    var r1 = saleOf(m, 1, { clienteId: "CL-0000" }),
+      r2 = saleOf(m, 1, { clienteId: "CL-0000" });
     await asentar(m);
     eq(
       ops(m).map(function (o) {
@@ -1189,10 +1186,10 @@ prueba(
   }
 );
 
-prueba(
+check(
   "New product and presentation: the product's creation, the variant's (price, cost, attributes) and the sale that uses it travel in order",
   async function () {
-    var m = await start(nuevoMundo());
+    var m = await start(newWorld());
     m.srv.sembrar();
     await m.S.sincronizar();
     await reposo(m);
@@ -1266,10 +1263,10 @@ prueba(
   }
 );
 
-prueba(
+check(
   "A product from before (without a UUID): stays only local, in view, and so does its sale; no operation and no loss",
   async function () {
-    var m = await start(nuevoMundo());
+    var m = await start(newWorld());
     m.srv.sembrar();
     await m.S.sincronizar();
     await reposo(m);
@@ -1298,14 +1295,14 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Edit a presentation's price and attributes: only what changed travels, the other device receives it and a clash is left to reconcile",
   async function () {
-    var srv = crearServidor();
+    var srv = createServer();
     srv.sembrar();
-    var a = await start(nuevoMundo({ srv: srv }));
+    var a = await start(newWorld({ srv: srv }));
     await reposo(a);
-    var b = await start(nuevoMundo({ srv: srv }));
+    var b = await start(newWorld({ srv: srv }));
     await reposo(b);
     var p = a.LP.util.clonar(a.D.producto(P1)),
       v = p.variantes.filter(function (x) {
@@ -1381,13 +1378,13 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Whoever isn't the owner doesn't edit presentations in Routero (it stays only local, in view); dispatch does move inventory and the salesperson doesn't",
   async function () {
-    var srv = crearServidor();
+    var srv = createServer();
     srv.sembrar();
     var d = await start(
-      nuevoMundo({
+      newWorld({
         srv: srv,
         sesion: {
           rol: "despacho",
@@ -1421,7 +1418,7 @@ prueba(
       1
     );
     var v = await start(
-      nuevoMundo({
+      newWorld({
         srv: srv,
         sesion: {
           rol: "vendedor",
@@ -1447,14 +1444,14 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Inventory: receipt and physical count travel as movements with the same id; stock is not counted twice and the other device matches",
   async function () {
-    var srv = crearServidor();
+    var srv = createServer();
     srv.sembrar();
-    var a = await start(nuevoMundo({ srv: srv }));
+    var a = await start(newWorld({ srv: srv }));
     await reposo(a);
-    var b = await start(nuevoMundo({ srv: srv }));
+    var b = await start(newWorld({ srv: srv }));
     await reposo(b);
     assert.equal(a.D.variante(V1).variante.existencias, 100);
     srv.desconectado = true;
@@ -1555,10 +1552,10 @@ prueba(
   }
 );
 
-prueba(
+check(
   "A receipt on a new presentation waits for its creation; with a new cost the variant change goes out too",
   async function () {
-    var m = await start(nuevoMundo());
+    var m = await start(newWorld());
     m.srv.sembrar();
     await m.S.sincronizar();
     await reposo(m);
@@ -1606,15 +1603,15 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Trucks: creation with a UUID, driver chosen from the team list, a future route goes to the new driver and the removal propagates",
   async function () {
-    var srv = crearServidor();
+    var srv = createServer();
     srv.sembrar();
     srv.choferes.push({ usuario_id: "a0000000-0000-4000-8000-0000000000c6", correo: "chofer2@x.com" });
-    var a = await start(nuevoMundo({ srv: srv }));
+    var a = await start(newWorld({ srv: srv }));
     await reposo(a);
-    var b = await start(nuevoMundo({ srv: srv }));
+    var b = await start(newWorld({ srv: srv }));
     await reposo(b);
     var list = await a.S.choferes();
     eq(
@@ -1633,7 +1630,7 @@ prueba(
     srv.desconectado = false; // offline: the last list
     // a future route of the truck with its current driver
     var date = a.LP.util.addDays(a.LP.util.hoy(), 3);
-    var r = ventaDe(a, 1, { entrega: { fecha: date, camionId: CAM } });
+    var r = saleOf(a, 1, { entrega: { fecha: date, camionId: CAM } });
     await asentar(a);
     var routeId = Object.keys(srv.t.rutas)[0];
     assert.equal(srv.t.rutas[routeId].chofer_id, CHO);
@@ -1696,7 +1693,7 @@ prueba(
       0,
       "it isn't uploaded until it is activated"
     );
-    var v2 = ventaDe(a, 1, { entrega: { fecha: date, camionId: "CAM-1" } });
+    var v2 = saleOf(a, 1, { entrega: { fecha: date, camionId: "CAM-1" } });
     await asentar(a);
     var newId = a.D.nuevoId("CAM-");
     assert.ok(a.D.renameTruck("CAM-1", newId));
@@ -1727,7 +1724,7 @@ prueba(
     );
     // dispatch can assign a driver; the seller generates no truck operations
     var seller = await start(
-      nuevoMundo({
+      newWorld({
         srv: srv,
         sesion: {
           rol: "vendedor",
@@ -1753,10 +1750,10 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Driver: receives the sales (with lines and payments) and the customers of the stops on THEIR route, nothing more, and the tombstones when a stop is taken away",
   async function () {
-    var srv = crearServidor();
+    var srv = createServer();
     srv.sembrar();
     var CHO2 = "a0000000-0000-4000-8000-0000000000c6",
       C2 = "c0000000-0000-4000-8000-000000000002";
@@ -1764,16 +1761,16 @@ prueba(
       version: 1,
       datos: { nombre: "Tienda Dos", direccion: "Calle 2", telefono: "2155550102" },
     });
-    var d = await start(nuevoMundo({ srv: srv }));
+    var d = await start(newWorld({ srv: srv }));
     await reposo(d);
     var date = d.LP.util.addDays(d.LP.util.hoy(), 2);
-    var v1 = ventaDe(d, 2, {
+    var v1 = saleOf(d, 2, {
       clienteId: C1,
       pago: { metodo: "Efectivo", recibido: 700 },
       entrega: { fecha: date, camionId: CAM },
     });
-    var v2 = ventaDe(d, 1, { clienteId: C2, entrega: { fecha: date, camionId: CAM } });
-    var v3 = ventaDe(d, 1, { clienteId: C2, entrega: { fecha: date, camionId: "" } }); // no route: the driver doesn't see it
+    var v2 = saleOf(d, 1, { clienteId: C2, entrega: { fecha: date, camionId: CAM } });
+    var v3 = saleOf(d, 1, { clienteId: C2, entrega: { fecha: date, camionId: "" } }); // no route: the driver doesn't see it
     await asentar(d);
     await d.S.sincronizar();
     assert.equal(
@@ -1786,7 +1783,7 @@ prueba(
       )
     );
     var c = await start(
-      nuevoMundo({
+      newWorld({
         srv: srv,
         sesion: {
           rol: "chofer",
@@ -1935,13 +1932,13 @@ prueba(
   }
 );
 
-prueba("A payment split across two tickets generates one payment per ticket and server receipts", async function () {
-  var m = await start(nuevoMundo());
+check("A payment split across two tickets generates one payment per ticket and server receipts", async function () {
+  var m = await start(newWorld());
   m.srv.sembrar();
   await m.S.sincronizar();
   await reposo(m);
-  var a = ventaDe(m, 1),
-    b = ventaDe(m, 2); // 1000 and 2000
+  var a = saleOf(m, 1),
+    b = saleOf(m, 2); // 1000 and 2000
   await m.S.sincronizar();
   m.srv.desconectado = true; // to see the queue before it goes out
   var p = m.D.registrarPago({ clienteId: C1, monto: 2500, metodo: "Zelle" });
@@ -1967,16 +1964,16 @@ prueba("A payment split across two tickets generates one payment per ticket and 
   assert.equal(m.srv.t.ventas[a.venta.id].pagado_centavos + m.srv.t.ventas[b.venta.id].pagado_centavos, 2500);
 });
 
-prueba(
+check(
   "Signed in, a payment larger than the tickets' balance is refused: the server keeps no customer credit",
   async function () {
     // tester, Dec 18: $100 against a $50 ticket with "leave $50 as credit" showed $100 until the sync; after a reload the
     // receipt said $50 and the credit was gone, because only the amounts applied to tickets reach the server
-    var m = await start(nuevoMundo());
+    var m = await start(newWorld());
     m.srv.sembrar();
     await m.S.sincronizar();
     await reposo(m);
-    ventaDe(m, 1);
+    saleOf(m, 1);
     await m.S.sincronizar();
     var balance = m.D.saldoCliente(C1);
     assert.ok(balance > 0);
@@ -1997,14 +1994,14 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Void: asks for a reason, waits for the sale, the server reverts and the inventory isn't counted twice",
   async function () {
-    var m = await start(nuevoMundo());
+    var m = await start(newWorld());
     m.srv.sembrar();
     await m.S.sincronizar();
     await reposo(m);
-    var r = ventaDe(m, 3, { pago: { metodo: "Efectivo", recibido: 1000 } });
+    var r = saleOf(m, 3, { pago: { metodo: "Efectivo", recibido: 1000 } });
     assert.equal(m.D.variante(V1).variante.existencias, 97);
     await m.S.sincronizar();
     await m.S.sincronizar();
@@ -2035,14 +2032,14 @@ prueba(
   }
 );
 
-prueba("Routes: one route per truck and day, it waits for the sales and unsent edits are merged", async function () {
-  var m = await start(nuevoMundo());
+check("Routes: one route per truck and day, it waits for the sales and unsent edits are merged", async function () {
+  var m = await start(newWorld());
   m.srv.sembrar();
   await m.S.sincronizar();
   await reposo(m);
   m.srv.desconectado = true;
-  var a = ventaDe(m, 1, { entrega: { fecha: "2026-11-19", camionId: CAM } }),
-    b = ventaDe(m, 1, { entrega: { fecha: "2026-11-19", camionId: CAM } });
+  var a = saleOf(m, 1, { entrega: { fecha: "2026-11-19", camionId: CAM } }),
+    b = saleOf(m, 1, { entrega: { fecha: "2026-11-19", camionId: CAM } });
   await asentar(m);
   var saleOp = function (v) {
     return ops(m).filter(function (o) {
@@ -2155,8 +2152,8 @@ prueba("Routes: one route per truck and day, it waits for the sales and unsent e
   assert.equal(rc.servidor.version, 5);
 });
 
-prueba("Local mode untouched: without a Routero session there is no queue, no UUIDs and no calls", async function () {
-  var m = await start(nuevoMundo({ loginInactivo: true, sesion: null }));
+check("Local mode untouched: without a Routero session there is no queue, no UUIDs and no calls", async function () {
+  var m = await start(newWorld({ loginInactivo: true, sesion: null }));
   assert.equal(m.S.activo(), false);
   m.srv.sembrar();
   var cli = m.D.guardarCliente({ nombre: "Local", direccion: "x", telefono: "", preciosEspeciales: {} });
@@ -2189,13 +2186,13 @@ prueba("Local mode untouched: without a Routero session there is no queue, no UU
   assert.equal(m.D.guardarCliente({ id: cli.id, nombre: "Local 2" }).nombre, "Local 2");
 });
 
-prueba("Another company or account on the same device: operations are not mixed or resent", async function () {
-  var m = await start(nuevoMundo());
+check("Another company or account on the same device: operations are not mixed or resent", async function () {
+  var m = await start(newWorld());
   m.srv.sembrar();
   await m.S.sincronizar();
   await reposo(m);
   m.srv.desconectado = true;
-  ventaDe(m, 1);
+  saleOf(m, 1);
   await asentar(m);
   m.srv.desconectado = false;
   assert.equal(ops(m)[0].empresa_id, COMPANY);
@@ -2234,8 +2231,8 @@ prueba("Another company or account on the same device: operations are not mixed 
   assert.equal(ops(m).length, before);
 });
 
-prueba("Triggers: Realtime and reconnection call sync; there is no interval (no polling)", async function () {
-  var m = await start(nuevoMundo());
+check("Triggers: Realtime and reconnection call sync; there is no interval (no polling)", async function () {
+  var m = await start(newWorld());
   m.srv.sembrar();
   await m.S.sincronizar();
   await reposo(m);
@@ -2263,8 +2260,8 @@ prueba("Triggers: Realtime and reconnection call sync; there is no interval (no 
   assert.equal(m.intervalos.length, 0, "no setInterval: updates arrive by events");
 });
 
-prueba("Missing session: it neither sends nor refuses the queue; on signing in it keeps the op_id", async function () {
-  var m = await start(nuevoMundo());
+check("Missing session: it neither sends nor refuses the queue; on signing in it keeps the op_id", async function () {
+  var m = await start(newWorld());
   m.srv.desconectado = true;
   m.D.guardarCliente({ nombre: "Pendiente", direccion: "Av 1" });
   await asentar(m);
@@ -2291,9 +2288,9 @@ prueba("Missing session: it neither sends nor refuses the queue; on signing in i
   assert.equal(ops(m).length, 0);
 });
 
-prueba("42501 without a session and 401 revoked don't turn the change into a final refusal", async function () {
+check("42501 without a session and 401 revoked don't turn the change into a final refusal", async function () {
   for (var state of [403, 401]) {
-    var m = await start(nuevoMundo()),
+    var m = await start(newWorld()),
       sb = m.LP.login.cliente(),
       rpcOriginal = sb.rpc,
       lost = false,
@@ -2326,8 +2323,8 @@ prueba("42501 without a session and 401 revoked don't turn the change into a fin
   }
 });
 
-prueba("A refused photo doesn't block an independent change and 42501 with a session is a refusal", async function () {
-  var m = await start(nuevoMundo());
+check("A refused photo doesn't block an independent change and 42501 with a session is a refusal", async function () {
+  var m = await start(newWorld());
   m.srv.desconectado = true;
   m.D.guardarCliente({ nombre: "Foto mala", direccion: "Av 3" });
   m.D.guardarCliente({ nombre: "Independiente", direccion: "Av 4" });
@@ -2371,8 +2368,8 @@ prueba("A refused photo doesn't block an independent change and 42501 with a ses
   );
 });
 
-prueba("A rejected offline custom field retains its queued payload without automatic retry", async function () {
-  var m = await start(nuevoMundo()),
+check("A rejected offline custom field retains its queued payload without automatic retry", async function () {
+  var m = await start(newWorld()),
     sb = m.LP.login.cliente(),
     original = sb.rpc;
   m.srv.desconectado = true;
@@ -2429,7 +2426,7 @@ prueba("A rejected offline custom field retains its queued payload without autom
 });
 
 /* Custom-field ordering and recovery (migration 000700 rejects values whose id is not defined for the company). */
-function conValidacionCampos(m, defs) {
+function withFieldValidation(m, defs) {
   var sb = m.LP.login.cliente(),
     original = sb.rpc,
     state = { aplicar: 0, orden: [] };
@@ -2453,7 +2450,7 @@ function conValidacionCampos(m, defs) {
   };
   return state;
 }
-function loginConPersonalizacion(m, defs, state, pending) {
+function loginWithCustomization(m, defs, state, pending) {
   var L = m.LP.login;
   L.pendiente = pending;
   L.subidas = 0;
@@ -2469,13 +2466,13 @@ function loginConPersonalizacion(m, defs, state, pending) {
     return true;
   };
 }
-prueba(
+check(
   "Offline owner defines a field and saves a value: personalization goes up before the value and the op is applied",
   async function () {
-    var m = await start(nuevoMundo()),
+    var m = await start(newWorld()),
       defs = {},
-      state = conValidacionCampos(m, defs);
-    loginConPersonalizacion(m, defs, state, true);
+      state = withFieldValidation(m, defs);
+    loginWithCustomization(m, defs, state, true);
     m.srv.desconectado = true;
     m.D.guardarCliente({ nombre: "Offline owner", direccion: "Av 1", campos: { fnew1: "kept" } });
     m.D.guardarCliente({ nombre: "No fields", direccion: "Av 2" });
@@ -2496,13 +2493,13 @@ prueba(
     );
   }
 );
-prueba(
+check(
   "A failed personalization upload leaves value ops pending (not sent); ops without campos are not delayed; retried next sync",
   async function () {
-    var m = await start(nuevoMundo()),
+    var m = await start(newWorld()),
       defs = {},
-      state = conValidacionCampos(m, defs);
-    loginConPersonalizacion(m, defs, state, true);
+      state = withFieldValidation(m, defs);
+    loginWithCustomization(m, defs, state, true);
     m.LP.login.sinRed = true;
     m.D.guardarCliente({ nombre: "Waits", direccion: "Av 1", campos: { fnew1: "v" } });
     m.D.guardarCliente({ nombre: "Free", direccion: "Av 2" });
@@ -2527,12 +2524,12 @@ prueba(
     );
   }
 );
-prueba(
+check(
   "An op rejected for custom fields is retried (new op id) after the definitions arrive and then applies",
   async function () {
-    var m = await start(nuevoMundo()),
+    var m = await start(newWorld()),
       defs = {},
-      state = conValidacionCampos(m, defs);
+      state = withFieldValidation(m, defs);
     m.D.guardarCliente({ nombre: "Rejected first", direccion: "Av 1", campos: { fnew1: "x" } });
     await asentar(m);
     var id0 = ops(m)[0] && ops(m)[0].op_id;
@@ -2554,10 +2551,10 @@ prueba(
     assert.equal(state.aplicar, 2);
   }
 );
-prueba("Custom-field retries are capped at 3 per op and ignore other rejections", async function () {
-  var m = await start(nuevoMundo()),
+check("Custom-field retries are capped at 3 per op and ignore other rejections", async function () {
+  var m = await start(newWorld()),
     defs = {},
-    state = conValidacionCampos(m, defs);
+    state = withFieldValidation(m, defs);
   m.LP.fotosStorage = {
     prepararOperacion: async function (c, op) {
       if (op.cambios && op.cambios.nombre === "Other rejection") {
@@ -2593,10 +2590,10 @@ prueba("Custom-field retries are capped at 3 per op and ignore other rejections"
   assert.equal(other.estado, "rechazada");
   assert(!other.reintentosCampos, "a non custom-field rejection is never retried");
 });
-prueba(
+check(
   "Subscription restriction preserves operation ID and pending data, continues reads and retries after reactivation",
   async function () {
-    var m = await start(nuevoMundo()),
+    var m = await start(newWorld()),
       sb = m.LP.login.cliente(),
       original = sb.rpc,
       limited = true,
@@ -2632,10 +2629,10 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Write errors are announced once through LP.ui.avisoServidor (read-only subscription retried every cycle)",
   async function () {
-    var m = await start(nuevoMundo()),
+    var m = await start(newWorld()),
       sb = m.LP.login.cliente(),
       original = sb.rpc,
       limited = true,
@@ -2677,8 +2674,8 @@ prueba(
     assert.equal(notices.length, 1, "nothing more once the writes go through");
   }
 );
-prueba("A definitive server rejection of a write is announced with the server's message", async function () {
-  var m = await start(nuevoMundo()),
+check("A definitive server rejection of a write is announced with the server's message", async function () {
+  var m = await start(newWorld()),
     notices = [];
   m.srv.sembrar();
   await m.S.sincronizar();
@@ -2695,10 +2692,10 @@ prueba("A definitive server rejection of a write is announced with the server's 
   assert.deepEqual(notices, ["customer is locked"]);
 });
 
-prueba(
+check(
   "Custom fields: the values (by field id) travel with the customer and the product only when they exist, and the other device receives them",
   async function () {
-    var m = await start(nuevoMundo());
+    var m = await start(newWorld());
     m.srv.sembrar();
     await m.S.sincronizar();
     await reposo(m);
@@ -2763,9 +2760,9 @@ prueba(
 var V3 = "d0000000-0000-4000-8000-000000000003",
   DESP = "a0000000-0000-4000-8000-0000000000d2";
 /** Server with a presentation WITHOUT a list price (V3) and a dispatch device (without venta:cambiar_precio) with the real POS loaded. */
-async function mundoSinLista(opts) {
+async function worldWithoutList(opts) {
   opts = opts || {};
-  var srv = crearServidor();
+  var srv = createServer();
   srv.sembrar();
   srv.servidorViejo = !!opts.servidorViejo;
   srv.poner("variantes", V3, {
@@ -2775,7 +2772,7 @@ async function mundoSinLista(opts) {
     datos: { tamano: "12 oz", sabor: "Sin precio", unidades: 24, sku: "CC12S" },
   });
   var m = await start(
-    nuevoMundo({
+    newWorld({
       srv: srv,
       sesion: { rol: "despacho", empresaId: COMPANY, usuarioId: DESP, nombre: "Desp", correo: "d@x.com", empresa: "E" },
     })
@@ -2798,7 +2795,7 @@ async function mundoSinLista(opts) {
   );
   return m;
 }
-function lineaPos(m, vid, price, boxes) {
+function posLine(m, vid, price, boxes) {
   var x = m.D.variante(vid);
   return {
     productoId: x.producto.id,
@@ -2824,10 +2821,10 @@ function confirmarComoPos(m, lines, customerId) {
   return m.D.registrarVenta(b, null);
 }
 
-prueba(
+check(
   "POS: without venta:cambiar_precio only the price of a presentation without a list or special price is typed; missing or 0 blocks; the notice names the line",
   async function () {
-    var m = await mundoSinLista(),
+    var m = await worldWithoutList(),
       POS = m.LP.pos;
     assert.equal(m.D.withoutListPrice(C1, V3), true);
     assert.equal(m.D.withoutListPrice(C1, V1), false);
@@ -2849,9 +2846,9 @@ prueba(
     delete cl.preciosEspeciales[V3];
     m.D.guardarCliente(cl);
     // draft review: an empty or 0 price blocks (faltan), the line is at the seller's own price, the notice names it
-    var empty = lineaPos(m, V3, 0),
-      con = lineaPos(m, V3, 777),
-      list = lineaPos(m, V1, 1000);
+    var empty = posLine(m, V3, 0),
+      con = posLine(m, V3, 777),
+      list = posLine(m, V1, 1000);
     var r = POS.reviewPrices({ clienteId: C1, lineas: [empty, list] });
     assert.equal(r.faltan.length, 1);
     assert.equal(r.faltan[0], empty);
@@ -2878,12 +2875,12 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Price origin: the alert is already on the sale before the server answers (offline) and matches what the server recorded",
   async function () {
-    var m = await mundoSinLista();
+    var m = await worldWithoutList();
     m.srv.desconectado = true;
-    var r = confirmarComoPos(m, [lineaPos(m, V3, 777, 2), lineaPos(m, V1, 1000, 1)]);
+    var r = confirmarComoPos(m, [posLine(m, V3, 777, 2), posLine(m, V1, 1000, 1)]);
     var v = r.venta;
     assert.equal(v.total, 2554);
     assert.equal(v.precioSinLista, true, "alerta local");
@@ -2930,12 +2927,12 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Price origin: if the server recorded something else (the presentation already has a list price), the server rules",
   async function () {
-    var m = await mundoSinLista();
+    var m = await worldWithoutList();
     m.srv.desconectado = true;
-    var v = confirmarComoPos(m, [lineaPos(m, V3, 777)]).venta;
+    var v = confirmarComoPos(m, [posLine(m, V3, 777)]).venta;
     assert.equal(v.precioSinLista, true);
     m.srv.poner("variantes", V3, { precio_centavos: 777 }); // the owner set a list price (the same one) while there was no connection
     m.srv.desconectado = false;
@@ -2948,15 +2945,15 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Another device (the owner) receives the marked sale and the line with its origin through the normal read",
   async function () {
-    var m = await mundoSinLista();
-    confirmarComoPos(m, [lineaPos(m, V3, 777)]);
+    var m = await worldWithoutList();
+    confirmarComoPos(m, [posLine(m, V3, 777)]);
     await asentar(m);
     await reposo(m);
     assert.equal(ops(m).length, 0);
-    var d = await start(nuevoMundo({ srv: m.srv }));
+    var d = await start(newWorld({ srv: m.srv }));
     await d.S.sincronizar();
     await reposo(d); // owner
     var vd = d.D.ventas().filter(function (x) {
@@ -2970,12 +2967,12 @@ prueba(
   }
 );
 
-prueba(
+check(
   "A server from BEFORE the migration: refuses that sale with 42501; it goes out the refused path with the usual message and nothing is lost",
   async function () {
-    var m = await mundoSinLista({ servidorViejo: true });
+    var m = await worldWithoutList({ servidorViejo: true });
     var before = m.D.ventas().length;
-    var r = confirmarComoPos(m, [lineaPos(m, V3, 777, 2)]);
+    var r = confirmarComoPos(m, [posLine(m, V3, 777, 2)]);
     m.LP.login.cliente().auth = {
       getSession: async function () {
         return { data: { session: { user: { id: DESP } } } };
@@ -3013,10 +3010,10 @@ prueba(
   }
 );
 
-prueba(
+check(
   "The same sale by someone who DOES have the permission (the owner in this simulator): origin 'manual', no alert",
   async function () {
-    var srv = crearServidor();
+    var srv = createServer();
     srv.sembrar();
     srv.poner("variantes", V3, {
       version: 1,
@@ -3024,7 +3021,7 @@ prueba(
       precio_centavos: null,
       datos: { tamano: "12 oz", sabor: "Sin precio", unidades: 24, sku: "CC12S" },
     });
-    var d = await start(nuevoMundo({ srv: srv }));
+    var d = await start(newWorld({ srv: srv }));
     await d.S.sincronizar();
     await reposo(d);
     var x = d.D.variante(V3);
@@ -3047,10 +3044,10 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Inventory movements before their presentation (it was edited later): they wait, are applied once, and those of a presentation that never arrives stay held",
   async function () {
-    var srv = crearServidor();
+    var srv = createServer();
     srv.sembrar();
     var V9 = "d0000000-0000-4000-8000-000000000009",
       VX = "d0000000-0000-4000-8000-0000000000ff";
@@ -3088,7 +3085,7 @@ prueba(
       creado_en: "2026-11-17T12:00:00Z",
     }); // its presentation never arrives
     for (var page of [1, 2, 100]) {
-      var m = await start(nuevoMundo({ srv: srv, pagina: page, sinCompacto: true }));
+      var m = await start(newWorld({ srv: srv, pagina: page, sinCompacto: true }));
       await reposo(m);
       assert.equal(m.D.variante(V9).variante.existencias, 42, "pagina " + page + ": 50 - 8, nada se pierde");
       assert.equal(m.D.variante(V1).variante.existencias, 100);
@@ -3131,10 +3128,10 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Bug #31: the server definitively refuses removing a customer or editing a product: the device goes back to the server's version (not if only the network fails)",
   async function () {
-    var m = await start(nuevoMundo());
+    var m = await start(newWorld());
     m.srv.sembrar();
     await m.S.sincronizar();
     await reposo(m);
@@ -3186,10 +3183,10 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Audit B: a refused operation on one customer re-reads only that customer (one routero_filas call with its id, no read from revision 0)",
   async function () {
-    var m = await start(nuevoMundo()),
+    var m = await start(newWorld()),
       key = COMPANY + "|" + USR,
       C2 = "c0000000-0000-4000-8000-000000000002";
     m.srv.sembrar();
@@ -3254,10 +3251,10 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Audit B: a refused product deletion brings back the product and its variants by id (no full read)",
   async function () {
-    var m = await start(nuevoMundo()),
+    var m = await start(newWorld()),
       key = COMPANY + "|" + USR;
     m.srv.sembrar();
     await m.S.sincronizar();
@@ -3308,10 +3305,10 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Audit A2: the plan travels in the read: opening the company asks routero_acceso_plan once, a cycle never does; a refused write (P0402) asks it",
   async function () {
-    var m = nuevoMundo(),
+    var m = newWorld(),
       raw = m.LP.login.cliente;
     // 18-suscripciones awaits c.rpc(...) directly (the real client's builder is thenable): the fake builder gets a then
     m.LP.login.cliente = function () {
@@ -3365,10 +3362,10 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Audit E: every read hands the sync client's personalizacion_version to the login (the decision to refetch lives there); the sync client never fetches it itself",
   async function () {
-    var m = nuevoMundo(),
+    var m = newWorld(),
       views = [];
     m.LP.login.personalizacionLeida = function (v) {
       views.push(v);
@@ -3387,10 +3384,10 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Review: a targeted re-read that hits the page cap with more rows still to read keeps its entry for the next cycle",
   async function () {
-    var m = await start(nuevoMundo()),
+    var m = await start(newWorld()),
       key = COMPANY + "|" + USR;
     m.srv.sembrar();
     await m.S.sincronizar();
@@ -3435,10 +3432,10 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Review: the plan a read brings belongs to the company that read was made for; a read in flight when the session switches is ignored",
   async function () {
-    var m = nuevoMundo(),
+    var m = newWorld(),
       raw = m.LP.login.cliente;
     m.LP.login.cliente = function () {
       var cl = raw(),
@@ -3514,10 +3511,10 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Review: Realtime (re)connection notifies the screens that listen to the signal and reads; unsubscribing stops it (the real fan-out)",
   async function () {
-    var m = await start(nuevoMundo());
+    var m = await start(newWorld());
     m.srv.sembrar();
     await m.S.sincronizar();
     await reposo(m);
@@ -3566,8 +3563,8 @@ prueba(
   }
 );
 
-prueba("Bug #31: a refused inventory receipt is undone on the device (movement and stock)", async function () {
-  var m = await start(nuevoMundo());
+check("Bug #31: a refused inventory receipt is undone on the device (movement and stock)", async function () {
+  var m = await start(newWorld());
   m.srv.sembrar();
   await m.S.sincronizar();
   await reposo(m);
@@ -3596,7 +3593,7 @@ prueba("Bug #31: a refused inventory receipt is undone on the device (movement a
 });
 
 /* ---------------- Sync contract (docs/SYNC_FIELDS_2026-12-03.md): exact key sets and round trips ---------------- */
-var CLAVES_CLIENTE = [
+var CUSTOMER_KEYS = [
   "activo",
   "aviso_chofer",
   "cargo_contacto",
@@ -3623,7 +3620,7 @@ var CLAVES_CLIENTE = [
   "vendedor",
   "zona",
 ];
-var CLIENTE_COMPLETO = {
+var FULL_CUSTOMER = {
   nombre: "Bodega Completa",
   direccion: "Av 5 #10",
   telefono: "(215) 555-0111",
@@ -3695,29 +3692,29 @@ var CLAVES_CONFIG_NUEVAS = [
   "zonas",
 ];
 
-prueba(
+check(
   "Contract: a full customer sends exactly the contract keys and reads back equal on another device",
   async function () {
-    var srv = crearServidor();
-    var a = await start(nuevoMundo({ srv: srv }));
+    var srv = createServer();
+    var a = await start(newWorld({ srv: srv }));
     await a.S.sincronizar();
     await reposo(a);
-    var cli = a.D.guardarCliente(Object.assign({}, CLIENTE_COMPLETO, { nombre: "  Bodega Completa  " }));
+    var cli = a.D.guardarCliente(Object.assign({}, FULL_CUSTOMER, { nombre: "  Bodega Completa  " }));
     await asentar(a);
     var data = srv.t.clientes[cli.id].datos;
-    eq(Object.keys(data).sort(), CLAVES_CLIENTE);
+    eq(Object.keys(data).sort(), CUSTOMER_KEYS);
     assert.equal(data.nombre, "Bodega Completa", "strings are trimmed");
     assert.equal(data.telefono_2, "(215) 555-0222");
     assert.equal(data.estado_cliente, "En Pausa");
     assert.equal(data.activo, true, "activo stays derived: En Pausa is not Inactivo");
     eq(data.dias_fijos, [1, 3]);
     // another device reads the same record back, field by field
-    var b = await start(nuevoMundo({ srv: srv }));
+    var b = await start(newWorld({ srv: srv }));
     await b.S.sincronizar();
     await reposo(b);
     var readBack = b.D.cliente(cli.id);
-    Object.keys(CLIENTE_COMPLETO).forEach(function (k) {
-      eq(readBack[k], k === "nombre" ? "Bodega Completa" : CLIENTE_COMPLETO[k], k);
+    Object.keys(FULL_CUSTOMER).forEach(function (k) {
+      eq(readBack[k], k === "nombre" ? "Bodega Completa" : FULL_CUSTOMER[k], k);
     });
     assert.equal(ops(b).length, 0, "reading back creates no operations");
     // estadoCliente survives exactly (Nuevo and En Pausa are not collapsed into activo)
@@ -3745,9 +3742,9 @@ prueba(
   }
 );
 
-prueba("Contract: a product sends notas and aplica_soda_tax and reads them back", async function () {
-  var srv = crearServidor();
-  var a = await start(nuevoMundo({ srv: srv }));
+check("Contract: a product sends notas and aplica_soda_tax and reads them back", async function () {
+  var srv = createServer();
+  var a = await start(newWorld({ srv: srv }));
   srv.sembrar();
   await a.S.sincronizar();
   await reposo(a);
@@ -3778,7 +3775,7 @@ prueba("Contract: a product sends notas and aplica_soda_tax and reads them back"
     "notas",
   ]);
   assert.strictEqual(srv.t.productos[newOne.id].datos.aplica_soda_tax, false);
-  var b = await start(nuevoMundo({ srv: srv }));
+  var b = await start(newWorld({ srv: srv }));
   await b.S.sincronizar();
   await reposo(b);
   assert.equal(b.D.producto(P1).notas, "Retornable");
@@ -3786,15 +3783,15 @@ prueba("Contract: a product sends notas and aplica_soda_tax and reads them back"
   assert.equal(ops(b).length, 0);
 });
 
-prueba(
+check(
   "Contract: config sends the new top-level keys whole, never numeracion/modoToquePos/vendedorActual, and reads back equal",
   async function () {
-    var srv = crearServidor();
+    var srv = createServer();
     srv.poner("config", COMPANY, {
       version: 1,
       datos: { zonas: ["Servidor"], impuestos: { iva_pct: 7, iva_activo: true } },
     });
-    var a = nuevoMundo({ srv: srv });
+    var a = newWorld({ srv: srv });
     await a.S.iniciar();
     await a.D.iniciar();
     // before the first read of the company nothing travels: the sign-in path saves the brand locally, and the local defaults must
@@ -3881,7 +3878,7 @@ prueba(
     await a.S.sincronizar();
     await reposo(a);
     // another device: same values, and keys the server did not send stay untouched
-    var b = await start(nuevoMundo({ srv: srv }));
+    var b = await start(newWorld({ srv: srv }));
     var cb = b.D.config();
     cb.vendedorActual = "Local";
     cb.modoToquePos = "tradicional";
@@ -3921,11 +3918,11 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Contract: signed-in numbering goes through routero_contadores_iniciar and the local counters follow the server",
   async function () {
-    var srv = crearServidor();
-    var a = await start(nuevoMundo({ srv: srv }));
+    var srv = createServer();
+    var a = await start(newWorld({ srv: srv }));
     await a.S.sincronizar();
     await reposo(a);
     var r = await a.LP.syncEntidad.startCounters(5000, 7000);
@@ -3950,15 +3947,15 @@ prueba(
   }
 );
 
-prueba(
+check(
   "General public (CL-0000) is one customer in Routero for the whole company, from every device",
   async function () {
-    var srv = crearServidor();
-    var a = await start(nuevoMundo({ srv: srv }));
+    var srv = createServer();
+    var a = await start(newWorld({ srv: srv }));
     srv.sembrar();
     await a.S.sincronizar();
     await reposo(a);
-    ventaDe(a, 1, { clienteId: "CL-0000" });
+    saleOf(a, 1, { clienteId: "CL-0000" });
     await asentar(a);
     assert.equal(ops(a).length, 0);
     var publicOnes = Object.keys(srv.t.clientes).filter(function (id) {
@@ -3967,7 +3964,7 @@ prueba(
     assert.equal(publicOnes.length, 1, "the first sale creates it once");
 
     // a second device that already read it: no new customer
-    var b = await start(nuevoMundo({ srv: srv }));
+    var b = await start(newWorld({ srv: srv }));
     await b.S.sincronizar();
     await reposo(b);
     assert.ok(b.D.cliente("CL-0000").version >= 1, "the row from Routero is the device's General public");
@@ -3977,14 +3974,14 @@ prueba(
       }),
       "it is not listed a second time"
     );
-    ventaDe(b, 1, { clienteId: "CL-0000" });
+    saleOf(b, 1, { clienteId: "CL-0000" });
     await asentar(b);
     assert.equal(ops(b).length, 0);
 
     // a third device that sells before its first read: the create is a no-op, with no conflict and no warning
-    var c = await start(nuevoMundo({ srv: srv }));
+    var c = await start(newWorld({ srv: srv }));
     srv.desconectado = true;
-    ventaDe(c, 1, { clienteId: "CL-0000" });
+    saleOf(c, 1, { clienteId: "CL-0000" });
     await reposo(c);
     srv.desconectado = false;
     await c.S.sincronizar();

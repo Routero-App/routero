@@ -104,10 +104,10 @@ function msg(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
 
-type Paso = (t: string) => void;
+type StepFn = (t: string) => void;
 
 /** Walks the app in English at the given width (1194 = iPad, 390 = phone). Fails if a Spanish word appears. */
-async function englishWalkthrough(nav: Browser, url: string, width: number, step: Paso, clicks = 10): Promise<void> {
+async function englishWalkthrough(nav: Browser, url: string, width: number, step: StepFn, clicks = 10): Promise<void> {
   const findings = new Map<string, Set<string>>();
   const errors: string[] = [];
   const find = (k: string, where: string): void => {
@@ -509,7 +509,7 @@ async function englishWalkthrough(nav: Browser, url: string, width: number, step
 
 async function run(name: string, url: string, nav: Browser): Promise<void> {
   let n = 0;
-  const step: Paso = (t) => {
+  const step: StepFn = (t) => {
     n += 1;
     console.log(`  ${String(n).padStart(2)}. ${t}`);
   };

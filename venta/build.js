@@ -21,7 +21,7 @@ const arg = (n) => {
 const output = path.resolve(arg("--salida") || process.env.SALIDA_VENTA || path.join(here, "dist"));
 const next = path.join(here, "node_modules", "next", "dist", "bin", "next");
 
-function correrNext(args, extra) {
+function runNext(args, extra) {
   if (!fs.existsSync(next)) {
     // Cloudflare runs `node herramientas/build-pages.js venta`, which does not install venta's dependencies
     console.log("→ npm ci (venta)");
@@ -52,7 +52,7 @@ if (process.argv.includes("--dev")) {
   copy(path.join(root, "public", "iconos", "icono-180.png"), path.join(here, "public", "img", "apple-touch-icon.png"));
   copy(path.join(here, "public", "img", "favicon.ico"), path.join(here, "public", "favicon.ico"));
   process.exit(
-    correrNext(["dev", ...process.argv.slice(process.argv.indexOf("--dev") + 1)], { VENTA_DEV: "1" }).status || 0
+    runNext(["dev", ...process.argv.slice(process.argv.indexOf("--dev") + 1)], { VENTA_DEV: "1" }).status || 0
   );
 }
 
@@ -62,7 +62,7 @@ const references = path.join(here, ".next", "referencia"); // src/site/render.ts
 fs.rmSync(out, { recursive: true, force: true });
 fs.rmSync(references, { recursive: true, force: true });
 // --webpack: also works when node_modules is a symlink (the tests build copies of venta/ that way); Turbopack refuses symlinks outside the project
-const r = correrNext(["build", "--webpack"]);
+const r = runNext(["build", "--webpack"]);
 if (r.status !== 0) throw new Error("next build failed");
 // The page list, urls and stylesheet come from plain TypeScript that Node loads natively (src/site/data.ts, no JSX); the pages themselves are
 // written by Next (the React components in src/site/).

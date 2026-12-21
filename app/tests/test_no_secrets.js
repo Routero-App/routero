@@ -11,7 +11,7 @@ var rule = require("../herramientas/verify-no-secrets.js");
 
 var ok = 0,
   bad = 0;
-function prueba(name, f) {
+function check(name, f) {
   try {
     f();
     ok++;
@@ -26,12 +26,12 @@ function j() {
 }
 var LETRAS = "aB3dE5gH7jK9mN1pQ2rS4tU6vW8xY0z";
 
-prueba("the repository follows the rule", function () {
+check("the repository follows the rule", function () {
   var failures = rule.verificar();
   if (failures.length) throw new Error(failures.length + " finding(s):\n    " + failures.join("\n    "));
 });
 
-prueba("each kind of secret is caught", function () {
+check("each kind of secret is caught", function () {
   var samples = [
     ["Supabase secret key", j("sb_", "secret_", LETRAS)],
     ["Stripe live secret key", j("sk_", "live_", LETRAS)],
@@ -51,7 +51,7 @@ prueba("each kind of secret is caught", function () {
   });
 });
 
-prueba("what is safe is not flagged", function () {
+check("what is safe is not flagged", function () {
   [
     "ROUTERO_SUPABASE_KEY=sb_publishable_" + LETRAS,
     "PGURL=postgres://postgres:CLAVE@localhost:5432",
@@ -66,7 +66,7 @@ prueba("what is safe is not flagged", function () {
   });
 });
 
-prueba("credential files are refused by name, .env.example is allowed", function () {
+check("credential files are refused by name, .env.example is allowed", function () {
   [
     ".env",
     "app/.env",
@@ -83,13 +83,13 @@ prueba("credential files are refused by name, .env.example is allowed", function
   });
 });
 
-prueba("a fake value is only excused in its own file", function () {
+check("a fake value is only excused in its own file", function () {
   var fake = rule.FALSOS[0];
   if (rule.revisarTexto(fake[0], "x " + fake[1]).length) throw new Error("excused fake flagged in its own file");
   if (!rule.revisarTexto("otro/archivo.js", "x " + fake[1]).length) throw new Error("fake excused in another file");
 });
 
-prueba("a finding names file, line and kind, never the value", function () {
+check("a finding names file, line and kind, never the value", function () {
   var value = j("sk_", "live_", LETRAS);
   var h = rule.revisarTexto("x.js", "a\nb\nconst k = '" + value + "';");
   if (!h.length || h[0].indexOf("line 3") !== 0) throw new Error("wrong finding: " + h.join(", "));

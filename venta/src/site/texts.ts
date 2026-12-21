@@ -42,7 +42,7 @@ export function splitAt(text: string, brand: string): [string, string] | null {
   return i < 0 ? null : [text.slice(0, i), text.slice(i + brand.length + 2)];
 }
 
-const sinBarra = (url: string): string => url.replace(/\/$/, "");
+const withoutSlash = (url: string): string => url.replace(/\/$/, "");
 
 /** Money from cents: "$49", "$12.50". */
 export function money(cents: number): string {
@@ -70,7 +70,7 @@ export interface Helpers {
 
 export function createHelpers(ctx: PageContext, lang: Lang): Helpers {
   const { config, dic: dict } = ctx;
-  const urlApp = (extra?: string) => sinBarra(config.APP_URL) + "/" + (extra ? "?" + extra : "");
+  const urlApp = (extra?: string) => withoutSlash(config.APP_URL) + "/" + (extra ? "?" + extra : "");
   const signupUrl = () => urlApp(config.CREAR_CUENTA_PARAM);
   return {
     lang,
@@ -82,8 +82,8 @@ export function createHelpers(ctx: PageContext, lang: Lang): Helpers {
     urlAlta: signupUrl,
     urlEntrar: () => urlApp(config.ENTRAR_PARAM),
     urlCompra: () => (config.pagosHabilitados && config.BUY_URL ? config.BUY_URL : signupUrl()),
-    urlBorrar: () => sinBarra(config.APP_URL) + "/legal/eliminar-cuenta.html",
-    base: sinBarra(config.SITE_URL),
+    urlBorrar: () => withoutSlash(config.APP_URL) + "/legal/eliminar-cuenta.html",
+    base: withoutSlash(config.SITE_URL),
   };
 }
 

@@ -30,7 +30,7 @@ function pause(ms) {
 }
 
 /* ---------------- World: context with the real app ---------------- */
-function nuevoMundo(opts) {
+function newWorld(opts) {
   opts = opts || {};
   var srv = opts.srv;
   var session =
@@ -130,7 +130,7 @@ async function reposo() {
 function ops(m) {
   return m.D.cola().ops;
 }
-function ventaDe(m, boxes, options) {
+function saleOf(m, boxes, options) {
   options = options || {};
   var x = m.D.variante(options.varianteId || V1),
     p = x.producto,
@@ -187,11 +187,11 @@ module.exports = {
   CHO: CHO,
   eq: eq,
   pausa: pause,
-  nuevoMundo: nuevoMundo,
+  nuevoMundo: newWorld,
   arrancar: start,
   asentar: asentar,
   reposo: reposo,
   ops: ops,
-  ventaDe: ventaDe,
+  ventaDe: saleOf,
   randomUUID: randomUUID,
 };

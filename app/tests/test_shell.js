@@ -18,11 +18,11 @@ var fs = require("fs"),
   vm = require("vm");
 var ROOT = path.join(__dirname, "..");
 var PUB = path.join(ROOT, "public");
-var leerIndex = require("./helper_page").leerIndex; // the page Next renders: app/out/index.html
+var readIndex = require("./helper_page").leerIndex; // the page Next renders: app/out/index.html
 
 var ok = 0,
   bad = 0;
-function prueba(name, f) {
+function check(name, f) {
   try {
     f();
     ok++;
@@ -101,7 +101,7 @@ var ORDEN = [
 
 /* The skeleton's list. scripts.ts is TypeScript: esbuild (already installed for the build) strips the types and leaves it as CommonJS.
    Without esbuild the literals are read with a regular expression; for a list of strings it's the same. */
-function leerLista() {
+function readList() {
   var font = fs.readFileSync(path.join(ROOT, "src", "shell", "scripts.ts"), "utf8");
   var esbuild = null;
   try {
@@ -133,11 +133,11 @@ function leerLista() {
   };
 }
 
-var list = leerLista();
+var list = readList();
 var all = [list.PREFERENCES_SCRIPT, list.ACCESSIBILITY_SCRIPT, list.SPLASH_SCRIPT].concat(list.SCRIPTS);
-var page = leerIndex();
+var page = readIndex();
 
-prueba("the shell list has the 54 expected scripts, in the expected order", function () {
+check("the shell list has the 54 expected scripts, in the expected order", function () {
   igual(list.PREFERENCES_SCRIPT, EN_CABECERA_PREFS, "first head script:");
   igual(list.ACCESSIBILITY_SCRIPT, EN_CABECERA, "head script:");
   igual(list.SPLASH_SCRIPT, TRAS_SPLASH, "script del splash:");
@@ -145,7 +145,7 @@ prueba("the shell list has the 54 expected scripts, in the expected order", func
   igual(all.length, 54);
 });
 
-prueba("no script is repeated", function () {
+check("no script is repeated", function () {
   igual(
     all.filter(function (s, i) {
       return all.indexOf(s) !== i;
@@ -154,7 +154,7 @@ prueba("no script is repeated", function () {
   );
 });
 
-prueba("all scripts exist in public/", function () {
+check("all scripts exist in public/", function () {
   igual(
     all.filter(function (s) {
       return !fs.existsSync(path.join(PUB, s));
@@ -163,7 +163,7 @@ prueba("all scripts exist in public/", function () {
   );
 });
 
-prueba("the exported page loads exactly that list, in that order", function () {
+check("the exported page loads exactly that list, in that order", function () {
   var inPage = [];
   page.replace(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/g, function (_, src) {
     inPage.push(src);
@@ -187,7 +187,7 @@ prueba("the exported page loads exactly that list, in that order", function () {
   );
 });
 
-prueba("the exported page carries no inline scripts or handlers (CSP: script-src 'self')", function () {
+check("the exported page carries no inline scripts or handlers (CSP: script-src 'self')", function () {
   igual((page.match(/<script\b(?![^>]*\bsrc=)/gi) || []).length, 0, "<script> sin src:");
   igual(
     (page.match(/<script\b[^>]*\bsrc="[^"]+"[^>]*>(?!<\/script>)/gi) || []).length,
@@ -208,19 +208,19 @@ prueba("the exported page carries no inline scripts or handlers (CSP: script-src
   igual(/_next\//.test(page), false, "the page must not request anything from Next:");
 });
 
-prueba('an unknown route (e.g. /login) opens the same app as "/", without Next\'s 404 page', function () {
-  var index = leerIndex(); // also builds out/ if needed
+check('an unknown route (e.g. /login) opens the same app as "/", without Next\'s 404 page', function () {
+  var index = readIndex(); // also builds out/ if needed
   var p404 = fs.readFileSync(path.join(ROOT, "out", "404.html"), "utf8");
   cierto(!/could not be found|prefers-color-scheme/i.test(p404), "out/404.html carries Next's 404 page");
   cierto(p404 === index, "out/404.html must be identical to out/index.html (src/pages/404.tsx)");
 });
 
-prueba("npm run dev does not draw the Next.js N badge over the app (devIndicators: false)", function () {
+check("npm run dev does not draw the Next.js N badge over the app (devIndicators: false)", function () {
   var conf = fs.readFileSync(path.join(ROOT, "next.config.mjs"), "utf8").replace(/\/\/.*$/gm, "");
   cierto(/\bdevIndicators:\s*false\b/.test(conf), "next.config.mjs debe tener devIndicators: false");
 });
 
-prueba("the service worker precaches all of the page's scripts and stylesheets", function () {
+check("the service worker precaches all of the page's scripts and stylesheets", function () {
   var sw = fs.readFileSync(path.join(PUB, "sw.js"), "utf8");
   var block = /var ARCHIVOS = (\[[\s\S]*?\]);/.exec(sw);
   cierto(block, "sw.js: ARCHIVOS not found");
@@ -254,7 +254,7 @@ prueba("the service worker precaches all of the page's scripts and stylesheets",
   );
 });
 
-prueba("the service worker does not keep the pre-Routero photo route (a single cache path)", function () {
+check("the service worker does not keep the pre-Routero photo route (a single cache path)", function () {
   var sw = fs.readFileSync(path.join(PUB, "sw.js"), "utf8");
   cierto(!/fotos-referencia|datos-empresas|CACHE_FOTOS|RUTA_FOTO/.test(sw), "sw.js still has the old photo route");
 });

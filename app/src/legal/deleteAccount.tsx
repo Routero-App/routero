@@ -18,7 +18,7 @@ const DELETION_STYLE =
 
 const DELETION_SCRIPTS = ["../js/vendor/supabase.js", "../js/routero-config.js", "eliminar-cuenta.js"];
 
-function PaginaEliminarCuenta() {
+function DeleteAccountPage() {
   return (
     <html lang="es">
       <head>
@@ -94,5 +94,5 @@ function PaginaEliminarCuenta() {
 
 /* The complete page, as served. */
 export function deleteAccountPage(): string {
-  return "<!doctype html>\n" + renderToStaticMarkup(<PaginaEliminarCuenta />) + "\n";
+  return "<!doctype html>\n" + renderToStaticMarkup(<DeleteAccountPage />) + "\n";
 }

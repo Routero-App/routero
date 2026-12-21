@@ -73,7 +73,7 @@ function esAusente(e) {
 var MAX_BYTES_BORRADO = 16384;
 var FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 var CLAVES_PROCESAR = new Set(["accion"]);
-var CLAVES_ESTADO = new Set(["accion", "id"]);
+var STATE_KEYS = new Set(["accion", "id"]);
 var CLAVES_SOLICITAR = new Set(["accion", "tipo", "confirmacion", "empresa", "usuario"]);
 
 function esUuid(v) {
@@ -90,7 +90,7 @@ function soloClaves(v, allowed) {
     return allowed.has(k);
   });
 }
-async function leerJsonAcotado(req, maxBytes) {
+async function readBoundedJson(req, maxBytes) {
   var cl = req.headers.get("content-length");
   if (cl !== null && /^\d+$/.test(cl.trim()) && Number(cl.trim()) > maxBytes) {
     return { ok: false, status: 413, message: "Solicitud demasiado grande" };
@@ -172,7 +172,7 @@ export function createHandler(op) {
     if (req.method !== "POST") return respond({ message: "Método no permitido" }, 405, { allow: "POST, OPTIONS" });
     if (origin && !origins.includes(origin)) return respond({ message: "Origen no permitido" }, 403);
     try {
-      var read = await leerJsonAcotado(req, MAX_BYTES_BORRADO);
+      var read = await readBoundedJson(req, MAX_BYTES_BORRADO);
       if (!read.ok) return respond({ message: read.message }, read.status);
       var body = read.body;
       if (body.accion === "procesar") {
@@ -195,8 +195,7 @@ export function createHandler(op) {
       if (checked.error || !checked.data.user) return respond({ message: "Sesión inválida" }, 401);
       var r;
       if (body.accion === "estado") {
-        if (!soloClaves(body, CLAVES_ESTADO) || !esUuid(body.id))
-          return respond({ message: "Solicitud inválida" }, 400);
+        if (!soloClaves(body, STATE_KEYS) || !esUuid(body.id)) return respond({ message: "Solicitud inválida" }, 400);
         r = await user.rpc("routero_estado_borrado", { p_id: body.id });
         if (r.error) throw r.error;
         return respond(r.data);

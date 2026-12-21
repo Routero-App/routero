@@ -69,12 +69,12 @@ class FalsoLegal extends L.FakeServer {
   }
 
   override async manejar(route: Route, req: Request): Promise<void> {
-    const ruta = req
+    const routePath = req
       .url()
       .replace(/^https?:\/\/[^/]+/, "")
       .split("?")[0];
-    const fn = ruta.slice(ruta.lastIndexOf("/") + 1);
-    if (ruta.startsWith("/rest/v1/rpc/routero_legal_")) {
+    const fn = routePath.slice(routePath.lastIndexOf("/") + 1);
+    if (routePath.startsWith("/rest/v1/rpc/routero_legal_")) {
       const headers: Record<string, string> = {};
       for (const [k, v] of Object.entries(req.headers())) headers[k.toLowerCase()] = v;
       let body: L.Json = {};
@@ -83,7 +83,7 @@ class FalsoLegal extends L.FakeServer {
       } catch {
         // same as Python: an invalid body is treated as empty
       }
-      this.llamadas.push([req.method(), ruta, body, req.url()]);
+      this.llamadas.push([req.method(), routePath, body, req.url()]);
       const email = this.correo_de(headers);
       const ok = (data: L.Json, st = 200) =>
         route.fulfill({

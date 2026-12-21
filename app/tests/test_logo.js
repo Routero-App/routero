@@ -12,7 +12,7 @@ var assert = require("node:assert/strict"),
   crypto = require("node:crypto");
 var ROOT = path.join(__dirname, "..");
 var COMPANY = "e0000000-0000-4000-8000-000000000001",
-  OTRA = "e0000000-0000-4000-8000-000000000002",
+  OTHER = "e0000000-0000-4000-8000-000000000002",
   LID = "c0000000-0000-4000-8000-000000000001";
 var REF = "storage:" + COMPANY + "/logo/" + LID + ".png";
 var PNG_B64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
@@ -118,11 +118,11 @@ function mundo(permissions) {
 var queue = [],
   ok = 0,
   bad = 0;
-function prueba(n, f) {
+function check(n, f) {
   queue.push([n, f]);
 }
 
-prueba(
+check(
   "The logo reference: only storage:<company>/logo/<uuid>.<webp|jpeg|png>; no bytes, links or photo paths",
   function () {
     var F = mundo().F;
@@ -149,7 +149,7 @@ prueba(
   }
 );
 
-prueba(
+check(
   "subirLogo: path <company>/logo/<uuid>.<ext>, reference ready for the brand, copy in memory, no bytes in the reference",
   async function () {
     var m = mundo();
@@ -167,7 +167,7 @@ prueba(
   }
 );
 
-prueba("subirLogo requires config:empresa, an allowed image type and ≤ 60 KB", async function () {
+check("subirLogo requires config:empresa, an allowed image type and ≤ 60 KB", async function () {
   var m = mundo(false);
   await assert.rejects(m.F.subirLogo(pngBlob()), function (e) {
     return e.code === "42501";
@@ -186,7 +186,7 @@ prueba("subirLogo requires config:empresa, an allowed image type and ≤ 60 KB",
   assert.equal(m.subidas.length, 0);
 });
 
-prueba(
+check(
   "cargarLogo: authenticated download only once, in memory; another company, another user and old bytes do not pass",
   async function () {
     var m = mundo();
@@ -204,10 +204,10 @@ prueba(
     assert.equal(await m.F.cargarLogo("https://x.test/l.png"), "");
     assert.equal(m.descargas, 1);
     // another company's reference isn't requested
-    assert.equal(await m.F.cargarLogo(REF.replace(COMPANY, OTRA)), "");
+    assert.equal(await m.F.cargarLogo(REF.replace(COMPANY, OTHER)), "");
     assert.equal(m.descargas, 1);
     // another company on the device: the copy isn't shared
-    m.sesion = { empresaId: OTRA, usuarioId: "u1" };
+    m.sesion = { empresaId: OTHER, usuarioId: "u1" };
     assert.equal(m.F.logoEnMemoria(REF), "");
     m.sesion = { empresaId: COMPANY, usuarioId: "u2" };
     assert.equal(m.F.logoEnMemoria(REF), "", "another user does not see u1's copy");
@@ -220,7 +220,7 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Receipt: the logo comes from the in-memory copy; without a copy, with logoEnRecibo off or as bytes it is not printed",
   async function () {
     var m = mundo();
@@ -255,7 +255,7 @@ prueba(
     assert.equal(images({ logo: REF, logoEnRecibo: false }).length, 0);
     assert.equal(images({ logo: "", logoEnRecibo: true }).length, 0);
     assert.equal(images({ logo: PNG, logoEnRecibo: true }).length, 0, "a logo as bytes is no longer printed");
-    assert.equal(images({ logo: REF.replace(COMPANY, OTRA), logoEnRecibo: true }).length, 0);
+    assert.equal(images({ logo: REF.replace(COMPANY, OTHER), logoEnRecibo: true }).length, 0);
   }
 );
 
@@ -278,7 +278,7 @@ function store() {
   });
   return ctx.LP;
 }
-prueba(
+check(
   "Store: config.marca.logo only keeps a Storage reference; bytes, links and foreign paths are dropped",
   async function () {
     var cases = [
@@ -305,7 +305,7 @@ prueba(
   }
 );
 
-prueba("No old path: no screen or module accepts a logo as bytes or keeps a logo dataURL", function () {
+check("No old path: no screen or module accepts a logo as bytes or keeps a logo dataURL", function () {
   var brand = read("public/js/05-brand.js");
   assert.equal(/data:image/.test(brand), false, "05-brand.js ya no mira data:image");
   assert.equal(/toDataURL|readAsDataURL|bytesDataURL/.test(brand), false, "05-brand.js no produce dataURL");

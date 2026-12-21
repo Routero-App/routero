@@ -65,7 +65,7 @@ function profile(pid: string, name: string, permissions: string[], scope: string
 }
 
 /** The fake server with a catalogue (one priced and one unpriced presentation), two customers, and the price rule of the migration. */
-class FalsoPrecio extends L.FakeServer {
+class FakePriceServer extends L.FakeServer {
   rev = 0;
   filas: L.Json[] = [];
   ticket = 0;
@@ -113,16 +113,16 @@ class FalsoPrecio extends L.FakeServer {
   }
 
   override async manejar(route: Route, req: Request): Promise<void> {
-    const ruta = req
+    const routePath = req
       .url()
       .replace(/^https:\/\/[^/]+/, "")
       .split("?")[0];
-    const fn = ruta.split("/").at(-1) as string;
-    if (this.sin_red && req.method() !== "OPTIONS" && ruta.startsWith("/rest/v1/rpc/"))
+    const fn = routePath.split("/").at(-1) as string;
+    if (this.sin_red && req.method() !== "OPTIONS" && routePath.startsWith("/rest/v1/rpc/"))
       return route.abort("internetdisconnected");
     if (
       req.method() !== "OPTIONS" &&
-      ruta.startsWith("/rest/v1/rpc/") &&
+      routePath.startsWith("/rest/v1/rpc/") &&
       (fn === "routero_cambios_desde" ||
         fn === "routero_sync_compacto" ||
         fn === "routero_filas" ||
@@ -136,7 +136,7 @@ class FalsoPrecio extends L.FakeServer {
       } catch {
         /* body is not JSON: treated as empty */
       }
-      this.llamadas.push([req.method(), ruta, body, req.url()]);
+      this.llamadas.push([req.method(), routePath, body, req.url()]);
       const email = this.correo_de(h) as string;
       const ok = (d: L.Json, st = 200) =>
         route.fulfill({
@@ -244,7 +244,7 @@ class FalsoPrecio extends L.FakeServer {
   }
 }
 
-function server(): FalsoPrecio {
+function server(): FakePriceServer {
   const users: Record<string, L.User> = {};
   for (const [c, n] of [
     ["vende@x.com", "Vera Vende"],
@@ -254,7 +254,7 @@ function server(): FalsoPrecio {
   const mem = (pf: L.Json): L.Membership[] => [
     { empresa_id: COMPANY, empresa: "Empresa Uno", rol: null, marca: { nombre: "Empresa Uno" }, perfil: pf },
   ];
-  const f = new FalsoPrecio(users, {});
+  const f = new FakePriceServer(users, {});
   f.membresias = {
     "vende@x.com": mem(profile("p-vende", "Vende", BASIC, "propias_dia")),
     "dueno@x.com": mem(profile("p-dueno", "Dueño", OWNER, "todas")),
@@ -264,7 +264,7 @@ function server(): FalsoPrecio {
 
 async function enter(
   nav: Browser,
-  fake: FalsoPrecio,
+  fake: FakePriceServer,
   url: string,
   email: string,
   language: string

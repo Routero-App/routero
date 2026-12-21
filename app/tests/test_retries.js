@@ -11,7 +11,7 @@ var fs = require("fs"),
   vm = require("vm");
 var A = require("./helper_entity_sync.js");
 var queue = [];
-function prueba(name, fn) {
+function test(name, fn) {
   queue.push([name, fn]);
 }
 
@@ -24,7 +24,7 @@ vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/02-util.js"),
 });
 var U = ctxU.LP.util;
 
-prueba("Classification: 429/502/503/504/520-524, 57014, PGRST003 and timeouts are overload", function () {
+test("Classification: 429/502/503/504/520-524, 57014, PGRST003 and timeouts are overload", function () {
   [429, 502, 503, 504, 520, 521, 522, 523, 524].forEach(function (s) {
     assert.ok(U.isOverload({ status: s, code: "" }), "HTTP " + s);
   });
@@ -35,7 +35,7 @@ prueba("Classification: 429/502/503/504/520-524, 57014, PGRST003 and timeouts ar
   assert.ok(U.isOverload({ name: "AbortError", message: "aborted" }));
   assert.ok(U.isOverload({ code: "", message: "TimeoutError: The operation was aborted due to timeout" }));
 });
-prueba("Classification: rejections, session, conflicts and common errors are NOT overload", function () {
+test("Classification: rejections, session, conflicts and common errors are NOT overload", function () {
   [
     null,
     undefined,
@@ -58,7 +58,7 @@ prueba("Classification: rejections, session, conflicts and common errors are NOT
     assert.equal(U.isOverload(e), false, JSON.stringify(e));
   });
 });
-prueba("Growth: 2×, from the base, capped at 5 min", function () {
+test("Growth: 2×, from the base, capped at 5 min", function () {
   var t = 0,
     r = U.createRetries({
       base: 20000,
@@ -73,7 +73,7 @@ prueba("Growth: 2×, from the base, capped at 5 min", function () {
   });
   assert.equal(r.fallos(), 6);
 });
-prueba("Jitter: exactly ±20 % at the random extremes and always within the band", function () {
+test("Jitter: exactly ±20 % at the random extremes and always within the band", function () {
   var t = 0,
     az = 0,
     r = U.createRetries({
@@ -108,7 +108,7 @@ prueba("Jitter: exactly ±20 % at the random extremes and always within the band
     );
   }
 });
-prueba("Backoff: enEspera/restante follow the clock and the first success resets", function () {
+test("Backoff: enEspera/restante follow the clock and the first success resets", function () {
   var t = 1000,
     r = U.createRetries({
       base: 20000,
@@ -132,7 +132,7 @@ prueba("Backoff: enEspera/restante follow the clock and the first success resets
   assert.equal(r.fallos(), 0);
   assert.equal(r.fallo({ status: 504 }), 40000, "after success it starts over");
 });
-prueba("An error that is not overload schedules no wait and does not count", function () {
+test("An error that is not overload schedules no wait and does not count", function () {
   var r = U.createRetries({
     base: 20000,
     jitter: 0,
@@ -145,7 +145,7 @@ prueba("An error that is not overload schedules no wait and does not count", fun
   assert.equal(r.enEspera(), false);
   assert.equal(r.fallos(), 0);
 });
-prueba("Retry-After: seconds, HTTP date and Headers object; it wins if larger, capped at 10 min", function () {
+test("Retry-After: seconds, HTTP date and Headers object; it wins if larger, capped at 10 min", function () {
   assert.equal(U.indicatedWait({ retryAfter: "120" }), 120000);
   assert.equal(U.indicatedWait({ headers: { "retry-after": "7" } }), 7000);
   assert.equal(
@@ -273,7 +273,7 @@ function clock(m) {
     },
   };
 }
-async function conVenta(fails) {
+async function withSale(fails) {
   var m = await A.arrancar(A.nuevoMundo({ srv: server(), sinCompacto: true }));
   await m.S.sincronizar();
   await A.reposo(m);
@@ -303,10 +303,10 @@ var CASOS = [
   ],
 ];
 CASOS.forEach(function (c) {
-  prueba(
+  test(
     "Al enviar: " + c[0] + " deja la operación pendiente (no rechazada) y frena los ciclos siguientes",
     async function () {
-      var x = await conVenta(c[1]),
+      var x = await withSale(c[1]),
         m = x.m,
         ops = A.ops(m);
       assert.equal(ops.length, 1, "the operation stays in the queue");
@@ -331,43 +331,40 @@ CASOS.forEach(function (c) {
     }
   );
 });
-prueba(
-  "Repeated failures: the wait grows and the operation stays pending; the first success resets",
-  async function () {
-    var x = await conVenta(CASOS[0][1]),
-      m = x.m,
-      calls = [];
-    for (var i = 0; i < 4; i++) {
-      x.rel.avanzar(400000);
-      var n = m.srv.llamadas.length;
-      await m.S.sincronizar();
-      await A.reposo(m);
-      calls.push(m.srv.llamadas.length - n);
-      assert.equal(A.ops(m)[0].estado, "pendiente");
-    }
-    calls.forEach(function (k) {
-      assert.ok(k >= 1 && k <= 2, "un ciclo por vez: " + k);
-    });
-    m.srv.falla = null;
+test("Repeated failures: the wait grows and the operation stays pending; the first success resets", async function () {
+  var x = await withSale(CASOS[0][1]),
+    m = x.m,
+    calls = [];
+  for (var i = 0; i < 4; i++) {
     x.rel.avanzar(400000);
+    var n = m.srv.llamadas.length;
     await m.S.sincronizar();
     await A.reposo(m);
-    assert.equal(A.ops(m).length, 0);
-    A.ventaDe(m, 1, { pago: { metodo: "Efectivo", recibido: 100 } });
-    await A.asentar(m);
-    await A.reposo(m);
-    assert.equal(A.ops(m).length, 0, "no leftover wait after success");
+    calls.push(m.srv.llamadas.length - n);
+    assert.equal(A.ops(m)[0].estado, "pendiente");
   }
-);
-prueba("A final rejection (22023) is still a rejection and does NOT slow down the cycles", async function () {
-  var x = await conVenta({ error: { message: "variante invalida", code: "22023" }, status: 400 }),
+  calls.forEach(function (k) {
+    assert.ok(k >= 1 && k <= 2, "un ciclo por vez: " + k);
+  });
+  m.srv.falla = null;
+  x.rel.avanzar(400000);
+  await m.S.sincronizar();
+  await A.reposo(m);
+  assert.equal(A.ops(m).length, 0);
+  A.ventaDe(m, 1, { pago: { metodo: "Efectivo", recibido: 100 } });
+  await A.asentar(m);
+  await A.reposo(m);
+  assert.equal(A.ops(m).length, 0, "no leftover wait after success");
+});
+test("A final rejection (22023) is still a rejection and does NOT slow down the cycles", async function () {
+  var x = await withSale({ error: { message: "variante invalida", code: "22023" }, status: 400 }),
     m = x.m;
   assert.equal(A.ops(m)[0].estado, "rechazada");
   var n = m.srv.llamadas.length;
   await m.S.sincronizar();
   assert.ok(m.srv.llamadas.length > n, "syncing continues (reading changes)");
 });
-prueba("A running cycle is not duplicated: two triggers in a row share the same run", async function () {
+test("A running cycle is not duplicated: two triggers in a row share the same run", async function () {
   var m = await A.arrancar(A.nuevoMundo({ srv: server(), sinCompacto: true }));
   await m.S.sincronizar();
   await A.reposo(m);

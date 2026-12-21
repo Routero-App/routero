@@ -21,11 +21,11 @@ var COMPANY = A.EMP,
 var DESP = "a0000000-0000-4000-8000-0000000000d2",
   VEND = "a0000000-0000-4000-8000-0000000000e3";
 var queue = [];
-function prueba(n, f) {
+function check(n, f) {
   queue.push([n, f]);
 }
 
-function crearServidor() {
+function createServer() {
   var s = { rev: 0, bases: {}, camiones: {}, rutas: {}, ops: {}, llamadas: [], desconectado: false };
   // every company has its config row (crear_empresa, migration 20261203000900); the company's settings travel with routero_aplicar
   s.config = { version: 1, datos: {}, revision: ++s.rev };
@@ -262,10 +262,10 @@ function byId(l, id) {
 }
 
 var srv, a, b, c;
-prueba(
+check(
   "Owner: creates two bases and assigns one to their truck; the base's creation goes BEFORE the truck that uses it",
   async function () {
-    srv = crearServidor();
+    srv = createServer();
     a = await avail(srv, "dueno", USR);
     await reposo(a);
     srv.desconectado = true;
@@ -324,7 +324,7 @@ prueba(
   }
 );
 
-prueba("Another device (dispatch) receives the bases and the truck's assignment", async function () {
+check("Another device (dispatch) receives the bases and the truck's assignment", async function () {
   b = await avail(srv, "despacho", DESP);
   await reposo(b);
   var l = b.D.config().bases;
@@ -340,7 +340,7 @@ prueba("Another device (dispatch) receives the bases and the truck's assignment"
   assert.equal(cam.baseEstacionamientoId, LOTE);
 });
 
-prueba(
+check(
   "Driver: receives the bases and ONLY their truck with its bases (the route card can show them)",
   async function () {
     c = await avail(srv, "chofer", CHO);
@@ -372,7 +372,7 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Change the default: the one that gives it up goes first and the server leaves only one; the other device converges",
   async function () {
     var cfg = a.D.config();
@@ -409,7 +409,7 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Deactivating a base (there is no deletion) and removing the truck's choice (back to the default) are synced",
   async function () {
     var cfg = a.D.config();
@@ -435,7 +435,7 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Conflict: two people change the same base; the second one is left for review without overwriting the first",
   async function () {
     var cb = b.D.config();
@@ -459,10 +459,10 @@ prueba(
   }
 );
 
-prueba(
+check(
   "A base from before signing in (local id): receives a UUID and the truck that uses it follows",
   async function () {
-    var s2 = crearServidor();
+    var s2 = createServer();
     var m = await avail(s2, "dueno", USR);
     await reposo(m);
     var cfg = m.D.config();
@@ -478,10 +478,10 @@ prueba(
   }
 );
 
-prueba(
+check(
   "A server refusal (invalid name) leaves the operation visible and doesn't block other entities",
   async function () {
-    var s2 = crearServidor();
+    var s2 = createServer();
     var m = await avail(s2, "dueno", USR);
     await reposo(m);
     var cfg = m.D.config();

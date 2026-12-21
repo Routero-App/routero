@@ -20,14 +20,14 @@ var start = A.arrancar,
   asentar = A.asentar,
   reposo = A.reposo,
   ops = A.ops,
-  ventaDe = A.ventaDe;
+  saleOf = A.ventaDe;
 var queue = [];
-function prueba(name, fn) {
+function test(name, fn) {
   queue.push([name, fn]);
 }
 
 /* ---------------- Minimal fake server ---------------- */
-function crearServidor() {
+function createServer() {
   var s = { rev: 0, t: {}, bajas: [], ops: {}, ticket: 0, llamadas: [], rechazos: {} };
   [
     "clientes",
@@ -355,12 +355,12 @@ function crearServidor() {
   };
   return s;
 }
-function nuevoMundo() {
-  return A.nuevoMundo({ srv: crearServidor(), sinCompacto: true });
+function newWorld() {
+  return A.nuevoMundo({ srv: createServer(), sinCompacto: true });
 }
 /** World with the seeded catalog, already synced. */
 async function mundoSembrado() {
-  var m = await start(nuevoMundo());
+  var m = await start(newWorld());
   m.srv.sembrar();
   await m.S.sincronizar();
   await reposo(m);
@@ -384,85 +384,79 @@ function accionesCola(m) {
 }
 
 /* ---------------- Pruebas ---------------- */
-prueba(
-  "Deleting a product that is already on the server: it goes with its movements and a single producto.borrar operation goes out",
-  async function () {
-    var m = await mundoSembrado();
-    assert.ok(m.D.producto(P1), "the product came from the server");
-    assert.ok(movsDe(m, V1).length > 0 && movsDe(m, V2).length > 0, "tiene movimientos locales");
-    m.srv.desconectado = true;
-    assert.equal(m.D.borrarProducto(P1), true);
-    assert.ok(!m.D.producto(P1), "the product is no longer there");
-    assert.equal(movsDe(m, V1).length + movsDe(m, V2).length, 0, "its movements went away");
-    await asentar(m);
-    assert.equal(ops(m).length, 1);
-    var op = ops(m)[0];
-    assert.equal(op.accion, "producto.borrar");
-    assert.equal(op.entidad, "productos");
-    assert.equal(op.id, P1);
-    assert.equal(op.version_base, 1);
-    assert.deepEqual(JSON.parse(JSON.stringify(op.cambios)), {});
-    assert.deepEqual(JSON.parse(JSON.stringify(op.depende_de)), [], "there is nothing pending that it depends on");
-    m.srv.desconectado = false;
-    var n = m.srv.llamadas.length;
-    await m.S.sincronizar();
-    var sending = calls(m, "routero_producto_borrar", n);
-    assert.equal(sending.length, 1);
-    assert.deepEqual(sending[0].args, { p_empresa: COMPANY, p_op: op.op_id, p_producto: P1 });
-    assert.ok(m.srv.llamadas.length > n);
-    assert.equal(ops(m).length, 0, "the applied operation leaves the queue");
-    assert.equal(m.srv.t.productos[P1], undefined, "the server deleted it");
-    // the tombstone coming back from our own server doesn't resurrect anything
-    await m.S.sincronizar();
-    assert.ok(!m.D.producto(P1));
-    assert.equal(movsDe(m, V1).length + movsDe(m, V2).length, 0);
-  }
-);
+test("Deleting a product that is already on the server: it goes with its movements and a single producto.borrar operation goes out", async function () {
+  var m = await mundoSembrado();
+  assert.ok(m.D.producto(P1), "the product came from the server");
+  assert.ok(movsDe(m, V1).length > 0 && movsDe(m, V2).length > 0, "tiene movimientos locales");
+  m.srv.desconectado = true;
+  assert.equal(m.D.borrarProducto(P1), true);
+  assert.ok(!m.D.producto(P1), "the product is no longer there");
+  assert.equal(movsDe(m, V1).length + movsDe(m, V2).length, 0, "its movements went away");
+  await asentar(m);
+  assert.equal(ops(m).length, 1);
+  var op = ops(m)[0];
+  assert.equal(op.accion, "producto.borrar");
+  assert.equal(op.entidad, "productos");
+  assert.equal(op.id, P1);
+  assert.equal(op.version_base, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(op.cambios)), {});
+  assert.deepEqual(JSON.parse(JSON.stringify(op.depende_de)), [], "there is nothing pending that it depends on");
+  m.srv.desconectado = false;
+  var n = m.srv.llamadas.length;
+  await m.S.sincronizar();
+  var sending = calls(m, "routero_producto_borrar", n);
+  assert.equal(sending.length, 1);
+  assert.deepEqual(sending[0].args, { p_empresa: COMPANY, p_op: op.op_id, p_producto: P1 });
+  assert.ok(m.srv.llamadas.length > n);
+  assert.equal(ops(m).length, 0, "the applied operation leaves the queue");
+  assert.equal(m.srv.t.productos[P1], undefined, "the server deleted it");
+  // the tombstone coming back from our own server doesn't resurrect anything
+  await m.S.sincronizar();
+  assert.ok(!m.D.producto(P1));
+  assert.equal(movsDe(m, V1).length + movsDe(m, V2).length, 0);
+});
 
-prueba(
-  "A product created here with its creation still pending: producto.borrar depends on the creations and goes out after them",
-  async function () {
-    var m = await mundoSembrado();
-    m.srv.desconectado = true;
-    var p = m.D.guardarProducto({
-      nombre: "Agua",
-      categoria: "General",
-      variantes: [{ tamano: "16 oz", sabor: "", precio: 500, unidades: 24, minimo: 3, existencias: 0 }],
-    });
-    var vid = p.variantes[0].id;
-    await asentar(m);
-    assert.deepEqual(JSON.parse(JSON.stringify(accionesCola(m))), ["aplicar", "variante.guardar"]);
-    var highs = ops(m).map(function (o) {
-      return o.op_id;
-    });
-    assert.equal(m.D.borrarProducto(p.id), true);
-    await asentar(m);
-    var remove = ops(m).filter(function (o) {
-      return o.accion === "producto.borrar";
-    });
-    assert.equal(remove.length, 1);
-    highs.forEach(function (id) {
-      assert.ok(remove[0].depende_de.indexOf(id) >= 0, "depende de la alta " + id);
-    });
-    assert.ok(!m.D.producto(p.id));
-    m.srv.desconectado = false;
-    var n = m.srv.llamadas.length;
-    await m.S.sincronizar();
-    await m.S.sincronizar();
-    var order = m.srv.llamadas.slice(n).map(function (l) {
-      return l.nombre;
-    });
-    var iHigh = order.indexOf("routero_aplicar"),
-      iVar = order.indexOf("routero_variante_guardar"),
-      iDelete = order.indexOf("routero_producto_borrar");
-    assert.ok(iHigh >= 0 && iVar > iHigh && iDelete > iVar, "orden de envío: " + order.join(", "));
-    assert.equal(ops(m).length, 0);
-    assert.equal(m.srv.t.productos[p.id], undefined, "the server created it and then deleted it");
-    assert.equal(m.srv.t.variantes[vid], undefined);
-  }
-);
+test("A product created here with its creation still pending: producto.borrar depends on the creations and goes out after them", async function () {
+  var m = await mundoSembrado();
+  m.srv.desconectado = true;
+  var p = m.D.guardarProducto({
+    nombre: "Agua",
+    categoria: "General",
+    variantes: [{ tamano: "16 oz", sabor: "", precio: 500, unidades: 24, minimo: 3, existencias: 0 }],
+  });
+  var vid = p.variantes[0].id;
+  await asentar(m);
+  assert.deepEqual(JSON.parse(JSON.stringify(accionesCola(m))), ["aplicar", "variante.guardar"]);
+  var highs = ops(m).map(function (o) {
+    return o.op_id;
+  });
+  assert.equal(m.D.borrarProducto(p.id), true);
+  await asentar(m);
+  var remove = ops(m).filter(function (o) {
+    return o.accion === "producto.borrar";
+  });
+  assert.equal(remove.length, 1);
+  highs.forEach(function (id) {
+    assert.ok(remove[0].depende_de.indexOf(id) >= 0, "depende de la alta " + id);
+  });
+  assert.ok(!m.D.producto(p.id));
+  m.srv.desconectado = false;
+  var n = m.srv.llamadas.length;
+  await m.S.sincronizar();
+  await m.S.sincronizar();
+  var order = m.srv.llamadas.slice(n).map(function (l) {
+    return l.nombre;
+  });
+  var iHigh = order.indexOf("routero_aplicar"),
+    iVar = order.indexOf("routero_variante_guardar"),
+    iDelete = order.indexOf("routero_producto_borrar");
+  assert.ok(iHigh >= 0 && iVar > iHigh && iDelete > iVar, "orden de envío: " + order.join(", "));
+  assert.equal(ops(m).length, 0);
+  assert.equal(m.srv.t.productos[p.id], undefined, "the server created it and then deleted it");
+  assert.equal(m.srv.t.variantes[vid], undefined);
+});
 
-prueba("A product never sent and with nothing queued: deleting it queues nothing", async function () {
+test("A product never sent and with nothing queued: deleting it queues nothing", async function () {
   var m = await mundoSembrado();
   m.srv.desconectado = true;
   var p = m.D.guardarProducto({
@@ -478,10 +472,10 @@ prueba("A product never sent and with nothing queued: deleting it queues nothing
   assert.equal(ops(m).length, 0);
 });
 
-prueba("A product with a sale: borrarProducto returns false and queues nothing", async function () {
+test("A product with a sale: borrarProducto returns false and queues nothing", async function () {
   var m = await mundoSembrado();
   m.srv.desconectado = true;
-  ventaDe(m, 1);
+  saleOf(m, 1);
   await asentar(m);
   var before = ops(m).length;
   var nMoves = m.D.movimientos().length;
@@ -500,7 +494,7 @@ prueba("A product with a sale: borrarProducto returns false and queues nothing",
   assert.equal(m.D.movimientos().length, nMoves, "los movimientos siguen");
 });
 
-prueba("An opening balance counts as history: the presentation can't be deleted", async function () {
+test("An opening balance counts as history: the presentation can't be deleted", async function () {
   var m = await mundoSembrado();
   m.D.movimientos().push({
     id: "saldo-1",
@@ -514,112 +508,103 @@ prueba("An opening balance counts as history: the presentation can't be deleted"
   assert.equal(m.D.borrarProducto(P1), false);
 });
 
-prueba(
-  "The server refuses producto.borrar (22023, it has sales): the operation is refused and only the product is read again (with its presentations and movements)",
-  async function () {
-    var m = await mundoSembrado();
-    m.srv.rechazos.producto_borrar = "el producto tiene ventas";
-    assert.equal(m.D.borrarProducto(P1), true);
-    assert.ok(!m.D.producto(P1));
-    var n = m.srv.llamadas.length;
-    await asentar(m);
-    await m.S.sincronizar();
-    var op = ops(m).filter(function (o) {
-      return o.accion === "producto.borrar";
-    })[0];
-    assert.ok(op, "the operation is kept for review");
-    assert.equal(op.estado, "rechazada");
-    assert.equal(op.releer, true);
-    // the same sync already did the re-read by id (the mark is consumed on reading) and the row came back
-    assert.ok(!(m.D.cola().releer || {})[COMPANY + "|" + A.USR], "the re-read mark was consumed by the read");
-    var rows = calls(m, "routero_filas", n);
-    assert.equal(rows.length, 1, "una sola lectura dirigida");
-    assert.equal(rows[0].args.p_entidad, "productos");
-    assert.equal(JSON.stringify(rows[0].args.p_ids), JSON.stringify([P1]));
-    assert.ok(
-      calls(m, "routero_cambios_desde", n).every(function (l) {
-        return l.args.p_revision > 0;
-      }),
-      "no read from 0"
-    );
-    assert.ok(m.D.producto(P1), "the server's row came back");
-    assert.ok(movsDe(m, V1).length > 0, "and its movements");
-  }
-);
+test("The server refuses producto.borrar (22023, it has sales): the operation is refused and only the product is read again (with its presentations and movements)", async function () {
+  var m = await mundoSembrado();
+  m.srv.rechazos.producto_borrar = "el producto tiene ventas";
+  assert.equal(m.D.borrarProducto(P1), true);
+  assert.ok(!m.D.producto(P1));
+  var n = m.srv.llamadas.length;
+  await asentar(m);
+  await m.S.sincronizar();
+  var op = ops(m).filter(function (o) {
+    return o.accion === "producto.borrar";
+  })[0];
+  assert.ok(op, "the operation is kept for review");
+  assert.equal(op.estado, "rechazada");
+  assert.equal(op.releer, true);
+  // the same sync already did the re-read by id (the mark is consumed on reading) and the row came back
+  assert.ok(!(m.D.cola().releer || {})[COMPANY + "|" + A.USR], "the re-read mark was consumed by the read");
+  var rows = calls(m, "routero_filas", n);
+  assert.equal(rows.length, 1, "una sola lectura dirigida");
+  assert.equal(rows[0].args.p_entidad, "productos");
+  assert.equal(JSON.stringify(rows[0].args.p_ids), JSON.stringify([P1]));
+  assert.ok(
+    calls(m, "routero_cambios_desde", n).every(function (l) {
+      return l.args.p_revision > 0;
+    }),
+    "no read from 0"
+  );
+  assert.ok(m.D.producto(P1), "the server's row came back");
+  assert.ok(movsDe(m, V1).length > 0, "and its movements");
+});
 
-prueba(
-  "Edit a saved product and remove a presentation without sales: variante.borrar, and its movements go away",
-  async function () {
-    var m = await mundoSembrado();
-    m.srv.desconectado = true;
-    var p = m.LP.util.clonar(m.D.producto(P1));
-    p.variantes = p.variantes.filter(function (v) {
-      return v.id !== V2;
-    });
-    m.D.guardarProducto(p);
-    await asentar(m);
-    assert.equal(movsDe(m, V2).length, 0, "the removed pack's movements went away");
-    assert.ok(movsDe(m, V1).length > 0, "the other pack's remain");
-    assert.ok(!m.D.variante(V2));
-    var remove = ops(m).filter(function (o) {
-      return o.accion === "variante.borrar";
-    });
-    assert.equal(remove.length, 1);
-    assert.equal(remove[0].id, V2);
-    assert.equal(remove[0].entidad, "variantes");
-    assert.equal(remove[0].version_base, 1);
-    assert.ok(
-      !ops(m).some(function (o) {
-        return o.accion === "variante.guardar" && o.id === V2;
-      }),
-      "it wasn't deactivated: it was deleted"
-    );
-    m.srv.desconectado = false;
-    var n = m.srv.llamadas.length;
-    await m.S.sincronizar();
-    var sending = calls(m, "routero_variante_borrar", n);
-    assert.equal(sending.length, 1);
-    assert.deepEqual(sending[0].args, { p_empresa: COMPANY, p_op: remove[0].op_id, p_variante: V2 });
-    assert.equal(ops(m).length, 0);
-    assert.equal(m.srv.t.variantes[V2], undefined);
-    assert.ok(m.srv.t.variantes[V1]);
-  }
-);
-
-prueba(
-  "Removing a presentation with sales: it is deactivated (variante.guardar activo:false) and nothing is deleted",
-  async function () {
-    var m = await mundoSembrado();
-    m.srv.desconectado = true;
-    ventaDe(m, 1, { varianteId: V2 });
-    await asentar(m);
-    var moves = movsDe(m, V2).length;
-    assert.ok(moves > 0);
-    var p = m.LP.util.clonar(m.D.producto(P1));
-    p.variantes = p.variantes.filter(function (v) {
-      return v.id !== V2;
-    });
-    m.D.guardarProducto(p);
-    await asentar(m);
-    assert.ok(
-      !ops(m).some(function (o) {
-        return o.accion === "variante.borrar";
-      })
-    );
-    var des = ops(m).filter(function (o) {
+test("Edit a saved product and remove a presentation without sales: variante.borrar, and its movements go away", async function () {
+  var m = await mundoSembrado();
+  m.srv.desconectado = true;
+  var p = m.LP.util.clonar(m.D.producto(P1));
+  p.variantes = p.variantes.filter(function (v) {
+    return v.id !== V2;
+  });
+  m.D.guardarProducto(p);
+  await asentar(m);
+  assert.equal(movsDe(m, V2).length, 0, "the removed pack's movements went away");
+  assert.ok(movsDe(m, V1).length > 0, "the other pack's remain");
+  assert.ok(!m.D.variante(V2));
+  var remove = ops(m).filter(function (o) {
+    return o.accion === "variante.borrar";
+  });
+  assert.equal(remove.length, 1);
+  assert.equal(remove[0].id, V2);
+  assert.equal(remove[0].entidad, "variantes");
+  assert.equal(remove[0].version_base, 1);
+  assert.ok(
+    !ops(m).some(function (o) {
       return o.accion === "variante.guardar" && o.id === V2;
-    });
-    assert.equal(des.length, 1);
-    assert.deepEqual(JSON.parse(JSON.stringify(des[0].cambios)), { id: V2, activo: false });
-    assert.equal(movsDe(m, V2).length, moves, "its movements are kept");
-    m.srv.desconectado = false;
-    await m.S.sincronizar();
-    assert.equal(calls(m, "routero_variante_borrar").length, 0);
-    assert.equal(m.srv.t.variantes[V2].activo, false);
-  }
-);
+    }),
+    "it wasn't deactivated: it was deleted"
+  );
+  m.srv.desconectado = false;
+  var n = m.srv.llamadas.length;
+  await m.S.sincronizar();
+  var sending = calls(m, "routero_variante_borrar", n);
+  assert.equal(sending.length, 1);
+  assert.deepEqual(sending[0].args, { p_empresa: COMPANY, p_op: remove[0].op_id, p_variante: V2 });
+  assert.equal(ops(m).length, 0);
+  assert.equal(m.srv.t.variantes[V2], undefined);
+  assert.ok(m.srv.t.variantes[V1]);
+});
 
-prueba("Incoming variant and product tombstones: they are removed with their movements", async function () {
+test("Removing a presentation with sales: it is deactivated (variante.guardar activo:false) and nothing is deleted", async function () {
+  var m = await mundoSembrado();
+  m.srv.desconectado = true;
+  saleOf(m, 1, { varianteId: V2 });
+  await asentar(m);
+  var moves = movsDe(m, V2).length;
+  assert.ok(moves > 0);
+  var p = m.LP.util.clonar(m.D.producto(P1));
+  p.variantes = p.variantes.filter(function (v) {
+    return v.id !== V2;
+  });
+  m.D.guardarProducto(p);
+  await asentar(m);
+  assert.ok(
+    !ops(m).some(function (o) {
+      return o.accion === "variante.borrar";
+    })
+  );
+  var des = ops(m).filter(function (o) {
+    return o.accion === "variante.guardar" && o.id === V2;
+  });
+  assert.equal(des.length, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(des[0].cambios)), { id: V2, activo: false });
+  assert.equal(movsDe(m, V2).length, moves, "its movements are kept");
+  m.srv.desconectado = false;
+  await m.S.sincronizar();
+  assert.equal(calls(m, "routero_variante_borrar").length, 0);
+  assert.equal(m.srv.t.variantes[V2].activo, false);
+});
+
+test("Incoming variant and product tombstones: they are removed with their movements", async function () {
   var m = await mundoSembrado();
   // another device deletes V2 first and then the whole product
   tumba(m.srv, "movimientos", "m-entrada-2");
@@ -639,7 +624,7 @@ prueba("Incoming variant and product tombstones: they are removed with their mov
 
 /** Unsent local changes (product name, a presentation's price) while another device deletes the product: when the
     network returns both operations end in conflict and the tombstones arrive with them pending. */
-async function escenarioConLapidas() {
+async function tombstoneScenario() {
   var m = await mundoSembrado();
   m.srv.desconectado = true;
   var p = m.LP.util.clonar(m.D.producto(P1));
@@ -664,8 +649,8 @@ function opDe(m, entity, id) {
   })[0];
 }
 
-prueba("Incoming tombstones: they are not removed if there is a pending operation for that id", async function () {
-  var m = await escenarioConLapidas();
+test("Incoming tombstones: they are not removed if there is a pending operation for that id", async function () {
+  var m = await tombstoneScenario();
   [
     ["productos", P1],
     ["variantes", V1],
@@ -684,8 +669,8 @@ prueba("Incoming tombstones: they are not removed if there is a pending operatio
   assert.equal(movsDe(m, V2).length, 0);
 });
 
-prueba("Tombstone noted on the operation: 'use Routero's' removes the product and its movements", async function () {
-  var m = await escenarioConLapidas();
+test("Tombstone noted on the operation: 'use Routero's' removes the product and its movements", async function () {
+  var m = await tombstoneScenario();
   assert.equal(await m.S.resolver(opDe(m, "productos", P1).op_id, "servidor"), true);
   assert.ok(!m.D.producto(P1), "the product went away");
   assert.equal(movsDe(m, V1).length, 0, "and its movements");
@@ -698,8 +683,8 @@ prueba("Tombstone noted on the operation: 'use Routero's' removes the product an
   assert.equal(m.D.movimientos().length, 0);
 });
 
-prueba("Tombstone noted on the operation: 'keep mine' leaves the product here", async function () {
-  var m = await escenarioConLapidas();
+test("Tombstone noted on the operation: 'keep mine' leaves the product here", async function () {
+  var m = await tombstoneScenario();
   var o = opDe(m, "productos", P1);
   await m.S.resolver(o.op_id, "mio");
   assert.ok(m.D.producto(P1), "el producto sigue");
@@ -707,9 +692,9 @@ prueba("Tombstone noted on the operation: 'keep mine' leaves the product here", 
   assert.ok(movsDe(m, V1).length > 0, "and its movements");
 });
 
-prueba("en_camino: the stop's status change goes out as aplicar/paradas and the server saves it", async function () {
+test("en_camino: the stop's status change goes out as aplicar/paradas and the server saves it", async function () {
   var m = await mundoSembrado();
-  var r = ventaDe(m, 1, { entrega: { fecha: "2026-11-19", camionId: CAM } });
+  var r = saleOf(m, 1, { entrega: { fecha: "2026-11-19", camionId: CAM } });
   await m.S.sincronizar();
   var pid = m.D.venta(r.venta.id).entrega.paradaId;
   assert.ok(pid, "the sale ended up with a stop");
@@ -732,9 +717,9 @@ prueba("en_camino: the stop's status change goes out as aplicar/paradas and the 
   assert.equal(m.D.venta(r.venta.id).entrega.estado, "en_camino");
 });
 
-prueba("en_camino: a server stop with that status shows that way on the other device", async function () {
+test("en_camino: a server stop with that status shows that way on the other device", async function () {
   var a = await mundoSembrado();
-  var r = ventaDe(a, 1, { entrega: { fecha: "2026-11-19", camionId: CAM } });
+  var r = saleOf(a, 1, { entrega: { fecha: "2026-11-19", camionId: CAM } });
   await a.S.sincronizar();
   var pid = a.D.venta(r.venta.id).entrega.paradaId;
   var b = await start(A.nuevoMundo({ srv: a.srv, sinCompacto: true }));
@@ -750,24 +735,21 @@ prueba("en_camino: a server stop with that status shows that way on the other de
   assert.equal(b.D.venta(r.venta.id).entrega.estado, "entregado");
 });
 
-prueba(
-  "Realtime: an echo of one's own write (revision already read, empty queue) asks nothing of the server",
-  async function () {
-    var m = await mundoSembrado();
-    assert.equal(typeof m.srv.alSenal, "function", "the world registered the signal's function");
-    var cursor = m.D.cola().cursores[COMPANY + "|" + A.USR];
-    assert.ok(cursor > 0);
-    var n = m.srv.llamadas.length;
-    m.srv.alSenal({ new: { empresa_id: COMPANY, revision: cursor } });
-    await reposo(m);
-    assert.equal(calls(m, "routero_cambios_desde", n).length, 0);
-    m.srv.alSenal({ new: { empresa_id: COMPANY, revision: cursor - 1 } });
-    await reposo(m);
-    assert.equal(calls(m, "routero_cambios_desde", n).length, 0, "an older revision doesn't either");
-  }
-);
+test("Realtime: an echo of one's own write (revision already read, empty queue) asks nothing of the server", async function () {
+  var m = await mundoSembrado();
+  assert.equal(typeof m.srv.alSenal, "function", "the world registered the signal's function");
+  var cursor = m.D.cola().cursores[COMPANY + "|" + A.USR];
+  assert.ok(cursor > 0);
+  var n = m.srv.llamadas.length;
+  m.srv.alSenal({ new: { empresa_id: COMPANY, revision: cursor } });
+  await reposo(m);
+  assert.equal(calls(m, "routero_cambios_desde", n).length, 0);
+  m.srv.alSenal({ new: { empresa_id: COMPANY, revision: cursor - 1 } });
+  await reposo(m);
+  assert.equal(calls(m, "routero_cambios_desde", n).length, 0, "an older revision doesn't either");
+});
 
-prueba("Realtime: a new revision syncs", async function () {
+test("Realtime: a new revision syncs", async function () {
   var m = await mundoSembrado();
   var cursor = m.D.cola().cursores[COMPANY + "|" + A.USR];
   m.srv.poner("clientes", C1, { version: 4, datos: { nombre: "Tienda Uno Nueva", direccion: "Calle 1" } });
@@ -778,7 +760,7 @@ prueba("Realtime: a new revision syncs", async function () {
   assert.equal(m.D.cliente(C1).nombre, "Tienda Uno Nueva");
 });
 
-prueba("Realtime: a revision already read but with a pending operation syncs", async function () {
+test("Realtime: a revision already read but with a pending operation syncs", async function () {
   var m = await mundoSembrado();
   var cursor = m.D.cola().cursores[COMPANY + "|" + A.USR];
   m.srv.desconectado = true;
@@ -796,87 +778,81 @@ prueba("Realtime: a revision already read but with a pending operation syncs", a
   assert.equal(m.srv.t.productos[P1].datos.nombre, "Pendiente");
 });
 
-prueba(
-  "A presentation created here (creation queued) and removed before sending: variante.borrar depends on its creation and goes out after it",
-  async function () {
-    var m = await mundoSembrado();
-    m.srv.desconectado = true;
-    var p = m.D.guardarProducto({
-      nombre: "Jugo",
-      categoria: "General",
-      variantes: [
-        { tamano: "1 L", sabor: "Naranja", precio: 800, unidades: 12, existencias: 0 },
-        { tamano: "1 L", sabor: "Manzana", precio: 800, unidades: 12, existencias: 0 },
-      ],
-    });
-    var removed = p.variantes[1].id,
-      remains = p.variantes[0].id;
-    await asentar(m);
-    var high = ops(m).filter(function (o) {
-      return o.accion === "variante.guardar" && o.id === removed;
-    })[0];
-    assert.ok(high, "the presentation's creation is queued");
-    var p2 = m.LP.util.clonar(m.D.producto(p.id));
-    p2.variantes = p2.variantes.filter(function (v) {
-      return v.id !== removed;
-    });
-    m.D.guardarProducto(p2);
-    await asentar(m);
-    var remove = ops(m).filter(function (o) {
-      return o.accion === "variante.borrar" && o.id === removed;
-    });
-    assert.equal(remove.length, 1);
-    assert.ok(remove[0].depende_de.indexOf(high.op_id) >= 0, "it depends on its creation");
-    assert.ok(!m.D.variante(removed));
-    m.srv.desconectado = false;
-    var n = m.srv.llamadas.length;
-    await m.S.sincronizar();
-    await m.S.sincronizar();
-    var order = m.srv.llamadas.slice(n).filter(function (l) {
-      return (
-        (l.nombre === "routero_variante_guardar" && l.args.p_variante.id === removed) ||
-        l.nombre === "routero_variante_borrar"
-      );
-    });
-    assert.deepEqual(
-      order.map(function (l) {
-        return l.nombre;
-      }),
-      ["routero_variante_guardar", "routero_variante_borrar"],
-      "first the creation and then the deletion"
+test("A presentation created here (creation queued) and removed before sending: variante.borrar depends on its creation and goes out after it", async function () {
+  var m = await mundoSembrado();
+  m.srv.desconectado = true;
+  var p = m.D.guardarProducto({
+    nombre: "Jugo",
+    categoria: "General",
+    variantes: [
+      { tamano: "1 L", sabor: "Naranja", precio: 800, unidades: 12, existencias: 0 },
+      { tamano: "1 L", sabor: "Manzana", precio: 800, unidades: 12, existencias: 0 },
+    ],
+  });
+  var removed = p.variantes[1].id,
+    remains = p.variantes[0].id;
+  await asentar(m);
+  var high = ops(m).filter(function (o) {
+    return o.accion === "variante.guardar" && o.id === removed;
+  })[0];
+  assert.ok(high, "the presentation's creation is queued");
+  var p2 = m.LP.util.clonar(m.D.producto(p.id));
+  p2.variantes = p2.variantes.filter(function (v) {
+    return v.id !== removed;
+  });
+  m.D.guardarProducto(p2);
+  await asentar(m);
+  var remove = ops(m).filter(function (o) {
+    return o.accion === "variante.borrar" && o.id === removed;
+  });
+  assert.equal(remove.length, 1);
+  assert.ok(remove[0].depende_de.indexOf(high.op_id) >= 0, "it depends on its creation");
+  assert.ok(!m.D.variante(removed));
+  m.srv.desconectado = false;
+  var n = m.srv.llamadas.length;
+  await m.S.sincronizar();
+  await m.S.sincronizar();
+  var order = m.srv.llamadas.slice(n).filter(function (l) {
+    return (
+      (l.nombre === "routero_variante_guardar" && l.args.p_variante.id === removed) ||
+      l.nombre === "routero_variante_borrar"
     );
-    assert.equal(ops(m).length, 0);
-    assert.equal(m.srv.t.variantes[removed], undefined, "the server doesn't keep the presentation");
-    assert.ok(m.srv.t.variantes[remains], "it keeps the other one");
-  }
-);
+  });
+  assert.deepEqual(
+    order.map(function (l) {
+      return l.nombre;
+    }),
+    ["routero_variante_guardar", "routero_variante_borrar"],
+    "first the creation and then the deletion"
+  );
+  assert.equal(ops(m).length, 0);
+  assert.equal(m.srv.t.variantes[removed], undefined, "the server doesn't keep the presentation");
+  assert.ok(m.srv.t.variantes[remains], "it keeps the other one");
+});
 
-prueba(
-  "Two devices delete the same product: the second receives borrado:false and stays consistent",
-  async function () {
-    var a = await mundoSembrado();
-    var b = await start(A.nuevoMundo({ srv: a.srv, sinCompacto: true }));
-    await b.S.sincronizar();
-    assert.ok(b.D.producto(P1));
-    a.srv.desconectado = true;
-    b.srv.desconectado = true;
-    assert.equal(a.D.borrarProducto(P1), true);
-    assert.equal(b.D.borrarProducto(P1), true);
-    await asentar(a);
-    await asentar(b);
-    a.srv.desconectado = false;
-    await a.S.sincronizar();
-    assert.equal(a.srv.t.productos[P1], undefined);
-    assert.equal(ops(a).length, 0);
-    var n = b.srv.llamadas.length;
-    await b.S.sincronizar();
-    assert.equal(calls(b, "routero_producto_borrar", n).length, 1);
-    assert.equal(ops(b).length, 0, "the second one's operation ended up applied");
-    assert.ok(!b.D.producto(P1));
-    assert.equal(b.D.movimientos().length, a.D.movimientos().length);
-    assert.equal(b.srv.ops[Object.keys(b.srv.ops).pop()].borrado, false, "the server answered borrado:false");
-  }
-);
+test("Two devices delete the same product: the second receives borrado:false and stays consistent", async function () {
+  var a = await mundoSembrado();
+  var b = await start(A.nuevoMundo({ srv: a.srv, sinCompacto: true }));
+  await b.S.sincronizar();
+  assert.ok(b.D.producto(P1));
+  a.srv.desconectado = true;
+  b.srv.desconectado = true;
+  assert.equal(a.D.borrarProducto(P1), true);
+  assert.equal(b.D.borrarProducto(P1), true);
+  await asentar(a);
+  await asentar(b);
+  a.srv.desconectado = false;
+  await a.S.sincronizar();
+  assert.equal(a.srv.t.productos[P1], undefined);
+  assert.equal(ops(a).length, 0);
+  var n = b.srv.llamadas.length;
+  await b.S.sincronizar();
+  assert.equal(calls(b, "routero_producto_borrar", n).length, 1);
+  assert.equal(ops(b).length, 0, "the second one's operation ended up applied");
+  assert.ok(!b.D.producto(P1));
+  assert.equal(b.D.movimientos().length, a.D.movimientos().length);
+  assert.equal(b.srv.ops[Object.keys(b.srv.ops).pop()].borrado, false, "the server answered borrado:false");
+});
 
 /** Deletion done by another device. As on the real server, only products and presentations leave a tombstone. */
 function tumba(srv, entity, id) {

@@ -41,9 +41,9 @@ const FORBIDDEN =
 const SPANISH = /\b(Cobrar|COBRAR|ninguna|parada entregada|Entregas|Clientes|Guardar|Cancelar)\b/;
 const QUALITY = 0.84;
 
-type Idioma = "en" | "es";
+type Lang = "en" | "es";
 
-async function open(nav: Browser, language: Idioma, mobile: boolean) {
+async function open(nav: Browser, language: Lang, mobile: boolean) {
   const fake = new L.FakeServer(
     { "owner@example.com": { clave: "sample-pass-1234", nombre: "Alex Rivera" } },
     { "owner@example.com": [] }
@@ -83,7 +83,7 @@ async function open(nav: Browser, language: Idioma, mobile: boolean) {
   return { ctx, pg, errores: errors, falso: fake };
 }
 
-async function enter(pg: Page, url: string, language: Idioma): Promise<void> {
+async function enter(pg: Page, url: string, language: Lang): Promise<void> {
   await pg.goto(url);
   await pg.waitForSelector("#lg-correo");
   await pg.fill("#lg-correo", "owner@example.com");
@@ -147,7 +147,7 @@ async function webp(conv: Page, png: Buffer): Promise<Buffer> {
 
 type Hecha = { nombre: string; ancho: number; alto: number };
 
-async function save(pg: Page, conv: Page, name: string, language: Idioma, clip?: typeof RECORTE): Promise<Hecha> {
+async function save(pg: Page, conv: Page, name: string, language: Lang, clip?: typeof RECORTE): Promise<Hecha> {
   const text = await pg.evaluate(() => document.body.innerText);
   const bad = FORBIDDEN.exec(text);
   assert.ok(!bad, `${name} shows text that names a real company: '${bad?.[0]}'`);
@@ -171,7 +171,7 @@ async function save(pg: Page, conv: Page, name: string, language: Idioma, clip?:
   return { nombre: name, ancho: width, alto: height };
 }
 
-function expectedTotal(language: Idioma): string {
+function expectedTotal(language: Lang): string {
   const alt = JSON.parse(fs.readFileSync(path.join(DEMOS, "pos.json"), "utf8")).alt[language] as string;
   const m = /\$[\d,]+\.\d\d/.exec(alt);
   assert.ok(m, `venta/content/demos/pos.json alt.${language} names no total: ` + alt);
@@ -182,7 +182,7 @@ function expectedTotal(language: Idioma): string {
     (by data-v) and both languages show the same ticket and total. */
 let chosen: string[] = [];
 
-async function pos(pg: Page, language: Idioma): Promise<void> {
+async function pos(pg: Page, language: Lang): Promise<void> {
   await go(pg, "pos", "#pos-resultados .renglon-var");
   if (language === "en") {
     const rows = pg.locator("#pos-resultados .renglon-var");

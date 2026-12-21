@@ -36,7 +36,7 @@ LP.asistente = (function () {
       });
   }
 
-  function abrir(step) {
+  function openIt(step) {
     if (open || (LP.login && LP.login.activo && !LP.permisos.puede("config:empresa"))) return;
     var cfg = data().config(),
       m = cfg.marca || {},
@@ -530,11 +530,11 @@ LP.asistente = (function () {
       linked = true;
       window.addEventListener("hashchange", function () {
         if (data().asistentePendiente() && !open && /^#\/?(inicio)?$/.test(location.hash))
-          abrir(data().meta("asistentePaso") || 1);
+          openIt(data().meta("asistentePaso") || 1);
       });
     }
-    if (data().asistentePendiente()) abrir(data().meta("asistentePaso") || 1);
+    if (data().asistentePendiente()) openIt(data().meta("asistentePaso") || 1);
   }
 
-  return { iniciar: start, abrir: abrir };
+  return { iniciar: start, abrir: openIt };
 })();

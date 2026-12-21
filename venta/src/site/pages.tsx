@@ -148,7 +148,7 @@ export function Home() {
   );
 }
 
-const NOMBRE_LARGO: Record<PlanId, string> = {
+const LONG_NAME: Record<PlanId, string> = {
   esencial: "essential",
   distribucion: "distribution",
   business: "business",
@@ -208,7 +208,7 @@ export function Pricing() {
                     {p.nombre}
                   </h3>
                   {featured && <p className="plan__marca">{t("price.same")}</p>}
-                  <p className="plan__desc">{t("price." + NOMBRE_LARGO[p.id] + ".p")}</p>
+                  <p className="plan__desc">{t("price." + LONG_NAME[p.id] + ".p")}</p>
                   <p className="plan__precio">
                     <span className="plan__monto">{money(p.mensual_centavos)}</span>{" "}
                     <span className="plan__unidad">{"USD " + t("price.month")}</span>

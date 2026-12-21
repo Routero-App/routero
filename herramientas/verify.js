@@ -98,7 +98,7 @@ function choose(argv) {
   return STEPS.filter((p) => !p.opcion || extra.has(p.opcion));
 }
 
-function gitEstado() {
+function gitStatus() {
   const r = cp.spawnSync("git", ["status", "--porcelain", "--untracked-files=no"], { cwd: ROOT, encoding: "utf8" });
   return r.status === 0 ? r.stdout : null;
 }
@@ -136,7 +136,7 @@ function main() {
       "--sql needs PGURL (a throwaway PostgreSQL, e.g. postgres://postgres:pass@localhost:5432; never a Supabase project)"
     );
   const dirLogs = fs.mkdtempSync(path.join(os.tmpdir(), "routero-verificar-"));
-  const before = gitEstado();
+  const before = gitStatus();
   const res = [];
   for (const p of steps) {
     process.stdout.write("→ " + p.nombre.padEnd(14) + p.que + " … ");
@@ -144,7 +144,7 @@ function main() {
     console.log((r.ok ? "✓" : "✗ (exit " + r.codigo + ")") + " " + r.s.toFixed(1) + " s");
     res.push(r);
   }
-  const after = gitEstado();
+  const after = gitStatus();
   const changedOnes = before !== null && after !== null && before !== after;
 
   console.log("\n== Summary");

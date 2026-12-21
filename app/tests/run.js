@@ -26,7 +26,7 @@ var REPO = path.join(__dirname, "..", "..");
 var GROUPS = ["humo", "completo", "visual", "sql"];
 /* Which files in tests/ are the app's Node tests: test_*.js and test_*.test.mjs (node:test). A single pattern, for running and for listing. */
 var PATRON_NODE = /^test_.*(\.test\.mjs|\.js)$/;
-function archivosNode() {
+function nodeFiles() {
   return fs
     .readdirSync(__dirname)
     .filter(function (f) {
@@ -36,8 +36,8 @@ function archivosNode() {
 }
 
 /* ---------------- The app's Node tests: as always ---------------- */
-function correrNode() {
-  var files = archivosNode();
+function runNode() {
+  var files = nodeFiles();
   var failures = 0;
   files.forEach(function (f) {
     var r = cp.spawnSync(process.execPath, [path.join(__dirname, f)], { encoding: "utf8" });
@@ -86,7 +86,7 @@ function correrNode() {
 }
 
 /* ---------------- Argumentos ---------------- */
-function leerArgumentos(argv) {
+function readArgs(argv) {
   var op = { grupo: null, lista: false, solo: null, trabajadores: 1, artefactos: null, armar: true };
   for (var i = 0; i < argv.length; i++) {
     var a = argv[i];
@@ -127,7 +127,7 @@ function seconds(ms) {
 }
 
 /* Runs a command with the repository root as its folder, saves its output in `registro` and resolves { estado, ms, salida }. */
-function correrComando(cmd, record) {
+function runCommand(cmd, record) {
   return new Promise(function (resolve) {
     var t0 = Date.now(),
       chunks = [];
@@ -148,7 +148,7 @@ function correrComando(cmd, record) {
 
 /* Runs the entries with `trabajadores` at once, in the map's order. An entry with `arma` waits until none is left
    running and runs alone: it rebuilds out/ or dist/, which the others are reading. */
-function correrEntradas(entries, workers, folder) {
+function runEntries(entries, workers, folder) {
   var results = [],
     queue = entries.slice(),
     activeOnes = 0,
@@ -166,7 +166,7 @@ function correrEntradas(entries, workers, folder) {
     }
     function throwIt(e) {
       var record = path.join(folder, e.nombre + ".log");
-      correrComando(e.cmd, record).then(function (r) {
+      runCommand(e.cmd, record).then(function (r) {
         results.push({ entrada: e, estado: r.estado, ms: r.ms, registro: record });
         console.log((r.estado === 0 ? "OK   " : "FAIL ") + "  " + e.nombre + "  (" + seconds(r.ms) + ")  " + e.cmd);
         if (r.estado !== 0) {
@@ -188,7 +188,7 @@ function listar(op, entries, withNode) {
   if (withNode) {
     console.log(
       "  node       app-node            node app/tests/run.js   (" +
-        archivosNode().length +
+        nodeFiles().length +
         " files tests/test_*.js and test_*.test.mjs)"
     );
   }
@@ -206,7 +206,7 @@ function listar(op, entries, withNode) {
   console.log("\n" + (entries.length + (withNode ? 1 : 0)) + " entries. Details for each one: tests/groups.js");
 }
 
-async function correrGrupo(op) {
+async function runGroup(op) {
   var entries = entradasDe(op.grupo, op.solo);
   var withNode = (op.grupo === "humo" || op.grupo === "completo") && op.solo !== "navegador";
   if (op.lista) return listar(op, entries, withNode);
@@ -221,7 +221,7 @@ async function correrGrupo(op) {
 
   if (withNode) {
     console.log("== App Node tests");
-    var rn = correrNode();
+    var rn = runNode();
     failures += rn.fallos;
   }
   var fromNode = entries.filter(function (e) {
@@ -234,12 +234,12 @@ async function correrGrupo(op) {
     console.log(
       "== " + (op.grupo === "visual" ? "Revisiones visuales" : op.grupo === "sql" ? "SQL" : "Other Node tests")
     );
-    results = results.concat(await correrEntradas(fromNode, 1, folder));
+    results = results.concat(await runEntries(fromNode, 1, folder));
   }
   if (fromBrowser.length) {
     if (op.armar) {
       console.log("== Armado previo: node app/build.js");
-      var ra = await correrComando("node app/build.js", path.join(folder, "armado-previo.log"));
+      var ra = await runCommand("node app/build.js", path.join(folder, "armado-previo.log"));
       if (ra.estado !== 0) {
         console.log(ra.salida.trimEnd().split("\n").slice(-20).join("\n"));
         console.log("\nThe build failed: the browser walkthroughs are not run");
@@ -247,7 +247,7 @@ async function correrGrupo(op) {
       }
     }
     console.log("== Browser walkthroughs (" + fromBrowser.length + ", " + op.trabajadores + " at a time)");
-    results = results.concat(await correrEntradas(fromBrowser, op.trabajadores, folder));
+    results = results.concat(await runEntries(fromBrowser, op.trabajadores, folder));
   }
   var bad = results.filter(function (r) {
     return r.estado !== 0;
@@ -272,7 +272,7 @@ async function correrGrupo(op) {
 
 var options;
 try {
-  options = leerArgumentos(process.argv.slice(2));
+  options = readArgs(process.argv.slice(2));
 } catch (e) {
   console.error(
     "✗ " +
@@ -282,9 +282,9 @@ try {
   process.exit(2);
 }
 if (options.grupo === null) {
-  var r = correrNode();
+  var r = runNode();
   console.log(r.fallos ? "\n" + r.fallos + " file(s) with failures" : "\nAll green");
   process.exit(r.fallos ? 1 : 0);
 } else {
-  correrGrupo(options);
+  runGroup(options);
 }

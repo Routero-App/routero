@@ -23,11 +23,11 @@ export const FIXTURE = path.join(REPO, "app", "tests", "test-data");
 export const SEED = path.join(FIXTURE, "00-seed-data.js");
 export const PHOTOS = path.join(FIXTURE, "datos-empresas", "fotos");
 
-const texto = fs.readFileSync(SEED, "utf8");
+const text = fs.readFileSync(SEED, "utf8");
 
 export const INIT =
   "(function () { var w = {}; (function (window) {\n" +
-  texto +
+  text +
   "\n})(w); var S = w.LP.semilla;" +
   " window.LP = window.LP || {};" +
   " Object.defineProperty(window.LP, 'semilla', { configurable: true, enumerable: true, get: function () { return S; }, set: function () {} });" +

@@ -12,11 +12,11 @@ const EMAIL_OFF_ABRE = "<!--email_off-->";
 const EMAIL_OFF_CIERRA = "<!--/email_off-->";
 
 /** The image preload hints of React's "Float" feature, exactly as it writes them (text cannot contain a raw "<link"). */
-const PRECARGA_DE_IMAGEN = /<link rel="preload" as="image"[^>]*\/>/g;
+const IMAGE_PRELOAD = /<link rel="preload" as="image"[^>]*\/>/g;
 
 /** `html` is a rendered <html>…</html>: puts the doctype before it and the comments right inside <body>…</body>. */
 export function fillWrapper(rendered: string): string {
-  const html = rendered.replace(PRECARGA_DE_IMAGEN, "");
+  const html = rendered.replace(IMAGE_PRELOAD, "");
   const opens = /<body[^>]*>/.exec(html);
   const closes = html.lastIndexOf("</body>");
   if (!opens || closes < 0) throw new Error("La página no tiene <body>");

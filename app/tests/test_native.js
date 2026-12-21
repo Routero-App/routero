@@ -7,7 +7,7 @@ var fs = require("fs"),
   path = require("path"),
   vm = require("vm");
 var ROOT = path.join(__dirname, "..");
-var leerIndex = require("./helper_page").leerIndex; // the page comes from Next: app/out/index.html
+var readIndex = require("./helper_page").leerIndex; // the page comes from Next: app/out/index.html
 // The CSP names the Supabase project of ROUTERO_SUPABASE_URL (build-time environment, or app/.env). Without one, a fake project
 // stands in so the "Supabase pinned to one host" checks still run (nothing is contacted).
 if (!require(path.join(ROOT, "herramientas/env-config.js")).leerEntorno().url) {
@@ -17,7 +17,7 @@ if (!require(path.join(ROOT, "herramientas/env-config.js")).leerEntorno().url) {
 var ok = 0,
   bad = 0,
   queue = [];
-function prueba(n, f) {
+function check(n, f) {
   queue.push([n, f]);
 }
 function igual(a, b, m) {
@@ -31,7 +31,7 @@ function read(f) {
   return fs.readFileSync(path.join(ROOT, f), "utf8");
 }
 
-function cargarNativo(capacitor, info) {
+function loadNative(capacitor, info) {
   var saved = {},
     reloads = [],
     listeners = {};
@@ -103,14 +103,14 @@ var tick = function () {
   });
 };
 
-prueba("on the web LP.nativo is not active and changes nothing", function () {
-  var n = cargarNativo(null);
+check("on the web LP.nativo is not active and changes nothing", function () {
+  var n = loadNative(null);
   igual(n.LP.nativo.activo, false);
   igual(n.LP.nativo.backUrl("auth"), null);
 });
 
-prueba("destinoDeUrl: Supabase email (recovery) and PassPRNT return", function () {
-  var f = cargarNativo(null).LP.nativo.destinoDeUrl;
+check("destinoDeUrl: Supabase email (recovery) and PassPRNT return", function () {
+  var f = loadNative(null).LP.nativo.destinoDeUrl;
   igual(f("app.routero://auth#access_token=abc&type=recovery", "app.routero"), {
     search: "",
     hash: "#access_token=abc&type=recovery",
@@ -127,8 +127,8 @@ prueba("destinoDeUrl: Supabase email (recovery) and PassPRNT return", function (
   igual(f("https://evil.example/auth#type=recovery", "app.routero"), null);
 });
 
-prueba("in the app: learns the scheme, opens from appUrlOpen and does not loop with the launch URL", async function () {
-  var n = cargarNativo(capFalso, { lanzamiento: "app.routero://auth#access_token=a&type=recovery" });
+check("in the app: learns the scheme, opens from appUrlOpen and does not loop with the launch URL", async function () {
+  var n = loadNative(capFalso, { lanzamiento: "app.routero://auth#access_token=a&type=recovery" });
   await tick();
   await tick();
   igual(n.LP.nativo.activo, true);
@@ -142,31 +142,31 @@ prueba("in the app: learns the scheme, opens from appUrlOpen and does not loop w
   cierto(n.recargas.indexOf("https://localhost/?lp_doc=pago~P1&passprnt_code=0") >= 0, "print return");
 });
 
-prueba("the web uses the bridge only with a guard (login, printing, launch, index and service worker)", function () {
+check("the web uses the bridge only with a guard (login, printing, launch, index and service worker)", function () {
   cierto(/LP\.nativo && LP\.nativo\.backUrl\("auth"\)/.test(read("public/js/15-login.js")), "login");
   cierto(/LP\.nativo && LP\.nativo\.backUrl\("imprimir"\)/.test(read("public/js/12-printing.js")), "printing");
   cierto(/LP\.nativo && LP\.nativo\.activo\) return/.test(read("public/js/99-boot.js")), "arranque sin SW");
   cierto(
-    leerIndex().indexOf("js/17-native.js") > 0 &&
-      leerIndex().indexOf("17-native.js") < leerIndex().indexOf("15-login.js"),
+    readIndex().indexOf("js/17-native.js") > 0 &&
+      readIndex().indexOf("17-native.js") < readIndex().indexOf("15-login.js"),
     "index loads 17-native before login"
   );
   cierto(/"js\/17-native\.js"/.test(read("public/sw.js")), "sw.js lo lista");
 });
 
-prueba("the PassPRNT return URL uses the app's own scheme in the app", function () {
+check("the PassPRNT return URL uses the app's own scheme in the app", function () {
   var R = require(path.join(ROOT, "public/js/receipt.js"));
   var u = R.urlPassPRNT("<b>x</b>", { puntos: 576, back: "app.routero://imprimir?lp_doc=venta~V1" });
   cierto(u.indexOf("starpassprnt://v1/print/nopreview?") === 0, "esquema starpassprnt");
   cierto(u.indexOf("back=" + encodeURIComponent("app.routero://imprimir?lp_doc=venta~V1")) > 0, "back codificado");
 });
 
-prueba("native-app: identity, capacitor.config, pinned versions and no secrets", function () {
+check("native-app: identity, capacitor.config, pinned versions and no secrets", function () {
   var p = require(path.join(ROOT, "native-app/scripts/verify.js")).verificar({});
   igual(p, []);
 });
 
-prueba("native-app: scheme = appId also in the generated Info.plist/Manifest (if they exist)", function () {
+check("native-app: scheme = appId also in the generated Info.plist/Manifest (if they exist)", function () {
   var has = fs.existsSync(path.join(ROOT, "native-app/android")) || fs.existsSync(path.join(ROOT, "native-app/ios"));
   if (!has) {
     console.log("  (no generated android/ or ios/: skipped)");
@@ -175,7 +175,7 @@ prueba("native-app: scheme = appId also in the generated Info.plist/Manifest (if
   igual(require(path.join(ROOT, "native-app/scripts/verify.js")).verificar({ nativo: true }), []);
 });
 
-prueba(
+check(
   "S-16: the native app carries the web CSP as <meta> (without frame-ancestors, before any script) and without datos-empresas",
   function () {
     var M = require(path.join(ROOT, "native-app/scripts/csp-meta.js")),
@@ -217,7 +217,7 @@ prueba(
   }
 );
 
-prueba("native-app/www copied from dist/sitio (if already built)", function () {
+check("native-app/www copied from dist/sitio (if already built)", function () {
   if (!fs.existsSync(path.join(ROOT, "native-app/www/index.html"))) {
     console.log("  (www/ does not exist: run npm run web in native-app; skipped)");
     return;

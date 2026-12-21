@@ -24,7 +24,7 @@ const FONT = path.join(root, "src", "legal", "index.ts");
 /* Compiles src/legal and returns what it exports. react, react-dom and the Node modules are not bundled: they load from
    app/node_modules when the result is evaluated. esbuild strips the types but does not check them; `npm run typecheck` and
    `next build` do that. */
-function cargarFuente() {
+function loadSource() {
   let esbuild;
   try {
     esbuild = require("esbuild");
@@ -53,7 +53,7 @@ function cargarFuente() {
 
 /* What gets generated, without writing it: { datos, archivos }. `archivos` maps the path (relative to app/) to the content. */
 function compute() {
-  const font = cargarFuente();
+  const font = loadSource();
   const config = font.readConfig(root);
   if (config.publicado && require("./verify-launch.js").pendientes(config).length)
     throw new Error("Legal decisions are missing for publishing.");
@@ -93,4 +93,4 @@ if (require.main === module) {
 }
 module.exports = generate;
 module.exports.calcular = compute;
-module.exports.cargarFuente = cargarFuente;
+module.exports.cargarFuente = loadSource;

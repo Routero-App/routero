@@ -10,7 +10,7 @@ const idiomas = ["en", "es"] as const;
 type Crudo = Record<string, unknown>;
 const esObjeto = (v: unknown): v is Crudo => typeof v === "object" && v !== null;
 /** Follows a path of keys through unknown JSON; undefined when any step is missing. */
-function leer(v: unknown, ...keys: string[]): unknown {
+function readIt(v: unknown, ...keys: string[]): unknown {
   let current = v;
   for (const k of keys) {
     if (!esObjeto(current)) return undefined;
@@ -19,11 +19,11 @@ function leer(v: unknown, ...keys: string[]): unknown {
   return current;
 }
 
-function comprobarTexto(value: unknown, where: string): void {
+function checkText(value: unknown, where: string): void {
   if (typeof value !== "string" || !value.trim()) throw new Error("Texto requerido: " + where);
 }
 function bilingue(value: unknown, where: string): void {
-  idiomas.forEach((l) => comprobarTexto(leer(value, l), where + "." + l));
+  idiomas.forEach((l) => checkText(readIt(value, l), where + "." + l));
 }
 
 /** Throws unless the record is valid for its collection; returns it (typed) when it is. */
@@ -35,8 +35,8 @@ export function validate(r: unknown, type: CollectionType): Entry {
   bilingue(r.title, slug + ".title");
   bilingue(r.summary, slug + ".summary");
   for (const l of idiomas) {
-    comprobarTexto(leer(r, "seo", l, "title"), slug + ".seo." + l + ".title");
-    comprobarTexto(leer(r, "seo", l, "description"), slug + ".seo." + l + ".description");
+    checkText(readIt(r, "seo", l, "title"), slug + ".seo." + l + ".title");
+    checkText(readIt(r, "seo", l, "description"), slug + ".seo." + l + ".description");
   }
   if (r.order !== undefined && !Number.isFinite(r.order)) throw new Error("Orden inválido: " + slug);
   for (const k of ["publishAt", "expiresAt"]) {
@@ -57,7 +57,7 @@ export function validate(r: unknown, type: CollectionType): Entry {
   if (type === "demos") {
     bilingue(r.alt, slug + ".alt");
     for (const l of idiomas) {
-      const image = leer(r, "image", l);
+      const image = readIt(r, "image", l);
       if (typeof image !== "string" || !/^\/img\/[a-z0-9-]+\.(webp|png|svg)$/.test(image))
         throw new Error("Imagen local inválida: " + slug);
     }
@@ -67,8 +67,8 @@ export function validate(r: unknown, type: CollectionType): Entry {
   if (["guides", "solutions"].includes(type) && (!Array.isArray(r.steps) || !r.steps.length))
     throw new Error("Faltan secciones: " + slug);
   for (const s of Array.isArray(r.steps) ? r.steps : []) {
-    bilingue(leer(s, "title"), slug + ".step.title");
-    bilingue(leer(s, "body"), slug + ".step.body");
+    bilingue(readIt(s, "title"), slug + ".step.title");
+    bilingue(readIt(s, "body"), slug + ".step.body");
   }
   // There are no private fields or form recipients in these public collections.
   const allowed = [

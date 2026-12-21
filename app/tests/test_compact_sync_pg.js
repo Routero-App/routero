@@ -32,7 +32,7 @@ var COMPANY = A.EMP,
   CHOF = A.CHO,
   VEND = "a0000000-0000-4000-8000-000000000002",
   DESP = "a0000000-0000-4000-8000-000000000004";
-var VENTAS = Number(process.env.VENTAS_COMPACTO) || 3000; // generated history (sales)
+var SALES = Number(process.env.VENTAS_COMPACTO) || 3000; // generated history (sales)
 
 /* ---------------- psql ---------------- */
 function psql(url, sql, vars) {
@@ -241,11 +241,11 @@ insert into public.movimientos(empresa_id,id,variante_id,unidades,tipo,creado_en
   select '${COMPANY}', gen_random_uuid(), id, 100000, 'entrada', now() - interval '740 days' from public.variantes where empresa_id='${COMPANY}';
 create temp table g as
   select n, ('e1000000-0000-4000-8000-' || lpad(n::text,12,'0'))::uuid as id,
-         now() - make_interval(secs => (${VENTAS} - n) * (730.0 * 86400 / ${VENTAS})) as creada,
+         now() - make_interval(secs => (${SALES} - n) * (730.0 * 86400 / ${SALES})) as creada,
          ('c0000000-0000-4000-8000-' || lpad((1 + n % 40)::text,12,'0'))::uuid as cliente,
          case when n % 7 = 0 then '${VEND}'::uuid else '${USR}'::uuid end as por,
          n % 50 = 0 as anulada, n % 23 = 0 and n % 50 <> 0 as debe
-  from generate_series(1, ${VENTAS}) n;
+  from generate_series(1, ${SALES}) n;
 insert into public.ventas(empresa_id,id,cliente_id,ticket,subtotal_centavos,total_centavos,pagado_centavos,creada_por,creada_en,estado,anulada_en,datos)
   select '${COMPANY}', id, cliente, n, 3000, 3000, case when anulada then 0 when debe then 1500 else 3000 end, por, creada,
          case when anulada then 'anulada' else 'activa' end, case when anulada then creada + interval '1 day' end,
@@ -272,7 +272,7 @@ insert into public.paradas(empresa_id,id,ruta_id,venta_id,orden,estado)
   select '${COMPANY}', gen_random_uuid(), r.id, g.id, row_number() over (partition by r.id order by g.n),
          case when r.fecha >= (now() at time zone 'America/New_York')::date - 1 then 'pendiente' else 'entregada' end
   from g join public.rutas r on r.empresa_id = '${COMPANY}' and r.fecha = (g.creada at time zone 'America/New_York')::date where not g.anulada;
-insert into routero_private.contadores(empresa_id,tipo,ultimo) values ('${COMPANY}','ticket',${VENTAS}),('${COMPANY}','recibo',${VENTAS})
+insert into routero_private.contadores(empresa_id,tipo,ultimo) values ('${COMPANY}','ticket',${SALES}),('${COMPANY}','recibo',${SALES})
   on conflict (empresa_id,tipo) do update set ultimo = excluded.ultimo;
 `
   );
@@ -289,10 +289,10 @@ async function clear() {
 // "Since the cut-off" is an instant, not a date string: the server's window starts at local midnight of the cut-off day in the COMPANY's
 // time zone (America/New_York here), which is 04:00 or 05:00 UTC. Comparing the UTC text of a sale with the date counted the sales
 // created between 00:00 UTC and that instant as recent, so the test failed or passed depending on the time of day it ran.
-var INICIO = { 0: -Infinity };
-async function inicioCorte(cut) {
-  if (!(cut in INICIO))
-    INICIO[cut] = Number(
+var START = { 0: -Infinity };
+async function cutStart(cut) {
+  if (!(cut in START))
+    START[cut] = Number(
       await query(
         "select extract(epoch from ('" +
           cut +
@@ -306,7 +306,7 @@ async function inicioCorte(cut) {
 function summary(m, since) {
   var D = m.D,
     r = { saldos: {}, existencias: {}, abiertas: [], recientes: [], cobros: [], pendientes: [] };
-  var ms = INICIO[since];
+  var ms = START[since];
   assert.ok(ms !== undefined && !Number.isNaN(ms), "inicioCorte() first: " + since);
   D.clientes().forEach(function (c) {
     var s = D.saldoCliente(c.id);
@@ -353,16 +353,16 @@ function kb(n) {
 
 /* ---------------- Tests ---------------- */
 var queue = [];
-function prueba(name, fn) {
+function check(name, fn) {
   queue.push([name, fn]);
 }
 var FULL,
   COMP,
   measures = {};
 
-prueba(
+check(
   "Large history (" +
-    VENTAS +
+    SALES +
     " sales over 2 years): the compact first sync downloads far less than the full one; both sizes are reported",
   async function () {
     FULL = await A.arrancar(dispositivo(USR, "dueno", { sinCompacto: true }));
@@ -374,8 +374,8 @@ prueba(
       c.porFuncion.routero_sync_compacto && c.porFuncion.routero_sync_compacto.llamadas >= 1,
       "the compact device used it"
     );
-    assert.equal(FULL.D.ventas().length, VENTAS, "the full device has every sale");
-    assert.ok(COMP.D.ventas().length < VENTAS / 3, "the compact device has the recent ones: " + COMP.D.ventas().length);
+    assert.equal(FULL.D.ventas().length, SALES, "the full device has every sale");
+    assert.ok(COMP.D.ventas().length < SALES / 3, "the compact device has the recent ones: " + COMP.D.ventas().length);
     measures = {
       full: { bytes: f.bytes, lecturas: f.lecturas, ms: f.ms, ventas: FULL.D.ventas().length },
       compacto: { bytes: c.bytes, lecturas: c.lecturas, ms: c.ms, ventas: COMP.D.ventas().length },
@@ -418,10 +418,10 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Same balances, stock, open sales, recent sales and payments on the compact device as on the full one (and stock = server)",
   async function () {
-    var cut = await inicioCorte(COMP.D.cola().compacto[COMPANY + "|" + USR].corte);
+    var cut = await cutStart(COMP.D.cola().compacto[COMPANY + "|" + USR].corte);
     var a = summary(FULL, cut),
       b = summary(COMP, cut);
     A.eq(b.saldos, a.saldos, "customer balances");
@@ -441,7 +441,7 @@ prueba(
     assert.ok(COMP.D.variantWithSales(v.id));
     var cfg = COMP.D.config().numeracion;
     assert.ok(
-      cfg.proximoTicket > VENTAS && cfg.proximoRecibo > VENTAS,
+      cfg.proximoTicket > SALES && cfg.proximoRecibo > SALES,
       "provisional numbers start after the highest known: " + JSON.stringify(cfg)
     );
     assert.equal(
@@ -454,7 +454,7 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Hand-over: a payment on an OLD open sale, a void and a new sale after the snapshot reach the compact device once, with right numbers",
   async function () {
     var old = FULL.D.ventas()
@@ -498,11 +498,11 @@ prueba(
         })
       )
     );
-    assert.equal(FULL.D.venta(newOne.id).ticket, VENTAS + 1);
+    assert.equal(FULL.D.venta(newOne.id).ticket, SALES + 1);
     COMP.srv.reiniciarCuenta();
     await COMP.S.sincronizar();
     assert.deepEqual(Object.keys(COMP.srv.porFuncion), ["routero_cambios_desde"], "only the incremental read");
-    var cut = await inicioCorte(COMP.D.cola().compacto[COMPANY + "|" + USR].corte),
+    var cut = await cutStart(COMP.D.cola().compacto[COMPANY + "|" + USR].corte),
       a = summary(FULL, cut),
       b = summary(COMP, cut);
     A.eq(b.saldos, a.saldos);
@@ -512,7 +512,7 @@ prueba(
     A.eq(b.existencias, a.existencias);
     A.eq(b.existencias, await existenciasServidor());
     assert.equal(COMP.D.venta(recent.id).estado, "anulada");
-    assert.equal(COMP.D.venta(newOne.id).ticket, VENTAS + 1);
+    assert.equal(COMP.D.venta(newOne.id).ticket, SALES + 1);
     assert.equal(
       COMP.D.salePayments(old.id).length,
       2,
@@ -521,10 +521,10 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Hand-over: an OLD fully paid sale that changes after the snapshot (account-deletion anonymization, a void) arrives complete: no false balance",
   async function () {
-    var cut = await inicioCorte(COMP.D.cola().compacto[COMPANY + "|" + USR].corte);
+    var cut = await cutStart(COMP.D.cola().compacto[COMPANY + "|" + USR].corte);
     var oldOnes = FULL.D.ventas()
       .filter(function (v) {
         return String(v.fecha) < cut && v.estado !== "anulada" && FULL.D.saldoVenta(v) === 0 && !COMP.D.venta(v.id);
@@ -581,7 +581,7 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Older history on demand: afterwards the compact device has exactly what the full one has; stock unchanged; the notice goes away",
   async function () {
     var before = summary(COMP, "0"),
@@ -593,7 +593,7 @@ prueba(
       n = k;
     });
     assert.equal(ok, true);
-    assert.ok(n > VENTAS, "progress reported: " + n);
+    assert.ok(n > SALES, "progress reported: " + n);
     console.log(
       "   older history: " +
         kb(COMP.srv.bytes) +
@@ -626,7 +626,7 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Interrupted first sync: it resumes from the same snapshot page (same tope and cut-off) and ends equal to the full device",
   async function () {
     var D3 = dispositivo(USR, "dueno", { paginaCompacta: 300 });
@@ -645,12 +645,12 @@ prueba(
     assert.equal(next.args.p_corte, st.corte);
     assert.ok(next.args.p_entidad, "continues from its page");
     assert.ok(D3.D.cola().compacto[COMPANY + "|" + USR].terminado);
-    var cut = await inicioCorte(st.corte);
+    var cut = await cutStart(st.corte);
     A.eq(summary(D3, cut), summary(FULL, cut));
   }
 );
 
-prueba(
+check(
   "Offline sale in the middle of an interrupted first sync: sent first, the first sync then resumes; stock and balance right, nothing counted twice",
   async function () {
     var D5 = dispositivo(USR, "dueno", { paginaCompacta: 300 });
@@ -687,13 +687,13 @@ prueba(
     assert.ok(D5.D.cola().compacto[COMPANY + "|" + USR].terminado, "the first sync finished from its saved page");
     A.eq(summary(D5, "0").existencias, await existenciasServidor(), "stock = server (the local sale counted once)");
     var v = D5.D.venta(r.venta.id);
-    assert.ok(v && !v.ticketProvisional && v.ticket > VENTAS, "the server numbered it: " + (v && v.ticket));
+    assert.ok(v && !v.ticketProvisional && v.ticket > SALES, "the server numbered it: " + (v && v.ticket));
     await FULL.S.sincronizar();
     assert.equal(D5.D.saldoCliente(cli), FULL.D.saldoCliente(cli), "the customer's balance equals the full device's");
   }
 );
 
-prueba(
+check(
   "Price with no list price (20261126000200): the compact snapshot, the history and the incremental feed carry origen_precio 'sin_lista' and precio_sin_lista exactly like the full read",
   async function () {
     var rpc = function (user, name, args) {
@@ -782,7 +782,7 @@ prueba(
   }
 );
 
-prueba("Driver: the compact first sync has the same pending stops as the full one, and no stock", async function () {
+check("Driver: the compact first sync has the same pending stops as the full one, and no stock", async function () {
   var a = await A.arrancar(dispositivo(CHOF, "chofer", { sinCompacto: true })),
     b = await A.arrancar(dispositivo(CHOF, "chofer"));
   var ra = summary(a, "0"),
@@ -796,7 +796,7 @@ prueba("Driver: the compact first sync has the same pending stops as the full on
   });
 });
 
-prueba(
+check(
   "Differential, per profile (driver, seller, dispatch): compact first sync + all the history on demand = exactly what the full read gives",
   async function () {
     var ids = function (l) {

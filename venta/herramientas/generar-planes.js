@@ -13,7 +13,7 @@ const root = path.join(__dirname, "..", "..");
 const schemaFile = "supabase/migrations/20261125000500_routero_esquema.sql";
 const output = path.join(__dirname, "..", "data", "planes.json");
 
-function leerEsquema() {
+function readSchema() {
   return { archivo: schemaFile, sql: fs.readFileSync(path.join(root, schemaFile), "utf8") };
 }
 // Rows of "insert into <table> (cols) values (...),(...);" as objects (SQL literals: 'text' with '' escaped, null, true/false, numbers)
@@ -75,7 +75,7 @@ function filasInsert(sql, table) {
 }
 
 function generate() {
-  const schema = leerEsquema();
+  const schema = readSchema();
   const array = (t) =>
     t
       .replace(/^\{|\}$/g, "")

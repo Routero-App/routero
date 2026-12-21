@@ -817,10 +817,10 @@ LP.comun = (function () {
   function testBlock() {
     var D = LP.datos;
     if (!D.companySpace || !D.companySpace() || (LP.permisos && !LP.permisos.puede("config:demo"))) return null;
-    function create(tag, className, texto) {
+    function create(tag, className, textValue) {
       var e = document.createElement(tag);
       if (className) e.className = Array.isArray(className) ? className.join(" ") : className;
-      if (texto !== undefined) e.textContent = texto;
+      if (textValue !== undefined) e.textContent = textValue;
       return e;
     }
     function button(className, action, texto) {

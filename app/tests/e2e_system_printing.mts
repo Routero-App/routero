@@ -75,16 +75,16 @@ async function run(): Promise<void> {
       const ctx = await nav.newContext({ viewport: { width: 1194, height: 834 } });
       await ctx.addInitScript("window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true;" + LISTEN);
       const supabase = async (route: Route, req: Request): Promise<void> => {
-        const ruta = req
+        const routePath = req
           .url()
           .replace(/^https:\/\/[^/]+/, "")
           .split("?")[0];
         if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: L.CORS });
-        if (ruta.endsWith("/rpc/routero_legal_estado") || ruta.endsWith("/rpc/routero_legal_aceptar")) {
+        if (routePath.endsWith("/rpc/routero_legal_estado") || routePath.endsWith("/rpc/routero_legal_aceptar")) {
           // published legal documents: simulated status and acceptance evidence
           const email = fake.correo_de(req.headers()) as string;
           const body = JSON.parse(req.postData() || "{}");
-          const r = ruta.endsWith("estado")
+          const r = routePath.endsWith("estado")
             ? { usuario_id: L.uid(email), habilitado: false, vigente: true }
             : { id: body.p_evento, fecha_servidor: "2026-11-25T20:00:00Z", registrado: true };
           return route.fulfill({
@@ -93,10 +93,10 @@ async function run(): Promise<void> {
             body: JSON.stringify(r),
           });
         }
-        if (ruta.endsWith("/rpc/routero_crear_empresa")) {
+        if (routePath.endsWith("/rpc/routero_crear_empresa")) {
           const email = fake.correo_de(req.headers()) as string;
           const name = JSON.parse(req.postData() as string).p_nombre.trim();
-          fake.llamadas.push(["POST", ruta, { p_nombre: name }, req.url()]);
+          fake.llamadas.push(["POST", routePath, { p_nombre: name }, req.url()]);
           (fake.membresias[email] ??= []).push({
             empresa_id: COMPANY,
             empresa: name,

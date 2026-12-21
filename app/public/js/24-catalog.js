@@ -354,13 +354,13 @@
       "</button></div>";
 
     /* --- size/flavor chips --- */
-    function chips(cont, lista) {
+    function chips(cont, items) {
       var painting = false;
       function paintChips() {
         if (painting) return;
         painting = true;
         cont.innerHTML =
-          lista
+          items
             .map(function (t, i) {
               return (
                 '<span class="chip-x">' +
@@ -374,7 +374,7 @@
             })
             .join("") +
           '<input type="text" enterkeyhint="done" placeholder="' +
-          (lista.length ? LP.t("cat.y") : cont.id === "pf-tamanos" ? LP.t("cat.z") : LP.t("cat.10")) +
+          (items.length ? LP.t("cat.y") : cont.id === "pf-tamanos" ? LP.t("cat.z") : LP.t("cat.10")) +
           '" aria-label="' +
           (cont.id === "pf-tamanos" ? LP.t("cat.11") : LP.t("cat.12")) +
           '">';
@@ -383,8 +383,8 @@
           if (ev.key === "Enter" || ev.key === ",") {
             ev.preventDefault();
             add(inp);
-          } else if (ev.key === "Backspace" && !inp.value && lista.length) {
-            lista.pop();
+          } else if (ev.key === "Backspace" && !inp.value && items.length) {
+            items.pop();
             paintChips();
             cont.querySelector("input").focus();
           }
@@ -397,12 +397,12 @@
       function add(inp, unfocused) {
         var t = inp.value.trim().replace(/,$/, "");
         inp.value = ""; // emptied BEFORE redrawing: removing the field fires "blur" and it must not be added twice
-        if (t && lista.indexOf(t) < 0) lista.push(t);
+        if (t && items.indexOf(t) < 0) items.push(t);
         paintChips();
         if (!unfocused) cont.querySelector("input").focus();
       }
       ui.al(cont, "click", "[data-x]", function (b) {
-        lista.splice(+b.getAttribute("data-x"), 1);
+        items.splice(+b.getAttribute("data-x"), 1);
         paintChips();
       });
       paintChips();

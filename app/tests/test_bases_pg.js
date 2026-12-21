@@ -267,7 +267,7 @@ async function clear() {
 }
 
 var queue = [];
-function prueba(n, f) {
+function check(n, f) {
   queue.push([n, f]);
 }
 function byId(l, id) {
@@ -294,7 +294,7 @@ function base(id, name, types, o) {
 }
 var D1, D2, D3, D4, DB;
 
-prueba(
+check(
   "Owner: creates two bases and assigns them to their truck (the bases' creation before the truck); they end up in PostgreSQL",
   async function () {
     D1 = await A.arrancar(dispositivo(USR, "dueno"));
@@ -346,7 +346,7 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Second device (dispatch): receives the bases and the assignment; and can edit (config:empresa/camiones:editar)",
   async function () {
     D2 = await A.arrancar(dispositivo(DESP, "despacho"));
@@ -378,7 +378,7 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Driver: receives the bases and ONLY the truck on their route, with its bases; the salesperson receives no bases",
   async function () {
     D3 = await A.arrancar(dispositivo(CHOF, "chofer"));
@@ -394,7 +394,7 @@ prueba(
   }
 );
 
-prueba("New default: the server leaves ONE per type and the other device converges", async function () {
+check("New default: the server leaves ONE per type and the other device converges", async function () {
   var cfg = D1.D.config();
   cfg.bases.push(base(PATIO, "North Yard", ["salida"], { defectoSalida: true }));
   byId(cfg.bases, BODEGA).defectoSalida = false;
@@ -433,7 +433,7 @@ prueba("New default: the server leaves ONE per type and the other device converg
   assert.equal(byId(D3.D.config().bases, PATIO).nombre, "North Yard");
 });
 
-prueba("Another company: neither sees A's bases nor can write to them; its own bases are its own", async function () {
+check("Another company: neither sees A's bases nor can write to them; its own bases are its own", async function () {
   DB = await A.arrancar(dispositivo(USRB, "dueno", EMPB));
   await A.reposo(DB);
   assert.equal(DB.D.config().bases.length, 0);
@@ -471,7 +471,7 @@ prueba("Another company: neither sees A's bases nor can write to them; its own b
   assert.equal(r.error && r.error.code, "22023");
 });
 
-prueba(
+check(
   "Offline: they are queued and applied in order on return (the base's creation and then the truck that chooses it)",
   async function () {
     var newOne = "b0000000-0000-4000-8000-0000000000c1";

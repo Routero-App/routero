@@ -12,11 +12,11 @@ var assert = require("assert"),
 var ok = 0,
   bad = 0,
   queue = [];
-function prueba(n, f) {
+function check(n, f) {
   queue.push([n, f]);
 }
 
-function cargarUtil() {
+function loadUtil() {
   var ctx = {
     window: {
       LP: {
@@ -57,7 +57,7 @@ function cargarUtil() {
 }
 
 (async function () {
-  var U = cargarUtil();
+  var U = loadUtil();
   var S = await import(urlMod.pathToFileURL(path.join(__dirname, "..", "..", "supabase/functions/_shared/stripe.mjs")));
   var B = await import(
     urlMod.pathToFileURL(path.join(__dirname, "..", "..", "supabase/functions/_shared/borrado.mjs"))
@@ -81,7 +81,7 @@ function cargarUtil() {
   }
 
   // ==================== 1. Client URL, Hash, JSON, Prototype & CSV Hardening ====================
-  prueba("util: decodeURISeguro nunca lanza con secuencias % malformadas", function () {
+  check("util: decodeURISeguro nunca lanza con secuencias % malformadas", function () {
     assert.strictEqual(U.decodeURISeguro("%E0%A4%A"), "%E0%A4%A");
     assert.strictEqual(U.decodeURISeguro("%ZZ"), "%ZZ");
     assert.strictEqual(U.decodeURISeguro("%"), "%");
@@ -89,7 +89,7 @@ function cargarUtil() {
     assert.strictEqual(U.decodeURISeguro(""), "");
   });
 
-  prueba("util: claveSegura bloquea prototype pollution", function () {
+  check("util: claveSegura bloquea prototype pollution", function () {
     assert.strictEqual(U.claveSegura("__proto__"), false);
     assert.strictEqual(U.claveSegura("constructor"), false);
     assert.strictEqual(U.claveSegura("prototype"), false);
@@ -98,7 +98,7 @@ function cargarUtil() {
     assert.strictEqual(U.claveSegura("precio_venta"), true);
   });
 
-  prueba("util: rutaHashSegura blocks open redirects, javascript:, tokens and control characters", function () {
+  check("util: rutaHashSegura blocks open redirects, javascript:, tokens and control characters", function () {
     assert.strictEqual(U.rutaHashSegura("//evil.example/x"), "/inicio");
     assert.strictEqual(U.rutaHashSegura("javascript:alert(1)"), "/inicio");
     assert.strictEqual(U.rutaHashSegura("#type=recovery&access_token=abc"), "/inicio");
@@ -110,7 +110,7 @@ function cargarUtil() {
     assert.strictEqual(U.rutaHashSegura("#/ventas/123?tab=pagos"), "/ventas/123?tab=pagos");
   });
 
-  prueba("util: urlHttpsPermitida rechaza subdominio falso, credenciales y http:", function () {
+  check("util: urlHttpsPermitida rechaza subdominio falso, credenciales y http:", function () {
     assert.strictEqual(
       U.urlHttpsPermitida("https://checkout.stripe.com.evil.example/s", ["checkout.stripe.com"]),
       false
@@ -121,7 +121,7 @@ function cargarUtil() {
     assert.strictEqual(U.urlHttpsPermitida("https://checkout.stripe.com/c/pay/cs_123", ["checkout.stripe.com"]), true);
   });
 
-  prueba("util: leerJsonSeguro refuses __proto__, constructor and prototype at any depth", function () {
+  check("util: leerJsonSeguro refuses __proto__, constructor and prototype at any depth", function () {
     assert.throws(function () {
       U.leerJsonSeguro('{"__proto__":{"admin":true}}');
     });
@@ -136,7 +136,7 @@ function cargarUtil() {
     assert.strictEqual(clean.items.length, 2);
   });
 
-  prueba("util: celdaSegura neutralizes CSV/DDE formulas even with leading spaces", function () {
+  check("util: celdaSegura neutralizes CSV/DDE formulas even with leading spaces", function () {
     assert.strictEqual(U.celdaSegura("=CMD|' /C calc'!A0"), "'=CMD|' /C calc'!A0");
     assert.strictEqual(U.celdaSegura("   =1+1"), "'   =1+1");
     assert.strictEqual(U.celdaSegura("+SUM(A1:A2)"), "'+SUM(A1:A2)");
@@ -150,7 +150,7 @@ function cargarUtil() {
   });
 
   // ==================== 2. Stripe Edge Function Hardening ====================
-  prueba("stripe person: 405+Allow, strict CORS, 413 bytes, key allowlist, __proto__ and headers", async function () {
+  check("stripe person: 405+Allow, strict CORS, 413 bytes, key allowlist, __proto__ and headers", async function () {
     var h = S.createPersonHandler({
       tipo: "checkout",
       usuario: fakeSb({}).usuario,
@@ -214,7 +214,7 @@ function cargarUtil() {
     assert.strictEqual(rProto.status, 400);
   });
 
-  prueba("stripe person: a TimeoutError in the fetch to Stripe answers 504 (checkout and portal)", async function () {
+  check("stripe person: a TimeoutError in the fetch to Stripe answers 504 (checkout and portal)", async function () {
     var timeoutFetch = async function () {
       var err = new Error("timeout");
       err.name = "TimeoutError";
@@ -279,7 +279,7 @@ function cargarUtil() {
     assert.strictEqual(rPortal.status, 504);
   });
 
-  prueba("stripe webhook: 405+Allow, 413 before HMAC and nosniff/no-store", async function () {
+  check("stripe webhook: 405+Allow, 413 before HMAC and nosniff/no-store", async function () {
     var h = S.createWebhookHandler({
       admin: fakeSb({}).usuario(),
       secreto: "whsec_1",
@@ -305,7 +305,7 @@ function cargarUtil() {
   });
 
   // ==================== 3. Account Deletion Edge Function Hardening ====================
-  prueba(
+  check(
     "deletion: no CORS wildcard, 405+Allow, 403 for a foreign origin, 413, extra keys, __proto__ and an invalid UUID",
     async function () {
       var h = B.createHandler({

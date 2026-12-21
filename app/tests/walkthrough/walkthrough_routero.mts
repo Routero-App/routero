@@ -491,7 +491,7 @@ if (PHASE === "5") {
       await pg.fill("#cv-nuevo", "Pedro " + Date.now());
       await click("#cfg-panel-host [data-agregar]");
       await pg.waitForTimeout(2500);
-      const leer = () =>
+      const readIt = () =>
         pg.evaluate(() => {
           const c = (window as any).LP.datos.config();
           return {
@@ -500,7 +500,7 @@ if (PHASE === "5") {
             vendedores: c.vendedores,
           };
         });
-      const before = await leer();
+      const before = await readIt();
       const sent = networkSince(i).filter((x) => /aplicar/.test(x));
       await pg.reload();
       await pg.waitForTimeout(7000);
@@ -510,7 +510,7 @@ if (PHASE === "5") {
         " · sent: " +
         JSON.stringify(sent) +
         " · AFTER RELOAD: " +
-        JSON.stringify(await leer())
+        JSON.stringify(await readIt())
       );
     }
   );

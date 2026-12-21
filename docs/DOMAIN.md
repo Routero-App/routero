@@ -1,29 +1,29 @@
-# Dominio propio: qué cambiar a mano
+# Own domain: what to change by hand
 
-El código ya apunta al dominio nuevo. Falta lo que solo se hace en los paneles.
+The code already points to the new domain. What is left can only be done in the dashboards.
 
-- App web: https://app.routerodispatch.com
-- Web de venta: https://routerodispatch.com (`www` redirige a la raíz)
-- Soporte: routero.support@gmail.com (sin cambios)
+- Web app: https://app.routerodispatch.com
+- Sales website: https://routerodispatch.com (`www` redirects to the root)
+- Support: routero.support@gmail.com (unchanged)
 
-## Supabase de routero-pruebas (Authentication → URL Configuration)
+## Supabase for routero-pruebas (Authentication → URL Configuration)
 
 1. **Site URL:** `https://app.routerodispatch.com`
-2. **Redirect URLs** (añadir):
+2. **Redirect URLs** (add):
    - `https://app.routerodispatch.com/**`
-   - `app.routero://**` (mantener: es el esquema de la app nativa, `appId` de `app/native-app/identity.json`)
+   - `app.routero://**` (keep it: it is the native app's scheme, `appId` from `app/native-app/identity.json`)
 
-Repita lo mismo en el proyecto de producción cuando exista.
+Do the same in the production project when it exists.
 
-## Rutas de redirección que usa el código
+## Redirect paths the code uses
 
-- Confirmación de correo (`signUp`, `app/public/js/15-login.js`): en la web vuelve a `origin + pathname` de la página actual (raíz `https://app.routerodispatch.com/`). En la app nativa vuelve a `app.routero://auth`.
-- Recuperar contraseña (`resetPasswordForEmail`, `app/public/js/15-login.js`): web `https://app.routerodispatch.com/`; nativa `app.routero://auth`.
-- Invitaciones: no hay enlace ni código; se emparejan por el correo de la sesión (`routero_invitaciones_pendientes`).
+- Email confirmation (`signUp`, `app/public/js/15-login.js`): on the web it returns to `origin + pathname` of the current page (root `https://app.routerodispatch.com/`). In the native app it returns to `app.routero://auth`.
+- Password recovery (`resetPasswordForEmail`, `app/public/js/15-login.js`): web `https://app.routerodispatch.com/`; native `app.routero://auth`.
+- Invitations: there is no link or code; they are matched by the session's email (`routero_invitaciones_pendientes`).
 
-Todas caen bajo `https://app.routerodispatch.com/**` o `app.routero://**`, así que esos dos patrones bastan.
+All of them fall under `https://app.routerodispatch.com/**` or `app.routero://**`, so those two patterns are enough.
 
 ## Netlify
 
-Netlify ya no se usa: los cuatro sitios se borraron el 23 nov 2026 y sus `netlify.toml` se quitaron del repositorio el 25 nov 2026.
-Si en Supabase todavía aparece `https://routero.netlify.app/**` en Redirect URLs, quítelo.
+Netlify is no longer used: the four sites were deleted on Nov 23, 2026 and their `netlify.toml` files were removed from the repository on Nov 25, 2026.
+If `https://routero.netlify.app/**` still appears in Supabase's Redirect URLs, remove it.

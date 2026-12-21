@@ -106,13 +106,13 @@ function mundo() {
 }
 
 var ok = 0;
-function prueba(n, f) {
+function check(n, f) {
   f();
   ok++;
   console.log("✓ " + n);
 }
 
-prueba(
+check(
   "it stays for the minimum time even when the app is ready earlier, then leaves on the next DOM event or deadline",
   function () {
     var m = mundo();
@@ -125,7 +125,7 @@ prueba(
   }
 );
 
-prueba("a body class change after the minimum ends it at once (no polling delay)", function () {
+check("a body class change after the minimum ends it at once (no polling delay)", function () {
   var m = mundo();
   m.avanzar(2000);
   assert.ok(!m.fuera());
@@ -134,7 +134,7 @@ prueba("a body class change after the minimum ends it at once (no polling delay)
   assert.ok(m.fuera());
 });
 
-prueba("the login appearing in the DOM ends it; a start-up error ends it before the minimum", function () {
+check("the login appearing in the DOM ends it; a start-up error ends it before the minimum", function () {
   var m = mundo();
   m.avanzar(1600);
   m.ponerLogin();
@@ -146,7 +146,7 @@ prueba("the login appearing in the DOM ends it; a start-up error ends it before 
   assert.ok(e.fuera());
 });
 
-prueba("it never stays past 6 s", function () {
+check("it never stays past 6 s", function () {
   var m = mundo();
   m.avanzar(5999);
   assert.ok(!m.fuera());

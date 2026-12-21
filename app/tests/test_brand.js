@@ -12,7 +12,7 @@ var ROOT = path.join(__dirname, "..");
 var ok = 0,
   bad = 0,
   queue = [];
-function prueba(n, f) {
+function check(n, f) {
   queue.push([n, f]);
 }
 function igual(a, b, m) {
@@ -46,7 +46,7 @@ function context(op) {
   return ctx.LP;
 }
 
-prueba("Existing La Popular: completarConfig leaves the brand equal to what was written by hand", function () {
+check("Existing La Popular: completarConfig leaves the brand equal to what was written by hand", function () {
   var LP = context({ sinAsistente: true });
   return LP.datos.iniciar().then(function () {
     var m = LP.datos.config().marca;
@@ -63,7 +63,7 @@ prueba("Existing La Popular: completarConfig leaves the brand equal to what was 
     igual(LP.marca.titulo(LP.datos.config()), "Ejemplo · Ventas");
   });
 });
-prueba("New, empty install: no catalog or La Popular data, with the wizard pending", function () {
+check("New, empty install: no catalog or La Popular data, with the wizard pending", function () {
   var LP = context();
   return LP.datos.iniciar().then(function () {
     var c = LP.datos.config();
@@ -86,14 +86,14 @@ prueba("New, empty install: no catalog or La Popular data, with the wizard pendi
     cierto(!LP.datos.asistentePendiente());
   });
 });
-prueba("Contraste WCAG", function () {
+check("Contraste WCAG", function () {
   var M = context({ sinAsistente: true }).marca;
   cierto(Math.abs(M.contraste("#000000", "#FFFFFF") - 21) < 0.01);
   igual(M.contraste("#FFFFFF", "#FFFFFF"), 1);
   cierto(M.contraste("#12263F", "#FFFFFF") > 13, "La Popular's bar is readable");
   cierto(M.contraste("#F0761E", "#FFFFFF") < 3, "the factory orange stays below 3");
 });
-prueba("Notices: factory colors don't warn; a light one does and the suggestion meets AA", function () {
+check("Notices: factory colors don't warn; a light one does and the suggestion meets AA", function () {
   var M = context({ sinAsistente: true }).marca;
   igual(M.avisos("#12263F", "#F0761E"), []);
   var a = M.avisos("#FFEE00", "#F0761E");
@@ -111,7 +111,7 @@ prueba("Notices: factory colors don't warn; a light one does and the suggestion 
   igual(M.avisos("azul", "#F0761E")[0].campo, "formato");
   igual(M.avisos("#003366", "#C2410C"), [], "colores buenos no avisan");
 });
-prueba("Derived colors: readable bar text and a light soft accent", function () {
+check("Derived colors: readable bar text and a light soft accent", function () {
   var M = context({ sinAsistente: true }).marca,
     d = M.derivados("#0B3D2E", "#C2410C");
   igual(d["--barra"], "#0B3D2E");
@@ -137,7 +137,7 @@ prueba("Derived colors: readable bar text and a light soft accent", function () 
   var dark = M.derivados("#FFFFFF", "#F0761E");
   igual(dark["--barra-texto"], "#FFFFFF", "si no hay contraste posible, blanco");
 });
-prueba("Tax name: default and editable", function () {
+check("Tax name: default and editable", function () {
   var LP = context({ sinAsistente: true });
   return LP.datos.iniciar().then(function () {
     var c = LP.datos.config();
@@ -146,7 +146,7 @@ prueba("Tax name: default and editable", function () {
     igual(LP.marca.taxName(c), "Impuesto a bebidas");
   });
 });
-prueba("The logo fits in the Storage bucket (60 KB) and there are no longer bytes in a dataURL", function () {
+check("The logo fits in the Storage bucket (60 KB) and there are no longer bytes in a dataURL", function () {
   var M = context({ sinAsistente: true }).marca;
   igual(M.MAX_LOGO, 60 * 1024);
   igual(typeof M.bytesDataURL, "undefined");

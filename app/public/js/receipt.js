@@ -951,7 +951,7 @@
     var withTaxes = persMod.impuestos !== false;
     var isQuote = sale.tipo === "cotizacion";
     var voided = sale.estado === "anulada";
-    var lineas = sale.lineas || [];
+    var lineList = sale.lineas || [];
     var cli = sale.cliente || {};
     /** @type {Array<Linea>} */
     var L = [];
@@ -965,7 +965,7 @@
     var subtotal =
       sale.subtotal !== undefined
         ? ent(sale.subtotal)
-        : lineas.reduce(function (s, l) {
+        : lineList.reduce(function (s, l) {
             return s + ent(l.cajas) * ent(l.precio);
           }, 0);
     var others = ent(sale.otrosCargos),
@@ -981,7 +981,7 @@
             return s + ent(p.monto);
           }, 0);
     var balance = ctx.saldo !== undefined ? ent(ctx.saldo) : total - paid;
-    var items = lineas.reduce(function (s, l) {
+    var items = lineList.reduce(function (s, l) {
       return s + ent(l.cajas);
     }, 0);
 
@@ -1041,7 +1041,7 @@
     add(E(1));
 
     // 7–8. Products table
-    var rows = lineas.map(function (l) {
+    var rows = lineList.map(function (l) {
       return {
         sku: txt(l.sku),
         cant: integer(l.cajas),

@@ -280,10 +280,10 @@ LP.syncEntidad = (function () {
    * from the company id. A random id per device created a new "General public" customer in Routero from each device.
    */
   var PUBLIC = "CL-0000";
-  function fnv(texto, seed) {
+  function fnv(textValue, seed) {
     var h = seed >>> 0;
-    for (var i = 0; i < texto.length; i++) {
-      h ^= texto.charCodeAt(i);
+    for (var i = 0; i < textValue.length; i++) {
+      h ^= textValue.charCodeAt(i);
       h = Math.imul(h, 16777619) >>> 0;
     }
     return ("00000000" + h.toString(16)).slice(-8);
@@ -1004,7 +1004,7 @@ LP.syncEntidad = (function () {
       if (!state) return;
       var pid = e.paradaId,
         prev = lastOp("paradas", pid),
-        rutaOp = null;
+        lastRouteSave = null;
       queue().ops.forEach(function (o) {
         if (
           o.accion === "ruta.guardar" &&
@@ -1012,7 +1012,7 @@ LP.syncEntidad = (function () {
             return p.id === pid;
           })
         )
-          rutaOp = o;
+          lastRouteSave = o;
       });
       var data = { estado: state };
       if (state === "entregada" && changes.recibidoPor !== undefined) {
@@ -1023,7 +1023,7 @@ LP.syncEntidad = (function () {
           data.firma_nombre = changes.firma ? changes.firmaNombre || changes.recibidoPor : "";
         }
       }
-      createOp("aplicar", "paradas", pid, null, data, [idOp(prev), idOp(rutaOp)]);
+      createOp("aplicar", "paradas", pid, null, data, [idOp(prev), idOp(lastRouteSave)]);
     }
   }
 
@@ -3100,7 +3100,7 @@ LP.syncEntidad = (function () {
    * When a company is chosen: sets up the triggers and does the FIRST full read. Fails if that read didn't get to read
    * the server (no network, expired session…): without a server there's no entering. Can be called again when the company changes.
    */
-  async function abrir() {
+  async function openIt() {
     var c = ctx();
     if (!c) {
       show();
@@ -3257,7 +3257,7 @@ LP.syncEntidad = (function () {
     },
     activo: active,
     iniciar: start,
-    abrir: abrir,
+    abrir: openIt,
     alSenal: onSignal,
     sincronizar: sync,
     texto: function () {

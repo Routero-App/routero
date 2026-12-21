@@ -433,8 +433,8 @@
       });
     var inactiveCount = el.querySelector("#v-inactivos");
     if (customers.length) {
-      var lista = document.createElement("div");
-      lista.className = "lista-filas";
+      var items = document.createElement("div");
+      items.className = "lista-filas";
       customers.forEach(function (c) {
         var a = document.createElement("a");
         a.className = "fila-lista";
@@ -447,9 +447,9 @@
         date.textContent = U.shortDate(lastOrder.get(c.id));
         a.appendChild(name);
         a.appendChild(date);
-        lista.appendChild(a);
+        items.appendChild(a);
       });
-      inactiveCount.replaceChildren(lista);
+      inactiveCount.replaceChildren(items);
     } else {
       var empty = document.createElement("p");
       empty.className = "sub";

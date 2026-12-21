@@ -17,11 +17,11 @@ var COMPANY = A.EMP,
   V1 = A.V1,
   C1 = A.C1;
 var CORTE = "2026-08-28",
-  DESDE = "2026-08-28T04:00:00.000Z",
+  SINCE = "2026-08-28T04:00:00.000Z",
   CAP = 6;
 var VT_VIEJA = "e1000000-0000-4000-8000-000000000001",
   VT_ABIERTA = "e1000000-0000-4000-8000-000000000002",
-  VT_NUEVA = "e1000000-0000-4000-8000-000000000003";
+  NEW_SALE = "e1000000-0000-4000-8000-000000000003";
 
 /* ---------------- scripted server ---------------- */
 function row(entity, id, review, f) {
@@ -187,7 +187,7 @@ function server() {
           modo: a.p_modo,
           tope: CAP,
           corte: CORTE,
-          desde: DESDE,
+          desde: SINCE,
           cambios: changes,
           perfil: profile,
           empresa: {},
@@ -254,132 +254,116 @@ function st(m) {
 
 /* ---------------- tests ---------------- */
 var list = [];
-function prueba(n, f) {
+function test(n, f) {
   list.push([n, f]);
 }
 
-prueba(
-  "First sync: two pages, opening balance + recent movement = server stock, open sale with its line and payment, cursor = tope",
-  async function () {
-    var m = await A.arrancar(mundo());
-    var initial = m.srv.de("routero_sync_compacto").filter(function (l) {
-      return l.args.p_modo === "inicial";
-    });
-    assert.equal(initial.length, 2);
-    assert.equal(initial[1].args.p_tope, CAP);
-    assert.equal(initial[1].args.p_corte, CORTE);
-    var polling = m.srv.de("routero_sync_compacto").filter(function (l) {
-      return l.args.p_modo === "historial";
-    });
-    assert.equal(polling.length, 1, "one probe for older history");
-    assert.equal(polling[0].args.p_limite, 1, "the probe asks for a single row");
-    assert.equal(m.srv.de("routero_cambios_desde").length, 1);
-    assert.equal(m.srv.de("routero_cambios_desde")[0].args.p_revision, CAP, "hand-over at the snapshot revision");
-    assert.equal(stock(m), 100);
-    assert.equal(m.D.saldoCliente(C1), 2000);
-    assert.ok(!m.D.venta(VT_VIEJA), "the old paid sale stays in the history");
-    var balance = m.D.movimientos().filter(function (x) {
-      return x.tipo === "saldo";
-    });
-    assert.equal(balance.length, 1);
-    assert.equal(balance[0].cajas, 95);
-    assert.equal(m.D.stockState(m.D.variante(V1).variante), "ok", "an opening balance with a load counts as loaded");
-    assert.ok(m.D.variantWithSales(V1));
-    assert.ok(
-      m.D.config().numeracion.proximoTicket > 2 && m.D.config().numeracion.proximoRecibo > 2,
-      "provisional numbers after the highest known"
-    );
-    assert.equal(m.D.cola().cursores[COMPANY + "|" + USR], CAP);
-    assert.ok(st(m).terminado);
-    A.eq(m.S.historial(), { desde: CORTE, cargando: false });
-    assert.match(m.S.historyNotice(), /data-historial-cargar/);
-    assert.equal(m.S.historyNotice("2026-09-01"), "");
-    assert.match(m.S.historyNotice("2026-08-01"), /Load older history|Cargar historial/);
-    await m.S.sincronizar();
-    assert.equal(stock(m), 100, "a later sync counts nothing twice");
-  }
-);
+test("First sync: two pages, opening balance + recent movement = server stock, open sale with its line and payment, cursor = tope", async function () {
+  var m = await A.arrancar(mundo());
+  var initial = m.srv.de("routero_sync_compacto").filter(function (l) {
+    return l.args.p_modo === "inicial";
+  });
+  assert.equal(initial.length, 2);
+  assert.equal(initial[1].args.p_tope, CAP);
+  assert.equal(initial[1].args.p_corte, CORTE);
+  var polling = m.srv.de("routero_sync_compacto").filter(function (l) {
+    return l.args.p_modo === "historial";
+  });
+  assert.equal(polling.length, 1, "one probe for older history");
+  assert.equal(polling[0].args.p_limite, 1, "the probe asks for a single row");
+  assert.equal(m.srv.de("routero_cambios_desde").length, 1);
+  assert.equal(m.srv.de("routero_cambios_desde")[0].args.p_revision, CAP, "hand-over at the snapshot revision");
+  assert.equal(stock(m), 100);
+  assert.equal(m.D.saldoCliente(C1), 2000);
+  assert.ok(!m.D.venta(VT_VIEJA), "the old paid sale stays in the history");
+  var balance = m.D.movimientos().filter(function (x) {
+    return x.tipo === "saldo";
+  });
+  assert.equal(balance.length, 1);
+  assert.equal(balance[0].cajas, 95);
+  assert.equal(m.D.stockState(m.D.variante(V1).variante), "ok", "an opening balance with a load counts as loaded");
+  assert.ok(m.D.variantWithSales(V1));
+  assert.ok(
+    m.D.config().numeracion.proximoTicket > 2 && m.D.config().numeracion.proximoRecibo > 2,
+    "provisional numbers after the highest known"
+  );
+  assert.equal(m.D.cola().cursores[COMPANY + "|" + USR], CAP);
+  assert.ok(st(m).terminado);
+  A.eq(m.S.historial(), { desde: CORTE, cargando: false });
+  assert.match(m.S.historyNotice(), /data-historial-cargar/);
+  assert.equal(m.S.historyNotice("2026-09-01"), "");
+  assert.match(m.S.historyNotice("2026-08-01"), /Load older history|Cargar historial/);
+  await m.S.sincronizar();
+  assert.equal(stock(m), 100, "a later sync counts nothing twice");
+});
 
-prueba(
-  "Failure half-way (an error that is not the network): the cycle fails, no full read; the next cycle resumes the SAME snapshot at page 2 and the opening balance counts once",
-  async function () {
-    var srv = server();
-    srv.saldoPrimero = true;
-    srv.fallar.inicial1 = { error: { message: "something broke", code: "XX000" }, status: 400 };
-    var m = A.nuevoMundo({ srv: srv });
-    await assert.rejects(A.arrancar(m), /something broke/, "the first read is incomplete: opening the company fails");
-    assert.ok(st(m) && !st(m).terminado && !st(m).abandonado);
-    assert.equal(srv.de("routero_cambios_desde").length, 0, "no second path: the full read is not tried");
-    delete srv.fallar.inicial1;
-    await m.S.sincronizar();
-    assert.ok(st(m).terminado);
-    assert.equal(
-      srv.de("routero_cambios_desde")[0].args.p_revision,
-      CAP,
-      "the incremental read starts at the snapshot"
-    );
-    assert.equal(stock(m), 100, "95 (balance) + 5 (recent), counted once");
-  }
-);
+test("Failure half-way (an error that is not the network): the cycle fails, no full read; the next cycle resumes the SAME snapshot at page 2 and the opening balance counts once", async function () {
+  var srv = server();
+  srv.saldoPrimero = true;
+  srv.fallar.inicial1 = { error: { message: "something broke", code: "XX000" }, status: 400 };
+  var m = A.nuevoMundo({ srv: srv });
+  await assert.rejects(A.arrancar(m), /something broke/, "the first read is incomplete: opening the company fails");
+  assert.ok(st(m) && !st(m).terminado && !st(m).abandonado);
+  assert.equal(srv.de("routero_cambios_desde").length, 0, "no second path: the full read is not tried");
+  delete srv.fallar.inicial1;
+  await m.S.sincronizar();
+  assert.ok(st(m).terminado);
+  assert.equal(srv.de("routero_cambios_desde")[0].args.p_revision, CAP, "the incremental read starts at the snapshot");
+  assert.equal(stock(m), 100, "95 (balance) + 5 (recent), counted once");
+});
 
-prueba(
-  "Interrupted (offline after page 1): the state stays in memory with the rows; the next sync resumes page 2 of the SAME snapshot",
-  async function () {
-    var srv = server(),
-      m = mundo(srv),
-      n = 0;
-    var orig = srv.cliente;
-    srv.cliente = function () {
-      var c = orig();
-      var rpc = c.rpc;
-      c.rpc = function (name, args) {
-        if (name === "routero_sync_compacto" && ++n === 2) srv.desconectado = true;
-        return rpc(name, args);
-      };
-      return c;
+test("Interrupted (offline after page 1): the state stays in memory with the rows; the next sync resumes page 2 of the SAME snapshot", async function () {
+  var srv = server(),
+    m = mundo(srv),
+    n = 0;
+  var orig = srv.cliente;
+  srv.cliente = function () {
+    var c = orig();
+    var rpc = c.rpc;
+    c.rpc = function (name, args) {
+      if (name === "routero_sync_compacto" && ++n === 2) srv.desconectado = true;
+      return rpc(name, args);
     };
-    m = A.nuevoMundo({ srv: srv });
-    await assert.rejects(A.arrancar(m), /fetch/, "opening the company fails while the first read is incomplete");
-    assert.ok(st(m) && !st(m).terminado);
-    A.eq(st(m).siguiente, { entidad: "movimientos", despues: null }, "kept in memory with the page");
-    assert.equal(
-      m.D.cola().cursores[COMPANY + "|" + USR] || 0,
-      0,
-      "no incremental read applied before the hand-over (offline: the full read failed too)"
-    );
-    assert.ok(m.D.venta(VT_ABIERTA), "page 1 is on the device");
-    srv.desconectado = false;
-    await m.S.sincronizar();
-    var initial = srv.de("routero_sync_compacto").filter(function (l) {
-      return l.args.p_modo === "inicial";
-    });
-    var last = initial.pop();
-    assert.equal(last.args.p_entidad, "movimientos");
-    assert.equal(last.args.p_tope, CAP);
-    assert.equal(initial.length + 1, 3, "page 1 was not asked again");
-    assert.equal(stock(m), 100);
-    assert.ok(st(m).terminado);
-    assert.equal(m.D.cola().cursores[COMPANY + "|" + USR], CAP);
-  }
-);
+    return c;
+  };
+  m = A.nuevoMundo({ srv: srv });
+  await assert.rejects(A.arrancar(m), /fetch/, "opening the company fails while the first read is incomplete");
+  assert.ok(st(m) && !st(m).terminado);
+  A.eq(st(m).siguiente, { entidad: "movimientos", despues: null }, "kept in memory with the page");
+  assert.equal(
+    m.D.cola().cursores[COMPANY + "|" + USR] || 0,
+    0,
+    "no incremental read applied before the hand-over (offline: the full read failed too)"
+  );
+  assert.ok(m.D.venta(VT_ABIERTA), "page 1 is on the device");
+  srv.desconectado = false;
+  await m.S.sincronizar();
+  var initial = srv.de("routero_sync_compacto").filter(function (l) {
+    return l.args.p_modo === "inicial";
+  });
+  var last = initial.pop();
+  assert.equal(last.args.p_entidad, "movimientos");
+  assert.equal(last.args.p_tope, CAP);
+  assert.equal(initial.length + 1, 3, "page 1 was not asked again");
+  assert.equal(stock(m), 100);
+  assert.ok(st(m).terminado);
+  assert.equal(m.D.cola().cursores[COMPANY + "|" + USR], CAP);
+});
 
-prueba(
-  "Only the first compact call fails with a network error (the rest works): the cycle fails, no full read; the next cycle completes the first sync",
-  async function () {
-    var srv = server();
-    srv.fallar.inicial0 = { error: { message: "TypeError: Failed to fetch", code: "" } };
-    var m = A.nuevoMundo({ srv: srv });
-    await assert.rejects(A.arrancar(m));
-    assert.equal(srv.de("routero_cambios_desde").length, 0, "no full read as a second path");
-    assert.ok(!st(m), "page 1 never arrived: nothing saved");
-    delete srv.fallar.inicial0;
-    await m.S.sincronizar();
-    assert.ok(st(m).terminado);
-    assert.equal(stock(m), 100);
-  }
-);
+test("Only the first compact call fails with a network error (the rest works): the cycle fails, no full read; the next cycle completes the first sync", async function () {
+  var srv = server();
+  srv.fallar.inicial0 = { error: { message: "TypeError: Failed to fetch", code: "" } };
+  var m = A.nuevoMundo({ srv: srv });
+  await assert.rejects(A.arrancar(m));
+  assert.equal(srv.de("routero_cambios_desde").length, 0, "no full read as a second path");
+  assert.ok(!st(m), "page 1 never arrived: nothing saved");
+  delete srv.fallar.inicial0;
+  await m.S.sincronizar();
+  assert.ok(st(m).terminado);
+  assert.equal(stock(m), 100);
+});
 
-prueba("Repeated page (answer applied, then asked again): rows and opening balance are idempotent", async function () {
+test("Repeated page (answer applied, then asked again): rows and opening balance are idempotent", async function () {
   var srv = server(),
     m = await A.arrancar(mundo(srv));
   st(m).terminado = false;
@@ -390,242 +374,221 @@ prueba("Repeated page (answer applied, then asked again): rows and opening balan
   assert.equal(m.D.movimientos().length, 2);
 });
 
-prueba(
-  "Hand-over: a late old-dated movement (revision > tope) is added; a row sent again is not doubled; a tombstone removes the sale",
-  async function () {
-    var srv = server(),
-      m = await A.arrancar(mundo(srv));
-    srv.filas.push(
-      row("movimientos", "m-tarde", 7, {
-        variante_id: V1,
-        unidades: 3,
-        tipo: "entrada",
-        creado_en: "2026-01-15T12:00:00Z",
-      })
-    );
-    srv.filas.push(
-      Object.assign(
-        {},
-        srv.filas.filter(function (f) {
-          return f.id === "m-nueva";
-        })[0],
-        { revision: 8 }
-      )
-    ); // sent again (as if re-read)
-    srv.filas.push(
-      row("ventas", VT_NUEVA, 9, {
-        cliente_id: C1,
-        ticket: 3,
-        total_centavos: 500,
-        subtotal_centavos: 500,
-        estado: "activa",
-        creada_en: "2026-11-25T12:00:00Z",
-        datos: {},
-      })
-    );
-    srv.rev = 9;
-    await m.S.sincronizar();
-    assert.equal(stock(m), 103, "the late movement is not covered by the opening balance (revision > tope)");
-    assert.ok(m.D.venta(VT_NUEVA));
-    srv.filas.push({ entidad: "ventas", id: VT_NUEVA, revision: 10, baja: true, fila: null });
-    srv.rev = 10;
-    await m.S.sincronizar();
-    assert.ok(!m.D.venta(VT_NUEVA), "the tombstone after the snapshot applies");
-  }
-);
+test("Hand-over: a late old-dated movement (revision > tope) is added; a row sent again is not doubled; a tombstone removes the sale", async function () {
+  var srv = server(),
+    m = await A.arrancar(mundo(srv));
+  srv.filas.push(
+    row("movimientos", "m-tarde", 7, {
+      variante_id: V1,
+      unidades: 3,
+      tipo: "entrada",
+      creado_en: "2026-01-15T12:00:00Z",
+    })
+  );
+  srv.filas.push(
+    Object.assign(
+      {},
+      srv.filas.filter(function (f) {
+        return f.id === "m-nueva";
+      })[0],
+      { revision: 8 }
+    )
+  ); // sent again (as if re-read)
+  srv.filas.push(
+    row("ventas", NEW_SALE, 9, {
+      cliente_id: C1,
+      ticket: 3,
+      total_centavos: 500,
+      subtotal_centavos: 500,
+      estado: "activa",
+      creada_en: "2026-11-25T12:00:00Z",
+      datos: {},
+    })
+  );
+  srv.rev = 9;
+  await m.S.sincronizar();
+  assert.equal(stock(m), 103, "the late movement is not covered by the opening balance (revision > tope)");
+  assert.ok(m.D.venta(NEW_SALE));
+  srv.filas.push({ entidad: "ventas", id: NEW_SALE, revision: 10, baja: true, fila: null });
+  srv.rev = 10;
+  await m.S.sincronizar();
+  assert.ok(!m.D.venta(NEW_SALE), "the tombstone after the snapshot applies");
+});
 
-prueba(
-  "Hand-over: an OLD paid sale left out of the first sync comes back changed: its lines and payments are fetched (mode 'ventas'), no false balance",
-  async function () {
-    var srv = server(),
-      m = await A.arrancar(mundo(srv));
-    assert.ok(!m.D.venta(VT_VIEJA));
-    assert.equal(m.D.saldoCliente(C1), 2000);
-    // the sale row changes (e.g. the seller's account was deleted and anonymized); its line and payment do not
-    var old = srv.filas.filter(function (f) {
-      return f.id === VT_VIEJA;
-    })[0];
-    srv.filas.push(
-      Object.assign({}, old, { revision: 7, fila: Object.assign({}, old.fila, { revision: 7, datos: {} }) })
-    );
-    srv.rev = 7;
-    srv.fallar.ventas = { error: { message: "TypeError: Failed to fetch", code: "" } }; // offline right then: nothing is applied
-    await m.S.sincronizar();
-    assert.equal(m.D.cola().cursores[COMPANY + "|" + USR], CAP, "the page waits: the cursor did not move");
-    assert.ok(!m.D.venta(VT_VIEJA));
-    delete srv.fallar.ventas;
-    await m.S.sincronizar();
-    var requested = srv.de("routero_sync_compacto").filter(function (l) {
-      return l.args.p_modo === "ventas";
-    });
-    A.eq(requested.pop().args.p_ventas, [VT_VIEJA]);
-    assert.ok(m.D.venta(VT_VIEJA));
-    assert.equal(m.D.venta(VT_VIEJA).lineas.length, 1);
-    assert.equal(m.D.salePayments(VT_VIEJA).length, 1);
-    assert.equal(m.D.saldoVenta(m.D.venta(VT_VIEJA)), 0);
-    assert.equal(m.D.saldoCliente(C1), 2000, "the paid old sale adds nothing to the balance");
-    assert.equal(m.D.cola().cursores[COMPANY + "|" + USR], 7);
-    assert.equal(stock(m), 100);
-    // a NEW sale (after the cut-off) is not completed: its rows come with it
-    var n = srv.de("routero_sync_compacto").length;
-    srv.filas.push(
-      row("ventas", VT_NUEVA, 8, {
-        cliente_id: C1,
-        ticket: 3,
-        total_centavos: 500,
-        subtotal_centavos: 500,
-        estado: "activa",
-        creada_en: "2026-11-25T12:00:00Z",
-        datos: {},
-      })
-    );
-    srv.rev = 8;
-    await m.S.sincronizar();
-    assert.equal(srv.de("routero_sync_compacto").length, n, "no extra call for a sale since the cut-off");
-    // the history later does not duplicate anything
-    assert.equal(await m.S.loadHistory(), true);
-    assert.equal(m.D.venta(VT_VIEJA).lineas.length, 1);
-    assert.equal(m.D.salePayments(VT_VIEJA).length, 1);
-    assert.equal(stock(m), 100);
-  }
-);
+test("Hand-over: an OLD paid sale left out of the first sync comes back changed: its lines and payments are fetched (mode 'ventas'), no false balance", async function () {
+  var srv = server(),
+    m = await A.arrancar(mundo(srv));
+  assert.ok(!m.D.venta(VT_VIEJA));
+  assert.equal(m.D.saldoCliente(C1), 2000);
+  // the sale row changes (e.g. the seller's account was deleted and anonymized); its line and payment do not
+  var old = srv.filas.filter(function (f) {
+    return f.id === VT_VIEJA;
+  })[0];
+  srv.filas.push(
+    Object.assign({}, old, { revision: 7, fila: Object.assign({}, old.fila, { revision: 7, datos: {} }) })
+  );
+  srv.rev = 7;
+  srv.fallar.ventas = { error: { message: "TypeError: Failed to fetch", code: "" } }; // offline right then: nothing is applied
+  await m.S.sincronizar();
+  assert.equal(m.D.cola().cursores[COMPANY + "|" + USR], CAP, "the page waits: the cursor did not move");
+  assert.ok(!m.D.venta(VT_VIEJA));
+  delete srv.fallar.ventas;
+  await m.S.sincronizar();
+  var requested = srv.de("routero_sync_compacto").filter(function (l) {
+    return l.args.p_modo === "ventas";
+  });
+  A.eq(requested.pop().args.p_ventas, [VT_VIEJA]);
+  assert.ok(m.D.venta(VT_VIEJA));
+  assert.equal(m.D.venta(VT_VIEJA).lineas.length, 1);
+  assert.equal(m.D.salePayments(VT_VIEJA).length, 1);
+  assert.equal(m.D.saldoVenta(m.D.venta(VT_VIEJA)), 0);
+  assert.equal(m.D.saldoCliente(C1), 2000, "the paid old sale adds nothing to the balance");
+  assert.equal(m.D.cola().cursores[COMPANY + "|" + USR], 7);
+  assert.equal(stock(m), 100);
+  // a NEW sale (after the cut-off) is not completed: its rows come with it
+  var n = srv.de("routero_sync_compacto").length;
+  srv.filas.push(
+    row("ventas", NEW_SALE, 8, {
+      cliente_id: C1,
+      ticket: 3,
+      total_centavos: 500,
+      subtotal_centavos: 500,
+      estado: "activa",
+      creada_en: "2026-11-25T12:00:00Z",
+      datos: {},
+    })
+  );
+  srv.rev = 8;
+  await m.S.sincronizar();
+  assert.equal(srv.de("routero_sync_compacto").length, n, "no extra call for a sale since the cut-off");
+  // the history later does not duplicate anything
+  assert.equal(await m.S.loadHistory(), true);
+  assert.equal(m.D.venta(VT_VIEJA).lineas.length, 1);
+  assert.equal(m.D.salePayments(VT_VIEJA).length, 1);
+  assert.equal(stock(m), 100);
+});
 
-prueba(
-  "Orphan rows: a later copy of a payment whose sale is not on the device replaces the earlier one (a void is not lost)",
-  async function () {
-    var srv = server(),
-      m = await A.arrancar(mundo(srv));
-    srv.filas.push(
-      row("pagos", "p-vieja", 7, {
-        venta_id: VT_VIEJA,
-        monto_centavos: 1000,
-        recibo: 1,
-        estado: "vigente",
-        creado_en: "2026-02-01T12:00:00Z",
-        datos: {},
-      })
-    );
-    srv.rev = 7;
-    await m.S.sincronizar();
-    srv.filas.push(
-      row("pagos", "p-vieja", 8, {
-        venta_id: VT_VIEJA,
-        monto_centavos: 1000,
-        recibo: 1,
-        estado: "anulado",
-        anulado_en: "2026-11-26T12:00:00Z",
-        creado_en: "2026-02-01T12:00:00Z",
-        datos: {},
-      })
-    );
-    srv.rev = 8;
-    await m.S.sincronizar();
-    var h = m.D.cola().huerfanas.pagos[VT_VIEJA];
-    assert.equal(h.length, 1);
-    assert.equal(h[0].estado, "anulado", "the newest copy is kept");
-  }
-);
+test("Orphan rows: a later copy of a payment whose sale is not on the device replaces the earlier one (a void is not lost)", async function () {
+  var srv = server(),
+    m = await A.arrancar(mundo(srv));
+  srv.filas.push(
+    row("pagos", "p-vieja", 7, {
+      venta_id: VT_VIEJA,
+      monto_centavos: 1000,
+      recibo: 1,
+      estado: "vigente",
+      creado_en: "2026-02-01T12:00:00Z",
+      datos: {},
+    })
+  );
+  srv.rev = 7;
+  await m.S.sincronizar();
+  srv.filas.push(
+    row("pagos", "p-vieja", 8, {
+      venta_id: VT_VIEJA,
+      monto_centavos: 1000,
+      recibo: 1,
+      estado: "anulado",
+      anulado_en: "2026-11-26T12:00:00Z",
+      creado_en: "2026-02-01T12:00:00Z",
+      datos: {},
+    })
+  );
+  srv.rev = 8;
+  await m.S.sincronizar();
+  var h = m.D.cola().huerfanas.pagos[VT_VIEJA];
+  assert.equal(h.length, 1);
+  assert.equal(h[0].estado, "anulado", "the newest copy is kept");
+});
 
-prueba(
-  "Older history on demand: fills the gaps, never replaces a newer row, never counts an old movement twice; the notice goes away",
-  async function () {
-    var srv = server(),
-      m = await A.arrancar(mundo(srv));
-    m.D.venta(VT_ABIERTA).version = 7; // newer than the history copy (as if updated by cambios_desde)
-    var progress = [];
-    var ok = await m.S.loadHistory(function (n) {
-      progress.push(n);
-    });
-    assert.equal(ok, true);
-    A.eq(progress, [6, 8]);
-    assert.ok(m.D.venta(VT_VIEJA));
-    assert.equal(m.D.venta(VT_VIEJA).lineas.length, 1);
-    assert.equal(m.D.salePayments(VT_VIEJA).length, 1);
-    assert.equal(m.D.venta(VT_ABIERTA).version, 7, "the sale the device already had is not replaced");
-    assert.equal(m.D.salePayments(VT_ABIERTA).length, 1, "its payment is not duplicated");
-    assert.equal(stock(m), 100, "old movements were already in the opening balance");
-    A.eq(
-      m.D.movimientos()
-        .map(function (x) {
-          return x.id;
-        })
-        .sort(),
-      ["m-nueva", "m-vieja-1", "m-vieja-2"]
-    );
-    assert.equal(m.S.historial(), null);
-    assert.equal(m.S.historyNotice(), "");
-    assert.equal(m.D.saldoCliente(C1), 2000);
-    var h = srv.de("routero_sync_compacto").filter(function (l) {
+test("Older history on demand: fills the gaps, never replaces a newer row, never counts an old movement twice; the notice goes away", async function () {
+  var srv = server(),
+    m = await A.arrancar(mundo(srv));
+  m.D.venta(VT_ABIERTA).version = 7; // newer than the history copy (as if updated by cambios_desde)
+  var progress = [];
+  var ok = await m.S.loadHistory(function (n) {
+    progress.push(n);
+  });
+  assert.equal(ok, true);
+  A.eq(progress, [6, 8]);
+  assert.ok(m.D.venta(VT_VIEJA));
+  assert.equal(m.D.venta(VT_VIEJA).lineas.length, 1);
+  assert.equal(m.D.salePayments(VT_VIEJA).length, 1);
+  assert.equal(m.D.venta(VT_ABIERTA).version, 7, "the sale the device already had is not replaced");
+  assert.equal(m.D.salePayments(VT_ABIERTA).length, 1, "its payment is not duplicated");
+  assert.equal(stock(m), 100, "old movements were already in the opening balance");
+  A.eq(
+    m.D.movimientos()
+      .map(function (x) {
+        return x.id;
+      })
+      .sort(),
+    ["m-nueva", "m-vieja-1", "m-vieja-2"]
+  );
+  assert.equal(m.S.historial(), null);
+  assert.equal(m.S.historyNotice(), "");
+  assert.equal(m.D.saldoCliente(C1), 2000);
+  var h = srv.de("routero_sync_compacto").filter(function (l) {
+    return l.args.p_modo === "historial" && l.args.p_limite !== 1;
+  });
+  assert.equal(h.length, 2);
+  assert.equal(h[0].args.p_tope, CAP);
+  assert.equal(h[0].args.p_corte, CORTE);
+  assert.equal(await m.S.loadHistory(), true, "asking again when complete does nothing");
+  assert.equal(
+    srv.de("routero_sync_compacto").filter(function (l) {
       return l.args.p_modo === "historial" && l.args.p_limite !== 1;
-    });
-    assert.equal(h.length, 2);
-    assert.equal(h[0].args.p_tope, CAP);
-    assert.equal(h[0].args.p_corte, CORTE);
-    assert.equal(await m.S.loadHistory(), true, "asking again when complete does nothing");
-    assert.equal(
-      srv.de("routero_sync_compacto").filter(function (l) {
-        return l.args.p_modo === "historial" && l.args.p_limite !== 1;
-      }).length,
-      2
-    );
-  }
-);
+    }).length,
+    2
+  );
+});
 
-prueba(
-  "History interrupted: it resumes from its page; an error is reported and the button can try again",
-  async function () {
-    var srv = server(),
-      m = await A.arrancar(mundo(srv));
-    srv.fallar.historial1 = { error: { message: "Failed to fetch", code: "" } };
-    await assert.rejects(m.S.loadHistory());
-    A.eq(st(m).historial.siguiente, { entidad: "movimientos", despues: null });
-    assert.ok(m.S.historial(), "still partial");
-    delete srv.fallar.historial1;
-    assert.equal(await m.S.loadHistory(), true);
-    assert.equal(
-      srv.de("routero_sync_compacto").filter(function (l) {
-        return l.args.p_modo === "historial" && !l.args.p_entidad && l.args.p_limite !== 1;
-      }).length,
-      1,
-      "page 1 was not asked again"
-    );
-    assert.equal(stock(m), 100);
-  }
-);
+test("History interrupted: it resumes from its page; an error is reported and the button can try again", async function () {
+  var srv = server(),
+    m = await A.arrancar(mundo(srv));
+  srv.fallar.historial1 = { error: { message: "Failed to fetch", code: "" } };
+  await assert.rejects(m.S.loadHistory());
+  A.eq(st(m).historial.siguiente, { entidad: "movimientos", despues: null });
+  assert.ok(m.S.historial(), "still partial");
+  delete srv.fallar.historial1;
+  assert.equal(await m.S.loadHistory(), true);
+  assert.equal(
+    srv.de("routero_sync_compacto").filter(function (l) {
+      return l.args.p_modo === "historial" && !l.args.p_entidad && l.args.p_limite !== 1;
+    }).length,
+    1,
+    "page 1 was not asked again"
+  );
+  assert.equal(stock(m), 100);
+});
 
-prueba(
-  "A company with nothing older than the cut-off: the one-row probe finds nothing, so there is no older-history notice",
-  async function () {
-    var srv = server();
-    // what the server answers when no row is older than the cut-off
-    srv.fallar.historial0 = {
-      data: { estado: "ok", modo: "historial", tope: CAP, corte: CORTE, desde: DESDE, cambios: [], siguiente: null },
-    };
-    var m = await A.arrancar(mundo(srv));
-    assert.ok(st(m).terminado);
-    assert.equal(m.S.historial(), null, "nothing older: the history is complete");
-    assert.equal(m.S.historyNotice(), "");
-    var n = srv.de("routero_sync_compacto").length;
-    await m.S.sincronizar();
-    assert.equal(srv.de("routero_sync_compacto").length, n, "the probe is not repeated");
-  }
-);
+test("A company with nothing older than the cut-off: the one-row probe finds nothing, so there is no older-history notice", async function () {
+  var srv = server();
+  // what the server answers when no row is older than the cut-off
+  srv.fallar.historial0 = {
+    data: { estado: "ok", modo: "historial", tope: CAP, corte: CORTE, desde: SINCE, cambios: [], siguiente: null },
+  };
+  var m = await A.arrancar(mundo(srv));
+  assert.ok(st(m).terminado);
+  assert.equal(m.S.historial(), null, "nothing older: the history is complete");
+  assert.equal(m.S.historyNotice(), "");
+  var n = srv.de("routero_sync_compacto").length;
+  await m.S.sincronizar();
+  assert.equal(srv.de("routero_sync_compacto").length, n, "the probe is not repeated");
+});
 
-prueba(
-  "A device that already has server rows (cursor 0 again after a profile change) keeps the full read: no opening balance on top",
-  async function () {
-    var srv = server();
-    var m = await A.arrancar(A.nuevoMundo({ srv: srv, sinCompacto: true })); // a full read: the device has server rows
-    delete m.ctx.ROUTERO_SIN_COMPACTO;
-    m.D.cola().cursores[COMPANY + "|" + USR] = 0;
-    var before = srv.de("routero_sync_compacto").length;
-    await m.S.sincronizar();
-    assert.equal(stock(m), 100);
-    assert.equal(srv.de("routero_sync_compacto").length, before, "no compact call for a device with server rows");
-  }
-);
+test("A device that already has server rows (cursor 0 again after a profile change) keeps the full read: no opening balance on top", async function () {
+  var srv = server();
+  var m = await A.arrancar(A.nuevoMundo({ srv: srv, sinCompacto: true })); // a full read: the device has server rows
+  delete m.ctx.ROUTERO_SIN_COMPACTO;
+  m.D.cola().cursores[COMPANY + "|" + USR] = 0;
+  var before = srv.de("routero_sync_compacto").length;
+  await m.S.sincronizar();
+  assert.equal(stock(m), 100);
+  assert.equal(srv.de("routero_sync_compacto").length, before, "no compact call for a device with server rows");
+});
 
-prueba("ROUTERO_SIN_COMPACTO (tests and emergencies) keeps the full read", async function () {
+test("ROUTERO_SIN_COMPACTO (tests and emergencies) keeps the full read", async function () {
   var srv = server(),
     m = A.nuevoMundo({ srv: srv, sinCompacto: true });
   await A.arrancar(m);

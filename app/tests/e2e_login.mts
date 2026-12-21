@@ -203,14 +203,14 @@ export class FakeServer {
     const h: Record<string, string> = {};
     for (const [k, v] of Object.entries(req.headers())) h[k.toLowerCase()] = v;
     if (method === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
-    const ruta = url.replace(/^https:\/\/[^/]+/, "").split("?")[0];
+    const routePath = url.replace(/^https:\/\/[^/]+/, "").split("?")[0];
     let body: Json = {};
     try {
       body = JSON.parse(req.postData() || "{}");
     } catch {
       /* body is not JSON: treated as empty */
     }
-    this.llamadas.push([method, ruta, body, url]);
+    this.llamadas.push([method, routePath, body, url]);
     const ok = (data: Json, st = 200) =>
       route.fulfill({
         status: st,
@@ -220,8 +220,8 @@ export class FakeServer {
     const bad = (st: number, code: string, msg: string) =>
       ok({ code: st, error_code: code, msg: msg, message: msg }, st);
     const withCaptcha =
-      ["/auth/v1/signup", "/auth/v1/resend", "/auth/v1/recover"].includes(ruta) ||
-      (ruta === "/auth/v1/token" && url.includes("grant_type=password"));
+      ["/auth/v1/signup", "/auth/v1/resend", "/auth/v1/recover"].includes(routePath) ||
+      (routePath === "/auth/v1/token" && url.includes("grant_type=password"));
     if (this.captcha && withCaptcha) {
       // what GoTrue checks: a token is present, the provider accepts it, and it was never used before
       const t = (body.gotrue_meta_security || {}).captcha_token;
@@ -229,14 +229,14 @@ export class FakeServer {
         return bad(400, "captcha_failed", "captcha protection: request disallowed (timeout-or-duplicate)");
       this.captchasUsados.push(t);
     }
-    if (ruta === "/auth/v1/token") {
+    if (routePath === "/auth/v1/token") {
       const c = (body.email || "").toLowerCase();
       if (!Object.hasOwn(this.usuarios, c) || this.usuarios[c].clave !== body.password)
         return bad(400, "invalid_credentials", "Invalid login credentials");
       if (this.sin_confirmar.has(c)) return bad(400, "email_not_confirmed", "Email not confirmed");
       return ok(this.sesion(c));
     }
-    if (ruta === "/auth/v1/signup") {
+    if (routePath === "/auth/v1/signup") {
       const c = body.email.toLowerCase();
       if (Object.hasOwn(this.usuarios, c)) {
         const s = this.sesion(c).user;
@@ -248,7 +248,7 @@ export class FakeServer {
       if (this.confirmar) this.sin_confirmar.add(c);
       return ok(this.confirmar ? this.sesion(c).user : this.sesion(c));
     }
-    if (ruta === "/auth/v1/resend") {
+    if (routePath === "/auth/v1/resend") {
       if (this.reenvio_modo === "limite")
         return bad(
           429,
@@ -257,17 +257,17 @@ export class FakeServer {
         );
       return ok({});
     }
-    if (ruta === "/auth/v1/recover") return ok({});
-    if (ruta === "/auth/v1/logout") return route.fulfill({ status: 204, headers: CORS });
-    if (ruta === "/auth/v1/user") {
+    if (routePath === "/auth/v1/recover") return ok({});
+    if (routePath === "/auth/v1/logout") return route.fulfill({ status: 204, headers: CORS });
+    if (routePath === "/auth/v1/user") {
       const c = this.correo_de(h);
       if (method === "PUT" && c)
         this.usuarios[c].clave = Object.hasOwn(body, "password") ? body.password : this.usuarios[c].clave;
       return c ? ok(this.sesion(c).user) : bad(401, "no_authorization", "missing");
     }
-    if (ruta.startsWith("/rest/v1/rpc/")) {
+    if (routePath.startsWith("/rest/v1/rpc/")) {
       const c = this.correo_de(h);
-      const fn = ruta.split("/").at(-1);
+      const fn = routePath.split("/").at(-1);
       if (!c) return ok({ code: "42501", message: "permission denied for function " + fn }, 401);
       if (fn === "routero_mis_membresias") return ok(this.membresias[c] ?? []);
       if (fn === "routero_mis_preferencias") return ok(this.preferencias[c] ?? {});
@@ -483,7 +483,7 @@ export class FakeServer {
       }
       return ok({ code: "42883", message: "function does not exist" }, 404);
     }
-    return bad(404, "no_encontrado", "ruta no simulada: " + ruta);
+    return bad(404, "no_encontrado", "ruta no simulada: " + routePath);
   }
 }
 
@@ -1299,13 +1299,13 @@ export async function run(name: string, url: string, nav: Browser): Promise<void
     await signIn(pg, url, "vende@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
     await realProduct(pg);
-    const mk = ([nombre, user]: [string, string | null]) => {
+    const mk = ([nameValue, user]: [string, string | null]) => {
       const D = LP.datos,
         p = D.productos().filter((p: any) => p.variantes.some((v: any) => !v.sinPrecio && v.precio > 0))[0],
         v = p.variantes.filter((v: any) => !v.sinPrecio && v.precio > 0)[0];
       const c = D.config();
       const prev = c.vendedorActual;
-      c.vendedorActual = nombre;
+      c.vendedorActual = nameValue;
       D.guardarConfig(c);
       D.registrarVenta(
         {

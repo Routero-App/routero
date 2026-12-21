@@ -196,8 +196,8 @@ async function run(url: string, nav: Browser): Promise<void> {
     };
     const publishApp = async (ctx: BrowserContext) => {
       await ctx.route(/^https:\/\/app\.routerodispatch\.com\//, async (route, req) => {
-        const ruta = new URL(req.url()).pathname;
-        const f = path.join(folder, ruta === "/" ? path.basename(new URL(url).pathname) : ruta);
+        const routePath = new URL(req.url()).pathname;
+        const f = path.join(folder, routePath === "/" ? path.basename(new URL(url).pathname) : routePath);
         if (!f.startsWith(folder) || !fs.existsSync(f) || !fs.statSync(f).isFile())
           return route.fulfill({ status: 404, body: "" });
         await route.fulfill({

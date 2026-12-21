@@ -8,15 +8,15 @@ import { translate } from "./texts.ts";
 import type { Guide, Entry } from "./types.ts";
 
 /** Picks the text of the page's language. */
-function usarPar(): (en: string, es: string) => string {
+function usePair(): (en: string, es: string) => string {
   const { lang } = usePage().ayudas;
   return (en, es) => (lang === "es" ? es : en);
 }
 
 /** Free-trial button. `clase` is appended to "boton " (the trailing space of a button without extra class is the published markup). */
-function Boton({ clase: className = "" }: { clase?: string }) {
+function CtaButton({ clase: className = "" }: { clase?: string }) {
   const { config } = usePage().ayudas;
-  const par = usarPar();
+  const par = usePair();
   const high = config.APP_URL.replace(/\/$/, "") + "/?" + config.CREAR_CUENTA_PARAM;
   return (
     <a className={"boton " + className} data-cta="trial" href={high}>
@@ -38,7 +38,7 @@ function Titulo({ h, p }: { h: string; p: string }) {
 
 function Tarjeta({ r, clave: key }: { r: Entry; clave: string }) {
   const { lang, ruta: route } = usePage().ayudas;
-  const par = usarPar();
+  const par = usePair();
   return (
     <article className="contenido-card">
       <h3>
@@ -54,7 +54,7 @@ function Tarjeta({ r, clave: key }: { r: Entry; clave: string }) {
 
 function Cierre() {
   const { ruta: route } = usePage().ayudas;
-  const par = usarPar();
+  const par = usePair();
   return (
     <section className="banda">
       <div className="envoltura banda__in">
@@ -68,7 +68,7 @@ function Cierre() {
           </p>
         </div>
         <div className="acciones">
-          <Boton />
+          <CtaButton />
           <a className="boton boton--claro" href={route("start")}>
             {par("See the setup steps", "Ver cómo empezar")}
           </a>
@@ -78,31 +78,31 @@ function Cierre() {
   );
 }
 
-type TipoFormulario = "contact" | "demo" | "support";
+type FormType = "contact" | "demo" | "support";
 
 function Field(props: {
-  tipo: TipoFormulario;
+  tipo: FormType;
   name: string;
   type: string;
   label: string;
   extra: InputHTMLAttributes<HTMLInputElement>;
 }) {
-  const { tipo, name, type, label, extra } = props;
+  const { tipo: kind, name, type, label, extra } = props;
   return (
     <div className="campo">
-      <label htmlFor={tipo + "-" + name}>{label}</label>
-      <input id={tipo + "-" + name} name={name} type={type} {...extra} />
+      <label htmlFor={kind + "-" + name}>{label}</label>
+      <input id={kind + "-" + name} name={name} type={type} {...extra} />
     </div>
   );
 }
 
-function Formulario({ tipo: type }: { tipo: TipoFormulario }) {
+function ContactForm({ tipo: type }: { tipo: FormType }) {
   const { ctx, ayudas: hints } = usePage();
   const { config, lang, ruta: route } = hints;
-  const par = usarPar();
+  const par = usePair();
   if (!/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(config.SOPORTE))
     throw new Error("Correo de soporte inválido");
-  const labels: Record<TipoFormulario, string> = {
+  const labels: Record<FormType, string> = {
     contact: par("Contact the Routero team", "Contacta al equipo de Routero"),
     demo: par("Request a demo", "Solicita una demo"),
     support: par("Private support request", "Solicitud privada de soporte"),
@@ -225,7 +225,7 @@ function Formulario({ tipo: type }: { tipo: TipoFormulario }) {
 export function Product() {
   const { ctx, ayudas: hints } = usePage();
   const { lang } = hints;
-  const par = usarPar();
+  const par = usePair();
   const groups = [
     ["sales", par("Sell with the right information", "Vende con la información correcta")],
     ["delivery", par("Keep the route moving", "Mantén la ruta en marcha")],
@@ -265,7 +265,7 @@ export function Product() {
 export function QuickStart() {
   const { ctx, ayudas: hints } = usePage();
   const { lang, ruta: route } = hints;
-  const par = usarPar();
+  const par = usePair();
   const guide = ctx.contenido.guides.find((g) => g.slug === "first-sale");
   // Without the "first-sale" guide the steps come from the home page's "how it works" texts.
   const steps: Guide["steps"] = guide
@@ -310,7 +310,7 @@ export function QuickStart() {
                 "7 días gratis con las funciones de Distribution. Sin tarjeta ni cobro automático al terminar."
               )}
             </p>
-            <Boton />
+            <CtaButton />
           </div>
         </div>
       </section>
@@ -348,7 +348,7 @@ export function QuickStart() {
 
 export function Solutions() {
   const { ctx } = usePage();
-  const par = usarPar();
+  const par = usePair();
   return (
     <>
       <Titulo
@@ -373,7 +373,7 @@ export function Solutions() {
 export function Resources() {
   const { ctx, ayudas: hints } = usePage();
   const { lang, ruta: route } = hints;
-  const par = usarPar();
+  const par = usePair();
   return (
     <>
       <Titulo
@@ -433,7 +433,7 @@ export function Resources() {
 export function DemoPage() {
   const { ctx, ayudas: hints } = usePage();
   const { lang } = hints;
-  const par = usarPar();
+  const par = usePair();
   return (
     <>
       <Titulo
@@ -458,7 +458,7 @@ export function DemoPage() {
       </section>
       <section className="seccion">
         <div className="envoltura envoltura--estrecha">
-          <Formulario tipo="demo" />
+          <ContactForm tipo="demo" />
         </div>
       </section>
       <Cierre />
@@ -475,7 +475,7 @@ export function Detail({
   registro: Guide;
 }) {
   const { lang, ruta: route } = usePage().ayudas;
-  const par = usarPar();
+  const par = usePair();
   const guides = collection === "guides";
   return (
     <>
@@ -502,7 +502,7 @@ export function Detail({
 
 export function ContactPage() {
   const { config, ruta: route } = usePage().ayudas;
-  const par = usarPar();
+  const par = usePair();
   return (
     <>
       <Titulo
@@ -515,7 +515,7 @@ export function ContactPage() {
       <section className="seccion seccion--menta">
         <div className="envoltura contacto-grid">
           <div>
-            <Formulario tipo="contact" />
+            <ContactForm tipo="contact" />
           </div>
           <aside className="contacto-ayuda">
             <h2>{par("Want to see Routero first?", "¿Quieres conocer Routero primero?")}</h2>
@@ -556,7 +556,7 @@ export function ContactPage() {
       </section>
       <section className="seccion">
         <div className="envoltura envoltura--estrecha">
-          <Formulario tipo="support" />
+          <ContactForm tipo="support" />
         </div>
       </section>
     </>

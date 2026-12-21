@@ -17,10 +17,10 @@ var G = ctx.LP.guia;
 function flat(x) {
   return JSON.parse(JSON.stringify(x)); // the vm context has its own Array/Object
 }
-var TODO = { producto: true, cliente: true, venta: true, impresora: true, equipo: true };
+var EVERYTHING = { producto: true, cliente: true, venta: true, impresora: true, equipo: true };
 function base(extra) {
   return Object.assign(
-    { productos: [], clientes: [], ventas: [], impresora: false, equipo: false, aplica: TODO },
+    { productos: [], clientes: [], ventas: [], impresora: false, equipo: false, aplica: EVERYTHING },
     extra
   );
 }
@@ -39,7 +39,7 @@ function done(l) {
     });
 }
 
-var pruebas = [
+var testList = [
   [
     "empty company: five steps, none done, routes",
     function () {
@@ -130,7 +130,7 @@ var pruebas = [
   ],
 ];
 var failures = 0;
-pruebas.forEach(function (p) {
+testList.forEach(function (p) {
   try {
     p[1]();
     console.log("  ok  " + p[0]);
@@ -140,4 +140,4 @@ pruebas.forEach(function (p) {
   }
 });
 if (failures) process.exit(1);
-console.log("OK prueba_guia: " + pruebas.length + " casos");
+console.log("OK prueba_guia: " + testList.length + " casos");

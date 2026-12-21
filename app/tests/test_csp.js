@@ -11,7 +11,7 @@ var assert = require("node:assert/strict"),
   cp = require("node:child_process");
 var ROOT = path.join(__dirname, "..");
 var PUB = path.join(ROOT, "public"); // the served code (js/, css/, sw.js...) lives in app/public/
-var leerIndex = require("./helper_page").leerIndex; // the page comes from Next: app/out/index.html
+var readIndex = require("./helper_page").leerIndex; // the page comes from Next: app/out/index.html
 // The CSP names the Supabase project of ROUTERO_SUPABASE_URL (build-time environment or app/.env). Without one, a fake project stands in.
 var E = require("../herramientas/env-config.js");
 if (!E.leerEntorno().url) {
@@ -326,7 +326,7 @@ var CSP = C.CABECERAS["Content-Security-Policy"];
 })();
 
 // 3) The source code doesn't need inline scripts or handlers
-var index = leerIndex();
+var index = readIndex();
 assert.equal(
   /<script\b(?![^>]*\bsrc=)/i.test(index),
   false,
@@ -365,7 +365,7 @@ assert(
 
 // 4) The published-site verifier catches each problem in sites built on purpose (compiled site: build.js)
 var APPJS = "js/app.0123456789.js",
-  OTRO = "js/b.0123456789.js";
+  OTHER = "js/b.0123456789.js";
 function config(url, key) {
   return 'window.ROUTERO=window.ROUTERO===void 0?{url:"' + url + '",publishableKey:"' + key + '"}:window.ROUTERO;';
 }
@@ -474,43 +474,43 @@ assert.deepEqual(
   [
     "piloto dentro de otro archivo",
     function (w) {
-      w(OTRO, "var u='https://dmvcnhnuklhkujtlykjv.supabase.co'");
+      w(OTHER, "var u='https://dmvcnhnuklhkujtlykjv.supabase.co'");
     },
   ],
   [
     "clave secreta",
     function (w) {
-      w(OTRO, "var k='sb_secret_abcdefghijklmnop'");
+      w(OTHER, "var k='sb_secret_abcdefghijklmnop'");
     },
   ],
   [
     "service_role con valor",
     function (w) {
-      w(OTRO, "var o={service_role:'abcdefghijklmnopqrstuvwxyz'}");
+      w(OTHER, "var o={service_role:'abcdefghijklmnopqrstuvwxyz'}");
     },
   ],
   [
     "JWT",
     function (w) {
-      w(OTRO, "var j='eyJhbGciOiJIUzI1NiIsInR5cCI6.eyJyb2xlIjoic2VydmljZV9yb2xlIiwiaXNzIjoi.abcdefghijklmnop'");
+      w(OTHER, "var j='eyJhbGciOiJIUzI1NiIsInR5cCI6.eyJyb2xlIjoic2VydmljZV9yb2xlIiwiaXNzIjoi.abcdefghijklmnop'");
     },
   ],
   [
     "llave privada",
     function (w) {
-      w(OTRO, "-----BEGIN PRIVATE KEY-----");
+      w(OTHER, "-----BEGIN PRIVATE KEY-----");
     },
   ],
   [
     "otra URL de Supabase",
     function (w) {
-      w(OTRO, "var u='https://otro.supabase.co'");
+      w(OTHER, "var u='https://otro.supabase.co'");
     },
   ],
   [
     "otra clave publicable",
     function (w) {
-      w(OTRO, "var k='sb_publishable_zzzzzzzzzzzzzzzzzzzzzzz'");
+      w(OTHER, "var k='sb_publishable_zzzzzzzzzzzzzzzzzzzzzzz'");
     },
   ],
   [
@@ -522,7 +522,7 @@ assert.deepEqual(
   [
     "source map (referencia)",
     function (w) {
-      w(OTRO, "var a;\n//# sourceMappingURL=b.js.map");
+      w(OTHER, "var a;\n//# sourceMappingURL=b.js.map");
     },
   ],
   [
@@ -588,19 +588,19 @@ assert.deepEqual(
   [
     "ruta de las fotos de La Popular dentro de un script",
     function (w) {
-      w(OTRO, "var f='datos-empresas/la-popular/fotos/x.webp'");
+      w(OTHER, "var f='datos-empresas/la-popular/fotos/x.webp'");
     },
   ],
   [
     "razón social de La Popular dentro de un texto",
     function (w) {
-      w(OTRO, "var n='Distribuidora La Popular'");
+      w(OTHER, "var n='Distribuidora La Popular'");
     },
   ],
   [
     "cliente de La Popular como ejemplo",
     function (w) {
-      w(OTRO, "var c='Ej.: Pizzaria Rising Sun'");
+      w(OTHER, "var c='Ej.: Pizzaria Rising Sun'");
     },
   ],
   [

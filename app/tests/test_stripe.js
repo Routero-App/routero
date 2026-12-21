@@ -7,7 +7,7 @@ var path = require("path"),
 var ok = 0,
   bad = 0,
   queue = [];
-function prueba(n, f) {
+function check(n, f) {
   queue.push([n, f]);
 }
 
@@ -68,14 +68,14 @@ function prueba(n, f) {
   };
   var CONS = { terminos: true, privacidad: true, recurrente: true };
 
-  prueba("form: nested keys the way Stripe expects them, no null", function () {
+  check("form: nested keys the way Stripe expects them, no null", function () {
     assert.strictEqual(
       S.formEncode({ a: 1, b: { c: [{ d: "x y" }, { d: 2 }] }, n: null }),
       "a=1&b%5Bc%5D%5B0%5D%5Bd%5D=x%20y&b%5Bc%5D%5B1%5D%5Bd%5D=2"
     );
   });
 
-  prueba("signature: valid, altered, another key, old, without v1 and several v1", async function () {
+  check("signature: valid, altered, another key, old, without v1 and several v1", async function () {
     var body = '{"id":"evt_1"}',
       t = 1700000000,
       header = await S.signPayload(body, SEC, t);
@@ -89,7 +89,7 @@ function prueba(n, f) {
     assert.strictEqual(await S.verifySignature(body, pad2, SEC, t), true, "rotation: valid if any one matches");
   });
 
-  prueba(
+  check(
     "summarizeEvent: checkout, invoice, subscription (and its scheduled end), and the rest is ignored",
     function () {
       var c = S.summarizeEvent({
@@ -201,7 +201,7 @@ function prueba(n, f) {
     }
   );
 
-  prueba("checkoutSession: subscription, additional people, setup, metadata and existing customer", function () {
+  check("checkoutSession: subscription, additional people, setup, metadata and existing customer", function () {
     var p = S.checkoutSession(
       Object.assign({}, DATA, { extras: 2, precio_extra: "price_extraM", asistencia: "price_setup" }),
       APP,
@@ -236,7 +236,7 @@ function prueba(n, f) {
     assert.strictEqual(p.customer_update, undefined, "new customer: nothing to update");
   });
 
-  prueba(
+  check(
     "checkoutSession: Stripe Tax on, full billing address, tax ID, business name, flow label (checked against a real sandbox on Dec 1 and Dec 4, 2026)",
     function () {
       var f = new URLSearchParams(S.formEncode(S.checkoutSession(DATA, APP)));
@@ -269,7 +269,7 @@ function prueba(n, f) {
     }
   );
 
-  prueba(
+  check(
     "summarizeEvent: refunds, disputes and early fraud warnings are summarized (customer when present, charge, amount)",
     function () {
       var r = S.summarizeEvent({
@@ -313,7 +313,7 @@ function prueba(n, f) {
     }
   );
 
-  prueba("crear-checkout: CORS, method, JWT, body, server permission and the created session", async function () {
+  check("crear-checkout: CORS, method, JWT, body, server permission and the created session", async function () {
     var sb = fakeSb({ routero_checkout_datos: { data: DATA, error: null } }),
       st = fakeStripe({ url: "https://checkout.stripe.com/c/pay/cs_test_1" });
     var h = S.createPersonHandler({
@@ -393,7 +393,7 @@ function prueba(n, f) {
     assert.strictEqual(c.params.get("metadata[terminos]"), "v3");
   });
 
-  prueba(
+  check(
     "new-customer offer: session with one-time price, trial_end, no promotion codes, metadata and extra people x2",
     function () {
       var UID = "ac000000-0000-0000-0000-000000000010",
@@ -447,7 +447,7 @@ function prueba(n, f) {
     }
   );
 
-  prueba(
+  check(
     "crear-checkout with an offer: validates the id, sends it to the server and includes it in the idempotency key",
     async function () {
       var d = Object.assign({}, DATA, {
@@ -507,7 +507,7 @@ function prueba(n, f) {
     }
   );
 
-  prueba(
+  check(
     "summarizeEvent with an offer: offer and usuario_id validated; the US$69 invoice.paid (one-time line + trialing line) ends at trial_end",
     function () {
       var UID = "ac000000-0000-0000-0000-000000000010";
@@ -569,7 +569,7 @@ function prueba(n, f) {
     }
   );
 
-  prueba("crear-checkout: server and Stripe errors without leaking details", async function () {
+  check("crear-checkout: server and Stripe errors without leaking details", async function () {
     var cases = [
       [{ code: "42501", message: "x" }, 403],
       [{ code: "55000", message: "Online payments are not enabled yet" }, 409],
@@ -645,7 +645,7 @@ function prueba(n, f) {
     assert.strictEqual(r3.status, 503, "sin clave configurada");
   });
 
-  prueba("portal-facturacion: asks the server for the customer and opens the portal", async function () {
+  check("portal-facturacion: asks the server for the customer and opens the portal", async function () {
     var sb = fakeSb({ routero_portal_datos: { data: { cliente: "cus_A" }, error: null } }),
       st = fakeStripe({ url: "https://billing.stripe.com/p/session/x" });
     var r = await S.createPersonHandler({
@@ -672,7 +672,7 @@ function prueba(n, f) {
     assert.strictEqual(sin.status, 409);
   });
 
-  prueba("stripe-webhook: signature required, summary to the server, ignored, invalid and retries", async function () {
+  check("stripe-webhook: signature required, summary to the server, ignored, invalid and retries", async function () {
     var now = 1700000000000,
       calls = [],
       resp = { data: { accion: "stripe_payment" }, error: null };
@@ -755,7 +755,7 @@ function prueba(n, f) {
     assert.strictEqual((await h(new Request("https://x/f", { method: "GET" }))).status, 405);
   });
 
-  prueba(
+  check(
     "stripe-webhook: dispute and fraud warning get the customer from the payment; a full refund finds its invoice; the server's cancellation is sent to Stripe and retried",
     async function () {
       var now = 1700000000000,

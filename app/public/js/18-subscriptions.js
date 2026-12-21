@@ -14,7 +14,7 @@ LP.suscripciones = (function () {
   function key(x) {
     return x ? x.usuarioId + "/" + x.empresaId : "";
   }
-  function actual() {
+  function currentValue() {
     var x = s(),
       scope = key(x);
     if (!x) return null;
@@ -28,7 +28,7 @@ LP.suscripciones = (function () {
       : "";
   }
   function readOnly() {
-    var d = actual();
+    var d = currentValue();
     if (!d) return false;
     if (d.solo_lectura) return true;
     return !!(d.gracia_hasta && Date.now() >= Date.parse(d.gracia_hasta));
@@ -45,7 +45,7 @@ LP.suscripciones = (function () {
   function notice() {
     if (typeof document === "undefined") return;
     var el = document.getElementById("plan-aviso"),
-      d = actual();
+      d = currentValue();
     if (!el) return;
     el.hidden = !d || (!readOnly() && d.estado !== "vencida");
     el.textContent = !el.hidden ? withoutTest(d) || t(readOnly() ? "readonly" : "expired") : "";
@@ -61,13 +61,13 @@ LP.suscripciones = (function () {
       rev = ++review;
     try {
       var d = await rpc("routero_acceso_plan", { p_empresa: x.empresaId });
-      if (rev !== review || actor !== key(s()) || !d || typeof d.solo_lectura !== "boolean") return actual();
+      if (rev !== review || actor !== key(s()) || !d || typeof d.solo_lectura !== "boolean") return currentValue();
       access = { key: actor, datos: d };
       notice();
       return d;
     } catch (e) {
       notice();
-      return actual();
+      return currentValue();
     } // Keep the last restriction on network failure. Server remains authoritative.
   }
   /** The plan state that came with a sync read (routero_cambios_desde "plan": the same JSON routero_acceso_plan returns), for the company and
@@ -746,7 +746,7 @@ LP.suscripciones = (function () {
   return {
     actualizar: update,
     recibir: receive,
-    actual: actual,
+    actual: currentValue,
     soloLectura: readOnly,
     aviso: notice,
     rpc: rpc,

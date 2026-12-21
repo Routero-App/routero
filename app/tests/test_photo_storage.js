@@ -4,7 +4,7 @@ var assert = require("node:assert/strict"),
   fs = require("node:fs"),
   path = require("node:path");
 var COMPANY = "e0000000-0000-4000-8000-000000000001",
-  OTRA = "e0000000-0000-4000-8000-000000000002";
+  OTHER = "e0000000-0000-4000-8000-000000000002";
 var ID = "b0000000-0000-4000-8000-000000000001",
   OP = "a0000000-0000-4000-8000-000000000001";
 var PNG =
@@ -149,7 +149,7 @@ async function main() {
   assert.equal(m.subidas, 2);
   assert.equal(await m.F.cargar(ref), PNG);
   assert.equal(m.descargas, 0);
-  m.sesion = { empresaId: OTRA, usuarioId: "u1" };
+  m.sesion = { empresaId: OTHER, usuarioId: "u1" };
   assert.equal(await m.F.cargar(ref), "");
   assert.equal(m.descargas, 0);
   m.sesion = { empresaId: COMPANY, usuarioId: "u2" };

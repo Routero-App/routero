@@ -865,13 +865,13 @@ LP.datos = (function () {
    * Computes the totals in cents. Doesn't modify the sale.
    * venta: { lineas:[{cajas, precio, oz, unidades, aplicaSodaTax}], otrosCargos, descuento | (descuentoModo "%", descuentoValor) }
    */
-  function computeSale(venta, cfg) {
+  function computeSale(saleRow, cfg) {
     cfg = cfg || db.config;
     var imp = LP.pers && !LP.pers.modulo("impuestos") ? {} : cfg.impuestos || {}; // Taxes module off (Customize): neither sales tax nor beverage tax is charged
     var subtotal = 0,
       soda = 0,
       boxes = 0;
-    (venta.lineas || []).forEach(function (l) {
+    (saleRow.lineas || []).forEach(function (l) {
       var n = Math.round(l.cajas || 0);
       subtotal += n * Math.round(l.precio || 0);
       boxes += n;
@@ -879,12 +879,12 @@ LP.datos = (function () {
         soda += Math.round(l.oz * l.unidades * n * (imp.sodaCentavosOz || 0));
       }
     });
-    var others = Math.round(venta.otrosCargos || 0);
+    var others = Math.round(saleRow.otrosCargos || 0);
     var discount;
-    if (venta.descuentoModo === "%") {
-      discount = Math.round((subtotal * (Number(venta.descuentoValor) || 0)) / 100);
+    if (saleRow.descuentoModo === "%") {
+      discount = Math.round((subtotal * (Number(saleRow.descuentoValor) || 0)) / 100);
     } else {
-      discount = Math.round(venta.descuentoModo === "$" ? venta.descuentoValor || 0 : venta.descuento || 0);
+      discount = Math.round(saleRow.descuentoModo === "$" ? saleRow.descuentoValor || 0 : saleRow.descuento || 0);
     }
     var base = subtotal + others - discount;
     var iva = imp.ivaActivo ? Math.round((base * (Number(imp.ivaPct) || 0)) / 100) : 0;
@@ -1202,10 +1202,10 @@ LP.datos = (function () {
     }
     db.ventas.push(v);
     notices = deductInventory(v);
-    var pago = salePayment(v, paymentInfo);
-    if (routeroMode() && !v.demo) LP.syncEntidad.saleOp(v, pago);
+    var pay = salePayment(v, paymentInfo);
+    if (routeroMode() && !v.demo) LP.syncEntidad.saleOp(v, pay);
     change(["ventas", "productos", "movimientos", "config", "pagos"]);
-    return { venta: v, pago: pago, avisos: notices };
+    return { venta: v, pago: pay, avisos: notices };
   }
 
   function deductInventory(v) {
@@ -1860,7 +1860,7 @@ LP.datos = (function () {
     });
     db.meta.demoCategorias = newCats;
     invalidate();
-    var clientes = [];
+    var customerList = [];
     ej.clientes.forEach(function (sc) {
       if (customer(sc.id)) return;
       var c = U.clonar(sc);
@@ -1890,9 +1890,9 @@ LP.datos = (function () {
       c.formaContacto = c.formaContacto || "Llamada";
       c.formaPago = c.formaPago || "";
       db.clientes.push(c);
-      clientes.push(c);
+      customerList.push(c);
     });
-    return { surtido: assortment, clientes: clientes };
+    return { surtido: assortment, clientes: customerList };
   }
 
   function loadDemo() {

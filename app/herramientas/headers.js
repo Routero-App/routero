@@ -82,7 +82,7 @@ HASH_PREFIXES.forEach((p) => {
 });
 
 /* Text of the _headers file (Cloudflare Pages format: the path on one line and below it "  Name: value"). */
-function textoHeaders(rules) {
+function headersText(rules) {
   rules = rules || RULES;
   return (
     "# Generado por herramientas/write-headers.js desde herramientas/headers.js. No editar a mano.\n" +
@@ -102,7 +102,7 @@ function textoHeaders(rules) {
 /* Reads a _headers file with Cloudflare Pages rules and returns { reglas: { path: { header: value } }, errores: [...] }.
    Errors: lines that are neither a path nor an indented "Name: value", a header without a path, more than 100 rules, a header longer than 2000
    characters (limits from https://developers.cloudflare.com/pages/platform/limits/). */
-function leerHeaders(text) {
+function readHeaders(text) {
   const rules = {},
     errors = [];
   let current = null;
@@ -159,10 +159,10 @@ module.exports = {
   REVALIDAR: REVALIDATE,
   hostSupabase,
   cspMeta,
-  textoHeaders,
-  leerHeaders,
+  textoHeaders: headersText,
+  leerHeaders: readHeaders,
 };
 
 if (require.main === module) {
-  process.stdout.write(process.argv.includes("--json") ? JSON.stringify(RULES) + "\n" : textoHeaders());
+  process.stdout.write(process.argv.includes("--json") ? JSON.stringify(RULES) + "\n" : headersText());
 }

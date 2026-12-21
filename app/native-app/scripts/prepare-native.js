@@ -36,7 +36,7 @@ function fails(m) {
   console.error("✗ " + m);
   process.exit(1);
 }
-function antesDe(text, brand, newOne, rel) {
+function before(text, brand, newOne, rel) {
   const i = text.lastIndexOf(brand);
   if (i < 0) fails(rel + ": no se encontró " + brand + " (¿cambió la plantilla de Capacitor?)");
   return text.slice(0, i) + newOne + text.slice(i);
@@ -55,7 +55,7 @@ function android() {
     fails("android/ se generó con otro appId. Borre android/ y corra de nuevo: npx cap add android");
 
   if (!t.includes("routero:enlaces")) {
-    t = antesDe(
+    t = before(
       t,
       "</activity>",
       "    <!-- routero:enlaces — vuelve a la app desde el correo de Supabase y desde Star PassPRNT (esquema = appId) -->\n" +
@@ -69,7 +69,7 @@ function android() {
         "            </intent-filter>\n\n        ",
       man
     );
-    t = antesDe(
+    t = before(
       t,
       "</manifest>",
       "    <!-- routero:consulta — Android 11+: permite ver si Star PassPRNT está instalada -->\n" +
@@ -133,7 +133,7 @@ function ios() {
     fails("ios/ se generó con otro appId. Borre ios/ y corra de nuevo: npx cap add ios");
 
   if (!p.includes("routero:enlaces")) {
-    p = antesDe(
+    p = before(
       p,
       "</dict>\n</plist>",
       "\t<!-- routero:enlaces -->\n" +

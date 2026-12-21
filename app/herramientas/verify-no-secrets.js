@@ -50,14 +50,14 @@ const FAKES = [
 
 const BINARY = /\.(png|jpe?g|gif|webp|ico|woff2?|ttf|otf|mp4|mov|pdf|zip|gz|bundle|jar|aar|so|dylib)$/i;
 
-function archivosDeGit() {
+function gitFiles() {
   const r = cp.spawnSync("git", ["ls-files", "-z"], { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   if (r.status !== 0) throw new Error("git ls-files failed: " + r.stderr);
   return r.stdout.split("\0").filter(Boolean);
 }
 
 /* Findings in one text, as "line N: kind". The value itself is never returned. */
-function revisarTexto(file, text) {
+function checkText(file, text) {
   let clean = text;
   FAKES.forEach(([f, value]) => {
     if (f === file || file === THIS_FILE) clean = clean.split(value).join("x".repeat(value.length));
@@ -73,7 +73,7 @@ function revisarTexto(file, text) {
 
 function verificar(files) {
   const failures = [];
-  (files || archivosDeGit()).forEach((f) => {
+  (files || gitFiles()).forEach((f) => {
     if (CREDENTIAL_FILE.test(f)) {
       failures.push(
         f + ": credential file tracked by git (remove it from git, add it to .gitignore, rotate what it held)"
@@ -89,7 +89,7 @@ function verificar(files) {
       return; // deleted in the working tree but still in the index
     }
     if (text.includes("\0")) return; // binary
-    revisarTexto(f, text).forEach((h) => failures.push(f + " " + h));
+    checkText(f, text).forEach((h) => failures.push(f + " " + h));
   });
   if (path.join(ROOT, THIS_FILE) !== __filename) failures.push(THIS_FILE + ": ESTE_ARCHIVO no longer names this file.");
   /* A stale fake entry would hide nothing, but it would make the list lie: every entry must still be found where it says. */
@@ -114,4 +114,10 @@ if (require.main === module) {
   } else console.log("✓ No-secrets rule: no credential files and no secret-looking values in the files tracked by git");
 }
 
-module.exports = { verificar, revisarTexto, ARCHIVO_CREDENCIAL: CREDENTIAL_FILE, PATRONES: PATTERNS, FALSOS: FAKES };
+module.exports = {
+  verificar,
+  revisarTexto: checkText,
+  ARCHIVO_CREDENCIAL: CREDENTIAL_FILE,
+  PATRONES: PATTERNS,
+  FALSOS: FAKES,
+};

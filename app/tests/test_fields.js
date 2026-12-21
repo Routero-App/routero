@@ -12,7 +12,7 @@ var ROOT = path.join(__dirname, "..");
 var queue = [],
   ok = 0,
   bad = 0;
-function prueba(n, f) {
+function check(n, f) {
   queue.push([n, f]);
 }
 function igual(a, b, m) {
@@ -87,7 +87,7 @@ function ord(o) {
 function field(id, label, type, o) {
   return Object.assign({ id: id, etiqueta: label, tipo: type, requerido: false, activo: true }, o || {});
 }
-var CLIENTES = [
+var CUSTOMERS = [
   field("fabcd1", "Birthday", "texto"),
   field("fabcd2", "Credit limit", "numero", { requerido: true }),
   field("fabcd3", "Tax exempt", "sino"),
@@ -95,7 +95,7 @@ var CLIENTES = [
 ];
 
 /** A fake form container: controls are looked up by id (#cpv-<entity>-<id>) and keep what the person "typed". */
-function formulario(ctx, ent, values, disabled) {
+function buildForm(ctx, ent, values, disabled) {
   var inputs = {},
     cont = {
       classList: { add: function () {}, remove: function () {} },
@@ -131,7 +131,7 @@ function formulario(ctx, ent, values, disabled) {
   };
 }
 
-prueba(
+check(
   "A new company brings no fields: empty lists, empty form, no CSV column, and the defaults do not change",
   function () {
     var C = load(undefined, "dueno");
@@ -156,7 +156,7 @@ prueba(
   }
 );
 
-prueba(
+check(
   "normalize: unique valid ids, known type, clean label (≤40, no < >), at most 20, order is kept and damaged ones are dropped",
   function () {
     var L = load(undefined).LP.pers,
@@ -200,8 +200,8 @@ prueba(
   }
 );
 
-prueba("Only active fields are shown, in list order; renaming does not lose values (stored by id)", function () {
-  var C = load({ clientes: CLIENTES }, "dueno"),
+check("Only active fields are shown, in list order; renaming does not lose values (stored by id)", function () {
+  var C = load({ clientes: CUSTOMERS }, "dueno"),
     K = C.LP.campos;
   igual(
     K.lista("clientes").map(function (c) {
@@ -219,7 +219,7 @@ prueba("Only active fields are shown, in list order; renaming does not lose valu
     "<dt>Birthday</dt><dd>May 3</dd><dt>Credit limit</dt><dd>1500</dd><dt>Tax exempt</dt><dd>No</dd>"
   );
   igual(K.dataHtml("clientes", { fabcd1: "", fabcd4: "viejo" }), "", "empty and disabled ones are not shown");
-  var C2 = load({ clientes: [field("fabcd1", "Date of birth", "texto"), CLIENTES[1], CLIENTES[2]] });
+  var C2 = load({ clientes: [field("fabcd1", "Date of birth", "texto"), CUSTOMERS[1], CUSTOMERS[2]] });
   igual(C2.LP.campos.celdas("clientes", vals)[0], "May 3", "mismo id, otra etiqueta, mismo valor");
   igual(C2.LP.campos.columnas("clientes")[0], "Date of birth", "the CSV header is the label");
   var esc = load({ clientes: [field("fabcd1", "<b>x</b>", "texto")] }).LP.campos.dataHtml("clientes", {
@@ -229,10 +229,10 @@ prueba("Only active fields are shown, in list order; renaming does not lose valu
   igual(esc.indexOf("<b>"), -1, "the label is escaped");
 });
 
-prueba(
+check(
   "Form: one input per active field, label tied to the control (for/id), required marked, values prefilled",
   function () {
-    var K = load({ clientes: CLIENTES }).LP.campos,
+    var K = load({ clientes: CUSTOMERS }).LP.campos,
       h = K.formHtml("clientes", { fabcd1: "May 3", fabcd2: 10, fabcd3: true });
     igual((h.match(/<label for="cpv-clientes-f[a-z0-9]+"/g) || []).length, 3, "tres etiquetas");
     ["fabcd1", "fabcd2", "fabcd3"].forEach(function (id) {
@@ -256,47 +256,47 @@ prueba(
   }
 );
 
-prueba(
+check(
   "read: required, number and yes/no are validated; empty optional is dropped; values of disabled fields are kept; the first error focuses its field",
   function () {
-    var C = load({ clientes: CLIENTES }),
+    var C = load({ clientes: CUSTOMERS }),
       K = C.LP.campos,
       previous = { fabcd4: "viejo", fabcd1: "antes" };
-    var f = formulario(C, "clientes", { fabcd1: "  May 3 ", fabcd2: "1,250.5", fabcd3: "1" });
+    var f = buildForm(C, "clientes", { fabcd1: "  May 3 ", fabcd2: "1,250.5", fabcd3: "1" });
     var r = K.leer(f, "clientes", previous);
     igual(
       JSON.stringify(r.valores, Object.keys(r.valores).sort()),
       JSON.stringify({ fabcd1: "May 3", fabcd2: 1250.5, fabcd3: true, fabcd4: "viejo" })
     );
     igual(previous.fabcd1, "antes", "does not change the input values");
-    r = K.leer(formulario(C, "clientes", { fabcd1: "", fabcd2: "12,5", fabcd3: "0" }), "clientes", previous);
+    r = K.leer(buildForm(C, "clientes", { fabcd1: "", fabcd2: "12,5", fabcd3: "0" }), "clientes", previous);
     igual(
       ord(r.valores),
       { fabcd2: 12.5, fabcd3: false, fabcd4: "viejo" },
       "empty text is dropped; decimal comma; No = false"
     );
-    r = K.leer(formulario(C, "clientes", { fabcd1: "x", fabcd2: "  ", fabcd3: "" }), "clientes", {});
+    r = K.leer(buildForm(C, "clientes", { fabcd1: "x", fabcd2: "  ", fabcd3: "" }), "clientes", {});
     igual(r.error && r.error.id, "fabcd2", "required empty");
     igual(r.error.mensaje, "Credit limit es obligatorio.");
-    f = formulario(C, "clientes", { fabcd1: "x", fabcd2: "abc", fabcd3: "" });
+    f = buildForm(C, "clientes", { fabcd1: "x", fabcd2: "abc", fabcd3: "" });
     r = K.leer(f, "clientes", {});
     igual(r.error.mensaje, "Credit limit debe ser un número.");
     igual(f.marcados, ["fabcd2"], "focuses the field with the error");
     ["1e5", "12abc", "--3", "1.2.3", "Infinity", "$5"].forEach(function (t) {
-      igual(!!K.leer(formulario(C, "clientes", { fabcd2: t }), "clientes", {}).error, true, t);
+      igual(!!K.leer(buildForm(C, "clientes", { fabcd2: t }), "clientes", {}).error, true, t);
     });
     ["0", "-3", "0.5", ".5", "1000000"].forEach(function (t) {
-      igual(!!K.leer(formulario(C, "clientes", { fabcd2: t }), "clientes", {}).error, false, t);
+      igual(!!K.leer(buildForm(C, "clientes", { fabcd2: t }), "clientes", {}).error, false, t);
     });
     igual(
-      K.leer(formulario(C, "clientes", { fabcd1: new Array(300).join("a"), fabcd2: "1" }), "clientes", {}).valores
-        .fabcd1.length,
+      K.leer(buildForm(C, "clientes", { fabcd1: new Array(300).join("a"), fabcd2: "1" }), "clientes", {}).valores.fabcd1
+        .length,
       200,
       "text is trimmed to 200"
     );
     // without permission the form comes out disabled: the previous values are returned untouched
     r = K.leer(
-      formulario(C, "clientes", { fabcd1: "hack", fabcd2: "9", fabcd3: "1" }, { fabcd1: 1, fabcd2: 1, fabcd3: 1 }),
+      buildForm(C, "clientes", { fabcd1: "hack", fabcd2: "9", fabcd3: "1" }, { fabcd1: 1, fabcd2: 1, fabcd3: 1 }),
       "clientes",
       { fabcd1: "ok", fabcd2: 5 }
     );
@@ -317,7 +317,7 @@ prueba(
   }
 );
 
-prueba(
+check(
   'leerNumero: "1,234" depends on the language (English → 1234, Spanish → 1.234); unambiguous values are the same in both',
   function () {
     var en = load(undefined, null, "en").LP.campos.leerNumero,
@@ -343,10 +343,10 @@ prueba(
   }
 );
 
-prueba("Language: form labels and messages come out in English when the language is English (no Spanish)", function () {
-  var C = load({ clientes: CLIENTES }, null, "en"),
+check("Language: form labels and messages come out in English when the language is English (no Spanish)", function () {
+  var C = load({ clientes: CUSTOMERS }, null, "en"),
     K = C.LP.campos;
-  var r = K.leer(formulario(C, "clientes", { fabcd2: "" }), "clientes", {});
+  var r = K.leer(buildForm(C, "clientes", { fabcd2: "" }), "clientes", {});
   igual(r.error.mensaje, "Credit limit is required.");
   igual(K.celdas("clientes", { fabcd3: true })[2], "Yes");
   igual(
@@ -355,10 +355,10 @@ prueba("Language: form labels and messages come out in English when the language
   );
 });
 
-prueba(
+check(
   "Import: fields are mapped by header (label), number and yes/no are parsed in both languages, and a bad value flags the row",
   function () {
-    var K = load({ clientes: CLIENTES, productos: [field("fprod1", "Shelf life", "numero")] }).LP.campos;
+    var K = load({ clientes: CUSTOMERS, productos: [field("fprod1", "Shelf life", "numero")] }).LP.campos;
     igual(K.importFields("clientes"), [
       { k: "cp:fabcd1", t: "Birthday" },
       { k: "cp:fabcd2", t: "Credit limit" },
@@ -390,7 +390,7 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Permissions: field settings belong to whoever configures the company; the value is edited with clientes:editar / catalogo:editar (dispatch does not edit the catalog)",
   function () {
     var by = {};
@@ -417,7 +417,7 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Settings editor: without permission it only shows the notice; with permission it shows both groups and the save button (saving is tested in e2e_fields.mts)",
   function () {
     var el = {
@@ -450,7 +450,7 @@ prueba(
   }
 );
 
-prueba(
+check(
   "Editor as dispatch (config:empresa without catalogo:editar): the products group is read-only with its notice; the customers one is editable; saving does not touch the saved product list",
   function () {
     var PROD = [field("fprod1", "Shelf life", "numero"), { id: "fprod2", etiqueta: "Legacy", tipo: "texto" }]; // the second one, without requerido/activo: kept AS IS

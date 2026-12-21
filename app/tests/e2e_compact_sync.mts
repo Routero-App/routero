@@ -53,17 +53,17 @@ function pyDumps(v: unknown): string {
   );
 }
 
-type Fila = { entidad: string; id: string; revision: number; baja: boolean; fila: L.Json };
-type VentaDato = { id: string; creada: number; debe: boolean };
+type Row = { entidad: string; id: string; revision: number; baja: boolean; fila: L.Json };
+type SaleItem = { id: string; creada: number; debe: boolean };
 
 /** The company's current state on the server, as rows with revisions (the same row shape as routero_cambios_desde). */
-class Datos {
+class FakeData {
   corte: string;
   desde: string;
-  filas: Fila[] = [];
+  filas: Row[] = [];
   V: string;
   C: string;
-  ventas: VentaDato[] = [];
+  ventas: SaleItem[] = [];
   tope: number;
 
   constructor() {
@@ -153,7 +153,7 @@ class Datos {
     this.tope = rev;
   }
 
-  esViejo(f: Fila): boolean {
+  esViejo(f: Row): boolean {
     const e = f.entidad,
       d = f.fila;
     if (e === "movimientos") return d.creado_en < this.desde;
@@ -170,7 +170,7 @@ class Datos {
     // small first-sync pages: the client must page. A smaller p_limite is honored, as the server does (least/greatest 1..2000),
     // so the client's one-row history probe costs one row.
     const lim = Math.min(mode === "inicial" ? 100 : 1000, Math.max(1, Number(a.p_limite) || 1000));
-    let rows: Fila[];
+    let rows: Row[];
     if (mode === "inicial") {
       rows = this.filas.filter((f) => !this.esViejo(f) && f.entidad !== "movimientos");
       const balance = this.filas
@@ -217,14 +217,14 @@ class Datos {
 
 /** e2e_login's fake Supabase plus the two read functions. sin_funcion: routero_sync_compacto does not exist (deploy order). */
 class FakeCompact extends L.FakeServer {
-  datos: Datos;
+  datos: FakeData;
   sin_funcion: boolean;
   bytes: Record<string, number> = { routero_sync_compacto: 0, routero_cambios_desde: 0 };
 
   constructor(
     users: Record<string, L.User>,
     memberships: Record<string, L.Membership[]>,
-    data: Datos,
+    data: FakeData,
     without_function = false
   ) {
     super(users, memberships);
@@ -233,11 +233,11 @@ class FakeCompact extends L.FakeServer {
   }
 
   override async manejar(route: Route, req: Request): Promise<void> {
-    const ruta = req
+    const routePath = req
       .url()
       .replace(/^https:\/\/[^/]+/, "")
       .split("?")[0];
-    const fn = ruta.split("/").at(-1)!;
+    const fn = routePath.split("/").at(-1)!;
     const headers: Record<string, string> = {};
     for (const [k, v] of Object.entries(req.headers())) headers[k.toLowerCase()] = v;
     if (
@@ -246,7 +246,7 @@ class FakeCompact extends L.FakeServer {
       this.correo_de(headers)
     ) {
       const a = JSON.parse(req.postData() || "{}");
-      this.llamadas.push([req.method(), ruta, a, req.url()]);
+      this.llamadas.push([req.method(), routePath, a, req.url()]);
       if (fn === "routero_sync_compacto" && this.sin_funcion) {
         return route.fulfill({
           status: 404,
@@ -274,7 +274,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   };
   const M1 = { empresa_id: "e-1", empresa: "Empresa Uno", marca: { nombre: "Empresa Uno" } };
   const users = { "dueno@x.com": { clave: "clave1234", nombre: "Dora Owner" } };
-  const data = new Datos();
+  const data = new FakeData();
   const total = OLD + OPEN_ONES + RECENT;
   let errors: string[] = [];
 

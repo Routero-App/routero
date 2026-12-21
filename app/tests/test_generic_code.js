@@ -19,7 +19,7 @@
 var fs = require("fs"),
   path = require("path");
 var ROOT = path.join(__dirname, "..");
-var rutaIndex = require("./helper_page").rutaIndex;
+var indexPath = require("./helper_page").rutaIndex;
 var FORBIDDEN_LIST = [
   [/\bla\s+popular\b/i, "nombre de la empresa piloto"],
   [/\bpopular\b/i, "nombre de la empresa piloto"],
@@ -29,11 +29,11 @@ var FORBIDDEN_LIST = [
   ],
   [/\bphiladelphia\b|\bfiladelfia\b/i, "ciudad de una empresa"],
 ];
-var PERMITIDOS_POR_ARCHIVO = { "public/js/01-store.js": [/search\("/] }; // only the demo assortment's lines
+var ALLOWED_PER_FILE = { "public/js/01-store.js": [/search\("/] }; // only the demo assortment's lines
 var SALTAR = [/^public\/js\/00-seed-data\.js$/, /^public\/js\/vendor\//, /^public\/js\/routero-config\.js$/];
 
 function files() {
-  var r = [path.relative(ROOT, rutaIndex()), "public/sw.js"]; // the page comes from Next (app/out/index.html)
+  var r = [path.relative(ROOT, indexPath()), "public/sw.js"]; // the page comes from Next (app/out/index.html)
   ["public/js", "public/css"].forEach(function (d) {
     (function rec(rel) {
       fs.readdirSync(path.join(ROOT, rel)).forEach(function (n) {
@@ -49,7 +49,7 @@ function files() {
     });
   });
 }
-function sinComentarios(t) {
+function withoutComments(t) {
   return t
     .replace(/\/\*[\s\S]*?\*\//g, function (m) {
       return m.replace(/[^\n]/g, " ");
@@ -64,13 +64,13 @@ var findings = [],
   n = 0;
 files().forEach(function (f) {
   n++;
-  var lines = sinComentarios(fs.readFileSync(path.join(ROOT, f), "utf8")).split("\n");
+  var lines = withoutComments(fs.readFileSync(path.join(ROOT, f), "utf8")).split("\n");
   lines.forEach(function (l, i) {
     FORBIDDEN_LIST.forEach(function (p) {
       var m = l.match(p[0]);
       if (!m) return;
       if (
-        (PERMITIDOS_POR_ARCHIVO[f] || []).some(function (a) {
+        (ALLOWED_PER_FILE[f] || []).some(function (a) {
           return a.test(l);
         })
       )

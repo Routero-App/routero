@@ -86,7 +86,7 @@ function consultar(url, production) {
   return JSON.parse(lines[0]);
 }
 
-function leerEntrada(file) {
+function readInput(file) {
   let v;
   try {
     v = JSON.parse(fs.readFileSync(file, "utf8"));
@@ -126,7 +126,7 @@ function date(v) {
   return v ? String(v).slice(0, 10) : "—";
 }
 
-function diasHasta(v, now) {
+function daysUntil(v, now) {
   if (!v) return "";
   const d = Math.ceil((new Date(v) - new Date(now)) / 864e5);
   return d >= 0 ? " (" + d + " d left)" : " (ended " + -d + " d ago)";
@@ -150,7 +150,7 @@ function report(r) {
     out.push("- " + e.nombre + brand);
     out.push("    created " + date(e.creada) + " by " + (e.creador || "—"));
     const state = e.estado || "no subscription";
-    const end = e.estado === "prueba" ? ", trial ends " + date(e.fin_prueba) + diasHasta(e.fin_prueba, r.generado) : "";
+    const end = e.estado === "prueba" ? ", trial ends " + date(e.fin_prueba) + daysUntil(e.fin_prueba, r.generado) : "";
     const denied = e.prueba_negada ? ", trial denied (" + e.prueba_negada + ")" : "";
     out.push("    plan " + (e.plan || "—") + ", " + state + end + denied);
     out.push(
@@ -170,5 +170,5 @@ function report(r) {
 }
 
 const a = argumentos(process.argv.slice(2));
-const r = validate(a.entrada ? leerEntrada(a.entrada) : consultar(process.env.ROUTERO_RESUMEN_PGURL, a.produccion));
+const r = validate(a.entrada ? readInput(a.entrada) : consultar(process.env.ROUTERO_RESUMEN_PGURL, a.produccion));
 console.log(a.json ? JSON.stringify(r, null, 2) : report(r));

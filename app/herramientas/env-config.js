@@ -28,7 +28,7 @@ const fs = require("node:fs"),
 const ROOT = path.join(__dirname, "..");
 
 /* Minimal KEY=VALUE reader for app/.env (comments with #, optional quotes, optional "export "). */
-function leerArchivoEnv(f) {
+function readEnvFile(f) {
   const r = {};
   if (!fs.existsSync(f)) return r;
   fs.readFileSync(f, "utf8")
@@ -47,9 +47,9 @@ function leerArchivoEnv(f) {
 /* process.env wins over app/.env. The file is read ONLY by a publishing build (ROUTERO_PUBLICO=1) or when ROUTERO_ENV_FILE=1 asks
    for it: a plain local `node build.js` and the tests must give the same result on every machine, whether or not the developer
    keeps an app/.env. forceFile = true also reads it: `npm run dev` (src/pages/_document.jsx, development only). */
-function leerEntorno(root, forceFile) {
+function readEnv(root, forceFile) {
   const useFile = forceFile === true || process.env.ROUTERO_PUBLICO === "1" || process.env.ROUTERO_ENV_FILE === "1";
-  const file = useFile ? leerArchivoEnv(path.join(root || ROOT, ".env")) : {};
+  const file = useFile ? readEnvFile(path.join(root || ROOT, ".env")) : {};
   const v = function (k) {
     return process.env[k] !== undefined && process.env[k] !== "" ? process.env[k] : file[k] || "";
   };
@@ -62,7 +62,7 @@ function leerEntorno(root, forceFile) {
 }
 
 /* Secret material that must never be shipped to a browser. */
-function esClaveSecreta(k) {
+function isSecretKey(k) {
   if (/^sb_secret_/i.test(k) || /service_role/i.test(k)) return true;
   const parts = String(k).split(".");
   if (parts.length === 3 && /^eyJ/.test(parts[0])) {
@@ -84,7 +84,7 @@ const SITEKEY_TURNSTILE = /^[0-3]x[0-9A-Za-z_-]{18,26}$/;
    when only one of the two is set, or when they look wrong or secret. */
 function configRoutero(op) {
   op = op || {};
-  const e = leerEntorno(op.raiz, op.usarArchivo);
+  const e = readEnv(op.raiz, op.usarArchivo);
   const publish = op.publicar !== undefined ? op.publicar : process.env.ROUTERO_PUBLICO === "1";
   if (!e.url && !e.key) {
     if (publish)
@@ -100,7 +100,7 @@ function configRoutero(op) {
         (e.url ? "the URL" : "the key") +
         " is set."
     );
-  if (esClaveSecreta(e.key))
+  if (isSecretKey(e.key))
     throw new Error(
       "ROUTERO_SUPABASE_KEY looks like a SECRET or service_role key. Only the project's publishable key (sb_publishable_...) may go into the app: a secret key bypasses Row Level Security. Revoke that key in Supabase if it was exposed."
     );
@@ -140,7 +140,7 @@ function hostSupabase(root) {
 /* Text that replaces js/routero-config.js in a build (same "respect a value already set" pattern as the source file).
    With login on, LP_SIN_LEGAL follows legal/config.json: until "aceptacionServidor" is true the sign-up form skips the acceptance
    boxes (the server does not require them before legal/activar-legales.sql has run). */
-function textoConfigRoutero(cfg, root) {
+function routeroConfigText(cfg, root) {
   const value = cfg
     ? "{ url: " +
       JSON.stringify(cfg.url) +
@@ -156,15 +156,22 @@ function textoConfigRoutero(cfg, root) {
     "window.ROUTERO = window.ROUTERO === undefined ? " +
     value +
     " : window.ROUTERO;\n" +
-    (cfg ? legalTexto(root) : "")
+    (cfg ? legalText(root) : "")
   );
 }
-function legalTexto(root) {
+function legalText(root) {
   const legal = JSON.parse(fs.readFileSync(path.join(root || ROOT, "legal", "config.json"), "utf8"));
   return "window.LP_SIN_LEGAL = " + !(legal.publicado && legal.aceptacionServidor === true) + ";\n";
 }
 
-module.exports = { leerEntorno, configRoutero, hostSupabase, captchaActivo, textoConfigRoutero, esClaveSecreta };
+module.exports = {
+  leerEntorno: readEnv,
+  configRoutero,
+  hostSupabase,
+  captchaActivo,
+  textoConfigRoutero: routeroConfigText,
+  esClaveSecreta: isSecretKey,
+};
 
 if (require.main === module) {
   try {

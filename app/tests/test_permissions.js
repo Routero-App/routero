@@ -11,7 +11,7 @@ var ROOT = path.join(__dirname, "..");
 var ok = 0,
   bad = 0,
   queue = [];
-function prueba(n, f) {
+function check(n, f) {
   queue.push([n, f]);
 }
 function igual(a, b, m) {
@@ -31,14 +31,14 @@ function permissions(role) {
   return ctx.LP.permisos;
 }
 
-prueba("Dispatch sells: enters the POS and Sales, and sees all sales", function () {
+check("Dispatch sells: enters the POS and Sales, and sees all sales", function () {
   var P = permissions("despacho");
   igual(
     [P.puede("ver:pos"), P.puede("ver:ventas"), P.puede("ventas:todas"), P.puedeRuta({ nombre: "pos", args: [] })],
     [true, true, true, true]
   );
 });
-prueba(
+check(
   "Dispatch does not edit the catalog: no 'catalogo:editar', no create, no product sheet and no product import",
   function () {
     var P = permissions("despacho");
@@ -50,7 +50,7 @@ prueba(
     igual(P.puedeRuta({ nombre: "config", args: ["importar-productos"] }), false);
   }
 );
-prueba("Dispatch enters collections and sees any seller's sales, same as the owner", function () {
+check("Dispatch enters collections and sees any seller's sales, same as the owner", function () {
   ["despacho", "dueno"].forEach(function (role) {
     var P = permissions(role);
     igual(
@@ -59,7 +59,7 @@ prueba("Dispatch enters collections and sees any seller's sales, same as the own
     );
   });
 });
-prueba("The owner does edit the catalog, imports products and sees costs", function () {
+check("The owner does edit the catalog, imports products and sees costs", function () {
   var P = permissions("dueno");
   igual(
     [
@@ -71,7 +71,7 @@ prueba("The owner does edit the catalog, imports products and sees costs", funct
     [true, true, true, true]
   );
 });
-prueba("Seller: sells and views the catalog; does not edit it; driver does not sell", function () {
+check("Seller: sells and views the catalog; does not edit it; driver does not sell", function () {
   var V = permissions("vendedor"),
     C = permissions("chofer");
   igual(
@@ -80,7 +80,7 @@ prueba("Seller: sells and views the catalog; does not edit it; driver does not s
   );
   igual([C.puede("ver:pos"), C.puede("catalogo:editar")], [false, false]);
 });
-prueba(
+check(
   "Import CSV and Undo the last import: customers with config:importar + clientes:editar, products also with catalogo:editar",
   function () {
     var D = permissions("despacho"),
@@ -122,7 +122,7 @@ prueba(
     );
   }
 );
-prueba("Without a session (classic mode) everything is allowed", function () {
+check("Without a session (classic mode) everything is allowed", function () {
   var P = permissions(null);
   igual([P.puede("catalogo:editar"), P.puedeRuta({ nombre: "catalogo", args: ["nuevo"] })], [true, true]);
 });

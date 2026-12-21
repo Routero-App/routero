@@ -15,7 +15,7 @@ export const APP = path.resolve(import.meta.dirname, "..");
 export const INDEX_ROOT = path.join(APP, "out");
 const PUB = path.join(APP, "public");
 
-function masNuevo(folder: string, t: number): boolean {
+function newest(folder: string, t: number): boolean {
   for (const e of fs.readdirSync(folder, { withFileTypes: true, recursive: true })) {
     if (e.isFile() && fs.statSync(path.join(e.parentPath, e.name)).mtimeMs > t) return true;
   }
@@ -25,7 +25,7 @@ function masNuevo(folder: string, t: number): boolean {
 export function indexPath(): string {
   const f = path.join(INDEX_ROOT, "index.html");
   const t = fs.existsSync(f) ? fs.statSync(f).mtimeMs : 0;
-  if (!t || masNuevo(path.join(APP, "src"), t) || masNuevo(PUB, t)) {
+  if (!t || newest(path.join(APP, "src"), t) || newest(PUB, t)) {
     execFileSync("node", [path.join("herramientas", "render-next.js")], { cwd: APP, stdio: "inherit" });
   }
   return f;

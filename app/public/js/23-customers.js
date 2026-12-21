@@ -15,8 +15,8 @@
   var FREQUENCIES = ["Semanal", "Dos veces por semana", "Cada dos semanas", "Cada tres semanas"]; // data values (in Spanish); shown with LP.t.val
   var CONTACT = ["Llamada", "WhatsApp", "Mensaje"];
   var PAYMENT_METHODS = ["Cheque o efectivo", "Solo efectivo", "Crédito"];
-  function withLabels(lista) {
-    return lista.map(function (x) {
+  function withLabels(items) {
+    return items.map(function (x) {
       return { v: x, t: LP.t.val(x) };
     });
   }

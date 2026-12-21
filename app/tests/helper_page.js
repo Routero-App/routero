@@ -24,7 +24,7 @@ function newest(dir, t) {
   return false;
 }
 
-function rutaIndex() {
+function indexPath() {
   var f = path.join(OUT, "index.html"),
     t = fs.existsSync(f) ? fs.statSync(f).mtimeMs : 0;
   if (!t || newest(path.join(APP, "src"), t) || newest(path.join(APP, "public"), t)) {
@@ -32,8 +32,8 @@ function rutaIndex() {
   }
   return f;
 }
-function leerIndex() {
-  return fs.readFileSync(rutaIndex(), "utf8");
+function readIndex() {
+  return fs.readFileSync(indexPath(), "utf8");
 }
 
-module.exports = { APP: APP, OUT: OUT, PUB: path.join(APP, "public"), rutaIndex: rutaIndex, leerIndex: leerIndex };
+module.exports = { APP: APP, OUT: OUT, PUB: path.join(APP, "public"), rutaIndex: indexPath, leerIndex: readIndex };

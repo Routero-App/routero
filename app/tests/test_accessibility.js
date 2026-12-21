@@ -14,7 +14,7 @@ var ROOT = path.join(__dirname, "..");
 var ok = 0,
   bad = 0,
   queue = [];
-function prueba(n, f) {
+function check(n, f) {
   queue.push([n, f]);
 }
 function igual(a, b, m) {
@@ -118,7 +118,7 @@ function tic() {
   });
 }
 
-prueba("By default everything is off and the text at 100 %", function () {
+check("By default everything is off and the text at 100 %", function () {
   var A = context({ almacen: {} });
   igual(A.actual(), {
     v: 1,
@@ -133,7 +133,7 @@ prueba("By default everything is off and the text at 100 %", function () {
   });
 });
 
-prueba("normalize: discards what is unknown, damaged and of the wrong type", function () {
+check("normalize: discards what is unknown, damaged and of the wrong type", function () {
   var A = context({ almacen: {} });
   igual(A.normalizar(null), A.fabrica());
   igual(A.normalizar("hola"), A.fabrica());
@@ -148,7 +148,7 @@ prueba("normalize: discards what is unknown, damaged and of the wrong type", fun
   igual([n.texto, n.contraste, n.estados, n.inventado], [150, true, true, undefined]);
 });
 
-prueba(
+check(
   "save and read without a session: it is written to sessionStorage (routero:anon:a11y) and comes back the same",
   function () {
     var onEvent = {},
@@ -161,14 +161,14 @@ prueba(
   }
 );
 
-prueba("on start it applies what was saved (before painting) and tolerates damaged JSON", function () {
+check("on start it applies what was saved (before painting) and tolerates damaged JSON", function () {
   var A = context({ almacen: { "routero:anon:a11y": "{no es json" } });
   igual(A.leer(), A.fabrica());
   var A2 = context({ almacen: { "routero:anon:a11y": JSON.stringify({ texto: 150, contraste: true }) } });
   igual([A2.actual().texto, A2.actual().contraste], [150, true]);
 });
 
-prueba("without sessionStorage (or without space) it doesn't fail and applies anyway", function () {
+check("without sessionStorage (or without space) it doesn't fail and applies anyway", function () {
   var A = context({});
   igual(A.actual().texto, 100);
   igual(A.poner({ texto: 130 }).texto, 130, "no storage");
@@ -176,7 +176,7 @@ prueba("without sessionStorage (or without space) it doesn't fail and applies an
   igual(B.poner({ contraste: true }).contraste, true, "with the storage full");
 });
 
-prueba("apply: sets and removes the data-a11y-* attributes (text at 100 % sets nothing)", function () {
+check("apply: sets and removes the data-a11y-* attributes (text at 100 % sets nothing)", function () {
   var A = context({ almacen: {} }),
     r = raizFalsa();
   A.aplicar(A.fabrica(), r);
@@ -210,32 +210,29 @@ prueba("apply: sets and removes the data-a11y-* attributes (text at 100 % sets n
   igual(r.attrs, {}, "invalid values are not applied");
 });
 
-prueba(
-  "set merges with the previous values, saves and notifies the listeners; reset goes back to factory",
-  function () {
-    var onEvent = {},
-      A = context({ almacen: onEvent }),
-      seen = [];
-    A.alCambiar(function (v) {
-      seen.push(v.texto + "/" + v.contraste);
-    });
-    A.poner({ texto: 150 });
-    A.poner({ contraste: true });
-    igual(A.actual().texto, 150, "the second change doesn't overwrite the first");
-    igual(seen, ["150/false", "150/true"]);
-    igual(JSON.parse(onEvent[ANON]).contraste, true);
-    A.reiniciar();
-    igual(A.actual(), A.fabrica());
-    igual(seen[2], "100/false");
-    A.alCambiar(function () {
-      throw new Error("oyente roto");
-    });
-    A.poner({ negrita: true }); // a failing listener doesn't prevent saving
-    igual(A.leer().negrita, true);
-  }
-);
+check("set merges with the previous values, saves and notifies the listeners; reset goes back to factory", function () {
+  var onEvent = {},
+    A = context({ almacen: onEvent }),
+    seen = [];
+  A.alCambiar(function (v) {
+    seen.push(v.texto + "/" + v.contraste);
+  });
+  A.poner({ texto: 150 });
+  A.poner({ contraste: true });
+  igual(A.actual().texto, 150, "the second change doesn't overwrite the first");
+  igual(seen, ["150/false", "150/true"]);
+  igual(JSON.parse(onEvent[ANON]).contraste, true);
+  A.reiniciar();
+  igual(A.actual(), A.fabrica());
+  igual(seen[2], "100/false");
+  A.alCambiar(function () {
+    throw new Error("oyente roto");
+  });
+  A.poner({ negrita: true }); // a failing listener doesn't prevent saving
+  igual(A.leer().negrita, true);
+});
 
-prueba("movimientoReducido: the device preference or the switch", function () {
+check("movimientoReducido: the device preference or the switch", function () {
   igual(context({ almacen: {}, reducido: false }).movimientoReducido(), false);
   igual(context({ almacen: {}, reducido: true }).movimientoReducido(), true, "the device asks for it");
   var A = context({ almacen: {}, reducido: false });
@@ -244,7 +241,7 @@ prueba("movimientoReducido: the device preference or the switch", function () {
   igual(context({ almacen: {} }).movimientoReducido(), false, "sin matchMedia");
 });
 
-prueba("tiempoAviso: twice the time if any aid is on", function () {
+check("tiempoAviso: twice the time if any aid is on", function () {
   var A = context({ almacen: {} });
   igual(A.tiempoAviso(3000), 3000);
   A.poner({ texto: 115 });
@@ -254,7 +251,7 @@ prueba("tiempoAviso: twice the time if any aid is on", function () {
   igual(A.tiempoAviso(6000), 12000);
 });
 
-prueba("per account: what one account changes goes to the server and another doesn't inherit it", async function () {
+check("per account: what one account changes goes to the server and another doesn't inherit it", async function () {
   var onEvent = {},
     srv = servidorPrefs(),
     A = context({ almacen: onEvent });
@@ -279,7 +276,7 @@ prueba("per account: what one account changes goes to the server and another doe
   igual(onEvent[ANON], undefined, "nothing from the accounts is written to the tab");
 });
 
-prueba(
+check(
   "per account: the first time it starts from the login screen's settings and saves them as its own",
   async function () {
     var onEvent = {},
@@ -299,7 +296,7 @@ prueba(
   }
 );
 
-prueba(
+check(
   "per account: another tab or device receives the settings from the server; on signing out they are forgotten",
   async function () {
     var srv = servidorPrefs(),
@@ -324,7 +321,7 @@ function diccionarios() {
   require("./helper_i18n").preparar(c, "en");
   return c;
 }
-prueba(
+check(
   "texts: English by default, Spanish if the language asks for it, and the same a11y.* keys in both dictionaries",
   function () {
     var A = context({ almacen: {} });

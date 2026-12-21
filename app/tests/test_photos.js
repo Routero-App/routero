@@ -13,7 +13,7 @@ var ROOT = path.join(__dirname, "..");
 var ok = 0,
   bad = 0,
   queue = [];
-function prueba(n, f) {
+function check(n, f) {
   queue.push([n, f]);
 }
 function igual(a, b, m) {
@@ -55,7 +55,7 @@ function context(op) {
 var PNG1 =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
-prueba("validar(): accepts data package paths and small image data: URLs", function () {
+check("validar(): accepts data package paths and small image data: URLs", function () {
   var F = context().fotos;
   igual(
     F.validar("datos-empresas/la-popular/fotos/V-soda-7-up.webp"),
@@ -65,7 +65,7 @@ prueba("validar(): accepts data package paths and small image data: URLs", funct
   igual(F.validar(PNG1), PNG1);
   igual(F.validar("data:image/webp;base64,UklGRg=="), "data:image/webp;base64,UklGRg==");
 });
-prueba("validar(): rechaza javascript:, data: arbitrarios, rutas raras y cualquier enlace a otro sitio", function () {
+check("validar(): rechaza javascript:, data: arbitrarios, rutas raras y cualquier enlace a otro sitio", function () {
   var F = context().fotos;
   [
     // a link to another site is never shown: the CSP (img-src) blocks it, so the app does not even try (tester, Dec 18)
@@ -106,7 +106,7 @@ prueba("validar(): rechaza javascript:, data: arbitrarios, rutas raras y cualqui
   var almostLarge = "data:image/webp;base64," + new Array(85000).join("A"); // ~63 KB decoded: goes over the 60 KB cap
   igual(F.validar(almostLarge), "", "data: over the 60 KB cap");
 });
-prueba("fuente(): variant → product; an old link (fotoUrl) does not count; no photo = empty", function () {
+check("fuente(): variant → product; an old link (fotoUrl) does not count; no photo = empty", function () {
   var F = context().fotos,
     R1 = "datos-empresas/x/fotos/p.webp",
     R2 = "datos-empresas/x/fotos/v.webp";
@@ -117,7 +117,7 @@ prueba("fuente(): variant → product; an old link (fotoUrl) does not count; no 
   igual(F.fuente({ nombre: "x" }, {}), "");
   igual(F.fuente(null, null), "");
 });
-prueba("single file: package paths are not requested (LP_SIN_FOTOS), but own photos are", function () {
+check("single file: package paths are not requested (LP_SIN_FOTOS), but own photos are", function () {
   var F = context({ sinFotos: true }).fotos;
   igual(F.fuente({ foto: "datos-empresas/x/fotos/p.webp" }, {}), "");
   igual(F.fuente({ foto: "datos-empresas/x/fotos/p.webp" }, { foto: PNG1 }), PNG1);
@@ -127,7 +127,7 @@ prueba("single file: package paths are not requested (LP_SIN_FOTOS), but own pho
     "marcador neutro"
   );
 });
-prueba("miniaturaHtml(): lazy, async, fixed size and escapes the name", function () {
+check("miniaturaHtml(): lazy, async, fixed size and escapes the name", function () {
   var F = context().fotos;
   var h = F.miniaturaHtml({ nombre: 'A"<b>', foto: "datos-empresas/x/fotos/p.webp" }, {}, 48);
   cierto(
@@ -146,7 +146,7 @@ var FIXTURE = path.join(ROOT, "tests", "test-data");
 function enFixture(route) {
   return path.join(FIXTURE, "datos-empresas", route.replace(/^datos-empresas\/la-popular\//, ""));
 }
-prueba("photo package: manifest, files, sizes and seed match", function () {
+check("photo package: manifest, files, sizes and seed match", function () {
   var base = path.join(FIXTURE, "datos-empresas");
   var mf = JSON.parse(fs.readFileSync(path.join(base, "fotos.json"), "utf8"));
   var LP = context(),

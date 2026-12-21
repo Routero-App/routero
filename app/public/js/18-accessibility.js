@@ -285,7 +285,7 @@ LP.a11y = (function () {
       headerEl.appendChild(wrapEl);
       el.insertBefore(headerEl, panelEl);
     }
-    var estado = el.querySelector(".a11y-guardado");
+    var stateValue = el.querySelector(".a11y-guardado");
     if (panelEl && !by("login") && LP.guia) {
       var guideBlock = document.createElement("div");
       guideBlock.className = "a11y-guia";
@@ -331,7 +331,7 @@ LP.a11y = (function () {
         c[i.getAttribute("data-k")] = i.checked;
         put(c);
       } else return;
-      estado.textContent = t("a11y.saved");
+      stateValue.textContent = t("a11y.saved");
     });
     el.addEventListener("click", function (ev) {
       var bTour = ev.target.closest ? ev.target.closest("[data-a11y-tour]") : null;
@@ -347,7 +347,7 @@ LP.a11y = (function () {
       var bResetG = ev.target.closest ? ev.target.closest("[data-a11y-reset-guides]") : null;
       if (bResetG) {
         if (LP.guia && LP.guia.restartGuides) LP.guia.restartGuides();
-        if (estado) estado.textContent = t("a11y.guide.resetDone");
+        if (stateValue) stateValue.textContent = t("a11y.guide.resetDone");
         if (LP.ui && LP.ui.toast) LP.ui.toast(t("a11y.guide.resetDone"), { tipo: "ok" });
         return;
       }
@@ -355,7 +355,7 @@ LP.a11y = (function () {
       if (!b) return;
       restart();
       refreshControls(give());
-      estado.textContent = t("a11y.reset.done");
+      stateValue.textContent = t("a11y.reset.done");
     });
     onChange(function (v) {
       if (el.isConnected !== false && document.body.contains(el)) refreshControls(v);

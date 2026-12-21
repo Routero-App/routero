@@ -276,10 +276,10 @@ async function main(): Promise<void> {
         c.marca.logoEnRecibo = true;
         LP.marca.vistaPrevia({ logo: png64 });
         const has = document.querySelectorAll("#marca-logo").length;
-        const lineas = LP.recibo
+        const lineList = LP.recibo
           .lineasVenta(v, { config: c, pagos: [], pagado: 0, saldo: 100, cols: 42 })
           .filter((l: any) => l.tipo === "imagen" && l.etiqueta === "[logo]").length;
-        return { hay: has, lineas };
+        return { hay: has, lineas: lineList };
       }, SALE);
       assert.deepEqual(old, { hay: 0, lineas: 0 });
       console.log("✓ A logo as bytes (the old path) is not shown or printed");

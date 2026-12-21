@@ -13,7 +13,7 @@ var ROOT = path.join(__dirname, "..");
 var ok = 0,
   bad = 0,
   queue = [];
-function prueba(name, fn) {
+function check(name, fn) {
   queue.push([name, fn]);
 }
 function igual(a, b, m) {
@@ -34,7 +34,7 @@ function lanza(fn, text) {
 }
 
 /** Creates a new "browser" with the scripts loaded. seedMod(seed) allows changing the seed. */
-function nuevoContexto(seedMod) {
+function newContext(seedMod) {
   var ctx = {
     console: console,
     setTimeout: setTimeout,
@@ -81,16 +81,16 @@ function line(LP, x, boxes, price) {
 }
 
 /* ---------------- Utilidades ---------------- */
-prueba("dinero() formatea centavos en USD", function () {
-  var LP = nuevoContexto(),
+check("dinero() formatea centavos en USD", function () {
+  var LP = newContext(),
     U = LP.util;
   igual(U.dinero(123456), "$1,234.56");
   igual(U.dinero(5), "$0.05");
   igual(U.dinero(-100), "-$1.00");
   igual(U.dinero(123456789), "$1,234,567.89");
 });
-prueba("aCentavos() without floating point errors", function () {
-  var U = nuevoContexto().util;
+check("aCentavos() without floating point errors", function () {
+  var U = newContext().util;
   igual(U.aCentavos("1.005"), 101);
   igual(U.aCentavos("$1,234.5"), 123450);
   igual(U.aCentavos("0.1"), 10);
@@ -102,10 +102,10 @@ prueba("aCentavos() without floating point errors", function () {
   // 0.1 + 0.2 in cents comes out exact
   igual(U.aCentavos("0.1") + U.aCentavos("0.2"), 30);
 });
-prueba(
+check(
   "proximoDiaHabil(): Monday to Sunday by default (Matías, Nov 27 2026: each company turns off the days it does not deliver)",
   function () {
-    var U = nuevoContexto().util;
+    var U = newContext().util;
     igual(U.proximoDiaHabil("2026-11-12"), "2026-11-13"); // jueves → viernes
     igual(U.proximoDiaHabil("2026-11-13"), "2026-11-14"); // Friday → Saturday
     igual(U.proximoDiaHabil("2026-11-14"), "2026-11-15"); // Saturday → Sunday (delivered by default too)
@@ -114,8 +114,8 @@ prueba(
     igual(JSON.stringify(U.diasReparto()), "[1,2,3,4,5,6,7]");
   }
 );
-prueba("proximoDiaHabil(): configurable delivery days and safeguard", function () {
-  var U = nuevoContexto().util;
+check("proximoDiaHabil(): configurable delivery days and safeguard", function () {
+  var U = newContext().util;
   U.setDeliveryDays([1, 2, 3, 4, 5]); // solo lunes a viernes
   igual(U.proximoDiaHabil("2026-11-13"), "2026-11-16"); // viernes → lunes
   igual(U.proximoDiaHabil("2026-11-14"), "2026-11-16");
@@ -134,15 +134,15 @@ prueba("proximoDiaHabil(): configurable delivery days and safeguard", function (
   igual(JSON.stringify(U.diasReparto()), "[1,2,3,4,5,6,7]");
   igual(U.proximoDiaHabil("2026-11-14", []), "2026-11-15");
 });
-prueba("formatoTelefono() and accent-insensitive search", function () {
-  var U = nuevoContexto().util;
+check("formatoTelefono() and accent-insensitive search", function () {
+  var U = newContext().util;
   igual(U.formatoTelefono("(215) 555 0142"), "215-555-0142");
   igual(U.formatoTelefono("+1 555 010 0100"), "555-010-0100");
   cierto(U.coincide("Público en general", "publico GENERAL"));
   cierto(!U.coincide("Café del Sur", "pizza"));
 });
-prueba("CSV: write and read with commas, quotes and newlines", function () {
-  var U = nuevoContexto().util;
+check("CSV: write and read with commas, quotes and newlines", function () {
+  var U = newContext().util;
   var rows = [
     ["Nombre", "Dirección"],
     ['Pizza "Sol", Inc', "100 Main St\nPiso 2"],
@@ -156,8 +156,8 @@ prueba("CSV: write and read with commas, quotes and newlines", function () {
   ]);
 });
 
-prueba("CSV: a cell starting with = + - @ is not run as a formula (security, Nov 23)", function () {
-  var U = nuevoContexto().util;
+check("CSV: a cell starting with = + - @ is not run as a formula (security, Nov 23)", function () {
+  var U = newContext().util;
   function cell(v) {
     return U.readCSV(U.escribirCSV([["x"], [v]]))[1][0];
   }
@@ -179,8 +179,8 @@ prueba("CSV: a cell starting with = + - @ is not run as a formula (security, Nov
 });
 
 /* ---------------- Sale calculation ---------------- */
-prueba("calcularVenta(): subtotal, % discount, tax and Soda Tax in cents", function () {
-  var LP = nuevoContexto(),
+check("calcularVenta(): subtotal, % discount, tax and Soda Tax in cents", function () {
+  var LP = newContext(),
     D = LP.datos;
   return D.iniciar().then(function () {
     var cfg = JSON.parse(JSON.stringify(D.config()));
@@ -210,8 +210,8 @@ prueba("calcularVenta(): subtotal, % discount, tax and Soda Tax in cents", funct
   });
 });
 
-prueba("config.diasReparto: Monday to Sunday by default, saved, and drives the dates", function () {
-  var LP = nuevoContexto(),
+check("config.diasReparto: Monday to Sunday by default, saved, and drives the dates", function () {
+  var LP = newContext(),
     D = LP.datos,
     U = LP.util;
   return D.iniciar().then(function () {
@@ -236,8 +236,8 @@ prueba("config.diasReparto: Monday to Sunday by default, saved, and drives the d
 });
 
 /* ---------------- Numbering, inventory, payments ---------------- */
-prueba("Venta: ticket 25370 → 25371, invoice, inventario y pago parcial", function () {
-  var LP = nuevoContexto(),
+check("Venta: ticket 25370 → 25371, invoice, inventario y pago parcial", function () {
+  var LP = newContext(),
     D = LP.datos;
   return D.iniciar().then(function () {
     var coca = varDe(LP, "Coca-Cola"),
@@ -269,8 +269,8 @@ prueba("Venta: ticket 25370 → 25371, invoice, inventario y pago parcial", func
     igual(D.config().numeracion.proximoTicket, 25372);
   });
 });
-prueba("Overpaid cash: payment = total, stores received and change", function () {
-  var LP = nuevoContexto(),
+check("Overpaid cash: payment = total, stores received and change", function () {
+  var LP = newContext(),
     D = LP.datos;
   return D.iniciar().then(function () {
     var coca = varDe(LP, "Coca-Cola");
@@ -284,8 +284,8 @@ prueba("Overpaid cash: payment = total, stores received and change", function ()
     igual(D.paymentState(r.venta), "Pagado");
   });
 });
-prueba("Quote: COT-0001, no ticket, no inventory or balance", function () {
-  var LP = nuevoContexto(),
+check("Quote: COT-0001, no ticket, no inventory or balance", function () {
+  var LP = newContext(),
     D = LP.datos;
   return D.iniciar().then(function () {
     var coca = varDe(LP, "Coca-Cola");
@@ -303,8 +303,8 @@ prueba("Quote: COT-0001, no ticket, no inventory or balance", function () {
     igual(D.venta(r.venta.id).convertidaA, v.venta.id);
   });
 });
-prueba("Void: returns inventory, the number is not reused", function () {
-  var LP = nuevoContexto(),
+check("Void: returns inventory, the number is not reused", function () {
+  var LP = newContext(),
     D = LP.datos;
   return D.iniciar().then(function () {
     var coca = varDe(LP, "Coca-Cola");
@@ -332,8 +332,8 @@ prueba("Void: returns inventory, the number is not reused", function () {
     igual(r3.venta.ticket, 25372);
   });
 });
-prueba("Payments: applied to the oldest tickets first; does not exceed without 'a favor'", function () {
-  var LP = nuevoContexto(),
+check("Payments: applied to the oldest tickets first; does not exceed without 'a favor'", function () {
+  var LP = newContext(),
     D = LP.datos;
   return D.iniciar().then(function () {
     var coca = varDe(LP, "Coca-Cola");
@@ -374,8 +374,8 @@ prueba("Payments: applied to the oldest tickets first; does not exceed without '
     igual(D.saldoCliente("CL-1002"), 15000);
   });
 });
-prueba("Sale edit: keeps the number, corrects inventory", function () {
-  var LP = nuevoContexto(),
+check("Sale edit: keeps the number, corrects inventory", function () {
+  var LP = newContext(),
     D = LP.datos;
   return D.iniciar().then(function () {
     var coca = varDe(LP, "Coca-Cola");
@@ -396,8 +396,8 @@ prueba("Sale edit: keeps the number, corrects inventory", function () {
     cierto(!D.canBeEdited(D.venta(r.venta.id)), "with payments it can no longer be edited");
   });
 });
-prueba("Count adjustment sets the stock and stores the difference; shortages", function () {
-  var LP = nuevoContexto(),
+check("Count adjustment sets the stock and stores the difference; shortages", function () {
+  var LP = newContext(),
     D = LP.datos;
   return D.iniciar().then(function () {
     var coca = varDe(LP, "Coca-Cola");
@@ -415,8 +415,8 @@ prueba("Count adjustment sets the stock and stores the difference; shortages", f
     igual(coca.v.existencias, 9);
   });
 });
-prueba("Deliveries: suggested truck, stop order, zone that does not go out", function () {
-  var LP = nuevoContexto(),
+check("Deliveries: suggested truck, stop order, zone that does not go out", function () {
+  var LP = newContext(),
     D = LP.datos;
   return D.iniciar().then(function () {
     var coca = varDe(LP, "Coca-Cola");
@@ -457,8 +457,8 @@ prueba("Deliveries: suggested truck, stop order, zone that does not go out", fun
 });
 
 /* ---------------- Respaldo ---------------- */
-prueba("Export → import (replace and merge) keeps everything", function () {
-  var LP = nuevoContexto(),
+check("Export → import (replace and merge) keeps everything", function () {
+  var LP = newContext(),
     D = LP.datos;
   return D.iniciar().then(function () {
     var coca = varDe(LP, "Coca-Cola");
@@ -471,7 +471,7 @@ prueba("Export → import (replace and merge) keeps everything", function () {
     json.datos.productos.forEach(function (p) {
       nVar += p.variantes.length;
     });
-    var LP2 = nuevoContexto(),
+    var LP2 = newContext(),
       D2 = LP2.datos;
     return D2.iniciar().then(function () {
       D2.importarTodo(json, "reemplazar");
@@ -491,10 +491,10 @@ prueba("Export → import (replace and merge) keeps everything", function () {
     });
   });
 });
-prueba(
+check(
   "Export does not include the sync bookkeeping (remoto / remota) and does not touch the live objects; import still accepts the file",
   function () {
-    var LP = nuevoContexto(),
+    var LP = newContext(),
       D = LP.datos;
     return D.iniciar().then(function () {
       var cli = D.clientes()[0],
@@ -519,7 +519,7 @@ prueba(
       var json = JSON.parse(text);
       igual(json.datos.clientes.length, D.clientes().length);
       igual(json.datos.clientes[0].nombre, cli.nombre, "the rest of the fields stay the same");
-      var LP2 = nuevoContexto(),
+      var LP2 = newContext(),
         D2 = LP2.datos;
       return D2.iniciar().then(function () {
         var r = D2.importarTodo(json, "reemplazar");
@@ -529,8 +529,8 @@ prueba(
     });
   }
 );
-prueba("Demo: loading and deleting leaves stock and numbering as they were", function () {
-  var LP = nuevoContexto(),
+check("Demo: loading and deleting leaves stock and numbering as they were", function () {
+  var LP = newContext(),
     D = LP.datos;
   return D.iniciar().then(function () {
     var before = JSON.stringify(D.productos());
@@ -545,8 +545,8 @@ prueba("Demo: loading and deleting leaves stock and numbering as they were", fun
 
 /* ---------------- Merging a new seed ---------------- */
 /* ---------------- Added by quality control ---------------- */
-prueba("calcularVenta(): $ discount, other charges, Soda Tax only on flagged lines and with oz×units", function () {
-  var LP = nuevoContexto(),
+check("calcularVenta(): $ discount, other charges, Soda Tax only on flagged lines and with oz×units", function () {
+  var LP = newContext(),
     D = LP.datos;
   return D.iniciar().then(function () {
     var cfg = JSON.parse(JSON.stringify(D.config()));
@@ -579,8 +579,8 @@ prueba("calcularVenta(): $ discount, other charges, Soda Tax only on flagged lin
     igual(D.config().impuestos.sodaActivo, false);
   });
 });
-prueba("Special price per customer: precioPara() and the sale uses it", function () {
-  var LP = nuevoContexto(),
+check("Special price per customer: precioPara() and the sale uses it", function () {
+  var LP = newContext(),
     D = LP.datos;
   return D.iniciar().then(function () {
     var coca = varDe(LP, "Coca-Cola");
@@ -598,8 +598,8 @@ prueba("Special price per customer: precioPara() and the sale uses it", function
     igual(D.saldoCliente("CL-1003"), 3000);
   });
 });
-prueba("Numbering: receipts are consecutive and never go below the last used", function () {
-  var LP = nuevoContexto(),
+check("Numbering: receipts are consecutive and never go below the last used", function () {
+  var LP = newContext(),
     D = LP.datos;
   return D.iniciar().then(function () {
     var coca = varDe(LP, "Coca-Cola");
@@ -617,10 +617,10 @@ prueba("Numbering: receipts are consecutive and never go below the last used", f
     igual(tickets, [25371, 25372, 25373, 25374, 25375], "correlativos sin saltos");
   });
 });
-prueba(
+check(
   "Payment states: Pending → Partial → Paid; voiding a payment goes back; a voided sale does not add to the balance",
   function () {
-    var LP = nuevoContexto(),
+    var LP = newContext(),
       D = LP.datos;
     return D.iniciar().then(function () {
       var coca = varDe(LP, "Coca-Cola");
@@ -650,8 +650,8 @@ prueba(
     });
   }
 );
-prueba("Inventario: entrada suma, venta resta, movimientos registrados con tipo", function () {
-  var LP = nuevoContexto(),
+check("Inventario: entrada suma, venta resta, movimientos registrados con tipo", function () {
+  var LP = newContext(),
     D = LP.datos;
   return D.iniciar().then(function () {
     var coca = varDe(LP, "Coca-Cola");
@@ -676,10 +676,10 @@ prueba("Inventario: entrada suma, venta resta, movimientos registrados con tipo"
   });
 });
 
-prueba(
+check(
   "Inventario sin cargar = neutro (no faltante); 'Controlar inventario' apagado no descuenta ni devuelve",
   function () {
-    var LP = nuevoContexto(),
+    var LP = newContext(),
       D = LP.datos;
     return D.iniciar().then(function () {
       var pepsi = varDe(LP, "Pepsi");
@@ -713,8 +713,8 @@ prueba(
     });
   }
 );
-prueba("aplicarAFavor(): the payment of a voided ticket is applied to the open ticket", function () {
-  var LP = nuevoContexto(),
+check("aplicarAFavor(): the payment of a voided ticket is applied to the open ticket", function () {
+  var LP = newContext(),
     D = LP.datos;
   return D.iniciar().then(function () {
     var c = varDe(LP, "Coca-Cola");
@@ -735,8 +735,8 @@ prueba("aplicarAFavor(): the payment of a voided ticket is applied to the open t
     igual(D.saldoCliente("CL-1003"), 5000);
   });
 });
-prueba("plural()", function () {
-  var U = nuevoContexto().util;
+check("plural()", function () {
+  var U = newContext().util;
   igual(U.plural(1, "parada", "paradas"), "1 parada");
   igual(U.plural(0, "pago", "pagos"), "0 pagos");
   igual(U.plural(3, "día", "días"), "3 días");

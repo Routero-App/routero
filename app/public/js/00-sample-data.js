@@ -148,8 +148,8 @@ LP.ejemplo = (function () {
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
-  function shuffle(lista, r) {
-    var a = lista.slice();
+  function shuffle(items, r) {
+    var a = items.slice();
     for (var i = a.length - 1; i > 0; i--) {
       var j = Math.floor(r() * (i + 1)),
         x = a[i];

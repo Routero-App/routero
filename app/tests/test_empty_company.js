@@ -20,7 +20,7 @@ var EA = "e0000000-0000-4000-8000-00000000000a",
 var ok = 0,
   bad = 0,
   queue = [];
-function prueba(n, f) {
+function check(n, f) {
   queue.push([n, f]);
 }
 function json(x) {
@@ -96,18 +96,18 @@ function mundo(session) {
   load("public/js/04-entity-sync.js");
   return { LP: ctx.LP, D: ctx.LP.datos, S: ctx.LP.syncEntidad };
 }
-async function abrirEmpresa(id, name) {
+async function openCompany(id, name) {
   var m = mundo({ empresaId: id, nombre: name });
   await m.D.iniciarSinEmpresa();
   await m.D.iniciar({ empresaId: id, nombre: name });
   return m;
 }
-function clientesReales(D) {
+function realCustomers(D) {
   return D.clientes().filter(function (c) {
     return c.id !== "CL-0000";
   });
 }
-function productoReal(D, name, price) {
+function realProduct(D, name, price) {
   return D.guardarProducto({
     nombre: name,
     categoria: "General",
@@ -115,19 +115,19 @@ function productoReal(D, name, price) {
   });
 }
 
-prueba(
+check(
   "Isolation: company B never sees A's data, and A keeps nothing on return (nothing on the device)",
   async function () {
-    var a = await abrirEmpresa(EA, "Distribuidora Alfa");
+    var a = await openCompany(EA, "Distribuidora Alfa");
     a.D.guardarCliente({ nombre: "Cliente de Alfa", direccion: "Calle 1", telefono: "555-1" });
-    var p = productoReal(a.D, "Producto de Alfa");
+    var p = realProduct(a.D, "Producto de Alfa");
     a.D.recibirMercancia([{ varianteId: p.variantes[0].id, cajas: 7 }], "entrada");
     assert.equal(a.D.cola().empresaId, EA);
     assert.ok(a.D.cola().ops.length >= 2, "the writes stay in the in-memory queue");
     // Another tab/account on the same device enters company B
-    var b = await abrirEmpresa(EB, "Comercial Beta");
+    var b = await openCompany(EB, "Comercial Beta");
     assert.equal(b.D.productos().length, 0);
-    assert.equal(clientesReales(b.D).length, 0);
+    assert.equal(realCustomers(b.D).length, 0);
     assert.equal(b.D.ventas().length, 0);
     assert.equal(b.D.movimientos().length, 0);
     assert.equal(b.D.config().empresa.nombre, "Comercial Beta");
@@ -137,31 +137,31 @@ prueba(
     b.D.guardarCliente({ nombre: "Cliente de Beta", direccion: "Calle 2", telefono: "555-2" });
     assert.ok(b.S.activo(), "B's sync is active (not 'another company's data')");
     // A again: starts empty (the server is the only copy)
-    var a2 = await abrirEmpresa(EA, "Distribuidora Alfa");
-    assert.equal(clientesReales(a2.D).length, 0);
+    var a2 = await openCompany(EA, "Distribuidora Alfa");
+    assert.equal(realCustomers(a2.D).length, 0);
     assert.equal(a2.D.productos().length, 0);
     assert.equal(a2.D.cola().ops.length, 0);
   }
 );
 
-prueba("Changing companies on the same page mixes nothing and keeps nothing from before", async function () {
+check("Changing companies on the same page mixes nothing and keeps nothing from before", async function () {
   var m = mundo({ empresaId: EA, nombre: "Alfa" });
   await m.D.iniciar({ empresaId: EA, nombre: "Alfa" });
   m.D.guardarCliente({ nombre: "Solo de Alfa", direccion: "x", telefono: "555" });
   await m.D.iniciar({ empresaId: EB, nombre: "Beta" });
-  assert.equal(clientesReales(m.D).length, 0);
+  assert.equal(realCustomers(m.D).length, 0);
   assert.equal(m.D.config().empresa.nombre, "Beta");
   await m.D.iniciar({ empresaId: EA, nombre: "Alfa" });
-  assert.deepEqual(json(clientesReales(m.D)), [], "on returning to Alfa the in-memory copy starts empty");
+  assert.deepEqual(json(realCustomers(m.D)), [], "on returning to Alfa the in-memory copy starts empty");
 });
 
-prueba("The local mode's data (La Popular's seed) doesn't appear in any company", async function () {
+check("The local mode's data (La Popular's seed) doesn't appear in any company", async function () {
   var pilot = mundo(null);
   await pilot.D.iniciar();
   assert.ok(pilot.D.productos().length > 100, "local mode carries La Popular's catalog");
-  var e = await abrirEmpresa(EA, "Alfa");
+  var e = await openCompany(EA, "Alfa");
   assert.equal(e.D.productos().length, 0);
-  assert.equal(clientesReales(e.D).length, 0);
+  assert.equal(realCustomers(e.D).length, 0);
   assert.equal(e.D.config().empresa.telefono, "");
   assert.equal(e.D.config().empresa.avisoLegal, "");
   assert.equal(e.D.config().marca.telefono, "");
@@ -169,10 +169,10 @@ prueba("The local mode's data (La Popular's seed) doesn't appear in any company"
   assert.equal(e.D.config().marca.logo, "");
 });
 
-prueba(
+check(
   "New company: its own name, no products, no customers (only the general public), no sales or inventory, neutral settings",
   async function () {
-    var m = await abrirEmpresa(EA, "Distribuidora Sol");
+    var m = await openCompany(EA, "Distribuidora Sol");
     var D = m.D,
       c = D.config();
     assert.equal(c.marca.nombre, "Distribuidora Sol");
@@ -212,7 +212,7 @@ prueba(
   }
 );
 
-prueba("Reopened company: La Popular's seed doesn't get in (even if it changes)", async function () {
+check("Reopened company: La Popular's seed doesn't get in (even if it changes)", async function () {
   var m2 = mundo({ empresaId: EA, nombre: "Alfa" });
   m2.LP.semilla.productos.push({
     id: "P-nuevo",
@@ -224,7 +224,7 @@ prueba("Reopened company: La Popular's seed doesn't get in (even if it changes)"
   assert.equal(m2.D.productos().length, 0);
 });
 
-prueba("Before choosing a company nothing is loaded", async function () {
+check("Before choosing a company nothing is loaded", async function () {
   var m = mundo({ empresaId: EA, nombre: "Alfa" });
   await m.D.iniciarSinEmpresa();
   assert.equal(m.D.productos().length, 0);
@@ -233,8 +233,8 @@ prueba("Before choosing a company nothing is loaded", async function () {
   assert.equal(m.D.companySpace(), null);
 });
 
-prueba("Test material: generic, local, marked demo, with no server operations or numbers", async function () {
-  var m = await abrirEmpresa(EA, "Alfa"),
+check("Test material: generic, local, marked demo, with no server operations or numbers", async function () {
+  var m = await openCompany(EA, "Alfa"),
     D = m.D;
   assert.equal(D.cargarDemo(), true);
   assert.equal(D.hayDemo(), true);
@@ -251,7 +251,7 @@ prueba("Test material: generic, local, marked demo, with no server operations or
       );
     })
   );
-  var customers = clientesReales(D);
+  var customers = realCustomers(D);
   assert.ok(customers.length >= 5 && customers.length <= 7, "5 a 7 negocios inventados: " + customers.length);
   assert.ok(
     customers.every(function (c) {
@@ -323,10 +323,10 @@ prueba("Test material: generic, local, marked demo, with no server operations or
     })
   );
   D.guardarProducto(D.productos()[0]);
-  D.guardarCliente(clientesReales(D)[0]);
+  D.guardarCliente(realCustomers(D)[0]);
   D.recibirMercancia([{ varianteId: v1.id, cajas: 3, costo: 100 }], "entrada de prueba");
   D.ajustarExistencia(v1.id, 50, "conteo");
-  D.registrarPago({ clienteId: clientesReales(D)[1].id, monto: 100, metodo: "Efectivo", aFavor: true });
+  D.registrarPago({ clienteId: realCustomers(D)[1].id, monto: 100, metodo: "Efectivo", aFavor: true });
   assert.equal(D.pagos()[D.pagos().length - 1].demo, true);
   D.anularVenta(r.venta.id, "prueba");
   D.actualizarEntrega(D.ventas()[0].id, { estado: "entregado" });
@@ -354,10 +354,10 @@ prueba("Test material: generic, local, marked demo, with no server operations or
   assert.equal(D.ventas().length, 7, "the refused sale left nothing");
 });
 
-prueba(
+check(
   "RANDOM test material: it changes on each load, made-up prices, the seed repeats it and it leans to the business type",
   async function () {
-    var m = await abrirEmpresa(EA, "Alfa"),
+    var m = await openCompany(EA, "Alfa"),
       E = m.LP.ejemplo;
     var seen = {},
       names = {};
@@ -422,13 +422,13 @@ prueba(
   }
 );
 
-prueba(
+check(
   'Test material: the real things created before and after are not affected, and "Delete" leaves everything clean (inventory included)',
   async function () {
-    var m = await abrirEmpresa(EA, "Alfa"),
+    var m = await openCompany(EA, "Alfa"),
       D = m.D;
     var cli = D.guardarCliente({ nombre: "Cliente Real", direccion: "Calle Real 1", telefono: "555-9" });
-    var p = productoReal(D, "Producto Real", 2000),
+    var p = realProduct(D, "Producto Real", 2000),
       vid = p.variantes[0].id;
     D.recibirMercancia([{ varianteId: vid, cajas: 10 }], "entrada real");
     var real = D.registrarVenta(
@@ -468,7 +468,7 @@ prueba(
     assert.equal(real2.venta.ticket, 1002, "the test material doesn't use real numbers");
     assert.ok(!real2.venta.demo);
     // a sample sale to a sample customer with a REAL product doesn't touch the real inventory
-    var demoCli = clientesReales(D).filter(function (c) {
+    var demoCli = realCustomers(D).filter(function (c) {
         return c.demo;
       })[0],
       exist = D.variante(vid).variante.existencias;
@@ -492,7 +492,7 @@ prueba(
     assert.equal(D.productos().length, 1);
     assert.deepEqual(
       json(
-        clientesReales(D).map(function (c) {
+        realCustomers(D).map(function (c) {
           return c.id;
         })
       ),
@@ -543,13 +543,13 @@ prueba(
   }
 );
 
-prueba("Local mode (no session): La Popular's seed in memory and a demo with its catalog", async function () {
+check("Local mode (no session): La Popular's seed in memory and a demo with its catalog", async function () {
   var m = mundo(null),
     D = m.D;
   await D.iniciar();
   assert.equal(D.companySpace(), null);
   assert.ok(D.productos().length > 200);
-  assert.ok(clientesReales(D).length > 0);
+  assert.ok(realCustomers(D).length > 0);
   assert.equal(D.config().empresa.nombre, "Ejemplo Distribuidora");
   assert.equal(D.config().numeracion.proximoTicket, 25370);
   assert.ok(D.config().camiones.length >= 2);
@@ -570,17 +570,17 @@ prueba("Local mode (no session): La Popular's seed in memory and a demo with its
   assert.equal(D.config().numeracion.proximoTicket, 25370);
 });
 
-prueba(
+check(
   'The sync indicator doesn\'t say "Up to date" if there are changes that only live on the device',
   async function () {
-    var m = await abrirEmpresa(EA, "Alfa");
+    var m = await openCompany(EA, "Alfa");
     assert.equal(m.S.texto(), "Al día");
     m.S.soloLocal("producto");
     assert.match(m.S.texto(), /solo en este dispositivo: 1/);
   }
 );
 
-prueba("Receipts: the test sale and payment carry the PRUEBA label", function () {
+check("Receipts: the test sale and payment carry the PRUEBA label", function () {
   var R = require("../public/js/receipt.js");
   function text(ls) {
     return ls

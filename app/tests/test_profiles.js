@@ -15,7 +15,7 @@ var ROOT = path.join(__dirname, "..");
 var ok = 0,
   bad = 0,
   queue = [];
-function prueba(n, f) {
+function check(n, f) {
   queue.push([n, f]);
 }
 function igual(a, b, m) {
@@ -64,11 +64,11 @@ async function mundo() {
 }
 var COMPANY = "e0000000-0000-4000-8000-000000000001",
   YO = "a0000000-0000-4000-8000-000000000001",
-  OTRO = "a0000000-0000-4000-8000-000000000002";
-function session(LP, perfil, extra) {
+  OTHER = "a0000000-0000-4000-8000-000000000002";
+function session(LP, profileValue, extra) {
   LP.permisos.poner(
     Object.assign(
-      { rol: null, empresaId: COMPANY, usuarioId: YO, nombre: "Ana", empresa: "E", perfil: perfil },
+      { rol: null, empresaId: COMPANY, usuarioId: YO, nombre: "Ana", empresa: "E", perfil: profileValue },
       extra || {}
     )
   );
@@ -82,7 +82,7 @@ function profile(permissions, scope, start) {
   };
 }
 
-prueba(
+check(
   "Permissions come from the session's profile, not the role; with no profile the role's template is used; without a session everything is allowed",
   async function () {
     var LP = await mundo(),
@@ -116,7 +116,7 @@ prueba(
   }
 );
 
-prueba(
+check(
   "A new profile arriving from the server (cambios_desde) is applied without saving anything on the device (regression: 'guardar is not defined')",
   async function () {
     var LP = await mundo(),
@@ -135,7 +135,7 @@ prueba(
   }
 );
 
-prueba("Profile's start screen; if it cannot enter it, the first one it can", async function () {
+check("Profile's start screen; if it cannot enter it, the first one it can", async function () {
   var LP = await mundo(),
     P = LP.permisos;
   session(LP, profile(["ver:pos", "ver:ventas"], "propias", "pos"));
@@ -146,7 +146,7 @@ prueba("Profile's start screen; if it cannot enter it, the first one it can", as
   igual(P.inicio(), "entregas/chofer");
 });
 
-prueba("Routes: editing/creating customers and the catalog are closed by permission, not by role", async function () {
+check("Routes: editing/creating customers and the catalog are closed by permission, not by role", async function () {
   var LP = await mundo(),
     P = LP.permisos;
   session(LP, profile(["ver:clientes", "ver:catalogo", "ver:config", "config:importar"]));
@@ -175,7 +175,7 @@ prueba("Routes: editing/creating customers and the catalog are closed by permiss
   );
 });
 
-prueba("The catalog and the sample profiles are the same as in the migration", async function () {
+check("The catalog and the sample profiles are the same as in the migration", async function () {
   var LP = await mundo(),
     sql = fs.readFileSync(path.join(ROOT, "../supabase/migrations/20261125000500_routero_esquema.sql"), "utf8"),
     // 20261205000600 deletes a permission from the catalog and redefines plantilla() without it
@@ -246,7 +246,7 @@ function sale(LP, customer, createdBy, date, total, sellerName) {
   return v;
 }
 
-prueba(
+check(
   "Sales scope by PERSON: same seller name but another user is not seen; propias_dia uses the company's day",
   async function () {
     var LP = await mundo(),
@@ -255,7 +255,7 @@ prueba(
     var yesterday = new Date(Date.now() - 36 * 3600 * 1000).toISOString();
     var mine = sale(LP, "CL-0000", YO, now, 1000, "Ana"),
       myYesterday = sale(LP, "CL-0000", YO, yesterday, 1000, "Ana");
-    var foreign = sale(LP, "CL-0000", OTRO, now, 1000, "Ana"); // SAME seller name, another person
+    var foreign = sale(LP, "CL-0000", OTHER, now, 1000, "Ana"); // SAME seller name, another person
     var withoutOwner = sale(LP, "CL-0000", "", now, 1000, "Ana"); // no known creator: nobody with a limited scope sees it
     var ids = function () {
       return P.ventas()
@@ -279,13 +279,13 @@ prueba(
   }
 );
 
-prueba(
+check(
   "A payment from the customer sheet is spread ONLY across the tickets the person can collect (finding 4)",
   async function () {
     var LP = await mundo(),
       D = LP.datos,
       now = new Date().toISOString();
-    var old = sale(LP, "CL-0000", OTRO, new Date(Date.now() - 5000).toISOString(), 5000),
+    var old = sale(LP, "CL-0000", OTHER, new Date(Date.now() - 5000).toISOString(), 5000),
       mine = sale(LP, "CL-0000", YO, now, 3000);
     session(LP, profile(["ver:ventas", "ver:clientes", "cobro:registrar"], "propias_dia"));
     igual(D.salesWithBalance("CL-0000").length, 2, "the customer owes two tickets");
@@ -335,12 +335,12 @@ prueba(
   }
 );
 
-prueba(
+check(
   "A driver collects the tickets of THEIR routes even if they did not create them (ruta:ver_propias)",
   async function () {
     var LP = await mundo(),
       D = LP.datos,
-      v = sale(LP, "CL-0000", OTRO, new Date().toISOString(), 4000);
+      v = sale(LP, "CL-0000", OTHER, new Date().toISOString(), 4000);
     v.origen = "servidor";
     v.entrega = { fecha: "2026-11-19", camionId: "c", orden: 1, estado: "pendiente" };
     session(LP, profile(["ver:entregas", "ver:pagos", "ruta:ver_propias", "cobro:registrar"], "propias_dia"));
@@ -381,7 +381,7 @@ async function mundoRoutero() {
   };
   return { LP: LP, enviadas: sent };
 }
-function ventaConLinea(LP) {
+function saleWithLine(LP) {
   var p = LP.datos.productos().filter(function (x) {
       return x.variantes.some(function (v) {
         return !v.sinPrecio && v.precio > 0;
@@ -410,13 +410,13 @@ function ventaConLinea(LP) {
   return { venta: r.venta, vid: vv.id };
 }
 
-prueba(
+check(
   "Void requires venta:anular and, if Routero rejects the void, state and inventory are reverted (finding 5)",
   async function () {
     var m = await mundoRoutero(),
       LP = m.LP,
       D = LP.datos,
-      x = ventaConLinea(LP);
+      x = saleWithLine(LP);
     x.venta.enRoutero = true;
     var stock = function () {
         return D.variante(x.vid).variante.existencias;

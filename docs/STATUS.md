@@ -1,60 +1,63 @@
-# Estado del plan de Routero (memoria entre sesiones)
+# State of Routero's plan (memory between sessions)
 
-**Cada sesión empieza aquí.** Cuando Matías escribe "sigue": leer este archivo y [`OVERVIEW.md`](OVERVIEW.md), tomar la primera
-sesión de "Qué sigue" que no esté bloqueada, hacerla entera y, al terminar, actualizar este archivo en el mismo commit (qué se hizo,
-evidencia, qué quedó esperando). Una sola sesión cambiando código a la vez; todo a `test`, nunca a `prod` sin su orden.
+**Every session starts here.** When Matías writes "sigue": read this file and [`OVERVIEW.md`](OVERVIEW.md), take the first session
+in "What's next" that isn't blocked, do all of it and, when done, update this file in the same commit (what was done, evidence,
+what is left waiting). Only one session changing code at a time; everything to `test`, never to `prod` without his order.
 
-Fuente de las ideas: [`routero-prompts.md`](routero-prompts.md) (20 prompts, P1–P20 en el orden del archivo). Son ideas, no tareas:
-el triaje de abajo decide qué entra.
+Source of the ideas: [`routero-prompts.md`](routero-prompts.md) (20 prompts, P1–P20 in the file's order). They are ideas, not
+tasks: the triage below decides what goes in.
 
-Última actualización: 21 dic 2026, second batch (nine ideas, section "Second batch" below) done in one session, on `test`. S1 a S4 del primer lote hechas: lo que queda espera a Matías o a una señal.
+Last update: Dec 21 2026, the code (identifiers, file names, comments) and the base docs translated to English, no behavior change
+([`GLOSSARY_ES_EN.md`](GLOSSARY_ES_EN.md)). Before that, the same day: second batch (nine ideas, section "Second batch" below) done
+in one session, on `test`. S1 to S4 of the first batch done: what is left waits for Matías or for a signal.
 
-## Qué sigue (en este orden)
+## What's next (in this order)
 
-| #   | Sesión                                  | Prompts             | Por qué en este lugar                                                                                                    | Esfuerzo |
-| --- | --------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------ | -------- |
-| S1  | Configuración y reglas duras            | P2, P4, P5, P6      | Sostiene todo lo demás y abarata cada sesión siguiente. Permisos: primero plan, Matías aprueba (ver abajo)               | 1 corta  |
-| S2  | Romper Routero (dinero, datos, cuentas) | P11 + resto de P9   | Lo que puede costar plata o datos va antes que lo cosmético. Incluye retirar "Borrar todo" y los 2 recorridos inestables | 2        |
-| S3  | Lanzamiento: lo aburrido que falta      | P12 (+ base de P19) | La web ya tiene 404, sitemap, robots, tarjeta social y 9 páginas de preguntas; faltan correos, medición y Search Console | 1        |
-| S4  | Pulido de interfaz                      | P13 (+ revisar P14) | Cosmético: después de S2. Teclado, teléfono de 360 px y movimiento reducido en todo lo que toque                         | 1        |
+| #   | Session                               | Prompts             | Why in this place                                                                                                              | Effort  |
+| --- | ------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------- |
+| S1  | Configuration and hard rules          | P2, P4, P5, P6      | It holds up everything else and makes each later session cheaper. Permissions: plan first, Matías approves (see below)         | 1 short |
+| S2  | Break Routero (money, data, accounts) | P11 + rest of P9    | What can cost money or data goes before the cosmetic. Includes retiring "Delete everything" and the 2 flaky walkthroughs       | 2       |
+| S3  | Launch: the boring part that's left   | P12 (+ base of P19) | The site already has 404, sitemap, robots, social card and 9 question pages; email, measurement and Search Console are missing | 1       |
+| S4  | Interface polish                      | P13 (+ review P14)  | Cosmetic: after S2. Keyboard, a 360 px phone and reduced motion in everything it touches                                       | 1       |
 
-Detalle de cada sesión:
+Details of each session:
 
-- **S1b hecha (plan).** Queda esperando que Matías apruebe y aplique los cambios de acceso ("Esperando a Matías", punto 0).
-  Mientras Luis y Leo sigan como Admin, S2 puede empezar igual: no depende de esto.
+- **S1b done (plan).** It is waiting for Matías to approve and apply the access changes ("Waiting on Matías", item 0). While Luis
+  and Leo stay Admin, S2 can start anyway: it doesn't depend on this.
 
-- **S1.** (a) Inventario de lo que carga cada sesión con tamaños reales; lista de conectores y plugins de la cuenta para que Matías
-  apague los que no sirven a Routero. (b) Acortar `AGENTS.md` sin perder reglas (las de seguridad se quedan). (c) Propuesta de
-  `.claude/settings.json` en el repo con `permissions.deny` para leer `.env*` y para `git push` a `prod`/force push, probada con un
-  intento seguro. Se escribe y se prueba solo después del OK de Matías (es un cambio de permisos). (d) P4/P5: veredicto ya tomado
-  abajo; solo se revisa si `agent-skills` se queda o se va. Nada de terceros entra sin verificar fuente, hooks y costo.
-- **S2 hecha** (ver "Hecho"). `e2e_marca` paso 7 sigue vigilado: no se reprodujo en 52 corridas; si vuelve a fallar, la prueba
-  dice si el texto escrito cayó en otro campo.
-- **S3 hecha** (ver "Hecho"); lo que solo hace Matías está en "Esperando a Matías" 9 y 10.
-- **S4 hecha.** Los 17 puntos de P13, revisados con capturas de la app a 360 y 1280 px y de la web:
+- **S1.** (a) Inventory of what each session loads, with real sizes; list of the account's connectors and plugins so that Matías
+  turns off the ones that don't serve Routero. (b) Shorten `AGENTS.md` without losing rules (the security ones stay). (c) A proposal
+  for `.claude/settings.json` in the repo with `permissions.deny` for reading `.env*` and for `git push` to `prod`/force push,
+  tested with a safe attempt. It is written and tested only after Matías's OK (it is a permissions change). (d) P4/P5: verdict
+  already taken below; it is only reviewed whether `agent-skills` stays or goes. Nothing third-party comes in without checking the
+  source, hooks and cost.
+- **S2 done** (see "Done"). `e2e_brand` step 7 is still watched: it didn't reproduce in 52 runs; if it fails again, the test says
+  whether the typed text landed in another field.
+- **S3 done** (see "Done"); what only Matías does is in "Waiting on Matías" 9 and 10.
+- **S4 done.** The 17 points of P13, reviewed with screenshots of the app at 360 and 1280 px and of the website:
 
-  | #   | Punto                        | Resultado                                                                                                          |
-  | --- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-  | 1   | Pocas líneas de alineación   | Bien en las capturas. Encontrado y arreglado: la etiqueta "No prior period" del panel se salía de su tarjeta       |
-  | 2   | Meta tags y tarjeta social   | Ya estaba: título, descripción y `og:*` por página, imagen 1200 px, sin números inventados                         |
-  | 3   | Animaciones fluidas          | Ya estaba: transform/opacity, movimiento reducido respetado (`e2e_movimiento`)                                     |
-  | 4   | Grises del mismo matiz       | Bien: grises fríos del azul de la marca. Deuda conocida: `--texto-2` y `--texto-3` casi iguales (DESIGN_SYSTEM §7) |
-  | 5   | Botones en una línea         | Bien a 360 px: ningún botón se parte                                                                               |
-  | 6   | Degradados suaves            | Bien: pocos y cortos                                                                                               |
-  | 7   | Cero con raya en códigos     | **Pregunta a Matías** ("Esperando a Matías" 11): Plex Mono incluido no trae cero con raya                          |
-  | 8   | Desvanecer en grupo          | Ya estaba: el diálogo se desvanece entero                                                                          |
-  | 9   | Destacado sin mover el texto | Ya estaba: píldora que se desliza (17 dic)                                                                         |
-  | 10  | Nuestro sistema de diseño    | Arreglado: halo de foco de los campos y avatar de la barra con tokens de la marca (`--acento-en-barra`)            |
-  | 11  | Anillo de foco               | Ya estaba: anillo global con `!important`, ninguna regla lo esconde                                                |
-  | 12  | Nada se desplaza de lado     | Bien: sin scroll horizontal; nueva comprobación "nada se sale de su tarjeta" en `e2e_accesibilidad`                |
-  | 13  | Nada de texto chico y fino   | Bien: el más chico es 11 px en peso ≥ 400                                                                          |
-  | 14  | Urgencia con palabras        | Ya estaba: "Overdue", "Expired" y los errores dicen qué hacer; símbolos por estado (`e2e_accesibilidad`)           |
-  | 15  | Pantallas completas en svh   | Arreglado: todo `vh`/`dvh` pasó a `svh`                                                                            |
-  | 16  | Sombras teñidas sobre color  | Arreglado: sombras de la barra lateral teñidas (`--sombra-barra`); las negras quedan solo sobre fondo claro        |
-  | 17  | Comillas colgando            | No aplica: no hay citas ni testimonios, y no se inventan                                                           |
+  | #   | Point                         | Result                                                                                                        |
+  | --- | ----------------------------- | ------------------------------------------------------------------------------------------------------------- |
+  | 1   | Few alignment lines           | Fine in the screenshots. Found and fixed: the panel's "No prior period" label overflowed its card             |
+  | 2   | Meta tags and social card     | Already there: title, description and `og:*` per page, a 1200 px image, no made-up numbers                    |
+  | 3   | Smooth animations             | Already there: transform/opacity, reduced motion respected (`e2e_motion`)                                     |
+  | 4   | Greys of the same hue         | Fine: cool greys from the brand blue. Known debt: `--texto-2` and `--texto-3` almost equal (DESIGN_SYSTEM §7) |
+  | 5   | Buttons on one line           | Fine at 360 px: no button breaks                                                                              |
+  | 6   | Soft gradients                | Fine: few and short                                                                                           |
+  | 7   | Slashed zero in codes         | **Question for Matías** ("Waiting on Matías" 11): the bundled Plex Mono has no slashed zero                   |
+  | 8   | Fade as a group               | Already there: the dialog fades as a whole                                                                    |
+  | 9   | Highlight without moving text | Already there: a pill that glides (Dec 17)                                                                    |
+  | 10  | Our design system             | Fixed: focus halo of the fields and the sidebar avatar with brand tokens (`--acento-en-barra`)                |
+  | 11  | Focus ring                    | Already there: a global ring with `!important`, no rule hides it                                              |
+  | 12  | Nothing scrolls sideways      | Fine: no horizontal scroll; a new "nothing overflows its card" check in `e2e_accessibility`                   |
+  | 13  | No small, thin text           | Fine: the smallest is 11 px at weight ≥ 400                                                                   |
+  | 14  | Urgency in words              | Already there: "Overdue", "Expired" and the errors say what to do; symbols per state (`e2e_accessibility`)    |
+  | 15  | Full screens in svh           | Fixed: every `vh`/`dvh` became `svh`                                                                          |
+  | 16  | Tinted shadows on color       | Fixed: sidebar shadows tinted (`--sombra-barra`); black ones only on a light background                       |
+  | 17  | Hanging quotes                | Doesn't apply: there are no quotes or testimonials, and none are made up                                      |
 
-  P14 (lo ya hecho de antes) sigue verde: `e2e_marca`, `e2e_accesibilidad` y `e2e_pos`. Sugerencia sin hacer: en Inventario a
-  360 px la pestaña "Shortages to buy" queda cortada al borde de la barra de pestañas (se desplaza, pero no se ve que hay más).
+  P14 (what was already done before) stays green: `e2e_brand`, `e2e_accessibility` and `e2e_pos`. Suggestion not done: in Inventory
+  at 360 px the "Shortages to buy" tab is cut off at the edge of the tab bar (it scrolls, but you can't see there is more).
 
 ## Second batch (Dec 21 2026, nine ideas in 6 groups)
 
@@ -139,137 +142,142 @@ installing it: it protects published artifacts against reverse engineering, but 
 nothing to hide in the build. Its fake keys would also trip our own no-secrets CI rule and GitHub push protection, and its
 `setup` registers an MCP server and skills in every agent it finds.
 
-## Esperan una señal (no se hacen antes)
+## Waiting for a signal (not done before it)
 
-| Prompt                      | Señal que lo activa                                                                               |
-| --------------------------- | ------------------------------------------------------------------------------------------------- |
-| P19 SEO de preguntas largas | 4–6 semanas de datos en Search Console (finales de enero 2027). Sin datos sería adivinar          |
-| P20 Documentos para cobrar  | El primer cliente fundador dice que sí. Solo 3 piezas: bienvenida, factura manual y recordatorios |
-| P3 Agentdood                | Matías pega los datos de conexión que le manda @agentdood por DM                                  |
-| P8 Re-auditoría de las 14   | Antes de encender pagos: repetirla contra `routero-produccion` (la del 9 dic fue contra pruebas)  |
+| Prompt                    | Signal that triggers it                                                                                           |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| P19 Long-question SEO     | 4–6 weeks of Search Console data (end of January 2027). Without data it would be guessing                         |
+| P20 Documents for billing | The first founding customer says yes. Only 3 pieces: welcome, manual invoice and reminders                        |
+| P3 Agentdood              | Matías pastes the connection details that @agentdood sends him by DM                                              |
+| P8 Re-audit of the 14     | Before switching payments on: repeat it against `routero-produccion` (the Dec 9 one was against the test project) |
 
-## Triaje de los 20 (20 dic 2026)
+## Triage of the 20 (Dec 20 2026)
 
-| #   | Prompt                    | Veredicto      | Razón en una línea                                                                                         | Esfuerzo |
-| --- | ------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------- | -------- |
-| P1  | 8 documentos base         | Ya está hecho  | `53dcea6` y `a948e47` (19 dic); decisiones del 18 dic en `PRD.md` §9                                       | —        |
-| P2  | Que se limpie solo        | Aplica ahora   | S1. El costo real está en los conectores de la cuenta, no en el repo                                       | S1       |
-| P3  | Agentdood                 | Después        | Necesita los datos del DM; no se adivina la URL                                                            | 30 min   |
-| P4  | 3–4 de 30 herramientas    | No aplica      | Ya hay `agent-skills` y las de marketing; ninguna llena un hueco real. Se revisa solo `agent-skills` en S1 | —        |
-| P5  | ECC                       | No aplica      | 300 skills y hooks que corren código; lo útil (chequeo de secretos) ya lo hicimos sin terceros             | —        |
-| P6  | Reglas duras              | Aplica ahora   | Secretos hecho hoy (CI). Resto en S1: permisos de Claude, y GitHub que hace Matías                         | S1       |
-| P7  | Scripts deterministas     | Ya está hecho  | `8ae9529`: `verify.js`, resumen de pruebas, capturas                                                       | —        |
-| P8  | Auditoría de las 14       | Ya está hecho  | 9 dic: 13/13 aplicables pasan; se repite contra producción antes de encender pagos                         | —        |
-| P9  | Corrige los hallazgos     | Casi hecho     | Turnstile y La Popular resueltos; queda la extensión de archivos en Storage → S2                           | S2       |
-| P10 | Acceso de desarrollador   | Hecho (plan)   | S1b, 20 dic: Luis y Leo ya tienen acceso. Plan privado; los cambios los aprueba y hace Matías              | —        |
-| P11 | Romper Routero            | Aplica ahora   | S2. Toca dinero y datos: lo que más importa con clientes a punto de pagar                                  | S2       |
-| P12 | Listo para lanzar         | Aplica ahora   | S3. La mayoría ya está; faltan correo, medición y Search Console                                           | S3       |
-| P13 | 17 detalles de pulido     | Aplica después | S4. Cosmético, después de S2                                                                               | S4       |
-| P14 | Transiciones              | Ya está hecho  | 17 dic: 3 adoptadas, 7 descartadas con razón (memoria `ui-motion`)                                         | —        |
-| P15 | Contraseña "slingshot"    | Ya está hecho  | Se hizo y Matías pidió cambiarlo: hoy es el medidor de 4 barras (`fd4e756`)                                | —        |
-| P16 | Pantalla de código OTP    | No aplica      | Routero no usa códigos: confirmación y recuperación son por enlace                                         | —        |
-| P17 | Botones sociales          | No aplica      | La web no tiene perfiles sociales ni enlaces a redes: no hay nada que pulir                                | —        |
-| P18 | Equipo de marketing       | Ya está hecho  | 19 dic: diagnóstico, plan de 8 semanas, kit de contacto y arreglos de la web (`aed05bf`)                   | —        |
-| P19 | SEO de preguntas largas   | Después        | Sin datos de Search Console sería inventar; la base técnica ya está                                        | 1        |
-| P20 | 10 documentos para cobrar | Casi no aplica | Routero se vende solo, no por proyecto; sirven 3 piezas cuando entre el primer cliente                     | 1 corta  |
+| #   | Prompt                   | Verdict        | Reason in one line                                                                                                    | Effort  |
+| --- | ------------------------ | -------------- | --------------------------------------------------------------------------------------------------------------------- | ------- |
+| P1  | 8 base documents         | Already done   | `53dcea6` and `a948e47` (Dec 19); decisions of Dec 18 in `PRD.md` §9                                                  | —       |
+| P2  | That it cleans itself    | Applies now    | S1. The real cost is in the account's connectors, not in the repo                                                     | S1      |
+| P3  | Agentdood                | Later          | It needs the DM's details; the URL is not guessed                                                                     | 30 min  |
+| P4  | 3–4 of 30 tools          | Doesn't apply  | There are already `agent-skills` and the marketing ones; none fills a real gap. Only `agent-skills` is reviewed in S1 | —       |
+| P5  | ECC                      | Doesn't apply  | 300 skills and hooks that run code; the useful part (secret check) we already did without third parties               | —       |
+| P6  | Hard rules               | Applies now    | Secrets done today (CI). The rest in S1: Claude's permissions, and GitHub, which Matías does                          | S1      |
+| P7  | Deterministic scripts    | Already done   | `8ae9529`: `verify.js`, trial summary, screenshots                                                                    | —       |
+| P8  | Audit of the 14          | Already done   | Dec 9: 13/13 applicable ones pass; repeated against production before switching payments on                           | —       |
+| P9  | Fix the findings         | Almost done    | Turnstile and La Popular solved; the file extension in Storage is left → S2                                           | S2      |
+| P10 | Developer access         | Done (plan)    | S1b, Dec 20: Luis and Leo already have access. Private plan; Matías approves and makes the changes                    | —       |
+| P11 | Break Routero            | Applies now    | S2. It touches money and data: what matters most with customers about to pay                                          | S2      |
+| P12 | Ready to launch          | Applies now    | S3. Most of it is there; email, measurement and Search Console are missing                                            | S3      |
+| P13 | 17 polish details        | Applies later  | S4. Cosmetic, after S2                                                                                                | S4      |
+| P14 | Transitions              | Already done   | Dec 17: 3 adopted, 7 discarded with a reason (memory `ui-motion`)                                                     | —       |
+| P15 | "Slingshot" password     | Already done   | It was done and Matías asked to change it: today it is the 4-bar meter (`fd4e756`)                                    | —       |
+| P16 | OTP code screen          | Doesn't apply  | Routero uses no codes: confirmation and recovery are by link                                                          | —       |
+| P17 | Social buttons           | Doesn't apply  | The site has no social profiles or links to networks: there is nothing to polish                                      | —       |
+| P18 | Marketing team           | Already done   | Dec 19: diagnosis, 8-week plan, contact kit and site fixes (`aed05bf`)                                                | —       |
+| P19 | Long-question SEO        | Later          | Without Search Console data it would be inventing; the technical base is already there                                | 1       |
+| P20 | 10 documents for billing | Hardly applies | Routero sells itself, not per project; 3 pieces are useful when the first customer comes in                           | 1 short |
 
-Fusiones: P2+P4+P5+P6 son una sesión (S1). P11+P9 (S2). P12+P19 miran la misma web: P19 hereda lo que deje S3. P13+P14+P15+P16+P17
-eran la misma interfaz: tres ya están hechos o no aplican, queda solo P13 (S4).
+Merges: P2+P4+P5+P6 are one session (S1). P11+P9 (S2). P12+P19 look at the same website: P19 inherits what S3 leaves.
+P13+P14+P15+P16+P17 were the same interface: three are already done or don't apply, only P13 is left (S4).
 
-## Hecho
+## Done
 
-| Fecha      | Sesión | Qué                                                                                                                                                                                                                                                                                               | Evidencia                                                                                                                                                                                     |
-| ---------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-20 | S0     | Retrato (`OVERVIEW.md`), triaje y este archivo; `routero-prompts.md` al repo                                                                                                                                                                                                                      | este commit                                                                                                                                                                                   |
-| 2026-12-20 | S0     | Regla dura de secretos en CI: `app/herramientas/verify-no-secrets.js` + `app/tests/test_no_secrets.js` (6 pruebas). Rechaza archivos de credenciales y valores con forma de secreto en todo lo que está en git                                                                                    | Probada con un `.env.local` y una clave falsa de Stripe agregados a git a propósito: 2 hallazgos, salida 1, sin mostrar valores; después limpio                                               |
-| 2026-12-20 | S1     | `AGENTS.md` más corto sin perder reglas (8,9 → 8,5 KB): el detalle de la regla 9 vive en `verify-no-html.js` y la lista de scripts en `herramientas/README.md`                                                                                                                                    | `node herramientas/verify.js`                                                                                                                                                                 |
-| 2026-12-20 | S1     | Inventario de lo que carga cada sesión (abajo, "Configuración de Claude")                                                                                                                                                                                                                         | —                                                                                                                                                                                             |
-| 2026-12-20 | —      | Prueba de las reglas `deny` de `.claude/settings.json`: no se cargan en sesiones de la nube (arrancan fuera del repo). Sin cambio de patrón                                                                                                                                                       | 4 intentos seguros, los 4 pasaron; `.env` falso borrado                                                                                                                                       |
-| 2026-12-20 | S1b    | Acceso de desarrollador (P10): tabla de acceso mínimo, desarrollo sin datos reales, secretos por nombre, protecciones que faltan, registros, salida en 10 min y chequeo de 15 min. Solo lectura: no se cambió ningún permiso                                                                      | Archivo privado `acceso-desarrolladores/plan-acceso-luis-leo-2026-12-20.md` en los archivos del proyecto (no en el repo, que es público). API: `prod` sin protección, 0 rulesets, 0 equipos   |
-| 2026-12-20 | S2     | Retirado "Borrar todo" (botón, permiso `config:borrar` en cliente y servidor, textos y pruebas); migración `20261220000100` aplicada en `routero-pruebas`                                                                                                                                         | `9fac0bc`, CI verde; catálogo 35 permisos y 0 perfiles con `config:borrar` en pruebas; prueba SQL nueva                                                                                       |
-| 2026-12-20 | S2     | Storage: nombres de foto con doble o mala extensión (`.png.php`, `.svg`, `.html`, `.PNG`) rechazados; la regla ya existía, ahora tiene prueba                                                                                                                                                     | `beb794d`; suite SQL en PostgreSQL local, 2 veces                                                                                                                                             |
-| 2026-12-20 | S2     | Causa del recorrido inestable `e2e_pos`: el diálogo enfocaba su primer campo con 50 ms de retraso y, con el equipo cargado, el teléfono caía en Nombre. Ahora enfoca al abrir                                                                                                                     | `beb794d`; falla 1 de 8 antes, 22 de 22 con 4 en paralelo después; prueba nueva en rojo con el código viejo                                                                                   |
-| 2026-12-20 | S2     | Doble envío: un botón de diálogo que espera al servidor (p. ej. guardar cliente nuevo) se podía tocar dos veces. Ahora queda deshabilitado hasta que responde                                                                                                                                     | `85874eb`; `e2e_movimiento` en rojo antes; doble clic en cobrar y en guardar venta = 1 cada uno; Atrás tras vender no guarda nada                                                             |
-| 2026-12-20 | S2     | Sin red a mitad de un guardado y dos sesiones: ya cubiertos contra PostgreSQL real (respuesta perdida = una venta con el mismo `op_id`; cobro sin red sin duplicar; dos dispositivos en la misma ficha = conflicto, no pisada). Faltaba el aviso al cerrar con algo sin enviar: prueba nueva      | `test_entity_sync_pg.js` 14/14 dos veces; `test_entity_sync.js` 57/57, la nueva en rojo sin el aviso                                                                                          |
-| 2026-12-20 | S2     | Borrar la cuenta y volver con el mismo correo: ya cubierto (`test_security_2.sql`: otra cuenta, sin segunda prueba gratis; membresías en 0); de punta a punta en `routero-pruebas` el 17 dic                                                                                                      | suite SQL local verde hoy                                                                                                                                                                     |
-| 2026-12-20 | S2     | "Hoy" cerca de medianoche en Tokio y UTC−8: 23:59 es de ese día y 00:01 del siguiente, para el teléfono y para la empresa                                                                                                                                                                         | `test_midnight.js` 2/2; en rojo si el día se cuenta en UTC                                                                                                                                    |
-| 2026-12-20 | S3     | Publicar `test` → `prod` con un script de solo lectura: commits, avance rápido, CI de la punta y pasos a mano (migraciones, funciones, legales, interruptores, app nativa). La lista del 18 dic queda como historia                                                                               | `herramientas/before-publishing.js`, corrido 2 veces: hoy marca la migración `20261220000100` y CI 7/7 verde; `DEPLOYMENT.md` §7                                                              |
-| 2026-12-20 | S3     | Medición sin scripts (tráfico de la zona en Cloudflare + embudo semanal desde la base) y pasos de Search Console                                                                                                                                                                                  | `DEPLOYMENT.md` §7                                                                                                                                                                            |
-| 2026-12-20 | S3     | Correo de confirmación en producción: llega y se usa (alta → confirmación en 19 s, el 20 dic 05:43 UTC) por el SMTP propio                                                                                                                                                                        | registros de Auth de `routero-produccion` (solo lectura)                                                                                                                                      |
-| 2026-12-20 | S4     | Error visible arreglado: en iPad y escritorio la etiqueta de variación del panel ("No prior period") se salía de su tarjeta, porque su clase `.pos` chocaba con el diseño del punto de venta. Renombrada; `e2e_accesibilidad` ahora revisa que nada se salga de su tarjeta en 390, 1024 y 1280 px | la prueba nueva en rojo con el código viejo y verde con el arreglo, en `index` y `dist`                                                                                                       |
-| 2026-12-20 | S4     | `svh` en todas las alturas de pantalla; sombras y avatar de la barra teñidos con la marca (`--acento-en-barra`, `--sombra-barra`, también para marcas propias); halo de foco con el acento suave                                                                                                  | `test_brand.js` 7/7 (los valores de `:root` = los de la marca de fábrica); `e2e_marca`, `e2e_pos` verdes                                                                                      |
-| 2026-12-21 | B3     | Sign-in without tabs (link at the foot to switch), Routero logo, card at the bottom on phones; alpha borders, inner radius as a calculation, masked edges on scrolling tabs, `multiply` on product photos; rule 11 in `AGENTS.md`; 5 CSS rules in `DESIGN_SYSTEM.md` §5                           | `verify.js` 9/9; full browser group 39/39 green locally (607 s); `e2e_accesibilidad` hung with the new scroll-linked mask until its wait skipped scroll-linked animations (they never finish) |
+| Date       | Session | What                                                                                                                                                                                                                                                                                                                 | Evidence                                                                                                                                                                                                                      |
+| ---------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-20 | S0      | Portrait (`OVERVIEW.md`), triage and this file; `routero-prompts.md` into the repo                                                                                                                                                                                                                                   | this commit                                                                                                                                                                                                                   |
+| 2026-12-20 | S0      | Hard secrets rule in CI: `app/herramientas/verify-no-secrets.js` + `app/tests/test_no_secrets.js` (6 tests). It refuses credential files and secret-shaped values in everything that is in git                                                                                                                       | Tested with a `.env.local` and a fake Stripe key added to git on purpose: 2 findings, exit 1, no values shown; clean afterwards                                                                                               |
+| 2026-12-20 | S1      | `AGENTS.md` shorter without losing rules (8.9 → 8.5 KB): the details of rule 9 live in `verify-no-html.js` and the script list in `herramientas/README.md`                                                                                                                                                           | `node herramientas/verify.js`                                                                                                                                                                                                 |
+| 2026-12-20 | S1      | Inventory of what each session loads (below, "Claude's configuration")                                                                                                                                                                                                                                               | —                                                                                                                                                                                                                             |
+| 2026-12-20 | —       | Test of the `deny` rules in `.claude/settings.json`: they don't load in cloud sessions (they start outside the repo). No pattern change                                                                                                                                                                              | 4 safe attempts, all 4 got through; fake `.env` deleted                                                                                                                                                                       |
+| 2026-12-20 | S1b     | Developer access (P10): minimum-access table, development without real data, secrets by name, missing protections, logs, offboarding in 10 min and a 15-min check. Read-only: no permission was changed                                                                                                              | Private file `acceso-desarrolladores/plan-acceso-luis-leo-2026-12-20.md` in the project files (not in the repo, which is public). API: `prod` without protection, 0 rulesets, 0 teams                                         |
+| 2026-12-20 | S2      | Retired "Delete everything" (button, the `config:borrar` permission on client and server, texts and tests); migration `20261220000100` applied on `routero-pruebas`                                                                                                                                                  | `9fac0bc`, CI green; catalog of 35 permissions and 0 profiles with `config:borrar` on the test project; new SQL test                                                                                                          |
+| 2026-12-20 | S2      | Storage: photo names with a double or bad extension (`.png.php`, `.svg`, `.html`, `.PNG`) refused; the rule already existed, now it has a test                                                                                                                                                                       | `beb794d`; SQL suite on local PostgreSQL, twice                                                                                                                                                                               |
+| 2026-12-20 | S2      | Cause of the flaky `e2e_pos` walkthrough: the dialog focused its first field with a 50 ms delay and, with a loaded machine, the phone number landed in Name. Now it focuses on open                                                                                                                                  | `beb794d`; 1 failure in 8 before, 22 of 22 with 4 in parallel after; new test red with the old code                                                                                                                           |
+| 2026-12-20 | S2      | Double submit: a dialog button that waits for the server (e.g. saving a new customer) could be tapped twice. Now it stays disabled until it answers                                                                                                                                                                  | `85874eb`; `e2e_motion` red before; double click on collect and on save sale = 1 each; Back after selling saves nothing                                                                                                       |
+| 2026-12-20 | S2      | No network in the middle of a save, and two sessions: already covered against real PostgreSQL (lost answer = one sale with the same `op_id`; payment without network not duplicated; two devices on the same record = conflict, not overwrite). The warning when closing with something unsent was missing: new test | `test_entity_sync_pg.js` 14/14 twice; `test_entity_sync.js` 57/57, the new one red without the warning                                                                                                                        |
+| 2026-12-20 | S2      | Deleting the account and coming back with the same email: already covered (`test_security_2.sql`: another account, no second free trial; memberships at 0); end to end on `routero-pruebas` on Dec 17                                                                                                                | local SQL suite green today                                                                                                                                                                                                   |
+| 2026-12-20 | S2      | "Today" near midnight in Tokyo and UTC−8: 23:59 belongs to that day and 00:01 to the next, for the phone and for the company                                                                                                                                                                                         | `test_midnight.js` 2/2; red if the day is counted in UTC                                                                                                                                                                      |
+| 2026-12-20 | S3      | Publishing `test` → `prod` with a read-only script: commits, fast-forward, CI of the tip and manual steps (migrations, functions, legal texts, switches, native app). The Dec 18 checklist stays as history                                                                                                          | `herramientas/before-publishing.js`, run twice: today it flags migration `20261220000100` and CI 7/7 green; `DEPLOYMENT.md` §7                                                                                                |
+| 2026-12-20 | S3      | Measurement without scripts (the zone's traffic in Cloudflare + a weekly funnel from the database) and Search Console steps                                                                                                                                                                                          | `DEPLOYMENT.md` §7                                                                                                                                                                                                            |
+| 2026-12-20 | S3      | Confirmation email in production: it arrives and gets used (sign-up → confirmation in 19 s, on Dec 20 05:43 UTC) through our own SMTP                                                                                                                                                                                | Auth logs of `routero-produccion` (read-only)                                                                                                                                                                                 |
+| 2026-12-20 | S4      | Visible error fixed: on iPad and desktop the panel's change label ("No prior period") overflowed its card, because its `.pos` class clashed with the point of sale's layout. Renamed; `e2e_accessibility` now checks that nothing overflows its card at 390, 1024 and 1280 px                                        | the new test red with the old code and green with the fix, in `index` and `dist`                                                                                                                                              |
+| 2026-12-20 | S4      | `svh` in every screen height; sidebar shadows and avatar tinted with the brand (`--acento-en-barra`, `--sombra-barra`, also for custom brands); focus halo with the soft accent                                                                                                                                      | `test_brand.js` 7/7 (the `:root` values = the factory brand's); `e2e_brand`, `e2e_pos` green                                                                                                                                  |
+| 2026-12-21 | B3      | Sign-in without tabs (link at the foot to switch), Routero logo, card at the bottom on phones; alpha borders, inner radius as a calculation, masked edges on scrolling tabs, `multiply` on product photos; rule 11 in `AGENTS.md`; 5 CSS rules in `DESIGN_SYSTEM.md` §5                                              | `verify.js` 9/9; full browser group 39/39 green locally (607 s); `e2e_accessibility` hung with the new scroll-linked mask until its wait skipped scroll-linked animations (they never finish)                                 |
+| 2026-12-21 | —       | Code translated to English with no behavior change: local identifiers, file and folder names, module API names, comments in every language, base docs. Data, tables, routes, storage keys, CSS classes and CLI flags kept on purpose                                                                                 | `41de1b6`, `e5e2874`, `15a2136`, `32e8425`, `8c42b1d`, `fcbd6e7` and later; `verify.js` 9/9 and full browser group 99/99 after each batch; SQL suite 87/87 checks like the baseline; [`GLOSSARY_ES_EN.md`](GLOSSARY_ES_EN.md) |
 
-## Configuración de Claude (inventario S1, 20 dic 2026)
+## Claude's configuration (S1 inventory, Dec 20 2026)
 
-Tamaños estimados: 1 token ≈ 4 caracteres; es una estimación, no una medición del modelo.
+Estimated sizes: 1 token ≈ 4 characters; it is an estimate, not a measurement by the model.
 
-| Qué carga cada sesión                                                    | Dónde vive       | Costo aprox.                                     | Decisión                                                                                                             |
-| ------------------------------------------------------------------------ | ---------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `CLAUDE.md` → `AGENTS.md`                                                | repo             | ~2.100 tokens                                    | Se queda (acortado). Son las reglas que cambian el trabajo en cada sesión                                            |
-| Plugin `agent-skills` (~40 descripciones de skills)                      | cuenta claude.ai | ~3.500 tokens                                    | Apagar: repite lo que `AGENTS.md` y los documentos base ya dicen                                                     |
-| Plugin `stripe` (~14 skills)                                             | cuenta claude.ai | ~1.500 tokens                                    | Apagar hasta encender pagos                                                                                          |
-| Conectores Supabase, Notion, Claude Docs/Artifacts                       | cuenta claude.ai | nombres + instrucciones                          | Se quedan: base de datos, tareas y log (regla 8), documentos                                                         |
-| Gmail (2 cuentas)                                                        | cuenta claude.ai | ~50 herramientas                                 | Dejar una sola (la de soporte, si se usa)                                                                            |
-| Canva, Figma, Spotify, Apify, Netlify, Google Calendar/Sheets/Docs/Drive | cuenta claude.ai | ~250 herramientas + instrucciones, ~5.000 tokens | Apagar: Routero no usa diseño en Figma/Canva, no está en Netlify, retiró Google Sheets, y Apify es raspado (regla 7) |
+| What each session loads                                                  | Where it lives    | Approx. cost                             | Decision                                                                                                              |
+| ------------------------------------------------------------------------ | ----------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `CLAUDE.md` → `AGENTS.md`                                                | repo              | ~2,100 tokens                            | Stays (shortened). They are the rules that change the work in every session                                           |
+| `agent-skills` plugin (~40 skill descriptions)                           | claude.ai account | ~3,500 tokens                            | Turn off: it repeats what `AGENTS.md` and the base documents already say                                              |
+| `stripe` plugin (~14 skills)                                             | claude.ai account | ~1,500 tokens                            | Turn off until payments are switched on                                                                               |
+| Supabase, Notion, Claude Docs/Artifacts connectors                       | claude.ai account | names + instructions                     | Stay: database, tasks and log (rule 8), documents                                                                     |
+| Gmail (2 accounts)                                                       | claude.ai account | ~50 tools                                | Keep only one (the support one, if used)                                                                              |
+| Canva, Figma, Spotify, Apify, Netlify, Google Calendar/Sheets/Docs/Drive | claude.ai account | ~250 tools + instructions, ~5,000 tokens | Turn off: Routero uses no Figma/Canva design, isn't on Netlify, retired Google Sheets, and Apify is scraping (rule 7) |
 
-Ahorro estimado si apagas lo propuesto: unos 10.000 tokens por sesión, antes de escribir una línea. No hace más listo al modelo:
-solo deja más espacio y menos herramientas que confundir. Se apaga en claude.ai → Settings → Connectors (y Plugins), y se vuelve a
-encender igual.
+Estimated saving if you turn off what is proposed: about 10,000 tokens per session, before writing a line. It doesn't make the
+model smarter: it only leaves more room and fewer tools to confuse. It is turned off in claude.ai → Settings → Connectors (and
+Plugins), and turned back on the same way.
 
-Permisos de Claude en el repo (**aprobado por Matías el 20 dic**): `.claude/settings.json` con `permissions.deny` para leer
-`.env` (y `.env.local`, `.development`, `.production`, `.test`; `.env.example` sí se lee), `privado/`, `cat *.env`, y `git push`
-a `prod`, con `--force`/`-f` o con `+`. Es una barrera de segundo nivel: se puede rodear con otro comando, así que la regla dura de
-verdad es la de GitHub (punto 2 de "Esperando a Matías"). **Probado el 20 dic (sesión nueva): no bloquea nada en
-las sesiones de la nube.** Con un `.env` falso, Read y `cat .env` lo leyeron, y `git push --dry-run origin test:prod` y
-`git push --dry-run -f origin test` corrieron (dry-run: no cambian nada). La causa no es el patrón: esas sesiones arrancan en
-`/home/user` y clonan el repo después, así que el `.claude/settings.json` del repo nunca se carga. Sirve para quien abra `claude`
-en la raíz de su clon (Luis, Leo, Matías en el PC); ahí falta probarlo una vez. Por eso la barrera real de `prod` es el ruleset de
-GitHub. Revertir: borrar `.claude/settings.json` y hacer commit.
+Claude's permissions in the repo (**approved by Matías on Dec 20**): `.claude/settings.json` with `permissions.deny` for reading
+`.env` (and `.env.local`, `.development`, `.production`, `.test`; `.env.example` can be read), `privado/`, `cat *.env`, and
+`git push` to `prod`, with `--force`/`-f` or with `+`. It is a second-level barrier: it can be worked around with another command,
+so the real hard rule is GitHub's (item 2 of "Waiting on Matías"). **Tested on Dec 20 (new session): it blocks nothing in cloud
+sessions.** With a fake `.env`, Read and `cat .env` read it, and `git push --dry-run origin test:prod` and
+`git push --dry-run -f origin test` ran (dry-run: they change nothing). The cause is not the pattern: those sessions start in
+`/home/user` and clone the repo afterwards, so the repo's `.claude/settings.json` is never loaded. It serves whoever opens `claude`
+at the root of their clone (Luis, Leo, Matías on the PC); there it still needs to be tested once. That is why the real barrier for
+`prod` is the GitHub ruleset. To revert: delete `.claude/settings.json` and commit.
 
-Regla para lo que entre después: una skill, plugin o conector se queda solo si sirve a Routero al menos una vez por semana, viene
-de una fuente oficial revisada (hooks y scripts leídos) y su costo de contexto está anotado en esta tabla. Repetir esta revisión
-una vez al mes o cuando se instale algo.
+Rule for what comes in later: a skill, plugin or connector stays only if it serves Routero at least once a week, comes from an
+official, reviewed source (hooks and scripts read) and its context cost is noted in this table. Repeat this review once a month or
+whenever something is installed.
 
-## Esperando a Matías
+## Waiting on Matías
 
-0. **Acceso de Luis y Leo (S1b)**, plan aprobado el 20 dic: repo público por ahora; todos a `test`; a `prod` solo Matías, o
-   Claude con su autorización; nunca ramas nuevas (regla 3 de `AGENTS.md`). Pasos en el plan privado, sección "Decisiones":
-   - 2FA obligatoria en la organización `Routero-App`: la hace Matías.
-   - Hecho el 20 dic (Claude, en el Chrome de Matías, con su "ponlos"): Leo (`sornerito`) de Maintain a **Triage**; rulesets
-     `prod` (solo actualizan Organization admin, que hoy es solo Matías, y la app Claude; sin borrar ni forzar), `test` (sin
-     borrar ni forzar, sin bypass) y `sin-ramas-nuevas` (todas las ramas: crear solo Organization admin). Verificado por API.
-   - Cuentas de GitHub (Matías, 20 dic) y su rol, comprobado al recargar: `VBonsai7` y `viewingbonsai07` = Matías (Admin; solo
-     `VBonsai7` es dueño de la organización y salta la regla de `prod`); `frywl` = Luis (**Write**); `Jayco29` = Jacobo, mismo
-     trabajo que Luis, más de consultorías (**Write**, antes Maintain); `sornerito` = Leo (**Triage**).
-   - **Mañana (21 dic):** Supabase: organización aparte para `routero-pruebas` y después invitar a Luis, Jacobo y Leo como Developer
-     (hoy pruebas comparte organización Free con producción y el rol abarca las dos).
-   - **Después:** Cloudflare, rol **Workers Platform (Read-only)**.
-1. ~~Escaneo de secretos y protección al hacer push~~: Matías los activó el 20 dic; verificado por API (`enabled` los dos).
-2. ~~Regla de `prod`~~: hecha el 20 dic (rulesets `prod`, `test`, `sin-ramas-nuevas`; ver punto 0). Un Admin del repo no la salta,
-   pero sí puede editarla o borrarla: por eso nadie más que Matías debe quedar Admin.
-3. ~~Borrar las 6 ramas viejas~~: el 20 dic la API ya muestra solo `prod` y `test`.
-4. **Conectores y plugins de la cuenta de claude.ai**: apagar lo que propone la tabla "Configuración de Claude".
-5. ~~OK para los permisos de Claude en el repo~~: aprobado el 20 dic.
-6. Solo él: revisión legal de los textos del 7 dic con abogado (`patches/2026-12-19-legales-pendientes/` en los archivos del
-   proyecto) y después `activar-legales.sql` en producción; DM a @agentdood; reconstruir las apps nativas contra producción
-   (Codemagic).
+0. **Luis and Leo's access (S1b)**, plan approved on Dec 20: the repo is public for now; everyone to `test`; to `prod` only Matías,
+   or Claude with his authorization; never new branches (rule 3 of `AGENTS.md`). Steps in the private plan, "Decisions" section:
+   - Mandatory 2FA in the `Routero-App` organization: Matías does it.
+   - Done on Dec 20 (Claude, in Matías's Chrome, with his "ponlos"): Leo (`sornerito`) from Maintain to **Triage**; rulesets
+     `prod` (only Organization admin, which today is only Matías, and the Claude app can update it; no delete or force),
+     `test` (no delete or force, no bypass) and `sin-ramas-nuevas` (all branches: only Organization admin can create). Verified by
+     API.
+   - GitHub accounts (Matías, Dec 20) and their role, checked on reload: `VBonsai7` and `viewingbonsai07` = Matías (Admin; only
+     `VBonsai7` owns the organization and bypasses the `prod` rule); `frywl` = Luis (**Write**); `Jayco29` = Jacobo, the same work
+     as Luis, plus consulting (**Write**, formerly Maintain); `sornerito` = Leo (**Triage**).
+   - **Tomorrow (Dec 21):** Supabase: a separate organization for `routero-pruebas` and then invite Luis, Jacobo and Leo as
+     Developer (today the test project shares a Free organization with production and the role covers both).
+   - **Later:** Cloudflare, role **Workers Platform (Read-only)**.
+1. ~~Secret scanning and push protection~~: Matías turned them on on Dec 20; verified by API (`enabled` both).
+2. ~~The `prod` rule~~: done on Dec 20 (rulesets `prod`, `test`, `sin-ramas-nuevas`; see item 0). A repo Admin doesn't bypass it,
+   but can edit or delete it: that is why nobody but Matías should stay Admin.
+3. ~~Delete the 6 old branches~~: on Dec 20 the API already shows only `prod` and `test`.
+4. **The claude.ai account's connectors and plugins**: turn off what the "Claude's configuration" table proposes.
+5. ~~OK for Claude's permissions in the repo~~: approved on Dec 20.
+6. Only him: legal review of the Dec 7 texts with a lawyer (`patches/2026-12-19-legales-pendientes/` in the project files) and
+   then `activar-legales.sql` in production; a DM to @agentdood; rebuild the native apps against production (Codemagic).
 
-7. ~~Migración `20261220000100` en producción~~: Matías dijo "publica" el 20 dic; `prod` = `c8dd7af` y la migración aplicada en
-   `routero-produccion` (35 permisos, 0 perfiles con `config:borrar`).
+7. ~~Migration `20261220000100` in production~~: Matías said "publica" on Dec 20; `prod` = `c8dd7af` and the migration applied on
+   `routero-produccion` (35 permissions, 0 profiles with `config:borrar`).
 
-8. ~~Qué es "hoy"~~: Matías, 20 dic: "hoy es el día calendario" (de 00:00 a 23:59, no un día de trabajo ni de ruta). Se
-   deja como está: permisos con la fecha de la empresa, reportes y rutas con la del teléfono; solo difieren si el teléfono
-   está en otra zona horaria.
+8. ~~What "today" is~~: Matías, Dec 20: "hoy es el día calendario" (from 00:00 to 23:59, not a work day or a route day). It stays
+   as it is: permissions with the company's date, reports and routes with the phone's; they only differ if the phone is in another
+   time zone.
 
-9. ~~Correo de confirmación de cuenta en spam~~: resuelto el 20 dic. Matías: "todo llega a bandeja ya".
-   Antes: (Matías probó en producción el 20 dic; el de cambio de contraseña llega a
-   la bandeja). Mismo remitente y SMTP, así que se cambió la plantilla: el 20 dic, con su "arregla la plantilla", "Confirm sign
-   up" pasó de "Confirm your email address" sin nombre del producto a "Confirm your Routero account", con el mismo formato que
-   la de contraseña y la línea "si no fuiste tú, ignora este correo". Después, a pedido suyo, con identidad: logo (ícono de la app en `app.routerodispatch.com/iconos/icono-192.png`), colores de la marca y contacto (nombre, correo de soporte, teléfono, web; los mismos de `venta/config.json`). El mismo diseño en las 6 plantillas de Auth (confirmar, invitar, enlace de entrada, cambio de correo, contraseña y código de reconfirmación), con "Routero" en cada asunto. Texto completo en los archivos del proyecto, `correo/` (no en el repo: regla 9).
+9. ~~Account confirmation email in spam~~: solved on Dec 20. Matías: "todo llega a bandeja ya". Before: (Matías tested in
+   production on Dec 20; the password change one reaches the inbox). Same sender and SMTP, so the template was changed: on Dec 20,
+   with his "arregla la plantilla", "Confirm sign up" went from "Confirm your email address" without the product name to "Confirm
+   your Routero account", with the same format as the password one and the line "if it wasn't you, ignore this email". Then, at
+   his request, with identity: logo (the app icon at `app.routerodispatch.com/iconos/icono-192.png`), brand colors and contact
+   (name, support email, phone, website; the same as in `venta/config.json`). The same design in the 6 Auth templates (confirm,
+   invite, sign-in link, email change, password and reconfirmation code), with "Routero" in each subject. Full text in the project
+   files, `correo/` (not in the repo: rule 9).
 
-10. ~~Search Console~~: Matías verificó el dominio el 20 dic (registro TXT en Cloudflare; no borrarlo). Sitemap enviado y aceptado el mismo día (Google descubrió 40 páginas). P19 espera 4 a 6 semanas de datos (hasta fines de enero 2027).
-11. ~~Cero con raya~~: hecho el 20 dic (Routero Mono, ver S4 punto 7).
+10. ~~Search Console~~: Matías verified the domain on Dec 20 (TXT record in Cloudflare; don't delete it). Sitemap submitted and
+    accepted the same day (Google discovered 40 pages). P19 waits for 4 to 6 weeks of data (until the end of January 2027).
+11. ~~Slashed zero~~: done on Dec 20 (Routero Mono, see S4 point 7).
 12. **Production on Free pauses after 7 days of low activity** (batch 2, B1). Option: move the organization to Pro (US$25/month,
     no pausing, 250 GB egress, spend cap on by default). If you do: Supabase → organization → Billing → Pro, and **leave the
     Spend Cap on**. While it stays on Free no bill is possible; the risk is the app switching off.
@@ -288,14 +296,14 @@ una vez al mes o cuando se instale algo.
     Google access, the legal texts and the return links in the native app all have to be handled. One work session plus tests.
     Recommendation: not now; revisit when a customer asks.
 
-## Descartado y por qué
+## Discarded and why
 
-- P4: de las 30, ninguna. Nombres sin verificar de un audio; lo que sí existe se pisa con `agent-skills`, las skills de marketing
-  verificadas el 19 dic o con nuestros propios scripts. Revisar solo si aparece un hueco concreto.
-- P5 ECC: el plugin entero contradice la limpieza; sus hooks son código que corre solo. Lo único que nos servía era el chequeo de
-  secretos y quedó hecho en el repo, sin dependencias.
-- P16 OTP: no hay código de verificación en ningún flujo. Se vuelve a mirar solo si Matías decide un segundo factor.
-- P17 botones sociales: no hay redes. Si Matías crea perfiles, entra como detalle de S4, nunca sesión propia.
+- P4: of the 30, none. Unverified names from an audio; what does exist overlaps `agent-skills`, the marketing skills verified on
+  Dec 19, or our own scripts. Review only if a concrete gap shows up.
+- P5 ECC: the whole plugin contradicts the cleanup; its hooks are code that runs on its own. The only thing useful to us was the
+  secret check and it was done in the repo, with no dependencies.
+- P16 OTP: there is no verification code in any flow. It is looked at again only if Matías decides on a second factor.
+- P17 social buttons: there are no social networks. If Matías creates profiles, it comes in as an S4 detail, never its own session.
 - Batch 2: BLA (public repo, nothing to obfuscate), a standalone showreel (the finish goes into the launch video), a brand moment
   on the site (no JS on purpose, and mobile is the limit), 20 of the 23 micro-interactions (reason for each in "Second batch").
-- P20 en su forma completa: acuerdo, brief, reporte mensual y menú de paquetes son de freelance, no de una suscripción.
+- P20 in its full form: agreement, brief, monthly report and package menu are freelance pieces, not a subscription's.

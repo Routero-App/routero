@@ -1,232 +1,235 @@
-# Arquitectura de Routero
+# Routero's architecture
 
-Cómo está armado el repositorio hoy (documento base **ARCHITECTURE**; índice de los documentos base en
-[`../AGENTS.md`](../AGENTS.md)). Para trabajar en él, empiece por [`CONTRIBUTING.md`](CONTRIBUTING.md); para el detalle del código de la
-app, [`../app/README.md`](../app/README.md). Producto: [`PRD.md`](PRD.md). Base de datos: [`DATABASE.md`](DATABASE.md).
+How the repository is built today (base document **ARCHITECTURE**; index of the base documents in [`../AGENTS.md`](../AGENTS.md)).
+To work on it, start with [`CONTRIBUTING.md`](CONTRIBUTING.md); for the details of the app's code,
+[`../app/README.md`](../app/README.md). Product: [`PRD.md`](PRD.md). Database: [`DATABASE.md`](DATABASE.md).
 
-## 1. En una frase
+## 1. In one sentence
 
-La app es **un esqueleto de página que renderiza Next.js y un runtime de JavaScript clásico que dibuja todas las pantallas**. No es
-una aplicación React: React corre al armar el sitio y no llega al navegador.
+The app is **a page skeleton that Next.js renders and a classic JavaScript runtime that draws every screen**. It is not a React
+application: React runs when the site is built and never reaches the browser.
 
-## 2. Mapa
+## 2. Map
 
-| Carpeta                       | Qué es                                                                                     |
+| Folder                        | What it is                                                                                 |
 | ----------------------------- | ------------------------------------------------------------------------------------------ |
-| `app/`                        | La app web y su envoltorio nativo (`app/native-app/`, Capacitor)                           |
-| `venta/`                      | La web de venta: HTML y CSS estáticos, sin JavaScript en el navegador                      |
-| `supabase/`                   | El esquema (`migrations/`), las Edge Functions (`functions/`) y las pruebas SQL (`tests/`) |
-| `docs/`                       | Documentos de todo el proyecto                                                             |
-| `herramientas/build-pages.js` | Shim temporal para Cloudflare Pages ([`DEPLOYMENT.md`](DEPLOYMENT.md), sección 6)          |
+| `app/`                        | The web app and its native wrapper (`app/native-app/`, Capacitor)                          |
+| `venta/`                      | The sales website: static HTML and CSS, with no JavaScript in the browser                  |
+| `supabase/`                   | The schema (`migrations/`), the Edge Functions (`functions/`) and the SQL tests (`tests/`) |
+| `docs/`                       | Documents for the whole project                                                            |
+| `herramientas/build-pages.js` | A temporary shim for Cloudflare Pages ([`DEPLOYMENT.md`](DEPLOYMENT.md), section 6)        |
 
-## 3. Esqueleto y runtime
+## 3. Skeleton and runtime
 
-### El esqueleto (`app/src/`)
+### The skeleton (`app/src/`)
 
-- `src/pages/_document.tsx` escribe la página entera: el `<head>`, la pantalla de arranque, los contenedores vacíos (`#splash`,
-  `#cargando`, `#app`, `#capa-modales`, `#toasts`) y una etiqueta `<script src>` por cada archivo del runtime.
-- `src/shell/scripts.ts` es la lista de esos archivos **en orden de carga**. `src/shell/AppShell.tsx` (barra lateral, encabezado,
-  barra inferior) y `src/shell/Splash.tsx` (pantalla de arranque) guardan el marcado del esqueleto.
-- `src/pages/index.tsx` es la ruta `/`. No dibuja nada y declara `unstable_runtimeJS: false`: la página exportada no lleva el
-  runtime de React ni ningún script de Next.
-- `src/pages/_app.tsx` solo pone la etiqueta `viewport`.
-- `src/types/lp.d.ts` declara los nombres globales que comparten el esqueleto y el runtime (`window.LP`, `window.ROUTERO`
-  y los interruptores de las pruebas).
-- `src/legal/` no es parte de la página: es la fuente de los documentos legales (sección 8). Next no la publica; la usa el
-  generador al armar.
+- `src/pages/_document.tsx` writes the whole page: the `<head>`, the boot screen, the empty containers (`#splash`, `#cargando`,
+  `#app`, `#capa-modales`, `#toasts`) and one `<script src>` tag for each runtime file.
+- `src/shell/scripts.ts` is the list of those files **in load order**. `src/shell/AppShell.tsx` (sidebar, header, bottom bar) and
+  `src/shell/Splash.tsx` (boot screen) hold the skeleton's markup.
+- `src/pages/index.tsx` is the `/` route. It draws nothing and declares `unstable_runtimeJS: false`: the exported page carries
+  neither the React runtime nor any Next script.
+- `src/pages/_app.tsx` only sets the `viewport` tag.
+- `src/types/lp.d.ts` declares the global names that the skeleton and the runtime share (`window.LP`, `window.ROUTERO` and the
+  test switches).
+- `src/legal/` is not part of the page: it is the source of the legal documents (section 8). Next does not publish it; the
+  generator uses it at build time.
 
-Todo `src/` está en TypeScript estricto (`tsconfig.json`). `npm run typecheck` lo comprueba (`next typegen && tsc --noEmit`) y
-`next build` también: un error de tipos detiene el build. `tests/test_shell.js` vigila la lista de scripts: que existan, que no
-se repitan, que el orden sea el esperado, que la página exportada los cargue así y que el service worker los precargue.
+All of `src/` is strict TypeScript (`tsconfig.json`). `npm run typecheck` checks it (`next typegen && tsc --noEmit`) and so does
+`next build`: a type error stops the build. `tests/test_shell.js` watches the script list: that the files exist, that none repeats,
+that the order is the expected one, that the exported page loads them that way and that the service worker precaches them.
 
-`next.config.mjs` usa `output: "export"`: `next build` deja en `app/out/` un `index.html` y una copia de todo `app/public/`.
+`next.config.mjs` uses `output: "export"`: `next build` leaves an `index.html` and a copy of all of `app/public/` in `app/out/`.
 
-### El runtime (`app/public/`)
+### The runtime (`app/public/`)
 
-- `public/js/`: unos 53 scripts clásicos (no módulos; la lista exacta es `src/shell/scripts.ts`) que comparten un solo objeto global, `LP` (`LP.util`, `LP.datos`, `LP.ui`,
-  `LP.recibo`, `LP.pantallas.*`…). Se sirven tal como están escritos; no pasan por React ni por un empaquetador al desarrollar.
-- El **orden de carga es parte del contrato**: cada archivo usa lo que definieron los anteriores (utilidades → semilla → datos →
-  recibos → interfaz → pantallas → arranque).
-- Cada pantalla se registra como `LP.pantallas.<nombre>` y se abre con una ruta de hash (`#/pos`, `#/clientes/nuevo`). No hay
-  rutas de servidor.
-- `public/css/` (5 hojas), `public/iconos/`, `public/sw.js`, `public/manifest.webmanifest` y `public/legal/` completan lo que se
-  sirve.
-- Tres archivos de `public/js/` son generados y no se editan a mano: `00-seed-data.js` (semilla neutra),
-  `00-template-data.js` (de `data/plantillas/*.json`) y `09-legal-documents.js` (de `legal/*.md`).
+- `public/js/`: about 53 classic scripts (not modules; the exact list is `src/shell/scripts.ts`) that share a single global
+  object, `LP` (`LP.util`, `LP.datos`, `LP.ui`, `LP.recibo`, `LP.pantallas.*`…). They are served as written; they don't go through
+  React or a bundler during development.
+- The **load order is part of the contract**: each file uses what the earlier ones defined (utilities → seed → data → receipts →
+  interface → screens → boot).
+- Each screen registers itself as `LP.pantallas.<name>` and opens with a hash route (`#/pos`, `#/clientes/nuevo`). There are no
+  server routes.
+- `public/css/` (5 stylesheets), `public/iconos/`, `public/sw.js`, `public/manifest.webmanifest` and `public/legal/` complete what
+  is served.
+- Three files in `public/js/` are generated and not edited by hand: `00-seed-data.js` (neutral seed), `00-template-data.js` (from
+  `data/plantillas/*.json`) and `09-legal-documents.js` (from `legal/*.md`).
 
-### Tipos en el runtime (gradual)
+Identifiers, file names and comments in the code are English (translated on Dec 21 2026); the names under `LP` that are still
+Spanish, the DOM ids and classes, stored data keys and routes are kept on purpose (see [`GLOSSARY_ES_EN.md`](GLOSSARY_ES_EN.md)).
 
-El runtime sigue siendo JavaScript: no se compila y los archivos se sirven como están escritos. Lo que hay es una comprobación de
-tipos sobre los módulos que ya se anotaron con JSDoc, sin tocar su código:
+### Types in the runtime (gradual)
 
-- `tsconfig.runtime.json` lista esos archivos uno por uno (`include`). Hoy son los módulos hoja: `02-util.js`, `03-i18n.js`,
-  `i18n/en.js`, `i18n/es.js` y `receipt.js`. Cada uno empieza con `// @ts-check`.
-- `npm run typecheck:runtime` (`tsc -p tsconfig.runtime.json`) los comprueba contra ES2019 y el DOM: avisa de un método que no
-  existe, de una API posterior a ES2019, de una clave repetida en un diccionario, de un parámetro sin tipo o de un tipo que no
-  cuadra con su JSDoc.
-- `src/types/lp.d.ts` declara los nombres globales (`LP` es `any` a propósito: describirlo entero sería describir todo el
-  runtime) y `src/types/runtime.d.ts`, lo que solo necesita el runtime.
+The runtime is still JavaScript: it is not compiled and the files are served as written. What exists is a type check over the
+modules that have already been annotated with JSDoc, without touching their code:
 
-Para sumar un archivo a la lista: [`CONTRIBUTING.md`](CONTRIBUTING.md), sección 10.
+- `tsconfig.runtime.json` lists those files one by one (`include`). Today they are the leaf modules: `02-util.js`, `03-i18n.js`,
+  `i18n/en.js`, `i18n/es.js` and `receipt.js`. Each one starts with `// @ts-check`.
+- `npm run typecheck:runtime` (`tsc -p tsconfig.runtime.json`) checks them against ES2019 and the DOM: it warns about a method that
+  doesn't exist, an API newer than ES2019, a repeated key in a dictionary, a parameter without a type or a type that doesn't match
+  its JSDoc.
+- `src/types/lp.d.ts` declares the global names (`LP` is `any` on purpose: describing all of it would mean describing the whole
+  runtime) and `src/types/runtime.d.ts`, what only the runtime needs.
 
-### Qué no hacer
+To add a file to the list: [`CONTRIBUTING.md`](CONTRIBUTING.md), section 10.
 
-No reescribir pantallas en React, no convertir los scripts en módulos ES y no cambiar el orden de carga. Los identificadores,
-clases y atributos `data-*` del DOM los usan las pruebas y el propio runtime.
+### What not to do
 
-## 4. Flujo de datos
+Don't rewrite screens in React, don't turn the scripts into ES modules and don't change the load order. The DOM's ids, classes and
+`data-*` attributes are used by the tests and by the runtime itself.
 
-La web es **solo en línea**. La capa de datos es `LP.datos` (`public/js/01-store.js`): una copia **en memoria** de la empresa
-elegida. Nada de la empresa se guarda en el dispositivo (ni IndexedDB ni localStorage); la sesión de Auth y las preferencias sin
-sesión viven en `sessionStorage` de la pestaña (`02-preferences.js`). El dinero va siempre en centavos enteros.
+## 4. Data flow
 
-| Modo    | Cuándo                                                    | Dónde viven los datos                                                   |
-| ------- | --------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Local   | `node build.js` sin variables: inicio de sesión apagado   | Semilla neutra en memoria; se pierde al recargar (pruebas y desarrollo) |
-| Routero | Build con `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY` | En Supabase; el dispositivo solo tiene la copia en memoria              |
+The web app is **online only**. The data layer is `LP.datos` (`public/js/01-store.js`): an **in-memory** copy of the chosen
+company. Nothing of the company is stored on the device (no IndexedDB, no localStorage); the Auth session and the preferences
+without a session live in the tab's `sessionStorage` (`02-preferences.js`). Money always goes in whole cents.
 
-En modo Routero (`15-login.js` y `04-entity-sync.js`):
+| Mode    | When                                                           | Where the data lives                                             |
+| ------- | -------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Local   | `node build.js` without variables: sign-in switched off        | A neutral seed in memory; lost on reload (tests and development) |
+| Routero | A build with `ROUTERO_SUPABASE_URL` and `ROUTERO_SUPABASE_KEY` | In Supabase; the device only has the in-memory copy              |
 
-1. Al elegir empresa el almacén nace vacío y se llena del servidor: primera lectura compacta (`routero_sync_compacto`,
-   `public/js/COMPACT_SYNC.md`) y luego por cursor (`routero_cambios_desde`).
-2. Cada escritura se envía **en el momento** como una operación con identificador propio a `routero_aplicar` o a la función de
-   esa acción (`routero_venta_confirmar`, `routero_abono_registrar`…). Los reintentos usan el mismo identificador, así que el
-   servidor no aplica nada dos veces (`routero_private.operaciones_aplicadas`).
-3. Los cambios de otros llegan por **evento**: una sola suscripción de Realtime a `routero_senal` (solo la revisión, nunca los
-   datos), la vuelta a la pestaña, la reconexión o la acción de la persona. No hay sondeo (regla 10 de `AGENTS.md`).
-4. La seguridad real está en el servidor (RLS de solo lectura + funciones; ver [`SECURITY.md`](SECURITY.md)). El cliente solo oculta
-   lo que no se puede hacer.
+In Routero mode (`15-login.js` and `04-entity-sync.js`):
 
-La URL y la clave de Supabase **no están en el repositorio**: `herramientas/env-config.js` las lee de variables de entorno al
-armar y rechaza claves secretas.
+1. When a company is chosen the store starts empty and fills from the server: a first compact read (`routero_sync_compacto`,
+   `public/js/COMPACT_SYNC.md`) and then by cursor (`routero_cambios_desde`).
+2. Every write is sent **right away** as an operation with its own identifier to `routero_aplicar` or to that action's function
+   (`routero_venta_confirmar`, `routero_abono_registrar`…). Retries use the same identifier, so the server never applies anything
+   twice (`routero_private.operaciones_aplicadas`).
+3. Other people's changes arrive by **event**: a single Realtime subscription to `routero_senal` (only the revision, never the
+   data), returning to the tab, reconnecting or the person's own action. There is no polling (rule 10 of `AGENTS.md`).
+4. The real security is on the server (read-only RLS + functions; see [`SECURITY.md`](SECURITY.md)). The client only hides what
+   cannot be done.
 
-### Servicios externos
+The Supabase URL and key are **not in the repository**: `herramientas/env-config.js` reads them from environment variables at
+build time and refuses secret keys.
 
-| Servicio         | Para qué                                                       | Desde dónde                                           |
-| ---------------- | -------------------------------------------------------------- | ----------------------------------------------------- |
-| Supabase         | Auth, PostgreSQL, Storage (fotos), Realtime, Edge Functions    | Navegador (clave publishable) y Edge Functions        |
-| Stripe           | Checkout, portal de facturación, webhook (cobro apagado)       | Solo Edge Functions (`supabase/functions/`)           |
-| Cloudflare Pages | Hospeda la app y la web de venta; DNS de `routerodispatch.com` | Build desde GitHub ([`DEPLOYMENT.md`](DEPLOYMENT.md)) |
-| Codemagic        | Compila las apps iOS/Android                                   | `codemagic.yaml`                                      |
-| GitHub Actions   | CI (`.github/workflows/pruebas.yml`)                           | —                                                     |
+### External services
 
-No hay analítica, CDN, fuentes externas ni otro servicio en el código.
+| Service          | What for                                                           | From where                                           |
+| ---------------- | ------------------------------------------------------------------ | ---------------------------------------------------- |
+| Supabase         | Auth, PostgreSQL, Storage (photos), Realtime, Edge Functions       | Browser (publishable key) and Edge Functions         |
+| Stripe           | Checkout, billing portal, webhook (billing switched off)           | Edge Functions only (`supabase/functions/`)          |
+| Cloudflare Pages | Hosts the app and the sales website; DNS for `routerodispatch.com` | Build from GitHub ([`DEPLOYMENT.md`](DEPLOYMENT.md)) |
+| Codemagic        | Builds the iOS/Android apps                                        | `codemagic.yaml`                                     |
+| GitHub Actions   | CI (`.github/workflows/pruebas.yml`)                               | —                                                    |
+
+There is no analytics, CDN, external fonts or any other service in the code.
 
 ## 5. Build
 
-| Paso                            | Comando (desde `app/`)             | Resultado                                                                                                                           |
-| ------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Fuentes generadas y exportación | `node herramientas/render-next.js` | Regenera las plantillas y los legales, corre `next build` y deja `out/` (sin minificar)                                             |
-| Sitio compilado                 | `node build.js`                    | Corre el paso anterior y escribe `dist/index.html` (un solo archivo, para abrir sin servidor) y `dist/sitio/`                       |
-| Publicación                     | `node herramientas/build-pages.js` | `build.js` con `ROUTERO_PUBLICO=1` (exige las variables y la semilla neutra), escribe `dist/sitio/_headers` y verifica lo publicado |
+| Step                         | Command (from `app/`)              | Result                                                                                                                                          |
+| ---------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Generated sources and export | `node herramientas/render-next.js` | Regenerates the templates and the legal texts, runs `next build` and leaves `out/` (not minified)                                               |
+| Compiled site                | `node build.js`                    | Runs the previous step and writes `dist/index.html` (a single file, to open without a server) and `dist/sitio/`                                 |
+| Publishing                   | `node herramientas/build-pages.js` | `build.js` with `ROUTERO_PUBLICO=1` (it requires the variables and the neutral seed), writes `dist/sitio/_headers` and checks what is published |
 
-`build.js` no tiene listas fijas: lee `out/index.html`. Cada grupo de `<script src>` seguidos se convierte en un archivo minificado
-y cada grupo de hojas de estilo en otro, con la huella de su contenido en el nombre (`js/app.<huella>.js`, `css/app.<huella>.css`).
-Cada script se minifica por separado con esbuild y luego se concatenan en el orden original; no hay empaquetado ni se renombran
-los nombres globales.
+`build.js` has no fixed lists: it reads `out/index.html`. Each group of consecutive `<script src>` tags becomes one minified file
+and each group of stylesheets another, with the hash of its content in the name (`js/app.<hash>.js`, `css/app.<hash>.css`). Each
+script is minified on its own with esbuild and then they are concatenated in the original order; there is no bundling and global
+names are not renamed.
 
-esbuild es obligatorio: además de minificar, compila la fuente de los documentos legales, que es el primer paso del build. Sin él
-(`npm ci` lo instala) el build se detiene con un mensaje que lo dice.
+esbuild is required: besides minifying, it compiles the source of the legal documents, which is the first step of the build.
+Without it (`npm ci` installs it) the build stops with a message that says so.
 
-El build de publicación falla, y Cloudflare no publica, si `verify-published-site.js` encuentra claves, archivos internos,
-datos de una empresa real, scripts en línea o un `_headers` distinto de la fuente.
+The publishing build fails, and Cloudflare does not publish, if `verify-published-site.js` finds keys, internal files, data from a
+real company, inline scripts or a `_headers` different from the source.
 
 ## 6. Service worker
 
-`public/sw.js` precarga los archivos de la app (lista `ARCHIVOS`) y responde **primero desde la red** y, si falla, desde la copia
-guardada: la app abre más rápido y muestra su pantalla aunque se caiga la conexión, pero **sin servidor no hay datos** (la web es
-solo en línea, sección 4). `99-boot.js` lo registra solo por http o https (no en la app nativa) y, cuando una versión nueva del service worker toma el
-control, **nunca recarga la página por su cuenta**: muestra un aviso fijo con el botón "Recargar" y la página se recarga solo
-si la persona lo toca (una venta a medias no se pierde).
+`public/sw.js` precaches the app's files (the `ARCHIVOS` list) and answers **from the network first** and, if that fails, from
+the saved copy: the app opens faster and shows its screen even if the connection drops, but **without the server there is no data**
+(the web app is online only, section 4). `99-boot.js` registers it only over http or https (not in the native app) and, when a new
+version of the service worker takes control, it **never reloads the page on its own**: it shows a fixed notice with a "Reload"
+button and the page reloads only if the person taps it (a half-finished sale is not lost).
 
-- En `out/` vale la lista `ARCHIVOS` escrita a mano en `public/sw.js`.
-- En `dist/sitio/`, `build.js` reemplaza esa lista por la de los archivos que emite y añade a `VERSION` la huella del build. No
-  hay que subir la versión a mano para que los dispositivos se actualicen (el comentario de cabecera de `sw.js` que pide cambiarla
-  a mano es viejo).
-- `dist/index.html` (archivo único) y la app nativa no llevan service worker.
+- In `out/` the `ARCHIVOS` list written by hand in `public/sw.js` applies.
+- In `dist/sitio/`, `build.js` replaces that list with the files it emits and adds the build hash to `VERSION`. The version does
+  not need to be bumped by hand for devices to update (the header comment in `sw.js` that asks to change it by hand is old).
+- `dist/index.html` (single file) and the native app carry no service worker.
 
-## 7. Seguridad de contenido (CSP)
+## 7. Content security (CSP)
 
-La única fuente de las cabeceras de la app es `app/herramientas/headers.js`; el build de publicación las escribe en
-`dist/sitio/_headers`. La política es estricta:
+The only source of the app's headers is `app/herramientas/headers.js`; the publishing build writes them to `dist/sitio/_headers`.
+The policy is strict:
 
-- `script-src 'self'`: sin scripts en línea y sin `unsafe-eval`. Por eso el esqueleto no tiene ningún `<script>` con código dentro
-  y la pantalla de arranque vive en su propio archivo (`js/00-splash.js`).
-- `connect-src` e `img-src` nombran exactamente el proyecto de Supabase configurado, sin comodines.
-- `style-src` sí permite `unsafe-inline`; el motivo está explicado en el propio archivo.
-- No hay CDN ni recursos de otros servidores. El cliente de Supabase está copiado en `public/js/vendor/supabase.js`.
+- `script-src 'self'`: no inline scripts and no `unsafe-eval`. That is why the skeleton has no `<script>` with code inside and the
+  boot screen lives in its own file (`js/00-splash.js`).
+- `connect-src` and `img-src` name exactly the configured Supabase project, with no wildcards.
+- `style-src` does allow `unsafe-inline`; the reason is explained in the file itself.
+- There is no CDN and no resources from other servers. The Supabase client is copied into `public/js/vendor/supabase.js`.
 
-La app nativa no recibe cabeceras: lleva la misma política en una etiqueta `<meta>` (`native-app/scripts/csp-meta.js`). La web de
-venta tiene su propia política, más estricta (`script-src 'none'`), en `venta/build.js`.
+The native app gets no headers: it carries the same policy in a `<meta>` tag (`native-app/scripts/csp-meta.js`). The sales website
+has its own, stricter policy (`script-src 'none'`), in `venta/build.js`.
 
-## 8. Documentos legales
+## 8. Legal documents
 
-Los textos son `app/legal/*.md` (inglés y español en el mismo archivo) y `app/legal/config.json`. El código que los convierte
-está en TypeScript, en `app/src/legal/`:
+The texts are `app/legal/*.md` (English and Spanish in the same file) and `app/legal/config.json`. The code that converts them is
+TypeScript, in `app/src/legal/`:
 
-- `documents.ts` lee los textos y la configuración, rellena los marcadores (`{{operador}}`…), calcula la huella SHA-256 de cada
-  texto y lo convierte a HTML. Es el modelo tipado: `DocumentoLegal`, `ConfigLegal`, `TipoLegal`.
-- `render.tsx` arma la página de cada documento. El cuerpo (navegación, texto y pie con la huella) es un componente de React que
-  se convierte en HTML al armar; React no llega al navegador.
+- `documents.ts` reads the texts and the configuration, fills the placeholders (`{{operador}}`…), computes the SHA-256 hash of each
+  text and converts it to HTML. It is the typed model: `DocumentoLegal`, `ConfigLegal`, `TipoLegal`.
+- `render.tsx` builds each document's page. The body (navigation, text and the footer with the hash) is a React component that is
+  turned into HTML at build time; React does not reach the browser.
 
-`herramientas/generate-legal.js` compila esos archivos con esbuild, en memoria, y escribe en cada build:
+`herramientas/generate-legal.js` compiles those files with esbuild, in memory, and writes on every build:
 
-- `public/legal/terminos.html`, `privacidad.html`, `cookies.html` y `reembolsos.html`, páginas estáticas sin scripts que la app
-  enlaza y el service worker precarga;
-- `public/legal/eliminar-cuenta.html`, la página de borrado de cuenta (componente `src/legal/deleteAccount.tsx`), que carga su
-  propio script (`public/legal/eliminar-cuenta.js`);
-- `public/js/09-legal-documents.js`, con el texto exacto y su huella SHA-256, que es lo que la app muestra y registra al aceptar;
-- `legal/manifest.json`, con las huellas.
+- `public/legal/terminos.html`, `privacidad.html`, `cookies.html` and `reembolsos.html`, static pages without scripts that the app
+  links to and the service worker precaches;
+- `public/legal/eliminar-cuenta.html`, the account deletion page (component `src/legal/deleteAccount.tsx`), which loads its own
+  script (`public/legal/eliminar-cuenta.js`);
+- `public/js/09-legal-documents.js`, with the exact text and its SHA-256 hash, which is what the app shows and records on
+  acceptance;
+- `legal/manifest.json`, with the hashes.
 
-Las páginas `.html` NO están en Git (`app/.gitignore`): la fuente es TypeScript y se generan en cada build y antes de `npm run dev`.
-`09-legal-documents.js` y `manifest.json` sí están en Git. `tests/test_legal_pages.js` comprueba que esos dos coincidan byte a
-byte con lo que calcula el generador, que ninguna página `.html` vuelva a Git, que las páginas legales sigan sin scripts, que la
-página de borrado conserve lo que usa su script y que la huella publicada sea la del texto.
+The `.html` pages are NOT in Git (`app/.gitignore`): the source is TypeScript and they are generated on every build and before
+`npm run dev`. `09-legal-documents.js` and `manifest.json` are in Git. `tests/test_legal_pages.js` checks that those two match
+byte for byte what the generator computes, that no `.html` page comes back into Git, that the legal pages stay without scripts,
+that the deletion page keeps what its script uses and that the published hash is the text's.
 
-La huella se calcula sobre el texto: cambiar una coma cambia el documento que el usuario aceptó. La web de venta convierte los
-mismos `.md` en sus páginas (`venta/src/site/legal.ts` los lee como datos tipados; los componentes los muestran).
+The hash is computed over the text: changing a comma changes the document the user accepted. The sales website turns the same
+`.md` files into its pages (`venta/src/site/legal.ts` reads them as typed data; the components show them).
 
-Las páginas no son rutas de Next (`src/pages/legal/...`) a propósito: Next escribe otro HTML (con `<head>`, `<body>` y
-`<div id="__next">`) y las páginas publicadas dejarían de ser idénticas. La prueba de esa opción está en
-[`modernization/REPORT.md`](modernization/REPORT.md), fase 5.
+The pages are not Next routes (`src/pages/legal/...`) on purpose: Next writes different HTML (with `<head>`, `<body>` and
+`<div id="__next">`) and the published pages would no longer be identical. The test of that option is in
+[`modernization/REPORT.md`](modernization/REPORT.md), phase 5.
 
-## 9. Web de venta (`venta/`)
+## 9. Sales website (`venta/`)
 
-Next.js se usa solo como generador. Cada página es un componente de React en TypeScript (`src/site/`: `frame.tsx`,
-`pages.tsx`, `experience.tsx`, `pieces.tsx`); los datos (configuración, textos de `i18n/`, contenido de `contenido/`, planes y
-documentos legales) los lee `src/site/data.ts`, que Node carga sin compilar. `src/pages/` renderiza esos componentes y deja una
-copia de referencia de cada página en `.next/referencia/`; `build.js` convierte `out/` en la carpeta publicada (`dist/`), comprueba
-que cada página coincida byte a byte con su referencia, minifica y escribe el CSS con huella, el mapa del sitio y `_headers`. En el
-código fuente no hay HTML escrito como texto (salvo el doctype y los comentarios `email_off` de `src/site/wrapper.ts`, que React
-no puede escribir). Ninguna página lleva JavaScript.
+Next.js is used only as a generator. Each page is a React component in TypeScript (`src/site/`: `frame.tsx`, `pages.tsx`,
+`experience.tsx`, `pieces.tsx`); the data (configuration, texts from `i18n/`, content from `content/`, plans and legal documents)
+is read by `src/site/data.ts`, which Node loads without compiling. `src/pages/` renders those components and leaves a reference
+copy of each page in `.next/referencia/`; `build.js` turns `out/` into the published folder (`dist/`), checks that each page matches
+its reference byte for byte, minifies and writes the hashed CSS, the sitemap and `_headers`. There is no HTML written as text in the
+source code (except the doctype and the `email_off` comments in `src/site/wrapper.ts`, which React cannot write). No page carries
+JavaScript.
 
-## 10. App nativa (`app/native-app/`)
+## 10. Native app (`app/native-app/`)
 
-Un envoltorio Capacitor para Android e iOS. `scripts/prepare-web.js` corre el build de publicación y copia `dist/sitio` a `www/`
-sin el service worker. Los proyectos nativos se generan; no están en Git. Las compilaciones se hacen en Codemagic
+A Capacitor wrapper for Android and iOS. `scripts/prepare-web.js` runs the publishing build and copies `dist/sitio` to `www/`
+without the service worker. The native projects are generated; they are not in Git. The builds are done in Codemagic
 (`codemagic.yaml`).
 
-## 11. Pruebas
+## 11. Tests
 
-El mapa completo está en [`TESTING.md`](TESTING.md). En resumen: pruebas de Node que cargan los archivos reales del runtime,
-recorridos de navegador con Playwright y Chrome (con Supabase simulado), pruebas SQL en un PostgreSQL desechable, y verificadores
-de lo que se publica.
+The full map is in [`TESTING.md`](TESTING.md). In short: Node tests that load the real runtime files, browser walkthroughs with
+Playwright and Chrome (with a simulated Supabase), SQL tests on a disposable PostgreSQL, and checkers for what is published.
 
-## 12. Despliegue
+## 12. Deployment
 
-`test` y `prod` son las dos únicas ramas. Cloudflare Pages arma cada push: `test` en su vista previa fija y `prod` en
-`app.routerodispatch.com` y `routerodispatch.com`. Solo Matías decide publicar (`git push origin test:prod`). Detalle:
-[`DEPLOYMENT.md`](DEPLOYMENT.md) y [`DOMAIN.md`](DOMAIN.md).
+`test` and `prod` are the only two branches. Cloudflare Pages builds every push: `test` on its fixed preview and `prod` on
+`app.routerodispatch.com` and `routerodispatch.com`. Only Matías decides to publish (`git push origin test:prod`). Details:
+[`DEPLOYMENT.md`](DEPLOYMENT.md) and [`DOMAIN.md`](DOMAIN.md).
 
-## 13. Decisiones tomadas (no reabrir sin preguntar a Matías)
+## 13. Decisions taken (don't reopen them without asking Matías)
 
-- El runtime es JavaScript clásico con un global `LP`; no se reescribe en React ni en módulos ES (sección 3).
-- Next.js solo como generador estático (`output: "export"`, sin JavaScript de React en el navegador).
-- Web solo en línea; nada de la empresa en el dispositivo. Trabajo sin conexión, solo en las apps nativas y más adelante.
-- Supabase es el back end entero; no hay servidor propio. Escrituras solo por funciones del servidor, lecturas con RLS.
-- Sin HTML en el código fuente (regla 9) y sin sondeos, alternativas de respaldo ni compatibilidad hacia atrás (regla 10).
-- Sin CDN, analítica ni recursos de otros servidores; CSP estricta.
-- La web de venta no lleva JavaScript.
-- Pagos solo en la web, con Stripe Checkout; las apps nativas no muestran precios ni compras.
-- Dos ramas, `test` y `prod`; sin ramas nuevas.
-- Dinero en centavos enteros en todas las capas.
+- The runtime is classic JavaScript with a global `LP`; it is not rewritten in React or as ES modules (section 3).
+- Next.js only as a static generator (`output: "export"`, no React JavaScript in the browser).
+- The web app is online only; nothing of the company on the device. Offline work, only in the native apps and later on.
+- Supabase is the whole back end; there is no server of our own. Writes only through server functions, reads with RLS.
+- No HTML in the source code (rule 9) and no polling, fallbacks or backwards compatibility (rule 10).
+- No CDN, analytics or resources from other servers; strict CSP.
+- The sales website carries no JavaScript.
+- Payments only on the web, with Stripe Checkout; the native apps show no prices or purchases.
+- Two branches, `test` and `prod`; no new branches.
+- Money in whole cents in every layer.

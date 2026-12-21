@@ -1,150 +1,150 @@
-# Guía para trabajar en Routero
+# Guide to working on Routero
 
-Para quien entra al proyecto (Luis). La guía larga del código es [`README.md`](../app/README.md); esto es lo mínimo para arrancar.
+For whoever joins the project (Luis). The long guide to the code is [`README.md`](../app/README.md); this is the minimum to get
+started.
 
-## 1. Qué hay aquí
+## 1. What is here
 
-- **La app**: un esqueleto de página que renderiza Next.js y un runtime de JavaScript clásico que dibuja todas las pantallas (sin framework en el navegador, un solo objeto global `LP`). Guarda en el dispositivo (IndexedDB) y sincroniza con Supabase. La versión está en `app/public/js/99-boot.js` (`LP.VERSION`). Cómo encajan las piezas: [`ARCHITECTURE.md`](ARCHITECTURE.md).
-- **Publicada** en Cloudflare Pages (https://app.routerodispatch.com), que la arma sola desde `prod` con `node herramientas/build-pages.js app` (ver [`DEPLOYMENT.md`](DEPLOYMENT.md)); ese build necesita las variables `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY` (ver el [`README.md`](../README.md) de la raíz).
-- **Supabase del piloto** (`dmvcnhnuklhkujtlykjv`): proyecto de UNA empresa, ya sin uso por el código de este repositorio. **No se toca.**
-- **Supabase de pruebas** (`routero-pruebas`, ref `fixeyuiplrixbinauwlg`): para el esquema multiempresa. Está conectado a este repositorio.
-- **Diseño multiempresa** (ChatGPT): el esquema en `supabase/migrations/` y sus pruebas SQL en `supabase/tests/`. Tareas y decisiones: tabla "Routero — Tasks" y bitácora de Notion.
+- **The app**: a page skeleton that Next.js renders and a classic JavaScript runtime that draws every screen (no framework in the browser, a single global object `LP`). It stores on the device (IndexedDB) and syncs with Supabase. The version is in `app/public/js/99-boot.js` (`LP.VERSION`). How the pieces fit: [`ARCHITECTURE.md`](ARCHITECTURE.md).
+- **Published** on Cloudflare Pages (https://app.routerodispatch.com), which builds it on its own from `prod` with `node herramientas/build-pages.js app` (see [`DEPLOYMENT.md`](DEPLOYMENT.md)); that build needs the `ROUTERO_SUPABASE_URL` and `ROUTERO_SUPABASE_KEY` variables (see the root [`README.md`](../README.md)).
+- **The pilot's Supabase** (`dmvcnhnuklhkujtlykjv`): a project for ONE company, no longer used by the code in this repository. **It is not touched.**
+- **The test Supabase** (`routero-pruebas`, ref `fixeyuiplrixbinauwlg`): for the multi-company schema. It is connected to this repository.
+- **Multi-company design** (ChatGPT): the schema in `supabase/migrations/` and its SQL tests in `supabase/tests/`. Tasks and decisions: the "Routero — Tasks" table and the Notion log.
 
-## 2. Correrla en tu computadora
+## 2. Running it on your computer
 
-Necesitas Node 22+ (y para las pruebas de navegador: Google Chrome; Playwright viene con `npm ci`).
+You need Node 22+ (and for the browser tests: Google Chrome; Playwright comes with `npm ci`).
 
 ```bash
 git clone https://github.com/VBonsai7/routero && cd routero
 npm ci --prefix app      # next + react (page shell) and esbuild (legal generator + minifies the published files)
-node app/build.js        # renderiza la página con Next (app/out/) y arma app/dist/index.html (un archivo) y app/dist/sitio/
-(cd app && npm run dev)  # vista previa local con `next dev`
+node app/build.js        # renders the page with Next (app/out/) and builds app/dist/index.html (one file) and app/dist/sitio/
+(cd app && npm run dev)  # local preview with `next dev`
 ```
 
-- Para ver la app sin sincronización: abre `app/dist/index.html` con doble clic.
-- En el repositorio no hay URL ni clave de Supabase (`app/public/js/routero-config.js` no lleva valores) y un `node app/build.js` normal deja el inicio de sesión apagado. Para probar el inicio de sesión de Routero, exporta `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY` (la clave _publishable_ del proyecto de pruebas) antes de armar, o copia `.env.example` (raíz del repositorio) a `app/.env` (ignorado por git) y arma con `ROUTERO_ENV_FILE=1`; la sincronización exige HTTPS, o `http://localhost` sirviendo `app/dist/sitio/`.
+- To see the app without sync: open `app/dist/index.html` with a double click.
+- There is no Supabase URL or key in the repository (`app/public/js/routero-config.js` carries no values) and a normal `node app/build.js` leaves sign-in switched off. To try Routero's sign-in, export `ROUTERO_SUPABASE_URL` and `ROUTERO_SUPABASE_KEY` (the _publishable_ key of the test project) before building, or copy `.env.example` (repository root) to `app/.env` (ignored by git) and build with `ROUTERO_ENV_FILE=1`; sync requires HTTPS, or `http://localhost` serving `app/dist/sitio/`.
 
-## 3. Pruebas (las mismas que corre GitHub en cada push a `test` y `prod`)
+## 3. Tests (the same ones GitHub runs on every push to `test` and `prod`)
 
-Qué protege cada suite y cuánto tarda: [`TESTING.md`](TESTING.md).
+What each suite protects and how long it takes: [`TESTING.md`](TESTING.md).
 
 ```bash
-node app/tests/run.js                   # lógica, recibos, sync, permisos, plantillas…
-(cd app && npm run typecheck && npm run format:check)   # tipos del esqueleto de Next y formato de todo el repositorio
-(cd app && npm run typecheck:runtime)        # tipos de los módulos del runtime ya anotados con JSDoc (sección 10)
-node venta/tests/run.js                 # web de venta
-PGURL=postgres://postgres:CLAVE@localhost:5432 bash supabase/tests/sql.sh   # SQL en un PostgreSQL DESECHABLE
-node app/tests/e2e.mts index dist        # recorrido completo en Chrome
-node app/tests/e2e_login.mts && node app/tests/e2e_profiles.mts   # login, perfiles y botones por permiso (Supabase simulado)
-node app/tests/test_build.mts          # armado + sitio sin internet
+node app/tests/run.js                   # logic, receipts, sync, permissions, templates…
+(cd app && npm run typecheck && npm run format:check)   # types of the Next skeleton and format of the whole repository
+(cd app && npm run typecheck:runtime)   # types of the runtime modules already annotated with JSDoc (section 10)
+node venta/tests/run.js                 # sales website
+PGURL=postgres://postgres:PASSWORD@localhost:5432 bash supabase/tests/sql.sh   # SQL on a DISPOSABLE PostgreSQL
+node app/tests/e2e.mts index dist       # full walkthrough in Chrome
+node app/tests/e2e_login.mts && node app/tests/e2e_profiles.mts   # login, profiles and buttons per permission (simulated Supabase)
+node app/tests/test_build.mts           # build + site without internet
 ```
 
-`supabase/tests/sql.sh` crea y borra sus propias bases. Nunca le pases la URL de un Supabase real. Cada base se arma con TODOS los archivos de `supabase/migrations/` en orden de nombre (el esquema consolidado y luego cada migración nueva); las pruebas Node `*_pg.js` hacen lo mismo.
+`supabase/tests/sql.sh` creates and drops its own databases. Never pass it the URL of a real Supabase. Each database is built with ALL the files in `supabase/migrations/` in name order (the consolidated schema and then each new migration); the `*_pg.js` Node tests do the same.
 
-## 4. Cómo trabajar sin pisarnos
+## 4. How to work without stepping on each other
 
-Solo hay dos ramas: **`prod`** (lo publicado) y **`test`** (donde todos trabajamos). **No se abren pull requests** por cada cambio.
+There are only two branches: **`prod`** (what is published) and **`test`** (where we all work). **No pull requests are opened** for each change.
 
-1. Antes de empezar: `git checkout test && git pull --rebase`.
-2. Trabaja y haz commits directo en `test`. Antes de subir: `node app/tests/run.js` en verde, y `git pull --rebase` otra vez para traer lo de los demás.
-3. `git push`. Cloudflare Pages publica `test` en su dirección fija de vista previa (**https://test.routero-wws.pages.dev**) para probarlo en el iPad.
-4. Nunca se sube directo a `prod`. Cuando Matías decide publicar: `node herramientas/before-publishing.js` y después `git push origin test:prod` (lo hace Matías, o Claude con su autorización; pasos en [`DEPLOYMENT.md`](DEPLOYMENT.md) §7). Se publica sola en app.routerodispatch.com.
-5. Base de datos: cada cambio es un archivo **nuevo**, con número posterior a `20261125000500`, en `supabase/migrations/` (nunca editar uno ya aplicado; `20261125000500_routero_esquema.sql` es el esquema consolidado de las 40 migraciones anteriores). Se aplica en **routero-pruebas** al llegar a `test`, y en **routero-produccion** en el mismo momento en que se publica `prod`.
-6. Claves: ni la URL ni la clave _publishable_ de Supabase van en el repositorio: se leen de las variables `ROUTERO_SUPABASE_URL` y `ROUTERO_SUPABASE_KEY` al armar. Nada de `service_role`, contraseñas ni OAuth de Google en el repositorio.
-7. Deja una entrada corta en la bitácora de Notion ("Bitácora Claude ↔ ChatGPT – La Popular") con lo que hiciste.
+1. Before starting: `git checkout test && git pull --rebase`.
+2. Work and commit straight to `test`. Before pushing: `node app/tests/run.js` green, and `git pull --rebase` again to bring in the others' work.
+3. `git push`. Cloudflare Pages publishes `test` at its fixed preview address (**https://test.routero-wws.pages.dev**) to try it on the iPad.
+4. Nothing is ever pushed straight to `prod`. When Matías decides to publish: `node herramientas/before-publishing.js` and then `git push origin test:prod` (done by Matías, or by Claude with his authorization; steps in [`DEPLOYMENT.md`](DEPLOYMENT.md) §7). It publishes itself on app.routerodispatch.com.
+5. Database: each change is a **new** file, with a number after `20261125000500`, in `supabase/migrations/` (never edit one already applied; `20261125000500_routero_esquema.sql` is the consolidated schema of the 40 earlier migrations). It is applied on **routero-pruebas** when it reaches `test`, and on **routero-produccion** at the same moment `prod` is published.
+6. Keys: neither the URL nor the _publishable_ Supabase key goes in the repository: they are read from the `ROUTERO_SUPABASE_URL` and `ROUTERO_SUPABASE_KEY` variables at build time. No `service_role`, passwords or Google OAuth in the repository.
+7. Leave a short entry in the Notion log ("Bitácora Claude ↔ ChatGPT – La Popular") with what you did.
 
-## 5. Mapa rápido del código (rutas dentro de `app/`)
+## 5. Quick map of the code (paths inside `app/`)
 
-`app/` es un proyecto Next.js (Pages Router, exportación estática): `src/pages/_document.tsx` es el esqueleto HTML (el antiguo `index.html`), `src/pages/index.tsx` es la ruta `/`, `src/shell/` guarda el marcado exacto y el orden de carga de los scripts. Todo el código de la app (JavaScript clásico que comparte el global `LP`, sin cambios) vive en `public/` y se sirve tal cual: **las rutas `js/…`, `css/…`, `iconos/…` y `sw.js` de la tabla de abajo están en `app/public/`**. `app/out/` es la exportación estática de Next (sin minificar; las pruebas de modo `index` abren `app/out/index.html`, que `node herramientas/render-next.js` regenera).
+`app/` is a Next.js project (Pages Router, static export): `src/pages/_document.tsx` is the HTML skeleton (the old `index.html`), `src/pages/index.tsx` is the `/` route, `src/shell/` holds the exact markup and the load order of the scripts. All of the app's code (classic JavaScript that shares the global `LP`, unchanged) lives in `public/` and is served as is: **the `js/…`, `css/…`, `iconos/…` and `sw.js` paths in the table below are in `app/public/`**. `app/out/` is Next's static export (not minified; the `index` mode tests open `app/out/index.html`, which `node herramientas/render-next.js` regenerates).
 
-| Archivo                                      | Qué hace                                                                                                                                                                                                                                                          |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `js/00-seed-data.js`                         | Configuración inicial (semilla NEUTRA; las pruebas usan una empresa inventada, `app/tests/test-data/`, que nunca se publica)                                                                                                                                      |
-| `js/01-store.js`                             | Datos: IndexedDB, cálculos de venta (centavos), pagos, inventario, numeración                                                                                                                                                                                     |
-| `js/07-photos.js`                            | Fotos de referencia de productos: validación segura, miniaturas, visor y reducción de fotos propias. Las fotos de una empresa son datos suyos (las de la empresa de prueba: `app/tests/test-data/datos-empresas/`)                                                |
-| `js/10-app.js`                               | Arranque de la interfaz, menú y rutas (`#/pantalla`)                                                                                                                                                                                                              |
-| `js/11-common.js`                            | Piezas compartidas: modales, buscadores, firma                                                                                                                                                                                                                    |
-| `js/2x-*.js`                                 | Una pantalla por archivo: inicio, punto de venta, ventas, clientes, catálogo, inventario, entregas, pagos, configuración, importar                                                                                                                                |
-| `js/receipt.js` · `js/12-printing.js`        | Recibos térmicos 3″/4″ y Star PassPRNT                                                                                                                                                                                                                            |
-| `js/12-system-printing.js`                   | System printing (second print method, per-device setting): `window.print()` on the web, AirPrint / Android printing through `@capgo/capacitor-printer` in the native app; 58 mm / 80 mm / Letter                                                                  |
-| `css/app.css` · `css/settings.css`           | Estilos (colores en las variables de arriba de `app.css`)                                                                                                                                                                                                         |
-| `js/06-permissions.js` · `js/16-profiles.js` | Perfiles y permisos: catálogo de permisos (el MISMO que el servidor), perfil de la sesión, alcance de ventas; y la pantalla Configuración → Equipo → Perfiles                                                                                                     |
-| `js/28-fields.js`                            | Campos personalizados de clientes y productos (`LP.campos`): editor en Configuración, formularios con validación, detalle, columnas de CSV e importación por etiqueta. Definición en `config.personalizacion.campos`; valores en `registro.campos` por id estable |
-| `js/29-traer-piloto.js`                      | Traer los datos del piloto (base IndexedDB "lapopular" o respaldo .json) a una empresa de Routero: ids deterministas (UUID v5), idempotente, por lotes, sin tocar el piloto. Las ventas y cobros solo se descargan                                                |
-| `supabase/migrations/`                       | El esquema completo en UN archivo, que **mezcla dos cosas** (ver el aviso de abajo): el esquema del piloto y el de Routero                                                                                                                                        |
-| `supabase/tests/`                            | Pruebas SQL del esquema (empresas, membresías, invitaciones, RLS…), con `sql.sh`                                                                                                                                                                                  |
+| File                                         | What it does                                                                                                                                                                                                                        |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `js/00-seed-data.js`                         | Initial configuration (a NEUTRAL seed; the tests use a made-up company, `app/tests/test-data/`, which is never published)                                                                                                           |
+| `js/01-store.js`                             | Data: IndexedDB, sale math (cents), payments, inventory, numbering                                                                                                                                                                  |
+| `js/07-photos.js`                            | Reference photos of products: safe validation, thumbnails, viewer and shrinking of one's own photos. A company's photos are its data (the test company's: `app/tests/test-data/datos-empresas/`)                                    |
+| `js/10-app.js`                               | Interface boot, menu and routes (`#/screen`)                                                                                                                                                                                        |
+| `js/11-common.js`                            | Shared pieces: modals, search boxes, signature                                                                                                                                                                                      |
+| `js/2x-*.js`                                 | One screen per file: home, point of sale, sales, customers, catalog, inventory, deliveries, payments, settings, import                                                                                                              |
+| `js/receipt.js` · `js/12-printing.js`        | 3″/4″ thermal receipts and Star PassPRNT                                                                                                                                                                                            |
+| `js/12-system-printing.js`                   | System printing (second print method, per-device setting): `window.print()` on the web, AirPrint / Android printing through `@capgo/capacitor-printer` in the native app; 58 mm / 80 mm / Letter                                    |
+| `css/app.css` · `css/settings.css`           | Styles (colors in the variables at the top of `app.css`)                                                                                                                                                                            |
+| `js/06-permissions.js` · `js/16-profiles.js` | Profiles and permissions: permission catalog (the SAME as the server's), the session's profile, sales scope; and the Settings → Team → Profiles screen                                                                              |
+| `js/28-fields.js`                            | Custom fields for customers and products (`LP.campos`): editor in Settings, forms with validation, detail, CSV columns and import by label. Definition in `config.personalizacion.campos`; values in `registro.campos` by stable id |
+| `js/29-traer-piloto.js`                      | Bringing the pilot's data (IndexedDB database "lapopular" or a .json backup) into a Routero company: deterministic ids (UUID v5), idempotent, in batches, without touching the pilot. Sales and payments are only downloaded        |
+| `supabase/migrations/`                       | The complete schema in ONE file, which **mixes two things** (see the notice below): the pilot's schema and Routero's                                                                                                                |
+| `supabase/tests/`                            | SQL tests of the schema (companies, memberships, invitations, RLS…), with `sql.sh`                                                                                                                                                  |
 
-## 6. Tu parte: por dónde empezar
+## 6. Your part: where to start
 
-- **Login y roles.** Hoy cada iPad entra con un usuario de prueba (`prueba1@routero.app`, `prueba2@routero.app`) registrado como miembro de una empresa. El acceso va por `public.membresias` con roles (dueño, despacho, vendedor, chofer) y las políticas RLS ya filtran por empresa. El login nuevo debe leer la membresía del usuario y mostrar/ocultar pantallas según el rol.
-- **Bases de datos.** Partir de `supabase/migrations/20261125000500_routero_esquema.sql`. Lo que falta según la revisión del 14 nov: escrituras para ventas, líneas, pagos, movimientos, rutas, membresías e invitaciones (RPC transaccionales), y que cada empresa conserve al menos un dueño activo. Pruebas SQL en `supabase/tests/` que fallen si algo se cuela entre empresas.
-- **Retoques de interfaz.** La app se usa en iPad horizontal (1194×834) y teléfono (390×844). Áreas táctiles ≥ 44 px; está pensada para un usuario mayor y poco técnico: letra grande, pocos pasos. `python3 app/tests/visual/revision_visual.py` saca capturas de todas las pantallas (revisión manual, fuera de CI; hoy reporta fallos por selectores viejos: ver [`TESTING.md`](TESTING.md), sección 8).
+- **Login and roles.** Today each iPad signs in with a test user (`prueba1@routero.app`, `prueba2@routero.app`) registered as a member of a company. Access goes through `public.membresias` with roles (owner, dispatch, salesperson, driver) and the RLS policies already filter by company. The new login must read the user's membership and show/hide screens by role.
+- **Databases.** Start from `supabase/migrations/20261125000500_routero_esquema.sql`. What is missing according to the Nov 14 review: writes for sales, lines, payments, movements, routes, memberships and invitations (transactional RPCs), and that each company keeps at least one active owner. SQL tests in `supabase/tests/` that fail if anything leaks between companies.
+- **Interface touch-ups.** The app is used on a landscape iPad (1194×834) and a phone (390×844). Touch areas ≥ 44 px; it is designed for an older, non-technical user: large type, few steps. `python3 app/tests/visual/revision_visual.py` takes screenshots of every screen (manual review, outside CI; today it reports failures from old selectors: see [`TESTING.md`](TESTING.md), section 8).
 
-## 7. Aviso importante: el archivo de esquema todavía nombra al piloto
+## 7. Important notice: the schema file still names the pilot
 
-El archivo único `20261125000500_routero_esquema.sql` (las 40 migraciones anteriores `20261113…` a `20261125…`, consolidadas el 26 nov 2026) todavía crea el esquema `lp_private` y las funciones `lp_*` del piloto de una empresa (La Popular). Son historia: la migración `20261203000300_routero_sin_piloto.sql` los borra (la sincronización del piloto se eliminó del código el 3 dic 2026; `supabase/tests/test_no_pilot.sql` comprueba que no queda nada). Todo lo demás es el esquema **Routero** multiempresa (`routero_private` y las tablas/RPC `public.*`).
+The single file `20261125000500_routero_esquema.sql` (the 40 earlier migrations `20261113…` to `20261125…`, consolidated on Nov 26 2026) still creates the `lp_private` schema and the `lp_*` functions of the one-company pilot (La Popular). They are history: the migration `20261203000300_routero_sin_piloto.sql` drops them (the pilot's sync was removed from the code on Dec 3 2026; `supabase/tests/test_no_pilot.sql` checks that nothing remains). Everything else is the multi-company **Routero** schema (`routero_private` and the `public.*` tables/RPCs).
 
-**NUNCA se hace `supabase db push` (ni `db reset`, ni se pega una migración a mano) contra el proyecto del piloto.**
-El archivo de esquema y las migraciones nuevas de Routero crean el esquema `routero_private`, cambian las tablas `public.*` y borran/reemplazan funciones: en el piloto
-estropearían la sincronización que usa La Popular hoy. Si dudas de a qué proyecto apunta tu CLI, no apliques nada y pregunta.
-El esquema y las migraciones se prueban en una base desechable con `supabase/tests/sql.sh`.
+**NEVER run `supabase db push` (or `db reset`, or paste a migration by hand) against the pilot's project.**
+The schema file and Routero's new migrations create the `routero_private` schema, change the `public.*` tables and drop/replace functions: on the pilot they would break the sync that La Popular uses today. If you are not sure which project your CLI points at, apply nothing and ask.
+The schema and the migrations are tested on a disposable database with `supabase/tests/sql.sh`.
 
-## 8. Perfiles y permisos (cómo agregar un permiso nuevo)
+## 8. Profiles and permissions (how to add a new permission)
 
-Cada persona tiene un **perfil** de su empresa (tabla `perfiles`): una lista de permisos, un alcance de ventas (`propias_dia`,
-`propias`, `todas`) y una pantalla inicial. La seguridad real está en el servidor (`routero_private.puede(empresa, permiso)` en las
-políticas RLS y en las funciones RPC); el cliente solo oculta lo que no se puede hacer.
+Each person has a **profile** of their company (table `perfiles`): a list of permissions, a sales scope (`propias_dia`,
+`propias`, `todas`) and a start screen. The real security is on the server (`routero_private.puede(empresa, permiso)` in the RLS
+policies and in the RPC functions); the client only hides what cannot be done.
 
-Para agregar un permiso: (1) una migración NUEVA que lo inserte en `routero_private.permisos_catalogo` y lo exija donde corresponda;
-(2) agregarlo a `CATALOGO` en `js/06-permissions.js` (misma clave, mismo orden: `app/tests/test_profiles.js` falla si se desalinean);
-(3) ocultar en la pantalla el botón o la ruta con `LP.permisos.puede("clave")`; (4) una prueba que falle sin el cambio.
-Nunca se decide por el nombre del rol ni por el nombre del vendedor: las ventas se filtran por la PERSONA que las creó (`creada_por`).
+To add a permission: (1) a NEW migration that inserts it into `routero_private.permisos_catalogo` and requires it where it belongs;
+(2) add it to `CATALOG` in `js/06-permissions.js` (same key, same order: `app/tests/test_profiles.js` fails if they drift apart);
+(3) hide the button or the route on the screen with `LP.permisos.puede("key")`; (4) a test that fails without the change.
+It is never decided by the role's name or by the salesperson's name: sales are filtered by the PERSON who created them
+(`creada_por`).
 
-## 9. Formato del código
+## 9. Code format
 
-El formato lo pone **Prettier** (versión exacta en `app/package.json` y `venta/package.json`; reglas en `.prettierrc` de la raíz: 2
-espacios, comillas dobles, punto y coma, 120 columnas). No se discute el estilo a mano.
+**Prettier** sets the format (exact version in `app/package.json` and `venta/package.json`; rules in the root `.prettierrc`: 2
+spaces, double quotes, semicolons, 120 columns). Style is not argued by hand.
 
 ```bash
-cd app && npm run format          # formatea todo el repositorio
-cd app && npm run format:check    # solo comprueba (sale con error si algo no está formateado)
-cd venta && npm run format        # lo mismo, solo para venta/
+cd app && npm run format          # formats the whole repository
+cd app && npm run format:check    # only checks (exits with an error if something is not formatted)
+cd venta && npm run format        # the same, only for venta/
 ```
 
-Qué **no** toca Prettier (`.prettierignore`, con el motivo de cada grupo): los archivos generados, el código de terceros, los
-textos legales (`app/legal/*.md`: su huella SHA-256 es lo que acepta el usuario), `supabase/`, `privado/`, `docs/archive/`, el HTML
-y el CSS de la web de venta (el nombre con que se publica es una huella de la fuente).
+What Prettier does **not** touch (`.prettierignore`, with the reason for each group): generated files, third-party code, the legal
+texts (`app/legal/*.md`: their SHA-256 hash is what the user accepts), `supabase/`, `privado/`, `docs/archive/`, the sales
+website's HTML and CSS (the name it is published under is a hash of the source).
 
-Dos casos llevan un comentario `prettier-ignore` y hay que respetarlo:
+Two cases carry a `prettier-ignore` comment and it must be respected:
 
-- **Tablas de colores del CSS** (las reglas que declaran `--acento`, `--fondo`…). Prettier pasa los colores hexadecimales a
-  minúsculas, y el valor de una propiedad personalizada lo puede leer JavaScript tal cual (`tests/e2e_brand.mts` comprueba
-  `--acento`). Al añadir una tabla de colores nueva, póngale `/* prettier-ignore */` encima.
-- **Las constantes de SHA-1 en `public/js/29-traer-piloto.js`.** Con los dígitos en minúsculas el código hace lo mismo, pero esbuild
-  elige otros nombres cortos para las variables y el archivo publicado deja de ser idéntico.
+- **The CSS color tables** (the rules that declare `--acento`, `--fondo`…). Prettier lowercases hexadecimal colors, and JavaScript
+  can read a custom property's value as is (`tests/e2e_brand.mts` checks `--acento`). When adding a new color table, put
+  `/* prettier-ignore */` above it.
+- **The SHA-1 constants in `public/js/29-traer-piloto.js`.** With lowercase digits the code does the same, but esbuild picks other
+  short names for the variables and the published file is no longer identical.
 
-Un cambio de formato va siempre en su propio commit, sin cambios de lógica. Los commits que solo formatean están listados en
-`.git-blame-ignore-revs` para que `git blame` los salte (`git config blame.ignoreRevsFile .git-blame-ignore-revs`; GitHub lo hace
-solo).
+A format change always goes in its own commit, with no logic changes. The commits that only format are listed in
+`.git-blame-ignore-revs` so that `git blame` skips them (`git config blame.ignoreRevsFile .git-blame-ignore-revs`; GitHub does it
+on its own).
 
-## 10. Tipos en el runtime (JSDoc)
+## 10. Types in the runtime (JSDoc)
 
-El runtime (`app/public/js`) es JavaScript clásico y así se queda. Los módulos que ya tienen tipos los llevan en comentarios JSDoc
-y se comprueban con `npm run typecheck:runtime` (desde `app/`). La lista está en `app/tsconfig.runtime.json`.
+The runtime (`app/public/js`) is classic JavaScript and it stays that way. The modules that already have types carry them in JSDoc
+comments and are checked with `npm run typecheck:runtime` (from `app/`). The list is in `app/tsconfig.runtime.json`.
 
-Para sumar un archivo:
+To add a file:
 
-1. Añádalo a `include` en `tsconfig.runtime.json` y póngale `// @ts-check` en la primera línea.
-2. Corra `npm run typecheck:runtime` y resuelva lo que salga **solo con comentarios**: `@param`, `@returns`, `@type`, `@typedef`.
-   La comprobación exige un tipo en cada parámetro (`noImplicitAny`).
-   Si un aviso solo se quita cambiando código, no lo cambie en el mismo commit: use `// @ts-expect-error` con el motivo, o deje el
-   archivo fuera.
-3. Compruebe que lo publicado no cambió: `node build.js` debe dar los mismos nombres con huella en `dist/sitio/js/` que antes.
-4. Corra `node tests/run.js`.
+1. Add it to `include` in `tsconfig.runtime.json` and put `// @ts-check` on its first line.
+2. Run `npm run typecheck:runtime` and solve what comes up **with comments only**: `@param`, `@returns`, `@type`, `@typedef`. The
+   check requires a type on every parameter (`noImplicitAny`). If a warning only goes away by changing code, don't change it in the
+   same commit: use `// @ts-expect-error` with the reason, or leave the file out.
+3. Check that what is published did not change: `node build.js` must give the same hashed names in `dist/sitio/js/` as before.
+4. Run `node tests/run.js`.
 
-Los tipos tienen que decir la verdad: mire qué reciben de verdad las funciones (quién las llama, qué les pasan las pruebas) antes
-de escribir `{number}`. `LP` es `any` a propósito (`src/types/lp.d.ts`), así que TypeScript no avisa si un tipo está mal respecto
-a quien lo usa desde otro archivo.
+Types have to tell the truth: look at what the functions really receive (who calls them, what the tests pass them) before writing
+`{number}`. `LP` is `any` on purpose (`src/types/lp.d.ts`), so TypeScript does not warn if a type is wrong for a caller in another
+file.
 
 ## 11. No HTML in the source (rule 9 of [`AGENTS.md`](../AGENTS.md))
 

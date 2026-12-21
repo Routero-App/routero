@@ -359,7 +359,10 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   await pg.locator("#li-cats [data-cat='']").click();
   await pg.locator("#li-agrupar").click();
   await pg.waitForTimeout(200);
+  // grouped without a search shows every product, never an empty list (tester, Dec 18)
   assert.ok((await pg.locator("#pos-resultados .renglon-var").count()) === 0);
+  assert.ok((await pg.locator("#pos-resultados .tarjeta-producto").count()) >= 1);
+  paso("Agrupar por producto sin buscar: la lista muestra los productos");
   await pg.fill("#pos-q", "coca cola");
   await pg.waitForTimeout(300);
   assert.ok((await pg.locator("#pos-resultados .tarjeta-producto").count()) >= 1);

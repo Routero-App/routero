@@ -347,7 +347,7 @@ LP.lista = (function () {
   /* ---------- componente ---------- */
   /**
    * montar(el, op)  op = { ctx, clienteId, especiales, verInactivos, q, idQ, placeholder, ayudaVacio, vacioNuevo ({icono, titulo, texto, accion} for the first-use empty state),
-   *   mostrarSinBuscar (en vista agrupada), alElegir({producto, variante}), alElegirProducto(p), href(x),
+   *   alElegir({producto, variante}), alElegirProducto(p), href(x),
    *   htmlProducto(p, vars), hrefProducto, mostrarSoda }
    * Devuelve { pintar, preferencias }.
    */
@@ -506,11 +506,6 @@ LP.lista = (function () {
     function pintar() {
       var t0 = Date.now();
       var r = filas(pr, est.q, op);
-      var sinBuscar = !est.q && !pr.cat && !pr.esp;
-      if (pr.agrupar && op.mostrarSinBuscar === false && sinBuscar) {
-        res.innerHTML = "";
-        return;
-      }
       var items, total, unidad;
       if (pr.agrupar) {
         var vistos = {},

@@ -692,7 +692,6 @@
       idQ: "pos-q",
       placeholder: LP.t("pos.1k") + " " + voc("producto") + LP.t("pos.1l"),
       clienteId: b.clienteId,
-      mostrarSinBuscar: false,
       vista: LP.pers.vistaPos().vista,
       mostrar: {
         foto: LP.pers.vistaPos().foto,

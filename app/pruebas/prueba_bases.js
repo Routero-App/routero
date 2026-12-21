@@ -88,6 +88,9 @@ function mundo(extra) {
         puedeCobrar: function () {
           return true;
         },
+        puede: function () {
+          return true;
+        },
       },
       datos: {
         config: function () {

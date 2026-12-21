@@ -366,7 +366,10 @@
     if (e === "entregado" && v.entrega.firma)
       botones +=
         '<button type="button" class="btn btn-chico" data-a="ver-firma">' + LP.t("ent.ver_firma") + "</button>";
-    if (!modoChofer && e === "no_entregado")
+    // moving a stop (truck, day, order) rewrites the route, which only ruta:editar may save: a driver who moved it saw "Moved to
+    // Truck 1" and the stop came back after a reload (tester, Dec 20). Without it, only the map stays.
+    var editaRuta = LP.permisos.puede("ruta:editar");
+    if (!modoChofer && editaRuta && e === "no_entregado")
       botones += '<button type="button" class="btn btn-chico btn-azul" data-a="reponer">' + LP.t("ent.n") + "</button>";
     var nombre = "#" + esc(v.ticket) + ui.provisional(v.ticketProvisional) + " · " + esc(LP.t.val(v.cliente.nombre));
     return (
@@ -440,10 +443,10 @@
         : "") +
       "</div></div>" +
       '<div class="grupo-botones mt-s">' +
-      (modoChofer ? mapa : "") +
+      (modoChofer || !editaRuta ? mapa : "") +
       botones +
       "</div>" +
-      (modoChofer
+      (modoChofer || !editaRuta
         ? ""
         : '<div class="fila mt-s"><button type="button" class="btn-icono" data-a="subir" aria-label="' +
           esc(LP.t("ent.q")) +

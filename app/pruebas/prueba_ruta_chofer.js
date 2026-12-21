@@ -61,6 +61,9 @@ function mundo() {
         puedeCobrar: function () {
           return m.cobrar !== false;
         },
+        puede: function () {
+          return true;
+        },
       },
       datos: {
         config: function () {

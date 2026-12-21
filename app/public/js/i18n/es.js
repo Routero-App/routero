@@ -154,6 +154,7 @@ LP.i18n.registrar("es", "Español", {
   "alm.11": "El monto aplicado al ticket #",
   "alm.12": "es mayor que su saldo.",
   "alm.13": "Su perfil no puede cobrar el ticket #",
+  "alm.rutaSinPermiso": "Solo quien puede editar rutas puede pasar esta entrega a otro camión, día o lugar.",
   "alm.sinCredito": "El monto es mayor que lo que debe en estos tickets. Routero aún no guarda saldo a favor.",
   "alm.14": "El monto es mayor que lo que debe. Confirme que quede a favor del cliente.",
   "alm.15": "No mezcle en un mismo cobro tickets de prueba con tickets reales.",

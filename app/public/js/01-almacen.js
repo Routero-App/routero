@@ -1424,6 +1424,8 @@ LP.datos = (function () {
     var moverA =
       (cambios.fecha && cambios.fecha !== v.entrega.fecha) ||
       (cambios.camionId !== undefined && cambios.camionId !== v.entrega.camionId);
+    // in Routero a stop's truck and day are part of the route, which only ruta:editar saves (a driver's move stayed local)
+    if (moverA && modoRoutero() && v.enRoutero && !permiso("ruta:editar")) throw new Error(LP.t("alm.rutaSinPermiso"));
     var rutaAntes = { fecha: v.entrega.fecha, camionId: v.entrega.camionId };
     Object.keys(cambios).forEach(function (k) {
       v.entrega[k] = cambios[k];
@@ -1439,6 +1441,7 @@ LP.datos = (function () {
   function moverParada(ventaId, dir) {
     var v = venta(ventaId);
     if (!v || !v.entrega) return;
+    if (modoRoutero() && v.enRoutero && !permiso("ruta:editar")) throw new Error(LP.t("alm.rutaSinPermiso"));
     var lista = paradas(v.entrega.fecha, v.entrega.camionId);
     var i = lista.indexOf(v),
       j = i + dir;

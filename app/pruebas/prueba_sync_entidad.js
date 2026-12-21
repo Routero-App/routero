@@ -1813,6 +1813,28 @@ prueba(
       "ni el catálogo de Routero"
     );
     assert.ok(c.D.paradas(fecha, CAM).length === 2, "la ruta de hoy se arma completa");
+    // the driver can't move a stop: the route is saved only with ruta:editar, so the move would stay on the device and come back
+    // after a reload (tester, Dec 20). Nothing changes and nothing is queued.
+    var colaAntes = ops(c).length;
+    // this harness has no 06-permisos.js: the driver template (no ruta:editar) is given here, as LP.permisos does in the app
+    c.LP.permisos = {
+      puede: function (x) {
+        return x !== "ruta:editar";
+      },
+    };
+    assert.throws(function () {
+      c.D.actualizarEntrega(v1.venta.id, { camionId: "" });
+    }, /editar rutas|edit routes/);
+    assert.throws(function () {
+      c.D.actualizarEntrega(v1.venta.id, { fecha: "2030-01-02" });
+    }, /editar rutas|edit routes/);
+    assert.throws(function () {
+      c.D.moverParada(v1.venta.id, 1);
+    }, /editar rutas|edit routes/);
+    assert.equal(c.D.venta(v1.venta.id).entrega.camionId, CAM);
+    assert.equal(c.D.venta(v1.venta.id).entrega.fecha, fecha);
+    assert.equal(ops(c).length, colaAntes);
+    delete c.LP.permisos;
     // el chofer marca una entrega y cobra el saldo: viaja y vuelve sin duplicar
     var png =
       "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLttAAAAABJRU5ErkJggg==";

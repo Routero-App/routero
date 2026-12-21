@@ -151,6 +151,7 @@ LP.i18n.registrar("en", "English", {
   "alm.11": "The amount applied to ticket #",
   "alm.12": "is greater than its balance.",
   "alm.13": "Your role cannot collect on ticket #",
+  "alm.rutaSinPermiso": "Only someone who can edit routes can move this delivery to another truck, day or position.",
   "alm.sinCredito": "The amount is greater than what is owed on these tickets. Routero can't keep customer credit yet.",
   "alm.14": "The amount is greater than what is owed. Confirm that the extra stays as customer credit.",
   "alm.15": "Do not mix test tickets with real tickets in the same payment.",

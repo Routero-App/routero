@@ -386,9 +386,9 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   await expect(pg.locator(".var-tarjeta.resaltada")).toHaveCount(1);
   step("Catálogo: tocar un renglón abre el editor con esa presentación resaltada");
   const tFilter: number = await ev(() => {
-    LP.lista.invalidar();
+    LP.lista.invalidate();
     const t = performance.now();
-    LP.lista.filas(Object.assign(LP.lista.leerPrefs("x"), { orden: "az" }), "coca");
+    LP.lista.filas(Object.assign(LP.lista.readPrefs("x"), { orden: "az" }), "coca");
     return performance.now() - t;
   });
   assert.ok(tFilter < 100, String(tFilter));

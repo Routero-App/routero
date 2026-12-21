@@ -281,13 +281,13 @@ async function partA(nav: Browser, url: string, tmp: string): Promise<void> {
   // 5) permissions --------------------------------------------------------------------------------
   const put = (role: string) =>
     pg.evaluate((rol) => LP.permisos.poner({ rol, nombre: "Ana", empresaId: "x", usuarioId: "u" }), role);
-  assert.equal(await pg.evaluate(() => LP.fotos.puedeEditar()), true);
+  assert.equal(await pg.evaluate(() => LP.fotos.canEdit()), true);
   await put("vendedor");
-  assert.equal(await pg.evaluate(() => LP.fotos.puedeEditar()), false);
+  assert.equal(await pg.evaluate(() => LP.fotos.canEdit()), false);
   await put("despacho");
-  assert.equal(await pg.evaluate(() => LP.fotos.puedeEditar()), false);
+  assert.equal(await pg.evaluate(() => LP.fotos.canEdit()), false);
   await put("dueno");
-  assert.equal(await pg.evaluate(() => LP.fotos.puedeEditar()), true);
+  assert.equal(await pg.evaluate(() => LP.fotos.canEdit()), true);
   await put("vendedor");
   await go(pg, "catalogo");
   await pg.waitForSelector(".renglon-var .foto-mini");

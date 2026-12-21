@@ -144,7 +144,7 @@
   function panelTitle(text, helpKey) {
     return dom("div", { clase: "dash-tit-fila" }, [
       dom("h3", { texto: text }),
-      helpKey && LP.guia && LP.guia.botonPanel ? LP.guia.botonPanel(helpKey, text) : null,
+      helpKey && LP.guia && LP.guia.panelButton ? LP.guia.panelButton(helpKey, text) : null,
     ]);
   }
 
@@ -152,7 +152,7 @@
      Lógica pura y selectores derivados (exportados en LP.inicio)
      ------------------------------------------------------------------ */
   function daysBetween(a, b) {
-    return Math.round((U.deClave(b) - U.deClave(a)) / 86400000);
+    return Math.round((U.fromKey(b) - U.fromKey(a)) / 86400000);
   }
 
   function periodRange(period, today) {
@@ -164,26 +164,26 @@
       seriesFrom,
       seriesTo = today;
     if (period === "semana") {
-      since = U.sumarDias(today, -(U.diaSemana(today) - 1));
+      since = U.addDays(today, -(U.diaSemana(today) - 1));
       var longWeek = Math.max(1, daysBetween(since, today) + 1);
-      prevTo = U.sumarDias(since, -1);
-      prevFrom = U.sumarDias(prevTo, -(longWeek - 1));
-      seriesFrom = U.sumarDias(today, -6);
+      prevTo = U.addDays(since, -1);
+      prevFrom = U.addDays(prevTo, -(longWeek - 1));
+      seriesFrom = U.addDays(today, -6);
     } else if (period === "mes") {
       since = today.slice(0, 8) + "01";
       var longMonth = Math.max(1, daysBetween(since, today) + 1);
-      var prevMonthEnd = U.sumarDias(since, -1);
+      var prevMonthEnd = U.addDays(since, -1);
       var prevMonthStart = prevMonthEnd.slice(0, 8) + "01";
       prevFrom = prevMonthStart;
-      prevTo = U.sumarDias(prevMonthStart, longMonth - 1);
+      prevTo = U.addDays(prevMonthStart, longMonth - 1);
       if (prevTo > prevMonthEnd) prevTo = prevMonthEnd;
-      seriesFrom = daysBetween(since, today) > 13 ? U.sumarDias(today, -13) : since;
+      seriesFrom = daysBetween(since, today) > 13 ? U.addDays(today, -13) : since;
     } else {
       since = today;
       until = today;
-      prevFrom = U.sumarDias(today, -1);
+      prevFrom = U.addDays(today, -1);
       prevTo = prevFrom;
-      seriesFrom = U.sumarDias(today, -6);
+      seriesFrom = U.addDays(today, -6);
     }
     return {
       periodo: period === "semana" || period === "mes" ? period : "hoy",
@@ -302,7 +302,7 @@
     var salesByCustomer = {};
     visibleSales.forEach(function (v) {
       if (v.tipo !== "venta" || v.estado === "anulada") return;
-      if (U.fechaClave(v.fecha) !== today) return;
+      if (U.dateKey(v.fecha) !== today) return;
       if (!salesByCustomer[v.clienteId]) salesByCustomer[v.clienteId] = { pedidos: 0, total: 0 };
       salesByCustomer[v.clienteId].pedidos++;
       salesByCustomer[v.clienteId].total += v.total || 0;
@@ -360,14 +360,14 @@
     var map = {};
     var visible = {};
 
-    for (var d = seriesFrom; d <= seriesTo; d = U.sumarDias(d, 1)) {
+    for (var d = seriesFrom; d <= seriesTo; d = U.addDays(d, 1)) {
       map[d] = { fecha: d, ventas: 0, tickets: 0, cajas: 0, cobros: 0, cobrosN: 0 };
     }
 
     sales.forEach(function (v) {
       visible[v.id] = true;
       if (v.tipo !== "venta" || v.estado === "anulada") return;
-      var k = U.fechaClave(v.fecha);
+      var k = U.dateKey(v.fecha);
       if (!map[k]) return;
       map[k].ventas += v.total || 0;
       map[k].tickets++;
@@ -377,7 +377,7 @@
     if (seeCollections) {
       payments.forEach(function (pg) {
         if (pg.anulado) return;
-        var k = U.fechaClave(pg.fecha);
+        var k = U.dateKey(pg.fecha);
         if (!map[k]) return;
         var amount = pg.monto || 0;
         if (restricted) {
@@ -651,7 +651,7 @@
       var d = series[idx];
       state.diaActivo = d.fecha;
       read.textContent = LP.t("dash.grafDet", {
-        fecha: U.nombreDia(U.diaSemana(d.fecha)).slice(0, 3) + " " + U.fechaCorta(d.fecha),
+        fecha: U.dayName(U.diaSemana(d.fecha)).slice(0, 3) + " " + U.shortDate(d.fecha),
         ventas: U.dinero(d.ventas),
         tickets: U.plural(d.tickets, LP.t("fx.ticket"), LP.t("fx.tickets")),
         cobros: seeCollections ? U.dinero(d.cobros) : "—",
@@ -672,7 +672,7 @@
         tabindex: "0",
         role: "button",
         "aria-label":
-          U.fechaCorta(d.fecha) +
+          U.shortDate(d.fecha) +
           ": " +
           LP.t("dash.grafLeyVentas") +
           " " +
@@ -721,9 +721,7 @@
       var showLabel = series.length <= 10 || i % 2 === 0 || i === series.length - 1;
       if (showLabel) {
         var dayLbl =
-          series.length <= 7
-            ? U.nombreDia(U.diaSemana(d.fecha)).slice(0, 3) + " " + d.fecha.slice(8)
-            : d.fecha.slice(5);
+          series.length <= 7 ? U.dayName(U.diaSemana(d.fecha)).slice(0, 3) + " " + d.fecha.slice(8) : d.fecha.slice(5);
         g.appendChild(
           svgEl(
             "text",
@@ -776,7 +774,7 @@
             dom("h3", { texto: LP.t("rep.porProd") }),
             dom("p", {
               clase: "sub",
-              texto: U.fechaCorta(data.rango.desde) + " – " + U.fechaCorta(data.rango.hasta),
+              texto: U.shortDate(data.rango.desde) + " – " + U.shortDate(data.rango.hasta),
             }),
           ]),
           LP.permisos.puede("ver:reportes")
@@ -927,9 +925,9 @@
           dom("p", {
             clase: "sub",
             texto:
-              U.nombreDia(U.diaSemana(fleet.fecha)) +
+              U.dayName(U.diaSemana(fleet.fecha)) +
               " " +
-              U.fechaCorta(fleet.fecha) +
+              U.shortDate(fleet.fecha) +
               " · " +
               LP.t("dash.paradasListas", { done: fleet.entregadas, total: fleet.totalParadas }),
           }),
@@ -1014,7 +1012,7 @@
   }
 
   function contactUrl(item) {
-    var dig = U.soloDigitos(item.telefono || "");
+    var dig = U.digitsOnly(item.telefono || "");
     if (!dig) return null;
     if (item.contacto === "WhatsApp") {
       return {
@@ -1297,7 +1295,7 @@
               v.ticketProvisional ? " " : null,
               v.ticketProvisional ? badgeEl(LP.t("app.s"), "aviso") : null,
             ]),
-            dom("div", { clase: "sub", texto: U.fechaHora(v.fecha) }),
+            dom("div", { clase: "sub", texto: U.dateTime(v.fecha) }),
           ]),
           dom("div", { clase: "derecha" }, [dom("div", { clase: "negrita num", texto: U.dinero(v.total) }), stateNode]),
         ])
@@ -1362,9 +1360,9 @@
 
     ui.encabezado(
       LP.t("app.1"),
-      U.nombreDia(U.diaSemana(today)) +
+      U.dayName(U.diaSemana(today)) +
         " " +
-        U.fechaCorta(today) +
+        U.shortDate(today) +
         " · " +
         LP.voc("vendedor", { mayus: true }) +
         ": " +
@@ -1437,8 +1435,8 @@
           dom("div", {
             clase: "dash-alcance sub",
             texto:
-              U.fechaCorta(data.rango.desde) +
-              (data.rango.desde !== data.rango.hasta ? " – " + U.fechaCorta(data.rango.hasta) : "") +
+              U.shortDate(data.rango.desde) +
+              (data.rango.desde !== data.rango.hasta ? " – " + U.shortDate(data.rango.hasta) : "") +
               " · " +
               scopeTxt,
           }),
@@ -1595,10 +1593,10 @@
 
   LP.inicio = {
     rangoPeriodo: periodRange,
-    variacionPct: changePct,
+    changePct: changePct,
     resumenFlota: fleetSummary,
     agendaClientesHoy: todayCustomerAgenda,
-    calcularDashboard: computeDashboard,
+    computeDashboard: computeDashboard,
   };
 
   LP.pantallas.inicio = {

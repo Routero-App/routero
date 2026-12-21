@@ -188,13 +188,13 @@ prueba("Tramos de antigüedad en los bordes: 7→0–7, 8→8–30, 30→8–30,
   });
   nuevoCaso();
   [7, 8, 30, 31, 60, 61].forEach(function (d, i) {
-    sale(U.sumarDias(HOY, -d), { cli: "C" + i, total: 100 * (i + 1) });
+    sale(U.addDays(HOY, -d), { cli: "C" + i, total: 100 * (i + 1) });
   });
   // una con el saldo pagado, una anulada y una cotización: fuera de la cartera
-  var pagada = sale(U.sumarDias(HOY, -90), { cli: "CP", total: 5000 });
+  var pagada = sale(U.addDays(HOY, -90), { cli: "CP", total: 5000 });
   payment(HOY, 5000, "Efectivo", [{ ventaId: pagada.id, monto: 5000 }]);
-  sale(U.sumarDias(HOY, -90), { cli: "CX", total: 7000, estado: "anulada" });
-  sale(U.sumarDias(HOY, -90), { cli: "CQ", total: 9000, tipo: "cotizacion" });
+  sale(U.addDays(HOY, -90), { cli: "CX", total: 7000, estado: "anulada" });
+  sale(U.addDays(HOY, -90), { cli: "CQ", total: 9000, tipo: "cotizacion" });
   var r = R.calcular({ hoy: HOY, desde: HOY, hasta: HOY, verCartera: true });
   eq(Array.from(r.cartera.tramos), [100, 200 + 300, 400 + 500, 600]);
   assert.strictEqual(r.cartera.total, 2100);
@@ -230,8 +230,8 @@ prueba(
     assert.strictEqual(d9.cobros.total, 70);
     assert.strictEqual(d10.cobros.total, 0);
     // horario de verano: 1 nov 2026 (cambio de hora) no rompe la diferencia de días
-    assert.strictEqual(R.diasEntre("2026-10-31", "2026-11-02"), 2);
-    assert.strictEqual(R.diasEntre("2026-03-07", "2026-03-09"), 2);
+    assert.strictEqual(R.daysBetween("2026-10-31", "2026-11-02"), 2);
+    assert.strictEqual(R.daysBetween("2026-03-07", "2026-03-09"), 2);
   }
 );
 
@@ -416,11 +416,11 @@ prueba("Cobros por forma de pago: periodo, anulados fuera, orden por importe", f
   );
   assert.strictEqual(r.cobros.total, 9000);
   assert.strictEqual(r.cobros.n, 3);
-  eq(LP.reportes.filasCSV("cobros", r)[1], ["Zelle", 1, "50.00"]);
+  eq(LP.reportes.csvRows("cobros", r)[1], ["Zelle", 1, "50.00"]);
   LP.i18n.cambiar && LP.i18n.cambiar("es");
-  assert.strictEqual(LP.reportes.filasCSV("cobros", r)[2][0], "Efectivo");
+  assert.strictEqual(LP.reportes.csvRows("cobros", r)[2][0], "Efectivo");
   LP.i18n.cambiar && LP.i18n.cambiar("en");
-  assert.strictEqual(LP.reportes.filasCSV("cobros", r)[2][0], "Cash");
+  assert.strictEqual(LP.reportes.csvRows("cobros", r)[2][0], "Cash");
 });
 
 prueba(
@@ -474,7 +474,7 @@ prueba(
       ],
       "solo lo aplicado a sus ventas"
     );
-    var header = R.filasCSV("productos", r)[0];
+    var header = R.csvRows("productos", r)[0];
     assert.strictEqual(header.length, 3);
     assert(header.indexOf("Cost") < 0 && header.indexOf("Gross margin") < 0);
     // propias (todas las fechas): también la vieja; con costos:ver y ver:pagos aparecen costos y cartera (de lo suyo)
@@ -489,7 +489,7 @@ prueba(
     assert.strictEqual(r.resumen.costo, 1200);
     assert.strictEqual(r.cartera.total, 2000 - 600 + 1000);
     assert(r.clientes.length === 1 && r.vendedores.length === 1);
-    assert(R.filasCSV("productos", r)[0].indexOf("Cost") > 0);
+    assert(R.csvRows("productos", r)[0].indexOf("Cost") > 0);
     // sin ver:ventas no hay reportes; con el módulo apagado tampoco (aunque sea dueño)
     P.poner({ usuarioId: "u", empresaId: "e", perfil: { permisos: ["ver:pos"], alcance_ventas: "todas" } });
     assert.strictEqual(P.puede("ver:reportes"), false);
@@ -520,13 +520,13 @@ prueba(
     data.variantes = {};
     sale(HOY, { cli: "X", cliNombre: '=HYPERLINK("http://x")', vend: "@Ana", lineas: [["Z", 2, 1234]] });
     var r = R.calcular({ hoy: HOY, verCostos: false });
-    var csv = U.escribirCSV(R.filasCSV("clientes", r));
+    var csv = U.escribirCSV(R.csvRows("clientes", r));
     assert(csv.indexOf("'=HYPERLINK") > 0 && csv.indexOf(",=HYPERLINK") < 0, csv);
-    assert(U.escribirCSV(R.filasCSV("vendedores", r)).indexOf("'@Ana") > 0);
-    eq(R.filasCSV("dias", r)[0], ["Day", "Tickets", "Cajas", "Total"]);
-    eq(R.filasCSV("dias", r)[1], [HOY, 1, 2, "24.68"]);
-    assert.strictEqual(R.nombreCSV("dias", r), "mi-empresa-report-dias-" + HOY + "_" + HOY + ".csv");
-    eq(R.filasCSV("cartera", Object.assign({}, r, { cartera: null })), []);
+    assert(U.escribirCSV(R.csvRows("vendedores", r)).indexOf("'@Ana") > 0);
+    eq(R.csvRows("dias", r)[0], ["Day", "Tickets", "Cajas", "Total"]);
+    eq(R.csvRows("dias", r)[1], [HOY, 1, 2, "24.68"]);
+    assert.strictEqual(R.csvName("dias", r), "mi-empresa-report-dias-" + HOY + "_" + HOY + ".csv");
+    eq(R.csvRows("cartera", Object.assign({}, r, { cartera: null })), []);
   }
 );
 
@@ -536,9 +536,9 @@ prueba("Rendimiento: 5.000 ventas (3 líneas) y 2.000 cobros en una sola pasada,
   for (var k = 0; k < 40; k++) data.variantes["S" + k] = { precio: 1500 + k * 10, costo: 900 };
   var sellers = ["Ana", "Beto", "Caro", "Dani", "Eli"],
     methods = ["Efectivo", "Zelle", "Cheque", "Tarjeta"];
-  var base = U.deClave("2026-08-01").getTime();
+  var base = U.fromKey("2026-08-01").getTime();
   for (var i = 0; i < 5000; i++) {
-    var day = U.fechaClave(new Date(base + (i % 115) * 86400000));
+    var day = U.dateKey(new Date(base + (i % 115) * 86400000));
     var v = sale(day, {
       vend: sellers[i % 5],
       cli: "C" + (i % 300),

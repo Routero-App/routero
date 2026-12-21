@@ -111,7 +111,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
       "escribir #/inventario a mano debe devolverlo"
     );
     assert.ok(
-      !(await pg.evaluate(() => LP.permisos.catalogoVisible())).some((c: any) => c[0] === "ver:inventario"),
+      !(await pg.evaluate(() => LP.permisos.visibleCatalog())).some((c: any) => c[0] === "ver:inventario"),
       "la matriz de permisos no debe ofrecer lo de un módulo apagado"
     );
     assert.ok(
@@ -144,7 +144,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     await pg.screenshot({ path: path.join(CAP, `${name}-pers-cuadricula.png`) });
 
     // Driver's route: by zone and without phone (two stops in different zones, the second in the zone that goes first)
-    const vista0 = await pg.evaluate(() => LP.pers.vistaRuta());
+    const vista0 = await pg.evaluate(() => LP.pers.routeView());
     assert.ok(
       vista0["modo"] === "lista" && vista0["campos"]["telefono"] === true && vista0["campos"]["productos"] === false,
       JSON.stringify(vista0)
@@ -252,7 +252,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     const m = await ev_menu(pg);
     assert.ok(m.includes("Tiendas") && !m.includes("Inventario"), JSON.stringify(m));
     assert.equal(await pg.evaluate(() => document.documentElement.getAttribute("data-tema")), "oscuro");
-    assert.equal(await pg.evaluate(() => LP.pers.vistaPos().vista), "cuadricula");
+    assert.equal(await pg.evaluate(() => LP.pers.posView().vista), "cuadricula");
     step("Todo se mantiene al cambiar de pantalla (en modo Routero lo guarda el servidor: ver más abajo)");
 
     await open_editor(pg, "vocabulario");
@@ -263,9 +263,9 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     await pg.waitForTimeout(300);
     assert.deepEqual(await ev_menu(pg), before, JSON.stringify(await ev_menu(pg)));
     assert.equal(await pg.evaluate(() => document.documentElement.getAttribute("data-tema")), null);
-    assert.equal(await pg.evaluate(() => LP.pers.vistaPos().vista), "lista");
+    assert.equal(await pg.evaluate(() => LP.pers.posView().vista), "lista");
     assert.equal(
-      await pg.evaluate(() => JSON.stringify(LP.pers.vistaRuta())),
+      await pg.evaluate(() => JSON.stringify(LP.pers.routeView())),
       '{"modo":"lista","campos":{"direccion":true,"telefono":true,"saldo":true,"productos":false,"notas":true}}'
     );
     await hash(pg, "#/entregas/chofer");
@@ -350,7 +350,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
       };
       m_["personalizacion_version"] = 2;
     }
-    await pg.evaluate(() => LP.login.traerPersonalizacion());
+    await pg.evaluate(() => LP.login.fetchCustomization());
     await pg.waitForTimeout(500);
     assert.ok((await ev_menu(pg)).includes("Comercios"), JSON.stringify(await ev_menu(pg)));
     step("Un cambio hecho después por el dueño llega a este dispositivo al volver a la app (versión 2)");

@@ -438,7 +438,7 @@ async function run(): Promise<void> {
       );
 
       // ---- 7) system printer: the receipt is injected into the page with its <style> (no iframe, no script) and window.print() ----
-      await pg.evaluate(() => LP.impresionSistema.guardar({ metodo: "sistema", papel: "80" }));
+      await pg.evaluate(() => LP.systemPrinting.guardar({ metodo: "sistema", papel: "80" }));
       await pg.evaluate(() => {
         const w = window as any;
         w.__imp = 0;

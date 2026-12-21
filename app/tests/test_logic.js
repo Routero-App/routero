@@ -116,21 +116,21 @@ prueba(
 );
 prueba("proximoDiaHabil(): días de reparto configurables y salvaguarda", function () {
   var U = nuevoContexto().util;
-  U.setDiasReparto([1, 2, 3, 4, 5]); // solo lunes a viernes
+  U.setDeliveryDays([1, 2, 3, 4, 5]); // solo lunes a viernes
   igual(U.proximoDiaHabil("2026-11-13"), "2026-11-16"); // viernes → lunes
   igual(U.proximoDiaHabil("2026-11-14"), "2026-11-16");
-  cierto(!U.esDiaReparto("2026-11-14"));
-  cierto(U.esDiaReparto("2026-11-13"));
-  U.setDiasReparto([7, 3, 3, "6", 9, 0]); // desordenada, repetida y con basura → [3,6,7]
+  cierto(!U.isDeliveryDay("2026-11-14"));
+  cierto(U.isDeliveryDay("2026-11-13"));
+  U.setDeliveryDays([7, 3, 3, "6", 9, 0]); // desordenada, repetida y con basura → [3,6,7]
   igual(JSON.stringify(U.diasReparto()), "[3,6,7]");
   igual(U.proximoDiaHabil("2026-11-14"), "2026-11-15"); // sábado → domingo
   igual(U.proximoDiaHabil("2026-11-15"), "2026-11-18"); // domingo → miércoles
   igual(U.proximoDiaHabil("2026-11-12", [1]), "2026-11-16"); // lista explícita: solo lunes
-  U.setDiasReparto([]); // empty → Monday to Sunday (never hangs)
+  U.setDeliveryDays([]); // empty → Monday to Sunday (never hangs)
   igual(JSON.stringify(U.diasReparto()), "[1,2,3,4,5,6,7]");
   igual(U.proximoDiaHabil("2026-11-13"), "2026-11-14");
   igual(U.proximoDiaHabil("2026-11-14"), "2026-11-15");
-  U.setDiasReparto(null);
+  U.setDeliveryDays(null);
   igual(JSON.stringify(U.diasReparto()), "[1,2,3,4,5,6,7]");
   igual(U.proximoDiaHabil("2026-11-14", []), "2026-11-15");
 });
@@ -149,8 +149,8 @@ prueba("CSV: escribir y leer con comas, comillas y saltos", function () {
     ["Á", ""],
   ];
   var txt = U.escribirCSV(rows);
-  igual(U.leerCSV(txt), rows);
-  igual(U.leerCSV("a;b\n1;2"), [
+  igual(U.readCSV(txt), rows);
+  igual(U.readCSV("a;b\n1;2"), [
     ["a", "b"],
     ["1", "2"],
   ]);
@@ -159,7 +159,7 @@ prueba("CSV: escribir y leer con comas, comillas y saltos", function () {
 prueba("CSV: una celda que empieza con = + - @ no se ejecuta como fórmula (seguridad, 23 nov)", function () {
   var U = nuevoContexto().util;
   function cell(v) {
-    return U.leerCSV(U.escribirCSV([["x"], [v]]))[1][0];
+    return U.readCSV(U.escribirCSV([["x"], [v]]))[1][0];
   }
   igual(cell('=HYPERLINK("http://x.example/?"&A1,"clic")'), '\'=HYPERLINK("http://x.example/?"&A1,"clic")');
   igual(cell("+cmd|' /C calc'!A0"), "'+cmd|' /C calc'!A0");
@@ -230,8 +230,8 @@ prueba("config.diasReparto: Monday to Sunday by default, saved, and drives the d
     c.zonas = ["Norte"];
     D.guardarConfig(c);
     igual(U.proximoDiaHabil("2026-11-14"), "2026-11-15");
-    cierto(D.zonaSaleEseDia("Norte", "2026-11-15"), "la zona sale el domingo");
-    cierto(!D.zonaSaleEseDia("Norte", "2026-11-14"), "y no el sábado");
+    cierto(D.zoneLeavesThatDay("Norte", "2026-11-15"), "la zona sale el domingo");
+    cierto(!D.zoneLeavesThatDay("Norte", "2026-11-14"), "y no el sábado");
   });
 });
 
@@ -258,14 +258,14 @@ prueba("Venta: ticket 25370 → 25371, invoice, inventario y pago parcial", func
     igual(r1.pago.monto, 10000);
     igual(r1.pago.recibo, "REC-01001");
     igual(D.saldoVenta(r1.venta), r1.venta.total - 10000);
-    igual(D.estadoPago(r1.venta), "Parcial");
+    igual(D.paymentState(r1.venta), "Parcial");
     var r2 = D.registrarVenta(
       { tipo: "venta", clienteId: "CL-1001", lineas: [line(LP, coca, 1)] },
       { metodo: "Crédito", recibido: 0 }
     );
     igual(r2.venta.ticket, 25371);
     igual(r2.pago, null);
-    igual(D.estadoPago(r2.venta), "Pendiente");
+    igual(D.paymentState(r2.venta), "Pendiente");
     igual(D.config().numeracion.proximoTicket, 25372);
   });
 });
@@ -281,7 +281,7 @@ prueba("Efectivo de más: pago = total, guarda recibido y cambio", function () {
     igual(r.pago.monto, 1619);
     igual(r.pago.recibido, 2000);
     igual(r.pago.cambio, 381);
-    igual(D.estadoPago(r.venta), "Pagado");
+    igual(D.paymentState(r.venta), "Pagado");
   });
 });
 prueba("Cotización: COT-0001, sin ticket, sin inventario ni saldo", function () {
@@ -347,7 +347,7 @@ prueba("Pagos: se aplican a los tickets más viejos primero; no excede sin 'a fa
       { metodo: "Crédito" }
     ).venta;
     igual(D.saldoCliente("CL-1002"), 15000);
-    var dist = D.distribuirPago("CL-1002", 12000);
+    var dist = D.distributePayment("CL-1002", 12000);
     igual(
       dist.aplicaciones.map(function (x) {
         return [x.ticket, x.monto];
@@ -364,7 +364,7 @@ prueba("Pagos: se aplican a los tickets más viejos primero; no excede sin 'a fa
     igual(p.recibo, "REC-01001");
     igual(p.saldoAnterior, 15000);
     igual(p.saldoPosterior, 3000);
-    igual(D.estadoPago(a), "Pagado");
+    igual(D.paymentState(a), "Pagado");
     igual(D.saldoVenta(b), 3000);
     var p2 = D.registrarPago({ clienteId: "CL-1002", monto: 5000, metodo: "Zelle", aFavor: true });
     igual(D.saldoCliente("CL-1002"), -2000, "2000 a favor");
@@ -384,7 +384,7 @@ prueba("Edición de venta: mantiene número, corrige inventario", function () {
       { tipo: "venta", clienteId: "CL-1000", lineas: [line(LP, coca, 10)] },
       { metodo: "Crédito" }
     );
-    cierto(D.sePuedeEditar(r.venta));
+    cierto(D.canBeEdited(r.venta));
     var e = D.registrarVenta(
       { tipo: "venta", clienteId: "CL-1000", lineas: [line(LP, coca, 4)], editandoId: r.venta.id },
       { metodo: "Crédito" }
@@ -393,7 +393,7 @@ prueba("Edición de venta: mantiene número, corrige inventario", function () {
     igual(coca.v.existencias, 26);
     igual(D.ventas().length, 1);
     D.registrarPago({ clienteId: "CL-1000", monto: 100, metodo: "Efectivo" });
-    cierto(!D.sePuedeEditar(D.venta(r.venta.id)), "con pagos ya no se edita");
+    cierto(!D.canBeEdited(D.venta(r.venta.id)), "con pagos ya no se edita");
   });
 });
 prueba("Ajuste por conteo fija la existencia y guarda la diferencia; faltantes", function () {
@@ -420,16 +420,16 @@ prueba("Entregas: camión sugerido, orden de paradas, zona que no sale", functio
     D = LP.datos;
   return D.iniciar().then(function () {
     var coca = varDe(LP, "Coca-Cola");
-    cierto(!D.zonaSaleEseDia("New Jersey", "2026-11-16"), "NJ no sale lunes");
-    cierto(D.zonaSaleEseDia("New Jersey", "2026-11-17"), "NJ sale martes");
-    igual(D.proximoRepartoZona("New Jersey", "2026-11-12"), "2026-11-17");
+    cierto(!D.zoneLeavesThatDay("New Jersey", "2026-11-16"), "NJ no sale lunes");
+    cierto(D.zoneLeavesThatDay("New Jersey", "2026-11-17"), "NJ sale martes");
+    igual(D.nextZoneDelivery("New Jersey", "2026-11-12"), "2026-11-17");
     var f = "2026-11-16";
     var a = D.registrarVenta(
       { tipo: "venta", clienteId: "CL-1000", lineas: [line(LP, coca, 30)], entrega: { fecha: f, camionId: "CAM-1" } },
       { metodo: "Crédito" }
     ).venta;
     // otro cliente de la misma zona (Norte) → mismo camión sugerido
-    igual(D.sugerirCamion(f, "Norte"), "CAM-1");
+    igual(D.suggestTruck(f, "Norte"), "CAM-1");
     var b = D.registrarVenta(
       { tipo: "venta", clienteId: "CL-1001", lineas: [line(LP, coca, 20)], entrega: { fecha: f, camionId: "CAM-1" } },
       { metodo: "Crédito" }
@@ -447,12 +447,12 @@ prueba("Entregas: camión sugerido, orden de paradas, zona que no sale", functio
       }),
       [b.id, a.id]
     );
-    igual(D.cajasCamion("CAM-1", f), 50);
+    igual(D.truckBoxes("CAM-1", f), 50);
     D.actualizarEntrega(a.id, { estado: "entregado", recibidoPor: "José" });
     cierto(!!D.venta(a.id).entrega.entregadoEn);
-    cierto(!D.sePuedeEditar(D.venta(a.id)), "entregada no se edita");
+    cierto(!D.canBeEdited(D.venta(a.id)), "entregada no se edita");
     D.actualizarEntrega(b.id, { camionId: "CAM-2" });
-    igual(D.cajasCamion("CAM-1", f), 30);
+    igual(D.truckBoxes("CAM-1", f), 30);
   });
 });
 
@@ -466,7 +466,7 @@ prueba("Exportar → importar (reemplazar y combinar) conserva todo", function (
       { tipo: "venta", clienteId: "CL-1000", lineas: [line(LP, coca, 3)] },
       { metodo: "Efectivo", recibido: 1000 }
     );
-    var json = JSON.parse(JSON.stringify(D.exportarTodo()));
+    var json = JSON.parse(JSON.stringify(D.exportAll()));
     var nVar = 0;
     json.datos.productos.forEach(function (p) {
       nVar += p.variantes.length;
@@ -510,7 +510,7 @@ prueba(
         variante: prod.variantes[0].id,
         unidades: 1,
       });
-      var text = JSON.stringify(D.exportarTodo());
+      var text = JSON.stringify(D.exportAll());
       cierto(!/"remot[oa]"/.test(text), "ni remoto ni remota en el archivo");
       cierto(
         cli.remoto && prod.remoto && prod.variantes[0].remota && prod.variantes[0].remoto,
@@ -537,7 +537,7 @@ prueba("Demo: cargar y borrar deja existencias y numeración como estaban", func
     cierto(D.cargarDemo());
     cierto(D.ventas().length === 6 && D.pagos().length === 3, "6 ventas, 3 pagos");
     igual(D.config().numeracion.proximoTicket, 25370);
-    D.borrarDemo();
+    D.deleteDemo();
     igual(D.ventas().length, 0);
     igual(JSON.stringify(D.productos()), before);
   });
@@ -631,19 +631,19 @@ prueba(
         { tipo: "venta", clienteId: "CL-1004", lineas: [line(LP, coca, 1, 5000)] },
         { metodo: "Crédito" }
       ).venta;
-      igual(D.estadoPago(v), "Pendiente");
+      igual(D.paymentState(v), "Pendiente");
       var a = D.registrarPago({ clienteId: "CL-1004", monto: 2000, metodo: "Zelle" });
-      igual(D.estadoPago(v), "Parcial");
+      igual(D.paymentState(v), "Parcial");
       igual(D.saldoVenta(v), 3000);
       var b = D.registrarPago({ clienteId: "CL-1004", monto: 3000, metodo: "Cheque", referencia: "77" });
-      igual(D.estadoPago(v), "Pagado");
+      igual(D.paymentState(v), "Pagado");
       igual(D.saldoCliente("CL-1004"), 0);
       D.anularPago(b.id, "cheque rebotado");
-      igual(D.estadoPago(v), "Parcial");
+      igual(D.paymentState(v), "Parcial");
       igual(D.saldoCliente("CL-1004"), 3000);
       cierto(D.pago(b.id).anulado === true, "el pago queda marcado anulado, no se borra");
       D.anularPago(a.id);
-      igual(D.estadoPago(v), "Pendiente");
+      igual(D.paymentState(v), "Pendiente");
       var w = D.registrarVenta(
         { tipo: "venta", clienteId: "CL-1004", lineas: [line(LP, coca, 1, 7000)] },
         { metodo: "Crédito" }
@@ -686,7 +686,7 @@ prueba(
       D = LP.datos;
     return D.iniciar().then(function () {
       var pepsi = varDe(LP, "Pepsi");
-      igual(D.estadoStock(pepsi.v), "sincargar");
+      igual(D.stockState(pepsi.v), "sincargar");
       var r = D.registrarVenta(
         { tipo: "venta", clienteId: "CL-1000", lineas: [line(LP, pepsi, 4)] },
         { metodo: "Crédito" }
@@ -694,7 +694,7 @@ prueba(
       igual(r.avisos.length, 0, "sin aviso si nunca se cargó");
       igual(D.faltantes().length, 0, "no cuenta como faltante");
       D.recibirMercancia([{ varianteId: pepsi.v.id, cajas: 4 }], "");
-      igual(D.estadoStock(pepsi.v), "agotado");
+      igual(D.stockState(pepsi.v), "agotado");
       igual(D.faltantes().length, 1);
       D.config().controlarInventario = false;
       var before = pepsi.v.existencias,
@@ -706,7 +706,7 @@ prueba(
       igual(pepsi.v.existencias, before);
       igual(D.movimientos().length, moves);
       igual(r2.venta.inventarioDescontado, false);
-      igual(D.estadoStock(pepsi.v), "apagado");
+      igual(D.stockState(pepsi.v), "apagado");
       igual(D.faltantes().length, 0);
       D.config().controlarInventario = true;
       D.anularVenta(r2.venta.id);
@@ -730,11 +730,11 @@ prueba("aplicarAFavor(): el pago de un ticket anulado se aplica al ticket abiert
       { tipo: "venta", clienteId: "CL-1003", lineas: [line(LP, c, 1, 7000)] },
       { metodo: "Crédito" }
     ).venta;
-    igual(D.aFavorCliente("CL-1003"), 2000);
+    igual(D.customerCredit("CL-1003"), 2000);
     igual(D.saldoVenta(b), 7000);
     igual(D.aplicarAFavor("CL-1003"), 2000);
     igual(D.saldoVenta(b), 5000);
-    igual(D.aFavorCliente("CL-1003"), 0);
+    igual(D.customerCredit("CL-1003"), 0);
     igual(D.saldoCliente("CL-1003"), 5000);
   });
 });

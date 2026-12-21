@@ -150,7 +150,7 @@ async function run(): Promise<void> {
       // ---- 1) settings: per-device method + paper ----
       const before: string = await pg.evaluate(() => JSON.stringify(LP.datos.config().impresion));
       assert.equal(
-        await pg.evaluate(() => LP.impresionSistema.metodo(LP.datos.config())),
+        await pg.evaluate(() => LP.systemPrinting.metodo(LP.datos.config())),
         "passprnt",
         "default must stay Star PassPRNT"
       );
@@ -392,7 +392,7 @@ async function run(): Promise<void> {
             ),
         });
       }
-      assert.ok(await pn.evaluate(() => LP.nativo.activo && !!LP.impresionSistema.pluginNativo()));
+      assert.ok(await pn.evaluate(() => LP.nativo.activo && !!LP.systemPrinting.nativePlugin()));
       await pn.evaluate((id) => LP.impresion.vistaPrevia({ tipo: "venta", id }), sale);
       await pn.waitForSelector(".modal #vp-papel");
       await pn.locator("#vp-imprimir").click();
@@ -420,7 +420,7 @@ async function run(): Promise<void> {
       pg = await ctx.newPage();
       listen(pg);
       sale = await openAndSell(pg);
-      await pg.evaluate(() => LP.impresionSistema.guardar({ metodo: "passprnt" }));
+      await pg.evaluate(() => LP.systemPrinting.guardar({ metodo: "passprnt" }));
       await pg.evaluate(() => {
         const w = window as any;
         w.__pass = [];

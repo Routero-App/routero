@@ -18,7 +18,7 @@ LP.VERSION = "1.4.0-perfiles";
   }
   rootPath();
   function start() {
-    LP.i18n.aplicarDOM(); // textos estáticos de index.html en el idioma del dispositivo
+    LP.i18n.applyDOM(); // textos estáticos de index.html en el idioma del dispositivo
     LP.syncEntidad
       .iniciar()
       .then(function () {
@@ -30,11 +30,11 @@ LP.VERSION = "1.4.0-perfiles";
         return LP.login.iniciar();
       })
       .then(function () {
-        LP.impresion.revisarRegreso();
+        LP.impresion.reviewReturn();
         LP.marca.aplicar();
         LP.pers.refrescar();
         LP.ui.iniciar();
-        LP.login.alMostrar();
+        LP.login.onShow();
         if (LP.asistente) LP.asistente.iniciar();
         document.body.classList.add("listo"); // sin inicio de sesión (modo local) el indicador de estado ya dice que nada se guarda
         registerSW();

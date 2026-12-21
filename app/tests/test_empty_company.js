@@ -230,7 +230,7 @@ prueba("Antes de elegir empresa no hay nada cargado", async function () {
   assert.equal(m.D.productos().length, 0);
   assert.equal(m.D.config().marca.nombre, "Mi empresa");
   assert.equal(m.D.config().pedidoMinimoCajas, 0);
-  assert.equal(m.D.empresaEspacio(), null);
+  assert.equal(m.D.companySpace(), null);
 });
 
 prueba("Material de prueba: genérico, local, marcado demo, sin operaciones ni números del servidor", async function () {
@@ -409,7 +409,7 @@ prueba(
     var bakery = E.generar({ tipo: "panaderia", semilla: 5 }).productos.map(function (p) {
       return p.id.replace("P-demo-", "");
     });
-    var related = E.SURTIDO.filter(function (p) {
+    var related = E.ASSORTMENT.filter(function (p) {
       return p.tipos.indexOf("panaderia") >= 0;
     }).map(function (p) {
       return p.k;
@@ -489,7 +489,7 @@ prueba(
     assert.equal(dv.venta.demo, true);
     assert.equal(D.variante(vid).variante.existencias, exist, "el inventario real no cambia por una venta de prueba");
     var middleOps = D.cola().ops.length;
-    D.borrarDemo();
+    D.deleteDemo();
     assert.equal(D.hayDemo(), false);
     assert.equal(D.productos().length, 1);
     assert.deepEqual(
@@ -540,7 +540,7 @@ prueba(
     );
     // se puede volver a cargar y a borrar
     assert.equal(D.cargarDemo(), true);
-    D.borrarDemo();
+    D.deleteDemo();
     assert.equal(D.productos().length, 1);
   }
 );
@@ -549,7 +549,7 @@ prueba("Modo local (sin sesión): semilla de La Popular en memoria y demostraci�
   var m = mundo(null),
     D = m.D;
   await D.iniciar();
-  assert.equal(D.empresaEspacio(), null);
+  assert.equal(D.companySpace(), null);
   assert.ok(D.productos().length > 200);
   assert.ok(clientesReales(D).length > 0);
   assert.equal(D.config().empresa.nombre, "Ejemplo Distribuidora");
@@ -566,7 +566,7 @@ prueba("Modo local (sin sesión): semilla de La Popular en memoria y demostraci�
       return /Proveedor/.test(x.nota);
     })
   );
-  D.borrarDemo();
+  D.deleteDemo();
   assert.equal(D.ventas().length, 0);
   assert.equal(JSON.stringify(D.productos()), before);
   assert.equal(D.config().numeracion.proximoTicket, 25370);

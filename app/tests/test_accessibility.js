@@ -307,7 +307,7 @@ prueba(
     igual(B.actual().fuente, true, "al entrar en otro dispositivo llegan los de Ana");
     exit(B);
     igual(B.actual().fuente, false, "tras cerrar sesión: ajustes de la pantalla de login");
-    igual(B.usuarioActual(), null);
+    igual(B.currentUser(), null);
   }
 );
 

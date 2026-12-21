@@ -348,7 +348,7 @@ LP.bases = (function () {
       draft = list(cfg).map(normalize);
     function draw() {
       var add = node("button", "btn", { type: "button", "data-bs-agregar": "" }, [
-          ui.iconoSvg([["path", { d: "M12 5v14M5 12h14" }]], 20),
+          ui.iconSvg([["path", { d: "M12 5v14M5 12h14" }]], 20),
           t("bases.agregar"),
         ]),
         save = node("button", "btn btn-primario", { type: "button", "data-bs-guardar": "" }, [t("bases.guardar")]),
@@ -420,14 +420,14 @@ LP.bases = (function () {
     vacia: empty,
     lista: list,
     activas: activeOnes,
-    porId: byId,
+    byId: byId,
     coherentes: consistent,
     predeterminada: defaultOne,
-    deCamion: fromTruck,
+    fromTruck: fromTruck,
     urlMapa: mapUrl,
-    tarjetaRuta: routeCard,
-    selectoresCamion: truckSelectors,
-    resumenCamion: truckSummary,
+    routeCard: routeCard,
+    truckSelectors: truckSelectors,
+    truckSummary: truckSummary,
     pintar: paint,
   };
 })();

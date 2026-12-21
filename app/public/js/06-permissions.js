@@ -341,10 +341,10 @@ LP.permisos = (function () {
 
   return {
     CATALOGO: CATALOG,
-    MODULO_DE: MODULE_OF,
-    catalogoVisible: visibleCatalog,
-    moduloActivo: moduleActive,
-    ALCANCES: SCOPES,
+    MODULE_OF: MODULE_OF,
+    visibleCatalog: visibleCatalog,
+    moduleActive: moduleActive,
+    SCOPES: SCOPES,
     PLANTILLAS: TEMPLATES,
     poner: put,
     actual: current,
@@ -356,9 +356,9 @@ LP.permisos = (function () {
     ventas: sales,
     veVenta: seesSale,
     puedeCobrar: canCollect,
-    puedeAnular: canVoid,
+    canVoid: canVoid,
     alcance: scope,
-    zonaEmpresa: companyZone,
-    diaEn: dayIn,
+    companyZone: companyZone,
+    dayIn: dayIn,
   };
 })();

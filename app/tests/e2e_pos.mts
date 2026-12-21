@@ -107,7 +107,7 @@ function newSale(pg: Page, before: string[]): Promise<any> {
   return pg.evaluate((a) => {
     const v = LP.datos.ventas().filter((v: any) => a.indexOf(v.id) < 0)[0];
     return v
-      ? { id: v.id, tipo: v.tipo, total: v.total, estado: LP.datos.estadoPago(v), pagado: LP.datos.pagadoVenta(v.id) }
+      ? { id: v.id, tipo: v.tipo, total: v.total, estado: LP.datos.paymentState(v), pagado: LP.datos.salePaid(v.id) }
       : null;
   }, before);
 }
@@ -376,7 +376,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     await go(pg, "pos/nueva");
     await pg.evaluate(() => {
       LP.permisos.puede = (a: string) => a !== "ver:config";
-      LP.a11y.sincronizarAccesoBarra();
+      LP.a11y.syncBarAccess();
     });
     assert.ok(
       (await pg.locator("#a11y-abrir").isVisible()) &&
@@ -408,7 +408,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     await go(pg, "pos/nueva");
     await pg.evaluate(() => {
       LP.permisos.puede = (a: string) => a !== "ver:config";
-      LP.a11y.sincronizarAccesoBarra();
+      LP.a11y.syncBarAccess();
     });
     await tabUntil(pg, "#btn-mas-menu");
     await pg.keyboard.press("Enter");
@@ -716,8 +716,8 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
           });
         l.push({ id: "P-mass-" + i, nombre: "Masivo " + i, categoria: "General", aplicaSodaTax: false, variantes: vs });
       }
-      LP.datos.guardarProductos(l);
-      LP.lista.invalidar();
+      LP.datos.saveProducts(l);
+      LP.lista.invalidate();
     });
     await go(pg, "pos/nueva");
     assert.ok(

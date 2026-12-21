@@ -95,7 +95,7 @@
       });
     });
     el.innerHTML =
-      (D.controlInventario() ? "" : '<div class="aviso-caja info mb">' + LP.t("inv.b") + "</div>") +
+      (D.inventoryControl() ? "" : '<div class="aviso-caja info mb">' + LP.t("inv.b") + "</div>") +
       '<div class="rejilla r3 mb"><div class="tarjeta indicador"><span class="etq">' +
       LP.t("inv.c") +
       '</span><span class="valor">' +
@@ -156,7 +156,7 @@
           if (v.activo === false || p.activo === false) return;
           var e = v.existencias || 0;
           if (fx.solo === "con" && e <= 0) return;
-          var st = D.estadoStock(v);
+          var st = D.stockState(v);
           if (fx.solo === "bajo" && st !== "agotado" && st !== "bajo" && st !== "negativo") return;
           if (fx.solo === "neg" && e >= 0) return;
           if (fx.q && !U.coincide(p.nombre + " " + v.tamano + " " + v.sabor + " " + v.sku, fx.q)) return;
@@ -183,7 +183,7 @@
           chunk
             .map(function (x) {
               var e = x.v.existencias || 0;
-              var state = C.insigniaStock(x.v);
+              var state = C.stockBadge(x.v);
               return (
                 '<tr><td><div class="nombre-fila">' +
                 esc(x.p.nombre) +
@@ -217,7 +217,7 @@
         : "";
       if (!r.length)
         el.querySelector("#ix-tabla").replaceChildren(
-          C.vacioListado(
+          C.emptyListing(
             !!(fx.q || fx.cat || fx.solo),
             { icono: "caja", titulo: LP.t("vacio.inv.t"), texto: LP.t("vacio.inv.x") },
             function () {
@@ -341,7 +341,7 @@
                 '<td class="c-dinero col-costo"><input data-i="' +
                 i +
                 '" data-k="costo" inputmode="decimal" value="' +
-                (l.costo !== null && l.costo !== undefined ? U.centavosATexto(l.costo) : "") +
+                (l.costo !== null && l.costo !== undefined ? U.centsToText(l.costo) : "") +
                 '" aria-label="' +
                 esc(LP.t("inv.cost")) +
                 '"></td>' +
@@ -362,7 +362,7 @@
       var i = ev.target.getAttribute("data-i");
       if (i === null) return;
       var l = lines[+i];
-      if (ev.target.getAttribute("data-k") === "cajas") l.cajas = Math.max(0, U.aEntero(ev.target.value) || 0);
+      if (ev.target.getAttribute("data-k") === "cajas") l.cajas = Math.max(0, U.toInteger(ev.target.value) || 0);
       else {
         var c = U.aCentavos(ev.target.value);
         l.costo = c === null ? null : c;
@@ -373,7 +373,7 @@
       paint();
     });
     m.el.querySelector("#rm-agregar").onclick = function () {
-      C.elegirVariante({
+      C.chooseVariant({
         titulo: LP.t("inv.11"),
         filtro: function (p, v) {
           return v.activo !== false;
@@ -430,7 +430,7 @@
             texto: LP.t("inv.17"),
             clase: "btn-primario",
             accion: function (el) {
-              var n = U.aEntero(el.querySelector("#aj-conteo").value);
+              var n = U.toInteger(el.querySelector("#aj-conteo").value);
               if (n === null || n < 0) {
                 ui.toast(LP.t("inv.18"), { tipo: "aviso" });
                 return false;
@@ -446,12 +446,12 @@
       });
     }
     if (xInitial) open(xInitial);
-    else C.elegirVariante({ titulo: LP.t("inv.1a"), alElegir: open });
+    else C.chooseVariant({ titulo: LP.t("inv.1a"), alElegir: open });
   }
 
   /* ---------------- Devolución ---------------- */
   function refund() {
-    C.elegirVariante({
+    C.chooseVariant({
       titulo: LP.t("inv.1b"),
       alElegir: function (x) {
         ui.modal({
@@ -474,7 +474,7 @@
               texto: LP.t("inv.1g"),
               clase: "btn-primario",
               accion: function (el) {
-                var n = U.aEntero(el.querySelector("#dv-cajas").value);
+                var n = U.toInteger(el.querySelector("#dv-cajas").value);
                 if (!n || n < 1) {
                   ui.toast(LP.t("inv.1h"), { tipo: "aviso" });
                   return false;
@@ -493,7 +493,7 @@
   /* ---------------- Movimientos ---------------- */
   function movements(el) {
     el.innerHTML =
-      (LP.syncEntidad && LP.syncEntidad.avisoHistorial ? LP.syncEntidad.avisoHistorial(fm.desde) : "") +
+      (LP.syncEntidad && LP.syncEntidad.historyNotice ? LP.syncEntidad.historyNotice(fm.desde) : "") +
       '<div class="buscador">' +
       IC.buscar +
       '<input type="search" id="im-q" placeholder="' +
@@ -527,7 +527,7 @@
     function paint() {
       var r = D.movimientos()
         .filter(function (m) {
-          var d = U.fechaClave(m.fecha);
+          var d = U.dateKey(m.fecha);
           if (fm.tipo && m.tipo !== fm.tipo) return false;
           if (fm.desde && d < fm.desde) return false;
           if (fm.hasta && d > fm.hasta) return false;
@@ -558,7 +558,7 @@
                 t = TYPES[m.tipo] || [m.tipo, "neutro"];
               return (
                 "<tr><td>" +
-                esc(U.fechaCorta(m.fecha)) +
+                esc(U.shortDate(m.fecha)) +
                 '<div class="sub">' +
                 esc(U.hora(m.fecha)) +
                 "</div></td><td>" +
@@ -584,7 +584,7 @@
         : "";
       if (!r.length)
         el.querySelector("#im-tabla").replaceChildren(
-          C.vacioListado(
+          C.emptyListing(
             !!(fm.q || fm.tipo || fm.desde || fm.hasta),
             { icono: "caja", titulo: LP.t("vacio.mov.t"), texto: LP.t("vacio.mov.x") },
             function () {
@@ -689,7 +689,7 @@
           e,
           x.variante.minimo || 0,
           Math.max(x.falta, e < 0 ? -e : 0),
-          x.variante.costo ? U.centavosATexto(x.variante.costo) : "",
+          x.variante.costo ? U.centsToText(x.variante.costo) : "",
         ];
       });
     }
@@ -714,7 +714,7 @@
         );
         ui.toast(LP.t("inv.1s"));
       } else {
-        LP.impresion.hojaCarta(
+        LP.impresion.letterSheet(
           LP.t("inv.2"),
           "<table><tr><th>" +
             LP.t("com.l") +
@@ -759,7 +759,7 @@
     var cfg = D.config();
     var days = [],
       f = U.hoy();
-    if (!U.esDiaReparto(f)) f = U.proximoDiaHabil(f);
+    if (!U.isDeliveryDay(f)) f = U.proximoDiaHabil(f);
     for (var i = 0, nd = Math.max(5, U.diasReparto().length); i < nd; i++) {
       days.push(f);
       f = U.proximoDiaHabil(f);
@@ -776,7 +776,7 @@
           "</th>" +
           days
             .map(function (d) {
-              return "<th>" + esc(U.nombreDiaCorto(U.diaSemana(d)) + " " + U.fechaCorta(d).slice(0, 5)) + "</th>";
+              return "<th>" + esc(U.shortDayName(U.diaSemana(d)) + " " + U.shortDate(d).slice(0, 5)) + "</th>";
             })
             .join("") +
           "</tr></thead><tbody>" +
@@ -792,7 +792,7 @@
                 "</div></td>" +
                 days
                   .map(function (d) {
-                    var n = D.cajasCamion(c.id, d);
+                    var n = D.truckBoxes(c.id, d);
                     var pct = c.capacidad ? (n * 100) / c.capacidad : 0;
                     return (
                       '<td style="min-width:110px"><a href="#/entregas?fecha=' +
@@ -821,7 +821,7 @@
         : '<p class="sub">' + LP.t("inv.1x") + "</p>") +
       "</div>";
     var today = U.hoy(),
-      monday = U.sumarDias(today, -(U.diaSemana(today) - 1));
+      monday = U.addDays(today, -(U.diaSemana(today) - 1));
     h +=
       '<div class="tarjeta"><div class="tarjeta-cab"><h3>' +
       LP.t("inv.1y") +
@@ -844,10 +844,10 @@
       cfg.vendedores
         .map(function (vn) {
           var vs = D.ventas().filter(function (v) {
-            return v.tipo === "venta" && v.estado !== "anulada" && v.vendedor === vn && U.fechaClave(v.fecha) >= monday;
+            return v.tipo === "venta" && v.estado !== "anulada" && v.vendedor === vn && U.dateKey(v.fecha) >= monday;
           });
           var vh = vs.filter(function (v) {
-            return U.fechaClave(v.fecha) === today;
+            return U.dateKey(v.fecha) === today;
           });
           return (
             '<tr><td class="nombre-fila">' +
@@ -881,5 +881,5 @@
     el.innerHTML = h;
   }
 
-  LP.inventarioUI = { recibir: receive, ajuste: setting, devolucion: refund };
+  LP.inventoryUI = { recibir: receive, ajuste: setting, devolucion: refund };
 })();

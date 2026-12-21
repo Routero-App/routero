@@ -126,9 +126,9 @@ prueba(
   "La referencia del logo: solo storage:<empresa>/logo/<uuid>.<webp|jpeg|png>; nada de bytes, enlaces ni rutas de fotos",
   function () {
     var F = mundo().F;
-    assert(F.esReferenciaLogo(REF));
-    assert(F.esReferenciaLogo(REF.replace(".png", ".webp")));
-    assert(F.esReferenciaLogo(REF.replace(".png", ".jpeg")));
+    assert(F.isLogoReference(REF));
+    assert(F.isLogoReference(REF.replace(".png", ".webp")));
+    assert(F.isLogoReference(REF.replace(".png", ".jpeg")));
     [
       PNG,
       "https://x.test/logo.png",
@@ -142,10 +142,10 @@ prueba(
       REF.replace(LID, "nombre-libre"),
       "storage:" + COMPANY + "/productos/" + LID + "/" + LID + ".png",
     ].forEach(function (v) {
-      assert.equal(F.esReferenciaLogo(v), false, String(v));
+      assert.equal(F.isLogoReference(v), false, String(v));
     });
     // y la ruta del logo no sirve como foto del catálogo
-    assert.equal(F.esReferencia(REF), false);
+    assert.equal(F.isReference(REF), false);
   }
 );
 
@@ -154,7 +154,7 @@ prueba(
   async function () {
     var m = mundo();
     var ref = await m.F.subirLogo(pngBlob());
-    assert(m.F.esReferenciaLogo(ref), ref);
+    assert(m.F.isLogoReference(ref), ref);
     assert.equal(m.subidas.length, 1);
     assert(m.subidas[0].startsWith(COMPANY + "/logo/") && m.subidas[0].endsWith(".png"), m.subidas[0]);
     assert.equal(ref, "storage:" + m.subidas[0]);
@@ -314,13 +314,13 @@ prueba("Sin camino viejo: ninguna pantalla ni módulo acepta un logo en bytes ni
   assert(/logoEnMemoria\(mk\.logo\)/.test(receipt));
   ["public/js/14-wizard.js", "public/js/28-config.js"].forEach(function (f) {
     var s = read(f);
-    assert(/subirLogoElegido\(/.test(s), f + " sube el logo y guarda la referencia");
+    assert(/uploadChosenLogo\(/.test(s), f + " sube el logo y guarda la referencia");
     assert.equal(/reducirLogo\(/.test(s), false, f + " ya no guarda el resultado de reducirLogo");
     assert(/pintarLogo\(/.test(s), f + " pinta con LP.marca.pintarLogo (DOM)");
     assert.equal(/<img src="' \+\s*esc\((est\.)?logo\)/.test(s), false, f + " ya no arma el logo como HTML");
   });
   var pers = read("public/js/28-customize.js");
-  assert(/esReferenciaLogo\(m\.logo\)/.test(pers), "personalizar solo cuenta como logo una referencia");
+  assert(/isLogoReference\(m\.logo\)/.test(pers), "personalizar solo cuenta como logo una referencia");
   var fs8 = read("public/js/08-photo-storage.js");
   assert.equal(/data:image\/(png|jpeg);base64,\//.test(fs8), false);
 });

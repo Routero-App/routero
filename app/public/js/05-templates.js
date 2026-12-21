@@ -43,7 +43,7 @@ LP.plantillas = (function () {
       c = D.config(),
       pers = preferences(id);
     if (modules) pers = LP.pers.fusionar(pers, { modulos: modules });
-    pers.campos = LP.pers.normalizarCampos((c.personalizacion || {}).campos); // una plantilla no borra los campos personalizados
+    pers.campos = LP.pers.normalizeFields((c.personalizacion || {}).campos); // una plantilla no borra los campos personalizados
     c.personalizacion = pers;
     if (!D.productos().length) c.categorias = p.categorias.slice();
     if (s)

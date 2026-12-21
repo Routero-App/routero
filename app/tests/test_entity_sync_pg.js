@@ -331,7 +331,7 @@ prueba(
     var r = A.ventaDe(D1, 5, {
       clienteId: cli.id,
       pago: { metodo: "Efectivo", recibido: 2000 },
-      entrega: { fecha: D1.LP.util.sumarDias(D1.LP.util.hoy(), 1), camionId: CAM },
+      entrega: { fecha: D1.LP.util.addDays(D1.LP.util.hoy(), 1), camionId: CAM },
     });
     vtA = r.venta;
     pagoA = r.pago;
@@ -472,7 +472,7 @@ prueba(
     await D2.S.sincronizar();
     assert.equal(D2.D.venta(vtB.id).estado, "anulada");
     assert.equal(D2.D.variante(V1).variante.existencias, await existenciasServidor());
-    assert.equal(D2.D.pagadoVenta(vtB.id), 0);
+    assert.equal(D2.D.salePaid(vtB.id), 0);
     void op;
   }
 );
@@ -680,7 +680,7 @@ prueba(
     assert.equal(D3.D.ventas().length, 1);
     assert.equal(D3.D.ventas()[0].id, vtA.id);
     assert.equal(D3.D.venta(vtA.id).lineas.length, 1);
-    assert.equal(D3.D.pagadoVenta(vtA.id), 3000, "sus cobros llegaron");
+    assert.equal(D3.D.salePaid(vtA.id), 3000, "sus cobros llegaron");
     assert.equal(D3.D.venta(vtA.id).ticket, D1.D.venta(vtA.id).ticket);
     assert.equal(D3.D.movimientos().length, 0, "nada de inventario");
     assert.ok(!D3.D.cliente(C1), "no recibe fichas de clientes que no están en su ruta");
@@ -745,7 +745,7 @@ prueba(
       clienteId: D1.D.clientes().filter(function (x) {
         return x.nombre === "Bodega Dos";
       })[0].id,
-      entrega: { fecha: D1.LP.util.sumarDias(D1.LP.util.hoy(), 1), camionId: CAM },
+      entrega: { fecha: D1.LP.util.addDays(D1.LP.util.hoy(), 1), camionId: CAM },
     });
     await A.asentar(D1);
     await D1.S.sincronizar();
@@ -796,7 +796,7 @@ prueba(
       ["chofer2@x.com", "chofer@x.com"]
     );
     // ruta futura con una venta y su cobro, del chofer 1
-    var date = D1.LP.util.sumarDias(D1.LP.util.hoy(), 2);
+    var date = D1.LP.util.addDays(D1.LP.util.hoy(), 2);
     var cli = D1.D.guardarCliente({
       nombre: "Tienda Tres",
       direccion: "Av 3",
@@ -859,7 +859,7 @@ prueba(
       "(la ruta de mañana también pasó a él) el chofer nuevo recibe la venta, su cobro y su cliente aunque esas filas sean más viejas que su cursor"
     );
     assert.equal(D4.D.venta(r.venta.id).lineas.length, 1);
-    assert.equal(D4.D.pagadoVenta(r.venta.id), D1.D.pagadoVenta(r.venta.id));
+    assert.equal(D4.D.salePaid(r.venta.id), D1.D.salePaid(r.venta.id));
     assert.ok(D4.D.cliente(cli.id));
     assert.equal(D4.D.paradas(date, CAM).length, 1);
     assert.equal(D5.D.ventas().length, 0, "el chofer anterior ya no la tiene");
@@ -936,9 +936,9 @@ prueba("Despacho cobra offline una venta ajena y reintenta sin duplicar pago ni 
   assert.equal(await number("select pagado_centavos from public.ventas where id='" + sale.id + "'"), 500);
   await D1.S.sincronizar();
   await D2.S.sincronizar();
-  assert.equal(DD.D.pagadoVenta(sale.id), 500);
-  assert.equal(D1.D.pagadoVenta(sale.id), 500);
-  assert.equal(D2.D.pagadoVenta(sale.id), 500);
+  assert.equal(DD.D.salePaid(sale.id), 500);
+  assert.equal(D1.D.salePaid(sale.id), 500);
+  assert.equal(D2.D.salePaid(sale.id), 500);
   assert.equal(DD.D.pago(payment.id).recibo, "REC-" + String(before + 1).padStart(5, "0"));
 });
 

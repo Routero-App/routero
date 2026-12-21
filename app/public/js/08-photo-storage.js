@@ -96,7 +96,7 @@ LP.fotosStorage = (function () {
         "px;height:" +
         size +
         'px">' +
-        LP.fotos.ICONO +
+        LP.fotos.ICON +
         "</span>"
       );
     setTimeout(loadVisible, 0);
@@ -110,7 +110,7 @@ LP.fotosStorage = (function () {
       "px;height:" +
       size +
       'px">' +
-      LP.fotos.ICONO +
+      LP.fotos.ICON +
       "</span>"
     );
   }
@@ -295,14 +295,14 @@ LP.fotosStorage = (function () {
     });
   }
   return {
-    esReferencia: isReference,
-    esReferenciaLogo: isLogoReference,
+    isReference: isReference,
+    isLogoReference: isLogoReference,
     cargarLogo: loadLogo,
     logoEnMemoria: logoInMemory,
     subirLogo: uploadLogo,
     miniaturaHtml: thumbnailHtml,
     cargar: load,
-    cargarVisibles: loadVisible,
+    loadVisible: loadVisible,
     prepararOperacion: prepareOperation,
     BUCKET: BUCKET,
   };

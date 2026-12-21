@@ -26,15 +26,15 @@ LP.reportes = (function () {
     return key.slice(0, 8) + "01";
   }
   function validKey(c) {
-    return /^\d{4}-\d{2}-\d{2}$/.test(c || "") && U.fechaClave(U.deClave(c)) === c;
+    return /^\d{4}-\d{2}-\d{2}$/.test(c || "") && U.dateKey(U.fromKey(c)) === c;
   }
   /** tipo: hoy | semana | mes | mesPasado | rango → { desde, hasta } ("YYYY-MM-DD", inclusive) o null si el rango no es válido. La semana empieza el lunes. */
   function range(type, today, since, until) {
     today = today || U.hoy();
-    if (type === "semana") return { desde: U.sumarDias(today, -(U.diaSemana(today) - 1)), hasta: today };
+    if (type === "semana") return { desde: U.addDays(today, -(U.diaSemana(today) - 1)), hasta: today };
     if (type === "mes") return { desde: firstOfMonth(today), hasta: today };
     if (type === "mesPasado") {
-      var end = U.sumarDias(firstOfMonth(today), -1);
+      var end = U.addDays(firstOfMonth(today), -1);
       return { desde: firstOfMonth(end), hasta: end };
     }
     if (type === "rango") {
@@ -45,7 +45,7 @@ LP.reportes = (function () {
   }
   /** Días entre dos claves "YYYY-MM-DD" (b - a), a mediodía local para no tropezar con el horario de verano. */
   function daysBetween(a, b) {
-    return Math.round((U.deClave(b) - U.deClave(a)) / 86400000);
+    return Math.round((U.fromKey(b) - U.fromKey(a)) / 86400000);
   }
   /** Tramo de antigüedad: 0 = 0–7 días, 1 = 8–30, 2 = 31–60, 3 = más de 60. */
   function segment(days) {
@@ -116,7 +116,7 @@ LP.reportes = (function () {
       if (restricted && !P.veVenta(v, now)) continue;
       visible[v.id] = true;
       if (v.tipo !== "venta" || v.estado === "anulada") continue;
-      var day = U.fechaClave(v.fecha);
+      var day = U.dateKey(v.fecha);
       var cn = (v.cliente && LP.t.val(v.cliente.nombre)) || v.clienteId || "—";
       if (portfolio) {
         var balance = D.saldoVenta(v);
@@ -228,7 +228,7 @@ LP.reportes = (function () {
       for (var k = 0; k < payments.length; k++) {
         var pg = payments[k];
         if (pg.anulado) continue;
-        var dp = U.fechaClave(pg.fecha);
+        var dp = U.dateKey(pg.fecha);
         if (dp < since || dp > until) continue;
         var monto = pg.monto || 0;
         if (restricted) {
@@ -258,7 +258,7 @@ LP.reportes = (function () {
     var daysList;
     if (daysBetween(since, until) < CHART_DAYS) {
       daysList = [];
-      for (var d = since; d <= until; d = U.sumarDias(d, 1))
+      for (var d = since; d <= until; d = U.addDays(d, 1))
         daysList.push(days[d] || { clave: d, nombre: d, total: 0, tickets: 0, cajas: 0 });
     } else
       daysList = Object.keys(days)
@@ -348,7 +348,7 @@ LP.reportes = (function () {
     return LP.voc("unidad", { plural: true, mayus: true });
   }
   function m(c) {
-    return U.centavosATexto(c);
+    return U.centsToText(c);
   }
   function marginPct(amount, cost) {
     return amount ? Math.round(((amount - cost) * 1000) / amount) / 10 : 0;
@@ -487,11 +487,11 @@ LP.reportes = (function () {
   return {
     rango: range,
     tramo: segment,
-    diasEntre: daysBetween,
+    daysBetween: daysBetween,
     calcular: compute,
     permisos: permissions,
-    filasCSV: csvRows,
-    nombreCSV: csvName,
+    csvRows: csvRows,
+    csvName: csvName,
     TOP: TOP,
   };
 })();
@@ -619,7 +619,7 @@ LP.reportes = (function () {
           '" height="' +
           h +
           '"><title>' +
-          esc(U.fechaCorta(d.clave) + ": " + U.dinero(d.total)) +
+          esc(U.shortDate(d.clave) + ": " + U.dinero(d.total)) +
           "</title></rect>"
         );
       })
@@ -669,7 +669,7 @@ LP.reportes = (function () {
           LP.t("rep.porDia"),
           [th(LP.t("rep.dia")), th(LP.t("rep.tickets"), 1), th(boxesT(), 1), th(LP.t("rep.total"), 1)],
           r.dias.map(function (d) {
-            return totalsRow(U.fechaLarga(d.clave), d);
+            return totalsRow(U.longDate(d.clave), d);
           }),
           totalsRow(LP.t("rep.total"), s)
         )
@@ -844,7 +844,7 @@ LP.reportes = (function () {
         '">#' +
         esc(x.ticket || "—") +
         "</a></th><td>" +
-        esc(U.fechaCorta(x.dia)) +
+        esc(U.shortDate(x.dia)) +
         "</td><td>" +
         esc(x.vendedor || "—") +
         "</td><td>" +
@@ -1003,10 +1003,10 @@ LP.reportes = (function () {
         return;
       }
       // a period that starts before the history this device has: say so (with the button to load it) instead of showing less silently
-      hist.innerHTML = LP.syncEntidad && LP.syncEntidad.avisoHistorial ? LP.syncEntidad.avisoHistorial(rg.desde) : "";
+      hist.innerHTML = LP.syncEntidad && LP.syncEntidad.historyNotice ? LP.syncEntidad.historyNotice(rg.desde) : "";
       var t0 = Date.now();
       var r = (last = R.calcular({ desde: rg.desde, hasta: rg.hasta }));
-      var parts = [LP.t("rep.rangoTxt", { desde: U.fechaCorta(r.desde), hasta: U.fechaCorta(r.hasta) })];
+      var parts = [LP.t("rep.rangoTxt", { desde: U.shortDate(r.desde), hasta: U.shortDate(r.hasta) })];
       if (r.restringido) parts.push(LP.t(r.alcance === "propias_dia" ? "rep.alcanceDia" : "rep.alcancePropias"));
       if (LP.datos.hayDemo()) parts.push(LP.t("rep.demo"));
       parts.push(LP.t("rep.local"));
@@ -1061,8 +1061,8 @@ LP.reportes = (function () {
     ui.al(el, "click", "[data-csv]", function (b) {
       if (!last) return;
       var type = b.getAttribute("data-csv"),
-        name = R.nombreCSV(type, last);
-      if (U.descargar(name, U.escribirCSV(R.filasCSV(type, last)), "text/csv;charset=utf-8"))
+        name = R.csvName(type, last);
+      if (U.descargar(name, U.escribirCSV(R.csvRows(type, last)), "text/csv;charset=utf-8"))
         ui.toast(LP.t("rep.exportado", { archivo: name }));
       else ui.toast(LP.t("cfg.43"), { tipo: "peligro", titulo: LP.t("rep.exportar") });
     });

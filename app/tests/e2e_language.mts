@@ -156,14 +156,14 @@ async function englishWalkthrough(nav: Browser, url: string, width: number, step
 
   const go = async (r: string): Promise<void> => {
     await pg.evaluate((r) => {
-      LP.ui.cerrarModales();
+      LP.ui.closeModals();
       location.hash = "#/" + r;
     }, r);
     await pg.waitForTimeout(300);
   };
 
   const modal = () => pg.locator(".modal").last();
-  const closeModals = () => pg.evaluate(() => LP.ui.cerrarModales());
+  const closeModals = () => pg.evaluate(() => LP.ui.closeModals());
 
   const attempt = async (name: string, fn: () => Promise<void>): Promise<void> => {
     try {
@@ -627,8 +627,8 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     d: LP.util.dinero(123456),
     dn: LP.util.dinero(-100),
     h: LP.util.hora("2026-11-12T17:35:00"),
-    l: LP.util.fechaLarga("2026-11-12"),
-    c: LP.util.fechaCorta("2026-11-12"),
+    l: LP.util.longDate("2026-11-12"),
+    c: LP.util.shortDate("2026-11-12"),
     num: LP.i18n.numero(1234567.5),
   }));
   assert.deepEqual(
@@ -671,7 +671,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
   f = await pg.evaluate(() => ({
     d: LP.util.dinero(123456),
     h: LP.util.hora("2026-11-12T17:35:00"),
-    l: LP.util.fechaLarga("2026-11-12"),
+    l: LP.util.longDate("2026-11-12"),
   }));
   assert.deepEqual(f, { d: "$1,234.56", h: "5:35 p.m.", l: "Jueves 11/12/2026" }, JSON.stringify(f));
   step(

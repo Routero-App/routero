@@ -66,7 +66,7 @@
    * precios, con el precio que escribe (el servidor la marca "sin_lista": alerta de precio para quien revisa las ventas).
    */
   function ownPrice(customerId, variantId) {
-    return !canPrice() && D.sinPrecioDeLista(customerId, variantId);
+    return !canPrice() && D.withoutListPrice(customerId, variantId);
   }
   /** Revisión de un borrador, sin pantalla: faltan = líneas sin precio (bloquean cobrar), propias = líneas con precio fijado por quien vende. */
   function reviewPrices(del) {
@@ -104,12 +104,7 @@
    * Solo cuenta presentaciones con inventario ya cargado; sin controlar inventario nunca bloquea.
    */
   function outOfStock(variantId, quantity, except) {
-    if (
-      !LP.pers.bloqueaSinExistencias() ||
-      b.tipo !== "venta" ||
-      !D.controlInventario() ||
-      !D.inventarioCargado(variantId)
-    )
+    if (!LP.pers.blocksWithoutStock() || b.tipo !== "venta" || !D.inventoryControl() || !D.inventoryLoaded(variantId))
       return false;
     var x = D.variante(variantId);
     return !!x && inTicket(variantId, except) + quantity > Math.max(0, x.variante.existencias || 0);
@@ -210,7 +205,7 @@
         if (!v) {
           ui.toast(LP.t("pos.9"), { tipo: "aviso" });
           b = b || emptyDraft();
-        } else if (action === "editar" && !D.sePuedeEditar(v)) {
+        } else if (action === "editar" && !D.canBeEdited(v)) {
           ui.toast(LP.t("pos.a"), { tipo: "aviso", titulo: LP.t("pos.b") });
           b = b || emptyDraft();
         } else {
@@ -245,7 +240,7 @@
         : LP.t("pos.d");
     var pp = canPrice();
     if (!pp) b.descuentoValor = 0;
-    var next = Math.max(cfg.numeracion.proximoTicket, D.ultimoTicket() + 1);
+    var next = Math.max(cfg.numeracion.proximoTicket, D.lastTicket() + 1);
     var notice = " " + LP.t("pos.asig");
     ui.encabezado(
       title,
@@ -291,8 +286,8 @@
       LP.t("pos.ver") +
       "</button></div></div>";
     var cartHeader = root.querySelector(".pos-carrito-cab");
-    if (cartHeader && LP.guia && LP.guia.botonPanel) {
-      cartHeader.appendChild(LP.guia.botonPanel("posTicket", LP.t("pos.cart")));
+    if (cartHeader && LP.guia && LP.guia.panelButton) {
+      cartHeader.appendChild(LP.guia.panelButton("posTicket", LP.t("pos.cart")));
     }
     paintCustomer();
     paintTrucks();
@@ -381,7 +376,7 @@
       '<div class="t-fila"><label for="pos-otros">' +
       LP.t("pos.k") +
       '</label><div class="entrada-dinero pos-ancho-dinero"><input class="entrada" id="pos-otros" inputmode="decimal" value="' +
-      (b.otrosCargos ? U.centavosATexto(b.otrosCargos) : "") +
+      (b.otrosCargos ? U.centsToText(b.otrosCargos) : "") +
       '" placeholder="0.00"></div></div>' +
       (!pp
         ? ""
@@ -393,7 +388,7 @@
           (b.descuentoModo === "%" ? "activo" : "") +
           '">%</button></div>' +
           '<input class="entrada" id="pos-desc" inputmode="decimal" value="' +
-          (b.descuentoValor ? (b.descuentoModo === "%" ? b.descuentoValor : U.centavosATexto(b.descuentoValor)) : "") +
+          (b.descuentoValor ? (b.descuentoModo === "%" ? b.descuentoValor : U.centsToText(b.descuentoValor)) : "") +
           '" placeholder="0"></div></div>') +
       (mod("impuestos")
         ? '<div class="t-fila"><span>' +
@@ -403,7 +398,7 @@
           (cfg.impuestos.ivaActivo ? "" : ' <span class="terc">' + LP.t("pos.n") + "</span>") +
           '</span><span class="monto" id="t-iva"></span></div>' +
           '<div class="t-fila"><span>' +
-          esc(LP.marca.nombreImpuesto(cfg)) +
+          esc(LP.marca.taxName(cfg)) +
           (cfg.impuestos.sodaActivo ? "" : ' <span class="terc">' + LP.t("pos.n") + "</span>") +
           '</span><span class="monto" id="t-soda"></span></div>'
         : "") +
@@ -502,7 +497,7 @@
   function paintCustomer() {
     var c = customer() || { id: "CL-0000", nombre: LP.t("pos.33"), direccion: "", zona: "", formaPago: "" };
     var balance = D.saldoCliente(c.id),
-      credit = D.aFavorCliente(c.id);
+      credit = D.customerCredit(c.id);
     var el = root.querySelector("#pos-cliente");
     if (!el) return;
     el.innerHTML =
@@ -546,14 +541,14 @@
     if (!s) return;
     var cams = D.config().camiones || [];
     if (b.entrega.auto || b.entrega.camionId === null)
-      b.entrega.camionId = D.sugerirCamion(b.entrega.fecha, customer().zona);
+      b.entrega.camionId = D.suggestTruck(b.entrega.fecha, customer().zona);
     s.innerHTML =
       '<option value="">' +
       LP.t("app.r") +
       "</option>" +
       cams
         .map(function (c) {
-          var n = D.cajasCamion(c.id, b.entrega.fecha, b.editandoId);
+          var n = D.truckBoxes(c.id, b.entrega.fecha, b.editandoId);
           return (
             '<option value="' +
             esc(c.id) +
@@ -573,8 +568,8 @@
         .join("");
     var z = customer().zona,
       av = root.querySelector("#pos-aviso-zona");
-    if (z && !D.zonaSaleEseDia(z, b.entrega.fecha)) {
-      var next = D.proximoRepartoZona(z, U.sumarDias(b.entrega.fecha, -1));
+    if (z && !D.zoneLeavesThatDay(z, b.entrega.fecha)) {
+      var next = D.nextZoneDelivery(z, U.addDays(b.entrega.fecha, -1));
       av.innerHTML =
         '<div class="aviso-caja aviso mt-s">' +
         IC.alerta +
@@ -585,10 +580,10 @@
         " " +
         LP.t("pos.14") +
         " " +
-        esc(U.nombreDia(U.diaSemana(b.entrega.fecha)).toLowerCase()) +
+        esc(U.dayName(U.diaSemana(b.entrega.fecha)).toLowerCase()) +
         LP.t("pos.15") +
         " " +
-        esc(U.fechaLarga(next)) +
+        esc(U.longDate(next)) +
         '.</span><button type="button" class="btn btn-chico" data-a="usar-fecha" data-f="' +
         next +
         '">' +
@@ -685,23 +680,23 @@
 
   function paintResults() {
     var el = root.querySelector("#pos-resultados");
-    LP.lista.montar(el, {
+    LP.lista.mount(el, {
       ctx: "pos",
       idQ: "pos-q",
       placeholder: LP.t("pos.1k") + " " + voc("producto") + LP.t("pos.1l"),
       clienteId: b.clienteId,
-      vista: LP.pers.vistaPos().vista,
+      vista: LP.pers.posView().vista,
       mostrar: {
-        foto: LP.pers.vistaPos().foto,
-        existencias: LP.pers.vistaPos().existencias,
-        precio: LP.pers.vistaPos().precio,
-        sku: LP.pers.vistaPos().sku,
+        foto: LP.pers.posView().foto,
+        existencias: LP.pers.posView().existencias,
+        precio: LP.pers.posView().precio,
+        sku: LP.pers.posView().sku,
       },
       // "New mode" (default): a tap opens the quantity chooser. "Traditional method": a tap adds one unit at once (Personalize → Views).
       alElegir: function (x) {
         if (LP.pers.modoToque() === "tradicional") addByTap(x);
         else
-          LP.comun.selectorVariante(x.producto, {
+          LP.comun.variantSelector(x.producto, {
             variante: x.variante,
             clienteId: b.clienteId,
             alAgregar: addLine,
@@ -714,7 +709,7 @@
         });
         if (LP.pers.modoToque() === "tradicional" && activeOnes.length === 1)
           addByTap({ producto: p, variante: activeOnes[0] });
-        else LP.comun.selectorVariante(p, { clienteId: b.clienteId, alAgregar: addLine });
+        else LP.comun.variantSelector(p, { clienteId: b.clienteId, alAgregar: addLine });
       },
       vacioNuevo: {
         icono: "caja",
@@ -734,10 +729,10 @@
               }, 0);
               var loaded =
                 mod("inventario") &&
-                LP.pers.vistaPos().existencias &&
-                D.controlInventario() &&
+                LP.pers.posView().existencias &&
+                D.inventoryControl() &&
                 act.some(function (v) {
-                  return D.inventarioCargado(v.id);
+                  return D.inventoryLoaded(v.id);
                 });
               return (
                 '<button type="button" class="tarjeta-producto" data-p="' +
@@ -758,7 +753,7 @@
                     "</span>"
                   : "") +
                 '<span class="tp-precio">' +
-                LP.comun.precioProductoHtml(p) +
+                LP.comun.productPriceHtml(p) +
                 "</span></button>"
               );
             })
@@ -830,7 +825,7 @@
       // Campo de monto: si la persona no lo tocó, sigue al total
       var inp = root.querySelector("#pos-recibido");
       if (inp && b.pago.recibido === null && document.activeElement !== inp)
-        inp.value = b.pago.metodo === "Crédito" ? "" : U.centavosATexto(t.total);
+        inp.value = b.pago.metodo === "Crédito" ? "" : U.centsToText(t.total);
       var fields = root.querySelector("#pos-pago-campos");
       if (fields) fields.classList.toggle("oculto", b.pago.metodo === "Crédito");
       var label = root.querySelector("#pos-recibido-etq");
@@ -936,7 +931,7 @@
         i = row ? +row.getAttribute("data-i") : -1;
       if (a === "editar") editLine(i);
       else if (a === "quitar") removeLine(i);
-      else if (a === "cliente") LP.comun.elegirCliente({ alElegir: putCustomer });
+      else if (a === "cliente") LP.comun.chooseCustomer({ alElegir: putCustomer });
       else if (a === "vaciar") clear();
       else if (a === "cobrar") collect();
       else if (a === "ver-carrito" || a === "ver-productos") {
@@ -1149,7 +1144,7 @@
       (missing ? " resaltar-precio" : "") +
       '">' +
       '<input type="text" inputmode="decimal" id="le-precio" value="' +
-      (l.precio ? U.centavosATexto(l.precio) : "") +
+      (l.precio ? U.centsToText(l.precio) : "") +
       '" placeholder="0.00" aria-label="' +
       esc(LP.t("com.pxu", { u: voc("unidad") })) +
       '"' +
@@ -1192,11 +1187,7 @@
         : "") +
       "</div>" +
       (LP.pers.modulo("inventario") && x
-        ? '<div class="mt"><div class="sub">' +
-          LP.t("com.16") +
-          " " +
-          LP.comun.textoExistencias(x.variante) +
-          "</div></div>"
+        ? '<div class="mt"><div class="sub">' + LP.t("com.16") + " " + LP.comun.stockText(x.variante) + "</div></div>"
         : "") +
       '<div class="mt"><div class="sub">' +
       LP.t("com.17") +
@@ -1278,7 +1269,7 @@
     });
     function sub() {
       var pr = editable ? U.aCentavos(priceEl.value) : l.precio,
-        n = U.aEntero(boxesEl.value) || 0;
+        n = U.toInteger(boxesEl.value) || 0;
       subEl.textContent = pr === null ? "—" : U.dinero(pr * n);
     }
     function putBoxes(n) {
@@ -1287,14 +1278,14 @@
     }
     ui.al(m.el, "click", "[data-c]", function (btn) {
       firstTap = false;
-      putBoxes((U.aEntero(boxesEl.value) || 0) + +btn.getAttribute("data-c"));
+      putBoxes((U.toInteger(boxesEl.value) || 0) + +btn.getAttribute("data-c"));
     });
     ui.al(m.el, "click", "[data-k]", function (btn) {
       var k = btn.getAttribute("data-k"),
         act = String(boxesEl.value || "");
-      if (k === "borrar") putBoxes(U.aEntero(act.slice(0, -1)) || 0);
-      else if (k === "+10") putBoxes((U.aEntero(act) || 0) + 10);
-      else putBoxes(U.aEntero((firstTap ? "" : act) + k) || 0); // the first digit replaces the quantity that was there
+      if (k === "borrar") putBoxes(U.toInteger(act.slice(0, -1)) || 0);
+      else if (k === "+10") putBoxes((U.toInteger(act) || 0) + 10);
+      else putBoxes(U.toInteger((firstTap ? "" : act) + k) || 0); // the first digit replaces the quantity that was there
       firstTap = false;
     });
     m.el.addEventListener("input", function (ev) {
@@ -1311,7 +1302,7 @@
     sub();
 
     function save() {
-      var n = U.aEntero(boxesEl.value);
+      var n = U.toInteger(boxesEl.value);
       LP.comun.limpiarErrores(m.el);
       if (!n || n < 1) {
         LP.comun.marcarError(
@@ -1487,7 +1478,7 @@
       res.avisos.forEach(function (a) {
         ui.toast(LP.t("pos.2m") + " " + a, { tipo: "aviso", ms: 6000 });
       });
-      if (res.venta.tipo === "venta" && applyCreditBalance && D.aFavorCliente(res.venta.clienteId) > 0) {
+      if (res.venta.tipo === "venta" && applyCreditBalance && D.customerCredit(res.venta.clienteId) > 0) {
         var applied = D.aplicarAFavor(res.venta.clienteId);
         if (applied) ui.toast(LP.t("pos.2n") + " " + U.dinero(applied));
       }
@@ -1501,9 +1492,9 @@
   }
 
   LP.pos = {
-    borradorVacio: emptyDraft,
-    precioPropio: ownPrice,
-    revisarPrecios: reviewPrices,
-    avisoPrecioPropio: ownPriceNotice,
+    emptyDraft: emptyDraft,
+    ownPrice: ownPrice,
+    reviewPrices: reviewPrices,
+    ownPriceNotice: ownPriceNotice,
   };
 })();

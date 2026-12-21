@@ -215,8 +215,8 @@
       list.push(c);
       res.restaurados++;
     });
-    if (list.length) D.guardarClientes(list);
-    var q = D.retirarClientes(snap.creados);
+    if (list.length) D.saveCustomers(list);
+    var q = D.withdrawCustomers(snap.creados);
     res.borrados = q.borrados;
     res.desactivados = q.desactivados;
     return res;
@@ -255,8 +255,8 @@
         res.desactivados++;
       }
     });
-    if (list.length) D.guardarProductos(list);
-    var q = D.retirarProductos(snap.creados);
+    if (list.length) D.saveProducts(list);
+    var q = D.withdrawProducts(snap.creados);
     res.borrados = q.borrados;
     res.desactivados += q.desactivados;
     return res;
@@ -319,7 +319,7 @@
         '<div class="tarjeta mb"><h3>' +
         LP.t("imx.ult") +
         '</h3><p class="sub mt-s">' +
-        esc(LP.t("imx.ultd", { f: U.fechaHora(s.fecha), n: s.cuenta.nuevo, u: s.cuenta.actualizar })) +
+        esc(LP.t("imx.ultd", { f: U.dateTime(s.fecha), n: s.cuenta.nuevo, u: s.cuenta.actualizar })) +
         "</p>" +
         '<div class="fila mt"><button type="button" class="btn btn-peligro" id="im-deshacer">' +
         LP.t("imx.deshacer") +
@@ -377,8 +377,8 @@
         showCSVNotice(LP.t("imx.pesoMax", { mb: Math.round(U.MAX_CSV_BYTES / (1024 * 1024)) }));
         return;
       }
-      U.leerArchivo(f).then(function (text) {
-        var csv = U.leerCSVDetallado(text);
+      U.readFile(f).then(function (text) {
+        var csv = U.readCSVDetailed(text);
         rows = null;
         corrida++;
         $("#im-paso2").textContent = "";
@@ -395,8 +395,8 @@
           showCSVNotice(LP.t("imx.colsMax", { n: U.MAX_CSV_COLS }));
           return;
         }
-        if (csv.filas.length - 1 > U.MAX_CSV_FILAS) {
-          showCSVNotice(LP.t("imx.filasMax", { n: U.MAX_CSV_FILAS }));
+        if (csv.filas.length - 1 > U.MAX_CSV_ROWS) {
+          showCSVNotice(LP.t("imx.filasMax", { n: U.MAX_CSV_ROWS }));
           return;
         }
         header = csv.filas[0].map(function (h) {
@@ -771,7 +771,7 @@
         { k: "contacto", t: LP.t("cli.e"), alias: ["Persona de contacto"] },
         { k: "email", t: LP.t("login.s"), alias: ["Email"] },
         { k: "notas", t: LP.t("pos.u") },
-      ].concat(LP.campos.camposImportar("clientes")), // campos personalizados: se mapean por el encabezado (su etiqueta)
+      ].concat(LP.campos.importFields("clientes")), // campos personalizados: se mapean por el encabezado (su etiqueta)
       preparar: function (o) {
         if (!o.nombre) return { error: LP.t("imr.p"), resumen: o.direccion };
         var c = LP.clientesUI.clienteVacio(),
@@ -827,7 +827,7 @@
           .join(" · ");
         give("notas", c.notas);
         if (!c.direccion && !c.telefono) return { error: LP.t("imr.s"), resumen: c.nombre };
-        var cp = LP.campos.desdeTexto("clientes", o);
+        var cp = LP.campos.fromText("clientes", o);
         if (cp.error) return { error: LP.t("campos.err.import", { x: cp.error }), resumen: c.nombre };
         if (Object.keys(cp.valores).length) {
           c.campos = cp.valores;
@@ -882,7 +882,7 @@
           })
         );
         if (!list.length) return Promise.resolve();
-        return D.guardarClientes(list, {
+        return D.saveCustomers(list, {
           extra: ["meta"],
           antes: function () {
             batch.nuevos.forEach(function (c) {
@@ -925,7 +925,7 @@
         { k: "precio", t: LP.t("ven.9"), alias: ["Precio por caja"] },
         { k: "sku", t: "SKU", alias: ["Código", "Codigo", "Code"] },
         { k: "notas", t: LP.t("pos.u") },
-      ].concat(LP.campos.camposImportar("productos")), // campos personalizados: se mapean por el encabezado (su etiqueta)
+      ].concat(LP.campos.importFields("productos")), // campos personalizados: se mapean por el encabezado (su etiqueta)
       preparar: function (o, op) {
         if (!o.producto) return { error: LP.t("imr.z"), resumen: o.categoria };
         if (!o.categoria) return { error: LP.t("lista.s"), resumen: o.producto };
@@ -938,7 +938,7 @@
           if (u === null || u < 1) return { error: LP.t("imx.unid"), resumen: o.producto };
         }
         var oz = /(\d+(?:\.\d+)?)\s*oz/i.exec(o.tamano);
-        var cp = LP.campos.desdeTexto("productos", o);
+        var cp = LP.campos.fromText("productos", o);
         if (cp.error) return { error: LP.t("campos.err.import", { x: cp.error }), resumen: o.producto };
         var given = [];
         if (op.mapa.precio >= 0) given.push("precio");
@@ -1109,7 +1109,7 @@
       guardarLote: function (batch, snap, cx) {
         var list = batch.nuevos.concat(Array.from(batch.tocados));
         if (!list.length) return Promise.resolve();
-        return D.guardarProductos(list, {
+        return D.saveProducts(list, {
           extra: ["meta"],
           antes: function () {
             batch.nuevos.forEach(function (p) {
@@ -1129,15 +1129,15 @@
   LP.importar = {
     clientes: customers,
     productos: products,
-    defClientes: defaultCustomers,
-    defProductos: defaultProducts,
-    mapearColumnas: mapColumns,
+    defaultCustomers: defaultCustomers,
+    defaultProducts: defaultProducts,
+    mapColumns: mapColumns,
     ejecutar: run,
-    plantillaCSV: csvTemplate,
-    erroresCSV: csvErrors,
+    csvTemplate: csvTemplate,
+    csvErrors: csvErrors,
     ultima: last,
     deshacer: undo,
-    puedeDeshacer: canUndo,
-    TAM_LOTE: BATCH_SIZE,
+    canUndo: canUndo,
+    BATCH_SIZE: BATCH_SIZE,
   };
 })();

@@ -213,7 +213,7 @@ async function run(_name: string, url: string, nav: Browser): Promise<void> {
       ["Pantallas", "Clientes", "Catálogo", "Ventas", "Cobros", "Entregas", "Inventario", "Configuración", "Equipo"],
       JSON.stringify(groups)
     );
-    const total: number = await pg.evaluate(() => LP.permisos.catalogoVisible().length);
+    const total: number = await pg.evaluate(() => LP.permisos.visibleCatalog().length);
     // 35 in the catalog (the SAME as the server's; ver:pedidos-hoja and config:borrar were retired)
     assert.equal(await pg.evaluate(() => LP.permisos.CATALOGO.length), 35);
     assert.equal(await pg.locator('#pf-matriz input[value="ver:pedidos-hoja"]').count(), 0);

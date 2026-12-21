@@ -209,7 +209,7 @@ export async function correr(name: string, url: string, nav: Browser): Promise<v
         }
       })
     );
-    assert.ok(await pg.evaluate(() => !!LP.datos.exportarTodo()));
+    assert.ok(await pg.evaluate(() => !!LP.datos.exportAll()));
     await pg.evaluate(() => {
       location.hash = "#/cuenta";
     });

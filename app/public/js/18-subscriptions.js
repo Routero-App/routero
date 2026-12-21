@@ -126,7 +126,7 @@ LP.suscripciones = (function () {
   function moduleName(k) {
     var m =
       LP.pers &&
-      LP.pers.MODULOS.filter(function (x) {
+      LP.pers.MODULES.filter(function (x) {
         return x[0] === k;
       })[0];
     return m ? m[1] : LP.pers ? "" : k; // an option inside a module (bloquearSinExistencias) is not a module of its own
@@ -179,8 +179,8 @@ LP.suscripciones = (function () {
           portal.disabled = true;
           portal.setAttribute("aria-busy", "true"); // opening Stripe takes a moment: the button shows it is working
           var ok =
-            LP.facturacionUI &&
-            (await LP.facturacionUI.abrirPortal(
+            LP.billingUI &&
+            (await LP.billingUI.openPortal(
               s().empresaId,
               function () {
                 return vigente(el, actor);
@@ -380,7 +380,7 @@ LP.suscripciones = (function () {
       id: "",
       nombre: "",
       moneda: "USD",
-      modulos: LP.pers.MODULOS.map(function (m) {
+      modulos: LP.pers.MODULES.map(function (m) {
         return m[0];
       }),
       gracia_dias: 0,
@@ -710,7 +710,7 @@ LP.suscripciones = (function () {
   LP.pantallas.plan = {
     menu: "config",
     render: function (el, args) {
-      if (args && args[0] === "billing" && !(LP.nativo && LP.nativo.activo)) return LP.facturacionUI.pintar(el);
+      if (args && args[0] === "billing" && !(LP.nativo && LP.nativo.activo)) return LP.billingUI.pintar(el);
       return myPlan(el);
     },
   };

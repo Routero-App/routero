@@ -71,7 +71,7 @@ async function homeCard(pg: Page): Promise<void> {
       productos: d.productos(),
       clientes: d.clientes(),
       ventas: d.ventas(),
-      impresora: LP.impresionSistema.preferencias(d.config()).guardado,
+      impresora: LP.systemPrinting.preferencias(d.config()).guardado,
       equipo: false,
       aplica: { producto: true, cliente: true, venta: true, impresora: true, equipo: false },
     });

@@ -216,11 +216,11 @@ test("toggling sidebar persists preference across routes and reloads", () => {
 
 test("without LP.prefs the toggle still works (nothing to save to)", () => {
   const env = loadEnv({ sinPrefs: true });
-  assert.equal(env.LP.ui.leerBarraOculta(), false);
-  assert.equal(env.LP.ui.guardarBarraOculta(true), false);
+  assert.equal(env.LP.ui.readHiddenBar(), false);
+  assert.equal(env.LP.ui.saveHiddenBar(true), false);
   env.LP.ui.iniciar();
-  assert.equal(env.LP.ui.alternarBarra(true), true);
+  assert.equal(env.LP.ui.toggleBar(true), true);
   assert.equal(env.LP.ui.barraOculta(), true);
-  assert.equal(env.LP.ui.alternarBarra(false), false);
+  assert.equal(env.LP.ui.toggleBar(false), false);
   assert.equal(env.LP.ui.barraOculta(), false);
 });

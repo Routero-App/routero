@@ -14,7 +14,7 @@
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
 
-LP.impresionSistema = (function () {
+LP.systemPrinting = (function () {
   "use strict";
   var KEY = "impresion";
   var METHODS = ["passprnt", "sistema"];
@@ -188,13 +188,13 @@ LP.impresionSistema = (function () {
 
   return {
     CLAVE: KEY,
-    METODOS: METHODS,
+    METHODS: METHODS,
     ID_CONT: ID_CONT,
     preferencias: preferences,
     metodo: method,
     papel: paper,
     guardar: save,
-    pluginNativo: nativePlugin,
+    nativePlugin: nativePlugin,
     imprimir: print,
     quitar: remove,
   };

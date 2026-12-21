@@ -48,7 +48,7 @@
     return LP.permisos
       .ventas()
       .filter(function (v) {
-        var day = U.fechaClave(v.fecha);
+        var day = U.dateKey(v.fecha);
         if (filters.desde && day < filters.desde) return false;
         if (filters.hasta && day > filters.hasta) return false;
         if (filters.zona && v.cliente.zona !== filters.zona) return false;
@@ -59,7 +59,7 @@
         if (filters.pago) {
           if (filters.pago === "Anulada") {
             if (v.estado !== "anulada") return false;
-          } else if (D.estadoPago(v) !== filters.pago) return false;
+          } else if (D.paymentState(v) !== filters.pago) return false;
         }
         if (
           filters.q &&
@@ -97,7 +97,7 @@
       '<a class="btn btn-primario" href="#/pos/nueva">' + IC.mas + LP.t("ini.1") + "</a>"
     );
     el.innerHTML =
-      (LP.syncEntidad && LP.syncEntidad.avisoHistorial ? LP.syncEntidad.avisoHistorial(filters.desde) : "") +
+      (LP.syncEntidad && LP.syncEntidad.historyNotice ? LP.syncEntidad.historyNotice(filters.desde) : "") +
       '<div class="buscador">' +
       IC.buscar +
       '<input type="search" id="v-q" placeholder="' +
@@ -259,12 +259,12 @@
                 '</div><div class="sub">' +
                 esc(v.cliente.direccion) +
                 '</div><div class="sub solo-movil">' +
-                esc(U.fechaHora(v.fecha)) +
+                esc(U.dateTime(v.fecha)) +
                 "</div></td>" +
                 '<td class="ocultar-movil">' +
                 esc(v.cliente.zona) +
                 '</td><td class="ocultar-movil">' +
-                esc(U.fechaCorta(v.fecha)) +
+                esc(U.shortDate(v.fecha)) +
                 '<div class="sub">' +
                 esc(U.hora(v.fecha)) +
                 "</div></td>" +
@@ -356,7 +356,7 @@
       group.set(key, row);
     }
     sales.forEach(function (v) {
-      var day = U.fechaClave(v.fecha),
+      var day = U.dateKey(v.fecha),
         seller = v.vendedor || LP.t("ven.n"),
         zone = v.cliente.zona || LP.t("ven.o");
       add(days, day, day, v.total, 0);
@@ -419,10 +419,10 @@
     var lastOrder = new Map();
     LP.permisos.ventas().forEach(function (v) {
       if (v.tipo !== "venta" || v.estado === "anulada" || v.demo || !v.clienteId || v.clienteId === "CL-0000") return;
-      var day = U.fechaClave(v.fecha);
+      var day = U.dateKey(v.fecha);
       if (day > (lastOrder.get(v.clienteId) || "")) lastOrder.set(v.clienteId, day);
     });
-    var limit = U.sumarDias(U.hoy(), -30);
+    var limit = U.addDays(U.hoy(), -30);
     var customers = D.clientes()
       .filter(function (c) {
         var day = lastOrder.get(c.id);
@@ -444,7 +444,7 @@
         name.textContent = LP.t.val(c.nombre);
         var date = document.createElement("span");
         date.classList.add("sub", "num");
-        date.textContent = U.fechaCorta(lastOrder.get(c.id));
+        date.textContent = U.shortDate(lastOrder.get(c.id));
         a.appendChild(name);
         a.appendChild(date);
         lista.appendChild(a);
@@ -473,12 +473,12 @@
     }
     var isQuote = v.tipo === "cotizacion";
     var balance = D.saldoVenta(v),
-      paid = D.pagadoVenta(v.id);
+      paid = D.salePaid(v.id);
     var title = isQuote ? LP.t("imp.3") + " " + (v.cotizacion || "") : LP.t("alm.n") + v.ticket;
     ui.encabezado(
       title,
       (isQuote ? "" : (v.invoice || "") + " · ") +
-        U.fechaHora(v.fecha) +
+        U.dateTime(v.fecha) +
         " · " +
         (v.vendedor || "") +
         (v.demo ? " " + LP.t("ini.e") : ""),
@@ -500,12 +500,12 @@
           (v.firma ? LP.t("ven.12") : LP.t("ven.13")) +
           "</button>"
       );
-    if (!isQuote && D.sePuedeEditar(v))
+    if (!isQuote && D.canBeEdited(v))
       acc.push('<a class="btn" href="#/pos/editar/' + esc(v.id) + '">' + IC.lapiz + LP.t("perf.6") + "</a>");
     if (isQuote && v.estado !== "anulada")
       acc.push('<a class="btn btn-azul" href="#/pos/convertir/' + esc(v.id) + '">' + LP.t("ven.14") + "</a>");
     acc.push('<a class="btn" href="#/pos/duplicar/' + esc(v.id) + '">' + LP.t("ven.15") + "</a>");
-    if (v.estado !== "anulada" && LP.permisos.puedeAnular())
+    if (v.estado !== "anulada" && LP.permisos.canVoid())
       acc.push(
         '<button type="button" class="btn btn-peligro-borde" data-a="anular">' +
           IC.basura +
@@ -514,7 +514,7 @@
       );
 
     var c = D.cliente(v.clienteId);
-    var payments = D.pagosDeVenta(v.id);
+    var payments = D.salePayments(v.id);
     var h = "";
     if (v.bajoLista)
       h +=
@@ -541,7 +541,7 @@
         "<span>" +
         LP.t("ven.1b") +
         " " +
-        esc(U.fechaHora(v.anuladaEn)) +
+        esc(U.dateTime(v.anuladaEn)) +
         (v.motivoAnulacion ? " " + LP.t("ven.1c") + " " + esc(v.motivoAnulacion) : "") +
         LP.t("ven.1d") +
         "</span></div>";
@@ -590,7 +590,7 @@
           '">' +
           (balance > 0 ? U.dinero(balance) : v.estado === "anulada" ? "—" : LP.t.val("Pagado")) +
           '</span><span class="det">' +
-          esc(LP.t.val(D.estadoPago(v))) +
+          esc(LP.t.val(D.paymentState(v))) +
           "</span></div>") +
       (isQuote
         ? '<div class="tarjeta indicador"><span class="etq">' +
@@ -629,10 +629,10 @@
         '<div class="fila">' +
         ui.insigniaEntrega(v.entrega.estado) +
         "<b>" +
-        esc(U.fechaLarga(v.entrega.fecha)) +
+        esc(U.longDate(v.entrega.fecha)) +
         "</b></div>" +
         '<div class="sub mt-s">' +
-        esc(ui.nombreCamion(v.entrega.camionId)) +
+        esc(ui.truckName(v.entrega.camionId)) +
         " " +
         LP.t("ven.1n") +
         " " +
@@ -642,7 +642,7 @@
           ? '<div class="sub">' +
             LP.t("app.p") +
             " " +
-            esc(U.fechaHora(v.entrega.entregadoEn)) +
+            esc(U.dateTime(v.entrega.entregadoEn)) +
             (v.entrega.recibidoPor ? " " + LP.t("ven.1o") + " " + esc(v.entrega.recibidoPor) : "") +
             "</div>"
           : "") +
@@ -747,7 +747,7 @@
                   " · " +
                   esc(LP.t.val(p.metodo)) +
                   '</div><div class="sub">' +
-                  esc(U.fechaHora(p.fecha)) +
+                  esc(U.dateTime(p.fecha)) +
                   (p.referencia ? " " + LP.t("ven.1s") + " " + esc(p.referencia) : "") +
                   "</div></div>" +
                   '<span class="verde negrita num">' +
@@ -800,7 +800,7 @@
         alConfirmar: function (png, name) {
           v.firma = png;
           v.firmaNombre = name;
-          D.guardarVenta(v);
+          D.saveSale(v);
           ui.toast(LP.t("ven.1v"));
           ui.refrescar();
           if (backToReceipt)
@@ -827,7 +827,7 @@
 
   function voidIt(v) {
     var reason = "";
-    var withPayments = D.pagadoVenta(v.id) > 0;
+    var withPayments = D.salePaid(v.id) > 0;
     var requiresReason = !!(v.enRoutero && LP.syncEntidad && LP.syncEntidad.activo()); // Routero guarda el motivo en la auditoría
     ui.confirmar(
       (v.tipo === "venta"
@@ -842,8 +842,8 @@
         : LP.t("ven.1z") + " " + v.cotizacion + ".") +
         (withPayments
           ? requiresReason
-            ? " " + LP.t("ven.20") + U.dinero(D.pagadoVenta(v.id)) + LP.t("ven.21")
-            : " " + LP.t("ven.22") + U.dinero(D.pagadoVenta(v.id)) + LP.t("ven.23")
+            ? " " + LP.t("ven.20") + U.dinero(D.salePaid(v.id)) + LP.t("ven.21")
+            : " " + LP.t("ven.22") + U.dinero(D.salePaid(v.id)) + LP.t("ven.23")
           : "") +
         " " +
         LP.t("ven.24"),

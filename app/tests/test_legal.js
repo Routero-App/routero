@@ -115,51 +115,51 @@ async function main() {
   assert.equal(F.validar(el), false);
   p.checked = true;
   assert.equal(F.validar(el), true);
-  var m = F.metadatosRegistro().routero_legal;
+  var m = F.recordMetadata().routero_legal;
   assert.equal(m.terminos, true);
   assert.equal(m.privacidad, true);
   assert.equal(m.documentos.terminos.id, docs.terminos.id);
   assert.equal(m.ip, undefined);
   assert.equal(m.userAgent, undefined);
-  await F.registrarActual("cliente_guardar");
+  await F.registerCurrent("cliente_guardar");
   assert.equal(meta.legalPendientes.length, 1, "sin red queda la evidencia persistida");
   var id = meta.legalPendientes[0].id;
   fail = false;
-  await F.sincronizarPendientes();
+  await F.syncPending();
   assert.equal(meta.legalPendientes.length, 0);
   assert.equal(calls[0].a.p_evento, id);
   assert.equal(calls[1].a.p_evento, id, "reintento idempotente");
   assert.equal(calls[0].a.p_usuario_esperado, "u1");
   assert.equal(F.validar(el), true);
   session = { empresaId: "e1", usuarioId: "u2" };
-  await assert.rejects(F.registrarActual("cliente_guardar"), /sesión cambió/);
+  await assert.rejects(F.registerCurrent("cliente_guardar"), /sesión cambió/);
   assert.equal(meta.legalPendientes.length, 0, "no se atribuye al nuevo usuario");
   session = { empresaId: "e1", usuarioId: "u1" };
   assert.equal(F.validar(el), true);
-  var a = JSON.parse(JSON.stringify(F.metadatosRegistro().routero_legal)),
+  var a = JSON.parse(JSON.stringify(F.recordMetadata().routero_legal)),
     b = JSON.parse(JSON.stringify(a));
   a.id = "rechazo";
   b.id = "valida";
   a.empresaId = b.empresaId = "e1";
   a.usuarioId = b.usuarioId = "u1";
   meta.legalPendientes = [a, b];
-  await F.sincronizarPendientes();
+  await F.syncPending();
   assert.equal(meta.legalPendientes.length, 1, "un rechazo no impide enviar la evidencia independiente");
   assert.equal(meta.legalPendientes[0].id, "rechazo");
   assert.equal(F.cuentas().rechazadas, 1);
   b.id = "cambio-token";
   meta.legalPendientes = [b];
   changeToken = true;
-  await assert.rejects(F.sincronizarPendientes(), function (e) {
+  await assert.rejects(F.syncPending(), function (e) {
     return e.code === "PT401";
   });
   assert.equal(meta.legalPendientes[0].estado, undefined, "un cambio temporal de token no rechaza la evidencia");
   changeToken = false;
-  await F.sincronizarPendientes();
+  await F.syncPending();
   assert.equal(meta.legalPendientes.length, 0);
-  F.abandonar();
+  F.abandon();
   userState = "u2";
-  await assert.rejects(F.antesDeSesion(ctx.LP.login.cliente(), "u1", "uno@test.invalid"), /cuenta cambió/);
+  await assert.rejects(F.beforeSession(ctx.LP.login.cliente(), "u1", "uno@test.invalid"), /cuenta cambió/);
   var ver = require("../herramientas/verify-launch.js");
   var cfgReal = JSON.parse(fs.readFileSync(path.join(root, "legal/config.json"), "utf8"));
   var emptyCfg = Object.assign({}, cfgReal, {

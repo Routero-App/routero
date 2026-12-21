@@ -82,7 +82,7 @@ prueba("Instalación nueva y vacía: sin catálogo ni datos de La Popular, con a
     cierto(!/Popular|Phila/i.test(JSON.stringify(c)), "ninguna marca de La Popular en la config");
     var n = LP.datos.cargarCatalogoEjemplo();
     cierto(n > 100 && LP.datos.productos().length === n, "catálogo de ejemplo");
-    LP.datos.terminarAsistente();
+    LP.datos.finishWizard();
     cierto(!LP.datos.asistentePendiente());
   });
 });
@@ -117,19 +117,19 @@ prueba("Colores derivados: texto de la barra legible y acento suave claro", func
   igual(d["--barra"], "#0B3D2E");
   igual(d["--acento"], "#C2410C");
   cierto(M.contraste(d["--barra-texto"], d["--barra"]) >= 4.5, "texto de barra AA");
-  cierto(M.luminancia(d["--acento-suave"]) > 0.8);
-  cierto(M.luminancia(d["--acento-osc"]) < M.luminancia(d["--acento"]));
+  cierto(M.luminance(d["--acento-suave"]) > 0.8);
+  cierto(M.luminance(d["--acento-osc"]) < M.luminance(d["--acento"]));
   cierto(/^#[0-9A-F]{6}$/.test(d["--acento-en-barra"]), "accent over the sidebar");
   cierto(
-    M.luminancia(d["--acento-en-barra"]) > M.luminancia(d["--barra"]) &&
-      M.luminancia(d["--acento-en-barra"]) < M.luminancia(d["--acento"]),
+    M.luminance(d["--acento-en-barra"]) > M.luminance(d["--barra"]) &&
+      M.luminance(d["--acento-en-barra"]) < M.luminance(d["--acento"]),
     "between the sidebar and the accent"
   );
   cierto(/^#[0-9A-F]{6}59$/.test(d["--sombra-barra"]), "sidebar shadow: its own colour at 35 %");
-  cierto(M.luminancia(d["--sombra-barra"].slice(0, 7)) < M.luminancia(d["--barra"]), "darker than the sidebar");
+  cierto(M.luminance(d["--sombra-barra"].slice(0, 7)) < M.luminance(d["--barra"]), "darker than the sidebar");
   // the defaults written in app.css are the ones derivados() gives for the factory colours
   var css = fs.readFileSync(path.join(__dirname, "../public/css/app.css"), "utf8"),
-    factory = M.derivados(M.DEFECTO.principal, M.DEFECTO.acento);
+    factory = M.derivados(M.DEFAULTS.principal, M.DEFAULTS.acento);
   ["--acento-en-barra", "--sombra-barra"].forEach(function (k) {
     var m = css.match(new RegExp(k + ":\\s*(#[0-9A-Fa-f]+)"));
     igual(m && m[1].toUpperCase(), factory[k], k + " in :root matches the factory colours");
@@ -141,9 +141,9 @@ prueba("Nombre del impuesto: por defecto y editable", function () {
   var LP = context({ sinAsistente: true });
   return LP.datos.iniciar().then(function () {
     var c = LP.datos.config();
-    igual(LP.marca.nombreImpuesto(c), "Soda Tax (1.5¢/oz)");
+    igual(LP.marca.taxName(c), "Soda Tax (1.5¢/oz)");
     c.impuestos.sodaNombre = "Impuesto a bebidas";
-    igual(LP.marca.nombreImpuesto(c), "Impuesto a bebidas");
+    igual(LP.marca.taxName(c), "Impuesto a bebidas");
   });
 });
 prueba("El logo cabe en el bucket de Storage (60 KB) y ya no hay bytes en dataURL", function () {

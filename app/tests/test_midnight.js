@@ -72,15 +72,15 @@ var U = ctx.LP.util,
 try {
   assert.equal(new Date(c.antes).getHours(), 23, "the process runs in " + zone);
   // device day (reports, home, routes)
-  assert.equal(U.fechaClave(c.antes), c.dia, "23:59 is still that day on the phone");
-  assert.equal(U.fechaClave(c.despues), c.sig, "00:01 is the next day on the phone");
-  assert.equal(U.fechaClave(U.deClave(c.dia)), c.dia, "a day key round-trips");
+  assert.equal(U.dateKey(c.antes), c.dia, "23:59 is still that day on the phone");
+  assert.equal(U.dateKey(c.despues), c.sig, "00:01 is the next day on the phone");
+  assert.equal(U.dateKey(U.fromKey(c.dia)), c.dia, "a day key round-trips");
   // company day (sales scope "propias_dia"), company in the same zone
-  assert.equal(P.diaEn(c.antes, zone), c.dia, "23:59 is still that day for the company");
-  assert.equal(P.diaEn(c.despues, zone), c.sig, "00:01 is the next day for the company");
+  assert.equal(P.dayIn(c.antes, zone), c.dia, "23:59 is still that day for the company");
+  assert.equal(P.dayIn(c.despues, zone), c.sig, "00:01 is the next day for the company");
   // phone and company agree when they are in the same zone, on both sides of midnight
-  assert.equal(P.diaEn(c.antes, zone), U.fechaClave(c.antes));
-  assert.equal(P.diaEn(c.despues, zone), U.fechaClave(c.despues));
+  assert.equal(P.dayIn(c.antes, zone), U.dateKey(c.antes));
+  assert.equal(P.dayIn(c.despues, zone), U.dateKey(c.despues));
   console.log("✓ " + zone + ": 23:59 is " + c.dia + " and 00:01 is " + c.sig + " for the phone and for the company");
 } catch (e) {
   console.log("✗ " + zone + ": " + e.message);

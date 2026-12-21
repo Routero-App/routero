@@ -209,7 +209,7 @@ async function main() {
   vm.createContext(ctx);
   require("./helper_i18n").preparar(ctx);
   vm.runInContext(fs.readFileSync(path.join(root, "public/js/17-local-wipe.js"), "utf8"), ctx);
-  await ctx.LP.borradoLocal({ locales: ["e"], usuario: "u", tipo: "empresa" });
+  await ctx.LP.localWipe({ locales: ["e"], usuario: "u", tipo: "empresa" });
   assert.deepStrictEqual(localCalls, ["detener", "vaciar", "descargar"]);
   assert.deepStrictEqual(Object.keys(tabSession), [], "nothing of this tab survives (session, chosen company)");
   console.log(

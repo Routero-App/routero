@@ -224,7 +224,7 @@ LP.asistente = (function () {
           logoBox.setAttribute("data-ref", state.logo);
           LP.marca.pintarLogo(logoBox, state.logo, LP.t("asis.p"), LP.t("asis.o"));
         }
-        if (LP.marca.hexValido(state.c1) && LP.marca.hexValido(state.c2)) {
+        if (LP.marca.validHex(state.c1) && LP.marca.validHex(state.c2)) {
           LP.marca.vistaPrevia({
             nombre: state.nombre || "Mi empresa",
             nombreCorto: state.nombre || "Mi empresa",
@@ -242,7 +242,7 @@ LP.asistente = (function () {
         var t = body.querySelector(par[0]),
           p = body.querySelector(par[1]);
         t.addEventListener("input", function () {
-          if (LP.marca.hexValido(t.value)) p.value = t.value.toLowerCase();
+          if (LP.marca.validHex(t.value)) p.value = t.value.toLowerCase();
           view();
         });
         p.addEventListener("input", function () {
@@ -254,7 +254,7 @@ LP.asistente = (function () {
       body.querySelector("#as-logo").addEventListener("change", function (ev) {
         var f = ev.target.files && ev.target.files[0];
         if (!f) return;
-        LP.marca.subirLogoElegido(f).then(
+        LP.marca.uploadChosenLogo(f).then(
           function (ref) {
             state.logo = ref;
             view();
@@ -282,8 +282,8 @@ LP.asistente = (function () {
           LP.comun.marcarError(body.querySelector("#as-nombre"), LP.t("asis.q"));
           return;
         }
-        if (!LP.marca.hexValido(state.c1) || !LP.marca.hexValido(state.c2)) {
-          LP.comun.marcarError(body.querySelector(LP.marca.hexValido(state.c1) ? "#as-c2" : "#as-c1"), LP.t("asis.r"));
+        if (!LP.marca.validHex(state.c1) || !LP.marca.validHex(state.c2)) {
+          LP.comun.marcarError(body.querySelector(LP.marca.validHex(state.c1) ? "#as-c2" : "#as-c1"), LP.t("asis.r"));
           return;
         }
         var c = data().config();
@@ -365,7 +365,7 @@ LP.asistente = (function () {
         '</h3><p class="sub mb">' +
         LP.t("asis.v") +
         "</p>" +
-        LP.pers.MODULOS.map(function (m) {
+        LP.pers.MODULES.map(function (m) {
           return (
             '<label class="casilla"><input type="checkbox" data-modulo="' +
             esc(m[0]) +
@@ -450,7 +450,7 @@ LP.asistente = (function () {
             throw new Error(LP.t("asis.18"));
           if (state.catalogo === "ejemplo" && !data().hayDemo()) data().cargarDemo();
           data().guardarMeta("asistentePlantilla", null);
-          data().terminarAsistente();
+          data().finishWizard();
           finishing = true;
           m_.cerrar();
           LP.marca.aplicar();
@@ -494,7 +494,7 @@ LP.asistente = (function () {
           if (!current || current.usuarioId !== actor.usuarioId || current.empresaId !== actor.empresaId) return;
         }
         finishing = true;
-        data().terminarAsistente();
+        data().finishWizard();
         withSample = !!(withSample && data().cargarDemo());
         m_.cerrar();
         LP.marca.vistaPrevia(null);

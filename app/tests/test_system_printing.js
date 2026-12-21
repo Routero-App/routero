@@ -231,7 +231,7 @@ prueba("text is escaped in the injected markup", function () {
 
 prueba("method preference: default = current behaviour (company setting), then the person's choice", function () {
   var x = load(),
-    P = x.LP.impresionSistema;
+    P = x.LP.systemPrinting;
   igual(P.preferencias(conf()), { metodo: "passprnt", papel: "80", guardado: false }, "default PassPRNT, 80 mm");
   igual(P.metodo(conf({ metodo: "navegador" })), "sistema", "old 'From the browser' setting = system printer");
   P.guardar({ metodo: "sistema", papel: "58" });
@@ -250,25 +250,25 @@ prueba("method preference: default = current behaviour (company setting), then t
 
 prueba("method preference is per person: never part of the company config or the synced copy", function () {
   var x = load({ "routero:anon:impresion": "{not json" }),
-    P = x.LP.impresionSistema;
+    P = x.LP.systemPrinting;
   igual(P.metodo(conf()), "passprnt", "corrupt value → default");
   var c = conf(),
     before = JSON.stringify(c);
   P.guardar({ metodo: "sistema", papel: "carta" });
   igual(JSON.stringify(c), before, "config untouched");
   cierto(
-    !/impresionSistema\.guardar|"impresion"/.test(read("public/js/01-store.js") + read("public/js/04-entity-sync.js")),
+    !/systemPrinting\.guardar|"impresion"/.test(read("public/js/01-store.js") + read("public/js/04-entity-sync.js")),
     "not synced"
   );
   cierto(
-    /LP\.impresionSistema\.guardar\(/.test(read("public/js/28-config.js")) &&
+    /LP\.systemPrinting\.guardar\(/.test(read("public/js/28-config.js")) &&
       !/i\.metodo = el\.querySelector/.test(read("public/js/28-config.js")),
     "Settings saves the method as the person's preference, not in the config"
   );
 });
 
 prueba("outside the native app there is no printer plugin (window.print is used)", function () {
-  igual(LP.impresionSistema.pluginNativo(), null);
+  igual(LP.systemPrinting.nativePlugin(), null);
 });
 
 prueba(

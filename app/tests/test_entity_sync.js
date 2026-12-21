@@ -1039,7 +1039,7 @@ prueba("Lectura: paginación con cursor persistido, cambios de otros, lápidas y
   );
   assert.equal(m.D.pago(page).recibo, "REC-00001");
   assert.equal(m.D.pago(page).metodo, "Zelle");
-  assert.equal(m.D.pagadoVenta(other), 1500);
+  assert.equal(m.D.salePaid(other), 1500);
   assert.equal(m.D.variante(V1).variante.existencias, 96, "el inventario de la venta de otro se descuenta una vez");
   await m.S.sincronizar();
   await m.S.sincronizar();
@@ -1129,7 +1129,7 @@ prueba(
     await reposo(b);
     var v = b.D.venta(r.venta.id);
     assert.equal(v.lineas.length, 1);
-    assert.equal(b.D.pagadoVenta(r.venta.id), 800);
+    assert.equal(b.D.salePaid(r.venta.id), 800);
     assert.equal(b.D.pagos().length, 2);
     assert.equal(b.D.pago(p2.id).recibo, "REC-00002");
     eq(b.D.cola().huerfanas.lineas || {}, {});
@@ -1620,7 +1620,7 @@ prueba(
     );
     srv.desconectado = false; // sin red: la última lista
     // una ruta futura del camión con su chofer actual
-    var date = a.LP.util.sumarDias(a.LP.util.hoy(), 3);
+    var date = a.LP.util.addDays(a.LP.util.hoy(), 3);
     var r = ventaDe(a, 1, { entrega: { fecha: date, camionId: CAM } });
     await asentar(a);
     var routeId = Object.keys(srv.t.rutas)[0];
@@ -1687,7 +1687,7 @@ prueba(
     var v2 = ventaDe(a, 1, { entrega: { fecha: date, camionId: "CAM-1" } });
     await asentar(a);
     var newId = a.D.nuevoId("CAM-");
-    assert.ok(a.D.renombrarCamion("CAM-1", newId));
+    assert.ok(a.D.renameTruck("CAM-1", newId));
     await asentar(a);
     assert.equal(a.D.venta(v2.venta.id).entrega.camionId, newId);
     assert.equal(srv.t.camiones[newId].datos.nombre, "Camión 1");
@@ -1754,7 +1754,7 @@ prueba(
     });
     var d = await start(nuevoMundo({ srv: srv }));
     await reposo(d);
-    var date = d.LP.util.sumarDias(d.LP.util.hoy(), 2);
+    var date = d.LP.util.addDays(d.LP.util.hoy(), 2);
     var v1 = ventaDe(d, 2, {
       clienteId: C1,
       pago: { metodo: "Efectivo", recibido: 700 },
@@ -1796,7 +1796,7 @@ prueba(
       .sort();
     eq(ids, [v1.venta.id, v2.venta.id].sort());
     assert.equal(c.D.venta(v1.venta.id).lineas.length, 1);
-    assert.equal(c.D.pagadoVenta(v1.venta.id), 700);
+    assert.equal(c.D.salePaid(v1.venta.id), 700);
     assert.equal(c.D.venta(v1.venta.id).ticket, d.D.venta(v1.venta.id).ticket);
     assert.equal(c.D.venta(v1.venta.id).entrega.camionId, CAM);
     assert.equal(c.D.venta(v1.venta.id).entrega.estado, "pendiente");
@@ -1883,10 +1883,10 @@ prueba(
         })
       )
     );
-    assert.equal(c.D.pagadoVenta(v1.venta.id), c.D.venta(v1.venta.id).total);
+    assert.equal(c.D.salePaid(v1.venta.id), c.D.venta(v1.venta.id).total);
     assert.equal(c.D.pagos().length, 2);
     await d.S.sincronizar();
-    assert.equal(d.D.pagadoVenta(v1.venta.id), d.D.venta(v1.venta.id).total);
+    assert.equal(d.D.salePaid(v1.venta.id), d.D.venta(v1.venta.id).total);
     assert.equal(d.D.venta(v1.venta.id).entrega.firma, png);
     assert.equal(d.D.venta(v1.venta.id).entrega.recibidoPor, "Luis");
     assert.equal(d.D.venta(v1.venta.id).entrega.firmaNombre, "Luis");
@@ -2449,7 +2449,7 @@ function loginConPersonalizacion(m, defs, state, pending) {
     state.orden.push("personalizacion");
     defs.fnew1 = true;
     L.pendiente = false;
-    await m.S.definicionesCambiaron(); // lo que hace subirPersonalizacion al terminar bien
+    await m.S.definitionsChanged(); // lo que hace subirPersonalizacion al terminar bien
     return true;
   };
 }
@@ -2526,7 +2526,7 @@ prueba(
     await m.S.sincronizar();
     assert.equal(state.aplicar, 1, "no automatic retry while definitions are unchanged");
     defs.fnew1 = true; // the definitions reach this device (fetch or upload)
-    assert.equal(await m.S.definicionesCambiaron(), 1);
+    assert.equal(await m.S.definitionsChanged(), 1);
     await reposo(m);
     assert.equal(ops(m).length, 0, "applied and removed from the queue");
     assert.deepEqual(
@@ -2561,7 +2561,7 @@ prueba("Custom-field retries are capped at 3 per op and ignore other rejections"
   };
   var ids = [never().op_id];
   for (var i = 0; i < 5; i++) {
-    await m.S.definicionesCambiaron();
+    await m.S.definitionsChanged();
     await reposo(m);
     if (never().op_id !== ids[ids.length - 1]) ids.push(never().op_id);
   }
@@ -2570,7 +2570,7 @@ prueba("Custom-field retries are capped at 3 per op and ignore other rejections"
   assert.equal(new Set(ids).size, 4, "each retry has a new op id");
   assert.equal(never().estado, "rechazada");
   assert.equal(never().reintentosCampos, 3);
-  assert.equal(await m.S.definicionesCambiaron(), 0);
+  assert.equal(await m.S.definitionsChanged(), 0);
   var other = ops(m).find(function (o) {
     return o.cambios.nombre === "Other rejection";
   });
@@ -2802,7 +2802,7 @@ function confirmarComoPos(m, lines, customerId) {
     entrega: { fecha: "2026-11-19", camionId: "" },
   };
   b.lineas.forEach(function (l) {
-    if (m.LP.pos.precioPropio(b.clienteId, l.varianteId)) l.origenPrecio = "sin_lista";
+    if (m.LP.pos.ownPrice(b.clienteId, l.varianteId)) l.origenPrecio = "sin_lista";
     else delete l.origenPrecio;
   });
   return m.D.registrarVenta(b, null);
@@ -2813,13 +2813,13 @@ prueba(
   async function () {
     var m = await mundoSinLista(),
       POS = m.LP.pos;
-    assert.equal(m.D.sinPrecioDeLista(C1, V3), true);
-    assert.equal(m.D.sinPrecioDeLista(C1, V1), false);
-    assert.equal(POS.precioPropio(C1, V3), true, "sin lista, sin especial, sin permiso: la escribe quien vende");
-    assert.equal(POS.precioPropio(C1, V1), false, "con precio de lista no se escribe");
+    assert.equal(m.D.withoutListPrice(C1, V3), true);
+    assert.equal(m.D.withoutListPrice(C1, V1), false);
+    assert.equal(POS.ownPrice(C1, V3), true, "sin lista, sin especial, sin permiso: la escribe quien vende");
+    assert.equal(POS.ownPrice(C1, V1), false, "con precio de lista no se escribe");
     m.puede["venta:cambiar_precio"] = true;
     assert.equal(
-      POS.precioPropio(C1, V3),
+      POS.ownPrice(C1, V3),
       false,
       "con el permiso no es 'precio propio': ya podía cambiar cualquier precio"
     );
@@ -2828,34 +2828,34 @@ prueba(
     cl.preciosEspeciales = {};
     cl.preciosEspeciales[V3] = 500;
     m.D.guardarCliente(cl);
-    assert.equal(m.D.sinPrecioDeLista(C1, V3), false);
-    assert.equal(POS.precioPropio(C1, V3), false, "con precio especial de este cliente manda el especial");
+    assert.equal(m.D.withoutListPrice(C1, V3), false);
+    assert.equal(POS.ownPrice(C1, V3), false, "con precio especial de este cliente manda el especial");
     delete cl.preciosEspeciales[V3];
     m.D.guardarCliente(cl);
     // revisión del borrador: precio vacío o 0 bloquea (faltan), la línea es de precio propio, el aviso la nombra
     var empty = lineaPos(m, V3, 0),
       con = lineaPos(m, V3, 777),
       list = lineaPos(m, V1, 1000);
-    var r = POS.revisarPrecios({ clienteId: C1, lineas: [empty, list] });
+    var r = POS.reviewPrices({ clienteId: C1, lineas: [empty, list] });
     assert.equal(r.faltan.length, 1);
     assert.equal(r.faltan[0], empty);
     assert.equal(r.propias.length, 1);
-    r = POS.revisarPrecios({ clienteId: C1, lineas: [con, list] });
+    r = POS.reviewPrices({ clienteId: C1, lineas: [con, list] });
     assert.equal(r.faltan.length, 0);
     assert.equal(r.propias.length, 1);
     assert.equal(r.propias[0], con);
-    var notice = POS.avisoPrecioPropio(r.propias);
+    var notice = POS.ownPriceNotice(r.propias);
     assert.match(notice, /sin precio de lista/);
     assert.match(notice, /el dueño podrá verlo/);
     assert.ok(notice.indexOf(con.descripcion) >= 0, notice);
     m.LP.i18n.cambiar("en");
-    notice = POS.avisoPrecioPropio(r.propias);
+    notice = POS.ownPriceNotice(r.propias);
     assert.match(notice, /no list price/);
     assert.match(notice, /the owner will be able to see it/);
     assert.ok(notice.indexOf(con.descripcion) >= 0, notice);
     m.LP.i18n.cambiar("es");
     assert.equal(
-      POS.avisoPrecioPropio(POS.revisarPrecios({ clienteId: C1, lineas: [list] }).propias),
+      POS.ownPriceNotice(POS.reviewPrices({ clienteId: C1, lineas: [list] }).propias),
       "",
       "sin líneas de precio propio no hay aviso"
     );
@@ -3915,7 +3915,7 @@ prueba(
     var a = await start(nuevoMundo({ srv: srv }));
     await a.S.sincronizar();
     await reposo(a);
-    var r = await a.LP.syncEntidad.contadoresIniciar(5000, 7000);
+    var r = await a.LP.syncEntidad.startCounters(5000, 7000);
     var call = srv.llamadas.filter(function (l) {
       return l.nombre === "routero_contadores_iniciar";
     });
@@ -3932,7 +3932,7 @@ prueba(
     );
     // the server refuses (counter cannot go down): the error reaches the caller and the local counters do not move
     srv.rechazos.contadores = "el contador de ticket no puede bajar de 5001";
-    await assert.rejects(a.LP.syncEntidad.contadoresIniciar(10, 7000), /no puede bajar/);
+    await assert.rejects(a.LP.syncEntidad.startCounters(10, 7000), /no puede bajar/);
     assert.equal(a.D.config().numeracion.proximoTicket, 5000);
   }
 );

@@ -267,7 +267,7 @@ LP.campos = (function () {
         "</p></div></div>";
       return;
     }
-    var draft = JSON.parse(JSON.stringify(P.normalizarCampos((D.config().personalizacion || {}).campos)));
+    var draft = JSON.parse(JSON.stringify(P.normalizeFields((D.config().personalizacion || {}).campos)));
     var saved = {},
       editsProducts = LP.permisos.puede("catalogo:editar");
     ["clientes", "productos"].forEach(function (e) {
@@ -305,7 +305,7 @@ LP.campos = (function () {
         '<input id="' +
         ide(ent, c.id, "name") +
         '" data-e="etiqueta" maxlength="' +
-        P.MAX_ETIQUETA +
+        P.MAX_LABEL +
         '" value="' +
         esc(c.etiqueta) +
         '"' +
@@ -320,7 +320,7 @@ LP.campos = (function () {
         '" data-e="tipo"' +
         (saved[c.id] || ro ? " disabled" : "") +
         ">" +
-        P.TIPOS_CAMPO.map(function (t) {
+        P.FIELD_TYPES.map(function (t) {
           return '<option value="' + t + '"' + (c.tipo === t ? " selected" : "") + ">" + esc(textType(t)) + "</option>";
         }).join("") +
         "</select>" +
@@ -388,7 +388,7 @@ LP.campos = (function () {
             "</ol>"
           : '<p class="sub">' + esc(LP.t("campos.vacio")) + "</p>") +
         '<div class="mt-s"><button type="button" class="btn" data-a="agregar"' +
-        (l.length >= P.MAX_CAMPOS || ro ? " disabled" : "") +
+        (l.length >= P.MAX_FIELDS || ro ? " disabled" : "") +
         ' data-foco="' +
         key(ent, "add") +
         '">' +
@@ -446,7 +446,7 @@ LP.campos = (function () {
         x = search(ev);
       if (a === "agregar" && g) {
         var ent = g.getAttribute("data-grupo");
-        if (draft[ent].length >= P.MAX_CAMPOS) return;
+        if (draft[ent].length >= P.MAX_FIELDS) return;
         var newOne = { id: newId(), etiqueta: "", tipo: "texto", requerido: false, activo: true };
         draft[ent].push(newOne);
         draw(null);
@@ -469,13 +469,13 @@ LP.campos = (function () {
         ui.toast(LP.t("campos.sinPermiso"), { tipo: "aviso" });
         return;
       }
-      var clean = P.normalizarCampos(draft);
+      var clean = P.normalizeFields(draft);
       for (var e = 0; e < 2; e++) {
         var ent = e ? "productos" : "clientes",
           seen = {};
         if (ent === "productos" && !editsProducts) continue;
         for (var k = 0; k < draft[ent].length; k++) {
-          var text = P.limpiarEtiqueta(draft[ent][k].etiqueta),
+          var text = P.cleanLabel(draft[ent][k].etiqueta),
             norm = U.normalizar(text);
           if (!text) {
             ui.toast(LP.t("campos.err.vacio"), { tipo: "aviso" });
@@ -500,7 +500,7 @@ LP.campos = (function () {
         clean.productos = JSON.parse(
           JSON.stringify(previous && Array.isArray(previous.productos) ? previous.productos : [])
         );
-        draft.productos = JSON.parse(JSON.stringify(P.normalizarCampos({ productos: clean.productos }).productos));
+        draft.productos = JSON.parse(JSON.stringify(P.normalizeFields({ productos: clean.productos }).productos));
       }
       base.campos = clean;
       cfg.personalizacion = base;
@@ -529,16 +529,16 @@ LP.campos = (function () {
     todos: all,
     formHtml: formHtml,
     leer: read,
-    datosHtml: dataHtml,
+    dataHtml: dataHtml,
     columnas: columns,
     celdas: cells,
-    textoBusqueda: searchText,
-    camposImportar: importFields,
-    desdeTexto: fromText,
+    searchText: searchText,
+    importFields: importFields,
+    fromText: fromText,
     mostrar: show,
     leerNumero: readNumber,
     nuevoId: newId,
     pintar: paint,
-    MAX_TEXTO: MAX_TEXT,
+    MAX_TEXT: MAX_TEXT,
   };
 })();

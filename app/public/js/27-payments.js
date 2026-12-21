@@ -31,7 +31,7 @@
   function register(op) {
     op = op || {};
     if (!op.clienteId) {
-      LP.comun.elegirCliente({
+      LP.comun.chooseCustomer({
         titulo: LP.t("pag.4"),
         permitirNuevo: false,
         alElegir: function (c) {
@@ -52,7 +52,7 @@
         return a.id === op.ventaId ? -1 : b.id === op.ventaId ? 1 : 0;
       });
     var totalBalance =
-      tickets.length === D.ventasConSaldo(c.id).length
+      tickets.length === D.salesWithBalance(c.id).length
         ? D.saldoCliente(c.id)
         : tickets.reduce(function (s, v) {
             return s + D.saldoVenta(v);
@@ -87,11 +87,11 @@
         (c.formaPago === "Solo efectivo"
           ? '<div class="aviso-caja peligro mt-s">' + IC.alerta + "<span>" + LP.t("pag.5") + "</span></div>"
           : "") +
-        (D.aFavorCliente(c.id) > 0 && tickets.length
+        (D.customerCredit(c.id) > 0 && tickets.length
           ? '<div class="aviso-caja info mt-s"><span>' +
             LP.t("cli.1x") +
             " " +
-            U.dinero(D.aFavorCliente(c.id)) +
+            U.dinero(D.customerCredit(c.id)) +
             " " +
             LP.t("pag.6") +
             '</span><button type="button" class="btn btn-chico" id="rp-afavor">' +
@@ -162,9 +162,9 @@
                 v.ticket +
                 (v.id === op.ventaId ? " " + ui.insignia(LP.t("com.s"), "info") : "") +
                 "</td><td>" +
-                esc(U.fechaCorta(v.fecha)) +
+                esc(U.shortDate(v.fecha)) +
                 '<div class="sub">' +
-                U.diasDesde(v.fecha) +
+                U.daysSince(v.fecha) +
                 " " +
                 LP.t("ini.j") +
                 '</div></td><td class="num">' +
@@ -173,7 +173,7 @@
                 '<td class="c-dinero"><div class="entrada-dinero"><input data-app="' +
                 esc(v.id) +
                 '" inputmode="decimal" value="' +
-                (st.apps[v.id] ? U.centavosATexto(st.apps[v.id]) : "") +
+                (st.apps[v.id] ? U.centsToText(st.apps[v.id]) : "") +
                 '" placeholder="0.00" aria-label="' +
                 esc(LP.t("pag.apl", { n: v.ticket })) +
                 '"></div></td></tr>'
@@ -252,7 +252,7 @@
     ui.al(el, "click", "[data-monto]", function (b) {
       var x = b.getAttribute("data-monto");
       st.monto = x === "saldo" ? Math.max(0, totalBalance) : +x;
-      el.querySelector("#rp-monto").value = U.centavosATexto(st.monto);
+      el.querySelector("#rp-monto").value = U.centsToText(st.monto);
       st.manual = false;
       distribute();
       paintTickets();
@@ -280,7 +280,7 @@
       // desde un ticket: se propone su saldo
       var vt = D.venta(op.ventaId);
       st.monto = Math.max(0, D.saldoVenta(vt));
-      el.querySelector("#rp-monto").value = st.monto ? U.centavosATexto(st.monto) : "";
+      el.querySelector("#rp-monto").value = st.monto ? U.centsToText(st.monto) : "";
     }
     distribute();
     paintTickets();
@@ -340,14 +340,14 @@
       withCredit = [];
     D.clientes().forEach(function (c) {
       var s = D.saldoCliente(c.id),
-        f = D.aFavorCliente(c.id);
+        f = D.customerCredit(c.id);
       if (s > 0) {
         portfolio += s;
-        debtors.push({ c: c, s: s, d: D.antiguedadCliente(c.id), n: D.ventasConSaldo(c.id).length });
+        debtors.push({ c: c, s: s, d: D.customerAge(c.id), n: D.salesWithBalance(c.id).length });
       }
       if (f > 0) {
         credit += f;
-        withCredit.push({ c: c, f: f, abiertos: D.ventasConSaldo(c.id).length });
+        withCredit.push({ c: c, f: f, abiertos: D.salesWithBalance(c.id).length });
       }
     });
     debtors.sort(function (a, b) {
@@ -471,7 +471,7 @@
       '<div class="tarjeta mt"><div class="tarjeta-cab"><h3>' +
       LP.t("pag.10") +
       "</h3></div>" +
-      (LP.syncEntidad && LP.syncEntidad.avisoHistorial ? LP.syncEntidad.avisoHistorial(fh.desde) : "") +
+      (LP.syncEntidad && LP.syncEntidad.historyNotice ? LP.syncEntidad.historyNotice(fh.desde) : "") +
       '<div class="buscador">' +
       IC.buscar +
       '<input type="search" id="ph-q" placeholder="' +
@@ -513,7 +513,7 @@
     function paintHist() {
       var r = D.pagos()
         .filter(function (p) {
-          var d = U.fechaClave(p.fecha);
+          var d = U.dateKey(p.fecha);
           if (!fh.anulados && p.anulado) return false;
           if (fh.metodo && p.metodo !== fh.metodo) return false;
           if (fh.desde && d < fh.desde) return false;
@@ -556,7 +556,7 @@
                     .join(", ")
                 ) +
                 '</div></td><td class="ocultar-movil">' +
-                esc(U.fechaHora(p.fecha)) +
+                esc(U.dateTime(p.fecha)) +
                 "</td><td>" +
                 esc(LP.t.val(p.metodo)) +
                 (p.referencia ? '<div class="sub">' + esc(p.referencia) + "</div>" : "") +
@@ -574,7 +574,7 @@
         : "";
       if (!r.length)
         el.querySelector("#ph-lista").replaceChildren(
-          LP.comun.vacioListado(
+          LP.comun.emptyListing(
             !!(fh.q || fh.metodo || fh.desde || fh.hasta || fh.anulados),
             { icono: "monedas", titulo: LP.t("vacio.pag.t"), texto: LP.t("vacio.pag.x") },
             function () {
@@ -632,7 +632,7 @@
     }
     ui.encabezado(
       LP.t("pag.14") + " " + p.recibo,
-      U.fechaHora(p.fecha) + " · " + LP.t.val(p.metodo) + (p.anulado ? " " + LP.t("pag.19") : ""),
+      U.dateTime(p.fecha) + " · " + LP.t.val(p.metodo) + (p.anulado ? " " + LP.t("pag.19") : ""),
       '<a class="btn btn-secundario" href="#/pagos">' + IC.atras + LP.t("cli.2e") + "</a>"
     );
     el.innerHTML =
@@ -645,7 +645,7 @@
           "<span>" +
           LP.t("pag.1b") +
           " " +
-          esc(U.fechaHora(p.anuladoEn)) +
+          esc(U.dateTime(p.anuladoEn)) +
           (p.motivoAnulacion ? " · " + esc(p.motivoAnulacion) : "") +
           LP.t("pag.1c") +
           "</span></div>"
@@ -654,7 +654,7 @@
       IC.imprimir +
       LP.t("pag.1d") +
       "</button>" +
-      (D.puedeAnularPago(p)
+      (D.canVoidPayment(p)
         ? '<button type="button" class="btn btn-peligro-borde" data-a="anular">' + LP.t("pag.1e") + "</button>"
         : "") +
       "</div>" +

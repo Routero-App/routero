@@ -103,7 +103,7 @@ LP.prefs = (function () {
   function apply(p) {
     if (LP.i18n && typeof p.idioma === "string" && p.idioma !== LP.i18n.idioma())
       LP.i18n.cambiar(p.idioma, { sinGuardar: true });
-    if (LP.a11y && LP.a11y.cambiarUsuario) LP.a11y.cambiarUsuario(userId, p.a11y);
+    if (LP.a11y && LP.a11y.changeUser) LP.a11y.changeUser(userId, p.a11y);
   }
 
   /** Al elegir empresa: las preferencias de esta persona desde el servidor. Sin red, falla (la app no entra sin servidor). */
@@ -121,7 +121,7 @@ LP.prefs = (function () {
     userId = null;
     sb = null;
     memory = null;
-    if (LP.a11y && LP.a11y.cambiarUsuario) LP.a11y.cambiarUsuario(null);
+    if (LP.a11y && LP.a11y.changeUser) LP.a11y.changeUser(null);
   }
   function read(key) {
     if (memory) return memory[key];

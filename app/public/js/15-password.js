@@ -284,5 +284,5 @@ LP.clave = (function () {
     };
   }
 
-  return { evaluar: evaluate, medidor: meter, MINIMO: MINIMUM };
+  return { evaluar: evaluate, medidor: meter, MINIMUM: MINIMUM };
 })();

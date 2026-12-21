@@ -136,7 +136,7 @@ Comandos documentados que se corrieron de verdad, además de los de la línea ba
 | Comando                                                           | Resultado                                                               |
 | ----------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | `app/`: `npm run dev`                                             | Responde 200 en `/`, `/js/10-app.js`, `/legal/terminos.html` y `/sw.js` |
-| `venta/`: `npm run dev`                                           | Responde 200 en `/`, `/pricing/`, `/es/` y `/css/sitio.css`              |
+| `venta/`: `npm run dev`                                           | Responde 200 en `/`, `/pricing/`, `/es/` y `/css/sitio.css`             |
 | `app/native-app/`: `npm run web` (con las variables falsas de CI) | "native-app/www listo: 20 archivos (sin sw.js)"                         |
 | `venta/`: `node herramientas/generar-planes.js --verificar`       | "planes.json al día con el esquema"                                     |
 | `python3 privado/la-popular/tests/prueba_emparejar.py`            | 18 ✓                                                                    |
@@ -207,7 +207,7 @@ El runtime pasó de 21 507 a 39 902 líneas: el código estaba escrito en línea
 | `app/public/js/vendor/`, `app/tests/vendor/`                                                               | Código de terceros                                                                                              |
 | `app/legal/*.md`                                                                                           | Cambiar un espacio cambia la huella del documento que aceptó el usuario                                         |
 | `supabase/` entero                                                                                         | El encargo excluye las migraciones; las funciones y las pruebas SQL tampoco se tocaron en esta pasada           |
-| `venta/public/css/sitio.css`                                                                                | El archivo se publica con un nombre que es la huella de esta fuente: formatearlo cambiaría la dirección del CSS |
+| `venta/public/css/sitio.css`                                                                               | El archivo se publica con un nombre que es la huella de esta fuente: formatearlo cambiaría la dirección del CSS |
 | Todo el Python (`app/tests/*.py`, herramientas)                                                            | El encargo pide no reformatearlo en masa                                                                        |
 | `app/tests/iframe.html`                                                                                    | HTML: los espacios son significativos                                                                           |
 

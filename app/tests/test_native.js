@@ -106,7 +106,7 @@ var tick = function () {
 prueba("en la web LP.nativo no está activo y no cambia nada", function () {
   var n = cargarNativo(null);
   igual(n.LP.nativo.activo, false);
-  igual(n.LP.nativo.urlVuelta("auth"), null);
+  igual(n.LP.nativo.backUrl("auth"), null);
 });
 
 prueba("destinoDeUrl: correo de Supabase (recuperación) y regreso de PassPRNT", function () {
@@ -135,7 +135,7 @@ prueba(
     await tick();
     igual(n.LP.nativo.activo, true);
     igual(n.LP.nativo.esquema, "app.routero");
-    igual(n.LP.nativo.urlVuelta("imprimir"), "app.routero://imprimir");
+    igual(n.LP.nativo.backUrl("imprimir"), "app.routero://imprimir");
     cierto(n.recargas[0] === "https://localhost/#access_token=a&type=recovery", "navegó a " + n.recargas[0]);
     var before = n.recargas.length;
     n.listeners.appUrlOpen({ url: "app.routero://auth#access_token=a&type=recovery" }); // misma dirección otra vez
@@ -146,8 +146,8 @@ prueba(
 );
 
 prueba("la web usa el puente solo con guarda (login, impresión, arranque, índice y service worker)", function () {
-  cierto(/LP\.nativo && LP\.nativo\.urlVuelta\("auth"\)/.test(read("public/js/15-login.js")), "login");
-  cierto(/LP\.nativo && LP\.nativo\.urlVuelta\("imprimir"\)/.test(read("public/js/12-printing.js")), "impresión");
+  cierto(/LP\.nativo && LP\.nativo\.backUrl\("auth"\)/.test(read("public/js/15-login.js")), "login");
+  cierto(/LP\.nativo && LP\.nativo\.backUrl\("imprimir"\)/.test(read("public/js/12-printing.js")), "impresión");
   cierto(/LP\.nativo && LP\.nativo\.activo\) return/.test(read("public/js/99-boot.js")), "arranque sin SW");
   cierto(
     leerIndex().indexOf("js/17-native.js") > 0 &&

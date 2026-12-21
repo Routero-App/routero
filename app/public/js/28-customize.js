@@ -76,22 +76,22 @@ LP.personalizarUI = (function () {
       b = P.normalizar(cfg.personalizacion),
       m = cfg.marca || {};
     if (!(cfg.personalizacion && cfg.personalizacion.vistas && cfg.personalizacion.vistas.ruta))
-      b.vistas.ruta = P.vistaRuta(); // la de antes (config.vistas.ruta) se ve y se conserva al guardar
+      b.vistas.ruta = P.routeView(); // la de antes (config.vistas.ruta) se ve y se conserva al guardar
     var tapMode = P.modoToque(); // POS: what tapping a product does ("nuevo" | "tradicional"); lives in config.modoToquePos
     var receiptLogo = !!m.logoEnRecibo,
-      hasLogo = !!(LP.fotosStorage && LP.fotosStorage.esReferenciaLogo(m.logo)),
+      hasLogo = !!(LP.fotosStorage && LP.fotosStorage.isLogoReference(m.logo)),
       section = "vocabulario";
     // inicio: lista completa en orden (las ocultas al final, en su orden de fábrica) + cuáles se ven
     var visible = b.vistas.inicio.slice(),
       allCards = visible.concat(
-        P.TARJETAS.map(function (t) {
+        P.CARDS.map(function (t) {
           return t[0];
         }).filter(function (id) {
           return visible.indexOf(id) < 0;
         })
       );
     var cardName = {};
-    P.TARJETAS.forEach(function (t) {
+    P.CARDS.forEach(function (t) {
       cardName[t[0]] = t[1];
     });
 
@@ -109,7 +109,7 @@ LP.personalizarUI = (function () {
         "</span><span>" +
         LP.t("pz.i") +
         "</span></div>" +
-        P.VOCABULARIO.map(function (x) {
+        P.VOCABULARY.map(function (x) {
           var k = x[0],
             e = b.vocabulario[k];
           return (
@@ -125,7 +125,7 @@ LP.personalizarUI = (function () {
             '-s" data-voc="' +
             k +
             '" data-c="s" maxlength="' +
-            P.MAX_PALABRA +
+            P.MAX_WORD +
             '" value="' +
             esc(e.s) +
             '" aria-label="' +
@@ -138,7 +138,7 @@ LP.personalizarUI = (function () {
             '-p" data-voc="' +
             k +
             '" data-c="p" maxlength="' +
-            P.MAX_PALABRA +
+            P.MAX_WORD +
             '" value="' +
             esc(e.p) +
             '" aria-label="' +
@@ -172,7 +172,7 @@ LP.personalizarUI = (function () {
         LP.t("pz.n") +
         "</p>" +
         '<div class="lista-filas">' +
-        P.MODULOS.map(function (x) {
+        P.MODULES.map(function (x) {
           var k = x[0],
             dep = k === "camiones" && !b.modulos.entregas;
           var extra =
@@ -212,13 +212,13 @@ LP.personalizarUI = (function () {
         '</h4><div class="rejilla r2 mt-s"><div class="campo"><label for="pz-pos-vista">' +
         LP.t("pz.q") +
         '</label><select id="pz-pos-vista">' +
-        options(P.VISTAS_POS, v.vista) +
+        options(P.POS_VIEWS, v.vista) +
         "</select></div>" +
         '<div class="campo"><label for="pz-pos-orden">' +
         LP.t("pz.r") +
         '</label><select id="pz-pos-orden">' +
         options(
-          P.ORDENES_POS.map(function (o) {
+          P.POS_ORDERS.map(function (o) {
             return [o, TEXT_ORDER[o] || o];
           }),
           v.orden
@@ -294,10 +294,10 @@ LP.personalizarUI = (function () {
         '<div class="rejilla r2 mt-s"><div class="campo"><label for="pz-ruta-modo">' +
         LP.t("pz.y") +
         '</label><select id="pz-ruta-modo">' +
-        options(P.MODOS_RUTA, r.modo) +
+        options(P.ROUTE_MODES, r.modo) +
         "</select></div></div>" +
         '<div class="pila mt-s">' +
-        P.CAMPOS_RUTA.map(function (x) {
+        P.ROUTE_FIELDS.map(function (x) {
           return (
             '<label class="casilla"><input type="checkbox" id="pz-ruta-' +
             x[0] +
@@ -353,7 +353,7 @@ LP.personalizarUI = (function () {
         '<p class="sub">' +
         LP.t("pz.z") +
         '</p><div class="pila mt-s">' +
-        P.CAMPOS_RECIBO.map(function (x) {
+        P.RECEIPT_FIELDS.map(function (x) {
           return (
             '<label class="casilla"><input type="checkbox" id="pz-rec-' +
             x[0] +
@@ -382,12 +382,12 @@ LP.personalizarUI = (function () {
         '<div class="rejilla r2"><div class="campo"><label for="pz-tema">' +
         LP.t("pz.12") +
         '</label><select id="pz-tema">' +
-        options(P.TEMAS, b.aspecto.tema) +
+        options(P.THEMES, b.aspecto.tema) +
         "</select></div>" +
         '<div class="campo"><label for="pz-fuente">' +
         LP.t("pz.13") +
         '</label><select id="pz-fuente">' +
-        options(P.FUENTES, b.aspecto.fuente) +
+        options(P.FONTS, b.aspecto.fuente) +
         "</select></div></div>" +
         '<p class="sub mt-s">' +
         LP.t("pz.14") +
@@ -481,10 +481,10 @@ LP.personalizarUI = (function () {
           e = b.vocabulario[k];
         if (c === "s") {
           var oldPlural =
-            e.p === P.pluralizar(e.s) || (e.p === P.FABRICA.vocabulario[k].p && e.s === P.FABRICA.vocabulario[k].s);
-          e.s = t.value.trim().slice(0, P.MAX_PALABRA);
+            e.p === P.pluralize(e.s) || (e.p === P.FACTORY.vocabulario[k].p && e.s === P.FACTORY.vocabulario[k].s);
+          e.s = t.value.trim().slice(0, P.MAX_WORD);
           if (oldPlural && e.s) {
-            e.p = P.pluralizar(e.s);
+            e.p = P.pluralize(e.s);
             el.querySelector("#pz-voc-" + k + "-p").value = e.p;
           } // el plural sigue al singular mientras no se haya escrito a mano
           if (e.s) {
@@ -498,7 +498,7 @@ LP.personalizarUI = (function () {
             e.g = gp;
             el.querySelector("#pz-voc-" + k + "-g").value = gp;
           }
-        } else if (c === "p") e.p = t.value.trim().slice(0, P.MAX_PALABRA);
+        } else if (c === "p") e.p = t.value.trim().slice(0, P.MAX_WORD);
         else e.g = t.value === "f" ? "f" : "m";
         vocabularyPreview();
       } else if (t.hasAttribute("data-mod")) {
@@ -531,15 +531,15 @@ LP.personalizarUI = (function () {
       else if (t.hasAttribute("data-logo")) receiptLogo = t.checked;
       else if (t.id === "pz-tema") {
         b.aspecto.tema = t.value;
-        LP.pers.vistaPreviaAspecto(b.aspecto);
+        LP.pers.lookPreview(b.aspecto);
       } else if (t.id === "pz-fuente") {
         b.aspecto.fuente = t.value;
-        LP.pers.vistaPreviaAspecto(b.aspecto);
+        LP.pers.lookPreview(b.aspecto);
       }
     });
     function onGo() {
       window.removeEventListener("hashchange", onGo);
-      LP.pers.vistaPreviaAspecto(null);
+      LP.pers.lookPreview(null);
     } // sin guardar: vuelve lo guardado
     window.addEventListener("hashchange", onGo);
 
@@ -554,7 +554,7 @@ LP.personalizarUI = (function () {
           visible = b.vistas.inicio.slice();
           allCards = visible.slice();
           receiptLogo = !!m.logoEnRecibo;
-          P.vistaPreviaAspecto(b.aspecto);
+          P.lookPreview(b.aspecto);
           show();
           ui.toast(LP.t("pz.1b"), { tipo: "info" });
         }
@@ -565,7 +565,7 @@ LP.personalizarUI = (function () {
         ui.toast(LP.t("pz.1c"), { tipo: "aviso" });
         return;
       }
-      var empty = P.VOCABULARIO.filter(function (x) {
+      var empty = P.VOCABULARY.filter(function (x) {
         return !b.vocabulario[x[0]].s;
       });
       if (empty.length) {

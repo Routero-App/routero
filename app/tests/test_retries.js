@@ -26,14 +26,14 @@ var U = ctxU.LP.util;
 
 prueba("Clasificación: 429/502/503/504/520-524, 57014, PGRST003 y tiempos agotados son sobrecarga", function () {
   [429, 502, 503, 504, 520, 521, 522, 523, 524].forEach(function (s) {
-    assert.ok(U.esSobrecarga({ status: s, code: "" }), "HTTP " + s);
+    assert.ok(U.isOverload({ status: s, code: "" }), "HTTP " + s);
   });
-  assert.ok(U.esSobrecarga({ code: "57014", status: 500, message: "canceling statement due to statement timeout" }));
-  assert.ok(U.esSobrecarga({ code: "57014" }));
-  assert.ok(U.esSobrecarga({ code: "PGRST003", status: 504 }));
-  assert.ok(U.esSobrecarga({ name: "TimeoutError", message: "signal timed out" }));
-  assert.ok(U.esSobrecarga({ name: "AbortError", message: "aborted" }));
-  assert.ok(U.esSobrecarga({ code: "", message: "TimeoutError: The operation was aborted due to timeout" }));
+  assert.ok(U.isOverload({ code: "57014", status: 500, message: "canceling statement due to statement timeout" }));
+  assert.ok(U.isOverload({ code: "57014" }));
+  assert.ok(U.isOverload({ code: "PGRST003", status: 504 }));
+  assert.ok(U.isOverload({ name: "TimeoutError", message: "signal timed out" }));
+  assert.ok(U.isOverload({ name: "AbortError", message: "aborted" }));
+  assert.ok(U.isOverload({ code: "", message: "TimeoutError: The operation was aborted due to timeout" }));
 });
 prueba("Clasificación: rechazos, sesión, conflictos y errores comunes NO son sobrecarga", function () {
   [
@@ -55,12 +55,12 @@ prueba("Clasificación: rechazos, sesión, conflictos y errores comunes NO son s
     { code: "PGRST301" },
     { code: "", message: "TypeError: Failed to fetch" },
   ].forEach(function (e) {
-    assert.equal(U.esSobrecarga(e), false, JSON.stringify(e));
+    assert.equal(U.isOverload(e), false, JSON.stringify(e));
   });
 });
 prueba("Crecimiento: 2×, desde la base, con tope de 5 min", function () {
   var t = 0,
-    r = U.crearReintentos({
+    r = U.createRetries({
       base: 20000,
       jitter: 0,
       ahora: function () {
@@ -76,7 +76,7 @@ prueba("Crecimiento: 2×, desde la base, con tope de 5 min", function () {
 prueba("Jitter: ±20 % exacto en los extremos del azar y siempre dentro de la banda", function () {
   var t = 0,
     az = 0,
-    r = U.crearReintentos({
+    r = U.createRetries({
       base: 20000,
       azar: function () {
         return az;
@@ -93,7 +93,7 @@ prueba("Jitter: ±20 % exacto en los extremos del azar y siempre dentro de la ba
   az = 0.5;
   assert.equal(r.fallo({ status: 503 }), 40000);
   r.exito();
-  var r2 = U.crearReintentos({
+  var r2 = U.createRetries({
     base: 20000,
     ahora: function () {
       return t;
@@ -110,7 +110,7 @@ prueba("Jitter: ±20 % exacto en los extremos del azar y siempre dentro de la ba
 });
 prueba("Espera: enEspera/restante siguen al reloj y el primer éxito reinicia", function () {
   var t = 1000,
-    r = U.crearReintentos({
+    r = U.createRetries({
       base: 20000,
       jitter: 0,
       ahora: function () {
@@ -133,7 +133,7 @@ prueba("Espera: enEspera/restante siguen al reloj y el primer éxito reinicia", 
   assert.equal(r.fallo({ status: 504 }), 40000, "tras el éxito vuelve a empezar");
 });
 prueba("Un error que no es de sobrecarga no programa espera ni cuenta", function () {
-  var r = U.crearReintentos({
+  var r = U.createRetries({
     base: 20000,
     jitter: 0,
     ahora: function () {
@@ -146,10 +146,10 @@ prueba("Un error que no es de sobrecarga no programa espera ni cuenta", function
   assert.equal(r.fallos(), 0);
 });
 prueba("Retry-After: segundos, fecha HTTP y objeto Headers; manda si es mayor, con tope de 10 min", function () {
-  assert.equal(U.esperaIndicada({ retryAfter: "120" }), 120000);
-  assert.equal(U.esperaIndicada({ headers: { "retry-after": "7" } }), 7000);
+  assert.equal(U.indicatedWait({ retryAfter: "120" }), 120000);
+  assert.equal(U.indicatedWait({ headers: { "retry-after": "7" } }), 7000);
   assert.equal(
-    U.esperaIndicada({
+    U.indicatedWait({
       response: {
         headers: {
           get: function (k) {
@@ -161,13 +161,13 @@ prueba("Retry-After: segundos, fecha HTTP y objeto Headers; manda si es mayor, c
     9000
   );
   var date = new Date(Date.now() + 90000).toUTCString(),
-    ms = U.esperaIndicada({ retryAfter: date });
+    ms = U.indicatedWait({ retryAfter: date });
   assert.ok(ms > 85000 && ms <= 90000, "fecha HTTP: " + ms);
-  assert.equal(U.esperaIndicada({}), 0);
-  assert.equal(U.esperaIndicada({ retryAfter: "abc" }), 0);
-  assert.equal(U.esperaIndicada({ retryAfter: "-3" }), 0);
+  assert.equal(U.indicatedWait({}), 0);
+  assert.equal(U.indicatedWait({ retryAfter: "abc" }), 0);
+  assert.equal(U.indicatedWait({ retryAfter: "-3" }), 0);
   var t = 0,
-    r = U.crearReintentos({
+    r = U.createRetries({
       base: 20000,
       jitter: 0,
       ahora: function () {

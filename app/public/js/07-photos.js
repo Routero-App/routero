@@ -32,7 +32,7 @@ LP.fotos = (function () {
     if (typeof value !== "string") return "";
     var v = value.trim();
     if (!v || v.length > 90000) return "";
-    if (LP.fotosStorage && LP.fotosStorage.esReferencia(v)) return v;
+    if (LP.fotosStorage && LP.fotosStorage.isReference(v)) return v;
     if (ROUTE.test(v)) return v;
     if (v.slice(0, 11) === "data:image/") return DATA.test(v) && bytesDataURL(v) <= MAX_BYTES ? v : "";
     return "";
@@ -59,7 +59,7 @@ LP.fotos = (function () {
     size = size || 48;
     var src = font(p, v),
       state = ' style="width:' + size + "px;height:" + size + 'px"';
-    if (LP.fotosStorage && LP.fotosStorage.esReferencia(src))
+    if (LP.fotosStorage && LP.fotosStorage.isReference(src))
       return LP.fotosStorage.miniaturaHtml(src, p ? p.nombre : "", size);
     if (!src) return '<span class="foto-mini sin-foto"' + state + ">" + ICON + "</span>";
     return (
@@ -234,16 +234,16 @@ LP.fotos = (function () {
     validar: validate,
     usable: usable,
     fuente: font,
-    tieneFotoPropia: hasOwnPhoto,
+    hasOwnPhoto: hasOwnPhoto,
     miniaturaHtml: thumbnailHtml,
     ver: ver,
     enlazar: bind,
     reducir: reduce,
     elegir: choose,
-    puedeEditar: canEdit,
+    canEdit: canEdit,
     bytesDataURL: bytesDataURL,
-    ICONO: ICON,
+    ICON: ICON,
     MAX_BYTES: MAX_BYTES,
-    LADO: SIDE,
+    SIDE: SIDE,
   };
 })();

@@ -111,7 +111,7 @@ LP.nativo = (function () {
     activo: active,
     plataforma: active ? cap.getPlatform() : "web",
     destinoDeUrl: targetFromUrl,
-    urlVuelta: backUrl,
+    backUrl: backUrl,
     get esquema() {
       return schema;
     },

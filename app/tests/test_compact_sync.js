@@ -283,8 +283,8 @@ prueba(
     });
     assert.equal(balance.length, 1);
     assert.equal(balance[0].cajas, 95);
-    assert.equal(m.D.estadoStock(m.D.variante(V1).variante), "ok", "an opening balance with a load counts as loaded");
-    assert.ok(m.D.varianteConVentas(V1));
+    assert.equal(m.D.stockState(m.D.variante(V1).variante), "ok", "an opening balance with a load counts as loaded");
+    assert.ok(m.D.variantWithSales(V1));
     assert.ok(
       m.D.config().numeracion.proximoTicket > 2 && m.D.config().numeracion.proximoRecibo > 2,
       "provisional numbers after the highest known"
@@ -292,9 +292,9 @@ prueba(
     assert.equal(m.D.cola().cursores[COMPANY + "|" + USR], CAP);
     assert.ok(st(m).terminado);
     A.eq(m.S.historial(), { desde: CORTE, cargando: false });
-    assert.match(m.S.avisoHistorial(), /data-historial-cargar/);
-    assert.equal(m.S.avisoHistorial("2026-09-01"), "");
-    assert.match(m.S.avisoHistorial("2026-08-01"), /Load older history|Cargar historial/);
+    assert.match(m.S.historyNotice(), /data-historial-cargar/);
+    assert.equal(m.S.historyNotice("2026-09-01"), "");
+    assert.match(m.S.historyNotice("2026-08-01"), /Load older history|Cargar historial/);
     await m.S.sincronizar();
     assert.equal(stock(m), 100, "a later sync counts nothing twice");
   }
@@ -461,7 +461,7 @@ prueba(
     A.eq(requested.pop().args.p_ventas, [VT_VIEJA]);
     assert.ok(m.D.venta(VT_VIEJA));
     assert.equal(m.D.venta(VT_VIEJA).lineas.length, 1);
-    assert.equal(m.D.pagosDeVenta(VT_VIEJA).length, 1);
+    assert.equal(m.D.salePayments(VT_VIEJA).length, 1);
     assert.equal(m.D.saldoVenta(m.D.venta(VT_VIEJA)), 0);
     assert.equal(m.D.saldoCliente(C1), 2000, "the paid old sale adds nothing to the balance");
     assert.equal(m.D.cola().cursores[COMPANY + "|" + USR], 7);
@@ -483,9 +483,9 @@ prueba(
     await m.S.sincronizar();
     assert.equal(srv.de("routero_sync_compacto").length, n, "no extra call for a sale since the cut-off");
     // the history later does not duplicate anything
-    assert.equal(await m.S.cargarHistorial(), true);
+    assert.equal(await m.S.loadHistory(), true);
     assert.equal(m.D.venta(VT_VIEJA).lineas.length, 1);
-    assert.equal(m.D.pagosDeVenta(VT_VIEJA).length, 1);
+    assert.equal(m.D.salePayments(VT_VIEJA).length, 1);
     assert.equal(stock(m), 100);
   }
 );
@@ -533,16 +533,16 @@ prueba(
       m = await A.arrancar(mundo(srv));
     m.D.venta(VT_ABIERTA).version = 7; // newer than the history copy (as if updated by cambios_desde)
     var progress = [];
-    var ok = await m.S.cargarHistorial(function (n) {
+    var ok = await m.S.loadHistory(function (n) {
       progress.push(n);
     });
     assert.equal(ok, true);
     A.eq(progress, [6, 8]);
     assert.ok(m.D.venta(VT_VIEJA));
     assert.equal(m.D.venta(VT_VIEJA).lineas.length, 1);
-    assert.equal(m.D.pagosDeVenta(VT_VIEJA).length, 1);
+    assert.equal(m.D.salePayments(VT_VIEJA).length, 1);
     assert.equal(m.D.venta(VT_ABIERTA).version, 7, "the sale the device already had is not replaced");
-    assert.equal(m.D.pagosDeVenta(VT_ABIERTA).length, 1, "its payment is not duplicated");
+    assert.equal(m.D.salePayments(VT_ABIERTA).length, 1, "its payment is not duplicated");
     assert.equal(stock(m), 100, "old movements were already in the opening balance");
     A.eq(
       m.D.movimientos()
@@ -553,7 +553,7 @@ prueba(
       ["m-nueva", "m-vieja-1", "m-vieja-2"]
     );
     assert.equal(m.S.historial(), null);
-    assert.equal(m.S.avisoHistorial(), "");
+    assert.equal(m.S.historyNotice(), "");
     assert.equal(m.D.saldoCliente(C1), 2000);
     var h = srv.de("routero_sync_compacto").filter(function (l) {
       return l.args.p_modo === "historial" && l.args.p_limite !== 1;
@@ -561,7 +561,7 @@ prueba(
     assert.equal(h.length, 2);
     assert.equal(h[0].args.p_tope, CAP);
     assert.equal(h[0].args.p_corte, CORTE);
-    assert.equal(await m.S.cargarHistorial(), true, "asking again when complete does nothing");
+    assert.equal(await m.S.loadHistory(), true, "asking again when complete does nothing");
     assert.equal(
       srv.de("routero_sync_compacto").filter(function (l) {
         return l.args.p_modo === "historial" && l.args.p_limite !== 1;
@@ -577,11 +577,11 @@ prueba(
     var srv = server(),
       m = await A.arrancar(mundo(srv));
     srv.fallar.historial1 = { error: { message: "Failed to fetch", code: "" } };
-    await assert.rejects(m.S.cargarHistorial());
+    await assert.rejects(m.S.loadHistory());
     A.eq(st(m).historial.siguiente, { entidad: "movimientos", despues: null });
     assert.ok(m.S.historial(), "still partial");
     delete srv.fallar.historial1;
-    assert.equal(await m.S.cargarHistorial(), true);
+    assert.equal(await m.S.loadHistory(), true);
     assert.equal(
       srv.de("routero_sync_compacto").filter(function (l) {
         return l.args.p_modo === "historial" && !l.args.p_entidad && l.args.p_limite !== 1;
@@ -604,7 +604,7 @@ prueba(
     var m = await A.arrancar(mundo(srv));
     assert.ok(st(m).terminado);
     assert.equal(m.S.historial(), null, "nothing older: the history is complete");
-    assert.equal(m.S.avisoHistorial(), "");
+    assert.equal(m.S.historyNotice(), "");
     var n = srv.de("routero_sync_compacto").length;
     await m.S.sincronizar();
     assert.equal(srv.de("routero_sync_compacto").length, n, "the probe is not repeated");

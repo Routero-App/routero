@@ -119,13 +119,13 @@ var pruebas = [
     function () {
       var l = G.pasos(base({ productos: [{}], clientes: [{ id: "x" }] }));
       assert.deepEqual(flat(G.resumen(l)), { hechos: 2, total: 5 });
-      assert.equal(G.mostrarTarjeta(l, false), true);
-      assert.equal(G.mostrarTarjeta(l, true), false, "dismissed");
+      assert.equal(G.showCard(l, false), true);
+      assert.equal(G.showCard(l, true), false, "dismissed");
       var all = G.pasos(
         base({ productos: [{}], clientes: [{}], ventas: [{ tipo: "venta" }], impresora: true, equipo: true })
       );
-      assert.equal(G.mostrarTarjeta(all, false), false, "all done");
-      assert.equal(G.mostrarTarjeta([], false), false, "no steps apply");
+      assert.equal(G.showCard(all, false), false, "all done");
+      assert.equal(G.showCard([], false), false, "no steps apply");
     },
   ],
 ];

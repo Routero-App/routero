@@ -164,7 +164,7 @@ LP.marca = (function () {
     var logo = document.getElementById("marca-logo");
     var profile = document.querySelector(".marca-perfil");
     var box = document.querySelector(".marca");
-    var ref = LP.fotosStorage && LP.fotosStorage.esReferenciaLogo(m.logo) ? m.logo : "";
+    var ref = LP.fotosStorage && LP.fotosStorage.isLogoReference(m.logo) ? m.logo : "";
     function ensureProfile() {
       if (!box || profile) return;
       profile = document.createElement("div");
@@ -340,7 +340,7 @@ LP.marca = (function () {
   /** Pinta el logo (por su referencia) dentro de caja con llamadas al DOM; sin logo, el texto "vacio". */
   function paintLogo(box, ref, alt, empty) {
     box.textContent = "";
-    if (!LP.fotosStorage || !LP.fotosStorage.esReferenciaLogo(ref)) {
+    if (!LP.fotosStorage || !LP.fotosStorage.isLogoReference(ref)) {
       var t = document.createElement("span");
       t.className = "sub";
       t.textContent = empty;
@@ -375,24 +375,24 @@ LP.marca = (function () {
     });
 
   return {
-    DEFECTO: DEF,
+    DEFAULTS: DEF,
     MAX_LOGO: MAX_LOGO,
-    hexValido: validHex,
-    luminancia: luminance,
+    validHex: validHex,
+    luminance: luminance,
     contraste: contrast,
     mezclar: mix,
-    sugerirOscuro: suggestDark,
+    suggestDark: suggestDark,
     avisos: notices,
     derivados: derived,
     nombreCorto: shortName,
     titulo: title,
-    nombreImpuesto: taxName,
+    taxName: taxName,
     aplicar: apply,
     neutro: neutro,
     liberar: release,
     vistaPrevia: preview,
     reducirLogo: shrinkLogo,
-    subirLogoElegido: uploadChosenLogo,
+    uploadChosenLogo: uploadChosenLogo,
     pintarLogo: paintLogo,
   };
 })();

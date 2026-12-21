@@ -9,7 +9,7 @@ ctx.addEventListener = function () {};
 vm.createContext(ctx);
 require("./helper_i18n").preparar(ctx, "en");
 vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/19-billing.js"), "utf8"), ctx);
-var F = ctx.LP.facturacionUI;
+var F = ctx.LP.billingUI;
 var p = {
   id: "distribucion",
   nombre: "Distribution",
@@ -79,11 +79,11 @@ for (var mal2 of [-1, 1.5, "99000"])
   assert.throws(function () {
     F.catalogo({ planes: [Object.assign({}, live, { anual_centavos: mal2 })], actual: {} });
   });
-assert.equal(F.totalesCiclo(live, false, "anual").antesImpuestos, 99000);
-assert.equal(F.totalesCiclo(live, true, "anual").antesImpuestos, 108900);
-assert.equal(F.totalesCiclo(live, false, "mensual").recurrente, 9900);
+assert.equal(F.cycleTotals(live, false, "anual").antesImpuestos, 99000);
+assert.equal(F.cycleTotals(live, true, "anual").antesImpuestos, 108900);
+assert.equal(F.cycleTotals(live, false, "mensual").recurrente, 9900);
 assert.equal(
-  F.totalesCiclo(Object.assign({}, live, { anual_centavos: null }), false, "anual").recurrente,
+  F.cycleTotals(Object.assign({}, live, { anual_centavos: null }), false, "anual").recurrente,
   9900,
   "no yearly price falls back to monthly"
 );

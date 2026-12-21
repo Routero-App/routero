@@ -36,7 +36,7 @@ LP.cuenta = (function () {
     return { id: r.data.id, locales: r.data.locales, tipo: solicitud.tipo, usuario: actor };
   }
   function clear(t) {
-    return LP.borradoLocal(t);
+    return LP.localWipe(t);
   }
   function paint(el) {
     var s = session();

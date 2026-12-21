@@ -144,5 +144,5 @@ LP.captcha = (function () {
     return c === "captcha_failed" || /captcha/i.test(t);
   }
 
-  return { activo: active, montar: mount, quitar: remove, token: token, conToken: withToken, esError: esError };
+  return { activo: active, mount: mount, quitar: remove, token: token, withToken: withToken, esError: esError };
 })();

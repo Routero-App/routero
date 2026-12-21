@@ -176,7 +176,7 @@
             '"' +
             ((c.diasFijos || []).indexOf(d) >= 0 ? " checked" : "") +
             ' style="width:20px;height:20px;accent-color:var(--acento)"> ' +
-            U.nombreDia(d) +
+            U.dayName(d) +
             "</label>"
           );
         })
@@ -214,7 +214,7 @@
   /** Lee y valida. Devuelve el cliente listo o null (y marca los errores). */
   function read(el, base) {
     LP.comun.limpiarErrores(el);
-    var f = ui.leerForm(el);
+    var f = ui.readForm(el);
     var c = U.clonar(base);
     Object.keys(f).forEach(function (k) {
       c[k] = typeof f[k] === "string" ? f[k].trim() : f[k];
@@ -225,27 +225,27 @@
     c.estado = (c.estado || "").toUpperCase();
     var ok = true;
     if (!c.nombre) {
-      LP.comun.errorCampo(el, "nombre", LP.t("cli.12"));
+      LP.comun.fieldError(el, "nombre", LP.t("cli.12"));
       ok = false;
     }
     if (ok && !c.direccion && !c.telefono) {
-      LP.comun.errorCampo(el, "direccion", LP.t("cli.13"));
+      LP.comun.fieldError(el, "direccion", LP.t("cli.13"));
       ok = false;
     }
-    if (ok && c.telefono && U.soloDigitos(c.telefono).length < 10) {
-      LP.comun.errorCampo(el, "telefono", LP.t("cli.14"));
+    if (ok && c.telefono && U.digitsOnly(c.telefono).length < 10) {
+      LP.comun.fieldError(el, "telefono", LP.t("cli.14"));
       ok = false;
     }
-    if (ok && c.telefono2 && U.soloDigitos(c.telefono2).length < 10) {
-      LP.comun.errorCampo(el, "telefono2", LP.t("cli.15"));
+    if (ok && c.telefono2 && U.digitsOnly(c.telefono2).length < 10) {
+      LP.comun.fieldError(el, "telefono2", LP.t("cli.15"));
       ok = false;
     }
     if (ok && c.cp && !/^\d{5}$/.test(c.cp)) {
-      LP.comun.errorCampo(el, "cp", LP.t("cli.16"));
+      LP.comun.fieldError(el, "cp", LP.t("cli.16"));
       ok = false;
     }
     if (ok && c.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.email)) {
-      LP.comun.errorCampo(el, "email", LP.t("cli.17"));
+      LP.comun.fieldError(el, "email", LP.t("cli.17"));
       ok = false;
     }
     if (ok) {
@@ -266,7 +266,7 @@
       if (actor && (!current || current.usuarioId !== actor.usuarioId || current.empresaId !== actor.empresaId))
         throw new Error(LP.t("cli.18"));
     }
-    var dups = D.posiblesDuplicados(c);
+    var dups = D.possibleDuplicates(c);
     var step = dups.length
       ? ui.confirmar(
           LP.t("cli.19") +
@@ -318,7 +318,7 @@
     });
   }
 
-  LP.clientesUI = { formularioModal: modalForm, clienteVacio: emptyCustomer };
+  LP.clientesUI = { modalForm: modalForm, clienteVacio: emptyCustomer };
 
   /* ------------------------------------------------------------------ */
   LP.pantallas.clientes = {
@@ -389,10 +389,10 @@
         : "") +
       "</div>" +
       '<div class="tarjeta mt" id="c-tabla"></div>';
-    var hace7 = U.sumarDias(U.hoy(), -6);
+    var hace7 = U.addDays(U.hoy(), -6);
     function searchFieldValues(c) {
       var fields = LP.campos;
-      return fields && typeof fields.textoBusqueda === "function" ? fields.textoBusqueda("clientes", c.campos) : "";
+      return fields && typeof fields.searchText === "function" ? fields.searchText("clientes", c.campos) : "";
     }
     function paint() {
       var r = all
@@ -412,7 +412,7 @@
         });
       var week = {};
       D.ventas().forEach(function (v) {
-        if (v.tipo === "venta" && v.estado !== "anulada" && U.fechaClave(v.fecha) >= hace7)
+        if (v.tipo === "venta" && v.estado !== "anulada" && U.dateKey(v.fecha) >= hace7)
           week[v.clienteId] = (week[v.clienteId] || 0) + v.total;
       });
       var chunk = r.slice(page * PER_PAGE, (page + 1) * PER_PAGE);
@@ -598,7 +598,7 @@
       return;
     }
     var balance = D.saldoCliente(c.id),
-      days = D.antiguedadCliente(c.id);
+      days = D.customerAge(c.id);
     ui.encabezado(
       LP.t.val(c.nombre),
       (c.demo ? LP.t("cli.1q") + " " : "") +
@@ -643,7 +643,7 @@
       (last ? '<button type="button" class="btn btn-grande" data-a="repetir">' + LP.t("cli.1r") + "</button>" : "") +
       (tel
         ? '<a class="btn btn-grande" href="tel:' +
-          esc(U.soloDigitos(tel)) +
+          esc(U.digitsOnly(tel)) +
           '">' +
           IC.telefono +
           LP.t("cli.1s") +
@@ -677,11 +677,11 @@
       "</span>" +
       '<span class="det">' +
       (balance > 0 ? LP.t("cli.1u") + " " + U.plural(days, LP.t("cli.1v"), LP.t("ini.j")) : LP.t("cli.1w")) +
-      (D.aFavorCliente(c.id) > 0 && balance >= 0
+      (D.customerCredit(c.id) > 0 && balance >= 0
         ? ' · <span class="verde negrita">' +
           LP.t("cli.1x") +
           " " +
-          U.dinero(D.aFavorCliente(c.id)) +
+          U.dinero(D.customerCredit(c.id)) +
           " " +
           LP.t("cli.1y") +
           "</span>"
@@ -690,10 +690,10 @@
       (balance > 0 && LP.permisos.puede("cobro:registrar") && D.ventasCobrables(c.id).length
         ? '<button type="button" class="btn btn-ok mt-s" data-a="pago">' + IC.pagos + LP.t("ven.11") + "</button>"
         : "") +
-      (D.aFavorCliente(c.id) > 0 && D.ventasConSaldo(c.id).length
+      (D.customerCredit(c.id) > 0 && D.salesWithBalance(c.id).length
         ? '<button type="button" class="btn btn-azul mt-s" data-a="afavor">' +
           LP.t("pos.10") +
-          U.dinero(D.aFavorCliente(c.id)) +
+          U.dinero(D.customerCredit(c.id)) +
           ")</button>"
         : "") +
       "</div>" +
@@ -702,7 +702,7 @@
       '</span><span class="valor">' +
       purchases.length +
       '</span><span class="det">' +
-      (last ? LP.t("cli.20") + " " + U.fechaCorta(last.fecha) : LP.t("cli.21")) +
+      (last ? LP.t("cli.20") + " " + U.shortDate(last.fecha) : LP.t("cli.21")) +
       "</span></div>" +
       '<div class="tarjeta indicador"><span class="etq">' +
       LP.t("cli.v") +
@@ -732,12 +732,12 @@
       datum(LP.t("ven.7"), c.tipo) +
       datum(LP.voc("vendedor", { mayus: true }), c.vendedor) +
       datum(LP.t("cli.23"), LP.t.val(c.frecuencia)) +
-      datum(LP.t("cli.24"), (c.diasFijos || []).map(U.nombreDia).join(", ")) +
+      datum(LP.t("cli.24"), (c.diasFijos || []).map(U.dayName).join(", ")) +
       datum(LP.t("cli.y"), c.horaRecibir) +
       datum(LP.t("cli.25"), c.avisoChofer) +
       datum(LP.t("pos.u"), LP.t.val(c.notas)) +
-      datum(LP.t("fx.desde", { x: LP.voc("cliente", { mayus: true }) }), c.creado ? U.fechaCorta(c.creado) : "") +
-      LP.campos.datosHtml("clientes", c.campos) +
+      datum(LP.t("fx.desde", { x: LP.voc("cliente", { mayus: true }) }), c.creado ? U.shortDate(c.creado) : "") +
+      LP.campos.dataHtml("clientes", c.campos) +
       "</dl>" +
       (c.id !== "CL-0000" && LP.permisos.puede("clientes:editar")
         ? '<div class="grupo-botones mt">' +
@@ -746,8 +746,7 @@
               LP.t("cli.26") +
               "</button>"
             : '<button type="button" class="btn btn-chico" data-a="reactivar">' + LP.t("login.2l") + "</button>") +
-          (!D.clienteTieneMovimientos(c.id) &&
-          !(LP.syncEntidad && LP.syncEntidad.historial && LP.syncEntidad.historial())
+          (!D.customerHasMovements(c.id) && !(LP.syncEntidad && LP.syncEntidad.historial && LP.syncEntidad.historial())
             ? '<button type="button" class="btn btn-chico btn-peligro-borde" data-a="borrar">' +
               esc(LP.t("cli.borr", { x: LP.voc("cliente") })) +
               "</button>"
@@ -820,7 +819,7 @@
           "</div>") + "</div>";
     // Historial
     h +=
-      (LP.syncEntidad && LP.syncEntidad.avisoHistorial ? LP.syncEntidad.avisoHistorial() : "") +
+      (LP.syncEntidad && LP.syncEntidad.historyNotice ? LP.syncEntidad.historyNotice() : "") +
       '<div class="rejilla r2 mt"><div class="tarjeta"><div class="tarjeta-cab"><h3>' +
       LP.t("cli.1z") +
       "</h3>" +
@@ -844,7 +843,7 @@
                 '"><div class="crece"><div class="nombre-fila">' +
                 (v.tipo === "cotizacion" ? esc(v.cotizacion) : "#" + v.ticket) +
                 '</div><div class="sub">' +
-                esc(U.fechaHora(v.fecha)) +
+                esc(U.dateTime(v.fecha)) +
                 "</div></div>" +
                 '<div class="derecha"><div class="negrita num">' +
                 U.dinero(v.total) +
@@ -879,7 +878,7 @@
                 " · " +
                 esc(LP.t.val(p.metodo)) +
                 '</div><div class="sub">' +
-                esc(U.fechaHora(p.fecha)) +
+                esc(U.dateTime(p.fecha)) +
                 "</div></div>" +
                 (p.anulado
                   ? ui.insignia(LP.t("cli.2f"), "neutro")
@@ -922,7 +921,7 @@
         ui.confirmar(
           LP.t("cli.2h") +
             " " +
-            U.dinero(D.aFavorCliente(c.id)) +
+            U.dinero(D.customerCredit(c.id)) +
             " " +
             LP.t("cli.2i") +
             " " +
@@ -962,7 +961,7 @@
           }
         });
       } else if (a === "precio" && LP.permisos.puede("catalogo:editar")) {
-        LP.comun.elegirVariante({
+        LP.comun.chooseVariant({
           titulo: LP.t("cli.2v"),
           alElegir: function (x) {
             requestPrice(c, x);
@@ -998,14 +997,14 @@
         '</p><p class="sub">' +
         LP.t("cli.2x") +
         " " +
-        LP.comun.precioHtml(x.variante) +
+        LP.comun.priceHtml(x.variante) +
         "</p>" +
         '<div class="campo mt"><label for="pe-precio">' +
         LP.t("cli.2y") +
         " " +
         esc(c.nombre) +
         '</label><div class="entrada-dinero"><input id="pe-precio" inputmode="decimal" data-autofocus value="' +
-        (current !== undefined ? U.centavosATexto(current) : "") +
+        (current !== undefined ? U.centsToText(current) : "") +
         '" placeholder="0.00"></div></div>',
       botones: [
         { texto: LP.t("app.a") },

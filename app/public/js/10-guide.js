@@ -127,8 +127,8 @@ LP.guia = (function () {
     var D = LP.datos,
       P = LP.permisos,
       cfg = D.config();
-    var printing = LP.impresionSistema ? LP.impresionSistema.preferencias(cfg).guardado : false;
-    var teamDone = !!(LP.login && LP.login.hayEquipo) || (Array.isArray(cfg.vendedores) && cfg.vendedores.length > 1);
+    var printing = LP.systemPrinting ? LP.systemPrinting.preferencias(cfg).guardado : false;
+    var teamDone = !!(LP.login && LP.login.hasTeam) || (Array.isArray(cfg.vendedores) && cfg.vendedores.length > 1);
     var s = P.actual ? P.actual() : null;
     return {
       yo: s ? s.usuarioId || "" : "",
@@ -847,18 +847,18 @@ LP.guia = (function () {
   return {
     pasos: steps,
     resumen: summary,
-    mostrarTarjeta: showCard,
+    showCard: showCard,
     tarjeta: card,
-    bloqueConfig: configBlock,
-    reiniciarGuias: restartGuides,
-    montarAyudaEncabezado: mountHeaderHelp,
-    botonPanel: panelButton,
-    cerrarPopover: function () {
+    configBlock: configBlock,
+    restartGuides: restartGuides,
+    mountHeaderHelp: mountHeaderHelp,
+    panelButton: panelButton,
+    closePopover: function () {
       closePopover(false);
     },
-    tieneTour: hasTour,
+    hasTour: hasTour,
     tour: tour,
-    alMostrar: onShow,
+    onShow: onShow,
     cerrar: function () {
       close(false);
     },

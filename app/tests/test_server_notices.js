@@ -274,7 +274,7 @@ function text(t) {
   async function team() {
     var m = await loginWorld(null),
       el = element();
-    m.L.pintarEquipo(el);
+    m.L.paintTeam(el);
     await new Promise((r) => setTimeout(r, 20));
     m.panel = el.querySelector("#eq-personas");
     return m;

@@ -2,7 +2,7 @@
    When it is true, "Continue to secure payment" asks the crear-checkout Edge Function for a Stripe Checkout page and goes there:
    card details are typed on Stripe's page, never here. The server decides plan, price and extra people (routero_checkout_datos). */
 var LP = (window.LP = window.LP || {});
-LP.facturacionUI = (function () {
+LP.billingUI = (function () {
   "use strict";
   var active = null,
     esc = LP.util.esc,
@@ -778,8 +778,8 @@ LP.facturacionUI = (function () {
     pintar: paint,
     catalogo: catalog,
     totales: totals,
-    totalesCiclo: cycleTotals,
+    cycleTotals: cycleTotals,
     cerrar: close,
-    abrirPortal: openPortal,
+    openPortal: openPortal,
   };
 })();

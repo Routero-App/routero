@@ -168,7 +168,7 @@ LP.pers = (function () {
   var FACTORY = fallbackValue();
   LP.i18n.alCambiar(function () {
     FACTORY = fallbackValue();
-    LP.pers.FABRICA = FACTORY;
+    LP.pers.FACTORY = FACTORY;
   });
 
   /* ---------- textos ---------- */
@@ -552,23 +552,23 @@ LP.pers = (function () {
 
   return {
     VERSION: VERSION,
-    VOCABULARIO: VOCABULARY,
-    MODULOS: MODULES,
-    TARJETAS: CARDS,
-    VISTAS_POS: POS_VIEWS,
-    ORDENES_POS: POS_ORDERS,
-    MODOS_RUTA: ROUTE_MODES,
-    CAMPOS_RUTA: ROUTE_FIELDS,
-    CAMPOS_RECIBO: RECEIPT_FIELDS,
-    TEMAS: THEMES,
-    FUENTES: FONTS,
-    FABRICA: FACTORY,
-    MAX_PALABRA: MAX_WORD,
-    TIPOS_CAMPO: FIELD_TYPES,
-    MAX_CAMPOS: MAX_FIELDS,
-    MAX_ETIQUETA: MAX_LABEL,
-    normalizarCampos: normalizeFields,
-    limpiarEtiqueta: cleanLabel,
+    VOCABULARY: VOCABULARY,
+    MODULES: MODULES,
+    CARDS: CARDS,
+    POS_VIEWS: POS_VIEWS,
+    POS_ORDERS: POS_ORDERS,
+    ROUTE_MODES: ROUTE_MODES,
+    ROUTE_FIELDS: ROUTE_FIELDS,
+    RECEIPT_FIELDS: RECEIPT_FIELDS,
+    THEMES: THEMES,
+    FONTS: FONTS,
+    FACTORY: FACTORY,
+    MAX_WORD: MAX_WORD,
+    FIELD_TYPES: FIELD_TYPES,
+    MAX_FIELDS: MAX_FIELDS,
+    MAX_LABEL: MAX_LABEL,
+    normalizeFields: normalizeFields,
+    cleanLabel: cleanLabel,
     paraServidor: forServer,
     campos: function (ent) {
       return currentObj.campos[ent] || [];
@@ -577,20 +577,20 @@ LP.pers = (function () {
     normalizar: normalize,
     fusionar: merge,
     esDeFabrica: isFactory,
-    pluralizar: pluralize,
+    pluralize: pluralize,
     refrescar: refresh,
     reiniciar: restart,
     actual: function () {
       return currentObj;
     },
-    aplicarAspecto: applyLook,
-    vistaPreviaAspecto: lookPreview,
+    applyLook: applyLook,
+    lookPreview: lookPreview,
     modulo: module,
-    bloqueaSinExistencias: blocksWithoutStock,
-    vistaPos: posView,
+    blocksWithoutStock: blocksWithoutStock,
+    posView: posView,
     modoToque: tapMode,
-    vistaRuta: routeView,
-    normalizarRuta: normalizeRoute,
+    routeView: routeView,
+    normalizeRoute: normalizeRoute,
     tarjetasInicio: homeCards,
     recibo: receipt,
     voc: voc,

@@ -225,18 +225,18 @@ prueba("Predeterminadas y base efectiva de un camión (elegida válida > predete
     x = BASE({ id: "X", nombre: "Closed", tipos: ["salida"], activo: false });
   m.config.bases = [a, p, s, x];
   var cam = m.config.camiones[0];
-  assert.equal(B.deCamion(m.config, cam, "salida").id, "A");
-  assert.equal(B.deCamion(m.config, cam, "estacionamiento").id, "P");
+  assert.equal(B.fromTruck(m.config, cam, "salida").id, "A");
+  assert.equal(B.fromTruck(m.config, cam, "estacionamiento").id, "P");
   cam.baseSalidaId = "S";
-  assert.equal(B.deCamion(m.config, cam, "salida").id, "S");
+  assert.equal(B.fromTruck(m.config, cam, "salida").id, "S");
   cam.baseSalidaId = "X";
-  assert.equal(B.deCamion(m.config, cam, "salida").id, "A", "elegida inactiva: vuelve a la predeterminada");
+  assert.equal(B.fromTruck(m.config, cam, "salida").id, "A", "elegida inactiva: vuelve a la predeterminada");
   cam.baseEstacionamientoId = "S";
-  assert.equal(B.deCamion(m.config, cam, "estacionamiento").id, "P", "elegida de otro tipo: no vale");
+  assert.equal(B.fromTruck(m.config, cam, "estacionamiento").id, "P", "elegida de otro tipo: no vale");
   cam.baseEstacionamientoId = "ZZ";
-  assert.equal(B.deCamion(m.config, cam, "estacionamiento").id, "P", "elegida inexistente");
+  assert.equal(B.fromTruck(m.config, cam, "estacionamiento").id, "P", "elegida inexistente");
   m.config.bases = [];
-  assert.equal(B.deCamion(m.config, cam, "salida"), null);
+  assert.equal(B.fromTruck(m.config, cam, "salida"), null);
   var c = B.coherentes([BASE({ id: "1", defectoSalida: true }), BASE({ id: "2", defectoSalida: true })]);
   assert.deepEqual(
     c.map(function (b) {
@@ -340,16 +340,16 @@ prueba("Selectores del camión: solo si hay bases; ofrecen solo las activas del 
   var m = mundo(),
     B = m.B,
     cam = m.config.camiones[0];
-  assert.equal(B.selectoresCamion(m.config, cam, 0), "");
+  assert.equal(B.truckSelectors(m.config, cam, 0), "");
   m.config.bases = [
     BASE({ id: "A", nombre: "Main", defectoSalida: true }),
     BASE({ id: "X", nombre: "Old", activo: false }),
     BASE({ id: "P", nombre: "Lot", tipos: ["estacionamiento"] }),
   ];
-  var h = B.selectoresCamion(m.config, cam, 0);
+  var h = B.truckSelectors(m.config, cam, 0);
   assert(h.includes('data-bsal="0"') && h.includes('data-bpar="0"'));
   assert(h.includes("Company default: Main") && h.includes(">Lot</option>") && !h.includes("Old"));
-  assert(B.resumenCamion(m.config, cam).includes("Departs from: Main"));
+  assert(B.truckSummary(m.config, cam).includes("Departs from: Main"));
 });
 
 prueba(

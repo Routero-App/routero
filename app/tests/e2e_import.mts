@@ -243,7 +243,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     )
   );
   assert.ok(rejected.includes("permission"), rejected);
-  assert.equal(await pg.evaluate(() => LP.importar.puedeDeshacer("clientes")), false);
+  assert.equal(await pg.evaluate(() => LP.importar.canUndo("clientes")), false);
   assert.equal((await customers_by(pg, "^Epsilon$")).length, 1);
   await pg.evaluate(() => LP.permisos.poner({ rol: "despacho", empresaId: "e-1", usuarioId: "u", nombre: "D" }));
   await go(pg, "#/config/importar-clientes", "#im-archivo");
@@ -253,7 +253,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     "el despacho (config:importar + clientes:editar) puede deshacer una importación de clientes"
   );
   assert.equal(
-    await pg.evaluate(() => LP.importar.puedeDeshacer("productos")),
+    await pg.evaluate(() => LP.importar.canUndo("productos")),
     false,
     "pero no la de productos (no edita el catálogo)"
   );

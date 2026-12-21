@@ -432,7 +432,7 @@
 
     /* ---------------- Equipo (solo con inicio de sesión) ---------------- */
     equipo: function (el) {
-      LP.login.pintarEquipo(el);
+      LP.login.paintTeam(el);
     },
 
     /* ---------------- Empresa ---------------- */
@@ -537,7 +537,7 @@
             );
           })
           .join("");
-        if (LP.marca.hexValido(first.value) && LP.marca.hexValido(second.value))
+        if (LP.marca.validHex(first.value) && LP.marca.validHex(second.value))
           LP.marca.vistaPrevia({
             colorPrincipal: first.value,
             colorAcento: second.value,
@@ -557,7 +557,7 @@
         var t = el.querySelector(par[0]),
           p = el.querySelector(par[1]);
         t.addEventListener("input", function () {
-          if (LP.marca.hexValido(t.value)) p.value = t.value.toLowerCase();
+          if (LP.marca.validHex(t.value)) p.value = t.value.toLowerCase();
           view();
         });
         p.addEventListener("input", function () {
@@ -576,7 +576,7 @@
       el.querySelector("#ce-logo").addEventListener("change", function (ev) {
         var f = ev.target.files && ev.target.files[0];
         if (!f) return;
-        LP.marca.subirLogoElegido(f).then(
+        LP.marca.uploadChosenLogo(f).then(
           function (ref) {
             logo = ref;
             logoView();
@@ -604,7 +604,7 @@
         } else if (a === "asistente" && LP.asistente) LP.asistente.abrir(1);
       });
       el.querySelector("[data-g]").onclick = function () {
-        if (!LP.marca.hexValido(first.value) || !LP.marca.hexValido(second.value)) {
+        if (!LP.marca.validHex(first.value) || !LP.marca.validHex(second.value)) {
           ui.toast(LP.t("asis.r"), { tipo: "aviso" });
           return;
         }
@@ -639,7 +639,7 @@
     /* ---------------- Impresora ---------------- */
     impresora: function (el, cfg) {
       var im = cfg.impresion;
-      var pref = LP.impresionSistema.preferencias(cfg); // per-device (localStorage), not synced
+      var pref = LP.systemPrinting.preferencias(cfg); // per-device (localStorage), not synced
       el.innerHTML =
         header(LP.t("imp.f"), LP.t("cfg.r")) +
         '<div class="rejilla r2"><div class="campo"><span class="etiqueta">' +
@@ -756,10 +756,10 @@
         i.copias = +el.querySelector("#ci-copias").value;
         i.corte = el.querySelector("#ci-corte").value;
         i.mostrarFirma = el.querySelector("#ci-firma").checked;
-        var c3 = U.aEntero(el.querySelector("#ci-c3").value),
-          c4 = U.aEntero(el.querySelector("#ci-c4").value);
-        var p3 = U.aEntero(el.querySelector("#ci-p3").value),
-          p4 = U.aEntero(el.querySelector("#ci-p4").value);
+        var c3 = U.toInteger(el.querySelector("#ci-c3").value),
+          c4 = U.toInteger(el.querySelector("#ci-c4").value);
+        var p3 = U.toInteger(el.querySelector("#ci-p3").value),
+          p4 = U.toInteger(el.querySelector("#ci-p4").value);
         if (!c3 || c3 < 20 || c3 > 80 || !c4 || c4 < 20 || c4 > 100) {
           ui.toast(LP.t("cfg.1a"), { tipo: "aviso" });
           return null;
@@ -770,7 +770,7 @@
         }
         i.columnas = { 3: c3, 4: c4 };
         i.puntos = { 3: p3, 4: p4 };
-        LP.impresionSistema.guardar({
+        LP.systemPrinting.guardar({
           metodo: el.querySelector('input[name="ci-metodo"]:checked').value,
           papel: sysPaper,
         }); // this device only
@@ -794,8 +794,8 @@
     /* ---------------- Numeración ---------------- */
     numeracion: function (el, cfg) {
       var n = cfg.numeracion,
-        ut = D.ultimoTicket(),
-        ur = D.ultimoRecibo();
+        ut = D.lastTicket(),
+        ur = D.lastReceipt();
       el.innerHTML =
         header(LP.t("cfg.3"), LP.t("cfg.1d")) +
         '<div class="rejilla r2">' +
@@ -805,7 +805,7 @@
         }) +
         inp("cn-recibo", LP.t("cfg.1h"), Math.max(n.proximoRecibo, ur + 1), {
           modo: "numeric",
-          ayuda: ur ? LP.t("cfg.1i") + U.ceros(ur, 5) : LP.t("cfg.1g"),
+          ayuda: ur ? LP.t("cfg.1i") + U.zeros(ur, 5) : LP.t("cfg.1g"),
         }) +
         "</div>" +
         '<p class="sub mt-s">' +
@@ -813,7 +813,7 @@
         n.proximoCliente +
         " " +
         LP.t("cfg.1k") +
-        U.ceros(n.proximaCotizacion, 4) +
+        U.zeros(n.proximaCotizacion, 4) +
         "</p>" +
         '<div class="fila mt" style="justify-content:flex-end"><button type="button" class="btn btn-primario" data-g>' +
         LP.t("cli.1o") +
@@ -822,8 +822,8 @@
         LP.comun.limpiarErrores(el);
         var fieldT = el.querySelector("#cn-ticket"),
           fieldR = el.querySelector("#cn-recibo"),
-          t = U.aEntero(fieldT.value),
-          r = U.aEntero(fieldR.value);
+          t = U.toInteger(fieldT.value),
+          r = U.toInteger(fieldR.value);
         if (!t || t < 1 || t > 9999999) {
           LP.comun.marcarError(fieldT, LP.t("cfg.1l"));
           return;
@@ -844,7 +844,7 @@
           return;
         }
         if (LP.syncEntidad && LP.syncEntidad.activo()) {
-          LP.syncEntidad.contadoresIniciar(t, r).then(
+          LP.syncEntidad.startCounters(t, r).then(
             function () {
               ui.toast(LP.t("cfg.1t"));
               SECTION_FNS.numeracion(el, D.config());
@@ -1009,7 +1009,7 @@
        out. (Replaces two mixed-up versions: the one on screen had Monday to Friday hard-coded.) */
     zonas: function (el, cfg) {
       var ALL = [1, 2, 3, 4, 5, 6, 7],
-        general = U.normalizarDiasReparto(cfg.diasReparto),
+        general = U.normalizeDeliveryDays(cfg.diasReparto),
         zones = cfg.zonas || [];
       function hidden(d) {
         return general.indexOf(d) < 0 ? ' hidden style="display:none"' : "";
@@ -1034,9 +1034,9 @@
             '<span class="dia-chip-txt">' +
             IC.check +
             '<span class="dia-largo">' +
-            esc(U.nombreDia(d)) +
+            esc(U.dayName(d)) +
             '</span><span class="dia-corto" aria-hidden="true">' +
-            esc(U.nombreDiaCorto(d)) +
+            esc(U.shortDayName(d)) +
             "</span></span></label>"
           );
         }).join("") +
@@ -1051,7 +1051,7 @@
             LP.t("imp.y") +
             "</th>" +
             ALL.map(function (d) {
-              return '<th class="centro" data-col="' + d + '"' + hidden(d) + ">" + U.nombreDiaCorto(d) + "</th>";
+              return '<th class="centro" data-col="' + d + '"' + hidden(d) + ">" + U.shortDayName(d) + "</th>";
             }).join("") +
             "<th></th></tr></thead><tbody>" +
             zones
@@ -1076,7 +1076,7 @@
                       ' aria-label="' +
                       esc(z) +
                       " " +
-                      esc(U.nombreDia(d)) +
+                      esc(U.dayName(d)) +
                       '"></label></td>'
                     );
                   }).join("") +
@@ -1160,7 +1160,7 @@
         }
         c.zonas = (c.zonas || []).concat([n]);
         if (dg.length) c.diasReparto = dg; // the days switched on above are saved too (the card is re-rendered)
-        c.diasPorZona[n] = U.normalizarDiasReparto(c.diasReparto); // a new zone goes out on every company delivery day
+        c.diasPorZona[n] = U.normalizeDeliveryDays(c.diasReparto); // a new zone goes out on every company delivery day
         saveCfg(c, LP.t("cfg.2v"));
         paintSection(root, "zonas");
         var field = el.querySelector("#cz-nueva");
@@ -1290,7 +1290,7 @@
               LP.t("pl.cajas") +
               "</span>" +
               driver +
-              LP.bases.selectoresCamion(cfg, c, i) +
+              LP.bases.truckSelectors(cfg, c, i) +
               '<button type="button" class="btn-icono peligro" data-quitar="' +
               i +
               '" aria-label="' +
@@ -1327,7 +1327,7 @@
         var ok = true;
         c.camiones.forEach(function (cam, i) {
           var n = el.querySelector('[data-n="' + i + '"]').value.trim(),
-            cap = U.aEntero(el.querySelector('[data-c="' + i + '"]').value);
+            cap = U.toInteger(el.querySelector('[data-c="' + i + '"]').value);
           if (!n || !cap || cap < 1) ok = false;
           else {
             cam.nombre = n;
@@ -1366,7 +1366,7 @@
         var c = read();
         if (!c) return;
         var cam = c.camiones[+b.getAttribute("data-activar")];
-        D.renombrarCamion(cam.id, D.nuevoId("CAM-"));
+        D.renameTruck(cam.id, D.nuevoId("CAM-"));
         ui.toast(LP.t("cfg.3f"));
         paintSection(root, "camiones");
       });
@@ -1416,7 +1416,7 @@
       el.innerHTML =
         header(LP.t("cfg.3m"), LP.t("cfg.3n") + " " + voc("unidad") + ".") +
         '<div class="rejilla r2">' +
-        inp("cp-margen", LP.t("cfg.3o") + " " + voc("unidad") + " ($)", U.centavosATexto(cfg.margenPorCaja), {
+        inp("cp-margen", LP.t("cfg.3o") + " " + voc("unidad") + " ($)", U.centsToText(cfg.margenPorCaja), {
           modo: "decimal",
         }) +
         (LP.pers.modulo("pedidoMinimo")
@@ -1435,7 +1435,7 @@
       el.querySelector("[data-g]").onclick = function () {
         var m = U.aCentavos(el.querySelector("#cp-margen").value),
           minField = el.querySelector("#cp-min"),
-          n = minField ? U.aEntero(minField.value) : cfg.pedidoMinimoCajas;
+          n = minField ? U.toInteger(minField.value) : cfg.pedidoMinimoCajas;
         if (m === null || m < 0) {
           ui.toast(LP.t("cfg.3r"), { tipo: "aviso" });
           return;
@@ -1458,7 +1458,7 @@
         '<div class="aviso-caja info mb">' +
         esc(LP.t("cfg.datos.aviso")) +
         "</div>" +
-        (LP.syncEntidad && LP.syncEntidad.avisoHistorial ? LP.syncEntidad.avisoHistorial() : "") + // a backup or CSV from this device would miss the older history
+        (LP.syncEntidad && LP.syncEntidad.historyNotice ? LP.syncEntidad.historyNotice() : "") + // a backup or CSV from this device would miss the older history
         '<div class="grupo-botones"><button type="button" class="btn btn-primario" data-a="exportar">' +
         IC.descargar +
         LP.t("cfg.3x") +
@@ -1505,7 +1505,7 @@
           : "");
       ui.al(el, "click", "[data-a]", function () {
         var name = U.slug(LP.marca.nombreCorto(D.config())) + "-respaldo-" + U.hoy() + ".json";
-        if (U.descargar(name, JSON.stringify(D.exportarTodo(), null, 1), "application/json")) {
+        if (U.descargar(name, JSON.stringify(D.exportAll(), null, 1), "application/json")) {
           ui.toast(LP.t("cfg.42") + " " + name);
         } else ui.toast(LP.t("cfg.43"), { tipo: "peligro", titulo: LP.t("cfg.6") });
       });
@@ -1515,14 +1515,14 @@
       el.querySelector("#cr-archivo").addEventListener("change", function (ev) {
         var f = ev.target.files && ev.target.files[0];
         if (!f) return;
-        if (f.size > U.MAX_JSON_RESPALDO_BYTES) {
-          ui.toast(LP.t("cfg.respaldoMax", { mb: Math.round(U.MAX_JSON_RESPALDO_BYTES / (1024 * 1024)) }), {
+        if (f.size > U.MAX_BACKUP_JSON_BYTES) {
+          ui.toast(LP.t("cfg.respaldoMax", { mb: Math.round(U.MAX_BACKUP_JSON_BYTES / (1024 * 1024)) }), {
             tipo: "peligro",
             titulo: LP.t("cfg.45"),
           });
           return;
         }
-        U.leerArchivo(f).then(function (txt) {
+        U.readFile(f).then(function (txt) {
           var o;
           try {
             o = U.leerJsonSeguro(txt);
@@ -1530,7 +1530,7 @@
             ui.toast(LP.t("cfg.44"), { tipo: "peligro", titulo: LP.t("cfg.45") });
             return;
           }
-          var err = D.validarRespaldo(o);
+          var err = D.validateBackup(o);
           if (err) {
             ui.toast(err, { tipo: "peligro", titulo: LP.t("cfg.45") });
             return;
@@ -1542,7 +1542,7 @@
               "<p>" +
               LP.t("cfg.47") +
               " <b>" +
-              esc(U.fechaHora(o.exportado)) +
+              esc(U.dateTime(o.exportado)) +
               "</b>: " +
               LP.t("cfg.resum", {
                 c: d.clientes.length,
@@ -1600,7 +1600,7 @@
     /* ---------------- Demostración ---------------- */
     demo: function (el) {
       var has = D.hayDemo(),
-        routero = !!(D.empresaEspacio && D.empresaEspacio());
+        routero = !!(D.companySpace && D.companySpace());
       el.innerHTML =
         header(LP.t("com.1v"), routero ? LP.t("cfg.4g") : LP.t("cfg.4h")) +
         '<div class="grupo-botones"><button type="button" class="btn" data-a="cargar"' +
@@ -1614,7 +1614,7 @@
         LP.t("com.1o") +
         "</button></div>";
       ui.al(el, "click", "[data-a]", function (b) {
-        LP.comun.accionPrueba(b.getAttribute("data-a"));
+        LP.comun.testAction(b.getAttribute("data-a"));
       });
     },
 
@@ -1737,7 +1737,7 @@
         esc(cfg2.empresa.nombre) +
         "</dd></dl>";
       if (LP.legal) el.append.apply(el, LP.legal.enlaces(true));
-      el.append(LP.guia.bloqueConfig());
+      el.append(LP.guia.configBlock());
     },
   };
   // "?" next to the title of the sections that need an explanation (the sections that redraw themselves go through here too)
@@ -1803,7 +1803,7 @@
             c.tipo,
             c.estadoCliente,
             c.vendedor,
-            (c.diasFijos || []).map(U.nombreDia).join(" "),
+            (c.diasFijos || []).map(U.dayName).join(" "),
             c.frecuencia,
             c.horaLlamar,
             c.formaContacto,
@@ -1811,7 +1811,7 @@
             c.horaRecibir,
             c.avisoChofer,
             c.notas,
-            U.centavosATexto(D.saldoCliente(c.id)),
+            U.centsToText(D.saldoCliente(c.id)),
           ].concat(LP.campos.celdas("clientes", c.campos));
         })
       );
@@ -1846,9 +1846,9 @@
               v.unidades || "",
               v.oz || "",
               v.sku,
-              v.sinPrecio ? "" : U.centavosATexto(v.precio),
+              v.sinPrecio ? "" : U.centsToText(v.precio),
               v.sinPrecio ? LP.t("cfg.55") : "",
-              v.costo !== null && v.costo !== undefined ? U.centavosATexto(v.costo) : "",
+              v.costo !== null && v.costo !== undefined ? U.centsToText(v.costo) : "",
               v.existencias || 0,
               v.minimo || 0,
               v.activo !== false && p.activo !== false ? LP.t("cfg.55") : LP.t("cfg.56"),
@@ -1889,23 +1889,23 @@
             v.tipo,
             v.ticket || v.cotizacion,
             v.invoice || "",
-            U.fechaHora(v.fecha),
+            U.dateTime(v.fecha),
             v.cliente.nombre,
             v.cliente.direccion,
             v.cliente.zona,
             v.vendedor,
             D.cajasVenta(v),
-            U.centavosATexto(v.subtotal),
-            U.centavosATexto(v.otrosCargos),
-            U.centavosATexto(v.descuento),
-            U.centavosATexto(v.iva),
-            U.centavosATexto(v.sodaTax),
-            U.centavosATexto(v.total),
-            U.centavosATexto(D.pagadoVenta(v.id)),
-            U.centavosATexto(D.saldoVenta(v)),
+            U.centsToText(v.subtotal),
+            U.centsToText(v.otrosCargos),
+            U.centsToText(v.descuento),
+            U.centsToText(v.iva),
+            U.centsToText(v.sodaTax),
+            U.centsToText(v.total),
+            U.centsToText(D.salePaid(v.id)),
+            U.centsToText(D.saldoVenta(v)),
             v.estado,
-            v.entrega ? U.fechaCorta(v.entrega.fecha) : "",
-            v.entrega ? ui.nombreCamion(v.entrega.camionId) : "",
+            v.entrega ? U.shortDate(v.entrega.fecha) : "",
+            v.entrega ? ui.truckName(v.entrega.camionId) : "",
             v.entrega ? v.entrega.estado : "",
           ];
         })
@@ -1928,14 +1928,14 @@
         D.pagos().map(function (p) {
           return [
             p.recibo,
-            U.fechaHora(p.fecha),
+            U.dateTime(p.fecha),
             p.cliente.nombre,
-            U.centavosATexto(p.monto),
+            U.centsToText(p.monto),
             LP.t.val(p.metodo),
             p.referencia,
             p.aplicaciones
               .map(function (a) {
-                return a.ticket + ":" + U.centavosATexto(a.monto);
+                return a.ticket + ":" + U.centsToText(a.monto);
               })
               .join(" "),
             p.nota,

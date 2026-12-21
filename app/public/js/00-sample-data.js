@@ -230,5 +230,5 @@ LP.ejemplo = (function () {
     return { productos: products, clientes: customers, semilla: seed };
   }
 
-  return { generar: generate, SURTIDO: ASSORTMENT };
+  return { generar: generate, ASSORTMENT: ASSORTMENT };
 })();

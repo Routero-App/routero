@@ -485,9 +485,9 @@ prueba("Producto con una venta: borrarProducto devuelve false y no encola nada",
   await asentar(m);
   var before = ops(m).length;
   var nMoves = m.D.movimientos().length;
-  assert.equal(m.D.productoConVentas(m.D.producto(P1)), true);
-  assert.equal(m.D.varianteConVentas(V1), true);
-  assert.equal(m.D.varianteConVentas(V2), false);
+  assert.equal(m.D.productWithSales(m.D.producto(P1)), true);
+  assert.equal(m.D.variantWithSales(V1), true);
+  assert.equal(m.D.variantWithSales(V2), false);
   assert.equal(m.D.borrarProducto(P1), false);
   await asentar(m);
   assert.ok(m.D.producto(P1), "el producto sigue");
@@ -510,7 +510,7 @@ prueba("Un saldo de apertura cuenta como historial: la presentación no se puede
     fecha: "2026-01-01T00:00:00.000Z",
     remoto: true,
   });
-  assert.equal(m.D.varianteConVentas(V2), true);
+  assert.equal(m.D.variantWithSales(V2), true);
   assert.equal(m.D.borrarProducto(P1), false);
 });
 

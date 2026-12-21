@@ -124,7 +124,7 @@ async function main() {
   var m = mundo(),
     route = COMPANY + "/productos/" + ID + "/" + OP + ".png",
     ref = "storage:" + route;
-  assert(m.F.esReferencia(ref));
+  assert(m.F.isReference(ref));
   assert.equal(m.ctx.LP.fotos.validar(ref), ref);
   [
     ref + "?token=x",
@@ -132,7 +132,7 @@ async function main() {
     ref.replace("/productos/", "/../"),
     ref.replace(".png", "Xpng"),
   ].forEach(function (v) {
-    assert.equal(m.F.esReferencia(v), false);
+    assert.equal(m.F.isReference(v), false);
   });
   m.fallo = "respuesta";
   await assert.rejects(m.F.prepararOperacion(m.c, m.op), /respuesta perdida/);

@@ -7,7 +7,7 @@
    ===================================================================== */
 var LP = (window.LP = window.LP || {});
 
-LP.perfilesUI = (function () {
+LP.profilesUI = (function () {
   "use strict";
   var U = LP.util,
     esc = U.esc;
@@ -38,7 +38,7 @@ LP.perfilesUI = (function () {
   }
 
   function scopeText(a) {
-    var x = LP.permisos.ALCANCES.filter(function (z) {
+    var x = LP.permisos.SCOPES.filter(function (z) {
       return z[0] === a;
     })[0];
     return x ? x[1] : a;
@@ -134,7 +134,7 @@ LP.perfilesUI = (function () {
       var groups = [],
         byGroup = {};
       // Los permisos de un módulo apagado (Configuración → Personalizar) no se ofrecen aquí, pero el perfil los conserva tal cual.
-      var visible = LP.permisos.catalogoVisible(),
+      var visible = LP.permisos.visibleCatalog(),
         visibleKeys = visible.map(function (c) {
           return c[0];
         });
@@ -162,7 +162,7 @@ LP.perfilesUI = (function () {
         '<div class="rejilla r2 mt-s"><div class="campo"><label for="pf-alcance">' +
         LP.t("perf.b") +
         '</label><select id="pf-alcance">' +
-        LP.permisos.ALCANCES.map(function (a) {
+        LP.permisos.SCOPES.map(function (a) {
           return (
             '<option value="' +
             a[0] +

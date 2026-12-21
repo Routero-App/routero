@@ -234,7 +234,7 @@ class Revision {
       this.fallos.push(`[${this.ancho}] ${name}: no se pudo abrir/hacer → ${msg}`);
       try {
         await this.pg.screenshot({ path: path.join(CAPTCHA_SCRIPT, `rev_${name}_${this.ancho}_FALLO.png`) });
-        await this.ev(() => LP.ui.cerrarModales());
+        await this.ev(() => LP.ui.closeModals());
       } catch {
         // same as the Python: ignored
       }
@@ -315,7 +315,7 @@ class Revision {
       await this.botonModal("Firma");
       await pg.waitForSelector("#fi-lienzo");
       await this.revisar("firma");
-      await this.ev(() => LP.ui.cerrarModales());
+      await this.ev(() => LP.ui.closeModals());
     });
 
     await this.paso("ventas", async () => {
@@ -334,7 +334,7 @@ class Revision {
       await this.botonModal("Guardar pago");
       await pg.waitForSelector(".modal #vp-papel");
       await this.revisar("recibo-pago");
-      await this.ev(() => LP.ui.cerrarModales());
+      await this.ev(() => LP.ui.closeModals());
     });
 
     // --- Customers ---
@@ -394,7 +394,7 @@ class Revision {
       await this.modal().locator("[data-v]").first().click();
       await pg.waitForTimeout(200);
       await this.revisar("inventario-recibir");
-      await this.ev(() => LP.ui.cerrarModales());
+      await this.ev(() => LP.ui.closeModals());
     });
     for (const sub of ["movimientos", "faltantes", "recursos"]) {
       await this.paso("inventario-" + sub, async () => {
@@ -422,7 +422,7 @@ class Revision {
       await b.click();
       await pg.waitForSelector(".modal #vp-papel");
       await this.revisar("hoja-ruta");
-      await this.ev(() => LP.ui.cerrarModales());
+      await this.ev(() => LP.ui.closeModals());
     });
 
     // --- Payments ---
@@ -436,7 +436,7 @@ class Revision {
       await pg.locator("button[data-a=registrar]").first().click();
       await pg.waitForTimeout(300);
       await this.revisar("pagos-registrar");
-      await this.ev(() => LP.ui.cerrarModales());
+      await this.ev(() => LP.ui.closeModals());
     });
 
     // --- Settings ---
@@ -454,7 +454,7 @@ class Revision {
         await g.first().click();
         await pg.waitForTimeout(300);
         await this.revisar("config-guia-passprnt");
-        await this.ev(() => LP.ui.cerrarModales());
+        await this.ev(() => LP.ui.closeModals());
       }
     });
 
@@ -578,12 +578,12 @@ class Revision {
       const cfg = LP.datos.config(),
         sale = LP.datos.venta(id);
       const payments = LP.datos
-        .pagosDeVenta(id)
+        .salePayments(id)
         .map((p: any) => ({ fecha: p.fecha, metodo: p.metodo, referencia: p.referencia, monto: p.monto }));
       const l = LP.recibo.lineasVenta(sale, {
         config: cfg,
         pagos: payments,
-        pagado: LP.datos.pagadoVenta(id),
+        pagado: LP.datos.salePaid(id),
         saldo: LP.datos.saldoVenta(sale),
       });
       const out: any = {};
@@ -615,7 +615,7 @@ class Revision {
     );
     this.comprobar(okUrl, "URL de Star PassPRNT bien formada (3″ size=576, 4″ size=832, html, back, cut)");
     this.comprobar(url.lineas3 === 0 && url.lineas4 === 0, "ningún renglón del recibo pasa de 42/60 columnas");
-    await this.ev(() => LP.ui.cerrarModales());
+    await this.ev(() => LP.ui.closeModals());
     await this.ir("ventas/" + v.id);
     await pg.click("button[data-a=pago]");
     await pg.waitForTimeout(250);
@@ -626,10 +626,10 @@ class Revision {
     this.comprobar(
       tp.includes("RECIBO DE PAGO") &&
         tp.includes("40.00") &&
-        (await this.ev((id) => LP.datos.estadoPago(LP.datos.venta(id)), v.id)) === "Pagado",
+        (await this.ev((id) => LP.datos.paymentState(LP.datos.venta(id)), v.id)) === "Pagado",
       "recibo de pago por el saldo $40.00 y venta Pagada"
     );
-    await this.ev(() => LP.ui.cerrarModales());
+    await this.ev(() => LP.ui.closeModals());
     // 5) Deliveries: the sale shows on the delivery day; assign truck and mark delivered
     const f = v.entrega.fecha;
     await this.ir("entregas?fecha=" + f);

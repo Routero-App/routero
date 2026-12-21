@@ -197,7 +197,7 @@ LP.datos = (function () {
     if (!c.camiones) c.camiones = [];
     if (!Array.isArray(c.bases)) c.bases = []; // bases de salida y estacionamiento (js/27-bases.js)
     if (!c.diasPorZona) c.diasPorZona = {};
-    c.diasReparto = U.setDiasReparto(c.diasReparto); // días de reparto de la empresa (por defecto lunes a domingo)
+    c.diasReparto = U.setDeliveryDays(c.diasReparto); // días de reparto de la empresa (por defecto lunes a domingo)
     completeBrand(c, neutral);
   }
 
@@ -403,7 +403,7 @@ LP.datos = (function () {
   }
   function saveConfig(c) {
     if (routeroMode()) LP.syncEntidad.opConfig(c);
-    c.diasReparto = U.setDiasReparto(c.diasReparto);
+    c.diasReparto = U.setDeliveryDays(c.diasReparto);
     db.config = c;
     change(["config"]);
   }
@@ -450,7 +450,7 @@ LP.datos = (function () {
         c.id = newId("CL-"); // Routero: UUID, sin contador local
         c.creado = now;
         if (!c.preciosEspeciales) c.preciosEspeciales = {};
-        LP.syncEntidad.opCliente(c, true);
+        LP.syncEntidad.customerOp(c, true);
         db.clientes.push(c);
         return ["clientes"];
       }
@@ -463,7 +463,7 @@ LP.datos = (function () {
       db.clientes.push(c);
       return ["clientes", "config"];
     }
-    if (send) LP.syncEntidad.opCliente(c, false);
+    if (send) LP.syncEntidad.customerOp(c, false);
     var i = db.clientes.findIndex(function (x) {
       return x.id === c.id;
     });
@@ -511,7 +511,7 @@ LP.datos = (function () {
         applyCustomer(c);
         res.desactivados++;
       } else {
-        if (routeroMode() && !c.demo) LP.syncEntidad.opClienteBaja(c);
+        if (routeroMode() && !c.demo) LP.syncEntidad.customerDeactivateOp(c);
         remove[id] = true;
         res.borrados++;
       }
@@ -527,12 +527,12 @@ LP.datos = (function () {
   function possibleDuplicates(c) {
     var n = U.normalizar(c.nombre),
       d = U.normalizar(c.direccion),
-      t = U.soloDigitos(c.telefono);
+      t = U.digitsOnly(c.telefono);
     return db.clientes.filter(function (x) {
       if (x.id === c.id) return false;
       if (n && U.normalizar(x.nombre) === n && (!d || !x.direccion || U.normalizar(x.direccion) === d)) return true;
       if (d && U.normalizar(x.direccion) === d && d.length > 5) return true;
-      if (t.length >= 10 && U.soloDigitos(x.telefono) === t) return true;
+      if (t.length >= 10 && U.digitsOnly(x.telefono) === t) return true;
       return false;
     });
   }
@@ -548,7 +548,7 @@ LP.datos = (function () {
   }
   function deleteCustomer(id) {
     if (id === "CL-0000" || customerHasMovements(id)) return false;
-    if (routeroMode() && !(customer(id) || {}).demo) LP.syncEntidad.opClienteBaja(customer(id));
+    if (routeroMode() && !(customer(id) || {}).demo) LP.syncEntidad.customerDeactivateOp(customer(id));
     db.clientes = db.clientes.filter(function (c) {
       return c.id !== id;
     });
@@ -585,7 +585,7 @@ LP.datos = (function () {
     p.variantes.forEach(function (v) {
       if (!v.id) v.id = newId("V-");
     });
-    if (routeroMode() && !p.demo) LP.syncEntidad.opProducto(p);
+    if (routeroMode() && !p.demo) LP.syncEntidad.productOp(p);
     var i = db.productos.findIndex(function (x) {
       return x.id === p.id;
     });
@@ -641,7 +641,7 @@ LP.datos = (function () {
           v.activo = false;
         });
         p.editado = new Date().toISOString();
-        if (routeroMode() && !p.demo) LP.syncEntidad.opProducto(p);
+        if (routeroMode() && !p.demo) LP.syncEntidad.productOp(p);
         res.desactivados++;
       }
     });
@@ -688,7 +688,7 @@ LP.datos = (function () {
   /** Saca un producto de este dispositivo y encola su borrado en Routero (sin cambiar()). false si tiene ventas. */
   function removeProduct(p) {
     if (productWithSales(p)) return false;
-    if (routeroMode() && !p.demo) LP.syncEntidad.opProductoBorrar(p);
+    if (routeroMode() && !p.demo) LP.syncEntidad.productDeleteOp(p);
     removeMovementsOf(p.variantes);
     db.productos = db.productos.filter(function (x) {
       return x.id !== p.id;
@@ -776,9 +776,9 @@ LP.datos = (function () {
       }
     });
     if (routeroMode()) {
-      if (moves.length) LP.syncEntidad.opInventario("entrada", moves, note); // el costo nuevo de una presentación sale como cambio de variante
+      if (moves.length) LP.syncEntidad.inventoryOp("entrada", moves, note); // el costo nuevo de una presentación sale como cambio de variante
       productsWithCost.forEach(function (p) {
-        LP.syncEntidad.opProducto(p);
+        LP.syncEntidad.productOp(p);
       });
     }
     change(["productos", "movimientos"]);
@@ -792,14 +792,14 @@ LP.datos = (function () {
     if (routeroMode() && !m.demo) {
       var counts = {};
       counts[m.id] = count;
-      LP.syncEntidad.opInventario("ajuste", [m], note, counts);
+      LP.syncEntidad.inventoryOp("ajuste", [m], note, counts);
     }
     change(["productos", "movimientos"]);
     return m;
   }
   function refund(vid, boxes, note, ref) {
     var m = moveInventory(vid, "devolucion", boxes, note, ref);
-    if (m && routeroMode() && !m.demo) LP.syncEntidad.opInventario("devolucion", [m], note);
+    if (m && routeroMode() && !m.demo) LP.syncEntidad.inventoryOp("devolucion", [m], note);
     change(["productos", "movimientos"]);
     return m;
   }
@@ -941,7 +941,7 @@ LP.datos = (function () {
   function takeReceipt() {
     var n = Math.max(db.config.numeracion.proximoRecibo, lastReceipt() + 1);
     db.config.numeracion.proximoRecibo = n + 1;
-    return "REC-" + U.ceros(n, 5);
+    return "REC-" + U.zeros(n, 5);
   }
 
   /** Copia del cliente que queda guardada en la venta (por si luego cambia). */
@@ -1181,7 +1181,7 @@ LP.datos = (function () {
             1);
       else {
         var nc = db.config.numeracion.proximaCotizacion++;
-        v.cotizacion = "COT-" + U.ceros(nc, 4);
+        v.cotizacion = "COT-" + U.zeros(nc, 4);
       }
       db.ventas.push(v);
       change(["ventas", "config"]);
@@ -1203,7 +1203,7 @@ LP.datos = (function () {
     db.ventas.push(v);
     notices = deductInventory(v);
     var pago = salePayment(v, paymentInfo);
-    if (routeroMode() && !v.demo) LP.syncEntidad.opVenta(v, pago);
+    if (routeroMode() && !v.demo) LP.syncEntidad.saleOp(v, pago);
     change(["ventas", "productos", "movimientos", "config", "pagos"]);
     return { venta: v, pago: pago, avisos: notices };
   }
@@ -1316,7 +1316,7 @@ LP.datos = (function () {
     // lo que había antes: si Routero rechaza la anulación (sin permiso, o fuera de su alcance) se devuelve tal cual
     v.previaAnulacion = { estado: v.estado, anuladaEn: v.anuladaEn || null, motivoAnulacion: v.motivoAnulacion || "" };
     if (routeroMode() && v.enRoutero) {
-      LP.syncEntidad.opAnular(v, reason);
+      LP.syncEntidad.voidOp(v, reason);
       v.anuladaAqui = true;
     } else delete v.previaAnulacion;
     v.estado = "anulada";
@@ -1433,7 +1433,7 @@ LP.datos = (function () {
     if (moveTo && changes.orden === undefined) v.entrega.orden = nextOrder(v.entrega.fecha, v.entrega.camionId);
     if (changes.estado === "entregado" && !v.entrega.entregadoEn) v.entrega.entregadoEn = new Date().toISOString();
     if (changes.estado && changes.estado !== "entregado") v.entrega.entregadoEn = null;
-    if (routeroMode()) LP.syncEntidad.opEntrega(v, routeBefore, changes);
+    if (routeroMode()) LP.syncEntidad.deliveryOp(v, routeBefore, changes);
     change(["ventas"]);
     return v;
   }
@@ -1452,7 +1452,7 @@ LP.datos = (function () {
     list.forEach(function (x, k) {
       x.entrega.orden = k + 1;
     });
-    if (routeroMode()) LP.syncEntidad.opRuta(v.entrega.fecha, v.entrega.camionId);
+    if (routeroMode()) LP.syncEntidad.routeOp(v.entrega.fecha, v.entrega.camionId);
     change(["ventas"]);
   }
   /** Ventas a repartir un día en un camión ("" = sin asignar), ordenadas. */
@@ -1561,7 +1561,7 @@ LP.datos = (function () {
   /** Días desde la venta con saldo más vieja (0 si no debe). */
   function customerAge(customerId) {
     var l = salesWithBalance(customerId);
-    return l.length ? U.diasDesde(l[0].fecha) : 0;
+    return l.length ? U.daysSince(l[0].fecha) : 0;
   }
   /** Reparte un monto entre los tickets más viejos primero. */
   function distributePayment(customerId, amount) {
@@ -1626,7 +1626,7 @@ LP.datos = (function () {
     if (demo) p.demo = true;
     else if (routeroMode()) {
       p.reciboProvisional = true;
-      LP.syncEntidad.opAbonos(p);
+      LP.syncEntidad.creditsOp(p);
     }
     db.pagos.push(p);
     change(["pagos", "config"]);
@@ -1679,7 +1679,7 @@ LP.datos = (function () {
         free -= m;
         total += m;
       });
-      p.nota = (p.nota ? p.nota + " · " : "") + LP.t("alm.16") + " " + U.fechaCorta(new Date().toISOString());
+      p.nota = (p.nota ? p.nota + " · " : "") + LP.t("alm.16") + " " + U.shortDate(new Date().toISOString());
       paidCache = null;
     });
     if (total) change(["pagos"]);
@@ -2034,7 +2034,7 @@ LP.datos = (function () {
         clienteId: c.id,
         lineas: lines,
         entrega: {
-          fecha: pl.dias < 0 ? U.fechaClave(f) : U.proximoDiaHabil(today),
+          fecha: pl.dias < 0 ? U.dateKey(f) : U.proximoDiaHabil(today),
           camionId: cams.length ? cams[k % cams.length].id : "",
         },
       });
@@ -2162,7 +2162,7 @@ LP.datos = (function () {
     nuevoId: newId,
     iniciar: start,
     iniciarSinEmpresa: startWithoutCompany,
-    empresaEspacio: function () {
+    companySpace: function () {
       return space.empresaId;
     },
     alCambiar: function (fn) {
@@ -2170,36 +2170,36 @@ LP.datos = (function () {
     },
     config: config,
     guardarConfig: saveConfig,
-    renombrarCamion: renameTruck,
+    renameTruck: renameTruck,
     asistentePendiente: pendingWizard,
-    terminarAsistente: finishWizard,
+    finishWizard: finishWizard,
     cargarCatalogoEjemplo: loadSampleCatalog,
     clientes: customers,
     cliente: customer,
     guardarCliente: saveCustomer,
-    guardarClientes: saveCustomers,
-    retirarClientes: withdrawCustomers,
-    posiblesDuplicados: possibleDuplicates,
-    clienteTieneMovimientos: customerHasMovements,
-    controlInventario: inventoryControl,
-    inventarioCargado: inventoryLoaded,
-    estadoStock: stockState,
+    saveCustomers: saveCustomers,
+    withdrawCustomers: withdrawCustomers,
+    possibleDuplicates: possibleDuplicates,
+    customerHasMovements: customerHasMovements,
+    inventoryControl: inventoryControl,
+    inventoryLoaded: inventoryLoaded,
+    stockState: stockState,
     borrarCliente: deleteCustomer,
     productos: products,
     producto: product,
     variante: variant,
     guardarProducto: saveProduct,
-    guardarProductos: saveProducts,
-    retirarProductos: withdrawProducts,
+    saveProducts: saveProducts,
+    withdrawProducts: withdrawProducts,
     borrarProducto: deleteProduct,
-    productoConVentas: productWithSales,
-    varianteConVentas: variantWithSales,
-    quitarMovimientosDe: removeMovementsOf,
+    productWithSales: productWithSales,
+    variantWithSales: variantWithSales,
+    removeMovementsOf: removeMovementsOf,
     descripcion: description,
     precioSugerido: suggestedPrice,
     precioPara: priceFor,
-    sinPrecioDeLista: withoutListPrice,
-    invalidar: invalidate,
+    withoutListPrice: withoutListPrice,
+    invalidate: invalidate,
     movimientos: movements,
     recibirMercancia: receiveGoods,
     ajustarExistencia: adjustStock,
@@ -2208,46 +2208,46 @@ LP.datos = (function () {
     calcularVenta: computeSale,
     ventas: sales,
     venta: sale,
-    ventaPorTicket: saleByTicket,
-    ultimoTicket: lastTicket,
-    ultimoRecibo: lastReceipt,
+    saleByTicket: saleByTicket,
+    lastTicket: lastTicket,
+    lastReceipt: lastReceipt,
     cajasVenta: saleBoxes,
     registrarVenta: recordSale,
     armarVenta: buildSale,
     anularVenta: voidSale,
-    sePuedeEditar: canBeEdited,
-    guardarVenta: saveSale,
-    zonaSaleEseDia: zoneLeavesThatDay,
-    proximoRepartoZona: nextZoneDelivery,
-    sugerirCamion: suggestTruck,
-    cajasCamion: truckBoxes,
+    canBeEdited: canBeEdited,
+    saveSale: saveSale,
+    zoneLeavesThatDay: zoneLeavesThatDay,
+    nextZoneDelivery: nextZoneDelivery,
+    suggestTruck: suggestTruck,
+    truckBoxes: truckBoxes,
     actualizarEntrega: updateDelivery,
     moverParada: moveStop,
     paradas: stops,
     pagos: payments,
     pago: payment,
-    pagadoVenta: salePaid,
+    salePaid: salePaid,
     saldoVenta: saleBalance,
-    pagosDeVenta: salePayments,
-    estadoPago: paymentState,
-    ventasConSaldo: salesWithBalance,
+    salePayments: salePayments,
+    paymentState: paymentState,
+    salesWithBalance: salesWithBalance,
     ventasCobrables: collectibleSales,
-    revertirAnulacion: revertVoid,
+    revertVoid: revertVoid,
     saldoCliente: customerBalance,
-    aFavorCliente: customerCredit,
-    antiguedadCliente: customerAge,
-    distribuirPago: distributePayment,
+    customerCredit: customerCredit,
+    customerAge: customerAge,
+    distributePayment: distributePayment,
     registrarPago: recordPayment,
-    puedeAnularPago: canVoidPayment,
+    canVoidPayment: canVoidPayment,
     anularPago: voidPayment,
     aplicarAFavor: applyCredit,
     meta: meta,
     guardarMeta: saveMeta,
-    exportarTodo: exportAll,
-    validarRespaldo: validateBackup,
+    exportAll: exportAll,
+    validateBackup: validateBackup,
     importarTodo: importAll,
     hayDemo: hasDemo,
     cargarDemo: loadDemo,
-    borrarDemo: deleteDemo,
+    deleteDemo: deleteDemo,
   };
 })();

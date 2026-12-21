@@ -330,7 +330,7 @@ class Test {
     await pg.waitForSelector(".modal #vp-papel");
     await expect(pg.locator("#vp-papel")).toContainText("RECIBO DE PAGO");
     await this.captura("13-recibo-pago");
-    assert.ok((await this.ev((id: string) => LP.datos.estadoPago(LP.datos.venta(id)), sale["id"])) === "Pagado");
+    assert.ok((await this.ev((id: string) => LP.datos.paymentState(LP.datos.venta(id)), sale["id"])) === "Pagado");
     this.paso(`Pago del saldo ${await this.ev(() => LP.datos.pagos()[1].recibo)} y recibo de pago; venta Pagada`);
     await this.botonModal("Cerrar");
 
@@ -394,7 +394,7 @@ class Test {
     cdp2.on("Page.frameRequestedNavigation", (e) => navs.push(e.url));
     // Local mode keeps everything in memory, so the second tab starts empty: it gets a copy of this tab's data through the backup
     // (in Routero mode a second tab reads the company from the server instead).
-    const copy = await this.ev(() => JSON.stringify(LP.datos.exportarTodo()));
+    const copy = await this.ev(() => JSON.stringify(LP.datos.exportAll()));
     await pg2.goto(pg.url().split("#")[0] + "#/inicio");
     await pg2.waitForSelector("body.listo");
     await pg2.evaluate((j: string) => LP.datos.importarTodo(JSON.parse(j), "reemplazar"), copy);
@@ -449,7 +449,7 @@ class Test {
     const returnTo = (q: string) =>
       this.ev((q: string) => {
         history.replaceState(null, "", location.href.split("#")[0].split("?")[0] + q);
-        LP.impresion.revisarRegreso();
+        LP.impresion.reviewReturn();
       }, q);
     await returnTo(
       `?lp_doc=venta~${sale["id"]}~~&lp_papel=3&lp_volver=${"/ventas/" + sale["id"]}&passprnt_code=5&passprnt_message=PRINTER_OFFLINE`
@@ -467,7 +467,7 @@ class Test {
     this.paso("Star PassPRNT: URL correcta; regreso con error (Reintentar) y con éxito (Impreso ✓)");
 
     // 9) System printer (test page): the receipt is inserted into the page and window.print() is called
-    await this.ev(() => LP.impresionSistema.guardar({ metodo: "sistema", papel: "80" }));
+    await this.ev(() => LP.systemPrinting.guardar({ metodo: "sistema", papel: "80" }));
     await this.ir("config/impresora");
     await pg.locator("#sec-impresora button[data-a=prueba]").click();
     await expect(pg.locator("#vp-papel")).toContainText("PAGINA DE PRUEBA");
@@ -482,7 +482,7 @@ class Test {
     await this.botonModal("Imprimir");
     await pg.waitForFunction(() => (window as any).__impresiones > 0, undefined, { timeout: 5000 });
     await this.ev(() => window.dispatchEvent(new Event("afterprint")));
-    await this.ev(() => LP.impresionSistema.guardar({ metodo: "passprnt" }));
+    await this.ev(() => LP.systemPrinting.guardar({ metodo: "passprnt" }));
     this.paso("Impresora del sistema: la página de prueba se inserta en la página y se llama a window.print()");
     await this.botonModal("Cerrar");
 

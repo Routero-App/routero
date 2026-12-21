@@ -378,7 +378,7 @@ LP.i18n = (function () {
   t.val = value;
   LP.t = t;
   return {
-    PRINCIPAL: MAIN,
+    MAIN: MAIN,
     CLAVE: KEY,
     idioma: language,
     cambiar: change,
@@ -387,7 +387,7 @@ LP.i18n = (function () {
     agregar: add,
     locale: locale,
     alCambiar: onChange,
-    aplicarDOM: applyDOM,
+    applyDOM: applyDOM,
     numero: numberFormat,
     vivo: live,
     variantes: variants,

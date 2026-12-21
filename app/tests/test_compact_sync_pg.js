@@ -437,8 +437,8 @@ prueba(
     );
     // the opening balance counts as "stock loaded" and the variant as used (it cannot be deleted as unused)
     var v = COMP.D.productos()[0].variantes[0];
-    assert.equal(COMP.D.estadoStock(v), FULL.D.estadoStock(v));
-    assert.ok(COMP.D.varianteConVentas(v.id));
+    assert.equal(COMP.D.stockState(v), FULL.D.stockState(v));
+    assert.ok(COMP.D.variantWithSales(v.id));
     var cfg = COMP.D.config().numeracion;
     assert.ok(
       cfg.proximoTicket > VENTAS && cfg.proximoRecibo > VENTAS,
@@ -514,7 +514,7 @@ prueba(
     assert.equal(COMP.D.venta(recent.id).estado, "anulada");
     assert.equal(COMP.D.venta(newOne.id).ticket, VENTAS + 1);
     assert.equal(
-      COMP.D.pagosDeVenta(old.id).length,
+      COMP.D.salePayments(old.id).length,
       2,
       "the old sale's first payment (from the snapshot) and the new one"
     );
@@ -586,10 +586,10 @@ prueba(
   async function () {
     var before = summary(COMP, "0"),
       n = 0;
-    assert.notEqual(COMP.S.avisoHistorial(), "");
-    assert.equal(COMP.S.avisoHistorial("2999-01-01"), "", "no notice for a period inside the window");
+    assert.notEqual(COMP.S.historyNotice(), "");
+    assert.equal(COMP.S.historyNotice("2999-01-01"), "", "no notice for a period inside the window");
     COMP.srv.reiniciarCuenta();
-    var ok = await COMP.S.cargarHistorial(function (k) {
+    var ok = await COMP.S.loadHistory(function (k) {
       n = k;
     });
     assert.equal(ok, true);
@@ -620,7 +620,7 @@ prueba(
     A.eq(b, a, "everything the same, including every sale and payment");
     A.eq(b.existencias, before.existencias, "stock unchanged by the history");
     assert.equal(COMP.S.historial(), null);
-    assert.equal(COMP.S.avisoHistorial(), "");
+    assert.equal(COMP.S.historyNotice(), "");
     await COMP.S.sincronizar();
     A.eq(summary(COMP, "0"), a, "a later sync changes nothing");
   }
@@ -768,7 +768,7 @@ prueba(
       "old sale changed after the snapshot (completed through mode 'ventas') = full read"
     );
     assert.ok(!c.D.venta(other.id), "an old sale whose lines changed but not the sale row stays in the history");
-    assert.equal(await c.S.cargarHistorial(), true);
+    assert.equal(await c.S.loadHistory(), true);
     A.eq(view(c, other.id), view(f, other.id), "old sale loaded with the history = full read");
     // stock is compared with the server: the full read gets a variant's stock wrong when the variant row changed after its movements
     // (rows arrive by revision, the movements before the variant exists on the device); a known limitation of the old path, reported
@@ -817,7 +817,7 @@ prueba(
         b.D.cola().compacto[COMPANY + "|" + p[0]] && b.D.cola().compacto[COMPANY + "|" + p[0]].terminado,
         p[1] + ": used the compact sync"
       );
-      if (b.S.historial()) assert.equal(await b.S.cargarHistorial(), true);
+      if (b.S.historial()) assert.equal(await b.S.loadHistory(), true);
       A.eq(ids(b.D.ventas()), ids(a.D.ventas()), p[1] + ": same sales");
       A.eq(ids(b.D.pagos()), ids(a.D.pagos()), p[1] + ": same payments");
       A.eq(ids(b.D.movimientos()), ids(a.D.movimientos()), p[1] + ": same movements");

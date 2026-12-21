@@ -138,7 +138,7 @@ prueba(
     igual(C.LP.campos.lista("clientes"), []);
     igual(C.LP.campos.lista("productos"), []);
     igual(C.LP.campos.formHtml("clientes", {}), "");
-    igual(C.LP.campos.datosHtml("productos", {}), "");
+    igual(C.LP.campos.dataHtml("productos", {}), "");
     igual(C.LP.campos.columnas("clientes"), []);
     igual(C.LP.campos.celdas("productos", { x: 1 }), []);
     igual(C.LP.pers.normalizar(undefined).campos, { clientes: [], productos: [] });
@@ -217,14 +217,14 @@ prueba(
     igual(K.columnas("clientes"), ["Birthday", "Credit limit", "Tax exempt"]);
     igual(K.celdas("clientes", vals), ["May 3", "1500", "No"]);
     igual(
-      K.datosHtml("clientes", vals),
+      K.dataHtml("clientes", vals),
       "<dt>Birthday</dt><dd>May 3</dd><dt>Credit limit</dt><dd>1500</dd><dt>Tax exempt</dt><dd>No</dd>"
     );
-    igual(K.datosHtml("clientes", { fabcd1: "", fabcd4: "viejo" }), "", "vacíos y desactivados no se ven");
+    igual(K.dataHtml("clientes", { fabcd1: "", fabcd4: "viejo" }), "", "vacíos y desactivados no se ven");
     var C2 = load({ clientes: [field("fabcd1", "Date of birth", "texto"), CLIENTES[1], CLIENTES[2]] });
     igual(C2.LP.campos.celdas("clientes", vals)[0], "May 3", "mismo id, otra etiqueta, mismo valor");
     igual(C2.LP.campos.columnas("clientes")[0], "Date of birth", "el encabezado del CSV es la etiqueta");
-    var esc = load({ clientes: [field("fabcd1", "<b>x</b>", "texto")] }).LP.campos.datosHtml("clientes", {
+    var esc = load({ clientes: [field("fabcd1", "<b>x</b>", "texto")] }).LP.campos.dataHtml("clientes", {
       fabcd1: "<i>y</i>",
     });
     igual(esc.indexOf("<i>"), -1, "el valor se escapa");
@@ -365,32 +365,32 @@ prueba(
   "Importación: los campos se mapean por el encabezado (etiqueta), el número y el sí/no se interpretan en ambos idiomas y un valor malo marca la fila",
   function () {
     var K = load({ clientes: CLIENTES, productos: [field("fprod1", "Shelf life", "numero")] }).LP.campos;
-    igual(K.camposImportar("clientes"), [
+    igual(K.importFields("clientes"), [
       { k: "cp:fabcd1", t: "Birthday" },
       { k: "cp:fabcd2", t: "Credit limit" },
       { k: "cp:fabcd3", t: "Tax exempt" },
     ]);
-    igual(K.desdeTexto("clientes", { "cp:fabcd1": "x", "cp:fabcd2": "2,5", "cp:fabcd3": "Sí" }), {
+    igual(K.fromText("clientes", { "cp:fabcd1": "x", "cp:fabcd2": "2,5", "cp:fabcd3": "Sí" }), {
       valores: { fabcd1: "x", fabcd2: 2.5, fabcd3: true },
       error: "",
       faltantes: [],
     });
-    igual(K.desdeTexto("clientes", { "cp:fabcd3": "yes" }).valores.fabcd3, true);
-    igual(K.desdeTexto("clientes", { "cp:fabcd3": "no" }).valores.fabcd3, false);
-    igual(K.desdeTexto("clientes", { "cp:fabcd2": "mucho" }).error, "Credit limit");
-    igual(K.desdeTexto("clientes", { "cp:fabcd3": "quizá" }).error, "Tax exempt");
+    igual(K.fromText("clientes", { "cp:fabcd3": "yes" }).valores.fabcd3, true);
+    igual(K.fromText("clientes", { "cp:fabcd3": "no" }).valores.fabcd3, false);
+    igual(K.fromText("clientes", { "cp:fabcd2": "mucho" }).error, "Credit limit");
+    igual(K.fromText("clientes", { "cp:fabcd3": "quizá" }).error, "Tax exempt");
     igual(
-      K.desdeTexto("clientes", {}),
+      K.fromText("clientes", {}),
       { valores: {}, error: "", faltantes: ["Credit limit"] },
       "columnas ausentes: sin valores y sin error; el obligatorio se informa en faltantes"
     );
-    igual(K.desdeTexto("productos", { "cp:fprod1": "30" }).valores, { fprod1: 30 });
+    igual(K.fromText("productos", { "cp:fprod1": "30" }).valores, { fprod1: 30 });
     // el importador usa estas funciones y deja el mapeo genérico intacto
     var imp = fs.readFileSync(path.join(ROOT, "public/js/29-import.js"), "utf8");
     igual(
-      /camposImportar\("clientes"\)/.test(imp) &&
-        /camposImportar\("productos"\)/.test(imp) &&
-        /desdeTexto\("clientes"/.test(imp),
+      /importFields\("clientes"\)/.test(imp) &&
+        /importFields\("productos"\)/.test(imp) &&
+        /fromText\("clientes"/.test(imp),
       true
     );
   }

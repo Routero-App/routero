@@ -337,7 +337,7 @@ LP.a11y = (function () {
       var bTour = ev.target.closest ? ev.target.closest("[data-a11y-tour]") : null;
       if (bTour) {
         document.body.classList.remove("cajon-abierto");
-        if (LP.ui && LP.ui.cerrarModales) LP.ui.cerrarModales();
+        if (LP.ui && LP.ui.closeModals) LP.ui.closeModals();
         if (LP.guia && LP.guia.tour) {
           var started = LP.guia.tour();
           if (!started && LP.ui && LP.ui.toast) LP.ui.toast(t("a11y.guide.none"), { tipo: "info" });
@@ -346,7 +346,7 @@ LP.a11y = (function () {
       }
       var bResetG = ev.target.closest ? ev.target.closest("[data-a11y-reset-guides]") : null;
       if (bResetG) {
-        if (LP.guia && LP.guia.reiniciarGuias) LP.guia.reiniciarGuias();
+        if (LP.guia && LP.guia.restartGuides) LP.guia.restartGuides();
         if (estado) estado.textContent = t("a11y.guide.resetDone");
         if (LP.ui && LP.ui.toast) LP.ui.toast(t("a11y.guide.resetDone"), { tipo: "ok" });
         return;
@@ -667,16 +667,16 @@ LP.a11y = (function () {
     poner: put,
     reiniciar: restart,
     alCambiar: onChange,
-    cambiarUsuario: changeUser,
-    usuarioActual: currentUser,
+    changeUser: changeUser,
+    currentUser: currentUser,
     movimientoReducido: reducedMotion,
     tiempoAviso: noticeTime,
     pintar: paint,
     abrir: open,
     anunciar: announce,
     estado: state,
-    sincronizarIdioma: syncLanguage,
-    sincronizarCapas: syncLayers,
-    sincronizarAccesoBarra: syncBarAccess,
+    syncLanguage: syncLanguage,
+    syncLayers: syncLayers,
+    syncBarAccess: syncBarAccess,
   };
 })();

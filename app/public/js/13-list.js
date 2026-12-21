@@ -79,7 +79,7 @@ LP.lista = (function () {
     if (ctx === "pos" && LP.pers) {
       base = {};
       for (k in BASE) base[k] = BASE[k];
-      base.orden = LP.pers.vistaPos().orden;
+      base.orden = LP.pers.posView().orden;
     } // orden por defecto de la empresa (Personalizar → Vistas)
     var r = {};
     for (k in base) r[k] = p && p[k] !== undefined ? p[k] : base[k];
@@ -157,7 +157,7 @@ LP.lista = (function () {
       case "sinprecio":
         return v.activo !== false && v.sinPrecio;
       case "bajo":
-        st = data().estadoStock(v);
+        st = data().stockState(v);
         return v.activo !== false && (st === "bajo" || st === "agotado" || st === "negativo");
       case "soda":
         return !!p.aplicaSodaTax;
@@ -268,8 +268,8 @@ LP.lista = (function () {
     return LP.fotos.miniaturaHtml(p, v, size || 48);
   }
   function stockHtml(v) {
-    var st = data().estadoStock(v);
-    return st === "apagado" || st === "sincargar" ? "" : LP.comun.textoExistencias(v);
+    var st = data().stockState(v);
+    return st === "apagado" || st === "sincargar" ? "" : LP.comun.stockText(v);
   }
 
   /** Qué se muestra en cada renglón (Personalizar → Vistas): foto, existencias, precio y SKU. Sin op.mostrar, todo como siempre (SKU no). */
@@ -300,7 +300,7 @@ LP.lista = (function () {
       "</span>" +
       (m.sku && v.sku ? '<span class="sub">SKU ' + esc(v.sku) + "</span>" : "") +
       (m.precio
-        ? '<span class="negrita">' + c.precioHtml(v, pp && pp.especial ? pp.precio : undefined) + "</span>"
+        ? '<span class="negrita">' + c.priceHtml(v, pp && pp.especial ? pp.precio : undefined) + "</span>"
         : "") +
       (m.existencias ? '<span class="sub">' + stockHtml(v) + "</span>" : "") +
       "</button>"
@@ -333,9 +333,7 @@ LP.lista = (function () {
       sub +
       "</div></div>" +
       '<div class="derecha">' +
-      (m.precio
-        ? '<div class="negrita">' + c.precioHtml(v, pp && pp.especial ? pp.precio : undefined) + "</div>"
-        : "") +
+      (m.precio ? '<div class="negrita">' + c.priceHtml(v, pp && pp.especial ? pp.precio : undefined) + "</div>" : "") +
       (m.existencias ? '<div class="sub">' + stockHtml(v) + "</div>" : "") +
       "</div>";
     if (op && op.href)
@@ -658,13 +656,13 @@ LP.lista = (function () {
 
   return {
     reiniciar: restart,
-    montar: mount,
+    mount: mount,
     filas: filas,
-    vendidos30: vendidos30,
-    leerPrefs: readPrefs,
-    nombreRenglon: lineName,
-    ORDENES: ORDERS,
-    invalidar: invalidate,
-    POR_PAGINA: PER_PAGE,
+    sold30: vendidos30,
+    readPrefs: readPrefs,
+    lineName: lineName,
+    ORDERS: ORDERS,
+    invalidate: invalidate,
+    PER_PAGE: PER_PAGE,
   };
 })();

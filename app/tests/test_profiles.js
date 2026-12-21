@@ -99,7 +99,7 @@ prueba(
       [true, true, false, false, false]
     );
     igual(
-      [P.puedeAnular(), P.puedeRuta({ nombre: "pos", args: [] }), P.puedeRuta({ nombre: "entregas", args: [] })],
+      [P.canVoid(), P.puedeRuta({ nombre: "pos", args: [] }), P.puedeRuta({ nombre: "entregas", args: [] })],
       [true, true, false]
     );
     igual(P.puede("config:equipo"), false);
@@ -112,7 +112,7 @@ prueba(
       "plantilla del vendedor como respaldo"
     );
     LP.permisos.poner(null);
-    igual([P.puede("venta:anular"), P.puedeAnular(), P.alcance()], [true, true, "todas"]);
+    igual([P.puede("venta:anular"), P.canVoid(), P.alcance()], [true, true, "todas"]);
   }
 );
 
@@ -272,8 +272,8 @@ prueba(
     igual(ids(), [mine.id, myYesterday.id, foreign.id, withoutOwner.id].sort(), "todas");
     // el "hoy" es el de la zona horaria de la empresa: una venta de hace 1 minuto es de hoy en cualquier zona razonable
     session(LP, profile(["ver:ventas"], "propias_dia"), { empresaCfg: { zona_horaria: "Pacific/Auckland" } });
-    var todayAuck = P.diaEn(now, "Pacific/Auckland"),
-      todayNY = P.diaEn(now, "America/New_York");
+    var todayAuck = P.dayIn(now, "Pacific/Auckland"),
+      todayNY = P.dayIn(now, "America/New_York");
     cierto(/^\d{4}-\d{2}-\d{2}$/.test(todayAuck) && /^\d{4}-\d{2}-\d{2}$/.test(todayNY));
     igual(ids(), [mine.id], "con otra zona sigue viendo lo de hoy");
   }
@@ -288,7 +288,7 @@ prueba(
     var old = sale(LP, "CL-0000", OTRO, new Date(Date.now() - 5000).toISOString(), 5000),
       mine = sale(LP, "CL-0000", YO, now, 3000);
     session(LP, profile(["ver:ventas", "ver:clientes", "cobro:registrar"], "propias_dia"));
-    igual(D.ventasConSaldo("CL-0000").length, 2, "el cliente debe dos tickets");
+    igual(D.salesWithBalance("CL-0000").length, 2, "el cliente debe dos tickets");
     igual(
       D.ventasCobrables("CL-0000").map(function (v) {
         return v.id;
@@ -296,7 +296,7 @@ prueba(
       [mine.id],
       "solo el suyo es cobrable"
     );
-    var r = D.distribuirPago("CL-0000", 8000);
+    var r = D.distributePayment("CL-0000", 8000);
     igual(
       r.aplicaciones.map(function (a) {
         return [a.ventaId, a.monto];
@@ -327,7 +327,7 @@ prueba(
     // con alcance todas se cobra lo más viejo primero, como siempre
     session(LP, profile(["ver:ventas", "cobro:registrar"], "todas"));
     igual(
-      D.distribuirPago("CL-0000", 2000).aplicaciones.map(function (a) {
+      D.distributePayment("CL-0000", 2000).aplicaciones.map(function (a) {
         return a.ventaId;
       }),
       [old.id]
@@ -363,18 +363,18 @@ async function mundoRoutero() {
     sincronizar: function () {
       return Promise.resolve();
     },
-    opAnular: function (v, reason) {
+    voidOp: function (v, reason) {
       sent.push([v.id, reason]);
     },
-    opCliente: function () {},
-    opVenta: function () {},
-    opAbonos: function () {},
-    opEntrega: function () {},
-    opRuta: function () {},
+    customerOp: function () {},
+    saleOp: function () {},
+    creditsOp: function () {},
+    deliveryOp: function () {},
+    routeOp: function () {},
     opConfig: function () {},
-    opInventario: function () {},
-    opProducto: function () {},
-    opClienteBaja: function () {},
+    inventoryOp: function () {},
+    productOp: function () {},
+    customerDeactivateOp: function () {},
   };
   return { LP: LP, enviadas: sent };
 }
@@ -431,12 +431,12 @@ prueba(
       ["anulada", before + 2, 1],
       "anulada aquí, inventario devuelto, operación encolada"
     );
-    cierto(D.revertirAnulacion(x.venta.id), "Routero la rechazó: se revierte");
+    cierto(D.revertVoid(x.venta.id), "Routero la rechazó: se revierte");
     igual(
       [x.venta.estado, stock(), !!x.venta.anuladaAqui, x.venta.motivoAnulacion],
       ["abierta", before, false, undefined]
     );
-    igual(D.revertirAnulacion(x.venta.id), false, "no hay nada más que revertir");
+    igual(D.revertVoid(x.venta.id), false, "no hay nada más que revertir");
   }
 );
 

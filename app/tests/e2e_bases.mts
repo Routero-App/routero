@@ -253,7 +253,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     (x) => {
       var v = LP.datos.venta(x.id);
       v.firma = x.firma;
-      LP.datos.guardarVenta(v);
+      LP.datos.saveSale(v);
     },
     { id: deliveryId, firma: saleSignature }
   );

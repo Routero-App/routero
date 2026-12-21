@@ -735,7 +735,7 @@ async function run(name: string, url: string, nav: Browser): Promise<void> {
     assert.equal(await pg.evaluate(() => document.getElementById("a11y-aviso")!.textContent), "Sin conexión");
     await pg.evaluate(() => {
       LP.i18n = { idioma: () => "en" };
-      LP.a11y.sincronizarIdioma();
+      LP.a11y.syncLanguage();
     });
     assert.equal(await pg.evaluate(() => document.documentElement.lang), "en");
     await pg.evaluate(() => {

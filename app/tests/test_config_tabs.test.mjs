@@ -227,10 +227,10 @@ test("18-accesibilidad hides sidebar Accessibility button when user has Settings
   const src = fs.readFileSync(path.join(JS_DIR, "18-accessibility.js"), "utf8");
   vm.runInNewContext(src, sandbox, { filename: "18-accessibility.js" });
 
-  lp.a11y.sincronizarAccesoBarra();
+  lp.a11y.syncBarAccess();
   assert.equal(btn.hidden, true, "hidden when Settings already includes Accessibility");
 
   canConfig = false;
-  lp.a11y.sincronizarAccesoBarra();
+  lp.a11y.syncBarAccess();
   assert.equal(btn.hidden, false, "shown for roles without access to Settings");
 });

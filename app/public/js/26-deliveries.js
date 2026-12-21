@@ -38,22 +38,22 @@
       return v.entrega.estado === "entregado";
     }).length;
     var dayZones = cfg.zonas.filter(function (z) {
-      return D.zonaSaleEseDia(z, date);
+      return D.zoneLeavesThatDay(z, date);
     });
     ui.encabezado(
       LP.t("perm.n"),
-      U.fechaLarga(date) +
+      U.longDate(date) +
         " · " +
         U.plural(all.length, LP.voc("pedido"), LP.voc("pedido", { plural: true })) +
         " · " +
         U.plural(delivered, LP.t("pl.entregado"), LP.t("pl.entregados")) +
-        (!U.esDiaReparto(date)
+        (!U.isDeliveryDay(date)
           ? " " + LP.t("ent.1")
           : " " + LP.t("ent.2") + " " + (dayZones.join(", ") || LP.t("fx.ninguna")))
     );
     var today = U.hoy();
     var h =
-      (LP.syncEntidad && LP.syncEntidad.avisoHistorial ? LP.syncEntidad.avisoHistorial(date) : "") +
+      (LP.syncEntidad && LP.syncEntidad.historyNotice ? LP.syncEntidad.historyNotice(date) : "") +
       '<div class="fila mb">' +
       '<button type="button" class="btn" data-a="dia" data-d="-1" aria-label="' +
       esc(LP.t("ent.3")) +
@@ -187,8 +187,8 @@
       "</div>";
     el.innerHTML = h;
     var barEnt = el.querySelector(".fila.mb");
-    if (barEnt && LP.guia && LP.guia.botonPanel) {
-      barEnt.appendChild(LP.guia.botonPanel("entTablero", LP.t("perm.n")));
+    if (barEnt && LP.guia && LP.guia.panelButton) {
+      barEnt.appendChild(LP.guia.panelButton("entTablero", LP.t("perm.n")));
     }
     el.prepend(LP.comun.filaAyudas([["entEstados", LP.t("ayuda.entEstados.t")]]));
     if (!all.length) {
@@ -212,7 +212,7 @@
     return LP.t("fx.modo", { x: LP.voc("chofer", { mayus: LP.i18n.idioma() !== "es" }) });
   }
   function routeView() {
-    return LP.pers.vistaRuta(); // personalización de la empresa; con config.vistas.ruta de antes como respaldo
+    return LP.pers.routeView(); // personalización de la empresa; con config.vistas.ruta de antes como respaldo
   }
   function routeField(modoChofer, k) {
     return !modoChofer || routeView().campos[k];
@@ -257,7 +257,7 @@
     }).length;
     ui.encabezado(
       driverMode(),
-      U.fechaLarga(routeDate) + " · " + LP.t.plural("fx.paradasEntregadas", stops.length, { done: delivered })
+      U.longDate(routeDate) + " · " + LP.t.plural("fx.paradasEntregadas", stops.length, { done: delivered })
     );
     el.innerHTML =
       '<div class="fila mb"><a class="btn" href="#/entregas">' +
@@ -290,7 +290,7 @@
       '<div class="tarjeta" data-ruta-vista="' +
       view.modo +
       '">' +
-      (stops.length && LP.bases ? LP.bases.tarjetaRuta(cfg, currentTruck, "salida") : "") +
+      (stops.length && LP.bases ? LP.bases.routeCard(cfg, currentTruck, "salida") : "") +
       (stops.length
         ? stops
             .map(function (v, i) {
@@ -302,7 +302,7 @@
                   : "";
               return header + stop(v, i, stops.length, true);
             })
-            .join("") + (LP.bases ? LP.bases.tarjetaRuta(cfg, currentTruck, "estacionamiento") : "")
+            .join("") + (LP.bases ? LP.bases.routeCard(cfg, currentTruck, "estacionamiento") : "")
         : "") +
       "</div>";
     el.prepend(LP.comun.filaAyudas([["entEstados", LP.t("ayuda.entEstados.t")]]));
@@ -508,7 +508,7 @@
       if (ev.target.getAttribute("data-a-cambio") !== "camion") return;
       var id = ev.target.closest("[data-v]").getAttribute("data-v");
       D.actualizarEntrega(id, { camionId: ev.target.value });
-      ui.toast(LP.t("ent.t") + " " + ui.nombreCamion(ev.target.value));
+      ui.toast(LP.t("ent.t") + " " + ui.truckName(ev.target.value));
       paint(el);
     });
     ui.al(el, "click", "[data-a]", function (b) {
@@ -518,8 +518,8 @@
       var v = id ? D.venta(id) : null;
       if (a === "dia") {
         var d = +b.getAttribute("data-d"),
-          f = U.sumarDias(date, d);
-        for (var g = 0; g < 8 && !U.esDiaReparto(f); g++) f = U.sumarDias(f, d);
+          f = U.addDays(date, d);
+        for (var g = 0; g < 8 && !U.isDeliveryDay(f); g++) f = U.addDays(f, d);
         date = f;
         paint(el);
       } else if (a === "hoy") {
@@ -532,14 +532,14 @@
         LP.impresion.vistaPrevia({ tipo: "ruta", fecha: date, camionId: b.getAttribute("data-c") });
       else if (a === "carga")
         LP.impresion.vistaPrevia({ tipo: "carga", fecha: date, camionId: b.getAttribute("data-c") });
-      else if (a === "ruta-carta") LP.impresion.rutaCarta(date, b.getAttribute("data-c"));
-      else if (a === "carga-carta") LP.impresion.cargaCarta(date, b.getAttribute("data-c"));
+      else if (a === "ruta-carta") LP.impresion.letterPath(date, b.getAttribute("data-c"));
+      else if (a === "carga-carta") LP.impresion.loadLetter(date, b.getAttribute("data-c"));
       else if (a === "subir" || a === "bajar") {
         D.moverParada(id, a === "subir" ? -1 : 1);
         paint(el);
       } else if (a === "estado") {
         D.actualizarEntrega(id, { estado: b.getAttribute("data-e") });
-        ui.toast(ui.ESTADOS_ENTREGA[b.getAttribute("data-e")][0]);
+        ui.toast(ui.DELIVERY_STATES[b.getAttribute("data-e")][0]);
         paint(el);
       } else if (a === "entregado") markDelivered(el, v);
       else if (
@@ -671,7 +671,7 @@
         '<div class="campo mt"><label for="ne-fecha">' +
         LP.t("ent.15") +
         '</label><input type="date" id="ne-fecha" value="' +
-        esc(D.proximoRepartoZona(v.cliente.zona, v.entrega.fecha)) +
+        esc(D.nextZoneDelivery(v.cliente.zona, v.entrega.fecha)) +
         '"><span class="ayuda">' +
         LP.t("ent.16") +
         "</span></div>",
@@ -700,10 +700,10 @@
               nota:
                 LP.t("ent.1b") +
                 " " +
-                U.fechaCorta(v.entrega.fecha) +
+                U.shortDate(v.entrega.fecha) +
                 (m.querySelector("#ne-nota").value.trim() ? ": " + m.querySelector("#ne-nota").value.trim() : ""),
             });
-            ui.toast(LP.t("ent.1c") + " " + U.fechaLarga(f));
+            ui.toast(LP.t("ent.1c") + " " + U.longDate(f));
             paint(el);
           },
         },
@@ -718,7 +718,7 @@
         '<div class="campo"><label for="cf-fecha">' +
         LP.t("ent.1f") +
         '</label><input type="date" id="cf-fecha" value="' +
-        esc(restock ? D.proximoRepartoZona(v.cliente.zona, v.entrega.fecha) : v.entrega.fecha) +
+        esc(restock ? D.nextZoneDelivery(v.cliente.zona, v.entrega.fecha) : v.entrega.fecha) +
         '"></div><div id="cf-aviso"></div>',
       botones: [
         { texto: LP.t("app.a") },
@@ -734,9 +734,9 @@
             ui.toast(
               LP.t("ent.1h") +
                 " " +
-                U.fechaLarga(f) +
-                (D.zonaSaleEseDia(v.cliente.zona, f) ? "" : " " + LP.t("ent.zona")),
-              { tipo: D.zonaSaleEseDia(v.cliente.zona, f) ? "ok" : "aviso" }
+                U.longDate(f) +
+                (D.zoneLeavesThatDay(v.cliente.zona, f) ? "" : " " + LP.t("ent.zona")),
+              { tipo: D.zoneLeavesThatDay(v.cliente.zona, f) ? "ok" : "aviso" }
             );
             paint(el);
           },

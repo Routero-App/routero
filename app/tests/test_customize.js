@@ -96,11 +96,11 @@ prueba(
       ],
       ["cliente", "camión", "cajas", "Pedido", "Rutas"]
     );
-    L.pers.MODULOS.forEach(function (m) {
+    L.pers.MODULES.forEach(function (m) {
       igual(L.pers.modulo(m[0]), true, m[0]);
     });
-    igual(L.pers.bloqueaSinExistencias(), false);
-    igual(L.pers.vistaPos().vista, "lista");
+    igual(L.pers.blocksWithoutStock(), false);
+    igual(L.pers.posView().vista, "lista");
     igual(L.pers.esDeFabrica(undefined), true);
     igual(L.pers.esDeFabrica({}), true);
   }
@@ -149,7 +149,7 @@ prueba(
       .forEach(function (k) {
         igual(sql.indexOf("'" + k + "'") >= 0, true, "ruta " + k + " en el validador");
       });
-    var routeModes = load().LP.pers.MODOS_RUTA.map(function (x) {
+    var routeModes = load().LP.pers.ROUTE_MODES.map(function (x) {
       return x[0];
     });
     igual(routeModes, ["lista", "zona"]);
@@ -168,7 +168,7 @@ prueba(
   "Ruta del chofer: de fábrica igual que antes (lista; todo menos productos) y se normaliza lo dañado",
   function () {
     var P = load().LP.pers;
-    igual(P.vistaRuta(), {
+    igual(P.routeView(), {
       modo: "lista",
       campos: { direccion: true, telefono: true, saldo: true, productos: false, notas: true },
     });
@@ -200,20 +200,20 @@ prueba(
   "Ruta del chofer: manda la personalización; el config.vistas.ruta de antes solo vale si no hay otra",
   function () {
     var c = load({ vistas: { ruta: { modo: "zona", campos: { telefono: false } } } });
-    igual(c.LP.pers.vistaRuta().modo, "zona");
-    igual(c.LP.pers.vistaRuta().campos.telefono, false);
+    igual(c.LP.pers.routeView().modo, "zona");
+    igual(c.LP.pers.routeView().campos.telefono, false);
     c.cfg.vistas = { ruta: { modo: "lista", campos: { telefono: true, productos: true } } }; // lo viejo no pisa lo nuevo
-    igual(c.LP.pers.vistaRuta().modo, "zona");
-    igual(c.LP.pers.vistaRuta().campos.productos, false);
+    igual(c.LP.pers.routeView().modo, "zona");
+    igual(c.LP.pers.routeView().campos.productos, false);
     var v = load();
     v.cfg.vistas = { ruta: { modo: "zona", campos: { saldo: false, productos: true } } };
-    igual(v.LP.pers.vistaRuta(), {
+    igual(v.LP.pers.routeView(), {
       modo: "zona",
       campos: { direccion: true, telefono: true, saldo: false, productos: true, notas: true },
     });
-    var copy = v.LP.pers.vistaRuta();
+    var copy = v.LP.pers.routeView();
     copy.modo = "lista";
-    igual(v.LP.pers.vistaRuta().modo, "zona", "es una copia");
+    igual(v.LP.pers.routeView().modo, "zona", "es una copia");
   }
 );
 prueba("voc: plural, mayúscula, todo en mayúsculas y artículo con el género y número correctos", function () {
@@ -267,7 +267,7 @@ prueba("Módulos: apagar uno lo oculta del menú y del catálogo de permisos; en
   igual(P.puedeRuta({ nombre: "inventario", args: [] }), false);
   igual(P.puede("ver:pos"), true, "lo demás sigue igual");
   igual(
-    P.catalogoVisible().some(function (x) {
+    P.visibleCatalog().some(function (x) {
       return x[0] === "ver:inventario";
     }),
     false
@@ -299,7 +299,7 @@ prueba("Módulos: sin LP.pers cargado (otras pruebas, otras páginas) los permis
 });
 prueba("Módulos: 'bloquear venta sin existencias' es aparte de inventario y empieza apagado", function () {
   var P = load({ modulos: { bloquearSinExistencias: true } }).LP.pers;
-  igual(P.bloqueaSinExistencias(), true);
+  igual(P.blocksWithoutStock(), true);
   igual(P.modulo("inventario"), true);
 });
 prueba("Aspecto: oscuro y tipografía se escriben en <html> y claro/estándar los quitan", function () {
@@ -318,7 +318,7 @@ prueba("refrescar es barato: sin cambios devuelve false; con cambios true", func
 prueba("Inicio: las tarjetas por defecto son todas y se pueden quitar y reordenar", function () {
   var P = load({ vistas: { inicio: ["cartera", "ventasHoy"] } }).LP.pers;
   igual(P.tarjetasInicio(), ["cartera", "ventasHoy"]);
-  igual(load().LP.pers.tarjetasInicio().length, load().LP.pers.TARJETAS.length);
+  igual(load().LP.pers.tarjetasInicio().length, load().LP.pers.CARDS.length);
 });
 
 (function run(i) {

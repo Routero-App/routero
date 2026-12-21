@@ -178,7 +178,7 @@ LP.ui = (function () {
       sellBtn.appendChild(av);
       sellBtn.appendChild(info);
     }
-    if (LP.a11y && LP.a11y.sincronizarAccesoBarra) LP.a11y.sincronizarAccesoBarra();
+    if (LP.a11y && LP.a11y.syncBarAccess) LP.a11y.syncBarAccess();
   }
 
   /* Drawer (narrow screens, and the point of sale on wide screens): focus moves into it when it opens and back to the opener when it closes. */
@@ -361,7 +361,7 @@ LP.ui = (function () {
     document.getElementById("subtitulo").textContent = subtitle || "";
     var acc = document.getElementById("acciones-encabezado");
     acc.innerHTML = actionsHtml || "";
-    if (LP.guia && LP.guia.montarAyudaEncabezado) LP.guia.montarAyudaEncabezado();
+    if (LP.guia && LP.guia.mountHeaderHelp) LP.guia.mountHeaderHelp();
     acc.onclick = onClick
       ? function (ev) {
           var b = ev.target.closest ? ev.target.closest("[data-a]") : null;
@@ -912,7 +912,7 @@ LP.ui = (function () {
           newOne.classList.remove("entrando");
         });
       });
-    LP.guia.alMostrar(r.nombre);
+    LP.guia.onShow(r.nombre);
   }
   /** Vuelve a dibujar la pantalla actual (después de guardar algo). */
   function refresh() {
@@ -1252,13 +1252,13 @@ LP.ui = (function () {
 
   return {
     IC: IC,
-    iconoSvg: iconSvg,
-    FORMAS_TOAST: TOAST_SHAPES,
+    iconSvg: iconSvg,
+    TOAST_SHAPES: TOAST_SHAPES,
     al: onEvent,
     modal: modal,
     ayuda: help,
     ayudaEn: helpIn,
-    cerrarModales: closeModals,
+    closeModals: closeModals,
     confirmar: confirm,
     avisar: notify,
     toast: toast,
@@ -1266,28 +1266,28 @@ LP.ui = (function () {
     ir: go,
     mostrar: show,
     refrescar: refresh,
-    refrescarMenu: function () {
+    refreshMenu: function () {
       if (currentRoute) show();
     },
     ruta: function () {
       return currentRoute;
     },
     encabezado: heading,
-    pintarChip: paintChip,
+    paintChip: paintChip,
     barraOculta: hiddenBar,
-    alternarBarra: toggleBar,
-    leerBarraOculta: readHiddenBar,
-    guardarBarraOculta: saveHiddenBar,
+    toggleBar: toggleBar,
+    readHiddenBar: readHiddenBar,
+    saveHiddenBar: saveHiddenBar,
     insignia: badge,
     provisional: provisional,
-    insigniaPago: paymentBadge,
+    paymentBadge: paymentBadge,
     insigniaEntrega: deliveryBadge,
-    ESTADOS_ENTREGA: DELIVERY_STATES,
+    DELIVERY_STATES: DELIVERY_STATES,
     vacio: empty,
     opciones: options,
-    nombreCamion: truckName,
-    leerForm: readForm,
-    elegirVendedor: chooseSeller,
+    truckName: truckName,
+    readForm: readForm,
+    chooseSeller: chooseSeller,
     iniciar: start,
   };
 })();

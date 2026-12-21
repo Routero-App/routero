@@ -55,7 +55,7 @@ LP.comun = (function () {
   /** Texto de existencias según el estado (LP.datos.estadoStock). */
   function stockText(v) {
     var e = v.existencias || 0;
-    switch (LP.datos.estadoStock(v)) {
+    switch (LP.datos.stockState(v)) {
       case "apagado":
         return '<span class="terc">' + LP.t("com.5") + "</span>";
       case "sincargar":
@@ -72,7 +72,7 @@ LP.comun = (function () {
   }
   /** Insignia de estado de existencias (siempre con texto). */
   function stockBadge(v) {
-    var st = LP.datos.estadoStock(v);
+    var st = LP.datos.stockState(v);
     return st === "negativo"
       ? LP.ui.insignia(LP.t("com.9"), "peligro")
       : st === "agotado"
@@ -192,7 +192,7 @@ LP.comun = (function () {
     var bn = m.el.querySelector("#bc-nuevo");
     if (bn)
       bn.onclick = function () {
-        LP.clientesUI.formularioModal(
+        LP.clientesUI.modalForm(
           null,
           function (c) {
             m.cerrar();
@@ -496,7 +496,7 @@ LP.comun = (function () {
           (missing ? " resaltar-precio" : "") +
           '">' +
           '<input type="text" inputmode="decimal" id="sv-precio" value="' +
-          (missing ? "" : U.centavosATexto(pa.precio)) +
+          (missing ? "" : U.centsToText(pa.precio)) +
           '" placeholder="0.00" aria-label="' +
           esc(LP.t("com.pxu", { u: LP.voc("unidad") })) +
           '"' +
@@ -561,7 +561,7 @@ LP.comun = (function () {
       var s = body.querySelector("#sv-sub");
       if (!s) return;
       var pr = U.aCentavos(body.querySelector("#sv-precio").value);
-      var n = U.aEntero(body.querySelector("#sv-cajas").value) || 0;
+      var n = U.toInteger(body.querySelector("#sv-cajas").value) || 0;
       s.textContent = pr === null ? "—" : U.dinero(pr * n);
     }
     function putBoxes(n) {
@@ -584,29 +584,29 @@ LP.comun = (function () {
       if (pr && !pr.value) pr.focus();
     });
     ui.al(body, "click", "[data-c]", function (b) {
-      putBoxes((U.aEntero(body.querySelector("#sv-cajas").value) || 0) + +b.getAttribute("data-c"));
+      putBoxes((U.toInteger(body.querySelector("#sv-cajas").value) || 0) + +b.getAttribute("data-c"));
     });
     var justOpened = true;
     ui.al(body, "click", "[data-k]", function (b) {
       var k = b.getAttribute("data-k"),
         act = String(body.querySelector("#sv-cajas").value || "");
       if (k === "borrar") {
-        putBoxes(U.aEntero(act.slice(0, -1)) || 0);
+        putBoxes(U.toInteger(act.slice(0, -1)) || 0);
         justOpened = false;
         return;
       }
       if (k === "+10") {
-        putBoxes((U.aEntero(act) || 0) + 10);
+        putBoxes((U.toInteger(act) || 0) + 10);
         justOpened = false;
         return;
       }
       // el primer número que se toca reemplaza el 1 inicial
-      putBoxes(U.aEntero((justOpened ? "" : act) + k) || 0);
+      putBoxes(U.toInteger((justOpened ? "" : act) + k) || 0);
       justOpened = false;
     });
     body.addEventListener("input", function (ev) {
       if (ev.target.id === "sv-cajas") {
-        boxes = U.aEntero(ev.target.value) || 0;
+        boxes = U.toInteger(ev.target.value) || 0;
         justOpened = false;
       }
       updateSub();
@@ -616,7 +616,7 @@ LP.comun = (function () {
       if (!varSel) return false;
       clearErrors(body);
       var boxesField = body.querySelector("#sv-cajas"),
-        n = U.aEntero(boxesField.value);
+        n = U.toInteger(boxesField.value);
       if (!n || n < 1) {
         markError(
           boxesField,
@@ -801,7 +801,7 @@ LP.comun = (function () {
     return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(d);
   }
   function urlWhatsApp(tel) {
-    var d = U.soloDigitos(tel);
+    var d = U.digitsOnly(tel);
     if (d.length === 10) d = "1" + d;
     return "https://wa.me/" + d;
   }
@@ -816,7 +816,7 @@ LP.comun = (function () {
   /** Inicio: "su empresa está vacía" (con el botón de material de prueba) o el aviso de que se está viendo material de prueba. Solo en empresas de Routero. Devuelve el elemento, o null. */
   function testBlock() {
     var D = LP.datos;
-    if (!D.empresaEspacio || !D.empresaEspacio() || (LP.permisos && !LP.permisos.puede("config:demo"))) return null;
+    if (!D.companySpace || !D.companySpace() || (LP.permisos && !LP.permisos.puede("config:demo"))) return null;
     function create(tag, className, texto) {
       var e = document.createElement(tag);
       if (className) e.className = Array.isArray(className) ? className.join(" ") : className;
@@ -837,7 +837,7 @@ LP.comun = (function () {
       text.style.flex = "1";
       text.append(bold, " " + LP.t("com.1n"));
       notice.append(
-        LP.ui.iconoSvg(LP.ui.FORMAS_TOAST.aviso, 20),
+        LP.ui.iconSvg(LP.ui.TOAST_SHAPES.aviso, 20),
         text,
         button("btn btn-chico", "borrar", LP.t("com.1o"))
       );
@@ -879,7 +879,7 @@ LP.comun = (function () {
       .confirmar(LP.t("com.1w"), { titulo: LP.t("com.1o"), textoSi: LP.t("com.1o"), peligro: true })
       .then(function (yes) {
         if (yes) {
-          D.borrarDemo();
+          D.deleteDemo();
           ui.toast(LP.t("com.1x"));
           ui.refrescar();
         }
@@ -1063,23 +1063,23 @@ LP.comun = (function () {
   return {
     vacio: empty,
     filaAyudas: hintsRow,
-    vacioListado: emptyListing,
+    emptyListing: emptyListing,
     marcarError: markError,
-    errorCampo: fieldError,
+    fieldError: fieldError,
     limpiarErrores: clearErrors,
     insigniaPrueba: testBadge,
     bloquePrueba: testBlock,
-    accionPrueba: testAction,
+    testAction: testAction,
     enlazarPrueba: bindTest,
     etiquetaVariante: variantLabel,
-    precioHtml: priceHtml,
-    precioProductoHtml: productPriceHtml,
-    textoExistencias: stockText,
-    insigniaStock: stockBadge,
-    textoBuscable: searchableText,
-    elegirCliente: chooseCustomer,
-    elegirVariante: chooseVariant,
-    selectorVariante: variantSelector,
+    priceHtml: priceHtml,
+    productPriceHtml: productPriceHtml,
+    stockText: stockText,
+    stockBadge: stockBadge,
+    searchableText: searchableText,
+    chooseCustomer: chooseCustomer,
+    chooseVariant: chooseVariant,
+    variantSelector: variantSelector,
     firma: signature,
     paginador: paginator,
     urlMapa: mapUrl,

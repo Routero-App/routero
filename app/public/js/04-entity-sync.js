@@ -33,7 +33,7 @@ LP.syncEntidad = (function () {
   var TIMEOUT = 15000,
     PAGE = 200,
     MAX_PAGES = 200;
-  var retries = LP.util.crearReintentos({ base: 20000 });
+  var retries = LP.util.createRetries({ base: 20000 });
   var open = false,
     blocked = "",
     running = null,
@@ -477,7 +477,7 @@ LP.syncEntidad = (function () {
     var productDep = idOp(lastOp("productos", p.id));
     removed.forEach(function (v) {
       var prev = lastOp("variantes", v.id);
-      if (D().varianteConVentas(v.id))
+      if (D().variantWithSales(v.id))
         createOp("variante.guardar", "variantes", v.id, prev ? null : v.version || 0, { id: v.id, activo: false }, [
           idOp(prev),
         ]);
@@ -1106,7 +1106,7 @@ LP.syncEntidad = (function () {
     return /^(22|23)\d{3}$/.test(e.code) || e.code === "42501" || e.code === "P0001";
   }
   function isNetwork(e) {
-    return !e.code || e.status >= 500 || LP.util.esSobrecarga(e);
+    return !e.code || e.status >= 500 || LP.util.isOverload(e);
   }
   function requestSession() {
     if (LP.login && LP.login.reautenticar) LP.login.reautenticar();
@@ -1347,7 +1347,7 @@ LP.syncEntidad = (function () {
     "venta.anular": function (op) {
       var v = D().venta(op.id),
         t = v ? v.ticket : "";
-      if (D().revertirAnulacion && D().revertirAnulacion(op.id)) userNotice(LP.t("sy.j") + t + LP.t("sy.k"));
+      if (D().revertVoid && D().revertVoid(op.id)) userNotice(LP.t("sy.j") + t + LP.t("sy.k"));
     },
   };
   function revert(op) {
@@ -1809,7 +1809,7 @@ LP.syncEntidad = (function () {
       v.version = row.version;
       v.remoto = flatVariant(v, row.costo_centavos !== undefined);
       T.productos = true;
-      D().invalidar(); // the presentation index must know this one before its held movements are applied
+      D().invalidate(); // the presentation index must know this one before its held movements are applied
       releaseMovements(f.id, T, ix);
     },
     camiones: function (f, T) {
@@ -2095,7 +2095,7 @@ LP.syncEntidad = (function () {
           varianteId: d.variante_id,
           tipo: "saldo",
           cajas: u,
-          nota: LP.t("sy.saldo", { fecha: LP.util && LP.util.fechaCorta ? LP.util.fechaCorta(d.corte) : d.corte }),
+          nota: LP.t("sy.saldo", { fecha: LP.util && LP.util.shortDate ? LP.util.shortDate(d.corte) : d.corte }),
           ref: "",
           remoto: true,
           cargado: !!d.cargado,
@@ -2269,7 +2269,7 @@ LP.syncEntidad = (function () {
         pending = pendingOf("productos", f.id);
       if (!p) return;
       if (pending.length) return saveDeactivation(pending);
-      D().quitarMovimientosDe(p.variantes);
+      D().removeMovementsOf(p.variantes);
       D().productos().splice(D().productos().indexOf(p), 1);
       T.productos = true;
       T.movimientos = true;
@@ -2279,7 +2279,7 @@ LP.syncEntidad = (function () {
         pending = pendingOf("variantes", f.id);
       if (!x) return;
       if (pending.length) return saveDeactivation(pending);
-      D().quitarMovimientosDe([x.variante]);
+      D().removeMovementsOf([x.variante]);
       x.producto.variantes.splice(x.producto.variantes.indexOf(x.variante), 1);
       T.productos = true;
       T.movimientos = true;
@@ -2350,7 +2350,7 @@ LP.syncEntidad = (function () {
     sorted.forEach(function (f) {
       var h = f.baja ? DEACTIVATED[f.entidad] : ROWS[f.entidad];
       if (h) h(f, T, ix);
-      if (f.entidad === "productos" || f.entidad === "variantes") D().invalidar(); // el índice de presentaciones se rehace con la nueva
+      if (f.entidad === "productos" || f.entidad === "variantes") D().invalidate(); // el índice de presentaciones se rehace con la nueva
     });
   }
 
@@ -2652,7 +2652,7 @@ LP.syncEntidad = (function () {
     st.historial.siguiente = null;
     var l = D().movimientos();
     for (var i = l.length - 1; i >= 0; i--) if (l[i].tipo === "saldo" && /^saldo-/.test(l[i].id)) l.splice(i, 1);
-    D().invalidar();
+    D().invalidate();
     T.movimientos = true;
   }
   /* Older rows only fill gaps: a row the device already has is never replaced by the history copy (anything that changed after the
@@ -2805,7 +2805,7 @@ LP.syncEntidad = (function () {
       '<div class="aviso-caja aviso mb" data-historial-aviso>' +
       ic +
       '<span class="crece">' +
-      U.esc(LP.t("sy.hist.aviso", { fecha: U.fechaCorta(h.desde) })) +
+      U.esc(LP.t("sy.hist.aviso", { fecha: U.shortDate(h.desde) })) +
       "</span>" +
       '<button type="button" class="btn btn-chico" data-historial-cargar' +
       (h.cargando ? " disabled" : "") +
@@ -2842,7 +2842,7 @@ LP.syncEntidad = (function () {
 
   function refreshProfile() {
     try {
-      if (LP.ui && LP.ui.refrescarMenu) LP.ui.refrescarMenu();
+      if (LP.ui && LP.ui.refreshMenu) LP.ui.refreshMenu();
     } catch (e) {
       /* nada */
     }
@@ -2894,7 +2894,7 @@ LP.syncEntidad = (function () {
     if (!c) return;
     try {
       await verifySession(c);
-      if (LP.legal) await LP.legal.sincronizarPendientes();
+      if (LP.legal) await LP.legal.syncPending();
       for (var back = 0; back < 2; back++) {
         var expect = await send(c);
         var n = await fetchIt(c);
@@ -3266,26 +3266,26 @@ LP.syncEntidad = (function () {
     },
     panel: panel,
     resolver: resolve,
-    definicionesCambiaron: definitionsChanged,
+    definitionsChanged: definitionsChanged,
     descartar: discard,
     cuentas: accounts,
     soloLocal: localOnly,
-    opVenta: saleOp,
-    opAbonos: creditsOp,
-    opAnular: voidOp,
-    opCliente: customerOp,
-    opClienteBaja: customerDeactivateOp,
-    opProductoBorrar: productDeleteOp,
-    opProducto: productOp,
+    saleOp: saleOp,
+    creditsOp: creditsOp,
+    voidOp: voidOp,
+    customerOp: customerOp,
+    customerDeactivateOp: customerDeactivateOp,
+    productDeleteOp: productDeleteOp,
+    productOp: productOp,
     opConfig: opConfig,
-    contadoresIniciar: startCounters,
-    opRuta: routeOp,
-    opEntrega: deliveryOp,
-    opInventario: inventoryOp,
+    startCounters: startCounters,
+    routeOp: routeOp,
+    deliveryOp: deliveryOp,
+    inventoryOp: inventoryOp,
     choferes: drivers,
     historial: history,
-    avisoHistorial: historyNotice,
-    cargarHistorial: loadHistory,
-    DIAS_RECIENTES: RECENT_DAYS,
+    historyNotice: historyNotice,
+    loadHistory: loadHistory,
+    RECENT_DAYS: RECENT_DAYS,
   };
 })();

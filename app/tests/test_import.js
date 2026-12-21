@@ -128,7 +128,7 @@ async function mundo(fields, language) {
 }
 /** Texto CSV → entrada del motor (mapeo por encabezado, como la pantalla). */
 function entry(m, def, text, mode) {
-  var csv = m.U.leerCSVDetallado(text);
+  var csv = m.U.readCSVDetailed(text);
   assert.equal(csv.error, null);
   var header = csv.filas[0].map(function (h) {
     return h.trim();
@@ -136,7 +136,7 @@ function entry(m, def, text, mode) {
   return {
     filas: csv.filas.slice(1),
     lineas: csv.lineas.slice(1),
-    mapa: m.I.mapearColumnas(def, header),
+    mapa: m.I.mapColumns(def, header),
     modo: mode || "omitir",
     cabecera: header,
   };
@@ -154,35 +154,35 @@ prueba(
   async function () {
     var m = await mundo(),
       U = m.U;
-    eq(U.leerCSV("﻿a,b\r\n1,2\r\n3,4\r\n"), [
+    eq(U.readCSV("﻿a,b\r\n1,2\r\n3,4\r\n"), [
       ["a", "b"],
       ["1", "2"],
       ["3", "4"],
     ]);
-    eq(U.leerCSV("a,b\r1,2\r3,4"), [
+    eq(U.readCSV("a,b\r1,2\r3,4"), [
       ["a", "b"],
       ["1", "2"],
       ["3", "4"],
     ]);
-    eq(U.leerCSV("a;b\n1;2"), [
+    eq(U.readCSV("a;b\n1;2"), [
       ["a", "b"],
       ["1", "2"],
     ]);
-    eq(U.leerCSV("a\tb\n1\t2"), [
+    eq(U.readCSV("a\tb\n1\t2"), [
       ["a", "b"],
       ["1", "2"],
     ]);
-    eq(U.leerCSV('n,d\n"Perez, Juan","Calle 1\nPiso 2"\n"Dice ""hola""",x'), [
+    eq(U.readCSV('n,d\n"Perez, Juan","Calle 1\nPiso 2"\n"Dice ""hola""",x'), [
       ["n", "d"],
       ["Perez, Juan", "Calle 1\nPiso 2"],
       ['Dice "hola"', "x"],
     ]);
-    assert.equal(U.leerCSVDetallado("a;b\n1;2").separador, ";");
+    assert.equal(U.readCSVDetailed("a;b\n1;2").separador, ";");
     // el separador sale SOLO del encabezado y fuera de comillas
-    assert.equal(U.separadorCSV('"a;b;c",d\n1,2'), ",", "los ; dentro de comillas del encabezado no cuentan");
-    assert.equal(U.separadorCSV("a,b\n1;2;3;4;5"), ",", "los datos no deciden");
-    assert.equal(U.separadorCSV('\n\n"x, y";z\n'), ";", "salta líneas en blanco antes del encabezado");
-    assert.equal(U.separadorCSV("solo"), ",");
+    assert.equal(U.csvSeparator('"a;b;c",d\n1,2'), ",", "los ; dentro de comillas del encabezado no cuentan");
+    assert.equal(U.csvSeparator("a,b\n1;2;3;4;5"), ",", "los datos no deciden");
+    assert.equal(U.csvSeparator('\n\n"x, y";z\n'), ";", "salta líneas en blanco antes del encabezado");
+    assert.equal(U.csvSeparator("solo"), ",");
   }
 );
 prueba(
@@ -190,7 +190,7 @@ prueba(
   async function () {
     var m = await mundo(),
       U = m.U;
-    var r = U.leerCSVDetallado('Name,Price\nPlate 12",5.00\nCup,1.00\nBowl 8" deep,2.50\n');
+    var r = U.readCSVDetailed('Name,Price\nPlate 12",5.00\nCup,1.00\nBowl 8" deep,2.50\n');
     assert.equal(r.error, null);
     eq(r.filas, [
       ["Name", "Price"],
@@ -200,7 +200,7 @@ prueba(
     ]);
     eq(r.lineas, [1, 2, 3, 4]);
     // un campo bien entrecomillado sigue funcionando (coma, salto y comilla doble dentro)
-    r = U.leerCSVDetallado('Name,Note\n"Plate, 12""",x\n"a\nb",y\nCup,"say ""hi"""\n');
+    r = U.readCSVDetailed('Name,Note\n"Plate, 12""",x\n"a\nb",y\nCup,"say ""hi"""\n');
     assert.equal(r.error, null);
     eq(r.filas, [
       ["Name", "Note"],
@@ -209,8 +209,8 @@ prueba(
       ["Cup", 'say "hi"'],
     ]);
     // el separador se decide igual con una comilla literal en el encabezado; una comilla suelta no se come el resto del archivo
-    assert.equal(U.separadorCSV('Size 12",Price\nA,1\n'), ",");
-    r = U.leerCSVDetallado('Name;Size\nPlate 12";5\nCup;6\n');
+    assert.equal(U.csvSeparator('Size 12",Price\nA,1\n'), ",");
+    r = U.readCSVDetailed('Name;Size\nPlate 12";5\nCup;6\n');
     eq(r.filas, [
       ["Name", "Size"],
       ['Plate 12"', "5"],
@@ -223,7 +223,7 @@ prueba("Parser: número de línea FÍSICA de cada registro (líneas en blanco y 
   var m = await mundo(),
     U = m.U;
   var t = 'a,b\n\n1,2\n\n\n"x\ny",3\n4,5\n';
-  var r = U.leerCSVDetallado(t);
+  var r = U.readCSVDetailed(t);
   eq(r.filas, [
     ["a", "b"],
     ["1", "2"],
@@ -231,9 +231,9 @@ prueba("Parser: número de línea FÍSICA de cada registro (líneas en blanco y 
     ["4", "5"],
   ]);
   eq(r.lineas, [1, 3, 6, 8], "el registro 3 empieza en la línea 6 y ocupa 2; el siguiente es la línea 8");
-  eq(U.leerCSVDetallado("a,b\r\n\r\n1,2\r\n").lineas, [1, 3], "CRLF");
-  eq(U.leerCSVDetallado("a,b\r1,2\r\r3,4").lineas, [1, 2, 4], "retorno suelto");
-  eq(U.leerCSVDetallado("\n\na,b\n1,2").lineas, [3, 4], "líneas en blanco antes del encabezado");
+  eq(U.readCSVDetailed("a,b\r\n\r\n1,2\r\n").lineas, [1, 3], "CRLF");
+  eq(U.readCSVDetailed("a,b\r1,2\r\r3,4").lineas, [1, 2, 4], "retorno suelto");
+  eq(U.readCSVDetailed("\n\na,b\n1,2").lineas, [3, 4], "líneas en blanco antes del encabezado");
   assert.equal(r.error, null);
 });
 prueba(
@@ -241,14 +241,14 @@ prueba(
   async function () {
     var m = await mundo(),
       U = m.U;
-    var r = U.leerCSVDetallado('a,b\n1,2\n3,"sin cerrar\n4,5\n6,7');
+    var r = U.readCSVDetailed('a,b\n1,2\n3,"sin cerrar\n4,5\n6,7');
     eq(r.error, { tipo: "comilla", linea: 3 });
     eq(r.filas, [
       ["a", "b"],
       ["1", "2"],
     ]);
-    assert.equal(U.leerCSVDetallado('a,b\n"x""y",2').error, null, "comillas dobles escapadas están bien");
-    assert.equal(U.leerCSVDetallado('a,b\n1,"2"').error, null);
+    assert.equal(U.readCSVDetailed('a,b\n"x""y",2').error, null, "comillas dobles escapadas están bien");
+    assert.equal(U.readCSVDetailed('a,b\n1,"2"').error, null);
   }
 );
 
@@ -260,21 +260,21 @@ prueba(
       clientes: [field("fabc01", "Credit limit", "numero"), field("fabc02", "Old", "texto", { activo: false })],
       productos: [field("fprd01", "Shelf life", "numero")],
     });
-    var dc = m.I.defClientes(),
-      dp = m.I.defProductos();
-    var tc = m.U.leerCSV(m.I.plantillaCSV(dc))[0],
-      tp = m.U.leerCSV(m.I.plantillaCSV(dp))[0];
+    var dc = m.I.defaultCustomers(),
+      dp = m.I.defaultProducts();
+    var tc = m.U.readCSV(m.I.csvTemplate(dc))[0],
+      tp = m.U.readCSV(m.I.csvTemplate(dp))[0];
     assert.ok(tc.indexOf("Credit limit") >= 0 && tc.indexOf("Old") < 0, "solo los campos activos ");
     assert.ok(tp.indexOf("Shelf life") >= 0 && tp.indexOf("SKU") >= 0);
-    assert.ok(m.I.plantillaCSV(dc).charCodeAt(0) === 0xfeff, "con BOM (Excel)");
-    var map = m.I.mapearColumnas(dc, tc);
+    assert.ok(m.I.csvTemplate(dc).charCodeAt(0) === 0xfeff, "con BOM (Excel)");
+    var map = m.I.mapColumns(dc, tc);
     assert.ok(
       Object.keys(map).every(function (k) {
         return map[k] >= 0;
       }),
       "cada encabezado de la plantilla se mapea solo"
     );
-    var mp = m.I.mapearColumnas(dp, tp);
+    var mp = m.I.mapColumns(dp, tp);
     assert.ok(
       Object.keys(mp).every(function (k) {
         return mp[k] >= 0;
@@ -289,7 +289,7 @@ prueba(
   "Clientes: omitir deja lo existente; actualizar cambia solo las columnas con dato; repetidos del archivo se omiten",
   async function () {
     var m = await mundo(),
-      def = m.I.defClientes();
+      def = m.I.defaultCustomers();
     var ex = m.D.guardarCliente(
       Object.assign(m.LP.clientesUI.clienteVacio(), {
         nombre: "Tienda Uno",
@@ -347,7 +347,7 @@ prueba(
   "Clientes: errores por fila con el número de línea del archivo y el motivo; el CSV de errores trae la fila original + línea + motivo",
   async function () {
     var m = await mundo(),
-      def = m.I.defClientes();
+      def = m.I.defaultCustomers();
     var csv =
       CAB_C + 'Ok Uno,Calle 1,215-555-0001,,,,,\n\n,Sin nombre,,,,,,\n"Multi\nlinea",,,,,,,\nOk Dos,Calle 2,,,,,,\n';
     var e = entry(m, def, csv);
@@ -374,7 +374,7 @@ prueba(
         return x.error;
       })
     );
-    var out = m.U.leerCSV(m.I.erroresCSV(e.cabecera, r.filas));
+    var out = m.U.readCSV(m.I.csvErrors(e.cabecera, r.filas));
     eq(out[0].slice(0, 3), ["Name", "Address", "Phone"]);
     eq(out[0].slice(-2), ["Row", "Reason"]);
     assert.equal(out.length, 3);
@@ -403,7 +403,7 @@ prueba(
       clientes: [field("fabc01", "Credit limit", "numero", { requerido: true }), field("fabc02", "Tax exempt", "sino")],
       productos: [],
     });
-    var def = m.I.defClientes();
+    var def = m.I.defaultCustomers();
     var header = "Name,Address,Credit limit,Tax exempt\n";
     var r = await m.I.ejecutar(
       def,
@@ -469,7 +469,7 @@ prueba(
   "Productos: coincidencia por sku primero (aunque el nombre cambie), si no por nombre+categoría y tamaño+sabor; omitir vs actualizar",
   async function () {
     var m = await mundo(),
-      def = m.I.defProductos();
+      def = m.I.defaultProducts();
     var p = product(m, "Cola", "Sodas", [
       { tamano: "12 oz", sabor: "Cherry", sku: "SKU-1", precio: 1000 },
       { tamano: "12 oz", sabor: "Lima", sku: "", precio: 1100 },
@@ -528,7 +528,7 @@ prueba(
 );
 prueba("Productos: unidades inválidas y precio inválido son errores por fila con su línea", async function () {
   var m = await mundo(),
-    def = m.I.defProductos();
+    def = m.I.defaultProducts();
   var r = await m.I.ejecutar(
     def,
     entry(m, def, CAB_P + "Sodas,A,,,xx,1.00,,\nSodas,B,,,,abc,,\nSodas,C,,,24 ct,2.00,,\n,D,,,,,,\n"),
@@ -550,7 +550,7 @@ prueba("Productos: unidades inválidas y precio inválido son errores por fila c
 });
 prueba("Productos: campos personalizados (número y obligatorio) por fila", async function () {
   var m = await mundo({ clientes: [], productos: [field("fprd01", "Shelf life", "numero", { requerido: true })] });
-  var def = m.I.defProductos();
+  var def = m.I.defaultProducts();
   var r = await m.I.ejecutar(
     def,
     entry(m, def, "Category,Product,Shelf life\nSodas,A,30\nSodas,B,\nSodas,C,x\n"),
@@ -570,7 +570,7 @@ prueba(
   "Deshacer clientes: borra lo creado (baja por la cola), restaura lo actualizado, solo la última importación, y respeta lo editado después",
   async function () {
     var m = await mundo(),
-      def = m.I.defClientes();
+      def = m.I.defaultCustomers();
     var a = m.D.guardarCliente(
       Object.assign(m.LP.clientesUI.clienteVacio(), {
         nombre: "Vieja",
@@ -641,7 +641,7 @@ prueba(
   "Deshacer: un cliente creado que ya tiene ventas no se borra, se deja Inactivo; solo la última importación se puede deshacer",
   async function () {
     var m = await mundo(),
-      def = m.I.defClientes();
+      def = m.I.defaultCustomers();
     await m.I.ejecutar(
       def,
       entry(m, def, CAB_C + "Con Venta,Calle 1,215-555-0001,,,,,\nSin Venta,Calle 2,215-555-0002,,,,,\n"),
@@ -681,7 +681,7 @@ prueba(
   "Deshacer productos: borra los creados y desactiva sus presentaciones por la cola, desactiva presentaciones nuevas de productos existentes y restaura precios/sku",
   async function () {
     var m = await mundo(),
-      def = m.I.defProductos();
+      def = m.I.defaultProducts();
     var p = product(m, "Cola", "Sodas", [{ tamano: "12 oz", sabor: "Cherry", sku: "SKU-1", precio: 1000 }]);
     await A.asentar(m);
     var csv =
@@ -732,19 +732,19 @@ prueba(
 );
 prueba("Deshacer: solo quien tiene el permiso de importar (y de editar esa entidad) puede", async function () {
   var m = await mundo(),
-    def = m.I.defClientes();
+    def = m.I.defaultCustomers();
   await m.I.ejecutar(def, entry(m, def, CAB_C + "Uno,Calle 1,215-555-0001,,,,,\n"), true);
   m.LP.permisos.poner({ rol: "vendedor", empresaId: COMPANY, usuarioId: "u", nombre: "V" });
-  assert.equal(m.I.puedeDeshacer("clientes"), false);
+  assert.equal(m.I.canUndo("clientes"), false);
   await assert.rejects(function () {
     return m.I.deshacer();
   });
   assert.ok(m.I.ultima(), "sigue ahí");
   m.LP.permisos.poner({ rol: "despacho", empresaId: COMPANY, usuarioId: "u", nombre: "D" });
-  assert.equal(m.I.puedeDeshacer("clientes"), true);
-  assert.equal(m.I.puedeDeshacer("productos"), false, "el despacho no edita el catálogo");
+  assert.equal(m.I.canUndo("clientes"), true);
+  assert.equal(m.I.canUndo("productos"), false, "el despacho no edita el catálogo");
   m.LP.permisos.poner({ rol: "dueno", empresaId: COMPANY, usuarioId: "u", nombre: "A" });
-  assert.equal(m.I.puedeDeshacer("productos"), true);
+  assert.equal(m.I.canUndo("productos"), true);
 });
 
 /* ------------------------------------------------------------------ lotes ------------------------------------------------------------------ */
@@ -752,7 +752,7 @@ prueba(
   "Lotes: cancelar entre lotes deja lo ya aplicado deshacible; cada lote es UN envío a la cola y no uno por fila",
   async function () {
     var m = await mundo(),
-      def = m.I.defClientes(),
+      def = m.I.defaultCustomers(),
       N = 1200,
       t = [CAB_C.trim()];
     for (var i = 0; i < N; i++) t.push("C " + i + ",Calle " + i + ",215-555-" + ("0000" + i).slice(-4) + ",,,,,");
@@ -787,7 +787,7 @@ prueba(
   "5 000 filas: se importan por lotes de 500 cediendo el control al bucle de eventos (la pantalla no se congela) y la clasificación hace un índice, no un recorrido por fila",
   async function () {
     var m = await mundo(),
-      def = m.I.defClientes(),
+      def = m.I.defaultCustomers(),
       N = 5000,
       t = [CAB_C.trim()];
     for (var i = 0; i < N; i++)
@@ -866,7 +866,7 @@ prueba(
   "Lotes de productos: 5 000 filas (1 000 productos × 5 presentaciones), con las presentaciones nuevas en UUID",
   async function () {
     var m = await mundo(),
-      def = m.I.defProductos(),
+      def = m.I.defaultProducts(),
       t = [CAB_P.trim()];
     for (var i = 0; i < 5000; i++)
       t.push(
@@ -904,7 +904,7 @@ prueba(
   "Deshacer sin conexión: la baja queda en la cola (misma escritura que el borrado local) y viaja con el MISMO op_id al volver la red",
   async function () {
     var m = await mundo(),
-      def = m.I.defClientes();
+      def = m.I.defaultCustomers();
     await m.I.ejecutar(
       def,
       entry(m, def, CAB_C + "Nueva Uno,Calle 1,215-555-0001,,,,,\nNueva Dos,Calle 2,215-555-0002,,,,,\n"),
@@ -950,7 +950,7 @@ prueba(
   "Deshacer con rechazo del servidor (42501): la baja queda 'rechazada' y visible en el panel de sincronización; el dispositivo recupera las filas del servidor",
   async function () {
     var m = await mundo(),
-      def = m.I.defClientes();
+      def = m.I.defaultCustomers();
     await m.I.ejecutar(def, entry(m, def, CAB_C + "Nueva Uno,Calle 1,215-555-0001,,,,,\n"), true);
     await A.asentar(m);
     var id = m.I.ultima().creados[0];

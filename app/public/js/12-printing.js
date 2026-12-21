@@ -25,8 +25,8 @@ LP.impresion = (function () {
   }
   /** Print method of this device: "passprnt" | "sistema" (js/12-system-printing.js). */
   function deviceMethod() {
-    return LP.impresionSistema
-      ? LP.impresionSistema.metodo(D.config())
+    return LP.systemPrinting
+      ? LP.systemPrinting.metodo(D.config())
       : D.config().impresion.metodo === "navegador"
         ? "navegador"
         : "passprnt";
@@ -37,7 +37,7 @@ LP.impresion = (function () {
     if (method === "sistema") {
       var cs = LP.recibo.configSistema(
         D.config(),
-        paper && LP.recibo.PAPELES_SISTEMA[paper] ? paper : LP.impresionSistema.papel(D.config())
+        paper && LP.recibo.PAPELES_SISTEMA[paper] ? paper : LP.systemPrinting.papel(D.config())
       );
       cs.impresion.metodo = "sistema";
       return cs;
@@ -57,7 +57,7 @@ LP.impresion = (function () {
   /* ---------------- Datos de cada documento ---------------- */
 
   function saleCtx(v, cfg) {
-    var payments = D.pagosDeVenta(v.id).map(function (p) {
+    var payments = D.salePayments(v.id).map(function (p) {
       var a = p.aplicaciones.filter(function (x) {
         return x.ventaId === v.id;
       })[0];
@@ -65,7 +65,7 @@ LP.impresion = (function () {
       if (p.recibido) o.recibido = p.recibido;
       return o;
     });
-    return { config: cfg, pagos: payments, pagado: D.pagadoVenta(v.id), saldo: D.saldoVenta(v), cols: colsOf(cfg) };
+    return { config: cfg, pagos: payments, pagado: D.salePaid(v.id), saldo: D.saldoVenta(v), cols: colsOf(cfg) };
   }
 
   function routeData(date, truckId) {
@@ -173,14 +173,14 @@ LP.impresion = (function () {
       return {
         cfg: cfg,
         lineas: LP.recibo.lineasRuta(routeData(doc.fecha, doc.camionId), { config: cfg, cols: cols }),
-        titulo: LP.t("imp.6") + " " + ui.nombreCamion(doc.camionId),
+        titulo: LP.t("imp.6") + " " + ui.truckName(doc.camionId),
       };
     }
     if (doc.tipo === "carga") {
       return {
         cfg: cfg,
         lineas: LP.recibo.lineasCarga(loadData(doc.fecha, doc.camionId), { config: cfg, cols: cols }),
-        titulo: LP.t("imp.7") + " " + ui.nombreCamion(doc.camionId),
+        titulo: LP.t("imp.7") + " " + ui.truckName(doc.camionId),
       };
     }
     return { cfg: cfg, lineas: LP.recibo.lineasPrueba({ config: cfg, cols: cols }), titulo: LP.t("imp.8") };
@@ -197,7 +197,7 @@ LP.impresion = (function () {
   }
   /** URL de regreso para PassPRNT: la app + qué se imprimió + a qué pantalla volver. */
   function returnUrl(doc, paper) {
-    var base = (LP.nativo && LP.nativo.urlVuelta("imprimir")) || location.href.split("#")[0].split("?")[0]; // en la app nativa: <appId>://imprimir
+    var base = (LP.nativo && LP.nativo.backUrl("imprimir")) || location.href.split("#")[0].split("?")[0]; // en la app nativa: <appId>://imprimir
     return (
       base +
       "?lp_doc=" +
@@ -253,18 +253,16 @@ LP.impresion = (function () {
 
   /** System printer (AirPrint / Android / browser dialog) for an already prepared document. */
   function systemPrint(x) {
-    LP.impresionSistema
-      .imprimir(x.lineas, x.cfg, x.cfg.impresion.papelSistema, { titulo: x.titulo })
-      .then(function (r) {
-        if (!r.ok) {
-          ui.toast(r.error || LP.t("imp.b"), { tipo: "peligro", titulo: LP.t("imp.9"), grupo: "impresion" });
-          return;
-        }
-        if (r.via === "web")
-          ui.toast(LP.t("imp.c") + (r.copias > 1 ? " " + LP.t("fx.copiasN", { n: r.copias }) : "") + ".", {
-            tipo: "info",
-          });
-      });
+    LP.systemPrinting.imprimir(x.lineas, x.cfg, x.cfg.impresion.papelSistema, { titulo: x.titulo }).then(function (r) {
+      if (!r.ok) {
+        ui.toast(r.error || LP.t("imp.b"), { tipo: "peligro", titulo: LP.t("imp.9"), grupo: "impresion" });
+        return;
+      }
+      if (r.via === "web")
+        ui.toast(LP.t("imp.c") + (r.copias > 1 ? " " + LP.t("fx.copiasN", { n: r.copias }) : "") + ".", {
+          tipo: "info",
+        });
+    });
   }
 
   /** ¿Corre dentro de un iframe cuya ventana de arriba no se puede tocar? */
@@ -286,7 +284,7 @@ LP.impresion = (function () {
       textoNo: LP.t("sync.12"),
     }).then(function (yes) {
       if (!yes) return;
-      if (LP.nativo && LP.nativo.activo && LP.impresionSistema) {
+      if (LP.nativo && LP.nativo.activo && LP.systemPrinting) {
         // the hidden-iframe print does nothing in the app's WebView
         systemPrint(prepare(doc, null, "sistema"));
         return;
@@ -306,7 +304,7 @@ LP.impresion = (function () {
   function preview(doc, op) {
     op = op || {};
     var system = deviceMethod() === "sistema";
-    var paper = system ? LP.impresionSistema.papel(D.config()) : String(D.config().impresion.papel || "3");
+    var paper = system ? LP.systemPrinting.papel(D.config()) : String(D.config().impresion.papel || "3");
     var x0 = prepare(doc, paper);
     // PassPRNT: 3″ / 4″ thermal paper. System printer: 58 mm / 80 mm rolls or US Letter.
     var papers = system
@@ -430,7 +428,7 @@ LP.impresion = (function () {
       var box = document.createElement("div");
       box.classList.add("aviso-caja", "peligro");
       box.appendChild(
-        ui.iconoSvg(
+        ui.iconSvg(
           [
             ["path", { d: "M12 3l10 18H2z" }],
             ["path", { d: "M12 10v4M12 17.5v.5" }],
@@ -484,7 +482,7 @@ LP.impresion = (function () {
       " " +
       LP.t("imp.q") +
       " " +
-      esc(U.fechaHora(new Date().toISOString())) +
+      esc(U.dateTime(new Date().toISOString())) +
       "</p>" +
       bodyHtml +
       "</body></html>";
@@ -522,7 +520,7 @@ LP.impresion = (function () {
       "<p><b>" +
       esc(d.camion.nombre) +
       "</b> · " +
-      esc(U.fechaLarga(date)) +
+      esc(U.longDate(date)) +
       " · " +
       d.paradas.length +
       " " +
@@ -584,7 +582,7 @@ LP.impresion = (function () {
       "<p><b>" +
       esc(d.camion.nombre) +
       "</b> · " +
-      esc(U.fechaLarga(date)) +
+      esc(U.longDate(date)) +
       " " +
       LP.t("imp.13") +
       " " +
@@ -622,12 +620,12 @@ LP.impresion = (function () {
     preparar: prepare,
     imprimir: print,
     vistaPrevia: preview,
-    revisarRegreso: reviewReturn,
-    hojaCarta: letterSheet,
-    rutaCarta: letterPath,
-    cargaCarta: loadLetter,
-    datosRuta: routeData,
-    datosCarga: loadData,
-    ctxVenta: saleCtx,
+    reviewReturn: reviewReturn,
+    letterSheet: letterSheet,
+    letterPath: letterPath,
+    loadLetter: loadLetter,
+    routeData: routeData,
+    loadData: loadData,
+    saleCtx: saleCtx,
   };
 })();

@@ -1,13 +1,13 @@
 /* =====================================================================
-   css/accessibility.css — Accesibilidad (se carga DESPUÉS de app.css y settings.css)
-   1. Básicos para todos: foco visible, enlace de salto, texto solo para lectores, capas.
-   2. Ajustes por usuario/dispositivo (js/18-accessibility.js pone data-a11y-* en <html>):
-      texto grande · movimiento · botones grandes · negrita/espaciado/letra · estados sin depender del color · contraste alto.
-   Los selectores :root[data-a11y-…] pesan más que los de la marca y el tema de la empresa; el contraste alto usa
-   !important en las variables porque la marca las pone en línea (style de <html>).
+   css/accessibility.css — Accessibility (loaded AFTER app.css and settings.css)
+   1. Basics for everyone: visible focus, skip link, screen-reader-only text, layers.
+   2. Per-user settings (js/18-accessibility.js sets data-a11y-* on <html>):
+      large text · motion · large buttons · bold/spacing/font · states that don't depend on color · high contrast.
+   The :root[data-a11y-…] selectors weigh more than the company's brand and theme ones; high contrast uses
+   !important on the variables because the brand sets them inline (style of <html>).
    ===================================================================== */
 
-/* ---------------- 1. Básicos ---------------- */
+/* ---------------- 1. Basics ---------------- */
 :focus-visible {
   outline: 3px solid var(--foco, #0b57d0) !important;
   outline-offset: 2px;
@@ -62,7 +62,7 @@
   transform: none;
 }
 
-/* Las ventanas pueden abrirse encima del inicio de sesión (Accesibilidad), y los avisos encima de todo */
+/* Windows can open on top of the sign-in (Accessibility), and notices on top of everything */
 .modal-capa {
   z-index: 3500;
 }
@@ -117,7 +117,7 @@
   display: none;
 }
 
-/* Panel de ajustes */
+/* Settings panel */
 .a11y-panel {
   max-width: 720px;
 }
@@ -199,7 +199,7 @@
   font-weight: 600;
 }
 
-/* ---------------- 2a. Tamaño del texto (todo está en rem: se escala con el tamaño de letra de <html>) ---------------- */
+/* ---------------- 2a. Text size (everything is in rem: it scales with the font size of <html>) ---------------- */
 :root[data-a11y-texto="115"] {
   font-size: 115%;
 }
@@ -209,7 +209,7 @@
 :root[data-a11y-texto="150"] {
   font-size: 150%;
 }
-/* Con texto grande, lo que tenía alto fijo crece y las filas de botones pasan a otra línea en vez de salirse */
+/* With large text, what had a fixed height grows and button rows wrap to another line instead of overflowing */
 :root[data-a11y-texto] .barra-inferior {
   height: auto;
   min-height: calc(68px + env(safe-area-inset-bottom));
@@ -292,7 +292,7 @@
   }
 }
 
-/* ---------------- 2b. Reducir movimiento (el dispositivo lo pide, o la persona lo encendió) ---------------- */
+/* ---------------- 2b. Reduce motion (the device asks for it, or the person turned it on) ---------------- */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -413,7 +413,7 @@
   min-height: 48px;
 }
 
-/* ---------------- 2d. Texto más grueso, más espacio y letra fácil ---------------- */
+/* ---------------- 2d. Bolder text, more spacing and an easy-to-read font ---------------- */
 :root[data-a11y-negrita]
   :where(body, p, span, div, a, li, td, th, label, small, dd, dt, button, input, select, textarea, legend) {
   font-weight: 600;
@@ -445,7 +445,7 @@
   --fuente: "Atkinson Hyperlegible", Verdana, "Trebuchet MS", "Segoe UI", Tahoma, Geneva, sans-serif;
 }
 
-/* ---------------- 2e. Estados sin depender del color (símbolo + colores para daltonismo) ---------------- */
+/* ---------------- 2e. States that don't depend on color (symbol + color-blind-safe colors) ---------------- */
 /* prettier-ignore */
 :root[data-a11y-estados] {
   --ok: #00629B; --ok-suave: #DCEBF7; --ok-texto: #00476F;
@@ -529,7 +529,7 @@
   border-left: 6px double var(--peligro);
 }
 
-/* ---------------- 2f. Contraste alto (≈ WCAG AAA: texto 7:1, bordes visibles; reemplaza los colores de la marca) ---------------- */
+/* ---------------- 2f. High contrast (≈ WCAG AAA: text 7:1, visible borders; replaces the brand colors) ---------------- */
 /* prettier-ignore */
 :root[data-a11y-contraste] {
   --barra: #000000 !important; --barra-texto: #FFFFFF !important; --acento: #7A2E00 !important; --acento-osc: #4D1D00 !important; --acento-suave: #FFEFD9 !important;

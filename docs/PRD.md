@@ -1,134 +1,134 @@
-# PRD — Qué es Routero
+# PRD — What Routero is
 
-Documento de producto. Describe el Routero que existe hoy en `test`, sacado del código. Las preguntas que el código no respondía
-se decidieron el 18 dic 2026 (sección 9). Para cómo está armado: [`ARCHITECTURE.md`](ARCHITECTURE.md); para el uso paso a paso:
+Product document. It describes the Routero that exists today on `test`, taken from the code. The questions the code did not answer
+were decided on Dec 18 2026 (section 9). For how it is built: [`ARCHITECTURE.md`](ARCHITECTURE.md); for step-by-step use:
 [`USER_MANUAL.md`](USER_MANUAL.md).
 
-## 1. En una frase
+## 1. In one sentence
 
-Routero es una app de ventas, cobros y reparto para **distribuidoras mayoristas pequeñas**: el vendedor toma el pedido e imprime el
-recibo, el despacho arma las rutas de los camiones y el chofer entrega, cobra y hace firmar; el dueño ve todo y cobra a fin de mes.
-Se vende por suscripción mensual o anual en `routerodispatch.com`.
+Routero is a sales, collections and delivery app for **small wholesale distributors**: the salesperson takes the order and prints
+the receipt, dispatch builds the truck routes and the driver delivers, collects and gets a signature; the owner sees everything and
+collects at the end of the month. It is sold as a monthly or yearly subscription at `routerodispatch.com`.
 
-## 2. Para quién
+## 2. For whom
 
-| Quién                        | Qué hace en Routero                                               | Evidencia                                                   |
-| ---------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------- |
-| Dueño de la distribuidora    | Configura la empresa, invita al equipo, ve reportes, paga el plan | plantilla de perfil `dueno` (`perfiles_plantilla_check`)    |
-| Despacho                     | Arma rutas y camiones, inventario, cobros de cualquier venta      | plantilla `despacho`, `app/public/js/26-deliveries.js`      |
-| Vendedor                     | Punto de venta, clientes, cotizaciones; ve sus propias ventas     | plantilla `vendedor`, alcance `propias_dia` / `propias`     |
-| Chofer                       | Ve solo sus rutas, entrega, cobra y hace firmar                   | permiso `ruta:ver_propias`, `app/public/js/DRIVER_ROUTE.md` |
-| Operador de Routero (Matías) | Panel interno: empresas, planes, pagos manuales, conceder pruebas | `routero_private.operadores`, `LP.pantallas.operador`       |
+| Who                       | What they do in Routero                                            | Evidence                                                       |
+| ------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------- |
+| Distributor owner         | Sets up the company, invites the team, sees reports, pays the plan | profile template `dueno` (`perfiles_plantilla_check`)          |
+| Dispatch                  | Builds routes and trucks, inventory, collects payment on any sale  | template `despacho`, `app/public/js/26-deliveries.js`          |
+| Salesperson               | Point of sale, customers, quotes; sees their own sales             | template `vendedor`, scope `propias_dia` / `propias`           |
+| Driver                    | Sees only their routes, delivers, collects and gets a signature    | permission `ruta:ver_propias`, `app/public/js/DRIVER_ROUTE.md` |
+| Routero operator (Matías) | Internal panel: companies, plans, manual payments, granting trials | `routero_private.operadores`, `LP.pantallas.operador`          |
 
-Mercado de partida: distribuidoras de bebidas, abarrotes, desechables y panadería en EE. UU. (plantillas en
-`app/data/plantillas/*.json`; moneda USD en `routero_private.planes`). El piloto fue una distribuidora de Philadelphia.
-**Decidido:** primero EE. UU.; inglés es el idioma por defecto (como ya arranca la app, `e2e_language.mts`) y el español es un idioma
-completo, no una traducción a medias: todo texto nuevo sale en los dos.
+Starting market: beverage, grocery, disposables and bakery distributors in the US (templates in `app/data/plantillas/*.json`; USD
+currency in `routero_private.planes`). The pilot was a distributor in Philadelphia. **Decided:** the US first; English is the
+default language (as the app already starts, `e2e_language.mts`) and Spanish is a complete language, not a half translation: every
+new text ships in both.
 
-## 3. Qué problema resuelve
+## 3. What problem it solves
 
-Reemplaza el POS genérico de tablet más el papel: pedidos, recibos térmicos, rutas, cobros parciales y saldos de clientes en un solo
-sistema compartido por todo el equipo, con permisos por persona. **Decidido:** el problema número uno es **saber quién debe
-cuánto y cobrarlo**: pedido → recibo → cobro → saldo. Es lo que tienen todos los planes (Essential no trae entregas); rutas y
-reparto son el segundo escalón (Distribution). Ante dos trabajos parecidos, gana el que mejora ese ciclo.
+It replaces the generic tablet POS plus paper: orders, thermal receipts, routes, partial payments and customer balances in a single
+system shared by the whole team, with per-person permissions. **Decided:** the number one problem is **knowing who owes how much
+and collecting it**: order → receipt → payment → balance. It is what every plan has (Essential has no deliveries); routes and
+delivery are the second step (Distribution). Between two similar jobs, the one that improves that cycle wins.
 
-## 4. Flujos principales (de principio a fin)
+## 4. Main flows (end to end)
 
-1. **Alta.** Web de venta → "Start free trial" → `app.routerodispatch.com/?crear=1` → crear cuenta con correo y contraseña
-   (`15-login.js`, `15-password.js`) → confirmar el correo por enlace → aceptar términos y privacidad (dos casillas,
-   `09-legal.js`) → crear la empresa → asistente de primera vez: tipo de negocio, marca, módulos, productos (`14-wizard.js`).
-   Prueba gratis de 7 días del plan Distribution sin tarjeta (`20261127000200_routero_prueba_7_dias.sql`), una por cuenta y con
-   límite por red (`20261205000300_routero_prueba_opcion_c.sql`).
-2. **Equipo.** El dueño invita por correo con un perfil; la invitación se acepta con el correo confirmado
-   (`20261205000800_routero_invitacion_por_correo.sql`). Perfiles editables con permisos del catálogo (`06-permissions.js`).
-3. **Venta.** Punto de venta (`21-pos.js`): cliente → presentaciones → cantidades → precio (lista, especial por cliente o cambiado
-   con permiso) → confirmar → número de ticket del servidor → recibo térmico (`receipt.js`, Star PassPRNT o impresora del sistema).
-   Cotizaciones, edición y anulación con motivo (`22-sales.js`).
-4. **Reparto.** Despacho arma la ruta del día por camión y chofer, con paradas ordenadas (`26-deliveries.js`); el chofer ve su ruta,
-   marca entregada o incidencia, toma foto y firma (`11-common.js` `firma()`).
-5. **Cobro.** Pagos parciales o totales por venta, con recibo propio y anulación (`27-payments.js`); saldo por cliente
-   (`23-customers.js`). Con sesión de Routero no hay saldo a favor: un cobro no puede pasar de lo que deben los tickets, porque el
-   servidor solo guarda lo aplicado a cada ticket (Matias, 2026-12-21).
-6. **Control.** Inicio con indicadores (`20-home.js`), reportes (`30-reports.js`), inventario con entradas, ajustes y devoluciones
-   (`25-inventory.js`), importar CSV (`29-import.js`).
-7. **Pago del plan.** Configuración → Plan: comparar planes y pagar con Stripe Checkout; portal de facturación de Stripe
-   (`18-subscriptions.js`, `19-billing.js`, Edge Functions `crear-checkout`, `portal-facturacion`, `stripe-webhook`). Si el
-   plan vence, la empresa queda **en solo lectura** tras los días de gracia; nunca se borran datos por falta de pago
-   (`app/public/js/SUBSCRIPTIONS.md`).
-8. **Baja.** Eliminar cuenta o empresa con frase escrita, también desde una página pública (`17-account.js`,
+1. **Sign-up.** Sales website → "Start free trial" → `app.routerodispatch.com/?crear=1` → create an account with email and password
+   (`15-login.js`, `15-password.js`) → confirm the email through a link → accept the terms and privacy policy (two checkboxes,
+   `09-legal.js`) → create the company → first-time wizard: business type, brand, modules, products (`14-wizard.js`). A 7-day free
+   trial of the Distribution plan with no card (`20261127000200_routero_prueba_7_dias.sql`), one per account and with a per-network
+   limit (`20261205000300_routero_prueba_opcion_c.sql`).
+2. **Team.** The owner invites by email with a profile; the invitation is accepted with the confirmed email
+   (`20261205000800_routero_invitacion_por_correo.sql`). Editable profiles with permissions from the catalog (`06-permissions.js`).
+3. **Sale.** Point of sale (`21-pos.js`): customer → presentations → quantities → price (list, special per customer or changed with
+   permission) → confirm → ticket number from the server → thermal receipt (`receipt.js`, Star PassPRNT or the system printer).
+   Quotes, editing and voiding with a reason (`22-sales.js`).
+4. **Delivery.** Dispatch builds the day's route per truck and driver, with ordered stops (`26-deliveries.js`); the driver sees
+   their route, marks it delivered or an issue, takes a photo and gets a signature (`11-common.js` `firma()`).
+5. **Collection.** Partial or full payments per sale, with their own receipt and voiding (`27-payments.js`); balance per customer
+   (`23-customers.js`). With a Routero session there is no credit balance: a payment cannot exceed what the tickets owe, because
+   the server only stores what is applied to each ticket (Matias, 2026-12-21).
+6. **Control.** Home with indicators (`20-home.js`), reports (`30-reports.js`), inventory with receipts, adjustments and returns
+   (`25-inventory.js`), CSV import (`29-import.js`).
+7. **Plan payment.** Settings → Plan: compare plans and pay with Stripe Checkout; Stripe billing portal (`18-subscriptions.js`,
+   `19-billing.js`, Edge Functions `crear-checkout`, `portal-facturacion`, `stripe-webhook`). If the plan expires, the company
+   becomes **read-only** after the grace days; data is never deleted for non-payment (`app/public/js/SUBSCRIPTIONS.md`).
+8. **Leaving.** Delete the account or the company with a typed phrase, also from a public page (`17-account.js`,
    `app/public/js/DELETE_ACCOUNT.md`).
 
-## 5. Qué existe hoy
+## 5. What exists today
 
-**Funciona (con pruebas en CI):** todo lo del punto 4, multiempresa con Supabase, perfiles y permisos, marca y vocabulario por
-empresa (`05-brand.js`, `05-customization.js`, `28-customize.js`), campos personalizados (`28-fields.js`), bases de despacho
-(`27-bases.js`), fotos privadas en Storage (`08-photo-storage.js`), inglés y español (`03-i18n.js`), ajustes de accesibilidad por
-persona (`18-accessibility.js`), web de venta bilingüe de 40 páginas sin JavaScript (`venta/`).
+**Works (with tests in CI):** everything in point 4, multi-company with Supabase, profiles and permissions, brand and vocabulary per
+company (`05-brand.js`, `05-customization.js`, `28-customize.js`), custom fields (`28-fields.js`), dispatch bases
+(`27-bases.js`), private photos in Storage (`08-photo-storage.js`), English and Spanish (`03-i18n.js`), per-person accessibility
+settings (`18-accessibility.js`), a bilingual 40-page sales website without JavaScript (`venta/`).
 
-**Construido pero apagado:** el cobro con Stripe. La app lo muestra solo como vista previa mientras el servidor responda
-`pagos_habilitados=false` (`routero_private.pagos`, `19-billing.js` línea 1); la web tiene `pagosHabilitados: false`
-(`venta/config.json`).
+**Built but switched off:** Stripe billing. The app shows it only as a preview while the server answers `pagos_habilitados=false`
+(`routero_private.pagos`, `19-billing.js` line 1); the website has `pagosHabilitados: false` (`venta/config.json`).
 
-**A medias:**
+**Half done:**
 
-- App nativa iOS/Android (Capacitor + Codemagic, `app/native-app/`): se arma, no está publicada en tiendas. En la app nativa no se
-  muestran precios ni compras.
-- Trabajo sin internet: la web es **solo en línea** (todo se guarda en el servidor al momento, `01-store.js`). El uso sin conexión
-  está pensado para las apps nativas y no existe todavía.
-- CAPTCHA (Turnstile): el código está, pero apagado hasta poner la clave y activarlo en Supabase Auth (ver [`SECURITY.md`](SECURITY.md)).
+- Native iOS/Android app (Capacitor + Codemagic, `app/native-app/`): it builds, it is not published in the stores. The native app
+  shows no prices or purchases.
+- Working without internet: the web app is **online only** (everything is saved on the server at once, `01-store.js`). Offline use
+  is planned for the native apps and does not exist yet.
+- CAPTCHA (Turnstile): the code is there, but switched off until the key is set and it is turned on in Supabase Auth (see
+  [`SECURITY.md`](SECURITY.md)).
 
-**Retirado el 20 dic 2026:** "Borrar todo" (`config:borrar`) ya no existe: ni botón, ni permiso en cliente y servidor, ni textos
-(regla 10; decidido el 18 dic). El camino real es "Eliminar empresa". El **respaldo** sí se queda: exportar la empresa a .json y
-CSV es una función válida en una app en línea.
+**Retired on Dec 20 2026:** "Delete everything" (`config:borrar`) no longer exists: no button, no permission on client or server,
+no texts (rule 10; decided on Dec 18). The real path is "Delete company". The **backup** stays: exporting the company to .json and
+CSV is a valid feature in an online app.
 
-## 6. Planes (fuente: `venta/data/planes.json`, generado de las migraciones)
+## 6. Plans (source: `venta/data/planes.json`, generated from the migrations)
 
-| Plan         | Personas | Mensual | Anual   | Módulos extra                                   |
-| ------------ | -------- | ------- | ------- | ----------------------------------------------- |
-| Essential    | 3        | US$49   | US$490  | —                                               |
-| Distribution | 7        | US$99   | US$990  | entregas, zonas, camiones                       |
-| Business     | 15       | US$179  | US$1790 | lo mismo que Distribution + soporte prioritario |
+| Plan         | People | Monthly | Yearly  | Extra modules                               |
+| ------------ | ------ | ------- | ------- | ------------------------------------------- |
+| Essential    | 3      | US$49   | US$490  | —                                           |
+| Distribution | 7      | US$99   | US$990  | deliveries, zones, trucks                   |
+| Business     | 15     | US$179  | US$1790 | the same as Distribution + priority support |
 
-Persona extra US$15/mes; instalación asistida US$99 una vez; planes "fundador" ocultos que asigna el operador; oferta de bienvenida
-US$69/mes los primeros 2 meses de Distribution (`20261203000800_routero_oferta_69_al_mes.sql`).
+Extra person US$15/month; assisted setup US$99 once; hidden "founder" plans that the operator assigns; a welcome offer of US$69/month
+for the first 2 months of Distribution (`20261203000800_routero_oferta_69_al_mes.sql`).
 
-## 7. Fuera de alcance
+## 7. Out of scope
 
-Lo que el código deja fuera a propósito:
+What the code leaves out on purpose:
 
-- Facturación fiscal o contabilidad: el impuesto es un porcentaje configurable sobre la venta (`config:impuestos`), no hay
-  integración contable.
-- Tienda en línea o pedidos de los propios clientes de la distribuidora: solo usa el equipo de la empresa.
-- Chatbot o IA dentro de la app: no existe.
-- Google Sheets / Google Drive: se retiró (`20261205000600_routero_sin_pedidos_hoja.sql`). Los textos legales vigentes (2026-12-03)
-  todavía lo nombran; la versión corregida espera la revisión legal y su activación en Supabase.
-- Optimización automática de rutas o mapas: el orden de paradas lo pone una persona.
-- Compras dentro de las apps nativas.
+- Tax invoicing or accounting: tax is a configurable percentage on the sale (`config:impuestos`), there is no accounting
+  integration.
+- An online store or orders placed by the distributor's own customers: only the company's team uses it.
+- A chatbot or AI inside the app: it does not exist.
+- Google Sheets / Google Drive: removed (`20261205000600_routero_sin_pedidos_hoja.sql`). The legal texts in force (2026-12-03)
+  still name it; the corrected version is waiting for the legal review and its activation in Supabase.
+- Automatic route optimization or maps: a person sets the order of the stops.
+- Purchases inside the native apps.
 
-Nada de esta lista entra a mediano plazo sin que Matías lo pida.
+Nothing on this list comes in over the medium term unless Matías asks for it.
 
-## 7.1 Innegociables (decidido el 18 dic 2026)
+## 7.1 Non-negotiables (decided on Dec 18 2026)
 
-1. Una empresa nunca ve ni toca datos de otra.
-2. Cada persona ve solo lo que su perfil y su alcance permiten; un chofer, solo sus rutas.
-3. El dinero es exacto (centavos enteros) y lo decide el servidor, nunca el navegador.
-4. Una venta o un cobro confirmados nunca se pierden ni se aplican dos veces.
-5. El recibo dice exactamente lo que quedó guardado.
-6. Nunca se borran datos por falta de pago: la empresa queda en solo lectura.
-7. Ningún dato real de una empresa en el repositorio público.
+1. A company never sees or touches another company's data.
+2. Each person sees only what their profile and their scope allow; a driver, only their routes.
+3. Money is exact (whole cents) and the server decides it, never the browser.
+4. A confirmed sale or payment is never lost or applied twice.
+5. The receipt says exactly what was saved.
+6. Data is never deleted for non-payment: the company becomes read-only.
+7. No real company data in the public repository.
 
-Cada uno tiene su fila en [`TESTING.md`](TESTING.md) §10.
+Each one has its row in [`TESTING.md`](TESTING.md) §10.
 
-## 8. Hoy y lo que viene
+## 8. Today and what comes next
 
-- **Hoy:** web en línea para multiempresa. `prod` usa `routero-produccion` desde el 19 dic 2026 y `test` sigue en
+- **Today:** an online web app for multiple companies. `prod` uses `routero-produccion` since Dec 19 2026 and `test` stays on
   `routero-pruebas` (`SECURITY.md` §6).
-- **Debería:** proyecto de Supabase separado para producción antes de tener clientes que pagan; cobro encendido cuando existan los
-  precios de Stripe y los textos legales definitivos (`venta/PAYMENTS.md`).
-- **Orden decidido:** 1) proyecto de Supabase de producción aparte, 2) encender los pagos, 3) apps nativas. Las fechas las pone
-  Matías; crear el proyecto y cambiar a dónde apunta `prod` necesitan su OK explícito (regla 6).
+- **Should:** a separate Supabase project for production before having paying customers; billing switched on once the Stripe
+  prices and the final legal texts exist (`venta/PAYMENTS.md`).
+- **Decided order:** 1) a separate production Supabase project, 2) switch payments on, 3) native apps. Matías sets the dates;
+  creating the project and changing where `prod` points need his explicit OK (rule 6).
 
-## 9. Decisiones del 18 dic 2026
+## 9. Decisions of Dec 18 2026
 
-Decidido el 18 dic 2026 (Matías delegó la decisión: "tus decisiones, adelante"). Se registran aquí para no volver a preguntarlas: mercado e idioma (§2), problema número uno (§3), "Borrar todo" y
-respaldo (§5), innegociables (§7.1) y orden de lo que viene (§8).
+Decided on Dec 18 2026 (Matías delegated the decision: "tus decisiones, adelante"). They are recorded here so they are not asked
+again: market and language (§2), number one problem (§3), "Delete everything" and backup (§5), non-negotiables (§7.1) and the order
+of what comes next (§8).

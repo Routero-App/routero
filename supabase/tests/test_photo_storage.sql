@@ -1,4 +1,4 @@
--- PostgreSQL desechable con storage_boot.sql. RLS, RPC, referencias y sync multiempresa.
+-- Disposable PostgreSQL with storage_boot.sql. RLS, RPC, references and multi-company sync.
 begin;
 insert into auth.users(id,email) values
  ('a9000000-0000-4000-8000-000000000001','dueno@fotos.invalid'),
@@ -23,7 +23,7 @@ begin
     if sqlstate <> codigo then raise exception 'Esperado %, recibido %: %', codigo, sqlstate, sqlerrm; end if;
   end;
 end $$;
--- Incluso si existiera una política de otro bucket demasiado permisiva.
+-- Even if there were an overly permissive policy on another bucket.
 create policy prueba_amplia on storage.objects for all to authenticated, anon using (true) with check (true);
 set local role authenticated;
 select set_config('request.jwt.claim.sub','a9000000-0000-4000-8000-000000000001',true);
@@ -52,18 +52,18 @@ begin
    '{"foto":"data:image/png;base64,AAAA"}'), '22023');
  perform pg_temp.falla(format('select public.routero_aplicar(%L,gen_random_uuid(),%L,%L,1,%L::jsonb)', e,'productos',p,
    '{"foto":null}'), '22023');
- -- La presentación comparte el mismo protocolo sin guardar bytes en la tabla.
+ -- The presentation shares the same protocol without storing bytes in the table.
  insert into storage.objects(bucket_id,name) values ('routero-fotos',pg_temp.foto(1,'variantes'));
  r := public.routero_variante_guardar(e,gen_random_uuid(),0,
    jsonb_build_object('id',p,'producto_id',p,'precio_centavos',100,'datos',
      jsonb_build_object('tamano','Unidad','foto','storage:'||pg_temp.foto(1,'variantes'))));
  if r->>'estado' <> 'aplicada' then raise exception 'no guardó variante: %',r; end if;
- -- Quitar la foto es un cambio sincronizable explícito.
+ -- Removing the photo is an explicit syncable change.
  r := public.routero_aplicar(e,gen_random_uuid(),'productos',p,1,'{"foto":""}');
  if r->>'estado' <> 'aplicada' or (select datos->>'foto' from public.productos where empresa_id=e and id=p) <> '' then
    raise exception 'no quitó foto'; end if;
 end $$;
--- Nadie puede sobrescribir/borrar objetos inmutables, ni con una política permisiva.
+-- Nobody can overwrite/delete immutable objects, not even with a permissive policy.
 do $$
 declare n integer;
 begin

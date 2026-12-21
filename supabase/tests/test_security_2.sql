@@ -1,6 +1,6 @@
--- Segunda revisión de seguridad (sección "Security hardening" de supabase/migrations/20261125000500_routero_esquema.sql; originalmente la migración 20261123000800_routero_seguridad_2): S-14 perfiles:editar no es "dueño",
--- S-15 prueba gratis por correo + ip_cliente(), S-07 validación de la marca, tope de empresas por creador.
--- Solo en un PostgreSQL desechable: todo se deshace al final.
+-- Second security review ("Security hardening" section of supabase/migrations/20261125000500_routero_esquema.sql; originally migration 20261123000800_routero_seguridad_2): S-14 perfiles:editar isn't "owner",
+-- S-15 free trial by email + ip_cliente(), S-07 brand validation, cap on companies per creator.
+-- Only on a disposable PostgreSQL: everything is undone at the end.
 begin;
 do $$ begin create role service_role; exception when duplicate_object then null; end $$;
 insert into auth.users(id,email,email_confirmed_at)
@@ -23,9 +23,9 @@ begin perform pg_temp.como(u); insert into ids select k, (public.routero_crear_e
 create function pg_temp.e(k text) returns uuid language sql as $$ select v from ids where k = $1 $$;
 grant execute on function pg_temp.crear(integer,text), pg_temp.e(text), pg_temp.u(integer) to authenticated, service_role;
 
--- ===== S-14. perfiles:editar no es "dueño" =====
+-- ===== S-14. perfiles:editar isn't "owner" =====
 set local role authenticated;
-select pg_temp.crear(1,'P');                                  -- u1 = creador (dueño)
+select pg_temp.crear(1,'P');                                  -- u1 = creator (owner)
 create temp table pf(k text primary key, v uuid); grant all on pf to authenticated;
 select pg_temp.como(1);
 insert into pf select 'admin', (public.routero_perfil_guardar(pg_temp.e('P'), pg_temp.perfil('Admin de perfiles', array['ver:inicio','equipo:gestionar','perfiles:editar','catalogo:editar']))->>'perfil_id')::uuid;
@@ -37,18 +37,18 @@ insert into public.membresias(empresa_id,usuario_id,perfil_id,activa) values
   (pg_temp.e('P'), pg_temp.u(2), (select v from pf where k='admin'), true),
   (pg_temp.e('P'), pg_temp.u(3), (select v from pf where k='menor'), true);
 set local role authenticated;
-select pg_temp.como(2);                                       -- u2: perfiles:editar + equipo:gestionar, pero NO es el dueño
--- darse (o dar) el perfil Dueño o uno más poderoso
+select pg_temp.como(2);                                       -- u2: perfiles:editar + equipo:gestionar, but is NOT the owner
+-- giving themselves (or others) the Owner profile or a more powerful one
 select pg_temp.falla(format($q$select public.routero_asignar_perfil(%L,%L,%L,true)$q$, pg_temp.e('P'), pg_temp.u(2), (select v from pf where k='dueno')), '42501');
 select pg_temp.falla(format($q$select public.routero_asignar_perfil(%L,%L,%L,true)$q$, pg_temp.e('P'), pg_temp.u(3), (select v from pf where k='dueno')), '42501');
 select pg_temp.falla(format($q$select public.routero_asignar_perfil(%L,%L,%L,true)$q$, pg_temp.e('P'), pg_temp.u(3), (select v from pf where k='poderoso')), '42501');
 select pg_temp.falla(format($q$select public.routero_cambiar_miembro(%L,%L,'dueno',true)$q$, pg_temp.e('P'), pg_temp.u(2)), '42501');
 select pg_temp.falla(format($q$select public.routero_invitar_perfil(%L,'x@seg2.test',%L)$q$, pg_temp.e('P'), (select v from pf where k='dueno')), '42501');
 select pg_temp.falla(format($q$select public.routero_invitar_perfil(%L,'x@seg2.test',%L)$q$, pg_temp.e('P'), (select id from public.perfiles where empresa_id = pg_temp.e('P') and plantilla = 'dueno')), '42501');
--- agregarse permisos al perfil que tiene
+-- adding permissions to the profile they have
 select pg_temp.falla(format($q$select public.routero_perfil_guardar(%L,%L)$q$, pg_temp.e('P'),
   (select (to_jsonb(p) - 'empresa_id' - 'revision' - 'plantilla' - 'permisos') || jsonb_build_object('permisos', to_jsonb(p.permisos || array['costos:ver'])) from public.perfiles p where p.id = (select v from pf where k='admin'))), '42501');
--- crear un perfil con permisos que no tiene, o editar uno que no cabe en los suyos (Dueño, "Con costos")
+-- creating a profile with permissions they don't have, or editing one that doesn't fit inside theirs (Owner, "Con costos")
 select pg_temp.falla(format($q$select public.routero_perfil_guardar(%L,%L)$q$, pg_temp.e('P'), pg_temp.perfil('Mas', array['ver:inicio','costos:ver'])), '42501');
 select pg_temp.falla(format($q$select public.routero_perfil_guardar(%L,%L)$q$, pg_temp.e('P'), pg_temp.perfil('Copia', (select permisos from public.perfiles where id=(select v from pf where k='dueno')))), '42501');
 select pg_temp.falla(format($q$select public.routero_perfil_guardar(%L,%L)$q$, pg_temp.e('P'),
@@ -57,20 +57,20 @@ select pg_temp.falla(format($q$select public.routero_perfil_guardar(%L,%L)$q$, p
   pg_temp.perfil('Dueno', array['ver:inicio'], jsonb_build_object('id', (select v from pf where k='dueno'), 'version', 1))), '42501');
 select pg_temp.falla(format($q$select public.routero_perfil_eliminar(%L,%L)$q$, pg_temp.e('P'), (select v from pf where k='poderoso')), '42501');
 select pg_temp.falla(format($q$select public.routero_perfil_eliminar(%L,%L)$q$, pg_temp.e('P'), (select v from pf where k='dueno')), '42501');
--- lo que sí cabe en sus permisos
+-- what does fit inside their permissions
 select pg_temp.check_(public.routero_asignar_perfil(pg_temp.e('P'), pg_temp.u(3), (select v from pf where k='menor'), true)->>'estado' = 'aplicada', 'u2 asigna un perfil menor');
 select pg_temp.check_((public.routero_invitar_perfil(pg_temp.e('P'),'x@seg2.test',(select v from pf where k='menor'))->>'id') is not null, 'u2 invita con un perfil menor');
 create temp table pf2(v uuid); grant all on pf2 to authenticated;
 insert into pf2 select (public.routero_perfil_guardar(pg_temp.e('P'), pg_temp.perfil('Hecho por u2', array['ver:inicio','catalogo:editar']))->>'perfil_id')::uuid;
 select pg_temp.check_(public.routero_perfil_guardar(pg_temp.e('P'), pg_temp.perfil('Hecho por u2 (b)', array['ver:inicio'], jsonb_build_object('id',(select v from pf2),'version',1)))->>'estado' = 'aplicada', 'u2 edita un perfil que cabe en los suyos');
 select pg_temp.check_(public.routero_perfil_eliminar(pg_temp.e('P'), (select v from pf2))->>'estado' = 'aplicada', 'u2 elimina un perfil libre que cabe en los suyos');
--- el creador sigue pudiendo todo
+-- the creator can still do everything
 select pg_temp.como(1);
 select pg_temp.check_(public.routero_asignar_perfil(pg_temp.e('P'), pg_temp.u(3), (select v from pf where k='poderoso'), true)->>'estado' = 'aplicada', 'El creador asigna cualquier perfil');
 select pg_temp.check_(public.routero_perfil_guardar(pg_temp.e('P'), pg_temp.perfil('Con todo', array['ver:inicio','costos:ver','venta:anular','equipo:gestionar']))->>'estado' = 'aplicada', 'El creador crea perfiles con cualquier permiso');
 select pg_temp.check_(public.routero_perfil_guardar(pg_temp.e('P'), pg_temp.perfil('Con costos 2', array['ver:inicio','costos:ver'], jsonb_build_object('id',(select v from pf where k='poderoso'),'version',1)))->>'estado' = 'aplicada', 'El creador edita cualquier perfil');
 reset role;
--- Empresa sin creador registrado: quien tiene el perfil Dueño (plantilla) sigue siendo el dueño; quien solo tiene perfiles:editar no
+-- Company without a recorded creator: whoever has the Owner profile (template) is still the owner; whoever only has perfiles:editar isn't
 insert into public.empresas(id,nombre,creador_id) values ('ef300000-0000-0000-0000-000000000001','Sin creador',null);
 insert into public.membresias(empresa_id,usuario_id,rol,activa) values ('ef300000-0000-0000-0000-000000000001', pg_temp.u(11), 'dueno', true);
 insert into public.perfiles(empresa_id,id,nombre,permisos) values ('ef300000-0000-0000-0000-000000000001','bf300000-0000-0000-0000-000000000001','Gestor',array['ver:inicio','equipo:gestionar','perfiles:editar']);
@@ -84,16 +84,16 @@ reset role;
 select pg_temp.check_(not has_function_privilege('authenticated','routero_private.perfil_guardar_sin_tope(uuid,jsonb)','execute') and not has_function_privilege('authenticated','routero_private.perfil_eliminar_sin_tope(uuid,uuid)','execute')
   and not has_function_privilege('authenticated','routero_private.es_dueno(uuid)','execute'), 'Las funciones sin tope y es_dueno no son ejecutables por authenticated');
 
--- ===== Tope de empresas por creador =====
+-- ===== Cap on companies per creator =====
 set local role authenticated;
 select pg_temp.crear(30,'T1'); select pg_temp.crear(30,'T2'); select pg_temp.crear(30,'T3'); select pg_temp.crear(30,'T4'); select pg_temp.crear(30,'T5');
 select pg_temp.falla($q$select public.routero_crear_empresa('Una más')$q$, '22023');
 select pg_temp.como(31);
-select pg_temp.crear(31,'T6');                                -- el tope es por creador
+select pg_temp.crear(31,'T6');                                -- the cap is per creator
 reset role;
 select pg_temp.check_((select count(*) from public.empresas where creador_id = pg_temp.u(30)) = 5, 'El creador tiene exactamente 5 empresas');
 
--- ===== S-15. Prueba gratis también por correo =====
+-- ===== S-15. Free trial also by email =====
 select pg_temp.check_(routero_private.correo_normalizado('  Dot.Ted+Uno@GoogleMail.com ') = 'dotted@gmail.com', 'Gmail: sin puntos, sin +etiqueta, googlemail = gmail');
 select pg_temp.check_(routero_private.correo_normalizado('A.B+x@Corp.com') = 'a.b@corp.com', 'Otros dominios: sin +etiqueta, con puntos');
 select pg_temp.check_(routero_private.correo_normalizado('  ') is null and routero_private.correo_normalizado(null) is null, 'Sin correo: null');
@@ -105,7 +105,7 @@ select pg_temp.check_(routero_private.estado_suscripcion(pg_temp.e('M1'))->>'est
 select pg_temp.check_(exists(select 1 from routero_private.pruebas_usadas where usuario_huella = routero_private.huella('usuario', pg_temp.u(20)::text) and correo_huella = routero_private.huella('correo','dotted@gmail.com')), 'Se guarda la huella del correo normalizado junto a la del usuario');
 select pg_temp.check_(not exists(select 1 from routero_private.pruebas_usadas p where to_jsonb(p)::text ilike '%dotted%' or to_jsonb(p)::text ilike '%gmail%' or correo_huella !~ '^[0-9a-f]{64}$'), 'El correo no aparece en claro: solo huella hexadecimal');
 select pg_temp.check_(routero_private.huella('correo','dotted@gmail.com') <> encode(sha256(convert_to('dotted@gmail.com','utf8')),'hex'), 'La huella del correo lleva sal');
--- eliminar CUENTA (flujo real: borrado de datos + Auth Admin) y registrarse de nuevo con el mismo correo (otro id, otra escritura)
+-- delete ACCOUNT (real flow: data deletion + Auth Admin) and sign up again with the same email (another id, another spelling)
 create temp table borrado(id uuid); grant all on borrado to authenticated, service_role;
 create temp table lease(l uuid); grant all on lease to service_role;
 set local role authenticated;
@@ -132,14 +132,14 @@ select pg_temp.check_(routero_private.estado_suscripcion(pg_temp.e('M2'))->>'est
 select pg_temp.check_(routero_private.estado_suscripcion(pg_temp.e('M3'))->>'estado' = 'prueba', 'Otro correo: con prueba');
 select pg_temp.check_(routero_private.estado_suscripcion(pg_temp.e('M4'))->>'estado' = 'prueba', 'Mismo texto antes de @ pero otro dominio: con prueba');
 select pg_temp.check_(not exists(select 1 from routero_private.pruebas_usadas where usuario_huella = routero_private.huella('usuario', pg_temp.u(21)::text)), 'Una cuenta rechazada por correo no agrega filas');
--- cambiar el correo de una cuenta nueva a uno ya usado tampoco da prueba; una cuenta con correo nulo se rige solo por su id
+-- changing a new account's email to one already used doesn't give a trial either; an account with a null email is governed only by its id
 update auth.users set email = null where id = pg_temp.u(24) ;
 set local role authenticated;
 select pg_temp.crear(24,'M5');
 reset role;
 select pg_temp.check_(routero_private.estado_suscripcion(pg_temp.e('M5'))->>'estado' = 'prueba' and exists(select 1 from routero_private.pruebas_usadas where usuario_huella = routero_private.huella('usuario', pg_temp.u(24)::text) and correo_huella is null), 'Sin correo (p. ej. teléfono): se controla solo por id');
 
--- ===== ip_cliente(): cf-connecting-ip manda; sin él, x-real-ip y el PRIMER x-forwarded-for =====
+-- ===== ip_cliente(): cf-connecting-ip wins; without it, x-real-ip and the FIRST x-forwarded-for =====
 select pg_temp.ip('{"cf-connecting-ip":"203.0.113.10","x-forwarded-for":"198.51.100.1, 203.0.113.99","x-real-ip":"198.51.100.2"}');
 select pg_temp.check_(routero_private.ip_cliente() = '203.0.113.10', 'cf-connecting-ip tiene prioridad sobre cabeceras que escribe el cliente');
 select pg_temp.ip('{"CF-Connecting-IP":"203.0.113.11"}');

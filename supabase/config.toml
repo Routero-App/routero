@@ -1,12 +1,12 @@
 
-# La función verifica getUser en servidor; el worker exige un secreto independiente.
+# The function verifies getUser on the server; the worker requires a separate secret.
 [functions.eliminar-cuenta]
 verify_jwt = false
 
 [functions.stripe-webhook]
 verify_jwt = false
 
-# Cobro con Stripe: estas dos exigen el JWT de la persona (la función vuelve a comprobar el permiso en el servidor).
+# Stripe billing: these two require the person's JWT (the function checks the permission again on the server).
 [functions.crear-checkout]
 verify_jwt = true
 

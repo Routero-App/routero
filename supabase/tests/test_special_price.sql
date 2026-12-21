@@ -1,5 +1,5 @@
--- Pruebas de PERFILES y permisos en el servidor (20261119000100). Corre sobre el esquema consolidado.
--- Cualquier fallo lanza una excepción y detiene el script. Todo dentro de una transacción que se revierte.
+-- Tests for SPECIAL PRICES (per-customer agreements) on the server. Runs on the consolidated schema.
+-- Any failure raises an exception and stops the script. Everything inside a transaction that's rolled back.
 begin;
 insert into auth.users(id,email,email_confirmed_at)
   select ('a1000000-0000-0000-0000-' || lpad(to_hex(n), 12, '0'))::uuid, 'u' || n || '@p.com', now() from generate_series(1, 16) n;
@@ -7,7 +7,7 @@ create function pg_temp.id(p text, n integer) returns uuid language sql immutabl
   $$ select (p || '000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid $$;
 create function pg_temp.u(n integer) returns uuid language sql immutable as
   $$ select ('a1000000-0000-0000-0000-' || lpad(to_hex(n), 12, '0'))::uuid $$;
--- Empresa A: u1 dueño (creador), u2 despacho, u3 y u4 vendedores, u5 chofer. Empresa B: u9 dueño (creador) y u10 vendedor. Empresa C: u11 dueño sin creador.
+-- Company A: u1 owner (creator), u2 dispatch, u3 and u4 sellers, u5 driver. Company B: u9 owner (creator) and u10 seller. Company C: u11 owner without a creator.
 insert into public.empresas(id,nombre,creador_id) values (pg_temp.id('e0',1),'Empresa A',pg_temp.u(1)),(pg_temp.id('e0',2),'Empresa B',pg_temp.u(9)),(pg_temp.id('e0',3),'Empresa C',null);
 insert into public.membresias(empresa_id,usuario_id,rol,activa) values
  (pg_temp.id('e0',1),pg_temp.u(1),'dueno',true),(pg_temp.id('e0',1),pg_temp.u(2),'despacho',true),(pg_temp.id('e0',1),pg_temp.u(3),'vendedor',true),
@@ -40,7 +40,7 @@ create function pg_temp.l(nl integer, var uuid, cant integer, precio bigint) ret
   $$ select jsonb_build_object('id', pg_temp.id('1a',nl), 'variante_id', var, 'cantidad', cant, 'precio_centavos', precio) $$;
 create function pg_temp.perfil(nombre text, permisos text[], alcance text default 'propias_dia', pantalla text default 'inicio', extra jsonb default '{}') returns jsonb language sql as
   $$ select jsonb_build_object('nombre', nombre, 'permisos', to_jsonb(permisos), 'alcance_ventas', alcance, 'pantalla_inicial', pantalla) || extra $$;
--- ids de ventas que ve la persona de la sesión: por RLS y por cambios_desde (deben coincidir)
+-- ids of the sales the session's person sees: through RLS and through cambios_desde (they must match)
 create function pg_temp.ventas_rls(e uuid) returns text language sql as
   $$ select coalesce(string_agg(id::text, ',' order by id), '') from public.ventas where empresa_id = e $$;
 create function pg_temp.ventas_cambios(e uuid) returns text language sql as
@@ -52,7 +52,7 @@ begin
   perform pg_temp.como(pg_temp.u(1));
   r:=public.routero_aplicar(e,pg_temp.id('0a',900),'clientes',c,1,jsonb_build_object('precios_especiales',jsonb_build_object(v::text,600)));
   if r->>'estado'<>'aplicada' then raise exception 'no guardó el acuerdo'; end if;
-  perform pg_temp.como(pg_temp.u(2)); -- despacho sin venta:cambiar_precio
+  perform pg_temp.como(pg_temp.u(2)); -- dispatch without venta:cambiar_precio
   venta:=pg_temp.venta(900,c,v,2,600,'{"datos":{"cambio_manual_precio":true}}');
   r:=public.routero_venta_confirmar(e,pg_temp.id('0f',900),venta);
   if (r->>'total_centavos')::bigint<>1200 or not (r->>'bajo_lista')::boolean or not (r->>'precio_especial_aplicado')::boolean or (r->>'cambio_manual_precio')::boolean then raise exception 'auditoría incorrecta: %',r; end if;

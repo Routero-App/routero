@@ -1,5 +1,5 @@
--- Despacho: abonos de cualquier venta de SU empresa, con las mismas reglas del dueno.
--- Ejecutar despues de todas las migraciones; no conserva datos de prueba.
+-- Dispatch: payments on any sale of THEIR company, with the same rules as the owner.
+-- Run after all migrations; keeps no test data.
 begin;
 insert into auth.users(id,email) values
  ('ab000000-0000-4000-8000-000000000001','owner@test.invalid'),
@@ -22,7 +22,7 @@ insert into public.membresias(empresa_id,usuario_id,rol,activa) values
 insert into public.clientes(empresa_id,id) values
  ('ab100000-0000-4000-8000-000000000001','ab200000-0000-4000-8000-000000000001'),
  ('ab100000-0000-4000-8000-000000000002','ab200000-0000-4000-8000-000000000002');
--- Ventas de despacho, dueno y dos vendedores, mas una venta de otra empresa.
+-- Sales by dispatch, owner and two sellers, plus a sale from another company.
 insert into public.ventas(empresa_id,id,cliente_id,total_centavos,subtotal_centavos,creada_por)
  select 'ab100000-0000-4000-8000-000000000001',
         ('ab300000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,
@@ -60,15 +60,15 @@ begin
   if (select count(*) from public.pagos where empresa_id=ea) <> 4
      or exists(select 1 from public.pagos where empresa_id=ea and usuario_id <> auth.uid()) then
     raise exception 'pago duplicado o cobrador incorrecto'; end if;
-  -- Misma operacion con importe alterado; saldo insuficiente; cero/negativo.
+  -- Same operation with a changed amount; insufficient balance; zero/negative.
   perform pg_temp.falla('select pg_temp.cobrar(1,1,101)','22023');
   perform pg_temp.falla('select pg_temp.cobrar(10,1,901)','22023');
   perform pg_temp.falla('select pg_temp.cobrar(11,1,0)','22023');
   perform pg_temp.falla('select pg_temp.cobrar(12,1,-1)','22023');
-  -- Otro tenant tanto con empresa ajena como con el ID ajeno dentro de la propia.
+  -- Another tenant with both a foreign company and the foreign ID inside its own.
   perform pg_temp.falla('select pg_temp.cobrar(13,5,100,2)','42501');
   perform pg_temp.falla('select pg_temp.cobrar(14,5,100)','22023');
-  -- Vendedor ajeno, chofer sin ruta y despacho revocado siguen sin permiso.
+  -- Another seller, a driver without a route and revoked dispatch still have no permission.
   perform pg_temp.como(4);
   perform pg_temp.falla('select pg_temp.cobrar(15,3,100)','42501');
   perform pg_temp.como(5);
@@ -78,11 +78,11 @@ begin
   perform set_config('request.jwt.claim.sub','',true);
   perform pg_temp.falla('select pg_temp.cobrar(18,3,100)','42501');
   perform pg_temp.como(2);
-  -- No se consume numeracion en los rechazos; liquidar y rechazar otro cobro.
+  -- Rejections don't use up numbering; settle and reject another collection.
   x := pg_temp.cobrar(19,1,900);
   if (x->>'recibo')::int <> 5 or (x->>'saldo_centavos')::int <> 0 then raise exception 'saldo/recibo incorrecto: %',x; end if;
   perform pg_temp.falla('select pg_temp.cobrar(20,1,1)','22023');
-  -- Despacho no puede anular; el dueno anula otra venta y ya no admite abonos.
+  -- Dispatch can't void; the owner voids another sale and it no longer accepts payments.
   perform pg_temp.falla(format('select public.routero_venta_anular(%L,%L,%L,%L)',ea,
     'ab500000-0000-4000-8000-000000000021','ab300000-0000-4000-8000-000000000002','Prueba'),'42501');
   perform pg_temp.como(1);

@@ -1,5 +1,5 @@
--- Revisión independiente de seguridad-1123b (sección "Security hardening" de supabase/migrations/20261125000500_routero_esquema.sql; originalmente la migración 20261123000900_routero_seguridad_3).
--- Solo en un PostgreSQL desechable: todo se deshace al final.
+-- Independent review of security-1123b ("Security hardening" section of supabase/migrations/20261125000500_routero_esquema.sql; originally migration 20261123000900_routero_seguridad_3).
+-- Only on a disposable PostgreSQL: everything is undone at the end.
 begin;
 insert into auth.users(id,email,email_confirmed_at)
  select ('af400000-0000-0000-0000-' || lpad(n::text,12,'0'))::uuid, 'u' || n || '@seg3.test', now() from generate_series(1,20) n;
@@ -19,13 +19,13 @@ begin perform pg_temp.como(u); insert into ids select k, (public.routero_crear_e
 create function pg_temp.e(k text) returns uuid language sql as $$ select v from ids where k = $1 $$;
 grant execute on function pg_temp.crear(integer,text), pg_temp.e(text), pg_temp.u(integer) to authenticated, service_role;
 
--- ===== 1 y 5. Un miembro cuyo perfil ya CUBRE los permisos del Dueño no puede darse ni dar el perfil Dueño =====
+-- ===== 1 and 5. A member whose profile already COVERS the Owner's permissions can't give themselves or others the Owner profile =====
 set local role authenticated;
 select pg_temp.crear(1,'P');
 reset role;
 create temp table pf(k text primary key, v uuid); grant all on pf to authenticated;
 insert into pf select 'dueno', p.id from public.perfiles p where p.empresa_id = pg_temp.e('P') and p.plantilla = 'dueno';
--- "Casi dueño": copia exacta de los permisos del Dueño, SIN la plantilla (la fila la crea el administrador: el cliente no puede)
+-- "Almost owner": exact copy of the Owner's permissions, WITHOUT the template (the row is created by the administrator: the client can't)
 insert into public.perfiles(empresa_id,id,nombre,permisos) select empresa_id, 'bf400000-0000-0000-0000-000000000001', 'Casi dueño', permisos from public.perfiles where id = (select v from pf where k='dueno');
 insert into public.membresias(empresa_id,usuario_id,perfil_id,activa) values (pg_temp.e('P'), pg_temp.u(2), 'bf400000-0000-0000-0000-000000000001', true),
   (pg_temp.e('P'), pg_temp.u(3), (select p.id from public.perfiles p where p.empresa_id = pg_temp.e('P') and p.plantilla = 'vendedor'), true);
@@ -40,18 +40,18 @@ select pg_temp.falla(format($q$select public.routero_perfil_guardar(%L,%L)$q$, p
 select pg_temp.falla(format($q$select public.routero_perfil_guardar(%L,%L)$q$, pg_temp.e('P'),
   (select (to_jsonb(p) - 'empresa_id' - 'revision' - 'plantilla') from public.perfiles p where p.id = (select v from pf where k='dueno'))), '42501');
 select pg_temp.falla(format($q$select public.routero_perfil_eliminar(%L,%L)$q$, pg_temp.e('P'), (select v from pf where k='dueno')), '42501');
--- crear un perfil con TODOS los permisos del Dueño sí cabe en los suyos (no es la plantilla): no da el bypass de dueño
+-- creating a profile with ALL the Owner's permissions does fit inside theirs (it isn't the template): it doesn't give the owner bypass
 select pg_temp.check_(public.routero_perfil_guardar(pg_temp.e('P'), pg_temp.perfil('Copia', (select permisos from public.perfiles where id=(select v from pf where k='dueno'))))->>'estado' = 'aplicada', 'Una copia de permisos sin plantilla se puede crear');
 reset role;
 select pg_temp.check_(not exists(select 1 from public.perfiles where empresa_id = pg_temp.e('P') and plantilla = 'dueno' and id <> (select v from pf where k='dueno')), 'Solo hay un perfil de plantilla Dueño');
 select pg_temp.check_(not routero_private.es_dueno_de(pg_temp.e('P'), pg_temp.u(2)) and routero_private.es_dueno_de(pg_temp.e('P'), pg_temp.u(1)), 'u2 no es dueño; el creador sí');
--- el dueño sí asigna el perfil Dueño
+-- the owner does assign the Owner profile
 set local role authenticated;
 select pg_temp.como(1);
 select pg_temp.check_(public.routero_asignar_perfil(pg_temp.e('P'), pg_temp.u(3), (select v from pf where k='dueno'), true)->>'estado' = 'aplicada', 'El dueño asigna el perfil Dueño');
 select pg_temp.check_(public.routero_asignar_perfil(pg_temp.e('P'), pg_temp.u(3), (select p.id from public.perfiles p where p.empresa_id = pg_temp.e('P') and p.plantilla='vendedor'), true)->>'estado' = 'aplicada', 'y lo retira');
 
--- ===== 5. aceptar_invitacion comprueba de nuevo a quien invitó =====
+-- ===== 5. aceptar_invitacion checks the inviter again =====
 create temp table inv(k text primary key, c text); grant all on inv to authenticated;
 select pg_temp.como(1);
 insert into inv select 'ok', public.routero_invitar_perfil(pg_temp.e('P'), 'u10@seg3.test', (select id from public.perfiles where empresa_id = pg_temp.e('P') and plantilla = 'vendedor'))->>'id';
@@ -60,19 +60,19 @@ insert into inv select 'baja', public.routero_invitar_perfil(pg_temp.e('P'), 'u1
 insert into inv select 'dueno', public.routero_invitar_perfil(pg_temp.e('P'),'u13@seg3.test',(select v from pf where k='dueno'))->>'id';
 reset role;
 select pg_temp.check_((select count(*) from routero_private.invitaciones where invitado_por = pg_temp.u(1)) = 4, 'La invitación recuerda quién invitó');
--- u2 (Casi dueño, con equipo:gestionar) invita a un vendedor; luego pierde permisos: la invitación ya no alcanza
+-- u2 (Almost owner, with equipo:gestionar) invites a seller; then loses permissions: the invitation no longer reaches
 set local role authenticated;
 select pg_temp.como(2);
 insert into inv select 'u2', public.routero_invitar_perfil(pg_temp.e('P'), 'u14@seg3.test', (select id from public.perfiles where empresa_id = pg_temp.e('P') and plantilla = 'despacho'))->>'id';
 reset role;
 update public.perfiles set permisos = array['ver:inicio','equipo:gestionar'] where id = 'bf400000-0000-0000-0000-000000000001';
--- el dueño (creador) baja de perfil al invitador de 'degradado'... (el invitador es el creador: siempre vale); u2 ya no cubre 'despacho'
+-- the owner (creator) moves the inviter of 'degradado' to a lower profile... (the inviter is the creator: always valid); u2 no longer covers 'despacho'
 set local role authenticated;
 select pg_temp.como(14);
 select pg_temp.falla(format($q$select public.routero_aceptar_invitacion(%L::uuid)$q$, (select c from inv where k='u2')), '42501');
 reset role;
 select pg_temp.check_(not exists(select 1 from public.membresias where empresa_id = pg_temp.e('P') and usuario_id = pg_temp.u(14)), 'La invitación rechazada no crea membresía');
--- invitador dado de baja
+-- removed inviter
 insert into public.membresias(empresa_id,usuario_id,perfil_id,activa) values (pg_temp.e('P'), pg_temp.u(5), (select p.id from public.perfiles p where p.empresa_id = pg_temp.e('P') and p.plantilla='despacho'), true);
 update public.perfiles set permisos = (select permisos from public.perfiles where empresa_id = pg_temp.e('P') and plantilla = 'despacho') || array['equipo:gestionar'] where id = 'bf400000-0000-0000-0000-000000000001';
 update public.perfiles set permisos = array['ver:inicio','equipo:gestionar'] where id = 'bf400000-0000-0000-0000-000000000001';
@@ -85,17 +85,17 @@ update public.membresias set activa = false where empresa_id = pg_temp.e('P') an
 set local role authenticated;
 select pg_temp.como(15);
 select pg_temp.falla(format($q$select public.routero_aceptar_invitacion(%L::uuid)$q$, (select c from inv where k='u5')), '42501');
--- la invitación del Dueño de un invitador que ya no es dueño no sirve; las legítimas sí se aceptan
+-- the Owner invitation from an inviter who's no longer owner doesn't work; the legitimate ones are accepted
 select pg_temp.como(10);
 select pg_temp.check_(public.routero_aceptar_invitacion((select c::uuid from inv where k='ok'))->>'rol' = 'vendedor', 'Invitación legítima: se acepta');
 reset role;
--- invitación sin quien invitó (no se puede crear por la API; solo una fila manipulada): nunca
+-- invitation without an inviter (can't be created through the API; only a tampered row): never
 update routero_private.invitaciones set invitado_por = null where correo = 'u13@seg3.test';
 set local role authenticated;
 select pg_temp.como(13);
 select pg_temp.falla(format($q$select public.routero_aceptar_invitacion(%L::uuid)$q$, (select c from inv where k='dueno')), '42501');
 reset role;
--- invitación al Dueño hecha por quien ya no es dueño (se le quitó el perfil Dueño al traspasar): 42501
+-- invitation to Owner made by someone no longer owner (their Owner profile was removed on transfer): 42501
 update routero_private.invitaciones set invitado_por = pg_temp.u(3) where correo = 'u13@seg3.test';
 update public.membresias set perfil_id = (select p.id from public.perfiles p where p.empresa_id = pg_temp.e('P') and p.plantilla='vendedor') where empresa_id = pg_temp.e('P') and usuario_id = pg_temp.u(3);
 set local role authenticated;
@@ -108,7 +108,7 @@ select pg_temp.como(13);
 select pg_temp.check_(public.routero_aceptar_invitacion((select c::uuid from inv where k='dueno'))->>'rol' = 'dueno', 'El dueño sí invita al Dueño');
 reset role;
 
--- ===== 2. Correo normalizado: +etiqueta en todos los dominios =====
+-- ===== 2. Normalized email: +tag on every domain =====
 select pg_temp.check_(routero_private.correo_normalizado('User+1@Outlook.com') = 'user@outlook.com', '+etiqueta fuera en Outlook');
 select pg_temp.check_(routero_private.correo_normalizado('a.b+x@corp.com') = 'a.b@corp.com', 'En otros dominios los puntos se conservan');
 select pg_temp.check_(routero_private.correo_normalizado(' Dot.Ted+Uno@GoogleMail.com ') = 'dotted@gmail.com', 'Gmail: puntos y etiqueta');
@@ -137,7 +137,7 @@ select pg_temp.ip('{"x-forwarded-for":"basura, 10.0.0.1"}');
 select pg_temp.check_(routero_private.ip_cliente() = 'desconocida', 'Nada utilizable: cubo desconocida');
 select pg_temp.ip(null);
 select pg_temp.check_(routero_private.ip_cliente() is null, 'Sin request.headers: sin control');
--- el cubo se limita como cualquier IP: falsificar o quitar cabeceras no regala pruebas
+-- the bucket is limited like any IP: faking or removing headers doesn't give away trials
 insert into auth.users(id,email,email_confirmed_at) select ('af400000-0000-0000-0000-' || lpad(n::text,12,'0'))::uuid, 'u' || n || '@seg3.test', now() from generate_series(21,26) n;
 set local role authenticated;
 select pg_temp.ip('{"user-agent":"x"}');

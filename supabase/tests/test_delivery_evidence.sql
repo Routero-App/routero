@@ -1,6 +1,6 @@
--- Entrega/evidencia (20261123000400). Corre sobre el esquema consolidado.
--- Cubre permisos por empresa/ruta, versionado, replay idempotente, legado sin evidencia,
--- validacion de PNG/nombres y el gate de suscripcion. Sin servicio externo ni almacenamiento.
+-- Delivery/evidence (20261123000400). Runs on the consolidated schema.
+-- Covers permissions per company/route, versioning, idempotent replay, legacy without evidence,
+-- PNG/name validation and the subscription gate. No external service or storage.
 begin;
 insert into auth.users(id,email,email_confirmed_at) values
  ('a8000000-0000-0000-0000-000000000001','ev-dueno-a@x.com',now()),
@@ -48,14 +48,14 @@ declare
   op uuid := pg_temp.id('0e',1); x jsonb; y jsonb; png text := 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/4VkAAAAASUVORK5CYII=';
   entrega jsonb; r jsonb;
 begin
-  -- Venta y ruta válidas de A; se crea como dueña y se asigna por despacho.
+  -- Valid sale and route of A; created as the owner and assigned by dispatch.
   perform pg_temp.como(pg_temp.u(1));
   perform public.routero_venta_confirmar(ea,pg_temp.id('0f',1),pg_temp.venta());
   perform pg_temp.como(pg_temp.u(2));
   perform public.routero_ruta_guardar(ea,pg_temp.id('0d',1),0,jsonb_build_object('id',ruta,'camion_id',pg_temp.id('f8',1),
     'chofer_id',pg_temp.u(3),'fecha','2026-11-23','paradas',jsonb_build_array(jsonb_build_object('id',parada,'venta_id',venta))));
 
-  -- Chofer de otra ruta de A no puede escribir la parada ajena; no hay cambios laterales.
+  -- A driver of another route of A can't write someone else's stop; no side changes.
   perform pg_temp.como(pg_temp.u(4));
   r := public.routero_cambios_desde(ea,0,500);
   if exists (select 1 from jsonb_array_elements(r->'cambios') e where e->>'entidad'='paradas' and e->>'id'=parada::text) then
@@ -65,11 +65,11 @@ begin
   if x->>'estado'<>'conflicto_o_inaccesible' or pg_temp.q('select version from public.paradas where id='''||parada||'''')<>1 then
     raise exception 'chofer ajeno a ruta pudo escribir: %',x;
   end if;
-  -- El chofer de B no puede usar ni el permiso de miembro ni los UUID para cruzar a A.
+  -- B's driver can't use either the member permission or the UUIDs to cross into A.
   perform pg_temp.como(pg_temp.u(5));
   perform pg_temp.falla(format($f$select public.routero_aplicar(%L,%L,'paradas',%L,1,'{"estado":"entregada"}')$f$,ea,pg_temp.id('0e',3),parada),'42501');
 
-  -- Los campos extra, las firmas inválidas, los nombres largos y el timestamp imposible se rechazan antes del UPDATE.
+  -- Extra fields, invalid signatures, long names and the impossible timestamp are rejected before the UPDATE.
   perform pg_temp.como(pg_temp.u(3));
   perform pg_temp.falla(format($f$select public.routero_aplicar(%L,%L,'paradas',%L,1,%L)$f$,ea,pg_temp.id('0e',4),parada,
     jsonb_build_object('estado','entregada','firma','data:image/png;base64,iVBORw0KGgoAAAA')),'22023');
@@ -85,7 +85,7 @@ begin
     jsonb_build_object('estado','entregada','firma',null)),'22023');
   if pg_temp.q('select version from public.paradas where id='''||parada||'''')<>1 then raise exception 'rechazo inválido cambió versión'; end if;
 
-  -- Una firma válida se guarda con receptor y timestamp, y op_id repetido devuelve la misma respuesta sin duplicar efectos.
+  -- A valid signature is saved with receiver and timestamp, and a repeated op_id returns the same answer without duplicating effects.
   x := public.routero_aplicar(ea,op,'paradas',parada,1,jsonb_build_object('estado','entregada','recibido_por','Ana',
     'entregado_en','2026-11-23T12:34:56.000Z','firma',png,'firma_nombre','Ana'));
   if x->>'estado'<>'aplicada' or (x->>'version')::integer<>2 then raise exception 'entrega con evidencia: %',x; end if;
@@ -104,7 +104,7 @@ begin
     raise exception 'cambios_desde no expone la evidencia de la ruta propia: %',r;
   end if;
 
-  -- Resetear y reenviar la operación legacy {estado} conserva la evidencia, firma y nombre guardados.
+  -- Resetting and resending the legacy {estado} operation keeps the saved evidence, signature and name.
   perform pg_temp.como(pg_temp.u(1));
   x := public.routero_aplicar(ea,pg_temp.id('0e',10),'paradas',parada,2,'{"estado":"pendiente"}');
   if x->>'estado'<>'aplicada' then raise exception 'reset de ruta: %',x; end if;
@@ -113,14 +113,14 @@ begin
   if x->>'estado'<>'aplicada' or pg_temp.q('select count(*) from public.paradas where id='''||parada||''' and datos->>''firma''='''||png||''' and datos->>''firma_nombre''=''Ana'' and datos->>''recibido_por''=''Ana''')<>1 then
     raise exception 'actualización legacy borró evidencia: %',x;
   end if;
-  -- Versión antigua es conflicto sin sobrescribir lo que ya se guardó.
+  -- An old version is a conflict without overwriting what was already saved.
   x := public.routero_aplicar(ea,pg_temp.id('0e',12),'paradas',parada,2,'{"estado":"incidencia"}');
   if x->>'estado'<>'conflicto_o_inaccesible' or pg_temp.q('select version from public.paradas where id='''||parada||'''')<>4 then raise exception 'no detectó versión vieja: %',x; end if;
   y := public.routero_aplicar(ea,pg_temp.id('0e',12),'paradas',parada,2,'{"estado":"incidencia"}');
   if y is distinct from x then raise exception 'replay del conflicto cambió respuesta'; end if;
 end $$;
 
--- La actualización directa de la fila está detrás del guard de suscripción (incluida la RPC security definer).
+-- The direct row update sits behind the subscription guard (including the security definer RPC).
 reset role;
 update routero_private.suscripciones set estado='suspendida' where empresa_id=pg_temp.id('e8',1);
 set local role authenticated;

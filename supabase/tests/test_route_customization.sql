@@ -1,8 +1,8 @@
--- Pruebas de la vista del chofer dentro de la PERSONALIZACIÓN (20261121000100): vistas.ruta.
--- Corre sobre el esquema consolidado. Todo dentro de una transacción que se revierte.
---   1. el validador acepta vistas.ruta (completa, parcial y vacía) y lo guardado vuelve igual
---   2. rechaza modo, campos, claves y tipos que no corresponden (22023) sin cambiar nada
---   3. sigue valiendo lo anterior (pos, inicio) y solo config:empresa guarda
+-- Tests for the driver view inside the CUSTOMIZATION (20261121000100): vistas.ruta.
+-- Runs on the consolidated schema. Everything inside a transaction that's rolled back.
+--   1. the validator accepts vistas.ruta (complete, partial and empty) and what's saved comes back the same
+--   2. rejects mode, fields, keys and types that don't fit (22023) without changing anything
+--   3. the earlier settings still apply (pos, inicio) and only config:empresa saves
 begin;
 insert into auth.users(id,email,email_confirmed_at)
   select ('a2000000-0000-0000-0000-' || lpad(to_hex(n), 12, '0'))::uuid, 'pz' || n || '@p.com', now() from generate_series(1, 6) n;
@@ -10,7 +10,7 @@ create function pg_temp.id(p text, n integer) returns uuid language sql immutabl
   $$ select (p || '000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid $$;
 create function pg_temp.u(n integer) returns uuid language sql immutable as
   $$ select ('a2000000-0000-0000-0000-' || lpad(to_hex(n), 12, '0'))::uuid $$;
--- Empresa A: u1 dueño, u2 despacho (tiene config:empresa), u3 vendedor (no la tiene). Empresa B: u4 dueño.
+-- Company A: u1 owner, u2 dispatch (has config:empresa), u3 seller (doesn't). Company B: u4 owner.
 insert into public.empresas(id,nombre,creador_id) values (pg_temp.id('e2',1),'Pers A',pg_temp.u(1)),(pg_temp.id('e2',2),'Pers B',pg_temp.u(4));
 insert into public.membresias(empresa_id,usuario_id,rol,activa) values
  (pg_temp.id('e2',1),pg_temp.u(1),'dueno',true),(pg_temp.id('e2',1),pg_temp.u(2),'despacho',true),(pg_temp.id('e2',1),pg_temp.u(3),'vendedor',true),
@@ -39,7 +39,7 @@ create function pg_temp.valido() returns jsonb language sql as $$ select jsonb_b
   'aspecto', jsonb_build_object('tema','oscuro','fuente','grande')) $$;
 
 
--- ===== 1. Se acepta y se guarda
+-- ===== 1. It's accepted and saved
 do $$
 declare r jsonb; ruta jsonb := '{"modo":"zona","campos":{"direccion":true,"telefono":false,"saldo":true,"productos":true,"notas":false}}';
 begin
@@ -54,7 +54,7 @@ begin
   perform pg_temp.guardar(pg_temp.valido() || jsonb_build_object('vistas', (pg_temp.valido()->'vistas') || jsonb_build_object('ruta', ruta)));
 end $$;
 
--- ===== 2. Se rechaza lo que no corresponde
+-- ===== 2. What doesn't fit is rejected
 do $$
 declare ver0 integer; ver1 integer; malo text;
 begin
@@ -73,16 +73,16 @@ begin
   if ver1 <> ver0 then raise exception '2a un rechazo no cambia la versión (% -> %)', ver0, ver1; end if;
 end $$;
 
--- ===== 3. Lo anterior sigue igual y quién puede guardar
+-- ===== 3. The earlier settings stay the same and who can save
 do $$
 begin
   perform pg_temp.como(pg_temp.u(2));
   perform pg_temp.falla($f$select pg_temp.guardar('{"vistas":{"pos":{"vista":"galaxia"}}}')$f$, '22023');
   perform pg_temp.falla($f$select pg_temp.guardar('{"vistas":{"inicio":["nada"]}}')$f$, '22023');
   perform pg_temp.guardar(pg_temp.valido());
-  perform pg_temp.como(pg_temp.u(3));     -- vendedor: sin config:empresa
+  perform pg_temp.como(pg_temp.u(3));     -- seller: without config:empresa
   perform pg_temp.falla($f$select pg_temp.guardar('{"vistas":{"ruta":{"modo":"zona"}}}')$f$, '42501');
-  perform pg_temp.como(pg_temp.u(4));     -- dueño de otra empresa
+  perform pg_temp.como(pg_temp.u(4));     -- another company's owner
   perform pg_temp.falla($f$select pg_temp.guardar('{"vistas":{"ruta":{"modo":"zona"}}}')$f$, '42501');
   if not has_function_privilege('authenticated', 'public.routero_guardar_personalizacion(uuid,jsonb)', 'execute')
      or has_function_privilege('authenticated', 'routero_private.validar_personalizacion(jsonb)', 'execute')

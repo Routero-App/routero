@@ -1,9 +1,9 @@
--- Pruebas de la PERSONALIZACIÓN por empresa en el servidor (20261120000100). Corre sobre el esquema consolidado.
--- Cualquier fallo lanza una excepción y detiene el script. Todo dentro de una transacción que se revierte.
---   1. solo config:empresa guarda; otro perfil, otra empresa, anon y una persona dada de baja no
---   2. la validación rechaza claves, tipos, valores y tamaños que no corresponden (y nada cambia)
---   3. guardar sube la versión; cada empresa ve solo lo suyo; routero_mis_membresias la trae
---   4. no hay escritura directa a la tabla y las funciones tienen los permisos justos
+-- Tests for per-company CUSTOMIZATION on the server (20261120000100). Runs on the consolidated schema.
+-- Any failure raises an exception and stops the script. Everything inside a transaction that's rolled back.
+--   1. only config:empresa saves; another profile, another company, anon and a removed person don't
+--   2. validation rejects keys, types, values and sizes that don't fit (and nothing changes)
+--   3. saving bumps the version; each company sees only its own; routero_mis_membresias carries it
+--   4. there are no direct writes to the table and the functions have just the right permissions
 begin;
 insert into auth.users(id,email,email_confirmed_at)
   select ('a2000000-0000-0000-0000-' || lpad(to_hex(n), 12, '0'))::uuid, 'pz' || n || '@p.com', now() from generate_series(1, 6) n;
@@ -11,7 +11,7 @@ create function pg_temp.id(p text, n integer) returns uuid language sql immutabl
   $$ select (p || '000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid $$;
 create function pg_temp.u(n integer) returns uuid language sql immutable as
   $$ select ('a2000000-0000-0000-0000-' || lpad(to_hex(n), 12, '0'))::uuid $$;
--- Empresa A: u1 dueño, u2 despacho (tiene config:empresa), u3 vendedor (no la tiene). Empresa B: u4 dueño.
+-- Company A: u1 owner, u2 dispatch (has config:empresa), u3 seller (doesn't). Company B: u4 owner.
 insert into public.empresas(id,nombre,creador_id) values (pg_temp.id('e2',1),'Pers A',pg_temp.u(1)),(pg_temp.id('e2',2),'Pers B',pg_temp.u(4));
 insert into public.membresias(empresa_id,usuario_id,rol,activa) values
  (pg_temp.id('e2',1),pg_temp.u(1),'dueno',true),(pg_temp.id('e2',1),pg_temp.u(2),'despacho',true),(pg_temp.id('e2',1),pg_temp.u(3),'vendedor',true),
@@ -39,16 +39,16 @@ create function pg_temp.valido() returns jsonb language sql as $$ select jsonb_b
   'recibo', jsonb_build_object('vendedor', false, 'notas', true),
   'aspecto', jsonb_build_object('tema','oscuro','fuente','grande')) $$;
 
--- ===== 1. Quién puede guardar
+-- ===== 1. Who can save
 do $$
 declare ea uuid := pg_temp.id('e2',1); r jsonb;
 begin
-  perform pg_temp.como(pg_temp.u(3));    -- vendedor: sin config:empresa
+  perform pg_temp.como(pg_temp.u(3));    -- seller: without config:empresa
   perform pg_temp.falla($f$select pg_temp.guardar(pg_temp.valido())$f$, '42501');
-  perform pg_temp.como(pg_temp.u(4));    -- dueño de OTRA empresa
+  perform pg_temp.como(pg_temp.u(4));    -- owner of ANOTHER company
   perform pg_temp.falla($f$select pg_temp.guardar(pg_temp.valido())$f$, '42501');
   if pg_temp.q('select count(*) from public.empresas where personalizacion_version <> 0') <> 0 then raise exception '1a nadie debió guardar'; end if;
-  perform pg_temp.como(pg_temp.u(2));    -- despacho: la plantilla trae config:empresa
+  perform pg_temp.como(pg_temp.u(2));    -- dispatch: the template carries config:empresa
   r := pg_temp.guardar(pg_temp.valido());
   if r->>'estado' <> 'aplicada' or (r->>'version')::int <> 1 then raise exception '1b despacho guarda: %', r; end if;
 end $$;
@@ -69,7 +69,7 @@ select pg_temp.falla($f$select public.routero_personalizacion('e2000000-0000-000
 reset role;
 set local role authenticated;
 
--- ===== 2. Validación: cada caso debe fallar con 22023 y no cambiar nada
+-- ===== 2. Validation: each case must fail with 22023 and change nothing
 do $$
 declare v0 integer; malo jsonb;
   casos jsonb[] := array[
@@ -100,11 +100,11 @@ begin
   end loop;
   if (public.routero_personalizacion(pg_temp.id('e2',1))->>'version')::int <> v0 then raise exception '2b la versión no debió cambiar'; end if;
   perform pg_temp.falla($f$select public.routero_guardar_personalizacion(null, '{}')$f$, '22023');
-  -- lo válido y lo parcial sí pasan (el cliente completa con lo de fábrica)
+  -- what's valid and what's partial do pass (the client fills in the factory values)
   perform pg_temp.guardar('{}'); perform pg_temp.guardar('{"v":1,"modulos":{"inventario":true}}');
 end $$;
 
--- ===== 3. Versión, aislamiento entre empresas y mis_membresias
+-- ===== 3. Version, isolation between companies and mis_membresias
 do $$
 declare r jsonb; m jsonb;
 begin
@@ -113,20 +113,20 @@ begin
   if (r->>'version')::int <> 4 then raise exception '3a la versión sube en cada guardado (1 del despacho + 2 parciales + este = 4): %', r; end if;
   r := public.routero_personalizacion(pg_temp.id('e2',1));
   if r #>> '{datos,vocabulario,cliente,s}' <> 'Tienda' or r #>> '{datos,aspecto,tema}' <> 'oscuro' or (r #>> '{datos,modulos,inventario}') <> 'false' then raise exception '3b lo guardado se lee igual: %', r; end if;
-  -- la vendedora de la misma empresa lo lee (lo ven todos los dispositivos), pero no lo cambia
+  -- the seller of the same company reads it (every device sees it), but doesn't change it
   perform pg_temp.como(pg_temp.u(3));
   if public.routero_personalizacion(pg_temp.id('e2',1))->>'version' <> r->>'version' then raise exception '3c el vendedor lee lo de su empresa'; end if;
   m := public.routero_mis_membresias()->0;
   if m->'personalizacion' <> r->'datos' or (m->>'personalizacion_version')::int <> (r->>'version')::int then raise exception '3d mis_membresias trae la personalización: %', m; end if;
   if m->'marca' is null or m #>> '{perfil,nombre}' is null then raise exception '3e mis_membresias conserva marca y perfil'; end if;
-  -- la otra empresa no ve nada de A y la suya sigue sin personalizar
+  -- the other company sees nothing of A and its own is still not customized
   perform pg_temp.como(pg_temp.u(4));
   if public.routero_personalizacion(pg_temp.id('e2',1)) is not null then raise exception '3f B no debe leer A'; end if;
   m := public.routero_mis_membresias()->0;
   if m->'personalizacion' <> '{}'::jsonb or (m->>'personalizacion_version')::int <> 0 or m->>'empresa' <> 'Pers B' then raise exception '3g B sigue de fábrica: %', m; end if;
 end $$;
 
--- ===== 4. Sin escritura directa y permisos de las funciones
+-- ===== 4. No direct writes and function permissions
 do $$
 declare n bigint;
 begin

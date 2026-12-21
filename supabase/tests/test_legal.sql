@@ -14,11 +14,11 @@ begin
  begin execute q;raise exception 'NO FALLO';
  exception when others then if sqlstate<>codigo then raise exception 'Esperado %, recibido %: %',codigo,sqlstate,sqlerrm;end if;end;
 end $$;
--- No es posible activar los documentos incompletos entregados.
+-- The incomplete documents delivered can't be activated.
 select pg_temp.falla($q$update routero_private.legal_vigencia set habilitado=true,
  terminos_id='terminos-2026-11-19-borrador-1',privacidad_id='privacidad-2026-11-19-borrador-1',
  cookies_id='cookies-2026-11-19-borrador-1',reembolsos_id='reembolsos-2026-11-19-borrador-1'$q$,'22023');
--- Versiones finales FICTICIAS, solo para pruebas, todo se revierte.
+-- FICTITIOUS final versions, for tests only, everything is rolled back.
 insert into public.legal_documentos(id,tipo,version,contenido,sha256,borrador)
  select k||'-prueba-1',k,'prueba-1','Texto de prueba '||k,encode(sha256(convert_to('Texto de prueba '||k,'UTF8')),'hex'),false
  from unnest(array['terminos','privacidad','cookies','reembolsos']) k;

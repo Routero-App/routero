@@ -1,53 +1,53 @@
-# Retrato de Routero (para empezar una sesión sin explorar)
+# Routero at a glance (to start a session without exploring)
 
-Foto corta del proyecto. Si algo de aquí cambia, se actualiza en el mismo commit. Detalle en los documentos base que nombra
-[`AGENTS.md`](../AGENTS.md); el plan vivo está en [`STATUS.md`](STATUS.md). Última revisión: 20 dic 2026, `test` = `prod` = `8ae9529`.
+A short snapshot of the project. If something here changes, it's updated in the same commit. Detail is in the base documents
+listed in [`AGENTS.md`](../AGENTS.md); the live plan is in [`STATUS.md`](STATUS.md). Last review: Dec 20 2026, `test` = `prod` = `8ae9529`.
 
-## Qué es
+## What it is
 
-App de ventas, cobros y reparto para distribuidoras mayoristas pequeñas de EE. UU. (inglés por defecto, español completo). Lo
-número uno es **saber quién debe cuánto y cobrarlo** (pedido → recibo → cobro → saldo); rutas y reparto son el segundo escalón.
-Perfiles: dueño, despacho, vendedor, chofer y el operador (Matías). Planes US$49 / 99 / 179 al mes; prueba de 7 días sin tarjeta.
-0 clientes que pagan al 18 dic 2026. Producto y alcance: [`PRD.md`](PRD.md).
+A sales, collections and delivery app for small US wholesale distributors (English by default, full Spanish). The number one
+thing is **knowing who owes how much and collecting it** (order → receipt → collection → balance); routes and delivery are the
+second step. Profiles: owner, dispatch, seller, driver and the operator (Matías). Plans US$49 / 99 / 179 a month; 7-day trial
+without a card. 0 paying customers as of Dec 18 2026. Product and scope: [`PRD.md`](PRD.md).
 
-## De qué está hecho
+## What it's made of
 
-| Pieza       | Qué es                                                                                                                        |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `app/`      | Next.js solo como generador estático + ~59 scripts clásicos en `app/public/js/` con un global `LP`; sin React en el navegador |
-| `venta/`    | Web de venta `routerodispatch.com`: 40 páginas estáticas bilingües, **sin JavaScript**                                        |
-| `supabase/` | Todo el back end: 27 migraciones, RLS, funciones SQL, 4 Edge Functions (Stripe ×3, eliminar-cuenta)                           |
-| Hosting     | Cloudflare Pages: `routero` (app) y `routero-venta` (web). DNS en Cloudflare                                                  |
-| Nativas     | Capacitor + Codemagic (`app/native-app/`), armadas pero no publicadas                                                         |
-| CI          | GitHub Actions `pruebas.yml`: Node, PostgreSQL, ~39 recorridos en Chrome. Es la puerta (regla 2)                              |
+| Piece       | What it is                                                                                                                  |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `app/`      | Next.js only as a static generator + ~59 classic scripts in `app/public/js/` sharing a global `LP`; no React in the browser |
+| `venta/`    | Sales website `routerodispatch.com`: 40 static bilingual pages, **no JavaScript**                                           |
+| `supabase/` | The whole back end: 27 migrations, RLS, SQL functions, 4 Edge Functions (Stripe ×3, eliminar-cuenta)                        |
+| Hosting     | Cloudflare Pages: `routero` (app) and `routero-venta` (website). DNS on Cloudflare                                          |
+| Native      | Capacitor + Codemagic (`app/native-app/`), built but not published                                                          |
+| CI          | GitHub Actions `pruebas.yml`: Node, PostgreSQL, ~39 walkthroughs in Chrome. It's the gate (rule 2)                          |
 
-Arquitectura y decisiones que no se reabren: [`ARCHITECTURE.md`](ARCHITECTURE.md) §13 (sin CDN ni analítica de terceros, CSP
-estricta, solo en línea, dinero en centavos, dos ramas).
+Architecture and decisions that aren't reopened: [`ARCHITECTURE.md`](ARCHITECTURE.md) §13 (no third-party CDN or analytics,
+strict CSP, online only, money in cents, two branches).
 
-## Entornos
+## Environments
 
-- `test` → `test.routero-wws.pages.dev`, Supabase **routero-pruebas**. Todo el trabajo va aquí, sin ramas nuevas.
-- `prod` → `app.routerodispatch.com`, Supabase **routero-produccion** (desde el 19 dic, arrancó vacío). Solo Matías publica.
-- Cobro con Stripe construido y **apagado** (`pagos_habilitados=false`). Turnstile encendido en prod.
+- `test` → `test.routero-wws.pages.dev`, Supabase **routero-pruebas**. All work goes here, with no new branches.
+- `prod` → `app.routerodispatch.com`, Supabase **routero-produccion** (since Dec 19, started empty). Only Matías publishes.
+- Stripe billing built and **turned off** (`pagos_habilitados=false`). Turnstile on in prod.
 
-## Cómo se trabaja
+## How work is done
 
-- Reglas: [`AGENTS.md`](../AGENTS.md) (10 reglas; sin HTML en el código, sin sondeos ni respaldos, sin compatibilidad hacia atrás).
-- Verificar todo: `npm ci --prefix app --workspaces=false && npm ci --prefix venta`, después `node herramientas/verify.js`
-  (~2 min; `--humo` suma navegador). Suite completa de navegador >10 min: en segundo plano, `--trabajadores 4`.
-- No armar `dist` con `ROUTERO_SUPABASE_*` puestas al correr recorridos (rompe login).
-- Secretos solo por nombre: [`SECURITY.md`](SECURITY.md) §4. CI rechaza archivos de credenciales y valores con forma de secreto
+- Rules: [`AGENTS.md`](../AGENTS.md) (no HTML in the code, no polling or fallbacks, no backwards compatibility).
+- Verify everything: `npm ci --prefix app --workspaces=false && npm ci --prefix venta`, then `node herramientas/verify.js`
+  (~2 min; `--humo` adds the browser). Full browser suite >10 min: in the background, `--trabajadores 4`.
+- Don't build `dist` with `ROUTERO_SUPABASE_*` set when running walkthroughs (it breaks login).
+- Secrets only by name: [`SECURITY.md`](SECURITY.md) §4. CI rejects credential files and values shaped like secrets
   (`app/herramientas/verify-no-secrets.js`).
 
-## Configuración de Claude (lo que carga cada sesión)
+## Claude configuration (what each session loads)
 
-- En el repo: `CLAUDE.md` (1 línea) → `AGENTS.md` (~8,5 KB, ~2.100 tokens) y `.claude/settings.json` (solo `permissions.deny`: `.env`, `privado/`, push a `prod` o forzado; no se carga en sesiones de la nube, ver `STATUS.md`). Sin hooks.
-- Fuera del repo (cuenta de claude.ai, no se cambia desde aquí): conectores y plugins de la cuenta (Notion, Supabase, Gmail ×2,
-  Google Drive/Docs/Sheets/Calendar, Canva, Figma, Spotify, Apify, Netlify, Stripe…) y el plugin `agent-skills` (~40 skills).
-  Es el mayor costo de contexto por sesión y solo Matías lo apaga.
-- Memoria entre sesiones: este archivo, [`STATUS.md`](STATUS.md) y la memoria del proyecto en claude.ai.
+- In the repo: `CLAUDE.md` (1 line) → `AGENTS.md` (~8.5 KB, ~2,100 tokens) and `.claude/settings.json` (only `permissions.deny`: `.env`, `privado/`, push to `prod` or forced; not loaded in cloud sessions, see `STATUS.md`). No hooks.
+- Outside the repo (claude.ai account, not changed from here): the account's connectors and plugins (Notion, Supabase, Gmail ×2,
+  Google Drive/Docs/Sheets/Calendar, Canva, Figma, Spotify, Apify, Netlify, Stripe…) and the `agent-skills` plugin (~40 skills).
+  It's the largest context cost per session and only Matías can turn it off.
+- Memory between sessions: this file, [`STATUS.md`](STATUS.md) and the project memory on claude.ai.
 
-## Lo que solo hace Matías
+## What only Matías does
 
-Publicar a `prod`, borrar ramas, reglas de GitHub, ajustes de Supabase Auth y Cloudflare, revisión legal con abogado, el DM a
-Agentdood, gastar plata. Lista con pasos: [`STATUS.md`](STATUS.md), "Esperando a Matías".
+Publishing to `prod`, deleting branches, GitHub rules, Supabase Auth and Cloudflare settings, legal review with a lawyer, the DM
+to Agentdood, spending money. List with steps: [`STATUS.md`](STATUS.md), "Waiting on Matías".

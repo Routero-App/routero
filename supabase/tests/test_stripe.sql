@@ -1,4 +1,4 @@
--- Cobro con Stripe (20261125000100 precios + fundadores, 20261125000200 Stripe). Todo se deshace al final.
+-- Stripe billing (20261125000100 prices + founders, 20261125000200 Stripe). Everything is undone at the end.
 begin;
 create function pg_temp.check_(ok boolean,msg text) returns void language plpgsql as $$ begin if ok is distinct from true then raise exception '%',msg; end if; end $$;
 create function pg_temp.fail(sql text,code text) returns void language plpgsql as $$ begin begin execute sql; raise exception 'Expected failure'; exception when others then if sqlstate<>code then raise exception 'Expected %, got %: %',code,sqlstate,sqlerrm; end if; end; end $$;
@@ -21,7 +21,7 @@ insert into public.membresias(empresa_id,usuario_id,rol) values
  ('ec000000-0000-0000-0000-000000000001','ac000000-0000-0000-0000-000000000002','vendedor');
 insert into routero_private.operadores(usuario_id) values('ac000000-0000-0000-0000-000000000003');
 
--- Precios nuevos, anual = 10 meses, fundadores ocultos con los precios anteriores
+-- New prices, annual = 10 months, hidden founders with the earlier prices
 select pg_temp.check_((select array_agg(mensual_centavos||'/'||anual_centavos||'/'||persona_extra_centavos order by mensual_centavos)
  from routero_private.planes where id in ('esencial','distribucion','business'))=array['4900/49000/1500','9900/99000/1500','17900/179000/1500'],'New prices');
 select pg_temp.check_((select array_agg(id||':'||mensual_centavos||':'||persona_extra_centavos||':'||visible_en_web order by mensual_centavos)
@@ -30,13 +30,13 @@ select pg_temp.check_((select usuarios from routero_private.planes where id='dis
 select pg_temp.check_(not routero_private.pagos_habilitados(),'Payments start disabled');
 
 set local role authenticated;
--- Apagado: el catálogo lo dice y no se puede crear checkout
+-- Off: the catalog says so and a checkout can't be created
 select pg_temp.actor(1);
 select pg_temp.check_((pg_temp.cat()->>'pagos_habilitados')='false' and jsonb_array_length(pg_temp.cat()->'planes')=3,'Catalog: 3 public plans, payments off');
 select pg_temp.check_(not exists(select 1 from jsonb_array_elements(pg_temp.cat()->'planes') p where (p->>'en_linea')::boolean),'Nothing payable online while off');
 select pg_temp.check_(exists(select 1 from jsonb_array_elements(pg_temp.cat()->'planes') p where p->>'id'='distribucion' and p->>'anual_centavos'='99000' and p->>'persona_extra_centavos'='1500'),'Catalog shows yearly and extra person');
 select pg_temp.fail($q$select public.routero_checkout_datos('ec000000-0000-0000-0000-000000000001','distribucion','mensual',false,'{"terminos":true,"privacidad":true,"recurrente":true}')$q$,'55000');
--- Solo el operador enciende el cobro
+-- Only the operator turns billing on
 select pg_temp.fail('select public.routero_operador_pagos(true)','42501');
 select pg_temp.fail('select * from routero_private.stripe_eventos','42501');
 select pg_temp.fail('select * from routero_private.pagos','42501');
@@ -46,11 +46,11 @@ select pg_temp.fail($q$select public.routero_operador_guardar_plan(jsonb_set(pg_
 select public.routero_operador_guardar_plan(pg_temp.plan('distribucion')-'version'||'{"stripe_mensual":"price_distM","stripe_anual":"price_distY","stripe_extra_mensual":"price_extraM"}',(pg_temp.plan('distribucion')->>'version')::integer);
 select public.routero_operador_guardar_plan(pg_temp.plan('distribucion-fundador')-'version'||'{"stripe_mensual":"price_fundM"}',(pg_temp.plan('distribucion-fundador')->>'version')::integer);
 select pg_temp.check_(pg_temp.plan('distribucion')->>'stripe_anual'='price_distY','Operator saves Stripe price ids');
--- Guardar sin los campos nuevos los conserva (clientes viejos del panel)
+-- Saving without the new fields keeps them (old panel clients)
 select public.routero_operador_guardar_plan(pg_temp.plan('distribucion')-'version'-'stripe_mensual'-'stripe_anual'-'anual_centavos',(pg_temp.plan('distribucion')->>'version')::integer);
 select pg_temp.check_(pg_temp.plan('distribucion')->>'stripe_mensual'='price_distM' and pg_temp.plan('distribucion')->>'anual_centavos'='99000','Omitted fields are preserved');
 
--- Checkout: permiso, consentimiento, ciclo, plan y precios
+-- Checkout: permission, consent, cycle, plan and prices
 select pg_temp.actor(2);
 select pg_temp.fail($q$select public.routero_checkout_datos('ec000000-0000-0000-0000-000000000001','distribucion','mensual',false,'{"terminos":true,"privacidad":true,"recurrente":true}')$q$,'42501');
 select pg_temp.actor(1);
@@ -68,7 +68,7 @@ select pg_temp.check_((select d->>'precio'='price_distM' and d->>'extras'='0' an
  from public.routero_checkout_datos('ec000000-0000-0000-0000-000000000001','distribucion','mensual',false,'{"terminos":true,"privacidad":true,"recurrente":true}') d),'Monthly checkout data');
 select pg_temp.check_((public.routero_checkout_datos('ec000000-0000-0000-0000-000000000001','distribucion','anual',false,'{"terminos":true,"privacidad":true,"recurrente":true}')->>'precio')='price_distY','Yearly price');
 
--- Personas adicionales: 8 activas en un plan de 7 = 1 adicional, con su precio
+-- Additional people: 8 active on a plan of 7 = 1 additional, with its price
 reset role;
 insert into public.membresias(empresa_id,usuario_id,rol) select 'ec000000-0000-0000-0000-000000000001',('ac000000-0000-0000-0000-0000000001'||lpad(i::text,2,'0'))::uuid,'vendedor' from generate_series(1,6) i;
 set local role authenticated; select pg_temp.actor(1);
@@ -79,7 +79,7 @@ select pg_temp.fail($q$select public.routero_checkout_datos('ec000000-0000-0000-
 reset role;
 update public.membresias set activa=false where empresa_id='ec000000-0000-0000-0000-000000000001' and usuario_id::text like 'ac000000-0000-0000-0000-0000000001%';
 
--- Fundador: el operador lo asigna; la empresa lo ve como plan propio y puede pagarlo
+-- Founder: the operator assigns it; the company sees it as its own plan and can pay it
 select public.routero_operador_cambiar('ec000000-0000-0000-0000-000000000001',(pg_temp.sus()).version,'5e000000-0000-0000-0000-000000000001','{"plan_id":"distribucion-fundador"}','Founding customer')
  from (select pg_temp.actor(3)) x;
 set local role authenticated; select pg_temp.actor(1);
@@ -101,7 +101,7 @@ select pg_temp.check_((pg_temp.sus()).estado='activa' and (pg_temp.sus()).plan_i
 select pg_temp.check_((public.routero_stripe_evento(jsonb_build_object('id','evt_p1','tipo','invoice.paid','suscripcion','sub_A','plan_id','distribucion-fundador','periodo_fin',1,'monto_centavos',6900,'moneda','USD','factura','in_1'))->>'duplicado')='true','Repeated event ignored');
 select public.routero_stripe_evento(jsonb_build_object('id','evt_p1b','tipo','invoice.paid','suscripcion','sub_A','plan_id','distribucion-fundador','periodo_fin',extract(epoch from now()+interval '30 days')::bigint,'monto_centavos',6900,'moneda','USD','factura','in_1'));
 select pg_temp.check_(not pg_temp.ro(),'Writable while paid');
--- Otro cliente de Stripe no toca esta empresa; evento sin empresa se anota y se ignora
+-- Another Stripe customer doesn't touch this company; an event without a company is noted and ignored
 select pg_temp.check_((public.routero_stripe_evento('{"id":"evt_o1","tipo":"customer.subscription.deleted","empresa_id":"ec000000-0000-0000-0000-000000000001","cliente":"cus_OTHER","suscripcion":"sub_A"}')->>'accion')='cliente_distinto','Foreign customer ignored');
 select pg_temp.check_((public.routero_stripe_evento('{"id":"evt_n1","tipo":"invoice.paid","suscripcion":"sub_NOPE"}')->>'accion')='sin_empresa','Unknown subscription noted');
 select pg_temp.check_((public.routero_stripe_evento('{"id":"evt_n2","tipo":"customer.subscription.deleted","cliente":"cus_A","suscripcion":"sub_OLD"}')->>'accion')='otra_suscripcion','Old subscription ignored');
@@ -143,7 +143,7 @@ select pg_temp.check_((pg_temp.sus()).estado='activa','The plan ends through Str
 select pg_temp.check_((public.routero_stripe_evento(jsonb_build_object('id','evt_u1','tipo','customer.subscription.updated','cliente','cus_A','suscripcion','sub_A','plan_id','distribucion-fundador','ciclo','mensual',
  'cancela_en',extract(epoch from timestamptz '2027-01-15 12:00+00')::bigint))->>'accion')='stripe_subscription_updated','Cancel at period end recorded');
 select pg_temp.check_((pg_temp.sus()).cancela_en = timestamptz '2027-01-15 12:00+00' and (pg_temp.sus()).estado='activa','End date stored, still active');
--- Ya suscrita: no se crea otro checkout; el portal sí
+-- Already subscribed: no other checkout is created; the portal is
 reset role; set local role authenticated; select pg_temp.actor(1);
 select pg_temp.fail($q$select public.routero_checkout_datos('ec000000-0000-0000-0000-000000000001','distribucion','mensual',false,'{"terminos":true,"privacidad":true,"recurrente":true}')$q$,'55000');
 select pg_temp.check_((public.routero_portal_datos('ec000000-0000-0000-0000-000000000001')->>'cliente')='cus_A','Portal customer');
@@ -157,7 +157,7 @@ select public.routero_stripe_evento(jsonb_build_object('id','evt_u3','tipo','cus
 reset role; set local role authenticated; select pg_temp.actor(1);
 select pg_temp.actor(2);
 select pg_temp.fail($q$select public.routero_portal_datos('ec000000-0000-0000-0000-000000000001')$q$,'42501');
--- Cancelación al final del periodo: solo lectura, datos intactos
+-- Cancellation at the end of the period: read-only, data intact
 reset role; set local role service_role;
 select pg_temp.check_((public.routero_stripe_evento('{"id":"evt_d1","tipo":"customer.subscription.deleted","cliente":"cus_A","suscripcion":"sub_A"}')->>'accion')='stripe_subscription_ended','Subscription ended');
 select pg_temp.check_((pg_temp.sus()).estado='cancelada' and pg_temp.ro(),'Cancelled is read-only');

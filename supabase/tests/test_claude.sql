@@ -18,7 +18,7 @@ create function pg_temp.como(u text) returns void language sql as $$ select set_
 do $$
 declare a uuid:='b0000000-0000-0000-0000-00000000000a'; b uuid:='b0000000-0000-0000-0000-00000000000b'; x jsonb; nuevo uuid:=gen_random_uuid();
 begin
-  -- dueño A: crea cliente (versión 0), repetir crear da conflicto, no puede tocar parada de B
+  -- owner A: creates customer (version 0), creating again gives a conflict, can't touch B's stop
   perform pg_temp.como('a0000000-0000-0000-0000-000000000001');
   x := public.routero_aplicar(a,gen_random_uuid(),'clientes',nuevo,0,'{"nombre":"Nuevo"}');
   if x->>'estado'<>'aplicada' then raise exception '1 crear cliente: %',x; end if;
@@ -59,10 +59,10 @@ begin
   begin perform public.routero_aplicar(a,gen_random_uuid(),'paradas',gen_random_uuid(),1,'{"estado":"pendiente"}'); raise exception '13 chofer a pendiente';
   exception when invalid_parameter_value then null; end;
   if exists(select from public.rutas) then raise exception '14 chofer ve rutas ajenas'; end if;
-  -- usuario de B no ve nada de A
+  -- B's user sees nothing of A
   perform pg_temp.como('a0000000-0000-0000-0000-000000000005');
   if exists(select from public.clientes where empresa_id=a) or exists(select from public.empresas where id=a) then raise exception '15 B ve A'; end if;
-  -- sin sesión
+  -- no session
   perform pg_temp.como('');
   begin perform public.routero_aplicar(a,gen_random_uuid(),'clientes',nuevo,1,'{"nombre":"X"}'); raise exception '16 sin sesion';
   exception when insufficient_privilege then null; end;

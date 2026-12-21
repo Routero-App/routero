@@ -1,4 +1,4 @@
-# Routero database load harness (`supabase/tests/carga/`)
+# Routero database load harness (`supabase/tests/load/`)
 
 Measures the limits of the database layer (PostgreSQL + the `public.routero_*` RPCs) with a constant flow of requests
 (open loop) and a constant flow of simulated people (closed loop). Results of the first local run: `RESULTS.md`.
@@ -40,16 +40,16 @@ runuser -u postgres -- /usr/lib/postgresql/16/bin/pg_ctl -D /tmp/pg3/data -l /tm
 
 # 2) build + seed (boot.sql without "create role", storage_boot.sql, every migration in name order, seed: ~2.5 GB, ~2 min)
 export PGURL='postgresql://postgres@/carga?host=/tmp/pg3&port=5435'
-SEED_DB=1 MODE=baseline REPEAT=3 bash supabase/tests/carga/run.sh
+SEED_DB=1 MODE=baseline REPEAT=3 bash supabase/tests/load/run.sh
 
 # 3) experiments (raw output: /tmp/carga/*.json; console tables on stdout)
-MODE=baseline REPEAT=10                                  bash supabase/tests/carga/run.sh   # A
-MODE=people STEPS=10,25,50,100,200 STEP_S=30 COMPRESS=10 bash supabase/tests/carga/run.sh   # B
-MODE=rate STEPS=25,50,100,200,400 STEP_S=30              bash supabase/tests/carga/run.sh   # C
-MODE=rate MIX=venta COMPANIES=L1 STEPS=10,25,50,100      bash supabase/tests/carga/run.sh   # D one company
-MODE=rate MIX=venta COMPANIES=all STEPS=50,100,200       bash supabase/tests/carga/run.sh   # D spread
-MODE=firstsync COMPANIES=L1 ROLE=vendedor STEPS=1,4,8    bash supabase/tests/carga/run.sh   # E (FULL=1 FULL_PAGES=5 adds the old full read)
-MODE=rate STEPS=70,70,70,70,70 STEP_S=60 STOP_ON_KNEE=0  bash supabase/tests/carga/run.sh   # F soak
+MODE=baseline REPEAT=10                                  bash supabase/tests/load/run.sh   # A
+MODE=people STEPS=10,25,50,100,200 STEP_S=30 COMPRESS=10 bash supabase/tests/load/run.sh   # B
+MODE=rate STEPS=25,50,100,200,400 STEP_S=30              bash supabase/tests/load/run.sh   # C
+MODE=rate MIX=venta COMPANIES=L1 STEPS=10,25,50,100      bash supabase/tests/load/run.sh   # D one company
+MODE=rate MIX=venta COMPANIES=all STEPS=50,100,200       bash supabase/tests/load/run.sh   # D spread
+MODE=firstsync COMPANIES=L1 ROLE=vendedor STEPS=1,4,8    bash supabase/tests/load/run.sh   # E (FULL=1 FULL_PAGES=5 adds the old full read)
+MODE=rate STEPS=70,70,70,70,70 STEP_S=60 STOP_ON_KNEE=0  bash supabase/tests/load/run.sh   # F soak
 ```
 
 Parameters (environment): `PGURL`, `MODE`, `STEPS` (people or req/s per step), `STEP_S`, `POOL` (database connections shared by
@@ -137,7 +137,7 @@ test project on 2026-11-27 (results: `RESULTS.md`, "Phase 2").
 ```
 API_URL=https://<test-ref>.supabase.co API_KEY=<publishable key> MODEL=/tmp/carga-remoto/modelo.json SECRET_FILE=/tmp/carga-remoto/secreto \
 CARGA_PERMITIR_REMOTO=1 CARGA_SOY_PROYECTO_DE_PRUEBA=1 NODE_USE_ENV_PROXY=1 MODE=people STEPS=10,25,50 STEP_S=60 COMPRESS=10 POOL=200 \
-  node supabase/tests/carga/load.js
+  node supabase/tests/load/load.js
 ```
 
 * **Never a production project.** Both confirmation variables are required and the pilot project's reference is refused in code.

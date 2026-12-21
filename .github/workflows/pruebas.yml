@@ -1,10 +1,10 @@
-# Pruebas automáticas.
-#   Pull request ............ humo: armado, Node, tipos, formato, lo publicado y los recorridos de navegador de humo.
-#                              SQL solo si el PR toca supabase/ o el cliente de sincronización. Todo, si toca las pruebas o este flujo.
-#   Push a test y a prod .... completo: lo anterior más todos los recorridos de navegador, SQL y la app nativa.
-#                              Si algo falla en test, no se pasa test a prod hasta arreglarlo.
-#   Cada noche y a mano ..... completo y, además, las revisiones visuales (informativas: no bloquean).
-# Qué hay en cada grupo: app/tests/groups.js (node app/tests/run.js --grupo humo --lista). Mapa: docs/TESTING.md.
+# Automatic tests.
+#   Pull request ............ humo: build, Node, types, format, the published output and the humo browser walkthroughs.
+#                              SQL only if the PR touches supabase/ or the sync client. Everything, if it touches the tests or this workflow.
+#   Push to test and prod ... completo: the above plus every browser walkthrough, SQL and the native app.
+#                              If something fails on test, test doesn't go to prod until it's fixed.
+#   Every night and by hand . completo and, also, the visual reviews (informational: they don't block).
+# What's in each group: app/tests/groups.js (node app/tests/run.js --grupo humo --lista). Map: docs/TESTING.md.
 name: Pruebas
 
 on:

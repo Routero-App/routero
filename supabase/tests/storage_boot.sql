@@ -1,4 +1,4 @@
--- Doble de las tablas administradas por Storage, SOLO en PostgreSQL desechable.
+-- Stand-in for the tables managed by Storage, ONLY on a disposable PostgreSQL.
 create schema storage;
 create table storage.buckets (
   id text primary key, name text not null, public boolean not null default false,

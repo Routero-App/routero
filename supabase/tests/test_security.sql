@@ -1,5 +1,5 @@
--- Pruebas de la revisión de seguridad del 23 nov 2026 (sección "Security hardening" de supabase/migrations/20261125000500_routero_esquema.sql; originalmente la migración 20261123000100_routero_seguridad).
--- Solo en un PostgreSQL desechable: todo se deshace al final.
+-- Tests from the Nov 23 2026 security review ("Security hardening" section of supabase/migrations/20261125000500_routero_esquema.sql; originally migration 20261123000100_routero_seguridad).
+-- Only on a disposable PostgreSQL: everything is undone at the end.
 begin;
 do $$ begin create role service_role; exception when duplicate_object then null; end $$;
 insert into auth.users(id,email,email_confirmed_at) values
@@ -28,7 +28,7 @@ insert into public.membresias(empresa_id,usuario_id,rol,perfil_id,activa)
 create function pg_temp.a() returns uuid language sql as $$ select v from ids where k='A' $$;
 create function pg_temp.b() returns uuid language sql as $$ select v from ids where k='B' $$;
 
--- ===== S-02: la numeración también respeta el solo lectura del plan =====
+-- ===== S-02: numbering also respects the plan's read-only mode =====
 set local role authenticated;
 select pg_temp.actor(1);
 select pg_temp.check_((public.routero_contadores_iniciar(pg_temp.a(),500,700)->>'proximo_ticket')::bigint=500,'S-02: con plan vigente el dueño fija la numeración');
@@ -47,7 +47,7 @@ select pg_temp.actor(1);
 select pg_temp.falla(format($q$select public.routero_contadores_iniciar(%L,800,800)$q$,pg_temp.a()),'P0402');
 reset role;
 select pg_temp.check_((select ultimo from routero_private.contadores where empresa_id=pg_temp.a() and tipo='ticket')=499,'S-02: el contador no cambió en la empresa suspendida');
--- service_role (administrador) sigue pudiendo, incluso con la empresa suspendida
+-- service_role (administrator) still can, even with the company suspended
 set local role service_role;
 select pg_temp.check_((public.routero_contadores_iniciar(pg_temp.a(),600,800)->>'proximo_ticket')::bigint=600,'S-02: service_role fija contadores aunque la empresa esté suspendida');
 reset role;
@@ -55,10 +55,10 @@ select pg_temp.check_(not has_function_privilege('authenticated','routero_privat
   and not has_function_privilege('service_role','routero_private.contadores_iniciar_sin_plan(uuid,bigint,bigint)','execute'),'S-02: la función interna no se puede llamar directo');
 select pg_temp.check_(not has_function_privilege('anon','routero_private.contadores_iniciar(uuid,bigint,bigint)','execute'),'S-02: anon no ejecuta contadores_iniciar');
 
--- ===== Aislamiento: ninguna RPC con p_empresa deja a quien no es miembro leer ni escribir =====
--- Cada función public.routero_*(p_empresa, ...) se llama con argumentos de relleno sobre la empresa A como alguien de la empresa B
--- y como alguien sin empresa. Solo routero_personalizacion puede "responder" (devuelve null: no revela nada). Si una RPC nueva
--- responde a un ajeno, esta prueba falla y hay que revisarla.
+-- ===== Isolation: no RPC with p_empresa lets a non-member read or write =====
+-- Each public.routero_*(p_empresa, ...) function is called with filler arguments on company A as someone from company B
+-- and as someone without a company. Only routero_personalizacion may "answer" (it returns null: reveals nothing). If a new RPC
+-- answers an outsider, this test fails and it must be reviewed.
 create function pg_temp.sonda(p_usuario uuid, p_objetivo uuid) returns text language plpgsql as $$
 declare f record; args text; r text; i int; t text; ok text := '';
 begin

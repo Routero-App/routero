@@ -1,14 +1,14 @@
--- Hallazgos de la revisión del 19 nov (1 a 9, 12 y 13) como pruebas ejecutables.
+-- Findings from the Nov 19 review (1 to 9, 12 and 13) as runnable tests.
 -- Restored for the complete schema (sql.sh runs it once, on lp_final, and all findings must pass). The "before the fix" run
 -- described below needs the intermediate stage databases that no longer exist, so it is not reproduced; finding 7 was updated for
 -- 20261120000200 (see its comment).
--- Solo usan la API que existe ANTES y DESPUÉS de 20261119000100 (rutas, ventas y abonos por RPC; membresías por rol),
--- así que el MISMO archivo se corre dos veces desde supabase/tests/sql.sh:
---   * sobre la base SIN el arreglo (lp_cc): debe FALLAR en cada hallazgo (prueba de que la prueba detecta el defecto);
---   * sobre la base CON el arreglo (lp_perfiles): debe pasar completo.
--- Cada hallazgo corre en su propio bloque y deja una línea "HALLAZGO n: OK|FALLA ..." en la tabla de resultados.
--- (Hallazgos 8 -orden de bloqueos-, 10 y 11 necesitan sesiones paralelas o datos previos: los hace supabase/tests/sql.sh.
---  Hallazgos 4 y 5 son de la interfaz: tests/test_profiles.js.)
+-- They only use the API that exists BEFORE and AFTER 20261119000100 (routes, sales and payments through RPC; memberships by role),
+-- so the SAME file runs twice from supabase/tests/sql.sh:
+--   * on the database WITHOUT the fix (lp_cc): it must FAIL on each finding (proof that the test detects the defect);
+--   * on the database WITH the fix (lp_perfiles): it must pass completely.
+-- Each finding runs in its own block and leaves a "HALLAZGO n: OK|FALLA ..." line in the results table.
+-- (Findings 8 -lock order-, 10 and 11 need parallel sessions or previous data: supabase/tests/sql.sh does them.
+--  Findings 4 and 5 are about the interface: tests/test_profiles.js.)
 begin;
 create temp table resultados(h text, ok boolean, msg text);
 grant all on resultados to public;
@@ -36,7 +36,7 @@ create function pg_temp.como(u uuid) returns void language sql as $$ select set_
 create function pg_temp.reg(p_h text, p_ok boolean, p_msg text) returns void language sql as $$ insert into resultados values (p_h, p_ok, p_msg) $$;
 create function pg_temp.q(sql text) returns bigint language plpgsql as $$
 declare r bigint; begin reset role; execute sql into r; set local role authenticated; return r; end $$;
-create function pg_temp.x(sql text) returns void language plpgsql as $$   -- ejecuta una sentencia como dueño de la base y vuelve al rol
+create function pg_temp.x(sql text) returns void language plpgsql as $$   -- runs a statement as the database owner and goes back to the role
 begin reset role; execute sql; set local role authenticated; end $$;
 create function pg_temp.venta(n integer, cli uuid, var uuid, cant integer, precio bigint, extra jsonb default '{}') returns jsonb language sql as
   $$ select jsonb_build_object('id', pg_temp.id('e1',n), 'cliente_id', cli,
@@ -45,7 +45,7 @@ create function pg_temp.ruta(n integer, fecha text, paradas jsonb) returns jsonb
   $$ select jsonb_build_object('id', pg_temp.id('a9',n), 'camion_id', pg_temp.id('f1',1), 'chofer_id', pg_temp.u(5), 'fecha', fecha, 'paradas', paradas) $$;
 create function pg_temp.parada(n integer, venta uuid) returns jsonb language sql as
   $$ select jsonb_build_object('id', pg_temp.id('b9',n), 'venta_id', venta) $$;
--- ¿la sentencia falla con este código? (si no falla: excepción)
+-- does the statement fail with this code? (if it doesn't fail: exception)
 create function pg_temp.falla(sql text, codigo text) returns void language plpgsql as $$
 begin
   begin execute sql; raise exception 'NO FALLO: %', left(sql, 120);
@@ -55,7 +55,7 @@ begin
   end;
 end $$;
 
--- ===== Hallazgo 1 (ALTO): anular o marcar "no entregado" deja la parada en incidencia; sacarla de la ruta (o reprogramar) no debe rechazarse
+-- ===== Finding 1 (HIGH): voiding or marking "not delivered" leaves the stop as an incident; taking it off the route (or rescheduling) must not be rejected
 do $$
 declare ea uuid := pg_temp.id('e0',1); x jsonb; r jsonb;
 begin
@@ -63,11 +63,11 @@ begin
   perform public.routero_venta_confirmar(ea, pg_temp.id('0f',1), pg_temp.venta(1, pg_temp.id('c1',1), pg_temp.id('d1',1), 1, 1000));
   x := public.routero_ruta_guardar(ea, pg_temp.id('0e',1), 0, pg_temp.ruta(1, '2026-11-20', jsonb_build_array(pg_temp.parada(1, pg_temp.id('e1',1)))));
   perform public.routero_venta_anular(ea, pg_temp.id('0b',1), pg_temp.id('e1',1), 'se anula la venta de la prueba');
-  -- la parada quedó en incidencia; el cliente manda la ruta sin ella
+  -- the stop was left as an incident; the client sends the route without it
   r := public.routero_ruta_guardar(ea, pg_temp.id('0e',2), (x->>'version')::int, pg_temp.ruta(1, '2026-11-20', '[]'));
   if r->>'estado' <> 'aplicada' then raise exception '1a anular y quitar la parada: %', r; end if;
   if pg_temp.q('select count(*) from public.paradas where id = '''||pg_temp.id('b9',1)||'''') <> 0 then raise exception '1a la parada sigue'; end if;
-  -- "no entregado" y reprogramar a otro día: la ruta vieja suelta la parada en incidencia, la nueva la recibe
+  -- "not delivered" and rescheduling to another day: the old route releases the incident stop, the new one receives it
   perform public.routero_venta_confirmar(ea, pg_temp.id('0f',2), pg_temp.venta(2, pg_temp.id('c1',1), pg_temp.id('d1',1), 1, 1000));
   x := public.routero_ruta_guardar(ea, pg_temp.id('0e',3), 0, pg_temp.ruta(2, '2026-11-21', jsonb_build_array(pg_temp.parada(2, pg_temp.id('e1',2)))));
   perform public.routero_aplicar(ea, pg_temp.id('0d',1), 'paradas', pg_temp.id('b9',2), 1, '{"estado":"incidencia"}');
@@ -79,7 +79,7 @@ begin
 exception when others then perform pg_temp.reg('1', false, sqlerrm);
 end $$;
 
--- ===== Hallazgo 2 (ALTO): el despacho crea y edita clientes (y por tanto vende a un cliente nuevo)
+-- ===== Finding 2 (HIGH): dispatch creates and edits customers (and therefore sells to a new customer)
 do $$
 declare ea uuid := pg_temp.id('e0',1); x jsonb;
 begin
@@ -94,18 +94,18 @@ begin
 exception when others then perform pg_temp.reg('2', false, sqlerrm);
 end $$;
 
--- ===== Hallazgo 3 (MEDIO): el vendedor solo ve lo suyo EN EL SERVIDOR (por usuario, no por nombre ni equipo); propias_dia = hoy
+-- ===== Finding 3 (MEDIUM): the seller only sees their own ON THE SERVER (by user, not by name or device); propias_dia = today
 do $$
 declare ea uuid := pg_temp.id('e0',1); n bigint; viejo uuid := pg_temp.id('e1',31);
 begin
   perform pg_temp.como(pg_temp.u(3));
   perform public.routero_venta_confirmar(ea, pg_temp.id('0f',30), pg_temp.venta(30, pg_temp.id('c1',1), pg_temp.id('d1',1), 1, 1000, jsonb_build_object('datos', jsonb_build_object('vendedor','Vendedor Dos'))));
   perform public.routero_venta_confirmar(ea, pg_temp.id('0f',31), pg_temp.venta(31, pg_temp.id('c1',1), pg_temp.id('d1',1), 1, 1000));
-  perform pg_temp.x('update public.ventas set creada_en = now() - interval ''2 days'' where id = '''||viejo||'''');   -- una venta propia de hace dos días
-  -- el mismo usuario en dos equipos (dos sesiones con la misma cuenta) ve lo mismo: hoy sí, antier no
+  perform pg_temp.x('update public.ventas set creada_en = now() - interval ''2 days'' where id = '''||viejo||'''');   -- an own sale from two days ago
+  -- the same user on two devices (two sessions with the same account) sees the same: today yes, the day before yesterday no
   select count(*) into n from public.ventas where id in (pg_temp.id('e1',30), pg_temp.id('e1',31));
   if n <> 1 then raise exception '3a el vendedor 1 ve % de sus 2 ventas (debe ver solo la de hoy)', n; end if;
-  perform pg_temp.como(pg_temp.u(4));      -- otro vendedor, aunque el nombre de la venta diga "Vendedor Dos"
+  perform pg_temp.como(pg_temp.u(4));      -- another seller, even if the sale's name says "Vendedor Dos"
   select count(*) into n from public.ventas where id in (pg_temp.id('e1',30), pg_temp.id('e1',31));
   if n <> 0 then raise exception '3b el vendedor 2 ve % ventas ajenas', n; end if;
   select count(*) into n from public.lineas_venta where venta_id in (pg_temp.id('e1',30), pg_temp.id('e1',31));
@@ -119,13 +119,13 @@ begin
                  where e->>'entidad' = 'ventas' and e->>'id' = pg_temp.id('e1',30)::text) then raise exception '3e no recibe la suya'; end if;
   if exists (select 1 from jsonb_array_elements(public.routero_cambios_desde(ea, 0, 500)->'cambios') e
              where e->>'entidad' = 'ventas' and e->>'id' = viejo::text) then raise exception '3f recibe la de antier'; end if;
-  perform pg_temp.como(pg_temp.u(1));      -- el dueño ve todo
+  perform pg_temp.como(pg_temp.u(1));      -- the owner sees everything
   if (select count(*) from public.ventas where id in (pg_temp.id('e1',30), pg_temp.id('e1',31))) <> 2 then raise exception '3g el dueño no ve todo'; end if;
   perform pg_temp.reg('3', true, '');
 exception when others then perform pg_temp.reg('3', false, sqlerrm);
 end $$;
 
--- ===== Hallazgo 6 (MEDIO): el vendedor asigna camión en el POS y la parada llega al chofer (viaja dentro de la venta)
+-- ===== Finding 6 (MEDIUM): the seller assigns a truck at the POS and the stop reaches the driver (it travels inside the sale)
 do $$
 declare ea uuid := pg_temp.id('e0',1); x jsonb;
 begin
@@ -134,7 +134,7 @@ begin
          jsonb_build_object('asignar', jsonb_build_object('ruta_id', pg_temp.id('a9',60), 'camion_id', pg_temp.id('f1',1), 'chofer_id', pg_temp.u(5),
                                                           'fecha', '2026-11-25', 'parada_id', pg_temp.id('b9',60)))));
   if x->>'estado' <> 'aplicada' then raise exception '6a venta con asignación: %', x; end if;
-  perform pg_temp.como(pg_temp.u(5));      -- el chofer ve la parada y la venta
+  perform pg_temp.como(pg_temp.u(5));      -- the driver sees the stop and the sale
   if not exists (select 1 from jsonb_array_elements(public.routero_cambios_desde(ea, 0, 500)->'cambios') e
                  where e->>'entidad' = 'paradas' and e->'fila'->>'venta_id' = pg_temp.id('e1',60)::text) then raise exception '6b el chofer no recibe la parada'; end if;
   if not exists (select 1 from jsonb_array_elements(public.routero_cambios_desde(ea, 0, 500)->'cambios') e
@@ -143,11 +143,11 @@ begin
 exception when others then perform pg_temp.reg('6', false, sqlerrm);
 end $$;
 
--- ===== Hallazgo 7 (MEDIO): el servidor manda en precio, variante activa y cargos
+-- ===== Finding 7 (MEDIUM): the server rules on price, active variant and charges
 do $$
 declare ea uuid := pg_temp.id('e0',1); x jsonb;
 begin
-  -- el despacho (sin permiso de cambiar precio) manda 1 centavo por una caja de lista 1000: el servidor cobra la lista
+  -- dispatch (without permission to change the price) sends 1 cent for a case listed at 1000: the server charges the list price
   -- Since 20261120000200 (test_special_price.sql, 901) the server no longer silently replaces the typed price by the
   -- list price: a price that is neither the list price nor the customer's special price needs venta:cambiar_precio and is
   -- refused with 42501 (a manual price change). It still never accepts the client's price: nothing is saved, and the same
@@ -161,14 +161,14 @@ begin
   -- variante inactiva
   perform pg_temp.falla(format($f$select public.routero_venta_confirmar(%L,%L,%L)$f$, ea, pg_temp.id('0f',71),
     pg_temp.venta(71, pg_temp.id('c1',1), pg_temp.id('d1',2), 1, 2000)), '22023');
-  -- cargos desproporcionados (tope por defecto: 100 % del subtotal)
+  -- disproportionate charges (default cap: 100 % of the subtotal)
   perform pg_temp.falla(format($f$select public.routero_venta_confirmar(%L,%L,%L)$f$, ea, pg_temp.id('0f',72),
     pg_temp.venta(72, pg_temp.id('c1',1), pg_temp.id('d1',1), 1, 1000, '{"cargos_centavos":900000}')), '22023');
   perform pg_temp.reg('7', true, '');
 exception when others then perform pg_temp.reg('7', false, sqlerrm);
 end $$;
 
--- ===== Hallazgo 9 (BAJO): una venta no puede estar en paradas pendientes de dos rutas
+-- ===== Finding 9 (LOW): a sale can't be in pending stops of two routes
 do $$
 declare ea uuid := pg_temp.id('e0',1);
 begin
@@ -181,22 +181,22 @@ begin
 exception when others then perform pg_temp.reg('9', false, sqlerrm);
 end $$;
 
--- ===== Hallazgo 12 (BAJO): aceptar una invitación exige el correo CONFIRMADO
+-- ===== Finding 12 (LOW): accepting an invitation requires a CONFIRMED email
 do $$
 declare ea uuid := pg_temp.id('e0',1); inv jsonb;
 begin
   perform pg_temp.como(pg_temp.u(1));
   inv := public.routero_invitar_perfil(ea, 'nuevo@h.com', (select id from public.perfiles where empresa_id = ea and plantilla = 'vendedor'));
-  perform pg_temp.como(pg_temp.u(6));      -- cuenta con ese correo pero sin confirmar
+  perform pg_temp.como(pg_temp.u(6));      -- account with that email but unconfirmed
   perform pg_temp.falla(format($f$select public.routero_aceptar_invitacion(%L)$f$, (inv->>'id')::uuid), '22023');
   if pg_temp.q('select count(*) from public.membresias where usuario_id = '''||pg_temp.u(6)||'''') <> 0 then raise exception '12b entró sin confirmar'; end if;
-  perform pg_temp.x('update auth.users set email_confirmed_at = now() where id = '''||pg_temp.u(6)||'''');   -- ya confirmó: sí entra
+  perform pg_temp.x('update auth.users set email_confirmed_at = now() where id = '''||pg_temp.u(6)||'''');   -- now confirmed: they get in
   perform public.routero_aceptar_invitacion((inv->>'id')::uuid);
   perform pg_temp.reg('12', true, '');
 exception when others then perform pg_temp.reg('12', false, sqlerrm);
 end $$;
 
--- ===== Hallazgo 13 (BAJO): tipos y tamaños de texto en aplicar; borrar un usuario no destruye la historia (ON DELETE SET NULL)
+-- ===== Finding 13 (LOW): text types and sizes in aplicar; deleting a user doesn't destroy history (ON DELETE SET NULL)
 do $$
 declare ea uuid := pg_temp.id('e0',1);
 begin
@@ -207,7 +207,7 @@ begin
     '{"nombre":{"a":1}}'), '22023');
   perform pg_temp.falla(format($f$select public.routero_aplicar(%L,%L,'productos',%L,0,%L)$f$, ea, pg_temp.id('0d',132), pg_temp.id('b1',132),
     '{"activo":"si"}'), '22023');
-  -- el vendedor 2 vendió, se le da de baja del equipo y se borra su cuenta: la venta se conserva sin autor
+  -- seller 2 sold, is removed from the team and their account is deleted: the sale is kept without an author
   perform pg_temp.como(pg_temp.u(4));
   perform public.routero_venta_confirmar(ea, pg_temp.id('0f',133), pg_temp.venta(133, pg_temp.id('c1',1), pg_temp.id('d1',1), 1, 1000));
   perform pg_temp.x('delete from public.membresias where usuario_id = '''||pg_temp.u(4)||'''');
@@ -217,7 +217,7 @@ begin
 exception when others then perform pg_temp.reg('13', false, sqlerrm);
 end $$;
 
--- ===== Resultado: una línea por hallazgo; si alguno falla, el script termina con error
+-- ===== Result: one line per finding; if any fails, the script ends with an error
 reset role;
 do $$
 declare r record; malos integer := 0;

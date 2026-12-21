@@ -1,5 +1,5 @@
--- Pruebas de PERFILES y permisos en el servidor (20261119000100). Corre sobre el esquema consolidado.
--- Cualquier fallo lanza una excepción y detiene el script. Todo dentro de una transacción que se revierte.
+-- Tests for account and company DELETION on the server. Runs on the consolidated schema.
+-- Any failure raises an exception and stops the script. Everything inside a transaction that's rolled back.
 begin;
 insert into auth.users(id,email,email_confirmed_at)
   select ('a1000000-0000-0000-0000-' || lpad(to_hex(n), 12, '0'))::uuid, 'u' || n || '@p.com', now() from generate_series(1, 16) n;
@@ -7,7 +7,7 @@ create function pg_temp.id(p text, n integer) returns uuid language sql immutabl
   $$ select (p || '000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid $$;
 create function pg_temp.u(n integer) returns uuid language sql immutable as
   $$ select ('a1000000-0000-0000-0000-' || lpad(to_hex(n), 12, '0'))::uuid $$;
--- Empresa A: u1 dueño (creador), u2 despacho, u3 y u4 vendedores, u5 chofer. Empresa B: u9 dueño (creador) y u10 vendedor. Empresa C: u11 dueño sin creador.
+-- Company A: u1 owner (creator), u2 dispatch, u3 and u4 sellers, u5 driver. Company B: u9 owner (creator) and u10 seller. Company C: u11 owner without a creator.
 insert into public.empresas(id,nombre,creador_id) values (pg_temp.id('e0',1),'Empresa A',pg_temp.u(1)),(pg_temp.id('e0',2),'Empresa B',pg_temp.u(9)),(pg_temp.id('e0',3),'Empresa C',null);
 insert into public.membresias(empresa_id,usuario_id,rol,activa) values
  (pg_temp.id('e0',1),pg_temp.u(1),'dueno',true),(pg_temp.id('e0',1),pg_temp.u(2),'despacho',true),(pg_temp.id('e0',1),pg_temp.u(3),'vendedor',true),
@@ -39,14 +39,14 @@ create function pg_temp.venta(n integer, cli uuid, var uuid, cant integer, preci
        'lineas', jsonb_build_array(jsonb_build_object('id', pg_temp.id('1a',n), 'variante_id', var, 'cantidad', cant, 'precio_centavos', precio))) || extra $$;
 create function pg_temp.perfil(nombre text, permisos text[], alcance text default 'propias_dia', pantalla text default 'inicio', extra jsonb default '{}') returns jsonb language sql as
   $$ select jsonb_build_object('nombre', nombre, 'permisos', to_jsonb(permisos), 'alcance_ventas', alcance, 'pantalla_inicial', pantalla) || extra $$;
--- ids de ventas que ve la persona de la sesión: por RLS y por cambios_desde (deben coincidir)
+-- ids of the sales the session's person sees: through RLS and through cambios_desde (they must match)
 create function pg_temp.ventas_rls(e uuid) returns text language sql as
   $$ select coalesce(string_agg(id::text, ',' order by id), '') from public.ventas where empresa_id = e $$;
 create function pg_temp.ventas_cambios(e uuid) returns text language sql as
   $$ select coalesce(string_agg(distinct x->>'id', ',' order by x->>'id'), '') from jsonb_array_elements(public.routero_cambios_desde(e, 0, 500)->'cambios') x where x->>'entidad' = 'ventas' $$;
 
 
--- Todas las eliminaciones de esta prueba ocurren en una transacción DESECHABLE.
+-- Every deletion in this test happens in a DISPOSABLE transaction.
 select pg_temp.como(pg_temp.u(1));
 select pg_temp.falla($q$select public.routero_solicitar_borrado('cuenta','ELIMINAR MI CUENTA')$q$,'55000');
 reset role;
@@ -96,17 +96,17 @@ begin
    or pg_temp.q(format('select count(*) from public.ventas where empresa_id=%L',ea))<>1
    or pg_temp.q(format('select count(*) from public.membresias where usuario_id=%L',pg_temp.u(5)))<>0 then raise exception 'Historia o membresías';end if;
  if pg_temp.q('select count(*) from routero_private.evidencia_retenida')<>1 or pg_temp.q('select count(*) from public.legal_aceptaciones')<>0 then raise exception 'Retención mínima separada';end if;
- -- Simula Auth Admin deleteUser; la función pública no permite borrar a otro usuario.
+ -- Simulates Auth Admin deleteUser; the public function doesn't allow deleting another user.
  perform pg_temp.x(format('delete from auth.users where id=%L',pg_temp.u(5)));set local role service_role;
  perform public.routero_borrado_completar(id,lease);
- -- Stripe (política §8): B tiene suscripción y un cliente que A también usa; ese cliente no se borra mientras A exista.
+ -- Stripe (policy §8): B has a subscription and a customer that A also uses; that customer isn't deleted while A exists.
  perform pg_temp.x(format('insert into routero_private.suscripciones(empresa_id,stripe_cliente,stripe_suscripcion) values(%L,''cus_compartido'',''sub_pruebaB'') on conflict(empresa_id) do update set stripe_cliente=excluded.stripe_cliente,stripe_suscripcion=excluded.stripe_suscripcion',eb));
- -- Registro de pago de B (política §7: se guarda hasta 6 años).
+ -- B's payment record (policy §7: kept up to 6 years).
  perform pg_temp.x(format('insert into routero_private.suscripcion_pagos(empresa_id,id,monto_centavos,moneda,fecha,referencia) values(%L,''f1000000-0000-0000-0000-000000000001'',6900,''USD'',now(),''in_pruebaB'')',eb));
  perform pg_temp.x(format('insert into routero_private.suscripciones(empresa_id,stripe_cliente) values(%L,''cus_compartido'') on conflict(empresa_id) do update set stripe_cliente=excluded.stripe_cliente,stripe_suscripcion=null',ea));
  set local role authenticated;perform pg_temp.como(pg_temp.u(9));
  b:=public.routero_solicitar_borrado('empresa','ELIMINAR EMPRESA',eb);id:=(b->>'id')::uuid;
- -- Storage debe desaparecer por API antes de permitir el paso SQL.
+ -- Storage must disappear through the API before the SQL step is allowed.
  perform pg_temp.x(format('insert into storage.objects(bucket_id,name) values(''routero-fotos'',%L)',eb::text||'/foto.png'));
  set local role service_role;trabajo:=public.routero_borrado_tomar(id);lease:=(trabajo->>'lease')::uuid;
  if jsonb_array_length(trabajo->'fotos')<>1 then raise exception 'Manifiesto fotos';end if;
@@ -118,7 +118,7 @@ begin
  if pg_temp.q(format('select count(*) from routero_private.suscripcion_pagos where empresa_id=%L',eb))<>0
     or pg_temp.q(format('select count(*) from routero_private.pagos_retenidos r join routero_private.borrados j on j.id=%L where r.empresa_id=%L and r.monto_centavos=6900 and r.moneda=''USD'' and r.referencia=''in_pruebaB'' and r.vence=j.creada_en+interval ''6 years''',id,eb))<>1
    then raise exception 'Pago de B no retenido 6 años';end if;
- -- Un miembro único acepta borrar también su empresa.
+ -- A sole member agrees to delete their company too.
  set local role authenticated;perform pg_temp.como(pg_temp.u(11));
  b:=public.routero_solicitar_borrado('cuenta','ELIMINAR MI CUENTA');id:=(b->>'id')::uuid;
  if jsonb_array_length(b->'locales')<>1 then raise exception 'Único miembro';end if;
@@ -127,7 +127,7 @@ begin
  perform pg_temp.x(format('delete from auth.users where id=%L',pg_temp.u(11)));set local role service_role;
  perform public.routero_borrado_completar(id,lease);
  if pg_temp.q(format('select count(*) from public.empresas where id=%L',pg_temp.id('e0',3)))<>0 then raise exception 'Empresa vacía huérfana';end if;
- -- El creador puede salir si otro miembro ya tiene ambos permisos; la propiedad pasa a ese gestor.
+ -- The creator can leave if another member already has both permissions; ownership passes to that manager.
  perform pg_temp.x(format('update public.membresias set perfil_id=(select id from public.perfiles where empresa_id=%L and plantilla=''dueno'') where empresa_id=%L and usuario_id=%L',ea,ea,pg_temp.u(2)));
  set local role authenticated;perform pg_temp.como(pg_temp.u(1));
  b:=public.routero_solicitar_borrado('cuenta','ELIMINAR MI CUENTA');id:=(b->>'id')::uuid;
@@ -137,7 +137,7 @@ begin
  perform public.routero_borrado_datos(id,lease);perform pg_temp.x(format('delete from auth.users where id=%L',pg_temp.u(1)));set local role service_role;
  perform public.routero_borrado_completar(id,lease);
  if pg_temp.q(format('select count(*) from public.ventas where empresa_id=%L',ea))<>1 then raise exception 'Borró ventas de la empresa compartida';end if;
- -- Eliminar una empresa con historia y todas sus dependencias, sin tocar las cuentas.
+ -- Delete a company with history and all its dependencies, without touching the accounts.
  set local role authenticated;perform pg_temp.como(pg_temp.u(2));
  b:=public.routero_solicitar_borrado('empresa','ELIMINAR EMPRESA',ea);id:=(b->>'id')::uuid;
  set local role service_role;trabajo:=public.routero_borrado_tomar(id);lease:=(trabajo->>'lease')::uuid;
@@ -148,7 +148,7 @@ begin
     pg_temp.q(format('select count(*) from routero_private.bajas where empresa_id=%L',ea))<>0 or
     pg_temp.q(format('select count(*) from public.bases where empresa_id=%L',ea))<>0 or
     pg_temp.q(format('select count(*) from auth.users where id=%L',pg_temp.u(2)))<>1 then raise exception 'Dependencias de empresa';end if;
- -- Vencimiento: el mantenimiento no requiere que haya trabajos pendientes.
+ -- Expiry: maintenance doesn't require pending jobs.
  perform pg_temp.x('update routero_private.evidencia_retenida set vence=now()-interval ''1 second''');
  perform pg_temp.x('update routero_private.pagos_retenidos set vence=now()-interval ''1 second''');set local role service_role;
  perform public.routero_borrado_tomar(null);

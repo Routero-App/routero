@@ -1,5 +1,5 @@
 /* =====================================================================
-   app.css — Estilos de Routero · Ventas
+   app.css — Styles for Routero · Sales
    ===================================================================== */
 @font-face {
   font-family: "Bricolage Grotesque";
@@ -25,14 +25,14 @@
 
 /* prettier-ignore */
 :root {
-  --barra: #12263F;          /* barra lateral azul marino: el color de fábrica de la marca (05-brand.js DEF, 01-store.js) */
+  --barra: #12263F;          /* navy sidebar: the brand's factory color (05-brand.js DEF, 01-store.js) */
   --barra-texto: #C9D3E0;
   --acento: #C0520A;         /* naranja contraste AA/AAA */
   --acento-osc: #9E4308;
   --acento-brillo: #F0761E;
   --acento-suave: #FDEBDD;
-  --acento-en-barra: #503C36; /* acento sobre la barra (05-brand.js derivados) */
-  --sombra-barra: #070F1959;  /* sombra teñida con el color de la barra, 35 % */
+  --acento-en-barra: #503C36; /* accent on the bar (05-brand.js derived colors) */
+  --sombra-barra: #070F1959;  /* shadow tinted with the bar's color, 35 % */
   --fondo: #F4F6F8;
   --sup: #FFFFFF;
   --sup-2: #F8FAFC;
@@ -579,7 +579,7 @@ html body:not(.listo) .principal {
   display: none;
 }
 
-/* ---------------- Tarjetas y rejillas ---------------- */
+/* ---------------- Cards and grids ---------------- */
 .tarjeta {
   background: var(--sup);
   border: 1px solid var(--borde);
@@ -655,7 +655,7 @@ html body:not(.listo) .principal {
   margin-bottom: 16px;
 }
 
-/* Indicadores del Inicio */
+/* Home indicators */
 .indicador {
   display: flex;
   flex-direction: column;
@@ -697,7 +697,7 @@ a.tarjeta:hover {
   box-shadow: 0 4px 16px rgba(15, 30, 51, 0.08);
 }
 
-/* ---------------- Centro de Comando / Dashboard (js/20-home.js) ---------------- */
+/* ---------------- Command Center / Dashboard (js/20-home.js) ---------------- */
 .dash-pulso {
   display: flex;
   align-items: center;
@@ -952,7 +952,7 @@ a.dash-kpi:hover {
   font-weight: 700;
 }
 
-/* Antigüedad de cartera y métodos */
+/* Receivables aging and methods */
 .dash-aging-bar {
   display: flex;
   height: 11px;
@@ -1042,7 +1042,7 @@ a.dash-kpi:hover {
   height: 8px;
 }
 
-/* Operación en vivo: flota y agenda comercial */
+/* Live operations: fleet and sales agenda */
 .dash-subbarra {
   display: flex;
   align-items: center;
@@ -1290,7 +1290,7 @@ a.dash-kpi:hover {
   gap: 8px;
 }
 
-/* Selector segmentado (Venta | Cotización, $ | %) */
+/* Segmented selector (Sale | Quote, $ | %) */
 .segmentado {
   display: inline-flex;
   background: var(--sup-sutil);
@@ -1347,7 +1347,7 @@ a.dash-kpi:hover {
   will-change: clip-path;
 }
 
-/* Chips de filtro */
+/* Filter chips */
 .chips {
   display: flex;
   gap: 8px;
@@ -1395,7 +1395,7 @@ select.chip {
   background-position: right 12px center;
 }
 
-/* Insignias de estado (siempre con texto) */
+/* Status badges (always with text) */
 .insignia {
   display: inline-flex;
   align-items: center;
@@ -2052,9 +2052,9 @@ button.fila-lista {
   }
 }
 
-/* ---------------- Punto de Venta ---------------- */
-/* Una sola columna por defecto (teléfono, iPad vertical, texto grande): productos O ticket, con una barra para cambiar de uno a otro.
-   En pantalla ancha y texto normal se pasa a dos paneles más abajo (@media min-width 1024). */
+/* ---------------- Point of Sale ---------------- */
+/* A single column by default (phone, portrait iPad, large text): products OR ticket, with a bar to switch between them.
+   On a wide screen with normal text it becomes two panels further down (@media min-width 1024). */
 .pos {
   display: flex;
   flex-direction: column;
@@ -2348,7 +2348,7 @@ button.fila-lista {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-/* Una línea del ticket: un botón (descripción, cantidad × precio, total) que abre el editor, y quitar */
+/* A ticket line: a button (description, quantity × price, total) that opens the editor, and remove */
 .lt-fila {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 44px;
@@ -2595,7 +2595,7 @@ button.fila-lista {
   font-weight: 700;
 }
 
-/* Vista previa de recibo */
+/* Receipt preview */
 .vista-recibo {
   display: flex;
   justify-content: center;
@@ -2663,7 +2663,7 @@ button.fila-lista {
   background: #fff8f8;
 }
 
-/* Semáforo de cobros */
+/* Collections traffic light */
 .semaforo {
   display: inline-flex;
   align-items: center;
@@ -2688,7 +2688,7 @@ button.fila-lista {
   color: var(--peligro-texto);
 }
 
-/* Pestañas */
+/* Tabs */
 /* A tab bar wider than the screen fades at the edge that still has tabs, so it is visible that it scrolls.
    Scroll-driven: no JS, and with nothing to scroll the timeline is inactive and there is no fade. */
 @property --pestanas-ini {
@@ -2784,7 +2784,7 @@ button.fila-lista {
   border-bottom-color: var(--acento);
 }
 
-/* Chips de tamaños/sabores (editor de producto) */
+/* Size/flavor chips (product editor) */
 .chips-edit {
   display: flex;
   flex-wrap: wrap;
@@ -2860,7 +2860,7 @@ button.fila-lista {
   word-break: break-word;
 }
 
-/* ---------------- Pantallas medianas: iPad vertical y móvil (≤ 1023 px) ---------------- */
+/* ---------------- Medium screens: portrait iPad and mobile (≤ 1023 px) ---------------- */
 @media (max-width: 1023px) {
   :root {
     --pos-inf: 0px;
@@ -2913,7 +2913,7 @@ button.fila-lista {
   }
 }
 
-/* ---------------- Teléfonos modernos (≤ 743 px: iPhone 16 / Pro / Pro Max, Android) ---------------- */
+/* ---------------- Modern phones (≤ 743 px: iPhone 16 / Pro / Pro Max, Android) ---------------- */
 @media (max-width: 743px) {
   :root {
     --pos-inf: calc(60px + env(safe-area-inset-bottom));
@@ -3014,7 +3014,7 @@ button.fila-lista {
   .contenido {
     padding: 14px 12px 24px;
   }
-  /* Previene zoom automático de iOS Safari en campos de formulario */
+  /* Prevents iOS Safari's automatic zoom on form fields */
   .entrada,
   .campo input:not([type="checkbox"]):not([type="radio"]),
   .campo select,
@@ -3022,7 +3022,7 @@ button.fila-lista {
   .buscador input {
     font-size: 16px;
   }
-  /* Rieles de filtros horizontales en 1 sola fila para mantener listas arriba del pliegue */
+  /* Horizontal filter rails in a single row to keep lists above the fold */
   #v-filtros,
   #c-filtros,
   #ph-f,
@@ -3175,7 +3175,7 @@ button.fila-lista {
     box-shadow: 0 -6px 20px rgba(15, 30, 51, 0.12);
   }
 }
-/* (Posición de barra lateral es elegida por el usuario y persistida entre todas las rutas) */
+/* (The sidebar position is chosen by the user and kept across all routes) */
 @media (min-width: 744px) {
   .solo-movil {
     display: none !important;
@@ -3192,7 +3192,7 @@ button.fila-lista {
     margin: 0;
   }
 }
-/* Editor de presentaciones: tamaño y sabor necesitan ancho para leerse */
+/* Presentation editor: size and flavor need width to be readable */
 .tabla-variantes input[data-k="tamano"],
 .tabla-variantes input[data-k="sabor"] {
   min-width: 132px;
@@ -3201,14 +3201,14 @@ button.fila-lista {
   min-width: 80px;
 }
 
-/* Buscador del Punto de Venta: la categoría pasa abajo si no cabe */
+/* Point of Sale search: the category moves below if it doesn't fit */
 .pos .fila-busqueda {
   flex-wrap: wrap !important;
 }
 .pos .fila-busqueda > .buscador {
   flex: 1 1 240px !important;
 }
-/* iPad 1024 px horizontal: columna derecha más angosta para que quepan los subtotales */
+/* Landscape 1024 px iPad: narrower right column so the subtotals fit */
 @media (min-width: 1024px) and (max-width: 1180px) {
   .contenido {
     padding-left: 20px;
@@ -3219,7 +3219,7 @@ button.fila-lista {
   }
 }
 
-/* La búsqueda queda a la vista al desplazar la lista (una columna) */
+/* The search stays visible while scrolling the list (one column) */
 .pos-lista .lista-barra .fila-busqueda {
   position: sticky;
   top: 0;
@@ -3256,8 +3256,8 @@ button.fila-lista {
   }
 }
 
-/* ---------------- Punto de Venta: dos paneles (iPad ≥ 744 px y escritorio, texto normal) ----------------
-   Izquierda: búsqueda y lista de productos (la lista se desplaza). Derecha: cliente, líneas del ticket (se desplazan) y el cuadro del total, siempre a la vista. */
+/* ---------------- Point of Sale: two panels (iPad ≥ 744 px and desktop, normal text) ----------------
+   Left: search and product list (the list scrolls). Right: customer, ticket lines (they scroll) and the total box, always visible. */
 @media (min-width: 744px) {
   :root:not([data-a11y-texto]) body[data-pantalla="pos"] .principal {
     height: 100svh;
@@ -3420,7 +3420,7 @@ button.fila-lista {
   }
 }
 
-/* Casilla dentro de una celda: toda la etiqueta (≥ 44×44) cuenta como toque */
+/* Checkbox inside a cell: the whole label (≥ 44×44) counts as a tap */
 .casilla-celda {
   display: inline-flex;
   align-items: center;
@@ -3436,7 +3436,7 @@ button.fila-lista {
   margin: 0;
 }
 
-/* Editor de producto: cada presentación es una tarjeta de dos renglones */
+/* Product editor: each presentation is a two-row card */
 .lista-variantes {
   display: flex;
   flex-direction: column;
@@ -3514,7 +3514,7 @@ button.fila-lista {
   }
 }
 
-/* ---- Lista plana de presentaciones (js/13-list.js) ---- */
+/* ---- Flat list of presentations (js/13-list.js) ---- */
 .renglon-var {
   width: 100%;
   text-align: left;
@@ -3584,7 +3584,7 @@ button.fila-lista {
   }
 }
 
-/* ---- Marca y asistente de primera vez (js/05-brand.js, js/14-wizard.js) ---- */
+/* ---- Brand and first-time wizard (js/05-brand.js, js/14-wizard.js) ---- */
 #marca-logo {
   display: block;
   max-width: 100%;
@@ -3633,7 +3633,7 @@ button.fila-lista {
   min-height: 72px;
 }
 
-/* ---- Inicio de sesión y permisos (js/15-login.js, js/06-permissions.js) ---- */
+/* ---- Sign-in and permissions (js/15-login.js, js/06-permissions.js) ---- */
 .sin-costos .col-costo {
   display: none !important;
 }
@@ -4027,7 +4027,7 @@ button.fila-lista {
   margin-top: 10px;
 }
 
-/* ---------- Fotos de referencia (miniatura fija, visor, marcador neutro) ---------- */
+/* ---------- Reference photos (fixed thumbnail, viewer, neutral placeholder) ---------- */
 .foto-mini {
   flex: none;
   display: inline-flex;
@@ -4079,7 +4079,7 @@ button.fila-lista {
   margin: 0;
 }
 
-/* ---------------- Botón "?" de ayuda (LP.ui.ayuda / ayudaEn) ---------------- */
+/* ---------------- "?" help button (LP.ui.ayuda / ayudaEn) ---------------- */
 .etiqueta-ayuda {
   display: flex;
   align-items: center;

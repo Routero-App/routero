@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
-# Prueba de equivalencia: el esquema consolidado deja EXACTAMENTE el mismo estado que las 40 migraciones originales.
+# Equivalence test: the consolidated schema leaves EXACTLY the same state as the 40 original migrations.
 #   Uso: PGURL=postgres://usuario:clave@localhost:5432 bash supabase/tests/verify_schema.sh
-# Nunca apuntar PGURL a un Supabase real: crea y borra bases desechables lp_vfy_<pid>_*.
+# Never point PGURL at a real Supabase: it creates and drops disposable databases lp_vfy_<pid>_*.
 #
-# Crea 4 bases (cada una con el "boot" que simula auth/storage y los roles de Supabase):
-#   A  = boot + las 40 migraciones ORIGINALES (se leen del historial de git, no de archivos del repo) + delta_keys.sql
-#   B  = boot + SOLO el archivo consolidado
-#   AP/BP = lo mismo, pero con los privilegios por defecto abiertos de Supabase (grant all a anon/authenticated/service_role),
-#           para probar que los revokes explícitos del consolidado dejan lo mismo que las migraciones originales.
-# Luego compara (1) pg_dump completo normalizado y (2) consultas al catálogo. Termina con "✓ equivalente" y código 0 solo si todo coincide.
+# Creates 4 databases (each with the "boot" that simulates Supabase's auth/storage and roles):
+#   A  = boot + the 40 ORIGINAL migrations (read from git history, not from repo files) + delta_keys.sql
+#   B  = boot + ONLY the consolidated file
+#   AP/BP = the same, but with Supabase's open default privileges (grant all to anon/authenticated/service_role),
+#           to prove that the consolidated file's explicit revokes leave the same as the original migrations.
+# Then compares (1) the full normalized pg_dump and (2) catalog queries. Ends with "✓ equivalente" and code 0 only if everything matches.
 set -euo pipefail
 
-# ---- rutas (se pueden re-apuntar sin tocar el cuerpo)
+# ---- paths (can be re-pointed without touching the body)
 MIGRACION=${MIGRACION:-supabase/migrations/20261125000500_routero_esquema.sql}
-DELTA=supabase/tests/delta_keys.sql  # cambio de llaves primarias (empresa_id,id) -> (id) + unique (empresa_id,id), aplicado sobre las 40 originales
+DELTA=supabase/tests/delta_keys.sql  # primary key change (empresa_id,id) -> (id) + unique (empresa_id,id), applied on the 40 originals
 DIR_SQL=supabase/tests                 # contiene boot.sql
 DIR_PRUEBAS=supabase/tests             # contiene storage_boot.sql
-# Commit que todavía contiene las 40 migraciones originales (resultado de `git rev-parse test` al consolidar) y su carpeta de entonces.
+# Commit that still contains the 40 original migrations (result of `git rev-parse test` when consolidating) and their folder back then.
 ORIGINAL_COMMIT=f8501228f4bd957181c0efad1c80c5dc7b82e004
 ORIGINAL_DIR=supabase/migrations
 
@@ -34,21 +34,21 @@ psqlq() { psql -v ON_ERROR_STOP=1 -q -X "$@"; }
 cleanup() { for d in $DBS; do psql -q -X "$PGURL/postgres" -c "drop database if exists $d" >/dev/null 2>&1 || true; done; rm -rf "$T"; }
 trap cleanup EXIT
 
-# ---- las 40 originales, del historial de git (nunca de archivos sueltos del repo)
+# ---- the 40 originals, from git history (never from loose repo files)
 mkdir "$T/orig"
 git ls-tree --name-only "$REF" "$ORIGINAL_DIR/" | grep '\.sql$' | sort | while read -r f; do git show "$REF:$f" > "$T/orig/$(basename "$f")"; done
 N=$(ls "$T/orig" | wc -l)
 [ "$N" = 40 ] || { echo "✗ se esperaban 40 migraciones originales en $REF:$ORIGINAL_DIR y hay $N"; exit 1; }
 
-# Roles globales de Supabase (solo se crean si faltan)
+# Supabase global roles (only created if missing)
 for r in anon authenticated service_role; do psqlq "$PGURL/postgres" -c "do \$\$ begin create role $r; exception when duplicate_object then null; end \$\$;"; done
-# Privilegios por defecto "abiertos", como los de un proyecto Supabase nuevo
+# "Open" default privileges, like a new Supabase project's
 cat > "$T/defpriv.sql" <<'SQL'
 alter default privileges grant all on tables to anon, authenticated, service_role;
 alter default privileges grant all on sequences to anon, authenticated, service_role;
 alter default privileges grant execute on functions to anon, authenticated, service_role;
 SQL
-boot() {   # $1 = base, $2 = "abiertos" para los privilegios por defecto de Supabase
+boot() {   # $1 = database, $2 = "abiertos" for Supabase's default privileges
   psqlq "$PGURL/postgres" -c "drop database if exists $1" -c "create database $1"
   grep -v '^create role' "$DIR_SQL/boot.sql" | psqlq "$PGURL/$1" 2>/dev/null
   psqlq "$PGURL/$1" -f "$DIR_PRUEBAS/storage_boot.sql"
@@ -63,14 +63,14 @@ boot "${SUF}_ap" abiertos;  aplicar_originales "${SUF}_ap"
 boot "${SUF}_bp" abiertos;  psqlq "$PGURL/${SUF}_bp" -f "$MIGRACION" >/dev/null
 
 # ---- 1. volcado completo normalizado
-# Normalización mínima, cada punto con su razón:
-#  a) se quitan las líneas \restrict/\unrestrict: pg_dump 16.x les pone una clave aleatoria distinta en cada ejecución.
-#  b) en 4 tablas, columnas que las migraciones originales GENERAN al aplicarlas (now(), gen_random_uuid(), sal aleatoria) valen
-#     distinto en cada aplicación, también entre dos corridas de las propias 40 migraciones: plan_historial(id, fecha),
-#     pagos(actualizado_en), legal_documentos(creado_en), secretos(valor). Se enmascaran (el resto de columnas sí se compara;
-#     que existan, con la forma correcta, se comprueba abajo en el informe de catálogo).
-#  c) las filas de cada bloque COPY se ordenan: el orden físico de un heap no es semántico.
-#  d) dentro de cada bloque ACL se ordenan las líneas GRANT/REVOKE: el orden de los aclitem depende del historial de GRANT/REVOKE, no del estado.
+# Minimal normalization, each point with its reason:
+#  a) the \restrict/\unrestrict lines are removed: pg_dump 16.x gives them a different random key on every run.
+#  b) in 4 tables, columns the original migrations GENERATE when applied (now(), gen_random_uuid(), random salt) have
+#     a different value on every application, even between two runs of the 40 migrations themselves: plan_historial(id, fecha),
+#     pagos(actualizado_en), legal_documentos(creado_en), secretos(valor). They're masked (the rest of the columns are compared;
+#     that they exist, with the right shape, is checked below in the catalog report).
+#  c) the rows of each COPY block are sorted: a heap's physical order isn't semantic.
+#  d) inside each ACL block the GRANT/REVOKE lines are sorted: the order of the aclitems depends on the GRANT/REVOKE history, not on the state.
 cat > "$T/normalizar.js" <<'JS'
 const MASK = { 'routero_private.plan_historial': ['id', 'fecha'], 'routero_private.pagos': ['actualizado_en'],
                'public.legal_documentos': ['creado_en'], 'routero_private.secretos': ['valor'] };
@@ -99,7 +99,7 @@ volcar() { pg_dump --no-owner "$PGURL/$1" | node "$T/normalizar.js" > "$2"; }
 echo "== Volcado completo (todos los esquemas, estructura y datos, con privilegios), normalizado"
 volcar "${SUF}_a" "$T/a.sql"; volcar "${SUF}_b" "$T/b.sql"; volcar "${SUF}_ap" "$T/ap.sql"; volcar "${SUF}_bp" "$T/bp.sql"
 [ "$(wc -l < "$T/a.sql")" -gt 5000 ] || { echo "✗ el volcado de A es sospechosamente corto"; exit 1; }
-igual() {   # $1 $2 = archivos; $3 = mensaje si difieren
+igual() {   # $1 $2 = files; $3 = message if they differ
   if ! cmp -s "$1" "$2"; then diff "$1" "$2" > "$T/dif.txt" || true; cut -c1-220 "$T/dif.txt" | head -40 || true; echo "✗ $3"; exit 1; fi
 }
 igual "$T/a.sql" "$T/b.sql" "el volcado de B difiere del de A"
@@ -107,7 +107,7 @@ echo "✓ pg_dump idéntico: A = B ($(wc -l < "$T/a.sql") líneas)"
 igual "$T/ap.sql" "$T/bp.sql" "el volcado de BP difiere del de AP (privilegios por defecto abiertos)"
 echo "✓ pg_dump idéntico: AP = BP con privilegios por defecto abiertos de Supabase (los revokes explícitos hacen lo mismo que los originales)"
 
-# ---- 2. informe de catálogo (por separado del volcado, para que un hueco del volcado no oculte una diferencia)
+# ---- 2. catalog report (separate from the dump, so a gap in the dump doesn't hide a difference)
 cat > "$T/catalogo.sql" <<'SQL'
 \pset format unaligned
 \pset tuples_only on

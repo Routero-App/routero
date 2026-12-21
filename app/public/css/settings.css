@@ -1,18 +1,18 @@
 /* =====================================================================
-   css/settings.css — Ajustes de diseño del control de calidad.
-   Se carga DESPUÉS de css/app.css: estas reglas ganan a las de app.css.
-   Solo arreglos visuales/responsive (tamaño táctil, desbordes, avisos).
-   Cada bloque dice qué arregla. Lo escribe tests/visual_review.mts →
-   ver docs/archive/2026-11/REVIEW.md (documento histórico).
+   css/settings.css — Design fixes from quality control.
+   Loaded AFTER css/app.css: these rules win over app.css's.
+   Only visual/responsive fixes (touch size, overflow, notices).
+   Each block says what it fixes. Written by tests/visual_review.mts →
+   see docs/archive/2026-11/REVIEW.md (historical document).
    ===================================================================== */
 
-/* 2. Objetivo táctil ≥ 44 px (SPEC §0) en controles que medían 32–42 px. */
+/* 2. Touch target ≥ 44 px (SPEC §0) on controls that measured 32–42 px. */
 .segmentado button {
   min-height: 44px !important;
-} /* Venta|Cotización, $|%, Papel 3″|4″ */
+} /* Sale|Quote, $|%, Paper 3″|4″ */
 .chip input[type="date"] {
   min-height: 44px !important;
-} /* filtros Desde / Hasta (tenían 40 px en línea) */
+} /* From / To filters (they had 40 px inline) */
 .chips-edit .chip-x {
   min-height: 44px;
 }
@@ -20,36 +20,36 @@
   width: 44px;
   height: 44px;
   font-size: 1.125rem;
-} /* la "×" para quitar un tamaño o sabor */
+} /* the "×" to remove a size or flavor */
 .tabla-variantes button[data-a="sugerido"] {
   min-height: 44px !important;
-} /* "Usar precio sugerido" (36 px en línea) */
+} /* "Use suggested price" (36 px inline) */
 a.nombre-fila {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-} /* nombres que son enlace (Pagos, Entregas) */
+} /* names that are links (Payments, Deliveries) */
 .tabla td > a:not(.btn) {
   display: block;
   min-height: 44px;
   padding: 4px 0;
-} /* barras de camión en Inventario › Recursos */
-/* Casillas sueltas (tabla de días por zona, IVA, Soda Tax…): más grandes y fáciles de tocar */
+} /* truck bars in Inventory › Resources */
+/* Loose checkboxes (days-per-zone table, sales tax, Soda Tax…): bigger and easier to tap */
 .casilla input[type="checkbox"],
 .tabla td input[type="checkbox"] {
   width: 30px !important;
   height: 30px !important;
 }
 
-/* 3. Ficha de producto en teléfono: la tabla de presentaciones empujaba toda la
-      página hacia la derecha (un <fieldset> no se encoge por defecto). */
+/* 3. Product record on a phone: the presentations table pushed the whole
+      page to the right (a <fieldset> doesn't shrink by default). */
 fieldset {
   min-width: 0;
 }
 
-/* 4. Tabla de presentaciones: en iPad las columnas se apretaban tanto que no se
-      leía el precio ("Por (") ni las onzas ("1:"). Ahora cada campo tiene un
-      ancho mínimo legible y la tabla se desliza de lado si no cabe. */
+/* 4. Presentations table: on iPad the columns got so tight that the price ("Por (")
+      and the ounces ("1:") couldn't be read. Now each field has a readable
+      minimum width and the table scrolls sideways if it doesn't fit. */
 .tabla-variantes .c-num input {
   min-width: 72px;
 }
@@ -63,8 +63,8 @@ fieldset {
   white-space: nowrap;
 }
 
-/* 5. Aviso de "sabores sugeridos" en la ficha de producto: en teléfono el texto
-      quedaba en una columna de una palabra y el botón "Quitar todos" se salía. */
+/* 5. "Suggested flavors" notice in the product record: on a phone the text
+      ended up in a one-word column and the "Remove all" button overflowed. */
 .aviso-caja {
   flex-wrap: wrap;
 }
@@ -73,8 +73,8 @@ fieldset {
   min-width: 0;
 }
 
-/* ---- Personalización por empresa (js/05-customization.js, Configuración → Personalizar) ---- */
-/* Vista "Cuadrícula con fotos" del Punto de Venta */
+/* ---- Per-company customization (js/05-customization.js, Settings → Customize) ---- */
+/* Point of Sale "Grid with photos" view */
 .lista-cuadricula {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -104,7 +104,7 @@ fieldset {
   font-size: 0.875rem;
   line-height: 1.25;
 }
-/* Vista "Por categorías": encabezado de cada categoría dentro de la lista */
+/* "By category" view: header of each category inside the list */
 .lista-cat-titulo {
   position: sticky;
   top: 0;
@@ -118,7 +118,7 @@ fieldset {
   background: var(--fondo);
   border-bottom: 1px solid var(--borde);
 }
-/* Editor de Personalizar */
+/* Customize editor */
 .pers-grupo {
   border: 1px solid var(--borde-suave);
   background: var(--sup-2);
@@ -163,7 +163,7 @@ fieldset {
   --fuente: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
 }
 
-/* Tema oscuro (Aspecto → Tema): cambia las variables y los pocos fondos claros escritos a mano */
+/* Dark theme (Look → Theme): changes the variables and the few light backgrounds written by hand */
 /* prettier-ignore */
 :root[data-tema="oscuro"] {
   --fondo: #0B1118; --sup: #141C25; --sup-2: #19222E; --sup-sutil: #101720; --borde: rgb(170 203 245 / 0.12); --borde-suave: rgb(170 203 245 / 0.06);
@@ -255,7 +255,7 @@ fieldset {
   opacity: 1;
 }
 
-/* Personalizar: los cinco apartados caben en un teléfono (pasan a otra línea en vez de ensanchar la pantalla) */
+/* Customize: the five sections fit on a phone (they wrap instead of widening the screen) */
 .segmentado.pz-apartados {
   display: flex;
   flex-wrap: wrap;
@@ -266,7 +266,7 @@ fieldset {
   padding: 0 12px;
 }
 
-/* Reportes (js/30-reports.js): filtros, cifras, gráfica de barras en SVG y tablas que se deslizan de lado */
+/* Reports (js/30-reports.js): filters, figures, SVG bar chart and tables that scroll sideways */
 .rep-fila {
   align-items: flex-end;
   gap: 16px;
@@ -308,7 +308,7 @@ fieldset {
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
-} /* el título visible es el h2 del bloque */
+} /* the visible title is the block's h2 */
 .rep-tabla tbody tr:last-child th,
 .rep-tabla tfoot th {
   border-bottom: 0;

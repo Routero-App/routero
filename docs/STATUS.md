@@ -278,23 +278,17 @@ whenever something is installed.
 10. ~~Search Console~~: Matías verified the domain on Dec 20 (TXT record in Cloudflare; don't delete it). Sitemap submitted and
     accepted the same day (Google discovered 40 pages). P19 waits for 4 to 6 weeks of data (until the end of January 2027).
 11. ~~Slashed zero~~: done on Dec 20 (Routero Mono, see S4 point 7).
-12. **Production on Free pauses after 7 days of low activity** (batch 2, B1). Option: move the organization to Pro (US$25/month,
-    no pausing, 250 GB egress, spend cap on by default). If you do: Supabase → organization → Billing → Pro, and **leave the
-    Spend Cap on**. While it stays on Free no bill is possible; the risk is the app switching off.
-    Alerts only you can set: Supabase → organization → Usage (check egress and database once a week; Free sends no spend alert
-    because there is no spend). Gmail's daily sending cap would stop sign-up emails; see item 13 (b).
-13. **Email** (batch 2, B2). (a) Now, in Cloudflare → DNS for `routerodispatch.com`: first check whether a TXT already exists at
-    `_dmarc` and whether any SPF/DKIM records exist (if a provider is already set up there, tell Claude before changing anything).
-    If nothing sends from the domain, create TXT name `_dmarc`, value `v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s`.
-    (b) Later, before sign-ups grow: pick a sending provider for Auth mail (free tiers exist, e.g. Resend; check prices the day
-    you choose), verify `mail.routerodispatch.com` there, add its SPF/DKIM records in Cloudflare as "DNS only", and relax
-    DMARC to `p=none` with a report address for 2–4 weeks before tightening again. Claude can fill the Supabase SMTP fields and
-    run the delivery test once you say go.
-14. **Sign in with Google or Apple** (batch 2, B3): today only email and password. Real cost if you want it: Google is free but
-    asks for a verified consent screen; Apple needs the Apple Developer account (US$99/year, which iOS needs anyway) and, if the
-    iPhone app offers Google, the store also requires Apple. Linking to an existing email account, recovery when someone loses
-    Google access, the legal texts and the return links in the native app all have to be handled. One work session plus tests.
-    Recommendation: not now; revisit when a customer asks.
+12. **Supabase Pro: not yet** (Matías, Dec 21: "aún no"). Production stays on Free: no bill is possible, but it pauses after 7
+    days of low activity (resume: Supabase → project → Resume project, data intact). Revisit before the first paying customer.
+    Only Matías: once a week, Supabase → organization → Usage (egress and database).
+13. **Email: Gmail stays** (Matías, Dec 21: "Gmail me parece que está bien"). Auth mail keeps going through
+    `routero.support@gmail.com`; no `mail.`/`news.` subdomains. Still open, only Matías, in Cloudflare → DNS for
+    `routerodispatch.com`: check whether a TXT exists at `_dmarc`; if not and nothing sends from the domain, create TXT `_dmarc` =
+    `v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s` (stops spoofing of the domain; Gmail mail is not affected). If Gmail's daily
+    sending cap starts stopping sign-up emails, this decision comes back.
+14. **Google / Apple sign-in: with the mobile app** (Matías, Dec 21: "eso lo haremos cuando tengamos la app movil"). Not before.
+    Cost notes for that day: Apple Developer account (US$99/year, needed for iOS anyway); if the iPhone app offers Google, the
+    store also requires Apple; account linking, recovery, legal texts and native return links. About one session plus tests.
 
 ## Discarded and why
 

@@ -10,19 +10,19 @@
    Uso: node herramientas/sql-activar-legales.js */
 const fs = require("fs"),
   path = require("path");
-const raiz = path.join(__dirname, "..");
-const generar = require("./generar-legales.js");
+const root = path.join(__dirname, "..");
+const generate = require("./generar-legales.js");
 
-const datos = generar();
-const c = datos.config;
+const data = generate();
+const c = data.config;
 if (!c.publicado) {
   console.error("legal/config.json no está publicado: no hay documentos finales que activar.");
   process.exit(1);
 }
 const TAG = "$routero_legal$";
 const lit = (s) => "'" + String(s).replace(/'/g, "''") + "'";
-const filas = Object.keys(datos.documentos).map(function (k) {
-  const d = datos.documentos[k];
+const rows = Object.keys(data.documentos).map(function (k) {
+  const d = data.documentos[k];
   if (d.texto.indexOf(TAG) >= 0) throw new Error("El texto de " + k + " contiene " + TAG);
   return (
     "insert into public.legal_documentos(id,tipo,version,contenido,sha256,borrador) values (" +
@@ -40,7 +40,7 @@ const filas = Object.keys(datos.documentos).map(function (k) {
     ",false)\n  on conflict (id) do nothing;"
   );
 });
-const id = (k) => lit(datos.documentos[k].id);
+const id = (k) => lit(data.documentos[k].id);
 const sql =
   "-- Generado con node herramientas/sql-activar-legales.js (versión " +
   c.version +
@@ -49,7 +49,7 @@ const sql =
   ").\n" +
   "-- Correr una vez en el SQL Editor de Supabase (proyecto routero-pruebas). No editar a mano: las huellas deben coincidir con la app.\n" +
   "begin;\n" +
-  filas.join("\n") +
+  rows.join("\n") +
   "\n" +
   "-- Comprobación: la huella guardada debe coincidir con el texto (el trigger también lo valida).\n" +
   "do $$ begin if exists (select 1 from public.legal_documentos where version = " +
@@ -68,7 +68,7 @@ const sql =
   "select id, tipo, sha256 from public.legal_documentos where version = " +
   lit(c.version) +
   " order by tipo;\n";
-fs.writeFileSync(path.join(raiz, "legal", "activar-legales.sql"), sql);
+fs.writeFileSync(path.join(root, "legal", "activar-legales.sql"), sql);
 console.log(
-  "✓ legal/activar-legales.sql (" + Object.keys(datos.documentos).length + " documentos, versión " + c.version + ")"
+  "✓ legal/activar-legales.sql (" + Object.keys(data.documentos).length + " documentos, versión " + c.version + ")"
 );

@@ -10,45 +10,45 @@ var assert = require("node:assert/strict"),
   fs = require("node:fs"),
   path = require("node:path"),
   crypto = require("node:crypto");
-var RAIZ = path.join(__dirname, "..");
-var EMP = "e0000000-0000-4000-8000-000000000001",
+var ROOT = path.join(__dirname, "..");
+var COMPANY = "e0000000-0000-4000-8000-000000000001",
   OTRA = "e0000000-0000-4000-8000-000000000002",
   LID = "c0000000-0000-4000-8000-000000000001";
-var REF = "storage:" + EMP + "/logo/" + LID + ".png";
+var REF = "storage:" + COMPANY + "/logo/" + LID + ".png";
 var PNG_B64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 var PNG = "data:image/png;base64," + PNG_B64;
-function leer(f) {
-  return fs.readFileSync(path.join(RAIZ, f), "utf8");
+function read(f) {
+  return fs.readFileSync(path.join(ROOT, f), "utf8");
 }
-function pngBlob(tam) {
+function pngBlob(size) {
   var b = Buffer.from(PNG_B64, "base64");
-  if (tam) b = Buffer.concat([b, Buffer.alloc(tam)]);
+  if (size) b = Buffer.concat([b, Buffer.alloc(size)]);
   return new Blob([b], { type: "image/png" });
 }
 
-function mundo(permisos) {
+function mundo(permissions) {
   var m = {
-    sesion: { empresaId: EMP, usuarioId: "u1" },
+    sesion: { empresaId: COMPANY, usuarioId: "u1" },
     archivos: new Map(),
     subidas: [],
     descargas: 0,
-    puede: permisos !== false,
+    puede: permissions !== false,
   };
-  var cliente = {
+  var customer = {
     storage: {
       from: function (b) {
         assert.equal(b, "routero-fotos", "el logo va al mismo bucket privado que las fotos");
         return {
-          upload: async function (ruta, blob, opts) {
+          upload: async function (route, blob, opts) {
             assert.equal(opts.upsert, false);
-            m.subidas.push(ruta);
-            m.archivos.set(ruta, blob);
-            return { data: { path: ruta } };
+            m.subidas.push(route);
+            m.archivos.set(route, blob);
+            return { data: { path: route } };
           },
-          download: async function (ruta) {
+          download: async function (route) {
             m.descargas++;
-            if (!m.archivos.has(ruta)) return { error: new Error("sin archivo") };
-            return { data: m.archivos.get(ruta) };
+            if (!m.archivos.has(route)) return { error: new Error("sin archivo") };
+            return { data: m.archivos.get(route) };
           },
         };
       },
@@ -93,7 +93,7 @@ function mundo(permisos) {
         return m.sesion;
       },
       cliente: function () {
-        return cliente;
+        return customer;
       },
     },
     syncEntidad: {
@@ -108,18 +108,18 @@ function mundo(permisos) {
     },
   });
   ["02-util.js", "07-fotos.js", "08-fotos-storage.js", "recibo.js"].forEach(function (f) {
-    vm.runInContext(leer("public/js/" + f), ctx, { filename: f });
+    vm.runInContext(read("public/js/" + f), ctx, { filename: f });
   });
   m.ctx = ctx;
   m.F = ctx.LP.fotosStorage;
   return m;
 }
 
-var cola = [],
+var queue = [],
   ok = 0,
-  mal = 0;
+  bad = 0;
 function prueba(n, f) {
-  cola.push([n, f]);
+  queue.push([n, f]);
 }
 
 prueba(
@@ -140,7 +140,7 @@ prueba(
       REF.replace("/logo/", "/../"),
       REF + "?token=x",
       REF.replace(LID, "nombre-libre"),
-      "storage:" + EMP + "/productos/" + LID + "/" + LID + ".png",
+      "storage:" + COMPANY + "/productos/" + LID + "/" + LID + ".png",
     ].forEach(function (v) {
       assert.equal(F.esReferenciaLogo(v), false, String(v));
     });
@@ -156,14 +156,14 @@ prueba(
     var ref = await m.F.subirLogo(pngBlob());
     assert(m.F.esReferenciaLogo(ref), ref);
     assert.equal(m.subidas.length, 1);
-    assert(m.subidas[0].startsWith(EMP + "/logo/") && m.subidas[0].endsWith(".png"), m.subidas[0]);
+    assert(m.subidas[0].startsWith(COMPANY + "/logo/") && m.subidas[0].endsWith(".png"), m.subidas[0]);
     assert.equal(ref, "storage:" + m.subidas[0]);
     assert.equal(ref.includes("base64"), false);
     assert.equal(m.F.logoEnMemoria(ref), PNG);
     assert.equal(await m.F.cargarLogo(ref), PNG);
     assert.equal(m.descargas, 0, "la copia en memoria sirve sin volver a descargar");
-    var otra = await m.F.subirLogo(pngBlob());
-    assert.notEqual(otra, ref, "cada logo tiene su propia ruta (no se sobrescribe)");
+    var other = await m.F.subirLogo(pngBlob());
+    assert.notEqual(other, ref, "cada logo tiene su propia ruta (no se sobrescribe)");
   }
 );
 
@@ -190,7 +190,7 @@ prueba(
   "cargarLogo: descarga autenticada una sola vez, en memoria; otra empresa, otro usuario y los bytes viejos no pasan",
   async function () {
     var m = mundo();
-    m.archivos.set(EMP + "/logo/" + LID + ".png", pngBlob());
+    m.archivos.set(COMPANY + "/logo/" + LID + ".png", pngBlob());
     var a = m.F.cargarLogo(REF),
       b = m.F.cargarLogo(REF);
     assert.equal(await a, PNG);
@@ -204,12 +204,12 @@ prueba(
     assert.equal(await m.F.cargarLogo("https://x.test/l.png"), "");
     assert.equal(m.descargas, 1);
     // la referencia de otra empresa no se pide
-    assert.equal(await m.F.cargarLogo(REF.replace(EMP, OTRA)), "");
+    assert.equal(await m.F.cargarLogo(REF.replace(COMPANY, OTRA)), "");
     assert.equal(m.descargas, 1);
     // otra empresa en el dispositivo: la copia no se comparte
     m.sesion = { empresaId: OTRA, usuarioId: "u1" };
     assert.equal(m.F.logoEnMemoria(REF), "");
-    m.sesion = { empresaId: EMP, usuarioId: "u2" };
+    m.sesion = { empresaId: COMPANY, usuarioId: "u2" };
     assert.equal(m.F.logoEnMemoria(REF), "", "otro usuario no ve la copia de u1");
     assert.equal(await m.F.cargarLogo(REF), PNG);
     assert.equal(m.descargas, 2);
@@ -225,7 +225,7 @@ prueba(
   async function () {
     var m = mundo();
     var R = m.ctx.LP.recibo;
-    var venta = {
+    var sale = {
       id: "v1",
       tipo: "venta",
       ticket: 1,
@@ -236,30 +236,30 @@ prueba(
       total: 100,
       estado: "abierta",
     };
-    function imagenes(marca) {
+    function images(brand) {
       var cfg = {
         empresa: { nombre: "Empresa" },
         impresion: { papel: "3", columnas: { 3: 42 }, puntos: { 3: 576 } },
-        marca: marca,
+        marca: brand,
       };
-      return R.lineasVenta(venta, { config: cfg, pagos: [], pagado: 0, saldo: 100, cols: 42 }).filter(function (l) {
+      return R.lineasVenta(sale, { config: cfg, pagos: [], pagado: 0, saldo: 100, cols: 42 }).filter(function (l) {
         return l.tipo === "imagen" && l.etiqueta === "[logo]";
       });
     }
-    assert.equal(imagenes({ logo: REF, logoEnRecibo: true }).length, 0, "aún no se descargó: no se inventa nada");
-    m.archivos.set(EMP + "/logo/" + LID + ".png", pngBlob());
+    assert.equal(images({ logo: REF, logoEnRecibo: true }).length, 0, "aún no se descargó: no se inventa nada");
+    m.archivos.set(COMPANY + "/logo/" + LID + ".png", pngBlob());
     await m.F.cargarLogo(REF);
-    var l = imagenes({ logo: REF, logoEnRecibo: true });
+    var l = images({ logo: REF, logoEnRecibo: true });
     assert.equal(l.length, 1);
     assert.equal(l[0].src, PNG);
-    assert.equal(imagenes({ logo: REF, logoEnRecibo: false }).length, 0);
-    assert.equal(imagenes({ logo: "", logoEnRecibo: true }).length, 0);
-    assert.equal(imagenes({ logo: PNG, logoEnRecibo: true }).length, 0, "un logo en bytes ya no se imprime");
-    assert.equal(imagenes({ logo: REF.replace(EMP, OTRA), logoEnRecibo: true }).length, 0);
+    assert.equal(images({ logo: REF, logoEnRecibo: false }).length, 0);
+    assert.equal(images({ logo: "", logoEnRecibo: true }).length, 0);
+    assert.equal(images({ logo: PNG, logoEnRecibo: true }).length, 0, "un logo en bytes ya no se imprime");
+    assert.equal(images({ logo: REF.replace(COMPANY, OTRA), logoEnRecibo: true }).length, 0);
   }
 );
 
-function almacen() {
+function store() {
   var ctx = {
     console: console,
     setTimeout: setTimeout,
@@ -274,68 +274,68 @@ function almacen() {
   require("./ayuda_i18n").preparar(ctx);
   ctx.LP_SIN_ASISTENTE = true;
   ["public/js/02-util.js", "pruebas/datos-prueba/00-datos-semilla.js", "public/js/01-almacen.js"].forEach(function (f) {
-    vm.runInContext(leer(f), ctx, { filename: f });
+    vm.runInContext(read(f), ctx, { filename: f });
   });
   return ctx.LP;
 }
 prueba(
   "Almacén: config.marca.logo solo conserva una referencia de Storage; bytes, enlaces y rutas ajenas se descartan",
   async function () {
-    var casos = [
+    var cases = [
       [REF, REF, true],
       [PNG, "", false],
       ["https://x.test/logo.png", "", false],
       [REF.replace(".png", ".svg"), "", false],
-      ["storage:" + EMP + "/productos/" + LID + "/" + LID + ".png", "", false],
+      ["storage:" + COMPANY + "/productos/" + LID + "/" + LID + ".png", "", false],
       [42, "", false],
       [{ a: 1 }, "", false],
       ["", "", false],
     ];
-    for (var i = 0; i < casos.length; i++) {
-      var LP = almacen();
+    for (var i = 0; i < cases.length; i++) {
+      var LP = store();
       await LP.datos.iniciar();
       var c = JSON.parse(JSON.stringify(LP.datos.config()));
-      c.marca.logo = casos[i][0];
+      c.marca.logo = cases[i][0];
       c.marca.logoEnRecibo = true;
       LP.datos.importarTodo({ datos: { config: c, clientes: [], productos: [], ventas: [] } }, "reemplazar");
       var m = LP.datos.config().marca;
-      assert.equal(m.logo, casos[i][1], "caso " + i);
-      assert.equal(m.logoEnRecibo, casos[i][2], "caso " + i + " logoEnRecibo");
+      assert.equal(m.logo, cases[i][1], "caso " + i);
+      assert.equal(m.logoEnRecibo, cases[i][2], "caso " + i + " logoEnRecibo");
     }
   }
 );
 
 prueba("Sin camino viejo: ninguna pantalla ni módulo acepta un logo en bytes ni conserva dataURL de logo", function () {
-  var marca = leer("public/js/05-marca.js");
-  assert.equal(/data:image/.test(marca), false, "05-marca.js ya no mira data:image");
-  assert.equal(/toDataURL|readAsDataURL|bytesDataURL/.test(marca), false, "05-marca.js no produce dataURL");
-  var recibo = leer("public/js/recibo.js");
-  assert.equal(/mk\.logo\.indexOf|typeof mk\.logo/.test(recibo), false);
-  assert(/logoEnMemoria\(mk\.logo\)/.test(recibo));
+  var brand = read("public/js/05-marca.js");
+  assert.equal(/data:image/.test(brand), false, "05-marca.js ya no mira data:image");
+  assert.equal(/toDataURL|readAsDataURL|bytesDataURL/.test(brand), false, "05-marca.js no produce dataURL");
+  var receipt = read("public/js/recibo.js");
+  assert.equal(/mk\.logo\.indexOf|typeof mk\.logo/.test(receipt), false);
+  assert(/logoEnMemoria\(mk\.logo\)/.test(receipt));
   ["public/js/14-asistente.js", "public/js/28-config.js"].forEach(function (f) {
-    var s = leer(f);
+    var s = read(f);
     assert(/subirLogoElegido\(/.test(s), f + " sube el logo y guarda la referencia");
     assert.equal(/reducirLogo\(/.test(s), false, f + " ya no guarda el resultado de reducirLogo");
     assert(/pintarLogo\(/.test(s), f + " pinta con LP.marca.pintarLogo (DOM)");
     assert.equal(/<img src="' \+\s*esc\((est\.)?logo\)/.test(s), false, f + " ya no arma el logo como HTML");
   });
-  var pers = leer("public/js/28-personalizar.js");
+  var pers = read("public/js/28-personalizar.js");
   assert(/esReferenciaLogo\(m\.logo\)/.test(pers), "personalizar solo cuenta como logo una referencia");
-  var fs8 = leer("public/js/08-fotos-storage.js");
+  var fs8 = read("public/js/08-fotos-storage.js");
   assert.equal(/data:image\/(png|jpeg);base64,\//.test(fs8), false);
 });
 
 (async function () {
-  for (var i = 0; i < cola.length; i++) {
+  for (var i = 0; i < queue.length; i++) {
     try {
-      await cola[i][1]();
+      await queue[i][1]();
       ok++;
-      console.log("✓ " + cola[i][0]);
+      console.log("✓ " + queue[i][0]);
     } catch (e) {
-      mal++;
-      console.log("✗ " + cola[i][0] + "\n    → " + (e && e.stack ? e.stack : e));
+      bad++;
+      console.log("✗ " + queue[i][0] + "\n    → " + (e && e.stack ? e.stack : e));
     }
   }
-  console.log("\n" + ok + " ✓   " + mal + " ✗");
-  process.exit(mal ? 1 : 0);
+  console.log("\n" + ok + " ✓   " + bad + " ✗");
+  process.exit(bad ? 1 : 0);
 })();

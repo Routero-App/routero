@@ -33,8 +33,8 @@ export const INIT =
   " Object.defineProperty(window.LP, 'semilla', { configurable: true, enumerable: true, get: function () { return S; }, set: function () {} });" +
   " })();\n";
 
-export function fotoPrivada(ruta: string): string | null {
-  const m = /(?:^|\/)datos-empresas\/la-popular\/fotos\/([A-Za-z0-9._-]+)$/.exec(ruta.split("?")[0].split("#")[0]);
+export function fotoPrivada(route: string): string | null {
+  const m = /(?:^|\/)datos-empresas\/la-popular\/fotos\/([A-Za-z0-9._-]+)$/.exec(route.split("?")[0].split("#")[0]);
   if (!m) return null;
   const f = path.join(FOTOS, m[1]);
   return fs.existsSync(f) && fs.statSync(f).isFile() ? f : null;

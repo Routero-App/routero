@@ -4,25 +4,25 @@
 var LP = (window.LP = window.LP || {});
 LP.facturacionUI = (function () {
   "use strict";
-  var activo = null,
+  var active = null,
     esc = LP.util.esc,
-    soporte = "routero.support@gmail.com";
+    support = "routero.support@gmail.com";
   function t(k, p) {
     return LP.t("bill." + k, p);
   }
-  function sesion() {
+  function session() {
     return LP.login && LP.login.sesion();
   }
-  function identidad(s) {
+  function identity(s) {
     return s ? s.usuarioId + "/" + s.empresaId : "";
   }
-  function nativo() {
+  function native() {
     return !!(LP.nativo && LP.nativo.activo);
   }
-  function centavos(n) {
+  function cents(n) {
     return Number.isSafeInteger(n) && n >= 0 && n <= 100000000;
   }
-  function catalogo(d) {
+  function catalog(d) {
     if (!d || !Array.isArray(d.planes) || d.planes.length > 50 || !d.actual) throw new Error(t("unavailable"));
     var ids = {};
     return d.planes.map(function (p) {
@@ -34,13 +34,13 @@ LP.facturacionUI = (function () {
         typeof p.nombre !== "string" ||
         p.nombre.length > 80 ||
         !/^[A-Z]{3}$/.test(p.moneda) ||
-        !centavos(p.mensual_centavos) ||
-        !centavos(p.alta_centavos) ||
-        (p.asistencia_centavos !== null && !centavos(p.asistencia_centavos)) ||
+        !cents(p.mensual_centavos) ||
+        !cents(p.alta_centavos) ||
+        (p.asistencia_centavos !== null && !cents(p.asistencia_centavos)) ||
         (p.usuarios !== null && (!Number.isSafeInteger(p.usuarios) || p.usuarios < 1)) ||
         !Array.isArray(p.modulos) ||
-        (p.anual_centavos != null && !centavos(p.anual_centavos)) ||
-        (p.persona_extra_centavos != null && !centavos(p.persona_extra_centavos))
+        (p.anual_centavos != null && !cents(p.anual_centavos)) ||
+        (p.persona_extra_centavos != null && !cents(p.persona_extra_centavos))
       )
         throw new Error(t("unavailable"));
       ids[p.id] = true;
@@ -64,68 +64,63 @@ LP.facturacionUI = (function () {
       };
     });
   }
-  function totales(p, asistencia) {
-    if (
-      !p ||
-      !centavos(p.mensual_centavos) ||
-      !centavos(p.alta_centavos) ||
-      (asistencia && !centavos(p.asistencia_centavos))
-    )
+  function totals(p, assistance) {
+    if (!p || !cents(p.mensual_centavos) || !cents(p.alta_centavos) || (assistance && !cents(p.asistencia_centavos)))
       throw new Error(t("unavailable"));
     return {
       mensual: p.mensual_centavos,
       alta: p.alta_centavos,
-      asistencia: asistencia ? p.asistencia_centavos : 0,
-      antesImpuestos: p.mensual_centavos + p.alta_centavos + (asistencia ? p.asistencia_centavos : 0),
+      asistencia: assistance ? p.asistencia_centavos : 0,
+      antesImpuestos: p.mensual_centavos + p.alta_centavos + (assistance ? p.asistencia_centavos : 0),
     };
   }
   /** Live checkout: recurring price for the chosen cycle (yearly only when the plan has it). */
-  function totalesCiclo(p, asistencia, ciclo) {
-    var anual = ciclo === "anual" && centavos(p.anual_centavos),
-      base = totales(p, asistencia),
-      rec = anual ? p.anual_centavos : p.mensual_centavos;
+  function cycleTotals(p, assistance, cycle) {
+    var yearly = cycle === "anual" && cents(p.anual_centavos),
+      base = totals(p, assistance),
+      rec = yearly ? p.anual_centavos : p.mensual_centavos;
     return {
       recurrente: rec,
-      anual: anual,
+      anual: yearly,
       alta: base.alta,
       asistencia: base.asistencia,
       antesImpuestos: rec + base.alta + base.asistencia,
     };
   }
   /** Whole amounts without cents ($99, $1,190), others with them ($15.50). */
-  function dinero(n, moneda) {
+  function money(n, currency) {
     var d = n % 100 === 0 ? 0 : 2;
     return new Intl.NumberFormat(LP.i18n.idioma(), {
       style: "currency",
-      currency: moneda,
+      currency: currency,
       minimumFractionDigits: d,
       maximumFractionDigits: d,
     }).format(n / 100);
   }
-  function nombre(p) {
+  function name(p) {
     return LP.t.tiene("bill.plan." + p.id) ? LP.t("bill.plan." + p.id) : p.nombre;
   }
-  function misma(a) {
+  function same(a) {
     return (
-      activo === a && a.el.isConnected && identidad(sesion()) === a.actor && LP.permisos.puede("ver:plan") && !nativo()
+      active === a && a.el.isConnected && identity(session()) === a.actor && LP.permisos.puede("ver:plan") && !native()
     );
   }
-  function cerrar() {
-    var a = activo;
-    activo = null;
+  function close() {
+    var a = active;
+    active = null;
     if (!a) return;
     a.revision++;
     if (a.auth) a.auth.unsubscribe();
     a.el.innerHTML = "";
   }
-  function campo(id, clave, placeholder, extra) {
+  function field(id, key, placeholder, extra) {
     return (
       '<div class="campo' +
       (extra ? " fact-wide" : "") +
       '"><label for="' +
       id +
       '">' +
-      esc(t(clave)) +
+      esc(t(key)) +
       "</label>" +
       '<input disabled id="' +
       id +
@@ -134,23 +129,23 @@ LP.facturacionUI = (function () {
       '" autocomplete="off"></div>'
     );
   }
-  function funciones(p) {
-    var claves = ["core"];
+  function fns(p) {
+    var keys = ["core"];
     [
       ["inventario", "stock"],
       ["cobros", "collections"],
       ["entregas", "deliveries"],
       ["impresion", "receipts"],
     ].forEach(function (m) {
-      if (p.modulos.indexOf(m[0]) >= 0) claves.push(m[1]);
+      if (p.modulos.indexOf(m[0]) >= 0) keys.push(m[1]);
     });
-    return claves
+    return keys
       .map(function (k) {
         return "<li>" + esc(t("feature." + k)) + "</li>";
       })
       .join("");
   }
-  function tarjeta(p, a) {
+  function card(p, a) {
     return (
       '<label class="fact-plan" data-fact-card="' +
       esc(p.id) +
@@ -161,17 +156,17 @@ LP.facturacionUI = (function () {
       ">" +
       (p.id === "distribucion" ? '<span class="fact-tag">' + esc(t("recommended")) + "</span>" : "") +
       "<strong>" +
-      esc(nombre(p)) +
+      esc(name(p)) +
       "</strong>" +
       (p.propio ? '<span class="fact-tag">' + esc(t("yourPrice")) + "</span>" : "") +
-      (a.pagos && a.ciclo === "anual" && centavos(p.anual_centavos)
+      (a.pagos && a.ciclo === "anual" && cents(p.anual_centavos)
         ? '<span class="fact-price"><b>' +
-          esc(dinero(p.anual_centavos, p.moneda)) +
+          esc(money(p.anual_centavos, p.moneda)) +
           "</b><small>" +
           esc(t("perYear")) +
           "</small></span>"
         : '<span class="fact-price"><b>' +
-          esc(dinero(p.mensual_centavos, p.moneda)) +
+          esc(money(p.mensual_centavos, p.moneda)) +
           "</b><small>" +
           esc(t("perMonth")) +
           "</small></span>") +
@@ -180,22 +175,22 @@ LP.facturacionUI = (function () {
       "</span>" +
       (p.id === a.actual.plan_id ? '<span class="fact-current sub">' + esc(t("current")) + "</span>" : "") +
       "<ul>" +
-      funciones(p) +
+      fns(p) +
       "</ul></label>"
     );
   }
-  function linea(k, v) {
+  function line(k, v) {
     return '<div class="fact-line"><dt>' + esc(k) + "</dt><dd>" + esc(v) + "</dd></div>";
   }
-  function elegido(a) {
+  function chosen(a) {
     return a.planes.filter(function (p) {
       return p.id === a.plan;
     })[0];
   }
-  function resumen(a) {
-    if (!misma(a)) return;
-    var p = elegido(a),
-      total = totales(p, a.asistencia),
+  function summary(a) {
+    if (!same(a)) return;
+    var p = chosen(a),
+      total = totals(p, a.asistencia),
       m = p.moneda;
     a.el.querySelectorAll("[data-fact-card]").forEach(function (el) {
       el.classList.toggle("fact-selected", el.getAttribute("data-fact-card") === a.plan);
@@ -204,18 +199,18 @@ LP.facturacionUI = (function () {
       "<h2>" +
       esc(t("summary")) +
       "</h2><p><strong>" +
-      esc(nombre(p)) +
+      esc(name(p)) +
       "</strong></p><dl>" +
-      linea(t("monthly"), dinero(total.mensual, m)) +
-      (total.alta ? linea(t("activation"), dinero(total.alta, m)) : "") +
-      linea(t("assisted"), a.asistencia ? dinero(total.asistencia, m) : t("notSelected")) +
-      linea(t("beforeTax"), dinero(total.antesImpuestos, m)) +
-      linea(t("tax"), t("taxLater")) +
+      line(t("monthly"), money(total.mensual, m)) +
+      (total.alta ? line(t("activation"), money(total.alta, m)) : "") +
+      line(t("assisted"), a.asistencia ? money(total.asistencia, m) : t("notSelected")) +
+      line(t("beforeTax"), money(total.antesImpuestos, m)) +
+      line(t("tax"), t("taxLater")) +
       "</dl>" +
       '<div class="fact-repeat"><span>' +
       esc(t("recurring")) +
       "</span><strong>" +
-      esc(dinero(total.mensual, m)) +
+      esc(money(total.mensual, m)) +
       "</strong> " +
       esc(t("perMonth")) +
       "</div>" +
@@ -243,35 +238,35 @@ LP.facturacionUI = (function () {
       esc(t("noCharge")) +
       "</p>";
     a.el.querySelector("#fact-review").onclick = function () {
-      revisar(a);
+      review(a);
     };
   }
-  function revisar(a) {
-    if (!misma(a)) return cerrar();
-    var p = elegido(a),
-      total = totales(p, a.asistencia);
+  function review(a) {
+    if (!same(a)) return close();
+    var p = chosen(a),
+      total = totals(p, a.asistencia);
     LP.ui.modal({
       titulo: t("reviewTitle"),
       html:
         "<p>" +
         esc(t("reviewIntro")) +
         "</p><dl>" +
-        linea(t("selectedPlan"), nombre(p)) +
-        linea(t("beforeTax"), dinero(total.antesImpuestos, p.moneda)) +
-        linea(t("recurring"), dinero(total.mensual, p.moneda) + " " + t("perMonth")) +
+        line(t("selectedPlan"), name(p)) +
+        line(t("beforeTax"), money(total.antesImpuestos, p.moneda)) +
+        line(t("recurring"), money(total.mensual, p.moneda) + " " + t("perMonth")) +
         '</dl><p class="sub">' +
         esc(t("unchanged")) +
         "</p>",
       botones: [{ texto: t("backPreview") }],
     });
   }
-  function consentimientos(a) {
-    var enlace = function (href, k) {
+  function consents(a) {
+    var link = function (href, k) {
       return ' <a href="' + href + '" target="_blank" rel="noopener">' + esc(t(k)) + "</a>";
     };
     return [
-      ["terminos", esc(t("termsPrefix")) + enlace("legal/terminos.html", "terms")],
-      ["privacidad", esc(t("privacyPrefix")) + enlace("legal/privacidad.html", "privacy")],
+      ["terminos", esc(t("termsPrefix")) + link("legal/terminos.html", "terms")],
+      ["privacidad", esc(t("privacyPrefix")) + link("legal/privacidad.html", "privacy")],
       ["recurrente", esc(t(a.ciclo === "anual" ? "recurringConsentYear" : "recurringConsentLive"))],
     ]
       .map(function (c) {
@@ -287,8 +282,8 @@ LP.facturacionUI = (function () {
       })
       .join("");
   }
-  function listo(a) {
-    var p = elegido(a);
+  function ready(a) {
+    var p = chosen(a);
     return (
       !!p &&
       (a.ciclo === "anual" ? p.en_linea_anual : p.en_linea) &&
@@ -299,18 +294,18 @@ LP.facturacionUI = (function () {
     );
   }
   /** The server-checked new-customer offer applies only to its plan on the monthly cycle and when that plan can be paid online. */
-  function ofertaAplica(a) {
+  function offerApplies(a) {
     var o = a.oferta,
-      p = elegido(a);
+      p = chosen(a);
     return !!(o && p && p.id === o.plan_id && a.ciclo === "mensual" && p.en_linea);
   }
-  function ofertaHtml(a, p) {
+  function offerHtml(a, p) {
     var o = a.oferta,
       v = {
-        total: dinero(o.monto_centavos, p.moneda),
-        perMonth: dinero(Math.round(o.monto_centavos / (o.meses || 1)), p.moneda),
+        total: money(o.monto_centavos, p.moneda),
+        perMonth: money(Math.round(o.monto_centavos / (o.meses || 1)), p.moneda),
         months: o.meses,
-        monthly: dinero(p.mensual_centavos, p.moneda),
+        monthly: money(p.mensual_centavos, p.moneda),
       };
     return (
       '<div class="fact-offer"><label><input type="checkbox" id="fact-offer"' +
@@ -322,14 +317,14 @@ LP.facturacionUI = (function () {
       "</p></div>"
     );
   }
-  function resumenCompra(a) {
-    if (!misma(a)) return;
-    var p = elegido(a),
-      total = totalesCiclo(p, a.asistencia, a.ciclo),
+  function purchaseSummary(a) {
+    if (!same(a)) return;
+    var p = chosen(a),
+      total = cycleTotals(p, a.asistencia, a.ciclo),
       m = p.moneda,
-      enLinea = a.ciclo === "anual" ? p.en_linea_anual : p.en_linea;
-    var oferta = ofertaAplica(a),
-      conOferta = oferta && a.usarOferta;
+      online = a.ciclo === "anual" ? p.en_linea_anual : p.en_linea;
+    var offer = offerApplies(a),
+      withOffer = offer && a.usarOferta;
     a.el.querySelectorAll("[data-fact-card]").forEach(function (el) {
       el.classList.toggle("fact-selected", el.getAttribute("data-fact-card") === a.plan);
     });
@@ -338,29 +333,29 @@ LP.facturacionUI = (function () {
       "<h2>" +
       esc(t("summary")) +
       "</h2><p><strong>" +
-      esc(nombre(p)) +
+      esc(name(p)) +
       "</strong></p>" +
-      (oferta ? ofertaHtml(a, p) : "") +
+      (offer ? offerHtml(a, p) : "") +
       "<dl>" +
-      linea(t(total.anual ? "yearly" : "monthly"), dinero(total.recurrente, m)) +
-      (total.alta ? linea(t("activation"), dinero(total.alta, m)) : "") +
-      linea(t("assisted"), a.asistencia ? dinero(total.asistencia, m) : t("notSelected")) +
-      (conOferta
-        ? linea(t("offerToday"), dinero(a.oferta.monto_centavos + total.alta + total.asistencia, m))
-        : linea(t("beforeTax"), dinero(total.antesImpuestos, m))) +
-      linea(t("tax"), t("taxStripe")) +
+      line(t(total.anual ? "yearly" : "monthly"), money(total.recurrente, m)) +
+      (total.alta ? line(t("activation"), money(total.alta, m)) : "") +
+      line(t("assisted"), a.asistencia ? money(total.asistencia, m) : t("notSelected")) +
+      (withOffer
+        ? line(t("offerToday"), money(a.oferta.monto_centavos + total.alta + total.asistencia, m))
+        : line(t("beforeTax"), money(total.antesImpuestos, m))) +
+      line(t("tax"), t("taxStripe")) +
       "</dl>" +
       (p.persona_extra_centavos !== null && p.usuarios !== null
         ? '<p class="sub">' +
-          esc(t("extraInfo", { n: p.usuarios, amount: dinero(p.persona_extra_centavos, m) })) +
+          esc(t("extraInfo", { n: p.usuarios, amount: money(p.persona_extra_centavos, m) })) +
           "</p>"
         : "") +
       '<div class="fact-terms">' +
-      consentimientos(a) +
+      consents(a) +
       "</div>" +
-      (enLinea
+      (online
         ? '<button type="button" class="btn btn-primario" id="fact-pay"' +
-          (listo(a) ? "" : " disabled") +
+          (ready(a) ? "" : " disabled") +
           (a.enviando ? ' aria-busy="true"' : "") +
           ">" +
           esc(t(a.enviando ? "redirecting" : "pay")) +
@@ -370,16 +365,16 @@ LP.facturacionUI = (function () {
         : '<p role="status">' +
           esc(t("notOnline")) +
           ' <a href="mailto:' +
-          esc(soporte) +
+          esc(support) +
           '">' +
-          esc(soporte) +
+          esc(support) +
           "</a></p>") +
       '<p role="alert" class="fact-err" id="fact-err"></p>';
     var of = box.querySelector("#fact-offer");
     if (of)
       of.onchange = function () {
         a.usarOferta = of.checked;
-        resumenCompra(a);
+        purchaseSummary(a);
         var x = a.el.querySelector("#fact-offer");
         if (x) x.focus();
       };
@@ -387,31 +382,31 @@ LP.facturacionUI = (function () {
       c.onchange = function () {
         a.cons[c.getAttribute("data-fact-consent")] = c.checked;
         var b = box.querySelector("#fact-pay");
-        if (b) b.disabled = !listo(a);
+        if (b) b.disabled = !ready(a);
       };
     });
     var b = box.querySelector("#fact-pay");
     if (b)
       b.onclick = function () {
-        pagar(a);
+        pay(a);
       };
   }
   /** Pide la URL a una Edge Function; devuelve la URL solo si es de Stripe (si no, lanza el error del servidor). */
-  async function urlStripe(funcion, cuerpo, prefijo, sigue) {
+  async function urlStripe(fn, body, prefix, next) {
     var sb = LP.login.cliente();
     var ses = await sb.auth.getSession(),
       token = ses && ses.data && ses.data.session && ses.data.session.access_token;
     if (!token) throw new Error(t("payError"));
-    var r = await sb.functions.invoke(funcion, { body: cuerpo, headers: { Authorization: "Bearer " + token } });
-    if (!sigue()) return null;
+    var r = await sb.functions.invoke(fn, { body: body, headers: { Authorization: "Bearer " + token } });
+    if (!next()) return null;
     var url = r && r.data && r.data.url;
-    var hostPermitido = "";
+    var allowedHost = "";
     try {
-      hostPermitido = new URL(prefijo).hostname;
+      allowedHost = new URL(prefix).hostname;
     } catch (e0) {
-      hostPermitido = "";
+      allowedHost = "";
     }
-    if (r.error || typeof url !== "string" || !hostPermitido || !LP.util.urlHttpsPermitida(url, [hostPermitido])) {
+    if (r.error || typeof url !== "string" || !allowedHost || !LP.util.urlHttpsPermitida(url, [allowedHost])) {
       var msg = null;
       try {
         if (r.error && r.error.context && r.error.context.json) {
@@ -426,61 +421,61 @@ LP.facturacionUI = (function () {
     return url;
   }
   /** Navega a Stripe solo si la pantalla sigue siendo la misma; los errores van a errEl. */
-  async function irAStripe(funcion, cuerpo, prefijo, sigue, errEl) {
+  async function goToStripe(fn, body, prefix, next, errEl) {
     try {
-      var url = await urlStripe(funcion, cuerpo, prefijo, sigue);
+      var url = await urlStripe(fn, body, prefix, next);
       if (!url) return false;
       location.assign(url);
       return true;
     } catch (e) {
-      if (sigue() && errEl) {
+      if (next() && errEl) {
         errEl.textContent = e.message || t("payError");
       }
       return false;
     }
   }
-  async function abrirStripe(a, funcion, cuerpo, prefijo) {
-    return irAStripe(
-      funcion,
-      cuerpo,
-      prefijo,
+  async function openStripe(a, fn, body, prefix) {
+    return goToStripe(
+      fn,
+      body,
+      prefix,
       function () {
-        return misma(a);
+        return same(a);
       },
       a.el.querySelector("#fact-err")
     );
   }
   /** Portal de facturación de Stripe desde otra pantalla (My plan). */
-  function abrirPortal(empresa, sigue, errEl) {
-    return irAStripe("portal-facturacion", { empresa_id: empresa }, "https://billing.stripe.com/", sigue, errEl);
+  function openPortal(company, next, errEl) {
+    return goToStripe("portal-facturacion", { empresa_id: company }, "https://billing.stripe.com/", next, errEl);
   }
-  async function pagar(a) {
-    if (!misma(a) || !listo(a)) return;
+  async function pay(a) {
+    if (!same(a) || !ready(a)) return;
     a.enviando = true;
-    resumenCompra(a);
-    var p = elegido(a);
-    var cuerpo = {
+    purchaseSummary(a);
+    var p = chosen(a);
+    var body = {
       empresa_id: a.empresa,
       plan_id: p.id,
       ciclo: a.ciclo,
       asistencia: !!a.asistencia,
       consentimiento: { terminos: !!a.cons.terminos, privacidad: !!a.cons.privacidad, recurrente: !!a.cons.recurrente },
     };
-    if (ofertaAplica(a) && a.usarOferta) cuerpo.oferta = a.oferta.oferta_id;
-    var ok = await abrirStripe(a, "crear-checkout", cuerpo, "https://checkout.stripe.com/");
-    if (!ok && misma(a)) {
+    if (offerApplies(a) && a.usarOferta) body.oferta = a.oferta.oferta_id;
+    var ok = await openStripe(a, "crear-checkout", body, "https://checkout.stripe.com/");
+    if (!ok && same(a)) {
       var m = a.el.querySelector("#fact-err").textContent;
       a.enviando = false;
-      resumenCompra(a);
+      purchaseSummary(a);
       a.el.querySelector("#fact-err").textContent = m;
     }
   }
-  function pintarCompra(a) {
-    var p = elegido(a),
-      disponible = p.asistencia_centavos !== null,
-      anualPosible = centavos(p.anual_centavos);
-    if (!disponible) a.asistencia = false;
-    if (a.ciclo === "anual" && !anualPosible) a.ciclo = "mensual";
+  function paintPurchase(a) {
+    var p = chosen(a),
+      available = p.asistencia_centavos !== null,
+      yearlyPossible = cents(p.anual_centavos);
+    if (!available) a.asistencia = false;
+    if (a.ciclo === "anual" && !yearlyPossible) a.ciclo = "mensual";
     var sub = document.getElementById("subtitulo");
     if (sub && sub.textContent === t("subtitle")) sub.textContent = t("subtitleLive");
     a.el.innerHTML =
@@ -512,23 +507,23 @@ LP.facturacionUI = (function () {
       "</label>" +
       '<label><input type="radio" name="fact-ciclo" value="anual"' +
       (a.ciclo === "anual" ? " checked" : "") +
-      (anualPosible ? "" : " disabled") +
+      (yearlyPossible ? "" : " disabled") +
       "> " +
       esc(t("cycleYearly")) +
       "</label></div>" +
       '<div class="fact-plans">' +
       a.planes
         .map(function (x) {
-          return tarjeta(x, a);
+          return card(x, a);
         })
         .join("") +
       '</div><div class="fact-setup"><input id="fact-assisted" type="checkbox"' +
       (a.asistencia ? " checked" : "") +
-      (!disponible ? " disabled" : "") +
+      (!available ? " disabled" : "") +
       ">" +
       '<label for="fact-assisted"><strong>' +
       esc(
-        disponible ? t("assistedPrice", { amount: dinero(p.asistencia_centavos, p.moneda) }) : t("assistedUnavailable")
+        available ? t("assistedPrice", { amount: money(p.asistencia_centavos, p.moneda) }) : t("assistedUnavailable")
       ) +
       '</strong><span class="sub">' +
       esc(t("assistedInfo")) +
@@ -546,51 +541,46 @@ LP.facturacionUI = (function () {
       '</h2><p class="sub">' +
       esc(t("helpInfo")) +
       '</p><a href="mailto:' +
-      esc(soporte) +
+      esc(support) +
       '">' +
-      esc(soporte) +
+      esc(support) +
       "</a></section></aside></div></div>";
     a.el.querySelectorAll('[name="fact-plan"]').forEach(function (b) {
       b.onchange = function () {
         a.plan = b.value;
-        pintarDatos(a);
+        paintData(a);
         a.el.querySelector('[name="fact-plan"][value="' + a.plan + '"]').focus();
       };
     });
     a.el.querySelectorAll('[name="fact-ciclo"]').forEach(function (b) {
       b.onchange = function () {
         a.ciclo = b.value;
-        pintarDatos(a);
+        paintData(a);
         a.el.querySelector('[name="fact-ciclo"][value="' + a.ciclo + '"]').focus();
       };
     });
     a.el.querySelector("#fact-assisted").onchange = function (ev) {
       a.asistencia = ev.target.checked;
-      resumenCompra(a);
+      purchaseSummary(a);
     };
     var portal = a.el.querySelector("#fact-portal");
     if (portal)
       portal.onclick = async function () {
         portal.disabled = true;
         portal.setAttribute("aria-busy", "true"); // opening Stripe takes a moment: the button shows it is working
-        var abierto = await abrirStripe(
-          a,
-          "portal-facturacion",
-          { empresa_id: a.empresa },
-          "https://billing.stripe.com/"
-        );
-        if (abierto) return; // the browser is already on its way to Stripe: the button stays busy
+        var open = await openStripe(a, "portal-facturacion", { empresa_id: a.empresa }, "https://billing.stripe.com/");
+        if (open) return; // the browser is already on its way to Stripe: the button stays busy
         portal.removeAttribute("aria-busy");
-        if (misma(a)) portal.disabled = false;
+        if (same(a)) portal.disabled = false;
       };
-    resumenCompra(a);
+    purchaseSummary(a);
   }
-  function pintarDatos(a) {
-    if (!misma(a)) return;
-    if (a.pagos) return pintarCompra(a);
-    var p = elegido(a),
-      disponible = p.asistencia_centavos !== null;
-    if (!disponible) a.asistencia = false;
+  function paintData(a) {
+    if (!same(a)) return;
+    if (a.pagos) return paintPurchase(a);
+    var p = chosen(a),
+      available = p.asistencia_centavos !== null;
+    if (!available) a.asistencia = false;
     a.el.innerHTML =
       '<div class="facturacion"><div class="fact-aviso" role="status">' +
       LP.ui.IC.alerta +
@@ -607,16 +597,16 @@ LP.facturacionUI = (function () {
       '</legend><div class="fact-plans">' +
       a.planes
         .map(function (p) {
-          return tarjeta(p, a);
+          return card(p, a);
         })
         .join("") +
       '</div><div class="fact-setup"><input id="fact-assisted" type="checkbox"' +
       (a.asistencia ? " checked" : "") +
-      (!disponible ? " disabled" : "") +
+      (!available ? " disabled" : "") +
       ">" +
       '<label for="fact-assisted"><strong>' +
       esc(
-        disponible ? t("assistedPrice", { amount: dinero(p.asistencia_centavos, p.moneda) }) : t("assistedUnavailable")
+        available ? t("assistedPrice", { amount: money(p.asistencia_centavos, p.moneda) }) : t("assistedUnavailable")
       ) +
       '</strong><span class="sub">' +
       esc(t("assistedInfo")) +
@@ -627,19 +617,19 @@ LP.facturacionUI = (function () {
       esc(t("detailsPreview")) +
       "</p>" +
       '<div class="fact-fields">' +
-      campo("fact-business", "business", t("sampleBusiness"), true) +
-      campo("fact-email", "email", "billing@example.com", true) +
-      campo("fact-country", "country", t("sampleCountry"), false) +
-      campo("fact-zip", "zip", t("zip"), false) +
+      field("fact-business", "business", t("sampleBusiness"), true) +
+      field("fact-email", "email", "billing@example.com", true) +
+      field("fact-country", "country", t("sampleCountry"), false) +
+      field("fact-zip", "zip", t("zip"), false) +
       "</div>" +
       '<div class="fact-method mt">' +
       LP.ui.IC.pagos +
       "<span>" +
       esc(t("card")) +
       '</span></div><div class="fact-fields">' +
-      campo("fact-card", "cardNumber", "•••• •••• •••• ••••", true) +
-      campo("fact-expiry", "expiry", t("expiryHint"), false) +
-      campo("fact-cvc", "cvc", "•••", false) +
+      field("fact-card", "cardNumber", "•••• •••• •••• ••••", true) +
+      field("fact-expiry", "expiry", t("expiryHint"), false) +
+      field("fact-cvc", "cvc", "•••", false) +
       "</div></section></div>" +
       '<aside class="fact-summary"><section class="fact-section" id="fact-summary" aria-live="polite"></section>' +
       '<section class="fact-section"><h2>' +
@@ -647,63 +637,63 @@ LP.facturacionUI = (function () {
       '</h2><p class="sub">' +
       esc(t("helpInfo")) +
       '</p><a href="mailto:' +
-      esc(soporte) +
+      esc(support) +
       '">' +
-      esc(soporte) +
+      esc(support) +
       "</a></section></aside></div></div>";
     a.el.querySelectorAll('[name="fact-plan"]').forEach(function (b) {
       b.onchange = function () {
         a.plan = b.value;
-        pintarDatos(a);
+        paintData(a);
         a.el.querySelector('[name="fact-plan"][value="' + a.plan + '"]').focus();
       };
     });
     a.el.querySelector("#fact-assisted").onchange = function (ev) {
       a.asistencia = ev.target.checked;
-      resumen(a);
+      summary(a);
     };
-    resumen(a);
+    summary(a);
   }
   /** Offer availability comes from the server (eligibility is decided there); any failure just means no offer is shown. */
-  function ofertaValida(d) {
+  function validOffer(d) {
     return (
       d &&
       d.disponible === true &&
       typeof d.oferta_id === "string" &&
       /^[a-z0-9-]{1,60}$/.test(d.oferta_id) &&
       typeof d.plan_id === "string" &&
-      centavos(d.monto_centavos) &&
+      cents(d.monto_centavos) &&
       d.monto_centavos > 0 &&
       Number.isSafeInteger(d.meses) &&
       d.meses >= 1 &&
       d.meses <= 12
     );
   }
-  async function cargarOferta(a) {
+  async function loadOffer(a) {
     if (!a.pagos) return null;
     try {
       var d = await LP.suscripciones.rpc("routero_oferta_disponible", { p_empresa: a.empresa });
-      return ofertaValida(d)
+      return validOffer(d)
         ? { oferta_id: d.oferta_id, plan_id: d.plan_id, monto_centavos: d.monto_centavos, meses: d.meses }
         : null;
     } catch (e) {
       return null;
     }
   }
-  async function cargar(a) {
+  async function load(a) {
     var revision = ++a.revision;
     a.el.innerHTML = '<p role="status">' + esc(t("loading")) + "</p>";
     try {
       var d = await LP.suscripciones.rpc("routero_catalogo_planes", { p_empresa: a.empresa });
-      if (!misma(a) || revision !== a.revision) return;
-      a.planes = catalogo(d);
+      if (!same(a) || revision !== a.revision) return;
+      a.planes = catalog(d);
       a.actual = d.actual;
       a.pagos = d.pagos_habilitados === true;
       a.facturacion = d.facturacion === true;
-      var antes = a.oferta;
-      a.oferta = await cargarOferta(a);
-      if (!misma(a) || revision !== a.revision) return;
-      if (a.oferta && !antes) a.usarOferta = true;
+      var before = a.oferta;
+      a.oferta = await loadOffer(a);
+      if (!same(a) || revision !== a.revision) return;
+      if (a.oferta && !before) a.usarOferta = true;
       if (!a.planes.length) {
         a.el.innerHTML =
           '<section class="tarjeta fact-error"><h2>' +
@@ -711,13 +701,13 @@ LP.facturacionUI = (function () {
           "</h2><p>" +
           esc(t("empty")) +
           '</p><a href="mailto:' +
-          esc(soporte) +
+          esc(support) +
           '">' +
-          esc(soporte) +
+          esc(support) +
           "</a></section>";
         return;
       }
-      if (!elegido(a))
+      if (!chosen(a))
         a.plan = a.planes.some(function (p) {
           return p.id === d.actual.plan_id;
         })
@@ -727,9 +717,9 @@ LP.facturacionUI = (function () {
               })
             ? "distribucion"
             : a.planes[0].id;
-      pintarDatos(a);
+      paintData(a);
     } catch (e) {
-      if (!misma(a) || revision !== a.revision) return;
+      if (!same(a) || revision !== a.revision) return;
       a.el.innerHTML =
         '<section class="tarjeta fact-error"><p role="alert">' +
         esc(t("unavailable")) +
@@ -739,21 +729,21 @@ LP.facturacionUI = (function () {
         esc(t("backPlan")) +
         "</a></section>";
       a.el.querySelector("#fact-retry").onclick = function () {
-        cargar(a);
+        load(a);
       };
     }
   }
-  function pintar(el) {
-    cerrar();
+  function paint(el) {
+    close();
     LP.ui.encabezado(t("title"), t("subtitle"), '<a class="btn" href="#/plan">' + esc(t("backPlan")) + "</a>");
-    var s = sesion();
-    if (nativo() || !s || !LP.permisos.puede("ver:plan")) {
-      el.innerHTML = '<p role="status">' + esc(t(nativo() ? "native" : "denied")) + "</p>";
+    var s = session();
+    if (native() || !s || !LP.permisos.puede("ver:plan")) {
+      el.innerHTML = '<p role="status">' + esc(t(native() ? "native" : "denied")) + "</p>";
       return;
     }
-    var a = (activo = {
+    var a = (active = {
       el: el,
-      actor: identidad(s),
+      actor: identity(s),
       empresa: s.empresaId,
       revision: 0,
       plan: null,
@@ -770,26 +760,26 @@ LP.facturacionUI = (function () {
     var sb = LP.login.cliente();
     if (sb.auth && sb.auth.onAuthStateChange) {
       var listener = sb.auth.onAuthStateChange(function (ev, auth) {
-        if (ev === "SIGNED_OUT" || (auth && auth.user && auth.user.id !== s.usuarioId)) cerrar();
+        if (ev === "SIGNED_OUT" || (auth && auth.user && auth.user.id !== s.usuarioId)) close();
       });
       a.auth = listener && listener.data && listener.data.subscription;
     }
-    cargar(a);
+    load(a);
   }
   if (typeof window !== "undefined") {
     window.addEventListener("hashchange", function () {
-      if (activo && location.hash.split("?")[0] !== "#/plan/billing") cerrar();
+      if (active && location.hash.split("?")[0] !== "#/plan/billing") close();
     });
     window.addEventListener("focus", function () {
-      if (activo && misma(activo)) cargar(activo);
+      if (active && same(active)) load(active);
     });
   }
   return {
-    pintar: pintar,
-    catalogo: catalogo,
-    totales: totales,
-    totalesCiclo: totalesCiclo,
-    cerrar: cerrar,
-    abrirPortal: abrirPortal,
+    pintar: paint,
+    catalogo: catalog,
+    totales: totals,
+    totalesCiclo: cycleTotals,
+    cerrar: close,
+    abrirPortal: openPortal,
   };
 })();

@@ -70,44 +70,44 @@ let memo: Datos | null = null;
 
 export function cargar(): Datos {
   if (memo) return memo;
-  const aqui = process.env.VENTA_RAIZ || process.cwd();
-  const raiz = path.join(aqui, "..", "app"); // shared with the web app: legal/ (documents and config.json)
-  const config = JSON.parse(fs.readFileSync(path.join(aqui, "config.json"), "utf8")) as ConfigVenta;
+  const here = process.env.VENTA_RAIZ || process.cwd();
+  const root = path.join(here, "..", "app"); // shared with the web app: legal/ (documents and config.json)
+  const config = JSON.parse(fs.readFileSync(path.join(here, "config.json"), "utf8")) as ConfigVenta;
   for (const k of ["APP_URL", "SITE_URL", "BUY_URL"] as const) {
-    const valor = process.env[k];
-    if (valor) config[k] = valor;
+    const value = process.env[k];
+    if (value) config[k] = value;
   }
   for (const k of ["APP_URL", "SITE_URL"] as const) {
     if (!/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(config[k].replace(/\/$/, "")))
       throw new Error(k + " debe ser una dirección https:// sin ruta: " + config[k]);
   }
-  const legalConfig = JSON.parse(fs.readFileSync(path.join(raiz, "legal", "config.json"), "utf8")) as ConfigLegal;
-  const planes = JSON.parse(fs.readFileSync(path.join(aqui, "datos", "planes.json"), "utf8")) as Planes;
-  const dic = { en: {}, es: {} } as Record<Idioma, Diccionario>;
+  const legalConfig = JSON.parse(fs.readFileSync(path.join(root, "legal", "config.json"), "utf8")) as ConfigLegal;
+  const plans = JSON.parse(fs.readFileSync(path.join(here, "datos", "planes.json"), "utf8")) as Planes;
+  const dict = { en: {}, es: {} } as Record<Idioma, Diccionario>;
   for (const l of IDIOMAS)
-    dic[l] = JSON.parse(fs.readFileSync(path.join(aqui, "i18n", l + ".json"), "utf8")) as Diccionario;
-  const faltan = IDIOMAS.map((l) =>
-    Object.keys(dic.en)
-      .filter((k) => !(k in dic[l]))
-      .concat(Object.keys(dic[l]).filter((k) => !(k in dic.en)))
+    dict[l] = JSON.parse(fs.readFileSync(path.join(here, "i18n", l + ".json"), "utf8")) as Diccionario;
+  const missingOnes = IDIOMAS.map((l) =>
+    Object.keys(dict.en)
+      .filter((k) => !(k in dict[l]))
+      .concat(Object.keys(dict[l]).filter((k) => !(k in dict.en)))
   );
-  if (faltan.some((x) => x.length))
-    throw new Error("Los diccionarios en/es no tienen las mismas claves: " + faltan.flat().join(", "));
+  if (missingOnes.some((x) => x.length))
+    throw new Error("Los diccionarios en/es no tienen las mismas claves: " + missingOnes.flat().join(", "));
 
   // El nombre depende del contenido: una visita con CSS viejo en caché pide otra URL. (The name hashes the source; build.js minifies the file.)
-  const css = fs.readFileSync(path.join(aqui, "public", "css", "sitio.css"));
-  const cssArchivo = "css/sitio." + createHash("sha256").update(css).digest("hex").slice(0, 16) + ".css";
-  const contenido = leerColecciones(path.join(aqui, "contenido"));
-  registrarRutas(contenido.guides, contenido.solutions);
+  const css = fs.readFileSync(path.join(here, "public", "css", "sitio.css"));
+  const cssFile = "css/sitio." + createHash("sha256").update(css).digest("hex").slice(0, 16) + ".css";
+  const content = leerColecciones(path.join(here, "contenido"));
+  registrarRutas(content.guides, content.solutions);
   // `next dev` has no hashed CSS file: it serves public/css/sitio.css directly.
-  const cssHref = process.env.VENTA_DEV ? "/css/sitio.css" : "/" + cssArchivo;
-  const t = (l: Idioma, k: string, vars?: Record<string, string | number>) => traducir(dic, l, k, vars);
+  const cssHref = process.env.VENTA_DEV ? "/css/sitio.css" : "/" + cssFile;
+  const t = (l: Idioma, k: string, vars?: Record<string, string | number>) => traducir(dict, l, k, vars);
 
   const urls: Datos["urls"] = []; // [key, language] listed in the sitemap
-  const publicado = !!legalConfig.publicado;
-  const paginas: PaginaDef[] = [];
+  const published = !!legalConfig.publicado;
+  const pages: PaginaDef[] = [];
   /** [key, per-language metadata + body] in publication order */
-  const propias: Array<[string, (l: Idioma) => Omit<PaginaDef, "url" | "lang" | "clave" | "noindex">]> = [
+  const own: Array<[string, (l: Idioma) => Omit<PaginaDef, "url" | "lang" | "clave" | "noindex">]> = [
     ...PAGINAS_PROPIAS.map((k): [string, (l: Idioma) => Omit<PaginaDef, "url" | "lang" | "clave" | "noindex">] => [
       k,
       (l) => ({ titulo: t(l, "meta." + k + ".title"), descripcion: t(l, "meta." + k + ".desc"), cuerpo: { tipo: k } }),
@@ -127,40 +127,40 @@ export function cargar(): Datos {
         ["guides", "guide"],
         ["solutions", "solution"],
       ] as const
-    ).flatMap(([coleccion, prefijo]) =>
-      contenido[coleccion].map((r): [string, (l: Idioma) => Omit<PaginaDef, "url" | "lang" | "clave" | "noindex">] => [
-        prefijo + "-" + r.slug,
+    ).flatMap(([collection, prefix]) =>
+      content[collection].map((r): [string, (l: Idioma) => Omit<PaginaDef, "url" | "lang" | "clave" | "noindex">] => [
+        prefix + "-" + r.slug,
         (l) => ({
           titulo: r.seo[l].title,
           descripcion: r.seo[l].description,
-          cuerpo: { tipo: "detalle", coleccion, registro: r },
+          cuerpo: { tipo: "detalle", coleccion: collection, registro: r },
         }),
       ])
     ),
   ];
-  for (const [clave, describir] of propias)
+  for (const [key, describe] of own)
     for (const lang of IDIOMAS) {
-      paginas.push({ url: ruta(lang, clave), lang, clave, noindex: false, ...describir(lang) });
-      urls.push([clave, lang]);
+      pages.push({ url: ruta(lang, key), lang, clave: key, noindex: false, ...describe(lang) });
+      urls.push([key, lang]);
     }
-  for (const clave of Object.keys(ARCHIVO_LEGAL) as ClaveLegal[]) {
-    const documento: DocumentoLegal = leerDocumento(raiz, ARCHIVO_LEGAL[clave], legalConfig);
+  for (const key of Object.keys(ARCHIVO_LEGAL) as ClaveLegal[]) {
+    const doc: DocumentoLegal = leerDocumento(root, ARCHIVO_LEGAL[key], legalConfig);
     for (const lang of IDIOMAS) {
-      const titulo = t(lang, "legal." + clave + ".title");
-      const cuerpo: Cuerpo = { tipo: "legal", clave, documento };
-      paginas.push({
-        url: ruta(lang, clave),
+      const title = t(lang, "legal." + key + ".title");
+      const body: Cuerpo = { tipo: "legal", clave: key, documento: doc };
+      pages.push({
+        url: ruta(lang, key),
         lang,
-        clave,
-        titulo: titulo + " | Routero",
-        descripcion: t(lang, "legal.meta.desc", { title: titulo }),
-        noindex: !publicado,
-        cuerpo,
+        clave: key,
+        titulo: title + " | Routero",
+        descripcion: t(lang, "legal.meta.desc", { title: title }),
+        noindex: !published,
+        cuerpo: body,
       });
-      if (publicado) urls.push([clave, lang]);
+      if (published) urls.push([key, lang]);
     }
   }
-  const noEncontrada: PaginaDef = {
+  const notFound: PaginaDef = {
     url: "/404/",
     lang: "en",
     clave: "home",
@@ -172,16 +172,16 @@ export function cargar(): Datos {
   return (memo = {
     config,
     legalConfig,
-    dic,
-    planes,
-    contenido,
+    dic: dict,
+    planes: plans,
+    contenido: content,
     cssHref,
     css,
-    cssArchivo,
+    cssArchivo: cssFile,
     urls,
-    publicado,
-    paginas,
-    noEncontrada,
-    total: paginas.length + 1,
+    publicado: published,
+    paginas: pages,
+    noEncontrada: notFound,
+    total: pages.length + 1,
   });
 }

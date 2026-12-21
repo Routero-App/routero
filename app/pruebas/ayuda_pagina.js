@@ -8,17 +8,17 @@ var fs = require("fs"),
 var APP = path.join(__dirname, "..");
 var OUT = path.join(APP, "out");
 
-function masNuevo(dir, t) {
-  var lista;
+function newest(dir, t) {
+  var list;
   try {
-    lista = fs.readdirSync(dir, { withFileTypes: true });
+    list = fs.readdirSync(dir, { withFileTypes: true });
   } catch (e) {
     return false;
   }
-  for (var i = 0; i < lista.length; i++) {
-    var p = path.join(dir, lista[i].name);
-    if (lista[i].isDirectory()) {
-      if (masNuevo(p, t)) return true;
+  for (var i = 0; i < list.length; i++) {
+    var p = path.join(dir, list[i].name);
+    if (list[i].isDirectory()) {
+      if (newest(p, t)) return true;
     } else if (fs.statSync(p).mtimeMs > t) return true;
   }
   return false;
@@ -27,7 +27,7 @@ function masNuevo(dir, t) {
 function rutaIndex() {
   var f = path.join(OUT, "index.html"),
     t = fs.existsSync(f) ? fs.statSync(f).mtimeMs : 0;
-  if (!t || masNuevo(path.join(APP, "src"), t) || masNuevo(path.join(APP, "public"), t)) {
+  if (!t || newest(path.join(APP, "src"), t) || newest(path.join(APP, "public"), t)) {
     cp.execFileSync(process.execPath, [path.join("herramientas", "render-next.js")], { cwd: APP, stdio: "inherit" });
   }
   return f;

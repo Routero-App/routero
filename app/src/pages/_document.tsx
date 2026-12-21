@@ -13,16 +13,16 @@ import { SCRIPT_ACCESIBILIDAD, SCRIPT_PREFERENCIAS, SCRIPT_SPLASH, SCRIPTS } fro
    js/routero-config.js (herramientas/config-entorno.js refuses secret keys); it runs before that file,
    which respects a value already set. Never in `next build` / the static export: NODE_ENV is then "production", the published page
    keeps no inline script and its strict CSP is untouched. No app/.env → nothing is added and the app stays local, as before. */
-function configDesarrollo() {
+function devConfig() {
   if (process.env.NODE_ENV !== "development") return null;
-  const entorno = require("../../herramientas/config-entorno.js");
-  const raiz = process.cwd(); // next dev runs in app/
-  const cfg = entorno.configRoutero({ raiz: raiz, publicar: false, usarArchivo: true });
-  return cfg ? entorno.textoConfigRoutero(cfg, raiz) : null;
+  const env = require("../../herramientas/config-entorno.js");
+  const root = process.cwd(); // next dev runs in app/
+  const cfg = env.configRoutero({ raiz: root, publicar: false, usarArchivo: true });
+  return cfg ? env.textoConfigRoutero(cfg, root) : null;
 }
 
 export default function Documento() {
-  const scriptDesarrollo = configDesarrollo();
+  const devScript = devConfig();
   return (
     <Html lang="en">
       <Head>
@@ -62,7 +62,7 @@ export default function Documento() {
         <div id="toasts" className="toasts" aria-live="polite" aria-atomic="false" aria-relevant="additions"></div>
         <noscript>This app needs JavaScript enabled.</noscript>
 
-        {scriptDesarrollo && <script dangerouslySetInnerHTML={{ __html: scriptDesarrollo }} />}
+        {devScript && <script dangerouslySetInnerHTML={{ __html: devScript }} />}
         {SCRIPTS.map((src) => (
           <script key={src} src={src}></script>
         ))}

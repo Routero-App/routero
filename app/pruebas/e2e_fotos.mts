@@ -27,54 +27,54 @@ import { INIT as SEMILLA_REAL, fotoPrivada } from "./semilla_la_popular.mts"; //
 
 declare const LP: any; // page global of the app
 
-const RAIZ = path.resolve(import.meta.dirname, "..");
-const SITIO = path.join(RAIZ, "dist", "sitio");
-const UNICO = path.join(RAIZ, "dist", "index.html");
-const CAP = path.join(RAIZ, "pruebas", "capturas");
+const ROOT = path.resolve(import.meta.dirname, "..");
+const SITE = path.join(ROOT, "dist", "sitio");
+const UNIQUE = path.join(ROOT, "dist", "index.html");
+const CAP = path.join(ROOT, "pruebas", "capturas");
 fs.mkdirSync(CAP, { recursive: true });
 let n = 0;
 
-function paso(t: string): void {
+function step(t: string): void {
   n++;
   console.log("  " + String(n).padStart(2) + ". " + t);
 }
 
 /** PNG with a gradient (not a trivial image) to test the reduction. */
-function png(ruta: string, w = 900, h = 700): void {
-  const filas = Buffer.alloc(h * (1 + w * 3));
+function png(route: string, w = 900, h = 700): void {
+  const rows = Buffer.alloc(h * (1 + w * 3));
   let o = 0;
   for (let y = 0; y < h; y++) {
-    filas[o++] = 0;
+    rows[o++] = 0;
     for (let x = 0; x < w; x++) {
-      filas[o++] = Math.floor((x * 255) / w) & 255;
-      filas[o++] = Math.floor((y * 255) / h) & 255;
-      filas[o++] = 120;
+      rows[o++] = Math.floor((x * 255) / w) & 255;
+      rows[o++] = Math.floor((y * 255) / h) & 255;
+      rows[o++] = 120;
     }
   }
-  const trozo = (t: string, d: Buffer): Buffer => {
-    const tipo = Buffer.from(t, "latin1");
-    const largo = Buffer.alloc(4);
-    largo.writeUInt32BE(d.length);
+  const chunk = (t: string, d: Buffer): Buffer => {
+    const type = Buffer.from(t, "latin1");
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(d.length);
     const crc = Buffer.alloc(4);
-    crc.writeUInt32BE(zlib.crc32(Buffer.concat([tipo, d])));
-    return Buffer.concat([largo, tipo, d, crc]);
+    crc.writeUInt32BE(zlib.crc32(Buffer.concat([type, d])));
+    return Buffer.concat([length, type, d, crc]);
   };
-  const cabecera = Buffer.alloc(13);
-  cabecera.writeUInt32BE(w, 0);
-  cabecera.writeUInt32BE(h, 4);
-  cabecera.set([8, 2, 0, 0, 0], 8);
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(w, 0);
+  header.writeUInt32BE(h, 4);
+  header.set([8, 2, 0, 0, 0], 8);
   fs.writeFileSync(
-    ruta,
+    route,
     Buffer.concat([
       Buffer.from("\x89PNG\r\n\x1a\n", "latin1"),
-      trozo("IHDR", cabecera),
-      trozo("IDAT", zlib.deflateSync(filas)),
-      trozo("IEND", Buffer.alloc(0)),
+      chunk("IHDR", header),
+      chunk("IDAT", zlib.deflateSync(rows)),
+      chunk("IEND", Buffer.alloc(0)),
     ])
   );
 }
 
-async function contexto(nav: Browser, errores: string[], urlHttp = false): Promise<{ ctx: BrowserContext; pg: Page }> {
+async function context(nav: Browser, errors: string[], urlHttp = false): Promise<{ ctx: BrowserContext; pg: Page }> {
   const ctx = await nav.newContext({ viewport: { width: 1194, height: 834 }, acceptDownloads: false });
   await ctx.addInitScript(
     SEMILLA_REAL +
@@ -84,52 +84,52 @@ async function contexto(nav: Browser, errores: string[], urlHttp = false): Promi
   );
   const pg = await ctx.newPage();
   pg.on("console", (m) => {
-    if (m.type() === "error" || m.type() === "warning") errores.push(`consola: ${m.text()}`);
+    if (m.type() === "error" || m.type() === "warning") errors.push(`consola: ${m.text()}`);
   });
-  pg.on("pageerror", (e) => errores.push(`error de página: ${e.message}`));
+  pg.on("pageerror", (e) => errors.push(`error de página: ${e.message}`));
   return { ctx, pg };
 }
 
-async function ir(pg: Page, r: string): Promise<void> {
+async function go(pg: Page, r: string): Promise<void> {
   await pg.evaluate((r) => {
     location.hash = "#/" + r;
   }, r);
   await pg.waitForTimeout(250);
 }
 
-async function buscarPos(pg: Page, q: string): Promise<void> {
-  await ir(pg, "pos/nueva");
+async function searchPos(pg: Page, q: string): Promise<void> {
+  await go(pg, "pos/nueva");
   await pg.fill("#pos-q", q);
   await pg.waitForTimeout(350);
 }
 
-const REDUCIR_LISTA = () => {
+const REDUCE_LIST = () => {
   const m = document.querySelectorAll(".renglon-var .foto-mini img");
   if (m.length) m[m.length - 1].scrollIntoView();
 }; // the list scrolls inside the left panel: bring the last rows into view so their lazy photos load
-const TODAS_CARGADAS = () =>
+const ALL_LOADED = () =>
   Array.from(document.querySelectorAll(".renglon-var .foto-mini img")).every(
     (i) => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0
   );
 
-async function parteA(nav: Browser, url: string, tmp: string): Promise<void> {
-  const errores: string[] = [];
-  const { ctx, pg } = await contexto(nav, errores, true);
-  const pedidas: string[] = [];
+async function partA(nav: Browser, url: string, tmp: string): Promise<void> {
+  const errors: string[] = [];
+  const { ctx, pg } = await context(nav, errors, true);
+  const requested: string[] = [];
   pg.on("request", (r) => {
-    if (r.url().includes("/datos-empresas/")) pedidas.push(r.url());
+    if (r.url().includes("/datos-empresas/")) requested.push(r.url());
   });
   await pg.goto(url);
   await pg.waitForSelector("body.listo");
   await pg.waitForFunction(() => navigator.serviceWorker.ready.then((r) => !!r.active));
 
   // 1) thumbnails in the POS -----------------------------------------------------------------
-  assert.ok(!pedidas.length, "al abrir la app no se piden fotos: " + JSON.stringify(pedidas.slice(0, 3)));
-  await buscarPos(pg, "coca");
+  assert.ok(!requested.length, "al abrir la app no se piden fotos: " + JSON.stringify(requested.slice(0, 3)));
+  await searchPos(pg, "coca");
   await pg.waitForSelector(".renglon-var .foto-mini img");
-  const filas = pg.locator(".renglon-var");
-  assert.ok((await filas.count()) >= 5);
-  const atributos: string[][] = await pg.evaluate(() =>
+  const rows = pg.locator(".renglon-var");
+  assert.ok((await rows.count()) >= 5);
+  const attributes: string[][] = await pg.evaluate(() =>
     Array.from(document.querySelectorAll(".renglon-var .foto-mini img")).map((i) => [
       i.getAttribute("loading")!,
       i.getAttribute("decoding")!,
@@ -138,24 +138,24 @@ async function parteA(nav: Browser, url: string, tmp: string): Promise<void> {
     ])
   );
   assert.ok(
-    atributos.length && atributos.every((a) => JSON.stringify(a) === JSON.stringify(["lazy", "async", "48", "48"])),
-    JSON.stringify(atributos.slice(0, 3))
+    attributes.length && attributes.every((a) => JSON.stringify(a) === JSON.stringify(["lazy", "async", "48", "48"])),
+    JSON.stringify(attributes.slice(0, 3))
   );
-  await pg.evaluate(REDUCIR_LISTA);
-  await pg.waitForFunction(TODAS_CARGADAS);
-  const cajas: number[][] = await pg.evaluate(() =>
+  await pg.evaluate(REDUCE_LIST);
+  await pg.waitForFunction(ALL_LOADED);
+  const boxes: number[][] = await pg.evaluate(() =>
     Array.from(document.querySelectorAll(".renglon-var .foto-mini")).map((e) => {
       const r = e.getBoundingClientRect();
       return [Math.round(r.width), Math.round(r.height)];
     })
   );
   assert.ok(
-    cajas.every((c) => c[0] === 48 && c[1] === 48),
-    JSON.stringify(cajas)
+    boxes.every((c) => c[0] === 48 && c[1] === 48),
+    JSON.stringify(boxes)
   );
-  paso(`POS: ${cajas.length} renglones con miniatura 48×48, lazy y async, y las fotos cargan de verdad`);
+  step(`POS: ${boxes.length} renglones con miniatura 48×48, lazy y async, y las fotos cargan de verdad`);
   // without photo → placeholder of the same size
-  await buscarPos(pg, "aloevine");
+  await searchPos(pg, "aloevine");
   await pg.waitForSelector(".renglon-var .foto-mini.sin-foto");
   assert.equal(await pg.locator(".renglon-var .foto-mini.sin-foto img").count(), 0);
   const c: number[] = await pg.evaluate(() => {
@@ -166,11 +166,11 @@ async function parteA(nav: Browser, url: string, tmp: string): Promise<void> {
     c[0] === 48 && c[1] === 48 && (await pg.locator(".renglon-var .foto-mini.sin-foto svg").count()) >= 1,
     JSON.stringify(c)
   );
-  paso("Producto sin foto: marcador neutro del mismo tamaño (el diseño no salta)");
+  step("Producto sin foto: marcador neutro del mismo tamaño (el diseño no salta)");
   await pg.screenshot({ path: path.join(CAP, "fotos-pos-sin-foto.png") });
 
   // 2) viewer: tapping the thumbnail does not add to the order ----------------------------------------
-  await buscarPos(pg, "coca");
+  await searchPos(pg, "coca");
   await pg.waitForSelector(".renglon-var .foto-mini img");
   assert.equal(
     (await pg.locator("#pos-cuenta").innerText()).toLowerCase(),
@@ -193,12 +193,12 @@ async function parteA(nav: Browser, url: string, tmp: string): Promise<void> {
     "productos en ticket (0)",
     "el producto no debe haberse agregado"
   );
-  paso("Tocar la miniatura abre el visor (foto grande) y no agrega nada al pedido");
+  step("Tocar la miniatura abre el visor (foto grande) y no agrega nada al pedido");
   await pg.locator(".renglon-var").first().click();
   await pg.waitForSelector(".modal .teclado");
   await pg.locator(".modal .modal-x").click();
   await pg.waitForSelector(".modal", { state: "detached" });
-  paso("Tocar el renglón sigue abriendo la cantidad como siempre");
+  step("Tocar el renglón sigue abriendo la cantidad como siempre");
 
   // 3) service worker: neither precaches photos nor stores them on the fly -------------------------------
   const r = await pg.evaluate(async () => {
@@ -215,31 +215,31 @@ async function parteA(nav: Browser, url: string, tmp: string): Promise<void> {
     !r.claves.includes("fotos-referencia-v1"),
     "ya no existe la copia al vuelo de fotos: " + r.claves.join(", ")
   );
-  paso("Service worker: 0 fotos precargadas y ninguna guardada al verlas (sin copia al vuelo ni caché de fotos)");
+  step("Service worker: 0 fotos precargadas y ninguna guardada al verlas (sin copia al vuelo ni caché de fotos)");
 
   // 4) upload an own photo ---------------------------------------------------------------------
-  const grande = path.join(tmp, "foto.png");
-  png(grande);
+  const large = path.join(tmp, "foto.png");
+  png(large);
   const pid: string = await pg.evaluate(() => LP.datos.productos().filter((p: any) => p.nombre === "Aloevine")[0].id);
-  await ir(pg, "catalogo/" + pid);
+  await go(pg, "catalogo/" + pid);
   await pg.waitForSelector("#pf-foto-vista");
   assert.equal(await pg.locator("#pf-foto-vista .foto-mini.sin-foto").count(), 1);
   // no photo link field: the security policy only lets the app show pictures it keeps itself (tester, Dec 10)
   assert.equal(await pg.locator('input[name="fotoUrl"], #pf-foto').count(), 0);
   let [fc] = await Promise.all([pg.waitForEvent("filechooser"), pg.click("button[data-a=foto-producto]")]);
-  await fc.setFiles(grande);
+  await fc.setFiles(large);
   await pg.waitForSelector("#pf-foto-vista img");
   const d: string = await pg.evaluate(() => document.querySelector("#pf-foto-vista img")!.getAttribute("src")!);
-  const ancho: number = await pg.evaluate(
+  const width: number = await pg.evaluate(
     () => (document.querySelector("#pf-foto-vista img") as HTMLImageElement).naturalWidth
   );
   const kb = (d.length * 3) / 4 / 1024;
   assert.ok(d.startsWith("data:image/webp") || d.startsWith("data:image/jpeg"), d.slice(0, 30));
-  assert.ok(ancho <= 300 && kb <= 60, JSON.stringify([ancho, kb]));
-  paso(`Foto propia del producto: reducida a ${ancho} px y ${kb.toFixed(1)} KB (${d.split(";")[0].slice(5)})`);
+  assert.ok(width <= 300 && kb <= 60, JSON.stringify([width, kb]));
+  step(`Foto propia del producto: reducida a ${width} px y ${kb.toFixed(1)} KB (${d.split(";")[0].slice(5)})`);
   // a presentation with an own photo
   [fc] = await Promise.all([pg.waitForEvent("filechooser"), pg.click('button[data-a=foto-var][data-i="0"]')]);
-  await fc.setFiles(grande);
+  await fc.setFiles(large);
   await pg.waitForSelector('.var-tarjeta[data-fila="0"] .foto-mini img');
   await expect(pg.locator('.var-tarjeta[data-fila="0"] .var-foto')).toContainText("Foto propia de esta presentación");
   await pg.click("button[data-a=guardar]");
@@ -252,20 +252,20 @@ async function parteA(nav: Browser, url: string, tmp: string): Promise<void> {
     p.foto.startsWith("data:image/") && p.v0.startsWith("data:image/") && !p.v1,
     JSON.stringify(Object.fromEntries(Object.entries(p).map(([k, v]) => [k, (v || "").slice(0, 20)])))
   );
-  await buscarPos(pg, "aloevine");
+  await searchPos(pg, "aloevine");
   await pg.waitForSelector(".renglon-var .foto-mini img");
   const srcs: string[] = await pg.evaluate(() =>
     Array.from(document.querySelectorAll(".renglon-var .foto-mini img")).map((i) => i.getAttribute("src")!.slice(0, 22))
   );
   assert.ok(srcs.length >= 1 && srcs.every((s) => s.startsWith("data:image/")), JSON.stringify(srcs));
   await pg.screenshot({ path: path.join(CAP, "fotos-pos-propia.png") });
-  paso("Guardada como data URL en el producto y la presentación; se ve en el POS");
+  step("Guardada como data URL en el producto y la presentación; se ve en el POS");
 
   // remove photo: it does not come back with the seed merge
   await pg.screenshot({ path: path.join(CAP, "fotos-ficha.png") });
   const sid: string = await pg.evaluate(() => LP.datos.productos().filter((p: any) => p.nombre === "7 Up")[0].id);
   assert.ok(await pg.evaluate((id) => !!LP.datos.producto(id).foto, sid), "7 Up trae foto de la semilla");
-  await ir(pg, "catalogo/" + sid);
+  await go(pg, "catalogo/" + sid);
   await pg.waitForSelector("button[data-a=quitar-foto-producto]");
   await pg.click("button[data-a=quitar-foto-producto]");
   await pg.click("button[data-a=guardar]");
@@ -276,39 +276,39 @@ async function parteA(nav: Browser, url: string, tmp: string): Promise<void> {
     await pg.evaluate((id) => !!LP.datos.producto(id).variantes[0].foto, sid),
     "las fotos de las presentaciones no se tocan"
   );
-  paso("Quitar foto: se guarda vacía y las fotos de las presentaciones no se tocan");
+  step("Quitar foto: se guarda vacía y las fotos de las presentaciones no se tocan");
 
   // 5) permissions --------------------------------------------------------------------------------
-  const poner = (rol: string) =>
-    pg.evaluate((rol) => LP.permisos.poner({ rol, nombre: "Ana", empresaId: "x", usuarioId: "u" }), rol);
+  const put = (role: string) =>
+    pg.evaluate((rol) => LP.permisos.poner({ rol, nombre: "Ana", empresaId: "x", usuarioId: "u" }), role);
   assert.equal(await pg.evaluate(() => LP.fotos.puedeEditar()), true);
-  await poner("vendedor");
+  await put("vendedor");
   assert.equal(await pg.evaluate(() => LP.fotos.puedeEditar()), false);
-  await poner("despacho");
+  await put("despacho");
   assert.equal(await pg.evaluate(() => LP.fotos.puedeEditar()), false);
-  await poner("dueno");
+  await put("dueno");
   assert.equal(await pg.evaluate(() => LP.fotos.puedeEditar()), true);
-  await poner("vendedor");
-  await ir(pg, "catalogo");
+  await put("vendedor");
+  await go(pg, "catalogo");
   await pg.waitForSelector(".renglon-var .foto-mini");
   assert.equal(await pg.locator("button[data-a=foto-producto]").count(), 0);
-  paso("Solo el dueño (catalogo:editar) cambia fotos; vendedor y despacho no, pero sí ven las miniaturas");
+  step("Solo el dueño (catalogo:editar) cambia fotos; vendedor y despacho no, pero sí ven las miniaturas");
   await ctx.close();
-  assert.ok(!errores.length, "Errores de consola: " + JSON.stringify(errores));
-  paso("0 errores de consola");
+  assert.ok(!errors.length, "Errores de consola: " + JSON.stringify(errors));
+  step("0 errores de consola");
 }
 
-async function parteB(nav: Browser, _tmp: string): Promise<void> {
-  const errores: string[] = [];
-  const { ctx, pg } = await contexto(nav, errores);
-  const pedidas: string[] = [];
+async function partB(nav: Browser, _tmp: string): Promise<void> {
+  const errors: string[] = [];
+  const { ctx, pg } = await context(nav, errors);
+  const requested: string[] = [];
   pg.on("request", (r) => {
-    if ((r.url().startsWith("file:") || r.url().startsWith("http")) && r.url() !== "file://" + UNICO)
-      pedidas.push(r.url());
+    if ((r.url().startsWith("file:") || r.url().startsWith("http")) && r.url() !== "file://" + UNIQUE)
+      requested.push(r.url());
   });
-  await pg.goto("file://" + UNICO);
+  await pg.goto("file://" + UNIQUE);
   await pg.waitForSelector("body.listo");
-  await buscarPos(pg, "coca");
+  await searchPos(pg, "coca");
   await pg.waitForSelector(".renglon-var .foto-mini");
   assert.equal(
     await pg.locator(".renglon-var .foto-mini img").count(),
@@ -316,8 +316,8 @@ async function parteB(nav: Browser, _tmp: string): Promise<void> {
     "el archivo único no trae las fotos del paquete"
   );
   assert.ok((await pg.locator(".renglon-var .foto-mini.sin-foto").count()) >= 5);
-  assert.ok(!pedidas.length, JSON.stringify(pedidas.slice(0, 3)));
-  paso("Archivo único: marcador neutro en lugar de las fotos del paquete, sin pedir archivos");
+  assert.ok(!requested.length, JSON.stringify(requested.slice(0, 3)));
+  step("Archivo único: marcador neutro en lugar de las fotos del paquete, sin pedir archivos");
   await pg.screenshot({ path: path.join(CAP, "fotos-archivo-unico.png") });
   const pid: string = await pg.evaluate(() => LP.datos.productos().filter((p: any) => p.nombre === "Aloevine")[0].id);
   await pg.evaluate((id) => {
@@ -326,35 +326,35 @@ async function parteB(nav: Browser, _tmp: string): Promise<void> {
       "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
     LP.datos.guardarProducto(p);
   }, pid);
-  await buscarPos(pg, "aloevine");
+  await searchPos(pg, "aloevine");
   await pg.waitForSelector(".renglon-var .foto-mini img");
-  paso("…pero una foto propia (data URL) sí se ve");
+  step("…pero una foto propia (data URL) sí se ve");
   await ctx.close();
-  assert.ok(!errores.length, "Errores de consola: " + JSON.stringify(errores));
-  paso("0 errores de consola");
+  assert.ok(!errors.length, "Errores de consola: " + JSON.stringify(errors));
+  step("0 errores de consola");
 }
 
 async function main(): Promise<void> {
-  const r = spawnSync("node", ["build.js"], { cwd: RAIZ, encoding: "utf8" });
+  const r = spawnSync("node", ["build.js"], { cwd: ROOT, encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "fotos-"));
   // the fixture's reference photos are not in any build: served from pruebas/datos-prueba/ as the seed fixture expects
-  const { puerto, cerrar } = await servidorEstatico(SITIO, fotoPrivada);
-  let fallas = 0;
+  const { puerto: port, cerrar: close } = await servidorEstatico(SITE, fotoPrivada);
+  let failures = 0;
   try {
     const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
     try {
-      const partes: [string, () => Promise<void>][] = [
-        ["A) dist/sitio por http", () => parteA(nav, `http://127.0.0.1:${puerto}/index.html`, tmp)],
-        ["B) dist/index.html (archivo único)", () => parteB(nav, tmp)],
+      const parts: [string, () => Promise<void>][] = [
+        ["A) dist/sitio por http", () => partA(nav, `http://127.0.0.1:${port}/index.html`, tmp)],
+        ["B) dist/index.html (archivo único)", () => partB(nav, tmp)],
       ];
-      for (const [nombre, f] of partes) {
-        console.log(`\n== fotos: ${nombre} ==`);
+      for (const [name, f] of parts) {
+        console.log(`\n== fotos: ${name} ==`);
         try {
           await f();
           console.log("  OK");
         } catch (e) {
-          fallas++;
+          failures++;
           console.log(`  FALLA: ${e instanceof Error ? e.message : e}`);
         }
       }
@@ -362,10 +362,10 @@ async function main(): Promise<void> {
       await nav.close();
     }
   } finally {
-    await cerrar();
+    await close();
   }
-  console.log("\n" + (!fallas ? "TODO OK" : `${fallas} parte(s) con fallas`));
-  process.exit(fallas ? 1 : 0);
+  console.log("\n" + (!failures ? "TODO OK" : `${failures} parte(s) con fallas`));
+  process.exit(failures ? 1 : 0);
 }
 
 if (import.meta.main) {

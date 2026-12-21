@@ -6,17 +6,17 @@
 var fs = require("fs"),
   path = require("path"),
   vm = require("vm");
-var RAIZ = path.join(__dirname, "..");
+var ROOT = path.join(__dirname, "..");
 var leerIndex = require("./ayuda_pagina").leerIndex; // the page comes from Next: app/out/index.html
 var ok = 0,
-  mal = 0;
+  bad = 0;
 function prueba(n, f) {
   try {
     f();
     ok++;
     console.log("✓ " + n);
   } catch (e) {
-    mal++;
+    bad++;
     console.log("✗ " + n + "\n    → " + (e && e.message ? e.message : e));
   }
 }
@@ -27,15 +27,15 @@ function igual(a, b, m) {
 function cierto(c, m) {
   if (!c) throw new Error(m || "false");
 }
-function leer(f) {
-  return fs.readFileSync(path.join(RAIZ, f), "utf8");
+function read(f) {
+  return fs.readFileSync(path.join(ROOT, f), "utf8");
 }
 
 /* A vm "browser" with the i18n core, js/02-preferencias.js (LP.prefs, no session: the tab's sessionStorage), js/recibo.js and
    js/12-impresion-sistema.js; sessionStorage is a plain object keyed as the app keys it ("routero:anon:<pref>"). */
 var CLAVE_PREF = "routero:anon:impresion";
-function cargar(guardado) {
-  var ls = guardado || {};
+function load(saved) {
+  var ls = saved || {};
   var ctx = {
     console: console,
     JSON: JSON,
@@ -59,7 +59,7 @@ function cargar(guardado) {
   vm.createContext(ctx);
   require("./ayuda_i18n").preparar(ctx, "en");
   ["public/js/02-preferencias.js", "public/js/recibo.js", "public/js/12-impresion-sistema.js"].forEach(function (f) {
-    vm.runInContext(leer(f), ctx, { filename: f });
+    vm.runInContext(read(f), ctx, { filename: f });
   });
   // The logo lives in private Storage; the receipt reads the session's in-memory copy (08-fotos-storage.js, tested in prueba_logo.js).
   ctx.LP.fotosStorage = {
@@ -99,7 +99,7 @@ function conf(c) {
   Object.assign(x.impresion, c || {});
   return x;
 }
-var VENTA = {
+var SALE = {
   id: "v1",
   tipo: "venta",
   ticket: 1001,
@@ -114,14 +114,14 @@ var VENTA = {
   entrega: {},
 };
 
-var A = cargar(),
+var A = load(),
   LP = A.LP,
   R = LP.recibo;
 
-function recibo(papel, cfg) {
-  var c = R.configSistema(cfg || conf(), papel);
-  var lineas = R.lineasVenta(VENTA, { config: c, pagos: [], pagado: 0, saldo: 3897 + 29400 });
-  return { c: c, lineas: lineas, pag: R.paginaSistema(lineas, c, papel, { copias: c.impresion.copias }) };
+function receipt(paper, cfg) {
+  var c = R.configSistema(cfg || conf(), paper);
+  var lines = R.lineasVenta(SALE, { config: c, pagos: [], pagado: 0, saldo: 3897 + 29400 });
+  return { c: c, lineas: lines, pag: R.paginaSistema(lines, c, paper, { copias: c.impresion.copias }) };
 }
 
 prueba(
@@ -141,28 +141,28 @@ prueba(
 
 prueba("configSistema never changes the saved configuration", function () {
   var c = conf(),
-    antes = JSON.stringify(c);
+    before = JSON.stringify(c);
   var s = R.configSistema(c, "58");
-  igual(JSON.stringify(c), antes);
+  igual(JSON.stringify(c), before);
   igual(s.impresion.papel, "3");
   igual(s.impresion.columnas["3"], 32);
   igual(s.impresion.puntos["3"], 384);
   igual(s.impresion.papelSistema, "58");
 });
 
-["58", "80", "carta"].forEach(function (papel) {
+["58", "80", "carta"].forEach(function (paper) {
   prueba(
     "receipt for " +
-      papel +
+      paper +
       ": every row fits the paper's columns, print stylesheet sized to the paper, logo included, no script",
     function () {
-      var r = recibo(papel),
+      var r = receipt(paper),
         e = r.pag.spec;
       R.aTexto(r.lineas, e.cols).forEach(function (t, i) {
         cierto(Array.from(t).length <= e.cols, "row " + i + " longer than " + e.cols + ": " + t);
       });
       cierto(
-        r.pag.html.indexOf('data-cols="' + e.cols + '"') > 0 && r.pag.html.indexOf('data-papel="' + papel + '"') > 0,
+        r.pag.html.indexOf('data-cols="' + e.cols + '"') > 0 && r.pag.html.indexOf('data-papel="' + paper + '"') > 0,
         "data attributes"
       );
       cierto(r.pag.html.indexOf('<img alt="" src="' + LOGO + '"') >= 0, "company logo in the printed receipt");
@@ -187,14 +187,14 @@ prueba("configSistema never changes the saved configuration", function () {
       );
       var zoom = Math.round(((e.mm * 96) / 25.4 / e.puntos) * 10000) / 10000;
       cierto(r.pag.estilo.indexOf("zoom:" + zoom) >= 0, "zoom scales " + e.puntos + " px to " + e.mm + " mm");
-      if (papel === "carta") {
+      if (paper === "carta") {
         cierto(
           r.pag.estilo.indexOf("@page{size:letter;margin:12.7mm}") >= 0 && r.pag.estilo.indexOf("margin:0 auto") >= 0,
           "Letter page, receipt centred"
         );
       } else {
-        cierto(r.pag.estilo.indexOf("@page{size:" + papel + "mm auto;margin:0}") >= 0, "roll width");
-        var m = new RegExp("@page\\{size:" + papel + "mm (\\d+)mm;margin:0\\}").exec(r.pag.estilo);
+        cierto(r.pag.estilo.indexOf("@page{size:" + paper + "mm auto;margin:0}") >= 0, "roll width");
+        var m = new RegExp("@page\\{size:" + paper + "mm (\\d+)mm;margin:0\\}").exec(r.pag.estilo);
         cierto(m && +m[1] > 50, "one page as tall as the receipt: " + (m && m[1]));
       }
     }
@@ -202,8 +202,8 @@ prueba("configSistema never changes the saved configuration", function () {
 });
 
 prueba("58 mm is narrower than 80 mm (fewer columns, the product table still fits)", function () {
-  var t58 = R.aTexto(recibo("58").lineas, 32).join("\n"),
-    t80 = R.aTexto(recibo("80").lineas, 42).join("\n");
+  var t58 = R.aTexto(receipt("58").lineas, 32).join("\n"),
+    t80 = R.aTexto(receipt("80").lineas, 42).join("\n");
   cierto(/\$294\.00/.test(t58) && /\$294\.00/.test(t80), "line total on both papers");
   cierto(
     t58.split("\n").every(function (l) {
@@ -213,16 +213,16 @@ prueba("58 mm is narrower than 80 mm (fewer columns, the product table still fit
 });
 
 prueba("copies: N receipts separated by page breaks; logo only when the company option is on", function () {
-  var r = recibo("80", conf({ copias: 3 }));
+  var r = receipt("80", conf({ copias: 3 }));
   igual(r.pag.copias, 3);
   igual((r.pag.html.match(/class="salto"/g) || []).length, 2);
   var sin = conf();
   sin.marca.logoEnRecibo = false;
-  cierto(recibo("80", sin).pag.html.indexOf("<img") < 0, "no logo when logoEnRecibo is off");
+  cierto(receipt("80", sin).pag.html.indexOf("<img") < 0, "no logo when logoEnRecibo is off");
 });
 
 prueba("text is escaped in the injected markup", function () {
-  var v = JSON.parse(JSON.stringify(VENTA));
+  var v = JSON.parse(JSON.stringify(SALE));
   v.cliente.nombre = '<img src=x onerror="alert(1)">';
   var c = R.configSistema(conf(), "80");
   var h = R.paginaSistema(R.lineasVenta(v, { config: c, pagos: [] }), c, "80").html;
@@ -230,7 +230,7 @@ prueba("text is escaped in the injected markup", function () {
 });
 
 prueba("method preference: default = current behaviour (company setting), then the person's choice", function () {
-  var x = cargar(),
+  var x = load(),
     P = x.LP.impresionSistema;
   igual(P.preferencias(conf()), { metodo: "passprnt", papel: "80", guardado: false }, "default PassPRNT, 80 mm");
   igual(P.metodo(conf({ metodo: "navegador" })), "sistema", "old 'From the browser' setting = system printer");
@@ -249,22 +249,22 @@ prueba("method preference: default = current behaviour (company setting), then t
 });
 
 prueba("method preference is per person: never part of the company config or the synced copy", function () {
-  var x = cargar({ "routero:anon:impresion": "{not json" }),
+  var x = load({ "routero:anon:impresion": "{not json" }),
     P = x.LP.impresionSistema;
   igual(P.metodo(conf()), "passprnt", "corrupt value → default");
   var c = conf(),
-    antes = JSON.stringify(c);
+    before = JSON.stringify(c);
   P.guardar({ metodo: "sistema", papel: "carta" });
-  igual(JSON.stringify(c), antes, "config untouched");
+  igual(JSON.stringify(c), before, "config untouched");
   cierto(
     !/impresionSistema\.guardar|"impresion"/.test(
-      leer("public/js/01-almacen.js") + leer("public/js/04-sync-entidad.js")
+      read("public/js/01-almacen.js") + read("public/js/04-sync-entidad.js")
     ),
     "not synced"
   );
   cierto(
-    /LP\.impresionSistema\.guardar\(/.test(leer("public/js/28-config.js")) &&
-      !/i\.metodo = el\.querySelector/.test(leer("public/js/28-config.js")),
+    /LP\.impresionSistema\.guardar\(/.test(read("public/js/28-config.js")) &&
+      !/i\.metodo = el\.querySelector/.test(read("public/js/28-config.js")),
     "Settings saves the method as the person's preference, not in the config"
   );
 });
@@ -282,18 +282,18 @@ prueba(
         idx.indexOf('<script src="js/12-impresion.js"></script>'),
       "index.html"
     );
-    cierto(leer("public/sw.js").indexOf('"js/12-impresion-sistema.js"') > 0, "sw.js list");
-    var pk = JSON.parse(leer("app-nativa/package.json"));
+    cierto(read("public/sw.js").indexOf('"js/12-impresion-sistema.js"') > 0, "sw.js list");
+    var pk = JSON.parse(read("app-nativa/package.json"));
     cierto(
       /^\d+\.\d+\.\d+$/.test(pk.dependencies["@capgo/capacitor-printer"] || ""),
       "exact plugin version in app-nativa/package.json"
     );
     cierto(
-      !/\son[a-z]+\s*=\s*["']|createElement\(["']script/.test(leer("public/js/12-impresion-sistema.js")),
+      !/\son[a-z]+\s*=\s*["']|createElement\(["']script/.test(read("public/js/12-impresion-sistema.js")),
       "no inline handlers or scripts"
     );
   }
 );
 
-console.log("\n" + ok + " ✓, " + mal + " ✗");
-process.exit(mal ? 1 : 0);
+console.log("\n" + ok + " ✓, " + bad + " ✗");
+process.exit(bad ? 1 : 0);

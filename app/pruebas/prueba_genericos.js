@@ -18,9 +18,9 @@
 "use strict";
 var fs = require("fs"),
   path = require("path");
-var RAIZ = path.join(__dirname, "..");
+var ROOT = path.join(__dirname, "..");
 var rutaIndex = require("./ayuda_pagina").rutaIndex;
-var PROHIBIDAS = [
+var FORBIDDEN_LIST = [
   [/\bla\s+popular\b/i, "nombre de la empresa piloto"],
   [/\bpopular\b/i, "nombre de la empresa piloto"],
   [
@@ -29,16 +29,16 @@ var PROHIBIDAS = [
   ],
   [/\bphiladelphia\b|\bfiladelfia\b/i, "ciudad de una empresa"],
 ];
-var PERMITIDOS_POR_ARCHIVO = { "public/js/01-almacen.js": [/buscar\("/] }; // solo las líneas del surtido de la demo
+var PERMITIDOS_POR_ARCHIVO = { "public/js/01-almacen.js": [/search\("/] }; // solo las líneas del surtido de la demo
 var SALTAR = [/^public\/js\/00-datos-semilla\.js$/, /^public\/js\/vendor\//, /^public\/js\/routero-config\.js$/];
 
-function archivos() {
-  var r = [path.relative(RAIZ, rutaIndex()), "public/sw.js"]; // the page comes from Next (app/out/index.html)
+function files() {
+  var r = [path.relative(ROOT, rutaIndex()), "public/sw.js"]; // the page comes from Next (app/out/index.html)
   ["public/js", "public/css"].forEach(function (d) {
     (function rec(rel) {
-      fs.readdirSync(path.join(RAIZ, rel)).forEach(function (n) {
+      fs.readdirSync(path.join(ROOT, rel)).forEach(function (n) {
         var p = rel + "/" + n;
-        if (fs.statSync(path.join(RAIZ, p)).isDirectory()) rec(p);
+        if (fs.statSync(path.join(ROOT, p)).isDirectory()) rec(p);
         else if (/\.(js|css|html)$/.test(n)) r.push(p);
       });
     })(d);
@@ -60,13 +60,13 @@ function sinComentarios(t) {
     });
 }
 
-var hallazgos = [],
+var findings = [],
   n = 0;
-archivos().forEach(function (f) {
+files().forEach(function (f) {
   n++;
-  var lineas = sinComentarios(fs.readFileSync(path.join(RAIZ, f), "utf8")).split("\n");
-  lineas.forEach(function (l, i) {
-    PROHIBIDAS.forEach(function (p) {
+  var lines = sinComentarios(fs.readFileSync(path.join(ROOT, f), "utf8")).split("\n");
+  lines.forEach(function (l, i) {
+    FORBIDDEN_LIST.forEach(function (p) {
       var m = l.match(p[0]);
       if (!m) return;
       if (
@@ -75,24 +75,24 @@ archivos().forEach(function (f) {
         })
       )
         return;
-      hallazgos.push(f + ":" + (i + 1) + "  «" + m[0] + "» (" + p[1] + ")");
+      findings.push(f + ":" + (i + 1) + "  «" + m[0] + "» (" + p[1] + ")");
     });
   });
 });
 // la propia regla tiene que funcionar: una cadena prohibida se detecta y una palabra legítima no
-var vivo =
-  PROHIBIDAS.some(function (p) {
+var live =
+  FORBIDDEN_LIST.some(function (p) {
     return p[0].test("Bienvenido a La Popular");
   }) &&
-  !PROHIBIDAS.some(function (p) {
+  !FORBIDDEN_LIST.some(function (p) {
     return p[0].test("lapopular:pers-cache");
   });
-if (hallazgos.length || !vivo) {
-  console.log("✗ Código genérico con datos de una empresa (" + hallazgos.length + ")");
-  hallazgos.forEach(function (h) {
+if (findings.length || !live) {
+  console.log("✗ Código genérico con datos de una empresa (" + findings.length + ")");
+  findings.forEach(function (h) {
     console.log("   → " + h);
   });
-  if (!vivo) console.log("   → la regla no detecta lo que debe");
+  if (!live) console.log("   → la regla no detecta lo que debe");
   process.exit(1);
 }
 console.log(

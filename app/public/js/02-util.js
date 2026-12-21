@@ -10,13 +10,13 @@ LP.util = (function () {
 
   /**
    * Identificador único corto (no se usa para tickets: esos son correlativos).
-   * @param {string|null} [prefijo]
+   * @param {string|null} [prefix]
    * @returns {string}
    */
-  function id(prefijo) {
+  function id(prefix) {
     var t = Date.now().toString(36);
     var r = Math.random().toString(36).slice(2, 8);
-    return (prefijo || "") + t + r;
+    return (prefix || "") + t + r;
   }
 
   /**
@@ -44,31 +44,31 @@ LP.util = (function () {
   var cacheIntl = {};
   /**
    * @overload
-   * @param {"dinero"} tipo
+   * @param {"dinero"} type
    * @returns {Intl.NumberFormat|null}
    */
   /**
    * @overload
-   * @param {"hora"} tipo
-   * @param {Intl.DateTimeFormatOptions} opc
+   * @param {"hora"} type
+   * @param {Intl.DateTimeFormatOptions} opts
    * @returns {Intl.DateTimeFormat|null}
    */
   /**
    * Formateador de Intl para el idioma actual; null si no hay Intl o no se pudo crear.
-   * @param {string} tipo  "dinero" da un NumberFormat en USD; cualquier otro, un DateTimeFormat con opc.
-   * @param {Intl.DateTimeFormatOptions} [opc]  Sólo cuentan las de la primera llamada por tipo e idioma: la caché no las distingue.
+   * @param {string} type  "dinero" da un NumberFormat en USD; cualquier otro, un DateTimeFormat con opc.
+   * @param {Intl.DateTimeFormatOptions} [opts]  Sólo cuentan las de la primera llamada por tipo e idioma: la caché no las distingue.
    * @returns {Intl.NumberFormat|Intl.DateTimeFormat|null}
    */
-  function intl(tipo, opc) {
+  function intl(type, opts) {
     if (typeof Intl === "undefined") return null;
     var loc = LP.i18n.locale(),
-      k = tipo + "|" + loc;
+      k = type + "|" + loc;
     if (cacheIntl[k] === undefined) {
       try {
         cacheIntl[k] =
-          tipo === "dinero"
+          type === "dinero"
             ? new Intl.NumberFormat(loc, { style: "currency", currency: "USD" })
-            : new Intl.DateTimeFormat(loc, opc);
+            : new Intl.DateTimeFormat(loc, opts);
       } catch (e) {
         cacheIntl[k] = null;
       }
@@ -76,38 +76,38 @@ LP.util = (function () {
     return cacheIntl[k];
   }
   /** @returns {Intl.NumberFormat|null} */
-  function formatoDinero() {
+  function moneyFormat() {
     return intl("dinero");
   }
   /**
    * 123456 → "$1,234.56"; negativos "-$1.00".
-   * @param {number|string|null|undefined} centavos  Un texto numérico se convierte; null, undefined o algo no numérico cuentan como 0.
+   * @param {number|string|null|undefined} cents  Un texto numérico se convierte; null, undefined o algo no numérico cuentan como 0.
    * @returns {string}
    */
-  function dinero(centavos) {
-    var c = Math.round(Number(centavos) || 0);
-    var fmt = formatoDinero();
+  function money(cents) {
+    var c = Math.round(Number(cents) || 0);
+    var fmt = moneyFormat();
     if (fmt) {
       var r = fmt.format(c / 100);
       return r === "-$0.00" ? "$0.00" : r;
     }
     var neg = c < 0;
     c = Math.abs(c);
-    var enteros = Math.floor(c / 100)
+    var integers = Math.floor(c / 100)
       .toString()
       .replace(/\B(?=(\d{3})+(?!\d))/g, ",");
     var dec = (c % 100).toString();
     if (dec.length < 2) dec = "0" + dec;
-    return (neg ? "-$" : "$") + enteros + "." + dec;
+    return (neg ? "-$" : "$") + integers + "." + dec;
   }
 
   /**
    * Centavos → "1234.56" (para poner en un campo de texto).
-   * @param {number|string|null|undefined} centavos  Como en dinero(): lo que no sea numérico cuenta como 0.
+   * @param {number|string|null|undefined} cents  Como en dinero(): lo que no sea numérico cuenta como 0.
    * @returns {string}
    */
-  function centavosATexto(centavos) {
-    var c = Math.round(Number(centavos) || 0);
+  function centsToText(cents) {
+    var c = Math.round(Number(cents) || 0);
     var neg = c < 0;
     c = Math.abs(c);
     var dec = (c % 100).toString();
@@ -118,18 +118,18 @@ LP.util = (function () {
   /**
    * Texto escrito por la persona → centavos enteros, sin pasar por coma flotante.
    * Acepta "$1,234.5", "12", ".5", "-3.25". Devuelve null si no es un número.
-   * @param {string|number|null|undefined} texto  Un número se toma como dólares: se multiplica por 100 y se redondea.
+   * @param {string|number|null|undefined} text  Un número se toma como dólares: se multiplica por 100 y se redondea.
    * @returns {number|null}
    */
-  function aCentavos(texto) {
-    if (typeof texto === "number") return Math.round(texto * 100);
-    var s = String(texto || "").replace(/[$,\s]/g, "");
+  function toCents(text) {
+    if (typeof text === "number") return Math.round(text * 100);
+    var s = String(text || "").replace(/[$,\s]/g, "");
     if (s === "") return null;
     var m = /^(-)?(\d*)(?:\.(\d*))?$/.exec(s);
     if (!m || (m[2] === "" && (m[3] === undefined || m[3] === ""))) return null;
-    var enteros = parseInt(m[2] || "0", 10);
+    var integers = parseInt(m[2] || "0", 10);
     var dec = (m[3] || "") + "00";
-    var cent = enteros * 100 + parseInt(dec.slice(0, 2), 10);
+    var cent = integers * 100 + parseInt(dec.slice(0, 2), 10);
     // redondeo del tercer decimal (12.345 → 12.35)
     if (dec.length > 2 && parseInt(dec.charAt(2), 10) >= 5) cent += 1;
     return m[1] ? -cent : cent;
@@ -137,11 +137,11 @@ LP.util = (function () {
 
   /**
    * Entero ≥ 0 desde texto ("12" → 12). Devuelve null si no es entero.
-   * @param {string|number|null|undefined} texto
+   * @param {string|number|null|undefined} text
    * @returns {number|null}
    */
-  function aEntero(texto) {
-    var s = String(texto === undefined || texto === null ? "" : texto).trim();
+  function toInteger(text) {
+    var s = String(text === undefined || text === null ? "" : text).trim();
     if (!/^-?\d+$/.test(s)) return null;
     return parseInt(s, 10);
   }
@@ -153,7 +153,7 @@ LP.util = (function () {
    * @param {string|null|undefined} s
    * @returns {string}
    */
-  function normalizar(s) {
+  function normalize(s) {
     return String(s || "")
       .normalize("NFD")
       .replace(/[̀-ͯ]/g, "")
@@ -163,14 +163,14 @@ LP.util = (function () {
 
   /**
    * ¿El texto contiene todas las palabras de la consulta?
-   * @param {string|null|undefined} texto
-   * @param {string|null|undefined} consulta  Vacía: coincide siempre.
+   * @param {string|null|undefined} text
+   * @param {string|null|undefined} query  Vacía: coincide siempre.
    * @returns {boolean}
    */
-  function coincide(texto, consulta) {
-    var q = normalizar(consulta);
+  function matches(text, query) {
+    var q = normalize(query);
     if (!q) return true;
-    var t = normalizar(texto);
+    var t = normalize(text);
     return q.split(/\s+/).every(function (p) {
       return t.indexOf(p) >= 0;
     });
@@ -181,7 +181,7 @@ LP.util = (function () {
    * @param {string|null|undefined} s
    * @returns {string}
    */
-  function formatoTelefono(s) {
+  function phoneFormat(s) {
     var d = String(s || "").replace(/\D/g, "");
     if (d.length === 11 && d.charAt(0) === "1") d = d.slice(1);
     if (d.length !== 10) return String(s || "").trim();
@@ -192,7 +192,7 @@ LP.util = (function () {
    * @param {string|null|undefined} s
    * @returns {string}
    */
-  function soloDigitos(s) {
+  function digitsOnly(s) {
     return String(s || "").replace(/\D/g, "");
   }
 
@@ -205,7 +205,7 @@ LP.util = (function () {
    * @param {number} n
    * @returns {string}
    */
-  function dos(n) {
+  function pad2(n) {
     return n < 10 ? "0" + n : "" + n;
   }
 
@@ -214,104 +214,104 @@ LP.util = (function () {
    * @param {Date|string|number|null} [d]  Fecha, texto ISO o milisegundos; sin ella, hoy.
    * @returns {string}
    */
-  function fechaClave(d) {
+  function dateKey(d) {
     d = d ? new Date(d) : new Date();
-    return d.getFullYear() + "-" + dos(d.getMonth() + 1) + "-" + dos(d.getDate());
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
   }
   /** @returns {string} Hoy como "YYYY-MM-DD" (hora local). */
-  function hoy() {
-    return fechaClave(new Date());
+  function today() {
+    return dateKey(new Date());
   }
 
   /**
    * "YYYY-MM-DD" → Date a mediodía local (evita saltos por horario de verano).
-   * @param {string} clave
+   * @param {string} key
    * @returns {Date}
    */
-  function deClave(clave) {
-    var p = String(clave).split("-");
+  function fromKey(key) {
+    var p = String(key).split("-");
     return new Date(+p[0], +p[1] - 1, +p[2], 12, 0, 0);
   }
 
   /**
    * Suma n días (negativo: resta) a una fecha "YYYY-MM-DD".
-   * @param {string} clave
+   * @param {string} key
    * @param {number} n
    * @returns {string}
    */
-  function sumarDias(clave, n) {
-    var d = deClave(clave);
+  function addDays(key, n) {
+    var d = fromKey(key);
     d.setDate(d.getDate() + n);
-    return fechaClave(d);
+    return dateKey(d);
   }
 
   /**
    * 1 = lunes … 7 = domingo.
-   * @param {string} clave  "YYYY-MM-DD"
+   * @param {string} key  "YYYY-MM-DD"
    * @returns {number}
    */
-  function diaSemana(clave) {
-    var g = deClave(clave).getDay();
+  function weekday(key) {
+    var g = fromKey(key).getDay();
     return g === 0 ? 7 : g;
   }
 
   /* Días de reparto/laborales de la empresa (1 = lunes … 7 = domingo). Los fija LP.datos desde config.diasReparto. */
-  var DIAS_REPARTO_DEF = [1, 2, 3, 4, 5, 6, 7]; // whole week by default (Nov 2026); each company turns off the days it does not deliver
-  var diasRepartoAct = DIAS_REPARTO_DEF.slice();
+  var DEFAULT_DELIVERY_DAYS = [1, 2, 3, 4, 5, 6, 7]; // whole week by default (Nov 2026); each company turns off the days it does not deliver
+  var currentDeliveryDays = DEFAULT_DELIVERY_DAYS.slice();
   /**
    * Lista de días tal como llega de la configuración: cada día es un número o un texto numérico ("6"), quizá repetido o fuera de 1–7.
    * @typedef {Array<number|string>} ListaDias
    */
   /**
    * Limpia una lista de días: enteros 1–7, sin repetir, ordenados. Lista vacía o inválida → lunes a domingo.
-   * @param {ListaDias|null|undefined} lista  Lo que no sea un arreglo cuenta como lista vacía.
+   * @param {ListaDias|null|undefined} list  Lo que no sea un arreglo cuenta como lista vacía.
    * @returns {number[]}
    */
-  function normalizarDiasReparto(lista) {
+  function normalizeDeliveryDays(list) {
     /** @type {number[]} */
     var r = [];
-    (Array.isArray(lista) ? lista : []).forEach(function (d) {
+    (Array.isArray(list) ? list : []).forEach(function (d) {
       d = +d;
       if (d >= 1 && d <= 7 && Math.round(d) === d && r.indexOf(d) < 0) r.push(d);
     });
     r.sort(function (a, b) {
       return a - b;
     });
-    return r.length ? r : DIAS_REPARTO_DEF.slice();
+    return r.length ? r : DEFAULT_DELIVERY_DAYS.slice();
   }
   /**
    * Fija los días de reparto de la empresa (ya limpios) y devuelve una copia.
-   * @param {ListaDias|null|undefined} lista
+   * @param {ListaDias|null|undefined} list
    * @returns {number[]}
    */
-  function setDiasReparto(lista) {
-    diasRepartoAct = normalizarDiasReparto(lista);
-    return diasRepartoAct.slice();
+  function setDeliveryDays(list) {
+    currentDeliveryDays = normalizeDeliveryDays(list);
+    return currentDeliveryDays.slice();
   }
   /** @returns {number[]} Copia de los días de reparto configurados. */
-  function diasReparto() {
-    return diasRepartoAct.slice();
+  function deliveryDays() {
+    return currentDeliveryDays.slice();
   }
   /**
    * ¿Es día de reparto de la empresa? (lista opcional; si no, la configurada)
-   * @param {string} clave  "YYYY-MM-DD"
-   * @param {ListaDias|null} [lista]
+   * @param {string} key  "YYYY-MM-DD"
+   * @param {ListaDias|null} [list]
    * @returns {boolean}
    */
-  function esDiaReparto(clave, lista) {
-    return (lista ? normalizarDiasReparto(lista) : diasRepartoAct).indexOf(diaSemana(clave)) >= 0;
+  function isDeliveryDay(key, list) {
+    return (list ? normalizeDeliveryDays(list) : currentDeliveryDays).indexOf(weekday(key)) >= 0;
   }
 
   /**
    * Próximo día hábil (según los días de reparto de la empresa; por defecto lunes a domingo) DESPUÉS de la fecha dada.
-   * @param {string|null} [clave]  "YYYY-MM-DD"; sin ella, hoy.
-   * @param {ListaDias|null} [lista]  Si se pasa, reemplaza a los días configurados.
+   * @param {string|null} [key]  "YYYY-MM-DD"; sin ella, hoy.
+   * @param {ListaDias|null} [list]  Si se pasa, reemplaza a los días configurados.
    * @returns {string}
    */
-  function proximoDiaHabil(clave, lista) {
-    var dias = lista ? normalizarDiasReparto(lista) : diasRepartoAct;
-    var c = sumarDias(clave || hoy(), 1);
-    for (var i = 0; i < 8 && dias.indexOf(diaSemana(c)) < 0; i++) c = sumarDias(c, 1);
+  function nextBusinessDay(key, list) {
+    var days = list ? normalizeDeliveryDays(list) : currentDeliveryDays;
+    var c = addDays(key || today(), 1);
+    for (var i = 0; i < 8 && days.indexOf(weekday(c)) < 0; i++) c = addDays(c, 1);
     return c;
   }
 
@@ -319,7 +319,7 @@ LP.util = (function () {
    * Nombres de los días por número (1 = lunes … 7 = domingo; el índice 0 queda vacío). Se rehacen solos al cambiar de idioma.
    * @type {string[]}
    */
-  var DIAS = LP.i18n.vivo(function () {
+  var DAYS = LP.i18n.vivo(function () {
     return [
       "",
       LP.t("util.1"),
@@ -335,7 +335,7 @@ LP.util = (function () {
    * Como DIAS, con los nombres abreviados.
    * @type {string[]}
    */
-  var DIAS_CORTOS = LP.i18n.vivo(function () {
+  var SHORT_DAYS = LP.i18n.vivo(function () {
     return [
       "",
       LP.t("util.8"),
@@ -352,28 +352,28 @@ LP.util = (function () {
    * @param {number} n  1 = lunes … 7 = domingo; con otro valor devuelve "".
    * @returns {string}
    */
-  function nombreDia(n) {
-    return DIAS[n] || "";
+  function dayName(n) {
+    return DAYS[n] || "";
   }
   /**
    * Nombre abreviado del día en el idioma actual ("Lun").
    * @param {number} n  1 = lunes … 7 = domingo; con otro valor devuelve "".
    * @returns {string}
    */
-  function nombreDiaCorto(n) {
-    return DIAS_CORTOS[n] || "";
+  function shortDayName(n) {
+    return SHORT_DAYS[n] || "";
   }
 
   /**
    * "YYYY-MM-DD" → "11/12/2026"
-   * @param {string|null|undefined} claveOIso  Clave "YYYY-MM-DD" o fecha ISO con hora; vacía o ilegible devuelve "". Una clave fuera de rango no se rechaza: "2026-13-45" da "02/14/2027".
+   * @param {string|null|undefined} keyOrIso  Clave "YYYY-MM-DD" o fecha ISO con hora; vacía o ilegible devuelve "". Una clave fuera de rango no se rechaza: "2026-13-45" da "02/14/2027".
    * @returns {string}
    */
-  function fechaCorta(claveOIso) {
-    if (!claveOIso) return "";
-    var d = /^\d{4}-\d{2}-\d{2}$/.test(claveOIso) ? deClave(claveOIso) : new Date(claveOIso);
+  function shortDate(keyOrIso) {
+    if (!keyOrIso) return "";
+    var d = /^\d{4}-\d{2}-\d{2}$/.test(keyOrIso) ? fromKey(keyOrIso) : new Date(keyOrIso);
     if (isNaN(d)) return "";
-    return dos(d.getMonth() + 1) + "/" + dos(d.getDate()) + "/" + d.getFullYear();
+    return pad2(d.getMonth() + 1) + "/" + pad2(d.getDate()) + "/" + d.getFullYear();
   }
   /**
    * ISO → "5:35 p.m."
@@ -381,7 +381,7 @@ LP.util = (function () {
    *   null no: new Date(null) es 1970-01-01 y saldría la hora de esa fecha.
    * @returns {string}
    */
-  function hora(iso) {
+  function time(iso) {
     var d = new Date(iso);
     if (isNaN(d)) return "";
     var fh = intl("hora", { hour: "numeric", minute: "2-digit" });
@@ -391,7 +391,7 @@ LP.util = (function () {
     var pm = h >= 12;
     h = h % 12;
     if (h === 0) h = 12;
-    return h + ":" + dos(m) + (pm ? " p.m." : " a.m.");
+    return h + ":" + pad2(m) + (pm ? " p.m." : " a.m.");
   }
   /**
    * ISO → "11/12/2026 5:35 p.m."
@@ -399,17 +399,17 @@ LP.util = (function () {
    *   null no: la fecha saldría vacía pero la hora sería la de 1970-01-01 (ver hora).
    * @returns {string}
    */
-  function fechaHora(iso) {
-    return fechaCorta(iso) + " " + hora(iso);
+  function dateTime(iso) {
+    return shortDate(iso) + " " + time(iso);
   }
 
   /**
    * "YYYY-MM-DD" → "Jueves 11/13/2026"
-   * @param {string} clave
+   * @param {string} key
    * @returns {string}
    */
-  function fechaLarga(clave) {
-    return nombreDia(diaSemana(clave)) + " " + fechaCorta(clave);
+  function longDate(key) {
+    return dayName(weekday(key)) + " " + shortDate(key);
   }
 
   /**
@@ -417,9 +417,9 @@ LP.util = (function () {
    * @param {string|number|Date} iso  Lo que acepta new Date().
    * @returns {number}  Nunca negativo; NaN si la fecha no es válida.
    */
-  function diasDesde(iso) {
-    var a = deClave(fechaClave(new Date(iso))),
-      b = deClave(hoy());
+  function daysSince(iso) {
+    var a = fromKey(dateKey(new Date(iso))),
+      b = fromKey(today());
     // @ts-expect-error  Date - Date gives the milliseconds between the two (valueOf); TypeScript only accepts numbers in a subtraction
     return Math.max(0, Math.round((b - a) / 86400000));
   }
@@ -434,43 +434,43 @@ LP.util = (function () {
 
   /**
    * Separador de un CSV: se decide SOLO con la línea de encabezado (la primera con contenido) y fuera de comillas. Coma por defecto.
-   * @param {string} texto
+   * @param {string} text
    * @returns {SeparadorCSV}
    */
-  function separadorCSV(texto) {
+  function csvSeparator(text) {
     /**
      * Veces que aparece cada separador posible en el encabezado; se consulta con cualquier carácter del texto.
      * @type {Record<string, number>}
      */
-    var cuentas = { ",": 0, ";": 0, "\t": 0 },
-      comillas = false,
-      visto = false,
-      iniCampo = true;
-    for (var i = 0; i < texto.length; i++) {
-      var ch = texto.charAt(i);
-      if (ch === '"' && (comillas || iniCampo)) {
-        comillas = !comillas;
-        visto = true;
-        iniCampo = false;
+    var accounts = { ",": 0, ";": 0, "\t": 0 },
+      quotes = false,
+      seen = false,
+      fieldStart = true;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text.charAt(i);
+      if (ch === '"' && (quotes || fieldStart)) {
+        quotes = !quotes;
+        seen = true;
+        fieldStart = false;
       } // una comilla solo abre comillas al INICIO del campo; en medio es texto
-      else if (comillas) {
-        visto = true;
+      else if (quotes) {
+        seen = true;
       } else if (ch === "\n" || ch === "\r") {
-        if (visto) break;
-        iniCampo = true;
-      } else if (cuentas[ch] !== undefined) {
-        cuentas[ch]++;
-        visto = true;
-        iniCampo = true;
+        if (seen) break;
+        fieldStart = true;
+      } else if (accounts[ch] !== undefined) {
+        accounts[ch]++;
+        seen = true;
+        fieldStart = true;
       } else {
-        if (!/\s/.test(ch)) visto = true;
-        iniCampo = false;
+        if (!/\s/.test(ch)) seen = true;
+        fieldStart = false;
       }
     }
     /** @type {SeparadorCSV} */
     var sep = ",";
-    if (cuentas["\t"] > cuentas[sep]) sep = "\t";
-    if (cuentas[";"] > cuentas[sep]) sep = ";";
+    if (accounts["\t"] > accounts[sep]) sep = "\t";
+    if (accounts[";"] > accounts[sep]) sep = ";";
     return sep;
   }
 
@@ -478,97 +478,97 @@ LP.util = (function () {
       filas[i] = celdas del registro i; lineas[i] = número de línea FÍSICA (desde 1, contando líneas en blanco y saltos dentro de comillas)
       donde empieza ese registro. Los registros totalmente vacíos se omiten.
       error = null o { tipo: "comilla", linea } cuando una comilla se abre y nunca se cierra (el registro NO se agrega: no se traga el resto del archivo en silencio).
-      @param {string|null|undefined} texto  El BOM inicial, si lo trae, se descarta.
+      @param {string|null|undefined} text  El BOM inicial, si lo trae, se descarta.
       @returns {{ filas: string[][], lineas: number[], separador: SeparadorCSV, error: ErrorCSV|null }} */
-  function leerCSVDetallado(texto) {
-    texto = String(texto || "").replace(/^\uFEFF/, "");
-    var sep = separadorCSV(texto);
+  function readCSVDetailed(text) {
+    text = String(text || "").replace(/^\uFEFF/, "");
+    var sep = csvSeparator(text);
     /** @type {string[][]} */
-    var filas = [],
+    var rows = [],
       /** @type {number[]} */
-      lineas = [],
+      lines = [],
       /** @type {string[]} */
-      fila = [],
-      campo = "",
-      comillas = false,
-      usado = false,
-      linea = 1,
-      inicio = 1,
-      aperturaComilla = 0,
+      row = [],
+      field = "",
+      quotes = false,
+      used = false,
+      line = 1,
+      home = 1,
+      openingQuote = 0,
       /** @type {ErrorCSV|null} */
       error = null;
-    function cerrar() {
-      fila.push(campo);
-      campo = "";
+    function close() {
+      row.push(field);
+      field = "";
       if (
-        fila.some(function (x) {
+        row.some(function (x) {
           return x.trim() !== "";
         })
       ) {
-        filas.push(fila);
-        lineas.push(inicio);
+        rows.push(row);
+        lines.push(home);
       }
-      fila = [];
+      row = [];
     }
-    for (var i = 0; i < texto.length; i++) {
-      var ch = texto.charAt(i);
-      if (comillas) {
+    for (var i = 0; i < text.length; i++) {
+      var ch = text.charAt(i);
+      if (quotes) {
         if (ch === '"') {
-          if (texto.charAt(i + 1) === '"') {
-            campo += '"';
+          if (text.charAt(i + 1) === '"') {
+            field += '"';
             i++;
-          } else comillas = false;
+          } else quotes = false;
         } else {
-          if (ch === "\n" || (ch === "\r" && texto.charAt(i + 1) !== "\n")) linea++;
-          campo += ch;
+          if (ch === "\n" || (ch === "\r" && text.charAt(i + 1) !== "\n")) line++;
+          field += ch;
         }
-      } else if (ch === '"' && campo === "" && !usado) {
-        comillas = true;
-        usado = true;
-        aperturaComilla = linea;
+      } else if (ch === '"' && field === "" && !used) {
+        quotes = true;
+        used = true;
+        openingQuote = line;
       } // solo al INICIO del campo; en medio es una comilla literal (Plate 12")
       else if (ch === sep) {
-        fila.push(campo);
-        campo = "";
-        usado = false;
+        row.push(field);
+        field = "";
+        used = false;
       } else if (ch === "\n" || ch === "\r") {
-        if (ch === "\r" && texto.charAt(i + 1) === "\n") i++;
-        cerrar();
-        usado = false;
-        linea++;
-        inicio = linea;
+        if (ch === "\r" && text.charAt(i + 1) === "\n") i++;
+        close();
+        used = false;
+        line++;
+        home = line;
       } else {
-        campo += ch;
-        usado = true;
+        field += ch;
+        used = true;
       }
     }
-    if (comillas) {
-      error = { tipo: "comilla", linea: aperturaComilla };
-      fila = [];
-      campo = "";
-    } else cerrar();
-    return { filas: filas, lineas: lineas, separador: sep, error: error };
+    if (quotes) {
+      error = { tipo: "comilla", linea: openingQuote };
+      row = [];
+      field = "";
+    } else close();
+    return { filas: rows, lineas: lines, separador: sep, error: error };
   }
   /**
    * Convierte texto CSV a filas (arreglos). Detecta separador , ; o tabulador. (Ver leerCSVDetallado para números de línea y errores.)
-   * @param {string|null|undefined} texto
+   * @param {string|null|undefined} text
    * @returns {string[][]}
    */
-  function leerCSV(texto) {
-    return leerCSVDetallado(texto).filas;
+  function readCSV(text) {
+    return readCSVDetailed(text).filas;
   }
 
   var MAX_CSV_BYTES = 5 * 1024 * 1024;
-  var MAX_CSV_FILAS = 25000;
+  var MAX_CSV_ROWS = 25000;
   var MAX_CSV_COLS = 120;
-  var MAX_JSON_RESPALDO_BYTES = 15 * 1024 * 1024;
+  var MAX_BACKUP_JSON_BYTES = 15 * 1024 * 1024;
 
   /**
    * Decodifica un fragmento de URL sin lanzar URIError si trae secuencias % truncadas o inválidas.
    * @param {unknown} s
    * @returns {string}
    */
-  function decodeURISeguro(s) {
+  function safeDecodeURI(s) {
     if (s === null || s === undefined) return "";
     var txt = String(s);
     try {
@@ -583,7 +583,7 @@ LP.util = (function () {
    * @param {unknown} k
    * @returns {boolean}
    */
-  function claveSegura(k) {
+  function safeKey(k) {
     return typeof k === "string" && k.length > 0 && k !== "__proto__" && k !== "constructor" && k !== "prototype";
   }
 
@@ -592,34 +592,34 @@ LP.util = (function () {
    * @param {unknown} v
    * @returns {string}
    */
-  function rutaHashSegura(v) {
+  function safeHashRoute(v) {
     if (typeof v !== "string") return "/inicio";
-    var limpia = v.trim().replace(/^#/, "");
-    if (!limpia || limpia.charAt(0) !== "/" || limpia.indexOf("//") >= 0 || limpia.indexOf("\\") >= 0) return "/inicio";
-    if (/[\u0000-\u001f\u007f]/.test(limpia)) return "/inicio";
+    var clean = v.trim().replace(/^#/, "");
+    if (!clean || clean.charAt(0) !== "/" || clean.indexOf("//") >= 0 || clean.indexOf("\\") >= 0) return "/inicio";
+    if (/[\u0000-\u001f\u007f]/.test(clean)) return "/inicio";
     if (
-      /(?:^|[?&/])(?:access_token|refresh_token|provider_token|error_code)=/i.test(limpia) ||
-      /(?:^|[?&/])type=recovery(?:&|$)/i.test(limpia)
+      /(?:^|[?&/])(?:access_token|refresh_token|provider_token|error_code)=/i.test(clean) ||
+      /(?:^|[?&/])type=recovery(?:&|$)/i.test(clean)
     )
       return "/inicio";
-    var sinQuery = limpia.split("?")[0];
-    if (!/^\/[a-z0-9/_-]*$/i.test(sinQuery)) return "/inicio";
-    return limpia;
+    var withoutQuery = clean.split("?")[0];
+    if (!/^\/[a-z0-9/_-]*$/i.test(withoutQuery)) return "/inicio";
+    return clean;
   }
 
   /**
    * Comprueba que una URL externa sea HTTPS, sin credenciales embebidas y con host exacto permitido.
    * @param {unknown} url
-   * @param {string[]} hostsPermitidos
+   * @param {string[]} allowedHosts
    * @returns {boolean}
    */
-  function urlHttpsPermitida(url, hostsPermitidos) {
-    if (typeof url !== "string" || !Array.isArray(hostsPermitidos) || !hostsPermitidos.length) return false;
+  function allowedHttpsUrl(url, allowedHosts) {
+    if (typeof url !== "string" || !Array.isArray(allowedHosts) || !allowedHosts.length) return false;
     try {
       var u = new URL(url.trim());
       if (u.protocol !== "https:" || u.username || u.password) return false;
       var host = u.hostname.toLowerCase();
-      return hostsPermitidos.some(function (h) {
+      return allowedHosts.some(function (h) {
         return typeof h === "string" && host === h.toLowerCase();
       });
     } catch (e) {
@@ -629,14 +629,14 @@ LP.util = (function () {
 
   /**
    * Parsea JSON rechazando objetos con claves reservadas (__proto__, constructor, prototype).
-   * @param {string} texto
+   * @param {string} text
    * @returns {unknown}
    */
-  function leerJsonSeguro(texto) {
-    if (/"(__proto__|constructor|prototype)"\s*:/.test(String(texto || ""))) {
+  function readSafeJson(text) {
+    if (/"(__proto__|constructor|prototype)"\s*:/.test(String(text || ""))) {
       throw new Error("Invalid JSON key");
     }
-    return JSON.parse(String(texto || ""));
+    return JSON.parse(String(text || ""));
   }
 
   /** Inyección de fórmulas (CSV injection): una celda que empieza con = + - @ | (o tabulador / retorno), incluso tras
@@ -644,7 +644,7 @@ LP.util = (function () {
       Se antepone una comilla simple (OWASP). Números y teléfonos legítimos (p. ej. -12.50, +1 (215) 555-0142) quedan igual.
       @param {string} s
       @returns {string} */
-  function celdaSegura(s) {
+  function safeCell(s) {
     var txt = String(s);
     if (!/^\s*[=+\-@|\t\r]/.test(txt)) return txt;
     var trimmed = txt.trim();
@@ -653,17 +653,17 @@ LP.util = (function () {
   }
   /**
    * Filas (arreglos) → texto CSV con comillas donde haga falta.
-   * @param {Array<Array<unknown>>} filas  Celdas de cualquier tipo: null y undefined quedan vacías; lo demás se convierte con String().
+   * @param {Array<Array<unknown>>} rows  Celdas de cualquier tipo: null y undefined quedan vacías; lo demás se convierte con String().
    * @returns {string}  Empieza con la marca BOM y separa las filas con CRLF.
    */
-  function escribirCSV(filas) {
+  function writeCSV(rows) {
     return (
       "﻿" +
-      filas
+      rows
         .map(function (f) {
           return f
             .map(function (v) {
-              var s = celdaSegura(v === null || v === undefined ? "" : String(v));
+              var s = safeCell(v === null || v === undefined ? "" : String(v));
               return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
             })
             .join(",");
@@ -674,18 +674,18 @@ LP.util = (function () {
 
   /**
    * Descarga un archivo generado (funciona en Safari de iPad 13+).
-   * @param {string} nombre  Nombre con el que se guarda.
-   * @param {BlobPart} contenido  Casi siempre texto (CSV, JSON).
-   * @param {string} [tipo]  Tipo MIME; si falta, "text/plain;charset=utf-8".
+   * @param {string} name  Nombre con el que se guarda.
+   * @param {BlobPart} content  Casi siempre texto (CSV, JSON).
+   * @param {string} [type]  Tipo MIME; si falta, "text/plain;charset=utf-8".
    * @returns {boolean}  false si el navegador no pudo iniciar la descarga.
    */
-  function descargar(nombre, contenido, tipo) {
+  function download(name, content, type) {
     try {
-      var blob = new Blob([contenido], { type: tipo || "text/plain;charset=utf-8" });
+      var blob = new Blob([content], { type: type || "text/plain;charset=utf-8" });
       var url = URL.createObjectURL(blob);
       var a = document.createElement("a");
       a.href = url;
-      a.download = nombre;
+      a.download = name;
       a.rel = "noopener";
       document.body.appendChild(a);
       a.click();
@@ -701,19 +701,19 @@ LP.util = (function () {
 
   /**
    * Lee un archivo elegido por la persona como texto (Promise).
-   * @param {Blob} archivo  El File de un <input type="file">.
+   * @param {Blob} file  El File de un <input type="file">.
    * @returns {Promise<string>}  Se rechaza con el error del FileReader.
    */
-  function leerArchivo(archivo) {
-    return new Promise(function (ok, mal) {
+  function readFile(file) {
+    return new Promise(function (ok, bad) {
       var fr = new FileReader();
       fr.onload = function () {
         ok(String(fr.result || ""));
       };
       fr.onerror = function () {
-        mal(fr.error);
+        bad(fr.error);
       };
-      fr.readAsText(archivo);
+      fr.readAsText(file);
     });
   }
 
@@ -723,7 +723,7 @@ LP.util = (function () {
    * @param {T} o  undefined se devuelve tal cual.
    * @returns {T}
    */
-  function clonar(o) {
+  function clone(o) {
     return o === undefined ? undefined : JSON.parse(JSON.stringify(o));
   }
 
@@ -753,7 +753,7 @@ LP.util = (function () {
    * @returns {string}
    */
   function slug(s) {
-    return normalizar(s)
+    return normalize(s)
       .replace(/&/g, "y")
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "");
@@ -762,23 +762,23 @@ LP.util = (function () {
   /**
    * plural(1, "parada", "paradas") → "1 parada"; plural(3, …) → "3 paradas"
    * @param {number} n
-   * @param {string} uno
-   * @param {string} varios
+   * @param {string} one
+   * @param {string} several
    * @returns {string}
    */
-  function plural(n, uno, varios) {
-    return n + " " + (n === 1 ? uno : varios);
+  function plural(n, one, several) {
+    return n + " " + (n === 1 ? one : several);
   }
 
   /**
    * Rellena con ceros: (1001, 5) → "01001"
    * @param {number|string} n
-   * @param {number} largo  Largo mínimo del resultado.
+   * @param {number} length  Largo mínimo del resultado.
    * @returns {string}
    */
-  function ceros(n, largo) {
+  function zeros(n, length) {
     var s = String(n);
-    while (s.length < largo) s = "0" + s;
+    while (s.length < length) s = "0" + s;
     return s;
   }
 
@@ -804,7 +804,7 @@ LP.util = (function () {
    * Estados HTTP que significan sobrecarga (el 1 solo marca que el estado está en la tabla).
    * @type {Record<number, number>}
    */
-  var HTTP_SOBRECARGA = { 429: 1, 502: 1, 503: 1, 504: 1, 520: 1, 521: 1, 522: 1, 523: 1, 524: 1 };
+  var HTTP_OVERLOAD = { 429: 1, 502: 1, 503: 1, 504: 1, 520: 1, 521: 1, 522: 1, 523: 1, 524: 1 };
   /**
    * ¿El error es de sobrecarga o de tiempo agotado del servidor (algo TEMPORAL, nunca un rechazo de la operación)?
    * HTTP 429/502/503/504/520-524, SQLSTATE 57014 (statement timeout), PGRST003 (sin conexión libre en el pool) y
@@ -812,9 +812,9 @@ LP.util = (function () {
    * @param {ErrorRemoto|null|undefined} e
    * @returns {boolean}
    */
-  function esSobrecarga(e) {
+  function isOverload(e) {
     if (!e) return false;
-    if (HTTP_SOBRECARGA[Number(e.status) || 0]) return true;
+    if (HTTP_OVERLOAD[Number(e.status) || 0]) return true;
     if (e.code === "57014" || e.code === "PGRST003") return true;
     if (e.name === "TimeoutError" || e.name === "AbortError") return true;
     return /\b(TimeoutError|AbortError)\b|statement timeout|no pool connection/i.test(String(e.message || ""));
@@ -824,7 +824,7 @@ LP.util = (function () {
    * @param {ErrorRemoto|null|undefined} e
    * @returns {number}
    */
-  function esperaIndicada(e) {
+  function indicatedWait(e) {
     var v = e && (e.retryAfter !== undefined ? e.retryAfter : null);
     if (v === null || v === undefined) {
       var h = e && (e.headers || (e.response && e.response.headers));
@@ -840,26 +840,26 @@ LP.util = (function () {
    * Controla cuándo puede volver a intentar un ciclo de sincronización. Tras un fallo de sobrecarga la espera es base·2^fallos
    * (con base 20 s: 40 s, 80 s, 160 s, …) con tope de 5 min, ±20 % al azar; el primer éxito lo reinicia. Un Retry-After mayor manda.
    * azar y ahora se pueden inyectar (pruebas).
-   * @param {object} [opc]
-   * @param {number} [opc.base]  Espera base en ms; 20 000 si falta o es 0.
-   * @param {number} [opc.tope]  Espera máxima en ms; 300 000 si falta o es 0.
-   * @param {number} [opc.jitter]  Variación al azar, como fracción; 0.2 si falta y 0 para quitarla.
-   * @param {() => number} [opc.azar]  En lugar de Math.random.
-   * @param {() => number} [opc.ahora]  En lugar de Date.now.
+   * @param {object} [opts]
+   * @param {number} [opts.base]  Espera base en ms; 20 000 si falta o es 0.
+   * @param {number} [opts.tope]  Espera máxima en ms; 300 000 si falta o es 0.
+   * @param {number} [opts.jitter]  Variación al azar, como fracción; 0.2 si falta y 0 para quitarla.
+   * @param {() => number} [opts.azar]  En lugar de Math.random.
+   * @param {() => number} [opts.ahora]  En lugar de Date.now.
    */
-  function crearReintentos(opc) {
-    opc = opc || {};
-    var base = opc.base || 20000,
-      tope = opc.tope || 300000,
-      jitter = opc.jitter === undefined ? 0.2 : opc.jitter;
-    var azar = opc.azar || Math.random,
-      ahora =
-        opc.ahora ||
+  function createRetries(opts) {
+    opts = opts || {};
+    var base = opts.base || 20000,
+      cap = opts.tope || 300000,
+      jitter = opts.jitter === undefined ? 0.2 : opts.jitter;
+    var random = opts.azar || Math.random,
+      now =
+        opts.ahora ||
         function () {
           return Date.now();
         },
-      fallos = 0,
-      hasta = 0;
+      failures = 0,
+      until = 0;
     return {
       /**
        * Registra un fallo; si es de sobrecarga programa la espera y devuelve los ms, si no devuelve 0 y no cambia nada.
@@ -867,81 +867,81 @@ LP.util = (function () {
        * @returns {number}
        */
       fallo: function (e) {
-        if (!esSobrecarga(e)) return 0;
-        fallos++;
-        var ms = Math.min(tope, base * Math.pow(2, fallos));
-        ms = Math.round(ms * (1 + jitter * (2 * azar() - 1)));
-        ms = Math.max(ms, Math.min(esperaIndicada(e), 600000));
-        hasta = ahora() + ms;
+        if (!isOverload(e)) return 0;
+        failures++;
+        var ms = Math.min(cap, base * Math.pow(2, failures));
+        ms = Math.round(ms * (1 + jitter * (2 * random() - 1)));
+        ms = Math.max(ms, Math.min(indicatedWait(e), 600000));
+        until = now() + ms;
         return ms;
       },
       exito: function () {
-        fallos = 0;
-        hasta = 0;
+        failures = 0;
+        until = 0;
       },
       enEspera: function () {
-        return ahora() < hasta;
+        return now() < until;
       },
       restante: function () {
-        return Math.max(0, hasta - ahora());
+        return Math.max(0, until - now());
       },
       fallos: function () {
-        return fallos;
+        return failures;
       },
     };
   }
 
   return {
-    esSobrecarga: esSobrecarga,
-    esperaIndicada: esperaIndicada,
-    crearReintentos: crearReintentos,
+    esSobrecarga: isOverload,
+    esperaIndicada: indicatedWait,
+    crearReintentos: createRetries,
     id: id,
     esc: esc,
-    dinero: dinero,
-    centavosATexto: centavosATexto,
-    aCentavos: aCentavos,
-    aEntero: aEntero,
-    normalizar: normalizar,
-    coincide: coincide,
-    formatoTelefono: formatoTelefono,
-    soloDigitos: soloDigitos,
-    fechaClave: fechaClave,
-    hoy: hoy,
-    deClave: deClave,
-    sumarDias: sumarDias,
-    diaSemana: diaSemana,
-    proximoDiaHabil: proximoDiaHabil,
-    diasReparto: diasReparto,
-    setDiasReparto: setDiasReparto,
-    normalizarDiasReparto: normalizarDiasReparto,
-    esDiaReparto: esDiaReparto,
-    nombreDia: nombreDia,
-    nombreDiaCorto: nombreDiaCorto,
-    fechaCorta: fechaCorta,
-    hora: hora,
-    fechaHora: fechaHora,
-    fechaLarga: fechaLarga,
-    diasDesde: diasDesde,
-    leerCSV: leerCSV,
-    leerCSVDetallado: leerCSVDetallado,
-    separadorCSV: separadorCSV,
-    escribirCSV: escribirCSV,
-    celdaSegura: celdaSegura,
-    decodeURISeguro: decodeURISeguro,
-    claveSegura: claveSegura,
-    rutaHashSegura: rutaHashSegura,
-    urlHttpsPermitida: urlHttpsPermitida,
-    leerJsonSeguro: leerJsonSeguro,
+    dinero: money,
+    centavosATexto: centsToText,
+    aCentavos: toCents,
+    aEntero: toInteger,
+    normalizar: normalize,
+    coincide: matches,
+    formatoTelefono: phoneFormat,
+    soloDigitos: digitsOnly,
+    fechaClave: dateKey,
+    hoy: today,
+    deClave: fromKey,
+    sumarDias: addDays,
+    diaSemana: weekday,
+    proximoDiaHabil: nextBusinessDay,
+    diasReparto: deliveryDays,
+    setDiasReparto: setDeliveryDays,
+    normalizarDiasReparto: normalizeDeliveryDays,
+    esDiaReparto: isDeliveryDay,
+    nombreDia: dayName,
+    nombreDiaCorto: shortDayName,
+    fechaCorta: shortDate,
+    hora: time,
+    fechaHora: dateTime,
+    fechaLarga: longDate,
+    diasDesde: daysSince,
+    leerCSV: readCSV,
+    leerCSVDetallado: readCSVDetailed,
+    separadorCSV: csvSeparator,
+    escribirCSV: writeCSV,
+    celdaSegura: safeCell,
+    decodeURISeguro: safeDecodeURI,
+    claveSegura: safeKey,
+    rutaHashSegura: safeHashRoute,
+    urlHttpsPermitida: allowedHttpsUrl,
+    leerJsonSeguro: readSafeJson,
     MAX_CSV_BYTES: MAX_CSV_BYTES,
-    MAX_CSV_FILAS: MAX_CSV_FILAS,
+    MAX_CSV_FILAS: MAX_CSV_ROWS,
     MAX_CSV_COLS: MAX_CSV_COLS,
-    MAX_JSON_RESPALDO_BYTES: MAX_JSON_RESPALDO_BYTES,
-    descargar: descargar,
-    leerArchivo: leerArchivo,
-    clonar: clonar,
+    MAX_JSON_RESPALDO_BYTES: MAX_BACKUP_JSON_BYTES,
+    descargar: download,
+    leerArchivo: readFile,
+    clonar: clone,
     debounce: debounce,
     slug: slug,
-    ceros: ceros,
+    ceros: zeros,
     plural: plural,
   };
 })();

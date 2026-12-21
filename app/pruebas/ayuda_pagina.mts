@@ -15,8 +15,8 @@ export const APP = path.resolve(import.meta.dirname, "..");
 export const RAIZ_INDEX = path.join(APP, "out");
 const PUB = path.join(APP, "public");
 
-function masNuevo(carpeta: string, t: number): boolean {
-  for (const e of fs.readdirSync(carpeta, { withFileTypes: true, recursive: true })) {
+function masNuevo(folder: string, t: number): boolean {
+  for (const e of fs.readdirSync(folder, { withFileTypes: true, recursive: true })) {
     if (e.isFile() && fs.statSync(path.join(e.parentPath, e.name)).mtimeMs > t) return true;
   }
   return false;

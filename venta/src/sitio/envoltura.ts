@@ -15,19 +15,19 @@ const EMAIL_OFF_CIERRA = "<!--/email_off-->";
 const PRECARGA_DE_IMAGEN = /<link rel="preload" as="image"[^>]*\/>/g;
 
 /** `html` is a rendered <html>…</html>: puts the doctype before it and the comments right inside <body>…</body>. */
-export function completar(renderizado: string): string {
-  const html = renderizado.replace(PRECARGA_DE_IMAGEN, "");
-  const abre = /<body[^>]*>/.exec(html);
-  const cierra = html.lastIndexOf("</body>");
-  if (!abre || cierra < 0) throw new Error("La página no tiene <body>");
-  const finAbre = abre.index + abre[0].length;
+export function completar(rendered: string): string {
+  const html = rendered.replace(PRECARGA_DE_IMAGEN, "");
+  const opens = /<body[^>]*>/.exec(html);
+  const closes = html.lastIndexOf("</body>");
+  if (!opens || closes < 0) throw new Error("La página no tiene <body>");
+  const endOpens = opens.index + opens[0].length;
   return (
     DOCTYPE +
-    html.slice(0, finAbre) +
+    html.slice(0, endOpens) +
     EMAIL_OFF_ABRE +
-    html.slice(finAbre, cierra) +
+    html.slice(endOpens, closes) +
     EMAIL_OFF_CIERRA +
-    html.slice(cierra) +
+    html.slice(closes) +
     "\n"
   );
 }

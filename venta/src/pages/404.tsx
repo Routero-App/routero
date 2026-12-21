@@ -11,7 +11,7 @@ export default function NoEncontrada() {
 }
 
 export function getStaticProps(): GetStaticPropsResult<PropsPagina> {
-  const datos = cargar();
-  escribirReferencia(datos, datos.noEncontrada);
-  return { props: { url: datos.noEncontrada.url } };
+  const data = cargar();
+  escribirReferencia(data, data.noEncontrada);
+  return { props: { url: data.noEncontrada.url } };
 }

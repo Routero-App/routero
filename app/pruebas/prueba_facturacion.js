@@ -22,9 +22,9 @@ var p = {
   version: 1,
 };
 var payload = { planes: [p], actual: { plan_id: "prueba" } },
-  antes = JSON.stringify(payload);
+  before = JSON.stringify(payload);
 assert.equal(F.catalogo(payload).length, 1);
-assert.equal(JSON.stringify(payload), antes);
+assert.equal(JSON.stringify(payload), before);
 assert.equal(F.totales(p, false).antesImpuestos, 6900);
 assert.equal(F.totales(p, true).antesImpuestos, 16800);
 assert.equal(F.totales(p, true).mensual, 6900);
@@ -36,9 +36,9 @@ assert.equal(
 assert.throws(function () {
   F.totales(Object.assign({}, p, { asistencia_centavos: null }), true);
 });
-for (var malo of [-1, 1.2, null, "6900", NaN, 100000001])
+for (var bad of [-1, 1.2, null, "6900", NaN, 100000001])
   assert.throws(function () {
-    F.catalogo({ planes: [Object.assign({}, p, { mensual_centavos: malo })], actual: {} });
+    F.catalogo({ planes: [Object.assign({}, p, { mensual_centavos: bad })], actual: {} });
   });
 assert.throws(function () {
   F.catalogo({ planes: [p, p], actual: {} });
@@ -51,7 +51,7 @@ assert.throws(function () {
 });
 assert.equal(F.catalogo({ planes: [], actual: {} }).length, 0);
 // Live checkout: yearly price, extra-person price, online flags; bad values rejected
-var vivo = Object.assign({}, p, {
+var live = Object.assign({}, p, {
   mensual_centavos: 9900,
   anual_centavos: 99000,
   persona_extra_centavos: 1500,
@@ -59,31 +59,31 @@ var vivo = Object.assign({}, p, {
   en_linea_anual: true,
   propio: false,
 });
-var c = F.catalogo({ planes: [vivo], actual: {} })[0];
+var c = F.catalogo({ planes: [live], actual: {} })[0];
 assert.equal(c.anual_centavos, 99000);
 assert.equal(c.persona_extra_centavos, 1500);
 assert.equal(c.en_linea, true);
 assert.equal(c.en_linea_anual, true);
 assert.equal(
-  F.catalogo({ planes: [Object.assign({}, vivo, { anual_centavos: null, en_linea_anual: true })], actual: {} })[0]
+  F.catalogo({ planes: [Object.assign({}, live, { anual_centavos: null, en_linea_anual: true })], actual: {} })[0]
     .en_linea_anual,
   false,
   "no yearly price, no yearly online"
 );
 assert.equal(
-  F.catalogo({ planes: [Object.assign({}, vivo, { en_linea: "true" })], actual: {} })[0].en_linea,
+  F.catalogo({ planes: [Object.assign({}, live, { en_linea: "true" })], actual: {} })[0].en_linea,
   false,
   "only strict true"
 );
 for (var mal2 of [-1, 1.5, "99000"])
   assert.throws(function () {
-    F.catalogo({ planes: [Object.assign({}, vivo, { anual_centavos: mal2 })], actual: {} });
+    F.catalogo({ planes: [Object.assign({}, live, { anual_centavos: mal2 })], actual: {} });
   });
-assert.equal(F.totalesCiclo(vivo, false, "anual").antesImpuestos, 99000);
-assert.equal(F.totalesCiclo(vivo, true, "anual").antesImpuestos, 108900);
-assert.equal(F.totalesCiclo(vivo, false, "mensual").recurrente, 9900);
+assert.equal(F.totalesCiclo(live, false, "anual").antesImpuestos, 99000);
+assert.equal(F.totalesCiclo(live, true, "anual").antesImpuestos, 108900);
+assert.equal(F.totalesCiclo(live, false, "mensual").recurrente, 9900);
 assert.equal(
-  F.totalesCiclo(Object.assign({}, vivo, { anual_centavos: null }), false, "anual").recurrente,
+  F.totalesCiclo(Object.assign({}, live, { anual_centavos: null }), false, "anual").recurrente,
   9900,
   "no yearly price falls back to monthly"
 );

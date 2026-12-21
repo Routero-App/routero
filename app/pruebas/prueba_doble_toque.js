@@ -5,7 +5,7 @@ var assert = require("node:assert/strict"),
   fs = require("node:fs"),
   path = require("node:path");
 var REPO = path.join(__dirname, "..", "..");
-function leer(rel) {
+function read(rel) {
   return fs.readFileSync(path.join(REPO, rel), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 }
 function reglaHtml(css) {
@@ -13,10 +13,10 @@ function reglaHtml(css) {
   return m ? m[2] : "";
 }
 ["app/public/css/app.css", "venta/public/css/sitio.css"].forEach(function (rel) {
-  assert.match(reglaHtml(leer(rel)), /touch-action:\s*manipulation/, rel + ": html { touch-action: manipulation }");
+  assert.match(reglaHtml(read(rel)), /touch-action:\s*manipulation/, rel + ": html { touch-action: manipulation }");
 });
 ["app/src/pages/_app.tsx", "venta/src/sitio/armazon.tsx"].forEach(function (rel) {
-  var meta = leer(rel).match(/name="viewport"\s+content="([^"]*)"/);
+  var meta = read(rel).match(/name="viewport"\s+content="([^"]*)"/);
   assert.ok(meta, rel + ": viewport meta");
   assert.doesNotMatch(
     meta[1],

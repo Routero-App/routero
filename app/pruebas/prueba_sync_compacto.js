@@ -11,47 +11,47 @@
 "use strict";
 var assert = require("node:assert/strict");
 var A = require("./ayuda_sync_entidad.js");
-var EMP = A.EMP,
+var COMPANY = A.EMP,
   USR = A.USR,
   P1 = A.P1,
   V1 = A.V1,
   C1 = A.C1;
 var CORTE = "2026-08-28",
   DESDE = "2026-08-28T04:00:00.000Z",
-  TOPE = 6;
+  CAP = 6;
 var VT_VIEJA = "e1000000-0000-4000-8000-000000000001",
   VT_ABIERTA = "e1000000-0000-4000-8000-000000000002",
   VT_NUEVA = "e1000000-0000-4000-8000-000000000003";
 
 /* ---------------- scripted server ---------------- */
-function fila(entidad, id, revision, f) {
+function row(entity, id, review, f) {
   return {
-    entidad: entidad,
+    entidad: entity,
     id: id,
-    revision: revision,
+    revision: review,
     baja: false,
-    fila: Object.assign({ id: id, revision: revision, version: 1 }, f),
+    fila: Object.assign({ id: id, revision: review, version: 1 }, f),
   };
 }
-function servidor() {
-  var s = { llamadas: [], rev: TOPE, filas: [], desconectado: false, fallar: {} };
+function server() {
+  var s = { llamadas: [], rev: CAP, filas: [], desconectado: false, fallar: {} };
   // current state: catalog, a customer, an old paid sale, an old sale that still owes, and the stock movements of V1
   s.filas = [
-    fila("productos", P1, 1, { datos: { nombre: "Agua", activo: true } }),
-    fila("variantes", V1, 1, {
+    row("productos", P1, 1, { datos: { nombre: "Agua", activo: true } }),
+    row("variantes", V1, 1, {
       producto_id: P1,
       precio_centavos: 1000,
       activo: true,
       datos: { tamano: "1L", unidades: 12 },
     }),
-    fila("clientes", C1, 1, { datos: { nombre: "Tienda Uno", activo: true } }),
-    fila("movimientos", "m-vieja-1", 2, {
+    row("clientes", C1, 1, { datos: { nombre: "Tienda Uno", activo: true } }),
+    row("movimientos", "m-vieja-1", 2, {
       variante_id: V1,
       unidades: 100,
       tipo: "entrada",
       creado_en: "2026-01-01T12:00:00Z",
     }),
-    fila("ventas", VT_VIEJA, 3, {
+    row("ventas", VT_VIEJA, 3, {
       cliente_id: C1,
       ticket: 1,
       total_centavos: 1000,
@@ -60,14 +60,14 @@ function servidor() {
       creada_en: "2026-02-01T12:00:00Z",
       datos: { fecha: "2026-02-01T12:00:00Z" },
     }),
-    fila("lineas_venta", "l-vieja", 3, {
+    row("lineas_venta", "l-vieja", 3, {
       venta_id: VT_VIEJA,
       variante_id: V1,
       cantidad: 5,
       precio_centavos: 200,
       datos: {},
     }),
-    fila("pagos", "p-vieja", 3, {
+    row("pagos", "p-vieja", 3, {
       venta_id: VT_VIEJA,
       monto_centavos: 1000,
       recibo: 1,
@@ -75,14 +75,14 @@ function servidor() {
       creado_en: "2026-02-01T12:00:00Z",
       datos: { metodo: "Efectivo" },
     }),
-    fila("movimientos", "m-vieja-2", 4, {
+    row("movimientos", "m-vieja-2", 4, {
       variante_id: V1,
       unidades: -5,
       tipo: "venta",
       venta_id: VT_VIEJA,
       creado_en: "2026-02-01T12:00:00Z",
     }),
-    fila("ventas", VT_ABIERTA, 5, {
+    row("ventas", VT_ABIERTA, 5, {
       cliente_id: C1,
       ticket: 2,
       total_centavos: 3000,
@@ -91,14 +91,14 @@ function servidor() {
       creada_en: "2026-03-01T12:00:00Z",
       datos: { fecha: "2026-03-01T12:00:00Z" },
     }),
-    fila("lineas_venta", "l-abierta", 5, {
+    row("lineas_venta", "l-abierta", 5, {
       venta_id: VT_ABIERTA,
       variante_id: V1,
       cantidad: 1,
       precio_centavos: 3000,
       datos: {},
     }),
-    fila("pagos", "p-abierta", 5, {
+    row("pagos", "p-abierta", 5, {
       venta_id: VT_ABIERTA,
       monto_centavos: 1000,
       recibo: 2,
@@ -106,20 +106,20 @@ function servidor() {
       creado_en: "2026-03-01T12:00:00Z",
       datos: { metodo: "Efectivo" },
     }),
-    fila("movimientos", "m-nueva", 6, {
+    row("movimientos", "m-nueva", 6, {
       variante_id: V1,
       unidades: 5,
       tipo: "ajuste",
       creado_en: "2026-11-20T12:00:00Z",
     }),
   ];
-  function saldo() {
+  function balance() {
     return {
       entidad: "existencias",
       id: V1,
-      revision: TOPE,
+      revision: CAP,
       baja: false,
-      fila: { variante_id: V1, unidades: 95, cargado: true, movimientos: 2, corte: CORTE, tope: TOPE },
+      fila: { variante_id: V1, unidades: 95, cargado: true, movimientos: 2, corte: CORTE, tope: CAP },
     };
   }
   function de(ids) {
@@ -128,13 +128,13 @@ function servidor() {
     });
   }
   // what routero_sync_compacto answers: page 1 = catalog, customer and the open sale; page 2 = stock (aggregate + recent rows)
-  var paginas = {
+  var pages = {
     inicial: [
       function () {
-        return de([P1, V1, C1, VT_ABIERTA, "l-abierta", "p-abierta"]).concat(s.saldoPrimero ? [saldo()] : []);
+        return de([P1, V1, C1, VT_ABIERTA, "l-abierta", "p-abierta"]).concat(s.saldoPrimero ? [balance()] : []);
       },
       function () {
-        return (s.saldoPrimero ? [] : [saldo()]).concat(de(["m-nueva"]));
+        return (s.saldoPrimero ? [] : [balance()]).concat(de(["m-nueva"]));
       },
     ],
     historial: [
@@ -146,7 +146,7 @@ function servidor() {
       },
     ],
   };
-  var perfil = {
+  var profile = {
     id: "pf",
     nombre: "Dueño",
     permisos: [],
@@ -166,7 +166,7 @@ function servidor() {
             modo: "ventas",
             tope: s.rev,
             siguiente: null,
-            perfil: perfil,
+            perfil: profile,
             empresa: {},
             cambios: s.filas.filter(function (f) {
               return (
@@ -179,17 +179,17 @@ function servidor() {
       }
       var n = a.p_entidad === "movimientos" ? 1 : 0;
       if (s.fallar[a.p_modo + n]) return s.fallar[a.p_modo + n];
-      var cambios = paginas[a.p_modo][n]();
-      if (a.p_limite) cambios = cambios.slice(0, a.p_limite); // like the real server: at most p_limite rows per page
+      var changes = pages[a.p_modo][n]();
+      if (a.p_limite) changes = changes.slice(0, a.p_limite); // like the real server: at most p_limite rows per page
       return {
         data: {
           estado: "ok",
           modo: a.p_modo,
-          tope: TOPE,
+          tope: CAP,
           corte: CORTE,
           desde: DESDE,
-          cambios: cambios,
-          perfil: perfil,
+          cambios: changes,
+          perfil: profile,
           empresa: {},
           siguiente: n === 0 ? { entidad: "movimientos", despues: null } : null,
           numeracion: a.p_tope === null ? { ticket_max: 2, recibo_max: 2 } : null,
@@ -197,25 +197,27 @@ function servidor() {
       };
     },
     routero_cambios_desde: function (a) {
-      var cambios = s.filas.filter(function (f) {
+      var changes = s.filas.filter(function (f) {
         return f.revision > a.p_revision;
       });
-      return { data: { estado: "ok", revision: s.rev, hay_mas: false, cambios: cambios, perfil: perfil, empresa: {} } };
+      return {
+        data: { estado: "ok", revision: s.rev, hay_mas: false, cambios: changes, perfil: profile, empresa: {} },
+      };
     },
   };
   s.cliente = function () {
     return {
-      rpc: function (nombre, args) {
+      rpc: function (name, args) {
         return {
           abortSignal: async function () {
-            s.llamadas.push({ nombre: nombre, args: JSON.parse(JSON.stringify(args)) });
+            s.llamadas.push({ nombre: name, args: JSON.parse(JSON.stringify(args)) });
             if (s.desconectado) return { error: { message: "TypeError: Failed to fetch", code: "" } };
-            if (!H[nombre])
+            if (!H[name])
               return {
-                error: { message: "Could not find the function public." + nombre, code: "PGRST202" },
+                error: { message: "Could not find the function public." + name, code: "PGRST202" },
                 status: 404,
               };
-            return H[nombre](JSON.parse(JSON.stringify(args)));
+            return H[name](JSON.parse(JSON.stringify(args)));
           },
         };
       },
@@ -241,67 +243,67 @@ function servidor() {
   return s;
 }
 function mundo(srv) {
-  return A.nuevoMundo({ srv: srv || servidor() });
+  return A.nuevoMundo({ srv: srv || server() });
 }
-function existencias(m) {
+function stock(m) {
   return m.D.variante(V1).variante.existencias;
 }
 function st(m) {
-  return m.D.cola().compacto[EMP + "|" + USR];
+  return m.D.cola().compacto[COMPANY + "|" + USR];
 }
 
 /* ---------------- tests ---------------- */
-var lista = [];
+var list = [];
 function prueba(n, f) {
-  lista.push([n, f]);
+  list.push([n, f]);
 }
 
 prueba(
   "First sync: two pages, opening balance + recent movement = server stock, open sale with its line and payment, cursor = tope",
   async function () {
     var m = await A.arrancar(mundo());
-    var inicial = m.srv.de("routero_sync_compacto").filter(function (l) {
+    var initial = m.srv.de("routero_sync_compacto").filter(function (l) {
       return l.args.p_modo === "inicial";
     });
-    assert.equal(inicial.length, 2);
-    assert.equal(inicial[1].args.p_tope, TOPE);
-    assert.equal(inicial[1].args.p_corte, CORTE);
-    var sondeo = m.srv.de("routero_sync_compacto").filter(function (l) {
+    assert.equal(initial.length, 2);
+    assert.equal(initial[1].args.p_tope, CAP);
+    assert.equal(initial[1].args.p_corte, CORTE);
+    var polling = m.srv.de("routero_sync_compacto").filter(function (l) {
       return l.args.p_modo === "historial";
     });
-    assert.equal(sondeo.length, 1, "one probe for older history");
-    assert.equal(sondeo[0].args.p_limite, 1, "the probe asks for a single row");
+    assert.equal(polling.length, 1, "one probe for older history");
+    assert.equal(polling[0].args.p_limite, 1, "the probe asks for a single row");
     assert.equal(m.srv.de("routero_cambios_desde").length, 1);
-    assert.equal(m.srv.de("routero_cambios_desde")[0].args.p_revision, TOPE, "hand-over at the snapshot revision");
-    assert.equal(existencias(m), 100);
+    assert.equal(m.srv.de("routero_cambios_desde")[0].args.p_revision, CAP, "hand-over at the snapshot revision");
+    assert.equal(stock(m), 100);
     assert.equal(m.D.saldoCliente(C1), 2000);
     assert.ok(!m.D.venta(VT_VIEJA), "the old paid sale stays in the history");
-    var saldo = m.D.movimientos().filter(function (x) {
+    var balance = m.D.movimientos().filter(function (x) {
       return x.tipo === "saldo";
     });
-    assert.equal(saldo.length, 1);
-    assert.equal(saldo[0].cajas, 95);
+    assert.equal(balance.length, 1);
+    assert.equal(balance[0].cajas, 95);
     assert.equal(m.D.estadoStock(m.D.variante(V1).variante), "ok", "an opening balance with a load counts as loaded");
     assert.ok(m.D.varianteConVentas(V1));
     assert.ok(
       m.D.config().numeracion.proximoTicket > 2 && m.D.config().numeracion.proximoRecibo > 2,
       "provisional numbers after the highest known"
     );
-    assert.equal(m.D.cola().cursores[EMP + "|" + USR], TOPE);
+    assert.equal(m.D.cola().cursores[COMPANY + "|" + USR], CAP);
     assert.ok(st(m).terminado);
     A.eq(m.S.historial(), { desde: CORTE, cargando: false });
     assert.match(m.S.avisoHistorial(), /data-historial-cargar/);
     assert.equal(m.S.avisoHistorial("2026-09-01"), "");
     assert.match(m.S.avisoHistorial("2026-08-01"), /Load older history|Cargar historial/);
     await m.S.sincronizar();
-    assert.equal(existencias(m), 100, "a later sync counts nothing twice");
+    assert.equal(stock(m), 100, "a later sync counts nothing twice");
   }
 );
 
 prueba(
   "Failure half-way (an error that is not the network): the cycle fails, no full read; the next cycle resumes the SAME snapshot at page 2 and the opening balance counts once",
   async function () {
-    var srv = servidor();
+    var srv = server();
     srv.saldoPrimero = true;
     srv.fallar.inicial1 = { error: { message: "something broke", code: "XX000" }, status: 400 };
     var m = A.nuevoMundo({ srv: srv });
@@ -313,26 +315,26 @@ prueba(
     assert.ok(st(m).terminado);
     assert.equal(
       srv.de("routero_cambios_desde")[0].args.p_revision,
-      TOPE,
+      CAP,
       "the incremental read starts at the snapshot"
     );
-    assert.equal(existencias(m), 100, "95 (balance) + 5 (recent), counted once");
+    assert.equal(stock(m), 100, "95 (balance) + 5 (recent), counted once");
   }
 );
 
 prueba(
   "Interrupted (offline after page 1): the state stays in memory with the rows; the next sync resumes page 2 of the SAME snapshot",
   async function () {
-    var srv = servidor(),
+    var srv = server(),
       m = mundo(srv),
       n = 0;
     var orig = srv.cliente;
     srv.cliente = function () {
       var c = orig();
       var rpc = c.rpc;
-      c.rpc = function (nombre, args) {
-        if (nombre === "routero_sync_compacto" && ++n === 2) srv.desconectado = true;
-        return rpc(nombre, args);
+      c.rpc = function (name, args) {
+        if (name === "routero_sync_compacto" && ++n === 2) srv.desconectado = true;
+        return rpc(name, args);
       };
       return c;
     };
@@ -341,30 +343,30 @@ prueba(
     assert.ok(st(m) && !st(m).terminado);
     A.eq(st(m).siguiente, { entidad: "movimientos", despues: null }, "kept in memory with the page");
     assert.equal(
-      m.D.cola().cursores[EMP + "|" + USR] || 0,
+      m.D.cola().cursores[COMPANY + "|" + USR] || 0,
       0,
       "no incremental read applied before the hand-over (offline: the full read failed too)"
     );
     assert.ok(m.D.venta(VT_ABIERTA), "page 1 is on the device");
     srv.desconectado = false;
     await m.S.sincronizar();
-    var inicial = srv.de("routero_sync_compacto").filter(function (l) {
+    var initial = srv.de("routero_sync_compacto").filter(function (l) {
       return l.args.p_modo === "inicial";
     });
-    var ult = inicial.pop();
-    assert.equal(ult.args.p_entidad, "movimientos");
-    assert.equal(ult.args.p_tope, TOPE);
-    assert.equal(inicial.length + 1, 3, "page 1 was not asked again");
-    assert.equal(existencias(m), 100);
+    var last = initial.pop();
+    assert.equal(last.args.p_entidad, "movimientos");
+    assert.equal(last.args.p_tope, CAP);
+    assert.equal(initial.length + 1, 3, "page 1 was not asked again");
+    assert.equal(stock(m), 100);
     assert.ok(st(m).terminado);
-    assert.equal(m.D.cola().cursores[EMP + "|" + USR], TOPE);
+    assert.equal(m.D.cola().cursores[COMPANY + "|" + USR], CAP);
   }
 );
 
 prueba(
   "Only the first compact call fails with a network error (the rest works): the cycle fails, no full read; the next cycle completes the first sync",
   async function () {
-    var srv = servidor();
+    var srv = server();
     srv.fallar.inicial0 = { error: { message: "TypeError: Failed to fetch", code: "" } };
     var m = A.nuevoMundo({ srv: srv });
     await assert.rejects(A.arrancar(m));
@@ -373,28 +375,28 @@ prueba(
     delete srv.fallar.inicial0;
     await m.S.sincronizar();
     assert.ok(st(m).terminado);
-    assert.equal(existencias(m), 100);
+    assert.equal(stock(m), 100);
   }
 );
 
 prueba("Repeated page (answer applied, then asked again): rows and opening balance are idempotent", async function () {
-  var srv = servidor(),
+  var srv = server(),
     m = await A.arrancar(mundo(srv));
   st(m).terminado = false;
   st(m).siguiente = { entidad: "movimientos", despues: null };
-  m.D.cola().cursores[EMP + "|" + USR] = 0;
+  m.D.cola().cursores[COMPANY + "|" + USR] = 0;
   await m.S.sincronizar();
-  assert.equal(existencias(m), 100);
+  assert.equal(stock(m), 100);
   assert.equal(m.D.movimientos().length, 2);
 });
 
 prueba(
   "Hand-over: a late old-dated movement (revision > tope) is added; a row sent again is not doubled; a tombstone removes the sale",
   async function () {
-    var srv = servidor(),
+    var srv = server(),
       m = await A.arrancar(mundo(srv));
     srv.filas.push(
-      fila("movimientos", "m-tarde", 7, {
+      row("movimientos", "m-tarde", 7, {
         variante_id: V1,
         unidades: 3,
         tipo: "entrada",
@@ -411,7 +413,7 @@ prueba(
       )
     ); // sent again (as if re-read)
     srv.filas.push(
-      fila("ventas", VT_NUEVA, 9, {
+      row("ventas", VT_NUEVA, 9, {
         cliente_id: C1,
         ticket: 3,
         total_centavos: 500,
@@ -423,7 +425,7 @@ prueba(
     );
     srv.rev = 9;
     await m.S.sincronizar();
-    assert.equal(existencias(m), 103, "the late movement is not covered by the opening balance (revision > tope)");
+    assert.equal(stock(m), 103, "the late movement is not covered by the opening balance (revision > tope)");
     assert.ok(m.D.venta(VT_NUEVA));
     srv.filas.push({ entidad: "ventas", id: VT_NUEVA, revision: 10, baja: true, fila: null });
     srv.rev = 10;
@@ -435,39 +437,39 @@ prueba(
 prueba(
   "Hand-over: an OLD paid sale left out of the first sync comes back changed: its lines and payments are fetched (mode 'ventas'), no false balance",
   async function () {
-    var srv = servidor(),
+    var srv = server(),
       m = await A.arrancar(mundo(srv));
     assert.ok(!m.D.venta(VT_VIEJA));
     assert.equal(m.D.saldoCliente(C1), 2000);
     // the sale row changes (e.g. the seller's account was deleted and anonymized); its line and payment do not
-    var vieja = srv.filas.filter(function (f) {
+    var old = srv.filas.filter(function (f) {
       return f.id === VT_VIEJA;
     })[0];
     srv.filas.push(
-      Object.assign({}, vieja, { revision: 7, fila: Object.assign({}, vieja.fila, { revision: 7, datos: {} }) })
+      Object.assign({}, old, { revision: 7, fila: Object.assign({}, old.fila, { revision: 7, datos: {} }) })
     );
     srv.rev = 7;
     srv.fallar.ventas = { error: { message: "TypeError: Failed to fetch", code: "" } }; // offline right then: nothing is applied
     await m.S.sincronizar();
-    assert.equal(m.D.cola().cursores[EMP + "|" + USR], TOPE, "the page waits: the cursor did not move");
+    assert.equal(m.D.cola().cursores[COMPANY + "|" + USR], CAP, "the page waits: the cursor did not move");
     assert.ok(!m.D.venta(VT_VIEJA));
     delete srv.fallar.ventas;
     await m.S.sincronizar();
-    var pedidas = srv.de("routero_sync_compacto").filter(function (l) {
+    var requested = srv.de("routero_sync_compacto").filter(function (l) {
       return l.args.p_modo === "ventas";
     });
-    A.eq(pedidas.pop().args.p_ventas, [VT_VIEJA]);
+    A.eq(requested.pop().args.p_ventas, [VT_VIEJA]);
     assert.ok(m.D.venta(VT_VIEJA));
     assert.equal(m.D.venta(VT_VIEJA).lineas.length, 1);
     assert.equal(m.D.pagosDeVenta(VT_VIEJA).length, 1);
     assert.equal(m.D.saldoVenta(m.D.venta(VT_VIEJA)), 0);
     assert.equal(m.D.saldoCliente(C1), 2000, "the paid old sale adds nothing to the balance");
-    assert.equal(m.D.cola().cursores[EMP + "|" + USR], 7);
-    assert.equal(existencias(m), 100);
+    assert.equal(m.D.cola().cursores[COMPANY + "|" + USR], 7);
+    assert.equal(stock(m), 100);
     // a NEW sale (after the cut-off) is not completed: its rows come with it
     var n = srv.de("routero_sync_compacto").length;
     srv.filas.push(
-      fila("ventas", VT_NUEVA, 8, {
+      row("ventas", VT_NUEVA, 8, {
         cliente_id: C1,
         ticket: 3,
         total_centavos: 500,
@@ -484,17 +486,17 @@ prueba(
     assert.equal(await m.S.cargarHistorial(), true);
     assert.equal(m.D.venta(VT_VIEJA).lineas.length, 1);
     assert.equal(m.D.pagosDeVenta(VT_VIEJA).length, 1);
-    assert.equal(existencias(m), 100);
+    assert.equal(stock(m), 100);
   }
 );
 
 prueba(
   "Orphan rows: a later copy of a payment whose sale is not on the device replaces the earlier one (a void is not lost)",
   async function () {
-    var srv = servidor(),
+    var srv = server(),
       m = await A.arrancar(mundo(srv));
     srv.filas.push(
-      fila("pagos", "p-vieja", 7, {
+      row("pagos", "p-vieja", 7, {
         venta_id: VT_VIEJA,
         monto_centavos: 1000,
         recibo: 1,
@@ -506,7 +508,7 @@ prueba(
     srv.rev = 7;
     await m.S.sincronizar();
     srv.filas.push(
-      fila("pagos", "p-vieja", 8, {
+      row("pagos", "p-vieja", 8, {
         venta_id: VT_VIEJA,
         monto_centavos: 1000,
         recibo: 1,
@@ -527,21 +529,21 @@ prueba(
 prueba(
   "Older history on demand: fills the gaps, never replaces a newer row, never counts an old movement twice; the notice goes away",
   async function () {
-    var srv = servidor(),
+    var srv = server(),
       m = await A.arrancar(mundo(srv));
     m.D.venta(VT_ABIERTA).version = 7; // newer than the history copy (as if updated by cambios_desde)
-    var progreso = [];
+    var progress = [];
     var ok = await m.S.cargarHistorial(function (n) {
-      progreso.push(n);
+      progress.push(n);
     });
     assert.equal(ok, true);
-    A.eq(progreso, [6, 8]);
+    A.eq(progress, [6, 8]);
     assert.ok(m.D.venta(VT_VIEJA));
     assert.equal(m.D.venta(VT_VIEJA).lineas.length, 1);
     assert.equal(m.D.pagosDeVenta(VT_VIEJA).length, 1);
     assert.equal(m.D.venta(VT_ABIERTA).version, 7, "the sale the device already had is not replaced");
     assert.equal(m.D.pagosDeVenta(VT_ABIERTA).length, 1, "its payment is not duplicated");
-    assert.equal(existencias(m), 100, "old movements were already in the opening balance");
+    assert.equal(stock(m), 100, "old movements were already in the opening balance");
     A.eq(
       m.D.movimientos()
         .map(function (x) {
@@ -557,7 +559,7 @@ prueba(
       return l.args.p_modo === "historial" && l.args.p_limite !== 1;
     });
     assert.equal(h.length, 2);
-    assert.equal(h[0].args.p_tope, TOPE);
+    assert.equal(h[0].args.p_tope, CAP);
     assert.equal(h[0].args.p_corte, CORTE);
     assert.equal(await m.S.cargarHistorial(), true, "asking again when complete does nothing");
     assert.equal(
@@ -572,7 +574,7 @@ prueba(
 prueba(
   "History interrupted: it resumes from its page; an error is reported and the button can try again",
   async function () {
-    var srv = servidor(),
+    var srv = server(),
       m = await A.arrancar(mundo(srv));
     srv.fallar.historial1 = { error: { message: "Failed to fetch", code: "" } };
     await assert.rejects(m.S.cargarHistorial());
@@ -587,17 +589,17 @@ prueba(
       1,
       "page 1 was not asked again"
     );
-    assert.equal(existencias(m), 100);
+    assert.equal(stock(m), 100);
   }
 );
 
 prueba(
   "A company with nothing older than the cut-off: the one-row probe finds nothing, so there is no older-history notice",
   async function () {
-    var srv = servidor();
+    var srv = server();
     // what the server answers when no row is older than the cut-off
     srv.fallar.historial0 = {
-      data: { estado: "ok", modo: "historial", tope: TOPE, corte: CORTE, desde: DESDE, cambios: [], siguiente: null },
+      data: { estado: "ok", modo: "historial", tope: CAP, corte: CORTE, desde: DESDE, cambios: [], siguiente: null },
     };
     var m = await A.arrancar(mundo(srv));
     assert.ok(st(m).terminado);
@@ -612,41 +614,39 @@ prueba(
 prueba(
   "A device that already has server rows (cursor 0 again after a profile change) keeps the full read: no opening balance on top",
   async function () {
-    var srv = servidor();
+    var srv = server();
     var m = await A.arrancar(A.nuevoMundo({ srv: srv, sinCompacto: true })); // a full read: the device has server rows
     delete m.ctx.ROUTERO_SIN_COMPACTO;
-    m.D.cola().cursores[EMP + "|" + USR] = 0;
-    var antes = srv.de("routero_sync_compacto").length;
+    m.D.cola().cursores[COMPANY + "|" + USR] = 0;
+    var before = srv.de("routero_sync_compacto").length;
     await m.S.sincronizar();
-    assert.equal(existencias(m), 100);
-    assert.equal(srv.de("routero_sync_compacto").length, antes, "no compact call for a device with server rows");
+    assert.equal(stock(m), 100);
+    assert.equal(srv.de("routero_sync_compacto").length, before, "no compact call for a device with server rows");
   }
 );
 
 prueba("ROUTERO_SIN_COMPACTO (tests and emergencies) keeps the full read", async function () {
-  var srv = servidor(),
+  var srv = server(),
     m = A.nuevoMundo({ srv: srv, sinCompacto: true });
   await A.arrancar(m);
   assert.equal(srv.de("routero_sync_compacto").length, 0);
-  assert.equal(existencias(m), 100);
+  assert.equal(stock(m), 100);
   assert.ok(m.D.venta(VT_VIEJA));
 });
 
 (async function () {
   var ok = 0,
-    mal = 0;
-  for (var i = 0; i < lista.length; i++) {
+    bad = 0;
+  for (var i = 0; i < list.length; i++) {
     try {
-      await lista[i][1]();
-      console.log("✓ " + lista[i][0]);
+      await list[i][1]();
+      console.log("✓ " + list[i][0]);
       ok++;
     } catch (e) {
-      console.log(
-        "✗ " + lista[i][0] + "\n   → " + (e && e.stack ? e.stack.split("\n").slice(0, 4).join("\n     ") : e)
-      );
-      mal++;
+      console.log("✗ " + list[i][0] + "\n   → " + (e && e.stack ? e.stack.split("\n").slice(0, 4).join("\n     ") : e));
+      bad++;
     }
   }
-  console.log(ok + " ✓   " + mal + " ✗");
-  process.exit(mal ? 1 : 0);
+  console.log(ok + " ✓   " + bad + " ✗");
+  process.exit(bad ? 1 : 0);
 })();

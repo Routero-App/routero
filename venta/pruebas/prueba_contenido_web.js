@@ -4,14 +4,14 @@ const fs = require("node:fs"),
   path = require("node:path"),
   os = require("node:os"),
   cp = require("node:child_process");
-const { validar, leerColecciones } = require("../src/sitio/colecciones.ts");
+const { validar: validate, leerColecciones: readCollections } = require("../src/sitio/colecciones.ts");
 const root = path.join(__dirname, ".."); // venta/
 const app = path.join(root, "..", "app"); // legal documents and icons shared with the web app
-const origen = path.join(root, "contenido");
-const copia = (x) => JSON.parse(JSON.stringify(x));
-const feature = JSON.parse(fs.readFileSync(path.join(origen, "features", "pos.json"), "utf8"));
-assert.equal(validar(feature, "features").slug, "pos");
-for (const alterar of [
+const origin = path.join(root, "contenido");
+const copy = (x) => JSON.parse(JSON.stringify(x));
+const feature = JSON.parse(fs.readFileSync(path.join(origin, "features", "pos.json"), "utf8"));
+assert.equal(validate(feature, "features").slug, "pos");
+for (const alter of [
   (r) => {
     delete r.title.es;
   },
@@ -34,14 +34,14 @@ for (const alterar of [
     r.publishAt = "2026-02-31T00:00:00Z";
   },
 ]) {
-  const r = copia(feature);
-  alterar(r);
-  assert.throws(() => validar(r, "features"));
+  const r = copy(feature);
+  alter(r);
+  assert.throws(() => validate(r, "features"));
 }
-const demo = JSON.parse(fs.readFileSync(path.join(origen, "demos", "pos.json"), "utf8"));
-const noAlt = copia(demo);
+const demo = JSON.parse(fs.readFileSync(path.join(origin, "demos", "pos.json"), "utf8"));
+const noAlt = copy(demo);
 delete noAlt.alt.es;
-assert.throws(() => validar(noAlt, "demos"));
+assert.throws(() => validate(noAlt, "demos"));
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "routero-public-content-"));
 try {
   const site = path.join(tmp, "venta");
@@ -65,7 +65,7 @@ try {
   const save = (slug, data) =>
     fs.writeFileSync(
       path.join(announcements, slug + ".json"),
-      JSON.stringify(Object.assign(copia(feature), { slug, group: undefined }, data))
+      JSON.stringify(Object.assign(copy(feature), { slug, group: undefined }, data))
     );
   save("future", {
     publishAt: "2099-01-01T00:00:00Z",
@@ -79,7 +79,7 @@ try {
   save("draft", { status: "draft", summary: { en: "DRAFT_PRIVATE_MARKER", es: "DRAFT_PRIVATE_MARKER" } });
   save("live", { summary: { en: "LIVE_PUBLIC_MARKER", es: "LIVE_PUBLIC_MARKER" } });
   assert.deepEqual(
-    leerColecciones(dir, now).announcements.map((r) => r.slug),
+    readCollections(dir, now).announcements.map((r) => r.slug),
     ["live"]
   );
   const out = path.join(tmp, "public");

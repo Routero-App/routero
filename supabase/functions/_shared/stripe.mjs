@@ -15,7 +15,7 @@ const TOLERANCIA_S = 300;
 export const TIMEOUT_STRIPE_MS = 10000;
 export const MAX_JSON_BYTES = 16384;
 export const MAX_WEBHOOK_BYTES = 262144;
-const CLAVES_PROHIBIDAS = new Set(["__proto__", "constructor", "prototype"]);
+const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 const enc = new TextEncoder();
 
 function senalTimeout(ms = TIMEOUT_STRIPE_MS) {
@@ -50,7 +50,7 @@ export async function leerCuerpoAcotado(req, maxBytes) {
     return { ok: true, texto: new TextDecoder().decode(buf) };
   }
   const reader = req.body.getReader();
-  const trozos = [];
+  const chunks = [];
   let total = 0;
   try {
     while (true) {
@@ -62,49 +62,49 @@ export async function leerCuerpoAcotado(req, maxBytes) {
         try { await reader.cancel(); } catch (_) { /* stream cerrado */ }
         return { ok: false, status: 413, error: "Payload too large" };
       }
-      trozos.push(value);
+      chunks.push(value);
     }
   } catch (_) {
     return { ok: false, status: 400, error: "Invalid request" };
   }
-  const unido = new Uint8Array(total);
+  const joined = new Uint8Array(total);
   let pos = 0;
-  for (const t of trozos) {
-    unido.set(t, pos);
+  for (const t of chunks) {
+    joined.set(t, pos);
     pos += t.byteLength;
   }
-  return { ok: true, texto: new TextDecoder().decode(unido) };
+  return { ok: true, texto: new TextDecoder().decode(joined) };
 }
 
 function esObjetoPlanoSeguro(v) {
   if (!v || typeof v !== "object" || Array.isArray(v)) return false;
   for (const k of Object.keys(v)) {
-    if (CLAVES_PROHIBIDAS.has(k)) return false;
+    if (FORBIDDEN_KEYS.has(k)) return false;
   }
   return true;
 }
 
-function soloClavesPermitidas(obj, permitidas) {
-  return Object.keys(obj).every((k) => permitidas.has(k));
+function soloClavesPermitidas(obj, allowed) {
+  return Object.keys(obj).every((k) => allowed.has(k));
 }
 
-function parseJsonSeguro(texto) {
-  const obj = JSON.parse(texto);
+function parseJsonSeguro(text) {
+  const obj = JSON.parse(text);
   if (!esObjetoPlanoSeguro(obj)) return null;
-  if (/"(__proto__|constructor|prototype)"\s*:/.test(texto)) return null;
+  if (/"(__proto__|constructor|prototype)"\s*:/.test(text)) return null;
   return obj;
 }
 
 /** {a:{b:[{c:1}]}} -> "a[b][0][c]=1" (formato de formulario de la API de Stripe). Omite null/undefined. */
 export function formulario(obj) {
-  const partes = [];
-  (function poner(prefijo, v) {
+  const parts = [];
+  (function put(prefix, v) {
     if (v === null || v === undefined) return;
-    if (Array.isArray(v)) { v.forEach((x, i) => poner(prefijo + "[" + i + "]", x)); return; }
-    if (typeof v === "object") { Object.keys(v).forEach(k => poner(prefijo ? prefijo + "[" + k + "]" : k, v[k])); return; }
-    partes.push(encodeURIComponent(prefijo) + "=" + encodeURIComponent(String(v)));
+    if (Array.isArray(v)) { v.forEach((x, i) => put(prefix + "[" + i + "]", x)); return; }
+    if (typeof v === "object") { Object.keys(v).forEach(k => put(prefix ? prefix + "[" + k + "]" : k, v[k])); return; }
+    parts.push(encodeURIComponent(prefix) + "=" + encodeURIComponent(String(v)));
   })("", obj);
-  return partes.join("&");
+  return parts.join("&");
 }
 
 function hex(buf) { return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join(""); }
@@ -116,28 +116,28 @@ function igualesTiempoConstante(a, b) {
 }
 
 /** Verifica la cabecera Stripe-Signature (t=...,v1=...) sobre el cuerpo SIN modificar. Devuelve true/false. */
-export async function verificarFirma(cuerpo, cabecera, secreto, ahoraS, tolerancia = TOLERANCIA_S) {
-  if (typeof cuerpo !== "string" || typeof cabecera !== "string" || typeof secreto !== "string" || !secreto) return false;
-  let t = null; const firmas = [];
-  for (const parte of cabecera.split(",")) {
-    const i = parte.indexOf("="); if (i < 0) continue;
-    const k = parte.slice(0, i).trim(), v = parte.slice(i + 1).trim();
+export async function verificarFirma(body, header, secret, nowSec, tolerance = TOLERANCIA_S) {
+  if (typeof body !== "string" || typeof header !== "string" || typeof secret !== "string" || !secret) return false;
+  let t = null; const signatures = [];
+  for (const part of header.split(",")) {
+    const i = part.indexOf("="); if (i < 0) continue;
+    const k = part.slice(0, i).trim(), v = part.slice(i + 1).trim();
     if (k === "t" && /^\d{1,12}$/.test(v)) t = Number(v);
-    if (k === "v1" && /^[0-9a-f]{64}$/.test(v)) firmas.push(v);
+    if (k === "v1" && /^[0-9a-f]{64}$/.test(v)) signatures.push(v);
   }
-  if (t === null || !firmas.length || Math.abs(ahoraS - t) > tolerancia) return false;
-  const clave = await crypto.subtle.importKey("raw", enc.encode(secreto), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const esperada = hex(await crypto.subtle.sign("HMAC", clave, enc.encode(t + "." + cuerpo)));
-  return firmas.some(f => igualesTiempoConstante(f, esperada));
+  if (t === null || !signatures.length || Math.abs(nowSec - t) > tolerance) return false;
+  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const expected = hex(await crypto.subtle.sign("HMAC", key, enc.encode(t + "." + body)));
+  return signatures.some(f => igualesTiempoConstante(f, expected));
 }
 
 /** Firma un cuerpo como lo haría Stripe (solo para pruebas). */
-export async function firmar(cuerpo, secreto, t) {
-  const clave = await crypto.subtle.importKey("raw", enc.encode(secreto), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  return "t=" + t + ",v1=" + hex(await crypto.subtle.sign("HMAC", clave, enc.encode(t + "." + cuerpo)));
+export async function firmar(body, secret, t) {
+  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return "t=" + t + ",v1=" + hex(await crypto.subtle.sign("HMAC", key, enc.encode(t + "." + body)));
 }
 
-function id(v, prefijo) { const s = v && typeof v === "object" ? v.id : v; return typeof s === "string" && s.indexOf(prefijo) === 0 ? s : null; }
+function id(v, prefix) { const s = v && typeof v === "object" ? v.id : v; return typeof s === "string" && s.indexOf(prefix) === 0 ? s : null; }
 function uuidMin(v) { return typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v) ? v : null; }
 function ofertaId(v) { return typeof v === "string" && /^[a-z0-9-]{1,60}$/.test(v) ? v : null; }
 function meta(o) { return (o && typeof o === "object" && o.metadata && typeof o.metadata === "object") ? o.metadata : {}; }
@@ -168,13 +168,13 @@ export function resumirEvento(ev) {
   if (ev.type === "invoice.paid" || ev.type === "invoice.payment_failed") {
     const det = (o.parent && o.parent.subscription_details) || {};
     const m = meta(det);
-    const lineas = o.lines && Array.isArray(o.lines.data) ? o.lines.data : [];
+    const lines = o.lines && Array.isArray(o.lines.data) ? o.lines.data : [];
     // El periodo pagado: la línea de la suscripción (no la de la puesta en marcha, que es de pago único).
-    const ln = lineas.filter(l => l && l.period && Number.isSafeInteger(l.period.end) && l.period.end > (l.period.start || 0));
-    const fin = ln.length ? Math.max.apply(null, ln.map(l => l.period.end)) : null;
+    const ln = lines.filter(l => l && l.period && Number.isSafeInteger(l.period.end) && l.period.end > (l.period.start || 0));
+    const end = ln.length ? Math.max.apply(null, ln.map(l => l.period.end)) : null;
     return Object.assign(base, { empresa_id: m.empresa_id || null, cliente: id(o.customer, "cus_"),
       suscripcion: id(det.subscription, "sub_"), plan_id: m.plan_id || null, ciclo: m.ciclo || null,
-      periodo_fin: fin, monto_centavos: Number.isSafeInteger(o.amount_paid) ? o.amount_paid : null,
+      periodo_fin: end, monto_centavos: Number.isSafeInteger(o.amount_paid) ? o.amount_paid : null,
       moneda: typeof o.currency === "string" ? o.currency.toUpperCase() : null, factura: id(o.id, "in_") });
   }
   if (ev.type === "customer.subscription.updated" || ev.type === "customer.subscription.deleted") {
@@ -185,12 +185,12 @@ export function resumirEvento(ev) {
   // Money at risk: refunds, disputes and early fraud warnings, recorded in the company's history. The company is found by the
   // Stripe customer; disputes and warnings don't carry one, so completarResumen looks it up from the payment (pago).
   if (ev.type === "charge.refunded" || ev.type === "charge.dispute.created" || ev.type === "radar.early_fraud_warning.created") {
-    const reembolso = ev.type === "charge.refunded";
-    const cargo = reembolso ? id(o.id, "ch_") : id(o.charge, "ch_");
-    const monto = reembolso ? o.amount_refunded : o.amount;
-    const r = Object.assign(base, { empresa_id: null, cliente: id(o.customer, "cus_"), cargo: cargo, pago: id(o.payment_intent, "pi_"),
-      monto_centavos: Number.isSafeInteger(monto) ? monto : null, moneda: typeof o.currency === "string" ? o.currency.toUpperCase() : null });
-    if (reembolso) r.reembolso_total = o.refunded === true;
+    const refund = ev.type === "charge.refunded";
+    const charge = refund ? id(o.id, "ch_") : id(o.charge, "ch_");
+    const amount = refund ? o.amount_refunded : o.amount;
+    const r = Object.assign(base, { empresa_id: null, cliente: id(o.customer, "cus_"), cargo: charge, pago: id(o.payment_intent, "pi_"),
+      monto_centavos: Number.isSafeInteger(amount) ? amount : null, moneda: typeof o.currency === "string" ? o.currency.toUpperCase() : null });
+    if (refund) r.reembolso_total = o.refunded === true;
     return r;
   }
   return null;
@@ -200,19 +200,19 @@ export function resumirEvento(ev) {
     Con oferta de cliente nuevo (d.oferta_id): además del precio mensual normal va una línea de pago único (el precio de la oferta)
     y, si hay personas adicionales, otra línea de pago único con sus primeros meses; subscription_data.trial_end (calculado en el servidor)
     hace que Stripe cobre esas líneas ahora y empiece el cobro mensual al terminar. Con descuento/oferta no se admiten códigos promocionales. */
-export function sesionCheckout(d, appUrl, terminos) {
+export function sesionCheckout(d, appUrl, terms) {
   const items = [{ price: d.precio, quantity: 1 }];
   if (d.extras > 0 && d.precio_extra) items.push({ price: d.precio_extra, quantity: d.extras });
   if (d.asistencia) items.push({ price: d.asistencia, quantity: 1 });
-  const oferta = d.oferta_id ? d : null;
-  if (oferta) {
+  const offer = d.oferta_id ? d : null;
+  if (offer) {
     items.push({ price: d.oferta_precio, quantity: 1 });
     if (d.extras > 0 && Number.isSafeInteger(d.extra_centavos_promo) && d.extra_centavos_promo > 0)
       items.push({ price_data: { currency: "usd", unit_amount: d.extra_centavos_promo, tax_behavior: "exclusive",
         product_data: { name: "Extra people — first " + (d.oferta_meses || 2) + " months", tax_code: TAX_CODE_SAAS } }, quantity: d.extras });
   }
-  const md = { empresa_id: d.empresa_id, plan_id: d.plan_id, ciclo: d.ciclo, usuario_id: d.usuario_id || "", terminos: terminos || "" };
-  if (oferta) md.oferta = d.oferta_id;
+  const md = { empresa_id: d.empresa_id, plan_id: d.plan_id, ciclo: d.ciclo, usuario_id: d.usuario_id || "", terminos: terms || "" };
+  if (offer) md.oferta = d.oferta_id;
   const p = {
     mode: "subscription", line_items: items, client_reference_id: d.empresa_id,
     success_url: appUrl + "/#/plan?pago=listo", cancel_url: appUrl + "/#/plan/billing?pago=cancelado",
@@ -225,7 +225,7 @@ export function sesionCheckout(d, appUrl, terminos) {
     integration_identifier: INTEGRATION_ID,
     metadata: md, subscription_data: { metadata: md, description: "Routero " + d.plan_id + " (" + d.ciclo + ")" }
   };
-  if (oferta) p.subscription_data.trial_end = d.trial_end;
+  if (offer) p.subscription_data.trial_end = d.trial_end;
   else p.allow_promotion_codes = "true";
   // An existing customer must take the address/name typed in Checkout, or Stripe rejects automatic tax (no address on file).
   if (d.cliente) { p.customer = d.cliente; p.customer_update = { address: "auto", name: "auto" }; }
@@ -233,12 +233,12 @@ export function sesionCheckout(d, appUrl, terminos) {
   return p;
 }
 
-export async function llamarStripe(fetcher, clave, ruta, params, idem) {
-  const cab = { authorization: "Bearer " + clave, "content-type": "application/x-www-form-urlencoded", "stripe-version": STRIPE_VERSION };
-  if (idem) cab["idempotency-key"] = idem;
+export async function llamarStripe(fetcher, key, route, params, idem) {
+  const header = { authorization: "Bearer " + key, "content-type": "application/x-www-form-urlencoded", "stripe-version": STRIPE_VERSION };
+  if (idem) header["idempotency-key"] = idem;
   let r;
   try {
-    r = await fetcher(API + ruta, { method: "POST", headers: cab, body: formulario(params), signal: senalTimeout() });
+    r = await fetcher(API + route, { method: "POST", headers: header, body: formulario(params), signal: senalTimeout() });
   } catch (e) {
     throw normalizarErrorFetch(e);
   }
@@ -248,11 +248,11 @@ export async function llamarStripe(fetcher, clave, ruta, params, idem) {
 }
 
 /** GET en la API de Stripe (parámetros en la URL, mismo formato de formulario). */
-export async function consultarStripe(fetcher, clave, ruta, params) {
+export async function consultarStripe(fetcher, key, route, params) {
   const q = params ? "?" + formulario(params) : "";
   let r;
   try {
-    r = await fetcher(API + ruta + q, { method: "GET", headers: { authorization: "Bearer " + clave, "stripe-version": STRIPE_VERSION }, signal: senalTimeout() });
+    r = await fetcher(API + route + q, { method: "GET", headers: { authorization: "Bearer " + key, "stripe-version": STRIPE_VERSION }, signal: senalTimeout() });
   } catch (e) {
     throw normalizarErrorFetch(e);
   }
@@ -264,13 +264,13 @@ export async function consultarStripe(fetcher, clave, ruta, params) {
 /** Lo que el evento no trae y el servidor necesita, pedido a Stripe con la clave restringida:
     - disputa / alerta de fraude sin cliente: el cliente del pago (payment_intents, lectura);
     - reembolso total: la factura que pagó ese cargo (invoice_payments, lectura), para saber si era el periodo actual. */
-export async function completarResumen(r, fetcher, clave) {
+export async function completarResumen(r, fetcher, key) {
   if ((r.tipo === "charge.dispute.created" || r.tipo === "radar.early_fraud_warning.created") && !r.cliente && r.pago) {
-    const pi = await consultarStripe(fetcher, clave, "payment_intents/" + r.pago);
+    const pi = await consultarStripe(fetcher, key, "payment_intents/" + r.pago);
     r.cliente = id(pi.customer, "cus_");
   }
   if (r.tipo === "charge.refunded" && r.reembolso_total && r.pago) {
-    const l = await consultarStripe(fetcher, clave, "invoice_payments",
+    const l = await consultarStripe(fetcher, key, "invoice_payments",
       { "payment[type]": "payment_intent", "payment[payment_intent]": r.pago, limit: 1 });
     const f = l && Array.isArray(l.data) && l.data[0];
     r.factura = f ? id(f.invoice, "in_") : null;
@@ -280,10 +280,10 @@ export async function completarResumen(r, fetcher, clave) {
 
 /** DELETE en la API de Stripe (cancelar suscripción, borrar cliente); lo usa el worker de borrado de cuentas.
     Si Stripe ya no lo tiene (404 resource_missing) se da por hecho, para que el worker pueda reintentar sin fallar. */
-export async function borrarEnStripe(fetcher, clave, ruta) {
+export async function borrarEnStripe(fetcher, key, route) {
   let r;
   try {
-    r = await fetcher(API + ruta, { method: "DELETE", headers: { authorization: "Bearer " + clave, "stripe-version": STRIPE_VERSION }, signal: senalTimeout() });
+    r = await fetcher(API + route, { method: "DELETE", headers: { authorization: "Bearer " + key, "stripe-version": STRIPE_VERSION }, signal: senalTimeout() });
   } catch (e) {
     throw normalizarErrorFetch(e);
   }
@@ -293,9 +293,9 @@ export async function borrarEnStripe(fetcher, clave, ruta) {
   return j;
 }
 
-function cabeceras(origenes, req) {
+function cabeceras(origins, req) {
   const o = req.headers.get("origin");
-  const cab = {
+  const header = {
     "content-type": "application/json",
     "cache-control": "no-store",
     "x-content-type-options": "nosniff",
@@ -303,12 +303,12 @@ function cabeceras(origenes, req) {
     "access-control-allow-methods": "POST, OPTIONS",
     vary: "origin",
   };
-  if (o && origenes.includes(o)) cab["access-control-allow-origin"] = o;
-  return cab;
+  if (o && origins.includes(o)) header["access-control-allow-origin"] = o;
+  return header;
 }
-const MENSAJES = { "42501": [403, "Company management access required"], "22023": [400, null], "55000": [409, null], P0001: [400, null] };
+const MESSAGES = { "42501": [403, "Company management access required"], "22023": [400, null], "55000": [409, null], P0001: [400, null] };
 function errorRpc(e) {
-  const m = MENSAJES[e && e.code];
+  const m = MESSAGES[e && e.code];
   return m ? { status: m[0], error: m[1] || String(e.message || "Request not accepted").slice(0, 200) } : null;
 }
 function uuid(v) { return typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v); }
@@ -318,50 +318,50 @@ const CLAVES_CONSENTIMIENTO = new Set(["terminos", "privacidad", "recurrente"]);
 
 /** Edge Functions con JWT de la persona: crear-checkout ("checkout") y portal-facturacion ("portal"). */
 export function crearHandlerPersona(op) {
-  const { tipo, usuario, stripeClave, fetcher, appUrl, origenes, terminos, log } = op;
-  const lista = origenes && origenes.length ? origenes : [appUrl];
+  const { tipo: type, usuario: user, stripeClave: stripeKey, fetcher, appUrl, origenes: origins, terminos: terms, log } = op;
+  const list = origins && origins.length ? origins : [appUrl];
   return async function (req) {
-    const cab = cabeceras(lista, req);
+    const header = cabeceras(list, req);
     const origin = req.headers.get("origin");
-    const responder = (x, status, extra) => new Response(JSON.stringify(x), { status: status || 200, headers: extra ? Object.assign({}, cab, extra) : cab });
-    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cab });
-    if (req.method !== "POST") return responder({ error: "Method not allowed" }, 405, { allow: "POST, OPTIONS" });
-    if (origin && !lista.includes(origin)) return responder({ error: "Origin not allowed" }, 403);
-    if (!stripeClave) return responder({ error: "Online payments are not configured" }, 503);
+    const respond = (x, status, extra) => new Response(JSON.stringify(x), { status: status || 200, headers: extra ? Object.assign({}, header, extra) : header });
+    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: header });
+    if (req.method !== "POST") return respond({ error: "Method not allowed" }, 405, { allow: "POST, OPTIONS" });
+    if (origin && !list.includes(origin)) return respond({ error: "Origin not allowed" }, 403);
+    if (!stripeKey) return respond({ error: "Online payments are not configured" }, 503);
     const jwt = ((req.headers.get("authorization") || "").match(/^Bearer\s+(.+)$/i) || [])[1];
-    if (!jwt) return responder({ error: "Sign in again" }, 401);
-    const leido = await leerCuerpoAcotado(req, MAX_JSON_BYTES);
-    if (!leido.ok) return responder({ error: leido.error }, leido.status);
-    let b; try { b = parseJsonSeguro(leido.texto); } catch (e) { return responder({ error: "Invalid request" }, 400); }
-    if (!b || !uuid(b.empresa_id)) return responder({ error: "Invalid request" }, 400);
-    const sb = usuario(jwt);
+    if (!jwt) return respond({ error: "Sign in again" }, 401);
+    const read = await leerCuerpoAcotado(req, MAX_JSON_BYTES);
+    if (!read.ok) return respond({ error: read.error }, read.status);
+    let b; try { b = parseJsonSeguro(read.texto); } catch (e) { return respond({ error: "Invalid request" }, 400); }
+    if (!b || !uuid(b.empresa_id)) return respond({ error: "Invalid request" }, 400);
+    const sb = user(jwt);
     try {
-      if (tipo === "portal") {
-        if (!soloClavesPermitidas(b, CLAVES_PORTAL)) return responder({ error: "Invalid request" }, 400);
+      if (type === "portal") {
+        if (!soloClavesPermitidas(b, CLAVES_PORTAL)) return respond({ error: "Invalid request" }, 400);
         const r = await sb.rpc("routero_portal_datos", { p_empresa: b.empresa_id });
-        if (r.error) { const e = errorRpc(r.error); if (e) return responder({ error: e.error }, e.status); throw r.error; }
-        const s = await llamarStripe(fetcher, stripeClave, "billing_portal/sessions", { customer: r.data.cliente, return_url: appUrl + "/#/plan" });
-        return responder({ url: s.url });
+        if (r.error) { const e = errorRpc(r.error); if (e) return respond({ error: e.error }, e.status); throw r.error; }
+        const s = await llamarStripe(fetcher, stripeKey, "billing_portal/sessions", { customer: r.data.cliente, return_url: appUrl + "/#/plan" });
+        return respond({ url: s.url });
       }
-      if (!soloClavesPermitidas(b, CLAVES_CHECKOUT)) return responder({ error: "Invalid request" }, 400);
+      if (!soloClavesPermitidas(b, CLAVES_CHECKOUT)) return respond({ error: "Invalid request" }, 400);
       if (typeof b.plan_id !== "string" || b.plan_id.length > 60 || !["mensual", "anual"].includes(b.ciclo) || !esObjetoPlanoSeguro(b.consentimiento) || !soloClavesPermitidas(b.consentimiento, CLAVES_CONSENTIMIENTO))
-        return responder({ error: "Invalid request" }, 400);
-      if (b.oferta !== undefined && b.oferta !== null && ofertaId(b.oferta) === null) return responder({ error: "Invalid request" }, 400);
-      const oferta = ofertaId(b.oferta);
+        return respond({ error: "Invalid request" }, 400);
+      if (b.oferta !== undefined && b.oferta !== null && ofertaId(b.oferta) === null) return respond({ error: "Invalid request" }, 400);
+      const offer = ofertaId(b.oferta);
       const c = b.consentimiento;
       const args = { p_empresa: b.empresa_id, p_plan: b.plan_id, p_ciclo: b.ciclo, p_asistencia: b.asistencia === true,
         p_consentimiento: { terminos: c.terminos === true, privacidad: c.privacidad === true, recurrente: c.recurrente === true } };
-      if (oferta) args.p_oferta = oferta;
+      if (offer) args.p_oferta = offer;
       const r = await sb.rpc("routero_checkout_datos", args);
-      if (r.error) { const e = errorRpc(r.error); if (e) return responder({ error: e.error }, e.status); throw r.error; }
+      if (r.error) { const e = errorRpc(r.error); if (e) return respond({ error: e.error }, e.status); throw r.error; }
       // Misma petición (empresa, plan, ciclo, personas, oferta, minuto) = misma sesión: un doble clic no crea dos.
       const idem = ["routero", r.data.empresa_id, r.data.plan_id, r.data.ciclo, r.data.extras, !!r.data.asistencia, r.data.oferta_id || "", Math.floor(Date.now() / 60000)].join(":");
-      const s = await llamarStripe(fetcher, stripeClave, "checkout/sessions", sesionCheckout(r.data, appUrl, terminos), idem);
-      return responder({ url: s.url });
+      const s = await llamarStripe(fetcher, stripeKey, "checkout/sessions", sesionCheckout(r.data, appUrl, terms), idem);
+      return respond({ url: s.url });
     } catch (e) {
-      if (log) log("billing " + tipo + " failed: " + (e && e.message));
-      if (esTimeout(e)) return responder({ error: "Payments are taking too long right now. Try again in a moment." }, 504);
-      return responder({ error: "Payments are not available right now. Try again in a few minutes." }, 502);
+      if (log) log("billing " + type + " failed: " + (e && e.message));
+      if (esTimeout(e)) return respond({ error: "Payments are taking too long right now. Try again in a moment." }, 504);
+      return respond({ error: "Payments are not available right now. Try again in a few minutes." }, 502);
     }
   };
 }
@@ -369,36 +369,36 @@ export function crearHandlerPersona(op) {
 /** Edge Function stripe-webhook: sin JWT; la autenticación es la firma de Stripe. Usa la clave restringida para completar
     el resumen (completarResumen) y para cancelar la suscripción cuando el servidor lo pide (reembolso total del periodo actual). */
 export function crearHandlerWebhook(op) {
-  const { admin, secreto, stripeClave, fetcher, ahora, log } = op;
-  const baseCab = { "content-type": "application/json", "cache-control": "no-store", "x-content-type-options": "nosniff" };
+  const { admin, secreto: secret, stripeClave: stripeKey, fetcher, ahora: now, log } = op;
+  const baseHeader = { "content-type": "application/json", "cache-control": "no-store", "x-content-type-options": "nosniff" };
   return async function (req) {
-    const responder = (x, status, extra) => new Response(JSON.stringify(x), { status: status || 200, headers: extra ? Object.assign({}, baseCab, extra) : baseCab });
-    if (req.method !== "POST") return responder({ error: "Method not allowed" }, 405, { allow: "POST" });
-    if (!secreto || !stripeClave) return responder({ error: "Webhook not configured" }, 503);
-    const leido = await leerCuerpoAcotado(req, MAX_WEBHOOK_BYTES);
-    if (!leido.ok) return responder({ error: leido.error }, leido.status);
-    const cuerpo = leido.texto;
-    const ok = await verificarFirma(cuerpo, req.headers.get("stripe-signature") || "", secreto, Math.floor((ahora ? ahora() : Date.now()) / 1000));
-    if (!ok) return responder({ error: "Invalid signature" }, 400);
-    let ev; try { ev = parseJsonSeguro(cuerpo); } catch (e) { return responder({ error: "Invalid JSON" }, 400); }
-    if (!ev) return responder({ error: "Invalid JSON" }, 400);
-    const resumen = resumirEvento(ev);
-    if (!resumen) return responder({ recibido: true, accion: "ignorado" });
+    const respond = (x, status, extra) => new Response(JSON.stringify(x), { status: status || 200, headers: extra ? Object.assign({}, baseHeader, extra) : baseHeader });
+    if (req.method !== "POST") return respond({ error: "Method not allowed" }, 405, { allow: "POST" });
+    if (!secret || !stripeKey) return respond({ error: "Webhook not configured" }, 503);
+    const read = await leerCuerpoAcotado(req, MAX_WEBHOOK_BYTES);
+    if (!read.ok) return respond({ error: read.error }, read.status);
+    const body = read.texto;
+    const ok = await verificarFirma(body, req.headers.get("stripe-signature") || "", secret, Math.floor((now ? now() : Date.now()) / 1000));
+    if (!ok) return respond({ error: "Invalid signature" }, 400);
+    let ev; try { ev = parseJsonSeguro(body); } catch (e) { return respond({ error: "Invalid JSON" }, 400); }
+    if (!ev) return respond({ error: "Invalid JSON" }, 400);
+    const summary = resumirEvento(ev);
+    if (!summary) return respond({ recibido: true, accion: "ignorado" });
     // Lookups and the cancellation can fail for a moment: 500 and Stripe retries the event (the server answers a repeat with the
     // first result, so a pending cancellation is tried again).
-    try { await completarResumen(resumen, fetcher, stripeClave); }
-    catch (e) { if (log) log("stripe event " + resumen.id + " lookup failed: " + (e && e.message)); return responder({ error: "Retry later" }, esTimeout(e) ? 504 : 500); }
-    const r = await admin.rpc("routero_stripe_evento", { p: resumen });
+    try { await completarResumen(summary, fetcher, stripeKey); }
+    catch (e) { if (log) log("stripe event " + summary.id + " lookup failed: " + (e && e.message)); return respond({ error: "Retry later" }, esTimeout(e) ? 504 : 500); }
+    const r = await admin.rpc("routero_stripe_evento", { p: summary });
     if (r.error) {
-      if (log) log("stripe event " + resumen.id + " failed: " + r.error.message);
+      if (log) log("stripe event " + summary.id + " failed: " + r.error.message);
       // 22023 = evento con datos inválidos: reintentar no lo arregla. Lo demás: 500 y Stripe reintenta.
-      return r.error.code === "22023" ? responder({ recibido: true, accion: "invalido" }) : responder({ error: "Retry later" }, 500);
+      return r.error.code === "22023" ? respond({ recibido: true, accion: "invalido" }) : respond({ error: "Retry later" }, 500);
     }
-    const cancelar = r.data && id(r.data.cancelar, "sub_");
-    if (cancelar) {
-      try { await borrarEnStripe(fetcher, stripeClave, "subscriptions/" + cancelar); }
-      catch (e) { if (log) log("stripe event " + resumen.id + " cancel failed: " + (e && e.message)); return responder({ error: "Retry later" }, esTimeout(e) ? 504 : 500); }
+    const cancel = r.data && id(r.data.cancelar, "sub_");
+    if (cancel) {
+      try { await borrarEnStripe(fetcher, stripeKey, "subscriptions/" + cancel); }
+      catch (e) { if (log) log("stripe event " + summary.id + " cancel failed: " + (e && e.message)); return respond({ error: "Retry later" }, esTimeout(e) ? 504 : 500); }
     }
-    return responder(Object.assign({ recibido: true }, r.data));
+    return respond(Object.assign({ recibido: true }, r.data));
   };
 }

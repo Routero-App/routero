@@ -12,14 +12,14 @@ var assert = require("node:assert/strict"),
 var A = require("./ayuda_sync_entidad.js");
 var JS = path.join(__dirname, "..", "public", "js");
 var ok = 0;
-async function prueba(nombre, fn) {
+async function prueba(name, fn) {
   await fn();
   ok++;
-  console.log("✓ " + nombre);
+  console.log("✓ " + name);
 }
 
 /* Minimal DOM: only what LP.ui.toast touches (#toasts container, createElement, appendChild/removeChild, attributes). */
-function nodo() {
+function node() {
   var n = {
     children: [],
     attrs: {},
@@ -66,8 +66,8 @@ function nodo() {
   };
   return n;
 }
-function cargarApp(idioma, conContenedor) {
-  var toasts = nodo(),
+function cargarApp(language, withContainer) {
+  var toasts = node(),
     ctx = {
       console: console,
       setTimeout: function () {},
@@ -77,27 +77,27 @@ function cargarApp(idioma, conContenedor) {
       matchMedia: () => ({ matches: false, addEventListener: function () {} }),
       document: {
         getElementById: function (id) {
-          return id === "toasts" && conContenedor !== false ? toasts : null;
+          return id === "toasts" && withContainer !== false ? toasts : null;
         },
         body: { classList: { toggle: function () {}, contains: () => false } },
-        createElement: nodo,
+        createElement: node,
         createElementNS: function () {
-          return nodo();
+          return node();
         },
         addEventListener: function () {},
       },
     };
   ctx.window = ctx;
   vm.createContext(ctx);
-  require("./ayuda_i18n").preparar(ctx, idioma);
+  require("./ayuda_i18n").preparar(ctx, language);
   ctx.LP.util = { esc: String };
   ctx.esc = String;
   vm.runInContext(fs.readFileSync(path.join(JS, "10-app.js"), "utf8"), ctx, { filename: "10-app.js" });
   return { LP: ctx.LP, toasts: toasts };
 }
 /** The text of a toast: only the elements with a text of their own (the SVG icon has none). */
-function texto(t) {
-  return (t.textContent || "") + t.children.map(texto).join("");
+function text(t) {
+  return (t.textContent || "") + t.children.map(text).join("");
 }
 
 (async function () {
@@ -111,28 +111,28 @@ function texto(t) {
     var t = a.toasts.children[0];
     assert.match(t.className, /peligro/);
     assert.equal(t.getAttribute("role"), "alert");
-    assert.match(texto(t), /Read-only plan: change not saved/);
-    assert.ok(!/Subscription is read-only\. View/.test(texto(t)), "the raw server text is not shown");
+    assert.match(text(t), /Read-only plan: change not saved/);
+    assert.ok(!/Subscription is read-only\. View/.test(text(t)), "the raw server text is not shown");
   });
   await prueba("avisoServidor: the same message in Spanish", function () {
     var a = cargarApp("es");
     a.LP.ui.avisoServidor(new Error("Subscription is read-only. View, export and account deletion remain available."));
-    assert.match(texto(a.toasts.children[0]), /Plan en solo lectura/);
+    assert.match(text(a.toasts.children[0]), /Plan en solo lectura/);
   });
   await prueba("avisoServidor: any other rejection says 'Could not save to Routero: <server message>'", function () {
     var a = cargarApp("en");
     a.LP.ui.avisoServidor({ code: "22023", message: "invalid variant" });
     assert.match(a.toasts.children[0].className, /peligro/);
-    assert.equal(texto(a.toasts.children[0]), "Could not save to Routero: invalid variant");
+    assert.equal(text(a.toasts.children[0]), "Could not save to Routero: invalid variant");
     var b = cargarApp("es");
     b.LP.ui.avisoServidor({ message: "variante invalida" });
-    assert.equal(texto(b.toasts.children[0]), "No se pudo guardar en Routero: variante invalida");
+    assert.equal(text(b.toasts.children[0]), "No se pudo guardar en Routero: variante invalida");
   });
   await prueba("avisoServidor: a burst of failures shows ONE toast (same group)", function () {
     var a = cargarApp("en");
     for (var i = 0; i < 5; i++) a.LP.ui.avisoServidor({ message: "boom " + i });
     assert.equal(a.toasts.children.length, 1);
-    assert.match(texto(a.toasts.children[0]), /boom 4/);
+    assert.match(text(a.toasts.children[0]), /boom 4/);
   });
   await prueba("avisoServidor: without a toast container (no page) it does nothing and does not throw", function () {
     var a = cargarApp("en", false);
@@ -142,14 +142,14 @@ function texto(t) {
 
   /* The brand and customization uploads of js/15-login.js go through the same helper (no second path). */
   var DOM = require("./ayuda_dom_falso"),
-    elemento = DOM.elemento;
-  async function mundoLogin(respuestaRpc) {
+    element = DOM.elemento;
+  async function loginWorld(rpcResponse) {
     var m = { avisos: [], rpc: [], toasts: [], modales: [] },
-      sesionSb = { user: { id: "u1", email: "uno@x.com", user_metadata: {} } };
+      sbSession = { user: { id: "u1", email: "uno@x.com", user_metadata: {} } };
     var sb = {
       auth: {
         getSession: async function () {
-          return { data: { session: sesionSb } };
+          return { data: { session: sbSession } };
         },
         onAuthStateChange: function () {},
       },
@@ -159,8 +159,8 @@ function texto(t) {
           return {
             data: [{ empresa_id: "e1", empresa: "Empresa Uno", rol: "dueno", marca: { colorPrincipal: "#123456" } }],
           };
-        if (respuestaRpc && (fn === "routero_guardar_marca" || fn === "routero_guardar_personalizacion"))
-          return respuestaRpc(fn);
+        if (rpcResponse && (fn === "routero_guardar_marca" || fn === "routero_guardar_personalizacion"))
+          return rpcResponse(fn);
         if (fn === "routero_equipo")
           return {
             data: {
@@ -189,7 +189,7 @@ function texto(t) {
         removeItem: function () {},
         clear: function () {},
       },
-      document: DOM.documento(elemento("body")),
+      document: DOM.documento(element("body")),
       ROUTERO: { url: "https://simulado.invalid", publishableKey: "fake" },
       supabase: { createClient: () => sb },
       LP: {
@@ -210,7 +210,7 @@ function texto(t) {
         ui: {
           ir: function () {},
           toast: function (t) {
-            if (respuestaRpc) throw new Error("a rejected write must go through avisoServidor, not a raw toast");
+            if (rpcResponse) throw new Error("a rejected write must go through avisoServidor, not a raw toast");
             m.toasts.push(t);
           },
           modal: function (op) {
@@ -241,13 +241,13 @@ function texto(t) {
       code: "P0402",
       message: "Subscription is read-only. View, export and account deletion remain available.",
     };
-    var m = await mundoLogin(() => ({ error: err }));
+    var m = await loginWorld(() => ({ error: err }));
     await m.L.subirMarca();
     assert.equal(m.avisos.length, 1);
     assert.equal(m.avisos[0].code, "P0402");
   });
   await prueba("subirMarca: a thrown network error reaches avisoServidor", async function () {
-    var m = await mundoLogin(() => {
+    var m = await loginWorld(() => {
       throw new Error("Failed to fetch");
     });
     await m.L.subirMarca();
@@ -257,7 +257,7 @@ function texto(t) {
   await prueba(
     "subirPersonalizacion: a server error reaches avisoServidor; a silent upload does not",
     async function () {
-      var m = await mundoLogin(() => ({ error: { code: "P0402", message: "Subscription is read-only. x" } }));
+      var m = await loginWorld(() => ({ error: { code: "P0402", message: "Subscription is read-only. x" } }));
       assert.equal(await m.L.subirPersonalizacion(true), false);
       assert.equal(m.avisos.length, 1);
       assert.equal(await m.L.subirPersonalizacion(true, true), false);
@@ -265,15 +265,15 @@ function texto(t) {
     }
   );
   await prueba("subirMarca: a successful upload shows nothing", async function () {
-    var m = await mundoLogin(() => ({ data: {} }));
+    var m = await loginWorld(() => ({ data: {} }));
     await m.L.subirMarca();
     assert.equal(m.avisos.length, 0);
   });
 
   /* Settings -> Team: the invitation toast after the modal closes, and the role / deactivate confirmations. */
-  async function equipo() {
-    var m = await mundoLogin(null),
-      el = elemento();
+  async function team() {
+    var m = await loginWorld(null),
+      el = element();
     m.L.pintarEquipo(el);
     await new Promise((r) => setTimeout(r, 20));
     m.panel = el.querySelector("#eq-personas");
@@ -282,7 +282,7 @@ function texto(t) {
   await prueba(
     "Team: inviting shows a toast 'Invitation created for <email>. Ask them to sign up or sign in with this email.' (no dialog, no code)",
     async function () {
-      var m = await equipo(),
+      var m = await team(),
         p = m.panel;
       p.querySelector("#eq-correo").value = "Nuevo@Correo.com";
       var sel = p.querySelector("#eq-perfil");
@@ -297,16 +297,16 @@ function texto(t) {
     }
   );
   await prueba("Team: Save role / Deactivate confirm with a toast", async function () {
-    var m = await equipo(),
+    var m = await team(),
       p = m.panel;
-    function toque(atributo) {
-      var fila = { getAttribute: () => "u2", querySelector: () => ({ value: "p1" }) },
-        b = { closest: () => fila, hasAttribute: (a) => a === atributo, getAttribute: () => "1" };
+    function tap(attribute) {
+      var row = { getAttribute: () => "u2", querySelector: () => ({ value: "p1" }) },
+        b = { closest: () => row, hasAttribute: (a) => a === attribute, getAttribute: () => "1" };
       p.onclick({ target: { closest: () => b } });
     }
-    toque("data-guardar");
+    tap("data-guardar");
     await new Promise((r) => setTimeout(r, 20));
-    toque("data-baja");
+    tap("data-baja");
     await new Promise((r) => setTimeout(r, 20));
     assert.deepEqual(m.toasts, ["Done", "Done"]);
   });
@@ -314,7 +314,7 @@ function texto(t) {
   await prueba(
     "prefs: claveValida and guardar reject dotted keys in local mode (matches SQL regex)",
     async function () {
-      var m = await mundoLogin(null);
+      var m = await loginWorld(null);
       var P = m.L && m.ctx ? m.ctx.LP.prefs : null;
       assert.ok(P, "LP.prefs loaded");
       assert.equal(P.claveValida("guia_vista"), true);
@@ -331,10 +331,10 @@ function texto(t) {
   );
 
   await prueba("prefs: server rejection uses non-blocking avisoServidor and never calls ui.avisar", async function () {
-    var m = await mundoLogin(null);
-    var avisarCalls = 0;
+    var m = await loginWorld(null);
+    var notifyCalls = 0;
     m.ctx.LP.ui.avisar = function () {
-      avisarCalls++;
+      notifyCalls++;
     };
     var fakeSb = {
       rpc: async function (fn) {
@@ -345,7 +345,7 @@ function texto(t) {
     };
     await m.ctx.LP.prefs.cargar(fakeSb, "u-pref-test");
     await assert.rejects(() => m.ctx.LP.prefs.guardar("guia_vista", { pos: true }));
-    assert.equal(avisarCalls, 0, "must never open blocking Got it modal");
+    assert.equal(notifyCalls, 0, "must never open blocking Got it modal");
     assert.equal(m.avisos.length, 1, "must route error to discrete avisoServidor toast");
   });
 

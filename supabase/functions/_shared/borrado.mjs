@@ -1,6 +1,6 @@
 // Núcleo comprobable sin red. El llamador proporciona clientes Supabase de usuario/servicio y, para Stripe,
 // stripeBorrar(ruta) (DELETE en la API de Stripe; null si no hay STRIPE_SECRET_KEY).
-export async function procesar(admin, id, huella, stripeBorrar) {
+export async function procesar(admin, id, fingerprint, stripeDelete) {
   var r = await admin.rpc("routero_borrado_tomar", { p_id: id || null });
   if (r.error) throw r.error;
   var b = r.data;
@@ -11,62 +11,62 @@ export async function procesar(admin, id, huella, stripeBorrar) {
     // cliente. Va ANTES de borrar datos: routero_borrado_datos elimina la fila de suscripciones que guarda estos ids.
     // Sin clave de Stripe no se sigue (el worker reintenta): borrar el negocio dejando el cobro activo sería peor.
     var stripe = Array.isArray(b.stripe) ? b.stripe : [];
-    if (stripe.length && typeof stripeBorrar !== "function") throw new Error("falta STRIPE_SECRET_KEY para cancelar en Stripe");
+    if (stripe.length && typeof stripeDelete !== "function") throw new Error("falta STRIPE_SECRET_KEY para cancelar en Stripe");
     for (var s of stripe) {
       if (s.suscripcion) {
         if (!/^sub_[A-Za-z0-9]{1,200}$/.test(s.suscripcion)) throw new Error("suscripción de Stripe inválida");
-        await stripeBorrar("subscriptions/" + s.suscripcion);
+        await stripeDelete("subscriptions/" + s.suscripcion);
       }
       if (s.cliente) {
         if (!/^cus_[A-Za-z0-9]{1,200}$/.test(s.cliente)) throw new Error("cliente de Stripe inválido");
-        await stripeBorrar("customers/" + s.cliente);
+        await stripeDelete("customers/" + s.cliente);
       }
     }
     for (var i = 0; i < b.fotos.length; i += 100) {
-      var borradas = await admin.storage.from("routero-fotos").remove(b.fotos.slice(i, i + 100));
-      if (borradas.error) throw borradas.error;
+      var deletedOnes = await admin.storage.from("routero-fotos").remove(b.fotos.slice(i, i + 100));
+      if (deletedOnes.error) throw deletedOnes.error;
     }
     // Manifiesto persistido ANTES de tocar archivos. Si se interrumpe tras remove, el temporal permite recuperar.
     for (var obj of b.objetos_compartidos) {
       if (obj.bucket !== "routero-fotos") throw new Error("bucket no autorizado");
-      var bucket = admin.storage.from(obj.bucket), temporal = "__borrado/" + b.id + "/" + await huella(obj.name);
-      async function listo() {
+      var bucket = admin.storage.from(obj.bucket), temp = "__borrado/" + b.id + "/" + await fingerprint(obj.name);
+      async function ready() {
         var r = await admin.rpc("routero_borrado_objeto_listo", { p_id: b.id, p_lease: b.lease, p_nombre: obj.name });
         if (r.error) throw r.error;
       }
-      var tmp = await bucket.download(temporal);
+      var tmp = await bucket.download(temp);
       if (tmp.error) {
         if (!esAusente(tmp.error)) throw tmp.error;
         var original = await bucket.download(obj.name);
         if (original.error) {
-          if (esAusente(original.error)) { await listo(); continue; }
+          if (esAusente(original.error)) { await ready(); continue; }
           throw original.error;
         }
-        var copia = await bucket.copy(obj.name, temporal);
-        if (copia.error) throw copia.error;
+        var copy = await bucket.copy(obj.name, temp);
+        if (copy.error) throw copy.error;
       }
-      var quitar = await bucket.remove([obj.name]);
-      if (quitar.error) throw quitar.error;
-      var mover = await bucket.move(temporal, obj.name);
-      if (mover.error) throw mover.error;
-      await listo();
+      var remove = await bucket.remove([obj.name]);
+      if (remove.error) throw remove.error;
+      var move = await bucket.move(temp, obj.name);
+      if (move.error) throw move.error;
+      await ready();
     }
-    var datos = await admin.rpc("routero_borrado_datos", args);
-    if (datos.error) throw datos.error;
+    var data = await admin.rpc("routero_borrado_datos", args);
+    if (data.error) throw data.error;
   }
   if (b.tipo === "cuenta") {
     var auth = await admin.auth.admin.deleteUser(b.usuario_id, false);
     if (auth.error && !esAusente(auth.error)) throw auth.error;
   }
-  var fin = await admin.rpc("routero_borrado_completar", args);
-  if (fin.error) throw fin.error;
+  var end = await admin.rpc("routero_borrado_completar", args);
+  if (end.error) throw end.error;
   return { id: b.id, estado: "completo" };
 }
 function esAusente(e) {
   return String(e.statusCode || e.status || "") === "404" || e.code === "user_not_found" || e.code === "not_found";
 }
 var MAX_BYTES_BORRADO = 16384;
-var CLAVES_PROHIBIDAS = new Set(["__proto__", "constructor", "prototype"]);
+var FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 var CLAVES_PROCESAR = new Set(["accion"]);
 var CLAVES_ESTADO = new Set(["accion", "id"]);
 var CLAVES_SOLICITAR = new Set(["accion", "tipo", "confirmacion", "empresa", "usuario"]);
@@ -74,15 +74,15 @@ var CLAVES_SOLICITAR = new Set(["accion", "tipo", "confirmacion", "empresa", "us
 function esUuid(v) {
   return typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 }
-function esObjetoSeguro(v) {
+function isSafeObject(v) {
   if (!v || typeof v !== "object" || Array.isArray(v)) return false;
   var ks = Object.keys(v);
-  for (var i = 0; i < ks.length; i++) if (CLAVES_PROHIBIDAS.has(ks[i])) return false;
+  for (var i = 0; i < ks.length; i++) if (FORBIDDEN_KEYS.has(ks[i])) return false;
   return true;
 }
-function soloClaves(v, permitidas) {
+function soloClaves(v, allowed) {
   return Object.keys(v).every(function (k) {
-    return permitidas.has(k);
+    return allowed.has(k);
   });
 }
 async function leerJsonAcotado(req, maxBytes) {
@@ -90,14 +90,14 @@ async function leerJsonAcotado(req, maxBytes) {
   if (cl !== null && /^\d+$/.test(cl.trim()) && Number(cl.trim()) > maxBytes) {
     return { ok: false, status: 413, message: "Solicitud demasiado grande" };
   }
-  var texto = "";
+  var text = "";
   if (!req.body || typeof req.body.getReader !== "function") {
     var buf = new Uint8Array(await req.arrayBuffer());
     if (buf.byteLength > maxBytes) return { ok: false, status: 413, message: "Solicitud demasiado grande" };
-    texto = new TextDecoder().decode(buf);
+    text = new TextDecoder().decode(buf);
   } else {
     var reader = req.body.getReader(),
-      trozos = [],
+      chunks = [],
       total = 0;
     try {
       while (true) {
@@ -109,25 +109,25 @@ async function leerJsonAcotado(req, maxBytes) {
           try { await reader.cancel(); } catch (_) { /* cerrado */ }
           return { ok: false, status: 413, message: "Solicitud demasiado grande" };
         }
-        trozos.push(r.value);
+        chunks.push(r.value);
       }
     } catch (_) {
       return { ok: false, status: 400, message: "Solicitud inválida" };
     }
-    var unido = new Uint8Array(total),
+    var joined = new Uint8Array(total),
       pos = 0;
-    for (var i = 0; i < trozos.length; i++) {
-      unido.set(trozos[i], pos);
-      pos += trozos[i].byteLength;
+    for (var i = 0; i < chunks.length; i++) {
+      joined.set(chunks[i], pos);
+      pos += chunks[i].byteLength;
     }
-    texto = new TextDecoder().decode(unido);
+    text = new TextDecoder().decode(joined);
   }
-  if (/"(__proto__|constructor|prototype)"\s*:/.test(texto)) {
+  if (/"(__proto__|constructor|prototype)"\s*:/.test(text)) {
     return { ok: false, status: 400, message: "Solicitud inválida" };
   }
   try {
-    var body = JSON.parse(texto);
-    if (!esObjetoSeguro(body)) return { ok: false, status: 400, message: "Solicitud inválida" };
+    var body = JSON.parse(text);
+    if (!isSafeObject(body)) return { ok: false, status: 400, message: "Solicitud inválida" };
     return { ok: true, body: body };
   } catch (_) {
     return { ok: false, status: 400, message: "Solicitud inválida" };
@@ -135,8 +135,8 @@ async function leerJsonAcotado(req, maxBytes) {
 }
 
 export function crearHandler(op) {
-  var origenes = op && Array.isArray(op.origenes) && op.origenes.length ? op.origenes : ["https://app.routerodispatch.com"];
-  function cabeceras(req) {
+  var origins = op && Array.isArray(op.origenes) && op.origenes.length ? op.origenes : ["https://app.routerodispatch.com"];
+  function headers(req) {
     var o = req.headers.get("origin");
     var c = {
       "access-control-allow-headers": "authorization, apikey, content-type, x-client-info, x-routero-worker",
@@ -146,60 +146,60 @@ export function crearHandler(op) {
       "x-content-type-options": "nosniff",
       vary: "origin",
     };
-    if (o && origenes.includes(o)) c["access-control-allow-origin"] = o;
+    if (o && origins.includes(o)) c["access-control-allow-origin"] = o;
     return c;
   }
   return async function (req) {
-    var cab = cabeceras(req);
+    var header = headers(req);
     var origin = req.headers.get("origin");
-    function responder(x, status, extra) {
-      return new Response(JSON.stringify(x), { status: status || 200, headers: extra ? Object.assign({}, cab, extra) : cab });
+    function respond(x, status, extra) {
+      return new Response(JSON.stringify(x), { status: status || 200, headers: extra ? Object.assign({}, header, extra) : header });
     }
-    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cab });
-    if (req.method !== "POST") return responder({ message: "Método no permitido" }, 405, { allow: "POST, OPTIONS" });
-    if (origin && !origenes.includes(origin)) return responder({ message: "Origen no permitido" }, 403);
+    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: header });
+    if (req.method !== "POST") return respond({ message: "Método no permitido" }, 405, { allow: "POST, OPTIONS" });
+    if (origin && !origins.includes(origin)) return respond({ message: "Origen no permitido" }, 403);
     try {
-      var leido = await leerJsonAcotado(req, MAX_BYTES_BORRADO);
-      if (!leido.ok) return responder({ message: leido.message }, leido.status);
-      var body = leido.body;
+      var read = await leerJsonAcotado(req, MAX_BYTES_BORRADO);
+      if (!read.ok) return respond({ message: read.message }, read.status);
+      var body = read.body;
       if (body.accion === "procesar") {
-        if (!soloClaves(body, CLAVES_PROCESAR)) return responder({ message: "Solicitud inválida" }, 400);
+        if (!soloClaves(body, CLAVES_PROCESAR)) return respond({ message: "Solicitud inválida" }, 400);
         // The token lives only in Vault (routero_borrado_worker): the database says whether the header matches (20261217000100).
-        var token = req.headers.get("x-routero-worker") || "", valido = false;
+        var token = req.headers.get("x-routero-worker") || "", valid = false;
         if (token) {
           var v = await op.admin.rpc("routero_borrado_worker_valido", { p_token: token });
           if (v.error) throw v.error;
-          valido = v.data === true;
+          valid = v.data === true;
         }
-        if (!valido) return responder({ message: "Sin permiso" }, 403);
-        return responder(await procesar(op.admin, null, op.huella, op.stripeBorrar));
+        if (!valid) return respond({ message: "Sin permiso" }, 403);
+        return respond(await procesar(op.admin, null, op.huella, op.stripeBorrar));
       }
       var jwt = ((req.headers.get("authorization") || "").match(/^Bearer\s+(.+)$/i) || [])[1] || "";
-      if (!jwt) return responder({ message: "Inicie sesión" }, 401);
-      var user = op.usuario(jwt), comprobada = await user.auth.getUser();
-      if (comprobada.error || !comprobada.data.user) return responder({ message: "Sesión inválida" }, 401);
+      if (!jwt) return respond({ message: "Inicie sesión" }, 401);
+      var user = op.usuario(jwt), checked = await user.auth.getUser();
+      if (checked.error || !checked.data.user) return respond({ message: "Sesión inválida" }, 401);
       var r;
       if (body.accion === "estado") {
-        if (!soloClaves(body, CLAVES_ESTADO) || !esUuid(body.id)) return responder({ message: "Solicitud inválida" }, 400);
+        if (!soloClaves(body, CLAVES_ESTADO) || !esUuid(body.id)) return respond({ message: "Solicitud inválida" }, 400);
         r = await user.rpc("routero_estado_borrado", { p_id: body.id });
         if (r.error) throw r.error;
-        return responder(r.data);
+        return respond(r.data);
       }
       if (body.accion !== "solicitar" || !soloClaves(body, CLAVES_SOLICITAR) || (body.tipo !== "cuenta" && body.tipo !== "empresa"))
-        return responder({ message: "Solicitud inválida" }, 400);
+        return respond({ message: "Solicitud inválida" }, 400);
       if (body.confirmacion !== undefined && (typeof body.confirmacion !== "string" || body.confirmacion.length > 100))
-        return responder({ message: "Solicitud inválida" }, 400);
+        return respond({ message: "Solicitud inválida" }, 400);
       if (body.tipo === "empresa" && !esUuid(body.empresa))
-        return responder({ message: "Solicitud inválida" }, 400);
+        return respond({ message: "Solicitud inválida" }, 400);
       r = await user.rpc("routero_solicitar_borrado", { p_tipo: body.tipo, p_confirmacion: body.confirmacion, p_empresa: body.tipo === "empresa" ? body.empresa : null });
       if (r.error) throw r.error;
       // Se acepta la solicitud persistida; nunca se afirma que ya terminó el borrado. El trigger de routero_private.borrados
       // despierta al worker al insertar la fila (única vía de arranque): aquí no se procesa.
-      return responder(r.data, 202);
+      return respond(r.data, 202);
     } catch (e) {
-      var negocio = ["22023", "23514", "55000"].indexOf(String(e.code)) >= 0;
-      return responder({ message: negocio ? e.message : "No se pudo completar la solicitud. Intente de nuevo." },
-        String(e.code) === "42501" ? 403 : negocio ? 409 : 503);
+      var business = ["22023", "23514", "55000"].indexOf(String(e.code)) >= 0;
+      return respond({ message: business ? e.message : "No se pudo completar la solicitud. Intente de nuevo." },
+        String(e.code) === "42501" ? 403 : business ? 409 : 503);
     }
   };
 }

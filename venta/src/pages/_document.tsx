@@ -12,9 +12,9 @@ export default class SitioDocument extends Document {
     const { url } = this.props.__NEXT_DATA__.props.pageProps as Partial<PropsPagina>;
     // Next also prerenders its own /_error and /500 pages (no props, never published: build.js only reads the pages of the site)
     if (url === undefined) return <html lang="en" />;
-    const datos = cargar();
-    const pagina = url === datos.noEncontrada.url ? datos.noEncontrada : datos.paginas.find((p) => p.url === url);
-    if (!pagina) throw new Error("Página desconocida: " + url);
-    return <Documento ctx={datos} pagina={pagina} />;
+    const data = cargar();
+    const page = url === data.noEncontrada.url ? data.noEncontrada : data.paginas.find((p) => p.url === url);
+    if (!page) throw new Error("Página desconocida: " + url);
+    return <Documento ctx={data} pagina={page} />;
   }
 }

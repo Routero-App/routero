@@ -10,17 +10,17 @@
 const cp = require("node:child_process"),
   fs = require("node:fs"),
   path = require("node:path");
-const RAIZ = path.join(__dirname, "..");
-const OUT = path.join(RAIZ, "out");
+const ROOT = path.join(__dirname, "..");
+const OUT = path.join(ROOT, "out");
 
 function render(op) {
   op = op || {};
   require("./generar-plantillas.js");
   require("./generar-legales.js")();
-  const next = path.join(RAIZ, "node_modules", "next", "dist", "bin", "next");
+  const next = path.join(ROOT, "node_modules", "next", "dist", "bin", "next");
   if (!fs.existsSync(next)) throw new Error("Next.js no está instalado: corra `npm ci` en app/");
   const r = cp.spawnSync(process.execPath, [next, "build"], {
-    cwd: RAIZ,
+    cwd: ROOT,
     encoding: "utf8",
     env: Object.assign({}, process.env, { NEXT_TELEMETRY_DISABLED: "1", NODE_ENV: "production" }),
   });

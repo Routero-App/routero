@@ -8,12 +8,12 @@
 var fs = require("fs"),
   path = require("path"),
   vm = require("vm");
-var RAIZ = path.join(__dirname, "..");
+var ROOT = path.join(__dirname, "..");
 var ok = 0,
-  mal = 0,
-  cola = [];
+  bad = 0,
+  queue = [];
 function prueba(n, f) {
-  cola.push([n, f]);
+  queue.push([n, f]);
 }
 function igual(a, b, m) {
   if (JSON.stringify(a) !== JSON.stringify(b))
@@ -23,7 +23,7 @@ function cierto(c, m) {
   if (!c) throw new Error(m || "condición falsa");
 }
 
-function contexto(op) {
+function context(op) {
   op = op || {};
   var ctx = {
     console: console,
@@ -44,13 +44,13 @@ function contexto(op) {
     "public/js/01-almacen.js",
     "public/js/05-marca.js",
   ].forEach(function (f) {
-    vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f });
+    vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx, { filename: f });
   });
   return ctx.LP;
 }
 
 prueba("La Popular existente: completarConfig deja la marca igual a lo que estaba escrito a mano", function () {
-  var LP = contexto({ sinAsistente: true });
+  var LP = context({ sinAsistente: true });
   return LP.datos.iniciar().then(function () {
     var m = LP.datos.config().marca;
     igual(
@@ -67,7 +67,7 @@ prueba("La Popular existente: completarConfig deja la marca igual a lo que estab
   });
 });
 prueba("Instalación nueva y vacía: sin catálogo ni datos de La Popular, con asistente pendiente", function () {
-  var LP = contexto();
+  var LP = context();
   return LP.datos.iniciar().then(function () {
     var c = LP.datos.config();
     igual(LP.datos.productos().length, 0);
@@ -90,14 +90,14 @@ prueba("Instalación nueva y vacía: sin catálogo ni datos de La Popular, con a
   });
 });
 prueba("Contraste WCAG", function () {
-  var M = contexto({ sinAsistente: true }).marca;
+  var M = context({ sinAsistente: true }).marca;
   cierto(Math.abs(M.contraste("#000000", "#FFFFFF") - 21) < 0.01);
   igual(M.contraste("#FFFFFF", "#FFFFFF"), 1);
   cierto(M.contraste("#12263F", "#FFFFFF") > 13, "la barra de La Popular se lee");
   cierto(M.contraste("#F0761E", "#FFFFFF") < 3, "el naranja de fábrica queda por debajo de 3");
 });
 prueba("Avisos: colores de fábrica no avisan; uno claro sí y la sugerencia cumple AA", function () {
-  var M = contexto({ sinAsistente: true }).marca;
+  var M = context({ sinAsistente: true }).marca;
   igual(M.avisos("#12263F", "#F0761E"), []);
   var a = M.avisos("#FFEE00", "#F0761E");
   igual(a.length, 1);
@@ -115,7 +115,7 @@ prueba("Avisos: colores de fábrica no avisan; uno claro sí y la sugerencia cum
   igual(M.avisos("#003366", "#C2410C"), [], "colores buenos no avisan");
 });
 prueba("Colores derivados: texto de la barra legible y acento suave claro", function () {
-  var M = contexto({ sinAsistente: true }).marca,
+  var M = context({ sinAsistente: true }).marca,
     d = M.derivados("#0B3D2E", "#C2410C");
   igual(d["--barra"], "#0B3D2E");
   igual(d["--acento"], "#C2410C");
@@ -132,16 +132,16 @@ prueba("Colores derivados: texto de la barra legible y acento suave claro", func
   cierto(M.luminancia(d["--sombra-barra"].slice(0, 7)) < M.luminancia(d["--barra"]), "darker than the sidebar");
   // the defaults written in app.css are the ones derivados() gives for the factory colours
   var css = fs.readFileSync(path.join(__dirname, "../public/css/app.css"), "utf8"),
-    fabrica = M.derivados(M.DEFECTO.principal, M.DEFECTO.acento);
+    factory = M.derivados(M.DEFECTO.principal, M.DEFECTO.acento);
   ["--acento-en-barra", "--sombra-barra"].forEach(function (k) {
     var m = css.match(new RegExp(k + ":\\s*(#[0-9A-Fa-f]+)"));
-    igual(m && m[1].toUpperCase(), fabrica[k], k + " in :root matches the factory colours");
+    igual(m && m[1].toUpperCase(), factory[k], k + " in :root matches the factory colours");
   });
-  var oscuro = M.derivados("#FFFFFF", "#F0761E");
-  igual(oscuro["--barra-texto"], "#FFFFFF", "si no hay contraste posible, blanco");
+  var dark = M.derivados("#FFFFFF", "#F0761E");
+  igual(dark["--barra-texto"], "#FFFFFF", "si no hay contraste posible, blanco");
 });
 prueba("Nombre del impuesto: por defecto y editable", function () {
-  var LP = contexto({ sinAsistente: true });
+  var LP = context({ sinAsistente: true });
   return LP.datos.iniciar().then(function () {
     var c = LP.datos.config();
     igual(LP.marca.nombreImpuesto(c), "Soda Tax (1.5¢/oz)");
@@ -150,29 +150,29 @@ prueba("Nombre del impuesto: por defecto y editable", function () {
   });
 });
 prueba("El logo cabe en el bucket de Storage (60 KB) y ya no hay bytes en dataURL", function () {
-  var M = contexto({ sinAsistente: true }).marca;
+  var M = context({ sinAsistente: true }).marca;
   igual(M.MAX_LOGO, 60 * 1024);
   igual(typeof M.bytesDataURL, "undefined");
 });
 
-(function siguiente(i) {
-  if (i >= cola.length) {
-    console.log("\n" + ok + " ✓   " + mal + " ✗");
-    process.exit(mal ? 1 : 0);
+(function next(i) {
+  if (i >= queue.length) {
+    console.log("\n" + ok + " ✓   " + bad + " ✗");
+    process.exit(bad ? 1 : 0);
   }
   Promise.resolve()
-    .then(cola[i][1])
+    .then(queue[i][1])
     .then(
       function () {
         ok++;
-        console.log("✓ " + cola[i][0]);
+        console.log("✓ " + queue[i][0]);
       },
       function (e) {
-        mal++;
-        console.log("✗ " + cola[i][0] + "\n    → " + (e && e.message));
+        bad++;
+        console.log("✗ " + queue[i][0] + "\n    → " + (e && e.message));
       }
     )
     .then(function () {
-      siguiente(i + 1);
+      next(i + 1);
     });
 })(0);

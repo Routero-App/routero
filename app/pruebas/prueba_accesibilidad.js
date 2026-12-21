@@ -10,12 +10,12 @@
 var fs = require("fs"),
   path = require("path"),
   vm = require("vm");
-var RAIZ = path.join(__dirname, "..");
+var ROOT = path.join(__dirname, "..");
 var ok = 0,
-  mal = 0,
-  cola = [];
+  bad = 0,
+  queue = [];
 function prueba(n, f) {
-  cola.push([n, f]);
+  queue.push([n, f]);
 }
 function igual(a, b, m) {
   if (JSON.stringify(a) !== JSON.stringify(b))
@@ -41,7 +41,7 @@ function raizFalsa() {
     },
   };
 }
-function contexto(op) {
+function context(op) {
   op = op || {};
   var ctx = {
     console: console,
@@ -75,10 +75,10 @@ function contexto(op) {
   ctx.window = ctx;
   vm.createContext(ctx);
   require("./ayuda_i18n").preparar(ctx, "en");
-  vm.runInContext(fs.readFileSync(path.join(RAIZ, "public/js/02-preferencias.js"), "utf8"), ctx, {
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "public/js/02-preferencias.js"), "utf8"), ctx, {
     filename: "public/js/02-preferencias.js",
   });
-  vm.runInContext(fs.readFileSync(path.join(RAIZ, "public/js/18-accesibilidad.js"), "utf8"), ctx, {
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "public/js/18-accesibilidad.js"), "utf8"), ctx, {
     filename: "public/js/18-accesibilidad.js",
   });
   ctx.LP.a11y.prefs = ctx.LP.prefs; // para que las pruebas entren y salgan de sesión como lo hace la app
@@ -87,28 +87,28 @@ function contexto(op) {
 var ANON = "routero:anon:a11y";
 /** Servidor falso de preferencias: un jsonb por persona, como routero_mis_preferencias / routero_guardar_preferencia. */
 function servidorPrefs() {
-  var filas = {};
+  var rows = {};
   return {
-    filas: filas,
-    rpc: async function (nombre, args) {
-      if (nombre === "routero_mis_preferencias") return { data: filas[this.uid] || {} };
-      if (nombre === "routero_guardar_preferencia") {
-        var d = Object.assign({}, filas[this.uid] || {});
+    filas: rows,
+    rpc: async function (name, args) {
+      if (name === "routero_mis_preferencias") return { data: rows[this.uid] || {} };
+      if (name === "routero_guardar_preferencia") {
+        var d = Object.assign({}, rows[this.uid] || {});
         if (args.p_valor === null) delete d[args.p_clave];
         else d[args.p_clave] = args.p_valor;
-        filas[this.uid] = d;
+        rows[this.uid] = d;
         return { data: d };
       }
-      return { error: { message: "rpc desconocida " + nombre } };
+      return { error: { message: "rpc desconocida " + name } };
     },
   };
 }
 /** Entra con esa cuenta: LP.prefs trae sus preferencias del servidor y se las pasa a LP.a11y (como al elegir empresa). */
-async function entrar(A, srv, uid) {
+async function enter(A, srv, uid) {
   srv.uid = uid;
   await A.prefs.cargar(srv, uid);
 }
-function salir(A) {
+function exit(A) {
   A.prefs.descargar();
 }
 /** Deja que el guardado en el servidor (asíncrono) termine. */
@@ -119,7 +119,7 @@ function tic() {
 }
 
 prueba("De fábrica todo está apagado y el texto en 100 %", function () {
-  var A = contexto({ almacen: {} });
+  var A = context({ almacen: {} });
   igual(A.actual(), {
     v: 1,
     texto: 100,
@@ -134,7 +134,7 @@ prueba("De fábrica todo está apagado y el texto en 100 %", function () {
 });
 
 prueba("normalizar: descarta lo desconocido, lo dañado y los tipos equivocados", function () {
-  var A = contexto({ almacen: {} });
+  var A = context({ almacen: {} });
   igual(A.normalizar(null), A.fabrica());
   igual(A.normalizar("hola"), A.fabrica());
   igual(A.normalizar([1, 2]), A.fabrica());
@@ -149,32 +149,32 @@ prueba("normalizar: descarta lo desconocido, lo dañado y los tipos equivocados"
 });
 
 prueba("guardar y leer sin sesión: se escribe en sessionStorage (routero:anon:a11y) y vuelve igual", function () {
-  var al = {},
-    A = contexto({ almacen: al });
+  var onEvent = {},
+    A = context({ almacen: onEvent });
   var g = A.guardar({ texto: 115, negrita: true, fuente: true });
   igual(g.texto, 115);
-  cierto(al[ANON], "usa la clave de la pestaña sin sesión");
-  igual(JSON.parse(al[ANON]), g);
+  cierto(onEvent[ANON], "usa la clave de la pestaña sin sesión");
+  igual(JSON.parse(onEvent[ANON]), g);
   igual(A.leer(), g);
 });
 
 prueba("al arrancar aplica lo guardado (antes de pintar) y tolera JSON dañado", function () {
-  var A = contexto({ almacen: { "routero:anon:a11y": "{no es json" } });
+  var A = context({ almacen: { "routero:anon:a11y": "{no es json" } });
   igual(A.leer(), A.fabrica());
-  var A2 = contexto({ almacen: { "routero:anon:a11y": JSON.stringify({ texto: 150, contraste: true }) } });
+  var A2 = context({ almacen: { "routero:anon:a11y": JSON.stringify({ texto: 150, contraste: true }) } });
   igual([A2.actual().texto, A2.actual().contraste], [150, true]);
 });
 
 prueba("sin sessionStorage (o sin espacio) no falla y se aplica igual", function () {
-  var A = contexto({});
+  var A = context({});
   igual(A.actual().texto, 100);
   igual(A.poner({ texto: 130 }).texto, 130, "sin almacén");
-  var B = contexto({ almacen: {}, fallaEscritura: true });
+  var B = context({ almacen: {}, fallaEscritura: true });
   igual(B.poner({ contraste: true }).contraste, true, "con el almacén lleno");
 });
 
 prueba("aplicar: pone y quita los atributos data-a11y-* (el texto 100 % no pone nada)", function () {
-  var A = contexto({ almacen: {} }),
+  var A = context({ almacen: {} }),
     r = raizFalsa();
   A.aplicar(A.fabrica(), r);
   igual(r.attrs, {});
@@ -208,20 +208,20 @@ prueba("aplicar: pone y quita los atributos data-a11y-* (el texto 100 % no pone 
 });
 
 prueba("poner combina con lo anterior, guarda y avisa a los oyentes; reiniciar vuelve a fábrica", function () {
-  var al = {},
-    A = contexto({ almacen: al }),
-    vistos = [];
+  var onEvent = {},
+    A = context({ almacen: onEvent }),
+    seen = [];
   A.alCambiar(function (v) {
-    vistos.push(v.texto + "/" + v.contraste);
+    seen.push(v.texto + "/" + v.contraste);
   });
   A.poner({ texto: 150 });
   A.poner({ contraste: true });
   igual(A.actual().texto, 150, "el segundo cambio no pisa el primero");
-  igual(vistos, ["150/false", "150/true"]);
-  igual(JSON.parse(al[ANON]).contraste, true);
+  igual(seen, ["150/false", "150/true"]);
+  igual(JSON.parse(onEvent[ANON]).contraste, true);
   A.reiniciar();
   igual(A.actual(), A.fabrica());
-  igual(vistos[2], "100/false");
+  igual(seen[2], "100/false");
   A.alCambiar(function () {
     throw new Error("oyente roto");
   });
@@ -230,16 +230,16 @@ prueba("poner combina con lo anterior, guarda y avisa a los oyentes; reiniciar v
 });
 
 prueba("movimientoReducido: la preferencia del dispositivo o el interruptor", function () {
-  igual(contexto({ almacen: {}, reducido: false }).movimientoReducido(), false);
-  igual(contexto({ almacen: {}, reducido: true }).movimientoReducido(), true, "el dispositivo lo pide");
-  var A = contexto({ almacen: {}, reducido: false });
+  igual(context({ almacen: {}, reducido: false }).movimientoReducido(), false);
+  igual(context({ almacen: {}, reducido: true }).movimientoReducido(), true, "el dispositivo lo pide");
+  var A = context({ almacen: {}, reducido: false });
   A.poner({ movimiento: true });
   igual(A.movimientoReducido(), true, "forzado por la persona");
-  igual(contexto({ almacen: {} }).movimientoReducido(), false, "sin matchMedia");
+  igual(context({ almacen: {} }).movimientoReducido(), false, "sin matchMedia");
 });
 
 prueba("tiempoAviso: el doble de tiempo si hay alguna ayuda encendida", function () {
-  var A = contexto({ almacen: {} });
+  var A = context({ almacen: {} });
   igual(A.tiempoAviso(3000), 3000);
   A.poner({ texto: 115 });
   igual(A.tiempoAviso(3000), 6000);
@@ -249,10 +249,10 @@ prueba("tiempoAviso: el doble de tiempo si hay alguna ayuda encendida", function
 });
 
 prueba("por cuenta: lo que cambia una cuenta va al servidor y no lo hereda otra", async function () {
-  var al = {},
+  var onEvent = {},
     srv = servidorPrefs(),
-    A = contexto({ almacen: al });
-  await entrar(A, srv, "u-ana");
+    A = context({ almacen: onEvent });
+  await enter(A, srv, "u-ana");
   A.poner({ texto: 150, contraste: true });
   await tic();
   igual(
@@ -260,35 +260,35 @@ prueba("por cuenta: lo que cambia una cuenta va al servidor y no lo hereda otra"
     [150, true],
     "guardado como preferencia de Ana"
   );
-  salir(A); // cierra sesión
+  exit(A); // cierra sesión
   igual(A.actual(), A.fabrica(), "la pantalla de login no queda con los ajustes de Ana");
-  await entrar(A, srv, "u-beto");
+  await enter(A, srv, "u-beto");
   igual(A.actual(), A.fabrica(), "Beto entra con los suyos (de fábrica), no con los de Ana");
   A.poner({ negrita: true });
   await tic();
-  salir(A);
-  await entrar(A, srv, "u-ana");
+  exit(A);
+  await enter(A, srv, "u-ana");
   igual([A.actual().texto, A.actual().contraste, A.actual().negrita], [150, true, false], "Ana recupera los suyos");
   cierto(srv.filas["u-ana"] && srv.filas["u-beto"], "una fila por persona en el servidor");
-  igual(al[ANON], undefined, "nada de las cuentas se escribe en la pestaña");
+  igual(onEvent[ANON], undefined, "nada de las cuentas se escribe en la pestaña");
 });
 
 prueba(
   "por cuenta: la primera vez parte de los ajustes de la pantalla de login y los guarda como suyos",
   async function () {
-    var al = {},
+    var onEvent = {},
       srv = servidorPrefs(),
-      A = contexto({ almacen: al });
+      A = context({ almacen: onEvent });
     A.poner({ texto: 130 }); // los puso para poder iniciar sesión
-    await entrar(A, srv, "u-carla");
+    await enter(A, srv, "u-carla");
     igual(A.actual().texto, 130, "no los pierde al entrar");
     await tic();
     igual(srv.filas["u-carla"].a11y.texto, 130, "quedan guardados en el servidor como suyos");
     A.poner({ texto: 100 });
     await tic();
-    salir(A);
+    exit(A);
     igual(A.actual().texto, 130, "al salir vuelve lo de la pantalla de login, intacto");
-    await entrar(A, srv, "u-carla");
+    await enter(A, srv, "u-carla");
     igual(A.actual().texto, 100, "con ajustes propios ya no copia los de la pantalla de login");
   }
 );
@@ -297,15 +297,15 @@ prueba(
   "por cuenta: otra pestaña u otro dispositivo recibe los ajustes del servidor; al salir se olvidan",
   async function () {
     var srv = servidorPrefs(),
-      A = contexto({ almacen: {} });
-    await entrar(A, srv, "u-ana");
+      A = context({ almacen: {} });
+    await enter(A, srv, "u-ana");
     A.poner({ fuente: true });
     await tic();
-    var B = contexto({ almacen: {} });
+    var B = context({ almacen: {} });
     igual(B.actual().fuente, false, "antes de entrar, nada");
-    await entrar(B, srv, "u-ana");
+    await enter(B, srv, "u-ana");
     igual(B.actual().fuente, true, "al entrar en otro dispositivo llegan los de Ana");
-    salir(B);
+    exit(B);
     igual(B.actual().fuente, false, "tras cerrar sesión: ajustes de la pantalla de login");
     igual(B.usuarioActual(), null);
   }
@@ -321,7 +321,7 @@ function diccionarios() {
 prueba(
   "textos: inglés por defecto, español si el idioma lo pide, y las mismas claves a11y.* en los dos diccionarios",
   function () {
-    var A = contexto({ almacen: {} });
+    var A = context({ almacen: {} });
     igual(A.t("a11y.title"), "Accessibility");
     igual(A.t("a11y.no-existe"), "a11y.no-existe", "una clave desconocida se devuelve tal cual");
     var c = diccionarios(),
@@ -343,19 +343,19 @@ prueba(
   }
 );
 
-(function correr(i) {
-  if (i >= cola.length) {
-    console.log("\n" + ok + " ✓, " + mal + " ✗");
-    process.exit(mal ? 1 : 0);
+(function run(i) {
+  if (i >= queue.length) {
+    console.log("\n" + ok + " ✓, " + bad + " ✗");
+    process.exit(bad ? 1 : 0);
   }
-  var p = cola[i],
+  var p = queue[i],
     r;
   try {
     r = p[1]();
   } catch (e) {
-    mal++;
+    bad++;
     console.log("✗ " + p[0] + "\n    → " + e.message);
-    return correr(i + 1);
+    return run(i + 1);
   }
   Promise.resolve(r)
     .then(
@@ -364,11 +364,11 @@ prueba(
         console.log("✓ " + p[0]);
       },
       function (e) {
-        mal++;
+        bad++;
         console.log("✗ " + p[0] + "\n    → " + e.message);
       }
     )
     .then(function () {
-      correr(i + 1);
+      run(i + 1);
     });
 })(0);

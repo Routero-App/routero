@@ -20,10 +20,10 @@ import { chromium } from "playwright";
 
 declare const RES: any; // page global of the preview test page
 
-const AQUI = import.meta.dirname;
-const RAIZ = path.dirname(path.dirname(AQUI)); // app/
-const CAPTURAS = path.join(RAIZ, "pruebas", "capturas"); // the same folder as always (outside Git)
-fs.mkdirSync(CAPTURAS, { recursive: true });
+const HERE = import.meta.dirname;
+const ROOT = path.dirname(path.dirname(HERE)); // app/
+const SCREENSHOTS = path.join(ROOT, "pruebas", "capturas"); // the same folder as always (outside Git)
+fs.mkdirSync(SCREENSHOTS, { recursive: true });
 
 // Node script that builds the sample documents and returns {name: {html, puntos, cols}}
 const NODE = String.raw`
@@ -74,27 +74,27 @@ process.stdout.write(JSON.stringify(docs));
 `;
 
 // DOM review: page width and the real right edge of the text of each row
-const REVISAR = (puntos: number) => {
+const REVIEW = (points: number) => {
   const p = document.getElementById("lp-recibo")!;
-  const filas = Array.from(p.children);
-  let maxDerecha = 0,
-    peor = "";
-  for (const f of filas) {
-    const rango = document.createRange();
-    rango.selectNodeContents(f);
-    for (const r of rango.getClientRects()) {
-      if (r.right > maxDerecha) {
-        maxDerecha = r.right;
-        peor = f.textContent!;
+  const rows = Array.from(p.children);
+  let maxRight = 0,
+    worst = "";
+  for (const f of rows) {
+    const range = document.createRange();
+    range.selectNodeContents(f);
+    for (const r of range.getClientRects()) {
+      if (r.right > maxRight) {
+        maxRight = r.right;
+        worst = f.textContent!;
       }
     }
   }
-  const inv = filas.filter((f) => f.classList.contains("i")).map((f) => f.getBoundingClientRect());
+  const inv = rows.filter((f) => f.classList.contains("i")).map((f) => f.getBoundingClientRect());
   return {
     scrollWidth: document.documentElement.scrollWidth,
     bodyScrollWidth: document.body.scrollWidth,
-    maxDerecha,
-    peor,
+    maxDerecha: maxRight,
+    peor: worst,
     inversos: inv.map((r) => [r.left, r.right]),
     fuente: getComputedStyle(p).fontSize,
     familia: getComputedStyle(p).fontFamily,
@@ -106,8 +106,8 @@ const REVISAR = (puntos: number) => {
 function fmt(x: number, d: number): string {
   const e = x * 10 ** d;
   if (!Number.isInteger(e) && Number.isInteger(e * 2)) {
-    const bajo = Math.floor(e);
-    return ((bajo % 2 === 0 ? bajo : bajo + 1) / 10 ** d).toFixed(d);
+    const low = Math.floor(e);
+    return ((low % 2 === 0 ? low : low + 1) / 10 ** d).toFixed(d);
   }
   return x.toFixed(d);
 }
@@ -115,18 +115,18 @@ function fmt(x: number, d: number): string {
 type Doc = { html: string; puntos: number; cols: number; lineas: unknown };
 
 async function main(): Promise<void> {
-  const salida = execFileSync("node", ["-e", NODE, path.join(RAIZ, "public", "js", "recibo.js")], {
+  const output = execFileSync("node", ["-e", NODE, path.join(ROOT, "public", "js", "recibo.js")], {
     encoding: "utf8",
     maxBuffer: 256 * 1024 * 1024,
   });
-  const docs: Record<string, Doc> = JSON.parse(salida);
-  const fallas: string[] = [];
+  const docs: Record<string, Doc> = JSON.parse(output);
+  const failures: string[] = [];
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "recibo_visual_"));
   const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
-  for (const [nombre, d] of Object.entries(docs)) {
+  for (const [name, d] of Object.entries(docs)) {
     const pts = d.puntos;
-    const ruta = path.join(tmp, nombre + ".html");
-    fs.writeFileSync(ruta, d.html, "utf-8");
+    const route = path.join(tmp, name + ".html");
+    fs.writeFileSync(route, d.html, "utf-8");
     const pagina = await nav.newPage({ viewport: { width: pts, height: 800 } });
     const errores: string[] = [];
     pagina.on("pageerror", (e) => {
@@ -135,35 +135,35 @@ async function main(): Promise<void> {
     pagina.on("console", (m) => {
       if (m.type() === "error") errores.push(m.text());
     });
-    await pagina.goto("file://" + ruta);
-    const r = await pagina.evaluate(REVISAR, pts);
-    const captura = path.join(CAPTURAS, "recibo_" + nombre + ".png");
-    await pagina.screenshot({ path: captura, fullPage: true });
+    await pagina.goto("file://" + route);
+    const r = await pagina.evaluate(REVIEW, pts);
+    const capture = path.join(SCREENSHOTS, "recibo_" + name + ".png");
+    await pagina.screenshot({ path: capture, fullPage: true });
     const ok =
       r.scrollWidth === pts &&
       r.maxDerecha <= pts - 1 &&
       r.inversos.every(([a, b]) => Math.abs(a) < 0.5 && Math.abs(b - pts) < 0.5) &&
       !errores.length;
-    const marca = ok ? "✓" : "✗";
+    const brand = ok ? "✓" : "✗";
     console.log(
-      `${marca} ${nombre}: scrollWidth=${r.scrollWidth} (puntos ${pts}), texto llega a x=${fmt(r.maxDerecha, 1)}, ` +
+      `${brand} ${name}: scrollWidth=${r.scrollWidth} (puntos ${pts}), texto llega a x=${fmt(r.maxDerecha, 1)}, ` +
         `letra ${r.fuente}, alto ${r.alto} px, barras negras ${r.inversos.length}`
     );
     if (!ok) {
-      fallas.push(nombre);
+      failures.push(name);
       console.log("   peor renglón:", JSON.stringify(r.peor), "errores:", errores, "inversos:", r.inversos.slice(0, 3));
     }
     await pagina.close();
   }
 
   // --- vistaPrevia() inside a narrow page (like the app on a phone) ---
-  const pruebaVp = path.join(tmp, "vista_previa.html");
+  const testVp = path.join(tmp, "vista_previa.html");
   fs.writeFileSync(
-    pruebaVp,
+    testVp,
     '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#F7F9FB">' +
       '<div id="caja" style="box-sizing:border-box;width:360px;margin:15px;padding:12px;background:#fff"></div>' +
       '<script src="file://' +
-      path.join(RAIZ, "public", "js", "recibo.js") +
+      path.join(ROOT, "public", "js", "recibo.js") +
       '"></script>' +
       "<script>window.LINEAS=" +
       JSON.stringify(docs["venta_pagada_firma_3"].lineas) +
@@ -172,13 +172,13 @@ async function main(): Promise<void> {
       "</body></html>",
     "utf-8"
   );
-  let pagina = await nav.newPage({ viewport: { width: 390, height: 844 } });
-  let errores: string[] = [];
-  pagina.on("pageerror", (e) => {
-    errores.push(String(e));
+  let page = await nav.newPage({ viewport: { width: 390, height: 844 } });
+  let errors: string[] = [];
+  page.on("pageerror", (e) => {
+    errors.push(String(e));
   });
-  await pagina.goto("file://" + pruebaVp);
-  const info = await pagina.evaluate(() => {
+  await page.goto("file://" + testVp);
+  const info = await page.evaluate(() => {
     const c = document.getElementById("caja")!,
       m = c.firstChild as HTMLElement,
       p = m.querySelector("div[id^=lp-vp]")!;
@@ -191,40 +191,40 @@ async function main(): Promise<void> {
       dentro: rp.right <= rc.right - 12 + 0.5 && rp.left >= rc.left + 12 - 0.5,
     };
   });
-  await pagina.screenshot({ path: path.join(CAPTURAS, "recibo_vista_previa_390.png"), fullPage: true });
-  let ok = info.sw <= 390 && info.dentro && 0.5 < info.esc && info.esc < 0.7 && info.h > 300 && !errores.length;
+  await page.screenshot({ path: path.join(SCREENSHOTS, "recibo_vista_previa_390.png"), fullPage: true });
+  let ok = info.sw <= 390 && info.dentro && 0.5 < info.esc && info.esc < 0.7 && info.h > 300 && !errors.length;
   console.log(
     (ok ? "✓" : "✗") +
       ` vistaPrevia en 390 px: escala ${fmt(info.esc, 3)}, alto ${info.h} px, scrollWidth ${info.sw}, papel dentro del elemento: ${info.dentro ? "True" : "False"}`
   );
   if (!ok) {
-    fallas.push("vistaPrevia");
-    console.log("   errores:", errores);
+    failures.push("vistaPrevia");
+    console.log("   errores:", errors);
   }
-  await pagina.close();
+  await page.close();
 
   // --- "navegador" method: the PDF with @page must come out 80 mm wide ---
-  pagina = await nav.newPage({ viewport: { width: 576, height: 800 } });
-  await pagina.goto("file://" + path.join(tmp, "venta_3.html"));
-  const pdf = await pagina.pdf({ preferCSSPageSize: true, printBackground: true });
-  const cajas = [...pdf.toString("latin1").matchAll(/\/MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)\]/g)];
-  const anchoMm = cajas.length ? (parseFloat(cajas[0][1]) / 72) * 25.4 : 0;
-  const altoMm = cajas.length ? (parseFloat(cajas[0][2]) / 72) * 25.4 : 0;
-  ok = Math.abs(anchoMm - 80) < 1.5 && cajas.length === 1;
+  page = await nav.newPage({ viewport: { width: 576, height: 800 } });
+  await page.goto("file://" + path.join(tmp, "venta_3.html"));
+  const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
+  const boxes = [...pdf.toString("latin1").matchAll(/\/MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)\]/g)];
+  const widthMm = boxes.length ? (parseFloat(boxes[0][1]) / 72) * 25.4 : 0;
+  const heightMm = boxes.length ? (parseFloat(boxes[0][2]) / 72) * 25.4 : 0;
+  ok = Math.abs(widthMm - 80) < 1.5 && boxes.length === 1;
   console.log(
     (ok ? "✓" : "✗") +
-      ` impresión navegador: ${cajas.length} página(s) PDF de ${fmt(anchoMm, 1)} × ${fmt(altoMm, 1)} mm (esperado 80 mm de ancho, 1 página)`
+      ` impresión navegador: ${boxes.length} página(s) PDF de ${fmt(widthMm, 1)} × ${fmt(heightMm, 1)} mm (esperado 80 mm de ancho, 1 página)`
   );
   if (!ok) {
-    fallas.push("pdf");
+    failures.push("pdf");
   }
   fs.writeFileSync(path.join(tmp, "venta_3.pdf"), pdf);
-  await pagina.close();
+  await page.close();
   await nav.close();
 
-  console.log(`\nCapturas en ${CAPTURAS}  (HTML/PDF temporales en ${tmp})`);
-  console.log("RESULTADO:", !fallas.length ? "todo bien" : "FALLAS: " + fallas.join(", "));
-  process.exitCode = fallas.length ? 1 : 0;
+  console.log(`\nCapturas en ${SCREENSHOTS}  (HTML/PDF temporales en ${tmp})`);
+  console.log("RESULTADO:", !failures.length ? "todo bien" : "FALLAS: " + failures.join(", "));
+  process.exitCode = failures.length ? 1 : 0;
 }
 
 if (import.meta.main) {

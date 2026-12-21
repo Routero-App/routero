@@ -11,11 +11,11 @@ LP.login = (function () {
   var U = LP.util,
     esc = U.esc;
   var cfg = window.ROUTERO || null;
-  var activo = !!(cfg && cfg.url && cfg.publishableKey) && !window.LP_SIN_LOGIN;
-  var ROLES = LP.i18n.vivo(function () {
+  var active = !!(cfg && cfg.url && cfg.publishableKey) && !window.LP_SIN_LOGIN;
+  var ROLES_LIST = LP.i18n.vivo(function () {
     return { dueno: LP.t("perm.1c"), despacho: LP.t("perm.1d"), vendedor: LP.t("pers.a"), chofer: LP.t("pers.8") };
   });
-  var MARCA_CLAVES = [
+  var BRAND_KEYS = [
     "nombre",
     "nombreCorto",
     "eslogan",
@@ -29,47 +29,47 @@ LP.login = (function () {
     "estado",
     "logoEnRecibo",
   ];
-  var cliente = null,
-    capa = null,
-    alListo = null,
-    sesionAuth = null,
-    membresias = [],
-    sesion = null,
-    recuperando = false;
+  var customer = null,
+    layer = null,
+    onReady = null,
+    authSession = null,
+    memberships = [],
+    session = null,
+    recovering = false;
   // The app's public address and the Routero website (public; also in js/28-config.js and venta/config.json)
   var HOST_APP = "app.routerodispatch.com",
     WEB_ROUTERO = "https://routerodispatch.com/";
-  var revisionSesion = 0,
-    pendientes = []; // invitaciones abiertas dirigidas al correo de la sesión (routero_invitaciones_pendientes)
-  function esRed(e) {
+  var sessionReview = 0,
+    pendingOnes = []; // invitaciones abiertas dirigidas al correo de la sesión (routero_invitaciones_pendientes)
+  function isNetwork(e) {
     return !!e && !e.status && !e.code && /fetch|network|load failed|offline|conexi[oó]n/i.test(String(e.message || e));
   }
   /* Sign-in refused because the sign-up email was never confirmed ("Confirm email" is ON in Supabase Auth). */
-  function esNoConfirmado(e) {
+  function isUnconfirmed(e) {
     var t = String((e && (e.message || e.error_description || e.msg)) || e || ""),
       c = String((e && (e.code || e.error_code)) || "");
     return /email not confirmed/i.test(t) || c === "email_not_confirmed";
   }
   /* sessionStorage de esta pestaña (js/02-preferencias.js): sin sesión, "anon"; con sesión, por hash de usuario. */
-  function pestana(uid) {
+  function tab(uid) {
     return LP.prefs.sesion(uid || null);
   }
-  function reautenticar() {
-    revisionSesion++;
-    recuperando = false;
-    sesionAuth = null;
-    sesion = null;
-    membresias = [];
-    pendientes = [];
-    quitarAviso();
+  function reauthenticate() {
+    sessionReview++;
+    recovering = false;
+    authSession = null;
+    session = null;
+    memberships = [];
+    pendingOnes = [];
+    removeNotice();
     LP.prefs.descargar(); // preferencias y accesibilidad: vuelven los ajustes de la pantalla de login
     LP.permisos.poner(null);
     if (LP.legal) LP.legal.cerrarSesion();
-    pEntrar(LP.t("login.1"));
+    pEnter(LP.t("login.1"));
   }
 
-  function nombrePerfil(m) {
-    return (m.perfil && m.perfil.nombre) || ROLES[m.rol] || m.rol || LP.t("perm.1e");
+  function profileName(m) {
+    return (m.perfil && m.perfil.nombre) || ROLES_LIST[m.rol] || m.rol || LP.t("perm.1e");
   }
 
   /* ---------- errores en español ---------- */
@@ -78,13 +78,13 @@ LP.login = (function () {
       c = String((e && (e.code || e.error_code)) || "");
     if (LP.captcha.esError(e)) return LP.t("login.captcha");
     if (/invalid login credentials/i.test(t) || c === "invalid_credentials") return LP.t("login.2");
-    if (esNoConfirmado(e)) return LP.t("login.3");
+    if (isUnconfirmed(e)) return LP.t("login.3");
     if (/already registered|already been registered|user_already_exists/i.test(t + c)) return LP.t("login.4");
     if (/password should be at least|weak_password|at least 8/i.test(t + c)) {
       // Supabase Auth says why (AuthWeakPasswordError.reasons): the server's rule decides, the client only explains it
-      var por = (e && e.reasons) || [];
-      if (por.indexOf("pwned") >= 0) return LP.t("login.debilFiltrada");
-      if (por.indexOf("characters") >= 0) return LP.t("login.debilCaracteres");
+      var by = (e && e.reasons) || [];
+      if (by.indexOf("pwned") >= 0) return LP.t("login.debilFiltrada");
+      if (by.indexOf("characters") >= 0) return LP.t("login.debilCaracteres");
       return LP.t("login.5");
     }
     if (/rate limit|too many|over_.*_rate_limit/i.test(t + c)) return LP.t("login.6");
@@ -107,17 +107,17 @@ LP.login = (function () {
   }
 
   /* ---------- pantalla ---------- */
-  function montar() {
-    if (capa) return capa;
-    capa = document.createElement("div");
-    capa.id = "login";
-    capa.className = "login";
-    document.body.appendChild(capa);
-    return capa;
+  function mount() {
+    if (layer) return layer;
+    layer = document.createElement("div");
+    layer.id = "login";
+    layer.className = "login";
+    document.body.appendChild(layer);
+    return layer;
   }
   /* Selector de idioma de la pantalla de entrada (antes de iniciar sesión): cambia el idioma de este dispositivo y redibuja la pantalla. */
-  var redib = null;
-  function selectorIdioma() {
+  var redraw = null;
+  function languageSelector() {
     var cur = LP.i18n.idioma(),
       sel = h("select", { id: "lg-idioma", class: "entrada", "aria-label": LP.t("idioma.rot") });
     LP.i18n.disponibles().forEach(function (d) {
@@ -127,139 +127,139 @@ LP.login = (function () {
     });
     return h("div", { class: "lg-idioma" }, [sel]);
   }
-  function enlazarIdioma(el) {
+  function bindLanguage(el) {
     var sel = el.querySelector("#lg-idioma");
     if (sel)
       sel.onchange = function () {
-        var r = capa._redib;
+        var r = layer._redib;
         LP.i18n.cambiar(sel.value);
         if (r) r();
       };
   }
   /** Draws a login screen from DOM nodes: cuerpo goes before the error line, pie (buttons) in a .login-pie row after it. */
-  function pantalla(titulo, cuerpo, pie) {
-    if (capa && capa._legalCaptura) capa.removeEventListener("click", capa._legalCaptura, true);
+  function screen(title, body, footer) {
+    if (layer && layer._legalCaptura) layer.removeEventListener("click", layer._legalCaptura, true);
     LP.captcha.quitar(); // each screen mounts its own widget (montar) after it is drawn
-    var caja = h("div", { class: "login-caja", role: "main" }, [
+    var box = h("div", { class: "login-caja", role: "main" }, [
       h("div", { class: "login-marca" }, [
         h("img", { src: "iconos/routero.svg", alt: "", width: "36", height: "36" }),
         "ROUTERO",
       ]),
-      selectorIdioma(),
-      h("h1", { class: "login-titulo" }, [titulo]),
+      languageSelector(),
+      h("h1", { class: "login-titulo" }, [title]),
     ]);
-    (cuerpo || []).forEach(function (n) {
-      caja.appendChild(n);
+    (body || []).forEach(function (n) {
+      box.appendChild(n);
     });
-    caja.appendChild(h("div", { id: "lg-error", class: "login-error", role: "alert", "aria-live": "assertive" }));
-    if (pie && pie.length) caja.appendChild(h("div", { class: "login-pie" }, pie));
+    box.appendChild(h("div", { id: "lg-error", class: "login-error", role: "alert", "aria-live": "assertive" }));
+    if (footer && footer.length) box.appendChild(h("div", { class: "login-pie" }, footer));
     if (LP.legal)
       LP.legal.enlaces().forEach(function (n) {
-        caja.appendChild(n);
+        box.appendChild(n);
       });
-    montar().replaceChildren(caja);
-    if (LP.legal && capa.querySelector("input")) {
+    mount().replaceChildren(box);
+    if (LP.legal && layer.querySelector("input")) {
       // Las casillas se piden UNA vez: al crear la cuenta (registro). Al iniciar sesión, si la persona
       // aún no aceptó la versión vigente (nunca, o porque se publicó una nueva), LP.legal.antesDeSesion muestra una ventana una vez.
-      var contextos = {};
+      var contexts = {};
       [["login.v", "registro"]].forEach(function (c) {
-        contextos[LP.t(c[0])] = c[1];
+        contexts[LP.t(c[0])] = c[1];
       });
-      var contexto = contextos[titulo];
-      if (contexto) {
-        var b0 = capa.querySelector("[data-enviar], #lg-crear-ok"),
-          casillas = LP.legal.casillas(contexto, contexto === "recuperacion");
-        if (b0 && casillas) b0.parentNode.insertBefore(casillas, b0);
-        capa._legalCaptura = function (ev) {
+      var context = contexts[title];
+      if (context) {
+        var b0 = layer.querySelector("[data-enviar], #lg-crear-ok"),
+          checkboxes = LP.legal.casillas(context, context === "recuperacion");
+        if (b0 && checkboxes) b0.parentNode.insertBefore(checkboxes, b0);
+        layer._legalCaptura = function (ev) {
           var b = ev.target.closest && ev.target.closest("[data-enviar], #lg-crear-ok");
-          if (b && !LP.legal.validar(capa)) {
+          if (b && !LP.legal.validar(layer)) {
             ev.preventDefault();
             ev.stopImmediatePropagation();
           }
         };
-        capa.addEventListener("click", capa._legalCaptura, true);
+        layer.addEventListener("click", layer._legalCaptura, true);
       }
     }
-    capa._redib = redib;
-    redib = null; // solo las pantallas que se pueden redibujar sin perder nada la ofrecen
-    enlazarIdioma(capa);
-    var primero = capa.querySelector("[data-foco]");
+    layer._redib = redraw;
+    redraw = null; // solo las pantallas que se pueden redibujar sin perder nada la ofrecen
+    bindLanguage(layer);
+    var first = layer.querySelector("[data-foco]");
     // el foco inicial va al primer campo, pero NUNCA le quita el foco a quien ya empezó a escribir en otro campo de esta pantalla
-    if (primero)
+    if (first)
       setTimeout(function () {
         try {
-          var ya = document.activeElement;
-          if (!ya || ya === document.body || !capa.contains(ya)) primero.focus();
+          var already = document.activeElement;
+          if (!already || already === document.body || !layer.contains(already)) first.focus();
         } catch (e) {
           /* nada */
         }
       }, 30);
-    return capa;
+    return layer;
   }
   /** Shimmering preview of the app (sidebar strip + three cards) shown while the company's first read runs.
    *  Decorative only: the text under it is what assistive technology reads. */
-  function esqueletoCarga() {
-    var e = nodo("div", "esqueleto-app");
+  function loadingSkeleton() {
+    var e = node("div", "esqueleto-app");
     e.id = "lg-esqueleto";
     e.setAttribute("aria-hidden", "true");
-    var barra = nodo("div", "esqueleto-barra");
-    for (var i = 0; i < 4; i++) barra.appendChild(nodo("span", "esqueleto"));
-    var cuerpo = nodo("div", "esqueleto-cuerpo");
+    var bar = node("div", "esqueleto-barra");
+    for (var i = 0; i < 4; i++) bar.appendChild(node("span", "esqueleto"));
+    var body = node("div", "esqueleto-cuerpo");
     for (var j = 0; j < 3; j++) {
-      var t = nodo("div", "esqueleto-tarjeta");
-      t.appendChild(nodo("span", "esqueleto esqueleto-ancho"));
-      t.appendChild(nodo("span", "esqueleto"));
-      t.appendChild(nodo("span", "esqueleto esqueleto-corto"));
-      cuerpo.appendChild(t);
+      var t = node("div", "esqueleto-tarjeta");
+      t.appendChild(node("span", "esqueleto esqueleto-ancho"));
+      t.appendChild(node("span", "esqueleto"));
+      t.appendChild(node("span", "esqueleto esqueleto-corto"));
+      body.appendChild(t);
     }
-    e.appendChild(barra);
-    e.appendChild(cuerpo);
+    e.appendChild(bar);
+    e.appendChild(body);
     return e;
   }
-  function nodo(etiqueta, clase, texto) {
-    var n = document.createElement(etiqueta);
-    if (clase) n.className = clase;
-    if (texto !== undefined) n.textContent = texto;
+  function node(label, className, text) {
+    var n = document.createElement(label);
+    if (className) n.className = className;
+    if (text !== undefined) n.textContent = text;
     return n;
   }
   /** Element with attributes (true = present with no value; false/null/undefined = left out) and children (nodes or text). */
-  function h(tag, attrs, hijos) {
+  function h(tag, attrs, children) {
     var e = document.createElement(tag);
     Object.keys(attrs || {}).forEach(function (k) {
       var v = attrs[k];
       if (v === true) e.setAttribute(k, "");
       else if (v !== false && v !== null && v !== undefined) e.setAttribute(k, String(v));
     });
-    (hijos || []).forEach(function (n) {
+    (children || []).forEach(function (n) {
       e.appendChild(typeof n === "string" ? document.createTextNode(n) : n);
     });
     return e;
   }
   /** Big primary button of a form (data-enviar: Enter in any field presses it). */
-  function botonEnviar(id, texto, enviar) {
+  function sendButton(id, text, send) {
     return h(
       "button",
-      { type: "button", class: "btn btn-primario btn-enorme", id: id, "data-enviar": enviar !== false },
-      [texto]
+      { type: "button", class: "btn btn-primario btn-enorme", id: id, "data-enviar": send !== false },
+      [text]
     );
   }
-  function botonPie(id, texto) {
-    return h("button", { type: "button", class: "btn", id: id }, [texto]);
+  function footerButton(id, text) {
+    return h("button", { type: "button", class: "btn", id: id }, [text]);
   }
-  function boton(texto, clase, alPulsar) {
-    var b = nodo("button", clase, texto);
+  function button(text, className, onPress) {
+    var b = node("button", className, text);
     b.type = "button";
-    b.onclick = alPulsar;
+    b.onclick = onPress;
     return b;
   }
   function error(t) {
-    var e = capa && capa.querySelector("#lg-error");
+    var e = layer && layer.querySelector("#lg-error");
     if (e) e.textContent = t || "";
   }
   /* Before creating a company: asks the server whether a free trial is still available. Resolves true to go ahead, false when the person
      chose "Not now". A failed request rejects (nothing is created). */
-  function confirmarSinPrueba() {
-    return cliente.rpc("routero_prueba_disponible").then(function (r) {
+  function confirmWithoutTest() {
+    return customer.rpc("routero_prueba_disponible").then(function (r) {
       if (r.error) throw r.error;
       if (!r.data) return true;
       return LP.ui.confirmar(r.data === "ip" ? LP.t("login.notrial.network") : LP.t("login.notrial.account"), {
@@ -269,25 +269,25 @@ LP.login = (function () {
       });
     });
   }
-  function ocupado(b, si, texto) {
+  function busy(b, yes, text) {
     if (!b) return;
-    b.disabled = !!si;
+    b.disabled = !!yes;
     // working, not switched off: while busy the button shows an indeterminate bar (.btn[aria-busy])
-    b.setAttribute("aria-busy", si ? "true" : "false");
-    if (texto) b.textContent = texto;
+    b.setAttribute("aria-busy", yes ? "true" : "false");
+    if (text) b.textContent = text;
   }
   /** The request worked: the button says so (with a check) for a moment, then the app opens. */
-  function exito(b, clave) {
+  function success(b, key) {
     if (!b) return Promise.resolve();
     b.setAttribute("aria-busy", "false");
     b.classList.add("btn-hecho");
-    b.textContent = "✓ " + LP.t(clave);
-    return new Promise(function (listo) {
-      setTimeout(listo, 650);
+    b.textContent = "✓ " + LP.t(key);
+    return new Promise(function (ready) {
+      setTimeout(ready, 650);
     });
   }
   /** A weak password on a refused attempt (client minimum or the server): the bars flash; the text stays as typed. */
-  function rechazoClave(h, e) {
+  function passwordRejection(h, e) {
     if (
       h &&
       (!e ||
@@ -295,11 +295,11 @@ LP.login = (function () {
     )
       h.rechazar();
   }
-  function campo(id, etiqueta, tipo, valor, extra) {
+  function field(id, label, type, valor, extra) {
     extra = extra || {};
-    var etq = h("label", { for: id }, [etiqueta]);
-    if (tipo === "password") {
-      var clave = h("input", {
+    var etq = h("label", { for: id }, [label]);
+    if (type === "password") {
+      var key = h("input", {
         id: id,
         type: "password",
         autocomplete: extra.nueva ? "new-password" : "current-password",
@@ -311,24 +311,24 @@ LP.login = (function () {
         { type: "button", class: "btn lg-ver", "data-ver": id, "aria-label": LP.t("login.q"), "aria-pressed": "false" },
         [LP.t("login.n")]
       );
-      return h("div", { class: "campo" }, [etq, h("div", { class: "lg-clave" }, [clave, ver])]);
+      return h("div", { class: "campo" }, [etq, h("div", { class: "lg-clave" }, [key, ver])]);
     }
-    var correo = tipo === "email";
-    var entrada = h("input", {
+    var email = type === "email";
+    var entry = h("input", {
       id: id,
-      type: tipo || "text",
+      type: type || "text",
       value: valor || "",
       autocomplete: extra.auto || "off",
-      inputmode: correo ? "email" : null,
-      autocapitalize: correo ? "off" : null,
-      autocorrect: correo ? "off" : null,
-      spellcheck: correo ? "false" : null,
+      inputmode: email ? "email" : null,
+      autocapitalize: email ? "off" : null,
+      autocorrect: email ? "off" : null,
+      spellcheck: email ? "false" : null,
       "data-foco": !!extra.foco,
       maxlength: extra.max || null,
     });
-    return h("div", { class: "campo" }, [etq, entrada]);
+    return h("div", { class: "campo" }, [etq, entry]);
   }
-  function enlazarComun(el) {
+  function bindCommon(el) {
     el.querySelectorAll("[data-ver]").forEach(function (b) {
       b.onclick = function () {
         var i = el.querySelector("#" + b.getAttribute("data-ver")),
@@ -348,102 +348,102 @@ LP.login = (function () {
       });
     });
   }
-  function valor(id) {
-    var i = capa.querySelector("#" + id);
+  function value(id) {
+    var i = layer.querySelector("#" + id);
     return i ? i.value.trim() : "";
   }
-  function valida(correo) {
-    return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo);
+  function valid(email) {
+    return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
   }
 
   /* ---------- pantallas ---------- */
-  function pEntrar(mensaje, correo, sinConfirmar) {
-    redib = function () {
-      pEntrar(
-        sinConfirmar ? LP.t("login.3") : mensaje,
-        capa && capa.querySelector("#lg-correo") ? capa.querySelector("#lg-correo").value : correo,
-        sinConfirmar
+  function pEnter(message, email, unconfirmed) {
+    redraw = function () {
+      pEnter(
+        unconfirmed ? LP.t("login.3") : message,
+        layer && layer.querySelector("#lg-correo") ? layer.querySelector("#lg-correo").value : email,
+        unconfirmed
       );
     };
     if (LP.legal) LP.legal.abandonar();
-    var el = pantalla(
+    var el = screen(
       LP.t("login.r"),
       [
-        campo("lg-correo", LP.t("login.s"), "email", correo, { auto: "username", foco: true }),
-        campo("lg-clave", LP.t("login.t"), "password", ""),
-        botonEnviar("lg-entrar", LP.t("login.r")),
+        field("lg-correo", LP.t("login.s"), "email", email, { auto: "username", foco: true }),
+        field("lg-clave", LP.t("login.t"), "password", ""),
+        sendButton("lg-entrar", LP.t("login.r")),
         h("button", { type: "button", class: "lg-enlace", id: "lg-olvide" }, [LP.t("login.u")]),
         h("div", { id: "lg-reenvio-caja" }),
       ],
-      [botonPie("lg-crear", LP.t("login.irCrear"))]
+      [footerButton("lg-crear", LP.t("login.irCrear"))]
     );
-    enlazarComun(el);
-    if (mensaje) error(mensaje);
-    function correoEscrito() {
-      return valor("lg-correo").toLowerCase();
+    bindCommon(el);
+    if (message) error(message);
+    function typedEmail() {
+      return value("lg-correo").toLowerCase();
     }
     LP.captcha.montar(el.querySelector("#lg-entrar"));
-    if (sinConfirmar) ofrecerReenvio(correoEscrito, urlConfirmacion, false);
+    if (unconfirmed) offerResend(typedEmail, confirmationUrl, false);
     el.querySelector("#lg-entrar").onclick = function () {
-      var c = valor("lg-correo").toLowerCase(),
+      var c = value("lg-correo").toLowerCase(),
         k = el.querySelector("#lg-clave").value;
-      if (!valida(c)) return error(LP.t("login.x"));
+      if (!valid(c)) return error(LP.t("login.x"));
       if (!k) return error(LP.t("login.y"));
       var b = el.querySelector("#lg-entrar");
       error("");
-      ocupado(b, true, LP.t("login.z"));
+      busy(b, true, LP.t("login.z"));
       LP.captcha
         .conToken(function (extra) {
-          return cliente.auth.signInWithPassword({ email: c, password: k, options: extra });
+          return customer.auth.signInWithPassword({ email: c, password: k, options: extra });
         })
         .then(function (r) {
           if (r.error) throw r.error;
-          return conSesion(r.data.session);
+          return withSession(r.data.session);
         })
         .catch(function (e) {
           error(msgError(e));
-          ocupado(b, false, LP.t("login.r"));
-          if (esNoConfirmado(e) && capa && capa.querySelector("#lg-reenvio-caja")) {
-            sinConfirmar = true;
-            ofrecerReenvio(correoEscrito, urlConfirmacion, true);
+          busy(b, false, LP.t("login.r"));
+          if (isUnconfirmed(e) && layer && layer.querySelector("#lg-reenvio-caja")) {
+            unconfirmed = true;
+            offerResend(typedEmail, confirmationUrl, true);
           }
         });
     };
     el.querySelector("#lg-olvide").onclick = function () {
-      pOlvide(valor("lg-correo"));
+      pForgot(value("lg-correo"));
     };
     el.querySelector("#lg-crear").onclick = function () {
-      pCrear();
+      pCreate();
     };
   }
-  function pOlvide(correo) {
-    redib = function () {
-      pOlvide(capa && capa.querySelector("#lg-correo") ? capa.querySelector("#lg-correo").value : correo);
+  function pForgot(email) {
+    redraw = function () {
+      pForgot(layer && layer.querySelector("#lg-correo") ? layer.querySelector("#lg-correo").value : email);
     };
     if (LP.legal) LP.legal.abandonar();
-    var el = pantalla(
+    var el = screen(
       LP.t("login.u"),
       [
         h("p", { class: "sub mb" }, [LP.t("login.10")]),
-        campo("lg-correo", LP.t("login.s"), "email", correo, { auto: "username", foco: true }),
-        botonEnviar("lg-enviar", LP.t("login.11")),
+        field("lg-correo", LP.t("login.s"), "email", email, { auto: "username", foco: true }),
+        sendButton("lg-enviar", LP.t("login.11")),
       ],
-      [botonPie("lg-volver", LP.t("login.12"))]
+      [footerButton("lg-volver", LP.t("login.12"))]
     );
-    enlazarComun(el);
+    bindCommon(el);
     LP.captcha.montar(el.querySelector("#lg-enviar"));
     el.querySelector("#lg-volver").onclick = function () {
-      pEntrar();
+      pEnter();
     };
     el.querySelector("#lg-enviar").onclick = function () {
-      var c = valor("lg-correo").toLowerCase();
-      if (!valida(c)) return error(LP.t("login.x"));
+      var c = value("lg-correo").toLowerCase();
+      if (!valid(c)) return error(LP.t("login.x"));
       var b = el.querySelector("#lg-enviar");
       error("");
-      ocupado(b, true, LP.t("login.13"));
+      busy(b, true, LP.t("login.13"));
       LP.captcha
         .conToken(function (extra) {
-          return cliente.auth.resetPasswordForEmail(
+          return customer.auth.resetPasswordForEmail(
             c,
             Object.assign(
               { redirectTo: (LP.nativo && LP.nativo.urlVuelta("auth")) || location.origin + location.pathname },
@@ -453,83 +453,83 @@ LP.login = (function () {
         })
         .then(function (r) {
           if (r.error) throw r.error;
-          pantalla(LP.t("login.14"), [
+          screen(LP.t("login.14"), [
             h("p", { class: "texto-confirmar" }, [LP.t("login.15")]),
-            botonEnviar("lg-volver", LP.t("login.16"), false),
+            sendButton("lg-volver", LP.t("login.16"), false),
           ]);
-          capa.querySelector("#lg-volver").onclick = function () {
-            pEntrar();
+          layer.querySelector("#lg-volver").onclick = function () {
+            pEnter();
           };
         })
         .catch(function (e) {
           error(msgError(e));
-          ocupado(b, false, LP.t("login.11"));
+          busy(b, false, LP.t("login.11"));
         });
     };
   }
-  function pNuevaClave() {
-    redib = function () {
-      pNuevaClave();
+  function pNewPassword() {
+    redraw = function () {
+      pNewPassword();
     };
     if (LP.legal) LP.legal.abandonar();
-    recuperando = true;
-    var el = pantalla(LP.t("login.17"), [
-      campo("lg-k1", LP.t("login.18"), "password", "", { nueva: true, foco: true }),
-      campo("lg-k2", LP.t("login.19"), "password", "", { nueva: true }),
-      botonEnviar("lg-guardar", LP.t("login.1a")),
+    recovering = true;
+    var el = screen(LP.t("login.17"), [
+      field("lg-k1", LP.t("login.18"), "password", "", { nueva: true, foco: true }),
+      field("lg-k2", LP.t("login.19"), "password", "", { nueva: true }),
+      sendButton("lg-guardar", LP.t("login.1a")),
     ]);
-    enlazarComun(el);
-    var medidor = LP.clave.medidor(el.querySelector("#lg-k1"), {
+    bindCommon(el);
+    var meter = LP.clave.medidor(el.querySelector("#lg-k1"), {
       boton: el.querySelector("#lg-guardar"),
       contexto: function () {
-        return [sesionAuth && sesionAuth.user && sesionAuth.user.email];
+        return [authSession && authSession.user && authSession.user.email];
       },
     });
     el.querySelector("#lg-guardar").onclick = function () {
       var a = el.querySelector("#lg-k1").value,
         b2 = el.querySelector("#lg-k2").value;
       if (a.length < LP.clave.MINIMO) {
-        medidor.rechazar();
+        meter.rechazar();
         return error(LP.t("login.5"));
       }
       if (a !== b2) return error(LP.t("login.1b"));
       var b = el.querySelector("#lg-guardar");
       error("");
-      ocupado(b, true, LP.t("login.guardando"));
-      cliente.auth
+      busy(b, true, LP.t("login.guardando"));
+      customer.auth
         .updateUser({ password: a })
         .then(function (r) {
           if (r.error) throw r.error;
-          recuperando = false;
-          return exito(b, "login.claveGuardada").then(function () {
-            return cliente.auth.getSession();
+          recovering = false;
+          return success(b, "login.claveGuardada").then(function () {
+            return customer.auth.getSession();
           });
         })
         .then(function (s) {
-          return conSesion(s.data.session);
+          return withSession(s.data.session);
         })
         .catch(function (e) {
           b.classList.remove("btn-hecho");
           error(msgError(e));
-          rechazoClave(medidor, e);
-          ocupado(b, false, LP.t("login.1a"));
+          passwordRejection(meter, e);
+          busy(b, false, LP.t("login.1a"));
         });
     };
   }
   /** Registro (correo nuevo). Devuelve Promise<session|null>. */
-  function urlConfirmacion() {
+  function confirmationUrl() {
     return (LP.nativo && LP.nativo.urlVuelta("auth")) || location.origin + location.pathname;
   }
-  function registrar(correo, clave, nombre) {
+  function register(email, key, name) {
     return LP.captcha
       .conToken(function (extra) {
-        return cliente.auth.signUp({
-          email: correo,
-          password: clave,
+        return customer.auth.signUp({
+          email: email,
+          password: key,
           options: Object.assign(
             {
-              emailRedirectTo: urlConfirmacion(),
-              data: Object.assign({ nombre: nombre }, LP.legal ? LP.legal.metadatosRegistro() : {}),
+              emailRedirectTo: confirmationUrl(),
+              data: Object.assign({ nombre: name }, LP.legal ? LP.legal.metadatosRegistro() : {}),
             },
             extra
           ),
@@ -546,14 +546,14 @@ LP.login = (function () {
   /* ---------- "Send the email again" (sign-up confirmation) ----------
      The address and the cooldown live only in memory (never in localStorage/IndexedDB): after a reload the person signs in
      again and, if the email is still unconfirmed, is offered the same action (login.3). */
-  var REENVIO_MS = 60000;
-  var reenvioHasta = {},
-    reenvioReloj = null,
-    reenvioUltimo = null;
-  function esFalloRed(e) {
-    return esRed(e) || !!(e && e.name === "AuthRetryableFetchError");
+  var RESEND_MS = 60000;
+  var resendUntil = {},
+    resendClock = null,
+    lastResend = null;
+  function isNetworkFailure(e) {
+    return isNetwork(e) || !!(e && e.name === "AuthRetryableFetchError");
   }
-  function esLimiteEnvio(e) {
+  function isSendLimit(e) {
     var t = String((e && (e.message || e.msg)) || ""),
       c = String((e && (e.code || e.error_code)) || "");
     return (
@@ -562,66 +562,66 @@ LP.login = (function () {
         /over_.*rate_limit|rate limit|too many|only request this once|for security purposes/i.test(t + " " + c))
     );
   }
-  function esperaReenvio(correo) {
-    return Math.max(0, Math.ceil(((reenvioHasta[correo] || 0) - Date.now()) / 1000));
+  function resendWait(email) {
+    return Math.max(0, Math.ceil(((resendUntil[email] || 0) - Date.now()) / 1000));
   }
-  function aviso(t) {
-    var a = capa && capa.querySelector("#lg-reenvio-msg");
+  function notice(t) {
+    var a = layer && layer.querySelector("#lg-reenvio-msg");
     if (a) a.textContent = t || "";
   }
   /* aria-disabled (not disabled) so the focus stays on the button while the countdown runs */
-  function pintarReenvio(b, correo) {
-    var s = esperaReenvio(correo);
+  function paintResend(b, email) {
+    var s = resendWait(email);
     b.textContent = s ? LP.t("login.reenviarEspera", { s: s }) : LP.t("login.reenviar");
     b.setAttribute("aria-disabled", s ? "true" : "false");
     return s;
   }
-  function relojReenvio(b, leerCorreo) {
-    clearTimeout(reenvioReloj);
+  function relojReenvio(b, readEmail) {
+    clearTimeout(resendClock);
     (function tic() {
-      if (!capa || capa.querySelector("#lg-reenviar") !== b) return; // the screen changed: stop
-      if (pintarReenvio(b, leerCorreo())) {
-        reenvioReloj = setTimeout(tic, 1000);
-        if (reenvioReloj && reenvioReloj.unref) reenvioReloj.unref();
+      if (!layer || layer.querySelector("#lg-reenviar") !== b) return; // the screen changed: stop
+      if (paintResend(b, readEmail())) {
+        resendClock = setTimeout(tic, 1000);
+        if (resendClock && resendClock.unref) resendClock.unref();
       }
     })();
   }
-  function mostrarResultado(r) {
-    reenvioUltimo = r;
+  function showResult(r) {
+    lastResend = r;
     if (!r) {
       error("");
-      aviso("");
+      notice("");
       return;
     }
     if (r.ok) {
       error("");
-      aviso(LP.t(r.clave));
+      notice(LP.t(r.clave));
     } else {
-      aviso("");
+      notice("");
       error(LP.t(r.clave));
     }
   }
   /** Wires the #lg-reenviar button already in the screen. leerCorreo() gives the typed address; leerUrl() the redirect, which is the
       same one the sign-up used (urlConfirmacion). */
-  function enlazarReenvio(leerCorreo, leerUrl, nuevo) {
-    var b = capa.querySelector("#lg-reenviar");
+  function bindResend(readEmail, readUrl, newOne) {
+    var b = layer.querySelector("#lg-reenviar");
     if (!b) return;
     LP.captcha.montar(b);
-    if (nuevo) reenvioUltimo = null;
-    else if (reenvioUltimo && reenvioUltimo.correo === leerCorreo()) mostrarResultado(reenvioUltimo);
-    relojReenvio(b, leerCorreo);
+    if (newOne) lastResend = null;
+    else if (lastResend && lastResend.correo === readEmail()) showResult(lastResend);
+    relojReenvio(b, readEmail);
     b.onclick = function () {
-      var c = leerCorreo();
-      if (!valida(c)) return error(LP.t("login.x"));
-      if (esperaReenvio(c)) return; // inside the cooldown (it starts with the request, so rapid taps send one): nothing is sent
-      reenvioHasta[c] = Date.now() + REENVIO_MS;
-      mostrarResultado(null);
-      relojReenvio(b, leerCorreo);
-      var url = leerUrl();
+      var c = readEmail();
+      if (!valid(c)) return error(LP.t("login.x"));
+      if (resendWait(c)) return; // inside the cooldown (it starts with the request, so rapid taps send one): nothing is sent
+      resendUntil[c] = Date.now() + RESEND_MS;
+      showResult(null);
+      relojReenvio(b, readEmail);
+      var url = readUrl();
       Promise.resolve()
         .then(function () {
           return LP.captcha.conToken(function (extra) {
-            return cliente.auth.resend({
+            return customer.auth.resend({
               type: "signup",
               email: c,
               options: Object.assign({ emailRedirectTo: url }, extra),
@@ -634,319 +634,319 @@ LP.login = (function () {
         })
         .catch(function (e) {
           // never the server's own text: only our messages
-          if (esFalloRed(e)) {
-            delete reenvioHasta[c];
+          if (isNetworkFailure(e)) {
+            delete resendUntil[c];
             return { ok: false, clave: "login.k" };
           } // nothing was sent: allow trying again
           if (LP.captcha.esError(e)) {
-            delete reenvioHasta[c];
+            delete resendUntil[c];
             return { ok: false, clave: "login.captcha" };
           }
-          return { ok: false, clave: esLimiteEnvio(e) ? "login.reenvioLimite" : "login.m" };
+          return { ok: false, clave: isSendLimit(e) ? "login.reenvioLimite" : "login.m" };
         })
         .then(function (res) {
           res.correo = c;
-          var actual = capa && capa.querySelector("#lg-reenviar");
-          if (actual) {
-            mostrarResultado(res);
-            relojReenvio(actual, leerCorreo);
-          } else reenvioUltimo = res;
+          var current = layer && layer.querySelector("#lg-reenviar");
+          if (current) {
+            showResult(res);
+            relojReenvio(current, readEmail);
+          } else lastResend = res;
         });
     };
   }
   /** The "send the email again" link and the line that announces its result. */
-  function nodosReenvio() {
+  function resendNodes() {
     return [
       h("button", { type: "button", class: "lg-enlace", id: "lg-reenviar" }, [LP.t("login.reenviar")]),
       h("div", { id: "lg-reenvio-msg", class: "sub", role: "status", "aria-live": "polite" }),
     ];
   }
   /** Shows the action under a sign-in that failed because the email is not confirmed (the screen has an empty #lg-reenvio-caja). */
-  function ofrecerReenvio(leerCorreo, leerUrl, nuevo) {
-    var caja = capa && capa.querySelector("#lg-reenvio-caja");
-    if (!caja) return;
-    caja.replaceChildren.apply(caja, nodosReenvio());
-    enlazarReenvio(leerCorreo, leerUrl, nuevo);
+  function offerResend(readEmail, readUrl, newOne) {
+    var box = layer && layer.querySelector("#lg-reenvio-caja");
+    if (!box) return;
+    box.replaceChildren.apply(box, resendNodes());
+    bindResend(readEmail, readUrl, newOne);
   }
-  function pRevise(correo, claveFinal, nuevo) {
-    redib = function () {
-      pRevise(correo, claveFinal, false);
+  function pRevise(email, finalKey, newOne) {
+    redraw = function () {
+      pRevise(email, finalKey, false);
     };
-    pantalla(
+    screen(
       LP.t("login.14"),
       [
-        h("p", { class: "texto-confirmar" }, [LP.t("login.1g") + " " + correo + LP.t(claveFinal)]),
-        botonEnviar("lg-volver", LP.t("login.1c"), false),
-      ].concat(nodosReenvio())
+        h("p", { class: "texto-confirmar" }, [LP.t("login.1g") + " " + email + LP.t(finalKey)]),
+        sendButton("lg-volver", LP.t("login.1c"), false),
+      ].concat(resendNodes())
     );
-    capa.querySelector("#lg-volver").onclick = function () {
-      pEntrar();
+    layer.querySelector("#lg-volver").onclick = function () {
+      pEnter();
     };
-    enlazarReenvio(
+    bindResend(
       function () {
-        return correo;
+        return email;
       },
-      urlConfirmacion,
-      nuevo !== false
+      confirmationUrl,
+      newOne !== false
     );
   }
-  function pCrear() {
-    redib = function () {
-      pCrear();
+  function pCreate() {
+    redraw = function () {
+      pCreate();
     };
     if (LP.legal) LP.legal.abandonar();
-    var el = pantalla(
+    var el = screen(
       LP.t("login.v"),
       [
         h("p", { class: "sub" }, [LP.t("login.crearNota")]),
-        campo("lg-empresa", LP.t("asis.d"), "text", "", { foco: true, max: 120 }),
-        campo("lg-nombre", LP.t("login.1d"), "text", "", { auto: "nickname", max: 80 }),
-        campo("lg-correo", LP.t("login.s"), "email", "", { auto: "username" }),
-        campo("lg-clave", LP.t("login.1e"), "password", "", { nueva: true }),
-        botonEnviar("lg-crear-ok", LP.t("login.v")),
+        field("lg-empresa", LP.t("asis.d"), "text", "", { foco: true, max: 120 }),
+        field("lg-nombre", LP.t("login.1d"), "text", "", { auto: "nickname", max: 80 }),
+        field("lg-correo", LP.t("login.s"), "email", "", { auto: "username" }),
+        field("lg-clave", LP.t("login.1e"), "password", "", { nueva: true }),
+        sendButton("lg-crear-ok", LP.t("login.v")),
       ],
-      [botonPie("lg-volver", LP.t("login.irEntrar"))]
+      [footerButton("lg-volver", LP.t("login.irEntrar"))]
     );
-    enlazarComun(el);
+    bindCommon(el);
     // la empresa es opcional: quien fue invitado la deja en blanco y acepta la invitación después de entrar
-    el.querySelector("#lg-empresa").parentNode.appendChild(nodo("p", "sub", LP.t("login.crearOpcional")));
-    var medidor = LP.clave.medidor(el.querySelector("#lg-clave"), {
+    el.querySelector("#lg-empresa").parentNode.appendChild(node("p", "sub", LP.t("login.crearOpcional")));
+    var meter = LP.clave.medidor(el.querySelector("#lg-clave"), {
       boton: el.querySelector("#lg-crear-ok"),
       contexto: function () {
-        return [valor("lg-correo"), valor("lg-nombre"), valor("lg-empresa")];
+        return [value("lg-correo"), value("lg-nombre"), value("lg-empresa")];
       },
     });
     LP.captcha.montar(el.querySelector("#lg-crear-ok"));
     el.querySelector("#lg-volver").onclick = function () {
-      pEntrar();
+      pEnter();
     };
     el.querySelector("#lg-crear-ok").onclick = function () {
-      var emp = valor("lg-empresa"),
-        nom = valor("lg-nombre"),
-        c = valor("lg-correo").toLowerCase(),
+      var co = value("lg-empresa"),
+        name = value("lg-nombre"),
+        c = value("lg-correo").toLowerCase(),
         k = el.querySelector("#lg-clave").value;
-      if (!valida(c)) return error(LP.t("login.x"));
+      if (!valid(c)) return error(LP.t("login.x"));
       if (k.length < LP.clave.MINIMO) {
-        medidor.rechazar();
+        meter.rechazar();
         return error(LP.t("login.5"));
       }
       var b = el.querySelector("#lg-crear-ok");
       error("");
-      ocupado(b, true, LP.t("login.1f"));
-      registrar(c, k, nom)
+      busy(b, true, LP.t("login.1f"));
+      register(c, k, name)
         .then(function (ses) {
           if (!ses) {
-            if (emp) pestana().guardar("empresa-pendiente", emp);
+            if (co) tab().guardar("empresa-pendiente", co);
             return pRevise(c, "login.1h");
           }
-          sesionAuth = ses;
-          return (LP.legal ? LP.legal.antesDeSesion(cliente, ses.user.id, ses.user.email) : Promise.resolve(true)).then(
-            function (si) {
-              if (!si) return salir();
-              // No company name: the person was invited. Only the user exists; the no-company screen shows the invitation cards.
-              if (!emp)
-                return exito(b, "login.cuentaCreada").then(function () {
-                  return conSesion(ses);
-                });
-              // The account already exists: whatever happens next, the person keeps the session and lands on "create a company".
-              return confirmarSinPrueba().then(
-                function (sigue) {
-                  if (!sigue) {
-                    pestana().guardar("empresa-pendiente", emp);
-                    return pSinEmpresa();
-                  }
-                  return cliente.rpc("routero_crear_empresa", { p_nombre: emp }).then(function (r) {
-                    if (r.error) throw r.error;
-                    return exito(b, "login.cuentaCreada").then(function () {
-                      return conSesion(ses);
-                    });
-                  });
-                },
-                function (e) {
-                  pestana().guardar("empresa-pendiente", emp);
-                  pSinEmpresa();
-                  error(msgError(e));
+          authSession = ses;
+          return (
+            LP.legal ? LP.legal.antesDeSesion(customer, ses.user.id, ses.user.email) : Promise.resolve(true)
+          ).then(function (yes) {
+            if (!yes) return exit();
+            // No company name: the person was invited. Only the user exists; the no-company screen shows the invitation cards.
+            if (!co)
+              return success(b, "login.cuentaCreada").then(function () {
+                return withSession(ses);
+              });
+            // The account already exists: whatever happens next, the person keeps the session and lands on "create a company".
+            return confirmWithoutTest().then(
+              function (next) {
+                if (!next) {
+                  tab().guardar("empresa-pendiente", co);
+                  return pNoCompany();
                 }
-              );
-            }
-          );
+                return customer.rpc("routero_crear_empresa", { p_nombre: co }).then(function (r) {
+                  if (r.error) throw r.error;
+                  return success(b, "login.cuentaCreada").then(function () {
+                    return withSession(ses);
+                  });
+                });
+              },
+              function (e) {
+                tab().guardar("empresa-pendiente", co);
+                pNoCompany();
+                error(msgError(e));
+              }
+            );
+          });
         })
         .catch(function (e) {
           b.classList.remove("btn-hecho");
           error(msgError(e));
-          rechazoClave(medidor, e);
-          ocupado(b, false, LP.t("login.v"));
+          passwordRejection(meter, e);
+          busy(b, false, LP.t("login.v"));
         });
     };
   }
   /* ---------- invitaciones por correo ----------
      La persona no escribe ningún código: el servidor lista las invitaciones abiertas dirigidas al correo confirmado de su sesión
      (routero_invitaciones_pendientes) y aquí se muestra una tarjeta por invitación, hecha con nodos del DOM. */
-  function tarjetaInvitacion(inv) {
-    var t = nodo("div", "lg-invitacion-tarjeta"),
-      empresa = (inv.empresa && inv.empresa.nombre) || "",
-      perfil = (inv.perfil && inv.perfil.nombre) || LP.t("perm.1e");
+  function invitationCard(inv) {
+    var t = node("div", "lg-invitacion-tarjeta"),
+      company = (inv.empresa && inv.empresa.nombre) || "",
+      profile = (inv.perfil && inv.perfil.nombre) || LP.t("perm.1e");
     t.setAttribute("data-invitacion", inv.id);
-    t.appendChild(nodo("p", "nombre-fila", LP.t("login.inv.texto", { empresa: empresa, perfil: perfil })));
+    t.appendChild(node("p", "nombre-fila", LP.t("login.inv.texto", { empresa: company, perfil: profile })));
     if (inv.invitado_por_nombre)
-      t.appendChild(nodo("p", "sub", LP.t("login.inv.por", { nombre: inv.invitado_por_nombre })));
-    t.appendChild(nodo("p", "sub", LP.t("login.inv.vence", { fecha: U.fechaHora(inv.vence) })));
-    var acciones = nodo("div", "lg-invitacion-acciones"),
-      si = boton(LP.t("login.1m"), "btn btn-primario", function () {
-        aceptarInvitacion(inv, t, si, no);
+      t.appendChild(node("p", "sub", LP.t("login.inv.por", { nombre: inv.invitado_por_nombre })));
+    t.appendChild(node("p", "sub", LP.t("login.inv.vence", { fecha: U.fechaHora(inv.vence) })));
+    var actions = node("div", "lg-invitacion-acciones"),
+      yes = button(LP.t("login.1m"), "btn btn-primario", function () {
+        acceptInvitation(inv, t, yes, no);
       }),
-      no = boton(LP.t("login.inv.rechazar"), "btn", function () {
-        rechazarInvitacion(inv, t, si, no);
+      no = button(LP.t("login.inv.rechazar"), "btn", function () {
+        rejectInvitation(inv, t, yes, no);
       });
-    acciones.appendChild(si);
-    acciones.appendChild(no);
-    t.appendChild(acciones);
+    actions.appendChild(yes);
+    actions.appendChild(no);
+    t.appendChild(actions);
     return t;
   }
-  function ponerTarjetas(el) {
-    if (!pendientes.length) return;
-    var titulo = el.querySelector(".login-titulo"),
-      caja = nodo("div", "lg-invitaciones");
-    pendientes.forEach(function (inv) {
-      caja.appendChild(tarjetaInvitacion(inv));
+  function putCards(el) {
+    if (!pendingOnes.length) return;
+    var title = el.querySelector(".login-titulo"),
+      box = node("div", "lg-invitaciones");
+    pendingOnes.forEach(function (inv) {
+      box.appendChild(invitationCard(inv));
     });
-    titulo.parentNode.insertBefore(caja, titulo.nextSibling);
+    title.parentNode.insertBefore(box, title.nextSibling);
   }
-  function quitarTarjeta(inv, t) {
-    pendientes = pendientes.filter(function (x) {
+  function removeCard(inv, t) {
+    pendingOnes = pendingOnes.filter(function (x) {
       return x.id !== inv.id;
     });
-    var caja = t.parentNode;
+    var box = t.parentNode;
     t.remove();
-    if (caja && !caja.children.length) caja.remove();
+    if (box && !box.children.length) box.remove();
   }
-  function aceptarInvitacion(inv, t, si, no) {
-    var actor = sesionAuth;
+  function acceptInvitation(inv, t, yes, no) {
+    var actor = authSession;
     error("");
-    ocupado(si, true, LP.t("login.1o"));
+    busy(yes, true, LP.t("login.1o"));
     no.disabled = true;
-    cliente
+    customer
       .rpc("routero_aceptar_invitacion", { p_id: inv.id })
       .then(function (r) {
-        if (sesionAuth !== actor || recuperando) return;
+        if (authSession !== actor || recovering) return;
         if (r.error) throw r.error;
-        pestana(actor.user.id).guardar("empresa", r.data.empresa_id); // entra directo a la empresa que aceptó
-        pendientes = [];
-        return conSesion(actor);
+        tab(actor.user.id).guardar("empresa", r.data.empresa_id); // entra directo a la empresa que aceptó
+        pendingOnes = [];
+        return withSession(actor);
       })
       .catch(function (e) {
         error(msgError(e));
-        if (/invitacion invalida/i.test(String(e && e.message))) return quitarTarjeta(inv, t);
-        ocupado(si, false, LP.t("login.1m"));
+        if (/invitacion invalida/i.test(String(e && e.message))) return removeCard(inv, t);
+        busy(yes, false, LP.t("login.1m"));
         no.disabled = false;
       });
   }
-  function rechazarInvitacion(inv, t, si, no) {
-    var actor = sesionAuth;
+  function rejectInvitation(inv, t, yes, no) {
+    var actor = authSession;
     error("");
-    ocupado(no, true);
-    si.disabled = true;
-    cliente
+    busy(no, true);
+    yes.disabled = true;
+    customer
       .rpc("routero_rechazar_invitacion", { p_id: inv.id })
       .then(function (r) {
-        if (sesionAuth !== actor || recuperando) return;
+        if (authSession !== actor || recovering) return;
         if (r.error) throw r.error;
-        quitarTarjeta(inv, t);
+        removeCard(inv, t);
       })
       .catch(function (e) {
         error(msgError(e));
-        if (/invitacion invalida/i.test(String(e && e.message))) return quitarTarjeta(inv, t);
-        ocupado(no, false);
-        si.disabled = false;
+        if (/invitacion invalida/i.test(String(e && e.message))) return removeCard(inv, t);
+        busy(no, false);
+        yes.disabled = false;
       });
   }
   /* Una persona que ya tiene empresa y recibe una invitación no pasa por la pantalla de elegir: al abrir la empresa se le avisa
      con un cartel (nodos del DOM) y "Ver" abre el selector con las tarjetas. */
-  var avisoNodo = null;
-  function quitarAviso() {
-    if (avisoNodo) avisoNodo.remove();
-    avisoNodo = null;
+  var noticeNode = null;
+  function removeNotice() {
+    if (noticeNode) noticeNode.remove();
+    noticeNode = null;
   }
-  function avisarInvitaciones() {
-    quitarAviso();
-    if (!pendientes.length) return;
-    var a = nodo("div", "lg-aviso-invitacion"),
+  function notifyInvitations() {
+    removeNotice();
+    if (!pendingOnes.length) return;
+    var a = node("div", "lg-aviso-invitacion"),
       txt =
-        pendientes.length === 1
-          ? LP.t("login.inv.aviso", { empresa: (pendientes[0].empresa && pendientes[0].empresa.nombre) || "" })
-          : LP.t("login.inv.avisos", { n: pendientes.length });
+        pendingOnes.length === 1
+          ? LP.t("login.inv.aviso", { empresa: (pendingOnes[0].empresa && pendingOnes[0].empresa.nombre) || "" })
+          : LP.t("login.inv.avisos", { n: pendingOnes.length });
     a.id = "lg-aviso-invitacion";
-    avisoNodo = a;
+    noticeNode = a;
     a.setAttribute("role", "status");
-    a.appendChild(nodo("span", "", txt));
+    a.appendChild(node("span", "", txt));
     a.appendChild(
-      boton(LP.t("login.inv.ver"), "btn btn-chico btn-primario", function () {
-        quitarAviso();
-        pElegir();
+      button(LP.t("login.inv.ver"), "btn btn-chico btn-primario", function () {
+        removeNotice();
+        pChoose();
       })
     );
     document.body.appendChild(a);
   }
-  function pSinEmpresa() {
-    redib = function () {
-      pSinEmpresa();
+  function pNoCompany() {
+    redraw = function () {
+      pNoCompany();
     };
-    var pend = String(pestana().leer("empresa-pendiente") || "");
-    var el = pantalla(
+    var pending = String(tab().leer("empresa-pendiente") || "");
+    var el = screen(
       LP.t("login.1q"),
       [
         h("p", { class: "sub mb" }, [
           LP.t("login.1r") +
             " " +
-            (sesionAuth && sesionAuth.user ? sesionAuth.user.email : "") +
+            (authSession && authSession.user ? authSession.user.email : "") +
             " " +
             LP.t("login.1s"),
         ]),
-        campo("lg-empresa", LP.t("login.1t"), "text", pend, { max: 120 }),
-        botonEnviar("lg-crear-ok", LP.t("login.v"), false),
+        field("lg-empresa", LP.t("login.1t"), "text", pending, { max: 120 }),
+        sendButton("lg-crear-ok", LP.t("login.v"), false),
       ],
-      [botonPie("lg-salir", LP.t("leg.i"))]
+      [footerButton("lg-salir", LP.t("leg.i"))]
     );
-    enlazarComun(el);
-    ponerTarjetas(el);
-    var cuenta = document.createElement("a");
-    cuenta.href = "legal/eliminar-cuenta.html";
-    cuenta.className = "btn";
-    cuenta.textContent = LP.t("cuenta.bcuenta");
-    var pie = el.querySelector(".login-pie") || el;
-    pie.appendChild(cuenta);
-    el.querySelector("#lg-salir").onclick = salir;
-    function seguir(accion, b, t) {
-      var actor = sesionAuth.user.id,
-        correo = sesionAuth.user.email;
+    bindCommon(el);
+    putCards(el);
+    var account = document.createElement("a");
+    account.href = "legal/eliminar-cuenta.html";
+    account.className = "btn";
+    account.textContent = LP.t("cuenta.bcuenta");
+    var footer = el.querySelector(".login-pie") || el;
+    footer.appendChild(account);
+    el.querySelector("#lg-salir").onclick = exit;
+    function follow(action, b, t) {
+      var actor = authSession.user.id,
+        email = authSession.user.email;
       error("");
-      ocupado(b, true, LP.t("login.1w"));
-      (LP.legal ? LP.legal.antesDeSesion(cliente, actor, correo) : Promise.resolve(true))
-        .then(function (si) {
-          if (!si) {
-            salir();
+      busy(b, true, LP.t("login.1w"));
+      (LP.legal ? LP.legal.antesDeSesion(customer, actor, email) : Promise.resolve(true))
+        .then(function (yes) {
+          if (!yes) {
+            exit();
             return;
           }
-          if (!sesionAuth || sesionAuth.user.id !== actor) throw new Error(LP.t("sy.f"));
-          return accion().then(function (hecho) {
-            if (hecho === false) return ocupado(b, false, t); // "Not now": same form, name kept
-            pestana().quitar("empresa-pendiente");
-            return conSesion(sesionAuth);
+          if (!authSession || authSession.user.id !== actor) throw new Error(LP.t("sy.f"));
+          return action().then(function (done) {
+            if (done === false) return busy(b, false, t); // "Not now": same form, name kept
+            tab().quitar("empresa-pendiente");
+            return withSession(authSession);
           });
         })
         .catch(function (e) {
           error(msgError(e));
-          ocupado(b, false, t);
+          busy(b, false, t);
         });
     }
     el.querySelector("#lg-crear-ok").onclick = function () {
-      var emp = valor("lg-empresa");
-      if (!emp) return error(LP.t("asis.q"));
-      seguir(
+      var co = value("lg-empresa");
+      if (!co) return error(LP.t("asis.q"));
+      follow(
         function () {
-          return confirmarSinPrueba().then(function (sigue) {
-            if (!sigue) return false;
-            return cliente.rpc("routero_crear_empresa", { p_nombre: emp }).then(function (r) {
+          return confirmWithoutTest().then(function (next) {
+            if (!next) return false;
+            return customer.rpc("routero_crear_empresa", { p_nombre: co }).then(function (r) {
               if (r.error) throw r.error;
             });
           });
@@ -956,121 +956,121 @@ LP.login = (function () {
       );
     };
   }
-  function pElegir() {
-    redib = function () {
-      pElegir();
+  function pChoose() {
+    redraw = function () {
+      pChoose();
     };
-    var el = pantalla(
+    var el = screen(
       LP.t("login.1x"),
       [
         h(
           "div",
           { class: "lg-empresas" },
-          membresias.map(function (m, i) {
+          memberships.map(function (m, i) {
             return h("button", { type: "button", class: "opcion-grande lg-empresa", "data-i": i }, [
               h("span", {}, [String(m.empresa || "")]),
-              h("span", { class: "sub" }, [nombrePerfil(m)]),
+              h("span", { class: "sub" }, [profileName(m)]),
             ]);
           })
         ),
       ],
-      [botonPie("lg-salir", LP.t("leg.i"))]
+      [footerButton("lg-salir", LP.t("leg.i"))]
     );
-    el.querySelector("#lg-salir").onclick = salir;
-    ponerTarjetas(el);
+    el.querySelector("#lg-salir").onclick = exit;
+    putCards(el);
     el.querySelectorAll(".lg-empresa").forEach(function (b) {
       b.onclick = function () {
-        elegir(membresias[+b.getAttribute("data-i")]);
+        choose(memberships[+b.getAttribute("data-i")]);
       };
     });
   }
 
   /* ---------- sesión y empresa ---------- */
-  function conSesion(ses) {
-    if (recuperando) return Promise.resolve();
-    if (!ses) return pEntrar();
-    var revision = ++revisionSesion;
-    function vigente() {
-      return revision === revisionSesion && !recuperando && sesionAuth === ses;
+  function withSession(ses) {
+    if (recovering) return Promise.resolve();
+    if (!ses) return pEnter();
+    var review = ++sessionReview;
+    function current() {
+      return review === sessionReview && !recovering && authSession === ses;
     }
-    sesionAuth = ses;
-    pendientes = [];
-    pantalla(LP.t("login.1w"), [h("p", { class: "sub" }, [LP.t("login.1y")])]);
-    return (LP.legal ? LP.legal.antesDeSesion(cliente, ses.user.id, ses.user.email) : Promise.resolve(true))
-      .then(function (si) {
-        if (!vigente()) return null;
-        if (!si) {
-          salir();
+    authSession = ses;
+    pendingOnes = [];
+    screen(LP.t("login.1w"), [h("p", { class: "sub" }, [LP.t("login.1y")])]);
+    return (LP.legal ? LP.legal.antesDeSesion(customer, ses.user.id, ses.user.email) : Promise.resolve(true))
+      .then(function (yes) {
+        if (!current()) return null;
+        if (!yes) {
+          exit();
           return null;
         }
-        return cliente.rpc("routero_mis_membresias");
+        return customer.rpc("routero_mis_membresias");
       })
       .then(function (r) {
-        if (!r || !vigente()) return;
+        if (!r || !current()) return;
         if (r.error) {
           if (/jwt|expired|401/i.test(String(r.error.message) + r.error.code))
-            return cliente.auth.signOut().then(function () {
-              pEntrar(LP.t("login.j"));
+            return customer.auth.signOut().then(function () {
+              pEnter(LP.t("login.j"));
             });
           throw r.error;
         }
-        membresias = Array.isArray(r.data) ? r.data : [];
+        memberships = Array.isArray(r.data) ? r.data : [];
         // una sola consulta por inicio de sesión (sin sondeo): las invitaciones dirigidas al correo confirmado de esta sesión
-        return cliente.rpc("routero_invitaciones_pendientes").then(function (ri) {
-          if (!vigente()) return;
+        return customer.rpc("routero_invitaciones_pendientes").then(function (ri) {
+          if (!current()) return;
           // entrar no depende de este aviso: si falla, esta sesión entra sin invitaciones
           if (ri.error) console.warn("routero_invitaciones_pendientes:", ri.error.message || ri.error);
-          pendientes = !ri.error && Array.isArray(ri.data) ? ri.data : [];
-          if (!membresias.length) return pSinEmpresa();
-          if (membresias.length === 1) return elegir(membresias[0]);
+          pendingOnes = !ri.error && Array.isArray(ri.data) ? ri.data : [];
+          if (!memberships.length) return pNoCompany();
+          if (memberships.length === 1) return choose(memberships[0]);
           // la empresa elegida en esta pestaña (al recargar no se vuelve a preguntar)
-          var elegida = pestana(ses.user.id).leer("empresa"),
-            m = membresias.filter(function (x) {
-              return x.empresa_id === elegida;
+          var chosen = tab(ses.user.id).leer("empresa"),
+            m = memberships.filter(function (x) {
+              return x.empresa_id === chosen;
             })[0];
-          if (m) return elegir(m);
-          pElegir();
+          if (m) return choose(m);
+          pChoose();
         });
       })
       .catch(function (e) {
-        if (!vigente()) return;
-        if (/jwt|expired|401|PGRST30[12]/i.test(String(e.message) + e.code + e.status)) return reautenticar();
-        pantalla(
+        if (!current()) return;
+        if (/jwt|expired|401|PGRST30[12]/i.test(String(e.message) + e.code + e.status)) return reauthenticate();
+        screen(
           LP.t("login.1z"),
-          [h("p", { class: "texto-confirmar" }, [msgError(e)]), botonEnviar("lg-reint", LP.t("imp.p"), false)],
-          [botonPie("lg-salir", LP.t("leg.i"))]
+          [h("p", { class: "texto-confirmar" }, [msgError(e)]), sendButton("lg-reint", LP.t("imp.p"), false)],
+          [footerButton("lg-salir", LP.t("leg.i"))]
         );
-        capa.querySelector("#lg-reint").onclick = function () {
-          conSesion(ses);
+        layer.querySelector("#lg-reint").onclick = function () {
+          withSession(ses);
         };
-        capa.querySelector("#lg-salir").onclick = salir;
+        layer.querySelector("#lg-salir").onclick = exit;
       });
   }
-  function nombreDe(user) {
+  function nameOf(user) {
     var m = (user && user.user_metadata) || {};
     return String(m.nombre || (user && user.email ? user.email.split("@")[0] : LP.t("login.24")));
   }
-  function elegir(m) {
-    if (recuperando || !sesionAuth) return;
-    var user = sesionAuth.user,
-      actor = sesionAuth;
-    var propia = (sesion = {
+  function choose(m) {
+    if (recovering || !authSession) return;
+    var user = authSession.user,
+      actor = authSession;
+    var own = (session = {
       rol: m.rol,
       perfil: m.perfil || null,
       empresaId: m.empresa_id,
       empresa: m.empresa,
       usuarioId: user.id,
       correo: user.email,
-      nombre: nombreDe(user),
+      nombre: nameOf(user),
     });
-    LP.permisos.poner(sesion);
+    LP.permisos.poner(session);
     // El botón "Routero admin" de Mi sesión solo existe para el operador de la plataforma (lo decide el servidor).
-    cliente.rpc("routero_soy_operador").then(function (r) {
-      if (sesion === propia && !r.error && r.data === true) propia.operador = true;
+    customer.rpc("routero_soy_operador").then(function (r) {
+      if (session === own && !r.error && r.data === true) own.operador = true;
     });
-    pestana(user.id).guardar("empresa", m.empresa_id);
-    quitarAviso();
-    pantalla(LP.t("login.1w"), [esqueletoCarga(), nodo("p", "sub", LP.t("login.cargando"))]);
+    tab(user.id).guardar("empresa", m.empresa_id);
+    removeNotice();
+    screen(LP.t("login.1w"), [loadingSkeleton(), node("p", "sub", LP.t("login.cargando"))]);
     // La copia en memoria es de ESTA empresa y nace vacía: antes de mostrar nada se trae todo del servidor
     // (preferencias de la persona y datos de la empresa). Sin servidor no se entra: Routero solo funciona en línea.
     return LP.datos
@@ -1078,72 +1078,72 @@ LP.login = (function () {
       .then(function () {
         if (LP.pers && LP.pers.reiniciar) LP.pers.reiniciar(); // nada de la personalización de otra empresa
         if (LP.marca.liberar) LP.marca.liberar();
-        aplicarMarcaServidor(m);
-        aplicarPersonalizacionServidor(m);
-        return LP.prefs.cargar(cliente, user.id);
+        applyServerBrand(m);
+        applyServerCustomization(m);
+        return LP.prefs.cargar(customer, user.id);
       })
       .then(function () {
         return LP.syncEntidad.abrir();
       })
       .then(function () {
-        if (sesionAuth !== actor || sesion !== propia) return; // mientras cargaba, alguien cerró sesión o cambió de empresa
+        if (authSession !== actor || session !== own) return; // mientras cargaba, alguien cerró sesión o cambió de empresa
         if (!LP.permisos.puede("config:empresa") && LP.datos.asistentePendiente()) LP.datos.terminarAsistente();
         LP.captcha.quitar();
-        if (capa && capa.parentNode) capa.parentNode.removeChild(capa);
-        capa = null;
-        if (alListo) {
-          var f = alListo;
-          alListo = null;
+        if (layer && layer.parentNode) layer.parentNode.removeChild(layer);
+        layer = null;
+        if (onReady) {
+          var f = onReady;
+          onReady = null;
           f();
         } else if (LP.ui) {
           LP.marca.aplicar();
           LP.ui.ir(LP.permisos.inicio());
         }
         if (LP.ui && LP.ui.pintarChip) LP.ui.pintarChip();
-        avisarInvitaciones();
+        notifyInvitations();
       })
       .catch(function (e) {
-        if (sesionAuth !== actor || sesion !== propia) return;
-        if (/jwt|expired|401|PGRST30[12]/i.test(String(e.message) + e.code + e.status)) return reautenticar();
-        var reint = boton(LP.t("imp.p"), "btn btn-primario btn-enorme", function () {
-          elegir(m);
+        if (authSession !== actor || session !== own) return;
+        if (/jwt|expired|401|PGRST30[12]/i.test(String(e.message) + e.code + e.status)) return reauthenticate();
+        var retry = button(LP.t("imp.p"), "btn btn-primario btn-enorme", function () {
+          choose(m);
         });
-        reint.id = "lg-reint";
-        var cerrar = boton(LP.t("leg.i"), "btn", salir);
-        cerrar.id = "lg-salir";
-        pantalla(LP.t("login.1z"), [nodo("p", "texto-confirmar", msgError(e)), reint], [cerrar]);
+        retry.id = "lg-reint";
+        var close = button(LP.t("leg.i"), "btn", exit);
+        close.id = "lg-salir";
+        screen(LP.t("login.1z"), [node("p", "texto-confirmar", msgError(e)), retry], [close]);
       });
   }
   /** La marca de la empresa (servidor) manda en todos sus dispositivos. */
-  function aplicarMarcaServidor(m) {
+  function applyServerBrand(m) {
     var c = LP.datos.config(),
-      antes = JSON.stringify([c.marca, c.vendedorActual, c.empresa.nombre]),
-      marca = m.marca || {};
+      before = JSON.stringify([c.marca, c.vendedorActual, c.empresa.nombre]),
+      brand = m.marca || {};
     c.marca = c.marca || {};
-    var nombreAntes = c.marca.nombre || "";
-    MARCA_CLAVES.forEach(function (k) {
-      if (marca[k] !== undefined && marca[k] !== null) c.marca[k] = marca[k];
+    var nameBefore = c.marca.nombre || "";
+    BRAND_KEYS.forEach(function (k) {
+      if (brand[k] !== undefined && brand[k] !== null) c.marca[k] = brand[k];
     });
     if (m.empresa) {
-      var otra = nombreAntes !== m.empresa && !marca.nombreCorto; // este dispositivo traía el nombre de otra empresa
+      var other = nameBefore !== m.empresa && !brand.nombreCorto; // este dispositivo traía el nombre de otra empresa
       c.empresa.nombre = m.empresa;
-      if (!marca.nombre) c.marca.nombre = m.empresa;
-      if (otra || /^Mi empresa$/.test(c.marca.nombreCorto || "")) c.marca.nombreCorto = marca.nombreCorto || m.empresa;
+      if (!brand.nombre) c.marca.nombre = m.empresa;
+      if (other || /^Mi empresa$/.test(c.marca.nombreCorto || "")) c.marca.nombreCorto = brand.nombreCorto || m.empresa;
     }
-    c.vendedorActual = sesion.nombre;
-    if (JSON.stringify([c.marca, c.vendedorActual, c.empresa.nombre]) !== antes) LP.datos.guardarConfig(c);
+    c.vendedorActual = session.nombre;
+    if (JSON.stringify([c.marca, c.vendedorActual, c.empresa.nombre]) !== before) LP.datos.guardarConfig(c);
     LP.marca.aplicar();
     // empresa nueva (el servidor solo tiene el nombre) y quien entra es el dueño: se sube lo que ya hay en este dispositivo
-    if (LP.permisos.puede("config:empresa") && !marca.colorPrincipal) setTimeout(subirMarca, 0);
+    if (LP.permisos.puede("config:empresa") && !brand.colorPrincipal) setTimeout(uploadBrand, 0);
   }
-  function subirMarca() {
-    if (!activo || !sesion || !LP.permisos.puede("config:empresa") || !cliente) return Promise.resolve();
+  function uploadBrand() {
+    if (!active || !session || !LP.permisos.puede("config:empresa") || !customer) return Promise.resolve();
     var src = LP.datos.config().marca || {},
-      marca = {};
-    MARCA_CLAVES.forEach(function (k) {
-      if (src[k] !== undefined) marca[k] = src[k];
+      brand = {};
+    BRAND_KEYS.forEach(function (k) {
+      if (src[k] !== undefined) brand[k] = src[k];
     });
-    return cliente.rpc("routero_guardar_marca", { p_empresa: sesion.empresaId, p_marca: marca }).then(
+    return customer.rpc("routero_guardar_marca", { p_empresa: session.empresaId, p_marca: brand }).then(
       function (r) {
         if (r.error) LP.ui.avisoServidor(r.error);
       },
@@ -1155,26 +1155,26 @@ LP.login = (function () {
   /* ---------- personalización de la empresa (vocabulario, módulos, vistas, recibo, aspecto) ----------
      El servidor guarda UN objeto versionado por empresa. En el dispositivo vive en config.personalizacion y su "cuenta"
      (de qué empresa es, qué versión del servidor es y si hay un cambio sin subir) en config.personalizacionMeta. */
-  function metaPers(c, empresaId) {
+  function metaPers(c, companyId) {
     var x = c.personalizacionMeta;
-    return x && x.empresaId === empresaId ? x : null;
+    return x && x.empresaId === companyId ? x : null;
   }
-  function aplicarPersonalizacionServidor(m) {
+  function applyServerCustomization(m) {
     if (!LP.pers) return;
     var c = LP.datos.config(),
-      id = sesion.empresaId,
+      id = session.empresaId,
       meta = metaPers(c, id),
-      antes = JSON.stringify([c.personalizacion, c.personalizacionMeta]);
+      before = JSON.stringify([c.personalizacion, c.personalizacionMeta]);
     var ver = Number(m.personalizacion_version) || 0,
       srv = m.personalizacion && typeof m.personalizacion === "object" ? m.personalizacion : {};
-    var subir = false;
+    var upload = false;
     if (ver > 0 && !(meta && meta.pendiente)) {
       // lo del servidor manda
       c.personalizacion = LP.pers.normalizar(srv);
       c.personalizacionMeta = { empresaId: id, version: ver };
     } else if (ver > 0) {
       // hay un cambio local sin subir: se conserva y se reintenta
-      subir = true;
+      upload = true;
     } else {
       // el servidor todavía no tiene nada
       if (c.personalizacionMeta && c.personalizacionMeta.empresaId !== id) {
@@ -1187,82 +1187,88 @@ LP.login = (function () {
           version: 0,
           pendiente: !!(meta && meta.pendiente) || (!!c.personalizacion && !LP.pers.esDeFabrica(c.personalizacion)),
         };
-        subir = !!c.personalizacionMeta.pendiente;
+        upload = !!c.personalizacionMeta.pendiente;
       }
     }
-    if (JSON.stringify([c.personalizacion, c.personalizacionMeta]) !== antes) LP.datos.guardarConfig(c);
+    if (JSON.stringify([c.personalizacion, c.personalizacionMeta]) !== before) LP.datos.guardarConfig(c);
     LP.pers.refrescar();
-    if (subir && LP.permisos.puede("config:empresa")) setTimeout(subirPersonalizacion, 0);
+    if (upload && LP.permisos.puede("config:empresa")) setTimeout(uploadCustomization, 0);
   }
   /** Sube la personalización de este dispositivo a la empresa (solo con config:empresa). Promesa: true si quedó guardada o no hacía falta. */
-  var subiendoPers = null;
+  var uploadingCustom = null;
   /** Avisa a la cola de sincronización que las definiciones de la empresa cambiaron (reintenta lo rechazado por campos personalizados). */
-  function definicionesCambiaron() {
+  function definitionsChanged() {
     if (LP.syncEntidad && LP.syncEntidad.definicionesCambiaron)
       Promise.resolve(LP.syncEntidad.definicionesCambiaron()).catch(function () {
         /* se reintenta en el siguiente cambio */
       });
   }
-  function subirPersonalizacion(forzar, silencioso) {
-    if (!activo || !sesion || !cliente || !LP.pers || !LP.permisos.puede("config:empresa"))
+  function uploadCustomization(force, silent) {
+    if (!active || !session || !customer || !LP.pers || !LP.permisos.puede("config:empresa"))
       return Promise.resolve(true);
-    if (subiendoPers) return subiendoPers; // una sola subida a la vez
+    if (uploadingCustom) return uploadingCustom; // una sola subida a la vez
     var c = LP.datos.config(),
-      meta = metaPers(c, sesion.empresaId) || { empresaId: sesion.empresaId, version: 0 };
-    if (!forzar && !meta.pendiente) return Promise.resolve(true);
+      meta = metaPers(c, session.empresaId) || { empresaId: session.empresaId, version: 0 };
+    if (!force && !meta.pendiente) return Promise.resolve(true);
     meta.pendiente = true;
     c.personalizacionMeta = meta;
     LP.datos.guardarConfig(c); // si se corta la red, se reintenta al volver
-    function fallo(e) {
-      if (!silencioso) LP.ui.avisoServidor(e);
+    function failure(e) {
+      if (!silent) LP.ui.avisoServidor(e);
       return false;
     }
     var p = Promise.resolve()
       .then(function () {
-        return cliente.rpc("routero_guardar_personalizacion", {
-          p_empresa: sesion.empresaId,
+        return customer.rpc("routero_guardar_personalizacion", {
+          p_empresa: session.empresaId,
           p_personalizacion: LP.pers.paraServidor(c.personalizacion),
         });
       })
       .then(function (r) {
-        if (r.error) return fallo(r.error);
+        if (r.error) return failure(r.error);
         var c2 = LP.datos.config();
-        c2.personalizacionMeta = { empresaId: sesion.empresaId, version: Number(r.data && r.data.version) || 0 };
+        c2.personalizacionMeta = { empresaId: session.empresaId, version: Number(r.data && r.data.version) || 0 };
         LP.datos.guardarConfig(c2);
-        definicionesCambiaron();
+        definitionsChanged();
         return true;
-      }, fallo)
+      }, failure)
       .then(function (ok) {
-        subiendoPers = null;
+        uploadingCustom = null;
         return ok;
       });
-    subiendoPers = p;
+    uploadingCustom = p;
     return p;
   }
   /** Antes de enviar valores de campos personalizados: sube la personalización pendiente de este dispositivo. true si ya está al día; false si no se pudo (se reintenta en la siguiente sincronización). */
-  function personalizacionLista() {
-    if (!activo || !sesion || !LP.pers) return Promise.resolve(true);
-    var meta = metaPers(LP.datos.config(), sesion.empresaId);
+  function customizationReady() {
+    if (!active || !session || !LP.pers) return Promise.resolve(true);
+    var meta = metaPers(LP.datos.config(), session.empresaId);
     if (!meta || !meta.pendiente) return Promise.resolve(true);
-    return subirPersonalizacion(false, true);
+    return uploadCustomization(false, true);
   }
   /** Trae lo último del servidor (otro dispositivo pudo cambiarlo). Solo la llama personalizacionLeida, cuando la versión que trajo la lectura cambió. */
-  function traerPersonalizacion() {
-    if (!activo || !sesion || !cliente || !LP.pers || (typeof navigator !== "undefined" && navigator.onLine === false))
+  function fetchCustomization() {
+    if (
+      !active ||
+      !session ||
+      !customer ||
+      !LP.pers ||
+      (typeof navigator !== "undefined" && navigator.onLine === false)
+    )
       return Promise.resolve();
     var c = LP.datos.config(),
-      meta = metaPers(c, sesion.empresaId);
-    if (meta && meta.pendiente) return subirPersonalizacion();
-    return cliente.rpc("routero_personalizacion", { p_empresa: sesion.empresaId }).then(
+      meta = metaPers(c, session.empresaId);
+    if (meta && meta.pendiente) return uploadCustomization();
+    return customer.rpc("routero_personalizacion", { p_empresa: session.empresaId }).then(
       function (r) {
         var d = r && r.data;
         if (!d || !(Number(d.version) > ((meta && meta.version) || 0))) return;
         var c2 = LP.datos.config();
         c2.personalizacion = LP.pers.normalizar(d.datos || {});
-        c2.personalizacionMeta = { empresaId: sesion.empresaId, version: Number(d.version) };
+        c2.personalizacionMeta = { empresaId: session.empresaId, version: Number(d.version) };
         LP.datos.guardarConfig(c2);
         LP.pers.refrescar(); // (guardarConfig ya lo hace al avisar; aquí por si no)
-        definicionesCambiaron();
+        definitionsChanged();
         if (LP.ui && LP.ui.refrescar) LP.ui.refrescar(); // vuelve a dibujar el menú y la pantalla con los nombres nuevos
       },
       function () {
@@ -1275,25 +1281,25 @@ LP.login = (function () {
    * unless the version is newer than this device's copy (or a local change is waiting to be uploaded): no refetch on every tab
    * return or reconnect (those trigger a sync read, which brings the version).
    */
-  var persLeyendo = null; // { clave, promesa }: the fetch in flight for a company and version (the pages of one read all announce the same version)
-  function personalizacionLeida(version) {
-    if (!activo || !sesion || !cliente || !LP.pers) return Promise.resolve();
-    var meta = metaPers(LP.datos.config(), sesion.empresaId);
+  var customReading = null; // { clave, promesa }: the fetch in flight for a company and version (the pages of one read all announce the same version)
+  function customizationRead(version) {
+    if (!active || !session || !customer || !LP.pers) return Promise.resolve();
+    var meta = metaPers(LP.datos.config(), session.empresaId);
     if (!(meta && meta.pendiente) && !(Number(version) > ((meta && meta.version) || 0))) return Promise.resolve();
-    var clave = sesion.empresaId + "|" + Number(version);
-    if (persLeyendo && persLeyendo.clave === clave) return persLeyendo.promesa;
-    var estado = { clave: clave, promesa: null },
-      libre = function () {
-        if (persLeyendo === estado) persLeyendo = null;
+    var key = session.empresaId + "|" + Number(version);
+    if (customReading && customReading.clave === key) return customReading.promesa;
+    var state = { clave: key, promesa: null },
+      free = function () {
+        if (customReading === state) customReading = null;
       };
-    estado.promesa = traerPersonalizacion();
-    persLeyendo = estado;
-    estado.promesa.then(libre, libre);
-    return estado.promesa;
+    state.promesa = fetchCustomization();
+    customReading = state;
+    state.promesa.then(free, free);
+    return state.promesa;
   }
-  function salir() {
+  function exit() {
     if (LP.legal) LP.legal.cerrarSesion();
-    var fin = function () {
+    var end = function () {
       // Incluso si Auth no responde, nada de esta cuenta queda en la pestaña para la siguiente persona.
       try {
         sessionStorage.clear();
@@ -1304,22 +1310,22 @@ LP.login = (function () {
       LP.permisos.poner(null);
       location.reload();
     };
-    (cliente ? cliente.auth.signOut() : Promise.resolve()).then(fin, fin);
+    (customer ? customer.auth.signOut() : Promise.resolve()).then(end, end);
   }
 
   /* ---------- arranque ---------- */
-  function iniciar() {
-    if (!activo) return Promise.resolve();
+  function start() {
+    if (!active) return Promise.resolve();
     if (!window.supabase || !window.supabase.createClient) return Promise.resolve();
     if (LP.pers && LP.pers.reiniciar) LP.pers.reiniciar();
     if (LP.marca && LP.marca.neutro) LP.marca.neutro(); // antes de entrar no se sabe de qué empresa es: "Routero"
-    recuperando = /(?:^#|[&?])type=recovery(?:&|$)/.test(location.hash);
+    recovering = /(?:^#|[&?])type=recovery(?:&|$)/.test(location.hash);
     /* An email link (password reset, sign-up confirmation) that expired or was already used comes back as
        #error=access_denied&error_code=otp_expired&error_description=…: sign-in says so and offers a new link, and the error leaves the
        address (it is not a screen of the app). Before, the sign-in screen showed with no word about the link (tester, Dec 10). */
-    var enlaceFallido = /(?:^#|[&?])error_code=[A-Za-z0-9_]+/.test(location.hash);
-    if (enlaceFallido) {
-      recuperando = false;
+    var failedLink = /(?:^#|[&?])error_code=[A-Za-z0-9_]+/.test(location.hash);
+    if (failedLink) {
+      recovering = false;
       try {
         history.replaceState(null, "", location.pathname + location.search);
       } catch (e) {
@@ -1327,7 +1333,7 @@ LP.login = (function () {
       }
     }
     // La sesión de Auth vive en sessionStorage: muere con la pestaña y nunca queda en el disco del equipo compartido.
-    cliente = window.supabase.createClient(cfg.url, cfg.publishableKey, {
+    customer = window.supabase.createClient(cfg.url, cfg.publishableKey, {
       auth: {
         storageKey: "routero-auth",
         storage: window.sessionStorage,
@@ -1337,8 +1343,8 @@ LP.login = (function () {
       },
     });
     /* Desde la web de venta ("Start free trial"): ?crear=1 o #crear abre directo la pestaña Crear cuenta. Se quita de la dirección al leerlo. */
-    var quiereCrear = !recuperando && (/[?&]crear=1(?:&|$)/.test(location.search) || location.hash === "#crear");
-    if (quiereCrear) {
+    var wantsCreate = !recovering && (/[?&]crear=1(?:&|$)/.test(location.search) || location.hash === "#crear");
+    if (wantsCreate) {
       try {
         history.replaceState(
           null,
@@ -1358,10 +1364,10 @@ LP.login = (function () {
        explains Routero; its "Sign in" link comes back with ?entrar=1, which opens sign-in and leaves the address (tester, Dec 16).
        Any ?query or #hash (email links, a screen, ?crear=1), /index.html (the installed app), the store apps and every other host
        (previews, localhost, file://) open sign-in as before. */
-    var aLaWeb =
-      !recuperando &&
-      !enlaceFallido &&
-      !quiereCrear &&
+    var toWeb =
+      !recovering &&
+      !failedLink &&
+      !wantsCreate &&
       !(LP.nativo && LP.nativo.activo) &&
       location.hostname === HOST_APP &&
       location.pathname === "/" &&
@@ -1384,40 +1390,40 @@ LP.login = (function () {
         /* nada */
       }
     }
-    if (recuperando) pNuevaClave();
-    return new Promise(function (listo) {
-      alListo = listo;
-      cliente.auth.onAuthStateChange(function (ev) {
+    if (recovering) pNewPassword();
+    return new Promise(function (ready) {
+      onReady = ready;
+      customer.auth.onAuthStateChange(function (ev) {
         if (ev === "PASSWORD_RECOVERY") {
-          recuperando = true;
-          revisionSesion++;
+          recovering = true;
+          sessionReview++;
           setTimeout(function () {
-            if (!capa || !capa.querySelector("#lg-k1")) pNuevaClave();
+            if (!layer || !layer.querySelector("#lg-k1")) pNewPassword();
           }, 0);
         }
         if (ev === "SIGNED_OUT") {
-          revisionSesion++;
-          setTimeout(reautenticar, 0);
+          sessionReview++;
+          setTimeout(reauthenticate, 0);
         }
       });
-      var revisionArranque = revisionSesion;
-      cliente.auth.getSession().then(
+      var bootReview = sessionReview;
+      customer.auth.getSession().then(
         function (r) {
-          if (recuperando || revisionArranque !== revisionSesion) return;
-          if (r.data && r.data.session) conSesion(r.data.session);
-          else if (aLaWeb) location.replace(WEB_ROUTERO);
-          else if (quiereCrear) pCrear();
-          else pEntrar(enlaceFallido ? LP.t("login.enlaceVencido") : undefined);
+          if (recovering || bootReview !== sessionReview) return;
+          if (r.data && r.data.session) withSession(r.data.session);
+          else if (toWeb) location.replace(WEB_ROUTERO);
+          else if (wantsCreate) pCreate();
+          else pEnter(failedLink ? LP.t("login.enlaceVencido") : undefined);
         },
         function () {
-          if (!recuperando && revisionArranque === revisionSesion) pEntrar();
+          if (!recovering && bootReview === sessionReview) pEnter();
         }
       );
     });
   }
 
   /* ---------- barra lateral y menú de usuario ---------- */
-  function crearIconoSalir() {
+  function createExitIcon() {
     var ns = "http://www.w3.org/2000/svg";
     var svg = document.createElementNS(ns, "svg");
     svg.setAttribute("class", "ic");
@@ -1435,28 +1441,28 @@ LP.login = (function () {
     svg.appendChild(p);
     return svg;
   }
-  function alMostrar() {
-    if (!activo || !sesion) return;
-    var pie = document.getElementById("barra-pie") || document.getElementById("barra");
-    if (pie && !document.getElementById("btn-salir")) {
+  function onShow() {
+    if (!active || !session) return;
+    var footer = document.getElementById("barra-pie") || document.getElementById("barra");
+    if (footer && !document.getElementById("btn-salir")) {
       var b = document.createElement("button");
       b.type = "button";
       b.id = "btn-salir";
       b.className = "btn-salir";
-      b.appendChild(crearIconoSalir());
+      b.appendChild(createExitIcon());
       var sp = document.createElement("span");
       sp.textContent = LP.t("leg.i");
       b.appendChild(sp);
-      b.onclick = salir;
-      pie.appendChild(b);
+      b.onclick = exit;
+      footer.appendChild(b);
     }
-    var vend = document.getElementById("vendedor-actual");
-    if (vend) vend.onclick = menuUsuario;
+    var seller = document.getElementById("vendedor-actual");
+    if (seller) seller.onclick = userMenu;
     if (LP.a11y && LP.a11y.sincronizarAccesoBarra) LP.a11y.sincronizarAccesoBarra();
   }
-  function menuUsuario() {
+  function userMenu() {
     document.body.classList.remove("cajon-abierto");
-    var botones = (
+    var buttons = (
       LP.a11y
         ? [
             {
@@ -1476,15 +1482,15 @@ LP.login = (function () {
         '<dl class="ficha-datos"><dt>' +
         LP.t("login.28") +
         "</dt><dd>" +
-        esc(sesion.nombre) +
+        esc(session.nombre) +
         "</dd><dt>" +
         LP.t("login.s") +
         "</dt><dd>" +
-        esc(sesion.correo || "") +
+        esc(session.correo || "") +
         "</dd><dt>" +
         LP.t("login.29") +
         "</dt><dd>" +
-        esc(sesion.empresa) +
+        esc(session.empresa) +
         "</dd><dt>" +
         LP.t("login.2a") +
         "</dt><dd>" +
@@ -1499,7 +1505,7 @@ LP.login = (function () {
         },
       ]
         .concat(
-          sesion.operador === true
+          session.operador === true
             ? [
                 {
                   texto: LP.t("adm.menu"),
@@ -1515,92 +1521,92 @@ LP.login = (function () {
             texto: LP.t("leg.i"),
             clase: "btn-peligro",
             accion: function () {
-              salir();
+              exit();
               return false;
             },
           },
         ])
-        .concat(botones),
+        .concat(buttons),
     });
   }
 
   /* ---------- Configuración → Equipo (quien tiene equipo:gestionar o perfiles:editar) ---------- */
-  function pintarEquipo(el) {
+  function paintTeam(el) {
     var P = LP.permisos,
-      gestiona = P.puede("equipo:gestionar");
+      manages = P.puede("equipo:gestionar");
     el.innerHTML =
       '<div class="tarjeta-cab"><div><h3>' +
       LP.t("perm.17") +
       '</h3><p class="sub">' +
       LP.t("login.2b") +
       "</p></div></div>" +
-      (gestiona ? '<div id="eq-personas"></div>' : "") +
+      (manages ? '<div id="eq-personas"></div>' : "") +
       '<div id="eq-perfiles"' +
-      (gestiona ? ' class="mt"' : "") +
+      (manages ? ' class="mt"' : "") +
       "></div>";
-    if (gestiona) pintarPersonas(el.querySelector("#eq-personas"), el);
+    if (manages) paintPeople(el.querySelector("#eq-personas"), el);
     if (LP.perfilesUI)
       LP.perfilesUI.pintar(el.querySelector("#eq-perfiles"), {
         alCambiar: function () {
-          if (gestiona) pintarPersonas(el.querySelector("#eq-personas"), el);
+          if (manages) paintPeople(el.querySelector("#eq-personas"), el);
         },
       });
   }
   /* Invitaciones abiertas del equipo (nodos del DOM): correo, perfil, vencimiento y "Cancelar". No hay código ni enlace que compartir:
      la persona invitada se registra o inicia sesión con ese correo y la invitación le aparece sola. */
-  function pintarInvitaciones(cont, lista, msg, repintar) {
-    if (!lista || !lista.length) return;
-    var titulo = nodo("h4", "mt", LP.t("login.2m")),
-      ayuda = nodo("p", "sub", LP.t("login.inv.ayuda")),
-      filas = nodo("div", "lista-filas");
-    lista.forEach(function (i) {
-      var fila = nodo("div", "fila-lista"),
-        txt = nodo("div", "crece"),
-        cancelar = boton(LP.t("login.inv.cancelar"), "btn btn-chico btn-peligro-borde", function () {
+  function paintInvitations(cont, list, msg, repaint) {
+    if (!list || !list.length) return;
+    var title = node("h4", "mt", LP.t("login.2m")),
+      help = node("p", "sub", LP.t("login.inv.ayuda")),
+      rows = node("div", "lista-filas");
+    list.forEach(function (i) {
+      var row = node("div", "fila-lista"),
+        txt = node("div", "crece"),
+        cancel = button(LP.t("login.inv.cancelar"), "btn btn-chico btn-peligro-borde", function () {
           msg("");
-          cancelar.disabled = true;
-          cliente
-            .rpc("routero_cancelar_invitacion", { p_empresa: sesion.empresaId, p_id: i.id })
+          cancel.disabled = true;
+          customer
+            .rpc("routero_cancelar_invitacion", { p_empresa: session.empresaId, p_id: i.id })
             .then(function (r) {
               if (r.error) throw r.error;
               LP.ui.toast(LP.t("login.inv.cancelada", { correo: i.correo }));
-              repintar();
+              repaint();
             })
             .catch(function (er) {
               msg(msgError(er));
-              cancelar.disabled = false;
+              cancel.disabled = false;
             });
         });
-      txt.appendChild(nodo("div", "nombre-fila", i.correo));
+      txt.appendChild(node("div", "nombre-fila", i.correo));
       txt.appendChild(
-        nodo(
+        node(
           "div",
           "sub",
-          (i.perfil || ROLES[i.rol] || i.rol || "") + " " + LP.t("login.2n") + " " + U.fechaHora(i.vence)
+          (i.perfil || ROLES_LIST[i.rol] || i.rol || "") + " " + LP.t("login.2n") + " " + U.fechaHora(i.vence)
         )
       );
-      fila.appendChild(txt);
-      fila.appendChild(cancelar);
-      filas.appendChild(fila);
+      row.appendChild(txt);
+      row.appendChild(cancel);
+      rows.appendChild(row);
     });
-    cont.appendChild(titulo);
-    cont.appendChild(ayuda);
-    cont.appendChild(filas);
+    cont.appendChild(title);
+    cont.appendChild(help);
+    cont.appendChild(rows);
   }
-  function pintarPersonas(el, raiz) {
+  function paintPeople(el, root) {
     el.innerHTML = "<h4>" + LP.t("login.2c") + '</h4><p class="sub">' + LP.t("login.2d") + "</p>";
     Promise.all([
-      cliente.rpc("routero_equipo", { p_empresa: sesion.empresaId }),
-      cliente.rpc("routero_perfiles", { p_empresa: sesion.empresaId }),
+      customer.rpc("routero_equipo", { p_empresa: session.empresaId }),
+      customer.rpc("routero_perfiles", { p_empresa: session.empresaId }),
     ])
       .then(function (rs) {
         if (rs[0].error) throw rs[0].error;
         if (rs[1].error) throw rs[1].error;
         var e = rs[0].data || { miembros: [], invitaciones: [] },
-          perfiles = rs[1].data || [];
+          profiles = rs[1].data || [];
         LP.login.hayEquipo = (e.miembros || []).length > 1 || (e.invitaciones || []).length > 0;
-        function opciones(sel) {
-          return perfiles
+        function options(sel) {
+          return profiles
             .map(function (p) {
               return (
                 '<option value="' +
@@ -1623,7 +1629,7 @@ LP.login = (function () {
           '<div class="campo"><label for="eq-perfil">' +
           LP.t("login.2a") +
           '</label><select id="eq-perfil">' +
-          opciones("") +
+          options("") +
           "</select></div>" +
           '<div class="campo"><label aria-hidden="true">&nbsp;</label><button type="button" class="btn btn-primario" id="eq-invitar">' +
           LP.t("login.2g") +
@@ -1640,14 +1646,14 @@ LP.login = (function () {
                 esc(m.usuario_id) +
                 '"><div class="crece"><div class="nombre-fila">' +
                 esc(m.correo || m.usuario_id) +
-                (m.usuario_id === sesion.usuarioId ? " " + LP.t("fx.usted") : "") +
+                (m.usuario_id === session.usuarioId ? " " + LP.t("fx.usted") : "") +
                 '</div><div class="sub">' +
                 (m.activa ? LP.t.val("Activo") : LP.t("login.2i")) +
                 "</div></div>" +
                 '<select class="chip" data-perfil aria-label="' +
                 esc(LP.t("login.permail", { correo: m.correo || "" })) +
                 '">' +
-                opciones(m.perfil_id) +
+                options(m.perfil_id) +
                 "</select>" +
                 '<button type="button" class="btn btn-chico" data-guardar>' +
                 LP.t("login.2j") +
@@ -1663,17 +1669,17 @@ LP.login = (function () {
             })
             .join("") +
           "</div>";
-        var pendientesEq = nodo("div");
-        pendientesEq.id = "eq-pendientes";
-        el.appendChild(pendientesEq);
-        pintarInvitaciones(
-          pendientesEq,
+        var pendingEq = node("div");
+        pendingEq.id = "eq-pendientes";
+        el.appendChild(pendingEq);
+        paintInvitations(
+          pendingEq,
           e.invitaciones,
           function (t) {
             el.querySelector("#eq-error").textContent = t || "";
           },
           function () {
-            pintarPersonas(el, raiz);
+            paintPeople(el, root);
           }
         );
         function msg(t) {
@@ -1682,29 +1688,29 @@ LP.login = (function () {
         el.querySelector("#eq-invitar").onclick = async function () {
           var c = el.querySelector("#eq-correo").value.trim().toLowerCase();
           msg("");
-          if (!valida(c)) return msg(LP.t("login.2o"));
+          if (!valid(c)) return msg(LP.t("login.2o"));
           var actor = LP.login.sesion();
           if (!actor || !LP.permisos.puede("equipo:gestionar")) return msg(LP.t("login.2p"));
           var sel = el.querySelector("#eq-perfil");
           var boton = el.querySelector("#eq-invitar");
           boton.disabled = true;
           try {
-            var actual = LP.login.sesion();
+            var current = LP.login.sesion();
             if (
-              !actual ||
-              actual.usuarioId !== actor.usuarioId ||
-              actual.empresaId !== actor.empresaId ||
+              !current ||
+              current.usuarioId !== actor.usuarioId ||
+              current.empresaId !== actor.empresaId ||
               !LP.permisos.puede("equipo:gestionar")
             )
               throw new Error(LP.t("login.2q"));
-            var r2 = await cliente.rpc("routero_invitar_perfil", {
+            var r2 = await customer.rpc("routero_invitar_perfil", {
               p_empresa: actor.empresaId,
               p_correo: c,
               p_perfil: sel.value,
             });
             if (r2.error) throw r2.error;
             LP.login.hayEquipo = true;
-            pintarPersonas(el, raiz);
+            paintPeople(el, root);
             LP.ui.toast(LP.t("login.invitada", { correo: r2.data.correo }));
           } catch (er) {
             msg(msgError(er));
@@ -1715,23 +1721,23 @@ LP.login = (function () {
           // se asigna (no se suma) para no duplicar el manejador cada vez que se vuelve a pintar
           var b = ev.target.closest ? ev.target.closest("[data-guardar],[data-baja]") : null;
           if (!b) return;
-          var fila = b.closest("[data-u]"),
-            u = fila.getAttribute("data-u"),
-            perfil = fila.querySelector("[data-perfil]").value,
+          var row = b.closest("[data-u]"),
+            u = row.getAttribute("data-u"),
+            profile = row.querySelector("[data-perfil]").value,
             activa = true;
           if (b.hasAttribute("data-baja")) activa = b.getAttribute("data-baja") === "0";
           msg("");
-          cliente
+          customer
             .rpc("routero_asignar_perfil", {
-              p_empresa: sesion.empresaId,
+              p_empresa: session.empresaId,
               p_usuario: u,
-              p_perfil: perfil,
+              p_perfil: profile,
               p_activa: activa,
             })
             .then(function (r3) {
               if (r3.error) throw r3.error;
               LP.ui.toast(LP.t("login.2x"));
-              pintarPersonas(el, raiz);
+              paintPeople(el, root);
             })
             .catch(function (er) {
               msg(msgError(er));
@@ -1744,23 +1750,23 @@ LP.login = (function () {
   }
 
   return {
-    activo: activo,
-    iniciar: iniciar,
-    alMostrar: alMostrar,
-    salir: salir,
-    reautenticar: reautenticar,
-    subirMarca: subirMarca,
-    subirPersonalizacion: subirPersonalizacion,
-    personalizacionLista: personalizacionLista,
-    personalizacionLeida: personalizacionLeida,
-    traerPersonalizacion: traerPersonalizacion,
-    pintarEquipo: pintarEquipo,
+    activo: active,
+    iniciar: start,
+    alMostrar: onShow,
+    salir: exit,
+    reautenticar: reauthenticate,
+    subirMarca: uploadBrand,
+    subirPersonalizacion: uploadCustomization,
+    personalizacionLista: customizationReady,
+    personalizacionLeida: customizationRead,
+    traerPersonalizacion: fetchCustomization,
+    pintarEquipo: paintTeam,
     msgError: msgError,
     sesion: function () {
-      return sesion;
+      return session;
     },
     cliente: function () {
-      return cliente;
+      return customer;
     },
   };
 })();

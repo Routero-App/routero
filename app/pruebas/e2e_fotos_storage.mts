@@ -11,12 +11,12 @@ declare const LP: any; // page global of the app
 declare const fsrv: any; // in-memory fake Supabase state (window.fsrv, set by SETUP)
 declare const fotoSesion: any; // fake session (window.fotoSesion, set by SETUP)
 
-const EMP = "e0000000-0000-4000-8000-000000000001";
+const COMPANY = "e0000000-0000-4000-8000-000000000001";
 const PNG =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
-const SETUP = async (estado: any) => {
-  (window as any).fsrv = estado || {
+const SETUP = async (state: any) => {
+  (window as any).fsrv = state || {
     filas: [],
     archivos: {},
     rev: 0,
@@ -31,36 +31,36 @@ const SETUP = async (estado: any) => {
       from: (bucket: string) => {
         if (bucket !== "routero-fotos") throw Error("bucket incorrecto");
         return {
-          upload: async (ruta: string, blob: Blob, opciones: any) => {
+          upload: async (route: string, blob: Blob, options: any) => {
             s.subidas++;
-            if (opciones.upsert) throw Error("no sobrescribir");
-            if (s.archivos[ruta]) {
+            if (options.upsert) throw Error("no sobrescribir");
+            if (s.archivos[route]) {
               if (s.perder) throw Error("respuesta de Storage perdida");
               return { error: { statusCode: 409, message: "ResourceAlreadyExists" } };
             }
-            s.archivos[ruta] = await new Promise((ok, mal) => {
+            s.archivos[route] = await new Promise((ok, bad) => {
               const r = new FileReader();
               r.onload = () => ok(r.result);
-              r.onerror = mal;
+              r.onerror = bad;
               r.readAsDataURL(blob);
             });
             if (s.perder) throw Error("respuesta de Storage perdida");
-            return { data: { path: ruta } };
+            return { data: { path: route } };
           },
-          download: async (ruta: string) => {
+          download: async (route: string) => {
             s.descargas++;
             if (!navigator.onLine) throw Error("sin red");
-            if (!s.archivos[ruta]) return { error: { message: "no existe" } };
-            return { data: await (await fetch(s.archivos[ruta])).blob() };
+            if (!s.archivos[route]) return { error: { message: "no existe" } };
+            return { data: await (await fetch(s.archivos[route])).blob() };
           },
         };
       },
     },
-    rpc: (nombre: string, a: any) => ({
+    rpc: (name: string, a: any) => ({
       abortSignal: async () => {
-        s.peticiones.push({ nombre, args: JSON.parse(JSON.stringify(a)) });
-        if (nombre === "routero_choferes") return { data: [] };
-        if (nombre === "routero_sync_compacto")
+        s.peticiones.push({ nombre: name, args: JSON.parse(JSON.stringify(a)) });
+        if (name === "routero_choferes") return { data: [] };
+        if (name === "routero_sync_compacto")
           return {
             data: {
               estado: "ok",
@@ -70,7 +70,7 @@ const SETUP = async (estado: any) => {
               siguiente: null,
             },
           };
-        if (nombre === "routero_filas")
+        if (name === "routero_filas")
           return {
             data: {
               estado: "ok",
@@ -79,7 +79,7 @@ const SETUP = async (estado: any) => {
               cambios: s.filas.filter((f: any) => f.entidad === a.p_entidad && a.p_ids.includes(f.id)),
             },
           };
-        if (nombre === "routero_cambios_desde")
+        if (name === "routero_cambios_desde")
           return {
             data: {
               estado: "ok",
@@ -88,36 +88,36 @@ const SETUP = async (estado: any) => {
               cambios: s.filas.filter((f: any) => f.revision > a.p_revision),
             },
           };
-        let entidad,
+        let entity,
           id,
-          datos,
+          data,
           extra = {};
-        if (nombre === "routero_aplicar") {
-          entidad = a.p_entidad;
+        if (name === "routero_aplicar") {
+          entity = a.p_entidad;
           id = a.p_id;
-          datos = a.p_cambios;
-        } else if (nombre === "routero_variante_guardar") {
-          entidad = "variantes";
+          data = a.p_cambios;
+        } else if (name === "routero_variante_guardar") {
+          entity = "variantes";
           id = a.p_variante.id;
-          datos = a.p_variante.datos || {};
+          data = a.p_variante.datos || {};
           extra = {
             producto_id: a.p_variante.producto_id,
             precio_centavos: a.p_variante.precio_centavos,
             activo: true,
           };
-        } else throw Error("RPC inesperada " + nombre);
-        if (datos.foto && !datos.foto.startsWith("storage:")) throw Error("bytes en la RPC");
-        const vieja = s.filas.find((f: any) => f.entidad === entidad && f.id === id);
-        const fila = {
-          ...(vieja ? vieja.fila : {}),
+        } else throw Error("RPC inesperada " + name);
+        if (data.foto && !data.foto.startsWith("storage:")) throw Error("bytes en la RPC");
+        const old = s.filas.find((f: any) => f.entidad === entity && f.id === id);
+        const row = {
+          ...(old ? old.fila : {}),
           ...extra,
           id,
-          datos: { ...(vieja ? vieja.fila.datos : {}), ...datos },
-          version: (vieja ? vieja.fila.version : 0) + 1,
+          datos: { ...(old ? old.fila.datos : {}), ...data },
+          version: (old ? old.fila.version : 0) + 1,
         };
-        s.filas = s.filas.filter((f: any) => !(f.entidad === entidad && f.id === id));
-        s.filas.push({ entidad, id, fila, revision: ++s.rev, baja: false });
-        return { data: { estado: "aplicada", version: fila.version, revision: s.rev } };
+        s.filas = s.filas.filter((f: any) => !(f.entidad === entity && f.id === id));
+        s.filas.push({ entidad: entity, id, fila: row, revision: ++s.rev, baja: false });
+        return { data: { estado: "aplicada", version: row.version, revision: s.rev } };
       },
     }),
   };
@@ -131,7 +131,7 @@ const SETUP = async (estado: any) => {
   await LP.syncEntidad.abrir();
 };
 
-async function contexto(nav: Browser, url: string): Promise<{ ctx: BrowserContext; p: Page }> {
+async function context(nav: Browser, url: string): Promise<{ ctx: BrowserContext; p: Page }> {
   const ctx = await nav.newContext({ viewport: { width: 1194, height: 834 } });
   await ctx.addInitScript(
     SEMILLA_REAL +
@@ -149,12 +149,12 @@ async function contexto(nav: Browser, url: string): Promise<{ ctx: BrowserContex
 
 async function main(): Promise<void> {
   rutaIndex(); // renders app/out if needed (the app page now comes from Next)
-  const { puerto, cerrar } = await servidorEstatico(RAIZ_INDEX);
+  const { puerto: port, cerrar: close } = await servidorEstatico(RAIZ_INDEX);
   try {
     const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
     try {
-      const url = `http://127.0.0.1:${puerto}/index.html`;
-      const { ctx: c1, p: p1 } = await contexto(nav, url);
+      const url = `http://127.0.0.1:${port}/index.html`;
+      const { ctx: c1, p: p1 } = await context(nav, url);
       await p1.evaluate(SETUP, null);
       const ids: { p: string; v: string } = await p1.evaluate(async (png) => {
         const p = LP.datos.guardarProducto({
@@ -172,15 +172,15 @@ async function main(): Promise<void> {
         await LP.syncEntidad.sincronizar();
       });
       await p1.waitForFunction(() => LP.datos.cola().ops.length === 0);
-      const estado = await p1.evaluate(() => fsrv);
-      assert.equal(Object.keys(estado.archivos).length, 2);
-      assert.ok(estado.subidas >= 3); // product + lost response/retry + presentation
-      assert.ok(!JSON.stringify(estado.peticiones).includes("base64"));
-      const { ctx: c2, p: p2 } = await contexto(nav, url);
-      await p2.evaluate(SETUP, estado);
+      const state = await p1.evaluate(() => fsrv);
+      assert.equal(Object.keys(state.archivos).length, 2);
+      assert.ok(state.subidas >= 3); // product + lost response/retry + presentation
+      assert.ok(!JSON.stringify(state.peticiones).includes("base64"));
+      const { ctx: c2, p: p2 } = await context(nav, url);
+      await p2.evaluate(SETUP, state);
       await p2.waitForFunction((id) => !!LP.datos.producto(id), ids.p);
-      const referencia: string = await p2.evaluate((id) => LP.datos.producto(id).foto, ids.p);
-      assert.ok(referencia.startsWith("storage:" + EMP));
+      const reference: string = await p2.evaluate((id) => LP.datos.producto(id).foto, ids.p);
+      assert.ok(reference.startsWith("storage:" + COMPANY));
       assert.ok((await p2.evaluate((id) => LP.datos.variante(id).variante.foto, ids.v)).startsWith("storage:"));
       await p2.evaluate((id) => {
         const p = LP.datos.producto(id),
@@ -197,24 +197,24 @@ async function main(): Promise<void> {
       await p2.click("#prueba-foto img");
       await p2.waitForSelector(".foto-visor img");
       await p2.locator(".modal .modal-x").click();
-      const descargadas: number = await p2.evaluate(() => fsrv.descargas);
-      assert.ok(descargadas >= 1);
+      const downloaded: number = await p2.evaluate(() => fsrv.descargas);
+      assert.ok(downloaded >= 1);
       // The downloaded copy lives in memory only: a second load of the same reference is served from memory (no new download)...
-      assert.equal(await p2.evaluate((ref) => LP.fotosStorage.cargar(ref), referencia), PNG);
-      assert.equal(await p2.evaluate(() => fsrv.descargas), descargadas, "same page: memory copy, no new download");
+      assert.equal(await p2.evaluate((ref) => LP.fotosStorage.cargar(ref), reference), PNG);
+      assert.equal(await p2.evaluate(() => fsrv.descargas), downloaded, "same page: memory copy, no new download");
       // ...another company in the same tab never sees it...
       await p2.evaluate(() => {
         fotoSesion.empresaId = "e0000000-0000-4000-8000-000000000002";
       });
-      assert.equal(await p2.evaluate((ref) => LP.fotosStorage.cargar(ref), referencia), "");
+      assert.equal(await p2.evaluate((ref) => LP.fotosStorage.cargar(ref), reference), "");
       // ...and a reload keeps nothing on the device: offline, the photo cannot be shown; online it is downloaded again.
       await p2.reload();
       await p2.waitForSelector("body.listo");
-      estado.descargas = 0;
-      await p2.evaluate(SETUP, estado);
+      state.descargas = 0;
+      await p2.evaluate(SETUP, state);
       await c2.setOffline(true);
       await assert.rejects(
-        p2.evaluate((ref) => LP.fotosStorage.cargar(ref), referencia),
+        p2.evaluate((ref) => LP.fotosStorage.cargar(ref), reference),
         /sin red/
       );
       assert.equal(
@@ -228,7 +228,7 @@ async function main(): Promise<void> {
         "no IndexedDB photo cache"
       );
       await c2.setOffline(false);
-      assert.equal(await p2.evaluate((ref) => LP.fotosStorage.cargar(ref), referencia), PNG);
+      assert.equal(await p2.evaluate((ref) => LP.fotosStorage.cargar(ref), reference), PNG);
       assert.equal(await p2.evaluate(() => fsrv.descargas), 2, "online again: a second attempt, the real download");
       console.log(
         "✓ Dos dispositivos: fotos producto/presentación, respuesta perdida, visor, copia solo en memoria (nada en el dispositivo) y aislamiento"
@@ -239,7 +239,7 @@ async function main(): Promise<void> {
       await nav.close();
     }
   } finally {
-    await cerrar();
+    await close();
   }
 }
 

@@ -16,20 +16,20 @@
 var fs = require("fs"),
   path = require("path"),
   vm = require("vm");
-var RAIZ = path.join(__dirname, "..");
-var PUB = path.join(RAIZ, "public");
+var ROOT = path.join(__dirname, "..");
+var PUB = path.join(ROOT, "public");
 var leerIndex = require("./ayuda_pagina").leerIndex; // la página que renderiza Next: app/out/index.html
 
 var ok = 0,
-  mal = 0;
-function prueba(nombre, f) {
+  bad = 0;
+function prueba(name, f) {
   try {
     f();
     ok++;
-    console.log("✓ " + nombre);
+    console.log("✓ " + name);
   } catch (e) {
-    mal++;
-    console.log("✗ " + nombre + " → " + e.message);
+    bad++;
+    console.log("✗ " + name + " → " + e.message);
   }
 }
 function igual(a, b, m) {
@@ -102,7 +102,7 @@ var ORDEN = [
 /* La lista del esqueleto. scripts.ts es TypeScript: esbuild (ya instalado para el build) le quita los tipos y lo deja como CommonJS.
    Sin esbuild se leen los literales con una expresión regular; para una lista de cadenas da lo mismo. */
 function leerLista() {
-  var fuente = fs.readFileSync(path.join(RAIZ, "src", "shell", "scripts.ts"), "utf8");
+  var font = fs.readFileSync(path.join(ROOT, "src", "shell", "scripts.ts"), "utf8");
   var esbuild = null;
   try {
     esbuild = require("esbuild");
@@ -110,45 +110,45 @@ function leerLista() {
     /* sin esbuild */
   }
   if (esbuild) {
-    var modulo = { exports: {} };
-    vm.runInNewContext(esbuild.transformSync(fuente, { loader: "ts", format: "cjs" }).code, {
-      module: modulo,
-      exports: modulo.exports,
+    var module = { exports: {} };
+    vm.runInNewContext(esbuild.transformSync(font, { loader: "ts", format: "cjs" }).code, {
+      module: module,
+      exports: module.exports,
     });
-    return modulo.exports;
+    return module.exports;
   }
-  var uno = function (nombre) {
-    return (new RegExp("export const " + nombre + '[^=]*=\\s*"([^"]+)"').exec(fuente) || [])[1];
+  var one = function (name) {
+    return (new RegExp("export const " + name + '[^=]*=\\s*"([^"]+)"').exec(font) || [])[1];
   };
-  var bloque = /export const SCRIPTS[^=]*=\s*\[([\s\S]*?)\]/.exec(fuente);
+  var block = /export const SCRIPTS[^=]*=\s*\[([\s\S]*?)\]/.exec(font);
   return {
-    SCRIPT_PREFERENCIAS: uno("SCRIPT_PREFERENCIAS"),
-    SCRIPT_ACCESIBILIDAD: uno("SCRIPT_ACCESIBILIDAD"),
-    SCRIPT_SPLASH: uno("SCRIPT_SPLASH"),
-    SCRIPTS: bloque
-      ? (bloque[1].match(/"[^"]+"/g) || []).map(function (s) {
+    SCRIPT_PREFERENCIAS: one("SCRIPT_PREFERENCIAS"),
+    SCRIPT_ACCESIBILIDAD: one("SCRIPT_ACCESIBILIDAD"),
+    SCRIPT_SPLASH: one("SCRIPT_SPLASH"),
+    SCRIPTS: block
+      ? (block[1].match(/"[^"]+"/g) || []).map(function (s) {
           return s.slice(1, -1);
         })
       : [],
   };
 }
 
-var lista = leerLista();
-var todos = [lista.SCRIPT_PREFERENCIAS, lista.SCRIPT_ACCESIBILIDAD, lista.SCRIPT_SPLASH].concat(lista.SCRIPTS);
-var pagina = leerIndex();
+var list = leerLista();
+var all = [list.SCRIPT_PREFERENCIAS, list.SCRIPT_ACCESIBILIDAD, list.SCRIPT_SPLASH].concat(list.SCRIPTS);
+var page = leerIndex();
 
 prueba("la lista del esqueleto tiene los 54 scripts esperados, en el orden esperado", function () {
-  igual(lista.SCRIPT_PREFERENCIAS, EN_CABECERA_PREFS, "primer script de la cabecera:");
-  igual(lista.SCRIPT_ACCESIBILIDAD, EN_CABECERA, "script de la cabecera:");
-  igual(lista.SCRIPT_SPLASH, TRAS_SPLASH, "script del splash:");
-  igual(Array.from(lista.SCRIPTS), ORDEN, "orden de carga:");
-  igual(todos.length, 54);
+  igual(list.SCRIPT_PREFERENCIAS, EN_CABECERA_PREFS, "primer script de la cabecera:");
+  igual(list.SCRIPT_ACCESIBILIDAD, EN_CABECERA, "script de la cabecera:");
+  igual(list.SCRIPT_SPLASH, TRAS_SPLASH, "script del splash:");
+  igual(Array.from(list.SCRIPTS), ORDEN, "orden de carga:");
+  igual(all.length, 54);
 });
 
 prueba("ningún script se repite", function () {
   igual(
-    todos.filter(function (s, i) {
-      return todos.indexOf(s) !== i;
+    all.filter(function (s, i) {
+      return all.indexOf(s) !== i;
     }),
     []
   );
@@ -156,7 +156,7 @@ prueba("ningún script se repite", function () {
 
 prueba("todos los scripts existen en public/", function () {
   igual(
-    todos.filter(function (s) {
+    all.filter(function (s) {
       return !fs.existsSync(path.join(PUB, s));
     }),
     []
@@ -164,91 +164,90 @@ prueba("todos los scripts existen en public/", function () {
 });
 
 prueba("la página exportada carga exactamente esa lista, en ese orden", function () {
-  var enPagina = [];
-  pagina.replace(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/g, function (_, src) {
-    enPagina.push(src);
+  var inPage = [];
+  page.replace(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/g, function (_, src) {
+    inPage.push(src);
     return _;
   });
-  igual(enPagina, todos);
-  var cabecera = pagina.slice(0, pagina.indexOf("</head>"));
+  igual(inPage, all);
+  var header = page.slice(0, page.indexOf("</head>"));
   cierto(
-    cabecera.indexOf('<script src="' + EN_CABECERA + '">') >= 0,
+    header.indexOf('<script src="' + EN_CABECERA + '">') >= 0,
     EN_CABECERA + " debe ir en <head> (aplica los ajustes antes de pintar)"
   );
   cierto(
-    cabecera.indexOf('<script src="' + EN_CABECERA_PREFS + '">') >= 0 &&
-      cabecera.indexOf('<script src="' + EN_CABECERA_PREFS + '">') <
-        cabecera.indexOf('<script src="' + EN_CABECERA + '">'),
+    header.indexOf('<script src="' + EN_CABECERA_PREFS + '">') >= 0 &&
+      header.indexOf('<script src="' + EN_CABECERA_PREFS + '">') < header.indexOf('<script src="' + EN_CABECERA + '">'),
     EN_CABECERA_PREFS + " debe ir en <head> antes de la accesibilidad (lee los ajustes de la pestaña)"
   );
-  igual((cabecera.match(/<script\b/g) || []).length, 2, "scripts en <head>:");
+  igual((header.match(/<script\b/g) || []).length, 2, "scripts en <head>:");
   cierto(
-    pagina.indexOf('<script src="' + TRAS_SPLASH + '">') > pagina.indexOf('id="splash"'),
+    page.indexOf('<script src="' + TRAS_SPLASH + '">') > page.indexOf('id="splash"'),
     TRAS_SPLASH + " debe ir después del marcado del splash"
   );
 });
 
 prueba("la página exportada no lleva scripts ni manejadores en línea (CSP: script-src 'self')", function () {
-  igual((pagina.match(/<script\b(?![^>]*\bsrc=)/gi) || []).length, 0, "<script> sin src:");
+  igual((page.match(/<script\b(?![^>]*\bsrc=)/gi) || []).length, 0, "<script> sin src:");
   igual(
-    (pagina.match(/<script\b[^>]*\bsrc="[^"]+"[^>]*>(?!<\/script>)/gi) || []).length,
+    (page.match(/<script\b[^>]*\bsrc="[^"]+"[^>]*>(?!<\/script>)/gi) || []).length,
     0,
     "<script src> con contenido:"
   );
   igual(
-    /<script\b[^>]*\b(type|async|defer)\b/i.test(pagina),
+    /<script\b[^>]*\b(type|async|defer)\b/i.test(page),
     false,
     "type/async/defer cambiarían el orden de ejecución:"
   );
   igual(
-    /<[a-z][^>]*\son[a-z]+\s*=\s*["']/i.test(pagina.replace(/<style\b[\s\S]*?<\/style>/gi, "")),
+    /<[a-z][^>]*\son[a-z]+\s*=\s*["']/i.test(page.replace(/<style\b[\s\S]*?<\/style>/gi, "")),
     false,
     "manejadores on…=:"
   );
-  igual(/<script\b[^>]*\bsrc="(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(pagina), false, "scripts de otro servidor:");
-  igual(/_next\//.test(pagina), false, "la página no debe pedir nada de Next:");
+  igual(/<script\b[^>]*\bsrc="(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(page), false, "scripts de otro servidor:");
+  igual(/_next\//.test(page), false, "la página no debe pedir nada de Next:");
 });
 
 prueba('una ruta desconocida (p. ej. /login) abre la misma app que "/", sin la página 404 de Next', function () {
   var index = leerIndex(); // también arma out/ si hace falta
-  var p404 = fs.readFileSync(path.join(RAIZ, "out", "404.html"), "utf8");
+  var p404 = fs.readFileSync(path.join(ROOT, "out", "404.html"), "utf8");
   cierto(!/could not be found|prefers-color-scheme/i.test(p404), "out/404.html lleva la página 404 de Next");
   cierto(p404 === index, "out/404.html debe ser idéntica a out/index.html (src/pages/404.tsx)");
 });
 
 prueba("npm run dev no dibuja la insignia N de Next.js sobre la app (devIndicators: false)", function () {
-  var conf = fs.readFileSync(path.join(RAIZ, "next.config.mjs"), "utf8").replace(/\/\/.*$/gm, "");
+  var conf = fs.readFileSync(path.join(ROOT, "next.config.mjs"), "utf8").replace(/\/\/.*$/gm, "");
   cierto(/\bdevIndicators:\s*false\b/.test(conf), "next.config.mjs debe tener devIndicators: false");
 });
 
 prueba("el service worker precarga todos los scripts y hojas de estilo de la página", function () {
   var sw = fs.readFileSync(path.join(PUB, "sw.js"), "utf8");
-  var bloque = /var ARCHIVOS = (\[[\s\S]*?\]);/.exec(sw);
-  cierto(bloque, "sw.js: no se encontró ARCHIVOS");
-  var precarga = vm.runInNewContext("(" + bloque[1] + ")");
-  var hojas = [];
-  pagina.replace(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+)"/g, function (_, href) {
-    hojas.push(href);
+  var block = /var ARCHIVOS = (\[[\s\S]*?\]);/.exec(sw);
+  cierto(block, "sw.js: no se encontró ARCHIVOS");
+  var preload = vm.runInNewContext("(" + block[1] + ")");
+  var sheets = [];
+  page.replace(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+)"/g, function (_, href) {
+    sheets.push(href);
     return _;
   });
-  igual(hojas.length, 5, "hojas de estilo en la página:");
+  igual(sheets.length, 5, "hojas de estilo en la página:");
   igual(
-    todos.concat(hojas).filter(function (f) {
-      return precarga.indexOf(f) < 0;
+    all.concat(sheets).filter(function (f) {
+      return preload.indexOf(f) < 0;
     }),
     [],
     "faltan en ARCHIVOS de sw.js:"
   );
   igual(
-    precarga.filter(function (f) {
+    preload.filter(function (f) {
       return f !== "./" && f !== "index.html" && !fs.existsSync(path.join(PUB, f));
     }),
     [],
     "sw.js precarga archivos que no existen:"
   );
   igual(
-    precarga.filter(function (f, i) {
-      return precarga.indexOf(f) !== i;
+    preload.filter(function (f, i) {
+      return preload.indexOf(f) !== i;
     }),
     [],
     "repetidos en ARCHIVOS:"
@@ -260,5 +259,5 @@ prueba("el service worker no conserva la ruta de fotos de antes de Routero (una 
   cierto(!/fotos-referencia|datos-empresas|CACHE_FOTOS|RUTA_FOTO/.test(sw), "sw.js aún tiene la ruta de fotos antigua");
 });
 
-console.log("\n" + ok + " ✓, " + mal + " ✗");
-process.exit(mal ? 1 : 0);
+console.log("\n" + ok + " ✓, " + bad + " ✗");
+process.exit(bad ? 1 : 0);

@@ -19,8 +19,8 @@ var LP = (window.LP = window.LP || {});
 
 LP.guia = (function () {
   "use strict";
-  var CLAVE_INICIO = "guia_inicio"; // el servidor solo acepta [A-Za-z0-9_-] en claves de preferencia
-  var CLAVE_VISTA = "guia_vista";
+  var HOME_KEY = "guia_inicio"; // el servidor solo acepta [A-Za-z0-9_-] en claves de preferencia
+  var VIEW_KEY = "guia_vista";
   var SVG_NS = "http://www.w3.org/2000/svg";
 
   /* ------------------------------------------------------------------
@@ -30,8 +30,8 @@ LP.guia = (function () {
   function real(x) {
     return !!x && !x.demo && !x.especial;
   }
-  function algunoReal(lista) {
-    return (lista || []).some(real);
+  function anyReal(list) {
+    return (list || []).some(real);
   }
 
   /**
@@ -43,52 +43,52 @@ LP.guia = (function () {
    * is not theirs, so it is left out instead of showing as done, and "make a sale" counts only their own sales (tester, Dec 10:
    * a sales rep who had just accepted the invite saw "Add a customer" ticked).
    */
-  function pasos(ctx) {
+  function steps(ctx) {
     var ap = ctx.aplica || {};
-    var invitado = !!ctx.invitado;
-    var todos = [
-      { id: "producto", ruta: "catalogo/nuevo", hecho: algunoReal(ctx.productos) },
-      { id: "cliente", ruta: "clientes/nuevo", hecho: algunoReal(ctx.clientes) },
+    var invited = !!ctx.invitado;
+    var all = [
+      { id: "producto", ruta: "catalogo/nuevo", hecho: anyReal(ctx.productos) },
+      { id: "cliente", ruta: "clientes/nuevo", hecho: anyReal(ctx.clientes) },
       {
         id: "venta",
         ruta: "pos",
         hecho: (ctx.ventas || []).some(function (v) {
-          return real(v) && v.tipo === "venta" && v.estado !== "anulada" && (!invitado || v.creadaPor === ctx.yo);
+          return real(v) && v.tipo === "venta" && v.estado !== "anulada" && (!invited || v.creadaPor === ctx.yo);
         }),
       },
       { id: "impresora", ruta: "config/impresora", hecho: !!ctx.impresora },
       { id: "equipo", ruta: "config/equipo", hecho: !!ctx.equipo },
     ];
-    return todos.filter(function (p) {
-      return !!ap[p.id] && !(invitado && p.hecho && p.id !== "venta");
+    return all.filter(function (p) {
+      return !!ap[p.id] && !(invited && p.hecho && p.id !== "venta");
     });
   }
-  function resumen(lista) {
-    var hechos = lista.filter(function (p) {
+  function summary(list) {
+    var done = list.filter(function (p) {
       return p.hecho;
     }).length;
-    return { hechos: hechos, total: lista.length };
+    return { hechos: done, total: list.length };
   }
   /** Se muestra mientras haya al menos un paso abierto y la persona no la haya ocultado. */
-  function mostrarTarjeta(lista, oculta) {
-    var r = resumen(lista);
-    return !oculta && r.total > 0 && r.hechos < r.total;
+  function showCard(list, hidden) {
+    var r = summary(list);
+    return !hidden && r.total > 0 && r.hechos < r.total;
   }
 
   /* ------------------------------------------------------------------
      Utilidades DOM / SVG puras
      ------------------------------------------------------------------ */
-  function el(tag, clase, texto) {
+  function el(tag, className, text) {
     var e = document.createElement(tag);
-    if (clase) e.className = clase;
-    if (texto !== undefined) e.textContent = texto;
+    if (className) e.className = className;
+    if (text !== undefined) e.textContent = text;
     return e;
   }
-  function iconoAyudaSvg(tam) {
+  function helpIconSvg(size) {
     var s = document.createElementNS(SVG_NS, "svg");
     s.setAttribute("class", "ic");
-    s.setAttribute("width", String(tam || 18));
-    s.setAttribute("height", String(tam || 18));
+    s.setAttribute("width", String(size || 18));
+    s.setAttribute("height", String(size || 18));
     s.setAttribute("viewBox", "0 0 24 24");
     s.setAttribute("fill", "none");
     s.setAttribute("stroke", "currentColor");
@@ -107,29 +107,28 @@ LP.guia = (function () {
     s.append(c, p1, p2);
     return s;
   }
-  function leerPref(clave) {
-    return LP.prefs && LP.prefs.leer ? LP.prefs.leer(clave) : null;
+  function readPref(key) {
+    return LP.prefs && LP.prefs.leer ? LP.prefs.leer(key) : null;
   }
-  function guardar(clave, valor) {
+  function save(key, value) {
     if (!LP.prefs || !LP.prefs.guardar) return;
-    var p = LP.prefs.guardar(clave, valor);
+    var p = LP.prefs.guardar(key, value);
     if (p && p.catch) p.catch(function () {});
   }
-  function pers(clave) {
-    return !LP.pers || LP.pers.modulo(clave);
+  function pers(key) {
+    return !LP.pers || LP.pers.modulo(key);
   }
-  function sinMovimiento() {
+  function withoutMotion() {
     return !!(LP.a11y && LP.a11y.movimientoReducido && LP.a11y.movimientoReducido());
   }
 
   /** Contexto desde el almacén vivo, módulos activos y permisos actuales. */
-  function contexto() {
+  function context() {
     var D = LP.datos,
       P = LP.permisos,
       cfg = D.config();
-    var impresion = LP.impresionSistema ? LP.impresionSistema.preferencias(cfg).guardado : false;
-    var equipoHecho =
-      !!(LP.login && LP.login.hayEquipo) || (Array.isArray(cfg.vendedores) && cfg.vendedores.length > 1);
+    var printing = LP.impresionSistema ? LP.impresionSistema.preferencias(cfg).guardado : false;
+    var teamDone = !!(LP.login && LP.login.hayEquipo) || (Array.isArray(cfg.vendedores) && cfg.vendedores.length > 1);
     var s = P.actual ? P.actual() : null;
     return {
       yo: s ? s.usuarioId || "" : "",
@@ -137,8 +136,8 @@ LP.guia = (function () {
       productos: D.productos(),
       clientes: D.clientes(),
       ventas: D.ventas(),
-      impresora: impresion,
-      equipo: equipoHecho,
+      impresora: printing,
+      equipo: teamDone,
       aplica: {
         producto: P.puede("ver:catalogo") && P.puede("catalogo:editar"),
         cliente: P.puede("ver:clientes") && P.puede("clientes:editar"),
@@ -148,11 +147,11 @@ LP.guia = (function () {
       },
     };
   }
-  function pasosActuales() {
-    return pasos(contexto());
+  function currentSteps() {
+    return steps(context());
   }
 
-  var TEXTOS = {
+  var TEXTS = {
     producto: ["guia.p.producto", "guia.h.producto", "guia.b.producto"],
     cliente: ["guia.p.cliente", "guia.h.cliente", "guia.b.cliente"],
     venta: ["guia.p.venta", "guia.h.venta", "guia.b.venta"],
@@ -161,55 +160,55 @@ LP.guia = (function () {
   };
 
   /** Tarjeta para Inicio, o null cuando no debe mostrarse. */
-  function tarjeta() {
+  function card() {
     if (window.LP_SIN_GUIA) return null;
-    var lista = pasosActuales();
-    var oculta = (leerPref(CLAVE_INICIO) || {}).oculta === true;
-    if (!mostrarTarjeta(lista, oculta)) return null;
-    var r = resumen(lista);
-    var idTit = "guia-inicio-titulo";
+    var list = currentSteps();
+    var hidden = (readPref(HOME_KEY) || {}).oculta === true;
+    if (!showCard(list, hidden)) return null;
+    var r = summary(list);
+    var titleId = "guia-inicio-titulo";
 
     var sec = el("section", "tarjeta guia-inicio");
     sec.id = "guia-inicio";
-    sec.setAttribute("aria-labelledby", idTit);
+    sec.setAttribute("aria-labelledby", titleId);
 
-    var cab = el("div", "guia-inicio-cab");
-    var textos = el("div", "guia-inicio-textos");
+    var header = el("div", "guia-inicio-cab");
+    var texts = el("div", "guia-inicio-textos");
     var h = el("h3", "", LP.t("guia.inicio.titulo"));
-    h.id = idTit;
+    h.id = titleId;
     var prog = el("p", "sub guia-inicio-progreso", LP.t("guia.inicio.progreso", { hechos: r.hechos, total: r.total }));
     prog.id = "guia-inicio-progreso";
-    textos.append(h, prog);
-    var ocultar = el("button", "btn-texto guia-inicio-ocultar", LP.t("guia.inicio.ocultar"));
-    ocultar.type = "button";
-    ocultar.id = "guia-ocultar";
-    ocultar.addEventListener("click", function () {
-      guardar(CLAVE_INICIO, { oculta: true });
+    texts.append(h, prog);
+    var hide = el("button", "btn-texto guia-inicio-ocultar", LP.t("guia.inicio.ocultar"));
+    hide.type = "button";
+    hide.id = "guia-ocultar";
+    hide.addEventListener("click", function () {
+      save(HOME_KEY, { oculta: true });
       LP.ui.refrescar();
     });
-    cab.append(textos, ocultar);
+    header.append(texts, hide);
 
-    var barra = el("div", "guia-inicio-barra");
-    barra.setAttribute("role", "progressbar");
-    barra.setAttribute("aria-valuemin", "0");
-    barra.setAttribute("aria-valuemax", String(r.total));
-    barra.setAttribute("aria-valuenow", String(r.hechos));
-    barra.setAttribute("aria-labelledby", "guia-inicio-progreso");
-    var relleno = el("span", "guia-inicio-relleno");
-    relleno.style.width = Math.round((r.hechos * 100) / r.total) + "%";
-    barra.append(relleno);
+    var bar = el("div", "guia-inicio-barra");
+    bar.setAttribute("role", "progressbar");
+    bar.setAttribute("aria-valuemin", "0");
+    bar.setAttribute("aria-valuemax", String(r.total));
+    bar.setAttribute("aria-valuenow", String(r.hechos));
+    bar.setAttribute("aria-labelledby", "guia-inicio-progreso");
+    var filler = el("span", "guia-inicio-relleno");
+    filler.style.width = Math.round((r.hechos * 100) / r.total) + "%";
+    bar.append(filler);
 
     var ul = el("ul", "guia-pasos");
-    lista.forEach(function (p) {
-      var tx = TEXTOS[p.id];
+    list.forEach(function (p) {
+      var tx = TEXTS[p.id];
       var li = el("li", "guia-paso" + (p.hecho ? " hecho" : ""));
       li.setAttribute("data-paso", p.id);
-      var marca = el("span", "guia-marca");
-      marca.setAttribute("aria-hidden", "true");
-      marca.textContent = p.hecho ? "✓" : "";
-      var cuerpo = el("div", "guia-paso-texto");
+      var brand = el("span", "guia-marca");
+      brand.setAttribute("aria-hidden", "true");
+      brand.textContent = p.hecho ? "✓" : "";
+      var body = el("div", "guia-paso-texto");
       var t = el("span", "guia-paso-titulo", LP.t(tx[0]));
-      cuerpo.append(t, el("span", "sub guia-paso-ayuda", LP.t(tx[1])));
+      body.append(t, el("span", "sub guia-paso-ayuda", LP.t(tx[1])));
       if (p.hecho) {
         var ok = el("span", "a11y-solo-lector", " " + LP.t("guia.inicio.hecho"));
         t.append(ok);
@@ -220,41 +219,41 @@ LP.guia = (function () {
       b.addEventListener("click", function () {
         LP.ui.ir(p.ruta);
       });
-      li.append(marca, cuerpo, b);
+      li.append(brand, body, b);
       ul.append(li);
     });
 
-    sec.append(cab, barra, ul);
+    sec.append(header, bar, ul);
     return sec;
   }
 
   /** Configuración → Acerca / Accesibilidad: vuelve a mostrar la lista de inicio y las invitaciones. */
-  function volverAMostrarInicio() {
-    guardar(CLAVE_INICIO, { oculta: false });
+  function showHomeAgain() {
+    save(HOME_KEY, { oculta: false });
   }
-  function reiniciarGuias() {
-    guardar(CLAVE_INICIO, { oculta: false });
-    guardar(CLAVE_VISTA, {});
+  function restartGuides() {
+    save(HOME_KEY, { oculta: false });
+    save(VIEW_KEY, {});
   }
-  function bloqueConfig() {
-    var caja = el("div", "guia-config mt");
-    var texto = el("div", "guia-config-texto");
-    texto.append(el("b", "", LP.t("guia.config.titulo")), el("span", "sub", LP.t("guia.config.sub")));
+  function configBlock() {
+    var box = el("div", "guia-config mt");
+    var text = el("div", "guia-config-texto");
+    text.append(el("b", "", LP.t("guia.config.titulo")), el("span", "sub", LP.t("guia.config.sub")));
     var b = el("button", "btn", LP.t("guia.config.mostrar"));
     b.type = "button";
     b.id = "guia-mostrar";
     b.addEventListener("click", function () {
-      reiniciarGuias();
+      restartGuides();
       LP.ui.toast(LP.t("guia.config.ok"), { tipo: "ok" });
     });
-    caja.append(texto, b);
-    return caja;
+    box.append(text, b);
+    return box;
   }
 
   /* ------------------------------------------------------------------
      B. Ayuda Contextual Flotante ("?") para secciones y paneles clave
      ------------------------------------------------------------------ */
-  var SECCIONES_AYUDA = {
+  var HELP_SECTIONS = {
     inicio: true,
     pos: true,
     ventas: true,
@@ -271,9 +270,9 @@ LP.guia = (function () {
     cuenta: true,
   };
 
-  var popActivo = null; // { el, ancla, fijado, timerAbrir, timerCerrar, alFuera, alTecla, alMedir }
+  var activePop = null; // { el, ancla, fijado, timerAbrir, timerCerrar, alFuera, alTecla, alMedir }
 
-  function cancelarTimersPop(p) {
+  function cancelPopTimers(p) {
     if (!p) return;
     if (p.timerAbrir) clearTimeout(p.timerAbrir);
     if (p.timerCerrar) clearTimeout(p.timerCerrar);
@@ -281,18 +280,18 @@ LP.guia = (function () {
     p.timerCerrar = 0;
   }
 
-  function cerrarPopover(devolverFoco) {
-    var p = popActivo;
+  function closePopover(restoreFocus) {
+    var p = activePop;
     if (!p) return;
-    popActivo = null;
-    cancelarTimersPop(p);
+    activePop = null;
+    cancelPopTimers(p);
     document.removeEventListener("pointerdown", p.alFuera, true);
     document.removeEventListener("keydown", p.alTecla, true);
     window.removeEventListener("resize", p.alMedir);
     window.removeEventListener("scroll", p.alMedir, true);
     if (p.ancla) p.ancla.setAttribute("aria-expanded", "false");
     if (p.el && p.el.parentNode) p.el.parentNode.removeChild(p.el);
-    if (devolverFoco && p.ancla && p.ancla.isConnected && p.ancla.focus) {
+    if (restoreFocus && p.ancla && p.ancla.isConnected && p.ancla.focus) {
       try {
         p.ancla.focus({ preventScroll: true });
       } catch (e) {
@@ -301,123 +300,123 @@ LP.guia = (function () {
     }
   }
 
-  function colocarPopover(p) {
+  function placePopover(p) {
     if (!p || !p.ancla || !p.ancla.isConnected || !p.el || !p.el.isConnected) {
-      cerrarPopover(false);
+      closePopover(false);
       return;
     }
     var r = p.ancla.getBoundingClientRect();
     var vw = window.innerWidth,
       vh = window.innerHeight;
-    var margen = 12;
-    var ancho = p.el.offsetWidth || Math.min(320, vw - margen * 2);
-    var alto = p.el.offsetHeight || 150;
+    var margin = 12;
+    var width = p.el.offsetWidth || Math.min(320, vw - margin * 2);
+    var height = p.el.offsetHeight || 150;
     var top = r.bottom + 8;
-    if (top + alto > vh - margen) top = r.top - alto - 8;
-    if (top < margen) top = Math.max(margen, vh - alto - margen);
+    if (top + height > vh - margin) top = r.top - height - 8;
+    if (top < margin) top = Math.max(margin, vh - height - margin);
     var left = r.left - 12;
-    if (left + ancho > vw - margen) left = vw - ancho - margen;
-    if (left < margen) left = margen;
+    if (left + width > vw - margin) left = vw - width - margin;
+    if (left < margin) left = margin;
     p.el.style.top = Math.round(top) + "px";
     p.el.style.left = Math.round(left) + "px";
     // it grows out of its "?": the origin is the trigger's centre, on the edge that faces it (top edge when it opens below,
     // bottom edge when there was no room and it opened above), also after the left edge was pushed in from the screen's side
-    var origenX = Math.min(ancho, Math.max(0, r.left + r.width / 2 - left));
-    var origenY =
-      top >= r.bottom ? 0 : top + alto <= r.top ? alto : Math.min(alto, Math.max(0, r.top + r.height / 2 - top));
-    p.el.style.transformOrigin = Math.round(origenX) + "px " + Math.round(origenY) + "px";
+    var originX = Math.min(width, Math.max(0, r.left + r.width / 2 - left));
+    var originY =
+      top >= r.bottom ? 0 : top + height <= r.top ? height : Math.min(height, Math.max(0, r.top + r.height / 2 - top));
+    p.el.style.transformOrigin = Math.round(originX) + "px " + Math.round(originY) + "px";
   }
 
-  function abrirPopover(ancla, opts, fijado) {
-    if (popActivo && popActivo.ancla === ancla) {
-      cancelarTimersPop(popActivo);
-      if (fijado) popActivo.fijado = true;
-      colocarPopover(popActivo);
-      return popActivo;
+  function openPopover(anchor, opts, pinned) {
+    if (activePop && activePop.ancla === anchor) {
+      cancelPopTimers(activePop);
+      if (pinned) activePop.fijado = true;
+      placePopover(activePop);
+      return activePop;
     }
-    cerrarPopover(false);
+    closePopover(false);
 
-    var caja = el("div", "ayuda-popover" + (sinMovimiento() ? " sin-movimiento" : ""));
-    caja.id = "guia-popover";
-    caja.setAttribute("role", "dialog");
-    caja.setAttribute("aria-modal", "false");
+    var box = el("div", "ayuda-popover" + (withoutMotion() ? " sin-movimiento" : ""));
+    box.id = "guia-popover";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "false");
 
-    var cab = el("div", "ayuda-pop-cab");
-    var tit = el("strong", "ayuda-pop-titulo", opts.titulo);
-    tit.id = "guia-popover-titulo";
-    caja.setAttribute("aria-labelledby", tit.id);
+    var header = el("div", "ayuda-pop-cab");
+    var title = el("strong", "ayuda-pop-titulo", opts.titulo);
+    title.id = "guia-popover-titulo";
+    box.setAttribute("aria-labelledby", title.id);
     var btnX = el("button", "ayuda-pop-cerrar", "×");
     btnX.type = "button";
     btnX.setAttribute("aria-label", LP.t("toast.cerrar"));
     btnX.addEventListener("click", function (ev) {
       ev.stopPropagation();
-      cerrarPopover(true);
+      closePopover(true);
     });
-    cab.append(tit, btnX);
+    header.append(title, btnX);
 
     var desc = el("p", "ayuda-pop-texto", opts.texto);
-    caja.append(cab, desc);
+    box.append(header, desc);
 
     if (opts.tip) {
       var tip = el("p", "ayuda-pop-tip", opts.tip);
-      caja.append(tip);
+      box.append(tip);
     }
 
-    var rutaTour = opts.tourNombre;
-    if (rutaTour && paradasDe(rutaTour).length > 0 && !LP.ui.ruta().args.length) {
-      var pie = el("div", "ayuda-pop-pie");
+    var tourRoute = opts.tourNombre;
+    if (tourRoute && stopsOf(tourRoute).length > 0 && !LP.ui.ruta().args.length) {
+      var footer = el("div", "ayuda-pop-pie");
       var btnTour = el("button", "btn btn-primario btn-chico", LP.t("guia.tour.iniciar"));
       btnTour.type = "button";
       btnTour.id = "guia-iniciar-tour";
       btnTour.addEventListener("click", function (ev) {
         ev.stopPropagation();
-        cerrarPopover(false);
-        quitarInvitacion();
-        tour(rutaTour);
+        closePopover(false);
+        removeInvitation();
+        tour(tourRoute);
       });
-      pie.append(btnTour);
-      caja.append(pie);
+      footer.append(btnTour);
+      box.append(footer);
     }
 
-    document.body.append(caja);
-    ancla.setAttribute("aria-expanded", "true");
+    document.body.append(box);
+    anchor.setAttribute("aria-expanded", "true");
 
     var p = {
-      el: caja,
-      ancla: ancla,
-      fijado: !!fijado,
+      el: box,
+      ancla: anchor,
+      fijado: !!pinned,
       timerAbrir: 0,
       timerCerrar: 0,
     };
     p.alMedir = function () {
-      if (popActivo === p) colocarPopover(p);
+      if (activePop === p) placePopover(p);
     };
     p.alFuera = function (ev) {
-      if (popActivo !== p) return;
-      if (caja.contains(ev.target) || ancla.contains(ev.target)) return;
-      cerrarPopover(false);
+      if (activePop !== p) return;
+      if (box.contains(ev.target) || anchor.contains(ev.target)) return;
+      closePopover(false);
     };
     p.alTecla = function (ev) {
-      if (popActivo !== p) return;
+      if (activePop !== p) return;
       if (ev.key === "Escape") {
         ev.preventDefault();
         ev.stopPropagation();
-        cerrarPopover(true);
+        closePopover(true);
       }
     };
 
-    caja.addEventListener("pointerenter", function () {
-      cancelarTimersPop(p);
+    box.addEventListener("pointerenter", function () {
+      cancelPopTimers(p);
     });
-    caja.addEventListener("pointerleave", function (ev) {
+    box.addEventListener("pointerleave", function (ev) {
       if (ev.pointerType === "touch" || p.fijado) return;
       p.timerCerrar = setTimeout(function () {
-        if (popActivo === p && !p.fijado) cerrarPopover(false);
+        if (activePop === p && !p.fijado) closePopover(false);
       }, 180);
     });
 
-    popActivo = p;
-    colocarPopover(p);
+    activePop = p;
+    placePopover(p);
     document.addEventListener("pointerdown", p.alFuera, true);
     document.addEventListener("keydown", p.alTecla, true);
     window.addEventListener("resize", p.alMedir);
@@ -426,7 +425,7 @@ LP.guia = (function () {
   }
 
   /** Crea un botón "?" circular que despliega ayuda flotante al pasar el mouse o tocar. */
-  function crearBotonContextual(opts) {
+  function createContextualButton(opts) {
     var b = el("button", "btn-ayuda " + (opts.clase || "btn-ayuda-panel"), "?");
     b.type = "button";
     if (opts.id) b.id = opts.id;
@@ -436,29 +435,29 @@ LP.guia = (function () {
     if (opts.clave) b.setAttribute("data-ayuda-panel", opts.clave);
 
     var hoverTimer = 0;
-    function pedirDatos() {
+    function requestData() {
       return typeof opts.obtener === "function" ? opts.obtener() : opts;
     }
 
     b.addEventListener("pointerenter", function (ev) {
       if (ev.pointerType === "touch") return;
-      if (popActivo && popActivo.ancla === b) {
-        cancelarTimersPop(popActivo);
+      if (activePop && activePop.ancla === b) {
+        cancelPopTimers(activePop);
         return;
       }
       clearTimeout(hoverTimer);
       hoverTimer = setTimeout(function () {
-        if (!b.isConnected || activo) return;
-        abrirPopover(b, pedirDatos(), false);
+        if (!b.isConnected || active) return;
+        openPopover(b, requestData(), false);
       }, 120);
     });
     b.addEventListener("pointerleave", function (ev) {
       clearTimeout(hoverTimer);
       if (ev.pointerType === "touch") return;
-      if (popActivo && popActivo.ancla === b && !popActivo.fijado) {
-        var ref = popActivo;
+      if (activePop && activePop.ancla === b && !activePop.fijado) {
+        var ref = activePop;
         ref.timerCerrar = setTimeout(function () {
-          if (popActivo === ref && !ref.fijado) cerrarPopover(false);
+          if (activePop === ref && !ref.fijado) closePopover(false);
         }, 180);
       }
     });
@@ -466,44 +465,44 @@ LP.guia = (function () {
       ev.preventDefault();
       ev.stopPropagation();
       clearTimeout(hoverTimer);
-      if (popActivo && popActivo.ancla === b && popActivo.fijado) {
-        cerrarPopover(false);
+      if (activePop && activePop.ancla === b && activePop.fijado) {
+        closePopover(false);
         return;
       }
-      abrirPopover(b, pedirDatos(), true);
+      openPopover(b, requestData(), true);
     });
     return b;
   }
 
   /** Monta el "?" contextual junto al título del encabezado (#enc-ayuda-slot). */
-  function montarAyudaEncabezado() {
-    cerrarPopover(false);
+  function mountHeaderHelp() {
+    closePopover(false);
     var slot = document.getElementById("enc-ayuda-slot");
     if (!slot) {
-      var titEl = document.getElementById("titulo");
-      if (!titEl || !titEl.parentNode) return;
+      var titleEl = document.getElementById("titulo");
+      if (!titleEl || !titleEl.parentNode) return;
       slot = el("span", "enc-ayuda-slot");
       slot.id = "enc-ayuda-slot";
-      titEl.insertAdjacentElement("afterend", slot);
+      titleEl.insertAdjacentElement("afterend", slot);
     }
     slot.textContent = "";
-    var nombre = document.body.getAttribute("data-pantalla");
-    if (!nombre || !SECCIONES_AYUDA[nombre]) return;
-    var tituloActual =
+    var name = document.body.getAttribute("data-pantalla");
+    if (!name || !HELP_SECTIONS[name]) return;
+    var currentTitle =
       (document.getElementById("titulo") && document.getElementById("titulo").textContent.trim()) || "";
-    var b = crearBotonContextual({
+    var b = createContextualButton({
       id: "guia-ayuda-seccion",
       clase: "btn-ayuda-seccion",
-      clave: "sec." + nombre,
-      titulo: tituloActual || nombre,
+      clave: "sec." + name,
+      titulo: currentTitle || name,
       obtener: function () {
-        var tActual =
-          (document.getElementById("titulo") && document.getElementById("titulo").textContent.trim()) || tituloActual;
+        var tCurrent =
+          (document.getElementById("titulo") && document.getElementById("titulo").textContent.trim()) || currentTitle;
         return {
-          titulo: tActual,
-          texto: LP.t("ayuda.sec." + nombre + ".x"),
-          tip: LP.t("ayuda.sec." + nombre + ".tip"),
-          tourNombre: TOURS[nombre] ? nombre : null,
+          titulo: tCurrent,
+          texto: LP.t("ayuda.sec." + name + ".x"),
+          tip: LP.t("ayuda.sec." + name + ".tip"),
+          tourNombre: TOURS[name] ? name : null,
         };
       },
     });
@@ -511,16 +510,16 @@ LP.guia = (function () {
   }
 
   /** Botón "?" flotante para paneles clave dentro de cualquier pantalla (Dashboard, POS, Entregas, etc.). */
-  function botonPanel(clave, titulo) {
-    return crearBotonContextual({
+  function panelButton(key, title) {
+    return createContextualButton({
       clase: "btn-ayuda-panel",
-      clave: clave,
-      titulo: titulo,
+      clave: key,
+      titulo: title,
       obtener: function () {
         return {
-          titulo: titulo,
-          texto: LP.t("ayuda.panel." + clave + ".x"),
-          tip: LP.t("ayuda.panel." + clave + ".tip"),
+          titulo: title,
+          texto: LP.t("ayuda.panel." + key + ".x"),
+          tip: LP.t("ayuda.panel." + key + ".tip"),
         };
       },
     });
@@ -583,96 +582,96 @@ LP.guia = (function () {
     ],
   };
 
-  var activo = null; // { nombre, paradas, i, capa, foco, tarjeta, previo, alTecla, alMedir }
+  var active = null; // { nombre, paradas, i, capa, foco, tarjeta, previo, alTecla, alMedir }
 
   function visible(e) {
     if (!e || !e.isConnected) return false;
     var r = e.getBoundingClientRect();
     return r.width > 0 && r.height > 0;
   }
-  function buscar(parada) {
-    for (var i = 0; i < parada.sel.length; i++) {
-      var e = document.querySelector(parada.sel[i]);
-      if (visible(e)) return parada.grupo && e.parentElement ? e.parentElement : e;
+  function search(stop) {
+    for (var i = 0; i < stop.sel.length; i++) {
+      var e = document.querySelector(stop.sel[i]);
+      if (visible(e)) return stop.grupo && e.parentElement ? e.parentElement : e;
     }
     return null;
   }
   /** Paradas de la pantalla que tienen un elemento visible en este momento. */
-  function paradasDe(nombre) {
+  function stopsOf(name) {
     var out = [];
-    (TOURS[nombre] || []).forEach(function (p) {
-      var e = buscar(p);
+    (TOURS[name] || []).forEach(function (p) {
+      var e = search(p);
       if (e) out.push({ el: e, k: p.k, parada: p });
     });
     return out;
   }
-  function tieneTour(nombre) {
-    var n = nombre || (typeof document !== "undefined" && document.body.getAttribute("data-pantalla"));
-    return !!(n && TOURS[n] && paradasDe(n).length > 0);
+  function hasTour(name) {
+    var n = name || (typeof document !== "undefined" && document.body.getAttribute("data-pantalla"));
+    return !!(n && TOURS[n] && stopsOf(n).length > 0);
   }
 
-  function marcarVista(nombre) {
-    var v = Object.assign({}, leerPref(CLAVE_VISTA) || {});
-    v[nombre] = true;
-    guardar(CLAVE_VISTA, v);
+  function markView(name) {
+    var v = Object.assign({}, readPref(VIEW_KEY) || {});
+    v[name] = true;
+    save(VIEW_KEY, v);
   }
 
-  function quitarInvitacion() {
+  function removeInvitation() {
     var inv = typeof document !== "undefined" ? document.getElementById("guia-invitacion") : null;
     if (inv && inv.parentNode) inv.parentNode.removeChild(inv);
   }
 
   /** Banner compacto opt-in en la primera visita a una pantalla con recorrido. */
-  function mostrarInvitacion(nombre) {
-    quitarInvitacion();
+  function showInvitation(name) {
+    removeInvitation();
     var cont = document.getElementById("contenido");
-    if (!cont || !paradasDe(nombre).length) return;
-    var tituloSeccion =
+    if (!cont || !stopsOf(name).length) return;
+    var sectionTitle =
       (document.getElementById("titulo") && document.getElementById("titulo").textContent.trim()) || "";
 
-    var caja = el("aside", "guia-invitacion");
-    caja.id = "guia-invitacion";
-    caja.setAttribute("role", "region");
-    caja.setAttribute("aria-label", LP.t("guia.inv.aria"));
+    var box = el("aside", "guia-invitacion");
+    box.id = "guia-invitacion";
+    box.setAttribute("role", "region");
+    box.setAttribute("aria-label", LP.t("guia.inv.aria"));
 
-    var izq = el("div", "guia-inv-izq");
+    var left = el("div", "guia-inv-izq");
     var ic = el("span", "guia-inv-ic");
-    ic.append(iconoAyudaSvg(18));
-    var tx = el("p", "guia-inv-texto", LP.t("guia.inv.texto", { seccion: tituloSeccion }));
-    izq.append(ic, tx);
+    ic.append(helpIconSvg(18));
+    var tx = el("p", "guia-inv-texto", LP.t("guia.inv.texto", { seccion: sectionTitle }));
+    left.append(ic, tx);
 
     var acc = el("div", "guia-inv-acciones");
-    var btnSi = el("button", "btn btn-primario btn-chico", LP.t("guia.tour.iniciar"));
-    btnSi.type = "button";
-    btnSi.setAttribute("data-guia-inv", "iniciar");
-    btnSi.addEventListener("click", function () {
-      quitarInvitacion();
-      tour(nombre);
+    var btnYes = el("button", "btn btn-primario btn-chico", LP.t("guia.tour.iniciar"));
+    btnYes.type = "button";
+    btnYes.setAttribute("data-guia-inv", "iniciar");
+    btnYes.addEventListener("click", function () {
+      removeInvitation();
+      tour(name);
     });
     var btnNo = el("button", "btn btn-chico", LP.t("guia.inv.despues"));
     btnNo.type = "button";
     btnNo.setAttribute("data-guia-inv", "omitir");
     btnNo.addEventListener("click", function () {
-      quitarInvitacion();
-      marcarVista(nombre);
+      removeInvitation();
+      markView(name);
     });
-    acc.append(btnSi, btnNo);
+    acc.append(btnYes, btnNo);
 
-    caja.append(izq, acc);
-    var guiaIni = document.getElementById("guia-inicio");
-    if (guiaIni && guiaIni.parentNode === cont) cont.insertBefore(caja, guiaIni.nextSibling);
-    else cont.insertBefore(caja, cont.firstChild);
+    box.append(left, acc);
+    var guideStart = document.getElementById("guia-inicio");
+    if (guideStart && guideStart.parentNode === cont) cont.insertBefore(box, guideStart.nextSibling);
+    else cont.insertBefore(box, cont.firstChild);
   }
 
-  function cerrar(marcar) {
-    var a = activo;
+  function close(mark) {
+    var a = active;
     if (!a) return;
-    activo = null;
+    active = null;
     document.removeEventListener("keydown", a.alTecla, true);
     window.removeEventListener("resize", a.alMedir);
     window.removeEventListener("scroll", a.alMedir, true);
     if (a.capa.parentNode) a.capa.parentNode.removeChild(a.capa);
-    if (marcar) marcarVista(a.nombre);
+    if (mark) markView(a.nombre);
     if (a.previo && a.previo.isConnected && a.previo.focus) {
       try {
         a.previo.focus({ preventScroll: true });
@@ -683,67 +682,67 @@ LP.guia = (function () {
   }
 
   /** Coloca el foco sobre el elemento y la tarjeta debajo (arriba si no cabe; abajo en teléfonos). */
-  function colocar(a) {
+  function place(a) {
     var p = a.paradas[a.i];
     var r = p.el.getBoundingClientRect();
-    var margen = 6;
+    var margin = 6;
     var f = a.foco.style;
-    f.top = r.top - margen + "px";
-    f.left = r.left - margen + "px";
-    f.width = r.width + margen * 2 + "px";
-    f.height = r.height + margen * 2 + "px";
+    f.top = r.top - margin + "px";
+    f.left = r.left - margin + "px";
+    f.width = r.width + margin * 2 + "px";
+    f.height = r.height + margin * 2 + "px";
 
     var t = a.tarjeta;
     var vw = window.innerWidth,
       vh = window.innerHeight;
-    var estrecha = vw < 600;
-    t.classList.toggle("guia-tarjeta-abajo", estrecha);
-    if (estrecha) {
+    var narrow = vw < 600;
+    t.classList.toggle("guia-tarjeta-abajo", narrow);
+    if (narrow) {
       t.style.top = "";
       t.style.left = "";
       return;
     }
-    var ancho = t.offsetWidth || 320,
-      alto = t.offsetHeight || 180;
-    var debajo = r.bottom + margen + 12;
-    var top = debajo + alto <= vh - 12 ? debajo : r.top - margen - 12 - alto;
-    if (top < 12) top = Math.max(12, vh - alto - 12);
-    var left = Math.min(Math.max(12, r.left), vw - ancho - 12);
+    var width = t.offsetWidth || 320,
+      height = t.offsetHeight || 180;
+    var below = r.bottom + margin + 12;
+    var top = below + height <= vh - 12 ? below : r.top - margin - 12 - height;
+    if (top < 12) top = Math.max(12, vh - height - 12);
+    var left = Math.min(Math.max(12, r.left), vw - width - 12);
     t.style.top = top + "px";
     t.style.left = left + "px";
   }
 
-  function pintarParada(a, entrar) {
+  function paintStop(a, enter) {
     var p = a.paradas[a.i];
     p.el.scrollIntoView({ block: "center" });
     var n = a.paradas.length,
-      ultima = a.i === n - 1;
+      last = a.i === n - 1;
     var t = a.tarjeta;
     t.textContent = "";
     var cont = el("p", "guia-contador", LP.t("guia.tour.contador", { n: a.i + 1, total: n }));
     var h = el("h2", "guia-titulo", LP.t(p.k + ".t"));
     h.id = "guia-titulo";
     var tx = el("p", "guia-texto", LP.t(p.k + ".x"));
-    var pie = el("div", "guia-pie");
-    var saltar = el("button", "btn-texto guia-saltar", LP.t("guia.tour.saltar"));
-    saltar.type = "button";
-    saltar.setAttribute("data-guia", "saltar");
-    var botones = el("div", "guia-botones");
+    var footer = el("div", "guia-pie");
+    var skip = el("button", "btn-texto guia-saltar", LP.t("guia.tour.saltar"));
+    skip.type = "button";
+    skip.setAttribute("data-guia", "saltar");
+    var buttons = el("div", "guia-botones");
     if (a.i > 0) {
-      var atras = el("button", "btn", LP.t("guia.tour.atras"));
-      atras.type = "button";
-      atras.setAttribute("data-guia", "atras");
-      botones.append(atras);
+      var back = el("button", "btn", LP.t("guia.tour.atras"));
+      back.type = "button";
+      back.setAttribute("data-guia", "atras");
+      buttons.append(back);
     }
-    var sig = el("button", "btn btn-primario", LP.t(ultima ? "guia.tour.listo" : "guia.tour.siguiente"));
+    var sig = el("button", "btn btn-primario", LP.t(last ? "guia.tour.listo" : "guia.tour.siguiente"));
     sig.type = "button";
     sig.setAttribute("data-guia", "siguiente");
-    botones.append(sig);
-    pie.append(saltar, botones);
-    t.append(cont, h, tx, pie);
+    buttons.append(sig);
+    footer.append(skip, buttons);
+    t.append(cont, h, tx, footer);
     t.setAttribute("aria-labelledby", "guia-titulo");
-    colocar(a);
-    if (entrar && !sinMovimiento()) {
+    place(a);
+    if (enter && !withoutMotion()) {
       t.classList.remove("guia-entra");
       void t.offsetWidth;
       t.classList.add("guia-entra");
@@ -751,117 +750,117 @@ LP.guia = (function () {
     sig.focus({ preventScroll: true });
   }
 
-  function mover(a, d) {
+  function move(a, d) {
     var i = a.i + d;
     if (i < 0) return;
     if (i >= a.paradas.length) {
-      cerrar(true);
+      close(true);
       return;
     }
     a.i = i;
-    pintarParada(a, true);
+    paintStop(a, true);
   }
 
   /** Inicia el recorrido interactivo de una pantalla (manual o desde invitación). Devuelve true si arrancó. */
-  function tour(nombre, desde) {
-    cerrarPopover(false);
-    quitarInvitacion();
-    cerrar(false);
-    var destino = nombre || (typeof document !== "undefined" && document.body.getAttribute("data-pantalla"));
-    var paradas = paradasDe(destino);
-    if (!paradas.length) return false;
+  function tour(name, since) {
+    closePopover(false);
+    removeInvitation();
+    close(false);
+    var target = name || (typeof document !== "undefined" && document.body.getAttribute("data-pantalla"));
+    var stops = stopsOf(target);
+    if (!stops.length) return false;
 
-    var capa = el("div", "guia-capa" + (sinMovimiento() ? " sin-movimiento" : ""));
-    capa.id = "guia-capa";
-    var foco = el("div", "guia-foco");
-    foco.setAttribute("aria-hidden", "true");
-    var tarjetaEl = el("div", "guia-tarjeta");
-    tarjetaEl.setAttribute("role", "dialog");
-    tarjetaEl.setAttribute("aria-modal", "true");
-    tarjetaEl.tabIndex = -1;
-    capa.append(foco, tarjetaEl);
-    document.body.append(capa);
+    var layer = el("div", "guia-capa" + (withoutMotion() ? " sin-movimiento" : ""));
+    layer.id = "guia-capa";
+    var focus = el("div", "guia-foco");
+    focus.setAttribute("aria-hidden", "true");
+    var cardEl = el("div", "guia-tarjeta");
+    cardEl.setAttribute("role", "dialog");
+    cardEl.setAttribute("aria-modal", "true");
+    cardEl.tabIndex = -1;
+    layer.append(focus, cardEl);
+    document.body.append(layer);
 
     var a = {
-      nombre: destino,
-      paradas: paradas,
-      i: Math.min(desde || 0, paradas.length - 1),
-      capa: capa,
-      foco: foco,
-      tarjeta: tarjetaEl,
+      nombre: target,
+      paradas: stops,
+      i: Math.min(since || 0, stops.length - 1),
+      capa: layer,
+      foco: focus,
+      tarjeta: cardEl,
       previo: document.activeElement,
     };
     a.alMedir = function () {
-      if (activo === a) colocar(a);
+      if (active === a) place(a);
     };
     a.alTecla = function (ev) {
-      if (activo !== a) return;
+      if (active !== a) return;
       if (document.body.classList.contains("con-modal")) return;
       var k = ev.key;
-      if (k === "Escape") cerrar(true);
+      if (k === "Escape") close(true);
       else if (k === "ArrowRight" || (k === "Enter" && !(ev.target.closest && ev.target.closest("[data-guia]"))))
-        mover(a, 1);
-      else if (k === "ArrowLeft") mover(a, -1);
+        move(a, 1);
+      else if (k === "ArrowLeft") move(a, -1);
       else if (k === "Tab") {
-        var foc = Array.prototype.slice.call(tarjetaEl.querySelectorAll("button"));
+        var foc = Array.prototype.slice.call(cardEl.querySelectorAll("button"));
         var pos = foc.indexOf(document.activeElement);
-        var sigue = ev.shiftKey ? (pos <= 0 ? foc.length - 1 : pos - 1) : pos === foc.length - 1 ? 0 : pos + 1;
-        foc[sigue].focus();
+        var next = ev.shiftKey ? (pos <= 0 ? foc.length - 1 : pos - 1) : pos === foc.length - 1 ? 0 : pos + 1;
+        foc[next].focus();
         ev.preventDefault();
         return;
       } else return;
       ev.preventDefault();
       ev.stopPropagation();
     };
-    tarjetaEl.addEventListener("click", function (ev) {
+    cardEl.addEventListener("click", function (ev) {
       var b = ev.target.closest ? ev.target.closest("[data-guia]") : null;
       if (!b) return;
-      var que = b.getAttribute("data-guia");
-      if (que === "saltar") cerrar(true);
-      else mover(a, que === "atras" ? -1 : 1);
+      var what = b.getAttribute("data-guia");
+      if (what === "saltar") close(true);
+      else move(a, what === "atras" ? -1 : 1);
     });
-    activo = a;
+    active = a;
     document.addEventListener("keydown", a.alTecla, true);
     window.addEventListener("resize", a.alMedir);
     window.addEventListener("scroll", a.alMedir, true);
-    pintarParada(a, true);
+    paintStop(a, true);
     return true;
   }
 
   /** Gancho del enrutador (LP.ui mostrar, tras dibujar la pantalla): ofrece invitación discreta la primera vez. */
-  function alMostrar(nombre) {
-    var enCurso = activo && activo.nombre === nombre ? activo.i : -1;
-    cerrarPopover(false);
-    quitarInvitacion();
-    cerrar(false);
-    if (window.LP_SIN_GUIA || !TOURS[nombre]) return;
+  function onShow(name) {
+    var inProgress = active && active.nombre === name ? active.i : -1;
+    closePopover(false);
+    removeInvitation();
+    close(false);
+    if (window.LP_SIN_GUIA || !TOURS[name]) return;
     if (document.body.classList.contains("con-modal")) return;
-    if (enCurso >= 0) {
-      tour(nombre, enCurso);
+    if (inProgress >= 0) {
+      tour(name, inProgress);
       return;
     }
-    if ((leerPref(CLAVE_VISTA) || {})[nombre]) return;
+    if ((readPref(VIEW_KEY) || {})[name]) return;
     if (LP.ui.ruta().args.length) return;
-    mostrarInvitacion(nombre);
+    showInvitation(name);
   }
 
   return {
-    pasos: pasos,
-    resumen: resumen,
-    mostrarTarjeta: mostrarTarjeta,
-    tarjeta: tarjeta,
-    bloqueConfig: bloqueConfig,
-    reiniciarGuias: reiniciarGuias,
-    montarAyudaEncabezado: montarAyudaEncabezado,
-    botonPanel: botonPanel,
+    pasos: steps,
+    resumen: summary,
+    mostrarTarjeta: showCard,
+    tarjeta: card,
+    bloqueConfig: configBlock,
+    reiniciarGuias: restartGuides,
+    montarAyudaEncabezado: mountHeaderHelp,
+    botonPanel: panelButton,
     cerrarPopover: function () {
-      cerrarPopover(false);
+      closePopover(false);
     },
-    tieneTour: tieneTour,
+    tieneTour: hasTour,
     tour: tour,
-    alMostrar: alMostrar,
+    alMostrar: onShow,
     cerrar: function () {
-      cerrar(false);
+      close(false);
     },
   };
 })();

@@ -10,9 +10,9 @@ var fs = require("fs"),
   path = require("path"),
   vm = require("vm");
 var A = require("./ayuda_sync_entidad.js");
-var cola = [];
-function prueba(nombre, fn) {
-  cola.push([nombre, fn]);
+var queue = [];
+function prueba(name, fn) {
+  queue.push([name, fn]);
 }
 
 var ctxU = { Date: Date, Math: Math, Intl: Intl, console: console };
@@ -67,8 +67,8 @@ prueba("Crecimiento: 2×, desde la base, con tope de 5 min", function () {
         return t;
       },
     });
-  var esperado = [40000, 80000, 160000, 300000, 300000, 300000];
-  esperado.forEach(function (ms, i) {
+  var expected = [40000, 80000, 160000, 300000, 300000, 300000];
+  expected.forEach(function (ms, i) {
     assert.equal(r.fallo({ status: 504 }), ms, "fallo " + (i + 1));
   });
   assert.equal(r.fallos(), 6);
@@ -160,8 +160,8 @@ prueba("Retry-After: segundos, fecha HTTP y objeto Headers; manda si es mayor, c
     }),
     9000
   );
-  var fecha = new Date(Date.now() + 90000).toUTCString(),
-    ms = U.esperaIndicada({ retryAfter: fecha });
+  var date = new Date(Date.now() + 90000).toUTCString(),
+    ms = U.esperaIndicada({ retryAfter: date });
   assert.ok(ms > 85000 && ms <= 90000, "fecha HTTP: " + ms);
   assert.equal(U.esperaIndicada({}), 0);
   assert.equal(U.esperaIndicada({ retryAfter: "abc" }), 0);
@@ -184,10 +184,10 @@ prueba("Retry-After: segundos, fecha HTTP y objeto Headers; manda si es mayor, c
 var P1 = A.P1,
   V1 = A.V1,
   C1 = A.C1,
-  EMP = A.EMP;
-function servidor() {
+  COMPANY = A.EMP;
+function server() {
   var s = { llamadas: [], falla: null, ventas: 0 };
-  var filas = [
+  var rows = [
     {
       entidad: "productos",
       id: P1,
@@ -223,13 +223,13 @@ function servidor() {
   ];
   s.cliente = function () {
     return {
-      rpc: function (nombre, args) {
+      rpc: function (name, args) {
         return {
           abortSignal: async function () {
-            s.llamadas.push(nombre);
-            if (nombre === "routero_cambios_desde")
+            s.llamadas.push(name);
+            if (name === "routero_cambios_desde")
               return {
-                data: { estado: "ok", revision: 3, hay_mas: false, cambios: args.p_revision >= 3 ? [] : filas },
+                data: { estado: "ok", revision: 3, hay_mas: false, cambios: args.p_revision >= 3 ? [] : rows },
               };
             if (s.falla) return Object.assign({ data: null }, s.falla);
             s.ventas++;
@@ -253,10 +253,10 @@ function servidor() {
   };
   return s;
 }
-function reloj(m) {
+function clock(m) {
   // reloj falso dentro del contexto aislado (el helper lee Date.now() en cada consulta)
   var Real = m.ctx.Date,
-    ahora = Date.now(),
+    now = Date.now(),
     F = function () {
       return new (Function.prototype.bind.apply(Real, [null].concat([].slice.call(arguments))))();
     };
@@ -264,21 +264,21 @@ function reloj(m) {
   F.UTC = Real.UTC;
   F.parse = Real.parse;
   F.now = function () {
-    return ahora;
+    return now;
   };
   m.ctx.Date = F;
   return {
     avanzar: function (ms) {
-      ahora += ms;
+      now += ms;
     },
   };
 }
-async function conVenta(falla) {
-  var m = await A.arrancar(A.nuevoMundo({ srv: servidor(), sinCompacto: true }));
+async function conVenta(fails) {
+  var m = await A.arrancar(A.nuevoMundo({ srv: server(), sinCompacto: true }));
   await m.S.sincronizar();
   await A.reposo(m);
-  var rel = reloj(m);
-  m.srv.falla = falla;
+  var rel = clock(m);
+  m.srv.falla = fails;
   A.ventaDe(m, 1, { pago: { metodo: "Efectivo", recibido: 100 } });
   await A.asentar(m);
   await A.reposo(m);
@@ -334,16 +334,16 @@ CASOS.forEach(function (c) {
 prueba("Fallos repetidos: la espera crece y la operación sigue pendiente; el primer éxito reinicia", async function () {
   var x = await conVenta(CASOS[0][1]),
     m = x.m,
-    llamadas = [];
+    calls = [];
   for (var i = 0; i < 4; i++) {
     x.rel.avanzar(400000);
     var n = m.srv.llamadas.length;
     await m.S.sincronizar();
     await A.reposo(m);
-    llamadas.push(m.srv.llamadas.length - n);
+    calls.push(m.srv.llamadas.length - n);
     assert.equal(A.ops(m)[0].estado, "pendiente");
   }
-  llamadas.forEach(function (k) {
+  calls.forEach(function (k) {
     assert.ok(k >= 1 && k <= 2, "un ciclo por vez: " + k);
   });
   m.srv.falla = null;
@@ -365,7 +365,7 @@ prueba("Un rechazo definitivo (22023) sigue siendo rechazo y NO frena los ciclos
   assert.ok(m.srv.llamadas.length > n, "se sigue sincronizando (lectura de cambios)");
 });
 prueba("Un ciclo en marcha no se duplica: dos disparos seguidos comparten la misma ejecución", async function () {
-  var m = await A.arrancar(A.nuevoMundo({ srv: servidor(), sinCompacto: true }));
+  var m = await A.arrancar(A.nuevoMundo({ srv: server(), sinCompacto: true }));
   await m.S.sincronizar();
   await A.reposo(m);
   var p1 = m.S.sincronizar(),
@@ -376,17 +376,17 @@ prueba("Un ciclo en marcha no se duplica: dos disparos seguidos comparten la mis
 
 (async function () {
   var ok = 0,
-    mal = 0;
-  for (var i = 0; i < cola.length; i++) {
+    bad = 0;
+  for (var i = 0; i < queue.length; i++) {
     try {
-      await cola[i][1]();
-      console.log("✓ " + cola[i][0]);
+      await queue[i][1]();
+      console.log("✓ " + queue[i][0]);
       ok++;
     } catch (e) {
-      console.log("✗ " + cola[i][0] + "\n   → " + (e && e.stack ? e.stack.split("\n").slice(0, 4).join("\n   ") : e));
-      mal++;
+      console.log("✗ " + queue[i][0] + "\n   → " + (e && e.stack ? e.stack.split("\n").slice(0, 4).join("\n   ") : e));
+      bad++;
     }
   }
-  console.log(ok + " ✓   " + mal + " ✗");
-  process.exit(mal ? 1 : 0);
+  console.log(ok + " ✓   " + bad + " ✗");
+  process.exit(bad ? 1 : 0);
 })();

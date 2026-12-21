@@ -8,20 +8,17 @@ import { completar } from "./envoltura.ts";
 import type { Datos, PaginaDef } from "./tipos.ts";
 
 /** The complete page as the site publishes it (before minifying). */
-export function renderizarPagina(datos: Datos, pagina: PaginaDef): string {
-  return completar(renderToStaticMarkup(<Documento ctx={datos} pagina={pagina} />));
+export function renderizarPagina(data: Datos, page: PaginaDef): string {
+  return completar(renderToStaticMarkup(<Documento ctx={data} pagina={page} />));
 }
 
 /** Folder (inside Next's own, ignored by git) where getStaticProps leaves each page's reference. */
-export function carpetaReferencia(raiz: string): string {
-  return path.join(raiz, ".next", "referencia");
+export function carpetaReferencia(root: string): string {
+  return path.join(root, ".next", "referencia");
 }
 
-export function escribirReferencia(datos: Datos, pagina: PaginaDef): void {
-  const archivo = path.join(
-    carpetaReferencia(process.env.VENTA_RAIZ || process.cwd()),
-    pagina.url.slice(1) + "index.html"
-  );
-  fs.mkdirSync(path.dirname(archivo), { recursive: true });
-  fs.writeFileSync(archivo, renderizarPagina(datos, pagina));
+export function escribirReferencia(data: Datos, page: PaginaDef): void {
+  const file = path.join(carpetaReferencia(process.env.VENTA_RAIZ || process.cwd()), page.url.slice(1) + "index.html");
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, renderizarPagina(data, page));
 }

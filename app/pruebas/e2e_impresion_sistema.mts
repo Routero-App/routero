@@ -25,7 +25,7 @@ const LOGO = "data:image/png;base64," + pngBytes(40, 20).toString("base64");
 // The logo lives in private Storage as a reference; the receipt reads the session's in-memory copy (08-fotos-storage.js,
 // download covered by e2e_logo.mts). Here the cache is warmed with a stub so the print proves the image reaches the paper.
 const LOGO_REF = `storage:${EMPRESA}/logo/c0000000-0000-4000-8000-000000000001.png`;
-const CALENTAR_LOGO = ([ref, logo]: [string, string]): void => {
+const WARM_UP_LOGO = ([ref, logo]: [string, string]): void => {
   const c = LP.datos.config();
   c.marca.logo = ref;
   c.marca.logoEnRecibo = true;
@@ -33,7 +33,7 @@ const CALENTAR_LOGO = ([ref, logo]: [string, string]): void => {
   LP.fotosStorage.logoEnMemoria = (r: string) => (r === ref ? logo : "");
 };
 
-const CAP_FALSO = `
+const FAKE_CAPTCHA = `
 window.__nativo = [];
 window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', isPluginAvailable: n => n === 'Printer',
   Plugins: { Printer: {
@@ -46,32 +46,32 @@ window.print = () => { window.__nativo.push({ via: 'window.print' }); };
 `;
 
 async function main(): Promise<void> {
-  const armado = asegurarSitio();
+  const built = asegurarSitio();
   try {
-    await correr();
+    await run();
   } finally {
-    if (armado) {
+    if (built) {
       reconstruirLocal();
     }
   }
 }
 
-async function correr(): Promise<void> {
+async function run(): Promise<void> {
   assert.deepEqual(
     cabecerasPublicadas(SITIO),
     cabecerasFuente(),
     "dist/sitio/_headers does not match herramientas/cabeceras.js"
   );
-  const { url, cerrar } = await servidor(SITIO);
+  const { url, cerrar: close } = await servidor(SITIO);
   let n = 0;
-  const paso = (t: string): void => {
+  const step = (t: string): void => {
     n++;
     console.log("  " + String(n).padStart(2) + ". " + t);
   };
   try {
     const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
     try {
-      const falso = new L.Falso({}, {});
+      const fake = new L.Falso({}, {});
       const ctx = await nav.newContext({ viewport: { width: 1194, height: 834 } });
       await ctx.addInitScript("window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true;" + ESCUCHA);
       const supabase = async (route: Route, req: Request): Promise<void> => {
@@ -82,11 +82,11 @@ async function correr(): Promise<void> {
         if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: L.CORS });
         if (ruta.endsWith("/rpc/routero_legal_estado") || ruta.endsWith("/rpc/routero_legal_aceptar")) {
           // published legal documents: simulated status and acceptance evidence
-          const correo = falso.correo_de(req.headers()) as string;
-          const cuerpo = JSON.parse(req.postData() || "{}");
+          const email = fake.correo_de(req.headers()) as string;
+          const body = JSON.parse(req.postData() || "{}");
           const r = ruta.endsWith("estado")
-            ? { usuario_id: L.uid(correo), habilitado: false, vigente: true }
-            : { id: cuerpo.p_evento, fecha_servidor: "2026-11-25T20:00:00Z", registrado: true };
+            ? { usuario_id: L.uid(email), habilitado: false, vigente: true }
+            : { id: body.p_evento, fecha_servidor: "2026-11-25T20:00:00Z", registrado: true };
           return route.fulfill({
             status: 200,
             headers: { ...L.CORS, "content-type": "application/json" },
@@ -94,14 +94,14 @@ async function correr(): Promise<void> {
           });
         }
         if (ruta.endsWith("/rpc/routero_crear_empresa")) {
-          const correo = falso.correo_de(req.headers()) as string;
-          const nombre = JSON.parse(req.postData() as string).p_nombre.trim();
-          falso.llamadas.push(["POST", ruta, { p_nombre: nombre }, req.url()]);
-          (falso.membresias[correo] ??= []).push({
+          const email = fake.correo_de(req.headers()) as string;
+          const name = JSON.parse(req.postData() as string).p_nombre.trim();
+          fake.llamadas.push(["POST", ruta, { p_nombre: name }, req.url()]);
+          (fake.membresias[email] ??= []).push({
             empresa_id: EMPRESA,
-            empresa: nombre,
+            empresa: name,
             rol: "dueno",
-            marca: { nombre },
+            marca: { nombre: name },
           });
           return route.fulfill({
             status: 200,
@@ -109,26 +109,26 @@ async function correr(): Promise<void> {
             body: JSON.stringify({ empresa_id: EMPRESA, rol: "dueno" }),
           });
         }
-        return falso.manejar(route, req);
+        return fake.manejar(route, req);
       };
       await ctx.route(new RegExp("^https://" + L.escapar(L.HOST) + "/"), supabase);
       await ctx.routeWebSocket(new RegExp("^wss://" + L.escapar(L.HOST) + "/"), () => {});
-      const externas: string[] = [];
+      const external: string[] = [];
       await ctx.route(new RegExp("^https?://(?!127\\.0\\.0\\.1|" + L.escapar(L.HOST) + ")"), async (route, req) => {
-        externas.push(req.url());
+        external.push(req.url());
         await route.abort();
       });
-      const consola: string[] = [];
-      const escuchar = (p: Page): void => {
+      const consoleLines: string[] = [];
+      const listen = (p: Page): void => {
         p.on("console", (m) => {
           if ((m.type() === "error" || m.type() === "warning") && !m.text().includes("Failed to load resource"))
-            consola.push(m.text());
+            consoleLines.push(m.text());
         });
-        p.on("pageerror", (e) => consola.push("pageerror: " + e.message));
+        p.on("pageerror", (e) => consoleLines.push("pageerror: " + e.message));
       };
       let pg = await ctx.newPage();
-      escuchar(pg);
-      const ir = (p: Page, l: string): Promise<void> =>
+      listen(pg);
+      const go = (p: Page, l: string): Promise<void> =>
         p.evaluate((h) => {
           location.hash = h;
         }, l);
@@ -140,21 +140,21 @@ async function correr(): Promise<void> {
       await pg.fill("#lg-empresa", "Print Test Bakery");
       await pg.fill("#lg-correo", "print@x.com");
       await pg.fill("#lg-clave", "clave1234");
-      const casillas = pg.locator(".legal-casillas input[type=checkbox]"); // the sign-up now asks for both legal checkboxes (Terms, Privacy)
-      for (let i = 0; i < (await casillas.count()); i++) await casillas.nth(i).check();
+      const checkboxes = pg.locator(".legal-casillas input[type=checkbox]"); // the sign-up now asks for both legal checkboxes (Terms, Privacy)
+      for (let i = 0; i < (await checkboxes.count()); i++) await checkboxes.nth(i).check();
       await pg.click("#lg-crear-ok");
       await pg.waitForSelector("body.listo");
       await pg.waitForSelector("#nav-lateral .nav-item");
-      paso("Published site with strict CSP: company created (fake Supabase)");
+      step("Published site with strict CSP: company created (fake Supabase)");
 
       // ---- 1) settings: per-device method + paper ----
-      const antes: string = await pg.evaluate(() => JSON.stringify(LP.datos.config().impresion));
+      const before: string = await pg.evaluate(() => JSON.stringify(LP.datos.config().impresion));
       assert.equal(
         await pg.evaluate(() => LP.impresionSistema.metodo(LP.datos.config())),
         "passprnt",
         "default must stay Star PassPRNT"
       );
-      await ir(pg, "#/config/impresora");
+      await go(pg, "#/config/impresora");
       await pg.waitForSelector("#sec-impresora input[name=ci-metodo][value=sistema]");
       assert.ok(await pg.locator("#sec-impresora input[name=ci-metodo][value=passprnt]").isChecked());
       await pg.locator("#sec-impresora input[name=ci-metodo][value=sistema]").check();
@@ -163,32 +163,32 @@ async function correr(): Promise<void> {
       await pg.waitForTimeout(300);
       const pref = await pg.evaluate(() => LP.prefs.leer("impresion"));
       assert.deepEqual(pref, { metodo: "sistema", papel: "58" });
-      const guardada = falso.llamadas.filter((c) => c[1].endsWith("routero_guardar_preferencia")).at(-1)![2];
+      const saved = fake.llamadas.filter((c) => c[1].endsWith("routero_guardar_preferencia")).at(-1)![2];
       assert.deepEqual(
-        guardada,
+        saved,
         { p_clave: "impresion", p_valor: { metodo: "sistema", papel: "58" } },
         "sent to the server"
       );
       assert.equal(await pg.evaluate(() => localStorage.length), 0, "nothing in localStorage");
       assert.equal(
         JSON.parse(await pg.evaluate(() => JSON.stringify(LP.datos.config().impresion))).metodo,
-        JSON.parse(antes).metodo,
+        JSON.parse(before).metodo,
         "the method must not be written into the company config"
       );
       await pg.reload();
       await pg.waitForSelector("body.listo");
-      await ir(pg, "#/config/impresora");
+      await go(pg, "#/config/impresora");
       await pg.waitForSelector("#sec-impresora input[name=ci-metodo][value=sistema]");
       assert.ok(
         (await pg.locator("#sec-impresora input[name=ci-metodo][value=sistema]").isChecked()) &&
           (await pg.locator("#ci-papel-sis [data-ps='58']").getAttribute("class"))!.includes("activo")
       );
-      paso(
+      step(
         "Settings → Printer: 'System printer' + 58 mm saved as the person's preference (server), company config untouched, kept after reload"
       );
 
       // ---- 2) sale with the company logo ----
-      await pg.evaluate(CALENTAR_LOGO, [LOGO_REF, LOGO] as [string, string]);
+      await pg.evaluate(WARM_UP_LOGO, [LOGO_REF, LOGO] as [string, string]);
       await pg.evaluate(() =>
         LP.datos.guardarProducto({
           nombre: "Sourdough loaf",
@@ -209,7 +209,7 @@ async function correr(): Promise<void> {
           ],
         })
       );
-      await ir(pg, "#/pos");
+      await go(pg, "#/pos");
       await pg.waitForSelector("#pos-q");
       await pg.fill("#pos-q", "sourdough");
       await pg.waitForSelector(".renglon-var");
@@ -221,12 +221,12 @@ async function correr(): Promise<void> {
       await pg.fill("#pos-recibido", "20.00");
       await pg.click("#pos-cobrar");
       await pg.waitForSelector(".modal #vp-papel");
-      let botones: unknown = await pg
+      let buttons: unknown = await pg
         .locator(".modal [data-papel]")
         .evaluateAll((bs) =>
           bs.map((b) => [b.getAttribute("data-papel"), b.textContent, b.classList.contains("activo")])
         );
-      assert.deepEqual(botones, [
+      assert.deepEqual(buttons, [
         ["58", "58 mm", true],
         ["80", "80 mm", false],
         ["carta", "Letter", false],
@@ -241,7 +241,7 @@ async function correr(): Promise<void> {
       });
       await pg.waitForFunction(() => !document.getElementById("splash"), undefined, { timeout: 9000 });
       await pg.screenshot({ path: path.join(CAP, "impresion-sistema.png") });
-      paso(
+      step(
         "Receipt preview for the system printer: 58 mm / 80 mm / Letter, 32 columns, company logo shown (screenshot impresion-sistema.png)"
       );
 
@@ -253,7 +253,7 @@ async function correr(): Promise<void> {
           const c = document.getElementById("lp-impresion-sistema"),
             r = c && c.querySelector("[data-cols]"),
             img = c && c.querySelector("img");
-          const est = document.getElementById("lp-impresion-sistema-estilo");
+          const state = document.getElementById("lp-impresion-sistema-estilo");
           w.__prints.push({
             presente: !!c,
             texto: c ? c.textContent : "",
@@ -261,7 +261,7 @@ async function correr(): Promise<void> {
             papel: r && r.getAttribute("data-papel"),
             logo: !!(img && img.src.startsWith("data:image/png") && img.complete && img.naturalWidth > 0),
             scripts: c ? c.querySelectorAll("script").length : -1,
-            estilo: est ? est.textContent : "",
+            estilo: state ? state.textContent : "",
           });
         };
       });
@@ -276,7 +276,7 @@ async function correr(): Promise<void> {
       assert.ok(r.logo, "company logo missing from the printed receipt");
       assert.ok(r.estilo.includes("@page{size:58mm auto;margin:0}"), r.estilo.slice(0, 200));
       await pg.emulateMedia({ media: "print" });
-      const vista = await pg.evaluate(() => {
+      const view = await pg.evaluate(() => {
         const c = document.getElementById("lp-impresion-sistema")!,
           r = c.querySelector("[data-cols]")!;
         const app = [...document.body.children].filter(
@@ -290,8 +290,8 @@ async function correr(): Promise<void> {
         };
       });
       await pg.emulateMedia({ media: "screen" });
-      assert.ok(vista.visible === "visible" && vista.display === "block" && !vista.otros.length, JSON.stringify(vista));
-      assert.ok(Math.abs(parseFloat(vista.zoom) - (58 * 96) / 25.4 / 384) < 0.01, JSON.stringify(vista));
+      assert.ok(view.visible === "visible" && view.display === "block" && !view.otros.length, JSON.stringify(view));
+      assert.ok(Math.abs(parseFloat(view.zoom) - (58 * 96) / 25.4 / 384) < 0.01, JSON.stringify(view));
       assert.equal(
         await pg.evaluate(() => getComputedStyle(document.getElementById("lp-impresion-sistema")!).visibility),
         "hidden",
@@ -305,7 +305,7 @@ async function correr(): Promise<void> {
         ),
         "afterprint must remove the receipt"
       );
-      paso(
+      step(
         "Print (58 mm): window.print() with the receipt in the page (content, logo, 32 columns, no script); print media shows only the receipt at 58 mm; afterprint cleans up"
       );
 
@@ -320,14 +320,14 @@ async function correr(): Promise<void> {
       );
       await pg.evaluate(() => window.dispatchEvent(new Event("afterprint")));
       await pg.locator(".modal .modal-x").last().click();
-      paso("Print (Letter): US Letter page, 60 columns, logo included");
+      step("Print (Letter): US Letter page, 60 columns, logo included");
 
       let viol: string[] = await pg.evaluate(() => (window as any).__csp.slice());
       await pg.close();
 
       // A new tab starts from nothing (session in sessionStorage, data read from the server; this fake server does not store sales):
       // it signs in again and makes the same sale in its own memory.
-      const abrirYVender = async (p: Page): Promise<string> => {
+      const openAndSell = async (p: Page): Promise<string> => {
         await p.goto(url);
         await p.waitForSelector("#lg-correo", { timeout: 15000 });
         await p.fill("#lg-correo", "print@x.com");
@@ -376,16 +376,16 @@ async function correr(): Promise<void> {
 
       // ---- 4) native app: fake Capacitor + printer plugin ----
       const pn = await ctx.newPage();
-      escuchar(pn);
-      await pn.addInitScript(CAP_FALSO);
-      let venta: string;
+      listen(pn);
+      await pn.addInitScript(FAKE_CAPTCHA);
+      let sale: string;
       try {
-        venta = await abrirYVender(pn);
+        sale = await openAndSell(pn);
       } catch {
         throw new assert.AssertionError({
           message:
             "native page did not start: " +
-            JSON.stringify(consola.slice(-5)) +
+            JSON.stringify(consoleLines.slice(-5)) +
             " | " +
             JSON.stringify(
               await pn.evaluate(() => [document.body.className, location.href, document.body.innerText.slice(0, 300)])
@@ -393,7 +393,7 @@ async function correr(): Promise<void> {
         });
       }
       assert.ok(await pn.evaluate(() => LP.nativo.activo && !!LP.impresionSistema.pluginNativo()));
-      await pn.evaluate((id) => LP.impresion.vistaPrevia({ tipo: "venta", id }), venta);
+      await pn.evaluate((id) => LP.impresion.vistaPrevia({ tipo: "venta", id }), sale);
       await pn.waitForSelector(".modal #vp-papel");
       await pn.locator("#vp-imprimir").click();
       await pn.waitForFunction(
@@ -412,14 +412,14 @@ async function correr(): Promise<void> {
       );
       viol = viol.concat(await pn.evaluate(() => (window as any).__csp.slice()));
       await pn.close();
-      paso(
+      step(
         "Native app: Printer.printWebView (AirPrint / Android print) prints the injected receipt; no window.print; removed afterwards"
       );
 
       // ---- 5) Star PassPRNT unchanged ----
       pg = await ctx.newPage();
-      escuchar(pg);
-      venta = await abrirYVender(pg);
+      listen(pg);
+      sale = await openAndSell(pg);
       await pg.evaluate(() => LP.impresionSistema.guardar({ metodo: "passprnt" }));
       await pg.evaluate(() => {
         const w = window as any;
@@ -429,15 +429,15 @@ async function correr(): Promise<void> {
           return { ok: true, metodo: "passprnt", copias: 1 };
         };
       });
-      await pg.evaluate((id) => LP.impresion.vistaPrevia({ tipo: "venta", id }), venta);
+      await pg.evaluate((id) => LP.impresion.vistaPrevia({ tipo: "venta", id }), sale);
       await pg.waitForSelector(".modal #vp-papel");
-      botones = await pg
+      buttons = await pg
         .locator(".modal [data-papel]")
         .evaluateAll((bs) => bs.map((b) => b.getAttribute("data-papel")));
       assert.ok(
-        JSON.stringify(botones) === JSON.stringify(["3", "4"]) &&
+        JSON.stringify(buttons) === JSON.stringify(["3", "4"]) &&
           (await pg.locator("#vp-info").innerText()).includes("Star PassPRNT"),
-        JSON.stringify(botones)
+        JSON.stringify(buttons)
       );
       await pg.locator("#vp-imprimir").click();
       await pg.waitForTimeout(300);
@@ -448,18 +448,18 @@ async function correr(): Promise<void> {
       );
       assert.ok(!(await pg.evaluate(() => !!document.getElementById("lp-impresion-sistema"))));
       await pg.locator(".modal .modal-x").last().click();
-      paso("Star PassPRNT chosen again: 3″ / 4″ preview and the PassPRNT print path (no system print)");
+      step("Star PassPRNT chosen again: 3″ / 4″ preview and the PassPRNT print path (no system print)");
 
       viol = viol.concat(await pg.evaluate(() => (window as any).__csp.slice()));
       assert.ok(!viol.length, "CSP violations: " + JSON.stringify(viol.slice(0, 5)));
-      assert.ok(!consola.length, "console errors: " + JSON.stringify(consola.slice(0, 5)));
-      assert.ok(!externas.length, "requests to other servers: " + JSON.stringify(externas.slice(0, 5)));
-      paso("0 CSP violations, 0 console errors, 0 requests to other servers");
+      assert.ok(!consoleLines.length, "console errors: " + JSON.stringify(consoleLines.slice(0, 5)));
+      assert.ok(!external.length, "requests to other servers: " + JSON.stringify(external.slice(0, 5)));
+      step("0 CSP violations, 0 console errors, 0 requests to other servers");
     } finally {
       await nav.close();
     }
   } finally {
-    await cerrar();
+    await close();
   }
   console.log("\nTODO EN VERDE");
 }

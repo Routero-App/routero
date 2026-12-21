@@ -15,7 +15,7 @@ LP.personalizarUI = (function () {
     D = null,
     esc = U.esc;
 
-  var APARTADOS = LP.i18n.vivo(function () {
+  var SECTIONS = LP.i18n.vivo(function () {
     return [
       ["vocabulario", LP.t("pz.1")],
       ["modulos", LP.t("pz.2")],
@@ -24,7 +24,7 @@ LP.personalizarUI = (function () {
       ["aspecto", LP.t("pz.4")],
     ];
   });
-  var AYUDA_VOC = LP.i18n.vivo(function () {
+  var VOCABULARY_HELP = LP.i18n.vivo(function () {
     return {
       cliente: LP.t("pz.5"),
       vehiculo: LP.t("pz.6"),
@@ -36,7 +36,7 @@ LP.personalizarUI = (function () {
       ruta: LP.t("pz.c"),
     };
   });
-  var ORDEN_TEXTOS = LP.i18n.vivo(function () {
+  var TEXT_ORDER = LP.i18n.vivo(function () {
     return {
       categoria: LP.t("lista.1"),
       az: LP.t("lista.2"),
@@ -49,18 +49,18 @@ LP.personalizarUI = (function () {
     };
   });
 
-  function opciones(lista, actual) {
-    return lista
+  function options(list, current) {
+    return list
       .map(function (x) {
         return (
-          '<option value="' + esc(x[0]) + '"' + (x[0] === actual ? " selected" : "") + ">" + esc(x[1]) + "</option>"
+          '<option value="' + esc(x[0]) + '"' + (x[0] === current ? " selected" : "") + ">" + esc(x[1]) + "</option>"
         );
       })
       .join("");
   }
 
   /** Pinta el editor en `el` (la tarjeta #sec-personalizar de Configuración). */
-  function pintar(el) {
+  function paint(el) {
     D = LP.datos;
     var cfg = D.config();
     if (!LP.permisos.puede("config:empresa")) {
@@ -77,22 +77,22 @@ LP.personalizarUI = (function () {
       m = cfg.marca || {};
     if (!(cfg.personalizacion && cfg.personalizacion.vistas && cfg.personalizacion.vistas.ruta))
       b.vistas.ruta = P.vistaRuta(); // la de antes (config.vistas.ruta) se ve y se conserva al guardar
-    var modoToque = P.modoToque(); // POS: what tapping a product does ("nuevo" | "tradicional"); lives in config.modoToquePos
-    var logoRecibo = !!m.logoEnRecibo,
-      hayLogo = !!(LP.fotosStorage && LP.fotosStorage.esReferenciaLogo(m.logo)),
-      apartado = "vocabulario";
+    var tapMode = P.modoToque(); // POS: what tapping a product does ("nuevo" | "tradicional"); lives in config.modoToquePos
+    var receiptLogo = !!m.logoEnRecibo,
+      hasLogo = !!(LP.fotosStorage && LP.fotosStorage.esReferenciaLogo(m.logo)),
+      section = "vocabulario";
     // inicio: lista completa en orden (las ocultas al final, en su orden de fábrica) + cuáles se ven
-    var visibles = b.vistas.inicio.slice(),
-      todasTarjetas = visibles.concat(
+    var visible = b.vistas.inicio.slice(),
+      allCards = visible.concat(
         P.TARJETAS.map(function (t) {
           return t[0];
         }).filter(function (id) {
-          return visibles.indexOf(id) < 0;
+          return visible.indexOf(id) < 0;
         })
       );
-    var nombreTarjeta = {};
+    var cardName = {};
     P.TARJETAS.forEach(function (t) {
-      nombreTarjeta[t[0]] = t[1];
+      cardName[t[0]] = t[1];
     });
 
     function vocHtml() {
@@ -114,11 +114,11 @@ LP.personalizarUI = (function () {
             e = b.vocabulario[k];
           return (
             '<div class="pers-voc"><span title="' +
-            esc(AYUDA_VOC[k] || "") +
+            esc(VOCABULARY_HELP[k] || "") +
             '">' +
             esc(x[1]) +
             '<span class="sub" style="display:block">' +
-            esc(AYUDA_VOC[k] || "") +
+            esc(VOCABULARY_HELP[k] || "") +
             "</span></span>" +
             '<div class="campo"><input id="pz-voc-' +
             k +
@@ -204,7 +204,7 @@ LP.personalizarUI = (function () {
         "</div>"
       );
     }
-    function vistasHtml() {
+    function viewsHtml() {
       var v = b.vistas.pos;
       return (
         "<h4>" +
@@ -212,14 +212,14 @@ LP.personalizarUI = (function () {
         '</h4><div class="rejilla r2 mt-s"><div class="campo"><label for="pz-pos-vista">' +
         LP.t("pz.q") +
         '</label><select id="pz-pos-vista">' +
-        opciones(P.VISTAS_POS, v.vista) +
+        options(P.VISTAS_POS, v.vista) +
         "</select></div>" +
         '<div class="campo"><label for="pz-pos-orden">' +
         LP.t("pz.r") +
         '</label><select id="pz-pos-orden">' +
-        opciones(
+        options(
           P.ORDENES_POS.map(function (o) {
-            return [o, ORDEN_TEXTOS[o] || o];
+            return [o, TEXT_ORDER[o] || o];
           }),
           v.orden
         ) +
@@ -238,7 +238,7 @@ LP.personalizarUI = (function () {
               '" data-toque="' +
               x[0] +
               '"' +
-              (modoToque === x[0] ? " checked" : "") +
+              (tapMode === x[0] ? " checked" : "") +
               "><span><b>" +
               esc(x[1]) +
               '</b><span class="sub">' +
@@ -270,17 +270,17 @@ LP.personalizarUI = (function () {
           })
           .join("") +
         "</div>" +
-        rutaHtml() +
+        routeHtml() +
         '<h4 class="mt">' +
         LP.t("app.1") +
         '</h4><p class="sub">' +
         LP.t("pz.w") +
         '</p><div class="lista-filas pers-tarjetas" id="pz-inicio">' +
-        tarjetasHtml() +
+        cardsHtml() +
         "</div>"
       );
     }
-    function rutaHtml() {
+    function routeHtml() {
       if (!b.modulos.entregas) return ""; // sin el módulo Entregas no hay vista del chofer
       var r = b.vistas.ruta;
       return (
@@ -294,7 +294,7 @@ LP.personalizarUI = (function () {
         '<div class="rejilla r2 mt-s"><div class="campo"><label for="pz-ruta-modo">' +
         LP.t("pz.y") +
         '</label><select id="pz-ruta-modo">' +
-        opciones(P.MODOS_RUTA, r.modo) +
+        options(P.MODOS_RUTA, r.modo) +
         "</select></div></div>" +
         '<div class="pila mt-s">' +
         P.CAMPOS_RUTA.map(function (x) {
@@ -313,8 +313,8 @@ LP.personalizarUI = (function () {
         "</div>"
       );
     }
-    function tarjetasHtml() {
-      return todasTarjetas
+    function cardsHtml() {
+      return allCards
         .map(function (id, i) {
           return (
             '<div class="fila-lista" data-t="' +
@@ -322,14 +322,14 @@ LP.personalizarUI = (function () {
             '"><label class="casilla crece"><input type="checkbox" data-tv="' +
             esc(id) +
             '"' +
-            (visibles.indexOf(id) >= 0 ? " checked" : "") +
+            (visible.indexOf(id) >= 0 ? " checked" : "") +
             "> " +
-            esc(nombreTarjeta[id]) +
+            esc(cardName[id]) +
             "</label>" +
             '<button type="button" class="btn-icono" data-sube="' +
             i +
             '" aria-label="' +
-            esc(LP.t("pz.sub", { x: nombreTarjeta[id] })) +
+            esc(LP.t("pz.sub", { x: cardName[id] })) +
             '"' +
             (i === 0 ? " disabled" : "") +
             ">" +
@@ -338,9 +338,9 @@ LP.personalizarUI = (function () {
             '<button type="button" class="btn-icono" data-baja="' +
             i +
             '" aria-label="' +
-            esc(LP.t("pz.baj", { x: nombreTarjeta[id] })) +
+            esc(LP.t("pz.baj", { x: cardName[id] })) +
             '"' +
-            (i === todasTarjetas.length - 1 ? " disabled" : "") +
+            (i === allCards.length - 1 ? " disabled" : "") +
             ">" +
             ui.IC.abajo +
             "</button></div>"
@@ -367,12 +367,12 @@ LP.personalizarUI = (function () {
           );
         }).join("") +
         '<label class="casilla"><input type="checkbox" id="pz-rec-logo" data-logo' +
-        (logoRecibo && hayLogo ? " checked" : "") +
-        (hayLogo ? "" : " disabled") +
+        (receiptLogo && hasLogo ? " checked" : "") +
+        (hasLogo ? "" : " disabled") +
         "> " +
         LP.t("pz.10") +
         "</label></div>" +
-        (hayLogo
+        (hasLogo
           ? ""
           : '<p class="sub mt-s">' + LP.t("pz.11") + ' <a href="#/config/empresa">' + LP.t("cfg.1") + "</a>.</p>")
       );
@@ -382,12 +382,12 @@ LP.personalizarUI = (function () {
         '<div class="rejilla r2"><div class="campo"><label for="pz-tema">' +
         LP.t("pz.12") +
         '</label><select id="pz-tema">' +
-        opciones(P.TEMAS, b.aspecto.tema) +
+        options(P.TEMAS, b.aspecto.tema) +
         "</select></div>" +
         '<div class="campo"><label for="pz-fuente">' +
         LP.t("pz.13") +
         '</label><select id="pz-fuente">' +
-        opciones(P.FUENTES, b.aspecto.fuente) +
+        options(P.FUENTES, b.aspecto.fuente) +
         "</select></div></div>" +
         '<p class="sub mt-s">' +
         LP.t("pz.14") +
@@ -406,14 +406,14 @@ LP.personalizarUI = (function () {
       '<div class="segmentado pz-apartados mb" role="tablist" aria-label="' +
       esc(LP.t("pz.16")) +
       '">' +
-      APARTADOS.map(function (a) {
+      SECTIONS.map(function (a) {
         return (
           '<button type="button" role="tab" data-pz-tab="' +
           a[0] +
           '" class="' +
-          (a[0] === apartado ? "activo" : "") +
+          (a[0] === section ? "activo" : "") +
           '" aria-selected="' +
-          (a[0] === apartado ? "true" : "false") +
+          (a[0] === section ? "true" : "false") +
           '">' +
           esc(a[1]) +
           "</button>"
@@ -427,9 +427,9 @@ LP.personalizarUI = (function () {
       '<button type="button" class="btn btn-primario" id="pz-guardar">' +
       LP.t("cli.1o") +
       "</button></div>";
-    var cuerpo = el.querySelector("#pz-cuerpo");
+    var body = el.querySelector("#pz-cuerpo");
 
-    function previaVoc() {
+    function vocabularyPreview() {
       var p = el.querySelector("#pz-voc-previa");
       if (!p) return;
       var c = b.vocabulario.cliente,
@@ -438,39 +438,39 @@ LP.personalizarUI = (function () {
       p.textContent =
         LP.t("pz.18") + " " + c.s.toLowerCase() + "”, “12 " + u.p.toLowerCase() + "”, “" + pr.p + " " + LP.t("pz.19");
     }
-    function mostrar() {
-      cuerpo.innerHTML = {
+    function show() {
+      body.innerHTML = {
         vocabulario: vocHtml,
         modulos: modHtml,
-        vistas: vistasHtml,
+        vistas: viewsHtml,
         recibo: recHtml,
         aspecto: aspHtml,
-      }[apartado]();
+      }[section]();
       el.querySelectorAll("[data-pz-tab]").forEach(function (t) {
-        var a = t.getAttribute("data-pz-tab") === apartado;
+        var a = t.getAttribute("data-pz-tab") === section;
         t.classList.toggle("activo", a);
         t.setAttribute("aria-selected", a ? "true" : "false");
       });
-      if (apartado === "vocabulario") previaVoc();
+      if (section === "vocabulario") vocabularyPreview();
     }
-    mostrar();
+    show();
 
     el.addEventListener("click", function (ev) {
       var t = ev.target.closest ? ev.target.closest("[data-pz-tab]") : null;
       if (t) {
-        apartado = t.getAttribute("data-pz-tab");
-        mostrar();
+        section = t.getAttribute("data-pz-tab");
+        show();
         return;
       }
       var s = ev.target.closest ? ev.target.closest("[data-sube],[data-baja]") : null;
       if (s) {
         var i = +(s.getAttribute("data-sube") || s.getAttribute("data-baja")),
           j = s.hasAttribute("data-sube") ? i - 1 : i + 1;
-        if (j < 0 || j >= todasTarjetas.length) return;
-        var x = todasTarjetas[i];
-        todasTarjetas[i] = todasTarjetas[j];
-        todasTarjetas[j] = x;
-        el.querySelector("#pz-inicio").innerHTML = tarjetasHtml();
+        if (j < 0 || j >= allCards.length) return;
+        var x = allCards[i];
+        allCards[i] = allCards[j];
+        allCards[j] = x;
+        el.querySelector("#pz-inicio").innerHTML = cardsHtml();
       }
     });
     el.addEventListener("change", function (ev) {
@@ -480,10 +480,10 @@ LP.personalizarUI = (function () {
           c = t.getAttribute("data-c"),
           e = b.vocabulario[k];
         if (c === "s") {
-          var viejoPlural =
+          var oldPlural =
             e.p === P.pluralizar(e.s) || (e.p === P.FABRICA.vocabulario[k].p && e.s === P.FABRICA.vocabulario[k].s);
           e.s = t.value.trim().slice(0, P.MAX_PALABRA);
-          if (viejoPlural && e.s) {
+          if (oldPlural && e.s) {
             e.p = P.pluralizar(e.s);
             el.querySelector("#pz-voc-" + k + "-p").value = e.p;
           } // el plural sigue al singular mientras no se haya escrito a mano
@@ -500,7 +500,7 @@ LP.personalizarUI = (function () {
           }
         } else if (c === "p") e.p = t.value.trim().slice(0, P.MAX_PALABRA);
         else e.g = t.value === "f" ? "f" : "m";
-        previaVoc();
+        vocabularyPreview();
       } else if (t.hasAttribute("data-mod")) {
         b.modulos[t.getAttribute("data-mod")] = t.checked;
         if (t.getAttribute("data-mod") === "inventario" || t.getAttribute("data-mod") === "entregas") {
@@ -520,15 +520,15 @@ LP.personalizarUI = (function () {
       else if (t.id === "pz-ruta-modo") b.vistas.ruta.modo = t.value === "zona" ? "zona" : "lista";
       else if (t.hasAttribute("data-ruta")) b.vistas.ruta.campos[t.getAttribute("data-ruta")] = t.checked;
       else if (t.hasAttribute("data-toque"))
-        modoToque = t.getAttribute("data-toque") === "tradicional" ? "tradicional" : "nuevo";
+        tapMode = t.getAttribute("data-toque") === "tradicional" ? "tradicional" : "nuevo";
       else if (t.hasAttribute("data-pos")) b.vistas.pos[t.getAttribute("data-pos")] = t.checked;
       else if (t.hasAttribute("data-tv")) {
         var id = t.getAttribute("data-tv"),
-          ix = visibles.indexOf(id);
-        if (t.checked && ix < 0) visibles.push(id);
-        else if (!t.checked && ix >= 0) visibles.splice(ix, 1);
+          ix = visible.indexOf(id);
+        if (t.checked && ix < 0) visible.push(id);
+        else if (!t.checked && ix >= 0) visible.splice(ix, 1);
       } else if (t.hasAttribute("data-rec")) b.recibo[t.getAttribute("data-rec")] = t.checked;
-      else if (t.hasAttribute("data-logo")) logoRecibo = t.checked;
+      else if (t.hasAttribute("data-logo")) receiptLogo = t.checked;
       else if (t.id === "pz-tema") {
         b.aspecto.tema = t.value;
         LP.pers.vistaPreviaAspecto(b.aspecto);
@@ -537,40 +537,42 @@ LP.personalizarUI = (function () {
         LP.pers.vistaPreviaAspecto(b.aspecto);
       }
     });
-    function alIr() {
-      window.removeEventListener("hashchange", alIr);
+    function onGo() {
+      window.removeEventListener("hashchange", onGo);
       LP.pers.vistaPreviaAspecto(null);
     } // sin guardar: vuelve lo guardado
-    window.addEventListener("hashchange", alIr);
+    window.addEventListener("hashchange", onGo);
 
     el.querySelector("#pz-fabrica").onclick = function () {
-      ui.confirmar(LP.t("pz.1a"), { titulo: LP.t("pz.17"), textoSi: LP.t("pz.17"), peligro: true }).then(function (si) {
-        if (!si) return;
-        var camposGuardados = b.campos;
-        b = P.defecto();
-        b.campos = camposGuardados;
-        modoToque = "nuevo"; // volver a lo de fábrica no borra los campos personalizados (tienen su propia sección)
-        visibles = b.vistas.inicio.slice();
-        todasTarjetas = visibles.slice();
-        logoRecibo = !!m.logoEnRecibo;
-        P.vistaPreviaAspecto(b.aspecto);
-        mostrar();
-        ui.toast(LP.t("pz.1b"), { tipo: "info" });
-      });
+      ui.confirmar(LP.t("pz.1a"), { titulo: LP.t("pz.17"), textoSi: LP.t("pz.17"), peligro: true }).then(
+        function (yes) {
+          if (!yes) return;
+          var savedFields = b.campos;
+          b = P.defecto();
+          b.campos = savedFields;
+          tapMode = "nuevo"; // volver a lo de fábrica no borra los campos personalizados (tienen su propia sección)
+          visible = b.vistas.inicio.slice();
+          allCards = visible.slice();
+          receiptLogo = !!m.logoEnRecibo;
+          P.vistaPreviaAspecto(b.aspecto);
+          show();
+          ui.toast(LP.t("pz.1b"), { tipo: "info" });
+        }
+      );
     };
     el.querySelector("#pz-guardar").onclick = function () {
       if (!LP.permisos.puede("config:empresa")) {
         ui.toast(LP.t("pz.1c"), { tipo: "aviso" });
         return;
       }
-      var vacio = P.VOCABULARIO.filter(function (x) {
+      var empty = P.VOCABULARIO.filter(function (x) {
         return !b.vocabulario[x[0]].s;
       });
-      if (vacio.length) {
+      if (empty.length) {
         ui.toast(
           LP.t("pz.1d") +
             " " +
-            vacio
+            empty
               .map(function (x) {
                 return x[1];
               })
@@ -578,36 +580,36 @@ LP.personalizarUI = (function () {
             ".",
           { tipo: "aviso" }
         );
-        apartado = "vocabulario";
-        mostrar();
+        section = "vocabulario";
+        show();
         return;
       }
-      b.vistas.inicio = todasTarjetas.filter(function (id) {
-        return visibles.indexOf(id) >= 0;
+      b.vistas.inicio = allCards.filter(function (id) {
+        return visible.indexOf(id) >= 0;
       });
       var c = D.config(),
-        nuevo = P.normalizar(b);
-      c.personalizacion = nuevo;
-      if (modoToque === "tradicional") c.modoToquePos = "tradicional";
+        newOne = P.normalizar(b);
+      c.personalizacion = newOne;
+      if (tapMode === "tradicional") c.modoToquePos = "tradicional";
       else delete c.modoToquePos;
-      if (hayLogo && (c.marca || {}).logoEnRecibo !== logoRecibo) {
+      if (hasLogo && (c.marca || {}).logoEnRecibo !== receiptLogo) {
         c.marca = c.marca || {};
-        c.marca.logoEnRecibo = logoRecibo;
+        c.marca.logoEnRecibo = receiptLogo;
       }
       D.guardarConfig(c);
       P.refrescar();
-      var subida =
+      var upload =
         LP.login && LP.login.activo && LP.login.subirPersonalizacion
           ? LP.login.subirPersonalizacion(true)
           : Promise.resolve(true);
-      if (LP.login && LP.login.activo && LP.login.subirMarca && hayLogo) LP.login.subirMarca();
-      subida.then(function (ok) {
+      if (LP.login && LP.login.activo && LP.login.subirMarca && hasLogo) LP.login.subirMarca();
+      upload.then(function (ok) {
         if (ok !== false) ui.toast(LP.t("pz.1e"));
       });
-      window.removeEventListener("hashchange", alIr);
+      window.removeEventListener("hashchange", onGo);
       ui.refrescar();
     };
   }
 
-  return { pintar: pintar };
+  return { pintar: paint };
 })();

@@ -14,58 +14,58 @@ var LP = (window.LP = window.LP || {});
 LP.datos = (function () {
   "use strict";
   var U = LP.util;
-  var ESQUEMA = 1;
-  var COLECCIONES = ["config", "clientes", "productos", "ventas", "pagos", "movimientos", "meta"];
+  var SCHEMA = 1;
+  var COLLECTIONS = ["config", "clientes", "productos", "ventas", "pagos", "movimientos", "meta"];
   // Espacio en memoria. Sin empresa (modo local) es "lapopular". Con inicio de sesión de Routero cada empresa tiene el suyo
   // y nunca se mezclan: al cambiar de empresa se vuelve a empezar de cero.
-  var espacio = { empresaId: null, nombre: "" };
-  function fijarEspacio(empresaId, nombre) {
-    var id = empresaId ? String(empresaId).replace(/[^A-Za-z0-9_-]/g, "") : "";
-    if (empresaId && !id) throw new Error(LP.t("alm.1"));
-    espacio = id ? { empresaId: id, nombre: String(nombre || "") } : { empresaId: null, nombre: "" };
+  var space = { empresaId: null, nombre: "" };
+  function setSpace(companyId, name) {
+    var id = companyId ? String(companyId).replace(/[^A-Za-z0-9_-]/g, "") : "";
+    if (companyId && !id) throw new Error(LP.t("alm.1"));
+    space = id ? { empresaId: id, nombre: String(name || "") } : { empresaId: null, nombre: "" };
   }
 
   var db = { config: null, clientes: [], productos: [], ventas: [], pagos: [], movimientos: [], meta: {}, cola: null };
-  var oyentes = [];
-  var cachePagado = null; // ventaId → centavos pagados
-  var cacheVariantes = null; // varianteId → { producto, variante }
+  var listeners = [];
+  var paidCache = null; // ventaId → centavos pagados
+  var variantCache = null; // varianteId → { producto, variante }
 
-  function vaciar() {
+  function clear() {
     db = { config: null, clientes: [], productos: [], ventas: [], pagos: [], movimientos: [], meta: {}, cola: null };
   }
 
   /** Inicia el almacén en memoria: vacío para una empresa de Routero (el servidor lo llena), con semilla en modo local. */
-  function iniciar(opc) {
-    opc = opc || {};
-    fijarEspacio(opc.empresaId, opc.nombre);
-    vaciar();
-    if (espacio.empresaId) sembrarEmpresa(espacio.nombre);
-    else if (window.LP_SIN_ASISTENTE) sembrar();
-    else sembrarNueva();
-    db.cola = normalizarCola(null);
-    completarConfig();
-    invalidar();
+  function start(opts) {
+    opts = opts || {};
+    setSpace(opts.empresaId, opts.nombre);
+    clear();
+    if (space.empresaId) seedCompany(space.nombre);
+    else if (window.LP_SIN_ASISTENTE) seed();
+    else seedNew();
+    db.cola = normalizeQueue(null);
+    completeConfig();
+    invalidate();
     return Promise.resolve();
   }
 
   /** Antes de elegir empresa (modo Routero): nada de nadie. Configuración neutra solo en memoria. */
-  function iniciarSinEmpresa() {
-    fijarEspacio(null);
-    vaciar();
-    db.config = configNeutra("");
-    db.cola = normalizarCola(null);
-    espacio = { empresaId: null, nombre: "", sinEmpresa: true };
-    completarConfig();
-    invalidar();
+  function startWithoutCompany() {
+    setSpace(null);
+    clear();
+    db.config = neutralConfig("");
+    db.cola = normalizeQueue(null);
+    space = { empresaId: null, nombre: "", sinEmpresa: true };
+    completeConfig();
+    invalidate();
     return Promise.resolve();
   }
 
   /** Configuración neutra de una empresa de Routero: nada de La Popular (camiones, zonas, pedido mínimo, impuestos, avisos). */
-  function configNeutra(nombre) {
+  function neutralConfig(name) {
     var imp = ((LP.semilla || {}).config || {}).impresion;
-    var n = String(nombre || "");
+    var n = String(name || "");
     return {
-      esquema: ESQUEMA,
+      esquema: SCHEMA,
       empresa: {
         nombre: n || "Mi empresa",
         telefono: "",
@@ -77,7 +77,7 @@ LP.datos = (function () {
       },
       marca: {
         nombre: n || "Mi empresa",
-        nombreCorto: nombreCortoDe(n) || "Mi empresa",
+        nombreCorto: shortNameOf(n) || "Mi empresa",
         eslogan: "",
         logo: "",
         colorPrincipal: "#12263F",
@@ -115,8 +115,8 @@ LP.datos = (function () {
     };
   }
   /** Empresa nueva de Routero: nombre propio, sin productos, sin clientes (solo el "Público en general" que usa el punto de venta), sin ventas. */
-  function sembrarEmpresa(nombre) {
-    db.config = configNeutra(nombre);
+  function seedCompany(name) {
+    db.config = neutralConfig(name);
     db.clientes = [
       {
         id: "CL-0000",
@@ -152,11 +152,11 @@ LP.datos = (function () {
     db.ventas = [];
     db.pagos = [];
     db.movimientos = [];
-    db.meta = { esquema: ESQUEMA, creado: new Date().toISOString(), empresaId: espacio.empresaId, nueva: true };
+    db.meta = { esquema: SCHEMA, creado: new Date().toISOString(), empresaId: space.empresaId, nueva: true };
   }
 
   /** Datos de fábrica (primera vez). */
-  function sembrar() {
+  function seed() {
     var s = LP.semilla || {};
     db.config = U.clonar(s.config || {});
     db.clientes = U.clonar(s.clientes || []);
@@ -164,13 +164,13 @@ LP.datos = (function () {
     db.ventas = [];
     db.pagos = [];
     db.movimientos = [];
-    db.meta = { esquema: ESQUEMA, creado: new Date().toISOString() };
+    db.meta = { esquema: SCHEMA, creado: new Date().toISOString() };
   }
 
   /** Rellena campos de configuración que falten (por versiones viejas). */
-  function completarConfig() {
-    var neutro = !!espacio.empresaId || !!espacio.sinEmpresa;
-    var def = neutro ? configNeutra("") : (LP.semilla && LP.semilla.config) || {};
+  function completeConfig() {
+    var neutral = !!space.empresaId || !!space.sinEmpresa;
+    var def = neutral ? neutralConfig("") : (LP.semilla && LP.semilla.config) || {};
     var c = (db.config = db.config || {});
     Object.keys(def).forEach(function (k) {
       if (c[k] === undefined) c[k] = U.clonar(def[k]);
@@ -198,15 +198,15 @@ LP.datos = (function () {
     if (!Array.isArray(c.bases)) c.bases = []; // bases de salida y estacionamiento (js/27-bases.js)
     if (!c.diasPorZona) c.diasPorZona = {};
     c.diasReparto = U.setDiasReparto(c.diasReparto); // días de reparto de la empresa (por defecto lunes a domingo)
-    completarMarca(c, neutro);
+    completeBrand(c, neutral);
   }
 
   /** "Mi Empresa Distribuidora" → "Mi Empresa" (nombre corto para la barra). */
-  function nombreCortoDe(nombre) {
-    var n = String(nombre || "")
+  function shortNameOf(name) {
+    var n = String(name || "")
       .replace(/\s+(distribuidora|distribuidor|distribuciones|distributors?|inc\.?|llc|corp\.?)\s*$/i, "")
       .trim();
-    return n || String(nombre || "");
+    return n || String(name || "");
   }
   var LOGO_REF =
     /^storage:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/logo\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(webp|jpeg|png)$/;
@@ -215,14 +215,14 @@ LP.datos = (function () {
    * Lo que falte se toma de config.empresa y, si la hay, de la marca del paquete de datos de la empresa (semilla),
    * para que las instalaciones que ya existen se vean exactamente igual.
    */
-  function completarMarca(c, neutro) {
+  function completeBrand(c, neutral) {
     var e = c.empresa || {},
       m = (c.marca = c.marca && typeof c.marca === "object" ? c.marca : {});
     function d(k, v) {
       if (m[k] === undefined || m[k] === null) m[k] = v;
     }
     d("nombre", e.nombre || "Mi empresa");
-    d("nombreCorto", nombreCortoDe(m.nombre));
+    d("nombreCorto", shortNameOf(m.nombre));
     d("eslogan", "");
     d("logo", "");
     // El logo solo puede ser una referencia de Storage de esta forma (08-fotos-storage.js); cualquier otra cosa (bytes, enlace) se descarta.
@@ -239,9 +239,9 @@ LP.datos = (function () {
   }
 
   /** Instalación nueva y vacía (la de una empresa que aún no ha elegido nada): se llena con el asistente. */
-  function sembrarNueva() {
+  function seedNew() {
     var s = LP.semilla || {};
-    sembrar();
+    seed();
     var c = db.config;
     c.empresa = {
       nombre: "Mi empresa",
@@ -290,8 +290,8 @@ LP.datos = (function () {
     // Lo de la semilla (el catálogo del paquete de datos de la empresa) se considera "ya visto": no se vuelve a agregar solo.
   }
   /** Agrega los productos de ejemplo (la semilla) a un catálogo vacío. */
-  function cargarCatalogoEjemplo() {
-    if (espacio.empresaId) return 0; // el catálogo de La Popular no se ofrece a otras empresas: use "Cargar material de prueba"
+  function loadSampleCatalog() {
+    if (space.empresaId) return 0; // el catálogo de La Popular no se ofrece a otras empresas: use "Cargar material de prueba"
     var s = LP.semilla || {},
       n = 0;
     (s.productos || []).forEach(function (sp) {
@@ -315,31 +315,31 @@ LP.datos = (function () {
         })
       );
     });
-    cambiar(["productos", "config"]);
+    change(["productos", "config"]);
     return n;
   }
   /** ¿Falta terminar el asistente de primera vez? */
-  function asistentePendiente() {
+  function pendingWizard() {
     return !!db.meta.asistentePendiente;
   }
-  function terminarAsistente() {
+  function finishWizard() {
     delete db.meta.asistentePendiente;
     delete db.meta.asistentePaso;
-    cambiar(["meta"]);
+    change(["meta"]);
   }
 
   /** Un cambio en memoria: se avisa a la pantalla y, en modo Routero, la cola se envía al servidor ya. Devuelve la promesa del envío. */
-  function cambiar(colecciones) {
-    invalidar();
+  function change(collections) {
+    invalidate();
     var p = Promise.resolve();
     if (
-      modoRoutero() &&
-      colecciones.some(function (c) {
+      routeroMode() &&
+      collections.some(function (c) {
         return c !== "meta";
       })
     )
       p = LP.syncEntidad.sincronizar();
-    avisar();
+    notify();
     return p;
   }
 
@@ -347,10 +347,10 @@ LP.datos = (function () {
      Modo Routero (sincronización por entidad, js/04-sync-entidad.js)
      Solo cuando hay inicio de sesión de Routero y empresa elegida.
      ------------------------------------------------------------------ */
-  function modoRoutero() {
+  function routeroMode() {
     return !!(LP.syncEntidad && LP.syncEntidad.activo());
   }
-  function normalizarCola(c) {
+  function normalizeQueue(c) {
     c = c && typeof c === "object" ? c : {};
     c.empresaId = c.empresaId || null;
     c.usuarioId = c.usuarioId || null;
@@ -365,22 +365,22 @@ LP.datos = (function () {
     return c;
   }
   /** Id de un registro nuevo: UUID en modo Routero (el servidor exige UUID); sin sesión, el de siempre. */
-  function nuevoId(prefijo) {
-    return modoRoutero() && window.crypto && crypto.randomUUID ? crypto.randomUUID() : U.id(prefijo);
+  function newId(prefix) {
+    return routeroMode() && window.crypto && crypto.randomUUID ? crypto.randomUUID() : U.id(prefix);
   }
   /** Agrega una operación a la cola en memoria (se envía en el siguiente ciclo de sincronización). */
-  function encolarOp(op) {
+  function enqueueOp(op) {
     db.cola.ops.push(op);
     return op;
   }
   /** Cambios que vienen del servidor ya aplicados en memoria: se refrescan las cachés y la pantalla, sin encolar nada. */
-  function remotoAplicado() {
-    invalidar();
-    avisar();
+  function remoteApplied() {
+    invalidate();
+    notify();
   }
 
-  function avisar() {
-    oyentes.forEach(function (fn) {
+  function notify() {
+    listeners.forEach(function (fn) {
       try {
         fn("datos");
       } catch (er) {
@@ -389,10 +389,10 @@ LP.datos = (function () {
     });
   }
 
-  function invalidar() {
-    cachePagado = null;
-    cacheVariantes = null;
-    cacheCargadas = null;
+  function invalidate() {
+    paidCache = null;
+    variantCache = null;
+    loadedCache = null;
   }
 
   /* ------------------------------------------------------------------
@@ -401,69 +401,69 @@ LP.datos = (function () {
   function config() {
     return db.config;
   }
-  function guardarConfig(c) {
-    if (modoRoutero()) LP.syncEntidad.opConfig(c);
+  function saveConfig(c) {
+    if (routeroMode()) LP.syncEntidad.opConfig(c);
     c.diasReparto = U.setDiasReparto(c.diasReparto);
     db.config = c;
-    cambiar(["config"]);
+    change(["config"]);
   }
   /** Pasa un camión de antes ("CAM-1") a un id nuevo (UUID de Routero) y cambia también las entregas que lo usan. */
-  function renombrarCamion(viejo, nuevo) {
-    var lista = db.config.camiones || [],
-      cam = lista.filter(function (x) {
-        return x.id === viejo;
+  function renameTruck(old, newOne) {
+    var list = db.config.camiones || [],
+      cam = list.filter(function (x) {
+        return x.id === old;
       })[0];
     if (
       !cam ||
-      lista.some(function (x) {
-        return x.id === nuevo;
+      list.some(function (x) {
+        return x.id === newOne;
       })
     )
       return false;
-    cam.id = nuevo;
+    cam.id = newOne;
     db.ventas.forEach(function (v) {
-      if (v.entrega && v.entrega.camionId === viejo) v.entrega.camionId = nuevo;
+      if (v.entrega && v.entrega.camionId === old) v.entrega.camionId = newOne;
     });
-    if (modoRoutero()) LP.syncEntidad.opConfig(db.config);
-    cambiar(["config", "ventas"]);
+    if (routeroMode()) LP.syncEntidad.opConfig(db.config);
+    change(["config", "ventas"]);
     return true;
   }
 
   /* ------------------------------------------------------------------
      Clientes
      ------------------------------------------------------------------ */
-  function clientes() {
+  function customers() {
     return db.clientes;
   }
-  function cliente(id) {
+  function customer(id) {
     for (var i = 0; i < db.clientes.length; i++) if (db.clientes[i].id === id) return db.clientes[i];
     return null;
   }
   /** Aplica el guardado de un cliente (registro local + operación de sincronización) SIN marcar cambios: devuelve las colecciones tocadas.
       guardarCliente lo usa con un solo registro; guardarClientes (importación) con un lote y un único cambiar. */
-  function aplicarCliente(c) {
-    var ahora = new Date().toISOString();
-    c.actualizado = ahora;
-    var enviar = modoRoutero() && !c.demo; // el material de prueba es solo de este dispositivo: nunca se encola
+  function applyCustomer(c) {
+    var now = new Date().toISOString();
+    c.actualizado = now;
+    var send = routeroMode() && !c.demo; // el material de prueba es solo de este dispositivo: nunca se encola
     if (!c.id) {
-      if (modoRoutero()) {
-        c.id = nuevoId("CL-"); // Routero: UUID, sin contador local
-        c.creado = ahora;
+      if (routeroMode()) {
+        c.id = newId("CL-"); // Routero: UUID, sin contador local
+        c.creado = now;
         if (!c.preciosEspeciales) c.preciosEspeciales = {};
         LP.syncEntidad.opCliente(c, true);
         db.clientes.push(c);
         return ["clientes"];
       }
       var n = db.config.numeracion.proximoCliente;
-      while (cliente("CL-" + n)) n++;
+      while (customer("CL-" + n)) n++;
       c.id = "CL-" + n;
       db.config.numeracion.proximoCliente = n + 1;
-      c.creado = ahora;
+      c.creado = now;
       if (!c.preciosEspeciales) c.preciosEspeciales = {};
       db.clientes.push(c);
       return ["clientes", "config"];
     }
-    if (enviar) LP.syncEntidad.opCliente(c, false);
+    if (send) LP.syncEntidad.opCliente(c, false);
     var i = db.clientes.findIndex(function (x) {
       return x.id === c.id;
     });
@@ -471,60 +471,60 @@ LP.datos = (function () {
     else db.clientes.push(c);
     return ["clientes"];
   }
-  function guardarCliente(c) {
-    cambiar(aplicarCliente(c));
+  function saveCustomer(c) {
+    change(applyCustomer(c));
     return c;
   }
   /** Guarda varios clientes (importación por lotes): una sola llamada a cambiar → UN guardado y UN envío al servidor por lote, no uno por fila.
       Devuelve una promesa que se cumple cuando el lote quedó escrito en el dispositivo. */
-  function guardarClientes(lista, opc) {
+  function saveCustomers(list, opts) {
     var cols = {};
-    opc = opc || {};
-    lista.forEach(function (c) {
-      aplicarCliente(c).forEach(function (k) {
+    opts = opts || {};
+    list.forEach(function (c) {
+      applyCustomer(c).forEach(function (k) {
         cols[k] = true;
       });
     });
-    if (opc.antes) opc.antes(); // con los ids ya asignados y antes de escribir: lo que se anote en meta viaja en la MISMA escritura
-    (opc.extra || []).forEach(function (k) {
+    if (opts.antes) opts.antes(); // con los ids ya asignados y antes de escribir: lo que se anote en meta viaja en la MISMA escritura
+    (opts.extra || []).forEach(function (k) {
       cols[k] = true;
     });
-    return Object.keys(cols).length ? cambiar(Object.keys(cols)) : Promise.resolve();
+    return Object.keys(cols).length ? change(Object.keys(cols)) : Promise.resolve();
   }
   /** Quita varios clientes de una vez (deshacer una importación). Un cliente con ventas o cobros no se borra: se deja Inactivo.
       En Routero la baja viaja por la cola (opClienteBaja). Devuelve { borrados, desactivados }. */
-  function retirarClientes(ids) {
+  function withdrawCustomers(ids) {
     var res = { borrados: 0, desactivados: 0 },
-      quitar = {},
-      mov = {};
+      remove = {},
+      movement = {};
     db.ventas.forEach(function (v) {
-      mov[v.clienteId] = true;
+      movement[v.clienteId] = true;
     });
     db.pagos.forEach(function (p) {
-      mov[p.clienteId] = true;
+      movement[p.clienteId] = true;
     });
     ids.forEach(function (id) {
-      var c = cliente(id);
+      var c = customer(id);
       if (!c || id === "CL-0000") return;
-      if (mov[id]) {
+      if (movement[id]) {
         c.estadoCliente = "Inactivo";
-        aplicarCliente(c);
+        applyCustomer(c);
         res.desactivados++;
       } else {
-        if (modoRoutero() && !c.demo) LP.syncEntidad.opClienteBaja(c);
-        quitar[id] = true;
+        if (routeroMode() && !c.demo) LP.syncEntidad.opClienteBaja(c);
+        remove[id] = true;
         res.borrados++;
       }
     });
     if (res.borrados)
       db.clientes = db.clientes.filter(function (c) {
-        return !quitar[c.id];
+        return !remove[c.id];
       });
-    if (res.borrados || res.desactivados) cambiar(["clientes"]);
+    if (res.borrados || res.desactivados) change(["clientes"]);
     return res;
   }
   /** Posibles duplicados por nombre+dirección o por teléfono. */
-  function posiblesDuplicados(c) {
+  function possibleDuplicates(c) {
     var n = U.normalizar(c.nombre),
       d = U.normalizar(c.direccion),
       t = U.soloDigitos(c.telefono);
@@ -536,7 +536,7 @@ LP.datos = (function () {
       return false;
     });
   }
-  function clienteTieneMovimientos(id) {
+  function customerHasMovements(id) {
     return (
       db.ventas.some(function (v) {
         return v.clienteId === id;
@@ -546,93 +546,93 @@ LP.datos = (function () {
       })
     );
   }
-  function borrarCliente(id) {
-    if (id === "CL-0000" || clienteTieneMovimientos(id)) return false;
-    if (modoRoutero() && !(cliente(id) || {}).demo) LP.syncEntidad.opClienteBaja(cliente(id));
+  function deleteCustomer(id) {
+    if (id === "CL-0000" || customerHasMovements(id)) return false;
+    if (routeroMode() && !(customer(id) || {}).demo) LP.syncEntidad.opClienteBaja(customer(id));
     db.clientes = db.clientes.filter(function (c) {
       return c.id !== id;
     });
-    cambiar(["clientes"]);
+    change(["clientes"]);
     return true;
   }
 
   /* ------------------------------------------------------------------
      Productos y variantes
      ------------------------------------------------------------------ */
-  function productos() {
+  function products() {
     return db.productos;
   }
-  function producto(id) {
+  function product(id) {
     for (var i = 0; i < db.productos.length; i++) if (db.productos[i].id === id) return db.productos[i];
     return null;
   }
   /** varianteId → { producto, variante } (con índice en caché). */
-  function variante(vid) {
-    if (!cacheVariantes) {
-      cacheVariantes = {};
+  function variant(vid) {
+    if (!variantCache) {
+      variantCache = {};
       db.productos.forEach(function (p) {
         p.variantes.forEach(function (v) {
-          cacheVariantes[v.id] = { producto: p, variante: v };
+          variantCache[v.id] = { producto: p, variante: v };
         });
       });
     }
-    return cacheVariantes[vid] || null;
+    return variantCache[vid] || null;
   }
   /** Aplica el guardado de un producto SIN marcar cambios; devuelve true si trajo una categoría nueva (hay que guardar también config). */
-  function aplicarProducto(p) {
-    if (!p.id) p.id = nuevoId("P-");
+  function applyProduct(p) {
+    if (!p.id) p.id = newId("P-");
     p.editado = new Date().toISOString();
     p.variantes.forEach(function (v) {
-      if (!v.id) v.id = nuevoId("V-");
+      if (!v.id) v.id = newId("V-");
     });
-    if (modoRoutero() && !p.demo) LP.syncEntidad.opProducto(p);
+    if (routeroMode() && !p.demo) LP.syncEntidad.opProducto(p);
     var i = db.productos.findIndex(function (x) {
       return x.id === p.id;
     });
     // packs taken out of the product are deleted (the server deletes them too); a pack with sales is deactivated instead and comes back
     if (i >= 0) {
-      var quedan = {};
+      var remaining = {};
       p.variantes.forEach(function (v) {
-        quedan[v.id] = true;
+        remaining[v.id] = true;
       });
-      var borradas = db.productos[i].variantes.filter(function (v) {
-        return !quedan[v.id] && !varianteConVentas(v.id);
+      var deletedOnes = db.productos[i].variantes.filter(function (v) {
+        return !remaining[v.id] && !variantWithSales(v.id);
       });
-      if (borradas.length) quitarMovimientosDe(borradas);
+      if (deletedOnes.length) removeMovementsOf(deletedOnes);
     }
     if (i >= 0) db.productos[i] = p;
     else db.productos.push(p);
-    var categoriaNueva = db.config.categorias.indexOf(p.categoria) < 0;
-    if (categoriaNueva) db.config.categorias.push(p.categoria);
-    return categoriaNueva;
+    var newCategory = db.config.categorias.indexOf(p.categoria) < 0;
+    if (newCategory) db.config.categorias.push(p.categoria);
+    return newCategory;
   }
-  function guardarProducto(p) {
-    var categoriaNueva = aplicarProducto(p);
-    cambiar((categoriaNueva ? ["config"] : []).concat(["productos", "movimientos"])); // una sola escritura: producto, categoría y operación juntos
+  function saveProduct(p) {
+    var newCategory = applyProduct(p);
+    change((newCategory ? ["config"] : []).concat(["productos", "movimientos"])); // una sola escritura: producto, categoría y operación juntos
     return p;
   }
   /** Guarda varios productos (importación por lotes) con UN cambiar. Devuelve una promesa (ver guardarClientes). */
-  function guardarProductos(lista, opc) {
+  function saveProducts(list, opts) {
     var cols = { productos: true };
-    opc = opc || {};
-    lista.forEach(function (p) {
-      if (aplicarProducto(p)) cols.config = true;
+    opts = opts || {};
+    list.forEach(function (p) {
+      if (applyProduct(p)) cols.config = true;
     });
-    if (opc.antes) opc.antes();
-    (opc.extra || []).forEach(function (k) {
+    if (opts.antes) opts.antes();
+    (opts.extra || []).forEach(function (k) {
       cols[k] = true;
     });
-    return cambiar(Object.keys(cols));
+    return change(Object.keys(cols));
   }
   /** Quita productos creados por error (deshacer una importación): los que no tienen ventas se borran (también en Routero); los que ya
       se vendieron se desactivan (producto y presentaciones). Devuelve { borrados, desactivados }. */
-  function retirarProductos(ids) {
+  function withdrawProducts(ids) {
     var res = { borrados: 0, desactivados: 0 },
       cols = {};
     ids.forEach(function (id) {
-      var p = producto(id);
+      var p = product(id);
       if (!p) return;
-      if (quitarProducto(p)) {
+      if (removeProduct(p)) {
         res.borrados++;
         cols.movimientos = true;
       } else {
@@ -641,16 +641,16 @@ LP.datos = (function () {
           v.activo = false;
         });
         p.editado = new Date().toISOString();
-        if (modoRoutero() && !p.demo) LP.syncEntidad.opProducto(p);
+        if (routeroMode() && !p.demo) LP.syncEntidad.opProducto(p);
         res.desactivados++;
       }
     });
-    if (res.borrados || res.desactivados) cambiar(["productos"].concat(Object.keys(cols)));
+    if (res.borrados || res.desactivados) change(["productos"].concat(Object.keys(cols)));
     return res;
   }
   /** ¿Alguna venta (viva o anulada) tiene esta presentación? Entonces no se puede borrar: su historial se conserva. Un saldo de
       apertura (historial anterior al corte que este dispositivo no tiene) cuenta como historial: el servidor decide con todo. */
-  function varianteConVentas(vid) {
+  function variantWithSales(vid) {
     return (
       db.ventas.some(function (x) {
         return x.lineas.some(function (l) {
@@ -662,34 +662,34 @@ LP.datos = (function () {
       })
     );
   }
-  function productoConVentas(p) {
+  function productWithSales(p) {
     return p.variantes.some(function (v) {
-      return varianteConVentas(v.id);
+      return variantWithSales(v.id);
     });
   }
   /** Los movimientos de inventario de presentaciones borradas se van con ellas (no hay nada a qué sumarlos). */
-  function quitarMovimientosDe(variantes) {
+  function removeMovementsOf(variants) {
     var ids = {};
-    variantes.forEach(function (v) {
+    variants.forEach(function (v) {
       ids[v.id] = true;
     });
     db.movimientos = db.movimientos.filter(function (m) {
       return !ids[m.varianteId];
     });
-    var bor = db.meta.borradorPOS; // a ticket draft with a deleted pack has nothing to point at
+    var del = db.meta.borradorPOS; // a ticket draft with a deleted pack has nothing to point at
     if (
-      bor &&
-      (bor.lineas || []).some(function (l) {
+      del &&
+      (del.lineas || []).some(function (l) {
         return ids[l.varianteId];
       })
     )
       delete db.meta.borradorPOS;
   }
   /** Saca un producto de este dispositivo y encola su borrado en Routero (sin cambiar()). false si tiene ventas. */
-  function quitarProducto(p) {
-    if (productoConVentas(p)) return false;
-    if (modoRoutero() && !p.demo) LP.syncEntidad.opProductoBorrar(p);
-    quitarMovimientosDe(p.variantes);
+  function removeProduct(p) {
+    if (productWithSales(p)) return false;
+    if (routeroMode() && !p.demo) LP.syncEntidad.opProductoBorrar(p);
+    removeMovementsOf(p.variantes);
     db.productos = db.productos.filter(function (x) {
       return x.id !== p.id;
     });
@@ -697,60 +697,59 @@ LP.datos = (function () {
   }
   /** Borra un producto para siempre: sus presentaciones y sus movimientos de inventario, aquí y en Routero. false si tiene ventas
       (el historial de ventas lo necesita: se desactiva en su lugar). */
-  function borrarProducto(id) {
-    var p = producto(id);
-    if (!p || !quitarProducto(p)) return false;
-    cambiar(["productos", "movimientos"]);
+  function deleteProduct(id) {
+    var p = product(id);
+    if (!p || !removeProduct(p)) return false;
+    change(["productos", "movimientos"]);
     return true;
   }
   /** "Coca-Cola Latas 12 oz Cherry 24 ct" — descripción completa de una variante. */
-  function descripcion(p, v) {
-    var partes = [p.nombre];
-    if (v.tamano) partes.push(v.tamano);
-    if (v.sabor) partes.push(v.sabor);
-    if (v.unidades && !/\bct\b/.test(v.tamano + " " + p.nombre)) partes.push(v.unidades + " ct");
-    return partes.join(" ");
+  function description(p, v) {
+    var parts = [p.nombre];
+    if (v.tamano) parts.push(v.tamano);
+    if (v.sabor) parts.push(v.sabor);
+    if (v.unidades && !/\bct\b/.test(v.tamano + " " + p.nombre)) parts.push(v.unidades + " ct");
+    return parts.join(" ");
   }
   /** Precio sugerido = costo + margen por caja. */
-  function precioSugerido(costo) {
-    if (costo === null || costo === undefined || costo === "") return null;
-    return costo + (db.config.margenPorCaja || 0);
+  function suggestedPrice(cost) {
+    if (cost === null || cost === undefined || cost === "") return null;
+    return cost + (db.config.margenPorCaja || 0);
   }
   /** Precio para un cliente: el especial si lo tiene, si no el de lista. */
-  function precioPara(clienteId, vid) {
-    var c = cliente(clienteId),
-      x = variante(vid);
+  function priceFor(customerId, vid) {
+    var c = customer(customerId),
+      x = variant(vid);
     if (!x) return { precio: 0, especial: false };
     // Precio acordado por la empresa: se aplica aunque no se permita editar el precio manualmente.
-    var especial = c && c.preciosEspeciales && c.preciosEspeciales[vid];
-    if (Number.isInteger(especial) && especial > 0 && especial <= 10000000000)
-      return { precio: especial, especial: true };
+    var special = c && c.preciosEspeciales && c.preciosEspeciales[vid];
+    if (Number.isInteger(special) && special > 0 && special <= 10000000000) return { precio: special, especial: true };
     return { precio: x.variante.precio, especial: false };
   }
   /** Ni precio de lista ni precio especial de este cliente: quien no puede cambiar precios escribe el precio y el servidor lo marca "sin_lista". */
-  function sinPrecioDeLista(clienteId, vid) {
-    var x = variante(vid);
-    return !!x && !!x.variante.sinPrecio && !precioPara(clienteId, vid).especial;
+  function withoutListPrice(customerId, vid) {
+    var x = variant(vid);
+    return !!x && !!x.variante.sinPrecio && !priceFor(customerId, vid).especial;
   }
 
   /* ------------------------------------------------------------------
      Inventario (movimientos)
      ------------------------------------------------------------------ */
-  function movimientos() {
+  function movements() {
     return db.movimientos;
   }
   /** Registra un movimiento y actualiza la existencia. cajas: + entra, − sale. */
-  function moverInventario(vid, tipo, cajas, nota, ref, extra) {
-    var x = variante(vid);
+  function moveInventory(vid, type, boxes, note, ref, extra) {
+    var x = variant(vid);
     if (!x) return null;
     var m = {
-      id: nuevoId("M-"),
+      id: newId("M-"),
       fecha: new Date().toISOString(),
       productoId: x.producto.id,
       varianteId: vid,
-      tipo: tipo,
-      cajas: cajas,
-      nota: nota || "",
+      tipo: type,
+      cajas: boxes,
+      nota: note || "",
       ref: ref || "",
     };
     if (extra)
@@ -758,54 +757,54 @@ LP.datos = (function () {
         m[k] = extra[k];
       });
     if (x.producto.demo && !m.demo) m.demo = true; // inventario de un producto de prueba: también es de prueba
-    x.variante.existencias = (x.variante.existencias || 0) + cajas;
+    x.variante.existencias = (x.variante.existencias || 0) + boxes;
     db.movimientos.push(m);
     return m;
   }
   /** Entrada de mercancía: lineas = [{varianteId, cajas, costo?}] */
-  function recibirMercancia(lineas, nota) {
-    var movs = [],
-      productosConCosto = [];
-    lineas.forEach(function (l) {
+  function receiveGoods(lines, note) {
+    var moves = [],
+      productsWithCost = [];
+    lines.forEach(function (l) {
       if (!l.cajas) return;
-      var m = moverInventario(l.varianteId, "entrada", l.cajas, nota);
-      if (m && !m.demo) movs.push(m);
+      var m = moveInventory(l.varianteId, "entrada", l.cajas, note);
+      if (m && !m.demo) moves.push(m);
       if (l.costo !== null && l.costo !== undefined) {
-        variante(l.varianteId).variante.costo = l.costo;
-        if (!variante(l.varianteId).producto.demo && productosConCosto.indexOf(variante(l.varianteId).producto) < 0)
-          productosConCosto.push(variante(l.varianteId).producto);
+        variant(l.varianteId).variante.costo = l.costo;
+        if (!variant(l.varianteId).producto.demo && productsWithCost.indexOf(variant(l.varianteId).producto) < 0)
+          productsWithCost.push(variant(l.varianteId).producto);
       }
     });
-    if (modoRoutero()) {
-      if (movs.length) LP.syncEntidad.opInventario("entrada", movs, nota); // el costo nuevo de una presentación sale como cambio de variante
-      productosConCosto.forEach(function (p) {
+    if (routeroMode()) {
+      if (moves.length) LP.syncEntidad.opInventario("entrada", moves, note); // el costo nuevo de una presentación sale como cambio de variante
+      productsWithCost.forEach(function (p) {
         LP.syncEntidad.opProducto(p);
       });
     }
-    cambiar(["productos", "movimientos"]);
+    change(["productos", "movimientos"]);
   }
   /** Conteo físico: fija la existencia y guarda la diferencia. */
-  function ajustarExistencia(vid, conteo, nota) {
-    var x = variante(vid);
+  function adjustStock(vid, count, note) {
+    var x = variant(vid);
     if (!x) return null;
-    var dif = conteo - (x.variante.existencias || 0);
-    var m = moverInventario(vid, "ajuste", dif, (nota ? nota + " · " : "") + LP.t("alm.j") + " " + conteo);
-    if (modoRoutero() && !m.demo) {
-      var conteos = {};
-      conteos[m.id] = conteo;
-      LP.syncEntidad.opInventario("ajuste", [m], nota, conteos);
+    var diff = count - (x.variante.existencias || 0);
+    var m = moveInventory(vid, "ajuste", diff, (note ? note + " · " : "") + LP.t("alm.j") + " " + count);
+    if (routeroMode() && !m.demo) {
+      var counts = {};
+      counts[m.id] = count;
+      LP.syncEntidad.opInventario("ajuste", [m], note, counts);
     }
-    cambiar(["productos", "movimientos"]);
+    change(["productos", "movimientos"]);
     return m;
   }
-  function devolucion(vid, cajas, nota, ref) {
-    var m = moverInventario(vid, "devolucion", cajas, nota, ref);
-    if (m && modoRoutero() && !m.demo) LP.syncEntidad.opInventario("devolucion", [m], nota);
-    cambiar(["productos", "movimientos"]);
+  function refund(vid, boxes, note, ref) {
+    var m = moveInventory(vid, "devolucion", boxes, note, ref);
+    if (m && routeroMode() && !m.demo) LP.syncEntidad.opInventario("devolucion", [m], note);
+    change(["productos", "movimientos"]);
     return m;
   }
   /** ¿Se controla el inventario? (Configuración › Inventario; encendido por defecto) */
-  function controlInventario() {
+  function inventoryControl() {
     return db.config.controlarInventario !== false;
   }
 
@@ -813,25 +812,25 @@ LP.datos = (function () {
    * ¿Ya se cargó inventario de esta variante? (al menos una entrada, ajuste o
    * devolución). Mientras no, no se muestra "Agotado": se muestra neutro.
    */
-  var cacheCargadas = null;
-  function inventarioCargado(vid) {
-    if (!cacheCargadas) {
-      cacheCargadas = {};
+  var loadedCache = null;
+  function inventoryLoaded(vid) {
+    if (!loadedCache) {
+      loadedCache = {};
       // "saldo" = stock carried over from older history the compact first sync did not download (04-sync-entidad.js); cargado = it included a load
       db.movimientos.forEach(function (m) {
         if (m.tipo === "entrada" || m.tipo === "ajuste" || m.tipo === "devolucion" || (m.tipo === "saldo" && m.cargado))
-          cacheCargadas[m.varianteId] = true;
+          loadedCache[m.varianteId] = true;
       });
     }
-    return !!cacheCargadas[vid];
+    return !!loadedCache[vid];
   }
   /**
    * Estado de existencias de una variante:
    * "apagado" (no se controla) · "sincargar" (nunca se cargó) · "negativo" · "agotado" · "bajo" · "ok"
    */
-  function estadoStock(v) {
-    if (!controlInventario()) return "apagado";
-    if (!inventarioCargado(v.id)) return "sincargar";
+  function stockState(v) {
+    if (!inventoryControl()) return "apagado";
+    if (!inventoryLoaded(v.id)) return "sincargar";
     var e = v.existencias || 0;
     if (e < 0) return "negativo";
     if (e === 0) return "agotado";
@@ -839,14 +838,14 @@ LP.datos = (function () {
     return "ok";
   }
   /** Variantes activas (con inventario cargado) bajo el mínimo, agotadas o negativas: lista de faltantes. */
-  function faltantes() {
+  function missingOnes() {
     var r = [];
-    if (!controlInventario()) return r;
+    if (!inventoryControl()) return r;
     db.productos.forEach(function (p) {
       if (p.activo === false) return;
       p.variantes.forEach(function (v) {
         if (v.activo === false) return;
-        var st = estadoStock(v);
+        var st = stockState(v);
         if (st !== "negativo" && st !== "agotado" && st !== "bajo") return;
         var e = v.existencias || 0;
         r.push({
@@ -866,64 +865,64 @@ LP.datos = (function () {
    * Calcula los totales en centavos. No modifica la venta.
    * venta: { lineas:[{cajas, precio, oz, unidades, aplicaSodaTax}], otrosCargos, descuento | (descuentoModo "%", descuentoValor) }
    */
-  function calcularVenta(venta, cfg) {
+  function computeSale(venta, cfg) {
     cfg = cfg || db.config;
     var imp = LP.pers && !LP.pers.modulo("impuestos") ? {} : cfg.impuestos || {}; // módulo Impuestos apagado (Personalizar): no se cobra ni IVA ni impuesto a bebidas
     var subtotal = 0,
       soda = 0,
-      cajas = 0;
+      boxes = 0;
     (venta.lineas || []).forEach(function (l) {
       var n = Math.round(l.cajas || 0);
       subtotal += n * Math.round(l.precio || 0);
-      cajas += n;
+      boxes += n;
       if (imp.sodaActivo && l.aplicaSodaTax && l.oz && l.unidades) {
         soda += Math.round(l.oz * l.unidades * n * (imp.sodaCentavosOz || 0));
       }
     });
-    var otros = Math.round(venta.otrosCargos || 0);
-    var descuento;
+    var others = Math.round(venta.otrosCargos || 0);
+    var discount;
     if (venta.descuentoModo === "%") {
-      descuento = Math.round((subtotal * (Number(venta.descuentoValor) || 0)) / 100);
+      discount = Math.round((subtotal * (Number(venta.descuentoValor) || 0)) / 100);
     } else {
-      descuento = Math.round(venta.descuentoModo === "$" ? venta.descuentoValor || 0 : venta.descuento || 0);
+      discount = Math.round(venta.descuentoModo === "$" ? venta.descuentoValor || 0 : venta.descuento || 0);
     }
-    var base = subtotal + otros - descuento;
+    var base = subtotal + others - discount;
     var iva = imp.ivaActivo ? Math.round((base * (Number(imp.ivaPct) || 0)) / 100) : 0;
     return {
       subtotal: subtotal,
-      otrosCargos: otros,
-      descuento: descuento,
+      otrosCargos: others,
+      descuento: discount,
       iva: iva,
       sodaTax: soda,
       total: base + iva + soda,
-      cajas: cajas,
+      cajas: boxes,
     };
   }
 
   /* ------------------------------------------------------------------
      Ventas
      ------------------------------------------------------------------ */
-  function ventas() {
+  function sales() {
     return db.ventas;
   }
-  function venta(id) {
+  function sale(id) {
     for (var i = 0; i < db.ventas.length; i++) if (db.ventas[i].id === id) return db.ventas[i];
     return null;
   }
-  function ventaPorTicket(t) {
+  function saleByTicket(t) {
     t = Number(t);
     for (var i = 0; i < db.ventas.length; i++) if (db.ventas[i].ticket === t) return db.ventas[i];
     return null;
   }
   /** Mayor número de ticket usado (sin contar DEMO). */
-  function ultimoTicket() {
+  function lastTicket() {
     var m = 0;
     db.ventas.forEach(function (v) {
       if (v.ticket && !v.demo && v.ticket > m) m = v.ticket;
     });
     return m;
   }
-  function ultimoRecibo() {
+  function lastReceipt() {
     var m = 0;
     db.pagos.forEach(function (p) {
       if (!p.demo) {
@@ -934,19 +933,19 @@ LP.datos = (function () {
     return m;
   }
   /** Siguiente ticket: nunca se repite aunque alguien haya bajado el número en Configuración. */
-  function tomarTicket() {
-    var n = Math.max(db.config.numeracion.proximoTicket, ultimoTicket() + 1);
+  function takeTicket() {
+    var n = Math.max(db.config.numeracion.proximoTicket, lastTicket() + 1);
     db.config.numeracion.proximoTicket = n + 1;
     return n;
   }
-  function tomarRecibo() {
-    var n = Math.max(db.config.numeracion.proximoRecibo, ultimoRecibo() + 1);
+  function takeReceipt() {
+    var n = Math.max(db.config.numeracion.proximoRecibo, lastReceipt() + 1);
     db.config.numeracion.proximoRecibo = n + 1;
     return "REC-" + U.ceros(n, 5);
   }
 
   /** Copia del cliente que queda guardada en la venta (por si luego cambia). */
-  function copiaCliente(c) {
+  function customerCopy(c) {
     c = c || {};
     return {
       nombre: c.nombre || "",
@@ -959,27 +958,27 @@ LP.datos = (function () {
   }
 
   /** ¿La zona sale a reparto ese día? (true si no hay zona) */
-  function zonaSaleEseDia(zona, fecha) {
-    if (!zona) return true;
-    var dias = (db.config.diasPorZona || {})[zona];
-    if (!dias) return true;
-    return dias.indexOf(U.diaSemana(fecha)) >= 0;
+  function zoneLeavesThatDay(zone, date) {
+    if (!zone) return true;
+    var days = (db.config.diasPorZona || {})[zone];
+    if (!days) return true;
+    return days.indexOf(U.diaSemana(date)) >= 0;
   }
   /** Siguiente fecha (desde mañana) en que sale la zona. */
-  function proximoRepartoZona(zona, desde) {
-    var f = U.proximoDiaHabil(desde || U.hoy());
+  function nextZoneDelivery(zone, since) {
+    var f = U.proximoDiaHabil(since || U.hoy());
     for (var i = 0; i < 14; i++) {
-      if (zonaSaleEseDia(zona, f)) return f;
+      if (zoneLeavesThatDay(zone, f)) return f;
       f = U.proximoDiaHabil(f);
     }
-    return U.proximoDiaHabil(desde || U.hoy());
+    return U.proximoDiaHabil(since || U.hoy());
   }
   /** Cajas asignadas a un camión en una fecha. */
-  function cajasCamion(camionId, fecha, excluirVentaId) {
+  function truckBoxes(truckId, date, excludeSaleId) {
     var s = 0;
     db.ventas.forEach(function (v) {
-      if (v.tipo !== "venta" || v.estado === "anulada" || !v.entrega || v.id === excluirVentaId) return;
-      if (v.entrega.fecha === fecha && v.entrega.camionId === camionId) s += cajasVenta(v);
+      if (v.tipo !== "venta" || v.estado === "anulada" || !v.entrega || v.id === excludeSaleId) return;
+      if (v.entrega.fecha === date && v.entrega.camionId === truckId) s += saleBoxes(v);
     });
     return s;
   }
@@ -987,54 +986,54 @@ LP.datos = (function () {
    * Camión sugerido: el que ya lleva clientes de la misma zona ese día;
    * si ninguno, el que tenga más espacio libre.
    */
-  function sugerirCamion(fecha, zona, clienteId) {
+  function suggestTruck(date, zone, customerId) {
     var cams = db.config.camiones || [];
     if (!cams.length) return "";
     // "chofer fijo por cliente": si el cliente tiene chofer preferido, va en el camión de ese chofer (si lo tiene)
-    if (db.config.asignacionChofer === "fijo_por_cliente" && clienteId) {
-      var cl = cliente(clienteId),
-        fijo =
+    if (db.config.asignacionChofer === "fijo_por_cliente" && customerId) {
+      var cl = customer(customerId),
+        fixed =
           cl && cl.choferPreferido
             ? cams.filter(function (c) {
                 return c.choferId === cl.choferPreferido;
               })[0]
             : null;
-      if (fijo) return fijo.id;
+      if (fixed) return fixed.id;
     }
-    var mejor = null,
-      mejorN = 0;
+    var best = null,
+      bestN = 0;
     cams.forEach(function (c) {
       var n = db.ventas.filter(function (v) {
         return (
           v.tipo === "venta" &&
           v.estado !== "anulada" &&
           v.entrega &&
-          v.entrega.fecha === fecha &&
+          v.entrega.fecha === date &&
           v.entrega.camionId === c.id &&
           v.cliente &&
-          v.cliente.zona === zona
+          v.cliente.zona === zone
         );
       }).length;
-      if (zona && n > mejorN) {
-        mejor = c;
-        mejorN = n;
+      if (zone && n > bestN) {
+        best = c;
+        bestN = n;
       }
     });
-    if (mejor) return mejor.id;
-    var libre = cams.slice().sort(function (a, b) {
-      return b.capacidad - cajasCamion(b.id, fecha) - (a.capacidad - cajasCamion(a.id, fecha));
+    if (best) return best.id;
+    var free = cams.slice().sort(function (a, b) {
+      return b.capacidad - truckBoxes(b.id, date) - (a.capacidad - truckBoxes(a.id, date));
     });
-    return libre[0].id;
+    return free[0].id;
   }
-  function siguienteOrden(fecha, camionId) {
+  function nextOrder(date, truckId) {
     var m = 0;
     db.ventas.forEach(function (v) {
-      if (v.entrega && v.entrega.fecha === fecha && v.entrega.camionId === camionId && v.entrega.orden > m)
+      if (v.entrega && v.entrega.fecha === date && v.entrega.camionId === truckId && v.entrega.orden > m)
         m = v.entrega.orden;
     });
     return m + 1;
   }
-  function cajasVenta(v) {
+  function saleBoxes(v) {
     return v.lineas.reduce(function (s, l) {
       return s + (l.cajas || 0);
     }, 0);
@@ -1042,34 +1041,34 @@ LP.datos = (function () {
 
   /** Arma la venta (sin guardar) a partir del borrador del Punto de Venta. */
   /** Id de la persona con sesión (la que crea la venta; el alcance de ventas se decide por ella, nunca por el nombre). */
-  function usuarioActual() {
+  function currentUser() {
     var s = LP.permisos && LP.permisos.actual ? LP.permisos.actual() : null;
     return s ? s.usuarioId || "" : "";
   }
-  function permiso(p) {
+  function permission(p) {
     return !LP.permisos || !LP.permisos.puede || LP.permisos.puede(p);
   }
   /**
    * ¿Esta venta es de prueba? Sí si el cliente es de prueba o si lleva algún producto de prueba. Una venta de prueba nunca sale del
    * dispositivo (sin operaciones, sin número del servidor). Los productos de prueba solo se venden al "Público en general" o a clientes de prueba.
    */
-  function ventaEsDemo(b) {
-    var c = cliente(b.clienteId),
-      lineaDemo = (b.lineas || []).some(function (l) {
-        var x = variante(l.varianteId);
+  function saleIsDemo(b) {
+    var c = customer(b.clienteId),
+      demoLine = (b.lineas || []).some(function (l) {
+        var x = variant(l.varianteId);
         return x && x.producto.demo;
       });
-    if (lineaDemo && c && !c.demo && c.id !== "CL-0000") throw new Error(LP.t("alm.l"));
-    return !!(lineaDemo || (c && c.demo));
+    if (demoLine && c && !c.demo && c.id !== "CL-0000") throw new Error(LP.t("alm.l"));
+    return !!(demoLine || (c && c.demo));
   }
-  function siguienteTicketDemo() {
+  function nextDemoTicket() {
     var m = 90000;
     db.ventas.forEach(function (v) {
       if (v.demo && v.ticket > m) m = v.ticket;
     });
     return m + 1;
   }
-  function siguienteReciboDemo() {
+  function nextDemoReceipt() {
     var m = 0;
     db.pagos.forEach(function (p) {
       if (p.demo) {
@@ -1080,27 +1079,27 @@ LP.datos = (function () {
     return "REC-DEMO" + (m + 1);
   }
   /** Líneas de una venta que mueven inventario: en una venta de prueba, solo las de productos de prueba (el inventario real no se toca). */
-  function lineasDeInventario(v) {
+  function inventoryLines(v) {
     if (!v.demo) return v.lineas;
     return v.lineas.filter(function (l) {
-      var x = variante(l.varianteId);
+      var x = variant(l.varianteId);
       return x && x.producto.demo;
     });
   }
-  function armarVenta(b) {
-    var c = cliente(b.clienteId) || cliente("CL-0000");
+  function buildSale(b) {
+    var c = customer(b.clienteId) || customer("CL-0000");
     var v = {
-      id: nuevoId("VT-"),
+      id: newId("VT-"),
       tipo: b.tipo === "cotizacion" ? "cotizacion" : "venta",
       ticket: null,
       invoice: null,
       fecha: new Date().toISOString(),
       clienteId: c ? c.id : "CL-0000",
-      cliente: copiaCliente(c),
+      cliente: customerCopy(c),
       vendedor: db.config.vendedorActual || "",
-      creadaPor: usuarioActual(),
+      creadaPor: currentUser(),
       lineas: b.lineas.map(function (l) {
-        var linea = {
+        var line = {
           productoId: l.productoId,
           varianteId: l.varianteId,
           descripcion: l.descripcion,
@@ -1112,9 +1111,9 @@ LP.datos = (function () {
           especial: !!l.especial,
           sku: l.sku || "",
         };
-        if (modoRoutero()) linea.id = nuevoId("L-"); // el servidor identifica cada línea por UUID
-        if (l.origenPrecio === "sin_lista") linea.origenPrecio = "sin_lista"; // alerta de precio: ya se ve antes de que el servidor responda
-        return linea;
+        if (routeroMode()) line.id = newId("L-"); // el servidor identifica cada línea por UUID
+        if (l.origenPrecio === "sin_lista") line.origenPrecio = "sin_lista"; // alerta de precio: ya se ve antes de que el servidor responda
+        return line;
       }),
       otrosCargos: b.otrosCargos || 0,
       descuento: 0,
@@ -1137,22 +1136,22 @@ LP.datos = (function () {
       })
     )
       v.precioSinLista = true;
-    var t = calcularVenta(v);
+    var t = computeSale(v);
     v.subtotal = t.subtotal;
     v.descuento = t.descuento;
     v.iva = t.iva;
     v.sodaTax = t.sodaTax;
     v.total = t.total;
     if (v.tipo === "venta") {
-      var fecha = (b.entrega && b.entrega.fecha) || U.proximoDiaHabil(U.hoy());
+      var date = (b.entrega && b.entrega.fecha) || U.proximoDiaHabil(U.hoy());
       var cam =
         b.entrega && b.entrega.camionId !== undefined
           ? b.entrega.camionId
-          : sugerirCamion(fecha, v.cliente.zona, c ? c.id : "");
+          : suggestTruck(date, v.cliente.zona, c ? c.id : "");
       v.entrega = {
-        fecha: fecha,
+        fecha: date,
         camionId: cam || "",
-        orden: siguienteOrden(fecha, cam || ""),
+        orden: nextOrder(date, cam || ""),
         estado: "pendiente",
         entregadoEn: null,
         recibidoPor: "",
@@ -1167,11 +1166,11 @@ LP.datos = (function () {
    * pagoInfo = { metodo, recibido (centavos), referencia }  (metodo "Crédito" o recibido 0 → sin pago)
    * Devuelve { venta, pago, avisos:[texto] }.
    */
-  function registrarVenta(b, pagoInfo) {
-    var avisos = [];
-    if (b.editandoId) return editarVenta(b.editandoId, b, pagoInfo);
-    b.demo = ventaEsDemo(b);
-    var v = armarVenta(b);
+  function recordSale(b, paymentInfo) {
+    var notices = [];
+    if (b.editandoId) return editSale(b.editandoId, b, paymentInfo);
+    b.demo = saleIsDemo(b);
+    var v = buildSale(b);
     if (v.tipo === "cotizacion") {
       if (v.demo)
         v.cotizacion =
@@ -1185,40 +1184,40 @@ LP.datos = (function () {
         v.cotizacion = "COT-" + U.ceros(nc, 4);
       }
       db.ventas.push(v);
-      cambiar(["ventas", "config"]);
-      return { venta: v, pago: null, avisos: avisos };
+      change(["ventas", "config"]);
+      return { venta: v, pago: null, avisos: notices };
     }
     if (v.demo) {
-      v.ticket = siguienteTicketDemo();
+      v.ticket = nextDemoTicket();
       v.invoice = "INV-DEMO-" + v.ticket; // numeración propia: no consume la real ni la del servidor
     } else {
-      v.ticket = tomarTicket();
+      v.ticket = takeTicket();
       v.invoice = "INV-" + new Date(v.fecha).getFullYear() + "-" + v.ticket;
-      if (modoRoutero()) v.ticketProvisional = true; // el número definitivo lo asigna el servidor
+      if (routeroMode()) v.ticketProvisional = true; // el número definitivo lo asigna el servidor
     }
     if (b.deCotizacionId) {
       v.deCotizacion = b.deCotizacionId;
-      var cot = venta(b.deCotizacionId);
-      if (cot) cot.convertidaA = v.id;
+      var quote = sale(b.deCotizacionId);
+      if (quote) quote.convertidaA = v.id;
     }
     db.ventas.push(v);
-    avisos = descontarInventario(v);
-    var pago = pagoDeVenta(v, pagoInfo);
-    if (modoRoutero() && !v.demo) LP.syncEntidad.opVenta(v, pago);
-    cambiar(["ventas", "productos", "movimientos", "config", "pagos"]);
-    return { venta: v, pago: pago, avisos: avisos };
+    notices = deductInventory(v);
+    var pago = salePayment(v, paymentInfo);
+    if (routeroMode() && !v.demo) LP.syncEntidad.opVenta(v, pago);
+    change(["ventas", "productos", "movimientos", "config", "pagos"]);
+    return { venta: v, pago: pago, avisos: notices };
   }
 
-  function descontarInventario(v) {
-    var avisos = [];
-    if (!controlInventario()) {
+  function deductInventory(v) {
+    var notices = [];
+    if (!inventoryControl()) {
       v.inventarioDescontado = false;
-      return avisos;
+      return notices;
     } // inventario apagado: solo se factura
     v.inventarioDescontado = true;
-    cacheCargadas = null;
-    lineasDeInventario(v).forEach(function (l) {
-      var m = moverInventario(
+    loadedCache = null;
+    inventoryLines(v).forEach(function (l) {
+      var m = moveInventory(
         l.varianteId,
         "venta",
         -l.cajas,
@@ -1226,106 +1225,106 @@ LP.datos = (function () {
         v.id,
         v.demo ? { demo: true } : null
       );
-      var x = variante(l.varianteId);
-      if (m && x && x.variante.existencias < 0 && inventarioCargado(l.varianteId))
-        avisos.push(l.descripcion + LP.t("alm.o") + " " + x.variante.existencias + " " + LP.t("alm.p"));
+      var x = variant(l.varianteId);
+      if (m && x && x.variante.existencias < 0 && inventoryLoaded(l.varianteId))
+        notices.push(l.descripcion + LP.t("alm.o") + " " + x.variante.existencias + " " + LP.t("alm.p"));
     });
-    return avisos;
+    return notices;
   }
 
   /** Crea el pago que viene con la venta (si lo hay). */
-  function pagoDeVenta(v, info) {
+  function salePayment(v, info) {
     if (!info || info.metodo === "Crédito" || !info.recibido || info.recibido <= 0) return null;
-    var monto = Math.min(info.recibido, v.total);
-    if (monto <= 0) return null;
+    var amount = Math.min(info.recibido, v.total);
+    if (amount <= 0) return null;
     var p = {
-      id: nuevoId("PG-"),
-      recibo: v.demo ? siguienteReciboDemo() : tomarRecibo(),
+      id: newId("PG-"),
+      recibo: v.demo ? nextDemoReceipt() : takeReceipt(),
       fecha: new Date().toISOString(),
       clienteId: v.clienteId,
       cliente: { nombre: v.cliente.nombre, direccion: v.cliente.direccion },
-      monto: monto,
+      monto: amount,
       metodo: info.metodo,
       referencia: info.referencia || "",
       nota: "Pago con ticket #" + v.ticket,
       vendedor: v.vendedor,
-      aplicaciones: [{ ventaId: v.id, ticket: v.ticket, monto: monto }],
+      aplicaciones: [{ ventaId: v.id, ticket: v.ticket, monto: amount }],
       anulado: false,
     };
     if (v.demo) p.demo = true;
-    else if (modoRoutero()) p.reciboProvisional = true;
-    if (info.metodo === "Efectivo" && info.recibido > monto) {
+    else if (routeroMode()) p.reciboProvisional = true;
+    if (info.metodo === "Efectivo" && info.recibido > amount) {
       p.recibido = info.recibido;
-      p.cambio = info.recibido - monto;
+      p.cambio = info.recibido - amount;
     }
     db.pagos.push(p);
     return p;
   }
 
   /** Edita una venta sin pagos ni entrega: devuelve el inventario viejo y descuenta el nuevo. Mantiene el número. */
-  function editarVenta(id, b, pagoInfo) {
-    var vieja = venta(id);
-    if (!vieja || !sePuedeEditar(vieja)) throw new Error(LP.t("alm.q"));
-    if (modoRoutero() && vieja.enRoutero) throw new Error(permiso("venta:anular") ? LP.t("alm.r") : LP.t("alm.s"));
-    if (vieja.inventarioDescontado !== false)
-      lineasDeInventario(vieja).forEach(function (l) {
-        moverInventario(
+  function editSale(id, b, paymentInfo) {
+    var old = sale(id);
+    if (!old || !canBeEdited(old)) throw new Error(LP.t("alm.q"));
+    if (routeroMode() && old.enRoutero) throw new Error(permission("venta:anular") ? LP.t("alm.r") : LP.t("alm.s"));
+    if (old.inventarioDescontado !== false)
+      inventoryLines(old).forEach(function (l) {
+        moveInventory(
           l.varianteId,
           "anulacion",
           l.cajas,
-          LP.t("alm.t") + vieja.ticket + " " + LP.t("alm.dev"),
-          vieja.id,
-          vieja.demo ? { demo: true } : null
+          LP.t("alm.t") + old.ticket + " " + LP.t("alm.dev"),
+          old.id,
+          old.demo ? { demo: true } : null
         );
       });
-    if (vieja.demo) b.demo = true;
-    else b.demo = ventaEsDemo(b);
-    var nueva = armarVenta(b);
+    if (old.demo) b.demo = true;
+    else b.demo = saleIsDemo(b);
+    var newOne = buildSale(b);
     ["id", "tipo", "ticket", "invoice", "fecha", "firma", "firmaNombre", "estado"].forEach(function (k) {
-      nueva[k] = vieja[k];
+      newOne[k] = old[k];
     });
     if (b.entrega) {
-      nueva.entrega = vieja.entrega || nueva.entrega;
-      if (nueva.entrega.fecha !== b.entrega.fecha || nueva.entrega.camionId !== b.entrega.camionId) {
-        nueva.entrega.fecha = b.entrega.fecha;
-        nueva.entrega.camionId = b.entrega.camionId;
-        nueva.entrega.orden = siguienteOrden(b.entrega.fecha, b.entrega.camionId);
+      newOne.entrega = old.entrega || newOne.entrega;
+      if (newOne.entrega.fecha !== b.entrega.fecha || newOne.entrega.camionId !== b.entrega.camionId) {
+        newOne.entrega.fecha = b.entrega.fecha;
+        newOne.entrega.camionId = b.entrega.camionId;
+        newOne.entrega.orden = nextOrder(b.entrega.fecha, b.entrega.camionId);
       }
     }
-    nueva.editada = new Date().toISOString();
-    db.ventas[db.ventas.indexOf(vieja)] = nueva;
-    var avisos = descontarInventario(nueva);
-    var pago = pagoDeVenta(nueva, pagoInfo);
-    cambiar(["ventas", "productos", "movimientos", "config", "pagos"]);
-    return { venta: nueva, pago: pago, avisos: avisos };
+    newOne.editada = new Date().toISOString();
+    db.ventas[db.ventas.indexOf(old)] = newOne;
+    var notices = deductInventory(newOne);
+    var pago = salePayment(newOne, paymentInfo);
+    change(["ventas", "productos", "movimientos", "config", "pagos"]);
+    return { venta: newOne, pago: pago, avisos: notices };
   }
 
-  function sePuedeEditar(v) {
+  function canBeEdited(v) {
     return (
       v.tipo === "venta" &&
       v.estado !== "anulada" &&
-      pagadoVenta(v.id) === 0 &&
+      salePaid(v.id) === 0 &&
       !(v.entrega && v.entrega.estado === "entregado")
     );
   }
 
   /** Anula: devuelve inventario, quita los pagos aplicados de la cuenta (quedan a favor del cliente). El número no se reutiliza. */
-  function anularVenta(id, motivo) {
-    var v = venta(id);
+  function voidSale(id, reason) {
+    var v = sale(id);
     if (!v || v.estado === "anulada") return null;
-    if (!permiso("venta:anular")) throw new Error(LP.t("alm.u"));
+    if (!permission("venta:anular")) throw new Error(LP.t("alm.u"));
     // lo que había antes: si Routero rechaza la anulación (sin permiso, o fuera de su alcance) se devuelve tal cual
     v.previaAnulacion = { estado: v.estado, anuladaEn: v.anuladaEn || null, motivoAnulacion: v.motivoAnulacion || "" };
-    if (modoRoutero() && v.enRoutero) {
-      LP.syncEntidad.opAnular(v, motivo);
+    if (routeroMode() && v.enRoutero) {
+      LP.syncEntidad.opAnular(v, reason);
       v.anuladaAqui = true;
     } else delete v.previaAnulacion;
     v.estado = "anulada";
     v.anuladaEn = new Date().toISOString();
-    v.motivoAnulacion = motivo || "";
+    v.motivoAnulacion = reason || "";
     if (v.tipo === "venta" && v.inventarioDescontado !== false) {
-      lineasDeInventario(v).forEach(function (l) {
-        moverInventario(
+      inventoryLines(v).forEach(function (l) {
+        moveInventory(
           l.varianteId,
           "anulacion",
           l.cajas,
@@ -1335,7 +1334,7 @@ LP.datos = (function () {
         );
       });
     }
-    cambiar(["ventas", "productos", "movimientos"]);
+    change(["ventas", "productos", "movimientos"]);
     return v;
   }
 
@@ -1343,8 +1342,8 @@ LP.datos = (function () {
    * Routero rechazó la anulación de esta venta: se deshace lo que se hizo aquí (estado, motivo e inventario devuelto).
    * Devuelve true si había algo que deshacer.
    */
-  function revertirAnulacion(id) {
-    var v = venta(id);
+  function revertVoid(id) {
+    var v = sale(id);
     if (!v || v.estado !== "anulada" || !v.anuladaAqui || !v.previaAnulacion) return false;
     var pre = v.previaAnulacion;
     v.estado = pre.estado;
@@ -1355,61 +1354,61 @@ LP.datos = (function () {
     delete v.anuladaAqui;
     delete v.previaAnulacion;
     if (v.tipo === "venta" && v.inventarioDescontado !== false) {
-      lineasDeInventario(v).forEach(function (l) {
-        moverInventario(
-          l.varianteId,
-          "venta",
-          -l.cajas,
-          LP.t("alm.w") + v.ticket,
-          v.id,
-          v.demo ? { demo: true } : null
-        );
+      inventoryLines(v).forEach(function (l) {
+        moveInventory(l.varianteId, "venta", -l.cajas, LP.t("alm.w") + v.ticket, v.id, v.demo ? { demo: true } : null);
       });
     }
-    cambiar(["ventas", "productos", "movimientos"]);
+    change(["ventas", "productos", "movimientos"]);
     return true;
   }
 
-  function guardarVenta(v) {
+  function saveSale(v) {
     var i = db.ventas.findIndex(function (x) {
       return x.id === v.id;
     });
     if (i >= 0) db.ventas[i] = v;
-    cambiar(["ventas"]);
+    change(["ventas"]);
   }
 
   /** Cambios de entrega: { fecha, camionId, orden, estado, recibidoPor, nota } */
-  function actualizarEntrega(ventaId, cambios) {
-    var v = venta(ventaId);
+  function updateDelivery(saleId, changes) {
+    var v = sale(saleId);
     if (!v) return null;
-    if (cambios.estado === "entregado") {
+    if (changes.estado === "entregado") {
       if (
-        (cambios.recibidoPor !== undefined &&
-          (typeof cambios.recibidoPor !== "string" || cambios.recibidoPor.length > 120)) ||
-        (cambios.firmaNombre !== undefined &&
-          (typeof cambios.firmaNombre !== "string" || cambios.firmaNombre.length > 120)) ||
-        (cambios.firma !== undefined &&
-          (typeof cambios.firma !== "string" ||
-            cambios.firma.length > 200022 ||
-            !/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/.test(cambios.firma)))
+        (changes.recibidoPor !== undefined &&
+          (typeof changes.recibidoPor !== "string" || changes.recibidoPor.length > 120)) ||
+        (changes.firmaNombre !== undefined &&
+          (typeof changes.firmaNombre !== "string" || changes.firmaNombre.length > 120)) ||
+        (changes.firma !== undefined &&
+          (typeof changes.firma !== "string" ||
+            changes.firma.length > 200022 ||
+            !/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/.test(changes.firma)))
       ) {
         throw new Error("Invalid delivery evidence");
       }
-      if (cambios.firma !== undefined) {
+      if (changes.firma !== undefined) {
         try {
-          var png = atob(cambios.firma.slice(22));
+          var png = atob(changes.firma.slice(22));
           var byte = function (i) {
             return png.charCodeAt(i);
           };
-          var ancho = byte(16) * 16777216 + byte(17) * 65536 + byte(18) * 256 + byte(19);
-          var alto = byte(20) * 16777216 + byte(21) * 65536 + byte(22) * 256 + byte(23);
-          if (png.length < 33 || png.slice(12, 16) !== "IHDR" || ancho < 1 || ancho > 400 || alto < 1 || alto > 1200)
+          var width = byte(16) * 16777216 + byte(17) * 65536 + byte(18) * 256 + byte(19);
+          var height = byte(20) * 16777216 + byte(21) * 65536 + byte(22) * 256 + byte(23);
+          if (
+            png.length < 33 ||
+            png.slice(12, 16) !== "IHDR" ||
+            width < 1 ||
+            width > 400 ||
+            height < 1 ||
+            height > 1200
+          )
             throw new Error();
         } catch (_) {
           throw new Error("Invalid delivery evidence");
         }
       }
-      if (modoRoutero() && v.enRoutero && !(v.entrega && v.entrega.paradaId))
+      if (routeroMode() && v.enRoutero && !(v.entrega && v.entrega.paradaId))
         throw new Error("Delivery stop unavailable");
     }
     v.entrega = v.entrega || {
@@ -1421,50 +1420,51 @@ LP.datos = (function () {
       recibidoPor: "",
       nota: "",
     };
-    var moverA =
-      (cambios.fecha && cambios.fecha !== v.entrega.fecha) ||
-      (cambios.camionId !== undefined && cambios.camionId !== v.entrega.camionId);
+    var moveTo =
+      (changes.fecha && changes.fecha !== v.entrega.fecha) ||
+      (changes.camionId !== undefined && changes.camionId !== v.entrega.camionId);
     // in Routero a stop's truck and day are part of the route, which only ruta:editar saves (a driver's move stayed local)
-    if (moverA && modoRoutero() && v.enRoutero && !permiso("ruta:editar")) throw new Error(LP.t("alm.rutaSinPermiso"));
-    var rutaAntes = { fecha: v.entrega.fecha, camionId: v.entrega.camionId };
-    Object.keys(cambios).forEach(function (k) {
-      v.entrega[k] = cambios[k];
+    if (moveTo && routeroMode() && v.enRoutero && !permission("ruta:editar"))
+      throw new Error(LP.t("alm.rutaSinPermiso"));
+    var routeBefore = { fecha: v.entrega.fecha, camionId: v.entrega.camionId };
+    Object.keys(changes).forEach(function (k) {
+      v.entrega[k] = changes[k];
     });
-    if (moverA && cambios.orden === undefined) v.entrega.orden = siguienteOrden(v.entrega.fecha, v.entrega.camionId);
-    if (cambios.estado === "entregado" && !v.entrega.entregadoEn) v.entrega.entregadoEn = new Date().toISOString();
-    if (cambios.estado && cambios.estado !== "entregado") v.entrega.entregadoEn = null;
-    if (modoRoutero()) LP.syncEntidad.opEntrega(v, rutaAntes, cambios);
-    cambiar(["ventas"]);
+    if (moveTo && changes.orden === undefined) v.entrega.orden = nextOrder(v.entrega.fecha, v.entrega.camionId);
+    if (changes.estado === "entregado" && !v.entrega.entregadoEn) v.entrega.entregadoEn = new Date().toISOString();
+    if (changes.estado && changes.estado !== "entregado") v.entrega.entregadoEn = null;
+    if (routeroMode()) LP.syncEntidad.opEntrega(v, routeBefore, changes);
+    change(["ventas"]);
     return v;
   }
   /** Sube (-1) o baja (+1) una parada dentro de su camión/día. */
-  function moverParada(ventaId, dir) {
-    var v = venta(ventaId);
+  function moveStop(saleId, dir) {
+    var v = sale(saleId);
     if (!v || !v.entrega) return;
-    if (modoRoutero() && v.enRoutero && !permiso("ruta:editar")) throw new Error(LP.t("alm.rutaSinPermiso"));
-    var lista = paradas(v.entrega.fecha, v.entrega.camionId);
-    var i = lista.indexOf(v),
+    if (routeroMode() && v.enRoutero && !permission("ruta:editar")) throw new Error(LP.t("alm.rutaSinPermiso"));
+    var list = stops(v.entrega.fecha, v.entrega.camionId);
+    var i = list.indexOf(v),
       j = i + dir;
-    if (j < 0 || j >= lista.length) return;
-    var tmp = lista[i];
-    lista[i] = lista[j];
-    lista[j] = tmp;
-    lista.forEach(function (x, k) {
+    if (j < 0 || j >= list.length) return;
+    var tmp = list[i];
+    list[i] = list[j];
+    list[j] = tmp;
+    list.forEach(function (x, k) {
       x.entrega.orden = k + 1;
     });
-    if (modoRoutero()) LP.syncEntidad.opRuta(v.entrega.fecha, v.entrega.camionId);
-    cambiar(["ventas"]);
+    if (routeroMode()) LP.syncEntidad.opRuta(v.entrega.fecha, v.entrega.camionId);
+    change(["ventas"]);
   }
   /** Ventas a repartir un día en un camión ("" = sin asignar), ordenadas. */
-  function paradas(fecha, camionId) {
+  function stops(date, truckId) {
     return db.ventas
       .filter(function (v) {
         return (
           v.tipo === "venta" &&
           v.estado !== "anulada" &&
           v.entrega &&
-          v.entrega.fecha === fecha &&
-          (v.entrega.camionId || "") === (camionId || "")
+          v.entrega.fecha === date &&
+          (v.entrega.camionId || "") === (truckId || "")
         );
       })
       .sort(function (a, b) {
@@ -1475,52 +1475,52 @@ LP.datos = (function () {
   /* ------------------------------------------------------------------
      Pagos y saldos
      ------------------------------------------------------------------ */
-  function pagos() {
+  function payments() {
     return db.pagos;
   }
-  function pago(id) {
+  function payment(id) {
     for (var i = 0; i < db.pagos.length; i++) if (db.pagos[i].id === id) return db.pagos[i];
     return null;
   }
-  function pagadoVenta(ventaId) {
-    if (!cachePagado) {
-      cachePagado = {};
+  function salePaid(saleId) {
+    if (!paidCache) {
+      paidCache = {};
       db.pagos.forEach(function (p) {
         if (p.anulado) return;
         p.aplicaciones.forEach(function (a) {
-          cachePagado[a.ventaId] = (cachePagado[a.ventaId] || 0) + a.monto;
+          paidCache[a.ventaId] = (paidCache[a.ventaId] || 0) + a.monto;
         });
       });
     }
-    return cachePagado[ventaId] || 0;
+    return paidCache[saleId] || 0;
   }
   /** Saldo de una venta (0 si es cotización o anulada). */
-  function saldoVenta(v) {
+  function saleBalance(v) {
     if (!v || v.tipo !== "venta" || v.estado === "anulada") return 0;
-    return v.total - pagadoVenta(v.id);
+    return v.total - salePaid(v.id);
   }
-  function pagosDeVenta(ventaId) {
+  function salePayments(saleId) {
     return db.pagos.filter(function (p) {
       return (
         !p.anulado &&
         p.aplicaciones.some(function (a) {
-          return a.ventaId === ventaId;
+          return a.ventaId === saleId;
         })
       );
     });
   }
   /** "Pagado" | "Parcial" | "Pendiente" */
-  function estadoPago(v) {
+  function paymentState(v) {
     if (v.tipo !== "venta" || v.estado === "anulada") return "";
-    var s = saldoVenta(v);
+    var s = saleBalance(v);
     if (s <= 0) return "Pagado";
-    return pagadoVenta(v.id) > 0 ? "Parcial" : "Pendiente";
+    return salePaid(v.id) > 0 ? "Parcial" : "Pendiente";
   }
   /** Ventas con saldo de un cliente, la más vieja primero. */
-  function ventasConSaldo(clienteId) {
+  function salesWithBalance(customerId) {
     return db.ventas
       .filter(function (v) {
-        return v.clienteId === clienteId && saldoVenta(v) > 0;
+        return v.clienteId === customerId && saleBalance(v) > 0;
       })
       .sort(function (a, b) {
         return a.fecha < b.fecha ? -1 : 1;
@@ -1530,87 +1530,87 @@ LP.datos = (function () {
    * Ventas con saldo de un cliente que ESTA persona puede cobrar: las de su alcance de ventas (o, si es chofer, las de sus rutas).
    * El servidor rechaza el cobro de cualquier otra, así que un pago desde la ficha del cliente solo se reparte entre estas.
    */
-  function ventasCobrables(clienteId) {
-    var l = ventasConSaldo(clienteId);
+  function collectibleSales(customerId) {
+    var l = salesWithBalance(customerId);
     if (!LP.permisos || !LP.permisos.puedeCobrar) return l;
     return l.filter(function (v) {
       return LP.permisos.puedeCobrar(v);
     });
   }
   /** Dinero a favor del cliente: pagos (no anulados) que no quedaron aplicados a tickets abiertos. */
-  function aFavorCliente(clienteId) {
+  function customerCredit(customerId) {
     var s = 0;
     db.pagos.forEach(function (p) {
-      if (p.anulado || p.clienteId !== clienteId) return;
-      var aplicado = 0;
+      if (p.anulado || p.clienteId !== customerId) return;
+      var applied = 0;
       p.aplicaciones.forEach(function (a) {
-        var v = venta(a.ventaId);
-        if (v && v.estado !== "anulada") aplicado += a.monto;
+        var v = sale(a.ventaId);
+        if (v && v.estado !== "anulada") applied += a.monto;
       });
-      s += p.monto - aplicado;
+      s += p.monto - applied;
     });
     return s;
   }
-  function saldoCliente(clienteId) {
+  function customerBalance(customerId) {
     return (
-      ventasConSaldo(clienteId).reduce(function (s, v) {
-        return s + saldoVenta(v);
-      }, 0) - aFavorCliente(clienteId)
+      salesWithBalance(customerId).reduce(function (s, v) {
+        return s + saleBalance(v);
+      }, 0) - customerCredit(customerId)
     );
   }
   /** Días desde la venta con saldo más vieja (0 si no debe). */
-  function antiguedadCliente(clienteId) {
-    var l = ventasConSaldo(clienteId);
+  function customerAge(customerId) {
+    var l = salesWithBalance(customerId);
     return l.length ? U.diasDesde(l[0].fecha) : 0;
   }
   /** Reparte un monto entre los tickets más viejos primero. */
-  function distribuirPago(clienteId, monto) {
-    var resto = monto,
+  function distributePayment(customerId, amount) {
+    var rest = amount,
       apps = [];
-    ventasCobrables(clienteId).forEach(function (v) {
-      if (resto <= 0) return;
-      var m = Math.min(resto, saldoVenta(v));
+    collectibleSales(customerId).forEach(function (v) {
+      if (rest <= 0) return;
+      var m = Math.min(rest, saleBalance(v));
       apps.push({ ventaId: v.id, ticket: v.ticket, monto: m });
-      resto -= m;
+      rest -= m;
     });
-    return { aplicaciones: apps, sobrante: resto };
+    return { aplicaciones: apps, sobrante: rest };
   }
   /**
    * Registra un pago. datos = { clienteId, monto, metodo, referencia, nota, aplicaciones? , aFavor:bool }
    * Si el monto excede el saldo y no se confirmó aFavor, lanza error.
    */
-  function registrarPago(d) {
-    var c = cliente(d.clienteId);
+  function recordPayment(d) {
+    var c = customer(d.clienteId);
     if (!c) throw new Error(LP.t("alm.x"));
     if (!d.monto || d.monto <= 0) throw new Error(LP.t("alm.y"));
-    if (!permiso("cobro:registrar")) throw new Error(LP.t("alm.z"));
-    var apps = d.aplicaciones || distribuirPago(d.clienteId, d.monto).aplicaciones;
+    if (!permission("cobro:registrar")) throw new Error(LP.t("alm.z"));
+    var apps = d.aplicaciones || distributePayment(d.clienteId, d.monto).aplicaciones;
     apps = apps.filter(function (a) {
       return a.monto > 0;
     });
-    var aplicado = apps.reduce(function (s, a) {
+    var applied = apps.reduce(function (s, a) {
       return s + a.monto;
     }, 0);
-    if (aplicado > d.monto) throw new Error(LP.t("alm.10"));
+    if (applied > d.monto) throw new Error(LP.t("alm.10"));
     apps.forEach(function (a) {
-      var v = venta(a.ventaId);
-      if (!v || a.monto > saldoVenta(v)) throw new Error(LP.t("alm.11") + (v ? v.ticket : "?") + " " + LP.t("alm.12"));
+      var v = sale(a.ventaId);
+      if (!v || a.monto > saleBalance(v)) throw new Error(LP.t("alm.11") + (v ? v.ticket : "?") + " " + LP.t("alm.12"));
       if (LP.permisos && LP.permisos.puedeCobrar && !LP.permisos.puedeCobrar(v))
         throw new Error(LP.t("alm.13") + v.ticket + ".");
     });
     // signed in to Routero there is no customer credit on the server: only what is applied to tickets is kept
-    if (d.monto > aplicado && modoRoutero()) throw new Error(LP.t("alm.sinCredito"));
-    if (d.monto > aplicado && !d.aFavor) throw new Error(LP.t("alm.14"));
-    var saldoAnterior = saldoCliente(c.id);
+    if (d.monto > applied && routeroMode()) throw new Error(LP.t("alm.sinCredito"));
+    if (d.monto > applied && !d.aFavor) throw new Error(LP.t("alm.14"));
+    var previousBalance = customerBalance(c.id);
     var nDemo = apps.filter(function (a) {
-      var v = venta(a.ventaId);
+      var v = sale(a.ventaId);
       return v && v.demo;
     }).length;
     if (nDemo && nDemo !== apps.length) throw new Error(LP.t("alm.15"));
     var demo = c.demo || nDemo > 0;
     var p = {
-      id: nuevoId("PG-"),
-      recibo: demo ? siguienteReciboDemo() : tomarRecibo(),
+      id: newId("PG-"),
+      recibo: demo ? nextDemoReceipt() : takeReceipt(),
       fecha: new Date().toISOString(),
       clienteId: c.id,
       cliente: { nombre: c.nombre, direccion: c.direccion },
@@ -1621,16 +1621,16 @@ LP.datos = (function () {
       vendedor: db.config.vendedorActual || "",
       aplicaciones: apps,
       anulado: false,
-      saldoAnterior: saldoAnterior,
+      saldoAnterior: previousBalance,
     };
     if (demo) p.demo = true;
-    else if (modoRoutero()) {
+    else if (routeroMode()) {
       p.reciboProvisional = true;
       LP.syncEntidad.opAbonos(p);
     }
     db.pagos.push(p);
-    cambiar(["pagos", "config"]);
-    p.saldoPosterior = saldoCliente(c.id);
+    change(["pagos", "config"]);
+    p.saldoPosterior = customerBalance(c.id);
     return p;
   }
   /**
@@ -1638,97 +1638,97 @@ LP.datos = (function () {
    * ticket se anuló) a sus tickets abiertos, del más viejo al más nuevo.
    * Devuelve el total aplicado en centavos.
    */
-  function aplicarAFavor(clienteId) {
+  function applyCredit(customerId) {
     var total = 0;
-    if (modoRoutero()) return 0; // el servidor no reasigna cobros: en Routero un cobro solo se corrige anulando la venta
-    var lista = db.pagos
+    if (routeroMode()) return 0; // el servidor no reasigna cobros: en Routero un cobro solo se corrige anulando la venta
+    var list = db.pagos
       .filter(function (p) {
-        return !p.anulado && p.clienteId === clienteId;
+        return !p.anulado && p.clienteId === customerId;
       })
       .sort(function (a, b) {
         return a.fecha < b.fecha ? -1 : 1;
       });
-    lista.forEach(function (p) {
-      var validas = p.aplicaciones.filter(function (a) {
-        var v = venta(a.ventaId);
+    list.forEach(function (p) {
+      var valid = p.aplicaciones.filter(function (a) {
+        var v = sale(a.ventaId);
         return v && v.estado !== "anulada";
       });
-      var libre =
+      var free =
         p.monto -
-        validas.reduce(function (s, a) {
+        valid.reduce(function (s, a) {
           return s + a.monto;
         }, 0);
-      if (libre <= 0) return;
-      var tickets = ventasConSaldo(clienteId);
+      if (free <= 0) return;
+      var tickets = salesWithBalance(customerId);
       if (!tickets.length) return;
-      var quitadas = p.aplicaciones.filter(function (a) {
-        return validas.indexOf(a) < 0;
+      var removed = p.aplicaciones.filter(function (a) {
+        return valid.indexOf(a) < 0;
       });
-      if (quitadas.length) p.aplicacionesAnuladas = (p.aplicacionesAnuladas || []).concat(quitadas);
-      p.aplicaciones = validas;
+      if (removed.length) p.aplicacionesAnuladas = (p.aplicacionesAnuladas || []).concat(removed);
+      p.aplicaciones = valid;
       tickets.forEach(function (v) {
-        if (libre <= 0) return;
-        cachePagado = null;
-        var m = Math.min(libre, saldoVenta(v));
+        if (free <= 0) return;
+        paidCache = null;
+        var m = Math.min(free, saleBalance(v));
         if (m <= 0) return;
-        var ya = p.aplicaciones.filter(function (a) {
+        var already = p.aplicaciones.filter(function (a) {
           return a.ventaId === v.id;
         })[0];
-        if (ya) ya.monto += m;
+        if (already) already.monto += m;
         else p.aplicaciones.push({ ventaId: v.id, ticket: v.ticket, monto: m });
-        libre -= m;
+        free -= m;
         total += m;
       });
       p.nota = (p.nota ? p.nota + " · " : "") + LP.t("alm.16") + " " + U.fechaCorta(new Date().toISOString());
-      cachePagado = null;
+      paidCache = null;
     });
-    if (total) cambiar(["pagos"]);
+    if (total) change(["pagos"]);
     return total;
   }
 
   /** A payment already sent to Routero has no void of its own on the server: it is corrected by voiding the sale. */
-  function puedeAnularPago(p) {
-    return !!p && !p.anulado && !(modoRoutero() && p.enRoutero);
+  function canVoidPayment(p) {
+    return !!p && !p.anulado && !(routeroMode() && p.enRoutero);
   }
-  function anularPago(id, motivo) {
-    var p = pago(id);
+  function voidPayment(id, reason) {
+    var p = payment(id);
     if (!p || p.anulado) return null;
-    if (!puedeAnularPago(p)) throw new Error(LP.t("alm.17"));
+    if (!canVoidPayment(p)) throw new Error(LP.t("alm.17"));
     p.anulado = true;
     p.anuladoEn = new Date().toISOString();
-    p.motivoAnulacion = motivo || "";
-    cambiar(["pagos"]);
+    p.motivoAnulacion = reason || "";
+    change(["pagos"]);
     return p;
   }
 
   /* ------------------------------------------------------------------
      Meta (borrador del POS, último respaldo, etc.)
      ------------------------------------------------------------------ */
-  function meta(clave) {
-    return db.meta[clave];
+  function meta(key) {
+    return db.meta[key];
   }
-  function guardarMeta(clave, valor) {
-    db.meta[clave] = valor;
+  function saveMeta(key, value) {
+    db.meta[key] = value;
   }
 
   /* ------------------------------------------------------------------
      Respaldo
      ------------------------------------------------------------------ */
   /** Deep copy for the backup file without the sync bookkeeping (`remoto` snapshots, `remota` flags): the live objects are not touched. */
-  function sinContabilidadRemota(v) {
-    if (Array.isArray(v)) return v.map(sinContabilidadRemota);
+  function withoutRemoteAccounting(v) {
+    if (Array.isArray(v)) return v.map(withoutRemoteAccounting);
     if (!v || typeof v !== "object") return v;
     var r = {};
     Object.keys(v).forEach(function (k) {
-      if (k !== "remoto" && k !== "remota") r[k] = sinContabilidadRemota(v[k]);
+      if (k !== "remoto" && k !== "remota") r[k] = withoutRemoteAccounting(v[k]);
     });
     return r;
   }
-  function exportarTodo() {
-    return sinContabilidadRemota({
+  function exportAll() {
+    return withoutRemoteAccounting({
       app: "Routero",
       formato: 1,
-      esquema: ESQUEMA,
+      esquema: SCHEMA,
       exportado: new Date().toISOString(),
       datos: {
         config: db.config,
@@ -1742,7 +1742,7 @@ LP.datos = (function () {
   }
 
   /** Revisa que un objeto sea un respaldo válido. Devuelve texto de error o "". */
-  function validarRespaldo(o) {
+  function validateBackup(o) {
     if (!o || typeof o !== "object" || !o.datos) return LP.t("alm.18");
     var d = o.datos;
     if (!d.config || !Array.isArray(d.clientes) || !Array.isArray(d.productos) || !Array.isArray(d.ventas))
@@ -1750,13 +1750,13 @@ LP.datos = (function () {
     return "";
   }
   /** modo "reemplazar": todo como en el archivo. "combinar": agrega lo que no existe (por id). */
-  function importarTodo(o, modo) {
-    if (modoRoutero()) throw new Error(LP.t("alm.1a"));
-    var err = validarRespaldo(o);
+  function importAll(o, mode) {
+    if (routeroMode()) throw new Error(LP.t("alm.1a"));
+    var err = validateBackup(o);
     if (err) throw new Error(err);
     var d = o.datos;
     var res = { clientes: 0, productos: 0, ventas: 0, pagos: 0, movimientos: 0 };
-    if (modo === "reemplazar") {
+    if (mode === "reemplazar") {
       db.config = d.config;
       db.clientes = d.clientes;
       db.productos = d.productos;
@@ -1766,7 +1766,7 @@ LP.datos = (function () {
       Object.keys(res).forEach(function (k) {
         res[k] = db[k].length;
       });
-      completarConfig();
+      completeConfig();
     } else {
       ["clientes", "productos", "ventas", "pagos", "movimientos"].forEach(function (k) {
         var ids = {};
@@ -1790,8 +1790,8 @@ LP.datos = (function () {
         if (db.config.categorias.indexOf(c) < 0) db.config.categorias.push(c);
       });
     }
-    cambiar(
-      COLECCIONES.filter(function (c) {
+    change(
+      COLLECTIONS.filter(function (c) {
         return c !== "meta";
       })
     );
@@ -1801,7 +1801,7 @@ LP.datos = (function () {
   /* ------------------------------------------------------------------
      Datos de demostración (marcados demo:true; se pueden borrar)
      ------------------------------------------------------------------ */
-  function hayDemo() {
+  function hasDemo() {
     return (
       db.ventas.some(function (v) {
         return v.demo;
@@ -1822,7 +1822,7 @@ LP.datos = (function () {
    * Material de prueba genérico y aleatorio (LP.ejemplo, js/00-datos-ejemplo.js): productos y clientes inventados, todos con demo:true.
    * Es solo de este dispositivo: no se encola nada para el servidor. Devuelve { surtido, clientes } o null.
    */
-  function sembrarEjemplo() {
+  function seedSample() {
     // Cada carga sale distinta (negocios, productos y precios inventados al azar) y se inclina al tipo de negocio elegido.
     var ej =
       LP.ejemplo && LP.ejemplo.generar
@@ -1832,11 +1832,11 @@ LP.datos = (function () {
           })
         : null;
     if (!ej || !ej.productos || !ej.clientes) return null;
-    var surtido = [],
-      ahora = new Date().toISOString(),
-      nuevasCat = [];
+    var assortment = [],
+      now = new Date().toISOString(),
+      newCats = [];
     ej.productos.forEach(function (sp) {
-      if (producto(sp.id)) return;
+      if (product(sp.id)) return;
       var p = U.clonar(sp);
       p.demo = true;
       p.activo = true;
@@ -1852,23 +1852,23 @@ LP.datos = (function () {
       db.productos.push(p);
       if (db.config.categorias.indexOf(p.categoria) < 0) {
         db.config.categorias.push(p.categoria);
-        nuevasCat.push(p.categoria);
+        newCats.push(p.categoria);
       }
       p.variantes.forEach(function (v) {
-        surtido.push({ p: p, v: v });
+        assortment.push({ p: p, v: v });
       });
     });
-    db.meta.demoCategorias = nuevasCat;
-    invalidar();
+    db.meta.demoCategorias = newCats;
+    invalidate();
     var clientes = [];
     ej.clientes.forEach(function (sc) {
-      if (cliente(sc.id)) return;
+      if (customer(sc.id)) return;
       var c = U.clonar(sc);
       c.demo = true;
       c.estadoCliente = "Activo";
       c.preciosEspeciales = c.preciosEspeciales || {};
-      c.creado = ahora;
-      c.actualizado = ahora;
+      c.creado = now;
+      c.actualizado = now;
       [
         "contacto",
         "cargoContacto",
@@ -1892,23 +1892,23 @@ LP.datos = (function () {
       db.clientes.push(c);
       clientes.push(c);
     });
-    return { surtido: surtido, clientes: clientes };
+    return { surtido: assortment, clientes: clientes };
   }
 
-  function cargarDemo() {
-    if (hayDemo()) return false;
-    var generico = !!espacio.empresaId,
-      ejemplo = null;
+  function loadDemo() {
+    if (hasDemo()) return false;
+    var generic = !!space.empresaId,
+      sample = null;
     // variantes reales con precio (se buscan por nombre para no depender de ids)
-    function buscar(nombre, tamano, sabor) {
+    function search(name, size, flavor) {
       var p = db.productos.find(function (x) {
-        return x.nombre === nombre;
+        return x.nombre === name;
       });
       if (!p) return null;
       var v =
         p.variantes.find(function (y) {
           return (
-            !y.sinPrecio && y.precio > 0 && (!tamano || y.tamano.indexOf(tamano) >= 0) && (!sabor || y.sabor === sabor)
+            !y.sinPrecio && y.precio > 0 && (!size || y.tamano.indexOf(size) >= 0) && (!flavor || y.sabor === flavor)
           );
         }) ||
         p.variantes.find(function (y) {
@@ -1916,41 +1916,41 @@ LP.datos = (function () {
         });
       return v ? { p: p, v: v } : null;
     }
-    var surtido = [
-      buscar("Coca-Cola", "Latas 12 oz", "Original"),
-      buscar("Pepsi", "Latas 12 oz", "Original"),
-      buscar("Sprite", "Latas 12 oz"),
-      buscar("Takis"),
-      buscar("Lay's"),
-      buscar("Malta Goya", "12 oz"),
-      buscar("Deer Park", "16.9 oz"),
-      buscar("Brisk", "Latas 12 oz"),
-      buscar("Red Bull", "8 oz"),
-      buscar("Fanta", "Latas 12 oz"),
+    var assortment = [
+      search("Coca-Cola", "Latas 12 oz", "Original"),
+      search("Pepsi", "Latas 12 oz", "Original"),
+      search("Sprite", "Latas 12 oz"),
+      search("Takis"),
+      search("Lay's"),
+      search("Malta Goya", "12 oz"),
+      search("Deer Park", "16.9 oz"),
+      search("Brisk", "Latas 12 oz"),
+      search("Red Bull", "8 oz"),
+      search("Fanta", "Latas 12 oz"),
     ].filter(Boolean);
-    if (!generico && surtido.length < 4) generico = true; // sin el catálogo de La Popular: material genérico
-    if (generico) {
-      ejemplo = sembrarEjemplo();
-      if (!ejemplo) return false;
-      surtido = ejemplo.surtido;
+    if (!generic && assortment.length < 4) generic = true; // sin el catálogo de La Popular: material genérico
+    if (generic) {
+      sample = seedSample();
+      if (!sample) return false;
+      assortment = sample.surtido;
     }
     // existencias de ejemplo
-    surtido.forEach(function (x) {
-      moverInventario(x.v.id, "entrada", 80, generico ? LP.t("alm.1q") : LP.t("alm.1r"), "", { demo: true });
+    assortment.forEach(function (x) {
+      moveInventory(x.v.id, "entrada", 80, generic ? LP.t("alm.1q") : LP.t("alm.1r"), "", { demo: true });
       if (!x.v.minimo) {
         x.v.minimo = 10;
         x.v._minimoDemo = true;
       }
     });
-    var clientesDemo = generico
-      ? ejemplo.clientes
+    var demoCustomers = generic
+      ? sample.clientes
       : db.clientes.filter(function (c) {
           return c.id !== "CL-0000";
         });
-    var hoy = U.hoy();
+    var today = U.hoy();
     var cams = db.config.camiones || [];
     var ticket = 90001;
-    var planes = [
+    var plans = [
       {
         dias: -40,
         cli: 0,
@@ -2011,17 +2011,17 @@ LP.datos = (function () {
         pago: 0,
       },
     ];
-    planes.forEach(function (pl, k) {
-      var c = clientesDemo[pl.cli % clientesDemo.length];
+    plans.forEach(function (pl, k) {
+      var c = demoCustomers[pl.cli % demoCustomers.length];
       var f = new Date();
       f.setDate(f.getDate() + pl.dias);
       f.setHours(9 + k, 15, 0, 0);
-      var lineas = pl.items.map(function (it) {
-        var x = surtido[it[0] % surtido.length];
+      var lines = pl.items.map(function (it) {
+        var x = assortment[it[0] % assortment.length];
         return {
           productoId: x.p.id,
           varianteId: x.v.id,
-          descripcion: descripcion(x.p, x.v),
+          descripcion: description(x.p, x.v),
           cajas: it[1],
           precio: x.v.precio,
           unidades: x.v.unidades,
@@ -2029,12 +2029,12 @@ LP.datos = (function () {
           aplicaSodaTax: x.p.aplicaSodaTax,
         };
       });
-      var v = armarVenta({
+      var v = buildSale({
         tipo: "venta",
         clienteId: c.id,
-        lineas: lineas,
+        lineas: lines,
         entrega: {
-          fecha: pl.dias < 0 ? U.fechaClave(f) : U.proximoDiaHabil(hoy),
+          fecha: pl.dias < 0 ? U.fechaClave(f) : U.proximoDiaHabil(today),
           camionId: cams.length ? cams[k % cams.length].id : "",
         },
       });
@@ -2050,57 +2050,57 @@ LP.datos = (function () {
       }
       db.ventas.push(v);
       v.lineas.forEach(function (l) {
-        moverInventario(l.varianteId, "venta", -l.cajas, LP.t("alm.1s") + v.ticket, v.id, { demo: true });
+        moveInventory(l.varianteId, "venta", -l.cajas, LP.t("alm.1s") + v.ticket, v.id, { demo: true });
       });
       if (pl.pago > 0) {
-        var monto = Math.round(v.total * pl.pago);
+        var amount = Math.round(v.total * pl.pago);
         db.pagos.push({
           id: U.id("PG-"),
           recibo: "REC-DEMO" + (k + 1),
           fecha: f.toISOString(),
           clienteId: c.id,
           cliente: { nombre: c.nombre, direccion: c.direccion },
-          monto: monto,
+          monto: amount,
           metodo: k % 2 ? "Efectivo" : "Zelle",
           referencia: k % 2 ? "" : "DEMO-ZELLE",
           nota: "DEMO",
           vendedor: v.vendedor,
-          aplicaciones: [{ ventaId: v.id, ticket: v.ticket, monto: monto }],
+          aplicaciones: [{ ventaId: v.id, ticket: v.ticket, monto: amount }],
           anulado: false,
           demo: true,
         });
       }
     });
     // tercer pago demo: abono parcial a la venta más vieja
-    var vieja = db.ventas.find(function (v) {
+    var old = db.ventas.find(function (v) {
       return v.demo && v.ticket === 90001;
     });
-    if (vieja) {
+    if (old) {
       db.pagos.push({
         id: U.id("PG-"),
         recibo: "REC-DEMO9",
         fecha: new Date().toISOString(),
-        clienteId: vieja.clienteId,
-        cliente: { nombre: vieja.cliente.nombre, direccion: vieja.cliente.direccion },
+        clienteId: old.clienteId,
+        cliente: { nombre: old.cliente.nombre, direccion: old.cliente.direccion },
         monto: 5000,
         metodo: "Cheque",
         referencia: "1234",
         nota: "DEMO",
-        vendedor: vieja.vendedor,
-        aplicaciones: [{ ventaId: vieja.id, ticket: vieja.ticket, monto: 5000 }],
+        vendedor: old.vendedor,
+        aplicaciones: [{ ventaId: old.id, ticket: old.ticket, monto: 5000 }],
         anulado: false,
         demo: true,
       });
     }
-    cambiar(["ventas", "pagos", "productos", "movimientos", "clientes", "config"]);
+    change(["ventas", "pagos", "productos", "movimientos", "clientes", "config"]);
     return true;
   }
 
-  function borrarDemo() {
+  function deleteDemo() {
     // revertir existencias de los movimientos DEMO
     db.movimientos.forEach(function (m) {
       if (!m.demo) return;
-      var x = variante(m.varianteId);
+      var x = variant(m.varianteId);
       if (x) x.variante.existencias = (x.variante.existencias || 0) - m.cajas;
     });
     db.productos.forEach(function (p) {
@@ -2126,7 +2126,7 @@ LP.datos = (function () {
     db.clientes = db.clientes.filter(function (c) {
       return !c.demo;
     });
-    invalidar();
+    invalidate();
     (db.meta.demoCategorias || []).forEach(function (cat) {
       // categorías que trajo el material de prueba (si nadie más las usa)
       if (
@@ -2140,16 +2140,16 @@ LP.datos = (function () {
     });
     if (db.config.categorias.length === 0) db.config.categorias = ["General"];
     delete db.meta.demoCategorias;
-    var bor = db.meta.borradorPOS; // un borrador del punto de venta con cosas de prueba ya no tiene a qué apuntar
+    var del = db.meta.borradorPOS; // un borrador del punto de venta con cosas de prueba ya no tiene a qué apuntar
     if (
-      bor &&
-      ((bor.lineas || []).some(function (l) {
-        return !variante(l.varianteId);
+      del &&
+      ((del.lineas || []).some(function (l) {
+        return !variant(l.varianteId);
       }) ||
-        (bor.clienteId && !cliente(bor.clienteId)))
+        (del.clienteId && !customer(del.clienteId)))
     )
       delete db.meta.borradorPOS;
-    cambiar(["ventas", "pagos", "productos", "movimientos", "clientes", "config", "meta"]);
+    change(["ventas", "pagos", "productos", "movimientos", "clientes", "config", "meta"]);
   }
 
   /* ------------------------------------------------------------------ */
@@ -2157,97 +2157,97 @@ LP.datos = (function () {
     cola: function () {
       return db.cola;
     },
-    encolarOp: encolarOp,
-    remotoAplicado: remotoAplicado,
-    nuevoId: nuevoId,
-    iniciar: iniciar,
-    iniciarSinEmpresa: iniciarSinEmpresa,
+    encolarOp: enqueueOp,
+    remotoAplicado: remoteApplied,
+    nuevoId: newId,
+    iniciar: start,
+    iniciarSinEmpresa: startWithoutCompany,
     empresaEspacio: function () {
-      return espacio.empresaId;
+      return space.empresaId;
     },
     alCambiar: function (fn) {
-      oyentes.push(fn);
+      listeners.push(fn);
     },
     config: config,
-    guardarConfig: guardarConfig,
-    renombrarCamion: renombrarCamion,
-    asistentePendiente: asistentePendiente,
-    terminarAsistente: terminarAsistente,
-    cargarCatalogoEjemplo: cargarCatalogoEjemplo,
-    clientes: clientes,
-    cliente: cliente,
-    guardarCliente: guardarCliente,
-    guardarClientes: guardarClientes,
-    retirarClientes: retirarClientes,
-    posiblesDuplicados: posiblesDuplicados,
-    clienteTieneMovimientos: clienteTieneMovimientos,
-    controlInventario: controlInventario,
-    inventarioCargado: inventarioCargado,
-    estadoStock: estadoStock,
-    borrarCliente: borrarCliente,
-    productos: productos,
-    producto: producto,
-    variante: variante,
-    guardarProducto: guardarProducto,
-    guardarProductos: guardarProductos,
-    retirarProductos: retirarProductos,
-    borrarProducto: borrarProducto,
-    productoConVentas: productoConVentas,
-    varianteConVentas: varianteConVentas,
-    quitarMovimientosDe: quitarMovimientosDe,
-    descripcion: descripcion,
-    precioSugerido: precioSugerido,
-    precioPara: precioPara,
-    sinPrecioDeLista: sinPrecioDeLista,
-    invalidar: invalidar,
-    movimientos: movimientos,
-    recibirMercancia: recibirMercancia,
-    ajustarExistencia: ajustarExistencia,
-    devolucion: devolucion,
-    faltantes: faltantes,
-    calcularVenta: calcularVenta,
-    ventas: ventas,
-    venta: venta,
-    ventaPorTicket: ventaPorTicket,
-    ultimoTicket: ultimoTicket,
-    ultimoRecibo: ultimoRecibo,
-    cajasVenta: cajasVenta,
-    registrarVenta: registrarVenta,
-    armarVenta: armarVenta,
-    anularVenta: anularVenta,
-    sePuedeEditar: sePuedeEditar,
-    guardarVenta: guardarVenta,
-    zonaSaleEseDia: zonaSaleEseDia,
-    proximoRepartoZona: proximoRepartoZona,
-    sugerirCamion: sugerirCamion,
-    cajasCamion: cajasCamion,
-    actualizarEntrega: actualizarEntrega,
-    moverParada: moverParada,
-    paradas: paradas,
-    pagos: pagos,
-    pago: pago,
-    pagadoVenta: pagadoVenta,
-    saldoVenta: saldoVenta,
-    pagosDeVenta: pagosDeVenta,
-    estadoPago: estadoPago,
-    ventasConSaldo: ventasConSaldo,
-    ventasCobrables: ventasCobrables,
-    revertirAnulacion: revertirAnulacion,
-    saldoCliente: saldoCliente,
-    aFavorCliente: aFavorCliente,
-    antiguedadCliente: antiguedadCliente,
-    distribuirPago: distribuirPago,
-    registrarPago: registrarPago,
-    puedeAnularPago: puedeAnularPago,
-    anularPago: anularPago,
-    aplicarAFavor: aplicarAFavor,
+    guardarConfig: saveConfig,
+    renombrarCamion: renameTruck,
+    asistentePendiente: pendingWizard,
+    terminarAsistente: finishWizard,
+    cargarCatalogoEjemplo: loadSampleCatalog,
+    clientes: customers,
+    cliente: customer,
+    guardarCliente: saveCustomer,
+    guardarClientes: saveCustomers,
+    retirarClientes: withdrawCustomers,
+    posiblesDuplicados: possibleDuplicates,
+    clienteTieneMovimientos: customerHasMovements,
+    controlInventario: inventoryControl,
+    inventarioCargado: inventoryLoaded,
+    estadoStock: stockState,
+    borrarCliente: deleteCustomer,
+    productos: products,
+    producto: product,
+    variante: variant,
+    guardarProducto: saveProduct,
+    guardarProductos: saveProducts,
+    retirarProductos: withdrawProducts,
+    borrarProducto: deleteProduct,
+    productoConVentas: productWithSales,
+    varianteConVentas: variantWithSales,
+    quitarMovimientosDe: removeMovementsOf,
+    descripcion: description,
+    precioSugerido: suggestedPrice,
+    precioPara: priceFor,
+    sinPrecioDeLista: withoutListPrice,
+    invalidar: invalidate,
+    movimientos: movements,
+    recibirMercancia: receiveGoods,
+    ajustarExistencia: adjustStock,
+    devolucion: refund,
+    faltantes: missingOnes,
+    calcularVenta: computeSale,
+    ventas: sales,
+    venta: sale,
+    ventaPorTicket: saleByTicket,
+    ultimoTicket: lastTicket,
+    ultimoRecibo: lastReceipt,
+    cajasVenta: saleBoxes,
+    registrarVenta: recordSale,
+    armarVenta: buildSale,
+    anularVenta: voidSale,
+    sePuedeEditar: canBeEdited,
+    guardarVenta: saveSale,
+    zonaSaleEseDia: zoneLeavesThatDay,
+    proximoRepartoZona: nextZoneDelivery,
+    sugerirCamion: suggestTruck,
+    cajasCamion: truckBoxes,
+    actualizarEntrega: updateDelivery,
+    moverParada: moveStop,
+    paradas: stops,
+    pagos: payments,
+    pago: payment,
+    pagadoVenta: salePaid,
+    saldoVenta: saleBalance,
+    pagosDeVenta: salePayments,
+    estadoPago: paymentState,
+    ventasConSaldo: salesWithBalance,
+    ventasCobrables: collectibleSales,
+    revertirAnulacion: revertVoid,
+    saldoCliente: customerBalance,
+    aFavorCliente: customerCredit,
+    antiguedadCliente: customerAge,
+    distribuirPago: distributePayment,
+    registrarPago: recordPayment,
+    puedeAnularPago: canVoidPayment,
+    anularPago: voidPayment,
+    aplicarAFavor: applyCredit,
     meta: meta,
-    guardarMeta: guardarMeta,
-    exportarTodo: exportarTodo,
-    validarRespaldo: validarRespaldo,
-    importarTodo: importarTodo,
-    hayDemo: hayDemo,
-    cargarDemo: cargarDemo,
-    borrarDemo: borrarDemo,
+    guardarMeta: saveMeta,
+    exportarTodo: exportAll,
+    validarRespaldo: validateBackup,
+    importarTodo: importAll,
+    hayDemo: hasDemo,
+    cargarDemo: loadDemo,
+    borrarDemo: deleteDemo,
   };
 })();

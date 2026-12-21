@@ -30,7 +30,7 @@ var CASOS = {
 };
 
 if (!process.env.LP_ZONA_PRUEBA) {
-  var fallas = 0;
+  var failures = 0;
   Object.keys(CASOS).forEach(function (zona) {
     var r = cp.spawnSync(process.execPath, [__filename], {
       env: Object.assign({}, process.env, { TZ: zona, LP_ZONA_PRUEBA: zona }),
@@ -38,16 +38,16 @@ if (!process.env.LP_ZONA_PRUEBA) {
     });
     process.stdout.write(r.stdout);
     process.stderr.write(r.stderr);
-    if (r.status !== 0) fallas++;
+    if (r.status !== 0) failures++;
   });
   var total = Object.keys(CASOS).length;
-  console.log(total - fallas + " ✓   " + fallas + " ✗");
-  process.exit(fallas ? 1 : 0);
+  console.log(total - failures + " ✓   " + failures + " ✗");
+  process.exit(failures ? 1 : 0);
 }
 
-var zona = process.env.LP_ZONA_PRUEBA,
-  c = CASOS[zona];
-var RAIZ = path.join(__dirname, "..");
+var zone = process.env.LP_ZONA_PRUEBA,
+  c = CASOS[zone];
+var ROOT = path.join(__dirname, "..");
 var ctx = {
   console: console,
   setTimeout: setTimeout,
@@ -64,25 +64,25 @@ ctx.LP_SIN_ASISTENTE = true;
 vm.createContext(ctx);
 require("./ayuda_i18n").preparar(ctx);
 ["public/js/02-util.js", "public/js/06-permisos.js"].forEach(function (f) {
-  vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f });
+  vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx, { filename: f });
 });
 var U = ctx.LP.util,
   P = ctx.LP.permisos;
 
 try {
-  assert.equal(new Date(c.antes).getHours(), 23, "the process runs in " + zona);
+  assert.equal(new Date(c.antes).getHours(), 23, "the process runs in " + zone);
   // device day (reports, home, routes)
   assert.equal(U.fechaClave(c.antes), c.dia, "23:59 is still that day on the phone");
   assert.equal(U.fechaClave(c.despues), c.sig, "00:01 is the next day on the phone");
   assert.equal(U.fechaClave(U.deClave(c.dia)), c.dia, "a day key round-trips");
   // company day (sales scope "propias_dia"), company in the same zone
-  assert.equal(P.diaEn(c.antes, zona), c.dia, "23:59 is still that day for the company");
-  assert.equal(P.diaEn(c.despues, zona), c.sig, "00:01 is the next day for the company");
+  assert.equal(P.diaEn(c.antes, zone), c.dia, "23:59 is still that day for the company");
+  assert.equal(P.diaEn(c.despues, zone), c.sig, "00:01 is the next day for the company");
   // phone and company agree when they are in the same zone, on both sides of midnight
-  assert.equal(P.diaEn(c.antes, zona), U.fechaClave(c.antes));
-  assert.equal(P.diaEn(c.despues, zona), U.fechaClave(c.despues));
-  console.log("✓ " + zona + ": 23:59 is " + c.dia + " and 00:01 is " + c.sig + " for the phone and for the company");
+  assert.equal(P.diaEn(c.antes, zone), U.fechaClave(c.antes));
+  assert.equal(P.diaEn(c.despues, zone), U.fechaClave(c.despues));
+  console.log("✓ " + zone + ": 23:59 is " + c.dia + " and 00:01 is " + c.sig + " for the phone and for the company");
 } catch (e) {
-  console.log("✗ " + zona + ": " + e.message);
+  console.log("✗ " + zone + ": " + e.message);
   process.exit(1);
 }

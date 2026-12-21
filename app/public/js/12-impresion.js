@@ -18,13 +18,13 @@ LP.impresion = (function () {
     D = LP.datos;
 
   /** Copia de la configuración con el papel elegido (no cambia la guardada). */
-  function cfgConPapel(papel) {
+  function cfgWithPaper(paper) {
     var c = U.clonar(D.config());
-    if (papel) c.impresion.papel = String(papel);
+    if (paper) c.impresion.papel = String(paper);
     return c;
   }
   /** Print method of this device: "passprnt" | "sistema" (js/12-impresion-sistema.js). */
-  function metodoDispositivo() {
+  function deviceMethod() {
     return LP.impresionSistema
       ? LP.impresionSistema.metodo(D.config())
       : D.config().impresion.metodo === "navegador"
@@ -32,32 +32,32 @@ LP.impresion = (function () {
         : "passprnt";
   }
   /** Config for the document: PassPRNT keeps the 3″/4″ paper; system printing uses 58 mm / 80 mm / Letter. */
-  function cfgDoc(papel, forzar) {
-    var metodo = forzar || metodoDispositivo();
-    if (metodo === "sistema") {
+  function cfgDoc(paper, force) {
+    var method = force || deviceMethod();
+    if (method === "sistema") {
       var cs = LP.recibo.configSistema(
         D.config(),
-        papel && LP.recibo.PAPELES_SISTEMA[papel] ? papel : LP.impresionSistema.papel(D.config())
+        paper && LP.recibo.PAPELES_SISTEMA[paper] ? paper : LP.impresionSistema.papel(D.config())
       );
       cs.impresion.metodo = "sistema";
       return cs;
     }
-    var c = cfgConPapel(papel === "4" || papel === "3" ? papel : null);
-    c.impresion.metodo = metodo;
+    var c = cfgWithPaper(paper === "4" || paper === "3" ? paper : null);
+    c.impresion.metodo = method;
     return c;
   }
-  function colsDe(cfg) {
+  function colsOf(cfg) {
     return LP.recibo.columnas(cfg);
   }
-  function puntosDe(cfg) {
+  function pointsOf(cfg) {
     var p = cfg.impresion.papel;
     return (cfg.impresion.puntos && cfg.impresion.puntos[p]) || (p === "4" ? 832 : 576);
   }
 
   /* ---------------- Datos de cada documento ---------------- */
 
-  function ctxVenta(v, cfg) {
-    var pagos = D.pagosDeVenta(v.id).map(function (p) {
+  function saleCtx(v, cfg) {
+    var payments = D.pagosDeVenta(v.id).map(function (p) {
       var a = p.aplicaciones.filter(function (x) {
         return x.ventaId === v.id;
       })[0];
@@ -65,20 +65,20 @@ LP.impresion = (function () {
       if (p.recibido) o.recibido = p.recibido;
       return o;
     });
-    return { config: cfg, pagos: pagos, pagado: D.pagadoVenta(v.id), saldo: D.saldoVenta(v), cols: colsDe(cfg) };
+    return { config: cfg, pagos: payments, pagado: D.pagadoVenta(v.id), saldo: D.saldoVenta(v), cols: colsOf(cfg) };
   }
 
-  function datosRuta(fecha, camionId) {
+  function routeData(date, truckId) {
     var cfg = D.config();
     var cam = (cfg.camiones || []).filter(function (c) {
-      return c.id === camionId;
+      return c.id === truckId;
     })[0] || { nombre: LP.t("app.r"), capacidad: 0 };
     return {
-      fecha: fecha,
+      fecha: date,
       camion: { nombre: cam.nombre, capacidad: cam.capacidad },
-      paradas: D.paradas(fecha, camionId).map(function (v, i) {
+      paradas: D.paradas(date, truckId).map(function (v, i) {
         var c = D.cliente(v.clienteId) || {};
-        var avisos = [c.avisoChofer, c.horaRecibir ? LP.t("imp.1") + " " + c.horaRecibir : "", v.entrega.nota]
+        var notices = [c.avisoChofer, c.horaRecibir ? LP.t("imp.1") + " " + c.horaRecibir : "", v.entrega.nota]
           .filter(Boolean)
           .join(" · ");
         return {
@@ -90,38 +90,38 @@ LP.impresion = (function () {
           telefono: v.cliente.telefono || c.telefono || "",
           cajas: D.cajasVenta(v),
           cobrar: Math.max(0, D.saldoVenta(v)),
-          aviso: avisos,
+          aviso: notices,
         };
       }),
     };
   }
 
   /** Suma de cajas por producto/variante de un camión en un día. */
-  function datosCarga(fecha, camionId) {
+  function loadData(date, truckId) {
     var cfg = D.config();
     var cam = (cfg.camiones || []).filter(function (c) {
-      return c.id === camionId;
+      return c.id === truckId;
     })[0] || { nombre: LP.t("app.r"), capacidad: 0 };
-    var porVar = {},
-      orden = [];
-    D.paradas(fecha, camionId).forEach(function (v) {
+    var byVar = {},
+      order = [];
+    D.paradas(date, truckId).forEach(function (v) {
       v.lineas.forEach(function (l) {
-        if (!porVar[l.varianteId]) {
-          porVar[l.varianteId] = { descripcion: l.descripcion, cajas: 0 };
-          orden.push(l.varianteId);
+        if (!byVar[l.varianteId]) {
+          byVar[l.varianteId] = { descripcion: l.descripcion, cajas: 0 };
+          order.push(l.varianteId);
         }
-        porVar[l.varianteId].cajas += l.cajas;
+        byVar[l.varianteId].cajas += l.cajas;
       });
     });
-    var items = orden
+    var items = order
       .map(function (k) {
-        return porVar[k];
+        return byVar[k];
       })
       .sort(function (a, b) {
         return a.descripcion.localeCompare(b.descripcion);
       });
     return {
-      fecha: fecha,
+      fecha: date,
       camion: { nombre: cam.nombre, capacidad: cam.capacidad },
       items: items,
       totalCajas: items.reduce(function (s, x) {
@@ -131,15 +131,15 @@ LP.impresion = (function () {
   }
 
   /** Devuelve { lineas, cfg, titulo } del documento. */
-  function preparar(doc, papel, metodo) {
-    var cfg = cfgDoc(papel, metodo);
-    var cols = colsDe(cfg);
+  function prepare(doc, paper, method) {
+    var cfg = cfgDoc(paper, method);
+    var cols = colsOf(cfg);
     if (doc.tipo === "venta") {
       var v = D.venta(doc.id);
       if (!v) throw new Error(LP.t("imp.2"));
       return {
         cfg: cfg,
-        lineas: LP.recibo.lineasVenta(v, ctxVenta(v, cfg)),
+        lineas: LP.recibo.lineasVenta(v, saleCtx(v, cfg)),
         titulo:
           v.tipo === "cotizacion"
             ? LP.t("imp.3") + " " + (v.cotizacion || "")
@@ -149,22 +149,22 @@ LP.impresion = (function () {
     if (doc.tipo === "pago") {
       var p = D.pago(doc.id);
       if (!p) throw new Error(LP.t("imp.4"));
-      var actual = D.saldoCliente(p.clienteId);
-      var anterior = p.saldoAnterior !== undefined ? p.saldoAnterior : actual + p.monto;
-      var posterior = p.saldoPosterior !== undefined ? p.saldoPosterior : actual;
-      var provisionales = {};
+      var current = D.saldoCliente(p.clienteId);
+      var previous = p.saldoAnterior !== undefined ? p.saldoAnterior : current + p.monto;
+      var later = p.saldoPosterior !== undefined ? p.saldoPosterior : current;
+      var provisionalOnes = {};
       p.aplicaciones.forEach(function (a) {
         var vt = D.venta(a.ventaId);
-        if (vt && vt.ticketProvisional) provisionales[a.ventaId] = true;
+        if (vt && vt.ticketProvisional) provisionalOnes[a.ventaId] = true;
       });
       return {
         cfg: cfg,
         lineas: LP.recibo.lineasPago(p, {
           config: cfg,
-          saldoAnterior: anterior,
-          saldoActual: posterior,
+          saldoAnterior: previous,
+          saldoActual: later,
           cols: cols,
-          ticketsProvisionales: provisionales,
+          ticketsProvisionales: provisionalOnes,
         }),
         titulo: LP.t("imp.5") + " " + p.recibo + (p.reciboProvisional ? " (provisional)" : ""),
       };
@@ -172,14 +172,14 @@ LP.impresion = (function () {
     if (doc.tipo === "ruta") {
       return {
         cfg: cfg,
-        lineas: LP.recibo.lineasRuta(datosRuta(doc.fecha, doc.camionId), { config: cfg, cols: cols }),
+        lineas: LP.recibo.lineasRuta(routeData(doc.fecha, doc.camionId), { config: cfg, cols: cols }),
         titulo: LP.t("imp.6") + " " + ui.nombreCamion(doc.camionId),
       };
     }
     if (doc.tipo === "carga") {
       return {
         cfg: cfg,
-        lineas: LP.recibo.lineasCarga(datosCarga(doc.fecha, doc.camionId), { config: cfg, cols: cols }),
+        lineas: LP.recibo.lineasCarga(loadData(doc.fecha, doc.camionId), { config: cfg, cols: cols }),
         titulo: LP.t("imp.7") + " " + ui.nombreCamion(doc.camionId),
       };
     }
@@ -188,7 +188,7 @@ LP.impresion = (function () {
 
   /* ---------------- Imprimir ---------------- */
 
-  function marcaDoc(doc) {
+  function brandDoc(doc) {
     return [doc.tipo, doc.id || "", doc.fecha || "", doc.camionId || ""].join("~");
   }
   function docDeMarca(m) {
@@ -196,63 +196,63 @@ LP.impresion = (function () {
     return { tipo: p[0], id: p[1] || undefined, fecha: p[2] || undefined, camionId: p[3] || "" };
   }
   /** URL de regreso para PassPRNT: la app + qué se imprimió + a qué pantalla volver. */
-  function urlRegreso(doc, papel) {
+  function returnUrl(doc, paper) {
     var base = (LP.nativo && LP.nativo.urlVuelta("imprimir")) || location.href.split("#")[0].split("?")[0]; // en la app nativa: <appId>://imprimir
     return (
       base +
       "?lp_doc=" +
-      encodeURIComponent(marcaDoc(doc)) +
+      encodeURIComponent(brandDoc(doc)) +
       "&lp_papel=" +
-      encodeURIComponent(papel || "") +
+      encodeURIComponent(paper || "") +
       "&lp_volver=" +
       encodeURIComponent((location.hash || "#/inicio").replace(/^#/, ""))
     );
   }
 
   /** Imprime un documento con el método configurado. */
-  function imprimir(doc, papel) {
+  function print(doc, paper) {
     var x;
     try {
-      x = preparar(doc, papel);
+      x = prepare(doc, paper);
     } catch (e) {
       ui.toast(e.message, { tipo: "peligro", titulo: LP.t("imp.9"), grupo: "impresion" });
       return;
     }
-    var metodo = x.cfg.impresion.metodo;
-    if (metodo === "sistema") {
-      imprimirSistema(x);
+    var method = x.cfg.impresion.metodo;
+    if (method === "sistema") {
+      systemPrint(x);
       return;
     }
     // Dentro de un iframe sin acceso a la ventana de arriba, Star PassPRNT no puede abrirse
     // (y el intento deja el marco bloqueado en algunos navegadores): se ofrece el navegador.
-    if (metodo === "passprnt" && enMarcoAislado()) {
-      ofrecerNavegador(doc, papel, LP.t("imp.a"));
+    if (method === "passprnt" && inIsolatedFrame()) {
+      offerBrowser(doc, paper, LP.t("imp.a"));
       return;
     }
     var r;
     try {
       r = LP.recibo.imprimir(x.lineas, x.cfg, {
-        back: urlRegreso(doc, x.cfg.impresion.papel),
+        back: returnUrl(doc, x.cfg.impresion.papel),
         alNoAbrio: function (info) {
-          ofrecerNavegador(doc, papel, info.mensaje);
+          offerBrowser(doc, paper, info.mensaje);
         },
       });
     } catch (e) {
-      r = { ok: false, error: e.message, sugerirNavegador: metodo === "passprnt" };
+      r = { ok: false, error: e.message, sugerirNavegador: method === "passprnt" };
     }
     if (r && r.aviso) ui.toast(r.aviso, { tipo: "aviso", ms: 7000 });
     if (!r || !r.ok) {
-      if (r && r.sugerirNavegador) ofrecerNavegador(doc, papel, r.error);
+      if (r && r.sugerirNavegador) offerBrowser(doc, paper, r.error);
       else ui.toast((r && r.error) || LP.t("imp.b"), { tipo: "peligro", titulo: LP.t("imp.9"), grupo: "impresion" });
       return;
     }
-    if (metodo === "navegador")
+    if (method === "navegador")
       ui.toast(LP.t("imp.c") + (r.copias > 1 ? " " + LP.t("fx.copiasN", { n: r.copias }) : "") + ".", { tipo: "info" });
     else ui.toast(LP.t("imp.d"), { tipo: "info" });
   }
 
   /** System printer (AirPrint / Android / browser dialog) for an already prepared document. */
-  function imprimirSistema(x) {
+  function systemPrint(x) {
     LP.impresionSistema
       .imprimir(x.lineas, x.cfg, x.cfg.impresion.papelSistema, { titulo: x.titulo })
       .then(function (r) {
@@ -268,7 +268,7 @@ LP.impresion = (function () {
   }
 
   /** ¿Corre dentro de un iframe cuya ventana de arriba no se puede tocar? */
-  function enMarcoAislado() {
+  function inIsolatedFrame() {
     try {
       if (window.top === window.self) return false;
       void window.top.location.href; // lanza error si es de otro origen
@@ -279,19 +279,19 @@ LP.impresion = (function () {
   }
 
   /** Si PassPRNT no abrió: ofrece imprimir por el navegador esta vez. */
-  function ofrecerNavegador(doc, papel, mensaje) {
-    ui.confirmar(mensaje || LP.t("imp.e"), {
+  function offerBrowser(doc, paper, message) {
+    ui.confirmar(message || LP.t("imp.e"), {
       titulo: LP.t("imp.f"),
       textoSi: LP.t("imp.g"),
       textoNo: LP.t("sync.12"),
-    }).then(function (si) {
-      if (!si) return;
+    }).then(function (yes) {
+      if (!yes) return;
       if (LP.nativo && LP.nativo.activo && LP.impresionSistema) {
         // the hidden-iframe print does nothing in the app's WebView
-        imprimirSistema(preparar(doc, null, "sistema"));
+        systemPrint(prepare(doc, null, "sistema"));
         return;
       }
-      var x = preparar(doc, papel);
+      var x = prepare(doc, paper);
       x.cfg.impresion.metodo = "navegador";
       var r = LP.recibo.imprimir(x.lineas, x.cfg, {});
       if (!r.ok) ui.toast(r.error || LP.t("imp.b"), { tipo: "peligro", titulo: LP.t("imp.9"), grupo: "impresion" });
@@ -303,13 +303,13 @@ LP.impresion = (function () {
    * Muestra el documento como papel térmico, con selector 3″/4″ e Imprimir.
    * op = { botones:[{texto, clase, accion}] (extra, a la izquierda de Imprimir), titulo, alCerrar }
    */
-  function vistaPrevia(doc, op) {
+  function preview(doc, op) {
     op = op || {};
-    var sistema = metodoDispositivo() === "sistema";
-    var papel = sistema ? LP.impresionSistema.papel(D.config()) : String(D.config().impresion.papel || "3");
-    var x0 = preparar(doc, papel);
+    var system = deviceMethod() === "sistema";
+    var paper = system ? LP.impresionSistema.papel(D.config()) : String(D.config().impresion.papel || "3");
+    var x0 = prepare(doc, paper);
     // PassPRNT: 3″ / 4″ thermal paper. System printer: 58 mm / 80 mm rolls or US Letter.
-    var papeles = sistema
+    var papers = system
       ? [
           ["58", LP.t("imps.papel.58")],
           ["80", LP.t("imps.papel.80")],
@@ -319,7 +319,7 @@ LP.impresion = (function () {
           ["3", LP.t("imp.j")],
           ["4", LP.t("imp.k")],
         ];
-    var botones = [{ texto: LP.t("sync.12") }].concat(op.botones || []).concat(
+    var buttons = [{ texto: LP.t("sync.12") }].concat(op.botones || []).concat(
       !LP.pers.modulo("impresion")
         ? []
         : [
@@ -329,7 +329,7 @@ LP.impresion = (function () {
               clase: "btn-primario",
               id: "vp-imprimir",
               accion: function () {
-                imprimir(doc, papel);
+                print(doc, paper);
                 return false;
               },
             },
@@ -344,7 +344,7 @@ LP.impresion = (function () {
         '<div class="fila-entre mb"><div class="segmentado" role="group" aria-label="' +
         esc(LP.t("imp.i")) +
         '">' +
-        papeles
+        papers
           .map(function (pp) {
             return '<button type="button" data-papel="' + pp[0] + '">' + esc(pp[1]) + "</button>";
           })
@@ -352,16 +352,16 @@ LP.impresion = (function () {
         "</div>" +
         '<span class="sub" id="vp-info"></span></div>' +
         '<div class="vista-recibo"><div class="vista-recibo-cont" id="vp-papel"></div></div>',
-      botones: botones,
+      botones: buttons,
     });
-    function pintar() {
-      var x = preparar(doc, papel);
+    function paint() {
+      var x = prepare(doc, paper);
       m.el.querySelectorAll("[data-papel]").forEach(function (b) {
-        b.classList.toggle("activo", b.getAttribute("data-papel") === papel);
+        b.classList.toggle("activo", b.getAttribute("data-papel") === paper);
       });
       var cont = m.el.querySelector("#vp-papel");
-      var pts = puntosDe(x.cfg),
-        cols = colsDe(x.cfg);
+      var pts = pointsOf(x.cfg),
+        cols = colsOf(x.cfg);
       cont.style.width = Math.min(pts, 760) + "px";
       LP.recibo.vistaPrevia(cont, x.lineas, { puntos: pts, cols: cols });
       m.el.querySelector("#vp-info").textContent =
@@ -381,16 +381,16 @@ LP.impresion = (function () {
       cont.setAttribute("data-cols", cols);
     }
     ui.al(m.el, "click", "[data-papel]", function (b) {
-      papel = b.getAttribute("data-papel");
-      pintar();
+      paper = b.getAttribute("data-papel");
+      paint();
     });
-    pintar();
+    paint();
     return m;
   }
 
   /* ---------------- Regreso desde Star PassPRNT ---------------- */
   /** Se llama al arrancar: si la URL trae el resultado, lo muestra y limpia la dirección. */
-  function revisarRegreso() {
+  function reviewReturn() {
     var res = null;
     try {
       res = LP.recibo.resultadoPassPRNT(location.href);
@@ -411,12 +411,12 @@ LP.impresion = (function () {
       });
     if (!res && !q.lp_doc) return;
     var base = location.href.split("#")[0].split("?")[0];
-    var volverCrudo = q.lp_volver || (location.hash || "#/inicio").replace(/^#/, "").split("&passprnt_")[0];
-    var volver = U.rutaHashSegura(volverCrudo);
+    var backToRaw = q.lp_volver || (location.hash || "#/inicio").replace(/^#/, "").split("&passprnt_")[0];
+    var back = U.rutaHashSegura(backToRaw);
     try {
-      history.replaceState(null, "", base + "#" + volver);
+      history.replaceState(null, "", base + "#" + back);
     } catch (e) {
-      location.hash = volver;
+      location.hash = back;
     }
     if (!res) return;
     if (res.ok) {
@@ -427,9 +427,9 @@ LP.impresion = (function () {
     }
     var doc = q.lp_doc ? docDeMarca(q.lp_doc) : null;
     setTimeout(function () {
-      var caja = document.createElement("div");
-      caja.classList.add("aviso-caja", "peligro");
-      caja.appendChild(
+      var box = document.createElement("div");
+      box.classList.add("aviso-caja", "peligro");
+      box.appendChild(
         ui.iconoSvg(
           [
             ["path", { d: "M12 3l10 18H2z" }],
@@ -440,10 +440,10 @@ LP.impresion = (function () {
       );
       var sp = document.createElement("span");
       sp.textContent = res.mensaje;
-      caja.appendChild(sp);
+      box.appendChild(sp);
       ui.modal({
         titulo: LP.t("imp.9"),
-        contenido: caja,
+        contenido: box,
         botones: [{ texto: LP.t("sync.12") }].concat(
           doc
             ? [
@@ -451,7 +451,7 @@ LP.impresion = (function () {
                   texto: LP.t("imp.p"),
                   clase: "btn-primario",
                   accion: function () {
-                    imprimir(doc, q.lp_papel);
+                    print(doc, q.lp_papel);
                   },
                 },
               ]
@@ -463,20 +463,20 @@ LP.impresion = (function () {
 
   /* ---------------- Hoja carta (impresora normal) ---------------- */
   /** Imprime un documento HTML sencillo en hoja carta mediante un iframe oculto. */
-  function hojaCarta(titulo, cuerpoHtml) {
+  function letterSheet(title, bodyHtml) {
     var cfg = D.config();
     var doc =
       '<!DOCTYPE html><html lang="' +
       LP.i18n.idioma() +
       '"><head><meta charset="utf-8"><meta name="format-detection" content="telephone=no"><title>' +
-      esc(titulo) +
+      esc(title) +
       "</title>" +
       "<style>@page{size:letter;margin:12mm}body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:12px;color:#000}" +
       "h1{font-size:20px;margin:0 0 4px}p{margin:0 0 8px}table{width:100%;border-collapse:collapse;margin-top:8px}" +
       "th,td{border:1px solid #999;padding:6px;text-align:left;vertical-align:top}th{background:#eee}td.n,th.n{text-align:right;white-space:nowrap}" +
       ".pie{margin-top:16px;font-size:11px;color:#444}</style></head><body>" +
       "<h1>" +
-      esc(titulo) +
+      esc(title) +
       "</h1><p>" +
       esc(cfg.empresa.nombre) +
       " · " +
@@ -486,11 +486,11 @@ LP.impresion = (function () {
       " " +
       esc(U.fechaHora(new Date().toISOString())) +
       "</p>" +
-      cuerpoHtml +
+      bodyHtml +
       "</body></html>";
     try {
-      var viejo = document.getElementById("lp-carta-iframe");
-      if (viejo) viejo.parentNode.removeChild(viejo);
+      var old = document.getElementById("lp-carta-iframe");
+      if (old) old.parentNode.removeChild(old);
       var fr = document.createElement("iframe");
       fr.id = "lp-carta-iframe";
       fr.setAttribute("aria-hidden", "true");
@@ -516,13 +516,13 @@ LP.impresion = (function () {
   }
 
   /** Hoja de ruta en hoja carta. */
-  function rutaCarta(fecha, camionId) {
-    var d = datosRuta(fecha, camionId);
-    var cuerpo =
+  function letterPath(date, truckId) {
+    var d = routeData(date, truckId);
+    var body =
       "<p><b>" +
       esc(d.camion.nombre) +
       "</b> · " +
-      esc(U.fechaLarga(fecha)) +
+      esc(U.fechaLarga(date)) +
       " · " +
       d.paradas.length +
       " " +
@@ -576,15 +576,15 @@ LP.impresion = (function () {
         })
         .join("") +
       "</table>";
-    hojaCarta(LP.t("imp.12"), cuerpo);
+    letterSheet(LP.t("imp.12"), body);
   }
-  function cargaCarta(fecha, camionId) {
-    var d = datosCarga(fecha, camionId);
-    var cuerpo =
+  function loadLetter(date, truckId) {
+    var d = loadData(date, truckId);
+    var body =
       "<p><b>" +
       esc(d.camion.nombre) +
       "</b> · " +
-      esc(U.fechaLarga(fecha)) +
+      esc(U.fechaLarga(date)) +
       " " +
       LP.t("imp.13") +
       " " +
@@ -615,19 +615,19 @@ LP.impresion = (function () {
       "</th><th class=n>" +
       d.totalCajas +
       "</th><th></th></tr></table>";
-    hojaCarta(LP.t("imp.16"), cuerpo);
+    letterSheet(LP.t("imp.16"), body);
   }
 
   return {
-    preparar: preparar,
-    imprimir: imprimir,
-    vistaPrevia: vistaPrevia,
-    revisarRegreso: revisarRegreso,
-    hojaCarta: hojaCarta,
-    rutaCarta: rutaCarta,
-    cargaCarta: cargaCarta,
-    datosRuta: datosRuta,
-    datosCarga: datosCarga,
-    ctxVenta: ctxVenta,
+    preparar: prepare,
+    imprimir: print,
+    vistaPrevia: preview,
+    revisarRegreso: reviewReturn,
+    hojaCarta: letterSheet,
+    rutaCarta: letterPath,
+    cargaCarta: loadLetter,
+    datosRuta: routeData,
+    datosCarga: loadData,
+    ctxVenta: saleCtx,
   };
 })();

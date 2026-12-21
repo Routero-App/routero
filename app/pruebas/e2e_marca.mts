@@ -18,43 +18,39 @@ import { INIT as SEMILLA_REAL, rutasFotos } from "./semilla_la_popular.mts"; // 
 
 declare const LP: any; // page global of the app
 
-const RAIZ = path.resolve(import.meta.dirname, "..");
-const CAP = path.join(RAIZ, "pruebas", "capturas");
+const ROOT = path.resolve(import.meta.dirname, "..");
+const CAP = path.join(ROOT, "pruebas", "capturas");
 fs.mkdirSync(CAP, { recursive: true });
 
-async function nuevo(
-  nav: Browser,
-  conAsistente: boolean,
-  errores: string[]
-): Promise<{ ctx: BrowserContext; pg: Page }> {
+async function newOne(nav: Browser, withWizard: boolean, errors: string[]): Promise<{ ctx: BrowserContext; pg: Page }> {
   const ctx = await nav.newContext({ viewport: { width: 1194, height: 834 } });
   await ctx.addInitScript(
     SEMILLA_REAL +
       IDIOMA_ES +
       "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_LOGIN = true; window.LP_SIN_GUIA = true;" +
-      (conAsistente ? "" : " window.LP_SIN_ASISTENTE = true;")
+      (withWizard ? "" : " window.LP_SIN_ASISTENTE = true;")
   );
   await rutasFotos(ctx);
   const pg = await ctx.newPage();
   pg.on("console", (m) => {
-    if (m.type() === "error" || m.type() === "warning") errores.push(m.text());
+    if (m.type() === "error" || m.type() === "warning") errors.push(m.text());
   });
-  pg.on("pageerror", (e) => errores.push(e.message));
+  pg.on("pageerror", (e) => errors.push(e.message));
   return { ctx, pg };
 }
 
-async function correr(nombre: string, url: string, nav: Browser): Promise<void> {
+async function run(name: string, url: string, nav: Browser): Promise<void> {
   let n = 0;
-  const errores: string[] = [];
+  const errors: string[] = [];
 
-  const paso = (t: string): void => {
+  const step = (t: string): void => {
     n++;
     console.log("  " + String(n).padStart(2) + ". " + t);
   };
 
   // ---------- 1) new installation: wizard ----------
-  let { ctx, pg } = await nuevo(nav, true, errores);
-  const ir = async (r: string): Promise<void> => {
+  let { ctx, pg } = await newOne(nav, true, errors);
+  const go = async (r: string): Promise<void> => {
     await pg.evaluate((r) => {
       location.hash = "#/" + r;
     }, r);
@@ -68,10 +64,10 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   await pg.click("#as-sig");
   await pg.waitForSelector("#as-nombre");
   assert.equal(await pg.evaluate(() => LP.datos.productos().length), 0);
-  const texto = await pg.locator("body").innerText();
-  assert.ok(!texto.includes("Popular") && !texto.includes("Philadelphia"), "no debe verse la marca de La Popular");
-  paso("Instalación vacía: se abre el asistente y no aparece nada de La Popular");
-  await pg.screenshot({ path: path.join(CAP, `${nombre}-marca-asistente-1.png`) });
+  const text = await pg.locator("body").innerText();
+  assert.ok(!text.includes("Popular") && !text.includes("Philadelphia"), "no debe verse la marca de La Popular");
+  step("Instalación vacía: se abre el asistente y no aparece nada de La Popular");
+  await pg.screenshot({ path: path.join(CAP, `${name}-marca-asistente-1.png`) });
 
   await pg.fill("#as-nombre", "Distribuidora Sol");
   await pg.fill("#as-tel", "555 010 2030");
@@ -85,7 +81,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     "rgb(11, 61, 46)"
   );
   assert.equal(await pg.evaluate(() => document.querySelector(".marca-nombre")!.textContent), "DISTRIBUIDORA SOL");
-  paso("Paso 1: nombre y colores con vista previa en vivo");
+  step("Paso 1: nombre y colores con vista previa en vivo");
   // contrast: a light color warns and proposes one that does comply
   await pg.fill("#as-c1", "#FFEE00");
   await expect(pg.locator("#as-avisos")).toContainText("casi no se lee");
@@ -93,13 +89,13 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   const sug = await pg.inputValue("#as-c1");
   assert.ok(await pg.evaluate((c) => LP.marca.contraste(c, "#FFFFFF") >= 4.5, sug), sug);
   await pg.fill("#as-c1", "#0B3D2E");
-  paso(`Aviso de contraste AA con sugerencia (${sug}) y vuelta al color elegido`);
+  step(`Aviso de contraste AA con sugerencia (${sug}) y vuelta al color elegido`);
   await pg.click("#as-sig");
 
   await pg.waitForSelector("[data-modulo]");
   await pg.click("#as-sig");
   await pg.waitForSelector("#as-op-vacio");
-  await pg.screenshot({ path: path.join(CAP, `${nombre}-marca-asistente-2.png`) });
+  await pg.screenshot({ path: path.join(CAP, `${name}-marca-asistente-2.png`) });
   await pg.click("#as-op-vacio");
   await pg.click("#as-sig");
   await pg.waitForSelector(".modal", { state: "detached" });
@@ -113,14 +109,14 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   assert.ok(!c.marca.logo, "sin logo elegido, la marca no guarda ninguno");
   assert.equal(await pg.evaluate(() => LP.datos.asistentePendiente()), false);
   assert.equal(await pg.evaluate(() => document.title), "Distribuidora Sol · Ventas");
-  paso("Cuatro pasos: marca, módulos y catálogo vacío; no se crean vendedores, zonas ni camiones");
-  await pg.screenshot({ path: path.join(CAP, `${nombre}-marca-inicio.png`) });
+  step("Cuatro pasos: marca, módulos y catálogo vacío; no se crean vendedores, zonas ni camiones");
+  await pg.screenshot({ path: path.join(CAP, `${name}-marca-inicio.png`) });
 
   // it does not come back while moving around the app (local mode keeps nothing across a reload: see e2e_plantillas for the
   // Routero mode, where the server remembers the company was set up)
   await pg.waitForTimeout(600);
-  await ir("ventas");
-  await ir("inicio");
+  await go("ventas");
+  await go("inicio");
   await pg.waitForTimeout(400);
   assert.ok(
     (await pg.locator("#as-nombre").count()) === 0 &&
@@ -130,12 +126,12 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     await pg.evaluate(() => getComputedStyle(document.querySelector(".barra")!).backgroundColor),
     "rgb(11, 61, 46)"
   );
-  paso("Al cambiar de pantalla: sin asistente y con la marca aplicada");
+  step("Al cambiar de pantalla: sin asistente y con la marca aplicada");
 
   // empty catalog → add 1 product → sell
-  await ir("catalogo");
+  await go("catalogo");
   await expect(pg.locator("#li-res")).toContainText("Tu catálogo está vacío");
-  await ir("catalogo/nuevo");
+  await go("catalogo/nuevo");
   await pg.fill("#pf-nombre", "Agua Sol");
   await pg.click("button[data-a=agregar-una]");
   await pg.locator('#pf-var [data-i="0"][data-k="tamano"]').fill("500 ml");
@@ -144,7 +140,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   await pg.click("button[data-a=guardar]");
   await pg.waitForFunction(() => /#\/catalogo\/P/.test(location.hash));
   assert.equal(await pg.evaluate(() => LP.datos.productos().length), 1);
-  await ir("pos/nueva");
+  await go("pos/nueva");
   await pg.fill("#pos-q", "agua sol");
   await pg.waitForTimeout(300);
   await pg.locator(".renglon-var", { hasText: "Agua Sol" }).first().click();
@@ -156,12 +152,12 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   await expect(pg.locator("#vp-papel")).toContainText("Distribuidora Sol");
   assert.ok(!(await pg.locator("#vp-papel").innerText()).includes("Popular"));
   assert.equal(await pg.evaluate(() => LP.datos.ventas()[0].total), 3000);
-  await pg.screenshot({ path: path.join(CAP, `${nombre}-marca-recibo.png`) });
-  paso("Catálogo vacío → producto nuevo → venta de 4 cajas ($30.00); recibo con el nombre de la empresa");
+  await pg.screenshot({ path: path.join(CAP, `${name}-marca-recibo.png`) });
+  step("Catálogo vacío → producto nuevo → venta de 4 cajas ($30.00); recibo con el nombre de la empresa");
   await modal().locator(".modal-x").click();
 
   // ---------- 2) change colors in Settings ----------
-  await ir("config/empresa");
+  await go("config/empresa");
   await pg.waitForSelector("#ce-c1");
   await pg.fill("#ce-c1", "#1D3557");
   await pg.fill("#ce-c2", "#E63946");
@@ -180,28 +176,28 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   );
   // unsaved, the preview is undone on leaving
   await pg.fill("#ce-c1", "#000000");
-  await ir("inicio");
+  await go("inicio");
   await pg.waitForTimeout(300);
   await expect(pg.locator(".barra")).toHaveCSS("background-color", "rgb(29, 53, 87)");
-  paso("Configuración → Empresa: colores y nombre corto cambian la barra; lo no guardado se deshace");
+  step("Configuración → Empresa: colores y nombre corto cambian la barra; lo no guardado se deshace");
 
   // tax with an editable name
-  await ir("config/impuestos");
+  await go("config/impuestos");
   await expect(pg.locator("#sec-impuestos")).toContainText("Cobrar impuesto a bebidas por onza");
   assert.ok(!(await pg.locator("#sec-impuestos").innerText()).includes("Philadelphia"));
   await pg.fill("#cx-sodan", "Impuesto Bebidas FL");
   await pg.locator("#sec-impuestos [data-g]").click();
-  await ir("pos/nueva");
+  await go("pos/nueva");
   await expect(pg.locator("#pos-totales")).toContainText("Impuesto Bebidas FL");
-  paso("Impuesto a bebidas por onza: nombre editable, sin textos de Philadelphia");
+  step("Impuesto a bebidas por onza: nombre editable, sin textos de Philadelphia");
   // a new customer takes city and state from the brand
-  await ir("clientes/nuevo");
+  await go("clientes/nuevo");
   assert.ok((await pg.inputValue("#cf-ciudad")) === "Miami" && (await pg.inputValue("#cf-estado")) === "FL");
-  paso("Cliente nuevo: ciudad y estado salen de la marca (Miami, FL)");
+  step("Cliente nuevo: ciudad y estado salen de la marca (Miami, FL)");
   await ctx.close();
 
   // ---------- 3) installation with a full company's data (the invented test fixture) ----------
-  ({ ctx, pg } = await nuevo(nav, false, errores));
+  ({ ctx, pg } = await newOne(nav, false, errors));
   await pg.goto(url);
   await pg.waitForSelector("body.listo");
   await pg.waitForTimeout(500);
@@ -224,7 +220,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   assert.equal(await pg.evaluate(() => LP.datos.config().empresa.nombre), "Ejemplo Distribuidora");
   assert.ok((await pg.evaluate(() => LP.datos.productos().length)) > 100);
   assert.equal(await pg.locator("#marca-logo").count(), 0);
-  paso(
+  step(
     'Instalación con datos de una empresa: #12263F / #F0761E, "EJEMPLO", título y catálogo igual que antes, sin asistente'
   );
   // second opening (data already saved): also the same
@@ -237,34 +233,34 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
       "rgb(18, 38, 63)" && (await pg.locator("#as-nombre").count()) === 0
   );
   assert.equal(await pg.evaluate(() => document.querySelector(".marca-nombre")!.textContent), "EJEMPLO");
-  paso("Al reabrir sigue igual");
+  step("Al reabrir sigue igual");
   await ctx.close();
 
-  assert.ok(!errores.length, "Errores de consola: " + JSON.stringify(errores));
-  paso("0 errores de consola");
+  assert.ok(!errors.length, "Errores de consola: " + JSON.stringify(errors));
+  step("0 errores de consola");
 }
 
 async function main(): Promise<void> {
-  const cuales = process.argv.slice(2).length ? process.argv.slice(2) : ["index", "dist"];
-  const rutas: Record<string, string> = { index: rutaIndex(), dist: path.join(RAIZ, "dist", "index.html") };
-  let fallas = 0;
+  const which = process.argv.slice(2).length ? process.argv.slice(2) : ["index", "dist"];
+  const routes: Record<string, string> = { index: rutaIndex(), dist: path.join(ROOT, "dist", "index.html") };
+  let failures = 0;
   const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
   try {
-    for (const c of cuales) {
-      console.log(`\n== marca: ${rutas[c]} ==`);
+    for (const c of which) {
+      console.log(`\n== marca: ${routes[c]} ==`);
       try {
-        await correr(c, "file://" + rutas[c], nav);
+        await run(c, "file://" + routes[c], nav);
         console.log("  OK");
       } catch (e) {
-        fallas++;
+        failures++;
         console.log(`  FALLA: ${e instanceof Error ? e.message : e}`);
       }
     }
   } finally {
     await nav.close();
   }
-  console.log("\n" + (!fallas ? "TODO EN VERDE" : `${fallas} con fallas`));
-  process.exit(fallas ? 1 : 0);
+  console.log("\n" + (!failures ? "TODO EN VERDE" : `${failures} con fallas`));
+  process.exit(failures ? 1 : 0);
 }
 
 if (import.meta.main) {

@@ -9,8 +9,8 @@ var assert = require("node:assert/strict"),
   os = require("node:os"),
   path = require("node:path"),
   cp = require("node:child_process");
-var RAIZ = path.join(__dirname, "..");
-var PUB = path.join(RAIZ, "public"); // el código servido (js/, css/, sw.js...) vive en app/public/
+var ROOT = path.join(__dirname, "..");
+var PUB = path.join(ROOT, "public"); // el código servido (js/, css/, sw.js...) vive en app/public/
 var leerIndex = require("./ayuda_pagina").leerIndex; // the page comes from Next: app/out/index.html
 // The CSP names the Supabase project of ROUTERO_SUPABASE_URL (build-time environment or app/.env). Without one, a fake project stands in.
 var E = require("../herramientas/config-entorno.js");
@@ -18,7 +18,7 @@ if (!E.leerEntorno().url) {
   process.env.ROUTERO_SUPABASE_URL = "https://pruebas-routero-falso.supabase.co";
   process.env.ROUTERO_SUPABASE_KEY = "sb_publishable_pruebas_falsa_0000";
 }
-var CLAVE = E.leerEntorno().key;
+var KEY = E.leerEntorno().key;
 var V = require("../herramientas/verificar-sitio-publicado.js");
 var C = require("../herramientas/cabeceras.js");
 
@@ -45,9 +45,9 @@ assert.deepEqual(d["frame-ancestors"], ["'none'"]);
 assert.equal(C.CARPETA, "dist/sitio");
 
 // 1b) _headers: el texto generado es válido para Cloudflare Pages y al leerlo devuelve exactamente la fuente
-var leido = C.leerHeaders(C.textoHeaders());
-assert.deepEqual(leido.errores, []);
-assert.deepEqual(leido.reglas, C.REGLAS);
+var read = C.leerHeaders(C.textoHeaders());
+assert.deepEqual(read.errores, []);
+assert.deepEqual(read.reglas, C.REGLAS);
 assert(
   C.textoHeaders()
     .split("\n")
@@ -69,63 +69,63 @@ assert(
 
 // 1c) Netlify se quitó del repositorio (25 nov 2026): la única configuración de publicación es la de Cloudflare Pages (_headers)
 assert.equal(
-  fs.existsSync(path.join(RAIZ, "netlify.toml")),
+  fs.existsSync(path.join(ROOT, "netlify.toml")),
   false,
   "netlify.toml se quitó: Cloudflare Pages usa dist/sitio/_headers"
 );
 assert.equal(
-  fs.existsSync(path.join(RAIZ, "..", "netlify.toml")),
+  fs.existsSync(path.join(ROOT, "..", "netlify.toml")),
   false,
   "netlify.toml se quitó de la raíz del repositorio"
 );
 assert.equal(
-  fs.existsSync(path.join(RAIZ, "..", "venta", "netlify.toml")),
+  fs.existsSync(path.join(ROOT, "..", "venta", "netlify.toml")),
   false,
   "venta/netlify.toml se quitó: ver docs/DESPLIEGUE.md"
 );
-assert.equal(fs.readFileSync(path.join(RAIZ, ".node-version"), "utf8").trim(), "22");
+assert.equal(fs.readFileSync(path.join(ROOT, ".node-version"), "utf8").trim(), "22");
 var B = require("../herramientas/build-pages.js");
 // S-12: el build público (Cloudflare Pages y app nativa) corre con ROUTERO_PUBLICO=1 y build.js no copia datos-empresas/
 assert(
-  /ROUTERO_PUBLICO/.test(fs.readFileSync(path.join(RAIZ, "herramientas", "build-pages.js"), "utf8")),
+  /ROUTERO_PUBLICO/.test(fs.readFileSync(path.join(ROOT, "herramientas", "build-pages.js"), "utf8")),
   "build-pages.js app pone ROUTERO_PUBLICO=1"
 );
 (function () {
-  var dist = path.join(RAIZ, "dist", "sitio"),
-    vieja = fs.existsSync(dist);
-  var pub = cp.spawnSync(process.execPath, [path.join(RAIZ, "build.js")], {
-    cwd: RAIZ,
+  var dist = path.join(ROOT, "dist", "sitio"),
+    old = fs.existsSync(dist);
+  var pub = cp.spawnSync(process.execPath, [path.join(ROOT, "build.js")], {
+    cwd: ROOT,
     env: Object.assign({}, process.env, { ROUTERO_PUBLICO: "1" }),
     encoding: "utf8",
   });
   assert.equal(pub.status, 0, pub.stderr);
   assert.equal(fs.existsSync(path.join(dist, "datos-empresas")), false, "build público: dist/sitio sin datos-empresas");
   // build.js never reads privado/: no build (local or public) carries company photos
-  var loc = cp.spawnSync(process.execPath, [path.join(RAIZ, "build.js")], {
-    cwd: RAIZ,
+  var loc = cp.spawnSync(process.execPath, [path.join(ROOT, "build.js")], {
+    cwd: ROOT,
     env: Object.assign({}, process.env, { ROUTERO_PUBLICO: "" }),
     encoding: "utf8",
   });
   assert.equal(loc.status, 0, loc.stderr);
   assert.equal(fs.existsSync(path.join(dist, "datos-empresas")), false, "build local: tampoco lleva datos-empresas");
   assert.equal(
-    /\.\.\/privado|["']\.\.["']\s*,\s*["']privado/.test(fs.readFileSync(path.join(RAIZ, "build.js"), "utf8")),
+    /\.\.\/privado|["']\.\.["']\s*,\s*["']privado/.test(fs.readFileSync(path.join(ROOT, "build.js"), "utf8")),
     false,
     "build.js no lee privado/"
   );
   // publishing build without the variables fails clearly; a secret key is refused
-  var sinEnv = Object.assign({}, process.env, {
+  var withoutEnv = Object.assign({}, process.env, {
     ROUTERO_PUBLICO: "1",
     ROUTERO_SUPABASE_URL: "",
     ROUTERO_SUPABASE_KEY: "",
   });
   // Keep the copy under app/ and let Turbopack resolve shared dependencies from app/, outside the isolated fixture.
-  var tmp = fs.mkdtempSync(path.join(RAIZ, ".app-sin-env-"));
+  var tmp = fs.mkdtempSync(path.join(ROOT, ".app-sin-env-"));
   try {
-    fs.readdirSync(RAIZ).forEach(function (n) {
+    fs.readdirSync(ROOT).forEach(function (n) {
       if (/^(dist|out|\.next|node_modules|pruebas|app-nativa|\.env)$/.test(n) || n.indexOf(".app-sin-env-") === 0)
         return;
-      fs.cpSync(path.join(RAIZ, n), path.join(tmp, n), {
+      fs.cpSync(path.join(ROOT, n), path.join(tmp, n), {
         recursive: true,
         filter: function (f) {
           return !/(^|\/)(dist|out|\.next|node_modules|pruebas|app-nativa|\.env)$/.test(f);
@@ -135,18 +135,18 @@ assert(
     var configPath = path.join(tmp, "next.config.mjs");
     var nextConfig = fs.readFileSync(configPath, "utf8");
     assert(nextConfig.includes("root: import.meta.dirname"), "the test fixture expects the app's Turbopack root");
-    fs.writeFileSync(configPath, nextConfig.replace("root: import.meta.dirname", "root: " + JSON.stringify(RAIZ)));
+    fs.writeFileSync(configPath, nextConfig.replace("root: import.meta.dirname", "root: " + JSON.stringify(ROOT)));
     fs.symlinkSync(
-      path.join(RAIZ, "node_modules"),
+      path.join(ROOT, "node_modules"),
       path.join(tmp, "node_modules"),
       process.platform === "win32" ? "junction" : "dir"
     );
-    var sin = cp.spawnSync(process.execPath, ["build.js"], { cwd: tmp, env: sinEnv, encoding: "utf8" });
+    var sin = cp.spawnSync(process.execPath, ["build.js"], { cwd: tmp, env: withoutEnv, encoding: "utf8" });
     assert.notEqual(sin.status, 0, "build público sin ROUTERO_SUPABASE_URL/KEY debe fallar");
     assert(/ROUTERO_SUPABASE_URL and ROUTERO_SUPABASE_KEY are required/.test(sin.stderr), sin.stderr);
     var sec = cp.spawnSync(process.execPath, ["build.js"], {
       cwd: tmp,
-      env: Object.assign({}, sinEnv, {
+      env: Object.assign({}, withoutEnv, {
         ROUTERO_SUPABASE_URL: "https://x-y.supabase.co",
         ROUTERO_SUPABASE_KEY: "sb_secret_abcdefghijklmnop",
       }),
@@ -168,7 +168,7 @@ assert.deepEqual(
   "el build de la app escribe _headers y verifica lo publicado"
 );
 // Cloudflare Pages compatibility shim at the repository root (old project settings): app → dist/sitio, venta → sitio-venta/dist
-var shim = fs.readFileSync(path.join(RAIZ, "..", "herramientas", "build-pages.js"), "utf8");
+var shim = fs.readFileSync(path.join(ROOT, "..", "herramientas", "build-pages.js"), "utf8");
 assert(
   /"sitio-venta", "dist"/.test(shim) && /"dist", "sitio"/.test(shim),
   "el shim copia a las carpetas de salida antiguas"
@@ -178,7 +178,7 @@ assert(
 (function () {
   var dir = fs.mkdtempSync(path.join(os.tmpdir(), "venta-"));
   try {
-    cp.execFileSync(process.execPath, [path.join(RAIZ, "..", "venta", "build.js"), "--salida", dir], {
+    cp.execFileSync(process.execPath, [path.join(ROOT, "..", "venta", "build.js"), "--salida", dir], {
       stdio: ["ignore", "ignore", "pipe"],
     });
     var v = C.leerHeaders(fs.readFileSync(path.join(dir, "_headers"), "utf8"));
@@ -194,9 +194,9 @@ assert(
 })();
 
 // 2) El verificador rechaza políticas flojas (cada cambio debe producir al menos un problema)
-function con(cambio) {
+function con(change) {
   var h = JSON.parse(JSON.stringify(C.CABECERAS));
-  cambio(h);
+  change(h);
   return V.revisarCabeceras(h);
 }
 var CSP = C.CABECERAS["Content-Security-Policy"];
@@ -299,7 +299,7 @@ var CSP = C.CABECERAS["Content-Security-Policy"];
           "console.log(JSON.stringify({captcha:C.CAPTCHA,problemas:V.revisarCabeceras(C.CABECERAS)," +
           'd:V.directivas(C.CABECERAS["Content-Security-Policy"]),texto:E.textoConfigRoutero(E.configRoutero())}))',
       ],
-      { cwd: RAIZ, env: env, encoding: "utf8" }
+      { cwd: ROOT, env: env, encoding: "utf8" }
     )
   );
   assert.equal(r.captcha, true);
@@ -308,14 +308,14 @@ var CSP = C.CABECERAS["Content-Security-Policy"];
   assert.deepEqual(r.d["frame-src"], [C.TURNSTILE]);
   assert(/captchaSiteKey: "1x00000000000000000000AA"/.test(r.texto), "window.ROUTERO lleva la clave del sitio");
   // la clave SECRETA del widget (mismo prefijo, ~35 caracteres; aquí la secreta de prueba de Cloudflare) o basura no entran en el build
-  ["1x0000000000000000000000000000000AA", "0x4AAAAAAA:secreta", "secreto", "sk_live_123"].forEach(function (mala) {
+  ["1x0000000000000000000000000000000AA", "0x4AAAAAAA:secreta", "secreto", "sk_live_123"].forEach(function (bad) {
     assert.throws(function () {
       cp.execFileSync(process.execPath, ["-e", 'require("./herramientas/config-entorno.js").configRoutero()'], {
-        cwd: RAIZ,
-        env: Object.assign({}, env, { ROUTERO_TURNSTILE_SITEKEY: mala }),
+        cwd: ROOT,
+        env: Object.assign({}, env, { ROUTERO_TURNSTILE_SITEKEY: bad }),
         stdio: "pipe",
       });
-    }, "ROUTERO_TURNSTILE_SITEKEY inválida: " + mala);
+    }, "ROUTERO_TURNSTILE_SITEKEY inválida: " + bad);
   });
   assert.equal(C.CAPTCHA, false, "sin la variable no hay CAPTCHA");
   assert.equal(d["frame-src"], undefined, "sin CAPTCHA no hay frame-src (default-src 'self')");
@@ -355,15 +355,15 @@ fs.readdirSync(path.join(PUB, "js"))
     assert.equal(/\bfetch\(\s*["']data:/.test(t), false, f + ": fetch(data:…) obligaría a abrir connect-src a data:");
   });
 assert(
-  /js\/00-splash\.js/.test(fs.readFileSync(path.join(RAIZ, "public", "sw.js"), "utf8")),
+  /js\/00-splash\.js/.test(fs.readFileSync(path.join(ROOT, "public", "sw.js"), "utf8")),
   "el service worker debe precargar js/00-splash.js"
 );
 
 // 4) El verificador de lo publicado detecta cada problema en sitios armados a propósito (sitio compilado: build.js)
 var APPJS = "js/app.0123456789.js",
   OTRO = "js/b.0123456789.js";
-function config(url, clave) {
-  return 'window.ROUTERO=window.ROUTERO===void 0?{url:"' + url + '",publishableKey:"' + clave + '"}:window.ROUTERO;';
+function config(url, key) {
+  return 'window.ROUTERO=window.ROUTERO===void 0?{url:"' + url + '",publishableKey:"' + key + '"}:window.ROUTERO;';
 }
 function sitio(extra) {
   var dir = fs.mkdtempSync(path.join(os.tmpdir(), "sitio-"));
@@ -375,7 +375,7 @@ function sitio(extra) {
   w("sw.js", "var x=1;");
   w("manifest.webmanifest", "{}");
   w("robots.txt", "User-agent: *\nDisallow: /\n");
-  w(APPJS, "var a=1;" + config("https://" + C.SUPABASE_HOST, CLAVE));
+  w(APPJS, "var a=1;" + config("https://" + C.SUPABASE_HOST, KEY));
   w("_headers", C.textoHeaders());
   if (extra) extra(w, dir);
   return dir;
@@ -403,7 +403,7 @@ assert.deepEqual(
   V.revisarSitio(
     sitio(function (w) {
       w("js/vendor/SUPABASE-LICENSE.txt", "MIT");
-      w("js/eliminar-cuenta.0123456789.js", config("https://" + C.SUPABASE_HOST, CLAVE));
+      w("js/eliminar-cuenta.0123456789.js", config("https://" + C.SUPABASE_HOST, KEY));
     })
   ),
   [],
@@ -463,7 +463,7 @@ assert.deepEqual(
       w(
         APPJS,
         'window.OTRO = { url: "https://dmvcnhnuklhkujtlykjv.supabase.co", publishableKey: "sb_publishable_rzHzMgkmntjtmC_H4a7RXg__Ynl4zgG" };' +
-          config("https://" + C.SUPABASE_HOST, CLAVE)
+          config("https://" + C.SUPABASE_HOST, KEY)
       );
     },
   ],
@@ -605,14 +605,14 @@ assert.deepEqual(
       w(
         APPJS,
         'LP.semilla={clientes:[{id:"CL-0000"},{id:"CL-1001",nombre:"x"}],productos:[]};' +
-          config("https://" + C.SUPABASE_HOST, CLAVE)
+          config("https://" + C.SUPABASE_HOST, KEY)
       );
     },
   ],
   [
     "la configuración apunta a otro Supabase que las cabeceras",
     function (w) {
-      w(APPJS, config("https://otro-proyecto.supabase.co", CLAVE));
+      w(APPJS, config("https://otro-proyecto.supabase.co", KEY));
     },
   ],
   [
@@ -667,7 +667,7 @@ assert.deepEqual(
   [
     "LP_SUPABASE reintroducido (la sincronización del piloto ya no existe)",
     function (w) {
-      w(APPJS, "window.LP_SUPABASE=null;" + config("https://" + C.SUPABASE_HOST, CLAVE));
+      w(APPJS, "window.LP_SUPABASE=null;" + config("https://" + C.SUPABASE_HOST, KEY));
     },
   ],
   [
@@ -679,7 +679,7 @@ assert.deepEqual(
   [
     "configuración publicada por separado",
     function (w) {
-      w("js/routero-config.js", config("https://" + C.SUPABASE_HOST, CLAVE));
+      w("js/routero-config.js", config("https://" + C.SUPABASE_HOST, KEY));
     },
   ],
   [

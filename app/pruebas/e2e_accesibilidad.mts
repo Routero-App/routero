@@ -26,14 +26,14 @@ import { INIT as SEMILLA_REAL, rutasFotos } from "./semilla_la_popular.mts"; // 
 declare const LP: any; // page global of the app
 declare const axe: any; // injected axe-core
 
-const RAIZ = L.RAIZ;
+const ROOT = L.RAIZ;
 const CAP = L.CAP;
 fs.mkdirSync(CAP, { recursive: true });
-const AXE = path.join(RAIZ, "pruebas", "vendor", "axe.min.js");
-const INFORME = Boolean(process.env.A11Y_INFORME);
-const ETIQUETAS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
-const GRAVES = ["serious", "critical"];
-const RUTAS = [
+const AXE = path.join(ROOT, "pruebas", "vendor", "axe.min.js");
+const REPORT = Boolean(process.env.A11Y_INFORME);
+const LABELS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
+const SERIOUS = ["serious", "critical"];
+const ROUTES = [
   "inicio",
   "pos",
   "ventas",
@@ -53,7 +53,7 @@ type Vista = [number, number];
 
 // pre-sets the sign-in-screen settings of this tab (sessionStorage, as the app keeps them before a session) ONLY if the tab has none
 // yet, so a reload keeps what the person changed
-function iniAjustes(a: Ajustes): string {
+function settingsStart(a: Ajustes): string {
   return a
     ? "if (!sessionStorage.getItem('routero:anon:a11y')) sessionStorage.setItem('routero:anon:a11y', " +
         JSON.stringify(JSON.stringify(a)) +
@@ -68,7 +68,7 @@ interface Violacion {
   ejemplos: string[];
 }
 
-async function axeCorrer(pg: Page): Promise<Violacion[]> {
+async function runAxe(pg: Page): Promise<Violacion[]> {
   // let entry transitions finish first: axe reads the colors as painted, and a dialog still fading in reads as no contrast.
   // Scroll-linked animations (the .pestanas edge fade) follow the scroll position and never finish, so they are not awaited.
   await pg.evaluate(() =>
@@ -93,11 +93,11 @@ async function axeCorrer(pg: Page): Promise<Violacion[]> {
             n.target.join(" ") + " :: " + ((n.any[0] || n.all[0] || n.none[0] || {}).message || "").slice(0, 110)
         ),
     }));
-  }, ETIQUETAS);
+  }, LABELS);
 }
 
 /** '0.3s, 1e-06s' → the largest, in seconds (to compare transition/animation durations). */
-function segundos(css: string): number {
+function seconds(css: string): number {
   return Math.max(
     ...css.split(",").map((p) => {
       const t = p.trim();
@@ -106,37 +106,30 @@ function segundos(css: string): number {
   );
 }
 
-const RESUMEN = new Map<string, [string, string, number, number, number, number]>(); // (screen, mode) -> (serious, others) for the final report
+const SUMMARY = new Map<string, [string, string, number, number, number, number]>(); // (screen, mode) -> (serious, others) for the final report
 
-async function auditar(pg: Page, pantalla: string, modo: string): Promise<void> {
-  const v = await axeCorrer(pg);
-  const graves = v.filter((x) => GRAVES.includes(x.impacto));
-  const otras = v.filter((x) => !GRAVES.includes(x.impacto));
-  const suma = (l: Violacion[]) => l.reduce((a, x) => a + x.nodos, 0);
-  RESUMEN.set(JSON.stringify([pantalla, modo]), [
-    pantalla,
-    modo,
-    suma(graves),
-    graves.length,
-    suma(otras),
-    otras.length,
-  ]);
+async function audit(pg: Page, screen: string, mode: string): Promise<void> {
+  const v = await runAxe(pg);
+  const serious = v.filter((x) => SERIOUS.includes(x.impacto));
+  const others = v.filter((x) => !SERIOUS.includes(x.impacto));
+  const sum = (l: Violacion[]) => l.reduce((a, x) => a + x.nodos, 0);
+  SUMMARY.set(JSON.stringify([screen, mode]), [screen, mode, sum(serious), serious.length, sum(others), others.length]);
   for (const x of v) {
-    if (INFORME || GRAVES.includes(x.impacto)) {
+    if (REPORT || SERIOUS.includes(x.impacto)) {
       console.log(`      ${x.impacto} ${x.id} (${x.nodos}) ${JSON.stringify(x.ejemplos.slice(0, 2))}`);
     }
   }
-  if (graves.length && !INFORME) {
+  if (serious.length && !REPORT) {
     throw new assert.AssertionError({
-      message: `axe: ${graves.length} regla(s) serias/críticas en ${pantalla} [${modo}]: ${graves.map((x) => x.id).join(", ")}`,
+      message: `axe: ${serious.length} regla(s) serias/críticas en ${screen} [${mode}]: ${serious.map((x) => x.id).join(", ")}`,
     });
   }
 }
 
-const DESBORDE = () => {
+const OVERFLOW = () => {
   const W = document.documentElement.clientWidth,
     S = document.documentElement.scrollWidth,
-    fuera: string[] = [];
+    outside: string[] = [];
   document.querySelectorAll("body *").forEach((e) => {
     const r = e.getBoundingClientRect();
     if (!r.width || r.right <= W + 1) return;
@@ -150,34 +143,34 @@ const DESBORDE = () => {
         return;
     }
     if (e.closest(".a11y-saltar, .a11y-solo-lector, #splash")) return;
-    fuera.push(e.tagName.toLowerCase() + "." + String(e.className).slice(0, 40) + " → " + Math.round(r.right));
+    outside.push(e.tagName.toLowerCase() + "." + String(e.className).slice(0, 40) + " → " + Math.round(r.right));
   });
-  return { W, S, fuera: fuera.slice(0, 6) };
+  return { W, S, fuera: outside.slice(0, 6) };
 };
 
 // content that spills out of its card (outside any scrolling box), e.g. a badge that a same-named layout class stretched
-const FUERA_DE_TARJETA = () => {
-  const fuera: string[] = [];
+const OUTSIDE_CARD = () => {
+  const outside: string[] = [];
   document.querySelectorAll(".tarjeta").forEach((t) => {
     const R = t.getBoundingClientRect();
     if (!R.width) return;
     t.querySelectorAll("*").forEach((e) => {
       const r = e.getBoundingClientRect();
       // the box, or its text when the box was squeezed narrower than the text (white-space: nowrap)
-      const derecha = r.left + Math.max(r.width, getComputedStyle(e).overflowX === "visible" ? e.scrollWidth : 0);
-      if (!r.width || derecha <= R.right + 1) return;
+      const right = r.left + Math.max(r.width, getComputedStyle(e).overflowX === "visible" ? e.scrollWidth : 0);
+      if (!r.width || right <= R.right + 1) return;
       for (let a: Element | null = e.parentElement; a && a !== t; a = a.parentElement)
         if (/(auto|scroll|hidden|clip)/.test(getComputedStyle(a).overflowX)) return;
-      fuera.push(
-        e.tagName.toLowerCase() + "." + String(e.className).slice(0, 40) + " +" + Math.round(derecha - R.right) + "px"
+      outside.push(
+        e.tagName.toLowerCase() + "." + String(e.className).slice(0, 40) + " +" + Math.round(right - R.right) + "px"
       );
     });
   });
-  return fuera.slice(0, 6);
+  return outside.slice(0, 6);
 };
 
-const MIDE = () => {
-  const mal: string[] = [];
+const MEASURE = () => {
+  const bad: string[] = [];
   const sel =
     'a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [tabindex]:not([tabindex="-1"])';
   document.querySelectorAll("#app " + sel + ", #capa-modales " + sel + ", .login " + sel).forEach((e) => {
@@ -196,7 +189,7 @@ const MIDE = () => {
     if (e.closest(".barra") && r.right <= 0) return; // closed drawer (off screen)
     if (r.left < -100) return;
     if (r.width < 47.5 || r.height < 47.5)
-      mal.push(
+      bad.push(
         (e.id ? "#" + e.id : e.tagName.toLowerCase() + "." + String(e.className).trim().split(/\s+/).join(".")) +
           " " +
           Math.round(r.width) +
@@ -204,7 +197,7 @@ const MIDE = () => {
           Math.round(r.height)
       );
   });
-  return mal.slice(0, 12);
+  return bad.slice(0, 12);
 };
 
 const ANIM = () => [
@@ -213,76 +206,76 @@ const ANIM = () => [
   getComputedStyle(document.querySelector(".sp-nombre")!).animationName,
 ];
 
-const SIMB = () =>
+const SYMBOL = () =>
   [
     ...document.querySelectorAll("#prueba-estados .insignia, #prueba-estados .semaforo, #prueba-estados .aviso-caja"),
   ].map((e) => getComputedStyle(e, "::before").content);
 
-async function correr(nombre: string, url: string, nav: Browser): Promise<void> {
+async function run(name: string, url: string, nav: Browser): Promise<void> {
   let n = 0;
-  const errores: string[] = [];
+  const errors: string[] = [];
 
-  function paso(t: string): void {
+  function step(t: string): void {
     n += 1;
     console.log(`  ${String(n).padStart(2)}. ${t}`);
   }
 
-  async function pagina(
-    vista: Vista = [1194, 834],
-    ajustes: Ajustes = null,
+  async function page(
+    view: Vista = [1194, 834],
+    settings: Ajustes = null,
     init = INIT,
     k: { reducedMotion?: "reduce" } = {}
   ): Promise<{ ctx: BrowserContext; pg: Page }> {
-    const ctx = await nav.newContext({ viewport: { width: vista[0], height: vista[1] }, ...k });
-    await ctx.addInitScript(SEMILLA_REAL + init + iniAjustes(ajustes));
+    const ctx = await nav.newContext({ viewport: { width: view[0], height: view[1] }, ...k });
+    await ctx.addInitScript(SEMILLA_REAL + init + settingsStart(settings));
     await rutasFotos(ctx);
     const pg = await ctx.newPage();
     pg.on("console", (m) => {
-      if (m.type() === "error" || m.type() === "warning") errores.push(m.text());
+      if (m.type() === "error" || m.type() === "warning") errors.push(m.text());
     });
-    pg.on("pageerror", (e) => errores.push(String(e)));
+    pg.on("pageerror", (e) => errors.push(String(e)));
     return { ctx, pg };
   }
 
-  async function abrirApp(
-    vista: Vista = [1194, 834],
-    ajustes: Ajustes = null
+  async function openApp(
+    view: Vista = [1194, 834],
+    settings: Ajustes = null
   ): Promise<{ ctx: BrowserContext; pg: Page }> {
-    const { ctx, pg } = await pagina(vista, ajustes);
+    const { ctx, pg } = await page(view, settings);
     await pg.goto(url);
     await pg.waitForSelector("body.listo");
     return { ctx, pg };
   }
 
-  async function ir(pg: Page, ruta: string): Promise<void> {
+  async function go(pg: Page, route: string): Promise<void> {
     await pg.evaluate((r) => {
       location.hash = "#/" + r;
-    }, ruta);
+    }, route);
     await pg.waitForTimeout(350);
   }
 
-  async function conTicket(pg: Page): Promise<void> {
-    await ir(pg, "pos");
+  async function withTicket(pg: Page): Promise<void> {
+    await go(pg, "pos");
     await pg.locator("button.renglon-var").first().click();
     await pg.waitForSelector("#sv-agregar");
     await pg.click("#sv-agregar");
     await pg.waitForSelector(".lineas-ticket .lt-fila:not(.lt-cab)", { state: "attached", timeout: 5000 });
   }
 
-  async function loginFalso(
-    ajustes: Ajustes = null,
-    vista: Vista = [1194, 834]
+  async function fakeLogin(
+    settings: Ajustes = null,
+    view: Vista = [1194, 834]
   ): Promise<{ ctx: BrowserContext; pg: Page }> {
     const M1 = { empresa_id: "e-1", empresa: "Empresa Uno", marca: { nombre: "Empresa Uno" } };
-    const falso = new L.Falso(
+    const fake = new L.Falso(
       { "dueno@x.com": { clave: "clave1234", nombre: "Dora" } },
       { "dueno@x.com": [{ ...M1, rol: "dueno" }] }
     );
-    const { ctx, pg } = await L.nuevo(nav, falso, iniAjustes(ajustes));
-    await pg.setViewportSize({ width: vista[0], height: vista[1] });
+    const { ctx, pg } = await L.nuevo(nav, fake, settingsStart(settings));
+    await pg.setViewportSize({ width: view[0], height: view[1] });
     pg.on("console", (m) => {
       if ((m.type() === "error" || m.type() === "warning") && !m.text().includes("Failed to load resource"))
-        errores.push(m.text());
+        errors.push(m.text());
     });
     await pg.goto(url);
     await pg.waitForSelector("#lg-correo");
@@ -290,24 +283,24 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   }
 
   // ---------------------------------------------------------------- 1) axe, normal and high contrast
-  for (const [modo, ajustes] of [
+  for (const [mode, settings] of [
     ["normal", null],
     ["contraste alto", { contraste: true }],
   ] as [string, Ajustes][]) {
-    let { ctx, pg } = await loginFalso(ajustes);
-    await auditar(pg, "login", modo);
+    let { ctx, pg } = await fakeLogin(settings);
+    await audit(pg, "login", mode);
     await ctx.close();
-    ({ ctx, pg } = await abrirApp(undefined, ajustes));
-    for (const [ruta, etiqueta] of [
+    ({ ctx, pg } = await openApp(undefined, settings));
+    for (const [route, label] of [
       ["inicio", "inicio"],
       ["pos", "punto de venta"],
       ["catalogo", "catálogo"],
       ["config", "configuración"],
     ]) {
-      await ir(pg, ruta);
-      await auditar(pg, etiqueta, modo);
+      await go(pg, route);
+      await audit(pg, label, mode);
     }
-    await conTicket(pg);
+    await withTicket(pg);
     // the POS right column scrolls and the COBRAR button is fixed: it is checked at the end of the tour, when it covers nothing
     await pg.evaluate(() => {
       const c = document.querySelector(".pos-derecha");
@@ -315,26 +308,26 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
       window.scrollTo(0, document.body.scrollHeight);
     });
     await pg.waitForTimeout(250);
-    await auditar(pg, "punto de venta con un ticket", modo);
-    await ir(pg, "inicio");
+    await audit(pg, "punto de venta con un ticket", mode);
+    await go(pg, "inicio");
     await pg.click("#vendedor-actual");
     await pg.waitForSelector(".modal");
-    await auditar(pg, "diálogo", modo);
+    await audit(pg, "diálogo", mode);
     await pg.locator(".modal .modal-pie button", { hasText: await pg.evaluate(() => LP.a11y.t("a11y.title")) }).click();
     await pg.waitForSelector(".a11y-panel");
-    await auditar(pg, "accesibilidad (ventana)", modo);
+    await audit(pg, "accesibilidad (ventana)", mode);
     await pg.keyboard.press("Escape");
     await pg.waitForSelector(".modal", { state: "detached" });
-    await ir(pg, "config/accesibilidad");
+    await go(pg, "config/accesibilidad");
     await pg.waitForSelector("#sec-accesibilidad .a11y-panel");
-    await auditar(pg, "accesibilidad (configuración)", modo);
-    for (const ruta of ["ventas", "clientes", "clientes/nuevo", "inventario", "entregas", "pagos"]) {
-      await ir(pg, ruta);
-      await auditar(pg, ruta, modo);
+    await audit(pg, "accesibilidad (configuración)", mode);
+    for (const route of ["ventas", "clientes", "clientes/nuevo", "inventario", "entregas", "pagos"]) {
+      await go(pg, route);
+      await audit(pg, route, mode);
     }
     await ctx.close();
     // Settings → My account and the delete account / company dialog (owner session with simulated Supabase)
-    ({ ctx, pg } = await L.nuevo(nav, new FalsoCuenta("dueno"), iniAjustes(ajustes)));
+    ({ ctx, pg } = await L.nuevo(nav, new FalsoCuenta("dueno"), settingsStart(settings)));
     await L.entrar(pg, url, "persona@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
     await pg.evaluate(() => {
@@ -342,24 +335,24 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     });
     await pg.waitForSelector("#cu-borrar");
     await pg.waitForTimeout(300);
-    await auditar(pg, "mi cuenta", modo);
+    await audit(pg, "mi cuenta", mode);
     await pg.click("#cu-borrar");
     await pg.waitForSelector("#cu-frase");
     await pg.waitForTimeout(300);
-    await auditar(pg, "diálogo eliminar cuenta", modo);
+    await audit(pg, "diálogo eliminar cuenta", mode);
     await pg.keyboard.press("Escape");
     await pg.waitForSelector(".modal", { state: "detached" });
     await pg.click("#cu-empresa");
     await pg.waitForSelector("#cu-frase");
     await pg.waitForTimeout(300);
-    await auditar(pg, "diálogo eliminar empresa", modo);
+    await audit(pg, "diálogo eliminar empresa", mode);
     await ctx.close();
-    paso(
-      `axe (${modo}): login, inicio, punto de venta (vacío y con ticket), catálogo, diálogo, accesibilidad, configuración y el resto de pantallas y mi cuenta con sus diálogos de eliminar: sin violaciones serias o críticas`
+    step(
+      `axe (${mode}): login, inicio, punto de venta (vacío y con ticket), catálogo, diálogo, accesibilidad, configuración y el resto de pantallas y mi cuenta con sus diálogos de eliminar: sin violaciones serias o críticas`
     );
   }
   {
-    const { ctx, pg } = await abrirApp([1194, 834], {
+    const { ctx, pg } = await openApp([1194, 834], {
       contraste: true,
       estados: true,
       negrita: true,
@@ -368,91 +361,91 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
       toques: true,
       texto: 130,
     });
-    for (const ruta of ["inicio", "pos", "catalogo", "config"]) {
-      await ir(pg, ruta);
-      await auditar(pg, ruta, "todo encendido");
+    for (const route of ["inicio", "pos", "catalogo", "config"]) {
+      await go(pg, route);
+      await audit(pg, route, "todo encendido");
     }
     await ctx.close();
-    paso(
+    step(
       "axe con TODAS las ayudas encendidas (contraste alto + 130 % + estados + botones grandes…): sin violaciones serias"
     );
   }
   {
-    const { ctx, pg } = await abrirApp([1194, 834], { contraste: true });
+    const { ctx, pg } = await openApp([1194, 834], { contraste: true });
     await pg.evaluate(() => {
       document.documentElement.setAttribute("data-tema", "oscuro");
     });
-    for (const ruta of ["inicio", "pos", "config"]) {
-      await ir(pg, ruta);
-      await auditar(pg, ruta, "contraste alto oscuro");
+    for (const route of ["inicio", "pos", "config"]) {
+      await go(pg, route);
+      await audit(pg, route, "contraste alto oscuro");
     }
     await ctx.close();
-    paso("axe en contraste alto con tema oscuro de la empresa");
+    step("axe en contraste alto con tema oscuro de la empresa");
   }
 
   // ---------------------------------------------------------------- 2) text at 150 % without horizontal scroll
-  for (const [etiqueta, vista] of [
+  for (const [label, view] of [
     ["teléfono 390", [390, 844]],
     ["iPad 1024", [1024, 768]],
   ] as [string, Vista][]) {
-    let { ctx, pg } = await abrirApp(vista, { texto: 150 });
+    let { ctx, pg } = await openApp(view, { texto: 150 });
     assert.ok((await pg.evaluate(() => getComputedStyle(document.documentElement).fontSize)) === "24px");
-    for (const ruta of RUTAS) {
-      await ir(pg, ruta);
-      const d = await pg.evaluate(DESBORDE);
+    for (const route of ROUTES) {
+      await go(pg, route);
+      const d = await pg.evaluate(OVERFLOW);
       assert.ok(
         d.S <= d.W + 1,
-        `desborde horizontal en ${ruta} con 150% (${etiqueta}): scrollWidth ${d.S} > ${d.W}; ${JSON.stringify(d.fuera)}`
+        `desborde horizontal en ${route} con 150% (${label}): scrollWidth ${d.S} > ${d.W}; ${JSON.stringify(d.fuera)}`
       );
     }
-    await conTicket(pg);
-    let d = await pg.evaluate(DESBORDE);
-    assert.ok(d.S <= d.W + 1, `desborde en el POS con ticket (${etiqueta}): ${JSON.stringify(d)}`);
-    await pg.screenshot({ path: path.join(CAP, `${nombre}-a11y-150-pos-${vista[0]}.png`) });
+    await withTicket(pg);
+    let d = await pg.evaluate(OVERFLOW);
+    assert.ok(d.S <= d.W + 1, `desborde en el POS con ticket (${label}): ${JSON.stringify(d)}`);
+    await pg.screenshot({ path: path.join(CAP, `${name}-a11y-150-pos-${view[0]}.png`) });
     // the POS collapses the side menu into the drawer: its own button (wide screens) or the bottom bar's "More" (narrow ones)
     if (await pg.locator("#vendedor-actual").isVisible()) await pg.click("#vendedor-actual");
     else if (await pg.locator("#btn-mas-menu").isVisible()) await pg.click("#btn-mas-menu");
     else await pg.click("#btn-menu-pos");
     await pg.waitForTimeout(300);
-    d = await pg.evaluate(DESBORDE);
-    assert.ok(d.S <= d.W + 1, `desborde con diálogo o cajón (${etiqueta}): ${JSON.stringify(d)}`);
+    d = await pg.evaluate(OVERFLOW);
+    assert.ok(d.S <= d.W + 1, `desborde con diálogo o cajón (${label}): ${JSON.stringify(d)}`);
     await pg.keyboard.press("Escape");
-    await ir(pg, "config/accesibilidad");
-    d = await pg.evaluate(DESBORDE);
+    await go(pg, "config/accesibilidad");
+    d = await pg.evaluate(OVERFLOW);
     assert.ok(d.S <= d.W + 1, `desborde en accesibilidad: ${JSON.stringify(d)}`);
-    await pg.screenshot({ path: path.join(CAP, `${nombre}-a11y-150-config-${vista[0]}.png`) });
+    await pg.screenshot({ path: path.join(CAP, `${name}-a11y-150-config-${view[0]}.png`) });
     await ctx.close();
-    ({ ctx, pg } = await loginFalso({ texto: 150 }, vista));
-    d = await pg.evaluate(DESBORDE);
-    assert.ok(d.S <= d.W + 1, `desborde en el login (${etiqueta}): ${JSON.stringify(d)}`);
-    await pg.screenshot({ path: path.join(CAP, `${nombre}-a11y-150-login-${vista[0]}.png`) });
+    ({ ctx, pg } = await fakeLogin({ texto: 150 }, view));
+    d = await pg.evaluate(OVERFLOW);
+    assert.ok(d.S <= d.W + 1, `desborde en el login (${label}): ${JSON.stringify(d)}`);
+    await pg.screenshot({ path: path.join(CAP, `${name}-a11y-150-login-${view[0]}.png`) });
     await ctx.close();
   }
-  paso(
-    `Texto al 150 %: sin desplazamiento horizontal en ${RUTAS.length} pantallas, el POS con ticket, un diálogo y el login, a 390 px y a 1024 px`
+  step(
+    `Texto al 150 %: sin desplazamiento horizontal en ${ROUTES.length} pantallas, el POS con ticket, un diálogo y el login, a 390 px y a 1024 px`
   );
   // normal text, phone / iPad / desktop: nothing spills out of a card
-  for (const vista of [
+  for (const view of [
     [390, 844],
     [1024, 768],
     [1280, 800],
   ] as Vista[]) {
-    const { ctx, pg } = await abrirApp(vista);
-    for (const ruta of RUTAS) {
-      await ir(pg, ruta);
-      const f = await pg.evaluate(FUERA_DE_TARJETA);
-      assert.deepEqual(f, [], `content out of its card in ${ruta} at ${vista[0]} px: ${JSON.stringify(f)}`);
+    const { ctx, pg } = await openApp(view);
+    for (const route of ROUTES) {
+      await go(pg, route);
+      const f = await pg.evaluate(OUTSIDE_CARD);
+      assert.deepEqual(f, [], `content out of its card in ${route} at ${view[0]} px: ${JSON.stringify(f)}`);
     }
     await ctx.close();
   }
-  paso(`Nothing spills out of its card in ${RUTAS.length} screens at 390, 1024 and 1280 px`);
+  step(`Nothing spills out of its card in ${ROUTES.length} screens at 390, 1024 and 1280 px`);
   // the four steps really grow the text (rem)
   {
-    const { ctx, pg } = await abrirApp([390, 844]);
-    const tam: [string, string, number][] = [];
+    const { ctx, pg } = await openApp([390, 844]);
+    const size: [string, string, number][] = [];
     for (const v of [100, 115, 130, 150]) {
       await pg.evaluate((v) => LP.a11y.poner({ texto: v }), v);
-      tam.push(
+      size.push(
         await pg.evaluate(
           () =>
             [
@@ -464,20 +457,20 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
       );
     }
     assert.deepEqual(
-      tam.map((t) => t[0]),
+      size.map((t) => t[0]),
       ["16px", "18.4px", "20.8px", "24px"],
-      JSON.stringify(tam)
+      JSON.stringify(size)
     );
-    assert.ok(tam[3][1] === "22.5px" && tam[3][2] > tam[0][2] * 1.4, JSON.stringify(tam));
+    assert.ok(size[3][1] === "22.5px" && size[3][2] > size[0][2] * 1.4, JSON.stringify(size));
     await ctx.close();
-    paso("Los 4 tamaños (100/115/130/150 %) escalan todo el texto con rem: 16, 18.4, 20.8 y 24 px de base");
+    step("Los 4 tamaños (100/115/130/150 %) escalan todo el texto con rem: 16, 18.4, 20.8 y 24 px de base");
   }
 
   // ---------------------------------------------------------------- 3) reduce motion
-  const INIT_MOV =
+  const INIT_MOVEMENT =
     "window.LP_SIN_SW = true; window.LP_SIN_LOGIN = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true; window.LP_SIN_LEGAL = true;";
   {
-    const { ctx, pg } = await pagina(undefined, null, INIT_MOV);
+    const { ctx, pg } = await page(undefined, null, INIT_MOVEMENT);
     await pg.goto(url, { waitUntil: "commit" });
     await pg.waitForSelector("#splash", { state: "attached" });
     assert.ok(
@@ -487,7 +480,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     await ctx.close();
   }
   {
-    let { ctx, pg } = await pagina(undefined, { movimiento: true }, INIT_MOV);
+    let { ctx, pg } = await page(undefined, { movimiento: true }, INIT_MOVEMENT);
     const t0 = Date.now();
     await pg.goto(url, { waitUntil: "commit" });
     await pg.waitForSelector("#splash", { state: "attached" });
@@ -496,8 +489,8 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     await pg.waitForSelector("#splash", { state: "detached", timeout: 5000 });
     assert.ok((Date.now() - t0) / 1000 < 1.4, "con movimiento reducido el splash se va rápido");
     await pg.waitForSelector("body.listo");
-    paso("Interruptor 'Reducir movimiento': el splash no se anima (animation: none) y se va en menos de 1.4 s");
-    const mov = await pg.evaluate(() => {
+    step("Interruptor 'Reducir movimiento': el splash no se anima (animation: none) y se va en menos de 1.4 s");
+    const movement = await pg.evaluate(() => {
       const d: string[] = [];
       for (const s of [".btn", ".barra", ".nav-item", ".toast"]) {
         const e = document.querySelector(s);
@@ -506,15 +499,15 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
       return d;
     });
     assert.ok(
-      mov.every((x) => segundos(x) < 0.01),
-      JSON.stringify(mov)
+      movement.every((x) => seconds(x) < 0.01),
+      JSON.stringify(movement)
     );
     await pg.evaluate(() => LP.ui.toast("prueba"));
     assert.ok(
       await pg.evaluate(() => parseFloat(getComputedStyle(document.querySelector(".toast")!).animationDuration) < 0.01)
     );
     await ctx.close();
-    ({ ctx, pg } = await pagina(undefined, null, INIT_MOV, { reducedMotion: "reduce" }));
+    ({ ctx, pg } = await page(undefined, null, INIT_MOVEMENT, { reducedMotion: "reduce" }));
     await pg.goto(url, { waitUntil: "commit" });
     await pg.waitForSelector("#splash", { state: "attached" });
     assert.deepEqual(await pg.evaluate(ANIM), ["none", "none", "none"]);
@@ -522,18 +515,18 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     assert.equal(await pg.evaluate(() => LP.a11y.movimientoReducido()), true);
     assert.equal(await pg.evaluate(() => LP.a11y.actual().movimiento), false);
     await ctx.close();
-    paso(
+    step(
       "La preferencia del dispositivo (prefers-reduced-motion) también apaga animaciones y transiciones, sin tocar el interruptor"
     );
   }
 
   // ---------------------------------------------------------------- 4) large buttons
-  for (const [etiqueta, vista] of [
+  for (const [label, view] of [
     ["teléfono", [390, 844]],
     ["iPad", [1194, 834]],
   ] as [string, Vista][]) {
-    const { ctx, pg } = await abrirApp(vista, { toques: true });
-    for (const ruta of [
+    const { ctx, pg } = await openApp(view, { toques: true });
+    for (const route of [
       "inicio",
       "pos",
       "ventas",
@@ -545,36 +538,36 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
       "pagos",
       "config",
     ]) {
-      await ir(pg, ruta);
-      const mal = await pg.evaluate(MIDE);
-      assert.ok(!mal.length, `controles menores de 48×48 en ${ruta} (${etiqueta}): ${JSON.stringify(mal)}`);
+      await go(pg, route);
+      const mal = await pg.evaluate(MEASURE);
+      assert.ok(!mal.length, `controles menores de 48×48 en ${route} (${label}): ${JSON.stringify(mal)}`);
     }
-    await conTicket(pg);
-    const mal = await pg.evaluate(MIDE);
-    assert.ok(!mal.length, `POS con ticket (${etiqueta}): ${JSON.stringify(mal)}`);
+    await withTicket(pg);
+    const bad = await pg.evaluate(MEASURE);
+    assert.ok(!bad.length, `POS con ticket (${label}): ${JSON.stringify(bad)}`);
     await ctx.close();
   }
   {
-    let { ctx, pg } = await abrirApp([1194, 834], { toques: true });
-    await ir(pg, "pos");
+    let { ctx, pg } = await openApp([1194, 834], { toques: true });
+    await go(pg, "pos");
     await pg.locator("button.renglon-var").first().click();
     await pg.waitForSelector("#sv-agregar");
-    let mal = await pg.evaluate(MIDE);
-    assert.ok(!mal.length, `selector de cantidad: ${JSON.stringify(mal)}`);
+    let bad = await pg.evaluate(MEASURE);
+    assert.ok(!bad.length, `selector de cantidad: ${JSON.stringify(bad)}`);
     await ctx.close();
-    ({ ctx, pg } = await loginFalso({ toques: true }));
-    mal = await pg.evaluate(MIDE);
-    assert.ok(!mal.length, `login: ${JSON.stringify(mal)}`);
+    ({ ctx, pg } = await fakeLogin({ toques: true }));
+    bad = await pg.evaluate(MEASURE);
+    assert.ok(!bad.length, `login: ${JSON.stringify(bad)}`);
     await ctx.close();
   }
-  paso(
+  step(
     "Botones grandes: todo control visible mide ≥ 48×48 px en 10 pantallas, el POS con ticket, el selector de cantidad y el login (teléfono e iPad)"
   );
 
   // ---------------------------------------------------------------- 5) states that do not depend on color
   {
-    const { ctx, pg } = await abrirApp();
-    await ir(pg, "pagos");
+    const { ctx, pg } = await openApp();
+    await go(pg, "pagos");
     await pg.evaluate(() => {
       const c = document.createElement("div");
       c.id = "prueba-estados";
@@ -589,40 +582,40 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
         '<span class="semaforo verde">A</span><span class="semaforo ambar">B</span><span class="semaforo rojo">C</span><div class="aviso-caja peligro"><span>x</span></div>';
       document.getElementById("contenido")!.appendChild(c);
     });
-    const antes = await pg.evaluate(SIMB);
+    const before = await pg.evaluate(SYMBOL);
     assert.ok(
-      antes.filter((c) => !c.includes("Pagado")).every((c) => c === "none" || c === "normal" || c === '""'),
-      JSON.stringify(antes)
+      before.filter((c) => !c.includes("Pagado")).every((c) => c === "none" || c === "normal" || c === '""'),
+      JSON.stringify(before)
     );
-    const colAntes = await pg.evaluate(
+    const colBefore = await pg.evaluate(
       () => getComputedStyle(document.querySelector("#prueba-estados .insignia.ok")!).color
     );
     await pg.evaluate(() => LP.a11y.poner({ estados: true }));
-    const desp = await pg.evaluate(SIMB);
+    const after = await pg.evaluate(SYMBOL);
     assert.ok(
-      desp.slice(0, 5).every((c) => c !== "none" && c !== "normal"),
-      JSON.stringify(desp)
+      after.slice(0, 5).every((c) => c !== "none" && c !== "normal"),
+      JSON.stringify(after)
     );
     assert.equal(
-      new Set(desp.slice(0, 3)).size,
+      new Set(after.slice(0, 3)).size,
       3,
-      `ok, aviso y peligro llevan símbolos distintos: ${JSON.stringify(desp)}`
+      `ok, aviso y peligro llevan símbolos distintos: ${JSON.stringify(after)}`
     );
-    assert.ok(desp[5] !== desp[6] && desp[6] !== desp[7], JSON.stringify(desp));
-    const colDesp = await pg.evaluate(
+    assert.ok(after[5] !== after[6] && after[6] !== after[7], JSON.stringify(after));
+    const colAfter = await pg.evaluate(
       () => getComputedStyle(document.querySelector("#prueba-estados .insignia.ok")!).color
     );
-    assert.ok(colAntes !== colDesp, "los colores cambian a una paleta para daltonismo");
+    assert.ok(colBefore !== colAfter, "los colores cambian a una paleta para daltonismo");
     // a screen reader does not read the symbol (the badge text already says the state)
     await ctx.close();
-    paso(
-      `Estados con símbolo distinto por estado (✓ ▲ ✖ ● …) y paleta apta para daltonismo (${pyList(desp.slice(0, 3))})`
+    step(
+      `Estados con símbolo distinto por estado (✓ ▲ ✖ ● …) y paleta apta para daltonismo (${pyList(after.slice(0, 3))})`
     );
   }
 
   // ---------------------------------------------------------------- 6) dialogs: focus, Tab, Escape
   {
-    const { ctx, pg } = await abrirApp();
+    const { ctx, pg } = await openApp();
     await pg.focus("#vendedor-actual");
     await pg.keyboard.press("Enter");
     await pg.waitForSelector(".modal");
@@ -682,14 +675,14 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     await pg.keyboard.press("Escape");
     await pg.waitForSelector(".modal", { state: "detached" });
     await ctx.close();
-    paso(
+    step(
       "Diálogos: el foco entra, Tab y Shift+Tab dan la vuelta, lo de atrás es inerte, Escape cierra y el foco regresa; también con dos apilados"
     );
   }
 
   // ---------------------------------------------------------------- 7) skip to content, lang, aria-live, landmarks
   {
-    let { ctx, pg } = await abrirApp();
+    let { ctx, pg } = await openApp();
     const hash0 = await pg.evaluate(() => location.hash);
     await pg.keyboard.press("Tab");
     assert.equal(
@@ -697,19 +690,19 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
       "a11y-saltar",
       "el primer Tab llega al enlace de salto"
     );
-    const caja = await pg.locator("#a11y-saltar").boundingBox();
-    assert.ok(caja && caja.y >= 0 && caja.height >= 40, JSON.stringify(caja));
+    const box = await pg.locator("#a11y-saltar").boundingBox();
+    assert.ok(box && box.y >= 0 && box.height >= 40, JSON.stringify(box));
     await pg.keyboard.press("Enter");
     assert.ok(
       (await pg.evaluate(() => document.activeElement!.id)) === "contenido" &&
         (await pg.evaluate(() => location.hash)) === hash0
     );
-    paso("Enlace 'saltar al contenido': primer Tab, visible, lleva el foco al contenido sin cambiar la ruta");
+    step("Enlace 'saltar al contenido': primer Tab, visible, lleva el foco al contenido sin cambiar la ruta");
     assert.ok(
       (await pg.evaluate(() => document.querySelectorAll("main").length)) === 1 &&
         (await pg.evaluate(() => document.querySelectorAll("nav[aria-label]").length)) >= 2
     );
-    await ir(pg, "ventas");
+    await go(pg, "ventas");
     assert.equal(
       await pg.evaluate(() => document.activeElement!.id),
       "titulo",
@@ -751,10 +744,10 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     });
     assert.equal(await pg.evaluate(() => document.documentElement.lang), "es");
     await ctx.close();
-    paso(
+    step(
       "Foco al título al cambiar de pantalla, avisos aria-live (status/alert), regiones del lector y <html lang> que sigue al idioma"
     );
-    ({ ctx, pg } = await loginFalso());
+    ({ ctx, pg } = await fakeLogin());
     assert.ok(
       (await pg.isVisible("#a11y-login-boton")) &&
         (await pg.evaluate(() => document.getElementById("app")!.hasAttribute("inert")))
@@ -784,15 +777,15 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     await pg.waitForSelector("#lg-correo");
     assert.equal(await pg.evaluate(() => document.documentElement.getAttribute("data-a11y-contraste")), "1");
     await ctx.close();
-    paso(
+    step(
       "Pantalla de inicio de sesión: botón de accesibilidad, ajustes que se aplican al instante y se recuerdan al recargar"
     );
   }
 
   // ---------------------------------------------------------------- 8) settings: Settings, persistence, brand, no flicker
   {
-    let { ctx, pg } = await abrirApp();
-    await ir(pg, "config");
+    let { ctx, pg } = await openApp();
+    await go(pg, "config");
     assert.equal(await pg.locator('.cfg-nav a[href="#/config/accesibilidad"]').count(), 1);
     await pg.click('.cfg-nav a[href="#/config/accesibilidad"]');
     await pg.waitForSelector("#sec-accesibilidad .a11y-panel");
@@ -849,20 +842,20 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
       0
     );
     await ctx.close();
-    paso(
+    step(
       "Configuración → Accesibilidad: las 4 tallas y los 7 interruptores aplican, se guardan en routero:a11y, sobreviven a recargar, pisan la marca y se pueden restablecer"
     );
     // no flicker: before any other script runs the <html> already carries the attributes
-    ({ ctx, pg } = await pagina(undefined, { texto: 130, contraste: true }));
+    ({ ctx, pg } = await page(undefined, { texto: 130, contraste: true }));
     await pg.goto(url, { waitUntil: "commit" });
     await pg.waitForFunction(() => document.readyState !== "loading" || document.body);
-    const primero = await pg.evaluate(
+    const first = await pg.evaluate(
       () =>
         document.documentElement.getAttribute("data-a11y-contraste") +
         "/" +
         document.documentElement.getAttribute("data-a11y-texto")
     );
-    assert.equal(primero, "1/130", primero);
+    assert.equal(first, "1/130", first);
     await pg.waitForLoadState("domcontentloaded");
     assert.ok(
       await pg.evaluate(() => {
@@ -875,17 +868,17 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
       "los scripts de preferencias y accesibilidad van en el <head>, antes de todo lo demás"
     );
     await ctx.close();
-    paso("Los ajustes se aplican desde el <head>, antes de pintar (sin parpadeo)");
+    step("Los ajustes se aplican desde el <head>, antes de pintar (sin parpadeo)");
   }
 
   // ---------------------------------------------------------------- 9) no console errors
   {
-    const { ctx, pg } = await abrirApp([390, 844], { texto: 150, toques: true, estados: true, contraste: true });
-    for (const r of RUTAS) await ir(pg, r);
+    const { ctx, pg } = await openApp([390, 844], { texto: 150, toques: true, estados: true, contraste: true });
+    for (const r of ROUTES) await go(pg, r);
     await ctx.close();
-    if (errores.length)
-      throw new assert.AssertionError({ message: `errores de consola: ${pyList(errores.slice(0, 5))}` });
-    paso("Sin errores ni avisos en la consola");
+    if (errors.length)
+      throw new assert.AssertionError({ message: `errores de consola: ${pyList(errors.slice(0, 5))}` });
+    step("Sin errores ni avisos en la consola");
   }
 }
 
@@ -898,12 +891,12 @@ function pyList(l: string[]): string {
   );
 }
 
-function informe(): void {
+function report(): void {
   console.log("\n  Resumen axe (serias+críticas: nodos/reglas · otras: nodos/reglas)");
-  const filas = [...RESUMEN.values()].sort((a, b) =>
+  const rows = [...SUMMARY.values()].sort((a, b) =>
     a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0
   );
-  for (const [p, m, g1, g2, o1, o2] of filas) {
+  for (const [p, m, g1, g2, o1, o2] of rows) {
     console.log(
       `   ${p.padEnd(34)} ${m.padEnd(18)} graves ${String(g1).padStart(3)}/${g2}  otras ${String(o1).padStart(3)}/${o2}`
     );
@@ -911,26 +904,26 @@ function informe(): void {
 }
 
 async function main(): Promise<void> {
-  const cuales = process.argv.slice(2).filter((a) => a === "index" || a === "dist");
-  const lista = cuales.length ? cuales : ["index", "dist"];
-  const rutas: Record<string, string> = { index: rutaIndex(), dist: path.join(RAIZ, "dist", "index.html") };
-  let fallas = 0;
+  const which = process.argv.slice(2).filter((a) => a === "index" || a === "dist");
+  const list = which.length ? which : ["index", "dist"];
+  const routes: Record<string, string> = { index: rutaIndex(), dist: path.join(ROOT, "dist", "index.html") };
+  let failures = 0;
   const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
-  for (const c of lista) {
-    console.log(`\n== accesibilidad: ${rutas[c]} ==`);
+  for (const c of list) {
+    console.log(`\n== accesibilidad: ${routes[c]} ==`);
     try {
-      await correr(c, "file://" + rutas[c], nav);
+      await run(c, "file://" + routes[c], nav);
       console.log("  OK");
     } catch (e) {
-      fallas += 1;
+      failures += 1;
       console.log(`  FALLA: ${e instanceof Error ? e.message : String(e)}`);
       console.error(e);
     }
-    if (INFORME) informe();
+    if (REPORT) report();
   }
   await nav.close();
-  console.log("\n" + (!fallas ? "TODO EN VERDE" : `${fallas} con fallas`));
-  process.exit(fallas ? 1 : 0);
+  console.log("\n" + (!failures ? "TODO EN VERDE" : `${failures} con fallas`));
+  process.exit(failures ? 1 : 0);
 }
 
 if (import.meta.main) {

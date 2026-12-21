@@ -14,20 +14,20 @@ var LP = (window.LP = window.LP || {});
 LP.nativo = (function () {
   "use strict";
   var cap = window.Capacitor;
-  var activo = !!(cap && typeof cap.isNativePlatform === "function" && cap.isNativePlatform());
-  var esquema = ""; // se llena al saber el appId (asíncrono); mientras tanto las funciones usan la web
+  var active = !!(cap && typeof cap.isNativePlatform === "function" && cap.isNativePlatform());
+  var schema = ""; // se llena al saber el appId (asíncrono); mientras tanto las funciones usan la web
 
   /** Convierte una dirección recibida por el esquema propio en la dirección interna de la app.
    *  Devuelve { search, hash } o null si no es nuestra. Pura: se prueba en Node. */
-  function destinoDeUrl(url, esq) {
+  function targetFromUrl(url, esq) {
     url = String(url || "");
     var m = /^([a-z][a-z0-9.+-]*):\/\/([^?#]*)(\?[^#]*)?(#.*)?$/i.exec(url);
     if (!m || (esq && m[1].toLowerCase() !== String(esq).toLowerCase())) return null;
-    var ruta = m[2].replace(/^\/+|\/+$/g, ""),
+    var route = m[2].replace(/^\/+|\/+$/g, ""),
       search = m[3] || "",
       hash = m[4] || "";
-    if (ruta === "imprimir") return { search: search, hash: "" }; // regreso de Star PassPRNT
-    if (ruta === "auth" || ruta === "") {
+    if (route === "imprimir") return { search: search, hash: "" }; // regreso de Star PassPRNT
+    if (route === "auth" || route === "") {
       // correo de Supabase
       if (/(?:^#|&)(?:access_token|type|error)=/.test(hash)) return { search: "", hash: hash };
     }
@@ -35,13 +35,13 @@ LP.nativo = (function () {
   }
 
   /** Dirección base para volver a la app desde fuera: <appId>://<ruta>. En la web, la página actual. */
-  function urlVuelta(ruta) {
-    if (activo && esquema) return esquema + "://" + ruta;
+  function backUrl(route) {
+    if (active && schema) return schema + "://" + route;
     return null;
   }
 
-  function procesar(url) {
-    var d = destinoDeUrl(url, esquema);
+  function process(url) {
+    var d = targetFromUrl(url, schema);
     if (!d) return;
     try {
       // evita el ciclo: la dirección de arranque sigue siendo la misma tras recargar
@@ -57,24 +57,24 @@ LP.nativo = (function () {
       }, 0); // cambiar solo el # no recarga
   }
 
-  function iniciar() {
+  function start() {
     var App = cap.Plugins && cap.Plugins.App;
     if (!App) return;
     App.getInfo()
       .then(function (i) {
-        esquema = String((i && i.id) || "");
+        schema = String((i && i.id) || "");
       })
       .catch(function () {
         /* nada */
       })
       .then(function () {
         App.addListener("appUrlOpen", function (ev) {
-          procesar(ev && ev.url);
+          process(ev && ev.url);
         });
         return App.getLaunchUrl ? App.getLaunchUrl() : null;
       })
       .then(function (l) {
-        if (l && l.url) procesar(l.url);
+        if (l && l.url) process(l.url);
       })
       .catch(function () {
         /* nada */
@@ -82,7 +82,7 @@ LP.nativo = (function () {
   }
 
   /** Dentro de la app los archivos ya viajan en el paquete: un service worker solo guardaría copias viejas. Se quitan. */
-  function sinServiceWorker() {
+  function withoutServiceWorker() {
     try {
       if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations)
         navigator.serviceWorker.getRegistrations().then(function (rs) {
@@ -101,19 +101,19 @@ LP.nativo = (function () {
     }
   }
 
-  if (activo) {
+  if (active) {
     document.documentElement.classList.add("app-nativa");
-    sinServiceWorker();
-    iniciar();
+    withoutServiceWorker();
+    start();
   }
 
   return {
-    activo: activo,
-    plataforma: activo ? cap.getPlatform() : "web",
-    destinoDeUrl: destinoDeUrl,
-    urlVuelta: urlVuelta,
+    activo: active,
+    plataforma: active ? cap.getPlatform() : "web",
+    destinoDeUrl: targetFromUrl,
+    urlVuelta: backUrl,
     get esquema() {
-      return esquema;
+      return schema;
     },
   };
 })();

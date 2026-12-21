@@ -24,29 +24,29 @@ export const ARCHIVO_LEGAL: Record<ClaveLegal, string> = {
 };
 
 /** Path of a page, with trailing slash. */
-export function ruta(lang: Idioma, clave: string): string {
-  return (lang === "es" ? "/es/" : "/") + SLUGS[clave];
+export function ruta(lang: Idioma, key: string): string {
+  return (lang === "es" ? "/es/" : "/") + SLUGS[key];
 }
 
 /** Looks a text up; fails when the key is missing. */
-export function traducir(dic: Record<Idioma, Diccionario>, lang: Idioma, k: string, vars?: Variables): string {
-  let v = dic[lang][k];
+export function traducir(dict: Record<Idioma, Diccionario>, lang: Idioma, k: string, vars?: Variables): string {
+  let v = dict[lang][k];
   if (v === undefined) throw new Error("Falta la clave " + k + " en " + lang);
   for (const n of Object.keys(vars || {})) v = v.split("{" + n + "}").join(String(vars![n]));
   return v;
 }
 
 /** Splits a text at the first {marker}: [before, after]; null when the text does not have it. */
-export function partirEn(texto: string, marca: string): [string, string] | null {
-  const i = texto.indexOf("{" + marca + "}");
-  return i < 0 ? null : [texto.slice(0, i), texto.slice(i + marca.length + 2)];
+export function partirEn(text: string, brand: string): [string, string] | null {
+  const i = text.indexOf("{" + brand + "}");
+  return i < 0 ? null : [text.slice(0, i), text.slice(i + brand.length + 2)];
 }
 
 const sinBarra = (url: string): string => url.replace(/\/$/, "");
 
 /** Money from cents: "$49", "$12.50". */
-export function dinero(centavos: number): string {
-  return "$" + (centavos % 100 === 0 ? String(centavos / 100) : (centavos / 100).toFixed(2));
+export function dinero(cents: number): string {
+  return "$" + (cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2));
 }
 
 /** Everything a component needs to write texts and addresses for one page language. */
@@ -69,19 +69,19 @@ export interface Ayudas {
 }
 
 export function crearAyudas(ctx: Contexto, lang: Idioma): Ayudas {
-  const { config, dic } = ctx;
+  const { config, dic: dict } = ctx;
   const urlApp = (extra?: string) => sinBarra(config.APP_URL) + "/" + (extra ? "?" + extra : "");
-  const urlAlta = () => urlApp(config.CREAR_CUENTA_PARAM);
+  const signupUrl = () => urlApp(config.CREAR_CUENTA_PARAM);
   return {
     lang,
     otro: lang === "en" ? "es" : "en",
     config,
-    t: (k, vars) => traducir(dic, lang, k, vars),
-    ruta: (clave) => ruta(lang, clave),
+    t: (k, vars) => traducir(dict, lang, k, vars),
+    ruta: (key) => ruta(lang, key),
     urlApp,
-    urlAlta,
+    urlAlta: signupUrl,
     urlEntrar: () => urlApp(config.ENTRAR_PARAM),
-    urlCompra: () => (config.pagosHabilitados && config.BUY_URL ? config.BUY_URL : urlAlta()),
+    urlCompra: () => (config.pagosHabilitados && config.BUY_URL ? config.BUY_URL : signupUrl()),
     urlBorrar: () => sinBarra(config.APP_URL) + "/legal/eliminar-cuenta.html",
     base: sinBarra(config.SITE_URL),
   };
@@ -95,8 +95,8 @@ const FIJAS: Record<string, string> = {
   resources: "resources/",
   demo: "demo/",
 };
-export function registrarRutas(guias: Array<{ slug: string }>, soluciones: Array<{ slug: string }>): void {
+export function registrarRutas(guides: Array<{ slug: string }>, solutions: Array<{ slug: string }>): void {
   Object.assign(SLUGS, FIJAS);
-  for (const r of guias) SLUGS["guide-" + r.slug] = "resources/" + r.slug + "/";
-  for (const r of soluciones) SLUGS["solution-" + r.slug] = "solutions/" + r.slug + "/";
+  for (const r of guides) SLUGS["guide-" + r.slug] = "resources/" + r.slug + "/";
+  for (const r of solutions) SLUGS["solution-" + r.slug] = "solutions/" + r.slug + "/";
 }

@@ -18,17 +18,17 @@ import * as L from "./e2e_login.mts";
 
 declare const LP: any; // page global of the app
 
-const RAIZ = L.RAIZ;
+const ROOT = L.RAIZ;
 const CAP = L.CAP;
-const INGLES = 'window.LP_IDIOMA_INICIAL = "en";';
-const VIEJAS = 900,
-  ABIERTAS = 4,
-  RECIENTES = 30,
-  DIAS = 90;
-const DIA_MS = 86400000;
+const ENGLISH = 'window.LP_IDIOMA_INICIAL = "en";';
+const OLD = 900,
+  OPEN_ONES = 4,
+  RECENT = 30,
+  DAYS = 90;
+const DAY_MS = 86400000;
 
-function u(prefijo: string, n: number): string {
-  return `${prefijo}-0000-4000-8000-${String(n).padStart(12, "0")}`;
+function u(prefix: string, n: number): string {
+  return `${prefix}-0000-4000-8000-${String(n).padStart(12, "0")}`;
 }
 
 /** strftime("%Y-%m-%dT%H:%M:%S.000Z") of a UTC instant in ms (sub-second part dropped). */
@@ -67,8 +67,8 @@ class Datos {
   tope: number;
 
   constructor() {
-    const ahora = Math.floor(Date.now() / 1000) * 1000;
-    this.corte = new Date(ahora - DIAS * DIA_MS).toISOString().slice(0, 10);
+    const now = Math.floor(Date.now() / 1000) * 1000;
+    this.corte = new Date(now - DAYS * DAY_MS).toISOString().slice(0, 10);
     this.desde = this.corte + "T00:00:00.000Z";
     let rev = 0;
     const P = u("b0000000", 1),
@@ -76,40 +76,40 @@ class Datos {
       C = u("c0000000", 1);
     this.V = V;
     this.C = C;
-    const poner = (ent: string, id: string, f: L.Json): L.Json => {
+    const put = (ent: string, id: string, f: L.Json): L.Json => {
       rev += 1;
       f = { ...f, id, revision: rev, version: 1 };
       this.filas.push({ entidad: ent, id, revision: rev, baja: false, fila: f });
       return f;
     };
-    poner("productos", P, { datos: { nombre: "Sparkling Water", activo: true, categoria: "General" } });
-    poner("variantes", V, {
+    put("productos", P, { datos: { nombre: "Sparkling Water", activo: true, categoria: "General" } });
+    put("variantes", V, {
       producto_id: P,
       precio_centavos: 1000,
       activo: true,
       datos: { tamano: "12 ct", unidades: 12 },
     });
-    poner("clientes", C, {
+    put("clientes", C, {
       datos: { nombre: "Corner Store", direccion: "1 Generated Ave", telefono: "555-0100", activo: true },
     });
-    poner("movimientos", u("6a000000", 1), {
+    put("movimientos", u("6a000000", 1), {
       variante_id: V,
       unidades: 100000,
       tipo: "entrada",
-      creado_en: iso(ahora - 800 * DIA_MS),
+      creado_en: iso(now - 800 * DAY_MS),
       datos: {},
     });
     let n = 0;
-    const venta = (dias: number, pagado: number, total = 3000): void => {
+    const sale = (days: number, paid: number, total = 3000): void => {
       n += 1;
-      const f = ahora - Math.round(dias * DIA_MS + n * 60000);
+      const f = now - Math.round(days * DAY_MS + n * 60000);
       const vid = u("e1000000", n);
-      poner("ventas", vid, {
+      put("ventas", vid, {
         cliente_id: C,
         ticket: n,
         total_centavos: total,
         subtotal_centavos: total,
-        pagado_centavos: pagado,
+        pagado_centavos: paid,
         estado: "activa",
         creada_en: iso(f),
         datos: {
@@ -119,7 +119,7 @@ class Datos {
           notas: "",
         },
       });
-      poner("lineas_venta", u("1a000000", n), {
+      put("lineas_venta", u("1a000000", n), {
         venta_id: vid,
         variante_id: V,
         cantidad: 3,
@@ -127,17 +127,17 @@ class Datos {
         precio_lista_centavos: 1000,
         datos: { productoId: P, descripcion: "Sparkling Water 12 ct", unidades: 12 },
       });
-      if (pagado) {
-        poner("pagos", u("a3000000", n), {
+      if (paid) {
+        put("pagos", u("a3000000", n), {
           venta_id: vid,
-          monto_centavos: pagado,
+          monto_centavos: paid,
           recibo: n,
           estado: "vigente",
           creado_en: iso(f),
           datos: { metodo: "Efectivo", fecha: iso(f) },
         });
       }
-      poner("movimientos", u("6b000000", n), {
+      put("movimientos", u("6b000000", n), {
         variante_id: V,
         unidades: -3,
         tipo: "venta",
@@ -145,11 +145,11 @@ class Datos {
         creado_en: iso(f),
         datos: { ticket: n },
       });
-      this.ventas.push({ id: vid, creada: f, debe: pagado < total });
+      this.ventas.push({ id: vid, creada: f, debe: paid < total });
     };
-    for (let i = 0; i < VIEJAS; i++) venta(800 - i * 0.7, 3000);
-    for (let i = 0; i < ABIERTAS; i++) venta(300 - i, 1000);
-    for (let i = 0; i < RECIENTES; i++) venta(RECIENTES - i, 3000);
+    for (let i = 0; i < OLD; i++) sale(800 - i * 0.7, 3000);
+    for (let i = 0; i < OPEN_ONES; i++) sale(300 - i, 1000);
+    for (let i = 0; i < RECENT; i++) sale(RECENT - i, 3000);
     this.tope = rev;
   }
 
@@ -166,70 +166,70 @@ class Datos {
   }
 
   compacto(a: L.Json): L.Json {
-    const modo = a.p_modo;
+    const mode = a.p_modo;
     // small first-sync pages: the client must page. A smaller p_limite is honored, as the server does (least/greatest 1..2000),
     // so the client's one-row history probe costs one row.
-    const lim = Math.min(modo === "inicial" ? 100 : 1000, Math.max(1, Number(a.p_limite) || 1000));
-    let filas: Fila[];
-    if (modo === "inicial") {
-      filas = this.filas.filter((f) => !this.esViejo(f) && f.entidad !== "movimientos");
-      const saldo = this.filas
+    const lim = Math.min(mode === "inicial" ? 100 : 1000, Math.max(1, Number(a.p_limite) || 1000));
+    let rows: Fila[];
+    if (mode === "inicial") {
+      rows = this.filas.filter((f) => !this.esViejo(f) && f.entidad !== "movimientos");
+      const balance = this.filas
         .filter((f) => f.entidad === "movimientos" && this.esViejo(f))
         .reduce((s, f) => s + f.fila.unidades, 0);
-      filas.push({
+      rows.push({
         entidad: "existencias",
         id: this.V,
         revision: this.tope,
         baja: false,
-        fila: { variante_id: this.V, unidades: saldo, cargado: true, corte: this.corte, tope: this.tope },
+        fila: { variante_id: this.V, unidades: balance, cargado: true, corte: this.corte, tope: this.tope },
       });
-      filas.push(...this.filas.filter((f) => f.entidad === "movimientos" && !this.esViejo(f)));
+      rows.push(...this.filas.filter((f) => f.entidad === "movimientos" && !this.esViejo(f)));
     } else {
-      filas = this.filas.filter((f) => this.esViejo(f));
+      rows = this.filas.filter((f) => this.esViejo(f));
     }
     const i = a.p_entidad ? parseInt(a.p_despues || 0) : 0;
-    const pag = filas.slice(i, i + lim);
-    const sig = i + lim < filas.length ? { entidad: "ventas", despues: String(i + lim) } : null; // the fake's cursor: an offset
+    const page = rows.slice(i, i + lim);
+    const sig = i + lim < rows.length ? { entidad: "ventas", despues: String(i + lim) } : null; // the fake's cursor: an offset
     return {
       estado: "ok",
-      modo,
+      modo: mode,
       tope: this.tope,
       corte: this.corte,
       desde: this.desde,
       siguiente: sig,
-      cambios: pag,
+      cambios: page,
       numeracion: a.p_tope == null ? { ticket_max: this.ventas.length, recibo_max: this.ventas.length } : null,
     };
   }
 
   cambios(a: L.Json): L.Json {
-    const todas = this.filas.filter((f) => f.revision > a.p_revision);
+    const all = this.filas.filter((f) => f.revision > a.p_revision);
     const lim = a.p_limite || 200;
-    const pag = todas.slice(0, lim);
+    const page = all.slice(0, lim);
     return {
       estado: "ok",
-      revision: todas.length > lim ? pag.at(-1)!.revision : this.tope,
-      hay_mas: todas.length > lim,
-      cambios: pag,
+      revision: all.length > lim ? page.at(-1)!.revision : this.tope,
+      hay_mas: all.length > lim,
+      cambios: page,
     };
   }
 }
 
 /** e2e_login's fake Supabase plus the two read functions. sin_funcion: routero_sync_compacto does not exist (deploy order). */
-class FalsoCompacto extends L.Falso {
+class FakeCompact extends L.Falso {
   datos: Datos;
   sin_funcion: boolean;
   bytes: Record<string, number> = { routero_sync_compacto: 0, routero_cambios_desde: 0 };
 
   constructor(
-    usuarios: Record<string, L.Usuario>,
-    membresias: Record<string, L.Membresia[]>,
-    datos: Datos,
-    sin_funcion = false
+    users: Record<string, L.Usuario>,
+    memberships: Record<string, L.Membresia[]>,
+    data: Datos,
+    without_function = false
   ) {
-    super(usuarios, membresias);
-    this.datos = datos;
-    this.sin_funcion = sin_funcion;
+    super(users, memberships);
+    this.datos = data;
+    this.sin_funcion = without_function;
   }
 
   override async manejar(route: Route, req: Request): Promise<void> {
@@ -254,33 +254,33 @@ class FalsoCompacto extends L.Falso {
           body: pyDumps({ code: "PGRST202", message: "Could not find the function public.routero_sync_compacto" }),
         });
       }
-      const cuerpo = pyDumps(fn === "routero_sync_compacto" ? this.datos.compacto(a) : this.datos.cambios(a));
-      this.bytes[fn] += cuerpo.length;
-      return route.fulfill({ status: 200, headers: { ...L.CORS, "content-type": "application/json" }, body: cuerpo });
+      const body = pyDumps(fn === "routero_sync_compacto" ? this.datos.compacto(a) : this.datos.cambios(a));
+      this.bytes[fn] += body.length;
+      return route.fulfill({ status: 200, headers: { ...L.CORS, "content-type": "application/json" }, body: body });
     }
     return super.manejar(route, req);
   }
 }
 
-function llamadas(falso: L.Falso, fn: string): L.Json[] {
-  return falso.llamadas.filter((c) => c[1].endsWith("/" + fn)).map((c) => c[2]);
+function calls(fake: L.Falso, fn: string): L.Json[] {
+  return fake.llamadas.filter((c) => c[1].endsWith("/" + fn)).map((c) => c[2]);
 }
 
-async function correr(nombre: string, url: string, nav: Browser): Promise<void> {
+async function run(name: string, url: string, nav: Browser): Promise<void> {
   let n = 0;
-  const paso = (t: string): void => {
+  const step = (t: string): void => {
     n += 1;
     console.log(`  ${String(n).padStart(2)}. ${t}`);
   };
   const M1 = { empresa_id: "e-1", empresa: "Empresa Uno", marca: { nombre: "Empresa Uno" } };
-  const usuarios = { "dueno@x.com": { clave: "clave1234", nombre: "Dora Owner" } };
-  const datos = new Datos();
-  const total = VIEJAS + ABIERTAS + RECIENTES;
-  let errores: string[] = [];
+  const users = { "dueno@x.com": { clave: "clave1234", nombre: "Dora Owner" } };
+  const data = new Datos();
+  const total = OLD + OPEN_ONES + RECENT;
+  let errors: string[] = [];
 
   // ---- 1) new device, compact first sync ----
-  const falso = new FalsoCompacto(usuarios, { "dueno@x.com": [{ ...M1, rol: "dueno" }] }, datos);
-  let { ctx, pg, errores: errs } = await L.nuevo(nav, falso, INGLES);
+  const fake = new FakeCompact(users, { "dueno@x.com": [{ ...M1, rol: "dueno" }] }, data);
+  let { ctx, pg, errores: errs } = await L.nuevo(nav, fake, ENGLISH);
   await L.entrar(pg, url, "dueno@x.com", "clave1234");
   await pg.waitForSelector("body.listo");
   await pg.waitForSelector("#nav-lateral .nav-item");
@@ -293,22 +293,22 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   );
   for (let i = 0; i < 100; i++) {
     // the cursor is set at the hand-over, just before the first incremental request goes out
-    if (llamadas(falso, "routero_cambios_desde").length) break;
+    if (calls(fake, "routero_cambios_desde").length) break;
     await pg.waitForTimeout(100);
   }
-  const comp = llamadas(falso, "routero_sync_compacto");
-  const inc = llamadas(falso, "routero_cambios_desde");
+  const comp = calls(fake, "routero_sync_compacto");
+  const inc = calls(fake, "routero_cambios_desde");
   assert.ok(
-    comp.length >= 2 && comp[0].p_modo === "inicial" && comp[0].p_tope === null && comp[1].p_tope === datos.tope,
+    comp.length >= 2 && comp[0].p_modo === "inicial" && comp[0].p_tope === null && comp[1].p_tope === data.tope,
     JSON.stringify(comp.slice(0, 2))
   );
-  assert.ok(inc.length && inc[0].p_revision === datos.tope, JSON.stringify(inc.slice(0, 1)));
+  assert.ok(inc.length && inc[0].p_revision === data.tope, JSON.stringify(inc.slice(0, 1)));
   const nv = await pg.evaluate(() => LP.datos.ventas().length);
-  assert.equal(nv, ABIERTAS + RECIENTES, String(nv));
-  assert.equal(await pg.evaluate((v) => LP.datos.variante(v).variante.existencias, datos.V), 100000 - 3 * total);
-  assert.equal(await pg.evaluate((c) => LP.datos.saldoCliente(c), datos.C), ABIERTAS * 2000);
-  const bComp = falso.bytes["routero_sync_compacto"] + falso.bytes["routero_cambios_desde"];
-  paso(
+  assert.equal(nv, OPEN_ONES + RECENT, String(nv));
+  assert.equal(await pg.evaluate((v) => LP.datos.variante(v).variante.existencias, data.V), 100000 - 3 * total);
+  assert.equal(await pg.evaluate((c) => LP.datos.saldoCliente(c), data.C), OPEN_ONES * 2000);
+  const bComp = fake.bytes["routero_sync_compacto"] + fake.bytes["routero_cambios_desde"];
+  step(
     `New device: routero_sync_compacto (${comp.length} pages) then routero_cambios_desde from the snapshot revision; ${nv} of ${total} sales on the device; stock and balances right`
   );
 
@@ -328,12 +328,12 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   await expect(pg.locator("#rep-historial [data-historial-aviso]")).toContainText(
     "Older sales, payments and stock changes are not here yet"
   );
-  const antes = await pg.evaluate(
+  const before = await pg.evaluate(
     () => LP.reportes.calcular({ desde: "2020-01-01", hasta: LP.util.hoy() }).resumen.tickets
   );
-  assert.equal(antes, ABIERTAS + RECIENTES, String(antes));
-  await pg.screenshot({ path: path.join(CAP, `${nombre}-sync-compacto-aviso.png`) });
-  paso(
+  assert.equal(before, OPEN_ONES + RECENT, String(before));
+  await pg.screenshot({ path: path.join(CAP, `${name}-sync-compacto-aviso.png`) });
+  step(
     "Reports: 'last month' complete with no notice; a range from 2020 shows the 'older history' notice and its button"
   );
   await pg.evaluate(() => {
@@ -341,10 +341,10 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   });
   await pg.waitForSelector("#v-q");
   await expect(pg.locator("[data-historial-aviso] [data-historial-cargar]")).toBeVisible();
-  paso("The Sales list shows the same notice");
-  const aviso = "[data-historial-aviso] [data-historial-cargar]";
-  for (const [ruta, sel] of [
-    ["#/clientes/" + datos.C, "h3"],
+  step("The Sales list shows the same notice");
+  const notice = "[data-historial-aviso] [data-historial-cargar]";
+  for (const [route, sel] of [
+    ["#/clientes/" + data.C, "h3"],
     ["#/pagos", "#ph-q"],
     ["#/entregas?fecha=2020-01-01", "#en-fecha"],
     ["#/config/respaldo", "[data-a=exportar]"],
@@ -352,9 +352,9 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   ]) {
     await pg.evaluate((h) => {
       location.hash = h;
-    }, ruta);
+    }, route);
     await pg.waitForSelector(sel);
-    await expect(pg.locator(aviso)).toBeVisible();
+    await expect(pg.locator(notice)).toBeVisible();
   }
   await expect(pg.locator("#inv-cuerpo")).toContainText("Opening balance");
   await pg.evaluate(() => {
@@ -363,7 +363,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   await pg.waitForSelector("#en-fecha");
   await pg.waitForTimeout(100);
   assert.equal(await pg.locator("[data-historial-aviso]").count(), 0, "today's deliveries are complete: no notice");
-  paso(
+  step(
     "Customer detail, Payments, Deliveries of an old day, Backup and Inventory movements show the notice (with an 'Opening balance' row); today's Deliveries do not"
   );
 
@@ -377,14 +377,14 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   await pg.waitForFunction(() => !document.querySelector("[data-historial-aviso]"), undefined, { timeout: 5000 });
   assert.equal(await pg.evaluate(() => LP.datos.ventas().length), total);
   assert.equal(
-    await pg.evaluate((v) => LP.datos.variante(v).variante.existencias, datos.V),
+    await pg.evaluate((v) => LP.datos.variante(v).variante.existencias, data.V),
     100000 - 3 * total,
     "stock unchanged by the history"
   );
   assert.equal(await pg.evaluate(() => LP.datos.movimientos().filter((m: L.Json) => m.tipo === "saldo").length), 0);
-  const his = llamadas(falso, "routero_sync_compacto").filter((c) => c.p_modo === "historial");
+  const his = calls(fake, "routero_sync_compacto").filter((c) => c.p_modo === "historial");
   assert.ok(
-    his.length >= 2 && his.every((c) => c.p_tope === datos.tope && c.p_corte === datos.corte),
+    his.length >= 2 && his.every((c) => c.p_tope === data.tope && c.p_corte === data.corte),
     JSON.stringify(his.slice(0, 2))
   );
   await pg.evaluate(() => {
@@ -395,16 +395,16 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     await pg.evaluate(() => LP.reportes.calcular({ desde: "2020-01-01", hasta: LP.util.hoy() }).resumen.tickets),
     total
   );
-  paso(
+  step(
     `'Load older history': ${his.length} history pages, the notice goes away, all ${total} sales on the device, stock unchanged, the report counts them all`
   );
-  errores = errores.concat(errs);
-  let externas = [...falso.externas];
+  errors = errors.concat(errs);
+  let external = [...fake.externas];
   await ctx.close();
 
   // ---- 2) no second path: the server does not have the function (404 PGRST202) ----
-  const falso2 = new FalsoCompacto(usuarios, { "dueno@x.com": [{ ...M1, rol: "dueno" }] }, datos, true);
-  ({ ctx, pg, errores: errs } = await L.nuevo(nav, falso2, INGLES));
+  const falso2 = new FakeCompact(users, { "dueno@x.com": [{ ...M1, rol: "dueno" }] }, data, true);
+  ({ ctx, pg, errores: errs } = await L.nuevo(nav, falso2, ENGLISH));
   await L.entrar(pg, url, "dueno@x.com", "clave1234");
   await pg.waitForFunction(
     () => document.body.classList.contains("listo") || /error|could not/i.test(document.body.innerText),
@@ -414,52 +414,52 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     }
   );
   await pg.waitForTimeout(1500);
-  assert.ok(llamadas(falso2, "routero_sync_compacto").length >= 1, "the compact first sync was asked");
-  assert.equal(llamadas(falso2, "routero_cambios_desde").length, 0, "no second path: the full read is never tried");
+  assert.ok(calls(falso2, "routero_sync_compacto").length >= 1, "the compact first sync was asked");
+  assert.equal(calls(falso2, "routero_cambios_desde").length, 0, "no second path: the full read is never tried");
   assert.equal(await pg.evaluate(() => LP.datos.ventas().length), 0, "no sale arrived through any other path");
-  paso("Server without routero_sync_compacto (404 PGRST202): no full read as a second path, no sale on the device");
+  step("Server without routero_sync_compacto (404 PGRST202): no full read as a second path, no sale on the device");
   // the size of the full read, for the comparison (computed from the same rows, 200 per page like the client)
   let bFull = 0;
   for (let rev = 0; ;) {
-    const r = datos.cambios({ p_revision: rev, p_limite: 200 });
+    const r = data.cambios({ p_revision: rev, p_limite: 200 });
     bFull += pyDumps(r).length;
     if (!r["hay_mas"]) break;
     rev = r["revision"] as number;
   }
-  paso(
+  step(
     `Download size: compact first sync ${Math.floor(bComp / 1024)} KB vs full read ${Math.floor(bFull / 1024)} KB (${((100.0 * bComp) / bFull).toFixed(0)}%)`
   );
   assert.ok(bComp * 4 < bFull);
-  errores = errores.concat(errs);
-  externas = externas.concat(falso2.externas);
+  errors = errors.concat(errs);
+  external = external.concat(falso2.externas);
   await ctx.close();
 
-  assert.ok(!externas.length, "requests outside the fake server: " + JSON.stringify(externas.slice(0, 5)));
-  errores = errores.filter((e) => !e.includes("404")); // the browser logs the simulated 404 of the missing function
-  assert.ok(!errores.length, "Console errors: " + JSON.stringify(errores.slice(0, 5)));
-  paso("0 console errors, 0 requests to other servers");
+  assert.ok(!external.length, "requests outside the fake server: " + JSON.stringify(external.slice(0, 5)));
+  errors = errors.filter((e) => !e.includes("404")); // the browser logs the simulated 404 of the missing function
+  assert.ok(!errors.length, "Console errors: " + JSON.stringify(errors.slice(0, 5)));
+  step("0 console errors, 0 requests to other servers");
 }
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
-  const cuales = args.length ? args : ["index", "dist"];
-  const rutas: Record<string, string> = { index: rutaIndex(), dist: path.join(RAIZ, "dist", "index.html") };
-  let fallas = 0;
+  const which = args.length ? args : ["index", "dist"];
+  const routes: Record<string, string> = { index: rutaIndex(), dist: path.join(ROOT, "dist", "index.html") };
+  let failures = 0;
   const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
-  for (const c of cuales) {
-    console.log(`\n== compact sync: ${rutas[c]} ==`);
+  for (const c of which) {
+    console.log(`\n== compact sync: ${routes[c]} ==`);
     try {
-      await correr(c, "file://" + rutas[c], nav);
+      await run(c, "file://" + routes[c], nav);
       console.log("  OK");
     } catch (e) {
-      fallas += 1;
+      failures += 1;
       console.log(`  FALLA: ${e instanceof Error ? e.message : String(e)}`);
       console.error(e);
     }
   }
   await nav.close();
-  console.log("\n" + (!fallas ? "TODO EN VERDE" : `${fallas} con fallas`));
-  process.exit(fallas ? 1 : 0);
+  console.log("\n" + (!failures ? "TODO EN VERDE" : `${failures} con fallas`));
+  process.exit(failures ? 1 : 0);
 }
 
 if (import.meta.main) {

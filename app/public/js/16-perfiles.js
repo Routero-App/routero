@@ -12,7 +12,7 @@ LP.perfilesUI = (function () {
   var U = LP.util,
     esc = U.esc;
 
-  var PANTALLAS = LP.i18n.vivo(function () {
+  var SCREENS = LP.i18n.vivo(function () {
     return [
       ["inicio", LP.t("app.1")],
       ["pos", LP.t("app.2")],
@@ -27,17 +27,17 @@ LP.perfilesUI = (function () {
     ];
   });
 
-  function cliente() {
+  function customer() {
     return LP.login.cliente();
   }
-  function empresa() {
+  function company() {
     return LP.login.sesion().empresaId;
   }
   function msgError(e) {
     return LP.login.msgError(e);
   }
 
-  function alcanceTexto(a) {
+  function scopeText(a) {
     var x = LP.permisos.ALCANCES.filter(function (z) {
       return z[0] === a;
     })[0];
@@ -45,14 +45,14 @@ LP.perfilesUI = (function () {
   }
 
   /** Pinta la lista en `el`. op.alCambiar() se llama después de guardar o eliminar. */
-  function pintar(el, op) {
+  function paint(el, op) {
     op = op || {};
-    var edita = LP.permisos.puede("perfiles:editar");
+    var edits = LP.permisos.puede("perfiles:editar");
     el.innerHTML =
       '<div class="fila-entre"><h4 style="margin:0">' +
       LP.t("perf.3") +
       "</h4>" +
-      (edita
+      (edits
         ? '<button type="button" class="btn btn-primario btn-chico" id="pf-nuevo">' + LP.t("perf.4") + "</button>"
         : "") +
       "</div>" +
@@ -66,16 +66,16 @@ LP.perfilesUI = (function () {
       var e = el.querySelector("#pf-error");
       if (e) e.textContent = t || "";
     }
-    var perfiles = [];
+    var profiles = [];
 
-    function cargar() {
-      return cliente()
-        .rpc("routero_perfiles", { p_empresa: empresa() })
+    function load() {
+      return customer()
+        .rpc("routero_perfiles", { p_empresa: company() })
         .then(function (r) {
           if (r.error) throw r.error;
-          perfiles = r.data || [];
-          var lista = el.querySelector("#pf-lista");
-          lista.innerHTML = perfiles
+          profiles = r.data || [];
+          var list = el.querySelector("#pf-lista");
+          list.innerHTML = profiles
             .map(function (p, i) {
               return (
                 '<div class="fila-lista" data-pf="' +
@@ -88,13 +88,13 @@ LP.perfilesUI = (function () {
                 '</div><div class="sub">' +
                 U.plural(p.en_uso || 0, LP.t("pl.persona"), LP.t("pl.personas")) +
                 " · " +
-                esc(alcanceTexto(p.alcance_ventas)) +
+                esc(scopeText(p.alcance_ventas)) +
                 " · " +
                 p.permisos.length +
                 " " +
                 LP.t("perf.n") +
                 "</div></div>" +
-                (edita
+                (edits
                   ? '<button type="button" class="btn btn-chico" data-a="editar">' +
                     LP.t("perf.6") +
                     '</button><button type="button" class="btn btn-chico" data-a="duplicar">' +
@@ -116,12 +116,12 @@ LP.perfilesUI = (function () {
         });
     }
 
-    function terminado() {
-      cargar();
+    function finished() {
+      load();
       if (op.alCambiar) op.alCambiar();
     }
 
-    function editor(base, esNuevo) {
+    function editor(base, isNew) {
       var p = base
         ? JSON.parse(JSON.stringify(base))
         : {
@@ -131,22 +131,22 @@ LP.perfilesUI = (function () {
             alcance_ventas: "propias_dia",
             pantalla_inicial: "inicio",
           };
-      var grupos = [],
-        porGrupo = {};
+      var groups = [],
+        byGroup = {};
       // Los permisos de un módulo apagado (Configuración → Personalizar) no se ofrecen aquí, pero el perfil los conserva tal cual.
-      var visibles = LP.permisos.catalogoVisible(),
-        clavesVisibles = visibles.map(function (c) {
+      var visible = LP.permisos.catalogoVisible(),
+        visibleKeys = visible.map(function (c) {
           return c[0];
         });
-      var ocultos = p.permisos.filter(function (c) {
-        return clavesVisibles.indexOf(c) < 0;
+      var hidden = p.permisos.filter(function (c) {
+        return visibleKeys.indexOf(c) < 0;
       });
-      visibles.forEach(function (c) {
-        if (!porGrupo[c[2]]) {
-          porGrupo[c[2]] = [];
-          grupos.push(c[2]);
+      visible.forEach(function (c) {
+        if (!byGroup[c[2]]) {
+          byGroup[c[2]] = [];
+          groups.push(c[2]);
         }
-        porGrupo[c[2]].push(c);
+        byGroup[c[2]].push(c);
       });
       var html =
         '<div class="rejilla r2"><div class="campo"><label for="pf-nombre">' +
@@ -181,13 +181,13 @@ LP.perfilesUI = (function () {
         LP.t("perf.d") +
         "</p>" +
         '<div id="pf-matriz">' +
-        grupos
+        groups
           .map(function (g) {
             return (
               '<fieldset class="mt-s" style="border:1px solid var(--borde,#ddd);border-radius:8px;padding:8px 12px"><legend class="negrita">' +
               esc(g) +
               "</legend>" +
-              porGrupo[g]
+              byGroup[g]
                 .map(function (c) {
                   return (
                     '<label class="casilla"><input type="checkbox" data-p="' +
@@ -211,7 +211,7 @@ LP.perfilesUI = (function () {
         "</div>" +
         '<div id="pf-error-m" class="login-error" role="alert"></div>';
       LP.ui.modal({
-        titulo: esNuevo ? (base ? LP.t("perf.e") : LP.t("perf.4")) : LP.t("perf.f"),
+        titulo: isNew ? (base ? LP.t("perf.e") : LP.t("perf.4")) : LP.t("perf.f"),
         tam: "grande",
         html: html,
         botones: [
@@ -223,30 +223,30 @@ LP.perfilesUI = (function () {
             accion: function (m) {
               var err = m.querySelector("#pf-error-m");
               err.textContent = "";
-              var nombre = m.querySelector("#pf-nombre").value.trim();
-              if (!nombre) {
+              var name = m.querySelector("#pf-nombre").value.trim();
+              if (!name) {
                 err.textContent = LP.t("perf.g");
                 return false;
               }
-              var permisos = [].map
+              var permissions = [].map
                 .call(m.querySelectorAll("[data-p]:checked"), function (x) {
                   return x.getAttribute("data-p");
                 })
-                .concat(ocultos);
-              var inicio = m.querySelector("#pf-inicio").value;
-              var datos = {
-                nombre: nombre,
+                .concat(hidden);
+              var home = m.querySelector("#pf-inicio").value;
+              var data = {
+                nombre: name,
                 color: m.querySelector("#pf-color").value,
-                permisos: permisos,
+                permisos: permissions,
                 alcance_ventas: m.querySelector("#pf-alcance").value,
-                pantalla_inicial: inicio,
+                pantalla_inicial: home,
               };
-              if (!esNuevo) {
-                datos.id = p.id;
-                datos.version = p.version;
+              if (!isNew) {
+                data.id = p.id;
+                data.version = p.version;
               }
-              return cliente()
-                .rpc("routero_perfil_guardar", { p_empresa: empresa(), p_perfil: datos })
+              return customer()
+                .rpc("routero_perfil_guardar", { p_empresa: company(), p_perfil: data })
                 .then(function (r) {
                   if (r.error) throw r.error;
                   if (r.data && r.data.estado === "conflicto") {
@@ -254,7 +254,7 @@ LP.perfilesUI = (function () {
                     return false;
                   }
                   LP.ui.toast(LP.t("perf.i"));
-                  terminado();
+                  finished();
                   return true;
                 })
                 .catch(function (e) {
@@ -265,44 +265,44 @@ LP.perfilesUI = (function () {
           },
         ],
         alMontar: function (m) {
-          function pantallasPosibles() {
-            var marcadas = [].map
+          function possibleScreens() {
+            var marked = [].map
               .call(m.querySelectorAll("[data-p]:checked"), function (x) {
                 return x.getAttribute("data-p");
               })
-              .concat(ocultos);
+              .concat(hidden);
             var sel = m.querySelector("#pf-inicio"),
-              actual = sel.value || p.pantalla_inicial;
-            var validas = PANTALLAS.filter(function (x) {
-              return marcadas.indexOf("ver:" + x[0].split("/")[0]) >= 0;
+              current = sel.value || p.pantalla_inicial;
+            var valid = SCREENS.filter(function (x) {
+              return marked.indexOf("ver:" + x[0].split("/")[0]) >= 0;
             });
-            sel.innerHTML = validas
+            sel.innerHTML = valid
               .map(function (x) {
                 return (
-                  '<option value="' + x[0] + '"' + (x[0] === actual ? " selected" : "") + ">" + esc(x[1]) + "</option>"
+                  '<option value="' + x[0] + '"' + (x[0] === current ? " selected" : "") + ">" + esc(x[1]) + "</option>"
                 );
               })
               .join("");
-            if (!validas.length) sel.innerHTML = '<option value="inicio">' + LP.t("app.1") + "</option>";
+            if (!valid.length) sel.innerHTML = '<option value="inicio">' + LP.t("app.1") + "</option>";
           }
-          pantallasPosibles();
-          m.querySelector("#pf-matriz").addEventListener("change", pantallasPosibles);
+          possibleScreens();
+          m.querySelector("#pf-matriz").addEventListener("change", possibleScreens);
         },
       });
     }
 
     el.onclick = function (ev) {
       // se asigna (no se suma): pintar() puede volver a llamarse
-      var nuevo = ev.target.closest ? ev.target.closest("#pf-nuevo") : null;
-      if (nuevo) {
+      var newOne = ev.target.closest ? ev.target.closest("#pf-nuevo") : null;
+      if (newOne) {
         msg("");
         return editor(null, true);
       }
       var b = ev.target.closest ? ev.target.closest("[data-a]") : null;
       if (!b) return;
-      var fila = b.closest("[data-pf]");
-      if (!fila) return;
-      var p = perfiles[+fila.getAttribute("data-pf")],
+      var row = b.closest("[data-pf]");
+      if (!row) return;
+      var p = profiles[+row.getAttribute("data-pf")],
         a = b.getAttribute("data-a");
       msg("");
       if (a === "editar") editor(p, false);
@@ -315,14 +315,14 @@ LP.perfilesUI = (function () {
             textoSi: LP.t("perf.8"),
             peligro: true,
           })
-          .then(function (si) {
-            if (!si) return;
-            cliente()
-              .rpc("routero_perfil_eliminar", { p_empresa: empresa(), p_perfil: p.id })
+          .then(function (yes) {
+            if (!yes) return;
+            customer()
+              .rpc("routero_perfil_eliminar", { p_empresa: company(), p_perfil: p.id })
               .then(function (r) {
                 if (r.error) throw r.error;
                 LP.ui.toast(LP.t("perf.m"));
-                terminado();
+                finished();
               })
               .catch(function (e) {
                 msg(msgError(e));
@@ -330,8 +330,8 @@ LP.perfilesUI = (function () {
           });
       }
     };
-    return cargar();
+    return load();
   }
 
-  return { pintar: pintar };
+  return { pintar: paint };
 })();

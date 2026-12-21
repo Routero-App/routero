@@ -10,8 +10,8 @@
     D = LP.datos,
     IC = LP.ui.IC,
     C = LP.comun;
-  var POR_PAGINA = 50;
-  var PESTANAS = LP.i18n.vivo(function () {
+  var PER_PAGE = 50;
+  var TABS = LP.i18n.vivo(function () {
     return [
       ["existencias", LP.t("cat.1b")],
       ["movimientos", LP.t("inv.1")],
@@ -19,7 +19,7 @@
       ["recursos", LP.t("inv.3")],
     ];
   });
-  var TIPOS = LP.i18n.vivo(function () {
+  var TYPES = LP.i18n.vivo(function () {
     return {
       entrada: [LP.t("inv.4"), "ok"],
       venta: [LP.t("sy.w"), "info"],
@@ -30,9 +30,9 @@
     };
   });
   var fx = { q: "", cat: "", solo: "" },
-    pagX = 0;
+    pageX = 0;
   var fm = { q: "", tipo: "", desde: "", hasta: "" },
-    pagM = 0;
+    pageM = 0;
 
   LP.pantallas.inventario = {
     render: function (el, args) {
@@ -50,14 +50,14 @@
           LP.t("inv.6") +
           "</button>",
         function (b, a) {
-          if (a === "recibir") recibir();
-          else if (a === "ajuste") ajuste();
-          else if (a === "devolucion") devolucion();
+          if (a === "recibir") receive();
+          else if (a === "ajuste") setting();
+          else if (a === "devolucion") refund();
         }
       );
       el.innerHTML =
         '<div class="pestanas" role="tablist">' +
-        PESTANAS.map(function (p) {
+        TABS.map(function (p) {
           return (
             '<button type="button" role="tab" class="' +
             (p[0] === tab ? "activo" : "") +
@@ -72,25 +72,25 @@
       ui.al(el, "click", "[data-tab]", function (b) {
         ui.ir("inventario/" + b.getAttribute("data-tab"));
       });
-      var cuerpo = el.querySelector("#inv-cuerpo");
-      if (tab === "movimientos") movimientos(cuerpo);
-      else if (tab === "faltantes") faltantes(cuerpo);
-      else if (tab === "recursos") recursos(cuerpo);
-      else existencias(cuerpo);
+      var body = el.querySelector("#inv-cuerpo");
+      if (tab === "movimientos") movements(body);
+      else if (tab === "faltantes") missingOnes(body);
+      else if (tab === "recursos") resources(body);
+      else stock(body);
     },
   };
 
   /* ---------------- Existencias ---------------- */
-  function existencias(el) {
+  function stock(el) {
     var cfg = D.config();
-    var valorTotal = 0,
-      cajasTotal = 0;
+    var totalValue = 0,
+      totalBoxes = 0;
     D.productos().forEach(function (p) {
       p.variantes.forEach(function (v) {
         var e = v.existencias || 0;
         if (e > 0) {
-          cajasTotal += e;
-          if (v.costo) valorTotal += e * v.costo;
+          totalBoxes += e;
+          if (v.costo) totalValue += e * v.costo;
         }
       });
     });
@@ -99,12 +99,12 @@
       '<div class="rejilla r3 mb"><div class="tarjeta indicador"><span class="etq">' +
       LP.t("inv.c") +
       '</span><span class="valor">' +
-      cajasTotal +
+      totalBoxes +
       "</span></div>" +
       '<div class="tarjeta indicador col-costo"><span class="etq">' +
       LP.t("inv.d") +
       '</span><span class="valor">' +
-      U.dinero(valorTotal) +
+      U.dinero(totalValue) +
       '</span><span class="det">' +
       LP.t("inv.e") +
       "</span></div>" +
@@ -148,7 +148,7 @@
         ["invMovimientos", LP.t("ayuda.invMovimientos.t")],
       ])
     );
-    function pintar() {
+    function paint() {
       var r = [];
       D.productos().forEach(function (p) {
         if (fx.cat && p.categoria !== fx.cat) return;
@@ -163,7 +163,7 @@
           r.push({ p: p, v: v });
         });
       });
-      var trozo = r.slice(pagX * POR_PAGINA, (pagX + 1) * POR_PAGINA);
+      var chunk = r.slice(pageX * PER_PAGE, (pageX + 1) * PER_PAGE);
       el.querySelector("#ix-tabla").innerHTML = r.length
         ? '<p class="sub mb">' +
           U.plural(r.length, LP.t("lista.p"), LP.t("pl.presentaciones")) +
@@ -180,10 +180,10 @@
           "</th><th>" +
           LP.t("asis.f") +
           "</th><th></th></tr></thead><tbody>" +
-          trozo
+          chunk
             .map(function (x) {
               var e = x.v.existencias || 0;
-              var est = C.insigniaStock(x.v);
+              var state = C.insigniaStock(x.v);
               return (
                 '<tr><td><div class="nombre-fila">' +
                 esc(x.p.nombre) +
@@ -202,7 +202,7 @@
                 '<td class="num ocultar-movil">' +
                 (x.v.costo && e > 0 ? U.dinero(x.v.costo * e) : "—") +
                 "</td><td>" +
-                est +
+                state +
                 "</td>" +
                 '<td><button type="button" class="btn btn-chico" data-ajustar="' +
                 esc(x.v.id) +
@@ -213,7 +213,7 @@
             })
             .join("") +
           "</tbody></table></div>" +
-          C.paginador(pagX, r.length, POR_PAGINA)
+          C.paginador(pageX, r.length, PER_PAGE)
         : "";
       if (!r.length)
         el.querySelector("#ix-tabla").replaceChildren(
@@ -226,8 +226,8 @@
               el.querySelectorAll("#ix-f select").forEach(function (s) {
                 s.value = "";
               });
-              pagX = 0;
-              pintar();
+              pageX = 0;
+              paint();
             }
           )
         );
@@ -236,31 +236,31 @@
       "input",
       U.debounce(function (ev) {
         fx.q = ev.target.value;
-        pagX = 0;
-        pintar();
+        pageX = 0;
+        paint();
       }, 150)
     );
     el.querySelector("#ix-f").addEventListener("change", function (ev) {
       var f = ev.target.getAttribute("data-f");
       if (f) {
         fx[f] = ev.target.value;
-        pagX = 0;
-        pintar();
+        pageX = 0;
+        paint();
       }
     });
     ui.al(el, "click", "[data-pagina]", function (b) {
-      pagX = +b.getAttribute("data-pagina");
-      pintar();
+      pageX = +b.getAttribute("data-pagina");
+      paint();
     });
     ui.al(el, "click", "[data-ajustar]", function (b) {
-      ajuste(D.variante(b.getAttribute("data-ajustar")));
+      setting(D.variante(b.getAttribute("data-ajustar")));
     });
-    pintar();
+    paint();
   }
 
   /* ---------------- Recibir mercancía (varias líneas) ---------------- */
-  function recibir() {
-    var lineas = [];
+  function receive() {
+    var lines = [];
     var m = ui.modal({
       titulo: LP.t("inv.9"),
       tam: "grande",
@@ -284,19 +284,19 @@
           clase: "btn-primario",
           id: "rm-guardar",
           accion: function (el) {
-            var validas = lineas.filter(function (l) {
+            var valid = lines.filter(function (l) {
               return l.cajas > 0;
             });
-            if (!validas.length) {
+            if (!valid.length) {
               ui.toast(LP.t("inv.w"), { tipo: "aviso" });
               return false;
             }
-            D.recibirMercancia(validas, el.querySelector("#rm-nota").value.trim());
+            D.recibirMercancia(valid, el.querySelector("#rm-nota").value.trim());
             ui.toast(
               LP.t("inv.x") +
                 " " +
                 U.plural(
-                  validas.reduce(function (s, l) {
+                  valid.reduce(function (s, l) {
                     return s + l.cajas;
                   }, 0),
                   LP.t("pl.caja"),
@@ -308,9 +308,9 @@
         },
       ],
     });
-    function pintar() {
+    function paint() {
       var c = m.el.querySelector("#rm-lineas");
-      c.innerHTML = lineas.length
+      c.innerHTML = lines.length
         ? '<div class="tabla-env"><table class="tabla tabla-variantes"><thead><tr><th>' +
           LP.t("pers.c") +
           "</th><th>" +
@@ -318,7 +318,7 @@
           '</th><th class="col-costo">' +
           LP.t("inv.y") +
           "</th><th></th></tr></thead><tbody>" +
-          lineas
+          lines
             .map(function (l, i) {
               var x = D.variante(l.varianteId);
               return (
@@ -361,7 +361,7 @@
     m.el.querySelector("#rm-lineas").addEventListener("input", function (ev) {
       var i = ev.target.getAttribute("data-i");
       if (i === null) return;
-      var l = lineas[+i];
+      var l = lines[+i];
       if (ev.target.getAttribute("data-k") === "cajas") l.cajas = Math.max(0, U.aEntero(ev.target.value) || 0);
       else {
         var c = U.aCentavos(ev.target.value);
@@ -369,8 +369,8 @@
       }
     });
     ui.al(m.el, "click", "[data-q]", function (b) {
-      lineas.splice(+b.getAttribute("data-q"), 1);
-      pintar();
+      lines.splice(+b.getAttribute("data-q"), 1);
+      paint();
     });
     m.el.querySelector("#rm-agregar").onclick = function () {
       C.elegirVariante({
@@ -379,31 +379,31 @@
           return v.activo !== false;
         },
         alElegir: function (x) {
-          var ya = lineas.filter(function (l) {
+          var already = lines.filter(function (l) {
             return l.varianteId === x.variante.id;
           })[0];
-          if (!ya)
-            lineas.push({
+          if (!already)
+            lines.push({
               varianteId: x.variante.id,
               cajas: 1,
               costo: x.variante.costo !== undefined ? x.variante.costo : null,
             });
-          pintar();
+          paint();
           var ins = m.el.querySelectorAll('[data-k="cajas"]');
-          var foco = ins[ya ? lineas.indexOf(ya) : ins.length - 1];
-          if (foco) {
-            foco.focus();
-            foco.select();
+          var focus = ins[already ? lines.indexOf(already) : ins.length - 1];
+          if (focus) {
+            focus.focus();
+            focus.select();
           }
         },
       });
     };
-    pintar();
+    paint();
   }
 
   /* ---------------- Ajuste por conteo físico ---------------- */
-  function ajuste(xInicial) {
-    function abrir(x) {
+  function setting(xInitial) {
+    function open(x) {
       ui.modal({
         titulo: LP.t("inv.12"),
         html:
@@ -445,12 +445,12 @@
         ],
       });
     }
-    if (xInicial) abrir(xInicial);
-    else C.elegirVariante({ titulo: LP.t("inv.1a"), alElegir: abrir });
+    if (xInitial) open(xInitial);
+    else C.elegirVariante({ titulo: LP.t("inv.1a"), alElegir: open });
   }
 
   /* ---------------- Devolución ---------------- */
-  function devolucion() {
+  function refund() {
     C.elegirVariante({
       titulo: LP.t("inv.1b"),
       alElegir: function (x) {
@@ -491,7 +491,7 @@
   }
 
   /* ---------------- Movimientos ---------------- */
-  function movimientos(el) {
+  function movements(el) {
     el.innerHTML =
       (LP.syncEntidad && LP.syncEntidad.avisoHistorial ? LP.syncEntidad.avisoHistorial(fm.desde) : "") +
       '<div class="buscador">' +
@@ -505,8 +505,8 @@
       esc(LP.t("ven.7")) +
       '">' +
       ui.opciones(
-        Object.keys(TIPOS).map(function (k) {
-          return { v: k, t: TIPOS[k][0] };
+        Object.keys(TYPES).map(function (k) {
+          return { v: k, t: TYPES[k][0] };
         }),
         fm.tipo,
         LP.t("ven.8")
@@ -524,7 +524,7 @@
       '" style="border:0;background:transparent;min-height:40px"></label></div>' +
       '<div class="tarjeta mt" id="im-tabla"></div>';
     el.prepend(C.filaAyudas([["invMovimientos", LP.t("ayuda.invMovimientos.t")]]));
-    function pintar() {
+    function paint() {
       var r = D.movimientos()
         .filter(function (m) {
           var d = U.fechaClave(m.fecha);
@@ -539,7 +539,7 @@
         })
         .slice()
         .reverse();
-      var trozo = r.slice(pagM * POR_PAGINA, (pagM + 1) * POR_PAGINA);
+      var chunk = r.slice(pageM * PER_PAGE, (pageM + 1) * PER_PAGE);
       el.querySelector("#im-tabla").innerHTML = r.length
         ? '<div class="tabla-env"><table class="tabla"><thead><tr><th>' +
           LP.t("pos.q") +
@@ -552,10 +552,10 @@
           '</th><th class="ocultar-movil">' +
           LP.t("inv.15") +
           "</th></tr></thead><tbody>" +
-          trozo
+          chunk
             .map(function (m) {
               var x = D.variante(m.varianteId),
-                t = TIPOS[m.tipo] || [m.tipo, "neutro"];
+                t = TYPES[m.tipo] || [m.tipo, "neutro"];
               return (
                 "<tr><td>" +
                 esc(U.fechaCorta(m.fecha)) +
@@ -580,7 +580,7 @@
             })
             .join("") +
           "</tbody></table></div>" +
-          C.paginador(pagM, r.length, POR_PAGINA)
+          C.paginador(pageM, r.length, PER_PAGE)
         : "";
       if (!r.length)
         el.querySelector("#im-tabla").replaceChildren(
@@ -593,8 +593,8 @@
               el.querySelectorAll("#im-f select, #im-f input").forEach(function (s) {
                 s.value = "";
               });
-              pagM = 0;
-              pintar();
+              pageM = 0;
+              paint();
             }
           )
         );
@@ -603,27 +603,27 @@
       "input",
       U.debounce(function (ev) {
         fm.q = ev.target.value;
-        pagM = 0;
-        pintar();
+        pageM = 0;
+        paint();
       }, 150)
     );
     el.querySelector("#im-f").addEventListener("change", function (ev) {
       var f = ev.target.getAttribute("data-f");
       if (f) {
         fm[f] = ev.target.value;
-        pagM = 0;
-        pintar();
+        pageM = 0;
+        paint();
       }
     });
     ui.al(el, "click", "[data-pagina]", function (b) {
-      pagM = +b.getAttribute("data-pagina");
-      pintar();
+      pageM = +b.getAttribute("data-pagina");
+      paint();
     });
-    pintar();
+    paint();
   }
 
   /* ---------------- Faltantes ---------------- */
-  function faltantes(el) {
+  function missingOnes(el) {
     var r = D.faltantes();
     el.innerHTML =
       '<div class="grupo-botones mb"><button type="button" class="btn" data-a="csv"' +
@@ -679,7 +679,7 @@
       el.querySelector(".tarjeta").append(
         C.vacio({ icono: "caja", titulo: LP.t("vacio.falt.t"), texto: LP.t("vacio.falt.x") })
       );
-    function filas() {
+    function rows() {
       return r.map(function (x) {
         var e = x.variante.existencias || 0;
         return [
@@ -708,7 +708,7 @@
                 LP.t("inv.1p"),
                 LP.t("inv.l"),
               ],
-            ].concat(filas())
+            ].concat(rows())
           ),
           "text/csv;charset=utf-8"
         );
@@ -729,7 +729,7 @@
             "</th><th class=n>" +
             LP.t("inv.1p") +
             "</th><th>✓</th></tr>" +
-            filas()
+            rows()
               .map(function (f) {
                 return (
                   "<tr><td>" +
@@ -755,13 +755,13 @@
   }
 
   /* ---------------- Recursos: camiones y vendedores ---------------- */
-  function recursos(el) {
+  function resources(el) {
     var cfg = D.config();
-    var dias = [],
+    var days = [],
       f = U.hoy();
     if (!U.esDiaReparto(f)) f = U.proximoDiaHabil(f);
     for (var i = 0, nd = Math.max(5, U.diasReparto().length); i < nd; i++) {
-      dias.push(f);
+      days.push(f);
       f = U.proximoDiaHabil(f);
     }
     var h =
@@ -774,7 +774,7 @@
         ? '<div class="tabla-env"><table class="tabla"><thead><tr><th>' +
           LP.t("sy.o") +
           "</th>" +
-          dias
+          days
             .map(function (d) {
               return "<th>" + esc(U.nombreDiaCorto(U.diaSemana(d)) + " " + U.fechaCorta(d).slice(0, 5)) + "</th>";
             })
@@ -790,7 +790,7 @@
                 " " +
                 c.capacidad +
                 "</div></td>" +
-                dias
+                days
                   .map(function (d) {
                     var n = D.cajasCamion(c.id, d);
                     var pct = c.capacidad ? (n * 100) / c.capacidad : 0;
@@ -820,8 +820,8 @@
           "</tbody></table></div>"
         : '<p class="sub">' + LP.t("inv.1x") + "</p>") +
       "</div>";
-    var hoy = U.hoy(),
-      lunes = U.sumarDias(hoy, -(U.diaSemana(hoy) - 1));
+    var today = U.hoy(),
+      monday = U.sumarDias(today, -(U.diaSemana(today) - 1));
     h +=
       '<div class="tarjeta"><div class="tarjeta-cab"><h3>' +
       LP.t("inv.1y") +
@@ -844,10 +844,10 @@
       cfg.vendedores
         .map(function (vn) {
           var vs = D.ventas().filter(function (v) {
-            return v.tipo === "venta" && v.estado !== "anulada" && v.vendedor === vn && U.fechaClave(v.fecha) >= lunes;
+            return v.tipo === "venta" && v.estado !== "anulada" && v.vendedor === vn && U.fechaClave(v.fecha) >= monday;
           });
           var vh = vs.filter(function (v) {
-            return U.fechaClave(v.fecha) === hoy;
+            return U.fechaClave(v.fecha) === today;
           });
           return (
             '<tr><td class="nombre-fila">' +
@@ -881,5 +881,5 @@
     el.innerHTML = h;
   }
 
-  LP.inventarioUI = { recibir: recibir, ajuste: ajuste, devolucion: devolucion };
+  LP.inventarioUI = { recibir: receive, ajuste: setting, devolucion: refund };
 })();

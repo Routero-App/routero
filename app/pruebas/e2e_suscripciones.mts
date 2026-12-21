@@ -39,17 +39,17 @@ export class Suscripciones extends L.Falso {
   planId = "prueba";
   finPrueba: string | null = null;
 
-  constructor(operador = true) {
+  constructor(operator = true) {
     super(
       { "dueno@x.com": { clave: "clave1234", nombre: "Owner" } },
       { "dueno@x.com": [{ empresa_id: "e-1", empresa: "Example company", rol: "dueno", marca: {} }] }
     );
-    this.operador = operador;
+    this.operador = operator;
   }
 
   override async manejar(route: Route, req: Request): Promise<void> {
-    const nombre = (req.url().split("/rpc/").at(-1) as string).split("?")[0];
-    if (!NOMBRES_RPC.has(nombre)) return super.manejar(route, req);
+    const name = (req.url().split("/rpc/").at(-1) as string).split("?")[0];
+    if (!NOMBRES_RPC.has(name)) return super.manejar(route, req);
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: L.CORS });
     const args = JSON.parse(req.postData() || "{}");
     const d = {
@@ -92,12 +92,12 @@ export class Suscripciones extends L.Falso {
     };
     let data: L.Json;
     let status = 200;
-    if (nombre.startsWith("routero_operador_") && !this.operador) {
+    if (name.startsWith("routero_operador_") && !this.operador) {
       data = { message: "Operator access required", code: "42501" };
       status = 403;
-    } else if (nombre === "routero_soy_operador") data = this.operador;
-    else if (nombre === "routero_operador_empresas") data = [d];
-    else if (nombre === "routero_operador_planes")
+    } else if (name === "routero_soy_operador") data = this.operador;
+    else if (name === "routero_operador_empresas") data = [d];
+    else if (name === "routero_operador_planes")
       data = [
         {
           id: "prueba",
@@ -109,12 +109,12 @@ export class Suscripciones extends L.Falso {
           moneda: "USD",
         },
       ];
-    else if (nombre === "routero_operador_cambiar") {
+    else if (name === "routero_operador_cambiar") {
       this.cambios.push(args);
       this.estado = args.p_cambios.estado;
       this.version += 1;
       data = { version: this.version };
-    } else if (nombre === "routero_operador_conceder_prueba") {
+    } else if (name === "routero_operador_conceder_prueba") {
       if (!this.negada) {
         data = { message: "This company was not denied a free trial, or already had a paid plan", code: "22023" };
         status = 400;
@@ -125,17 +125,17 @@ export class Suscripciones extends L.Falso {
         this.version += 1;
         data = { estado: "prueba", prueba_negada: null, dias_prueba: 7, solo_lectura: false };
       }
-    } else if (nombre === "routero_operador_pago") {
+    } else if (name === "routero_operador_pago") {
       this.cambios.push(args);
       data = { id: args.p_id };
-    } else if (nombre === "routero_operador_historial" || nombre === "routero_operador_dispositivos") data = [];
-    else if (nombre === "routero_operador_pagos") {
+    } else if (name === "routero_operador_historial" || name === "routero_operador_dispositivos") data = [];
+    else if (name === "routero_operador_pagos") {
       if (args.p_habilitado !== undefined && args.p_habilitado !== null) {
         this.cambios.push(args);
         this.pagos = args.p_habilitado;
       }
       data = { habilitado: this.pagos, actualizado_en: "2026-11-25T00:00:00Z" };
-    } else if (nombre === "routero_operador_guardar_plan") {
+    } else if (name === "routero_operador_guardar_plan") {
       this.cambios.push(args);
       data = args.p_plan;
     } else data = d;
@@ -149,10 +149,10 @@ export class Suscripciones extends L.Falso {
 
 export const EN = 'window.LP_IDIOMA_INICIAL="en";'; // this test runs in English (default language)
 
-export async function correr(nombre: string, url: string, nav: Browser): Promise<void> {
+export async function correr(name: string, url: string, nav: Browser): Promise<void> {
   {
-    const falso = new Suscripciones();
-    const { ctx, pg, errores } = await L.nuevo(nav, falso, EN);
+    const fake = new Suscripciones();
+    const { ctx, pg, errores: errors } = await L.nuevo(nav, fake, EN);
     await L.entrar(pg, url, "dueno@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
     await pg.evaluate(() => {
@@ -172,7 +172,7 @@ export async function correr(nombre: string, url: string, nav: Browser): Promise
     await pg.click("#op-pay-toggle");
     await pg.getByRole("button", { name: "Confirm change", exact: true }).click();
     await expect(pg.locator("#op-pay-status")).toContainText("On");
-    assert.deepEqual(falso.cambios.at(-1), { p_habilitado: true });
+    assert.deepEqual(fake.cambios.at(-1), { p_habilitado: true });
     await pg.click('[data-plan="0"]');
     await pg.fill("#pl-stripe_mensual", "https://evil.example");
     await pg.getByRole("button", { name: "Confirm change", exact: true }).click();
@@ -182,7 +182,7 @@ export async function correr(nombre: string, url: string, nav: Browser): Promise
     await pg.fill("#pl-extra", "1500");
     await pg.getByRole("button", { name: "Confirm change", exact: true }).click();
     await expect(pg.locator(".modal-capa:not(.cerrando) .modal")).toHaveCount(0);
-    const pl = falso.cambios.at(-1).p_plan;
+    const pl = fake.cambios.at(-1).p_plan;
     assert.ok(
       pl.stripe_mensual === "price_1AbC" &&
         pl.stripe_anual === null &&
@@ -190,14 +190,14 @@ export async function correr(nombre: string, url: string, nav: Browser): Promise
         pl.persona_extra_centavos === 1500,
       JSON.stringify(pl)
     );
-    falso.cambios.length = 0;
+    fake.cambios.length = 0;
     await pg.click('[data-edit="0"]');
     await pg.selectOption("#sub-status", "suspendida");
     await pg.fill("#sub-reason", "Test suspension");
     await pg.getByRole("button", { name: "Confirm change", exact: true }).click();
     await expect(pg.locator("#op-results")).toContainText("Suspended");
-    assert.ok(falso.cambios.length === 1 && falso.cambios[0].p_version === 1);
-    assert.ok(falso.cambios[0].p_op);
+    assert.ok(fake.cambios.length === 1 && fake.cambios[0].p_version === 1);
+    assert.ok(fake.cambios[0].p_op);
     await pg.waitForFunction(() => LP.suscripciones.soloLectura());
     assert.ok(
       await pg.evaluate(() => {
@@ -220,16 +220,16 @@ export async function correr(nombre: string, url: string, nav: Browser): Promise
     });
     await expect(pg.locator("#op-results")).toContainText("Example <company>");
     assert.ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
-    assert.ok(!errores.length, JSON.stringify(errores));
-    assert.ok(!falso.externas.length, JSON.stringify(falso.externas));
+    assert.ok(!errors.length, JSON.stringify(errors));
+    assert.ok(!fake.externas.length, JSON.stringify(fake.externas));
     await ctx.close();
   }
   {
     // A paid plan in force: no trial rows, no plan price text, no "Compare plans", and no option shown as a module (tester, Dec 10)
-    const falso = new Suscripciones(false);
-    falso.planId = "distribucion";
-    falso.finPrueba = "2026-12-06T00:02:00+00:00";
-    const { ctx, pg, errores } = await L.nuevo(nav, falso, EN);
+    const fake = new Suscripciones(false);
+    fake.planId = "distribucion";
+    fake.finPrueba = "2026-12-06T00:02:00+00:00";
+    const { ctx, pg, errores: errors } = await L.nuevo(nav, fake, EN);
     await L.entrar(pg, url, "dueno@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
     await pg.evaluate(() => {
@@ -248,36 +248,36 @@ export async function correr(nombre: string, url: string, nav: Browser): Promise
     await pg.locator(".modal-pie").getByRole("button", { name: "Close", exact: true }).click();
     await expect(pg.locator(".modal")).toHaveCount(0);
     // still on the trial plan: the trial rows and "Compare plans" are there
-    falso.planId = "prueba";
+    fake.planId = "prueba";
     await pg.click("#plan-refresh");
     await expect(pg.locator(".ficha-datos")).toContainText("Trial days remaining");
     await expect(pg.locator('a[href="#/plan/billing"]')).toHaveCount(1);
-    assert.ok(!errores.length, JSON.stringify(errores));
+    assert.ok(!errors.length, JSON.stringify(errors));
     await ctx.close();
   }
   {
     // Operator grants a free trial to a company that was denied one: button only for denied companies, confirm dialog, RPC, refresh
-    const falso = new Suscripciones();
-    falso.negada = "ip";
-    const { ctx, pg, errores } = await L.nuevo(nav, falso, EN);
+    const fake = new Suscripciones();
+    fake.negada = "ip";
+    const { ctx, pg, errores: errors } = await L.nuevo(nav, fake, EN);
     await L.entrar(pg, url, "dueno@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
     await pg.evaluate(() => {
       location.hash = "#/operador";
     });
     await expect(pg.locator("#op-results")).toContainText("Example <company>");
-    const boton = pg.getByRole("button", { name: "Grant free trial", exact: true });
-    await expect(boton).toHaveCount(1);
-    await boton.click(); // the confirm dialog: cancelling changes nothing
+    const button = pg.getByRole("button", { name: "Grant free trial", exact: true });
+    await expect(button).toHaveCount(1);
+    await button.click(); // the confirm dialog: cancelling changes nothing
     await expect(pg.locator(".modal")).toContainText("7-day free trial");
     await pg.getByRole("button", { name: "Cancel", exact: true }).click();
-    assert.ok(!falso.cambios.length);
-    await boton.click();
+    assert.ok(!fake.cambios.length);
+    await button.click();
     await pg.getByRole("button", { name: "Grant trial", exact: true }).click();
     await expect(pg.locator(".modal")).toHaveCount(0);
-    await expect(boton).toHaveCount(0); // refreshed: the company is no longer denied
-    assert.deepEqual(falso.cambios, [{ p_empresa: "e-1" }]);
-    assert.ok(!errores.length, JSON.stringify(errores));
+    await expect(button).toHaveCount(0); // refreshed: the company is no longer denied
+    assert.deepEqual(fake.cambios, [{ p_empresa: "e-1" }]);
+    assert.ok(!errors.length, JSON.stringify(errors));
     await ctx.close();
     // a company that was never denied has no button
     const normal = new Suscripciones();
@@ -292,18 +292,18 @@ export async function correr(nombre: string, url: string, nav: Browser): Promise
     await b.ctx.close();
   }
   {
-    const falso = new Suscripciones(false);
-    const { ctx, pg } = await L.nuevo(nav, falso, EN);
+    const fake = new Suscripciones(false);
+    const { ctx, pg } = await L.nuevo(nav, fake, EN);
     await L.entrar(pg, url, "dueno@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
     await pg.evaluate(() => {
       location.hash = "#/operador";
     });
     await expect(pg.locator("#op-status")).toContainText("Operator access required");
-    assert.ok(!falso.cambios.length);
+    assert.ok(!fake.cambios.length);
     await ctx.close();
     console.log(
-      "✓ " + nombre + ": operator, owner plan, suspension, export, deletion, phone, and denied owner escalation"
+      "✓ " + name + ": operator, owner plan, suspension, export, deletion, phone, and denied owner escalation"
     );
   }
 }
@@ -314,8 +314,8 @@ if (import.meta.main) {
     args: ["--no-sandbox"],
   });
   try {
-    for (const cual of ["index", "dist"]) {
-      await correr(cual, "file://" + (cual === "index" ? rutaIndex() : path.join(L.RAIZ, "dist/index.html")), nav);
+    for (const which of ["index", "dist"]) {
+      await correr(which, "file://" + (which === "index" ? rutaIndex() : path.join(L.RAIZ, "dist/index.html")), nav);
     }
   } finally {
     await nav.close();

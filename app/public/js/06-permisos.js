@@ -14,7 +14,7 @@ LP.permisos = (function () {
   "use strict";
 
   /** [clave, etiqueta, grupo]. "ver:<pantalla>" = entrar a la pantalla; "config:<sección>" = sección de Configuración. */
-  var CATALOGO = LP.i18n.vivo(function () {
+  var CATALOG = LP.i18n.vivo(function () {
     return [
       ["ver:inicio", LP.t("perm.1"), LP.t("perm.2")],
       ["ver:pos", LP.t("perm.3"), LP.t("perm.2")],
@@ -53,11 +53,11 @@ LP.permisos = (function () {
       ["perfiles:editar", LP.t("perm.18"), LP.t("perm.17")],
     ];
   });
-  var CLAVES = CATALOGO.map(function (c) {
+  var KEYS = CATALOG.map(function (c) {
     return c[0];
   });
 
-  var ALCANCES = LP.i18n.vivo(function () {
+  var SCOPES = LP.i18n.vivo(function () {
     return [
       ["todas", LP.t("perm.19")],
       ["propias", LP.t("perm.1a")],
@@ -66,14 +66,14 @@ LP.permisos = (function () {
   });
 
   /** Perfiles de ejemplo (los mismos que crea el servidor para cada empresa). Sirven de respaldo si el servidor aún no mandó el perfil. */
-  var PLANTILLAS = LP.i18n.vivo(function () {
+  var TEMPLATES = LP.i18n.vivo(function () {
     return {
       dueno: {
         nombre: LP.t("perm.1c"),
         color: "#1f6f5c",
         alcance_ventas: "todas",
         pantalla_inicial: "inicio",
-        permisos: CLAVES.filter(function (c) {
+        permisos: KEYS.filter(function (c) {
           return c !== "ruta:ver_propias";
         }),
       },
@@ -142,7 +142,7 @@ LP.permisos = (function () {
    * Apagar un módulo OCULTA sus permisos (puede() da false, el menú y la matriz de perfiles no los ofrecen): nunca borra datos
    * ni perfiles guardados en el servidor, y nunca concede un permiso que el perfil no tenga.
    */
-  var MODULO_DE = {
+  var MODULE_OF = {
     "ver:inventario": "inventario",
     "inventario:registrar": "inventario",
     "config:inventario": "inventario",
@@ -159,24 +159,24 @@ LP.permisos = (function () {
     "config:importar": "importar",
     "config:impresora": "impresion",
   };
-  function moduloActivo(accion) {
-    var m = MODULO_DE[accion];
+  function moduleActive(action) {
+    var m = MODULE_OF[action];
     return !m || !LP.pers || LP.pers.modulo(m);
   }
   /** Permisos del catálogo que la empresa tiene a la vista (los de módulos apagados no se ofrecen). */
-  function catalogoVisible() {
-    return CATALOGO.filter(function (c) {
-      return moduloActivo(c[0]);
+  function visibleCatalog() {
+    return CATALOG.filter(function (c) {
+      return moduleActive(c[0]);
     });
   }
 
-  var sesion = null; // { rol, empresaId, usuarioId, nombre, perfil:{...}, empresaCfg:{ zona_horaria, asignacion_chofer, cargos_max_pct } }
+  var session = null; // { rol, empresaId, usuarioId, nombre, perfil:{...}, empresaCfg:{ zona_horaria, asignacion_chofer, cargos_max_pct } }
 
-  function perfilDe(s) {
+  function profileOf(s) {
     if (!s) return null;
     if (s.perfil && Array.isArray(s.perfil.permisos)) return s.perfil;
     return (
-      PLANTILLAS[s.rol] || {
+      TEMPLATES[s.rol] || {
         nombre: LP.t("perm.1e"),
         permisos: [],
         alcance_ventas: "propias_dia",
@@ -185,116 +185,115 @@ LP.permisos = (function () {
     );
   }
 
-  function poner(s) {
-    sesion = s || null; // el perfil viene del servidor con la membresía; sin él, la plantilla del rol
-    refrescarClase();
+  function put(s) {
+    session = s || null; // el perfil viene del servidor con la membresía; sin él, la plantilla del rol
+    refreshClass();
   }
-  function refrescarClase() {
+  function refreshClass() {
     if (typeof document !== "undefined" && document.body)
-      document.body.classList.toggle("sin-costos", !puede("costos:ver"));
+      document.body.classList.toggle("sin-costos", !can("costos:ver"));
   }
-  function actual() {
-    return sesion;
+  function current() {
+    return session;
   }
-  function perfil() {
-    return perfilDe(sesion);
+  function profile() {
+    return profileOf(session);
   }
 
   /**
    * Un perfil o configuración nueva llegó del servidor (cambios_desde). Devuelve true si cambió algo
    * que obliga a volver a pedir datos (permisos o alcance), para que el cursor de sincronización se reinicie.
    */
-  function actualizar(nuevoPerfil, empresaCfg) {
-    if (!sesion) return false;
-    var cambio = false;
-    if (nuevoPerfil && Array.isArray(nuevoPerfil.permisos)) {
-      var a = perfilDe(sesion),
-        antes = JSON.stringify([a.permisos.slice().sort(), a.alcance_ventas]);
-      sesion.perfil = nuevoPerfil; // nothing is kept on the device: the profile lives in memory until the next sign-in
-      cambio = antes !== JSON.stringify([nuevoPerfil.permisos.slice().sort(), nuevoPerfil.alcance_ventas]);
-      refrescarClase();
+  function update(newProfile, companyCfg) {
+    if (!session) return false;
+    var change = false;
+    if (newProfile && Array.isArray(newProfile.permisos)) {
+      var a = profileOf(session),
+        before = JSON.stringify([a.permisos.slice().sort(), a.alcance_ventas]);
+      session.perfil = newProfile; // nothing is kept on the device: the profile lives in memory until the next sign-in
+      change = before !== JSON.stringify([newProfile.permisos.slice().sort(), newProfile.alcance_ventas]);
+      refreshClass();
     }
-    if (empresaCfg) sesion.empresaCfg = empresaCfg;
-    return cambio;
+    if (companyCfg) session.empresaCfg = companyCfg;
+    return change;
   }
 
-  function alcance() {
-    var p = perfilDe(sesion);
+  function scope() {
+    var p = profileOf(session);
     return p ? p.alcance_ventas || "propias_dia" : "todas";
   }
 
-  function puede(accion) {
-    if (accion === "ver:plan" || accion === "config:plan") return !!sesion && puede("config:empresa");
-    if (accion === "ver:operador") return !!sesion; // Server RPC verifies the private operator table.
+  function can(action) {
+    if (action === "ver:plan" || action === "config:plan") return !!session && can("config:empresa");
+    if (action === "ver:operador") return !!session; // Server RPC verifies the private operator table.
     if (
       LP.suscripciones &&
       LP.suscripciones.soloLectura() &&
       /^(ver:pos|venta:|cobro:|clientes:editar|catalogo:editar|inventario:registrar|ruta:editar|camiones:editar)/.test(
-        accion
+        action
       )
     )
       return false;
-    if (accion === "config:accesibilidad") return true; // la accesibilidad es de cada persona: nunca depende del perfil
-    if (accion === "ver:cuenta" || accion === "config:cuenta") return !!sesion;
-    if (accion === "config:personalizar" || accion === "config:campos") accion = "config:empresa"; // Personalizar y los campos personalizados los edita quien configura la empresa
-    if (!moduloActivo(accion)) return false;
-    if (accion === "config:bases") return puede("config:empresa") || puede("camiones:editar"); // las bases las edita quien configura la empresa o edita camiones
-    if (accion === "ver:reportes") return puede("ver:ventas") && (!LP.pers || LP.pers.modulo("reportes")); // reportes locales (js/30-reportes.js): cada vista aplica alcance, costos y saldos
-    if (!sesion) return true;
-    var p = perfilDe(sesion);
-    if (accion === "ventas:todas") return alcance() === "todas";
-    if (accion === "config:equipo")
+    if (action === "config:accesibilidad") return true; // la accesibilidad es de cada persona: nunca depende del perfil
+    if (action === "ver:cuenta" || action === "config:cuenta") return !!session;
+    if (action === "config:personalizar" || action === "config:campos") action = "config:empresa"; // Personalizar y los campos personalizados los edita quien configura la empresa
+    if (!moduleActive(action)) return false;
+    if (action === "config:bases") return can("config:empresa") || can("camiones:editar"); // las bases las edita quien configura la empresa o edita camiones
+    if (action === "ver:reportes") return can("ver:ventas") && (!LP.pers || LP.pers.modulo("reportes")); // reportes locales (js/30-reportes.js): cada vista aplica alcance, costos y saldos
+    if (!session) return true;
+    var p = profileOf(session);
+    if (action === "ventas:todas") return scope() === "todas";
+    if (action === "config:equipo")
       return p.permisos.indexOf("equipo:gestionar") >= 0 || p.permisos.indexOf("perfiles:editar") >= 0;
-    return p.permisos.indexOf(accion) >= 0;
+    return p.permisos.indexOf(action) >= 0;
   }
   /** r = { nombre, args } de la ruta */
-  function puedeRuta(r) {
-    if (r.nombre === "plan" || r.nombre === "operador") return puede("ver:" + r.nombre);
-    if (r.nombre === "config" && r.args && r.args[0] === "cuenta") return !!sesion;
-    if (!sesion) {
+  function canRoute(r) {
+    if (r.nombre === "plan" || r.nombre === "operador") return can("ver:" + r.nombre);
+    if (r.nombre === "config" && r.args && r.args[0] === "cuenta") return !!session;
+    if (!session) {
       // sin inicio de sesión se puede todo, salvo lo que la empresa apagó
-      if (!puede("ver:" + r.nombre)) return false;
+      if (!can("ver:" + r.nombre)) return false;
       return (
         !(r.nombre === "config" && r.args && r.args[0]) ||
-        puede("config:" + (/^importar-/.test(r.args[0]) ? "importar" : r.args[0]))
+        can("config:" + (/^importar-/.test(r.args[0]) ? "importar" : r.args[0]))
       );
     }
-    if (r.nombre === "config" && r.args && r.args[0] === "importar-productos" && !puede("catalogo:editar"))
-      return false; // importar productos es editar el catálogo
-    if (r.nombre === "config" && r.args && r.args[0] === "importar-clientes" && !puede("clientes:editar")) return false;
+    if (r.nombre === "config" && r.args && r.args[0] === "importar-productos" && !can("catalogo:editar")) return false; // importar productos es editar el catálogo
+    if (r.nombre === "config" && r.args && r.args[0] === "importar-clientes" && !can("clientes:editar")) return false;
     if (r.nombre === "config" && r.args && r.args[0]) {
       var a = /^importar-/.test(r.args[0]) ? "importar" : r.args[0];
-      return puede("ver:config") && puede("config:" + a);
+      return can("ver:config") && can("config:" + a);
     }
-    if (r.nombre === "catalogo" && r.args && r.args[0] && !puede("catalogo:editar")) return false;
+    if (r.nombre === "catalogo" && r.args && r.args[0] && !can("catalogo:editar")) return false;
     if (
       r.nombre === "clientes" &&
       r.args &&
       r.args[0] &&
-      !puede("clientes:editar") &&
+      !can("clientes:editar") &&
       (r.args[0] === "nuevo" || r.args[1] === "editar")
     )
       return false;
-    return puede("ver:" + r.nombre);
+    return can("ver:" + r.nombre);
   }
   /** Primera pantalla del perfil (si no puede entrar a ella, la primera a la que sí puede). */
-  function inicio() {
-    if (!sesion) return "inicio";
-    var p = perfilDe(sesion),
-      ini = p.pantalla_inicial || "inicio",
-      base = String(ini).split("/")[0];
-    if (puede("ver:" + base)) return ini;
-    var orden = ["inicio", "pos", "entregas", "pagos", "ventas", "clientes", "catalogo", "inventario", "config"];
-    for (var i = 0; i < orden.length; i++)
-      if (puede("ver:" + orden[i]))
-        return orden[i] === "entregas" && p.permisos.indexOf("ruta:ver_propias") >= 0 ? "entregas/chofer" : orden[i];
+  function home() {
+    if (!session) return "inicio";
+    var p = profileOf(session),
+      start = p.pantalla_inicial || "inicio",
+      base = String(start).split("/")[0];
+    if (can("ver:" + base)) return start;
+    var order = ["inicio", "pos", "entregas", "pagos", "ventas", "clientes", "catalogo", "inventario", "config"];
+    for (var i = 0; i < order.length; i++)
+      if (can("ver:" + order[i]))
+        return order[i] === "entregas" && p.permisos.indexOf("ruta:ver_propias") >= 0 ? "entregas/chofer" : order[i];
     return "inicio";
   }
 
-  function diaEn(iso, zona) {
+  function dayIn(iso, zone) {
     try {
       return new Intl.DateTimeFormat("en-CA", {
-        timeZone: zona,
+        timeZone: zone,
         year: "numeric",
         month: "2-digit",
         day: "2-digit",
@@ -303,63 +302,63 @@ LP.permisos = (function () {
       return String(iso).slice(0, 10);
     }
   }
-  function zonaEmpresa() {
-    return (sesion && sesion.empresaCfg && sesion.empresaCfg.zona_horaria) || "America/New_York";
+  function companyZone() {
+    return (session && session.empresaCfg && session.empresaCfg.zona_horaria) || "America/New_York";
   }
   /**
    * ¿Esta persona puede ver esta venta según el alcance de su perfil? Siempre por la PERSONA que la creó
    * (creadaPor = usuario), nunca por el nombre del vendedor ni por el dispositivo. "Hoy" es el día de la empresa.
    */
-  function veVenta(v, ahora) {
-    if (!sesion || alcance() === "todas") return true;
-    if (!v.creadaPor || v.creadaPor !== sesion.usuarioId) return false;
-    if (alcance() === "propias") return true;
-    var zona = zonaEmpresa();
-    return diaEn(v.fecha, zona) === diaEn(ahora || new Date().toISOString(), zona);
+  function seesSale(v, now) {
+    if (!session || scope() === "todas") return true;
+    if (!v.creadaPor || v.creadaPor !== session.usuarioId) return false;
+    if (scope() === "propias") return true;
+    var zone = companyZone();
+    return dayIn(v.fecha, zone) === dayIn(now || new Date().toISOString(), zone);
   }
   /** Ventas que esta persona puede ver. */
-  function ventas() {
-    var todas = LP.datos.ventas();
-    if (!sesion || alcance() === "todas") return todas;
-    var ahora = new Date().toISOString();
-    return todas.filter(function (v) {
-      return veVenta(v, ahora);
+  function sales() {
+    var all = LP.datos.ventas();
+    if (!session || scope() === "todas") return all;
+    var now = new Date().toISOString();
+    return all.filter(function (v) {
+      return seesSale(v, now);
     });
   }
   /**
    * ¿Puede registrar un cobro a esta venta? Necesita cobro:registrar y que la venta sea de su alcance
    * (o, siendo chofer, que esté en una de sus rutas: ruta:ver_propias y la venta viene del servidor con entrega).
    */
-  function puedeCobrar(v) {
-    if (!sesion) return true;
-    if (!puede("cobro:registrar")) return false;
-    if (veVenta(v)) return true;
-    return puede("ruta:ver_propias") && v.origen === "servidor" && !!v.entrega;
+  function canCollect(v) {
+    if (!session) return true;
+    if (!can("cobro:registrar")) return false;
+    if (seesSale(v)) return true;
+    return can("ruta:ver_propias") && v.origen === "servidor" && !!v.entrega;
   }
-  function puedeAnular() {
-    return puede("venta:anular");
+  function canVoid() {
+    return can("venta:anular");
   }
 
   return {
-    CATALOGO: CATALOGO,
-    MODULO_DE: MODULO_DE,
-    catalogoVisible: catalogoVisible,
-    moduloActivo: moduloActivo,
-    ALCANCES: ALCANCES,
-    PLANTILLAS: PLANTILLAS,
-    poner: poner,
-    actual: actual,
-    perfil: perfil,
-    actualizar: actualizar,
-    puede: puede,
-    puedeRuta: puedeRuta,
-    inicio: inicio,
-    ventas: ventas,
-    veVenta: veVenta,
-    puedeCobrar: puedeCobrar,
-    puedeAnular: puedeAnular,
-    alcance: alcance,
-    zonaEmpresa: zonaEmpresa,
-    diaEn: diaEn,
+    CATALOGO: CATALOG,
+    MODULO_DE: MODULE_OF,
+    catalogoVisible: visibleCatalog,
+    moduloActivo: moduleActive,
+    ALCANCES: SCOPES,
+    PLANTILLAS: TEMPLATES,
+    poner: put,
+    actual: current,
+    perfil: profile,
+    actualizar: update,
+    puede: can,
+    puedeRuta: canRoute,
+    inicio: home,
+    ventas: sales,
+    veVenta: seesSale,
+    puedeCobrar: canCollect,
+    puedeAnular: canVoid,
+    alcance: scope,
+    zonaEmpresa: companyZone,
+    diaEn: dayIn,
   };
 })();

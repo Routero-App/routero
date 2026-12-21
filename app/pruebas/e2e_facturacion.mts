@@ -10,7 +10,7 @@ import { Suscripciones } from "./e2e_suscripciones.mts";
 
 declare const LP: any; // page global of the app
 
-class Facturacion extends Suscripciones {
+class Billing extends Suscripciones {
   catalog_calls: L.Json[] = [];
   fail = false;
   empty = false;
@@ -95,14 +95,14 @@ class Facturacion extends Suscripciones {
 }
 
 /** Performs `accion` and waits for the page to navigate to `patron` (Python: `with pg.expect_navigation(url=...)`). */
-async function navegaA(pg: Page, patron: string, accion: () => Promise<void>): Promise<void> {
-  await Promise.all([pg.waitForURL(patron), accion()]);
+async function navigatesTo(pg: Page, pattern: string, action: () => Promise<void>): Promise<void> {
+  await Promise.all([pg.waitForURL(pattern), action()]);
 }
 
 async function run(kind: string, url: string, browser: Browser, lang: string): Promise<void> {
   {
-    const fake = new Facturacion();
-    const { ctx, pg, errores } = await L.nuevo(browser, fake, 'window.LP_IDIOMA_INICIAL="' + lang + '";');
+    const fake = new Billing();
+    const { ctx, pg, errores: errors } = await L.nuevo(browser, fake, 'window.LP_IDIOMA_INICIAL="' + lang + '";');
     await L.entrar(pg, url, "dueno@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
     await pg.evaluate(() => {
@@ -174,11 +174,11 @@ async function run(kind: string, url: string, browser: Browser, lang: string): P
     await pg.waitForTimeout(200);
     assert.ok(fake.catalog_calls.length === count && (await pg.locator(".facturacion").count()) === 0);
     assert.ok(!fake.cambios.length && !fake.externas.length, JSON.stringify(fake.externas));
-    assert.ok(!errores.length, JSON.stringify(errores));
+    assert.ok(!errors.length, JSON.stringify(errors));
     await ctx.close();
   }
   {
-    const fake = new Facturacion("vendedor");
+    const fake = new Billing("vendedor");
     const { ctx, pg } = await L.nuevo(browser, fake, 'window.LP_IDIOMA_INICIAL="en";');
     await L.entrar(pg, url, "dueno@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
@@ -203,12 +203,12 @@ const STRIPE_BILLING = "<title>Stripe billing (test)</title>";
 
 /** Payments on (simulated): real checkout controls, consent gating, Stripe-only redirects, errors, billing portal and the return notice. */
 async function runLive(kind: string, url: string, browser: Browser, lang: string): Promise<void> {
-  const idioma = 'window.LP_IDIOMA_INICIAL="' + lang + '";';
+  const language = 'window.LP_IDIOMA_INICIAL="' + lang + '";';
   {
-    const fake = new Facturacion();
+    const fake = new Billing();
     fake.pagos = true;
     fake.month = 9900;
-    const { ctx, pg } = await L.nuevo(browser, fake, idioma);
+    const { ctx, pg } = await L.nuevo(browser, fake, language);
     await pg.route("https://checkout.stripe.com/**", (r) =>
       r.fulfill({ status: 200, contentType: "text/html", body: STRIPE_CHECKOUT })
     );
@@ -258,7 +258,7 @@ async function runLive(kind: string, url: string, browser: Browser, lang: string
     await expect(pg.locator("#fact-err")).not.toBeEmpty();
     assert.ok(pg.url().startsWith("file://"));
     fake.fn_url = null;
-    await navegaA(pg, "https://checkout.stripe.com/**", () => pg.click("#fact-pay"));
+    await navigatesTo(pg, "https://checkout.stripe.com/**", () => pg.click("#fact-pay"));
     const [fn, body, auth] = fake.fn_calls.at(-1)!;
     assert.ok(fn === "crear-checkout" && auth.startsWith("Bearer "), JSON.stringify(fake.fn_calls.at(-1)));
     assert.deepEqual(body, {
@@ -274,7 +274,7 @@ async function runLive(kind: string, url: string, browser: Browser, lang: string
   }
   // New-customer offer: shown only when the (simulated) server says it is available, only for Distribution + Monthly
   {
-    const fake = new Facturacion();
+    const fake = new Billing();
     fake.pagos = true;
     fake.month = 9900;
     fake.oferta = {
@@ -284,7 +284,7 @@ async function runLive(kind: string, url: string, browser: Browser, lang: string
       monto_centavos: 6900,
       meses: 2,
     };
-    const { ctx, pg } = await L.nuevo(browser, fake, idioma);
+    const { ctx, pg } = await L.nuevo(browser, fake, language);
     await pg.route("https://checkout.stripe.com/**", (r) =>
       r.fulfill({ status: 200, contentType: "text/html", body: STRIPE_CHECKOUT })
     );
@@ -310,7 +310,7 @@ async function runLive(kind: string, url: string, browser: Browser, lang: string
     await pg.check('[name="fact-ciclo"][value="mensual"]');
     await expect(pg.locator("#fact-offer")).toBeChecked();
     for (const c of ["terminos", "privacidad", "recurrente"]) await pg.check('[data-fact-consent="' + c + '"]');
-    await navegaA(pg, "https://checkout.stripe.com/**", () => pg.click("#fact-pay"));
+    await navigatesTo(pg, "https://checkout.stripe.com/**", () => pg.click("#fact-pay"));
     {
       const [fn, body] = fake.fn_calls.at(-1)!;
       assert.ok(
@@ -328,16 +328,16 @@ async function runLive(kind: string, url: string, browser: Browser, lang: string
       if (!(await pg.locator('[data-fact-consent="' + c + '"]').isChecked()))
         await pg.check('[data-fact-consent="' + c + '"]');
     }
-    await navegaA(pg, "https://checkout.stripe.com/**", () => pg.click("#fact-pay"));
+    await navigatesTo(pg, "https://checkout.stripe.com/**", () => pg.click("#fact-pay"));
     assert.ok(!Object.hasOwn(fake.fn_calls.at(-1)![1], "oferta"), JSON.stringify(fake.fn_calls.at(-1)));
     assert.ok(!fake.externas.length, JSON.stringify(fake.externas));
     await ctx.close();
   }
   // Offer unavailable (server says no) or payments off: nothing shown, nothing asked
   {
-    const fake = new Facturacion();
+    const fake = new Billing();
     fake.pagos = true;
-    const { ctx, pg } = await L.nuevo(browser, fake, idioma);
+    const { ctx, pg } = await L.nuevo(browser, fake, language);
     await L.entrar(pg, url, "dueno@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
     await pg.evaluate(() => {
@@ -348,7 +348,7 @@ async function runLive(kind: string, url: string, browser: Browser, lang: string
     await ctx.close();
   }
   {
-    const fake = new Facturacion();
+    const fake = new Billing();
     fake.oferta = {
       disponible: true,
       oferta_id: "distribucion-2m-69",
@@ -356,7 +356,7 @@ async function runLive(kind: string, url: string, browser: Browser, lang: string
       monto_centavos: 6900,
       meses: 2,
     };
-    const { ctx, pg } = await L.nuevo(browser, fake, idioma);
+    const { ctx, pg } = await L.nuevo(browser, fake, language);
     await L.entrar(pg, url, "dueno@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
     await pg.evaluate(() => {
@@ -371,10 +371,10 @@ async function runLive(kind: string, url: string, browser: Browser, lang: string
   }
   // Billing portal when the company already pays
   {
-    const fake = new Facturacion();
+    const fake = new Billing();
     fake.pagos = true;
     fake.facturacion = true;
-    const { ctx, pg } = await L.nuevo(browser, fake, idioma);
+    const { ctx, pg } = await L.nuevo(browser, fake, language);
     await pg.route("https://billing.stripe.com/**", (r) =>
       r.fulfill({ status: 200, contentType: "text/html", body: STRIPE_BILLING })
     );
@@ -384,7 +384,7 @@ async function runLive(kind: string, url: string, browser: Browser, lang: string
       location.hash = "#/plan/billing";
     });
     await expect(pg.locator("#fact-portal")).toBeVisible();
-    await navegaA(pg, "https://billing.stripe.com/**", () => pg.click("#fact-portal"));
+    await navigatesTo(pg, "https://billing.stripe.com/**", () => pg.click("#fact-portal"));
     assert.ok(fake.fn_calls.at(-1)![0] === "portal-facturacion");
     assert.deepEqual(fake.fn_calls.at(-1)![1], { empresa_id: "e-1" });
     assert.ok(!fake.externas.length, JSON.stringify(fake.externas));
@@ -401,7 +401,7 @@ async function runLive(kind: string, url: string, browser: Browser, lang: string
     await expect(pg.locator("#plan-portal-err")).toContainText("Online payments are not enabled yet");
     await expect(pg.locator("#plan-portal")).toBeEnabled();
     fake.fn_status = 200;
-    await navegaA(pg, "https://billing.stripe.com/**", () => pg.click("#plan-portal"));
+    await navigatesTo(pg, "https://billing.stripe.com/**", () => pg.click("#plan-portal"));
     assert.ok(fake.fn_calls.at(-1)![0] === "portal-facturacion");
     assert.deepEqual(fake.fn_calls.at(-1)![1], { empresa_id: "e-1" });
     assert.equal(fake.fn_calls.length, n + 2);

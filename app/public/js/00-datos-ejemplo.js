@@ -18,7 +18,7 @@ LP.ejemplo = (function () {
   "use strict";
   /* Surtido genérico. tipos = plantillas de negocio (js/00-plantillas-datos.js) a las que encaja el producto.
      v = presentaciones: [sabor, tamaño, unidades por caja, oz, precio mínimo, precio máximo] (centavos, inventados). */
-  var SURTIDO = [
+  var ASSORTMENT = [
     {
       k: "agua",
       cat: "bebidas",
@@ -138,8 +138,8 @@ LP.ejemplo = (function () {
   ];
 
   /* Generador pseudoaleatorio con semilla (mulberry32): la misma semilla da el mismo material (útil para pruebas). */
-  function azar(semilla) {
-    var a = semilla >>> 0;
+  function random(seed) {
+    var a = seed >>> 0;
     return function () {
       a = (a + 0x6d2b79f5) >>> 0;
       var t = a;
@@ -148,7 +148,7 @@ LP.ejemplo = (function () {
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
-  function barajar(lista, r) {
+  function shuffle(lista, r) {
     var a = lista.slice();
     for (var i = a.length - 1; i > 0; i--) {
       var j = Math.floor(r() * (i + 1)),
@@ -158,15 +158,15 @@ LP.ejemplo = (function () {
     }
     return a;
   }
-  function entre(r, lo, hi) {
+  function between(r, lo, hi) {
     return lo + Math.floor(r() * (hi - lo + 1));
   }
   /** Precio inventado: redondeado a .25 y terminado en 9 (12.49, 12.74, 12.99…). */
-  function precio(r, lo, hi) {
-    return Math.max(99, Math.round(entre(r, lo, hi) / 25) * 25 - 1);
+  function price(r, lo, hi) {
+    return Math.max(99, Math.round(between(r, lo, hi) / 25) * 25 - 1);
   }
-  function lista(clave) {
-    return String(ejT(clave))
+  function list(key) {
+    return String(ejT(key))
       .split("|")
       .map(function (x) {
         return x.trim();
@@ -178,20 +178,20 @@ LP.ejemplo = (function () {
    * Genera un juego de material de prueba. opciones: { tipo: plantilla de negocio, semilla: número }.
    * Devuelve { productos, clientes, semilla }: 6–8 productos y 5–7 clientes distintos cada vez.
    */
-  function generar(opciones) {
-    opciones = opciones || {};
-    var semilla = typeof opciones.semilla === "number" ? opciones.semilla : Math.floor(Math.random() * 4294967296);
-    var r = azar(semilla),
-      tipo = opciones.tipo || "";
-    var afines = SURTIDO.filter(function (p) {
-      return !tipo || p.tipos.indexOf(tipo) >= 0;
+  function generate(options) {
+    options = options || {};
+    var seed = typeof options.semilla === "number" ? options.semilla : Math.floor(Math.random() * 4294967296);
+    var r = random(seed),
+      type = options.tipo || "";
+    var related = ASSORTMENT.filter(function (p) {
+      return !type || p.tipos.indexOf(type) >= 0;
     });
-    var otros = SURTIDO.filter(function (p) {
-      return afines.indexOf(p) < 0;
+    var others = ASSORTMENT.filter(function (p) {
+      return related.indexOf(p) < 0;
     });
-    var cuantos = entre(r, 6, 8);
-    var elegidos = barajar(afines, r).concat(barajar(otros, r)).slice(0, cuantos);
-    var productos = elegidos.map(function (p) {
+    var howMany = between(r, 6, 8);
+    var chosen = shuffle(related, r).concat(shuffle(others, r)).slice(0, howMany);
+    var products = chosen.map(function (p) {
       var pref = p.k.slice(0, 3).toUpperCase();
       return {
         id: "P-demo-" + p.k,
@@ -199,36 +199,36 @@ LP.ejemplo = (function () {
         categoria: ejT(p.cat),
         aplicaSodaTax: false,
         variantes: p.v.map(function (x, i) {
-          var pr = precio(r, x[4], x[5]);
+          var pr = price(r, x[4], x[5]);
           return {
             id: "V-demo-" + p.k + "-" + (i + 1),
             sabor: x[0] ? ejT(x[0]) : "",
             tamano: ejT(x[1]),
             unidades: x[2],
             oz: x[3],
-            sku: pref + "-" + entre(r, 100, 999),
+            sku: pref + "-" + between(r, 100, 999),
             precio: pr,
             costo: Math.round(pr * (0.62 + r() * 0.16)),
           };
         }),
       };
     });
-    var calles = lista("calles"),
-      ciudad = ejT("ciudad");
-    var clientes = barajar(lista("negocios"), r)
-      .slice(0, entre(r, 5, 7))
-      .map(function (nombre, i) {
+    var streets = list("calles"),
+      city = ejT("ciudad");
+    var customers = shuffle(list("negocios"), r)
+      .slice(0, between(r, 5, 7))
+      .map(function (name, i) {
         return {
           id: "CL-demo-" + (i + 1),
-          nombre: nombre,
-          direccion: ejT("dir", { n: entre(r, 10, 990), calle: calles[entre(r, 0, calles.length - 1)] }),
-          ciudad: ciudad,
+          nombre: name,
+          direccion: ejT("dir", { n: between(r, 10, 990), calle: streets[between(r, 0, streets.length - 1)] }),
+          ciudad: city,
           estado: "",
-          telefono: "555-01" + ("0" + entre(r, 0, 99)).slice(-2),
+          telefono: "555-01" + ("0" + between(r, 0, 99)).slice(-2),
         }; // 555-0100…0199: números reservados para ficción
       });
-    return { productos: productos, clientes: clientes, semilla: semilla };
+    return { productos: products, clientes: customers, semilla: seed };
   }
 
-  return { generar: generar, SURTIDO: SURTIDO };
+  return { generar: generate, SURTIDO: ASSORTMENT };
 })();

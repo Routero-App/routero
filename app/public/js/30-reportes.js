@@ -19,46 +19,46 @@ LP.reportes = (function () {
   "use strict";
   var U = LP.util;
   var TOP = 10; // productos que se muestran uno por uno; el resto va en una fila
-  var DIAS_GRAFICA = 62; // con más días la gráfica y la tabla por día solo muestran los días con ventas
+  var CHART_DAYS = 62; // con más días la gráfica y la tabla por día solo muestran los días con ventas
 
   /* ------------------------------------------------------------------ Periodo */
-  function primeroDeMes(clave) {
-    return clave.slice(0, 8) + "01";
+  function firstOfMonth(key) {
+    return key.slice(0, 8) + "01";
   }
-  function claveValida(c) {
+  function validKey(c) {
     return /^\d{4}-\d{2}-\d{2}$/.test(c || "") && U.fechaClave(U.deClave(c)) === c;
   }
   /** tipo: hoy | semana | mes | mesPasado | rango → { desde, hasta } ("YYYY-MM-DD", inclusive) o null si el rango no es válido. La semana empieza el lunes. */
-  function rango(tipo, hoy, desde, hasta) {
-    hoy = hoy || U.hoy();
-    if (tipo === "semana") return { desde: U.sumarDias(hoy, -(U.diaSemana(hoy) - 1)), hasta: hoy };
-    if (tipo === "mes") return { desde: primeroDeMes(hoy), hasta: hoy };
-    if (tipo === "mesPasado") {
-      var fin = U.sumarDias(primeroDeMes(hoy), -1);
-      return { desde: primeroDeMes(fin), hasta: fin };
+  function range(type, today, since, until) {
+    today = today || U.hoy();
+    if (type === "semana") return { desde: U.sumarDias(today, -(U.diaSemana(today) - 1)), hasta: today };
+    if (type === "mes") return { desde: firstOfMonth(today), hasta: today };
+    if (type === "mesPasado") {
+      var end = U.sumarDias(firstOfMonth(today), -1);
+      return { desde: firstOfMonth(end), hasta: end };
     }
-    if (tipo === "rango") {
-      if (!claveValida(desde) || !claveValida(hasta)) return null;
-      return desde <= hasta ? { desde: desde, hasta: hasta } : { desde: hasta, hasta: desde };
+    if (type === "rango") {
+      if (!validKey(since) || !validKey(until)) return null;
+      return since <= until ? { desde: since, hasta: until } : { desde: until, hasta: since };
     }
-    return { desde: hoy, hasta: hoy };
+    return { desde: today, hasta: today };
   }
   /** Días entre dos claves "YYYY-MM-DD" (b - a), a mediodía local para no tropezar con el horario de verano. */
-  function diasEntre(a, b) {
+  function daysBetween(a, b) {
     return Math.round((U.deClave(b) - U.deClave(a)) / 86400000);
   }
   /** Tramo de antigüedad: 0 = 0–7 días, 1 = 8–30, 2 = 31–60, 3 = más de 60. */
-  function tramo(dias) {
-    return dias <= 7 ? 0 : dias <= 30 ? 1 : dias <= 60 ? 2 : 3;
+  function segment(days) {
+    return days <= 7 ? 0 : days <= 30 ? 1 : days <= 60 ? 2 : 3;
   }
 
   /* ------------------------------------------------------------------ Cálculo */
-  function sumar(mapa, clave, nombre) {
-    var x = mapa[clave];
-    if (!x) x = mapa[clave] = { clave: clave, nombre: nombre, total: 0, tickets: 0, cajas: 0 };
+  function add(map, key, name) {
+    var x = map[key];
+    if (!x) x = map[key] = { clave: key, nombre: name, total: 0, tickets: 0, cajas: 0 };
     return x;
   }
-  function porTotal(a, b) {
+  function byTotal(a, b) {
     return b.total - a.total || (a.nombre < b.nombre ? -1 : a.nombre > b.nombre ? 1 : 0);
   }
 
@@ -66,68 +66,67 @@ LP.reportes = (function () {
    * Calcula todas las vistas de una vez.
    * o = { desde, hasta, hoy?, ahora?, ventas?, pagos?, verCostos?, verCartera?, verCobros? }  (lo que falte sale de LP.datos / LP.permisos)
    */
-  function calcular(o) {
+  function compute(o) {
     o = o || {};
     var D = LP.datos,
       P = LP.permisos;
-    var ventas = o.ventas || D.ventas(),
-      pagos = o.pagos || D.pagos();
-    var hoy = o.hoy || U.hoy(),
-      ahora = o.ahora || new Date().toISOString();
-    var desde = o.desde || hoy,
-      hasta = o.hasta || hoy;
-    var p = permisos();
-    var verCostos = o.verCostos !== undefined ? o.verCostos : p.costos;
-    var verCartera = o.verCartera !== undefined ? o.verCartera : p.cartera;
-    var verCobros = o.verCobros !== undefined ? o.verCobros : p.cobros;
-    var restringido = !!(P.actual() && P.alcance() !== "todas");
+    var sales = o.ventas || D.ventas(),
+      payments = o.pagos || D.pagos();
+    var today = o.hoy || U.hoy(),
+      now = o.ahora || new Date().toISOString();
+    var since = o.desde || today,
+      until = o.hasta || today;
+    var p = permissions();
+    var seeCosts = o.verCostos !== undefined ? o.verCostos : p.costos;
+    var seePortfolio = o.verCartera !== undefined ? o.verCartera : p.cartera;
+    var seeCollections = o.verCobros !== undefined ? o.verCobros : p.cobros;
+    var restricted = !!(P.actual() && P.alcance() !== "todas");
 
-    var costoCache = {},
-      listaCache = {};
-    function costoDe(vid) {
-      if (!(vid in costoCache)) {
+    var costCache = {},
+      listCache = {};
+    function costOf(vid) {
+      if (!(vid in costCache)) {
         var x = D.variante(vid);
-        costoCache[vid] = x && typeof x.variante.costo === "number" ? x.variante.costo : null;
+        costCache[vid] = x && typeof x.variante.costo === "number" ? x.variante.costo : null;
       }
-      return costoCache[vid];
+      return costCache[vid];
     }
-    function listaCatalogo(vid) {
-      if (!(vid in listaCache)) {
+    function catalogList(vid) {
+      if (!(vid in listCache)) {
         var x = D.variante(vid);
-        listaCache[vid] =
-          x && !x.variante.sinPrecio && typeof x.variante.precio === "number" ? x.variante.precio : null;
+        listCache[vid] = x && !x.variante.sinPrecio && typeof x.variante.precio === "number" ? x.variante.precio : null;
       }
-      return listaCache[vid];
+      return listCache[vid];
     }
-    var diasCache = {};
+    var daysCache = {};
 
     var res = { total: 0, tickets: 0, cajas: 0, importeLineas: 0, costo: 0, importeConCosto: 0, sinCosto: 0 };
-    var dias = {},
-      vend = {},
+    var days = {},
+      seller = {},
       prod = {},
       cli = {},
-      bajo = [],
-      bajoTotal = 0,
-      bajoEstimadas = 0;
-    var cartera = verCartera ? { tramos: [0, 0, 0, 0], total: 0, tickets: 0, clientes: {} } : null;
-    var visibles = {};
+      low = [],
+      belowTotal = 0,
+      lowEstimated = 0;
+    var portfolio = seePortfolio ? { tramos: [0, 0, 0, 0], total: 0, tickets: 0, clientes: {} } : null;
+    var visible = {};
 
-    for (var i = 0; i < ventas.length; i++) {
-      var v = ventas[i];
-      if (restringido && !P.veVenta(v, ahora)) continue;
-      visibles[v.id] = true;
+    for (var i = 0; i < sales.length; i++) {
+      var v = sales[i];
+      if (restricted && !P.veVenta(v, now)) continue;
+      visible[v.id] = true;
       if (v.tipo !== "venta" || v.estado === "anulada") continue;
-      var dia = U.fechaClave(v.fecha);
+      var day = U.fechaClave(v.fecha);
       var cn = (v.cliente && LP.t.val(v.cliente.nombre)) || v.clienteId || "—";
-      if (cartera) {
-        var saldo = D.saldoVenta(v);
-        if (saldo > 0) {
-          var dd = diasCache[dia];
-          if (dd === undefined) dd = diasCache[dia] = Math.max(0, diasEntre(dia, hoy));
-          var t = tramo(dd),
-            cc = cartera.clientes[v.clienteId];
+      if (portfolio) {
+        var balance = D.saldoVenta(v);
+        if (balance > 0) {
+          var dd = daysCache[day];
+          if (dd === undefined) dd = daysCache[day] = Math.max(0, daysBetween(day, today));
+          var t = segment(dd),
+            cc = portfolio.clientes[v.clienteId];
           if (!cc)
-            cc = cartera.clientes[v.clienteId] = {
+            cc = portfolio.clientes[v.clienteId] = {
               clave: v.clienteId,
               nombre: cn,
               tramos: [0, 0, 0, 0],
@@ -135,63 +134,63 @@ LP.reportes = (function () {
               tickets: 0,
               dias: 0,
             };
-          cc.tramos[t] += saldo;
-          cc.total += saldo;
+          cc.tramos[t] += balance;
+          cc.total += balance;
           cc.tickets++;
           if (dd > cc.dias) cc.dias = dd;
-          cartera.tramos[t] += saldo;
-          cartera.total += saldo;
-          cartera.tickets++;
+          portfolio.tramos[t] += balance;
+          portfolio.total += balance;
+          portfolio.tickets++;
         }
       }
-      if (dia < desde || dia > hasta) continue;
-      var cajas = 0,
-        lineas = v.lineas || [];
-      for (var j = 0; j < lineas.length; j++) {
-        var l = lineas[j],
+      if (day < since || day > until) continue;
+      var boxes = 0,
+        lines = v.lineas || [];
+      for (var j = 0; j < lines.length; j++) {
+        var l = lines[j],
           n = Math.round(l.cajas || 0),
-          precio = Math.round(l.precio || 0),
-          importe = n * precio;
-        cajas += n;
+          price = Math.round(l.precio || 0),
+          amount = n * price;
+        boxes += n;
         var kp = l.varianteId || l.descripcion || "?";
         var pr = prod[kp];
         if (!pr)
           pr = prod[kp] = { clave: kp, nombre: l.descripcion || kp, cajas: 0, importe: 0, costo: 0, sinCosto: false };
         pr.cajas += n;
-        pr.importe += importe;
-        res.importeLineas += importe;
-        if (verCostos) {
-          var c = costoDe(l.varianteId);
+        pr.importe += amount;
+        res.importeLineas += amount;
+        if (seeCosts) {
+          var c = costOf(l.varianteId);
           if (c === null) {
             pr.sinCosto = true;
             res.sinCosto++;
           } else {
             pr.costo += c * n;
             res.costo += c * n;
-            res.importeConCosto += importe;
+            res.importeConCosto += amount;
           }
         }
-        var lista = typeof l.precioLista === "number" ? l.precioLista : null,
-          estimada = false;
-        if (lista === null) {
-          lista = listaCatalogo(l.varianteId);
-          estimada = lista !== null;
+        var list = typeof l.precioLista === "number" ? l.precioLista : null,
+          estimated = false;
+        if (list === null) {
+          list = catalogList(l.varianteId);
+          estimated = list !== null;
         }
-        if (lista !== null && precio < lista && n > 0) {
-          var dif = (lista - precio) * n;
-          bajo.push({
+        if (list !== null && price < list && n > 0) {
+          var diff = (list - price) * n;
+          low.push({
             fecha: v.fecha,
-            dia: dia,
+            dia: day,
             ticket: v.ticket,
             ventaId: v.id,
             vendedor: v.vendedor || "",
             cliente: cn,
             producto: l.descripcion || kp,
             cajas: n,
-            lista: lista,
-            precio: precio,
-            diferencia: dif,
-            estimada: estimada,
+            lista: list,
+            precio: price,
+            diferencia: diff,
+            estimada: estimated,
             origen:
               l.origenPrecio === "sin_lista"
                 ? "sin_lista"
@@ -199,43 +198,43 @@ LP.reportes = (function () {
                   ? "especial"
                   : "manual",
           });
-          bajoTotal += dif;
-          if (estimada) bajoEstimadas++;
+          belowTotal += diff;
+          if (estimated) lowEstimated++;
         }
       }
       var total = v.total || 0;
       res.total += total;
       res.tickets++;
-      res.cajas += cajas;
-      var x = sumar(dias, dia, dia);
+      res.cajas += boxes;
+      var x = add(days, day, day);
       x.total += total;
       x.tickets++;
-      x.cajas += cajas;
-      x = sumar(vend, v.vendedor || "", v.vendedor || "—");
+      x.cajas += boxes;
+      x = add(seller, v.vendedor || "", v.vendedor || "—");
       x.total += total;
       x.tickets++;
-      x.cajas += cajas;
-      x = sumar(cli, v.clienteId || cn, cn);
+      x.cajas += boxes;
+      x = add(cli, v.clienteId || cn, cn);
       x.total += total;
       x.tickets++;
-      x.cajas += cajas;
+      x.cajas += boxes;
     }
 
     // Cobros por forma de pago (una pasada por los pagos)
-    var cobros = null;
-    if (verCobros) {
+    var collections = null;
+    if (seeCollections) {
       var met = {};
-      cobros = { metodos: [], total: 0, n: 0 };
-      for (var k = 0; k < pagos.length; k++) {
-        var pg = pagos[k];
+      collections = { metodos: [], total: 0, n: 0 };
+      for (var k = 0; k < payments.length; k++) {
+        var pg = payments[k];
         if (pg.anulado) continue;
         var dp = U.fechaClave(pg.fecha);
-        if (dp < desde || dp > hasta) continue;
+        if (dp < since || dp > until) continue;
         var monto = pg.monto || 0;
-        if (restringido) {
+        if (restricted) {
           monto = 0;
           (pg.aplicaciones || []).forEach(function (a) {
-            if (visibles[a.ventaId]) monto += a.monto || 0;
+            if (visible[a.ventaId]) monto += a.monto || 0;
           });
         }
         if (monto <= 0) continue;
@@ -243,10 +242,10 @@ LP.reportes = (function () {
         if (!m) m = met[pg.metodo || "Efectivo"] = { metodo: pg.metodo || "Efectivo", n: 0, total: 0 };
         m.n++;
         m.total += monto;
-        cobros.total += monto;
-        cobros.n++;
+        collections.total += monto;
+        collections.n++;
       }
-      cobros.metodos = Object.keys(met)
+      collections.metodos = Object.keys(met)
         .map(function (q) {
           return met[q];
         })
@@ -256,137 +255,137 @@ LP.reportes = (function () {
     }
 
     // Días: con rangos cortos, también los días sin ventas (la gráfica se lee mejor)
-    var listaDias;
-    if (diasEntre(desde, hasta) < DIAS_GRAFICA) {
-      listaDias = [];
-      for (var d = desde; d <= hasta; d = U.sumarDias(d, 1))
-        listaDias.push(dias[d] || { clave: d, nombre: d, total: 0, tickets: 0, cajas: 0 });
+    var daysList;
+    if (daysBetween(since, until) < CHART_DAYS) {
+      daysList = [];
+      for (var d = since; d <= until; d = U.sumarDias(d, 1))
+        daysList.push(days[d] || { clave: d, nombre: d, total: 0, tickets: 0, cajas: 0 });
     } else
-      listaDias = Object.keys(dias)
+      daysList = Object.keys(days)
         .sort()
         .map(function (q) {
-          return dias[q];
+          return days[q];
         });
 
-    var productos = Object.keys(prod)
+    var products = Object.keys(prod)
       .map(function (q) {
         return prod[q];
       })
       .sort(function (a, b) {
         return b.importe - a.importe || b.cajas - a.cajas;
       });
-    var resto = null;
-    if (productos.length > TOP) {
-      resto = { n: productos.length - TOP, cajas: 0, importe: 0, costo: 0, sinCosto: false };
-      productos.slice(TOP).forEach(function (q) {
-        resto.cajas += q.cajas;
-        resto.importe += q.importe;
-        resto.costo += q.costo;
-        resto.sinCosto = resto.sinCosto || q.sinCosto;
+    var rest = null;
+    if (products.length > TOP) {
+      rest = { n: products.length - TOP, cajas: 0, importe: 0, costo: 0, sinCosto: false };
+      products.slice(TOP).forEach(function (q) {
+        rest.cajas += q.cajas;
+        rest.importe += q.importe;
+        rest.costo += q.costo;
+        rest.sinCosto = rest.sinCosto || q.sinCosto;
       });
     }
-    if (cartera)
-      cartera.clientes = Object.keys(cartera.clientes)
+    if (portfolio)
+      portfolio.clientes = Object.keys(portfolio.clientes)
         .map(function (q) {
-          return cartera.clientes[q];
+          return portfolio.clientes[q];
         })
-        .sort(porTotal);
-    bajo.sort(function (a, b) {
+        .sort(byTotal);
+    low.sort(function (a, b) {
       return a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0;
     });
 
     return {
-      desde: desde,
-      hasta: hasta,
-      hoy: hoy,
-      restringido: restringido,
-      alcance: restringido ? P.alcance() : "todas",
-      verCostos: !!verCostos,
-      verCartera: !!verCartera,
-      verCobros: !!verCobros,
+      desde: since,
+      hasta: until,
+      hoy: today,
+      restringido: restricted,
+      alcance: restricted ? P.alcance() : "todas",
+      verCostos: !!seeCosts,
+      verCartera: !!seePortfolio,
+      verCobros: !!seeCollections,
       resumen: {
         total: res.total,
         tickets: res.tickets,
         cajas: res.cajas,
         promedio: res.tickets ? Math.round(res.total / res.tickets) : 0,
         importeLineas: res.importeLineas,
-        costo: verCostos ? res.costo : null,
-        margen: verCostos ? res.importeConCosto - res.costo : null,
-        sinCosto: verCostos ? res.sinCosto : null,
+        costo: seeCosts ? res.costo : null,
+        margen: seeCosts ? res.importeConCosto - res.costo : null,
+        sinCosto: seeCosts ? res.sinCosto : null,
       },
-      dias: listaDias,
-      vendedores: Object.keys(vend)
+      dias: daysList,
+      vendedores: Object.keys(seller)
         .map(function (q) {
-          return vend[q];
+          return seller[q];
         })
-        .sort(porTotal),
-      productos: { top: productos.slice(0, TOP), resto: resto, todos: productos },
+        .sort(byTotal),
+      productos: { top: products.slice(0, TOP), resto: rest, todos: products },
       clientes: Object.keys(cli)
         .map(function (q) {
           return cli[q];
         })
-        .sort(porTotal),
-      cartera: cartera,
-      bajo: { filas: bajo, total: bajoTotal, estimadas: bajoEstimadas },
-      cobros: cobros,
+        .sort(byTotal),
+      cartera: portfolio,
+      bajo: { filas: low, total: belowTotal, estimadas: lowEstimated },
+      cobros: collections,
     };
   }
 
   /** Lo que esta persona puede ver en los reportes. */
-  function permisos() {
+  function permissions() {
     var P = LP.permisos,
-      cobrosOn = !LP.pers || LP.pers.modulo("cobros");
+      collectionsOn = !LP.pers || LP.pers.modulo("cobros");
     return {
       entrar: P.puede("ver:reportes"),
       costos: P.puede("costos:ver"),
-      cartera: cobrosOn && P.puede("ver:pagos"),
-      cobros: cobrosOn && (P.puede("ver:pagos") || P.puede("cobro:registrar")),
+      cartera: collectionsOn && P.puede("ver:pagos"),
+      cobros: collectionsOn && (P.puede("ver:pagos") || P.puede("cobro:registrar")),
     };
   }
 
   /* ------------------------------------------------------------------ Filas para CSV (y para las tablas) */
-  function cajasTitulo() {
+  function boxesTitle() {
     return LP.voc("unidad", { plural: true, mayus: true });
   }
   function m(c) {
     return U.centavosATexto(c);
   }
-  function margenPct(importe, costo) {
-    return importe ? Math.round(((importe - costo) * 1000) / importe) / 10 : 0;
+  function marginPct(amount, cost) {
+    return amount ? Math.round(((amount - cost) * 1000) / amount) / 10 : 0;
   }
   var CSV = {
     dias: function (r) {
-      return [[LP.t("rep.dia"), LP.t("rep.tickets"), cajasTitulo(), LP.t("rep.total")]].concat(
+      return [[LP.t("rep.dia"), LP.t("rep.tickets"), boxesTitle(), LP.t("rep.total")]].concat(
         r.dias.map(function (x) {
           return [x.clave, x.tickets, x.cajas, m(x.total)];
         })
       );
     },
     vendedores: function (r) {
-      return [[LP.voc("vendedor", { mayus: true }), LP.t("rep.tickets"), cajasTitulo(), LP.t("rep.total")]].concat(
+      return [[LP.voc("vendedor", { mayus: true }), LP.t("rep.tickets"), boxesTitle(), LP.t("rep.total")]].concat(
         r.vendedores.map(function (x) {
           return [x.nombre, x.tickets, x.cajas, m(x.total)];
         })
       );
     },
     productos: function (r) {
-      var cab = [LP.t("rep.producto"), cajasTitulo(), LP.t("rep.importe")];
-      if (r.verCostos) cab.push(LP.t("rep.costo"), LP.t("rep.margen"), LP.t("rep.margenPct"));
-      return [cab].concat(
+      var header = [LP.t("rep.producto"), boxesTitle(), LP.t("rep.importe")];
+      if (r.verCostos) header.push(LP.t("rep.costo"), LP.t("rep.margen"), LP.t("rep.margenPct"));
+      return [header].concat(
         r.productos.todos.map(function (x) {
           var f = [x.nombre, x.cajas, m(x.importe)];
           if (r.verCostos)
             f.push(
               x.sinCosto ? "" : m(x.costo),
               x.sinCosto ? "" : m(x.importe - x.costo),
-              x.sinCosto ? "" : margenPct(x.importe, x.costo)
+              x.sinCosto ? "" : marginPct(x.importe, x.costo)
             );
           return f;
         })
       );
     },
     clientes: function (r) {
-      return [[LP.voc("cliente", { mayus: true }), LP.t("rep.tickets"), cajasTitulo(), LP.t("rep.total")]].concat(
+      return [[LP.voc("cliente", { mayus: true }), LP.t("rep.tickets"), boxesTitle(), LP.t("rep.total")]].concat(
         r.clientes.map(function (x) {
           return [x.nombre, x.tickets, x.cajas, m(x.total)];
         })
@@ -441,7 +440,7 @@ LP.reportes = (function () {
           LP.voc("vendedor", { mayus: true }),
           LP.voc("cliente", { mayus: true }),
           LP.t("rep.producto"),
-          cajasTitulo(),
+          boxesTitle(),
           LP.t("rep.lista"),
           LP.t("rep.usado"),
           LP.t("rep.dif"),
@@ -475,24 +474,24 @@ LP.reportes = (function () {
       );
     },
   };
-  function filasCSV(tipo, r) {
-    return CSV[tipo] ? CSV[tipo](r) : [];
+  function csvRows(type, r) {
+    return CSV[type] ? CSV[type](r) : [];
   }
-  function nombreCSV(tipo, r) {
-    var marca = LP.marca && LP.datos ? U.slug(LP.marca.nombreCorto(LP.datos.config())) : "routero";
+  function csvName(type, r) {
+    var brand = LP.marca && LP.datos ? U.slug(LP.marca.nombreCorto(LP.datos.config())) : "routero";
     return (
-      (marca || "routero") + "-" + U.slug(LP.t("rep.archivo")) + "-" + tipo + "-" + r.desde + "_" + r.hasta + ".csv"
+      (brand || "routero") + "-" + U.slug(LP.t("rep.archivo")) + "-" + type + "-" + r.desde + "_" + r.hasta + ".csv"
     );
   }
 
   return {
-    rango: rango,
-    tramo: tramo,
-    diasEntre: diasEntre,
-    calcular: calcular,
-    permisos: permisos,
-    filasCSV: filasCSV,
-    nombreCSV: nombreCSV,
+    rango: range,
+    tramo: segment,
+    diasEntre: daysBetween,
+    calcular: compute,
+    permisos: permissions,
+    filasCSV: csvRows,
+    nombreCSV: csvName,
     TOP: TOP,
   };
 })();
@@ -506,20 +505,20 @@ LP.reportes = (function () {
     ui = LP.ui,
     R = LP.reportes,
     esc = LP.util.esc;
-  var vacioVista = null; // empty-state card the current view asks for (set by the vista* builders, drawn by pintar)
-  var estado = { periodo: "hoy", desde: "", hasta: "", vista: "ventas" };
-  var ultimo = null; // último cálculo (para exportar lo que se ve)
+  var emptyView = null; // empty-state card the current view asks for (set by the vista* builders, drawn by pintar)
+  var state = { periodo: "hoy", desde: "", hasta: "", vista: "ventas" };
+  var last = null; // último cálculo (para exportar lo que se ve)
 
-  function dinero(c) {
+  function money(c) {
     return esc(U.dinero(c));
   }
   function num(n) {
     return esc(Number(n || 0).toLocaleString(LP.i18n.locale()));
   }
-  function cajasT() {
+  function boxesT() {
     return esc(LP.voc("unidad", { plural: true, mayus: true }));
   }
-  function region(id, etiqueta, tabla) {
+  function region(id, label, tabla) {
     return (
       '<div class="tabla-env rep-tabla" tabindex="0" role="region" aria-labelledby="' +
       id +
@@ -528,67 +527,67 @@ LP.reportes = (function () {
       "</div>"
     );
   }
-  function botonCSV(tipo) {
+  function csvButton(type) {
     return (
       '<button type="button" class="btn" data-csv="' +
-      tipo +
+      type +
       '">' +
       ui.IC.descargar +
       LP.t("rep.exportar") +
       "</button>"
     );
   }
-  function bloque(tipo, titulo, cuerpo, extra) {
+  function block(type, title, body, extra) {
     return (
       '<section class="tarjeta mt rep-bloque" data-bloque="' +
-      tipo +
+      type +
       '"><div class="fila-entre mb"><h2 class="rep-h2">' +
-      esc(titulo) +
+      esc(title) +
       "</h2>" +
-      botonCSV(tipo) +
+      csvButton(type) +
       "</div>" +
       (extra || "") +
-      cuerpo +
+      body +
       "</section>"
     );
   }
   function th(t, num) {
     return '<th scope="col"' + (num ? ' class="num"' : "") + ">" + t + "</th>";
   }
-  function tabla(id, caption, cabeceras, filas, pie) {
+  function table(id, caption, headers, rows, footer) {
     return region(
       id,
       caption,
       '<table class="tabla"><caption>' +
         esc(caption) +
         "</caption><thead><tr>" +
-        cabeceras.join("") +
+        headers.join("") +
         "</tr></thead><tbody>" +
-        filas.join("") +
+        rows.join("") +
         "</tbody>" +
-        (pie ? "<tfoot>" + pie + "</tfoot>" : "") +
+        (footer ? "<tfoot>" + footer + "</tfoot>" : "") +
         "</table>"
     );
   }
-  function filaTotales(nombre, x) {
+  function totalsRow(name, x) {
     return (
       '<tr><th scope="row">' +
-      esc(nombre) +
+      esc(name) +
       '</th><td class="num">' +
       num(x.tickets) +
       '</td><td class="num">' +
       num(x.cajas) +
       '</td><td class="num">' +
-      dinero(x.total) +
+      money(x.total) +
       "</td></tr>"
     );
   }
-  function tarjeta(etq, valor, det) {
+  function card(label, value, det) {
     return (
       '<div class="tarjeta indicador rep-indicador"><span class="etq">' +
-      esc(etq) +
+      esc(label) +
       '</span><span class="valor">' +
-      valor +
+      value +
       "</span>" +
       (det ? '<span class="det">' + esc(det) + "</span>" : "") +
       "</div>"
@@ -596,27 +595,27 @@ LP.reportes = (function () {
   }
 
   /* Gráfica de barras propia (SVG, sin librerías): una barra por día. */
-  function grafica(dias) {
-    if (dias.length < 2) return "";
+  function chart(days) {
+    if (days.length < 2) return "";
     var max = 0;
-    dias.forEach(function (d) {
+    days.forEach(function (d) {
       if (d.total > max) max = d.total;
     });
     if (!max) return "";
-    var ancho = 640,
-      alto = 140,
-      paso = ancho / dias.length,
-      barra = Math.max(2, paso * 0.7);
-    var rects = dias
+    var width = 640,
+      height = 140,
+      step = width / days.length,
+      bar = Math.max(2, step * 0.7);
+    var rects = days
       .map(function (d, i) {
-        var h = d.total ? Math.max(2, Math.round((d.total * (alto - 4)) / max)) : 0;
+        var h = d.total ? Math.max(2, Math.round((d.total * (height - 4)) / max)) : 0;
         return (
           '<rect x="' +
-          (i * paso + (paso - barra) / 2).toFixed(1) +
+          (i * step + (step - bar) / 2).toFixed(1) +
           '" y="' +
-          (alto - h) +
+          (height - h) +
           '" width="' +
-          barra.toFixed(1) +
+          bar.toFixed(1) +
           '" height="' +
           h +
           '"><title>' +
@@ -627,94 +626,94 @@ LP.reportes = (function () {
       .join("");
     return (
       '<svg class="rep-grafica" viewBox="0 0 ' +
-      ancho +
+      width +
       " " +
-      alto +
+      height +
       '" preserveAspectRatio="none" role="img" aria-label="' +
-      esc(LP.t("rep.grafica", { n: dias.length, max: U.dinero(max) })) +
+      esc(LP.t("rep.grafica", { n: days.length, max: U.dinero(max) })) +
       '">' +
       rects +
       "</svg>"
     );
   }
 
-  function vistaVentas(r) {
+  function salesView(r) {
     var s = r.resumen,
       h =
         '<div class="rejilla r4 mt rep-cifras">' +
-        tarjeta(LP.t("rep.total"), dinero(s.total)) +
-        tarjeta(LP.t("rep.tickets"), num(s.tickets)) +
-        tarjeta(LP.voc("unidad", { plural: true, mayus: true }), num(s.cajas)) +
-        tarjeta(LP.t("rep.promedio"), dinero(s.promedio));
+        card(LP.t("rep.total"), money(s.total)) +
+        card(LP.t("rep.tickets"), num(s.tickets)) +
+        card(LP.voc("unidad", { plural: true, mayus: true }), num(s.cajas)) +
+        card(LP.t("rep.promedio"), money(s.promedio));
     if (r.verCostos)
       h +=
         '<div class="tarjeta indicador rep-indicador"><span class="etq">' +
         esc(LP.t("rep.margen")) +
         '</span><span class="valor" data-margen>' +
-        dinero(s.margen) +
+        money(s.margen) +
         '</span><span class="det">' +
         esc(LP.t("rep.costo") + ": " + U.dinero(s.costo)) +
         "</span></div>";
     h += "</div>";
     if (!s.tickets) {
-      vacioVista = { icono: "grafica", titulo: LP.t("rep.sinDatos"), texto: LP.t("rep.sinDatosSub") };
+      emptyView = { icono: "grafica", titulo: LP.t("rep.sinDatos"), texto: LP.t("rep.sinDatosSub") };
       return h;
     }
     // por día
-    h += bloque(
+    h += block(
       "dias",
       LP.t("rep.porDia"),
-      grafica(r.dias) +
-        tabla(
+      chart(r.dias) +
+        table(
           "rep-c-dias",
           LP.t("rep.porDia"),
-          [th(LP.t("rep.dia")), th(LP.t("rep.tickets"), 1), th(cajasT(), 1), th(LP.t("rep.total"), 1)],
+          [th(LP.t("rep.dia")), th(LP.t("rep.tickets"), 1), th(boxesT(), 1), th(LP.t("rep.total"), 1)],
           r.dias.map(function (d) {
-            return filaTotales(U.fechaLarga(d.clave), d);
+            return totalsRow(U.fechaLarga(d.clave), d);
           }),
-          filaTotales(LP.t("rep.total"), s)
+          totalsRow(LP.t("rep.total"), s)
         )
     );
     // por vendedor
     var tv = LP.t("rep.porX", { x: LP.voc("vendedor") });
-    h += bloque(
+    h += block(
       "vendedores",
       tv,
-      tabla(
+      table(
         "rep-c-vend",
         tv,
         [
           th(esc(LP.voc("vendedor", { mayus: true }))),
           th(LP.t("rep.tickets"), 1),
-          th(cajasT(), 1),
+          th(boxesT(), 1),
           th(LP.t("rep.total"), 1),
         ],
         r.vendedores.map(function (x) {
-          return filaTotales(x.nombre, x);
+          return totalsRow(x.nombre, x);
         })
       )
     );
     // por producto
-    var cabP = [th(LP.t("rep.producto")), th(cajasT(), 1), th(LP.t("rep.importe"), 1)];
-    if (r.verCostos) cabP.push(th(LP.t("rep.costo"), 1), th(LP.t("rep.margen"), 1), th(LP.t("rep.margenPct"), 1));
-    function filaP(nombre, x) {
+    var headerP = [th(LP.t("rep.producto")), th(boxesT(), 1), th(LP.t("rep.importe"), 1)];
+    if (r.verCostos) headerP.push(th(LP.t("rep.costo"), 1), th(LP.t("rep.margen"), 1), th(LP.t("rep.margenPct"), 1));
+    function rowP(name, x) {
       var f =
         '<tr><th scope="row">' +
-        esc(nombre) +
+        esc(name) +
         '</th><td class="num">' +
         num(x.cajas) +
         '</td><td class="num">' +
-        dinero(x.importe) +
+        money(x.importe) +
         "</td>";
       if (r.verCostos)
         f +=
           x.sinCosto && !x.costo
             ? '<td class="num">—</td><td class="num">—</td><td class="num">—</td>'
             : '<td class="num">' +
-              dinero(x.costo) +
+              money(x.costo) +
               (x.sinCosto ? " *" : "") +
               '</td><td class="num">' +
-              dinero(x.importe - x.costo) +
+              money(x.importe - x.costo) +
               '</td><td class="num">' +
               esc(
                 (x.importe ? Math.round(((x.importe - x.costo) * 1000) / x.importe) / 10 : 0).toLocaleString(
@@ -724,121 +723,121 @@ LP.reportes = (function () {
               " %</td>";
       return f + "</tr>";
     }
-    var filasP = r.productos.top.map(function (x) {
-      return filaP(x.nombre, x);
+    var rowsP = r.productos.top.map(function (x) {
+      return rowP(x.nombre, x);
     });
-    if (r.productos.resto) filasP.push(filaP(LP.t("rep.resto", { n: r.productos.resto.n }), r.productos.resto));
-    var notaP =
+    if (r.productos.resto) rowsP.push(rowP(LP.t("rep.resto", { n: r.productos.resto.n }), r.productos.resto));
+    var noteP =
       '<p class="sub mb">' +
       esc(LP.t("rep.notaProd", { n: R.TOP })) +
       (r.verCostos ? " " + esc(LP.t("rep.notaCosto")) : "") +
       "</p>";
-    h += bloque("productos", LP.t("rep.porProd"), tabla("rep-c-prod", LP.t("rep.porProd"), cabP, filasP), notaP);
+    h += block("productos", LP.t("rep.porProd"), table("rep-c-prod", LP.t("rep.porProd"), headerP, rowsP), noteP);
     // por cliente
     var tc = LP.t("rep.porX", { x: LP.voc("cliente") });
-    h += bloque(
+    h += block(
       "clientes",
       tc,
-      tabla(
+      table(
         "rep-c-cli",
         tc,
         [
           th(esc(LP.voc("cliente", { mayus: true }))),
           th(LP.t("rep.tickets"), 1),
-          th(cajasT(), 1),
+          th(boxesT(), 1),
           th(LP.t("rep.total"), 1),
         ],
         r.clientes.map(function (x) {
-          return filaTotales(x.nombre, x);
+          return totalsRow(x.nombre, x);
         })
       )
     );
     return h;
   }
 
-  function vistaCartera(r) {
+  function portfolioView(r) {
     var c = r.cartera,
       T = ["rep.t0", "rep.t1", "rep.t2", "rep.t3"];
     var h =
       '<div class="rejilla r4 mt rep-cifras">' +
       T.map(function (k, i) {
-        return tarjeta(LP.t(k), dinero(c.tramos[i]));
+        return card(LP.t(k), money(c.tramos[i]));
       }).join("") +
       "</div>";
     if (!c.clientes.length) {
-      vacioVista = { icono: "grafica", titulo: LP.t("rep.sinCartera"), texto: LP.t("rep.carteraSub") };
+      emptyView = { icono: "grafica", titulo: LP.t("rep.sinCartera"), texto: LP.t("rep.carteraSub") };
       return h;
     }
-    var cab = [th(esc(LP.voc("cliente", { mayus: true })))].concat(
+    var header = [th(esc(LP.voc("cliente", { mayus: true })))].concat(
       T.map(function (k) {
         return th(LP.t(k), 1);
       }),
       [th(LP.t("rep.saldo"), 1), th(LP.t("rep.diasMax"), 1)]
     );
-    var filas = c.clientes.map(function (x) {
+    var rows = c.clientes.map(function (x) {
       return (
         '<tr><th scope="row">' +
         esc(x.nombre) +
         "</th>" +
         x.tramos
           .map(function (v) {
-            return '<td class="num">' + (v ? dinero(v) : "—") + "</td>";
+            return '<td class="num">' + (v ? money(v) : "—") + "</td>";
           })
           .join("") +
         '<td class="num"><b>' +
-        dinero(x.total) +
+        money(x.total) +
         '</b></td><td class="num">' +
         num(x.dias) +
         "</td></tr>"
       );
     });
-    var pie =
+    var footer =
       '<tr><th scope="row">' +
       esc(LP.t("rep.total")) +
       "</th>" +
       c.tramos
         .map(function (v) {
-          return '<td class="num">' + dinero(v) + "</td>";
+          return '<td class="num">' + money(v) + "</td>";
         })
         .join("") +
       '<td class="num"><b>' +
-      dinero(c.total) +
+      money(c.total) +
       "</b></td><td></td></tr>";
     return (
       h +
-      bloque(
+      block(
         "cartera",
         LP.t("rep.cartera"),
-        tabla("rep-c-cartera", LP.t("rep.cartera"), cab, filas, pie),
+        table("rep-c-cartera", LP.t("rep.cartera"), header, rows, footer),
         '<p class="sub mb">' + esc(LP.t("rep.carteraSub")) + "</p>"
       )
     );
   }
 
-  function vistaBajo(r) {
+  function lowView(r) {
     var b = r.bajo;
     var h =
       '<div class="rejilla r4 mt rep-cifras">' +
-      tarjeta(LP.t("rep.lineas"), num(b.filas.length)) +
-      tarjeta(LP.t("rep.dif"), dinero(b.total)) +
+      card(LP.t("rep.lineas"), num(b.filas.length)) +
+      card(LP.t("rep.dif"), money(b.total)) +
       "</div>";
     if (!b.filas.length) {
-      vacioVista = { icono: "grafica", titulo: LP.t("rep.sinBajo"), texto: LP.t("rep.bajoSub") };
+      emptyView = { icono: "grafica", titulo: LP.t("rep.sinBajo"), texto: LP.t("rep.bajoSub") };
       return h;
     }
-    var cab = [
+    var header = [
       th(LP.t("rep.ticket")),
       th(LP.t("rep.fecha")),
       th(esc(LP.voc("vendedor", { mayus: true }))),
       th(esc(LP.voc("cliente", { mayus: true }))),
       th(LP.t("rep.producto")),
-      th(cajasT(), 1),
+      th(boxesT(), 1),
       th(LP.t("rep.lista"), 1),
       th(LP.t("rep.usado"), 1),
       th(LP.t("rep.dif"), 1),
       th(LP.t("rep.origen")),
     ];
-    var filas = b.filas.map(function (x) {
+    var rows = b.filas.map(function (x) {
       return (
         '<tr><th scope="row"><a href="#/ventas/' +
         encodeURIComponent(x.ventaId) +
@@ -855,12 +854,12 @@ LP.reportes = (function () {
         '</td><td class="num">' +
         num(x.cajas) +
         '</td><td class="num">' +
-        dinero(x.lista) +
+        money(x.lista) +
         (x.estimada ? " *" : "") +
         '</td><td class="num">' +
-        dinero(x.precio) +
+        money(x.precio) +
         '</td><td class="num"><b>' +
-        dinero(x.diferencia) +
+        money(x.diferencia) +
         "</b></td><td>" +
         esc(LP.t(x.origen === "sin_lista" ? "psl.rep" : x.origen === "especial" ? "rep.especial" : "rep.manual")) +
         "</td></tr>"
@@ -868,56 +867,56 @@ LP.reportes = (function () {
     });
     return (
       h +
-      bloque(
+      block(
         "bajo",
         LP.t("rep.bajo"),
-        tabla("rep-c-bajo", LP.t("rep.bajo"), cab, filas),
+        table("rep-c-bajo", LP.t("rep.bajo"), header, rows),
         '<p class="sub mb">' + esc(LP.t("rep.bajoSub")) + (b.estimadas ? " " + esc(LP.t("rep.estimada")) : "") + "</p>"
       )
     );
   }
 
-  function vistaCobros(r) {
+  function collectionsView(r) {
     var c = r.cobros;
     var h =
       '<div class="rejilla r4 mt rep-cifras">' +
-      tarjeta(LP.t("rep.cobrosN"), num(c.n)) +
-      tarjeta(LP.t("rep.total"), dinero(c.total)) +
+      card(LP.t("rep.cobrosN"), num(c.n)) +
+      card(LP.t("rep.total"), money(c.total)) +
       "</div>";
     if (!c.metodos.length) {
-      vacioVista = { icono: "grafica", titulo: LP.t("rep.sinCobros"), texto: LP.t("rep.cobrosSub") };
+      emptyView = { icono: "grafica", titulo: LP.t("rep.sinCobros"), texto: LP.t("rep.cobrosSub") };
       return h;
     }
-    var filas = c.metodos.map(function (x) {
+    var rows = c.metodos.map(function (x) {
       return (
         '<tr><th scope="row">' +
         esc(LP.t.val(x.metodo)) +
         '</th><td class="num">' +
         num(x.n) +
         '</td><td class="num">' +
-        dinero(x.total) +
+        money(x.total) +
         "</td></tr>"
       );
     });
-    var pie =
+    var footer =
       '<tr><th scope="row">' +
       esc(LP.t("rep.total")) +
       '</th><td class="num">' +
       num(c.n) +
       '</td><td class="num">' +
-      dinero(c.total) +
+      money(c.total) +
       "</td></tr>";
     return (
       h +
-      bloque(
+      block(
         "cobros",
         LP.t("rep.cobros"),
-        tabla(
+        table(
           "rep-c-cobros",
           LP.t("rep.cobros"),
           [th(LP.t("rep.metodo")), th(LP.t("rep.cobrosN"), 1), th(LP.t("rep.total"), 1)],
-          filas,
-          pie
+          rows,
+          footer
         ),
         '<p class="sub mb">' + esc(LP.t("rep.cobrosSub")) + "</p>"
       )
@@ -927,18 +926,18 @@ LP.reportes = (function () {
   function render(el) {
     var p = R.permisos();
     ui.encabezado(LP.t("rep.titulo"), LP.t("rep.sub"), '<a class="btn" href="#/inicio">' + LP.t("app.1") + "</a>");
-    var vistas = [
+    var views = [
       ["ventas", LP.t("rep.v.ventas")],
       ["bajo", LP.t("rep.v.bajo")],
     ];
-    if (p.cartera) vistas.splice(1, 0, ["cartera", LP.t("rep.v.cartera")]);
-    if (p.cobros) vistas.push(["cobros", LP.t("rep.v.cobros")]);
+    if (p.cartera) views.splice(1, 0, ["cartera", LP.t("rep.v.cartera")]);
+    if (p.cobros) views.push(["cobros", LP.t("rep.v.cobros")]);
     if (
-      !vistas.some(function (v) {
-        return v[0] === estado.vista;
+      !views.some(function (v) {
+        return v[0] === state.vista;
       })
     )
-      estado.vista = "ventas";
+      state.vista = "ventas";
     var PER = [
       ["hoy", "rep.hoy"],
       ["semana", "rep.semana"],
@@ -953,37 +952,37 @@ LP.reportes = (function () {
       '</label><select id="rep-periodo">' +
       PER.map(function (x) {
         return (
-          '<option value="' + x[0] + '"' + (x[0] === estado.periodo ? " selected" : "") + ">" + LP.t(x[1]) + "</option>"
+          '<option value="' + x[0] + '"' + (x[0] === state.periodo ? " selected" : "") + ">" + LP.t(x[1]) + "</option>"
         );
       }).join("") +
       "</select></div>" +
       '<div class="campo rep-rango' +
-      (estado.periodo === "rango" ? "" : " oculto") +
+      (state.periodo === "rango" ? "" : " oculto") +
       '"><label for="rep-desde">' +
       LP.t("rep.desde") +
       '</label><input type="date" id="rep-desde" value="' +
-      esc(estado.desde) +
+      esc(state.desde) +
       '"></div>' +
       '<div class="campo rep-rango' +
-      (estado.periodo === "rango" ? "" : " oculto") +
+      (state.periodo === "rango" ? "" : " oculto") +
       '"><label for="rep-hasta">' +
       LP.t("rep.hasta") +
       '</label><input type="date" id="rep-hasta" value="' +
-      esc(estado.hasta) +
+      esc(state.hasta) +
       '"></div>' +
       "</div>" +
       '<div class="segmentado rep-vistas mt-s" role="group" aria-label="' +
       esc(LP.t("rep.vista")) +
       '">' +
-      vistas
+      views
         .map(function (v) {
           return (
             '<button type="button" data-vista="' +
             v[0] +
             '" aria-pressed="' +
-            (v[0] === estado.vista) +
+            (v[0] === state.vista) +
             '"' +
-            (v[0] === estado.vista ? ' class="activo"' : "") +
+            (v[0] === state.vista ? ' class="activo"' : "") +
             ">" +
             esc(v[1]) +
             "</button>"
@@ -993,81 +992,81 @@ LP.reportes = (function () {
       '</div><p class="sub mt-s" id="rep-info" role="status" aria-live="polite"></p></div><div id="rep-historial" class="mt"></div><div id="rep-cuerpo"></div>';
 
     var info = el.querySelector("#rep-info"),
-      cuerpo = el.querySelector("#rep-cuerpo"),
+      body = el.querySelector("#rep-cuerpo"),
       hist = el.querySelector("#rep-historial");
-    function pintar() {
-      var rg = R.rango(estado.periodo, U.hoy(), estado.desde, estado.hasta);
+    function paint() {
+      var rg = R.rango(state.periodo, U.hoy(), state.desde, state.hasta);
       if (!rg) {
-        ultimo = null;
-        cuerpo.innerHTML = "";
+        last = null;
+        body.innerHTML = "";
         info.textContent = LP.t("rep.rangoMal");
         return;
       }
       // a period that starts before the history this device has: say so (with the button to load it) instead of showing less silently
       hist.innerHTML = LP.syncEntidad && LP.syncEntidad.avisoHistorial ? LP.syncEntidad.avisoHistorial(rg.desde) : "";
       var t0 = Date.now();
-      var r = (ultimo = R.calcular({ desde: rg.desde, hasta: rg.hasta }));
-      var partes = [LP.t("rep.rangoTxt", { desde: U.fechaCorta(r.desde), hasta: U.fechaCorta(r.hasta) })];
-      if (r.restringido) partes.push(LP.t(r.alcance === "propias_dia" ? "rep.alcanceDia" : "rep.alcancePropias"));
-      if (LP.datos.hayDemo()) partes.push(LP.t("rep.demo"));
-      partes.push(LP.t("rep.local"));
-      info.textContent = partes.join(" · ");
-      var v = estado.vista;
-      vacioVista = null;
-      cuerpo.innerHTML =
+      var r = (last = R.calcular({ desde: rg.desde, hasta: rg.hasta }));
+      var parts = [LP.t("rep.rangoTxt", { desde: U.fechaCorta(r.desde), hasta: U.fechaCorta(r.hasta) })];
+      if (r.restringido) parts.push(LP.t(r.alcance === "propias_dia" ? "rep.alcanceDia" : "rep.alcancePropias"));
+      if (LP.datos.hayDemo()) parts.push(LP.t("rep.demo"));
+      parts.push(LP.t("rep.local"));
+      info.textContent = parts.join(" · ");
+      var v = state.vista;
+      emptyView = null;
+      body.innerHTML =
         v === "cartera" && r.cartera
-          ? vistaCartera(r)
+          ? portfolioView(r)
           : v === "bajo"
-            ? vistaBajo(r)
+            ? lowView(r)
             : v === "cobros" && r.cobros
-              ? vistaCobros(r)
-              : vistaVentas(r);
-      if (vacioVista) {
-        var tarjetaVacia = document.createElement("div");
-        tarjetaVacia.className = "tarjeta mt";
-        tarjetaVacia.append(LP.comun.vacio(vacioVista));
-        cuerpo.append(tarjetaVacia);
+              ? collectionsView(r)
+              : salesView(r);
+      if (emptyView) {
+        var emptyCard = document.createElement("div");
+        emptyCard.className = "tarjeta mt";
+        emptyCard.append(LP.comun.vacio(emptyView));
+        body.append(emptyCard);
       }
-      cuerpo.setAttribute("data-ms", String(Date.now() - t0));
+      body.setAttribute("data-ms", String(Date.now() - t0));
     }
     el.querySelector("#rep-periodo").onchange = function (ev) {
-      estado.periodo = ev.target.value;
-      if (estado.periodo === "rango" && !estado.desde) {
-        var mes = R.rango("mes");
-        estado.desde = mes.desde;
-        estado.hasta = mes.hasta;
-        el.querySelector("#rep-desde").value = estado.desde;
-        el.querySelector("#rep-hasta").value = estado.hasta;
+      state.periodo = ev.target.value;
+      if (state.periodo === "rango" && !state.desde) {
+        var month = R.rango("mes");
+        state.desde = month.desde;
+        state.hasta = month.hasta;
+        el.querySelector("#rep-desde").value = state.desde;
+        el.querySelector("#rep-hasta").value = state.hasta;
       }
       el.querySelectorAll(".rep-rango").forEach(function (c) {
-        c.classList.toggle("oculto", estado.periodo !== "rango");
+        c.classList.toggle("oculto", state.periodo !== "rango");
       });
-      pintar();
+      paint();
     };
     ["desde", "hasta"].forEach(function (k) {
       el.querySelector("#rep-" + k).addEventListener("change", function (ev) {
-        estado[k] = ev.target.value;
-        pintar();
+        state[k] = ev.target.value;
+        paint();
       });
     });
     ui.al(el, "click", "[data-vista]", function (b) {
-      estado.vista = b.getAttribute("data-vista");
+      state.vista = b.getAttribute("data-vista");
       el.querySelectorAll("[data-vista]").forEach(function (x) {
         var on = x === b;
         x.setAttribute("aria-pressed", String(on));
         x.classList.toggle("activo", on);
       });
-      pintar();
+      paint();
     });
     ui.al(el, "click", "[data-csv]", function (b) {
-      if (!ultimo) return;
-      var tipo = b.getAttribute("data-csv"),
-        nombre = R.nombreCSV(tipo, ultimo);
-      if (U.descargar(nombre, U.escribirCSV(R.filasCSV(tipo, ultimo)), "text/csv;charset=utf-8"))
-        ui.toast(LP.t("rep.exportado", { archivo: nombre }));
+      if (!last) return;
+      var type = b.getAttribute("data-csv"),
+        name = R.nombreCSV(type, last);
+      if (U.descargar(name, U.escribirCSV(R.filasCSV(type, last)), "text/csv;charset=utf-8"))
+        ui.toast(LP.t("rep.exportado", { archivo: name }));
       else ui.toast(LP.t("cfg.43"), { tipo: "peligro", titulo: LP.t("rep.exportar") });
     });
-    pintar();
+    paint();
   }
 
   LP.pantallas.reportes = { menu: "ventas", render: render };

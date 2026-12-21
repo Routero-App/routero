@@ -1,8 +1,8 @@
 "use strict";
 var fs = require("fs"),
   path = require("path");
-var raiz = path.join(__dirname, "..");
-function pendientes(c) {
+var root = path.join(__dirname, "..");
+function pendingOnes(c) {
   var r = [];
   ["operador", "correoPrivacidad", "estadoOperador", "fechaVigencia"].forEach(function (k) {
     if (!c[k] || /PENDIENTE/.test(c[k])) r.push(k);
@@ -23,10 +23,10 @@ function pendientes(c) {
   return r;
 }
 function verificar() {
-  var c = JSON.parse(fs.readFileSync(path.join(raiz, "legal/config.json"), "utf8")),
-    r = pendientes(c);
-  var inventario = JSON.parse(fs.readFileSync(path.join(raiz, "auditoria/imagenes.json"), "utf8"));
-  inventario.imagenes
+  var c = JSON.parse(fs.readFileSync(path.join(root, "legal/config.json"), "utf8")),
+    r = pendingOnes(c);
+  var inventory = JSON.parse(fs.readFileSync(path.join(root, "auditoria/imagenes.json"), "utf8"));
+  inventory.imagenes
     .filter(function (i) {
       return i.archivo.indexOf("datos-empresas/") !== 0;
     })
@@ -34,16 +34,16 @@ function verificar() {
       if (!i.licenciaComercialVerificada || !String(i.pruebaLicencia || "").trim())
         r.push("prueba de derechos: " + i.archivo);
     });
-  var archivos = ["terminos", "privacidad", "cookies", "reembolsos"];
+  var files = ["terminos", "privacidad", "cookies", "reembolsos"];
   // the pages are generated from TypeScript (not in git): check what the generator produces, not a file that may be stale or absent
-  var generadas = require("./generar-legales.js").calcular().archivos;
-  archivos.forEach(function (k) {
-    if (/PENDIENTE|BORRADOR|borrador/i.test(generadas["public/legal/" + k + ".html"])) r.push("finalizar " + k);
+  var generated = require("./generar-legales.js").calcular().archivos;
+  files.forEach(function (k) {
+    if (/PENDIENTE|BORRADOR|borrador/i.test(generated["public/legal/" + k + ".html"])) r.push("finalizar " + k);
   });
   if (r.length) throw new Error("Lanzamiento comercial bloqueado: " + r.join(", "));
 }
 // exported before running: generar-legales.js (used by verificar) requires this module back for pendientes()
-module.exports = { pendientes: pendientes, verificar: verificar };
+module.exports = { pendientes: pendingOnes, verificar: verificar };
 if (require.main === module) {
   try {
     verificar();

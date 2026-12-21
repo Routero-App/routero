@@ -21,11 +21,11 @@ function prueba(n, f) {
   console.log("✓ " + n);
 }
 
-var modulos = {};
-var datos = { ventas: [], pagos: [], variantes: {}, demo: false };
-function pagado(id) {
+var modules = {};
+var data = { ventas: [], pagos: [], variantes: {}, demo: false };
+function paid(id) {
   var s = 0;
-  datos.pagos.forEach(function (p) {
+  data.pagos.forEach(function (p) {
     if (!p.anulado)
       p.aplicaciones.forEach(function (a) {
         if (a.ventaId === id) s += a.monto;
@@ -33,7 +33,7 @@ function pagado(id) {
   });
   return s;
 }
-var cachePagado = null;
+var paidCache = null;
 var ctx = {
   console: console,
   setTimeout: setTimeout,
@@ -45,7 +45,7 @@ var ctx = {
     ui: { IC: {}, al: function () {} },
     pers: {
       modulo: function (k) {
-        return modulos[k] !== false;
+        return modules[k] !== false;
       },
     },
     voc: function (k, o) {
@@ -58,29 +58,29 @@ var ctx = {
     },
     datos: {
       ventas: function () {
-        return datos.ventas;
+        return data.ventas;
       },
       pagos: function () {
-        return datos.pagos;
+        return data.pagos;
       },
       variante: function (id) {
-        return datos.variantes[id] ? { producto: {}, variante: datos.variantes[id] } : null;
+        return data.variantes[id] ? { producto: {}, variante: data.variantes[id] } : null;
       },
       saldoVenta: function (v) {
         if (!v || v.tipo !== "venta" || v.estado === "anulada") return 0;
-        if (!cachePagado) {
-          cachePagado = {};
-          datos.pagos.forEach(function (p) {
+        if (!paidCache) {
+          paidCache = {};
+          data.pagos.forEach(function (p) {
             if (!p.anulado)
               p.aplicaciones.forEach(function (a) {
-                cachePagado[a.ventaId] = (cachePagado[a.ventaId] || 0) + a.monto;
+                paidCache[a.ventaId] = (paidCache[a.ventaId] || 0) + a.monto;
               });
           });
         }
-        return v.total - (cachePagado[v.id] || 0);
+        return v.total - (paidCache[v.id] || 0);
       },
       hayDemo: function () {
-        return datos.demo;
+        return data.demo;
       },
       config: function () {
         return {};
@@ -99,17 +99,17 @@ var LP = ctx.LP,
   P = LP.permisos,
   U = LP.util;
 function nuevoCaso() {
-  datos.ventas = [];
-  datos.pagos = [];
-  cachePagado = null;
+  data.ventas = [];
+  data.pagos = [];
+  paidCache = null;
 }
 
 var HOY = "2026-11-23"; // lunes
 var nv = 0;
 /** Venta a mediodía local del día dado (o en la hora ISO exacta). lineas: [[varianteId, cajas, precio, precioLista?]] */
-function venta(dia, o) {
+function sale(day, o) {
   o = o || {};
-  var lineas = (o.lineas || [["V1", 1, 1000]]).map(function (l) {
+  var lines = (o.lineas || [["V1", 1, 1000]]).map(function (l) {
     var x = { varianteId: l[0], descripcion: "Prod " + l[0], cajas: l[1], precio: l[2] };
     if (l[3] !== undefined) x.precioLista = l[3];
     if (l[4]) x.origenPrecio = l[4];
@@ -118,7 +118,7 @@ function venta(dia, o) {
   var total =
     o.total !== undefined
       ? o.total
-      : lineas.reduce(function (s, l) {
+      : lines.reduce(function (s, l) {
           return s + l.cajas * l.precio;
         }, 0);
   var v = {
@@ -126,31 +126,31 @@ function venta(dia, o) {
     ticket: 1000 + nv,
     tipo: o.tipo || "venta",
     estado: o.estado || "abierta",
-    fecha: o.iso || new Date(dia + "T12:00:00").toISOString(),
+    fecha: o.iso || new Date(day + "T12:00:00").toISOString(),
     clienteId: o.cli || "C1",
     cliente: { nombre: o.cliNombre || "Cliente " + (o.cli || "C1") },
     vendedor: o.vend === undefined ? "Ana" : o.vend,
     creadaPor: o.por || "u-ana",
-    lineas: lineas,
+    lineas: lines,
     total: total,
   };
   if (o.demo) v.demo = true;
-  datos.ventas.push(v);
-  cachePagado = null;
+  data.ventas.push(v);
+  paidCache = null;
   return v;
 }
-function pago(dia, monto, metodo, apps, o) {
+function payment(day, amount, method, apps, o) {
   o = o || {};
   var p = {
     id: "PG-" + ++nv,
-    fecha: o.iso || new Date(dia + "T15:00:00").toISOString(),
-    monto: monto,
-    metodo: metodo,
+    fecha: o.iso || new Date(day + "T15:00:00").toISOString(),
+    monto: amount,
+    metodo: method,
     aplicaciones: apps || [],
     anulado: !!o.anulado,
   };
-  datos.pagos.push(p);
-  cachePagado = null;
+  data.pagos.push(p);
+  paidCache = null;
   return p;
 }
 
@@ -188,13 +188,13 @@ prueba("Tramos de antigüedad en los bordes: 7→0–7, 8→8–30, 30→8–30,
   });
   nuevoCaso();
   [7, 8, 30, 31, 60, 61].forEach(function (d, i) {
-    venta(U.sumarDias(HOY, -d), { cli: "C" + i, total: 100 * (i + 1) });
+    sale(U.sumarDias(HOY, -d), { cli: "C" + i, total: 100 * (i + 1) });
   });
   // una con el saldo pagado, una anulada y una cotización: fuera de la cartera
-  var pagada = venta(U.sumarDias(HOY, -90), { cli: "CP", total: 5000 });
-  pago(HOY, 5000, "Efectivo", [{ ventaId: pagada.id, monto: 5000 }]);
-  venta(U.sumarDias(HOY, -90), { cli: "CX", total: 7000, estado: "anulada" });
-  venta(U.sumarDias(HOY, -90), { cli: "CQ", total: 9000, tipo: "cotizacion" });
+  var pagada = sale(U.sumarDias(HOY, -90), { cli: "CP", total: 5000 });
+  payment(HOY, 5000, "Efectivo", [{ ventaId: pagada.id, monto: 5000 }]);
+  sale(U.sumarDias(HOY, -90), { cli: "CX", total: 7000, estado: "anulada" });
+  sale(U.sumarDias(HOY, -90), { cli: "CQ", total: 9000, tipo: "cotizacion" });
   var r = R.calcular({ hoy: HOY, desde: HOY, hasta: HOY, verCartera: true });
   eq(Array.from(r.cartera.tramos), [100, 200 + 300, 400 + 500, 600]);
   assert.strictEqual(r.cartera.total, 2100);
@@ -210,7 +210,7 @@ prueba("Tramos de antigüedad en los bordes: 7→0–7, 8→8–30, 30→8–30,
     })
   );
   // un abono parcial deja solo el resto en su tramo
-  pago(HOY, 50, "Zelle", [{ ventaId: datos.ventas[0].id, monto: 50 }]);
+  payment(HOY, 50, "Zelle", [{ ventaId: data.ventas[0].id, monto: 50 }]);
   assert.strictEqual(R.calcular({ hoy: HOY, verCartera: true }).cartera.tramos[0], 50);
 });
 
@@ -218,10 +218,10 @@ prueba(
   "Zona horaria local: 03:30 y 04:59 UTC del 10 nov cuentan el 9 nov (Nueva York); 05:00 UTC ya es el 10",
   function () {
     nuevoCaso();
-    venta(null, { iso: "2026-11-10T03:30:00.000Z", total: 100 });
-    venta(null, { iso: "2026-11-10T04:59:00.000Z", total: 200 });
-    venta(null, { iso: "2026-11-10T05:00:00.000Z", total: 400 });
-    pago(null, 70, "Efectivo", [], { iso: "2026-11-10T04:00:00.000Z" });
+    sale(null, { iso: "2026-11-10T03:30:00.000Z", total: 100 });
+    sale(null, { iso: "2026-11-10T04:59:00.000Z", total: 200 });
+    sale(null, { iso: "2026-11-10T05:00:00.000Z", total: 400 });
+    payment(null, 70, "Efectivo", [], { iso: "2026-11-10T04:00:00.000Z" });
     var d9 = R.calcular({ hoy: HOY, desde: "2026-11-09", hasta: "2026-11-09", verCobros: true }),
       d10 = R.calcular({ hoy: HOY, desde: "2026-11-10", hasta: "2026-11-10", verCobros: true });
     assert.strictEqual(d9.resumen.total, 300);
@@ -239,9 +239,9 @@ prueba(
   "Totales por día, vendedor, producto (top 10 y resto) y cliente; anuladas y cotizaciones fuera; días sin ventas en la gráfica",
   function () {
     nuevoCaso();
-    datos.variantes = {};
-    for (var i = 1; i <= 12; i++) datos.variantes["P" + i] = { precio: 1000, costo: i === 12 ? null : 600 };
-    venta("2026-11-20", {
+    data.variantes = {};
+    for (var i = 1; i <= 12; i++) data.variantes["P" + i] = { precio: 1000, costo: i === 12 ? null : 600 };
+    sale("2026-11-20", {
       vend: "Ana",
       cli: "C1",
       lineas: [
@@ -249,8 +249,8 @@ prueba(
         ["P2", 2, 1000],
       ],
     });
-    venta("2026-11-20", { vend: "Beto", cli: "C2", lineas: [["P1", 5, 1000]] });
-    venta("2026-11-22", {
+    sale("2026-11-20", { vend: "Beto", cli: "C2", lineas: [["P1", 5, 1000]] });
+    sale("2026-11-22", {
       vend: "Ana",
       cli: "C2",
       lineas: [
@@ -266,9 +266,9 @@ prueba(
         ["P12", 1, 800],
       ],
     });
-    venta("2026-11-21", { vend: "Ana", estado: "anulada", lineas: [["P1", 99, 1000]] });
-    venta("2026-11-21", { vend: "Ana", tipo: "cotizacion", lineas: [["P1", 99, 1000]] });
-    venta("2026-11-19", { vend: "Ana", lineas: [["P1", 99, 1000]] }); // fuera del periodo
+    sale("2026-11-21", { vend: "Ana", estado: "anulada", lineas: [["P1", 99, 1000]] });
+    sale("2026-11-21", { vend: "Ana", tipo: "cotizacion", lineas: [["P1", 99, 1000]] });
+    sale("2026-11-19", { vend: "Ana", lineas: [["P1", 99, 1000]] }); // fuera del periodo
     var r = R.calcular({ hoy: HOY, desde: "2026-11-20", hasta: "2026-11-22", verCostos: true });
     assert.strictEqual(r.resumen.tickets, 3);
     assert.strictEqual(r.resumen.cajas, 27);
@@ -321,8 +321,8 @@ prueba(
   "Bajo precio de lista: precio guardado vs. usado, respaldo del catálogo (marcado), origen y diferencia",
   function () {
     nuevoCaso();
-    datos.variantes = { A: { precio: 1000 }, B: { precio: 2000 }, C: { precio: 500, sinPrecio: true } };
-    venta(HOY, {
+    data.variantes = { A: { precio: 1000 }, B: { precio: 2000 }, C: { precio: 500, sinPrecio: true } };
+    sale(HOY, {
       vend: "Ana",
       cli: "C1",
       lineas: [
@@ -331,7 +331,7 @@ prueba(
         ["B", 2, 1900, 2000, "especial"],
       ],
     });
-    venta(HOY, {
+    sale(HOY, {
       vend: "Beto",
       cli: "C2",
       lineas: [
@@ -340,7 +340,7 @@ prueba(
         ["C", 1, 100],
       ],
     }); // sin precioLista (aún no sincroniza): catálogo
-    venta(HOY, { vend: "Beto", estado: "anulada", lineas: [["A", 5, 1, 1000]] });
+    sale(HOY, { vend: "Beto", estado: "anulada", lineas: [["A", 5, 1, 1000]] });
     var r = R.calcular({ hoy: HOY, desde: HOY, hasta: HOY });
     var b = r.bajo.filas.map(function (x) {
       return [x.vendedor, x.producto, x.cajas, x.lista, x.precio, x.diferencia, x.origen, x.estimada];
@@ -362,8 +362,8 @@ prueba(
   "Bajo precio de lista: una línea 'sin_lista' (precio fijado por quien vende) no se confunde con un cambio manual ni con un especial",
   function () {
     nuevoCaso();
-    datos.variantes = { A: { precio: 1000 }, C: { precio: 500, sinPrecio: true } };
-    venta(HOY, {
+    data.variantes = { A: { precio: 1000 }, C: { precio: 500, sinPrecio: true } };
+    sale(HOY, {
       vend: "Beto",
       cli: "C2",
       lineas: [
@@ -380,7 +380,7 @@ prueba(
       [["Prod A", "manual"]],
       "una presentación sin precio de lista no cuenta como 'bajo lista': no hay con qué comparar"
     );
-    datos.variantes.C = { precio: 500 }; // el dueño le puso lista después: ahora sí se compara con el catálogo, y el origen sigue siendo 'sin_lista'
+    data.variantes.C = { precio: 500 }; // el dueño le puso lista después: ahora sí se compara con el catálogo, y el origen sigue siendo 'sin_lista'
     r = R.calcular({ hoy: HOY, desde: HOY, hasta: HOY });
     eq(
       r.bajo.filas
@@ -398,12 +398,12 @@ prueba(
 
 prueba("Cobros por forma de pago: periodo, anulados fuera, orden por importe", function () {
   nuevoCaso();
-  var v = venta(HOY, { total: 10000 });
-  pago(HOY, 3000, "Efectivo", [{ ventaId: v.id, monto: 3000 }]);
-  pago(HOY, 5000, "Zelle", [{ ventaId: v.id, monto: 5000 }]);
-  pago(HOY, 1000, "Efectivo", []);
-  pago(HOY, 999, "Cheque", [], { anulado: true });
-  pago("2026-11-01", 777, "Tarjeta", []);
+  var v = sale(HOY, { total: 10000 });
+  payment(HOY, 3000, "Efectivo", [{ ventaId: v.id, monto: 3000 }]);
+  payment(HOY, 5000, "Zelle", [{ ventaId: v.id, monto: 5000 }]);
+  payment(HOY, 1000, "Efectivo", []);
+  payment(HOY, 999, "Cheque", [], { anulado: true });
+  payment("2026-11-01", 777, "Tarjeta", []);
   var r = R.calcular({ hoy: HOY, verCobros: true });
   eq(
     r.cobros.metodos.map(function (m) {
@@ -427,29 +427,29 @@ prueba(
   "Permisos: alcance propias / propias_dia (por creadaPor, nunca por nombre), costos, saldos, cobros y módulo reportes",
   function () {
     nuevoCaso();
-    datos.variantes = { A: { precio: 1000, costo: 400 } };
-    var ahora = new Date(HOY + "T16:00:00").toISOString();
-    var mia = venta(HOY, { por: "u-vera", vend: "Vera", lineas: [["A", 2, 1000]] });
-    var miaVieja = venta("2026-11-10", { por: "u-vera", vend: "Vera", lineas: [["A", 1, 1000]] });
-    var ajena = venta(HOY, { por: "u-otro", vend: "Vera", lineas: [["A", 7, 1000]] }); // mismo nombre de vendedor, otra persona
-    pago(HOY, 500, "Efectivo", [{ ventaId: mia.id, monto: 500 }]);
-    pago(HOY, 7000, "Zelle", [{ ventaId: ajena.id, monto: 7000 }]);
-    pago(HOY, 900, "Cheque", [
-      { ventaId: mia.id, monto: 100 },
-      { ventaId: ajena.id, monto: 800 },
+    data.variantes = { A: { precio: 1000, costo: 400 } };
+    var now = new Date(HOY + "T16:00:00").toISOString();
+    var mine = sale(HOY, { por: "u-vera", vend: "Vera", lineas: [["A", 2, 1000]] });
+    var myOld = sale("2026-11-10", { por: "u-vera", vend: "Vera", lineas: [["A", 1, 1000]] });
+    var foreign = sale(HOY, { por: "u-otro", vend: "Vera", lineas: [["A", 7, 1000]] }); // mismo nombre de vendedor, otra persona
+    payment(HOY, 500, "Efectivo", [{ ventaId: mine.id, monto: 500 }]);
+    payment(HOY, 7000, "Zelle", [{ ventaId: foreign.id, monto: 7000 }]);
+    payment(HOY, 900, "Cheque", [
+      { ventaId: mine.id, monto: 100 },
+      { ventaId: foreign.id, monto: 800 },
     ]);
     // sin sesión (modo de siempre): todo
     P.poner(null);
-    var todo = R.calcular({ hoy: HOY, ahora: ahora, desde: "2026-11-01", hasta: HOY });
-    assert.strictEqual(todo.resumen.tickets, 3);
-    assert.strictEqual(todo.verCostos, true);
-    assert(todo.cartera && todo.cobros);
+    var all = R.calcular({ hoy: HOY, ahora: now, desde: "2026-11-01", hasta: HOY });
+    assert.strictEqual(all.resumen.tickets, 3);
+    assert.strictEqual(all.verCostos, true);
+    assert(all.cartera && all.cobros);
     assert.strictEqual(P.puede("ver:reportes"), true);
     // vendedor de la plantilla: propias del día, sin costos ni ver:pagos, con cobro:registrar
     P.poner({ rol: "vendedor", usuarioId: "u-vera", empresaId: "e", empresaCfg: { zona_horaria: "America/New_York" } });
     assert.strictEqual(P.puede("ver:reportes"), true);
     assert.strictEqual(P.puedeRuta({ nombre: "reportes", args: [], query: {} }), true);
-    var r = R.calcular({ hoy: HOY, ahora: ahora, desde: "2026-11-01", hasta: HOY });
+    var r = R.calcular({ hoy: HOY, ahora: now, desde: "2026-11-01", hasta: HOY });
     assert.strictEqual(r.restringido, true);
     assert.strictEqual(r.alcance, "propias_dia");
     eq(
@@ -474,16 +474,16 @@ prueba(
       ],
       "solo lo aplicado a sus ventas"
     );
-    var cab = R.filasCSV("productos", r)[0];
-    assert.strictEqual(cab.length, 3);
-    assert(cab.indexOf("Cost") < 0 && cab.indexOf("Gross margin") < 0);
+    var header = R.filasCSV("productos", r)[0];
+    assert.strictEqual(header.length, 3);
+    assert(header.indexOf("Cost") < 0 && header.indexOf("Gross margin") < 0);
     // propias (todas las fechas): también la vieja; con costos:ver y ver:pagos aparecen costos y cartera (de lo suyo)
     P.poner({
       usuarioId: "u-vera",
       empresaId: "e",
       perfil: { permisos: ["ver:ventas", "costos:ver", "ver:pagos"], alcance_ventas: "propias" },
     });
-    r = R.calcular({ hoy: HOY, ahora: ahora, desde: "2026-11-01", hasta: HOY });
+    r = R.calcular({ hoy: HOY, ahora: now, desde: "2026-11-01", hasta: HOY });
     assert.strictEqual(r.resumen.tickets, 2);
     assert.strictEqual(r.resumen.cajas, 3);
     assert.strictEqual(r.resumen.costo, 1200);
@@ -496,17 +496,17 @@ prueba(
     assert.strictEqual(P.puedeRuta({ nombre: "reportes", args: [], query: {} }), false);
     P.poner({ rol: "dueno", usuarioId: "u", empresaId: "e" });
     assert.strictEqual(P.puede("ver:reportes"), true);
-    modulos.reportes = false;
+    modules.reportes = false;
     assert.strictEqual(P.puede("ver:reportes"), false);
-    delete modulos.reportes;
-    modulos.cobros = false;
+    delete modules.reportes;
+    modules.cobros = false;
     var pm = R.permisos();
     assert.strictEqual(pm.cartera, false);
     assert.strictEqual(pm.cobros, false);
-    delete modulos.cobros;
+    delete modules.cobros;
     // dueño: todas, incluida la ajena; el material de prueba cuenta mientras esté cargado (vive en las mismas colecciones)
-    venta(HOY, { demo: true, por: "u-x", lineas: [["A", 4, 1000]] });
-    r = R.calcular({ hoy: HOY, ahora: ahora, desde: HOY, hasta: HOY });
+    sale(HOY, { demo: true, por: "u-x", lineas: [["A", 4, 1000]] });
+    r = R.calcular({ hoy: HOY, ahora: now, desde: HOY, hasta: HOY });
     assert.strictEqual(r.resumen.tickets, 3);
     assert.strictEqual(r.resumen.cajas, 13);
     P.poner(null);
@@ -517,8 +517,8 @@ prueba(
   "CSV: encabezados traducidos, centavos a texto y celdas con fórmulas neutralizadas (LP.util.escribirCSV)",
   function () {
     nuevoCaso();
-    datos.variantes = {};
-    venta(HOY, { cli: "X", cliNombre: '=HYPERLINK("http://x")', vend: "@Ana", lineas: [["Z", 2, 1234]] });
+    data.variantes = {};
+    sale(HOY, { cli: "X", cliNombre: '=HYPERLINK("http://x")', vend: "@Ana", lineas: [["Z", 2, 1234]] });
     var r = R.calcular({ hoy: HOY, verCostos: false });
     var csv = U.escribirCSV(R.filasCSV("clientes", r));
     assert(csv.indexOf("'=HYPERLINK") > 0 && csv.indexOf(",=HYPERLINK") < 0, csv);
@@ -532,15 +532,15 @@ prueba(
 
 prueba("Rendimiento: 5.000 ventas (3 líneas) y 2.000 cobros en una sola pasada, < 300 ms", function () {
   nuevoCaso();
-  datos.variantes = {};
-  for (var k = 0; k < 40; k++) datos.variantes["S" + k] = { precio: 1500 + k * 10, costo: 900 };
-  var vendedores = ["Ana", "Beto", "Caro", "Dani", "Eli"],
-    metodos = ["Efectivo", "Zelle", "Cheque", "Tarjeta"];
+  data.variantes = {};
+  for (var k = 0; k < 40; k++) data.variantes["S" + k] = { precio: 1500 + k * 10, costo: 900 };
+  var sellers = ["Ana", "Beto", "Caro", "Dani", "Eli"],
+    methods = ["Efectivo", "Zelle", "Cheque", "Tarjeta"];
   var base = U.deClave("2026-08-01").getTime();
   for (var i = 0; i < 5000; i++) {
-    var dia = U.fechaClave(new Date(base + (i % 115) * 86400000));
-    var v = venta(dia, {
-      vend: vendedores[i % 5],
+    var day = U.fechaClave(new Date(base + (i % 115) * 86400000));
+    var v = sale(day, {
+      vend: sellers[i % 5],
       cli: "C" + (i % 300),
       lineas: [
         ["S" + (i % 40), 1 + (i % 7), 1500 + (i % 40) * 10 - (i % 13 === 0 ? 100 : 0), 1500 + (i % 40) * 10],
@@ -550,7 +550,7 @@ prueba("Rendimiento: 5.000 ventas (3 líneas) y 2.000 cobros en una sola pasada,
       estado: i % 50 === 0 ? "anulada" : "abierta",
     });
     if (i % 5 < 2)
-      pago(dia, Math.round(v.total / 2), metodos[i % 4], [{ ventaId: v.id, monto: Math.round(v.total / 2) }]);
+      payment(day, Math.round(v.total / 2), methods[i % 4], [{ ventaId: v.id, monto: Math.round(v.total / 2) }]);
   }
   P.poner({ rol: "dueno", usuarioId: "u", empresaId: "e" });
   var t0 = process.hrtime.bigint();
@@ -560,15 +560,15 @@ prueba("Rendimiento: 5.000 ventas (3 líneas) y 2.000 cobros en una sola pasada,
   assert(r.cartera.total > 0 && r.cobros.n === 2000 && r.bajo.filas.length > 0);
   assert(ms < 300, "calcular tardó " + ms.toFixed(1) + " ms");
   // una sola pasada: cada venta se lee una vez
-  var lecturas = 0,
-    prox = new Proxy(datos.ventas, {
+  var reads = 0,
+    next = new Proxy(data.ventas, {
       get: function (t, k) {
-        if (typeof k === "string" && /^\d+$/.test(k)) lecturas++;
+        if (typeof k === "string" && /^\d+$/.test(k)) reads++;
         return t[k];
       },
     });
-  R.calcular({ hoy: HOY, desde: "2026-11-01", hasta: HOY, ventas: prox });
-  assert.strictEqual(lecturas, 5000);
+  R.calcular({ hoy: HOY, desde: "2026-11-01", hasta: HOY, ventas: next });
+  assert.strictEqual(reads, 5000);
   // con alcance restringido también (la venta se filtra dentro de la misma pasada)
   P.poner({
     usuarioId: "u-ana",

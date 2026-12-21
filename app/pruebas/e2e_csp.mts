@@ -37,30 +37,30 @@ document.addEventListener('securitypolicyviolation', function (e) {
 });
 `;
 
-export function pngBytes(ancho = 64, alto = 64): Buffer {
-  const trozo = (t: string, d: Buffer): Buffer => {
-    const tipo = Buffer.from(t, "latin1");
-    const largo = Buffer.alloc(4);
-    largo.writeUInt32BE(d.length);
+export function pngBytes(width = 64, height = 64): Buffer {
+  const chunk = (t: string, d: Buffer): Buffer => {
+    const type = Buffer.from(t, "latin1");
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(d.length);
     const crc = Buffer.alloc(4);
-    crc.writeUInt32BE(zlib.crc32(Buffer.concat([tipo, d])));
-    return Buffer.concat([largo, tipo, d, crc]);
+    crc.writeUInt32BE(zlib.crc32(Buffer.concat([type, d])));
+    return Buffer.concat([length, type, d, crc]);
   };
-  const filas: Buffer[] = [];
-  for (let y = 0; y < alto; y++) {
-    const fila: number[] = [0];
-    for (let x = 0; x < ancho; x++) fila.push((x * 4) % 256, (y * 4) % 256, 150);
-    filas.push(Buffer.from(fila));
+  const rows: Buffer[] = [];
+  for (let y = 0; y < height; y++) {
+    const row: number[] = [0];
+    for (let x = 0; x < width; x++) row.push((x * 4) % 256, (y * 4) % 256, 150);
+    rows.push(Buffer.from(row));
   }
-  const cabecera = Buffer.alloc(13);
-  cabecera.writeUInt32BE(ancho, 0);
-  cabecera.writeUInt32BE(alto, 4);
-  cabecera.set([8, 2, 0, 0, 0], 8);
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header.set([8, 2, 0, 0, 0], 8);
   return Buffer.concat([
     Buffer.from("\x89PNG\r\n\x1a\n", "latin1"),
-    trozo("IHDR", cabecera),
-    trozo("IDAT", zlib.deflateSync(Buffer.concat(filas))),
-    trozo("IEND", Buffer.alloc(0)),
+    chunk("IHDR", header),
+    chunk("IDAT", zlib.deflateSync(Buffer.concat(rows))),
+    chunk("IEND", Buffer.alloc(0)),
   ]);
 }
 
@@ -81,7 +81,7 @@ export function reconstruirLocal(): void {
 
 /** dist/sitio must be the published one: compiled, without the pilot's key, with the fake Supabase configuration and with _headers. */
 export function asegurarSitio(): boolean {
-  const publicado = (): boolean => {
+  const published = (): boolean => {
     try {
       const app = fs.readdirSync(path.join(SITIO, "js")).filter((f) => /^app\.[0-9a-f]{10}\.js$/.test(f));
       const js = app.length === 1 ? fs.readFileSync(path.join(SITIO, "js", app[0]), "utf8") : "";
@@ -92,33 +92,33 @@ export function asegurarSitio(): boolean {
       return false;
     }
   };
-  if (publicado() && process.env.ROUTERO_CSP_SIN_BUILD === "1") return false;
+  if (published() && process.env.ROUTERO_CSP_SIN_BUILD === "1") return false;
   execFileSync("node", ["herramientas/build-pages.js"], { cwd: RAIZ, stdio: ["inherit", "ignore", "inherit"] });
-  assert.ok(publicado(), "no se pudo armar el sitio publicado");
+  assert.ok(published(), "no se pudo armar el sitio publicado");
   return true;
 }
 
 async function main(): Promise<void> {
-  const armado = asegurarSitio();
+  const built = asegurarSitio();
   try {
-    await correr();
+    await run();
   } finally {
-    if (armado) {
+    if (built) {
       // leaves dist/ as node build.js makes it for the other tests
       reconstruirLocal();
     }
   }
 }
 
-async function correr(): Promise<void> {
-  const publicadas = cabecerasPublicadas(SITIO);
+async function run(): Promise<void> {
+  const published = cabecerasPublicadas(SITIO);
   assert.deepEqual(
-    publicadas,
+    published,
     cabecerasFuente(),
-    "dist/sitio/_headers no coincide con herramientas/cabeceras.js: " + JSON.stringify(publicadas)
+    "dist/sitio/_headers no coincide con herramientas/cabeceras.js: " + JSON.stringify(published)
   );
-  const cab = publicadas["/*"];
-  const csp = cab["Content-Security-Policy"];
+  const header = published["/*"];
+  const csp = header["Content-Security-Policy"];
   assert.ok(!csp.includes("'unsafe-eval'") && !/script-src[^;]*'unsafe-inline'/.test(csp), csp);
   // S-18: Supabase pinned to the exact host of the configured project (no *.supabase.co)
   assert.ok(!csp.includes("*.supabase"), csp);
@@ -127,18 +127,18 @@ async function correr(): Promise<void> {
       csp.includes(`img-src 'self' data: blob: https://${L.HOST};`),
     csp
   );
-  const { url, cerrar } = await servidor(SITIO);
+  const { url, cerrar: close } = await servidor(SITIO);
   let n = 0;
-  const paso = (t: string): void => {
+  const step = (t: string): void => {
     n++;
     console.log("  " + String(n).padStart(2) + ". " + t);
   };
-  const foto = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "tmp")), "foto.png");
-  fs.writeFileSync(foto, pngBytes());
+  const photo = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "tmp")), "foto.png");
+  fs.writeFileSync(photo, pngBytes());
   try {
     const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
     try {
-      const falso = new L.Falso({}, {});
+      const fake = new L.Falso({}, {});
       const storage: Record<string, Buffer | null> = {};
       const ctx = await nav.newContext({ viewport: { width: 1194, height: 834 } });
       await ctx.addInitScript(IDIOMA_ES + "window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true;" + ESCUCHA); // REAL splash and service worker
@@ -149,13 +149,13 @@ async function correr(): Promise<void> {
           .split("?")[0];
         if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: L.CORS });
         if (ruta.startsWith("/storage/v1/object/")) {
-          const clave = ruta.split("/routero-fotos/").at(-1) as string;
+          const key = ruta.split("/routero-fotos/").at(-1) as string;
           if (req.method() === "POST") {
-            storage[clave] = req.postDataBuffer();
+            storage[key] = req.postDataBuffer();
             return route.fulfill({
               status: 200,
               headers: { ...L.CORS, "content-type": "application/json" },
-              body: `{"Key":"routero-fotos/${clave}"}`,
+              body: `{"Key":"routero-fotos/${key}"}`,
             });
           }
           if (req.method() === "GET")
@@ -167,11 +167,11 @@ async function correr(): Promise<void> {
         }
         if (ruta.endsWith("/rpc/routero_legal_estado") || ruta.endsWith("/rpc/routero_legal_aceptar")) {
           // published legal documents: simulated status and acceptance evidence
-          const correo = falso.correo_de(req.headers()) as string;
-          const cuerpo = JSON.parse(req.postData() || "{}");
+          const email = fake.correo_de(req.headers()) as string;
+          const body = JSON.parse(req.postData() || "{}");
           const r = ruta.endsWith("estado")
-            ? { usuario_id: L.uid(correo), habilitado: false, vigente: true }
-            : { id: cuerpo.p_evento, fecha_servidor: "2026-11-25T20:00:00Z", registrado: true };
+            ? { usuario_id: L.uid(email), habilitado: false, vigente: true }
+            : { id: body.p_evento, fecha_servidor: "2026-11-25T20:00:00Z", registrado: true };
           return route.fulfill({
             status: 200,
             headers: { ...L.CORS, "content-type": "application/json" },
@@ -180,14 +180,14 @@ async function correr(): Promise<void> {
         }
         if (ruta.endsWith("/rpc/routero_crear_empresa")) {
           // company id shaped like a UUID (the Storage paths require it)
-          const correo = falso.correo_de(req.headers()) as string;
-          const nombre = JSON.parse(req.postData() as string).p_nombre.trim();
-          falso.llamadas.push(["POST", ruta, { p_nombre: nombre }, req.url()]);
-          (falso.membresias[correo] ??= []).push({
+          const email = fake.correo_de(req.headers()) as string;
+          const name = JSON.parse(req.postData() as string).p_nombre.trim();
+          fake.llamadas.push(["POST", ruta, { p_nombre: name }, req.url()]);
+          (fake.membresias[email] ??= []).push({
             empresa_id: EMPRESA,
-            empresa: nombre,
+            empresa: name,
             rol: "dueno",
-            marca: { nombre },
+            marca: { nombre: name },
           });
           return route.fulfill({
             status: 200,
@@ -195,26 +195,26 @@ async function correr(): Promise<void> {
             body: JSON.stringify({ empresa_id: EMPRESA, rol: "dueno" }),
           });
         }
-        return falso.manejar(route, req);
+        return fake.manejar(route, req);
       };
       await ctx.route(new RegExp("^https://" + L.escapar(L.HOST) + "/"), supabase);
-      const wsVistos: string[] = [];
+      const seenWs: string[] = [];
       await ctx.routeWebSocket(new RegExp("^wss://" + L.escapar(L.HOST) + "/"), (ws) => {
-        wsVistos.push(ws.url()); // simulated Realtime: never reaches the internet
+        seenWs.push(ws.url()); // simulated Realtime: never reaches the internet
       });
-      const externas: string[] = [];
+      const external: string[] = [];
       await ctx.route(new RegExp("^https?://(?!127\\.0\\.0\\.1|" + L.escapar(L.HOST) + ")"), async (route, req) => {
-        externas.push(req.url());
+        external.push(req.url());
         await route.abort();
       });
       const pg = await ctx.newPage();
-      const consola: string[] = [];
+      const consoleLines: string[] = [];
       pg.on("console", (m) => {
         if ((m.type() === "error" || m.type() === "warning") && !m.text().includes("Failed to load resource"))
-          consola.push(m.text());
+          consoleLines.push(m.text());
       });
-      pg.on("pageerror", (e) => consola.push("pageerror: " + e.message));
-      const ir = (l: string): Promise<void> =>
+      pg.on("pageerror", (e) => consoleLines.push("pageerror: " + e.message));
+      const go = (l: string): Promise<void> =>
         pg.evaluate((h) => {
           location.hash = h;
         }, l);
@@ -235,17 +235,17 @@ async function correr(): Promise<void> {
         JSON.stringify(h)
       );
       assert.ok(
-        Object.entries(cab).every(([k, v]) => h[k.toLowerCase()] === v),
+        Object.entries(header).every(([k, v]) => h[k.toLowerCase()] === v),
         JSON.stringify(h)
       );
-      paso(
+      step(
         "El sitio llega con las cabeceras de dist/sitio/_headers = herramientas/cabeceras.js (CSP estricta, nosniff, X-Frame-Options, Referrer-Policy, HSTS, Permissions-Policy)"
       );
 
       // ---- 1) start-up: the splash screen (external script) goes away and the sign-in appears ----
       await pg.waitForSelector("#lg-correo", { timeout: 15000 });
       await pg.waitForFunction(() => !document.getElementById("splash"), undefined, { timeout: 9000 });
-      paso("Arranque: la pantalla de arranque (js/00-splash.js) corre y se retira; aparece el inicio de sesión");
+      step("Arranque: la pantalla de arranque (js/00-splash.js) corre y se retira; aparece el inicio de sesión");
 
       // ---- 2) create company (sign-up) ----
       await pg.click("#lg-crear");
@@ -253,13 +253,13 @@ async function correr(): Promise<void> {
       await pg.fill("#lg-empresa", "Panadería CSP");
       await pg.fill("#lg-correo", "csp@x.com");
       await pg.fill("#lg-clave", "clave1234");
-      const casillas = pg.locator(".legal-casillas input[type=checkbox]"); // with the legal documents published, sign-up asks for both checkboxes
-      for (let i = 0; i < (await casillas.count()); i++) await casillas.nth(i).check();
+      const checkboxes = pg.locator(".legal-casillas input[type=checkbox]"); // with the legal documents published, sign-up asks for both checkboxes
+      for (let i = 0; i < (await checkboxes.count()); i++) await checkboxes.nth(i).check();
       await pg.click("#lg-crear-ok");
       await pg.waitForSelector("body.listo");
       await pg.waitForSelector("#nav-lateral .nav-item");
-      assert.ok(falso.llamadas.some((c) => c[1].endsWith("routero_crear_empresa")));
-      paso("Registro: crear empresa y entrar (Auth y RPC hacia Supabase permitidos por connect-src)");
+      assert.ok(fake.llamadas.some((c) => c[1].endsWith("routero_crear_empresa")));
+      step("Registro: crear empresa y entrar (Auth y RPC hacia Supabase permitidos por connect-src)");
 
       // ---- 3) service worker (the app registers it when it finishes starting, i.e. already signed in) ----
       await pg.waitForFunction(
@@ -278,13 +278,13 @@ async function correr(): Promise<void> {
         return [!!navigator.serviceWorker.controller, r && r.active && r.active.state, await caches.keys()];
       });
       assert.ok(info[0], "el service worker no controla la página: " + JSON.stringify(info));
-      const antes = consola.length;
+      const before = consoleLines.length;
       await ctx.setOffline(true);
       await pg.reload();
       await pg.waitForSelector("body.listo", { timeout: 15000 });
       await ctx.setOffline(false);
-      consola.splice(antes); // offline the browser warns about the connections it could not open: not a violation
-      paso("Service worker: se registra bajo la CSP, precarga, controla la página y la app abre sin internet");
+      consoleLines.splice(before); // offline the browser warns about the connections it could not open: not a violation
+      step("Service worker: se registra bajo la CSP, precarga, controla la página y la app abre sin internet");
 
       // ---- 3b) a new service worker version taking control must NOT reload the page: it offers a persistent Reload toast ----
       await pg.evaluate(() => {
@@ -292,19 +292,19 @@ async function correr(): Promise<void> {
         navigator.serviceWorker.dispatchEvent(new Event("controllerchange"));
       });
       await pg.waitForSelector("#toasts .toast-accion", { timeout: 5000 });
-      const etiquetas = await pg.evaluate(() => ({
+      const labels = await pg.evaluate(() => ({
         texto: document.querySelector("#toasts .toast-texto")?.textContent,
         accion: document.querySelector("#toasts .toast-accion")?.textContent,
         esperado: [LP.t("sw.nueva"), LP.t("sw.recargar")],
       }));
-      assert.deepEqual([etiquetas.texto, etiquetas.accion], etiquetas.esperado, JSON.stringify(etiquetas));
+      assert.deepEqual([labels.texto, labels.accion], labels.esperado, JSON.stringify(labels));
       await pg.waitForTimeout(8000); // longer than any timed toast lasts: it stays, and the page was not reloaded
       assert.equal(await pg.evaluate(() => (window as any).__marcaSinRecarga), 1, "the page reloaded by itself");
       assert.equal(await pg.locator("#toasts .toast-accion").count(), 1, "the update toast went away by itself");
       await pg.click("#toasts .toast-accion");
       await pg.waitForFunction(() => !(window as any).__marcaSinRecarga, undefined, { timeout: 10000 });
       await pg.waitForSelector("body.listo");
-      paso("Nueva versión del service worker: no recarga sola; el aviso fijo ofrece Reload y solo al pulsarlo recarga");
+      step("Nueva versión del service worker: no recarga sola; el aviso fijo ofrece Reload y solo al pulsarlo recarga");
 
       // ---- 4) product with own photo + reference photo ----
       const pid: string = await pg.evaluate(
@@ -328,10 +328,10 @@ async function correr(): Promise<void> {
             ],
           }).id
       );
-      await ir("#/catalogo/" + pid);
+      await go("#/catalogo/" + pid);
       await pg.waitForSelector("#pf-foto-vista");
       const [fc] = await Promise.all([pg.waitForEvent("filechooser"), pg.click("button[data-a=foto-producto]")]);
-      await fc.setFiles(foto);
+      await fc.setFiles(photo);
       await pg.waitForSelector("#pf-foto-vista img");
       try {
         await pg.waitForFunction(
@@ -341,7 +341,7 @@ async function correr(): Promise<void> {
         );
       } catch {
         throw new assert.AssertionError({
-          message: "la foto propia no se mostró; consola: " + JSON.stringify(consola.slice(-5)),
+          message: "la foto propia no se mostró; consola: " + JSON.stringify(consoleLines.slice(-5)),
         });
       }
       await pg.click("button[data-a=guardar]");
@@ -357,9 +357,9 @@ async function correr(): Promise<void> {
             " storage=" +
             JSON.stringify(Object.keys(storage)) +
             " llamadas=" +
-            JSON.stringify(falso.llamadas.map((c) => c[1]).slice(-6)) +
+            JSON.stringify(fake.llamadas.map((c) => c[1]).slice(-6)) +
             " consola=" +
-            JSON.stringify(consola.slice(-6)),
+            JSON.stringify(consoleLines.slice(-6)),
         });
       }
       assert.equal(
@@ -369,7 +369,7 @@ async function correr(): Promise<void> {
       );
       const ref: string = await pg.evaluate((id) => LP.datos.producto(id).foto, pid);
       assert.ok(ref.startsWith("storage:"), ref.slice(0, 40));
-      await ir("#/catalogo");
+      await go("#/catalogo");
       await pg.waitForSelector("#li-res");
       // S-12: what is published does NOT carry La Popular's reference photos (nor any real company's); a same-origin image does load
       assert.ok(!fs.existsSync(path.join(SITIO, "datos-empresas")), "dist/sitio no debe llevar datos-empresas/");
@@ -383,7 +383,7 @@ async function correr(): Promise<void> {
           }),
         "iconos/icono-192.png"
       );
-      const sinFoto = await pg.evaluate(
+      const withoutPhoto = await pg.evaluate(
         (f) =>
           new Promise((res) => {
             const i = new Image();
@@ -393,14 +393,14 @@ async function correr(): Promise<void> {
           }),
         "V-agua-deer-park.webp"
       );
-      assert.ok(!sinFoto, "la foto de La Popular no debe existir en lo publicado");
+      assert.ok(!withoutPhoto, "la foto de La Popular no debe existir en lo publicado");
       assert.ok(ok, "una imagen del mismo origen (img-src 'self') no cargó");
-      paso(
+      step(
         "Fotos: la foto propia se reduce, sube a Storage (fetch sin data:) y una imagen del mismo origen carga y las de La Popular no se publican; imágenes data:/blob: permitidas"
       );
 
       // ---- 5) customer: Enter does not submit the form (it used to be an inline onsubmit) ----
-      await ir("#/clientes/nuevo");
+      await go("#/clientes/nuevo");
       await pg.waitForSelector("#cf-nombre");
       await pg.fill("#cf-nombre", "Cliente CSP");
       await pg.press("#cf-nombre", "Enter");
@@ -412,10 +412,10 @@ async function correr(): Promise<void> {
       await pg.fill("#cf-telefono", "2155550111");
       await pg.click("#cf-guardar");
       await pg.waitForFunction(() => LP.datos.clientes().some((c: any) => c.nombre === "Cliente CSP"));
-      paso("Clientes: Enter en el formulario no lo envía y guardar funciona");
+      step("Clientes: Enter en el formulario no lo envía y guardar funciona");
 
       // ---- 6) point of sale and payment ----
-      await ir("#/pos");
+      await go("#/pos");
       await pg.waitForSelector("#pos-q");
       await pg.fill("#pos-q", "pan");
       await pg.waitForSelector(".renglon-var");
@@ -428,7 +428,7 @@ async function correr(): Promise<void> {
       await pg.click("#pos-cobrar");
       await pg.waitForSelector(".modal #vp-papel");
       assert.equal(await pg.evaluate(() => LP.datos.ventas().filter((v: any) => v.tipo === "venta").length), 1);
-      paso(
+      step(
         "Punto de venta: buscar, agregar, cobrar en efectivo y vista previa del recibo (el <style> de la vista previa se aplica)"
       );
       assert.notEqual(
@@ -465,19 +465,19 @@ async function correr(): Promise<void> {
       ); // the injected <style> IS applied
       await pg.evaluate(() => window.dispatchEvent(new Event("afterprint")));
       await pg.locator(".modal .modal-x").last().click();
-      paso(
+      step(
         "Imprimir (impresora del sistema): el recibo se inserta sin <script>, su <style> se aplica y se llama a window.print()"
       );
 
       // ---- 8) export (blob) ----
-      await ir("#/config/respaldo");
+      await go("#/config/respaldo");
       await pg.waitForSelector("#sec-respaldo button[data-a=exportar]");
       const [d] = await Promise.all([
         pg.waitForEvent("download"),
         pg.locator("#sec-respaldo button[data-a=exportar]").click(),
       ]);
       assert.ok(d.suggestedFilename().endsWith(".json"));
-      paso("Exportar respaldo (descarga por blob:) funciona");
+      step("Exportar respaldo (descarga por blob:) funciona");
 
       // ---- 9) legal pages and delete account (static pages with their own <style>) ----
       const pg2: Page = await ctx.newPage();
@@ -492,20 +492,20 @@ async function correr(): Promise<void> {
       }
       await pg2.close();
       assert.ok(!viol2.length, JSON.stringify(viol2));
-      paso("Páginas legales y de eliminar cuenta cargan sin violaciones");
+      step("Páginas legales y de eliminar cuenta cargan sin violaciones");
 
       // ---- 10) sign out ----
       await pg.click("#btn-salir");
       await pg.waitForSelector("#lg-correo");
 
       // ---- 11) what the policy prevents ----
-      const limpias = [...consola];
-      const cspAntes: string[] = await pg.evaluate(() => (window as any).__csp.slice());
+      const clean = [...consoleLines];
+      const cspBefore: string[] = await pg.evaluate(() => (window as any).__csp.slice());
       assert.ok(
-        !cspAntes.length,
-        "violaciones de CSP durante el recorrido normal: " + JSON.stringify(cspAntes.slice(0, 5))
+        !cspBefore.length,
+        "violaciones de CSP durante el recorrido normal: " + JSON.stringify(cspBefore.slice(0, 5))
       );
-      const bloq = await pg.evaluate(async () => {
+      const block = await pg.evaluate(async () => {
         const r: Record<string, boolean> = {};
         const w = window as any;
         try {
@@ -535,23 +535,23 @@ async function correr(): Promise<void> {
         r.onerror = w.__y === 1;
         return r;
       });
-      assert.deepEqual(bloq, { inline: false, fetchExterno: false, fetchData: false, onerror: false });
-      paso("La política bloquea de verdad: script en línea, onerror= inyectado y fetch a otros servidores");
-      const esperadas: number = await pg.evaluate(() => (window as any).__csp.length);
-      assert.ok(esperadas >= 3, "las pruebas negativas deben generar violaciones: " + esperadas);
+      assert.deepEqual(block, { inline: false, fetchExterno: false, fetchData: false, onerror: false });
+      step("La política bloquea de verdad: script en línea, onerror= inyectado y fetch a otros servidores");
+      const expected: number = await pg.evaluate(() => (window as any).__csp.length);
+      assert.ok(expected >= 3, "las pruebas negativas deben generar violaciones: " + expected);
 
       // ---- result: nothing before the negative tests (no violations, no errors, no foreign servers) ----
       assert.ok(
-        !limpias.length,
-        "Errores o avisos de consola durante el recorrido: " + JSON.stringify(limpias.slice(0, 5))
+        !clean.length,
+        "Errores o avisos de consola durante el recorrido: " + JSON.stringify(clean.slice(0, 5))
       );
-      assert.ok(!externas.length, "Peticiones a otros servidores: " + JSON.stringify(externas.slice(0, 5)));
-      paso("0 violaciones de CSP no provocadas, 0 errores de consola y 0 peticiones a servidores ajenos");
+      assert.ok(!external.length, "Peticiones a otros servidores: " + JSON.stringify(external.slice(0, 5)));
+      step("0 violaciones de CSP no provocadas, 0 errores de consola y 0 peticiones a servidores ajenos");
     } finally {
       await nav.close();
     }
   } finally {
-    await cerrar();
+    await close();
   }
   console.log("\nTODO EN VERDE");
 }

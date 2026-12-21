@@ -23,7 +23,7 @@ var fs = require("fs"),
   cp = require("child_process");
 
 var REPO = path.join(__dirname, "..", "..");
-var GRUPOS = ["humo", "completo", "visual", "sql"];
+var GROUPS = ["humo", "completo", "visual", "sql"];
 /* Qué archivos de pruebas/ son pruebas de Node de la app: prueba_*.js y prueba_*.test.mjs (node:test). Un solo patrón, para correr y para listar. */
 var PATRON_NODE = /^prueba_.*(\.test\.mjs|\.js)$/;
 function archivosNode() {
@@ -37,15 +37,15 @@ function archivosNode() {
 
 /* ---------------- Pruebas de Node de la app: como siempre ---------------- */
 function correrNode() {
-  var archivos = archivosNode();
-  var fallos = 0;
-  archivos.forEach(function (f) {
+  var files = archivosNode();
+  var failures = 0;
+  files.forEach(function (f) {
     var r = cp.spawnSync(process.execPath, [path.join(__dirname, f)], { encoding: "utf8" });
-    var salida = (r.stdout || "") + (r.stderr || "");
-    var bien = (salida.match(/^✓/gm) || []).length,
-      malas = (salida.match(/^✗/gm) || []).length;
-    var resumen =
-      salida
+    var output = (r.stdout || "") + (r.stderr || "");
+    var ok = (output.match(/^✓/gm) || []).length,
+      bad = (output.match(/^✗/gm) || []).length;
+    var summary =
+      output
         .trim()
         .split("\n")
         .filter(function (l) {
@@ -54,26 +54,26 @@ function correrNode() {
         .pop() || "";
     if (/\.test\.mjs$/.test(f)) {
       /* node:test, sin terminal, imprime TAP: "# pass N" y "# fail N" */
-      var tap = function (clave) {
-        var m = salida.match(new RegExp("^# " + clave + " (\\d+)$", "m"));
+      var tap = function (key) {
+        var m = output.match(new RegExp("^# " + key + " (\\d+)$", "m"));
         return m ? parseInt(m[1], 10) : 0;
       };
-      bien = tap("pass");
-      malas = tap("fail");
-      resumen = "node:test";
+      ok = tap("pass");
+      bad = tap("fail");
+      summary = "node:test";
     }
     console.log(
       (r.status === 0 ? "OK   " : "FALLA") +
         "  " +
         f +
         "  →  " +
-        resumen.trim() +
-        (bien + malas ? "  (" + bien + " pruebas ✓, " + malas + " ✗)" : "")
+        summary.trim() +
+        (ok + bad ? "  (" + ok + " pruebas ✓, " + bad + " ✗)" : "")
     );
     if (r.status !== 0) {
-      fallos++;
+      failures++;
       console.log(
-        salida
+        output
           .split("\n")
           .filter(function (l) {
             return /✗|→|Error|^not ok|^\s+error:/.test(l);
@@ -82,7 +82,7 @@ function correrNode() {
       );
     }
   });
-  return { archivos: archivos.length, fallos: fallos };
+  return { archivos: files.length, fallos: failures };
 }
 
 /* ---------------- Argumentos ---------------- */
@@ -98,10 +98,10 @@ function leerArgumentos(argv) {
     else if (a === "--sin-armar") op.armar = false;
     else throw new Error("opción desconocida: " + a);
   }
-  if (op.grupo !== null && GRUPOS.indexOf(op.grupo) < 0)
-    throw new Error("--grupo debe ser uno de: " + GRUPOS.join(", "));
+  if (op.grupo !== null && GROUPS.indexOf(op.grupo) < 0)
+    throw new Error("--grupo debe ser uno de: " + GROUPS.join(", "));
   if (op.grupo === null && (op.lista || op.solo || op.artefactos || argv.indexOf("--trabajadores") >= 0 || !op.armar))
-    throw new Error("esa opción necesita --grupo (" + GRUPOS.join(", ") + ")");
+    throw new Error("esa opción necesita --grupo (" + GROUPS.join(", ") + ")");
   if (op.solo !== null && ["node", "navegador"].indexOf(op.solo) < 0)
     throw new Error("--solo debe ser node o navegador");
   if (!(op.trabajadores >= 1)) throw new Error("--trabajadores debe ser un número mayor que 0");
@@ -109,90 +109,90 @@ function leerArgumentos(argv) {
 }
 
 /* Las entradas de pruebas/grupos.js que tocan a un grupo, con el comando que les corresponde en él. */
-function entradasDe(grupo, solo) {
-  var mapa = require("./grupos.js");
-  return mapa
+function entradasDe(group, only) {
+  var map = require("./grupos.js");
+  return map
     .filter(function (e) {
-      if (grupo === "visual" || grupo === "sql") return e.tipo === grupo;
+      if (group === "visual" || group === "sql") return e.tipo === group;
       if (e.tipo !== "node" && e.tipo !== "navegador") return false;
-      if (solo && e.tipo !== solo) return false;
-      return grupo === "completo" || e.humo === true;
+      if (only && e.tipo !== only) return false;
+      return group === "completo" || e.humo === true;
     })
     .map(function (e) {
-      return Object.assign({}, e, { cmd: grupo === "humo" && e.cmdHumo ? e.cmdHumo : e.cmd });
+      return Object.assign({}, e, { cmd: group === "humo" && e.cmdHumo ? e.cmdHumo : e.cmd });
     });
 }
-function segundos(ms) {
+function seconds(ms) {
   return (ms / 1000).toFixed(1) + " s";
 }
 
 /* Corre un comando con la raíz del repositorio como carpeta, guarda su salida en `registro` y resuelve { estado, ms, salida }. */
-function correrComando(cmd, registro) {
-  return new Promise(function (resolver) {
+function correrComando(cmd, record) {
+  return new Promise(function (resolve) {
     var t0 = Date.now(),
-      trozos = [];
+      chunks = [];
     var h = cp.spawn(cmd, { cwd: REPO, shell: true, env: process.env });
     h.stdout.on("data", function (d) {
-      trozos.push(d);
+      chunks.push(d);
     });
     h.stderr.on("data", function (d) {
-      trozos.push(d);
+      chunks.push(d);
     });
-    h.on("close", function (estado) {
-      var salida = Buffer.concat(trozos).toString("utf8");
-      fs.writeFileSync(registro, salida);
-      resolver({ estado: estado === null ? 1 : estado, ms: Date.now() - t0, salida: salida });
+    h.on("close", function (state) {
+      var output = Buffer.concat(chunks).toString("utf8");
+      fs.writeFileSync(record, output);
+      resolve({ estado: state === null ? 1 : state, ms: Date.now() - t0, salida: output });
     });
   });
 }
 
 /* Corre las entradas con `trabajadores` a la vez, en el orden del mapa. Una entrada con `arma` espera a que no quede ninguna
    corriendo y corre sola: vuelve a armar out/ o dist/, que las demás están leyendo. */
-function correrEntradas(entradas, trabajadores, carpeta) {
-  var resultados = [],
-    cola = entradas.slice(),
-    activas = 0,
-    armando = false;
-  return new Promise(function (terminar) {
-    function siguiente() {
-      if (!cola.length && !activas) return terminar(resultados);
-      while (cola.length && !armando && activas < trabajadores) {
-        if (cola[0].arma && activas) return; // espera a quedar sola
-        var e = cola.shift();
-        if (e.arma) armando = true;
-        activas++;
-        lanzar(e);
+function correrEntradas(entries, workers, folder) {
+  var results = [],
+    queue = entries.slice(),
+    activeOnes = 0,
+    building = false;
+  return new Promise(function (finish) {
+    function next() {
+      if (!queue.length && !activeOnes) return finish(results);
+      while (queue.length && !building && activeOnes < workers) {
+        if (queue[0].arma && activeOnes) return; // espera a quedar sola
+        var e = queue.shift();
+        if (e.arma) building = true;
+        activeOnes++;
+        throwIt(e);
       }
     }
-    function lanzar(e) {
-      var registro = path.join(carpeta, e.nombre + ".log");
-      correrComando(e.cmd, registro).then(function (r) {
-        resultados.push({ entrada: e, estado: r.estado, ms: r.ms, registro: registro });
-        console.log((r.estado === 0 ? "OK   " : "FALLA") + "  " + e.nombre + "  (" + segundos(r.ms) + ")  " + e.cmd);
+    function throwIt(e) {
+      var record = path.join(folder, e.nombre + ".log");
+      correrComando(e.cmd, record).then(function (r) {
+        results.push({ entrada: e, estado: r.estado, ms: r.ms, registro: record });
+        console.log((r.estado === 0 ? "OK   " : "FALLA") + "  " + e.nombre + "  (" + seconds(r.ms) + ")  " + e.cmd);
         if (r.estado !== 0) {
           var cola40 = r.salida.trimEnd().split("\n").slice(-40).join("\n");
           console.log(cola40.replace(/^/gm, "    "));
-          console.log("    registro completo: " + registro);
+          console.log("    registro completo: " + record);
         }
-        activas--;
-        if (e.arma) armando = false;
-        siguiente();
+        activeOnes--;
+        if (e.arma) building = false;
+        next();
       });
     }
-    siguiente();
+    next();
   });
 }
 
-function listar(op, entradas, conNode) {
+function listar(op, entries, withNode) {
   console.log("Grupo " + op.grupo + (op.solo ? " (solo " + op.solo + ")" : "") + ": qué correría, en orden\n");
-  if (conNode) {
+  if (withNode) {
     console.log(
       "  node       app-node            node app/pruebas/correr.js   (" +
         archivosNode().length +
         " archivos pruebas/prueba_*.js y prueba_*.test.mjs)"
     );
   }
-  entradas.forEach(function (e) {
+  entries.forEach(function (e) {
     console.log(
       "  " +
         (e.tipo + "         ").slice(0, 10) +
@@ -203,76 +203,76 @@ function listar(op, entradas, conNode) {
         (e.arma ? "   [corre sola: vuelve a armar]" : "")
     );
   });
-  console.log("\n" + (entradas.length + (conNode ? 1 : 0)) + " entradas. Detalle de cada una: pruebas/grupos.js");
+  console.log("\n" + (entries.length + (withNode ? 1 : 0)) + " entradas. Detalle de cada una: pruebas/grupos.js");
 }
 
 async function correrGrupo(op) {
-  var entradas = entradasDe(op.grupo, op.solo);
-  var conNode = (op.grupo === "humo" || op.grupo === "completo") && op.solo !== "navegador";
-  if (op.lista) return listar(op, entradas, conNode);
+  var entries = entradasDe(op.grupo, op.solo);
+  var withNode = (op.grupo === "humo" || op.grupo === "completo") && op.solo !== "navegador";
+  if (op.lista) return listar(op, entries, withNode);
 
-  var carpeta = op.artefactos
+  var folder = op.artefactos
     ? path.resolve(op.artefactos)
     : fs.mkdtempSync(path.join(os.tmpdir(), "routero-pruebas-" + op.grupo + "-"));
-  fs.mkdirSync(carpeta, { recursive: true });
+  fs.mkdirSync(folder, { recursive: true });
   var t0 = Date.now(),
-    fallos = 0,
-    resultados = [];
+    failures = 0,
+    results = [];
 
-  if (conNode) {
+  if (withNode) {
     console.log("== Pruebas de Node de la app");
     var rn = correrNode();
-    fallos += rn.fallos;
+    failures += rn.fallos;
   }
-  var deNode = entradas.filter(function (e) {
+  var fromNode = entries.filter(function (e) {
     return e.tipo !== "navegador";
   });
-  var deNavegador = entradas.filter(function (e) {
+  var fromBrowser = entries.filter(function (e) {
     return e.tipo === "navegador";
   });
-  if (deNode.length) {
+  if (fromNode.length) {
     console.log(
       "== " + (op.grupo === "visual" ? "Revisiones visuales" : op.grupo === "sql" ? "SQL" : "Otras pruebas de Node")
     );
-    resultados = resultados.concat(await correrEntradas(deNode, 1, carpeta));
+    results = results.concat(await correrEntradas(fromNode, 1, folder));
   }
-  if (deNavegador.length) {
+  if (fromBrowser.length) {
     if (op.armar) {
       console.log("== Armado previo: node app/build.js");
-      var ra = await correrComando("node app/build.js", path.join(carpeta, "armado-previo.log"));
+      var ra = await correrComando("node app/build.js", path.join(folder, "armado-previo.log"));
       if (ra.estado !== 0) {
         console.log(ra.salida.trimEnd().split("\n").slice(-20).join("\n"));
         console.log("\nEl armado falló: no se corren los recorridos de navegador");
         process.exit(1);
       }
     }
-    console.log("== Recorridos de navegador (" + deNavegador.length + ", " + op.trabajadores + " a la vez)");
-    resultados = resultados.concat(await correrEntradas(deNavegador, op.trabajadores, carpeta));
+    console.log("== Recorridos de navegador (" + fromBrowser.length + ", " + op.trabajadores + " a la vez)");
+    results = results.concat(await correrEntradas(fromBrowser, op.trabajadores, folder));
   }
-  var malas = resultados.filter(function (r) {
+  var bad = results.filter(function (r) {
     return r.estado !== 0;
   });
-  fallos += malas.length;
+  failures += bad.length;
   console.log(
     "\n" +
-      (fallos
-        ? fallos + " con fallas" + (malas.length ? ": " + malas.map((r) => r.entrada.nombre).join(", ") : "")
+      (failures
+        ? failures + " con fallas" + (bad.length ? ": " + bad.map((r) => r.entrada.nombre).join(", ") : "")
         : "Todo en verde") +
       "  (grupo " +
       op.grupo +
       (op.solo ? ", solo " + op.solo : "") +
       ", " +
-      segundos(Date.now() - t0) +
+      seconds(Date.now() - t0) +
       "; registros en " +
-      carpeta +
+      folder +
       ")"
   );
-  process.exit(fallos ? 1 : 0);
+  process.exit(failures ? 1 : 0);
 }
 
-var opciones;
+var options;
 try {
-  opciones = leerArgumentos(process.argv.slice(2));
+  options = leerArgumentos(process.argv.slice(2));
 } catch (e) {
   console.error(
     "✗ " +
@@ -281,10 +281,10 @@ try {
   );
   process.exit(2);
 }
-if (opciones.grupo === null) {
+if (options.grupo === null) {
   var r = correrNode();
   console.log(r.fallos ? "\n" + r.fallos + " archivo(s) con fallas" : "\nTodo en verde");
   process.exit(r.fallos ? 1 : 0);
 } else {
-  correrGrupo(opciones);
+  correrGrupo(options);
 }

@@ -16,17 +16,17 @@ const cp = require("node:child_process"),
   os = require("node:os"),
   path = require("node:path");
 
-const RAIZ = path.join(__dirname, "..");
-const SIN_SUPABASE = { ROUTERO_SUPABASE_URL: undefined, ROUTERO_SUPABASE_KEY: undefined }; // local build: sign-in off (as CI)
+const ROOT = path.join(__dirname, "..");
+const WITHOUT_SUPABASE = { ROUTERO_SUPABASE_URL: undefined, ROUTERO_SUPABASE_KEY: undefined }; // local build: sign-in off (as CI)
 
-const PASOS = [
+const STEPS = [
   { nombre: "node-app", cwd: "app", cmd: ["node", "pruebas/correr.js"], que: "Node tests of the app" },
   { nombre: "node-venta", cwd: "venta", cmd: ["node", "pruebas/correr.js"], que: "Node tests of the sales site" },
   {
     nombre: "build",
     cwd: "app",
     cmd: ["node", "build.js"],
-    env: SIN_SUPABASE,
+    env: WITHOUT_SUPABASE,
     que: "local build (no Supabase variables)",
   },
   { nombre: "tipos", cwd: "app", cmd: ["npm", "run", "--silent", "typecheck"], que: "types: Next shell" },
@@ -76,95 +76,95 @@ const PASOS = [
   },
 ];
 
-function fallar(msg) {
+function fail(msg) {
   console.error("✗ " + msg);
   process.exit(1);
 }
 
-function elegir(argv) {
+function choose(argv) {
   const extra = new Set(argv.filter((a) => a === "--humo" || a === "--sql"));
   const i = argv.indexOf("--solo");
-  const solo = i >= 0 ? (argv[i + 1] || "").split(",").filter(Boolean) : null;
-  const conocidos = new Set(["--humo", "--sql", "--solo"].concat(solo ? [argv[i + 1]] : []));
-  const raro = argv.filter((a) => !conocidos.has(a));
-  if (raro.length) fallar("unknown argument " + raro.join(" ") + " (expected --humo, --sql, --solo a,b)");
-  if (solo) {
-    const nombres = PASOS.map((p) => p.nombre);
-    const malos = solo.filter((n) => !nombres.includes(n));
-    if (!solo.length || malos.length)
-      fallar("--solo: unknown step(s) " + malos.join(", ") + " (steps: " + nombres.join(", ") + ")");
-    return PASOS.filter((p) => solo.includes(p.nombre));
+  const only = i >= 0 ? (argv[i + 1] || "").split(",").filter(Boolean) : null;
+  const known = new Set(["--humo", "--sql", "--solo"].concat(only ? [argv[i + 1]] : []));
+  const odd = argv.filter((a) => !known.has(a));
+  if (odd.length) fail("unknown argument " + odd.join(" ") + " (expected --humo, --sql, --solo a,b)");
+  if (only) {
+    const names = STEPS.map((p) => p.nombre);
+    const bad = only.filter((n) => !names.includes(n));
+    if (!only.length || bad.length)
+      fail("--solo: unknown step(s) " + bad.join(", ") + " (steps: " + names.join(", ") + ")");
+    return STEPS.filter((p) => only.includes(p.nombre));
   }
-  return PASOS.filter((p) => !p.opcion || extra.has(p.opcion));
+  return STEPS.filter((p) => !p.opcion || extra.has(p.opcion));
 }
 
 function gitEstado() {
-  const r = cp.spawnSync("git", ["status", "--porcelain", "--untracked-files=no"], { cwd: RAIZ, encoding: "utf8" });
+  const r = cp.spawnSync("git", ["status", "--porcelain", "--untracked-files=no"], { cwd: ROOT, encoding: "utf8" });
   return r.status === 0 ? r.stdout : null;
 }
 
-function correr(paso, dirLogs) {
+function run(step, dirLogs) {
   const env = Object.assign({}, process.env);
-  for (const [k, v] of Object.entries(paso.env || {})) if (v === undefined) delete env[k];
-  const log = path.join(dirLogs, paso.nombre + ".log");
+  for (const [k, v] of Object.entries(step.env || {})) if (v === undefined) delete env[k];
+  const log = path.join(dirLogs, step.nombre + ".log");
   const t0 = Date.now();
-  const r = cp.spawnSync(paso.cmd[0], paso.cmd.slice(1), {
-    cwd: path.join(RAIZ, paso.cwd),
+  const r = cp.spawnSync(step.cmd[0], step.cmd.slice(1), {
+    cwd: path.join(ROOT, step.cwd),
     env,
     encoding: "utf8",
     maxBuffer: 512 * 1024 * 1024,
   });
-  const salida = (r.stdout || "") + (r.stderr || "") + (r.error ? "\n" + r.error.message : "");
-  fs.writeFileSync(log, salida);
+  const output = (r.stdout || "") + (r.stderr || "") + (r.error ? "\n" + r.error.message : "");
+  fs.writeFileSync(log, output);
   return {
-    paso,
+    paso: step,
     ok: r.status === 0,
     codigo: r.error ? r.error.message : r.status,
     s: (Date.now() - t0) / 1000,
     log,
-    salida,
+    salida: output,
   };
 }
 
 function main() {
-  const pasos = elegir(process.argv.slice(2));
+  const steps = choose(process.argv.slice(2));
   for (const d of ["app", "venta"])
-    if (pasos.some((p) => p.cwd === d) && !fs.existsSync(path.join(RAIZ, d, "node_modules")))
-      fallar(d + "/node_modules is missing: run  npm ci --prefix " + d + " --workspaces=false  first");
-  if (pasos.some((p) => p.nombre === "sql") && !process.env.PGURL)
-    fallar(
+    if (steps.some((p) => p.cwd === d) && !fs.existsSync(path.join(ROOT, d, "node_modules")))
+      fail(d + "/node_modules is missing: run  npm ci --prefix " + d + " --workspaces=false  first");
+  if (steps.some((p) => p.nombre === "sql") && !process.env.PGURL)
+    fail(
       "--sql needs PGURL (a throwaway PostgreSQL, e.g. postgres://postgres:pass@localhost:5432; never a Supabase project)"
     );
   const dirLogs = fs.mkdtempSync(path.join(os.tmpdir(), "routero-verificar-"));
-  const antes = gitEstado();
+  const before = gitEstado();
   const res = [];
-  for (const p of pasos) {
+  for (const p of steps) {
     process.stdout.write("→ " + p.nombre.padEnd(14) + p.que + " … ");
-    const r = correr(p, dirLogs);
+    const r = run(p, dirLogs);
     console.log((r.ok ? "✓" : "✗ (exit " + r.codigo + ")") + " " + r.s.toFixed(1) + " s");
     res.push(r);
   }
-  const despues = gitEstado();
-  const cambiados = antes !== null && despues !== null && antes !== despues;
+  const after = gitEstado();
+  const changedOnes = before !== null && after !== null && before !== after;
 
   console.log("\n== Summary");
   for (const r of res)
     console.log((r.ok ? "  ✓ " : "  ✗ ") + r.paso.nombre.padEnd(14) + r.s.toFixed(1).padStart(7) + " s  " + r.paso.que);
-  const malos = res.filter((r) => !r.ok);
-  for (const r of malos) {
-    const cola = r.salida.trimEnd().split("\n").slice(-25).join("\n");
-    console.log("\n── " + r.paso.nombre + " failed: (cd " + r.paso.cwd + " && " + r.paso.cmd.join(" ") + ")\n" + cola);
+  const bad = res.filter((r) => !r.ok);
+  for (const r of bad) {
+    const queue = r.salida.trimEnd().split("\n").slice(-25).join("\n");
+    console.log("\n── " + r.paso.nombre + " failed: (cd " + r.paso.cwd + " && " + r.paso.cmd.join(" ") + ")\n" + queue);
     console.log("   full log: " + r.log);
   }
-  if (cambiados) {
+  if (changedOnes) {
     console.log("\n✗ the run changed files tracked by git (git status before/after differ):");
-    console.log(despues || "(clean now)");
+    console.log(after || "(clean now)");
   }
   const total = res.reduce((a, r) => a + r.s, 0);
-  const ok = !malos.length && !cambiados;
+  const ok = !bad.length && !changedOnes;
   console.log(
     "\n" +
-      (ok ? "✓ all " : "✗ " + malos.length + " of ") +
+      (ok ? "✓ all " : "✗ " + bad.length + " of ") +
       res.length +
       " steps " +
       (ok ? "passed" : "failed") +

@@ -20,16 +20,16 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const cp = require("node:child_process");
-const { SECRETOS } = require("./verificar-sitio-publicado.js");
+const { SECRETOS: SECRETS } = require("./verificar-sitio-publicado.js");
 
-const RAIZ = path.join(__dirname, "..", "..");
-const ESTE_ARCHIVO = "app/herramientas/verificar-sin-secretos.js";
+const ROOT = path.join(__dirname, "..", "..");
+const THIS_FILE = "app/herramientas/verificar-sin-secretos.js";
 
-const ARCHIVO_CREDENCIAL =
+const CREDENTIAL_FILE =
   /(^|\/)(\.env(\.(?!example$)[^/]+)?|id_(rsa|dsa|ecdsa|ed25519)|[^/]+\.(pem|p12|pfx|key|keystore|jks|mobileprovision))$/i;
 
 /* The pilot project's public URL/key is a published-site rule (it must not ship), not a secret: docs name that project on purpose. */
-const PATRONES = SECRETOS.filter(([, que]) => !/PILOTO/.test(que)).concat([
+const PATTERNS = SECRETS.filter(([, what]) => !/PILOTO/.test(what)).concat([
   [/\b[sr]k_(live|test)_[0-9A-Za-z]{10,}/, "Stripe secret or restricted key"],
   [/\bwhsec_[0-9A-Za-z]{16,}/, "Stripe webhook secret"],
   [/\b(AKIA|ASIA)[0-9A-Z]{16}\b/, "AWS access key"],
@@ -40,7 +40,7 @@ const PATRONES = SECRETOS.filter(([, que]) => !/PILOTO/.test(que)).concat([
 ]);
 
 /* [file, exact fake value]: test fixtures that exist to prove a secret is refused. This list itself is excused for these values. */
-const FALSOS = [
+const FAKES = [
   [".github/workflows/pruebas.yml", "sb_secret_abcdefghijklmnop"],
   ["app/pruebas/prueba_csp.js", "sb_secret_abcdefghijklmnop"],
   [
@@ -51,69 +51,70 @@ const FALSOS = [
   ["app/pruebas/prueba_csp.js", "service_role:'abcdefghijklmnopqrstuvwxyz'"],
 ];
 
-const BINARIO = /\.(png|jpe?g|gif|webp|ico|woff2?|ttf|otf|mp4|mov|pdf|zip|gz|bundle|jar|aar|so|dylib)$/i;
+const BINARY = /\.(png|jpe?g|gif|webp|ico|woff2?|ttf|otf|mp4|mov|pdf|zip|gz|bundle|jar|aar|so|dylib)$/i;
 
 function archivosDeGit() {
-  const r = cp.spawnSync("git", ["ls-files", "-z"], { cwd: RAIZ, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  const r = cp.spawnSync("git", ["ls-files", "-z"], { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   if (r.status !== 0) throw new Error("git ls-files failed: " + r.stderr);
   return r.stdout.split("\0").filter(Boolean);
 }
 
 /* Findings in one text, as "line N: kind". The value itself is never returned. */
-function revisarTexto(archivo, texto) {
-  let limpio = texto;
-  FALSOS.forEach(([f, valor]) => {
-    if (f === archivo || archivo === ESTE_ARCHIVO) limpio = limpio.split(valor).join("x".repeat(valor.length));
+function revisarTexto(file, text) {
+  let clean = text;
+  FAKES.forEach(([f, value]) => {
+    if (f === file || file === THIS_FILE) clean = clean.split(value).join("x".repeat(value.length));
   });
-  const hallazgos = [];
-  limpio.split("\n").forEach((linea, i) => {
-    PATRONES.forEach(([re, que]) => {
-      if (re.test(linea)) hallazgos.push("line " + (i + 1) + ": " + que);
+  const findings = [];
+  clean.split("\n").forEach((line, i) => {
+    PATTERNS.forEach(([re, what]) => {
+      if (re.test(line)) findings.push("line " + (i + 1) + ": " + what);
     });
   });
-  return hallazgos;
+  return findings;
 }
 
-function verificar(archivos) {
-  const fallas = [];
-  (archivos || archivosDeGit()).forEach((f) => {
-    if (ARCHIVO_CREDENCIAL.test(f)) {
-      fallas.push(
+function verificar(files) {
+  const failures = [];
+  (files || archivosDeGit()).forEach((f) => {
+    if (CREDENTIAL_FILE.test(f)) {
+      failures.push(
         f + ": credential file tracked by git (remove it from git, add it to .gitignore, rotate what it held)"
       );
       return;
     }
-    if (BINARIO.test(f)) return;
-    const ruta = path.join(RAIZ, f);
-    let texto;
+    if (BINARY.test(f)) return;
+    const route = path.join(ROOT, f);
+    let text;
     try {
-      texto = fs.readFileSync(ruta, "utf8");
+      text = fs.readFileSync(route, "utf8");
     } catch (e) {
       return; // deleted in the working tree but still in the index
     }
-    if (texto.includes("\0")) return; // binary
-    revisarTexto(f, texto).forEach((h) => fallas.push(f + " " + h));
+    if (text.includes("\0")) return; // binary
+    revisarTexto(f, text).forEach((h) => failures.push(f + " " + h));
   });
-  if (path.join(RAIZ, ESTE_ARCHIVO) !== __filename)
-    fallas.push(ESTE_ARCHIVO + ": ESTE_ARCHIVO no longer names this file.");
+  if (path.join(ROOT, THIS_FILE) !== __filename) failures.push(THIS_FILE + ": ESTE_ARCHIVO no longer names this file.");
   /* A stale fake entry would hide nothing, but it would make the list lie: every entry must still be found where it says. */
-  FALSOS.forEach(([f, valor]) => {
-    let texto = "";
+  FAKES.forEach(([f, value]) => {
+    let text = "";
     try {
-      texto = fs.readFileSync(path.join(RAIZ, f), "utf8");
+      text = fs.readFileSync(path.join(ROOT, f), "utf8");
     } catch (e) {}
-    if (!texto.includes(valor))
-      fallas.push(f + ": a FALSOS entry is no longer in this file. Remove it from verificar-sin-secretos.js.");
+    if (!text.includes(value))
+      failures.push(f + ": a FALSOS entry is no longer in this file. Remove it from verificar-sin-secretos.js.");
   });
-  return fallas;
+  return failures;
 }
 
 if (require.main === module) {
-  const fallas = verificar();
-  if (fallas.length) {
-    console.error("✗ No-secrets rule: " + fallas.length + " finding(s) (values not shown)\n  " + fallas.join("\n  "));
+  const failures = verificar();
+  if (failures.length) {
+    console.error(
+      "✗ No-secrets rule: " + failures.length + " finding(s) (values not shown)\n  " + failures.join("\n  ")
+    );
     process.exitCode = 1;
   } else console.log("✓ No-secrets rule: no credential files and no secret-looking values in the files tracked by git");
 }
 
-module.exports = { verificar, revisarTexto, ARCHIVO_CREDENCIAL, PATRONES, FALSOS };
+module.exports = { verificar, revisarTexto, ARCHIVO_CREDENCIAL: CREDENTIAL_FILE, PATRONES: PATTERNS, FALSOS: FAKES };

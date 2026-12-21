@@ -7,25 +7,25 @@
     el.parentNode.removeChild(el);
     return;
   }
-  var quieto = false;
+  var still = false;
   try {
-    quieto =
+    still =
       (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) ||
       document.documentElement.hasAttribute("data-a11y-movimiento");
   } catch (e) {
     /* nada */
   }
-  var MIN = quieto ? 350 : 1500,
+  var MIN = still ? 350 : 1500,
     MAX = 6000,
     t0 = Date.now(),
-    fin = false,
-    observador = null,
+    end = false,
+    observer = null,
     tMin = 0,
     tMax = 0;
-  function irse() {
-    if (fin) return;
-    fin = true;
-    if (observador) observador.disconnect();
+  function leave() {
+    if (end) return;
+    end = true;
+    if (observer) observer.disconnect();
     clearTimeout(tMin);
     clearTimeout(tMax);
     el.className += " sp-fuera";
@@ -33,34 +33,34 @@
       if (el.parentNode) el.parentNode.removeChild(el);
     }, 450);
   }
-  function listo() {
+  function ready() {
     var b = document.body,
       c = (b && b.className) || "";
     return /(^|\s)(listo|error-arranque)(\s|$)/.test(c) || !!document.getElementById("login");
   }
   /* Event-driven: the page's own DOM changes (body class, the login appearing) trigger the check; two single deadlines cover the
      minimum duration and the 6 s limit. */
-  function revisar() {
-    if (fin) return;
+  function review() {
+    if (end) return;
     var t = Date.now() - t0;
     if (
       (document.body && /(^|\s)error-arranque(\s|$)/.test(document.body.className)) ||
       t >= MAX ||
-      (t >= MIN && listo())
+      (t >= MIN && ready())
     )
-      irse();
+      leave();
   }
   if (typeof MutationObserver === "function") {
-    observador = new MutationObserver(revisar);
-    observador.observe(document.documentElement, {
+    observer = new MutationObserver(review);
+    observer.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ["class"],
       childList: true,
       subtree: true,
     });
   }
-  tMin = setTimeout(revisar, MIN);
-  tMax = setTimeout(revisar, MAX);
-  window.addEventListener("error", irse);
-  window.addEventListener("unhandledrejection", irse);
+  tMin = setTimeout(review, MIN);
+  tMax = setTimeout(review, MAX);
+  window.addEventListener("error", leave);
+  window.addEventListener("unhandledrejection", leave);
 })();

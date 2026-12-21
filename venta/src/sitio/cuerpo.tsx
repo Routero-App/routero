@@ -3,8 +3,8 @@ import { Contacto, Demostracion, Detalle, InicioRapido, Producto, Recursos, Solu
 import { Faq, Home, Legal, NoEncontrada, Precios } from "./paginas.tsx";
 import type { Cuerpo as DescripcionCuerpo } from "./tipos.ts";
 
-export function Cuerpo({ cuerpo }: { cuerpo: DescripcionCuerpo }) {
-  switch (cuerpo.tipo) {
+export function Cuerpo({ cuerpo: body }: { cuerpo: DescripcionCuerpo }) {
+  switch (body.tipo) {
     case "home":
       return <Home />;
     case "pricing":
@@ -24,9 +24,9 @@ export function Cuerpo({ cuerpo }: { cuerpo: DescripcionCuerpo }) {
     case "demo":
       return <Demostracion />;
     case "detalle":
-      return <Detalle coleccion={cuerpo.coleccion} registro={cuerpo.registro} />;
+      return <Detalle coleccion={body.coleccion} registro={body.registro} />;
     case "legal":
-      return <Legal clave={cuerpo.clave} documento={cuerpo.documento} />;
+      return <Legal clave={body.clave} documento={body.documento} />;
     case "noEncontrada":
       return <NoEncontrada />;
   }

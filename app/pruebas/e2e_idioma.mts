@@ -13,21 +13,21 @@ import { INIT as SEMILLA_REAL, rutasFotos } from "./semilla_la_popular.mts"; // 
 
 declare const LP: any; // page global of the app
 
-const RAIZ = L.RAIZ;
-const CAP = path.join(RAIZ, "pruebas", "capturas");
+const ROOT = L.RAIZ;
+const CAP = path.join(ROOT, "pruebas", "capturas");
 fs.mkdirSync(CAP, { recursive: true });
 
 // Python's \b is Unicode-aware, JavaScript's is ASCII-only: these lookarounds are the Python word boundary.
-const B_INI = "(?<![\\p{L}\\p{N}_])";
-const B_FIN = "(?![\\p{L}\\p{N}_])";
+const B_START = "(?<![\\p{L}\\p{N}_])";
+const B_END = "(?![\\p{L}\\p{N}_])";
 
 // Words that in an English screen give away untranslated text (user data, such as product names, is not looked at)
-const ESPANOL = new RegExp(
-  B_INI +
+const SPANISH = new RegExp(
+  B_START +
     "(Cargando|Guardar|Cancelar|Cliente|Clientes|Ventas|Inicio|Configuración|Catálogo|Entregas|Pagos|Existencias|" +
     "Buscar|Agregar|Nuevo|Nueva|Borrar|Imprimir|Vender|Cobrar|Saldo|Fecha|Teléfono|Dirección|Precio|Notas?|" +
     "Pendiente|Pagado|Efectivo|Gracias|compra|hoy|ticket abierto|No hay|Elija|Escriba|Seleccione)" +
-    B_FIN,
+    B_END,
   "gu"
 );
 
@@ -36,7 +36,7 @@ const ESPANOL = new RegExp(
 // The invented test material is used (cargarDemo with a fixed seed) and the USER's data is IGNORED (product, customer,
 // category, zone, truck, customer type names, company name); the generic customer CL-0000 is NOT ignored: it is shown translated.
 // ---------------------------------------------------------------------------------------------------------------------------------
-const PALABRAS_ES =
+const SPANISH_WORDS_ES =
   "de|del|para|ninguna|ninguno|presentaci[oó]n|presentaciones|activos|activas|cotizaci[oó]n|cotizaciones|cobrar|cobro|cobros|" +
   "entregado|entregada|entregados|entregadas|entregas|guardar|guardado|guardada|cliente|clientes|venta|ventas|parada|paradas|" +
   "pago|pagos|hoy|ma[nñ]ana|hace|desde|nuevo|nueva|cancelar|aceptar|borrar|eliminar|editar|buscar|agregar|saldo|precio|precios|" +
@@ -44,10 +44,10 @@ const PALABRAS_ES =
   "configuraci[oó]n|cat[aá]logo|existencias|tel[eé]fono|direcci[oó]n|nombre|zona|zonas|ruta|chofer|vendedor|imprimir|recibo|firma|" +
   "pedido|pedidos|art[ií]culos?|cuenta|empresa|inicio|elija|escriba|seleccione|cargando|gracias|compra|usted|copia|filas|pulgadas|" +
   "sabor|sabores|movimientos?|todos|todas|volver|siguiente|anterior|descuento|cantidad|caja|cajas|presentaci[oó]n|gu[ií]a";
-const ESPANOL_PALABRAS = new RegExp(B_INI + "(?:" + PALABRAS_ES + ")" + B_FIN, "giu");
-const ESPANOL_PALABRAS_UNA = new RegExp(B_INI + "(?:" + PALABRAS_ES + ")" + B_FIN, "iu");
+const SPANISH_WORDS = new RegExp(B_START + "(?:" + SPANISH_WORDS_ES + ")" + B_END, "giu");
+const SPANISH_WORDS_ONE = new RegExp(B_START + "(?:" + SPANISH_WORDS_ES + ")" + B_END, "iu");
 
-const JS_TEXTO_VISIBLE = () => {
+const JS_VISIBLE_TEXT = () => {
   const t = document.body.innerText;
   const at = [...document.querySelectorAll("[title],[placeholder],[aria-label],[alt]")].flatMap((e) =>
     ["title", "placeholder", "aria-label", "alt"].map((a) => e.getAttribute(a)).filter(Boolean)
@@ -55,7 +55,7 @@ const JS_TEXTO_VISIBLE = () => {
   const op = [...document.querySelectorAll("option")].map((o) => o.textContent);
   return t + "\n" + at.join("\n") + "\n" + op.join("\n");
 };
-const JS_DATOS_USUARIO = () => {
+const JS_USER_DATA = () => {
   const D = LP.datos,
     s = new Set();
   D.productos().forEach((p: any) => {
@@ -82,7 +82,7 @@ const JS_DATOS_USUARIO = () => {
   s.add(e.avisoLegal);
   return [...s].filter((x: any) => x && String(x).length > 1).map(String);
 };
-const CLICK_SEL =
+const CLICK_SELECTOR =
   "#contenido button, #contenido a.btn, #contenido [data-a], #contenido .chip, #contenido tr.clic, #contenido .fila-lista, #contenido [data-id]";
 const NO_CLICK =
   "delete|clear|erase|sign out|log out|reset|restore|upload|backup|download|export|import|remove all|wipe|test data|demo";
@@ -107,21 +107,21 @@ function msg(e: unknown): string {
 type Paso = (t: string) => void;
 
 /** Walks the app in English at the given width (1194 = iPad, 390 = phone). Fails if a Spanish word appears. */
-async function recorridoIngles(nav: Browser, url: string, ancho: number, paso: Paso, clics = 10): Promise<void> {
-  const hallazgos = new Map<string, Set<string>>();
-  const errores: string[] = [];
-  const hallar = (k: string, donde: string): void => {
-    if (!hallazgos.has(k)) hallazgos.set(k, new Set());
-    hallazgos.get(k)!.add(donde);
+async function englishWalkthrough(nav: Browser, url: string, width: number, step: Paso, clicks = 10): Promise<void> {
+  const findings = new Map<string, Set<string>>();
+  const errors: string[] = [];
+  const find = (k: string, where: string): void => {
+    if (!findings.has(k)) findings.set(k, new Set());
+    findings.get(k)!.add(where);
   };
-  const ctx = await nav.newContext({ viewport: { width: ancho, height: ancho > 800 ? 834 : 844 } });
+  const ctx = await nav.newContext({ viewport: { width: width, height: width > 800 ? 834 : 844 } });
   await ctx.addInitScript(
     SEMILLA_REAL +
       "window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true; window.LP_SIN_LOGIN = true; window.LP_SEMILLA_EJEMPLO = 4242;"
   );
   await rutasFotos(ctx);
   const pg = await ctx.newPage();
-  pg.on("pageerror", (e) => errores.push(String(e)));
+  pg.on("pageerror", (e) => errors.push(String(e)));
   pg.on("dialog", (d) => d.accept());
   pg.setDefaultTimeout(5000);
   await pg.goto(url);
@@ -139,22 +139,22 @@ async function recorridoIngles(nav: Browser, url: string, ancho: number, paso: P
       )
     ).observe(document.body, { childList: true, subtree: true });
   });
-  const ignorar = (await pg.evaluate(JS_DATOS_USUARIO)).sort((a: string, b: string) => b.length - a.length);
-  const sinDatos = (t: string): string => {
-    for (const nom of ignorar) t = t.split(nom).join(" ");
+  const ignore = (await pg.evaluate(JS_USER_DATA)).sort((a: string, b: string) => b.length - a.length);
+  const withoutData = (t: string): string => {
+    for (const name of ignore) t = t.split(name).join(" ");
     return t;
   };
 
-  const ver = async (donde: string): Promise<void> => {
-    const txt = sinDatos(await pg.evaluate(JS_TEXTO_VISIBLE));
-    for (const linea of txt.split("\n")) {
-      for (const _m of linea.matchAll(ESPANOL_PALABRAS)) {
-        hallar(linea.trim().slice(0, 100), donde);
+  const ver = async (where: string): Promise<void> => {
+    const txt = withoutData(await pg.evaluate(JS_VISIBLE_TEXT));
+    for (const line of txt.split("\n")) {
+      for (const _m of line.matchAll(SPANISH_WORDS)) {
+        find(line.trim().slice(0, 100), where);
       }
     }
   };
 
-  const ir = async (r: string): Promise<void> => {
+  const go = async (r: string): Promise<void> => {
     await pg.evaluate((r) => {
       LP.ui.cerrarModales();
       location.hash = "#/" + r;
@@ -163,25 +163,25 @@ async function recorridoIngles(nav: Browser, url: string, ancho: number, paso: P
   };
 
   const modal = () => pg.locator(".modal").last();
-  const cerrarModales = () => pg.evaluate(() => LP.ui.cerrarModales());
+  const closeModals = () => pg.evaluate(() => LP.ui.cerrarModales());
 
-  const intento = async (nombre: string, fn: () => Promise<void>): Promise<void> => {
+  const attempt = async (name: string, fn: () => Promise<void>): Promise<void> => {
     try {
       await fn();
     } catch (e) {
-      hallar(`(el recorrido no pudo hacer: ${nombre}: ${msg(e).slice(0, 80).replace(/\n/g, " ")})`, nombre);
+      find(`(el recorrido no pudo hacer: ${name}: ${msg(e).slice(0, 80).replace(/\n/g, " ")})`, name);
     }
     try {
       await pg.waitForTimeout(120);
-      await ver(`${nombre}@${ancho}`);
+      await ver(`${name}@${width}`);
     } catch {
       // same as Python: a failed look is ignored
     }
   };
 
   // 1) flows that change state: point of sale, payment, receipt, sale, payment, delivery, customer, product, inventory
-  await intento("pos", async () => {
-    await ir("pos/nueva");
+  await attempt("pos", async () => {
+    await go("pos/nueva");
     await pg.click("#pos-btn-cliente");
     await pg.waitForTimeout(150);
     await ver("pos-buscar-cliente");
@@ -235,7 +235,7 @@ async function recorridoIngles(nav: Browser, url: string, ancho: number, paso: P
     await pg.keyboard.press("Escape");
   });
 
-  await intento("venta", async () => {
+  await attempt("venta", async () => {
     const vid = await pg.evaluate(
       () =>
         LP.datos
@@ -243,7 +243,7 @@ async function recorridoIngles(nav: Browser, url: string, ancho: number, paso: P
           .filter((v: any) => v.estado !== "anulada" && !(v.entrega && v.entrega.entregadoEn))
           .pop().id
     );
-    await ir("ventas/" + vid);
+    await go("ventas/" + vid);
     await ver("venta-detalle");
     for (const a of ["duplicar", "firma", "reimprimir", "anular"]) {
       const b = pg.locator(`button[data-a=${a}]`);
@@ -255,14 +255,14 @@ async function recorridoIngles(nav: Browser, url: string, ancho: number, paso: P
           await pg.fill("#anular-motivo", "test");
           await modal().locator(".modal-pie button").last().click();
         } else {
-          await cerrarModales();
+          await closeModals();
         }
       }
     }
   });
 
-  await intento("pagos", async () => {
-    await ir("pagos");
+  await attempt("pagos", async () => {
+    await go("pagos");
     const b = pg.locator("#contenido [data-cobrar], #contenido button[data-a=cobrar]");
     if (await b.count()) {
       await b.first().click();
@@ -276,7 +276,7 @@ async function recorridoIngles(nav: Browser, url: string, ancho: number, paso: P
       await modal().locator(".modal-pie button").last().click();
       await pg.waitForTimeout(400);
     }
-    await ir("pagos");
+    await go("pagos");
     await pg.locator("#contenido tr[data-pago]").first().click();
     await pg.waitForTimeout(250);
     await ver("pago-recibo");
@@ -287,14 +287,14 @@ async function recorridoIngles(nav: Browser, url: string, ancho: number, paso: P
     await pg.waitForTimeout(300);
   });
 
-  await intento("entregas", async () => {
-    for (const ruta of ["entregas", "entregas/chofer"]) {
-      await ir(ruta);
+  await attempt("entregas", async () => {
+    for (const route of ["entregas", "entregas/chofer"]) {
+      await go(route);
       for (const d of ["proximo", "hoy"]) {
         if (await pg.locator(`button[data-a=${d}]`).count()) {
           await pg.click(`button[data-a=${d}]`);
           await pg.waitForTimeout(250);
-          await ver(ruta + "-" + d);
+          await ver(route + "-" + d);
         }
       }
       for (const a of ["estado", "entregado", "no-entregado", "ver-firma", "ruta", "carga", "cobrar"]) {
@@ -302,21 +302,21 @@ async function recorridoIngles(nav: Browser, url: string, ancho: number, paso: P
         if (await b.count()) {
           await b.first().click();
           await pg.waitForTimeout(250);
-          await ver(`${ruta}-${a}`);
+          await ver(`${route}-${a}`);
           if (await pg.locator("#me-quien").count()) {
             await pg.fill("#me-quien", "Ramon");
             await modal().locator(".modal-pie button").last().click();
             await pg.waitForTimeout(400);
-            await ver(ruta + "-entregado-ok");
+            await ver(route + "-entregado-ok");
           }
-          await cerrarModales();
+          await closeModals();
         }
       }
     }
   });
 
-  await intento("cliente", async () => {
-    await ir("clientes/nuevo");
+  await attempt("cliente", async () => {
+    await go("clientes/nuevo");
     await pg.click("#cf-guardar");
     await pg.waitForTimeout(200);
     await ver("cliente-errores");
@@ -329,11 +329,11 @@ async function recorridoIngles(nav: Browser, url: string, ancho: number, paso: P
     await pg.locator("#contenido [data-a]").first().click();
     await pg.waitForTimeout(200);
     await ver("cliente-accion");
-    await cerrarModales();
+    await closeModals();
   });
 
-  await intento("producto", async () => {
-    await ir("catalogo/nuevo");
+  await attempt("producto", async () => {
+    await go("catalogo/nuevo");
     await pg.fill("#pf-nombre", "Jugo Test");
     await pg.locator("#pf-tamanos input").fill("16 oz");
     await pg.keyboard.press("Enter");
@@ -353,7 +353,7 @@ async function recorridoIngles(nav: Browser, url: string, ancho: number, paso: P
         await b.first().click();
         await pg.waitForTimeout(200);
         await ver("producto-" + a);
-        await cerrarModales();
+        await closeModals();
       }
     }
     await pg.click("button[data-a=guardar]");
@@ -361,8 +361,8 @@ async function recorridoIngles(nav: Browser, url: string, ancho: number, paso: P
     await ver("producto-guardado");
   });
 
-  await intento("inventario", async () => {
-    await ir("inventario");
+  await attempt("inventario", async () => {
+    await go("inventario");
     await pg.locator("#acciones-encabezado button[data-a=recibir]").click();
     await pg.waitForTimeout(200);
     await ver("inventario-recibir");
@@ -377,8 +377,8 @@ async function recorridoIngles(nav: Browser, url: string, ancho: number, paso: P
     await ver("inventario-recibido");
   });
 
-  await intento("config", async () => {
-    await ir("config");
+  await attempt("config", async () => {
+    await go("config");
     const n = await pg.evaluate(() => document.querySelectorAll("#contenido section button[data-a]").length);
     for (let i = 0; i < n; i++) {
       await pg.evaluate(
@@ -390,7 +390,7 @@ async function recorridoIngles(nav: Browser, url: string, ancho: number, paso: P
       );
       await pg.waitForTimeout(120);
       await ver(`config-boton${i}`);
-      await cerrarModales();
+      await closeModals();
     }
   });
 
@@ -413,11 +413,11 @@ async function recorridoIngles(nav: Browser, url: string, ancho: number, paso: P
       .slice(0, 2)
       .map((p: any) => p.id),
   }));
-  await ir("config");
-  const secciones: string[] = await pg.evaluate(() =>
+  await go("config");
+  const sections: string[] = await pg.evaluate(() =>
     [...document.querySelectorAll(".cfg-nav a.cfg-nav-item")].map((a) => a.getAttribute("href")!.slice(2))
   );
-  let rutas = [
+  let routes = [
     "inicio",
     "pos/nueva",
     "ventas",
@@ -435,30 +435,30 @@ async function recorridoIngles(nav: Browser, url: string, ancho: number, paso: P
     "cuenta",
     "config/importar-clientes",
     "config/importar-productos",
-    ...secciones,
+    ...sections,
   ];
-  rutas = rutas.concat(
+  routes = routes.concat(
     ids.v.map((v: string) => "ventas/" + v),
     ids.c.map((c: string) => "clientes/" + c),
     [`clientes/${ids.c[1]}/editar`],
     ids.p.map((x: string) => "catalogo/" + x),
     ids.pg.map((x: string) => "pagos/recibo/" + x)
   );
-  rutas = rutas.concat(
+  routes = routes.concat(
     ["existencias", "movimientos", "recibir", "ajustes", "conteo", "bajos"].map((t) => "inventario/" + t)
   );
-  for (const r of rutas) {
-    await ir(r);
-    await ver(`${r}@${ancho}`);
+  for (const r of routes) {
+    await go(r);
+    await ver(`${r}@${width}`);
     if (
-      ancho > 800 &&
+      width > 800 &&
       !["ventas/", "clientes/", "catalogo/", "pagos/", "config/"].some((p) => r.startsWith(p)) &&
-      clics
+      clicks
     ) {
       // open what can be touched (windows, confirmations)
-      const n = Math.min(await pg.evaluate((sel) => document.querySelectorAll(sel).length, CLICK_SEL), clics);
+      const n = Math.min(await pg.evaluate((sel) => document.querySelectorAll(sel).length, CLICK_SELECTOR), clicks);
       for (let i = 0; i < n; i++) {
-        if (await pg.evaluate((r) => location.hash !== "#/" + r, r)) await ir(r);
+        if (await pg.evaluate((r) => location.hash !== "#/" + r, r)) await go(r);
         else await pg.evaluate(() => LP.ui.refrescar());
         await pg.waitForTimeout(100);
         const ok = await pg.evaluate(
@@ -474,46 +474,46 @@ async function recorridoIngles(nav: Browser, url: string, ancho: number, paso: P
             e.click();
             return true;
           },
-          [CLICK_SEL, i, NO_CLICK]
+          [CLICK_SELECTOR, i, NO_CLICK]
         );
         if (ok) {
           await pg.waitForTimeout(100);
-          await ver(`${r}#clic${i}@${ancho}`);
+          await ver(`${r}#clic${i}@${width}`);
         }
       }
     }
   }
-  paso(`${ancho} px: ${rutas.length} pantallas recorridas (rutas, secciones de Configuración, fichas, ventanas)`);
+  step(`${width} px: ${routes.length} pantallas recorridas (rutas, secciones de Configuración, fichas, ventanas)`);
 
   // 3) the notices (toasts) that appeared during the whole tour
   for (let t of (await pg.evaluate(() => (window as any).__toasts)) as string[]) {
-    t = sinDatos(t);
-    if (ESPANOL_PALABRAS_UNA.test(t)) hallar("AVISO: " + t.slice(0, 100), `toast@${ancho}`);
+    t = withoutData(t);
+    if (SPANISH_WORDS_ONE.test(t)) find("AVISO: " + t.slice(0, 100), `toast@${width}`);
   }
   await ctx.close();
-  const malos = [...hallazgos.entries()].map(([k, v]) => [k, [...v].sort().slice(0, 3)] as [string, string[]]);
+  const bad = [...findings.entries()].map(([k, v]) => [k, [...v].sort().slice(0, 3)] as [string, string[]]);
   assert.ok(
-    !malos.length,
-    `texto en español en la interfaz en inglés a ${ancho} px:\n    ` +
-      malos
+    !bad.length,
+    `texto en español en la interfaz en inglés a ${width} px:\n    ` +
+      bad
         .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
         .slice(0, 25)
         .map(([k, v]) => `${JSON.stringify(k)}  ← ${JSON.stringify(v)}`)
         .join("\n    ")
   );
-  assert.ok(!errores.length, JSON.stringify(errores.slice(0, 5)));
-  paso(
-    `${ancho} px: flujos (punto de venta, cobro, recibo, venta, pago, entrega, cliente, producto, inventario, configuración) y avisos, sin español`
+  assert.ok(!errors.length, JSON.stringify(errors.slice(0, 5)));
+  step(
+    `${width} px: flujos (punto de venta, cobro, recibo, venta, pago, entrega, cliente, producto, inventario, configuración) y avisos, sin español`
   );
 }
 
-async function correr(nombre: string, url: string, nav: Browser): Promise<void> {
+async function run(name: string, url: string, nav: Browser): Promise<void> {
   let n = 0;
-  const paso: Paso = (t) => {
+  const step: Paso = (t) => {
     n += 1;
     console.log(`  ${String(n).padStart(2)}. ${t}`);
   };
-  const errores: string[] = [];
+  const errors: string[] = [];
 
   // ---------------- A) the app without sign-in ----------------
   let ctx = await nav.newContext({ viewport: { width: 1194, height: 834 } });
@@ -524,29 +524,29 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   await rutasFotos(ctx);
   let pg = await ctx.newPage();
   pg.on("console", (m) => {
-    if (m.type() === "error" || m.type() === "warning") errores.push(m.text());
+    if (m.type() === "error" || m.type() === "warning") errors.push(m.text());
   });
-  pg.on("pageerror", (e) => errores.push(String(e)));
+  pg.on("pageerror", (e) => errors.push(String(e)));
   await pg.goto(url);
   await pg.waitForSelector("body.listo");
   assert.equal(await pg.evaluate(() => sessionStorage.getItem("routero:anon:idioma")), null);
   assert.equal(await pg.evaluate(() => LP.i18n.idioma()), "en");
   assert.equal(await pg.evaluate(() => document.documentElement.lang), "en");
   assert.ok((await pg.title()).endsWith("· Sales"), await pg.title());
-  paso("Sin haber elegido nada, la app arranca en inglés (idioma 'en', <html lang>, título)");
+  step("Sin haber elegido nada, la app arranca en inglés (idioma 'en', <html lang>, título)");
 
-  const sinEspanol = async (pantalla: string): Promise<string> => {
+  const withoutSpanish = async (screen: string): Promise<string> => {
     await pg.evaluate((r) => {
       location.hash = "#/" + r;
-    }, pantalla);
+    }, screen);
     await pg.waitForTimeout(350);
     const txt: string = await pg.evaluate(() => document.body.innerText);
-    const malos = [...txt.matchAll(ESPANOL)].map((m) => m[1]);
-    assert.ok(!malos.length, `texto en español en inglés (${pantalla}): ${pyList([...new Set(malos)].sort())}`);
+    const bad = [...txt.matchAll(SPANISH)].map((m) => m[1]);
+    assert.ok(!bad.length, `texto en español en inglés (${screen}): ${pyList([...new Set(bad)].sort())}`);
     return txt;
   };
 
-  await sinEspanol("inicio");
+  await withoutSpanish("inicio");
   assert.ok(
     (await pg.evaluate(() => LP.t("app.1"))) === "Home" &&
       (await pg.evaluate(() => document.querySelector<HTMLElement>("#nav-lateral")!.innerText)).includes("Home")
@@ -555,8 +555,8 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     [...document.querySelectorAll("#nav-lateral .nav-item span")].map((e) => e.textContent)
   );
   assert.deepEqual(menu.slice(0, 2), ["Home", "Point of Sale"], JSON.stringify(menu));
-  await pg.screenshot({ path: path.join(CAP, `${nombre}-idioma-en-inicio.png`) });
-  paso(`Inicio en inglés: menú ${pyList(menu.slice(0, 3))}…, sin palabras en español`);
+  await pg.screenshot({ path: path.join(CAP, `${name}-idioma-en-inicio.png`) });
+  step(`Inicio en inglés: menú ${pyList(menu.slice(0, 3))}…, sin palabras en español`);
 
   // a complete sale through the interface (own customer and product, so it works the same with the generic seed)
   await pg.evaluate(() => {
@@ -584,7 +584,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     location.hash = "#/pos/nueva";
   });
   await pg.waitForSelector("#pos-btn-cliente");
-  await sinEspanol("pos/nueva");
+  await withoutSpanish("pos/nueva");
   await pg.click("#pos-btn-cliente");
   await pg.fill("#bc-q", "Bodega Test");
   await pg.waitForTimeout(300);
@@ -596,28 +596,28 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   await pg.waitForTimeout(200);
   const txt: string = await pg.evaluate(() => document.body.innerText);
   assert.ok(
-    ![...txt.matchAll(ESPANOL)].length,
-    pyList([...new Set([...txt.matchAll(ESPANOL)].map((m) => m[1]))].sort())
+    ![...txt.matchAll(SPANISH)].length,
+    pyList([...new Set([...txt.matchAll(SPANISH)].map((m) => m[1]))].sort())
   );
   await elegirMetodo(pg, "Efectivo");
   await pg.fill("#pos-recibido", "100.00");
-  await pg.screenshot({ path: path.join(CAP, `${nombre}-idioma-en-pos.png`) });
+  await pg.screenshot({ path: path.join(CAP, `${name}-idioma-en-pos.png`) });
   await pg.click("#pos-cobrar");
   await pg.waitForSelector(".modal #vp-papel");
-  const papel = await pg.innerText("#vp-papel");
-  assert.ok(papel.includes("Customer signature") && papel.includes("Payments:"), papel);
+  const paper = await pg.innerText("#vp-papel");
+  assert.ok(paper.includes("Customer signature") && paper.includes("Payments:"), paper);
   // the header and footer are company text (data), not app text: the receipt labels are looked at
   assert.ok(
-    !/PAGADO|Vendedor|Zona:|Entrega:|Fecha:|Pagos:|Cambio:|Recibido:|Saldo:|Firma del cliente|Artículos/.test(papel),
-    "recibo con español: " + papel
+    !/PAGADO|Vendedor|Zona:|Entrega:|Fecha:|Pagos:|Cambio:|Recibido:|Saldo:|Firma del cliente|Artículos/.test(paper),
+    "recibo con español: " + paper
   );
   assert.ok(
-    /[A-Z][a-z]{2} \d{1,2}, 2\d{3}\s+\d{1,2}:\d\d [AP]M/.test(papel),
-    "fecha del recibo en inglés (Nov 12, 2026  5:35 PM): " + papel.slice(0, 200)
+    /[A-Z][a-z]{2} \d{1,2}, 2\d{3}\s+\d{1,2}:\d\d [AP]M/.test(paper),
+    "fecha del recibo en inglés (Nov 12, 2026  5:35 PM): " + paper.slice(0, 200)
   );
-  assert.ok(papel.includes("$") && papel.includes("Cash"), papel);
-  await pg.screenshot({ path: path.join(CAP, `${nombre}-idioma-en-recibo.png`) });
-  paso(
+  assert.ok(paper.includes("$") && paper.includes("Cash"), paper);
+  await pg.screenshot({ path: path.join(CAP, `${name}-idioma-en-recibo.png`) });
+  step(
     "POS y recibo de la venta en inglés: etiquetas Customer signature, Cash, fecha Nov 12, 2026  5:35 PM, sin español"
   );
   await pg.keyboard.press("Escape");
@@ -636,7 +636,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     { d: "$1,234.56", dn: "-$1.00", h: "5:35 PM", l: "Thursday 11/12/2026", c: "11/12/2026", num: "1,234,567.5" },
     JSON.stringify(f)
   );
-  paso(`Formatos en inglés: ${f.d}, ${f.h}, ${f.l}, ${f.num}`);
+  step(`Formatos en inglés: ${f.d}, ${f.h}, ${f.l}, ${f.num}`);
 
   // switch to Spanish from Settings
   await pg.evaluate(() => {
@@ -674,7 +674,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     l: LP.util.fechaLarga("2026-11-12"),
   }));
   assert.deepEqual(f, { d: "$1,234.56", h: "5:35 p.m.", l: "Jueves 11/12/2026" }, JSON.stringify(f));
-  paso(
+  step(
     `Configuración → Language / Idioma → Español: menú ${pyList(menuEs.slice(0, 2))}, título, <html lang> y formatos (5:35 p.m., Jueves)`
   );
   // the sales already made show the payment in Spanish (the data is always stored the same)
@@ -692,7 +692,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
       )
     ).indexOf('"Efectivo"') >= 0
   );
-  paso("El dato guardado sigue en español (metodo 'Efectivo') y se ve traducido según el idioma");
+  step("El dato guardado sigue en español (metodo 'Efectivo') y se ve traducido según el idioma");
 
   // it persists on reload and can go back to English
   await pg.reload();
@@ -705,21 +705,21 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   await pg.selectOption("#ci-idioma", "en");
   await pg.waitForTimeout(400);
   assert.ok((await pg.evaluate(() => LP.i18n.idioma())) === "en" && (await pg.title()).endsWith("· Sales"));
-  paso("La elección persiste al recargar en la misma pestaña (sessionStorage) y se puede volver a inglés");
+  step("La elección persiste al recargar en la misma pestaña (sessionStorage) y se puede volver a inglés");
   await ctx.close();
 
   // ---------------- A2) full tour in English: no Spanish (iPad and phone) ----------------
-  await recorridoIngles(nav, url, 1194, paso);
-  await recorridoIngles(nav, url, 390, paso, 0);
+  await englishWalkthrough(nav, url, 1194, step);
+  await englishWalkthrough(nav, url, 390, step, 0);
 
   // ---------------- B) sign-in screen (Routero mode, simulated Supabase) ----------------
-  const usuarios = { "dueno@x.com": { clave: "clave1234", nombre: "Dora" } };
-  const falso = new L.Falso(usuarios, {
+  const users = { "dueno@x.com": { clave: "clave1234", nombre: "Dora" } };
+  const fake = new L.Falso(users, {
     "dueno@x.com": [{ empresa_id: "e-1", empresa: "Empresa Uno", rol: "dueno", marca: { nombre: "Empresa Uno" } }],
   });
-  const nuevo = await L.nuevo(nav, falso);
-  ctx = nuevo.ctx;
-  const pg2 = nuevo.pg;
+  const newOne = await L.nuevo(nav, fake);
+  ctx = newOne.ctx;
+  const pg2 = newOne.pg;
   await pg2.goto(url);
   await pg2.waitForSelector("#lg-correo");
   // L.nuevo() sets Spanish by default (like the other tours): here it starts from English, the app's default value
@@ -747,33 +747,33 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   await pg2.reload();
   await pg2.waitForSelector("#lg-correo");
   assert.equal(await pg2.evaluate(() => document.querySelector(".login-titulo")!.textContent), "Entrar");
-  await pg2.screenshot({ path: path.join(CAP, `${nombre}-idioma-login-es.png`) });
-  paso("Pantalla de entrada: selector EN/ES (arranca en 'Sign in'; elegir Español → 'Entrar', persiste al recargar)");
+  await pg2.screenshot({ path: path.join(CAP, `${name}-idioma-login-es.png`) });
+  step("Pantalla de entrada: selector EN/ES (arranca en 'Sign in'; elegir Español → 'Entrar', persiste al recargar)");
   await ctx.close();
-  assert.ok(!errores.length, JSON.stringify(errores.slice(0, 5)));
-  paso("0 errores de consola");
+  assert.ok(!errors.length, JSON.stringify(errors.slice(0, 5)));
+  step("0 errores de consola");
 }
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
-  const cuales = args.length ? args : ["index", "dist"];
-  const rutas: Record<string, string> = { index: rutaIndex(), dist: path.join(RAIZ, "dist", "index.html") };
-  let fallas = 0;
+  const which = args.length ? args : ["index", "dist"];
+  const routes: Record<string, string> = { index: rutaIndex(), dist: path.join(ROOT, "dist", "index.html") };
+  let failures = 0;
   const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
-  for (const c of cuales) {
-    console.log(`\n== idioma: ${rutas[c]} ==`);
+  for (const c of which) {
+    console.log(`\n== idioma: ${routes[c]} ==`);
     try {
-      await correr(c, "file://" + rutas[c], nav);
+      await run(c, "file://" + routes[c], nav);
       console.log("  OK");
     } catch (e) {
-      fallas += 1;
+      failures += 1;
       console.log(`  FALLA: ${msg(e)}`);
       console.error(e);
     }
   }
   await nav.close();
-  console.log("\n" + (!fallas ? "TODO EN VERDE" : `${fallas} con fallas`));
-  process.exit(fallas ? 1 : 0);
+  console.log("\n" + (!failures ? "TODO EN VERDE" : `${failures} con fallas`));
+  process.exit(failures ? 1 : 0);
 }
 
 if (import.meta.main) {

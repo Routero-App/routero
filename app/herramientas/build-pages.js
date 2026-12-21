@@ -12,22 +12,22 @@
    a shim that runs this script and copies the result to the old output folder.) */
 const cp = require("node:child_process"),
   path = require("node:path");
-const RAIZ = path.join(__dirname, "..");
-const PASOS = {
+const ROOT = path.join(__dirname, "..");
+const STEPS = {
   app: [["build.js"], ["herramientas/escribir-cabeceras.js"], ["herramientas/verificar-sitio-publicado.js"]],
 };
-module.exports = { PASOS };
+module.exports = { PASOS: STEPS };
 
 if (require.main === module) {
-  const cual = process.argv[2] || "app";
-  if (!PASOS[cual]) {
+  const which = process.argv[2] || "app";
+  if (!STEPS[which]) {
     console.error("Uso: node herramientas/build-pages.js [app]   (la web de venta se arma en venta/)");
     process.exit(2);
   }
-  for (const [script, ...args] of PASOS[cual]) {
+  for (const [script, ...args] of STEPS[which]) {
     console.log("→ node " + [script].concat(args).join(" "));
     const r = cp.spawnSync(process.execPath, [script].concat(args), {
-      cwd: RAIZ,
+      cwd: ROOT,
       stdio: "inherit",
       env: Object.assign({}, process.env, { ROUTERO_PUBLICO: "1" }),
     });

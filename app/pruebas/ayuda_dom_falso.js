@@ -12,14 +12,14 @@ function escAttr(v) {
   return String(v).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 }
 
-function coincide(el, sel) {
+function matches(el, sel) {
   return sel.split(",").some(function (s) {
     s = s.trim();
     var m = /^([a-z0-9-]*)((?:[#.][\w-]+|\[[^\]]+\]|:not\(:empty\))*)$/i.exec(s);
     if (!m) throw new Error("selector no soportado por el DOM falso: " + s);
     if (m[1] && el.tagName !== m[1].toUpperCase()) return false;
-    var partes = m[2].match(/[#.][\w-]+|\[[^\]]+\]/g) || [];
-    return partes.every(function (p) {
+    var parts = m[2].match(/[#.][\w-]+|\[[^\]]+\]/g) || [];
+    return parts.every(function (p) {
       if (p[0] === "#") return el.id === p.slice(1);
       if (p[0] === ".") return el.classList.contains(p.slice(1));
       var a = /^\[([\w-]+)(?:="?([^"\]]*)"?)?\]$/.exec(p);
@@ -29,24 +29,24 @@ function coincide(el, sel) {
   });
 }
 
-function texto(t) {
+function text(t) {
   return { nodeType: 3, data: String(t), parentNode: null };
 }
 
-function elemento(etiqueta) {
+function element(label) {
   var el = {
     nodeType: 1,
-    tagName: String(etiqueta || "div").toUpperCase(),
+    tagName: String(label || "div").toUpperCase(),
     attrs: {},
     childNodes: [],
     parentNode: null,
     style: {},
     listeners: {},
-    addEventListener: function (tipo, f) {
-      (this.listeners[tipo] = this.listeners[tipo] || []).push(f);
+    addEventListener: function (type, f) {
+      (this.listeners[type] = this.listeners[type] || []).push(f);
     },
-    removeEventListener: function (tipo, f) {
-      this.listeners[tipo] = (this.listeners[tipo] || []).filter(function (x) {
+    removeEventListener: function (type, f) {
+      this.listeners[type] = (this.listeners[type] || []).filter(function (x) {
         return x !== f;
       });
     },
@@ -95,7 +95,7 @@ function elemento(etiqueta) {
     append: function () {
       for (var i = 0; i < arguments.length; i++) {
         var n = arguments[i];
-        this.appendChild(typeof n === "object" && n !== null ? n : texto(n));
+        this.appendChild(typeof n === "object" && n !== null ? n : text(n));
       }
     },
     replaceChildren: function () {
@@ -116,7 +116,7 @@ function elemento(etiqueta) {
       return false;
     },
     closest: function (sel) {
-      for (var n = this; n && n.nodeType === 1; n = n.parentNode) if (coincide(n, sel)) return n;
+      for (var n = this; n && n.nodeType === 1; n = n.parentNode) if (matches(n, sel)) return n;
       return null;
     },
     get isConnected() {
@@ -128,7 +128,7 @@ function elemento(etiqueta) {
       var r = [];
       (function rec(e) {
         e.children.forEach(function (h) {
-          if (coincide(h, sel)) r.push(h);
+          if (matches(h, sel)) r.push(h);
           rec(h);
         });
       })(this);
@@ -146,7 +146,7 @@ function elemento(etiqueta) {
     },
     set textContent(t) {
       this.childNodes.slice().forEach(this.removeChild, this);
-      if (t !== "" && t !== null && t !== undefined) this.appendChild(texto(t));
+      if (t !== "" && t !== null && t !== undefined) this.appendChild(text(t));
     },
     get innerHTML() {
       return this.childNodes
@@ -168,7 +168,7 @@ function elemento(etiqueta) {
       var re = /<([a-z0-9]+)([^>]*)>([^<]*)/gi,
         m;
       while ((m = re.exec(h))) {
-        var n = elemento(m[1]),
+        var n = element(m[1]),
           ra = /([\w-]+)(?:="([^"]*)")?/g,
           a;
         while ((a = ra.exec(m[2])))
@@ -181,17 +181,17 @@ function elemento(etiqueta) {
                   .replace(/&lt;/g, "<")
                   .replace(/&amp;/g, "&")
           );
-        if (m[3]) n.appendChild(texto(m[3].replace(/&lt;/g, "<").replace(/&amp;/g, "&")));
+        if (m[3]) n.appendChild(text(m[3].replace(/&lt;/g, "<").replace(/&amp;/g, "&")));
         this.appendChild(n);
       }
     },
-    insertAdjacentHTML: function (donde, h) {
-      var tmp = elemento("div");
+    insertAdjacentHTML: function (where, h) {
+      var tmp = element("div");
       tmp.innerHTML = h;
       var p = this.parentNode,
         self = this;
       tmp.childNodes.slice().forEach(function (n) {
-        if (donde === "beforebegin") p.insertBefore(n, self);
+        if (where === "beforebegin") p.insertBefore(n, self);
         else self.appendChild(n);
       });
     },
@@ -207,13 +207,13 @@ function elemento(etiqueta) {
       },
     });
   });
-  var valor = null;
+  var value = null;
   Object.defineProperty(el, "value", {
     get: function () {
-      return valor !== null ? valor : this.getAttribute("value") || "";
+      return value !== null ? value : this.getAttribute("value") || "";
     },
     set: function (v) {
-      valor = String(v);
+      value = String(v);
     },
   });
   ["disabled", "checked", "hidden"].forEach(function (k) {
@@ -242,32 +242,32 @@ function elemento(etiqueta) {
         })
         .join(" ");
     },
-    toggle: function (c, si) {
-      if (si === undefined) si = !this.contains(c);
-      if (si) this.add(c);
+    toggle: function (c, yes) {
+      if (yes === undefined) yes = !this.contains(c);
+      if (yes) this.add(c);
       else this.remove(c);
-      return si;
+      return yes;
     },
   };
   return el;
 }
 
 /* document for the vm: body is the root (isConnected is true for what hangs from it). */
-function documento(body) {
+function doc(body) {
   body.esRaiz = true;
   return {
     body: body,
-    head: elemento("head"),
+    head: element("head"),
     activeElement: body,
-    createElement: elemento,
+    createElement: element,
     createElementNS: function (ns, tag) {
-      return elemento(tag);
+      return element(tag);
     },
-    createTextNode: texto,
+    createTextNode: text,
     getElementById: function (id) {
       return body.querySelector("#" + id);
     },
   };
 }
 
-module.exports = { elemento: elemento, documento: documento, texto: texto };
+module.exports = { elemento: element, documento: doc, texto: text };

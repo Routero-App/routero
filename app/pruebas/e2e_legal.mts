@@ -10,8 +10,8 @@ import * as L from "./e2e_login.mts";
 
 declare const LP: any; // page global of the app
 
-const RAIZ = L.RAIZ;
-const CAP = path.join(RAIZ, "pruebas", "capturas");
+const ROOT = L.RAIZ;
+const CAP = path.join(ROOT, "pruebas", "capturas");
 fs.mkdirSync(CAP, { recursive: true });
 
 type Segmento = { texto: string; formato: "normal" | "negrita" | "cursiva" };
@@ -64,8 +64,8 @@ class FalsoLegal extends L.Falso {
   eventos_legales: L.Json[] = [];
   vigentes = new Set<string>(); // emails with a current acceptance (simulates the server's legal_aceptaciones)
 
-  vigente(correo: string): boolean {
-    return this.vigentes.has(correo) || this.eventos_legales.some((e) => e.correo_auth === correo);
+  vigente(email: string): boolean {
+    return this.vigentes.has(email) || this.eventos_legales.some((e) => e.correo_auth === email);
   }
 
   override async manejar(route: Route, req: Request): Promise<void> {
@@ -77,27 +77,27 @@ class FalsoLegal extends L.Falso {
     if (ruta.startsWith("/rest/v1/rpc/routero_legal_")) {
       const headers: Record<string, string> = {};
       for (const [k, v] of Object.entries(req.headers())) headers[k.toLowerCase()] = v;
-      let cuerpo: L.Json = {};
+      let body: L.Json = {};
       try {
-        cuerpo = JSON.parse(req.postData() || "{}");
+        body = JSON.parse(req.postData() || "{}");
       } catch {
         // same as Python: an invalid body is treated as empty
       }
-      this.llamadas.push([req.method(), ruta, cuerpo, req.url()]);
-      const correo = this.correo_de(headers);
-      const ok = (datos: L.Json, st = 200) =>
+      this.llamadas.push([req.method(), ruta, body, req.url()]);
+      const email = this.correo_de(headers);
+      const ok = (data: L.Json, st = 200) =>
         route.fulfill({
           status: st,
           headers: { ...L.CORS, "content-type": "application/json" },
-          body: JSON.stringify(datos),
+          body: JSON.stringify(data),
         });
       if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: L.CORS });
-      if (!correo) return ok({ code: "42501", message: "authenticated session required" }, 401);
+      if (!email) return ok({ code: "42501", message: "authenticated session required" }, 401);
       if (fn === "routero_legal_estado") {
         return ok({
-          usuario_id: L.uid(correo),
+          usuario_id: L.uid(email),
           habilitado: true,
-          vigente: this.vigente(correo),
+          vigente: this.vigente(email),
           terminos_id: DOCS.terminos.id,
           privacidad_id: DOCS.privacidad.id,
           cookies_id: DOCS.cookies.id,
@@ -105,10 +105,10 @@ class FalsoLegal extends L.Falso {
         });
       }
       if (fn === "routero_legal_aceptar") {
-        if (cuerpo.p_usuario_esperado !== L.uid(correo))
+        if (body.p_usuario_esperado !== L.uid(email))
           return ok({ code: "22023", message: "expected user mismatch" }, 400);
-        this.eventos_legales.push({ correo_auth: correo, ...cuerpo });
-        return ok({ id: cuerpo.p_evento, fecha_servidor: "2026-11-19T20:00:00Z", registrado: true });
+        this.eventos_legales.push({ correo_auth: email, ...body });
+        return ok({ id: body.p_evento, fecha_servidor: "2026-11-19T20:00:00Z", registrado: true });
       }
       return ok({ code: "42883", message: "function does not exist" }, 404);
     }
@@ -116,7 +116,7 @@ class FalsoLegal extends L.Falso {
   }
 }
 
-function finalDocsScript(): string {
+function docsScriptEnd(): string {
   return (
     "window.LP_SIN_LEGAL=false; window.LP.LEGALES.config.publicado=true; window.LP.LEGALES.documentos=" +
     JSON.stringify(DOCS) +
@@ -126,38 +126,38 @@ function finalDocsScript(): string {
 
 async function fakeAndPage(
   nav: Browser,
-  usuarios?: Record<string, L.Usuario>,
-  membresias?: Record<string, L.Membresia[]>,
-  _final = false
+  users?: Record<string, L.Usuario>,
+  memberships?: Record<string, L.Membresia[]>,
+  _end = false
 ): Promise<{ fake: FalsoLegal; ctx: BrowserContext; pg: Page; errors: string[] }> {
-  usuarios = usuarios || { "dueno@x.com": { clave: "clave1234", nombre: "" } };
-  membresias = membresias || {
+  users = users || { "dueno@x.com": { clave: "clave1234", nombre: "" } };
+  memberships = memberships || {
     "dueno@x.com": [{ empresa_id: "e-1", empresa: "Empresa Uno", rol: "dueno", marca: { nombre: "Empresa Uno" } }],
   };
-  const fake = new FalsoLegal(usuarios, membresias);
+  const fake = new FalsoLegal(users, memberships);
   const { ctx, pg } = await L.nuevo(nav, fake, "window.LP_SIN_LEGAL=false;");
   const errors: string[] = [];
   pg.on("pageerror", (e) => errors.push(String(e)));
   return { fake, ctx, pg, errors };
 }
 
-async function activar(pg: Page): Promise<void> {
-  await pg.evaluate(finalDocsScript());
+async function activate(pg: Page): Promise<void> {
+  await pg.evaluate(docsScriptEnd());
 }
 
-async function entrar(pg: Page, correo = "dueno@x.com"): Promise<void> {
+async function enter(pg: Page, email = "dueno@x.com"): Promise<void> {
   assert.ok((await pg.locator("#login .legal-casillas").count()) === 0, "iniciar sesión no pide casillas");
-  await pg.fill("#lg-correo", correo);
+  await pg.fill("#lg-correo", email);
   await pg.fill("#lg-clave", "clave1234");
   await pg.click("#lg-entrar");
 }
 
-async function crearForm(pg: Page, nombre = ""): Promise<void> {
+async function createForm(pg: Page, name = ""): Promise<void> {
   await pg.click("#lg-crear");
   await pg.waitForSelector("#lg-crear-ok");
   await pg.fill("#lg-empresa", "Empresa Legal");
-  if (nombre) {
-    await pg.fill("#lg-nombre", nombre);
+  if (name) {
+    await pg.fill("#lg-nombre", name);
   }
   await pg.fill("#lg-correo", "alta@x.com");
   await pg.fill("#lg-clave", "clave1234");
@@ -168,13 +168,13 @@ function get(o: L.Json, k: string, def: L.Json): L.Json {
   return o && Object.hasOwn(o, k) ? o[k] : def;
 }
 
-async function testBorradorBloquea(nav: Browser, url: string): Promise<void> {
+async function testDraftBlocks(nav: Browser, url: string): Promise<void> {
   const { fake, ctx, pg, errors } = await fakeAndPage(nav);
   await pg.goto(url);
   await pg.waitForSelector("#lg-crear");
   // Draft documents even if legal/config.json is already published: a draft is never accepted.
   await pg.evaluate("window.LP.LEGALES.config.publicado=false");
-  await crearForm(pg);
+  await createForm(pg);
   assert.ok((await pg.locator("label[for=lg-nombre]").innerText()).toLowerCase().includes("opcional"));
   assert.equal(await pg.locator("#lg-nombre").inputValue(), "");
   const boxes = pg.locator(".legal-casillas input[type=checkbox]");
@@ -194,21 +194,21 @@ async function testBorradorBloquea(nav: Browser, url: string): Promise<void> {
   await ctx.close();
 }
 
-async function testRegistroYRegistroDeEvidencia(nav: Browser, url: string): Promise<void> {
+async function testSignupAndEvidenceRecord(nav: Browser, url: string): Promise<void> {
   const { fake, ctx, pg, errors } = await fakeAndPage(nav, undefined, undefined, true);
   await pg.goto(url);
   await pg.waitForSelector("#lg-crear");
-  await activar(pg);
-  await crearForm(pg);
-  const cajas = pg.locator(".legal-casillas input[type=checkbox]");
-  assert.ok((await cajas.count()) === 2 && !(await cajas.nth(0).isChecked()) && !(await cajas.nth(1).isChecked()));
+  await activate(pg);
+  await createForm(pg);
+  const boxes = pg.locator(".legal-casillas input[type=checkbox]");
+  assert.ok((await boxes.count()) === 2 && !(await boxes.nth(0).isChecked()) && !(await boxes.nth(1).isChecked()));
   // The links show the document keeping the data entered.
-  for (const [tipo, titulo] of [
+  for (const [type, title] of [
     ["terminos", "Términos de prueba"],
     ["privacidad", "Privacidad de prueba"],
   ]) {
-    await pg.locator(`#login .legal-casillas [data-legal-doc="${tipo}"]`).click();
-    await expect(pg.locator(".legal-documento")).toContainText(titulo);
+    await pg.locator(`#login .legal-casillas [data-legal-doc="${type}"]`).click();
+    await expect(pg.locator(".legal-documento")).toContainText(title);
     // Bold and bullets are elements; text that looks like markup stays text and no literal "**" is shown.
     await expect(pg.locator(".legal-documento strong")).toHaveText("ficticio");
     await expect(pg.locator(".legal-documento em")).toHaveText("Segunda");
@@ -222,11 +222,11 @@ async function testRegistroYRegistroDeEvidencia(nav: Browser, url: string): Prom
     await pg.click("[data-cerrar-documento]");
     assert.equal(await pg.locator("#lg-empresa").inputValue(), "Empresa Legal");
   }
-  await cajas.nth(0).check();
+  await boxes.nth(0).check();
   await pg.click("#lg-crear-ok");
   await expect(pg.locator(".legal-error")).toContainText("por separado");
   assert.ok(!fake.llamadas.some((c) => c[1] === "/auth/v1/signup"));
-  await cajas.nth(1).check();
+  await boxes.nth(1).check();
   await pg.click("#lg-crear-ok");
   await pg.waitForSelector("body.listo");
   assert.equal(await pg.locator("#lg-nombre").count(), 0);
@@ -256,9 +256,9 @@ async function testRegistroYRegistroDeEvidencia(nav: Browser, url: string): Prom
       !JSON.stringify(meta).toLowerCase().includes("cookies_consent")
   );
   assert.equal(fake.eventos_legales.length, 1);
-  const estadoI = fake.llamadas.flatMap((c, i) => (c[1].endsWith("routero_legal_estado") ? [i] : []));
+  const stateI = fake.llamadas.flatMap((c, i) => (c[1].endsWith("routero_legal_estado") ? [i] : []));
   const legalI = fake.llamadas.flatMap((c, i) => (c[1].endsWith("routero_legal_aceptar") ? [i] : []));
-  assert.ok(estadoI.length && legalI.length === 1 && estadoI[0] < legalI[0]);
+  assert.ok(stateI.length && legalI.length === 1 && stateI[0] < legalI[0]);
   const ev = fake.eventos_legales[0];
   assert.ok(ev.correo_auth === "alta@x.com" && ev.p_contexto === "registro");
   assert.ok(ev.p_empresa === null && /^[0-9a-f-]{36}$/.test(ev.p_evento));
@@ -274,13 +274,13 @@ async function testRegistroYRegistroDeEvidencia(nav: Browser, url: string): Prom
   await ctx.close();
 }
 
-async function testInvitacionPorGestor(nav: Browser, url: string): Promise<void> {
+async function testInvitationByManager(nav: Browser, url: string): Promise<void> {
   const { fake, ctx, pg, errors } = await fakeAndPage(nav, undefined, undefined, true);
   fake.vigentes.add("dueno@x.com");
   await pg.goto(url);
   await pg.waitForSelector("#lg-correo");
-  await activar(pg);
-  await entrar(pg);
+  await activate(pg);
+  await enter(pg);
   await pg.waitForSelector("body.listo");
   assert.ok(
     (await pg.locator(".legal-capa").count()) === 0 && !fake.eventos_legales.length,
@@ -301,19 +301,19 @@ async function testInvitacionPorGestor(nav: Browser, url: string): Promise<void>
 }
 
 /** Without a current acceptance (never accepted, or a new version) it is asked once on sign-in; afterwards no more. */
-async function testSesionPideUnaVez(nav: Browser, url: string): Promise<void> {
+async function testSessionAsksOnce(nav: Browser, url: string): Promise<void> {
   const { fake, ctx, pg, errors } = await fakeAndPage(nav, undefined, undefined, true);
   await pg.goto(url);
   await pg.waitForSelector("#lg-correo");
-  await activar(pg);
-  await entrar(pg);
+  await activate(pg);
+  await enter(pg);
   await pg.waitForSelector(".legal-capa");
-  const cajas = pg.locator(".legal-capa .legal-casillas input[type=checkbox]");
-  assert.ok((await cajas.count()) === 2 && !(await cajas.nth(0).isChecked()) && !(await cajas.nth(1).isChecked()));
+  const boxes = pg.locator(".legal-capa .legal-casillas input[type=checkbox]");
+  assert.ok((await boxes.count()) === 2 && !(await boxes.nth(0).isChecked()) && !(await boxes.nth(1).isChecked()));
   await pg.click("[data-legal-continuar]");
   await expect(pg.locator(".legal-capa .legal-error")).toContainText("por separado");
-  await cajas.nth(0).check();
-  await cajas.nth(1).check();
+  await boxes.nth(0).check();
+  await boxes.nth(1).check();
   await pg.click("[data-legal-continuar]");
   await pg.waitForSelector("body.listo");
   const ev = fake.eventos_legales.filter((e) => e.p_contexto === "sesion");
@@ -326,14 +326,14 @@ async function testSesionPideUnaVez(nav: Browser, url: string): Promise<void> {
   const { ctx: ctx2, pg: pg2 } = await L.nuevo(nav, fake, "window.LP_SIN_LEGAL=false;");
   await pg2.goto(url);
   await pg2.waitForSelector("#lg-correo");
-  await activar(pg2);
-  await entrar(pg2);
+  await activate(pg2);
+  await enter(pg2);
   await pg2.waitForSelector("body.listo");
   assert.ok((await pg2.locator(".legal-capa").count()) === 0 && fake.eventos_legales.length === 1);
   await ctx2.close();
 }
 
-async function testRecuperacionNoCondicionada(nav: Browser, url: string): Promise<void> {
+async function testUnconditionalRecovery(nav: Browser, url: string): Promise<void> {
   const { fake, ctx, pg, errors } = await fakeAndPage(nav);
   await pg.goto(url);
   await pg.waitForSelector("#lg-olvide");
@@ -349,13 +349,13 @@ async function testRecuperacionNoCondicionada(nav: Browser, url: string): Promis
   await ctx.close();
 }
 
-async function testFichaClienteNoEsConsentimientoTercero(nav: Browser, url: string): Promise<void> {
+async function testCustomerCardIsNotThirdPartyConsent(nav: Browser, url: string): Promise<void> {
   const { fake, ctx, pg, errors } = await fakeAndPage(nav, undefined, undefined, true);
   fake.vigentes.add("dueno@x.com");
   await pg.goto(url);
   await pg.waitForSelector("#lg-correo");
-  await activar(pg);
-  await entrar(pg);
+  await activate(pg);
+  await enter(pg);
   await pg.waitForSelector("body.listo");
   await pg.evaluate(() => {
     location.hash = "#/clientes/nuevo";
@@ -371,37 +371,37 @@ async function testFichaClienteNoEsConsentimientoTercero(nav: Browser, url: stri
   await ctx.close();
 }
 
-async function correr(_nombre: string, url: string, nav: Browser): Promise<number> {
+async function run(_name: string, url: string, nav: Browser): Promise<number> {
   const tests: [string, (nav: Browser, url: string) => Promise<void>][] = [
-    ["test_borrador_bloquea", testBorradorBloquea],
-    ["test_registro_y_registro_de_evidencia", testRegistroYRegistroDeEvidencia],
-    ["test_invitacion_por_gestor", testInvitacionPorGestor],
-    ["test_sesion_pide_una_vez", testSesionPideUnaVez],
-    ["test_recuperacion_no_condicionada", testRecuperacionNoCondicionada],
-    ["test_ficha_cliente_no_es_consentimiento_tercero", testFichaClienteNoEsConsentimientoTercero],
+    ["test_borrador_bloquea", testDraftBlocks],
+    ["test_registro_y_registro_de_evidencia", testSignupAndEvidenceRecord],
+    ["test_invitacion_por_gestor", testInvitationByManager],
+    ["test_sesion_pide_una_vez", testSessionAsksOnce],
+    ["test_recuperacion_no_condicionada", testUnconditionalRecovery],
+    ["test_ficha_cliente_no_es_consentimiento_tercero", testCustomerCardIsNotThirdPartyConsent],
   ];
-  let fallas = 0;
-  for (const [nombre, test] of tests) {
-    console.log("  - " + nombre);
+  let failures = 0;
+  for (const [name, test] of tests) {
+    console.log("  - " + name);
     try {
       await test(nav, url);
     } catch (e) {
-      fallas += 1;
+      failures += 1;
       console.error(e);
     }
   }
-  return fallas;
+  return failures;
 }
 
 async function main(): Promise<void> {
-  const rutas: Record<string, string> = { index: rutaIndex(), dist: path.join(RAIZ, "dist", "index.html") };
+  const routes: Record<string, string> = { index: rutaIndex(), dist: path.join(ROOT, "dist", "index.html") };
   const args = process.argv.slice(2);
-  const cuales = args.length ? args : ["index", "dist"];
+  const which = args.length ? args : ["index", "dist"];
   let total = 0;
   const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
-  for (const nombre of cuales) {
-    console.log(`\n== legales: ${rutas[nombre]} ==`);
-    total += await correr(nombre, "file://" + rutas[nombre], nav);
+  for (const name of which) {
+    console.log(`\n== legales: ${routes[name]} ==`);
+    total += await run(name, "file://" + routes[name], nav);
   }
   await nav.close();
   console.log("\n" + (!total ? "TODO EN VERDE" : `${total} recorridos con fallas`));

@@ -29,11 +29,11 @@ import { INIT as SEMILLA_REAL, rutasFotos } from "../semilla_la_popular.mts"; //
 
 declare const LP: any; // page global of the app
 
-const RAIZ = path.resolve(import.meta.dirname, "..", ".."); // app/
-const CAPT = path.join(RAIZ, "pruebas", "capturas");
-fs.mkdirSync(CAPT, { recursive: true });
+const ROOT = path.resolve(import.meta.dirname, "..", ".."); // app/
+const CAPTCHA_SCRIPT = path.join(ROOT, "pruebas", "capturas");
+fs.mkdirSync(CAPTCHA_SCRIPT, { recursive: true });
 const URL = "file://" + rutaIndex();
-const VISTAS: [number, number][] = [
+const VIEWS: [number, number][] = [
   [1194, 834],
   [1024, 768], // 1024×768: small landscape iPad (SPEC §0)
   [834, 1194],
@@ -68,17 +68,17 @@ function repr(v: unknown): string {
 }
 
 // DOM review that runs inside the page.
-const JS_REVISAR = () => {
+const JS_REVIEW = () => {
   const r: any = { desborde: null, chicos: [], textoMalo: [] };
   const vw = window.innerWidth;
   const sw = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth);
   if (sw > vw + 1) {
     // who sticks out?
-    const fuera: string[] = [];
+    const outside: string[] = [];
     document.querySelectorAll("body *").forEach((e) => {
       const b = e.getBoundingClientRect();
-      if (b.width && b.right > vw + 1 && getComputedStyle(e).position !== "fixed" && fuera.length < 6) {
-        fuera.push(
+      if (b.width && b.right > vw + 1 && getComputedStyle(e).position !== "fixed" && outside.length < 6) {
+        outside.push(
           (e.id
             ? "#" + e.id
             : e.tagName.toLowerCase() +
@@ -88,7 +88,7 @@ const JS_REVISAR = () => {
         );
       }
     });
-    r.desborde = { scrollWidth: sw, innerWidth: vw, fuera: fuera };
+    r.desborde = { scrollWidth: sw, innerWidth: vw, fuera: outside };
   }
   const visible = (e: any) => {
     const b = e.getBoundingClientRect();
@@ -96,8 +96,8 @@ const JS_REVISAR = () => {
     const cs = getComputedStyle(e);
     if (cs.visibility === "hidden" || cs.display === "none" || cs.opacity === "0") return false;
     // covered by an open modal: only what is inside the top modal is reviewed
-    const modales = document.querySelectorAll(".modal");
-    if (modales.length && !modales[modales.length - 1].contains(e)) return false;
+    const modals = document.querySelectorAll(".modal");
+    if (modals.length && !modals[modals.length - 1].contains(e)) return false;
     return true;
   };
   document
@@ -154,15 +154,15 @@ class Revision {
   resultados: Revisado[] = []; // one entry per screen
   fallos: string[] = []; // failure texts
 
-  constructor(ancho: number, alto: number) {
-    this.ancho = ancho;
-    this.alto = alto;
+  constructor(width: number, height: number) {
+    this.ancho = width;
+    this.alto = height;
   }
 
   /** Async part of the constructor (the Python builds the context in __init__). */
-  static async crear(nav: Browser, ancho: number, alto: number): Promise<Revision> {
-    const r = new Revision(ancho, alto);
-    r.ctx = await nav.newContext({ viewport: { width: ancho, height: alto }, acceptDownloads: true });
+  static async crear(nav: Browser, width: number, height: number): Promise<Revision> {
+    const r = new Revision(width, height);
+    r.ctx = await nav.newContext({ viewport: { width: width, height: height }, acceptDownloads: true });
     await r.ctx.addInitScript(
       SEMILLA_REAL +
         IDIOMA_ES +
@@ -184,10 +184,10 @@ class Revision {
     return this.pg.evaluate(fn, arg);
   }
 
-  async ir(ruta: string): Promise<void> {
+  async ir(route: string): Promise<void> {
     await this.ev((r) => {
       location.hash = "#/" + r;
-    }, ruta);
+    }, route);
     await this.pg.waitForTimeout(350);
   }
 
@@ -195,45 +195,45 @@ class Revision {
     return this.pg.locator(".modal").last();
   }
 
-  async botonModal(texto: string): Promise<void> {
-    await this.modal().locator(".modal-pie button", { hasText: texto }).first().click();
+  async botonModal(text: string): Promise<void> {
+    await this.modal().locator(".modal-pie button", { hasText: text }).first().click();
     await this.pg.waitForTimeout(250);
   }
 
-  async revisar(nombre: string): Promise<void> {
+  async revisar(name: string): Promise<void> {
     await this.pg.waitForTimeout(300);
-    const r = await this.ev(JS_REVISAR);
-    const archivo = `rev_${nombre}_${this.ancho}.png`;
-    await this.pg.screenshot({ path: path.join(CAPT, archivo) });
-    r.pantalla = nombre;
-    r.captura = archivo;
+    const r = await this.ev(JS_REVIEW);
+    const file = `rev_${name}_${this.ancho}.png`;
+    await this.pg.screenshot({ path: path.join(CAPTCHA_SCRIPT, file) });
+    r.pantalla = name;
+    r.captura = file;
     r.ancho = this.ancho;
     r.consola = this.erroresConsola.slice();
     this.erroresConsola.length = 0;
     this.resultados.push(r);
-    const marcas: string[] = [];
-    if (r.desborde) marcas.push(`DESBORDE ${repr(r.desborde)}`);
-    if (r.chicos.length) marcas.push(`${r.chicos.length} objetivos < 44 px`);
-    if (r.textoMalo.length) marcas.push(`TEXTO MALO ${repr(r.textoMalo)}`);
-    if (r.consola.length) marcas.push(`CONSOLA ${repr(r.consola)}`);
-    console.log(`   ${nombre.padEnd(28)} ${!marcas.length ? "✓" : "✗ " + marcas.join(" | ")}`);
-    for (const m of marcas) {
-      this.fallos.push(`[${this.ancho}] ${nombre}: ${m}`);
+    const brands: string[] = [];
+    if (r.desborde) brands.push(`DESBORDE ${repr(r.desborde)}`);
+    if (r.chicos.length) brands.push(`${r.chicos.length} objetivos < 44 px`);
+    if (r.textoMalo.length) brands.push(`TEXTO MALO ${repr(r.textoMalo)}`);
+    if (r.consola.length) brands.push(`CONSOLA ${repr(r.consola)}`);
+    console.log(`   ${name.padEnd(28)} ${!brands.length ? "✓" : "✗ " + brands.join(" | ")}`);
+    for (const m of brands) {
+      this.fallos.push(`[${this.ancho}] ${name}: ${m}`);
     }
   }
 
   /** Runs a step; if it blows up it notes it and goes on with the rest. */
-  async paso(nombre: string, fn: () => Promise<void>): Promise<void> {
+  async paso(name: string, fn: () => Promise<void>): Promise<void> {
     try {
       await fn();
     } catch (e) {
       const msg = String((e as Error).message)
         .split("\n")[0]
         .slice(0, 300);
-      console.log(`   ${nombre.padEnd(28)} ✗ NO SE PUDO: ${msg}`);
-      this.fallos.push(`[${this.ancho}] ${nombre}: no se pudo abrir/hacer → ${msg}`);
+      console.log(`   ${name.padEnd(28)} ✗ NO SE PUDO: ${msg}`);
+      this.fallos.push(`[${this.ancho}] ${name}: no se pudo abrir/hacer → ${msg}`);
       try {
-        await this.pg.screenshot({ path: path.join(CAPT, `rev_${nombre}_${this.ancho}_FALLO.png`) });
+        await this.pg.screenshot({ path: path.join(CAPTCHA_SCRIPT, `rev_${name}_${this.ancho}_FALLO.png`) });
         await this.ev(() => LP.ui.cerrarModales());
       } catch {
         // same as the Python: ignored
@@ -241,10 +241,10 @@ class Revision {
     }
   }
 
-  comprobar(cond: unknown, texto: string): void {
-    console.log(`   ${cond ? "✓" : "✗"} ${texto}`);
+  comprobar(cond: unknown, text: string): void {
+    console.log(`   ${cond ? "✓" : "✗"} ${text}`);
     if (!cond) {
-      this.fallos.push(`[${this.ancho}] REQUISITO: ${texto}`);
+      this.fallos.push(`[${this.ancho}] REQUISITO: ${text}`);
     }
   }
 
@@ -283,13 +283,13 @@ class Revision {
       }
       await this.revisar("pos-cantidad");
       await this.botonModal("Agregar al ticket");
-      for (const [q, nombre] of [
+      for (const [q, name] of [
         ["takis", "Takis"],
         ["pepsi", "Pepsi"],
       ]) {
         await pg.fill("#pos-q", q);
         await pg.waitForTimeout(300);
-        await pg.locator(".renglon-var", { hasText: nombre }).first().click();
+        await pg.locator(".renglon-var", { hasText: name }).first().click();
         await pg.waitForTimeout(200);
         const m = this.modal();
         await m.locator('.teclado button[data-k="5"]').click();
@@ -544,12 +544,12 @@ class Revision {
     await pg.fill("#pos-recibido", "20.00");
     await pg.click("#pos-cobrar");
     await pg.waitForSelector(".modal #vp-papel", { timeout: 5000 });
-    const papel = pg.locator("#vp-papel");
-    const txt3 = await papel.innerText();
-    const cols3 = await papel.getAttribute("data-cols");
+    const paper = pg.locator("#vp-papel");
+    const txt3 = await paper.innerText();
+    const cols3 = await paper.getAttribute("data-cols");
     await this.modal().locator("[data-papel='4']").click();
     await pg.waitForTimeout(200);
-    const cols4 = await papel.getAttribute("data-cols");
+    const cols4 = await paper.getAttribute("data-cols");
     const v = await this.ev(
       () =>
         LP.datos
@@ -576,23 +576,23 @@ class Revision {
     // PassPRNT URL (without leaving the page)
     const url = await this.ev((id) => {
       const cfg = LP.datos.config(),
-        venta = LP.datos.venta(id);
-      const pagos = LP.datos
+        sale = LP.datos.venta(id);
+      const payments = LP.datos
         .pagosDeVenta(id)
         .map((p: any) => ({ fecha: p.fecha, metodo: p.metodo, referencia: p.referencia, monto: p.monto }));
-      const l = LP.recibo.lineasVenta(venta, {
+      const l = LP.recibo.lineasVenta(sale, {
         config: cfg,
-        pagos: pagos,
+        pagos: payments,
         pagado: LP.datos.pagadoVenta(id),
-        saldo: LP.datos.saldoVenta(venta),
+        saldo: LP.datos.saldoVenta(sale),
       });
       const out: any = {};
       ["3", "4"].forEach((pp) => {
-        const puntos = cfg.impresion.puntos[pp],
+        const points = cfg.impresion.puntos[pp],
           cols = cfg.impresion.columnas[pp];
-        const h = LP.recibo.html(l, { puntos: puntos, cols: cols, paraImprimir: true });
+        const h = LP.recibo.html(l, { puntos: points, cols: cols, paraImprimir: true });
         out[pp] = LP.recibo.urlPassPRNT(h, {
-          puntos: puntos,
+          puntos: points,
           back: location.href.split("#")[0] + "?x=1",
           corte: "partial",
         });
@@ -652,7 +652,7 @@ class Revision {
     }
     // 6) Persistence after reload
     await pg.waitForFunction(() => LP.datos.estado() === "guardado", undefined, { timeout: 6000 });
-    const contar = () => [
+    const count = () => [
       LP.datos.clientes().length,
       LP.datos.productos().length,
       LP.datos.ventas().length,
@@ -660,14 +660,14 @@ class Revision {
       LP.datos.movimientos().length,
       LP.datos.config().numeracion.proximoTicket,
     ];
-    const antes = await this.ev(contar);
+    const before = await this.ev(count);
     await pg.reload();
     await pg.waitForSelector("body.listo", { timeout: 15000 });
-    const despues = await this.ev(contar);
+    const after = await this.ev(count);
     const ex2 = vid ? await this.ev((v) => LP.datos.variante(v).variante.existencias, vid) : null;
     this.comprobar(
-      JSON.stringify(antes) === JSON.stringify(despues) && ex2 === 21,
-      `después de recargar todo sigue igual ${repr(despues)} (motor ${await this.ev(() => LP.datos.motor())})`
+      JSON.stringify(before) === JSON.stringify(after) && ex2 === 21,
+      `después de recargar todo sigue igual ${repr(after)} (motor ${await this.ev(() => LP.datos.motor())})`
     );
     const cons = [...this.erroresConsola];
     this.comprobar(!cons.length, `0 errores de consola en el recorrido funcional ${repr(cons.slice(0, 3))}`);
@@ -676,15 +676,15 @@ class Revision {
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2).map((a) => parseInt(a, 10));
-  const anchos = args.length ? args : VISTAS.map(([w]) => w);
-  const fallos: string[] = [];
-  const todos: Revisado[] = [];
+  const widths = args.length ? args : VIEWS.map(([w]) => w);
+  const failures: string[] = [];
+  const all: Revisado[] = [];
   const nav = await chromium.launch({
     executablePath: "/usr/bin/google-chrome",
     args: ["--no-sandbox"],
   });
-  for (const [w, h] of VISTAS) {
-    if (!anchos.includes(w)) {
+  for (const [w, h] of VIEWS) {
+    if (!widths.includes(w)) {
       continue;
     }
     console.log(`\n== ${w}×${h} ==`);
@@ -705,26 +705,26 @@ async function main(): Promise<void> {
           );
           console.log(`   ✗ requisitos cortados: ${(e as Error).message}`);
         }
-        fallos.push(...r2.fallos);
+        failures.push(...r2.fallos);
         await r2.ctx.close();
       }
     } finally {
-      fallos.push(...r.fallos);
-      todos.push(...r.resultados);
+      failures.push(...r.fallos);
+      all.push(...r.resultados);
       await r.ctx.close();
     }
   }
   await nav.close();
   fs.writeFileSync(
-    path.join(CAPT, "rev_resultado.json"),
-    JSON.stringify({ fallos, pantallas: todos }, null, 1),
+    path.join(CAPTCHA_SCRIPT, "rev_resultado.json"),
+    JSON.stringify({ fallos: failures, pantallas: all }, null, 1),
     "utf8"
   );
-  console.log(`\nPantallas revisadas: ${todos.length} · fallos: ${fallos.length}`);
-  for (const x of fallos) {
+  console.log(`\nPantallas revisadas: ${all.length} · fallos: ${failures.length}`);
+  for (const x of failures) {
     console.log("  ✗ " + x);
   }
-  process.exitCode = fallos.length ? 1 : 0;
+  process.exitCode = failures.length ? 1 : 0;
 }
 
 if (import.meta.main) {

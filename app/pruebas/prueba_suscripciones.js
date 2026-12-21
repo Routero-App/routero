@@ -5,16 +5,16 @@ var assert = require("assert"),
   path = require("path");
 (async function () {
   var actor = { usuarioId: "u1", empresaId: "e1" },
-    respuesta,
-    fallo = false,
-    tardia = null,
-    ventas = 0;
+    response,
+    failure = false,
+    late = null,
+    sales = 0;
   var LP = {
     pantallas: {},
     util: { esc: String },
     datos: {
       registrarVenta: function () {
-        ventas++;
+        sales++;
         return 42;
       },
     },
@@ -25,8 +25,8 @@ var assert = require("assert"),
       cliente: function () {
         return {
           rpc: async function () {
-            if (tardia) return tardia;
-            return fallo ? { error: { message: "offline" } } : { data: respuesta };
+            if (late) return late;
+            return failure ? { error: { message: "offline" } } : { data: response };
           },
         };
       },
@@ -46,13 +46,13 @@ var assert = require("assert"),
   require("./ayuda_i18n").preparar(ctx, "en");
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/18-suscripciones.js"), "utf8"), ctx);
   var S = LP.suscripciones;
-  respuesta = { solo_lectura: true, estado: "suspendida" };
+  response = { solo_lectura: true, estado: "suspendida" };
   await S.actualizar();
   assert(S.soloLectura());
   assert.throws(function () {
     LP.datos.registrarVenta();
   }, /read-only/);
-  assert.equal(ventas, 0);
+  assert.equal(sales, 0);
   var freshLP = { pantallas: {}, util: LP.util, datos: {}, login: LP.login };
   var ctx2 = {
     LP: freshLP,
@@ -67,27 +67,27 @@ var assert = require("assert"),
     null,
     "a reload knows nothing until the server answers (nothing is kept on the device)"
   );
-  fallo = true;
+  failure = true;
   await S.actualizar();
   assert(S.soloLectura());
   actor = { usuarioId: "u2", empresaId: "e1" };
   assert.equal(S.actual(), null);
   assert(!S.soloLectura());
-  fallo = false;
-  var resolver;
-  tardia = new Promise(function (r) {
-    resolver = r;
+  failure = false;
+  var resolve;
+  late = new Promise(function (r) {
+    resolve = r;
   });
   var p = S.actualizar();
   actor = { usuarioId: "u3", empresaId: "e2" };
-  resolver({ data: respuesta });
+  resolve({ data: response });
   await p;
   assert.equal(S.actual(), null);
-  tardia = null;
-  respuesta = { solo_lectura: false, estado: "activa", gracia_hasta: new Date(Date.now() - 1000).toISOString() };
+  late = null;
+  response = { solo_lectura: false, estado: "activa", gracia_hasta: new Date(Date.now() - 1000).toISOString() };
   await S.actualizar();
   assert(S.soloLectura());
-  respuesta = { solo_lectura: false, estado: "activa", gracia_hasta: null };
+  response = { solo_lectura: false, estado: "activa", gracia_hasta: null };
   await S.actualizar();
   assert(!S.soloLectura());
   assert.equal(LP.datos.registrarVenta(), 42);

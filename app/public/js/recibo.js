@@ -28,7 +28,7 @@
 
    Todos los montos llegan en CENTAVOS enteros (2599 = $25.99).
    ===================================================================== */
-(function (/** @type {Partial<Window>} window en el navegador; un objeto vacío en Node (las pruebas) */ raiz) {
+(function (/** @type {Partial<Window>} window en el navegador; un objeto vacío en Node (las pruebas) */ root) {
   "use strict";
 
   /**
@@ -300,16 +300,16 @@
    */
   /** @typedef {{ papel: string, mm: number, carta: boolean, puntos: number, cols: number }} EspecSistema */
 
-  var LP = (raiz.LP = raiz.LP || {});
+  var LP = (root.LP = root.LP || {});
 
   /* En Node (pruebas, integración con Drive) no hay index.html que cargue el núcleo de idiomas: se carga aquí, en español
      (el idioma de siempre de esos recibos) salvo que quien llama ponga LP_IDIOMA_INICIAL antes. En el navegador ya está cargado. */
   if (!LP.i18n && typeof module !== "undefined" && typeof require === "function") {
     var fsI = require("fs"),
       paI = require("path");
-    if (!raiz.LP_IDIOMA_INICIAL) raiz.LP_IDIOMA_INICIAL = "es";
+    if (!root.LP_IDIOMA_INICIAL) root.LP_IDIOMA_INICIAL = "es";
     ["03-i18n.js", "i18n/en.js", "i18n/es.js"].forEach(function (f) {
-      new Function("window", "LP", fsI.readFileSync(paI.join(__dirname, f), "utf8"))(raiz, LP);
+      new Function("window", "LP", fsI.readFileSync(paI.join(__dirname, f), "utf8"))(root, LP);
     });
   }
 
@@ -317,7 +317,7 @@
      1. TEXTOS QUE SALEN EN LOS RECIBOS  (editar aquí; sin acentos raros
         no hace falta: se imprime como imagen, UTF-8 completo permitido)
      ------------------------------------------------------------------ */
-  var TEXTOS = LP.i18n.vivo(function () {
+  var TEXTS = LP.i18n.vivo(function () {
     return {
       // Valores por defecto si config.empresa no trae el dato
       empresaNombre: "Mi empresa",
@@ -396,7 +396,7 @@
   /* ------------------------------------------------------------------
      2. AJUSTES DE DIBUJO
      ------------------------------------------------------------------ */
-  var AJUSTES = {
+  var SETTINGS = {
     // Fuente monoespaciada del sistema (la primera que exista en el equipo)
     fuente: '"Courier New", Courier, "Roboto Mono", Menlo, monospace',
     anchoCaracterNode: 0.6, // ancho de un carácter / tamaño de letra (aprox. fuera del navegador)
@@ -416,12 +416,12 @@
   /**
    * Nombres de mes y día según el idioma del recibo (Intl con el locale; "nov 12, 2026" / "Nov 12, 2026").
    * @param {Date} d
-   * @param {Intl.DateTimeFormatOptions} opc
+   * @param {Intl.DateTimeFormatOptions} opts
    * @returns {string} "" si Intl falla
    */
-  function nombreIntl(d, opc) {
+  function intlName(d, opts) {
     try {
-      return new Intl.DateTimeFormat(LP.i18n.locale(), opc).format(d);
+      return new Intl.DateTimeFormat(LP.i18n.locale(), opts).format(d);
     } catch (e) {
       return "";
     }
@@ -430,15 +430,15 @@
    * @param {Date} d
    * @returns {string} sin el punto final de la abreviatura
    */
-  function mesCorto(d) {
-    return nombreIntl(d, { month: "short" }).replace(/\.$/, "");
+  function shortMonth(d) {
+    return intlName(d, { month: "short" }).replace(/\.$/, "");
   }
   /**
    * @param {Date} d
    * @returns {string}
    */
-  function nombreDia(d) {
-    return nombreIntl(d, { weekday: "long" });
+  function dayName(d) {
+    return intlName(d, { weekday: "long" });
   }
 
   /**
@@ -450,12 +450,12 @@
   }
   /**
    * @param {unknown} v cualquier valor: pasa por Number()
-   * @param {number} porDefecto lo que se devuelve si v no da un número finito
+   * @param {number} byDefault lo que se devuelve si v no da un número finito
    * @returns {number}
    */
-  function num(v, porDefecto) {
+  function num(v, byDefault) {
     var n = Number(v);
-    return isFinite(n) ? n : porDefecto;
+    return isFinite(n) ? n : byDefault;
   }
   /**
    * @param {unknown} v cualquier valor: pasa por Number()
@@ -470,14 +470,14 @@
    * @param {Texto} s
    * @returns {number}
    */
-  function largo(s) {
+  function length(s) {
     return Array.from(txt(s)).length;
   }
   /**
    * @param {number} n
    * @returns {string} "" si n no es positivo
    */
-  function espacios(n) {
+  function spaces(n) {
     return n > 0 ? new Array(n + 1).join(" ") : "";
   }
   /**
@@ -485,112 +485,112 @@
    * @param {number} n
    * @returns {string} "" si n no es positivo
    */
-  function repetir(c, n) {
+  function repeat(c, n) {
     return n > 0 ? new Array(n + 1).join(c) : "";
   }
   /**
    * @param {Texto} s
    * @returns {string} en forma NFC (las letras con acento, de una sola pieza)
    */
-  function normalizar(s) {
+  function normalize(s) {
     s = txt(s);
     return s.normalize ? s.normalize("NFC") : s;
   }
 
   /**
    * @param {string} s
-   * @param {number} ancho
+   * @param {number} width
    * @param {string} [alin] "der" o "cen"; cualquier otro valor deja el texto a la izquierda
    * @returns {string} con espacios solo por delante; sin cambios si ya mide `ancho` o más
    */
-  function alinear(s, ancho, alin) {
-    var l = largo(s);
-    if (l >= ancho) return s;
-    if (alin === "der") return espacios(ancho - l) + s;
-    if (alin === "cen") return espacios(Math.floor((ancho - l) / 2)) + s;
+  function align(s, width, alin) {
+    var l = length(s);
+    if (l >= width) return s;
+    if (alin === "der") return spaces(width - l) + s;
+    if (alin === "cen") return spaces(Math.floor((width - l) / 2)) + s;
     return s;
   }
   /**
    * @param {Texto} s
-   * @param {number} ancho
+   * @param {number} width
    * @returns {string}
    */
-  function der(s, ancho) {
-    return alinear(txt(s), ancho, "der");
+  function right(s, width) {
+    return align(txt(s), width, "der");
   }
   /**
    * @param {string} s
-   * @param {number} ancho
+   * @param {number} width
    * @returns {string} con espacios por detrás hasta `ancho`
    */
-  function rellenar(s, ancho) {
-    var l = largo(s);
-    return l < ancho ? s + espacios(ancho - l) : s;
+  function fill(s, width) {
+    var l = length(s);
+    return l < width ? s + spaces(width - l) : s;
   }
 
   /**
    * Parte un texto en renglones de máximo `ancho` letras: por palabras y,
    * si una palabra sola es más larga que el ancho, por letras. Nunca trunca.
-   * @param {Texto} texto
-   * @param {number} ancho mínimo 1
+   * @param {Texto} text
+   * @param {number} width mínimo 1
    * @returns {Array<string>} al menos un renglón (vacío si no hay texto)
    */
-  function partir(texto, ancho) {
-    ancho = Math.max(1, Math.floor(ancho));
+  function split(text, width) {
+    width = Math.max(1, Math.floor(width));
     /** @type {Array<string>} */
-    var salida = [];
-    normalizar(texto)
+    var output = [];
+    normalize(text)
       .replace(/\r\n?/g, "\n")
       .split("\n")
-      .forEach(function (parrafo) {
-        parrafo = parrafo.replace(/\t/g, "    ").replace(/\s+$/, "");
-        if (largo(parrafo) <= ancho) {
-          salida.push(parrafo);
+      .forEach(function (paragraph) {
+        paragraph = paragraph.replace(/\t/g, "    ").replace(/\s+$/, "");
+        if (length(paragraph) <= width) {
+          output.push(paragraph);
           return;
         }
-        var actual = "";
-        parrafo
+        var current = "";
+        paragraph
           .trim()
           .split(/\s+/)
           .forEach(function (p) {
-            if (actual && largo(actual) + 1 + largo(p) <= ancho) {
-              actual += " " + p;
+            if (current && length(current) + 1 + length(p) <= width) {
+              current += " " + p;
               return;
             }
-            if (actual) {
-              salida.push(actual);
-              actual = "";
+            if (current) {
+              output.push(current);
+              current = "";
             }
-            var letras = Array.from(p);
-            while (letras.length > ancho) {
-              salida.push(letras.splice(0, ancho).join(""));
+            var letters = Array.from(p);
+            while (letters.length > width) {
+              output.push(letters.splice(0, width).join(""));
             }
-            actual = letras.join("");
+            current = letters.join("");
           });
-        if (actual) salida.push(actual);
+        if (current) output.push(current);
       });
-    return salida.length ? salida : [""];
+    return output.length ? output : [""];
   }
 
   /**
    * $1,234.56  (centavos enteros → texto). Negativos: -$12.00
-   * @param {Numero} centavos
+   * @param {Numero} cents
    * @returns {string}
    */
-  function dinero(centavos) {
-    var c = ent(centavos),
-      signo = c < 0 ? "-" : "";
+  function money(cents) {
+    var c = ent(cents),
+      sign = c < 0 ? "-" : "";
     c = Math.abs(c);
     var d = String(Math.floor(c / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
     var cc = String(c % 100);
     if (cc.length < 2) cc = "0" + cc;
-    return signo + "$" + d + "." + cc;
+    return sign + "$" + d + "." + cc;
   }
   /**
    * @param {Numero} n
    * @returns {string} entero con separador de miles: "1,234"
    */
-  function entero(n) {
+  function integer(n) {
     return String(ent(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   }
 
@@ -599,7 +599,7 @@
    * @param {Fecha} v
    * @returns {Date|null} null si falta o no es una fecha válida
    */
-  function aFecha(v) {
+  function toDate(v) {
     if (v instanceof Date) return isNaN(v) ? null : v;
     var s = txt(v);
     if (!s) return null;
@@ -611,11 +611,11 @@
    * @param {number} n
    * @returns {string} con dos cifras: "07"
    */
-  function dos(n) {
+  function pad2(n) {
     return n < 10 ? "0" + n : String(n);
   }
   /** @type {Record<string, Intl.DateTimeFormat>} un formato de hora por locale */
-  var fmtHora = {};
+  var fmtTime = {};
   /**
    * @param {Date} d
    * @returns {string} "5:35 p.m."
@@ -623,45 +623,45 @@
   function hora12(d) {
     try {
       var loc = LP.i18n.locale();
-      if (!fmtHora[loc]) fmtHora[loc] = new Intl.DateTimeFormat(loc, { hour: "numeric", minute: "2-digit" });
-      return fmtHora[loc].format(d);
+      if (!fmtTime[loc]) fmtTime[loc] = new Intl.DateTimeFormat(loc, { hour: "numeric", minute: "2-digit" });
+      return fmtTime[loc].format(d);
     } catch (e) {
       /* sin Intl: a mano */
     }
     var h = d.getHours(),
       ampm = h < 12 ? "a.m." : "p.m.";
-    return (h % 12 || 12) + ":" + dos(d.getMinutes()) + " " + ampm;
+    return (h % 12 || 12) + ":" + pad2(d.getMinutes()) + " " + ampm;
   }
   /**
    * "nov 12, 2026  5:35 p.m."  (formato del recibo real)
    * @param {Fecha} v
    * @returns {string} el texto tal cual si no es una fecha
    */
-  function fechaRecibo(v) {
-    var d = aFecha(v);
+  function receiptDate(v) {
+    var d = toDate(v);
     if (!d) return txt(v);
-    var soloFecha = /^\d{4}-\d{2}-\d{2}$/.test(txt(v)); // "YYYY-MM-DD" no trae hora
-    return mesCorto(d) + " " + d.getDate() + ", " + d.getFullYear() + (soloFecha ? "" : "  " + hora12(d));
+    var dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(txt(v)); // "YYYY-MM-DD" no trae hora
+    return shortMonth(d) + " " + d.getDate() + ", " + d.getFullYear() + (dateOnly ? "" : "  " + hora12(d));
   }
   /**
    * "11/12/2026"
    * @param {Fecha} v
    * @returns {string} el texto tal cual si no es una fecha
    */
-  function fechaCorta(v) {
-    var d = aFecha(v);
+  function shortDate(v) {
+    var d = toDate(v);
     if (!d) return txt(v);
-    return dos(d.getMonth() + 1) + "/" + dos(d.getDate()) + "/" + d.getFullYear();
+    return pad2(d.getMonth() + 1) + "/" + pad2(d.getDate()) + "/" + d.getFullYear();
   }
   /**
    * "jueves 11/13/2026"
    * @param {Fecha} v
    * @returns {string} el texto tal cual si no es una fecha
    */
-  function fechaDia(v) {
-    var d = aFecha(v);
+  function dayDate(v) {
+    var d = toDate(v);
     if (!d) return txt(v);
-    return nombreDia(d) + " " + fechaCorta(d);
+    return dayName(d) + " " + shortDate(d);
   }
 
   /**
@@ -679,16 +679,16 @@
 
   // Constructores cortos de Linea
   /**
-   * @param {Texto} texto
+   * @param {Texto} text
    * @param {Alin} [alin] por defecto "izq"
-   * @param {Estilo & Record<string, unknown>} [estilo] se copian a la Linea todas sus propiedades propias, sean o no
+   * @param {Estilo & Record<string, unknown>} [style] se copian a la Linea todas sus propiedades propias, sean o no
    *   de Estilo
    * @returns {LineaTexto}
    */
-  function T(texto, alin, estilo) {
+  function T(text, alin, style) {
     /** @type {LineaTexto & Record<string, unknown>} */
-    var l = { tipo: "texto", texto: txt(texto), alin: alin || "izq" };
-    if (estilo) for (var k in estilo) if (Object.prototype.hasOwnProperty.call(estilo, k)) l[k] = estilo[k];
+    var l = { tipo: "texto", texto: txt(text), alin: alin || "izq" };
+    if (style) for (var k in style) if (Object.prototype.hasOwnProperty.call(style, k)) l[k] = style[k];
     return l;
   }
   /**
@@ -709,21 +709,21 @@
   /**
    * Etiqueta a la izquierda, valor a la derecha. Si no caben en un renglón,
    * la etiqueta va sola y el valor abajo, alineado a la derecha.
-   * @param {Texto} etiqueta
-   * @param {Texto} valor
+   * @param {Texto} label
+   * @param {Texto} value
    * @param {number} cols
-   * @param {Estilo} [estilo]
+   * @param {Estilo} [style]
    * @returns {Array<LineaTexto>}
    */
-  function par(etiqueta, valor, cols, estilo) {
-    etiqueta = normalizar(etiqueta);
-    valor = normalizar(valor);
-    if (largo(etiqueta) + 1 + largo(valor) <= cols) {
-      return [T(etiqueta + espacios(cols - largo(etiqueta) - largo(valor)) + valor, "izq", estilo)];
+  function par(label, value, cols, style) {
+    label = normalize(label);
+    value = normalize(value);
+    if (length(label) + 1 + length(value) <= cols) {
+      return [T(label + spaces(cols - length(label) - length(value)) + value, "izq", style)];
     }
-    var r = [T(etiqueta, "izq", estilo)];
-    partir(valor, cols).forEach(function (v) {
-      r.push(T(der(v, cols), "izq", estilo));
+    var r = [T(label, "izq", style)];
+    split(value, cols).forEach(function (v) {
+      r.push(T(right(v, cols), "izq", style));
     });
     return r;
   }
@@ -731,36 +731,36 @@
   /**
    * Renglón de totales: etiqueta alineada a la derecha terminando en
    * (cols - anchoMonto) y el monto alineado a la derecha al final del papel.
-   * @param {Texto} etiqueta
-   * @param {Texto} valor
+   * @param {Texto} label
+   * @param {Texto} value
    * @param {number} cols
-   * @param {number} anchoMonto
-   * @param {Estilo} [estilo]
+   * @param {number} amountWidth
+   * @param {Estilo} [style]
    * @returns {Array<LineaTexto>}
    */
-  function parTotal(etiqueta, valor, cols, anchoMonto, estilo) {
-    var zona = Math.max(1, cols - anchoMonto);
-    var partes = partir(etiqueta, zona),
+  function parTotal(label, value, cols, amountWidth, style) {
+    var zone = Math.max(1, cols - amountWidth);
+    var parts = split(label, zone),
       /** @type {Array<LineaTexto>} */
       r = [];
-    partes.forEach(function (p, i) {
-      var linea = der(p, zona);
-      if (i === partes.length - 1) linea += der(valor, cols - zona);
-      r.push(T(linea, "izq", estilo));
+    parts.forEach(function (p, i) {
+      var line = right(p, zone);
+      if (i === parts.length - 1) line += right(value, cols - zone);
+      r.push(T(line, "izq", style));
     });
     return r;
   }
 
   /**
    * Ancho de la columna de montos para un grupo de valores
-   * @param {Array<Texto>} valores
-   * @param {number} [minimo]
+   * @param {Array<Texto>} values
+   * @param {number} [min]
    * @returns {number} el valor más largo más 2, o `minimo` si es mayor
    */
-  function anchoMontos(valores, minimo) {
-    var w = minimo || 0;
-    valores.forEach(function (v) {
-      w = Math.max(w, largo(v) + 2);
+  function amountsWidth(values, min) {
+    var w = min || 0;
+    values.forEach(function (v) {
+      w = Math.max(w, length(v) + 2);
     });
     return w;
   }
@@ -772,7 +772,7 @@
    * @param {ConfigRecibo|null} [config]
    * @returns {"3"|"4"} "3" si config.impresion.papel falta o no es "4"
    */
-  function papelDe(config) {
+  function paperOf(config) {
     var p = txt(config && config.impresion && config.impresion.papel) || "3";
     return p === "4" ? "4" : "3";
   }
@@ -780,22 +780,22 @@
    * @param {ConfigRecibo|null} [config]
    * @returns {number} columnas del papel activo: las configuradas si están entre 16 y 120; si no, 42 (3") o 60 (4")
    */
-  function columnas(config) {
+  function columns(config) {
     var imp = (config && config.impresion) || {},
-      papel = papelDe(config);
-    var c = Math.floor(num(imp.columnas && imp.columnas[papel], 0));
-    if (!(c >= 16 && c <= 120)) c = AJUSTES.columnasPorDefecto[papel];
+      paper = paperOf(config);
+    var c = Math.floor(num(imp.columnas && imp.columnas[paper], 0));
+    if (!(c >= 16 && c <= 120)) c = SETTINGS.columnasPorDefecto[paper];
     return c;
   }
   /**
    * @param {ConfigRecibo|null} [config]
    * @returns {number} puntos del papel activo: los configurados si están entre 120 y 832; si no, 576 (3") u 832 (4")
    */
-  function puntos(config) {
+  function points(config) {
     var imp = (config && config.impresion) || {},
-      papel = papelDe(config);
-    var p = Math.floor(num(imp.puntos && imp.puntos[papel], 0));
-    if (!(p >= 120 && p <= 832)) p = AJUSTES.puntosPorDefecto[papel];
+      paper = paperOf(config);
+    var p = Math.floor(num(imp.puntos && imp.puntos[paper], 0));
+    if (!(p >= 120 && p <= 832)) p = SETTINGS.puntosPorDefecto[paper];
     return p;
   }
   /**
@@ -803,34 +803,34 @@
    * @param {Ctx|null} [ctx]
    * @returns {{ nombre: string, telefono: string, avisoLegal: string, lineaSoda: string, pie1: string, pie2: string }}
    */
-  function empresa(ctx) {
+  function company(ctx) {
     var e = (ctx && ctx.config && ctx.config.empresa) || {};
     return {
-      nombre: e.nombre || TEXTOS.empresaNombre,
+      nombre: e.nombre || TEXTS.empresaNombre,
       telefono: txt(e.telefono),
-      avisoLegal: e.avisoLegal === undefined ? TEXTOS.avisoLegal : txt(e.avisoLegal),
-      lineaSoda: e.lineaSoda === undefined ? TEXTOS.lineaSoda : txt(e.lineaSoda),
-      pie1: e.pie1 === undefined ? TEXTOS.pie1 : txt(e.pie1),
-      pie2: e.pie2 === undefined ? TEXTOS.pie2 : txt(LP.t.val(e.pie2)),
+      avisoLegal: e.avisoLegal === undefined ? TEXTS.avisoLegal : txt(e.avisoLegal),
+      lineaSoda: e.lineaSoda === undefined ? TEXTS.lineaSoda : txt(e.lineaSoda),
+      pie1: e.pie1 === undefined ? TEXTS.pie1 : txt(e.pie1),
+      pie2: e.pie2 === undefined ? TEXTS.pie2 : txt(LP.t.val(e.pie2)),
     };
   }
   /**
    * @param {Ctx|null} [ctx]
    * @returns {number} ctx.cols si es 8 o más; si no, las columnas del papel configurado
    */
-  function colsDe(ctx) {
+  function colsOf(ctx) {
     var c = ctx && ctx.cols ? Math.floor(num(ctx.cols, 0)) : 0;
-    return c >= 8 ? c : columnas(ctx && ctx.config);
+    return c >= 8 ? c : columns(ctx && ctx.config);
   }
   /**
    * @param {ConfigRecibo|null|undefined} config
-   * @param {string} camionId
+   * @param {string} truckId
    * @returns {string} el nombre en config.camiones, o el propio id si no está
    */
-  function nombreCamion(config, camionId) {
-    var lista = (config && config.camiones) || [];
-    for (var i = 0; i < lista.length; i++) if (lista[i] && lista[i].id === camionId) return txt(lista[i].nombre);
-    return txt(camionId);
+  function truckName(config, truckId) {
+    var list = (config && config.camiones) || [];
+    for (var i = 0; i < list.length; i++) if (list[i] && list[i].id === truckId) return txt(list[i].nombre);
+    return txt(truckId);
   }
 
   /* ------------------------------------------------------------------
@@ -841,42 +841,42 @@
    * Reparte las columnas de la tabla de productos según el ancho del papel.
    * Devuelve null si ni con títulos cortos caben (entonces se usa formato apilado).
    * @param {number} cols
-   * @param {Array<FilaTabla>} filas
+   * @param {Array<FilaTabla>} rows
    * @returns {DisenoTabla|null}
    */
-  function disenoTabla(cols, filas) {
-    var intentos = [TEXTOS.colPrecio, TEXTOS.colPrecioCorto];
-    for (var i = 0; i < intentos.length; i++) {
-      var wSku = largo(TEXTOS.colSku);
+  function tableLayout(cols, rows) {
+    var attempts = [TEXTS.colPrecio, TEXTS.colPrecioCorto];
+    for (var i = 0; i < attempts.length; i++) {
+      var wSku = length(TEXTS.colSku);
       var wC =
-        anchoMontos(
-          filas.map(function (f) {
+        amountsWidth(
+          rows.map(function (f) {
             return f.cant;
           }),
-          largo(TEXTOS.colCant) + 2
+          length(TEXTS.colCant) + 2
         ) - 2;
       var wP =
-        anchoMontos(
-          filas.map(function (f) {
+        amountsWidth(
+          rows.map(function (f) {
             return f.precio;
           }),
-          largo(intentos[i]) + 2
+          length(attempts[i]) + 2
         ) - 2;
       var wT =
-        anchoMontos(
-          filas.map(function (f) {
+        amountsWidth(
+          rows.map(function (f) {
             return f.total;
           }),
-          largo(TEXTOS.colTotal) + 2
+          length(TEXTS.colTotal) + 2
         ) - 2;
-      var necesario = wSku + wC + wP + wT + 3; // 3 = un espacio mínimo entre columnas
-      if (necesario > cols) continue;
-      var extra = cols - necesario;
+      var needed = wSku + wC + wP + wT + 3; // 3 = un espacio mínimo entre columnas
+      if (needed > cols) continue;
+      var extra = cols - needed;
       // El espacio sobrante se reparte entre los 3 huecos (más al primero, como el recibo real)
       var g1 = 1 + Math.ceil(extra * 0.4),
         g2 = 1 + Math.floor(extra * 0.25);
       var g3 = cols - (wSku + wC + wP + wT + g1 + g2);
-      return { tituloPrecio: intentos[i], wSku: wSku, g1: g1, wC: wC, g2: g2, wP: wP, g3: g3, wT: wT };
+      return { tituloPrecio: attempts[i], wSku: wSku, g1: g1, wC: wC, g2: g2, wP: wP, g3: g3, wT: wT };
     }
     return null;
   }
@@ -884,20 +884,20 @@
    * Un renglón de la tabla (los títulos o un producto), con cada texto en su columna.
    * @param {DisenoTabla} d
    * @param {string} sku
-   * @param {string} cant
-   * @param {string} precio
+   * @param {string} qty
+   * @param {string} price
    * @param {string} total
    * @returns {string}
    */
-  function filaTabla(d, sku, cant, precio, total) {
+  function tableRow(d, sku, qty, price, total) {
     return (
-      rellenar(sku, d.wSku + d.g1 - 1) +
+      fill(sku, d.wSku + d.g1 - 1) +
       " " +
-      der(cant, d.wC) +
-      espacios(d.g2) +
-      der(precio, d.wP) +
-      espacios(d.g3) +
-      der(total, d.wT)
+      right(qty, d.wC) +
+      spaces(d.g2) +
+      right(price, d.wP) +
+      spaces(d.g3) +
+      right(total, d.wT)
     );
   }
 
@@ -905,8 +905,8 @@
    * @param {LineaVenta} l
    * @returns {string} la descripción (con "24 ct" si no trae las unidades por caja) o el texto de "sin descripción"
    */
-  function descripcionLinea(l) {
-    var d = normalizar(l.descripcion || "").trim();
+  function lineDescription(l) {
+    var d = normalize(l.descripcion || "").trim();
     // Agrega "24 ct" si la descripción no trae ya las unidades por caja
     if (l.unidades && !/\b\d+\s*ct\b/i.test(d)) d = (d ? d + " " : "") + ent(l.unidades) + " ct";
     return d || LP.t("rec.sd");
@@ -914,45 +914,45 @@
 
   /**
    * Recibo de una venta o cotización.
-   * @param {VentaRecibo|null} [venta]  objeto venta (SPEC §3)
+   * @param {VentaRecibo|null} [sale]  objeto venta (SPEC §3)
    * @param {CtxVenta|null} [ctx]    objeto
    *   { config, pagos:[{fecha,metodo,referencia,monto,recibido?}], pagado, saldo, cols? }
    * @return {Array<Linea>} Linea[]
    */
-  function lineasVenta(venta, ctx) {
-    venta = venta || {};
+  function saleLines(sale, ctx) {
+    sale = sale || {};
     ctx = ctx || {};
     var cfg = ctx.config || {},
-      emp = empresa(ctx),
-      cols = colsDe(ctx);
+      co = company(ctx),
+      cols = colsOf(ctx);
     var imp = cfg.impresion || {},
-      impuestos = cfg.impuestos || {};
+      taxes = cfg.impuestos || {};
     // Personalización de la empresa (config.personalizacion: ver js/05-personalizar.js). Sin ella, todo sale como siempre.
     var pers = cfg.personalizacion || {},
       persRec = pers.recibo || {},
       persMod = pers.modulos || {};
     /**
-     * @param {string} campo
+     * @param {string} field
      * @returns {boolean} false solo si la empresa apagó ese campo del recibo
      */
-    function opc(campo) {
-      return persRec[campo] !== false;
+    function opts(field) {
+      return persRec[field] !== false;
     }
     /**
-     * @param {string} clave
+     * @param {string} key
      * @param {string} def lo que se usa si la empresa no puso su palabra
      * @returns {string} la palabra de la empresa, con mayúscula inicial
      */
-    function vocR(clave, def) {
-      var e = pers.vocabulario && pers.vocabulario[clave];
+    function vocR(key, def) {
+      var e = pers.vocabulario && pers.vocabulario[key];
       var s = e && typeof e.s === "string" ? e.s.replace(/\s+/g, " ").trim() : "";
       return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : def;
     }
-    var conImpuestos = persMod.impuestos !== false;
-    var esCotizacion = venta.tipo === "cotizacion";
-    var anulada = venta.estado === "anulada";
-    var lineas = venta.lineas || [];
-    var cli = venta.cliente || {};
+    var withTaxes = persMod.impuestos !== false;
+    var isQuote = sale.tipo === "cotizacion";
+    var voided = sale.estado === "anulada";
+    var lineas = sale.lineas || [];
+    var cli = sale.cliente || {};
     /** @type {Array<Linea>} */
     var L = [];
     /** @param {Linea|Array<Linea>} x */
@@ -963,112 +963,112 @@
 
     // Totales (si no vienen calculados, se calculan aquí en centavos)
     var subtotal =
-      venta.subtotal !== undefined
-        ? ent(venta.subtotal)
+      sale.subtotal !== undefined
+        ? ent(sale.subtotal)
         : lineas.reduce(function (s, l) {
             return s + ent(l.cajas) * ent(l.precio);
           }, 0);
-    var otros = ent(venta.otrosCargos),
-      descuento = ent(venta.descuento);
-    var iva = ent(venta.iva),
-      soda = ent(venta.sodaTax);
-    var total = venta.total !== undefined ? ent(venta.total) : subtotal + otros - descuento + iva + soda;
-    var pagos = ctx.pagos || [];
-    var pagado =
+    var others = ent(sale.otrosCargos),
+      discount = ent(sale.descuento);
+    var iva = ent(sale.iva),
+      soda = ent(sale.sodaTax);
+    var total = sale.total !== undefined ? ent(sale.total) : subtotal + others - discount + iva + soda;
+    var payments = ctx.pagos || [];
+    var paid =
       ctx.pagado !== undefined
         ? ent(ctx.pagado)
-        : pagos.reduce(function (s, p) {
+        : payments.reduce(function (s, p) {
             return s + ent(p.monto);
           }, 0);
-    var saldo = ctx.saldo !== undefined ? ent(ctx.saldo) : total - pagado;
-    var articulos = lineas.reduce(function (s, l) {
+    var balance = ctx.saldo !== undefined ? ent(ctx.saldo) : total - paid;
+    var items = lineas.reduce(function (s, l) {
       return s + ent(l.cajas);
     }, 0);
 
     // 0. Logo de la empresa (opcional: Configuración → Empresa y recibo)
     var mk = cfg.marca || {};
     // El logo vive en Storage (config.marca.logo = "storage:<ruta>"): el recibo toma la imagen de la copia en memoria de la sesión.
-    var logoImagen = mk.logoEnRecibo && LP.fotosStorage ? LP.fotosStorage.logoEnMemoria(mk.logo) : "";
-    if (logoImagen) add({ tipo: "imagen", src: logoImagen, altoPx: AJUSTES.altoLogoPx, etiqueta: "[logo]" });
+    var logoImage = mk.logoEnRecibo && LP.fotosStorage ? LP.fotosStorage.logoEnMemoria(mk.logo) : "";
+    if (logoImage) add({ tipo: "imagen", src: logoImage, altoPx: SETTINGS.altoLogoPx, etiqueta: "[logo]" });
     // 1. Aviso legal a todo el ancho (si no hay aviso, el nombre de la empresa abre el recibo)
-    if (emp.avisoLegal) add(T(emp.avisoLegal, "izq"));
-    else add(T(emp.nombre, "cen", { negrita: true, dobleAncho: true }));
+    if (co.avisoLegal) add(T(co.avisoLegal, "izq"));
+    else add(T(co.nombre, "cen", { negrita: true, dobleAncho: true }));
     // 2. Línea del Soda Tax, centrada
-    if (emp.lineaSoda) add(T(emp.lineaSoda, "cen"));
+    if (co.lineaSoda) add(T(co.lineaSoda, "cen"));
     // 3. Teléfono, centrado
-    if (emp.telefono && opc("telefonoEmpresa")) add(T(emp.telefono, "cen"));
+    if (co.telefono && opts("telefonoEmpresa")) add(T(co.telefono, "cen"));
     // 4. Renglón en blanco
     add(E(1));
 
     // Marcas especiales arriba
-    if (esCotizacion) {
-      add(T(TEXTOS.cotizacion, "cen", { inverso: true, negrita: true }));
+    if (isQuote) {
+      add(T(TEXTS.cotizacion, "cen", { inverso: true, negrita: true }));
       add(E(1));
     }
-    if (anulada) {
-      add(T(TEXTOS.anulado, "cen", { inverso: true, negrita: true, dobleAlto: true }));
+    if (voided) {
+      add(T(TEXTS.anulado, "cen", { inverso: true, negrita: true, dobleAlto: true }));
       add(E(1));
     }
-    if (venta.demo) {
-      add(T(TEXTOS.prueba, "cen", { inverso: true, negrita: true }));
+    if (sale.demo) {
+      add(T(TEXTS.prueba, "cen", { inverso: true, negrita: true }));
       add(E(1));
     }
 
     // 5. Pares etiqueta / valor
-    if (esCotizacion) {
-      add(par(TEXTOS.cotizacionNum, venta.cotizacion || venta.numero || venta.invoice || venta.id || "", cols));
+    if (isQuote) {
+      add(par(TEXTS.cotizacionNum, sale.cotizacion || sale.numero || sale.invoice || sale.id || "", cols));
     } else {
-      if (venta.invoice) add(par(TEXTOS.invoice, venta.invoice, cols));
-      if (venta.ticket !== null && venta.ticket !== undefined)
-        add(par(TEXTOS.ticket, venta.ticket + (venta.ticketProvisional ? " " + TEXTOS.provisional : ""), cols));
+      if (sale.invoice) add(par(TEXTS.invoice, sale.invoice, cols));
+      if (sale.ticket !== null && sale.ticket !== undefined)
+        add(par(TEXTS.ticket, sale.ticket + (sale.ticketProvisional ? " " + TEXTS.provisional : ""), cols));
     }
-    add(par(TEXTOS.fecha, fechaRecibo(venta.fecha), cols));
-    if (venta.vendedor && opc("vendedor")) add(par(vocR("vendedor", LP.t("pers.a")) + ":", venta.vendedor, cols));
-    if (cli.zona && opc("zona")) add(par(TEXTOS.zona, cli.zona, cols));
-    if (venta.entrega && venta.entrega.fecha && !esCotizacion && opc("entrega") && persMod.entregas !== false) {
-      var ent_ = fechaCorta(venta.entrega.fecha);
-      var cam = venta.entrega.camionId ? nombreCamion(cfg, venta.entrega.camionId) : "";
-      add(par(TEXTOS.entrega, ent_ + (cam ? "  " + cam : ""), cols));
+    add(par(TEXTS.fecha, receiptDate(sale.fecha), cols));
+    if (sale.vendedor && opts("vendedor")) add(par(vocR("vendedor", LP.t("pers.a")) + ":", sale.vendedor, cols));
+    if (cli.zona && opts("zona")) add(par(TEXTS.zona, cli.zona, cols));
+    if (sale.entrega && sale.entrega.fecha && !isQuote && opts("entrega") && persMod.entregas !== false) {
+      var ent_ = shortDate(sale.entrega.fecha);
+      var cam = sale.entrega.camionId ? truckName(cfg, sale.entrega.camionId) : "";
+      add(par(TEXTS.entrega, ent_ + (cam ? "  " + cam : ""), cols));
     }
     add(E(1));
 
     // 6. Cliente
     add(T(vocR("cliente", LP.t("pers.1")) + ":"));
-    if (cli.zona && opc("zona")) add(T(cli.zona));
-    var nombreDir = txt(LP.t.val(cli.nombre)) + (cli.direccion ? " (" + cli.direccion + ")" : "");
-    if (nombreDir) add(T(nombreDir));
-    if (cli.telefono && opc("telefonoCliente")) add(T(cli.telefono));
+    if (cli.zona && opts("zona")) add(T(cli.zona));
+    var dirName = txt(LP.t.val(cli.nombre)) + (cli.direccion ? " (" + cli.direccion + ")" : "");
+    if (dirName) add(T(dirName));
+    if (cli.telefono && opts("telefonoCliente")) add(T(cli.telefono));
     add(E(1));
 
     // 7–8. Tabla de productos
-    var filas = lineas.map(function (l) {
+    var rows = lineas.map(function (l) {
       return {
         sku: txt(l.sku),
-        cant: entero(l.cajas),
-        precio: dinero(l.precio),
-        total: dinero(ent(l.cajas) * ent(l.precio)),
-        desc: descripcionLinea(l),
+        cant: integer(l.cajas),
+        precio: money(l.precio),
+        total: money(ent(l.cajas) * ent(l.precio)),
+        desc: lineDescription(l),
       };
     });
-    var d = disenoTabla(cols, filas);
+    var d = tableLayout(cols, rows);
     if (d) {
       add(
-        T(filaTabla(d, TEXTOS.colSku, TEXTOS.colCant, d.tituloPrecio, TEXTOS.colTotal), "izq", {
+        T(tableRow(d, TEXTS.colSku, TEXTS.colCant, d.tituloPrecio, TEXTS.colTotal), "izq", {
           inverso: true,
           negrita: true,
         })
       );
     } else {
       // Papel demasiado angosto: "Cant. x Precio" a la izquierda y Total a la derecha
-      add(par(TEXTOS.colCant + " x " + TEXTOS.colPrecioCorto, TEXTOS.colTotal, cols, { inverso: true, negrita: true }));
+      add(par(TEXTS.colCant + " x " + TEXTS.colPrecioCorto, TEXTS.colTotal, cols, { inverso: true, negrita: true }));
     }
     add(E(1));
-    filas.forEach(function (f) {
+    rows.forEach(function (f) {
       var desc = f.desc;
       if (d) {
-        var skuCabe = largo(f.sku) <= d.wSku + d.g1 - 1;
-        if (f.sku && !skuCabe) desc = f.sku + " " + desc;
-        add(T(filaTabla(d, skuCabe ? f.sku : "", f.cant, f.precio, f.total)));
+        var skuFits = length(f.sku) <= d.wSku + d.g1 - 1;
+        if (f.sku && !skuFits) desc = f.sku + " " + desc;
+        add(T(tableRow(d, skuFits ? f.sku : "", f.cant, f.precio, f.total)));
       } else {
         add(par(f.cant + " x " + f.precio, f.total, cols));
         if (f.sku) desc = f.sku + " " + desc;
@@ -1081,83 +1081,83 @@
     add(R("-"));
 
     // 10. Totales
-    var etIva = TEXTOS.iva.replace("{pct}", txt(num(impuestos.ivaPct, 8)));
-    var etSoda = impuestos.sodaNombre
-      ? txt(impuestos.sodaNombre) + ":"
-      : TEXTOS.soda.replace("{c}", txt(num(impuestos.sodaCentavosOz, 1.5)));
-    var montos = [
-      dinero(subtotal),
-      dinero(otros),
-      dinero(-descuento),
-      dinero(iva),
-      dinero(soda),
-      dinero(total),
-      dinero(pagado),
-      dinero(saldo),
-      entero(articulos),
+    var etIva = TEXTS.iva.replace("{pct}", txt(num(taxes.ivaPct, 8)));
+    var etSoda = taxes.sodaNombre
+      ? txt(taxes.sodaNombre) + ":"
+      : TEXTS.soda.replace("{c}", txt(num(taxes.sodaCentavosOz, 1.5)));
+    var amounts = [
+      money(subtotal),
+      money(others),
+      money(-discount),
+      money(iva),
+      money(soda),
+      money(total),
+      money(paid),
+      money(balance),
+      integer(items),
     ];
-    var wM = anchoMontos(montos, 12);
-    add(parTotal(TEXTOS.subtotal, dinero(subtotal), cols, wM));
-    if (otros) add(parTotal(TEXTOS.otrosCargos, dinero(otros), cols, wM));
-    if (descuento) add(parTotal(TEXTOS.descuento, dinero(-descuento), cols, wM));
-    if (conImpuestos) {
-      add(parTotal(etIva, dinero(iva), cols, wM));
-      add(parTotal(etSoda, dinero(soda), cols, wM));
+    var wM = amountsWidth(amounts, 12);
+    add(parTotal(TEXTS.subtotal, money(subtotal), cols, wM));
+    if (others) add(parTotal(TEXTS.otrosCargos, money(others), cols, wM));
+    if (discount) add(parTotal(TEXTS.descuento, money(-discount), cols, wM));
+    if (withTaxes) {
+      add(parTotal(etIva, money(iva), cols, wM));
+      add(parTotal(etSoda, money(soda), cols, wM));
     }
-    add(parTotal(TEXTOS.total, dinero(total), cols, wM, { negrita: true, dobleAlto: true }));
+    add(parTotal(TEXTS.total, money(total), cols, wM, { negrita: true, dobleAlto: true }));
     add(E(1));
 
     // 11. Pagos / Saldo / Total de artículos  (la cotización no lleva pagos)
-    if (!esCotizacion) {
-      add(parTotal(TEXTOS.pagos, dinero(pagado), cols, wM));
-      add(parTotal(TEXTOS.saldo, dinero(saldo), cols, wM, { negrita: true }));
+    if (!isQuote) {
+      add(parTotal(TEXTS.pagos, money(paid), cols, wM));
+      add(parTotal(TEXTS.saldo, money(balance), cols, wM, { negrita: true }));
     }
-    add(parTotal(TEXTOS.articulos, entero(articulos), cols, wM));
+    add(parTotal(TEXTS.articulos, integer(items), cols, wM));
 
     // 12. Desglose de pagos (fecha, método, referencia, monto) + Recibido / Cambio
-    if (!esCotizacion && pagos.length && opc("desglosePagos")) {
+    if (!isQuote && payments.length && opts("desglosePagos")) {
       add(E(1));
-      add(T(TEXTOS.pagos));
-      pagos.forEach(function (p) {
-        add(par(fechaCorta(p.fecha) + " " + txt(LP.t.val(p.metodo)), dinero(p.monto), cols));
-        if (p.referencia) add(T("  " + TEXTOS.referencia + " " + txt(p.referencia)));
-        var recibido = ent(p.recibido);
-        if (p.recibido !== undefined && p.recibido !== null && recibido > ent(p.monto)) {
-          add(parTotal(TEXTOS.recibido, dinero(recibido), cols, wM));
-          add(parTotal(TEXTOS.cambio, dinero(recibido - ent(p.monto)), cols, wM, { negrita: true }));
+      add(T(TEXTS.pagos));
+      payments.forEach(function (p) {
+        add(par(shortDate(p.fecha) + " " + txt(LP.t.val(p.metodo)), money(p.monto), cols));
+        if (p.referencia) add(T("  " + TEXTS.referencia + " " + txt(p.referencia)));
+        var received = ent(p.recibido);
+        if (p.recibido !== undefined && p.recibido !== null && received > ent(p.monto)) {
+          add(parTotal(TEXTS.recibido, money(received), cols, wM));
+          add(parTotal(TEXTS.cambio, money(received - ent(p.monto)), cols, wM, { negrita: true }));
         }
       });
     }
 
     // 13. Sello PAGADO (solo venta normal, no anulada, con saldo 0) / ANULADO
-    if (!esCotizacion && !anulada && saldo === 0) {
+    if (!isQuote && !voided && balance === 0) {
       add(E(1));
-      add(T(TEXTOS.pagado, "cen", { inverso: true, negrita: true, dobleAlto: true, dobleAncho: true }));
+      add(T(TEXTS.pagado, "cen", { inverso: true, negrita: true, dobleAlto: true, dobleAncho: true }));
     }
-    if (anulada) {
+    if (voided) {
       add(E(1));
-      add(T(TEXTOS.anulado, "cen", { inverso: true, negrita: true, dobleAlto: true }));
+      add(T(TEXTS.anulado, "cen", { inverso: true, negrita: true, dobleAlto: true }));
     }
 
     // (extra) Notas de la venta, si hay
-    if (txt(venta.notas).trim() && opc("notas")) {
+    if (txt(sale.notas).trim() && opts("notas")) {
       add(E(1));
-      add(T(TEXTOS.notas + " " + txt(venta.notas).trim()));
+      add(T(TEXTS.notas + " " + txt(sale.notas).trim()));
     }
 
     // 14. Firma: imagen (o espacio), raya y "Firma del cliente"
-    var hayFirma = typeof venta.firma === "string" && venta.firma.indexOf("data:image/") === 0;
-    if ((hayFirma || imp.mostrarFirma !== false) && opc("firma")) {
+    var hasSignature = typeof sale.firma === "string" && sale.firma.indexOf("data:image/") === 0;
+    if ((hasSignature || imp.mostrarFirma !== false) && opts("firma")) {
       add(E(1));
-      if (hayFirma) add({ tipo: "imagen", src: venta.firma, altoPx: AJUSTES.altoFirmaPx });
+      if (hasSignature) add({ tipo: "imagen", src: sale.firma, altoPx: SETTINGS.altoFirmaPx });
       else add(E(3));
       add(R("_"));
-      add(T(TEXTOS.firmaCliente + (venta.firmaNombre ? ": " + venta.firmaNombre : ""), "cen"));
+      add(T(TEXTS.firmaCliente + (sale.firmaNombre ? ": " + sale.firmaNombre : ""), "cen"));
     }
     add(E(1));
     // 15–16. Pies centrados
-    if (emp.pie1) add(T(emp.pie1, "cen"));
-    if (emp.pie2) add(T(emp.pie2, "cen"));
+    if (co.pie1) add(T(co.pie1, "cen"));
+    if (co.pie2) add(T(co.pie2, "cen"));
     // 17. Tres renglones en blanco (para que el corte no se coma el pie)
     add(E(3));
     return L;
@@ -1169,26 +1169,26 @@
 
   /**
    * Recibo de pago (REC-…).
-   * @param {PagoRecibo|null} [pago]  objeto pago (SPEC §3)
+   * @param {PagoRecibo|null} [payment]  objeto pago (SPEC §3)
    * @param {CtxPago|null} [ctx]   objeto { config, saldoAnterior, saldoActual, cols? }
    * @returns {Array<Linea>}
    */
-  function lineasPago(pago, ctx) {
-    pago = pago || {};
+  function paymentLines(payment, ctx) {
+    payment = payment || {};
     ctx = ctx || {};
-    var emp = empresa(ctx),
-      cols = colsDe(ctx);
-    var cli = pago.cliente || {},
+    var co = company(ctx),
+      cols = colsOf(ctx);
+    var cli = payment.cliente || {},
       /** @type {Array<Linea>} */
       L = [];
     var persP = (ctx.config && ctx.config.personalizacion) || {};
     /**
-     * @param {string} clave
+     * @param {string} key
      * @param {string} def lo que se usa si la empresa no puso su palabra
      * @returns {string} la palabra de la empresa, con mayúscula inicial
      */
-    function vocP(clave, def) {
-      var e = persP.vocabulario && persP.vocabulario[clave];
+    function vocP(key, def) {
+      var e = persP.vocabulario && persP.vocabulario[key];
       var s = e && typeof e.s === "string" ? e.s.replace(/\s+/g, " ").trim() : "";
       return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : def;
     }
@@ -1197,65 +1197,67 @@
       if (Array.isArray(x)) L.push.apply(L, x);
       else L.push(x);
     }
-    var aplic = pago.aplicaciones || [];
-    var aplicado = aplic.reduce(function (s, a) {
+    var app = payment.aplicaciones || [];
+    var applied = app.reduce(function (s, a) {
       return s + ent(a.monto);
     }, 0);
-    var aFavor = ent(pago.monto) - aplicado;
-    var montos = [dinero(pago.monto), dinero(ctx.saldoAnterior), dinero(ctx.saldoActual), dinero(aFavor)].concat(
-      aplic.map(function (a) {
-        return dinero(a.monto);
+    var credit = ent(payment.monto) - applied;
+    var amounts = [money(payment.monto), money(ctx.saldoAnterior), money(ctx.saldoActual), money(credit)].concat(
+      app.map(function (a) {
+        return money(a.monto);
       })
     );
-    var wM = anchoMontos(montos, 12);
+    var wM = amountsWidth(amounts, 12);
 
-    add(T(emp.nombre, "cen", { negrita: true })); // aviso corto
-    if (emp.telefono) add(T(emp.telefono, "cen"));
+    add(T(co.nombre, "cen", { negrita: true })); // aviso corto
+    if (co.telefono) add(T(co.telefono, "cen"));
     add(E(1));
-    add(T(TEXTOS.reciboPago, "cen", { negrita: true, dobleAncho: true }));
+    add(T(TEXTS.reciboPago, "cen", { negrita: true, dobleAncho: true }));
     add(E(1));
-    if (pago.anulado) {
-      add(T(TEXTOS.anulado, "cen", { inverso: true, negrita: true, dobleAlto: true }));
+    if (payment.anulado) {
+      add(T(TEXTS.anulado, "cen", { inverso: true, negrita: true, dobleAlto: true }));
       add(E(1));
     }
-    if (pago.demo) {
-      add(T(TEXTOS.prueba, "cen", { inverso: true, negrita: true }));
+    if (payment.demo) {
+      add(T(TEXTS.prueba, "cen", { inverso: true, negrita: true }));
       add(E(1));
     }
-    add(par(TEXTOS.reciboNum, (pago.recibo || "") + (pago.reciboProvisional ? " " + TEXTOS.provisional : ""), cols));
-    add(par(TEXTOS.fecha, fechaRecibo(pago.fecha), cols));
-    if (pago.vendedor) add(par(vocP("vendedor", LP.t("pers.a")) + ":", pago.vendedor, cols));
+    add(
+      par(TEXTS.reciboNum, (payment.recibo || "") + (payment.reciboProvisional ? " " + TEXTS.provisional : ""), cols)
+    );
+    add(par(TEXTS.fecha, receiptDate(payment.fecha), cols));
+    if (payment.vendedor) add(par(vocP("vendedor", LP.t("pers.a")) + ":", payment.vendedor, cols));
     add(E(1));
     add(T(vocP("cliente", LP.t("pers.1")) + ":"));
     add(T(txt(LP.t.val(cli.nombre)) + (cli.direccion ? " (" + cli.direccion + ")" : "")));
     add(E(1));
-    add(par(TEXTOS.montoRecibido, dinero(pago.monto), cols, { negrita: true, dobleAlto: true }));
-    if (pago.metodo) add(par(TEXTOS.metodo, LP.t.val(pago.metodo), cols));
-    if (pago.referencia) add(par(TEXTOS.referenciaLarga, pago.referencia, cols));
-    if (pago.nota) add(T(TEXTOS.notas + " " + pago.nota));
+    add(par(TEXTS.montoRecibido, money(payment.monto), cols, { negrita: true, dobleAlto: true }));
+    if (payment.metodo) add(par(TEXTS.metodo, LP.t.val(payment.metodo), cols));
+    if (payment.referencia) add(par(TEXTS.referenciaLarga, payment.referencia, cols));
+    if (payment.nota) add(T(TEXTS.notas + " " + payment.nota));
     add(E(1));
     // Tabla "Aplicado a": ticket | monto
-    add(par(TEXTOS.aplicadoA + " " + LP.t("rec.tk"), TEXTOS.colMonto, cols, { inverso: true, negrita: true }));
+    add(par(TEXTS.aplicadoA + " " + LP.t("rec.tk"), TEXTS.colMonto, cols, { inverso: true, negrita: true }));
     var provTickets = ctx.ticketsProvisionales || {};
-    aplic.forEach(function (a) {
+    app.forEach(function (a) {
       add(
         par(
-          LP.t("imp.w") + " " + txt(a.ticket) + (provTickets[a.ventaId] ? " " + TEXTOS.provisionalCorto : ""),
-          dinero(a.monto),
+          LP.t("imp.w") + " " + txt(a.ticket) + (provTickets[a.ventaId] ? " " + TEXTS.provisionalCorto : ""),
+          money(a.monto),
           cols
         )
       );
     });
-    if (aFavor > 0) add(par(TEXTOS.aFavor, dinero(aFavor), cols));
+    if (credit > 0) add(par(TEXTS.aFavor, money(credit), cols));
     add(R("-"));
-    if (ctx.saldoAnterior !== undefined) add(parTotal(TEXTOS.saldoAnterior, dinero(ctx.saldoAnterior), cols, wM));
+    if (ctx.saldoAnterior !== undefined) add(parTotal(TEXTS.saldoAnterior, money(ctx.saldoAnterior), cols, wM));
     if (ctx.saldoActual !== undefined)
-      add(parTotal(TEXTOS.saldoActual, dinero(ctx.saldoActual), cols, wM, { negrita: true }));
+      add(parTotal(TEXTS.saldoActual, money(ctx.saldoActual), cols, wM, { negrita: true }));
     add(E(4));
     add(R("_"));
-    add(T(TEXTOS.recibidoPor + (pago.vendedor ? ": " + pago.vendedor : ""), "cen"));
+    add(T(TEXTS.recibidoPor + (payment.vendedor ? ": " + payment.vendedor : ""), "cen"));
     add(E(1));
-    if (emp.pie2) add(T(emp.pie2, "cen"));
+    if (co.pie2) add(T(co.pie2, "cen"));
     add(E(3));
     return L;
   }
@@ -1263,14 +1265,14 @@
   /**
    * Hoja de ruta de un camión.
    * datos = { fecha, camion:{nombre,capacidad}, paradas:[{orden,ticket,cliente,direccion,zona,telefono,cajas,cobrar,aviso}] }
-   * @param {DatosRuta|null} [datos]
+   * @param {DatosRuta|null} [data]
    * @param {Ctx|null} [ctx] { config, cols? }
    * @returns {Array<Linea>}
    */
-  function lineasRuta(datos, ctx) {
-    datos = datos || {};
+  function routeLines(data, ctx) {
+    data = data || {};
     ctx = ctx || {};
-    var cols = colsDe(ctx),
+    var cols = colsOf(ctx),
       /** @type {Array<Linea>} */
       L = [];
     /** @param {Linea|Array<Linea>} x */
@@ -1278,48 +1280,52 @@
       if (Array.isArray(x)) L.push.apply(L, x);
       else L.push(x);
     }
-    var cam = datos.camion || {},
-      paradas = datos.paradas || [];
-    var totalCajas = paradas.reduce(function (s, p) {
+    var cam = data.camion || {},
+      stops = data.paradas || [];
+    var totalBoxes = stops.reduce(function (s, p) {
       return s + ent(p.cajas);
     }, 0);
-    var totalCobrar = paradas.reduce(function (s, p) {
+    var totalToCollect = stops.reduce(function (s, p) {
       return s + ent(p.cobrar);
     }, 0);
 
-    add(T(TEXTOS.hojaRuta, "cen", { negrita: true, dobleAncho: true, dobleAlto: true }));
+    add(T(TEXTS.hojaRuta, "cen", { negrita: true, dobleAncho: true, dobleAlto: true }));
     add(E(1));
-    add(par(TEXTOS.fecha, fechaDia(datos.fecha), cols));
-    add(par(TEXTOS.camion, txt(cam.nombre), cols));
-    add(par(TEXTOS.paradas, String(paradas.length), cols));
-    add(par(TEXTOS.cajas, entero(totalCajas) + (cam.capacidad ? " / " + entero(cam.capacidad) : ""), cols));
-    if (cam.capacidad && totalCajas > ent(cam.capacidad)) {
+    add(par(TEXTS.fecha, dayDate(data.fecha), cols));
+    add(par(TEXTS.camion, txt(cam.nombre), cols));
+    add(par(TEXTS.paradas, String(stops.length), cols));
+    add(par(TEXTS.cajas, integer(totalBoxes) + (cam.capacidad ? " / " + integer(cam.capacidad) : ""), cols));
+    if (cam.capacidad && totalBoxes > ent(cam.capacidad)) {
       add(
         T(
-          LP.t("rec.18") + " " + entero(totalCajas - ent(cam.capacidad)) + " " + LP.t("pl.cajas").toUpperCase(),
+          LP.t("rec.18") + " " + integer(totalBoxes - ent(cam.capacidad)) + " " + LP.t("pl.cajas").toUpperCase(),
           "cen",
           { inverso: true, negrita: true }
         )
       );
     }
     add(R("="));
-    paradas.forEach(function (p, i) {
-      var izq = "#" + txt(p.orden !== undefined && p.orden !== null ? p.orden : i + 1);
-      add(par(izq, p.ticket ? LP.t("imp.w") + " " + txt(p.ticket) : "", cols, { negrita: true, inverso: true }));
+    stops.forEach(function (p, i) {
+      var left = "#" + txt(p.orden !== undefined && p.orden !== null ? p.orden : i + 1);
+      add(par(left, p.ticket ? LP.t("imp.w") + " " + txt(p.ticket) : "", cols, { negrita: true, inverso: true }));
       add(T(txt(p.cliente), "izq", { negrita: true }));
       if (p.direccion) add(T(p.direccion));
       var zt = [txt(p.zona), txt(p.telefono)].filter(Boolean).join("  Tel ");
       if (zt) add(T(zt));
-      add(par(TEXTOS.cajas + " " + entero(p.cajas), TEXTOS.cobrar + " " + dinero(p.cobrar), cols, { negrita: true }));
+      add(par(TEXTS.cajas + " " + integer(p.cajas), TEXTS.cobrar + " " + money(p.cobrar), cols, { negrita: true }));
       if (p.aviso) add(T(LP.t("rec.19") + " " + txt(p.aviso)));
-      add(T(TEXTOS.entregadoCasilla));
+      add(T(TEXTS.entregadoCasilla));
       add(R("-"));
     });
     add(
-      parTotal(TEXTOS.totalCajas, entero(totalCajas), cols, anchoMontos([dinero(totalCobrar)], 12), { negrita: true })
+      parTotal(TEXTS.totalCajas, integer(totalBoxes), cols, amountsWidth([money(totalToCollect)], 12), {
+        negrita: true,
+      })
     );
     add(
-      parTotal(TEXTOS.totalCobrar, dinero(totalCobrar), cols, anchoMontos([dinero(totalCobrar)], 12), { negrita: true })
+      parTotal(TEXTS.totalCobrar, money(totalToCollect), cols, amountsWidth([money(totalToCollect)], 12), {
+        negrita: true,
+      })
     );
     add(E(3));
     return L;
@@ -1329,14 +1335,14 @@
    * Lista de carga (suma de cajas por producto) de un camión.
    * datos = { fecha, camion, items:[{descripcion,cajas}], totalCajas }
    * `camion` puede ser {nombre,capacidad} o el nombre en texto.
-   * @param {DatosCarga|null} [datos]
+   * @param {DatosCarga|null} [data]
    * @param {Ctx|null} [ctx] { config, cols? }
    * @returns {Array<Linea>}
    */
-  function lineasCarga(datos, ctx) {
-    datos = datos || {};
+  function loadLines(data, ctx) {
+    data = data || {};
     ctx = ctx || {};
-    var cols = colsDe(ctx),
+    var cols = colsOf(ctx),
       /** @type {Array<Linea>} */
       L = [];
     /** @param {Linea|Array<Linea>} x */
@@ -1344,44 +1350,44 @@
       if (Array.isArray(x)) L.push.apply(L, x);
       else L.push(x);
     }
-    var cam = typeof datos.camion === "object" && datos.camion ? datos.camion : { nombre: txt(datos.camion) };
-    var items = datos.items || [];
+    var cam = typeof data.camion === "object" && data.camion ? data.camion : { nombre: txt(data.camion) };
+    var items = data.items || [];
     var total =
-      datos.totalCajas !== undefined
-        ? ent(datos.totalCajas)
+      data.totalCajas !== undefined
+        ? ent(data.totalCajas)
         : items.reduce(function (s, it) {
             return s + ent(it.cajas);
           }, 0);
-    var wC = anchoMontos(
+    var wC = amountsWidth(
       items
         .map(function (it) {
-          return entero(it.cajas);
+          return integer(it.cajas);
         })
-        .concat([entero(total), TEXTOS.colCajas]),
+        .concat([integer(total), TEXTS.colCajas]),
       7
     );
 
-    add(T(TEXTOS.listaCarga, "cen", { negrita: true, dobleAncho: true, dobleAlto: true }));
+    add(T(TEXTS.listaCarga, "cen", { negrita: true, dobleAncho: true, dobleAlto: true }));
     add(E(1));
-    add(par(TEXTOS.fecha, fechaDia(datos.fecha), cols));
-    add(par(TEXTOS.camion, txt(cam.nombre), cols));
+    add(par(TEXTS.fecha, dayDate(data.fecha), cols));
+    add(par(TEXTS.camion, txt(cam.nombre), cols));
     add(E(1));
-    add(T(rellenar(TEXTOS.colProducto, cols - wC) + der(TEXTOS.colCajas, wC), "izq", { inverso: true, negrita: true }));
+    add(T(fill(TEXTS.colProducto, cols - wC) + right(TEXTS.colCajas, wC), "izq", { inverso: true, negrita: true }));
     items.forEach(function (it) {
       // "[ ] descripción" a la izquierda (se parte) y las cajas en el primer renglón, a la derecha
-      var partes = partir(txt(it.descripcion), Math.max(1, cols - wC - 4));
-      partes.forEach(function (p, i) {
-        add(T(i === 0 ? rellenar("[ ] " + p, cols - wC) + der(entero(it.cajas), wC) : "    " + p));
+      var parts = split(txt(it.descripcion), Math.max(1, cols - wC - 4));
+      parts.forEach(function (p, i) {
+        add(T(i === 0 ? fill("[ ] " + p, cols - wC) + right(integer(it.cajas), wC) : "    " + p));
       });
     });
     add(R("-"));
-    add(parTotal(TEXTOS.totalCajas, entero(total), cols, wC, { negrita: true, dobleAlto: true }));
+    add(parTotal(TEXTS.totalCajas, integer(total), cols, wC, { negrita: true, dobleAlto: true }));
     if (cam.capacidad) {
       var cap = ent(cam.capacidad);
-      add(parTotal(TEXTOS.capacidad, entero(cap), cols, wC));
+      add(parTotal(TEXTS.capacidad, integer(cap), cols, wC));
       if (total > cap)
         add(
-          T(LP.t("rec.1a") + " " + entero(total - cap) + " " + LP.t("pl.cajas").toUpperCase(), "cen", {
+          T(LP.t("rec.1a") + " " + integer(total - cap) + " " + LP.t("pl.cajas").toUpperCase(), "cen", {
             inverso: true,
             negrita: true,
           })
@@ -1396,47 +1402,47 @@
    * @param {Ctx|null} [ctx]
    * @returns {Array<Linea>}
    */
-  function lineasPrueba(ctx) {
+  function testLines(ctx) {
     ctx = ctx || {};
     var cfg = ctx.config || {},
-      cols = colsDe(ctx),
+      cols = colsOf(ctx),
       /** @type {Array<Linea>} */
       L = [],
-      emp = empresa(ctx);
+      co = company(ctx);
     /** @param {Linea|Array<Linea>} x */
     function add(x) {
       if (Array.isArray(x)) L.push.apply(L, x);
       else L.push(x);
     }
-    var papel = papelDe(cfg),
-      pts = puntos(cfg);
-    var metodo = (cfg.impresion && cfg.impresion.metodo) || "passprnt";
-    var decenas = "",
-      unidades = "";
+    var paper = paperOf(cfg),
+      pts = points(cfg);
+    var method = (cfg.impresion && cfg.impresion.metodo) || "passprnt";
+    var tens = "",
+      units = "";
     for (var i = 1; i <= cols; i++) {
-      unidades += String(i % 10);
-      decenas += i % 10 === 0 ? String((i / 10) % 10) : " ";
+      units += String(i % 10);
+      tens += i % 10 === 0 ? String((i / 10) % 10) : " ";
     }
 
-    add(T(TEXTOS.paginaPrueba, "cen", { negrita: true, dobleAncho: true, dobleAlto: true }));
+    add(T(TEXTS.paginaPrueba, "cen", { negrita: true, dobleAncho: true, dobleAlto: true }));
     add(E(1));
-    add(T(emp.nombre, "cen"));
-    add(par(TEXTOS.fecha, fechaRecibo(new Date()), cols));
-    var papelSis = cfg.impresion && cfg.impresion.papelSistema;
-    add(par(LP.t("rec.1b"), papelSis ? LP.t("imps.papel." + papelSis) : LP.t("fx.pulgadas", { n: papel }), cols));
+    add(T(co.nombre, "cen"));
+    add(par(TEXTS.fecha, receiptDate(new Date()), cols));
+    var sysPaper = cfg.impresion && cfg.impresion.papelSistema;
+    add(par(LP.t("rec.1b"), sysPaper ? LP.t("imps.papel." + sysPaper) : LP.t("fx.pulgadas", { n: paper }), cols));
     add(par(LP.t("rec.1c"), String(pts), cols));
     add(par(LP.t("rec.1d"), String(cols), cols));
     add(
       par(
         LP.t("rec.u"),
-        metodo === "sistema" ? LP.t("imps.metodo") : metodo === "navegador" ? LP.t("imp.n") : "Star PassPRNT",
+        method === "sistema" ? LP.t("imps.metodo") : method === "navegador" ? LP.t("imp.n") : "Star PassPRNT",
         cols
       )
     );
     add(E(1));
     add(T(LP.t("rec.1e")));
-    add(T(decenas));
-    add(T(unidades));
+    add(T(tens));
+    add(T(units));
     add(R("-"));
     add(T(LP.t("rec.1f"), "izq"));
     add(T(LP.t("rec.1g"), "cen"));
@@ -1448,11 +1454,11 @@
     add(T(LP.t("rec.1m"), "cen", { inverso: true, negrita: true }));
     add(R("="));
     add(T(LP.t("rec.ac") + " áéíóú ÁÉÍÓÚ ñÑ ü ¡¿ $1,234.56"));
-    add(parTotal(TEXTOS.total, dinero(12345678), cols, 14, { negrita: true, dobleAlto: true }));
+    add(parTotal(TEXTS.total, money(12345678), cols, 14, { negrita: true, dobleAlto: true }));
     add(E(1));
     add(T(LP.t("rec.1n"), "izq"));
     add(E(1));
-    add(T(emp.pie2, "cen"));
+    add(T(co.pie2, "cen"));
     add(E(3));
     return L;
   }
@@ -1468,43 +1474,43 @@
    * @param {Numero} [cols] por defecto 42; mínimo 2
    * @returns {Array<Renglon>}
    */
-  function renglones(lineas, cols) {
+  function lines(lineas, cols) {
     cols = Math.max(2, Math.floor(num(cols, 42)));
     /** @type {Array<Renglon>} */
     var out = [];
     (lineas || []).forEach(function (l) {
       if (!l) return;
-      var tipo = l.tipo || "texto";
-      if (tipo === "espacio") {
+      var type = l.tipo || "texto";
+      if (type === "espacio") {
         var n = l.n === undefined ? 1 : Math.max(0, Math.floor(num(l.n, 1)));
         for (var i = 0; i < n; i++) out.push({ tipo: "texto", texto: "" });
         return;
       }
-      if (tipo === "regla") {
+      if (type === "regla") {
         var c = Array.from(txt(l.caracter) || "-")[0];
-        out.push({ tipo: "texto", texto: repetir(c, cols), negrita: !!l.negrita });
+        out.push({ tipo: "texto", texto: repeat(c, cols), negrita: !!l.negrita });
         return;
       }
-      if (tipo === "imagen") {
+      if (type === "imagen") {
         if (typeof l.src === "string" && /^data:image\//.test(l.src)) {
           out.push({
             tipo: "imagen",
             src: l.src,
             etiqueta: l.etiqueta === "[logo]" ? "[logo]" : "[firma]",
-            altoPx: Math.max(10, Math.floor(num(l.altoPx, AJUSTES.altoFirmaPx))),
+            altoPx: Math.max(10, Math.floor(num(l.altoPx, SETTINGS.altoFirmaPx))),
           });
         }
         return;
       }
-      if (tipo === "salto") {
+      if (type === "salto") {
         out.push({ tipo: "salto" });
         return;
       }
       // texto
-      var anchoLogico = l.dobleAncho ? Math.floor(cols / 2) : cols;
-      partir(l.texto, anchoLogico).forEach(function (p) {
-        var s = alinear(p, anchoLogico, l.alin);
-        s = l.inverso ? rellenar(s, anchoLogico) : s.replace(/\s+$/, "");
+      var logicalWidth = l.dobleAncho ? Math.floor(cols / 2) : cols;
+      split(l.texto, logicalWidth).forEach(function (p) {
+        var s = align(p, logicalWidth, l.alin);
+        s = l.inverso ? fill(s, logicalWidth) : s.replace(/\s+$/, "");
         out.push({
           tipo: "texto",
           texto: s,
@@ -1524,12 +1530,12 @@
    * @param {Numero} [cols] por defecto 42
    * @returns {Array<string>}
    */
-  function aTexto(lineas, cols) {
+  function toText(lineas, cols) {
     cols = Math.floor(num(cols, 42));
     /** @type {Array<string>} */
     var r = [];
-    renglones(lineas, cols).forEach(function (x) {
-      if (x.tipo === "imagen") r.push(alinear(x.etiqueta || "[firma]", cols, "cen"));
+    lines(lineas, cols).forEach(function (x) {
+      if (x.tipo === "imagen") r.push(align(x.etiqueta || "[firma]", cols, "cen"));
       else if (x.tipo === "texto") r.push(x.texto);
     });
     return r;
@@ -1545,15 +1551,15 @@
    * canvas; en Node se usa la aproximación 0.6.
    * @returns {number}
    */
-  function ratioFuente() {
+  function fontRatio() {
     if (_ratio) return _ratio;
-    var r = AJUSTES.anchoCaracterNode;
+    var r = SETTINGS.anchoCaracterNode;
     try {
       if (typeof document !== "undefined" && document.createElement) {
         var cv = document.createElement("canvas"),
           cx = cv.getContext && cv.getContext("2d");
         if (cx) {
-          cx.font = "100px " + AJUSTES.fuente;
+          cx.font = "100px " + SETTINGS.fuente;
           var w = cx.measureText("0000000000").width / 10;
           if (w > 30 && w < 100) r = w / 100;
         }
@@ -1571,14 +1577,14 @@
    * @param {Numero} [cols] por defecto 42
    * @returns {Medidas}
    */
-  function medidas(pts, cols) {
+  function measures(pts, cols) {
     pts = Math.floor(num(pts, 576));
     cols = Math.floor(num(cols, 42));
-    var margen = Math.max(4, Math.round(pts * AJUSTES.margenFraccion));
-    var area = pts - 2 * margen;
-    var fuente = Math.floor((area / cols / ratioFuente()) * 0.995 * 100) / 100;
-    var lh = Math.ceil(fuente * AJUSTES.alturaRenglon);
-    return { puntos: pts, cols: cols, margen: margen, area: area, fuente: fuente, lh: lh };
+    var margin = Math.max(4, Math.round(pts * SETTINGS.margenFraccion));
+    var area = pts - 2 * margin;
+    var font = Math.floor((area / cols / fontRatio()) * 0.995 * 100) / 100;
+    var lh = Math.ceil(font * SETTINGS.alturaRenglon);
+    return { puntos: pts, cols: cols, margen: margin, area: area, fuente: font, lh: lh };
   }
 
   /**
@@ -1597,7 +1603,7 @@
       m.margen +
       "px 0 0 0;background:#fff;color:#000;" +
       "font-family:" +
-      AJUSTES.fuente +
+      SETTINGS.fuente +
       ";font-size:" +
       m.fuente +
       "px;line-height:" +
@@ -1645,7 +1651,7 @@
    * @param {Medidas} m no se usa
    * @returns {string} un <div> por renglón, con el texto escapado
    */
-  function marcado(rens, m) {
+  function marked(rens, m) {
     /** @type {Array<string>} */
     var p = [];
     rens.forEach(function (r) {
@@ -1679,7 +1685,7 @@
    * @param {Medidas} m
    * @returns {number} alto en px, con el margen de arriba (los saltos no cuentan)
    */
-  function altoDe(rens, m) {
+  function heightOf(rens, m) {
     var h = m.margen;
     rens.forEach(function (r) {
       if (r.tipo === "imagen") h += r.altoPx;
@@ -1692,7 +1698,7 @@
    * @param {OpcionesHtml|null} [o]
    * @returns {{ puntos: number, cols: number, paraImprimir: boolean, papelMm: number, titulo: string, sinScript: boolean }}
    */
-  function opcionesHtml(o) {
+  function optionsHtml(o) {
     o = o || {};
     var pts = Math.floor(num(o.puntos, 576));
     if (!(pts >= 120 && pts <= 2000)) pts = 576;
@@ -1702,7 +1708,7 @@
       puntos: pts,
       cols: cols,
       paraImprimir: o.paraImprimir !== false,
-      papelMm: num(o.papelMm, pts >= 700 ? AJUSTES.papelMm["4"] : AJUSTES.papelMm["3"]),
+      papelMm: num(o.papelMm, pts >= 700 ? SETTINGS.papelMm["4"] : SETTINGS.papelMm["3"]),
       titulo: o.titulo || LP.t("pag.14"),
       sinScript: o.sinScript === true,
     };
@@ -1714,38 +1720,38 @@
    * paraImprimir=true agrega @page { size: 80mm|112mm auto; margin:0 } y escala
    * el papel para que el contenido ocupe el ancho del rollo al imprimir.
    * @param {Lineas} lineas
-   * @param {OpcionesHtml|null} [opciones]
+   * @param {OpcionesHtml|null} [options]
    * @returns {string}
    */
-  function html(lineas, opciones) {
-    var o = opcionesHtml(opciones);
-    var m = medidas(o.puntos, o.cols);
-    var rens = renglones(lineas, o.cols);
+  function html(lineas, options) {
+    var o = optionsHtml(options);
+    var m = measures(o.puntos, o.cols);
+    var rens = lines(lineas, o.cols);
     var id = "lp-recibo";
-    var estilo = "html,body{margin:0;padding:0;background:#fff;color:#000;width:" + m.puntos + "px}" + css(id, m);
+    var style = "html,body{margin:0;padding:0;background:#fff;color:#000;width:" + m.puntos + "px}" + css(id, m);
     if (o.paraImprimir) {
-      var anchoPapelPx = (o.papelMm * 96) / 25.4;
-      var zoom = Math.round((anchoPapelPx / m.puntos) * 10000) / 10000;
+      var paperWidthPx = (o.papelMm * 96) / 25.4;
+      var zoom = Math.round((paperWidthPx / m.puntos) * 10000) / 10000;
       // Alto de la página = alto de la copia más larga (los navegadores ignoran
       // "size: 80mm auto", así que la segunda regla da el alto real en mm).
-      var altoMax = 0,
+      var maxHeight = 0,
         /** @type {Array<Renglon>} */
-        tramo = [];
+        segment = [];
       rens.concat([{ tipo: "salto" }]).forEach(function (r) {
         if (r.tipo === "salto") {
-          altoMax = Math.max(altoMax, altoDe(tramo, m));
-          tramo = [];
-        } else tramo.push(r);
+          maxHeight = Math.max(maxHeight, heightOf(segment, m));
+          segment = [];
+        } else segment.push(r);
       });
-      var altoMm = Math.ceil((altoMax * zoom * 25.4) / 96) + 2;
-      estilo +=
+      var heightMm = Math.ceil((maxHeight * zoom * 25.4) / 96) + 2;
+      style +=
         "@page{size:" +
         o.papelMm +
         "mm auto;margin:0}" +
         "@page{size:" +
         o.papelMm +
         "mm " +
-        altoMm +
+        heightMm +
         "mm;margin:0}" +
         "@media print{html{zoom:" +
         zoom +
@@ -1755,7 +1761,7 @@
     // achica la letra para que quepan las `cols` columnas (nunca la agranda).
     // Con sinScript el documento no lleva ningún <script> (la política de seguridad del sitio no los permite en la hoja que se imprime):
     // quien imprime aplica el mismo ajuste desde la página con ajustarAncho(). El texto de PassPRNT conserva el script (lo abre otra app).
-    var ajuste = o.sinScript
+    var setting = o.sinScript
       ? ""
       : "<script>(function(){try{var p=document.getElementById('" +
         id +
@@ -1782,14 +1788,14 @@
       "<title>" +
       esc(o.titulo) +
       "</title><style>" +
-      estilo +
+      style +
       "</style></head>" +
       '<body><div id="' +
       id +
       '">' +
-      marcado(rens, m) +
+      marked(rens, m) +
       "</div>" +
-      ajuste +
+      setting +
       "</body></html>"
     );
   }
@@ -1797,14 +1803,14 @@
   /** Mismo ajuste fino que el script de html(), aplicado desde la página sobre un documento ya escrito (iframe de impresión).
    *  opciones.id: id of the receipt element (default "lp-recibo"; system printing uses its own id).
    * @param {Document} doc
-   * @param {OpcionesHtml|null} [opciones] { puntos, cols, id }
+   * @param {OpcionesHtml|null} [options] { puntos, cols, id }
    * @returns {boolean} false si el recibo no está en el documento o no se pudo medir
    */
-  function ajustarAncho(doc, opciones) {
+  function adjustWidth(doc, options) {
     try {
-      var o = opcionesHtml(opciones),
-        m = medidas(o.puntos, o.cols),
-        p = doc.getElementById((opciones && opciones.id) || "lp-recibo");
+      var o = optionsHtml(options),
+        m = measures(o.puntos, o.cols),
+        p = doc.getElementById((options && options.id) || "lp-recibo");
       if (!p) return false;
       var sp = doc.createElement("span");
       sp.style.cssText = "position:absolute;visibility:hidden;white-space:pre";
@@ -1822,61 +1828,61 @@
   /**
    * Alto aproximado en px (a esos puntos) de unas líneas. opciones = { puntos, cols }
    * @param {Lineas} lineas
-   * @param {OpcionesHtml|null} [opciones]
+   * @param {OpcionesHtml|null} [options]
    * @returns {number}
    */
-  function altoPx(lineas, opciones) {
-    var o = opcionesHtml(opciones),
-      m = medidas(o.puntos, o.cols);
-    return altoDe(renglones(lineas, o.cols), m);
+  function heightPx(lineas, options) {
+    var o = optionsHtml(options),
+      m = measures(o.puntos, o.cols);
+    return heightOf(lines(lineas, o.cols), m);
   }
 
-  var _contador = 0;
+  var _counter = 0;
   /**
    * Pinta la vista previa "papel térmico" dentro de un elemento de la app.
    * opciones = { puntos, cols }. El papel se dibuja al ancho real (puntos) y se
    * reduce con transform para caber en el elemento. Devuelve { escala, actualizar }.
-   * @param {HTMLElement|null|undefined} elemento
+   * @param {HTMLElement|null|undefined} element
    * @param {Lineas} lineas
-   * @param {OpcionesHtml|null} [opciones]
+   * @param {OpcionesHtml|null} [options]
    * @returns {{ escala: number, actualizar: () => void }|null} null si no hay elemento o no hay document (Node).
    *   actualizar() vuelve a calcular la escala: se llama una vez al pintar y, si hay ResizeObserver, cada vez que
    *   cambia el ancho del marco
    */
-  function vistaPrevia(elemento, lineas, opciones) {
-    if (!elemento || typeof document === "undefined") return null;
-    var o = opcionesHtml(opciones),
-      m = medidas(o.puntos, o.cols);
-    var id = "lp-vp-" + ++_contador;
-    elemento.innerHTML = "";
-    var marco = document.createElement("div");
-    marco.style.cssText = "position:relative;overflow:hidden;width:100%;";
-    var estilo = document.createElement("style");
-    estilo.textContent =
+  function preview(element, lineas, options) {
+    if (!element || typeof document === "undefined") return null;
+    var o = optionsHtml(options),
+      m = measures(o.puntos, o.cols);
+    var id = "lp-vp-" + ++_counter;
+    element.innerHTML = "";
+    var frame = document.createElement("div");
+    frame.style.cssText = "position:relative;overflow:hidden;width:100%;";
+    var style = document.createElement("style");
+    style.textContent =
       css(id, m) +
       "#" +
       id +
       "{box-shadow:0 1px 4px rgba(0,0,0,.18);border:1px solid #E5E9EF;transform-origin:0 0;-webkit-transform-origin:0 0}";
-    var papel = document.createElement("div");
-    papel.id = id;
-    papel.setAttribute("aria-label", LP.t("rec.1o"));
-    papel.innerHTML = marcado(renglones(lineas, o.cols), m); // todo el texto va escapado con esc()
-    marco.appendChild(estilo);
-    marco.appendChild(papel);
-    elemento.appendChild(marco);
-    var res = { escala: 1, actualizar: actualizar };
-    function actualizar() {
+    var paper = document.createElement("div");
+    paper.id = id;
+    paper.setAttribute("aria-label", LP.t("rec.1o"));
+    paper.innerHTML = marked(lines(lineas, o.cols), m); // todo el texto va escapado con esc()
+    frame.appendChild(style);
+    frame.appendChild(paper);
+    element.appendChild(frame);
+    var res = { escala: 1, actualizar: update };
+    function update() {
       // ancho útil = ancho del marco (100 % del contenido del elemento, sin su padding)
-      var disp = marco.clientWidth || elemento.clientWidth || o.puntos;
-      var esc_ = Math.min(1, disp / (o.puntos + 2));
-      papel.style.transform = papel.style.webkitTransform = "scale(" + esc_ + ")";
-      marco.style.height = Math.ceil(papel.offsetHeight * esc_) + "px";
+      var avail = frame.clientWidth || element.clientWidth || o.puntos;
+      var esc_ = Math.min(1, avail / (o.puntos + 2));
+      paper.style.transform = paper.style.webkitTransform = "scale(" + esc_ + ")";
+      frame.style.height = Math.ceil(paper.offsetHeight * esc_) + "px";
       res.escala = esc_;
     }
-    actualizar();
+    update();
     if (typeof ResizeObserver !== "undefined") {
       try {
-        new ResizeObserver(actualizar).observe(marco);
+        new ResizeObserver(update).observe(frame);
       } catch (e) {
         /* sin auto-ajuste */
       }
@@ -1893,13 +1899,13 @@
    * @param {Texto} s
    * @returns {string}
    */
-  function codificar(s) {
+  function encode(s) {
     return encodeURIComponent(txt(s)).replace(/[!'()*]/g, function (c) {
       return "%" + c.charCodeAt(0).toString(16).toUpperCase();
     });
   }
 
-  var CORTES = ["partial", "full", "tearbar", "nocut"];
+  var CUTS = ["partial", "full", "tearbar", "nocut"];
   /**
    * URL de Star PassPRNT.
    * → "starpassprnt://v1/print/nopreview?html=…&size=576&cut=partial&popup=enable&back=…"
@@ -1913,19 +1919,19 @@
     o = o || {};
     var size = Math.floor(num(o.puntos, 576));
     if (!(size >= 120 && size <= 832)) size = 576;
-    var corte = CORTES.indexOf(o.corte) >= 0 ? o.corte : "partial";
-    var back = o.back || urlRegreso();
+    var cut = CUTS.indexOf(o.corte) >= 0 ? o.corte : "partial";
+    var back = o.back || returnUrl();
     return (
       "starpassprnt://v1/print/nopreview?html=" +
-      codificar(htmlDoc) +
+      encode(htmlDoc) +
       "&size=" +
       size +
       "&cut=" +
-      corte +
+      cut +
       "&popup=" +
       (o.popup === "disable" ? "disable" : "enable") +
       "&back=" +
-      codificar(back)
+      encode(back)
     );
   }
 
@@ -1933,9 +1939,9 @@
    * URL actual sin los parámetros de resultado de PassPRNT (para volver a la app)
    * @returns {string} "" si no hay location (Node)
    */
-  function urlRegreso() {
+  function returnUrl() {
     try {
-      if (typeof location !== "undefined") return limpiarUrl(location.href);
+      if (typeof location !== "undefined") return cleanUrl(location.href);
     } catch (e) {
       /* nada */
     }
@@ -1945,7 +1951,7 @@
    * @param {Texto} u
    * @returns {string} la URL sin passprnt_code ni passprnt_message
    */
-  function limpiarUrl(u) {
+  function cleanUrl(u) {
     return txt(u)
       .replace(/([?&])passprnt_(code|message)=[^&#]*/g, "$1")
       .replace(/[?&]+(#|$)/, "$1")
@@ -1956,7 +1962,7 @@
    * Separación entre copias en una sola tira (PassPRNT corta solo al final)
    * @returns {Array<Linea>}
    */
-  function separadorCopias() {
+  function copiesSeparator() {
     return [E(2), R("-"), E(2)];
   }
 
@@ -1972,54 +1978,54 @@
    * @param {{
    *   back?: string,
    *   alNoAbrio?: (info: { mensaje: string, sugerirNavegador: boolean }) => void
-   * }|null} [opciones]
+   * }|null} [options]
    * @returns {ResultadoImpresion}
    */
-  function imprimir(lineas, config, opciones) {
+  function print(lineas, config, options) {
     config = config || {};
-    opciones = opciones || {};
+    options = options || {};
     var imp = config.impresion || {};
     /** @type {"passprnt"|"navegador"} */
-    var metodo = imp.metodo === "navegador" ? "navegador" : "passprnt";
-    var cols = columnas(config),
-      pts = puntos(config),
-      papel = papelDe(config);
-    var copias = Math.max(1, Math.min(10, Math.floor(num(imp.copias, 1))));
+    var method = imp.metodo === "navegador" ? "navegador" : "passprnt";
+    var cols = columns(config),
+      pts = points(config),
+      paper = paperOf(config);
+    var copies = Math.max(1, Math.min(10, Math.floor(num(imp.copias, 1))));
     /** @type {ResultadoImpresion} */
     var res = {
       ok: false,
-      metodo: metodo,
-      copias: copias,
+      metodo: method,
+      copias: copies,
       altoPx: 0,
       aviso: null,
       error: null,
       sugerirNavegador: false,
     };
-    var alto1 = altoPx(lineas, { puntos: pts, cols: cols });
-    var altoSep = altoPx(separadorCopias(), { puntos: pts, cols: cols });
+    var alto1 = heightPx(lineas, { puntos: pts, cols: cols });
+    var separatorHeight = heightPx(copiesSeparator(), { puntos: pts, cols: cols });
 
-    if (metodo === "passprnt") {
-      var max = AJUSTES.altoMaxPassPRNT;
+    if (method === "passprnt") {
+      var max = SETTINGS.altoMaxPassPRNT;
       if (alto1 > max) {
         res.aviso = LP.t("rec.1p") + alto1 + " " + LP.t("rec.1q") + max + " " + LP.t("rec.1r");
-        copias = 1;
-      } else if (copias > 1 && alto1 * copias + altoSep * (copias - 1) > max) {
-        var caben = Math.max(1, Math.floor((max + altoSep) / (alto1 + altoSep)));
-        res.aviso = LP.t("rec.1s") + " " + LP.t("fx.nDe", { n: caben, total: copias }) + " " + LP.t("rec.1t");
-        copias = caben;
+        copies = 1;
+      } else if (copies > 1 && alto1 * copies + separatorHeight * (copies - 1) > max) {
+        var fit = Math.max(1, Math.floor((max + separatorHeight) / (alto1 + separatorHeight)));
+        res.aviso = LP.t("rec.1s") + " " + LP.t("fx.nDe", { n: fit, total: copies }) + " " + LP.t("rec.1t");
+        copies = fit;
       }
       /** @type {Array<LineaSuelta|null|undefined>} */
-      var todas = [];
-      for (var i = 0; i < copias; i++) {
-        if (i > 0) todas = todas.concat(separadorCopias());
-        todas = todas.concat(lineas || []);
+      var all = [];
+      for (var i = 0; i < copies; i++) {
+        if (i > 0) all = all.concat(copiesSeparator());
+        all = all.concat(lineas || []);
       }
-      res.copias = copias;
-      res.altoPx = alto1 * copias + altoSep * (copias - 1);
+      res.copias = copies;
+      res.altoPx = alto1 * copies + separatorHeight * (copies - 1);
       if (res.aviso && typeof console !== "undefined") console.warn("[LP.recibo] " + res.aviso);
-      var url = urlPassPRNT(html(todas, { puntos: pts, cols: cols, paraImprimir: false }), {
+      var url = urlPassPRNT(html(all, { puntos: pts, cols: cols, paraImprimir: false }), {
         puntos: pts,
-        back: opciones.back,
+        back: options.back,
         corte: imp.corte || "partial",
       });
       res.url = url;
@@ -2029,14 +2035,14 @@
       }
       // Si la app corre dentro de un iframe, se navega la ventana de arriba
       /** @type {Window} */
-      var destino = window;
+      var target = window;
       try {
-        if (window.top && window.top !== window && window.top.location.href) destino = window.top;
+        if (window.top && window.top !== window && window.top.location.href) target = window.top;
       } catch (e) {
-        destino = window;
+        target = window;
       }
       try {
-        destino.location.href = url;
+        target.location.href = url;
         res.ok = true;
       } catch (e2) {
         res.error = LP.t("rec.1v");
@@ -2044,32 +2050,32 @@
         return res;
       }
       if (
-        typeof opciones.alNoAbrio === "function" &&
+        typeof options.alNoAbrio === "function" &&
         typeof document !== "undefined" &&
         typeof setTimeout !== "undefined"
       ) {
-        var salio = false;
-        var marcar = function () {
-          salio = true;
+        var exited = false;
+        var mark = function () {
+          exited = true;
         };
         try {
-          window.addEventListener("pagehide", marcar);
-          window.addEventListener("blur", marcar);
+          window.addEventListener("pagehide", mark);
+          window.addEventListener("blur", mark);
           document.addEventListener("visibilitychange", function () {
-            if (document.visibilityState === "hidden") salio = true;
+            if (document.visibilityState === "hidden") exited = true;
           });
         } catch (e3) {
           /* nada */
         }
         setTimeout(function () {
           try {
-            window.removeEventListener("pagehide", marcar);
-            window.removeEventListener("blur", marcar);
+            window.removeEventListener("pagehide", mark);
+            window.removeEventListener("blur", mark);
           } catch (e4) {
             /* nada */
           }
-          if (!salio && document.visibilityState !== "hidden") {
-            opciones.alNoAbrio({ mensaje: LP.t("rec.1w"), sugerirNavegador: true });
+          if (!exited && document.visibilityState !== "hidden") {
+            options.alNoAbrio({ mensaje: LP.t("rec.1w"), sugerirNavegador: true });
           }
         }, 2500);
       }
@@ -2078,26 +2084,26 @@
 
     // ---- Método navegador: iframe oculto + print() ----
     /** @type {Array<LineaSuelta|null|undefined>} */
-    var conSaltos = [];
-    for (var j = 0; j < copias; j++) {
-      if (j > 0) conSaltos.push({ tipo: "salto" });
-      conSaltos = conSaltos.concat(lineas || []);
+    var withBreaks = [];
+    for (var j = 0; j < copies; j++) {
+      if (j > 0) withBreaks.push({ tipo: "salto" });
+      withBreaks = withBreaks.concat(lineas || []);
     }
-    res.altoPx = alto1 * copias;
+    res.altoPx = alto1 * copies;
     if (typeof document === "undefined") {
       res.error = LP.t("rec.1u");
       return res;
     }
     try {
-      var doc = html(conSaltos, {
+      var doc = html(withBreaks, {
         puntos: pts,
         cols: cols,
         paraImprimir: true,
-        papelMm: AJUSTES.papelMm[papel],
+        papelMm: SETTINGS.papelMm[paper],
         sinScript: true,
       });
-      var viejo = document.getElementById("lp-recibo-iframe");
-      if (viejo && viejo.parentNode) viejo.parentNode.removeChild(viejo);
+      var old = document.getElementById("lp-recibo-iframe");
+      if (old && old.parentNode) old.parentNode.removeChild(old);
       var fr = document.createElement("iframe");
       fr.id = "lp-recibo-iframe";
       fr.setAttribute("aria-hidden", "true");
@@ -2112,11 +2118,11 @@
       d.open();
       d.write(doc);
       d.close();
-      ajustarAncho(d, { puntos: pts, cols: cols });
-      var quitar = function () {
+      adjustWidth(d, { puntos: pts, cols: cols });
+      var remove = function () {
         if (fr.parentNode) fr.parentNode.removeChild(fr);
       };
-      var lanzar = function () {
+      var throwIt = function () {
         try {
           w.focus();
           w.print();
@@ -2125,36 +2131,36 @@
         }
         try {
           w.addEventListener("afterprint", function () {
-            setTimeout(quitar, 500);
+            setTimeout(remove, 500);
           });
         } catch (e6) {
           /* nada */
         }
-        setTimeout(quitar, 120000); // por si no llega afterprint
+        setTimeout(remove, 120000); // por si no llega afterprint
       };
       // Espera a que carguen las imágenes (firma) antes de imprimir
       /** @type {Array<HTMLImageElement>} */
       var imgs = Array.prototype.slice.call(d.images || []);
-      var pendientes = imgs.filter(function (im) {
+      var pendingOnes = imgs.filter(function (im) {
         return !im.complete;
       });
-      if (!pendientes.length) setTimeout(lanzar, 50);
+      if (!pendingOnes.length) setTimeout(throwIt, 50);
       else {
-        var falta = pendientes.length,
-          listo = false;
-        var uno = function () {
-          if (--falta <= 0 && !listo) {
-            listo = true;
-            setTimeout(lanzar, 50);
+        var missing = pendingOnes.length,
+          ready = false;
+        var one = function () {
+          if (--missing <= 0 && !ready) {
+            ready = true;
+            setTimeout(throwIt, 50);
           }
         };
-        pendientes.forEach(function (im) {
-          im.onload = im.onerror = uno;
+        pendingOnes.forEach(function (im) {
+          im.onload = im.onerror = one;
         });
         setTimeout(function () {
-          if (!listo) {
-            listo = true;
-            lanzar();
+          if (!ready) {
+            ready = true;
+            throwIt();
           }
         }, 3000);
       }
@@ -2173,7 +2179,7 @@
      normal pagination). Used by js/12-impresion-sistema.js.
      ------------------------------------------------------------------ */
   /** @type {Record<string, PapelSistema>} */
-  var PAPELES_SISTEMA = {
+  var SYSTEM_PAPERS = {
     58: { mm: 58, base: "3", puntos: 384, cols: 32 }, // 58 mm roll: 384 dots / 32 columns (common 2-inch printers)
     80: { mm: 80, base: "3" }, // 80 mm roll: the configured 3-inch layout (576 dots / 42 columns)
     carta: { mm: 120, base: "4", carta: true }, // US Letter: the configured 4-inch layout, 120 mm wide, centred
@@ -2182,22 +2188,22 @@
    * @param {Texto} p
    * @returns {string} una clave de PAPELES_SISTEMA: la misma si existe; si no, "80"
    */
-  function papelSistemaValido(p) {
+  function validSystemPaper(p) {
     p = txt(p);
-    return Object.prototype.hasOwnProperty.call(PAPELES_SISTEMA, p) ? p : "80";
+    return Object.prototype.hasOwnProperty.call(SYSTEM_PAPERS, p) ? p : "80";
   }
 
   /** Copy of config whose impresion.papel/columnas/puntos describe the system paper (so every lineasXxx() and the
    *  on-screen preview use the right number of columns). Never changes the saved configuration.
    * @param {ConfigRecibo|null|undefined} config
-   * @param {Texto} papelSis "58", "80" o "carta"; otro valor vale "80"
+   * @param {Texto} sysPaper "58", "80" o "carta"; otro valor vale "80"
    * @returns {ConfigRecibo & { impresion: ConfigImpresion }} copia con impresion siempre presente (papel "3" o "4" y
    *   papelSistema ya validado)
    */
-  function configSistema(config, papelSis) {
+  function systemConfig(config, sysPaper) {
     var c = JSON.parse(JSON.stringify(config || {}));
     var imp = (c.impresion = c.impresion || {});
-    var e = PAPELES_SISTEMA[papelSistemaValido(papelSis)];
+    var e = SYSTEM_PAPERS[validSystemPaper(sysPaper)];
     imp.papel = e.base;
     if (e.puntos) {
       imp.puntos = Object.assign({}, imp.puntos);
@@ -2205,21 +2211,21 @@
       imp.columnas = Object.assign({}, imp.columnas);
       imp.columnas[e.base] = e.cols;
     }
-    imp.papelSistema = papelSistemaValido(papelSis);
+    imp.papelSistema = validSystemPaper(sysPaper);
     return c;
   }
 
   /**
    * { papel, mm, carta, puntos, cols } for a system paper and a configuration.
    * @param {ConfigRecibo|null|undefined} config
-   * @param {Texto} papelSis "58", "80" o "carta"; otro valor vale "80"
+   * @param {Texto} sysPaper "58", "80" o "carta"; otro valor vale "80"
    * @returns {EspecSistema}
    */
-  function especSistema(config, papelSis) {
-    var p = papelSistemaValido(papelSis),
-      e = PAPELES_SISTEMA[p],
-      c = configSistema(config, p);
-    return { papel: p, mm: e.mm, carta: !!e.carta, puntos: puntos(c), cols: columnas(c) };
+  function systemSpec(config, sysPaper) {
+    var p = validSystemPaper(sysPaper),
+      e = SYSTEM_PAPERS[p],
+      c = systemConfig(config, p);
+    return { papel: p, mm: e.mm, carta: !!e.carta, puntos: points(c), cols: columns(c) };
   }
 
   /**
@@ -2230,47 +2236,47 @@
    * thing shown, scaled with zoom so the receipt fills the paper width.
    * @param {Lineas} lineas
    * @param {ConfigRecibo|null|undefined} config
-   * @param {Texto} papelSis "58", "80" o "carta"; otro valor vale "80"
-   * @param {{ idCont?: string, id?: string, copias?: Numero }|null} [opciones]
+   * @param {Texto} sysPaper "58", "80" o "carta"; otro valor vale "80"
+   * @param {{ idCont?: string, id?: string, copias?: Numero }|null} [options]
    * @returns {{ estilo: string, html: string, spec: EspecSistema, copias: number, idCont: string, id: string }}
    */
-  function paginaSistema(lineas, config, papelSis, opciones) {
-    opciones = opciones || {};
-    var e = especSistema(config, papelSis);
-    var idCont = opciones.idCont || "lp-impresion-sistema",
-      id = opciones.id || "lp-impresion-sistema-recibo";
-    var copias = Math.max(1, Math.min(10, Math.floor(num(opciones.copias, 1))));
+  function systemPage(lineas, config, sysPaper, options) {
+    options = options || {};
+    var e = systemSpec(config, sysPaper);
+    var idCont = options.idCont || "lp-impresion-sistema",
+      id = options.id || "lp-impresion-sistema-recibo";
+    var copies = Math.max(1, Math.min(10, Math.floor(num(options.copias, 1))));
     /** @type {Array<LineaSuelta|null|undefined>} */
-    var todas = [];
-    for (var i = 0; i < copias; i++) {
-      if (i > 0) todas.push({ tipo: "salto" });
-      todas = todas.concat(lineas || []);
+    var all = [];
+    for (var i = 0; i < copies; i++) {
+      if (i > 0) all.push({ tipo: "salto" });
+      all = all.concat(lineas || []);
     }
-    var m = medidas(e.puntos, e.cols),
-      rens = renglones(todas, e.cols);
+    var m = measures(e.puntos, e.cols),
+      rens = lines(all, e.cols);
     var zoom = Math.round(((e.mm * 96) / 25.4 / m.puntos) * 10000) / 10000;
-    var pagina;
-    if (e.carta) pagina = "@page{size:letter;margin:12.7mm}";
+    var page;
+    if (e.carta) page = "@page{size:letter;margin:12.7mm}";
     else {
-      var altoMax = 0,
+      var maxHeight = 0,
         /** @type {Array<Renglon>} */
-        tramo = [];
+        segment = [];
       rens.concat([{ tipo: "salto" }]).forEach(function (r) {
         if (r.tipo === "salto") {
-          altoMax = Math.max(altoMax, altoDe(tramo, m));
-          tramo = [];
-        } else tramo.push(r);
+          maxHeight = Math.max(maxHeight, heightOf(segment, m));
+          segment = [];
+        } else segment.push(r);
       });
-      var altoMm = Math.ceil((altoMax * zoom * 25.4) / 96) + 2;
-      pagina = "@page{size:" + e.mm + "mm auto;margin:0}@page{size:" + e.mm + "mm " + altoMm + "mm;margin:0}";
+      var heightMm = Math.ceil((maxHeight * zoom * 25.4) / 96) + 2;
+      page = "@page{size:" + e.mm + "mm auto;margin:0}@page{size:" + e.mm + "mm " + heightMm + "mm;margin:0}";
     }
     var c = "#" + idCont;
-    var estilo =
+    var style =
       css(id, m) +
       "@media screen{" +
       c +
       "{position:fixed;left:-20000px;top:0;visibility:hidden;pointer-events:none}}" +
-      pagina +
+      page +
       "@media print{html,body{margin:0!important;padding:0!important;background:#fff!important;height:auto!important;min-height:0!important;" +
       "overflow:visible!important;width:auto!important}" +
       "body *:not(" +
@@ -2288,18 +2294,18 @@
       (e.carta ? "margin:0 auto" : "margin:0") +
       "}}";
     return {
-      estilo: estilo,
+      estilo: style,
       html:
-        '<div id="' + id + '" data-papel="' + e.papel + '" data-cols="' + e.cols + '">' + marcado(rens, m) + "</div>",
+        '<div id="' + id + '" data-papel="' + e.papel + '" data-cols="' + e.cols + '">' + marked(rens, m) + "</div>",
       spec: e,
-      copias: copias,
+      copias: copies,
       idCont: idCont,
       id: id,
     };
   }
 
   // Mensajes en español para los códigos de regreso de PassPRNT
-  var MENSAJES_PASSPRNT = LP.i18n.vivo(function () {
+  var PASSPRNT_MESSAGES = LP.i18n.vivo(function () {
     return {
       0: LP.t("rec.1z"),
       3: LP.t("rec.20"),
@@ -2316,12 +2322,12 @@
   /**
    * Lee passprnt_code / passprnt_message de la URL de regreso.
    * → { ok, codigo, mensaje (español), mensajeOriginal } | null si no hay resultado
-   * @param {string} [urlActual] por defecto, location.href
+   * @param {string} [currentUrl] por defecto, location.href
    * @returns {{ ok: boolean, codigo: number, mensaje: string, mensajeOriginal: string }|null} codigo es -1 si el de la
    *   URL no es un número
    */
-  function resultadoPassPRNT(urlActual) {
-    var u = urlActual;
+  function passPRNTResult(currentUrl) {
+    var u = currentUrl;
     if (u === undefined) {
       try {
         u = typeof location !== "undefined" ? location.href : "";
@@ -2344,46 +2350,46 @@
         return txt(s);
       }
     };
-    var codigo = parseInt(dec(mc[1]), 10);
+    var code = parseInt(dec(mc[1]), 10);
     var original = mm ? dec(mm[1]) : "";
-    if (isNaN(codigo)) codigo = -1;
-    var mensaje =
-      MENSAJES_PASSPRNT[codigo] || LP.t("rec.28") + " " + codigo + (original ? ": " + original : "") + LP.t("rec.29");
-    return { ok: codigo === 0, codigo: codigo, mensaje: mensaje, mensajeOriginal: original };
+    if (isNaN(code)) code = -1;
+    var message =
+      PASSPRNT_MESSAGES[code] || LP.t("rec.28") + " " + code + (original ? ": " + original : "") + LP.t("rec.29");
+    return { ok: code === 0, codigo: code, mensaje: message, mensajeOriginal: original };
   }
 
   /* ------------------------------------------------------------------
      Interfaz pública (SPEC §6) + ayudantes extra
      ------------------------------------------------------------------ */
   var api = {
-    columnas: columnas,
-    lineasVenta: lineasVenta,
-    lineasPago: lineasPago,
-    lineasRuta: lineasRuta,
-    lineasCarga: lineasCarga,
-    lineasPrueba: lineasPrueba,
-    aTexto: aTexto,
+    columnas: columns,
+    lineasVenta: saleLines,
+    lineasPago: paymentLines,
+    lineasRuta: routeLines,
+    lineasCarga: loadLines,
+    lineasPrueba: testLines,
+    aTexto: toText,
     html: html,
-    vistaPrevia: vistaPrevia,
+    vistaPrevia: preview,
     urlPassPRNT: urlPassPRNT,
-    imprimir: imprimir,
-    resultadoPassPRNT: resultadoPassPRNT,
+    imprimir: print,
+    resultadoPassPRNT: passPRNTResult,
     // system printing (js/12-impresion-sistema.js)
-    PAPELES_SISTEMA: PAPELES_SISTEMA,
-    papelSistemaValido: papelSistemaValido,
-    configSistema: configSistema,
-    especSistema: especSistema,
-    paginaSistema: paginaSistema,
-    ajustarAncho: ajustarAncho,
+    PAPELES_SISTEMA: SYSTEM_PAPERS,
+    papelSistemaValido: validSystemPaper,
+    configSistema: systemConfig,
+    especSistema: systemSpec,
+    paginaSistema: systemPage,
+    ajustarAncho: adjustWidth,
     // extras (no forman parte de la interfaz fija; útiles para la app/pruebas)
-    puntos: puntos,
-    altoPx: altoPx,
-    limpiarUrl: limpiarUrl,
-    dinero: dinero,
-    fechaRecibo: fechaRecibo,
-    TEXTOS: TEXTOS,
-    AJUSTES: AJUSTES,
-    _interno: { partir: partir, renglones: renglones, medidas: medidas, largo: largo },
+    puntos: points,
+    altoPx: heightPx,
+    limpiarUrl: cleanUrl,
+    dinero: money,
+    fechaRecibo: receiptDate,
+    TEXTOS: TEXTS,
+    AJUSTES: SETTINGS,
+    _interno: { partir: split, renglones: lines, medidas: measures, largo: length },
   };
   LP.recibo = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

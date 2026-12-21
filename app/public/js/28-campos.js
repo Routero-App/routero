@@ -25,32 +25,32 @@ LP.campos = (function () {
   var U = LP.util,
     ui = LP.ui,
     esc = U.esc;
-  var MAX_TEXTO = 200;
+  var MAX_TEXT = 200;
 
-  function todos(ent) {
+  function all(ent) {
     return LP.pers.campos(ent);
   }
-  function lista(ent) {
-    return todos(ent).filter(function (c) {
+  function list(ent) {
+    return all(ent).filter(function (c) {
       return c.activo;
     });
   }
-  function nuevoId() {
+  function newId() {
     var s = "f",
       abc = "abcdefghijklmnopqrstuvwxyz0123456789";
     for (var i = 0; i < 8; i++) s += abc.charAt(Math.floor(Math.random() * abc.length));
     return s;
   }
-  function tipoTexto(t) {
+  function textType(t) {
     return LP.t("campos.tipo." + t);
   }
-  function siNo(v) {
+  function yesNo(v) {
     return v ? LP.t("campos.si") : LP.t("campos.no");
   }
 
   /* ---------- valores ---------- */
   /** Texto de un número como lo escribió la persona ("12,5" o "12.5" → 12.5; "1,234" depende del idioma) o null si no es un número válido. */
-  function leerNumero(t) {
+  function readNumber(t) {
     var x = String(t).trim().replace(/\s/g, "");
     if (/^-?\d{1,3}(\.\d{3})+,\d+$/.test(x))
       x = x.replace(/\./g, "").replace(",", "."); // 1.234,50 (punto de miles y coma decimal)
@@ -65,39 +65,39 @@ LP.campos = (function () {
     return isFinite(n) && Math.abs(n) < 1e12 ? n : null;
   }
   /** Valor mostrado (detalle y CSV). "" si no tiene valor. */
-  function mostrar(c, v) {
+  function show(c, v) {
     if (v === undefined || v === null || v === "") return "";
-    if (c.tipo === "sino") return siNo(v === true);
+    if (c.tipo === "sino") return yesNo(v === true);
     if (c.tipo === "numero") return typeof v === "number" ? String(v) : "";
     return String(v);
   }
   /** Valor de un texto cualquiera (importación): { v } (v puede ser undefined si está vacío) o { error }. */
-  function desdeTextoCampo(c, texto) {
-    var t = String(texto === undefined || texto === null ? "" : texto).trim();
+  function fromFieldText(c, text) {
+    var t = String(text === undefined || text === null ? "" : text).trim();
     if (!t) return {};
     if (c.tipo === "numero") {
-      var n = leerNumero(t);
+      var n = readNumber(t);
       return n === null ? { error: true } : { v: n };
     }
     if (c.tipo === "sino") {
       var q = U.normalizar(t),
-        si = ["true", "1", "yes", "y", "si", "s"].concat(LP.i18n.variantes("campos.si").map(U.normalizar)),
+        yes = ["true", "1", "yes", "y", "si", "s"].concat(LP.i18n.variantes("campos.si").map(U.normalizar)),
         no = ["false", "0", "no", "n"].concat(LP.i18n.variantes("campos.no").map(U.normalizar));
-      if (si.indexOf(q) >= 0) return { v: true };
+      if (yes.indexOf(q) >= 0) return { v: true };
       if (no.indexOf(q) >= 0) return { v: false };
       return { error: true };
     }
-    return { v: t.slice(0, MAX_TEXTO) };
+    return { v: t.slice(0, MAX_TEXT) };
   }
 
   /* ---------- formulario ---------- */
   function idCtl(ent, c) {
     return "cpv-" + ent + "-" + c.id;
   }
-  function formHtml(ent, valores, o) {
-    var campos = lista(ent);
-    if (!campos.length) return "";
-    valores = valores || {};
+  function formHtml(ent, values, o) {
+    var fields = list(ent);
+    if (!fields.length) return "";
+    values = values || {};
     o = o || {};
     var dis = o.deshabilitado ? " disabled" : "";
     return (
@@ -106,11 +106,11 @@ LP.campos = (function () {
       '"><legend>' +
       esc(LP.t("campos.legend")) +
       '</legend><div class="rejilla r2">' +
-      campos
+      fields
         .map(function (c) {
           var id = idCtl(ent, c),
-            v = valores[c.id],
-            etq =
+            v = values[c.id],
+            label =
               '<label for="' +
               id +
               '"' +
@@ -146,7 +146,7 @@ LP.campos = (function () {
               '" data-campo="' +
               c.id +
               '" type="text" autocomplete="off"' +
-              (c.tipo === "numero" ? ' inputmode="decimal"' : ' maxlength="' + MAX_TEXTO + '"') +
+              (c.tipo === "numero" ? ' inputmode="decimal"' : ' maxlength="' + MAX_TEXT + '"') +
               (c.requerido ? ' aria-required="true"' : "") +
               ' value="' +
               esc(v === undefined || v === null ? "" : String(v)) +
@@ -154,78 +154,78 @@ LP.campos = (function () {
               dis +
               ">";
           }
-          return '<div class="campo">' + etq + ctl + "</div>";
+          return '<div class="campo">' + label + ctl + "</div>";
         })
         .join("") +
       "</div></fieldset>"
     );
   }
-  function marcarError(el, ent, c, texto) {
+  function markError(el, ent, c, text) {
     var i = el.querySelector("#" + idCtl(ent, c));
     if (!i) return;
-    LP.comun.marcarError(i, texto);
+    LP.comun.marcarError(i, text);
   }
   /**
    * Lee y valida los campos del formulario en `el`. `previos` = valores que ya tenía el registro: los de campos desactivados o que
    * ya no se muestran se conservan. Devuelve { valores } o { error: { id, mensaje } } (y marca el campo).
    * Si el formulario no trae campos (o están deshabilitados) devuelve los previos sin tocarlos.
    */
-  function leer(el, ent, previos) {
-    var valores = JSON.parse(JSON.stringify(previos || {}));
+  function read(el, ent, previous) {
+    var values = JSON.parse(JSON.stringify(previous || {}));
     var cont = el.querySelector('[data-campos="' + ent + '"]');
-    if (!cont) return { valores: valores };
+    if (!cont) return { valores: values };
     LP.comun.limpiarErrores(cont);
-    var campos = lista(ent);
-    for (var k = 0; k < campos.length; k++) {
-      var c = campos[k],
+    var fields = list(ent);
+    for (var k = 0; k < fields.length; k++) {
+      var c = fields[k],
         i = el.querySelector("#" + idCtl(ent, c));
       if (!i || i.disabled) continue;
-      var texto = i.value.trim(),
-        r = desdeTextoCampo(c, c.tipo === "sino" ? (texto === "1" ? "yes" : texto === "0" ? "no" : "") : texto);
+      var text = i.value.trim(),
+        r = fromFieldText(c, c.tipo === "sino" ? (text === "1" ? "yes" : text === "0" ? "no" : "") : text);
       if (r.error) {
         var m = LP.t("campos.err.num", { x: c.etiqueta });
-        marcarError(el, ent, c, m);
+        markError(el, ent, c, m);
         return { error: { id: c.id, mensaje: m } };
       }
       if (c.requerido && r.v === undefined) {
         var m2 = LP.t("campos.err.req", { x: c.etiqueta });
-        marcarError(el, ent, c, m2);
+        markError(el, ent, c, m2);
         return { error: { id: c.id, mensaje: m2 } };
       }
-      if (r.v === undefined) delete valores[c.id];
-      else valores[c.id] = r.v;
+      if (r.v === undefined) delete values[c.id];
+      else values[c.id] = r.v;
     }
-    return { valores: valores };
+    return { valores: values };
   }
   /** Para el detalle: <dt>etiqueta</dt><dd>valor</dd> de los campos activos que tienen valor. */
-  function datosHtml(ent, valores) {
-    valores = valores || {};
-    return lista(ent)
+  function dataHtml(ent, values) {
+    values = values || {};
+    return list(ent)
       .map(function (c) {
-        var t = mostrar(c, valores[c.id]);
+        var t = show(c, values[c.id]);
         return t ? "<dt>" + esc(c.etiqueta) + "</dt><dd>" + esc(t) + "</dd>" : "";
       })
       .join("");
   }
-  function columnas(ent) {
-    return lista(ent).map(function (c) {
+  function columns(ent) {
+    return list(ent).map(function (c) {
       return c.etiqueta;
     });
   }
-  function celdas(ent, valores) {
-    valores = valores || {};
-    return lista(ent).map(function (c) {
-      return mostrar(c, valores[c.id]);
+  function cells(ent, values) {
+    values = values || {};
+    return list(ent).map(function (c) {
+      return show(c, values[c.id]);
     });
   }
   /** Search text of a record's custom-field values: the shown values, and for a yes/no field with a value ALSO the yes/no word of every language
       (the UI language may differ from the one a colleague of the same company types in). Text and number fields are searched as shown. */
-  function textoBusqueda(ent, valores) {
-    valores = valores || {};
-    return lista(ent)
+  function searchText(ent, values) {
+    values = values || {};
+    return list(ent)
       .map(function (c) {
-        var v = valores[c.id],
-          t = mostrar(c, v);
+        var v = values[c.id],
+          t = show(c, v);
         return c.tipo === "sino" && t
           ? t + " " + LP.i18n.variantes(v === true ? "campos.si" : "campos.no").join(" ")
           : t;
@@ -233,29 +233,29 @@ LP.campos = (function () {
       .join(" ");
   }
   /** Campos de importación: [{ k: "cp:<id>", t: etiqueta }] para que el mapeo de columnas los encuentre por el encabezado (etiqueta). */
-  function camposImportar(ent) {
-    return lista(ent).map(function (c) {
+  function importFields(ent) {
+    return list(ent).map(function (c) {
       return { k: "cp:" + c.id, t: c.etiqueta };
     });
   }
   /** Valores desde un objeto { "cp:<id>": texto }. Devuelve { valores, error, faltantes }: error = etiqueta del primer campo mal escrito;
       faltantes = etiquetas de los campos obligatorios sin valor (quien importa decide si pesa: solo al CREAR un registro). */
-  function desdeTexto(ent, o) {
-    var valores = {},
+  function fromText(ent, o) {
+    var values = {},
       error = "",
-      faltantes = [];
-    lista(ent).forEach(function (c) {
-      var r = desdeTextoCampo(c, o["cp:" + c.id]);
+      missingOnes = [];
+    list(ent).forEach(function (c) {
+      var r = fromFieldText(c, o["cp:" + c.id]);
       if (r.error) {
         if (!error) error = c.etiqueta;
-      } else if (r.v !== undefined) valores[c.id] = r.v;
-      else if (c.requerido) faltantes.push(c.etiqueta);
+      } else if (r.v !== undefined) values[c.id] = r.v;
+      else if (c.requerido) missingOnes.push(c.etiqueta);
     });
-    return { valores: valores, error: error, faltantes: faltantes };
+    return { valores: values, error: error, faltantes: missingOnes };
   }
 
   /* ---------- editor de Configuración ---------- */
-  function pintar(el) {
+  function paint(el) {
     var P = LP.pers,
       D = LP.datos;
     if (!LP.permisos.puede("config:empresa")) {
@@ -267,15 +267,15 @@ LP.campos = (function () {
         "</p></div></div>";
       return;
     }
-    var borrador = JSON.parse(JSON.stringify(P.normalizarCampos((D.config().personalizacion || {}).campos)));
-    var guardados = {},
-      editaProductos = LP.permisos.puede("catalogo:editar");
+    var draft = JSON.parse(JSON.stringify(P.normalizarCampos((D.config().personalizacion || {}).campos)));
+    var saved = {},
+      editsProducts = LP.permisos.puede("catalogo:editar");
     ["clientes", "productos"].forEach(function (e) {
-      borrador[e].forEach(function (c) {
-        guardados[c.id] = true;
+      draft[e].forEach(function (c) {
+        saved[c.id] = true;
       });
     });
-    var nombres = {
+    var names = {
       clientes: function () {
         return LP.voc("cliente", { plural: true, mayus: true });
       },
@@ -284,14 +284,14 @@ LP.campos = (function () {
       },
     };
 
-    function ide(ent, id, parte) {
-      return "cpe-" + ent + "-" + id + "-" + parte;
+    function ide(ent, id, part) {
+      return "cpe-" + ent + "-" + id + "-" + part;
     }
-    function clave(id, accion) {
-      return id + ":" + accion;
+    function key(id, action) {
+      return id + ":" + action;
     }
-    function filaHtml(ent, c, i, n) {
-      var ro = ent === "productos" && !editaProductos,
+    function rowHtml(ent, c, i, n) {
+      var ro = ent === "productos" && !editsProducts,
         dis = ro ? " disabled" : "";
       return (
         '<li class="campo-fila" data-id="' +
@@ -318,15 +318,13 @@ LP.campos = (function () {
         '</label><select id="' +
         ide(ent, c.id, "kind") +
         '" data-e="tipo"' +
-        (guardados[c.id] || ro ? " disabled" : "") +
+        (saved[c.id] || ro ? " disabled" : "") +
         ">" +
         P.TIPOS_CAMPO.map(function (t) {
-          return (
-            '<option value="' + t + '"' + (c.tipo === t ? " selected" : "") + ">" + esc(tipoTexto(t)) + "</option>"
-          );
+          return '<option value="' + t + '"' + (c.tipo === t ? " selected" : "") + ">" + esc(textType(t)) + "</option>";
         }).join("") +
         "</select>" +
-        (guardados[c.id] ? '<span class="ayuda">' + esc(LP.t("campos.tipoFijo")) + "</span>" : "") +
+        (saved[c.id] ? '<span class="ayuda">' + esc(LP.t("campos.tipoFijo")) + "</span>" : "") +
         "</div></div>" +
         '<div class="fila mt-s" style="flex-wrap:wrap;gap:8px">' +
         '<label class="casilla"><input type="checkbox" data-e="requerido"' +
@@ -343,20 +341,20 @@ LP.campos = (function () {
         "</label>" +
         '<span class="crece"></span>' +
         '<button type="button" class="btn-icono" data-a="subir" data-foco="' +
-        clave(c.id, "up") +
+        key(c.id, "up") +
         '" aria-label="' +
         esc(LP.t("campos.subir", { x: c.etiqueta || LP.t("campos.sinNombre") })) +
         '"' +
         (i === 0 || ro ? " disabled" : "") +
         ">&#8593;</button>" +
         '<button type="button" class="btn-icono" data-a="bajar" data-foco="' +
-        clave(c.id, "down") +
+        key(c.id, "down") +
         '" aria-label="' +
         esc(LP.t("campos.bajar", { x: c.etiqueta || LP.t("campos.sinNombre") })) +
         '"' +
         (i === n - 1 || ro ? " disabled" : "") +
         ">&#8595;</button>" +
-        (guardados[c.id]
+        (saved[c.id]
           ? ""
           : '<button type="button" class="btn-icono peligro" data-a="quitar"' +
             dis +
@@ -368,23 +366,23 @@ LP.campos = (function () {
         "</div></li>"
       );
     }
-    function grupoHtml(ent) {
-      var l = borrador[ent],
-        ro = ent === "productos" && !editaProductos;
+    function groupHtml(ent) {
+      var l = draft[ent],
+        ro = ent === "productos" && !editsProducts;
       return (
         '<fieldset class="seccion" data-grupo="' +
         ent +
         '"' +
         (ro ? ' data-solo-lectura="1"' : "") +
         "><legend>" +
-        esc(nombres[ent]()) +
+        esc(names[ent]()) +
         "</legend>" +
         (ro ? '<p class="sub" role="note">' + esc(LP.t("campos.productosSinCatalogo")) + "</p>" : "") +
         (l.length
           ? '<ol class="campos-lista" style="margin:0;padding:0">' +
             l
               .map(function (c, i) {
-                return filaHtml(ent, c, i, l.length);
+                return rowHtml(ent, c, i, l.length);
               })
               .join("") +
             "</ol>"
@@ -392,49 +390,49 @@ LP.campos = (function () {
         '<div class="mt-s"><button type="button" class="btn" data-a="agregar"' +
         (l.length >= P.MAX_CAMPOS || ro ? " disabled" : "") +
         ' data-foco="' +
-        clave(ent, "add") +
+        key(ent, "add") +
         '">' +
         esc(LP.t("campos.agregar")) +
         "</button></div></fieldset>"
       );
     }
-    function dibujar(foco) {
+    function draw(focus) {
       el.innerHTML =
         '<div class="tarjeta-cab"><div><h3>' +
         esc(LP.t("campos.titulo")) +
         '</h3><p class="sub">' +
         esc(LP.t("campos.sub")) +
         "</p></div></div>" +
-        grupoHtml("clientes") +
-        grupoHtml("productos") +
+        groupHtml("clientes") +
+        groupHtml("productos") +
         '<div class="fila mt" style="justify-content:flex-end"><button type="button" class="btn btn-primario" id="campos-guardar">' +
         esc(LP.t("campos.guardar")) +
         "</button></div>";
-      if (foco) {
+      if (focus) {
         var f =
-          el.querySelector('[data-grupo="' + foco.ent + '"] [data-foco="' + foco.clave + '"]:not([disabled])') ||
-          el.querySelector('[data-grupo="' + foco.ent + '"] [data-a="agregar"]');
+          el.querySelector('[data-grupo="' + focus.ent + '"] [data-foco="' + focus.clave + '"]:not([disabled])') ||
+          el.querySelector('[data-grupo="' + focus.ent + '"] [data-a="agregar"]');
         if (f) f.focus();
       }
     }
-    function buscar(ev) {
+    function search(ev) {
       var li = ev.target.closest && ev.target.closest("li.campo-fila"),
         g = ev.target.closest && ev.target.closest("[data-grupo]");
       if (!li || !g) return null;
       var ent = g.getAttribute("data-grupo"),
         id = li.getAttribute("data-id");
-      var i = borrador[ent].findIndex(function (c) {
+      var i = draft[ent].findIndex(function (c) {
         return c.id === id;
       });
-      return i < 0 ? null : { ent: ent, i: i, c: borrador[ent][i] };
+      return i < 0 ? null : { ent: ent, i: i, c: draft[ent][i] };
     }
     el.addEventListener("input", function (ev) {
-      var x = buscar(ev),
+      var x = search(ev),
         k = ev.target.getAttribute && ev.target.getAttribute("data-e");
       if (x && k === "etiqueta") x.c.etiqueta = ev.target.value;
     });
     el.addEventListener("change", function (ev) {
-      var x = buscar(ev),
+      var x = search(ev),
         k = ev.target.getAttribute && ev.target.getAttribute("data-e");
       if (!x || !k || k === "etiqueta") return;
       if (k === "tipo") x.c.tipo = ev.target.value;
@@ -445,24 +443,24 @@ LP.campos = (function () {
       if (!b || b.disabled) return;
       var a = b.getAttribute("data-a"),
         g = b.closest("[data-grupo]"),
-        x = buscar(ev);
+        x = search(ev);
       if (a === "agregar" && g) {
         var ent = g.getAttribute("data-grupo");
-        if (borrador[ent].length >= P.MAX_CAMPOS) return;
-        var nuevo = { id: nuevoId(), etiqueta: "", tipo: "texto", requerido: false, activo: true };
-        borrador[ent].push(nuevo);
-        dibujar(null);
-        var inp = el.querySelector("#cpe-" + ent + "-" + nuevo.id + "-name");
+        if (draft[ent].length >= P.MAX_CAMPOS) return;
+        var newOne = { id: newId(), etiqueta: "", tipo: "texto", requerido: false, activo: true };
+        draft[ent].push(newOne);
+        draw(null);
+        var inp = el.querySelector("#cpe-" + ent + "-" + newOne.id + "-name");
         if (inp) inp.focus();
       } else if (x && (a === "subir" || a === "bajar")) {
         var j = a === "subir" ? x.i - 1 : x.i + 1;
-        if (j < 0 || j >= borrador[x.ent].length) return;
-        borrador[x.ent].splice(x.i, 1);
-        borrador[x.ent].splice(j, 0, x.c);
-        dibujar({ ent: x.ent, clave: clave(x.c.id, a === "subir" ? "up" : "down") });
-      } else if (x && a === "quitar" && !guardados[x.c.id]) {
-        borrador[x.ent].splice(x.i, 1);
-        dibujar({ ent: x.ent, clave: "" + x.ent + ":add" });
+        if (j < 0 || j >= draft[x.ent].length) return;
+        draft[x.ent].splice(x.i, 1);
+        draft[x.ent].splice(j, 0, x.c);
+        draw({ ent: x.ent, clave: key(x.c.id, a === "subir" ? "up" : "down") });
+      } else if (x && a === "quitar" && !saved[x.c.id]) {
+        draft[x.ent].splice(x.i, 1);
+        draw({ ent: x.ent, clave: "" + x.ent + ":add" });
       }
     });
     el.addEventListener("click", function (ev) {
@@ -471,76 +469,76 @@ LP.campos = (function () {
         ui.toast(LP.t("campos.sinPermiso"), { tipo: "aviso" });
         return;
       }
-      var limpio = P.normalizarCampos(borrador);
+      var clean = P.normalizarCampos(draft);
       for (var e = 0; e < 2; e++) {
         var ent = e ? "productos" : "clientes",
-          vistos = {};
-        if (ent === "productos" && !editaProductos) continue;
-        for (var k = 0; k < borrador[ent].length; k++) {
-          var texto = P.limpiarEtiqueta(borrador[ent][k].etiqueta),
-            norm = U.normalizar(texto);
-          if (!texto) {
+          seen = {};
+        if (ent === "productos" && !editsProducts) continue;
+        for (var k = 0; k < draft[ent].length; k++) {
+          var text = P.limpiarEtiqueta(draft[ent][k].etiqueta),
+            norm = U.normalizar(text);
+          if (!text) {
             ui.toast(LP.t("campos.err.vacio"), { tipo: "aviso" });
-            var f = el.querySelector("#cpe-" + ent + "-" + borrador[ent][k].id + "-name");
+            var f = el.querySelector("#cpe-" + ent + "-" + draft[ent][k].id + "-name");
             if (f) f.focus();
             return;
           }
-          if (vistos[norm]) {
-            ui.toast(LP.t("campos.err.repetido", { x: texto }), { tipo: "aviso" });
-            var f2 = el.querySelector("#cpe-" + ent + "-" + borrador[ent][k].id + "-name");
+          if (seen[norm]) {
+            ui.toast(LP.t("campos.err.repetido", { x: text }), { tipo: "aviso" });
+            var f2 = el.querySelector("#cpe-" + ent + "-" + draft[ent][k].id + "-name");
             if (f2) f2.focus();
             return;
           }
-          vistos[norm] = true;
+          seen[norm] = true;
         }
       }
       var cfg = D.config(),
         base = P.normalizar(cfg.personalizacion);
-      if (!editaProductos) {
+      if (!editsProducts) {
         // sin catalogo:editar la lista de productos queda EXACTAMENTE como está guardada (nunca sale del borrador)
-        var previos = (cfg.personalizacion || {}).campos;
-        limpio.productos = JSON.parse(
-          JSON.stringify(previos && Array.isArray(previos.productos) ? previos.productos : [])
+        var previous = (cfg.personalizacion || {}).campos;
+        clean.productos = JSON.parse(
+          JSON.stringify(previous && Array.isArray(previous.productos) ? previous.productos : [])
         );
-        borrador.productos = JSON.parse(JSON.stringify(P.normalizarCampos({ productos: limpio.productos }).productos));
+        draft.productos = JSON.parse(JSON.stringify(P.normalizarCampos({ productos: clean.productos }).productos));
       }
-      base.campos = limpio;
+      base.campos = clean;
       cfg.personalizacion = base;
       D.guardarConfig(cfg);
       P.refrescar();
-      var subida =
+      var upload =
         LP.login && LP.login.activo && LP.login.subirPersonalizacion
           ? LP.login.subirPersonalizacion(true)
           : Promise.resolve(true);
-      subida.then(function (ok) {
+      upload.then(function (ok) {
         if (ok !== false) ui.toast(LP.t("campos.guardado"));
       });
       ["clientes", "productos"].forEach(function (e2) {
-        limpio[e2].forEach(function (c) {
-          guardados[c.id] = true;
+        clean[e2].forEach(function (c) {
+          saved[c.id] = true;
         });
       });
-      borrador = JSON.parse(JSON.stringify(limpio));
-      dibujar(null);
+      draft = JSON.parse(JSON.stringify(clean));
+      draw(null);
     });
-    dibujar(null);
+    draw(null);
   }
 
   return {
-    lista: lista,
-    todos: todos,
+    lista: list,
+    todos: all,
     formHtml: formHtml,
-    leer: leer,
-    datosHtml: datosHtml,
-    columnas: columnas,
-    celdas: celdas,
-    textoBusqueda: textoBusqueda,
-    camposImportar: camposImportar,
-    desdeTexto: desdeTexto,
-    mostrar: mostrar,
-    leerNumero: leerNumero,
-    nuevoId: nuevoId,
-    pintar: pintar,
-    MAX_TEXTO: MAX_TEXTO,
+    leer: read,
+    datosHtml: dataHtml,
+    columnas: columns,
+    celdas: cells,
+    textoBusqueda: searchText,
+    camposImportar: importFields,
+    desdeTexto: fromText,
+    mostrar: show,
+    leerNumero: readNumber,
+    nuevoId: newId,
+    pintar: paint,
+    MAX_TEXTO: MAX_TEXT,
   };
 })();

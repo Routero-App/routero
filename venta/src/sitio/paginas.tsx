@@ -26,10 +26,10 @@ const ORDEN_MODULOS = [
 const ICONOS_CAPACIDAD: Record<string, string> = { pos: "▦", del: "✓", pay: "$", off: "⇄" };
 
 export function Home() {
-  const { ctx, ayudas } = usarPagina();
-  const { lang, t, urlAlta, ruta } = ayudas;
+  const { ctx, ayudas: hints } = usarPagina();
+  const { lang, t, urlAlta: signupUrl, ruta: route } = hints;
   const feats = ctx.contenido.features.filter((r) => ["pos", "del", "pay", "off"].includes(r.slug));
-  const portada = ctx.contenido.demos.find((r) => r.slug === "pos");
+  const cover = ctx.contenido.demos.find((r) => r.slug === "pos");
   return (
     <>
       <section className="heroe">
@@ -40,17 +40,17 @@ export function Home() {
             </h1>
             <p className="heroe__sub">{t("hero.sub")}</p>
             <div className="acciones">
-              <a className="boton boton--grande" href={urlAlta()} data-cta="trial">
+              <a className="boton boton--grande" href={signupUrl()} data-cta="trial">
                 {t("hero.cta")}
               </a>
-              <a className="boton boton--grande boton--fantasma" href={ruta("demo")}>
+              <a className="boton boton--grande boton--fantasma" href={route("demo")}>
                 {t("hero.how")}
               </a>
             </div>
             <p className="heroe__nota">{t("hero.note")}</p>
           </div>
           <div className="heroe__visual">
-            {portada && (
+            {cover && (
               <div className="producto">
                 <div className="producto__barra">
                   <span className="producto__puntos" aria-hidden="true">
@@ -63,11 +63,11 @@ export function Home() {
                 </div>
                 <img
                   className="producto__pantalla"
-                  src={portada.image[lang]}
-                  width={portada.width}
-                  height={portada.height}
+                  src={cover.image[lang]}
+                  width={cover.width}
+                  height={cover.height}
                   fetchPriority="high"
-                  alt={portada.alt[lang]}
+                  alt={cover.alt[lang]}
                 />
               </div>
             )}
@@ -125,7 +125,7 @@ export function Home() {
             ))}
           </dl>
           <p className="funciones__mas">
-            <a href={ruta("product")}>{t("nav.allFeatures")}</a>
+            <a href={route("product")}>{t("nav.allFeatures")}</a>
           </p>
         </div>
       </section>
@@ -154,9 +154,9 @@ const NOMBRE_LARGO: Record<IdPlan, string> = {
   business: "business",
 };
 
-function SiNo({ si }: { si: boolean }) {
+function SiNo({ si: yes }: { si: boolean }) {
   const { t } = usarPagina().ayudas;
-  if (si)
+  if (yes)
     return (
       <>
         <svg className="marca-si" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
@@ -183,17 +183,17 @@ function SiNo({ si }: { si: boolean }) {
 }
 
 export function Precios() {
-  const { ctx, ayudas } = usarPagina();
-  const { config, t, urlAlta, urlCompra } = ayudas;
-  const { planes } = ctx;
-  const P = planes.planes;
+  const { ctx, ayudas: hints } = usarPagina();
+  const { config, t, urlAlta: signupUrl, urlCompra: purchaseUrl } = hints;
+  const { planes: plans } = ctx;
+  const P = plans.planes;
   return (
     <>
       <section className="seccion seccion--cabecera">
         <div className="envoltura">
           <h1 className="titulo-pagina">{t("price.h")}</h1>
           <p className="intro">{t("price.p")}</p>
-          {!planes.definitivo && (
+          {!plans.definitivo && (
             <div className="aviso" role="note">
               <strong>{t("price.notice.h") + "."}</strong>
               {" " + t("price.notice.p")}
@@ -201,13 +201,13 @@ export function Precios() {
           )}
           <ul className="planes">
             {P.map((p) => {
-              const destacado = p.id === "distribucion";
+              const featured = p.id === "distribucion";
               return (
-                <li key={p.id} className={"plan" + (destacado ? " plan--destacado" : "")}>
+                <li key={p.id} className={"plan" + (featured ? " plan--destacado" : "")}>
                   <h3 className="plan__nombre" id={"plan-" + p.id}>
                     {p.nombre}
                   </h3>
-                  {destacado && <p className="plan__marca">{t("price.same")}</p>}
+                  {featured && <p className="plan__marca">{t("price.same")}</p>}
                   <p className="plan__desc">{t("price." + NOMBRE_LARGO[p.id] + ".p")}</p>
                   <p className="plan__precio">
                     <span className="plan__monto">{dinero(p.mensual_centavos)}</span>{" "}
@@ -226,14 +226,14 @@ export function Precios() {
                     {p.soporte_prioritario ? <li>{t("price.priority")}</li> : null}
                   </ul>
                   <a
-                    className={"boton " + (destacado ? "" : "boton--claro ") + "plan__cta"}
-                    href={urlAlta()}
+                    className={"boton " + (featured ? "" : "boton--claro ") + "plan__cta"}
+                    href={signupUrl()}
                     data-cta="trial"
                     aria-describedby={"plan-" + p.id}
                   >
                     {t("price.cta")}
                   </a>
-                  {destacado && (
+                  {featured && (
                     <div className="plan__oferta">
                       <p>
                         <strong>{t("offer.h")}</strong>
@@ -301,7 +301,7 @@ export function Precios() {
             </h2>
             <p>{t(config.pagosHabilitados ? "price.buy.p.online" : "price.buy.p")}</p>
             <p>
-              <a className="boton" href={urlCompra()} data-cta="buy">
+              <a className="boton" href={purchaseUrl()} data-cta="buy">
                 {t("price.buy.cta")}
               </a>
             </p>
@@ -318,9 +318,9 @@ export function Precios() {
 }
 
 export function Faq() {
-  const { ctx, ayudas } = usarPagina();
-  const { config, lang, t, ruta } = ayudas;
-  const enlace = (clave: string) => <a href={ruta(clave)}>{t("legal." + clave + ".title")}</a>;
+  const { ctx, ayudas: hints } = usarPagina();
+  const { config, lang, t, ruta: route } = hints;
+  const link = (key: string) => <a href={route(key)}>{t("legal." + key + ".title")}</a>;
   return (
     <>
       <section className="seccion seccion--cabecera">
@@ -338,9 +338,9 @@ export function Faq() {
                   <ConNodos
                     texto={r.slug === "pay" && config.pagosHabilitados ? t("faq.pay.online") : r.summary[lang]}
                     nodos={[
-                      ["privacy", enlace("privacy")],
-                      ["cookies", enlace("cookies")],
-                      ["refunds", enlace("refunds")],
+                      ["privacy", link("privacy")],
+                      ["cookies", link("cookies")],
+                      ["refunds", link("refunds")],
                     ]}
                   />
                 </p>
@@ -357,23 +357,23 @@ export function Faq() {
 /* ---------- legal documents ---------- */
 
 /** The "[PENDIENTE: key]" placeholders of a document, written as the site's own "pending" text. */
-function conPendiente(texto: string, pendiente: string): string {
-  return texto.replace(/\[PENDIENTE: [^\]]*\]/g, () => pendiente);
+function withPending(text: string, pending: string): string {
+  return text.replace(/\[PENDIENTE: [^\]]*\]/g, () => pending);
 }
 
-function TextoLegal({ texto, pendiente }: { texto: Inline[]; pendiente: string }) {
+function LegalText({ texto: text, pendiente: pending }: { texto: Inline[]; pendiente: string }) {
   return (
     <>
-      {texto.map((n, i) =>
+      {text.map((n, i) =>
         typeof n === "string" ? (
-          <Fragment key={i}>{conPendiente(n, pendiente)}</Fragment>
+          <Fragment key={i}>{withPending(n, pending)}</Fragment>
         ) : n.tipo === "fuerte" ? (
           <strong key={i}>
-            <TextoLegal texto={n.hijos} pendiente={pendiente} />
+            <LegalText texto={n.hijos} pendiente={pending} />
           </strong>
         ) : (
           <em key={i}>
-            <TextoLegal texto={n.hijos} pendiente={pendiente} />
+            <LegalText texto={n.hijos} pendiente={pending} />
           </em>
         )
       )}
@@ -381,26 +381,26 @@ function TextoLegal({ texto, pendiente }: { texto: Inline[]; pendiente: string }
   );
 }
 
-function BloqueLegal({ bloque, pendiente }: { bloque: Bloque; pendiente: string }) {
-  switch (bloque.tipo) {
+function BloqueLegal({ bloque: block, pendiente: pending }: { bloque: Bloque; pendiente: string }) {
+  switch (block.tipo) {
     case "titulo":
       return (
         <h2>
-          <TextoLegal texto={bloque.contenido} pendiente={pendiente} />
+          <LegalText texto={block.contenido} pendiente={pending} />
         </h2>
       );
     case "parrafo":
       return (
         <p>
-          <TextoLegal texto={bloque.contenido} pendiente={pendiente} />
+          <LegalText texto={block.contenido} pendiente={pending} />
         </p>
       );
     case "lista":
       return (
         <ul>
-          {bloque.items.map((item, i) => (
+          {block.items.map((item, i) => (
             <li key={i}>
-              <TextoLegal texto={item} pendiente={pendiente} />
+              <LegalText texto={item} pendiente={pending} />
             </li>
           ))}
         </ul>
@@ -408,22 +408,22 @@ function BloqueLegal({ bloque, pendiente }: { bloque: Bloque; pendiente: string 
   }
 }
 
-export function Legal({ clave, documento }: { clave: ClaveLegal; documento: DocumentoLegal }) {
-  const { ctx, ayudas } = usarPagina();
-  const { lang, otro, t } = ayudas;
-  const pendiente = t("legal.pending");
+export function Legal({ clave: key, documento: doc }: { clave: ClaveLegal; documento: DocumentoLegal }) {
+  const { ctx, ayudas: hints } = usarPagina();
+  const { lang, otro: other, t } = hints;
+  const pending = t("legal.pending");
   return (
     <article className="seccion seccion--cabecera">
       <div className="envoltura envoltura--legal">
-        <h1 className="titulo-pagina">{documento.titulo[lang]}</h1>
+        <h1 className="titulo-pagina">{doc.titulo[lang]}</h1>
         <p className="meta-legal">
           {t("legal.version") +
             ": " +
-            documento.version +
+            doc.version +
             ". " +
             t("legal.effective") +
             ": " +
-            (documento.vigencia || t("legal.pending")) +
+            (doc.vigencia || t("legal.pending")) +
             "."}
         </p>
         {!ctx.legalConfig.publicado && (
@@ -433,13 +433,13 @@ export function Legal({ clave, documento }: { clave: ClaveLegal; documento: Docu
           </div>
         )}
         <p>
-          <a href={rutaDe(otro, clave)} lang={otro} hrefLang={otro}>
+          <a href={rutaDe(other, key)} lang={other} hrefLang={other}>
             {t("legal.other")}
           </a>
         </p>
         <div className="legal">
-          {documento.secciones[lang].map((b, i) => (
-            <BloqueLegal key={i} bloque={b} pendiente={pendiente} />
+          {doc.secciones[lang].map((b, i) => (
+            <BloqueLegal key={i} bloque={b} pendiente={pending} />
           ))}
         </div>
       </div>
@@ -448,17 +448,17 @@ export function Legal({ clave, documento }: { clave: ClaveLegal; documento: Docu
 }
 
 export function NoEncontrada() {
-  const { t, ruta } = usarPagina().ayudas;
+  const { t, ruta: route } = usarPagina().ayudas;
   return (
     <section className="seccion seccion--cabecera">
       <div className="envoltura envoltura--estrecha">
         <h1 className="titulo-pagina">{t("notfound.h")}</h1>
         <p>{t("notfound.p")}</p>
         <p>
-          <a className="boton" href={ruta("home")}>
+          <a className="boton" href={route("home")}>
             {t("notfound.home")}
           </a>{" "}
-          <a className="boton boton--claro" href={ruta("pricing")}>
+          <a className="boton boton--claro" href={route("pricing")}>
             {t("nav.pricing")}
           </a>
         </p>

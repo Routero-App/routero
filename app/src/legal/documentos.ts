@@ -75,70 +75,70 @@ export interface DatosLegales {
 const MARCAS = /\*\*(?=\S)(.+?)(?<=\S)\*\*|\*(?=[^\s*])([^*]+?)(?<=[^\s*])\*/g;
 
 /** Splits one line into segments: `**bold**` and `*italic*`. Anything that does not close stays literal text. */
-export function segmentos(linea: string): Linea {
-  const salida: Segmento[] = [];
-  let desde = 0;
-  for (const m of linea.matchAll(MARCAS)) {
-    if (m.index > desde) salida.push({ texto: linea.slice(desde, m.index), formato: "normal" });
-    salida.push(m[1] !== undefined ? { texto: m[1], formato: "negrita" } : { texto: m[2], formato: "cursiva" });
-    desde = m.index + m[0].length;
+export function segmentos(line: string): Linea {
+  const output: Segmento[] = [];
+  let since = 0;
+  for (const m of line.matchAll(MARCAS)) {
+    if (m.index > since) output.push({ texto: line.slice(since, m.index), formato: "normal" });
+    output.push(m[1] !== undefined ? { texto: m[1], formato: "negrita" } : { texto: m[2], formato: "cursiva" });
+    since = m.index + m[0].length;
   }
-  if (desde < linea.length) salida.push({ texto: linea.slice(desde), formato: "normal" });
-  return salida;
+  if (since < line.length) output.push({ texto: line.slice(since), formato: "normal" });
+  return output;
 }
 
 /** The only Markdown these documents use: #, ## and ### headings; "- " bullet lists; consecutive other lines form one paragraph.
     Blank lines separate blocks. Inline: **bold** and *italic*. */
-export function bloques(texto: string): Bloque[] {
-  const salida: Bloque[] = [];
-  let parrafo: Linea[] = [];
-  let lista: Linea[] = [];
-  const vaciar = (): void => {
-    if (parrafo.length) salida.push({ tipo: "parrafo", lineas: parrafo });
-    if (lista.length) salida.push({ tipo: "lista", items: lista });
-    parrafo = [];
-    lista = [];
+export function bloques(text: string): Bloque[] {
+  const output: Bloque[] = [];
+  let paragraph: Linea[] = [];
+  let list: Linea[] = [];
+  const clear = (): void => {
+    if (paragraph.length) output.push({ tipo: "parrafo", lineas: paragraph });
+    if (list.length) output.push({ tipo: "lista", items: list });
+    paragraph = [];
+    list = [];
   };
-  for (const linea of texto.split("\n")) {
-    const titulo = /^(#{1,3}) (.*)$/.exec(linea);
-    if (titulo) {
-      vaciar();
-      salida.push({ tipo: "titulo", nivel: titulo[1].length as 1 | 2 | 3, linea: segmentos(titulo[2]) });
-    } else if (!linea.trim()) vaciar();
-    else if (linea.startsWith("- ")) {
-      if (parrafo.length) vaciar();
-      lista.push(segmentos(linea.slice(2)));
+  for (const line of text.split("\n")) {
+    const title = /^(#{1,3}) (.*)$/.exec(line);
+    if (title) {
+      clear();
+      output.push({ tipo: "titulo", nivel: title[1].length as 1 | 2 | 3, linea: segmentos(title[2]) });
+    } else if (!line.trim()) clear();
+    else if (line.startsWith("- ")) {
+      if (paragraph.length) clear();
+      list.push(segmentos(line.slice(2)));
     } else {
-      if (lista.length) vaciar();
-      parrafo.push(segmentos(linea));
+      if (list.length) clear();
+      paragraph.push(segmentos(line));
     }
   }
-  vaciar();
-  return salida;
+  clear();
+  return output;
 }
 
 /** `raiz` is the app/ folder. */
-export function leerConfig(raiz: string): ConfigLegal {
-  return JSON.parse(readFileSync(join(raiz, "legal/config.json"), "utf8")) as ConfigLegal;
+export function leerConfig(root: string): ConfigLegal {
+  return JSON.parse(readFileSync(join(root, "legal/config.json"), "utf8")) as ConfigLegal;
 }
 
 /** Reads one document. A published configuration with an unfinished text is an error: nothing may be generated from it. */
-export function leerDocumento(raiz: string, tipo: TipoLegal, config: ConfigLegal): DocumentoLegal {
-  const texto = readFileSync(join(raiz, "legal", tipo + ".md"), "utf8")
+export function leerDocumento(root: string, type: TipoLegal, config: ConfigLegal): DocumentoLegal {
+  const text = readFileSync(join(root, "legal", type + ".md"), "utf8")
     .replace(/\r\n/g, "\n")
-    .replace(/\{\{(\w+)\}\}/g, (_, clave: string) => {
-      const valor = config[clave];
-      return valor ? String(valor) : "[PENDIENTE: " + clave + "]";
+    .replace(/\{\{(\w+)\}\}/g, (_, key: string) => {
+      const value = config[key];
+      return value ? String(value) : "[PENDIENTE: " + key + "]";
     });
-  if (config.publicado && /PENDIENTE|BORRADOR/i.test(texto)) throw new Error("Documento sin finalizar: " + tipo);
-  const sha256 = createHash("sha256").update(texto, "utf8").digest("hex");
-  return { id: tipo + "-" + config.version, titulo: NOMBRES[tipo], sha256, texto, bloques: bloques(texto) };
+  if (config.publicado && /PENDIENTE|BORRADOR/i.test(text)) throw new Error("Documento sin finalizar: " + type);
+  const sha256 = createHash("sha256").update(text, "utf8").digest("hex");
+  return { id: type + "-" + config.version, titulo: NOMBRES[type], sha256, texto: text, bloques: bloques(text) };
 }
 
-export function leerDocumentos(raiz: string, config: ConfigLegal): DocumentosLegales {
-  const documentos = {} as DocumentosLegales;
-  for (const tipo of TIPOS) documentos[tipo] = leerDocumento(raiz, tipo, config);
-  return documentos;
+export function leerDocumentos(root: string, config: ConfigLegal): DocumentosLegales {
+  const docs = {} as DocumentosLegales;
+  for (const type of TIPOS) docs[type] = leerDocumento(root, type, config);
+  return docs;
 }
 
 /** One entry of legal/manifest.json. */
@@ -148,16 +148,16 @@ export interface EntradaManifiesto {
   sha256: string;
 }
 
-export function manifiesto(documentos: DocumentosLegales): EntradaManifiesto[] {
-  return TIPOS.map((tipo) => ({ tipo, id: documentos[tipo].id, sha256: documentos[tipo].sha256 }));
+export function manifiesto(docs: DocumentosLegales): EntradaManifiesto[] {
+  return TIPOS.map((type) => ({ tipo: type, id: docs[type].id, sha256: docs[type].sha256 }));
 }
 
 /** The source of public/js/09-legal-documentos.js: a classic script that sets LP.LEGALES. */
-export function scriptLegales(datos: DatosLegales): string {
+export function scriptLegales(data: DatosLegales): string {
   return (
     "/* Generado con node herramientas/generar-legales.js. Editar legal/*.md y config.json. */\n" +
     "var LP = window.LP = window.LP || {};\nLP.LEGALES = " +
-    JSON.stringify(datos) +
+    JSON.stringify(data) +
     ";\n"
   );
 }

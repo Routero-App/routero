@@ -13,7 +13,7 @@ const OUT = path.join(APP, "assets", "play");
   fs.mkdirSync(OUT, { recursive: true });
   await sharp(svg, { density: 384 }).resize(512, 512).ensureAlpha().png().toFile(path.join(OUT, "icon-512.png"));
   const logo = await sharp(svg, { density: 384 }).resize(300, 300).png().toBuffer();
-  const texto = Buffer.from(
+  const text = Buffer.from(
     '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300">' +
       '<text x="0" y="120" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="104" fill="#FFFFFF">Routero</text>' +
       '<text x="2" y="180" font-family="Helvetica, Arial, sans-serif" font-size="38" fill="#F0761E">Sales and delivery</text>' +
@@ -22,7 +22,7 @@ const OUT = path.join(APP, "assets", "play");
   await sharp({ create: { width: 1024, height: 500, channels: 3, background: "#12263F" } })
     .composite([
       { input: logo, left: 90, top: 100 },
-      { input: texto, left: 430, top: 100 },
+      { input: text, left: 430, top: 100 },
     ])
     .removeAlpha()
     .png()

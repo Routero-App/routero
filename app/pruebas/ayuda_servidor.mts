@@ -54,15 +54,15 @@ export interface Servidor {
 }
 
 /* Resolves a request path to a file inside `carpeta` like SimpleHTTPRequestHandler: a folder serves its index.html; null when nothing fits. */
-export function archivoDe(carpeta: string, ruta: string): string | null {
+export function archivoDe(folder: string, route: string): string | null {
   let p: string;
   try {
-    p = decodeURIComponent(ruta.split("?")[0].split("#")[0]);
+    p = decodeURIComponent(route.split("?")[0].split("#")[0]);
   } catch {
     return null;
   }
-  const f = path.join(carpeta, path.normalize("/" + p));
-  if (!f.startsWith(path.resolve(carpeta))) return null;
+  const f = path.join(folder, path.normalize("/" + p));
+  if (!f.startsWith(path.resolve(folder))) return null;
   try {
     const st = fs.statSync(f);
     if (st.isDirectory()) {
@@ -76,20 +76,20 @@ export function archivoDe(carpeta: string, ruta: string): string | null {
 }
 
 /* Starts `manejar` on 127.0.0.1 and a free port (or `puerto`). */
-export function escuchar(manejar: http.RequestListener, puerto = 0): Promise<Servidor> {
-  const srv = http.createServer(manejar);
+export function escuchar(handle: http.RequestListener, port = 0): Promise<Servidor> {
+  const srv = http.createServer(handle);
   srv.keepAliveTimeout = 1000;
   return new Promise((ok) => {
-    srv.listen(puerto, "127.0.0.1", () => {
+    srv.listen(port, "127.0.0.1", () => {
       const p = (srv.address() as AddressInfo).port;
       ok({
         srv,
         url: "http://127.0.0.1:" + p + "/",
         puerto: p,
         cerrar: () =>
-          new Promise<void>((fin) => {
+          new Promise<void>((end) => {
             srv.closeAllConnections();
-            srv.close(() => fin());
+            srv.close(() => end());
           }),
       });
     });
@@ -102,14 +102,14 @@ export function servirArchivo(res: http.ServerResponse, f: string | null, extra:
     res.end("404 Not Found");
     return;
   }
-  const datos = fs.readFileSync(f);
-  res.writeHead(200, { "Content-Type": tipoDe(f), "Content-Length": String(datos.length), ...extra });
-  res.end(datos);
+  const data = fs.readFileSync(f);
+  res.writeHead(200, { "Content-Type": tipoDe(f), "Content-Length": String(data.length), ...extra });
+  res.end(data);
 }
 
-export function servidorEstatico(carpeta: string, traducir?: (ruta: string) => string | null): Promise<Servidor> {
+export function servidorEstatico(folder: string, translate?: (ruta: string) => string | null): Promise<Servidor> {
   return escuchar((req, res) => {
-    const ruta = req.url || "/";
-    servirArchivo(res, (traducir && traducir(ruta)) || archivoDe(carpeta, ruta));
+    const route = req.url || "/";
+    servirArchivo(res, (translate && translate(route)) || archivoDe(folder, route));
   });
 }

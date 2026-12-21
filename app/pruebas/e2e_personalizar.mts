@@ -18,18 +18,18 @@ import * as L from "./e2e_login.mts";
 
 declare const LP: any; // page global of the app
 
-const { RAIZ, CAP } = L;
+const { RAIZ: ROOT, CAP } = L;
 
 async function ev_menu(pg: Page): Promise<(string | null)[]> {
   return pg.evaluate(() => [...document.querySelectorAll("#nav-lateral .nav-item span")].map((e) => e.textContent));
 }
 
-async function abrir_editor(pg: Page, apartado: string): Promise<void> {
+async function open_editor(pg: Page, section: string): Promise<void> {
   await pg.evaluate(() => {
     location.hash = "#/config/personalizar";
   });
   await pg.waitForSelector("#pz-guardar");
-  await pg.click(`[data-pz-tab="${apartado}"]`);
+  await pg.click(`[data-pz-tab="${section}"]`);
 }
 
 async function hash(pg: Page, h: string): Promise<void> {
@@ -38,10 +38,10 @@ async function hash(pg: Page, h: string): Promise<void> {
   }, h);
 }
 
-async function correr(nombre: string, url: string, nav: Browser): Promise<void> {
+async function run(name: string, url: string, nav: Browser): Promise<void> {
   let n = 0;
-  const errores: string[] = [];
-  const paso = (t: string) => {
+  const errors: string[] = [];
+  const step = (t: string) => {
     n += 1;
     console.log(`  ${String(n).padStart(2)}. ${t}`);
   };
@@ -57,17 +57,17 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     await rutasFotos(ctx);
     const pg = await ctx.newPage();
     pg.on("console", (m) => {
-      if (m.type() === "error" || m.type() === "warning") errores.push(m.text());
+      if (m.type() === "error" || m.type() === "warning") errors.push(m.text());
     });
-    pg.on("pageerror", (e) => errores.push(String(e)));
+    pg.on("pageerror", (e) => errors.push(String(e)));
     await pg.goto(url);
     await pg.waitForSelector("body.listo");
     await pg.waitForSelector("#nav-lateral .nav-item");
-    const antes = await ev_menu(pg);
-    assert.ok(antes.includes("Inventario") && antes.includes("Clientes"), JSON.stringify(antes));
-    paso(`De fábrica el menú es el de siempre: ${antes.join(", ")}`);
+    const before = await ev_menu(pg);
+    assert.ok(before.includes("Inventario") && before.includes("Clientes"), JSON.stringify(before));
+    step(`De fábrica el menú es el de siempre: ${before.join(", ")}`);
 
-    await abrir_editor(pg, "vocabulario");
+    await open_editor(pg, "vocabulario");
     assert.ok(
       (await pg.inputValue("#pz-voc-cliente-s")) === "Cliente" &&
         (await pg.inputValue("#pz-voc-cliente-p")) === "Clientes"
@@ -90,14 +90,14 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     );
     await hash(pg, "#/clientes");
     await pg.waitForTimeout(300);
-    const texto = (await pg.locator("body").innerText()).toLowerCase();
-    assert.ok(texto.includes("tienda"), texto.slice(0, 300));
-    const i = texto.indexOf("cliente");
-    assert.ok(i < 0, "quedó la palabra cliente: " + texto.slice(Math.max(0, i - 60), i + 60));
-    paso("Vocabulario: cliente → tienda (femenino): el menú y la pantalla dicen Tiendas; ya no dicen Clientes");
-    await pg.screenshot({ path: path.join(CAP, `${nombre}-pers-vocabulario.png`) });
+    const text = (await pg.locator("body").innerText()).toLowerCase();
+    assert.ok(text.includes("tienda"), text.slice(0, 300));
+    const i = text.indexOf("cliente");
+    assert.ok(i < 0, "quedó la palabra cliente: " + text.slice(Math.max(0, i - 60), i + 60));
+    step("Vocabulario: cliente → tienda (femenino): el menú y la pantalla dicen Tiendas; ya no dicen Clientes");
+    await pg.screenshot({ path: path.join(CAP, `${name}-pers-vocabulario.png`) });
 
-    await abrir_editor(pg, "modulos");
+    await open_editor(pg, "modulos");
     assert.ok(await pg.locator("#pz-mod-inventario").isChecked());
     await pg.uncheck("#pz-mod-inventario");
     await pg.click("#pz-guardar");
@@ -125,11 +125,11 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
       !(await pg.locator("body").innerText()).includes("Stock bajo"),
       "Inicio no debe mostrar tarjetas de inventario"
     );
-    paso(
+    step(
       "Módulo Inventario apagado: sin menú, #/inventario lo devuelve, sin permisos de inventario en la matriz y sin tarjetas de stock en Inicio (los datos siguen)"
     );
 
-    await abrir_editor(pg, "vistas");
+    await open_editor(pg, "vistas");
     await pg.selectOption("#pz-pos-vista", "cuadricula");
     await pg.click("#pz-guardar");
     await pg.waitForTimeout(300);
@@ -140,8 +140,8 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     assert.ok((await pg.locator(".lista-cuadricula > *").count()) > 0);
     const ph = await pg.locator("#pos-q").getAttribute("placeholder");
     assert.ok(ph!.startsWith("Buscar producto"), String(ph));
-    paso(`POS en cuadrícula: los productos salen como tarjetas (${await pg.locator(".lista-cuadricula > *").count()})`);
-    await pg.screenshot({ path: path.join(CAP, `${nombre}-pers-cuadricula.png`) });
+    step(`POS en cuadrícula: los productos salen como tarjetas (${await pg.locator(".lista-cuadricula > *").count()})`);
+    await pg.screenshot({ path: path.join(CAP, `${name}-pers-cuadricula.png`) });
 
     // Driver's route: by zone and without phone (two stops in different zones, the second in the zone that goes first)
     const vista0 = await pg.evaluate(() => LP.pers.vistaRuta());
@@ -193,7 +193,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
       (await pg.locator("body").innerText()).split("2155550").length - 1 >= 2,
       "de fábrica el chofer ve los teléfonos"
     );
-    await abrir_editor(pg, "vistas");
+    await open_editor(pg, "vistas");
     assert.ok(
       (await pg.locator("#pz-ruta-modo").inputValue()) === "lista" &&
         (await pg.locator("#pz-ruta-telefono").isChecked()) &&
@@ -206,18 +206,18 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     await pg.waitForTimeout(300);
     await hash(pg, "#/entregas/chofer");
     await pg.waitForSelector('[data-ruta-vista="zona"]');
-    const zonas: string[] = await pg.evaluate(() => LP.datos.config().zonas);
-    const cab = await pg.locator("[data-ruta-zona]").allInnerTexts();
-    assert.deepEqual(cab, [zonas[0], zonas.at(-1)], JSON.stringify(cab));
-    const cuerpo = await pg.locator("body").innerText();
-    assert.ok(!cuerpo.includes("2155550"), "el teléfono debe estar oculto");
-    assert.ok(cuerpo.includes("Refresco de prueba"), "los productos se activaron");
+    const zones: string[] = await pg.evaluate(() => LP.datos.config().zonas);
+    const header = await pg.locator("[data-ruta-zona]").allInnerTexts();
+    assert.deepEqual(header, [zones[0], zones.at(-1)], JSON.stringify(header));
+    const body = await pg.locator("body").innerText();
+    assert.ok(!body.includes("2155550"), "el teléfono debe estar oculto");
+    assert.ok(body.includes("Refresco de prueba"), "los productos se activaron");
     assert.equal(await pg.evaluate(() => LP.datos.config().personalizacion.vistas.ruta.modo), "zona");
-    paso(
-      `Ruta del chofer: Por zona + sin teléfono + con productos desde Personalizar; el chofer ve las zonas agrupadas ${pyLista(cab)}, sin teléfono y con productos`
+    step(
+      `Ruta del chofer: Por zona + sin teléfono + con productos desde Personalizar; el chofer ve las zonas agrupadas ${pyList(header)}, sin teléfono y con productos`
     );
-    await pg.screenshot({ path: path.join(CAP, `${nombre}-pers-ruta.png`) });
-    await abrir_editor(pg, "modulos");
+    await pg.screenshot({ path: path.join(CAP, `${name}-pers-ruta.png`) });
+    await open_editor(pg, "modulos");
     await pg.uncheck("#pz-mod-entregas");
     await pg.click('[data-pz-tab="vistas"]');
     assert.equal(
@@ -232,18 +232,18 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
       (await pg.locator("#pz-ruta-modo").inputValue()) === "zona" &&
         !(await pg.locator("#pz-ruta-telefono").isChecked())
     );
-    paso("Sin el módulo Entregas el editor no ofrece la ruta del chofer; al volver a encenderlo conserva lo elegido");
+    step("Sin el módulo Entregas el editor no ofrece la ruta del chofer; al volver a encenderlo conserva lo elegido");
     await pg.click("#pz-guardar");
     await pg.waitForTimeout(300);
 
-    await abrir_editor(pg, "aspecto");
+    await open_editor(pg, "aspecto");
     await pg.selectOption("#pz-tema", "oscuro");
     await pg.selectOption("#pz-fuente", "grande");
     await pg.click("#pz-guardar");
     await pg.waitForTimeout(300);
     assert.equal(await pg.evaluate(() => document.documentElement.getAttribute("data-tema")), "oscuro");
     assert.equal(await pg.evaluate(() => document.documentElement.getAttribute("data-fuente")), "grande");
-    paso("Aspecto: tema oscuro y letra grande puestos en la página");
+    step("Aspecto: tema oscuro y letra grande puestos en la página");
 
     await pg.waitForTimeout(400);
     await hash(pg, "#/ventas");
@@ -253,15 +253,15 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     assert.ok(m.includes("Tiendas") && !m.includes("Inventario"), JSON.stringify(m));
     assert.equal(await pg.evaluate(() => document.documentElement.getAttribute("data-tema")), "oscuro");
     assert.equal(await pg.evaluate(() => LP.pers.vistaPos().vista), "cuadricula");
-    paso("Todo se mantiene al cambiar de pantalla (en modo Routero lo guarda el servidor: ver más abajo)");
+    step("Todo se mantiene al cambiar de pantalla (en modo Routero lo guarda el servidor: ver más abajo)");
 
-    await abrir_editor(pg, "vocabulario");
+    await open_editor(pg, "vocabulario");
     await pg.click("#pz-fabrica");
     await pg.locator(".modal .modal-pie button", { hasText: "Volver a lo de fábrica" }).click();
     await pg.waitForTimeout(200);
     await pg.click("#pz-guardar");
     await pg.waitForTimeout(300);
-    assert.deepEqual(await ev_menu(pg), antes, JSON.stringify(await ev_menu(pg)));
+    assert.deepEqual(await ev_menu(pg), before, JSON.stringify(await ev_menu(pg)));
     assert.equal(await pg.evaluate(() => document.documentElement.getAttribute("data-tema")), null);
     assert.equal(await pg.evaluate(() => LP.pers.vistaPos().vista), "lista");
     assert.equal(
@@ -273,25 +273,30 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     assert.ok(
       (await pg.locator("[data-ruta-zona]").count()) === 0 && (await pg.locator("body").innerText()).includes("2155550")
     );
-    paso("Volver a lo de fábrica: el menú, el tema y el POS son otra vez los de siempre");
+    step("Volver a lo de fábrica: el menú, el tema y el POS son otra vez los de siempre");
     await ctx.close();
   }
 
   // ---------- 2) Routero mode: the customization reaches every device ----------
-  const M = (rol: string) => ({ empresa_id: "e-1", empresa: "Empresa Uno", rol, marca: { nombre: "Empresa Uno" } });
-  const usuarios = Object.fromEntries(
+  const M = (role: string) => ({
+    empresa_id: "e-1",
+    empresa: "Empresa Uno",
+    rol: role,
+    marca: { nombre: "Empresa Uno" },
+  });
+  const users = Object.fromEntries(
     [
       ["dueno@x.com", "Dora Dueña"],
       ["vende@x.com", "Vera Vendedora"],
     ].map(([c, nm]) => [c, { clave: "clave1234", nombre: nm }])
   );
-  const falso = new L.Falso(usuarios, { "dueno@x.com": [M("dueno")], "vende@x.com": [M("vendedor")] });
+  const fake = new L.Falso(users, { "dueno@x.com": [M("dueno")], "vende@x.com": [M("vendedor")] });
   {
-    const { ctx, pg } = await L.nuevo(nav, falso);
+    const { ctx, pg } = await L.nuevo(nav, fake);
     await L.entrar(pg, url, "dueno@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
     await pg.waitForSelector("#nav-lateral .nav-item");
-    await abrir_editor(pg, "vocabulario");
+    await open_editor(pg, "vocabulario");
     await pg.fill("#pz-voc-cliente-s", "Tienda");
     await pg.press("#pz-voc-cliente-s", "Tab");
     assert.equal(
@@ -306,20 +311,20 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     await pg.uncheck("#pz-mod-inventario");
     await pg.click("#pz-guardar");
     await pg.waitForTimeout(600);
-    const sub = falso.llamadas.filter((c) => c[1].endsWith("routero_guardar_personalizacion"));
+    const sub = fake.llamadas.filter((c) => c[1].endsWith("routero_guardar_personalizacion"));
     assert.ok(sub.length === 1 && sub[0][2]["p_empresa"] === "e-1", JSON.stringify(sub));
     const obj = sub[0][2]["p_personalizacion"];
     assert.ok(
       obj["vocabulario"]["cliente"]["s"] === "Tienda" && obj["modulos"]["inventario"] === false,
       JSON.stringify(obj)
     );
-    assert.equal(falso.membresias["vende@x.com"][0]["personalizacion_version"], 1);
-    paso("El dueño guarda: se sube la personalización completa a la empresa (routero_guardar_personalizacion)");
+    assert.equal(fake.membresias["vende@x.com"][0]["personalizacion_version"], 1);
+    step("El dueño guarda: se sube la personalización completa a la empresa (routero_guardar_personalizacion)");
     await ctx.close();
   }
 
   {
-    const { ctx, pg } = await L.nuevo(nav, falso); // another device, another person
+    const { ctx, pg } = await L.nuevo(nav, fake); // another device, another person
     await L.entrar(pg, url, "vende@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
     await pg.waitForSelector("#nav-lateral .nav-item");
@@ -333,13 +338,12 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     await pg.waitForTimeout(300);
     assert.equal(await pg.locator("#pz-guardar").count(), 0, "quien no tiene config:empresa no ve el editor");
     assert.ok(
-      !falso.llamadas.filter((c) => c[1].endsWith("routero_guardar_personalizacion") && c[0] === "POST").slice(1)
-        .length,
+      !fake.llamadas.filter((c) => c[1].endsWith("routero_guardar_personalizacion") && c[0] === "POST").slice(1).length,
       "el vendedor no sube nada"
     );
-    paso("Otro dispositivo (vendedor) entra y ve el vocabulario y los módulos de la empresa; no puede abrir el editor");
+    step("Otro dispositivo (vendedor) entra y ve el vocabulario y los módulos de la empresa; no puede abrir el editor");
     // a later change by the owner arrives on returning to the app, without signing in again
-    for (const m_ of [...falso.membresias["vende@x.com"], ...falso.membresias["dueno@x.com"]]) {
+    for (const m_ of [...fake.membresias["vende@x.com"], ...fake.membresias["dueno@x.com"]]) {
       m_["personalizacion"] = {
         ...m_["personalizacion"],
         vocabulario: { ...m_["personalizacion"]["vocabulario"], cliente: { s: "Comercio", p: "Comercios", g: "m" } },
@@ -349,32 +353,32 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     await pg.evaluate(() => LP.login.traerPersonalizacion());
     await pg.waitForTimeout(500);
     assert.ok((await ev_menu(pg)).includes("Comercios"), JSON.stringify(await ev_menu(pg)));
-    paso("Un cambio hecho después por el dueño llega a este dispositivo al volver a la app (versión 2)");
-    await pg.screenshot({ path: path.join(CAP, `${nombre}-pers-sync.png`) });
+    step("Un cambio hecho después por el dueño llega a este dispositivo al volver a la app (versión 2)");
+    await pg.screenshot({ path: path.join(CAP, `${name}-pers-sync.png`) });
     await ctx.close();
   }
-  assert.ok(!errores.length, JSON.stringify(errores.slice(0, 5)));
-  paso("0 errores de consola");
+  assert.ok(!errors.length, JSON.stringify(errors.slice(0, 5)));
+  step("0 errores de consola");
 }
 
 /** Python's repr of a list of strings, as printed by the original's "%s" % list. */
-function pyLista(l: string[]): string {
+function pyList(l: string[]): string {
   return "[" + l.map((s) => "'" + s + "'").join(", ") + "]";
 }
 
 async function main(): Promise<void> {
-  const cuales = process.argv.slice(2).length ? process.argv.slice(2) : ["index", "dist"];
-  const rutas: Record<string, string> = { index: rutaIndex(), dist: path.join(RAIZ, "dist", "index.html") };
-  let fallas = 0;
+  const which = process.argv.slice(2).length ? process.argv.slice(2) : ["index", "dist"];
+  const routes: Record<string, string> = { index: rutaIndex(), dist: path.join(ROOT, "dist", "index.html") };
+  let failures = 0;
   const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
   try {
-    for (const c of cuales) {
-      console.log(`\n== personalizar: ${rutas[c]} ==`);
+    for (const c of which) {
+      console.log(`\n== personalizar: ${routes[c]} ==`);
       try {
-        await correr(c, "file://" + rutas[c], nav);
+        await run(c, "file://" + routes[c], nav);
         console.log("  OK");
       } catch (e) {
-        fallas++;
+        failures++;
         console.log(`  FALLA: ${e instanceof Error ? e.message : e}`);
         if (e instanceof Error) console.log(e.stack);
       }
@@ -382,8 +386,8 @@ async function main(): Promise<void> {
   } finally {
     await nav.close();
   }
-  console.log("\n" + (!fallas ? "TODO EN VERDE" : `${fallas} con fallas`));
-  process.exit(fallas ? 1 : 0);
+  console.log("\n" + (!failures ? "TODO EN VERDE" : `${failures} con fallas`));
+  process.exit(failures ? 1 : 0);
 }
 
 if (import.meta.main) {

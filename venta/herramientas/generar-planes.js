@@ -9,23 +9,23 @@
    Uso: node venta/herramientas/generar-planes.js [--verificar]   (con --verificar falla si el JSON no coincide con el esquema) */
 const fs = require("node:fs");
 const path = require("node:path");
-const raiz = path.join(__dirname, "..", "..");
-const archivoEsquema = "supabase/migrations/20261125000500_routero_esquema.sql";
-const salida = path.join(__dirname, "..", "datos", "planes.json");
+const root = path.join(__dirname, "..", "..");
+const schemaFile = "supabase/migrations/20261125000500_routero_esquema.sql";
+const output = path.join(__dirname, "..", "datos", "planes.json");
 
 function leerEsquema() {
-  return { archivo: archivoEsquema, sql: fs.readFileSync(path.join(raiz, archivoEsquema), "utf8") };
+  return { archivo: schemaFile, sql: fs.readFileSync(path.join(root, schemaFile), "utf8") };
 }
 // Filas de "insert into <tabla> (cols) values (...),(...);" como objetos (literales SQL: 'texto' con '' escapado, null, true/false, números)
-function filasInsert(sql, tabla) {
-  const ini = sql.indexOf("insert into " + tabla + " (");
-  if (ini < 0) throw new Error("No hay insert en " + tabla);
-  const m = /^insert into \S+ \(([^)]*)\) values\s*/.exec(sql.slice(ini));
+function filasInsert(sql, table) {
+  const start = sql.indexOf("insert into " + table + " (");
+  if (start < 0) throw new Error("No hay insert en " + table);
+  const m = /^insert into \S+ \(([^)]*)\) values\s*/.exec(sql.slice(start));
   const cols = m[1].split(",").map((c) => c.trim());
-  const filas = [];
-  let i = ini + m[0].length;
+  const rows = [];
+  let i = start + m[0].length;
   for (;;) {
-    if (sql[i] !== "(") throw new Error("Fila inesperada en " + tabla);
+    if (sql[i] !== "(") throw new Error("Fila inesperada en " + table);
     const v = [];
     i++;
     for (;;) {
@@ -57,13 +57,13 @@ function filasInsert(sql, tabla) {
         i++;
         break;
       }
-      throw new Error("Literal inesperado en " + tabla);
+      throw new Error("Literal inesperado en " + table);
     }
-    const fila = {};
+    const row = {};
     cols.forEach((c, k) => {
-      fila[c] = v[k];
+      row[c] = v[k];
     });
-    filas.push(fila);
+    rows.push(row);
     if (sql[i] === ",") {
       i++;
       while (/\s/.test(sql[i])) i++;
@@ -71,36 +71,36 @@ function filasInsert(sql, tabla) {
     }
     break;
   }
-  return filas;
+  return rows;
 }
 
-function generar() {
-  const esq = leerEsquema();
-  const arreglo = (t) =>
+function generate() {
+  const schema = leerEsquema();
+  const array = (t) =>
     t
       .replace(/^\{|\}$/g, "")
       .split(",")
       .map((x) => x.trim())
       .filter(Boolean);
-  const planesSql = filasInsert(esq.sql, "routero_private.planes");
+  const plansSql = filasInsert(schema.sql, "routero_private.planes");
   // Trial length: the schema's default, overridden by the last later migration that changes it ("alter column fin_prueba set default").
-  let dias = /fin_prueba timestamp with time zone default \(now\(\) \+ '(\d+) days'::interval\)/.exec(esq.sql);
-  if (!dias) throw new Error("No se encontraron los días de prueba");
-  const fuentes = [esq.archivo];
-  const carpeta = path.join(raiz, "supabase", "migrations");
-  fs.readdirSync(carpeta)
-    .filter((f) => /^\d+_.*\.sql$/.test(f) && f > path.basename(archivoEsquema))
+  let days = /fin_prueba timestamp with time zone default \(now\(\) \+ '(\d+) days'::interval\)/.exec(schema.sql);
+  if (!days) throw new Error("No se encontraron los días de prueba");
+  const fonts = [schema.archivo];
+  const folder = path.join(root, "supabase", "migrations");
+  fs.readdirSync(folder)
+    .filter((f) => /^\d+_.*\.sql$/.test(f) && f > path.basename(schemaFile))
     .sort()
     .forEach((f) => {
       const m = /alter column fin_prueba set default \(now\(\) \+ '(\d+) days'::interval\)/i.exec(
-        fs.readFileSync(path.join(carpeta, f), "utf8")
+        fs.readFileSync(path.join(folder, f), "utf8")
       );
       if (m) {
-        dias = m;
-        fuentes.push("supabase/migrations/" + f);
+        days = m;
+        fonts.push("supabase/migrations/" + f);
       }
     });
-  const planes = planesSql
+  const plans = plansSql
     .filter((p) => p.visible_en_web && p.activo)
     .map((p) => {
       const extra = /Extra person USD (\d+)\/month/i.exec(p.contacto);
@@ -113,7 +113,7 @@ function generar() {
         alta_centavos: p.alta_centavos,
         usuarios: p.usuarios,
         dispositivos: p.dispositivos,
-        modulos: arreglo(p.modulos),
+        modulos: array(p.modulos),
         gracia_dias: p.gracia_dias,
         persona_extra_centavos:
           p.persona_extra_centavos != null ? p.persona_extra_centavos : extra ? +extra[1] * 100 : null,
@@ -121,22 +121,22 @@ function generar() {
         soporte_prioritario: /Priority support/i.test(p.contacto),
       };
     });
-  if (planes.length !== 3) throw new Error("Se esperaban 3 planes visibles en el esquema y salieron " + planes.length);
+  if (plans.length !== 3) throw new Error("Se esperaban 3 planes visibles en el esquema y salieron " + plans.length);
   return {
     definitivo: true,
     aviso:
       "Precios y límites vigentes (aprobados el 25 nov 2026). Generado por sitio-venta/herramientas/generar-planes.js desde las migraciones; no editar a mano.",
-    fuentes,
-    prueba: { dias: +dias[1], plan: "distribucion", tarjeta: false },
-    planes,
+    fuentes: fonts,
+    prueba: { dias: +days[1], plan: "distribucion", tarjeta: false },
+    planes: plans,
   };
 }
 
 if (require.main === module) {
-  const nuevo = JSON.stringify(generar(), null, 2) + "\n";
+  const newOne = JSON.stringify(generate(), null, 2) + "\n";
   if (process.argv.includes("--verificar")) {
-    const actual = fs.existsSync(salida) ? fs.readFileSync(salida, "utf8") : "";
-    if (actual !== nuevo) {
+    const current = fs.existsSync(output) ? fs.readFileSync(output, "utf8") : "";
+    if (current !== newOne) {
       console.error(
         "sitio-venta/datos/planes.json no coincide con el esquema: ejecute node sitio-venta/herramientas/generar-planes.js"
       );
@@ -144,9 +144,9 @@ if (require.main === module) {
     }
     console.log("planes.json al día con el esquema");
   } else {
-    fs.mkdirSync(path.dirname(salida), { recursive: true });
-    fs.writeFileSync(salida, nuevo);
-    console.log("Escrito " + path.relative(raiz, salida));
+    fs.mkdirSync(path.dirname(output), { recursive: true });
+    fs.writeFileSync(output, newOne);
+    console.log("Escrito " + path.relative(root, output));
   }
 }
-module.exports = generar;
+module.exports = generate;

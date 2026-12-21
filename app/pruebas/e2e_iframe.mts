@@ -14,10 +14,10 @@ import { INIT as SEMILLA_REAL, rutasFotos } from "./semilla_la_popular.mts"; // 
 
 declare const LP: any; // page global of the app
 
-const RAIZ = path.resolve(import.meta.dirname, "..");
+const ROOT = path.resolve(import.meta.dirname, "..");
 
 // Simulates the app embedded in another page (a site preview, etc.): a full-page iframe with the sandbox flags below.
-const MONTAR_IFRAME = () => {
+const MOUNT_IFRAME = () => {
   document.title = "Prueba: la app dentro de un iframe";
   document.documentElement.lang = "es";
   document.head.replaceChildren();
@@ -31,17 +31,17 @@ const MONTAR_IFRAME = () => {
   document.body.append(fr);
 };
 
-async function montarIframe(pg: Page): Promise<void> {
+async function mountIframe(pg: Page): Promise<void> {
   // Any plain file of pruebas/ works as the parent; Chrome shows it as text with no scripts of its own. The iframe's
   // relative src (../../dist/index.html) resolves from pruebas/vendor/ to app/dist/index.html, the page the old iframe.html loaded.
-  await pg.goto("file://" + path.join(RAIZ, "pruebas", "vendor", "axe-LICENSE.txt"));
-  await pg.evaluate(MONTAR_IFRAME);
+  await pg.goto("file://" + path.join(ROOT, "pruebas", "vendor", "axe-LICENSE.txt"));
+  await pg.evaluate(MOUNT_IFRAME);
 }
 
-const marco = (pg: Page): Frame => pg.frames().filter((x) => x.url().includes("dist/index.html"))[0];
+const frame = (pg: Page): Frame => pg.frames().filter((x) => x.url().includes("dist/index.html"))[0];
 
 async function main(): Promise<void> {
-  const errores: string[] = [];
+  const errors: string[] = [];
   let ok: boolean;
   const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
   try {
@@ -54,14 +54,14 @@ async function main(): Promise<void> {
     await rutasFotos(ctx);
     const pg = await ctx.newPage();
     pg.on("console", (m) => {
-      if (m.type() === "error" || m.type() === "warning") errores.push(m.text());
+      if (m.type() === "error" || m.type() === "warning") errors.push(m.text());
     });
-    pg.on("pageerror", (e) => errores.push(e.message));
-    await montarIframe(pg);
+    pg.on("pageerror", (e) => errors.push(e.message));
+    await mountIframe(pg);
     const fr = pg.frameLocator("#app");
     pg.frame({ url: (u) => u.href.endsWith("dist/index.html") || u.href.includes("dist/index.html") });
     await fr.locator("body.listo").waitFor({ timeout: 15000 });
-    const f = marco(pg);
+    const f = frame(pg);
     console.log("  1. Arranca dentro del iframe (modo local: solo memoria)");
     await f.evaluate(() => {
       location.hash = "#/clientes/nuevo";
@@ -108,8 +108,8 @@ async function main(): Promise<void> {
     ]);
     assert.ok(d.suggestedFilename().startsWith("ejemplo-respaldo-"));
     console.log("  4. Exportar respaldo descarga", d.suggestedFilename());
-    ok = !errores.length;
-    console.log("  5. Errores de consola:", errores.length, errores.slice(0, 3));
+    ok = !errors.length;
+    console.log("  5. Errores de consola:", errors.length, errors.slice(0, 3));
   } finally {
     await nav.close();
   }

@@ -16,30 +16,30 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const APP = path.join(__dirname, "..");
-const identidad = require("../identidad.json");
-const paquete = require("../package.json");
-const versionName = process.env.ROUTERO_VERSION_NAME || paquete.version;
+const identity = require("../identidad.json");
+const pkg = require("../package.json");
+const versionName = process.env.ROUTERO_VERSION_NAME || pkg.version;
 const build = String(parseInt(process.env.ROUTERO_BUILD_NUMBER || "1", 10) || 1);
-const quiere = process.argv.slice(2);
-const todas = !quiere.includes("--android") && !quiere.includes("--ios");
+const wants = process.argv.slice(2);
+const all = !wants.includes("--android") && !wants.includes("--ios");
 
-function leer(rel) {
+function read(rel) {
   return fs.readFileSync(path.join(APP, rel), "utf8");
 }
-function escribir(rel, t) {
+function write(rel, t) {
   fs.writeFileSync(path.join(APP, rel), t);
 }
 function existe(rel) {
   return fs.existsSync(path.join(APP, rel));
 }
-function falla(m) {
+function fails(m) {
   console.error("✗ " + m);
   process.exit(1);
 }
-function antesDe(texto, marca, nuevo, rel) {
-  const i = texto.lastIndexOf(marca);
-  if (i < 0) falla(rel + ": no se encontró " + marca + " (¿cambió la plantilla de Capacitor?)");
-  return texto.slice(0, i) + nuevo + texto.slice(i);
+function antesDe(text, brand, newOne, rel) {
+  const i = text.lastIndexOf(brand);
+  if (i < 0) fails(rel + ": no se encontró " + brand + " (¿cambió la plantilla de Capacitor?)");
+  return text.slice(0, i) + newOne + text.slice(i);
 }
 
 /* ------------------------------ Android ------------------------------ */
@@ -50,9 +50,9 @@ function android() {
     console.log("· android/ no existe: npx cap add android");
     return;
   }
-  let t = leer(man);
-  if (!new RegExp('applicationId "' + identidad.appId.replace(/\./g, "\\.") + '"').test(leer(grd)))
-    falla("android/ se generó con otro appId. Borre android/ y corra de nuevo: npx cap add android");
+  let t = read(man);
+  if (!new RegExp('applicationId "' + identity.appId.replace(/\./g, "\\.") + '"').test(read(grd)))
+    fails("android/ se generó con otro appId. Borre android/ y corra de nuevo: npx cap add android");
 
   if (!t.includes("routero:enlaces")) {
     t = antesDe(
@@ -64,7 +64,7 @@ function android() {
         '                <category android:name="android.intent.category.DEFAULT" />\n' +
         '                <category android:name="android.intent.category.BROWSABLE" />\n' +
         '                <data android:scheme="' +
-        identidad.appId +
+        identity.appId +
         '" />\n' +
         "            </intent-filter>\n\n        ",
       man
@@ -82,10 +82,10 @@ function android() {
       man
     );
     t = t.replace('android:allowBackup="true"', 'android:allowBackup="false"');
-    escribir(man, t);
+    write(man, t);
   }
 
-  let g = leer(grd);
+  let g = read(grd);
   if (!g.includes("routero:firma")) {
     g = g
       .replace(/versionCode \d+/, "versionCode " + build)
@@ -108,15 +108,15 @@ function android() {
       /(release \{\n)(\s+minifyEnabled false)/,
       '$1            if (System.getenv("CM_KEYSTORE_PATH")) { signingConfig signingConfigs.release }\n$2'
     );
-    if (!g.includes("signingConfigs.release")) falla(grd + ": no se pudo agregar la firma de release");
-    escribir(grd, g);
+    if (!g.includes("signingConfigs.release")) fails(grd + ": no se pudo agregar la firma de release");
+    write(grd, g);
   } else {
     g = g
       .replace(/versionCode \d+/, "versionCode " + build)
       .replace(/versionName "[^"]*"/, 'versionName "' + versionName + '"');
-    escribir(grd, g);
+    write(grd, g);
   }
-  console.log("✓ Android listo (appId " + identidad.appId + ", versión " + versionName + " build " + build + ")");
+  console.log("✓ Android listo (appId " + identity.appId + ", versión " + versionName + " build " + build + ")");
 }
 
 /* -------------------------------- iOS -------------------------------- */
@@ -127,10 +127,10 @@ function ios() {
     console.log("· ios/ no existe: npx cap add ios");
     return;
   }
-  let p = leer(plist),
-    x = leer(pbx);
-  if (!x.includes("PRODUCT_BUNDLE_IDENTIFIER = " + identidad.appId + ";"))
-    falla("ios/ se generó con otro appId. Borre ios/ y corra de nuevo: npx cap add ios");
+  let p = read(plist),
+    x = read(pbx);
+  if (!x.includes("PRODUCT_BUNDLE_IDENTIFIER = " + identity.appId + ";"))
+    fails("ios/ se generó con otro appId. Borre ios/ y corra de nuevo: npx cap add ios");
 
   if (!p.includes("routero:enlaces")) {
     p = antesDe(
@@ -138,10 +138,10 @@ function ios() {
       "</dict>\n</plist>",
       "\t<!-- routero:enlaces -->\n" +
         "\t<key>CFBundleURLTypes</key>\n\t<array>\n\t\t<dict>\n\t\t\t<key>CFBundleURLName</key>\n\t\t\t<string>" +
-        identidad.appId +
+        identity.appId +
         "</string>\n" +
         "\t\t\t<key>CFBundleURLSchemes</key>\n\t\t\t<array>\n\t\t\t\t<string>" +
-        identidad.appId +
+        identity.appId +
         "</string>\n\t\t\t</array>\n\t\t</dict>\n\t</array>\n" +
         "\t<key>LSApplicationQueriesSchemes</key>\n\t<array>\n\t\t<string>starpassprnt</string>\n\t</array>\n" +
         "\t<key>NSCameraUsageDescription</key>\n\t<string>Routero uses the camera only when you take a photo of a product or your company logo. / Routero usa la cámara solo cuando usted toma una foto de un producto o del logo de su empresa.</string>\n" +
@@ -149,16 +149,16 @@ function ios() {
         "\t<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>\n",
       plist
     );
-    escribir(plist, p);
+    write(plist, p);
   }
   x = x
     .replace(/MARKETING_VERSION = [^;]+;/g, "MARKETING_VERSION = " + versionName + ";")
     .replace(/CURRENT_PROJECT_VERSION = [^;]+;/g, "CURRENT_PROJECT_VERSION = " + build + ";");
-  escribir(pbx, x);
-  console.log("✓ iOS listo (Bundle ID " + identidad.appId + ", versión " + versionName + " build " + build + ")");
+  write(pbx, x);
+  console.log("✓ iOS listo (Bundle ID " + identity.appId + ", versión " + versionName + " build " + build + ")");
 }
 
-if (!/^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*)+$/.test(identidad.appId))
-  falla("identidad.json: appId no válido (" + identidad.appId + ")");
-if (todas || quiere.includes("--android")) android();
-if (todas || quiere.includes("--ios")) ios();
+if (!/^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*)+$/.test(identity.appId))
+  fails("identidad.json: appId no válido (" + identity.appId + ")");
+if (all || wants.includes("--android")) android();
+if (all || wants.includes("--ios")) ios();

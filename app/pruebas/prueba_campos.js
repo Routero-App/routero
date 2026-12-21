@@ -8,12 +8,12 @@
 var fs = require("fs"),
   path = require("path"),
   vm = require("vm");
-var RAIZ = path.join(__dirname, "..");
-var cola = [],
+var ROOT = path.join(__dirname, "..");
+var queue = [],
   ok = 0,
-  mal = 0;
+  bad = 0;
 function prueba(n, f) {
-  cola.push([n, f]);
+  queue.push([n, f]);
 }
 function igual(a, b, m) {
   if (JSON.stringify(a) !== JSON.stringify(b))
@@ -21,8 +21,8 @@ function igual(a, b, m) {
 }
 
 /** "Navegador" mínimo: LP.pers + LP.permisos + LP.campos reales, con la configuración y los registros en memoria. */
-function cargar(campos, rol, idioma) {
-  var cfg = { personalizacion: campos ? { v: 1, campos: campos } : undefined };
+function load(fields, role, language) {
+  var cfg = { personalizacion: fields ? { v: 1, campos: fields } : undefined };
   var ctx = {
     console: console,
     localStorage: {
@@ -41,7 +41,7 @@ function cargar(campos, rol, idioma) {
   };
   ctx.window = ctx;
   vm.createContext(ctx);
-  require("./ayuda_i18n").preparar(ctx, idioma);
+  require("./ayuda_i18n").preparar(ctx, language);
   ctx.LP = {
     datos: {
       config: function () {
@@ -66,10 +66,10 @@ function cargar(campos, rol, idioma) {
     "public/js/06-permisos.js",
     "public/js/28-campos.js",
   ].forEach(function (f) {
-    vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f });
+    vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx, { filename: f });
   });
   ctx.LP.pers.refrescar();
-  if (rol) ctx.LP.permisos.poner({ rol: rol, empresaId: "e", usuarioId: "u", nombre: "N" });
+  if (role) ctx.LP.permisos.poner({ rol: role, empresaId: "e", usuarioId: "u", nombre: "N" });
   ctx.cfg = function () {
     return cfg;
   };
@@ -84,18 +84,18 @@ function ord(o) {
     });
   return r;
 }
-function campo(id, etiqueta, tipo, o) {
-  return Object.assign({ id: id, etiqueta: etiqueta, tipo: tipo, requerido: false, activo: true }, o || {});
+function field(id, label, type, o) {
+  return Object.assign({ id: id, etiqueta: label, tipo: type, requerido: false, activo: true }, o || {});
 }
 var CLIENTES = [
-  campo("fabcd1", "Birthday", "texto"),
-  campo("fabcd2", "Credit limit", "numero", { requerido: true }),
-  campo("fabcd3", "Tax exempt", "sino"),
-  campo("fabcd4", "Old code", "texto", { activo: false }),
+  field("fabcd1", "Birthday", "texto"),
+  field("fabcd2", "Credit limit", "numero", { requerido: true }),
+  field("fabcd3", "Tax exempt", "sino"),
+  field("fabcd4", "Old code", "texto", { activo: false }),
 ];
 
 /** Un contenedor de formulario falso: los controles se buscan por id (#cpv-<entidad>-<id>) y guardan lo que "escribió" la persona. */
-function formulario(ctx, ent, valores, deshabilitados) {
+function formulario(ctx, ent, values, disabled) {
   var inputs = {},
     cont = {
       classList: { add: function () {}, remove: function () {} },
@@ -104,11 +104,11 @@ function formulario(ctx, ent, valores, deshabilitados) {
       },
       appendChild: function () {},
     };
-  var marcados = [];
-  Object.keys(valores).forEach(function (id) {
+  var marked = [];
+  Object.keys(values).forEach(function (id) {
     inputs["#cpv-" + ent + "-" + id] = {
-      value: valores[id],
-      disabled: !!(deshabilitados && deshabilitados[id]),
+      value: values[id],
+      disabled: !!(disabled && disabled[id]),
       closest: function () {
         return cont;
       },
@@ -116,12 +116,12 @@ function formulario(ctx, ent, valores, deshabilitados) {
       setAttribute: function () {},
       removeAttribute: function () {},
       focus: function () {
-        marcados.push(id);
+        marked.push(id);
       },
     };
   });
   return {
-    marcados: marcados,
+    marcados: marked,
     querySelector: function (sel) {
       return sel.indexOf("[data-campos=") === 0 ? cont : inputs[sel] || null;
     },
@@ -134,7 +134,7 @@ function formulario(ctx, ent, valores, deshabilitados) {
 prueba(
   "Una empresa nueva no trae campos: listas vacías, formulario vacío, ninguna columna de CSV y lo de fábrica no cambia",
   function () {
-    var C = cargar(undefined, "dueno");
+    var C = load(undefined, "dueno");
     igual(C.LP.campos.lista("clientes"), []);
     igual(C.LP.campos.lista("productos"), []);
     igual(C.LP.campos.formHtml("clientes", {}), "");
@@ -149,7 +149,7 @@ prueba(
       "sin campos no se manda la clave (el servidor de antes sigue aceptando lo mismo)"
     );
     igual(
-      C.LP.pers.esDeFabrica({ campos: { clientes: [campo("fabcd1", "X", "texto")] } }),
+      C.LP.pers.esDeFabrica({ campos: { clientes: [field("fabcd1", "X", "texto")] } }),
       false,
       "una empresa con campos ya personalizó algo"
     );
@@ -159,23 +159,23 @@ prueba(
 prueba(
   "normalizar: ids únicos y válidos, tipo conocido, etiqueta limpia (≤40, sin < >), máximo 20, el orden se conserva y lo dañado se descarta",
   function () {
-    var L = cargar(undefined).LP.pers,
-      largos = [];
-    for (var i = 0; i < 25; i++) largos.push(campo("f" + (1000 + i), "Campo " + i, "texto"));
+    var L = load(undefined).LP.pers,
+      longOnes = [];
+    for (var i = 0; i < 25; i++) longOnes.push(field("f" + (1000 + i), "Campo " + i, "texto"));
     var n = L.normalizar({
       campos: {
         clientes: [
-          campo("fbbbb", "  B   <b>x</b> ", "texto"),
-          campo("faaaa", "A", "numero", { requerido: true, activo: false }),
-          campo("fbbbb", "Repetido", "texto"),
-          campo("Fmal", "Mayúscula", "texto"),
-          campo("fcccc", "", "texto"),
-          campo("fdddd", "Tipo raro", "fecha"),
+          field("fbbbb", "  B   <b>x</b> ", "texto"),
+          field("faaaa", "A", "numero", { requerido: true, activo: false }),
+          field("fbbbb", "Repetido", "texto"),
+          field("Fmal", "Mayúscula", "texto"),
+          field("fcccc", "", "texto"),
+          field("fdddd", "Tipo raro", "fecha"),
           null,
           "x",
-          campo("feeee", new Array(80).join("z"), "sino"),
+          field("feeee", new Array(80).join("z"), "sino"),
         ],
-        productos: largos,
+        productos: longOnes,
       },
     });
     igual(
@@ -190,10 +190,10 @@ prueba(
     igual(n.campos.clientes[2].etiqueta.length, 40);
     igual(n.campos.productos.length, 20, "tope de 20 por lista");
     igual(L.normalizar({ campos: "x" }).campos, { clientes: [], productos: [] });
-    var f = L.fusionar({ campos: { clientes: [campo("fabcd1", "Uno", "texto")] } }, { aspecto: { tema: "oscuro" } });
+    var f = L.fusionar({ campos: { clientes: [field("fabcd1", "Uno", "texto")] } }, { aspecto: { tema: "oscuro" } });
     igual(f.campos.clientes.length, 1, "fusionar otra cosa conserva los campos");
     igual(
-      L.paraServidor({ campos: { clientes: [campo("fabcd1", "Uno", "texto")] } }).campos.clientes[0].id,
+      L.paraServidor({ campos: { clientes: [field("fabcd1", "Uno", "texto")] } }).campos.clientes[0].id,
       "fabcd1",
       "con campos sí se mandan"
     );
@@ -203,7 +203,7 @@ prueba(
 prueba(
   "Solo los campos activos se muestran, en el orden de la lista; renombrar no pierde valores (se guardan por id)",
   function () {
-    var C = cargar({ clientes: CLIENTES }, "dueno"),
+    var C = load({ clientes: CLIENTES }, "dueno"),
       K = C.LP.campos;
     igual(
       K.lista("clientes").map(function (c) {
@@ -221,10 +221,10 @@ prueba(
       "<dt>Birthday</dt><dd>May 3</dd><dt>Credit limit</dt><dd>1500</dd><dt>Tax exempt</dt><dd>No</dd>"
     );
     igual(K.datosHtml("clientes", { fabcd1: "", fabcd4: "viejo" }), "", "vacíos y desactivados no se ven");
-    var C2 = cargar({ clientes: [campo("fabcd1", "Date of birth", "texto"), CLIENTES[1], CLIENTES[2]] });
+    var C2 = load({ clientes: [field("fabcd1", "Date of birth", "texto"), CLIENTES[1], CLIENTES[2]] });
     igual(C2.LP.campos.celdas("clientes", vals)[0], "May 3", "mismo id, otra etiqueta, mismo valor");
     igual(C2.LP.campos.columnas("clientes")[0], "Date of birth", "el encabezado del CSV es la etiqueta");
-    var esc = cargar({ clientes: [campo("fabcd1", "<b>x</b>", "texto")] }).LP.campos.datosHtml("clientes", {
+    var esc = load({ clientes: [field("fabcd1", "<b>x</b>", "texto")] }).LP.campos.datosHtml("clientes", {
       fabcd1: "<i>y</i>",
     });
     igual(esc.indexOf("<i>"), -1, "el valor se escapa");
@@ -235,7 +235,7 @@ prueba(
 prueba(
   "Formulario: una entrada por campo activo, etiqueta atada al control (for/id), obligatorio marcado, valores precargados",
   function () {
-    var K = cargar({ clientes: CLIENTES }).LP.campos,
+    var K = load({ clientes: CLIENTES }).LP.campos,
       h = K.formHtml("clientes", { fabcd1: "May 3", fabcd2: 10, fabcd3: true });
     igual((h.match(/<label for="cpv-clientes-f[a-z0-9]+"/g) || []).length, 3, "tres etiquetas");
     ["fabcd1", "fabcd2", "fabcd3"].forEach(function (id) {
@@ -262,17 +262,17 @@ prueba(
 prueba(
   "leer: obligatorio, número y sí/no se validan; opcional vacío se quita; lo de campos desactivados se conserva; el primer error enfoca su campo",
   function () {
-    var C = cargar({ clientes: CLIENTES }),
+    var C = load({ clientes: CLIENTES }),
       K = C.LP.campos,
-      previos = { fabcd4: "viejo", fabcd1: "antes" };
+      previous = { fabcd4: "viejo", fabcd1: "antes" };
     var f = formulario(C, "clientes", { fabcd1: "  May 3 ", fabcd2: "1,250.5", fabcd3: "1" });
-    var r = K.leer(f, "clientes", previos);
+    var r = K.leer(f, "clientes", previous);
     igual(
       JSON.stringify(r.valores, Object.keys(r.valores).sort()),
       JSON.stringify({ fabcd1: "May 3", fabcd2: 1250.5, fabcd3: true, fabcd4: "viejo" })
     );
-    igual(previos.fabcd1, "antes", "no altera los valores de entrada");
-    r = K.leer(formulario(C, "clientes", { fabcd1: "", fabcd2: "12,5", fabcd3: "0" }), "clientes", previos);
+    igual(previous.fabcd1, "antes", "no altera los valores de entrada");
+    r = K.leer(formulario(C, "clientes", { fabcd1: "", fabcd2: "12,5", fabcd3: "0" }), "clientes", previous);
     igual(
       ord(r.valores),
       { fabcd2: 12.5, fabcd3: false, fabcd4: "viejo" },
@@ -323,8 +323,8 @@ prueba(
 prueba(
   'leerNumero: "1,234" depende del idioma (inglés → 1234, español → 1.234); lo inequívoco vale igual en los dos',
   function () {
-    var en = cargar(undefined, null, "en").LP.campos.leerNumero,
-      es = cargar(undefined, null, "es").LP.campos.leerNumero;
+    var en = load(undefined, null, "en").LP.campos.leerNumero,
+      es = load(undefined, null, "es").LP.campos.leerNumero;
     igual(en("1,234"), 1234);
     igual(es("1,234"), 1.234);
     igual(en("-1,234"), -1234);
@@ -349,7 +349,7 @@ prueba(
 prueba(
   "Idioma: etiquetas del formulario y mensajes salen en inglés cuando el idioma es inglés (sin español)",
   function () {
-    var C = cargar({ clientes: CLIENTES }, null, "en"),
+    var C = load({ clientes: CLIENTES }, null, "en"),
       K = C.LP.campos;
     var r = K.leer(formulario(C, "clientes", { fabcd2: "" }), "clientes", {});
     igual(r.error.mensaje, "Credit limit is required.");
@@ -364,7 +364,7 @@ prueba(
 prueba(
   "Importación: los campos se mapean por el encabezado (etiqueta), el número y el sí/no se interpretan en ambos idiomas y un valor malo marca la fila",
   function () {
-    var K = cargar({ clientes: CLIENTES, productos: [campo("fprod1", "Shelf life", "numero")] }).LP.campos;
+    var K = load({ clientes: CLIENTES, productos: [field("fprod1", "Shelf life", "numero")] }).LP.campos;
     igual(K.camposImportar("clientes"), [
       { k: "cp:fabcd1", t: "Birthday" },
       { k: "cp:fabcd2", t: "Credit limit" },
@@ -386,7 +386,7 @@ prueba(
     );
     igual(K.desdeTexto("productos", { "cp:fprod1": "30" }).valores, { fprod1: 30 });
     // el importador usa estas funciones y deja el mapeo genérico intacto
-    var imp = fs.readFileSync(path.join(RAIZ, "public/js/29-importar.js"), "utf8");
+    var imp = fs.readFileSync(path.join(ROOT, "public/js/29-importar.js"), "utf8");
     igual(
       /camposImportar\("clientes"\)/.test(imp) &&
         /camposImportar\("productos"\)/.test(imp) &&
@@ -399,24 +399,24 @@ prueba(
 prueba(
   "Permisos: la configuración de campos es de quien configura la empresa; el valor lo editan clientes:editar / catalogo:editar (el despacho no edita el catálogo)",
   function () {
-    var por = {};
-    ["dueno", "despacho", "vendedor", "chofer"].forEach(function (rol) {
-      var P = cargar(undefined, rol).LP.permisos;
-      por[rol] = [
+    var by = {};
+    ["dueno", "despacho", "vendedor", "chofer"].forEach(function (role) {
+      var P = load(undefined, role).LP.permisos;
+      by[role] = [
         P.puede("config:campos"),
         P.puede("config:empresa"),
         P.puede("clientes:editar"),
         P.puede("catalogo:editar"),
         P.puedeRuta({ nombre: "config", args: ["campos"] }),
       ];
-      igual(por[rol][0], por[rol][1], rol + ": config:campos sigue a config:empresa");
+      igual(by[role][0], by[role][1], role + ": config:campos sigue a config:empresa");
     });
-    igual(por.dueno, [true, true, true, true, true]);
-    igual(por.despacho[3], false, "el despacho no edita el catálogo");
-    igual(por.vendedor, [false, false, true, false, false]);
-    igual(por.chofer[0] || por.chofer[2] || por.chofer[3], false);
+    igual(by.dueno, [true, true, true, true, true]);
+    igual(by.despacho[3], false, "el despacho no edita el catálogo");
+    igual(by.vendedor, [false, false, true, false, false]);
+    igual(by.chofer[0] || by.chofer[2] || by.chofer[3], false);
     igual(
-      cargar(undefined, null).LP.permisos.puede("config:campos"),
+      load(undefined, null).LP.permisos.puede("config:campos"),
       true,
       "sin inicio de sesión (modo de siempre) se puede todo"
     );
@@ -433,11 +433,11 @@ prueba(
         return null;
       },
     };
-    var V = cargar(undefined, "vendedor");
+    var V = load(undefined, "vendedor");
     V.LP.campos.pintar(el);
     igual(/Only the person who configures|Solo quien configura/.test(el.innerHTML), true);
     igual(el.innerHTML.indexOf("campos-guardar"), -1, "sin botón de guardar");
-    var D = cargar(undefined, "dueno"),
+    var D = load(undefined, "dueno"),
       el2 = {
         innerHTML: "",
         addEventListener: function () {},
@@ -459,17 +459,17 @@ prueba(
 prueba(
   "Editor con despacho (config:empresa sin catalogo:editar): el grupo de productos es de solo lectura con su aviso; el de clientes se edita; guardar no toca la lista de productos guardada",
   function () {
-    var PROD = [campo("fprod1", "Shelf life", "numero"), { id: "fprod2", etiqueta: "Legacy", tipo: "texto" }]; // el segundo, sin requerido/activo: se conserva TAL CUAL
-    function montar(rol) {
-      var C = cargar(
-          { clientes: [campo("fabcd1", "Birthday", "texto")], productos: JSON.parse(JSON.stringify(PROD)) },
-          rol
+    var PROD = [field("fprod1", "Shelf life", "numero"), { id: "fprod2", etiqueta: "Legacy", tipo: "texto" }]; // el segundo, sin requerido/activo: se conserva TAL CUAL
+    function mount(role) {
+      var C = load(
+          { clientes: [field("fabcd1", "Birthday", "texto")], productos: JSON.parse(JSON.stringify(PROD)) },
+          role
         ),
-        oyentes = [];
+        listeners = [];
       var el = {
         innerHTML: "",
         addEventListener: function (t, f) {
-          oyentes.push([t, f]);
+          listeners.push([t, f]);
         },
         querySelector: function () {
           return null;
@@ -477,24 +477,24 @@ prueba(
       };
       C.LP.campos.pintar(el);
       C.el = el;
-      C.disparar = function (tipo, ev) {
-        oyentes.forEach(function (o) {
-          if (o[0] === tipo) o[1](ev);
+      C.disparar = function (type, ev) {
+        listeners.forEach(function (o) {
+          if (o[0] === type) o[1](ev);
         });
       };
       return C;
     }
-    var D = montar("despacho"),
+    var D = mount("despacho"),
       html = D.el.innerHTML,
-      grupos = html.split('data-grupo="productos"');
+      groups = html.split('data-grupo="productos"');
     igual(
       D.LP.permisos.puede("config:empresa") && !D.LP.permisos.puede("catalogo:editar"),
       true,
       "despacho: config:empresa sin catalogo:editar"
     );
-    igual(grupos.length, 2, "hay grupo de productos");
-    var prod = grupos[1].split("</fieldset>")[0],
-      cli = grupos[0].split('data-grupo="clientes"')[1];
+    igual(groups.length, 2, "hay grupo de productos");
+    var prod = groups[1].split("</fieldset>")[0],
+      cli = groups[0].split('data-grupo="clientes"')[1];
     igual(/data-solo-lectura="1"/.test(html), true);
     igual(prod.indexOf('role="note"') > 0, true, "con su aviso");
     igual(/permission to edit the catalog|permiso para editar el cat/.test(prod), true);
@@ -510,7 +510,7 @@ prueba(
       "agregar deshabilitado"
     );
     // el dueño: nada deshabilitado ni aviso
-    var O = montar("dueno");
+    var O = mount("dueno");
     igual(/data-solo-lectura|campos-guardar"[^>]*disabled/.test(O.el.innerHTML), false);
     igual(
       /<(input|select|button)\b(?![^>]*\bdisabled)[^>]*>/.test(
@@ -529,7 +529,7 @@ prueba(
           return "clientes";
         },
       };
-    var antes = D.cfg().personalizacion.campos.clientes.length;
+    var before = D.cfg().personalizacion.campos.clientes.length;
     D.disparar("click", {
       target: {
         closest: function (s) {
@@ -547,11 +547,11 @@ prueba(
         },
       },
     });
-    var nuevo = D.el.innerHTML.match(/cpe-clientes-(f[a-z0-9]{8})-name/);
-    igual(!!nuevo, true, "se dibujó la fila nueva");
-    var fila = {
+    var newOne = D.el.innerHTML.match(/cpe-clientes-(f[a-z0-9]{8})-name/);
+    igual(!!newOne, true, "se dibujó la fila nueva");
+    var row = {
       getAttribute: function () {
-        return nuevo[1];
+        return newOne[1];
       },
     };
     D.disparar("input", {
@@ -561,7 +561,7 @@ prueba(
           return "etiqueta";
         },
         closest: function (s) {
-          return s === "li.campo-fila" ? fila : s === "[data-grupo]" ? g : null;
+          return s === "li.campo-fila" ? row : s === "[data-grupo]" ? g : null;
         },
       },
     });
@@ -573,11 +573,11 @@ prueba(
       },
     });
     var c = D.cfg().personalizacion.campos;
-    igual(c.clientes.length, antes + 1);
+    igual(c.clientes.length, before + 1);
     igual(c.clientes[c.clientes.length - 1].etiqueta, "Nickname");
     igual(c.productos, PROD, "la lista de productos guardada no cambió (ni normalizada)");
     // un intento de cambiar productos por el borrador tampoco prospera: lo guardado manda
-    var D2 = montar("despacho"),
+    var D2 = mount("despacho"),
       g2 = {
         getAttribute: function () {
           return "productos";
@@ -609,7 +609,7 @@ prueba(
     });
     igual(D2.cfg().personalizacion.campos.productos, PROD);
     // sin campos de productos guardados, queda la lista vacía
-    var D3 = cargar({ clientes: [campo("fabcd1", "Birthday", "texto")] }, "despacho"),
+    var D3 = load({ clientes: [field("fabcd1", "Birthday", "texto")] }, "despacho"),
       op3 = [],
       el3 = {
         innerHTML: "",
@@ -635,24 +635,24 @@ prueba(
   }
 );
 
-(function siguiente(i) {
-  if (i >= cola.length) {
-    console.log("\n" + ok + " ✓   " + mal + " ✗");
-    process.exit(mal ? 1 : 0);
+(function next(i) {
+  if (i >= queue.length) {
+    console.log("\n" + ok + " ✓   " + bad + " ✗");
+    process.exit(bad ? 1 : 0);
   }
   Promise.resolve()
-    .then(cola[i][1])
+    .then(queue[i][1])
     .then(
       function () {
         ok++;
-        console.log("✓ " + cola[i][0]);
+        console.log("✓ " + queue[i][0]);
       },
       function (e) {
-        mal++;
-        console.log("✗ " + cola[i][0] + "\n    → " + (e && e.message));
+        bad++;
+        console.log("✗ " + queue[i][0] + "\n    → " + (e && e.message));
       }
     )
     .then(function () {
-      siguiente(i + 1);
+      next(i + 1);
     });
 })(0);

@@ -25,145 +25,145 @@ var LP = (window.LP = window.LP || {});
 
 LP.prefs = (function () {
   "use strict";
-  var PREFIJO = "routero:";
+  var PREFIX = "routero:";
   var ANON = "anon";
-  var REGLA_CLAVE = /^[A-Za-z0-9_-]{1,60}$/;
-  var usuarioId = null,
+  var KEY_RULE = /^[A-Za-z0-9_-]{1,60}$/;
+  var userId = null,
     sb = null,
-    memoria = null,
-    oyentes = [];
+    memory = null,
+    listeners = [];
 
-  function claveValida(clave) {
-    return typeof clave === "string" && REGLA_CLAVE.test(clave);
+  function validKey(key) {
+    return typeof key === "string" && KEY_RULE.test(key);
   }
 
   /** FNV-1a de 32 bits en hexadecimal: identifica a la persona en las claves de sessionStorage sin exponer su id. */
-  function hash(texto) {
+  function hash(text) {
     var h = 0x811c9dc5,
-      t = String(texto || "");
+      t = String(text || "");
     for (var i = 0; i < t.length; i++) {
       h ^= t.charCodeAt(i);
       h = Math.imul(h, 0x01000193) >>> 0;
     }
     return ("0000000" + h.toString(16)).slice(-8);
   }
-  function almacen() {
+  function store() {
     try {
       return typeof sessionStorage !== "undefined" ? sessionStorage : null;
     } catch (e) {
       return null;
     }
   }
-  function claveDe(uid, clave) {
-    return PREFIJO + (uid ? hash(uid) : ANON) + ":" + clave;
+  function keyOf(uid, key) {
+    return PREFIX + (uid ? hash(uid) : ANON) + ":" + key;
   }
   /** Acceso a sessionStorage de una persona (o anon). Los valores se guardan como JSON. */
-  function sesion(uid) {
+  function session(uid) {
     return {
-      leer: function (clave) {
-        var s = almacen();
+      leer: function (key) {
+        var s = store();
         if (!s) return undefined;
         try {
-          var t = s.getItem(claveDe(uid, clave));
+          var t = s.getItem(keyOf(uid, key));
           return t === null ? undefined : JSON.parse(t);
         } catch (e) {
           return undefined;
         }
       },
-      guardar: function (clave, valor) {
-        var s = almacen();
+      guardar: function (key, value) {
+        var s = store();
         if (!s) return false;
         try {
-          if (valor === undefined) s.removeItem(claveDe(uid, clave));
-          else s.setItem(claveDe(uid, clave), JSON.stringify(valor));
+          if (value === undefined) s.removeItem(keyOf(uid, key));
+          else s.setItem(keyOf(uid, key), JSON.stringify(value));
           return true;
         } catch (e) {
           return false;
         }
       },
-      quitar: function (clave) {
-        return this.guardar(clave, undefined);
+      quitar: function (key) {
+        return this.guardar(key, undefined);
       },
     };
   }
 
-  function avisar(clave, valor) {
-    oyentes.forEach(function (fn) {
+  function notify(key, value) {
+    listeners.forEach(function (fn) {
       try {
-        fn(clave, valor);
+        fn(key, value);
       } catch (e) {
         if (window.console) console.warn(e);
       }
     });
   }
-  function objeto(v) {
+  function obj(v) {
     return v && typeof v === "object" && !Array.isArray(v) ? v : {};
   }
   /** Lo que la persona guardó se aplica donde corresponde. */
-  function aplicar(p) {
+  function apply(p) {
     if (LP.i18n && typeof p.idioma === "string" && p.idioma !== LP.i18n.idioma())
       LP.i18n.cambiar(p.idioma, { sinGuardar: true });
-    if (LP.a11y && LP.a11y.cambiarUsuario) LP.a11y.cambiarUsuario(usuarioId, p.a11y);
+    if (LP.a11y && LP.a11y.cambiarUsuario) LP.a11y.cambiarUsuario(userId, p.a11y);
   }
 
   /** Al elegir empresa: las preferencias de esta persona desde el servidor. Sin red, falla (la app no entra sin servidor). */
-  async function cargar(cliente, uid) {
-    var r = await cliente.rpc("routero_mis_preferencias");
+  async function load(customer, uid) {
+    var r = await customer.rpc("routero_mis_preferencias");
     if (r.error) throw r.error;
-    sb = cliente;
-    usuarioId = uid;
-    memoria = objeto(r.data);
-    aplicar(memoria);
-    avisar(null, memoria);
-    return memoria;
+    sb = customer;
+    userId = uid;
+    memory = obj(r.data);
+    apply(memory);
+    notify(null, memory);
+    return memory;
   }
-  function descargar() {
-    usuarioId = null;
+  function download() {
+    userId = null;
     sb = null;
-    memoria = null;
+    memory = null;
     if (LP.a11y && LP.a11y.cambiarUsuario) LP.a11y.cambiarUsuario(null);
   }
-  function leer(clave) {
-    if (memoria) return memoria[clave];
-    return sesion(null).leer(clave);
+  function read(key) {
+    if (memory) return memory[key];
+    return session(null).leer(key);
   }
-  async function guardar(clave, valor) {
-    if (!claveValida(clave)) {
-      var errClave = new Error("invalid preference key");
-      errClave.code = "22023";
-      throw errClave;
+  async function save(key, value) {
+    if (!validKey(key)) {
+      var errKey = new Error("invalid preference key");
+      errKey.code = "22023";
+      throw errKey;
     }
-    if (!memoria) {
-      sesion(null).guardar(clave, valor);
-      avisar(clave, valor);
+    if (!memory) {
+      session(null).guardar(key, value);
+      notify(key, value);
       return;
     }
-    memoria[clave] = valor;
-    avisar(clave, valor);
+    memory[key] = value;
+    notify(key, value);
     var r = await sb.rpc("routero_guardar_preferencia", {
-      p_clave: clave,
-      p_valor: valor === undefined ? null : valor,
+      p_clave: key,
+      p_valor: value === undefined ? null : value,
     });
     if (r.error) {
       if (LP.ui && LP.ui.avisoServidor) LP.ui.avisoServidor(r.error);
       throw r.error;
     }
-    memoria = objeto(r.data);
+    memory = obj(r.data);
   }
 
   return {
     hash: hash,
-    claveValida: claveValida,
-    sesion: sesion,
-    cargar: cargar,
-    descargar: descargar,
-    leer: leer,
-    guardar: guardar,
+    claveValida: validKey,
+    sesion: session,
+    cargar: load,
+    descargar: download,
+    leer: read,
+    guardar: save,
     usuario: function () {
-      return usuarioId;
+      return userId;
     },
     alCambiar: function (fn) {
-      oyentes.push(fn);
+      listeners.push(fn);
     },
   };
 })();

@@ -18,9 +18,9 @@ var cp = require("node:child_process"),
   os = require("node:os"),
   path = require("node:path"),
   assert = require("node:assert/strict");
-var RAIZ = path.join(__dirname, "..", ".."),
+var ROOT = path.join(__dirname, "..", ".."),
   BD = "lp_resumen_" + process.pid,
-  RUNNER = path.join(RAIZ, "herramientas", "resumen-pruebas.js");
+  RUNNER = path.join(ROOT, "herramientas", "resumen-pruebas.js");
 
 function baseUrl(db) {
   return PGURL.replace(/\/$/, "") + "/" + db;
@@ -33,16 +33,16 @@ function psql(url, sql) {
   if (r.status !== 0) throw new Error("psql: " + r.stderr.trim());
   return r.stdout.trim();
 }
-function correr(args, env) {
+function run(args, env) {
   return cp.spawnSync(process.execPath, [RUNNER].concat(args), {
     encoding: "utf8",
     env: Object.assign({}, process.env, { ROUTERO_RESUMEN_PGURL: "" }, env || {}),
   });
 }
-var pasos = 0;
+var steps = 0;
 function ok(cond, msg) {
   assert.ok(cond, msg);
-  pasos++;
+  steps++;
   console.log("✓ " + msg);
 }
 
@@ -54,22 +54,22 @@ var U = {
   d: "a5000000-0000-4000-8000-00000000000d",
 };
 
-function preparar() {
+function prepare() {
   var admin = baseUrl("postgres");
   psql(admin, "drop database if exists " + BD + ";\ncreate database " + BD + ";\n");
   ["anon", "authenticated", "service_role"].forEach(function (r) {
     psql(admin, "do $$ begin create role " + r + "; exception when duplicate_object then null; end $$;");
   });
   var boot = fs
-    .readFileSync(path.join(RAIZ, "supabase/pruebas/boot.sql"), "utf8")
+    .readFileSync(path.join(ROOT, "supabase/pruebas/boot.sql"), "utf8")
     .split("\n")
     .filter(function (l) {
       return !/^create role/.test(l);
     })
     .join("\n");
   psql(baseUrl(BD), boot);
-  psql(baseUrl(BD), fs.readFileSync(path.join(RAIZ, "supabase/pruebas/storage_boot.sql"), "utf8"));
-  var dirMig = path.join(RAIZ, "supabase/migrations");
+  psql(baseUrl(BD), fs.readFileSync(path.join(ROOT, "supabase/pruebas/storage_boot.sql"), "utf8"));
+  var dirMig = path.join(ROOT, "supabase/migrations");
   fs.readdirSync(dirMig)
     .filter(function (n) {
       return /\.sql$/.test(n);
@@ -78,14 +78,14 @@ function preparar() {
     .forEach(function (m) {
       psql(baseUrl(BD), fs.readFileSync(path.join(dirMig, m), "utf8"));
     });
-  function crear(usuario, nombre) {
+  function create(user, name) {
     return psql(
       baseUrl(BD),
       "select set_config('request.jwt.claim.sub','" +
-        usuario +
+        user +
         "',false);\n" +
         "select (routero_private.crear_empresa('" +
-        nombre +
+        name +
         "')->>'empresa_id');"
     )
       .split("\n")
@@ -114,10 +114,10 @@ function preparar() {
       "');"
   );
   var E = {
-    op: crear(U.op, "Operator Sandbox"),
-    a: crear(U.a, "Alpha Supply"),
-    b: crear(U.b, "Beta Foods"),
-    d: crear(U.d, "Delta Drinks"),
+    op: create(U.op, "Operator Sandbox"),
+    a: create(U.a, "Alpha Supply"),
+    b: create(U.b, "Beta Foods"),
+    d: create(U.d, "Delta Drinks"),
   };
   Object.keys(E).forEach(function (k) {
     assert.match(E[k], /^[0-9a-f-]{36}$/, "company " + k + " was created (got " + E[k] + ")");
@@ -150,11 +150,11 @@ function preparar() {
 }
 
 try {
-  preparar();
+  prepare();
   var url = baseUrl(BD);
 
   // 1. totals and rows
-  var r = correr(["--json"], { ROUTERO_RESUMEN_PGURL: url });
+  var r = run(["--json"], { ROUTERO_RESUMEN_PGURL: url });
   assert.equal(r.status, 0, "runner failed: " + r.stderr);
   var s = JSON.parse(r.stdout);
   assert.deepEqual(
@@ -179,13 +179,10 @@ try {
     true,
     "totals: accounts, new this week, no company, trial / ending / denied / paying / expired, with a sale (operator left out)"
   );
-  var nombres = s.empresas.map(function (e) {
+  var names = s.empresas.map(function (e) {
     return e.nombre;
   });
-  ok(
-    nombres.length === 4 && nombres.indexOf("Operator Sandbox") >= 0,
-    "all 4 companies listed, the operator's one too"
-  );
+  ok(names.length === 4 && names.indexOf("Operator Sandbox") >= 0, "all 4 companies listed, the operator's one too");
   var op = s.empresas.filter(function (e) {
     return e.nombre === "Operator Sandbox";
   })[0];
@@ -216,7 +213,7 @@ try {
   );
 
   // 2. the text report
-  var t = correr([], { ROUTERO_RESUMEN_PGURL: url });
+  var t = run([], { ROUTERO_RESUMEN_PGURL: url });
   ok(
     t.status === 0 &&
       /trial ends in the next 7 days\s+1/.test(t.stdout) &&
@@ -227,11 +224,11 @@ try {
   );
 
   // 3. same answer twice, and nothing written
-  var antes = psql(
+  var before = psql(
     url,
     "select md5((select string_agg(e::text, ',' order by e.id) from public.empresas e) || (select string_agg(s::text, ',' order by s.empresa_id) from routero_private.suscripciones s) || (select count(*) from auth.users));"
   );
-  var r2 = correr(["--json"], { ROUTERO_RESUMEN_PGURL: url });
+  var r2 = run(["--json"], { ROUTERO_RESUMEN_PGURL: url });
   var s2 = JSON.parse(r2.stdout);
   ok(
     JSON.stringify(s2.totales) === JSON.stringify(s.totales) && s2.empresas.length === s.empresas.length,
@@ -241,7 +238,7 @@ try {
     psql(
       url,
       "select md5((select string_agg(e::text, ',' order by e.id) from public.empresas e) || (select string_agg(s::text, ',' order by s.empresa_id) from routero_private.suscripciones s) || (select count(*) from auth.users));"
-    ) === antes,
+    ) === before,
     "running it writes nothing"
   );
 
@@ -264,7 +261,7 @@ try {
   var tmp = fs.mkdtempSync(path.join(os.tmpdir(), "resumen-"));
   var f = path.join(tmp, "mcp.json");
   fs.writeFileSync(f, JSON.stringify([{ resumen: s }]));
-  var e = correr(["--entrada", f]);
+  var e = run(["--entrada", f]);
   ok(
     e.status === 0 &&
       e.stdout === t.stdout.replace(/— .* UTC/, "— " + String(s.generado).slice(0, 16).replace("T", " ") + " UTC"),
@@ -272,22 +269,22 @@ try {
   );
 
   // 6. fails loudly
-  var sin = correr([]);
+  var sin = run([]);
   ok(
     sin.status === 1 && /ROUTERO_RESUMEN_PGURL is not set/.test(sin.stderr),
     "no URL and no --entrada: exit 1 and says what is missing"
   );
-  var prod = correr([], { ROUTERO_RESUMEN_PGURL: "postgres://x@db.nmecjumlqrandgsraisx.supabase.co:5432/postgres" });
+  var prod = run([], { ROUTERO_RESUMEN_PGURL: "postgres://x@db.nmecjumlqrandgsraisx.supabase.co:5432/postgres" });
   ok(
     prod.status === 1 && /--produccion/.test(prod.stderr),
     "production URL without --produccion is refused before connecting"
   );
-  var mala = correr([], { ROUTERO_RESUMEN_PGURL: baseUrl("no_existe_" + process.pid) });
-  ok(mala.status === 1 && /psql failed/.test(mala.stderr), "a database that does not exist: exit 1 with psql's error");
+  var bad = run([], { ROUTERO_RESUMEN_PGURL: baseUrl("no_existe_" + process.pid) });
+  ok(bad.status === 1 && /psql failed/.test(bad.stderr), "a database that does not exist: exit 1 with psql's error");
   var roto = JSON.parse(JSON.stringify(s));
   delete roto.totales.pagando;
   fs.writeFileSync(f, JSON.stringify(roto));
-  var rr = correr(["--entrada", f]);
+  var rr = run(["--entrada", f]);
   ok(
     rr.status === 1 && /totales\.pagando should be a whole number/.test(rr.stderr),
     "a summary missing a total is refused, naming the field"
@@ -295,16 +292,16 @@ try {
   roto = JSON.parse(JSON.stringify(s));
   roto.empresas[0].extra = 1;
   fs.writeFileSync(f, JSON.stringify(roto));
-  rr = correr(["--entrada", f]);
+  rr = run(["--entrada", f]);
   ok(
     rr.status === 1 && /unexpected \[extra\]/.test(rr.stderr),
     "a company row with an unknown field is refused, naming it"
   );
   fs.writeFileSync(f, JSON.stringify([{ otra: 1 }, { otra: 2 }]));
-  rr = correr(["--entrada", f]);
+  rr = run(["--entrada", f]);
   ok(rr.status === 1 && /one row/.test(rr.stderr), "a result with the wrong rows is refused");
   fs.rmSync(tmp, { recursive: true, force: true });
-  console.log("prueba_resumen_pruebas_pg: " + pasos + " checks OK");
+  console.log("prueba_resumen_pruebas_pg: " + steps + " checks OK");
 } finally {
   try {
     psql(baseUrl("postgres"), "drop database if exists " + BD + ";");

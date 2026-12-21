@@ -15,15 +15,15 @@ import * as L from "./e2e_login.mts";
 
 declare const LP: any; // page global of the app
 
-const { RAIZ, CAP } = L;
-const SERVIDOR =
+const { RAIZ: ROOT, CAP } = L;
+const SERVER =
   /routero_(aplicar|venta_confirmar|abono_registrar|inventario_registrar|variante_guardar|ruta_guardar|camion_guardar|venta_anular)$/;
 
-function enviadas(falso: L.Falso): L.Llamada[] {
-  return falso.llamadas.filter((c) => SERVIDOR.test(c[1]));
+function sent(fake: L.Falso): L.Llamada[] {
+  return fake.llamadas.filter((c) => SERVER.test(c[1]));
 }
 
-async function crear_empresa(pg: Page, url: string, empresa: string, correo: string): Promise<void> {
+async function create_company(pg: Page, url: string, company: string, email: string): Promise<void> {
   await pg.goto(url);
   await pg.waitForSelector("#lg-crear");
   await pg.click("#lg-crear");
@@ -32,57 +32,57 @@ async function crear_empresa(pg: Page, url: string, empresa: string, correo: str
   await pg.focus("#lg-clave");
   await pg.waitForTimeout(120);
   assert.equal(await pg.evaluate(() => document.activeElement!.id), "lg-clave");
-  await pg.fill("#lg-empresa", empresa);
-  await pg.fill("#lg-correo", correo);
+  await pg.fill("#lg-empresa", company);
+  await pg.fill("#lg-correo", email);
   await pg.fill("#lg-clave", "clave1234");
   await pg.click("#lg-crear-ok");
   await pg.waitForSelector("body.listo");
   await pg.waitForSelector("#nav-lateral .nav-item");
 }
 
-async function entrar_y_esperar(pg: Page, url: string, correo: string): Promise<void> {
-  await L.entrar(pg, url, correo, "clave1234");
+async function enter_and_wait(pg: Page, url: string, email: string): Promise<void> {
+  await L.entrar(pg, url, email, "clave1234");
   await pg.waitForSelector("body.listo");
   await pg.waitForSelector("#nav-lateral .nav-item");
 }
 
-async function ir(pg: Page, ruta: string, selector: string): Promise<void> {
+async function go(pg: Page, route: string, selector: string): Promise<void> {
   await pg.evaluate((r) => {
     location.hash = r;
-  }, ruta);
+  }, route);
   await pg.waitForSelector(selector);
 }
 
-async function filas_clientes(pg: Page): Promise<(string | null)[]> {
-  await ir(pg, "#/clientes", "#c-tabla");
+async function customer_rows(pg: Page): Promise<(string | null)[]> {
+  await go(pg, "#/clientes", "#c-tabla");
   return pg.evaluate(() =>
     [...document.querySelectorAll("#c-tabla tr[data-id]")].map((r) => r.querySelector(".nombre-fila")!.textContent)
   );
 }
 
-async function texto_catalogo(pg: Page): Promise<string> {
-  await ir(pg, "#/catalogo", "#li-res");
+async function catalog_text(pg: Page): Promise<string> {
+  await go(pg, "#/catalogo", "#li-res");
   await pg.waitForTimeout(250);
   return pg.innerText("#contenido");
 }
 
 /** nothing on the device: no IndexedDB databases and nothing in localStorage, ever */
-const EN_DISCO = async () => ({
+const ON_DISK = async () => ({
   bases: (await indexedDB.databases()).map((d) => d.name as string),
   local: localStorage.length,
 });
 
-async function correr(nombre: string, url: string, nav: Browser): Promise<void> {
+async function run(name: string, url: string, nav: Browser): Promise<void> {
   let n = 0;
-  const paso = (t: string) => {
+  const step = (t: string) => {
     n += 1;
     console.log(`  ${String(n).padStart(2)}. ${t}`);
   };
-  const falso = new L.Falso({}, {});
-  const { ctx, pg, errores } = await L.nuevo(nav, falso);
+  const fake = new L.Falso({}, {});
+  const { ctx, pg, errores: errors } = await L.nuevo(nav, fake);
 
   // ---- 1) new company: empty and with its name ----
-  await crear_empresa(pg, url, "Panadería Luna", "luna@x.com");
+  await create_company(pg, url, "Panadería Luna", "luna@x.com");
   assert.ok(
     (await pg.evaluate(() => LP.datos.config().marca.nombre)) === "Panadería Luna" &&
       (await pg.evaluate(() => LP.datos.config().empresa.nombre)) === "Panadería Luna"
@@ -105,45 +105,45 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
       cfg["empresa"]["telefono"] === "",
     JSON.stringify(cfg)
   );
-  await ir(pg, "#/inicio", "#mp-vacia");
+  await go(pg, "#/inicio", "#mp-vacia");
   await expect(pg.locator("#mp-vacia")).toContainText("Su empresa está vacía");
   await expect(pg.locator("#mp-vacia [data-mp=cargar]")).toHaveText("Cargar material de prueba");
-  await pg.screenshot({ path: path.join(CAP, `${nombre}-vacia-inicio.png`) });
+  await pg.screenshot({ path: path.join(CAP, `${name}-vacia-inicio.png`) });
   assert.ok(
-    (await texto_catalogo(pg)).includes("No hay productos") ||
+    (await catalog_text(pg)).includes("No hay productos") ||
       (await pg.locator("#li-res .renglon-var, #li-res .fila-lista").count()) === 0
   );
-  assert.deepEqual(await filas_clientes(pg), ["Público en general"]);
-  assert.ok((await pg.evaluate(() => LP.datos.cola().ops.length)) === 0 && !enviadas(falso).length);
-  paso(
+  assert.deepEqual(await customer_rows(pg), ["Público en general"]);
+  assert.ok((await pg.evaluate(() => LP.datos.cola().ops.length)) === 0 && !sent(fake).length);
+  step(
     "Crear mi empresa: nombre propio, Inicio/Catálogo/Clientes vacíos (solo Público en general), configuración neutra, nada para el servidor"
   );
 
   // ---- 2) demo material: appears labelled and does not go out ----
-  await ir(pg, "#/inicio", "#mp-vacia");
+  await go(pg, "#/inicio", "#mp-vacia");
   await pg.click("#mp-vacia [data-mp=cargar]");
   await pg.waitForSelector("#mp-aviso");
   await expect(pg.locator("#mp-aviso")).toContainText("material de prueba");
   assert.equal(await pg.locator("#mp-vacia").count(), 0);
-  const cat = await texto_catalogo(pg);
+  const cat = await catalog_text(pg);
   assert.ok(cat.split("Prueba").length - 1 >= 6 && !cat.includes("Coca"), cat.slice(0, 300));
-  const nombres = await filas_clientes(pg);
+  const names = await customer_rows(pg);
   assert.ok(
-    nombres.length >= 6 && nombres.length <= 8 && nombres.filter((x) => x === "Público en general").length === 1,
-    JSON.stringify(nombres)
+    names.length >= 6 && names.length <= 8 && names.filter((x) => x === "Público en general").length === 1,
+    JSON.stringify(names)
   );
   assert.ok(
     (await pg.evaluate(() => document.querySelectorAll("#c-tabla .insignia").length)) >= 5 &&
       (await pg.innerText("#c-tabla")).includes("Prueba")
   );
-  await ir(pg, "#/ventas", "#contenido");
+  await go(pg, "#/ventas", "#contenido");
   await pg.waitForTimeout(300);
   const v = await pg.innerText("#contenido");
   assert.ok(v.includes("#90001") && v.includes("Prueba"), v.slice(0, 300));
-  await pg.screenshot({ path: path.join(CAP, `${nombre}-vacia-ventas-prueba.png`) });
+  await pg.screenshot({ path: path.join(CAP, `${name}-vacia-ventas-prueba.png`) });
   assert.ok(
-    (await pg.evaluate(() => LP.datos.cola().ops.length)) === 0 && !enviadas(falso).length,
-    JSON.stringify(enviadas(falso))
+    (await pg.evaluate(() => LP.datos.cola().ops.length)) === 0 && !sent(fake).length,
+    JSON.stringify(sent(fake))
   );
   assert.equal(
     await pg.evaluate(
@@ -152,14 +152,14 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     ),
     1001
   );
-  paso(
+  step(
     "Cargar material de prueba: 6-8 productos y 5-7 negocios inventados al azar, ventas y cobros marcados Prueba; 0 operaciones y 0 llamadas de escritura al servidor; no usa la numeración"
   );
   // Settings also offers it
-  await ir(pg, "#/config/demo", "#sec-demo [data-a]");
+  await go(pg, "#/config/demo", "#sec-demo [data-a]");
   await expect(pg.locator("#sec-demo [data-a=borrar]")).toBeEnabled();
   await expect(pg.locator("#sec-demo [data-a=cargar]")).toBeDisabled();
-  paso("Configuración → Material de prueba: Cargar queda deshabilitado y Borrar disponible");
+  step("Configuración → Material de prueba: Cargar queda deshabilitado y Borrar disponible");
 
   // ---- 3) delete: empty again; the real data survives ----
   await pg.click("#sec-demo [data-a=borrar]");
@@ -175,31 +175,31 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     ]),
     [0, 0, 0, 0, 1]
   );
-  await ir(pg, "#/inicio", "#mp-vacia");
-  paso("Borrar material de prueba: todo vuelve a vacío (productos, clientes, ventas, cobros e inventario)");
+  await go(pg, "#/inicio", "#mp-vacia");
+  step("Borrar material de prueba: todo vuelve a vacío (productos, clientes, ventas, cobros e inventario)");
   await pg.evaluate(
     () => LP.datos.guardarCliente({ nombre: "Cliente Real", direccion: "Calle 1 #2", telefono: "215-555-0100" }).id
   );
   await pg.waitForFunction(() => LP.syncEntidad.cuentas().pendientes === 0, undefined, { timeout: 8000 });
   assert.ok(
-    falso.llamadas.some(
+    fake.llamadas.some(
       (c) => c[1].endsWith("routero_aplicar") && (c[2]["p_cambios"] ?? {})["nombre"] === "Cliente Real"
     )
   );
-  await ir(pg, "#/config/demo", "#sec-demo [data-a=cargar]");
+  await go(pg, "#/config/demo", "#sec-demo [data-a=cargar]");
   await pg.click("#sec-demo [data-a=cargar]");
   await pg.waitForFunction(() => LP.datos.hayDemo());
-  const antes = enviadas(falso).length;
-  await ir(pg, "#/inicio", "#mp-aviso");
+  const before = sent(fake).length;
+  await go(pg, "#/inicio", "#mp-aviso");
   await pg.click("#mp-aviso [data-mp=borrar]");
   await pg.locator(".modal .modal-pie button", { hasText: "Borrar material de prueba" }).click();
   await pg.waitForFunction(() => !LP.datos.hayDemo());
   assert.ok(
-    JSON.stringify(await filas_clientes(pg)) === JSON.stringify(["Público en general", "Cliente Real"]) &&
-      enviadas(falso).length === antes
+    JSON.stringify(await customer_rows(pg)) === JSON.stringify(["Público en general", "Cliente Real"]) &&
+      sent(fake).length === before
   );
-  paso("Lo real creado antes sobrevive al cargar y borrar el material de prueba (que no manda nada al servidor)");
-  assert.deepEqual(await pg.evaluate(EN_DISCO), { bases: [], local: 0 }, "nothing is written to the device");
+  step("Lo real creado antes sobrevive al cargar y borrar el material de prueba (que no manda nada al servidor)");
+  assert.deepEqual(await pg.evaluate(ON_DISK), { bases: [], local: 0 }, "nothing is written to the device");
 
   // ---- 4) another company on the same device ----
   await pg.click("#btn-salir");
@@ -209,49 +209,49 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     0,
     "sign-out leaves the tab empty"
   );
-  await crear_empresa(pg, url, "Ferretería Dos", "dos@x.com");
+  await create_company(pg, url, "Ferretería Dos", "dos@x.com");
   assert.equal(await pg.evaluate(() => LP.datos.config().marca.nombre), "Ferretería Dos");
   assert.ok(
-    JSON.stringify(await filas_clientes(pg)) === JSON.stringify(["Público en general"]) &&
+    JSON.stringify(await customer_rows(pg)) === JSON.stringify(["Público en general"]) &&
       (await pg.evaluate(() => LP.datos.productos().length)) === 0
   );
   assert.ok(
     !(await pg.innerText("body")).includes("Panadería") && !(await pg.innerText("body")).includes("Cliente Real")
   );
-  await ir(pg, "#/inicio", "#mp-vacia");
+  await go(pg, "#/inicio", "#mp-vacia");
   assert.ok(!(await pg.innerText("body")).includes("Este dispositivo guarda datos de otra empresa"));
-  await pg.screenshot({ path: path.join(CAP, `${nombre}-vacia-segunda.png`) });
-  assert.deepEqual(await pg.evaluate(EN_DISCO), { bases: [], local: 0 });
-  paso(
+  await pg.screenshot({ path: path.join(CAP, `${name}-vacia-segunda.png`) });
+  assert.deepEqual(await pg.evaluate(ON_DISK), { bases: [], local: 0 });
+  step(
     "Cerrar sesión y crear otra empresa en el mismo dispositivo: vacía, con su nombre, sin nada de la primera (y nada en el dispositivo)"
   );
 
   // ---- 5) back to the first ----
   await pg.click("#btn-salir");
   await pg.waitForSelector("#lg-correo");
-  await entrar_y_esperar(pg, url, "luna@x.com");
+  await enter_and_wait(pg, url, "luna@x.com");
   assert.equal(await pg.evaluate(() => LP.datos.config().marca.nombre), "Panadería Luna");
-  assert.deepEqual(await filas_clientes(pg), ["Público en general", "Cliente Real"]);
-  paso("Volver a la primera empresa: lo suyo (Cliente Real) vuelve del servidor y nada de la segunda");
-  assert.ok(!falso.externas.length, JSON.stringify(falso.externas.slice(0, 5)));
-  assert.ok(!errores.length, `Errores de consola: ${JSON.stringify(errores.slice(0, 5))}`);
-  paso("0 peticiones a otros servidores y 0 errores de consola");
+  assert.deepEqual(await customer_rows(pg), ["Público en general", "Cliente Real"]);
+  step("Volver a la primera empresa: lo suyo (Cliente Real) vuelve del servidor y nada de la segunda");
+  assert.ok(!fake.externas.length, JSON.stringify(fake.externas.slice(0, 5)));
+  assert.ok(!errors.length, `Errores de consola: ${JSON.stringify(errors.slice(0, 5))}`);
+  step("0 peticiones a otros servidores y 0 errores de consola");
   await ctx.close();
 }
 
 async function main(): Promise<void> {
-  const cuales = process.argv.slice(2).length ? process.argv.slice(2) : ["index", "dist"];
-  const rutas: Record<string, string> = { index: rutaIndex(), dist: path.join(RAIZ, "dist", "index.html") };
-  let fallas = 0;
+  const which = process.argv.slice(2).length ? process.argv.slice(2) : ["index", "dist"];
+  const routes: Record<string, string> = { index: rutaIndex(), dist: path.join(ROOT, "dist", "index.html") };
+  let failures = 0;
   const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
   try {
-    for (const c of cuales) {
-      console.log(`\n== empresa vacía: ${rutas[c]} ==`);
+    for (const c of which) {
+      console.log(`\n== empresa vacía: ${routes[c]} ==`);
       try {
-        await correr(c, "file://" + rutas[c], nav);
+        await run(c, "file://" + routes[c], nav);
         console.log("  OK");
       } catch (e) {
-        fallas++;
+        failures++;
         console.log(`  FALLA: ${e instanceof Error ? e.message : e}`);
         if (e instanceof Error) console.log(e.stack);
       }
@@ -259,8 +259,8 @@ async function main(): Promise<void> {
   } finally {
     await nav.close();
   }
-  console.log("\n" + (!fallas ? "TODO EN VERDE" : `${fallas} con fallas`));
-  process.exit(fallas ? 1 : 0);
+  console.log("\n" + (!failures ? "TODO EN VERDE" : `${failures} con fallas`));
+  process.exit(failures ? 1 : 0);
 }
 
 if (import.meta.main) {

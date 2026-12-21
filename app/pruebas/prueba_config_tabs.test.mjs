@@ -8,12 +8,12 @@ import { fileURLToPath } from "node:url";
 
 const JS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "public", "js");
 
-function crearNodo(tag) {
+function createNode(tag) {
   const attrs = new Map();
   const listeners = new Map();
   const classes = new Set();
   const children = [];
-  const nodo = {
+  const node = {
     tagName: String(tag || "div").toUpperCase(),
     id: "",
     type: "",
@@ -115,10 +115,10 @@ function crearNodo(tag) {
       return out;
     },
   };
-  return nodo;
+  return node;
 }
 
-function cargarConfig() {
+function loadConfig() {
   const LP = {
     util: { esc: (s) => String(s ?? "") },
     ui: { IC: {}, encabezado() {}, toast() {}, al() {} },
@@ -139,7 +139,7 @@ function cargarConfig() {
     esc: LP.util.esc,
     window: { addEventListener() {}, removeEventListener() {}, scrollTo() {} },
     document: {
-      createElement: crearNodo,
+      createElement: createNode,
       querySelector: () => null,
       getElementById: () => null,
     },
@@ -153,8 +153,8 @@ function cargarConfig() {
 }
 
 test("resolverSeccion picks requested visible section or falls back to first visible section", () => {
-  const cfg = cargarConfig();
-  const grupos = [
+  const cfg = loadConfig();
+  const groups = [
     {
       id: "negocio",
       titulo: "Business",
@@ -172,15 +172,15 @@ test("resolverSeccion picks requested visible section or falls back to first vis
       ],
     },
   ];
-  assert.equal(cfg.resolverSeccion(grupos, null), "empresa");
-  assert.equal(cfg.resolverSeccion(grupos, "impuestos"), "impuestos");
-  assert.equal(cfg.resolverSeccion(grupos, "desconocida"), "empresa");
+  assert.equal(cfg.resolverSeccion(groups, null), "empresa");
+  assert.equal(cfg.resolverSeccion(groups, "impuestos"), "impuestos");
+  assert.equal(cfg.resolverSeccion(groups, "desconocida"), "empresa");
   assert.equal(cfg.resolverSeccion([], "empresa"), null);
 });
 
 test("buscarGrupo locates the exact parent category for any Settings section", () => {
-  const cfg = cargarConfig();
-  const grupos = [
+  const cfg = loadConfig();
+  const groups = [
     { id: "negocio", titulo: "Business", secs: [["empresa", "Company"]] },
     {
       id: "dispositivo",
@@ -191,17 +191,17 @@ test("buscarGrupo locates the exact parent category for any Settings section", (
       ],
     },
   ];
-  assert.equal(cfg.buscarGrupo(grupos, "accesibilidad").id, "dispositivo");
-  assert.equal(cfg.buscarGrupo(grupos, "empresa").id, "negocio");
-  assert.equal(cfg.buscarGrupo(grupos, "inexistente").id, "negocio");
+  assert.equal(cfg.buscarGrupo(groups, "accesibilidad").id, "dispositivo");
+  assert.equal(cfg.buscarGrupo(groups, "empresa").id, "negocio");
+  assert.equal(cfg.buscarGrupo(groups, "inexistente").id, "negocio");
 });
 
 test("18-accesibilidad hides sidebar Accessibility button when user has Settings permission and shows it otherwise", () => {
-  const btn = crearNodo("button");
+  const btn = createNode("button");
   btn.id = "a11y-abrir";
-  let puedeConfig = true;
+  let canConfig = true;
   const lp = {
-    permisos: { puede: (p) => (p === "ver:config" ? puedeConfig : false) },
+    permisos: { puede: (p) => (p === "ver:config" ? canConfig : false) },
     i18n: { idioma: () => "en" },
     t: (k) => k,
   };
@@ -210,14 +210,14 @@ test("18-accesibilidad hides sidebar Accessibility button when user has Settings
     LP: lp,
     window: win,
     document: {
-      documentElement: crearNodo("html"),
+      documentElement: createNode("html"),
       readyState: "complete",
       getElementById: (id) => (id === "a11y-abrir" ? btn : null),
       querySelector: () => null,
       querySelectorAll: () => [],
-      createElement: crearNodo,
+      createElement: createNode,
       addEventListener() {},
-      body: crearNodo("body"),
+      body: createNode("body"),
     },
     localStorage: { getItem: () => null, setItem() {} },
     setTimeout: () => 0,
@@ -230,7 +230,7 @@ test("18-accesibilidad hides sidebar Accessibility button when user has Settings
   lp.a11y.sincronizarAccesoBarra();
   assert.equal(btn.hidden, true, "hidden when Settings already includes Accessibility");
 
-  puedeConfig = false;
+  canConfig = false;
   lp.a11y.sincronizarAccesoBarra();
   assert.equal(btn.hidden, false, "shown for roles without access to Settings");
 });

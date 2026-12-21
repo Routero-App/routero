@@ -27,37 +27,37 @@ import { armarNeutro } from "../../app/app-nativa/scripts/capturas_tiendas.mts";
 
 declare const LP: any; // page global of the app
 
-const VENTA = path.dirname(import.meta.dirname);
-const DEMOS = path.join(VENTA, "contenido", "demos");
+const SALE = path.dirname(import.meta.dirname);
+const DEMOS = path.join(SALE, "contenido", "demos");
 const i = process.argv.indexOf("--salida");
-const SALIDA = i > 0 ? path.resolve(process.argv[i + 1]) : path.join(VENTA, "public", "img");
-const ESCRIBIR_DEMOS = i < 0;
-const SEMILLA = 20261123;
-const NOMBRE = "Sample Distributing";
+const OUTPUT = i > 0 ? path.resolve(process.argv[i + 1]) : path.join(SALE, "public", "img");
+const WRITE_DEMOS = i < 0;
+const SEED = 20261123;
+const NAME = "Sample Distributing";
 const RECORTE = { x: 240, y: 0, width: 1040, height: 440 }; // without the sidebar: easier to read as a thumbnail
-const PROHIBIDO =
+const FORBIDDEN =
   /la popular|popular distribu|coca|pepsi|sprite|takis|goya|red bull|philly|phila\b|thepopular|267 ?304/i;
 // words that only appear when the English screen fell back to Spanish (checked on the English screenshots)
-const ESPANOL = /\b(Cobrar|COBRAR|ninguna|parada entregada|Entregas|Clientes|Guardar|Cancelar)\b/;
-const CALIDAD = 0.84;
+const SPANISH = /\b(Cobrar|COBRAR|ninguna|parada entregada|Entregas|Clientes|Guardar|Cancelar)\b/;
+const QUALITY = 0.84;
 
 type Idioma = "en" | "es";
 
-async function abrir(nav: Browser, idioma: Idioma, movil: boolean) {
-  const falso = new L.Falso(
+async function open(nav: Browser, language: Idioma, mobile: boolean) {
+  const fake = new L.Falso(
     { "owner@example.com": { clave: "sample-pass-1234", nombre: "Alex Rivera" } },
     { "owner@example.com": [] }
   );
   const ctx = await nav.newContext({
-    viewport: movil ? { width: 390, height: 780 } : { width: 1280, height: 800 },
-    deviceScaleFactor: movil ? 2 : 1.5,
-    isMobile: movil,
-    hasTouch: movil,
-    locale: idioma === "en" ? "en-US" : "es-US",
+    viewport: mobile ? { width: 390, height: 780 } : { width: 1280, height: 800 },
+    deviceScaleFactor: mobile ? 2 : 1.5,
+    isMobile: mobile,
+    hasTouch: mobile,
+    locale: language === "en" ? "en-US" : "es-US",
   });
   await ctx.addInitScript(
     "window.LP_SIN_LEGAL = true; window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true; " +
-      `window.LP_IDIOMA_INICIAL = '${idioma}'; window.LP_SEMILLA_EJEMPLO = ${SEMILLA};` +
+      `window.LP_IDIOMA_INICIAL = '${language}'; window.LP_SEMILLA_EJEMPLO = ${SEED};` +
       L.ROUTERO_INIT
   );
   // same as the store screenshots: the sample company looks like a real one (no "Test" tags, no "you are viewing test data" box)
@@ -72,25 +72,25 @@ async function abrir(nav: Browser, idioma: Idioma, movil: boolean) {
       })();
     `);
   await ctx.route(new RegExp("^https?://(?!" + L.escapar(L.HOST) + ")"), async (route, req) => {
-    falso.externas.push(req.url());
+    fake.externas.push(req.url());
     await route.abort();
   });
-  await ctx.route(new RegExp("^https://" + L.escapar(L.HOST) + "/"), (route, req) => falso.manejar(route, req));
+  await ctx.route(new RegExp("^https://" + L.escapar(L.HOST) + "/"), (route, req) => fake.manejar(route, req));
   await ctx.routeWebSocket(new RegExp("^wss://" + L.escapar(L.HOST) + "/"), () => {});
   const pg = await ctx.newPage();
-  const errores: string[] = [];
-  pg.on("pageerror", (e) => errores.push(String(e)));
-  return { ctx, pg, errores, falso };
+  const errors: string[] = [];
+  pg.on("pageerror", (e) => errors.push(String(e)));
+  return { ctx, pg, errores: errors, falso: fake };
 }
 
-async function entrar(pg: Page, url: string, idioma: Idioma): Promise<void> {
+async function enter(pg: Page, url: string, language: Idioma): Promise<void> {
   await pg.goto(url);
   await pg.waitForSelector("#lg-correo");
   await pg.fill("#lg-correo", "owner@example.com");
   await pg.fill("#lg-clave", "sample-pass-1234");
   await pg.click("#lg-entrar");
   await pg.waitForSelector("#lg-empresa");
-  await pg.fill("#lg-empresa", NOMBRE);
+  await pg.fill("#lg-empresa", NAME);
   await pg.click("#lg-crear-ok");
   await pg.waitForSelector("body.listo");
   const ok = await pg.evaluate(
@@ -109,18 +109,18 @@ async function entrar(pg: Page, url: string, idioma: Idioma): Promise<void> {
       if (g && en) g.nombre = "Walk-in customer";
       return ok;
     },
-    [NOMBRE, idioma === "en"] as const
+    [NAME, language === "en"] as const
   );
   assert.ok(ok, "cargarDemo did not load the sample material");
   const lang = await pg.evaluate(() => document.documentElement.lang);
-  assert.equal(lang, idioma, `the app opened in '${lang}', expected '${idioma}'`);
+  assert.equal(lang, language, `the app opened in '${lang}', expected '${language}'`);
 }
 
-async function ir(pg: Page, ruta: string, listo: string): Promise<void> {
+async function go(pg: Page, route: string, ready: string): Promise<void> {
   await pg.evaluate((r) => {
     location.hash = "#/" + r;
-  }, ruta);
-  await pg.waitForSelector(listo);
+  }, route);
+  await pg.waitForSelector(ready);
   await pg.evaluate(() => window.scrollTo(0, 0));
   await pg.waitForTimeout(400); // the route's own entrance motion
 }
@@ -128,9 +128,9 @@ async function ir(pg: Page, ruta: string, listo: string): Promise<void> {
 /** PNG from Playwright → WebP encoded by Chrome's own canvas (same quality as the old Python tool). */
 async function webp(conv: Page, png: Buffer): Promise<Buffer> {
   const b64 = await conv.evaluate(
-    async ([datos, q]) => {
+    async ([data, q]) => {
       const img = new Image();
-      img.src = "data:image/png;base64," + datos;
+      img.src = "data:image/png;base64," + data;
       await img.decode();
       const c = document.createElement("canvas");
       c.width = img.naturalWidth;
@@ -140,67 +140,67 @@ async function webp(conv: Page, png: Buffer): Promise<Buffer> {
       if (!url.startsWith("data:image/webp")) throw new Error("this Chrome cannot encode WebP: " + url.slice(0, 30));
       return url.slice(url.indexOf(",") + 1);
     },
-    [png.toString("base64"), CALIDAD] as const
+    [png.toString("base64"), QUALITY] as const
   );
   return Buffer.from(b64, "base64");
 }
 
 type Hecha = { nombre: string; ancho: number; alto: number };
 
-async function guardar(pg: Page, conv: Page, nombre: string, idioma: Idioma, clip?: typeof RECORTE): Promise<Hecha> {
-  const texto = await pg.evaluate(() => document.body.innerText);
-  const malo = PROHIBIDO.exec(texto);
-  assert.ok(!malo, `${nombre} shows text that names a real company: '${malo?.[0]}'`);
-  if (idioma === "en") {
-    const es = ESPANOL.exec(texto);
+async function save(pg: Page, conv: Page, name: string, language: Idioma, clip?: typeof RECORTE): Promise<Hecha> {
+  const text = await pg.evaluate(() => document.body.innerText);
+  const bad = FORBIDDEN.exec(text);
+  assert.ok(!bad, `${name} shows text that names a real company: '${bad?.[0]}'`);
+  if (language === "en") {
+    const es = SPANISH.exec(text);
     assert.ok(
       !es,
-      `${nombre} (English) shows Spanish text: '${es?.[0]}' — an untranslated string in the app (report it, don't patch it here)`
+      `${name} (English) shows Spanish text: '${es?.[0]}' — an untranslated string in the app (report it, don't patch it here)`
     );
   }
   const png = await pg.screenshot(clip ? { type: "png", clip } : { type: "png" });
-  const datos = await webp(conv, png);
-  fs.writeFileSync(path.join(SALIDA, nombre + ".webp"), datos);
-  const [ancho, alto] = await conv.evaluate(async (d) => {
+  const data = await webp(conv, png);
+  fs.writeFileSync(path.join(OUTPUT, name + ".webp"), data);
+  const [width, height] = await conv.evaluate(async (d) => {
     const img = new Image();
     img.src = "data:image/webp;base64," + d;
     await img.decode();
     return [img.naturalWidth, img.naturalHeight];
-  }, datos.toString("base64"));
-  console.log(`  ✓ ${nombre}.webp ${ancho}×${alto} (${Math.round(datos.length / 1024)} KB)`);
-  return { nombre, ancho, alto };
+  }, data.toString("base64"));
+  console.log(`  ✓ ${name}.webp ${width}×${height} (${Math.round(data.length / 1024)} KB)`);
+  return { nombre: name, ancho: width, alto: height };
 }
 
-function totalEsperado(idioma: Idioma): string {
-  const alt = JSON.parse(fs.readFileSync(path.join(DEMOS, "pos.json"), "utf8")).alt[idioma] as string;
+function expectedTotal(language: Idioma): string {
+  const alt = JSON.parse(fs.readFileSync(path.join(DEMOS, "pos.json"), "utf8")).alt[language] as string;
   const m = /\$[\d,]+\.\d\d/.exec(alt);
-  assert.ok(m, `venta/contenido/demos/pos.json alt.${idioma} names no total: ` + alt);
+  assert.ok(m, `venta/contenido/demos/pos.json alt.${language} names no total: ` + alt);
   return m[0];
 }
 
 /** The ticket's variants: rows 1, 3 and 5 of the English list; Spanish sorts the list differently, so it reuses the same variants
     (by data-v) and both languages show the same ticket and total. */
-let elegidas: string[] = [];
+let chosen: string[] = [];
 
-async function pos(pg: Page, idioma: Idioma): Promise<void> {
-  await ir(pg, "pos", "#pos-resultados .renglon-var");
-  if (idioma === "en") {
-    const filas = pg.locator("#pos-resultados .renglon-var");
-    elegidas = [];
-    for (const k of [0, 2, 4]) elegidas.push((await filas.nth(k).getAttribute("data-v")) ?? "");
+async function pos(pg: Page, language: Idioma): Promise<void> {
+  await go(pg, "pos", "#pos-resultados .renglon-var");
+  if (language === "en") {
+    const rows = pg.locator("#pos-resultados .renglon-var");
+    chosen = [];
+    for (const k of [0, 2, 4]) chosen.push((await rows.nth(k).getAttribute("data-v")) ?? "");
   }
   assert.ok(
-    elegidas.length === 3 && elegidas.every(Boolean),
+    chosen.length === 3 && chosen.every(Boolean),
     "no variants chosen for the ticket (the English run goes first)"
   );
-  for (const [k, cajas] of [
+  for (const [k, boxes] of [
     [0, "12"],
     [1, "8"],
     [2, "6"],
   ] as const) {
-    await pg.locator(`#pos-resultados .renglon-var[data-v="${elegidas[k]}"]`).click();
+    await pg.locator(`#pos-resultados .renglon-var[data-v="${chosen[k]}"]`).click();
     await pg.waitForSelector("#sv-agregar");
-    for (const d of cajas) await pg.locator(`.modal .teclado button[data-k="${d}"]`).click();
+    for (const d of boxes) await pg.locator(`.modal .teclado button[data-k="${d}"]`).click();
     await pg.click("#sv-agregar");
     await pg.waitForSelector("#sv-agregar", { state: "detached" });
   }
@@ -208,52 +208,52 @@ async function pos(pg: Page, idioma: Idioma): Promise<void> {
   assert.equal(n, 3, `the ticket should have 3 lines, it has ${n}`);
   await pg.waitForSelector(".toast", { state: "detached", timeout: 15000 }); // the "Added" notices are gone
   await pg.evaluate(() => window.scrollTo(0, 0));
-  const total = totalEsperado(idioma);
-  const boton = (await pg.locator("#pos-cobrar").innerText()).replace(/\s+/g, " ");
+  const total = expectedTotal(language);
+  const button = (await pg.locator("#pos-cobrar").innerText()).replace(/\s+/g, " ");
   assert.ok(
-    boton.includes(total),
-    `the POS total (${idioma}) is not the one venta/contenido/demos/pos.json describes: expected ${total}, the charge button says '${boton}'`
+    button.includes(total),
+    `the POS total (${language}) is not the one venta/contenido/demos/pos.json describes: expected ${total}, the charge button says '${button}'`
   );
 }
 
-function manana(): string {
+function tomorrow(): string {
   const d = new Date(Date.now() + 864e5);
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 }
 
-async function correr(url: string, nav: Browser, conv: Page): Promise<Hecha[]> {
-  const hechas: Hecha[] = [];
-  for (const idioma of ["en", "es"] as const) {
-    for (const movil of [false, true]) {
-      const { ctx, pg, errores, falso } = await abrir(nav, idioma, movil);
-      await entrar(pg, url, idioma);
-      if (!movil) {
-        await pos(pg, idioma);
-        hechas.push(await guardar(pg, conv, "app-pos-" + idioma, idioma));
-        await ir(pg, "entregas", "#contenido > *");
-        hechas.push(await guardar(pg, conv, "app-deliveries-" + idioma, idioma, RECORTE));
-        await ir(pg, "pagos", "#contenido > *");
-        hechas.push(await guardar(pg, conv, "app-payments-" + idioma, idioma, RECORTE));
+async function run(url: string, nav: Browser, conv: Page): Promise<Hecha[]> {
+  const done: Hecha[] = [];
+  for (const language of ["en", "es"] as const) {
+    for (const mobile of [false, true]) {
+      const { ctx, pg, errores: errors, falso: fake } = await open(nav, language, mobile);
+      await enter(pg, url, language);
+      if (!mobile) {
+        await pos(pg, language);
+        done.push(await save(pg, conv, "app-pos-" + language, language));
+        await go(pg, "entregas", "#contenido > *");
+        done.push(await save(pg, conv, "app-deliveries-" + language, language, RECORTE));
+        await go(pg, "pagos", "#contenido > *");
+        done.push(await save(pg, conv, "app-payments-" + language, language, RECORTE));
       } else {
-        await ir(pg, "entregas/chofer?fecha=" + manana(), "#contenido > *");
-        hechas.push(await guardar(pg, conv, "app-driver-" + idioma, idioma));
+        await go(pg, "entregas/chofer?fecha=" + tomorrow(), "#contenido > *");
+        done.push(await save(pg, conv, "app-driver-" + language, language));
       }
-      assert.deepEqual(falso.externas, [], "requests outside the simulated server");
-      assert.deepEqual(errores, [], "page errors");
+      assert.deepEqual(fake.externas, [], "requests outside the simulated server");
+      assert.deepEqual(errors, [], "page errors");
       await ctx.close();
     }
   }
-  return hechas;
+  return done;
 }
 
 /** The <img> of each demo carries width/height: they must be the real size of the file the tool just wrote. */
-function actualizarDemos(hechas: Hecha[]): void {
+function updateDemos(done: Hecha[]): void {
   for (const f of fs.readdirSync(DEMOS).filter((n) => n.endsWith(".json"))) {
     const p = path.join(DEMOS, f);
     const d = JSON.parse(fs.readFileSync(p, "utf8"));
-    const h = hechas.filter((x) => "/img/" + x.nombre + ".webp" === d.image?.en)[0];
+    const h = done.filter((x) => "/img/" + x.nombre + ".webp" === d.image?.en)[0];
     if (!h) continue;
-    const es = hechas.filter((x) => "/img/" + x.nombre + ".webp" === d.image.es)[0];
+    const es = done.filter((x) => "/img/" + x.nombre + ".webp" === d.image.es)[0];
     assert.ok(
       es && es.ancho === h.ancho && es.alto === h.alto,
       `${f}: the English and Spanish screenshots differ in size`
@@ -268,16 +268,16 @@ function actualizarDemos(hechas: Hecha[]): void {
 }
 
 async function main(): Promise<void> {
-  fs.mkdirSync(SALIDA, { recursive: true });
+  fs.mkdirSync(OUTPUT, { recursive: true });
   const { tmp, url } = armarNeutro();
   try {
     const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
     try {
       const conv = await (await nav.newContext()).newPage();
-      const hechas = await correr("file://" + url, nav, conv);
-      assert.equal(hechas.length, 8, `expected 8 screenshots, made ${hechas.length}`);
-      if (ESCRIBIR_DEMOS) actualizarDemos(hechas);
-      console.log(`OK: ${hechas.length} screenshots in ${path.relative(process.cwd(), SALIDA) || "."}`);
+      const done = await run("file://" + url, nav, conv);
+      assert.equal(done.length, 8, `expected 8 screenshots, made ${done.length}`);
+      if (WRITE_DEMOS) updateDemos(done);
+      console.log(`OK: ${done.length} screenshots in ${path.relative(process.cwd(), OUTPUT) || "."}`);
     } finally {
       await nav.close();
     }

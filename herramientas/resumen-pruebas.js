@@ -18,8 +18,8 @@ const cp = require("node:child_process"),
   path = require("node:path");
 
 const SQL = path.join(__dirname, "resumen-pruebas.sql");
-const REF_PRODUCCION = "nmecjumlqrandgsraisx"; // routero-produccion (public: it is in the app's CSP)
-const TOTALES = [
+const PRODUCTION_REF = "nmecjumlqrandgsraisx"; // routero-produccion (public: it is in the app's CSP)
+const TOTALS = [
   ["cuentas", "Accounts (not operators)"],
   ["cuentas_nuevas_semana", "  new in the last 7 days"],
   ["cuentas_sin_empresa", "  signed up but no company yet"],
@@ -32,7 +32,7 @@ const TOTALES = [
   ["pagando", "  paying"],
   ["vencidas", "  expired (read only)"],
 ];
-const CAMPOS_EMPRESA = [
+const COMPANY_FIELDS = [
   "nombre",
   "creada",
   "creador",
@@ -49,7 +49,7 @@ const CAMPOS_EMPRESA = [
   "ultima_venta",
 ];
 
-function fallar(msg) {
+function fail(msg) {
   console.error("✗ " + msg);
   process.exit(1);
 }
@@ -61,41 +61,41 @@ function argumentos(argv) {
     else if (argv[i] === "--json") a.json = true;
     else if (argv[i] === "--entrada") {
       a.entrada = argv[++i];
-      if (!a.entrada) fallar("--entrada needs a file path");
-    } else fallar("unknown argument " + argv[i] + " (expected --entrada FILE, --produccion, --json)");
+      if (!a.entrada) fail("--entrada needs a file path");
+    } else fail("unknown argument " + argv[i] + " (expected --entrada FILE, --produccion, --json)");
   }
   return a;
 }
 
-function consultar(url, produccion) {
-  if (!url) fallar("ROUTERO_RESUMEN_PGURL is not set and no --entrada file was given (see herramientas/LEEME.md)");
-  if (url.includes(REF_PRODUCCION) && !produccion)
-    fallar(
+function consultar(url, production) {
+  if (!url) fail("ROUTERO_RESUMEN_PGURL is not set and no --entrada file was given (see herramientas/LEEME.md)");
+  if (url.includes(PRODUCTION_REF) && !production)
+    fail(
       "ROUTERO_RESUMEN_PGURL points at routero-produccion; pass --produccion to read it (read only, on Matias's request)"
     );
-  const entrada = "begin transaction read only;\n\\i " + SQL + "\nrollback;\n";
+  const entry = "begin transaction read only;\n\\i " + SQL + "\nrollback;\n";
   const r = cp.spawnSync("psql", ["-X", "-q", "-t", "-A", "-v", "ON_ERROR_STOP=1", url], {
-    input: entrada,
+    input: entry,
     encoding: "utf8",
     env: Object.assign({}, process.env, { PGOPTIONS: "-c default_transaction_read_only=on" }),
   });
-  if (r.error) fallar("could not run psql: " + r.error.message);
-  if (r.status !== 0) fallar("psql failed (exit " + r.status + "):\n" + (r.stderr || r.stdout).trim());
-  const lineas = r.stdout.split("\n").filter((l) => l.trim().startsWith("{"));
-  if (lineas.length !== 1) fallar("expected one jsonb row from the query, got:\n" + r.stdout.slice(0, 500));
-  return JSON.parse(lineas[0]);
+  if (r.error) fail("could not run psql: " + r.error.message);
+  if (r.status !== 0) fail("psql failed (exit " + r.status + "):\n" + (r.stderr || r.stdout).trim());
+  const lines = r.stdout.split("\n").filter((l) => l.trim().startsWith("{"));
+  if (lines.length !== 1) fail("expected one jsonb row from the query, got:\n" + r.stdout.slice(0, 500));
+  return JSON.parse(lines[0]);
 }
 
-function leerEntrada(archivo) {
+function leerEntrada(file) {
   let v;
   try {
-    v = JSON.parse(fs.readFileSync(archivo, "utf8"));
+    v = JSON.parse(fs.readFileSync(file, "utf8"));
   } catch (e) {
-    fallar("could not read " + archivo + " as JSON: " + e.message);
+    fail("could not read " + file + " as JSON: " + e.message);
   }
   if (Array.isArray(v)) {
     if (v.length !== 1 || !v[0] || typeof v[0] !== "object" || !("resumen" in v[0]))
-      fallar('expected [{ "resumen": {…} }] (one row), got an array of ' + v.length);
+      fail('expected [{ "resumen": {…} }] (one row), got an array of ' + v.length);
     v = v[0].resumen;
   }
   if (typeof v === "string") v = JSON.parse(v);
@@ -103,40 +103,42 @@ function leerEntrada(archivo) {
 }
 
 /** Checks the shape so a changed query or a wrong file never prints a half-empty report as if it were fine. */
-function validar(r) {
-  if (!r || typeof r !== "object") fallar("expected an object, got " + typeof r);
+function validate(r) {
+  if (!r || typeof r !== "object") fail("expected an object, got " + typeof r);
   for (const k of ["generado", "semana_desde", "totales", "empresas"])
-    if (!(k in r)) fallar("missing field '" + k + "' in the summary (got: " + Object.keys(r).join(", ") + ")");
-  for (const [k] of TOTALES)
+    if (!(k in r)) fail("missing field '" + k + "' in the summary (got: " + Object.keys(r).join(", ") + ")");
+  for (const [k] of TOTALS)
     if (!Number.isInteger(r.totales[k]))
-      fallar("totales." + k + " should be a whole number, got " + JSON.stringify(r.totales[k]));
-  if (!Array.isArray(r.empresas)) fallar("empresas should be a list");
+      fail("totales." + k + " should be a whole number, got " + JSON.stringify(r.totales[k]));
+  if (!Array.isArray(r.empresas)) fail("empresas should be a list");
   r.empresas.forEach((e, i) => {
-    const faltan = CAMPOS_EMPRESA.filter((k) => !(k in e));
-    const sobran = Object.keys(e).filter((k) => !CAMPOS_EMPRESA.includes(k));
-    if (faltan.length || sobran.length)
-      fallar("company #" + (i + 1) + ": missing [" + faltan.join(", ") + "], unexpected [" + sobran.join(", ") + "]");
+    const missingOnes = COMPANY_FIELDS.filter((k) => !(k in e));
+    const extraOnes = Object.keys(e).filter((k) => !COMPANY_FIELDS.includes(k));
+    if (missingOnes.length || extraOnes.length)
+      fail(
+        "company #" + (i + 1) + ": missing [" + missingOnes.join(", ") + "], unexpected [" + extraOnes.join(", ") + "]"
+      );
   });
   return r;
 }
 
-function fecha(v) {
+function date(v) {
   return v ? String(v).slice(0, 10) : "—";
 }
 
-function diasHasta(v, ahora) {
+function diasHasta(v, now) {
   if (!v) return "";
-  const d = Math.ceil((new Date(v) - new Date(ahora)) / 864e5);
+  const d = Math.ceil((new Date(v) - new Date(now)) / 864e5);
   return d >= 0 ? " (" + d + " d left)" : " (ended " + -d + " d ago)";
 }
 
-function informe(r) {
+function report(r) {
   const out = [];
   out.push("Routero trial summary — " + String(r.generado).slice(0, 16).replace("T", " ") + " UTC");
-  out.push("Week: since " + fecha(r.semana_desde));
+  out.push("Week: since " + date(r.semana_desde));
   out.push("");
-  const ancho = Math.max(...TOTALES.map(([, t]) => t.length));
-  for (const [k, t] of TOTALES) out.push(t.padEnd(ancho + 2) + r.totales[k]);
+  const width = Math.max(...TOTALS.map(([, t]) => t.length));
+  for (const [k, t] of TOTALS) out.push(t.padEnd(width + 2) + r.totales[k]);
   out.push("");
   if (!r.empresas.length) {
     out.push("No companies yet.");
@@ -144,14 +146,13 @@ function informe(r) {
   }
   out.push("Companies (newest first):");
   for (const e of r.empresas) {
-    const marca = e.operador ? " [operator, not counted]" : "";
-    out.push("- " + e.nombre + marca);
-    out.push("    created " + fecha(e.creada) + " by " + (e.creador || "—"));
-    const estado = e.estado || "no subscription";
-    const fin =
-      e.estado === "prueba" ? ", trial ends " + fecha(e.fin_prueba) + diasHasta(e.fin_prueba, r.generado) : "";
-    const negada = e.prueba_negada ? ", trial denied (" + e.prueba_negada + ")" : "";
-    out.push("    plan " + (e.plan || "—") + ", " + estado + fin + negada);
+    const brand = e.operador ? " [operator, not counted]" : "";
+    out.push("- " + e.nombre + brand);
+    out.push("    created " + date(e.creada) + " by " + (e.creador || "—"));
+    const state = e.estado || "no subscription";
+    const end = e.estado === "prueba" ? ", trial ends " + date(e.fin_prueba) + diasHasta(e.fin_prueba, r.generado) : "";
+    const denied = e.prueba_negada ? ", trial denied (" + e.prueba_negada + ")" : "";
+    out.push("    plan " + (e.plan || "—") + ", " + state + end + denied);
     out.push(
       "    " +
         e.personas +
@@ -162,12 +163,12 @@ function informe(r) {
         " products, " +
         e.ventas +
         " sales" +
-        (e.ultima_venta ? ", last sale " + fecha(e.ultima_venta) : "")
+        (e.ultima_venta ? ", last sale " + date(e.ultima_venta) : "")
     );
   }
   return out.join("\n");
 }
 
 const a = argumentos(process.argv.slice(2));
-const r = validar(a.entrada ? leerEntrada(a.entrada) : consultar(process.env.ROUTERO_RESUMEN_PGURL, a.produccion));
-console.log(a.json ? JSON.stringify(r, null, 2) : informe(r));
+const r = validate(a.entrada ? leerEntrada(a.entrada) : consultar(process.env.ROUTERO_RESUMEN_PGURL, a.produccion));
+console.log(a.json ? JSON.stringify(r, null, 2) : report(r));

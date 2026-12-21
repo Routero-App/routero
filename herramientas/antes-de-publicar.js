@@ -15,11 +15,11 @@
 var cp = require("node:child_process");
 
 var args = process.argv.slice(2);
-var RAIZ = cp.execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
+var ROOT = cp.execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
 function git(a) {
-  return cp.execFileSync("git", a, { cwd: RAIZ, encoding: "utf8" }).trim();
+  return cp.execFileSync("git", a, { cwd: ROOT, encoding: "utf8" }).trim();
 }
-function lineas(s) {
+function lines(s) {
   return s ? s.split("\n").filter(Boolean) : [];
 }
 
@@ -44,7 +44,7 @@ try {
 var bloquea = [];
 
 console.log("== 1. What goes out (" + PROD + " " + base.slice(0, 7) + " → " + TEST + " " + punta.slice(0, 7) + ")");
-var commits = lineas(git(["log", "--oneline", "--no-decorate", PROD + ".." + TEST]));
+var commits = lines(git(["log", "--oneline", "--no-decorate", PROD + ".." + TEST]));
 if (!commits.length) {
   console.log("  Nothing: prod already has everything in test.");
   process.exit(0);
@@ -80,7 +80,7 @@ try {
     ],
     { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }
   );
-  ci = lineas(r).map(function (l) {
+  ci = lines(r).map(function (l) {
     var p = l.split("\t");
     return { nombre: p[0], estado: p[1], fin: p[2] };
   });
@@ -93,20 +93,20 @@ if (!ci) {
   );
   bloquea.push("CI unknown");
 } else {
-  var malos = ci.filter(function (x) {
+  var bad = ci.filter(function (x) {
     return x.estado !== "completed" || ["success", "skipped", "neutral"].indexOf(x.fin) < 0;
   });
   ci.forEach(function (x) {
-    console.log("  " + (malos.indexOf(x) < 0 ? "✓" : "✗") + " " + x.nombre + ": " + (x.fin || x.estado));
+    console.log("  " + (bad.indexOf(x) < 0 ? "✓" : "✗") + " " + x.nombre + ": " + (x.fin || x.estado));
   });
   if (!ci.length) bloquea.push("no CI run on the tip of test");
-  else if (malos.length) bloquea.push(malos.length + " CI check(s) not green");
+  else if (bad.length) bloquea.push(bad.length + " CI check(s) not green");
 }
 
 console.log("\n== 3. Hand steps this publish needs");
-var archivos = lineas(git(["diff", "--name-status", PROD, TEST]));
-function cambiados(re) {
-  return archivos
+var files = lines(git(["diff", "--name-status", PROD, TEST]));
+function changedOnes(re) {
+  return files
     .map(function (l) {
       var p = l.split("\t");
       return { estado: p[0], ruta: p[p.length - 1] };
@@ -115,7 +115,7 @@ function cambiados(re) {
       return re.test(x.ruta);
     });
 }
-var pasos = [
+var steps = [
   [
     /^supabase\/migrations\/.+\.sql$/,
     "New or changed migrations: apply them on routero-produccion when prod is pushed (same moment)",
@@ -133,8 +133,8 @@ var pasos = [
   [/^app\/app-nativa\/|^codemagic\.ya?ml$|capacitor/, "Native app changed: rebuild in Codemagic against production"],
 ];
 var alguno = false;
-pasos.forEach(function (p) {
-  var l = cambiados(p[0]);
+steps.forEach(function (p) {
+  var l = changedOnes(p[0]);
   if (!l.length) return;
   alguno = true;
   console.log("  • " + p[1] + ":");

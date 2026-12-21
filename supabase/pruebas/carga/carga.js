@@ -195,7 +195,7 @@ async function loadModelHttp() {
   for (const co of Object.values(companies)) {
     const owner = co.people.find((p) => p.rol === "dueno");
     if (!cache[co.id]) {
-      const c = { customers: [], variants: [], stops: {} }, rutas = {}, par = [];
+      const c = { customers: [], variants: [], stops: {} }, routes = {}, par = [];
       let stt = null;
       for (let k = 0; k < 400; k++) {
         const r = await pool.run(W.RPC.sync_compacto(owner, stt));
@@ -204,15 +204,15 @@ async function loadModelHttp() {
         for (const x of o.cambios || []) {
           if (x.entidad === "clientes") c.customers.push({ id: x.id });
           else if (x.entidad === "variantes" && x.fila.activo !== false) c.variants.push({ id: x.id, precio: Number(x.fila.precio_centavos) || 100 });
-          else if (x.entidad === "rutas") rutas[x.id] = x.fila;
+          else if (x.entidad === "rutas") routes[x.id] = x.fila;
           else if (x.entidad === "paradas" && x.fila.estado === "pendiente") par.push(x);
         }
         if (!stt) stt = { tope: o.tope, corte: o.corte };
         stt.sig = o.siguiente && o.siguiente.entidad ? o.siguiente : null;
         if (!stt.sig) break;
       }
-      const ayer = new Date(Date.parse(stt.corte) + 89 * 86400000).toISOString().slice(0, 10);
-      for (const x of par) { const ru = rutas[x.fila.ruta_id]; if (ru && ru.chofer_id && ru.fecha >= ayer) (c.stops[ru.chofer_id] = c.stops[ru.chofer_id] || []).push({ id: x.id, version: Number(x.fila.version) || 1 }); }
+      const yesterday = new Date(Date.parse(stt.corte) + 89 * 86400000).toISOString().slice(0, 10);
+      for (const x of par) { const ru = routes[x.fila.ruta_id]; if (ru && ru.chofer_id && ru.fecha >= yesterday) (c.stops[ru.chofer_id] = c.stops[ru.chofer_id] || []).push({ id: x.id, version: Number(x.fila.version) || 1 }); }
       cache[co.id] = c; fs.mkdirSync(STATE, { recursive: true }); fs.writeFileSync(file, JSON.stringify(cache));
     }
     Object.assign(co, { customers: cache[co.id].customers.slice(), variants: cache[co.id].variants, stops: JSON.parse(JSON.stringify(cache[co.id].stops)) });
@@ -304,7 +304,7 @@ async function cycle(st, p) {
   await readChanges(st, p);
   if (wrote && REALTIME) realtime(st, p.co);
 }
-function sincronizar(st, p) {
+function sync(st, p) {
   if (p.running) { p.again = true; return p.running; }
   p.running = (async () => { try { do { p.again = false; await cycle(st, p); } while (p.again && !stopping); } finally { p.running = null; } })();
   return p.running;
@@ -312,7 +312,7 @@ function sincronizar(st, p) {
 /** Every committed write bumps routero_senal, which is in the supabase_realtime publication: every online device of the company
     is woken (04-sync-entidad.js:1509-1511) and runs a cycle (coalesced like sincronizar(): one more at most while one is running). */
 function realtime(st, co) {
-  setTimeout(() => { if (!stopping) for (const d of co.online || []) sincronizar(st, d); }, W.CADENCE.realtimeDelayMs / K);
+  setTimeout(() => { if (!stopping) for (const d of co.online || []) sync(st, d); }, W.CADENCE.realtimeDelayMs / K);
 }
 
 /* ---------------- actions ---------------- */
@@ -326,8 +326,8 @@ function opSale(p, paidShare, delivShare) {
 function opAbono(p) {
   const i = p.co.credit.findIndex((c) => c.owner === p.usuario || p.rol === "despacho");
   if (i < 0) return null;
-  const c = p.co.credit.splice(i, 1)[0], monto = Math.max(1, Math.floor(c.saldo / 2));
-  return { name: "abono_registrar", sql: (pp) => W.RPC.abono_registrar(pp, { id: W.uuid(), venta_id: c.id, monto_centavos: monto,
+  const c = p.co.credit.splice(i, 1)[0], amount = Math.max(1, Math.floor(c.saldo / 2));
+  return { name: "abono_registrar", sql: (pp) => W.RPC.abono_registrar(pp, { id: W.uuid(), venta_id: c.id, monto_centavos: amount,
     datos: { metodo: "efectivo", referencia: "", nota: "", vendedor: "Seller", fecha: new Date().toISOString(), cobro_id: W.uuid() } }) };
 }
 function opCustomer(p, isNew) {
@@ -353,9 +353,9 @@ function opProduct(p) {
 function live(st, p, untilMs) {
   const R = W.ROLES[p.rol], timers = [];
   const every = (meanS, fn) => { if (!meanS) return; const tick = () => { if (stopping || now() > untilMs) return; fn(); timers.push(setTimeout(tick, expo(meanS * 1000 / K))); }; timers.push(setTimeout(tick, expo(meanS * 1000 / K))); };
-  const act = (op) => { if (op) { p.ops.push(op); sincronizar(st, p); } };
+  const act = (op) => { if (op) { p.ops.push(op); sync(st, p); } };
   // first poll at a random phase of the interval, then every INTERVALO
-  const poll = () => { if (stopping || now() > untilMs) return; sincronizar(st, p); timers.push(setTimeout(poll, W.CADENCE.pollSeconds * 1000 / K)); };
+  const poll = () => { if (stopping || now() > untilMs) return; sync(st, p); timers.push(setTimeout(poll, W.CADENCE.pollSeconds * 1000 / K)); };
   timers.push(setTimeout(poll, rnd() * W.CADENCE.pollSeconds * 1000 / K));
   every(R.sale, () => act(opSale(p, R.salePaidShare, R.saleDeliveryShare)));
   every(R.abono, () => act(opAbono(p)));
@@ -401,7 +401,7 @@ async function modeRate() {
   const results = [], w = mixWeights(), totalW = w.reduce((a, x) => a + x[1], 0);
   const cos = pickCompanies();
   const ps = []; cos.forEach((c) => c.people.forEach((p) => ps.push(p)));
-  const byRole = (rol) => ps.filter((p) => p.rol === rol);
+  const byRole = (role) => ps.filter((p) => p.rol === role);
   const sellers = ps.filter((p) => p.rol === "vendedor" || p.rol === "despacho"), drivers = byRole("chofer"), owners = byRole("dueno");
   for (const rate of STEPS) {
     stopping = false;
@@ -439,12 +439,12 @@ async function modeRate() {
 }
 async function modeFirstSync() {
   const results = [], cos = pickCompanies(), co = cos.sort((a, b) => b.people.length - a.people.length)[0];
-  const rol = E.ROLE || "dueno";
+  const role = E.ROLE || "dueno";
   for (const n of STEPS) {
-    const base = co.people.filter((p) => p.rol === rol)[0] || co.people[0];
+    const base = co.people.filter((p) => p.rol === role)[0] || co.people[0];
     const devs = Array.from({ length: n }, () => Object.assign({}, base, { session: W.uuid() }));
     const per = [];
-    const res = await measure(`firstsync devices=${n} role=${rol} company=${co.tag} (${co.people.length} users) pool=${POOL}${E.FULL === "1" ? " + full read (first " + (E.FULL_PAGES || 20) + " pages)" : ""}`, async (st) => {
+    const res = await measure(`firstsync devices=${n} role=${role} company=${co.tag} (${co.people.length} users) pool=${POOL}${E.FULL === "1" ? " + full read (first " + (E.FULL_PAGES || 20) + " pages)" : ""}`, async (st) => {
       await Promise.all(devs.map(async (d) => {
         const t0 = now(); let pages = 0, bytes = 0, rows = 0, stt = null;
         for (let i = 0; i < 400; i++) {
@@ -470,7 +470,7 @@ async function modeFirstSync() {
         }
         per.push({ ms: now() - t0, pages, bytes, rows, full });
       }));
-    }, { devices: n, role: rol, company: co.tag });
+    }, { devices: n, role: role, company: co.tag });
     const ms = per.map((x) => x.ms);
     res.perDevice = { pages: per[0].pages, rows: per[0].rows, bytes: per[0].bytes, ms_p50: pct(ms, 50), ms_max: pct(ms, 100), full: per[0].full };
     console.log("   per device: " + JSON.stringify(res.perDevice));

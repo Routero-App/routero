@@ -7,9 +7,9 @@ var fs = require("fs"),
 var CODIGO = fs.readFileSync(path.join(__dirname, "..", "public", "js", "00-splash.js"), "utf8");
 
 function mundo() {
-  var ahora = 1000,
+  var now = 1000,
     timers = [],
-    observadores = [];
+    observers = [];
   var splash = {
     className: "splash",
     parentNode: {
@@ -26,7 +26,7 @@ function mundo() {
     },
     clearInterval: function () {},
     setTimeout: function (f, ms) {
-      timers.push({ f: f, en: ahora + ms, vivo: true });
+      timers.push({ f: f, en: now + ms, vivo: true });
       return timers.length - 1;
     },
     clearTimeout: function (i) {
@@ -34,7 +34,7 @@ function mundo() {
     },
     Date: {
       now: function () {
-        return ahora;
+        return now;
       },
     },
     MutationObserver: function (f) {
@@ -48,7 +48,7 @@ function mundo() {
           o.activo = false;
         },
       };
-      observadores.push(o);
+      observers.push(o);
       return o;
     },
     addEventListener: function () {},
@@ -73,26 +73,26 @@ function mundo() {
   return {
     splash: splash,
     body: body,
-    observadores: observadores,
+    observadores: observers,
     avanzar: function (ms) {
-      var fin = ahora + ms;
+      var end = now + ms;
       for (;;) {
         var s = timers
           .filter(function (t) {
-            return t.vivo && t.en <= fin;
+            return t.vivo && t.en <= end;
           })
           .sort(function (a, b) {
             return a.en - b.en;
           })[0];
         if (!s) break;
         s.vivo = false;
-        ahora = Math.max(ahora, s.en);
+        now = Math.max(now, s.en);
         s.f();
       }
-      ahora = fin;
+      now = end;
     },
     mutar: function () {
-      observadores.forEach(function (o) {
+      observers.forEach(function (o) {
         if (o.activo) o.f();
       });
     },

@@ -40,25 +40,25 @@ var path = require("path");
 var crypto = require("crypto");
 var configEntorno = require("./herramientas/config-entorno.js");
 
-var RAIZ = __dirname;
-var FUENTE = path.join(RAIZ, "out"); // the site rendered by Next.js (index.html + copy of public/): what gets compiled
-var DIST = path.join(RAIZ, "dist");
-var PUBLICO = process.env.ROUTERO_PUBLICO === "1"; // publishing build (Cloudflare Pages, native app)
+var ROOT = __dirname;
+var FONT = path.join(ROOT, "out"); // the site rendered by Next.js (index.html + copy of public/): what gets compiled
+var DIST = path.join(ROOT, "dist");
+var PUBLIC = process.env.ROUTERO_PUBLICO === "1"; // publishing build (Cloudflare Pages, native app)
 var CONFIG = null; // Routero login config from the environment (null = login off)
 var LIMITE = 2 * 1024 * 1024; // dist/index.html debe pesar menos de 2 MB. Era 1.5 MB cuando el piloto se abría como un solo archivo; el sitio y la app nativa cargan dist/sitio (archivos separados y en caché), así que este archivo único solo es la copia para abrir sin servidor.
 
-var avisos = [];
-function avisar(m) {
-  avisos.push(m);
+var notices = [];
+function notify(m) {
+  notices.push(m);
   console.warn("⚠ " + m);
 }
 
 function leerTexto(rel) {
-  return fs.readFileSync(path.join(FUENTE, rel), "utf8");
+  return fs.readFileSync(path.join(FONT, rel), "utf8");
 }
 function existe(rel) {
   try {
-    return fs.statSync(path.join(FUENTE, rel)).isFile();
+    return fs.statSync(path.join(FONT, rel)).isFile();
   } catch (e) {
     return false;
   }
@@ -74,12 +74,12 @@ function limpiarRuta(url) {
 }
 
 // Lee un atributo de una etiqueta HTML (comillas dobles, simples o sin comillas)
-function atributo(etiqueta, nombre) {
-  var m = new RegExp("\\s" + nombre + "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))", "i").exec(etiqueta);
+function attribute(label, name) {
+  var m = new RegExp("\\s" + name + "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))", "i").exec(label);
   return m ? (m[1] !== undefined ? m[1] : m[2] !== undefined ? m[2] : m[3]) : null;
 }
 
-var TIPOS = {
+var TYPES = {
   ".png": "image/png",
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
@@ -92,8 +92,8 @@ var TIPOS = {
   ".ttf": "font/ttf",
 };
 function dataURI(rel) {
-  var tipo = TIPOS[path.extname(rel).toLowerCase()] || "application/octet-stream";
-  return "data:" + tipo + ";base64," + fs.readFileSync(path.join(FUENTE, rel)).toString("base64");
+  var type = TYPES[path.extname(rel).toLowerCase()] || "application/octet-stream";
+  return "data:" + type + ";base64," + fs.readFileSync(path.join(FONT, rel)).toString("base64");
 }
 
 /* Minification: esbuild transform per file (classic scripts: no format, so top-level names stay global), else a plain fallback. */
@@ -111,28 +111,28 @@ var OBJETIVO = "es2019",
 var avisoEsbuild = false;
 function sinEsbuild() {
   if (!avisoEsbuild)
-    avisar("esbuild no está instalado (cd app && npm ci): los archivos se juntan sin minificar (solo sin comentarios)");
+    notify("esbuild no está instalado (cd app && npm ci): los archivos se juntan sin minificar (solo sin comentarios)");
   avisoEsbuild = true;
 }
-function minJS(codigo, nombre) {
+function minJS(code, name) {
   if (!ESBUILD) {
     sinEsbuild();
-    return /^js\/vendor\//.test(nombre || "") ? codigo : sinComentarios(codigo);
+    return /^js\/vendor\//.test(name || "") ? code : sinComentarios(code);
   }
-  return ESBUILD.transformSync(codigo, {
+  return ESBUILD.transformSync(code, {
     loader: "js",
     minify: true,
     target: OBJETIVO,
     legalComments: "inline",
-    sourcefile: nombre,
+    sourcefile: name,
   }).code;
 }
-function minCSS(codigo, nombre) {
+function minCSS(code, name) {
   if (!ESBUILD) {
     sinEsbuild();
-    return codigo;
+    return code;
   }
-  return ESBUILD.transformSync(codigo, { loader: "css", minify: true, target: OBJETIVO_CSS, sourcefile: nombre }).code;
+  return ESBUILD.transformSync(code, { loader: "css", minify: true, target: OBJETIVO_CSS, sourcefile: name }).code;
 }
 // HTML: only safe changes (comments and indentation; pages with <pre>/<textarea> are left as they are).
 function minHTML(html) {
@@ -143,14 +143,14 @@ function minHTML(html) {
     .replace(/[ \t]+$/gm, "")
     .replace(/\n{2,}/g, "\n");
 }
-function hash(texto) {
-  return crypto.createHash("sha256").update(texto).digest("hex").slice(0, 10);
+function hash(text) {
+  return crypto.createHash("sha256").update(text).digest("hex").slice(0, 10);
 }
 
 /* Source of a script: the configuration file is replaced by the generated configuration. */
-function fuenteJS(ruta) {
-  if (ruta === "js/routero-config.js") return configEntorno.textoConfigRoutero(CONFIG, RAIZ);
-  return leerTexto(ruta);
+function fuenteJS(route) {
+  if (route === "js/routero-config.js") return configEntorno.textoConfigRoutero(CONFIG, ROOT);
+  return leerTexto(route);
 }
 
 // "</script" o "<!--" dentro de un script cerrarían/confundirían la etiqueta: se escapan.
@@ -164,14 +164,14 @@ function seguroCSS(css) {
 // url(...) locales dentro del CSS → data URI (rutas relativas al archivo .css)
 function cssEnLinea(rel) {
   var dir = path.dirname(rel);
-  return leerTexto(rel).replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/g, function (todo, q, url) {
-    if (!esLocal(url)) return todo;
-    var archivo = path.join(dir, limpiarRuta(url)).replace(/\\/g, "/");
-    if (!existe(archivo)) {
-      avisar("CSS " + rel + " apunta a " + url + " que no existe");
-      return todo;
+  return leerTexto(rel).replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/g, function (all, q, url) {
+    if (!esLocal(url)) return all;
+    var file = path.join(dir, limpiarRuta(url)).replace(/\\/g, "/");
+    if (!existe(file)) {
+      notify("CSS " + rel + " apunta a " + url + " que no existe");
+      return all;
     }
-    return 'url("' + dataURI(archivo) + '")';
+    return 'url("' + dataURI(file) + '")';
   });
 }
 
@@ -182,92 +182,93 @@ function construirUnArchivo(original) {
   var html = original;
   var css = 0,
     js = 0,
-    iconos = 0;
+    icons = 0;
 
   // <link ...>: hojas de estilo en línea, íconos como data URI, manifest fuera
-  html = html.replace(/<link\b[^>]*>/gi, function (etq) {
-    var rel = (atributo(etq, "rel") || "").toLowerCase();
-    var href = atributo(etq, "href");
+  html = html.replace(/<link\b[^>]*>/gi, function (label) {
+    var rel = (attribute(label, "rel") || "").toLowerCase();
+    var href = attribute(label, "href");
     if (rel === "manifest") return ""; // no aplica a un archivo suelto
-    if (!esLocal(href)) return etq;
-    var ruta = limpiarRuta(href);
-    if (!existe(ruta)) throw new Error("index.html enlaza " + href + " pero el archivo no existe");
+    if (!esLocal(href)) return label;
+    var route = limpiarRuta(href);
+    if (!existe(route)) throw new Error("index.html enlaza " + href + " pero el archivo no existe");
     if (/\bstylesheet\b/.test(rel)) {
       css++;
-      var media = atributo(etq, "media");
+      var half = attribute(label, "media");
       return (
         "<style" +
-        (media ? ' media="' + media + '"' : "") +
+        (half ? ' media="' + half + '"' : "") +
         ">/* " +
-        ruta +
+        route +
         " */\n" +
-        seguroCSS(minCSS(cssEnLinea(ruta), ruta)) +
+        seguroCSS(minCSS(cssEnLinea(route), route)) +
         "\n</style>"
       );
     }
-    iconos++;
-    return etq.replace(href, dataURI(ruta)); // icon, apple-touch-icon, etc.
+    icons++;
+    return label.replace(href, dataURI(route)); // icon, apple-touch-icon, etc.
   });
 
   // <img src> locales (si hubiera) → data URI
-  html = html.replace(/<img\b[^>]*>/gi, function (etq) {
-    var src = atributo(etq, "src");
-    if (!esLocal(src)) return etq;
-    var ruta = limpiarRuta(src);
-    if (!existe(ruta)) {
-      avisar("<img> apunta a " + src + " que no existe");
-      return etq;
+  html = html.replace(/<img\b[^>]*>/gi, function (label) {
+    var src = attribute(label, "src");
+    if (!esLocal(src)) return label;
+    var route = limpiarRuta(src);
+    if (!existe(route)) {
+      notify("<img> apunta a " + src + " que no existe");
+      return label;
     }
-    return etq.replace(src, dataURI(ruta));
+    return label.replace(src, dataURI(route));
   });
 
   // <script src="..."></script> locales en línea, en el mismo orden.
   // Antes del primero se pone window.LP_SIN_SW = true: 99-arranque.js no registra
   // el service worker (en un archivo suelto no aplica). También LP_SIN_FOTOS = true: las fotos de
   // referencia de datos-empresas/*/fotos/ no viajan en el archivo único (se ve el marcador neutro).
-  var primero = true;
-  html = html.replace(/<script\b([^>]*)>\s*<\/script>/gi, function (etq, attrs) {
-    var src = atributo(etq, "src");
-    if (!src) return etq;
+  var first = true;
+  html = html.replace(/<script\b([^>]*)>\s*<\/script>/gi, function (label, attrs) {
+    var src = attribute(label, "src");
+    if (!src) return label;
     if (!esLocal(src))
       throw new Error("index.html carga un script externo (" + src + "): la app debe funcionar sin internet");
-    var ruta = limpiarRuta(src);
-    if (!existe(ruta)) throw new Error("index.html carga " + src + " pero el archivo no existe");
+    var route = limpiarRuta(src);
+    if (!existe(route)) throw new Error("index.html carga " + src + " pero el archivo no existe");
     js++;
-    var pre = primero ? "<script>window.LP_SIN_SW = true; window.LP_SIN_FOTOS = true;</script>\n  " : "";
-    primero = false;
-    var fuente = minJS(fuenteJS(ruta), ruta);
-    return pre + "<script>/* " + ruta + " */\n" + seguroJS(fuente) + "\n</script>";
+    var pre = first ? "<script>window.LP_SIN_SW = true; window.LP_SIN_FOTOS = true;</script>\n  " : "";
+    first = false;
+    var font = minJS(fuenteJS(route), route);
+    return pre + "<script>/* " + route + " */\n" + seguroJS(font) + "\n</script>";
   });
 
   // Cabecera con versión y fecha (después del DOCTYPE para no activar el "modo quirks")
   var version = (/LP\.VERSION\s*=\s*["']([^"']+)["']/.exec(leerScriptsJuntos(original)) || [])[1] || "?";
-  var fecha = new Date().toISOString().replace("T", " ").slice(0, 16) + " UTC";
-  var cabecera =
+  var date = new Date().toISOString().replace("T", " ").slice(0, 16) + " UTC";
+  var header =
     "<!-- La Popular · Ventas — versión " +
     version +
     " — build " +
-    fecha +
+    date +
     " — archivo autónomo generado con `node build.js` desde index.html. NO editar aquí: editar los archivos fuente. -->\n";
-  if (/^\s*<!DOCTYPE[^>]*>\s*/i.test(html)) html = html.replace(/^\s*(<!DOCTYPE[^>]*>)\s*/i, "$1\n" + cabecera);
-  else html = "<!DOCTYPE html>\n" + cabecera + html;
+  if (/^\s*<!DOCTYPE[^>]*>\s*/i.test(html)) html = html.replace(/^\s*(<!DOCTYPE[^>]*>)\s*/i, "$1\n" + header);
+  else html = "<!DOCTYPE html>\n" + header + html;
 
   // Verificaciones: nada local ni remoto debe quedar como recurso
-  var restos = [];
+  var leftovers = [];
   // (se mira solo el marcado: el contenido de <script> y <style> ya en línea no cuenta)
-  var marcado = html
+  var marked = html
     .replace(/(<script\b[^>]*>)[\s\S]*?<\/script>/gi, "$1</script>")
     .replace(/(<style\b[^>]*>)[\s\S]*?<\/style>/gi, "$1</style>");
-  marcado.replace(/<(?:script|link|img|iframe|source|audio|video)\b[^>]*>/gi, function (etq) {
+  marked.replace(/<(?:script|link|img|iframe|source|audio|video)\b[^>]*>/gi, function (label) {
     ["src", "href"].forEach(function (a) {
-      var v = atributo(etq, a);
-      if (v && !/^data:/i.test(v)) restos.push(etq.slice(0, 120));
+      var v = attribute(label, a);
+      if (v && !/^data:/i.test(v)) leftovers.push(label.slice(0, 120));
     });
-    return etq;
+    return label;
   });
-  if (restos.length) throw new Error("Quedaron referencias a archivos en dist/index.html:\n  " + restos.join("\n  "));
+  if (leftovers.length)
+    throw new Error("Quedaron referencias a archivos en dist/index.html:\n  " + leftovers.join("\n  "));
 
-  return { html: html, css: css, js: js, iconos: iconos, version: version };
+  return { html: html, css: css, js: js, iconos: icons, version: version };
 }
 
 // Quita los comentarios que ocupan líneas enteras (// y /* */). Fallback when esbuild is not installed (and kept for dist/index.html size).
@@ -276,9 +277,9 @@ function sinComentarios(js) {
   var out = "",
     i = 0,
     n = js.length,
-    ult = "",
-    ini = 0; // ini: inicio de la línea actual en out
-  function inicioLineaVacio() {
+    last = "",
+    start = 0; // ini: inicio de la línea actual en out
+  function emptyLineStart() {
     var k = out.length - 1;
     while (k >= 0 && out[k] !== "\n" && /[ \t]/.test(out[k])) k--;
     return k < 0 || out[k] === "\n" ? k + 1 : -1;
@@ -289,7 +290,7 @@ function sinComentarios(js) {
     if (c === "/" && d === "/") {
       var f = js.indexOf("\n", i);
       if (f < 0) f = n;
-      var k0 = inicioLineaVacio();
+      var k0 = emptyLineStart();
       if (k0 >= 0) {
         out = out.slice(0, k0);
         i = f + 1;
@@ -306,11 +307,11 @@ function sinComentarios(js) {
         break;
       }
       f2 += 2;
-      var k1 = inicioLineaVacio(),
-        resto = /^[ \t]*(\r?\n|$)/.exec(js.slice(f2));
-      if (k1 >= 0 && resto) {
+      var k1 = emptyLineStart(),
+        rest = /^[ \t]*(\r?\n|$)/.exec(js.slice(f2));
+      if (k1 >= 0 && rest) {
         out = out.slice(0, k1);
-        i = f2 + resto[0].length;
+        i = f2 + rest[0].length;
         continue;
       }
       out += js.slice(i, f2);
@@ -325,7 +326,7 @@ function sinComentarios(js) {
       }
       out += js.slice(i, j + 1);
       i = j + 1;
-      ult = "s";
+      last = "s";
       continue;
     }
     if (c === "`") {
@@ -347,14 +348,14 @@ function sinComentarios(js) {
       }
       out += js.slice(i, j2 + 1);
       i = j2 + 1;
-      ult = "s";
+      last = "s";
       continue;
     }
     if (
       c === "/" &&
-      (/[(,=:\[!&|?{};+\-*%<>~^]$/.test(ult) ||
-        ult === "" ||
-        /(^|[^\w$])(return|typeof|case|in|of|void|delete)$/.test(ult))
+      (/[(,=:\[!&|?{};+\-*%<>~^]$/.test(last) ||
+        last === "" ||
+        /(^|[^\w$])(return|typeof|case|in|of|void|delete)$/.test(last))
     ) {
       var k = i + 1,
         cl = false;
@@ -368,15 +369,15 @@ function sinComentarios(js) {
       while (/[a-z]/.test(js[k] || "")) k++;
       out += js.slice(i, k);
       i = k;
-      ult = "r";
+      last = "r";
       continue;
     }
     out += c;
     i++;
     if (/[\w$]/.test(c)) {
       var m = /[\w$]+$/.exec(out.slice(-12));
-      ult = m ? m[0] : c;
-    } else if (!/\s/.test(c)) ult = c;
+      last = m ? m[0] : c;
+    } else if (!/\s/.test(c)) last = c;
   }
   return out.replace(/\n{3,}/g, "\n\n");
 }
@@ -392,7 +393,7 @@ function leerScriptsJuntos(html) {
 /* ---------------------------------------------------------------------
    2) dist/sitio/ (multiarchivo para hosting, compilado)
    --------------------------------------------------------------------- */
-function borrar(dir) {
+function remove(dir) {
   if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
 }
 
@@ -400,113 +401,113 @@ var PREFIJO_NUM = /^\d+-/;
 // Name of a bundle: a group of one file keeps its own name without the order prefix (18-accesibilidad.js → accesibilidad);
 // a group of several in <head> is "cabecera" (index.html: preferencias + accesibilidad); any other group of several takes the
 // page's group name (index.html → app).
-function nombreGrupo(rutas, nombrePagina, ext, enCabecera) {
-  if (rutas.length === 1) return path.posix.basename(rutas[0], ext).replace(PREFIJO_NUM, "");
-  return enCabecera ? "cabecera" : nombrePagina;
+function nombreGrupo(routes, pageName, ext, inHeader) {
+  if (routes.length === 1) return path.posix.basename(routes[0], ext).replace(PREFIJO_NUM, "");
+  return inHeader ? "cabecera" : pageName;
 }
 
 /* Rewrites one page: each run of consecutive <script src> becomes one minified, hashed file in js/; each run of consecutive
    stylesheets one in css/. Returns { html, archivos: { rutaSitio: contenido }, grupos: [{ archivo, fuentes }] }. */
-function compilarPagina(relPagina, html, nombrePagina) {
-  var dirPagina = path.posix.dirname(relPagina);
-  var archivos = {},
-    grupos = [];
-  function resolver(url) {
-    return path.posix.normalize(path.posix.join(dirPagina, limpiarRuta(url)));
+function compilarPagina(pageRel, html, pageName) {
+  var pageDir = path.posix.dirname(pageRel);
+  var files = {},
+    groups = [];
+  function resolve(url) {
+    return path.posix.normalize(path.posix.join(pageDir, limpiarRuta(url)));
   }
-  function referencia(rutaSitio) {
-    return path.posix.relative(dirPagina === "." ? "" : dirPagina, rutaSitio);
+  function reference(sitePath) {
+    return path.posix.relative(pageDir === "." ? "" : pageDir, sitePath);
   }
 
-  var finCabecera = html.search(/<\/head>/i);
+  var headerEnd = html.search(/<\/head>/i);
   html = html.replace(
     /(?:<script\b[^>]*\bsrc\s*=\s*["'][^"']+["'][^>]*>\s*<\/script>[ \t]*(?:\r?\n[ \t]*)?)+/gi,
-    function (bloque, posicion) {
-      var rutas = [],
-        enCabecera = finCabecera >= 0 && posicion < finCabecera;
-      bloque.replace(/<script\b[^>]*>/gi, function (etq) {
-        var src = atributo(etq, "src");
-        if (!esLocal(src)) throw new Error(relPagina + " carga un script externo (" + src + ")");
-        if (atributo(etq, "type") || /\s(async|defer)\b/i.test(etq))
-          throw new Error(relPagina + ": " + etq + " tiene type/async/defer: no se sabe juntar sin cambiar el orden");
-        var ruta = resolver(src);
-        if (!existe(ruta)) throw new Error(relPagina + " carga " + src + " pero el archivo no existe");
-        rutas.push(ruta);
-        return etq;
+    function (block, position) {
+      var routes = [],
+        inHeader = headerEnd >= 0 && position < headerEnd;
+      block.replace(/<script\b[^>]*>/gi, function (label) {
+        var src = attribute(label, "src");
+        if (!esLocal(src)) throw new Error(pageRel + " carga un script externo (" + src + ")");
+        if (attribute(label, "type") || /\s(async|defer)\b/i.test(label))
+          throw new Error(pageRel + ": " + label + " tiene type/async/defer: no se sabe juntar sin cambiar el orden");
+        var route = resolve(src);
+        if (!existe(route)) throw new Error(pageRel + " carga " + src + " pero el archivo no existe");
+        routes.push(route);
+        return label;
       });
-      var partes = rutas.map(function (ruta) {
-        var fuente = fuenteJS(ruta);
+      var parts = routes.map(function (route) {
+        var font = fuenteJS(route);
         // A "use strict" directive at the top of a file would make every later file of the bundle strict: refuse to join it.
         // (A comment is matched without backtracking: with [\s\S]*? this test never ended on a file with many comments.)
-        if (rutas.length > 1 && /^(?:\s|\/\*(?:[^*]|\*(?!\/))*\*\/|\/\/[^\n]*\n)*(["'])use strict\1/.test(fuente))
+        if (routes.length > 1 && /^(?:\s|\/\*(?:[^*]|\*(?!\/))*\*\/|\/\/[^\n]*\n)*(["'])use strict\1/.test(font))
           throw new Error(
-            ruta +
+            route +
               ' empieza con "use strict" fuera de una función: no se puede juntar con otros scripts sin cambiar su comportamiento'
           );
-        return minJS(fuente, ruta).replace(/\s+$/, "");
+        return minJS(font, route).replace(/\s+$/, "");
       });
-      var codigo = partes.join("\n;\n") + "\n"; // ";" between files: a file without a final semicolon cannot glue onto the next one
-      var destino = "js/" + nombreGrupo(rutas, nombrePagina, ".js", enCabecera) + "." + hash(codigo) + ".js";
-      archivos[destino] = codigo;
-      grupos.push({ archivo: destino, fuentes: rutas });
-      var fin = /\r?\n[ \t]*$/.test(bloque) ? "\n" : "";
-      return '<script src="' + referencia(destino) + '"></script>' + fin;
+      var code = parts.join("\n;\n") + "\n"; // ";" between files: a file without a final semicolon cannot glue onto the next one
+      var target = "js/" + nombreGrupo(routes, pageName, ".js", inHeader) + "." + hash(code) + ".js";
+      files[target] = code;
+      groups.push({ archivo: target, fuentes: routes });
+      var end = /\r?\n[ \t]*$/.test(block) ? "\n" : "";
+      return '<script src="' + reference(target) + '"></script>' + end;
     }
   );
 
-  html = html.replace(/(?:<link\b[^>]*>[ \t]*(?:\r?\n[ \t]*)?)+/gi, function (bloque) {
+  html = html.replace(/(?:<link\b[^>]*>[ \t]*(?:\r?\n[ \t]*)?)+/gi, function (block) {
     // Split a run of <link> tags into runs of stylesheets (other <link> tags stay as they are, in place).
-    var salida = "",
-      grupo = [];
-    function cerrar() {
-      if (!grupo.length) return;
-      var rutas = grupo;
-      grupo = [];
-      var codigo =
-        rutas
-          .map(function (ruta) {
-            if (path.posix.dirname(ruta) !== "css")
-              throw new Error(relPagina + ": la hoja " + ruta + " no está en css/ (sus url() relativos cambiarían)");
-            return minCSS(leerTexto(ruta), ruta).replace(/\s+$/, "");
+    var output = "",
+      group = [];
+    function close() {
+      if (!group.length) return;
+      var routes = group;
+      group = [];
+      var code =
+        routes
+          .map(function (route) {
+            if (path.posix.dirname(route) !== "css")
+              throw new Error(pageRel + ": la hoja " + route + " no está en css/ (sus url() relativos cambiarían)");
+            return minCSS(leerTexto(route), route).replace(/\s+$/, "");
           })
           .join("\n") + "\n";
-      var destino = "css/" + nombreGrupo(rutas, nombrePagina, ".css") + "." + hash(codigo) + ".css";
-      archivos[destino] = codigo;
-      grupos.push({ archivo: destino, fuentes: rutas });
-      salida += '<link rel="stylesheet" href="' + referencia(destino) + '">\n';
+      var target = "css/" + nombreGrupo(routes, pageName, ".css") + "." + hash(code) + ".css";
+      files[target] = code;
+      groups.push({ archivo: target, fuentes: routes });
+      output += '<link rel="stylesheet" href="' + reference(target) + '">\n';
     }
-    bloque.replace(/<link\b[^>]*>/gi, function (etq) {
-      var rel = (atributo(etq, "rel") || "").toLowerCase(),
-        href = atributo(etq, "href");
+    block.replace(/<link\b[^>]*>/gi, function (label) {
+      var rel = (attribute(label, "rel") || "").toLowerCase(),
+        href = attribute(label, "href");
       if (/\bstylesheet\b/.test(rel) && esLocal(href)) {
-        if (atributo(etq, "media")) throw new Error(relPagina + ": " + etq + " tiene media=: no se sabe juntar");
-        var ruta = resolver(href);
-        if (!existe(ruta)) throw new Error(relPagina + " enlaza " + href + " pero el archivo no existe");
-        grupo.push(ruta);
+        if (attribute(label, "media")) throw new Error(pageRel + ": " + label + " tiene media=: no se sabe juntar");
+        var route = resolve(href);
+        if (!existe(route)) throw new Error(pageRel + " enlaza " + href + " pero el archivo no existe");
+        group.push(route);
       } else {
-        cerrar();
-        salida += etq + "\n";
+        close();
+        output += label + "\n";
       }
-      return etq;
+      return label;
     });
-    cerrar();
-    return salida;
+    close();
+    return output;
   });
-  return { html: html, archivos: archivos, grupos: grupos };
+  return { html: html, archivos: files, grupos: groups };
 }
 
-function listarCarpeta(raiz, rel, salida) {
-  fs.readdirSync(path.join(raiz, rel), { withFileTypes: true }).forEach(function (e) {
+function listarCarpeta(root, rel, output) {
+  fs.readdirSync(path.join(root, rel), { withFileTypes: true }).forEach(function (e) {
     var r = rel ? rel + "/" + e.name : e.name;
-    if (e.isDirectory()) listarCarpeta(raiz, r, salida);
-    else salida.push(r);
+    if (e.isDirectory()) listarCarpeta(root, r, output);
+    else output.push(r);
   });
-  return salida;
+  return output;
 }
 
 // Local references (src/href) of an HTML page, as site paths.
-function referenciasHTML(relPagina, html) {
-  var dir = path.posix.dirname(relPagina),
+function referenciasHTML(pageRel, html) {
+  var dir = path.posix.dirname(pageRel),
     r = [];
   html.replace(/\b(?:src|href)\s*=\s*["']([^"']+)["']/gi, function (_, u) {
     if (esLocal(u)) r.push(path.posix.normalize(path.posix.join(dir, limpiarRuta(u))));
@@ -516,34 +517,34 @@ function referenciasHTML(relPagina, html) {
 }
 
 // Local url(...) references of a compiled stylesheet (fonts, images), as site paths (relative to the .css file's folder).
-function referenciasCSS(relHoja, css) {
-  var dir = path.posix.dirname(relHoja),
+function referenciasCSS(sheetRel, css) {
+  var dir = path.posix.dirname(sheetRel),
     r = [];
-  css.replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/g, function (todo, q, u) {
+  css.replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/g, function (all, q, u) {
     if (esLocal(u)) r.push(path.posix.normalize(path.posix.join(dir, limpiarRuta(u))));
-    return todo;
+    return all;
   });
   return r;
 }
 
 function construirSitio(original) {
-  var SITIO = path.join(DIST, "sitio");
-  borrar(SITIO);
-  fs.mkdirSync(SITIO, { recursive: true });
-  var salida = {}; // site path → content (string or Buffer)
-  var grupos = [];
-  function poner(rel, contenido) {
-    if (salida[rel] !== undefined && String(salida[rel]) !== String(contenido))
+  var SITE = path.join(DIST, "sitio");
+  remove(SITE);
+  fs.mkdirSync(SITE, { recursive: true });
+  var output = {}; // site path → content (string or Buffer)
+  var groups = [];
+  function put(rel, content) {
+    if (output[rel] !== undefined && String(output[rel]) !== String(content))
       throw new Error("dos contenidos distintos para " + rel);
-    salida[rel] = contenido;
+    output[rel] = content;
   }
-  function pagina(rel, html, nombre) {
-    var r = compilarPagina(rel, html, nombre);
+  function page(rel, html, name) {
+    var r = compilarPagina(rel, html, name);
     Object.keys(r.archivos).forEach(function (k) {
-      poner(k, r.archivos[k]);
+      put(k, r.archivos[k]);
     });
-    grupos = grupos.concat(r.grupos);
-    poner(
+    groups = groups.concat(r.grupos);
+    put(
       rel,
       minHTML(
         r.html.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, function (_, a, css, b) {
@@ -553,63 +554,63 @@ function construirSitio(original) {
     );
   }
 
-  pagina("index.html", original, "app");
+  page("index.html", original, "app");
   ["terminos", "privacidad", "cookies", "reembolsos"].forEach(function (k) {
-    pagina("legal/" + k + ".html", leerTexto("legal/" + k + ".html"), k);
+    page("legal/" + k + ".html", leerTexto("legal/" + k + ".html"), k);
   });
-  pagina("legal/eliminar-cuenta.html", leerTexto("legal/eliminar-cuenta.html"), "eliminar-cuenta");
-  poner("manifest.webmanifest", leerTexto("manifest.webmanifest"));
-  poner("robots.txt", leerTexto("robots.txt")); // the app is not indexed: only the sales site is
-  listarCarpeta(FUENTE, "iconos", []).forEach(function (f) {
-    if (!/^\./.test(path.basename(f))) poner(f, fs.readFileSync(path.join(FUENTE, f)));
+  page("legal/eliminar-cuenta.html", leerTexto("legal/eliminar-cuenta.html"), "eliminar-cuenta");
+  put("manifest.webmanifest", leerTexto("manifest.webmanifest"));
+  put("robots.txt", leerTexto("robots.txt")); // the app is not indexed: only the sales site is
+  listarCarpeta(FONT, "iconos", []).forEach(function (f) {
+    if (!/^\./.test(path.basename(f))) put(f, fs.readFileSync(path.join(FONT, f)));
   });
-  if (fs.existsSync(path.join(FUENTE, "fonts"))) {
-    listarCarpeta(FUENTE, "fonts", []).forEach(function (f) {
-      if (!/^\./.test(path.basename(f))) poner(f, fs.readFileSync(path.join(FUENTE, f)));
+  if (fs.existsSync(path.join(FONT, "fonts"))) {
+    listarCarpeta(FONT, "fonts", []).forEach(function (f) {
+      if (!/^\./.test(path.basename(f))) put(f, fs.readFileSync(path.join(FONT, f)));
     });
   }
   // The vendored supabase-js now travels inside the bundle; its license text still ships next to it.
   if (existe("js/vendor/SUPABASE-LICENSE.txt"))
-    poner("js/vendor/SUPABASE-LICENSE.txt", leerTexto("js/vendor/SUPABASE-LICENSE.txt"));
-  poner(".nojekyll", ""); // GitHub Pages: servir tal cual
+    put("js/vendor/SUPABASE-LICENSE.txt", leerTexto("js/vendor/SUPABASE-LICENSE.txt"));
+  put(".nojekyll", ""); // GitHub Pages: servir tal cual
 
   // Everything a page or the manifest asks for must exist in the site
-  var paginas = Object.keys(salida).filter(function (f) {
+  var pages = Object.keys(output).filter(function (f) {
     return /\.html$/.test(f);
   });
-  var pedidos = {};
-  paginas.forEach(function (p) {
-    referenciasHTML(p, String(salida[p])).forEach(function (r) {
-      pedidos[r] = true;
+  var orders = {};
+  pages.forEach(function (p) {
+    referenciasHTML(p, String(output[p])).forEach(function (r) {
+      orders[r] = true;
     });
   });
   try {
     var man = JSON.parse(leerTexto("manifest.webmanifest"));
     (man.icons || []).forEach(function (i) {
-      if (esLocal(i.src)) pedidos[limpiarRuta(i.src)] = true;
+      if (esLocal(i.src)) orders[limpiarRuta(i.src)] = true;
     });
   } catch (e) {
-    avisar("manifest.webmanifest no se pudo leer: " + e.message);
+    notify("manifest.webmanifest no se pudo leer: " + e.message);
   }
   // ...and so must what the compiled stylesheets ask for with url() (the self-hosted fonts)
-  var deHojas = [];
-  Object.keys(salida)
+  var fromSheets = [];
+  Object.keys(output)
     .filter(function (f) {
       return /^css\/.*\.css$/.test(f);
     })
     .forEach(function (f) {
-      referenciasCSS(f, String(salida[f])).forEach(function (r) {
-        pedidos[r] = true;
-        deHojas.push(r);
+      referenciasCSS(f, String(output[f])).forEach(function (r) {
+        orders[r] = true;
+        fromSheets.push(r);
       });
     });
-  Object.keys(pedidos).forEach(function (p) {
-    if (salida[p] === undefined) throw new Error("dist/sitio no tendría " + p + " (lo pide una página o el manifest)");
+  Object.keys(orders).forEach(function (p) {
+    if (output[p] === undefined) throw new Error("dist/sitio no tendría " + p + " (lo pide una página o el manifest)");
   });
 
   // Only hashed, compiled files in js/ and css/ (plus the vendor license): no individual source file is left behind
   var C = require("./herramientas/cabeceras.js");
-  Object.keys(salida).forEach(function (f) {
+  Object.keys(output).forEach(function (f) {
     if (!/^(js|css)\//.test(f) || f === "js/vendor/SUPABASE-LICENSE.txt") return;
     if (!/^(js|css)\/[a-z0-9-]+\.[0-9a-f]{10}\.(js|css)$/.test(f))
       throw new Error("archivo sin compilar en dist/sitio: " + f);
@@ -622,28 +623,28 @@ function construirSitio(original) {
   });
 
   // Service worker: precache = start URL + pages + everything they and the manifest ask for; VERSION + build hash
-  var huella = crypto.createHash("sha256");
-  Object.keys(salida)
+  var fingerprint = crypto.createHash("sha256");
+  Object.keys(output)
     .sort()
     .forEach(function (f) {
-      huella.update(f + "\0");
-      huella.update(salida[f]);
-      huella.update("\0");
+      fingerprint.update(f + "\0");
+      fingerprint.update(output[f]);
+      fingerprint.update("\0");
     });
-  var hashBuild = huella.digest("hex").slice(0, 12);
+  var hashBuild = fingerprint.digest("hex").slice(0, 12);
   // (the legal/eliminar-cuenta.html page is precached but not its own bundle: it duplicates supabase-js and the page needs the
   //  network anyway to sign in, so precaching it would only add ~230 KB to every first visit)
-  var deIndex = referenciasHTML("index.html", String(salida["index.html"]));
+  var fromIndex = referenciasHTML("index.html", String(output["index.html"]));
   try {
     (JSON.parse(leerTexto("manifest.webmanifest")).icons || []).forEach(function (i) {
-      if (esLocal(i.src)) deIndex.push(limpiarRuta(i.src));
+      if (esLocal(i.src)) fromIndex.push(limpiarRuta(i.src));
     });
   } catch (e) {
     /* avisado arriba */
   }
-  var precarga = ["./", "index.html"].concat(
-    deIndex
-      .concat(deHojas, paginas, ["manifest.webmanifest"])
+  var preload = ["./", "index.html"].concat(
+    fromIndex
+      .concat(fromSheets, pages, ["manifest.webmanifest"])
       .filter(function (f, i, a) {
         return f !== "index.html" && a.indexOf(f) === i;
       })
@@ -654,26 +655,26 @@ function construirSitio(original) {
     throw new Error("sw.js: no se encontró ARCHIVOS o el primer addEventListener");
   sw = sw
     .replace(/var ARCHIVOS = \[[\s\S]*?\];/, function () {
-      return "var ARCHIVOS = " + JSON.stringify(precarga) + ";";
+      return "var ARCHIVOS = " + JSON.stringify(preload) + ";";
     })
     .replace(/\nself\.addEventListener\(/, function (m) {
       return (
         '\nVERSION += "-build-' + hashBuild + '";   // generated by build.js from the emitted files\n' + m.slice(1)
       );
     });
-  poner("sw.js", minJS(sw, "sw.js"));
+  put("sw.js", minJS(sw, "sw.js"));
 
-  Object.keys(salida).forEach(function (f) {
-    var dest = path.join(SITIO, f);
+  Object.keys(output).forEach(function (f) {
+    var dest = path.join(SITE, f);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
-    fs.writeFileSync(dest, salida[f]);
+    fs.writeFileSync(dest, output[f]);
   });
   // Composition of the bundles, for tools and tests (outside the published folder)
   fs.writeFileSync(
     path.join(DIST, "sitio-grupos.json"),
-    JSON.stringify({ build: hashBuild, grupos: grupos, precarga: precarga }, null, 2) + "\n"
+    JSON.stringify({ build: hashBuild, grupos: groups, precarga: preload }, null, 2) + "\n"
   );
-  return { n: Object.keys(salida).length, grupos: grupos, hashBuild: hashBuild };
+  return { n: Object.keys(output).length, grupos: groups, hashBuild: hashBuild };
 }
 
 /* Publishing: the seed that goes into the app must be the neutral one (no catalog, no prices, no customers, no company data). */
@@ -682,38 +683,38 @@ function verificarSemillaNeutra() {
     ctx = { window: {} };
   vm.runInNewContext(leerTexto("js/00-datos-semilla.js"), ctx);
   var s = ctx.window.LP && ctx.window.LP.semilla,
-    mal = [];
-  if (!s) mal.push("no define LP.semilla");
+    bad = [];
+  if (!s) bad.push("no define LP.semilla");
   else {
-    if ((s.productos || []).length) mal.push((s.productos || []).length + " productos");
-    var clientes = (s.clientes || []).filter(function (c) {
+    if ((s.productos || []).length) bad.push((s.productos || []).length + " productos");
+    var customers = (s.clientes || []).filter(function (c) {
       return c.id !== "CL-0000";
     });
-    if (clientes.length) mal.push(clientes.length + " clientes");
+    if (customers.length) bad.push(customers.length + " clientes");
     var e = (s.config || {}).empresa || {};
-    if (e.telefono || e.email || e.avisoLegal) mal.push("datos de la empresa");
+    if (e.telefono || e.email || e.avisoLegal) bad.push("datos de la empresa");
   }
   if (
     /La Popular Distribuidora|Distribuidora La Popular|thepopulardistributor|267 ?304|phillybevtax|Unregistered Wholesale/i.test(
       leerTexto("js/00-datos-semilla.js")
     )
   )
-    mal.push("textos de La Popular");
-  if (mal.length)
+    bad.push("textos de La Popular");
+  if (bad.length)
     throw new Error(
       "js/00-datos-semilla.js no es la semilla neutra (" +
-        mal.join(", ") +
+        bad.join(", ") +
         "): los datos reales de una empresa no van en el repositorio ni se publican"
     );
 }
 
 /* --------------------------------------------------------------------- */
-function principal() {
+function main() {
   require("./herramientas/render-next.js").render(); // public/ generated sources + `next build` → out/
   console.log("  Next.js: out/index.html rendered");
   if (process.env.ROUTERO_COMERCIAL === "1") require("./herramientas/verificar-lanzamiento.js").verificar();
-  CONFIG = configEntorno.configRoutero({ publicar: PUBLICO });
-  if (PUBLICO) verificarSemillaNeutra();
+  CONFIG = configEntorno.configRoutero({ publicar: PUBLIC });
+  if (PUBLIC) verificarSemillaNeutra();
   console.log(
     CONFIG
       ? "  Routero login: " + CONFIG.url
@@ -723,9 +724,9 @@ function principal() {
   fs.mkdirSync(DIST, { recursive: true });
 
   var r = construirUnArchivo(original);
-  var destino = path.join(DIST, "index.html");
-  fs.writeFileSync(destino, r.html);
-  var bytes = fs.statSync(destino).size;
+  var target = path.join(DIST, "index.html");
+  fs.writeFileSync(target, r.html);
+  var bytes = fs.statSync(target).size;
   console.log(
     "dist/index.html listo: " +
       (bytes / 1024).toFixed(0) +
@@ -739,7 +740,7 @@ function principal() {
       r.version +
       ")"
   );
-  if (bytes >= LIMITE) avisar("dist/index.html pesa " + (bytes / 1048576).toFixed(2) + " MB: pasa del límite de 2 MB");
+  if (bytes >= LIMITE) notify("dist/index.html pesa " + (bytes / 1048576).toFixed(2) + " MB: pasa del límite de 2 MB");
 
   var s = construirSitio(original);
   console.log(
@@ -756,12 +757,12 @@ function principal() {
         .join(", ")
   );
 
-  if (avisos.length) console.log("\n" + avisos.length + " aviso(s): revise arriba.");
+  if (notices.length) console.log("\n" + notices.length + " aviso(s): revise arriba.");
   if (bytes >= LIMITE) process.exit(2);
 }
 
 try {
-  principal();
+  main();
 } catch (e) {
   console.error("✗ build falló: " + e.message);
   process.exit(1);

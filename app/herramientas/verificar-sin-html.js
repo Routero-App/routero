@@ -25,26 +25,26 @@ const path = require("node:path");
 const cp = require("node:child_process");
 
 const APP = path.join(__dirname, "..");
-const RAIZ = path.join(APP, "..");
-const LISTA = path.join(__dirname, "html-pendiente.json");
+const ROOT = path.join(APP, "..");
+const LIST = path.join(__dirname, "html-pendiente.json");
 
 const EXT_HTML = /\.(html?|xhtml|shtml)$/i;
-const EXT_CODIGO = /\.(m?js|cjs|ts|tsx|jsx|mts|cts)$/i;
-const OMITIDOS = /(^|\/)(pruebas|vendor|node_modules)\//;
-const MINIFICADO = /\.min\.js$/i;
+const CODE_EXT = /\.(m?js|cjs|ts|tsx|jsx|mts|cts)$/i;
+const OMITTED = /(^|\/)(pruebas|vendor|node_modules)\//;
+const MINIFIED = /\.min\.js$/i;
 /* An HTML tag, closing tag, comment or doctype inside a string. "a < b" or "x<3" do not match. */
-const MARCA = /<\/?[a-z][a-z0-9-]*(?=[\s/>])|<!--|<!doctype/i;
+const BRAND = /<\/?[a-z][a-z0-9-]*(?=[\s/>])|<!--|<!doctype/i;
 const API_HTML =
   /\.(innerHTML|outerHTML)\b|\binsertAdjacentHTML\b|\bdocument\s*\.\s*write(ln)?\s*\(|\bcreateContextualFragment\b|\bDOMParser\b|\bparseFromString\b/g;
 
 function archivosDeGit() {
-  const r = cp.spawnSync("git", ["ls-files", "-z"], { cwd: RAIZ, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  const r = cp.spawnSync("git", ["ls-files", "-z"], { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   if (r.status !== 0) throw new Error("git ls-files failed: " + r.stderr);
   return r.stdout.split("\0").filter(Boolean);
 }
 
-function cargador(archivo) {
-  const ext = path.extname(archivo).toLowerCase();
+function cargador(file) {
+  const ext = path.extname(file).toLowerCase();
   if (ext === ".tsx") return "tsx";
   if (ext === ".jsx") return "jsx";
   if (ext === ".ts" || ext === ".mts" || ext === ".cts") return "ts";
@@ -52,15 +52,15 @@ function cargador(archivo) {
 }
 
 /* Code without comments, types or JSX. */
-function normalizar(esbuild, archivo, texto) {
-  const r = esbuild.transformSync(texto, {
-    loader: cargador(archivo),
+function normalize(esbuild, file, text) {
+  const r = esbuild.transformSync(text, {
+    loader: cargador(file),
     jsx: "transform",
     jsxFactory: "__h",
     jsxFragment: "__F",
     legalComments: "none",
     charset: "utf8",
-    sourcefile: archivo,
+    sourcefile: file,
     logLevel: "silent",
   });
   return r.code;
@@ -68,129 +68,129 @@ function normalizar(esbuild, archivo, texto) {
 
 /* The literal strings of JavaScript code (without comments) as they are written; regular expressions are skipped.
    Template literals: the static parts of each one, joined. esbuild's output is regular enough for this small scanner. */
-function literales(codigo) {
-  const salida = [];
+function literales(code) {
+  const output = [];
   let i = 0;
-  let previo = ""; // last significant character, to tell a regex "/" from a division
-  const n = codigo.length;
-  function cadena(fin) {
+  let previous = ""; // last significant character, to tell a regex "/" from a division
+  const n = code.length;
+  function str(end) {
     let s = "";
     i++;
-    while (i < n && codigo[i] !== fin) {
-      if (codigo[i] === "\\") {
-        s += codigo[i] + (codigo[i + 1] || "");
+    while (i < n && code[i] !== end) {
+      if (code[i] === "\\") {
+        s += code[i] + (code[i + 1] || "");
         i += 2;
         continue;
       }
-      s += codigo[i++];
+      s += code[i++];
     }
     i++;
     return s;
   }
-  function plantilla() {
+  function template() {
     let s = "";
     i++;
-    while (i < n && codigo[i] !== "`") {
-      if (codigo[i] === "\\") {
-        s += codigo[i] + (codigo[i + 1] || "");
+    while (i < n && code[i] !== "`") {
+      if (code[i] === "\\") {
+        s += code[i] + (code[i + 1] || "");
         i += 2;
         continue;
       }
-      if (codigo[i] === "$" && codigo[i + 1] === "{") {
+      if (code[i] === "$" && code[i + 1] === "{") {
         i += 2;
         let prof = 1;
-        const ini = i;
+        const start = i;
         while (i < n && prof > 0) {
-          const c = codigo[i];
+          const c = code[i];
           if (c === "'" || c === '"') {
-            salida.push(cadena(c));
+            output.push(str(c));
             continue;
           }
           if (c === "`") {
-            salida.push(plantilla());
+            output.push(template());
             continue;
           }
           if (c === "{") prof++;
           else if (c === "}") prof--;
           i++;
         }
-        if (i <= ini) break;
+        if (i <= start) break;
         s += "\u0000";
         continue;
       }
-      s += codigo[i++];
+      s += code[i++];
     }
     i++;
     return s;
   }
   function regex() {
     i++;
-    let clase = false;
+    let className = false;
     while (i < n) {
-      const c = codigo[i];
+      const c = code[i];
       if (c === "\\") {
         i += 2;
         continue;
       }
-      if (c === "[") clase = true;
-      else if (c === "]") clase = false;
-      else if (c === "/" && !clase) break;
+      if (c === "[") className = true;
+      else if (c === "]") className = false;
+      else if (c === "/" && !className) break;
       else if (c === "\n") break;
       i++;
     }
     i++;
-    while (i < n && /[a-z]/i.test(codigo[i])) i++;
+    while (i < n && /[a-z]/i.test(code[i])) i++;
   }
   while (i < n) {
-    const c = codigo[i];
+    const c = code[i];
     if (c === "'" || c === '"') {
-      salida.push(cadena(c));
-      previo = "a";
+      output.push(str(c));
+      previous = "a";
       continue;
     }
     if (c === "`") {
-      salida.push(plantilla());
-      previo = "a";
+      output.push(template());
+      previous = "a";
       continue;
     }
     if (c === "/") {
       // esbuild removed the comments; "/" starts a regex after an operator, a bracket or a keyword like return
-      const antes = codigo.slice(Math.max(0, i - 8), i);
+      const before = code.slice(Math.max(0, i - 8), i);
       if (
-        !previo ||
-        /[(,=:[!&|?{};+\-*%<>~^]$/.test(previo) ||
-        /\b(return|typeof|case|in|of|void|throw)\s*$/.test(antes)
+        !previous ||
+        /[(,=:[!&|?{};+\-*%<>~^]$/.test(previous) ||
+        /\b(return|typeof|case|in|of|void|throw)\s*$/.test(before)
       ) {
         regex();
-        previo = "a";
+        previous = "a";
         continue;
       }
     }
-    if (!/\s/.test(c)) previo = c;
+    if (!/\s/.test(c)) previous = c;
     i++;
   }
-  return salida;
+  return output;
 }
 
-function contarArchivo(esbuild, archivo) {
-  return contarTexto(esbuild, archivo, fs.readFileSync(path.join(RAIZ, archivo), "utf8"));
+function contarArchivo(esbuild, file) {
+  return contarTexto(esbuild, file, fs.readFileSync(path.join(ROOT, file), "utf8"));
 }
 
 /* How many HTML-as-text uses a piece of code has; `archivo` only sets the language by its extension. */
-function contarTexto(esbuild, archivo, texto) {
-  let codigo;
+function contarTexto(esbuild, file, text) {
+  let code;
   try {
-    codigo = normalizar(esbuild, archivo, texto);
+    code = normalize(esbuild, file, text);
   } catch (e) {
     throw new Error(
-      archivo + ": esbuild could not read it (" + (e.errors && e.errors[0] ? e.errors[0].text : e.message) + ")"
+      file + ": esbuild could not read it (" + (e.errors && e.errors[0] ? e.errors[0].text : e.message) + ")"
     );
   }
-  const marcas = literales(codigo).filter(function (s) {
-    return MARCA.test(s);
+  const brands = literales(code).filter(function (s) {
+    return BRAND.test(s);
   }).length;
-  const apis = (codigo.match(API_HTML) || []).length;
-  return marcas + apis;
+  const apis = (code.match(API_HTML) || []).length;
+  return brands + apis;
 }
 
 /* { archivosHtml: [...], cuentas: { archivo: n } } for the whole repository. */
@@ -201,59 +201,59 @@ function medir() {
   } catch (e) {
     throw new Error("esbuild is not installed (cd app && npm ci)");
   }
-  const archivos = archivosDeGit();
-  const archivosHtml = archivos.filter(function (f) {
+  const files = archivosDeGit();
+  const htmlFiles = files.filter(function (f) {
     return EXT_HTML.test(f);
   });
-  const cuentas = {};
-  archivos
+  const accounts = {};
+  files
     .filter(function (f) {
-      return EXT_CODIGO.test(f) && !OMITIDOS.test(f) && !MINIFICADO.test(f) && fs.existsSync(path.join(RAIZ, f));
+      return CODE_EXT.test(f) && !OMITTED.test(f) && !MINIFIED.test(f) && fs.existsSync(path.join(ROOT, f));
     })
     .forEach(function (f) {
       const n = contarArchivo(esbuild, f);
-      if (n) cuentas[f] = n;
+      if (n) accounts[f] = n;
     });
-  return { archivosHtml: archivosHtml, cuentas: cuentas };
+  return { archivosHtml: htmlFiles, cuentas: accounts };
 }
 
 function leerLista() {
-  const lista = JSON.parse(fs.readFileSync(LISTA, "utf8"));
-  Object.keys(lista.archivos).forEach(function (f) {
-    const e = lista.archivos[f];
+  const list = JSON.parse(fs.readFileSync(LIST, "utf8"));
+  Object.keys(list.archivos).forEach(function (f) {
+    const e = list.archivos[f];
     if (!["deuda", "excepcion"].includes(e.tipo) || !(e.cuenta > 0) || !String(e.motivo || "").trim())
       throw new Error(
         "html-pendiente.json: invalid entry for " + f + " (needs tipo deuda|excepcion, cuenta > 0 and motivo)"
       );
   });
-  return lista;
+  return list;
 }
 
 /* The violations, as human-readable lines (empty = the rule holds). */
 function verificar() {
   const m = medir();
-  const lista = leerLista();
-  const fallas = [];
+  const list = leerLista();
+  const failures = [];
   m.archivosHtml.forEach(function (f) {
-    fallas.push(
+    failures.push(
       f + ": HTML file tracked by git. Write it in TypeScript (a .tsx component) and generate the HTML at build time."
     );
   });
   Object.keys(m.cuentas).forEach(function (f) {
-    const e = lista.archivos[f];
+    const e = list.archivos[f];
     if (!e)
-      fallas.push(
+      failures.push(
         f +
           ": " +
           m.cuentas[f] +
           " HTML written as text. Use .tsx components (JSX) or DOM calls (createElement, textContent)."
       );
     else if (m.cuentas[f] > e.cuenta)
-      fallas.push(
+      failures.push(
         f + ": HTML written as text went UP from " + e.cuenta + " to " + m.cuentas[f] + ". It may only go down."
       );
     else if (m.cuentas[f] < e.cuenta)
-      fallas.push(
+      failures.push(
         f +
           ": went down from " +
           e.cuenta +
@@ -262,11 +262,13 @@ function verificar() {
           " (good). Lower its cuenta in herramientas/html-pendiente.json too."
       );
   });
-  Object.keys(lista.archivos).forEach(function (f) {
+  Object.keys(list.archivos).forEach(function (f) {
     if (!(f in m.cuentas))
-      fallas.push(f + ": has no HTML as text any more (or is gone). Remove it from herramientas/html-pendiente.json.");
+      failures.push(
+        f + ": has no HTML as text any more (or is gone). Remove it from herramientas/html-pendiente.json."
+      );
   });
-  return { fallas: fallas, medida: m, lista: lista };
+  return { fallas: failures, medida: m, lista: list };
 }
 
 if (require.main === module) {
@@ -294,5 +296,5 @@ module.exports = {
   verificar: verificar,
   contarTexto: contarTexto,
   EXT_HTML: EXT_HTML,
-  OMITIDOS: OMITIDOS,
+  OMITIDOS: OMITTED,
 };

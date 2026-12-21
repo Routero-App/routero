@@ -21,46 +21,46 @@ import { rutaIndex } from "./ayuda_pagina.mts";
 import { servidorEstatico } from "./ayuda_servidor.mts";
 import { INIT as SEMILLA_REAL, rutasFotos } from "./semilla_la_popular.mts"; // the invented catalog as fixture (pruebas/datos-prueba/)
 
-const RAIZ = path.resolve(import.meta.dirname, "..");
-const DIST = path.join(RAIZ, "dist", "index.html");
-const SITIO = path.join(RAIZ, "dist", "sitio");
-const CAPTURAS = path.join(RAIZ, "pruebas", "capturas");
-fs.mkdirSync(CAPTURAS, { recursive: true });
+const ROOT = path.resolve(import.meta.dirname, "..");
+const DIST = path.join(ROOT, "dist", "index.html");
+const SITE = path.join(ROOT, "dist", "sitio");
+const SCREENSHOTS = path.join(ROOT, "pruebas", "capturas");
+fs.mkdirSync(SCREENSHOTS, { recursive: true });
 
-let bien = 0;
-let mal = 0;
+let ok = 0;
+let bad = 0;
 
-function chequeo(nombre: string, condicion: unknown, detalle: unknown = ""): void {
-  if (condicion) {
-    bien++;
-    console.log("✓ " + nombre);
+function check(name: string, condition: unknown, detail: unknown = ""): void {
+  if (condition) {
+    ok++;
+    console.log("✓ " + name);
   } else {
-    mal++;
+    bad++;
     console.log(
-      "✗ " + nombre + (detalle ? "\n    → " + (typeof detalle === "string" ? detalle : JSON.stringify(detalle)) : "")
+      "✗ " + name + (detail ? "\n    → " + (typeof detail === "string" ? detail : JSON.stringify(detail)) : "")
     );
   }
 }
 
 /** src/href of tags that load resources, looking only at the markup (the content of <script> and <style> is removed). */
-function atributosDeRecursos(html: string): [string[], string] {
-  let marcado = html.replace(/(<script\b[^>]*>)[\s\S]*?<\/script>/gi, "$1</script>");
-  marcado = marcado.replace(/(<style\b[^>]*>)[\s\S]*?<\/style>/gi, "$1</style>");
-  const salida: string[] = [];
-  for (const etq of marcado.match(/<(?:script|link|img|iframe|source|audio|video|embed|object)\b[^>]*>/gi) ?? []) {
-    for (const m of etq.matchAll(/\s(src|href|data)\s*=\s*["']([^"']*)["']/gi)) {
-      if (!m[2].startsWith("data:")) salida.push(etq.slice(0, 120));
+function resourceAttributes(html: string): [string[], string] {
+  let marked = html.replace(/(<script\b[^>]*>)[\s\S]*?<\/script>/gi, "$1</script>");
+  marked = marked.replace(/(<style\b[^>]*>)[\s\S]*?<\/style>/gi, "$1</style>");
+  const output: string[] = [];
+  for (const label of marked.match(/<(?:script|link|img|iframe|source|audio|video|embed|object)\b[^>]*>/gi) ?? []) {
+    for (const m of label.matchAll(/\s(src|href|data)\s*=\s*["']([^"']*)["']/gi)) {
+      if (!m[2].startsWith("data:")) output.push(label.slice(0, 120));
     }
   }
-  return [salida, marcado];
+  return [output, marked];
 }
 
 /** Serves dist/sitio over http://localhost (like a hosting) and checks that the app starts, that the service worker installs (it stores
     all its FILES) and that, without network, the app opens again from the stored copy. */
-async function probarSitioHttp(): Promise<void> {
-  const { url: base, cerrar } = await servidorEstatico(SITIO);
+async function tryHttpSite(): Promise<void> {
+  const { url: base, cerrar: close } = await servidorEstatico(SITE);
   const url = base + "index.html";
-  const errores: string[] = [];
+  const errors: string[] = [];
   try {
     const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
     try {
@@ -73,47 +73,47 @@ async function probarSitioHttp(): Promise<void> {
       await rutasFotos(ctx);
       const pg = await ctx.newPage();
       pg.on("console", (m) => {
-        if (m.type() === "error") errores.push(`consola: ${m.text()}`);
+        if (m.type() === "error") errors.push(`consola: ${m.text()}`);
       });
-      pg.on("pageerror", (e) => errores.push(`error de página: ${e.message}`));
+      pg.on("pageerror", (e) => errors.push(`error de página: ${e.message}`));
       await pg.goto(url);
       await pg.waitForSelector("body.listo", { timeout: 15000 });
-      chequeo("dist/sitio servido por http arranca", true);
-      const activo = await pg.evaluate(() => navigator.serviceWorker.ready.then((r) => !!r.active));
-      chequeo("dist/sitio: service worker instalado y activo", activo);
+      check("dist/sitio servido por http arranca", true);
+      const active = await pg.evaluate(() => navigator.serviceWorker.ready.then((r) => !!r.active));
+      check("dist/sitio: service worker instalado y activo", active);
       await ctx.setOffline(true);
       await pg.reload();
-      let sinRed: boolean;
+      let offline: boolean;
       try {
         await pg.waitForSelector("body.listo", { timeout: 15000 });
-        sinRed = true;
+        offline = true;
       } catch {
-        sinRed = false;
+        offline = false;
       }
-      chequeo("dist/sitio: sin internet la app vuelve a abrir (copia del service worker)", sinRed);
-      chequeo("dist/sitio: 0 errores de consola", !errores.length, errores.slice(0, 10).join("\n    "));
+      check("dist/sitio: sin internet la app vuelve a abrir (copia del service worker)", offline);
+      check("dist/sitio: 0 errores de consola", !errors.length, errors.slice(0, 10).join("\n    "));
     } finally {
       await nav.close();
     }
   } finally {
-    await cerrar();
+    await close();
   }
 }
 
 /** Every file under `carpeta`, as [directory, name] pairs (os.walk). */
-function archivos(carpeta: string): [string, string][] {
+function files(folder: string): [string, string][] {
   return fs
-    .readdirSync(carpeta, { withFileTypes: true, recursive: true })
+    .readdirSync(folder, { withFileTypes: true, recursive: true })
     .filter((e) => e.isFile())
     .map((e) => [e.parentPath, e.name]);
 }
 
 async function main(): Promise<void> {
   // 1. build
-  const r = spawnSync("node", ["build.js"], { cwd: RAIZ, encoding: "utf8" });
+  const r = spawnSync("node", ["build.js"], { cwd: ROOT, encoding: "utf8" });
   console.log(r.stdout.trim());
   if (r.stderr.trim()) console.log(r.stderr.trim());
-  chequeo("node build.js termina sin error", r.status === 0, r.stderr);
+  check("node build.js termina sin error", r.status === 0, r.stderr);
   if (!fs.existsSync(DIST)) {
     console.log("No se generó dist/index.html");
     process.exit(1);
@@ -121,25 +121,25 @@ async function main(): Promise<void> {
 
   // 2. static review
   const html = fs.readFileSync(DIST, "utf8");
-  const tam = fs.statSync(DIST).size;
-  chequeo(`dist/index.html pesa ${(tam / 1024).toFixed(0)} KB (< 2 MB)`, tam < 2 * 1024 * 1024);
-  chequeo(
+  const size = fs.statSync(DIST).size;
+  check(`dist/index.html pesa ${(size / 1024).toFixed(0)} KB (< 2 MB)`, size < 2 * 1024 * 1024);
+  check(
     "empieza con <!DOCTYPE html> y trae cabecera con versión y fecha de build",
     html.startsWith("<!DOCTYPE html>") && /<!-- La Popular · Ventas — versión [^ ]+ — build \d{4}-\d\d-\d\d/.test(html)
   );
-  const [restos, marcado] = atributosDeRecursos(html);
-  chequeo("ninguna referencia a archivos locales o de internet en src/href", !restos.length, restos.slice(0, 5));
-  chequeo('sin <link rel="manifest">', !/<link[^>]+rel=["']?manifest/i.test(marcado));
-  chequeo(
+  const [leftovers, marked] = resourceAttributes(html);
+  check("ninguna referencia a archivos locales o de internet en src/href", !leftovers.length, leftovers.slice(0, 5));
+  check('sin <link rel="manifest">', !/<link[^>]+rel=["']?manifest/i.test(marked));
+  check(
     "service worker desactivado (window.LP_SIN_SW = true antes de los scripts)",
-    marcado.indexOf("<script>") >= 0 && html.indexOf("window.LP_SIN_SW = true") < html.indexOf("/* js/")
+    marked.indexOf("<script>") >= 0 && html.indexOf("window.LP_SIN_SW = true") < html.indexOf("/* js/")
   );
-  const cssRemoto = [...html.matchAll(/url\(\s*["']?(?!data:|#)([^"')]+)/g)].map((m) => m[1]);
-  chequeo("CSS sin url() a archivos", !cssRemoto.length, cssRemoto.slice(0, 5));
+  const remoteCss = [...html.matchAll(/url\(\s*["']?(?!data:|#)([^"')]+)/g)].map((m) => m[1]);
+  check("CSS sin url() a archivos", !remoteCss.length, remoteCss.slice(0, 5));
   const index = fs.readFileSync(rutaIndex(), "utf8");
   const nScripts = (index.match(/<script\b[^>]*\bsrc=/gi) ?? []).length;
   const nInline = (html.match(/<script>\/\* [^*]+ \*\//g) ?? []).length;
-  chequeo(
+  check(
     `los ${nScripts} <script src> de index.html están en línea y en el mismo orden`,
     nScripts === nInline &&
       JSON.stringify([...index.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)/gi)].map((m) => m[1])) ===
@@ -148,8 +148,8 @@ async function main(): Promise<void> {
   );
 
   // 3. open in Chrome
-  const errores: string[] = [];
-  const pedidos: string[] = [];
+  const errors: string[] = [];
+  const orders: string[] = [];
   {
     const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
     try {
@@ -162,61 +162,61 @@ async function main(): Promise<void> {
       await rutasFotos(ctx);
       const pg = await ctx.newPage();
       pg.on("console", (m) => {
-        if (m.type() === "error") errores.push(`consola ${m.type()}: ${m.text()}`);
+        if (m.type() === "error") errors.push(`consola ${m.type()}: ${m.text()}`);
       });
-      pg.on("pageerror", (e) => errores.push(`error de página: ${e.message}`));
-      pg.on("request", (rq) => pedidos.push(rq.url()));
+      pg.on("pageerror", (e) => errors.push(`error de página: ${e.message}`));
+      pg.on("request", (rq) => orders.push(rq.url()));
       const url = "file://" + DIST;
       await pg.goto(url);
-      let arranco: boolean;
+      let started: boolean;
       try {
         await pg.waitForSelector("body.listo", { timeout: 15000 });
-        arranco = true;
+        started = true;
       } catch (e) {
-        arranco = false;
-        errores.push(`no arrancó: ${e}`);
+        started = false;
+        errors.push(`no arrancó: ${e}`);
       }
-      chequeo("la app arranca (body.listo)", arranco);
-      chequeo("barra lateral visible", await pg.locator("#barra").isVisible());
+      check("la app arranca (body.listo)", started);
+      check("barra lateral visible", await pg.locator("#barra").isVisible());
 
-      const enlaces = pg.locator("#nav-lateral a, #nav-lateral button");
-      const n = await enlaces.count();
-      chequeo(`menú lateral con ${n} secciones (SPEC: 9)`, n >= 9);
+      const links = pg.locator("#nav-lateral a, #nav-lateral button");
+      const n = await links.count();
+      check(`menú lateral con ${n} secciones (SPEC: 9)`, n >= 9);
       for (let i = 0; i < n; i++) {
-        const el = enlaces.nth(i);
+        const el = links.nth(i);
         if (!(await el.isVisible()) && (await pg.locator("#btn-mostrar-barra").isVisible())) {
           await pg.click("#btn-mostrar-barra");
           await pg.waitForTimeout(300);
         }
-        const texto = (await el.innerText()).trim().split("\n")[0];
+        const text = (await el.innerText()).trim().split("\n")[0];
         await el.click();
         await pg.waitForTimeout(300);
-        const titulo = (await pg.locator("#titulo").innerText()).trim();
-        const hayContenido = await pg.evaluate(() => document.getElementById("contenido")!.innerText.trim().length > 0);
-        const activo = await pg.evaluate((i) => {
+        const title = (await pg.locator("#titulo").innerText()).trim();
+        const hasContent = await pg.evaluate(() => document.getElementById("contenido")!.innerText.trim().length > 0);
+        const active = await pg.evaluate((i) => {
           const e = document.querySelectorAll("#nav-lateral a, #nav-lateral button")[i];
           return e.classList.contains("activo") || e.getAttribute("aria-current") === "page";
         }, i);
         await pg.screenshot({
           path: path.join(
-            CAPTURAS,
+            SCREENSHOTS,
             `build-${String(i + 1).padStart(2, "0")}-${
-              texto
+              text
                 .toLowerCase()
                 .replace(/[^\p{L}\p{N}_]+/gu, "-")
                 .replace(/^-+|-+$/g, "") || "x"
             }.png`
           ),
         });
-        chequeo(
-          `sección «${texto}»: título «${titulo}», con contenido${activo ? ", marcada activa" : ""}`,
-          !!titulo && hayContenido
+        check(
+          `sección «${text}»: título «${title}», con contenido${active ? ", marcada activa" : ""}`,
+          !!title && hasContent
         );
       }
       // reload: it still starts from file://
       await pg.reload();
       await pg.waitForSelector("body.listo", { timeout: 15000 });
-      chequeo("recarga sin problemas", true);
+      check("recarga sin problemas", true);
       // on file:// Chrome does not even allow service workers (SecurityError) → counts as 0
       const sw = await pg.evaluate(() => {
         try {
@@ -230,9 +230,9 @@ async function main(): Promise<void> {
           return 0;
         }
       });
-      chequeo("ningún service worker registrado", sw === 0, sw);
+      check("ningún service worker registrado", sw === 0, sw);
 
-      const externos = pedidos.filter(
+      const external = orders.filter(
         (u) =>
           !(
             u.startsWith("data:") ||
@@ -241,59 +241,63 @@ async function main(): Promise<void> {
             u.split("#")[0].split("?")[0] === url
           )
       );
-      chequeo(
-        `el navegador no pidió ningún otro archivo (${pedidos.length} pedidos en total)`,
-        !externos.length,
-        externos.slice(0, 5)
+      check(
+        `el navegador no pidió ningún otro archivo (${orders.length} pedidos en total)`,
+        !external.length,
+        external.slice(0, 5)
       );
-      chequeo("0 errores de consola", !errores.length, errores.slice(0, 10).join("\n    "));
+      check("0 errores de consola", !errors.length, errors.slice(0, 10).join("\n    "));
     } finally {
       await nav.close();
     }
   }
 
   // 4. dist/sitio (compiled: the individual sources are bundled into hashed files, so the check runs on the BUILT index.html)
-  const faltan = ["index.html", "sw.js", "manifest.webmanifest"].filter((f) => !fs.existsSync(path.join(SITIO, f)));
-  const indexSitio = !faltan.length ? fs.readFileSync(path.join(SITIO, "index.html"), "utf8") : "";
-  for (const m of indexSitio.matchAll(/\b(?:src|href)=["']([^"'#?]+)/g)) {
+  const missingOnes = ["index.html", "sw.js", "manifest.webmanifest"].filter((f) => !fs.existsSync(path.join(SITE, f)));
+  const siteIndex = !missingOnes.length ? fs.readFileSync(path.join(SITE, "index.html"), "utf8") : "";
+  for (const m of siteIndex.matchAll(/\b(?:src|href)=["']([^"'#?]+)/g)) {
     const ref = m[1];
-    if (!/^[a-z]+:|^\/\//.test(ref) && !fs.existsSync(path.join(SITIO, ref))) faltan.push(ref);
+    if (!/^[a-z]+:|^\/\//.test(ref) && !fs.existsSync(path.join(SITE, ref))) missingOnes.push(ref);
   }
-  chequeo("dist/sitio/ tiene index.html, sw.js, manifest y todo lo que pide su index.html", !faltan.length, faltan);
-  const robots = fs.existsSync(path.join(SITIO, "robots.txt"))
-    ? fs.readFileSync(path.join(SITIO, "robots.txt"), "utf8")
+  check(
+    "dist/sitio/ tiene index.html, sw.js, manifest y todo lo que pide su index.html",
+    !missingOnes.length,
+    missingOnes
+  );
+  const robots = fs.existsSync(path.join(SITE, "robots.txt"))
+    ? fs.readFileSync(path.join(SITE, "robots.txt"), "utf8")
     : "";
-  chequeo(
+  check(
     "dist/sitio/robots.txt keeps the app out of search engines (only the sales site is indexed)",
     /^User-agent: \*\s+Disallow: \/\s*$/.test(robots),
     robots
   );
-  const scripts = [...indexSitio.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)/g)].map((m) => m[1]);
-  chequeo(
+  const scripts = [...siteIndex.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)/g)].map((m) => m[1]);
+  check(
     `dist/sitio/index.html carga 3 archivos compilados con hash en el mismo orden (cabecera, splash, app) en lugar de los ${nScripts} de index.html`,
     JSON.stringify(scripts.map((x) => x.replace(/\.[0-9a-f]{10}\.js$/, ""))) ===
       JSON.stringify(["js/cabecera", "js/splash", "js/app"]),
     scripts
   );
-  const todos = archivos(SITIO);
-  const sueltos = todos
+  const all = files(SITE);
+  const looseOnes = all
     .filter(
       ([d, f]) =>
-        ["js", "css"].includes(path.relative(SITIO, d).split(path.sep)[0]) &&
+        ["js", "css"].includes(path.relative(SITE, d).split(path.sep)[0]) &&
         !/^[a-z0-9-]+\.[0-9a-f]{10}\.(js|css)$/.test(f) &&
         f !== "SUPABASE-LICENSE.txt"
     )
-    .map(([d, f]) => path.relative(SITIO, path.join(d, f)));
-  chequeo(
+    .map(([d, f]) => path.relative(SITE, path.join(d, f)));
+  check(
     "dist/sitio sin archivos fuente sueltos en js/ ni css/ (ni source maps)",
-    !sueltos.length && !todos.some(([, f]) => f.endsWith(".map")),
-    sueltos.slice(0, 5)
+    !looseOnes.length && !all.some(([, f]) => f.endsWith(".map")),
+    looseOnes.slice(0, 5)
   );
 
-  await probarSitioHttp();
+  await tryHttpSite();
 
-  console.log(`\n${bien} ✓   ${mal} ✗`);
-  process.exit(mal ? 1 : 0);
+  console.log(`\n${ok} ✓   ${bad} ✗`);
+  process.exit(bad ? 1 : 0);
 }
 
 if (import.meta.main) {

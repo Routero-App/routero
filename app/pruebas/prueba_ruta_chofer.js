@@ -10,17 +10,17 @@ function mundo() {
     entregas: [],
     lecturas: [],
   };
-  function venta(id, zona, orden) {
+  function sale(id, zone, orden) {
     return {
       id: id,
       ticket: orden,
       clienteId: id,
-      cliente: { nombre: "Cliente " + id, zona: zona, direccion: "Calle secreta " + id, telefono: "215555" + id },
+      cliente: { nombre: "Cliente " + id, zona: zone, direccion: "Calle secreta " + id, telefono: "215555" + id },
       entrega: { estado: "entregado", fecha: "2026-11-20", camionId: "cam1", orden: orden, nota: "Nota " + id },
       lineas: [{ descripcion: "Producto <especial>", cajas: 2, precio: 98765 }],
     };
   }
-  m.entregas = [venta("a", "Norte", 1), venta("b", "Sur", 2), venta("c", "Norte", 3), venta("d", "", 4)];
+  m.entregas = [sale("a", "Norte", 1), sale("b", "Sur", 2), sale("c", "Norte", 3), sale("d", "", 4)];
   var ui = {
     IC: {},
     encabezado: function () {},
@@ -91,15 +91,15 @@ function mundo() {
   ["02-util.js", "05-personalizar.js", "26-entregas.js"].forEach(function (f) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js", f), "utf8"), ctx);
   });
-  m.render = function (fecha) {
-    var nodos = {},
+  m.render = function (date) {
+    var nodes = {},
       el = {
         addEventListener: function () {},
         prepend: function () {},
         querySelector: function (s) {
           return (
-            nodos[s] ||
-            (nodos[s] = {
+            nodes[s] ||
+            (nodes[s] = {
               addEventListener: function () {},
               append: function (t) {
                 el.innerHTML += t;
@@ -108,20 +108,20 @@ function mundo() {
           );
         },
       };
-    ctx.LP.pantallas.entregas.render(el, ["chofer"], fecha ? { fecha: fecha } : {});
+    ctx.LP.pantallas.entregas.render(el, ["chofer"], date ? { fecha: date } : {});
     return el.innerHTML;
   };
   return m;
 }
-function orden(h) {
+function order(h) {
   return Array.from(h.matchAll(/data-v="([^"]+)"/g), function (m) {
     return m[1];
   });
 }
 var m = mundo(),
-  antes = JSON.stringify(m.entregas),
+  before = JSON.stringify(m.entregas),
   h = m.render("2026-11-20");
-assert.deepEqual(orden(h), ["a", "b", "c", "d"]);
+assert.deepEqual(order(h), ["a", "b", "c", "d"]);
 assert(h.includes("Calle secreta a") && h.includes("215555a") && h.includes("$123.45") && h.includes("Cuidado"));
 assert(!h.includes("data-ruta-productos"));
 assert(h.includes('data-ruta-vista="lista"'));
@@ -130,10 +130,10 @@ console.log("✓ Ruta por defecto conserva orden, datos y filtro diario/camión"
 
 m.config.vistas = { ruta: { modo: "zona" } };
 h = m.render("2026-11-20");
-assert.deepEqual(orden(h), ["b", "a", "c", "d"]);
+assert.deepEqual(order(h), ["b", "a", "c", "d"]);
 assert(h.indexOf(">Sur</h3>") < h.indexOf(">Norte</h3>"));
 assert(h.includes("Sin zona</h3>"));
-assert.equal(JSON.stringify(m.entregas), antes);
+assert.equal(JSON.stringify(m.entregas), before);
 console.log("✓ Agrupa por zonas de la empresa y conserva orden dentro de cada zona sin modificar la ruta");
 
 m.config.vistas.ruta = {
@@ -175,13 +175,13 @@ m.config.personalizacion = {
 };
 h = m.render("2026-11-20");
 assert(h.includes('data-ruta-vista="lista"'));
-assert.deepEqual(orden(h), ["a", "b", "c", "d"]);
+assert.deepEqual(order(h), ["a", "b", "c", "d"]);
 assert(!h.includes("215555") && !h.includes("Calle secreta"));
 assert(h.includes("$123.45") && h.includes("Cuidado"));
 assert(h.includes("Producto &lt;especial&gt;"));
 m.config.personalizacion = { vistas: { ruta: { modo: "zona" } } };
 h = m.render("2026-11-20");
-assert.deepEqual(orden(h), ["b", "a", "c", "d"]);
+assert.deepEqual(order(h), ["b", "a", "c", "d"]);
 assert(h.includes("215555a") && !h.includes("Producto &lt;"));
 m.config.personalizacion = { vistas: { ruta: { modo: "mapa", campos: { saldo: "no" } } } };
 h = m.render("2026-11-20");

@@ -6,26 +6,26 @@ import { Correo, Telefono, WhatsApp } from "./piezas.tsx";
 import { IDIOMAS, ruta } from "./textos.ts";
 import type { Contexto, PaginaDef } from "./tipos.ts";
 
-function Cabeza({ pagina }: { pagina: PaginaDef }) {
-  const { ctx, ayudas, clave } = usarPagina();
-  const { lang, t, base } = ayudas;
-  const canon = base + ruta(lang, clave);
+function Head({ pagina: page }: { pagina: PaginaDef }) {
+  const { ctx, ayudas: hints, clave: key } = usarPagina();
+  const { lang, t, base } = hints;
+  const canon = base + ruta(lang, key);
   return (
     <head>
       <meta charSet="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
-      <title>{pagina.titulo}</title>
-      <meta name="description" content={pagina.descripcion} />
-      {pagina.noindex && <meta name="robots" content="noindex" />}
+      <title>{page.titulo}</title>
+      <meta name="description" content={page.descripcion} />
+      {page.noindex && <meta name="robots" content="noindex" />}
       <link rel="canonical" href={canon} />
       {IDIOMAS.map((l) => (
-        <link key={l} rel="alternate" hrefLang={l} href={base + ruta(l, clave)} />
+        <link key={l} rel="alternate" hrefLang={l} href={base + ruta(l, key)} />
       ))}
-      <link rel="alternate" hrefLang="x-default" href={base + ruta("en", clave)} />
+      <link rel="alternate" hrefLang="x-default" href={base + ruta("en", key)} />
       <meta property="og:type" content="website" />
       <meta property="og:site_name" content="Routero" />
-      <meta property="og:title" content={pagina.titulo} />
-      <meta property="og:description" content={pagina.descripcion} />
+      <meta property="og:title" content={page.titulo} />
+      <meta property="og:description" content={page.descripcion} />
       <meta property="og:url" content={canon} />
       <meta property="og:locale" content={lang === "es" ? "es_US" : "en_US"} />
       <meta property="og:locale:alternate" content={lang === "es" ? "en_US" : "es_US"} />
@@ -51,44 +51,44 @@ function Cabeza({ pagina }: { pagina: PaginaDef }) {
   );
 }
 
-function Cabecera() {
-  const { ayudas, clave } = usarPagina();
-  const { lang, otro, t, urlEntrar, urlAlta } = ayudas;
-  const enlace = (k: string, texto: string) => (
+function Header() {
+  const { ayudas: hints, clave: key } = usarPagina();
+  const { lang, otro: other, t, urlEntrar: signInUrl, urlAlta: signupUrl } = hints;
+  const link = (k: string, text: string) => (
     <li>
-      <a href={ayudas.ruta(k)} aria-current={k === clave ? "page" : undefined}>
-        {texto}
+      <a href={hints.ruta(k)} aria-current={k === key ? "page" : undefined}>
+        {text}
       </a>
     </li>
   );
   return (
     <header className="cabecera">
       <div className="cabecera__in">
-        <a className="marca" href={ayudas.ruta("home")} aria-label={t("nav.home")}>
+        <a className="marca" href={hints.ruta("home")} aria-label={t("nav.home")}>
           <img src="/img/routero.svg" alt="" width={36} height={36} />
           <span className="marca__texto">Routero</span>
         </a>
         <nav className="menu" aria-label={t("nav.label")}>
           <ul>
-            {enlace("product", t("nav.product"))}
-            {enlace("start", t("nav.start"))}
-            {enlace("pricing", t("nav.pricing"))}
-            {enlace("resources", t("nav.resources"))}
+            {link("product", t("nav.product"))}
+            {link("start", t("nav.start"))}
+            {link("pricing", t("nav.pricing"))}
+            {link("resources", t("nav.resources"))}
             <li className="menu__entrar">
-              <a href={urlEntrar()} data-cta="signin">
+              <a href={signInUrl()} data-cta="signin">
                 {t("nav.signin")}
               </a>
             </li>
           </ul>
         </nav>
         <div className="cabecera__acc">
-          <a className="idioma" href={ruta(otro, clave)} hrefLang={otro} lang={otro} aria-label={t("lang.otherLabel")}>
+          <a className="idioma" href={ruta(other, key)} hrefLang={other} lang={other} aria-label={t("lang.otherLabel")}>
             {t("lang.other")}
           </a>
-          <a className="enlace-entrar" href={urlEntrar()} data-cta="signin">
+          <a className="enlace-entrar" href={signInUrl()} data-cta="signin">
             {t("nav.signin")}
           </a>
-          <a className="boton boton--chico" href={urlAlta()} data-cta="trial">
+          <a className="boton boton--chico" href={signupUrl()} data-cta="trial">
             {t("nav.trial")}
           </a>
         </div>
@@ -97,10 +97,10 @@ function Cabecera() {
   );
 }
 
-function Pie() {
-  const { ayudas } = usarPagina();
-  const { t, urlEntrar, urlBorrar } = ayudas;
-  const r = ayudas.ruta;
+function Footer() {
+  const { ayudas: hints } = usarPagina();
+  const { t, urlEntrar: signInUrl, urlBorrar: deleteUrl } = hints;
+  const r = hints.ruta;
   return (
     <footer className="pie">
       <div className="pie__in">
@@ -124,7 +124,7 @@ function Pie() {
               <a href={r("faq")}>{t("nav.faq")}</a>
             </li>
             <li>
-              <a href={urlEntrar()} data-cta="signin">
+              <a href={signInUrl()} data-cta="signin">
                 {t("nav.signin")}
               </a>
             </li>
@@ -172,7 +172,7 @@ function Pie() {
               <a href={r("cookies")}>{t("foot.cookies")}</a>
             </li>
             <li>
-              <a href={urlBorrar()}>{t("foot.delete")}</a>
+              <a href={deleteUrl()}>{t("foot.delete")}</a>
             </li>
           </ul>
         </nav>
@@ -182,30 +182,30 @@ function Pie() {
   );
 }
 
-function Estructura({ pagina }: { pagina: PaginaDef }) {
+function Estructura({ pagina: page }: { pagina: PaginaDef }) {
   const { t } = usarAyudas();
   return (
-    <html lang={pagina.lang}>
-      <Cabeza pagina={pagina} />
-      <body className={"pagina-" + pagina.clave}>
+    <html lang={page.lang}>
+      <Head pagina={page} />
+      <body className={"pagina-" + page.clave}>
         <a className="saltar" href="#contenido">
           {t("skip")}
         </a>
-        <Cabecera />
+        <Header />
         <main id="contenido">
-          <Cuerpo cuerpo={pagina.cuerpo} />
+          <Cuerpo cuerpo={page.cuerpo} />
         </main>
-        <Pie />
+        <Footer />
       </body>
     </html>
   );
 }
 
 /** The complete page: what Next's _document renders and what the build compares it with. */
-export function Documento({ ctx, pagina }: { ctx: Contexto; pagina: PaginaDef }) {
+export function Documento({ ctx, pagina: page }: { ctx: Contexto; pagina: PaginaDef }) {
   return (
-    <ProveedorPagina ctx={ctx} lang={pagina.lang} clave={pagina.clave}>
-      <Estructura pagina={pagina} />
+    <ProveedorPagina ctx={ctx} lang={page.lang} clave={page.clave}>
+      <Estructura pagina={page} />
     </ProveedorPagina>
   );
 }

@@ -13,18 +13,18 @@ var fs = require("fs"),
   path = require("path");
 var APP = path.join(__dirname, ".."),
   REPO = path.join(APP, "..");
-var mapa = require("./grupos.js");
+var map = require("./grupos.js");
 
 var ok = 0,
-  mal = 0;
-function prueba(nombre, f) {
+  bad = 0;
+function prueba(name, f) {
   try {
     f();
     ok++;
-    console.log("✓ " + nombre);
+    console.log("✓ " + name);
   } catch (e) {
-    mal++;
-    console.log("✗ " + nombre + " → " + e.message);
+    bad++;
+    console.log("✗ " + name + " → " + e.message);
   }
 }
 function cierto(c, m) {
@@ -37,16 +37,16 @@ function archivosDe(cmd) {
 }
 
 prueba("cada entrada tiene nombre único, tipo conocido y un comando cuyo archivo existe", function () {
-  var vistos = {};
-  mapa.forEach(function (e) {
-    cierto(e.nombre && !vistos[e.nombre], "nombre repetido o vacío: " + e.nombre);
-    vistos[e.nombre] = true;
+  var seen = {};
+  map.forEach(function (e) {
+    cierto(e.nombre && !seen[e.nombre], "nombre repetido o vacío: " + e.nombre);
+    seen[e.nombre] = true;
     cierto(["node", "navegador", "visual", "sql"].indexOf(e.tipo) >= 0, e.nombre + ": tipo desconocido " + e.tipo);
     cierto(e.cubre && e.cubre.length > 10, e.nombre + ": falta decir qué cubre");
     [e.cmd, e.cmdHumo].filter(Boolean).forEach(function (cmd) {
-      var archivos = archivosDe(cmd);
-      cierto(archivos.length === 1, e.nombre + ": el comando debe nombrar un archivo: " + cmd);
-      cierto(fs.existsSync(path.join(REPO, archivos[0])), e.nombre + ": no existe " + archivos[0]);
+      var files = archivosDe(cmd);
+      cierto(files.length === 1, e.nombre + ": el comando debe nombrar un archivo: " + cmd);
+      cierto(fs.existsSync(path.join(REPO, files[0])), e.nombre + ": no existe " + files[0]);
     });
     if (e.cmdHumo) cierto(e.humo === true, e.nombre + ": cmdHumo sin humo");
     if (e.cmdHumo) cierto(archivosDe(e.cmdHumo)[0] === archivosDe(e.cmd)[0], e.nombre + ": cmdHumo corre otro archivo");
@@ -54,40 +54,40 @@ prueba("cada entrada tiene nombre único, tipo conocido y un comando cuyo archiv
 });
 
 prueba("ningún recorrido de navegador queda fuera del mapa", function () {
-  var enMapa = {};
-  mapa.forEach(function (e) {
-    enMapa[archivosDe(e.cmd)[0]] = true;
+  var inMap = {};
+  map.forEach(function (e) {
+    inMap[archivosDe(e.cmd)[0]] = true;
   });
-  var faltan = [];
+  var missingOnes = [];
   [
     ["app/pruebas", /^(e2e_.*|prueba_.*)\.(mts|py)$/],
     ["app/pruebas/visual", /\.(mts|py)$/],
     ["venta/pruebas", /^(e2e_.*|prueba_.*)\.(mts|py)$/],
   ].forEach(function (par) {
     fs.readdirSync(path.join(REPO, par[0])).forEach(function (f) {
-      if (par[1].test(f) && !enMapa[par[0] + "/" + f]) faltan.push(par[0] + "/" + f);
+      if (par[1].test(f) && !inMap[par[0] + "/" + f]) missingOnes.push(par[0] + "/" + f);
     });
   });
-  cierto(!faltan.length, "sin clasificar en pruebas/grupos.js: " + faltan.join(", "));
+  cierto(!missingOnes.length, "sin clasificar en pruebas/grupos.js: " + missingOnes.join(", "));
 });
 
 prueba("las pruebas que vuelven a armar out/ o dist/ están marcadas para correr solas", function () {
-  mapa
+  map
     .filter(function (e) {
       return e.tipo === "navegador" && /^app\/pruebas\//.test(archivosDe(e.cmd)[0]);
     })
     .forEach(function (e) {
-      var fuente = fs.readFileSync(path.join(REPO, archivosDe(e.cmd)[0]), "utf8");
-      var arma =
-        /(execFileSync|spawnSync)\(\s*"node",\s*\["(build\.js|herramientas\/build-pages\.js)"/.test(fuente) ||
-        /import \{[^}]*(asegurarSitio|reconstruirLocal)[^}]*\} from "\.\/e2e_csp\.mts"/.test(fuente);
-      cierto(!arma || e.arma === true, e.nombre + ": corre build.js y no está marcada con arma");
-      cierto(arma || !e.arma, e.nombre + ": marcada con arma y no vuelve a armar");
+      var font = fs.readFileSync(path.join(REPO, archivosDe(e.cmd)[0]), "utf8");
+      var builds =
+        /(execFileSync|spawnSync)\(\s*"node",\s*\["(build\.js|herramientas\/build-pages\.js)"/.test(font) ||
+        /import \{[^}]*(asegurarSitio|reconstruirLocal)[^}]*\} from "\.\/e2e_csp\.mts"/.test(font);
+      cierto(!builds || e.arma === true, e.nombre + ": corre build.js y no está marcada con arma");
+      cierto(builds || !e.arma, e.nombre + ": marcada con arma y no vuelve a armar");
     });
 });
 
 prueba("el grupo de humo cubre lo que debe correr en cada pull request", function () {
-  var humo = mapa
+  var smoke = map
     .filter(function (e) {
       return e.humo;
     })
@@ -95,7 +95,7 @@ prueba("el grupo de humo cubre lo que debe correr en cada pull request", functio
       return e.nombre;
     });
   ["armado", "recorrido-index", "pos", "login", "legal", "sync-compacto", "accesibilidad", "csp"].forEach(function (n) {
-    cierto(humo.indexOf(n) >= 0, "falta en humo: " + n);
+    cierto(smoke.indexOf(n) >= 0, "falta en humo: " + n);
   });
 });
 
@@ -112,6 +112,6 @@ prueba("CI corre los grupos con el corredor", function () {
 });
 
 console.log(
-  (mal ? "✗ " : "✓ ") + "Mapa de pruebas: " + ok + " comprobaciones en verde" + (mal ? ", " + mal + " con fallas" : "")
+  (bad ? "✗ " : "✓ ") + "Mapa de pruebas: " + ok + " comprobaciones en verde" + (bad ? ", " + bad + " con fallas" : "")
 );
-process.exit(mal ? 1 : 0);
+process.exit(bad ? 1 : 0);

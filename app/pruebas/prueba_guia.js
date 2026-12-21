@@ -14,7 +14,7 @@ vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "public", "js", "10-g
   filename: "10-guia.js",
 });
 var G = ctx.LP.guia;
-function plano(x) {
+function flat(x) {
   return JSON.parse(JSON.stringify(x)); // the vm context has its own Array/Object
 }
 var TODO = { producto: true, cliente: true, venta: true, impresora: true, equipo: true };
@@ -29,7 +29,7 @@ function ids(l) {
     return p.id;
   });
 }
-function hechos(l) {
+function done(l) {
   return l
     .filter(function (p) {
       return p.hecho;
@@ -44,10 +44,10 @@ var pruebas = [
     "empty company: five steps, none done, routes",
     function () {
       var l = G.pasos(base());
-      assert.deepEqual(plano(ids(l)), ["producto", "cliente", "venta", "impresora", "equipo"]);
-      assert.deepEqual(plano(hechos(l)), []);
+      assert.deepEqual(flat(ids(l)), ["producto", "cliente", "venta", "impresora", "equipo"]);
+      assert.deepEqual(flat(done(l)), []);
       assert.deepEqual(
-        plano(
+        flat(
           l.map(function (p) {
             return p.ruta;
           })
@@ -66,7 +66,7 @@ var pruebas = [
           ventas: [{ demo: true, tipo: "venta" }],
         })
       );
-      assert.deepEqual(plano(hechos(l)), []);
+      assert.deepEqual(flat(done(l)), []);
     },
   ],
   [
@@ -79,9 +79,9 @@ var pruebas = [
           ventas: [{ tipo: "cotizacion" }, { tipo: "venta", estado: "anulada" }],
         })
       );
-      assert.deepEqual(plano(hechos(l)), ["producto", "cliente"]);
+      assert.deepEqual(flat(done(l)), ["producto", "cliente"]);
       l = G.pasos(base({ ventas: [{ tipo: "venta", estado: "pagada" }], impresora: true, equipo: true }));
-      assert.deepEqual(plano(hechos(l)), ["venta", "impresora", "equipo"]);
+      assert.deepEqual(flat(done(l)), ["venta", "impresora", "equipo"]);
     },
   ],
   [
@@ -90,8 +90,8 @@ var pruebas = [
       var l = G.pasos(
         base({ aplica: { producto: true, cliente: false, venta: true, impresora: false, equipo: false } })
       );
-      assert.deepEqual(plano(ids(l)), ["producto", "venta"]);
-      assert.deepEqual(plano(G.pasos(base({ aplica: {} }))), []);
+      assert.deepEqual(flat(ids(l)), ["producto", "venta"]);
+      assert.deepEqual(flat(G.pasos(base({ aplica: {} }))), []);
     },
   ],
   [
@@ -102,42 +102,42 @@ var pruebas = [
         yo: "u-rep",
         invitado: true,
       };
-      var otra = { tipo: "venta", creadaPor: "u-dueno" };
-      var l = G.pasos(base(Object.assign({ clientes: [{ id: "c1" }], ventas: [otra] }, rep)));
-      assert.deepEqual(plano(ids(l)), ["venta"], "the owner's customer is not the rep's step");
-      assert.deepEqual(plano(G.resumen(l)), { hechos: 0, total: 1 }, "the owner's sale is not the rep's");
-      l = G.pasos(base(Object.assign({ clientes: [], ventas: [otra, { tipo: "venta", creadaPor: "u-rep" }] }, rep)));
-      assert.deepEqual(plano(ids(l)), ["cliente", "venta"], "a step nobody did yet stays");
-      assert.deepEqual(plano(hechos(l)), ["venta"]);
+      var other = { tipo: "venta", creadaPor: "u-dueno" };
+      var l = G.pasos(base(Object.assign({ clientes: [{ id: "c1" }], ventas: [other] }, rep)));
+      assert.deepEqual(flat(ids(l)), ["venta"], "the owner's customer is not the rep's step");
+      assert.deepEqual(flat(G.resumen(l)), { hechos: 0, total: 1 }, "the owner's sale is not the rep's");
+      l = G.pasos(base(Object.assign({ clientes: [], ventas: [other, { tipo: "venta", creadaPor: "u-rep" }] }, rep)));
+      assert.deepEqual(flat(ids(l)), ["cliente", "venta"], "a step nobody did yet stays");
+      assert.deepEqual(flat(done(l)), ["venta"]);
       // the owner (not invited) keeps the company's progress
-      l = G.pasos(base({ clientes: [{ id: "c1" }], ventas: [otra], yo: "u-dueno" }));
-      assert.deepEqual(plano(hechos(l)), ["cliente", "venta"]);
+      l = G.pasos(base({ clientes: [{ id: "c1" }], ventas: [other], yo: "u-dueno" }));
+      assert.deepEqual(flat(done(l)), ["cliente", "venta"]);
     },
   ],
   [
     "summary and when the card shows",
     function () {
       var l = G.pasos(base({ productos: [{}], clientes: [{ id: "x" }] }));
-      assert.deepEqual(plano(G.resumen(l)), { hechos: 2, total: 5 });
+      assert.deepEqual(flat(G.resumen(l)), { hechos: 2, total: 5 });
       assert.equal(G.mostrarTarjeta(l, false), true);
       assert.equal(G.mostrarTarjeta(l, true), false, "dismissed");
-      var todo = G.pasos(
+      var all = G.pasos(
         base({ productos: [{}], clientes: [{}], ventas: [{ tipo: "venta" }], impresora: true, equipo: true })
       );
-      assert.equal(G.mostrarTarjeta(todo, false), false, "all done");
+      assert.equal(G.mostrarTarjeta(all, false), false, "all done");
       assert.equal(G.mostrarTarjeta([], false), false, "no steps apply");
     },
   ],
 ];
-var fallos = 0;
+var failures = 0;
 pruebas.forEach(function (p) {
   try {
     p[1]();
     console.log("  ok  " + p[0]);
   } catch (e) {
-    fallos++;
+    failures++;
     console.log("  FALLA " + p[0] + "\n" + e.stack);
   }
 });
-if (fallos) process.exit(1);
+if (failures) process.exit(1);
 console.log("OK prueba_guia: " + pruebas.length + " casos");

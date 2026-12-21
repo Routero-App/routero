@@ -12,16 +12,16 @@ export default function Pagina() {
 }
 
 export function getStaticPaths(): GetStaticPathsResult<ParametrosRuta> {
-  const { paginas } = cargar();
-  return { paths: paginas.map((p) => ({ params: { ruta: p.url.split("/").filter(Boolean) } })), fallback: false };
+  const { paginas: pages } = cargar();
+  return { paths: pages.map((p) => ({ params: { ruta: p.url.split("/").filter(Boolean) } })), fallback: false };
 }
 
 export function getStaticProps({ params }: GetStaticPropsContext<ParametrosRuta>): GetStaticPropsResult<PropsPagina> {
-  const partes = params!.ruta || []; // getStaticPaths always sends params; ruta is missing only for "/"
-  const url = "/" + partes.join("/") + (partes.length ? "/" : "");
-  const datos = cargar();
-  const pagina = datos.paginas.find((p) => p.url === url);
-  if (!pagina) return { notFound: true };
-  escribirReferencia(datos, pagina);
+  const parts = params!.ruta || []; // getStaticPaths always sends params; ruta is missing only for "/"
+  const url = "/" + parts.join("/") + (parts.length ? "/" : "");
+  const data = cargar();
+  const page = data.paginas.find((p) => p.url === url);
+  if (!page) return { notFound: true };
+  escribirReferencia(data, page);
   return { props: { url } };
 }

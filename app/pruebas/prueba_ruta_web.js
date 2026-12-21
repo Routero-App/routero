@@ -11,52 +11,52 @@ var fs = require("fs"),
 var CODIGO = fs.readFileSync(path.join(__dirname, "../public/js/99-arranque.js"), "utf8");
 
 var ok = 0,
-  mal = 0;
-function prueba(nombre, f) {
+  bad = 0;
+function prueba(name, f) {
   try {
     f();
     ok++;
-    console.log("✓ " + nombre);
+    console.log("✓ " + name);
   } catch (e) {
-    mal++;
-    console.log("✗ " + nombre + " → " + e.message);
+    bad++;
+    console.log("✗ " + name + " → " + e.message);
   }
 }
 
 /** Loads the start-up script at `url` and returns the address it leaves in the bar (null = untouched). */
-function abrir(url, nativo) {
+function open(url, native) {
   var u = new URL(url);
-  var cambiada = null;
-  var ventana = {
-    LP: nativo ? { nativo: { activo: true } } : {},
+  var changed = null;
+  var win = {
+    LP: native ? { nativo: { activo: true } } : {},
     location: { protocol: u.protocol, pathname: u.pathname, search: u.search, hash: u.hash },
     history: {
       state: null,
-      replaceState: function (estado, titulo, dir) {
-        cambiada = dir;
+      replaceState: function (state, title, dir) {
+        changed = dir;
       },
     },
     document: { readyState: "loading", addEventListener: function () {} },
   };
-  ventana.window = ventana;
-  vm.runInNewContext(CODIGO, ventana);
-  return cambiada;
+  win.window = win;
+  vm.runInNewContext(CODIGO, win);
+  return changed;
 }
 
 prueba("a made-up path goes back to / and keeps the screen", function () {
-  assert.strictEqual(abrir("https://app.routerodispatch.com/dfhdlkhjtlhrkuyk#/ventas"), "/#/ventas");
+  assert.strictEqual(open("https://app.routerodispatch.com/dfhdlkhjtlhrkuyk#/ventas"), "/#/ventas");
 });
 prueba("the ?query (sign-in return) and the #screen are kept", function () {
-  assert.strictEqual(abrir("https://app.routerodispatch.com/x/y?code=abc#/plan"), "/?code=abc#/plan");
+  assert.strictEqual(open("https://app.routerodispatch.com/x/y?code=abc#/plan"), "/?code=abc#/plan");
 });
 prueba("/ and /index.html are left alone", function () {
-  assert.strictEqual(abrir("https://app.routerodispatch.com/#/ventas"), null);
-  assert.strictEqual(abrir("https://test.routero-wws.pages.dev/index.html#/inicio"), null);
+  assert.strictEqual(open("https://app.routerodispatch.com/#/ventas"), null);
+  assert.strictEqual(open("https://test.routero-wws.pages.dev/index.html#/inicio"), null);
 });
 prueba("a file (file://) and the store apps are left alone", function () {
-  assert.strictEqual(abrir("file:///home/x/dist/index.html#/ventas"), null);
-  assert.strictEqual(abrir("https://localhost/otra#/ventas", true), null);
+  assert.strictEqual(open("file:///home/x/dist/index.html#/ventas"), null);
+  assert.strictEqual(open("https://localhost/otra#/ventas", true), null);
 });
 
-console.log("\n" + ok + " ✓, " + mal + " ✗");
-if (mal) process.exit(1);
+console.log("\n" + ok + " ✓, " + bad + " ✗");
+if (bad) process.exit(1);

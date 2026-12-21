@@ -12,22 +12,22 @@ var fs = require("fs"),
   vm = require("vm"),
   assert = require("node:assert/strict");
 var randomUUID = require("node:crypto").randomUUID;
-var RAIZ = path.join(__dirname, "..");
+var ROOT = path.join(__dirname, "..");
 var EA = "e0000000-0000-4000-8000-00000000000a",
   EB = "e0000000-0000-4000-8000-00000000000b",
   USR = "a0000000-0000-4000-8000-000000000001";
 
 var ok = 0,
-  mal = 0,
-  cola = [];
+  bad = 0,
+  queue = [];
 function prueba(n, f) {
-  cola.push([n, f]);
+  queue.push([n, f]);
 }
 function json(x) {
   return JSON.parse(JSON.stringify(x));
 }
 
-function mundo(sesion) {
+function mundo(session) {
   var ctx = {
     console: console,
     Promise: Promise,
@@ -64,28 +64,28 @@ function mundo(sesion) {
     addEventListener: function () {},
   };
   ctx.window = ctx;
-  ctx.LP_SIN_ASISTENTE = !sesion; // el piloto con semilla completa, como la app de siempre
+  ctx.LP_SIN_ASISTENTE = !session; // el piloto con semilla completa, como la app de siempre
   vm.createContext(ctx);
   require("./ayuda_i18n").preparar(ctx);
-  function cargar(f) {
-    vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f });
+  function load(f) {
+    vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx, { filename: f });
   }
-  cargar("public/js/02-util.js");
-  cargar("pruebas/datos-prueba/00-datos-semilla.js");
-  cargar("public/js/00-datos-ejemplo.js");
-  cargar("public/js/01-almacen.js");
-  var s = sesion
+  load("public/js/02-util.js");
+  load("pruebas/datos-prueba/00-datos-semilla.js");
+  load("public/js/00-datos-ejemplo.js");
+  load("public/js/01-almacen.js");
+  var s = session
     ? {
         rol: "dueno",
-        empresaId: sesion.empresaId,
+        empresaId: session.empresaId,
         usuarioId: USR,
         nombre: "Ana",
         correo: "ana@x.com",
-        empresa: sesion.nombre || "X",
+        empresa: session.nombre || "X",
       }
     : null;
   ctx.LP.login = {
-    activo: !!sesion,
+    activo: !!session,
     sesion: function () {
       return s;
     },
@@ -93,13 +93,13 @@ function mundo(sesion) {
       return null;
     },
   };
-  cargar("public/js/04-sync-entidad.js");
+  load("public/js/04-sync-entidad.js");
   return { LP: ctx.LP, D: ctx.LP.datos, S: ctx.LP.syncEntidad };
 }
-async function abrirEmpresa(id, nombre) {
-  var m = mundo({ empresaId: id, nombre: nombre });
+async function abrirEmpresa(id, name) {
+  var m = mundo({ empresaId: id, nombre: name });
   await m.D.iniciarSinEmpresa();
-  await m.D.iniciar({ empresaId: id, nombre: nombre });
+  await m.D.iniciar({ empresaId: id, nombre: name });
   return m;
 }
 function clientesReales(D) {
@@ -107,11 +107,11 @@ function clientesReales(D) {
     return c.id !== "CL-0000";
   });
 }
-function productoReal(D, nombre, precio) {
+function productoReal(D, name, price) {
   return D.guardarProducto({
-    nombre: nombre,
+    nombre: name,
     categoria: "General",
-    variantes: [{ tamano: "Unidad", sabor: "", unidades: 1, precio: precio || 1000, existencias: 0 }],
+    variantes: [{ tamano: "Unidad", sabor: "", unidades: 1, precio: price || 1000, existencias: 0 }],
   });
 }
 
@@ -156,9 +156,9 @@ prueba("Cambiar de empresa en la misma página no mezcla nada y no conserva lo a
 });
 
 prueba("Los datos del modo local (semilla de La Popular) no aparecen en ninguna empresa", async function () {
-  var piloto = mundo(null);
-  await piloto.D.iniciar();
-  assert.ok(piloto.D.productos().length > 100, "el modo local trae el catálogo de La Popular");
+  var pilot = mundo(null);
+  await pilot.D.iniciar();
+  assert.ok(pilot.D.productos().length > 100, "el modo local trae el catálogo de La Popular");
   var e = await abrirEmpresa(EA, "Alfa");
   assert.equal(e.D.productos().length, 0);
   assert.equal(clientesReales(e.D).length, 0);
@@ -251,10 +251,10 @@ prueba("Material de prueba: genérico, local, marcado demo, sin operaciones ni n
       );
     })
   );
-  var ctes = clientesReales(D);
-  assert.ok(ctes.length >= 5 && ctes.length <= 7, "5 a 7 negocios inventados: " + ctes.length);
+  var customers = clientesReales(D);
+  assert.ok(customers.length >= 5 && customers.length <= 7, "5 a 7 negocios inventados: " + customers.length);
   assert.ok(
-    ctes.every(function (c) {
+    customers.every(function (c) {
       return c.demo;
     })
   );
@@ -290,23 +290,23 @@ prueba("Material de prueba: genérico, local, marcado demo, sin operaciones ni n
   assert.equal(m.S.texto(), "Al día");
   assert.equal(D.config().numeracion.proximoTicket, 1001, "no consume la numeración real");
   assert.equal(D.config().numeracion.proximoRecibo, 1001);
-  var nombres = D.productos()
+  var names = D.productos()
     .map(function (p) {
       return p.nombre;
     })
     .concat(
-      ctes.map(function (c) {
+      customers.map(function (c) {
         return c.nombre;
       })
     )
     .join("|");
   assert.ok(
-    !/coca|pepsi|popular|takis|lay's|goya|sun wholesale/i.test(nombres),
+    !/coca|pepsi|popular|takis|lay's|goya|sun wholesale/i.test(names),
     "nada de marcas ni nombres de La Popular"
   );
   // lo que se hace con material de prueba también es de prueba y local
   var v1 = D.productos()[0].variantes[0],
-    existAntes = v1.existencias;
+    stockBefore = v1.existencias;
   var r = D.registrarVenta(
     {
       clienteId: "CL-0000",
@@ -319,7 +319,7 @@ prueba("Material de prueba: genérico, local, marcado demo, sin operaciones ni n
   assert.equal(r.venta.ticket, 90007);
   assert.equal(r.pago.demo, true);
   assert.ok(/^REC-DEMO\d+$/.test(r.pago.recibo));
-  assert.equal(v1.existencias, existAntes - 2);
+  assert.equal(v1.existencias, stockBefore - 2);
   assert.ok(
     D.movimientos().every(function (x) {
       return x.demo;
@@ -362,11 +362,11 @@ prueba(
   async function () {
     var m = await abrirEmpresa(EA, "Alfa"),
       E = m.LP.ejemplo;
-    var vistos = {},
-      nombres = {};
+    var seen = {},
+      names = {};
     for (var i = 0; i < 12; i++) {
       var g = E.generar();
-      vistos[
+      seen[
         g.productos
           .map(function (p) {
             return p.id;
@@ -386,7 +386,7 @@ prueba(
         });
       });
       g.clientes.forEach(function (c) {
-        nombres[c.nombre] = 1;
+        names[c.nombre] = 1;
         assert.ok(/^555-01\d\d$/.test(c.telefono), "teléfono de ficción");
       });
       assert.equal(
@@ -399,30 +399,30 @@ prueba(
         "sin negocios repetidos"
       );
     }
-    assert.ok(Object.keys(vistos).length >= 10, "cada carga sale distinta");
-    assert.ok(Object.keys(nombres).length >= 12, "hay variedad de negocios");
+    assert.ok(Object.keys(seen).length >= 10, "cada carga sale distinta");
+    assert.ok(Object.keys(names).length >= 12, "hay variedad de negocios");
     assert.deepEqual(
       json(E.generar({ semilla: 42 })),
       json(E.generar({ semilla: 42 })),
       "la misma semilla da lo mismo"
     );
-    var pan = E.generar({ tipo: "panaderia", semilla: 5 }).productos.map(function (p) {
+    var bakery = E.generar({ tipo: "panaderia", semilla: 5 }).productos.map(function (p) {
       return p.id.replace("P-demo-", "");
     });
-    var afines = E.SURTIDO.filter(function (p) {
+    var related = E.SURTIDO.filter(function (p) {
       return p.tipos.indexOf("panaderia") >= 0;
     }).map(function (p) {
       return p.k;
     });
     assert.ok(
-      pan.every(function (k) {
-        return afines.indexOf(k) >= 0;
+      bakery.every(function (k) {
+        return related.indexOf(k) >= 0;
       }),
-      "una panadería ve productos de panadería: " + pan
+      "una panadería ve productos de panadería: " + bakery
     );
-    var todo = JSON.stringify(json(E.generar({ semilla: 1 })));
+    var all = JSON.stringify(json(E.generar({ semilla: 1 })));
     assert.ok(
-      !/coca|pepsi|popular|takis|lay's|goya|deer park|sprite/i.test(todo),
+      !/coca|pepsi|popular|takis|lay's|goya|deer park|sprite/i.test(all),
       "nada de marcas ni datos de La Popular"
     );
   }
@@ -448,9 +448,9 @@ prueba(
     assert.equal(real.venta.ticket, 1001);
     assert.equal(real.venta.ticketProvisional, true);
     assert.ok(!real.venta.demo);
-    var opsAntes = D.cola().ops.length;
-    assert.ok(opsAntes >= 4);
-    var antes = json({
+    var opsBefore = D.cola().ops.length;
+    assert.ok(opsBefore >= 4);
+    var before = json({
       p: D.productos(),
       c: D.clientes(),
       v: D.ventas(),
@@ -461,7 +461,7 @@ prueba(
     });
     D.cargarDemo();
     assert.ok(D.productos().length >= 7 && D.productos().length <= 9);
-    assert.equal(D.cola().ops.length, opsAntes, "cargar el material no encola nada");
+    assert.equal(D.cola().ops.length, opsBefore, "cargar el material no encola nada");
     // venta real con producto real a cliente real, con el material de prueba presente
     var real2 = D.registrarVenta(
       {
@@ -488,7 +488,7 @@ prueba(
     );
     assert.equal(dv.venta.demo, true);
     assert.equal(D.variante(vid).variante.existencias, exist, "el inventario real no cambia por una venta de prueba");
-    var opsMedio = D.cola().ops.length;
+    var middleOps = D.cola().ops.length;
     D.borrarDemo();
     assert.equal(D.hayDemo(), false);
     assert.equal(D.productos().length, 1);
@@ -518,14 +518,14 @@ prueba(
     );
     assert.equal(D.variante(vid).variante.existencias, 10 - 3 - 1);
     assert.deepEqual(json(D.config().categorias), ["General"], "las categorías del material de prueba se van");
-    assert.equal(D.cola().ops.length, opsMedio, "borrar tampoco encola nada");
+    assert.equal(D.cola().ops.length, middleOps, "borrar tampoco encola nada");
     assert.equal(D.config().numeracion.proximoTicket, 1003);
     // sin la venta de prueba extra, todo igual a como estaba antes de cargar (salvo lo real hecho en medio)
     assert.equal(JSON.stringify(json(D.productos()[0].variantes[0].precio)), "2000");
     assert.equal(
       JSON.stringify(
         json(
-          antes.p.map(function (x) {
+          before.p.map(function (x) {
             return x.id;
           })
         )
@@ -556,11 +556,11 @@ prueba("Modo local (sin sesión): semilla de La Popular en memoria y demostraci�
   assert.equal(D.config().numeracion.proximoTicket, 25370);
   assert.ok(D.config().camiones.length >= 2);
   assert.equal(D.config().pedidoMinimoCajas, 30);
-  var antes = JSON.stringify(D.productos());
+  var before = JSON.stringify(D.productos());
   assert.equal(D.cargarDemo(), true);
   assert.equal(D.ventas().length, 6);
   assert.equal(D.pagos().length, 3);
-  assert.equal(D.productos().length, JSON.parse(antes).length, "no agrega productos");
+  assert.equal(D.productos().length, JSON.parse(before).length, "no agrega productos");
   assert.ok(
     D.movimientos().some(function (x) {
       return /Proveedor/.test(x.nota);
@@ -568,7 +568,7 @@ prueba("Modo local (sin sesión): semilla de La Popular en memoria y demostraci�
   );
   D.borrarDemo();
   assert.equal(D.ventas().length, 0);
-  assert.equal(JSON.stringify(D.productos()), antes);
+  assert.equal(JSON.stringify(D.productos()), before);
   assert.equal(D.config().numeracion.proximoTicket, 25370);
 });
 
@@ -584,14 +584,14 @@ prueba(
 
 prueba("Recibos: la venta y el cobro de prueba llevan el rótulo PRUEBA", function () {
   var R = require("../public/js/recibo.js");
-  function texto(ls) {
+  function text(ls) {
     return ls
       .map(function (l) {
         return JSON.stringify(l);
       })
       .join("\n");
   }
-  var venta = {
+  var sale = {
     tipo: "venta",
     ticket: 90001,
     invoice: "INV-DEMO-90001",
@@ -600,10 +600,10 @@ prueba("Recibos: la venta y el cobro de prueba llevan el rótulo PRUEBA", functi
     lineas: [],
     demo: true,
   };
-  assert.match(texto(R.lineasVenta(venta, { config: {} })), /PRUEBA/);
-  assert.doesNotMatch(texto(R.lineasVenta(Object.assign({}, venta, { demo: false }), { config: {} })), /PRUEBA/);
+  assert.match(text(R.lineasVenta(sale, { config: {} })), /PRUEBA/);
+  assert.doesNotMatch(text(R.lineasVenta(Object.assign({}, sale, { demo: false }), { config: {} })), /PRUEBA/);
   assert.match(
-    texto(
+    text(
       R.lineasPago(
         { recibo: "REC-DEMO1", monto: 100, aplicaciones: [], cliente: { nombre: "C" }, demo: true },
         { config: {} }
@@ -613,25 +613,25 @@ prueba("Recibos: la venta y el cobro de prueba llevan el rótulo PRUEBA", functi
   );
 });
 
-(function siguiente(i) {
-  if (i >= cola.length) {
-    console.log("\n" + ok + " ✓   " + mal + " ✗");
-    process.exit(mal ? 1 : 0);
+(function next(i) {
+  if (i >= queue.length) {
+    console.log("\n" + ok + " ✓   " + bad + " ✗");
+    process.exit(bad ? 1 : 0);
   }
-  var nombre = cola[i][0];
+  var name = queue[i][0];
   Promise.resolve()
-    .then(cola[i][1])
+    .then(queue[i][1])
     .then(
       function () {
         ok++;
-        console.log("✓ " + nombre);
+        console.log("✓ " + name);
       },
       function (e) {
-        mal++;
-        console.log("✗ " + nombre + "\n    → " + ((e && e.stack) || e));
+        bad++;
+        console.log("✗ " + name + "\n    → " + ((e && e.stack) || e));
       }
     )
     .then(function () {
-      siguiente(i + 1);
+      next(i + 1);
     });
 })(0);

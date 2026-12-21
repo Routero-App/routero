@@ -4,10 +4,10 @@
 var assert = require("assert"),
   path = require("path"),
   url = require("url");
-var raiz = path.join(__dirname, "../../supabase/functions/_shared");
+var root = path.join(__dirname, "../../supabase/functions/_shared");
 async function main() {
-  var nucleo = await import(url.pathToFileURL(path.join(raiz, "borrado.mjs")));
-  var stripeMod = await import(url.pathToFileURL(path.join(raiz, "stripe.mjs")));
+  var core = await import(url.pathToFileURL(path.join(root, "borrado.mjs")));
+  var stripeMod = await import(url.pathToFileURL(path.join(root, "stripe.mjs")));
 
   function admin(b, llamadas) {
     return {
@@ -37,7 +37,7 @@ async function main() {
       },
     };
   }
-  function trabajo(stripe) {
+  function work(stripe) {
     return {
       id: "job",
       lease: "lease",
@@ -50,32 +50,27 @@ async function main() {
   }
 
   // Sin clave de Stripe no se borra nada: el cobro no puede quedar activo para un negocio que ya no existe.
-  var llamadas = [];
+  var calls = [];
   await assert.rejects(
-    nucleo.procesar(
-      admin(trabajo([{ suscripcion: "sub_A1", cliente: "cus_A1" }]), llamadas),
-      "job",
-      async () => "h",
-      null
-    ),
+    core.procesar(admin(work([{ suscripcion: "sub_A1", cliente: "cus_A1" }]), calls), "job", async () => "h", null),
     /STRIPE_SECRET_KEY/
   );
-  assert(!llamadas.includes("remove") && !llamadas.includes("routero_borrado_datos"));
+  assert(!calls.includes("remove") && !calls.includes("routero_borrado_datos"));
   console.log("✓ Sin clave de Stripe, un negocio con suscripción no se borra (el worker reintenta)");
 
   // Con clave: cancela la suscripción y borra el cliente ANTES de borrar fotos y datos.
-  llamadas = [];
-  var stripe = async function (ruta) {
-    llamadas.push("stripe " + ruta);
+  calls = [];
+  var stripe = async function (route) {
+    calls.push("stripe " + route);
     return {};
   };
-  var r = await nucleo.procesar(
+  var r = await core.procesar(
     admin(
-      trabajo([
+      work([
         { suscripcion: "sub_A1", cliente: "cus_A1" },
         { suscripcion: "sub_B2", cliente: null },
       ]),
-      llamadas
+      calls
     ),
     "job",
     async () => "h",
@@ -83,20 +78,20 @@ async function main() {
   );
   assert.strictEqual(r.estado, "completo");
   assert.deepStrictEqual(
-    llamadas.filter((l) => l.indexOf("stripe ") === 0),
+    calls.filter((l) => l.indexOf("stripe ") === 0),
     ["stripe subscriptions/sub_A1", "stripe customers/cus_A1", "stripe subscriptions/sub_B2"]
   );
-  assert(llamadas.indexOf("stripe customers/cus_A1") < llamadas.indexOf("remove"));
-  assert(llamadas.indexOf("stripe subscriptions/sub_B2") < llamadas.indexOf("routero_borrado_datos"));
+  assert(calls.indexOf("stripe customers/cus_A1") < calls.indexOf("remove"));
+  assert(calls.indexOf("stripe subscriptions/sub_B2") < calls.indexOf("routero_borrado_datos"));
   console.log(
     "✓ Cancela la suscripción y borra el cliente en Stripe antes de borrar fotos y datos; un cliente compartido no se toca"
   );
 
   // Un fallo de Stripe detiene el borrado; un negocio sin Stripe no necesita la clave.
-  llamadas = [];
+  calls = [];
   await assert.rejects(
-    nucleo.procesar(
-      admin(trabajo([{ suscripcion: "sub_A1", cliente: null }]), llamadas),
+    core.procesar(
+      admin(work([{ suscripcion: "sub_A1", cliente: null }]), calls),
       "job",
       async () => "h",
       async function () {
@@ -105,52 +100,44 @@ async function main() {
     ),
     /Stripe caído/
   );
-  assert(!llamadas.includes("routero_borrado_datos"));
-  llamadas = [];
+  assert(!calls.includes("routero_borrado_datos"));
+  calls = [];
+  assert.strictEqual((await core.procesar(admin(work([]), calls), "job", async () => "h", null)).estado, "completo");
+  calls = [];
   assert.strictEqual(
-    (await nucleo.procesar(admin(trabajo([]), llamadas), "job", async () => "h", null)).estado,
-    "completo"
-  );
-  llamadas = [];
-  assert.strictEqual(
-    (await nucleo.procesar(admin(trabajo(undefined), llamadas), "job", async () => "h", null)).estado,
+    (await core.procesar(admin(work(undefined), calls), "job", async () => "h", null)).estado,
     "completo"
   );
   console.log("✓ Un fallo de Stripe detiene el borrado; sin datos de Stripe se borra sin clave");
 
   // Ids con forma rara nunca llegan a la URL.
   await assert.rejects(
-    nucleo.procesar(
-      admin(trabajo([{ suscripcion: "sub_x/../../customers/cus_otro" }]), []),
-      "job",
-      async () => "h",
-      stripe
-    ),
+    core.procesar(admin(work([{ suscripcion: "sub_x/../../customers/cus_otro" }]), []), "job", async () => "h", stripe),
     /inválida/
   );
   await assert.rejects(
-    nucleo.procesar(admin(trabajo([{ cliente: "cus_a?expand=x" }]), []), "job", async () => "h", stripe),
+    core.procesar(admin(work([{ cliente: "cus_a?expand=x" }]), []), "job", async () => "h", stripe),
     /inválido/
   );
   console.log("✓ Rechaza ids de Stripe con forma inválida");
 
   // borrarEnStripe: DELETE con la clave; 404 resource_missing = ya hecho (reintento seguro); otros errores fallan.
-  var pedidos = [];
-  function fetcher(status, cuerpo) {
+  var orders = [];
+  function fetcher(status, body) {
     return async function (u, op) {
-      pedidos.push([u, op]);
-      return { ok: status < 300, status: status, json: async () => cuerpo };
+      orders.push([u, op]);
+      return { ok: status < 300, status: status, json: async () => body };
     };
   }
-  var hecho = await stripeMod.borrarEnStripe(
+  var done = await stripeMod.borrarEnStripe(
     fetcher(200, { id: "sub_A1", status: "canceled" }),
     "sk_test_x",
     "subscriptions/sub_A1"
   );
-  assert.strictEqual(hecho.status, "canceled");
-  assert.strictEqual(pedidos[0][0], "https://api.stripe.com/v1/subscriptions/sub_A1");
-  assert.strictEqual(pedidos[0][1].method, "DELETE");
-  assert.strictEqual(pedidos[0][1].headers.authorization, "Bearer sk_test_x");
+  assert.strictEqual(done.status, "canceled");
+  assert.strictEqual(orders[0][0], "https://api.stripe.com/v1/subscriptions/sub_A1");
+  assert.strictEqual(orders[0][1].method, "DELETE");
+  assert.strictEqual(orders[0][1].headers.authorization, "Bearer sk_test_x");
   assert.deepStrictEqual(
     await stripeMod.borrarEnStripe(
       fetcher(404, { error: { code: "resource_missing", message: "No such customer" } }),

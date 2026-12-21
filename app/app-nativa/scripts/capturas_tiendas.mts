@@ -26,16 +26,16 @@ import * as L from "../../pruebas/e2e_login.mts"; // simulated Supabase server, 
 
 declare const LP: any; // page global of the app
 
-const AQUI = import.meta.dirname;
-const RAIZ = path.dirname(path.dirname(AQUI)); // app/
+const HERE = import.meta.dirname;
+const RAIZ = path.dirname(path.dirname(HERE)); // app/
 
-const SALIDA = process.argv.length > 2 ? path.resolve(process.argv[2]) : path.join(RAIZ, "app-nativa", "capturas");
-const SEMILLA = 20261201;
-const PROHIBIDO =
+const OUTPUT = process.argv.length > 2 ? path.resolve(process.argv[2]) : path.join(RAIZ, "app-nativa", "capturas");
+const SEED = 20261201;
+const FORBIDDEN =
   /la popular|popular distribu|coca|pepsi|sprite|takis|goya|red bull|philly|phila\b|thepopular|267 ?304/i;
 
 // folder, CSS width, CSS height, scale, mobile → pixels = width×scale × height×scale
-const DISPOSITIVOS: [string, number, number, number, boolean][] = [
+const DEVICES: [string, number, number, number, boolean][] = [
   ["iphone-6.7", 430, 932, 3, true], // 1290×2796
   ["iphone-6.5", 428, 926, 3, true], // 1284×2778 (mandatory if there is no 6.9″ one)
   ["iphone-6.3", 402, 874, 3, true], // 1206×2622
@@ -43,7 +43,7 @@ const DISPOSITIVOS: [string, number, number, number, boolean][] = [
   ["android", 360, 640, 3, true],
 ];
 // file, route
-const PANTALLAS: [string, string | null][] = [
+const SCREENS: [string, string | null][] = [
   ["01-home", "#/inicio"],
   ["02-point-of-sale", "#/pos"],
   ["03-customers", "#/clientes"],
@@ -56,11 +56,11 @@ const PANTALLAS: [string, string | null][] = [
     linked outside the project folder, and the build failed with "Could not find the Next.js package".
     Hard links when the file system allows them (instant and takes no disk); otherwise a copy. The build does not write inside
     node_modules, so the repository files do not change. */
-function copiarDependencias(origen: string, destino: string): void {
-  fs.mkdirSync(destino, { recursive: true });
-  for (const e of fs.readdirSync(origen, { withFileTypes: true })) {
-    const src = path.join(origen, e.name);
-    const dst = path.join(destino, e.name);
+function copiarDependencias(origin: string, target: string): void {
+  fs.mkdirSync(target, { recursive: true });
+  for (const e of fs.readdirSync(origin, { withFileTypes: true })) {
+    const src = path.join(origin, e.name);
+    const dst = path.join(target, e.name);
     if (e.isSymbolicLink()) {
       fs.symlinkSync(fs.readlinkSync(src), dst);
     } else if (e.isDirectory()) {
@@ -73,13 +73,13 @@ function copiarDependencias(origen: string, destino: string): void {
       }
     }
   }
-  fs.chmodSync(destino, fs.statSync(origen).mode);
+  fs.chmodSync(target, fs.statSync(origin).mode);
 }
 
 export function armarNeutro(): { tmp: string; url: string } {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "routero-capturas-"));
   const dst = path.join(tmp, "repo");
-  const ignorar = new Set([
+  const ignore = new Set([
     ".git",
     "node_modules",
     "app-nativa",
@@ -93,16 +93,16 @@ export function armarNeutro(): { tmp: string; url: string } {
     "out",
     ".next",
   ]);
-  fs.cpSync(RAIZ, dst, { recursive: true, dereference: true, filter: (src) => !ignorar.has(path.basename(src)) });
+  fs.cpSync(RAIZ, dst, { recursive: true, dereference: true, filter: (src) => !ignore.has(path.basename(src)) });
   // build.js renders the page with Next (next/react live in node_modules)
   copiarDependencias(path.join(RAIZ, "node_modules"), path.join(dst, "node_modules"));
   // login configured by the test (fake Supabase)
-  const entorno = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("ROUTERO_")));
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("ROUTERO_")));
   for (const cmd of [["node", "build.js"]]) {
     const r = spawnSync(cmd[0], cmd.slice(1), {
       cwd: dst,
       encoding: "utf8",
-      env: entorno,
+      env: env,
       maxBuffer: 256 * 1024 * 1024,
     });
     if (r.status !== 0) {
@@ -114,24 +114,24 @@ export function armarNeutro(): { tmp: string; url: string } {
   return { tmp, url: path.join(dst, "dist", "index.html") };
 }
 
-async function contexto(
+async function context(
   nav: Browser,
-  falso: L.Falso,
+  fake: L.Falso,
   w: number,
   h: number,
-  escala: number,
-  movil: boolean
+  scale: number,
+  mobile: boolean
 ): Promise<{ ctx: BrowserContext; pg: Page; errores: string[] }> {
   const ctx = await nav.newContext({
     viewport: { width: w, height: h },
-    deviceScaleFactor: escala,
-    isMobile: movil,
-    hasTouch: movil,
+    deviceScaleFactor: scale,
+    isMobile: mobile,
+    hasTouch: mobile,
     locale: "en-US",
   });
   await ctx.addInitScript(
     "window.LP_SIN_LEGAL = true; window.LP_SIN_SPLASH = true; window.LP_SIN_SW = true; window.LP_SIN_ASISTENTE = true; window.LP_SIN_GUIA = true; " +
-      `window.LP_SEMILLA_EJEMPLO = ${SEMILLA};` +
+      `window.LP_SEMILLA_EJEMPLO = ${SEED};` +
       L.ROUTERO_INIT
   );
   // Store screenshots show the sample company as a real one would look: hide the "you are viewing
@@ -147,27 +147,27 @@ async function contexto(
       })();
     `);
   await ctx.route(new RegExp("^https?://(?!" + L.escapar(L.HOST) + ")"), async (route, req) => {
-    falso.externas.push(req.url());
+    fake.externas.push(req.url());
     await route.abort();
   });
-  await ctx.route(new RegExp("^https://" + L.escapar(L.HOST) + "/"), (route, req) => falso.manejar(route, req));
+  await ctx.route(new RegExp("^https://" + L.escapar(L.HOST) + "/"), (route, req) => fake.manejar(route, req));
   await ctx.routeWebSocket(new RegExp("^wss://" + L.escapar(L.HOST) + "/"), () => {});
   const pg = await ctx.newPage();
-  const errores: string[] = [];
+  const errors: string[] = [];
   pg.on("pageerror", (e) => {
-    errores.push(String(e));
+    errors.push(String(e));
   });
-  return { ctx, pg, errores };
+  return { ctx, pg, errores: errors };
 }
 
-async function correr(url: string, nav: Browser): Promise<number> {
+async function run(url: string, nav: Browser): Promise<number> {
   let total = 0;
-  for (const [carpeta, w, h, escala, movil] of DISPOSITIVOS) {
-    const falso = new L.Falso(
+  for (const [folder, w, h, scale, mobile] of DEVICES) {
+    const fake = new L.Falso(
       { "owner@example.com": { clave: "sample-pass-1234", nombre: "Alex Rivera" } },
       { "owner@example.com": [] }
     );
-    const { ctx, pg, errores } = await contexto(nav, falso, w, h, escala, movil);
+    const { ctx, pg, errores: errors } = await context(nav, fake, w, h, scale, mobile);
     await pg.goto(url);
     await pg.waitForSelector("#lg-correo");
     await pg.fill("#lg-correo", "owner@example.com");
@@ -188,9 +188,9 @@ async function correr(url: string, nav: Browser): Promise<number> {
     });
     assert.ok(ok, "cargarDemo no cargó el material de prueba");
     await pg.waitForTimeout(600);
-    fs.mkdirSync(path.join(SALIDA, carpeta), { recursive: true });
-    for (const [nombre, ruta] of PANTALLAS) {
-      if (ruta === null) {
+    fs.mkdirSync(path.join(OUTPUT, folder), { recursive: true });
+    for (const [name, route] of SCREENS) {
+      if (route === null) {
         // receipt of a sample sale (preview, no printer)
         await pg.evaluate(() => {
           location.hash = "#/ventas";
@@ -200,27 +200,27 @@ async function correr(url: string, nav: Browser): Promise<number> {
           const D = LP.datos,
             ps = D.productos().filter((p: any) => p.demo),
             cl = D.clientes().filter((c: any) => c.demo)[0];
-          const lineas = [
+          const lines = [
             [0, 4],
             [2, 6],
             [4, 2],
-          ].map(([i, cajas]) => {
+          ].map(([i, boxes]) => {
             const p = ps[i],
               v = p.variantes[0];
             return {
               productoId: p.id,
               varianteId: v.id,
               descripcion: p.nombre + " " + (v.tamano || ""),
-              cajas: cajas,
+              cajas: boxes,
               precio: v.precio,
               unidades: v.unidades,
             };
           });
-          const venta = D.registrarVenta(
-            { tipo: "venta", clienteId: cl.id, lineas: lineas },
+          const sale = D.registrarVenta(
+            { tipo: "venta", clienteId: cl.id, lineas: lines },
             { metodo: "Efectivo", monto: 5000, recibido: 5000 }
           );
-          const v = venta && venta.id ? venta : D.ventas().slice(-1)[0];
+          const v = sale && sale.id ? sale : D.ventas().slice(-1)[0];
           v.demo = false;
           v.notas = "";
           v.invoice = "INV-1007"; // on the receipt, the «*** TEST - NO VALUE ***» band is only for test sales
@@ -230,17 +230,17 @@ async function correr(url: string, nav: Browser): Promise<number> {
       } else {
         await pg.evaluate((r) => {
           location.hash = r;
-        }, ruta);
+        }, route);
         await pg.waitForTimeout(700);
-        if (ruta === "#/pos") {
+        if (route === "#/pos") {
           // a ticket with two lines
-          for (const [k, cajas] of [
+          for (const [k, boxes] of [
             [0, "3"],
             [2, "5"],
           ] as const) {
             await pg.locator("#pos-resultados .renglon-var").nth(k).click();
             await pg.waitForSelector("#sv-agregar");
-            await pg.locator(`.modal .teclado button[data-k="${cajas}"]`).click();
+            await pg.locator(`.modal .teclado button[data-k="${boxes}"]`).click();
             await pg.click("#sv-agregar");
             await pg.waitForSelector("#sv-agregar", { state: "detached" });
             await pg.waitForTimeout(300);
@@ -256,23 +256,23 @@ async function correr(url: string, nav: Browser): Promise<number> {
         }
       }
       await pg.waitForTimeout(400);
-      const texto = await pg.evaluate(() => document.body.innerText);
-      const malo = PROHIBIDO.exec(texto);
-      assert.ok(!malo, `${carpeta}/${nombre} muestra texto prohibido: '${malo?.[0]}'`);
-      const archivo = path.join(SALIDA, carpeta, `${carpeta}-${nombre}.png`);
-      await pg.screenshot({ path: archivo });
+      const text = await pg.evaluate(() => document.body.innerText);
+      const bad = FORBIDDEN.exec(text);
+      assert.ok(!bad, `${folder}/${name} muestra texto prohibido: '${bad?.[0]}'`);
+      const file = path.join(OUTPUT, folder, `${folder}-${name}.png`);
+      await pg.screenshot({ path: file });
       total += 1;
-      if (ruta === null) {
+      if (route === null) {
         await pg.keyboard.press("Escape");
       }
     }
     assert.ok(
-      !falso.externas.length,
-      `peticiones fuera del servidor simulado: ${JSON.stringify(falso.externas.slice(0, 3))}`
+      !fake.externas.length,
+      `peticiones fuera del servidor simulado: ${JSON.stringify(fake.externas.slice(0, 3))}`
     );
-    assert.ok(!errores.length, `errores de página: ${JSON.stringify(errores.slice(0, 3))}`);
+    assert.ok(!errors.length, `errores de página: ${JSON.stringify(errors.slice(0, 3))}`);
     await ctx.close();
-    console.log(`  ${carpeta}: ${PANTALLAS.length} capturas`);
+    console.log(`  ${folder}: ${SCREENS.length} capturas`);
   }
   return total;
 }
@@ -282,8 +282,8 @@ async function main(): Promise<void> {
   try {
     const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
     try {
-      const n = await correr("file://" + url, nav);
-      console.log(`OK: ${n} capturas en ${SALIDA}`);
+      const n = await run("file://" + url, nav);
+      console.log(`OK: ${n} capturas en ${OUTPUT}`);
     } finally {
       await nav.close();
     }

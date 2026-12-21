@@ -9,15 +9,15 @@
     D = LP.datos,
     IC = LP.ui.IC,
     esc = LP.util.esc;
-  var POR_PAGINA = 50;
-  var filtros = { q: "", desde: "", hasta: "", zona: "", vendedor: "", pago: "", tipo: "", precio: "" };
-  var pagina = 0;
+  var PER_PAGE = 50;
+  var filters = { q: "", desde: "", hasta: "", zona: "", vendedor: "", pago: "", tipo: "", precio: "" };
+  var page = 0;
 
   LP.pantallas.ventas = {
     render: function (el, args, q) {
-      if (args[0]) return detalle(el, args[0], q);
+      if (args[0]) return detail(el, args[0], q);
       if (q.desde !== undefined || q.cliente !== undefined) {
-        filtros = {
+        filters = {
           q: q.cliente || "",
           desde: q.desde || "",
           hasta: q.hasta || "",
@@ -27,45 +27,45 @@
           tipo: "",
           precio: "",
         };
-        pagina = 0;
+        page = 0;
         // the filter came in the link (Home's "Period sales", a customer): it is applied once and dropped from the address, so
         // "Clear filters" clears it and a refresh does not bring it back
         history.replaceState(null, "", "#/ventas");
       }
-      lista(el);
+      list(el);
     },
   };
-  function hayFiltro() {
-    return Object.keys(filtros).some(function (k) {
-      return !!filtros[k];
+  function hasFilter() {
+    return Object.keys(filters).some(function (k) {
+      return !!filters[k];
     });
   }
 
   /* ------------------------------------------------------------------
      Lista
      ------------------------------------------------------------------ */
-  function filtrar() {
+  function filter() {
     return LP.permisos
       .ventas()
       .filter(function (v) {
-        var dia = U.fechaClave(v.fecha);
-        if (filtros.desde && dia < filtros.desde) return false;
-        if (filtros.hasta && dia > filtros.hasta) return false;
-        if (filtros.zona && v.cliente.zona !== filtros.zona) return false;
-        if (filtros.vendedor && v.vendedor !== filtros.vendedor) return false;
-        if (filtros.tipo && v.tipo !== filtros.tipo) return false;
-        if (filtros.precio === "bajo" && !v.bajoLista) return false;
-        if (filtros.precio === "alerta" && !v.precioSinLista) return false;
-        if (filtros.pago) {
-          if (filtros.pago === "Anulada") {
+        var day = U.fechaClave(v.fecha);
+        if (filters.desde && day < filters.desde) return false;
+        if (filters.hasta && day > filters.hasta) return false;
+        if (filters.zona && v.cliente.zona !== filters.zona) return false;
+        if (filters.vendedor && v.vendedor !== filters.vendedor) return false;
+        if (filters.tipo && v.tipo !== filters.tipo) return false;
+        if (filters.precio === "bajo" && !v.bajoLista) return false;
+        if (filters.precio === "alerta" && !v.precioSinLista) return false;
+        if (filters.pago) {
+          if (filters.pago === "Anulada") {
             if (v.estado !== "anulada") return false;
-          } else if (D.estadoPago(v) !== filtros.pago) return false;
+          } else if (D.estadoPago(v) !== filters.pago) return false;
         }
         if (
-          filtros.q &&
+          filters.q &&
           !U.coincide(
             [v.ticket, v.invoice, v.cotizacion, v.cliente.nombre, v.cliente.direccion, v.clienteId, v.notas].join(" "),
-            filtros.q
+            filters.q
           )
         )
           return false;
@@ -76,14 +76,14 @@
       });
   }
 
-  function lista(el) {
+  function list(el) {
     var cfg = D.config();
-    var todas = LP.permisos.ventas().filter(function (v) {
+    var all = LP.permisos.ventas().filter(function (v) {
       return v.tipo === "venta" && v.estado !== "anulada";
     });
     ui.encabezado(
       LP.t("perm.h"),
-      U.plural(todas.length, LP.t("fx.ticket"), LP.t("fx.tickets")) +
+      U.plural(all.length, LP.t("fx.ticket"), LP.t("fx.tickets")) +
         (LP.pers.modulo("cotizaciones")
           ? " · " +
             U.plural(
@@ -97,36 +97,36 @@
       '<a class="btn btn-primario" href="#/pos/nueva">' + IC.mas + LP.t("ini.1") + "</a>"
     );
     el.innerHTML =
-      (LP.syncEntidad && LP.syncEntidad.avisoHistorial ? LP.syncEntidad.avisoHistorial(filtros.desde) : "") +
+      (LP.syncEntidad && LP.syncEntidad.avisoHistorial ? LP.syncEntidad.avisoHistorial(filters.desde) : "") +
       '<div class="buscador">' +
       IC.buscar +
       '<input type="search" id="v-q" placeholder="' +
       esc(LP.t("ven.bus", { x: LP.voc("cliente") })) +
       '" value="' +
-      esc(filtros.q) +
+      esc(filters.q) +
       '"></div>' +
       '<div class="chips mt-s" id="v-filtros">' +
       '<label class="chip">' +
       LP.t("com.4") +
       ' <input type="date" data-f="desde" value="' +
-      esc(filtros.desde) +
+      esc(filters.desde) +
       '" style="border:0;background:transparent;min-height:40px"></label>' +
       '<label class="chip">' +
       LP.t("ven.2") +
       ' <input type="date" data-f="hasta" value="' +
-      esc(filtros.hasta) +
+      esc(filters.hasta) +
       '" style="border:0;background:transparent;min-height:40px"></label>' +
       (LP.pers.modulo("zonas")
         ? '<select class="chip" data-f="zona" aria-label="' +
           esc(LP.t("imp.y")) +
           '">' +
-          ui.opciones(cfg.zonas, filtros.zona, LP.t("ven.3")) +
+          ui.opciones(cfg.zonas, filters.zona, LP.t("ven.3")) +
           "</select>"
         : "") +
       '<select class="chip" data-f="vendedor" aria-label="' +
       esc(LP.voc("vendedor", { mayus: true })) +
       '">' +
-      ui.opciones(cfg.vendedores, filtros.vendedor, LP.voc("vendedor", { mayus: true }) + LP.t("ven.4")) +
+      ui.opciones(cfg.vendedores, filters.vendedor, LP.voc("vendedor", { mayus: true }) + LP.t("ven.4")) +
       "</select>" +
       '<select class="chip" data-f="pago" aria-label="' +
       esc(LP.t("ven.5")) +
@@ -135,7 +135,7 @@
         ["Pendiente", "Parcial", "Pagado", "Anulada"].map(function (e) {
           return { v: e, t: LP.t.val(e) };
         }),
-        filtros.pago,
+        filters.pago,
         LP.t("ven.6")
       ) +
       "</select>" +
@@ -148,7 +148,7 @@
               { v: "venta", t: LP.t("perm.h") },
               { v: "cotizacion", t: LP.t("pers.q") },
             ],
-            filtros.tipo,
+            filters.tipo,
             LP.t("ven.8")
           ) +
           "</select>"
@@ -162,7 +162,7 @@
               { v: "bajo", t: LP.t("ven.a") },
               { v: "alerta", t: LP.t("psl.insignia") },
             ],
-            filtros.precio,
+            filters.precio,
             LP.t("ven.b")
           ) +
           "</select>"
@@ -189,12 +189,12 @@
       LP.t("ven.g") +
       '</p><div id="v-inactivos"></div></details>' +
       '<div class="tarjeta mt" id="v-tabla"></div>';
-    function pintar() {
-      el.querySelector("#v-limpiar").classList.toggle("activo", hayFiltro()); // stands out while a filter is on
-      var r = filtrar();
-      if (el.querySelector("#v-reporte").open) pintarReporte(el, r);
-      var trozo = r.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA);
-      var suma = r
+    function paint() {
+      el.querySelector("#v-limpiar").classList.toggle("activo", hasFilter()); // stands out while a filter is on
+      var r = filter();
+      if (el.querySelector("#v-reporte").open) paintReport(el, r);
+      var chunk = r.slice(page * PER_PAGE, (page + 1) * PER_PAGE);
+      var sum = r
         .filter(function (v) {
           return v.tipo === "venta" && v.estado !== "anulada";
         })
@@ -207,7 +207,7 @@
           '</span><span class="sub">' +
           LP.t("ven.h") +
           ' <b class="num">' +
-          U.dinero(suma) +
+          U.dinero(sum) +
           "</b></span></div>" +
           '<div class="tabla-env"><table class="tabla"><thead><tr><th class="ocultar-movil">' +
           LP.t("imp.w") +
@@ -222,16 +222,16 @@
           '</th><th class="num">' +
           LP.t("ini.f") +
           "</th></tr></thead><tbody>" +
-          trozo
+          chunk
             .map(function (v) {
-              var saldo = D.saldoVenta(v);
-              var estado =
+              var balance = D.saldoVenta(v);
+              var state =
                 v.estado === "anulada"
                   ? ui.insignia(LP.t.val("Anulada"), "neutro")
                   : v.tipo === "cotizacion"
                     ? ui.insignia(v.convertidaA ? LP.t("ven.i") : LP.t("imp.3"), "info")
-                    : saldo > 0
-                      ? '<span class="rojo negrita">' + U.dinero(saldo) + "</span>"
+                    : balance > 0
+                      ? '<span class="rojo negrita">' + U.dinero(balance) + "</span>"
                       : '<span class="insignia ok">' + LP.t.val("Pagado") + "</span>";
               var num =
                 (v.tipo === "cotizacion" ? esc(v.cotizacion) : "#" + v.ticket + ui.provisional(v.ticketProvisional)) +
@@ -273,19 +273,19 @@
                 ">" +
                 U.dinero(v.total) +
                 '</td><td class="num">' +
-                estado +
+                state +
                 "</td></tr>"
               );
             })
             .join("") +
           "</tbody></table></div>" +
-          LP.comun.paginador(pagina, r.length, POR_PAGINA)
+          LP.comun.paginador(page, r.length, PER_PAGE)
         : "";
-      if (!r.length) el.querySelector("#v-tabla").replaceChildren(vacioVentas());
+      if (!r.length) el.querySelector("#v-tabla").replaceChildren(emptySales());
     }
     /** "Nothing yet" on first use; "no results" with Clear filters when a filter or search is on. */
-    function vacioVentas() {
-      if (hayFiltro())
+    function emptySales() {
+      if (hasFilter())
         return LP.comun.vacio({
           icono: "buscar",
           titulo: LP.t("vacio.sinResultados.t"),
@@ -307,85 +307,85 @@
     el.querySelector("#v-q").addEventListener(
       "input",
       U.debounce(function (ev) {
-        filtros.q = ev.target.value;
-        pagina = 0;
-        pintar();
+        filters.q = ev.target.value;
+        page = 0;
+        paint();
       }, 150)
     );
     el.querySelector("#v-filtros").addEventListener("change", function (ev) {
       var f = ev.target.getAttribute("data-f");
       if (!f) return;
-      filtros[f] = ev.target.value;
-      pagina = 0;
-      pintar();
+      filters[f] = ev.target.value;
+      page = 0;
+      paint();
     });
     el.querySelector("#v-limpiar").onclick = function () {
-      filtros = { q: "", desde: "", hasta: "", zona: "", vendedor: "", pago: "", tipo: "", precio: "" };
-      pagina = 0;
+      filters = { q: "", desde: "", hasta: "", zona: "", vendedor: "", pago: "", tipo: "", precio: "" };
+      page = 0;
       ui.refrescar();
     };
     el.querySelector("#v-reporte").addEventListener("toggle", function (ev) {
       if (ev.target.open) {
-        pintarReporte(el, filtrar());
-        pintarClientesSinPedido(el);
+        paintReport(el, filter());
+        paintCustomersWithoutOrder(el);
       }
     });
     ui.al(el, "click", "tr[data-id]", function (tr) {
       ui.ir("ventas/" + tr.getAttribute("data-id"));
     });
     ui.al(el, "click", "[data-pagina]", function (b) {
-      pagina = +b.getAttribute("data-pagina");
-      pintar();
+      page = +b.getAttribute("data-pagina");
+      paint();
       window.scrollTo(0, 0);
     });
-    pintar();
+    paint();
   }
 
-  function pintarReporte(el, resultado) {
-    var ventas = resultado.filter(function (v) {
+  function paintReport(el, result) {
+    var sales = result.filter(function (v) {
       return v.tipo === "venta" && v.estado !== "anulada" && !v.demo;
     });
-    var dias = new Map(),
-      vendedores = new Map(),
-      zonas = new Map(),
-      productos = new Map();
-    function sumar(grupo, clave, nombre, total, cajas) {
-      var fila = grupo.get(clave) || { nombre: nombre, total: 0, cajas: 0 };
-      fila.total += total;
-      fila.cajas += cajas;
-      grupo.set(clave, fila);
+    var days = new Map(),
+      sellers = new Map(),
+      zones = new Map(),
+      products = new Map();
+    function add(group, key, name, total, boxes) {
+      var row = group.get(key) || { nombre: name, total: 0, cajas: 0 };
+      row.total += total;
+      row.cajas += boxes;
+      group.set(key, row);
     }
-    ventas.forEach(function (v) {
-      var dia = U.fechaClave(v.fecha),
-        vendedor = v.vendedor || LP.t("ven.n"),
-        zona = v.cliente.zona || LP.t("ven.o");
-      sumar(dias, dia, dia, v.total, 0);
-      sumar(vendedores, vendedor, vendedor, v.total, 0);
-      sumar(zonas, zona, zona, v.total, 0);
+    sales.forEach(function (v) {
+      var day = U.fechaClave(v.fecha),
+        seller = v.vendedor || LP.t("ven.n"),
+        zone = v.cliente.zona || LP.t("ven.o");
+      add(days, day, day, v.total, 0);
+      add(sellers, seller, seller, v.total, 0);
+      add(zones, zone, zone, v.total, 0);
       v.lineas.forEach(function (l) {
         var p = l.productoId && D.producto(l.productoId);
-        sumar(productos, l.productoId || l.descripcion, p ? p.nombre : l.descripcion, l.precio * l.cajas, l.cajas);
+        add(products, l.productoId || l.descripcion, p ? p.nombre : l.descripcion, l.precio * l.cajas, l.cajas);
       });
     });
-    function tabla(titulo, grupo, ordenar, esProducto) {
-      var filas = Array.from(grupo.values()).sort(ordenar);
+    function table(title, group, sort, isProduct) {
+      var rows = Array.from(group.values()).sort(sort);
       return (
         '<section class="mt"><h3>' +
-        titulo +
+        title +
         '</h3><div class="tabla-env"><table class="tabla"><thead><tr><th>' +
         LP.t("ven.p") +
         "</th>" +
-        (esProducto
+        (isProduct
           ? '<th class="num">' + LP.t("pers.5") + '</th><th class="num">' + LP.t("ven.q") + "</th>"
           : '<th class="num">' + LP.t("imp.15") + "</th>") +
         "</tr></thead><tbody>" +
-        filas
+        rows
           .map(function (f) {
             return (
               "<tr><td>" +
               esc(f.nombre) +
               "</td>" +
-              (esProducto ? '<td class="num">' + f.cajas + "</td>" : "") +
+              (isProduct ? '<td class="num">' + f.cajas + "</td>" : "") +
               '<td class="num">' +
               U.dinero(f.total) +
               "</td></tr>"
@@ -395,73 +395,73 @@
         "</tbody></table></div></section>"
       );
     }
-    function porTotal(a, b) {
+    function byTotal(a, b) {
       return b.total - a.total || a.nombre.localeCompare(b.nombre);
     }
-    el.querySelector("#v-totales").innerHTML = ventas.length
-      ? tabla(LP.t("ven.r"), dias, function (a, b) {
+    el.querySelector("#v-totales").innerHTML = sales.length
+      ? table(LP.t("ven.r"), days, function (a, b) {
           return b.nombre.localeCompare(a.nombre);
         }) +
-        tabla(LP.t("ven.s"), vendedores, porTotal) +
-        tabla(LP.t("pers.1i"), zonas, porTotal) +
-        tabla(
+        table(LP.t("ven.s"), sellers, byTotal) +
+        table(LP.t("pers.1i"), zones, byTotal) +
+        table(
           LP.t("ven.t"),
-          productos,
+          products,
           function (a, b) {
-            return b.cajas - a.cajas || porTotal(a, b);
+            return b.cajas - a.cajas || byTotal(a, b);
           },
           true
         )
       : '<p class="sub mt">' + LP.t("ven.u") + "</p>";
   }
 
-  function pintarClientesSinPedido(el) {
-    var ultimoPedido = new Map();
+  function paintCustomersWithoutOrder(el) {
+    var lastOrder = new Map();
     LP.permisos.ventas().forEach(function (v) {
       if (v.tipo !== "venta" || v.estado === "anulada" || v.demo || !v.clienteId || v.clienteId === "CL-0000") return;
-      var dia = U.fechaClave(v.fecha);
-      if (dia > (ultimoPedido.get(v.clienteId) || "")) ultimoPedido.set(v.clienteId, dia);
+      var day = U.fechaClave(v.fecha);
+      if (day > (lastOrder.get(v.clienteId) || "")) lastOrder.set(v.clienteId, day);
     });
-    var limite = U.sumarDias(U.hoy(), -30);
-    var clientes = D.clientes()
+    var limit = U.sumarDias(U.hoy(), -30);
+    var customers = D.clientes()
       .filter(function (c) {
-        var dia = ultimoPedido.get(c.id);
-        return dia && dia <= limite;
+        var day = lastOrder.get(c.id);
+        return day && day <= limit;
       })
       .sort(function (a, b) {
-        return ultimoPedido.get(a.id).localeCompare(ultimoPedido.get(b.id));
+        return lastOrder.get(a.id).localeCompare(lastOrder.get(b.id));
       });
-    var contInactivos = el.querySelector("#v-inactivos");
-    if (clientes.length) {
+    var inactiveCount = el.querySelector("#v-inactivos");
+    if (customers.length) {
       var lista = document.createElement("div");
       lista.className = "lista-filas";
-      clientes.forEach(function (c) {
+      customers.forEach(function (c) {
         var a = document.createElement("a");
         a.className = "fila-lista";
         a.href = "#/clientes/" + encodeURIComponent(c.id);
-        var nom = document.createElement("span");
-        nom.classList.add("nombre-fila", "crece");
-        nom.textContent = LP.t.val(c.nombre);
-        var fch = document.createElement("span");
-        fch.classList.add("sub", "num");
-        fch.textContent = U.fechaCorta(ultimoPedido.get(c.id));
-        a.appendChild(nom);
-        a.appendChild(fch);
+        var name = document.createElement("span");
+        name.classList.add("nombre-fila", "crece");
+        name.textContent = LP.t.val(c.nombre);
+        var date = document.createElement("span");
+        date.classList.add("sub", "num");
+        date.textContent = U.fechaCorta(lastOrder.get(c.id));
+        a.appendChild(name);
+        a.appendChild(date);
         lista.appendChild(a);
       });
-      contInactivos.replaceChildren(lista);
+      inactiveCount.replaceChildren(lista);
     } else {
-      var vacio = document.createElement("p");
-      vacio.className = "sub";
-      vacio.textContent = LP.t("ven.v");
-      contInactivos.replaceChildren(vacio);
+      var empty = document.createElement("p");
+      empty.className = "sub";
+      empty.textContent = LP.t("ven.v");
+      inactiveCount.replaceChildren(empty);
     }
   }
 
   /* ------------------------------------------------------------------
      Detalle
      ------------------------------------------------------------------ */
-  function detalle(el, id, q) {
+  function detail(el, id, q) {
     var v = D.venta(id);
     if (!v) {
       ui.encabezado(LP.t("sy.w"), "");
@@ -471,13 +471,13 @@
         "</div>";
       return;
     }
-    var esCot = v.tipo === "cotizacion";
-    var saldo = D.saldoVenta(v),
-      pagado = D.pagadoVenta(v.id);
-    var titulo = esCot ? LP.t("imp.3") + " " + (v.cotizacion || "") : LP.t("alm.n") + v.ticket;
+    var isQuote = v.tipo === "cotizacion";
+    var balance = D.saldoVenta(v),
+      paid = D.pagadoVenta(v.id);
+    var title = isQuote ? LP.t("imp.3") + " " + (v.cotizacion || "") : LP.t("alm.n") + v.ticket;
     ui.encabezado(
-      titulo,
-      (esCot ? "" : (v.invoice || "") + " · ") +
+      title,
+      (isQuote ? "" : (v.invoice || "") + " · ") +
         U.fechaHora(v.fecha) +
         " · " +
         (v.vendedor || "") +
@@ -488,10 +488,10 @@
     acc.push(
       '<button type="button" class="btn btn-primario" data-a="recibo">' +
         IC.imprimir +
-        (esCot ? LP.t("ven.z") : LP.t("ven.10")) +
+        (isQuote ? LP.t("ven.z") : LP.t("ven.10")) +
         "</button>"
     );
-    if (!esCot && v.estado !== "anulada" && saldo > 0 && LP.permisos.puedeCobrar(v))
+    if (!isQuote && v.estado !== "anulada" && balance > 0 && LP.permisos.puedeCobrar(v))
       acc.push('<button type="button" class="btn btn-ok" data-a="pago">' + IC.pagos + LP.t("ven.11") + "</button>");
     if (v.estado !== "anulada")
       acc.push(
@@ -500,9 +500,9 @@
           (v.firma ? LP.t("ven.12") : LP.t("ven.13")) +
           "</button>"
       );
-    if (!esCot && D.sePuedeEditar(v))
+    if (!isQuote && D.sePuedeEditar(v))
       acc.push('<a class="btn" href="#/pos/editar/' + esc(v.id) + '">' + IC.lapiz + LP.t("perf.6") + "</a>");
-    if (esCot && v.estado !== "anulada")
+    if (isQuote && v.estado !== "anulada")
       acc.push('<a class="btn btn-azul" href="#/pos/convertir/' + esc(v.id) + '">' + LP.t("ven.14") + "</a>");
     acc.push('<a class="btn" href="#/pos/duplicar/' + esc(v.id) + '">' + LP.t("ven.15") + "</a>");
     if (v.estado !== "anulada" && LP.permisos.puedeAnular())
@@ -514,7 +514,7 @@
       );
 
     var c = D.cliente(v.clienteId);
-    var pagos = D.pagosDeVenta(v.id);
+    var payments = D.pagosDeVenta(v.id);
     var h = "";
     if (v.bajoLista)
       h +=
@@ -545,7 +545,7 @@
         (v.motivoAnulacion ? " " + LP.t("ven.1c") + " " + esc(v.motivoAnulacion) : "") +
         LP.t("ven.1d") +
         "</span></div>";
-    if (esCot && v.convertidaA) {
+    if (isQuote && v.convertidaA) {
       var cv = D.venta(v.convertidaA);
       h +=
         '<div class="aviso-caja info mb">' +
@@ -554,7 +554,7 @@
         (cv ? '<a href="#/ventas/' + esc(cv.id) + '">' + LP.t("ven.1f") + cv.ticket + "</a>" : "venta") +
         ".</div>";
     }
-    if (v.ticketProvisional && !esCot)
+    if (v.ticketProvisional && !isQuote)
       h += '<div class="aviso-caja aviso mb">' + IC.alerta + "<span>" + LP.t("ven.1g") + "</span></div>";
     h += '<div class="grupo-botones mb">' + acc.join("") + "</div>";
     h +=
@@ -568,7 +568,7 @@
       " " +
       LP.t("pl.cajas") +
       "</span></div>" +
-      (esCot
+      (isQuote
         ? '<div class="tarjeta indicador"><span class="etq">' +
           LP.t("ven.7") +
           '</span><span class="valor" style="font-size:1.5rem">' +
@@ -579,20 +579,20 @@
         : '<div class="tarjeta indicador"><span class="etq">' +
           LP.t.val("Pagado") +
           '</span><span class="valor verde">' +
-          U.dinero(pagado) +
+          U.dinero(paid) +
           '</span><span class="det">' +
-          (pagos.length === 0 ? LP.t("ven.1i") : U.plural(pagos.length, LP.t("fx.pago"), LP.t("fx.pagos"))) +
+          (payments.length === 0 ? LP.t("ven.1i") : U.plural(payments.length, LP.t("fx.pago"), LP.t("fx.pagos"))) +
           "</span></div>" +
           '<div class="tarjeta indicador"><span class="etq">' +
           LP.t("ini.f") +
           '</span><span class="valor' +
-          (saldo > 0 ? " rojo" : " verde") +
+          (balance > 0 ? " rojo" : " verde") +
           '">' +
-          (saldo > 0 ? U.dinero(saldo) : v.estado === "anulada" ? "—" : LP.t.val("Pagado")) +
+          (balance > 0 ? U.dinero(balance) : v.estado === "anulada" ? "—" : LP.t.val("Pagado")) +
           '</span><span class="det">' +
           esc(LP.t.val(D.estadoPago(v))) +
           "</span></div>") +
-      (esCot
+      (isQuote
         ? '<div class="tarjeta indicador"><span class="etq">' +
           LP.t("ven.1j") +
           '</span><span class="valor" style="font-size:1.5rem">' +
@@ -617,7 +617,7 @@
       "</div>" +
       (v.notas ? '<p class="mt-s"><b>' + LP.t("ven.1l") + "</b> " + esc(v.notas) + "</p>" : "") +
       "</div>";
-    if (!esCot && v.entrega) {
+    if (!isQuote && v.entrega) {
       h +=
         '<div class="tarjeta"><div class="tarjeta-cab"><h3>' +
         LP.t("pos.p") +
@@ -727,14 +727,14 @@
       U.dinero(v.total) +
       "</span></div></div></div>";
 
-    if (!esCot) {
+    if (!isQuote) {
       h +=
         '<div class="rejilla r2 mt"><div class="tarjeta"><div class="tarjeta-cab"><h3>' +
         LP.t("ven.1r") +
         "</h3></div>" +
-        (pagos.length
+        (payments.length
           ? '<div class="lista-filas">' +
-            pagos
+            payments
               .map(function (p) {
                 var a = p.aplicaciones.filter(function (x) {
                   return x.ventaId === v.id;
@@ -775,16 +775,16 @@
     }
     el.innerHTML = h;
 
-    function verRecibo(despuesDeVender) {
+    function seeReceipt(afterSelling) {
       var extra = [];
       if (v.estado !== "anulada")
         extra.push({
           texto: LP.t("ven.13"),
           accion: function () {
-            pedirFirma(true);
+            requestSignature(true);
           },
         });
-      if (despuesDeVender)
+      if (afterSelling)
         extra.push({
           texto: LP.t("ini.1"),
           clase: "btn-azul",
@@ -794,41 +794,41 @@
         });
       LP.impresion.vistaPrevia({ tipo: "venta", id: v.id }, { botones: extra });
     }
-    function pedirFirma(volverAlRecibo) {
+    function requestSignature(backToReceipt) {
       LP.comun.firma({
         nombre: v.firmaNombre || LP.t.val(v.cliente.nombre),
-        alConfirmar: function (png, nombre) {
+        alConfirmar: function (png, name) {
           v.firma = png;
-          v.firmaNombre = nombre;
+          v.firmaNombre = name;
           D.guardarVenta(v);
           ui.toast(LP.t("ven.1v"));
           ui.refrescar();
-          if (volverAlRecibo)
+          if (backToReceipt)
             setTimeout(function () {
-              verRecibo(false);
+              seeReceipt(false);
             }, 50);
         },
       });
     }
     ui.al(el, "click", "[data-a]", function (b) {
       var a = b.getAttribute("data-a");
-      if (a === "recibo") verRecibo(false);
-      else if (a === "firma") pedirFirma(false);
+      if (a === "recibo") seeReceipt(false);
+      else if (a === "firma") requestSignature(false);
       else if (a === "pago") LP.pagosUI.registrar({ clienteId: v.clienteId, ventaId: v.id });
-      else if (a === "anular") anular(v);
+      else if (a === "anular") voidIt(v);
     });
     if (q.recibo === "1") {
       history.replaceState(null, "", "#/ventas/" + v.id);
       setTimeout(function () {
-        verRecibo(true);
+        seeReceipt(true);
       }, 30);
     }
   }
 
-  function anular(v) {
-    var motivo = "";
-    var conPagos = D.pagadoVenta(v.id) > 0;
-    var exigeMotivo = !!(v.enRoutero && LP.syncEntidad && LP.syncEntidad.activo()); // Routero guarda el motivo en la auditoría
+  function voidIt(v) {
+    var reason = "";
+    var withPayments = D.pagadoVenta(v.id) > 0;
+    var requiresReason = !!(v.enRoutero && LP.syncEntidad && LP.syncEntidad.activo()); // Routero guarda el motivo en la auditoría
     ui.confirmar(
       (v.tipo === "venta"
         ? LP.t("ven.1w") +
@@ -840,8 +840,8 @@
           " " +
           LP.t("ven.1y")
         : LP.t("ven.1z") + " " + v.cotizacion + ".") +
-        (conPagos
-          ? exigeMotivo
+        (withPayments
+          ? requiresReason
             ? " " + LP.t("ven.20") + U.dinero(D.pagadoVenta(v.id)) + LP.t("ven.21")
             : " " + LP.t("ven.22") + U.dinero(D.pagadoVenta(v.id)) + LP.t("ven.23")
           : "") +
@@ -852,8 +852,8 @@
         textoSi: LP.t("ven.25"),
         peligro: true,
         validar: function (el) {
-          motivo = el.querySelector("#anular-motivo").value;
-          if (exigeMotivo && motivo.trim().length < 5) {
+          reason = el.querySelector("#anular-motivo").value;
+          if (requiresReason && reason.trim().length < 5) {
             el.querySelector("#anular-motivo").focus();
             LP.ui.toast(LP.t("ven.26"), { tipo: "aviso" });
             return false;
@@ -863,14 +863,14 @@
         extraHtml:
           '<div class="campo mt"><label for="anular-motivo">' +
           LP.t("ven.27") +
-          (exigeMotivo ? LP.t("ven.28") : "opcional") +
+          (requiresReason ? LP.t("ven.28") : "opcional") +
           ')</label><input id="anular-motivo" type="text" placeholder="' +
           esc(LP.t("ven.29")) +
           '"></div>',
       }
-    ).then(function (si) {
-      if (!si) return;
-      D.anularVenta(v.id, motivo);
+    ).then(function (yes) {
+      if (!yes) return;
+      D.anularVenta(v.id, reason);
       ui.toast(LP.t("ven.2a"));
       ui.refrescar();
     });

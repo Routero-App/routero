@@ -7,7 +7,7 @@ var assert = require("node:assert/strict"),
   fs = require("node:fs"),
   vm = require("node:vm"),
   path = require("node:path");
-var pausa = function () {
+var pause = function () {
   return new Promise(function (ok) {
     setTimeout(ok, 5);
   });
@@ -15,11 +15,11 @@ var pausa = function () {
 
 /* Minimal DOM: every element with an id inside an innerHTML string becomes a node (searchable at any depth) with its inner text. */
 var DOM = require("./ayuda_dom_falso"),
-  elemento = DOM.elemento;
-function mundo(opc) {
-  opc = opc || {};
+  element = DOM.elemento;
+function mundo(opts) {
+  opts = opts || {};
   var m = { guardado: new Map(), reenvios: [], t: 1000000, correo: "uno@x.com", resend: "ok" },
-    body = elemento("body");
+    body = element("body");
   m.sesion = null;
   var sb = {
     auth: {
@@ -91,7 +91,7 @@ function mundo(opc) {
       },
     },
     location: {
-      hash: opc.hash || "",
+      hash: opts.hash || "",
       search: "",
       origin: "https://prueba.invalid",
       pathname: "/app",
@@ -150,7 +150,7 @@ function mundo(opc) {
   };
   ctx.window = ctx;
   vm.createContext(ctx);
-  require("./ayuda_i18n").preparar(ctx, opc.idioma);
+  require("./ayuda_i18n").preparar(ctx, opts.idioma);
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/02-preferencias.js"), "utf8"), ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/15-clave.js"), "utf8"), ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../public/js/15-captcha.js"), "utf8"), ctx);
@@ -182,16 +182,16 @@ function mundo(opc) {
   };
   return m;
 }
-async function nuevaEmpresaSinSesion(m, correo) {
+async function nuevaEmpresaSinSesion(m, email) {
   m.L.iniciar();
-  await pausa();
+  await pause();
   m.nodo("#lg-crear").onclick();
-  await pausa();
+  await pause();
   m.nodo("#lg-empresa").value = "Mi Empresa SA";
-  m.nodo("#lg-correo").value = correo;
+  m.nodo("#lg-correo").value = email;
   m.nodo("#lg-clave").value = "clave1234";
   m.nodo("#lg-crear-ok").onclick();
-  await pausa();
+  await pause();
 }
 
 async function main() {
@@ -209,7 +209,7 @@ async function main() {
   assert.match(m.capa().innerHTML, /id="lg-reenvio-msg"[^>]*role="status"/, "el resultado se anuncia (role=status)");
   assert.equal(m.reenvios.length, 0, "abrir la pantalla no envía nada");
   m.nodo("#lg-reenviar").onclick();
-  await pausa();
+  await pause();
   assert.equal(m.reenvios.length, 1);
   assert.deepEqual(m.reenvios[0], {
     type: "signup",
@@ -227,7 +227,7 @@ async function main() {
   assert.match(m.nodo("#lg-reenviar").textContent, /60/);
   m.nodo("#lg-reenviar").onclick();
   m.nodo("#lg-reenviar").onclick();
-  await pausa();
+  await pause();
   assert.equal(m.reenvios.length, 1, "dentro de los 60 s no se envía nada");
   console.log(
     "✓ Nueva empresa sin sesión: pantalla de revisar el correo, reenvío con tipo signup, correo escrito y el mismo redirect; segundo toque sin envío"
@@ -236,7 +236,7 @@ async function main() {
   /* the cooldown survives a redraw of the screen; after 60 s it is available again */
   m.t += 20000;
   m.capa()._redib();
-  await pausa();
+  await pause();
   assert(
     m.hay("#lg-reenviar") && m.nodo("#lg-reenviar").getAttribute("aria-disabled") === "true",
     "tras redibujar sigue la espera"
@@ -244,15 +244,15 @@ async function main() {
   assert.match(m.nodo("#lg-reenviar").textContent, /40/);
   assert.equal(m.aviso(), m.t_("login.reenvioOk"), "el resultado anterior se conserva al redibujar");
   m.nodo("#lg-reenviar").onclick();
-  await pausa();
+  await pause();
   assert.equal(m.reenvios.length, 1);
   m.t += 41000;
   m.capa()._redib();
-  await pausa();
+  await pause();
   assert.equal(m.nodo("#lg-reenviar").getAttribute("aria-disabled"), "false");
   assert.equal(m.nodo("#lg-reenviar").textContent, m.t_("login.reenviar"));
   m.nodo("#lg-reenviar").onclick();
-  await pausa();
+  await pause();
   assert.equal(m.reenvios.length, 2);
   console.log("✓ La espera de 60 s sobrevive a redibujar la pantalla y termina a los 60 s");
 
@@ -269,10 +269,10 @@ async function main() {
   b.onclick();
   b.onclick();
   b.onclick();
-  await pausa();
+  await pause();
   assert.equal(m.reenvios.length, 1);
   m.soltar();
-  await pausa();
+  await pause();
   assert.equal(m.aviso(), m.t_("login.reenvioOk"));
   console.log("✓ Toques rápidos: una sola petición");
 
@@ -281,25 +281,25 @@ async function main() {
   m.resend = "limite";
   await nuevaEmpresaSinSesion(m, "limite@x.com");
   m.nodo("#lg-reenviar").onclick();
-  await pausa();
+  await pause();
   assert.equal(m.error(), m.t_("login.reenvioLimite"));
   assert(!/security purposes|once every/i.test(m.error()) && m.aviso() === "");
   assert.equal(m.nodo("#lg-reenviar").getAttribute("aria-disabled"), "true", "tras el límite sigue la espera");
   console.log("✓ Límite de envíos del servidor: mensaje propio, sin texto del servidor");
 
   /* 4) network failure (returned or thrown): message, and retry allowed right away */
-  for (var modo of ["red", "lanza"]) {
+  for (var mode of ["red", "lanza"]) {
     m = mundo();
-    m.resend = modo;
+    m.resend = mode;
     await nuevaEmpresaSinSesion(m, "red@x.com");
     m.nodo("#lg-reenviar").onclick();
-    await pausa();
-    assert.equal(m.error(), m.t_("login.k"), modo);
+    await pause();
+    assert.equal(m.error(), m.t_("login.k"), mode);
     assert(!/fetch/i.test(m.error()));
     assert.equal(m.nodo("#lg-reenviar").getAttribute("aria-disabled"), "false", "sin red no se gasta la espera");
     m.resend = "ok";
     m.nodo("#lg-reenviar").onclick();
-    await pausa();
+    await pause();
     assert.equal(m.reenvios.length, 2);
     assert.equal(m.aviso(), m.t_("login.reenvioOk"));
     assert.equal(m.error(), "");
@@ -311,7 +311,7 @@ async function main() {
   m.resend = "otro";
   await nuevaEmpresaSinSesion(m, "otro@x.com");
   m.nodo("#lg-reenviar").onclick();
-  await pausa();
+  await pause();
   assert.equal(m.error(), m.t_("login.m"));
   assert(!/smtp|interno/i.test(m.capa().innerHTML));
   console.log("✓ Otro error del servidor: mensaje genérico, nunca el texto crudo");
@@ -320,22 +320,22 @@ async function main() {
   m = mundo();
   m.entradaError = { message: "Email not confirmed", code: "email_not_confirmed", status: 400 };
   m.L.iniciar();
-  await pausa();
+  await pause();
   assert(!m.hay("#lg-reenviar"), "antes del error no se ofrece reenviar");
   m.nodo("#lg-correo").value = "Pendiente@X.com";
   m.nodo("#lg-clave").value = "clave1234";
   m.nodo("#lg-entrar").onclick();
-  await pausa();
+  await pause();
   assert.equal(m.error(), m.t_("login.3"));
   assert(m.hay("#lg-reenviar"), "login.3 ofrece reenviar");
   m.nodo("#lg-reenviar").onclick();
-  await pausa();
+  await pause();
   assert.deepEqual(m.reenvios, [
     { type: "signup", email: "pendiente@x.com", options: { emailRedirectTo: "https://prueba.invalid/app" } },
   ]);
   assert.equal(m.aviso(), m.t_("login.reenvioOk"));
   m.capa()._redib();
-  await pausa();
+  await pause();
   assert(
     m.hay("#lg-reenviar") && m.nodo("#lg-reenviar").getAttribute("aria-disabled") === "true",
     "tras redibujar sigue ofreciéndose, con su espera"
@@ -346,11 +346,11 @@ async function main() {
   m = mundo();
   m.entradaError = { message: "Invalid login credentials", code: "invalid_credentials", status: 400 };
   m.L.iniciar();
-  await pausa();
+  await pause();
   m.nodo("#lg-correo").value = "a@x.com";
   m.nodo("#lg-clave").value = "mala";
   m.nodo("#lg-entrar").onclick();
-  await pausa();
+  await pause();
   assert.equal(m.error(), m.t_("login.2"));
   assert(!m.hay("#lg-reenviar"));
   console.log("✓ Una contraseña incorrecta no ofrece reenviar");
@@ -360,7 +360,7 @@ async function main() {
   await nuevaEmpresaSinSesion(m, "en@x.com");
   assert.equal(m.nodo("#lg-reenviar").textContent, "Send the email again");
   m.nodo("#lg-reenviar").onclick();
-  await pausa();
+  await pause();
   assert.match(m.aviso(), /^If this address has a sign-up waiting/);
   console.log("✓ Inglés: textos del reenvío");
 }

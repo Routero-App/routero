@@ -5,10 +5,10 @@ import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 
-const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-function crearElemento(id = "") {
-  const clases = new Set();
+function createElement(id = "") {
+  const classNames = new Set();
   const attrs = new Map();
   let focused = false;
   const el = {
@@ -20,13 +20,13 @@ function crearElemento(id = "") {
     className: "",
     style: { setProperty() {} },
     classList: {
-      add: (...cs) => cs.forEach((c) => clases.add(c)),
-      remove: (...cs) => cs.forEach((c) => clases.delete(c)),
-      contains: (c) => clases.has(c),
+      add: (...cs) => cs.forEach((c) => classNames.add(c)),
+      remove: (...cs) => cs.forEach((c) => classNames.delete(c)),
+      contains: (c) => classNames.has(c),
       toggle: (c, force) => {
-        const next = force === undefined ? !clases.has(c) : !!force;
-        if (next) clases.add(c);
-        else clases.delete(c);
+        const next = force === undefined ? !classNames.has(c) : !!force;
+        if (next) classNames.add(c);
+        else classNames.delete(c);
         return next;
       },
     },
@@ -38,10 +38,10 @@ function crearElemento(id = "") {
     querySelector: () => null,
     contains: () => false,
     appendChild() {},
-    cloneNode: () => crearElemento(id),
+    cloneNode: () => createElement(id),
     parentNode: {
-      replaceChild(nuevo, viejo) {
-        if (viejo && viejo._map && id) viejo._map.set(id, nuevo);
+      replaceChild(newOne, old) {
+        if (old && old._map && id) old._map.set(id, newOne);
       },
     },
     focus() {
@@ -59,9 +59,9 @@ function crearElemento(id = "") {
 
 /* The sidebar preference is the person's "barraOculta" preference (LP.prefs). Here LP.prefs is a fake with a store the tests
    can read and hand to a "reloaded" environment; `sinPrefs` leaves LP.prefs out (nothing to save to). */
-function cargarEntorno({ ancho = 1440, storageInicial = {}, sinPrefs = false } = {}) {
-  const store = new Map(Object.entries(storageInicial));
-  const elementos = new Map();
+function loadEnv({ ancho: width = 1440, storageInicial: initialStorage = {}, sinPrefs: withoutPrefs = false } = {}) {
+  const store = new Map(Object.entries(initialStorage));
+  const elements = new Map();
   for (const id of [
     "nav-lateral",
     "barra-inferior",
@@ -78,29 +78,29 @@ function cargarEntorno({ ancho = 1440, storageInicial = {}, sinPrefs = false } =
     "contenido",
     "cajon-fondo",
   ]) {
-    elementos.set(id, crearElemento(id));
+    elements.set(id, createElement(id));
   }
-  const body = crearElemento("body");
-  const docEl = crearElemento("html");
+  const body = createElement("body");
+  const docEl = createElement("html");
   const document = {
     title: "",
     body,
     documentElement: docEl,
     activeElement: null,
-    getElementById: (id) => elementos.get(id) || null,
+    getElementById: (id) => elements.get(id) || null,
     querySelector: (sel) => {
-      if (sel === ".encabezado") return elementos.get("encabezado") || null;
-      if (sel.includes("#nav-lateral")) return elementos.get("nav-lateral");
+      if (sel === ".encabezado") return elements.get("encabezado") || null;
+      if (sel.includes("#nav-lateral")) return elements.get("nav-lateral");
       return null;
     },
     querySelectorAll: () => [],
     addEventListener() {},
-    createElement: (tag) => Object.assign(crearElemento(""), { tagName: tag.toUpperCase() }),
+    createElement: (tag) => Object.assign(createElement(""), { tagName: tag.toUpperCase() }),
   };
-  for (const el of elementos.values()) el._ownerDoc = document;
+  for (const el of elements.values()) el._ownerDoc = document;
   body._ownerDoc = document;
 
-  const oyentesPrefs = [];
+  const prefsListeners = [];
   const prefs = {
     leer: (k) => (store.has(k) ? store.get(k) : undefined),
     guardar: (k, v) => {
@@ -108,13 +108,13 @@ function cargarEntorno({ ancho = 1440, storageInicial = {}, sinPrefs = false } =
       else store.set(k, v);
       return Promise.resolve();
     },
-    alCambiar: (fn) => oyentesPrefs.push(fn),
-    llegaron: () => oyentesPrefs.forEach((fn) => fn(null)),
+    alCambiar: (fn) => prefsListeners.push(fn),
+    llegaron: () => prefsListeners.forEach((fn) => fn(null)),
   };
 
   const listeners = new Map();
   const windowObj = {
-    innerWidth: ancho,
+    innerWidth: width,
     location: { hash: "#/inicio" },
     navigator: { onLine: true },
     addEventListener: (t, fn) => {
@@ -143,7 +143,7 @@ function cargarEntorno({ ancho = 1440, storageInicial = {}, sinPrefs = false } =
       alCambiar() {},
     },
   };
-  if (!sinPrefs) LP.prefs = prefs;
+  if (!withoutPrefs) LP.prefs = prefs;
 
   const ctx = {
     LP,
@@ -158,20 +158,20 @@ function cargarEntorno({ ancho = 1440, storageInicial = {}, sinPrefs = false } =
   };
   windowObj.LP = LP;
   vm.createContext(ctx);
-  for (const archivo of [
+  for (const file of [
     "public/js/03-i18n.js",
     "public/js/i18n/en.js",
     "public/js/02-util.js",
     "public/js/10-app.js",
     "public/js/10-guia.js",
   ]) {
-    vm.runInContext(fs.readFileSync(path.join(RAIZ, archivo), "utf8"), ctx);
+    vm.runInContext(fs.readFileSync(path.join(ROOT, file), "utf8"), ctx);
   }
-  return { ctx, LP, document, elementos, prefs, windowObj, store };
+  return { ctx, LP, document, elementos: elements, prefs, windowObj, store };
 }
 
 test("sidebar starts visible by default across all routes including POS", () => {
-  const env = cargarEntorno();
+  const env = loadEnv();
   env.LP.ui.iniciar();
   assert.equal(env.LP.ui.barraOculta(), false);
   assert.equal(env.document.body.classList.contains("barra-oculta"), false);
@@ -183,7 +183,7 @@ test("sidebar starts visible by default across all routes including POS", () => 
 });
 
 test("toggling sidebar persists preference across routes and reloads", () => {
-  const env = cargarEntorno();
+  const env = loadEnv();
   env.LP.ui.iniciar();
 
   // Hide sidebar via desktop button and move focus to show button
@@ -201,7 +201,7 @@ test("toggling sidebar persists preference across routes and reloads", () => {
   }
 
   // Fresh reload: the preference arrives from the server (after sign-in) and the sidebar follows it
-  const reloaded = cargarEntorno({ storageInicial: Object.fromEntries(env.store) });
+  const reloaded = loadEnv({ storageInicial: Object.fromEntries(env.store) });
   reloaded.LP.ui.iniciar();
   reloaded.prefs.llegaron();
   assert.equal(reloaded.LP.ui.barraOculta(), true);
@@ -215,7 +215,7 @@ test("toggling sidebar persists preference across routes and reloads", () => {
 });
 
 test("without LP.prefs the toggle still works (nothing to save to)", () => {
-  const env = cargarEntorno({ sinPrefs: true });
+  const env = loadEnv({ sinPrefs: true });
   assert.equal(env.LP.ui.leerBarraOculta(), false);
   assert.equal(env.LP.ui.guardarBarraOculta(true), false);
   env.LP.ui.iniciar();

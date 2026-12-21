@@ -11,24 +11,24 @@
     ui = LP.ui,
     D = LP.datos,
     IC = LP.ui.IC;
-  var METODOS = LP.i18n.vivo(function () {
+  var METHODS = LP.i18n.vivo(function () {
     return ["Efectivo", "Cheque", "Zelle", "Tarjeta"];
   });
-  var POR_PAGINA = 40;
+  var PER_PAGE = 40;
   var fh = { q: "", metodo: "", desde: "", hasta: "", anulados: false },
-    pagH = 0;
+    pageH = 0;
 
-  function semaforo(dias) {
-    var d = U.plural(dias, LP.t("cli.1v"), LP.t("ini.j"));
-    if (dias > 30) return '<span class="semaforo rojo">' + d + " " + LP.t("pag.1") + "</span>";
-    if (dias >= 7) return '<span class="semaforo ambar">' + d + " " + LP.t("pag.2") + "</span>";
+  function semaphore(days) {
+    var d = U.plural(days, LP.t("cli.1v"), LP.t("ini.j"));
+    if (days > 30) return '<span class="semaforo rojo">' + d + " " + LP.t("pag.1") + "</span>";
+    if (days >= 7) return '<span class="semaforo ambar">' + d + " " + LP.t("pag.2") + "</span>";
     return '<span class="semaforo verde">' + d + " " + LP.t("pag.3") + "</span>";
   }
 
   /* ------------------------------------------------------------------
      Registrar pago (ventana)
      ------------------------------------------------------------------ */
-  function registrar(op) {
+  function register(op) {
     op = op || {};
     if (!op.clienteId) {
       LP.comun.elegirCliente({
@@ -36,7 +36,7 @@
         permitirNuevo: false,
         alElegir: function (c) {
           op.clienteId = c.id;
-          registrar(op);
+          register(op);
         },
       });
       return;
@@ -51,7 +51,7 @@
       tickets.sort(function (a, b) {
         return a.id === op.ventaId ? -1 : b.id === op.ventaId ? 1 : 0;
       });
-    var saldoTotal =
+    var totalBalance =
       tickets.length === D.ventasConSaldo(c.id).length
         ? D.saldoCliente(c.id)
         : tickets.reduce(function (s, v) {
@@ -59,13 +59,13 @@
           }, 0); // sin poder cobrarlo todo, "Debe" es solo lo que sí puede cobrar
     var st = { monto: null, metodo: "Efectivo", manual: false, apps: {} }; // apps: ventaId → centavos
 
-    function repartir() {
-      var resto = st.monto || 0;
+    function distribute() {
+      var rest = st.monto || 0;
       st.apps = {};
       tickets.forEach(function (v) {
-        var m = Math.min(resto, D.saldoVenta(v));
+        var m = Math.min(rest, D.saldoVenta(v));
         st.apps[v.id] = m;
-        resto -= m;
+        rest -= m;
       });
     }
     var m = ui.modal({
@@ -80,9 +80,9 @@
         '<div class="derecha"><div class="sub">' +
         LP.t("com.e") +
         '</div><div class="negrita num ' +
-        (saldoTotal > 0 ? "rojo" : "verde") +
+        (totalBalance > 0 ? "rojo" : "verde") +
         '" style="font-size:1.5rem">' +
-        U.dinero(Math.max(0, saldoTotal)) +
+        U.dinero(Math.max(0, totalBalance)) +
         "</div></div></div>" +
         (c.formaPago === "Solo efectivo"
           ? '<div class="aviso-caja peligro mt-s">' + IC.alerta + "<span>" + LP.t("pag.5") + "</span></div>"
@@ -102,14 +102,14 @@
         LP.t("pos.s") +
         '</label><div class="entrada-dinero"><input id="rp-monto" inputmode="decimal" placeholder="0.00" style="font-size:1.5rem;font-weight:800;min-height:60px" data-autofocus></div>' +
         '<div class="grupo-botones mt-s"><button type="button" class="btn btn-chico" data-monto="saldo"' +
-        (saldoTotal > 0 ? "" : " disabled") +
+        (totalBalance > 0 ? "" : " disabled") +
         ">" +
         LP.t("pag.8") +
         '</button><button type="button" class="btn btn-chico" data-monto="10000">$100</button><button type="button" class="btn btn-chico" data-monto="50000">$500</button></div></div>' +
         '<div class="campo"><span class="etiqueta">' +
         LP.t("pag.9") +
         '</span><div class="metodos" id="rp-metodos" style="grid-template-columns:repeat(2,1fr)">' +
-        METODOS.map(function (x) {
+        METHODS.map(function (x) {
           return (
             '<button type="button" data-met="' +
             x +
@@ -139,12 +139,12 @@
         '<div id="rp-tickets" class="mt-s"></div><div id="rp-resumen" class="mt-s"></div>',
       botones: [
         { texto: LP.t("app.a") },
-        { texto: LP.t("pag.e"), clase: "btn-primario", id: "rp-guardar", accion: guardar },
+        { texto: LP.t("pag.e"), clase: "btn-primario", id: "rp-guardar", accion: save },
       ],
     });
     var el = m.el,
-      enRoutero = !!(LP.syncEntidad && LP.syncEntidad.activo());
-    function pintarTickets() {
+      inRoutero = !!(LP.syncEntidad && LP.syncEntidad.activo());
+    function paintTickets() {
       el.querySelector("#rp-tickets").innerHTML = tickets.length
         ? '<div class="tabla-env"><table class="tabla tabla-variantes"><thead><tr><th>' +
           LP.t("imp.w") +
@@ -181,58 +181,58 @@
             })
             .join("") +
           "</tbody></table></div>"
-        : '<p class="sub">' + LP.t(enRoutero ? "pag.sinTickets" : "pag.f") + "</p>";
+        : '<p class="sub">' + LP.t(inRoutero ? "pag.sinTickets" : "pag.f") + "</p>";
     }
-    function resumen() {
-      var aplicado = Object.keys(st.apps).reduce(function (s, k) {
+    function summary() {
+      var applied = Object.keys(st.apps).reduce(function (s, k) {
         return s + (st.apps[k] || 0);
       }, 0);
-      var monto = st.monto || 0,
-        sobra = monto - aplicado;
+      var amount = st.monto || 0,
+        extra = amount - applied;
       var h =
-        '<div class="t-fila"><span>' + LP.t("pag.g") + '</span><b class="num">' + U.dinero(aplicado) + "</b></div>";
-      var sinCredito = enRoutero && aplicado <= monto && sobra > 0;
-      if (aplicado > monto) h += '<div class="aviso-caja peligro">' + LP.t("pag.h") + "</div>";
-      else if (sobra > 0 && !sinCredito)
+        '<div class="t-fila"><span>' + LP.t("pag.g") + '</span><b class="num">' + U.dinero(applied) + "</b></div>";
+      var withoutCredit = inRoutero && applied <= amount && extra > 0;
+      if (applied > amount) h += '<div class="aviso-caja peligro">' + LP.t("pag.h") + "</div>";
+      else if (extra > 0 && !withoutCredit)
         h +=
           '<div class="aviso-caja aviso">' +
           IC.alerta +
           '<span style="flex:1">' +
           LP.t("pag.i") +
           " " +
-          U.dinero(sobra) +
+          U.dinero(extra) +
           " " +
           LP.t("pag.j") +
           "</span></div>" +
           '<label class="casilla mt-s"><input type="checkbox" id="rp-favor"> ' +
           LP.t("pag.k") +
           " " +
-          U.dinero(sobra) +
+          U.dinero(extra) +
           " " +
           LP.t("pag.l") +
           "</label>";
-      var caja = el.querySelector("#rp-resumen");
-      caja.innerHTML = h;
-      if (sinCredito) {
+      var box = el.querySelector("#rp-resumen");
+      box.innerHTML = h;
+      if (withoutCredit) {
         // Routero keeps a payment only as amounts applied to tickets: a leftover would vanish on the next sync (tester, Dec 18)
         var av = document.createElement("div");
         av.classList.add("aviso-caja", "peligro");
         av.id = "rp-sin-credito";
         var tx = document.createElement("span");
-        tx.textContent = LP.t("pag.sinCredito", { sobra: U.dinero(sobra), max: U.dinero(aplicado) });
+        tx.textContent = LP.t("pag.sinCredito", { sobra: U.dinero(extra), max: U.dinero(applied) });
         av.append(tx);
-        caja.append(av);
+        box.append(av);
       }
-      el.querySelector("#rp-guardar").disabled = !monto || aplicado > monto || sinCredito;
+      el.querySelector("#rp-guardar").disabled = !amount || applied > amount || withoutCredit;
     }
     el.querySelector("#rp-monto").addEventListener("input", function (ev) {
       var c2 = U.aCentavos(ev.target.value);
       st.monto = c2 && c2 > 0 ? c2 : 0;
       if (!st.manual) {
-        repartir();
-        pintarTickets();
+        distribute();
+        paintTickets();
       }
-      resumen();
+      summary();
     });
     el.querySelector("#rp-tickets").addEventListener("input", function (ev) {
       var id = ev.target.getAttribute("data-app");
@@ -241,22 +241,22 @@
         v = D.venta(id);
       st.apps[id] = Math.max(0, Math.min(c2 || 0, D.saldoVenta(v)));
       st.manual = true;
-      resumen();
+      summary();
     });
     el.querySelector("#rp-auto").onclick = function () {
       st.manual = false;
-      repartir();
-      pintarTickets();
-      resumen();
+      distribute();
+      paintTickets();
+      summary();
     };
     ui.al(el, "click", "[data-monto]", function (b) {
       var x = b.getAttribute("data-monto");
-      st.monto = x === "saldo" ? Math.max(0, saldoTotal) : +x;
+      st.monto = x === "saldo" ? Math.max(0, totalBalance) : +x;
       el.querySelector("#rp-monto").value = U.centavosATexto(st.monto);
       st.manual = false;
-      repartir();
-      pintarTickets();
-      resumen();
+      distribute();
+      paintTickets();
+      summary();
     });
     ui.al(el, "click", "[data-met]", function (b) {
       st.metodo = b.getAttribute("data-met");
@@ -272,7 +272,7 @@
         var t = D.aplicarAFavor(c.id);
         ui.toast(LP.t("cli.2m") + " " + U.dinero(t) + " " + LP.t("pag.m"));
         m.cerrar();
-        if (D.saldoCliente(c.id) > 0) registrar(op);
+        if (D.saldoCliente(c.id) > 0) register(op);
         else if (op.alTerminar) op.alTerminar();
         else ui.refrescar();
       };
@@ -282,11 +282,11 @@
       st.monto = Math.max(0, D.saldoVenta(vt));
       el.querySelector("#rp-monto").value = st.monto ? U.centavosATexto(st.monto) : "";
     }
-    repartir();
-    pintarTickets();
-    resumen();
+    distribute();
+    paintTickets();
+    summary();
 
-    function guardar() {
+    function save() {
       if (!st.monto) {
         ui.toast(LP.t("pag.n"), { tipo: "aviso" });
         return false;
@@ -298,7 +298,7 @@
         .map(function (v) {
           return { ventaId: v.id, ticket: v.ticket, monto: st.apps[v.id] };
         });
-      var favor = el.querySelector("#rp-favor");
+      var credit = el.querySelector("#rp-favor");
       var p;
       try {
         p = D.registrarPago({
@@ -308,7 +308,7 @@
           referencia: el.querySelector("#rp-ref").value.trim(),
           nota: el.querySelector("#rp-nota").value.trim(),
           aplicaciones: apps,
-          aFavor: favor ? favor.checked : false,
+          aFavor: credit ? credit.checked : false,
         });
       } catch (e) {
         ui.toast(e.message, { tipo: "aviso", ms: 5000 });
@@ -323,47 +323,47 @@
     }
     return m;
   }
-  LP.pagosUI = { registrar: registrar };
+  LP.pagosUI = { registrar: register };
 
   /* ------------------------------------------------------------------ */
   LP.pantallas.pagos = {
     render: function (el, args) {
-      if (args[0] === "recibo" && args[1]) return reciboPago(el, args[1]);
-      principal(el);
+      if (args[0] === "recibo" && args[1]) return paymentReceipt(el, args[1]);
+      main(el);
     },
   };
 
-  function principal(el) {
-    var deudores = [],
-      cartera = 0,
-      afavor = 0,
-      conFavor = [];
+  function main(el) {
+    var debtors = [],
+      portfolio = 0,
+      credit = 0,
+      withCredit = [];
     D.clientes().forEach(function (c) {
       var s = D.saldoCliente(c.id),
         f = D.aFavorCliente(c.id);
       if (s > 0) {
-        cartera += s;
-        deudores.push({ c: c, s: s, d: D.antiguedadCliente(c.id), n: D.ventasConSaldo(c.id).length });
+        portfolio += s;
+        debtors.push({ c: c, s: s, d: D.antiguedadCliente(c.id), n: D.ventasConSaldo(c.id).length });
       }
       if (f > 0) {
-        afavor += f;
-        conFavor.push({ c: c, f: f, abiertos: D.ventasConSaldo(c.id).length });
+        credit += f;
+        withCredit.push({ c: c, f: f, abiertos: D.ventasConSaldo(c.id).length });
       }
     });
-    deudores.sort(function (a, b) {
+    debtors.sort(function (a, b) {
       return b.d - a.d || b.s - a.s;
     });
     ui.encabezado(
       LP.t("app.3"),
-      deudores.length + " " + LP.voc("cliente", { plural: true }) + " " + LP.t("pag.p"),
+      debtors.length + " " + LP.voc("cliente", { plural: true }) + " " + LP.t("pag.p"),
       LP.permisos.puede("cobro:registrar")
         ? '<button type="button" class="btn btn-primario" data-a="registrar">' + IC.pagos + LP.t("ven.11") + "</button>"
         : "",
       function (b, a) {
-        if (a === "registrar") registrar({});
+        if (a === "registrar") register({});
       }
     );
-    var vencido = deudores
+    var expired = debtors
       .filter(function (x) {
         return x.d > 30;
       })
@@ -374,23 +374,23 @@
       '<div class="rejilla r3"><div class="tarjeta indicador"><span class="etq">' +
       LP.t("pag.q") +
       '</span><span class="valor rojo">' +
-      U.dinero(cartera) +
+      U.dinero(portfolio) +
       '</span><span class="det">' +
-      deudores.length +
+      debtors.length +
       " " +
       LP.t("pl.clientes") +
       "</span></div>" +
       '<div class="tarjeta indicador"><span class="etq">' +
       LP.t("pag.r") +
       '</span><span class="valor' +
-      (vencido ? " rojo" : "") +
+      (expired ? " rojo" : "") +
       '">' +
-      U.dinero(vencido) +
+      U.dinero(expired) +
       "</span></div>" +
       '<div class="tarjeta indicador"><span class="etq">' +
       LP.t("pag.s") +
       '</span><span class="valor verde">' +
-      U.dinero(afavor) +
+      U.dinero(credit) +
       "</span></div></div>";
     h +=
       '<div class="tarjeta mt"><div class="tarjeta-cab"><h3>' +
@@ -398,9 +398,9 @@
       '</h3><span class="sub">' +
       LP.t("pag.u") +
       "</span></div>" +
-      (deudores.length
+      (debtors.length
         ? '<div class="lista-filas">' +
-          deudores
+          debtors
             .map(function (x) {
               return (
                 '<div class="fila-lista"><div class="crece"><a class="nombre-fila" href="#/clientes/' +
@@ -412,7 +412,7 @@
                 " · " +
                 U.plural(x.n, LP.t("fx.ticket"), LP.t("fx.tickets")) +
                 "</div>" +
-                semaforo(x.d) +
+                semaphore(x.d) +
                 "</div>" +
                 '<span class="rojo negrita num" style="font-size:1.125rem">' +
                 U.dinero(x.s) +
@@ -431,14 +431,14 @@
           "</div>"
         : "") +
       "</div>";
-    if (conFavor.length) {
+    if (withCredit.length) {
       h +=
         '<div class="tarjeta mt"><div class="tarjeta-cab"><h3>' +
         LP.t("pag.x") +
         '</h3><span class="sub">' +
         LP.t("pag.y") +
         '</span></div><div class="lista-filas">' +
-        conFavor
+        withCredit
           .map(function (x) {
             return (
               '<div class="fila-lista"><div class="crece"><a class="nombre-fila" href="#/clientes/' +
@@ -483,7 +483,7 @@
       esc(LP.t("pag.9")) +
       '">' +
       ui.opciones(
-        METODOS.map(function (e) {
+        METHODS.map(function (e) {
           return { v: e, t: LP.t.val(e) };
         }),
         fh.metodo,
@@ -506,11 +506,11 @@
       LP.t("pag.13") +
       '</label></div><div id="ph-lista" class="mt"></div></div>';
     el.innerHTML = h;
-    if (!deudores.length)
+    if (!debtors.length)
       el.querySelector(".tarjeta-cab").parentNode.append(
         LP.comun.vacio({ icono: "monedas", titulo: LP.t("vacio.deuda.t"), texto: LP.t("vacio.deuda.x") })
       );
-    function pintarHist() {
+    function paintHist() {
       var r = D.pagos()
         .filter(function (p) {
           var d = U.fechaClave(p.fecha);
@@ -523,7 +523,7 @@
         .sort(function (a, b) {
           return a.fecha < b.fecha ? 1 : -1;
         });
-      var trozo = r.slice(pagH * POR_PAGINA, (pagH + 1) * POR_PAGINA);
+      var chunk = r.slice(pageH * PER_PAGE, (pageH + 1) * PER_PAGE);
       el.querySelector("#ph-lista").innerHTML = r.length
         ? '<div class="tabla-env"><table class="tabla"><thead><tr><th>' +
           LP.t("pag.14") +
@@ -536,7 +536,7 @@
           '</th><th class="num">' +
           LP.t("pag.15") +
           "</th></tr></thead><tbody>" +
-          trozo
+          chunk
             .map(function (p) {
               return (
                 '<tr class="clic" data-pago="' +
@@ -570,7 +570,7 @@
             })
             .join("") +
           "</tbody></table></div>" +
-          LP.comun.paginador(pagH, r.length, POR_PAGINA)
+          LP.comun.paginador(pageH, r.length, PER_PAGE)
         : "";
       if (!r.length)
         el.querySelector("#ph-lista").replaceChildren(
@@ -580,7 +580,7 @@
             function () {
               fh.q = fh.metodo = fh.desde = fh.hasta = "";
               fh.anulados = false;
-              pagH = 0;
+              pageH = 0;
               ui.refrescar();
             }
           )
@@ -590,19 +590,19 @@
       "input",
       U.debounce(function (ev) {
         fh.q = ev.target.value;
-        pagH = 0;
-        pintarHist();
+        pageH = 0;
+        paintHist();
       }, 150)
     );
     el.querySelector("#ph-f").addEventListener("change", function (ev) {
       var f = ev.target.getAttribute("data-f");
       if (!f) return;
       fh[f] = ev.target.type === "checkbox" ? ev.target.checked : ev.target.value;
-      pagH = 0;
-      pintarHist();
+      pageH = 0;
+      paintHist();
     });
     ui.al(el, "click", "[data-cobrar]", function (b) {
-      registrar({ clienteId: b.getAttribute("data-cobrar") });
+      register({ clienteId: b.getAttribute("data-cobrar") });
     });
     ui.al(el, "click", "[data-afavor]", function (b) {
       var id = b.getAttribute("data-afavor");
@@ -614,13 +614,13 @@
       ui.ir("pagos/recibo/" + tr.getAttribute("data-pago"));
     });
     ui.al(el, "click", "[data-pagina]", function (b) {
-      pagH = +b.getAttribute("data-pagina");
-      pintarHist();
+      pageH = +b.getAttribute("data-pagina");
+      paintHist();
     });
-    pintarHist();
+    paintHist();
   }
 
-  function reciboPago(el, id) {
+  function paymentReceipt(el, id) {
     var p = D.pago(id);
     if (!p) {
       ui.encabezado(LP.t("pag.14"), "");
@@ -728,8 +728,8 @@
         ui.confirmar(
           LP.t("pag.1j") + " " + LP.t("fx.pagoDe", { recibo: p.recibo, monto: U.dinero(p.monto) }) + LP.t("pag.1k"),
           { titulo: LP.t("pag.1e"), textoSi: LP.t("ven.25"), peligro: true }
-        ).then(function (si) {
-          if (!si) return;
+        ).then(function (yes) {
+          if (!yes) return;
           try {
             D.anularPago(p.id);
           } catch (e) {

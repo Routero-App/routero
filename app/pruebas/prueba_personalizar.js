@@ -8,12 +8,12 @@
 var fs = require("fs"),
   path = require("path"),
   vm = require("vm");
-var RAIZ = path.join(__dirname, "..");
-var cola = [],
+var ROOT = path.join(__dirname, "..");
+var queue = [],
   ok = 0,
-  mal = 0;
+  bad = 0;
 function prueba(n, f) {
-  cola.push([n, f]);
+  queue.push([n, f]);
 }
 function igual(a, b, m) {
   if (JSON.stringify(a) !== JSON.stringify(b))
@@ -21,7 +21,7 @@ function igual(a, b, m) {
 }
 
 /** Un "navegador" mínimo con solo lo que usan 05-personalizar.js y 06-permisos.js. */
-function cargar(pers, rol) {
+function load(pers, role) {
   var attrs = {},
     cfg = { personalizacion: pers };
   var ctx = {
@@ -56,10 +56,10 @@ function cargar(pers, rol) {
     },
   };
   ["public/js/05-personalizar.js", "public/js/06-permisos.js"].forEach(function (f) {
-    vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f });
+    vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx, { filename: f });
   });
   ctx.LP.pers.refrescar();
-  if (rol) ctx.LP.permisos.poner({ rol: rol, empresaId: "e", usuarioId: "u", nombre: "N" });
+  if (role) ctx.LP.permisos.poner({ rol: role, empresaId: "e", usuarioId: "u", nombre: "N" });
   ctx.attrs = attrs;
   ctx.cfg = cfg;
   return ctx;
@@ -68,7 +68,7 @@ function cargar(pers, rol) {
 prueba(
   "Punto de venta: al tocar un producto, 'nuevo' por defecto; 'tradicional' solo desde config.modoToquePos (en el dispositivo), y nunca viaja al servidor",
   function () {
-    var c = cargar(null);
+    var c = load(null);
     igual(c.LP.pers.modoToque(), "nuevo", "por defecto");
     c.cfg.modoToquePos = "tradicional";
     igual(c.LP.pers.modoToque(), "tradicional", "tradicional");
@@ -85,7 +85,7 @@ prueba(
 prueba(
   "Sin personalización todo es de fábrica: mismos nombres de siempre, todos los módulos encendidos, POS en lista",
   function () {
-    var L = cargar(undefined).LP;
+    var L = load(undefined).LP;
     igual(
       [
         L.pers.voc("cliente"),
@@ -108,7 +108,7 @@ prueba(
 prueba(
   "normalizar completa lo que falte, descarta claves y valores desconocidos y recorta palabras largas",
   function () {
-    var n = cargar().LP.pers.normalizar({
+    var n = load().LP.pers.normalizar({
       vocabulario: { cliente: { s: "Tienda", p: "Tiendas", g: "f" }, inventado: { s: "x" } },
       modulos: { inventario: false, raro: false, fotos: "no" },
       vistas: { pos: { vista: "galaxia", orden: "az" } },
@@ -126,21 +126,21 @@ prueba(
     igual(n.aspecto.tema, "claro");
     igual(n.aspecto.fuente, "grande");
     igual(n.vocabulario.producto.s, "Producto", "lo que no se tocó conserva el valor de fábrica");
-    var largo = cargar().LP.pers.normalizar({ vocabulario: { cliente: { s: new Array(80).join("a") } } });
-    igual(largo.vocabulario.cliente.s.length <= 30, true);
+    var length = load().LP.pers.normalizar({ vocabulario: { cliente: { s: new Array(80).join("a") } } });
+    igual(length.vocabulario.cliente.s.length <= 30, true);
   }
 );
 prueba(
   "El resultado de normalizar solo trae las claves que el servidor acepta (mismas del validador SQL)",
   function () {
-    var n = cargar().LP.pers.normalizar({});
+    var n = load().LP.pers.normalizar({});
     igual(Object.keys(n).sort(), ["aspecto", "campos", "modulos", "recibo", "v", "vistas", "vocabulario"]); // "campos": ver 20261123000500 y pruebas/prueba_campos.js
     igual(Object.keys(n.vistas).sort(), ["inicio", "pos", "ruta"]);
     igual(Object.keys(n.vistas.ruta).sort(), ["campos", "modo"]);
     igual(Object.keys(n.vistas.ruta.campos).sort(), ["direccion", "notas", "productos", "saldo", "telefono"]);
     igual(Object.keys(n.vistas.pos).sort(), ["existencias", "foto", "orden", "precio", "sku", "vista"]);
     // El esquema consolidado trae el validador vigente (el de la 20261121000100, que amplió el de la 20261120000100; la 20261120000300 solo lo envuelve para la plantilla)
-    var sql = fs.readFileSync(path.join(RAIZ, "../supabase/migrations/20261125000500_routero_esquema.sql"), "utf8");
+    var sql = fs.readFileSync(path.join(ROOT, "../supabase/migrations/20261125000500_routero_esquema.sql"), "utf8");
     Object.keys(n.vistas.pos).forEach(function (k) {
       igual(sql.indexOf("'" + k + "'") >= 0, true, "vista del POS " + k + " en el validador");
     });
@@ -149,10 +149,10 @@ prueba(
       .forEach(function (k) {
         igual(sql.indexOf("'" + k + "'") >= 0, true, "ruta " + k + " en el validador");
       });
-    var modosRuta = cargar().LP.pers.MODOS_RUTA.map(function (x) {
+    var routeModes = load().LP.pers.MODOS_RUTA.map(function (x) {
       return x[0];
     });
-    igual(modosRuta, ["lista", "zona"]);
+    igual(routeModes, ["lista", "zona"]);
     Object.keys(n.modulos).forEach(function (k) {
       igual(sql.indexOf("'" + k + "'") >= 0, true, "módulo " + k + " en el validador");
     });
@@ -167,7 +167,7 @@ prueba(
 prueba(
   "Ruta del chofer: de fábrica igual que antes (lista; todo menos productos) y se normaliza lo dañado",
   function () {
-    var P = cargar().LP.pers;
+    var P = load().LP.pers;
     igual(P.vistaRuta(), {
       modo: "lista",
       campos: { direccion: true, telefono: true, saldo: true, productos: false, notas: true },
@@ -199,25 +199,25 @@ prueba(
 prueba(
   "Ruta del chofer: manda la personalización; el config.vistas.ruta de antes solo vale si no hay otra",
   function () {
-    var c = cargar({ vistas: { ruta: { modo: "zona", campos: { telefono: false } } } });
+    var c = load({ vistas: { ruta: { modo: "zona", campos: { telefono: false } } } });
     igual(c.LP.pers.vistaRuta().modo, "zona");
     igual(c.LP.pers.vistaRuta().campos.telefono, false);
     c.cfg.vistas = { ruta: { modo: "lista", campos: { telefono: true, productos: true } } }; // lo viejo no pisa lo nuevo
     igual(c.LP.pers.vistaRuta().modo, "zona");
     igual(c.LP.pers.vistaRuta().campos.productos, false);
-    var v = cargar();
+    var v = load();
     v.cfg.vistas = { ruta: { modo: "zona", campos: { saldo: false, productos: true } } };
     igual(v.LP.pers.vistaRuta(), {
       modo: "zona",
       campos: { direccion: true, telefono: true, saldo: false, productos: true, notas: true },
     });
-    var copia = v.LP.pers.vistaRuta();
-    copia.modo = "lista";
+    var copy = v.LP.pers.vistaRuta();
+    copy.modo = "lista";
     igual(v.LP.pers.vistaRuta().modo, "zona", "es una copia");
   }
 );
 prueba("voc: plural, mayúscula, todo en mayúsculas y artículo con el género y número correctos", function () {
-  var P = cargar({
+  var P = load({
     vocabulario: { cliente: { s: "Tienda", p: "Tiendas", g: "f" }, vehiculo: { s: "Moto", p: "Motos", g: "f" } },
   }).LP.pers;
   igual(
@@ -245,7 +245,7 @@ prueba("voc: plural, mayúscula, todo en mayúsculas y artículo con el género 
   igual(P.voc("noexiste"), "noexiste");
 });
 prueba("Si solo se escribe el singular, el plural se arma en español (-s, -es, z→ces)", function () {
-  var P = cargar({
+  var P = load({
     vocabulario: {
       cliente: { s: "Comprador" },
       vehiculo: { s: "Reloj" },
@@ -259,7 +259,7 @@ prueba("Si solo se escribe el singular, el plural se arma en español (-s, -es, 
   );
 });
 prueba("Módulos: apagar uno lo oculta del menú y del catálogo de permisos; encender otra vez lo devuelve", function () {
-  var c = cargar({ modulos: { inventario: false, entregas: false } }, "dueno");
+  var c = load({ modulos: { inventario: false, entregas: false } }, "dueno");
   var P = c.LP.permisos;
   igual(P.puede("ver:inventario"), false);
   igual(P.puede("inventario:registrar"), false);
@@ -284,7 +284,7 @@ prueba("Módulos: apagar uno lo oculta del menú y del catálogo de permisos; en
   igual(P.puede("ver:inventario"), true);
 });
 prueba("Módulos: nunca conceden permisos (un vendedor con inventario encendido sigue sin verlo)", function () {
-  var P = cargar({ modulos: { inventario: true } }, "vendedor").LP.permisos;
+  var P = load({ modulos: { inventario: true } }, "vendedor").LP.permisos;
   igual(P.puede("ver:inventario"), false);
   igual(P.puede("config:empresa"), false);
 });
@@ -293,47 +293,47 @@ prueba("Módulos: sin LP.pers cargado (otras pruebas, otras páginas) los permis
   ctx.window = ctx;
   vm.createContext(ctx);
   require("./ayuda_i18n").preparar(ctx);
-  vm.runInContext(fs.readFileSync(path.join(RAIZ, "public/js/06-permisos.js"), "utf8"), ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "public/js/06-permisos.js"), "utf8"), ctx);
   ctx.LP.permisos.poner({ rol: "dueno", empresaId: "e", usuarioId: "u", nombre: "N" });
   igual(ctx.LP.permisos.puede("ver:inventario"), true);
 });
 prueba("Módulos: 'bloquear venta sin existencias' es aparte de inventario y empieza apagado", function () {
-  var P = cargar({ modulos: { bloquearSinExistencias: true } }).LP.pers;
+  var P = load({ modulos: { bloquearSinExistencias: true } }).LP.pers;
   igual(P.bloqueaSinExistencias(), true);
   igual(P.modulo("inventario"), true);
 });
 prueba("Aspecto: oscuro y tipografía se escriben en <html> y claro/estándar los quitan", function () {
-  var c = cargar({ aspecto: { tema: "oscuro", fuente: "clasica" } });
+  var c = load({ aspecto: { tema: "oscuro", fuente: "clasica" } });
   igual([c.attrs["data-tema"], c.attrs["data-fuente"]], ["oscuro", "clasica"]);
   c.cfg.personalizacion = {};
   c.LP.pers.refrescar();
   igual([c.attrs["data-tema"], c.attrs["data-fuente"]], [undefined, undefined]);
 });
 prueba("refrescar es barato: sin cambios devuelve false; con cambios true", function () {
-  var c = cargar({ modulos: { fotos: false } });
+  var c = load({ modulos: { fotos: false } });
   igual(c.LP.pers.refrescar(), false);
   c.cfg.personalizacion = { modulos: { fotos: true } };
   igual(c.LP.pers.refrescar(), true);
 });
 prueba("Inicio: las tarjetas por defecto son todas y se pueden quitar y reordenar", function () {
-  var P = cargar({ vistas: { inicio: ["cartera", "ventasHoy"] } }).LP.pers;
+  var P = load({ vistas: { inicio: ["cartera", "ventasHoy"] } }).LP.pers;
   igual(P.tarjetasInicio(), ["cartera", "ventasHoy"]);
-  igual(cargar().LP.pers.tarjetasInicio().length, cargar().LP.pers.TARJETAS.length);
+  igual(load().LP.pers.tarjetasInicio().length, load().LP.pers.TARJETAS.length);
 });
 
-(function correr(i) {
-  if (i >= cola.length) {
-    console.log("\n" + ok + " ✓, " + mal + " ✗");
-    process.exit(mal ? 1 : 0);
+(function run(i) {
+  if (i >= queue.length) {
+    console.log("\n" + ok + " ✓, " + bad + " ✗");
+    process.exit(bad ? 1 : 0);
   }
-  var t = cola[i];
+  var t = queue[i];
   try {
     t[1]();
     ok++;
     console.log("✓ " + t[0]);
   } catch (e) {
-    mal++;
+    bad++;
     console.log("✗ " + t[0] + "\n   → " + e.message);
   }
-  correr(i + 1);
+  run(i + 1);
 })(0);

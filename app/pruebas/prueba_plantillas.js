@@ -12,9 +12,9 @@ require("./ayuda_i18n").preparar(ctx);
   vm.runInContext(fs.readFileSync(path.join(root, "public", "js", f), "utf8"), ctx);
 });
 var LP = ctx.LP,
-  lista = LP.plantillas.lista();
-assert.equal(lista.length, 5);
-lista.forEach(function (p) {
+  list = LP.plantillas.lista();
+assert.equal(list.length, 5);
+list.forEach(function (p) {
   assert.deepEqual(
     JSON.parse(JSON.stringify(p)),
     JSON.parse(fs.readFileSync(path.join(root, "datos/plantillas", p.id + ".json"), "utf8"))
@@ -32,13 +32,13 @@ lista.forEach(function (p) {
   assert(p.categorias.length && p.perfilesSugeridos.length);
   assert(!/la popular|philadelphia|coca.cola/i.test(JSON.stringify(p)));
 });
-lista[0].personalizacion.modulos.inventario = false;
+list[0].personalizacion.modulos.inventario = false;
 assert.equal(LP.plantillas.preferencias("bebidas").modulos.inventario, true);
 assert.equal(LP.plantillas.preferencias("invalida"), null);
 assert.equal(LP.pers.normalizar({ plantilla: "invalida" }).plantilla, undefined);
 var c = {},
-  guardar = 0,
-  subir = 0;
+  save = 0,
+  upload = 0;
 LP.datos = {
   config: function () {
     return c;
@@ -47,7 +47,7 @@ LP.datos = {
     return [];
   },
   guardarConfig: function () {
-    guardar++;
+    save++;
   },
 };
 LP.login = {
@@ -56,7 +56,7 @@ LP.login = {
     return { empresaId: "e1", usuarioId: "u1" };
   },
   subirPersonalizacion: async function () {
-    subir++;
+    upload++;
     return true;
   },
 };
@@ -70,8 +70,8 @@ LP.permisos = {
   assert.equal(c.personalizacion.vocabulario.unidad.s, "Pieza");
   assert.equal(c.personalizacion.modulos.cobros, false);
   assert.equal(c.personalizacionMeta.pendiente, true);
-  assert.equal(subir, 1);
-  assert(guardar);
+  assert.equal(upload, 1);
+  assert(save);
   LP.permisos.puede = function () {
     return false;
   };

@@ -20,9 +20,9 @@ var cp = require("node:child_process"),
   vm = require("node:vm"),
   assert = require("node:assert/strict");
 var A = require("./ayuda_sync_entidad.js");
-var RAIZ = path.join(__dirname, ".."),
+var ROOT = path.join(__dirname, ".."),
   BD = "lp_sync_entidad_" + process.pid;
-var EMP = A.EMP,
+var COMPANY = A.EMP,
   P1 = A.P1,
   V1 = A.V1,
   C1 = A.C1,
@@ -34,8 +34,8 @@ var VEND = "a0000000-0000-4000-8000-000000000002",
   DESP = "a0000000-0000-4000-8000-0000000000d2";
 
 /* ---------------- psql ---------------- */
-function psql(url, sql, vars, entrada) {
-  return new Promise(function (ok, mal) {
+function psql(url, sql, vars, entry) {
+  return new Promise(function (ok, bad) {
     var args = ["-X", "-q", "-t", "-A", "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=verbose"];
     Object.keys(vars || {}).forEach(function (k) {
       args.push("-v", k + "=" + vars[k]);
@@ -51,7 +51,7 @@ function psql(url, sql, vars, entrada) {
       err += d;
     });
     p.on("close", function (code) {
-      code === 0 ? ok(out) : mal(Object.assign(new Error(err.trim()), { stderr: err }));
+      code === 0 ? ok(out) : bad(Object.assign(new Error(err.trim()), { stderr: err }));
     });
     p.stdin.end(sql);
   });
@@ -59,11 +59,11 @@ function psql(url, sql, vars, entrada) {
 function baseUrl(db) {
   return PGURL.replace(/\/$/, "") + "/" + db;
 }
-async function consulta(sql) {
+async function query(sql) {
   return (await psql(baseUrl(BD), sql)).trim();
 }
-async function numero(sql) {
-  return Number(await consulta(sql));
+async function number(sql) {
+  return Number(await query(sql));
 }
 
 var FIRMAS = {
@@ -97,50 +97,50 @@ var FIRMAS = {
   routero_choferes: { p_empresa: "uuid" },
 };
 /** Servidor de un dispositivo: cada RPC corre en una sesión psql con rol authenticated y ese usuario. */
-function servidor(usuario) {
+function server(user) {
   var s = { llamadas: [], desconectado: false, perderRespuesta: 0 };
   s.cliente = function () {
     return {
-      rpc: function (nombre, args) {
+      rpc: function (name, args) {
         return {
           abortSignal: async function () {
-            s.llamadas.push({ nombre: nombre, args: JSON.parse(JSON.stringify(args)) });
+            s.llamadas.push({ nombre: name, args: JSON.parse(JSON.stringify(args)) });
             if (s.desconectado) return { error: { message: "TypeError: Failed to fetch", code: "" } };
-            var firma = FIRMAS[nombre],
-              vars = { sub: usuario },
-              llamada = [];
-            Object.keys(firma).forEach(function (k, i) {
+            var signature = FIRMAS[name],
+              vars = { sub: user },
+              call = [];
+            Object.keys(signature).forEach(function (k, i) {
               if (args[k] === null || args[k] === undefined) {
-                llamada.push(k + " => null::" + firma[k]);
+                call.push(k + " => null::" + signature[k]);
                 return;
               } // SQL NULL, like PostgREST
               vars["a" + i] =
-                Array.isArray(args[k]) && /\[\]$/.test(firma[k])
+                Array.isArray(args[k]) && /\[\]$/.test(signature[k])
                   ? "{" + args[k].join(",") + "}"
                   : typeof args[k] === "object"
                     ? JSON.stringify(args[k])
                     : String(args[k]); // arrays as SQL array literals
-              llamada.push(k + " => :'a" + i + "'::" + firma[k]);
+              call.push(k + " => :'a" + i + "'::" + signature[k]);
             });
             var sql =
               "set role authenticated;\nselect set_config('request.jwt.claim.sub', :'sub', false);\nselect public." +
-              nombre +
+              name +
               "(" +
-              llamada.join(", ") +
+              call.join(", ") +
               ")::text;\n";
-            var salida;
+            var output;
             try {
-              salida = await psql(baseUrl(BD), sql, vars);
+              output = await psql(baseUrl(BD), sql, vars);
             } catch (e) {
               var m = /ERROR:\s+(\w{5}):\s+(.*)/.exec(e.stderr || "");
               return { error: { message: m ? m[2] : e.message, code: m ? m[1] : "" } };
             }
-            if (s.perderRespuesta > 0 && nombre !== "routero_cambios_desde") {
+            if (s.perderRespuesta > 0 && name !== "routero_cambios_desde") {
               s.perderRespuesta--;
               return { error: { message: "AbortError: timeout", code: "" } };
             }
-            var lineas = salida.trim().split("\n");
-            return { data: JSON.parse(lineas[lineas.length - 1]) };
+            var lines = output.trim().split("\n");
+            return { data: JSON.parse(lines[lines.length - 1]) };
           },
         };
       },
@@ -159,22 +159,22 @@ function servidor(usuario) {
   };
   return s;
 }
-function dispositivo(usuario, rol, opc) {
-  opc = Object.assign({}, opc || {});
-  opc.srv = servidor(usuario);
-  opc.sesion = {
-    rol: rol,
-    empresaId: EMP,
-    usuarioId: usuario,
-    nombre: rol,
-    correo: rol + "@x.com",
+function dispositivo(user, role, opts) {
+  opts = Object.assign({}, opts || {});
+  opts.srv = server(user);
+  opts.sesion = {
+    rol: role,
+    empresaId: COMPANY,
+    usuarioId: user,
+    nombre: role,
+    correo: role + "@x.com",
     empresa: "Empresa A",
   };
-  return A.nuevoMundo(opc);
+  return A.nuevoMundo(opts);
 }
 
 /* ---------------- Base de datos desechable ---------------- */
-async function preparar() {
+async function prepare() {
   var admin = baseUrl("postgres");
   await psql(admin, "drop database if exists " + BD + ";\ncreate database " + BD + ";\n");
   await psql(
@@ -182,16 +182,16 @@ async function preparar() {
     "do $$ begin create role anon; exception when duplicate_object then null; end $$;\ndo $$ begin create role authenticated; exception when duplicate_object then null; end $$;\n"
   );
   var boot = fs
-    .readFileSync(path.join(RAIZ, "../supabase/pruebas/boot.sql"), "utf8")
+    .readFileSync(path.join(ROOT, "../supabase/pruebas/boot.sql"), "utf8")
     .split("\n")
     .filter(function (l) {
       return !/^create role/.test(l);
     })
     .join("\n");
   await psql(baseUrl(BD), boot);
-  await psql(baseUrl(BD), fs.readFileSync(path.join(RAIZ, "../supabase/pruebas/storage_boot.sql"), "utf8"));
+  await psql(baseUrl(BD), fs.readFileSync(path.join(ROOT, "../supabase/pruebas/storage_boot.sql"), "utf8"));
   // every migration in name order (the baseline schema first, then each later file)
-  var dirMig = path.join(RAIZ, "../supabase/migrations");
+  var dirMig = path.join(ROOT, "../supabase/migrations");
   for (var mig of fs
     .readdirSync(dirMig)
     .filter(function (n) {
@@ -216,63 +216,63 @@ async function preparar() {
         ",'chofer2@x.com'),(" +
         u(DESP) +
         ",'despacho@x.com');",
-      "insert into public.empresas(id,nombre) values (" + u(EMP) + ",'Empresa A');",
+      "insert into public.empresas(id,nombre) values (" + u(COMPANY) + ",'Empresa A');",
       // every company has its config row from creation (crear_empresa, migration 20261203000900)
-      "insert into public.config(empresa_id,id,datos) values (" + u(EMP) + "," + u(EMP) + ",'{}');",
+      "insert into public.config(empresa_id,id,datos) values (" + u(COMPANY) + "," + u(COMPANY) + ",'{}');",
       "insert into public.membresias(empresa_id,usuario_id,rol,activa) values (" +
-        u(EMP) +
+        u(COMPANY) +
         "," +
         u(USR) +
         ",'dueno',true),(" +
-        u(EMP) +
+        u(COMPANY) +
         "," +
         u(VEND) +
         ",'vendedor',true),(" +
-        u(EMP) +
+        u(COMPANY) +
         "," +
         u(CHOF) +
         ",'chofer',true),(" +
-        u(EMP) +
+        u(COMPANY) +
         "," +
         u(CHOF2) +
         ",'chofer',true),(" +
-        u(EMP) +
+        u(COMPANY) +
         "," +
         u(DESP) +
         ",'despacho',true);",
       "insert into public.productos(empresa_id,id,datos) values (" +
-        u(EMP) +
+        u(COMPANY) +
         "," +
         u(P1) +
         ',\'{"nombre":"Coca-Cola","activo":true}\');',
       "insert into public.variantes(empresa_id,id,producto_id,datos) values (" +
-        u(EMP) +
+        u(COMPANY) +
         "," +
         u(V1) +
         "," +
         u(P1) +
         ',\'{"tamano":"12 oz","sabor":"Original","unidades":24,"precio":1000}\');',
       "insert into public.clientes(empresa_id,id,datos) values (" +
-        u(EMP) +
+        u(COMPANY) +
         "," +
         u(C1) +
         ',\'{"nombre":"Tienda Uno","direccion":"Calle 1","telefono":"2155550100"}\');',
       "insert into public.camiones(empresa_id,id,datos) values (" +
-        u(EMP) +
+        u(COMPANY) +
         "," +
         u(CAM) +
         ',\'{"nombre":"Camion 1","capacidad":400,"chofer_id":"' +
         CHOF +
         "\"}');",
       "insert into public.movimientos(empresa_id,id,variante_id,unidades,tipo) values (" +
-        u(EMP) +
+        u(COMPANY) +
         ",gen_random_uuid()," +
         u(V1) +
         ",100,'entrada');",
     ].join("\n")
   );
 }
-async function limpiar() {
+async function clear() {
   try {
     await psql(baseUrl("postgres"), "drop database if exists " + BD + ";\n");
   } catch (e) {
@@ -281,13 +281,13 @@ async function limpiar() {
 }
 
 /* ---------------- Pruebas ---------------- */
-var cola = [];
-function prueba(nombre, fn) {
-  cola.push([nombre, fn]);
+var queue = [];
+function prueba(name, fn) {
+  queue.push([name, fn]);
 }
 var ops = A.ops;
 var existenciasServidor = function () {
-  return numero("select coalesce(sum(unidades),0) from public.movimientos where variante_id='" + V1 + "'");
+  return number("select coalesce(sum(unidades),0) from public.movimientos where variante_id='" + V1 + "'");
 };
 var D1, D2, D3, vtA, vtB, pagoA; // dispositivos: dueño, vendedor, chofer
 
@@ -300,17 +300,17 @@ prueba(
     assert.equal(D1.D.variante(V1).variante.existencias, 100);
     assert.equal(D1.D.cliente(C1).nombre, "Tienda Uno");
     assert.equal(D1.D.cliente(C1).version, 1);
-    var camion = D1.D.config().camiones.filter(function (c) {
+    var truck = D1.D.config().camiones.filter(function (c) {
       return c.id === CAM;
     })[0];
-    assert.equal(camion.choferId, CHOF);
-    var paginas = D1.srv.llamadas.filter(function (l) {
+    assert.equal(truck.choferId, CHOF);
+    var pages = D1.srv.llamadas.filter(function (l) {
       return l.nombre === "routero_cambios_desde";
     }).length;
-    assert.ok(paginas >= 3, "se leyó por páginas: " + paginas);
+    assert.ok(pages >= 3, "se leyó por páginas: " + pages);
     assert.equal(
-      D1.D.cola().cursores[EMP + "|" + USR],
-      await numero("select revision from public.routero_senal where empresa_id='" + EMP + "'")
+      D1.D.cola().cursores[COMPANY + "|" + USR],
+      await number("select revision from public.routero_senal where empresa_id='" + COMPANY + "'")
     );
   }
 );
@@ -335,7 +335,7 @@ prueba(
     });
     vtA = r.venta;
     pagoA = r.pago;
-    var abono = D1.D.registrarPago({ clienteId: cli.id, monto: 1000, metodo: "Zelle" });
+    var creditAmount = D1.D.registrarPago({ clienteId: cli.id, monto: 1000, metodo: "Zelle" });
     await A.asentar(D1);
     A.eq(
       ops(D1)
@@ -358,13 +358,13 @@ prueba(
     );
     assert.equal(D1.D.venta(vtA.id).ticket, 1);
     assert.equal(D1.D.pago(pagoA.id).recibo, "REC-00001");
-    assert.equal(D1.D.pago(abono.id).recibo, "REC-00002");
-    assert.equal(await numero("select ticket from public.ventas where id='" + vtA.id + "'"), 1);
-    assert.equal(await numero("select pagado_centavos from public.ventas where id='" + vtA.id + "'"), 3000);
-    assert.equal(await numero("select count(*) from public.paradas where venta_id='" + vtA.id + "'"), 1);
+    assert.equal(D1.D.pago(creditAmount.id).recibo, "REC-00002");
+    assert.equal(await number("select ticket from public.ventas where id='" + vtA.id + "'"), 1);
+    assert.equal(await number("select pagado_centavos from public.ventas where id='" + vtA.id + "'"), 3000);
+    assert.equal(await number("select count(*) from public.paradas where venta_id='" + vtA.id + "'"), 1);
     assert.equal(D1.D.variante(V1).variante.existencias, 95);
     assert.equal(await existenciasServidor(), 95);
-    assert.equal(await numero("select count(*) from public.clientes where id='" + cli.id + "'"), 1);
+    assert.equal(await number("select count(*) from public.clientes where id='" + cli.id + "'"), 1);
   }
 );
 
@@ -373,27 +373,25 @@ prueba("Reintento tras un tiempo agotado: mismo op_id, una sola venta y ticket c
   D1.srv.llamadas.length = 0;
   var r = A.ventaDe(D1, 1, { clienteId: C1 });
   await A.asentar(D1);
-  var ahora = Date.now; // a timeout starts the overload backoff: let the wait pass for the retry
+  var now = Date.now; // a timeout starts the overload backoff: let the wait pass for the retry
   Date.now = function () {
-    return ahora() + 400000;
+    return now() + 400000;
   };
   try {
     await D1.S.sincronizar();
   } finally {
-    Date.now = ahora;
+    Date.now = now;
   }
-  var envios = D1.srv.llamadas.filter(function (l) {
+  var sends = D1.srv.llamadas.filter(function (l) {
     return l.nombre === "routero_venta_confirmar";
   });
-  assert.equal(envios.length, 2);
-  assert.equal(envios[0].args.p_op, envios[1].args.p_op);
-  assert.equal(await numero("select count(*) from public.ventas where empresa_id='" + EMP + "'"), 2);
+  assert.equal(sends.length, 2);
+  assert.equal(sends[0].args.p_op, sends[1].args.p_op);
+  assert.equal(await number("select count(*) from public.ventas where empresa_id='" + COMPANY + "'"), 2);
   assert.equal(D1.D.venta(r.venta.id).ticket, 2);
   assert.equal(ops(D1).length, 0);
   assert.equal(
-    await numero(
-      "select count(*) from routero_private.operaciones_aplicadas where op_id='" + envios[0].args.p_op + "'"
-    ),
+    await number("select count(*) from routero_private.operaciones_aplicadas where op_id='" + sends[0].args.p_op + "'"),
     1
   );
 });
@@ -433,37 +431,37 @@ prueba(
     assert.throws(function () {
       D2.D.anularVenta(vtB.id, "no");
     }, /motivo/);
-    var antesInv = D2.D.variante(V1).variante.existencias;
+    var beforeInv = D2.D.variante(V1).variante.existencias;
     D2.D.anularVenta(vtB.id, "Anulada por el vendedor");
     await A.asentar(D2);
     // hallazgo 5: Routero rechazó la anulación, así que aquí NO queda anulada ni con el inventario devuelto de más
     assert.equal(D2.D.venta(vtB.id).estado, "abierta", "la anulación rechazada se revierte en este dispositivo");
-    assert.equal(D2.D.variante(V1).variante.existencias, antesInv, "el inventario quedó como estaba");
+    assert.equal(D2.D.variante(V1).variante.existencias, beforeInv, "el inventario quedó como estaba");
     assert.ok(!D2.D.venta(vtB.id).anuladaAqui);
     var op = null;
     assert.equal(
-      await numero("select count(*) from public.ventas where id='" + vtB.id + "' and estado='anulada'"),
+      await number("select count(*) from public.ventas where id='" + vtB.id + "' and estado='anulada'"),
       0,
       "sin permiso de dueño no se anula"
     );
-    var rechazada = ops(D2).filter(function (o) {
+    var rejected = ops(D2).filter(function (o) {
       return o.accion === "venta.anular";
     })[0];
-    assert.equal(rechazada.estado, "rechazada");
-    assert.match(rechazada.error, /sin permiso/);
+    assert.equal(rejected.estado, "rechazada");
+    assert.match(rejected.error, /sin permiso/);
     assert.match(D2.S.texto(), /rechazo/);
-    D2.S.descartar(rechazada.op_id);
+    D2.S.descartar(rejected.op_id);
     await D1.S.sincronizar();
     D1.D.anularVenta(vtB.id, "Cliente canceló el pedido");
     await A.asentar(D1);
     await D1.S.sincronizar();
-    assert.equal(await numero("select count(*) from public.ventas where id='" + vtB.id + "' and estado='anulada'"), 1);
+    assert.equal(await number("select count(*) from public.ventas where id='" + vtB.id + "' and estado='anulada'"), 1);
     assert.equal(
-      await numero("select count(*) from public.pagos where venta_id='" + vtB.id + "' and estado='anulado'"),
+      await number("select count(*) from public.pagos where venta_id='" + vtB.id + "' and estado='anulado'"),
       1
     );
     assert.equal(
-      await numero("select count(*) from public.movimientos where venta_id='" + vtB.id + "' and tipo='anulacion'"),
+      await number("select count(*) from public.movimientos where venta_id='" + vtB.id + "' and tipo='anulacion'"),
       1
     );
     assert.equal(
@@ -491,10 +489,7 @@ prueba(
     await A.asentar(D1);
     D2.D.guardarCliente(c2);
     await A.asentar(D2); // llega primero
-    assert.equal(
-      await consulta("select datos->>'telefono' from public.clientes where id='" + C1 + "'"),
-      "215-555-2222"
-    );
+    assert.equal(await query("select datos->>'telefono' from public.clientes where id='" + C1 + "'"), "215-555-2222");
     D1.srv.desconectado = false;
     await D1.S.sincronizar();
     var op = ops(D1).filter(function (o) {
@@ -504,17 +499,14 @@ prueba(
     assert.match(D1.S.texto(), /conflicto/);
     assert.equal(D1.D.cliente(C1).telefono, "215-555-1111", "lo local se conserva");
     assert.equal(
-      await consulta("select datos->>'telefono' from public.clientes where id='" + C1 + "'"),
+      await query("select datos->>'telefono' from public.clientes where id='" + C1 + "'"),
       "215-555-2222",
       "el servidor no se pisa"
     );
-    var viejo = op.op_id;
-    await D1.S.resolver(viejo, "mio");
+    var old = op.op_id;
+    await D1.S.resolver(old, "mio");
     await D1.S.sincronizar();
-    assert.equal(
-      await consulta("select datos->>'telefono' from public.clientes where id='" + C1 + "'"),
-      "215-555-1111"
-    );
+    assert.equal(await query("select datos->>'telefono' from public.clientes where id='" + C1 + "'"), "215-555-1111");
     assert.equal(ops(D1).length, 0);
   }
 );
@@ -542,13 +534,13 @@ prueba(
         })
       )
     );
-    assert.equal(await numero("select precio_centavos from public.variantes where id='" + V1 + "'"), 1250);
+    assert.equal(await number("select precio_centavos from public.variantes where id='" + V1 + "'"), 1250);
     assert.equal(
-      await consulta("select datos->>'sabor' || '/' || (datos->>'minimo') from public.variantes where id='" + V1 + "'"),
+      await query("select datos->>'sabor' || '/' || (datos->>'minimo') from public.variantes where id='" + V1 + "'"),
       "Clásica/6"
     );
-    assert.equal(await numero("select costo_centavos from routero_private.costos where variante_id='" + V1 + "'"), 700);
-    assert.equal(await numero("select version from public.variantes where id='" + V1 + "'"), 2);
+    assert.equal(await number("select costo_centavos from routero_private.costos where variante_id='" + V1 + "'"), 700);
+    assert.equal(await number("select version from public.variantes where id='" + V1 + "'"), 2);
     assert.equal(D1.D.variante(V1).variante.version, 2);
     await D2.S.sincronizar();
     var vv = D2.D.variante(V1).variante;
@@ -581,33 +573,33 @@ prueba(
         })
       )
     );
-    assert.equal(await numero("select precio_centavos from public.variantes where id='" + nv + "'"), 500);
+    assert.equal(await number("select precio_centavos from public.variantes where id='" + nv + "'"), 500);
     assert.equal(
-      await numero("select coalesce(sum(unidades),0) from public.movimientos where variante_id='" + nv + "'"),
+      await number("select coalesce(sum(unidades),0) from public.movimientos where variante_id='" + nv + "'"),
       26
     );
     assert.equal(D1.D.variante(nv).variante.existencias, 26);
     assert.ok(D1.D.venta(rr.venta.id).ticket > 0 && !D1.D.venta(rr.venta.id).ticketProvisional);
     // permisos del servidor (llamada directa, sin pasar por el cliente): vendedor y chofer no escriben variantes ni inventario
-    var rpc = function (usuario, nombre, args) {
-      return servidor(usuario).cliente().rpc(nombre, args).abortSignal();
+    var rpc = function (user, name, args) {
+      return server(user).cliente().rpc(name, args).abortSignal();
     };
     var r = await rpc(VEND, "routero_variante_guardar", {
-      p_empresa: EMP,
+      p_empresa: COMPANY,
       p_op: A.randomUUID(),
       p_version: 2,
       p_variante: { id: V1, precio_centavos: 1 },
     });
     assert.equal(r.error.code, "42501");
     r = await rpc(VEND, "routero_inventario_registrar", {
-      p_empresa: EMP,
+      p_empresa: COMPANY,
       p_op: A.randomUUID(),
       p_mov: { tipo: "entrada", lineas: [{ id: A.randomUUID(), variante_id: V1, unidades: 1 }] },
     });
     assert.equal(r.error.code, "42501");
-    r = await rpc(CHOF, "routero_choferes", { p_empresa: EMP });
+    r = await rpc(CHOF, "routero_choferes", { p_empresa: COMPANY });
     assert.equal(r.error.code, "42501");
-    assert.equal(await numero("select precio_centavos from public.variantes where id='" + V1 + "'"), 1250);
+    assert.equal(await number("select precio_centavos from public.variantes where id='" + V1 + "'"), 1250);
   }
 );
 
@@ -627,9 +619,9 @@ prueba(
         })
       )
     );
-    var antes = await existenciasServidor();
+    var before = await existenciasServidor();
     assert.equal(
-      await numero(
+      await number(
         "select count(*) from public.movimientos where tipo='entrada' and variante_id='" +
           V1 +
           "' and unidades=20 and usuario_id='" +
@@ -638,30 +630,30 @@ prueba(
       ),
       1
     );
-    assert.equal(DD.D.variante(V1).variante.existencias, antes, "su existencia local coincide con la del servidor");
-    var conteo = antes - 7;
-    DD.D.ajustarExistencia(V1, conteo, "Conteo de la tarde");
+    assert.equal(DD.D.variante(V1).variante.existencias, before, "su existencia local coincide con la del servidor");
+    var count = before - 7;
+    DD.D.ajustarExistencia(V1, count, "Conteo de la tarde");
     await A.asentar(DD);
     await DD.S.sincronizar();
-    assert.equal(await existenciasServidor(), conteo);
+    assert.equal(await existenciasServidor(), count);
     assert.equal(
-      await numero(
+      await number(
         "select count(*) from public.movimientos where tipo='ajuste' and unidades=-7 and (datos->>'conteo')::int=" +
-          conteo
+          count
       ),
       1
     );
     assert.equal(
-      await numero(
+      await number(
         "select count(*) from routero_private.auditoria where accion='inventario.ajuste' and usuario_id='" + DESP + "'"
       ),
       1
     );
-    assert.equal(DD.D.variante(V1).variante.existencias, conteo, "el eco del servidor no cuenta el ajuste dos veces");
+    assert.equal(DD.D.variante(V1).variante.existencias, count, "el eco del servidor no cuenta el ajuste dos veces");
     await D1.S.sincronizar();
     await D2.S.sincronizar();
-    assert.equal(D1.D.variante(V1).variante.existencias, conteo);
-    assert.equal(D2.D.variante(V1).variante.existencias, conteo);
+    assert.equal(D1.D.variante(V1).variante.existencias, count);
+    assert.equal(D2.D.variante(V1).variante.existencias, count);
     // el vendedor no sube movimientos: queda solo local, sin llamada
     var n = D2.srv.llamadas.length;
     D2.D.recibirMercancia([{ varianteId: V1, cajas: 3 }], "no debe subir");
@@ -672,8 +664,8 @@ prueba(
       }).length,
       0
     );
-    assert.equal(await existenciasServidor(), conteo);
-    D2.D.ajustarExistencia(V1, conteo, "volver al valor del servidor");
+    assert.equal(await existenciasServidor(), count);
+    D2.D.ajustarExistencia(V1, count, "volver al valor del servidor");
     await A.asentar(D2); // deja el local cerca del servidor
   }
 );
@@ -706,7 +698,7 @@ prueba(
     );
     // lo que ve por la API de tablas (RLS) es lo mismo: su venta, sus cobros y su cliente; nada de movimientos ni catálogo
     var rls = async function (t) {
-      return numero(
+      return number(
         "set role authenticated; select set_config('request.jwt.claim.sub','" +
           CHOF +
           "',false); select count(*) from public." +
@@ -747,7 +739,7 @@ prueba(
         })
       )
     );
-    assert.equal(await consulta("select estado from public.paradas where venta_id='" + vtA.id + "'"), "entregada");
+    assert.equal(await query("select estado from public.paradas where venta_id='" + vtA.id + "'"), "entregada");
     // otra venta del mismo cliente en su ruta: llega; el dueño le quita la parada y el chofer recibe las lápidas de la parada, la venta y sus líneas (el cliente se queda: sigue en otra parada)
     var rc = A.ventaDe(D1, 1, {
       clienteId: D1.D.clientes().filter(function (x) {
@@ -763,7 +755,7 @@ prueba(
     D1.D.actualizarEntrega(rc.venta.id, { camionId: "" });
     await A.asentar(D1);
     await D1.S.sincronizar();
-    assert.equal(await numero("select count(*) from public.paradas where venta_id='" + rc.venta.id + "'"), 0);
+    assert.equal(await number("select count(*) from public.paradas where venta_id='" + rc.venta.id + "'"), 0);
     await D3.S.sincronizar();
     assert.equal(Object.keys(D3.D.cola().paradas).length, 1, "la baja de la parada llegó al chofer");
     assert.equal(D3.D.ventas().length, 1, "la venta que ya no es de su ruta desapareció de su teléfono");
@@ -780,11 +772,11 @@ prueba(
       "el cliente sigue: la otra parada lo necesita"
     );
     assert.equal(
-      D3.D.cola().cursores[EMP + "|" + CHOF],
-      await numero("select revision from public.routero_senal where empresa_id='" + EMP + "'")
+      D3.D.cola().cursores[COMPANY + "|" + CHOF],
+      await number("select revision from public.routero_senal where empresa_id='" + COMPANY + "'")
     );
     assert.equal(
-      await numero("select count(*) from public.ventas where id='" + rc.venta.id + "'"),
+      await number("select count(*) from public.ventas where id='" + rc.venta.id + "'"),
       1,
       "la venta sigue en el servidor para el dueño"
     );
@@ -794,9 +786,9 @@ prueba(
 prueba(
   "Camión: el dueño asigna un chofer de la lista del equipo; la ruta futura pasa al chofer nuevo; el anterior recibe las lápidas y el nuevo las ventas",
   async function () {
-    var lista = await D1.S.choferes();
+    var list = await D1.S.choferes();
     assert.deepEqual(
-      lista
+      list
         .map(function (x) {
           return x.correo;
         })
@@ -804,7 +796,7 @@ prueba(
       ["chofer2@x.com", "chofer@x.com"]
     );
     // ruta futura con una venta y su cobro, del chofer 1
-    var fecha = D1.LP.util.sumarDias(D1.LP.util.hoy(), 2);
+    var date = D1.LP.util.sumarDias(D1.LP.util.hoy(), 2);
     var cli = D1.D.guardarCliente({
       nombre: "Tienda Tres",
       direccion: "Av 3",
@@ -817,7 +809,7 @@ prueba(
     var r = A.ventaDe(D1, 2, {
       clienteId: cli.id,
       pago: { metodo: "Efectivo", recibido: 600 },
-      entrega: { fecha: fecha, camionId: CAM },
+      entrega: { fecha: date, camionId: CAM },
     });
     await A.asentar(D1);
     await D1.S.sincronizar();
@@ -830,8 +822,8 @@ prueba(
         })
       )
     );
-    var ruta = await consulta("select chofer_id from public.rutas where fecha='" + fecha + "'");
-    assert.equal(ruta, CHOF);
+    var route = await query("select chofer_id from public.rutas where fecha='" + date + "'");
+    assert.equal(route, CHOF);
     var D4 = await A.arrancar(dispositivo(CHOF2, "chofer")),
       D5 = await A.arrancar(dispositivo(CHOF, "chofer"));
     assert.equal(D5.D.ventas().length, 2, "el chofer 1 tiene la venta de su ruta (y la de la ruta de mañana)");
@@ -853,9 +845,9 @@ prueba(
         })
       )
     );
-    assert.equal(await consulta("select datos->>'chofer_id' from public.camiones where id='" + CAM + "'"), CHOF2);
+    assert.equal(await query("select datos->>'chofer_id' from public.camiones where id='" + CAM + "'"), CHOF2);
     assert.equal(
-      await consulta("select chofer_id from public.rutas where fecha='" + fecha + "'"),
+      await query("select chofer_id from public.rutas where fecha='" + date + "'"),
       CHOF2,
       "la ruta de esa fecha pasó al chofer nuevo"
     );
@@ -869,7 +861,7 @@ prueba(
     assert.equal(D4.D.venta(r.venta.id).lineas.length, 1);
     assert.equal(D4.D.pagadoVenta(r.venta.id), D1.D.pagadoVenta(r.venta.id));
     assert.ok(D4.D.cliente(cli.id));
-    assert.equal(D4.D.paradas(fecha, CAM).length, 1);
+    assert.equal(D4.D.paradas(date, CAM).length, 1);
     assert.equal(D5.D.ventas().length, 0, "el chofer anterior ya no la tiene");
     assert.equal(
       D5.D.clientes().filter(function (x) {
@@ -883,25 +875,25 @@ prueba(
     assert.ok(!D2.D.venta(r.venta.id), "el vendedor no ve la venta del dueño");
     assert.ok(D1.D.venta(r.venta.id));
     // despacho puede asignar; el vendedor no genera operaciones de camión; un chofer que no existe en el equipo no se acepta
-    var rpc = function (usuario, nombre, args) {
-      return servidor(usuario).cliente().rpc(nombre, args).abortSignal();
+    var rpc = function (user, name, args) {
+      return server(user).cliente().rpc(name, args).abortSignal();
     };
     var x = await rpc(VEND, "routero_camion_guardar", {
-      p_empresa: EMP,
+      p_empresa: COMPANY,
       p_op: A.randomUUID(),
       p_version: 2,
       p_camion: { id: CAM, capacidad: 10 },
     });
     assert.equal(x.error.code, "42501");
     x = await rpc(DESP, "routero_camion_guardar", {
-      p_empresa: EMP,
+      p_empresa: COMPANY,
       p_op: A.randomUUID(),
       p_version: 2,
       p_camion: { id: CAM, chofer_id: VEND },
     });
     assert.equal(x.error.code, "22023");
     x = await rpc(DESP, "routero_camion_guardar", {
-      p_empresa: EMP,
+      p_empresa: COMPANY,
       p_op: A.randomUUID(),
       p_version: 2,
       p_camion: { id: CAM, chofer_id: CHOF },
@@ -912,42 +904,42 @@ prueba(
 
 prueba("Despacho cobra offline una venta ajena y reintenta sin duplicar pago ni recibo", async function () {
   var cli = D2.D.guardarCliente({ nombre: "Abono de despacho", direccion: "Prueba", telefono: "" });
-  var venta = A.ventaDe(D2, 2, { clienteId: cli.id }).venta;
+  var sale = A.ventaDe(D2, 2, { clienteId: cli.id }).venta;
   await A.asentar(D2);
   await D2.S.sincronizar();
   assert.equal(ops(D2).length, 0);
   var DD = await A.arrancar(dispositivo(DESP, "despacho"));
-  assert.ok(DD.D.venta(venta.id), "despacho recibe la venta del vendedor");
-  var antes = await numero("select coalesce(max(recibo),0) from public.pagos");
+  assert.ok(DD.D.venta(sale.id), "despacho recibe la venta del vendedor");
+  var before = await number("select coalesce(max(recibo),0) from public.pagos");
   DD.srv.desconectado = true;
-  var pago = DD.D.registrarPago({ clienteId: cli.id, monto: 500, metodo: "Efectivo" });
+  var payment = DD.D.registrarPago({ clienteId: cli.id, monto: 500, metodo: "Efectivo" });
   await A.asentar(DD);
   assert.equal(ops(DD).length, 1);
   assert.equal(ops(DD)[0].accion, "abono.registrar");
   DD.srv.desconectado = false;
   DD.srv.perderRespuesta = 1;
   await DD.S.sincronizar();
-  var ahora = Date.now; // the lost response (timeout) starts the backoff: let the wait pass
+  var now = Date.now; // the lost response (timeout) starts the backoff: let the wait pass
   Date.now = function () {
-    return ahora() + 400000;
+    return now() + 400000;
   };
   try {
     await DD.S.sincronizar();
   } finally {
-    Date.now = ahora;
+    Date.now = now;
   }
   await A.asentar(DD);
   assert.equal(ops(DD).length, 0, JSON.stringify(ops(DD)));
-  assert.equal(await numero("select count(*) from public.pagos where venta_id='" + venta.id + "'"), 1);
-  assert.equal(await consulta("select usuario_id from public.pagos where venta_id='" + venta.id + "'"), DESP);
-  assert.equal(await numero("select recibo from public.pagos where venta_id='" + venta.id + "'"), antes + 1);
-  assert.equal(await numero("select pagado_centavos from public.ventas where id='" + venta.id + "'"), 500);
+  assert.equal(await number("select count(*) from public.pagos where venta_id='" + sale.id + "'"), 1);
+  assert.equal(await query("select usuario_id from public.pagos where venta_id='" + sale.id + "'"), DESP);
+  assert.equal(await number("select recibo from public.pagos where venta_id='" + sale.id + "'"), before + 1);
+  assert.equal(await number("select pagado_centavos from public.ventas where id='" + sale.id + "'"), 500);
   await D1.S.sincronizar();
   await D2.S.sincronizar();
-  assert.equal(DD.D.pagadoVenta(venta.id), 500);
-  assert.equal(D1.D.pagadoVenta(venta.id), 500);
-  assert.equal(D2.D.pagadoVenta(venta.id), 500);
-  assert.equal(DD.D.pago(pago.id).recibo, "REC-" + String(antes + 1).padStart(5, "0"));
+  assert.equal(DD.D.pagadoVenta(sale.id), 500);
+  assert.equal(D1.D.pagadoVenta(sale.id), 500);
+  assert.equal(D2.D.pagadoVenta(sale.id), 500);
+  assert.equal(DD.D.pago(payment.id).recibo, "REC-" + String(before + 1).padStart(5, "0"));
 });
 
 prueba(
@@ -971,13 +963,13 @@ prueba(
       )
     );
     assert.equal(
-      await consulta("select coalesce(precio_centavos::text,'null') from public.variantes where id='" + sv + "'"),
+      await query("select coalesce(precio_centavos::text,'null') from public.variantes where id='" + sv + "'"),
       "null"
     );
     var DD = await A.arrancar(dispositivo(DESP, "despacho"));
     await DD.S.sincronizar();
     assert.equal(DD.D.variante(sv).variante.sinPrecio, true);
-    var venta = function (precio, extra) {
+    var sale = function (price, extra) {
       // lo que arma el POS: la línea de precio propio lleva origenPrecio "sin_lista"
       var x = DD.D.variante(sv);
       return DD.D.registrarVenta(
@@ -992,7 +984,7 @@ prueba(
                 varianteId: sv,
                 descripcion: "Sin lista",
                 cajas: 2,
-                precio: precio,
+                precio: price,
                 origenPrecio: "sin_lista",
               },
             ],
@@ -1002,7 +994,7 @@ prueba(
         null
       );
     };
-    var r = venta(777);
+    var r = sale(777);
     assert.equal(r.venta.precioSinLista, true, "alerta local antes de que el servidor responda");
     await A.asentar(DD);
     await DD.S.sincronizar();
@@ -1017,7 +1009,7 @@ prueba(
       )
     );
     assert.equal(
-      await consulta(
+      await query(
         "select l.datos->>'origen_precio' || '/' || l.precio_centavos || '/' || coalesce(l.precio_lista_centavos::text,'null') || '/' || v.total_centavos || '/' || (v.datos->>'precio_sin_lista') || '/' || v.bajo_lista from public.lineas_venta l join public.ventas v on v.id=l.venta_id where v.id='" +
           r.venta.id +
           "'"
@@ -1036,19 +1028,19 @@ prueba(
     await D2.S.sincronizar();
     assert.ok(!D2.D.venta(r.venta.id), "un vendedor que solo ve lo suyo no recibe la venta marcada de otra persona");
     // lo que sigue rechazado en el servidor real: precio 0 y descuento
-    var rpc = function (usuario, nombre, args) {
-      return servidor(usuario).cliente().rpc(nombre, args).abortSignal();
+    var rpc = function (user, name, args) {
+      return server(user).cliente().rpc(name, args).abortSignal();
     };
-    var base = function (precio, extra) {
+    var base = function (price, extra) {
       var id = A.randomUUID();
       return {
-        p_empresa: EMP,
+        p_empresa: COMPANY,
         p_op: A.randomUUID(),
         p_venta: Object.assign(
           {
             id: id,
             cliente_id: C1,
-            lineas: [{ id: A.randomUUID(), variante_id: sv, cantidad: 1, precio_centavos: precio }],
+            lineas: [{ id: A.randomUUID(), variante_id: sv, cantidad: 1, precio_centavos: price }],
           },
           extra || {}
         ),
@@ -1075,20 +1067,20 @@ prueba(
   async function () {
     var V9 = "d0000000-0000-4000-8000-000000000009",
       u = "'" + V9 + "'";
-    await consulta(
+    await query(
       "insert into public.variantes(empresa_id,id,producto_id,datos) values ('" +
-        EMP +
+        COMPANY +
         "'," +
         u +
         ",'" +
         P1 +
         '\',\'{"tamano":"20 oz","sabor":"Lima","unidades":12,"precio":900}\');\n' +
         "insert into public.movimientos(empresa_id,id,variante_id,unidades,tipo) values ('" +
-        EMP +
+        COMPANY +
         "',gen_random_uuid()," +
         u +
         ",99400,'entrada'),('" +
-        EMP +
+        COMPANY +
         "',gen_random_uuid()," +
         u +
         ",-4,'ajuste');\n" +
@@ -1097,7 +1089,7 @@ prueba(
         ";"
     ); // the edit bumps its revision above its movements
     assert.equal(
-      await numero(
+      await number(
         "select case when (select revision from public.variantes where id=" +
           u +
           ") > (select max(revision) from public.movimientos where variante_id=" +
@@ -1107,23 +1099,23 @@ prueba(
       1,
       "la presentación tiene la revisión más nueva"
     );
-    var esperado = await numero("select coalesce(sum(unidades),0) from public.movimientos where variante_id=" + u);
-    assert.equal(esperado, 99396);
-    for (var opc of [{ pagina: 2, sinCompacto: true }, { sinCompacto: true }]) {
-      var n = await A.arrancar(dispositivo(USR, "dueno", opc));
-      assert.equal(n.D.variante(V9).variante.existencias, esperado, "lectura completa " + JSON.stringify(opc));
+    var expected = await number("select coalesce(sum(unidades),0) from public.movimientos where variante_id=" + u);
+    assert.equal(expected, 99396);
+    for (var opts of [{ pagina: 2, sinCompacto: true }, { sinCompacto: true }]) {
+      var n = await A.arrancar(dispositivo(USR, "dueno", opts));
+      assert.equal(n.D.variante(V9).variante.existencias, expected, "lectura completa " + JSON.stringify(opts));
       assert.equal(n.D.variante(V1).variante.existencias, await existenciasServidor());
     }
     var c = await A.arrancar(dispositivo(USR, "dueno", {})); // compact first sync: always right
-    assert.equal(c.D.variante(V9).variante.existencias, esperado);
+    assert.equal(c.D.variante(V9).variante.existencias, expected);
   }
 );
 
 prueba("Al final los tres dispositivos y el servidor coinciden", async function () {
   await D1.S.sincronizar();
   await D2.S.sincronizar();
-  var tot = await numero("select coalesce(sum(total_centavos),0) from public.ventas where estado='activa'");
-  var vivo = function (m) {
+  var tot = await number("select coalesce(sum(total_centavos),0) from public.ventas where estado='activa'");
+  var live = function (m) {
     return m.D.ventas()
       .filter(function (v) {
         return v.estado !== "anulada";
@@ -1132,12 +1124,12 @@ prueba("Al final los tres dispositivos y el servidor coinciden", async function 
         return t + v.total;
       }, 0);
   };
-  var totV = await numero(
+  var totV = await number(
     "select coalesce(sum(total_centavos),0) from public.ventas where estado='activa' and creada_por='" + VEND + "'"
   );
-  assert.equal(vivo(D1), tot);
-  assert.equal(vivo(D2), totV, "el vendedor solo tiene sus propias ventas");
-  var cobrado = await numero("select coalesce(sum(monto_centavos),0) from public.pagos where estado='vigente'");
+  assert.equal(live(D1), tot);
+  assert.equal(live(D2), totV, "el vendedor solo tiene sus propias ventas");
+  var collected = await number("select coalesce(sum(monto_centavos),0) from public.pagos where estado='vigente'");
   var local = function (m) {
     return m.D.pagos()
       .filter(function (p) {
@@ -1147,13 +1139,13 @@ prueba("Al final los tres dispositivos y el servidor coinciden", async function 
         return t + p.monto;
       }, 0);
   };
-  var cobradoV = await numero(
+  var collectedV = await number(
     "select coalesce(sum(p.monto_centavos),0) from public.pagos p join public.ventas v on v.id=p.venta_id and v.empresa_id=p.empresa_id where p.estado='vigente' and v.creada_por='" +
       VEND +
       "'"
   );
-  assert.equal(local(D1), cobrado);
-  assert.equal(local(D2), cobradoV);
+  assert.equal(local(D1), collected);
+  assert.equal(local(D2), collectedV);
   assert.equal(D1.D.variante(V1).variante.existencias, await existenciasServidor());
   assert.equal(D2.D.variante(V1).variante.existencias, await existenciasServidor());
   [D1, D2, D3].forEach(function (m) {
@@ -1163,23 +1155,23 @@ prueba("Al final los tres dispositivos y el servidor coinciden", async function 
 
 (async function () {
   var ok = 0,
-    mal = 0;
+    bad = 0;
   try {
-    await preparar();
+    await prepare();
   } catch (e) {
     console.log("✗ No se pudo preparar la base de pruebas\n   → " + e.message);
-    await limpiar();
+    await clear();
     process.exit(1);
   }
-  for (var i = 0; i < cola.length; i++) {
+  for (var i = 0; i < queue.length; i++) {
     try {
-      await cola[i][1]();
-      console.log("✓ " + cola[i][0]);
+      await queue[i][1]();
+      console.log("✓ " + queue[i][0]);
       ok++;
     } catch (e) {
       console.log(
         "✗ " +
-          cola[i][0] +
+          queue[i][0] +
           "\n   → " +
           (e && e.stack
             ? [e.message.split("\n").slice(0, 6).join(" ")]
@@ -1194,10 +1186,10 @@ prueba("Al final los tres dispositivos y el servidor coinciden", async function 
                 .join("\n   ")
             : e)
       );
-      mal++;
+      bad++;
     }
   }
-  await limpiar();
-  console.log(ok + " ✓   " + mal + " ✗");
-  process.exit(mal ? 1 : 0);
+  await clear();
+  console.log(ok + " ✓   " + bad + " ✗");
+  process.exit(bad ? 1 : 0);
 })();

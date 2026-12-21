@@ -10,10 +10,10 @@ var assert = require("assert"),
   urlMod = require("url");
 
 var ok = 0,
-  mal = 0,
-  cola = [];
+  bad = 0,
+  queue = [];
 function prueba(n, f) {
-  cola.push([n, f]);
+  queue.push([n, f]);
 }
 
 function cargarUtil() {
@@ -64,18 +64,18 @@ function cargarUtil() {
   );
 
   var APP = "https://app.routerodispatch.com";
-  var EMP = "ec000000-0000-0000-0000-000000000001";
+  var COMPANY = "ec000000-0000-0000-0000-000000000001";
 
-  function sbFalso(respuestas) {
-    var cliente = {
+  function fakeSb(responses) {
+    var customer = {
       rpc: async function (n, a) {
-        var r = respuestas[n];
+        var r = responses[n];
         return typeof r === "function" ? r(a) : r || { data: null };
       },
     };
     return {
       usuario: function () {
-        return cliente;
+        return customer;
       },
     };
   }
@@ -131,9 +131,9 @@ function cargarUtil() {
     assert.throws(function () {
       U.leerJsonSeguro('[{"prototype":{"x":1}}]');
     });
-    var limpio = U.leerJsonSeguro('{"ok":true,"items":[1,2]}');
-    assert.strictEqual(limpio.ok, true);
-    assert.strictEqual(limpio.items.length, 2);
+    var clean = U.leerJsonSeguro('{"ok":true,"items":[1,2]}');
+    assert.strictEqual(clean.ok, true);
+    assert.strictEqual(clean.items.length, 2);
   });
 
   prueba("util: celdaSegura neutraliza fórmulas CSV/DDE incluso con espacios previos", function () {
@@ -155,7 +155,7 @@ function cargarUtil() {
     async function () {
       var h = S.crearHandlerPersona({
         tipo: "checkout",
-        usuario: sbFalso({}).usuario,
+        usuario: fakeSb({}).usuario,
         fetcher: async function () {
           throw new Error("no debe llamar a Stripe");
         },
@@ -187,12 +187,12 @@ function cargarUtil() {
       );
       assert.strictEqual(rEvilPost.status, 403);
 
-      var grande = '{"x":"' + "a".repeat(20000) + '"}';
+      var large = '{"x":"' + "a".repeat(20000) + '"}';
       var rBig = await h(
         new Request("https://x.supabase.co/functions/v1/f", {
           method: "POST",
           headers: { origin: APP, authorization: "Bearer tok", "content-type": "application/json" },
-          body: grande,
+          body: large,
         })
       );
       assert.strictEqual(rBig.status, 413);
@@ -201,7 +201,7 @@ function cargarUtil() {
         new Request("https://x.supabase.co/functions/v1/f", {
           method: "POST",
           headers: { origin: APP, authorization: "Bearer tok", "content-type": "application/json" },
-          body: JSON.stringify({ empresa_id: EMP, plan_id: "distribucion", ciclo: "mensual", admin: true }),
+          body: JSON.stringify({ empresa_id: COMPANY, plan_id: "distribucion", ciclo: "mensual", admin: true }),
         })
       );
       assert.strictEqual(rExtra.status, 400);
@@ -210,7 +210,7 @@ function cargarUtil() {
         new Request("https://x.supabase.co/functions/v1/f", {
           method: "POST",
           headers: { origin: APP, authorization: "Bearer tok", "content-type": "application/json" },
-          body: '{"empresa_id":"' + EMP + '","__proto__":{"x":1}}',
+          body: '{"empresa_id":"' + COMPANY + '","__proto__":{"x":1}}',
         })
       );
       assert.strictEqual(rProto.status, 400);
@@ -225,10 +225,10 @@ function cargarUtil() {
     };
     var hCheckout = S.crearHandlerPersona({
       tipo: "checkout",
-      usuario: sbFalso({
+      usuario: fakeSb({
         routero_checkout_datos: {
           data: {
-            empresa_id: EMP,
+            empresa_id: COMPANY,
             empresa: "Test",
             plan_id: "distribucion",
             ciclo: "mensual",
@@ -254,7 +254,7 @@ function cargarUtil() {
         method: "POST",
         headers: { origin: APP, authorization: "Bearer tok", "content-type": "application/json" },
         body: JSON.stringify({
-          empresa_id: EMP,
+          empresa_id: COMPANY,
           plan_id: "distribucion",
           ciclo: "mensual",
           consentimiento: { terminos: true, privacidad: true, recurrente: true },
@@ -265,7 +265,7 @@ function cargarUtil() {
 
     var hPortal = S.crearHandlerPersona({
       tipo: "portal",
-      usuario: sbFalso({
+      usuario: fakeSb({
         routero_portal_datos: { data: { cliente: "cus_1" } },
       }).usuario,
       fetcher: timeoutFetch,
@@ -276,7 +276,7 @@ function cargarUtil() {
       new Request("https://x.supabase.co/functions/v1/f", {
         method: "POST",
         headers: { origin: APP, authorization: "Bearer tok", "content-type": "application/json" },
-        body: JSON.stringify({ empresa_id: EMP }),
+        body: JSON.stringify({ empresa_id: COMPANY }),
       })
     );
     assert.strictEqual(rPortal.status, 504);
@@ -284,7 +284,7 @@ function cargarUtil() {
 
   prueba("stripe webhook: 405+Allow, 413 antes de HMAC y nosniff/no-store", async function () {
     var h = S.crearHandlerWebhook({
-      admin: sbFalso({}).usuario(),
+      admin: fakeSb({}).usuario(),
       secreto: "whsec_1",
       stripeClave: "sk_test_1",
       fetcher: async function () {
@@ -312,7 +312,7 @@ function cargarUtil() {
     "borrado: sin wildcard CORS, 405+Allow, 403 origin ajeno, 413, claves extra, __proto__ y UUID inválido",
     async function () {
       var h = B.crearHandler({
-        admin: sbFalso({}),
+        admin: fakeSb({}),
         usuario: function () {
           return {
             rpc: async function () {
@@ -320,7 +320,7 @@ function cargarUtil() {
             },
             auth: {
               getUser: async function () {
-                return { data: { user: { id: EMP } } };
+                return { data: { user: { id: COMPANY } } };
               },
             },
           };
@@ -366,7 +366,7 @@ function cargarUtil() {
         new Request("https://x.supabase.co/functions/v1/eliminar", {
           method: "POST",
           headers: { origin: APP, authorization: "Bearer tok", "content-type": "application/json" },
-          body: JSON.stringify({ accion: "estado", id: EMP, extra: 1 }),
+          body: JSON.stringify({ accion: "estado", id: COMPANY, extra: 1 }),
         })
       );
       assert.strictEqual(rExtra.status, 400);
@@ -375,7 +375,7 @@ function cargarUtil() {
         new Request("https://x.supabase.co/functions/v1/eliminar", {
           method: "POST",
           headers: { origin: APP, authorization: "Bearer tok", "content-type": "application/json" },
-          body: '{"accion":"estado","id":"' + EMP + '","__proto__":{"x":1}}',
+          body: '{"accion":"estado","id":"' + COMPANY + '","__proto__":{"x":1}}',
         })
       );
       assert.strictEqual(rProto.status, 400);
@@ -392,16 +392,16 @@ function cargarUtil() {
   );
 
   // ==================== Run ====================
-  for (var i = 0; i < cola.length; i++) {
+  for (var i = 0; i < queue.length; i++) {
     try {
-      await cola[i][1]();
+      await queue[i][1]();
       ok++;
-      console.log("✓ " + cola[i][0]);
+      console.log("✓ " + queue[i][0]);
     } catch (e) {
-      mal++;
-      console.error("✗ " + cola[i][0] + ": " + (e && e.stack ? e.stack : e));
+      bad++;
+      console.error("✗ " + queue[i][0] + ": " + (e && e.stack ? e.stack : e));
     }
   }
-  console.log("\n" + ok + " ✓, " + mal + " ✗");
-  if (mal) process.exit(1);
+  console.log("\n" + ok + " ✓, " + bad + " ✗");
+  if (bad) process.exit(1);
 })();

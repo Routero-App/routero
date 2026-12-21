@@ -13,8 +13,8 @@
     IC = LP.ui.IC,
     voc = LP.voc;
   var WEB_ROUTERO = "https://routerodispatch.com",
-    CORREO_SOPORTE = "routero.support@gmail.com"; // Routero product website and support (public)
-  var SECCIONES = LP.i18n.vivo(function () {
+    SUPPORT_EMAIL = "routero.support@gmail.com"; // Routero product website and support (public)
+  var SECTIONS_LIST = LP.i18n.vivo(function () {
     return [
       ["plan", LP.t("plan.menu")],
       ["cuenta", LP.t("cuenta.menu")],
@@ -40,7 +40,7 @@
     ];
   });
   /** Nombre de la sección en el menú de Configuración: vendedores y camiones usan el vocabulario de la empresa. */
-  function nombreSeccion(s) {
+  function sectionName(s) {
     if (s[0] === "vendedores") return LP.voc("vendedor", { plural: true, mayus: true });
     if (s[0] === "camiones") return LP.voc("vehiculo", { plural: true, mayus: true });
     if (s[0] === "bases") return LP.bases.t("bases.titulo");
@@ -48,8 +48,8 @@
     return s[1];
   }
   /** Secciones que esta persona puede ver ("Equipo" solo existe con inicio de sesión). */
-  function seccionesVisibles() {
-    return SECCIONES.filter(function (s) {
+  function visibleSections() {
+    return SECTIONS_LIST.filter(function (s) {
       return (
         s[0] === "idioma" ||
         s[0] === "web" ||
@@ -62,7 +62,7 @@
   /* Settings groups (Nov 2026): it used to be a cloud of 22 buttons above 22 stacked cards. Sections are now grouped by
      topic, with a sticky side menu (iPad/desktop) or a swipeable strip (phone). Every section is still on the same page
      (#sec-<id>) and #/config/<id> still leads to each one. */
-  var GRUPOS = LP.i18n.vivo(function () {
+  var GROUPS = LP.i18n.vivo(function () {
     return [
       {
         id: "cuenta",
@@ -111,7 +111,7 @@
       "</svg>"
     );
   }
-  var ICONOS = {
+  var ICONS = {
     plan: '<path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z"/>',
     cuenta: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
     equipo:
@@ -143,7 +143,7 @@
     contacto: '<path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/>',
     legal: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
   };
-  var ICONO_GRUPO = {
+  var GROUP_ICON = {
     cuenta: "cuenta",
     negocio: "empresa",
     ventas: "impresora",
@@ -154,75 +154,75 @@
   };
 
   /** Visible sections split into their groups (a section that is in no group goes last, under "Other"). */
-  function gruposVisibles(SEC) {
-    var porId = {},
-      usadas = {};
+  function visibleGroups(SEC) {
+    var byId = {},
+      used = {};
     SEC.forEach(function (s) {
-      porId[s[0]] = s;
+      byId[s[0]] = s;
     });
-    var lista = GRUPOS.map(function (g) {
+    var list = GROUPS.map(function (g) {
       var secs = g.secciones
         .filter(function (id) {
-          return porId[id];
+          return byId[id];
         })
         .map(function (id) {
-          usadas[id] = 1;
-          return porId[id];
+          used[id] = 1;
+          return byId[id];
         });
       return { id: g.id, titulo: g.titulo, sub: g.sub, secs: secs };
     }).filter(function (g) {
       return g.secs.length;
     });
-    var resto = SEC.filter(function (s) {
-      return !usadas[s[0]];
+    var rest = SEC.filter(function (s) {
+      return !used[s[0]];
     });
-    if (resto.length) lista.push({ id: "otros", titulo: LP.t("cfg.gr.otros"), sub: "", secs: resto });
-    return lista;
+    if (rest.length) list.push({ id: "otros", titulo: LP.t("cfg.gr.otros"), sub: "", secs: rest });
+    return list;
   }
 
-  function resolverSeccion(grupos, solicitada) {
+  function resolveSection(groups, requested) {
     var i, j;
-    if (solicitada) {
-      for (i = 0; i < grupos.length; i++) {
-        for (j = 0; j < grupos[i].secs.length; j++) {
-          if (grupos[i].secs[j][0] === solicitada) return solicitada;
+    if (requested) {
+      for (i = 0; i < groups.length; i++) {
+        for (j = 0; j < groups[i].secs.length; j++) {
+          if (groups[i].secs[j][0] === requested) return requested;
         }
       }
     }
-    return grupos[0] && grupos[0].secs[0] ? grupos[0].secs[0][0] : null;
+    return groups[0] && groups[0].secs[0] ? groups[0].secs[0][0] : null;
   }
 
-  function buscarGrupo(grupos, id) {
+  function searchGroup(groups, id) {
     var i, j;
-    for (i = 0; i < grupos.length; i++) {
-      for (j = 0; j < grupos[i].secs.length; j++) {
-        if (grupos[i].secs[j][0] === id) return grupos[i];
+    for (i = 0; i < groups.length; i++) {
+      for (j = 0; j < groups[i].secs.length; j++) {
+        if (groups[i].secs[j][0] === id) return groups[i];
       }
     }
-    return grupos[0] || null;
+    return groups[0] || null;
   }
 
-  function marcarActiva(el, id) {
+  function markActive(el, id) {
     Array.prototype.forEach.call(el.querySelectorAll(".cfg-nav-item"), function (a) {
-      var si = a.getAttribute("data-sec") === id;
-      a.classList.toggle("activo", si);
-      if (si) {
+      var yes = a.getAttribute("data-sec") === id;
+      a.classList.toggle("activo", yes);
+      if (yes) {
         a.setAttribute("aria-current", "page");
-        var tira = a.closest(".cfg-nav");
-        if (tira && tira.scrollWidth > tira.clientWidth) tira.scrollLeft = Math.max(0, a.offsetLeft - 16);
+        var strip = a.closest(".cfg-nav");
+        if (strip && strip.scrollWidth > strip.clientWidth) strip.scrollLeft = Math.max(0, a.offsetLeft - 16);
       } else a.removeAttribute("aria-current");
     });
   }
 
   LP.pantallas.config = {
-    resolverSeccion: resolverSeccion,
-    buscarGrupo: buscarGrupo,
+    resolverSeccion: resolveSection,
+    buscarGrupo: searchGroup,
     render: function (el, args) {
-      var SEC = seccionesVisibles();
+      var SEC = visibleSections();
       if (args[0] === "importar-clientes") return LP.importar.clientes(el);
       if (args[0] === "importar-productos") return LP.importar.productos(el);
       ui.encabezado(LP.t("perm.s"), LP.t("cfg.8"));
-      var G = gruposVisibles(SEC);
+      var G = visibleGroups(SEC);
       el.innerHTML =
         '<div class="cfg">' +
         '<nav class="cfg-nav" aria-label="' +
@@ -241,9 +241,9 @@
                   '" data-sec="' +
                   s[0] +
                   '">' +
-                  ico(ICONOS[s[0]] || ICONOS.acerca) +
+                  ico(ICONS[s[0]] || ICONS.acerca) +
                   "<span>" +
-                  esc(nombreSeccion(s)) +
+                  esc(sectionName(s)) +
                   "</span></a>"
                 );
               })
@@ -255,50 +255,50 @@
         '<div class="cfg-cuerpo" id="cfg-panel-host"></div></div>';
 
       var host = el.querySelector("#cfg-panel-host");
-      var activa = null;
+      var active = null;
 
-      function mostrarSeccion(id, opts) {
+      function showSection(id, opts) {
         opts = opts || {};
-        var destino = resolverSeccion(G, id);
-        if (!destino || !host) return;
-        if (activa === "empresa" && destino !== "empresa" && LP.marca && LP.marca.vistaPrevia) {
+        var target = resolveSection(G, id);
+        if (!target || !host) return;
+        if (active === "empresa" && target !== "empresa" && LP.marca && LP.marca.vistaPrevia) {
           LP.marca.vistaPrevia(null);
         }
-        activa = destino;
-        var grupo = buscarGrupo(G, destino);
+        active = target;
+        var group = searchGroup(G, target);
         host.textContent = "";
         var wrap = document.createElement("div");
         wrap.className = "cfg-grupo";
-        if (grupo) wrap.id = "grp-" + grupo.id;
+        if (group) wrap.id = "grp-" + group.id;
 
-        if (grupo) {
-          var miga = document.createElement("p");
-          miga.className = "cfg-miga";
-          var migaGrupo = document.createElement("span");
-          migaGrupo.className = "cfg-miga-grupo";
-          migaGrupo.textContent = grupo.titulo;
-          miga.appendChild(migaGrupo);
-          if (grupo.sub) {
-            var migaSub = document.createElement("span");
-            migaSub.className = "cfg-miga-sub";
-            migaSub.textContent = " · " + grupo.sub;
-            miga.appendChild(migaSub);
+        if (group) {
+          var crumb = document.createElement("p");
+          crumb.className = "cfg-miga";
+          var groupCrumb = document.createElement("span");
+          groupCrumb.className = "cfg-miga-grupo";
+          groupCrumb.textContent = group.titulo;
+          crumb.appendChild(groupCrumb);
+          if (group.sub) {
+            var subCrumb = document.createElement("span");
+            subCrumb.className = "cfg-miga-sub";
+            subCrumb.textContent = " · " + group.sub;
+            crumb.appendChild(subCrumb);
           }
-          wrap.appendChild(miga);
+          wrap.appendChild(crumb);
         }
 
         var sec = document.createElement("section");
         sec.className = "tarjeta cfg-panel";
-        sec.id = "sec-" + destino;
+        sec.id = "sec-" + target;
         wrap.appendChild(sec);
         host.appendChild(wrap);
 
-        pintarSeccion(el, destino);
-        marcarActiva(el, destino);
+        paintSection(el, target);
+        markActive(el, target);
 
         if (opts.actualizarUrl) {
           try {
-            history.replaceState(null, "", "#/config/" + destino);
+            history.replaceState(null, "", "#/config/" + target);
           } catch (e) {
             /* sin history API */
           }
@@ -320,49 +320,49 @@
         }
       }
 
-      var tope = function () {
+      var cap = function () {
         var enc = document.querySelector(".encabezado"),
-          fijo = enc && getComputedStyle(enc).position === "sticky";
-        el.style.setProperty("--cfg-tope", (fijo ? enc.offsetHeight : 0) + "px");
+          fixed = enc && getComputedStyle(enc).position === "sticky";
+        el.style.setProperty("--cfg-tope", (fixed ? enc.offsetHeight : 0) + "px");
       };
-      tope();
-      window.addEventListener("resize", tope);
+      cap();
+      window.addEventListener("resize", cap);
 
       Array.prototype.forEach.call(el.querySelectorAll(".cfg-nav-item"), function (a) {
         a.addEventListener("click", function (ev) {
           if (ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
           ev.preventDefault();
           var id = a.getAttribute("data-sec");
-          mostrarSeccion(id, { actualizarUrl: true, subir: true, enfocar: true });
+          showSection(id, { actualizarUrl: true, subir: true, enfocar: true });
         });
       });
 
-      mostrarSeccion(args[0], { actualizarUrl: false, subir: false, enfocar: false });
+      showSection(args[0], { actualizarUrl: false, subir: false, enfocar: false });
 
-      var alIrse = function () {
-        window.removeEventListener("resize", tope);
-        window.removeEventListener("hashchange", alIrse);
+      var onLeave = function () {
+        window.removeEventListener("resize", cap);
+        window.removeEventListener("hashchange", onLeave);
       };
-      window.addEventListener("hashchange", alIrse);
+      window.addEventListener("hashchange", onLeave);
     },
   };
 
-  function cab(titulo, sub) {
+  function header(title, sub) {
     return (
       '<div class="tarjeta-cab"><div><h3>' +
-      esc(titulo) +
+      esc(title) +
       "</h3>" +
       (sub ? '<p class="sub">' + esc(sub) + "</p>" : "") +
       "</div></div>"
     );
   }
-  function inp(id, etq, val, extra) {
+  function inp(id, label, val, extra) {
     extra = extra || {};
     return (
       '<div class="campo"><label for="' +
       id +
       '">' +
-      esc(etq) +
+      esc(label) +
       "</label>" +
       (extra.area
         ? '<textarea id="' + id + '" rows="' + (extra.area || 3) + '">' + esc(val) + "</textarea>"
@@ -378,24 +378,24 @@
       "</div>"
     );
   }
-  function guardarCfg(cfg, msg) {
+  function saveCfg(cfg, msg) {
     D.guardarConfig(cfg);
     ui.toast(msg || LP.t("cfg.9"));
   }
 
-  function pintarSeccion(raiz, id) {
-    var el = raiz.querySelector("#sec-" + id);
+  function paintSection(root, id) {
+    var el = root.querySelector("#sec-" + id);
     if (!el) return;
     var cfg = D.config();
-    var f = SECCIONES_FN[id];
+    var f = SECTION_FNS[id];
     if (f) f(el, cfg);
   }
 
-  var SECCIONES_FN = {
+  var SECTION_FNS = {
     plan: function (el) {
       el.textContent = "";
-      var cabPlan = document.createElement("div");
-      cabPlan.className = "tarjeta-cab";
+      var planHeader = document.createElement("div");
+      planHeader.className = "tarjeta-cab";
       var txt = document.createElement("div");
       var h3 = document.createElement("h3");
       h3.textContent = LP.t("plan.titulo");
@@ -403,15 +403,15 @@
       sub.className = "sub";
       sub.textContent = LP.t("cfg.gr.cuenta.s");
       txt.append(h3, sub);
-      cabPlan.appendChild(txt);
-      var pie = document.createElement("div");
-      pie.className = "grupo-botones";
+      planHeader.appendChild(txt);
+      var footer = document.createElement("div");
+      footer.className = "grupo-botones";
       var link = document.createElement("a");
       link.className = "btn btn-primario";
       link.href = "#/plan";
       link.textContent = LP.t("plan.ver");
-      pie.appendChild(link);
-      el.append(cabPlan, pie);
+      footer.appendChild(link);
+      el.append(planHeader, footer);
     },
     cuenta: function (el) {
       LP.cuenta.pintar(el);
@@ -441,7 +441,7 @@
         m = cfg.marca || {},
         logo = m.logo || "";
       el.innerHTML =
-        cab(LP.t("cfg.1"), LP.t("cfg.a")) +
+        header(LP.t("cfg.1"), LP.t("cfg.a")) +
         '<div class="rejilla r3">' +
         inp("ce-nombre", LP.t("cli.g"), e.nombre) +
         inp("ce-tel", LP.t("pers.1k"), e.telefono, { modo: "tel" }) +
@@ -509,12 +509,12 @@
         '</button><button type="button" class="btn btn-primario" data-g>' +
         LP.t("cli.1o") +
         "</button></div>";
-      var primero = el.querySelector("#ce-c1"),
-        segundo = el.querySelector("#ce-c2");
-      function vista() {
-        var av = LP.marca.avisos(primero.value, segundo.value),
-          caja = el.querySelector("#ce-avisos");
-        caja.innerHTML = av
+      var first = el.querySelector("#ce-c1"),
+        second = el.querySelector("#ce-c2");
+      function view() {
+        var av = LP.marca.avisos(first.value, second.value),
+          box = el.querySelector("#ce-avisos");
+        box.innerHTML = av
           .map(function (a) {
             return (
               '<div class="aviso-caja aviso mt-s">' +
@@ -537,19 +537,19 @@
             );
           })
           .join("");
-        if (LP.marca.hexValido(primero.value) && LP.marca.hexValido(segundo.value))
+        if (LP.marca.hexValido(first.value) && LP.marca.hexValido(second.value))
           LP.marca.vistaPrevia({
-            colorPrincipal: primero.value,
-            colorAcento: segundo.value,
+            colorPrincipal: first.value,
+            colorAcento: second.value,
             nombreCorto: el.querySelector("#ce-corto").value.trim() || undefined,
             eslogan: el.querySelector("#ce-eslogan").value.trim(),
             logo: logo,
           });
       }
-      function logoVista() {
+      function logoView() {
         LP.marca.pintarLogo(el.querySelector("#ce-logo-vista"), logo, LP.t("asis.p"), LP.t("asis.o"));
       }
-      logoVista();
+      logoView();
       [
         ["#ce-c1", "#ce-c1p"],
         ["#ce-c2", "#ce-c2p"],
@@ -558,29 +558,29 @@
           p = el.querySelector(par[1]);
         t.addEventListener("input", function () {
           if (LP.marca.hexValido(t.value)) p.value = t.value.toLowerCase();
-          vista();
+          view();
         });
         p.addEventListener("input", function () {
           t.value = p.value.toUpperCase();
-          vista();
+          view();
         });
       });
       ["#ce-corto", "#ce-eslogan"].forEach(function (id) {
-        el.querySelector(id).addEventListener("input", vista);
+        el.querySelector(id).addEventListener("input", view);
       });
-      function alIr() {
-        window.removeEventListener("hashchange", alIr);
+      function onGo() {
+        window.removeEventListener("hashchange", onGo);
         LP.marca.vistaPrevia(null);
       }
-      window.addEventListener("hashchange", alIr);
+      window.addEventListener("hashchange", onGo);
       el.querySelector("#ce-logo").addEventListener("change", function (ev) {
         var f = ev.target.files && ev.target.files[0];
         if (!f) return;
         LP.marca.subirLogoElegido(f).then(
           function (ref) {
             logo = ref;
-            logoVista();
-            vista();
+            logoView();
+            view();
             ui.toast(LP.t("cfg.q"), { tipo: "info" });
           },
           function (er) {
@@ -590,21 +590,21 @@
         ev.target.value = "";
       });
       ui.al(el, "click", "[data-sug]", function (b) {
-        (b.getAttribute("data-sug") === "principal" ? primero : segundo).value = b.getAttribute("data-c");
+        (b.getAttribute("data-sug") === "principal" ? first : second).value = b.getAttribute("data-c");
         (b.getAttribute("data-sug") === "principal" ? el.querySelector("#ce-c1p") : el.querySelector("#ce-c2p")).value =
           b.getAttribute("data-c").toLowerCase();
-        vista();
+        view();
       });
       ui.al(el, "click", "[data-a]", function (b) {
         var a = b.getAttribute("data-a");
         if (a === "quitar-logo") {
           logo = "";
-          logoVista();
-          vista();
+          logoView();
+          view();
         } else if (a === "asistente" && LP.asistente) LP.asistente.abrir(1);
       });
       el.querySelector("[data-g]").onclick = function () {
-        if (!LP.marca.hexValido(primero.value) || !LP.marca.hexValido(segundo.value)) {
+        if (!LP.marca.hexValido(first.value) || !LP.marca.hexValido(second.value)) {
           ui.toast(LP.t("asis.r"), { tipo: "aviso" });
           return;
         }
@@ -625,12 +625,12 @@
           estado: el.querySelector("#ce-estado").value.trim(),
           telefono: c.empresa.telefono,
           email: c.empresa.email,
-          colorPrincipal: primero.value.toUpperCase(),
-          colorAcento: segundo.value.toUpperCase(),
+          colorPrincipal: first.value.toUpperCase(),
+          colorAcento: second.value.toUpperCase(),
           logo: logo,
           logoEnRecibo: !!logo && el.querySelector("#ce-logo-recibo").checked,
         });
-        guardarCfg(c);
+        saveCfg(c);
         LP.marca.vistaPrevia(null);
         if (LP.login && LP.login.activo) LP.login.subirMarca();
       };
@@ -641,7 +641,7 @@
       var im = cfg.impresion;
       var pref = LP.impresionSistema.preferencias(cfg); // per-device (localStorage), not synced
       el.innerHTML =
-        cab(LP.t("imp.f"), LP.t("cfg.r")) +
+        header(LP.t("imp.f"), LP.t("cfg.r")) +
         '<div class="rejilla r2"><div class="campo"><span class="etiqueta">' +
         LP.t("cfg.s") +
         "</span>" +
@@ -735,24 +735,24 @@
         '</button><button type="button" class="btn btn-primario" data-a="guardar">' +
         LP.t("cli.1o") +
         "</button></div>";
-      var papel = im.papel || "3";
+      var paper = im.papel || "3";
       ui.al(el, "click", "[data-p]", function (b) {
-        papel = b.getAttribute("data-p");
+        paper = b.getAttribute("data-p");
         el.querySelectorAll("[data-p]").forEach(function (x) {
           x.classList.toggle("activo", x === b);
         });
       });
-      var papelSis = pref.papel;
+      var sysPaper = pref.papel;
       ui.al(el, "click", "[data-ps]", function (b) {
-        papelSis = b.getAttribute("data-ps");
+        sysPaper = b.getAttribute("data-ps");
         el.querySelectorAll("[data-ps]").forEach(function (x) {
           x.classList.toggle("activo", x === b);
         });
       });
-      function leer() {
+      function read() {
         var c = D.config(),
           i = c.impresion;
-        i.papel = papel;
+        i.papel = paper;
         i.copias = +el.querySelector("#ci-copias").value;
         i.corte = el.querySelector("#ci-corte").value;
         i.mostrarFirma = el.querySelector("#ci-firma").checked;
@@ -772,22 +772,22 @@
         i.puntos = { 3: p3, 4: p4 };
         LP.impresionSistema.guardar({
           metodo: el.querySelector('input[name="ci-metodo"]:checked').value,
-          papel: papelSis,
+          papel: sysPaper,
         }); // this device only
         return c;
       }
       ui.al(el, "click", "[data-a]", function (b) {
         var a = b.getAttribute("data-a");
         if (a === "guardar") {
-          var c = leer();
-          if (c) guardarCfg(c, LP.t("cfg.1c"));
+          var c = read();
+          if (c) saveCfg(c, LP.t("cfg.1c"));
         } else if (a === "prueba") {
-          var c2 = leer();
+          var c2 = read();
           if (c2) {
             D.guardarConfig(c2);
             LP.impresion.vistaPrevia({ tipo: "prueba" }, { titulo: LP.t("imp.8") });
           }
-        } else if (a === "guia") guiaPassPRNT();
+        } else if (a === "guia") passPRNTGuide();
       });
     },
 
@@ -797,7 +797,7 @@
         ut = D.ultimoTicket(),
         ur = D.ultimoRecibo();
       el.innerHTML =
-        cab(LP.t("cfg.3"), LP.t("cfg.1d")) +
+        header(LP.t("cfg.3"), LP.t("cfg.1d")) +
         '<div class="rejilla r2">' +
         inp("cn-ticket", LP.t("cfg.1e"), Math.max(n.proximoTicket, ut + 1), {
           modo: "numeric",
@@ -820,34 +820,34 @@
         "</button></div>";
       el.querySelector("[data-g]").onclick = function () {
         LP.comun.limpiarErrores(el);
-        var campoT = el.querySelector("#cn-ticket"),
-          campoR = el.querySelector("#cn-recibo"),
-          t = U.aEntero(campoT.value),
-          r = U.aEntero(campoR.value);
+        var fieldT = el.querySelector("#cn-ticket"),
+          fieldR = el.querySelector("#cn-recibo"),
+          t = U.aEntero(fieldT.value),
+          r = U.aEntero(fieldR.value);
         if (!t || t < 1 || t > 9999999) {
-          LP.comun.marcarError(campoT, LP.t("cfg.1l"));
+          LP.comun.marcarError(fieldT, LP.t("cfg.1l"));
           return;
         }
         if (t <= ut) {
           LP.comun.marcarError(
-            campoT,
+            fieldT,
             LP.t("cfg.1m") + " " + t + LP.t("cfg.1n") + ut + LP.t("cfg.1o") + " " + (ut + 1) + " " + LP.t("cfg.1p")
           );
           return;
         }
         if (!r || r < 1 || r > 99999) {
-          LP.comun.marcarError(campoR, LP.t("cfg.1q"));
+          LP.comun.marcarError(fieldR, LP.t("cfg.1q"));
           return;
         }
         if (r <= ur) {
-          LP.comun.marcarError(campoR, LP.t("cfg.1r") + " " + r + LP.t("cfg.1s") + " " + ur + ".");
+          LP.comun.marcarError(fieldR, LP.t("cfg.1r") + " " + r + LP.t("cfg.1s") + " " + ur + ".");
           return;
         }
         if (LP.syncEntidad && LP.syncEntidad.activo()) {
           LP.syncEntidad.contadoresIniciar(t, r).then(
             function () {
               ui.toast(LP.t("cfg.1t"));
-              SECCIONES_FN.numeracion(el, D.config());
+              SECTION_FNS.numeracion(el, D.config());
             },
             function (e) {
               ui.avisoServidor(e);
@@ -858,7 +858,7 @@
         var c = D.config();
         c.numeracion.proximoTicket = t;
         c.numeracion.proximoRecibo = r;
-        guardarCfg(c, LP.t("cfg.1t"));
+        saveCfg(c, LP.t("cfg.1t"));
       };
     },
 
@@ -866,7 +866,7 @@
     impuestos: function (el, cfg) {
       var t = cfg.impuestos;
       el.innerHTML =
-        cab(LP.t("pers.k"), LP.t("cfg.1u")) +
+        header(LP.t("pers.k"), LP.t("cfg.1u")) +
         '<div class="rejilla r2"><div class="pila"><label class="casilla"><input type="checkbox" id="cx-iva"' +
         (t.ivaActivo ? " checked" : "") +
         "> " +
@@ -904,7 +904,7 @@
           sodaActivo: el.querySelector("#cx-soda").checked,
           sodaNombre: el.querySelector("#cx-sodan").value.trim(),
         };
-        guardarCfg(c, LP.t("cfg.24"));
+        saveCfg(c, LP.t("cfg.24"));
       };
     },
 
@@ -912,7 +912,7 @@
     inventario: function (el, cfg) {
       var on = cfg.controlarInventario !== false;
       el.innerHTML =
-        cab(LP.t("sy.12"), LP.t("cfg.25")) +
+        header(LP.t("sy.12"), LP.t("cfg.25")) +
         '<label class="casilla"><input type="checkbox" id="cinv-on"' +
         (on ? " checked" : "") +
         "> " +
@@ -927,14 +927,14 @@
       el.querySelector("[data-g]").onclick = function () {
         var c = D.config();
         c.controlarInventario = el.querySelector("#cinv-on").checked;
-        guardarCfg(c, c.controlarInventario ? LP.t("cfg.28") : LP.t("cfg.29"));
+        saveCfg(c, c.controlarInventario ? LP.t("cfg.28") : LP.t("cfg.29"));
       };
     },
 
     /* ---------------- Vendedores ---------------- */
     vendedores: function (el, cfg) {
       el.innerHTML =
-        cab(LP.t("pers.b"), LP.t("cfg.2a")) +
+        header(LP.t("pers.b"), LP.t("cfg.2a")) +
         '<div class="lista-filas">' +
         cfg.vendedores
           .map(function (v, i) {
@@ -962,7 +962,7 @@
         '"><button type="button" class="btn btn-primario" data-agregar>' +
         LP.t("com.1r") +
         "</button></div>";
-      var raiz = el.closest(".contenido") || document;
+      var root = el.closest(".contenido") || document;
       el.querySelector("[data-agregar]").onclick = function () {
         var n = el.querySelector("#cv-nuevo").value.trim(),
           c = D.config();
@@ -972,13 +972,13 @@
           return;
         }
         c.vendedores.push(n);
-        guardarCfg(c, LP.t("cfg.2e"));
-        pintarSeccion(raiz, "vendedores");
+        saveCfg(c, LP.t("cfg.2e"));
+        paintSection(root, "vendedores");
       };
       ui.al(el, "click", "[data-actual]", function (b) {
         var c = D.config();
         c.vendedorActual = c.vendedores[+b.getAttribute("data-actual")];
-        guardarCfg(c, LP.t("cfg.2f") + " " + c.vendedorActual);
+        saveCfg(c, LP.t("cfg.2f") + " " + c.vendedorActual);
         ui.refrescar();
       });
       ui.al(el, "click", "[data-quitar]", function (b) {
@@ -993,11 +993,11 @@
           titulo: LP.t("cfg.2j"),
           textoSi: LP.t("asis.l"),
           peligro: true,
-        }).then(function (si) {
-          if (!si) return;
+        }).then(function (yes) {
+          if (!yes) return;
           c.vendedores.splice(i, 1);
           if (c.vendedorActual === n) c.vendedorActual = c.vendedores[0];
-          guardarCfg(c, LP.t("cfg.2k"));
+          saveCfg(c, LP.t("cfg.2k"));
           ui.refrescar();
         });
       });
@@ -1008,14 +1008,14 @@
        zones (empty at first; the field suggests examples in light grey). Each zone picks which of the company's days it goes
        out. (Replaces two mixed-up versions: the one on screen had Monday to Friday hard-coded.) */
     zonas: function (el, cfg) {
-      var TODOS = [1, 2, 3, 4, 5, 6, 7],
+      var ALL = [1, 2, 3, 4, 5, 6, 7],
         general = U.normalizarDiasReparto(cfg.diasReparto),
-        zonas = cfg.zonas || [];
-      function oculta(d) {
+        zones = cfg.zonas || [];
+      function hidden(d) {
         return general.indexOf(d) < 0 ? ' hidden style="display:none"' : "";
       }
       el.innerHTML =
-        cab(LP.t("cfg.2l"), LP.t("cfg.2m")) +
+        header(LP.t("cfg.2l"), LP.t("cfg.2m")) +
         "<h4>" +
         esc(LP.t("cfg.2n")) +
         '</h4><p class="sub mt-s">' +
@@ -1024,7 +1024,7 @@
         '<div class="dias-semana mt-s" id="cz-general" role="group" aria-label="' +
         esc(LP.t("cfg.2n")) +
         '">' +
-        TODOS.map(function (d) {
+        ALL.map(function (d) {
           return (
             '<label class="dia-chip"><input type="checkbox" data-g-dia="' +
             d +
@@ -1046,33 +1046,33 @@
         '</h4><p class="sub mt-s">' +
         esc(LP.t("cfg.2u")) +
         "</p>" +
-        (zonas.length
+        (zones.length
           ? '<div class="tabla-env mt-s"><table class="tabla tabla-zonas"><thead><tr><th>' +
             LP.t("imp.y") +
             "</th>" +
-            TODOS.map(function (d) {
-              return '<th class="centro" data-col="' + d + '"' + oculta(d) + ">" + U.nombreDiaCorto(d) + "</th>";
+            ALL.map(function (d) {
+              return '<th class="centro" data-col="' + d + '"' + hidden(d) + ">" + U.nombreDiaCorto(d) + "</th>";
             }).join("") +
             "<th></th></tr></thead><tbody>" +
-            zonas
+            zones
               .map(function (z, i) {
-                var dias = cfg.diasPorZona[z] || [];
+                var days = cfg.diasPorZona[z] || [];
                 return (
                   '<tr><td class="negrita">' +
                   esc(z) +
                   "</td>" +
-                  TODOS.map(function (d) {
+                  ALL.map(function (d) {
                     return (
                       '<td class="centro" data-col="' +
                       d +
                       '"' +
-                      oculta(d) +
+                      hidden(d) +
                       '><label class="casilla-celda"><input type="checkbox" data-z="' +
                       i +
                       '" data-d="' +
                       d +
                       '"' +
-                      (dias.indexOf(d) >= 0 ? " checked" : "") +
+                      (days.indexOf(d) >= 0 ? " checked" : "") +
                       ' aria-label="' +
                       esc(z) +
                       " " +
@@ -1104,7 +1104,7 @@
         '<div class="fila mt" style="justify-content:flex-end"><button type="button" class="btn btn-primario" data-g>' +
         LP.t("cfg.2r") +
         "</button></div>";
-      var raiz = el.closest(".contenido") || document;
+      var root = el.closest(".contenido") || document;
       // Turning a company day on or off shows or hides its column in the zones table.
       ui.al(el, "change", "[data-g-dia]", function (x) {
         var d = x.getAttribute("data-g-dia"),
@@ -1119,7 +1119,7 @@
           }
         });
       });
-      function leerDias() {
+      function readDays() {
         var dg = [];
         el.querySelectorAll("[data-g-dia]").forEach(function (x) {
           if (x.checked) dg.push(+x.getAttribute("data-g-dia"));
@@ -1128,28 +1128,28 @@
       }
       el.querySelector("[data-g]").onclick = function () {
         var c = D.config(),
-          nuevo = {},
-          dg = leerDias();
+          newOne = {},
+          dg = readDays();
         if (!dg.length) {
           ui.toast(LP.t("cfg.2s"), { tipo: "aviso" });
           return;
         }
         c.diasReparto = dg;
         (c.zonas || []).forEach(function (z, i) {
-          nuevo[z] = [];
+          newOne[z] = [];
           el.querySelectorAll('[data-z="' + i + '"]').forEach(function (x) {
             var d = +x.getAttribute("data-d");
-            if (x.checked && dg.indexOf(d) >= 0) nuevo[z].push(d);
+            if (x.checked && dg.indexOf(d) >= 0) newOne[z].push(d);
           });
         });
-        c.diasPorZona = nuevo;
-        guardarCfg(c, LP.t("cfg.2t"));
-        pintarSeccion(raiz, "zonas");
+        c.diasPorZona = newOne;
+        saveCfg(c, LP.t("cfg.2t"));
+        paintSection(root, "zonas");
       };
-      function agregar() {
+      function add() {
         var n = el.querySelector("#cz-nueva").value.trim(),
           c = D.config(),
-          dg = leerDias();
+          dg = readDays();
         if (!n) {
           el.querySelector("#cz-nueva").focus();
           return;
@@ -1161,22 +1161,22 @@
         c.zonas = (c.zonas || []).concat([n]);
         if (dg.length) c.diasReparto = dg; // the days switched on above are saved too (the card is re-rendered)
         c.diasPorZona[n] = U.normalizarDiasReparto(c.diasReparto); // a new zone goes out on every company delivery day
-        guardarCfg(c, LP.t("cfg.2v"));
-        pintarSeccion(raiz, "zonas");
-        var campo = el.querySelector("#cz-nueva");
-        if (campo) campo.focus();
+        saveCfg(c, LP.t("cfg.2v"));
+        paintSection(root, "zonas");
+        var field = el.querySelector("#cz-nueva");
+        if (field) field.focus();
       }
-      el.querySelector("[data-agregar]").onclick = agregar;
+      el.querySelector("[data-agregar]").onclick = add;
       el.querySelector("#cz-nueva").addEventListener("keydown", function (ev) {
         if (ev.key === "Enter") {
           ev.preventDefault();
-          agregar();
+          add();
         }
       });
       ui.al(el, "click", "[data-quitar]", function (b) {
         var c = D.config(),
           z = c.zonas[+b.getAttribute("data-quitar")];
-        var usan = D.clientes().filter(function (x) {
+        var use = D.clientes().filter(function (x) {
           return x.zona === z;
         }).length;
         ui.confirmar(
@@ -1184,16 +1184,16 @@
             " " +
             z +
             "." +
-            (usan ? " " + U.plural(usan, LP.t("cfg.2x"), LP.t("cfg.2y")) + " " + LP.t("cfg.2z") : ""),
+            (use ? " " + U.plural(use, LP.t("cfg.2x"), LP.t("cfg.2y")) + " " + LP.t("cfg.2z") : ""),
           { titulo: LP.t("cfg.30"), textoSi: LP.t("asis.l"), peligro: true }
-        ).then(function (si) {
-          if (si) {
+        ).then(function (yes) {
+          if (yes) {
             c.zonas = c.zonas.filter(function (x) {
               return x !== z;
             });
             delete c.diasPorZona[z];
-            guardarCfg(c, LP.t("cfg.31"));
-            pintarSeccion(raiz, "zonas");
+            saveCfg(c, LP.t("cfg.31"));
+            paintSection(root, "zonas");
           }
         });
       });
@@ -1203,31 +1203,31 @@
     camiones: function (el, cfg) {
       var rt = !!(LP.syncEntidad && LP.syncEntidad.activo()); // modo Routero: el camión tiene chofer y se guarda en el servidor
       var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-      function opcionesChofer(lista, actual) {
-        var hay = lista.some(function (x) {
-          return x.usuario_id === actual;
+      function driverOptions(list, current) {
+        var has = list.some(function (x) {
+          return x.usuario_id === current;
         });
         return (
           '<option value="">' +
           LP.t("cfg.32") +
           "</option>" +
-          lista
+          list
             .map(function (x) {
               return (
                 '<option value="' +
                 esc(x.usuario_id) +
                 '"' +
-                (x.usuario_id === actual ? " selected" : "") +
+                (x.usuario_id === current ? " selected" : "") +
                 ">" +
                 esc(x.correo || x.usuario_id) +
                 "</option>"
               );
             })
             .join("") +
-          (actual && !hay ? '<option value="' + esc(actual) + '" selected>' + LP.t("cfg.5o") + "</option>" : "")
+          (current && !has ? '<option value="' + esc(current) + '" selected>' + LP.t("cfg.5o") + "</option>" : "")
         );
       }
-      var opcionAsignacion =
+      var assignmentOption =
         rt && LP.permisos.puede("config:camiones")
           ? '<div class="campo mb"><label for="cc-asig">' +
             LP.t("cfg.33") +
@@ -1251,20 +1251,20 @@
             "</select></div>"
           : "";
       el.innerHTML =
-        cab(LP.t("pers.3"), rt ? LP.t("cfg.36") : LP.t("cfg.37")) +
-        opcionAsignacion +
+        header(LP.t("pers.3"), rt ? LP.t("cfg.36") : LP.t("cfg.37")) +
+        assignmentOption +
         '<div class="pila" id="cc-lista">' +
         (cfg.camiones || [])
           .map(function (c, i) {
-            var chofer = "";
+            var driver = "";
             if (rt)
-              chofer = UUID.test(c.id)
+              driver = UUID.test(c.id)
                 ? '<select class="entrada" data-ch="' +
                   i +
                   '" aria-label="' +
                   esc(LP.t("cfg.chof", { x: c.nombre })) +
                   '" style="min-width:180px">' +
-                  opcionesChofer([], c.choferId || "") +
+                  driverOptions([], c.choferId || "") +
                   "</select>"
                 : '<button type="button" class="btn btn-chico" data-activar="' +
                   i +
@@ -1289,7 +1289,7 @@
               '"><span class="sub">' +
               LP.t("pl.cajas") +
               "</span>" +
-              chofer +
+              driver +
               LP.bases.selectoresCamion(cfg, c, i) +
               '<button type="button" class="btn-icono peligro" data-quitar="' +
               i +
@@ -1308,21 +1308,21 @@
         '</button><button type="button" class="btn btn-primario" data-g>' +
         LP.t("cfg.3a") +
         "</button></div>";
-      var raiz = el.closest(".contenido") || document;
+      var root = el.closest(".contenido") || document;
       // la lista de choferes viene de Routero (dueño y despacho); sin conexión se usa la última que se conoció
       if (rt)
-        LP.syncEntidad.choferes().then(function (lista) {
+        LP.syncEntidad.choferes().then(function (list) {
           (cfg.camiones || []).forEach(function (c, i) {
             var sel = el.querySelector('[data-ch="' + i + '"]');
-            if (sel) sel.innerHTML = opcionesChofer(lista, sel.value || c.choferId || "");
+            if (sel) sel.innerHTML = driverOptions(list, sel.value || c.choferId || "");
           });
-          if (!lista.length) {
+          if (!list.length) {
             var cl = el.querySelector("#cc-lista");
             if (cl && cfg.camiones && cfg.camiones.length)
               cl.insertAdjacentHTML("afterend", '<p class="sub mt">' + LP.t("cfg.3b") + "</p>");
           }
         });
-      function leer() {
+      function read() {
         var c = D.config();
         var ok = true;
         c.camiones.forEach(function (cam, i) {
@@ -1344,36 +1344,36 @@
           ui.toast(LP.t("cfg.3c"), { tipo: "aviso" });
           return null;
         }
-        var asig = el.querySelector("#cc-asig");
-        if (asig) c.asignacionChofer = asig.value;
+        var assign = el.querySelector("#cc-asig");
+        if (assign) c.asignacionChofer = assign.value;
         return c;
       }
       el.querySelector("[data-g]").onclick = function () {
-        var c = leer();
-        if (c) guardarCfg(c, LP.t("cfg.3d"));
+        var c = read();
+        if (c) saveCfg(c, LP.t("cfg.3d"));
       };
       el.querySelector("[data-agregar]").onclick = function () {
-        var c = leer() || D.config();
+        var c = read() || D.config();
         c.camiones.push({
           id: D.nuevoId("CAM-"),
           nombre: LP.t("sy.o") + " " + (c.camiones.length + 1),
           capacidad: 450,
         });
-        guardarCfg(c, LP.t("cfg.3e"));
-        pintarSeccion(raiz, "camiones");
+        saveCfg(c, LP.t("cfg.3e"));
+        paintSection(root, "camiones");
       };
       ui.al(el, "click", "[data-activar]", function (b) {
-        var c = leer();
+        var c = read();
         if (!c) return;
         var cam = c.camiones[+b.getAttribute("data-activar")];
         D.renombrarCamion(cam.id, D.nuevoId("CAM-"));
         ui.toast(LP.t("cfg.3f"));
-        pintarSeccion(raiz, "camiones");
+        paintSection(root, "camiones");
       });
       ui.al(el, "click", "[data-quitar]", function (b) {
         var c = D.config(),
           cam = c.camiones[+b.getAttribute("data-quitar")];
-        var pend = D.ventas().filter(function (v) {
+        var pending = D.ventas().filter(function (v) {
           return (
             v.entrega && v.entrega.camionId === cam.id && v.estado !== "anulada" && v.entrega.estado !== "entregado"
           );
@@ -1383,12 +1383,12 @@
             " " +
             cam.nombre +
             "." +
-            (pend
-              ? " " + LP.t("cli.1x") + " " + U.plural(pend, LP.t("cfg.3h"), LP.t("cfg.3i")) + " " + LP.t("cfg.3j")
+            (pending
+              ? " " + LP.t("cli.1x") + " " + U.plural(pending, LP.t("cfg.3h"), LP.t("cfg.3i")) + " " + LP.t("cfg.3j")
               : ""),
           { titulo: LP.t("cfg.3k"), textoSi: LP.t("asis.l"), peligro: true }
-        ).then(function (si) {
-          if (!si) return;
+        ).then(function (yes) {
+          if (!yes) return;
           D.ventas().forEach(function (v) {
             if (v.entrega && v.entrega.camionId === cam.id && v.entrega.estado !== "entregado")
               D.actualizarEntrega(v.id, { camionId: "" });
@@ -1396,8 +1396,8 @@
           c.camiones = c.camiones.filter(function (x) {
             return x.id !== cam.id;
           });
-          guardarCfg(c, LP.t("cfg.3l"));
-          pintarSeccion(raiz, "camiones");
+          saveCfg(c, LP.t("cfg.3l"));
+          paintSection(root, "camiones");
         });
       });
     },
@@ -1407,14 +1407,14 @@
       LP.bases.pintar(el, function () {
         var r = el.closest(".contenido") || document,
           c = r.querySelector("#sec-camiones");
-        if (c) pintarSeccion(r, "camiones");
+        if (c) paintSection(r, "camiones");
       });
     },
 
     /* ---------------- Precio y pedido mínimo ---------------- */
     precio: function (el, cfg) {
       el.innerHTML =
-        cab(LP.t("cfg.3m"), LP.t("cfg.3n") + " " + voc("unidad") + ".") +
+        header(LP.t("cfg.3m"), LP.t("cfg.3n") + " " + voc("unidad") + ".") +
         '<div class="rejilla r2">' +
         inp("cp-margen", LP.t("cfg.3o") + " " + voc("unidad") + " ($)", U.centavosATexto(cfg.margenPorCaja), {
           modo: "decimal",
@@ -1434,8 +1434,8 @@
       ui.ayudaEn(el.querySelector("#cp-margen").labels[0], "margen"); // "?" button built with DOM calls
       el.querySelector("[data-g]").onclick = function () {
         var m = U.aCentavos(el.querySelector("#cp-margen").value),
-          campoMin = el.querySelector("#cp-min"),
-          n = campoMin ? U.aEntero(campoMin.value) : cfg.pedidoMinimoCajas;
+          minField = el.querySelector("#cp-min"),
+          n = minField ? U.aEntero(minField.value) : cfg.pedidoMinimoCajas;
         if (m === null || m < 0) {
           ui.toast(LP.t("cfg.3r"), { tipo: "aviso" });
           return;
@@ -1447,14 +1447,14 @@
         var c = D.config();
         c.margenPorCaja = m;
         c.pedidoMinimoCajas = n;
-        guardarCfg(c);
+        saveCfg(c);
       };
     },
 
     /* ---------------- Respaldo ---------------- */
     respaldo: function (el) {
       el.innerHTML =
-        cab(LP.t("cfg.6"), LP.t("cfg.datos.sub")) +
+        header(LP.t("cfg.6"), LP.t("cfg.datos.sub")) +
         '<div class="aviso-caja info mb">' +
         esc(LP.t("cfg.datos.aviso")) +
         "</div>" +
@@ -1504,13 +1504,13 @@
             "</a></div>"
           : "");
       ui.al(el, "click", "[data-a]", function () {
-        var nombre = U.slug(LP.marca.nombreCorto(D.config())) + "-respaldo-" + U.hoy() + ".json";
-        if (U.descargar(nombre, JSON.stringify(D.exportarTodo(), null, 1), "application/json")) {
-          ui.toast(LP.t("cfg.42") + " " + nombre);
+        var name = U.slug(LP.marca.nombreCorto(D.config())) + "-respaldo-" + U.hoy() + ".json";
+        if (U.descargar(name, JSON.stringify(D.exportarTodo(), null, 1), "application/json")) {
+          ui.toast(LP.t("cfg.42") + " " + name);
         } else ui.toast(LP.t("cfg.43"), { tipo: "peligro", titulo: LP.t("cfg.6") });
       });
       ui.al(el, "click", "[data-csv]", function (b) {
-        exportarCSV(b.getAttribute("data-csv"));
+        exportCSV(b.getAttribute("data-csv"));
       });
       el.querySelector("#cr-archivo").addEventListener("change", function (ev) {
         var f = ev.target.files && ev.target.files[0];
@@ -1563,15 +1563,15 @@
                 texto: LP.t("cfg.45"),
                 clase: "btn-primario",
                 accion: function (m) {
-                  var modo = m.querySelector('input[name="modo-imp"]:checked').value;
-                  ui.confirmar(modo === "reemplazar" ? LP.t("cfg.4a") : LP.t("cfg.4b"), {
+                  var mode = m.querySelector('input[name="modo-imp"]:checked').value;
+                  ui.confirmar(mode === "reemplazar" ? LP.t("cfg.4a") : LP.t("cfg.4b"), {
                     titulo: LP.t("cfg.4c"),
-                    textoSi: modo === "reemplazar" ? LP.t("cfg.4d") : LP.t("cfg.4e"),
-                    peligro: modo === "reemplazar",
-                  }).then(function (si) {
-                    if (!si) return;
+                    textoSi: mode === "reemplazar" ? LP.t("cfg.4d") : LP.t("cfg.4e"),
+                    peligro: mode === "reemplazar",
+                  }).then(function (yes) {
+                    if (!yes) return;
                     try {
-                      var r = D.importarTodo(o, modo);
+                      var r = D.importarTodo(o, mode);
                       ui.toast(
                         LP.t("cfg.4f") +
                           " " +
@@ -1599,17 +1599,17 @@
 
     /* ---------------- Demostración ---------------- */
     demo: function (el) {
-      var hay = D.hayDemo(),
+      var has = D.hayDemo(),
         routero = !!(D.empresaEspacio && D.empresaEspacio());
       el.innerHTML =
-        cab(LP.t("com.1v"), routero ? LP.t("cfg.4g") : LP.t("cfg.4h")) +
+        header(LP.t("com.1v"), routero ? LP.t("cfg.4g") : LP.t("cfg.4h")) +
         '<div class="grupo-botones"><button type="button" class="btn" data-a="cargar"' +
-        (hay ? " disabled" : "") +
+        (has ? " disabled" : "") +
         ">" +
         LP.t("com.1s") +
         "</button>" +
         '<button type="button" class="btn btn-peligro-borde" data-a="borrar"' +
-        (hay ? "" : " disabled") +
+        (has ? "" : " disabled") +
         ">" +
         LP.t("com.1o") +
         "</button></div>";
@@ -1622,7 +1622,7 @@
     idioma: function (el) {
       var cur = LP.i18n.idioma();
       el.innerHTML =
-        cab(LP.t("idioma.rot"), LP.t("idioma.ayuda")) +
+        header(LP.t("idioma.rot"), LP.t("idioma.ayuda")) +
         '<div class="campo" style="max-width:320px"><label for="ci-idioma">' +
         esc(LP.t("idioma.rot")) +
         '</label><select id="ci-idioma" class="entrada">' +
@@ -1653,50 +1653,50 @@
        Public product information (not the company's). Links open in a new tab, in the app's language. */
     web: function (el) {
       var base = WEB_ROUTERO + (LP.i18n.idioma() === "es" ? "/es/" : "/");
-      function enlace(ruta, icono, titulo, sub) {
+      function link(route, icon, title, sub) {
         return (
           '<a class="web-enlace" href="' +
-          esc(base + ruta) +
+          esc(base + route) +
           '" target="_blank" rel="noopener">' +
           '<span class="web-enlace-ico">' +
-          ico(ICONOS[icono]) +
+          ico(ICONS[icon]) +
           '</span><span class="web-enlace-txt"><b>' +
-          esc(titulo) +
+          esc(title) +
           "</b>" +
           (sub ? '<span class="sub">' + esc(sub) + "</span>" : "") +
           '<span class="a11y-solo-lector"> (' +
           esc(LP.t("cfg.web.nueva")) +
           ")</span></span>" +
-          ico(ICONOS.web) +
+          ico(ICONS.web) +
           "</a>"
         );
       }
       el.innerHTML =
-        cab(LP.t("cfg.web.tit"), LP.t("cfg.web.sub")) +
+        header(LP.t("cfg.web.tit"), LP.t("cfg.web.sub")) +
         '<div class="web-rejilla">' +
-        enlace("pricing/", "plan", LP.t("cfg.web.planes"), LP.t("cfg.web.planes.s")) +
-        enlace("faq/", "faq", LP.t("cfg.web.faq"), LP.t("cfg.web.faq.s")) +
-        enlace("contact/", "contacto", LP.t("cfg.web.contacto"), LP.t("cfg.web.contacto.s")) +
+        link("pricing/", "plan", LP.t("cfg.web.planes"), LP.t("cfg.web.planes.s")) +
+        link("faq/", "faq", LP.t("cfg.web.faq"), LP.t("cfg.web.faq.s")) +
+        link("contact/", "contacto", LP.t("cfg.web.contacto"), LP.t("cfg.web.contacto.s")) +
         "</div>" +
         '<h4 class="mt">' +
         esc(LP.t("cfg.web.legal")) +
         '</h4><div class="web-rejilla web-legal mt-s">' +
-        enlace("legal/terms/", "legal", LP.t("cfg.web.terminos")) +
-        enlace("legal/privacy/", "legal", LP.t("cfg.web.privacidad")) +
-        enlace("legal/refunds/", "legal", LP.t("cfg.web.reembolsos")) +
-        enlace("legal/cookies/", "legal", LP.t("cfg.web.cookies")) +
+        link("legal/terms/", "legal", LP.t("cfg.web.terminos")) +
+        link("legal/privacy/", "legal", LP.t("cfg.web.privacidad")) +
+        link("legal/refunds/", "legal", LP.t("cfg.web.reembolsos")) +
+        link("legal/cookies/", "legal", LP.t("cfg.web.cookies")) +
         "</div>" +
         '<div class="grupo-botones mt" style="justify-content:space-between;align-items:center"><span class="sub web-correo">' +
         esc(LP.t("cfg.web.correo")) +
         ' <a href="mailto:' +
-        CORREO_SOPORTE +
+        SUPPORT_EMAIL +
         '">' +
-        CORREO_SOPORTE +
+        SUPPORT_EMAIL +
         "</a></span>" +
         '<a class="btn btn-primario" href="' +
         esc(base) +
         '" target="_blank" rel="noopener">' +
-        ico(ICONOS.web) +
+        ico(ICONS.web) +
         " " +
         esc(LP.t("cfg.web.abrir")) +
         "</a></div>";
@@ -1705,7 +1705,7 @@
     /* ---------------- Acerca de ---------------- */
     acerca: function (el, cfg2) {
       el.innerHTML =
-        cab(LP.t("cfg.7"), LP.t("cfg.gr.ayuda.s")) +
+        header(LP.t("cfg.7"), LP.t("cfg.gr.ayuda.s")) +
         '<dl class="ficha-datos"><dt>' +
         LP.t("cfg.4u") +
         "</dt><dd>Routero</dd><dt>" +
@@ -1746,19 +1746,19 @@
     ["impuestos", "cfgImpuestos"],
     ["respaldo", "cfgDatos"],
   ].forEach(function (par) {
-    var dibujar = SECCIONES_FN[par[0]];
-    SECCIONES_FN[par[0]] = function (el, cfg) {
-      dibujar(el, cfg);
-      var titulo = el.querySelector(".tarjeta-cab h3");
-      if (titulo) ui.ayudaEn(titulo, par[1]);
+    var draw = SECTION_FNS[par[0]];
+    SECTION_FNS[par[0]] = function (el, cfg) {
+      draw(el, cfg);
+      var title = el.querySelector(".tarjeta-cab h3");
+      if (title) ui.ayudaEn(title, par[1]);
     };
   });
 
   /* ---------------- Exportar CSV ---------------- */
-  function exportarCSV(tipo) {
-    var filas;
-    if (tipo === "clientes") {
-      filas = [
+  function exportCSV(type) {
+    var rows;
+    if (type === "clientes") {
+      rows = [
         [
           "ID",
           LP.t("cli.g"),
@@ -1815,8 +1815,8 @@
           ].concat(LP.campos.celdas("clientes", c.campos));
         })
       );
-    } else if (tipo === "productos") {
-      filas = [
+    } else if (type === "productos") {
+      rows = [
         [
           LP.t("com.l"),
           LP.t("pers.c"),
@@ -1837,7 +1837,7 @@
       ];
       D.productos().forEach(function (p) {
         p.variantes.forEach(function (v) {
-          filas.push(
+          rows.push(
             [
               p.categoria,
               p.nombre,
@@ -1858,8 +1858,8 @@
           );
         });
       });
-    } else if (tipo === "ventas") {
-      filas = [
+    } else if (type === "ventas") {
+      rows = [
         [
           LP.t("ven.7"),
           LP.t("imp.w"),
@@ -1911,7 +1911,7 @@
         })
       );
     } else {
-      filas = [
+      rows = [
         [
           LP.t("pag.14"),
           LP.t("pos.q"),
@@ -1946,16 +1946,16 @@
       );
     }
     U.descargar(
-      U.slug(LP.marca.nombreCorto(D.config())) + "-" + tipo + "-" + U.hoy() + ".csv",
-      U.escribirCSV(filas),
+      U.slug(LP.marca.nombreCorto(D.config())) + "-" + type + "-" + U.hoy() + ".csv",
+      U.escribirCSV(rows),
       "text/csv;charset=utf-8"
     );
-    ui.toast(LP.t("cfg.5a") + " " + tipo + " " + LP.t("fx.filas", { n: filas.length - 1 }));
+    ui.toast(LP.t("cfg.5a") + " " + type + " " + LP.t("fx.filas", { n: rows.length - 1 }));
   }
 
   /* ---------------- Guía Star PassPRNT ---------------- */
-  function guiaPassPRNT() {
-    var pasos = [
+  function passPRNTGuide() {
+    var steps = [
       [LP.t("cfg.5b"), LP.t("cfg.5c")],
       [LP.t("cfg.5d"), LP.t("cfg.5e")],
       [LP.t("cfg.5f"), LP.t("cfg.5g")],
@@ -1968,7 +1968,7 @@
       tam: "grande",
       html:
         '<ol style="padding-left:20px;margin:0">' +
-        pasos
+        steps
           .map(function (p) {
             return (
               '<li style="margin-bottom:14px"><b>' +

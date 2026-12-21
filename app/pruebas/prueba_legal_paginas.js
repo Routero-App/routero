@@ -21,19 +21,19 @@ var fs = require("fs"),
   path = require("path"),
   vm = require("vm"),
   crypto = require("crypto");
-var RAIZ = path.join(__dirname, "..");
+var ROOT = path.join(__dirname, "..");
 var generador = require("../herramientas/generar-legales.js");
 
 var ok = 0,
-  mal = 0;
-function prueba(nombre, f) {
+  bad = 0;
+function prueba(name, f) {
   try {
     f();
     ok++;
-    console.log("✓ " + nombre);
+    console.log("✓ " + name);
   } catch (e) {
-    mal++;
-    console.log("✗ " + nombre + " → " + e.message);
+    bad++;
+    console.log("✗ " + name + " → " + e.message);
   }
 }
 function igual(a, b, m) {
@@ -43,15 +43,15 @@ function igual(a, b, m) {
 function cierto(c, m) {
   if (!c) throw new Error(m || "condición falsa");
 }
-function leer(rel) {
-  return fs.readFileSync(path.join(RAIZ, rel), "utf8");
+function read(rel) {
+  return fs.readFileSync(path.join(ROOT, rel), "utf8");
 }
-function sha256(texto) {
-  return crypto.createHash("sha256").update(texto, "utf8").digest("hex");
+function sha256(text) {
+  return crypto.createHash("sha256").update(text, "utf8").digest("hex");
 }
 
 /* Copias A PROPÓSITO de lo que hoy se publica: cambiar el orden, un título o el comienzo de la página es una decisión. */
-var TIPOS = ["terminos", "privacidad", "cookies", "reembolsos"];
+var TYPES = ["terminos", "privacidad", "cookies", "reembolsos"];
 var TITULOS = {
   terminos: "Términos / Terms",
   privacidad: "Privacidad / Privacy",
@@ -62,21 +62,21 @@ var COMIENZO_HTML =
   '<!doctype html>\n<html lang="es"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>';
 var NOINDEX = '<meta name="robots" content="noindex"/>';
 var ENLACES = ["../index.html"].concat(
-  TIPOS.map(function (t) {
+  TYPES.map(function (t) {
     return t + ".html";
   })
 );
 
-var fuente = generador.cargarFuente(); // src/legal compilado: lo mismo que usa el build
+var font = generador.cargarFuente(); // src/legal compilado: lo mismo que usa el build
 var calculado = generador.calcular();
-var config = JSON.parse(leer("legal/config.json"));
+var config = JSON.parse(read("legal/config.json"));
 var LEGALES = (function () {
   var ctx = { window: {} };
-  vm.runInNewContext(leer("public/js/09-legal-documentos.js"), ctx);
+  vm.runInNewContext(read("public/js/09-legal-documentos.js"), ctx);
   return ctx.window.LP.LEGALES;
 })();
 
-var PAGINAS = TIPOS.concat(["eliminar-cuenta"]).map(function (t) {
+var PAGINAS = TYPES.concat(["eliminar-cuenta"]).map(function (t) {
   return "public/legal/" + t + ".html";
 });
 function generada(t) {
@@ -84,11 +84,11 @@ function generada(t) {
 }
 
 prueba("lo que calcula el generador coincide con los archivos del repositorio", function () {
-  var rutas = Object.keys(calculado.archivos);
-  igual(rutas, PAGINAS.concat(["public/js/09-legal-documentos.js", "legal/manifest.json"]), "archivos generados:");
+  var routes = Object.keys(calculado.archivos);
+  igual(routes, PAGINAS.concat(["public/js/09-legal-documentos.js", "legal/manifest.json"]), "archivos generados:");
   ["public/js/09-legal-documentos.js", "legal/manifest.json"].forEach(function (rel) {
     cierto(
-      calculado.archivos[rel] === leer(rel),
+      calculado.archivos[rel] === read(rel),
       rel + " no coincide con lo generado: corra `node herramientas/generar-legales.js` y no lo edite a mano"
     );
   });
@@ -96,7 +96,7 @@ prueba("lo que calcula el generador coincide con los archivos del repositorio", 
 
 prueba("las páginas .html no están en git: se generan desde TypeScript", function () {
   var git = require("child_process").spawnSync("git", ["ls-files", "--", "public/legal"], {
-    cwd: RAIZ,
+    cwd: ROOT,
     encoding: "utf8",
   });
   cierto(git.status === 0, "git ls-files falló: " + git.stderr);
@@ -107,11 +107,11 @@ prueba("las páginas .html no están en git: se generan desde TypeScript", funct
     [],
     "páginas .html en git:"
   );
-  var ignorado = require("child_process").spawnSync("git", ["check-ignore"].concat(PAGINAS), {
-    cwd: RAIZ,
+  var ignored = require("child_process").spawnSync("git", ["check-ignore"].concat(PAGINAS), {
+    cwd: ROOT,
     encoding: "utf8",
   });
-  igual(ignorado.stdout.split("\n").filter(Boolean), PAGINAS, "public/legal/*.html debe estar en app/.gitignore:");
+  igual(ignored.stdout.split("\n").filter(Boolean), PAGINAS, "public/legal/*.html debe estar en app/.gitignore:");
 });
 
 prueba("la página de borrado de cuenta conserva lo que usa eliminar-cuenta.js", function () {
@@ -140,8 +140,8 @@ function escapar(t) {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#x27;");
 }
-function lineaAHtml(linea) {
-  return linea
+function lineaAHtml(line) {
+  return line
     .map(function (s) {
       var t = escapar(s.texto);
       return s.formato === "negrita"
@@ -152,8 +152,8 @@ function lineaAHtml(linea) {
     })
     .join("");
 }
-function bloquesAHtml(bloques) {
-  return bloques
+function bloquesAHtml(blocks) {
+  return blocks
     .map(function (b) {
       if (b.tipo === "titulo") return "<h" + b.nivel + ">" + lineaAHtml(b.linea) + "</h" + b.nivel + ">";
       if (b.tipo === "lista")
@@ -172,9 +172,9 @@ function bloquesAHtml(bloques) {
 }
 
 prueba("la fuente tipada expone los cuatro documentos en el orden publicado", function () {
-  igual(Array.from(fuente.TIPOS), TIPOS, "TIPOS:");
-  igual(fuente.NOMBRES, TITULOS, "NOMBRES:");
-  igual(Object.keys(LEGALES.documentos), TIPOS, "LP.LEGALES.documentos:");
+  igual(Array.from(font.TIPOS), TYPES, "TIPOS:");
+  igual(font.NOMBRES, TITULOS, "NOMBRES:");
+  igual(Object.keys(LEGALES.documentos), TYPES, "LP.LEGALES.documentos:");
   igual(
     Object.keys(LEGALES.documentos.terminos),
     ["id", "titulo", "sha256", "texto", "bloques"],
@@ -184,36 +184,35 @@ prueba("la fuente tipada expone los cuatro documentos en el orden publicado", fu
 });
 
 prueba("cada página es HTML estático: sin scripts, sin manejadores en línea y sin recursos externos", function () {
-  TIPOS.forEach(function (t) {
-    var pagina = generada(t);
-    cierto(!/<script/i.test(pagina), t + ": lleva un <script>");
+  TYPES.forEach(function (t) {
+    var page = generada(t);
+    cierto(!/<script/i.test(page), t + ": lleva un <script>");
     cierto(
-      !/<(link|img|iframe|object|embed|form|base)\b/i.test(pagina),
+      !/<(link|img|iframe|object|embed|form|base)\b/i.test(page),
       t + ": lleva una etiqueta que carga o envía algo"
     );
-    var etiquetas = pagina.match(/<[a-z][^>]*>/gi) || [];
-    etiquetas.forEach(function (e) {
+    var labels = page.match(/<[a-z][^>]*>/gi) || [];
+    labels.forEach(function (e) {
       cierto(!/\son[a-z]+\s*=/i.test(e), t + ": manejador en línea en " + e);
       cierto(!/\s(src|srcset|action|style)\s*=/i.test(e), t + ": atributo no esperado en " + e);
     });
-    var enlaces = (pagina.match(/href="[^"]*"/g) || []).map(function (h) {
+    var links = (page.match(/href="[^"]*"/g) || []).map(function (h) {
       return h.slice(6, -1);
     });
-    igual(enlaces, ENLACES, t + ": enlaces de la página:");
+    igual(links, ENLACES, t + ": enlaces de la página:");
   });
 });
 
 prueba("cada página conserva su comienzo, su título, la navegación y el pie con la huella", function () {
-  TIPOS.forEach(function (t) {
-    var pagina = generada(t),
+  TYPES.forEach(function (t) {
+    var page = generada(t),
       doc = LEGALES.documentos[t];
-    var cabeza =
-      COMIENZO_HTML + (config.publicado ? "" : NOINDEX) + "<title>Routero · " + TITULOS[t] + "</title><style>";
-    cierto(pagina.indexOf(cabeza) === 0, t + ": el comienzo de la página cambió");
-    cierto(pagina.indexOf('<nav class="lg-nav" aria-label="Legal">') > 0, t + ": falta nav");
-    cierto(pagina.indexOf('href="' + t + '.html" aria-current="page"') > 0, t + ": falta aria-current");
+    var head = COMIENZO_HTML + (config.publicado ? "" : NOINDEX) + "<title>Routero · " + TITULOS[t] + "</title><style>";
+    cierto(page.indexOf(head) === 0, t + ": el comienzo de la página cambió");
+    cierto(page.indexOf('<nav class="lg-nav" aria-label="Legal">') > 0, t + ": falta nav");
+    cierto(page.indexOf('href="' + t + '.html" aria-current="page"') > 0, t + ": falta aria-current");
     igual(doc.id, t + "-" + config.version, t + ": identificador:");
-    var final =
+    var end =
       "<main>" +
       bloquesAHtml(doc.bloques) +
       "</main><footer><small>Documento " +
@@ -221,49 +220,45 @@ prueba("cada página conserva su comienzo, su título, la navegación y el pie c
       " · SHA-256 " +
       doc.sha256 +
       "</small></footer></div></body></html>\n";
-    cierto(pagina.slice(-final.length) === final, t + ": el texto o el pie de la página no son los del documento");
-    igual((pagina.match(/<style>/g) || []).length, 1, t + ": hojas de estilo en línea:");
+    cierto(page.slice(-end.length) === end, t + ": el texto o el pie de la página no son los del documento");
+    igual((page.match(/<style>/g) || []).length, 1, t + ": hojas de estilo en línea:");
     igual(doc.titulo, TITULOS[t], t + ": título:");
   });
 });
 
 prueba("la huella publicada es la del texto fuente con los marcadores de legal/config.json", function () {
-  var manifiesto = JSON.parse(leer("legal/manifest.json"));
+  var manifest = JSON.parse(read("legal/manifest.json"));
   igual(
-    manifiesto.map(function (m) {
+    manifest.map(function (m) {
       return m.tipo;
     }),
-    TIPOS,
+    TYPES,
     "manifest.json:"
   );
-  TIPOS.forEach(function (t, i) {
+  TYPES.forEach(function (t, i) {
     // el mismo cálculo, escrito aparte: si la fuente tipada cambiara cómo arma el texto, aquí se vería
-    var texto = leer("legal/" + t + ".md")
+    var text = read("legal/" + t + ".md")
       .replace(/\r\n/g, "\n")
-      .replace(/\{\{(\w+)\}\}/g, function (_, clave) {
-        return config[clave] ? String(config[clave]) : "[PENDIENTE: " + clave + "]";
+      .replace(/\{\{(\w+)\}\}/g, function (_, key) {
+        return config[key] ? String(config[key]) : "[PENDIENTE: " + key + "]";
       });
     var doc = LEGALES.documentos[t];
-    cierto(doc.texto === texto, t + ": el texto publicado no es el de legal/" + t + ".md");
-    igual(doc.sha256, sha256(texto), t + ": huella:");
-    igual(manifiesto[i], { tipo: t, id: doc.id, sha256: doc.sha256 }, t + ": manifest.json:");
-    igual(doc.bloques, fuente.bloques(texto), t + ": los bloques del documento no salen de su texto:");
-    if (config.publicado) cierto(!/PENDIENTE|BORRADOR/i.test(texto), t + ": publicado con texto sin finalizar");
+    cierto(doc.texto === text, t + ": el texto publicado no es el de legal/" + t + ".md");
+    igual(doc.sha256, sha256(text), t + ": huella:");
+    igual(manifest[i], { tipo: t, id: doc.id, sha256: doc.sha256 }, t + ": manifest.json:");
+    igual(doc.bloques, font.bloques(text), t + ": los bloques del documento no salen de su texto:");
+    if (config.publicado) cierto(!/PENDIENTE|BORRADOR/i.test(text), t + ": publicado con texto sin finalizar");
   });
 });
 
 prueba("un borrador lleva noindex y una versión publicada no", function () {
   var doc = LEGALES.documentos.terminos;
-  var borrador = fuente.paginaLegal(doc, false),
-    publicada = fuente.paginaLegal(doc, true);
-  cierto(borrador.indexOf(COMIENZO_HTML + NOINDEX + "<title>") === 0, "el borrador no lleva noindex antes del título");
-  cierto(publicada.indexOf("noindex") < 0, "la versión publicada lleva noindex");
-  igual(
-    borrador.replace(NOINDEX, ""),
-    publicada,
-    "el borrador y la versión publicada difieren en algo más que noindex:"
-  );
-  TIPOS.forEach(function (t) {
+  var draft = font.paginaLegal(doc, false),
+    published = font.paginaLegal(doc, true);
+  cierto(draft.indexOf(COMIENZO_HTML + NOINDEX + "<title>") === 0, "el borrador no lleva noindex antes del título");
+  cierto(published.indexOf("noindex") < 0, "la versión publicada lleva noindex");
+  igual(draft.replace(NOINDEX, ""), published, "el borrador y la versión publicada difieren en algo más que noindex:");
+  TYPES.forEach(function (t) {
     igual(generada(t).indexOf(NOINDEX) >= 0, !config.publicado, t + ": noindex en la página del repositorio:");
   });
 });
@@ -272,60 +267,59 @@ prueba("el texto se convierte en títulos, párrafos, listas y negritas, sin que
   var N = function (t) {
     return { texto: t, formato: "normal" };
   };
-  igual(fuente.bloques('# Uno\n\nprimera\nsegunda\n \n## Dos\n### Tres <b>&"x"\n#### no es título\n#tampoco\nfin'), [
+  igual(font.bloques('# Uno\n\nprimera\nsegunda\n \n## Dos\n### Tres <b>&"x"\n#### no es título\n#tampoco\nfin'), [
     { tipo: "titulo", nivel: 1, linea: [N("Uno")] },
     { tipo: "parrafo", lineas: [[N("primera")], [N("segunda")]] },
     { tipo: "titulo", nivel: 2, linea: [N("Dos")] },
     { tipo: "titulo", nivel: 3, linea: [N('Tres <b>&"x"')] },
     { tipo: "parrafo", lineas: [[N("#### no es título")], [N("#tampoco")], [N("fin")]] },
   ]);
-  igual(fuente.bloques(""), []);
+  igual(font.bloques(""), []);
   // bold, italic and bullet lists
-  igual(fuente.segmentos("a **x** b *y* c"), [
+  igual(font.segmentos("a **x** b *y* c"), [
     N("a "),
     { texto: "x", formato: "negrita" },
     N(" b "),
     { texto: "y", formato: "cursiva" },
     N(" c"),
   ]);
-  igual(fuente.segmentos("**solo**"), [{ texto: "solo", formato: "negrita" }]);
-  igual(fuente.segmentos("2 * 3 ** sin cierre"), [N("2 * 3 ** sin cierre")], "asteriscos sin pareja:");
-  igual(fuente.segmentos("**abierta"), [N("**abierta")], "negrita sin cierre:");
-  igual(fuente.segmentos("** x **"), [N("** x **")], "asteriscos con espacios:");
-  igual(fuente.bloques("Intro **a**\n- uno **b**\n- dos\ncierra\n- tres\n\n- cuatro"), [
+  igual(font.segmentos("**solo**"), [{ texto: "solo", formato: "negrita" }]);
+  igual(font.segmentos("2 * 3 ** sin cierre"), [N("2 * 3 ** sin cierre")], "asteriscos sin pareja:");
+  igual(font.segmentos("**abierta"), [N("**abierta")], "negrita sin cierre:");
+  igual(font.segmentos("** x **"), [N("** x **")], "asteriscos con espacios:");
+  igual(font.bloques("Intro **a**\n- uno **b**\n- dos\ncierra\n- tres\n\n- cuatro"), [
     { tipo: "parrafo", lineas: [[N("Intro "), { texto: "a", formato: "negrita" }]] },
     { tipo: "lista", items: [[N("uno "), { texto: "b", formato: "negrita" }], [N("dos")]] },
     { tipo: "parrafo", lineas: [[N("cierra")]] },
     { tipo: "lista", items: [[N("tres")]] },
     { tipo: "lista", items: [[N("cuatro")]] },
   ]);
-  igual(fuente.bloques("<script>alert(1)</script>"), [{ tipo: "parrafo", lineas: [[N("<script>alert(1)</script>")]] }]);
+  igual(font.bloques("<script>alert(1)</script>"), [{ tipo: "parrafo", lineas: [[N("<script>alert(1)</script>")]] }]);
   var doc = {
     id: 'x-<1>&"',
     titulo: "A & B",
     sha256: "00",
     texto: "",
-    bloques: fuente.bloques("Dato **x**\n- <b>uno</b>\n- *dos*\n<img src=x onerror=alert(1)>"),
+    bloques: font.bloques("Dato **x**\n- <b>uno</b>\n- *dos*\n<img src=x onerror=alert(1)>"),
   };
-  var pagina = fuente.paginaLegal(doc, true);
-  cierto(pagina.indexOf("<title>Routero · A &amp; B</title>") > 0, "el título no se escapa");
-  cierto(pagina.indexOf("<small>Documento x-&lt;1&gt;&amp;&quot; · SHA-256 00</small>") > 0, "el pie no se escapa");
-  cierto(pagina.indexOf("<img") < 0 && pagina.indexOf("<b>") < 0, "el texto llega sin escapar");
+  var page = font.paginaLegal(doc, true);
+  cierto(page.indexOf("<title>Routero · A &amp; B</title>") > 0, "el título no se escapa");
+  cierto(page.indexOf("<small>Documento x-&lt;1&gt;&amp;&quot; · SHA-256 00</small>") > 0, "el pie no se escapa");
+  cierto(page.indexOf("<img") < 0 && page.indexOf("<b>") < 0, "el texto llega sin escapar");
   cierto(
-    pagina.indexOf(
-      "<main><p>Dato <strong>x</strong></p><ul><li>&lt;b&gt;uno&lt;/b&gt;</li><li><em>dos</em></li></ul>"
-    ) > 0,
+    page.indexOf("<main><p>Dato <strong>x</strong></p><ul><li>&lt;b&gt;uno&lt;/b&gt;</li><li><em>dos</em></li></ul>") >
+      0,
     "la negrita, la cursiva o la lista no se dibujan como elementos"
   );
-  cierto(pagina.indexOf("**") < 0, "quedan asteriscos a la vista");
+  cierto(page.indexOf("**") < 0, "quedan asteriscos a la vista");
   // the real documents: bold and lists are elements, no literal "**" is left, and every bullet of the source is a list item
-  TIPOS.forEach(function (t) {
+  TYPES.forEach(function (t) {
     var d = LEGALES.documentos[t],
       p = generada(t),
-      viñetas = (d.texto.match(/^- /gm) || []).length;
+      bullets = (d.texto.match(/^- /gm) || []).length;
     cierto(p.indexOf("**") < 0, t + ": la página muestra asteriscos de negrita");
     cierto(!/<p>[^<]*(<br\/>)?- /.test(p), t + ": una viñeta quedó como texto en un párrafo");
-    igual((p.match(/<li>/g) || []).length, viñetas, t + ": elementos de lista:");
+    igual((p.match(/<li>/g) || []).length, bullets, t + ": elementos de lista:");
     cierto(/<strong>/.test(p) === /\*\*\S/.test(d.texto), t + ": negritas del texto y de la página:");
   });
 });
@@ -338,11 +332,11 @@ prueba("un marcador sin valor queda a la vista en un borrador e impide publicar"
       path.join(tmp, "legal", "cookies.md"),
       "# Cookies\r\n\r\nOperador: {{operador}}\r\nCorreo: {{falta}}\r\n"
     );
-    var borrador = fuente.leerDocumento(tmp, "cookies", { version: "v1", publicado: false, operador: "Ejemplo" });
-    igual(borrador.texto, "# Cookies\n\nOperador: Ejemplo\nCorreo: [PENDIENTE: falta]\n");
-    igual(borrador.id, "cookies-v1");
-    igual(borrador.sha256, sha256(borrador.texto));
-    igual(borrador.bloques, [
+    var draft = font.leerDocumento(tmp, "cookies", { version: "v1", publicado: false, operador: "Ejemplo" });
+    igual(draft.texto, "# Cookies\n\nOperador: Ejemplo\nCorreo: [PENDIENTE: falta]\n");
+    igual(draft.id, "cookies-v1");
+    igual(draft.sha256, sha256(draft.texto));
+    igual(draft.bloques, [
       { tipo: "titulo", nivel: 1, linea: [{ texto: "Cookies", formato: "normal" }] },
       {
         tipo: "parrafo",
@@ -354,7 +348,7 @@ prueba("un marcador sin valor queda a la vista en un borrador e impide publicar"
     ]);
     var error = null;
     try {
-      fuente.leerDocumento(tmp, "cookies", { version: "v1", publicado: true, operador: "Ejemplo" });
+      font.leerDocumento(tmp, "cookies", { version: "v1", publicado: true, operador: "Ejemplo" });
     } catch (e) {
       error = e;
     }
@@ -368,18 +362,18 @@ prueba("un marcador sin valor queda a la vista en un borrador e impide publicar"
 });
 
 prueba("el service worker precarga las páginas legales", function () {
-  var sw = leer("public/sw.js");
-  TIPOS.concat(["eliminar-cuenta"]).forEach(function (t) {
+  var sw = read("public/sw.js");
+  TYPES.concat(["eliminar-cuenta"]).forEach(function (t) {
     cierto(sw.indexOf('"legal/' + t + '.html"') > 0, "public/sw.js no precarga legal/" + t + ".html");
   });
 });
 
 console.log(
-  (mal ? "✗ " : "✓ ") +
+  (bad ? "✗ " : "✓ ") +
     "Páginas legales: " +
     ok +
     " comprobaciones en verde" +
-    (mal ? ", " + mal + " con fallas" : "") +
+    (bad ? ", " + bad + " con fallas" : "") +
     " (fuente tipada, archivos generados, huellas y HTML sin scripts)"
 );
-process.exit(mal ? 1 : 0);
+process.exit(bad ? 1 : 0);

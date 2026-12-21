@@ -18,14 +18,14 @@ const path = require("node:path");
 const cp = require("node:child_process");
 
 const APP = path.join(__dirname, "..");
-const RAIZ = path.join(APP, "..");
-const SITIO = path.join(RAIZ, "dist", "sitio");
+const ROOT = path.join(APP, "..");
+const SITE = path.join(ROOT, "dist", "sitio");
 const WWW = path.join(APP, "www");
 const args = process.argv.slice(2);
-const produccion = args.includes("--produccion");
+const production = args.includes("--produccion");
 
-function correr(cmd, argv, env) {
-  const r = cp.spawnSync(cmd, argv, { cwd: RAIZ, stdio: "inherit", env: Object.assign({}, process.env, env || {}) });
+function run(cmd, argv, env) {
+  const r = cp.spawnSync(cmd, argv, { cwd: ROOT, stdio: "inherit", env: Object.assign({}, process.env, env || {}) });
   if (r.status !== 0) {
     console.error("✗ falló: " + cmd + " " + argv.join(" "));
     process.exit(r.status || 1);
@@ -34,21 +34,21 @@ function correr(cmd, argv, env) {
 
 if (!args.includes("--sin-build")) {
   // ROUTERO_PUBLICO=1: la app que va a las tiendas no lleva datos-empresas/ (fotos de empresas reales, S-12)
-  correr(
+  run(
     process.execPath,
     ["build.js"],
-    Object.assign({ ROUTERO_PUBLICO: "1" }, produccion ? { ROUTERO_COMERCIAL: "1" } : {})
+    Object.assign({ ROUTERO_PUBLICO: "1" }, production ? { ROUTERO_COMERCIAL: "1" } : {})
   );
 }
-if (!fs.existsSync(path.join(SITIO, "index.html"))) {
+if (!fs.existsSync(path.join(SITE, "index.html"))) {
   console.error("✗ Falta dist/sitio/index.html: corra node build.js (con ROUTERO_PUBLICO=1)");
   process.exit(1);
 }
 
-if (produccion) {
+if (production) {
   // The compiled bundles (the seed travels inside js/app.<hash>.js) must not carry customer records or La Popular data
-  for (const f of fs.readdirSync(path.join(SITIO, "js")).filter((n) => /\.js$/.test(n))) {
-    const t = fs.readFileSync(path.join(SITIO, "js", f), "utf8");
+  for (const f of fs.readdirSync(path.join(SITE, "js")).filter((n) => /\.js$/.test(n))) {
+    const t = fs.readFileSync(path.join(SITE, "js", f), "utf8");
     const ids = (t.match(/["']?id["']?\s*:\s*["']CL-[0-9]+["']/g) || []).filter((x) => !/CL-0000/.test(x));
     if (ids.length) {
       console.error(
@@ -63,24 +63,24 @@ if (produccion) {
   }
 }
 
-const { conCSP } = require("./csp-meta.js");
+const { conCSP: withCSP } = require("./csp-meta.js");
 
 fs.rmSync(WWW, { recursive: true, force: true });
 let n = 0;
-(function copiar(origen, destino) {
-  fs.mkdirSync(destino, { recursive: true });
-  for (const e of fs.readdirSync(origen, { withFileTypes: true })) {
-    const o = path.join(origen, e.name),
-      d = path.join(destino, e.name);
+(function copy(origin, target) {
+  fs.mkdirSync(target, { recursive: true });
+  for (const e of fs.readdirSync(origin, { withFileTypes: true })) {
+    const o = path.join(origin, e.name),
+      d = path.join(target, e.name);
     if (e.isDirectory()) {
-      if (origen === SITIO && e.name === "datos-empresas") continue;
-      copiar(o, d);
+      if (origin === SITE && e.name === "datos-empresas") continue;
+      copy(o, d);
     } // S-12: ni aunque dist/sitio venga de un build local
     else if (e.name !== "sw.js" && e.name !== ".nojekyll") {
-      if (/\.html$/i.test(e.name)) fs.writeFileSync(d, conCSP(fs.readFileSync(o, "utf8")));
+      if (/\.html$/i.test(e.name)) fs.writeFileSync(d, withCSP(fs.readFileSync(o, "utf8")));
       else fs.copyFileSync(o, d);
       n++;
     }
   }
-})(SITIO, WWW);
+})(SITE, WWW);
 console.log("✓ app-nativa/www listo: " + n + " archivos (sin sw.js)");

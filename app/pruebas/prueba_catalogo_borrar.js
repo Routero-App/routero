@@ -9,21 +9,21 @@
 var assert = require("node:assert/strict");
 
 var A = require("./ayuda_sync_entidad.js");
-var EMP = A.EMP,
+var COMPANY = A.EMP,
   P1 = A.P1,
   V1 = A.V1,
   V2 = A.V2,
   C1 = A.C1,
   CAM = A.CAM,
   CHO = A.CHO;
-var arrancar = A.arrancar,
+var start = A.arrancar,
   asentar = A.asentar,
   reposo = A.reposo,
   ops = A.ops,
   ventaDe = A.ventaDe;
-var cola = [];
-function prueba(nombre, fn) {
-  cola.push([nombre, fn]);
+var queue = [];
+function prueba(name, fn) {
+  queue.push([name, fn]);
 }
 
 /* ---------------- Servidor falso mínimo ---------------- */
@@ -44,12 +44,12 @@ function crearServidor() {
   ].forEach(function (n) {
     s.t[n] = {};
   });
-  function poner(tabla, id, fila) {
-    s.t[tabla][id] = Object.assign({}, s.t[tabla][id] || {}, fila, { id: id, revision: ++s.rev });
-    return s.t[tabla][id];
+  function put(table, id, row) {
+    s.t[table][id] = Object.assign({}, s.t[table][id] || {}, row, { id: id, revision: ++s.rev });
+    return s.t[table][id];
   }
-  s.poner = poner;
-  poner("config", EMP, { version: 1, datos: {} });
+  s.poner = put;
+  put("config", COMPANY, { version: 1, datos: {} });
   function err(m, c) {
     return { error: { message: m, code: c || "" } };
   }
@@ -60,9 +60,9 @@ function crearServidor() {
     if (!r.error) s.ops[a.p_op] = r.data;
     return r;
   }
-  function baja(entidad, id) {
-    delete s.t[entidad][id];
-    s.bajas.push({ revision: ++s.rev, entidad: entidad, id: id });
+  function deactivated(entity, id) {
+    delete s.t[entity][id];
+    s.bajas.push({ revision: ++s.rev, entidad: entity, id: id });
   }
   var H = {
     routero_producto_borrar: function (a) {
@@ -80,9 +80,9 @@ function crearServidor() {
           Object.keys(s.t.movimientos).forEach(function (mid) {
             if (s.t.movimientos[mid].variante_id === k) delete s.t.movimientos[mid];
           });
-          baja("variantes", k);
+          deactivated("variantes", k);
         });
-        baja("productos", a.p_producto);
+        deactivated("productos", a.p_producto);
         return {
           data: { estado: "aplicada", producto_id: a.p_producto, borrado: true, variantes: vs.length, revision: s.rev },
         };
@@ -91,24 +91,24 @@ function crearServidor() {
     routero_variante_borrar: function (a) {
       if (s.rechazos.variante_borrar) return err(s.rechazos.variante_borrar, "22023");
       return idem(a, function () {
-        var hay = !!s.t.variantes[a.p_variante];
-        if (hay) {
+        var has = !!s.t.variantes[a.p_variante];
+        if (has) {
           Object.keys(s.t.movimientos).forEach(function (mid) {
             if (s.t.movimientos[mid].variante_id === a.p_variante) delete s.t.movimientos[mid];
           });
-          baja("variantes", a.p_variante);
+          deactivated("variantes", a.p_variante);
         }
-        return { data: { estado: "aplicada", variante_id: a.p_variante, borrado: hay, revision: s.rev } };
+        return { data: { estado: "aplicada", variante_id: a.p_variante, borrado: has, revision: s.rev } };
       });
     },
     routero_variante_guardar: function (a) {
       return idem(a, function () {
         var v = a.p_variante,
-          fila = s.t.variantes[v.id];
+          row = s.t.variantes[v.id];
         if (a.p_version === 0) {
-          if (fila) return { data: { estado: "conflicto" } };
+          if (row) return { data: { estado: "conflicto" } };
           if (!s.t.productos[v.producto_id]) return err("producto invalido", "22023");
-          fila = poner("variantes", v.id, {
+          row = put("variantes", v.id, {
             version: 1,
             producto_id: v.producto_id,
             datos: v.datos || {},
@@ -116,47 +116,47 @@ function crearServidor() {
             activo: "activo" in v ? v.activo : true,
           });
         } else {
-          if (!fila || fila.version !== a.p_version) return { data: { estado: "conflicto" } };
-          var nuevo = { version: fila.version + 1, datos: Object.assign({}, fila.datos, v.datos || {}) };
-          if ("precio_centavos" in v) nuevo.precio_centavos = v.precio_centavos;
-          if ("activo" in v) nuevo.activo = v.activo;
-          fila = poner("variantes", v.id, nuevo);
+          if (!row || row.version !== a.p_version) return { data: { estado: "conflicto" } };
+          var newOne = { version: row.version + 1, datos: Object.assign({}, row.datos, v.datos || {}) };
+          if ("precio_centavos" in v) newOne.precio_centavos = v.precio_centavos;
+          if ("activo" in v) newOne.activo = v.activo;
+          row = put("variantes", v.id, newOne);
         }
-        return { data: { estado: "aplicada", variante_id: v.id, version: fila.version, revision: s.rev } };
+        return { data: { estado: "aplicada", variante_id: v.id, version: row.version, revision: s.rev } };
       });
     },
     routero_aplicar: function (a) {
       return idem(a, function () {
-        var tabla = s.t[a.p_entidad],
-          fila = tabla && tabla[a.p_id];
-        if (!tabla) return err("sin permiso", "42501");
+        var table = s.t[a.p_entidad],
+          row = table && table[a.p_id];
+        if (!table) return err("sin permiso", "42501");
         if (a.p_version === 0) {
-          if (fila) return { data: { estado: "conflicto_o_inaccesible" } };
-          fila = poner(a.p_entidad, a.p_id, { version: 1, datos: a.p_cambios });
+          if (row) return { data: { estado: "conflicto_o_inaccesible" } };
+          row = put(a.p_entidad, a.p_id, { version: 1, datos: a.p_cambios });
         } else {
-          if (!fila || fila.version !== a.p_version) return { data: { estado: "conflicto_o_inaccesible" } };
+          if (!row || row.version !== a.p_version) return { data: { estado: "conflicto_o_inaccesible" } };
           if (a.p_entidad === "paradas") {
-            var evidencia = Object.assign({}, a.p_cambios);
-            delete evidencia.estado;
-            fila = poner("paradas", a.p_id, {
-              version: fila.version + 1,
+            var evidence = Object.assign({}, a.p_cambios);
+            delete evidence.estado;
+            row = put("paradas", a.p_id, {
+              version: row.version + 1,
               estado: a.p_cambios.estado,
-              datos: Object.assign({}, fila.datos, evidencia),
+              datos: Object.assign({}, row.datos, evidence),
             });
           } else
-            fila = poner(a.p_entidad, a.p_id, {
-              version: fila.version + 1,
-              datos: Object.assign({}, fila.datos, a.p_cambios),
+            row = put(a.p_entidad, a.p_id, {
+              version: row.version + 1,
+              datos: Object.assign({}, row.datos, a.p_cambios),
             });
         }
-        return { data: { estado: "aplicada", version: fila.version, revision: s.rev } };
+        return { data: { estado: "aplicada", version: row.version, revision: s.rev } };
       });
     },
     routero_inventario_registrar: function (a) {
       return idem(a, function () {
         var m = a.p_mov;
         m.lineas.forEach(function (l) {
-          poner("movimientos", l.id, {
+          put("movimientos", l.id, {
             version: 1,
             datos: {},
             variante_id: l.variante_id,
@@ -179,7 +179,7 @@ function crearServidor() {
         v.lineas.forEach(function (l) {
           sub += l.cantidad * l.precio_centavos;
         });
-        poner("ventas", v.id, {
+        put("ventas", v.id, {
           version: 1,
           datos: v.datos || {},
           cliente_id: v.cliente_id,
@@ -193,7 +193,7 @@ function crearServidor() {
           creada_en: "2026-11-18T10:00:00Z",
         });
         v.lineas.forEach(function (l) {
-          poner("lineas_venta", l.id, {
+          put("lineas_venta", l.id, {
             version: 1,
             datos: {},
             venta_id: v.id,
@@ -201,7 +201,7 @@ function crearServidor() {
             cantidad: l.cantidad,
             precio_centavos: l.precio_centavos,
           });
-          poner("movimientos", "m-" + l.id, {
+          put("movimientos", "m-" + l.id, {
             version: 1,
             datos: {},
             variante_id: l.variante_id,
@@ -211,26 +211,26 @@ function crearServidor() {
             creado_en: "2026-11-18T10:00:00Z",
           });
         });
-        var rutaId = null,
-          paradaId = null;
+        var routeId = null,
+          stopId = null;
         if (v.asignar) {
-          var asig = v.asignar;
-          poner("rutas", asig.ruta_id, {
+          var assign = v.asignar;
+          put("rutas", assign.ruta_id, {
             version: 1,
-            camion_id: asig.camion_id,
-            chofer_id: asig.chofer_id,
-            fecha: asig.fecha,
+            camion_id: assign.camion_id,
+            chofer_id: assign.chofer_id,
+            fecha: assign.fecha,
           });
-          poner("paradas", asig.parada_id, {
+          put("paradas", assign.parada_id, {
             version: 1,
-            ruta_id: asig.ruta_id,
+            ruta_id: assign.ruta_id,
             venta_id: v.id,
             orden: 1,
             estado: "pendiente",
             datos: {},
           });
-          rutaId = asig.ruta_id;
-          paradaId = asig.parada_id;
+          routeId = assign.ruta_id;
+          stopId = assign.parada_id;
         }
         return {
           data: {
@@ -244,8 +244,8 @@ function crearServidor() {
             pagado_centavos: 0,
             saldo_centavos: sub,
             pago: null,
-            ruta_id: rutaId,
-            parada_id: paradaId,
+            ruta_id: routeId,
+            parada_id: stopId,
             bajo_lista: false,
             precio_sin_lista: false,
             precios_lineas: v.lineas.map(function (l) {
@@ -259,13 +259,13 @@ function crearServidor() {
       return { data: [{ usuario_id: CHO, correo: "chofer@x.com" }] };
     },
     routero_cambios_desde: function (a) {
-      var todas = [];
-      Object.keys(s.t).forEach(function (tabla) {
-        Object.keys(s.t[tabla]).forEach(function (id) {
-          var f = s.t[tabla][id];
+      var all = [];
+      Object.keys(s.t).forEach(function (table) {
+        Object.keys(s.t[table]).forEach(function (id) {
+          var f = s.t[table][id];
           if (f.revision > a.p_revision)
-            todas.push({
-              entidad: tabla,
+            all.push({
+              entidad: table,
               id: id,
               revision: f.revision,
               baja: false,
@@ -275,32 +275,32 @@ function crearServidor() {
       });
       s.bajas.forEach(function (b) {
         if (b.revision > a.p_revision)
-          todas.push({ entidad: b.entidad, id: b.id, revision: b.revision, baja: true, fila: null });
+          all.push({ entidad: b.entidad, id: b.id, revision: b.revision, baja: true, fila: null });
       });
-      todas.sort(function (x, y) {
+      all.sort(function (x, y) {
         return x.revision - y.revision;
       });
-      return { data: { estado: "ok", revision: s.rev, hay_mas: false, cambios: todas } };
+      return { data: { estado: "ok", revision: s.rev, hay_mas: false, cambios: all } };
     },
     // routero_filas: the given ids of one entity with the children of the root (a refused deletion gives everything back)
     routero_filas: function (a, q) {
       return { data: A.filasDe(H.routero_cambios_desde({ p_revision: a.p_revision }, q).data, a.p_entidad, a.p_ids) };
     },
   };
-  s.cliente = function (ses) {
-    var quien = { rol: (ses && ses.rol) || "dueno" };
+  s.cliente = function (session) {
+    var who = { rol: (session && session.rol) || "dueno" };
     return {
-      rpc: function (nombre, args) {
+      rpc: function (name, args) {
         return {
           abortSignal: async function () {
-            s.llamadas.push({ nombre: nombre, args: JSON.parse(JSON.stringify(args)) });
+            s.llamadas.push({ nombre: name, args: JSON.parse(JSON.stringify(args)) });
             if (s.desconectado) return { error: { message: "TypeError: Failed to fetch", code: "" } };
-            if (!H[nombre])
+            if (!H[name])
               return {
-                error: { message: "Could not find the function public." + nombre, code: "PGRST202" },
+                error: { message: "Could not find the function public." + name, code: "PGRST202" },
                 status: 404,
               };
-            return H[nombre](JSON.parse(JSON.stringify(args)), quien);
+            return H[name](JSON.parse(JSON.stringify(args)), who);
           },
         };
       },
@@ -320,23 +320,23 @@ function crearServidor() {
     };
   };
   s.sembrar = function () {
-    poner("productos", P1, { version: 1, datos: { nombre: "Coca-Cola", activo: true } });
-    poner("variantes", V1, {
+    put("productos", P1, { version: 1, datos: { nombre: "Coca-Cola", activo: true } });
+    put("variantes", V1, {
       version: 1,
       producto_id: P1,
       datos: { tamano: "12 oz", sabor: "Original", unidades: 24, precio: 1000, sku: "CC12" },
     });
-    poner("variantes", V2, {
+    put("variantes", V2, {
       version: 1,
       producto_id: P1,
       datos: { tamano: "12 oz", sabor: "Cherry", unidades: 24, precio: 1200, sku: "CC12C" },
     });
-    poner("clientes", C1, {
+    put("clientes", C1, {
       version: 3,
       datos: { nombre: "Tienda Uno", direccion: "Calle 1", telefono: "2155550100" },
     });
-    poner("camiones", CAM, { version: 1, datos: { nombre: "Camión 1", capacidad: 400, chofer_id: CHO } });
-    poner("movimientos", "m-entrada", {
+    put("camiones", CAM, { version: 1, datos: { nombre: "Camión 1", capacidad: 400, chofer_id: CHO } });
+    put("movimientos", "m-entrada", {
       version: 1,
       datos: {},
       variante_id: V1,
@@ -344,7 +344,7 @@ function crearServidor() {
       tipo: "entrada",
       creado_en: "2026-11-17T10:00:00Z",
     });
-    poner("movimientos", "m-entrada-2", {
+    put("movimientos", "m-entrada-2", {
       version: 1,
       datos: {},
       variante_id: V2,
@@ -360,16 +360,16 @@ function nuevoMundo() {
 }
 /** Mundo con el catálogo sembrado, ya sincronizado. */
 async function mundoSembrado() {
-  var m = await arrancar(nuevoMundo());
+  var m = await start(nuevoMundo());
   m.srv.sembrar();
   await m.S.sincronizar();
   await reposo(m);
   return m;
 }
 /** Llamadas a una RPC desde la posición `desde` del registro del servidor (las que fallaron sin red también cuentan). */
-function llamadas(m, nombre, desde) {
-  return m.srv.llamadas.slice(desde || 0).filter(function (l) {
-    return l.nombre === nombre;
+function calls(m, name, since) {
+  return m.srv.llamadas.slice(since || 0).filter(function (l) {
+    return l.nombre === name;
   });
 }
 function movsDe(m, vid) {
@@ -406,9 +406,9 @@ prueba(
     m.srv.desconectado = false;
     var n = m.srv.llamadas.length;
     await m.S.sincronizar();
-    var envio = llamadas(m, "routero_producto_borrar", n);
-    assert.equal(envio.length, 1);
-    assert.deepEqual(envio[0].args, { p_empresa: EMP, p_op: op.op_id, p_producto: P1 });
+    var sending = calls(m, "routero_producto_borrar", n);
+    assert.equal(sending.length, 1);
+    assert.deepEqual(sending[0].args, { p_empresa: COMPANY, p_op: op.op_id, p_producto: P1 });
     assert.ok(m.srv.llamadas.length > n);
     assert.equal(ops(m).length, 0, "la operación aplicada sale de la cola");
     assert.equal(m.srv.t.productos[P1], undefined, "el servidor lo borró");
@@ -432,30 +432,30 @@ prueba(
     var vid = p.variantes[0].id;
     await asentar(m);
     assert.deepEqual(JSON.parse(JSON.stringify(accionesCola(m))), ["aplicar", "variante.guardar"]);
-    var altas = ops(m).map(function (o) {
+    var highs = ops(m).map(function (o) {
       return o.op_id;
     });
     assert.equal(m.D.borrarProducto(p.id), true);
     await asentar(m);
-    var borrar = ops(m).filter(function (o) {
+    var remove = ops(m).filter(function (o) {
       return o.accion === "producto.borrar";
     });
-    assert.equal(borrar.length, 1);
-    altas.forEach(function (id) {
-      assert.ok(borrar[0].depende_de.indexOf(id) >= 0, "depende de la alta " + id);
+    assert.equal(remove.length, 1);
+    highs.forEach(function (id) {
+      assert.ok(remove[0].depende_de.indexOf(id) >= 0, "depende de la alta " + id);
     });
     assert.ok(!m.D.producto(p.id));
     m.srv.desconectado = false;
     var n = m.srv.llamadas.length;
     await m.S.sincronizar();
     await m.S.sincronizar();
-    var orden = m.srv.llamadas.slice(n).map(function (l) {
+    var order = m.srv.llamadas.slice(n).map(function (l) {
       return l.nombre;
     });
-    var iAlta = orden.indexOf("routero_aplicar"),
-      iVar = orden.indexOf("routero_variante_guardar"),
-      iBorrar = orden.indexOf("routero_producto_borrar");
-    assert.ok(iAlta >= 0 && iVar > iAlta && iBorrar > iVar, "orden de envío: " + orden.join(", "));
+    var iHigh = order.indexOf("routero_aplicar"),
+      iVar = order.indexOf("routero_variante_guardar"),
+      iDelete = order.indexOf("routero_producto_borrar");
+    assert.ok(iHigh >= 0 && iVar > iHigh && iDelete > iVar, "orden de envío: " + order.join(", "));
     assert.equal(ops(m).length, 0);
     assert.equal(m.srv.t.productos[p.id], undefined, "el servidor lo creó y luego lo borró");
     assert.equal(m.srv.t.variantes[vid], undefined);
@@ -483,21 +483,21 @@ prueba("Producto con una venta: borrarProducto devuelve false y no encola nada",
   m.srv.desconectado = true;
   ventaDe(m, 1);
   await asentar(m);
-  var antes = ops(m).length;
-  var nMovs = m.D.movimientos().length;
+  var before = ops(m).length;
+  var nMoves = m.D.movimientos().length;
   assert.equal(m.D.productoConVentas(m.D.producto(P1)), true);
   assert.equal(m.D.varianteConVentas(V1), true);
   assert.equal(m.D.varianteConVentas(V2), false);
   assert.equal(m.D.borrarProducto(P1), false);
   await asentar(m);
   assert.ok(m.D.producto(P1), "el producto sigue");
-  assert.equal(ops(m).length, antes, "no se encoló nada");
+  assert.equal(ops(m).length, before, "no se encoló nada");
   assert.ok(
     !accionesCola(m).some(function (a) {
       return a === "producto.borrar";
     })
   );
-  assert.equal(m.D.movimientos().length, nMovs, "los movimientos siguen");
+  assert.equal(m.D.movimientos().length, nMoves, "los movimientos siguen");
 });
 
 prueba("Un saldo de apertura cuenta como historial: la presentación no se puede borrar", async function () {
@@ -531,13 +531,13 @@ prueba(
     assert.equal(op.estado, "rechazada");
     assert.equal(op.releer, true);
     // la misma sincronización ya hizo la relectura por id (la marca se consume al leer) y la fila volvió
-    assert.ok(!(m.D.cola().releer || {})[EMP + "|" + A.USR], "la marca de releer se consumió en la lectura");
-    var filas = llamadas(m, "routero_filas", n);
-    assert.equal(filas.length, 1, "una sola lectura dirigida");
-    assert.equal(filas[0].args.p_entidad, "productos");
-    assert.equal(JSON.stringify(filas[0].args.p_ids), JSON.stringify([P1]));
+    assert.ok(!(m.D.cola().releer || {})[COMPANY + "|" + A.USR], "la marca de releer se consumió en la lectura");
+    var rows = calls(m, "routero_filas", n);
+    assert.equal(rows.length, 1, "una sola lectura dirigida");
+    assert.equal(rows[0].args.p_entidad, "productos");
+    assert.equal(JSON.stringify(rows[0].args.p_ids), JSON.stringify([P1]));
     assert.ok(
-      llamadas(m, "routero_cambios_desde", n).every(function (l) {
+      calls(m, "routero_cambios_desde", n).every(function (l) {
         return l.args.p_revision > 0;
       }),
       "ninguna lectura desde 0"
@@ -561,13 +561,13 @@ prueba(
     assert.equal(movsDe(m, V2).length, 0, "los movimientos del pack quitado se fueron");
     assert.ok(movsDe(m, V1).length > 0, "los del otro pack siguen");
     assert.ok(!m.D.variante(V2));
-    var borrar = ops(m).filter(function (o) {
+    var remove = ops(m).filter(function (o) {
       return o.accion === "variante.borrar";
     });
-    assert.equal(borrar.length, 1);
-    assert.equal(borrar[0].id, V2);
-    assert.equal(borrar[0].entidad, "variantes");
-    assert.equal(borrar[0].version_base, 1);
+    assert.equal(remove.length, 1);
+    assert.equal(remove[0].id, V2);
+    assert.equal(remove[0].entidad, "variantes");
+    assert.equal(remove[0].version_base, 1);
     assert.ok(
       !ops(m).some(function (o) {
         return o.accion === "variante.guardar" && o.id === V2;
@@ -577,9 +577,9 @@ prueba(
     m.srv.desconectado = false;
     var n = m.srv.llamadas.length;
     await m.S.sincronizar();
-    var envio = llamadas(m, "routero_variante_borrar", n);
-    assert.equal(envio.length, 1);
-    assert.deepEqual(envio[0].args, { p_empresa: EMP, p_op: borrar[0].op_id, p_variante: V2 });
+    var sending = calls(m, "routero_variante_borrar", n);
+    assert.equal(sending.length, 1);
+    assert.deepEqual(sending[0].args, { p_empresa: COMPANY, p_op: remove[0].op_id, p_variante: V2 });
     assert.equal(ops(m).length, 0);
     assert.equal(m.srv.t.variantes[V2], undefined);
     assert.ok(m.srv.t.variantes[V1]);
@@ -593,8 +593,8 @@ prueba(
     m.srv.desconectado = true;
     ventaDe(m, 1, { varianteId: V2 });
     await asentar(m);
-    var movs = movsDe(m, V2).length;
-    assert.ok(movs > 0);
+    var moves = movsDe(m, V2).length;
+    assert.ok(moves > 0);
     var p = m.LP.util.clonar(m.D.producto(P1));
     p.variantes = p.variantes.filter(function (v) {
       return v.id !== V2;
@@ -611,10 +611,10 @@ prueba(
     });
     assert.equal(des.length, 1);
     assert.deepEqual(JSON.parse(JSON.stringify(des[0].cambios)), { id: V2, activo: false });
-    assert.equal(movsDe(m, V2).length, movs, "sus movimientos se conservan");
+    assert.equal(movsDe(m, V2).length, moves, "sus movimientos se conservan");
     m.srv.desconectado = false;
     await m.S.sincronizar();
-    assert.equal(llamadas(m, "routero_variante_borrar").length, 0);
+    assert.equal(calls(m, "routero_variante_borrar").length, 0);
     assert.equal(m.srv.t.variantes[V2].activo, false);
   }
 );
@@ -658,9 +658,9 @@ async function escenarioConLapidas() {
   await m.S.sincronizar();
   return m;
 }
-function opDe(m, entidad, id) {
+function opDe(m, entity, id) {
   return ops(m).filter(function (x) {
-    return x.entidad === entidad && x.id === id;
+    return x.entidad === entity && x.id === id;
   })[0];
 }
 
@@ -740,7 +740,7 @@ prueba("en_camino: una parada del servidor con ese estado se ve así en el otro 
   var r = ventaDe(a, 1, { entrega: { fecha: "2026-11-19", camionId: CAM } });
   await a.S.sincronizar();
   var pid = a.D.venta(r.venta.id).entrega.paradaId;
-  var b = await arrancar(A.nuevoMundo({ srv: a.srv, sinCompacto: true }));
+  var b = await start(A.nuevoMundo({ srv: a.srv, sinCompacto: true }));
   await b.S.sincronizar();
   assert.equal(b.D.venta(r.venta.id).entrega.estado, "pendiente");
   a.srv.poner("paradas", pid, { version: 2, estado: "en_camino" });
@@ -758,32 +758,32 @@ prueba(
   async function () {
     var m = await mundoSembrado();
     assert.equal(typeof m.srv.alSenal, "function", "el mundo registró la función de la señal");
-    var cursor = m.D.cola().cursores[EMP + "|" + A.USR];
+    var cursor = m.D.cola().cursores[COMPANY + "|" + A.USR];
     assert.ok(cursor > 0);
     var n = m.srv.llamadas.length;
-    m.srv.alSenal({ new: { empresa_id: EMP, revision: cursor } });
+    m.srv.alSenal({ new: { empresa_id: COMPANY, revision: cursor } });
     await reposo(m);
-    assert.equal(llamadas(m, "routero_cambios_desde", n).length, 0);
-    m.srv.alSenal({ new: { empresa_id: EMP, revision: cursor - 1 } });
+    assert.equal(calls(m, "routero_cambios_desde", n).length, 0);
+    m.srv.alSenal({ new: { empresa_id: COMPANY, revision: cursor - 1 } });
     await reposo(m);
-    assert.equal(llamadas(m, "routero_cambios_desde", n).length, 0, "una revisión más vieja tampoco");
+    assert.equal(calls(m, "routero_cambios_desde", n).length, 0, "una revisión más vieja tampoco");
   }
 );
 
 prueba("Realtime: una revisión nueva sincroniza", async function () {
   var m = await mundoSembrado();
-  var cursor = m.D.cola().cursores[EMP + "|" + A.USR];
+  var cursor = m.D.cola().cursores[COMPANY + "|" + A.USR];
   m.srv.poner("clientes", C1, { version: 4, datos: { nombre: "Tienda Uno Nueva", direccion: "Calle 1" } });
   var n = m.srv.llamadas.length;
-  m.srv.alSenal({ new: { empresa_id: EMP, revision: cursor + 1 } });
+  m.srv.alSenal({ new: { empresa_id: COMPANY, revision: cursor + 1 } });
   await reposo(m);
-  assert.ok(llamadas(m, "routero_cambios_desde", n).length > 0, "pidió los cambios");
+  assert.ok(calls(m, "routero_cambios_desde", n).length > 0, "pidió los cambios");
   assert.equal(m.D.cliente(C1).nombre, "Tienda Uno Nueva");
 });
 
 prueba("Realtime: revisión ya leída pero con una operación pendiente sincroniza", async function () {
   var m = await mundoSembrado();
-  var cursor = m.D.cola().cursores[EMP + "|" + A.USR];
+  var cursor = m.D.cola().cursores[COMPANY + "|" + A.USR];
   m.srv.desconectado = true;
   var p = m.LP.util.clonar(m.D.producto(P1));
   p.nombre = "Pendiente";
@@ -792,9 +792,9 @@ prueba("Realtime: revisión ya leída pero con una operación pendiente sincroni
   assert.equal(ops(m).length, 1);
   m.srv.desconectado = false;
   var n = m.srv.llamadas.length;
-  m.srv.alSenal({ new: { empresa_id: EMP, revision: cursor } });
+  m.srv.alSenal({ new: { empresa_id: COMPANY, revision: cursor } });
   await reposo(m);
-  assert.ok(llamadas(m, "routero_cambios_desde", n).length > 0, "sincronizó");
+  assert.ok(calls(m, "routero_cambios_desde", n).length > 0, "sincronizó");
   assert.equal(ops(m).length, 0, "y la operación salió");
   assert.equal(m.srv.t.productos[P1].datos.nombre, "Pendiente");
 });
@@ -812,45 +812,45 @@ prueba(
         { tamano: "1 L", sabor: "Manzana", precio: 800, unidades: 12, existencias: 0 },
       ],
     });
-    var quitada = p.variantes[1].id,
-      queda = p.variantes[0].id;
+    var removed = p.variantes[1].id,
+      remains = p.variantes[0].id;
     await asentar(m);
-    var alta = ops(m).filter(function (o) {
-      return o.accion === "variante.guardar" && o.id === quitada;
+    var high = ops(m).filter(function (o) {
+      return o.accion === "variante.guardar" && o.id === removed;
     })[0];
-    assert.ok(alta, "la alta de la presentación está en cola");
+    assert.ok(high, "la alta de la presentación está en cola");
     var p2 = m.LP.util.clonar(m.D.producto(p.id));
     p2.variantes = p2.variantes.filter(function (v) {
-      return v.id !== quitada;
+      return v.id !== removed;
     });
     m.D.guardarProducto(p2);
     await asentar(m);
-    var borrar = ops(m).filter(function (o) {
-      return o.accion === "variante.borrar" && o.id === quitada;
+    var remove = ops(m).filter(function (o) {
+      return o.accion === "variante.borrar" && o.id === removed;
     });
-    assert.equal(borrar.length, 1);
-    assert.ok(borrar[0].depende_de.indexOf(alta.op_id) >= 0, "depende de su alta");
-    assert.ok(!m.D.variante(quitada));
+    assert.equal(remove.length, 1);
+    assert.ok(remove[0].depende_de.indexOf(high.op_id) >= 0, "depende de su alta");
+    assert.ok(!m.D.variante(removed));
     m.srv.desconectado = false;
     var n = m.srv.llamadas.length;
     await m.S.sincronizar();
     await m.S.sincronizar();
-    var orden = m.srv.llamadas.slice(n).filter(function (l) {
+    var order = m.srv.llamadas.slice(n).filter(function (l) {
       return (
-        (l.nombre === "routero_variante_guardar" && l.args.p_variante.id === quitada) ||
+        (l.nombre === "routero_variante_guardar" && l.args.p_variante.id === removed) ||
         l.nombre === "routero_variante_borrar"
       );
     });
     assert.deepEqual(
-      orden.map(function (l) {
+      order.map(function (l) {
         return l.nombre;
       }),
       ["routero_variante_guardar", "routero_variante_borrar"],
       "primero la alta y después el borrado"
     );
     assert.equal(ops(m).length, 0);
-    assert.equal(m.srv.t.variantes[quitada], undefined, "el servidor no se queda con la presentación");
-    assert.ok(m.srv.t.variantes[queda], "la otra sí");
+    assert.equal(m.srv.t.variantes[removed], undefined, "el servidor no se queda con la presentación");
+    assert.ok(m.srv.t.variantes[remains], "la otra sí");
   }
 );
 
@@ -858,7 +858,7 @@ prueba(
   "Dos dispositivos borran el mismo producto: el segundo recibe borrado:false y queda consistente",
   async function () {
     var a = await mundoSembrado();
-    var b = await arrancar(A.nuevoMundo({ srv: a.srv, sinCompacto: true }));
+    var b = await start(A.nuevoMundo({ srv: a.srv, sinCompacto: true }));
     await b.S.sincronizar();
     assert.ok(b.D.producto(P1));
     a.srv.desconectado = true;
@@ -873,7 +873,7 @@ prueba(
     assert.equal(ops(a).length, 0);
     var n = b.srv.llamadas.length;
     await b.S.sincronizar();
-    assert.equal(llamadas(b, "routero_producto_borrar", n).length, 1);
+    assert.equal(calls(b, "routero_producto_borrar", n).length, 1);
     assert.equal(ops(b).length, 0, "la operación del segundo quedó aplicada");
     assert.ok(!b.D.producto(P1));
     assert.equal(b.D.movimientos().length, a.D.movimientos().length);
@@ -882,25 +882,25 @@ prueba(
 );
 
 /** Borrado hecho por otro dispositivo. Como en el servidor real, solo productos y presentaciones dejan lápida. */
-function tumba(srv, entidad, id) {
-  delete srv.t[entidad][id];
-  if (entidad === "movimientos") return;
-  srv.bajas.push({ revision: ++srv.rev, entidad: entidad, id: id });
+function tumba(srv, entity, id) {
+  delete srv.t[entity][id];
+  if (entity === "movimientos") return;
+  srv.bajas.push({ revision: ++srv.rev, entidad: entity, id: id });
 }
 
 (async function () {
   var ok = 0,
-    mal = 0;
-  for (var i = 0; i < cola.length; i++) {
+    bad = 0;
+  for (var i = 0; i < queue.length; i++) {
     try {
-      await cola[i][1]();
-      console.log("✓ " + cola[i][0]);
+      await queue[i][1]();
+      console.log("✓ " + queue[i][0]);
       ok++;
     } catch (e) {
-      console.log("✗ " + cola[i][0] + "\n   → " + (e && e.stack ? e.stack.split("\n").slice(0, 4).join("\n   ") : e));
-      mal++;
+      console.log("✗ " + queue[i][0] + "\n   → " + (e && e.stack ? e.stack.split("\n").slice(0, 4).join("\n   ") : e));
+      bad++;
     }
   }
-  console.log(ok + " ✓   " + mal + " ✗");
-  process.exit(mal ? 1 : 0);
+  console.log(ok + " ✓   " + bad + " ✗");
+  process.exit(bad ? 1 : 0);
 })();

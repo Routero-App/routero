@@ -18,24 +18,24 @@ export const SITIO = path.join(RAIZ, "dist", "sitio");
 export type Reglas = Record<string, Record<string, string>>;
 
 /** Reads a _headers file (Cloudflare Pages format): a line with the path and below it '  Name: value'. */
-export function leerHeaders(texto: string): Reglas {
-  const reglas: Reglas = {};
-  let actual: Record<string, string> | null = null;
-  texto.split(/\r?\n/).forEach((linea, n) => {
-    if (!linea.trim() || linea.trimStart().startsWith("#")) return;
-    if (!/^\s/.test(linea)) {
-      actual = reglas[linea.trim()] ??= {};
+export function leerHeaders(text: string): Reglas {
+  const rules: Reglas = {};
+  let current: Record<string, string> | null = null;
+  text.split(/\r?\n/).forEach((line, n) => {
+    if (!line.trim() || line.trimStart().startsWith("#")) return;
+    if (!/^\s/.test(line)) {
+      current = rules[line.trim()] ??= {};
       return;
     }
-    const m = /^\s+([A-Za-z0-9-]+):\s*(.*)$/.exec(linea);
-    if (!actual || !m) throw new Error(`_headers line ${n + 1} invalid: ${JSON.stringify(linea)}`);
-    actual[m[1]] = m[2].trim();
+    const m = /^\s+([A-Za-z0-9-]+):\s*(.*)$/.exec(line);
+    if (!current || !m) throw new Error(`_headers line ${n + 1} invalid: ${JSON.stringify(line)}`);
+    current[m[1]] = m[2].trim();
   });
-  return reglas;
+  return rules;
 }
 
-export function cabecerasPublicadas(carpeta?: string): Reglas {
-  return leerHeaders(fs.readFileSync(path.join(carpeta || SITIO, "_headers"), "utf8"));
+export function cabecerasPublicadas(folder?: string): Reglas {
+  return leerHeaders(fs.readFileSync(path.join(folder || SITIO, "_headers"), "utf8"));
 }
 
 export function cabecerasFuente(): Reglas {
@@ -45,21 +45,21 @@ export function cabecerasFuente(): Reglas {
 }
 
 /** _headers paths: literals and * (splat) as in Cloudflare Pages (no :placeholders, which we don't use). */
-export function coincide(patron: string, ruta: string): boolean {
-  const re = patron.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\\\*/g, ".*");
-  return new RegExp("^(?:" + re + ")$").test(ruta);
+export function coincide(pattern: string, route: string): boolean {
+  const re = pattern.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\\\*/g, ".*");
+  return new RegExp("^(?:" + re + ")$").test(route);
 }
 
-export async function servidor(carpeta?: string, puerto = 0): Promise<Servidor> {
-  const raiz = carpeta || SITIO;
-  const reglas = cabecerasPublicadas(raiz);
+export async function servidor(folder?: string, port = 0): Promise<Servidor> {
+  const root = folder || SITIO;
+  const rules = cabecerasPublicadas(root);
   return escuchar((req, res) => {
-    const pedido = req.url || "/";
-    const ruta = pedido.split("?")[0].split("#")[0];
+    const order = req.url || "/";
+    const route = order.split("?")[0].split("#")[0];
     const extra: Record<string, string> = {};
-    for (const [patron, cab] of Object.entries(reglas)) if (coincide(patron, ruta)) Object.assign(extra, cab);
-    servirArchivo(res, archivoDe(raiz, pedido), extra);
-  }, puerto);
+    for (const [pattern, header] of Object.entries(rules)) if (coincide(pattern, route)) Object.assign(extra, header);
+    servirArchivo(res, archivoDe(root, order), extra);
+  }, port);
 }
 
 if (import.meta.main) {

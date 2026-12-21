@@ -27,10 +27,10 @@ const ESTILO =
   "footer small{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:12px;color:#475569;overflow-wrap:anywhere}" +
   "@media(max-width:640px){.lg-env{margin:16px auto 32px;padding:0 12px}main{padding:22px 18px;border-radius:12px}}";
 
-function Texto({ linea }: { linea: Linea }) {
+function Text({ linea: line }: { linea: Linea }) {
   return (
     <>
-      {linea.map((s, i) =>
+      {line.map((s, i) =>
         s.formato === "negrita" ? (
           <strong key={i}>{s.texto}</strong>
         ) : s.formato === "cursiva" ? (
@@ -44,31 +44,31 @@ function Texto({ linea }: { linea: Linea }) {
 }
 
 /** One block of the document, drawn as elements: the text is always a child text node, never markup. */
-function BloqueLegal({ bloque }: { bloque: Bloque }) {
-  if (bloque.tipo === "titulo") {
-    const Nivel = ("h" + bloque.nivel) as "h1" | "h2" | "h3";
+function BloqueLegal({ bloque: block }: { bloque: Bloque }) {
+  if (block.tipo === "titulo") {
+    const Level = ("h" + block.nivel) as "h1" | "h2" | "h3";
     return (
-      <Nivel>
-        <Texto linea={bloque.linea} />
-      </Nivel>
+      <Level>
+        <Text linea={block.linea} />
+      </Level>
     );
   }
-  if (bloque.tipo === "lista")
+  if (block.tipo === "lista")
     return (
       <ul>
-        {bloque.items.map((item, i) => (
+        {block.items.map((item, i) => (
           <li key={i}>
-            <Texto linea={item} />
+            <Text linea={item} />
           </li>
         ))}
       </ul>
     );
   return (
     <p>
-      {bloque.lineas.map((linea, i) => (
+      {block.lineas.map((line, i) => (
         <Fragment key={i}>
           {i > 0 && <br />}
-          <Texto linea={linea} />
+          <Text linea={line} />
         </Fragment>
       ))}
     </p>
@@ -76,13 +76,13 @@ function BloqueLegal({ bloque }: { bloque: Bloque }) {
 }
 
 /** Navigation bar, card body, and document SHA-256 footer rendered cleanly via JSX. */
-export function PaginaLegal({ doc, publicado }: { doc: DocumentoLegal; publicado: boolean }) {
+export function PaginaLegal({ doc, publicado: published }: { doc: DocumentoLegal; publicado: boolean }) {
   return (
     <html lang="es">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width,initial-scale=1" />
-        {!publicado && <meta name="robots" content="noindex" />}
+        {!published && <meta name="robots" content="noindex" />}
         <title>{"Routero · " + doc.titulo}</title>
         <style dangerouslySetInnerHTML={{ __html: ESTILO }} />
       </head>
@@ -92,17 +92,17 @@ export function PaginaLegal({ doc, publicado }: { doc: DocumentoLegal; publicado
             <a className="lg-marca" href="../index.html">
               Routero
             </a>
-            {TIPOS.map((tipo) => (
-              <a key={tipo} href={tipo + ".html"} aria-current={doc.id.startsWith(tipo + "-") ? "page" : undefined}>
-                {NOMBRES[tipo]}
+            {TIPOS.map((type) => (
+              <a key={type} href={type + ".html"} aria-current={doc.id.startsWith(type + "-") ? "page" : undefined}>
+                {NOMBRES[type]}
               </a>
             ))}
           </nav>
         </header>
         <div className="lg-env">
           <main>
-            {doc.bloques.map((bloque, i) => (
-              <BloqueLegal key={i} bloque={bloque} />
+            {doc.bloques.map((block, i) => (
+              <BloqueLegal key={i} bloque={block} />
             ))}
           </main>
           <footer>
@@ -115,6 +115,6 @@ export function PaginaLegal({ doc, publicado }: { doc: DocumentoLegal; publicado
 }
 
 /** Complete static page markup. A draft (`publicado` false) asks search engines not to index it. */
-export function paginaLegal(doc: DocumentoLegal, publicado: boolean): string {
-  return "<!doctype html>\n" + renderToStaticMarkup(<PaginaLegal doc={doc} publicado={publicado} />) + "\n";
+export function paginaLegal(doc: DocumentoLegal, published: boolean): string {
+  return "<!doctype html>\n" + renderToStaticMarkup(<PaginaLegal doc={doc} publicado={published} />) + "\n";
 }

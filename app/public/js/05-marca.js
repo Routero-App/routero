@@ -12,11 +12,11 @@ LP.marca = (function () {
   "use strict";
   var DEF = { principal: "#12263F", acento: "#F0761E" };
   var MAX_LOGO = 60 * 1024; // el bucket privado de Storage (routero-fotos) no admite más
-  var firmaAplicada = null;
+  var appliedSignature = null;
   var neutral = false; // antes de iniciar sesión en modo Routero: sin la marca de ninguna empresa
 
   /* ---------- color ---------- */
-  function hexValido(h) {
+  function validHex(h) {
     return /^#[0-9a-f]{6}$/i.test(String(h || ""));
   }
   function aRgb(h) {
@@ -34,7 +34,7 @@ LP.marca = (function () {
         .toUpperCase()
     );
   }
-  function luminancia(h) {
+  function luminance(h) {
     var c = aRgb(h).map(function (v) {
       v /= 255;
       return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
@@ -42,84 +42,83 @@ LP.marca = (function () {
     return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
   }
   /** Razón de contraste WCAG entre dos colores (1 a 21). */
-  function contraste(a, b) {
-    var la = luminancia(a),
-      lb = luminancia(b),
+  function contrast(a, b) {
+    var la = luminance(a),
+      lb = luminance(b),
       hi = Math.max(la, lb),
       lo = Math.min(la, lb);
     return (hi + 0.05) / (lo + 0.05);
   }
   /** Mezcla a con b: t = 0 → a, t = 1 → b. */
-  function mezclar(a, b, t) {
+  function mix(a, b, t) {
     var x = aRgb(a),
       y = aRgb(b);
     return aHex([x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t, x[2] + (y[2] - x[2]) * t]);
   }
   /** Oscurece el color hasta que el texto blanco encima cumpla la razón mínima. */
-  function sugerirOscuro(h, minimo) {
-    var c = hexValido(h) ? h.toUpperCase() : DEF.principal,
+  function suggestDark(h, min) {
+    var c = validHex(h) ? h.toUpperCase() : DEF.principal,
       i = 0;
-    while (contraste(c, "#FFFFFF") < (minimo || 4.5) && i < 40) {
-      c = mezclar(c, "#000000", 0.06);
+    while (contrast(c, "#FFFFFF") < (min || 4.5) && i < 40) {
+      c = mix(c, "#000000", 0.06);
       i++;
     }
     return c;
   }
-  var esPorDefecto = function (p, a) {
+  var isDefault = function (p, a) {
     return String(p).toUpperCase() === DEF.principal && String(a).toUpperCase() === DEF.acento;
   };
 
   /** Avisos de contraste (AA). Devuelve [{campo, mensaje, sugerido}]. Los colores de fábrica no avisan. */
-  function avisos(principal, acento) {
+  function notices(main, accent) {
     var r = [];
-    if (!hexValido(principal) || !hexValido(acento))
-      return [{ campo: "formato", mensaje: LP.t("marca.1"), sugerido: "" }];
-    if (esPorDefecto(principal, acento)) return r;
-    if (principal.toUpperCase() !== DEF.principal && contraste(principal, "#FFFFFF") < 4.5) {
+    if (!validHex(main) || !validHex(accent)) return [{ campo: "formato", mensaje: LP.t("marca.1"), sugerido: "" }];
+    if (isDefault(main, accent)) return r;
+    if (main.toUpperCase() !== DEF.principal && contrast(main, "#FFFFFF") < 4.5) {
       r.push({
         campo: "principal",
-        sugerido: sugerirOscuro(principal, 4.5),
-        mensaje: LP.t("marca.2") + " " + contraste(principal, "#FFFFFF").toFixed(1) + LP.t("marca.3"),
+        sugerido: suggestDark(main, 4.5),
+        mensaje: LP.t("marca.2") + " " + contrast(main, "#FFFFFF").toFixed(1) + LP.t("marca.3"),
       });
     }
-    if (acento.toUpperCase() !== DEF.acento && contraste(acento, "#FFFFFF") < 3) {
+    if (accent.toUpperCase() !== DEF.acento && contrast(accent, "#FFFFFF") < 3) {
       r.push({
         campo: "acento",
-        sugerido: sugerirOscuro(acento, 3),
-        mensaje: LP.t("marca.4") + " " + contraste(acento, "#FFFFFF").toFixed(1) + LP.t("marca.5"),
+        sugerido: suggestDark(accent, 3),
+        mensaje: LP.t("marca.4") + " " + contrast(accent, "#FFFFFF").toFixed(1) + LP.t("marca.5"),
       });
     }
     return r;
   }
 
   /** Variables CSS derivadas de los dos colores elegidos. */
-  function derivados(principal, acento) {
-    var barraTexto = mezclar(principal, "#FFFFFF", 0.78);
-    if (contraste(barraTexto, principal) < 4.5) barraTexto = "#FFFFFF";
+  function derived(main, accent) {
+    var barText = mix(main, "#FFFFFF", 0.78);
+    if (contrast(barText, main) < 4.5) barText = "#FFFFFF";
     return {
-      "--barra": principal.toUpperCase(),
-      "--barra-texto": barraTexto,
-      "--acento": acento.toUpperCase(),
-      "--acento-osc": mezclar(acento, "#000000", 0.12),
-      "--acento-suave": mezclar(acento, "#FFFFFF", 0.88),
-      "--acento-en-barra": mezclar(acento, principal, 0.72), // the accent laid over the sidebar (avatar, profile badge)
-      "--sombra-barra": mezclar(principal, "#000000", 0.6) + "59", // shadows on the sidebar take its own colour (35 % alpha)
+      "--barra": main.toUpperCase(),
+      "--barra-texto": barText,
+      "--acento": accent.toUpperCase(),
+      "--acento-osc": mix(accent, "#000000", 0.12),
+      "--acento-suave": mix(accent, "#FFFFFF", 0.88),
+      "--acento-en-barra": mix(accent, main, 0.72), // the accent laid over the sidebar (avatar, profile badge)
+      "--sombra-barra": mix(main, "#000000", 0.6) + "59", // shadows on the sidebar take its own colour (35 % alpha)
     };
   }
 
   /* ---------- textos ---------- */
-  function marcaDe(cfg) {
+  function brandOf(cfg) {
     return (cfg && cfg.marca) || {};
   }
-  function nombreCorto(cfg) {
-    var m = marcaDe(cfg);
+  function shortName(cfg) {
+    var m = brandOf(cfg);
     return m.nombreCorto || m.nombre || "Routero";
   }
-  function titulo(cfg) {
-    return nombreCorto(cfg) + " " + LP.t("marca.6");
+  function title(cfg) {
+    return shortName(cfg) + " " + LP.t("marca.6");
   }
   /** "Soda Tax (1.5¢/oz)" salvo que la empresa le haya puesto otro nombre. */
-  function nombreImpuesto(cfg) {
+  function taxName(cfg) {
     var t = (cfg && cfg.impuestos) || {};
     return t.sodaNombre
       ? String(t.sodaNombre)
@@ -127,7 +126,7 @@ LP.marca = (function () {
   }
 
   /* ---------- aplicar a la pantalla ---------- */
-  function ponVars(vars) {
+  function putVars(vars) {
     var s = document.documentElement.style;
     [
       "--barra",
@@ -142,35 +141,35 @@ LP.marca = (function () {
       else s.removeProperty(k);
     });
   }
-  function aplicarBasico(m) {
+  function applyBasic(m) {
     if (typeof document === "undefined") return;
-    var p = hexValido(m.colorPrincipal) ? m.colorPrincipal : DEF.principal,
-      a = hexValido(m.colorAcento) ? m.colorAcento : DEF.acento;
-    ponVars(esPorDefecto(p, a) ? null : derivados(p, a));
+    var p = validHex(m.colorPrincipal) ? m.colorPrincipal : DEF.principal,
+      a = validHex(m.colorAcento) ? m.colorAcento : DEF.acento;
+    putVars(isDefault(p, a) ? null : derived(p, a));
     var tc = document.querySelector('meta[name="theme-color"]');
     if (tc) tc.setAttribute("content", p.toUpperCase());
-    var corto = m.nombreCorto || m.nombre || "Routero";
+    var short = m.nombreCorto || m.nombre || "Routero";
     var mt = document.querySelector('meta[name="apple-mobile-web-app-title"]');
-    if (mt) mt.setAttribute("content", corto);
-    document.title = corto + " " + LP.t("marca.6");
+    if (mt) mt.setAttribute("content", short);
+    document.title = short + " " + LP.t("marca.6");
     var cl = document.querySelector(".cargando-logo");
-    if (cl) cl.textContent = corto.toUpperCase();
+    if (cl) cl.textContent = short.toUpperCase();
     var mn = document.querySelector(".marca-nombre");
-    if (mn) mn.textContent = corto.toUpperCase();
+    if (mn) mn.textContent = short.toUpperCase();
     var ms = document.querySelector(".marca-sub");
     if (ms) {
       ms.textContent = String(m.eslogan || "").toUpperCase();
       ms.style.display = m.eslogan ? "" : "none";
     }
     var logo = document.getElementById("marca-logo");
-    var perfil = document.querySelector(".marca-perfil");
-    var caja = document.querySelector(".marca");
+    var profile = document.querySelector(".marca-perfil");
+    var box = document.querySelector(".marca");
     var ref = LP.fotosStorage && LP.fotosStorage.esReferenciaLogo(m.logo) ? m.logo : "";
-    function asegurarPerfil() {
-      if (!caja || perfil) return;
-      perfil = document.createElement("div");
-      perfil.className = "marca-perfil";
-      perfil.setAttribute("aria-hidden", "true");
+    function ensureProfile() {
+      if (!box || profile) return;
+      profile = document.createElement("div");
+      profile.className = "marca-perfil";
+      profile.setAttribute("aria-hidden", "true");
       if (typeof document.createElementNS === "function") {
         var ns = "http://www.w3.org/2000/svg";
         var svg = document.createElementNS(ns, "svg");
@@ -195,25 +194,25 @@ LP.marca = (function () {
         body.setAttribute("fill-opacity", "0.14");
         svg.appendChild(head);
         svg.appendChild(body);
-        perfil.appendChild(svg);
+        profile.appendChild(svg);
       }
-      caja.insertBefore(perfil, caja.firstChild);
+      box.insertBefore(profile, box.firstChild);
     }
-    function quitarPerfil() {
-      if (perfil && perfil.parentNode) perfil.parentNode.removeChild(perfil);
-      perfil = null;
+    function removeProfile() {
+      if (profile && profile.parentNode) profile.parentNode.removeChild(profile);
+      profile = null;
     }
-    if (caja) {
+    if (box) {
       if (ref) {
         if (!logo) {
           logo = document.createElement("img");
           logo.id = "marca-logo";
           logo.alt = "";
-          caja.insertBefore(logo, caja.firstChild);
+          box.insertBefore(logo, box.firstChild);
         }
         if (logo.getAttribute("data-logo") !== ref) {
           // se pinta cuando llega la descarga autenticada (en memoria); mientras tanto se muestra el avatar de perfil
-          asegurarPerfil();
+          ensureProfile();
           logo.setAttribute("data-logo", ref);
           logo.removeAttribute("src");
           logo.style.display = "none";
@@ -221,7 +220,7 @@ LP.marca = (function () {
           LP.fotosStorage.cargarLogo(ref).then(
             function (d) {
               if (d && img.getAttribute("data-logo") === ref) {
-                quitarPerfil();
+                removeProfile();
                 img.setAttribute("src", d);
                 img.style.display = "";
               } else if (!d && img.getAttribute("data-logo") === ref) img.removeAttribute("data-logo"); // sin sesión aún: la próxima aplicación lo pide
@@ -229,33 +228,33 @@ LP.marca = (function () {
             function () {} // sin red o sin sesión todavía: se reintenta al volver la red (evento online)
           );
         } else if (logo.getAttribute("src")) {
-          quitarPerfil();
+          removeProfile();
         }
       } else {
         if (logo) logo.parentNode.removeChild(logo);
-        asegurarPerfil();
+        ensureProfile();
       }
     }
     var h1 = document.getElementById("titulo");
-    if (h1 && !h1.textContent) h1.textContent = corto;
+    if (h1 && !h1.textContent) h1.textContent = short;
   }
   /** Aplica config.marca. Es barato: no hace nada si no cambió. */
-  function aplicar() {
+  function apply() {
     if (neutral || !LP.datos || !LP.datos.config) return;
-    var m = marcaDe(LP.datos.config());
-    var firma = [m.nombre, m.nombreCorto, m.eslogan, m.colorPrincipal, m.colorAcento, m.logo || ""].join("|");
-    if (firma === firmaAplicada) return;
-    firmaAplicada = firma;
-    aplicarBasico(m);
+    var m = brandOf(LP.datos.config());
+    var signature = [m.nombre, m.nombreCorto, m.eslogan, m.colorPrincipal, m.colorAcento, m.logo || ""].join("|");
+    if (signature === appliedSignature) return;
+    appliedSignature = signature;
+    applyBasic(m);
   }
   /** Vista previa en vivo (sin guardar). Pasar null para volver a lo guardado. */
-  function vistaPrevia(m) {
+  function preview(m) {
     if (!m) {
-      firmaAplicada = null;
-      aplicar();
+      appliedSignature = null;
+      apply();
       return;
     }
-    var base = LP.datos && LP.datos.config ? marcaDe(LP.datos.config()) : {};
+    var base = LP.datos && LP.datos.config ? brandOf(LP.datos.config()) : {};
     var mezcla = {};
     Object.keys(base).forEach(function (k) {
       mezcla[k] = base[k];
@@ -263,89 +262,89 @@ LP.marca = (function () {
     Object.keys(m).forEach(function (k) {
       mezcla[k] = m[k];
     });
-    firmaAplicada = null;
-    aplicarBasico(mezcla);
+    appliedSignature = null;
+    applyBasic(mezcla);
   }
   /** Pantalla de entrada del modo Routero: "Routero" y colores de fábrica, sin la marca guardada en este dispositivo.
       La de la empresa se aplica al entrar (liberar). */
   function neutro() {
     neutral = true;
-    firmaAplicada = null;
-    if (typeof document !== "undefined") aplicarBasico({});
+    appliedSignature = null;
+    if (typeof document !== "undefined") applyBasic({});
   }
-  function liberar() {
+  function release() {
     neutral = false;
-    firmaAplicada = null;
+    appliedSignature = null;
   }
   /* ---------- logo ---------- */
   /** Reduce una imagen (File) a PNG/JPEG ≤ 60 KB, máx. 400 × 160 px. Promesa de Blob. */
-  function reducirLogo(archivo) {
-    return new Promise(function (ok, mal) {
-      if (!archivo || !/^image\/(png|jpeg)$/.test(archivo.type)) {
-        mal(new Error(LP.t("marca.8")));
+  function shrinkLogo(file) {
+    return new Promise(function (ok, bad) {
+      if (!file || !/^image\/(png|jpeg)$/.test(file.type)) {
+        bad(new Error(LP.t("marca.8")));
         return;
       }
-      var url = URL.createObjectURL(archivo);
+      var url = URL.createObjectURL(file);
       var img = new Image();
       img.onerror = function () {
         URL.revokeObjectURL(url);
-        mal(new Error(LP.t("marca.a")));
+        bad(new Error(LP.t("marca.a")));
       };
       img.onload = function () {
         URL.revokeObjectURL(url);
         var esc = Math.min(1, 400 / img.width, 160 / img.height);
         var w = Math.max(1, Math.round(img.width * esc)),
           h = Math.max(1, Math.round(img.height * esc));
-        var intentos = [
+        var attempts = [
           ["image/png", 1, 1],
           ["image/jpeg", 0.9, 1],
           ["image/jpeg", 0.75, 0.8],
           ["image/jpeg", 0.6, 0.6],
           ["image/jpeg", 0.5, 0.4],
         ];
-        function probar(i) {
-          if (i >= intentos.length) {
-            mal(new Error(LP.t("marca.b")));
+        function tryIt(i) {
+          if (i >= attempts.length) {
+            bad(new Error(LP.t("marca.b")));
             return;
           }
           var cv = document.createElement("canvas"),
-            f = intentos[i][2];
+            f = attempts[i][2];
           cv.width = Math.max(1, Math.round(w * f));
           cv.height = Math.max(1, Math.round(h * f));
           var cx = cv.getContext("2d");
-          if (intentos[i][0] === "image/jpeg") {
+          if (attempts[i][0] === "image/jpeg") {
             cx.fillStyle = "#fff";
             cx.fillRect(0, 0, cv.width, cv.height);
           }
           cx.drawImage(img, 0, 0, cv.width, cv.height);
           cv.toBlob(
             function (b) {
-              if (b && b.type === intentos[i][0] && b.size <= MAX_LOGO) ok(b);
-              else probar(i + 1);
+              if (b && b.type === attempts[i][0] && b.size <= MAX_LOGO) ok(b);
+              else tryIt(i + 1);
             },
-            intentos[i][0],
-            intentos[i][1]
+            attempts[i][0],
+            attempts[i][1]
           );
         }
-        probar(0);
+        tryIt(0);
       };
       img.src = url;
     });
   }
   /** Elige un archivo: lo reduce, lo sube a Storage y devuelve la referencia "storage:<ruta>" (lo único que se guarda). */
-  function subirLogoElegido(archivo) {
-    return reducirLogo(archivo).then(function (blob) {
+  function uploadChosenLogo(file) {
+    return shrinkLogo(file).then(function (blob) {
       return LP.fotosStorage.subirLogo(blob);
     });
   }
   /** Pinta el logo (por su referencia) dentro de caja con llamadas al DOM; sin logo, el texto "vacio". */
-  function pintarLogo(caja, ref, alt, vacio) {
-    caja.textContent = "";
+  function paintLogo(box, ref, alt, empty) {
+    box.textContent = "";
     if (!LP.fotosStorage || !LP.fotosStorage.esReferenciaLogo(ref)) {
       var t = document.createElement("span");
       t.className = "sub";
-      t.textContent = vacio;
-      caja.appendChild(t);
+      t.textContent = empty;
+      box.appendChild(t);
       return;
     }
     var img = document.createElement("img");
@@ -356,7 +355,7 @@ LP.marca = (function () {
     img.style.background = "#eee";
     img.style.borderRadius = "6px";
     img.style.display = "none";
-    caja.appendChild(img);
+    box.appendChild(img);
     LP.fotosStorage.cargarLogo(ref).then(
       function (d) {
         if (d && img.isConnected && img.getAttribute("data-logo") === ref) {
@@ -369,31 +368,31 @@ LP.marca = (function () {
   }
   if (typeof window !== "undefined" && typeof window.addEventListener === "function")
     window.addEventListener("online", function () {
-      firmaAplicada = null; // vuelve a pedir un logo que no llegó
+      appliedSignature = null; // vuelve a pedir un logo que no llegó
       var l = document.getElementById("marca-logo");
       if (l && !l.getAttribute("src")) l.removeAttribute("data-logo");
-      aplicar();
+      apply();
     });
 
   return {
     DEFECTO: DEF,
     MAX_LOGO: MAX_LOGO,
-    hexValido: hexValido,
-    luminancia: luminancia,
-    contraste: contraste,
-    mezclar: mezclar,
-    sugerirOscuro: sugerirOscuro,
-    avisos: avisos,
-    derivados: derivados,
-    nombreCorto: nombreCorto,
-    titulo: titulo,
-    nombreImpuesto: nombreImpuesto,
-    aplicar: aplicar,
+    hexValido: validHex,
+    luminancia: luminance,
+    contraste: contrast,
+    mezclar: mix,
+    sugerirOscuro: suggestDark,
+    avisos: notices,
+    derivados: derived,
+    nombreCorto: shortName,
+    titulo: title,
+    nombreImpuesto: taxName,
+    aplicar: apply,
     neutro: neutro,
-    liberar: liberar,
-    vistaPrevia: vistaPrevia,
-    reducirLogo: reducirLogo,
-    subirLogoElegido: subirLogoElegido,
-    pintarLogo: pintarLogo,
+    liberar: release,
+    vistaPrevia: preview,
+    reducirLogo: shrinkLogo,
+    subirLogoElegido: uploadChosenLogo,
+    pintarLogo: paintLogo,
   };
 })();

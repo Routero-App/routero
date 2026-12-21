@@ -11,12 +11,12 @@
 var fs = require("fs"),
   path = require("path"),
   vm = require("vm");
-var RAIZ = path.join(__dirname, "..");
+var ROOT = path.join(__dirname, "..");
 var ok = 0,
-  mal = 0,
-  cola = [];
+  bad = 0,
+  queue = [];
 function prueba(n, f) {
-  cola.push([n, f]);
+  queue.push([n, f]);
 }
 function igual(a, b, m) {
   if (JSON.stringify(a) !== JSON.stringify(b))
@@ -25,11 +25,11 @@ function igual(a, b, m) {
 function cierto(c, m) {
   if (!c) throw new Error(m || "condición falsa");
 }
-function lanza(fn, texto) {
+function lanza(fn, text) {
   try {
     fn();
   } catch (e) {
-    if (texto && e.message.indexOf(texto) < 0) throw new Error("error distinto: " + e.message);
+    if (text && e.message.indexOf(text) < 0) throw new Error("error distinto: " + e.message);
     return;
   }
   throw new Error("no lanzó error");
@@ -57,28 +57,28 @@ async function mundo() {
     "public/js/01-almacen.js",
     "public/js/06-permisos.js",
   ].forEach(function (f) {
-    vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f });
+    vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx, { filename: f });
   });
   await ctx.LP.datos.iniciar();
   return ctx.LP;
 }
-var EMP = "e0000000-0000-4000-8000-000000000001",
+var COMPANY = "e0000000-0000-4000-8000-000000000001",
   YO = "a0000000-0000-4000-8000-000000000001",
   OTRO = "a0000000-0000-4000-8000-000000000002";
-function sesion(LP, perfil, extra) {
+function session(LP, perfil, extra) {
   LP.permisos.poner(
     Object.assign(
-      { rol: null, empresaId: EMP, usuarioId: YO, nombre: "Ana", empresa: "E", perfil: perfil },
+      { rol: null, empresaId: COMPANY, usuarioId: YO, nombre: "Ana", empresa: "E", perfil: perfil },
       extra || {}
     )
   );
 }
-function perfil(permisos, alcance, ini) {
+function profile(permissions, scope, start) {
   return {
     nombre: "Mío",
-    permisos: permisos,
-    alcance_ventas: alcance || "propias_dia",
-    pantalla_inicial: ini || "inicio",
+    permisos: permissions,
+    alcance_ventas: scope || "propias_dia",
+    pantalla_inicial: start || "inicio",
   };
 }
 
@@ -87,7 +87,7 @@ prueba(
   async function () {
     var LP = await mundo(),
       P = LP.permisos;
-    sesion(LP, perfil(["ver:pos", "ver:ventas", "venta:crear", "venta:anular"], "propias"), { rol: "chofer" }); // rol de adorno: manda el perfil
+    session(LP, profile(["ver:pos", "ver:ventas", "venta:crear", "venta:anular"], "propias"), { rol: "chofer" }); // rol de adorno: manda el perfil
     igual(
       [
         P.puede("ver:pos"),
@@ -103,9 +103,9 @@ prueba(
       [true, true, false]
     );
     igual(P.puede("config:equipo"), false);
-    sesion(LP, perfil(["perfiles:editar"]));
+    session(LP, profile(["perfiles:editar"]));
     igual(P.puede("config:equipo"), true, "perfiles:editar abre la sección Equipo");
-    LP.permisos.poner({ rol: "vendedor", empresaId: EMP, usuarioId: YO, nombre: "Ana" });
+    LP.permisos.poner({ rol: "vendedor", empresaId: COMPANY, usuarioId: YO, nombre: "Ana" });
     igual(
       [P.puede("venta:cambiar_precio"), P.puede("venta:anular"), P.puede("costos:ver")],
       [true, false, false],
@@ -121,12 +121,14 @@ prueba(
   async function () {
     var LP = await mundo(),
       P = LP.permisos;
-    sesion(LP, perfil(["ver:pos", "venta:crear"]));
-    var cambio = P.actualizar(perfil(["ver:pos", "venta:crear", "venta:anular"]), { zona_horaria: "America/New_York" });
-    igual(cambio, true, "cambiaron los permisos → hay que volver a pedir datos");
+    session(LP, profile(["ver:pos", "venta:crear"]));
+    var change = P.actualizar(profile(["ver:pos", "venta:crear", "venta:anular"]), {
+      zona_horaria: "America/New_York",
+    });
+    igual(change, true, "cambiaron los permisos → hay que volver a pedir datos");
     igual([P.puede("venta:anular"), P.actual().empresaCfg.zona_horaria], [true, "America/New_York"]);
     igual(
-      P.actualizar(perfil(["ver:pos", "venta:crear", "venta:anular"])),
+      P.actualizar(profile(["ver:pos", "venta:crear", "venta:anular"])),
       false,
       "el mismo perfil otra vez no obliga a reiniciar el cursor"
     );
@@ -136,18 +138,18 @@ prueba(
 prueba("Pantalla inicial del perfil; si no puede entrar a ella, la primera a la que sí", async function () {
   var LP = await mundo(),
     P = LP.permisos;
-  sesion(LP, perfil(["ver:pos", "ver:ventas"], "propias", "pos"));
+  session(LP, profile(["ver:pos", "ver:ventas"], "propias", "pos"));
   igual(P.inicio(), "pos");
-  sesion(LP, perfil(["ver:ventas"], "propias", "pos"));
+  session(LP, profile(["ver:ventas"], "propias", "pos"));
   igual(P.inicio(), "ventas");
-  sesion(LP, perfil(["ver:entregas", "ruta:ver_propias"], "propias_dia", "entregas/chofer"));
+  session(LP, profile(["ver:entregas", "ruta:ver_propias"], "propias_dia", "entregas/chofer"));
   igual(P.inicio(), "entregas/chofer");
 });
 
 prueba("Rutas: editar/crear clientes y el catálogo se cierran por permiso, no por rol", async function () {
   var LP = await mundo(),
     P = LP.permisos;
-  sesion(LP, perfil(["ver:clientes", "ver:catalogo", "ver:config", "config:importar"]));
+  session(LP, profile(["ver:clientes", "ver:catalogo", "ver:config", "config:importar"]));
   igual(
     [
       P.puedeRuta({ nombre: "clientes", args: ["nuevo"] }),
@@ -163,7 +165,7 @@ prueba("Rutas: editar/crear clientes y el catálogo se cierran por permiso, no p
     ],
     [false, false]
   );
-  sesion(LP, perfil(["ver:clientes", "clientes:editar", "ver:config", "config:importar"]));
+  session(LP, profile(["ver:clientes", "clientes:editar", "ver:config", "config:importar"]));
   igual(
     [
       P.puedeRuta({ nombre: "clientes", args: ["nuevo"] }),
@@ -175,70 +177,70 @@ prueba("Rutas: editar/crear clientes y el catálogo se cierran por permiso, no p
 
 prueba("El catálogo y los perfiles de ejemplo son los mismos que en la migración", async function () {
   var LP = await mundo(),
-    sql = fs.readFileSync(path.join(RAIZ, "../supabase/migrations/20261125000500_routero_esquema.sql"), "utf8"),
+    sql = fs.readFileSync(path.join(ROOT, "../supabase/migrations/20261125000500_routero_esquema.sql"), "utf8"),
     // 20261205000600 deletes a permission from the catalog and redefines plantilla() without it
-    quitada = fs.readFileSync(
-      path.join(RAIZ, "../supabase/migrations/20261205000600_routero_sin_pedidos_hoja.sql"),
+    removed = fs.readFileSync(
+      path.join(ROOT, "../supabase/migrations/20261205000600_routero_sin_pedidos_hoja.sql"),
       "utf8"
     ),
     // every later migration may delete permissions from the catalog too (20261220000100: config:borrar)
-    carpeta = path.join(RAIZ, "../supabase/migrations"),
-    borrados = fs
-      .readdirSync(carpeta)
+    folder = path.join(ROOT, "../supabase/migrations"),
+    deletedOnes = fs
+      .readdirSync(folder)
       .filter(function (f) {
         return f > "20261125000500";
       })
       .map(function (f) {
-        return fs.readFileSync(path.join(carpeta, f), "utf8");
+        return fs.readFileSync(path.join(folder, f), "utf8");
       })
       .join("\n");
   var cat = sql.split("-- CATALOGO-INICIO")[1].split("-- CATALOGO-FIN")[0],
-    filas = [],
+    rows = [],
     re = /\('([a-z_:\-]+)', '([^']*)', '([^']*)', (\d+)\)/g,
     m;
-  while ((m = re.exec(cat))) filas.push([m[1], m[2], m[3]]);
-  filas = filas.filter(function (f) {
-    return borrados.indexOf("delete from routero_private.permisos_catalogo where clave = '" + f[0] + "'") < 0;
+  while ((m = re.exec(cat))) rows.push([m[1], m[2], m[3]]);
+  rows = rows.filter(function (f) {
+    return deletedOnes.indexOf("delete from routero_private.permisos_catalogo where clave = '" + f[0] + "'") < 0;
   });
   igual(
     LP.permisos.CATALOGO.map(function (x) {
       return x.join("|");
     }),
-    filas.map(function (x) {
+    rows.map(function (x) {
       return x.join("|");
     }),
     "catálogo"
   );
   ["despacho", "vendedor", "chofer"].forEach(function (n) {
-    var bloque = quitada.split("-- PLANTILLA " + n)[1].split("-- PLANTILLA ")[0],
-      arr = bloque
+    var block = removed.split("-- PLANTILLA " + n)[1].split("-- PLANTILLA ")[0],
+      arr = block
         .match(/array\[([^\]]*)\]/)[1]
         .match(/'([^']+)'/g)
         .map(function (x) {
           return x.replace(/'/g, "");
         });
     igual(LP.permisos.PLANTILLAS[n].permisos, arr, "plantilla " + n);
-    var alc = bloque.match(/'alcance_ventas', '([a-z_]+)'/)[1],
-      ini = bloque.match(/'pantalla_inicial', '([^']+)'/)[1];
+    var alc = block.match(/'alcance_ventas', '([a-z_]+)'/)[1],
+      start = block.match(/'pantalla_inicial', '([^']+)'/)[1];
     igual(
       [LP.permisos.PLANTILLAS[n].alcance_ventas, LP.permisos.PLANTILLAS[n].pantalla_inicial],
-      [alc, ini],
+      [alc, start],
       "alcance e inicio de " + n
     );
   });
-  var dueno = LP.permisos.PLANTILLAS.dueno.permisos;
-  igual(dueno.length, filas.length - 1, "el dueño tiene todo menos ruta:ver_propias");
-  cierto(dueno.indexOf("ruta:ver_propias") < 0);
+  var owner = LP.permisos.PLANTILLAS.dueno.permisos;
+  igual(owner.length, rows.length - 1, "el dueño tiene todo menos ruta:ver_propias");
+  cierto(owner.indexOf("ruta:ver_propias") < 0);
 });
 
 /** Una venta mínima ya guardada (sin pasar por el POS): lo que importa es creadaPor, fecha y saldo. */
-function venta(LP, cliente, creadaPor, fecha, total, nombreVendedor) {
-  var v = LP.datos.armarVenta({ clienteId: cliente, lineas: [] });
-  v.creadaPor = creadaPor;
-  v.fecha = fecha;
+function sale(LP, customer, createdBy, date, total, sellerName) {
+  var v = LP.datos.armarVenta({ clienteId: customer, lineas: [] });
+  v.creadaPor = createdBy;
+  v.fecha = date;
   v.total = total;
   v.subtotal = total;
-  v.vendedor = nombreVendedor || "Ana";
+  v.vendedor = sellerName || "Ana";
   v.estado = "abierta";
   LP.datos.ventas().push(v);
   return v;
@@ -249,12 +251,12 @@ prueba(
   async function () {
     var LP = await mundo(),
       P = LP.permisos,
-      ahora = new Date().toISOString();
-    var ayer = new Date(Date.now() - 36 * 3600 * 1000).toISOString();
-    var mia = venta(LP, "CL-0000", YO, ahora, 1000, "Ana"),
-      misAyer = venta(LP, "CL-0000", YO, ayer, 1000, "Ana");
-    var ajena = venta(LP, "CL-0000", OTRO, ahora, 1000, "Ana"); // MISMO nombre de vendedor, otra persona
-    var sinDueno = venta(LP, "CL-0000", "", ahora, 1000, "Ana"); // sin creador conocido: nadie con alcance limitado la ve
+      now = new Date().toISOString();
+    var yesterday = new Date(Date.now() - 36 * 3600 * 1000).toISOString();
+    var mine = sale(LP, "CL-0000", YO, now, 1000, "Ana"),
+      myYesterday = sale(LP, "CL-0000", YO, yesterday, 1000, "Ana");
+    var foreign = sale(LP, "CL-0000", OTRO, now, 1000, "Ana"); // MISMO nombre de vendedor, otra persona
+    var withoutOwner = sale(LP, "CL-0000", "", now, 1000, "Ana"); // sin creador conocido: nadie con alcance limitado la ve
     var ids = function () {
       return P.ventas()
         .map(function (v) {
@@ -262,18 +264,18 @@ prueba(
         })
         .sort();
     };
-    sesion(LP, perfil(["ver:ventas"], "propias_dia"));
-    igual(ids(), [mia.id], "propias_dia: solo la mía de hoy");
-    sesion(LP, perfil(["ver:ventas"], "propias"));
-    igual(ids(), [mia.id, misAyer.id].sort(), "propias: las mías de cualquier día");
-    sesion(LP, perfil(["ver:ventas"], "todas"));
-    igual(ids(), [mia.id, misAyer.id, ajena.id, sinDueno.id].sort(), "todas");
+    session(LP, profile(["ver:ventas"], "propias_dia"));
+    igual(ids(), [mine.id], "propias_dia: solo la mía de hoy");
+    session(LP, profile(["ver:ventas"], "propias"));
+    igual(ids(), [mine.id, myYesterday.id].sort(), "propias: las mías de cualquier día");
+    session(LP, profile(["ver:ventas"], "todas"));
+    igual(ids(), [mine.id, myYesterday.id, foreign.id, withoutOwner.id].sort(), "todas");
     // el "hoy" es el de la zona horaria de la empresa: una venta de hace 1 minuto es de hoy en cualquier zona razonable
-    sesion(LP, perfil(["ver:ventas"], "propias_dia"), { empresaCfg: { zona_horaria: "Pacific/Auckland" } });
-    var hoyAuck = P.diaEn(ahora, "Pacific/Auckland"),
-      hoyNY = P.diaEn(ahora, "America/New_York");
-    cierto(/^\d{4}-\d{2}-\d{2}$/.test(hoyAuck) && /^\d{4}-\d{2}-\d{2}$/.test(hoyNY));
-    igual(ids(), [mia.id], "con otra zona sigue viendo lo de hoy");
+    session(LP, profile(["ver:ventas"], "propias_dia"), { empresaCfg: { zona_horaria: "Pacific/Auckland" } });
+    var todayAuck = P.diaEn(now, "Pacific/Auckland"),
+      todayNY = P.diaEn(now, "America/New_York");
+    cierto(/^\d{4}-\d{2}-\d{2}$/.test(todayAuck) && /^\d{4}-\d{2}-\d{2}$/.test(todayNY));
+    igual(ids(), [mine.id], "con otra zona sigue viendo lo de hoy");
   }
 );
 
@@ -282,16 +284,16 @@ prueba(
   async function () {
     var LP = await mundo(),
       D = LP.datos,
-      ahora = new Date().toISOString();
-    var vieja = venta(LP, "CL-0000", OTRO, new Date(Date.now() - 5000).toISOString(), 5000),
-      mia = venta(LP, "CL-0000", YO, ahora, 3000);
-    sesion(LP, perfil(["ver:ventas", "ver:clientes", "cobro:registrar"], "propias_dia"));
+      now = new Date().toISOString();
+    var old = sale(LP, "CL-0000", OTRO, new Date(Date.now() - 5000).toISOString(), 5000),
+      mine = sale(LP, "CL-0000", YO, now, 3000);
+    session(LP, profile(["ver:ventas", "ver:clientes", "cobro:registrar"], "propias_dia"));
     igual(D.ventasConSaldo("CL-0000").length, 2, "el cliente debe dos tickets");
     igual(
       D.ventasCobrables("CL-0000").map(function (v) {
         return v.id;
       }),
-      [mia.id],
+      [mine.id],
       "solo el suyo es cobrable"
     );
     var r = D.distribuirPago("CL-0000", 8000);
@@ -299,7 +301,7 @@ prueba(
       r.aplicaciones.map(function (a) {
         return [a.ventaId, a.monto];
       }),
-      [[mia.id, 3000]],
+      [[mine.id, 3000]],
       "no se reparte al ticket ajeno"
     );
     igual(r.sobrante, 5000);
@@ -307,7 +309,7 @@ prueba(
       D.registrarPago({
         clienteId: "CL-0000",
         monto: 1000,
-        aplicaciones: [{ ventaId: vieja.id, ticket: 1, monto: 1000 }],
+        aplicaciones: [{ ventaId: old.id, ticket: 1, monto: 1000 }],
       });
     }, "no puede cobrar");
     var p = D.registrarPago({ clienteId: "CL-0000", monto: 3000 });
@@ -315,20 +317,20 @@ prueba(
       p.aplicaciones.map(function (a) {
         return a.ventaId;
       }),
-      [mia.id]
+      [mine.id]
     );
     // sin cobro:registrar no se cobra nada
-    sesion(LP, perfil(["ver:ventas", "ver:clientes"], "todas"));
+    session(LP, profile(["ver:ventas", "ver:clientes"], "todas"));
     lanza(function () {
       D.registrarPago({ clienteId: "CL-0000", monto: 100 });
     }, "no puede recibir cobros");
     // con alcance todas se cobra lo más viejo primero, como siempre
-    sesion(LP, perfil(["ver:ventas", "cobro:registrar"], "todas"));
+    session(LP, profile(["ver:ventas", "cobro:registrar"], "todas"));
     igual(
       D.distribuirPago("CL-0000", 2000).aplicaciones.map(function (a) {
         return a.ventaId;
       }),
-      [vieja.id]
+      [old.id]
     );
   }
 );
@@ -336,24 +338,24 @@ prueba(
 prueba("Un chofer cobra los tickets de SUS rutas aunque no los haya creado (ruta:ver_propias)", async function () {
   var LP = await mundo(),
     D = LP.datos,
-    v = venta(LP, "CL-0000", OTRO, new Date().toISOString(), 4000);
+    v = sale(LP, "CL-0000", OTRO, new Date().toISOString(), 4000);
   v.origen = "servidor";
   v.entrega = { fecha: "2026-11-19", camionId: "c", orden: 1, estado: "pendiente" };
-  sesion(LP, perfil(["ver:entregas", "ver:pagos", "ruta:ver_propias", "cobro:registrar"], "propias_dia"));
+  session(LP, profile(["ver:entregas", "ver:pagos", "ruta:ver_propias", "cobro:registrar"], "propias_dia"));
   igual(
     D.ventasCobrables("CL-0000").map(function (x) {
       return x.id;
     }),
     [v.id]
   );
-  sesion(LP, perfil(["ver:entregas", "ver:pagos", "cobro:registrar"], "propias_dia"));
+  session(LP, profile(["ver:entregas", "ver:pagos", "cobro:registrar"], "propias_dia"));
   igual(D.ventasCobrables("CL-0000").length, 0, "sin ruta:ver_propias no");
 });
 
 /** Modo Routero falso: anular encola una operación y el dispositivo la desharía si el servidor la rechaza. */
 async function mundoRoutero() {
   var LP = await mundo(),
-    enviadas = [];
+    sent = [];
   LP.syncEntidad = {
     activo: function () {
       return true;
@@ -361,8 +363,8 @@ async function mundoRoutero() {
     sincronizar: function () {
       return Promise.resolve();
     },
-    opAnular: function (v, motivo) {
-      enviadas.push([v.id, motivo]);
+    opAnular: function (v, reason) {
+      sent.push([v.id, reason]);
     },
     opCliente: function () {},
     opVenta: function () {},
@@ -374,7 +376,7 @@ async function mundoRoutero() {
     opProducto: function () {},
     opClienteBaja: function () {},
   };
-  return { LP: LP, enviadas: enviadas };
+  return { LP: LP, enviadas: sent };
 }
 function ventaConLinea(LP) {
   var p = LP.datos.productos().filter(function (x) {
@@ -413,49 +415,49 @@ prueba(
       D = LP.datos,
       x = ventaConLinea(LP);
     x.venta.enRoutero = true;
-    var existencias = function () {
+    var stock = function () {
         return D.variante(x.vid).variante.existencias;
       },
-      antes = existencias();
-    sesion(LP, perfil(["ver:ventas", "venta:crear"], "todas"));
+      before = stock();
+    session(LP, profile(["ver:ventas", "venta:crear"], "todas"));
     lanza(function () {
       D.anularVenta(x.venta.id, "No debería poder");
     }, "no puede anular");
-    igual([x.venta.estado, existencias()], ["abierta", antes], "sin permiso no se toca nada");
-    sesion(LP, perfil(["ver:ventas", "venta:crear", "venta:anular"], "todas"));
+    igual([x.venta.estado, stock()], ["abierta", before], "sin permiso no se toca nada");
+    session(LP, profile(["ver:ventas", "venta:crear", "venta:anular"], "todas"));
     D.anularVenta(x.venta.id, "Cliente canceló");
     igual(
-      [x.venta.estado, existencias(), m.enviadas.length],
-      ["anulada", antes + 2, 1],
+      [x.venta.estado, stock(), m.enviadas.length],
+      ["anulada", before + 2, 1],
       "anulada aquí, inventario devuelto, operación encolada"
     );
     cierto(D.revertirAnulacion(x.venta.id), "Routero la rechazó: se revierte");
     igual(
-      [x.venta.estado, existencias(), !!x.venta.anuladaAqui, x.venta.motivoAnulacion],
-      ["abierta", antes, false, undefined]
+      [x.venta.estado, stock(), !!x.venta.anuladaAqui, x.venta.motivoAnulacion],
+      ["abierta", before, false, undefined]
     );
     igual(D.revertirAnulacion(x.venta.id), false, "no hay nada más que revertir");
   }
 );
 
-(function siguiente(i) {
-  if (i >= cola.length) {
-    console.log("\n" + ok + " ✓   " + mal + " ✗");
-    process.exit(mal ? 1 : 0);
+(function next(i) {
+  if (i >= queue.length) {
+    console.log("\n" + ok + " ✓   " + bad + " ✗");
+    process.exit(bad ? 1 : 0);
   }
   Promise.resolve()
-    .then(cola[i][1])
+    .then(queue[i][1])
     .then(
       function () {
         ok++;
-        console.log("✓ " + cola[i][0]);
+        console.log("✓ " + queue[i][0]);
       },
       function (e) {
-        mal++;
-        console.log("✗ " + cola[i][0] + "\n    → " + (e && e.message));
+        bad++;
+        console.log("✗ " + queue[i][0] + "\n    → " + (e && e.message));
       }
     )
     .then(function () {
-      siguiente(i + 1);
+      next(i + 1);
     });
 })(0);

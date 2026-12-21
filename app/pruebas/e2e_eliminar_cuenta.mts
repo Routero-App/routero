@@ -12,10 +12,10 @@ export class Falso extends L.Falso {
   borrados: L.Json[] = [];
   bloquear = false;
 
-  constructor(rol = "dueno") {
+  constructor(role = "dueno") {
     super(
       { "persona@x.com": { clave: "clave1234", nombre: "Persona" } },
-      { "persona@x.com": [{ empresa_id: "e-1", empresa: "Empresa", rol, marca: {} }] }
+      { "persona@x.com": [{ empresa_id: "e-1", empresa: "Empresa", rol: role, marca: {} }] }
     );
   }
 
@@ -54,10 +54,10 @@ export class Falso extends L.Falso {
   }
 }
 
-export async function correr(nombre: string, url: string, nav: Browser): Promise<void> {
+export async function correr(name: string, url: string, nav: Browser): Promise<void> {
   {
-    const falso = new Falso("vendedor");
-    const { ctx, pg, errores } = await L.nuevo(nav, falso);
+    const fake = new Falso("vendedor");
+    const { ctx, pg, errores: errors } = await L.nuevo(nav, fake);
     await L.entrar(pg, url, "persona@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
     await pg.evaluate(() => {
@@ -69,32 +69,32 @@ export async function correr(nombre: string, url: string, nav: Browser): Promise
     await pg.fill("#cu-frase", "ELIMINAR");
     await pg.getByRole("button", { name: "Solicitar eliminación", exact: true }).click();
     await expect(pg.locator("#cu-error")).toContainText("exacta");
-    assert.ok(!falso.borrados.length);
+    assert.ok(!fake.borrados.length);
     await pg.getByRole("button", { name: "Cancelar", exact: true }).click();
-    assert.ok(!falso.borrados.length);
-    falso.bloquear = true;
+    assert.ok(!fake.borrados.length);
+    fake.bloquear = true;
     await pg.click("#cu-borrar");
     await pg.fill("#cu-frase", "ELIMINAR MI CUENTA");
     await pg.getByRole("button", { name: "Solicitar eliminación", exact: true }).click();
     await expect(pg.locator("#cu-error")).toContainText("ultimo gestor");
     assert.equal(await pg.evaluate(() => LP.login.sesion().usuarioId), L.uid("persona@x.com"));
-    falso.bloquear = false;
+    fake.bloquear = false;
     await pg.getByRole("button", { name: "Solicitar eliminación", exact: true }).click();
     await pg.waitForSelector("#lg-correo");
     assert.equal(await pg.evaluate(() => localStorage.getItem("routero-auth")), null);
-    assert.equal(falso.borrados.at(-1).tipo, "cuenta");
+    assert.equal(fake.borrados.at(-1).tipo, "cuenta");
     assert.equal(
       await pg.evaluate(async () => (await indexedDB.databases()).filter((d) => d.name === "routero-emp-e-1").length),
       0
     );
-    assert.ok(!falso.externas.length, JSON.stringify(falso.externas));
-    assert.ok(!errores.length, JSON.stringify(errores));
+    assert.ok(!fake.externas.length, JSON.stringify(fake.externas));
+    assert.ok(!errors.length, JSON.stringify(errors));
     await ctx.close();
   }
   // Owner: the company action is distinct from the account one.
   {
-    const falso = new Falso();
-    const { ctx, pg } = await L.nuevo(nav, falso);
+    const fake = new Falso();
+    const { ctx, pg } = await L.nuevo(nav, fake);
     await L.entrar(pg, url, "persona@x.com", "clave1234");
     await pg.waitForSelector("body.listo");
     await pg.evaluate(() => {
@@ -104,25 +104,25 @@ export async function correr(nombre: string, url: string, nav: Browser): Promise
     await pg.fill("#cu-frase", "ELIMINAR EMPRESA");
     await pg.getByRole("button", { name: "Solicitar eliminación", exact: true }).click();
     await pg.waitForSelector("#lg-correo");
-    assert.ok(falso.borrados.at(-1).tipo === "empresa" && falso.borrados.at(-1).empresa === "e-1");
-    assert.ok(!falso.externas.length);
+    assert.ok(fake.borrados.at(-1).tipo === "empresa" && fake.borrados.at(-1).empresa === "e-1");
+    assert.ok(!fake.externas.length);
     await ctx.close();
-    console.log("✓ " + nombre + ": permisos, confirmación, último gestor, cuenta/empresa y limpieza local");
+    console.log("✓ " + name + ": permisos, confirmación, último gestor, cuenta/empresa y limpieza local");
   }
 }
 
 export async function publica(url: string, nav: Browser): Promise<void> {
-  const falso = new Falso();
-  const { ctx, pg, errores } = await L.nuevo(nav, falso);
+  const fake = new Falso();
+  const { ctx, pg, errores: errors } = await L.nuevo(nav, fake);
   await pg.goto(url);
   await pg.fill("#correo", "persona@x.com");
   await pg.fill("#clave", "clave1234");
   await pg.fill("#confirmacion", "ELIMINAR MI CUENTA");
   await pg.click("#solicitar");
   await expect(pg.locator("#resultado")).toContainText("Solicitud aceptada");
-  assert.ok(falso.borrados.length === 1 && falso.borrados[0].tipo === "cuenta");
-  assert.ok(!falso.externas.length);
-  assert.ok(!errores.length, JSON.stringify(errores));
+  assert.ok(fake.borrados.length === 1 && fake.borrados[0].tipo === "cuenta");
+  assert.ok(!fake.externas.length);
+  assert.ok(!errors.length, JSON.stringify(errors));
   await ctx.close();
   console.log("✓ web pública: solicitud sin instalar ni aceptar documentos");
 }
@@ -133,8 +133,8 @@ async function main(): Promise<void> {
     args: ["--no-sandbox"],
   });
   try {
-    const cuales = process.argv.slice(2).length ? process.argv.slice(2) : ["index", "dist"];
-    for (const cual of cuales) {
+    const which = process.argv.slice(2).length ? process.argv.slice(2) : ["index", "dist"];
+    for (const cual of which) {
       await correr(cual, "file://" + (cual === "index" ? rutaIndex() : path.join(L.RAIZ, "dist/index.html")), nav);
     }
     await publica("file://" + path.join(L.RAIZ, "dist/sitio/legal/eliminar-cuenta.html"), nav);

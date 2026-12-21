@@ -97,10 +97,10 @@ class Conn {
         const salted = crypto.pbkdf2Sync(c.password, Buffer.from(a.s, "base64"), Number(a.i), 32, "sha256");
         const ck = crypto.createHmac("sha256", salted).update("Client Key").digest();
         const sk = crypto.createHash("sha256").update(ck).digest();
-        const fin = "c=biws,r=" + a.r, auth = this.first + "," + sf + "," + fin;
+        const end = "c=biws,r=" + a.r, auth = this.first + "," + sf + "," + end;
         const sig = crypto.createHmac("sha256", sk).update(auth).digest();
         const proof = Buffer.from(ck.map((x, i) => x ^ sig[i])).toString("base64");
-        return this.send("p", Buffer.from(fin + ",p=" + proof));
+        return this.send("p", Buffer.from(end + ",p=" + proof));
       }
       if (code === 12) return;
       this.startup = null; return s.bad(new Error("unsupported auth " + code));

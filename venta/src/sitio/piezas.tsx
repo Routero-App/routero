@@ -30,7 +30,7 @@ export function WhatsApp() {
 }
 
 export function BandaCTA() {
-  const { t, urlAlta, ruta } = usarPagina().ayudas;
+  const { t, urlAlta: signupUrl, ruta: route } = usarPagina().ayudas;
   return (
     <section className="banda" aria-labelledby="banda-h">
       <div className="envoltura banda__in">
@@ -39,10 +39,10 @@ export function BandaCTA() {
           <p>{t("cta.p")}</p>
         </div>
         <div className="acciones">
-          <a className="boton" href={urlAlta()} data-cta="trial">
+          <a className="boton" href={signupUrl()} data-cta="trial">
             {t("hero.cta")}
           </a>
-          <a className="boton boton--claro" href={ruta("pricing")}>
+          <a className="boton boton--claro" href={route("pricing")}>
             {t("cta.more")}
           </a>
         </div>
@@ -52,7 +52,7 @@ export function BandaCTA() {
 }
 
 export function Oferta() {
-  const { t, urlAlta, ruta, config } = usarPagina().ayudas;
+  const { t, urlAlta: signupUrl, ruta: route, config } = usarPagina().ayudas;
   return (
     <section className="seccion seccion--menta" aria-labelledby="oferta-h">
       <div className="envoltura">
@@ -74,10 +74,10 @@ export function Oferta() {
             <p className="oferta__cond">{t("offer.terms")}</p>
             <p className="oferta__nota">{t(config.pagosHabilitados ? "offer.manual" : "offer.manual.off")}</p>
             <div className="acciones">
-              <a className="boton" href={urlAlta()} data-cta="trial">
+              <a className="boton" href={signupUrl()} data-cta="trial">
                 {t("offer.cta")}
               </a>
-              <a className="oferta__enlace" href={ruta("refunds")}>
+              <a className="oferta__enlace" href={route("refunds")}>
                 {t("offer.link")}
               </a>
             </div>
@@ -158,13 +158,13 @@ export function Recibo() {
 }
 
 /** A screenshot of the demos collection (nothing when the record is not published). `slug` is the record's slug. */
-export function Captura({ slug, clase }: { slug: string; clase: string }) {
-  const { ctx, ayudas } = usarPagina();
+export function Captura({ slug, clase: className }: { slug: string; clase: string }) {
+  const { ctx, ayudas: hints } = usarPagina();
   const r = ctx.contenido.demos.find((d) => d.slug === slug);
   if (!r) return null;
-  const { lang } = ayudas;
+  const { lang } = hints;
   return (
-    <figure className={"captura " + clase}>
+    <figure className={"captura " + className}>
       <img src={r.image[lang]} width={r.width} height={r.height} loading="lazy" decoding="async" alt={r.alt[lang]} />
       <figcaption>{r.title[lang]}</figcaption>
     </figure>
@@ -175,17 +175,23 @@ export function Captura({ slug, clase }: { slug: string; clase: string }) {
  * Writes a text that has {markers} in it, putting a node in place of the first occurrence of each marker (in the order given).
  * A marker the text does not have is skipped. This is how the links inside FAQ answers and the contact text are made.
  */
-export function ConNodos({ texto, nodos }: { texto: string; nodos: Array<[marca: string, nodo: ReactNode]> }) {
-  let partes: ReactNode[] = [texto];
-  for (const [marca, nodo] of nodos) {
-    const i = partes.findIndex((p) => typeof p === "string" && partirEn(p, marca) !== null);
+export function ConNodos({
+  texto: text,
+  nodos: nodes,
+}: {
+  texto: string;
+  nodos: Array<[marca: string, nodo: ReactNode]>;
+}) {
+  let parts: ReactNode[] = [text];
+  for (const [brand, node] of nodes) {
+    const i = parts.findIndex((p) => typeof p === "string" && partirEn(p, brand) !== null);
     if (i < 0) continue;
-    const [antes, despues] = partirEn(partes[i] as string, marca)!;
-    partes = [...partes.slice(0, i), antes, nodo, despues, ...partes.slice(i + 1)];
+    const [before, after] = partirEn(parts[i] as string, brand)!;
+    parts = [...parts.slice(0, i), before, node, after, ...parts.slice(i + 1)];
   }
   return (
     <>
-      {partes.map((p, i) => (
+      {parts.map((p, i) => (
         <Fragment key={i}>{p}</Fragment>
       ))}
     </>

@@ -10,13 +10,13 @@ var assert = require("node:assert/strict"),
   fs = require("node:fs"),
   vm = require("node:vm"),
   path = require("node:path");
-var RAIZ = path.join(__dirname, "..");
-var PUB = path.join(RAIZ, "public"); // el código servido (js/, css/, sw.js...) vive en app/public/
-var cola = [];
+var ROOT = path.join(__dirname, "..");
+var PUB = path.join(ROOT, "public"); // el código servido (js/, css/, sw.js...) vive en app/public/
+var queue = [];
 function prueba(n, f) {
-  cola.push([n, f]);
+  queue.push([n, f]);
 }
-function cargar(ctx, f) {
+function load(ctx, f) {
   vm.runInContext(fs.readFileSync(path.join(PUB, "js", f), "utf8"), ctx, { filename: f });
 }
 
@@ -32,17 +32,17 @@ function mundo(extra) {
     },
     entregas: [],
   };
-  function venta(id, zona, orden) {
+  function sale(id, zone, order) {
     return {
       id: id,
-      ticket: orden,
+      ticket: order,
       clienteId: id,
-      cliente: { nombre: "Cliente " + id, zona: zona, direccion: "Calle " + id, telefono: "215555" + id },
-      entrega: { estado: "pendiente", fecha: "2026-11-20", camionId: "cam1", orden: orden, nota: "" },
+      cliente: { nombre: "Cliente " + id, zona: zone, direccion: "Calle " + id, telefono: "215555" + id },
+      entrega: { estado: "pendiente", fecha: "2026-11-20", camionId: "cam1", orden: order, nota: "" },
       lineas: [],
     };
   }
-  m.entregas = [venta("a", "Norte", 1), venta("b", "Sur", 2)];
+  m.entregas = [sale("a", "Norte", 1), sale("b", "Sur", 2)];
   var ui = {
     IC: { mapa: "<i></i>" },
     encabezado: function () {},
@@ -122,19 +122,19 @@ function mundo(extra) {
   vm.createContext(ctx);
   require("./ayuda_i18n").preparar(ctx, "en");
   ["02-util.js", "05-personalizar.js", "27-bases.js", "26-entregas.js"].forEach(function (f) {
-    cargar(ctx, f);
+    load(ctx, f);
   });
   m.ctx = ctx;
   m.B = ctx.LP.bases;
   m.render = function () {
-    var nodos = {},
+    var nodes = {},
       el = {
         addEventListener: function () {},
         prepend: function () {},
         querySelector: function (s) {
           return (
-            nodos[s] ||
-            (nodos[s] = {
+            nodes[s] ||
+            (nodes[s] = {
               addEventListener: function () {},
               append: function (t) {
                 el.innerHTML += t;
@@ -309,7 +309,7 @@ prueba(
     );
     ["public/js/27-bases.js"].forEach(function (f) {
       assert(
-        !/geolocation|getCurrentPosition|watchPosition/.test(fs.readFileSync(path.join(RAIZ, f), "utf8")),
+        !/geolocation|getCurrentPosition|watchPosition/.test(fs.readFileSync(path.join(ROOT, f), "utf8")),
         f + " no usa el GPS"
       );
     });
@@ -355,19 +355,19 @@ prueba("Selectores del camión: solo si hay bases; ofrecen solo las activas del 
 prueba(
   "Permisos: la sección Bases la ve quien tiene config:empresa o camiones:editar (y solo con el módulo de camiones)",
   function () {
-    function P(rol, mods) {
+    function P(role, mods) {
       var ctx = { console: console, document: { body: { classList: { toggle: function () {} } } } };
       ctx.window = ctx;
       vm.createContext(ctx);
       require("./ayuda_i18n").preparar(ctx, "en");
-      cargar(ctx, "06-permisos.js");
+      load(ctx, "06-permisos.js");
       if (mods)
         ctx.LP.pers = {
           modulo: function (k) {
             return mods[k] !== false;
           },
         };
-      ctx.LP.permisos.poner({ rol: rol, empresaId: "e", usuarioId: "u", nombre: "N" });
+      ctx.LP.permisos.poner({ rol: role, empresaId: "e", usuarioId: "u", nombre: "N" });
       return ctx.LP.permisos;
     }
     assert.equal(P("dueno").puede("config:bases"), true);
@@ -420,17 +420,17 @@ prueba(
 
 (async function () {
   var ok = 0,
-    mal = 0;
-  for (var i = 0; i < cola.length; i++) {
+    bad = 0;
+  for (var i = 0; i < queue.length; i++) {
     try {
-      await cola[i][1]();
-      console.log("✓ " + cola[i][0]);
+      await queue[i][1]();
+      console.log("✓ " + queue[i][0]);
       ok++;
     } catch (e) {
-      console.log("✗ " + cola[i][0] + "\n   → " + (e && e.stack ? e.stack.split("\n").slice(0, 4).join("\n   ") : e));
-      mal++;
+      console.log("✗ " + queue[i][0] + "\n   → " + (e && e.stack ? e.stack.split("\n").slice(0, 4).join("\n   ") : e));
+      bad++;
     }
   }
-  console.log(ok + " ✓   " + mal + " ✗");
-  process.exit(mal ? 1 : 0);
+  console.log(ok + " ✓   " + bad + " ✗");
+  process.exit(bad ? 1 : 0);
 })();

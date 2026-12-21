@@ -17,11 +17,11 @@ import { INIT as SEMILLA_REAL, rutasFotos } from "./semilla_la_popular.mts"; // 
 
 declare const LP: any; // page global of the app
 
-const RAIZ = path.resolve(import.meta.dirname, "..");
-const CAP = path.join(RAIZ, "pruebas", "capturas");
+const ROOT = path.resolve(import.meta.dirname, "..");
+const CAP = path.join(ROOT, "pruebas", "capturas");
 
-async function correr(nombre: string, url: string, nav: Browser): Promise<void> {
-  const errores: string[] = [];
+async function run(name: string, url: string, nav: Browser): Promise<void> {
+  const errors: string[] = [];
   let n = 0;
   const ctx = await nav.newContext({ viewport: { width: 1194, height: 834 } });
   // Since 1.2 sync requires HTTPS: on file:// we turn it off to test the app alone
@@ -33,22 +33,22 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   await rutasFotos(ctx);
   const pg = await ctx.newPage();
   pg.on("console", (m) => {
-    if (m.type() === "error" || m.type() === "warning") errores.push(m.text());
+    if (m.type() === "error" || m.type() === "warning") errors.push(m.text());
   });
-  pg.on("pageerror", (e) => errores.push(String(e)));
+  pg.on("pageerror", (e) => errors.push(String(e)));
 
-  const paso = (t: string) => {
+  const step = (t: string) => {
     n += 1;
     console.log(`  ${String(n).padStart(2)}. ${t}`);
   };
-  const ir = async (r: string) => {
+  const go = async (r: string) => {
     await pg.evaluate((r) => {
       location.hash = "#/" + r;
     }, r);
     await pg.waitForTimeout(200);
   };
   const modal = (): Locator => pg.locator(".modal").last();
-  const boton = async (t: string) => {
+  const button = async (t: string) => {
     await modal().locator(".modal-pie button", { hasText: t }).click();
   };
   const ev = (f: any, a?: any): Promise<any> => pg.evaluate(f, a);
@@ -63,48 +63,48 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
         .variantes.filter((v: any) => v.tamano.indexOf("Latas 12") === 0 && v.sabor === "Original")[0].id
   );
 
-  const vender = async (
-    clienteBusca: string | null,
-    tipo = "venta",
-    metodo = "Crédito",
-    cajas = "3"
+  const sell = async (
+    customerSearch: string | null,
+    type = "venta",
+    method = "Crédito",
+    boxes = "3"
   ): Promise<string> => {
-    await ir("pos/nueva");
-    if (clienteBusca) {
+    await go("pos/nueva");
+    if (customerSearch) {
       await pg.click("#pos-btn-cliente");
-      await pg.fill("#bc-q", clienteBusca);
+      await pg.fill("#bc-q", customerSearch);
       await pg.waitForTimeout(250);
       await modal().locator("[data-id]").first().click();
     }
-    if (tipo === "cotizacion") {
+    if (type === "cotizacion") {
       await pg.click("[data-tipo=cotizacion]");
     }
     await pg.fill("#pos-q", "coca cola latas 12 oz original");
     await pg.waitForTimeout(250);
     await pg.locator(".renglon-var", { hasText: "Coca-Cola" }).first().click();
-    for (const k of cajas) {
+    for (const k of boxes) {
       await modal().locator(`.teclado button[data-k="${k}"]`).click();
     }
-    await boton("Agregar al ticket");
-    if (tipo === "venta") {
-      await elegirMetodo(pg, metodo);
+    await button("Agregar al ticket");
+    if (type === "venta") {
+      await elegirMetodo(pg, method);
     }
     await pg.click("#pos-cobrar");
     await pg.waitForSelector(".modal #vp-papel");
-    await boton("Cerrar");
+    await button("Cerrar");
     return ev(() => location.hash.split("/")[2]);
   };
 
   // 1) Customer special price → shows in the Point of Sale
-  await ir("clientes/CL-1001");
+  await go("clientes/CL-1001");
   await pg.click("button[data-a=precio]");
   await pg.fill("#ev-q", "Coca-Cola Latas 12 oz Original");
   await pg.waitForTimeout(250);
   await modal().locator("[data-v]").first().click();
   await pg.fill("#pe-precio", "15.00");
-  await boton("Guardar precio");
+  await button("Guardar precio");
   await expect(pg.locator(".tarjeta", { hasText: "Precios especiales" })).toContainText("$15.00");
-  await ir("pos/nueva");
+  await go("pos/nueva");
   await pg.click("#pos-btn-cliente");
   await pg.fill("#bc-q", "Central");
   await pg.waitForTimeout(250);
@@ -114,15 +114,15 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   await pg.locator(".renglon-var", { hasText: "Coca-Cola" }).first().click();
   assert.ok((await modal().locator("#sv-precio").inputValue()) === "15.00");
   await expect(modal()).toContainText("Precio especial");
-  await boton("Agregar al ticket");
+  await button("Agregar al ticket");
   await expect(pg.locator("#pos-lineas")).toContainText("Precio especial");
   await pg.locator("#acciones-encabezado [data-a=vaciar]").click();
-  await boton("Sí, vaciar");
-  paso("Precio especial del cliente aplicado y marcado en el Punto de Venta");
+  await button("Sí, vaciar");
+  step("Precio especial del cliente aplicado y marcado en el Punto de Venta");
 
   // 2) Quote → convert into a sale
-  const cot = await vender("Café del Sur", "cotizacion");
-  const v = await ev((id: string) => LP.datos.venta(id), cot);
+  const quote = await sell("Café del Sur", "cotizacion");
+  const v = await ev((id: string) => LP.datos.venta(id), quote);
   assert.ok(v["tipo"] === "cotizacion" && v["ticket"] === null && v["cotizacion"].startsWith("COT-"));
   assert.ok((await ev((v: string) => LP.datos.variante(v).variante.existencias, coca)) === 0);
   await pg.click("a[href^='#/pos/convertir/']");
@@ -131,45 +131,45 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   await elegirMetodo(pg, "Crédito");
   await pg.click("#pos-cobrar");
   await pg.waitForSelector(".modal #vp-papel");
-  await boton("Cerrar");
-  const nueva: string = await ev(() => location.hash.split("/")[2]);
-  assert.ok((await ev((id: string) => LP.datos.venta(id).ticket, nueva)) === 25370);
-  assert.ok((await ev((id: string) => LP.datos.venta(id).convertidaA, cot)) === nueva);
-  paso(`Cotización ${v["cotizacion"]} sin número ni inventario → convertida en ticket #25370`);
+  await button("Cerrar");
+  const newOne: string = await ev(() => location.hash.split("/")[2]);
+  assert.ok((await ev((id: string) => LP.datos.venta(id).ticket, newOne)) === 25370);
+  assert.ok((await ev((id: string) => LP.datos.venta(id).convertidaA, quote)) === newOne);
+  step(`Cotización ${v["cotizacion"]} sin número ni inventario → convertida en ticket #25370`);
 
   // 3) Edit the sale (no payments or delivery): same number, corrected inventory
-  await ir("ventas/" + nueva);
+  await go("ventas/" + newOne);
   await pg.click("a[href^='#/pos/editar/']");
   await pg.waitForTimeout(300);
   await expect(pg.locator("#titulo")).toContainText("Editar ticket #25370");
   await editarLinea(pg, 0, { cajas: 8 }); // the quantity is edited in the ticket-line editor now
   await pg.click("#pos-cobrar");
   await pg.waitForSelector(".modal #vp-papel");
-  await boton("Cerrar");
-  assert.ok((await ev((id: string) => LP.datos.venta(id).ticket, nueva)) === 25370);
-  assert.ok((await ev((id: string) => LP.datos.cajasVenta(LP.datos.venta(id)), nueva)) === 8);
+  await button("Cerrar");
+  assert.ok((await ev((id: string) => LP.datos.venta(id).ticket, newOne)) === 25370);
+  assert.ok((await ev((id: string) => LP.datos.cajasVenta(LP.datos.venta(id)), newOne)) === 8);
   assert.ok((await ev((v: string) => LP.datos.variante(v).variante.existencias, coca)) === -8);
-  paso("Venta editada: sigue #25370, 8 cajas, inventario corregido");
+  step("Venta editada: sigue #25370, 8 cajas, inventario corregido");
 
   // 4) Duplicate as a new sale
-  await ir("ventas/" + nueva);
+  await go("ventas/" + newOne);
   await pg.click("a[href^='#/pos/duplicar/']");
   await pg.waitForTimeout(300);
   await expect(pg.locator("#pos-lineas .lt-fila:not(.lt-cab)")).toHaveCount(1);
   await pg.locator("#acciones-encabezado [data-a=vaciar]").click();
-  await boton("Sí, vaciar");
-  paso("Duplicar carga las mismas líneas en una venta nueva");
+  await button("Sí, vaciar");
+  step("Duplicar carga las mismas líneas en una venta nueva");
 
   // 5) Not delivered → reschedule another day
-  const fecha: string = await ev((id: string) => LP.datos.venta(id).entrega.fecha, nueva);
-  await ir("entregas?fecha=" + fecha);
-  await pg.locator(`.parada[data-v="${nueva}"] button[data-a=no-entregado]`).click();
+  const date: string = await ev((id: string) => LP.datos.venta(id).entrega.fecha, newOne);
+  await go("entregas?fecha=" + date);
+  await pg.locator(`.parada[data-v="${newOne}"] button[data-a=no-entregado]`).click();
   await pg.fill("#ne-nota", "Estaba cerrado");
-  const nuevaFecha: string = await ev(() => (document.getElementById("ne-fecha") as HTMLInputElement).value);
-  await boton("Reponer ese día");
-  const e = await ev((id: string) => LP.datos.venta(id).entrega, nueva);
-  assert.ok(e["fecha"] === nuevaFecha && e["estado"] === "pendiente" && e["nota"].includes("cerrado"));
-  paso(`No entregado → repuesto el ${nuevaFecha} como pendiente`);
+  const newDate: string = await ev(() => (document.getElementById("ne-fecha") as HTMLInputElement).value);
+  await button("Reponer ese día");
+  const e = await ev((id: string) => LP.datos.venta(id).entrega, newOne);
+  assert.ok(e["fecha"] === newDate && e["estado"] === "pendiente" && e["nota"].includes("cerrado"));
+  step(`No entregado → repuesto el ${newDate} como pendiente`);
 
   // 6) Import customers from CSV with mapping and duplicates
   let csv =
@@ -177,16 +177,16 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     "Deli Nuevo,55 Oak St,2155550199,19120,norte,10/30/2026,13,Martes,Activo,Semanal,10 am,WhatsApp\n" +
     "Pizza Central,200 Oak Ave,,,Norte,,,,,,,\n" +
     ",Sin nombre,,,,,,,,,,\n";
-  let ruta = `/tmp/clientes-${nombre}.csv`;
-  fs.writeFileSync(ruta, csv, "utf8");
-  await ir("config/importar-clientes");
-  await pg.locator("#im-archivo").setInputFiles(ruta);
+  let route = `/tmp/clientes-${name}.csv`;
+  fs.writeFileSync(route, csv, "utf8");
+  await go("config/importar-clientes");
+  await pg.locator("#im-archivo").setInputFiles(route);
   await pg.waitForSelector("#im-importar");
   await expect(pg.locator("#im-paso3")).toContainText("1 nuevos");
   await expect(pg.locator("#im-paso3")).toContainText("Duplicado");
-  await pg.screenshot({ path: path.join(CAP, `${nombre}-extra-importar-clientes.png`) });
+  await pg.screenshot({ path: path.join(CAP, `${name}-extra-importar-clientes.png`) });
   await pg.click("#im-importar");
-  await boton("Importar");
+  await button("Importar");
   const c = await ev(() => LP.datos.clientes().filter((c: any) => c.nombre === "Deli Nuevo")[0]);
   assert.ok(
     c &&
@@ -195,30 +195,30 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
       JSON.stringify(c["diasFijos"]) === "[2]" &&
       c["formaContacto"] === "WhatsApp"
   );
-  paso("Importados clientes desde CSV (1 nuevo, 1 duplicado saltado, 1 con error)");
+  step("Importados clientes desde CSV (1 nuevo, 1 duplicado saltado, 1 con error)");
 
   // 6b) 600 customers with the EXACT columns of the sheet; "Día fijo" as "Lunes, Jueves" or "miercoles"
-  const dias = ["Lunes, Jueves", "miercoles", "Martes", "viernes", "Lunes y Miércoles", ""];
+  const days = ["Lunes, Jueves", "miercoles", "Martes", "viernes", "Lunes y Miércoles", ""];
   const pad = (x: number, w: number) => String(x).padStart(w, "0");
-  const filasCsv = [
+  const csvRows = [
     "Nombre,Dirección,Teléfono,CP,Zona,Último pedido,Días sin pedir,Día fijo,Estado,Frecuencia,Hora para llamar,Forma de contacto",
   ];
   for (let i = 0; i < 600; i++) {
-    filasCsv.push(
-      `Negocio ${pad(i, 3)},"${100 + i} N ${(i % 60) + 1} St",267555${pad(i, 4)},191${pad(i % 50, 2)},${["Norte", "Sur", "West", "Noreste"][i % 4]},11/${pad((i % 28) + 1, 2)}/2026,${i % 30},"${dias[i % dias.length]}",${["Activo", "En Pausa"][i % 2]},Semanal,9 am,Llamada`
+    csvRows.push(
+      `Negocio ${pad(i, 3)},"${100 + i} N ${(i % 60) + 1} St",267555${pad(i, 4)},191${pad(i % 50, 2)},${["Norte", "Sur", "West", "Noreste"][i % 4]},11/${pad((i % 28) + 1, 2)}/2026,${i % 30},"${days[i % days.length]}",${["Activo", "En Pausa"][i % 2]},Semanal,9 am,Llamada`
     );
   }
-  ruta = `/tmp/clientes600-${nombre}.csv`;
-  fs.writeFileSync(ruta, filasCsv.join("\n") + "\n", "utf8");
-  await ir("config/importar-clientes");
+  route = `/tmp/clientes600-${name}.csv`;
+  fs.writeFileSync(route, csvRows.join("\n") + "\n", "utf8");
+  await go("config/importar-clientes");
   let t0 = Date.now() / 1000;
-  await pg.locator("#im-archivo").setInputFiles(ruta);
+  await pg.locator("#im-archivo").setInputFiles(route);
   await pg.waitForSelector("#im-importar");
-  const tVista = Date.now() / 1000 - t0;
+  const tView = Date.now() / 1000 - t0;
   await expect(pg.locator("#im-paso3")).toContainText("600 nuevos");
   t0 = Date.now() / 1000;
   await pg.click("#im-importar");
-  await boton("Importar");
+  await button("Importar");
   await pg.waitForFunction(
     () => LP.datos.clientes().filter((c: any) => /^Negocio \d{3}$/.test(c.nombre)).length === 600
   );
@@ -229,75 +229,75 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   });
   assert.deepEqual(d, [[1, 4], [3], [5], [1, 3], []], JSON.stringify(d));
   t0 = Date.now() / 1000;
-  await ir("clientes");
+  await go("clientes");
   await pg.waitForSelector("#c-tabla tr[data-id]");
-  const tLista = Date.now() / 1000 - t0;
-  const filasPintadas = await pg.locator("#c-tabla tr[data-id]").count();
-  assert.ok(filasPintadas <= 50, "la lista se pinta por páginas");
+  const tList = Date.now() / 1000 - t0;
+  const paintedRows = await pg.locator("#c-tabla tr[data-id]").count();
+  assert.ok(paintedRows <= 50, "la lista se pinta por páginas");
   t0 = Date.now() / 1000;
   await pg.fill("#c-q", "negocio 123");
   await pg.waitForFunction(() => {
     const f = document.querySelectorAll("#c-tabla tr[data-id]");
     return f.length > 0 && f.length < 50 && [...f].some((x) => (x.textContent as string).indexOf("Negocio 123") >= 0);
   });
-  const tBusca = Date.now() / 1000 - t0;
-  assert.ok(tVista < 3 && tImp < 3 && tLista < 1.5 && tBusca < 1.5, JSON.stringify([tVista, tImp, tLista, tBusca]));
-  paso(
-    `600 clientes del CSV de la hoja: vista previa ${tVista.toFixed(2)}s, importar ${tImp.toFixed(2)}s, lista ${tLista.toFixed(2)}s (${filasPintadas} filas pintadas, por páginas), búsqueda ${tBusca.toFixed(2)}s; 'Lunes, Jueves'→[1,4], 'miercoles'→[3]`
+  const tSearch = Date.now() / 1000 - t0;
+  assert.ok(tView < 3 && tImp < 3 && tList < 1.5 && tSearch < 1.5, JSON.stringify([tView, tImp, tList, tSearch]));
+  step(
+    `600 clientes del CSV de la hoja: vista previa ${tView.toFixed(2)}s, importar ${tImp.toFixed(2)}s, lista ${tList.toFixed(2)}s (${paintedRows} filas pintadas, por páginas), búsqueda ${tSearch.toFixed(2)}s; 'Lunes, Jueves'→[1,4], 'miercoles'→[3]`
   );
 
   // 7) Import products from CSV
   csv =
     "Categoría,Producto,Tamaño,Sabor,Unidades,Precio,Notas\nSnacks,Chips Prueba CSV,2 oz,Queso,48,19.99,\nSnacks,Chips Prueba CSV,2 oz,Picante,48,,\n";
-  ruta = `/tmp/productos-${nombre}.csv`;
-  fs.writeFileSync(ruta, csv, "utf8");
-  await ir("config/importar-productos");
-  await pg.locator("#im-archivo").setInputFiles(ruta);
+  route = `/tmp/productos-${name}.csv`;
+  fs.writeFileSync(route, csv, "utf8");
+  await go("config/importar-productos");
+  await pg.locator("#im-archivo").setInputFiles(route);
   await pg.waitForSelector("#im-importar");
   await pg.click("#im-importar");
-  await boton("Importar");
+  await button("Importar");
   const p = await ev(() => LP.datos.productos().filter((p: any) => p.nombre === "Chips Prueba CSV")[0]);
   assert.ok(
     p && p["variantes"].length === 2 && p["variantes"][1]["sinPrecio"] === true && p["variantes"][0]["precio"] === 1999
   );
-  paso("Importado producto desde CSV con 2 variantes (una sin precio)");
+  step("Importado producto desde CSV con 2 variantes (una sin precio)");
 
   // 8) Catalog filters: "No price" works; the old "Suggested" and "From" chips are gone
-  await ir("catalogo");
+  await go("catalogo");
   await pg.click("[data-esp=sinprecio]");
   await pg.waitForTimeout(200);
   await expect(pg.locator("#li-res")).toContainText("Precio por definir");
   assert.equal(await pg.locator("[data-esp=sugeridos], [data-esp=desde]").count(), 0);
-  paso("Filtros del catálogo: sin precio funciona; sin chips Sugeridos ni Desde");
+  step("Filtros del catálogo: sin precio funciona; sin chips Sugeridos ni Desde");
 
   // 9) Numbering: it does not allow a ticket lower than the last one used
-  await ir("config/numeracion");
+  await go("config/numeracion");
   await pg.fill("#cn-ticket", "25000");
   await pg.locator("#sec-numeracion [data-g]").click();
   await expect(pg.locator("#sec-numeracion .campo-error")).toContainText("último usado");
   assert.equal(await pg.locator(".modal-capa").count(), 0);
-  paso("Numeración: no acepta un próximo ticket menor al último usado (error bajo el campo, sin modal)");
+  step("Numeración: no acepta un próximo ticket menor al último usado (error bajo el campo, sin modal)");
 
   // 10) Change seller from the sidebar
   await pg.click("#vendedor-actual");
   await modal().locator("[data-v='Ana']").click();
   assert.ok((await ev(() => LP.datos.config().vendedorActual)) === "Ana");
   await expect(pg.locator("#vendedor-actual")).toContainText("Ana");
-  paso("Vendedor actual cambiado a Ana");
+  step("Vendedor actual cambiado a Ana");
 
   // 11) Browser back button
-  await ir("ventas");
-  await ir("clientes");
+  await go("ventas");
+  await go("clientes");
   await pg.goBack();
   await pg.waitForTimeout(200);
   assert.ok((await pg.evaluate(() => location.hash)) === "#/ventas");
-  paso("Botón atrás funciona con la navegación por #");
+  step("Botón atrás funciona con la navegación por #");
 
   // 12) Flat list of presentations (Part A)
-  await ir("pos/nueva");
+  await go("pos/nueva");
   await pg.waitForSelector("#pos-resultados .renglon-var");
-  const nren = await pg.locator("#pos-resultados .renglon-var").count();
-  assert.ok(0 < nren && nren <= 60, `renglones en pantalla: ${nren}`);
+  const nLines = await pg.locator("#pos-resultados .renglon-var").count();
+  assert.ok(0 < nLines && nLines <= 60, `renglones en pantalla: ${nLines}`);
   const total: number = await ev(() =>
     LP.datos
       .productos()
@@ -306,18 +306,18 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
         0
       )
   );
-  const cuenta = await pg.locator("#li-cuenta").innerText();
-  assert.ok(cuenta.includes(String(total)), JSON.stringify([cuenta, total]));
-  paso(`Lista plana: ${nren} renglones en pantalla de ${total} presentaciones`);
-  const limpiar = (x: string) => x.replace(/\$/g, "").replace(/,/g, "").replace(/Desde/g, "").trim();
-  const numeros = (xs: string[]) =>
-    xs.filter((x) => /^\d+$/.test(limpiar(x).replace(/\./g, ""))).map((x) => Number(limpiar(x)));
+  const account = await pg.locator("#li-cuenta").innerText();
+  assert.ok(account.includes(String(total)), JSON.stringify([account, total]));
+  step(`Lista plana: ${nLines} renglones en pantalla de ${total} presentaciones`);
+  const clear = (x: string) => x.replace(/\$/g, "").replace(/,/g, "").replace(/Desde/g, "").trim();
+  const numbers = (xs: string[]) =>
+    xs.filter((x) => /^\d+$/.test(clear(x).replace(/\./g, ""))).map((x) => Number(clear(x)));
   await pg.selectOption("#li-orden", "precioAsc");
   await pg.waitForTimeout(200);
-  const precios: string[] = await ev(() =>
+  const prices: string[] = await ev(() =>
     [...document.querySelectorAll("#pos-resultados .renglon-var")].map((e) => e.querySelector(".negrita")!.textContent)
   );
-  const nums = numeros(precios);
+  const nums = numbers(prices);
   assert.ok(
     JSON.stringify(nums) === JSON.stringify([...nums].sort((a, b) => a - b)) && nums.length > 5,
     JSON.stringify(nums.slice(0, 10))
@@ -327,55 +327,55 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   const p2: string[] = await ev(() =>
     [...document.querySelectorAll("#pos-resultados .renglon-var")].map((e) => e.querySelector(".negrita")!.textContent)
   );
-  const n2 = numeros(p2);
+  const n2 = numbers(p2);
   assert.ok(JSON.stringify(n2) === JSON.stringify([...n2].sort((a, b) => b - a)) && n2[0] >= n2.at(-1)!);
-  paso("Orden por precio ascendente y descendente");
+  step("Orden por precio ascendente y descendente");
   await pg.selectOption("#li-orden", "vendidos");
   await pg.waitForTimeout(200);
-  const primero = pg.locator("#pos-resultados .renglon-var").first();
-  await expect(primero).toContainText("en 30 días");
-  await expect(primero).toContainText("Coca-Cola");
-  paso("Orden por más vendidos: arriba lo vendido en los últimos 30 días");
+  const first = pg.locator("#pos-resultados .renglon-var").first();
+  await expect(first).toContainText("en 30 días");
+  await expect(first).toContainText("Coca-Cola");
+  step("Orden por más vendidos: arriba lo vendido en los últimos 30 días");
   await pg.selectOption("#li-orden", "categoria");
   if (await pg.locator("#li-cats [data-cat]", { hasText: "Snacks" }).count())
     await pg.locator("#li-cats [data-cat]", { hasText: "Snacks" }).first().click();
   else await pg.locator("#li-cats [data-cat]").nth(2).click();
   await pg.waitForTimeout(200);
-  const catSel: string = await ev(() => document.querySelector("#li-cats .activo")!.textContent);
-  const catsVistas = new Set<string>(
+  const catSelect: string = await ev(() => document.querySelector("#li-cats .activo")!.textContent);
+  const seenCats = new Set<string>(
     await ev(() => [...document.querySelectorAll("#pos-resultados .renglon-var .crece .sub")].map((e) => e.textContent))
   );
   assert.ok(
-    [...catsVistas].every((c) => c.includes(catSel)),
-    JSON.stringify([catSel, [...catsVistas].slice(0, 3)])
+    [...seenCats].every((c) => c.includes(catSelect)),
+    JSON.stringify([catSelect, [...seenCats].slice(0, 3)])
   );
-  paso(`Filtro por categoría (${catSel}): solo renglones de esa categoría`);
+  step(`Filtro por categoría (${catSelect}): solo renglones de esa categoría`);
   await pg.reload();
   await pg.waitForSelector("body.listo");
-  await ir("pos/nueva");
+  await go("pos/nueva");
   await pg.waitForSelector("#li-cats");
-  assert.ok((await ev(() => document.querySelector("#li-cats .activo")!.textContent)) === catSel);
-  paso("El filtro se recuerda al recargar");
+  assert.ok((await ev(() => document.querySelector("#li-cats .activo")!.textContent)) === catSelect);
+  step("El filtro se recuerda al recargar");
   await pg.locator("#li-cats [data-cat='']").click();
   await pg.locator("#li-agrupar").click();
   await pg.waitForTimeout(200);
   // grouped without a search shows every product, never an empty list (tester, Dec 18)
   assert.ok((await pg.locator("#pos-resultados .renglon-var").count()) === 0);
   assert.ok((await pg.locator("#pos-resultados .tarjeta-producto").count()) >= 1);
-  paso("Agrupar por producto sin buscar: la lista muestra los productos");
+  step("Agrupar por producto sin buscar: la lista muestra los productos");
   await pg.fill("#pos-q", "coca cola");
   await pg.waitForTimeout(300);
   assert.ok((await pg.locator("#pos-resultados .tarjeta-producto").count()) >= 1);
   await pg.locator("#pos-resultados .tarjeta-producto", { hasText: "Coca-Cola" }).first().click();
   await expect(modal()).toContainText("1. Tamaño");
-  await boton("Cancelar");
-  paso("Agrupar por producto: vuelve la vista por producto (tamaño → sabor)");
+  await button("Cancelar");
+  step("Agrupar por producto: vuelve la vista por producto (tamaño → sabor)");
   await pg.locator("#li-agrupar").click();
   await pg.fill("#pos-q", "");
   await pg.waitForTimeout(300);
   assert.ok((await pg.locator("#pos-resultados .renglon-var").count()) > 0);
-  paso("Desagrupar: vuelve la lista plana");
-  await ir("catalogo");
+  step("Desagrupar: vuelve la lista plana");
+  await go("catalogo");
   await pg.waitForSelector("#k-q");
   if (await pg.locator("[data-esp].activo").count()) await pg.locator("[data-esp].activo").click(); // the special filter is remembered
   await pg.waitForSelector("#k-montaje .renglon-var");
@@ -384,43 +384,43 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   await pg.locator("#k-montaje .renglon-var").first().click();
   await pg.waitForTimeout(400);
   await expect(pg.locator(".var-tarjeta.resaltada")).toHaveCount(1);
-  paso("Catálogo: tocar un renglón abre el editor con esa presentación resaltada");
-  const tFiltro: number = await ev(() => {
+  step("Catálogo: tocar un renglón abre el editor con esa presentación resaltada");
+  const tFilter: number = await ev(() => {
     LP.lista.invalidar();
     const t = performance.now();
     LP.lista.filas(Object.assign(LP.lista.leerPrefs("x"), { orden: "az" }), "coca");
     return performance.now() - t;
   });
-  assert.ok(tFiltro < 100, String(tFiltro));
-  paso(`Filtrado y orden: ${tFiltro.toFixed(0)} ms`);
+  assert.ok(tFilter < 100, String(tFilter));
+  step(`Filtrado y orden: ${tFilter.toFixed(0)} ms`);
 
-  assert.ok(!errores.length, `Errores de consola: ${JSON.stringify(errores)}`);
-  paso("0 errores de consola");
+  assert.ok(!errors.length, `Errores de consola: ${JSON.stringify(errors)}`);
+  step("0 errores de consola");
   await ctx.close();
 }
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
-  const cuales = args.length ? args : ["index", "dist"];
-  const rutas: Record<string, string> = { index: rutaIndex(), dist: path.join(RAIZ, "dist", "index.html") };
-  let fallas = 0;
+  const which = args.length ? args : ["index", "dist"];
+  const routes: Record<string, string> = { index: rutaIndex(), dist: path.join(ROOT, "dist", "index.html") };
+  let failures = 0;
   const nav = await chromium.launch({
     executablePath: "/usr/bin/google-chrome",
     args: ["--no-sandbox"],
   });
-  for (const c of cuales) {
-    console.log(`\n== extra: ${rutas[c]} ==`);
+  for (const c of which) {
+    console.log(`\n== extra: ${routes[c]} ==`);
     try {
-      await correr(c, "file://" + rutas[c], nav);
+      await run(c, "file://" + routes[c], nav);
       console.log("  OK");
     } catch (e) {
-      fallas += 1;
+      failures += 1;
       console.log(`  FALLA: ${e instanceof Error ? e.message : e}`);
     }
   }
   await nav.close();
-  console.log("\n" + (!fallas ? "TODO EN VERDE" : `${fallas} con fallas`));
-  process.exit(fallas ? 1 : 0);
+  console.log("\n" + (!failures ? "TODO EN VERDE" : `${failures} con fallas`));
+  process.exit(failures ? 1 : 0);
 }
 
 if (import.meta.main) {

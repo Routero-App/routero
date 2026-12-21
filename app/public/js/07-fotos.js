@@ -12,11 +12,11 @@ var LP = (window.LP = window.LP || {});
 
 LP.fotos = (function () {
   "use strict";
-  var RUTA = /^datos-empresas\/[a-z0-9-]+\/fotos\/[A-Za-z0-9._-]+\.(?:webp|jpe?g|png)$/;
-  var DATOS = /^data:image\/(?:webp|jpeg|png);base64,[A-Za-z0-9+\/]+={0,2}$/;
+  var ROUTE = /^datos-empresas\/[a-z0-9-]+\/fotos\/[A-Za-z0-9._-]+\.(?:webp|jpe?g|png)$/;
+  var DATA = /^data:image\/(?:webp|jpeg|png);base64,[A-Za-z0-9+\/]+={0,2}$/;
   var MAX_BYTES = 60 * 1024; // tope de una foto guardada en el producto (la reducción busca ~20 KB)
-  var LADO = 300; // lado máximo al subir una foto propia
-  var ICONO =
+  var SIDE = 300; // lado máximo al subir una foto propia
+  var ICON =
     '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>';
 
   function esc(t) {
@@ -28,56 +28,56 @@ LP.fotos = (function () {
   }
 
   /** Devuelve el valor limpio si es una foto permitida; si no, "". */
-  function validar(valor) {
-    if (typeof valor !== "string") return "";
-    var v = valor.trim();
+  function validate(value) {
+    if (typeof value !== "string") return "";
+    var v = value.trim();
     if (!v || v.length > 90000) return "";
     if (LP.fotosStorage && LP.fotosStorage.esReferencia(v)) return v;
-    if (RUTA.test(v)) return v;
-    if (v.slice(0, 11) === "data:image/") return DATOS.test(v) && bytesDataURL(v) <= MAX_BYTES ? v : "";
+    if (ROUTE.test(v)) return v;
+    if (v.slice(0, 11) === "data:image/") return DATA.test(v) && bytesDataURL(v) <= MAX_BYTES ? v : "";
     return "";
   }
-  function esRuta(v) {
-    return RUTA.test(v);
+  function isRoute(v) {
+    return ROUTE.test(v);
   }
   /** En el archivo único (dist/index.html) no viajan las fotos del paquete de datos: no se piden. */
-  function usable(valor) {
-    var v = validar(valor);
-    if (v && esRuta(v) && window.LP_SIN_FOTOS) return "";
+  function usable(value) {
+    var v = validate(value);
+    if (v && isRoute(v) && window.LP_SIN_FOTOS) return "";
     return v;
   }
   /** Foto efectiva de una presentación: la suya → la del producto. */
-  function fuente(p, v) {
+  function font(p, v) {
     return (v && usable(v.foto)) || (p && usable(p.foto)) || "";
   }
-  function tieneFotoPropia(o) {
-    return !!(o && validar(o.foto));
+  function hasOwnPhoto(o) {
+    return !!(o && validate(o.foto));
   }
 
   /** Miniatura de tamaño fijo (no salta el diseño); sin foto, un marcador neutro. */
-  function miniaturaHtml(p, v, tam) {
-    tam = tam || 48;
-    var src = fuente(p, v),
-      est = ' style="width:' + tam + "px;height:" + tam + 'px"';
+  function thumbnailHtml(p, v, size) {
+    size = size || 48;
+    var src = font(p, v),
+      state = ' style="width:' + size + "px;height:" + size + 'px"';
     if (LP.fotosStorage && LP.fotosStorage.esReferencia(src))
-      return LP.fotosStorage.miniaturaHtml(src, p ? p.nombre : "", tam);
-    if (!src) return '<span class="foto-mini sin-foto"' + est + ">" + ICONO + "</span>";
+      return LP.fotosStorage.miniaturaHtml(src, p ? p.nombre : "", size);
+    if (!src) return '<span class="foto-mini sin-foto"' + state + ">" + ICON + "</span>";
     return (
       '<span class="foto-mini" data-ver-foto="1" data-titulo="' +
       esc(p ? p.nombre : "") +
       '"' +
-      est +
+      state +
       '><img class="foto-img" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' +
       esc(src) +
       '" alt="" width="' +
-      tam +
+      size +
       '" height="' +
-      tam +
+      size +
       '"></span>'
     );
   }
 
-  function crearIconoNodo() {
+  function createIconNode() {
     var ns = "http://www.w3.org/2000/svg";
     var svg = document.createElementNS(ns, "svg");
     svg.setAttribute("viewBox", "0 0 24 24");
@@ -98,25 +98,25 @@ LP.fotos = (function () {
   }
 
   /** Visor simple a tamaño grande. */
-  function ver(src, titulo) {
-    var s = validar(src);
+  function ver(src, title) {
+    var s = validate(src);
     if (!s || !LP.ui) return;
-    var visor = document.createElement("div");
-    visor.className = "foto-visor";
+    var viewer = document.createElement("div");
+    viewer.className = "foto-visor";
     var img = document.createElement("img");
     img.src = s;
-    img.alt = titulo || LP.t("fotos.2");
+    img.alt = title || LP.t("fotos.2");
     img.referrerPolicy = "no-referrer";
-    visor.appendChild(img);
+    viewer.appendChild(img);
     LP.ui.modal({
-      titulo: titulo || LP.t("fotos.1"),
+      titulo: title || LP.t("fotos.1"),
       tam: "normal",
-      contenido: visor,
+      contenido: viewer,
       botones: [{ texto: LP.t("sync.12"), clase: "btn-primario" }],
     });
   }
   /** Tocar una miniatura abre el visor y NO dispara el renglón (agregar al pedido, abrir ficha…). */
-  function enlazar(el) {
+  function bind(el) {
     el.addEventListener(
       "click",
       function (ev) {
@@ -148,7 +148,7 @@ LP.fotos = (function () {
           w.classList.add("sin-foto");
           w.removeAttribute("data-ver-foto");
           w.textContent = "";
-          w.appendChild(crearIconoNodo());
+          w.appendChild(createIconNode());
         }
       },
       true
@@ -156,26 +156,26 @@ LP.fotos = (function () {
   }
 
   /** Reduce una imagen (File) a ≤ 300 px y ~20 KB: WebP si el navegador lo sabe codificar, si no JPEG. Promesa de data URL. */
-  function reducir(archivo) {
-    return new Promise(function (ok, mal) {
-      if (!archivo || !/^image\//.test(archivo.type || "")) {
-        mal(new Error(LP.t("fotos.3")));
+  function reduce(file) {
+    return new Promise(function (ok, bad) {
+      if (!file || !/^image\//.test(file.type || "")) {
+        bad(new Error(LP.t("fotos.3")));
         return;
       }
-      var lector = new FileReader();
-      lector.onerror = function () {
-        mal(new Error(LP.t("marca.9")));
+      var reader = new FileReader();
+      reader.onerror = function () {
+        bad(new Error(LP.t("marca.9")));
       };
-      lector.onload = function () {
+      reader.onload = function () {
         var img = new Image();
         img.onerror = function () {
-          mal(new Error(LP.t("marca.a")));
+          bad(new Error(LP.t("marca.a")));
         };
         img.onload = function () {
-          var esc0 = Math.min(1, LADO / img.width, LADO / img.height);
+          var esc0 = Math.min(1, SIDE / img.width, SIDE / img.height);
           var w = Math.max(1, Math.round(img.width * esc0)),
             h = Math.max(1, Math.round(img.height * esc0));
-          var intentos = [
+          var attempts = [
             ["image/webp", 0.75, 1],
             ["image/webp", 0.6, 1],
             ["image/jpeg", 0.75, 1],
@@ -183,32 +183,32 @@ LP.fotos = (function () {
             ["image/jpeg", 0.5, 0.6],
             ["image/jpeg", 0.45, 0.45],
           ];
-          var mejor = "";
-          for (var i = 0; i < intentos.length; i++) {
+          var best = "";
+          for (var i = 0; i < attempts.length; i++) {
             var cv = document.createElement("canvas"),
-              f = intentos[i][2];
+              f = attempts[i][2];
             cv.width = Math.max(1, Math.round(w * f));
             cv.height = Math.max(1, Math.round(h * f));
             var cx = cv.getContext("2d");
             cx.fillStyle = "#fff";
             cx.fillRect(0, 0, cv.width, cv.height);
             cx.drawImage(img, 0, 0, cv.width, cv.height);
-            var d = cv.toDataURL(intentos[i][0], intentos[i][1]);
-            if (intentos[i][0] === "image/webp" && d.indexOf("data:image/webp") !== 0) continue; // Safari no codifica WebP: salta a JPEG
-            if (!validar(d)) continue;
-            mejor = d;
+            var d = cv.toDataURL(attempts[i][0], attempts[i][1]);
+            if (attempts[i][0] === "image/webp" && d.indexOf("data:image/webp") !== 0) continue; // Safari no codifica WebP: salta a JPEG
+            if (!validate(d)) continue;
+            best = d;
             if (bytesDataURL(d) <= 24 * 1024) break;
           }
-          if (mejor) ok(mejor);
-          else mal(new Error(LP.t("fotos.4")));
+          if (best) ok(best);
+          else bad(new Error(LP.t("fotos.4")));
         };
-        img.src = lector.result;
+        img.src = reader.result;
       };
-      lector.readAsDataURL(archivo);
+      reader.readAsDataURL(file);
     });
   }
   /** Abre el selector (cámara o fototeca en iPad) y entrega la foto ya reducida. */
-  function elegir(alListo, alError) {
+  function choose(onReady, onError) {
     var inp = document.createElement("input");
     inp.type = "file";
     inp.accept = "image/*";
@@ -219,31 +219,31 @@ LP.fotos = (function () {
       var f = inp.files && inp.files[0];
       if (inp.parentNode) inp.parentNode.removeChild(inp);
       if (!f) return;
-      reducir(f).then(alListo, function (e) {
-        if (alError) alError(e);
+      reduce(f).then(onReady, function (e) {
+        if (onError) onError(e);
       });
     });
     inp.click();
   }
   /** ¿Esta persona puede cambiar fotos? (solo quien edita el catálogo) */
-  function puedeEditar() {
+  function canEdit() {
     return !!(LP.permisos && LP.permisos.puede("catalogo:editar"));
   }
 
   return {
-    validar: validar,
+    validar: validate,
     usable: usable,
-    fuente: fuente,
-    tieneFotoPropia: tieneFotoPropia,
-    miniaturaHtml: miniaturaHtml,
+    fuente: font,
+    tieneFotoPropia: hasOwnPhoto,
+    miniaturaHtml: thumbnailHtml,
     ver: ver,
-    enlazar: enlazar,
-    reducir: reducir,
-    elegir: elegir,
-    puedeEditar: puedeEditar,
+    enlazar: bind,
+    reducir: reduce,
+    elegir: choose,
+    puedeEditar: canEdit,
     bytesDataURL: bytesDataURL,
-    ICONO: ICONO,
+    ICONO: ICON,
     MAX_BYTES: MAX_BYTES,
-    LADO: LADO,
+    LADO: SIDE,
   };
 })();

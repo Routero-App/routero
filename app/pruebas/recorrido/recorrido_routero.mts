@@ -19,7 +19,7 @@ const URL_SB = process.env.ROUTERO_SUPABASE_URL!,
   KEY = process.env.ROUTERO_SUPABASE_KEY!;
 if (!URL_SB || !KEY || !/^sb_publishable_/.test(KEY))
   throw new Error("set ROUTERO_SUPABASE_URL and a publishable ROUTERO_SUPABASE_KEY");
-const FASE = process.env.WT_FASE || "1";
+const PHASE = process.env.WT_FASE || "1";
 const EMAIL = process.env.WT_EMAIL!,
   PASS = process.env.WT_PASS!,
   EMAIL2 = process.env.WT_EMAIL2 || "",
@@ -34,21 +34,21 @@ await ctx.addInitScript(
 );
 const pg = await ctx.newPage();
 pg.setDefaultTimeout(8000);
-const R = new Recorrido(pg, "routero-" + FASE);
+const R = new Recorrido(pg, "routero-" + PHASE);
 const DEBUG = !!process.env.RECORRIDO_DEBUG;
 const dump = async (t: string) => {
   if (DEBUG) console.log("--- " + t + "\n" + (await controles(pg)));
 };
-const texto = async (sel = "main") => (await pg.innerText(sel)).replace(/\s+/g, " ").trim();
-const clic = async (sel: string) => {
+const text = async (sel = "main") => (await pg.innerText(sel)).replace(/\s+/g, " ").trim();
+const click = async (sel: string) => {
   await pg.evaluate((q) => {
     const e = document.querySelector(q) as HTMLElement | null;
     if (!e) throw new Error("no element " + q);
     e.click();
   }, sel);
 };
-const ir = async (ruta: string) => {
-  if (pg.url().endsWith("#/" + ruta)) {
+const go = async (route: string) => {
+  if (pg.url().endsWith("#/" + route)) {
     await pg.evaluate(() => {
       location.hash = "#/inicio";
     });
@@ -56,11 +56,11 @@ const ir = async (ruta: string) => {
   }
   await pg.evaluate((h) => {
     location.hash = h;
-  }, "#/" + ruta);
+  }, "#/" + route);
   await pg.waitForTimeout(900);
 };
 const login = async () => (await pg.innerText("#login").catch(() => "")).replace(/\s+/g, " ").trim();
-const mensaje = async () =>
+const message = async () =>
   await pg
     .$$eval("#login #lg-error, #login .error, #login [role=alert], #login .legal-error, #login .texto-error", (es) =>
       es
@@ -69,14 +69,14 @@ const mensaje = async () =>
         .join(" | ")
     )
     .catch(() => "");
-const red: string[] = [];
+const network: string[] = [];
 pg.on("response", (r) => {
   const u = r.url();
   if (u.includes("supabase.co"))
-    red.push(`${r.request().method()} ${r.status()} ${u.replace(URL_SB, "")}`.slice(0, 140));
+    network.push(`${r.request().method()} ${r.status()} ${u.replace(URL_SB, "")}`.slice(0, 140));
 });
-const redDesde = (i: number) => red.slice(i);
-const leer = async (sql: string) => fs.appendFileSync(path.join(SALIDA, "SQL_PENDIENTE.txt"), sql + "\n");
+const networkSince = (i: number) => network.slice(i);
+const read = async (sql: string) => fs.appendFileSync(path.join(SALIDA, "SQL_PENDIENTE.txt"), sql + "\n");
 
 await R.paso("Open the app (Routero mode)", "Open the app with the test project configured", async () => {
   await pg.goto(s.url);
@@ -86,20 +86,20 @@ await R.paso("Open the app (Routero mode)", "Open the app with the test project 
   return "Login screen: " + (await login()).slice(0, 240);
 });
 
-if (FASE === "1") {
+if (PHASE === "1") {
   await R.paso(
     "Sign in with an unknown account",
     "Type an email that does not exist and a password, press Sign in",
     async () => {
       await pg.fill("#lg-correo", "nobody-" + Date.now() + "@example.com");
       await pg.fill("#lg-clave", "wrongpass123");
-      await clic("#lg-entrar");
+      await click("#lg-entrar");
       await pg.waitForTimeout(2500);
-      return "Message: " + (await mensaje());
+      return "Message: " + (await message());
     }
   );
   await R.paso("Create account — tab", "Press the “Create account” tab", async () => {
-    await clic("#lg-crear");
+    await click("#lg-crear");
     await pg.waitForTimeout(400);
     await dump("crear");
     return (await login()).slice(0, 300);
@@ -112,75 +112,75 @@ if (FASE === "1") {
       await pg.fill("#lg-nombre", "Walkthrough Owner");
       await pg.fill("#lg-correo", EMAIL);
       await pg.fill("#lg-clave", "abc12");
-      await clic("#lg-crear-ok");
+      await click("#lg-crear-ok");
       await pg.waitForTimeout(500);
-      const sinLegal = await mensaje();
-      const cajas = pg.locator("#login input[type=checkbox]");
-      const n = await cajas.count();
-      for (let k = 0; k < n; k++) await cajas.nth(k).check();
-      await clic("#lg-crear-ok");
+      const withoutLegal = await message();
+      const boxes = pg.locator("#login input[type=checkbox]");
+      const n = await boxes.count();
+      for (let k = 0; k < n; k++) await boxes.nth(k).check();
+      await click("#lg-crear-ok");
       await pg.waitForTimeout(500);
       return (
         "Without ticking Terms/Privacy: “" +
-        sinLegal +
+        withoutLegal +
         "” · with both ticked and a 5-letter password: “" +
-        (await mensaje()) +
+        (await message()) +
         "”"
       );
     }
   );
   await R.paso("Create account — real", "Same form with a proper password; press Create", async () => {
-    const i = red.length;
+    const i = network.length;
     await pg.fill("#lg-clave", PASS);
-    await clic("#lg-crear-ok");
+    await click("#lg-crear-ok");
     await pg.waitForTimeout(4000);
     await dump("tras crear");
-    return "Screen: " + (await login()).slice(0, 300) + " · requests: " + JSON.stringify(redDesde(i));
+    return "Screen: " + (await login()).slice(0, 300) + " · requests: " + JSON.stringify(networkSince(i));
   });
   await R.paso(
     "Sign in before confirming the email",
     "Go back, sign in with the new account before clicking the email link",
     async () => {
-      await clic("#lg-volver").catch(() => {});
+      await click("#lg-volver").catch(() => {});
       await pg.waitForTimeout(300);
       await pg.fill("#lg-correo", EMAIL);
       await pg.fill("#lg-clave", PASS);
-      await clic("#lg-entrar");
+      await click("#lg-entrar");
       await pg.waitForTimeout(3000);
       await dump("sin confirmar");
-      return "Message: " + (await mensaje()) + " · screen: " + (await login()).slice(0, 200);
+      return "Message: " + (await message()) + " · screen: " + (await login()).slice(0, 200);
     }
   );
 }
 
-if (FASE === "2") {
+if (PHASE === "2") {
   await R.paso("Sign in (email confirmed)", "Email + password, Sign in", async () => {
-    const i = red.length;
+    const i = network.length;
     await pg.fill("#lg-correo", EMAIL);
     await pg.fill("#lg-clave", PASS);
-    await clic("#lg-entrar");
+    await click("#lg-entrar");
     await pg.waitForTimeout(5000);
     await dump("tras entrar");
     return (
       "Screen: " +
-      ((await login()) || "(login overlay gone) " + (await texto()).slice(0, 200)).slice(0, 320) +
+      ((await login()) || "(login overlay gone) " + (await text()).slice(0, 200)).slice(0, 320) +
       " · requests: " +
-      JSON.stringify(redDesde(i).slice(0, 12))
+      JSON.stringify(networkSince(i).slice(0, 12))
     );
   });
   await R.paso("Legal acceptance", "If Terms/Privacy are asked, tick both and accept", async () => {
-    const cajas = pg.locator("#capa-modales input[type=checkbox], #login input[type=checkbox]");
-    const n = await cajas.count();
+    const boxes = pg.locator("#capa-modales input[type=checkbox], #login input[type=checkbox]");
+    const n = await boxes.count();
     for (let k = 0; k < n; k++)
-      await cajas
+      await boxes
         .nth(k)
         .check()
         .catch(() => {});
-    await clic("#lg-aceptar").catch(() => {});
+    await click("#lg-aceptar").catch(() => {});
     await pg.waitForTimeout(3000);
     await dump("tras legal");
     return (
-      n + " checkboxes · screen: " + ((await login()) || "(in the app) " + (await texto()).slice(0, 200)).slice(0, 300)
+      n + " checkboxes · screen: " + ((await login()) || "(in the app) " + (await text()).slice(0, 200)).slice(0, 300)
     );
   });
   await R.paso(
@@ -188,43 +188,43 @@ if (FASE === "2") {
     "The company name typed at sign-up lived in that tab; see what this new tab offers",
     async () => {
       await dump("empresa");
-      return ((await login()) || "(in the app) " + (await texto()).slice(0, 300)).slice(0, 400);
+      return ((await login()) || "(in the app) " + (await text()).slice(0, 300)).slice(0, 400);
     }
   );
   await R.paso("Create the company if asked", "Type “Walkthrough Test” and confirm", async () => {
-    const campo = pg.locator("#lg-empresa");
-    if (await campo.count()) {
-      await campo.fill("Walkthrough Test");
-      await clic("#lg-crear-ok");
+    const field = pg.locator("#lg-empresa");
+    if (await field.count()) {
+      await field.fill("Walkthrough Test");
+      await click("#lg-crear-ok");
       await pg.waitForTimeout(5000);
     }
     await dump("tras empresa");
-    return ((await login()) || "(in the app) " + (await texto()).slice(0, 300)).slice(0, 400);
+    return ((await login()) || "(in the app) " + (await text()).slice(0, 300)).slice(0, 400);
   });
   await R.paso(
     "First-run wizard (online)",
     "Beverage distributor → name → modules → Start empty → Finish",
     async () => {
       if (!(await pg.locator("#as-sig").count())) return "No wizard shown";
-      await clic("#as-tipo-bebidas");
-      await clic("#as-sig");
+      await click("#as-tipo-bebidas");
+      await click("#as-sig");
       await pg.waitForTimeout(300);
       if (await pg.locator("#as-nombre").count()) {
         const v = await pg.inputValue("#as-nombre");
         if (!v) await pg.fill("#as-nombre", "Walkthrough Test");
-        await clic("#as-sig");
+        await click("#as-sig");
         await pg.waitForTimeout(300);
       }
-      await clic("#as-sig");
+      await click("#as-sig");
       await pg.waitForTimeout(300);
-      await clic("#as-op-vacio").catch(() => {});
-      await clic("#as-sig");
+      await click("#as-op-vacio").catch(() => {});
+      await click("#as-sig");
       await pg.waitForTimeout(2500);
       return (
         "Title: " +
         (await pg.title()) +
         " · chip: " +
-        (await texto("#chip-sync, .chip-sync, [class*=chip]").catch(() => ""))
+        (await text("#chip-sync, .chip-sync, [class*=chip]").catch(() => ""))
       );
     }
   );
@@ -232,11 +232,11 @@ if (FASE === "2") {
     "Catalog — product with two packs (online)",
     "New product “Cola Sync”, Add a pack ×2, fill both, Save",
     async () => {
-      const i = red.length;
-      await ir("catalogo/nuevo");
+      const i = network.length;
+      await go("catalogo/nuevo");
       await pg.fill("#pf-nombre", "Cola Sync");
-      await clic('[data-a="agregar-una"]');
-      await clic('[data-a="agregar-una"]');
+      await click('[data-a="agregar-una"]');
+      await click('[data-a="agregar-una"]');
       const f = (k: number, c: string, v: string) => pg.fill(`#pf-var [data-i="${k}"][data-k="${c}"]`, v);
       await f(0, "tamano", "12 oz");
       await f(0, "sabor", "Original");
@@ -244,36 +244,36 @@ if (FASE === "2") {
       await f(1, "tamano", "12 oz");
       await f(1, "sabor", "Cherry");
       await f(1, "precio", "11");
-      await clic('[data-a="guardar"]');
+      await click('[data-a="guardar"]');
       await pg.waitForTimeout(4000);
-      return "Route: " + pg.url().replace(/^.*#/, "#") + " · requests: " + JSON.stringify(redDesde(i));
+      return "Route: " + pg.url().replace(/^.*#/, "#") + " · requests: " + JSON.stringify(networkSince(i));
     }
   );
   await R.paso(
     "Catalog — product by combinations (online)",
     "New product “Agua Sync”, sizes 500 ml/1 L × flavors Natural/Lemon, Create combinations, prices, Save",
     async () => {
-      const i = red.length;
-      await ir("catalogo/nuevo");
+      const i = network.length;
+      await go("catalogo/nuevo");
       await pg.fill("#pf-nombre", "Agua Sync");
-      const tam = pg.locator('main input[aria-label="Add size"]');
-      const sab = pg.locator('main input[aria-label="Add flavor"]');
+      const size = pg.locator('main input[aria-label="Add size"]');
+      const sat = pg.locator('main input[aria-label="Add flavor"]');
       for (const t of ["500 ml", "1 L"]) {
-        await tam.fill(t);
-        await tam.press("Enter");
+        await size.fill(t);
+        await size.press("Enter");
       }
       for (const x of ["Natural", "Lemon"]) {
-        await sab.fill(x);
-        await sab.press("Enter");
+        await sat.fill(x);
+        await sat.press("Enter");
       }
-      await clic('[data-a="combinar"]');
+      await click('[data-a="combinar"]');
       await pg.waitForTimeout(200);
-      const precios = pg.locator('#pf-var [data-k="precio"]');
-      const n = await precios.count();
-      for (let k = 0; k < n; k++) await precios.nth(k).fill(String(5 + k));
-      await clic('[data-a="guardar"]');
+      const prices = pg.locator('#pf-var [data-k="precio"]');
+      const n = await prices.count();
+      for (let k = 0; k < n; k++) await prices.nth(k).fill(String(5 + k));
+      await click('[data-a="guardar"]');
       await pg.waitForTimeout(4000);
-      return n + " packs · route: " + pg.url().replace(/^.*#/, "#") + " · requests: " + JSON.stringify(redDesde(i));
+      return n + " packs · route: " + pg.url().replace(/^.*#/, "#") + " · requests: " + JSON.stringify(networkSince(i));
     }
   );
   await R.paso("Reload — does the catalog come back from the server?", "Reload the tab and open Catalog", async () => {
@@ -282,9 +282,9 @@ if (FASE === "2") {
     await dump("tras recargar");
     if (await pg.locator("#lg-correo").count())
       return "Asked to sign in again after reload: " + (await login()).slice(0, 200);
-    await ir("catalogo");
+    await go("catalogo");
     return (
-      (await texto()).slice(0, 260) +
+      (await text()).slice(0, 260) +
       " · products in memory: " +
       JSON.stringify(
         await pg.evaluate(() =>
@@ -294,51 +294,51 @@ if (FASE === "2") {
     );
   });
   await R.paso("Settings → Team", "Open Settings → Team", async () => {
-    await ir("config/equipo");
+    await go("config/equipo");
     await pg.waitForTimeout(1500);
     await dump("equipo");
-    return (await texto("#cfg-panel-host")).slice(0, 400);
+    return (await text("#cfg-panel-host")).slice(0, 400);
   });
   await R.paso("Team — invite with an invalid email", "Type “notanemail” and press Invite", async () => {
     await pg.fill("#eq-correo", "notanemail");
-    await clic("#eq-invitar");
+    await click("#eq-invitar");
     await pg.waitForTimeout(500);
-    return "Message: " + (await texto("#eq-error").catch(() => ""));
+    return "Message: " + (await text("#eq-error").catch(() => ""));
   });
   await R.paso(
     "Team — invite the second person",
     "Type the second email, choose the Despacho profile, press Invite",
     async () => {
-      const i = red.length;
+      const i = network.length;
       await pg.fill("#eq-correo", EMAIL2);
-      const opciones = await pg.$$eval("#eq-perfil option", (os) =>
+      const options = await pg.$$eval("#eq-perfil option", (os) =>
         os.map((o) => o.textContent + "=" + (o as HTMLOptionElement).value)
       );
-      const desp = opciones.find((o) => /despacho|dispatch/i.test(o));
-      if (desp) await pg.selectOption("#eq-perfil", desp.split("=")[1]);
-      await clic("#eq-invitar");
+      const after = options.find((o) => /despacho|dispatch/i.test(o));
+      if (after) await pg.selectOption("#eq-perfil", after.split("=")[1]);
+      await click("#eq-invitar");
       await pg.waitForTimeout(4000);
       await dump("tras invitar");
       return (
         "Profiles offered: " +
-        JSON.stringify(opciones) +
+        JSON.stringify(options) +
         " · pending list: " +
-        (await texto("#eq-pendientes").catch(() => "")).slice(0, 300) +
+        (await text("#eq-pendientes").catch(() => "")).slice(0, 300) +
         " · no code or link is shown · requests: " +
-        JSON.stringify(redDesde(i)) +
+        JSON.stringify(networkSince(i)) +
         " · error box: " +
-        (await texto("#eq-error").catch(() => ""))
+        (await text("#eq-error").catch(() => ""))
       );
     }
   );
   await R.paso("Team — list after inviting", "Look at the Team list (pending invitation with Cancel)", async () => {
     await pg.waitForTimeout(1500);
-    return (await texto("#cfg-panel-host")).slice(0, 500);
+    return (await text("#cfg-panel-host")).slice(0, 500);
   });
   await R.paso("Sign out", "Settings → Account → Sign out (or the sidebar button)", async () => {
-    await clic("#lg-salir").catch(async () => {
-      await ir("config/cuenta");
-      await clic('[data-a="salir"], #btn-salir').catch(() => {});
+    await click("#lg-salir").catch(async () => {
+      await go("config/cuenta");
+      await click('[data-a="salir"], #btn-salir').catch(() => {});
     });
     await pg.waitForTimeout(2500);
     return (
@@ -351,43 +351,43 @@ if (FASE === "2") {
   });
 }
 
-if (FASE === "3" || FASE === "4") {
+if (PHASE === "3" || PHASE === "4") {
   // The invited person needs no code: after signing in with the invited email, the pending invitation shows as a card.
   await R.paso(
     "Invited person signs in and sees the invitation card",
     "Email 2 + password, Sign in; tick Terms/Privacy if asked",
     async () => {
-      const i = red.length;
+      const i = network.length;
       await pg.fill("#lg-correo", EMAIL2);
       await pg.fill("#lg-clave", PASS2);
-      await clic("#lg-entrar");
+      await click("#lg-entrar");
       await pg.waitForTimeout(4000);
-      const cajas = pg.locator("#capa-modales input[type=checkbox], #login input[type=checkbox]");
-      const n = await cajas.count();
+      const boxes = pg.locator("#capa-modales input[type=checkbox], #login input[type=checkbox]");
+      const n = await boxes.count();
       for (let k = 0; k < n; k++)
-        await cajas
+        await boxes
           .nth(k)
           .check()
           .catch(() => {});
-      await clic("[data-legal-continuar]").catch(() => {});
+      await click("[data-legal-continuar]").catch(() => {});
       await pg.waitForTimeout(3000);
       await dump("entrar 2");
       return (
         "Cards: " +
         (await pg.locator(".lg-invitacion-tarjeta").allInnerTexts()).join(" | ") +
         " · requests: " +
-        JSON.stringify(redDesde(i).slice(0, 10))
+        JSON.stringify(networkSince(i).slice(0, 10))
       );
     }
   );
   await R.paso("Invited person joins", "Press Join the company on the card", async () => {
-    const i = red.length;
+    const i = network.length;
     await pg.locator(".lg-invitacion-tarjeta button.btn-primario").first().click();
     await pg.waitForTimeout(5000);
     await dump("tras unir");
     return (
       "Screen: " +
-      ((await login()) || "(in the app) " + (await texto()).slice(0, 240)).slice(0, 360) +
+      ((await login()) || "(in the app) " + (await text()).slice(0, 240)).slice(0, 360) +
       " · title: " +
       (await pg.title()) +
       " · menu: " +
@@ -395,32 +395,32 @@ if (FASE === "3" || FASE === "4") {
         await pg.evaluate(() => [...document.querySelectorAll("#nav-lateral .nav-item span")].map((e) => e.textContent))
       ) +
       " · requests: " +
-      JSON.stringify(redDesde(i).slice(0, 12))
+      JSON.stringify(networkSince(i).slice(0, 12))
     );
   });
 }
 
-if (FASE === "4") {
+if (PHASE === "4") {
   await R.paso("Invited person — catalog is read-only?", "Open Catalog as Despacho", async () => {
-    await ir("catalogo");
+    await go("catalogo");
     return (
-      (await texto()).slice(0, 300) +
+      (await text()).slice(0, 300) +
       " · New product button present: " +
       ((await pg.locator('main a[href="#/catalogo/nuevo"]').count()) > 0)
     );
   });
 }
 
-if (FASE === "5") {
+if (PHASE === "5") {
   await R.paso("Sign in", "Owner signs in", async () => {
     await pg.fill("#lg-correo", EMAIL);
     await pg.fill("#lg-clave", PASS);
-    await clic("#lg-entrar");
+    await click("#lg-entrar");
     await pg.waitForTimeout(6000);
-    return (await texto()).slice(0, 120);
+    return (await text()).slice(0, 120);
   });
   const NOMBRE5 = "Cliente Completo " + Date.now();
-  const leerCliente = () =>
+  const readCustomer = () =>
     pg.evaluate((n) => {
       const c = (window as any).LP.datos.clientes().find((x: any) => x.nombre === n);
       return (
@@ -440,8 +440,8 @@ if (FASE === "5") {
     "Customer with every field, then reload",
     "New customer with type, status New, contact, email, address, ZIP, payment Credit, frequency, notes; save; reload; read it back",
     async () => {
-      const i = red.length;
-      await ir("clientes/nuevo");
+      const i = network.length;
+      await go("clientes/nuevo");
       await pg.fill("#cf-nombre", NOMBRE5);
       await pg.selectOption("#cf-tipo", { index: 1 });
       await pg.selectOption("#cf-estadoCliente", { label: "New" });
@@ -463,17 +463,17 @@ if (FASE === "5") {
         b && b.click();
       });
       await pg.waitForTimeout(3000);
-      const antes = await leerCliente();
-      const enviado = redDesde(i).filter((x) => /aplicar/.test(x));
+      const before = await readCustomer();
+      const sent = networkSince(i).filter((x) => /aplicar/.test(x));
       await pg.reload();
       await pg.waitForTimeout(7000);
       return (
         "Before reload: " +
-        JSON.stringify(antes) +
+        JSON.stringify(before) +
         " · sent: " +
-        JSON.stringify(enviado) +
+        JSON.stringify(sent) +
         " · AFTER RELOAD: " +
-        JSON.stringify(await leerCliente())
+        JSON.stringify(await readCustomer())
       );
     }
   );
@@ -481,15 +481,15 @@ if (FASE === "5") {
     "Company settings: taxes and a sales rep, then reload",
     "Settings → Taxes: charge sales tax 6.625 %, Save; Settings → Sales reps: add Pedro; reload; read the config back",
     async () => {
-      const i = red.length;
-      await ir("config/impuestos");
+      const i = network.length;
+      await go("config/impuestos");
       await pg.check("#cx-iva");
       await pg.fill("#cx-ivap", "6.625");
-      await clic("#cfg-panel-host [data-g]");
+      await click("#cfg-panel-host [data-g]");
       await pg.waitForTimeout(1500);
-      await ir("config/vendedores");
+      await go("config/vendedores");
       await pg.fill("#cv-nuevo", "Pedro " + Date.now());
-      await clic("#cfg-panel-host [data-agregar]");
+      await click("#cfg-panel-host [data-agregar]");
       await pg.waitForTimeout(2500);
       const leer = () =>
         pg.evaluate(() => {
@@ -500,15 +500,15 @@ if (FASE === "5") {
             vendedores: c.vendedores,
           };
         });
-      const antes = await leer();
-      const enviado = redDesde(i).filter((x) => /aplicar/.test(x));
+      const before = await leer();
+      const sent = networkSince(i).filter((x) => /aplicar/.test(x));
       await pg.reload();
       await pg.waitForTimeout(7000);
       return (
         "Before reload: " +
-        JSON.stringify(antes) +
+        JSON.stringify(before) +
         " · sent: " +
-        JSON.stringify(enviado) +
+        JSON.stringify(sent) +
         " · AFTER RELOAD: " +
         JSON.stringify(await leer())
       );
@@ -517,9 +517,9 @@ if (FASE === "5") {
 }
 
 R.guardar(
-  `RECORRIDO_ROUTERO_${FASE}.md`,
-  `# Routero — walkthrough against the test Supabase project (phase ${FASE})\n\nGenerated by \`pruebas/recorrido/recorrido_routero.mts\`.`
+  `RECORRIDO_ROUTERO_${PHASE}.md`,
+  `# Routero — walkthrough against the test Supabase project (phase ${PHASE})\n\nGenerated by \`pruebas/recorrido/recorrido_routero.mts\`.`
 );
-fs.writeFileSync(path.join(SALIDA, `RED_${FASE}.txt`), red.join("\n"));
+fs.writeFileSync(path.join(SALIDA, `RED_${PHASE}.txt`), network.join("\n"));
 await nav.close();
 await s.cerrar();

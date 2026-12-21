@@ -6,15 +6,15 @@ var fs = require("fs"),
   assert = require("node:assert/strict"),
   crypto = require("crypto"),
   cp = require("child_process");
-var raiz = path.join(__dirname, "..");
+var root = path.join(__dirname, "..");
 async function main() {
-  var estado = "guardado",
+  var state = "guardado",
     meta = {},
-    llamadas = [],
-    fallar = true,
-    sesion = { empresaId: "e1", usuarioId: "u1" },
-    estadoUsuario = "u1",
-    tokenCambio = false;
+    calls = [],
+    fail = true,
+    session = { empresaId: "e1", usuarioId: "u1" },
+    userState = "u1",
+    changeToken = false;
   var ctx = {
     console: console,
     crypto: crypto.webcrypto,
@@ -39,23 +39,23 @@ async function main() {
         },
         guardarAhora: async function () {},
         estado: function () {
-          return estado;
+          return state;
         },
       },
       ui: { toast: function () {} },
       login: {
         sesion: function () {
-          return sesion;
+          return session;
         },
         cliente: function () {
           return {
             rpc: async function (n, a) {
-              llamadas.push({ n: n, a: a });
+              calls.push({ n: n, a: a });
               if (n === "routero_legal_estado")
-                return { data: { usuario_id: estadoUsuario, habilitado: false, vigente: true } };
-              if (tokenCambio) return { error: { code: "PT401", message: "la sesion cambio" } };
+                return { data: { usuario_id: userState, habilitado: false, vigente: true } };
+              if (changeToken) return { error: { code: "PT401", message: "la sesion cambio" } };
               if (a.p_evento === "rechazo") return { error: { code: "42501", message: "sin permiso" } };
-              return fallar
+              return fail
                 ? { error: { message: "sin red" } }
                 : { data: { id: a.p_evento, fecha_servidor: "2026-11-19T20:00:00Z" } };
             },
@@ -68,7 +68,7 @@ async function main() {
   vm.createContext(ctx);
   require("./ayuda_i18n").preparar(ctx);
   ["09-legal-documentos.js", "09-legal.js"].forEach(function (f) {
-    vm.runInContext(fs.readFileSync(path.join(raiz, "public", "js", f), "utf8"), ctx);
+    vm.runInContext(fs.readFileSync(path.join(root, "public", "js", f), "utf8"), ctx);
   });
   var docs = ctx.LP.LEGALES.documentos;
   Object.keys(docs).forEach(function (k) {
@@ -76,9 +76,9 @@ async function main() {
   });
   var F = ctx.LP.legal,
     html = (function () {
-      var envoltura = DOM.elemento("div");
-      envoltura.appendChild(F.casillas("registro"));
-      return envoltura.innerHTML;
+      var wrapper = DOM.elemento("div");
+      wrapper.appendChild(F.casillas("registro"));
+      return wrapper.innerHTML;
     })();
   assert.equal((html.match(/type="checkbox"/g) || []).length, 2);
   assert(!/checked(?:\s|>)/.test(html));
@@ -124,17 +124,17 @@ async function main() {
   await F.registrarActual("cliente_guardar");
   assert.equal(meta.legalPendientes.length, 1, "sin red queda la evidencia persistida");
   var id = meta.legalPendientes[0].id;
-  fallar = false;
+  fail = false;
   await F.sincronizarPendientes();
   assert.equal(meta.legalPendientes.length, 0);
-  assert.equal(llamadas[0].a.p_evento, id);
-  assert.equal(llamadas[1].a.p_evento, id, "reintento idempotente");
-  assert.equal(llamadas[0].a.p_usuario_esperado, "u1");
+  assert.equal(calls[0].a.p_evento, id);
+  assert.equal(calls[1].a.p_evento, id, "reintento idempotente");
+  assert.equal(calls[0].a.p_usuario_esperado, "u1");
   assert.equal(F.validar(el), true);
-  sesion = { empresaId: "e1", usuarioId: "u2" };
+  session = { empresaId: "e1", usuarioId: "u2" };
   await assert.rejects(F.registrarActual("cliente_guardar"), /sesión cambió/);
   assert.equal(meta.legalPendientes.length, 0, "no se atribuye al nuevo usuario");
-  sesion = { empresaId: "e1", usuarioId: "u1" };
+  session = { empresaId: "e1", usuarioId: "u1" };
   assert.equal(F.validar(el), true);
   var a = JSON.parse(JSON.stringify(F.metadatosRegistro().routero_legal)),
     b = JSON.parse(JSON.stringify(a));
@@ -149,34 +149,34 @@ async function main() {
   assert.equal(F.cuentas().rechazadas, 1);
   b.id = "cambio-token";
   meta.legalPendientes = [b];
-  tokenCambio = true;
+  changeToken = true;
   await assert.rejects(F.sincronizarPendientes(), function (e) {
     return e.code === "PT401";
   });
   assert.equal(meta.legalPendientes[0].estado, undefined, "un cambio temporal de token no rechaza la evidencia");
-  tokenCambio = false;
+  changeToken = false;
   await F.sincronizarPendientes();
   assert.equal(meta.legalPendientes.length, 0);
   F.abandonar();
-  estadoUsuario = "u2";
+  userState = "u2";
   await assert.rejects(F.antesDeSesion(ctx.LP.login.cliente(), "u1", "uno@test.invalid"), /cuenta cambió/);
   var ver = require("../herramientas/verificar-lanzamiento.js");
-  var cfgReal = JSON.parse(fs.readFileSync(path.join(raiz, "legal/config.json"), "utf8"));
-  var cfgVacia = Object.assign({}, cfgReal, {
+  var cfgReal = JSON.parse(fs.readFileSync(path.join(root, "legal/config.json"), "utf8"));
+  var emptyCfg = Object.assign({}, cfgReal, {
     operador: "",
     correoPrivacidad: "",
     estadoOperador: "",
     fechaVigencia: "",
   });
   ["operador", "correoPrivacidad", "estadoOperador", "fechaVigencia"].forEach(function (k) {
-    assert(ver.pendientes(cfgVacia).includes(k), "sin " + k + " debe bloquear");
+    assert(ver.pendientes(emptyCfg).includes(k), "sin " + k + " debe bloquear");
   });
   assert(
     ver
-      .pendientes(Object.assign({}, cfgVacia, { correoPrivacidad: "no-es-correo" }))
+      .pendientes(Object.assign({}, emptyCfg, { correoPrivacidad: "no-es-correo" }))
       .includes("correoPrivacidad válido")
   );
-  var r = cp.spawnSync(process.execPath, ["herramientas/verificar-lanzamiento.js"], { cwd: raiz, encoding: "utf8" });
+  var r = cp.spawnSync(process.execPath, ["herramientas/verificar-lanzamiento.js"], { cwd: root, encoding: "utf8" });
   if (cfgReal.publicado) {
     assert.equal(r.status, 0, r.stderr);
     assert(r.stdout.includes("Configuración comercial completa"));
@@ -188,7 +188,7 @@ async function main() {
     ver.pendientes(Object.assign({}, cfgReal, { publicado: false })).includes("publicado"),
     "sin publicar debe bloquear"
   );
-  var inv = JSON.parse(fs.readFileSync(path.join(raiz, "auditoria/imagenes.json"), "utf8"));
+  var inv = JSON.parse(fs.readFileSync(path.join(root, "auditoria/imagenes.json"), "utf8"));
   assert(
     inv.imagenes.some(function (i) {
       return i.archivo.indexOf("iconos/") === 0;
@@ -207,11 +207,11 @@ async function main() {
           fs.readFileSync(
             im.archivo.indexOf("datos-empresas/la-popular/") === 0
               ? path.join(
-                  raiz,
+                  root,
                   "pruebas/datos-prueba/datos-empresas",
                   im.archivo.slice("datos-empresas/la-popular/".length)
                 )
-              : path.join(raiz, "public", im.archivo)
+              : path.join(root, "public", im.archivo)
           )
         )
         .digest("hex")

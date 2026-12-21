@@ -13,21 +13,21 @@ export async function abrirPago(pg: Page): Promise<void> {
 }
 
 /** Chooses a payment method by its stored name ("Efectivo", "Crédito", "Zelle"…), expanding the payment block first. */
-export async function elegirMetodo(pg: Page, nombre: string): Promise<void> {
+export async function elegirMetodo(pg: Page, name: string): Promise<void> {
   await abrirPago(pg);
-  await pg.locator(`#pos-metodos [data-m="${nombre}"]`).click();
+  await pg.locator(`#pos-metodos [data-m="${name}"]`).click();
 }
 
 /** Edits a ticket line through its editor (tap the line, change quantity and/or price, Save). */
 export async function editarLinea(
   pg: Page,
   i = 0,
-  opc: { cajas?: number | string | null; precio?: number | string | null } = {}
+  opts: { cajas?: number | string | null; precio?: number | string | null } = {}
 ): Promise<void> {
   await pg.locator(`#pos-lineas .lt-fila[data-i="${i}"] .lt-abrir`).click();
   await pg.waitForSelector("#le-guardar");
-  if (opc.cajas != null) await pg.fill("#le-cajas", String(opc.cajas));
-  if (opc.precio != null) await pg.fill("#le-precio", String(opc.precio));
+  if (opts.cajas != null) await pg.fill("#le-cajas", String(opts.cajas));
+  if (opts.precio != null) await pg.fill("#le-precio", String(opts.precio));
   await pg.click("#le-guardar");
   await pg.waitForSelector("#le-guardar", { state: "detached" });
 }

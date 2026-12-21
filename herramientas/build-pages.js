@@ -13,38 +13,38 @@
 const cp = require("node:child_process"),
   fs = require("node:fs"),
   path = require("node:path");
-const RAIZ = path.join(__dirname, "..");
-const APP = path.join(RAIZ, "app"),
-  VENTA = path.join(RAIZ, "venta");
+const ROOT = path.join(__dirname, "..");
+const APP = path.join(ROOT, "app"),
+  SALE = path.join(ROOT, "venta");
 
-function correr(cmd, args, cwd) {
-  console.log("→ (" + path.relative(RAIZ, cwd) + ") " + [path.basename(cmd)].concat(args).join(" "));
+function run(cmd, args, cwd) {
+  console.log("→ (" + path.relative(ROOT, cwd) + ") " + [path.basename(cmd)].concat(args).join(" "));
   const r = cp.spawnSync(cmd, args, { cwd, stdio: "inherit", env: process.env });
   return r.status === 0;
 }
 function node(args, cwd) {
-  if (!correr(process.execPath, args, cwd)) {
+  if (!run(process.execPath, args, cwd)) {
     console.error("✗ Falló: node " + args.join(" "));
     process.exit(1);
   }
 }
-function copiar(origen, destino) {
-  fs.rmSync(destino, { recursive: true, force: true });
-  fs.mkdirSync(path.dirname(destino), { recursive: true });
-  fs.cpSync(origen, destino, { recursive: true });
+function copy(origin, target) {
+  fs.rmSync(target, { recursive: true, force: true });
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.cpSync(origin, target, { recursive: true });
 }
 
-const cual = process.argv[2];
-if (cual === "app") {
+const which = process.argv[2];
+if (which === "app") {
   // app/ is a Next.js project (Nov 27 2026): next/react render the page; esbuild compiles the legal generator (app/src/legal)
   // and minifies what is published. Without either of them there is no build.
-  const faltan = () => ["next", "esbuild"].filter((d) => !fs.existsSync(path.join(APP, "node_modules", d)));
-  if (faltan().length) {
+  const missingOnes = () => ["next", "esbuild"].filter((d) => !fs.existsSync(path.join(APP, "node_modules", d)));
+  if (missingOnes().length) {
     const npm = process.platform === "win32" ? "npm.cmd" : "npm";
-    if (!correr(npm, ["ci", "--prefix", APP, "--no-audit", "--no-fund"], RAIZ)) {
-      if (faltan().length) {
+    if (!run(npm, ["ci", "--prefix", APP, "--no-audit", "--no-fund"], ROOT)) {
+      if (missingOnes().length) {
         console.error(
-          "✗ npm ci --prefix app failed and " + faltan().join(" and ") + " is not installed: cannot build the app"
+          "✗ npm ci --prefix app failed and " + missingOnes().join(" and ") + " is not installed: cannot build the app"
         );
         process.exit(1);
       }
@@ -52,12 +52,12 @@ if (cual === "app") {
     }
   }
   node(["herramientas/build-pages.js"], APP);
-  copiar(path.join(APP, "dist", "sitio"), path.join(RAIZ, "dist", "sitio"));
+  copy(path.join(APP, "dist", "sitio"), path.join(ROOT, "dist", "sitio"));
   console.log("✓ app/dist/sitio copied to dist/sitio (legacy Cloudflare output directory)");
-} else if (cual === "venta") {
-  node(["herramientas/generar-planes.js", "--verificar"], VENTA);
-  node(["build.js", "--salida", "dist"], VENTA);
-  copiar(path.join(VENTA, "dist"), path.join(RAIZ, "sitio-venta", "dist"));
+} else if (which === "venta") {
+  node(["herramientas/generar-planes.js", "--verificar"], SALE);
+  node(["build.js", "--salida", "dist"], SALE);
+  copy(path.join(SALE, "dist"), path.join(ROOT, "sitio-venta", "dist"));
   console.log("✓ venta/dist copied to sitio-venta/dist (legacy Cloudflare output directory)");
 } else {
   console.error("Uso: node herramientas/build-pages.js app|venta");

@@ -7,18 +7,18 @@
    Use: node pruebas/prueba_sin_secretos.js
    ===================================================================== */
 "use strict";
-var regla = require("../herramientas/verificar-sin-secretos.js");
+var rule = require("../herramientas/verificar-sin-secretos.js");
 
 var ok = 0,
-  mal = 0;
-function prueba(nombre, f) {
+  bad = 0;
+function prueba(name, f) {
   try {
     f();
     ok++;
-    console.log("✓ " + nombre);
+    console.log("✓ " + name);
   } catch (e) {
-    mal++;
-    console.log("✗ " + nombre + " → " + e.message);
+    bad++;
+    console.log("✗ " + name + " → " + e.message);
   }
 }
 function j() {
@@ -27,12 +27,12 @@ function j() {
 var LETRAS = "aB3dE5gH7jK9mN1pQ2rS4tU6vW8xY0z";
 
 prueba("the repository follows the rule", function () {
-  var fallas = regla.verificar();
-  if (fallas.length) throw new Error(fallas.length + " finding(s):\n    " + fallas.join("\n    "));
+  var failures = rule.verificar();
+  if (failures.length) throw new Error(failures.length + " finding(s):\n    " + failures.join("\n    "));
 });
 
 prueba("each kind of secret is caught", function () {
-  var muestras = [
+  var samples = [
     ["Supabase secret key", j("sb_", "secret_", LETRAS)],
     ["Stripe live secret key", j("sk_", "live_", LETRAS)],
     ["Stripe test secret key", j("sk_", "test_", LETRAS)],
@@ -45,8 +45,8 @@ prueba("each kind of secret is caught", function () {
     ["JWT", j("eyJ", "hbGciOiJIUzI1NiJ9xx", ".", "eyJ", "yb2xlIjoic2VydmljZV9y", ".", LETRAS)],
     ["database URL with password", j("postgres", "://postgres:", "hunter2", "@db.example.com:5432/postgres")],
   ];
-  muestras.forEach(function (m) {
-    var h = regla.revisarTexto("x.js", "const v = '" + m[1] + "';\n");
+  samples.forEach(function (m) {
+    var h = rule.revisarTexto("x.js", "const v = '" + m[1] + "';\n");
     if (!h.length) throw new Error(m[0] + " not caught");
   });
 });
@@ -61,7 +61,7 @@ prueba("what is safe is not flagged", function () {
     "['sk_live_123'] is refused by the build",
     "service_role never reaches the browser",
   ].forEach(function (t) {
-    var h = regla.revisarTexto("x.md", t);
+    var h = rule.revisarTexto("x.md", t);
     if (h.length) throw new Error("flagged: " + t + " → " + h.join(", "));
   });
 });
@@ -76,25 +76,25 @@ prueba("credential files are refused by name, .env.example is allowed", function
     "android/release.keystore",
     "a/id_rsa",
   ].forEach(function (f) {
-    if (!regla.ARCHIVO_CREDENCIAL.test(f)) throw new Error(f + " not refused");
+    if (!rule.ARCHIVO_CREDENCIAL.test(f)) throw new Error(f + " not refused");
   });
   [".env.example", "app/.env.example", "docs/env.md", "src/keyboard.js"].forEach(function (f) {
-    if (regla.ARCHIVO_CREDENCIAL.test(f)) throw new Error(f + " refused");
+    if (rule.ARCHIVO_CREDENCIAL.test(f)) throw new Error(f + " refused");
   });
 });
 
 prueba("a fake value is only excused in its own file", function () {
-  var falso = regla.FALSOS[0];
-  if (regla.revisarTexto(falso[0], "x " + falso[1]).length) throw new Error("excused fake flagged in its own file");
-  if (!regla.revisarTexto("otro/archivo.js", "x " + falso[1]).length) throw new Error("fake excused in another file");
+  var fake = rule.FALSOS[0];
+  if (rule.revisarTexto(fake[0], "x " + fake[1]).length) throw new Error("excused fake flagged in its own file");
+  if (!rule.revisarTexto("otro/archivo.js", "x " + fake[1]).length) throw new Error("fake excused in another file");
 });
 
 prueba("a finding names file, line and kind, never the value", function () {
-  var valor = j("sk_", "live_", LETRAS);
-  var h = regla.revisarTexto("x.js", "a\nb\nconst k = '" + valor + "';");
+  var value = j("sk_", "live_", LETRAS);
+  var h = rule.revisarTexto("x.js", "a\nb\nconst k = '" + value + "';");
   if (!h.length || h[0].indexOf("line 3") !== 0) throw new Error("wrong finding: " + h.join(", "));
   if (h.join(" ").indexOf(LETRAS) !== -1) throw new Error("the value was printed");
 });
 
-console.log("\n" + ok + " ok, " + mal + " failed");
-if (mal) process.exitCode = 1;
+console.log("\n" + ok + " ok, " + bad + " failed");
+if (bad) process.exitCode = 1;

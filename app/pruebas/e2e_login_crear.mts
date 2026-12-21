@@ -13,37 +13,37 @@ import { expect } from "@playwright/test";
 import { rutaIndex } from "./ayuda_pagina.mts";
 import { Falso, nuevo, RAIZ, type Nuevo } from "./e2e_login.mts";
 
-async function correr(url: string, nav: Browser): Promise<void> {
+async function run(url: string, nav: Browser): Promise<void> {
   let n = 0;
-  const paso = (t: string) => {
+  const step = (t: string) => {
     n += 1;
     console.log(`  ${String(n).padStart(2)}. ${t}`);
   };
-  const usuarios = { "dueno@x.com": { clave: "clave1234", nombre: "Dora Dueña" } };
-  const membresias = {
+  const users = { "dueno@x.com": { clave: "clave1234", nombre: "Dora Dueña" } };
+  const memberships = {
     "dueno@x.com": [{ empresa_id: "e-1", empresa: "Empresa Uno", rol: "dueno", marca: { nombre: "Empresa Uno" } }],
   };
-  const falso = new Falso(usuarios, membresias);
-  const errores: string[] = [];
+  const fake = new Falso(users, memberships);
+  const errors: string[] = [];
 
-  const abrir = async (sufijo: string): Promise<Nuevo> => {
-    const r = await nuevo(nav, falso);
-    await r.pg.goto(url + sufijo);
+  const open = async (suffix: string): Promise<Nuevo> => {
+    const r = await nuevo(nav, fake);
+    await r.pg.goto(url + suffix);
     await r.pg.waitForSelector("#login");
     return r;
   };
 
   {
-    const { ctx, pg, errores: errs } = await abrir("");
+    const { ctx, pg, errores: errs } = await open("");
     await pg.waitForSelector("#lg-correo");
     assert.ok((await pg.locator("#lg-entrar").count()) === 1 && (await pg.locator("#lg-crear-ok").count()) === 0);
-    paso("Sin parámetro: abre Iniciar sesión (como siempre)");
-    errores.push(...errs);
+    step("Sin parámetro: abre Iniciar sesión (como siempre)");
+    errors.push(...errs);
     await ctx.close();
   }
 
   {
-    const { ctx, pg, errores: errs } = await abrir("?crear=1");
+    const { ctx, pg, errores: errs } = await open("?crear=1");
     await pg.waitForSelector("#lg-crear-ok");
     await expect(pg.locator(".login-pie #lg-volver")).toBeVisible();
     assert.ok((await pg.locator("#lg-empresa").count()) === 1 && (await pg.locator("#lg-entrar").count()) === 0);
@@ -51,43 +51,43 @@ async function correr(url: string, nav: Browser): Promise<void> {
     await pg.reload();
     await pg.waitForSelector("#lg-correo");
     assert.equal(await pg.locator("#lg-entrar").count(), 1, "al recargar (sin el parámetro) vuelve a Iniciar sesión");
-    paso(
+    step(
       "?crear=1: abre directo Crear cuenta (campo de empresa, «Ya tengo una cuenta» al pie) y el parámetro se quita de la dirección"
     );
-    errores.push(...errs);
+    errors.push(...errs);
     await ctx.close();
   }
 
   {
-    const { ctx, pg, errores: errs } = await abrir("?utm=x&crear=1&b=2");
+    const { ctx, pg, errores: errs } = await open("?utm=x&crear=1&b=2");
     await pg.waitForSelector("#lg-crear-ok");
     assert.equal(await pg.evaluate(() => location.search), "?utm=x&b=2");
-    paso("Otros parámetros de la dirección se conservan");
-    errores.push(...errs);
+    step("Otros parámetros de la dirección se conservan");
+    errors.push(...errs);
     await ctx.close();
   }
 
   {
-    const { ctx, pg, errores: errs } = await abrir("#crear");
+    const { ctx, pg, errores: errs } = await open("#crear");
     await pg.waitForSelector("#lg-crear-ok");
     assert.equal(await pg.evaluate(() => location.hash), "");
-    paso("#crear: abre directo Crear cuenta");
-    errores.push(...errs);
+    step("#crear: abre directo Crear cuenta");
+    errors.push(...errs);
     await ctx.close();
   }
 
   {
     // the old invitation link carries no meaning any more: ?crear=1 wins and nothing asks for a code
-    const { ctx, pg, errores: errs } = await abrir("?crear=1&invitacion=ABCD1234EFGH5678#/invitacion/ABCD1234EFGH5678");
+    const { ctx, pg, errores: errs } = await open("?crear=1&invitacion=ABCD1234EFGH5678#/invitacion/ABCD1234EFGH5678");
     await pg.waitForSelector("#lg-crear-ok");
     assert.equal(await pg.locator("#lg-codigo").count(), 0);
-    paso("Un enlace de invitación con código ya no existe: ?crear=1 abre Crear cuenta y no se pide ningún código");
-    errores.push(...errs);
+    step("Un enlace de invitación con código ya no existe: ?crear=1 abre Crear cuenta y no se pide ningún código");
+    errors.push(...errs);
     await ctx.close();
   }
 
   {
-    const { ctx, pg, errores: errs } = await nuevo(nav, falso);
+    const { ctx, pg, errores: errs } = await nuevo(nav, fake);
     await pg.goto(url);
     await pg.waitForSelector("#lg-correo");
     await pg.fill("#lg-correo", "dueno@x.com");
@@ -98,18 +98,18 @@ async function correr(url: string, nav: Browser): Promise<void> {
     await pg.waitForSelector("body.listo");
     await pg.waitForTimeout(500);
     assert.ok((await pg.locator("#login").count()) === 0 && (await pg.locator("#lg-crear-ok").count()) === 0);
-    paso("Con la sesión ya iniciada, ?crear=1 no abre el alta: entra a la app");
-    errores.push(...errs);
+    step("Con la sesión ya iniciada, ?crear=1 no abre el alta: entra a la app");
+    errors.push(...errs);
     await ctx.close();
   }
 
-  for (const [motivo, texto] of [
+  for (const [reason, text] of [
     ["cuenta", "This account already used its free trial"],
     ["ip", "Free trials from this network are used up"],
   ] as const) {
     const f2 = new Falso({}, {});
-    f2.sinPrueba = motivo;
-    const creadas = () => f2.llamadas.filter((c) => c[1].endsWith("routero_crear_empresa"));
+    f2.sinPrueba = reason;
+    const created = () => f2.llamadas.filter((c) => c[1].endsWith("routero_crear_empresa"));
     const { ctx, pg, errores: errs } = await nuevo(nav, f2, "window.LP_IDIOMA_INICIAL = 'en';");
     await pg.goto(url + "?crear=1");
     await pg.waitForSelector("#lg-crear-ok");
@@ -117,33 +117,33 @@ async function correr(url: string, nav: Browser): Promise<void> {
     await pg.fill("#lg-correo", "nueva@x.com");
     await pg.fill("#lg-clave", "clave1234");
     await pg.click("#lg-crear-ok");
-    const dialogo = pg.locator('[role="dialog"]');
-    await expect(dialogo).toContainText("No free trial available");
-    await expect(dialogo).toContainText(texto);
-    await expect(dialogo).toContainText("read-only until you pick a plan");
+    const dialog = pg.locator('[role="dialog"]');
+    await expect(dialog).toContainText("No free trial available");
+    await expect(dialog).toContainText(text);
+    await expect(dialog).toContainText("read-only until you pick a plan");
     assert.ok(f2.llamadas.some((c) => c[1].endsWith("routero_prueba_disponible")));
-    assert.equal(creadas().length, 0, "the question comes before the company");
+    assert.equal(created().length, 0, "the question comes before the company");
     // "Not now": session kept, no company, the "create a company" screen with the name kept
-    await dialogo.getByRole("button", { name: "Not now" }).click();
+    await dialog.getByRole("button", { name: "Not now" }).click();
     await pg.waitForSelector("#lg-empresa");
     await expect(pg.locator("#lg-empresa")).toHaveValue("Mi Empresa SA");
-    assert.equal(creadas().length, 0, "Not now creates nothing");
+    assert.equal(created().length, 0, "Not now creates nothing");
     assert.ok(f2.llamadas.some((c) => c[1] === "/auth/v1/signup"));
     // from there, "Create anyway" creates it
     await pg.click("#lg-crear-ok");
-    await expect(dialogo).toContainText("No free trial available");
-    await dialogo.getByRole("button", { name: "Not now" }).click();
+    await expect(dialog).toContainText("No free trial available");
+    await dialog.getByRole("button", { name: "Not now" }).click();
     await expect(pg.locator("#lg-empresa")).toHaveValue("Mi Empresa SA");
-    assert.equal(creadas().length, 0, "Not now on the create-a-company screen stays on the same form");
+    assert.equal(created().length, 0, "Not now on the create-a-company screen stays on the same form");
     await pg.click("#lg-crear-ok");
-    await dialogo.getByRole("button", { name: "Create anyway" }).click();
+    await dialog.getByRole("button", { name: "Create anyway" }).click();
     await pg.waitForSelector("body.listo");
-    assert.equal(creadas().length, 1);
-    assert.equal(creadas()[0][2].p_nombre, "Mi Empresa SA");
-    paso(
-      `Sin prueba (${motivo}): el alta pregunta ANTES; "Not now" no crea nada y deja el nombre; "Create anyway" crea`
+    assert.equal(created().length, 1);
+    assert.equal(created()[0][2].p_nombre, "Mi Empresa SA");
+    step(
+      `Sin prueba (${reason}): el alta pregunta ANTES; "Not now" no crea nada y deja el nombre; "Create anyway" crea`
     );
-    errores.push(...errs);
+    errors.push(...errs);
     await ctx.close();
   }
 
@@ -161,8 +161,8 @@ async function correr(url: string, nav: Browser): Promise<void> {
     await pg.locator('[role="dialog"]').getByRole("button", { name: "Create anyway" }).click();
     await pg.waitForSelector("body.listo");
     assert.equal(f3.llamadas.filter((c) => c[1].endsWith("routero_crear_empresa")).length, 1);
-    paso("Alta + Create anyway desde el primer diálogo: crea la empresa");
-    errores.push(...errs);
+    step("Alta + Create anyway desde el primer diálogo: crea la empresa");
+    errors.push(...errs);
     await ctx.close();
 
     const f4 = new Falso({}, {});
@@ -175,30 +175,30 @@ async function correr(url: string, nav: Browser): Promise<void> {
     await pg4.click("#lg-crear-ok");
     await pg4.waitForSelector("body.listo");
     assert.equal(await pg4.locator('[role="dialog"]').count(), 0);
-    paso("Con prueba disponible no aparece ningún diálogo");
-    errores.push(...errs4);
+    step("Con prueba disponible no aparece ningún diálogo");
+    errors.push(...errs4);
     await ctx4.close();
   }
 
   {
     /* The bare app address without a session goes to the website (tester, Dec 16). The built app is served at
        https://app.routerodispatch.com from the same folder; the website is a stand-in page. */
-    const carpeta = path.dirname(new URL(url).pathname);
-    const TIPOS: Record<string, string> = {
+    const folder = path.dirname(new URL(url).pathname);
+    const TYPES: Record<string, string> = {
       ".html": "text/html",
       ".js": "text/javascript",
       ".css": "text/css",
       ".svg": "image/svg+xml",
     };
-    const publicarApp = async (ctx: BrowserContext) => {
+    const publishApp = async (ctx: BrowserContext) => {
       await ctx.route(/^https:\/\/app\.routerodispatch\.com\//, async (route, req) => {
         const ruta = new URL(req.url()).pathname;
-        const f = path.join(carpeta, ruta === "/" ? path.basename(new URL(url).pathname) : ruta);
-        if (!f.startsWith(carpeta) || !fs.existsSync(f) || !fs.statSync(f).isFile())
+        const f = path.join(folder, ruta === "/" ? path.basename(new URL(url).pathname) : ruta);
+        if (!f.startsWith(folder) || !fs.existsSync(f) || !fs.statSync(f).isFile())
           return route.fulfill({ status: 404, body: "" });
         await route.fulfill({
           body: fs.readFileSync(f),
-          contentType: TIPOS[path.extname(f)] || "application/octet-stream",
+          contentType: TYPES[path.extname(f)] || "application/octet-stream",
         });
       });
       await ctx.route(/^https:\/\/routerodispatch\.com\//, (route) =>
@@ -209,31 +209,31 @@ async function correr(url: string, nav: Browser): Promise<void> {
       );
     };
     {
-      const { ctx, pg, errores: errs } = await nuevo(nav, falso);
-      await publicarApp(ctx);
+      const { ctx, pg, errores: errs } = await nuevo(nav, fake);
+      await publishApp(ctx);
       await pg.goto("https://app.routerodispatch.com/");
       await pg.waitForURL("https://routerodispatch.com/");
       await expect(pg.locator("h1")).toHaveText("Routero website");
-      paso("app.routerodispatch.com sin sesión ni nada en la dirección: va a la web de Routero (routerodispatch.com)");
-      errores.push(...errs);
+      step("app.routerodispatch.com sin sesión ni nada en la dirección: va a la web de Routero (routerodispatch.com)");
+      errors.push(...errs);
       await ctx.close();
     }
-    for (const sufijo of ["?entrar=1", "#/ventas"]) {
-      const { ctx, pg, errores: errs } = await nuevo(nav, falso);
-      await publicarApp(ctx);
-      await pg.goto("https://app.routerodispatch.com/" + sufijo);
+    for (const suffix of ["?entrar=1", "#/ventas"]) {
+      const { ctx, pg, errores: errs } = await nuevo(nav, fake);
+      await publishApp(ctx);
+      await pg.goto("https://app.routerodispatch.com/" + suffix);
       await pg.waitForSelector("#lg-correo");
       assert.ok(pg.url().startsWith("https://app.routerodispatch.com/"), pg.url());
-      if (sufijo === "?entrar=1") assert.equal(pg.url(), "https://app.routerodispatch.com/");
-      paso(
-        `app.routerodispatch.com/${sufijo}: abre Iniciar sesión${sufijo === "?entrar=1" ? " y el parámetro se quita" : ""}`
+      if (suffix === "?entrar=1") assert.equal(pg.url(), "https://app.routerodispatch.com/");
+      step(
+        `app.routerodispatch.com/${suffix}: abre Iniciar sesión${suffix === "?entrar=1" ? " y el parámetro se quita" : ""}`
       );
-      errores.push(...errs);
+      errors.push(...errs);
       await ctx.close();
     }
     {
-      const { ctx, pg, errores: errs } = await nuevo(nav, falso);
-      await publicarApp(ctx);
+      const { ctx, pg, errores: errs } = await nuevo(nav, fake);
+      await publishApp(ctx);
       await pg.goto("https://app.routerodispatch.com/?entrar=1");
       await pg.fill("#lg-correo", "dueno@x.com");
       await pg.fill("#lg-clave", "clave1234");
@@ -242,31 +242,31 @@ async function correr(url: string, nav: Browser): Promise<void> {
       await pg.goto("https://app.routerodispatch.com/");
       await pg.waitForSelector("body.listo");
       assert.ok(pg.url().startsWith("https://app.routerodispatch.com/"), pg.url());
-      paso("Con la sesión iniciada, la dirección sola entra a la app (no va a la web)");
-      errores.push(...errs);
+      step("Con la sesión iniciada, la dirección sola entra a la app (no va a la web)");
+      errors.push(...errs);
       await ctx.close();
     }
   }
 
-  assert.ok(!falso.externas.length, JSON.stringify(falso.externas.slice(0, 5)));
-  paso("0 peticiones fuera del servidor falso");
-  assert.ok(!errores.length, JSON.stringify(errores.slice(0, 5)));
-  paso("0 errores de consola");
+  assert.ok(!fake.externas.length, JSON.stringify(fake.externas.slice(0, 5)));
+  step("0 peticiones fuera del servidor falso");
+  assert.ok(!errors.length, JSON.stringify(errors.slice(0, 5)));
+  step("0 errores de consola");
 }
 
 async function main(): Promise<void> {
-  const cuales = process.argv.slice(2).length ? process.argv.slice(2) : ["index", "dist"];
-  const rutas: Record<string, string> = { index: rutaIndex(), dist: path.join(RAIZ, "dist", "index.html") };
-  let fallas = 0;
+  const which = process.argv.slice(2).length ? process.argv.slice(2) : ["index", "dist"];
+  const routes: Record<string, string> = { index: rutaIndex(), dist: path.join(RAIZ, "dist", "index.html") };
+  let failures = 0;
   const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
   try {
-    for (const c of cuales) {
-      console.log(`\n== login ?crear=1: ${rutas[c]} ==`);
+    for (const c of which) {
+      console.log(`\n== login ?crear=1: ${routes[c]} ==`);
       try {
-        await correr("file://" + rutas[c], nav);
+        await run("file://" + routes[c], nav);
         console.log("  OK");
       } catch (e) {
-        fallas += 1;
+        failures += 1;
         console.log(`  FALLA: ${e instanceof Error ? e.message : String(e)}`);
         console.error(e);
       }
@@ -274,8 +274,8 @@ async function main(): Promise<void> {
   } finally {
     await nav.close();
   }
-  console.log("\n" + (!fallas ? "TODO EN VERDE" : `${fallas} con fallas`));
-  process.exit(fallas ? 1 : 0);
+  console.log("\n" + (!failures ? "TODO EN VERDE" : `${failures} con fallas`));
+  process.exit(failures ? 1 : 0);
 }
 
 if (import.meta.main) {

@@ -16,14 +16,14 @@ export interface EstadoPagina {
 const ContextoPagina = createContext<EstadoPagina | null>(null);
 
 export function ProveedorPagina(props: { ctx: Contexto; lang: Idioma; clave: string; children: ReactNode }) {
-  const estado: EstadoPagina = { ctx: props.ctx, ayudas: crearAyudas(props.ctx, props.lang), clave: props.clave };
-  return <ContextoPagina value={estado}>{props.children}</ContextoPagina>;
+  const state: EstadoPagina = { ctx: props.ctx, ayudas: crearAyudas(props.ctx, props.lang), clave: props.clave };
+  return <ContextoPagina value={state}>{props.children}</ContextoPagina>;
 }
 
 export function usarPagina(): EstadoPagina {
-  const estado = useContext(ContextoPagina);
-  if (!estado) throw new Error("Falta ProveedorPagina");
-  return estado;
+  const state = useContext(ContextoPagina);
+  if (!state) throw new Error("Falta ProveedorPagina");
+  return state;
 }
 
 /** Language helpers (t, ruta, urls) of the page being written. */

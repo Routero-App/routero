@@ -11,27 +11,27 @@ LP.fotosStorage = (function () {
   );
   // El logo de la empresa: <empresa>/logo/<uuid>.<ext>, mismo bucket privado. config.marca.logo guarda "storage:<ruta>" o "".
   var LOGO = new RegExp("^storage:(" + UUID + ")/logo/(" + UUID + ")\\.(webp|jpeg|png)$");
-  var memoria = {},
-    pendientes = {};
-  function esReferencia(v) {
+  var memory = {},
+    pendingOnes = {};
+  function isReference(v) {
     return typeof v === "string" && REF.test(v);
   }
-  function esReferenciaLogo(v) {
+  function isLogoReference(v) {
     return typeof v === "string" && LOGO.test(v);
   }
-  function contexto() {
+  function context() {
     var s = LP.login && LP.login.activo && LP.login.sesion();
     if (!s || !LP.syncEntidad || !LP.syncEntidad.activo()) return null;
     return { empresaId: s.empresaId, usuarioId: s.usuarioId, sb: LP.login.cliente() };
   }
-  function misma(c) {
-    var s = contexto();
+  function same(c) {
+    var s = context();
     return s && s.empresaId === c.empresaId && s.usuarioId === c.usuarioId;
   }
-  function clave(c, ref) {
+  function key(c, ref) {
     return c.empresaId + "|" + c.usuarioId + "|" + ref;
   }
-  function autorizada(c, ref) {
+  function authorized(c, ref) {
     var m = REF.exec(ref);
     return m && m[1] === c.empresaId;
   }
@@ -40,13 +40,13 @@ LP.fotosStorage = (function () {
     if (code) e.code = code;
     return e;
   }
-  function limitar(p) {
+  function limit(p) {
     var t;
     return Promise.race([
       p,
-      new Promise(function (ok, mal) {
+      new Promise(function (ok, bad) {
         t = setTimeout(function () {
-          mal(error(LP.t("fst.1")));
+          bad(error(LP.t("fst.1")));
         }, 15000);
       }),
     ]).finally(function () {
@@ -54,74 +54,74 @@ LP.fotosStorage = (function () {
     });
   }
   function dataURL(blob) {
-    return new Promise(function (ok, mal) {
+    return new Promise(function (ok, bad) {
       var r = new FileReader();
       r.onerror = function () {
-        mal(error(LP.t("fst.2"), "22023"));
+        bad(error(LP.t("fst.2"), "22023"));
       };
       r.onload = function () {
         var v = LP.fotos.validar(r.result);
-        if (!v || v.indexOf("data:image/") !== 0) mal(error(LP.t("fst.3"), "22023"));
+        if (!v || v.indexOf("data:image/") !== 0) bad(error(LP.t("fst.3"), "22023"));
         else ok(v);
       };
       r.readAsDataURL(blob);
     });
   }
-  async function cargar(ref) {
-    var c = contexto();
-    if (!c || !autorizada(c, ref)) return "";
-    var k = clave(c, ref);
-    if (memoria[k]) return memoria[k];
-    if (pendientes[k]) return pendientes[k];
-    pendientes[k] = (async function () {
-      var r = await limitar(c.sb.storage.from(BUCKET).download(ref.slice(8)));
+  async function load(ref) {
+    var c = context();
+    if (!c || !authorized(c, ref)) return "";
+    var k = key(c, ref);
+    if (memory[k]) return memory[k];
+    if (pendingOnes[k]) return pendingOnes[k];
+    pendingOnes[k] = (async function () {
+      var r = await limit(c.sb.storage.from(BUCKET).download(ref.slice(8)));
       if (r.error) throw r.error;
       if (!r.data || r.data.size > MAX || !/^image\/(webp|jpeg|png)$/.test(r.data.type)) throw error(LP.t("fst.3"));
       var d = await dataURL(r.data);
-      if (!misma(c) || !LP.fotos.validar(d)) return "";
-      memoria[k] = d;
+      if (!same(c) || !LP.fotos.validar(d)) return "";
+      memory[k] = d;
       return d;
     })().finally(function () {
-      delete pendientes[k];
+      delete pendingOnes[k];
     });
-    return pendientes[k];
+    return pendingOnes[k];
   }
-  function miniaturaHtml(ref, titulo, tam) {
-    var c = contexto(),
+  function thumbnailHtml(ref, title, size) {
+    var c = context(),
       esc = LP.util.esc;
-    if (!c || !autorizada(c, ref))
+    if (!c || !authorized(c, ref))
       return (
         '<span class="foto-mini sin-foto" style="width:' +
-        tam +
+        size +
         "px;height:" +
-        tam +
+        size +
         'px">' +
         LP.fotos.ICONO +
         "</span>"
       );
-    setTimeout(cargarVisibles, 0);
+    setTimeout(loadVisible, 0);
     return (
       '<span class="foto-mini sin-foto" data-foto-storage="' +
       esc(ref) +
       '" data-titulo="' +
-      esc(titulo) +
+      esc(title) +
       '" style="width:' +
-      tam +
+      size +
       "px;height:" +
-      tam +
+      size +
       'px">' +
       LP.fotos.ICONO +
       "</span>"
     );
   }
-  function cargarVisibles() {
-    var c = contexto();
+  function loadVisible() {
+    var c = context();
     if (!c) return;
     document.querySelectorAll("[data-foto-storage]").forEach(function (el) {
       var ref = el.getAttribute("data-foto-storage");
-      cargar(ref)
+      load(ref)
         .then(function (d) {
-          if (!d || !misma(c) || !el.isConnected || el.getAttribute("data-foto-storage") !== ref) return;
+          if (!d || !same(c) || !el.isConnected || el.getAttribute("data-foto-storage") !== ref) return;
           var img = document.createElement("img");
           img.className = "foto-img";
           img.alt = "";
@@ -148,42 +148,42 @@ LP.fotosStorage = (function () {
       return null;
     }
   }
-  async function prepararOperacion(c, op) {
+  async function prepareOperation(c, op) {
     var v =
       op.entidad === "productos" && op.accion === "aplicar"
         ? op.cambios
         : op.entidad === "variantes" && op.accion === "variante.guardar"
           ? op.cambios.datos
           : null;
-    if (!v || !v.foto || esReferencia(v.foto)) return;
+    if (!v || !v.foto || isReference(v.foto)) return;
     var original = v.foto,
-      limpia = LP.fotos.validar(original);
-    if (!limpia) throw error(LP.t("fst.3"), "22023");
-    if (!misma(c)) throw error(LP.t("sy.f"));
+      clean = LP.fotos.validar(original);
+    if (!clean) throw error(LP.t("fst.3"), "22023");
+    if (!same(c)) throw error(LP.t("sy.f"));
     var blob;
-    if (/^data:/.test(limpia)) {
+    if (/^data:/.test(clean)) {
       // Una foto propia (data URL) se convierte a Blob aquí mismo: fetch("data:…") obligaría a permitir data: en connect-src de la CSP.
-      blob = dataABlob(limpia);
+      blob = dataABlob(clean);
       if (!blob) throw error(LP.t("fst.4"), "22023");
     } else {
-      var resp = await fetch(limpia, { signal: AbortSignal.timeout(15000) });
+      var resp = await fetch(clean, { signal: AbortSignal.timeout(15000) });
       if (!resp.ok) {
-        var lectura = error(
+        var read = error(
           LP.t("fst.4"),
           resp.status >= 400 && resp.status < 500 && resp.status !== 408 && resp.status !== 429 ? "22023" : ""
         );
-        lectura.status = resp.status;
-        throw lectura;
+        read.status = resp.status;
+        throw read;
       }
       blob = await resp.blob();
     }
     if (blob.size > MAX || !/^image\/(webp|jpeg|png)$/.test(blob.type)) throw error(LP.t("fst.3"), "22023");
     var ext = blob.type.split("/")[1],
-      ruta = c.empresaId + "/" + op.entidad + "/" + op.id + "/" + op.op_id + "." + ext;
-    var ref = "storage:" + ruta;
-    if (!esReferencia(ref)) throw error(LP.t("fst.5"), "22023");
-    var r = await limitar(
-      c.sb.storage.from(BUCKET).upload(ruta, blob, { contentType: blob.type, upsert: false, cacheControl: "31536000" })
+      route = c.empresaId + "/" + op.entidad + "/" + op.id + "/" + op.op_id + "." + ext;
+    var ref = "storage:" + route;
+    if (!isReference(ref)) throw error(LP.t("fst.5"), "22023");
+    var r = await limit(
+      c.sb.storage.from(BUCKET).upload(route, blob, { contentType: blob.type, upsert: false, cacheControl: "31536000" })
     );
     if (
       r.error &&
@@ -196,7 +196,7 @@ LP.fotosStorage = (function () {
       else if (e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429) e.code = "22023";
       throw e;
     }
-    if (!misma(c)) throw error(LP.t("sy.f"));
+    if (!same(c)) throw error(LP.t("sy.f"));
     // Idempotencia: persistir la referencia ANTES de la RPC. Un archivo repetido usa la misma ruta.
     v.foto = ref;
     var x = op.entidad === "productos" ? LP.datos.producto(op.id) : LP.datos.variante(op.id);
@@ -206,74 +206,74 @@ LP.fotosStorage = (function () {
     LP.datos.remotoAplicado(["productos"]);
     // La copia en memoria sirve inmediatamente; la referencia es lo único que viaja en la RPC.
     var d = await dataURL(blob);
-    if (misma(c)) memoria[clave(c, ref)] = d;
-    if (!misma(c)) throw error(LP.t("sy.f"));
+    if (same(c)) memory[key(c, ref)] = d;
+    if (!same(c)) throw error(LP.t("sy.f"));
   }
   /* ---------- logo de la empresa ----------
      Se sube al elegirlo (config:empresa) y la referencia viaja en la marca. Se descarga con la sesión y vive solo en
      memoria (la misma de las fotos: por empresa, usuario y referencia); el recibo la lee de ahí. */
-  function contextoLogo() {
+  function logoContext() {
     var s = LP.login && LP.login.activo && LP.login.sesion();
     var sb = s && LP.login.cliente();
     return sb ? { empresaId: s.empresaId, usuarioId: s.usuarioId, sb: sb } : null;
   }
-  function mismaLogo(c) {
-    var s = contextoLogo();
+  function sameLogo(c) {
+    var s = logoContext();
     return !!s && s.empresaId === c.empresaId && s.usuarioId === c.usuarioId;
   }
-  function logoDeEstaEmpresa(c, ref) {
+  function thisCompanyLogo(c, ref) {
     var m = LOGO.exec(typeof ref === "string" ? ref : "");
     return !!m && m[1] === c.empresaId;
   }
   function logoDataURL(blob) {
-    return new Promise(function (ok, mal) {
+    return new Promise(function (ok, bad) {
       var r = new FileReader();
       r.onerror = function () {
-        mal(error(LP.t("logo.2"), "22023"));
+        bad(error(LP.t("logo.2"), "22023"));
       };
       r.onload = function () {
         if (typeof r.result === "string" && /^data:image\/(webp|jpeg|png);base64,/.test(r.result)) ok(r.result);
-        else mal(error(LP.t("logo.2"), "22023"));
+        else bad(error(LP.t("logo.2"), "22023"));
       };
       r.readAsDataURL(blob);
     });
   }
   /** Lo que ya hay en memoria (síncrono, para el recibo): data URL o "". No descarga nada. */
-  function logoEnMemoria(ref) {
-    var c = contextoLogo();
-    return c && logoDeEstaEmpresa(c, ref) && memoria[clave(c, ref)] ? memoria[clave(c, ref)] : "";
+  function logoInMemory(ref) {
+    var c = logoContext();
+    return c && thisCompanyLogo(c, ref) && memory[key(c, ref)] ? memory[key(c, ref)] : "";
   }
   /** Descarga autenticada del logo (una vez por sesión). Promesa de data URL; "" si no hay sesión o no es de esta empresa. */
-  function cargarLogo(ref) {
-    var c = contextoLogo();
-    if (!c || !logoDeEstaEmpresa(c, ref)) return Promise.resolve("");
-    var k = clave(c, ref);
-    if (memoria[k]) return Promise.resolve(memoria[k]);
-    if (pendientes[k]) return pendientes[k];
-    pendientes[k] = (async function () {
-      var r = await limitar(c.sb.storage.from(BUCKET).download(ref.slice(8)));
+  function loadLogo(ref) {
+    var c = logoContext();
+    if (!c || !thisCompanyLogo(c, ref)) return Promise.resolve("");
+    var k = key(c, ref);
+    if (memory[k]) return Promise.resolve(memory[k]);
+    if (pendingOnes[k]) return pendingOnes[k];
+    pendingOnes[k] = (async function () {
+      var r = await limit(c.sb.storage.from(BUCKET).download(ref.slice(8)));
       if (r.error) throw r.error;
       if (!r.data || r.data.size > MAX || !/^image\/(webp|jpeg|png)$/.test(r.data.type)) throw error(LP.t("logo.2"));
       var d = await logoDataURL(r.data);
-      if (!mismaLogo(c)) return "";
-      memoria[k] = d;
+      if (!sameLogo(c)) return "";
+      memory[k] = d;
       return d;
     })().finally(function () {
-      delete pendientes[k];
+      delete pendingOnes[k];
     });
-    return pendientes[k];
+    return pendingOnes[k];
   }
   /** Sube el logo (Blob webp/jpeg/png ≤ 60 KB) a <empresa>/logo/<uuid>.<ext> y devuelve la referencia "storage:<ruta>". */
-  async function subirLogo(blob) {
-    var c = contextoLogo();
+  async function uploadLogo(blob) {
+    var c = logoContext();
     if (!c) throw error(LP.t("sy.f"));
     if (!LP.permisos || !LP.permisos.puede("config:empresa")) throw error(LP.t("logo.1"), "42501");
     if (!blob || blob.size > MAX || !/^image\/(webp|jpeg|png)$/.test(blob.type)) throw error(LP.t("logo.2"), "22023");
-    var ruta = c.empresaId + "/logo/" + window.crypto.randomUUID() + "." + blob.type.split("/")[1];
-    var ref = "storage:" + ruta;
-    if (!esReferenciaLogo(ref)) throw error(LP.t("logo.2"), "22023");
-    var r = await limitar(
-      c.sb.storage.from(BUCKET).upload(ruta, blob, { contentType: blob.type, upsert: false, cacheControl: "31536000" })
+    var route = c.empresaId + "/logo/" + window.crypto.randomUUID() + "." + blob.type.split("/")[1];
+    var ref = "storage:" + route;
+    if (!isLogoReference(ref)) throw error(LP.t("logo.2"), "22023");
+    var r = await limit(
+      c.sb.storage.from(BUCKET).upload(route, blob, { contentType: blob.type, upsert: false, cacheControl: "31536000" })
     );
     if (r.error) {
       var e = error(r.error.message || LP.t("logo.3"));
@@ -283,27 +283,27 @@ LP.fotosStorage = (function () {
       else if (e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429) e.code = "22023";
       throw e;
     }
-    if (!mismaLogo(c)) throw error(LP.t("sy.f"));
+    if (!sameLogo(c)) throw error(LP.t("sy.f"));
     var d = await logoDataURL(blob);
-    if (mismaLogo(c)) memoria[clave(c, ref)] = d; // sirve de inmediato; lo único que viaja es la referencia
+    if (sameLogo(c)) memory[key(c, ref)] = d; // sirve de inmediato; lo único que viaja es la referencia
     return ref;
   }
   if (typeof window.addEventListener === "function") {
-    window.addEventListener("online", cargarVisibles);
+    window.addEventListener("online", loadVisible);
     window.addEventListener("routero:sesion", function () {
-      memoria = {};
+      memory = {};
     });
   }
   return {
-    esReferencia: esReferencia,
-    esReferenciaLogo: esReferenciaLogo,
-    cargarLogo: cargarLogo,
-    logoEnMemoria: logoEnMemoria,
-    subirLogo: subirLogo,
-    miniaturaHtml: miniaturaHtml,
-    cargar: cargar,
-    cargarVisibles: cargarVisibles,
-    prepararOperacion: prepararOperacion,
+    esReferencia: isReference,
+    esReferenciaLogo: isLogoReference,
+    cargarLogo: loadLogo,
+    logoEnMemoria: logoInMemory,
+    subirLogo: uploadLogo,
+    miniaturaHtml: thumbnailHtml,
+    cargar: load,
+    cargarVisibles: loadVisible,
+    prepararOperacion: prepareOperation,
     BUCKET: BUCKET,
   };
 })();

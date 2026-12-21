@@ -21,11 +21,11 @@ const config = {
   allowedDevOrigins: ["**.run.app", "**.localhost", "localhost", "127.0.0.1"],
 };
 
-const bunEnPadre = path.resolve(import.meta.dirname, "..", "node_modules", ".bun");
-const bunEnAbuelo = path.resolve(import.meta.dirname, "..", "..", "node_modules", ".bun");
+const bunInParent = path.resolve(import.meta.dirname, "..", "node_modules", ".bun");
+const bunInGrandparent = path.resolve(import.meta.dirname, "..", "..", "node_modules", ".bun");
 if (config.turbopack) {
-  if (fs.existsSync(bunEnPadre)) config.turbopack.root = path.resolve(import.meta.dirname, "..");
-  else if (fs.existsSync(bunEnAbuelo)) config.turbopack.root = path.resolve(import.meta.dirname, "..", "..");
+  if (fs.existsSync(bunInParent)) config.turbopack.root = path.resolve(import.meta.dirname, "..");
+  else if (fs.existsSync(bunInGrandparent)) config.turbopack.root = path.resolve(import.meta.dirname, "..", "..");
 }
 
 export default config;

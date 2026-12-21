@@ -16,46 +16,46 @@ var LP = (window.LP = window.LP || {});
 
 LP.impresionSistema = (function () {
   "use strict";
-  var CLAVE = "impresion";
-  var METODOS = ["passprnt", "sistema"];
+  var KEY = "impresion";
+  var METHODS = ["passprnt", "sistema"];
   var ID_CONT = "lp-impresion-sistema",
-    ID_ESTILO = "lp-impresion-sistema-estilo",
-    ID_RECIBO = "lp-impresion-sistema-recibo";
+    STYLE_ID = "lp-impresion-sistema-estilo",
+    RECEIPT_ID = "lp-impresion-sistema-recibo";
 
-  function leerGuardado() {
-    var v = LP.prefs ? LP.prefs.leer(CLAVE) : null;
+  function readSaved() {
+    var v = LP.prefs ? LP.prefs.leer(KEY) : null;
     return v && typeof v === "object" ? v : {};
   }
 
   /** Effective preference of this person. cfg = company config (only used for the legacy default). */
-  function preferencias(cfg) {
-    var g = leerGuardado();
-    var legado = cfg && cfg.impresion && cfg.impresion.metodo === "navegador" ? "sistema" : "passprnt";
+  function preferences(cfg) {
+    var g = readSaved();
+    var legacy = cfg && cfg.impresion && cfg.impresion.metodo === "navegador" ? "sistema" : "passprnt";
     return {
-      metodo: METODOS.indexOf(g.metodo) >= 0 ? g.metodo : legado,
+      metodo: METHODS.indexOf(g.metodo) >= 0 ? g.metodo : legacy,
       papel: LP.recibo.papelSistemaValido(g.papel),
-      guardado: METODOS.indexOf(g.metodo) >= 0,
+      guardado: METHODS.indexOf(g.metodo) >= 0,
     };
   }
-  function metodo(cfg) {
-    return preferencias(cfg).metodo;
+  function method(cfg) {
+    return preferences(cfg).metodo;
   }
-  function papel(cfg) {
-    return preferencias(cfg).papel;
+  function paper(cfg) {
+    return preferences(cfg).papel;
   }
 
   /** Saves the person's preference (LP.prefs). Returns what was stored. */
-  function guardar(p) {
+  function save(p) {
     p = p || {};
-    var g = Object.assign({}, leerGuardado());
-    if (METODOS.indexOf(p.metodo) >= 0) g.metodo = p.metodo;
+    var g = Object.assign({}, readSaved());
+    if (METHODS.indexOf(p.metodo) >= 0) g.metodo = p.metodo;
     if (p.papel !== undefined) g.papel = LP.recibo.papelSistemaValido(p.papel);
-    if (LP.prefs) LP.prefs.guardar(CLAVE, g).catch(function () {});
+    if (LP.prefs) LP.prefs.guardar(KEY, g).catch(function () {});
     return g;
   }
 
   /** The native printer plugin, when the page runs inside the Capacitor app and the plugin is installed. */
-  function pluginNativo() {
+  function nativePlugin() {
     var cap = window.Capacitor;
     if (!(LP.nativo && LP.nativo.activo) || !cap) return null;
     try {
@@ -69,36 +69,36 @@ LP.impresionSistema = (function () {
     }
   }
 
-  function quitar() {
-    [ID_CONT, ID_ESTILO].forEach(function (id) {
+  function remove() {
+    [ID_CONT, STYLE_ID].forEach(function (id) {
       var el = document.getElementById(id);
       if (el && el.parentNode) el.parentNode.removeChild(el);
     });
   }
 
   /** Waits (max. 3 s) for the images of the receipt (logo, signature) so they are not missing from the print. */
-  function esperarImagenes(cont) {
-    var pend = Array.prototype.slice.call(cont.querySelectorAll("img")).filter(function (im) {
+  function waitImages(cont) {
+    var pending = Array.prototype.slice.call(cont.querySelectorAll("img")).filter(function (im) {
       return !im.complete;
     });
-    if (!pend.length) return Promise.resolve();
-    return new Promise(function (listo) {
-      var falta = pend.length,
-        hecho = false;
-      function uno() {
-        if (--falta <= 0 && !hecho) {
-          hecho = true;
-          listo();
+    if (!pending.length) return Promise.resolve();
+    return new Promise(function (ready) {
+      var missing = pending.length,
+        done = false;
+      function one() {
+        if (--missing <= 0 && !done) {
+          done = true;
+          ready();
         }
       }
-      pend.forEach(function (im) {
-        im.addEventListener("load", uno);
-        im.addEventListener("error", uno);
+      pending.forEach(function (im) {
+        im.addEventListener("load", one);
+        im.addEventListener("error", one);
       });
       setTimeout(function () {
-        if (!hecho) {
-          hecho = true;
-          listo();
+        if (!done) {
+          done = true;
+          ready();
         }
       }, 3000);
     });
@@ -109,53 +109,53 @@ LP.impresionSistema = (function () {
    * cfg = company config; papelSis = "58" | "80" | "carta" (default: this device's preference); op = { titulo }
    * → Promise<{ ok, metodo:"sistema", via:"web"|"nativo", copias, papel, error }>
    */
-  function imprimir(lineas, cfg, papelSis, op) {
+  function print(lines, cfg, sysPaper, op) {
     op = op || {};
-    var p = LP.recibo.papelSistemaValido(papelSis || papel(cfg));
+    var p = LP.recibo.papelSistemaValido(sysPaper || paper(cfg));
     var c = LP.recibo.configSistema(cfg, p);
-    var copias = (c.impresion && c.impresion.copias) || 1;
-    var res = { ok: false, metodo: "sistema", via: "web", copias: copias, papel: p, error: null };
-    var pag;
+    var copies = (c.impresion && c.impresion.copias) || 1;
+    var res = { ok: false, metodo: "sistema", via: "web", copias: copies, papel: p, error: null };
+    var page;
     try {
-      quitar();
-      pag = LP.recibo.paginaSistema(lineas, c, p, { idCont: ID_CONT, id: ID_RECIBO, copias: copias });
-      res.copias = pag.copias;
-      var estilo = document.createElement("style");
-      estilo.id = ID_ESTILO;
-      estilo.textContent = pag.estilo;
-      document.head.appendChild(estilo);
+      remove();
+      page = LP.recibo.paginaSistema(lines, c, p, { idCont: ID_CONT, id: RECEIPT_ID, copias: copies });
+      res.copias = page.copias;
+      var style = document.createElement("style");
+      style.id = STYLE_ID;
+      style.textContent = page.estilo;
+      document.head.appendChild(style);
       var cont = document.createElement("div");
       cont.id = ID_CONT;
       cont.setAttribute("aria-hidden", "true");
-      cont.innerHTML = pag.html; // every text is escaped by js/recibo.js
+      cont.innerHTML = page.html; // every text is escaped by js/recibo.js
       document.body.appendChild(cont);
-      LP.recibo.ajustarAncho(document, { puntos: pag.spec.puntos, cols: pag.spec.cols, id: ID_RECIBO });
+      LP.recibo.ajustarAncho(document, { puntos: page.spec.puntos, cols: page.spec.cols, id: RECEIPT_ID });
     } catch (e) {
-      quitar();
+      remove();
       res.error = LP.t("rec.1y") + " " + (e && e.message ? e.message : e);
       return Promise.resolve(res);
     }
-    var nombre = op.titulo || LP.t("pag.14");
-    return esperarImagenes(document.getElementById(ID_CONT)).then(function () {
-      var P = pluginNativo();
+    var name = op.titulo || LP.t("pag.14");
+    return waitImages(document.getElementById(ID_CONT)).then(function () {
+      var P = nativePlugin();
       if (P) {
         res.via = "nativo";
-        return P.printWebView({ name: nombre })
+        return P.printWebView({ name: name })
           .then(
             function () {
               res.ok = true;
             },
             function (e1) {
               // Fallback: the plugin renders its own copy of the receipt (no script: CSP-safe and nothing to run).
-              var doc = LP.recibo.html(lineas, {
-                puntos: pag.spec.puntos,
-                cols: pag.spec.cols,
+              var doc = LP.recibo.html(lines, {
+                puntos: page.spec.puntos,
+                cols: page.spec.cols,
                 paraImprimir: true,
-                papelMm: pag.spec.mm,
+                papelMm: page.spec.mm,
                 sinScript: true,
-                titulo: nombre,
+                titulo: name,
               });
-              return P.printHtml({ html: doc, name: nombre }).then(
+              return P.printHtml({ html: doc, name: name }).then(
                 function () {
                   res.ok = true;
                 },
@@ -166,20 +166,20 @@ LP.impresionSistema = (function () {
             }
           )
           .then(function () {
-            quitar();
+            remove();
             return res;
           });
       }
-      var limpiar = function () {
-        window.removeEventListener("afterprint", limpiar);
-        quitar();
+      var clear = function () {
+        window.removeEventListener("afterprint", clear);
+        remove();
       };
-      window.addEventListener("afterprint", limpiar);
+      window.addEventListener("afterprint", clear);
       try {
         window.print();
         res.ok = true;
       } catch (e3) {
-        limpiar();
+        clear();
         res.error = LP.t("imp.r");
       }
       return res;
@@ -187,15 +187,15 @@ LP.impresionSistema = (function () {
   }
 
   return {
-    CLAVE: CLAVE,
-    METODOS: METODOS,
+    CLAVE: KEY,
+    METODOS: METHODS,
     ID_CONT: ID_CONT,
-    preferencias: preferencias,
-    metodo: metodo,
-    papel: papel,
-    guardar: guardar,
-    pluginNativo: pluginNativo,
-    imprimir: imprimir,
-    quitar: quitar,
+    preferencias: preferences,
+    metodo: method,
+    papel: paper,
+    guardar: save,
+    pluginNativo: nativePlugin,
+    imprimir: print,
+    quitar: remove,
   };
 })();

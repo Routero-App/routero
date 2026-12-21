@@ -26,15 +26,15 @@
 
 const fs = require("node:fs"),
   path = require("node:path");
-const CARPETA = "dist/sitio"; // carpeta de salida del proyecto de Pages "routero"
+const FOLDER = "dist/sitio"; // carpeta de salida del proyecto de Pages "routero"
 
 /* Host del proyecto de Supabase al que está configurado este build: sale de ROUTERO_SUPABASE_URL (variable de entorno o app/.env; ver
    herramientas/config-entorno.js), la misma que el build escribe en la configuración del cliente. La CSP lo fija EXACTO (nada de
    https://*.supabase.co: un comodín dejaría que un script inyectado hable con el Supabase de cualquiera). Sin la variable (build local,
    inicio de sesión apagado) la app no habla con ningún Supabase y la CSP queda solo con 'self'. Si se cambia de proyecto, cambie la variable
    y vuelva a armar: las cabeceras, _headers y la CSP de la app nativa se recalculan solas. */
-function hostSupabase(raiz) {
-  return require("./config-entorno.js").hostSupabase(raiz);
+function hostSupabase(root) {
+  return require("./config-entorno.js").hostSupabase(root);
 }
 const SUPABASE_HOST = hostSupabase();
 const SB = SUPABASE_HOST ? " https://" + SUPABASE_HOST : "",
@@ -47,7 +47,7 @@ const TURNSTILE = "https://challenges.cloudflare.com";
 const CAPTCHA = require("./config-entorno.js").captchaActivo();
 const TS = CAPTCHA ? " " + TURNSTILE : "";
 
-const CABECERAS = {
+const HEADERS = {
   "Content-Security-Policy":
     "default-src 'self'; script-src 'self'" +
     TS +
@@ -70,26 +70,26 @@ const CABECERAS = {
    js/splash.<hash>.js, js/eliminar-cuenta.<hash>.js, css/app.<hash>.css): un cambio produce otra URL, así que se pueden guardar un año sin volver a preguntar.
    Solo esos nombres; index.html y sw.js se revalidan siempre (no-cache) para que los dispositivos vean la versión nueva enseguida.
    Cloudflare Pages junta las cabeceras de todas las reglas que coinciden: Cache-Control solo aparece en estas reglas, nunca en "/*". */
-const INMUTABLE = "public, max-age=31536000, immutable",
-  REVALIDAR = "no-cache";
-const PREFIJOS_HASH = ["/js/app.", "/js/cabecera.", "/js/splash.", "/js/eliminar-cuenta.", "/css/app."];
-const REGLAS = { "/*": CABECERAS };
-PREFIJOS_HASH.forEach((p) => {
-  REGLAS[p + "*"] = { "Cache-Control": INMUTABLE };
+const IMMUTABLE = "public, max-age=31536000, immutable",
+  REVALIDATE = "no-cache";
+const HASH_PREFIXES = ["/js/app.", "/js/cabecera.", "/js/splash.", "/js/eliminar-cuenta.", "/css/app."];
+const RULES = { "/*": HEADERS };
+HASH_PREFIXES.forEach((p) => {
+  RULES[p + "*"] = { "Cache-Control": IMMUTABLE };
 });
 ["/", "/index.html", "/sw.js"].forEach((p) => {
-  REGLAS[p] = { "Cache-Control": REVALIDAR };
+  RULES[p] = { "Cache-Control": REVALIDATE };
 });
 
 /* Texto del archivo _headers (formato de Cloudflare Pages: la ruta en una línea y debajo "  Nombre: valor"). */
-function textoHeaders(reglas) {
-  reglas = reglas || REGLAS;
+function textoHeaders(rules) {
+  rules = rules || RULES;
   return (
     "# Generado por herramientas/escribir-cabeceras.js desde herramientas/cabeceras.js. No editar a mano.\n" +
-    Object.entries(reglas)
+    Object.entries(rules)
       .map(
-        ([ruta, h]) =>
-          ruta +
+        ([route, h]) =>
+          route +
           "\n" +
           Object.entries(h)
             .map(([k, v]) => "  " + k + ": " + v + "\n")
@@ -102,45 +102,45 @@ function textoHeaders(reglas) {
 /* Lee un _headers con las reglas de Cloudflare Pages y devuelve { reglas: { ruta: { cabecera: valor } }, errores: [...] }.
    Errores: líneas que no son ni ruta ni "Nombre: valor" indentado, cabecera sin ruta, más de 100 reglas, cabecera de más de 2000
    caracteres (límites de https://developers.cloudflare.com/pages/platform/limits/). */
-function leerHeaders(texto) {
-  const reglas = {},
-    errores = [];
-  let actual = null;
-  String(texto)
+function leerHeaders(text) {
+  const rules = {},
+    errors = [];
+  let current = null;
+  String(text)
     .split(/\r?\n/)
-    .forEach((linea, i) => {
-      if (!linea.trim() || /^\s*#/.test(linea)) return;
-      if (!/^\s/.test(linea)) {
-        if (!/^(\/|https:\/\/)\S*$/.test(linea.trim())) {
-          errores.push("línea " + (i + 1) + ": ruta inválida: " + linea);
-          actual = null;
+    .forEach((line, i) => {
+      if (!line.trim() || /^\s*#/.test(line)) return;
+      if (!/^\s/.test(line)) {
+        if (!/^(\/|https:\/\/)\S*$/.test(line.trim())) {
+          errors.push("línea " + (i + 1) + ": ruta inválida: " + line);
+          current = null;
           return;
         }
-        actual = reglas[linea.trim()] = reglas[linea.trim()] || {};
+        current = rules[line.trim()] = rules[line.trim()] || {};
         return;
       }
-      const m = /^\s+(!\s*)?([A-Za-z0-9-]+)(?::\s*(.*))?$/.exec(linea);
-      if (!actual) {
-        errores.push("línea " + (i + 1) + ": cabecera sin ruta encima");
+      const m = /^\s+(!\s*)?([A-Za-z0-9-]+)(?::\s*(.*))?$/.exec(line);
+      if (!current) {
+        errors.push("línea " + (i + 1) + ": cabecera sin ruta encima");
         return;
       }
       if (!m || (!m[1] && m[3] === undefined)) {
-        errores.push("línea " + (i + 1) + ": no es «Nombre: valor»: " + linea.trim());
+        errors.push("línea " + (i + 1) + ": no es «Nombre: valor»: " + line.trim());
         return;
       }
       if (m[1]) return; // "! Nombre" quita una cabecera: no lo usamos
-      if (linea.trim().length > 2000)
-        errores.push("línea " + (i + 1) + ": cabecera de más de 2000 caracteres (límite de Cloudflare Pages)");
-      actual[m[2]] = m[3].trim();
+      if (line.trim().length > 2000)
+        errors.push("línea " + (i + 1) + ": cabecera de más de 2000 caracteres (límite de Cloudflare Pages)");
+      current[m[2]] = m[3].trim();
     });
-  if (Object.keys(reglas).length > 100) errores.push("más de 100 reglas (límite de Cloudflare Pages)");
-  return { reglas, errores };
+  if (Object.keys(rules).length > 100) errors.push("más de 100 reglas (límite de Cloudflare Pages)");
+  return { reglas: rules, errores: errors };
 }
 
 /* Misma política para la app nativa (Capacitor), que no recibe cabeceras: se pone como <meta http-equiv>. Un <meta> no puede fijar
    frame-ancestors (ni report-uri ni sandbox): esa directiva se quita; el resto es igual a la de la web. */
 function cspMeta() {
-  return CABECERAS["Content-Security-Policy"]
+  return HEADERS["Content-Security-Policy"]
     .split(";")
     .map((x) => x.trim())
     .filter((x) => x && !/^(frame-ancestors|report-uri|sandbox)\b/i.test(x))
@@ -148,15 +148,15 @@ function cspMeta() {
 }
 
 module.exports = {
-  CARPETA,
-  CABECERAS,
-  REGLAS,
+  CARPETA: FOLDER,
+  CABECERAS: HEADERS,
+  REGLAS: RULES,
   SUPABASE_HOST,
   TURNSTILE,
   CAPTCHA,
-  PREFIJOS_HASH,
-  INMUTABLE,
-  REVALIDAR,
+  PREFIJOS_HASH: HASH_PREFIXES,
+  INMUTABLE: IMMUTABLE,
+  REVALIDAR: REVALIDATE,
   hostSupabase,
   cspMeta,
   textoHeaders,
@@ -164,5 +164,5 @@ module.exports = {
 };
 
 if (require.main === module) {
-  process.stdout.write(process.argv.includes("--json") ? JSON.stringify(REGLAS) + "\n" : textoHeaders());
+  process.stdout.write(process.argv.includes("--json") ? JSON.stringify(RULES) + "\n" : textoHeaders());
 }

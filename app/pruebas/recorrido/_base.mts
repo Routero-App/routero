@@ -28,9 +28,9 @@ export class Recorrido {
   n = 0;
   pg: Page;
   nombre: string;
-  constructor(pg: Page, nombre: string) {
+  constructor(pg: Page, name: string) {
     this.pg = pg;
-    this.nombre = nombre;
+    this.nombre = name;
     pg.on("pageerror", (e) => this.errores.push("pageerror: " + e.message));
     pg.on("console", (m) => {
       if (m.type() === "error") this.errores.push("console: " + m.text().slice(0, 300));
@@ -43,10 +43,10 @@ export class Recorrido {
       if (w.__eventos) return;
       w.__eventos = [];
       const ui = w.LP.ui;
-      const reg = (tipo: string, texto: any) =>
+      const reg = (type: string, text: any) =>
         w.__eventos.push({
-          tipo,
-          texto: String(texto ?? "")
+          tipo: type,
+          texto: String(text ?? "")
             .replace(/<[^>]+>/g, " ")
             .replace(/\s+/g, " ")
             .trim()
@@ -59,9 +59,9 @@ export class Recorrido {
         return t0(x, op);
       };
       const a0 = ui.avisar;
-      ui.avisar = (x: any, tit: any) => {
-        reg("aviso", (tit ? tit + " — " : "") + x);
-        return a0(x, tit);
+      ui.avisar = (x: any, title: any) => {
+        reg("aviso", (title ? title + " — " : "") + x);
+        return a0(x, title);
       };
       const c0 = ui.confirmar;
       ui.confirmar = (x: any, op: any) => {
@@ -84,11 +84,11 @@ export class Recorrido {
     });
   }
   /** Runs one step: performs `accion`, then records what the page shows. */
-  async paso(titulo: string, accion: string, fn: () => Promise<string | void>, opc: { esperar?: number } = {}) {
+  async paso(title: string, action: string, fn: () => Promise<string | void>, opts: { esperar?: number } = {}) {
     this.n++;
-    const antes = this.errores.length;
-    let nota: string | undefined,
-      resultado: Paso["resultado"] = "ok";
+    const before = this.errores.length;
+    let note: string | undefined,
+      result: Paso["resultado"] = "ok";
     try {
       const r = await Promise.race([
         fn(),
@@ -96,20 +96,20 @@ export class Recorrido {
           setTimeout(() => rej(new Error("STEP TIMEOUT (25 s) — the page or a control stopped responding")), 25000)
         ),
       ]);
-      if (typeof r === "string") nota = r;
+      if (typeof r === "string") note = r;
     } catch (e: any) {
-      resultado = "falla";
-      nota = "EXCEPTION: " + (e && e.message ? e.message.split("\n")[0] : String(e));
+      result = "falla";
+      note = "EXCEPTION: " + (e && e.message ? e.message.split("\n")[0] : String(e));
     }
     if (process.env.RECORRIDO_DEBUG) console.log("   [fn done]");
-    await this.pg.waitForTimeout(opc.esperar ?? 400);
-    const captura = `${String(this.n).padStart(2, "0")}-${titulo
+    await this.pg.waitForTimeout(opts.esperar ?? 400);
+    const capture = `${String(this.n).padStart(2, "0")}-${title
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .slice(0, 40)}.png`;
     try {
       await this.pg.screenshot({
-        path: path.join(SALIDA, captura),
+        path: path.join(SALIDA, capture),
         fullPage: false,
         timeout: 8000,
         animations: "disabled",
@@ -119,7 +119,7 @@ export class Recorrido {
       if (process.env.RECORRIDO_DEBUG) console.log("   [screenshot failed] " + e.message.split("\n")[0]);
     }
     if (process.env.RECORRIDO_DEBUG) console.log("   [shot done]");
-    const visto = await this.pg
+    const seen = await this.pg
       .evaluate(() => {
         const main = document.querySelector("main") || document.body;
         const h = main.querySelector("h1,h2,h3");
@@ -136,28 +136,28 @@ export class Recorrido {
         ).trim();
       })
       .catch(() => "");
-    const eventos = await this.eventos().catch(() => []);
-    const errores = this.errores.slice(antes);
-    if (errores.length && resultado === "ok") resultado = "nota";
+    const events = await this.eventos().catch(() => []);
+    const errors = this.errores.slice(before);
+    if (errors.length && result === "ok") result = "nota";
     this.pasos.push({
       n: this.n,
-      titulo,
-      accion,
+      titulo: title,
+      accion: action,
       url: this.pg.url().replace(/^.*?#/, "#"),
-      visto,
-      eventos,
-      errores,
-      captura,
-      resultado,
-      nota,
+      visto: seen,
+      eventos: events,
+      errores: errors,
+      captura: capture,
+      resultado: result,
+      nota: note,
     });
     process.stdout.write(
-      `${resultado === "ok" ? "✓" : resultado === "falla" ? "✗" : "!"} ${this.n}. ${titulo}${nota ? " — " + nota : ""}\n`
+      `${result === "ok" ? "✓" : result === "falla" ? "✗" : "!"} ${this.n}. ${title}${note ? " — " + note : ""}\n`
     );
   }
   /** Writes the step-by-step log as Markdown. */
-  guardar(archivo: string, encabezado: string) {
-    const L: string[] = [encabezado, ""];
+  guardar(file: string, heading: string) {
+    const L: string[] = [heading, ""];
     for (const p of this.pasos) {
       L.push(`### ${p.n}. ${p.titulo} ${p.resultado === "ok" ? "✅" : p.resultado === "falla" ? "❌" : "⚠️"}`);
       L.push(`- **Action:** ${p.accion}`);
@@ -171,7 +171,7 @@ export class Recorrido {
         L.push(`- **Console errors:** ` + p.errores.map((e) => "`" + e.replace(/`/g, "'") + "`").join("; "));
       L.push(`- Screenshot: \`${p.captura}\``, "");
     }
-    fs.writeFileSync(path.join(SALIDA, archivo), L.join("\n"));
+    fs.writeFileSync(path.join(SALIDA, file), L.join("\n"));
   }
 }
 

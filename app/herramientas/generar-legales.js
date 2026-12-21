@@ -18,8 +18,8 @@ const fs = require("node:fs"),
   path = require("node:path"),
   vm = require("node:vm"),
   { createRequire } = require("node:module");
-const raiz = path.join(__dirname, "..");
-const FUENTE = path.join(raiz, "src", "legal", "index.ts");
+const root = path.join(__dirname, "..");
+const FONT = path.join(root, "src", "legal", "index.ts");
 
 /* Compila src/legal y devuelve lo que exporta. react, react-dom y los módulos de Node no se empaquetan: se cargan de
    app/node_modules al evaluar el resultado. esbuild quita los tipos pero no los comprueba; eso lo hacen `npm run typecheck` y
@@ -32,7 +32,7 @@ function cargarFuente() {
     throw new Error("esbuild no está instalado (cd app && npm ci): hace falta para generar los documentos legales");
   }
   const r = esbuild.buildSync({
-    entryPoints: [FUENTE],
+    entryPoints: [FONT],
     bundle: true,
     packages: "external",
     platform: "node",
@@ -42,40 +42,40 @@ function cargarFuente() {
     write: false,
     logLevel: "silent",
   });
-  const modulo = { exports: {} };
-  const envoltura = vm.runInThisContext(
+  const module = { exports: {} };
+  const wrapper = vm.runInThisContext(
     "(function (exports, require, module, __filename, __dirname) {" + r.outputFiles[0].text + "\n})",
-    { filename: FUENTE }
+    { filename: FONT }
   );
-  envoltura(modulo.exports, createRequire(FUENTE), modulo, FUENTE, path.dirname(FUENTE));
-  return modulo.exports;
+  wrapper(module.exports, createRequire(FONT), module, FONT, path.dirname(FONT));
+  return module.exports;
 }
 
 /* Lo que se genera, sin escribirlo: { datos, archivos }. `archivos` va de la ruta (relativa a app/) al contenido. */
-function calcular() {
-  const fuente = cargarFuente();
-  const config = fuente.leerConfig(raiz);
+function compute() {
+  const font = cargarFuente();
+  const config = font.leerConfig(root);
   if (config.publicado && require("./verificar-lanzamiento.js").pendientes(config).length)
     throw new Error("Faltan decisiones legales para publicar.");
-  const documentos = fuente.leerDocumentos(raiz, config);
-  const datos = { config: config, documentos: documentos };
-  const archivos = {};
+  const docs = font.leerDocumentos(root, config);
+  const data = { config: config, documentos: docs };
+  const files = {};
   // served pages (public/legal); the sources stay in legal/
-  for (const tipo of fuente.TIPOS)
-    archivos["public/legal/" + tipo + ".html"] = fuente.paginaLegal(documentos[tipo], config.publicado);
-  archivos["public/legal/eliminar-cuenta.html"] = fuente.paginaEliminarCuenta();
-  archivos["public/js/09-legal-documentos.js"] = fuente.scriptLegales(datos);
-  archivos["legal/manifest.json"] = JSON.stringify(fuente.manifiesto(documentos), null, 2) + "\n";
-  return { datos: datos, archivos: archivos };
+  for (const type of font.TIPOS)
+    files["public/legal/" + type + ".html"] = font.paginaLegal(docs[type], config.publicado);
+  files["public/legal/eliminar-cuenta.html"] = font.paginaEliminarCuenta();
+  files["public/js/09-legal-documentos.js"] = font.scriptLegales(data);
+  files["legal/manifest.json"] = JSON.stringify(font.manifiesto(docs), null, 2) + "\n";
+  return { datos: data, archivos: files };
 }
 
-function generar() {
-  const r = calcular();
-  for (const rel of Object.keys(r.archivos)) fs.writeFileSync(path.join(raiz, rel), r.archivos[rel]);
+function generate() {
+  const r = compute();
+  for (const rel of Object.keys(r.archivos)) fs.writeFileSync(path.join(root, rel), r.archivos[rel]);
   return r.datos;
 }
 
-const SALIDAS = [
+const OUTPUTS = [
   "public/legal/terminos.html",
   "public/legal/privacidad.html",
   "public/legal/cookies.html",
@@ -86,12 +86,12 @@ const SALIDAS = [
 ];
 
 if (require.main === module) {
-  if (process.argv.includes("--si-falta") && SALIDAS.every((rel) => fs.existsSync(path.join(raiz, rel)))) {
+  if (process.argv.includes("--si-falta") && OUTPUTS.every((rel) => fs.existsSync(path.join(root, rel)))) {
     process.exit(0);
   }
-  generar();
+  generate();
   console.log("✓ Documentos legales y huellas generados");
 }
-module.exports = generar;
-module.exports.calcular = calcular;
+module.exports = generate;
+module.exports.calcular = compute;
 module.exports.cargarFuente = cargarFuente;

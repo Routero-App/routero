@@ -14,12 +14,12 @@ function usarPar(): (en: string, es: string) => string {
 }
 
 /** Free-trial button. `clase` is appended to "boton " (the trailing space of a button without extra class is the published markup). */
-function Boton({ clase = "" }: { clase?: string }) {
+function Boton({ clase: className = "" }: { clase?: string }) {
   const { config } = usarPagina().ayudas;
   const par = usarPar();
-  const alta = config.APP_URL.replace(/\/$/, "") + "/?" + config.CREAR_CUENTA_PARAM;
+  const high = config.APP_URL.replace(/\/$/, "") + "/?" + config.CREAR_CUENTA_PARAM;
   return (
-    <a className={"boton " + clase} data-cta="trial" href={alta}>
+    <a className={"boton " + className} data-cta="trial" href={high}>
       {par("Start free trial", "Prueba gratis")}
     </a>
   );
@@ -36,13 +36,13 @@ function Titulo({ h, p }: { h: string; p: string }) {
   );
 }
 
-function Tarjeta({ r, clave }: { r: Registro; clave: string }) {
-  const { lang, ruta } = usarPagina().ayudas;
+function Tarjeta({ r, clave: key }: { r: Registro; clave: string }) {
+  const { lang, ruta: route } = usarPagina().ayudas;
   const par = usarPar();
   return (
     <article className="contenido-card">
       <h3>
-        <a href={ruta(clave)}>{r.title[lang]}</a>
+        <a href={route(key)}>{r.title[lang]}</a>
       </h3>
       <p>{r.summary[lang]}</p>
       <span className="contenido-card__accion" aria-hidden="true">
@@ -53,7 +53,7 @@ function Tarjeta({ r, clave }: { r: Registro; clave: string }) {
 }
 
 function Cierre() {
-  const { ruta } = usarPagina().ayudas;
+  const { ruta: route } = usarPagina().ayudas;
   const par = usarPar();
   return (
     <section className="banda">
@@ -69,7 +69,7 @@ function Cierre() {
         </div>
         <div className="acciones">
           <Boton />
-          <a className="boton boton--claro" href={ruta("start")}>
+          <a className="boton boton--claro" href={route("start")}>
             {par("See the setup steps", "Ver cómo empezar")}
           </a>
         </div>
@@ -80,7 +80,7 @@ function Cierre() {
 
 type TipoFormulario = "contact" | "demo" | "support";
 
-function Campo(props: {
+function Field(props: {
   tipo: TipoFormulario;
   name: string;
   type: string;
@@ -96,9 +96,9 @@ function Campo(props: {
   );
 }
 
-function Formulario({ tipo }: { tipo: TipoFormulario }) {
-  const { ctx, ayudas } = usarPagina();
-  const { config, lang, ruta } = ayudas;
+function Formulario({ tipo: type }: { tipo: TipoFormulario }) {
+  const { ctx, ayudas: hints } = usarPagina();
+  const { config, lang, ruta: route } = hints;
   const par = usarPar();
   if (!/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(config.SOPORTE))
     throw new Error("Correo de soporte inválido");
@@ -107,13 +107,13 @@ function Formulario({ tipo }: { tipo: TipoFormulario }) {
     demo: par("Request a demo", "Solicita una demo"),
     support: par("Private support request", "Solicitud privada de soporte"),
   };
-  const sujeto = "Routero: " + labels[tipo];
-  const asunto = "?subject=" + encodeURIComponent(sujeto);
-  const publicado = !!ctx.legalConfig.publicado;
+  const subject = "Routero: " + labels[type];
+  const asunto = "?subject=" + encodeURIComponent(subject);
+  const published = !!ctx.legalConfig.publicado;
   return (
-    <section className="formulario-caja" id={tipo} aria-labelledby={tipo + "-h"}>
-      <h2 id={tipo + "-h"}>{labels[tipo]}</h2>
-      <p className="formulario-explica" id={tipo + "-explica"}>
+    <section className="formulario-caja" id={type} aria-labelledby={type + "-h"}>
+      <h2 id={type + "-h"}>{labels[type]}</h2>
+      <p className="formulario-explica" id={type + "-explica"}>
         {par(
           "This opens a draft in your email app addressed to " +
             config.SOPORTE +
@@ -128,46 +128,46 @@ function Formulario({ tipo }: { tipo: TipoFormulario }) {
         method="post"
         encType="text/plain"
         acceptCharset="UTF-8"
-        aria-describedby={tipo + "-explica " + tipo + "-privado"}
+        aria-describedby={type + "-explica " + type + "-privado"}
       >
-        <Campo
-          tipo={tipo}
+        <Field
+          tipo={type}
           name="email"
           type="email"
           label={par("Your email (required)", "Tu correo (obligatorio)")}
           extra={{ required: true, autoComplete: "email", maxLength: 254 }}
         />
-        <Campo
-          tipo={tipo}
+        <Field
+          tipo={type}
           name="name"
           type="text"
           label={par("Name or company (optional)", "Nombre o empresa (opcional)")}
           extra={{ autoComplete: "organization", maxLength: 120 }}
         />
         <div className="campo">
-          <label htmlFor={tipo + "-message"}>
+          <label htmlFor={type + "-message"}>
             {par(
-              tipo === "demo" ? "What would you like to see? (required)" : "How can we help? (required)",
-              tipo === "demo" ? "¿Qué te gustaría ver? (obligatorio)" : "¿Cómo podemos ayudarte? (obligatorio)"
+              type === "demo" ? "What would you like to see? (required)" : "How can we help? (required)",
+              type === "demo" ? "¿Qué te gustaría ver? (obligatorio)" : "¿Cómo podemos ayudarte? (obligatorio)"
             )}
           </label>
           <textarea
-            id={tipo + "-message"}
+            id={type + "-message"}
             name="message"
             rows={5}
             required
             minLength={5}
             maxLength={2000}
-            aria-describedby={tipo + "-privado"}
+            aria-describedby={type + "-privado"}
           ></textarea>
         </div>
-        <p className="nota-privada" id={tipo + "-privado"}>
+        <p className="nota-privada" id={type + "-privado"}>
           {par(
             "Please do not include passwords, payment-card details, customer lists or sensitive business records. Only share the information needed to answer your question.",
             "No incluyas contraseñas, tarjetas, listas de clientes ni documentos comerciales sensibles. Comparte solo lo necesario para responder tu pregunta."
           )}
         </p>
-        {!publicado && (
+        {!published && (
           <p className="nota">
             {par(
               "The legal documents are currently labeled as drafts. These acknowledgements apply only to this email request; they do not start a subscription or authorize a payment.",
@@ -176,36 +176,36 @@ function Formulario({ tipo }: { tipo: TipoFormulario }) {
           </p>
         )}
         <div className="consentimiento">
-          <input id={tipo + "-terms"} name="terms_read" type="checkbox" required value="yes" />
-          <label htmlFor={tipo + "-terms"}>
+          <input id={type + "-terms"} name="terms_read" type="checkbox" required value="yes" />
+          <label htmlFor={type + "-terms"}>
             {par("I have read the ", "He leído los ")}
-            <a href={ruta("terms")}>{par("terms of service", "términos de servicio")}</a>.
+            <a href={route("terms")}>{par("terms of service", "términos de servicio")}</a>.
           </label>
         </div>
         <div className="consentimiento">
           <input
-            id={tipo + "-privacy"}
+            id={type + "-privacy"}
             name="privacy_permission"
             type="checkbox"
             required
             value="reply-to-this-request"
           />
-          <label htmlFor={tipo + "-privacy"}>
+          <label htmlFor={type + "-privacy"}>
             {par(
               "I agree to Routero using my email and message to reply to this request, as described in the ",
               "Autorizo a Routero a usar mi correo y mensaje para responder esta solicitud, como se explica en la "
             )}
-            <a href={ruta("privacy")}>{par("privacy policy", "política de privacidad")}</a>.
+            <a href={route("privacy")}>{par("privacy policy", "política de privacidad")}</a>.
           </label>
         </div>
-        <input type="hidden" name="request_type" value={tipo} />
+        <input type="hidden" name="request_type" value={type} />
         <input type="hidden" name="language" value={lang} />
         <input type="hidden" name="document_version" value={String(ctx.legalConfig.version)} />
-        <input type="hidden" name="document_status" value={publicado ? "published" : "draft"} />
+        <input type="hidden" name="document_status" value={published ? "published" : "draft"} />
         <input
           type="hidden"
           name="source"
-          value={ayudas.base + ruta(tipo === "demo" ? "demo" : "contact") + "#" + tipo}
+          value={hints.base + route(type === "demo" ? "demo" : "contact") + "#" + type}
         />
         <button className="boton" type="submit">
           {par("Open email draft", "Abrir borrador de correo")}
@@ -223,10 +223,10 @@ function Formulario({ tipo }: { tipo: TipoFormulario }) {
 }
 
 export function Producto() {
-  const { ctx, ayudas } = usarPagina();
-  const { lang } = ayudas;
+  const { ctx, ayudas: hints } = usarPagina();
+  const { lang } = hints;
   const par = usarPar();
-  const grupos = [
+  const groups = [
     ["sales", par("Sell with the right information", "Vende con la información correcta")],
     ["delivery", par("Keep the route moving", "Mantén la ruta en marcha")],
     ["management", par("Stay in control from the office", "Mantén el control desde la oficina")],
@@ -240,7 +240,7 @@ export function Producto() {
           "Conecta catálogo, clientes, entregas y saldos. Elige los módulos que necesita tu equipo."
         )}
       />
-      {grupos.map(([g, h], i) => (
+      {groups.map(([g, h], i) => (
         <section key={g} className={"seccion " + (i % 2 ? "seccion--menta" : "")}>
           <div className="envoltura">
             <h2 className="titulo-seccion">{h}</h2>
@@ -263,13 +263,13 @@ export function Producto() {
 }
 
 export function InicioRapido() {
-  const { ctx, ayudas } = usarPagina();
-  const { lang, ruta } = ayudas;
+  const { ctx, ayudas: hints } = usarPagina();
+  const { lang, ruta: route } = hints;
   const par = usarPar();
-  const guia = ctx.contenido.guides.find((g) => g.slug === "first-sale");
+  const guide = ctx.contenido.guides.find((g) => g.slug === "first-sale");
   // Without the "first-sale" guide the steps come from the home page's "how it works" texts.
-  const pasos: Guia["steps"] = guia
-    ? guia.steps
+  const steps: Guia["steps"] = guide
+    ? guide.steps
     : [1, 2, 3].map((n) => ({
         title: { en: traducir(ctx.dic, "en", "how.s" + n + ".h"), es: traducir(ctx.dic, "es", "how.s" + n + ".h") },
         body: { en: traducir(ctx.dic, "en", "how.s" + n + ".p"), es: traducir(ctx.dic, "es", "how.s" + n + ".p") },
@@ -320,7 +320,7 @@ export function InicioRapido() {
             {par("What happens after you sign up", "Qué pasa después de crear tu cuenta")}
           </h2>
           <ol className="pasos">
-            {pasos.map((s, i) => (
+            {steps.map((s, i) => (
               <li key={i} className="paso">
                 <span className="paso__n" aria-hidden="true">
                   {i + 1}
@@ -334,7 +334,7 @@ export function InicioRapido() {
             {ctx.contenido.guides
               .filter((g) => g.slug !== "first-sale")
               .map((g) => (
-                <a key={g.slug} href={ruta("guide-" + g.slug)}>
+                <a key={g.slug} href={route("guide-" + g.slug)}>
                   {g.title[lang]}
                 </a>
               ))}
@@ -371,8 +371,8 @@ export function Soluciones() {
 }
 
 export function Recursos() {
-  const { ctx, ayudas } = usarPagina();
-  const { lang, ruta } = ayudas;
+  const { ctx, ayudas: hints } = usarPagina();
+  const { lang, ruta: route } = hints;
   const par = usarPar();
   return (
     <>
@@ -413,13 +413,13 @@ export function Recursos() {
           <div>
             <h2>{par("Looking for a quick answer?", "¿Buscas una respuesta rápida?")}</h2>
             <p>
-              <a href={ruta("faq")}>{par("Read frequently asked questions", "Consulta las preguntas frecuentes")}</a>
+              <a href={route("faq")}>{par("Read frequently asked questions", "Consulta las preguntas frecuentes")}</a>
             </p>
           </div>
           <div>
             <h2>{par("Need help with your account?", "¿Necesitas ayuda con tu cuenta?")}</h2>
             <p>
-              <a href={ruta("contact") + "#support"}>
+              <a href={route("contact") + "#support"}>
                 {par("Write a private support request", "Escribe una solicitud privada de soporte")}
               </a>
             </p>
@@ -431,8 +431,8 @@ export function Recursos() {
 }
 
 export function Demostracion() {
-  const { ctx, ayudas } = usarPagina();
-  const { lang } = ayudas;
+  const { ctx, ayudas: hints } = usarPagina();
+  const { lang } = hints;
   const par = usarPar();
   return (
     <>
@@ -467,21 +467,27 @@ export function Demostracion() {
 }
 
 /** A guide or a solution (the page of one record of its collection). */
-export function Detalle({ coleccion, registro }: { coleccion: "guides" | "solutions"; registro: Guia }) {
-  const { lang, ruta } = usarPagina().ayudas;
+export function Detalle({
+  coleccion: collection,
+  registro: record,
+}: {
+  coleccion: "guides" | "solutions";
+  registro: Guia;
+}) {
+  const { lang, ruta: route } = usarPagina().ayudas;
   const par = usarPar();
-  const guias = coleccion === "guides";
+  const guides = collection === "guides";
   return (
     <>
-      <Titulo h={registro.title[lang]} p={registro.summary[lang]} />
+      <Titulo h={record.title[lang]} p={record.summary[lang]} />
       <article className="seccion articulo-guia">
         <div className="envoltura envoltura--legal">
           <p className="volver">
-            <a href={ruta(guias ? "resources" : "solutions")}>
-              {par("All " + (guias ? "guides" : "solutions"), guias ? "Todas las guías" : "Todas las soluciones")}
+            <a href={route(guides ? "resources" : "solutions")}>
+              {par("All " + (guides ? "guides" : "solutions"), guides ? "Todas las guías" : "Todas las soluciones")}
             </a>
           </p>
-          {registro.steps.map((s, i) => (
+          {record.steps.map((s, i) => (
             <section key={i}>
               <h2>{s.title[lang]}</h2>
               <p>{s.body[lang]}</p>
@@ -495,7 +501,7 @@ export function Detalle({ coleccion, registro }: { coleccion: "guides" | "soluti
 }
 
 export function Contacto() {
-  const { config, ruta } = usarPagina().ayudas;
+  const { config, ruta: route } = usarPagina().ayudas;
   const par = usarPar();
   return (
     <>
@@ -514,7 +520,7 @@ export function Contacto() {
           <aside className="contacto-ayuda">
             <h2>{par("Want to see Routero first?", "¿Quieres conocer Routero primero?")}</h2>
             <p>
-              <a href={ruta("demo")}>
+              <a href={route("demo")}>
                 {par("See the screens and request a demo", "Mira las pantallas y solicita una demo")}
               </a>
             </p>

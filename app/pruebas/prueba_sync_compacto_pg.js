@@ -25,9 +25,9 @@ var cp = require("node:child_process"),
   path = require("node:path"),
   assert = require("node:assert/strict");
 var A = require("./ayuda_sync_entidad.js");
-var RAIZ = path.join(__dirname, ".."),
+var ROOT = path.join(__dirname, ".."),
   BD = "lp_sync_compacto_" + process.pid;
-var EMP = A.EMP,
+var COMPANY = A.EMP,
   USR = A.USR,
   CHOF = A.CHO,
   VEND = "a0000000-0000-4000-8000-000000000002",
@@ -36,7 +36,7 @@ var VENTAS = Number(process.env.VENTAS_COMPACTO) || 3000; // generated history (
 
 /* ---------------- psql ---------------- */
 function psql(url, sql, vars) {
-  return new Promise(function (ok, mal) {
+  return new Promise(function (ok, bad) {
     var args = ["-X", "-q", "-t", "-A", "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=verbose"];
     Object.keys(vars || {}).forEach(function (k) {
       args.push("-v", k + "=" + vars[k]);
@@ -52,7 +52,7 @@ function psql(url, sql, vars) {
       err += d;
     });
     p.on("close", function (code) {
-      code === 0 ? ok(out) : mal(Object.assign(new Error(err.trim()), { stderr: err }));
+      code === 0 ? ok(out) : bad(Object.assign(new Error(err.trim()), { stderr: err }));
     });
     p.stdin.end(sql);
   });
@@ -60,11 +60,11 @@ function psql(url, sql, vars) {
 function baseUrl(db) {
   return PGURL.replace(/\/$/, "") + "/" + db;
 }
-async function consulta(sql) {
+async function query(sql) {
   return (await psql(baseUrl(BD), sql)).trim();
 }
-async function numero(sql) {
-  return Number(await consulta(sql));
+async function number(sql) {
+  return Number(await query(sql));
 }
 
 var FIRMAS = {
@@ -97,57 +97,56 @@ var FIRMAS = {
  * bytes of the JSON answers of the read functions, number of requests, and the server time of each call (measured inside
  * PostgreSQL, without psql start-up).
  */
-function servidor(usuario, opc) {
-  opc = opc || {};
+function server(user, opts) {
+  opts = opts || {};
   var s = { llamadas: [], desconectado: false, cortarTras: null, bytes: 0, lecturas: 0, ms: 0, porFuncion: {} };
   s.cliente = function () {
     return {
-      rpc: function (nombre, args) {
+      rpc: function (name, args) {
         return {
           abortSignal: async function () {
-            s.llamadas.push({ nombre: nombre, args: JSON.parse(JSON.stringify(args)) });
-            if (s.cortarTras !== null && nombre === "routero_sync_compacto" && --s.cortarTras < 0)
-              s.desconectado = true;
+            s.llamadas.push({ nombre: name, args: JSON.parse(JSON.stringify(args)) });
+            if (s.cortarTras !== null && name === "routero_sync_compacto" && --s.cortarTras < 0) s.desconectado = true;
             if (s.desconectado) return { error: { message: "TypeError: Failed to fetch", code: "" } };
-            var firma = FIRMAS[nombre],
-              vars = { sub: usuario },
-              llamada = [];
-            Object.keys(firma).forEach(function (k, i) {
+            var signature = FIRMAS[name],
+              vars = { sub: user },
+              call = [];
+            Object.keys(signature).forEach(function (k, i) {
               if (args[k] === null || args[k] === undefined) {
-                llamada.push(k + " => null::" + firma[k]);
+                call.push(k + " => null::" + signature[k]);
                 return;
               }
               vars["a" + i] =
-                Array.isArray(args[k]) && /\[\]$/.test(firma[k])
+                Array.isArray(args[k]) && /\[\]$/.test(signature[k])
                   ? "{" + args[k].join(",") + "}"
                   : typeof args[k] === "object"
                     ? JSON.stringify(args[k])
                     : String(args[k]); // arrays as SQL array literals
-              llamada.push(k + " => :'a" + i + "'::" + firma[k]);
+              call.push(k + " => :'a" + i + "'::" + signature[k]);
             });
             var sql =
               "set role authenticated;\nselect set_config('request.jwt.claim.sub', :'sub', false) \\g /dev/null\n" +
               "select public." +
-              nombre +
+              name +
               "(" +
-              llamada.join(", ") +
+              call.join(", ") +
               ")::text || chr(1) || round(extract(epoch from clock_timestamp() - statement_timestamp()) * 1000, 2);\n";
-            var salida;
+            var output;
             try {
-              salida = await psql(baseUrl(BD), sql, vars);
+              output = await psql(baseUrl(BD), sql, vars);
             } catch (e) {
               var m = /ERROR:\s+(\w{5}):\s+(.*)/.exec(e.stderr || "");
               return { error: { message: m ? m[2] : e.message, code: m ? m[1] : "" } };
             }
-            var t = salida.replace(/\n$/, ""),
+            var t = output.replace(/\n$/, ""),
               i = t.lastIndexOf("\u0001"),
               json = t.slice(0, i),
               ms = Number(t.slice(i + 1));
-            if (nombre === "routero_cambios_desde" || nombre === "routero_sync_compacto") {
+            if (name === "routero_cambios_desde" || name === "routero_sync_compacto") {
               s.bytes += Buffer.byteLength(json);
               s.lecturas++;
               s.ms += ms;
-              var pf = (s.porFuncion[nombre] = s.porFuncion[nombre] || { bytes: 0, llamadas: 0, ms: 0 });
+              var pf = (s.porFuncion[name] = s.porFuncion[name] || { bytes: 0, llamadas: 0, ms: 0 });
               pf.bytes += Buffer.byteLength(json);
               pf.llamadas++;
               pf.ms += ms;
@@ -177,22 +176,22 @@ function servidor(usuario, opc) {
   };
   return s;
 }
-function dispositivo(usuario, rol, opc) {
-  opc = Object.assign({}, opc || {});
-  opc.srv = servidor(usuario, opc);
-  opc.sesion = {
-    rol: rol,
-    empresaId: EMP,
-    usuarioId: usuario,
-    nombre: rol,
-    correo: rol + "@x.com",
+function dispositivo(user, role, opts) {
+  opts = Object.assign({}, opts || {});
+  opts.srv = server(user, opts);
+  opts.sesion = {
+    rol: role,
+    empresaId: COMPANY,
+    usuarioId: user,
+    nombre: role,
+    correo: role + "@x.com",
     empresa: "Empresa A",
   };
-  return A.nuevoMundo(opc);
+  return A.nuevoMundo(opts);
 }
 
 /* ---------------- Disposable database with a long history ---------------- */
-async function preparar() {
+async function prepare() {
   var admin = baseUrl("postgres");
   await psql(admin, "drop database if exists " + BD + ";\ncreate database " + BD + ";\n");
   await psql(
@@ -200,15 +199,15 @@ async function preparar() {
     "do $$ begin create role anon; exception when duplicate_object then null; end $$;\ndo $$ begin create role authenticated; exception when duplicate_object then null; end $$;\n"
   );
   var boot = fs
-    .readFileSync(path.join(RAIZ, "../supabase/pruebas/boot.sql"), "utf8")
+    .readFileSync(path.join(ROOT, "../supabase/pruebas/boot.sql"), "utf8")
     .split("\n")
     .filter(function (l) {
       return !/^create role/.test(l);
     })
     .join("\n");
   await psql(baseUrl(BD), boot);
-  await psql(baseUrl(BD), fs.readFileSync(path.join(RAIZ, "../supabase/pruebas/storage_boot.sql"), "utf8"));
-  var dirMig = path.join(RAIZ, "../supabase/migrations");
+  await psql(baseUrl(BD), fs.readFileSync(path.join(ROOT, "../supabase/pruebas/storage_boot.sql"), "utf8"));
+  var dirMig = path.join(ROOT, "../supabase/migrations");
   for (var mig of fs
     .readdirSync(dirMig)
     .filter(function (f) {
@@ -222,24 +221,24 @@ async function preparar() {
     baseUrl(BD),
     `
 insert into auth.users(id,email) values ('${USR}','dueno@x.com'),('${VEND}','vend@x.com'),('${CHOF}','chofer@x.com'),('${DESP}','despacho@x.com');
-insert into public.empresas(id,nombre) values ('${EMP}','Empresa A');
-insert into public.membresias(empresa_id,usuario_id,rol,activa) values ('${EMP}','${USR}','dueno',true),('${EMP}','${VEND}','vendedor',true),('${EMP}','${CHOF}','chofer',true),('${EMP}','${DESP}','despacho',true);
-insert into public.config(empresa_id,id,datos) values ('${EMP}','${EMP}','{"zona_horaria":"America/New_York","moneda":"USD"}');
+insert into public.empresas(id,nombre) values ('${COMPANY}','Empresa A');
+insert into public.membresias(empresa_id,usuario_id,rol,activa) values ('${COMPANY}','${USR}','dueno',true),('${COMPANY}','${VEND}','vendedor',true),('${COMPANY}','${CHOF}','chofer',true),('${COMPANY}','${DESP}','despacho',true);
+insert into public.config(empresa_id,id,datos) values ('${COMPANY}','${COMPANY}','{"zona_horaria":"America/New_York","moneda":"USD"}');
 insert into public.clientes(empresa_id,id,datos)
-  select '${EMP}', ('c0000000-0000-4000-8000-' || lpad(n::text,12,'0'))::uuid,
+  select '${COMPANY}', ('c0000000-0000-4000-8000-' || lpad(n::text,12,'0'))::uuid,
          jsonb_build_object('nombre','Customer ' || n,'direccion',n || ' Generated Street, Suite ' || n,'telefono','555-01' || lpad(n::text,2,'0'),'activo',true)
   from generate_series(1,40) n;
 insert into public.productos(empresa_id,id,datos)
-  select '${EMP}', ('b0000000-0000-4000-8000-' || lpad(n::text,12,'0'))::uuid, jsonb_build_object('nombre','Product ' || n,'activo',true,'categoria','General')
+  select '${COMPANY}', ('b0000000-0000-4000-8000-' || lpad(n::text,12,'0'))::uuid, jsonb_build_object('nombre','Product ' || n,'activo',true,'categoria','General')
   from generate_series(1,15) n;
 insert into public.variantes(empresa_id,id,producto_id,precio_centavos,datos)
-  select '${EMP}', ('d0000000-0000-4000-8000-' || lpad(n::text,12,'0'))::uuid, ('b0000000-0000-4000-8000-' || lpad(((n+1)/2)::text,12,'0'))::uuid, 500 + n * 10,
+  select '${COMPANY}', ('d0000000-0000-4000-8000-' || lpad(n::text,12,'0'))::uuid, ('b0000000-0000-4000-8000-' || lpad(((n+1)/2)::text,12,'0'))::uuid, 500 + n * 10,
          jsonb_build_object('tamano', case when n % 2 = 0 then '24 ct' else '12 ct' end,'sabor','Flavor ' || n,'unidades',24,'sku','SKU' || n)
   from generate_series(1,30) n;
-insert into routero_private.costos(empresa_id,variante_id,costo_centavos) select '${EMP}', id, 300 from public.variantes where empresa_id='${EMP}';
-insert into public.camiones(empresa_id,id,datos) values ('${EMP}','${A.CAM}','{"nombre":"Truck 1","capacidad":400,"chofer_id":"${CHOF}"}');
+insert into routero_private.costos(empresa_id,variante_id,costo_centavos) select '${COMPANY}', id, 300 from public.variantes where empresa_id='${COMPANY}';
+insert into public.camiones(empresa_id,id,datos) values ('${COMPANY}','${A.CAM}','{"nombre":"Truck 1","capacidad":400,"chofer_id":"${CHOF}"}');
 insert into public.movimientos(empresa_id,id,variante_id,unidades,tipo,creado_en)
-  select '${EMP}', gen_random_uuid(), id, 100000, 'entrada', now() - interval '740 days' from public.variantes where empresa_id='${EMP}';
+  select '${COMPANY}', gen_random_uuid(), id, 100000, 'entrada', now() - interval '740 days' from public.variantes where empresa_id='${COMPANY}';
 create temp table g as
   select n, ('e1000000-0000-4000-8000-' || lpad(n::text,12,'0'))::uuid as id,
          now() - make_interval(secs => (${VENTAS} - n) * (730.0 * 86400 / ${VENTAS})) as creada,
@@ -248,37 +247,37 @@ create temp table g as
          n % 50 = 0 as anulada, n % 23 = 0 and n % 50 <> 0 as debe
   from generate_series(1, ${VENTAS}) n;
 insert into public.ventas(empresa_id,id,cliente_id,ticket,subtotal_centavos,total_centavos,pagado_centavos,creada_por,creada_en,estado,anulada_en,datos)
-  select '${EMP}', id, cliente, n, 3000, 3000, case when anulada then 0 when debe then 1500 else 3000 end, por, creada,
+  select '${COMPANY}', id, cliente, n, 3000, 3000, case when anulada then 0 when debe then 1500 else 3000 end, por, creada,
          case when anulada then 'anulada' else 'activa' end, case when anulada then creada + interval '1 day' end,
          jsonb_build_object('fecha', creada, 'cliente', jsonb_build_object('nombre','Customer ' || (1 + n % 40),'direccion',(1 + n % 40) || ' Generated Street'),
                             'vendedor', case when n % 7 = 0 then 'Seller' else 'Owner' end, 'notas', '', 'iva', 0, 'sodaTax', 0, 'otrosCargos', 0)
   from g;
 insert into public.lineas_venta(empresa_id,id,venta_id,variante_id,cantidad,precio_centavos,precio_lista_centavos,datos)
-  select '${EMP}', gen_random_uuid(), g.id, ('d0000000-0000-4000-8000-' || lpad((1 + (g.n * 3 + k) % 30)::text,12,'0'))::uuid, 2, 500, 500,
+  select '${COMPANY}', gen_random_uuid(), g.id, ('d0000000-0000-4000-8000-' || lpad((1 + (g.n * 3 + k) % 30)::text,12,'0'))::uuid, 2, 500, 500,
          jsonb_build_object('productoId', ('b0000000-0000-4000-8000-' || lpad((1 + ((g.n * 3 + k) % 30) / 2)::text,12,'0')), 'descripcion', 'Product line ' || k, 'unidades', 24, 'sku', 'SKU' || k)
   from g, generate_series(1,3) k;
 insert into public.pagos(empresa_id,id,venta_id,monto_centavos,recibo,creado_en,estado,anulado_en,datos)
-  select '${EMP}', gen_random_uuid(), id, case when debe then 1500 else 3000 end, n, creada + interval '1 hour',
+  select '${COMPANY}', gen_random_uuid(), id, case when debe then 1500 else 3000 end, n, creada + interval '1 hour',
          case when anulada then 'anulado' else 'vigente' end, case when anulada then creada + interval '1 day' end,
          jsonb_build_object('metodo','Efectivo','fecha', creada + interval '1 hour','vendedor','Owner')
   from g;
 insert into public.movimientos(empresa_id,id,variante_id,unidades,tipo,venta_id,creado_en)
-  select '${EMP}', gen_random_uuid(), l.variante_id, -l.cantidad, 'venta', g.id, g.creada from public.lineas_venta l join g on g.id = l.venta_id;
+  select '${COMPANY}', gen_random_uuid(), l.variante_id, -l.cantidad, 'venta', g.id, g.creada from public.lineas_venta l join g on g.id = l.venta_id;
 insert into public.movimientos(empresa_id,id,variante_id,unidades,tipo,venta_id,creado_en)
-  select '${EMP}', gen_random_uuid(), l.variante_id, l.cantidad, 'anulacion', g.id, g.creada + interval '1 day' from public.lineas_venta l join g on g.id = l.venta_id where g.anulada;
+  select '${COMPANY}', gen_random_uuid(), l.variante_id, l.cantidad, 'anulacion', g.id, g.creada + interval '1 day' from public.lineas_venta l join g on g.id = l.venta_id where g.anulada;
 insert into public.rutas(empresa_id,id,camion_id,chofer_id,fecha)
-  select distinct on (d) '${EMP}', gen_random_uuid(), '${A.CAM}'::uuid, '${CHOF}'::uuid, d
+  select distinct on (d) '${COMPANY}', gen_random_uuid(), '${A.CAM}'::uuid, '${CHOF}'::uuid, d
   from (select (creada at time zone 'America/New_York')::date as d from g where not anulada) x order by d;
 insert into public.paradas(empresa_id,id,ruta_id,venta_id,orden,estado)
-  select '${EMP}', gen_random_uuid(), r.id, g.id, row_number() over (partition by r.id order by g.n),
+  select '${COMPANY}', gen_random_uuid(), r.id, g.id, row_number() over (partition by r.id order by g.n),
          case when r.fecha >= (now() at time zone 'America/New_York')::date - 1 then 'pendiente' else 'entregada' end
-  from g join public.rutas r on r.empresa_id = '${EMP}' and r.fecha = (g.creada at time zone 'America/New_York')::date where not g.anulada;
-insert into routero_private.contadores(empresa_id,tipo,ultimo) values ('${EMP}','ticket',${VENTAS}),('${EMP}','recibo',${VENTAS})
+  from g join public.rutas r on r.empresa_id = '${COMPANY}' and r.fecha = (g.creada at time zone 'America/New_York')::date where not g.anulada;
+insert into routero_private.contadores(empresa_id,tipo,ultimo) values ('${COMPANY}','ticket',${VENTAS}),('${COMPANY}','recibo',${VENTAS})
   on conflict (empresa_id,tipo) do update set ultimo = excluded.ultimo;
 `
   );
 }
-async function limpiar() {
+async function clear() {
   try {
     await psql(baseUrl("postgres"), "drop database if exists " + BD + ";\n");
   } catch (e) {
@@ -291,24 +290,24 @@ async function limpiar() {
 // time zone (America/New_York here), which is 04:00 or 05:00 UTC. Comparing the UTC text of a sale with the date counted the sales
 // created between 00:00 UTC and that instant as recent, so the test failed or passed depending on the time of day it ran.
 var INICIO = { 0: -Infinity };
-async function inicioCorte(corte) {
-  if (!(corte in INICIO))
-    INICIO[corte] = Number(
-      await consulta(
+async function inicioCorte(cut) {
+  if (!(cut in INICIO))
+    INICIO[cut] = Number(
+      await query(
         "select extract(epoch from ('" +
-          corte +
+          cut +
           "'::date)::timestamp at time zone routero_private.zona_empresa('" +
-          EMP +
+          COMPANY +
           "')) * 1000"
       )
     );
-  return corte;
+  return cut;
 }
-function resumen(m, desde) {
+function summary(m, since) {
   var D = m.D,
     r = { saldos: {}, existencias: {}, abiertas: [], recientes: [], cobros: [], pendientes: [] };
-  var ms = INICIO[desde];
-  assert.ok(ms !== undefined && !Number.isNaN(ms), "inicioCorte() first: " + desde);
+  var ms = INICIO[since];
+  assert.ok(ms !== undefined && !Number.isNaN(ms), "inicioCorte() first: " + since);
   D.clientes().forEach(function (c) {
     var s = D.saldoCliente(c.id);
     if (s) r.saldos[c.id] = s;
@@ -334,15 +333,15 @@ function resumen(m, desde) {
   return r;
 }
 async function existenciasServidor() {
-  var filas = (
-    await consulta(
+  var rows = (
+    await query(
       "select variante_id || ':' || sum(unidades) from public.movimientos where empresa_id='" +
-        EMP +
+        COMPANY +
         "' group by variante_id"
     )
   ).split("\n");
   var r = {};
-  filas.forEach(function (l) {
+  rows.forEach(function (l) {
     var p = l.split(":");
     r[p[0]] = Number(p[1]);
   });
@@ -353,13 +352,13 @@ function kb(n) {
 }
 
 /* ---------------- Tests ---------------- */
-var cola = [];
-function prueba(nombre, fn) {
-  cola.push([nombre, fn]);
+var queue = [];
+function prueba(name, fn) {
+  queue.push([name, fn]);
 }
 var FULL,
   COMP,
-  medidas = {};
+  measures = {};
 
 prueba(
   "Large history (" +
@@ -377,7 +376,7 @@ prueba(
     );
     assert.equal(FULL.D.ventas().length, VENTAS, "the full device has every sale");
     assert.ok(COMP.D.ventas().length < VENTAS / 3, "the compact device has the recent ones: " + COMP.D.ventas().length);
-    medidas = {
+    measures = {
       full: { bytes: f.bytes, lecturas: f.lecturas, ms: f.ms, ventas: FULL.D.ventas().length },
       compacto: { bytes: c.bytes, lecturas: c.lecturas, ms: c.ms, ventas: COMP.D.ventas().length },
     };
@@ -422,9 +421,9 @@ prueba(
 prueba(
   "Same balances, stock, open sales, recent sales and payments on the compact device as on the full one (and stock = server)",
   async function () {
-    var corte = await inicioCorte(COMP.D.cola().compacto[EMP + "|" + USR].corte);
-    var a = resumen(FULL, corte),
-      b = resumen(COMP, corte);
+    var cut = await inicioCorte(COMP.D.cola().compacto[COMPANY + "|" + USR].corte);
+    var a = summary(FULL, cut),
+      b = summary(COMP, cut);
     A.eq(b.saldos, a.saldos, "customer balances");
     A.eq(b.abiertas, a.abiertas, "open sales");
     A.eq(b.recientes, a.recientes, "sales since the cut-off");
@@ -446,11 +445,11 @@ prueba(
       "provisional numbers start after the highest known: " + JSON.stringify(cfg)
     );
     assert.equal(
-      COMP.D.cola().cursores[EMP + "|" + USR],
-      COMP.D.cola().compacto[EMP + "|" + USR].tope,
+      COMP.D.cola().cursores[COMPANY + "|" + USR],
+      COMP.D.cola().compacto[COMPANY + "|" + USR].tope,
       "hand-over: the cursor is the snapshot revision"
     );
-    assert.ok(COMP.S.historial() && COMP.S.historial().desde === corte, "the device knows its history is partial");
+    assert.ok(COMP.S.historial() && COMP.S.historial().desde === cut, "the device knows its history is partial");
     assert.equal(FULL.S.historial(), null);
   }
 );
@@ -458,7 +457,7 @@ prueba(
 prueba(
   "Hand-over: a payment on an OLD open sale, a void and a new sale after the snapshot reach the compact device once, with right numbers",
   async function () {
-    var vieja = FULL.D.ventas()
+    var old = FULL.D.ventas()
       .filter(function (v) {
         return FULL.D.saldoVenta(v) > 0;
       })
@@ -466,23 +465,23 @@ prueba(
         return x.fecha < y.fecha ? -1 : 1;
       })[0];
     assert.ok(
-      String(vieja.fecha) < COMP.D.cola().compacto[EMP + "|" + USR].corte,
+      String(old.fecha) < COMP.D.cola().compacto[COMPANY + "|" + USR].corte,
       "an open sale older than the window"
     );
-    FULL.D.registrarPago({ clienteId: vieja.clienteId, monto: 500, metodo: "Efectivo" });
-    var reciente = FULL.D.ventas()
+    FULL.D.registrarPago({ clienteId: old.clienteId, monto: 500, metodo: "Efectivo" });
+    var recent = FULL.D.ventas()
       .filter(function (v) {
         return v.estado !== "anulada" && v.tipo === "venta" && !(v.entrega && v.entrega.estado === "pendiente");
       })
       .sort(function (x, y) {
         return x.fecha < y.fecha ? 1 : -1;
       })[0];
-    FULL.D.anularVenta(reciente.id, "Customer returned it");
+    FULL.D.anularVenta(recent.id, "Customer returned it");
     var x = FULL.D.productos()[0],
       vv = x.variantes[0];
-    var nueva = FULL.D.registrarVenta(
+    var newOne = FULL.D.registrarVenta(
       {
-        clienteId: vieja.clienteId,
+        clienteId: old.clienteId,
         lineas: [{ productoId: x.id, varianteId: vv.id, descripcion: "x", cajas: 3, precio: vv.precio }],
         entrega: { fecha: FULL.LP.util.hoy(), camionId: "" },
       },
@@ -499,23 +498,23 @@ prueba(
         })
       )
     );
-    assert.equal(FULL.D.venta(nueva.id).ticket, VENTAS + 1);
+    assert.equal(FULL.D.venta(newOne.id).ticket, VENTAS + 1);
     COMP.srv.reiniciarCuenta();
     await COMP.S.sincronizar();
     assert.deepEqual(Object.keys(COMP.srv.porFuncion), ["routero_cambios_desde"], "only the incremental read");
-    var corte = await inicioCorte(COMP.D.cola().compacto[EMP + "|" + USR].corte),
-      a = resumen(FULL, corte),
-      b = resumen(COMP, corte);
+    var cut = await inicioCorte(COMP.D.cola().compacto[COMPANY + "|" + USR].corte),
+      a = summary(FULL, cut),
+      b = summary(COMP, cut);
     A.eq(b.saldos, a.saldos);
     A.eq(b.abiertas, a.abiertas);
     A.eq(b.recientes, a.recientes);
     A.eq(b.cobros, a.cobros);
     A.eq(b.existencias, a.existencias);
     A.eq(b.existencias, await existenciasServidor());
-    assert.equal(COMP.D.venta(reciente.id).estado, "anulada");
-    assert.equal(COMP.D.venta(nueva.id).ticket, VENTAS + 1);
+    assert.equal(COMP.D.venta(recent.id).estado, "anulada");
+    assert.equal(COMP.D.venta(newOne.id).ticket, VENTAS + 1);
     assert.equal(
-      COMP.D.pagosDeVenta(vieja.id).length,
+      COMP.D.pagosDeVenta(old.id).length,
       2,
       "the old sale's first payment (from the snapshot) and the new one"
     );
@@ -525,40 +524,40 @@ prueba(
 prueba(
   "Hand-over: an OLD fully paid sale that changes after the snapshot (account-deletion anonymization, a void) arrives complete: no false balance",
   async function () {
-    var corte = await inicioCorte(COMP.D.cola().compacto[EMP + "|" + USR].corte);
-    var viejas = FULL.D.ventas()
+    var cut = await inicioCorte(COMP.D.cola().compacto[COMPANY + "|" + USR].corte);
+    var oldOnes = FULL.D.ventas()
       .filter(function (v) {
-        return String(v.fecha) < corte && v.estado !== "anulada" && FULL.D.saldoVenta(v) === 0 && !COMP.D.venta(v.id);
+        return String(v.fecha) < cut && v.estado !== "anulada" && FULL.D.saldoVenta(v) === 0 && !COMP.D.venta(v.id);
       })
       .sort(function (x, y) {
         return x.fecha < y.fecha ? -1 : 1;
       });
-    var anonimizada = viejas.filter(function (v) {
+    var anonymized = oldOnes.filter(function (v) {
         return v.creadaPor === VEND;
       })[0],
-      anulada = viejas.filter(function (v) {
+      voided = oldOnes.filter(function (v) {
         return v.creadaPor !== VEND;
       })[0];
-    assert.ok(anonimizada && anulada, "old paid sales outside the window");
+    assert.ok(anonymized && voided, "old paid sales outside the window");
     // what routero_private.borrado_procesar does to a deleted account's sales (datos - vendedor...): the sale row changes, its lines and payments do not
-    await consulta(
+    await query(
       "update public.ventas set datos = datos - array['vendedor','creadaPor','correoVendedor'] where empresa_id='" +
-        EMP +
+        COMPANY +
         "' and id='" +
-        anonimizada.id +
+        anonymized.id +
         "'"
     );
-    FULL.D.anularVenta(anulada.id, "Old sale returned");
+    FULL.D.anularVenta(voided.id, "Old sale returned");
     await A.asentar(FULL);
     await FULL.S.sincronizar();
     assert.equal(A.ops(FULL).length, 0);
     await COMP.S.sincronizar();
-    var a = resumen(FULL, corte),
-      b = resumen(COMP, corte);
+    var a = summary(FULL, cut),
+      b = summary(COMP, cut);
     A.eq(b.saldos, a.saldos, "customer balances");
     A.eq(b.abiertas, a.abiertas, "open sales");
     A.eq(b.existencias, a.existencias, "stock");
-    [anonimizada.id, anulada.id].forEach(function (id) {
+    [anonymized.id, voided.id].forEach(function (id) {
       var x = COMP.D.venta(id),
         y = FULL.D.venta(id);
       assert.ok(x, "the changed old sale is on the compact device");
@@ -585,7 +584,7 @@ prueba(
 prueba(
   "Older history on demand: afterwards the compact device has exactly what the full one has; stock unchanged; the notice goes away",
   async function () {
-    var antes = resumen(COMP, "0"),
+    var before = summary(COMP, "0"),
       n = 0;
     assert.notEqual(COMP.S.avisoHistorial(), "");
     assert.equal(COMP.S.avisoHistorial("2999-01-01"), "", "no notice for a period inside the window");
@@ -616,14 +615,14 @@ prueba(
         return m.tipo === "saldo";
       })
     );
-    var a = resumen(FULL, "0"),
-      b = resumen(COMP, "0");
+    var a = summary(FULL, "0"),
+      b = summary(COMP, "0");
     A.eq(b, a, "everything the same, including every sale and payment");
-    A.eq(b.existencias, antes.existencias, "stock unchanged by the history");
+    A.eq(b.existencias, before.existencias, "stock unchanged by the history");
     assert.equal(COMP.S.historial(), null);
     assert.equal(COMP.S.avisoHistorial(), "");
     await COMP.S.sincronizar();
-    A.eq(resumen(COMP, "0"), a, "a later sync changes nothing");
+    A.eq(summary(COMP, "0"), a, "a later sync changes nothing");
   }
 );
 
@@ -633,21 +632,21 @@ prueba(
     var D3 = dispositivo(USR, "dueno", { paginaCompacta: 300 });
     D3.srv.cortarTras = 2; // the network drops after two pages
     await assert.rejects(A.arrancar(D3), undefined, "opening the company fails while the first read is incomplete");
-    var st = D3.D.cola().compacto[EMP + "|" + USR];
+    var st = D3.D.cola().compacto[COMPANY + "|" + USR];
     assert.ok(st && !st.terminado && st.siguiente, "stopped in the middle: " + JSON.stringify(st));
-    var hechas = D3.srv.llamadas.length;
+    var done = D3.srv.llamadas.length;
     D3.srv.desconectado = false;
     D3.srv.cortarTras = null;
     await D3.S.sincronizar();
-    var siguiente = D3.srv.llamadas.slice(hechas).filter(function (l) {
+    var next = D3.srv.llamadas.slice(done).filter(function (l) {
       return l.nombre === "routero_sync_compacto";
     })[0];
-    assert.equal(siguiente.args.p_tope, st.tope);
-    assert.equal(siguiente.args.p_corte, st.corte);
-    assert.ok(siguiente.args.p_entidad, "continues from its page");
-    assert.ok(D3.D.cola().compacto[EMP + "|" + USR].terminado);
-    var corte = await inicioCorte(st.corte);
-    A.eq(resumen(D3, corte), resumen(FULL, corte));
+    assert.equal(next.args.p_tope, st.tope);
+    assert.equal(next.args.p_corte, st.corte);
+    assert.ok(next.args.p_entidad, "continues from its page");
+    assert.ok(D3.D.cola().compacto[COMPANY + "|" + USR].terminado);
+    var cut = await inicioCorte(st.corte);
+    A.eq(summary(D3, cut), summary(FULL, cut));
   }
 );
 
@@ -661,14 +660,14 @@ prueba(
       undefined,
       "opening fails while the first read is incomplete (the app keeps the login screen)"
     );
-    var st = D5.D.cola().compacto[EMP + "|" + USR];
+    var st = D5.D.cola().compacto[COMPANY + "|" + USR];
     assert.ok(st && !st.terminado, "first sync not finished");
     var vid = "d0000000-0000-4000-8000-000000000007",
       cli = "c0000000-0000-4000-8000-000000000005";
     assert.ok(D5.D.variante(vid) && D5.D.cliente(cli), "catalog and customer already on the device");
-    var antes = D5.D.variante(vid).variante.existencias;
+    var before = D5.D.variante(vid).variante.existencias;
     var r = A.ventaDe(D5, 4, { varianteId: vid, clienteId: cli, entrega: { fecha: D5.LP.util.hoy(), camionId: "" } });
-    assert.equal(D5.D.variante(vid).variante.existencias, antes - 4, "the local sale takes the stock right away");
+    assert.equal(D5.D.variante(vid).variante.existencias, before - 4, "the local sale takes the stock right away");
     assert.ok(A.ops(D5).length > 0, "the sale waits in the outbox");
     D5.srv.desconectado = false;
     D5.srv.cortarTras = null;
@@ -685,8 +684,8 @@ prueba(
         })
       )
     );
-    assert.ok(D5.D.cola().compacto[EMP + "|" + USR].terminado, "the first sync finished from its saved page");
-    A.eq(resumen(D5, "0").existencias, await existenciasServidor(), "stock = server (the local sale counted once)");
+    assert.ok(D5.D.cola().compacto[COMPANY + "|" + USR].terminado, "the first sync finished from its saved page");
+    A.eq(summary(D5, "0").existencias, await existenciasServidor(), "stock = server (the local sale counted once)");
     var v = D5.D.venta(r.venta.id);
     assert.ok(v && !v.ticketProvisional && v.ticket > VENTAS, "the server numbered it: " + (v && v.ticket));
     await FULL.S.sincronizar();
@@ -697,16 +696,16 @@ prueba(
 prueba(
   "Price with no list price (20261126000200): the compact snapshot, the history and the incremental feed carry origen_precio 'sin_lista' and precio_sin_lista exactly like the full read",
   async function () {
-    var rpc = function (usuario, nombre, args) {
-      return servidor(usuario).cliente().rpc(nombre, args).abortSignal();
+    var rpc = function (user, name, args) {
+      return server(user).cliente().rpc(name, args).abortSignal();
     };
     var sv = "d0000000-0000-4000-8000-000000000030";
-    await consulta("update public.variantes set precio_centavos = null where id = '" + sv + "'");
-    var venta = async function () {
+    await query("update public.variantes set precio_centavos = null where id = '" + sv + "'");
+    var sale = async function () {
       // through the real server: dispatch has no venta:cambiar_precio
       var id = A.randomUUID(),
         x = await rpc(DESP, "routero_venta_confirmar", {
-          p_empresa: EMP,
+          p_empresa: COMPANY,
           p_op: A.randomUUID(),
           p_venta: {
             id: id,
@@ -717,33 +716,33 @@ prueba(
       assert.equal(x.data && x.data.precios_lineas[0].origen, "sin_lista", JSON.stringify(x));
       return id;
     };
-    var antes = await venta(); // in the compact snapshot of a new device
+    var before = await sale(); // in the compact snapshot of a new device
     var c = await A.arrancar(dispositivo(USR, "dueno")),
-      corte = c.D.cola().compacto[EMP + "|" + USR].corte;
-    var despues = await venta(); // through the incremental feed
+      cut = c.D.cola().compacto[COMPANY + "|" + USR].corte;
+    var after = await sale(); // through the incremental feed
     // an OLD paid sale written the same way, changed after c's snapshot: completed through mode 'ventas'
-    var vieja = FULL.D.ventas().filter(function (v) {
-      return String(v.fecha) < corte && v.estado !== "anulada" && FULL.D.saldoVenta(v) === 0 && !c.D.venta(v.id);
+    var old = FULL.D.ventas().filter(function (v) {
+      return String(v.fecha) < cut && v.estado !== "anulada" && FULL.D.saldoVenta(v) === 0 && !c.D.venta(v.id);
     })[5];
-    await consulta(
+    await query(
       'update public.lineas_venta set datos = datos || \'{"origen_precio":"sin_lista"}\', precio_lista_centavos = null where venta_id = \'' +
-        vieja.id +
+        old.id +
         "';" +
         "update public.ventas set datos = datos || '{\"precio_sin_lista\":true}' where id = '" +
-        vieja.id +
+        old.id +
         "'"
     );
-    var otra = FULL.D.ventas().filter(function (v) {
-      return String(v.fecha) < corte && v.estado !== "anulada" && v.id !== vieja.id && !c.D.venta(v.id);
+    var other = FULL.D.ventas().filter(function (v) {
+      return String(v.fecha) < cut && v.estado !== "anulada" && v.id !== old.id && !c.D.venta(v.id);
     })[9];
-    await consulta(
+    await query(
       'update public.lineas_venta set datos = datos || \'{"origen_precio":"sin_lista"}\', precio_lista_centavos = null where venta_id = \'' +
-        otra.id +
+        other.id +
         "'"
     );
     await c.S.sincronizar();
     var f = await A.arrancar(dispositivo(USR, "dueno", { sinCompacto: true }));
-    var vista = function (m, id) {
+    var view = function (m, id) {
       var v = m.D.venta(id);
       return (
         v && {
@@ -756,25 +755,25 @@ prueba(
         }
       );
     };
-    [antes, despues].forEach(function (id) {
-      assert.equal(vista(f, id).sinLista, true);
-      A.eq(vista(f, id).lineas, [["sin_lista", 777, null, false]]);
+    [before, after].forEach(function (id) {
+      assert.equal(view(f, id).sinLista, true);
+      A.eq(view(f, id).lineas, [["sin_lista", 777, null, false]]);
     });
-    A.eq(vista(c, antes), vista(f, antes), "sale in the compact snapshot = full read");
-    A.eq(vista(c, despues), vista(f, despues), "sale from the incremental feed after the hand-over = full read");
-    assert.equal(vista(f, vieja.id).sinLista, true);
+    A.eq(view(c, before), view(f, before), "sale in the compact snapshot = full read");
+    A.eq(view(c, after), view(f, after), "sale from the incremental feed after the hand-over = full read");
+    assert.equal(view(f, old.id).sinLista, true);
     A.eq(
-      vista(c, vieja.id),
-      vista(f, vieja.id),
+      view(c, old.id),
+      view(f, old.id),
       "old sale changed after the snapshot (completed through mode 'ventas') = full read"
     );
-    assert.ok(!c.D.venta(otra.id), "an old sale whose lines changed but not the sale row stays in the history");
+    assert.ok(!c.D.venta(other.id), "an old sale whose lines changed but not the sale row stays in the history");
     assert.equal(await c.S.cargarHistorial(), true);
-    A.eq(vista(c, otra.id), vista(f, otra.id), "old sale loaded with the history = full read");
+    A.eq(view(c, other.id), view(f, other.id), "old sale loaded with the history = full read");
     // stock is compared with the server: the full read gets a variant's stock wrong when the variant row changed after its movements
     // (rows arrive by revision, the movements before the variant exists on the device); a known limitation of the old path, reported
-    var rc = resumen(c, "0"),
-      rf = resumen(f, "0"),
+    var rc = summary(c, "0"),
+      rf = summary(f, "0"),
       srvStock = await existenciasServidor();
     A.eq(rc.existencias, srvStock, "stock = server");
     delete rc.existencias;
@@ -786,8 +785,8 @@ prueba(
 prueba("Driver: the compact first sync has the same pending stops as the full one, and no stock", async function () {
   var a = await A.arrancar(dispositivo(CHOF, "chofer", { sinCompacto: true })),
     b = await A.arrancar(dispositivo(CHOF, "chofer"));
-  var ra = resumen(a, "0"),
-    rb = resumen(b, "0");
+  var ra = summary(a, "0"),
+    rb = summary(b, "0");
   assert.ok(ra.pendientes.length > 0);
   A.eq(rb.pendientes, ra.pendientes);
   assert.equal(b.D.movimientos().length, 0);
@@ -815,7 +814,7 @@ prueba(
       var a = await A.arrancar(dispositivo(p[0], p[1], { sinCompacto: true })),
         b = await A.arrancar(dispositivo(p[0], p[1]));
       assert.ok(
-        b.D.cola().compacto[EMP + "|" + p[0]] && b.D.cola().compacto[EMP + "|" + p[0]].terminado,
+        b.D.cola().compacto[COMPANY + "|" + p[0]] && b.D.cola().compacto[COMPANY + "|" + p[0]].terminado,
         p[1] + ": used the compact sync"
       );
       if (b.S.historial()) assert.equal(await b.S.cargarHistorial(), true);
@@ -825,8 +824,8 @@ prueba(
       A.eq(ids(b.D.clientes()), ids(a.D.clientes()), p[1] + ": same customers");
       A.eq(Object.keys(b.D.cola().paradas).sort(), Object.keys(a.D.cola().paradas).sort(), p[1] + ": same stops");
       A.eq(Object.keys(b.D.cola().rutas).sort(), Object.keys(a.D.cola().rutas).sort(), p[1] + ": same routes");
-      var ra = resumen(a, "0"),
-        rb = resumen(b, "0");
+      var ra = summary(a, "0"),
+        rb = summary(b, "0");
       delete ra.existencias;
       delete rb.existencias; // stock: see the 'sin_lista' test
       A.eq(rb, ra, p[1] + ": same balances, sales, payments and deliveries");
@@ -849,23 +848,23 @@ prueba(
 
 (async function () {
   var ok = 0,
-    mal = 0;
+    bad = 0;
   try {
-    await preparar();
+    await prepare();
   } catch (e) {
     console.log("✗ No se pudo preparar la base de pruebas\n   → " + e.message);
-    await limpiar();
+    await clear();
     process.exit(1);
   }
-  for (var i = 0; i < cola.length; i++) {
+  for (var i = 0; i < queue.length; i++) {
     try {
-      await cola[i][1]();
-      console.log("✓ " + cola[i][0]);
+      await queue[i][1]();
+      console.log("✓ " + queue[i][0]);
       ok++;
     } catch (e) {
       console.log(
         "✗ " +
-          cola[i][0] +
+          queue[i][0] +
           "\n   → " +
           (e && e.stack
             ? [e.message.split("\n").slice(0, 6).join(" ")]
@@ -880,10 +879,10 @@ prueba(
                 .join("\n   ")
             : e)
       );
-      mal++;
+      bad++;
     }
   }
-  await limpiar();
-  console.log(ok + " ✓   " + mal + " ✗");
-  process.exit(mal ? 1 : 0);
+  await clear();
+  console.log(ok + " ✓   " + bad + " ✗");
+  process.exit(bad ? 1 : 0);
 })();

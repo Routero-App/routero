@@ -1,12 +1,12 @@
 /* Configuración de Capacitor. Todo lo que cambia entre apps (identificador y nombre) vive en identidad.json.
    Capacitor 8 acepta capacitor.config.js (CommonJS). Doc: https://capacitorjs.com/docs/config */
 "use strict";
-const identidad = require("./identidad.json");
+const identity = require("./identidad.json");
 
 /** @type {import('@capacitor/cli').CapacitorConfig} */
 module.exports = {
-  appId: identidad.appId,
-  appName: identidad.appName,
+  appId: identity.appId,
+  appName: identity.appName,
   // www/ lo arma scripts/preparar-web.js a partir de dist/sitio (node build.js). No se edita a mano ni se sube al repositorio.
   webDir: "www",
   // Sin server.url (solo para desarrollo con recarga en vivo; no es para producción): la app lleva sus archivos dentro.

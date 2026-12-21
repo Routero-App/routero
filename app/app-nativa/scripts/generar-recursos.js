@@ -14,51 +14,51 @@ const sharp = require("sharp");
 const APP = path.join(__dirname, "..");
 const SVG = path.join(APP, "..", "public", "iconos", "routero.svg");
 const OUT = path.join(APP, "assets");
-const fuente = fs.readFileSync(SVG, "utf8");
-const FONDO_CLARO = "#F7FCF9",
-  FONDO_OSCURO = "#12263F"; // claro: tono medio del degradado del logo · oscuro: theme_color del manifest
+const font = fs.readFileSync(SVG, "utf8");
+const LIGHT_BACKGROUND = "#F7FCF9",
+  DARK_BACKGROUND = "#12263F"; // claro: tono medio del degradado del logo · oscuro: theme_color del manifest
 
-const cuadrado = (s) => s.replace('rx="140"', 'rx="0"');
+const square = (s) => s.replace('rx="140"', 'rx="0"');
 // Solo el dibujo (sin el fondo), reducido hacia el centro para que quepa en la zona segura del ícono adaptable de Android (66 %)
-function soloArte(s, escala) {
-  const sinFondo = s.replace(/<rect id="r-bg"[^>]*\/>/, "");
-  return sinFondo
+function soloArte(s, scale) {
+  const withoutBackground = s.replace(/<rect id="r-bg"[^>]*\/>/, "");
+  return withoutBackground
     .replace(
       '<g id="r-arte" transform="translate(-10,0)">',
       '<g transform="translate(360 360) scale(' +
-        escala +
+        scale +
         ') translate(-360 -360)"><g id="r-arte" transform="translate(-10,0)">'
     )
     .replace("<!--/ARTE-->", "</g><!--/ARTE-->");
 }
-const soloFondo = (s) =>
+const backgroundOnly = (s) =>
   s
     .replace(/<rect id="r-bg"[^>]*\/>/, '<rect width="720" height="720" fill="url(#r-fondo)"/>')
     .replace(/<!--ARTE-->[\s\S]*<!--\/ARTE-->/, "");
 
-async function svgAPng(svg, lado, salida, opciones) {
-  let img = sharp(Buffer.from(svg), { density: 384 }).resize(lado, lado);
-  if (opciones && opciones.sinTransparencia) img = img.flatten({ background: FONDO_CLARO });
-  await img.png().toFile(path.join(OUT, salida));
+async function svgAPng(svg, side, output, options) {
+  let img = sharp(Buffer.from(svg), { density: 384 }).resize(side, side);
+  if (options && options.sinTransparencia) img = img.flatten({ background: LIGHT_BACKGROUND });
+  await img.png().toFile(path.join(OUT, output));
 }
-async function splash(logoSvg, fondo, salida) {
+async function splash(logoSvg, background, output) {
   const L = 2732,
     logo = await sharp(Buffer.from(logoSvg), { density: 384 }).resize(820, 820).png().toBuffer();
-  await sharp({ create: { width: L, height: L, channels: 4, background: fondo } })
+  await sharp({ create: { width: L, height: L, channels: 4, background: background } })
     .composite([{ input: logo, gravity: "centre" }])
     .png()
-    .toFile(path.join(OUT, salida));
+    .toFile(path.join(OUT, output));
 }
 
 (async function () {
-  if (!/<!--ARTE-->/.test(fuente) || !/id="r-bg"/.test(fuente))
+  if (!/<!--ARTE-->/.test(font) || !/id="r-bg"/.test(font))
     throw new Error("public/iconos/routero.svg ya no tiene las marcas ARTE / r-bg que usa este script");
   fs.mkdirSync(OUT, { recursive: true });
-  await svgAPng(cuadrado(fuente), 1024, "icon-only.png", { sinTransparencia: true }); // iOS: cuadrado, sin transparencia
-  await svgAPng(soloArte(cuadrado(fuente), 0.66), 1024, "icon-foreground.png"); // Android adaptable: primer plano
-  await svgAPng(soloFondo(fuente), 1024, "icon-background.png", { sinTransparencia: true }); // Android adaptable: fondo
-  await splash(fuente, FONDO_CLARO, "splash.png");
-  await splash(fuente, FONDO_OSCURO, "splash-dark.png");
+  await svgAPng(square(font), 1024, "icon-only.png", { sinTransparencia: true }); // iOS: cuadrado, sin transparencia
+  await svgAPng(soloArte(square(font), 0.66), 1024, "icon-foreground.png"); // Android adaptable: primer plano
+  await svgAPng(backgroundOnly(font), 1024, "icon-background.png", { sinTransparencia: true }); // Android adaptable: fondo
+  await splash(font, LIGHT_BACKGROUND, "splash.png");
+  await splash(font, DARK_BACKGROUND, "splash-dark.png");
   console.log("✓ assets/ listo: icon-only, icon-foreground, icon-background, splash, splash-dark");
   if (process.argv.includes("--nativo")) {
     const bin = path.join(APP, "node_modules", ".bin", "capacitor-assets");
@@ -69,13 +69,13 @@ async function splash(logoSvg, fondo, salida) {
         "--android",
         "--ios",
         "--iconBackgroundColor",
-        FONDO_CLARO,
+        LIGHT_BACKGROUND,
         "--iconBackgroundColorDark",
-        FONDO_OSCURO,
+        DARK_BACKGROUND,
         "--splashBackgroundColor",
-        FONDO_CLARO,
+        LIGHT_BACKGROUND,
         "--splashBackgroundColorDark",
-        FONDO_OSCURO,
+        DARK_BACKGROUND,
       ],
       { cwd: APP, stdio: "inherit" }
     );

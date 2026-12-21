@@ -1,7 +1,7 @@
 (function(){
  "use strict";
- var cfg=window.ROUTERO,estado=document.getElementById("resultado"),boton=document.getElementById("solicitar");
- if(!cfg||!window.supabase){estado.textContent="No se pudo cargar Routero. Recargue la página.";boton.disabled=true;return;}
+ var cfg=window.ROUTERO,state=document.getElementById("resultado"),button=document.getElementById("solicitar");
+ if(!cfg||!window.supabase){state.textContent="No se pudo cargar Routero. Recargue la página.";button.disabled=true;return;}
  // Sesión solo en esta pestaña (sessionStorage), como en la app: nada queda en el disco del equipo.
  var sb=supabase.createClient(cfg.url,cfg.publishableKey,{auth:{storageKey:"routero-auth",storage:window.sessionStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
  sb.rpc("routero_politica_borrado").then(function(r){
@@ -10,9 +10,9 @@
      "La política de conservación aún no está configurada. La solicitud no se ejecutará hasta que soporte la complete.";
  }).catch(function(){document.getElementById("politica").textContent="No se pudo consultar la política. Revise su conexión.";});
  document.getElementById("borrado-form").onsubmit=async function(ev){
-  ev.preventDefault();if(boton.disabled)return;
-  if(document.getElementById("confirmacion").value!=="ELIMINAR MI CUENTA"){estado.textContent="Escriba la confirmación exacta.";return;}
-  boton.disabled=true;
+  ev.preventDefault();if(button.disabled)return;
+  if(document.getElementById("confirmacion").value!=="ELIMINAR MI CUENTA"){state.textContent="Escriba la confirmación exacta.";return;}
+  button.disabled=true;
   try{
    var r=await sb.auth.signInWithPassword({email:document.getElementById("correo").value.trim(),password:document.getElementById("clave").value});
    document.getElementById("clave").value="";
@@ -23,7 +23,7 @@
    if(!resp.data||!resp.data.id)throw new Error("Respuesta incompleta. Vuelva a comprobar la solicitud.");
    await sb.auth.stopAutoRefresh();await sb.auth.signOut({scope:"local"});
    try{sessionStorage.clear();}catch(e){}
-   estado.textContent="Solicitud aceptada. El servidor terminará el borrado; la sesión de esta pestaña ya se cerró.";
-  }catch(e){estado.textContent=e.message;boton.disabled=false;}
+   state.textContent="Solicitud aceptada. El servidor terminará el borrado; la sesión de esta pestaña ya se cerró.";
+  }catch(e){state.textContent=e.message;button.disabled=false;}
  };
 })();

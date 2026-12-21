@@ -18,13 +18,13 @@ import { INIT as SEMILLA_REAL, rutasFotos } from "./semilla_la_popular.mts"; // 
 
 declare const LP: any; // page global of the app
 
-const RAIZ = L.RAIZ;
+const ROOT = L.RAIZ;
 const CAP = L.CAP;
 
-async function correr(nombre: string, url: string, nav: Browser): Promise<void> {
+async function run(name: string, url: string, nav: Browser): Promise<void> {
   let n = 0;
-  const errores: string[] = [];
-  const paso = (t: string): void => {
+  const errors: string[] = [];
+  const step = (t: string): void => {
     n++;
     console.log("  " + String(n).padStart(2) + ". " + t);
   };
@@ -37,10 +37,10 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   await rutasFotos(ctx);
   const pg = await ctx.newPage();
   pg.on("console", (m) => {
-    if (m.type() === "error" || m.type() === "warning") errores.push(m.text());
+    if (m.type() === "error" || m.type() === "warning") errors.push(m.text());
   });
-  pg.on("pageerror", (e) => errores.push(e.message));
-  const ir = (h: string): Promise<void> =>
+  pg.on("pageerror", (e) => errors.push(e.message));
+  const go = (h: string): Promise<void> =>
     pg.evaluate((h) => {
       location.hash = h;
     }, h);
@@ -82,13 +82,13 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
       );
     });
   });
-  await ir("#/entregas/chofer");
+  await go("#/entregas/chofer");
   await pg.waitForSelector("[data-ruta-vista]");
   assert.equal(await pg.locator("[data-base-ruta]").count(), 0);
-  paso("Sin bases la ruta del chofer no muestra tarjetas extra");
+  step("Sin bases la ruta del chofer no muestra tarjetas extra");
 
   // 1) create bases
-  await ir("#/config/bases");
+  await go("#/config/bases");
   await pg.waitForSelector("#sec-bases [data-bs-agregar]");
   assert.ok((await pg.locator("#sec-bases h3").innerText()).includes("Bases"));
   await pg.click("[data-bs-agregar]");
@@ -133,17 +133,17 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     ["Main Warehouse", "salida+estacionamiento", true, false, null],
     ["Night Lot", "estacionamiento", false, true, 39.925946],
   ]);
-  paso("Configuración → Bases: valida, guarda dos bases y deja una predeterminada por tipo");
-  await pg.screenshot({ path: path.join(CAP, `${nombre}-bases-config.png`) });
-  await ir("#/inicio");
-  await ir("#/config/bases");
+  step("Configuración → Bases: valida, guarda dos bases y deja una predeterminada por tipo");
+  await pg.screenshot({ path: path.join(CAP, `${name}-bases-config.png`) });
+  await go("#/inicio");
+  await go("#/config/bases");
   await pg.waitForSelector("#bs-n1");
   assert.ok(
     (await pg.inputValue("#bs-n1")) === "Night Lot" &&
       (await pg.isChecked("#bs-de1")) &&
       (await pg.inputValue("#bs-la1")) === "39.925946"
   );
-  paso("Sobreviven a recargar la página");
+  step("Sobreviven a recargar la página");
 
   // 2) trucks
   await pg.evaluate(() => {
@@ -153,7 +153,7 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
       LP.datos.guardarConfig(c);
     }
   });
-  await ir("#/config/camiones");
+  await go("#/config/camiones");
   await pg.waitForSelector('[data-bsal="0"]');
   assert.ok(
     (await pg.locator('[data-bsal="0"] option').first().innerText()).includes("Company default: Main Warehouse")
@@ -175,37 +175,37 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     cam0[0] === "" && cam0[1] === (await pg.evaluate(() => LP.datos.config().bases[0].id)),
     JSON.stringify(cam0)
   );
-  paso("Camiones: eligen su base de salida y de estacionamiento (vacío = la predeterminada de la empresa)");
+  step("Camiones: eligen su base de salida y de estacionamiento (vacío = la predeterminada de la empresa)");
 
   // 3) driver's route
-  for (const modo of ["lista", "zona"]) {
-    await ir("#/config/personalizar");
+  for (const mode of ["lista", "zona"]) {
+    await go("#/config/personalizar");
     await pg.waitForSelector("#pz-guardar");
     await pg.click('[data-pz-tab="vistas"]');
-    await pg.selectOption("#pz-ruta-modo", modo);
+    await pg.selectOption("#pz-ruta-modo", mode);
     await pg.click("#pz-guardar");
     await pg.waitForTimeout(300);
-    await ir("#/entregas/chofer");
-    await pg.waitForSelector(`[data-ruta-vista="${modo}"]`);
+    await go("#/entregas/chofer");
+    await pg.waitForSelector(`[data-ruta-vista="${mode}"]`);
     const tj = pg.locator("[data-base-ruta]");
     assert.equal(await tj.count(), 2, String(await tj.count()));
-    const sal = pg.locator('[data-base-ruta="salida"]');
+    const out = pg.locator('[data-base-ruta="salida"]');
     const par = pg.locator('[data-base-ruta="estacionamiento"]');
-    const salTxt = await sal.innerText();
+    const outTxt = await out.innerText();
     assert.ok(
-      salTxt.includes("Depart from: Main Warehouse") &&
-        salTxt.includes("100 Main St, Camden NJ") &&
-        salTxt.includes("Gate code 1234")
+      outTxt.includes("Depart from: Main Warehouse") &&
+        outTxt.includes("100 Main St, Camden NJ") &&
+        outTxt.includes("Gate code 1234")
     );
     assert.ok((await par.innerText()).includes("Park at: Main Warehouse"), await par.innerText());
-    const hs = (await sal.locator("a").getAttribute("href"))!;
+    const hs = (await out.locator("a").getAttribute("href"))!;
     assert.ok(
       hs.startsWith("https://www.google.com/maps/search/?api=1&query=100%20Main") &&
-        (await sal.locator("a").getAttribute("target")) === "_blank",
+        (await out.locator("a").getAttribute("target")) === "_blank",
       hs
     );
-    assert.ok((await sal.locator("a").innerText()).includes("Open in Maps"));
-    const orden: string[] = await pg.evaluate(() => {
+    assert.ok((await out.locator("a").innerText()).includes("Open in Maps"));
+    const order: string[] = await pg.evaluate(() => {
       var r = document.querySelector("[data-ruta-vista]")!;
       var k = [...r.children].map(function (e) {
         return e.hasAttribute("data-base-ruta")
@@ -219,13 +219,13 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
       return k;
     });
     assert.ok(
-      orden[0] === "salida" && orden.at(-1) === "estacionamiento" && orden.filter((x) => x === "parada").length === 2,
-      JSON.stringify(orden)
+      order[0] === "salida" && order.at(-1) === "estacionamiento" && order.filter((x) => x === "parada").length === 2,
+      JSON.stringify(order)
     );
-    paso(
-      `Modo chofer (${modo}): 'Depart from' arriba y 'Park at' abajo con dirección, notas y enlace a Maps ${JSON.stringify(orden).replaceAll('"', "'").replaceAll(",", ", ")}`
+    step(
+      `Modo chofer (${mode}): 'Depart from' arriba y 'Park at' abajo con dirección, notas y enlace a Maps ${JSON.stringify(order).replaceAll('"', "'").replaceAll(",", ", ")}`
     );
-    await pg.screenshot({ path: path.join(CAP, `${nombre}-bases-ruta-${modo}.png`) });
+    await pg.screenshot({ path: path.join(CAP, `${name}-bases-ruta-${mode}.png`) });
   }
   // parking chosen with coordinates: the link uses that point
   await pg.evaluate(() => {
@@ -233,8 +233,8 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
     c.camiones[0].baseEstacionamientoId = c.bases[1].id;
     LP.datos.guardarConfig(c);
   });
-  await ir("#/entregas");
-  await ir("#/entregas/chofer");
+  await go("#/entregas");
+  await go("#/entregas/chofer");
   await pg.waitForSelector('[data-base-ruta="estacionamiento"]');
   let par = pg.locator('[data-base-ruta="estacionamiento"]');
   assert.ok(
@@ -242,12 +242,12 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
       (await par.locator("a").getAttribute("href"))!.includes("query=39.925946%2C-75.11962"),
     (await par.locator("a").getAttribute("href")) ?? ""
   );
-  paso("Con coordenadas escritas por la empresa el enlace abre ese punto");
+  step("Con coordenadas escritas por la empresa el enlace abre ese punto");
 
   // Delivery evidence: real canvas capture, offline save and reload.
-  const parada = pg.locator(".parada[data-v]").first();
-  const entregaId = (await parada.getAttribute("data-v"))!;
-  const firmaVenta =
+  const stop = pg.locator(".parada[data-v]").first();
+  const deliveryId = (await stop.getAttribute("data-v"))!;
+  const saleSignature =
     "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLttAAAAABJRU5ErkJggg==";
   await pg.evaluate(
     (x) => {
@@ -255,46 +255,46 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
       v.firma = x.firma;
       LP.datos.guardarVenta(v);
     },
-    { id: entregaId, firma: firmaVenta }
+    { id: deliveryId, firma: saleSignature }
   );
   await ctx.setOffline(true);
-  await parada.locator('[data-a="entregado"]').click();
+  await stop.locator('[data-a="entregado"]').click();
   await pg.fill("#me-quien", "Demo Receiver");
   await pg.click("#me-firma");
   await pg.waitForSelector("#fi-lienzo");
-  const caja = await pg.locator("#fi-lienzo").boundingBox();
-  assert.ok(caja && caja.width > 50 && caja.height > 30);
-  await pg.mouse.move(caja.x + 20, caja.y + 20);
+  const box = await pg.locator("#fi-lienzo").boundingBox();
+  assert.ok(box && box.width > 50 && box.height > 30);
+  await pg.mouse.move(box.x + 20, box.y + 20);
   await pg.mouse.down();
-  await pg.mouse.move(caja.x + 80, caja.y + 40, { steps: 8 });
+  await pg.mouse.move(box.x + 80, box.y + 40, { steps: 8 });
   await pg.mouse.up();
   await pg.click("#fi-ok");
   await pg.waitForSelector("#fi-lienzo", { state: "detached" });
   await pg.locator(".modal-capa").last().locator('[data-boton="1"]').click();
   await pg.waitForSelector("#me-quien", { state: "detached" });
-  const evidencia = await pg.evaluate((id) => {
+  const evidence = await pg.evaluate((id) => {
     var v = LP.datos.venta(id);
     return { firma: v.entrega.firma, receptor: v.entrega.recibidoPor, venta: v.firma, estado: v.entrega.estado };
-  }, entregaId);
-  assert.ok(evidencia.firma.startsWith("data:image/png;base64,") && evidencia.receptor === "Demo Receiver");
-  assert.ok(evidencia.venta === firmaVenta && evidencia.estado === "entregado");
-  await ir("#/inicio");
-  await ir("#/entregas/chofer");
+  }, deliveryId);
+  assert.ok(evidence.firma.startsWith("data:image/png;base64,") && evidence.receptor === "Demo Receiver");
+  assert.ok(evidence.venta === saleSignature && evidence.estado === "entregado");
+  await go("#/inicio");
+  await go("#/entregas/chofer");
   await pg.waitForSelector("[data-ruta-vista]");
-  assert.equal(await pg.evaluate((id) => LP.datos.venta(id).entrega.firma, entregaId), evidencia.firma);
-  await pg.locator(`[data-v="${entregaId}"] [data-a="ver-firma"]`).click();
+  assert.equal(await pg.evaluate((id) => LP.datos.venta(id).entrega.firma, deliveryId), evidence.firma);
+  await pg.locator(`[data-v="${deliveryId}"] [data-a="ver-firma"]`).click();
   await pg.waitForSelector(".modal-capa img");
-  assert.equal(await pg.locator(".modal-capa img").getAttribute("src"), evidencia.firma);
+  assert.equal(await pg.locator(".modal-capa img").getAttribute("src"), evidence.firma);
   assert.ok((await pg.locator(".modal-capa").last().innerText()).includes("Demo Receiver"));
   await pg.locator(".modal-capa").last().locator('[data-boton="0"]').click();
   await ctx.setOffline(false);
-  paso("Firma y receptor de entrega sobreviven offline y a recarga; visor disponible sin alterar firma de venta");
+  step("Firma y receptor de entrega sobreviven offline y a recarga; visor disponible sin alterar firma de venta");
 
   // truck without stops
   await pg.selectOption("#en-camion-chofer", { index: 1 });
   await pg.waitForTimeout(200);
   assert.equal(await pg.locator("[data-base-ruta]").count(), 0, "un camión sin paradas no tiene ruta");
-  paso("Un camión sin paradas no muestra tarjetas");
+  step("Un camión sin paradas no muestra tarjetas");
 
   // 4) permissions and GPS
   await pg.evaluate(() => {
@@ -307,25 +307,25 @@ async function correr(nombre: string, url: string, nav: Browser): Promise<void> 
   });
   assert.equal(await pg.evaluate(() => LP.permisos.puede("config:bases")), true);
   assert.equal(await pg.evaluate(() => (window as any).__geo), 0, "nada pidió la ubicación del aparato");
-  paso("Solo config:empresa / camiones:editar ven Bases; nada pidió el GPS del aparato");
-  const malos = errores.filter((e) => !e.includes("favicon"));
-  assert.ok(!malos.length, JSON.stringify(malos));
+  step("Solo config:empresa / camiones:editar ven Bases; nada pidió el GPS del aparato");
+  const bad = errors.filter((e) => !e.includes("favicon"));
+  assert.ok(!bad.length, JSON.stringify(bad));
   await ctx.close();
 }
 
 async function main(): Promise<void> {
-  const cuales = process.argv.slice(2).length ? process.argv.slice(2) : ["index", "dist"];
-  const rutas: Record<string, string> = { index: rutaIndex(), dist: path.join(RAIZ, "dist", "index.html") };
-  let fallas = 0;
+  const which = process.argv.slice(2).length ? process.argv.slice(2) : ["index", "dist"];
+  const routes: Record<string, string> = { index: rutaIndex(), dist: path.join(ROOT, "dist", "index.html") };
+  let failures = 0;
   const nav = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
   try {
-    for (const c of cuales) {
-      console.log(`\n== bases: ${rutas[c]} ==`);
+    for (const c of which) {
+      console.log(`\n== bases: ${routes[c]} ==`);
       try {
-        await correr(c, "file://" + rutas[c], nav);
+        await run(c, "file://" + routes[c], nav);
         console.log("  OK");
       } catch (e) {
-        fallas++;
+        failures++;
         console.log(`  FALLA: ${e instanceof Error ? e.message : e}`);
         if (e instanceof Error) console.log(e.stack);
       }
@@ -333,8 +333,8 @@ async function main(): Promise<void> {
   } finally {
     await nav.close();
   }
-  console.log("\n" + (!fallas ? "TODO EN VERDE" : `${fallas} con fallas`));
-  process.exit(fallas ? 1 : 0);
+  console.log("\n" + (!failures ? "TODO EN VERDE" : `${failures} con fallas`));
+  process.exit(failures ? 1 : 0);
 }
 
 if (import.meta.main) {

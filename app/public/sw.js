@@ -107,13 +107,13 @@ self.addEventListener("install", function (ev) {
       .open(VERSION)
       .then(function (c) {
         return Promise.all(
-          ARCHIVOS.map(function (ruta) {
-            return fetch(ruta, { cache: "reload" })
+          ARCHIVOS.map(function (route) {
+            return fetch(route, { cache: "reload" })
               .then(function (resp) {
                 if (!resp || !resp.ok) return;
                 var ct = (resp.headers && resp.headers.get("content-type")) || "";
-                if (/\.(js|css)$/i.test(ruta) && /text\/html/i.test(ct)) return;
-                return c.put(ruta, resp);
+                if (/\.(js|css)$/i.test(route) && /text\/html/i.test(ct)) return;
+                return c.put(route, resp);
               })
               .catch(function () {});
           })
@@ -129,9 +129,9 @@ self.addEventListener("activate", function (ev) {
   ev.waitUntil(
     caches
       .keys()
-      .then(function (claves) {
+      .then(function (keys) {
         return Promise.all(
-          claves
+          keys
             .filter(function (k) {
               return k !== VERSION; // every other cache goes, including the old photo one
             })
@@ -151,14 +151,14 @@ self.addEventListener("fetch", function (ev) {
   if (ev.request.method !== "GET") return;
   var url = new URL(ev.request.url);
   if (url.origin !== location.origin) return;
-  var ruta = url.pathname.slice(new URL(self.registration.scope).pathname.length);
-  if (!ARCHIVOS.includes(ruta || "./")) return;
-  var esNavegacion = ev.request.mode === "navigate" || ruta === "" || ruta === "index.html";
-  var esActivoCodigo = /\.(js|css)$/i.test(ruta);
-  function desdeCache() {
+  var route = url.pathname.slice(new URL(self.registration.scope).pathname.length);
+  if (!ARCHIVOS.includes(route || "./")) return;
+  var isNavigation = ev.request.mode === "navigate" || route === "" || route === "index.html";
+  var isCodeAsset = /\.(js|css)$/i.test(route);
+  function fromCache() {
     return caches.match(ev.request, { ignoreSearch: true }).then(function (r) {
       if (r) return r;
-      if (esNavegacion)
+      if (isNavigation)
         return caches.match("./").then(function (d) {
           return d || caches.match("index.html");
         });
@@ -169,20 +169,20 @@ self.addEventListener("fetch", function (ev) {
     fetch(ev.request, { cache: "no-cache" })
       .then(function (resp) {
         var ct = (resp && resp.headers && resp.headers.get("content-type")) || "";
-        var valida = !!(resp && resp.ok && (!esActivoCodigo || !/text\/html/i.test(ct)));
-        if (valida) {
-          var copia = resp.clone();
+        var valid = !!(resp && resp.ok && (!isCodeAsset || !/text\/html/i.test(ct)));
+        if (valid) {
+          var copy = resp.clone();
           caches.open(VERSION).then(function (c) {
-            c.put(ev.request, copia);
+            c.put(ev.request, copy);
           });
           return resp;
         }
-        return desdeCache().then(function (r) {
+        return fromCache().then(function (r) {
           return r || resp;
         });
       })
       .catch(function () {
-        return desdeCache().then(function (r) {
+        return fromCache().then(function (r) {
           return r || new Response("", { status: 503, statusText: "Offline" });
         });
       })

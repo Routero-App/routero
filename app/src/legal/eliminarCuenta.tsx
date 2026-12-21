@@ -1,7 +1,7 @@
 /* Account deletion page (published as legal/eliminar-cuenta.html). Rendered from TSX by herramientas/generar-legales.js. */
 import { renderToStaticMarkup } from "react-dom/server";
 
-const ESTILO_BORRADO =
+const DELETION_STYLE =
   ".ec-env{max-width:740px;margin:32px auto;padding:0 20px 48px}" +
   ".ec-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}" +
   ".ec-marca{font-weight:800;font-size:1.15rem;letter-spacing:-0.02em;color:var(--barra);text-decoration:none}" +
@@ -16,7 +16,7 @@ const ESTILO_BORRADO =
   ".ec-pie{margin-top:24px;padding-top:16px;border-top:1px solid var(--borde);font-size:0.9rem;color:var(--texto-3)}" +
   "@media(max-width:600px){.ec-env{margin:16px auto;padding:0 12px 32px}.ec-tarjeta{padding:20px}}";
 
-const SCRIPTS_BORRADO = ["../js/vendor/supabase.js", "../js/routero-config.js", "eliminar-cuenta.js"];
+const DELETION_SCRIPTS = ["../js/vendor/supabase.js", "../js/routero-config.js", "eliminar-cuenta.js"];
 
 function PaginaEliminarCuenta() {
   return (
@@ -27,7 +27,7 @@ function PaginaEliminarCuenta() {
         <meta name="referrer" content="no-referrer" />
         <title>Eliminar mi cuenta · Routero</title>
         <link rel="stylesheet" href="../css/app.css" />
-        <style dangerouslySetInnerHTML={{ __html: ESTILO_BORRADO }} />
+        <style dangerouslySetInnerHTML={{ __html: DELETION_STYLE }} />
       </head>
       <body>
         <div className="ec-env">
@@ -84,7 +84,7 @@ function PaginaEliminarCuenta() {
             </p>
           </main>
         </div>
-        {SCRIPTS_BORRADO.map((src) => (
+        {DELETION_SCRIPTS.map((src) => (
           <script key={src} src={src}></script>
         ))}
       </body>

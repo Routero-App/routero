@@ -9,12 +9,12 @@
 var fs = require("fs"),
   path = require("path"),
   vm = require("vm");
-var RAIZ = path.join(__dirname, "..");
+var ROOT = path.join(__dirname, "..");
 var ok = 0,
-  mal = 0,
-  cola = [];
+  bad = 0,
+  queue = [];
 function prueba(n, f) {
-  cola.push([n, f]);
+  queue.push([n, f]);
 }
 function igual(a, b, m) {
   if (JSON.stringify(a) !== JSON.stringify(b))
@@ -24,7 +24,7 @@ function cierto(c, m) {
   if (!c) throw new Error(m || "condición falsa");
 }
 
-function contexto(op) {
+function context(op) {
   op = op || {};
   var ctx = {
     console: console,
@@ -41,14 +41,14 @@ function contexto(op) {
   ctx.LP_SIN_ASISTENTE = true;
   vm.createContext(ctx);
   require("./ayuda_i18n").preparar(ctx);
-  var archivos = ["public/js/02-util.js", "pruebas/datos-prueba/00-datos-semilla.js"];
-  if (op.semilla) archivos.splice(1, 1);
-  archivos.forEach(function (f) {
-    vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f });
+  var files = ["public/js/02-util.js", "pruebas/datos-prueba/00-datos-semilla.js"];
+  if (op.semilla) files.splice(1, 1);
+  files.forEach(function (f) {
+    vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx, { filename: f });
   });
   if (op.semilla) op.semilla(ctx);
   ["public/js/01-almacen.js", "public/js/07-fotos.js"].forEach(function (f) {
-    vm.runInContext(fs.readFileSync(path.join(RAIZ, f), "utf8"), ctx, { filename: f });
+    vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx, { filename: f });
   });
   return ctx.LP;
 }
@@ -56,7 +56,7 @@ var PNG1 =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
 prueba("validar(): acepta rutas del paquete de datos y data: de imagen pequeña", function () {
-  var F = contexto().fotos;
+  var F = context().fotos;
   igual(
     F.validar("datos-empresas/la-popular/fotos/V-soda-7-up.webp"),
     "datos-empresas/la-popular/fotos/V-soda-7-up.webp"
@@ -66,7 +66,7 @@ prueba("validar(): acepta rutas del paquete de datos y data: de imagen pequeña"
   igual(F.validar("data:image/webp;base64,UklGRg=="), "data:image/webp;base64,UklGRg==");
 });
 prueba("validar(): rechaza javascript:, data: arbitrarios, rutas raras y cualquier enlace a otro sitio", function () {
-  var F = contexto().fotos;
+  var F = context().fotos;
   [
     // a link to another site is never shown: the CSP (img-src) blocks it, so the app does not even try (tester, Dec 18)
     "https://ejemplo.com/a.png",
@@ -101,13 +101,13 @@ prueba("validar(): rechaza javascript:, data: arbitrarios, rutas raras y cualqui
   ].forEach(function (v) {
     igual(F.validar(v), "", "debía rechazar " + JSON.stringify(v));
   });
-  var grande = "data:image/png;base64," + new Array(100000).join("A");
-  igual(F.validar(grande), "", "data: demasiado grande");
-  var casiGrande = "data:image/webp;base64," + new Array(85000).join("A"); // ~63 KB decodificados: pasa el tope de 60 KB
-  igual(F.validar(casiGrande), "", "data: sobre el tope de 60 KB");
+  var large = "data:image/png;base64," + new Array(100000).join("A");
+  igual(F.validar(large), "", "data: demasiado grande");
+  var almostLarge = "data:image/webp;base64," + new Array(85000).join("A"); // ~63 KB decodificados: pasa el tope de 60 KB
+  igual(F.validar(almostLarge), "", "data: sobre el tope de 60 KB");
 });
 prueba("fuente(): presentación → producto; un enlace viejo (fotoUrl) no cuenta; sin foto = vacío", function () {
-  var F = contexto().fotos,
+  var F = context().fotos,
     R1 = "datos-empresas/x/fotos/p.webp",
     R2 = "datos-empresas/x/fotos/v.webp";
   igual(F.fuente({ foto: R1 }, { foto: R2 }), R2, "la presentación usa la suya");
@@ -118,7 +118,7 @@ prueba("fuente(): presentación → producto; un enlace viejo (fotoUrl) no cuent
   igual(F.fuente(null, null), "");
 });
 prueba("archivo único: las rutas del paquete no se piden (LP_SIN_FOTOS), pero las fotos propias sí", function () {
-  var F = contexto({ sinFotos: true }).fotos;
+  var F = context({ sinFotos: true }).fotos;
   igual(F.fuente({ foto: "datos-empresas/x/fotos/p.webp" }, {}), "");
   igual(F.fuente({ foto: "datos-empresas/x/fotos/p.webp" }, { foto: PNG1 }), PNG1);
   igual(F.fuente({ foto: PNG1 }, {}), PNG1);
@@ -128,7 +128,7 @@ prueba("archivo único: las rutas del paquete no se piden (LP_SIN_FOTOS), pero l
   );
 });
 prueba("miniaturaHtml(): lazy, async, tamaño fijo y escapa el nombre", function () {
-  var F = contexto().fotos;
+  var F = context().fotos;
   var h = F.miniaturaHtml({ nombre: 'A"<b>', foto: "datos-empresas/x/fotos/p.webp" }, {}, 48);
   cierto(
     /loading="lazy"/.test(h) && /decoding="async"/.test(h) && /width="48"/.test(h) && /height="48"/.test(h),
@@ -142,18 +142,18 @@ prueba("miniaturaHtml(): lazy, async, tamaño fijo y escapa el nombre", function
 /* ---------- paquete de fotos de la empresa ---------- */
 // The test fixture's photo package: pruebas/datos-prueba/datos-empresas/ (the app paths datos-empresas/la-popular/… that the
 // seed and the manifest use map onto that folder).
-var FIXTURE = path.join(RAIZ, "pruebas", "datos-prueba");
-function enFixture(ruta) {
-  return path.join(FIXTURE, "datos-empresas", ruta.replace(/^datos-empresas\/la-popular\//, ""));
+var FIXTURE = path.join(ROOT, "pruebas", "datos-prueba");
+function enFixture(route) {
+  return path.join(FIXTURE, "datos-empresas", route.replace(/^datos-empresas\/la-popular\//, ""));
 }
 prueba("paquete de fotos: manifiesto, archivos, pesos y semilla coinciden", function () {
   var base = path.join(FIXTURE, "datos-empresas");
   var mf = JSON.parse(fs.readFileSync(path.join(base, "fotos.json"), "utf8"));
-  var LP = contexto(),
+  var LP = context(),
     F = LP.fotos,
-    sem = LP.semilla;
+    week = LP.semilla;
   var ids = {};
-  sem.productos.forEach(function (p) {
+  week.productos.forEach(function (p) {
     ids[p.id] = p;
     p.variantes.forEach(function (v) {
       ids[v.id] = v;
@@ -161,42 +161,41 @@ prueba("paquete de fotos: manifiesto, archivos, pesos y semilla coinciden", func
   });
   var total = 0,
     n = 0,
-    usados = {};
+    used = {};
   Object.keys(mf.variantes)
     .concat(Object.keys(mf.productos))
     .forEach(function (id) {
       cierto(ids[id], "id inexistente en el catálogo: " + id);
-      var ruta = id.charAt(0) === "P" ? mf.productos[id] : mf.variantes[id];
-      cierto(F.validar(ruta) === ruta, "ruta no válida: " + ruta);
-      cierto(ids[id].foto === ruta, "la semilla no trae la foto de " + id);
-      if (!usados[ruta]) {
-        usados[ruta] = 1;
-        var st = fs.statSync(enFixture(ruta));
+      var route = id.charAt(0) === "P" ? mf.productos[id] : mf.variantes[id];
+      cierto(F.validar(route) === route, "ruta no válida: " + route);
+      cierto(ids[id].foto === route, "la semilla no trae la foto de " + id);
+      if (!used[route]) {
+        used[route] = 1;
+        var st = fs.statSync(enFixture(route));
         n++;
         total += st.size;
-        cierto(st.size > 0 && st.size <= 8 * 1024, ruta + " pesa " + st.size + " B (objetivo < 8 KB)");
-        var cab = fs.readFileSync(enFixture(ruta)).slice(0, 12);
-        cierto(cab.slice(0, 4).toString() === "RIFF" && cab.slice(8, 12).toString() === "WEBP", ruta + " no es WebP");
+        cierto(st.size > 0 && st.size <= 8 * 1024, route + " pesa " + st.size + " B (objetivo < 8 KB)");
+        var header = fs.readFileSync(enFixture(route)).slice(0, 12);
+        cierto(
+          header.slice(0, 4).toString() === "RIFF" && header.slice(8, 12).toString() === "WEBP",
+          route + " no es WebP"
+        );
       }
     });
-  var enSemilla = 0;
+  var inSeed = 0;
   Object.keys(ids).forEach(function (id) {
-    if (ids[id].foto) enSemilla++;
+    if (ids[id].foto) inSeed++;
   });
-  igual(
-    enSemilla,
-    Object.keys(mf.variantes).length + Object.keys(mf.productos).length,
-    "la semilla no trae fotos de más"
-  );
-  var enDisco = fs.readdirSync(path.join(base, "fotos")).filter(function (f) {
+  igual(inSeed, Object.keys(mf.variantes).length + Object.keys(mf.productos).length, "la semilla no trae fotos de más");
+  var onDisk = fs.readdirSync(path.join(base, "fotos")).filter(function (f) {
     return /\.webp$/.test(f);
   });
-  igual(enDisco.length, n, "archivos sin usar o faltantes en fotos/");
+  igual(onDisk.length, n, "archivos sin usar o faltantes en fotos/");
   cierto(total < 1024 * 1024, "el paquete pesa " + total + " B");
   console.log("  (" + n + " archivos, " + (total / 1024).toFixed(0) + " KB)");
 });
 var p = Promise.resolve();
-cola.forEach(function (c) {
+queue.forEach(function (c) {
   p = p
     .then(function () {
       return c[1]();
@@ -207,12 +206,12 @@ cola.forEach(function (c) {
         console.log("✓ " + c[0]);
       },
       function (e) {
-        mal++;
+        bad++;
         console.log("✗ " + c[0] + "\n    → " + e.message);
       }
     );
 });
 p.then(function () {
-  console.log("\n" + ok + " ✓   " + mal + " ✗");
-  process.exit(mal ? 1 : 0);
+  console.log("\n" + ok + " ✓   " + bad + " ✗");
+  process.exit(bad ? 1 : 0);
 });

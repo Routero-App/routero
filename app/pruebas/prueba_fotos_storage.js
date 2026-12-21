@@ -3,7 +3,7 @@ var assert = require("node:assert/strict"),
   vm = require("node:vm"),
   fs = require("node:fs"),
   path = require("node:path");
-var EMP = "e0000000-0000-4000-8000-000000000001",
+var COMPANY = "e0000000-0000-4000-8000-000000000001",
   OTRA = "e0000000-0000-4000-8000-000000000002";
 var ID = "b0000000-0000-4000-8000-000000000001",
   OP = "a0000000-0000-4000-8000-000000000001";
@@ -11,39 +11,39 @@ var PNG =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 function mundo() {
   var m = {
-    sesion: { empresaId: EMP, usuarioId: "u1" },
+    sesion: { empresaId: COMPANY, usuarioId: "u1" },
     archivos: new Map(),
     eventos: [],
     subidas: 0,
     descargas: 0,
     fallo: "",
   };
-  var producto = { foto: PNG, remoto: { foto: PNG } },
-    variante = { foto: PNG, remoto: { foto: PNG } };
-  var cliente = {
+  var product = { foto: PNG, remoto: { foto: PNG } },
+    variant = { foto: PNG, remoto: { foto: PNG } };
+  var customer = {
     storage: {
       from: function (b) {
         assert.equal(b, "routero-fotos");
         return {
-          upload: async function (ruta, blob, opts) {
+          upload: async function (route, blob, opts) {
             m.subidas++;
             m.eventos.push("subir");
             assert.equal(opts.upsert, false);
             if (m.fallo === "permiso") return { error: { statusCode: 403, message: "sin permiso" } };
             if (typeof m.fallo === "number") return { error: { statusCode: m.fallo, message: "Storage rechazó" } };
-            if (m.archivos.has(ruta)) return { error: { statusCode: 400, message: "Asset already exists" } };
-            m.archivos.set(ruta, blob);
+            if (m.archivos.has(route)) return { error: { statusCode: 400, message: "Asset already exists" } };
+            m.archivos.set(route, blob);
             if (m.fallo === "respuesta") {
               m.fallo = "";
               throw new Error("respuesta perdida");
             }
-            return { data: { path: ruta } };
+            return { data: { path: route } };
           },
-          download: async function (ruta) {
+          download: async function (route) {
             m.descargas++;
             if (m.alDescargar) await m.alDescargar();
-            if (!m.archivos.has(ruta)) return { error: new Error("sin red") };
-            return { data: m.archivos.get(ruta) };
+            if (!m.archivos.has(route)) return { error: new Error("sin red") };
+            return { data: m.archivos.get(route) };
           },
         };
       },
@@ -89,7 +89,7 @@ function mundo() {
         return m.sesion;
       },
       cliente: function () {
-        return cliente;
+        return customer;
       },
     },
     syncEntidad: {
@@ -99,10 +99,10 @@ function mundo() {
     },
     datos: {
       producto: function () {
-        return producto;
+        return product;
       },
       variante: function () {
-        return { variante: variante };
+        return { variante: variant };
       },
       remotoAplicado: function () {
         m.eventos.push("persistir");
@@ -114,16 +114,16 @@ function mundo() {
   });
   m.ctx = ctx;
   m.F = ctx.LP.fotosStorage;
-  m.producto = producto;
-  m.variante = variante;
-  m.c = { empresaId: EMP, usuarioId: "u1", sb: cliente };
-  m.op = { op_id: OP, id: ID, empresa_id: EMP, entidad: "productos", accion: "aplicar", cambios: { foto: PNG } };
+  m.producto = product;
+  m.variante = variant;
+  m.c = { empresaId: COMPANY, usuarioId: "u1", sb: customer };
+  m.op = { op_id: OP, id: ID, empresa_id: COMPANY, entidad: "productos", accion: "aplicar", cambios: { foto: PNG } };
   return m;
 }
 async function main() {
   var m = mundo(),
-    ruta = EMP + "/productos/" + ID + "/" + OP + ".png",
-    ref = "storage:" + ruta;
+    route = COMPANY + "/productos/" + ID + "/" + OP + ".png",
+    ref = "storage:" + route;
   assert(m.F.esReferencia(ref));
   assert.equal(m.ctx.LP.fotos.validar(ref), ref);
   [
@@ -152,7 +152,7 @@ async function main() {
   m.sesion = { empresaId: OTRA, usuarioId: "u1" };
   assert.equal(await m.F.cargar(ref), "");
   assert.equal(m.descargas, 0);
-  m.sesion = { empresaId: EMP, usuarioId: "u2" };
+  m.sesion = { empresaId: COMPANY, usuarioId: "u2" };
   assert.equal(await m.F.cargar(ref), PNG);
   assert.equal(m.descargas, 1); // la memoria de u1 no se comparte
   m = mundo();
@@ -174,7 +174,7 @@ async function main() {
   assert(m.op.cambios.datos.foto.includes("/variantes/"));
   assert.equal(m.variante.foto, m.op.cambios.datos.foto);
   m = mundo();
-  m.archivos.set(ruta, await (await fetch(PNG)).blob());
+  m.archivos.set(route, await (await fetch(PNG)).blob());
   m.alDescargar = async function () {
     m.sesion = null;
   };

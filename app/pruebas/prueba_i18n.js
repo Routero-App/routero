@@ -11,24 +11,24 @@
 var fs = require("fs"),
   path = require("path"),
   vm = require("vm");
-var RAIZ = path.join(__dirname, "..");
-var PUB = path.join(RAIZ, "public"); // el código servido (js/, css/, sw.js...) vive en app/public/
+var ROOT = path.join(__dirname, "..");
+var PUB = path.join(ROOT, "public"); // el código servido (js/, css/, sw.js...) vive en app/public/
 var leerIndex = require("./ayuda_pagina").leerIndex; // the page comes from Next: app/out/index.html
 var JS = path.join(PUB, "js");
 var ok = 0,
-  fallas = 0;
-function prueba(nombre, cond, detalle) {
+  failures = 0;
+function prueba(name, cond, detail) {
   if (cond) {
     ok++;
-    console.log("✓ " + nombre);
+    console.log("✓ " + name);
   } else {
-    fallas++;
-    console.log("✗ " + nombre + (detalle ? "\n    " + detalle : ""));
+    failures++;
+    console.log("✗ " + name + (detail ? "\n    " + detail : ""));
   }
 }
 
 /* ---------- cargar los diccionarios con el núcleo real ---------- */
-function contexto() {
+function context() {
   var ctx = { window: null, console: console };
   ctx.window = ctx;
   vm.createContext(ctx);
@@ -46,7 +46,7 @@ function contexto() {
     });
   return ctx;
 }
-var ctx = contexto();
+var ctx = context();
 var I = ctx.LP.i18n;
 var en = I.diccionario("en"),
   es = I.diccionario("es");
@@ -56,9 +56,9 @@ function literales(s) {
   var out = [],
     i = 0,
     n = s.length,
-    ult = "";
+    last = "";
   function regexOk() {
-    return /[(,=:\[!&|?{};+\-*%<>~^]$/.test(ult) || ult === "" || /(^|\W)(return|typeof|case|in|of)$/.test(ult);
+    return /[(,=:\[!&|?{};+\-*%<>~^]$/.test(last) || last === "" || /(^|\W)(return|typeof|case|in|of)$/.test(last);
   }
   while (i < n) {
     var c = s[i],
@@ -80,7 +80,7 @@ function literales(s) {
         j++;
       }
       out.push({ ini: i, fin: j + 1, q: c, raw: s.slice(i + 1, j) });
-      ult = "s";
+      last = "s";
       i = j + 1;
       continue;
     }
@@ -102,7 +102,7 @@ function literales(s) {
         j2++;
       }
       out.push({ ini: i, fin: j2 + 1, q: "`", raw: s.slice(i + 1, j2) });
-      ult = "s";
+      last = "s";
       i = j2 + 1;
       continue;
     }
@@ -117,34 +117,34 @@ function literales(s) {
       }
       i = k + 1;
       while (/[a-z]/.test(s[i] || "")) i++;
-      ult = "r";
+      last = "r";
       continue;
     }
-    if (!/\s/.test(c)) ult = /\w/.test(c) ? (/\w+$/.exec(s.slice(Math.max(0, i - 8), i + 1)) || [c])[0] : c;
+    if (!/\s/.test(c)) last = /\w/.test(c) ? (/\w+$/.exec(s.slice(Math.max(0, i - 8), i + 1)) || [c])[0] : c;
     i++;
   }
   return out;
 }
-function linea(s, pos) {
+function line(s, pos) {
   return s.slice(0, pos).split("\n").length;
 }
 
 var NO_UI = /^(00-datos-semilla|09-legal-documentos|00-plantillas-datos|routero-config)\.js$/;
-var archivos = fs.readdirSync(JS).filter(function (f) {
+var files = fs.readdirSync(JS).filter(function (f) {
   return /\.js$/.test(f) && f !== "03-i18n.js";
 });
-var fuentes = {};
-archivos.forEach(function (f) {
-  fuentes[f] = fs.readFileSync(path.join(JS, f), "utf8");
+var fonts = {};
+files.forEach(function (f) {
+  fonts[f] = fs.readFileSync(path.join(JS, f), "utf8");
 });
 
 /* ---------- (a) claves usadas ---------- */
-var faltan = [],
+var missingOnes = [],
   dinamicas = [],
-  usadas = {};
-archivos.forEach(function (f) {
+  used = {};
+files.forEach(function (f) {
   if (NO_UI.test(f) && f !== "00-plantillas-datos.js") return;
-  var s = fuentes[f],
+  var s = fonts[f],
     re = /\bLP\.t(\.plural)?\(\s*(["'])([^"'\n]+)\2\s*(\+)?/g,
     m;
   while ((m = re.exec(s))) {
@@ -159,24 +159,25 @@ archivos.forEach(function (f) {
           return x.indexOf(k) === 0;
         })
       )
-        faltan.push(f + ":" + linea(s, m.index) + " prefijo " + k);
+        missingOnes.push(f + ":" + line(s, m.index) + " prefijo " + k);
       continue;
     }
-    usadas[k] = 1;
+    used[k] = 1;
     if (plural) {
       if (!(en[k + ".one"] !== undefined && en[k + ".other"] !== undefined) && en[k] === undefined)
-        faltan.push(f + ":" + linea(s, m.index) + " " + k + " (.one/.other)");
-      if (es[k + ".other"] === undefined && es[k] === undefined) faltan.push(f + ":" + linea(s, m.index) + " es " + k);
+        missingOnes.push(f + ":" + line(s, m.index) + " " + k + " (.one/.other)");
+      if (es[k + ".other"] === undefined && es[k] === undefined)
+        missingOnes.push(f + ":" + line(s, m.index) + " es " + k);
     } else {
-      if (en[k] === undefined) faltan.push(f + ":" + linea(s, m.index) + " en " + k);
-      if (es[k] === undefined) faltan.push(f + ":" + linea(s, m.index) + " es " + k);
+      if (en[k] === undefined) missingOnes.push(f + ":" + line(s, m.index) + " en " + k);
+      if (es[k] === undefined) missingOnes.push(f + ":" + line(s, m.index) + " es " + k);
     }
   }
 });
 prueba(
   "(a) toda clave usada con LP.t existe en inglés y en español",
-  faltan.length === 0,
-  faltan.slice(0, 15).join("\n    ")
+  missingOnes.length === 0,
+  missingOnes.slice(0, 15).join("\n    ")
 );
 
 /* ---------- (b) mismas claves y marcadores ---------- */
@@ -214,7 +215,7 @@ var vacias = Object.keys(en).filter(function (k) {
 prueba("(b) ningún texto en inglés vacío o que no sea cadena", !vacias.length, vacias.slice(0, 8).join(", "));
 var sinUso = Object.keys(en).filter(function (k) {
   return (
-    !usadas[k] &&
+    !used[k] &&
     !/\.(one|other|zero|few|many|two)$/.test(k) &&
     !/^(voc|dia|a11y)\./.test(k) &&
     !dinamicas.some(function (d) {
@@ -249,37 +250,37 @@ try {
 } catch (e) {
   /* sin lista */
 }
-function permitido(f, texto) {
+function permitido(f, text) {
   var l = (permitidos[f] || []).concat(permitidos["*"] || []);
   return l.some(function (p) {
     if (p.charAt(0) === "/") {
       var m = /^\/(.*)\/([a-z]*)$/.exec(p);
-      return new RegExp(m[1], m[2]).test(texto);
+      return new RegExp(m[1], m[2]).test(text);
     }
-    return p === texto;
+    return p === text;
   });
 }
 /* Texto visible de un trozo de HTML o de una cadena: etiquetas y atributos fuera, salvo los atributos que se ven (title, aria-label, placeholder, alt). */
-function visible(texto) {
-  var partes = [];
-  texto.replace(/\b(?:title|aria-label|placeholder|alt)=\\?["']([^"']*)/g, function (m, v) {
-    partes.push(v);
+function visible(text) {
+  var parts = [];
+  text.replace(/\b(?:title|aria-label|placeholder|alt)=\\?["']([^"']*)/g, function (m, v) {
+    parts.push(v);
     return m;
   });
-  var t = texto
+  var t = text
     .replace(/<[^<>]*>?/g, " ")
     .replace(/\b[\w:-]+=\\?["'][^"']*\\?["']?/g, " ")
     .replace(/\\?["']\s*\/?>/g, " ")
     .replace(/&[a-z]+;/g, " ")
     .replace(/\{\w+\}/g, " ");
-  return (t + " " + partes.join(" ")).trim();
+  return (t + " " + parts.join(" ")).trim();
 }
-function huele(texto) {
-  var t = visible(texto);
+function huele(text) {
+  var t = visible(text);
   if (!t) return false;
   // trozos de HTML: cualquier palabra suelta de 3+ letras en el texto visible es sospechosa (los textos van con LP.t)
   if (
-    /[<>]|\b[\w-]+=\\?["']/.test(texto) &&
+    /[<>]|\b[\w-]+=\\?["']/.test(text) &&
     /[A-Za-záéíóúñÁÉÍÓÚÑ]{3}/.test(
       t.replace(
         /\b(?:px|em|rem|http|https|www|id|btn|class|none|auto|nowrap|center|flex|block|inline|bold|red|true|false|null|undefined)\b/g,
@@ -290,7 +291,7 @@ function huele(texto) {
     return true;
   if (/^\s*(?:[.#\[]|[a-z]*\[)/.test(t)) return false; // selectores CSS
   if (/\b(?:COBRAR|GUARDAR|CANCELAR|ENTREGADO)\b/.test(t)) return true; // botones en mayúsculas
-  var yaPal = t
+  var alreadyPal = t
     .toLowerCase()
     .replace(/[^a-záéíóúñ_ ]+/g, " ")
     .split(/\s+/)
@@ -298,13 +299,11 @@ function huele(texto) {
     .some(function (w, i, a) {
       return (
         PAL[w] &&
-        (a.length > 1 ||
-          /^\s|[\s,:;.]$/.test(texto) ||
-          /^(de|del|para|ninguna|ninguno|activos|presentaciones)$/.test(w))
+        (a.length > 1 || /^\s|[\s,:;.]$/.test(text) || /^(de|del|para|ninguna|ninguno|activos|presentaciones)$/.test(w))
       );
     });
   if (
-    !yaPal &&
+    !alreadyPal &&
     /^[a-z0-9_.:\/#\[\]="'*>,~+ -]+$/.test(t) &&
     !/ [a-z]+ [a-z]+/.test(t) &&
     !/[áéíóúñ]/.test(t) &&
@@ -322,11 +321,11 @@ function huele(texto) {
     return PAL[w];
   });
 }
-var sueltos = [],
+var looseOnes = [],
   volcado = {}; // I18N_VOLCAR=1 imprime la lista de permitidos actual (para revisarla antes de aceptarla)
-archivos.forEach(function (f) {
+files.forEach(function (f) {
   if (NO_UI.test(f)) return;
-  var s = fuentes[f];
+  var s = fonts[f];
   literales(s).forEach(function (l) {
     var t = l.raw;
     if (!/[A-Za-záéíóúñÁÉÍÓÚÑ]{2}/.test(t)) return;
@@ -338,7 +337,7 @@ archivos.forEach(function (f) {
       (volcado[f] = volcado[f] || []).indexOf(t.trim()) < 0 && volcado[f].push(t.trim());
       return;
     }
-    sueltos.push(f + ":" + linea(s, l.ini) + "  " + t.replace(/\s+/g, " ").slice(0, 80));
+    looseOnes.push(f + ":" + line(s, l.ini) + "  " + t.replace(/\s+/g, " ").slice(0, 80));
   });
 });
 if (process.env.I18N_VOLCAR) {
@@ -346,11 +345,11 @@ if (process.env.I18N_VOLCAR) {
   process.exit(0);
 }
 prueba(
-  "(c) sin textos en español sueltos en el código de la interfaz (" + sueltos.length + ")",
-  sueltos.length === 0,
+  "(c) sin textos en español sueltos en el código de la interfaz (" + looseOnes.length + ")",
+  looseOnes.length === 0,
   process.env.I18N_VERBOSO
-    ? sueltos.join("\n    ")
-    : sueltos.slice(0, 12).join("\n    ") + (sueltos.length > 12 ? "\n    … (I18N_VERBOSO=1 muestra todos)" : "")
+    ? looseOnes.join("\n    ")
+    : looseOnes.slice(0, 12).join("\n    ") + (looseOnes.length > 12 ? "\n    … (I18N_VERBOSO=1 muestra todos)" : "")
 );
 
 /* (c3) El diccionario inglés no puede traer palabras en español (los textos de ejemplo "ej.*" son nombres inventados). */
@@ -373,9 +372,9 @@ prueba(
 /* (c2) Plurales armados a mano: U.plural(n, "venta", "ventas") con palabras escritas en el código no se traducen. Las dos formas deben venir de LP.t / LP.voc / una variable.
    También se rechazan los plurales hechos con "s" pegada (p. ej. + "s" / (n === 1 ? "" : "s") junto a un texto de la interfaz). */
 var pluralesFijos = [];
-archivos.forEach(function (f) {
+files.forEach(function (f) {
   if (NO_UI.test(f)) return;
-  var s = fuentes[f],
+  var s = fonts[f],
     re = /\b(?:U|LP\.util|util)\.plural\(/g,
     m;
   while ((m = re.exec(s))) {
@@ -390,7 +389,7 @@ archivos.forEach(function (f) {
     }
     var args = s.slice(i, j - 1).replace(/\b(?:LP\.)?(?:t|voc)(?:\.\w+)?\((?:[^()]|\([^()]*\))*\)/g, " ");
     if (/(?:^|,)\s*(["'])[A-Za-záéíóúñ ]+\1\s*(?:,|$)/.test(args) && !permitido(f, "plural:" + args.trim()))
-      pluralesFijos.push(f + ":" + linea(s, m.index) + "  plural(" + args.replace(/\s+/g, " ").slice(0, 60));
+      pluralesFijos.push(f + ":" + line(s, m.index) + "  plural(" + args.replace(/\s+/g, " ").slice(0, 60));
   }
 });
 prueba(
@@ -407,26 +406,26 @@ prueba(
     .replace(/<!--[\s\S]*?-->/g, "")
     .replace(/<svg[\s\S]*?<\/svg>/g, "")
     .replace(/<noscript>[\s\S]*?<\/noscript>/g, ""); // noscript: sin JavaScript no hay traducción posible (queda en inglés)
-  var malos = [],
+  var bad = [],
     re = /<([a-z0-9]+)\b([^>]*)>([^<]+)</gi,
     m;
   while ((m = re.exec(h))) {
     var txt = m[3].trim();
     if (!txt || /data-i18n=/.test(m[2])) continue;
-    if (huele(txt) || (/[A-Za-z]{3}/.test(txt) && !/^(ROUTERO|Routero)$/.test(txt))) malos.push(txt.slice(0, 50));
+    if (huele(txt) || (/[A-Za-z]{3}/.test(txt) && !/^(ROUTERO|Routero)$/.test(txt))) bad.push(txt.slice(0, 50));
   }
   var attrs = [];
   h.replace(/\b(aria-label|title|placeholder|alt)="([^"]+)"/g, function (t, a, v) {
     if (!/data-i18n-attr/.test(t) && /[A-Za-zÁ-ú]{3}/.test(v)) attrs.push(a + "=" + v);
     return t;
   });
-  prueba("(c) index.html: todo texto visible va con data-i18n", malos.length === 0, malos.slice(0, 8).join(" | "));
+  prueba("(c) index.html: todo texto visible va con data-i18n", bad.length === 0, bad.slice(0, 8).join(" | "));
   void attrs;
 })();
 
 /* ---------- (d) el núcleo ---------- */
 (function () {
-  var c = contexto(),
+  var c = context(),
     L = c.LP,
     X = L.i18n;
   X.registrar("en", "English", {
@@ -469,12 +468,12 @@ prueba(
   );
   X.agregar("mod", { en: { dos: "Two" } });
   prueba("núcleo: agregar() antepone el prefijo si falta", L.t.tiene("mod.dos"));
-  var cambios = 0;
+  var changes = 0;
   X.alCambiar(function () {
-    cambios++;
+    changes++;
   });
   X.cambiar("en");
-  prueba("núcleo: alCambiar() avisa", cambios === 1);
+  prueba("núcleo: alCambiar() avisa", changes === 1);
   prueba("núcleo: cambiar() a un idioma desconocido no hace nada", X.cambiar("xx") === false && X.idioma() === "en");
   var v = X.disponibles();
   prueba(
@@ -483,5 +482,5 @@ prueba(
   );
 })();
 
-console.log("\n" + ok + " ✓, " + fallas + " ✗");
-process.exit(fallas ? 1 : 0);
+console.log("\n" + ok + " ✓, " + failures + " ✗");
+process.exit(failures ? 1 : 0);

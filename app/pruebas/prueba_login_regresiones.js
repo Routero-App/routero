@@ -4,18 +4,18 @@ var assert = require("node:assert/strict"),
   fs = require("node:fs"),
   vm = require("node:vm"),
   path = require("node:path");
-var pausa = function () {
+var pause = function () {
   return new Promise(function (ok) {
     setTimeout(ok, 5);
   });
 };
 var DOM = require("./ayuda_dom_falso"),
-  elemento = DOM.elemento;
-function mundo(opc) {
-  opc = opc || {};
-  var m = { guardado: opc.guardado || new Map(), rpc: [], sesiones: [], escuchas: [], correo: "uno@x.com" },
-    body = elemento("body");
-  m.sesion = { user: { id: opc.usuario || "u1", email: m.correo, user_metadata: {} } };
+  element = DOM.elemento;
+function mundo(opts) {
+  opts = opts || {};
+  var m = { guardado: opts.guardado || new Map(), rpc: [], sesiones: [], escuchas: [], correo: "uno@x.com" },
+    body = element("body");
+  m.sesion = { user: { id: opts.usuario || "u1", email: m.correo, user_metadata: {} } };
   var sb = {
     auth: {
       getSession: async function () {
@@ -62,7 +62,7 @@ function mundo(opc) {
     clearTimeout: clearTimeout,
     Promise: Promise,
     location: {
-      hash: opc.hash || "",
+      hash: opts.hash || "",
       search: "",
       origin: "https://prueba.invalid",
       pathname: "/app",
@@ -159,15 +159,15 @@ function mundo(opc) {
 async function main() {
   var m = mundo({ hash: "#access_token=falso&type=recovery&refresh_token=falso" });
   m.L.iniciar();
-  await pausa();
+  await pause();
   assert(m.boton("#lg-k1"));
   assert.equal(m.rpc.length, 0);
   m.evento("PASSWORD_RECOVERY");
-  await pausa();
+  await pause();
   m.boton("#lg-k1").value = "nueva1234";
   m.boton("#lg-k2").value = "nueva1234";
   m.boton("#lg-guardar").onclick();
-  await pausa();
+  await pause();
   assert.equal(m.nuevaClave, "nueva1234");
   assert.equal(m.L.sesion(), null, "the button first confirms that the password was saved (15-login.js exito)");
   await new Promise(function (ok) {
@@ -176,7 +176,7 @@ async function main() {
   assert.equal(m.L.sesion().usuarioId, "u1");
   console.log("✓ Recuperación: getSession antes del evento no quita el formulario y guarda la clave");
 
-  await pausa();
+  await pause();
   assert.equal(m.aperturas, 1, "the company was read from the server before showing the app");
   assert.deepEqual(m.empresasAbiertas, ["e1"]);
   assert.ok(
@@ -191,17 +191,17 @@ async function main() {
     }),
     "nothing else of the account is kept"
   );
-  var guardado = m.guardado;
-  m = mundo({ guardado: guardado });
+  var saved = m.guardado;
+  m = mundo({ guardado: saved });
   m.fallo = { message: "TypeError: Failed to fetch", code: "" };
   m.L.iniciar();
-  await pausa();
+  await pause();
   assert.equal(m.L.sesion(), null, "no network, no cache: the app does not enter");
   assert.match(m.capa().innerHTML, /No se pudo entrar/);
-  m = mundo({ guardado: guardado });
+  m = mundo({ guardado: saved });
   m.fallo = { message: "permission denied", code: "42501", status: 403 };
   m.L.iniciar();
-  await pausa();
+  await pause();
   assert.equal(m.L.sesion(), null);
   console.log("✓ Online only: without the server nobody enters (no cached memberships); 403 neither");
 
@@ -222,9 +222,9 @@ async function main() {
     },
   };
   m.L.iniciar();
-  await pausa();
+  await pause();
   assert.equal(m.L.sesion().empresaId, "e1");
-  var pedidas = function () {
+  var requested = function () {
     return m.rpc.filter(function (r) {
       return r[0] === "routero_personalizacion";
     }).length;
@@ -238,9 +238,9 @@ async function main() {
   await m.L.personalizacionLeida(3);
   await m.L.personalizacionLeida(2);
   await m.L.personalizacionLeida(undefined);
-  assert.equal(pedidas(), 0, "same, older or unknown version: nothing is fetched");
+  assert.equal(requested(), 0, "same, older or unknown version: nothing is fetched");
   await m.L.personalizacionLeida(4);
-  assert.equal(pedidas(), 1, "a newer version announced by the read: one fetch");
+  assert.equal(requested(), 1, "a newer version announced by the read: one fetch");
   assert.equal(
     JSON.stringify(
       m.rpc.filter(function (r) {
@@ -254,35 +254,35 @@ async function main() {
   );
 
   // every page of one multi-page read announces the version: while the fetch for that version is in flight, the others share it
-  var antes = pedidas(),
-    liberar;
+  var before = requested(),
+    release;
   m.esperaPers = new Promise(function (ok) {
-    liberar = ok;
+    release = ok;
   });
-  var paginas = [m.L.personalizacionLeida(5), m.L.personalizacionLeida(5), m.L.personalizacionLeida(5)];
-  await pausa();
-  assert.equal(pedidas() - antes, 1, "three pages of one read, one fetch");
-  var otra = m.L.personalizacionLeida(6);
-  await pausa();
-  assert.equal(pedidas() - antes, 2, "another version is another fetch");
-  liberar({ data: { version: 5, datos: {} } });
-  await Promise.all(paginas.concat([otra]));
+  var pages = [m.L.personalizacionLeida(5), m.L.personalizacionLeida(5), m.L.personalizacionLeida(5)];
+  await pause();
+  assert.equal(requested() - before, 1, "three pages of one read, one fetch");
+  var other = m.L.personalizacionLeida(6);
+  await pause();
+  assert.equal(requested() - before, 2, "another version is another fetch");
+  release({ data: { version: 5, datos: {} } });
+  await Promise.all(pages.concat([other]));
   m.esperaPers = null;
   await m.L.personalizacionLeida(5);
-  assert.equal(pedidas() - antes, 3, "once finished, the guard is released: the next announcement fetches again");
+  assert.equal(requested() - before, 3, "once finished, the guard is released: the next announcement fetches again");
   console.log("✓ Personalización: las páginas de una misma lectura comparten una sola petición por versión");
 
   m = mundo();
-  var resolver;
+  var resolve;
   m.espera = new Promise(function (ok) {
-    resolver = ok;
+    resolve = ok;
   });
   m.L.iniciar();
-  await pausa();
+  await pause();
   m.evento("SIGNED_OUT");
-  await pausa();
-  resolver({ data: [{ empresa_id: "e1", empresa: "Vieja", rol: "dueno" }] });
-  await pausa();
+  await pause();
+  resolve({ data: [{ empresa_id: "e1", empresa: "Vieja", rol: "dueno" }] });
+  await pause();
   assert.equal(m.L.sesion(), null);
   assert(m.boton("#lg-entrar"));
   console.log("✓ SIGNED_OUT pide entrar e ignora respuestas de la sesión anterior");
@@ -290,7 +290,7 @@ async function main() {
   /* invitations are matched by the signed-in email: no code, no link, no screen to type it */
   m = mundo({ hash: "#/invitacion/ABCD1234" });
   m.L.iniciar();
-  await pausa();
+  await pause();
   assert(
     !m.rpc.some(function (r) {
       return r[0] === "routero_aceptar_invitacion";
@@ -318,7 +318,7 @@ async function main() {
     },
   };
   m.L.iniciar();
-  await pausa();
+  await pause();
   assert.equal(m.L.sesion().empresaId, "e1", "entra a su empresa aunque falle la consulta de invitaciones");
   assert.equal(m.avisos, 1, "queda un aviso en la consola");
   m = mundo();
@@ -326,7 +326,7 @@ async function main() {
   m.espera = Promise.resolve({ data: [] });
   m.ctx.console = { log: console.log, warn: function () {} };
   m.L.iniciar();
-  await pausa();
+  await pause();
   assert(
     m.boton("#lg-empresa"),
     "sin empresa y con la consulta fallida: pantalla de crear empresa, sin error bloqueante"
@@ -337,12 +337,12 @@ async function main() {
   m = mundo();
   m.espera = Promise.resolve({ data: [] });
   m.L.iniciar();
-  await pausa();
-  var pend = m.rpc.filter(function (r) {
+  await pause();
+  var pending = m.rpc.filter(function (r) {
     return r[0] === "routero_invitaciones_pendientes";
   });
-  assert.equal(pend.length, 1, "sin empresa se consultan las invitaciones del correo de la sesión");
-  assert.equal(pend[0][1], undefined, "sin argumentos: el servidor usa el correo de la sesión");
+  assert.equal(pending.length, 1, "sin empresa se consultan las invitaciones del correo de la sesión");
+  assert.equal(pending[0][1], undefined, "sin argumentos: el servidor usa el correo de la sesión");
   assert(m.boton("#lg-empresa"));
   assert(!m.capa().querySelector("#lg-unir") && !m.capa().querySelector("#lg-codigo"), "sin campo de código");
   console.log("✓ Sin empresa: consulta routero_invitaciones_pendientes sin argumentos y no hay campo de código");
@@ -351,14 +351,14 @@ async function main() {
   m = mundo();
   m.sesion = null;
   m.L.iniciar();
-  await pausa();
+  await pause();
   m.boton("#lg-crear").onclick();
-  await pausa();
+  await pause();
   m.boton("#lg-empresa").value = "";
   m.boton("#lg-correo").value = "invitado@x.com";
   m.boton("#lg-clave").value = "clave1234";
   m.boton("#lg-crear-ok").onclick();
-  await pausa();
+  await pause();
   assert.equal(m.registro.email, "invitado@x.com", "se registró sin pedir nombre de empresa");
   assert(
     !m.rpc.some(function (r) {
@@ -379,57 +379,57 @@ async function main() {
     hash: "#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired",
   });
   m.sesion = null;
-  var direcciones = [];
+  var addresses = [];
   m.ctx.history.replaceState = function (a, b, url) {
-    direcciones.push(url);
+    addresses.push(url);
   };
   m.L.iniciar();
-  await pausa();
-  var aviso = m.boton("#lg-error").textContent;
-  assert.equal(aviso, m.ctx.LP.t("login.enlaceVencido"));
-  assert.notEqual(aviso, "login.enlaceVencido", "the text exists");
+  await pause();
+  var notice = m.boton("#lg-error").textContent;
+  assert.equal(notice, m.ctx.LP.t("login.enlaceVencido"));
+  assert.notEqual(notice, "login.enlaceVencido", "the text exists");
   assert(m.boton("#lg-olvide"), "Forgot my password is right there");
   assert(!m.capa().querySelector("#lg-k1"), "not the new-password form");
-  assert.deepEqual(direcciones, ["/app"], "the error leaves the address");
+  assert.deepEqual(addresses, ["/app"], "the error leaves the address");
   console.log("✓ Enlace del correo vencido: el inicio de sesión lo dice y la dirección queda limpia");
 
   m = mundo();
   m.sesion = null;
   m.L.iniciar();
-  await pausa();
+  await pause();
   m.boton("#lg-crear").onclick();
-  await pausa();
+  await pause();
   m.boton("#lg-empresa").value = "Mi Empresa SA";
   m.boton("#lg-correo").value = "nuevo@x.com";
   m.boton("#lg-clave").value = "clave1234";
   m.boton("#lg-crear-ok").onclick();
-  await pausa();
+  await pause();
   assert.equal(m.registro.options.emailRedirectTo, "https://prueba.invalid/app");
-  var fuente = fs.readFileSync(path.join(__dirname, "../public/js/15-login.js"), "utf8");
-  assert(!fuente.includes("\ufffd"));
+  var font = fs.readFileSync(path.join(__dirname, "../public/js/15-login.js"), "utf8");
+  assert(!font.includes("\ufffd"));
   assert(
-    !/p_codigo|codigoPendiente|#\/invitacion|[?&]invitacion=/.test(fuente),
+    !/p_codigo|codigoPendiente|#\/invitacion|[?&]invitacion=/.test(font),
     "ningún rastro del código en el cliente"
   );
   console.log("✓ Alta: la confirmación vuelve a la app sin código; el cliente no conserva rastro del flujo por código");
 
   /* while the company's first read runs, the loading screen shows the app skeleton; it goes away once the company opens */
   m = mundo();
-  var abrirListo;
+  var openReady;
   m.ctx.LP.syncEntidad.abrir = function () {
     return new Promise(function (ok) {
-      abrirListo = ok;
+      openReady = ok;
     });
   };
   m.L.iniciar();
-  await pausa();
-  assert(abrirListo, "the first read is in flight");
+  await pause();
+  assert(openReady, "the first read is in flight");
   assert(
     m.capa().querySelector("#lg-esqueleto"),
     "the skeleton preview is on the loading screen while the first read runs"
   );
-  abrirListo();
-  await pausa();
+  openReady();
+  await pause();
   assert.equal(m.capa(), null, "the loading screen (and its skeleton) is gone once the company is open");
   console.log("✓ Carga de la empresa: esqueleto en pantalla mientras llega la primera lectura, y se va al abrir");
 }

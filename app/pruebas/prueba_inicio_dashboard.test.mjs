@@ -5,15 +5,15 @@ import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 
-const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-function crearNodo(tag, ns = null) {
+function createNode(tag, ns = null) {
   const attrs = new Map();
   const listeners = new Map();
   const children = [];
   let textVal = "";
 
-  const nodo = {
+  const node = {
     tagName: String(tag).toUpperCase(),
     namespaceURI: ns,
     id: "",
@@ -39,14 +39,14 @@ function crearNodo(tag, ns = null) {
     setAttribute(k, v) {
       const val = String(v);
       attrs.set(k, val);
-      if (k === "id") nodo.id = val;
-      if (k === "class") nodo.className = val;
-      if (k === "href") nodo.href = val;
+      if (k === "id") node.id = val;
+      if (k === "class") node.className = val;
+      if (k === "href") node.href = val;
     },
     getAttribute(k) {
-      if (k === "class" && nodo.className) return nodo.className;
-      if (k === "id" && nodo.id) return nodo.id;
-      if (k === "href" && nodo.href) return nodo.href;
+      if (k === "class" && node.className) return node.className;
+      if (k === "id" && node.id) return node.id;
+      if (k === "href" && node.href) return node.href;
       return attrs.has(k) ? attrs.get(k) : null;
     },
     addEventListener(ev, fn) {
@@ -59,30 +59,30 @@ function crearNodo(tag, ns = null) {
       for (const fn of arr) fn(payload);
     },
     click() {
-      nodo.dispatch("click", { preventDefault() {} });
+      node.dispatch("click", { preventDefault() {} });
     },
   };
-  return nodo;
+  return node;
 }
 
-function buscarTodos(raiz, pred, acc = []) {
-  if (!raiz || typeof raiz === "string") return acc;
-  if (pred(raiz)) acc.push(raiz);
-  for (const ch of raiz.children || []) buscarTodos(ch, pred, acc);
+function searchAll(root, def, acc = []) {
+  if (!root || typeof root === "string") return acc;
+  if (def(root)) acc.push(root);
+  for (const ch of root.children || []) searchAll(ch, def, acc);
   return acc;
 }
 
-function cargarDashboard(opciones = {}) {
-  const hoyFijo = opciones.hoy || "2026-12-02"; // Wednesday (diaSemana = 3)
-  const modulos = Object.assign(
+function loadDashboard(options = {}) {
+  const fixedToday = options.hoy || "2026-12-02"; // Wednesday (diaSemana = 3)
+  const modules = Object.assign(
     { cobros: true, entregas: true, camiones: true, inventario: true, pedidoMinimo: true },
-    opciones.modulos || {}
+    options.modulos || {}
   );
-  const permisosPermitidos = opciones.permisos || null;
-  const alcance = opciones.alcance || "todas";
-  const vendedorActual = opciones.vendedorActual || "Alex";
+  const allowedPermissions = options.permisos || null;
+  const scope = options.alcance || "todas";
+  const currentSeller = options.vendedorActual || "Alex";
 
-  const clientes = opciones.clientes || [
+  const customers = options.clientes || [
     {
       id: "CL-0000",
       nombre: "Mostrador",
@@ -132,7 +132,7 @@ function cargarDashboard(opciones = {}) {
     },
   ];
 
-  const ventas = opciones.ventas || [
+  const sales = options.ventas || [
     {
       id: "V-101",
       ticket: "101",
@@ -187,7 +187,7 @@ function cargarDashboard(opciones = {}) {
     },
   ];
 
-  const pagos = opciones.pagos || [
+  const payments = options.pagos || [
     {
       id: "PG-1",
       fecha: "2026-12-02T11:00:00",
@@ -207,7 +207,7 @@ function cargarDashboard(opciones = {}) {
   ];
 
   const config = {
-    vendedorActual,
+    vendedorActual: currentSeller,
     vendedores: ["Alex", "Maria"],
     pedidoMinimoCajas: 5,
     camiones: [
@@ -216,64 +216,64 @@ function cargarDashboard(opciones = {}) {
     ],
   };
 
-  const pagosRegistrados = [];
-  const accionesEl = crearNodo("div");
-  accionesEl.id = "acciones-encabezado";
+  const recordedPayments = [];
+  const actionsEl = createNode("div");
+  actionsEl.id = "acciones-encabezado";
 
   const document = {
-    getElementById: (id) => (id === "acciones-encabezado" ? accionesEl : null),
-    createElement: (tag) => crearNodo(tag),
-    createElementNS: (ns, tag) => crearNodo(tag, ns),
+    getElementById: (id) => (id === "acciones-encabezado" ? actionsEl : null),
+    createElement: (tag) => createNode(tag),
+    createElementNS: (ns, tag) => createNode(tag, ns),
     createTextNode: (txt) => String(txt),
   };
 
-  function saldoVenta(v) {
+  function saleBalance(v) {
     if (!v || v.tipo !== "venta" || v.estado === "anulada") return 0;
-    let pagado = 0;
-    for (const pg of pagos) {
+    let paid = 0;
+    for (const pg of payments) {
       if (pg.anulado) continue;
       for (const a of pg.aplicaciones || []) {
-        if (a.ventaId === v.id) pagado += a.monto || 0;
+        if (a.ventaId === v.id) paid += a.monto || 0;
       }
     }
-    return Math.max(0, (v.total || 0) - pagado);
+    return Math.max(0, (v.total || 0) - paid);
   }
 
-  function saldoCliente(cid) {
-    return ventas
+  function customerBalance(cid) {
+    return sales
       .filter((v) => v.clienteId === cid && v.tipo === "venta" && v.estado !== "anulada")
-      .reduce((s, v) => s + saldoVenta(v), 0);
+      .reduce((s, v) => s + saleBalance(v), 0);
   }
 
   const LP = {
     voc: (k, op) => (op && op.plural ? `${k}s` : String(k)),
     pantallas: {},
     pers: {
-      modulo: (m) => !!modulos[m],
+      modulo: (m) => !!modules[m],
       tarjetasInicio: () => ["ventas", "cajas", "cobrar", "entregas"],
     },
     permisos: {
-      puede: (p) => (permisosPermitidos ? permisosPermitidos.includes(p) : true),
-      alcance: () => alcance,
-      actual: () => (alcance === "todas" ? null : { nombre: vendedorActual }),
-      ventas: () => (alcance === "todas" ? ventas : ventas.filter((v) => v.vendedor === vendedorActual)),
-      veVenta: (v) => alcance === "todas" || v.vendedor === vendedorActual,
+      puede: (p) => (allowedPermissions ? allowedPermissions.includes(p) : true),
+      alcance: () => scope,
+      actual: () => (scope === "todas" ? null : { nombre: currentSeller }),
+      ventas: () => (scope === "todas" ? sales : sales.filter((v) => v.vendedor === currentSeller)),
+      veVenta: (v) => scope === "todas" || v.vendedor === currentSeller,
     },
     datos: {
       config: () => config,
-      clientes: () => clientes,
-      cliente: (id) => clientes.find((c) => c.id === id) || null,
+      clientes: () => customers,
+      cliente: (id) => customers.find((c) => c.id === id) || null,
       producto: () => null,
       variante: () => null,
-      ventas: () => ventas,
-      pagos: () => pagos,
+      ventas: () => sales,
+      pagos: () => payments,
       meta: () => "2026-12-02",
       cajasVenta: (v) => (v.lineas || []).reduce((s, l) => s + (l.cajas || l.cantidad || 0), 0),
-      saldoVenta,
-      saldoCliente,
-      ventasCobrables: (cid) => ventas.filter((v) => v.clienteId === cid && saldoVenta(v) > 0),
+      saldoVenta: saleBalance,
+      saldoCliente: customerBalance,
+      ventasCobrables: (cid) => sales.filter((v) => v.clienteId === cid && saleBalance(v) > 0),
       faltantes: () =>
-        opciones.faltantes || [
+        options.faltantes || [
           {
             producto: { nombre: "Soda 2L" },
             variante: { tamano: "2L", sabor: "Cola", existencias: 0, minimo: 10 },
@@ -291,7 +291,7 @@ function cargarDashboard(opciones = {}) {
     },
     pagosUI: {
       registrar(opts) {
-        pagosRegistrados.push(opts);
+        recordedPayments.push(opts);
       },
     },
   };
@@ -306,7 +306,7 @@ function cargarDashboard(opciones = {}) {
     console,
   };
   vm.createContext(ctx);
-  for (const archivo of [
+  for (const file of [
     "public/js/03-i18n.js",
     "public/js/i18n/en.js",
     "public/js/i18n/es.js",
@@ -315,46 +315,46 @@ function cargarDashboard(opciones = {}) {
     "public/js/10-guia.js",
     "public/js/20-inicio.js",
   ]) {
-    vm.runInContext(fs.readFileSync(path.join(RAIZ, archivo), "utf8"), ctx);
+    vm.runInContext(fs.readFileSync(path.join(ROOT, file), "utf8"), ctx);
   }
-  LP.util.hoy = () => hoyFijo;
+  LP.util.hoy = () => fixedToday;
 
-  return { LP, accionesEl, pagosRegistrados, hoyFijo };
+  return { LP, accionesEl: actionsEl, pagosRegistrados: recordedPayments, hoyFijo: fixedToday };
 }
 
 test("rangoPeriodo calculates today, week, month and prior comparison ranges", () => {
-  const { LP } = cargarDashboard();
-  const hoy = LP.inicio.rangoPeriodo("hoy", "2026-12-02");
-  assert.equal(hoy.desde, "2026-12-02");
-  assert.equal(hoy.hasta, "2026-12-02");
-  assert.equal(hoy.prevDesde, "2026-12-01");
-  assert.equal(hoy.prevHasta, "2026-12-01");
-  assert.equal(hoy.serieDesde, "2026-11-26");
+  const { LP } = loadDashboard();
+  const today = LP.inicio.rangoPeriodo("hoy", "2026-12-02");
+  assert.equal(today.desde, "2026-12-02");
+  assert.equal(today.hasta, "2026-12-02");
+  assert.equal(today.prevDesde, "2026-12-01");
+  assert.equal(today.prevHasta, "2026-12-01");
+  assert.equal(today.serieDesde, "2026-11-26");
 
-  const sem = LP.inicio.rangoPeriodo("semana", "2026-12-02"); // Wed -> Mon 2026-11-30
-  assert.equal(sem.desde, "2026-11-30");
-  assert.equal(sem.hasta, "2026-12-02");
-  assert.equal(sem.prevHasta, "2026-11-29");
-  assert.equal(sem.prevDesde, "2026-11-27");
+  const week = LP.inicio.rangoPeriodo("semana", "2026-12-02"); // Wed -> Mon 2026-11-30
+  assert.equal(week.desde, "2026-11-30");
+  assert.equal(week.hasta, "2026-12-02");
+  assert.equal(week.prevHasta, "2026-11-29");
+  assert.equal(week.prevDesde, "2026-11-27");
 
-  const mes = LP.inicio.rangoPeriodo("mes", "2026-12-02");
-  assert.equal(mes.desde, "2026-12-01");
-  assert.equal(mes.hasta, "2026-12-02");
-  assert.equal(mes.prevDesde, "2026-11-01");
-  assert.equal(mes.prevHasta, "2026-11-02");
+  const month = LP.inicio.rangoPeriodo("mes", "2026-12-02");
+  assert.equal(month.desde, "2026-12-01");
+  assert.equal(month.hasta, "2026-12-02");
+  assert.equal(month.prevDesde, "2026-11-01");
+  assert.equal(month.prevHasta, "2026-11-02");
 });
 
 test("resumenFlota groups truck occupancy, over-capacity, and unassigned stops", () => {
-  const { LP } = cargarDashboard();
-  const flota = LP.inicio.resumenFlota("2026-12-02");
+  const { LP } = loadDashboard();
+  const fleet = LP.inicio.resumenFlota("2026-12-02");
 
-  assert.equal(flota.totalParadas, 2);
-  assert.equal(flota.entregadas, 1);
-  assert.equal(flota.cajasTotales, 22);
-  assert.equal(flota.sinCamion.paradas, 1);
-  assert.equal(flota.sinCamion.cajas, 10);
+  assert.equal(fleet.totalParadas, 2);
+  assert.equal(fleet.entregadas, 1);
+  assert.equal(fleet.cajasTotales, 22);
+  assert.equal(fleet.sinCamion.paradas, 1);
+  assert.equal(fleet.sinCamion.cajas, 10);
 
-  const cam1 = flota.camiones.find((c) => c.id === "CAM-1");
+  const cam1 = fleet.camiones.find((c) => c.id === "CAM-1");
   assert.ok(cam1);
   assert.equal(cam1.cajas, 12);
   assert.equal(cam1.capacidad, 10);
@@ -363,7 +363,7 @@ test("resumenFlota groups truck occupancy, over-capacity, and unassigned stops",
 });
 
 test("agendaClientesHoy cross-references fixed weekday against today sales and seller scope", () => {
-  const { LP } = cargarDashboard();
+  const { LP } = loadDashboard();
   const ag = LP.inicio.agendaClientesHoy("2026-12-02"); // Wednesday = 3
 
   // CL-0000 (walk-in) and CL-0003 (paused) excluded; CL-0001 and CL-0004 bought today -> atendidos; CL-0002 -> pendientes
@@ -374,7 +374,7 @@ test("agendaClientesHoy cross-references fixed weekday against today sales and s
   assert.equal(ag.pendientes[0].saldo, 60000);
 
   // Restricted seller only sees their own scheduled customers
-  const { LP: LPRest } = cargarDashboard({ alcance: "propias", vendedorActual: "Alex" });
+  const { LP: LPRest } = loadDashboard({ alcance: "propias", vendedorActual: "Alex" });
   const agRest = LPRest.inicio.agendaClientesHoy("2026-12-02");
   assert.equal(agRest.total, 2, "Should exclude Maria's customer when seller scope is restricted");
   assert.equal(agRest.atendidos.length, 1);
@@ -382,96 +382,96 @@ test("agendaClientesHoy cross-references fixed weekday against today sales and s
 });
 
 test("dashboard renders interactive period switcher, SVG chart, aging, fleet, and 1-tap actions", () => {
-  const { LP, accionesEl, pagosRegistrados } = cargarDashboard();
-  const root = crearNodo("div");
+  const { LP, accionesEl: actionsEl, pagosRegistrados: recordedPayments } = loadDashboard();
+  const root = createNode("div");
   LP.pantallas.inicio.render(root);
 
   // Header includes New Sale + Quick Collect
-  const btnCobrarCab = buscarTodos(accionesEl, (n) => n.id === "dash-btn-cobrar");
-  assert.equal(btnCobrarCab.length, 1);
+  const btnCollectHeader = searchAll(actionsEl, (n) => n.id === "dash-btn-cobrar");
+  assert.equal(btnCollectHeader.length, 1);
 
   // 4 symmetric KPIs
-  const kpis = buscarTodos(
+  const kpis = searchAll(
     root,
     (n) => (n.className.includes("dash-kpi") && n.tagName !== "DIV") || (n.id && n.id.startsWith("kpi-"))
   );
   assert.equal(kpis.filter((n) => n.id && n.id.startsWith("kpi-")).length, 4);
 
   // SVG chart renders interactive bar groups and updates live readout on click
-  const svgs = buscarTodos(root, (n) => n.tagName === "SVG" && n.className.includes("dash-svg"));
+  const svgs = searchAll(root, (n) => n.tagName === "SVG" && n.className.includes("dash-svg"));
   assert.equal(svgs.length, 1);
-  const grupos = buscarTodos(svgs[0], (n) => n.tagName === "G" && n.className.includes("dash-bar-group"));
-  assert.equal(grupos.length, 7);
-  grupos[0].click();
-  const lectura = buscarTodos(root, (n) => n.id === "dash-graf-lectura")[0];
-  assert.ok(lectura.textContent.length > 0);
+  const groups = searchAll(svgs[0], (n) => n.tagName === "G" && n.className.includes("dash-bar-group"));
+  assert.equal(groups.length, 7);
+  groups[0].click();
+  const read = searchAll(root, (n) => n.id === "dash-graf-lectura")[0];
+  assert.ok(read.textContent.length > 0);
 
   // Switching period to "mes" re-renders with updated KPI totals
-  const btnMes = buscarTodos(root, (n) => n.tagName === "BUTTON" && n.getAttribute("data-periodo") === "mes")[0];
-  assert.ok(btnMes);
-  btnMes.click();
-  const kpiVentas = buscarTodos(root, (n) => n.id === "kpi-ventas")[0];
-  assert.ok(kpiVentas.textContent.includes("920"), "Month total should include Dec 1 ($200) + Dec 2 ($720)");
+  const btnMonth = searchAll(root, (n) => n.tagName === "BUTTON" && n.getAttribute("data-periodo") === "mes")[0];
+  assert.ok(btnMonth);
+  btnMonth.click();
+  const salesKpi = searchAll(root, (n) => n.id === "kpi-ventas")[0];
+  assert.ok(salesKpi.textContent.includes("920"), "Month total should include Dec 1 ($200) + Dec 2 ($720)");
 
   // Fleet unassigned warning & 1-tap Cobrar button in Agenda
-  const alertaFlota = buscarTodos(root, (n) => n.className.includes("dash-alerta-inline"));
-  assert.equal(alertaFlota.length, 1);
+  const fleetAlert = searchAll(root, (n) => n.className.includes("dash-alerta-inline"));
+  assert.equal(fleetAlert.length, 1);
 
-  const agenda = buscarTodos(root, (n) => n.id === "dash-agenda")[0];
-  const btnCobrarAgenda = buscarTodos(agenda, (n) => n.tagName === "BUTTON" && n.className.includes("btn-ok"))[0];
-  assert.ok(btnCobrarAgenda, "Pending customer with balance should expose 1-tap Collect button");
-  btnCobrarAgenda.click();
-  assert.equal(pagosRegistrados.length, 1);
-  assert.equal(pagosRegistrados[0].clienteId, "CL-0002");
+  const agenda = searchAll(root, (n) => n.id === "dash-agenda")[0];
+  const btnCollectAgenda = searchAll(agenda, (n) => n.tagName === "BUTTON" && n.className.includes("btn-ok"))[0];
+  assert.ok(btnCollectAgenda, "Pending customer with balance should expose 1-tap Collect button");
+  btnCollectAgenda.click();
+  assert.equal(recordedPayments.length, 1);
+  assert.equal(recordedPayments[0].clienteId, "CL-0002");
 
-  const btnVenderAgenda = buscarTodos(
+  const btnSellAgenda = searchAll(
     agenda,
     (n) => n.tagName === "A" && n.href.includes("#/pos/nueva?cliente=CL-0002")
   )[0];
-  assert.ok(btnVenderAgenda, "Pending customer should expose 1-tap New Sale link preselected for customer");
+  assert.ok(btnSellAgenda, "Pending customer should expose 1-tap New Sale link preselected for customer");
 });
 
 test("dashboard respects disabled modules and restricted permissions cleanly", () => {
-  const { LP, accionesEl } = cargarDashboard({
+  const { LP, accionesEl: actionsEl } = loadDashboard({
     modulos: { cobros: false, entregas: false, camiones: false, inventario: false },
     permisos: ["ver:pos", "ver:clientes"],
   });
-  const root = crearNodo("div");
+  const root = createNode("div");
   LP.pantallas.inicio.render(root);
 
-  assert.equal(buscarTodos(accionesEl, (n) => n.id === "dash-btn-cobrar").length, 0);
-  assert.equal(buscarTodos(root, (n) => n.id === "dash-flota").length, 0);
-  assert.equal(buscarTodos(root, (n) => n.id === "dash-deudores").length, 0);
-  assert.equal(buscarTodos(root, (n) => n.id === "dash-stock").length, 0);
+  assert.equal(searchAll(actionsEl, (n) => n.id === "dash-btn-cobrar").length, 0);
+  assert.equal(searchAll(root, (n) => n.id === "dash-flota").length, 0);
+  assert.equal(searchAll(root, (n) => n.id === "dash-deudores").length, 0);
+  assert.equal(searchAll(root, (n) => n.id === "dash-stock").length, 0);
   assert.equal(
-    buscarTodos(root, (n) => n.id === "kpi-cajas").length,
+    searchAll(root, (n) => n.id === "kpi-cajas").length,
     1,
     "Fallback KPI shows cases when collections are disabled"
   );
 });
 
 test("a profile that only sees its own sales of today gets no week/month switcher and no comparison", () => {
-  const conTodo = cargarDashboard();
-  const rootTodo = crearNodo("div");
-  conTodo.LP.pantallas.inicio.render(rootTodo);
+  const withAll = loadDashboard();
+  const rootAll = createNode("div");
+  withAll.LP.pantallas.inicio.render(rootAll);
   assert.equal(
-    buscarTodos(rootTodo, (n) => n.tagName === "BUTTON" && n.getAttribute("data-periodo") === "mes").length,
+    searchAll(rootAll, (n) => n.tagName === "BUTTON" && n.getAttribute("data-periodo") === "mes").length,
     1,
     "the owner keeps This month"
   );
 
-  const { LP } = cargarDashboard({ alcance: "propias_dia", vendedorActual: "Alex" });
-  const root = crearNodo("div");
+  const { LP } = loadDashboard({ alcance: "propias_dia", vendedorActual: "Alex" });
+  const root = createNode("div");
   LP.pantallas.inicio.render(root);
   assert.equal(
-    buscarTodos(root, (n) => n.tagName === "BUTTON" && n.getAttribute("data-periodo")).length,
+    searchAll(root, (n) => n.tagName === "BUTTON" && n.getAttribute("data-periodo")).length,
     0,
     "no Today / This week / This month buttons: the device only has today's own sales"
   );
-  const kpi = buscarTodos(root, (n) => n.id === "kpi-ventas")[0];
+  const kpi = searchAll(root, (n) => n.id === "kpi-ventas")[0];
   assert.ok(kpi.textContent.includes(LP.t("dash.sinPrev")), "no comparison with a yesterday the device does not have");
   assert.ok(
-    buscarTodos(root, (n) => n.className.includes("dash-alcance"))[0].textContent.includes(LP.t("dash.alcanceDia")),
+    searchAll(root, (n) => n.className.includes("dash-alcance"))[0].textContent.includes(LP.t("dash.alcanceDia")),
     "the scope line still says it is today's own sales"
   );
 });

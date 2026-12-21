@@ -25,7 +25,7 @@
    As a module: { leerEntorno, configRoutero, hostSupabase, captchaActivo, textoConfigRoutero, esClaveSecreta }. */
 const fs = require("node:fs"),
   path = require("node:path");
-const RAIZ = path.join(__dirname, "..");
+const ROOT = path.join(__dirname, "..");
 
 /* Minimal KEY=VALUE reader for app/.env (comments with #, optional quotes, optional "export "). */
 function leerArchivoEnv(f) {
@@ -33,9 +33,9 @@ function leerArchivoEnv(f) {
   if (!fs.existsSync(f)) return r;
   fs.readFileSync(f, "utf8")
     .split(/\r?\n/)
-    .forEach(function (linea) {
-      const m = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/.exec(linea);
-      if (!m || /^\s*#/.test(linea)) return;
+    .forEach(function (line) {
+      const m = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/.exec(line);
+      if (!m || /^\s*#/.test(line)) return;
       let v = m[2];
       if (/^(["']).*\1$/.test(v)) v = v.slice(1, -1);
       else v = v.replace(/\s+#.*$/, "");
@@ -47,29 +47,28 @@ function leerArchivoEnv(f) {
 /* process.env wins over app/.env. The file is read ONLY by a publishing build (ROUTERO_PUBLICO=1) or when ROUTERO_ENV_FILE=1 asks
    for it: a plain local `node build.js` and the tests must give the same result on every machine, whether or not the developer
    keeps an app/.env. forzarArchivo = true also reads it: `npm run dev` (src/pages/_document.jsx, development only). */
-function leerEntorno(raiz, forzarArchivo) {
-  const usarArchivo =
-    forzarArchivo === true || process.env.ROUTERO_PUBLICO === "1" || process.env.ROUTERO_ENV_FILE === "1";
-  const archivo = usarArchivo ? leerArchivoEnv(path.join(raiz || RAIZ, ".env")) : {};
+function leerEntorno(root, forceFile) {
+  const useFile = forceFile === true || process.env.ROUTERO_PUBLICO === "1" || process.env.ROUTERO_ENV_FILE === "1";
+  const file = useFile ? leerArchivoEnv(path.join(root || ROOT, ".env")) : {};
   const v = function (k) {
-    return process.env[k] !== undefined && process.env[k] !== "" ? process.env[k] : archivo[k] || "";
+    return process.env[k] !== undefined && process.env[k] !== "" ? process.env[k] : file[k] || "";
   };
   return {
     url: v("ROUTERO_SUPABASE_URL").trim(),
     key: v("ROUTERO_SUPABASE_KEY").trim(),
     captcha: v("ROUTERO_TURNSTILE_SITEKEY").trim(),
-    desdeArchivo: Object.keys(archivo).length > 0,
+    desdeArchivo: Object.keys(file).length > 0,
   };
 }
 
 /* Secret material that must never be shipped to a browser. */
 function esClaveSecreta(k) {
   if (/^sb_secret_/i.test(k) || /service_role/i.test(k)) return true;
-  const partes = String(k).split(".");
-  if (partes.length === 3 && /^eyJ/.test(partes[0])) {
+  const parts = String(k).split(".");
+  if (parts.length === 3 && /^eyJ/.test(parts[0])) {
     try {
-      const carga = JSON.parse(Buffer.from(partes[1].replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8"));
-      if (carga && carga.role === "service_role") return true;
+      const load = JSON.parse(Buffer.from(parts[1].replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8"));
+      if (load && load.role === "service_role") return true;
     } catch (e) {
       /* not a JWT we can read: handled by the publishable-key check */
     }
@@ -86,9 +85,9 @@ const SITEKEY_TURNSTILE = /^[0-3]x[0-9A-Za-z_-]{18,26}$/;
 function configRoutero(op) {
   op = op || {};
   const e = leerEntorno(op.raiz, op.usarArchivo);
-  const publicar = op.publicar !== undefined ? op.publicar : process.env.ROUTERO_PUBLICO === "1";
+  const publish = op.publicar !== undefined ? op.publicar : process.env.ROUTERO_PUBLICO === "1";
   if (!e.url && !e.key) {
-    if (publicar)
+    if (publish)
       throw new Error(
         "ROUTERO_SUPABASE_URL and ROUTERO_SUPABASE_KEY are required for a publishing build (ROUTERO_PUBLICO=1). " +
           "Set them in Cloudflare Pages (Settings → Variables and Secrets) / Codemagic, or in app/.env for a local test (see .env.example at the repository root)."
@@ -119,9 +118,9 @@ function configRoutero(op) {
 }
 
 /* Whether the build shows the Turnstile widget (login on and ROUTERO_TURNSTILE_SITEKEY set): the CSP must then allow it. */
-function captchaActivo(raiz) {
+function captchaActivo(root) {
   try {
-    const c = configRoutero({ raiz: raiz, publicar: false });
+    const c = configRoutero({ raiz: root, publicar: false });
     return !!(c && c.captchaSiteKey);
   } catch (e) {
     return false;
@@ -129,9 +128,9 @@ function captchaActivo(raiz) {
 }
 
 /* Host the CSP must name exactly (connect-src/img-src), or null when no project is configured. */
-function hostSupabase(raiz) {
+function hostSupabase(root) {
   try {
-    const c = configRoutero({ raiz: raiz, publicar: false });
+    const c = configRoutero({ raiz: root, publicar: false });
     return c ? c.host : null;
   } catch (e) {
     return null;
@@ -141,8 +140,8 @@ function hostSupabase(raiz) {
 /* Text that replaces js/routero-config.js in a build (same "respect a value already set" pattern as the source file).
    With login on, LP_SIN_LEGAL follows legal/config.json: until "aceptacionServidor" is true the sign-up form skips the acceptance
    boxes (the server does not require them before legal/activar-legales.sql has run). */
-function textoConfigRoutero(cfg, raiz) {
-  const valor = cfg
+function textoConfigRoutero(cfg, root) {
+  const value = cfg
     ? "{ url: " +
       JSON.stringify(cfg.url) +
       ", publishableKey: " +
@@ -155,13 +154,13 @@ function textoConfigRoutero(cfg, raiz) {
     (cfg ? "" : ": not set, login off") +
     ". */\n" +
     "window.ROUTERO = window.ROUTERO === undefined ? " +
-    valor +
+    value +
     " : window.ROUTERO;\n" +
-    (cfg ? legalTexto(raiz) : "")
+    (cfg ? legalTexto(root) : "")
   );
 }
-function legalTexto(raiz) {
-  const legal = JSON.parse(fs.readFileSync(path.join(raiz || RAIZ, "legal", "config.json"), "utf8"));
+function legalTexto(root) {
+  const legal = JSON.parse(fs.readFileSync(path.join(root || ROOT, "legal", "config.json"), "utf8"));
   return "window.LP_SIN_LEGAL = " + !(legal.publicado && legal.aceptacionServidor === true) + ";\n";
 }
 
